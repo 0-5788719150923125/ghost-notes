@@ -88,7 +88,7 @@ stays a note. The ScriptMarks registry has a row for each (docs/script.md).
 | `dispatch_sounds.gd` | `DispatchSounds`: every sound of the desk, a function of show time |
 | `dispatch_props.gd` | `DispatchProps`: the desk's things on the note's Props card and the Dex - the mug and the cup of pencils as roles any make can play (Choose…, kept in the Format block's `things`; next/library.md, "Roles"), the desk and the roots as parts with properties and a Roll (kept in the Format block's `desk` and `roots`; the desk's Choose… offers desks drawn by other numbers), and every thing the desk builds, pictured alone |
 | `screen_plays.gd` | `ScreenPlays`: what a `play` mark plays, found by what it names - another note by its title (its made song, that song's bake taken once by the bake runner, its format, its storyboard, how its Look shows its words), or a video file by its path (its size and rate probed and its sound taken out once, under `user://screen_films/`) |
-| `dispatch_format.gd`, `dispatch_walk.gd` | its own rows on the Format card (the desk's number) and what they hand the reading; the pictures are the note's Pictures card's (next/pictures.md), `DispatchFormat.pictures_in` saying which marks they are |
+| `dispatch_rows.gd`, `dispatch_walk.gd` | its own rows on the Format card (the desk's number) and what they hand the reading; the pictures are the note's Pictures card's (next/pictures.md), `DispatchFormat.pictures_in` saying which marks they are |
 
 And in the voice: `Manuscript.HEARD`, a passage's `heard` through [ReadingPlan], a mark in [ReadingJoin], applied by the
 stream and the export, the band in [VoiceFX].

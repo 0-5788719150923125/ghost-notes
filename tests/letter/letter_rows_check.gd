@@ -69,7 +69,7 @@ func _row() -> void:
 	_check(Format.offered(["audio", "reading"]).has("letter") and not Format.offered(["audio"]).has("letter"),
 		"offered on a reading, not to a song alone (the control)")
 	# (not loaded here: the rows name the Director, and this runs before the autoloads are up)
-	_check(ResourceLoader.exists(String(Format.REGISTRY["letter"]["card"])) and String(Format.REGISTRY["letter"]["card"]).ends_with("letter_format.gd"),
+	_check(ResourceLoader.exists(String(Format.REGISTRY["letter"]["card"])) and String(Format.REGISTRY["letter"]["card"]).ends_with("letter_rows.gd"),
 		"its own rows are named by path")
 	_check(Components.blocks_of("format").has("illustrations")
 		and Components.with_parts(Components.attached_of({"voice": {}, "format": {"use": "letter"}})).has("illustrations"),
@@ -138,7 +138,7 @@ func _card() -> void:
 	var as_tablet: Control = format_card.new({"reading": true, "blocks": {"format": {"use": "tablet"}}})
 	var on_song: Control = format_card.new({"reading": false, "blocks": {"format": {"use": "letter", "seed": 9}}})
 	var rows: Control = as_letter.call("own")
-	_check(rows != null and String(rows.get_script().resource_path).ends_with("letter_format.gd")
+	_check(rows != null and String(rows.get_script().resource_path).ends_with("letter_rows.gd")
 		and as_tablet.call("own") == null and on_song.call("own") == null,
 		"the Format card builds the Letter's rows for a letter - none for a tablet, nor for a letter on a song alone (the controls)")
 	on_song.call("apply", {"use": "letter", "seed": 9})
