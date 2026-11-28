@@ -13,7 +13,7 @@ class_name WorkSounds
 ## (live, a frame at a time; in a render, the frames Movie Maker records, which records the sound too),
 ## so they keep the reading's own time as the work does.
 ##
-## Synthesized, as the place is ([Soundscape]; Farnell, "Designing Sound", 2010): a thing set down is a
+## Synthesized, as the place is ([Soundscape]; Farnell, "Designing Sound", 2010), rung with [SynthVoices]: a thing set down is a
 ## thump of the table's wood under it and the ring of what it is made of - glass clinks high and long,
 ## metal rings lower and longer, stone and pottery tock, wood knocks, paper and cloth are all but silent
 ## - lower for a bigger thing, louder for a heavier one; a boil is the bubbles the table draws breaking
@@ -126,35 +126,17 @@ const HIT_MODES := [[1.0, 1.0, 0.0, 1.0], [1.83, 0.55, 0.12, 0.75], [2.71, 0.5, 
 const HIT_THING_SHARE := 0.55
 const HIT_HAND := 0.22
 const HIT_THING_SIZE := 0.25
-## The most sines and noise bursts sounding at once.
+## The most sines and noise bursts sounding at once ([SynthVoices]), and the seed of the noise they and what goes on draw.
 const VOICES := 40
 const BURSTS := 12
+const SEED := 0x2545f491
 
 var work: TableWork
 var _player: AudioStreamPlayer
 var _pb: AudioStreamGeneratorPlayback
 var _at := NAN                    # show time of the next sample made
 var still := StillClock.new()     # whether the show stands still, by the machine's clock
-var _rng := 0x2545f491
-# the sines: phase step and its glide a sample, amplitude and its decay a sample, phase, the two ears
-var _vw := PackedFloat32Array()
-var _vg := PackedFloat32Array()
-var _va := PackedFloat32Array()
-var _vk := PackedFloat32Array()
-var _vph := PackedFloat32Array()
-var _vl := PackedFloat32Array()
-var _vr := PackedFloat32Array()
-var _nv := 0
-# the noise bursts: amplitude and its decay, the filter's coefficient and damping, its two states, the ears
-var _ba := PackedFloat32Array()
-var _bk := PackedFloat32Array()
-var _bf := PackedFloat32Array()
-var _bq := PackedFloat32Array()
-var _blo := PackedFloat32Array()
-var _bbd := PackedFloat32Array()
-var _bl := PackedFloat32Array()
-var _br := PackedFloat32Array()
-var _nb := 0
+var _kit: SynthVoices             # the sines and noise bursts sounding, and the noise
 # what goes on: a scrape, a boil's hiss, a pour's hiss - levels now and wanted, ears
 var _scrape_level := 0.0
 var _scrape_want := 0.0
@@ -181,22 +163,7 @@ var _crunched := -INF
 
 func _init(w: TableWork) -> void:
 	work = w
-	# one by one: a packed array put in an Array literal is a copy, and resizing it there resizes nothing
-	_vw.resize(VOICES)
-	_vg.resize(VOICES)
-	_va.resize(VOICES)
-	_vk.resize(VOICES)
-	_vph.resize(VOICES)
-	_vl.resize(VOICES)
-	_vr.resize(VOICES)
-	_ba.resize(BURSTS)
-	_bk.resize(BURSTS)
-	_bf.resize(BURSTS)
-	_bq.resize(BURSTS)
-	_blo.resize(BURSTS)
-	_bbd.resize(BURSTS)
-	_bl.resize(BURSTS)
-	_br.resize(BURSTS)
+	_kit = SynthVoices.new(RATE, VOICES, BURSTS, SEED, _ears)
 
 
 ## The show at [param t]: the sound kept [constant LEAD] ahead of it in a player under [param host] (made
@@ -245,8 +212,7 @@ func stop() -> void:
 ## Begin again at show time [param t]: nothing sounding.
 func _restart(t: float) -> void:
 	_at = t
-	_nv = 0
-	_nb = 0
+	_kit.reset()
 	_scrape_level = 0.0
 	_scrape_v = 0.0
 	_sf = [0.0, 0.0, 0.0, 0.0]
@@ -299,7 +265,7 @@ func _look(t0: float, t1: float) -> Array:
 		var speed := (at - (was as Vector3)).length() / maxf(dt, 1e-4)
 		if speed / GRIND_SPEED > pace:
 			pace = minf(speed / GRIND_SPEED, 1.3)
-			_scrape_pan = _ears(at)
+			_scrape_pan = _kit.ears(at)
 			_scrape_v_want = minf(speed, GRIND_SPEED * 1.3)
 			_modes_for(String(pd.get("kind", "stone")), float(pd.get("size", 0.12)))
 	for wi in _pressed_was.keys():
@@ -318,7 +284,7 @@ func _look(t0: float, t1: float) -> Array:
 		if not _broke.is_empty() and t0 - _crunched >= 1.0 / CRUNCHES:
 			var big := clampf(float(_broke["size"]) / BREAK_BIG, 0.25, 1.0)
 			spawn.append([clampi(int((maxf(float(_broke["t"]), t0) - t0) * float(RATE)), 0, STEP - 1),
-				_crunch.bind(big, _ears(_broke["at"]), lerpf(1800.0, 700.0, big))])
+				_crunch.bind(big, _kit.ears(_broke["at"]), lerpf(1800.0, 700.0, big))])
 			_crunched = t0
 			_broke = {}
 	# A BOIL, and A POUR LANDING
@@ -338,20 +304,20 @@ func _look(t0: float, t1: float) -> Array:
 			var spot := (bd["at"] as Vector3) + Vector3(at2.x, 0.0, at2.y) * across * 0.5
 			var big := r / Boil.R_ROLLING
 			spawn.append([clampi(int((float((bb as Dictionary)["t"]) - t0) * float(RATE)), 0, STEP - 1),
-				_bubble.bind(Boil.pitch(r), BUBBLE * sqrt(big) * lerpf(0.35, 1.0, s), _ears(spot), lerpf(0.006, 0.035, sqrt(big)))])
+				_bubble.bind(Boil.pitch(r), BUBBLE * sqrt(big) * lerpf(0.35, 1.0, s), _kit.ears(spot), lerpf(0.006, 0.035, sqrt(big)))])
 		if SIMMER * s * 2.0 > hiss:
 			hiss = SIMMER * s * 2.0
-			_hiss_pan = _ears(bd["at"])
+			_hiss_pan = _kit.ears(bd["at"])
 	var pour := _pouring(t0)
 	if not pour.is_empty():
 		var flow := float(pour["flow"])
-		_due["pour"] = float(_due.get("pour", _rand())) + POUR_BUBBLES * flow * dt
+		_due["pour"] = float(_due.get("pour", _kit.rand())) + POUR_BUBBLES * flow * dt
 		while float(_due["pour"]) >= 1.0:
 			_due["pour"] = float(_due["pour"]) - 1.0
-			spawn.append([int(_rand() * float(STEP)), _bubble.bind(lerpf(900.0, 2400.0, _rand()), POUR_BUBBLE * lerpf(0.4, 1.0, _rand()), _ears(pour["at"]))])
+			spawn.append([int(_kit.rand() * float(STEP)), _bubble.bind(lerpf(900.0, 2400.0, _kit.rand()), POUR_BUBBLE * lerpf(0.4, 1.0, _kit.rand()), _kit.ears(pour["at"]))])
 		if POUR_HISS * flow > hiss:
 			hiss = POUR_HISS * flow
-			_hiss_pan = _ears(pour["at"])
+			_hiss_pan = _kit.ears(pour["at"])
 	_hiss_want = hiss
 	# What is built: each press, knock and clatter as the assembly has it, at its own moment ([method Assembly.sounds_in])
 	if work.assembly != null:
@@ -411,46 +377,23 @@ func _run(out: PackedVector2Array, i: int, m: int, spawn: Array) -> void:
 			si += 1
 		var l := 0.0
 		var r := 0.0
-		# the sines
-		var v := 0
-		while v < _nv:
-			var s := _va[v] * sin(_vph[v])
-			l += s * _vl[v]
-			r += s * _vr[v]
-			_vph[v] += _vw[v]
-			_vw[v] *= _vg[v]
-			_va[v] *= _vk[v]
-			if _va[v] < 1e-5:
-				_nv -= 1
-				_drop_voice(v, _nv)
-				continue
-			v += 1
-		# the bursts: noise through a resonance (a state variable filter's band)
-		var b := 0
-		while b < _nb:
-			var x := _noise() * _ba[b]
-			_blo[b] += _bf[b] * _bbd[b]
-			_bbd[b] += _bf[b] * (x - _blo[b] - _bq[b] * _bbd[b])
-			l += _bbd[b] * _bl[b]
-			r += _bbd[b] * _br[b]
-			_ba[b] *= _bk[b]
-			if _ba[b] < 1e-5:
-				_nb -= 1
-				_drop_burst(b, _nb)
-				continue
-			b += 1
+		# the sines and the bursts ([SynthVoices])
+		if _kit.nv > 0 or _kit.nb > 0:
+			_kit.mix()
+			l = _kit.left
+			r = _kit.right
 		# what goes on: the scrape, and the hiss of a boil or a pour
 		_scrape_level += (_scrape_want - _scrape_level) * gk
 		if _scrape_level > 1e-6:
 			# the grain under the point, read as it slides; its bumps, roughening it; a catch on a grit now and then
-			sf[0] = float(sf[0]) + af * (_noise() * 1.732 - float(sf[0]))
+			sf[0] = float(sf[0]) + af * (_kit.noise() * 1.732 - float(sf[0]))
 			sf[1] = float(sf[1]) + af * (float(sf[0]) - float(sf[1]))
-			sf[2] = float(sf[2]) + ac * (_noise() * 1.732 - float(sf[2]))
+			sf[2] = float(sf[2]) + ac * (_kit.noise() * 1.732 - float(sf[2]))
 			sf[3] = float(sf[3]) + ah * (float(sf[1]) - float(sf[3]))
 			var grain := (float(sf[1]) - float(sf[3])) * nf * clampf(1.0 + ROUGH * float(sf[2]) * nc, 0.0, 3.0)
 			var e := grain
-			if _rand() < catch_p:
-				e += CATCH * -log(maxf(_rand(), 1e-6)) * (1.0 if _rand() < 0.5 else -1.0)
+			if _kit.rand() < catch_p:
+				e += CATCH * -log(maxf(_kit.rand(), 1e-6)) * (1.0 if _kit.rand() < 0.5 else -1.0)
 			# ...ringing what is ground in
 			var rung := 0.0
 			for q in nm:
@@ -463,7 +406,7 @@ func _run(out: PackedVector2Array, i: int, m: int, spawn: Array) -> void:
 			r += s * _scrape_pan.y
 		_hiss_level += (_hiss_want - _hiss_level) * gk
 		if _hiss_level > 1e-6:
-			var x := _noise() * _hiss_level
+			var x := _kit.noise() * _hiss_level
 			h[0] += f_hs * h[1]
 			h[1] += f_hs * (x - h[0] - 1.3 * h[1])
 			l += float(h[1]) * _hiss_pan.x
@@ -482,9 +425,9 @@ func _thud(d: Dictionary) -> void:
 	if amp < THUD_LEAST:
 		return
 	var size := maxf(float(d["size"]), 0.02)
-	var ears := _ears(d["at"])
-	_sine(clampf(130.0 * sqrt(0.1 / size), 70.0, 220.0), 0.06, amp * 0.9, ears)
-	_burst(1500.0, 1.2, 0.012, amp * 0.5, ears)
+	var ears := _kit.ears(d["at"])
+	_kit.sine(clampf(130.0 * sqrt(0.1 / size), 70.0, 220.0), 0.06, amp * 0.9, ears)
+	_kit.burst(1500.0, 1.2, 0.012, amp * 0.5, ears)
 	var row: Variant = RINGS.get(String(d["kind"]))
 	if row is Dictionary:
 		var f0 := float(row["f"]) * pow(RING_SIZE / size, 0.6)
@@ -492,7 +435,7 @@ func _thud(d: Dictionary) -> void:
 		for k in ratios.size():
 			var f := f0 * float(ratios[k])
 			if f < float(RATE) * 0.45:
-				_sine(f, float(row["decay"]) / (1.0 + 0.5 * k), amp * float(row["amp"]) / (1.0 + k), ears)
+				_kit.sine(f, float(row["decay"]) / (1.0 + 0.5 * k), amp * float(row["amp"]) / (1.0 + k), ears)
 ## A hard plastic piece ([Assembly]): a molded piece is small and stiff, so it rings high and is gone in
 ## a few milliseconds, and the pitch goes up as it gets smaller. What is not a hit: a press home, a
 ## piece pulled off, a plate dragged ([constant PLASTIC]).
@@ -503,15 +446,15 @@ func _plastic(e: Dictionary) -> void:
 	var row: Dictionary = PLASTIC.get(String(e["kind"]), PLASTIC["tick"])
 	var strength := float(e.get("strength", 1.0))
 	var size := clampf(float(e.get("size", 0.02)), 0.004, 0.08)
-	var f := float(row["f"]) * pow(0.018 / size, 0.55) * lerpf(0.85, 1.2, _rand())
+	var f := float(row["f"]) * pow(0.018 / size, 0.55) * lerpf(0.85, 1.2, _kit.rand())
 	var amp := float(row["amp"]) * strength
-	var ears := _ears(e.get("at", Vector3.ZERO))
+	var ears := _kit.ears(e.get("at", Vector3.ZERO))
 	for m in (row["modes"] as Array):
 		var mode: Array = m
-		_sine(minf(f * float(mode[0]), 9500.0), float(row["decay"]) * float(mode[2]), amp * float(mode[1]), ears)
-	_burst(minf(f * 1.6, 9000.0), 1.4, float(row["decay"]) * 0.5, amp * float(row["noise"]), ears)
+		_kit.sine(minf(f * float(mode[0]), 9500.0), float(row["decay"]) * float(mode[2]), amp * float(mode[1]), ears)
+	_kit.burst(minf(f * 1.6, 9000.0), 1.4, float(row["decay"]) * 0.5, amp * float(row["noise"]), ears)
 	if float(row.get("body", 0.0)) > 0.0:
-		_sine(float(row["body_f"]) * lerpf(0.9, 1.1, _rand()), 0.022, amp * float(row["body"]), ears)
+		_kit.sine(float(row["body_f"]) * lerpf(0.9, 1.1, _kit.rand()), 0.022, amp * float(row["body"]), ears)
 
 
 ## How loud a hit is: [param v] m/s of a change in a piece's speed, a piece of [param weight], against [param against].
@@ -530,14 +473,14 @@ func _hit(e: Dictionary) -> void:
 	if amp < HIT_LEAST:
 		return
 	var size := clampf(float(e.get("size", 0.02)), 0.004, 0.08)
-	var f := HIT_F * pow(0.018 / size, 0.6) * lerpf(0.88, 1.14, _rand())
-	var ears := _ears(e.get("at", Vector3.ZERO))
+	var f := HIT_F * pow(0.018 / size, 0.6) * lerpf(0.88, 1.14, _kit.rand())
+	var ears := _kit.ears(e.get("at", Vector3.ZERO))
 	for m in HIT_MODES:
 		var mode: Array = m
 		if v >= float(mode[2]):
-			_sine(minf(f * float(mode[0]) * lerpf(0.97, 1.03, _rand()), 9800.0), HIT_DECAY * float(mode[3]), amp * float(mode[1]), ears)
+			_kit.sine(minf(f * float(mode[0]) * lerpf(0.97, 1.03, _kit.rand()), 9800.0), HIT_DECAY * float(mode[3]), amp * float(mode[1]), ears)
 	# ...the moment of contact itself, sharper the harder it was
-	_burst(minf(f * 1.7, 9000.0), 1.3, 0.0045, amp * clampf(v / HIT_FULL, 0.15, 1.0) * 0.9, ears)
+	_kit.burst(minf(f * 1.7, 9000.0), 1.3, 0.0045, amp * clampf(v / HIT_FULL, 0.15, 1.0) * 0.9, ears)
 	var row: Variant = RINGS.get(against)
 	if row is Dictionary:
 		var f0 := float(row["f"]) * pow(RING_SIZE / HIT_THING_SIZE, 0.6)
@@ -545,11 +488,11 @@ func _hit(e: Dictionary) -> void:
 		for k in ratios.size():
 			var fk := f0 * float(ratios[k])
 			if fk < float(RATE) * 0.45:
-				_sine(fk, float(row["decay"]) / (1.0 + 0.5 * k), amp * HIT_THING_SHARE * float(row["amp"]) / (1.0 + k), ears)
+				_kit.sine(fk, float(row["decay"]) / (1.0 + 0.5 * k), amp * HIT_THING_SHARE * float(row["amp"]) / (1.0 + k), ears)
 
 ## A crunch of something breaking under a grinding point, [param big] (0-1) of the loudest, around [param f] Hz.
 func _crunch(big: float, ears: Vector2, f: float) -> void:
-	_burst(f * lerpf(0.85, 1.15, _rand()), 0.9, 0.008, CRUNCH * big * lerpf(0.5, 1.0, _rand()), ears)
+	_kit.burst(f * lerpf(0.85, 1.15, _kit.rand()), 0.9, 0.008, CRUNCH * big * lerpf(0.5, 1.0, _kit.rand()), ears)
 
 
 ## The modes a scrape rings in what is ground in, of material [param kind] and [param size] meters across
@@ -594,71 +537,10 @@ func _modes_for(kind: String, size: float) -> void:
 ## seconds (or a pour's, drawn).
 func _bubble(f: float, amp: float, ears: Vector2, life := -1.0) -> void:
 	if life <= 0.0:
-		life = lerpf(0.015, 0.035, _rand())
-	_sine(f, life, amp, ears, pow(1.5, 1.0 / (life * 2.0 * float(RATE))))
-
-
-## A sine at [param f] Hz dying away over [param decay] seconds from [param amp], gliding by [param glide] a sample.
-func _sine(f: float, decay: float, amp: float, ears: Vector2, glide := 1.0) -> void:
-	if _nv >= VOICES:
-		return
-	_vw[_nv] = TAU * f / float(RATE)
-	_vg[_nv] = glide
-	_va[_nv] = amp
-	_vk[_nv] = exp(-1.0 / (maxf(decay, 1e-3) * float(RATE)))
-	_vph[_nv] = 0.0
-	_vl[_nv] = ears.x
-	_vr[_nv] = ears.y
-	_nv += 1
-
-
-## A burst of noise through a resonance at [param fc] Hz (damping [param q]) dying away over [param decay] seconds.
-func _burst(fc: float, q: float, decay: float, amp: float, ears: Vector2) -> void:
-	if _nb >= BURSTS:
-		return
-	_ba[_nb] = amp
-	_bk[_nb] = exp(-1.0 / (maxf(decay, 1e-3) * float(RATE)))
-	_bf[_nb] = 2.0 * sin(PI * minf(fc, float(RATE) / 6.5) / float(RATE))
-	_bq[_nb] = q
-	_blo[_nb] = 0.0
-	_bbd[_nb] = 0.0
-	_bl[_nb] = ears.x
-	_br[_nb] = ears.y
-	_nb += 1
-
-
-func _drop_voice(v: int, last: int) -> void:
-	_vw[v] = _vw[last]
-	_vg[v] = _vg[last]
-	_va[v] = _va[last]
-	_vk[v] = _vk[last]
-	_vph[v] = _vph[last]
-	_vl[v] = _vl[last]
-	_vr[v] = _vr[last]
-
-
-func _drop_burst(b: int, last: int) -> void:
-	_ba[b] = _ba[last]
-	_bk[b] = _bk[last]
-	_bf[b] = _bf[last]
-	_bq[b] = _bq[last]
-	_blo[b] = _blo[last]
-	_bbd[b] = _bbd[last]
-	_bl[b] = _bl[last]
-	_br[b] = _br[last]
+		life = lerpf(0.015, 0.035, _kit.rand())
+	_kit.sine(f, life, amp, ears, pow(1.5, 1.0 / (life * 2.0 * float(RATE))))
 
 
 ## The two ears' gains for something at [param at] (the table's space): to the side it is on, at equal power.
 static func _ears(at: Vector3) -> Vector2:
-	var p := clampf((at.x - Tables.ORIGIN.x) / PAN_REACH, -1.0, 1.0) * PAN
-	var a := (p + 1.0) * PI * 0.25
-	return Vector2(cos(a), sin(a))
-
-
-func _rand() -> float:
-	_rng = (_rng * 1103515245 + 12345) & 0x7FFFFFFF
-	return float(_rng) / float(0x7FFFFFFF)
-
-
-func _noise() -> float:
-	return _rand() * 2.0 - 1.0
+	return SynthVoices.equal_power(at.x - Tables.ORIGIN.x, PAN_REACH, PAN)

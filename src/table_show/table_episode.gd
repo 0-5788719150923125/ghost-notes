@@ -335,31 +335,31 @@ func cardless() -> bool:
 	return p is Dictionary and CardTable.cardless(p as Dictionary)
 
 
-## What the episode is shown in: its plan's `medium` (the note's Medium card's as the plan was made, one of Table's rows of
-## [constant Medium.REGISTRY]), "table" for an episode that names none.
-func medium() -> String:
+## What the episode is shown in: its plan's `format` (the note's Format card's as the plan was made, one of Table's rows of
+## [constant Format.REGISTRY]), "table" for an episode that names none.
+func format() -> String:
 	var p: Variant = read_json("plan")
-	var m := String((p as Dictionary).get("medium", "table")) if p is Dictionary else "table"
-	return m if Medium.mode_of(m) == "table" else "table"
+	var m := String((p as Dictionary).get("format", "table")) if p is Dictionary else "table"
+	return m if Format.mode_of(m) == "table" else "table"
 
 
-## Is the episode shown at the desk ([method medium], [EpisodeDesk])? A desk's show draws no cards: its table is a pad and a
+## Is the episode shown at the desk ([method format], [EpisodeDesk])? A desk's show draws no cards: its table is a pad and a
 ## pen ([DeskTable]), nothing painted for it.
 func at_desk() -> bool:
-	return medium() == "desk" and cardless()
+	return format() == "desk" and cardless()
 
 
-## Does the format the episode is shown in set it itself ([constant Medium.REGISTRY] `own_set`: the desk, the studio)? Then it draws no
+## Does the format the episode is shown in set it itself ([constant Format.REGISTRY] `own_set`: the desk, the studio)? Then it draws no
 ## cards, nothing is painted for its surface or room and no set dresser builds its table: the format's own is landed.
 func own_set() -> bool:
-	return cardless() and bool(Registry.field(Medium.REGISTRY, medium(), "own_set", false))
+	return cardless() and bool(Registry.field(Format.REGISTRY, format(), "own_set", false))
 
 
-## Does its reader write the work among its words, as the format's marks ([constant Medium.REGISTRY] `own_work`: the studio's
+## Does its reader write the work among its words, as the format's marks ([constant Format.REGISTRY] `own_work`: the studio's
 ## hands)? Then no puppeteer blocks it ([method work_plan] is empty, and there is no `acts` step): each passage's reader is told
 ## its beat's planned work ([method work_of]) to write.
 func own_work() -> bool:
-	return own_set() and bool(Registry.field(Medium.REGISTRY, medium(), "own_work", false))
+	return own_set() and bool(Registry.field(Format.REGISTRY, format(), "own_work", false))
 
 
 ## What one beat of the episode is called on its rows: the producer's word for one in its plan (`beat_word`: an Ingredient, a
@@ -866,7 +866,7 @@ func page_key(step: String) -> String:
 	return (JSON.stringify(page, "", true) + ("|tall" if tall() else "")).sha256_text().left(16)
 
 
-## The frame the episode's pages are painted for now, a key of [constant Medium.FRAME_SIZES]: the one its show is shown in, told
+## The frame the episode's pages are painted for now, a key of [constant Format.FRAME_SIZES]: the one its show is shown in, told
 ## by whoever has it open ([method EpisodeCard._frame_episode]). Landscape for an episode nobody frames (a gate, a render).
 var frame := "landscape"
 
@@ -909,9 +909,9 @@ static var _marks_rules := {}
 func marks_rules() -> String:
 	if not own_work():
 		return ""
-	var fmt := medium()
+	var fmt := format()
 	if not _marks_rules.has(fmt):
-		var path := String(Registry.field(Medium.REGISTRY, fmt, "script", ""))
+		var path := String(Registry.field(Format.REGISTRY, fmt, "script", ""))
 		var script: GDScript = load(path) as GDScript if not path.is_empty() else null
 		_marks_rules[fmt] = String(script.call("reader_rules", {})).sha256_text().left(16) \
 			if script != null and script.has_method("reader_rules") else ""
@@ -1673,7 +1673,7 @@ func problems() -> PackedStringArray:
 
 # --- what the table is given ------------------------------------------------------------
 
-## The episode as the table draws it, handed to the medium beside the script (live, through the Generative panel's book document;
+## The episode as the table draws it, handed to the format beside the script (live, through the Generative panel's book document;
 ## in a render, through the take's sidecar). Plain data and absolute paths, because a render is a second process with no producer in it.
 func document() -> Dictionary:
 	var plan: Variant = read_json("plan")

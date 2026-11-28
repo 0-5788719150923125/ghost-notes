@@ -47,9 +47,9 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	var medium: Medium = Medium.make("table")
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	var format: Format = Format.make("table")
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	var plan := {"game": true, "look": {"candles": 0, "palette": ["#3a2a20", "#c8a060", "#6a5a48"]}, "spread": {"positions": []}, "staging": {"source": "none"}}
@@ -60,12 +60,12 @@ func _run() -> void:
 	TableGame.bake_root = dir
 	subs.document = {"source": script, "title": "T", "table": {"show": "game-check", "seed": 41, "dir": ProjectSettings.globalize_path(dir), "plan": plan, "cards": [], "game": game}}
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = 0.0
 	subs._process(DT)
-	medium.advance(Spectrum.current, DT, 1.0)
-	var tm := medium as TableMedium
+	format.advance(Spectrum.current, DT, 1.0)
+	var tm := format as TableFormat
 	var tg: TableGame = tm._work.game
 	_check(tg != null, "a table with a session has a game on it")
 	if tg == null:
@@ -99,7 +99,7 @@ func _end(dir: String) -> void:
 
 
 ## From high up, looking well down.
-func _camera(tm: TableMedium, tg: TableGame, ev: Array, when: Dictionary) -> void:
+func _camera(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> void:
 	var base: Transform3D = tm._plan.cam_base
 	var fwd := -base.basis.z
 	_check(fwd.y < -0.8, "a game is seen from high up: %.2f" % fwd.y)
@@ -163,7 +163,7 @@ func _camera(tm: TableMedium, tg: TableGame, ev: Array, when: Dictionary) -> voi
 ## A portrait frame (TikTok, next/portrait.md): the lens is the frame's short side, so it sees the landscape view turned on end; each
 ## shot keeps a landscape frame's top edge and grows downward; a page covers the tall frame; a picture held up fits its width. The
 ## control: the same table in landscape, as it always was.
-func _portrait(tm: TableMedium, tg: TableGame, ev: Array, when: Dictionary) -> void:
+func _portrait(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> void:
 	var base: Transform3D = tm._plan.cam_base
 	var at := float(when[int((ev[0] as Dictionary)["id"])]) - 0.5
 	tg._shot_t = NAN
@@ -174,7 +174,7 @@ func _portrait(tm: TableMedium, tg: TableGame, ev: Array, when: Dictionary) -> v
 	_check(is_equal_approx(flat_page.x, flat_frame.x), "control: a landscape page spans a landscape frame: %.3f of %.3f" % [flat_page.x, flat_frame.x])
 	var frame_was := Director.frame
 	Director.frame = "portrait"
-	Director.pin_medium("table", self)
+	Director.pin_format("table", self)
 	tg._shot_t = NAN
 	_check(absf(tm.aspect() - 9.0 / 16.0) < 0.001, "a portrait table is 9:16: %.3f" % tm.aspect())
 	tm._tick_camera(at)
@@ -212,7 +212,7 @@ func _portrait(tm: TableMedium, tg: TableGame, ev: Array, when: Dictionary) -> v
 		var dist := node.transform.origin.distance_to(tg._eye(held_at).origin)
 		var across := TableGame.HOLD_SIZE.x / (2.0 * dist * CardTable.lens(tg.fov_at(held_at), tm.aspect()).x)
 		_check(across <= TableGame.HOLD_ACROSS + 0.01 and dist > TableGame.HOLD_FAR, "a picture held up in a portrait frame fits it, held farther off: %.2f of its width at %.2f m" % [across, dist])
-	Director.unpin_medium(self)
+	Director.unpin_format(self)
 	Director.frame = frame_was
 	tg._shot_t = NAN
 	tm._tick_camera(at)

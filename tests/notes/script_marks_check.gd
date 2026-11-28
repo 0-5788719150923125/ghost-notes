@@ -205,7 +205,7 @@ func _parsers_agree() -> void:
 						"words outside %s are inflected too (%s)" % [form, str(got)])
 					_ok(not got.has("inflect") and not got.has("none") and TextNorm.strip_emphasis(shown) == shown,
 						"%s is spoken or shown (%s)" % [form, shown])
-				# ...and on a line of its own, where a medium reads its lines first: the words between its two comments are
+				# ...and on a line of its own, where a format reads its lines first: the words between its two comments are
 				# words, never a note dropped whole (a pattern for a comment that runs on past its own close), while a line of
 				# comments alone is still a note (the control)
 				var own := "<!-- speaker: Van -->\n\n%s\n\n<!-- speaker: Control -->\n\nGo home.\n" % ex
@@ -762,7 +762,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
 			var clips := 0
-			for im in DispatchMedium.pictures_in(ex):
+			for im in DispatchFormat.pictures_in(ex):
 				if (im as Dictionary).has("clip"):
 					clips += 1
 			_ok(String(a["kind"]) == "picture" and String(a["screen"]) == "tv" and String(a.get("clip", "")) == "dog.webm" and clips == 1
@@ -796,7 +796,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var players := blocks.filter(func(b: Dictionary) -> bool:
 				return String(b["kind"]) == "image" and String(b.get("key", "")) == Manuscript.image_key(DispatchScript.PLAYER))
 			_ok(players.size() == 1 and (d["warnings"] as PackedStringArray).is_empty()
-				and DispatchMedium.pictures_in(head + ex + tail).is_empty(), "a player is not on the page, or is painted")
+				and DispatchFormat.pictures_in(head + ex + tail).is_empty(), "a player is not on the page, or is painted")
 		"replay":
 			var d := DispatchScript.parse(head + "<!-- tablet -->\n\n" + ex + "\n\n<!-- /tablet -->" + tail)
 			_ok(String(d["speakable"]).contains("<!-- heard: tablet -->") and (d["spoken"] as PackedStringArray).count("begins") == 2

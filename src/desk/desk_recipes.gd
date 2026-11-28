@@ -11,7 +11,6 @@ const SEED := 1
 
 ## Where the pictures come from, and where a kept one goes.
 var library := LibraryProps.new()
-var _specs := {}                 # kind -> [hash, thing, materials]
 
 
 func shelves() -> Array:
@@ -60,17 +59,8 @@ func versions_of() -> PropVersions:
 	return library.versions_of()
 
 
-func want_pictures(keys: Array) -> void:
-	library.pictures.want(_asked(keys))
-
-
-func prepare_pictures(keys: Array) -> void:
-	library.pictures.prepare(_asked(keys))
-
-
-func picture(key: String) -> Variant:
-	var p := prop_of(key)
-	return library.pictures.image(String(p["hash"])) if not p.is_empty() else null
+func pictures_from() -> Object:
+	return library.pictures
 
 
 func settle() -> void:
@@ -84,19 +74,4 @@ static func _kinds() -> Array:
 
 ## Kind [param kind] as the first desk writes it, worked out once: `[hash, thing, materials]`.
 func _spec(kind: String) -> Array:
-	if not _specs.has(kind):
-		var sp := DeskLook.spec_of(kind, SEED)
-		var things: Array = sp.get("things", []) if sp.get("things") is Array else []
-		var thing: Dictionary = things[0] if not things.is_empty() else {}
-		var mats: Dictionary = sp.get("materials", {}) if sp.get("materials") is Dictionary else {}
-		_specs[kind] = [ThingLibrary.hash_of(thing, mats) if not thing.is_empty() else "", thing, mats]
-	return _specs[kind]
-
-
-func _asked(keys: Array) -> Array:
-	var out: Array = []
-	for k in keys:
-		var p := prop_of(String(k))
-		if not p.is_empty():
-			out.append([String(p["hash"]), p["thing"], p["materials"]])
-	return out
+	return made_once(kind, func() -> Array: return PropMakes.written(PropMakes.drawn_spec(kind, SEED)))

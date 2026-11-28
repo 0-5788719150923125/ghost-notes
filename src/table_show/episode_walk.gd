@@ -2,7 +2,7 @@ extends TextWalk
 class_name EpisodeWalk
 
 ## EpisodeWalk - a show of cards reads its episode, never the note: the note is the brief agents work from, and what the reader
-## says is the script written for the episode up now. A [TextWalk] Cards hands its reading. An episode shown in a Medium whose
+## says is the script written for the episode up now. A [TextWalk] Cards hands its reading. An episode shown in a Format whose
 ## row's script rests the voice for its own work (a static `voiced(text, episode's document)`: the desk's pen) is read with
 ## those rests ([method _voiced]). A person renamed on the Voice card is renamed in the brief and in every episode
 ## ([method rename_read]).
@@ -25,13 +25,13 @@ func spoken(text: String, _title: String) -> Dictionary:
 	return {"body": CardReading.speakable(_voiced(text)), "title": ""}
 
 
-## [param text] as the Medium the episode up now is shown in has its voice read it: the row's script's `voiced` where it has
-## one, named by the row's path ([constant Medium.REGISTRY] `script`), else the text as it is.
+## [param text] as the Format the episode up now is shown in has its voice read it: the row's script's `voiced` where it has
+## one, named by the row's path ([constant Format.REGISTRY] `script`), else the text as it is.
 func _voiced(text: String) -> String:
 	var ep: TableEpisode = episode.call() if episode.is_valid() else null
 	if ep == null:
 		return text
-	var path := String(Registry.field(Medium.REGISTRY, ep.medium(), "script", ""))
+	var path := String(Registry.field(Format.REGISTRY, ep.format(), "script", ""))
 	var script: GDScript = load(path) as GDScript if not path.is_empty() else null
 	if script == null or not script.has_method("voiced"):
 		return text

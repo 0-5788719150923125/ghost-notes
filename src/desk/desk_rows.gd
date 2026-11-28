@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name DeskRows
 
-## DeskRows - a desk's rows on the Medium card, the Letter's ([LetterFormat]) and the Desk's ([DeskFormat]): which desk by
+## DeskRows - a desk's rows on the Format card, the Letter's ([LetterRows]) and the Desk's ([EpisodeDeskRows]): which desk by
 ## number and what is written on its index cards ([DeskLook]); what is on it is ticked on the Props card ([method props],
 ## [DeskProps]), and how it is lit is the Environment card's ([EnvironmentCard]).
 ##
@@ -10,10 +10,10 @@ class_name DeskRows
 ## number drew, and the first change of anything on the desk, the number included, keeps them ([method _hold]). A number of 0 is the
 ## owner's own desk ([member own_seed]).
 ##
-## Its owner keeps what it holds in the Medium's block ([method capture], [method apply]), hands it to what draws the desk
+## Its owner keeps what it holds in the Format card's block ([method capture], [method apply]), hands it to what draws the desk
 ## ([method picks]), touches the note on [signal changed] and dresses a playing desk again on [signal redress].
 
-## Its keys in the Medium's block: the desk's number (0: the owner's own), what is written on the index cards, and, once chosen, `things` ([constant DeskLook.THINGS] keys; none written: the number's) and `makes` (a thing
+## Its keys in the Format card's block: the desk's number (0: the owner's own), what is written on the index cards, and, once chosen, `things` ([constant DeskLook.THINGS] keys; none written: the number's) and `makes` (a thing
 ## played by a prop kept in the library, `{kind: {kept: name}}` - a desk thing refined, [method set_make]).
 const KNOBS := {"seed": 0, "card_text": ""}
 ## How long the index cards' words rest unchanged before a playing desk is dressed again with them (seconds).
@@ -206,7 +206,11 @@ func set_make(kind: String, choice: Dictionary) -> void:
 		return
 	var makes := desk_makes()
 	if choice.get("kept") is String and not String(choice["kept"]).strip_edges().is_empty():
-		makes[kind] = PropMakes.chosen({"kept": String(choice["kept"])})
+		# (the version a choice already carries is kept, so the library is not read again)
+		var c := {"kept": String(choice["kept"])}
+		if choice.get("v") is String:
+			c["v"] = String(choice["v"])
+		makes[kind] = PropMakes.chosen(c)
 	else:
 		makes.erase(kind)
 	if makes.is_empty():

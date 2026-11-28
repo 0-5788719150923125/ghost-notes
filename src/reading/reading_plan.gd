@@ -168,7 +168,7 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 		# that one. A chapter read off a screen announces nothing (its walk hands no title).
 	var first := true
 	var fading := false
-	# every word a `say:` mark has told so far, as its phones ([constant Manuscript.SAY]): the note's own (a medium's walk hands
+	# every word a `say:` mark has told so far, as its phones ([constant Manuscript.SAY]): the note's own (a format's walk hands
 	# on only what is spoken, its marks gone), and any in the text read
 	var said: Dictionary = (ask.get("said", {}) as Dictionary).duplicate()
 	# the deliveries the note says its own way (the Voice card's, [method DeliveryBank.defs_for]), then its own named ones, as each
@@ -785,7 +785,7 @@ static func timeline(chunks: Array) -> PackedFloat32Array:
 
 
 ## About where a reading started at chunk [param k] is: how many words with letters come before it (-1 for a
-## reading from the top). A medium breaks ties between equally good matches of [method start_words] with it - see
+## reading from the top). A format breaks ties between equally good matches of [method start_words] with it - see
 ## [method TabletScript.find_run].
 static func start_index(chunks: Array, k: int) -> int:
 	if k <= 0 or k >= chunks.size():
@@ -798,7 +798,7 @@ static func start_index(chunks: Array, k: int) -> int:
 	return n
 
 
-## The first words of chunk [param k], normalized - how a medium finds its place in a reading
+## The first words of chunk [param k], normalized - how a format finds its place in a reading
 ## started there. Empty for a reading from the top.
 static func start_words(chunks: Array, k: int) -> PackedStringArray:
 	var out := PackedStringArray()

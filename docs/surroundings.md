@@ -7,7 +7,7 @@ What is round the scene a note is shown in, a list of elements on its Environmen
 
 EnvironmentCard - the Environment: what is round the scene a note is shown in, as a list (next/environment.md; `Surroundings`). Each element is a row of the card's list (`EnvironmentSection`, drawn as the Props card draws props, `PropsCard`): the light, shafts of light, what drifts in the air, what is heard - each with its properties, Roll for another of it, Keep, Remove, and Used to set it aside. "+ Add to the environment" opens the Dex on what can be round a scene. Below them, a row for each thing on the Props card that throws light or makes a sound of its own (`PropSection.lit`, `PropSection.heard`), its share tuned.
 
-Its block in a document is `environment:` (`Surroundings.KNOBS`). It hands the reading its part of the document a medium is drawn from (`ReadingPanel.document_parts`: `environment`), and the sound it chose as the bed under the voice where no other card hands one, or where the one handed has no place of its own (`ReadingPanel.bed`, `ReadingBed.under`). Changed while the note plays, the playing scene takes it at once (the live document's `environment`). A scene that hosts no environment reads none of it.
+Its block in a document is `environment:` (`Surroundings.KNOBS`). It hands the reading its part of the document a format is drawn from (`ReadingPanel.document_parts`: `environment`), and the sound it chose as the bed under the voice where no other card hands one, or where the one handed has no place of its own (`ReadingPanel.bed`, `ReadingBed.under`). Changed while the note plays, the playing scene takes it at once (the live document's `environment`). A scene that hosts no environment reads none of it.
 
 Where a component's show makes what is round the scene (`ReadingPanel.environment`: a table show's episode at its table, `EpisodeEnvironment`), the list is that show's, in place of the note's own.
 
@@ -21,7 +21,7 @@ Surroundings - what is round a scene (next/environment.md; `EnvironmentCard`): a
 
 The note's `environment:` block: `elements` (each `{kind, seed, name, off, own, <its fields>}` - `name` where it was kept under one, `off` while it is set aside, `own` the words of the host it came from, a table's `TableSurroundings`), `lights` (how strongly each thing in the scene that throws light throws it, by the name its scene gives it: a share) and `heard` (how loud each thing that makes a sound of its own is). `sanitize` makes it safe; a host reads it through `light_of`, `brightness`, `rays`, `effects_of`, `sound_of` and `fog_for`. A scene with no element of a kind keeps its own (its own light, its own shaft, no air, silence).
 
-Every light preset is a row of numbers each host reads as it can: a desk its lamp, candles and the room's light through a window (`DeskLook`); the Dispatch desk its hollow's ambient, the shaft that falls through its ceiling and its lamp (`DispatchMedium`). A row with no `weight` is only ever chosen: a desk drawing its own light from its number never draws it.
+Every light preset is a row of numbers each host reads as it can: a desk its lamp, candles and the room's light through a window (`DeskLook`); the Dispatch desk its hollow's ambient, the shaft that falls through its ceiling and its lamp (`DispatchFormat`). A row with no `weight` is only ever chosen: a desk drawing its own light from its number never draws it.
 
 Source: [src/table/surroundings.gd](../src/table/surroundings.gd)
 

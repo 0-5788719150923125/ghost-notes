@@ -61,7 +61,7 @@ func _ready() -> void:
 	_ed = ReadingPanel.new()
 	_ed._build_panel()
 	# the words read are the plain reading's: a format's walk (a Letter's, a desk's) taken from the Director's last
-	# medium in the author's settings must not choose them
+	# format in the author's settings must not choose them
 	_ed.walk = TextWalk.new()
 	if _ed._doc != null:
 		_ed._doc._sync = false
@@ -74,7 +74,7 @@ func _ready() -> void:
 	_ed._cast._order = PackedStringArray([Manuscript.NARRATOR])
 	_ed._cast.slot = 0
 	# the voices the host lists, as they arrive: the picker filled and the tab's voice selected
-	_ed._cast.fill_voices([{"id": "en_US-lessac-medium", "name": "lessac medium", "speakers": 1, "installed": true},
+	_ed._cast.fill_voices([{"id": "en_US-lessac-format", "name": "lessac format", "speakers": 1, "installed": true},
 		{"id": "en_US-libritts-high", "name": "libritts high", "speakers": 904, "installed": true}])
 	_ed._sr = SR
 	var player := AudioStreamPlayer.new()

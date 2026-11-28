@@ -2,10 +2,10 @@ extends Node
 
 ## Gate for the frame's foil: it lies on the frame's lines, never along their edges.
 ##
-## The foil shader ([constant TableMedium.FOIL_SHADER]) keys the frame's accent by its distance from the face's texel, and the face
+## The foil shader ([constant TableFormat.FOIL_SHADER]) keys the frame's accent by its distance from the face's texel, and the face
 ## is sampled linear (`source_color`), so the accent must go over in linear light: in sRGB a line's own color stands far from it
 ## (accent #a8602a on #e6d9b4: 0.40) while an anti-aliased edge texel stands near (0.06), giving a bright fringe down each side.
-## The stock has the same fix ([method TableMedium._foil_stock]).
+## The stock has the same fix ([method TableFormat._foil_stock]).
 ##
 ## Held, for several decks' colors, with the shader's own thresholds read off its source:
 ##
@@ -13,7 +13,7 @@ extends Node
 ##     is the stock's.
 ##   - No fringe: from the line's color out to the stock, through every blend its edge holds, the distance from the accent only
 ##     grows, so the foil fades off the line and never peaks beside it.
-##   - One way in: the table writes the accent through [method TableMedium._foil_accent] alone.
+##   - One way in: the table writes the accent through [method TableFormat._foil_accent] alone.
 ##
 ## Two-sided: the sRGB accent, run through the same checks, misses the line and peaks on its edge.
 ##
@@ -27,7 +27,7 @@ var _fails: Array = []
 
 func _ready() -> void:
 	var rx := RegEx.create_from_string("smoothstep\\(([0-9.]+), ([0-9.]+), distance\\(c\\.rgb, accent\\)\\)")
-	var m := rx.search(TableMedium.FOIL_SHADER)
+	var m := rx.search(TableFormat.FOIL_SHADER)
 	_ok(m != null, "the foil shader no longer keys the accent by distance - this gate reads its thresholds")
 	if m != null:
 		var inner := float(m.get_string(1))
@@ -35,8 +35,8 @@ func _ready() -> void:
 		for d in DECKS:
 			var look := {"frame": {"accent": d[0], "stock": d[1]}}
 			var mat := ShaderMaterial.new()
-			TableMedium._foil_accent(mat, look)
-			TableMedium._foil_stock(mat, look)
+			TableFormat._foil_accent(mat, look)
+			TableFormat._foil_stock(mat, look)
 			var accent: Vector3 = mat.get_shader_parameter("accent")
 			var stock: Vector3 = mat.get_shader_parameter("stock")
 			var why := _keys_the_line(accent, d[0], d[1], inner)

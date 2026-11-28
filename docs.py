@@ -10,7 +10,7 @@ All of it is parsed statically (no Godot boot) and written to:
   docs/index.md        - the map: design, the pages, directory layout, every script.
   docs/components.md   - what a note can carry: components, slots, workspaces, capabilities.
   docs/scenes.md       - the scene catalog, from each scene's own doc.
-  docs/media.md        - the Medium registry: what the show is carried on.
+  docs/formats.md      - the Format registry: what a note is shown in.
   docs/filters.md      - the Look: the post-process over the whole picture.
   docs/layers.md       - the Layer registry (visual components).
   docs/forces.md       - the Primitives registry (physics forces).
@@ -136,8 +136,8 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "and the only path that can sing), made in-process, and local neural voices run by a subprocess host - both "
      "answered alike to the reading. Shared between them: the text front end and its normalization, the room and the "
      "buffer effects. Design: next/voice.md."),
-    ("media", "Media",
-     "What the show is carried on: the `Medium` base and its registry, each medium ([media.md](media.md)), the layouts "
+    ("formats", "Formats",
+     "What the show is carried on: the `Format` base and its registry, each format ([formats.md](formats.md)), the layouts "
      "they set (comic pages, a novel, a notebook, a tablet's pages), the films and pictures they show, and where a "
      "reading is in its document."),
     ("show", "The show",
@@ -167,8 +167,8 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "its air (Effects, and what the wind carries: Drifts), its light (Lights) and the one wind both share (Winds), "
      "its sound (Soundscape), where cards go on it, what can be done with them and how a reading says so, the faces "
      "printed on them, what a pen writes on a page (words, and formulas and drawings TeX lays out, written stroke by "
-     "stroke in a seeded hand from the Hershey stroke fonts) - and the medium that puts it all on the stage "
-     "(`table.gd`, a row of `Medium.REGISTRY`)."),
+     "stroke in a seeded hand from the Hershey stroke fonts) - and the format that puts it all on the stage "
+     "(`table.gd`, a row of `Format.REGISTRY`)."),
     ("table_show", "The table's show",
      "A show at a table nobody writes: a show's brief, its episodes - each planned, dealt, painted and written by "
      "agents a card or a beat of work at a time, kept on disk step by step - the set dresser that builds the table and "
@@ -179,10 +179,10 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "next/table_work.md, next/proof.md."),
     ("desk", "The desk",
      "A desk a letter is written at, seen and heard: the legal pad, the pen that moves by itself and writes what the "
-     "voice says as it says it, the letter's own hand (journal fonts, no TeX), what it says and writes, and the medium "
+     "voice says as it says it, the letter's own hand (journal fonts, no TeX), what it says and writes, and the format "
      "that puts them on the stage. Its room is built from the table's parts. Design: next/letter.md, next/proof.md."),
     ("letter", "Letter",
-     "A note read as a letter written by hand at a desk, one of the Medium card's formats: its own rows there, which "
+     "A note read as a letter written by hand at a desk, one of the Format card's formats: its own rows there, which "
      "draw its sketches (an agent's SVG, laid out by ghost's own TeX) and hand the reading the letter with the "
      "pen's rests in it. Design: next/letter.md."),
     ("dispatch", "Dispatch desk",
@@ -190,19 +190,19 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "into the desk's actions and the voice's rests (calls, rings, texts, pings, the terminal's typed and shown blocks, "
      "the printer, the static), the desk and everything on it built by code (a beige terminal, a dozen labeled flip "
      "phones, a radar, a shortwave receiver, a printer, small screens), the roots grown over and across it, every sound "
-     "synthesized, the medium that turns its camera to whatever is active - one of the Medium card's formats - and its "
+     "synthesized, the format that turns its camera to whatever is active - one of the Format card's formats - and its "
      "own rows there. Design: next/dispatch.md."),
     ("studio", "Studio",
-     "A note played as raw footage from a creator's chair, one of the Medium card's formats: a camera looking back at the "
+     "A note played as raw footage from a creator's chair, one of the Format card's formats: a camera looking back at the "
      "viewer, its flip screen showing what it sees, a giant fluffy microphone, and the things invisible hands work - the act "
      "marks read into acts and the voice's rests, each act's motion (from motion/'s gestures) and the contact lanes its sound "
-     "is made from by the music host, the set built from props, and the medium that plays it all as a function of show "
+     "is made from by the music host, the set built from props, and the format that plays it all as a function of show "
      "time. Design: next/studio.md."),
     ("likeness", "Likeness",
      "An actor played from their own footage: the library of actors, each built from their videos (a folder, or links "
      "fetched) - surveyed, grouped into sets by camera and look, the agent that audits them, a still of each set and a "
      "model of them from every video (their head's motion, their blinks, their mouths for each sound, their voice) - "
-     "the card that makes one and puts them on a note's stage, and the medium that plays them reading it: the still, "
+     "the card that makes one and puts them on a note's stage, and the format that plays them reading it: the still, "
      "its head turned and its mouth and eyes drawn from their own, through one mesh over the frame; and a voice alone, "
      "taught their speech from their recordings by the Voice training card. Design: next/likeness.md."),
     ("masking", "Masking",
@@ -221,11 +221,11 @@ FOLDERS: List[Tuple[str, str, str]] = [
 UPWARD: List[Tuple[str, str, List[Tuple[str, str]]]] = []
 
 # What a mounted part is handed, and never names (next/structure.md, step 11): {script: the folders whose
-# scripts read it only through what they are handed}. A scene, a medium and the table are mounted by a show
+# scripts read it only through what they are handed}. A scene, a format and the table are mounted by a show
 # and read its seed, dials and clock through their `feed` ([ShowFeed]), never the audio engine, so a preview
 # a timeline scrubs or a live show can conduct them.
 HANDED: Dict[str, List[str]] = {
-    "audio/spectrum": ["scene_kit", "scenes", "media", "table", "desk"],
+    "audio/spectrum": ["scene_kit", "scenes", "formats", "table", "desk"],
     "show/director": ["table", "desk"],
 }
 
@@ -246,9 +246,9 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "Load this song (`.wav` / `.mp3` / `.ogg` / `.flac`; FLAC is transcoded via ffmpeg) and start straight on it, "
      "past the notes list.", False),
     ("--scene", "<name|N>", "Pin one scene for authoring (by script-name substring or registry index).", False),
-    ("--medium", "<name>",
+    ("--format", "<name>",
      "What the show is carried on for this run: `full` (one scene filling the frame) or `comic` (a comic page). "
-     "Overrides the remembered setting; see [media.md](media.md).", False),
+     "Overrides the remembered setting; see [formats.md](formats.md).", False),
     ("--filter", "<k=v,...>",
      "The look over the whole picture for this run - `--filter monochrome=1,static=0.3`, or `--filter none`. Overrides "
      "the remembered set; see [filters.md](filters.md).", False),
@@ -256,7 +256,7 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "The tonemapper for this run and its adjustments - `--tonemap agx=0.75,0.95,0.9`. Overrides the remembered one, as "
      "`--filter` does the filters: a stretch rendered again in the look it was first made in.", False),
     ("--show-settings", "<path>",
-     "The show settings for this run (the medium, frame, look, subtitles, tonemapper, camera, bookends, pacing, hand), from a "
+     "The show settings for this run (the format, frame, look, subtitles, tonemapper, camera, bookends, pacing, hand), from a "
      "file the exporter writes as Export is pressed (`Director.write_show_settings`), in place of `user://ghost.cfg`'s, which "
      "hold whatever note was opened last.", False),
     ("--live-tap", "",
@@ -272,8 +272,8 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--storyboard", "<path>", "Play the storyboard file at this path (`.json` or `.yaml`), as a render of a note's does.",
      False),
     ("--frame", "landscape|standard|portrait",
-     "The show's frame for this run - 16:9, 4:3 or 9:16 - over the remembered one, as `--medium` overrides the medium. "
-     "A medium without that frame plays landscape. Passed to an export's render, so it renders the frame the session "
+     "The show's frame for this run - 16:9, 4:3 or 9:16 - over the remembered one, as `--format` overrides the format. "
+     "A format without that frame plays landscape. Passed to an export's render, so it renders the frame the session "
      "showed.", False),
     ("--handheld", "",
      "Run the phone shell on the desktop: the notes list and the editor, full screen in a phone's shape, no stage, no "
@@ -362,7 +362,7 @@ TOP_LEVEL: List[Tuple[str, str]] = [
      "All GDScript, in one level of folders that are a stack: a script names its own folder and the ones below. "
      "[docs/structure.md](docs/structure.md) is the stack; [docs/index.md](docs/index.md) has every script."),
     ("src/scenes/", "The visualizer scene catalog - one class per scene. See [docs/scenes.md](docs/scenes.md)."),
-    ("src/media/", "The media - what the show is carried on. See [docs/media.md](docs/media.md)."),
+    ("src/formats/", "The formats - what a note is shown in. See [docs/formats.md](docs/formats.md)."),
     ("shaders/", "The GPU shaders: the Look, every Masking effect, the card table and a few scenes."),
     ("data/",
      "Data the code reads - pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's "
@@ -976,43 +976,43 @@ def registry_page(title: str, intro: str, script: Script) -> str:
     return page(title, blocks)
 
 
-def media_page(base: Script) -> str:
-    """docs/media.md, from Medium.REGISTRY and each medium script's own header. A medium is a whole
-    file, because it owns render targets and a draw: a row names its script by path, so a medium a
+def formats_page(base: Script) -> str:
+    """docs/formats.md, from Format.REGISTRY and each format script's own header. A format is a whole
+    file, because it owns render targets and a draw: a row names its script by path, so a format a
     feature brings lives with the feature (the card table, in `table/`)."""
     rows = base.const("REGISTRY", {})
     if not rows:
-        warn("could not parse Medium.REGISTRY")
+        warn("could not parse Format.REGISTRY")
     blocks: List[Block] = [
         "The presentation axis - what the show is drawn ON, as opposed to what "
-        "drives it. Independent of the modes, so every mode gets every medium.",
+        "drives it. Independent of the modes, so every mode gets every format.",
         full_doc(base.doc),
-        f"Registry: `Medium.REGISTRY` in {link(base.rel)} "
-        f"({len(rows)} entries). Select with `--medium NAME`, or the Medium "
+        f"Registry: `Format.REGISTRY` in {link(base.rel)} "
+        f"({len(rows)} entries). Select with `--format NAME`, or the Format "
         "picker in the Generative panel (persisted to `user://ghost.cfg`, "
-        "`[director] medium`).",
+        "`[director] format`).",
     ]
     registered = []
     for key, row in rows.items():
         rel = text(row, "script").replace("res://", "", 1)
         registered.append(rel)
         if not (ROOT / rel).exists():
-            warn(f"Medium.REGISTRY registers {rel} which does not exist")
+            warn(f"Format.REGISTRY registers {rel} which does not exist")
             continue
         sc = script_at(ROOT / rel)
         blurb = text(row, "blurb")
         blocks += entry(f"`{key}` - {text(row, 'label', key)}", blurb and f"_{blurb}_", full_doc(sc.doc),
-                        f"Source: {link(sc.rel)}", missing=f"{sc.rel}: medium '{key}' has no doc comment")
+                        f"Source: {link(sc.rel)}", missing=f"{sc.rel}: format '{key}' has no doc comment")
     # The folder also holds what the media set and show (layouts, films, pictures): only a script that is a
-    # medium - one extending Medium or a registered medium - must be a row, unless a registered medium extends
-    # it: then it is that medium's base (DeskMedium, the desk a Letter is written at)
-    kinds = {"Medium"} | {script_at(ROOT / rel).class_name for rel in registered if (ROOT / rel).exists()}
+    # format - one extending Format or a registered format - must be a row, unless a registered format extends
+    # it: then it is that format's base (DeskFormat, the desk a Letter is written at)
+    kinds = {"Format"} | {script_at(ROOT / rel).class_name for rel in registered if (ROOT / rel).exists()}
     bases = {script_at(ROOT / rel).extends for rel in registered if (ROOT / rel).exists()}
     for path in sorted(SCRIPTS.glob("*/*.gd")):
         rel = path.relative_to(ROOT).as_posix()
-        if rel not in registered and path.stem != "medium" and path.parent != SCENES_DIR \
+        if rel not in registered and path.stem != "format" and path.parent != SCENES_DIR \
                 and script_at(path).extends in kinds and script_at(path).class_name not in bases:
-            warn(f"{rel} is a medium not registered in Medium.REGISTRY - it can never be selected")
+            warn(f"{rel} is a format not registered in Format.REGISTRY - it can never be selected")
     # how a flown camera follows: the Camera card's rows, and each format's own (a row's `follow`)
     follow = script_at(SCRIPTS / "motion" / "camera_follow.gd")
     fields = follow.const("FIELDS", {})
@@ -1022,13 +1022,13 @@ def media_page(base: Script) -> str:
     for k, f in owns:
         for name in f:
             if name not in fields:
-                warn(f"Medium.REGISTRY['{k}'] follows by '{name}', which CameraFollow.FIELDS has no row for")
+                warn(f"Format.REGISTRY['{k}'] follows by '{name}', which CameraFollow.FIELDS has no row for")
     blocks += ["## How a flown camera follows", full_doc(follow.doc),
                "The Camera card's rows (`CameraFollow.FIELDS`), each at its default where a format says none:",
                field_table(fields),
                "Each format's own (its row's `follow`), which the card's rows stand at until set:",
                table(["Format", "Its own"], ([f"`{k}`", ", ".join(f"`{n}` {v}" for n, v in f.items())] for k, f in owns))]
-    return page("Media: what carries the show", blocks)
+    return page("Formats: what carries the show", blocks)
 
 
 def filters_page(base: Script) -> str:
@@ -1796,7 +1796,7 @@ extend `Scene3D` instead: a `lens`, `add_body(...)` / `add_plane(...)` and a dep
 
 
 def architecture_page(classes: Dict[str, Script], scenes: Dict[str, Scene], layer: Script, prims: Script,
-                      medium: Script) -> str:
+                      format: Script) -> str:
     """docs/architecture.md: how the parts fit together, from the audio to the screen or a video
     file. The prose is curated here (as DESIGN_NOTES is); every list and count in it is read from
     the source, and every class it names is checked to exist."""
@@ -1820,7 +1820,7 @@ def architecture_page(classes: Dict[str, Script], scenes: Dict[str, Scene], laye
     kind_text = ", ".join(f"`{k}` ({n})" for k, n in sorted(kinds.items(), key=lambda e: (-e[1], e[0])))
     morphing = sum(1 for s in live.values() if s.morph_in or s.morph_out)
     forces, layers = prims.const("REGISTRY", {}), layer.const("REGISTRY", {})
-    media_rows = medium.const("REGISTRY", {})
+    media_rows = format.const("REGISTRY", {})
     media = [text(r, "label", k) for k, r in media_rows.items()]
     portrait = [text(r, "label", k) for k, r in media_rows.items() if "portrait" in items(r, "frames")]
     return page("How the show is made", [
@@ -1892,8 +1892,8 @@ def architecture_page(classes: Dict[str, Script], scenes: Dict[str, Scene], laye
          "- **Transition style is a hierarchy**, highest first: a compatible morph, the "
          "storyboard entry's `transition`, the scene's own style, the storyboard's default, the "
          "mode's default."],
-        "## Media and frames",
-        f"The scenes are drawn on a **medium** - {', '.join(media)} ([media.md](media.md)) - in "
+        "## Formats and frames",
+        f"The scenes are drawn on a **format** - {', '.join(media)} ([formats.md](formats.md)) - in "
         "a **frame**: landscape, 1920x1080, or portrait, 1080x1920, for "
         f"{', '.join(portrait) or 'none yet'}. The stage is the frame, as large as the window "
         "holds it, and the Look ([filters.md](filters.md)) filters the whole picture.",
@@ -2319,7 +2319,7 @@ def check_structure() -> Dict[str, set]:
     control("check_structure", len(_structure_problems({"platform/a": {"app/b"}, "app/b": {"platform/a"}}, order, []))
             == 1 == len(_structure_problems({"platform/a": set()}, order, [("platform/a", "app/b")])))
     control("check_structure's HANDED",
-            len(_handed_problems({"media/a": {"audio/b"}, "audio/c": {"audio/b"}}, {"audio/b": ["media"]})) == 1)
+            len(_handed_problems({"formats/a": {"audio/b"}, "audio/c": {"audio/b"}}, {"audio/b": ["formats"]})) == 1)
     on_disk = sorted(p.name for p in SCRIPTS.iterdir() if p.is_dir())
     for folder in on_disk:
         if folder not in order:
@@ -2481,17 +2481,57 @@ def _scene_field_problems(text_: str, name: str) -> List[str]:
     return out
 
 
+def _value_reads(code: str, call: str) -> List[str]:
+    """The literal keys [code] reads through [call] (a pattern ending in the call's open paren): each call's
+    last argument, where it is a string literal. A key worked out in code is not seen."""
+    out = []
+    for m in re.finditer(call, code):
+        i, depth = m.end(), 1
+        while depth and i < len(code):
+            depth += {"(": 1, ")": -1}.get(code[i], 0)
+            i += 1
+        k = re.search(r',\s*"(\w+)"\s*$', code[m.end():i - 1])
+        if k:
+            out.append(k.group(1))
+    return out
+
+
+def _camera_field_problems(sorts: Dict[str, Any], held: List[str], reads: Dict[str, List[str]]) -> List[str]:
+    """What is wrong between the cameras' sorts (`Cameras.REGISTRY`) and the keys read of them ([reads]: a
+    file -> the literal keys it reads through `Cameras.value`): a key no sort's `fields` declares, and a field
+    group declared in part - a sort is `held` exactly where it declares every field of [held] (`Cameras.HELD`,
+    what `Cameras.sway_at` reads). Pure, so its control runs on made-up sorts."""
+    out = []
+    declared = {k for row in sorts.values() for k in pairs(row, "fields")}
+    for f, keys in reads.items():
+        for k in sorted(set(keys)):
+            if k not in declared:
+                out.append(f"{f} reads the camera field `{k}`, which no sort of Cameras.REGISTRY declares")
+    for sort, row in sorts.items():
+        fields = pairs(row, "fields")
+        lacks = [k for k in held if k not in fields]
+        if row.get("held") is True and lacks:
+            out.append(f"Cameras.REGISTRY `{sort}` is held and lacks {', '.join(lacks)}")
+        if row.get("held") is not True and held and not lacks:
+            out.append(f"Cameras.REGISTRY `{sort}` declares {', '.join(held)} and is not held: Cameras.sway_at never reads it")
+    return out
+
+
 def check_fields() -> None:
     """Every setting a composable thing reads is a row (next/structure.md, steps 16 and 27). A layer and a
     force read their config through `num` / `flag` / `txt`, a scene takes an entry's `set` through `choice`;
     each class declares those settings in its own `FIELDS` - what a timeline's inspector builds its rows from
     ([SchemaForm]) and what an agent choosing a part is shown - and this holds the two together: a setting
     read with no row, a row nothing reads, and a default the row and the code disagree on (a scene's row:
-    the table its options are must be the scene's).
+    the table its options are must be the scene's). A camera's fields are rows of its sort's (`Cameras.REGISTRY`):
+    every literal key read through `Cameras.value` is declared by some sort, and a hand-held sort declares the
+    whole of `Cameras.HELD` ([_camera_field_problems]). An Environment kind's fields are not held here: they are
+    read off a values Dictionary built per kind (`Surroundings.values_of`), never through one literal call.
 
     The control, run first: a made-up class that reads a setting its FIELDS lacks, and one whose row has the
     wrong default, must each be reported; and a made-up scene that chooses a setting with no row, one whose
-    row names no table of it, and one that numbers a setting with no row and has a range high to low.
+    row names no table of it, and one that numbers a setting with no row and has a range high to low; and
+    made-up cameras: a key no sort declares, a held sort lacking its Sway speed, a sort with both not held.
     """
     planted = {"A": 'func _init():\n\tvar n := num("count", 3)\n',
                "B": 'const FIELDS := {"count": {"type": "num", "default": 4}}\nfunc _init():\n\tvar n := num("count", 3)\n'}
@@ -2510,6 +2550,27 @@ def check_fields() -> None:
     for path in sorted(SCENES_DIR.glob("*.gd")):
         for problem in _scene_field_problems(script_at(path).text, path.stem):
             warn(f"{path.relative_to(ROOT)}: {problem}")
+    planted_sorts = {"a": {"held": True, "fields": {"x": {}}}, "b": {"fields": {"sway": {}, "sway_speed": {}}},
+                     "c": {"held": True, "fields": {"sway": {}, "sway_speed": {}}}, "d": {"fields": {"sway": {}}}}
+    planted_code = 'var a := Cameras.value(e["k"], "x")\nvar b := Cameras.value(e, "y")\nvar c := Cameras.value(e, k)\n'
+    planted_reads = {"f.gd": _value_reads(planted_code, r"\bCameras\.value\(")}
+    control("check_fields' cameras", planted_reads["f.gd"] == ["x", "y"]
+            and len(_camera_field_problems(planted_sorts, ["sway", "sway_speed"], planted_reads)) == 3
+            and not _camera_field_problems({"c": planted_sorts["c"], "d": planted_sorts["d"]}, ["sway", "sway_speed"], {}))
+    cams = find("cameras")
+    held = cams.const("HELD", [])
+    if not held:
+        warn(f"{cams.rel}: no HELD - the fields a hand-held camera declares are named nowhere")
+    reads = {}
+    for path in sorted(SCRIPTS.glob("*/*.gd")):
+        code = code_of(script_at(path).text)
+        keys = _value_reads(code, r"\bCameras\.value\(")
+        if path.stem == "cameras":
+            keys += _value_reads(code, r"(?<![\w.])value\(")
+        if keys:
+            reads[path.relative_to(ROOT).as_posix()] = keys
+    for problem in _camera_field_problems(cams.const("REGISTRY", {}), held, reads):
+        warn(f"{cams.rel}: {problem}")
 
 
 # Where the user's data is, under the OS's data path.
@@ -2550,6 +2611,123 @@ def check_user_dir() -> None:
     if got != USER_DIR:
         warn(f"project.godot: user:// would be <data>/{got}, but the user's data is in <data>/{USER_DIR}: "
              f'name the folder - config/use_custom_user_dir=true, config/custom_user_dir_name="{USER_DIR}"')
+
+
+# ---------------------------------------------------------------------------
+# The framework contract: one part owns each thing, and the frame does no work it need not
+# ---------------------------------------------------------------------------
+
+# The fewest lines (comments and blank lines aside) a function body has before a second copy of it in another file fails.
+COPY_LEAST = 8
+# What dresses the Environment into a scene: called only from the one part that owns it.
+ENVIRONMENT_OWNER = "src/table/environment_rig.gd"
+ENVIRONMENT_CALLS = re.compile(r"\bSurroundings\.(rays|fog_for|effects_of|tick_rays)\(")
+# A function the frame runs, and what it must never do there.
+FRAME_FUNCS = ("_process", "_physics_process", "advance")
+FRAME_WORK = re.compile(r"JSON\.stringify|FileAccess\.get_modified_time")
+
+
+def _funcs(text: str):
+    """Each function of a script: (name, first line, body lines without comments)."""
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        m = re.match(r"^(\t*)(?:static )?func (\w+)", lines[i])
+        if not m:
+            i += 1
+            continue
+        ind, name, start, body = len(m.group(1)), m.group(2), i + 1, []
+        i += 1
+        while i < len(lines):
+            line = lines[i]
+            if line.strip() and len(line) - len(line.lstrip("\t")) <= ind and not line.lstrip().startswith("#"):
+                break
+            code = "" if line.strip().startswith("#") else re.sub(r"\s+", " ", line.split("#")[0]).strip()
+            if code:
+                body.append(code)
+            i += 1
+        yield name, start, body
+
+
+def _copies(scripts: Dict[str, str]) -> List[str]:
+    """Function bodies of COPY_LEAST lines or more found in two scripts or more."""
+    seen: Dict[str, List[str]] = {}
+    for rel, text in scripts.items():
+        for name, line, body in _funcs(text):
+            if len(body) >= COPY_LEAST:
+                seen.setdefault("\n".join(body), []).append(f"{rel}:{line} {name}")
+    return [", ".join(where) for where in seen.values() if len({w.split(":")[0] for w in where}) > 1]
+
+
+def _live_writes(rel: str, text: str) -> List[str]:
+    """Places a script writes into a reading's live document itself, rather than through LiveDocument."""
+    out = []
+    for name, line, body in _funcs(text):
+        holders = set()
+        for code in body:
+            m = re.match(r"var (\w+)(?:\s*:\s*\w+)?\s*:?=\s*.*(?:get\(\"document\"\)|\b(?:subs|_subs|subtitles)\.document\b)", code)
+            if m:
+                holders.add(m.group(1))
+        for code in body:
+            for h in holders:
+                if re.search(rf"\b{h}\[[^\]]+\]\s*=[^=]|\({h}\[[^\]]+\] as Dictionary\)(\[[^\]]+\]\s*=[^=]|\.merge\()", code):
+                    out.append(f"{rel}:{line} {name}")
+            if re.search(r"\.document\[[^\]]+\]\s*=[^=]|get\(\"document\"\) as Dictionary\)\[[^\]]+\]\s*=[^=]", code):
+                out.append(f"{rel}:{line} {name}")
+    return sorted(set(out))
+
+
+def _frame_work(rel: str, text: str) -> List[str]:
+    """Serializing or asking the disk directly in a function the frame runs."""
+    return [f"{rel}:{line} {name}" for name, line, body in _funcs(text)
+            if name in FRAME_FUNCS and any(FRAME_WORK.search(c) for c in body)]
+
+
+def _ungated_docs(rel: str, text: str) -> List[str]:
+    """A format's `_ensure_doc` that works its document out without first asking whether it changed."""
+    return [f"{rel}:{line}" for name, line, body in _funcs(text)
+            if name == "_ensure_doc" and not any("doc_changed(" in c for c in body)]
+
+
+def check_framework() -> None:
+    """The framework contract, held where it can be read off the scripts (CLAUDE.md, "Framework contract").
+
+    - No copies: a function body of COPY_LEAST lines or more in two scripts is one helper, in the lowest folder both can name.
+    - One environment: only EnvironmentRig dresses the Environment into a scene (ENVIRONMENT_CALLS).
+    - One picture loop: a shelf asks for its pictures through ShelfSection (`pictured`), never a loop of its own (`_asked`).
+    - One way to a playing show: a card hands the live document its part through LiveDocument (`publish_live`), never by
+      writing into it.
+    - Nothing worked out again per frame: a function the frame runs never serializes or asks the disk (FRAME_WORK), and a
+      format's `_ensure_doc` asks `doc_changed` before it reads the document.
+
+    Each rule's control, run first: a planted case must be caught and its clean twin must not.
+    """
+    body = "\n".join(f"\tvar a{i} := {i}" for i in range(COPY_LEAST))
+    control("check_framework copies", len(_copies({"a.gd": f"func f():\n{body}\n", "b.gd": f"func g():\n{body}\n"})) == 1
+            and not _copies({"a.gd": f"func f():\n{body}\n", "b.gd": "func g():\n\tpass\n"}))
+    control("check_framework live writes",
+            bool(_live_writes("x", 'func f():\n\tvar doc: Dictionary = subs.get("document")\n\tdoc["format"] = {}\n'))
+            and not _live_writes("x", 'func f():\n\tvar d: Dictionary = _subs.document\n\tvar m = d.get("format")\n'))
+    control("check_framework frame work", bool(_frame_work("x", "func _process(d):\n\tvar k := JSON.stringify(a)\n"))
+            and not _frame_work("x", "func _ready():\n\tvar k := JSON.stringify(a)\n"))
+    control("check_framework gated docs", bool(_ungated_docs("x", "func _ensure_doc():\n\tvar d = _subs.document\n"))
+            and not _ungated_docs("x", "func _ensure_doc():\n\tif not doc_changed(_subs):\n\t\treturn\n"))
+    scripts = {p.relative_to(ROOT).as_posix(): p.read_text() for p in sorted(SCRIPTS.rglob("*.gd"))}
+    for where in _copies(scripts):
+        warn(f"the same function body is in more than one script ({where}): make it one helper, in the lowest folder both can name")
+    for rel, text in scripts.items():
+        if rel not in (ENVIRONMENT_OWNER, "src/table/surroundings.gd"):
+            for m in ENVIRONMENT_CALLS.finditer(text):
+                warn(f"{rel}: dresses the Environment itself (Surroundings.{m.group(1)}): hand EnvironmentRig its inputs instead")
+        if rel not in ("src/ui/shelf_section.gd",) and re.search(r"^func _asked\(", text, re.M):
+            warn(f"{rel}: asks for its pictures in a loop of its own (_asked): ShelfSection.pictured asks for every shelf")
+        if rel != "src/scene_kit/live_document.gd":
+            for where in _live_writes(rel, text):
+                warn(f"{where}: writes into the live document itself: publish through LiveDocument (ReadingPanel.publish_live)")
+        for where in _frame_work(rel, text):
+            warn(f"{where}: serializes or asks the disk on every frame: work it out when it changes (a version, FileWatch)")
+        for where in _ungated_docs(rel, text):
+            warn(f"{where}: _ensure_doc reads the document without asking doc_changed first: it is worked out every frame")
 
 
 # ---------------------------------------------------------------------------
@@ -2610,6 +2788,7 @@ def main() -> int:
     check_rules()
     check_user_dir()
     check_fields()
+    check_framework()
 
     def count(stem: str, name: str = "REGISTRY") -> int:
         return len(s(stem).const(name, {}))
@@ -2622,7 +2801,7 @@ def main() -> int:
          "platform."),
         ("scenes", "Scenes", str(sum(1 for sc in scenes.values() if sc.behaviors)),
          "the visualizer scenes in the rotation, each from its own doc comment."),
-        ("media", "Media", str(count("medium")), "what the show is carried on."),
+        ("formats", "Formats", str(count("format")), "what a note is shown in."),
         ("filters", "Look filters", str(count("filters")), "the post-process over the whole picture."),
         ("layers", "Layers", str(count("layer")), "the visual components scenes compose - weather, skies, atmosphere."),
         ("forces", "Forces", str(count("primitives")), "the physics primitives particles compose."),
@@ -2667,11 +2846,11 @@ def main() -> int:
         "props": lambda: props_page(class_index()),
         "surroundings": lambda: surroundings_page(s("environment_card"), s("surroundings")),
         "masking": lambda: masking_page(s("mask_session"), s("mask_editor")),
-        "media": lambda: media_page(s("medium")),
+        "formats": lambda: formats_page(s("format")),
         "filters": lambda: filters_page(s("filters")),
         "script": lambda: script_page(s("script_marks")),
         "delivery": lambda: delivery_page(s("delivery_bank")),
-        "architecture": lambda: architecture_page(class_index(), scenes, s("layer"), s("primitives"), s("medium")),
+        "architecture": lambda: architecture_page(class_index(), scenes, s("layer"), s("primitives"), s("format")),
         "environment": lambda: environment_page(s("deps")),
         "agents": lambda: agents_page(s("text_gen"), s("image_gen"), s("assistant_backends"), s("deps")),
         "structure": lambda: structure_page(edges, boot),

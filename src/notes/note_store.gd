@@ -102,7 +102,7 @@ static func blocks_of(path: String) -> Dictionary:
 ## What the notes list shows of a note, from one read of its file: `title` ([method title_of]), `preview` (its words as
 ## a reader sees them, [method Manuscript.preview_of], less a first line that only says the title again),
 ## `attached` (its components, [method Components.attached_of]) and `words`, everything a search looks through: the
-## title, the words, the components' names and the Medium's format, lower-cased.
+## title, the words, the components' names and the Format card's format, lower-cased.
 static func summary_of(path: String) -> Dictionary:
 	var raw := FileAccess.get_file_as_string(path)
 	var t := FrontMatter.field_of(raw, "title").strip_edges()
@@ -112,10 +112,10 @@ static func summary_of(path: String) -> Dictionary:
 	var attached := Components.attached_of(res.data if res.ok and res.data is Dictionary else {})
 	var body := plain_of(String(FrontMatter.split(raw)["body"]))
 	var names := " ".join(attached.map(func(k: String) -> String: return Components.title_of(k)))
-	# ...and the format the Medium names ("letter", "dispatch", "tablet"), so a search for one finds it
-	var medium: Variant = (res.data as Dictionary).get("medium") if res.ok and res.data is Dictionary else null
-	if medium is Dictionary:
-		names += " " + String((medium as Dictionary).get("format", "")).replace("_", " ")
+	# ...and the format the Format names ("letter", "dispatch", "tablet"), so a search for one finds it
+	var format: Variant = (res.data as Dictionary).get("format") if res.ok and res.data is Dictionary else null
+	if format is Dictionary:
+		names += " " + String((format as Dictionary).get("use", "")).replace("_", " ")
 	var lead := body.strip_edges(true, false).get_slice("\n", 0).strip_edges()
 	var shown := body.strip_edges(true, false).substr(lead.length()) if _same_words(lead, t) else body
 	return {"title": t, "preview": Manuscript.preview_of(shown), "attached": attached,

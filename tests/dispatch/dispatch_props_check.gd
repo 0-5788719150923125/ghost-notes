@@ -1,7 +1,7 @@
 extends Node
 
 ## dispatch_props_check - the parts a scene's prop plays and the make chosen for one ([PropMakes], [MakeShelf]), on the Dispatch
-## desk's Props card and the Dex ([DispatchProps], [DispatchFormat], [DeskRecipes]), on a library of the gate's own:
+## desk's Props card and the Dex ([DispatchProps], [DispatchRows], [DeskRecipes]), on a library of the gate's own:
 ##
 ##   tests/run_boot_probe.sh tests/dispatch/dispatch_props_check.gd 120
 ##
@@ -17,10 +17,10 @@ extends Node
 ##   again; the terminal's × stands grayed and refuses (the control), as the switch's does while the script throws it.
 ## - The desk and the roots stand first on the card ([DispatchDesk], [DispatchRoots]), never taken off: the hollow's own until rolled
 ##   (the block says nothing of them); a property set stays when rolled, and a roll draws the rest from a number of its own, kept in
-##   the block and read by the medium (four legs drawn - the control, the desk's own, none); the desk's own takes it back; Choose…
+##   the block and read by the format (four legs drawn - the control, the desk's own, none); the desk's own takes it back; Choose…
 ##   offers the desk's own and drawn desks, Use keeping one; the roots roll too, and are pictured and turned in 3D, grown round the
 ##   desk, which stands with them. The phones' entry carries their colors (each its own from a palette, or all the make's): a palette
-##   set is kept in the block, read by the medium and paints them (the control: the desk's own palette). The terminal's, the radar's
+##   set is kept in the block, read by the format and paints them (the control: the desk's own palette). The terminal's, the radar's
 ##   and the receiver's entries carry their glass's colors, kept apart from the make chosen: one picked is taken by the terminal's
 ##   power light, the lights the two throw and the receiver's dial lamp, and draws each screen while the note plays (the controls:
 ##   the desk's own lamps, lights and screens).
@@ -29,13 +29,13 @@ extends Node
 ##   own offers the desk's things and a desk's recipes to keep, never a desk's mat.
 ## - Every thing the desk works is a make (next/working_props.md): each role's own builds whole from its shipped file, every part
 ##   kept, with the faces the desk shows its pictures on. A kept make with those faces is offered for the terminal and plays it -
-##   its glass the one the medium shows the program on, its own look on the desk; one with no screen is not offered, and chosen
+##   its glass the one the format shows the program on, its own look on the desk; one with no screen is not offered, and chosen
 ##   anyway the desk's own plays it (the control). A draw is refused for a part with no recipe. Every hinge of every own make turns
 ##   about a point on its own part (a joint's `at` in a nested group is in that group's parent's space). The lamp's light is its
 ##   bulb's: inside its hollow shade, pointing out of the opening, its cone no wider than the opening (the controls: aimed out of
 ##   the shade's side, or the 66 degree cone it once had). Fed, a make's parts move as its own formulas say: the radar's knob
 ##   turned to where its printed scale has the gain, the lamp dark at 0.
-## - The medium reads a document's choices, dropping any of no shape, and knows what the script asks the desk to build. A make
+## - The format reads a document's choices, dropping any of no shape, and knows what the script asks the desk to build. A make
 ##   chosen while the note plays builds the desk again with it and keeps the reading's place; the same choices again build
 ##   nothing (the control).
 
@@ -72,7 +72,7 @@ func _run() -> void:
 	await _shelf()
 	await _format_and_card()
 	_working()
-	_medium()
+	_format()
 	_remade_live()
 	Library.root = was_library
 	Library.discard = Callable()
@@ -160,13 +160,13 @@ func _shelf() -> void:
 
 ## The format's block, the card's rows and the Dex on its own.
 func _format_and_card() -> void:
-	var fmt := DispatchFormat.for_note({})
+	var fmt := DispatchRows.for_note({})
 	_ok(fmt.choose("mug", {"recipe": "mug", "seed": 5}).is_empty() and fmt.things() == {"mug": {"recipe": "mug", "seed": 5}}, "the format keeps a choice")
 	_ok(not fmt.choose("bookshelf", {}).is_empty() and not fmt.choose("mug", {"kept": ""}).is_empty()
 		and not fmt.choose("printer", {"recipe": "mug", "seed": 2}).is_empty() and fmt.things().size() == 1,
 		"the control: a choice for no part, of no shape, or a draw for a part with no recipe, is refused")
 	var block := fmt.capture()
-	var again := DispatchFormat.for_note({})
+	var again := DispatchRows.for_note({})
 	again.apply(block)
 	_ok(again.things() == fmt.things() and (fmt.document()["things"] as Dictionary) == fmt.things(), "it is kept in the block and handed to the desk's document")
 	again.apply({"seed": 3, "things": {"bookshelf": {"recipe": "mug", "seed": 1}, "printer": {"recipe": "mug", "seed": 1}, "mug": "a mug"}})
@@ -223,7 +223,7 @@ func _format_and_card() -> void:
 		"Roll keeps what is set and draws the rest from a number of its own, kept in the block and the document: four legs - the control, the desk's own, none")
 	legs.free()
 	own_desk.free()
-	_ok(DispatchMedium.makes_of(fmt.document())["desk"] == rolled, "the medium reads the desk as the block keeps it")
+	_ok(DispatchFormat.makes_of(fmt.document())["desk"] == rolled, "the format reads the desk as the block keeps it")
 	_ok(sec.act("part:desk", "own").is_empty() and fmt.part("desk").is_empty(), "the desk's own takes it back")
 	var draws := sec.choices("part:desk")
 	_ok(draws != null and draws.offers().size() == 24 and String(draws.offers()[0]["key"]) == "desk:-1"
@@ -248,7 +248,7 @@ func _format_and_card() -> void:
 	_ok((phone_row.get("fields", {}) as Dictionary).has("palette") and phone_verbs.has("roll") and fmt.part("phones").is_empty()
 		and DispatchSet.phones_of({})["palette"] == "office", "the phones' entry carries their colors, office plastics until set (%s)" % str(phone_verbs))
 	_ok(sec.set_field("role:phone", "palette", "pastel").is_empty() and fmt.part("phones") == {"palette": "pastel"}
-		and DispatchMedium.makes_of(fmt.document())["phones"] == {"palette": "pastel"}, "a palette set is kept in the block and read by the medium")
+		and DispatchFormat.makes_of(fmt.document())["phones"] == {"palette": "pastel"}, "a palette set is kept in the block and read by the format")
 	var tints := func(makes: Dictionary) -> Array:
 		var ds := DispatchSet.new()
 		ds.makes = makes
@@ -272,7 +272,7 @@ func _format_and_card() -> void:
 		"the phones are painted in the palette chosen (the control: the desk's own, office plastics); all the make's, in none")
 	_ok(sec.act("role:phone", "own").is_empty() and fmt.part("phones").is_empty(), "the desk's own takes their colors back")
 	# the terminal's and the radar's glass: a color on each entry, the screens' own until set; one picked is kept in the block apart
-	# from the make chosen, read by the medium, and its hue taken by the terminal's power light and every light the two throw (the
+	# from the make chosen, read by the format, and its hue taken by the terminal's power light and every light the two throw (the
 	# control: the desk's own, its lamps and lights as the makes have them)
 	var term_row: Dictionary = by_key.call("role:terminal")
 	var radar_row: Dictionary = by_key.call("role:radar")
@@ -280,11 +280,11 @@ func _format_and_card() -> void:
 		and DispatchSet.terminal_ink({}).to_html(false) == DispatchScreens.PHOSPHOR.to_html(false)
 		and DispatchSet.radar_ink({}).to_html(false) == DispatchScreens.RADAR_GLOW.to_html(false),
 		"the terminal's and the radar's entries carry their glass's color, the screens' own until set")
-	var picked := DispatchMedium.makes_of(fmt.document()) if sec.set_field("role:terminal", "text", "#ffb000").is_empty() \
+	var picked := DispatchFormat.makes_of(fmt.document()) if sec.set_field("role:terminal", "text", "#ffb000").is_empty() \
 		and sec.set_field("role:radar", "glow", "#ffa31a").is_empty() else {}
 	_ok(fmt.part("terminal_screen") == {"text": "#ffb000"} and picked.get("terminal_screen") == {"text": "#ffb000"}
 		and picked.get("radar_screen") == {"glow": "#ffa31a"} and not picked.has("terminal") and not picked.has("radar"),
-		"a color picked is kept in the block and read by the medium, apart from the make chosen (%s)" % str(picked))
+		"a color picked is kept in the block and read by the format, apart from the make chosen (%s)" % str(picked))
 	var lit := func(makes: Dictionary) -> Dictionary:
 		var ds := DispatchSet.new()
 		ds.makes = makes
@@ -320,10 +320,10 @@ func _format_and_card() -> void:
 	_ok((recv_row.get("fields", {}) as Dictionary).has("scope") and (recv_row.get("fields", {}) as Dictionary).has("dial")
 		and (DispatchSet.receiver_inks({})["scope"] as Color).to_html(false) == DispatchScreens.SCOPE_GLOW.to_html(false),
 		"the receiver's entry carries its oscilloscope's color and its dial lamp's, the scope's own until set")
-	var glows := DispatchMedium.makes_of(fmt.document()) if sec.set_field("role:receiver", "dial", "#b8ffc8").is_empty() \
+	var glows := DispatchFormat.makes_of(fmt.document()) if sec.set_field("role:receiver", "dial", "#b8ffc8").is_empty() \
 		and sec.set_field("role:receiver", "scope", "#7fd4ff").is_empty() else {}
 	_ok(glows.get("receiver_glow") == {"dial": "#b8ffc8", "scope": "#7fd4ff"} and not glows.has("receiver"),
-		"the receiver's colors are kept in the block and read by the medium, apart from its make (%s)" % str(glows))
+		"the receiver's colors are kept in the block and read by the format, apart from its make (%s)" % str(glows))
 	var lamp_of := func(makes: Dictionary) -> String:
 		var ds := DispatchSet.new()
 		ds.makes = makes
@@ -363,9 +363,9 @@ func _format_and_card() -> void:
 		and String(pale_meter[0]).ends_with(" b8ffc8"),
 		"the needle meter's card takes the dial's face and lamp, as the dial does (%s; the control, its own: %s)" % [pale_meter, own_meter])
 	_ok(sec.act("role:receiver", "own").is_empty() and fmt.part("receiver_glow").is_empty(), "the desk's own takes the receiver's colors back")
-	# the security monitor's static on its entry, kept in the block and read by the medium (the control: its own until set)
+	# the security monitor's static on its entry, kept in the block and read by the format (the control: its own until set)
 	var feed_row: Dictionary = by_key.call("role:feed")
-	var calm := DispatchMedium.makes_of(fmt.document()) if sec.set_field("role:feed", "static", 0.03).is_empty() else {}
+	var calm := DispatchFormat.makes_of(fmt.document()) if sec.set_field("role:feed", "static", 0.03).is_empty() else {}
 	_ok((feed_row.get("fields", {}) as Dictionary).has("static") and is_equal_approx(DispatchSet.feed_static({}), 0.12)
 		and calm.get("feed_screen") == {"static": 0.03} and is_equal_approx(DispatchSet.feed_static(calm["feed_screen"]), 0.03),
 		"the security monitor's entry carries how much static shows over its picture, kept in the block (%s)" % str(calm))
@@ -400,10 +400,10 @@ func _format_and_card() -> void:
 	again.free()
 
 
-func _medium() -> void:
-	var makes := DispatchMedium.makes_of({"things": {"mug": {"recipe": "mug", "seed": 2}, "pencil_cup": {"kept": ""}}})
-	_ok(makes == {"mug": {"recipe": "mug", "seed": 2}}, "the medium reads a document's choices, dropping one of no shape (%s)" % str(makes))
-	var off := DispatchMedium.makes_of({"things": {"stamp": {"aside": true}, "terminal": {"aside": true}}})
+func _format() -> void:
+	var makes := DispatchFormat.makes_of({"things": {"mug": {"recipe": "mug", "seed": 2}, "pencil_cup": {"kept": ""}}})
+	_ok(makes == {"mug": {"recipe": "mug", "seed": 2}}, "the format reads a document's choices, dropping one of no shape (%s)" % str(makes))
+	var off := DispatchFormat.makes_of({"things": {"stamp": {"aside": true}, "terminal": {"aside": true}}})
 	var set := DispatchSet.new()
 	set.makes = off
 	var built := set.build(PackedStringArray(["AISLE"]), 7, {}, {})
@@ -415,7 +415,7 @@ func _medium() -> void:
 	built.free()
 	whole_node.free()
 	var src := "---\ndesk:\n  clock: true\n---\nWords."
-	_ok(DispatchMedium.wants_of(DispatchScript.parse(src), src).has("clock") and DispatchMedium.wants_of(DispatchScript.parse("Words."), "Words.").is_empty(),
+	_ok(DispatchFormat.wants_of(DispatchScript.parse(src), src).has("clock") and DispatchFormat.wants_of(DispatchScript.parse("Words."), "Words.").is_empty(),
 		"it knows what the script asks the desk to build (the control: a script that asks nothing)")
 
 
@@ -554,7 +554,7 @@ func _remade_live() -> void:
 	st.size = Vector2i(160, 90)
 	st.own_world_3d = true
 	add_child(st)
-	var md := DispatchMedium.new()
+	var md := DispatchFormat.new()
 	md.feed = ShowFeed.new()
 	md.mount(st)
 	var body := FileAccess.get_file_as_string(FIXTURE)

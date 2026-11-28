@@ -5,7 +5,7 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/table/table_place_check.gd 1800
 ##
-## (1800 s: every episode it loads plans its shuffle, a wash of the whole 78-card deck, some 2 s a plan.) A boot probe (the medium
+## (1800 s: every episode it loads plans its shuffle, a wash of the whole 78-card deck, some 2 s a plan.) A boot probe (the format
 ## reaches the Director); no GPU needed - placement is projection arithmetic and the cloth's lightness is read from its file.
 ##
 ##   - every candle a look asks for stands, up to the most a look may ask for; a set dresser's table stands nearly whole - on the
@@ -17,13 +17,13 @@ extends Node
 ##     control, which overheats it;
 ##   - in a wash no card passes through anything standing, and every card still ends in the deck - against the same washes with the
 ##     cards let through, which must cross;
-##   - no candle is brighter than the cloth allows ([constant TableMedium.HEAT]), the key is a candle only where its cloth can take
+##   - no candle is brighter than the cloth allows ([constant TableFormat.HEAT]), the key is a candle only where its cloth can take
 ##     [constant TableLight.KEY_MIN], and every candle and the lamp throw shadows. Two-sided: on a pale cloth the lamp must be the
-##     key, on a dark one a candle at [constant TableMedium.KEY_ENERGY];
+##     key, on a dark one a candle at [constant TableFormat.KEY_ENERGY];
 ##   - no two flames keep time: each its own tempo, its drafts its own (control: one tempo for all); the room's out-of-shot
 ##     candles are out of shot, throw no shadows, and flicker too;
 ##   - the reader's eye: a tripod unless the Camera card's table camera has a Sway, when it turns about its lens and the eye stays
-##     (control: at 0 it is the episode's own camera); a reading registers no camera beyond the table's own;
+##     (control: at 0 it is the episode's own camera);
 ##   - the outro: lit while the voice speaks, fading to black after its last word; opening on its title, the channel's name over
 ##     the intro and never again; the table out of focus all the while the name is up, the blur lifting as the focus pulls and off
 ##     for the reading - a box's reading as a deck's, though a box is never shuffled (control: its shuffle time is none); and
@@ -65,7 +65,7 @@ const TOGETHER := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}}, "t
 	]}
 
 var _fails := 0
-var medium: TableMedium
+var format: TableFormat
 var subs: Subtitles
 var _script := ""
 
@@ -87,13 +87,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	medium = Medium.make("table") as TableMedium
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	format = Format.make("table") as TableFormat
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	_script = CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "draw", "card": 2, "text": "Two."},
 		{"kind": "draw", "card": 3, "text": "Three."}, {"kind": "spread", "card": 0, "text": "Done."}])
@@ -164,8 +164,8 @@ func _run() -> void:
 	# the measure itself, at the stripe's near edge: the hottest spot of the cloth round a candle, not its average
 	var edge := Vector3(0.27, 0.0, (0.26 - 0.5) * TableShuffle.CLOTH.y + Tables.ORIGIN.y)
 	var old_cap := 0.27 / maxf(_mean_lum(edge, 0.1), 0.02)
-	var new_cap := TableMedium.HEAT / maxf(medium._light_part._heat(edge, 0.13), 0.05)
-	_ok(old_cap >= TableMedium.KEY_ENERGY and new_cap < TableLight.KEY_MIN,
+	var new_cap := TableFormat.HEAT / maxf(format._light_part._heat(edge, 0.13), 0.05)
+	_ok(old_cap >= TableFormat.KEY_ENERGY and new_cap < TableLight.KEY_MIN,
 		"control: by the stripe the average allowed a key (%.2f), the hottest spot does not (%.2f)" % [old_cap, new_cap])
 
 	print("how they flicker")
@@ -208,9 +208,9 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 		var doc := {"show": "place-check", "seed": s, "dir": dir, "images": {"surface": dir.path_join("surface.png")},
 			"plan": {"look": {"candles": candles}}, "cards": cards}
 		subs.document = {"source": _script, "title": "Place Check", "table": doc}
-		medium._key = ""
-		medium._ensure_doc()
-		var things: Array = medium._things_part.on_table
+		format._key = ""
+		format._ensure_doc()
+		var things: Array = format._things_part.on_table
 		n["things"] += things.size()
 		for th in things:
 			var t: Dictionary = th
@@ -225,12 +225,12 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 				n["cut"] += 0 if _inside(r) else 1
 			if int(t["lit"]) > 0:
 				n["lit_things"] += 1
-				n["front"] += 1 if node.position.z > medium._plan.mid.z + 0.001 else 0
+				n["front"] += 1 if node.position.z > format._plan.mid.z + 0.001 else 0
 			for q in (t["outline"] as PackedVector2Array):
 				if absf(q.x) > TableShuffle.CLOTH.x * 0.5 or q.y < -0.02 - TableShuffle.CLOTH.y * 0.5 or q.y > -0.02 + TableShuffle.CLOTH.y * 0.5:
 					n["off_cloth"] += 1
 					break
-			for k in medium._things_part.off_limits():
+			for k in format._things_part.off_limits():
 				if Geo.within(t["outline"], Geo.of_rect(k as Rect2), 0.0):
 					n["on_cards"] += 1
 		for i in things.size():
@@ -241,18 +241,18 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 					n["touching"] += 1
 				if String(a["group"]) != String(b["group"]) and (a["rect"] as Rect2).intersects(b["rect"] as Rect2):
 					n["overlap"] += 1
-		n["candles"] += medium._lights.size()
-		for l in medium._lights:
+		n["candles"] += format._lights.size()
+		for l in format._lights:
 			n["flames"] += ((l as Dictionary)["flames"] as Array).size()
 		# the light: the holder under each wick is left out of its own shadows;
 		# separate accessories in that thing still catch and cast its light
 		for th in things:
 			var t: Dictionary = th
-			for i in medium._lights.size():
-				var mask: int = ((medium._lights[i] as Dictionary)["light"] as OmniLight3D).shadow_caster_mask
+			for i in format._lights.size():
+				var mask: int = ((format._lights[i] as Dictionary)["light"] as OmniLight3D).shadow_caster_mask
 				for m in t["meshes"]:
 					var cast := (mask & (m as MeshInstance3D).layers) != 0
-					if (t["lights"] as Array).has(i) and cast and (m as MeshInstance3D).layers != TableMedium.THING_LAYER:
+					if (t["lights"] as Array).has(i) and cast and (m as MeshInstance3D).layers != TableFormat.THING_LAYER:
 						n["own_shadow"] += 1
 					elif not (t["lights"] as Array).has(i) and not cast:
 						n["no_shadow"] += 1
@@ -262,9 +262,9 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			if int(t["lit"]) == 0:
 				continue
 			var p: Vector3 = (t["node"] as Node3D).position
-			var aim := CardTable.zone_aim(String(t["place"]), medium._plan.deck_base)
-			n["heat_at"] += medium._light_part._heat(Vector3(p.x, 0.0, p.z), TableLight.HEAT_H)
-			n["heat_aim"] += medium._light_part._heat(Vector3(aim.x, 0.0, aim.y), TableLight.HEAT_H)
+			var aim := CardTable.zone_aim(String(t["place"]), format._plan.deck_base)
+			n["heat_at"] += format._light_part._heat(Vector3(p.x, 0.0, p.z), TableLight.HEAT_H)
+			n["heat_aim"] += format._light_part._heat(Vector3(aim.x, 0.0, aim.y), TableLight.HEAT_H)
 		# The cloth under all the flames at once, cell by cell - and, as the control, under each alone at its own limit: the key (nearest the
 		# middle of those whose cloth can take it) at full light, the rest at the fill, each capped by its own cloth
 		var total := {}
@@ -272,61 +272,61 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 		var fields: Array = []
 		var old_key := -1
 		var old_best := INF
-		for i in medium._lights.size():
-			var fd: Dictionary = medium._lights[i]
+		for i in format._lights.size():
+			var fd: Dictionary = format._lights[i]
 			var base: Vector3 = fd["base"]
 			var lb: Vector3 = fd["light_base"]
-			var field := medium._light_part._heat_field(Vector3(base.x, 0.0, base.z), lb.y)
+			var field := format._light_part._heat_field(Vector3(base.x, 0.0, base.z), lb.y)
 			fields.append(field)
 			var d := (base * Vector3(1, 0, 1)).length()
-			if TableMedium.HEAT / maxf(TableLight._field_max(field), 0.05) >= TableLight.KEY_MIN and d < old_best:
+			if TableFormat.HEAT / maxf(TableLight._field_max(field), 0.05) >= TableLight.KEY_MIN and d < old_best:
 				old_best = d
 				old_key = i
-		for i in medium._lights.size():
+		for i in format._lights.size():
 			var field: Dictionary = fields[i]
-			var own_cap := minf(TableMedium.KEY_ENERGY if i == old_key else TableLight.FILL_ENERGY,
-				TableMedium.HEAT / maxf(TableLight._field_max(field), 0.05))
+			var own_cap := minf(TableFormat.KEY_ENERGY if i == old_key else TableLight.FILL_ENERGY,
+				TableFormat.HEAT / maxf(TableLight._field_max(field), 0.05))
 			for c in field:
-				total[c] = float(total.get(c, 0.0)) + float((medium._lights[i] as Dictionary)["energy"]) * float(field[c])
+				total[c] = float(total.get(c, 0.0)) + float((format._lights[i] as Dictionary)["energy"]) * float(field[c])
 				alone[c] = float(alone.get(c, 0.0)) + own_cap * float(field[c])
 		for c in total:
-			if float(total[c]) > TableMedium.HEAT + 0.001:
+			if float(total[c]) > TableFormat.HEAT + 0.001:
 				n["over_joint"] += 1
 				break
 		for c in alone:
-			if float(alone[c]) > TableMedium.HEAT + 0.001:
+			if float(alone[c]) > TableFormat.HEAT + 0.001:
 				n["alone_over"] += 1
 				break
-		var casters := 1 if medium._lamp.shadow_enabled else 0
+		var casters := 1 if format._lamp.shadow_enabled else 0
 		var nearest := -1
 		var best := INF
-		for i in medium._lights.size():
-			var f: Dictionary = medium._lights[i]
+		for i in format._lights.size():
+			var f: Dictionary = format._lights[i]
 			var base: Vector3 = f["base"]
 			var lb: Vector3 = f["light_base"]
-			var cap := TableMedium.HEAT / maxf(medium._light_part._heat(Vector3(base.x, 0.0, base.z), lb.y), 0.05)
+			var cap := TableFormat.HEAT / maxf(format._light_part._heat(Vector3(base.x, 0.0, base.z), lb.y), 0.05)
 			if float(f["energy"]) > cap + 0.0001:
 				n["over_cap"] += 1
 			var light: OmniLight3D = f["light"]
 			if light.shadow_enabled:
 				casters += 1
-			if i == medium._light_part._key_flame:
+			if i == format._light_part._key_flame:
 				if float(f["energy"]) < TableLight.KEY_MIN - 0.0001:
 					n["bad_key"] += 1
-				if absf(float(f["energy"]) - TableMedium.KEY_ENERGY * float((f["flames"] as Array).size())) < 0.0001:
+				if absf(float(f["energy"]) - TableFormat.KEY_ENERGY * float((f["flames"] as Array).size())) < 0.0001:
 					n["full_keys"] += 1
 			var d := (base * Vector3(1, 0, 1)).length()
 			if d < best:
 				best = d
 				nearest = i
-		if casters != medium._lights.size() + 1:
+		if casters != format._lights.size() + 1:
 			n["casters"] += 1
-		if medium._light_part._key_flame < 0:
+		if format._light_part._key_flame < 0:
 			n["lamp_keys"] += 1
 		if nearest >= 0:
-			var nb: Vector3 = (medium._lights[nearest] as Dictionary)["base"]
-			var nl: Vector3 = (medium._lights[nearest] as Dictionary)["light_base"]
-			if TableMedium.KEY_ENERGY > TableMedium.HEAT / maxf(medium._light_part._heat(Vector3(nb.x, 0.0, nb.z), nl.y), 0.05):
+			var nb: Vector3 = (format._lights[nearest] as Dictionary)["base"]
+			var nl: Vector3 = (format._lights[nearest] as Dictionary)["light_base"]
+			if TableFormat.KEY_ENERGY > TableFormat.HEAT / maxf(format._light_part._heat(Vector3(nb.x, 0.0, nb.z), nl.y), 0.05):
 				n["old_over"] += 1
 	if FileAccess.file_exists(tf):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(tf))
@@ -348,20 +348,20 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 	for s in range(1, SEEDS + 1):
 		var doc := {"show": "place-check", "seed": s, "dir": dir, "plan": {"look": {"candles": 2}}, "cards": []}
 		subs.document = {"source": _script, "title": "Place Check", "table": doc}
-		medium._key = ""
-		medium._ensure_doc()
+		format._key = ""
+		format._ensure_doc()
 		for collide in [true, false]:
-			medium._shuffles._collide = collide
-			var plan := medium._shuffles._wash_plan(s * 7919, 14.0)
-			medium._shuffles._collide = true
+			format._shuffles._collide = collide
+			var plan := format._shuffles._wash_plan(s * 7919, 14.0)
+			format._shuffles._collide = true
 			var tracks: Array = plan["tracks"]
 			for i in tracks.size():
 				var tr: PackedVector4Array = PackedVector4Array(tracks[i] as Array) if tracks[i] is Array else tracks[i]
 				for q in tr:
-					var at := Vector2(q.x + medium._plan.mid.x, q.z + medium._plan.mid.z)
+					var at := Vector2(q.x + format._plan.mid.x, q.z + format._plan.mid.z)
 					var card := TableShuffle._card_corners(at, q.w)
 					var hit := false
-					for st in medium._things_part.standing:
+					for st in format._things_part.standing:
 						# the foot as it stands, without the margin a card keeps from it, less a hair
 						if _sat_strict(card, Geo.grown(st as PackedVector2Array, -TableThings.FOOT_MARGIN - 0.001)):
 							hit = true
@@ -369,7 +369,7 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 					if collide:
 						out["samples"] += 1
 						out["through"] += 1 if hit else 0
-						for st in medium._things_part.standing:
+						for st in format._things_part.standing:
 							if Geo.within(card, st as PackedVector2Array, 0.03):
 								out["near"] += 1
 								break
@@ -378,7 +378,7 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 				if collide:
 					out["cards"] += 1
 					var last: Vector4 = tr[tr.size() - 1]
-					var slot: Vector3 = medium._plan.slot_jit[(plan["order"] as Array).find(i)] if (plan["order"] as Array).find(i) >= 0 else medium._plan.slot_jit[i]
+					var slot: Vector3 = format._plan.slot_jit[(plan["order"] as Array).find(i)] if (plan["order"] as Array).find(i) >= 0 else format._plan.slot_jit[i]
 					out["home"] += 1 if Vector2(last.x, last.z).distance_to(Vector2(slot.x, slot.y)) < 0.002 else 0
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tf))
 	return out
@@ -417,12 +417,12 @@ func _flicker() -> void:
 	for s in range(1, 13):
 		var doc := {"show": "place-check", "seed": s, "dir": dir, "plan": {"look": {"candles": 4}}, "cards": []}
 		subs.document = {"source": _script, "title": "Place Check", "table": doc}
-		medium._ensure_doc()
+		format._ensure_doc()
 		var tempos := PackedFloat32Array()
 		var old_tempos := PackedFloat32Array()
 		var dips: Array = []
 		var flames: Array = []
-		for l in medium._lights:
+		for l in format._lights:
 			flames.append_array((l as Dictionary)["flames"])
 		for f in flames:
 			var fk: Dictionary = (f as Dictionary)["flicker"]
@@ -431,12 +431,12 @@ func _flicker() -> void:
 			var dip := PackedByteArray()
 			for i in 1800:
 				var t := float(i) / 30.0
-				var b := medium._light_part._flame_at(fk, t).x
+				var b := format._light_part._flame_at(fk, t).x
 				series.append(b)
 				dip.append(1 if b < 0.9 else 0)
 				var sd := float(fk["seed"])
-				old.append(0.7 + 0.45 * (0.5 + 0.5 * medium._noise.get_noise_2d(t * 2.3, sd))
-					+ 0.18 * (0.5 + 0.5 * medium._noise.get_noise_2d(t * 9.0, sd + 31.0)))
+				old.append(0.7 + 0.45 * (0.5 + 0.5 * format._noise.get_noise_2d(t * 2.3, sd))
+					+ 0.18 * (0.5 + 0.5 * format._noise.get_noise_2d(t * 9.0, sd + 31.0)))
 			tempos.append(_crossings(series))
 			old_tempos.append(_crossings(old))
 			dips.append(dip)
@@ -454,14 +454,14 @@ func _flicker() -> void:
 				drafted += (pi_ + pj) / 3600.0
 				both += pij / 1800.0
 				expected += (pi_ / 1800.0) * (pj / 1800.0)
-		for g in medium._light_part._glows:
+		for g in format._light_part._glows:
 			glows += 1
-			glows_seen += 1 if medium._light_part._in_shot((g as Dictionary)["base"]) else 0
+			glows_seen += 1 if format._light_part._in_shot((g as Dictionary)["base"]) else 0
 			glow_shadows += 1 if ((g as Dictionary)["light"] as OmniLight3D).shadow_enabled else 0
-			var e0 := medium._light_part._flame_at((g as Dictionary)["flicker"], 3.0).x
+			var e0 := format._light_part._flame_at((g as Dictionary)["flicker"], 3.0).x
 			var moved := false
 			for i in 60:
-				if absf(medium._light_part._flame_at((g as Dictionary)["flicker"], 3.0 + float(i) * 0.5).x - e0) > 0.02:
+				if absf(format._light_part._flame_at((g as Dictionary)["flicker"], 3.0 + float(i) * 0.5).x - e0) > 0.02:
 					moved = true
 			glow_moves += 1 if moved else 0
 	ratios.sort()
@@ -481,8 +481,8 @@ func _flicker() -> void:
 
 ## The retired measure: the cloth's mean lightness within [param r] meters of [param at].
 func _mean_lum(at: Vector3, r: float) -> float:
-	var g := TableMedium.LUM_GRID
-	var rect := TableMedium.LUM_RECT
+	var g := TableFormat.LUM_GRID
+	var rect := TableFormat.LUM_RECT
 	var cell := rect.size / Vector2(g)
 	var sum := 0.0
 	var n := 0
@@ -490,7 +490,7 @@ func _mean_lum(at: Vector3, r: float) -> float:
 		for gx in g.x:
 			var c := Vector2(rect.position.x + (gx + 0.5) * cell.x, rect.position.y + (gy + 0.5) * cell.y)
 			if c.distance_to(Vector2(at.x, at.z)) <= r:
-				sum += medium._lum[gy * g.x + gx]
+				sum += format._lum[gy * g.x + gx]
 				n += 1
 	return sum / maxf(1.0, float(n))
 
@@ -513,10 +513,10 @@ func _backdrop() -> void:
 		f2.close()
 		var doc2 := {"show": "place-check", "seed": s, "dir": dir, "plan": {"look": {"candles": 1}}, "cards": []}
 		subs.document = {"source": _script, "title": "Place Check", "table": doc2}
-		medium._key = ""
-		medium._ensure_doc()
-		var bx := medium._backdrop.global_transform
-		var eye2 := medium._plan.cam_base.origin
+		format._key = ""
+		format._ensure_doc()
+		var bx := format._backdrop.global_transform
+		var eye2 := format._plan.cam_base.origin
 		var to := (bx.origin - eye2).normalized()
 		var down := rad_to_deg(asin(-to.y))
 		tilted += 1 if absf(down - float(view["tilt"])) < 0.05 and bx.basis.z.normalized().dot(-to) > 0.999 else 0
@@ -529,12 +529,12 @@ func _backdrop() -> void:
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(vf))
 			var doc := {"show": "place-check", "seed": s, "dir": dir, "plan": {"look": {"candles": 1}}, "cards": []}
 			subs.document = {"source": _script, "title": "Place Check", "table": doc}
-			medium._key = ""
-			medium._ensure_doc()
-			var xf := medium._backdrop.global_transform
-			var eye := medium._plan.cam_base.origin
-			var size := (medium._backdrop.mesh as QuadMesh).size
-			var ahead := -medium._plan.cam_base.basis.z
+			format._key = ""
+			format._ensure_doc()
+			var xf := format._backdrop.global_transform
+			var eye := format._plan.cam_base.origin
+			var size := (format._backdrop.mesh as QuadMesh).size
+			var ahead := -format._plan.cam_base.basis.z
 			if v:
 				var upright := absf(xf.basis.y.normalized().dot(Vector3.UP) - 1.0) < 0.001
 				var at_eye := absf(xf.origin.y - eye.y) < 0.001
@@ -542,7 +542,7 @@ func _backdrop() -> void:
 				var lens := size.distance_to(Vector2(36.0, 24.0) * 3.2 / 20.0) < 0.001
 				level += 1 if upright and at_eye and facing and lens else 0
 			else:
-				old += 1 if xf.basis.y.normalized().dot(medium._plan.cam_base.basis.y.normalized()) > 0.999 else 0
+				old += 1 if xf.basis.y.normalized().dot(format._plan.cam_base.basis.y.normalized()) > 0.999 else 0
 	if FileAccess.file_exists(vf):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(vf))
 	_ok(level == 8, "a level picture stands upright at the eye, straight ahead, as wide as its lens (%d of 8)" % level)
@@ -551,24 +551,22 @@ func _backdrop() -> void:
 
 
 ## The reader's eye held by a hand ([method Cameras.swayed]): the table camera's Sway turns it about its lens, the eye where it was,
-## and none leaves the episode's own camera; a reading registers no camera beyond the table's own.
+## and none leaves the episode's own camera. (Which cameras a show registers is the episode card's: camera_card_check.)
 func _held() -> void:
 	var was: Array = Director.cameras.duplicate(true)
-	Director.see_cameras(PackedStringArray(["dice"]))
 	Director.set_cameras([{"sort": "table", "sway": 0.0}])
-	medium._tick_camera(12.3)
-	_ok(medium._cam.transform.is_equal_approx(medium._plan.cam_base), "control: a table camera with no Sway is the episode's own")
-	_ok(Director.cameras_seen.is_empty(), "a reading registers no camera beyond the table's own (%s)" % str(Director.cameras_seen))
+	format._tick_camera(12.3)
+	_ok(format._cam.transform.is_equal_approx(format._plan.cam_base), "control: a table camera with no Sway is the episode's own")
 	Director.set_cameras([{"sort": "table", "sway": 2.0}])
 	var turned := 0
 	for t in [3.0, 12.3, 40.7]:
-		medium._tick_camera(t)
-		var xf := medium._cam.transform
-		var a := (-xf.basis.z).angle_to(-medium._plan.cam_base.basis.z)
-		turned += 1 if xf.origin.is_equal_approx(medium._plan.cam_base.origin) and a > 0.0005 and a < 0.05 else 0
+		format._tick_camera(t)
+		var xf := format._cam.transform
+		var a := (-xf.basis.z).angle_to(-format._plan.cam_base.basis.z)
+		turned += 1 if xf.origin.is_equal_approx(format._plan.cam_base.origin) and a > 0.0005 and a < 0.05 else 0
 	_ok(turned == 3, "with a Sway it turns a little about its lens, the eye where it was (%d of 3)" % turned)
 	Director.set_cameras(was)
-	medium._tick_camera(0.0)
+	format._tick_camera(0.0)
 
 
 func _outro() -> void:
@@ -583,25 +581,25 @@ func _outro() -> void:
 	var doc := {"show": "place-check", "seed": 7, "dir": DIR.path_join("dark"), "plan": {"look": {"candles": 2}}, "cards": cards}
 	subs.words = load("res://tests/table/table_look_probe.gd").timeline(CardReading.parse(_script), 0.36, Director.intro_hold)
 	subs.document = {"source": _script, "title": "Place Check", "table": doc}
-	medium._ensure_doc()
-	medium._follow.extend(subs.words)
-	medium._sched = medium._follow.place(medium._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableMedium.LEAD, TableMedium.TAIL)
-	var spoken: PackedStringArray = medium._plan.parse["spoken"]
-	var last := medium._follow.known_last()
+	format._ensure_doc()
+	format._follow.extend(subs.words)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	var spoken: PackedStringArray = format._plan.parse["spoken"]
+	var last := format._follow.known_last()
 	_ok(last == spoken.size() - 1, "the last word's time is known (%d of %d)" % [last + 1, spoken.size()])
-	var end_t: float = medium._follow.st1[last]
-	_ok(medium._end_fade(end_t - 1.0) == 1.0 and medium._end_fade(end_t + 0.1) == 1.0,
+	var end_t: float = format._follow.st1[last]
+	_ok(format._end_fade(end_t - 1.0) == 1.0 and format._end_fade(end_t + 0.1) == 1.0,
 		"lit while the voice speaks, and for a beat after its last word")
-	var mid := medium._end_fade(end_t + 3.0)
+	var mid := format._end_fade(end_t + 3.0)
 	_ok(mid > 0.05 and mid < 0.95, "fading through the outro (%.2f halfway)" % mid)
-	_ok(medium._end_fade(end_t + 6.01) < 0.001, "black as the outro runs out (%.3f)" % medium._end_fade(end_t + 6.01))
-	var ts := float(medium._times()["shuffle"])
-	var ie: float = medium._intro_end()
-	_ok(ts < INF and medium._title_alpha(ie - 1.0) > 0.5, "the channel's name is up over the intro (%.2f)" % medium._title_alpha(ie - 1.0))
+	_ok(format._end_fade(end_t + 6.01) < 0.001, "black as the outro runs out (%.3f)" % format._end_fade(end_t + 6.01))
+	var ts := float(format._times()["shuffle"])
+	var ie: float = format._intro_end()
+	_ok(ts < INF and format._title_alpha(ie - 1.0) > 0.5, "the channel's name is up over the intro (%.2f)" % format._title_alpha(ie - 1.0))
 	var shown := 0
 	var t := ts + 1.0
 	while t < end_t + 9.0:
-		shown += 1 if medium._title_alpha(t) > 0.001 else 0
+		shown += 1 if format._title_alpha(t) > 0.001 else 0
 		t += 0.25
 	_ok(shown == 0, "and never again, the end included (%d moments)" % shown)
 	# The intro is a wash of color all the while the name is up - the title screen's moment with it - and lifts as the focus pulls, never
@@ -610,40 +608,40 @@ func _outro() -> void:
 	var full := 0
 	var moments := 0
 	var t1 := 1.4
-	while t1 < ie - TableMedium.FOCUS_PULL.x:
-		medium._tick_focus(t1)
-		full += 1 if medium._blur.visible and is_equal_approx(_blur_sigma(), wide) else 0
+	while t1 < ie - TableFormat.FOCUS_PULL.x:
+		format._tick_focus(t1)
+		full += 1 if format._blur.visible and is_equal_approx(_blur_sigma(), wide) else 0
 		moments += 1
 		t1 += 0.25
 	_ok(moments > 0 and full == moments, "the table is thrown out of focus all the while the name is up (%d of %d moments)" % [full, moments])
 	var thumb := Openings.title_moment(Director.intro_hold)
-	medium._tick_focus(thumb)
-	_ok(medium._title_alpha(thumb) > 0.999 and medium._blur.visible and is_equal_approx(_blur_sigma(), wide),
+	format._tick_focus(thumb)
+	_ok(format._title_alpha(thumb) > 0.999 and format._blur.visible and is_equal_approx(_blur_sigma(), wide),
 		"the title screen's moment (%.1f s) has the name fully up over the table out of focus" % thumb)
 	var was := wide
 	var widened := 0
-	t1 = ie - TableMedium.FOCUS_PULL.x
-	while t1 < ie + TableMedium.FOCUS_PULL.y:
-		medium._tick_focus(t1)
-		var sg := _blur_sigma() if medium._blur.visible else 0.0
+	t1 = ie - TableFormat.FOCUS_PULL.x
+	while t1 < ie + TableFormat.FOCUS_PULL.y:
+		format._tick_focus(t1)
+		var sg := _blur_sigma() if format._blur.visible else 0.0
 		widened += 1 if sg > was + 1e-6 else 0
 		was = sg
 		t1 += 0.05
 	_ok(widened == 0 and was == 0.0, "the blur lifts as the focus pulls, never widening (%d steps back; %.4f left)" % [widened, was])
 	# The table seen first: the voice rests a settle after the intro, and the name is gone and the table sharp through it, before the shuffle
 	# and the first word - the control: timed off the shuffle, the name is still up 2.5 s before the first word
-	var first_w: float = medium._follow.st0[0]
-	var sharp_at := ie + TableMedium.FOCUS_PULL.y
+	var first_w: float = format._follow.st0[0]
+	var sharp_at := ie + TableFormat.FOCUS_PULL.y
 	_ok(String(CardReading.parse(_script)["speakable"]).begins_with("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2)),
 		"the voice rests a settle after the intro, before anything is said or done")
-	_ok(medium._title_alpha(first_w - 2.5) < 0.001 and first_w - sharp_at > 1.2 and ts - ie > 2.0,
+	_ok(format._title_alpha(first_w - 2.5) < 0.001 and first_w - sharp_at > 1.2 and ts - ie > 2.0,
 		"the name is gone %.1f s and the table sharp %.1f s before the first word, %.1f s before the shuffle" % [first_w - (ie + 0.3), first_w - sharp_at, ts - ie])
 	_ok(ShowOpening.title_alpha("title", first_w - 2.5, ts, true) > 0.5, "THE CONTROL: timed off the shuffle, the name is still up 2.5 s before the first word")
 	var on := 0
 	t1 = ts + 0.2
 	while t1 < end_t:
-		medium._tick_focus(t1)
-		on += 1 if medium._blur.visible else 0
+		format._tick_focus(t1)
+		on += 1 if format._blur.visible else 0
 		t1 += 0.5
 	_ok(on == 0, "and is off for the reading (%d moments on)" % on)
 	# A box opens, it is not shuffled: the name and the blur are timed off the opening, not a shuffle a box never has
@@ -652,36 +650,36 @@ func _outro() -> void:
 		{"kind": "draw", "card": 3, "text": "Three."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	subs.words = load("res://tests/table/table_look_probe.gd").timeline(CardReading.parse(box), 0.36, Director.intro_hold)
 	subs.document = {"source": box, "title": "Place Check", "table": doc}
-	medium._ensure_doc()
-	medium._follow.extend(subs.words)
-	medium._sched = medium._follow.place(medium._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableMedium.LEAD, TableMedium.TAIL)
-	var tb := medium._times()
+	format._ensure_doc()
+	format._follow.extend(subs.words)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	var tb := format._times()
 	var to := float(tb["opening"])
 	# control: a box reading has no shuffle, so the old timing had nothing to hold the name up by
-	_ok(medium._plan.cards_from == "box" and float(tb["shuffle"]) == INF and to < INF,
+	_ok(format._plan.cards_from == "box" and float(tb["shuffle"]) == INF and to < INF,
 		"control: a box reading opens (%.2f s) with no shuffle (%s)" % [to, str(tb["shuffle"])])
-	medium._tick_focus(thumb)
-	_ok(medium._title_alpha(thumb) > 0.999 and medium._blur.visible and is_equal_approx(_blur_sigma(), wide),
-		"a box's title screen (%.1f s) has the name fully up over the table out of focus (%.2f)" % [thumb, medium._title_alpha(thumb)])
-	medium._tick_focus(to + TableMedium.FOCUS_PULL.y + 0.1)
-	_ok(medium._title_alpha(to + 1.0) < 0.001 and not medium._blur.visible,
+	format._tick_focus(thumb)
+	_ok(format._title_alpha(thumb) > 0.999 and format._blur.visible and is_equal_approx(_blur_sigma(), wide),
+		"a box's title screen (%.1f s) has the name fully up over the table out of focus (%.2f)" % [thumb, format._title_alpha(thumb)])
+	format._tick_focus(to + TableFormat.FOCUS_PULL.y + 0.1)
+	_ok(format._title_alpha(to + 1.0) < 0.001 and not format._blur.visible,
 		"and the name is gone and the table sharp once the box is open")
 	# Opening on nothing, a note's default: no name and no blur through the intro, the table sharp
 	Director.opening = "none"
 	var bare := 0
 	t1 = 0.0
-	while t1 < to + TableMedium.FOCUS_PULL.y:
-		medium._tick_focus(t1)
-		bare += 1 if medium._title_alpha(t1) > 0.001 or medium._blur.visible or medium._attrs.dof_blur_far_enabled else 0
+	while t1 < to + TableFormat.FOCUS_PULL.y:
+		format._tick_focus(t1)
+		bare += 1 if format._title_alpha(t1) > 0.001 or format._blur.visible or format._attrs.dof_blur_far_enabled else 0
 		t1 += 0.25
 	_ok(bare == 0, "opening on nothing, the name never comes up and the table is never out of focus (%d moments)" % bare)
 	Director.outro_hold = outro_was
 	Director.opening = opening_was
 
 
-## The intro blur's sigma as the medium last set it.
+## The intro blur's sigma as the format last set it.
 func _blur_sigma() -> float:
-	return float((medium._blur.material as ShaderMaterial).get_shader_parameter("sigma"))
+	return float((format._blur.material as ShaderMaterial).get_shader_parameter("sigma"))
 
 
 ## How often a series crosses its own mean, a second.
@@ -715,8 +713,8 @@ func _box_rect(at: Vector3, r: float, h: float) -> Rect2:
 		for cy in [0.0, h]:
 			for cz in [-r, r]:
 				corners.append(Vector3(cx, cy, cz))
-	var k := tan(deg_to_rad(medium._cam.fov * 0.5))
-	return CardTable.screen_rect(corners, at, medium._plan.cam_base.affine_inverse(), Vector2(k * 16.0 / 9.0, k))
+	var k := tan(deg_to_rad(format._cam.fov * 0.5))
+	return CardTable.screen_rect(corners, at, format._plan.cam_base.affine_inverse(), Vector2(k * 16.0 / 9.0, k))
 
 
 func _inside(r: Rect2) -> bool:

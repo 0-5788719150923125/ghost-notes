@@ -34,7 +34,7 @@ var _tags_count: Label            # how many tags go up, and how much of YouTube
 var _steps: EpisodeSteps          # what the YouTube card makes from the note, as the Pipeline card lists it
 var _words := ""
 var _pictures := PackedStringArray()
-var _pictures_of := []            # what they were found for: the words' hash, the medium and the library's revision
+var _pictures_of := []            # what they were found for: the words' hash, the format and the library's revision
 var _t := 0.0
 
 
@@ -167,18 +167,18 @@ func upload_of(base: Dictionary) -> Dictionary:
 
 
 ## The note's own pictures, absolute, in the order it shows them: each its words call for that is painted
-## ([Illustrations]) as its presentation shows them, the Pictures card's list ([method Medium.pictures_of]), so
-## the steps (the thumbnail) see what the video shows. Found again only when the words, the medium or the
+## ([Illustrations]) as its presentation shows them, the Pictures card's list ([method Format.pictures_of]), so
+## the steps (the thumbnail) see what the video shows. Found again only when the words, the format or the
 ## library change.
 func pictures() -> PackedStringArray:
 	var box := reading.source_box()
 	var body := box.text if box != null else ""
-	var med := Director.resolved_medium()
+	var med := Director.resolved_format()
 	var key := [body.hash(), med, Illustrations.revision]
 	if key != _pictures_of:
 		_pictures_of = key
 		_pictures = PackedStringArray()
-		for im in Medium.pictures_of(med, body):
+		for im in Format.pictures_of(med, body):
 			var path := Illustrations.path_for(String((im as Dictionary)["key"]))
 			var abs := ProjectSettings.globalize_path(path) if not path.is_empty() else ""
 			if not abs.is_empty() and not _pictures.has(abs):

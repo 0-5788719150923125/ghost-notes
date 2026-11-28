@@ -1,30 +1,30 @@
 extends Node
 
-## perf_probe - where a live frame's time goes, measured, per scene and per medium.
+## perf_probe - where a live frame's time goes, measured, per scene and per format.
 ##
 ## Not a gate. It drives a real session the way the Director does (one update + one view.commit per frame
-## on the focal scene, medium.advance after it) and splits each frame's wall time into the sim
+## on the focal scene, format.advance after it) and splits each frame's wall time into the sim
 ## (update/commit/advance, GDScript on the main thread) and the rest (every _draw callback, the
 ## RenderingServer submit, the present, every other node's _process). It also reads the engine's counters
 ## (draw calls, primitives, objects in the frame, the object count, so a scene that allocates per frame
 ## shows as a rising line).
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/show/perf_probe.gd 600 \
-##       -- --medium comic --cuts 8 --frames 90 --seed 404
+##       -- --format comic --cuts 8 --frames 90 --seed 404
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/show/perf_probe.gd 900 \
 ##       -- --catalog --frames 60
 ##
 ## GHOST_PROBE_GPU=1 matters: under --headless the dummy renderer records canvas commands but rasterizes
 ## nothing, so the rest column loses the GPU submit and the draw-call counters read zero (the sim column
 ## still works). The stage is 1920x1080, the live window's size; a panel's render target is sized off the
-## stage (ComicMedium._size_targets), so a smaller stage under-reports the comic.
+## stage (ComicFormat._size_targets), so a smaller stage under-reports the comic.
 
 const DT := 1.0 / 60.0
 const WARM := 12                  # the Director's own pre-warm count
 
 var _w := 1920
 var _h := 1080
-var _medium_key := "full"
+var _format_key := "full"
 var _cuts := 8
 var _frames := 90
 var _catalog := false
@@ -34,7 +34,7 @@ var _only := ""                   # --scene NAME: catalog only this script
 ## update()/queue_redraw() on the scene regardless, so this shows whether a skipped frame is cheaper on
 ## the CPU or only on the GPU.
 var _governed := false
-var _medium: Medium = null
+var _format: Format = null
 var _live: GhostScene = null
 var _rows: Array = []
 
@@ -70,7 +70,7 @@ func _parse_args() -> void:
 		if i + 1 >= args.size():
 			break
 		match args[i]:
-			"--medium": _medium_key = args[i + 1]
+			"--format": _format_key = args[i + 1]
 			"--cuts": _cuts = int(args[i + 1])
 			"--frames": _frames = int(args[i + 1])
 			"--w": _w = int(args[i + 1])
@@ -92,23 +92,23 @@ func _stage() -> SubViewport:
 func _session_run() -> void:
 	var stage := _stage()
 	Director.detach()
-	_medium = Medium.make(_medium_key)
-	_medium.mount(stage)
-	Director.attach(stage, _medium)
+	_format = Format.make(_format_key)
+	_format.mount(stage)
+	Director.attach(stage, _format)
 	Director.hold(true)
 	_live = Director._current
 	if _governed:
 		# exactly what main._process does to the stage on a frame the governor skips
 		stage.process_mode = Node.PROCESS_MODE_DISABLED
 		stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	print("--- %s seed %d%s ---" % [_medium_key, Director.session_seed(),
+	print("--- %s seed %d%s ---" % [_format_key, Director.session_seed(),
 		" GOVERNED (stage process off, render target disabled)" if _governed else ""])
 	for cut in _cuts:
 		_cut()
 		var name := _live.scene_name if _live != null else "?"
 		var live_n := 1
-		if _medium is ComicMedium:
-			live_n = (_medium as ComicMedium)._live.size()
+		if _format is ComicFormat:
+			live_n = (_format as ComicFormat)._live.size()
 		var row := await _measure(name, live_n)
 		row["cut"] = cut
 		_rows.append(row)
@@ -123,8 +123,8 @@ func _session_run() -> void:
 
 ## One cut, as comic_look_probe performs one (which is as the Director does).
 func _cut() -> void:
-	if _medium.owns_cast():
-		var handed := _medium.take_over(_live)
+	if _format.owns_cast():
+		var handed := _format.take_over(_live)
 		if handed != null:
 			_live = handed
 		return
@@ -133,7 +133,7 @@ func _cut() -> void:
 	sc.init_with_seed(randi(), String(entry["behavior"]))
 	sc.scene_name = String(entry["path"]).get_file().get_basename()
 	var prev: GhostScene = _live
-	_medium.host_for(sc).add_child(sc)
+	_format.host_for(sc).add_child(sc)
 	_live = sc
 	if prev != null and is_instance_valid(prev):
 		prev.queue_free()
@@ -143,8 +143,8 @@ func _cut() -> void:
 
 func _catalog_run() -> void:
 	var stage := _stage()
-	_medium = Medium.make("full")
-	_medium.mount(stage)
+	_format = Format.make("full")
+	_format.mount(stage)
 	for i in SceneRoster.SCENES.size():
 		var entry: Dictionary = SceneRoster.SCENES[i]
 		var script: Resource = SceneRoster.script_at(i)
@@ -154,7 +154,7 @@ func _catalog_run() -> void:
 		var sc: GhostScene = script.new()
 		sc.init_with_seed(1000 + i, String(entry["behavior"]))
 		sc.scene_name = name
-		_medium.host_for(sc).add_child(sc)
+		_format.host_for(sc).add_child(sc)
 		_live = sc
 		# the Director's pre-warm, so the first measured frame is a settled one
 		for _wi in WARM:
@@ -179,7 +179,7 @@ func _catalog_run() -> void:
 ## The draw bracket. CanvasItem.queue_redraw() pushes the item's redraw callback onto the engine's
 ## MessageQueue, and call_deferred pushes onto the same FIFO queue, so a marker deferred just before the
 ## sim and another just after are flushed either side of every _draw the sim queued (the focal scene's,
-## the medium's, and the off-focal panels ticked inside medium.advance). The time between the two markers
+## the format's, and the off-focal panels ticked inside format.advance). The time between the two markers
 ## is the GDScript _draw cost plus the canvas command recording.
 var _draw_t0 := 0
 var _draw_ms := 0.0
@@ -232,8 +232,8 @@ func _measure(name: String, live_n: int) -> Dictionary:
 		if _live != null and is_instance_valid(_live):
 			_live.update(Spectrum.current, DT)
 			_live.view.commit(DT)
-		if _medium != null and is_instance_valid(_medium):
-			_medium.advance(Spectrum.current, DT, 1.0)
+		if _format != null and is_instance_valid(_format):
+			_format.advance(Spectrum.current, DT, 1.0)
 		_mark_draw_end.call_deferred()
 		var b := Time.get_ticks_usec()
 		await get_tree().process_frame

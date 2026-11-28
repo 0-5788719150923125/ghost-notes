@@ -64,7 +64,7 @@ func _render(root: String, text: String, song: String) -> Dictionary:
 	f.store_string(text)
 	f.close()
 	var args := PackedStringArray(["--path", root, "--log-file", log, "--write-movie", avi, "--fixed-fps", "10", "--quit-after", "40",
-		"--", "--export", "--audio", song, "--until", "0.5", "--medium", "full", "--frame", "portrait"])
+		"--", "--export", "--audio", song, "--until", "0.5", "--format", "full", "--frame", "portrait"])
 	var pid := OS.create_process(OS.get_executable_path(), args)
 	var t0 := Time.get_ticks_msec()
 	while pid > 0 and OS.is_process_running(pid) and Time.get_ticks_msec() - t0 < 120000:

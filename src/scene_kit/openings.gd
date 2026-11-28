@@ -1,8 +1,8 @@
 extends RefCounted
 class_name Openings
 
-## Openings - what the picture does while the intro holds, for a medium that draws an opening of its own (its
-## [constant Medium.REGISTRY] row `uses` "opening": the card table's, the desk's, the letter's; [ShowOpening] says
+## Openings - what the picture does while the intro holds, for a format that draws an opening of its own (its
+## [constant Format.REGISTRY] row `uses` "opening": the card table's, the desk's, the letter's; [ShowOpening] says
 ## how each is drawn). A choice, not a given: the Intro & outro card picks it ([BookendsCard]), the Director keeps it
 ## beside the holds ([member ShowFeed.opening]), and a note that names none opens on the picture itself, sharp
 ## ([constant DEFAULT]).
@@ -26,7 +26,7 @@ const DEFAULT := "none"
 ## The scene seen before anything begins: the name gone and the focus pulled this long (seconds) before the show
 ## opens (its first word, a deck's shuffle), inside the intro hold, which is still the seconds before the voice. Never
 ## so early that the name has not stood [constant TITLE_LEAST] seconds into the intro: a short intro keeps what it can
-## of both. Every medium that draws an opening takes it ([ShowOpening]'s callers: the table, the desk, the dispatch
+## of both. Every format that draws an opening takes it ([ShowOpening]'s callers: the table, the desk, the dispatch
 ## desk); a letter's page lies blank longer ([constant LetterScript.BLANK_PAGE]). One with none has the picture up as
 ## long before the first sound ([method Director._bookend_fade]).
 const SETTLE := 3.0

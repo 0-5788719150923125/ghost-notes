@@ -3,10 +3,10 @@
 Every note that runs the Director (a song's show, a reading) paints one scene, full-bleed, edge to edge, and cuts
 to the next one.
 
-A **medium** is that choice made addressable: the substrate the show is carried on. `full` is the default and paints one scene
+A **format** is that choice made addressable: the substrate the show is carried on. `full` is the default and paints one scene
 full-bleed. `comic` renders the same scenes into the panels of a comic page and flies a real perspective camera over that page.
 
-A medium is not a mode. Modes decide what *drives* the show (a song, a storyboard, a voice). A medium decides what the show is
+A format is not a mode. Modes decide what *drives* the show (a song, a storyboard, a voice). A format decides what the show is
 *presented as*, and every mode gets both.
 
 ## Why it is possible at all
@@ -29,13 +29,13 @@ Four things in the codebase do almost all of the work:
 
 ```
 _stage (SubViewport)                     the composited picture, as today
-└── ComicMedium (Node2D)                draws the paper, the panels, the ink
+└── ComicFormat (Node2D)                draws the paper, the panels, the ink
      ├── slot 0 (SubViewport)  <- a GhostScene lives here, live or frozen
      ├── slot 1 (SubViewport)
      └── ...                              two pools of these (page A / page B)
 ```
 
-Per frame the medium eases the page's basis and the lens, projects the page quad, then for each filled panel projects a
+Per frame the format eases the page's basis and the lens, projects the page quad, then for each filled panel projects a
 subdivided grid of its rect in page-local space and submits it as one textured draw call, UVs from the grid. Rounded corners are
 paper-coloured wedges painted back over the square corners (exact under perspective, because they are computed in page space and
 projected like everything else); the border is a rounded-rect polyline on top.
@@ -43,7 +43,7 @@ projected like everything else); the border is a rounded-rect polyline on top.
 ### One live panel, the rest held
 
 The first build kept one scene live (the newest panel) and froze every panel behind it as a render target: viewport stopped,
-scene freed, last frame in VRAM. A comic panel is a held moment, so this reads correctly, and it costs what the full medium
+scene freed, last frame in VRAM. A comic panel is a held moment, so this reads correctly, and it costs what the full format
 costs. The current build runs several panels live; see "The page owns its cast" and "What it costs now".
 
 ### A cut is a panel, a full page is a page turn
@@ -93,55 +93,55 @@ adaptive 6-40 texture grid does not change it.
 
 ### The page owns its cast
 
-`Medium.owns_cast` / `take_over`, and `Director.mint_scene`: every panel is filled when the page turns (one per frame, so the
+`Format.owns_cast` / `take_over`, and `Director.mint_scene`: every panel is filled when the page turns (one per frame, so the
 build does not hitch), and a Director cut means move the reading, not build a scene. Liveness follows the camera: panels in shot
 run, panels out of shot are stopped targets, and the off-focus ones repaint every other frame at a matching multiple of the step,
 so they run at the right speed with half the samples.
 
 ### The bookend
 
-The whole-show fade from and to black rides `_current.modulate.a` in the full medium. In a comic that would fade one panel and
-leave the paper lit, so the medium takes ownership of the bookend and modulates its own root; the Director stops applying it when
-a medium claims it.
+The whole-show fade from and to black rides `_current.modulate.a` in the full format. In a comic that would fade one panel and
+leave the paper lit, so the format takes ownership of the bookend and modulates its own root; the Director stops applying it when
+a format claims it.
 
 ## What has to change in the Director
 
-`_host.add_child(...)` at four sites is a router the medium answers, `_choose_style` and `_transition_alphas` get a medium veto,
+`_host.add_child(...)` at four sites is a router the format answers, `_choose_style` and `_transition_alphas` get a format veto,
 and `_bookend_fade` gets an owner flag. `full` returns the stage from the router and vetoes nothing, so its behavior is
-byte-identical to a build with no medium.
+byte-identical to a build with no format.
 
 ## Checklist
 
 ### Phase 0 - prove the two engine assumptions before building on them - DONE
-- [x] `tests/media/medium_probe.gd`: a SubViewport set to `UPDATE_DISABLED` keeps its last frame after its child scene is freed.
+- [x] `tests/formats/format_probe.gd`: a SubViewport set to `UPDATE_DISABLED` keeps its last frame after its child scene is freed.
       Measured: drift 0.0000 after 8 frames with the scene freed.
 - [x] Same probe: a ViewportTexture RID draws through a projected, subdivided grid. Measured: the affine (1x1) seam lands 28.5 px
       from the perspective-correct (8x8) one on a 512 px frame, so subdivision is not optional.
 
-### Phase 1 - the medium axis - DONE
-- [x] `src/media/medium.gd` - the base + `MEDIUM_REGISTRY` (`full`, `comic`), labels, blurbs.
-- [x] `src/media/full.gd` - the identity medium; every veto returns its argument.
+### Phase 1 - the format axis - DONE
+- [x] `src/formats/format.gd` - the base + `MEDIUM_REGISTRY` (`full`, `comic`), labels, blurbs.
+- [x] `src/formats/full.gd` - the identity format; every veto returns its argument.
 - [x] Director: `_scene_host` router, `style_for` veto, `hold_outgoing`, `owns_bookend`, `begin_session`.
-- [x] main: builds the medium, mounts it in the stage, passes it to every `Director.attach`, and rebuilds it when the setting
-      changed (`_sync_medium`).
-- [x] `Director.medium` + `set_medium()` + `resolved_medium()`, persisted to `[director] medium`, overridable with `--medium NAME`,
+- [x] main: builds the format, mounts it in the stage, passes it to every `Director.attach`, and rebuilds it when the setting
+      changed (`_sync_format`).
+- [x] `Director.format` + `set_format()` + `resolved_format()`, persisted to `[director] format`, overridable with `--format NAME`,
       forwarded by the exporter.
 - [x] Regression: `scene_mix_check` replays one seed and reproduces all 140 cuts exactly, so `_choose_style` around the veto did
       not perturb the seeded stream. `sting_shape_check` also passes.
 
 ### Phase 2 - the comic page - DONE
-- [x] `src/media/comic_page.gd` - the seeded page roll: 3-6 panels, rows then columns, uneven splits, gutters, margin, corner
+- [x] `src/formats/comic_page.gd` - the seeded page roll: 3-6 panels, rows then columns, uneven splits, gutters, margin, corner
       radius (weighted toward hard corners), the occasional cant. Rolls are rejected and retried when a panel aspect would crop a
       subject through.
-- [x] `src/media/comic.gd` - the two slot pools, the page basis, the lens, the draw.
+- [x] `src/formats/comic.gd` - the two slot pools, the page basis, the lens, the draw.
 - [x] Panel rendering: subdivided textured grid, aspect-matched render targets at constant area, half-texel UV inset, rounded
       corners by paper wedges, ink border.
 - [x] Freeze-on-advance, page turn hinged on the spine, two-pool alternation.
 - [x] The camera's move vocabulary with an exactly-solved framing distance and eased attitude.
 
 ### Phase 3 - the surface - DONE
-- [x] Medium picker in the Generative panel's "THE PICTURE" section, built off the registry.
-- [x] `tests/media/comic_look_probe.gd` - drives a real comic session and writes PNGs; asserts only that the frame is not uniform.
+- [x] Format picker in the Generative panel's "THE PICTURE" section, built off the registry.
+- [x] `tests/formats/comic_look_probe.gd` - drives a real comic session and writes PNGs; asserts only that the frame is not uniform.
 - [x] `python docs.py` (`docs/media.md`, the CLI flag, the layout block) + README section.
 
 ## Second pass (the first one was framed wrong)
@@ -153,7 +153,7 @@ page's attitude is sampled on all three axes and drifts.
 
 ### What it costs now
 
-Three live scenes cost 73 ms of active frame against the full medium's 41, on one seed with the same scenes. The stage governor
+Three live scenes cost 73 ms of active frame against the full format's 41, on one seed with the same scenes. The stage governor
 absorbs the difference.
 
 ## Third pass: the camera is a vocabulary, not a target
@@ -167,7 +167,7 @@ See above: field scenes take the gentle rake only (`FIELD_FLATTEN`).
 
 ### Coverage is measured now, not eyed
 
-`ComicMedium.page_coverage()` reports how much of the frame's width the sheet spans, and the look probe prints it per frame and
+`ComicFormat.page_coverage()` reports how much of the frame's width the sheet spans, and the look probe prints it per frame and
 flags anything under 0.995. It is the number to watch when touching the framing solve.
 
 ## Settings: one owner
@@ -184,7 +184,7 @@ saved. Two checks hold it: docs.py's rule "settings owner" (`RULES`) and `tests/
 case.
 
 - **Autoload order matters.** `Settings` must be first; listed after `Director` it loads the file after Director has read its
-  values, so every setting comes back as its default, silently. `medium_pick_check` compares the picker against the file, which
+  values, so every setting comes back as its default, silently. `format_pick_check` compares the picker against the file, which
   catches this.
 - **A gate must not edit the config of whoever runs it.** Probes are read-only by default; `settings_check` opts in because
   persistence is what it tests.

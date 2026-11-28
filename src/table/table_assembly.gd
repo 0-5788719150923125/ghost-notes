@@ -139,7 +139,7 @@ func stand() -> void:
 	root = Node3D.new()
 	root.name = "Assembly"
 	work._root.add_child(root)
-	var plan: TablePlan = work.medium._plan
+	var plan: TablePlan = work.format._plan
 	var at := base_center(spec, plan)
 	var size: Array = (spec["base"] as Dictionary)["size"]
 	var colors: Dictionary = spec["colors"]
@@ -523,7 +523,7 @@ func ready_to(t: float) -> float:
 func _sync() -> bool:
 	if live_in_tests:
 		return false
-	return work.medium == null or not work.medium.is_inside_tree() or TablePhysics.render_waits()
+	return work.format == null or not work.format.is_inside_tree() or TablePhysics.render_waits()
 
 
 ## What the record is called: everything it depends on, the table it stands on, the pieces it has, the seed - and what it does, the code.
@@ -649,8 +649,8 @@ func _request() -> Dictionary:
 			solids.append({"faces": faces, "sound": _sound_of(ti), "thing": String((work.things[ti] as Dictionary)["name"])})
 	var out := request_of(log, spec, solids, _dir, _names)
 	# The table as it is drawn: what goes past its edge falls off it
-	if work.medium != null and work.medium._top is Dictionary and not (work.medium._top as Dictionary).is_empty():
-		out["top"] = Tables.top_outline(work.medium._top)
+	if work.format != null and work.format._top is Dictionary and not (work.format._top as Dictionary).is_empty():
+		out["top"] = Tables.top_outline(work.format._top)
 	return out
 
 

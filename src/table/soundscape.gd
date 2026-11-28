@@ -25,7 +25,7 @@ class_name Soundscape
 ##     the table feels struck as it is felt, from the same plan - a wheel over a rail joint a thump and a steel tick, a cart's wheel over
 ##     a stone a clack, a hard bump a thud and a rattle after it ([method _ride_block]). Struck events, never a pulse.
 ##
-## The wind is the table's own ([Winds], the light's `wind`, planned on the same seed as [TableMedium]): its speed is read at every block of
+## The wind is the table's own ([Winds], the light's `wind`, planned on the same seed as [TableFormat]): its speed is read at every block of
 ## samples from the same closed-form plan the leaves, the swinging shadows and the drifting petals read, so a gust is heard as it is seen.
 ## The fire roars and the rain thickens in a gust too; the sea slaps harder.
 ##
@@ -366,7 +366,7 @@ static func summary(sound: Dictionary) -> String:
 	return ", ".join(parts)
 
 
-## What a table sounds like: its `sound` made safe, and the wind it hears planned exactly as [TableMedium] plans the light's (the
+## What a table sounds like: its `sound` made safe, and the wind it hears planned exactly as [TableFormat] plans the light's (the
 ## episode's [param seed]), and its ride as the table plans it ([Rides]: `{}` unless the sound hears it). `{sound, wind, ride}`; `sound`
 ## is `{}` for a quiet table. The agent decides: a light with a wind and a sound with none is silent - the wind is heard only where the
 ## set dresser wrote it into the sound.
@@ -559,7 +559,7 @@ static func _drawn_in(c: Dictionary, ci: int, k: int, seed: int) -> Array:
 
 ## The calls that are seen between show times [param t0] and [param t1] ([constant SEEN_CALLS]: a huff's breath), from the same plan the
 ## sound plays - for [param sound] as [method sanitize] gives it and the [param seed] the soundscape was made with: `[{t, call, side,
-## near, size, name}]`, in order of `t`. For the medium, to put a puff of smoke past the table's edge on that side as each huff is heard.
+## near, size, name}]`, in order of `t`. For the format, to put a puff of smoke past the table's edge on that side as each huff is heard.
 static func seen_calls(sound: Dictionary, seed: int, t0: float, t1: float) -> Array:
 	var out: Array = []
 	var cs: Array = sound["creatures"] if sound.get("creatures") is Array else []
@@ -1225,7 +1225,7 @@ func _block() -> void:
 	_limit = lim
 	_gain0 = _gain
 	_n += CR
-	# On a worker, a breath now and then: GDScript calls in a tight worker loop can starve the main thread (TableMedium._breathe).
+	# On a worker, a breath now and then: GDScript calls in a tight worker loop can starve the main thread (TableFormat._breathe).
 	if (_n / CR) % 16 == 0 and OS.get_thread_caller_id() != OS.get_main_thread_id():
 		OS.delay_usec(0)
 

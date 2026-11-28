@@ -6,7 +6,7 @@ class_name ReadingTimeline
 ## `heard`, `redact`, `bell` and `lamp`, a reading's `pause`) is a flag where it stands in them, on the voice's
 ## clock - each word as long as the reader says one ([method ReadingCast.said_word]), a rest a mark asks for
 ## counted in - and each heading of the words is a group of its own. One reader for every show that is a
-## reading: what the marks do is the medium's; where they fall is the words'. Read-only: a mark is moved in the
+## reading: what the marks do is the format's; where they fall is the words'. Read-only: a mark is moved in the
 ## words.
 
 const MARK := "<!--\\s*([A-Za-z][\\w-]*)\\s*(?::\\s*(.*?))?\\s*-->"

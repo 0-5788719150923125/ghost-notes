@@ -647,7 +647,7 @@ title: >-
   stands on it - and belongs to this episode's world. A soft shade is drawn round every letter, dark
   round a light color and light round a dark one.
 
-# THE BOX THE CARDS ARE KEPT IN, when they come out of one (TableMedium._stand_box stands it where the
+# THE BOX THE CARDS ARE KEPT IN, when they come out of one (TableFormat._stand_box stands it where the
 # deck would be); its largest from CardTable.BOX_MAX
 box:
   - >-

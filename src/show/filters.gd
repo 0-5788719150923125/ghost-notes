@@ -22,7 +22,7 @@ class_name Filters
 ##
 ## The fisheye moves the picture under everything that maps the frame to it: a click on the stage goes
 ## through [method lens] ([method Director.pick]), and a thing drawn into the stage that must read straight
-## (the opening's title) is laid with `shaders/fisheye_straight.gdshader`, told the amount by its medium.
+## (the opening's title) is laid with `shaders/fisheye_straight.gdshader`, told the amount by its format.
 ##
 ## Adding a filter is a row of [constant REGISTRY], a `u_<key>` uniform and a block in
 ## [code]shaders/stage_filter.gdshader[/code]; the controls are built off the registry. A key with no
@@ -132,7 +132,7 @@ static func lens(uv: Vector2, amount: float, aspect: float) -> Vector2:
 	return Vector2(0.5, 0.5) + (uv - Vector2(0.5, 0.5)) * (tan(rho * field) / (tan(field) * rho))
 
 
-## The one-run override: `--filter monochrome=1,static=0.3` (or `--filter none`). Like `--medium`, for a
+## The one-run override: `--filter monochrome=1,static=0.3` (or `--filter none`). Like `--format`, for a
 ## gate that must pin a look without touching the author's settings and for a render of a session that
 ## was not the remembered one. Returns null when the flag is absent, so a caller can tell "no override"
 ## from "override to nothing".

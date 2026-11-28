@@ -26,7 +26,7 @@ func _ready() -> void:
 	_ed = ReadingPanel.new()
 	_ed._build_panel()
 	# the words read are the plain reading's: a format's walk (a Letter's, a desk's) taken from the Director's last
-	# medium in the author's settings must not choose them
+	# format in the author's settings must not choose them
 	_ed.walk = TextWalk.new()
 	# Synced to nothing: the settings are the author's own.
 	if _ed._doc != null:

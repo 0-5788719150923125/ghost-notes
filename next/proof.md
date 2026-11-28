@@ -47,7 +47,7 @@ Proof needed moved down into the table for any show to use.
 **What did not come over:** from the desk, the elastic pen's tie to the voice word by word (a write here runs over
 its act's seconds, started at its word), parking far off the pad in a long stretch of talk, the legal pad's curled
 page turn and the camera's stations; and the student's review pass, whose place is now Ink's questions in the
-brief. A full sheet is put aside by an act rather than turned over a binding. `DeskMedium` stays as the base Letter
+brief. A full sheet is put aside by an act rather than turned over a binding. `DeskFormat` stays as the base Letter
 is written at.
 
 **The author still has to judge:** a first lesson made at the table and watched - whether the camera at the host's
@@ -72,7 +72,7 @@ uv are - a system package is never installed by an agent, only handed to the aut
 A good fit, for three checked reasons:
 
 - **The machine is mostly built.** Cards (now Table) already makes a show the way this one is made: agents plan,
-  write and act through ghost's own MCP tools, one file per step, a redo a delete, a medium that is a pure function
+  write and act through ghost's own MCP tools, one file per step, a redo a delete, a format that is a pure function
   of the episode and the show's time, and a voice that reads what the agents wrote. The tablet already turns marks
   in a script into actions and rests in the voice from one walk. What was missing is ink, a desk and the two
   toolchains.
@@ -211,7 +211,7 @@ gets a secondary stress on each unstressed full vowel, with Wiktionary's vowels 
 
 ## The desk
 
-A medium, `desk`, registered by row like the table, reading the episode from the book the reading hands it and the
+A format, `desk`, registered by row like the table, reading the episode from the book the reading hands it and the
 time from its `feed`: a pure function of the two.
 
 - **The set** is built from the table's parts (`Lights`, `Props`, `Soundscape`, `Effects`, `Winds` take a host and a
@@ -242,27 +242,27 @@ dictation - the formula read aloud, word for word - and the pen writes across ex
 told this as a template with no sample words, and a lesson that leaves pad lines unread goes back once
 (`DeskScript.undictated`). A line of pad text is a few words, and the rest is said. A hand takes three or four times
 as long to write prose as to say it, so the pen is elastic: its clock is the voice's progress smoothed over 1.5 s
-and stretched onto the pen's time (`DeskMedium.elastic`), so it slows over a pause and makes it up over the words
+and stretched onto the pen's time (`DeskFormat.elastic`), so it slows over a pause and makes it up over the words
 after, and is never still mid-stroke. The voice does not rest inside a dictation; what the pen owes at its fastest
 (`MAX_PACE`) is one rest after the dictation's last word.
 
 **A drawing takes its time.** A drawing's line is a few words and its ink long, so a drawing runs on past its line
 through the talk about it (`about`), never slower than the hand's own pace (`DRAW_PACE`), done before the pen's
-next action is due (`DeskMedium._drawn_by`). Its line gives each axis, curve, shape and label a phrase as it is
+next action is due (`DeskFormat._drawn_by`). Its line gives each axis, curve, shape and label a phrase as it is
 drawn.
 
 **What is on the page stays.** A streamed reading's words arrive a sentence at a time, so a drawing's plan is
-remade as each sentence comes in; `DeskMedium.take_words` holds the past before new times are taken in
+remade as each sentence comes in; `DeskFormat.take_words` holds the past before new times are taken in
 (`_hold_past`): what began keeps its start, what is done stays done, and a line being written goes on from where it
 is. An export, whose times are all known at once, is planned once and stays a pure function of time. No action
-starts before the nib's way from the last (`DeskMedium._way`).
+starts before the nib's way from the last (`DeskFormat._way`).
 
 **A word the voice says its own way never stops the desk.** `ReadingFollower` takes a one-letter word as the start
 of the page's next word when it begins it, and a word the voice goes past unmatched has the time it was most likely
 said; the desk waits only for what the voice has not reached. After a scrub the desk reads the document's
 `start_words` (as the card table and the tablet do) and starts there.
 
-**An idle pen gets out of the way.** Over 40 words with nothing for the pen (`DeskMedium.PARK_WORDS`, read off the
+**An idle pen gets out of the way.** Over 40 words with nothing for the pen (`DeskFormat.PARK_WORDS`, read off the
 script so it never changes its mind as streamed words arrive), and before every page turn, the nib goes right off
 the written lines, up the pad's edge to `PARK`, and comes back as the next action begins. Every move is continuous
 and a reach takes its way at 1000 px/s (`_reach`); a page turns only once the pen is off the pad (`PARK_CLEAR`).
@@ -275,7 +275,7 @@ the camera goes there; a point at a page already turned leaves the pen be. A les
 with the pen idle (`DeskScript.still`) or points at a name nothing carries goes back once; the student marks both.
 
 **The camera** has a station per instrument (over the shoulder on the pad, close on the calculator, square on the
-screen) and moves between them on a context switch. The pad's camera is the book medium's kind: a 20 degree lens
+screen) and moves between them on a context switch. The pad's camera is the book format's kind: a 20 degree lens
 from high and a little in front, mostly looking down, one slow critically damped spring, the wide shot standing at
 1.45 m with the whole pad in it; it stands back 3 s before a page turn and aims at the head.
 
@@ -396,8 +396,8 @@ close. The live phase is then plumbing, not a redesign.
 
 ## Where it goes
 
-Two folders, as Cards has two (`table/` the set and its medium, `cards/` the show agents make): `desk/` (the set,
-the ink, the instruments, the medium), placed after `table/` because it borrows the table's light, props and sound;
+Two folders, as Cards has two (`table/` the set and its format, `cards/` the show agents make): `desk/` (the set,
+the ink, the instruments, the format), placed after `table/` because it borrows the table's light, props and sound;
 and `proof/` (the episode, its producer, prompts, tools and card), above `desk/`. The hosts go in `hosts/math/` (TeX
 layout, SymPy, the Lean bridge), with one environment, `math_venv`. Seed hash salts start neutral (`proof-`,
 `desk-`) so a later rename never re-rolls an episode.
@@ -461,7 +461,7 @@ must fail.
 
 ### 2. The pad and the pen (the slice above built the first of it)
 
-`DeskScript` (marks to actions and speech), the desk medium with the pad and the pen, the pen writing under the
+`DeskScript` (marks to actions and speech), the desk format with the pad and the pen, the pen writing under the
 voice. Gates: ink is a pure function of time (the same frame from two paths), every glyph in a test set covered, the
 voice's words equal the marks' spoken words (two-sided, as `tablet_check`).
 

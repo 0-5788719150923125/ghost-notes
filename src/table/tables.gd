@@ -29,7 +29,7 @@ class_name Tables
 ##
 ## Space: a description is in centimeters, x to the reader's right and z toward the reader, from the
 ## middle of the reading - where the cards are dealt, [constant ORIGIN] on the table; the top's own
-## middle is [constant TOP_AT] from it. Built in meters, in the table medium's own space.
+## middle is [constant TOP_AT] from it. Built in meters, in the table format's own space.
 
 ## The middle of the reading on the table (x, z meters): a layer's `at` is from here.
 const ORIGIN := Vector2(0.0, -0.02)
@@ -48,7 +48,7 @@ const TOP_MIN := Vector2(60.0, 50.0)
 const TOP_MAX := Vector2(360.0, 260.0)
 const THICK := Vector2(1.5, 9.0)
 ## The most layers, and how high each lies over the one under it (meters): all of them under
-## [constant LAYERS_UNDER], where a card lying on the table rests ([constant TableMedium.CLOTH_TOP]).
+## [constant LAYERS_UNDER], where a card lying on the table rests ([constant TableFormat.CLOTH_TOP]).
 const MAX_LAYERS := 4
 const LAYER_FLOOR := 0.0002
 const LAYER_GAP := 0.00012
@@ -574,7 +574,7 @@ const _PROFILE_T := [0.0, 0.02, 0.05, 0.1, 0.16, 0.24, 0.32, 0.4, 0.45, 0.5, 0.6
 # --- built --------------------------------------------------------------------------------------------
 
 ## The table, built from [param spec] (`{top, layers}` made safe): `node` (the top and every layer, in
-## the table medium's space - the top's face at y = 0), `top_mat`, `layer_mats`, `painted` (every
+## the table format's space - the top's face at y = 0), `top_mat`, `layer_mats`, `painted` (every
 ## material the painting is laid on, with the size it spans: [method apply_painting]) and `bounds`.
 ## [param seed] varies the grain, the folds, the patterns' noise.
 static func build(spec: Dictionary, seed: int) -> Dictionary:

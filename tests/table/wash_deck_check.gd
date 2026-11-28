@@ -19,7 +19,7 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/table/wash_deck_check.gd 1200
 ##
-## A boot probe (the medium reaches the Director); no GPU - the tracks and rests are numbers.
+## A boot probe (the format reaches the Director); no GPU - the tracks and rests are numbers.
 
 const SEEDS := [21, 22, 23]
 const WASH_S := 28.0
@@ -38,7 +38,7 @@ const TOWER := 0.012
 const MIXED_MOST := 0.01
 
 var _fails := 0
-var medium: TableMedium
+var format: TableFormat
 var subs: Subtitles
 
 
@@ -58,18 +58,18 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	medium = Medium.make("table") as TableMedium
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	format = Format.make("table") as TableFormat
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	_counts()
 	_episode({}, 5)
 	var plans: Array = []
 	for sd: int in SEEDS:
-		plans.append(medium._shuffles._wash_plan(600 + sd, WASH_S))
+		plans.append(format._shuffles._wash_plan(600 + sd, WASH_S))
 	_heights(plans)
 	_swept(plans)
 	_still(plans)
@@ -91,8 +91,8 @@ func _episode(more: Dictionary, seed: int) -> void:
 	table.merge(more, true)
 	subs.document = {"source": CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]),
 		"title": "Wash Deck Check", "table": table}
-	medium._ensure_doc()
-	medium._shuffles.shuffle_room = INF
+	format._ensure_doc()
+	format._shuffles.shuffle_room = INF
 
 
 ## The deck is the episode's: its count, its meshes, its height and a wash's cards.
@@ -108,20 +108,20 @@ func _counts() -> void:
 		["the deck the producer chose", {"plan": {"look": {"candles": 2}, "deck": listed}}, 40],
 		["a box's drawn and left-in cards", {"left": left}, 33],
 		["never fewer than the cards drawn", {"deck_n": 1}, 3],
-		["a made-up episode's", {}, TableMedium.DECK_FALLBACK],
+		["a made-up episode's", {}, TableFormat.DECK_FALLBACK],
 	]
 	for k in cases.size():
 		var c: Array = cases[k]
 		_episode(c[1], 101 + k)
 		var want := int(c[2])
-		var top := medium._rest_xf(medium._plan.deck_n - 1).origin.y - medium._cur_base.y + TableMedium.DECK_T * 0.5
-		_ok(medium._plan.deck_n == want and medium._deck.size() == want and absf(top - float(want) * TableMedium.DECK_T) < 1e-6,
-			"the deck is %s: %d cards, %d meshes, %.1f mm high (want %d)" % [c[0], medium._plan.deck_n, medium._deck.size(), top * 1000.0, want])
+		var top := format._rest_xf(format._plan.deck_n - 1).origin.y - format._cur_base.y + TableFormat.DECK_T * 0.5
+		_ok(format._plan.deck_n == want and format._deck.size() == want and absf(top - float(want) * TableFormat.DECK_T) < 1e-6,
+			"the deck is %s: %d cards, %d meshes, %.1f mm high (want %d)" % [c[0], format._plan.deck_n, format._deck.size(), top * 1000.0, want])
 	_episode({"deck_n": 22}, 120)
-	var plan: Dictionary = medium._shuffles._wash_plan(9, 12.0)
+	var plan: Dictionary = format._shuffles._wash_plan(9, 12.0)
 	_ok((plan["tracks"] as Array).size() == 22, "a wash of a deck of 22 spreads all 22 (%d)" % (plan["tracks"] as Array).size())
-	_ok(is_equal_approx(TableShuffle.WASH_LAYER, TableMedium.DECK_T), "a card spread on the cloth stands as high as one in the deck (%.2f mm, %.2f mm)"
-		% [TableShuffle.WASH_LAYER * 1000.0, TableMedium.DECK_T * 1000.0])
+	_ok(is_equal_approx(TableShuffle.WASH_LAYER, TableFormat.DECK_T), "a card spread on the cloth stands as high as one in the deck (%.2f mm, %.2f mm)"
+		% [TableShuffle.WASH_LAYER * 1000.0, TableFormat.DECK_T * 1000.0])
 
 
 ## How high the cards stand at the deck's middle (meters over the table's top, as the deck stands) when [param v] seconds
@@ -135,19 +135,19 @@ func _stack(m: Dictionary, v: float) -> Array:
 	var landed := 0
 	var strays := 0
 	for i in (plan["tracks"] as Array).size():
-		var xf: Transform3D = medium._shuffles.wash(i, v, m)
+		var xf: Transform3D = format._shuffles.wash(i, v, m)
 		var b := xf.basis
-		var o := xf.origin - medium._cur_base
+		var o := xf.origin - format._cur_base
 		var d := Vector2(-o.x, -o.z)
 		if v < ins[i] and TableShuffle._cards_overlap(Vector2(o.x, o.z), TableShuffle._wash_at(plan, i, v).w, Vector2.ZERO, 0.0):
 			strays += 1
-		if absf(d.dot(Vector2(b.x.x, b.x.z).normalized())) > TableMedium.CARD.x * 0.5 \
-				or absf(d.dot(Vector2(b.z.x, b.z.z).normalized())) > TableMedium.CARD.y * 0.5:
+		if absf(d.dot(Vector2(b.x.x, b.x.z).normalized())) > TableFormat.CARD.x * 0.5 \
+				or absf(d.dot(Vector2(b.z.x, b.z.z).normalized())) > TableFormat.CARD.y * 0.5:
 			continue
 		cover += 1
 		landed += 1 if v >= ins[i] else 0
 		var up := b.y.normalized()
-		var face := o + up * (b.y.length() * TableMedium.DECK_T * 0.5)
+		var face := o + up * (b.y.length() * TableFormat.DECK_T * 0.5)
 		top = maxf(top, face.y + (up.x * face.x + up.z * face.z) / up.y)
 	return [top, cover, landed, strays]
 
@@ -186,7 +186,7 @@ func _heights(plans: Array) -> void:
 			var st := _stack(m, t)
 			if int(st[1]) != int(st[2]) or int(st[2]) < 3:
 				continue
-			var want := float(st[2]) * TableMedium.DECK_T
+			var want := float(st[2]) * TableFormat.DECK_T
 			lifted = maxf(lifted, float(st[0]) - want)
 			if int(st[3]) > 0:
 				continue
@@ -197,7 +197,7 @@ func _heights(plans: Array) -> void:
 			off = maxf(off, absf(float(st[0]) - want))
 			off_old = maxf(off_old, absf(old - want))
 			judged += 1
-		end_off = maxf(end_off, absf(float(_stack(m, WASH_S)[0]) - float(n) * TableMedium.DECK_T))
+		end_off = maxf(end_off, absf(float(_stack(m, WASH_S)[0]) - float(n) * TableFormat.DECK_T))
 	print("  the deck drops %.2f mm under the palm; the pile stands %.2f mm off its landed cards' height at most (%d frames; the old deck's %.1f mm), %.1f mm over with a card slid in under its edge; squared, %.2f mm off the deck's"
 		% [drop * 1000.0, off * 1000.0, judged, off_old * 1000.0, lifted * 1000.0, end_off * 1000.0])
 	_ok(drop < 0.0005, "the deck keeps its height as the palm comes down on it (%.2f mm lower)" % (drop * 1000.0))
@@ -233,9 +233,9 @@ func _swept(plans: Array) -> void:
 		var r := _under_share(p as Dictionary)
 		right += r.x
 		pairs += r.y
-	medium._shuffles._sweep_under = false
-	var c := _under_share(medium._shuffles._wash_plan(600 + int(SEEDS[0]), WASH_S))
-	medium._shuffles._sweep_under = true
+	format._shuffles._sweep_under = false
+	var c := _under_share(format._shuffles._wash_plan(600 + int(SEEDS[0]), WASH_S))
+	format._shuffles._sweep_under = true
 	var share := float(right) / maxf(float(pairs), 1.0)
 	var share_c := float(c.x) / maxf(float(c.y), 1.0)
 	print("  of %d pairs gathered in different sweeps, %.0f%% lie the later under the earlier (laid on top instead: %.0f%%)"
@@ -303,7 +303,7 @@ func _alone(plan: Dictionary, tracks: Array) -> Array:
 ## track (a card in the air lies over the whole deck, and is not on a heap).
 func _perched(track: PackedVector4Array, st: int) -> bool:
 	var back := int(ceil((TableShuffle.SPLAY_WINDOW + 0.3) * TableShuffle.WASH_HZ))
-	var n := medium._plan.deck_n
+	var n := format._plan.deck_n
 	for k in range(maxi(st - back, 1), st + 1):
 		var d := roundi((track[k].y - TableShuffle.WASH_FLOOR) / TableShuffle.WASH_LAYER)
 		var d0 := roundi((track[k - 1].y - TableShuffle.WASH_FLOOR) / TableShuffle.WASH_LAYER)
@@ -367,35 +367,35 @@ func _heaps(plans: Array) -> void:
 		n = (plan["tracks"] as Array).size()
 		var last := ((plan["tracks"] as Array)[0] as PackedVector4Array).size() - 1
 		for st in range(1, last, 6):
-			for r: Vector3 in medium._shuffles._wash_rest(plan, st):
-				tallest = maxf(tallest, r.x - TableMedium.CLOTH_TOP)
+			for r: Vector3 in format._shuffles._wash_rest(plan, st):
+				tallest = maxf(tallest, r.x - TableFormat.CLOTH_TOP)
 				steepest = maxf(steepest, Vector2(r.y, r.z).length())
 		mixed.append_array(_mixed_heights(plan))
-	var deck := float(n) * TableMedium.DECK_T
-	medium._shuffles._hold = false
-	medium._shuffles._rest_steps = {}
-	medium._shuffles._rest_lifts = {}
+	var deck := float(n) * TableFormat.DECK_T
+	format._shuffles._hold = false
+	format._shuffles._rest_steps = {}
+	format._shuffles._rest_lifts = {}
 	var towering := 0.0
 	var plan0: Dictionary = plans[0]
 	var last0 := ((plan0["tracks"] as Array)[0] as PackedVector4Array).size() - 1
 	for st in range(1, last0, 6):
-		for r: Vector3 in medium._shuffles._wash_rest(plan0, st):
-			towering = maxf(towering, r.x - TableMedium.CLOTH_TOP)
-	medium._shuffles._hold = true
-	medium._shuffles._rest_steps = {}
-	medium._shuffles._rest_lifts = {}
+		for r: Vector3 in format._shuffles._wash_rest(plan0, st):
+			towering = maxf(towering, r.x - TableFormat.CLOTH_TOP)
+	format._shuffles._hold = true
+	format._shuffles._rest_steps = {}
+	format._shuffles._rest_lifts = {}
 	print("  the deck stands %.1f mm; in its washes the tallest card's middle %.1f mm, the steepest tilt %.1f deg; not held down, %.0f mm"
 		% [deck * 1000.0, tallest * 1000.0, rad_to_deg(atan(steepest)), towering * 1000.0])
 	_ok(tallest < deck + TOWER, "no card in a wash stands far over the deck's own height (%.1f mm, the deck %.1f)" % [tallest * 1000.0, deck * 1000.0])
 	_ok(towering > deck + 0.05, "control: rested without the cards on them holding them down, cards tower over it (%.0f mm)" % (towering * 1000.0))
 	# As it is mixed: how high the cards lie over the cloth, against the wash with no card splaying and the deck spread no wider for being big
-	medium._shuffles._splay = false
-	medium._shuffles._roomy = false
-	var piled := _mixed_heights(medium._shuffles._wash_plan(600 + int(SEEDS[0]), WASH_S))
-	medium._shuffles._splay = true
-	medium._shuffles._roomy = true
-	medium._shuffles._rest_steps = {}
-	medium._shuffles._rest_lifts = {}
+	format._shuffles._splay = false
+	format._shuffles._roomy = false
+	var piled := _mixed_heights(format._shuffles._wash_plan(600 + int(SEEDS[0]), WASH_S))
+	format._shuffles._splay = true
+	format._shuffles._roomy = true
+	format._shuffles._rest_steps = {}
+	format._shuffles._rest_lifts = {}
 	mixed.sort()
 	piled.sort()
 	var most := mixed[mixed.size() - 1]
@@ -417,7 +417,7 @@ func _mixed_heights(plan: Dictionary) -> PackedFloat32Array:
 	var mix: Vector2 = plan["mix"]
 	for st in range(int(ceil((mix.x + 1.0) * TableShuffle.WASH_HZ)), int(float(plan["gather"]) * TableShuffle.WASH_HZ), 3):
 		var v := float(st) / TableShuffle.WASH_HZ
-		var rests: Array = medium._shuffles._wash_rest(plan, st)
+		var rests: Array = format._shuffles._wash_rest(plan, st)
 		for i in rests.size():
 			if not TableShuffle._off_cloth(plan, i, v):
 				out.append((rests[i] as Vector3).x - TableShuffle.WASH_FLOOR)

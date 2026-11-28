@@ -46,9 +46,9 @@ The engine runs one main loop, so a scene that spends 300 ms in a frame blocks i
 - **Typed morphs:** a scene declares the geometry it leaves (`morph_out`) and what it can grow from (`morph_in`); where they match, the Director hands over a typed payload and the cut is continuous (5 scenes in the rotation take part). Anything else is a cut.
 - **Transition style is a hierarchy**, highest first: a compatible morph, the storyboard entry's `transition`, the scene's own style, the storyboard's default, the mode's default.
 
-## Media and frames
+## Formats and frames
 
-The scenes are drawn on a **medium** - Auto, Full frame, Comic book, Novel, Pop-up book, Notebook, Tablet, Letter, Dispatch desk, Table, Desk, Studio, Likeness ([media.md](media.md)) - in a **frame**: landscape, 1920x1080, or portrait, 1080x1920, for Full frame, Table. The stage is the frame, as large as the window holds it, and the Look ([filters.md](filters.md)) filters the whole picture.
+The scenes are drawn on a **format** - Auto, Full frame, Comic book, Novel, Pop-up book, Notebook, Tablet, Letter, Dispatch desk, Table, Desk, Studio, Likeness ([formats.md](formats.md)) - in a **frame**: landscape, 1920x1080, or portrait, 1080x1920, for Full frame, Table. The stage is the frame, as large as the window holds it, and the Look ([filters.md](filters.md)) filters the whole picture.
 
 ## Rendering: live and baked
 

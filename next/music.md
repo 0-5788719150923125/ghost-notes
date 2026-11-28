@@ -54,7 +54,7 @@ the ear. The design below is the plan; this says what of it stands.
   sung word a span. The song is exported from the bottom-right row: a note with no video has the song's ⤓ where
   the shared one would be (`sound_export`), as WAV, FLAC, MP3 or OGG, saying how far along on the row's progress
   line as the video's export does (`RowStatus` in `ui/`; the video's and Masking's lines are each their own still);
-  a note with a Medium exports its video. Beside the mix are its subtitles: every word sung, when (`made.json` is
+  a note with a Format exports its video. Beside the mix are its subtitles: every word sung, when (`made.json` is
   what the mix was made from).
 - **A section the author pins** (`place`, ‹ › on the card's form rows): where the reading laid a section of the words
   wrong, the author moves it a bar at a time; the placement keeps the rest.
@@ -186,7 +186,7 @@ the ear. The design below is the plan; this says what of it stands.
 
 1. ERROR ME FOUND by ear (open the note and press Play: it streams): whether the voice holds its melody, whether
    the melody is the song's (the verses' read as narrow stepwise lines around C4-F4), the Tune dial, the parts; a
-   roll heard while it plays; with a Medium on Auto, whether the scenes move with it.
+   roll heard while it plays; with a Format on Auto, whether the scenes move with it.
 2. Whether the instruments are the right first set (every one synthesized; no samples).
 3. The bet: a song made by choosing among seeded parts feels like the author's own.
 4. Rolls by ear: whether a roll now varies enough and still hangs together (the groove's styles, STYLE_WEIGHT 5);
@@ -319,9 +319,9 @@ The component only attaches a file, and the file can be anything, so "Song" prom
 already the family's label (hue 212), and it reads well in a sentence ("this note's clock is its Sound").
 
 - Key `sound`, block `sound:`, card "Sound". The card's first row is a **Source**: *A file* (what Song does today) or
-  *Composed* (the parts). This mirrors the Medium card's Format with its own rows: a way of making the sound is a source
+  *Composed* (the parts). This mirrors the Format card's Format with its own rows: a way of making the sound is a source
   on one card, never a second component.
-- Old notes keep working: `song: {path}` is read as `sound: {source: file, path}`, the way `Components.adopted_medium`
+- Old notes keep working: `song: {path}` is read as `sound: {source: file, path}`, the way `Components.adopted_format`
   reads the old `picture:`, `letter:` and `dispatch:` blocks.
 - No seed salt names a song (checked), so the rename re-rolls nothing. The `clock` slot's blurb, the Timeline's `song`
   clock label, and the internal names in Spectrum and main follow when those files are next touched.
@@ -621,4 +621,4 @@ audio, not the stage, so it may be the first component besides the text that a p
 - Should a composed Sound under a reading take the `clock` slot at all, or should a bed be a role that needs no slot?
   (Recommended: a bed takes no slot; a Sound that sings, or that plays with no voice, conducts.)
 - When the Voice card is only the cast for a sung Sound, does it still offer its reading rows, or only the voices?
-- Moods as the entry point: does a mood read as a template the author did not ask for, or as Auto does for the Medium?
+- Moods as the entry point: does a mood read as a template the author did not ask for, or as Auto does for the Format?

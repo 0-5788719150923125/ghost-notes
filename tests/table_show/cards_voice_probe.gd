@@ -17,7 +17,7 @@ const H := 720
 var _ed: ReadingPanel
 var _show: EpisodeCard        # the panel's episode
 var _stage: SubViewport
-var _medium: Medium
+var _format: Format
 var _subs: Subtitles
 var _out := "user://cards_voice"
 var _times: Array = [3.0, 30.0]
@@ -56,7 +56,7 @@ func _run() -> void:
 	_ed.end_stream = func() -> void: pass
 	add_child(_ed)
 	_show = _ed._block_cards["table"]
-	_ok(Director.resolved_medium() == "table", "the Cards mode pins its medium (%s)" % Director.resolved_medium())
+	_ok(Director.resolved_format() == "table", "the Cards mode pins its format (%s)" % Director.resolved_format())
 	if not spec.is_empty():
 		_ed._doc._on_picked(ProjectSettings.globalize_path(spec) if spec.begins_with("res://") else spec)
 	_show._knobs["seed"] = seed
@@ -96,8 +96,8 @@ func _run() -> void:
 			print("cards_voice_probe: t=%.1f -> %s" % [now, path])
 		if now >= _play:
 			break
-	if _medium != null:
-		var tm := _medium as TableMedium
+	if _format != null:
+		var tm := _format as TableFormat
 		print("cards_voice_probe: the table followed %d of %d voice words; %d action(s) placed" % [
 			tm._follow.known_last() + 1, (tm._parse.get("spoken", PackedStringArray()) as PackedStringArray).size(),
 			tm._sched.size()])
@@ -138,8 +138,8 @@ func _ok(cond: bool, what: String) -> void:
 		_fails += 1
 
 
-## main's _begin_generative_stream, as a probe can host it: the stage, the pinned medium, and the
-## subtitle overlay the medium follows.
+## main's _begin_generative_stream, as a probe can host it: the stage, the pinned format, and the
+## subtitle overlay the format follows.
 func _begin(fp: int, sr: int, words: Array) -> AudioStreamGeneratorPlayback:
 	Director.detach()
 	Spectrum.stop()
@@ -150,16 +150,16 @@ func _begin(fp: int, sr: int, words: Array) -> AudioStreamGeneratorPlayback:
 		_stage.own_world_3d = true
 		_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		add_child(_stage)
-		_medium = Medium.make(Director.resolved_medium())
-		_medium.mount(_stage)
-	Director.attach(_stage, _medium)
+		_format = Format.make(Director.resolved_format())
+		_format.mount(_stage)
+	Director.attach(_stage, _format)
 	if _subs != null:
 		_subs.queue_free()
 	_subs = preload("res://src/show/subtitles.gd").new()
 	_subs.words = words
 	_subs.document = _ed.book_document()
 	add_child(_subs)
-	_medium.bind_captions(_subs)
+	_format.bind_captions(_subs)
 	_ed.subtitles = _subs
-	print("cards_voice_probe: the stream opened (%d Hz), medium '%s'" % [sr, _medium.key])
+	print("cards_voice_probe: the stream opened (%d Hz), format '%s'" % [sr, _format.key])
 	return pb

@@ -112,7 +112,7 @@ func _check() -> void:
 	card.apply({"id": voice.id})
 	var actor_card = load("res://src/likeness/actor_card.gd").for_note({})
 	actor_card.apply({"id": actor.id})
-	_ok(card._picked.has(voice.id) and not card._picked.has(actor.id) and card._voice != null and card._voice.id == voice.id,
+	_ok(card._pick.ids().has(voice.id) and not card._pick.ids().has(actor.id) and card._voice != null and card._voice.id == voice.id,
 		"the card offers the voices alone, and opens the note's")
 	# The voice's steps are a section of the note's pipeline card (next/pipeline.md), and an actor's are all of its own
 	var voice_rows: PipelineSection = card.pipeline()
@@ -120,7 +120,7 @@ func _check() -> void:
 		and (card._steps._steps as Array) == ActorSteps.voice_chain() and (actor_card._steps._steps as Array) == ActorSteps.ORDER
 		and actor_card.pipeline().title == "Actor",
 		"the voice's chain is the Voice training section, an actor's every step the Actor section")
-	_ok(actor_card._picked.has(actor.id) and not actor_card._picked.has(voice.id),
+	_ok(actor_card._pick.ids().has(actor.id) and not actor_card._pick.ids().has(voice.id),
 		"CONTROL: the Actor card offers the actors, not the voice")
 	card._refresh()
 	_ok(card._read_btn.disabled and String(ed._cast._made_voice).is_empty(),

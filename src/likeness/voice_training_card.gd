@@ -31,8 +31,7 @@ var _builder: ActorBuilder = null
 var _syncing := false
 var _row_t := 0.0
 
-var _pick: OptionButton
-var _picked: Array = []
+var _pick: ActorPick
 var _body: VBoxContainer       # everything below the picker: hidden with no one picked
 var _name: LineEdit
 var _sources: ActorSourceList
@@ -110,61 +109,13 @@ func _open(id: String) -> void:
 
 
 func _fill_pick() -> void:
-	_syncing = true
-	_pick.clear()
-	_picked = []
-	for a in Actors.list("voice"):
-		_pick.add_item(String(a["name"]))
-		_picked.append(String(a["id"]))
-		if String(a["id"]) == String(_knobs["id"]):
-			_pick.select(_pick.item_count - 1)
-	_pick.add_separator()
-	_picked.append("")
-	_pick.add_item("New voice…")
-	_picked.append("+new")
-	if _voice == null:
-		_pick.select(-1)
-		_pick.text = "Pick a voice"
-	_syncing = false
+	_pick.fill(String(_knobs["id"]), _voice != null)
 
 
-func _on_pick(i: int) -> void:
-	if _syncing or i < 0 or i >= _picked.size():
-		return
-	var id := String(_picked[i])
-	if id == "+new":
-		_ask_name()
-		return
-	if id.is_empty():
-		return
+## The voice picked, or just made: opened.
+func _on_picked(id: String) -> void:
 	_knobs["id"] = id
 	_open(id)
-
-
-func _ask_name() -> void:
-	var ask := ConfirmationDialog.new()
-	ask.title = "New voice"
-	var box := VBoxContainer.new()
-	var l := Label.new()
-	l.text = "Whose voice - the person in the recordings:"
-	box.add_child(l)
-	var field := LineEdit.new()
-	field.custom_minimum_size.x = 320
-	box.add_child(field)
-	ask.add_child(box)
-	ask.ok_button_text = "Make"
-	ask.confirmed.connect(func() -> void:
-		var a := Actors.create(field.text, "voice")
-		ask.queue_free()
-		_knobs["id"] = a.id
-		_open(a.id)
-		_say("A new voice, %s: add their recordings - a folder, files or a link - then Generate." % a.name()))
-	ask.canceled.connect(func() -> void:
-		ask.queue_free()
-		_fill_pick())
-	add_child(ask)
-	ask.popup_centered(Vector2i(380, 0))
-	field.grab_focus()
 
 
 func _show_voice() -> void:
@@ -241,13 +192,12 @@ func _build() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 6)
 	add_child(top)
-	_pick = OptionButton.new()
-	_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pick.fit_to_longest_item = false
-	_pick.clip_text = true
-	_pick.focus_mode = Control.FOCUS_NONE
+	_pick = ActorPick.new("voice", {"new": "New voice…", "none": "Pick a voice", "title": "New voice",
+		"ask": "Whose voice - the person in the recordings:"})
 	_pick.tooltip_text = "Whose voice this note trains - each kept apart from the actors, and on every Voice card once made - or a new one."
-	_pick.item_selected.connect(_on_pick)
+	_pick.picked.connect(_on_picked)
+	_pick.made.connect(func(a: ActorFolder) -> void:
+		_say("A new voice, %s: add their recordings - a folder, files or a link - then Generate." % a.name()))
 	top.add_child(_pick)
 	var folder := Button.new()
 	folder.text = "Folder"

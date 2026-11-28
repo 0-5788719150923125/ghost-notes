@@ -8,7 +8,7 @@ class_name TableActions
 ## on. CardReading's marks and rests and the table's schedule read it; a new verb is an entry here and its pose where
 ## the table draws it.
 ##
-## The durations are the table's, in seconds: the phase constants inside each are [TableMedium]'s own and these are
+## The durations are the table's, in seconds: the phase constants inside each are [TableFormat]'s own and these are
 ## their sums. The voice rests exactly as long, from the same numbers. The shuffle is the exception: readers talk
 ## while they shuffle, so its rest is only the moment it takes to begin.
 ##
@@ -45,7 +45,7 @@ const FAN_EACH := 0.32
 ## A card lying on the table picked up and held up to be shown.
 const SHOW := 1.6
 ## A few quick looks at the box's own cards, each returned before the chosen card is drawn: three drawn part of the way
-## up out of a file, or two turned over off a pile (TableMedium.SEARCH_LOOKS), each front held to the eye about a second
+## up out of a file, or two turned over off a pile (TableFormat.SEARCH_LOOKS), each front held to the eye about a second
 ## (TableCardPose.searched_xf).
 const RUMMAGE := 5.4
 ## A revealed card stays in the hand through an unspoken beat before it is returned or laid down.

@@ -14,7 +14,7 @@ extends Node
 ## then each moment).
 
 const EBP := preload("res://tests/table/episode_bake_probe.gd")
-var medium: TableMedium
+var format: TableFormat
 
 
 func _ready() -> void:
@@ -53,32 +53,32 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	medium = Medium.make("table") as TableMedium
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	format = Format.make("table") as TableFormat
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	Director.intro_hold = 9.0
 	subs.words = []
 	subs.document = book
-	medium._key = ""
-	TableMedium.away_in_tests = false
+	format._key = ""
+	TableFormat.away_in_tests = false
 	var clock := Time.get_ticks_msec()
-	medium._ensure_doc()
+	format._ensure_doc()
 	var words: Array = []
-	var spoken: PackedStringArray = medium._plan.parse.get("spoken", PackedStringArray())
+	var spoken: PackedStringArray = format._plan.parse.get("spoken", PackedStringArray())
 	for j in spoken.size():
-		var t0: float = medium._est[j] if j < medium._est.size() else float(j) * 0.4
-		var t1: float = medium._est[j + 1] if j + 1 < medium._est.size() else t0 + 0.4
+		var t0: float = format._est[j] if j < format._est.size() else float(j) * 0.4
+		var t1: float = format._est[j + 1] if j + 1 < format._est.size() else t0 + 0.4
 		words.append({"text": spoken[j], "t0": t0, "t1": minf(t1, t0 + 0.6), "sentence": j / 12, "speaker": "Narrator", "emph": 0})
 	subs.words = words
-	medium._follow.extend(subs.words)
-	medium._sched = medium._follow.place(medium._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableMedium.LEAD, TableMedium.TAIL)
-	medium._work.schedule(medium._sched, medium._plan.parse, medium._follow.said0, medium._follow.said1, medium._est, 0.0)
+	format._follow.extend(subs.words)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 	print("paint_preview_probe: stood and scheduled in %d ms" % (Time.get_ticks_msec() - clock))
-	var tp: TablePaint = medium._work.paint
+	var tp: TablePaint = format._work.paint
 	if tp == null or tp.skins.is_empty():
 		print("paint_preview_probe: nothing on this table is painted")
 		get_tree().quit(1)

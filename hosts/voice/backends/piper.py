@@ -56,7 +56,7 @@ SENTENCE_END = {".", "!", "?"}
 # so the entries stay small: 0.26 s on a colon would out-rest a full stop and invert: > ; > ,.
 # The sentence-final marks are 0.32, the `sentence_gap` default: the table subsumes that parameter (a
 # caller's `sentence_gap` still wins for. ! ?). More pause comes from the Pause slider (see
-# generative_editor.MAX_PAUSE_SCALE).
+# MAX_PAUSE_SCALE).
 PAUSE_AFTER: dict[str, float] = {
     ",": 0.10,
     ";": 0.13,
@@ -87,8 +87,11 @@ DWELL: dict[str, float] = {
 # share at every setting.
 # A power law `d ** PAUSE_GAIN`: exactly 1.0 at 1.0 with no normalizing constant, and it keeps
 # climbing (5.0x at the top of the dial, exponent log(5)/log(10)) where a saturating exponential
-# plateaus. Concave: each unit of dial adds less than the last.
+# plateaus. Concave: each unit of dial adds less than the last. The dial is clamped to
+# [0, MAX_PAUSE_SCALE], the slider's ceiling (Delivery.MAX_PAUSE_SCALE); the cases both sides are held to
+# are pause_cases.json.
 PAUSE_GAIN = 0.69897
+MAX_PAUSE_SCALE = 10.0
 
 
 # THE SENTENCES RENDERED, KEPT (`PiperBackend._rendered_key`): the latest this many, each what the splice starts from (about
@@ -493,9 +496,9 @@ def _split_sentences(phones: list) -> list[list]:
 
 
 def _pause_scale(params: dict) -> float:
-    """The user's pause multiplier. 1.0 = the table, 0.0 = none, 2.0 = double."""
+    """The user's pause multiplier, 0 to MAX_PAUSE_SCALE. 1.0 = the table, 0.0 = none, 2.0 = double."""
     try:
-        return max(0.0, float(params.get("pause_scale", 1.0)))
+        return min(MAX_PAUSE_SCALE, max(0.0, float(params.get("pause_scale", 1.0))))
     except (TypeError, ValueError):
         return 1.0
 

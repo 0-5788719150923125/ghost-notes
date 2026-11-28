@@ -45,9 +45,10 @@ const SECTION := "res://src/table/environment_section.gd"
 var _fails := 0
 
 
-## The live document's holder, as the reading's subtitles are.
+## The live document's holder, as the reading's subtitles are ([LiveDocument]).
 class Words extends Node:
 	var document := {}
+	var doc_version := 0
 
 
 ## A Props section with a lamp on it, and a receiver that hisses.

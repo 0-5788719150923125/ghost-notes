@@ -20,15 +20,15 @@ thumbnail had also grown its own two-press delete and its own full-size window w
 
 - **`PicturesCard`** (`src/show/pictures_card.gd`): the `illustrations` component's card, titled Pictures. Its block is
   still `illustrations:` (renaming it would lose every note's look). It **comes with** each presentation that can show
-  pictures (`comes_with`: the Medium card; `Components.with_parts`, which the reading's `_voiced` uses), is never attached
+  pictures (`comes_with`: the Format card; `Components.with_parts`, which the reading's `_voiced` uses), is never attached
   by itself, and has no × (`NoteCards.build`: a part that only comes with another).
-- **Which marks are pictures is the presentation's to say**: `Medium.pictures_of(key, body)` asks the medium's script for a
-  static `pictures_in(body)` where it has one (`LetterMedium`: never a sketch; `DispatchMedium`: screen-pinned marks;
-  `TabletMedium`: its real pages captured), else every image mark. A medium shows pictures when its `uses` has
+- **Which marks are pictures is the presentation's to say**: `Format.pictures_of(key, body)` asks the format's script for a
+  static `pictures_in(body)` where it has one (`LetterFormat`: never a sketch; `DispatchFormat`: screen-pinned marks;
+  `TabletFormat`: its real pages captured), else every image mark. A format shows pictures when its `uses` has
   `"illustrations"`. No card names another; a new presentation says it in one function. `NoteUpload.pictures` (what a
   thumbnail is painted to match) reads the same list.
-- **The card stands only while the medium shows pictures**: under Auto, the full frame or the comic it is off the panel,
-  and its Pipeline section with it. It follows the Director's resolved medium (a pin raises no signal, so it looks four
+- **The card stands only while the format shows pictures**: under Auto, the full frame or the comic it is off the panel,
+  and its Pipeline section with it. It follows the Director's resolved format (a pin raises no signal, so it looks four
   times a second).
 - **Generate all is on the card**, saying how many have none, and is the Pipeline card's Generate: one function behind
   both (`IllustrationPanel._generate_missing`, over `_owed`). Each picture's row keeps Generate / Regenerate, ‹ ›, ✕ and
@@ -51,13 +51,13 @@ thumbnail had also grown its own two-press delete and its own full-size window w
 
 ## Clips, and a picture shown twice
 
-- **A picture may be a clip** (a medium's `pictures_in` row with `clip`, the file its script names: the dispatch desk's
+- **A picture may be a clip** (a format's `pictures_in` row with `clip`, the file its script names: the dispatch desk's
   `video (screen): file | words`). Its row offers Generate - painted as a loop, one sheet of `Illustrations.LOOP_CELLS`
   cells in the note's look, each a step of one movement, cut into frames as it lands (`_keep_loop`, the sheet kept beside
   them) - and Import…, a video decoded into frames in the background by FFmpeg (`import_clip`, its sound kept beside them).
   Either is a version of frames like any other, its first frame its still (`clip_of`, `clip_frame`); it is owed until it
   has one. A clip is never a reference for the painter's later pictures.
-- **A picture shown twice is one picture to make**: `Medium.pictures_of` lists each once, at its first mark, so a card and
+- **A picture shown twice is one picture to make**: `Format.pictures_of` lists each once, at its first mark, so a card and
   its Pipeline rows never hold two rows of one key.
 
 ## A picture flipped
@@ -65,7 +65,7 @@ thumbnail had also grown its own two-press delete and its own full-size window w
 - **Flip is a post-process** (`Illustrations.set_flipped`; the check on a picture's opened entry): the version shown says
   `flip`, and a mirrored copy is kept beside what was made (`vNNN.flip.png`; a clip's frames under `vNNN/flip/`), written
   on a worker and served once whole. Nothing is painted again and what was made is never changed.
-- **Whatever shows a picture shows it flipped**: `path_for` and `clip_of` hand out the copy, so no medium knows of it, and
+- **Whatever shows a picture shows it flipped**: `path_for` and `clip_of` hand out the copy, so no format knows of it, and
   later pictures are matched to what is shown.
 - Each version is flipped by itself; unticked, the copy is gone; a deleted version takes its copy. A page captured has no
   Flip.
@@ -82,18 +82,18 @@ thumbnail had also grown its own two-press delete and its own full-size window w
 
 ## Gates
 
-`tests/show/pictures_card_check.gd`: which marks each medium shows (with controls); the card comes with its hosts and never
+`tests/show/pictures_card_check.gd`: which marks each format shows (with controls); the card comes with its hosts and never
 alone; one card on a letter's panel and no list on the Letter, Dispatch desk or Picture card; it stands and goes with the
-medium, its section with it; Generate all's count and read-only refusal; a captured page is never counted; an entry's Flip.
-`tests/media/illustrations_check.gd` holds the flip itself (a picture, a clip, the copy's coming and going) and a refine (its one
+format, its section with it; Generate all's count and read-only refusal; a captured page is never counted; an entry's Flip.
+`tests/formats/illustrations_check.gd` holds the flip itself (a picture, a clip, the copy's coming and going) and a refine (its one
 reference, its prompt, the version it lands as, and what is refused). Related:
 pictures_rows_check (the widget), doc_sync_check (the look kept by the Pictures card), panel_fit_check, youtube_check (the
-note's pictures as its presentation shows them, a medium with none as the control).
+note's pictures as its presentation shows them, a format with none as the control).
 
 ## Status
 
-- It comes with the Medium alone (`comes_with: ["medium"]`): the Picture card became the Medium card, and the Letter and
-  the Dispatch desk are its formats (next/notes.md, "The Medium card").
+- It comes with the Format alone (`comes_with: ["format"]`): the Picture card became the Format card, and the Letter and
+  the Dispatch desk are its formats (next/notes.md, "The Format card").
 - Built; the related gates pass (components, dispatch, doc_sync, letter_card, letter, notebook, notes_list, panel_fit,
   pictures_card, pictures_rows, pipeline, tablet, youtube).
 - Each picture is an entry (`EntryCard`, the look every card's list shares): its thumbnail, what it shows and its status, and a

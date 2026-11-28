@@ -7,8 +7,8 @@ true); the prompts, the 78 cards and their elements live in that show's guide, n
 jumpers are each episode's producer's ("The staging", below).
 
 In the code: `CardsEditor` (the panel), `TableEpisode`, `TableProducer`, `TablePrompts`, `CardReading` (the
-marks, `<!-- table: draw 2 -->`), `CardDeck`, `CardTable`, `CardFaces` and `TableMedium` (the `table`
-medium). A show's block is `ghost: table:`; how many cards an episode draws is the brief's to say and the
+marks, `<!-- table: draw 2 -->`), `CardDeck`, `CardTable`, `CardFaces` and `TableFormat` (the `table`
+format). A show's block is `ghost: table:`; how many cards an episode draws is the brief's to say and the
 producer's to choose (there is no draw range). Episodes live under `user://table/`. The seeds' hash salts
 keep their old `tarot-` names, so every episode already made comes out the same.
 
@@ -26,7 +26,7 @@ keep their old `tarot-` names, so every episode already made comes out the same.
    (`~/.codex/models_cache.json`; Default is the author's config), saved as `writer_model` /
    `painter_model`. The painter's model is the agent that asks for a picture; the picture is Codex's image
    tool's either way. Beside each model, the reasoning effort (`writer_effort` / `painter_effort`): Claude's
-   `--effort` (low..max), Codex's `model_reasoning_effort` (the model's catalog levels; Default is medium,
+   `--effort` (low..max), Codex's `model_reasoning_effort` (the model's catalog levels; Default is format,
    low for designs and the painter), Nova 2 Lite's extended thinking (low..high, billed as output; Default
    off). Bedrock's painter takes none (the picker grays out). **Folder** opens the episode: every prompt
    beside its reply.
@@ -47,7 +47,7 @@ keep their old `tarot-` names, so every episode already made comes out the same.
 |---|---|
 | `src/agents/text_gen.gd` | `TextGen`: who writes words, a registry beside `ImageGen` (`claude`, `codex`). Stateless writers; pictures go with the words. Claude runs with no tools; Codex is told to work from the message alone. |
 | `src/agents/agent_jobs.gd` | `AgentJobs`: one queue for every AI run (text and image): limits per kind, lanes (one at a time, in order), timeouts, read-only refusal, a rerun's folder cleared of the last run's output. Polled from `main._process`. |
-| `src/media/reading_follower.gd` | `ReadingFollower`: where the voice is in a document (the tablet's sequential word match) and the schedule that puts actions in the voice's rests. |
+| `src/formats/reading_follower.gd` | `ReadingFollower`: where the voice is in a document (the tablet's sequential word match) and the schedule that puts actions in the voice's rests. |
 | `src/table_show/table_episode.gd` | `TableEpisode`: an episode on disk, one file per step, under `user://table/<show>/<seed>/`. A redo keeps what it replaces a version back (`KeptSteps`, next/editing.md). |
 | `src/table_show/table_producer.gd` | `TableProducer`: makes whatever is missing, in drawing order. |
 | `src/table_show/table_prompts.gd` | `TablePrompts`: which rules each agent is told, and what fills them in. Pure. |
@@ -65,7 +65,7 @@ keep their old `tarot-` names, so every episode already made comes out the same.
 | `src/table/tables.gd` | `Tables`: the table itself from a description: its top (shape, edge profile, material, boards, tiles, inlay) and the layers laid on it (fabric, pattern, border, fringe), each surface's relief. Shaders `table_top`, `table_textile`, `table_common.gdshaderinc`, `table_relief.gdshaderinc`, `noise_common.gdshaderinc`. |
 | `src/table/props.gd` | `Props`: things from a description: shapes (lathe, loft, tube, coil, extrude...), corners as data, a warp on any part, materials, ornaments. Generic. Shaders `prop`, `prop_glass`, `prop_lens`, `prop_common.gdshaderinc`. |
 | `src/table/card_faces.gd` | `CardFaces`: faces, backs and booklet pages, composed in 2D into stopped SubViewports. |
-| `src/table/table.gd` | `TableMedium`: the table. Pinned by the mode (`Medium.OWNED`, `Director.medium_override`). |
+| `src/table/table.gd` | `TableFormat`: the table. Pinned by the mode (`Format.OWNED`, `Director.format_override`). |
 | `src/table_show/cards_editor.gd` | `CardsEditor extends GenerativeEditor`: the panel. |
 
 ## The show document
@@ -117,7 +117,7 @@ the table reads:
   box of the deck's stock when it built none), stood where the deck would be (`TablePositions.box_at`, no
   bigger than `CardTable.BOX_MAX`, the spread kept clear of it), the cards filed in it on edge (upright, on
   a long edge, or flat in a shallow tin), as many as the planned collection contains, with each printing's
-  actual share and the last few leaning into the gap (`TableMedium._build_file`, a MultiMesh per printing).
+  actual share and the last few leaning into the gap (`TableFormat._build_file`, a MultiMesh per printing).
   A drawn card waits standing in the file and is pulled straight up past the rim. The reading opens with
   `open` instead of `shuffle`.
 - `plan.staging.reversals` (`CardTable.REVERSALS`) and `plan.staging.jumpers`. `none` is the default;
@@ -130,7 +130,7 @@ the table reads:
   reads neither. Gates: cards_check `_ways_up`, `_burst_moments`; table_staging_check `_righted`.
 - `plan.staging.text` (`CardTable.TEXTS`): `booklet` (the page beside the card, held up on the left);
   `back` (the card's text printed in a panel over its printing's back, `CardFaces.Face.printed`, the card
-  held up alone and turned over long enough to read, `TableMedium._looks`); or `front` (art, name, facts and
+  held up alone and turned over long enough to read, `TableFormat._looks`); or `front` (art, name, facts and
   text printed together on the front, `CardFaces.Face.details`, the printing's shared artwork on the back).
   The painter leaves a back's middle plain only for `back` staging.
 - A card held up is given light from behind the lens (`TableLight.held_fill`, the foil shader's `fill`): what its face, turned to
@@ -152,7 +152,7 @@ the table reads:
 **The verbs.** `TableActions` holds them all, each with its rest: `open`, `deal`, `fan` (`fan 3-5`, a run),
 `show` (a card lying on the table picked up and held as a drawn one is), `tap`, `untap`, `flip`.
 `TableProducer.choreography` writes the reading's marks from the plan; `TablePrompts.after` tells each
-reader what moves after its words. The table poses each card from its own timeline (`TableMedium._times`
+reader what moves after its words. The table poses each card from its own timeline (`TableFormat._times`
 `events`, `_card_pose`): arrive (draw, jumper, deal, fan), show, lay, turn, still a pure function of show
 time. No cheating holds for a waterfall: the cards swept out together are revealed together
 (`TableEpisode.reveal_of`), so the reader of its first card is handed them all, and no card past them.
@@ -322,7 +322,7 @@ MCP over HTTP inside the ghost process) and the set dresser works a draft (`SetD
   show, the lit/other tally against what the look asked, and a picture: each thing on its own tile of a
   centimeter-ruled studio, from the episode camera's angle (`TablePreview.things`);
 - `look` at one thing from four sides (front, its right, above, the camera's view);
-- `set` the draft on the episode's own table (the show's `TableMedium`, its seed, cloth, room, lights, the
+- `set` the draft on the episode's own table (the show's `TableFormat`, its seed, cloth, room, lights, the
   deck, the cards laid face down in their spread), photographed from the camera's place, with where each
   thing stood, what was made smaller or left off, and which light leads;
 - `title`: the color the show's name is printed in at the opening (see "The title screen"), answered with a
@@ -357,7 +357,7 @@ THE BLUEPRINT. A thing is written where it stands:
   it rests on left off or set aside, it stands where it is written. A worked support carries nothing: what
   rests on a thing the work moves stays where it was (the rules keep the work's things off the bottom of a
   pile).
-- The drawing (`TableBlueprint`, `src/table_show/table_blueprint.gd`, from `TableMedium.blueprint()`):
+- The drawing (`TableBlueprint`, `src/table_show/table_blueprint.gd`, from `TableFormat.blueprint()`):
   black on white, ruled in cm from the middle of the reading; the top, the line a foot stays inside, the
   cloths dashed and named; gray where the camera does not see; the cards' room hatched, the spread's cards,
   the deck; the reader's hands; how tall a thing can be and be seen whole (straight lines at 5-45 cm,
@@ -407,7 +407,7 @@ THE AIR. The set dresser writes `effects` beside its things; `Effects` builds th
   sight; glows shrink to a point and the fog takes them. Each look's size and brightness stay in its own
   range (a pixie 3 mm, 1.5-8).
 - Bursts (sparks, glitter, embers, flames, smoke, stars) mark a moment (`CardTable.MOMENTS`: shuffle,
-  jumper, reveal, pirouette, lay, close), read off the schedule by `TableMedium._air_moments` with the
+  jumper, reveal, pirouette, lay, close), read off the schedule by `TableFormat._air_moments` with the
   emitter's path from the table's own poses (the jumper's flight, the held card twirling; `_looks` is what
   `_turn_of` reads too). Particles are born on the CPU when a moment moves (most at its start, on the
   card's edge or at a point), flown on the GPU in closed form (drag, gravity), so any frame can be drawn
@@ -452,7 +452,7 @@ THE TABLE ITSELF. The set dresser writes `top` and `layers` beside its things (`
   only on it, and things stand on the top 3.5 cm in from its edge, within the old cloth's stretch (the width
   the camera sees) and further back only where a deep top reaches further (`_stand`); on the old table they
   stand exactly where they stood.
-- The light reads what lies uppermost: the heat cap's lightness grid (`TableMedium.LUM_RECT`, 4 cm cells
+- The light reads what lies uppermost: the heat cap's lightness grid (`TableFormat.LUM_RECT`, 4 cm cells
   over the table the camera can see) is whatever is on top at each cell (`Tables.surface_lum`): the
   painting's pixels, a pattern's colors, the top's material, the floor.
 - The set dresser is told the vocabulary (`Tables.describe`), that the painting must be given a place, about
@@ -535,7 +535,7 @@ THE LIGHT. The set dresser writes `light` beside its things (`Lights`, `src/tabl
   held to `LAMP_HEAT` where its light is strongest.
 - Who leads: a sun or a lamp lighting the cards at least `LEAD_MIN` leads, and every candle burns as a
   fill; with nothing reaching the cards and no candle to lead, the old lamp hangs over the table
-  (`TableMedium.LAMP_FALLBACK`). A table with no `light` is lit as before: the lamp, the fill, the room's
+  (`TableFormat.LAMP_FALLBACK`). A table with no `light` is lit as before: the lamp, the fill, the room's
   out-of-shot candles. The room's picture casts no shadow (a low sun behind the table would throw it over
   the cards).
 - The set dresser is told the vocabulary (`Lights.describe`), to build the plan's light and make it agree
@@ -572,7 +572,7 @@ SHADE, WIND AND WHAT IT CARRIES:
 - The wind (`light.wind`: from, strength, gusts, every; `src/table/winds.gd`, `Winds`): a breeze of slow
   sines and gusts planned over the horizon from the seed (each a raised cosine, quick to rise, slow to
   fall), so how far the air has carried a thing is closed form (`Winds.carried`), never stepped. One plan
-  per table (`TableMedium._wind`), shared: a gust stirs the screens harder, swings what hangs, snaps what
+  per table (`TableFormat._wind`), shared: a gust stirs the screens harder, swings what hangs, snaps what
   flutters, and carries what drifts. A table that wrote no wind keeps its old light; what drifts there
   falls through a faint breath (`Winds.STILL`).
 - The wind reaches everything in the air, but only a written wind moves it (`Winds.blows`): a room with its
@@ -599,7 +599,7 @@ SHADE, WIND AND WHAT IT CARRIES:
   turns flat as it lands, lies trembling, and each gust past its grip skids it across the cloth or, past
   the edge, carries it off. A fall that would pass through a thing or the table's side is thrown again from
   elsewhere. Lives are filed in ten-second bins and planned only as far as asked. Never on or under the
-  cards: the table's `cover` (`TableMedium._cover_at`) says where the deck and every card lying on the cloth
+  cards: the table's `cover` (`TableFormat._cover_at`) says where the deck and every card lying on the cloth
   are at a time; a piece never comes down or skids there, and a card laid over one later pins it. `put`
   reports how many gusts lift what lies; `watch` takes a drift through the strongest gust ahead, and `wind`
   through its strongest gust.
@@ -636,7 +636,7 @@ readers keep stones, set on the cloth or heaped in a dish. Gate: cards_check `_s
 
 CANDLES OF EVERY FORM, AND GROUPS. The model writes data, never code. Wicks as data: `wicks` 2-6 set round a
 candle's top (three make a triangle) or `wicks` [[x, z], ...] placed, each standing on the melted pool as
-deep as the pool is there. One light a lit thing (`TableMedium._light_flames`): a candelabra's tapers or a
+deep as the pool is there. One light a lit thing (`TableFormat._light_flames`): a candelabra's tapers or a
 pillar's three wicks light the room as one light from among them, as bright as all its flames together
 (then capped by the cloth like any other), so a candle costs one shadow however many flames it has; every
 flame still flickers on its own dice and the light follows their mean. `_lights` holds one entry per lit
@@ -775,7 +775,7 @@ never through a card.
 Cards rest on one another: every card (deck, spread or pile), from the bottom of the order up, is a rigid
 card at the lowest it can lie: the plane over the cloth under its corners and over the faces of the cards
 under it wherever they cross it (`Geometry2D.intersect_polygons`), lowest at its middle
-(`TableMedium._rest_on`). The rest stays the flat plane; the mesh is lifted by however much its tilted
+(`TableFormat._rest_on`). The rest stays the flat plane; the mesh is lifted by however much its tilted
 corners would sink (a shallow tilt is not lifted). A card tips on a card at one end and on the cloth at the
 other, over the deck's edge as it slides off, up onto the pile as it is swept in. A wash the first card would
 cut short is replanned to fit.
@@ -816,7 +816,7 @@ A draw: square, slide, flip, up to the camera on the left beside the booklet pag
 never read); both turn a little on their axes, and the card is now and then turned to look at its back,
 either way round, its back held anywhere from half a second to five (most looks short), and about one look
 in three a pirouette: over to the back, held a few seconds, then on round the same way, five half turns more,
-to face on again three whole turns from where it began (`TableMedium._look_of`, `_look_angle`; gate:
+to face on again three whole turns from where it began (`TableFormat._look_of`, `_look_angle`; gate:
 table_wash_check, two-sided on the holds; `table_look_probe --looks 1` says when they happen). A lay: page
 out, card down into the spread. A jumper flies out of a shuffle: its action opens with one more riffle, and
 the card rides the top of a half and springs off it while the halves fall (`JUMP_RIFFLE`, `_jump_ride`); the
@@ -877,9 +877,9 @@ record). The export menu has no YouTube items.
   episode.
 - **The table seen first**: the voice rests a settle (`Openings.SETTLE`, 3 s) after the intro before
   anything is said or done (`CardReading.parse` opens its speakable on it), and the name goes and the focus
-  pulls that long before the opening verb (`TableMedium._intro_end`): the table sharp and at rest, then the
+  pulls that long before the opening verb (`TableFormat._intro_end`): the table sharp and at rest, then the
   shuffle a beat before the first word. The same settle at the desk (`DeskScript.parse`,
-  `DeskMedium._blank`) and the dispatch desk (`DispatchScript.OPENING`); a letter's blank page is longer
+  `DeskFormat._blank`) and the dispatch desk (`DispatchScript.OPENING`); a letter's blank page is longer
   (`LetterScript.BLANK_PAGE`); a show with no opening has its picture up that long before the first sound
   (`Director._bookend_fade`).
 - **The title screen**: the show's name, and under it the byline (the document's `byline:`, "with Pen &
@@ -944,7 +944,7 @@ record). The export menu has no YouTube items.
   shows it from above.
 - `godot --headless --path . --script res://tests/table/tables_check.gd` - the table itself (`Tables`).
 - `godot --headless --path . --script res://tests/table/lights_check.gd` - the light (`Lights`);
-  `tests/run_boot_probe.sh tests/table/table_light_check.gd 300` - the table's own light in the medium;
+  `tests/run_boot_probe.sh tests/table/table_light_check.gd 300` - the table's own light in the format;
   `tests/run_quiet.sh light_screen_check` - what the screens draw is what `Lights` reckons.
 - `GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table_show/set_dresser_look_probe.gd 380 --show S --seed N --light <light.json> --quick 1`
   - a light put on an episode's table through the set dresser's own tools, set, and every moving part
@@ -1016,7 +1016,7 @@ record). The export menu has no YouTube items.
 
 Patterns are guided toward, never enforced:
 
-- A habit per episode (`TableMedium._habit_of`, its own die): how far out to the sides its things lean
+- A habit per episode (`TableFormat._habit_of`, its own die): how far out to the sides its things lean
   (`EDGE_PUSH`, often well out, the middle left freer), and each group's own step off its zone's middle
   (`AIM_WANDER`), so the zones' fixed aims do not make an arc of evenly spaced things.
 - The frame may cut an unlit thing at a side or the foot, so long as `SEEN_LEAST` of its picture shows;
@@ -1057,7 +1057,7 @@ in the open. The configuration is available to the agents, whose attention is dr
   fire; a stream; crickets or cicadas. Each with where it is (`from`) and how far off. Not recorded or
   AI-generated sound: files to license or make.
 - The wind is the table's: `Soundscape.of_table` plans the light's `wind` on the episode's seed exactly as
-  `TableMedium` does, so a gust is heard as the leaves, shadows and petals move (level vs wind speed r =
+  `TableFormat` does, so a gust is heard as the leaves, shadows and petals move (level vs wind speed r =
   0.97 on trees, gated). Out in the open it is louder on the side it blows from, the balance moving as each
   gust veers; `wind.from` holds it at an opening instead. The agent decides: a light's wind is heard only
   when the sound has a `wind`; a sound's wind with `strength` and no light wind is a wind outside, felt by
@@ -1098,7 +1098,7 @@ in the open. The configuration is available to the agents, whose attention is dr
 ## 2026-10-11: what lies on what, the box's cards, a leaf under a card
 
 - **Cards through cards.** What lies on what follows from when each card was set down
-  (`TableMedium._down_at`, `_rest_lift`): a card rests a full thickness on whatever lay there first, and one
+  (`TableFormat._down_at`, `_rest_lift`): a card rests a full thickness on whatever lay there first, and one
   put back lies on top. A card under another is slid out along the cloth before it rises (`_slid_out`: the
   shortest way clear of what is on it, never into a card beside it, the deck or the hem). A swept card
   leaves the deck flat and turns over with room for its tilt (`_sweep_xf`).
@@ -1157,7 +1157,7 @@ judged in a finished video.
   a delivery, which stand in a line the brief gives the host word for word (the reader's `spoken` rule says
   such a line keeps its marks).
 - **What it is not offered**: pictures, sketches, scene lines and breaks, log-entry times, the outro mark
-  and everything of the tablet (the table is the only medium, its pictures are the painter's, and the outro
+  and everything of the tablet (the table is the only format, its pictures are the painter's, and the outro
   is the bookends'); the inline pronunciation (a reader's passage keeps no bracket,
   `TableProducer.clean_spoken`, so it would be lost; `script_marks_check` holds that, and says to offer the
   mark if that ever changes).
@@ -1190,7 +1190,7 @@ judged in a finished video.
 **Fronts.** The cards nobody drew have fronts, so the file stands face to the reader and a search shows
 fronts:
 
-- `TableMedium._unseen_fronts`: each card the draw left in (`_left_in`, up to `WRITTEN` a printing) is
+- `TableFormat._unseen_fronts`: each card the draw left in (`_left_in`, up to `WRITTEN` a printing) is
   printed as a drawn card's front is: frame, ornament, name, its details under the picture when the text is
   on the front. In its window is a part of a drawn card's painting (`CardFaces.stand_in`, `Face.part`): a
   third to a half of it, mirrored or not, tinted toward a palette color, seeded per card, put in as that
@@ -1272,7 +1272,7 @@ how cards are handled.
 the last move off, and a cut-off riffle, overhand or cut is finished along its own path in the squaring's
 0.45 s, the orientation following the deck as the move leaves it (easing every card back to the slot it
 began the move in would carry a card through the ones it passed). The card to be drawn is the deck's own top
-card until the hand takes it (`TableMedium._taken_by`, `_leaves`), then itself in that card's place, the deck
+card until the hand takes it (`TableFormat._taken_by`, `_leaves`), then itself in that card's place, the deck
 a card shorter.
 
 Open: the moves' own paths are not clean: an overhand's packets drop through the edges of the cards still

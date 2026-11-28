@@ -1,9 +1,9 @@
-extends Medium
-class_name DeskMedium
+extends Format
+class_name DeskFormat
 
-## DeskMedium - a desk with a legal pad under a lamp, and a pen that writes on it by itself while the voice reads aloud
-## what it writes (next/proof.md, "The desk"): the base a Letter is written at ([LetterMedium]). No row of [constant
-## Medium.REGISTRY] names it.
+## DeskFormat - a desk with a legal pad under a lamp, and a pen that writes on it by itself while the voice reads aloud
+## what it writes (next/proof.md, "The desk"): the base a Letter is written at ([LetterFormat]). No row of [constant
+## Format.REGISTRY] names it.
 ##
 ## Draws from the reading's document (`_subs.document`): `source` (the words with the pen's marks, [DeskScript]), `desk`
 ## (every formula as TeX laid it out, `ink`, and the hand's `seed`), `title` and `byline`. Opens and closes as the card
@@ -27,7 +27,7 @@ class_name DeskMedium
 ##
 ## The pad: a legal pad page (8.5 x 11 in), ruled, filled top to bottom ([method DeskScript.lay_out]) and turned only when
 ## the next item would run off the foot ([LegalPad]). Each episode's desk is its own ([DeskLook], from the seed), lit by the
-## room and candles ([DeskLight]). The camera is the book's kind ([BookMedium]): a long lens from high and a little in
+## room and candles ([DeskLight]). The camera is the book's kind ([BookFormat]): a long lens from high and a little in
 ## front, wide over the intro and a page turn, closer while the pen writes, slowly by the follow every flown camera has
 ## ([CameraFollow]), with a wander over minutes.
 ##
@@ -48,7 +48,7 @@ const PAD_H := LegalPad.H
 ## The pen's body, in meters; how it eases to where it waits ([constant Pen.REST_LIFT] up).
 const PEN_LEN := 0.135
 const PEN_R := 0.0048
-## The pen's length from nib to top (m), as [DeskMedium] builds it.
+## The pen's length from nib to top (m), as [DeskFormat] builds it.
 const PEN_TOP := PEN_LEN + 0.02
 ## The pick-up ([method _pick_up_pose]): how long it takes, from lying on the desk to over the first stroke (seconds);
 ## where the fingers hold it, up from the nib (m); the share of the way it is turned up into the hand over, and the share
@@ -60,7 +60,7 @@ const PICK_TURN := 0.45
 const PICK_CARRY := 0.25
 const PICK_ARC := 0.05
 ## The set-down ([method _set_down_pose]): how long after the pen's last action it begins (seconds) - the nib settles
-## beside where it stopped first, as after any line ([constant DeskMedium.REST_EASE]); the way back is the pick-up's,
+## beside where it stopped first, as after any line ([constant DeskFormat.REST_EASE]); the way back is the pick-up's,
 ## [constant PICK_UP] long.
 const SET_DOWN_AFTER := 1.0
 const REST_EASE := 0.9
@@ -188,8 +188,13 @@ var _light := DeskLight.new()
 ## bright, how strongly its lamp and each kind of candle shine, shafts of light through the haze, what drifts in the air. Its light
 ## preset is the desk's mood ([method DeskLook.picks_of]).
 var environment := Surroundings.sanitize({})
-var _rays: Node3D = null
-var _air = null                       # what drifts in the air ([Effects]' Air), or null
+## What the Environment dresses round the desk ([EnvironmentRig]): its exposure, the lamp's and candles' shares, shafts of light, fog
+## and what drifts in the air - and its shafts and air as a gate reads them.
+var _env_rig: EnvironmentRig = null
+var _rays: Node3D:
+	get: return _env_rig.rays if _env_rig != null else null
+var _air: Effects.Air:
+	get: return _env_rig.air if _env_rig != null else null
 var _stage_was := {}                  # the stage's own settings, given back on leaving it
 var _lamp: SpotLight3D
 var _fill: DirectionalLight3D
@@ -217,14 +222,14 @@ var _c_roll := 0.0
 ## engine in `free_polygon`. The page being written is therefore two: its `dry` ink, redrawn as a formula is finished or
 ## the page changes, under its `wet`, only what the pen is writing now.
 class PadCanvas extends Node2D:
-	var desk: DeskMedium
+	var desk: DeskFormat
 	var page := 0
 	## "all"; "dry" - the paper, its rules and the ink finished on it; or "wet" - only the ink still
 	## being written, over the dry.
 	var part := "all"
 	var _shown: Array = []
 
-	## Shows page [param p] as [param state] has it (its part of [method DeskMedium.page_state]):
+	## Shows page [param p] as [param state] has it (its part of [method DeskFormat.page_state]):
 	## queued for a redraw only when either has changed. True when it was.
 	func show_page(p: int, state: Array) -> bool:
 		if p == page and state == _shown:
@@ -254,7 +259,7 @@ class PadCanvas extends Node2D:
 		if page < 0:
 			return
 		var ink: Color = look["ink"]
-		# what is shown is what was worked out for it this frame ([method DeskMedium.page_state]): the dry its
+		# what is shown is what was worked out for it this frame ([method DeskFormat.page_state]): the dry its
 		# finished actions, the wet `[action, share, ...]` - never the page walked again
 		var lines: Array = []
 		match part:
@@ -280,13 +285,13 @@ class PadCanvas extends Node2D:
 
 func mount(st: SubViewport) -> void:
 	super.mount(st)
-	# the stage as the card table sets it ([constant TableMedium.STAGE]): the lamp's shadow in a slot of its own of a big
+	# the stage as the card table sets it ([constant TableFormat.STAGE]): the lamp's shadow in a slot of its own of a big
 	# atlas, debanded (the stage's own atlas shows a diagonal moire of the lamp's shadow map on the page and desk)
 	_stage_was = {}
-	for key in TableMedium.STAGE:
+	for key in TableFormat.STAGE:
 		_stage_was[key] = st.get(key)
-		st.set(key, TableMedium.STAGE[key])
-	_light.medium = self
+		st.set(key, TableFormat.STAGE[key])
+	_light.format = self
 	_placeholder = GhostScene.new()
 	_placeholder.init_with_seed(1, "drift")
 	_placeholder.visible = false
@@ -340,8 +345,8 @@ func _page_viewport(parts: Array) -> SubViewport:
 
 # --- what is round the desk ---------------------------------------------------------------------------------------------
 
-## The regions what drifts in the air keeps to ([method Surroundings.effects_of]), in the desk's space: round the pad, past the desk
-## out of focus, and the room.
+## The regions what drifts in the air keeps to ([method Surroundings.effects_of]), in the desk's space over its top: round the pad,
+## past the desk out of focus, and the room.
 const AIR_NEAR := AABB(Vector3(-0.42, 0.0, -0.34), Vector3(0.84, 0.32, 0.62))
 const AIR_FAR := AABB(Vector3(-1.6, -0.6, -2.6), Vector3(3.2, 1.8, 2.0))
 const AIR_ROOM := AABB(Vector3(-1.2, 0.0, -1.2), Vector3(2.4, 1.2, 1.6))
@@ -349,9 +354,36 @@ const AIR_ROOM := AABB(Vector3(-1.2, 0.0, -1.2), Vector3(2.4, 1.2, 1.6))
 ## writer's left, as its lamp is.
 const RAYS_FROM := Vector2(250.0, 55.0)
 ## How far from the lens the haze is worked out (m): the desk's own reach, so its grid is fine enough at a desk. How far a shaft
-## falls to the desk (m), from a window above it.
+## falls to the desk (m), from a window above it, and what it lands on: the pad.
 const FOG_LENGTH := 4.0
 const RAYS_REACH := 1.6
+const RAYS_ONTO := AABB(Vector3(-0.32, 0.0, -0.26), Vector3(0.64, 0.0, 0.5))
+
+
+## The Environment's part ([EnvironmentRig]) for a desk whose world is [param root] seen through [param env] by a lens
+## [param fov] degrees tall: its air over the desk's top, its shafts landing on [param onto] (a box in the desk's space, over its
+## top), its own lights tuned by [param tune_own].
+static func rig_of(env: Environment, root: Node3D, fov: float, onto: AABB, tune_own: Callable) -> EnvironmentRig:
+	var rig := EnvironmentRig.new(env, root)
+	var y := Vector3(0.0, LegalPad.DESK_Y, 0.0)
+	rig.regions = {"near": AABB(AIR_NEAR.position + y, AIR_NEAR.size), "far": AABB(AIR_FAR.position + y, AIR_FAR.size),
+		"room": AABB(AIR_ROOM.position + y, AIR_ROOM.size)}
+	rig.onto = [AABB(onto.position + y, onto.size)]
+	rig.reach = RAYS_REACH
+	rig.fog_length = FOG_LENGTH
+	rig.fov = fov
+	rig.tune_own = tune_own
+	return rig
+
+
+## The rig told what a desk of look [param look] has of its own (its mood's light, the way through its window to the light) and
+## where the air is laid out for ([param camera], [param air_seed]), then given [param env].
+static func dress_rig(rig: EnvironmentRig, look: Dictionary, camera: Transform3D, air_seed: int, env: Dictionary) -> void:
+	rig.own_preset = String(look.get("mood", "lamplight"))
+	rig.toward = EnvironmentRig.toward_window((look.get("light", {}) as Dictionary).get("sun"), RAYS_FROM)
+	rig.camera = camera
+	rig.air_seed = air_seed
+	rig.apply(env)
 
 
 ## The document's environment ([param env], made safe): the desk lit and dressed again as it says where it changed. Its light preset
@@ -363,49 +395,30 @@ func set_environment(env: Dictionary) -> void:
 	_dress_environment()
 
 
-## The lamp at its share of the desk's mood and of the environment's tuning of it (`lamp`).
+## The lamp at its share of the desk's mood and of the environment's tuning of it (`lamp`), and each kind of candle at its share.
 func _shine_lamp() -> void:
-	if look.is_empty() or _lamp == null:
+	shine_lamp(_lamp, _light, look, environment)
+
+
+## A desk's lamp [param lamp] at its share of look [param look]'s mood and of what [param env] tunes it to (`lamp`), and each kind
+## of its candles [param candles] at its share.
+static func shine_lamp(lamp: SpotLight3D, candles: DeskLight, look: Dictionary, env: Dictionary) -> void:
+	if look.is_empty() or lamp == null:
 		return
-	var lamp: Dictionary = look["lamp"]
-	var share := Surroundings.lamp_of(environment, float(lamp.get("share", 1.0))) * Surroundings.share_of(environment, "lamp")
-	_lamp.light_energy = float(lamp["energy"]) * share
-	_lamp.visible = share > 0.0
+	var row: Dictionary = look["lamp"]
+	var share := Surroundings.lamp_of(env, float(row.get("share", 1.0))) * Surroundings.share_of(env, "lamp")
+	lamp.light_energy = float(row["energy"]) * share
+	lamp.visible = share > 0.0
+	candles.shares = env["lights"]
 
 
-## How bright the desk is, its lamp and candles, the shafts of light and what drifts in the air, as [member environment] says.
+## What is round the desk as [member environment] says ([EnvironmentRig]): its motes spread over the desk as the wide framing sees
+## it, never over wherever the camera happens to be (on first dressing it is placed nowhere yet, and every mote would be put in the
+## middle of its region).
 func _dress_environment() -> void:
-	if _env == null or look.is_empty():
+	if _env_rig == null or look.is_empty():
 		return
-	Tonemaps.dress(_env, Surroundings.brightness(environment))
-	_shine_lamp()
-	_light.shares = environment["lights"]
-	var row := Surroundings.light_of(environment, String(look.get("mood", "lamplight")))
-	var fog := Color.html(String(row["fog"]))
-	if _rays != null:
-		_rays.queue_free()
-		_rays = null
-	if Surroundings.has_shafts(environment):
-		var sun: Dictionary = (look.get("light", {}) as Dictionary).get("sun", {}) if (look.get("light", {}) as Dictionary).get("sun") is Dictionary else {}
-		var from := float(sun.get("from", RAYS_FROM.x)) if sun.get("from") is float or sun.get("from") is int else RAYS_FROM.x
-		var toward := Surroundings.toward(from, float(sun.get("height", RAYS_FROM.y)))
-		_rays = Surroundings.rays(environment, Color.html(String(row["key_color"])), toward,
-			[AABB(Vector3(-0.32, LegalPad.DESK_Y, -0.26), Vector3(0.64, 0.0, 0.5))], RAYS_REACH)
-		_root3.add_child(_rays)
-	Surroundings.fog_for(_env, environment, 0.0)
-	_env.volumetric_fog_length = FOG_LENGTH
-	if _air != null:
-		_air.release()
-		_air = null
-	var fx := Surroundings.effects_of(environment, fog)
-	if not fx.is_empty():
-		var y := Vector3(0.0, LegalPad.DESK_Y, 0.0)
-		# its motes spread over the desk as the wide framing sees it, never over wherever the camera happens to be (on first
-		# dressing it is placed nowhere yet, and every mote would be put in the middle of its region)
-		_air = Effects.build(fx, {"regions": {"near": AABB(AIR_NEAR.position + y, AIR_NEAR.size),
-			"far": AABB(AIR_FAR.position + y, AIR_FAR.size), "room": AABB(AIR_ROOM.position + y, AIR_ROOM.size)},
-			"camera": _wide_camera(), "fov": _cam.fov, "aspect": 16.0 / 9.0}, hash([_seed, "desk air"]))
-		_root3.add_child(_air.root)
+	dress_rig(_env_rig, look, _wide_camera(), hash([_seed, "desk air"]), environment)
 
 
 func _build_world() -> void:
@@ -431,6 +444,7 @@ func _build_world() -> void:
 	_attrs.dof_blur_far_enabled = false
 	_cam.attributes = _attrs
 	_root3.add_child(_cam)
+	_env_rig = rig_of(_env, _root3, _cam.fov, RAYS_ONTO, _shine_lamp)
 	# the lamp, up and to the left of the pad, so the pen's shadow falls across the page to the right; where exactly, how
 	# warm and how bright are the desk's look's
 	_lamp = SpotLight3D.new()
@@ -521,7 +535,7 @@ func release() -> void:
 	_doc_key = ""
 
 
-# --- the Medium contract --------------------------------------------------------------------
+# --- the Format contract --------------------------------------------------------------------
 
 func owns_cast() -> bool:
 	return true
@@ -576,16 +590,13 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	_place_pen()
 	_tick_camera(delta)
 	_light.tick(_now)
-	if _air != null:
-		_air.tick(_now)
-	Surroundings.tick_rays(_rays, _now)
+	_env_rig.tick(_now)
 
 
 func _exit_tree() -> void:
 	_light.release()
-	if _air != null:
-		_air.release()
-		_air = null
+	if _env_rig != null:
+		_env_rig.release()
 	if stage != null and is_instance_valid(stage) and not _stage_was.is_empty():
 		for key in _stage_was:
 			stage.set(key, _stage_was[key])
@@ -628,6 +639,8 @@ func _opening() -> float:
 
 func _ensure_doc() -> void:
 	if _subs == null or not is_instance_valid(_subs):
+		return
+	if not _doc_key.is_empty() and not doc_changed(_subs):
 		return
 	var d: Dictionary = _subs.document
 	_title.channel = String(d.get("title", ""))
@@ -727,7 +740,7 @@ func _build_plan() -> void:
 		var start := INF
 		var end := INF
 		if String(a["kind"]) in DeskScript.WRITES and span > 0:
-			# ...ahead of the voice by what its own first words take to say, where the medium's pen leads ([method _lead_of])
+			# ...ahead of the voice by what its own first words take to say, where the format's pen leads ([method _lead_of])
 			var lead := _lead_of(i)
 			var due := _due(i, _word_t0(after))
 			if due == INF:
@@ -1378,18 +1391,18 @@ func _settled(last: int, next: int) -> float:
 
 
 ## When action [param i] ends now that a page turned for it has moved its start to [param start] ([method _build_plan]):
-## [param end], moved with it. A medium whose pen keeps to the voice rather than its start answers for itself ([EpisodeDesk]).
+## [param end], moved with it. A format whose pen keeps to the voice rather than its start answers for itself ([EpisodeDesk]).
 func _replanned_end(_i: int, _start: float, end: float) -> float:
 	return end
 
 
 ## How much sooner than its words written action [param i] may begin, the pen free ([method _build_plan]): none here - a
-## medium whose pen has room to keep an even pace answers for itself ([EpisodeDesk]).
+## format whose pen has room to keep an even pace answers for itself ([EpisodeDesk]).
 func _early(_i: int) -> float:
 	return 0.0
 
 
-## The soonest the pen's first action begins ([method _build_plan]): whenever its words come, here. A medium that shows its
+## The soonest the pen's first action begins ([method _build_plan]): whenever its words come, here. A format that shows its
 ## desk first answers for itself ([EpisodeDesk]).
 func _first_floor() -> float:
 	return -INF
@@ -1401,7 +1414,7 @@ func _first_floor() -> float:
 ## Does the pen get out of the way between action [param _last] and action [param next] (-1: the lesson's
 ## end)? Only for a page [param next] turns: a hand waiting, however long, rests where it stopped, the way
 ## back to the page shortest from there. Read off the script, never the voice's times, so it never changes
-## its mind as a voice's words arrive. A medium with more reasons answers for itself ([LetterMedium]).
+## its mind as a voice's words arrive. A format with more reasons answers for itself ([LetterFormat]).
 func _parks(_last: int, next: int) -> bool:
 	return next >= 0 and bool((_actions[next] as Dictionary).get("turn", false))
 
@@ -1644,7 +1657,7 @@ func _released_by(end: float) -> float:
 	return end
 
 
-## Which pen is in hand: the first. A letter changes pens ([method LetterMedium._pen_in_hand]).
+## Which pen is in hand: the first. A letter changes pens ([method LetterFormat._pen_in_hand]).
 func _pen_in_hand() -> int:
 	return _first_pen
 
@@ -1654,7 +1667,7 @@ func _place_pen() -> void:
 
 
 ## The pen's transform at [member _now]: its nib where [method pen_at] says, its body leaning as the hand does ([method
-## Pen.lean]) and drifting off the paper ([method Pen.drift]). A medium that lays poses of its own over it answers for itself.
+## Pen.lean]) and drifting off the paper ([method Pen.drift]). A format that lays poses of its own over it answers for itself.
 func _pen_xf() -> Transform3D:
 	var base := _held_xf()
 	var pose := _pick_up_pose(base)
@@ -1807,13 +1820,13 @@ func _blank() -> float:
 
 ## When dictated action [param i] may begin, its first word said at [param t0] (INF while it is not): at the
 ## desk, as it is said - a little before, the pen's lead. INF holds the plan there until it is known.
-## A medium whose pen writes ahead (a letter's, [LetterMedium]) answers for itself.
+## A format whose pen writes ahead (a letter's, [LetterFormat]) answers for itself.
 func _due(_i: int, t0: float) -> float:
 	return t0 - PEN_LEAD if t0 < INF else INF
 
 
 ## How many words a written line keeps ahead of the voice saying it: none here - the pen writes each word as it is said. A
-## medium whose pen leads answers for itself ([EpisodeDesk]).
+## format whose pen leads answers for itself ([EpisodeDesk]).
 func _ahead() -> int:
 	return 0
 
@@ -1834,15 +1847,15 @@ func _lead_of(i: int) -> float:
 
 
 ## When action [param i], begun at [param start], ends: [param end], the desk's - a dictated one's the elastic
-## pen's, keeping time with its words, and one done in silence its ink's at the hand's pace. A medium that paces
-## its pen otherwise answers for itself ([LetterMedium]).
+## pen's, keeping time with its words, and one done in silence its ink's at the hand's pace. A format that paces
+## its pen otherwise answers for itself ([LetterFormat]).
 func _paced_end(_i: int, _start: float, end: float) -> float:
 	return end
 
 
 ## The quickest action [param i] is ever done, against the hand's pace: one under way when the plan is made again ends no
-## sooner than the rest of it takes at this ([method _build_plan]). A medium that dashes some off quicker answers for
-## itself ([LetterMedium]'s sketches).
+## sooner than the rest of it takes at this ([method _build_plan]). A format that dashes some off quicker answers for
+## itself ([LetterFormat]'s sketches).
 func _quickest(_i: int) -> float:
 	return DeskScript.MAX_PACE
 

@@ -13,20 +13,20 @@ is lit as the card table is".
 
 ## What it is
 
-**A format of the Medium card, `letter`**, picked on a reading's Medium card, the note's `medium:` block saying
-`format: letter`. **The note's words are the letter, word for word**: no agent writes it. Its own rows on the Medium card
-([LetterFormat], `src/letter/`) draw the sketches and hand the reading the letter with the pen's rests in it
-([LetterWalk]) and the document a render draws from ([LetterFormat.Publish]); the format is the Director's medium, set
-from the block and never pinned. Its pictures are painted on the note's Pictures card, which comes with the Medium
-(next/pictures.md; [LetterMedium] `pictures_in` says which marks they are: never a sketch).
+**A format of the Format card, `letter`**, picked on a reading's Format card, the note's `format:` block saying
+`format: letter`. **The note's words are the letter, word for word**: no agent writes it. Its own rows on the Format card
+([LetterRows], `src/letter/`) draw the sketches and hand the reading the letter with the pen's rests in it
+([LetterWalk]) and the document a render draws from ([LetterRows.Publish]); the format is the Director's format, set
+from the block and never pinned. Its pictures are painted on the note's Pictures card, which comes with the Format
+(next/pictures.md; [LetterFormat] `pictures_in` says which marks they are: never a sketch).
 
-**A medium, `letter`** ([LetterMedium], `src/desk/letter.gd`): the Proof desk's ([DeskMedium]) pad, pen, lamp, camera, the
+**A format, `letter`** ([LetterFormat], `src/desk/letter.gd`): the Proof desk's ([DeskFormat]) pad, pen, lamp, camera, the
 voice followed word by word and the elastic pen, with the letter's own hand and moments. Its parts are the desk's; the
 hooks it needed are small and the desk's behavior is unchanged (`_end_fade`, `_ended`, `_travel`,
 `_wide_frame`/`_local_frame`, `_wander_time`).
 
 **The journal's hands, written by the pen, no TeX** ([LetterHand], `src/desk/letter_hand.gd`): Kalam (the default),
-Caveat or Patrick Hand - the Notebook's ([NotebookLayout]) at its sizes - picked on the Medium card's Handwriting row,
+Caveat or Patrick Hand - the Notebook's ([NotebookLayout]) at its sizes - picked on the Format card's Handwriting row,
 which the Notebook shares, and kept in the block (`hand`; Random is drawn from the note's own number). An outline font is
 a shape to fill, so each is traced once into the lines a pen draws it with (`scripts/hand_strokes.py`, numpy and Pillow, a
 development tool): every printable ASCII character rendered at 400 px an em, thinned to its centerline (Zhang-Suen), cut
@@ -68,13 +68,13 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
   (`_keep_with`). A rule is left empty under every drawing (`LetterScript.UNDER_SKETCH`).
 - **The writer decides before striking**: the voice and the pen both done, the pen held still over the line
   `LetterScript.DECIDE` (3 s) or the mark's own number, then the strike; the voice rests through both (`decide` on the
-  action, `DeskMedium._build_plan`).
+  action, `DeskFormat._build_plan`).
 - **A picture clears before the letter goes on**: it fades out from 0.1 s after its passage's last word over 1.2 s, and
   the voice rests until it is gone, so the next thing the pen does is seen from its start.
 - **Pictures dissolve into one another; every fade is 2.5 s.** A picture whose passage begins where the last one's ends
   (its mark before that one's `/image`, or straight after it) is its span's `blend`: it comes up over the one before, held
-  whole under it until it is in, the voice reading on with no rest for the page (`LetterMedium.pictures_at`, the plate
-  drawing them bottom first, `cover_of`). Each picture takes a move of `LetterMedium.MOVES` (closer, back, across) by the
+  whole under it until it is in, the voice reading on with no rest for the page (`LetterFormat.pictures_at`, the plate
+  drawing them bottom first, `cover_of`). Each picture takes a move of `LetterFormat.MOVES` (closer, back, across) by the
   seed, never the one before's, drifting at least a quarter turn from its way (`moves_of`). `LetterScript.IMAGE_FADE` is
   1.2 to 2.5 s for every fade, so the rest the voice takes for the page to come back is 2.6 s.
 - **A page turned inside a paragraph is read on through** (`LetterScript._voice_text`'s `turned_in`: no wait at the turn
@@ -85,7 +85,7 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
   The voice rests for the turn (`TURN_REST` and the pen's first words) between two paragraphs, and inside one only where
   the page ends on a mark (`LetterScript.PAUSE_END`: a stop, a comma, a semicolon, a colon, a dash). A sentence the page
   breaks is read on to its end, and the voice waits for the pen at the next sentence. The words said before a line begins
-  are written at the pen's quickest (`LetterMedium._ahead_times`). Over a 20-turn chapter: after a mark, about 4 s rested;
+  are written at the pen's quickest (`LetterFormat._ahead_times`). Over a 20-turn chapter: after a mark, about 4 s rested;
   a broken sentence, 3.5 to 4.3 s at the next sentence; the pen never past 2.5 times the hand's pace over the page seen.
 - **The desk is lit as the card table is.** The Seed row's number is the seed of the desk's whole look. Each desk has a mood
   (`Surroundings.LIGHTS`, chosen on the Environment card - next/environment.md - or drawn by the number): lamplight (the lamp, a dark room - a screen's glow, a street lamp, a fire or the moon in a window),
@@ -97,7 +97,7 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
   quad, flicker and filtered shadow, made static for any host), each held to what the page can take
   (`DeskLight.PAGE_HEAT`) and turned to face a camera that looks nearly straight down. A fine diagonal moire on the page
   came from the lamp's shadow map having only 512 texels of the stage's default atlas; the desk sets the card table's
-  stage (`TableMedium.STAGE`: 8192, a quadrant of its own for the lamp, debanding, 4x MSAA) and gives it back as it
+  stage (`TableFormat.STAGE`: 8192, a quadrant of its own for the lamp, debanding, 4x MSAA) and gives it back as it
   leaves. The Proof desk takes all of it too.
 - **The desk is drawn only as it changes.** Measured on a chapter, frame by frame at the viewer's rate (by the thread's own
   processor time, under a real renderer):
@@ -106,7 +106,7 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
     under the line being written is rendered as the pen moves; the turning page once a turn (0.2 ms, about 130 draw calls).
     Read back across four lines' ends, no frame loses a line.
   - A line's end rebuilt the whole page's ink point by point (a 20 to 35 ms frame). Now a finished action's ink is made once
-    (`DeskMedium._done_ink_of`) and moved onto the page in one native step (`Transform2D * PackedVector2Array`); the line
+    (`DeskFormat._done_ink_of`) and moved onto the page in one native step (`Transform2D * PackedVector2Array`); the line
     being written costs 0.2 ms.
   - Every frame walked every action a dozen times. Now the actions are indexed by page, kind and turn once a letter is laid
     out (`_page_actions`, `_of_kind`, `_turn_actions`), the pages and each line's ink time are kept for the moment and the
@@ -119,7 +119,7 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
   control.
 - **A dense sketch is dashed off.** A sketch with more ink than its words leave time for is drawn quicker, up to
   `LetterScript.DRAW_QUICKEST` (7) times the hand's pace, to be done `DRAW_TAIL` (1.5 s) after them (`draw_pace`): the
-  voice's rest is sized by it and the desk draws to it (`LetterMedium._paced_end`), filling to the next line as before. A
+  voice's rest is sized by it and the desk draws to it (`LetterFormat._paced_end`), filling to the next line as before. A
   sketch with room keeps its pace. Without this, a tree of dots with 47.5 s of ink ran 6.5 s past its 13 words and the voice
   waited on the pen.
 - **A sketch is drawn where its mark is.** The letter goes in its order: words before the mark written and said, the
@@ -127,8 +127,8 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
   the drawing paced across its words (`draw_pace`); one with a point waits for the drawing. **A drawing alone is dashed
   off:** with no words over it, it is drawn in `DRAW_ALONE` (5 s), or at the hand's pace if that is sooner, never quicker
   than `DRAW_QUICKEST` (`LetterScript.drawn_alone`: the voice's rest and the desk's end both read it). A live reading holds
-  the letter's own quickest while a drawing is under way (`DeskMedium._quickest`), never the desk's.
-- **The camera catches on a drawing.** `LetterMedium._caught`: from `AWAY_LEAD` before the pen begins a drawing the camera
+  the letter's own quickest while a drawing is under way (`DeskFormat._quickest`), never the desk's.
+- **The camera catches on a drawing.** `LetterFormat._caught`: from `AWAY_LEAD` before the pen begins a drawing the camera
   is close and holds it at the frame's middle (as high as `CATCH_TOP` of the page) while the line written under it is
   within `CATCH_LOW` (360 px; close, the frame sees about 425 either side), on springs `CATCH_SPRING` of its own; then it
   lets go to exactly where it would be with no drawing. A page that opens on a drawing brings the camera in from the turn's
@@ -138,7 +138,7 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
   function of the plan and the time as every framing is. Simulated on a chapter: 30 px a second at most, the line written at
   most 325 px under the frame's middle. Not capped: the swing to a point's target and back (90-100 px a second there).
 - **The pen writes two words ahead of the voice.** Each word is written while the voice says the one `AHEAD_WORDS` (2) before
-  it: the desk's elastic dictation on the voice's own times, so at any voice's speed (`LetterMedium._due`, `_ahead_times`,
+  it: the desk's elastic dictation on the voice's own times, so at any voice's speed (`LetterFormat._due`, `_ahead_times`,
   `_paced_end`, `_share`), never quicker than `QUICKEST` (2.5) times the hand's pace. The voice waits only where the pen
   cannot be two words ahead: a paragraph after a thought, a still or the blank page, for its first two words (the line's
   `gate` "voice" and `gate_rest`, the pen beginning as the voice gets there); a page turn, once the voice has read the page
@@ -148,16 +148,16 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
   rests in all (24 inside a paragraph, mostly turns); the pen 1.2 to 1.4 words ahead as each word is finished, 7% of words
   said a moment before they are finished at 0.45 s a word. Under a picture the desk's own dictation runs unseen.
 - **The subtitles caption only what cannot be read on the page**: a line is drawn while a picture covers the screen, or when
-  any word of it is not written - a thought, one said while a sketch is drawn (`LetterMedium._captioned`, handed the overlay
-  as `Subtitles.captions`, a hook any medium may set; the line eases out and in as any does). A passage under a picture with
+  any word of it is not written - a thought, one said while a sketch is drawn (`LetterFormat._captioned`, handed the overlay
+  as `Subtitles.captions`, a hook any format may set; the line eases out and in as any does). A passage under a picture with
   no painting is read over the desk, and not captioned.
 - **The writer hesitates too.** A hesitation, on a line of its own or inside a written line (`LetterScript.parse`'s
   `pauses`), stops the pen after the word before it, and the pen is taken up again `RESUME_LEAD` (0.9 s) before the voice
-  goes on (`LetterMedium._resume_floor`). Only hesitations: an `action-hold` is often the voice waiting for the pen, and
+  goes on (`LetterFormat._resume_floor`). Only hesitations: an `action-hold` is often the voice waiting for the pen, and
   stopping the pen there would lengthen it.
 - **A hesitation before a picture is the writer's first.** A picture whose mark a hesitation stands before
   (`after_hesitation` on its span) comes up as the pen is taken up again, `RESUME_LEAD` before its first word
-  (`LetterMedium._comes_up`), the desk seen through the pause; one dissolved from is held whole through it, and a live
+  (`LetterFormat._comes_up`), the desk seen through the pause; one dissolved from is held whole through it, and a live
   reading not yet past the pause keeps the desk. Gate: letter_check.
 - **A point lingers.** A point in a thought, at a sketch or at the camera carries `linger` (`LetterScript.POINT_LINGER`,
   3 s): the voice rests that long after its sentence (at the next sentence, or after the paragraph), the desk holds the pen
@@ -167,13 +167,13 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
 - **Words struck inside a line.** The struck words are the paragraph's, written and said (as a struck paragraph is said);
   the paragraph is cut after them into parts (`_marked`, a cut `{at, struck, ink}`): the voice reads the first part, rests
   `DECIDE` and the strike, the pen crosses out those words alone (a strike's `x0`, `x1` along its line -
-  `DeskMedium._struck_line`), and the next part goes on beside them on the same rule (`cont`, `cont_x`; `lay_out`), or at the
+  `DeskFormat._struck_line`), and the next part goes on beside them on the same rule (`cont`, `cont_x`; `lay_out`), or at the
   margin if its first word will not fit. A run over a line's end is crossed out on each line. Words written and never said
   inside a line use the unspoken mark there (`UNSAID`, kept between two characters no script holds): written, none of it
   said, the closing marks it ends on left to the voice (`_voiced`: `<!-- unspoken: mourning. -->` still ends the sentence),
   and a part with nothing in it to say rests the voice while it is written (`_voice_part`).
 - **A pen each ink.** `LetterScript.pens_of` scans the letter first - the desk's own pen, then each ink named
-  (`NotebookLayout.INKS`, a hex color; `default` the desk's) - and `LetterMedium._lay_pens` lays a pen for each past the
+  (`NotebookLayout.INKS`, a hex color; `default` the desk's) - and `LetterFormat._lay_pens` lays a pen for each past the
   first beside it, further out (`DeskLook.PEN_APART`, the desk's things kept off them all), its body lacquered in its ink. A
   change of ink is a `swap` action (`LetterScript.SWAP`: the pen in hand put down at its place over 1 s - the opening
   pick-up run back, `_lift` - and the other picked up over 1.6), the voice resting through it; a change on a line of its own
@@ -183,13 +183,13 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
   `_struck`; script_marks_check. Not yet seen rendered.
 - **A line runs on into the voice's pause after it.** A line ends as the voice ends the word two before its last, and the
   next begins as the voice begins the word two before its first. So where a sentence ends two words before a line's end, the
-  line is written on into the voice's pause, done as the nib must leave for the next (`LetterMedium._runs_on_to`), never
+  line is written on into the voice's pause, done as the nib must leave for the next (`LetterFormat._runs_on_to`), never
   across a hesitation, where the writer stops too.
 - **The camera's arc over a page, gentle.** As the book's and the tablet's: a page opens on the whole pad (`LETTER_WIDE`,
   0.85 m), closes in on the writing over 9 s once it has come up (`LETTER_LOCAL`, 0.47 m: three fifths of the page's height
   and all its width) and lets go over 9 s, done 7 s before its turn, on the tablet's springs (4.2 s). A turn not planned yet
   is guessed from its first word, and once the camera has begun to let go for it, it lets go for the soonest guess yet:
-  `LetterMedium._letting_go` keeps the soonest, and `_turn_guess` paces the guess on the voice's own last 40 words and the
+  `LetterFormat._letting_go` keeps the soonest, and `_turn_guess` paces the guess on the voice's own last 40 words and the
   rests the script writes (`rests_of`), because a live reading's words arrive a sentence at a time and a guess at a steady
   0.33 s a word ran early and moved later with each sentence, bouncing the camera in twice as it let go. Nothing else moves
   it in or out: a thought, a point at a sketch and a tap move where it looks, never how close; only a point at the camera
@@ -197,11 +197,11 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
   middle. For what the pen does away from the line it still sets off `AWAY_LEAD` (3.5 s) early. Not X: a deeper arc (1.45 m
   to 0.38 m, all the way out before each turn, a 70% step back for every thought) is nauseating.
 - **The page lies blank a moment first**: the voice opens on a rest of `LetterScript.BLANK_PAGE` (4 s), nothing is written
-  before it (`DeskMedium._blank`, a hook: none at the Proof desk), and the camera comes in over the empty pad.
+  before it (`DeskFormat._blank`, a hook: none at the Proof desk), and the camera comes in over the empty pad.
 - **The pen is picked up from the desk.** It lies beside the pad's right edge, its top toward the writer and turned out 4 to
   16 degrees (`DeskLook.pen_rest`, seeded; `dress` sets nothing down there), through the intro and its focus pull; 1.5 s
   after the opening it is lifted by its grip, turned up into the hand and carried over the pad's edge in an arc, over 2.2 s,
-  to hover over the first stroke as the blank page ends (`LetterMedium._pick_up_pose`, laid over the desk's `_pen_xf`; at
+  to hover over the first stroke as the blank page ends (`LetterFormat._pick_up_pose`, laid over the desk's `_pen_xf`; at
   most 4 mm a frame, its nib never into the desk or the pad). The Proof desk's pen's first stroke comes with the first word.
 - **The pen leans to the right and a little down as it writes**: back over the hand toward the writer's right shoulder, as a
   right hand holds one, seen from the camera on the writer's side (`Pen.UP`, the one pen's lean at the desk and the table: 48
@@ -212,10 +212,10 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
   `DeskLook.THINGS` row (the mat and the candles among them), and the Environment card's Light holds the moods. Chosen
   (`DeskLook.of`'s picks: the block's `things`, the environment's `light`), each thing is drawn from a generator of its own kind and placed by it, so another
   seed moves and recolors them and ticking another changes nothing about how the rest look; until chosen they are what the
-  number drew, and the first change of anything on the desk keeps them (`LetterFormat._hold_desk`). A candlelit desk given
+  number drew, and the first change of anything on the desk keeps them (`LetterRows._hold_desk`). A candlelit desk given
   no candle gets a taper, since its page would have no light. Ticked while the letter plays, the desk is dressed again at
-  once, the letter untouched (`LetterMedium._set_desk`). **The number is the desk's alone**: the hand's seed is the note's
-  own (the document's `seed`, `LetterFormat.hand_seed`) and the number the desk's (`desk`, [LetterMedium]'s `_seed`; `_hand`
+  once, the letter untouched (`LetterFormat._set_desk`). **The number is the desk's alone**: the hand's seed is the note's
+  own (the document's `seed`, `LetterRows.hand_seed`) and the number the desk's (`desk`, [LetterFormat]'s `_seed`; `_hand`
   the hand's), so a number changed while it plays dresses the desk again at once and never changes where lines break or the
   rests the voice takes ([LetterWalk]). The Hand row still waits for a Play.
   **Measured: the camera sees little of the desk.** The lens is 20 degrees high: at 0.85 m the widest framing, its corners
@@ -253,7 +253,7 @@ note and does nothing: the behavior it describes is written as `<!-- still -->`.
   and is dropped again (up to six times) while the curve `Props` smooths through its places still crosses the bone. Where the
   chain goes through the V and over its point it lies on the plate: the drop's check leaves it out within `TAG_THROUGH`
   (`_over`). **A name, now and then:** `DeskLook.tag_name` - one desk in four, its name the tablet's made-up syllables
-  (`TabletMedium.made_up`, shared) on a generator of its own salted with `TAG_NAME_SALT` (88283). The name is an easter egg
+  (`TabletFormat.made_up`, shared) on a generator of its own salted with `TAG_NAME_SALT` (88283). The name is an easter egg
   and is never written in the code: letter_check holds it by its SHA-256 (`DESK_NAME`); to move it to another desk, search
   again from 0 for that desk with the generator's own steps. It is engraved as plain capitals with Godot's `Label3D` in its
   fallback face, dark, flat on the bone, its top toward the bail, lifted 0.6 mm off the face (at 0.2 mm the plate drew over
@@ -298,7 +298,7 @@ hesitations timed): the cursive, the strike, the picture over the desk, each ske
 the blind-spot test held dead still with the pen off the pad, both taps, the point at the camera, and the reply begun on a
 new page after the last word. The point at the camera is the weakest: the pen raised and foreshortened over the page, its
 shadow long, reads as lifted more than as aimed at the viewer. Gates: `tests/desk/letter_check.gd` (the hand, the format, the
-turns, the lag, the medium's clock), `tests/letter/letter_format_check.gd` (the row, the drawer's prompt, what is kept, the
+turns, the lag, the format's clock), `tests/letter/letter_rows_check.gd` (the row, the drawer's prompt, what is kept, the
 walk), `script_marks_check` (the marks).
 
 **Not yet tried:** a real agent drawing the chapter's sketches; a painted picture; a real voice and an export (the end,
@@ -306,7 +306,7 @@ where "Dear Ink," is written after the last word, waits on the take's final rest
 
 **Open:**
 
-- the tap is seen and not heard: a knock under the voice needs the tap's time, which only the medium's plan knows - a
+- the tap is seen and not heard: a knock under the voice needs the tap's time, which only the format's plan knows - a
   `ReadingBed` handed the words' times, or the taps' times written beside the take;
 - a thought is said in the voice's own delivery: a hushed or nearer one for the inner voice is one mark
   (`<!-- delivery: hushed -->`) away, or a rule;

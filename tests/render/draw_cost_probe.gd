@@ -9,7 +9,7 @@ extends Node
 ## same triangles as N separate calls and as one batched triangle array, on the same canvas in the same frame.
 ##
 ## (2) Whether a nested SubViewport still renders when its parent is stopped: main.gd's stage governor throttles by
-## disabling the stage (process off, render target UPDATE_DISABLED), and the comic medium puts its live panels in
+## disabling the stage (process off, render target UPDATE_DISABLED), and the comic format puts its live panels in
 ## SubViewports nested inside that stage, each set to UPDATE_ALWAYS. If a nested target ignores its parent's state,
 ## the governor cannot throttle the comic.
 ##
@@ -138,7 +138,7 @@ func _nested_viewport() -> void:
 	stage.transparent_bg = false
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
-	# a panel viewport inside it, exactly as ComicMedium._build_slots makes one
+	# a panel viewport inside it, exactly as ComicFormat._build_slots makes one
 	var panel := SubViewport.new()
 	panel.size = Vector2i(512, 512)
 	panel.transparent_bg = false
@@ -149,7 +149,7 @@ func _nested_viewport() -> void:
 	p.mode = "circle"
 	p.n = 600
 	panel.add_child(p)
-	# something drawing in the stage itself too, as the medium does
+	# something drawing in the stage itself too, as the format does
 	var q := Painter.new()
 	q.mode = "circle"
 	q.n = 600

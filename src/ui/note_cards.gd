@@ -19,13 +19,13 @@ class_name NoteCards
 
 ## The components whose settings are a card any workspace can show, in the order they stand: the rows of
 ## [constant Components.REGISTRY] that name a `script`. What produces the text stands above what shows it.
-const KEYS := ["table", "cartoon", "direction", "voice", "voice_training", "sound", "medium", "camera", "environment", "illustrations", "actor",
+const KEYS := ["table", "cartoon", "direction", "voice", "voice_training", "sound", "format", "camera", "environment", "illustrations", "actor",
 	"look", "bookends", "youtube"]
 
 
 ## A card for each of [param attached] that is one of [constant KEYS] (and of [param ctx]'s
 ## `only`, when a panel builds some of them itself), added to [param panel]. Returns them by block
-## key, in order. [param ctx]: `reading` (the note has a voice, so every format of the Medium is offered),
+## key, in order. [param ctx]: `reading` (the note has a voice, so every format of the Format is offered),
 ## `blocks` (the note's, as it opened), `reshape` (write what the cards hold and open the note again), `intro_tip` /
 ## `outro_tip` (what the bookends hold in this workspace's words), `only`, `brought` (the components the note's marks bring,
 ## [method Components.brought_by]: their cards have no ×).

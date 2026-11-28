@@ -956,13 +956,13 @@ func _note_steps() -> bool:
 	Image.create(8, 8, false, Image.FORMAT_RGB8).save_png(painted)
 	ed._text.text = "Words. <!-- image: A harbor at dawn. --> More. <!-- image: A storm not yet painted. --> <!-- image: A harbor at dawn. -->"
 	Illustrations.use_for_test({"index": {Manuscript.image_key("A harbor at dawn."): {"versions": [{"file": painted, "sig": ""}], "current": 0}}}, true)
-	# as its presentation shows them (the Pictures card's list, Medium.pictures_of): a novel prints them
+	# as its presentation shows them (the Pictures card's list, Format.pictures_of): a novel prints them
 	var pin := RefCounted.new()
-	root.get_node("Director").pin_medium("book", pin)
+	root.get_node("Director").pin_format("book", pin)
 	_ok(Array(up._feed.pictures()) == [painted], "the note hands the step its painted pictures, each once - one not painted, none (%s)" % str(up._feed.pictures()))
-	root.get_node("Director").pin_medium("full", pin)
-	_ok(up._feed.pictures().is_empty(), "the control: shown in a medium that shows no pictures, the video has none to hand (%s)" % str(up._feed.pictures()))
-	root.get_node("Director").unpin_medium(pin)
+	root.get_node("Director").pin_format("full", pin)
+	_ok(up._feed.pictures().is_empty(), "the control: shown in a format that shows no pictures, the video has none to hand (%s)" % str(up._feed.pictures()))
+	root.get_node("Director").unpin_format(pin)
 	ed.free()
 	_wipe(ROOT + "_readings")
 	load("res://src/reading/note_upload.gd").root = keep
@@ -1685,9 +1685,9 @@ func _title_preview() -> bool:
 	feed.dir = dir
 	card._section.episode = func() -> EpisodeFeed: return feed
 	var director := root.get_node("Director")
-	var keep_medium: String = director.medium_override
+	var keep_format: String = director.format_override
 	var keep_opening: String = director.opening
-	director.medium_override = "desk"
+	director.format_override = "desk"
 	director.opening = "title"
 	card.apply({"upload": true, "thumbnail": "title"})
 	card._refresh_thumbnail()
@@ -1716,7 +1716,7 @@ func _title_preview() -> bool:
 	card._select(card._thumbnail, "youtube")
 	card._refresh_thumbnail()
 	_ok(not card._thumb_view.visible, "the control: YouTube's choice shows nothing")
-	director.medium_override = keep_medium
+	director.format_override = keep_format
 	director.opening = keep_opening
 	card.free()
 	ex.free()

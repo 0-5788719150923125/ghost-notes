@@ -61,21 +61,21 @@ func _run() -> void:
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
 	Director.detach()
-	var medium: Medium = Medium.make("table")
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	var format: Format = Format.make("table")
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.words = preload("res://tests/table/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Work Look", "table": {"show": "table-work-look", "seed": 4, "dir": DIR, "plan": plan, "cards": cards}}
 	add_child(subs)
-	medium.bind_captions(subs)
-	var tm := medium as TableMedium
+	format.bind_captions(subs)
+	var tm := format as TableFormat
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = t
 	subs._process(DT)
-	medium.advance(Spectrum.current, DT, 1.0)
+	format.advance(Spectrum.current, DT, 1.0)
 	for n in tm._work.notes:
 		print("table_work_look_probe: note - %s" % n)
 	if times.is_empty() and clip.y <= clip.x:
@@ -98,7 +98,7 @@ func _run() -> void:
 			Spectrum.virtual_clock = t
 			Spectrum.current.time = t
 			subs._process(DT)
-			medium.advance(Spectrum.current, DT, 1.0)
+			format.advance(Spectrum.current, DT, 1.0)
 			step += 1
 			if step % 20 == 0 or float(want) - t < 0.2:
 				await get_tree().process_frame

@@ -11,11 +11,11 @@ extends Node
 ## portrait presets the landscape ones turned, with no 4K; a standard override's window 4:3, its presets 4:3; the
 ## thumbnail cut at the frame's shape.
 ##
-## The frame: portrait only where the medium has one (full frame), standard where it has one (most); a medium
+## The frame: portrait only where the format has one (full frame), standard where it has one (most); a format
 ## without one plays landscape whatever was asked.
 ##
 ## The stage is the frame: through the real main scene, a song note's stage (a note of the gate's own,
-## with a Medium, opened from the list) is the frame's shape (16:9, or 9:16 in portrait), as large as the
+## with a Format, opened from the list) is the frame's shape (16:9, or 9:16 in portrait), as large as the
 ## room right of the open side panel holds it, touching the panel's edge, centered there, black beside it - and the whole window's
 ## once the panel is hidden (the control); the filters are sized to the stage; the subtitles told the
 ## frame. Measured against the window as it is (headless Godot's window is 64x64, so its view is square
@@ -91,22 +91,22 @@ func _exporter() -> void:
 
 func _frames() -> void:
 	print("-- the frame")
-	var keep_m := Director.medium
+	var keep_m := Director.format
 	var keep_f := Director.frame
-	Director.set_medium("full")
+	Director.set_format("full")
 	Director.set_frame("portrait")
 	_ok(Director.resolved_frame() == "portrait", "full frame shows in portrait")
-	Director.set_medium("comic")
+	Director.set_format("comic")
 	_ok(Director.resolved_frame() == "landscape", "the comic has no portrait frame: landscape whatever was asked")
-	_ok(Director.frame == "portrait", "...and the asking is kept for a medium that has one")
-	for key in Medium.REGISTRY:
-		_ok(Medium.supports(String(key), "landscape"), "%s shows in landscape" % key)
-	Director.set_medium("dispatch")
+	_ok(Director.frame == "portrait", "...and the asking is kept for a format that has one")
+	for key in Format.REGISTRY:
+		_ok(Format.supports(String(key), "landscape"), "%s shows in landscape" % key)
+	Director.set_format("dispatch")
 	Director.set_frame("standard")
 	_ok(Director.resolved_frame() == "standard", "the Dispatch desk shows in standard 4:3")
-	Director.set_medium("full")
+	Director.set_format("full")
 	_ok(Director.resolved_frame() == "standard", "...and so does full frame")
-	Director.set_medium(keep_m)
+	Director.set_format(keep_m)
 	Director.set_frame(keep_f)
 
 
@@ -132,9 +132,9 @@ func _subtitles() -> void:
 
 func _stage() -> void:
 	print("-- the stage is the frame")
-	var keep_m := Director.medium
+	var keep_m := Director.format
 	var keep_f := Director.frame
-	Director.set_medium("full")
+	Director.set_format("full")
 	Director.set_frame("landscape")
 	var song := _captioned_song()
 	var main: Node = preload("res://scenes/main.tscn").instantiate()
@@ -143,7 +143,7 @@ func _stage() -> void:
 		await get_tree().process_frame
 	var keep_root := NoteStore.root
 	NoteStore.root = SONG_DIR
-	var note := NoteStore.create("frame check", "", {"song": {"path": song}, "medium": {"format": "full"}})
+	var note := NoteStore.create("frame check", "", {"song": {"path": song}, "format": {"format": "full"}})
 	NoteStore.root = keep_root
 	main._list._open(note)
 	for _i in 10:
@@ -189,11 +189,11 @@ func _stage() -> void:
 	Graphics.apply()
 	_ok(subs != null and is_instance_valid(subs) and subs.frame_rect == sv.get_rect(),
 		"...and told again when it turns")
-	Director.set_medium("auto")
+	Director.set_format("auto")
 	await get_tree().process_frame
-	_ok(_near(sv.get_rect(), land), "a medium without a portrait frame (Auto) refits the stage to landscape (%s)" % sv.get_rect())
+	_ok(_near(sv.get_rect(), land), "a format without a portrait frame (Auto) refits the stage to landscape (%s)" % sv.get_rect())
 	main._end_session(false)
-	Director.set_medium(keep_m)
+	Director.set_format(keep_m)
 	Director.set_frame(keep_f)
 	main.queue_free()
 	for _i in 5:

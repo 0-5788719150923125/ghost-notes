@@ -19,7 +19,7 @@ extends Node
 ##   quality, has the same blur times radius at the other. Control: the same light off the stage is not rescaled,
 ##   and its width changes.
 ## - What is kept is read, and what no option has is not: a choice written to `[graphics]` is the value; a value no
-##   option offers (a hand-edited file) is the default. Bounce light reaches a medium's environment handed to
+##   option offers (a hand-edited file) is the default. Bounce light reaches a format's environment handed to
 ##   [method Graphics.dress], at a table's reach, and follows the row - handed in on a worker too, as a table is built
 ##   away: there it is as the main thread last read it, and follows the row after. Control: what the main thread read
 ##   forgotten, a worker reads the default.
@@ -182,7 +182,7 @@ func _kept_values() -> void:
 
 
 func _bounce() -> void:
-	print("-- bounce light reaches a medium")
+	print("-- bounce light reaches a format")
 	# From the default, whatever the author chose: set here in memory, as a probe's Settings never reach the disk, and theirs put back at the end
 	var authors: Variant = Settings.read(Graphics.SECTION, "bounce", false)
 	Settings.write(Graphics.SECTION, "bounce", false)

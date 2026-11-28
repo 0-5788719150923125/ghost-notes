@@ -45,6 +45,8 @@ ShelfSection - what one kind of thing the library keeps puts on the Dex's shelve
 
 An offer is one entry on a shelf: `{key, name, line, shelf, picture, sound, named, tip, verbs}` - `picture` an Image (null until it is taken), `sound` a playable file ("" for none), `named` whether its name can be changed in place (`rename`), `verbs` its buttons, each `{key, label, tip}` with `off` (grayed, `tip` saying why) where it applies, done by `act`. An offer that can be built whole is turned in 3D (`model_of`, `PropViewer`). These defaults offer nothing.
 
+Its pictures are taken where `pictures_from` says (`PropPictures`), of what `pictured` says each offer is: those in view first (`want_pictures`), then the rest of the shelf shown (`prepare_pictures`). A section says only those two.
+
 Source: [src/ui/shelf_section.gd](../src/ui/shelf_section.gd)
 
 ### Its shelves
@@ -95,7 +97,7 @@ Source: [src/ui/prop_viewer.gd](../src/ui/prop_viewer.gd)
 
 PropMakes - the parts a scene gives a prop to play (a role: the desk's mug, its terminal, a phone), and the make chosen to play one, built (next/working_props.md). What a role does is the scene's - a mug is lifted to the mouth, a terminal shows its program on its screen - and any make of it is built in the role's frame so that holds: its foot on y = 0, centered, its front toward +z, its height within the role's (`made`). A scene works a make through its rig (`PropRig`: its faces, lights and named parts), never by its shapes.
 
-A role's own make is a recipe drawn from the scene's number (`recipe`, `DeskLook.spec_of`), a prop shipped with the app (`own`, a `.prop.json` as Export writes one), or none (`designed`: an agent designs each make, `RoleDesign`). A choice is `{}` (the role's own), `{recipe, seed}` (its recipe drawn from another number), `{kept}` (a prop kept in the library by that name, `ThingLibrary`) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works (`faces`, `needs`: `missing`) cannot play the role: the role's own plays it. The Dex offers makes (`MakeShelf`); the scene keeps the choice in its note.
+A role's own make is a recipe drawn from the scene's number (`recipe`, `DeskLook.spec_of`), a prop shipped with the app (`own`, a `.prop.json` as Export writes one), or none (`designed`: an agent designs each make, `RoleDesign`). A choice is `{}` (the role's own), `{recipe, seed}` (its recipe drawn from another number), `{kept}` (a prop kept in the library by that name, `ThingLibrary`) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works (`faces`, `needs`: `missing`) cannot play the role: the role's own plays it. The Dex offers makes (`MakeShelf`); the scene keeps the choice in its note. A prop refined is chosen again through `choose_kept`, the one operation every scene's Props card uses: the version used checked against the role, read once.
 
 Source: [src/desk/prop_makes.gd](../src/desk/prop_makes.gd)
 

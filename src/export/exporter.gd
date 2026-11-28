@@ -1104,10 +1104,10 @@ func _start_render() -> void:
 	if seed_val != 0:
 		args.append("--seed")
 		args.append(str(seed_val))
-	# The medium, passed explicitly: `--medium` overrides the saved setting for one run, and the render must reproduce the
+	# The format, passed explicitly: `--format` overrides the saved setting for one run, and the render must reproduce the
 	# session, not the remembered default.
-	args.append("--medium")
-	args.append(Director.resolved_medium())
+	args.append("--format")
+	args.append(Director.resolved_format())
 	# ...and the frame, for the same reason
 	args.append("--frame")
 	args.append(Director.resolved_frame())
@@ -1330,8 +1330,8 @@ func _start_transcode(follow := false) -> void:
 		"-vf", vf,
 		# crf 20: the MJPEG intermediate is the quality floor (crf 16 gains +0.1 dB for +51% size). `-tune grain` is what pays:
 		# the default settings smear fine procedural detail (93.3% of high-frequency energy kept, 99.6% with grain tuning for
-		# +1% size). `medium` rather than `fast` because grain tuning needs the extra analysis.
-		"-c:v", "libx264", "-crf", "20", "-preset", "medium", "-tune", "grain", "-pix_fmt", "yuv420p",
+		# +1% size). `format` rather than `fast` because grain tuning needs the extra analysis.
+		"-c:v", "libx264", "-crf", "20", "-preset", "format", "-tune", "grain", "-pix_fmt", "yuv420p",
 		"-color_range", "pc", "-colorspace", "bt470bg",
 		"-color_primaries", "bt709", "-color_trc", "bt709", "-chroma_sample_location", "center",
 		# +faststart puts the index at the front: Instagram's API requires it

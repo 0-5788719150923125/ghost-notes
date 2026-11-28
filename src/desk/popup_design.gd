@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PopupDesign
 
-## PopupDesign - how a pop-up book's spreads are made, layer by layer ([PopupMedium]): the note's own, kept in its folder as JSON
+## PopupDesign - how a pop-up book's spreads are made, layer by layer ([PopupFormat]): the note's own, kept in its folder as JSON
 ## ([constant FILE], [method folder_of]) and carried to the book in the reading's document (`popup`). Written by the paper
 ## engineer ([PopupEngineer]), who makes each scene from the script's brief for it (`<!-- spread: -->`) in layers of its own:
 ## each layer is a picture of its own words (painted as [method pictures_of] says) standing as a piece of card does.

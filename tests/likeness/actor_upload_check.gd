@@ -87,7 +87,7 @@ func _check() -> void:
 	var ed = load("res://src/reading/reading_panel.gd").new()
 	ed.workspace = "reading"
 	ed._build_panel()
-	# the plain reading's walk: a format's (a Letter's, a desk's) taken from the Director's last medium in the
+	# the plain reading's walk: a format's (a Letter's, a desk's) taken from the Director's last format in the
 	# author's settings must not choose what is announced
 	ed.walk = TextWalk.new()
 	ed._doc._sync = false

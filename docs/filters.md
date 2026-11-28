@@ -11,7 +11,7 @@ Filters combine, so this is a registry of amounts, not a picker: every entry has
 
 The registry order is the pipeline order, top to bottom, and cannot be read off the shader: the gate slip and the fisheye first (they move where the picture is read), then dots (they re-sample the picture, so anything after grades the dots), then the optics a lens adds, the grade, the emulsion, the frame. Monochrome before Noir makes the pair read as black-and-white noir, since Noir's split-tone is applied to whatever it is handed.
 
-The fisheye moves the picture under everything that maps the frame to it: a click on the stage goes through `lens` (`Director.pick`), and a thing drawn into the stage that must read straight (the opening's title) is laid with `shaders/fisheye_straight.gdshader`, told the amount by its medium.
+The fisheye moves the picture under everything that maps the frame to it: a click on the stage goes through `lens` (`Director.pick`), and a thing drawn into the stage that must read straight (the opening's title) is laid with `shaders/fisheye_straight.gdshader`, told the amount by its format.
 
 Adding a filter is a row of `REGISTRY`, a `u_<key>` uniform and a block in `shaders/stage_filter.gdshader`; the controls are built off the registry. A key with no matching uniform is a silent no-op in `set_shader_parameter`; the gate reads the shader source and fails on it.
 

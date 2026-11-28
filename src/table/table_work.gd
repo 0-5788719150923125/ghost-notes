@@ -1,7 +1,7 @@
 extends RefCounted
 class_name TableWork
 
-## TableWork - work at the table, played: a part of [TableMedium] (next/table_work.md). The set dresser's
+## TableWork - work at the table, played: a part of [TableFormat] (next/table_work.md). The set dresser's
 ## working parts ([Motions]: joints, points, states, what runs all the time, what smokes) and the
 ## puppeteer's acts (`acts.json` in the episode), posed at every moment of the show.
 ##
@@ -22,8 +22,8 @@ class_name TableWork
 ## [Formula]'s. A lit thing is never moved whole: its flames are the light's, lit where it stood (a track
 ## that would is refused, and said so).
 
-## The [TableMedium] this is a part of.
-var medium: TableMedium
+## The [TableFormat] this is a part of.
+var format: TableFormat
 ## What is built on this table ([TableAssembly]; null where the table has no `assembly`), and what the table wrote of it.
 var assembly: TableAssembly
 var assembly_spec := {}
@@ -315,6 +315,40 @@ var physics: TablePhysics = null
 var profiling := false
 var profile := {}
 
+## What the bake's twin of this work ([TablePhysics]) works from, declared once: this work's node-free data, each field by
+## when it is handed - "made" as the twin is made (what the table is); "bound" then and again at every [method rebind] (what
+## the acts decide, and the tuning their hands are paced by); "planned" then and with every plan ([method
+## TablePhysics.replan]); "baked" by [TablePhysics] itself (the bake's own solids and vessels, never this work's copies of
+## them) - and how: "shared" the same container, never written once handed; "copied" a number or a vector; "entries" each
+## channel's entries a copy of its own (posing keeps what it finds on an entry, and both threads pose); "rebuilt" made for the
+## twin (the pages' layouts, [method pages_for_twin]; its own painter, [method TablePaint.twin_for]). [method plan_state] hands
+## them, [method adopt_plan] takes them up and forgets what was worked out from the plan before.
+const PLAN_FIELDS := {
+	"format": ["made", "shared"],
+	"things": ["made", "shared"],
+	"works": ["made", "shared"],
+	"groups": ["made", "shared"],
+	"_group_of": ["made", "shared"],
+	"_rest": ["made", "shared"],
+	"_runs_of": ["made", "shared"],
+	"_parent_work": ["made", "shared"],
+	"materials": ["made", "shared"],
+	"swings": ["made", "shared"],
+	"hung": ["made", "shared"],
+	"since": ["made", "copied"],
+	"_spot": ["made", "copied"],
+	"tune": ["bound", "shared"],
+	"acts": ["bound", "shared"],
+	"_moved": ["bound", "shared"],
+	"_soft": ["bound", "shared"],
+	"paint": ["bound", "rebuilt"],
+	"_writing": ["bound", "rebuilt"],
+	"_chan": ["planned", "entries"],
+	"runs": ["planned", "shared"],
+	"_solids_ref": ["baked", "shared"],
+	"_liquids_ref": ["baked", "shared"],
+}
+
 
 # --- building -----------------------------------------------------------------------------------
 
@@ -434,7 +468,7 @@ func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> voi
 func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 	_root = Node3D.new()
 	_root.name = "Work"
-	medium._root3.add_child(_root)
+	format._root3.add_child(_root)
 	_sound = sound
 	# Every free part and loose thing out of what it was built in, before anything is measured from where it stands ([method
 	# TablePhysics.lay_loose])
@@ -549,8 +583,8 @@ func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 func rebind(raw: Variant, beats: int) -> void:
 	runs = []
 	_chan = {}
-	# ...and nothing found for the acts before: an act written again keeps its name, and may keep its times
-	_laid_of = []
+	# ...and nothing found for the acts before: an act written again keeps its name, and may keep its times (what is made
+	# from the plan is forgotten as the acts are fitted, [method _fit_acts])
 	_found_before = {}
 	_runs_before = []
 	_moved = {}
@@ -883,6 +917,61 @@ func _held_by_tip(tr: Dictionary, nib: Dictionary, before: Dictionary, T: float,
 	return Pen.held(x0, tr.get("_tip", Vector3.ZERO), tr.get("_grip", Vector3.UP * 0.1), A + Pen.drift(T, seed, lift), up)
 
 
+## This work's [constant PLAN_FIELDS] handed at [param when] ("made", "bound", "planned"), each as its field says: what
+## [method adopt_plan] takes up. Read on this work's own thread: the entries and the pages are copied here.
+func plan_state(when: Array = ["made", "bound", "planned"]) -> Dictionary:
+	var out := {}
+	for f in PLAN_FIELDS:
+		var spec: Array = PLAN_FIELDS[f]
+		if not when.has(spec[0]):
+			continue
+		var v: Variant = get(f)
+		match String(spec[1]):
+			"entries":
+				v = _entries_copy(v)
+			"rebuilt":
+				# ...the pages made for the twin here; its painter is made by the twin as it takes it up
+				if f == "_writing":
+					v = pages_for_twin()
+		out[f] = v
+	return out
+
+
+## The plan [param state] taken up ([method plan_state], or what [TablePhysics] hands of its own): each field of
+## [constant PLAN_FIELDS] in it set, a painter made for this work from the one handed - and what was worked out from the
+## plan before forgotten ([method _clear_plan_caches]). A name not in PLAN_FIELDS is an error, and is left out.
+func adopt_plan(state: Dictionary) -> void:
+	for f in state:
+		if not PLAN_FIELDS.has(f):
+			push_error("TableWork.adopt_plan: \"%s\" is not one of PLAN_FIELDS" % f)
+			continue
+		var v: Variant = state[f]
+		if f == "paint" and v != null:
+			v = (v as TablePaint).twin_for(self)
+		set(f, v)
+	_clear_plan_caches()
+
+
+## What was worked out from the plan forgotten, found again as it is next asked: where each thing is still ([member
+## _still_of]) and what each act leaves laid down ([member _laid_of]).
+func _clear_plan_caches() -> void:
+	_still_of = {}
+	_laid_of = []
+
+
+## Each channel's entries of [param chan], each a copy (what they hold - a track, a pose - is never written again): posing an
+## entry keeps what it found on it (a carry's way over what is in it, its room, how far it sets down), and the app's thread
+## and the bake's both pose, so each needs its own.
+static func _entries_copy(chan: Dictionary) -> Dictionary:
+	var out := {}
+	for ch in chan:
+		var list: Array = []
+		for e in chan[ch]:
+			list.append((e as Dictionary).duplicate())
+		out[ch] = list
+	return out
+
+
 ## What is written, for the bake's twin ([TablePhysics]): each page's layout - made once and never
 ## written again - in dictionaries of its own, so the pen and what points are posed alike on the twin, and
 ## the app's thread, which adds each page's skin to the work's own when it is first drawn, shares nothing
@@ -969,7 +1058,7 @@ func _drunk_from(act: Dictionary, tr: Dictionary, tracks: Array) -> void:
 
 ## What the acts come to on this table: a part that runs never turned again, each move its own hand, what the work moves.
 func _fit_acts() -> void:
-	_still_of = {}
+	_clear_plan_caches()
 	# A part that runs is not turned again by an act: a turn on it would run it twice as fast
 	for a in acts:
 		var kept: Array = []
@@ -987,7 +1076,7 @@ func _fit_acts() -> void:
 		var tracks: Array = a["tracks"]
 		for k in tracks.size():
 			var tr: Dictionary = tracks[k]
-			var hs := hash([medium._plan.seed_value, String(a["name"]), k])
+			var hs := hash([format._plan.seed_value, String(a["name"]), k])
 			tr["_hand"] = hs
 			for end in ["tip", "grip"]:
 				if tr.get(end) is Dictionary:
@@ -1027,7 +1116,7 @@ func _build_cues() -> void:
 			moments.append(nm)
 			_cues.append({"act": String(a["name"]), "cue": c, "name": nm})
 	# The creatures, seen as they are heard: their huffs' times from the sound's own plan
-	_huffs = Soundscape.seen_calls(_sound, medium._plan.seed_value, 0.0, HUFFS_UNTIL) if _sound.get("creatures") is Array else []
+	_huffs = Soundscape.seen_calls(_sound, format._plan.seed_value, 0.0, HUFFS_UNTIL) if _sound.get("creatures") is Array else []
 	if not _huffs.is_empty():
 		fxs.append({"kind": "burst", "name": "huffs", "on": "huffs", "look": "smoke", "count": 10, "size": 24.0,
 			"speed": 0.35, "spread": 35.0, "life": 2.6, "glow": 0.0, "colors": ["#8f8b86", "#a6a29c"]})
@@ -1049,7 +1138,7 @@ func _build_cues() -> void:
 	if not fxs.is_empty():
 		var made_fx := Effects.sanitize(fxs, [], [], moments)
 		if not made_fx.is_empty():
-			_air = Effects.build(made_fx, medium._air_stage(), hash([medium._plan.seed_value, "work cues"]))
+			_air = Effects.build(made_fx, format._air_stage(), hash([format._plan.seed_value, "work cues"]))
 			_root.add_child(_air.root)
 
 
@@ -1399,11 +1488,11 @@ func _part_names(ti: int) -> String:
 # --- where things are ---------------------------------------------------------------------------------
 
 ## [param node]'s transform in the table's own space - walked up by hand, as a table built aside is not
-## in the tree ([member TableMedium.aside]).
+## in the tree ([member TableFormat.aside]).
 func _world_of(node: Node3D) -> Transform3D:
 	var xf := node.transform
 	var p := node.get_parent()
-	while p != null and p != medium._root3 and p is Node3D:
+	while p != null and p != format._root3 and p is Node3D:
 		xf = (p as Node3D).transform * xf
 		p = p.get_parent()
 	return xf
@@ -1412,7 +1501,7 @@ func _world_of(node: Node3D) -> Transform3D:
 ## Where [param node]'s parent is in the table's space.
 func _parent_world(node: Node3D) -> Transform3D:
 	var p := node.get_parent()
-	return _world_of(p as Node3D) if p is Node3D and p != medium._root3 else Transform3D.IDENTITY
+	return _world_of(p as Node3D) if p is Node3D and p != format._root3 else Transform3D.IDENTITY
 
 
 ## Thing [param ti] as it stood, in the table's space.
@@ -1556,7 +1645,7 @@ func work_spot() -> Vector3:
 		var th: Dictionary = things[ti]
 		var b: AABB = _world_rest_thing(ti) * (th["box"] as AABB)
 		feet.append(Rect2(b.position.x, b.position.z, b.size.x, b.size.z))
-	_spot = medium._plan.work_spot(medium._top_o, feet)
+	_spot = format._plan.work_spot(format._top_o, feet)
 	return _spot
 
 
@@ -2939,7 +3028,7 @@ func _drink_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from
 	var r_from := rel.basis.orthonormalized()
 	var seed := int(tr.get("_hand", 0))
 	var mouth := _to_the_mouth(tr, x0, q0)
-	var r_at := Basis(medium._plan.cam_base.basis.x.normalized(), deg_to_rad(DRINK_TIP)) * r_from
+	var r_at := Basis(format._plan.cam_base.basis.x.normalized(), deg_to_rad(DRINK_TIP)) * r_from
 	# ...over what stands in its way ([method _clearance]), as a carry goes
 	if lin > 0.0 and lin < 1.0 and not e.has("_clear"):
 		e["_clear"] = _clearance(tr, p_from, mouth, Vector3.ZERO, Vector3.ZERO, r_from, r_at, q0, x0, seed, float(e["t0"]) + (w.x + w.y) * 0.5 * d)
@@ -3000,8 +3089,8 @@ func _to_the_mouth(tr: Dictionary, x0: Transform3D, q0: Vector3) -> Vector3:
 		box = _world_rest_thing(int(tr["_ti"])) * ((things[int(tr["_ti"])] as Dictionary)["box"] as AABB)
 	else:
 		box = x0 * (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary)["box"] as AABB)
-	var cam: Transform3D = medium._plan.cam_base
-	var k := tan(deg_to_rad(medium._plan.fov * 0.5))
+	var cam: Transform3D = format._plan.cam_base
+	var k := tan(deg_to_rad(format._plan.fov * 0.5))
 	var reach := box.size.length() * 0.5 + DRINK_CLEAR
 	var at := cam.origin + cam.basis * Vector3(0.0, -(DRINK_FAR * k + reach * sqrt(1.0 + k * k)), -DRINK_FAR)
 	return at - (box.get_center() - q0)
@@ -3642,8 +3731,10 @@ static func _over(m: Array, c: Vector3) -> bool:
 ## Whether a thing ([param owner] "t", [param oi] its index) or part ("w") is where it was built at every
 ## moment: no act moves it, nor the parts it hangs from, nor its thing, none of them runs, swings or hangs
 ## from a swing - so where a search finds it needs nothing worked out ([method _room], [method
-## _meshes_at]: of a table's three hundred solids, most). The app's work only - the bake's twin has where
-## the physics has things ([member posed]), and asks every one. Found once an act's set ([member _still_of]).
+## _meshes_at]: of a table's three hundred solids, most). The bake's twin, where the physics has things
+## ([member posed]), asks every one; on a table with no rigid part it finds this as the work does. Found once
+## for the acts in force ([member _still_of]), forgotten when they are fitted or a plan is taken up ([method
+## _clear_plan_caches]).
 func _still(owner: String, oi: int) -> bool:
 	if not posed.is_empty() or not posed_things.is_empty():
 		return false
@@ -4675,7 +4766,7 @@ func _plume_heat(p: Dictionary, t: float) -> float:
 func _tick_plume(p: Dictionary, t: float) -> void:
 	var mm: MultiMesh = (p["layer"] as Dictionary)["mm"]
 	var mat: ShaderMaterial = (p["layer"] as Dictionary)["mat"]
-	var wind: Dictionary = medium._wind if Winds.blows(medium._wind) else {}
+	var wind: Dictionary = format._wind if Winds.blows(format._wind) else {}
 	mat.set_shader_parameter("show_time", t)
 	if not wind.is_empty():
 		var c := Winds.carried(wind, t)
@@ -4692,8 +4783,8 @@ func _tick_plume(p: Dictionary, t: float) -> void:
 	var heat := _plume_heat(p, t)
 	var strength := float(value("w%d:emit" % wi, t)) * heat
 	var from := _world_of((works[wi] as Dictionary)["node"]) * (p["point"] as Vector3)
-	if medium._plan.cam_base.origin != Vector3.ZERO:
-		strength *= smoothstep(PLUME_LENS.y, PLUME_LENS.x, from.distance_to(medium._plan.cam_base.origin))
+	if format._plan.cam_base.origin != Vector3.ZERO:
+		strength *= smoothstep(PLUME_LENS.y, PLUME_LENS.x, from.distance_to(format._plan.cam_base.origin))
 	p["strength"] = strength
 	var phase := float(p["phase"])
 	var salt := int(p["salt"])
@@ -4748,7 +4839,7 @@ func plan_cues() -> void:
 			moments["paint " + look] = puffs
 	if not _huffs.is_empty():
 		# each where its body is: to its side, past the far edge, further when it is far
-		var bounds: AABB = medium._furniture.get("bounds", AABB(Vector3(-0.95, -0.05, -0.4), Vector3(1.9, 0.05, 0.85)))
+		var bounds: AABB = format._furniture.get("bounds", AABB(Vector3(-0.95, -0.05, -0.4), Vector3(1.9, 0.05, 0.85)))
 		var huffs: Array = []
 		for h in _huffs:
 			var hd: Dictionary = h
@@ -5042,7 +5133,7 @@ func check(name: String) -> Dictionary:
 				if not cache.has(m):
 					cache[m] = _world_of(m)
 				var p: Vector3 = (cache[m] as Transform3D) * pts[i]
-				var in_top := p.y < -THROUGH_TOP and Tables.inside(medium._top, Vector2(p.x, p.z), 0.0)
+				var in_top := p.y < -THROUGH_TOP and Tables.inside(format._top, Vector2(p.x, p.z), 0.0)
 				# ...and the room it stood in as built is its own slot: going back into it is going home
 				var in_thing := not in_top and has_faces and not slot.has_point(p) and _inside(still_of, p) \
 					and not (not pressed.is_empty() and _pressed_into(pressed, p, t))

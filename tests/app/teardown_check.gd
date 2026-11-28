@@ -8,9 +8,9 @@ extends Node
 ##   tests/run_boot_probe.sh tests/app/teardown_check.gd 420
 ##
 ## Measured after each return: nodes in the tree and orphan nodes (Godot's monitors); the stage (wiped: no
-## medium mounted); Chrome's claims on the bottom of the frame, the show's room and the export button (the
+## format mounted); Chrome's claims on the bottom of the frame, the show's room and the export button (the
 ## notes list's own only); the row (Masking's ⤓ gone, the ⌂ hidden); the transport (no conductor, nothing
-## timed); the Director (no storyboard, no pinned medium); the audio buses and effects; the
+## timed); the Director (no storyboard, no pinned format); the audio buses and effects; the
 ## background programs [Subprocess] tracks. A number that grows with every cycle is a leak. The first cycle of
 ## a mode may build what later ones reuse, so cycles 2..N must agree with each other.
 ##
@@ -23,7 +23,7 @@ extends Node
 ##
 ## Control: a node a mode "forgets" to free is seen by the same measure.
 ##
-## A note starts from nothing: a chapter that sets its medium and look hands neither to the note opened after
+## A note starts from nothing: a chapter that sets its format and look hands neither to the note opened after
 ## it, and a song note opens stopped at its start. Two-sided: the chapter does set them.
 ##
 ## A note's make-up is its blocks: each is made with the blocks "+" would have written ([constant BLOCKS]). An
@@ -40,15 +40,15 @@ const MODES := ["note", "auto", "manual", "story", "generative", "narrated", "ta
 	"likeness", "masking"]
 const BLOCKS := {
 	"note": {},
-	"auto": {"sound": {"source": "file", "path": "SONG"}, "medium": {"format": "auto"}},
-	"manual": {"song": {"path": "SONG"}, "medium": {"format": "full"}},
+	"auto": {"sound": {"source": "file", "path": "SONG"}, "format": {"format": "auto"}},
+	"manual": {"song": {"path": "SONG"}, "format": {"format": "full"}},
 	# a storyboard of the note's own, with the editor opened over the show before each leaving
-	"story": {"sound": {"source": "file", "path": "SONG"}, "medium": {"format": "full"}},
+	"story": {"sound": {"source": "file", "path": "SONG"}, "format": {"format": "full"}},
 	"generative": {"voice": {}},
-	# a voice with a Medium and a storyboard: a pairing no template had
-	"narrated": {"voice": {}, "medium": {"format": "full"}},
+	# a voice with a Format and a storyboard: a pairing no template had
+	"narrated": {"voice": {}, "format": {"format": "full"}},
 	"table": {"table": {}},
-	# an actor reading the note: its card pins the likeness medium, and brings a Voice beside it
+	# an actor reading the note: its card pins the likeness format, and brings a Voice beside it
 	"likeness": {"actor": {}},
 	"masking": {"clip": {"path": ""}},
 }
@@ -100,7 +100,7 @@ func _run() -> void:
 			if mode == "likeness" and cycle == 0:
 				_ok(_has_node_of(_main, ActorCard) and _has_node_of(_main, VoiceCard),
 					"likeness: the note shows its Actor card and the Voice card it brings")
-				_ok(Director.medium_override == "likeness", "likeness: the Actor card does not pin its medium")
+				_ok(Director.format_override == "likeness", "likeness: the Actor card does not pin its format")
 			if mode == "story":
 				_open_timeline(cycle)
 				await _frames(6)
@@ -190,7 +190,7 @@ func _check_home(mode: String, cycle: int, m: Dictionary, home: Dictionary) -> v
 		% [tag, m["manual"], m["override"]])
 	_ok(m["procs"] == home["procs"], "%s: no background program left running (%d, home %d)" % [tag, m["procs"], home["procs"]])
 	_ok(m["modes"] == 0, "%s: no mode's node is left in the tree (%d)" % [tag, m["modes"]])
-	_ok(not m["stage"] and not m["medium"], "%s: the stage is wiped (shown %s, a medium mounted %s)" % [tag, m["stage"], m["medium"]])
+	_ok(not m["stage"] and not m["format"], "%s: the stage is wiped (shown %s, a format mounted %s)" % [tag, m["stage"], m["format"]])
 
 
 ## Two-sided: while an export makes the take, the ⌂ grays with the reason and leaving is refused -
@@ -213,18 +213,18 @@ func _check_refused_while_preparing() -> void:
 func _check_fresh(song: String) -> void:
 	var ch: Chrome = _main._chrome
 	var chapter := NoteStore.create("teardown fresh", "Words.\n",
-		{"voice": {}, "medium": {"format": "tablet"}, "look": {"filters": {"monochrome": 1.0}}})
+		{"voice": {}, "format": {"format": "tablet"}, "look": {"filters": {"monochrome": 1.0}}})
 	_main._list._open(chapter)
 	await _frames(20)
-	_ok(Director.medium == "tablet" and Director.filter_amount("monochrome") > 0.0,
-		"a chapter sets its medium and look (%s, %s)" % [Director.medium, str(Director.filters)])
+	_ok(Director.format == "tablet" and Director.filter_amount("monochrome") > 0.0,
+		"a chapter sets its format and look (%s, %s)" % [Director.format, str(Director.filters)])
 	ch._home_button.pressed.emit()
 	await _frames(12)
 	var plain := NoteStore.create("teardown plain", "Words.\n")
 	_main._list._open(plain)
 	await _frames(12)
-	_ok(Director.medium == "full" and Director.resolved_filters().is_empty(),
-		"the note opened after it starts from nothing (%s, %s)" % [Director.medium, str(Director.filters)])
+	_ok(Director.format == "full" and Director.resolved_filters().is_empty(),
+		"the note opened after it starts from nothing (%s, %s)" % [Director.format, str(Director.filters)])
 	_ok(not _measure()["stage"], "...with no stage under its panel")
 	ch._home_button.pressed.emit()
 	await _frames(12)
@@ -273,12 +273,12 @@ func _measure() -> Dictionary:
 		"conductor": not Spectrum.conductor().is_empty(),
 		"timed": Spectrum.timed(),
 		"manual": Director.is_manual(),
-		"override": Director.medium_override,
+		"override": Director.format_override,
 		"buses": buses,
 		"procs": Subprocess.tracked(),
 		"modes": modes,
 		"stage": _main._stage_view != null and is_instance_valid(_main._stage_view) and _main._stage_view.visible,
-		"medium": _main._medium != null and is_instance_valid(_main._medium),
+		"format": _main._format != null and is_instance_valid(_main._format),
 	}
 
 

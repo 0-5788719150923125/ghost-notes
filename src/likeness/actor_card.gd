@@ -10,7 +10,7 @@ class_name ActorCard
 ## each with its sheet, minutes, look in words, whether it is built, and "Use this set"; the still they are drawn on;
 ## what the library and their motion hold; who labels; and the steps' settings, folded.
 ##
-## While it is up it pins its medium ([LikenessMedium], as Proof pins the desk: [member Director.medium_override])
+## While it is up it pins its format ([LikenessFormat], as Proof pins the desk: [member Director.format_override])
 ## and hands the reading how it goes out ([ActorCard.Publish]: an export waits for the set in use to be built, and the
 ## document a render draws from carries the actor's folder, set, still and the seed of their performance, which is the
 ## note's own, [method performance]) and what is read ([ActorCard.Walk]: the note's words, no title announced).
@@ -39,8 +39,7 @@ var _builder: ActorBuilder = null
 var _syncing := false
 var _row_t := 0.0
 
-var _pick: OptionButton
-var _picked: Array = []
+var _pick: ActorPick
 var _name: LineEdit
 ## Their sources and videos, and their steps on the Pipeline card: parts shared with the Voice training card.
 var _sources: ActorSourceList
@@ -81,12 +80,12 @@ static func for_note(ctx: Dictionary) -> ActorCard:
 
 func _enter_tree() -> void:
 	if _panel != null:
-		Director.pin_medium("likeness", self)
+		Director.pin_format("likeness", self)
 
 
 func _exit_tree() -> void:
 	if _panel != null:
-		Director.unpin_medium(self)
+		Director.unpin_format(self)
 	if _builder != null:
 		_builder.stop()
 	_wait_workers()
@@ -255,61 +254,13 @@ func _open(id: String) -> void:
 
 
 func _fill_pick() -> void:
-	_syncing = true
-	_pick.clear()
-	_picked = []
-	for a in Actors.list():
-		_pick.add_item(String(a["name"]))
-		_picked.append(String(a["id"]))
-		if String(a["id"]) == String(_knobs["id"]):
-			_pick.select(_pick.item_count - 1)
-	_pick.add_separator()
-	_picked.append("")
-	_pick.add_item("New actor…")
-	_picked.append("+new")
-	if _actor == null:
-		_pick.select(-1)
-		_pick.text = "Pick an actor"
-	_syncing = false
+	_pick.fill(String(_knobs["id"]), _actor != null)
 
 
-func _on_pick(i: int) -> void:
-	if _syncing or i < 0 or i >= _picked.size():
-		return
-	var id := String(_picked[i])
-	if id == "+new":
-		_ask_name()
-		return
-	if id.is_empty():
-		return
+## The actor picked, or just made: opened.
+func _on_picked(id: String) -> void:
 	_knobs["id"] = id
 	_open(id)
-
-
-func _ask_name() -> void:
-	var ask := ConfirmationDialog.new()
-	ask.title = "New actor"
-	var box := VBoxContainer.new()
-	var l := Label.new()
-	l.text = "The actor's name - the person in the videos:"
-	box.add_child(l)
-	var field := LineEdit.new()
-	field.custom_minimum_size.x = 320
-	box.add_child(field)
-	ask.add_child(box)
-	ask.ok_button_text = "Make"
-	ask.confirmed.connect(func() -> void:
-		var a := Actors.create(field.text)
-		ask.queue_free()
-		_knobs["id"] = a.id
-		_open(a.id)
-		_say("A new actor, %s: add a folder of their videos, or a link, then Generate." % a.name()))
-	ask.canceled.connect(func() -> void:
-		ask.queue_free()
-		_fill_pick())
-	add_child(ask)
-	ask.popup_centered(Vector2i(380, 0))
-	field.grab_focus()
 
 
 func _show_actor() -> void:
@@ -659,13 +610,12 @@ func _build() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 6)
 	add_child(top)
-	_pick = OptionButton.new()
-	_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pick.fit_to_longest_item = false
-	_pick.clip_text = true
-	_pick.focus_mode = Control.FOCUS_NONE
+	_pick = ActorPick.new("actor", {"new": "New actor…", "none": "Pick an actor", "title": "New actor",
+		"ask": "The actor's name - the person in the videos:"})
 	_pick.tooltip_text = "The actor this note builds - shared by every note that uses them - or a new one."
-	_pick.item_selected.connect(_on_pick)
+	_pick.picked.connect(_on_picked)
+	_pick.made.connect(func(a: ActorFolder) -> void:
+		_say("A new actor, %s: add a folder of their videos, or a link, then Generate." % a.name()))
 	top.add_child(_pick)
 	var folder := Button.new()
 	folder.text = "Folder"

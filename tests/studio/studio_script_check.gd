@@ -139,13 +139,13 @@ func _init() -> void:
 	_ok(lens_z < -0.3, "the lens is heard far in front of the microphone (%.2f m)" % lens_z)
 
 	# for the agents who make an episode for it
-	var voiced := StudioMedium.voiced("Before.\n\n<!-- rub: fur, left, 10, alone -->\n\nDuring.\n\n<!-- tap: camera, 4 -->\nOver it.\n")
+	var voiced := StudioFormat.voiced("Before.\n\n<!-- rub: fur, left, 10, alone -->\n\nDuring.\n\n<!-- tap: camera, 4 -->\nOver it.\n")
 	_ok(voiced.contains("<!-- rub: fur, left, 10, alone --> <!-- quiet: %s -->" % String.num(10.0 + StudioScript.AFTER, 2)) and voiced.count("quiet:") == 1,
 		"an episode's voice talks over the hands, and rests only for an act said alone")
-	var kept := TableProducer.voice_marks_only("Soft. <!-- rub: fur, left, 10 --> Now. <!-- wiggle: 3 -->", [], StudioMedium.reader_marks())
+	var kept := TableProducer.voice_marks_only("Soft. <!-- rub: fur, left, 10 --> Now. <!-- wiggle: 3 -->", [], StudioFormat.reader_marks())
 	_ok(kept.contains("<!-- rub: fur, left, 10 -->") and not kept.contains("wiggle"), "a reader's act marks are kept in its passage, nothing else")
 	_ok(not TableProducer.voice_marks_only("Soft. <!-- rub: fur, left, 10 -->").contains("rub:"), "control: a format with no marks of its own keeps none")
-	var told := StudioMedium.reader_rules()
+	var told := StudioFormat.reader_rules()
 	var tells_all := not told.is_empty()
 	for v in StudioActs.VERBS:
 		tells_all = tells_all and told.contains("- %s (" % v)
@@ -153,14 +153,14 @@ func _init() -> void:
 		tells_all = tells_all and told.contains("- %s:" % k)
 	_ok(tells_all and not told.contains("{{"), "the reader is told every verb and side the studio reads, filled in")
 	_check_roles()
-	_ok(bool(Registry.field(Medium.REGISTRY, "studio", "own_set", false)) and Medium.mode_of("studio") == "table"
-		and Medium.offered(["reading", "episode"]).has("studio") and not Medium.offered(["reading"]).has("studio"),
+	_ok(bool(Registry.field(Format.REGISTRY, "studio", "own_set", false)) and Format.mode_of("studio") == "table"
+		and Format.offered(["reading", "episode"]).has("studio") and not Format.offered(["reading"]).has("studio"),
 		"the studio is one of Table's formats, offered to a show's episodes and to nothing else")
 	var taken := StudioScript.with_takes(acts, {str(int(a0["seed"])): 2})
 	_ok(int(taken[0]["seed"]) != int(a0["seed"]) and int(taken[0]["take"]) == 2 and int(taken[1]["seed"]) == int(acts[1]["seed"])
 		and int(taken[0]["own"]) == int(a0["seed"]), "a take is another performance of that act alone, its own number kept")
 
-	var planned := StudioMedium.reader_rules({"work": "PLANNED the fur is rubbed slowly.", "beat": "3", "words": Vector2i(31, 46),
+	var planned := StudioFormat.reader_rules({"work": "PLANNED the fur is rubbed slowly.", "beat": "3", "words": Vector2i(31, 46),
 		"said_word": 0.52, "quiet": 0.65})
 	_ok(planned.contains("PLANNED the fur is rubbed slowly.") and planned.contains("about 55 seconds") and not planned.contains("{{"),
 		"the reader is told its passage's planned work and about how long its sound runs")
@@ -191,7 +191,7 @@ func _init() -> void:
 ## The opening and the close found from the voice's words, with no act in the script or one past the last word; the sound faded
 ## with the picture.
 func _check_ends() -> void:
-	var m := StudioMedium.new()
+	var m := StudioFormat.new()
 	m.feed = ShowFeed.new()
 	var bare := "<!-- act: pull-mic --> Okay, we are rolling.\n\n<!-- quiet: 12 -->\nHi there, night shift. Goodbye."
 	m.load_script(bare)
@@ -249,13 +249,13 @@ func _check_hands() -> void:
 		"a hand named, else a free one, else the side's; cupping takes both (%s)" % str(hands))
 	_ok(ends[0] == "mark@8" and ends[1] == "hand@10" and ends[2] == "hand@12" and ends[3] == "hand@13" and ends[4] == "mark@16" and ends[5] == "end@-1",
 		"an act ends at its closing mark, where another takes its hand (both, for cupping), or at the end (%s)" % str(ends))
-	_ok(Array(d["stray"]) == ["/scratch"] and StudioMedium.reader_check("Hi.\n<!-- /tap -->\nThere.").contains("<!-- /tap -->"),
+	_ok(Array(d["stray"]) == ["/scratch"] and StudioFormat.reader_check("Hi.\n<!-- /tap -->\nThere.").contains("<!-- /tap -->"),
 		"a closing mark that ends nothing is named, and a passage with one handed back")
 	_ok(String((acts[0] as Dictionary)["side"]) == "back-left" and String((acts[2] as Dictionary)["side"]) == "back-right"
 		and String((acts[4] as Dictionary)["side"]) == "right", "an act on the fur that names no side works its hand's side (control: one named)")
 	# an act's words as a Refine changed them: its sound made from those, its own number kept (control: the others as written)
 	var own := str(int((acts[0] as Dictionary)["seed"]))
-	var changed := StudioScript.parse(note, StudioMedium.marks_of({"marks": {own: "fur, right, right hand, slow", "bad": "x", "7": ""}}))
+	var changed := StudioScript.parse(note, StudioFormat.marks_of({"marks": {own: "fur, right, right hand, slow", "bad": "x", "7": ""}}))
 	var c0: Dictionary = (changed["acts"] as Array)[0]
 	_ok(String(c0["side"]) == "right" and String(c0["hand"]) == "right" and int(c0["seed"]) == int((acts[0] as Dictionary)["seed"])
 		and String((changed["acts"] as Array)[1]["words"]) == String(acts[1]["words"]),
@@ -366,7 +366,7 @@ func _check_roles() -> void:
 		"materials": {"body": {"kind": "plastic"}, "glass": {"kind": "glass"}}}))
 	_ok(lacking.get("lacks", PackedStringArray()) == PackedStringArray(["point lens"]) and String(whole.get("name", "")) == "a mirrorless camera",
 		"a designer's answer is read, and one lacking a need is answered with what it lacks (%s, %s)" % [str(lacking), str(whole.keys())])
-	var kept := StudioMedium.makes_of({"makes": {"camera": {"kept": "a mirrorless camera"}, "tripod": {"recipe": "x"}, "nothing": {"kept": "a"}, "brush": {}}})
+	var kept := StudioFormat.makes_of({"makes": {"camera": {"kept": "a mirrorless camera"}, "tripod": {"recipe": "x"}, "nothing": {"kept": "a"}, "brush": {}}})
 	_ok(kept == {"camera": {"kept": "a mirrorless camera"}}, "a note's makes are kept only where a role can take them: %s" % str(kept))
 
 
@@ -404,11 +404,11 @@ func _check_head() -> void:
 	var told := {"work": "the fur is rubbed", "beat": "2", "words": Vector2i(30, 40), "said_word": 0.52, "quiet": 0.65, "show": "a test show"}
 	var good := "Hello.\n<!-- head: weave -->\n<!-- rub: fur, left, 30 -->\nThere."
 	var bad := "Hello.\n<!-- head: cartwheel -->\n<!-- rub: fur, left, 4, sideways -->\nThere."
-	var fault := StudioMedium.reader_check(bad, told)
-	_ok(StudioMedium.reader_check(good, told).is_empty() and fault.contains("\"cartwheel\" (no phrase") and fault.contains("\"sideways\"")
+	var fault := StudioFormat.reader_check(bad, told)
+	_ok(StudioFormat.reader_check(good, told).is_empty() and fault.contains("\"cartwheel\" (no phrase") and fault.contains("\"sideways\"")
 		and fault.contains("4 seconds of sound"), "a passage's odd words, phrases the head has not and too little sound are named (control: a good one passes): %s" % fault)
-	var rules := StudioMedium.reader_rules(told)
-	_ok(rules.contains("- weave: ") and rules.contains("<!-- head: NAME -->") and not StudioMedium.reader_rules({}).contains("<!-- head: NAME -->"),
+	var rules := StudioFormat.reader_rules(told)
+	_ok(rules.contains("- weave: ") and rules.contains("<!-- head: NAME -->") and not StudioFormat.reader_rules({}).contains("<!-- head: NAME -->"),
 		"the reader is told the show's phrases by name (control: a show with none is told of none)")
 	DirAccess.remove_absolute(HeadBank.path_of("a test show"))
 	Library.root = Library.ROOT
@@ -419,7 +419,7 @@ func _check_head() -> void:
 		and String(again["prompt"]).contains("MEASURED") and String(again["prompt"]).contains("- weave (") and String(again["prompt"]).contains("crosses"),
 		"the head's designer is told what a phrase is written as, and asked again shown each phrase measured: %s" % ", ".join(Rules.missing))
 	_ok(HeadDesign.answer("Here: " + JSON.stringify({"phrases": bank})).size() == 5 and HeadDesign.answer("no").is_empty(), "its answer is read as a bank")
-	_ok(TableProducer.voice_marks_only("Soft. <!-- head: weave --> Now.", [], StudioMedium.reader_marks()).contains("<!-- head: weave -->"),
+	_ok(TableProducer.voice_marks_only("Soft. <!-- head: weave --> Now.", [], StudioFormat.reader_marks()).contains("<!-- head: weave -->"),
 		"the reader's head marks are kept in its passage")
 	var geo := _geo()
 	var lis: Transform3D = geo["listener"]
@@ -532,6 +532,8 @@ func _geo() -> Dictionary:
 	for k in StudioSet.RESTS:
 		var deg: Vector3 = StudioSet.RESTS[k][1]
 		rests[k] = Transform3D(Basis.from_euler(deg * PI / 180.0), StudioSet.RESTS[k][0])
+	# (the top block on the other, as the set stacks them)
+	rests["block_a"] = StudioSet.stacked(rests["block_b"], rests["block_a"], StudioSet.BLOCK_BOX)
 	return {"listener": Transform3D(view, StudioSet.CAPSULE), "eye": Transform3D(view, StudioSet.EYE), "fur_r": 0.088, "fur_len": 0.024,
 		"brush_tip": 0.186, "block_size": Vector3(0.15, 0.02, 0.05), "mic_body": StudioSet.CAPSULE + Vector3(0.0, -0.14, 0.034),
 		"camera_body": StudioSet.LENS + Vector3(0.03, 0.04, -0.1), "lens": StudioSet.LENS, "lens_n": Vector3(0.0, 0.0, 1.0),

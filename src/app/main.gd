@@ -48,10 +48,10 @@ var _status_t := 0.0     # throttle for writing render progress (export mode)
 # frame in canvas units unless chosen, 1920 x 1080 at any window.
 var _stage: SubViewport = null
 var _stage_view: TextureRect = null
-# What the show is carried on (medium.gd). Mounted inside the stage, so the governor stops the medium
+# What the show is carried on (format.gd). Mounted inside the stage, so the governor stops the format
 # and every panel viewport nested under it together. Persists across a note's takes (rebuilding it per
 # take would discard the page and its render targets); `_clear_stage` removes it with the note.
-var _medium: Medium = null
+var _format: Format = null
 # The governor (stage_governor.gd) reads this thread's own time on a frame the stage ran in, from the
 # frame's first `_process` (_frame_begins) to the moment it is handed to the renderer (_frame_handed),
 # never the whole frame's time (which includes the graphics card and the display).
@@ -243,7 +243,7 @@ func _ready() -> void:
 	add_child(AutoDocs.new())
 	Spectrum.song_finished.connect(_on_song_finished)
 	_adopt_old_episodes()
-	#each note's medium, moved once into its `medium:` block
+	#each note's format, moved once into its `format:` block
 	_adopt_old_media()
 	#the demo note, made once on a machine (the phone shell returned above, so never on a phone)
 	_seed_demo_note()
@@ -304,8 +304,8 @@ func _adopt_old_episodes() -> void:
 	print("ghost: the episodes moved to %s" % now)
 
 
-## Writes each note's `picture:`, `letter:` or `dispatch:` block as the one `medium:` block
-## ([method Components.adopted_medium]). Never in a process that may not write the author's things;
+## Writes each note's `picture:`, `letter:` or `dispatch:` block as the one `format:` block
+## ([method Components.adopted_format]). Never in a process that may not write the author's things;
 ## once per machine (`[notes] media_moved`; a note that would not write is tried again next launch).
 ## Remove once it has run.
 func _adopt_old_media() -> void:
@@ -316,17 +316,17 @@ func _adopt_old_media() -> void:
 	for row in NoteStore.list():
 		var path := String((row as Dictionary)["path"])
 		var blocks := NoteStore.blocks_of(path)
-		var now := Components.adopted_medium(blocks)
-		if blocks.has("medium") or not now.has("medium"):
+		var now := Components.adopted_format(blocks)
+		if blocks.has("format") or not now.has("format"):
 			continue
 		var err := FrontMatter.write_block(path, now)
 		if not err.is_empty():
-			push_warning("ghost: could not move the medium of %s into its `medium:` block - %s" % [path.get_file(), err])
+			push_warning("ghost: could not move the format of %s into its `format:` block - %s" % [path.get_file(), err])
 			return
 		moved += 1
 	Settings.write(NoteStore.SECTION, "media_moved", true)
 	if moved > 0:
-		print("ghost: %d note(s) keep their medium in a `medium:` block now" % moved)
+		print("ghost: %d note(s) keep their format in a `format:` block now" % moved)
 
 
 ## Makes the demo note once ([method Showcase.make_demo_note]: the README's prism, its storyboard the
@@ -478,7 +478,7 @@ func _open_note_panel(path: String) -> void:
 
 
 ## A note's song, loaded and waiting at its start (a note opens stopped; the transport plays it).
-## [param show] is what the note's cards say of its picture ([method _attach_show]); without a Medium
+## [param show] is what the note's cards say of its picture ([method _attach_show]); without a Format
 ## the song plays to an empty frame.
 func _begin_song(path: String, show: Dictionary) -> void:
 	Spectrum.lead_in = Director.intro_hold
@@ -532,7 +532,7 @@ func _attach_show(show: Dictionary) -> void:
 	var board: Variant = show.get("board", {})
 	if board is Dictionary and not (board as Dictionary).is_empty():
 		Director.load_board(board as Dictionary, String(show.get("source", "")))
-	Director.attach(_stage_host(), _medium)
+	Director.attach(_stage_host(), _format)
 
 
 func _restage(show: Dictionary) -> void:
@@ -549,7 +549,7 @@ func _begin_session(audio_path := "") -> void:
 	Spectrum.lead_in = Director.intro_hold
 	Spectrum.tail = Director.outro_hold
 	Spectrum.begin(audio_path)
-	Director.attach(_stage_host(), _medium)
+	Director.attach(_stage_host(), _format)
 	_attach_subtitles()
 	if _export_mode:
 		#The view the show is laid out in, said once for the render's log: Movie Maker records a picture of
@@ -642,14 +642,14 @@ func _end_session(home := true) -> void:
 		_show_list()
 
 
-## Wipe the stage: the medium a note was shown in goes with the note, and the stage is hidden until a
+## Wipe the stage: the format a note was shown in goes with the note, and the stage is hidden until a
 ## show attaches again.
 func _clear_stage() -> void:
-	Director.medium_override = ""
-	if _medium != null and is_instance_valid(_medium):
-		_medium.release()
-		_medium.queue_free()
-	_medium = null
+	Director.format_override = ""
+	if _format != null and is_instance_valid(_format):
+		_format.release()
+		_format.queue_free()
+	_format = null
 	_hide_stage()
 
 
@@ -678,7 +678,7 @@ func _release_exporter() -> void:
 ## the instrument stays responsive when a scene gets heavy.
 func _stage_host() -> Node:
 	if _stage != null:
-		_sync_medium()
+		_sync_format()
 		_stage_view.visible = true
 		return _stage
 	_stage = SubViewport.new()
@@ -692,7 +692,7 @@ func _stage_host() -> Node:
 		look.name = "StageLook"
 		add_child(look)
 	#How finely it is drawn (see graphics.gd), the live viewer's choice or an export's - set before a
-	#medium is mounted, since a light takes its shadow's width from the filter's quality
+	#format is mounted, since a light takes its shadow's width from the filter's quality
 	Graphics.bind_stage(_stage, _sync_stage_size)
 	_stage_view = TextureRect.new()
 	_stage_view.texture = _stage.get_texture()
@@ -708,9 +708,9 @@ func _stage_host() -> Node:
 	#karaoke line stay unfiltered).
 	Director.filters_changed.connect(_sync_filters)
 	get_viewport().size_changed.connect(_sync_stage_size)
-	#...and when the show's frame changes (a portrait note, a medium without one): the stage refits
+	#...and when the show's frame changes (a portrait note, a format without one): the stage refits
 	Director.frame_changed.connect(_sync_stage_size)
-	_sync_medium()
+	_sync_format()
 	#every scene gets a fresh measurement, so a light scene after a heavy one is not held at the old
 	#level while the sparse active samples forgive (~15 s)
 	Director.scene_cut.connect(func():
@@ -785,20 +785,20 @@ func _watch_render_clock(delta: float) -> void:
 			% [_clock_t, _clock_frames, str(playing), pos])
 
 
-## Rebuild the medium if the setting changed since the last session. Director.set_medium says the
+## Rebuild the format if the setting changed since the last session. Director.set_format says the
 ## change lands on the next session, and this is where that happens: the stage is built once and
 ## reused for every take.
-func _sync_medium() -> void:
-	var want := Director.resolved_medium()
-	if _medium != null and is_instance_valid(_medium):
-		if _medium.key == want:
+func _sync_format() -> void:
+	var want := Director.resolved_format()
+	if _format != null and is_instance_valid(_format):
+		if _format.key == want:
 			return
-		_medium.release()
-		_medium.queue_free()
-	_medium = Medium.make(want)
-	_medium.mount(_stage)
+		_format.release()
+		_format.queue_free()
+	_format = Format.make(want)
+	_format.mount(_stage)
 	_slow_said = false
-	print("ghost: medium '%s'" % _medium.key)
+	print("ghost: format '%s'" % _format.key)
 
 
 func _sync_stage_size() -> void:
@@ -813,8 +813,8 @@ func _sync_stage_size() -> void:
 	_stage_view.size = r.size
 	Director.frame_rect = r
 	_sync_filters()
-	if _medium != null and is_instance_valid(_medium):
-		_medium.on_stage_resized(Vector2(_stage.size))
+	if _format != null and is_instance_valid(_format):
+		_format.on_stage_resized(Vector2(_stage.size))
 	if _subtitles != null and is_instance_valid(_subtitles):
 		_subtitles.frame_rect = r
 
@@ -836,7 +836,7 @@ func _frame_rect() -> Rect2:
 		if _chrome.stage_left > 0.0:
 			left = minf(_chrome.stage_left, vis.x * 0.7)
 	var room := Vector2(vis.x - left, vis.y)
-	var fs := Vector2(Medium.FRAME_SIZES[Director.resolved_frame()])
+	var fs := Vector2(Format.FRAME_SIZES[Director.resolved_frame()])
 	var k := minf(room.x / fs.x, room.y / fs.y)
 	var size := (fs * k).round()
 	return Rect2((Vector2(left, 0.0) + (room - size) * 0.5).round(), size)
@@ -1068,7 +1068,7 @@ func _begin_generative_stream(fp: int, sr: int, words: Array) -> AudioStreamGene
 	Spectrum.stop()
 	Spectrum.set_paused(held)
 	var pb: AudioStreamGeneratorPlayback = Spectrum.begin_stream(fp, sr)
-	#The reading's show is the note's: a Medium attached puts the stage up, a Storyboard is what it
+	#The reading's show is the note's: a Format attached puts the stage up, a Storyboard is what it
 	#walks - and a voice alone is heard, with its words over an empty frame
 	_attach_show(_generative.show_plan() if _generative != null and is_instance_valid(_generative)
 		else {"picture": true})
@@ -1128,12 +1128,12 @@ func _attach_subtitles() -> void:
 		print("ghost: subtitles attached (%d words)" % (subs.words as Array).size())
 
 
-## Hand a fresh caption source to the medium. One that prints the words itself (the book) answers
-## true, and the overlay then stops drawing; its clock and cursor keep running, because that medium
+## Hand a fresh caption source to the format. One that prints the words itself (the book) answers
+## true, and the overlay then stops drawing; its clock and cursor keep running, because that format
 ## reads them.
 func _bind_captions(subs: Node) -> void:
 	subs.frame_rect = _frame_rect()      # the subtitles lay out in the frame, not the window
-	if _medium != null and is_instance_valid(_medium) and _medium.bind_captions(subs):
+	if _format != null and is_instance_valid(_format) and _format.bind_captions(subs):
 		subs.overlay_hidden = true
 
 

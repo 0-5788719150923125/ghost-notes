@@ -1,7 +1,7 @@
 extends Node
 
 ## Work as a live reading's words arrive (a probe, for looking): a real episode's work played twice through
-## [method TableMedium.advance] - once with every word's time known from the first frame (an export: the take's
+## [method TableFormat.advance] - once with every word's time known from the first frame (an export: the take's
 ## sidecar), once with the words arriving a sentence at a time a few seconds before they are said (the live
 ## window) - at a voice slower than the plan's estimate. It prints when each act ran in each, and the largest
 ## jumps of anything the work moves from one frame to the next.
@@ -106,7 +106,7 @@ func _run() -> void:
 	get_tree().quit(0)
 
 
-## One play through: the medium advanced frame by frame, the words all there or arriving [member _ahead] before
+## One play through: the format advanced frame by frame, the words all there or arriving [member _ahead] before
 ## their sentence is said. Returns {label, runs: {name: Vector2}, jumps: [[m, rad, t, name]], overlaps}.
 func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving: bool) -> Dictionary:
 	var stage := SubViewport.new()
@@ -114,16 +114,16 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	var medium := Medium.make("table") as TableMedium
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	var format := Format.make("table") as TableFormat
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	var heard: Array = []
 	subs.words = heard if arriving else words.duplicate(true)
 	subs.document = {"source": script, "title": "probe", "table": ep.document()}
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	var t := 0.0
 	var next := 0
 	var last := {}
@@ -144,8 +144,8 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 		Spectrum.virtual_clock = t
 		Spectrum.current.time = t
 		subs._process(_dt)
-		medium.advance(Spectrum.current, _dt, 1.0)
-		var w := medium._work
+		format.advance(Spectrum.current, _dt, 1.0)
+		var w := format._work
 		for ti in w.things.size():
 			var th: Dictionary = w.things[ti]
 			if not w._moved.has("t%d:pose" % ti):
@@ -187,19 +187,19 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 			await get_tree().process_frame
 	jumps.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
 	var runs := {}
-	for r in medium._work.runs:
-		runs[String((medium._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = Vector2(float(r["t0"]), float(r["t1"]))
+	for r in format._work.runs:
+		runs[String((format._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = Vector2(float(r["t0"]), float(r["t1"]))
 	var overlaps: Array = []
-	for ch in medium._work._chan:
-		var list: Array = medium._work._chan[ch]
+	for ch in format._work._chan:
+		var list: Array = format._work._chan[ch]
 		for k in range(1, list.size()):
 			var p: Dictionary = list[k - 1]
 			var e: Dictionary = list[k]
 			if int(p["i"]) != int(e["i"]) and float(e["s0"]) < float(p["s1"]) - 0.01:
-				overlaps.append("%s: %s over %s by %.1f s" % [ch, String((medium._work.acts[int(e["i"])] as Dictionary)["name"]),
-					String((medium._work.acts[int(p["i"])] as Dictionary)["name"]), float(p["s1"]) - float(e["s0"])])
+				overlaps.append("%s: %s over %s by %.1f s" % [ch, String((format._work.acts[int(e["i"])] as Dictionary)["name"]),
+					String((format._work.acts[int(p["i"])] as Dictionary)["name"]), float(p["s1"]) - float(e["s0"])])
 	var out := {"label": "as the words arrived" if arriving else "known up front", "runs": runs, "jumps": jumps.slice(0, 12), "overlaps": overlaps,
-		"est_last": medium._est[medium._est.size() - 1] if not medium._est.is_empty() else 0.0}
+		"est_last": format._est[format._est.size() - 1] if not format._est.is_empty() else 0.0}
 	Director.hold(false)
 	Director.detach()
 	subs.queue_free()

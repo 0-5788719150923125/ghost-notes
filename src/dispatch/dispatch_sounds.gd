@@ -8,12 +8,12 @@ class_name DispatchSounds
 ##
 ## While the grid is down (`unpowered`) the receiver is dead: no hiss, no storm.
 ##
-## Played from the desk's own schedule ([method DispatchMedium.sound_plan]): a list of what sounds when (a one-shot at a
-## moment, or something that goes on from one moment to another), remade when the plan is. The medium plays it as its
+## Played from the desk's own schedule ([method DispatchFormat.sound_plan]): a list of what sounds when (a one-shot at a
+## moment, or something that goes on from one moment to another), remade when the plan is. The format plays it as its
 ## picture is drawn (live a frame at a time; in a render, the frames Movie Maker records, which records the sound too). A
 ## pure function of show time: begun again where the show jumped, what goes on picks up where it would be.
 ##
-## Synthesized, as the table's are ([WorkSounds], [Soundscape]; Farnell, "Designing Sound", 2010). The phone's tones are
+## Synthesized, as the table's are ([WorkSounds], [Soundscape]; Farnell, "Designing Sound", 2010), rung with [SynthVoices]. The phone's tones are
 ## the networks' own (DTMF's two tones a key; the ring the far end sends back, 400 and 450 Hz in pairs). The storms are
 ## Jupiter's as NASA's Radio JOVE describes them at 20.1 MHz: Io-B's S-bursts, short pops in clusters over the receiver's
 ## hiss; Io-A's L-bursts, long swells of noise. The jet is a moving source ([method _jet]): its whine and roar are heard
@@ -108,11 +108,12 @@ const CLIP := LOUD_MOST / SoundEffects.CEILING
 ## How far a thing is to one side before it is heard all the way there (meters), and how far to one side it ever goes.
 const PAN_REACH := 1.1
 const PAN := 0.55
-## The most sounds ringing at once.
+## The most sounds ringing at once ([SynthVoices]), and the seed of their noise until the show is begun somewhere ([method _restart]).
 const VOICES := 48
 const BURSTS := 32
+const SEED := 1
 
-var medium: Object = null        # a [DispatchMedium]: what sounds when ([method DispatchMedium.sound_plan])
+var format: Object = null        # a [DispatchFormat]: what sounds when ([method DispatchFormat.sound_plan])
 ## The sounds made from their marks' words, by key: each one's frames at [constant RATE] ([method SoundEffects.frames_of]), played
 ## by a plan's `clip` at [constant CLIP] times its `gain` (the sound's level). Handed whole, a new map each time.
 var clips := {}
@@ -123,28 +124,11 @@ var still := StillClock.new()    # whether the show stands still, by the machine
 ## How loud the receiver is - its hiss and its storms - over what it is made to be (the Environment card's, [method
 ## Surroundings.heard_of]): 0 silent.
 var receiver_share := 1.0
-var _rng := 1
-var _plan: Array = []            # the medium's sound plan, as of [member _plan_rev]
+var _plan: Array = []            # the format's sound plan, as of [member _plan_rev]
 var _plan_rev := -1
 var _lasting: Array = []         # ...the items of it that go on from one moment to another
 var _next := 0                   # the first one-shot of the plan not yet begun
-var _vw := PackedFloat32Array()  # the sines: each one's step, its glide, its level, its decay, its phase, its ears
-var _vg := PackedFloat32Array()
-var _va := PackedFloat32Array()
-var _vk := PackedFloat32Array()
-var _vph := PackedFloat32Array()
-var _vl := PackedFloat32Array()
-var _vr := PackedFloat32Array()
-var _nv := 0
-var _ba := PackedFloat32Array()  # the bursts: noise through a resonance
-var _bk := PackedFloat32Array()
-var _bf := PackedFloat32Array()
-var _bq := PackedFloat32Array()
-var _blo := PackedFloat32Array()
-var _bbd := PackedFloat32Array()
-var _bl := PackedFloat32Array()
-var _br := PackedFloat32Array()
-var _nb := 0
+var _kit: SynthVoices            # the sines and bursts ringing, and the noise
 var _hs := PackedFloat32Array([0.0, 0.0])   # the hiss's band
 var _ss := PackedFloat32Array([0.0, 0.0])   # the surf's band
 var _js := PackedFloat32Array([0.0, 0.0, 0.0])   # the jet's roar
@@ -154,23 +138,8 @@ var _ph := PackedFloat32Array([0, 0, 0, 0, 0, 0])   # the steady tones' phases: 
 
 
 func _init(m: Object = null) -> void:
-	medium = m
-	# one by one: a packed array put in an Array literal is a copy, and resizing it there resizes nothing
-	_vw.resize(VOICES)
-	_vg.resize(VOICES)
-	_va.resize(VOICES)
-	_vk.resize(VOICES)
-	_vph.resize(VOICES)
-	_vl.resize(VOICES)
-	_vr.resize(VOICES)
-	_ba.resize(BURSTS)
-	_bk.resize(BURSTS)
-	_bf.resize(BURSTS)
-	_bq.resize(BURSTS)
-	_blo.resize(BURSTS)
-	_bbd.resize(BURSTS)
-	_bl.resize(BURSTS)
-	_br.resize(BURSTS)
+	format = m
+	_kit = SynthVoices.new(RATE, VOICES, BURSTS, SEED, ears_of)
 
 
 ## The show at [param t]: the sound kept [constant LEAD] ahead of it in a player under [param host] (made the first
@@ -209,26 +178,25 @@ func stop() -> void:
 ## Begin again at show time [param t]: nothing ringing, the plan's one-shots from there.
 func _restart(t: float) -> void:
 	_at = t
-	_nv = 0
-	_nb = 0
+	_kit.reset()
 	_hs.fill(0.0)
 	_ss.fill(0.0)
 	_js.fill(0.0)
 	_jph = 0.0
 	_pop_slot = -1
-	_rng = 1 + absi(hash(int(t * 1000.0))) % 100000
+	_kit.rng = 1 + absi(hash(int(t * 1000.0))) % 100000
 	_take_plan(true)
 
 
-## The medium's plan, taken again when it changed; [param from_now] finds the first one-shot from [member _at].
+## The format's plan, taken again when it changed; [param from_now] finds the first one-shot from [member _at].
 func _take_plan(from_now := false) -> void:
-	if medium == null:
+	if format == null:
 		return
-	var rev := int(medium.call("sound_rev"))
+	var rev := int(format.call("sound_rev"))
 	if rev == _plan_rev and not from_now:
 		return
 	_plan_rev = rev
-	_plan = medium.call("sound_plan")
+	_plan = format.call("sound_plan")
 	# what lasts, apart: looked through every step, where the one-shots (a key a character) are walked once
 	_lasting = []
 	for it in _plan:
@@ -297,33 +265,12 @@ func _run(out: PackedVector2Array, i: int, m: int, t0: float) -> void:
 			si += 1
 		var l := 0.0
 		var r := 0.0
-		var v := 0
-		while v < _nv:
-			var s := _va[v] * sin(_vph[v])
-			l += s * _vl[v]
-			r += s * _vr[v]
-			_vph[v] += _vw[v]
-			_vw[v] *= _vg[v]
-			_va[v] *= _vk[v]
-			if _va[v] < 1e-5:
-				_nv -= 1
-				_drop_voice(v, _nv)
-				continue
-			v += 1
-		var b := 0
-		while b < _nb:
-			var x := _noise() * _ba[b]
-			_blo[b] += _bf[b] * _bbd[b]
-			_bbd[b] += _bf[b] * (x - _blo[b] - _bq[b] * _bbd[b])
-			l += _bbd[b] * _bl[b]
-			r += _bbd[b] * _br[b]
-			_ba[b] *= _bk[b]
-			if _ba[b] < 1e-5:
-				_nb -= 1
-				_drop_burst(b, _nb)
-				continue
-			b += 1
-		var hx := _noise() * hiss * receiver_share
+		# the sines and the bursts ([SynthVoices])
+		if _kit.nv > 0 or _kit.nb > 0:
+			_kit.mix()
+			l = _kit.left
+			r = _kit.right
+		var hx := _kit.noise() * hiss * receiver_share
 		_hs[0] += f_hs * _hs[1]
 		_hs[1] += f_hs * (hx - _hs[0] - 1.1 * _hs[1])
 		var rx := Vector2(0.62, 0.78)
@@ -379,90 +326,90 @@ func _run(out: PackedVector2Array, i: int, m: int, t0: float) -> void:
 
 ## One moment's sound, begun: `what` says which, `at` where on the desk it is.
 func _begin(d: Dictionary) -> void:
-	var ears := ears_of(d.get("at", Vector3.ZERO))
+	var ears := _kit.ears(d.get("at", Vector3.ZERO))
 	match String(d.get("what", "")):
 		"flip":
-			_burst(3200.0, 1.0, 0.006, 0.03, ears)
-			_burst(1400.0, 0.8, 0.012, 0.018, ears)
-			_sine(2900.0, 0.02, 0.006, ears)
+			_kit.burst(3200.0, 1.0, 0.006, 0.03, ears)
+			_kit.burst(1400.0, 0.8, 0.012, 0.018, ears)
+			_kit.sine(2900.0, 0.02, 0.006, ears)
 		"snap":
-			_burst(2200.0, 0.9, 0.008, 0.045, ears)
-			_burst(600.0, 0.9, 0.02, 0.02, ears)
-			_sine(1900.0, 0.025, 0.008, ears)
+			_kit.burst(2200.0, 0.9, 0.008, 0.045, ears)
+			_kit.burst(600.0, 0.9, 0.02, 0.02, ears)
+			_kit.sine(1900.0, 0.025, 0.008, ears)
 		"lay":
-			_sine(190.0, 0.04, 0.02, ears)
-			_burst(1700.0, 1.1, 0.01, 0.014, ears)
+			_kit.sine(190.0, 0.04, 0.02, ears)
+			_kit.burst(1700.0, 1.1, 0.01, 0.014, ears)
 		"key":
-			var a := lerpf(0.6, 1.0, _rand())
-			_burst(lerpf(2400.0, 3300.0, _rand()), 1.0, 0.005, 0.03 * a, ears)
-			_sine(lerpf(260.0, 340.0, _rand()), 0.03, 0.012 * a, ears)
+			var a := lerpf(0.6, 1.0, _kit.rand())
+			_kit.burst(lerpf(2400.0, 3300.0, _kit.rand()), 1.0, 0.005, 0.03 * a, ears)
+			_kit.sine(lerpf(260.0, 340.0, _kit.rand()), 0.03, 0.012 * a, ears)
 		"space":
-			_burst(1600.0, 1.0, 0.007, 0.026, ears)
-			_sine(210.0, 0.04, 0.016, ears)
+			_kit.burst(1600.0, 1.0, 0.007, 0.026, ears)
+			_kit.sine(210.0, 0.04, 0.016, ears)
 		"enter":
-			_burst(1900.0, 1.0, 0.008, 0.034, ears)
-			_sine(230.0, 0.05, 0.02, ears)
+			_kit.burst(1900.0, 1.0, 0.008, 0.034, ears)
+			_kit.sine(230.0, 0.05, 0.02, ears)
 		"dtmf":
 			var digit := int(d.get("digit", 5))
 			var row := clampi(digit / 3, 0, 3)
 			var col := digit % 3
 			for f in [float(DTMF_ROWS[row]), float(DTMF_COLS[col])]:
-				_sine(f, float(d.get("secs", DTMF_ON)) * 0.9, DTMF, Vector2(0.35, 0.94))
+				_kit.sine(f, float(d.get("secs", DTMF_ON)) * 0.9, DTMF, Vector2(0.35, 0.94))
 		"chime":
-			_sine(1318.5, 0.16, 0.022, ears)
-			_sine(1975.5, 0.32, 0.016, ears)
+			_kit.sine(1318.5, 0.16, 0.022, ears)
+			_kit.sine(1975.5, 0.32, 0.016, ears)
 		"pad":
-			_burst(3600.0, 0.9, 0.003, 0.012, ears)
-			_sine(1400.0, 0.05, 0.008, ears)
+			_kit.burst(3600.0, 0.9, 0.003, 0.012, ears)
+			_kit.sine(1400.0, 0.05, 0.008, ears)
 		"sent":
-			_sine(880.0, 0.14, 0.012, ears, pow(1.6, 1.0 / (0.12 * float(RATE))))
+			_kit.sine(880.0, 0.14, 0.012, ears, pow(1.6, 1.0 / (0.12 * float(RATE))))
 		"ping":
-			_sine(PING_HZ, PING_RING, PING, ears, pow(0.97, 1.0 / (PING_RING * float(RATE))))
-			_sine(PING_HZ * 2.01, PING_RING * 0.35, PING * 0.18, ears)
+			_kit.sine(PING_HZ, PING_RING, PING, ears, pow(0.97, 1.0 / (PING_RING * float(RATE))))
+			_kit.sine(PING_HZ * 2.01, PING_RING * 0.35, PING * 0.18, ears)
 		"echo":
-			_sine(PING_HZ * 0.995, PING_RING * 0.8, PING * 0.3, ears, pow(0.97, 1.0 / (PING_RING * float(RATE))))
+			_kit.sine(PING_HZ * 0.995, PING_RING * 0.8, PING * 0.3, ears, pow(0.97, 1.0 / (PING_RING * float(RATE))))
 		"tick":
-			_sine(PING_HZ * 1.5, 0.045, PING * 0.1, ears)
+			_kit.sine(PING_HZ * 1.5, 0.045, PING * 0.1, ears)
 		"alarm":
-			_sine(PING_HZ * 1.25, 0.09, PING * 0.32, ears)
+			_kit.sine(PING_HZ * 1.25, 0.09, PING * 0.32, ears)
 		"alarm_hi":
-			_sine(PING_HZ * 1.68, 0.09, PING * 0.32, ears)
+			_kit.sine(PING_HZ * 1.68, 0.09, PING * 0.32, ears)
 		"toggle":
-			_burst(4200.0, 0.7, 0.003, 0.05, ears)
-			_burst(2600.0, 0.9, 0.006, 0.03, ears)
-			_sine(1250.0, 0.06, 0.006, ears)
+			_kit.burst(4200.0, 0.7, 0.003, 0.05, ears)
+			_kit.burst(2600.0, 0.9, 0.006, 0.03, ears)
+			_kit.sine(1250.0, 0.06, 0.006, ears)
 		"thud":
-			_sine(150.0, 0.06, 0.035, ears)
-			_burst(1500.0, 1.2, 0.012, 0.02, ears)
-			_sine(2350.0, 0.09, 0.008, ears)
-			_sine(5200.0, 0.05, 0.003, ears)
+			_kit.sine(150.0, 0.06, 0.035, ears)
+			_kit.burst(1500.0, 1.2, 0.012, 0.02, ears)
+			_kit.sine(2350.0, 0.09, 0.008, ears)
+			_kit.sine(5200.0, 0.05, 0.003, ears)
 		"lift":
-			_burst(800.0, 1.4, 0.03, 0.006, ears)
+			_kit.burst(800.0, 1.4, 0.03, 0.006, ears)
 		"crt":
-			_sine(70.0, 0.12, 0.02, ears)
-			_burst(6000.0, 0.9, 0.04, 0.004, ears)
+			_kit.sine(70.0, 0.12, 0.02, ears)
+			_kit.burst(6000.0, 0.9, 0.04, 0.004, ears)
 		"breaker":
 			# the grid going: a breaker's thunk in the wall, the tubes' high whine falling away, a last tick of each glass
-			_burst(420.0, 1.3, 0.06, 0.05, ears)
-			_sine(52.0, 0.4, 0.05, ears)
-			_sine(7600.0, 0.7, 0.004, ears, pow(0.25, 1.0 / (0.7 * float(RATE))))
-			_burst(5200.0, 0.9, 0.03, 0.006, ears)
+			_kit.burst(420.0, 1.3, 0.06, 0.05, ears)
+			_kit.sine(52.0, 0.4, 0.05, ears)
+			_kit.sine(7600.0, 0.7, 0.004, ears, pow(0.25, 1.0 / (0.7 * float(RATE))))
+			_kit.burst(5200.0, 0.9, 0.03, 0.006, ears)
 		"power_on":
 			# the grid back: the breaker thrown, a tube's degauss thrum
-			_burst(2400.0, 0.9, 0.006, 0.03, ears)
-			_sine(50.0, 0.6, 0.035, ears)
-			_burst(160.0, 1.6, 0.35, 0.02, ears)
+			_kit.burst(2400.0, 0.9, 0.006, 0.03, ears)
+			_kit.sine(50.0, 0.6, 0.035, ears)
+			_kit.burst(160.0, 1.6, 0.35, 0.02, ears)
 		"click":
-			_burst(3000.0, 1.0, 0.004, 0.02, ears)
+			_kit.burst(3000.0, 1.0, 0.004, 0.02, ears)
 		"detent":
-			_burst(3800.0, 0.9, 0.0025, 0.016, ears)
-			_sine(1700.0, 0.012, 0.004, ears)
+			_kit.burst(3800.0, 0.9, 0.0025, 0.016, ears)
+			_kit.sine(1700.0, 0.012, 0.004, ears)
 		"lamp":
-			_burst(2600.0, 0.8, 0.005, 0.034, ears)
-			_burst(900.0, 0.9, 0.012, 0.012, ears)
-			_sine(1500.0, 0.02, 0.004, ears)
+			_kit.burst(2600.0, 0.8, 0.005, 0.034, ears)
+			_kit.burst(900.0, 0.9, 0.012, 0.012, ears)
+			_kit.sine(1500.0, 0.02, 0.004, ears)
 		"tear":
-			_burst(2600.0, 1.4, 0.15, 0.01, ears)
+			_kit.burst(2600.0, 1.4, 0.15, 0.01, ears)
 
 
 # --- what goes on ----------------------------------------------------------------------------------------------------
@@ -472,7 +419,7 @@ func _storm(d: Dictionary, u: float, f_ss: float, level: float) -> float:
 	var kind := String(d.get("storm", "popcorn"))
 	var seed := int(d.get("seed", 0))
 	if kind == "surf":
-		var x := _noise() * SURF * level
+		var x := _kit.noise() * SURF * level
 		_ss[0] += f_ss * _ss[1]
 		_ss[1] += f_ss * (x - _ss[0] - 0.7 * _ss[1])
 		return float(_ss[1]) * 1.6 + x * 0.25
@@ -483,12 +430,12 @@ func _storm(d: Dictionary, u: float, f_ss: float, level: float) -> float:
 		var p := POP_RATE * POP_SLOT * level
 		if hash01(seed, slot) < p:
 			var a := POP * lerpf(0.3, 1.0, hash01(seed + 7, slot)) * receiver_share
-			_burst(lerpf(900.0, 3200.0, hash01(seed + 11, slot)), 0.6, POP_LEN, a, Vector2(0.62, 0.78))
+			_kit.burst(lerpf(900.0, 3200.0, hash01(seed + 11, slot)), 0.6, POP_LEN, a, Vector2(0.62, 0.78))
 	return 0.0
 
 
 ## How open the receiver is [param u] seconds into [param d], a stretch of it in the desk's plan (`{t, t1, storm, seed,
-## under}`, [method DispatchMedium._build_receiver]): its storm's level, brought down to [constant UNDER] where a voice is
+## under}`, [method DispatchFormat._build_receiver]): its storm's level, brought down to [constant UNDER] where a voice is
 ## said over it (`under`, `[from, to]` in seconds into it). A pure function of them; the sound and the needle both follow.
 static func receiver_level(d: Dictionary, u: float) -> float:
 	var lv := storm_level(String(d.get("storm", "popcorn")), u, int(d.get("seed", 0)), float(d["t1"]) - float(d["t"]))
@@ -556,7 +503,7 @@ const RX := 0.7
 ## at [param rate] up to show time [param t], mono: the same filters (made for [param rate]), the same levels, Io-B's pops in
 ## the very slots and sizes [method _storm] begins them, a noise of its own; at [param share] of its level ([member
 ## receiver_share]), silent where not [param powered]. [param open]: the receiver's stretches ([method
-## DispatchMedium._build_receiver]). A pure function of them.
+## DispatchFormat._build_receiver]). A pure function of them.
 static func receiver_wave(open: Array, t: float, n: int, rate: int, share: float, powered: bool) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(maxi(n, 0))
@@ -678,8 +625,8 @@ func _buzz(d: Dictionary, u: float) -> float:
 	if not on:
 		return 0.0
 	var hum := sin(_ph[2]) + 0.45 * sin(_ph[2] * 2.0) + 0.25 * sin(_ph[2] * 3.0)
-	if _rand() < RATTLE / float(RATE):
-		_burst(lerpf(2000.0, 3600.0, _rand()), 0.8, 0.004, BUZZ * 0.8, d.get("ears", Vector2(0.7071, 0.7071)))
+	if _kit.rand() < RATTLE / float(RATE):
+		_kit.burst(lerpf(2000.0, 3600.0, _kit.rand()), 0.8, 0.004, BUZZ * 0.8, d.get("ears", Vector2(0.7071, 0.7071)))
 	return hum * BUZZ * 0.35
 
 
@@ -703,9 +650,9 @@ func _printing(d: Dictionary, u: float) -> float:
 		var ch := int(floor(w * 60.0))
 		var gate := 1.0 if hash01(k * 131 + 7, ch) < 0.8 else 0.0
 		var sq := signf(sin(_ph[3])) * 0.6 + sin(_ph[3] * 2.0) * 0.3
-		s += sq * SCREECH * gate + _noise() * SCREECH * 0.25 * gate
+		s += sq * SCREECH * gate + _kit.noise() * SCREECH * 0.25 * gate
 	elif w < 0.84:
-		_burst(320.0, 1.2, 0.02, 0.02, Vector2(0.9, 0.42))
+		_kit.burst(320.0, 1.2, 0.02, 0.02, Vector2(0.9, 0.42))
 	return s
 
 
@@ -731,7 +678,7 @@ func _jet(d: Dictionary, u: float) -> Vector2:
 	var whine := sin(_jph) + 0.4 * sin(_jph * 2.02) + 0.2 * sin(_jph * 0.5)
 	var dark := clampf(near, 0.12, 1.0)
 	var a := 1.0 - exp(-TAU * (400.0 + 2600.0 * dark) / float(RATE))
-	_js[0] += a * (_noise() - _js[0])
+	_js[0] += a * (_kit.noise() - _js[0])
 	_js[1] += a * (_js[0] - _js[1])
 	var roar := _js[1] * 2.2
 	var s := (whine * 0.22 * dark + roar) * amp
@@ -754,71 +701,12 @@ static func jet_pitch(u: float) -> float:
 
 # --- the parts ---------------------------------------------------------------------------------------------------------
 
-func _sine(f: float, decay: float, amp: float, ears: Vector2, glide := 1.0) -> void:
-	if _nv >= VOICES:
-		return
-	_vw[_nv] = TAU * f / float(RATE)
-	_vg[_nv] = glide
-	_va[_nv] = amp
-	_vk[_nv] = exp(-1.0 / (maxf(decay, 1e-3) * float(RATE)))
-	_vph[_nv] = 0.0
-	_vl[_nv] = ears.x
-	_vr[_nv] = ears.y
-	_nv += 1
-
-
-func _burst(fc: float, q: float, decay: float, amp: float, ears: Vector2) -> void:
-	if _nb >= BURSTS:
-		return
-	_ba[_nb] = amp
-	_bk[_nb] = exp(-1.0 / (maxf(decay, 1e-3) * float(RATE)))
-	_bf[_nb] = 2.0 * sin(PI * minf(fc, float(RATE) / 6.5) / float(RATE))
-	_bq[_nb] = q
-	_blo[_nb] = 0.0
-	_bbd[_nb] = 0.0
-	_bl[_nb] = ears.x
-	_br[_nb] = ears.y
-	_nb += 1
-
-
-func _drop_voice(v: int, last: int) -> void:
-	_vw[v] = _vw[last]
-	_vg[v] = _vg[last]
-	_va[v] = _va[last]
-	_vk[v] = _vk[last]
-	_vph[v] = _vph[last]
-	_vl[v] = _vl[last]
-	_vr[v] = _vr[last]
-
-
-func _drop_burst(b: int, last: int) -> void:
-	_ba[b] = _ba[last]
-	_bk[b] = _bk[last]
-	_bf[b] = _bf[last]
-	_bq[b] = _bq[last]
-	_blo[b] = _blo[last]
-	_bbd[b] = _bbd[last]
-	_bl[b] = _bl[last]
-	_br[b] = _br[last]
-
-
 ## The two ears' gains for something at [param at] on the desk (meters, x across from the chair): to the side it is on,
 ## at equal power.
 static func ears_of(at: Vector3) -> Vector2:
-	var p := clampf(at.x / PAN_REACH, -1.0, 1.0) * PAN
-	var a := (p + 1.0) * PI * 0.25
-	return Vector2(cos(a), sin(a))
+	return SynthVoices.equal_power(at.x, PAN_REACH, PAN)
 
 
 ## A number in [0, 1) from [param seed] and [param k], the same every time.
 static func hash01(seed: int, k: int) -> float:
 	return float(absi(hash([seed, k])) % 100003) / 100003.0
-
-
-func _rand() -> float:
-	_rng = (_rng * 1103515245 + 12345) & 0x7FFFFFFF
-	return float(_rng) / float(0x7FFFFFFF)
-
-
-func _noise() -> float:
-	return _rand() * 2.0 - 1.0

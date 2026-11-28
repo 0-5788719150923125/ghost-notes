@@ -62,7 +62,7 @@ and "orders of magnitude" is what people report for loops that never call the en
 
 ### A playing table (`episode_bake_probe --profile=150`, 732687 on a copy)
 
-The work costs 1.76 ms a frame, the whole medium 2.19 ms; played live for 300 s, 2.68 ms a frame and none over 22. The
+The work costs 1.76 ms a frame, the whole format 2.19 ms; played live for 300 s, 2.68 ms a frame and none over 22. The
 table stood in 21 s (28 to 31 s in the app's own log). The app's log has its playing frames at 25 to 26 ms, right on the
 governor's line (24 ms). That is not the table: its stage takes the card 6.2 ms at 1920 x 1080. Something was waited
 for (the card or the processor shared) and the governor hunted over it.

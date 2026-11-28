@@ -67,7 +67,7 @@ static func parse(body: String, changed := {}) -> Dictionary:
 		for m in mark.search_all(line):
 			var before := line.substr(at, m.get_start() - at)
 			out += before
-			spoken.append_array(words_of(before))
+			spoken.append_array(HeadMarks.words_of(before))
 			at = m.get_end()
 			var words := m.get_string(3)
 			if m.get_string(1) == "/":
@@ -89,7 +89,7 @@ static func parse(body: String, changed := {}) -> Dictionary:
 				out += " <!-- action-hold: %s --> " % String.num(float(act["secs"]) + AFTER, 2)
 		var rest := line.substr(at)
 		out += rest
-		spoken.append_array(words_of(rest))
+		spoken.append_array(HeadMarks.words_of(rest))
 		speak.append(out)
 	var stray := hands_and_ends(acts, closes)
 	return {"acts": acts, "spoken": spoken, "speakable": "\n".join(speak), "unknown": unknown, "stray": stray}
@@ -282,20 +282,6 @@ static func _take(act: Dictionary, p: String, _verb: String) -> bool:
 	return false
 
 
-## A stretch of words as the voice says them, normalized: comments out, a delivery's braces out, a word said a way said as itself.
-static func words_of(text: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	var plain := Manuscript._rx(Manuscript.COMMENT).sub(text, " ", true)
-	plain = _rx("\\{[^}]*\\}").sub(plain, "", true)
-	plain = plain.replace("[", "").replace("]", "")
-	for w in plain.split(" ", false):
-		for piece in String(w).split("\n", false):
-			var n := TabletScript.norm(piece)
-			if not n.is_empty():
-				out.append(n)
-	return out
-
-
 ## Each spoken word's moment as a steady voice would say it (s from the top): what a reading started part way is placed by
 ## before the voice has said those words. [param pace] words a second.
 static func word_starts(parsed: Dictionary, pace := 2.3) -> PackedFloat32Array:
@@ -328,8 +314,8 @@ static func rehearsal(parsed: Dictionary, word := 0.38, pause := 0.4, lead := 1.
 				t += float(m.get_string(1))
 			elif m.get_string().contains("hesitation"):
 				t += float(m.get_string(2)) if not m.get_string(2).is_empty() else 1.0
-			elif not m.get_string().begins_with("<!--") and not words_of(m.get_string()).is_empty():
-				for _w in words_of(m.get_string()):
+			elif not m.get_string().begins_with("<!--") and not HeadMarks.words_of(m.get_string()).is_empty():
+				for _w in HeadMarks.words_of(m.get_string()):
 					if out.size() < spoken.size():
 						out.append({"text": spoken[out.size()], "t0": t, "t1": t + word * 0.9, "sentence": 0})
 					t += word

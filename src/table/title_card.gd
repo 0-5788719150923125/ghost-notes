@@ -3,7 +3,7 @@ class_name TitleCard
 
 ## TitleCard - the channel's name over the picture while the intro holds, and its byline under it
 ## ("with Pen & Ink"), on a soft shade with a halo round every letter, so it reads over whatever is
-## behind it. Used by the card table ([TableMedium]) and the desk ([DeskMedium]); the medium says when
+## behind it. Used by the card table ([TableFormat]) and the desk ([DeskFormat]); the format says when
 ## it shows (`alpha`) and in what faces.
 
 ## A shade behind the type, at its middle (it fades to nothing above and below), and the halo round
@@ -20,7 +20,7 @@ var italic: Font = null
 var alpha := 0.0
 ## The name's color: the set dresser's, chosen to stand out from this table ([method CardTable.title_ink]).
 var ink := CardTable.color(CardTable.TITLE_INK)
-## How far the Look's fisheye bows the picture ([method ShowFeed.fisheye], handed by the medium): the card is laid where
+## How far the Look's fisheye bows the picture ([method ShowFeed.fisheye], handed by the format): the card is laid where
 ## the lens puts it back straight, as type over the picture is, never bent with it.
 var fisheye := 0.0
 const STRAIGHT := "res://shaders/fisheye_straight.gdshader"

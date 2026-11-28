@@ -50,10 +50,10 @@ func _initialize() -> void:
 	_ok(not prod.write_script("Words first.\n\n" + edited).is_empty(), "the control: words before the first mark are refused")
 	# Asked again with a note (next/editing.md step 9): the author's note goes on that step's prompt alone
 	prod.asked = {"say:1": "Say it in half the words."}
-	var p1 := prod._asked("say:1", "THE PROMPT")
+	var p1 := prod._with_asked("say:1", "THE PROMPT")
 	_ok(p1.begins_with("THE PROMPT") and p1.contains("Say it in half the words.") and p1.contains("ASKS FOR IT AGAIN"),
 		"a step asked again with a note carries it on its own prompt")
-	_ok(prod._asked("say:2", "THE PROMPT") == "THE PROMPT", "the control: another step's prompt is as it was")
+	_ok(prod._with_asked("say:2", "THE PROMPT") == "THE PROMPT", "the control: another step's prompt is as it was")
 	# Begun by hand (next/editing.md step 8): every part made by a hand and kept, the pictures it has not got waiting for one -
 	# Generate passes them by; the control a ⟳ asking for one, which it does not
 	var hand := TableEpisode.open("whole-show", 6)

@@ -3,7 +3,7 @@ class_name NoteStoryboard
 
 ## NoteStoryboard - a note's storyboard: the show written down, kept in the note's own folder as JSON ([constant FILE])
 ## and edited in the [StoryboardEditor] that opens from beside Play ([method Transport.offer_timeline]). A panel whose
-## note has a Medium holds one; it offers the timeline while the format shown plays scenes ([method plays_scenes]).
+## note has a Format holds one; it offers the timeline while the format shown plays scenes ([method plays_scenes]).
 ## Nothing is attached for it.
 ##
 ## Nothing written, the seed chooses: the editor shows what the seed is about to play, grayed ([method
@@ -76,7 +76,7 @@ static func write(dir: String, data: Dictionary) -> String:
 
 ## Does the format [param fmt] play scenes, which a storyboard orders? Auto draws what Full frame does.
 static func plays_scenes(fmt: String) -> bool:
-	return fmt == "auto" or Medium.uses(fmt, "scenes")
+	return fmt == "auto" or Format.uses(fmt, "scenes")
 
 
 func _ready() -> void:
@@ -84,15 +84,15 @@ func _ready() -> void:
 	_data = r["data"]
 	if not bool(r["ok"]):
 		_say_fault(String(r["error"]))
-	Director.medium_changed.connect(_offer)
+	Director.format_changed.connect(_offer)
 	_offer()
 
 
 func _exit_tree() -> void:
 	close_editor()
 	Transport.withdraw_timeline(self)
-	if Director.medium_changed.is_connected(_offer):
-		Director.medium_changed.disconnect(_offer)
+	if Director.format_changed.is_connected(_offer):
+		Director.format_changed.disconnect(_offer)
 
 
 func _folder() -> String:
@@ -103,7 +103,7 @@ func _folder() -> String:
 func _offer() -> void:
 	if not is_inside_tree():
 		return
-	if not plays_scenes(Director.resolved_medium()):
+	if not plays_scenes(Director.resolved_format()):
 		Transport.withdraw_timeline(self)
 		close_editor()
 		return

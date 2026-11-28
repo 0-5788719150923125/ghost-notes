@@ -14,7 +14,7 @@ extends SceneTree
 ## - the waterfall: each row laid one image row above the one before, round the ring, in the palette's colors; full from its
 ##   first frame; run on, the rows made stay; a jump makes the rows before it again, a voice heard there with them (the
 ##   control: a screen that never heard it has none there);
-## - the SDR's own make has the screen the medium draws on, at the screen's proportions.
+## - the SDR's own make has the screen the format draws on, at the screen's proportions.
 ##
 ## Run: godot --headless --path . --script tests/dispatch/dispatch_spectrum_check.gd
 

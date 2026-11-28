@@ -113,7 +113,7 @@ var _cast_timer: Timer         # re-derives the tabs once typing pauses
 var _syncing := false          # writing controls from a slot must not re-plan
 var _repace_timer: Timer       # one re-plan per slider gesture, not one per pixel
 
-## The ink: which pen this voice writes in, where the medium writes by hand (the Notebook).
+## The ink: which pen this voice writes in, where the format writes by hand (the Notebook).
 ## Not a sound, so changing it restarts nothing; it reaches the page at the next Play.
 var _ink_pick: OptionButton
 var _ink_raw := ""               # the slot's ink as stored, kept when it is a hex the list lacks
@@ -665,8 +665,8 @@ func _build_ink_row(box: VBoxContainer) -> void:
 		capture_slot()
 		voice_edited())
 	row.add_child(_ink_pick)
-		# Only where the medium inks a voice's words (the Notebook's `ink`); a Letter is written in its pens' inks.
-	(panel._medium_rows.get_or_add("ink", []) as Array).append(row)
+		# Only where the format inks a voice's words (the Notebook's `ink`); a Letter is written in its pens' inks.
+	(panel._format_rows.get_or_add("ink", []) as Array).append(row)
 
 
 ## A voice/delivery slider. Every slider in this panel carries a `tip`. [param voice]: a dial of who speaks and how (a

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Gate for what a seek costs the dispatch desk ([DispatchMedium]): a seek starts the reading again part way and hands the
+## Gate for what a seek costs the dispatch desk ([DispatchFormat]): a seek starts the reading again part way and hands the
 ## desk the same note, and every sentence that lands after it makes the desk's plan again. It holds:
 ##
 ## - a reading started inside a walk sounds its own sweeps only: the radar ticks once a sweep from where the leg began,
@@ -10,7 +10,7 @@ extends SceneTree
 ## - the same note handed again is read once: what was read of it is the one object, each glass's words still on its
 ##   block and each picture's move its span's (the control: other words are read anew);
 ## - more of the reading heard far ahead of the playhead leaves the plan as it stands, and it is made again once the
-##   reading comes within [constant DispatchMedium.PLAN_AHEAD] of what it knows (the control: a gate's and a render's
+##   reading comes within [constant DispatchFormat.PLAN_AHEAD] of what it knows (the control: a gate's and a render's
 ##   desk makes it at once);
 ## - the same picture files handed again stay up as they are (the controls: another file, and the same one written
 ##   again, are decoded anew);
@@ -44,7 +44,7 @@ func _run() -> void:
 	st.size = Vector2i(320, 180)
 	st.own_world_3d = true
 	root.add_child(st)
-	var md := DispatchMedium.new()
+	var md := DispatchFormat.new()
 	md.feed = ShowFeed.new()
 	md.mount(st)
 	# a reading started inside the walk: after he sets off, before the ping he arrives with
@@ -75,7 +75,7 @@ func _run() -> void:
 	var early := ticks.filter(func(x: Dictionary) -> bool: return float(x["t"]) < 0.0).size()
 	var own := md.passes(0.0, t_ping).size()
 	var every := md.passes(began, t_ping).size() if began < INF else 0
-	_ok(md._follower.start_si == k and set_off >= 0 and int(md._actions[set_off]["after"]) < k and t_ping > 2.0 * DispatchMedium.SWEEP
+	_ok(md._follower.start_si == k and set_off >= 0 and int(md._actions[set_off]["after"]) < k and t_ping > 2.0 * DispatchFormat.SWEEP
 			and t_ping < INF and began < -1000.0,
 		"the reading starts inside the walk: he set off before it, far in the past, and arrives in it (leg from %.0f s, ping at %.1f s)" % [began, t_ping])
 	_ok(early == 0 and ticks.size() == own and own >= 1 and every > 1000,
@@ -106,19 +106,19 @@ func _run() -> void:
 	md.take_words(some)
 	var first_made := md._sound_rev
 	var room_known: float = md._known_to
-	DispatchMedium.away_in_tests = true
-	md._now = room_known - DispatchMedium.PLAN_AHEAD - 5.0
+	DispatchFormat.away_in_tests = true
+	md._now = room_known - DispatchFormat.PLAN_AHEAD - 5.0
 	md.take_words(words)
 	var stood := md._sound_rev == first_made and md._built_n == some.size()
-	md._now = room_known - DispatchMedium.PLAN_AHEAD + 1.0
+	md._now = room_known - DispatchFormat.PLAN_AHEAD + 1.0
 	md.take_words(words)
 	var near := md._sound_rev > first_made and md._built_n == words.size()
-	DispatchMedium.away_in_tests = false
+	DispatchFormat.away_in_tests = false
 	md.load_note(BODY + "\n", {"seed": 3})
 	md._now = 0.0
 	md.take_words(some)
 	var gate_made := md._sound_rev
-	md._now = room_known - DispatchMedium.PLAN_AHEAD - 5.0
+	md._now = room_known - DispatchFormat.PLAN_AHEAD - 5.0
 	md.take_words(words)
 	_ok(room_known > 0.0 and room_known < INF and stood and near and md._sound_rev > gate_made and md._built_n == words.size(),
 		"more heard far ahead leaves the plan as it stands, and it is made again as the reading nears what it knows (stood %s, made again %s; the control, a gate's desk, makes it at once %s)"
@@ -192,7 +192,7 @@ func _picture(path: String, color: Color) -> void:
 
 
 ## The desk's intro look now: its focus pull (1 sharp), the name's alpha and how black it is.
-func _intro_look(md: DispatchMedium) -> Vector3:
+func _intro_look(md: DispatchFormat) -> Vector3:
 	var op := md._opening()
 	var style := ShowOpening.style_of(md.feed.opening, md._midway)
 	return Vector3(md._pull(md._now, op), ShowOpening.title_alpha(style, md._now, op, md._built_n > 0), md.fade_at(md._now))

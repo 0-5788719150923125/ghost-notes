@@ -3,18 +3,18 @@ extends SceneTree
 ## A part a show mounts is played by the time it is handed:
 ##   godot --headless --path . --script tests/scene_kit/feed_clock_check.gd
 ##
-## A scene, a medium and the table read the show's clock and the music's signature from their `feed` ([ShowFeed]),
+## A scene, a format and the table read the show's clock and the music's signature from their `feed` ([ShowFeed]),
 ## never off the audio engine, so a show whose time is not a song's (a preview a timeline scrubs, a live show its
 ## agents conduct) plays them by answering the feed. `docs.py --check` holds the names (HANDED); this holds the
-## behavior, on one medium and one scene:
+## behavior, on one format and one scene:
 ##
 ## - The tablet fades in over its first 1.2 s of show time. Handed 0.6 s, it is half up - with the session clock
-##   wound to 100 s, where a medium that read it would be fully up.
+##   wound to 100 s, where a format that read it would be fully up.
 ## - A scene's tonal color is the signature's chroma on the color wheel ([method GhostScene.chroma_hue]). Handed a
 ##   signature that is all E, its hue is E's (4/12).
 ##
-## Controls: the same medium handed 0 s is dark, and a scene handed nothing has no hue. A check that never finished
-## fails: the parts are loaded by path once the autoloads exist (a medium that named one would otherwise fail to
+## Controls: the same format handed 0 s is dark, and a scene handed nothing has no hue. A check that never finished
+## fails: the parts are loaded by path once the autoloads exist (a format that named one would otherwise fail to
 ## compile and leave nothing to fail it), and each check counts itself done.
 
 class PinnedFeed extends ShowFeed:
@@ -44,8 +44,8 @@ func _run() -> void:
 		_fails.append("no Spectrum autoload - the clock this gate winds away is missing")
 	else:
 		spectrum.get("current").set("time", 100.0)
-	_check_medium(0.6, 0.5, "handed 0.6 s")
-	_check_medium(0.0, 0.0, "control: handed 0 s")
+	_check_format(0.6, 0.5, "handed 0.6 s")
+	_check_format(0.0, 0.0, "control: handed 0 s")
 	_check_scene()
 	if _done != 3:
 		_fails.append("%d of 3 checks finished - a part failed to load or run (read the errors above)" % _done)
@@ -55,13 +55,13 @@ func _run() -> void:
 	quit(0 if _fails.is_empty() else 1)
 
 
-func _check_medium(t: float, want: float, what: String) -> void:
+func _check_format(t: float, want: float, what: String) -> void:
 	var feed := PinnedFeed.new()
 	feed.t = t
 	root.add_child(feed)
 	var st := SubViewport.new()
 	root.add_child(st)
-	var tablet: Node = load("res://src/media/tablet.gd").new()
+	var tablet: Node = load("res://src/formats/tablet.gd").new()
 	tablet.feed = feed
 	tablet.mount(st)
 	tablet.advance(null, 1.0 / 60.0, 1.0)

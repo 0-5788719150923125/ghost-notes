@@ -39,7 +39,7 @@ const BEHAVIORS := {
 var render_kind := "canvas"
 
 ## What this scene reads of the show ([ShowFeed]): handed by whoever mounts it (the [Director]); the show that is up
-## for a scene nobody handed one (a gate, a medium's placeholder). A scene reads the show here, never by the Director's name.
+## for a scene nobody handed one (a gate, a format's placeholder). A scene reads the show here, never by the Director's name.
 var feed: ShowFeed = ShowFeed.playing()
 
 ## The typed definition for this instance.

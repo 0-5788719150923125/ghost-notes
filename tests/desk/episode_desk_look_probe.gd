@@ -101,9 +101,9 @@ func _run() -> void:
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
 	Director.detach()
-	var medium: Medium = Medium.make("desk")
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	var format: Format = Format.make("desk")
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	var rows := {}
 	if _things is Array:
@@ -111,12 +111,12 @@ func _run() -> void:
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	var opens := _sentence_starts(words)
 	subs.words = words if _live < 0.0 else _arrived(words, opens, 0.0)
-	subs.document = {"source": source, "table": pay, "medium": rows, "environment": {"elements": [{"kind": "light", "preset": _light}] if not _light.is_empty() else []}, "title": "Theorem-Grooving", "byline": "with Pen & Ink"}
+	subs.document = {"source": source, "table": pay, "format": rows, "environment": {"elements": [{"kind": "light", "preset": _light}] if not _light.is_empty() else []}, "title": "Theorem-Grooving", "byline": "with Pen & Ink"}
 	add_child(subs)
-	if medium.bind_captions(subs):
+	if format.bind_captions(subs):
 		subs.overlay_hidden = true
 	var end := float((words.back() as Dictionary)["t1"]) + 8.0
-	var desk := medium as EpisodeDesk
+	var desk := format as EpisodeDesk
 	desk.advance(Spectrum.current, DT, 1.0)
 	for i in desk._actions.size():
 		var a: Dictionary = desk._actions[i]
@@ -149,7 +149,7 @@ func _run() -> void:
 			Spectrum.current.time = t
 			if _live >= 0.0:
 				subs.words = _arrived(words, opens, t)
-			medium.advance(Spectrum.current, DT, 1.0)
+			format.advance(Spectrum.current, DT, 1.0)
 			if float(want) - t < 1.5 or int(round(t / DT)) % 300 == 0:
 				await get_tree().process_frame
 		await get_tree().process_frame

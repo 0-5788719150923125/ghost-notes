@@ -481,7 +481,7 @@ func can_queue(step: String) -> bool:
 
 
 ## [param prompt] for [param step], with the author's note where it was asked again with one ([member asked]).
-func _asked(step: String, prompt: String) -> String:
+func _with_asked(step: String, prompt: String) -> String:
 	return prompt if not asked.has(step) else prompt + "\n\n" + Rules.say("table/show.asked", {"note": String(asked[step])})
 
 
@@ -762,7 +762,7 @@ func _submit_text(step: String, p: Dictionary, tier: String, extra: Dictionary =
 		return
 	var job := {"kind": "text", "backend": String(spec.get("writer", "claude")),
 		"tier": tier, "dir": episode.job_dir(step), "system": with_direction(String(p["system"])),
-		"prompt": _asked(step, String(p["prompt"])), "images": p.get("images", []), "label": "table %s" % step,
+		"prompt": _with_asked(step, String(p["prompt"])), "images": p.get("images", []), "label": "table %s" % step,
 		"model": String(spec.get("writer_model", "")), "effort": String(spec.get("writer_effort", ""))}
 	job.merge(extra, true)
 	var t: Dictionary = _tools.get(step, {})
@@ -790,7 +790,7 @@ func _submit_image(step: String, prompt: String, refs: Array, target := "") -> v
 	# (the painter writes its picture straight over the one there: that one a version back first)
 	episode.keep_version(step)
 	var id := AgentJobs.submit({"kind": "image", "backend": String(spec.get("painter", "codex")),
-		"dir": episode.job_dir(step), "prompt": _asked(step, prompt), "refs": refs,
+		"dir": episode.job_dir(step), "prompt": _with_asked(step, prompt), "refs": refs,
 		"target": episode.file_of(step) if target.is_empty() else target, "label": "table %s" % step,
 		"model": String(spec.get("painter_model", "")), "effort": String(spec.get("painter_effort", ""))})
 	if id.is_empty():
@@ -924,7 +924,7 @@ func _make_draw() -> String:
 			c["righted"] = true
 		cards.append(c)
 	# ...and, of a box, the cards it left in: what the table prints the cards nobody drew as
-	# (TableMedium._left_in). The table's alone - no writer is handed a card that was not drawn.
+	# (TableFormat._left_in). The table's alone - no writer is handed a card that was not drawn.
 	var left: Array = []
 	if String(CardTable.staging_of(plan)["source"]) == "box":
 		for c in deck.slice(n):
@@ -3029,18 +3029,18 @@ func _land_plan(text: String) -> String:
 	plan["inventory"] = {"count": inventory.size(), "printings": printings}
 	plan["seed"] = episode.seed
 	plan["dice"] = TablePrompts.dice(episode.seed)
-	_land_medium(plan)
+	_land_format(plan)
 	var bad := _land_problem(plan)
 	if not bad.is_empty():
 		return bad
 	return episode.write_json("plan", plan)
 
 
-## What [param plan] is shown in, as the note's Medium card says now (the spec's `medium`): the episode keeps it ([method
-## TableEpisode.medium]), so a show moved to another medium keeps every episode made before as it was made.
-func _land_medium(plan: Dictionary) -> void:
-	var shown := String(spec.get("medium", "table"))
-	plan["medium"] = shown if Medium.mode_of(shown) == "table" else "table"
+## What [param plan] is shown in, as the note's Format card says now (the spec's `format`): the episode keeps it ([method
+## TableEpisode.format]), so a show moved to another format keeps every episode made before as it was made.
+func _land_format(plan: Dictionary) -> void:
+	var shown := String(spec.get("format", "table"))
+	plan["format"] = shown if Format.mode_of(shown) == "table" else "table"
 
 
 ## The plan of a show that draws no cards, as it lands: its beats (`beats`) kept as the spread's positions -
@@ -3088,7 +3088,7 @@ func _land_beats(plan: Dictionary) -> String:
 	plan["inventory"] = {"count": 0, "printings": {}}
 	plan["seed"] = episode.seed
 	plan["dice"] = TablePrompts.dice(episode.seed)
-	_land_medium(plan)
+	_land_format(plan)
 	var bad := _land_problem(plan)
 	if not bad.is_empty():
 		return bad
@@ -3487,11 +3487,11 @@ func _land_table(text: String) -> String:
 	return episode.write_json("table", d)
 
 
-## What the script of the format the episode is shown in answers to [param what], called with [param args] - its Medium row's `script`, asked by path, as
+## What the script of the format the episode is shown in answers to [param what], called with [param args] - its Format row's `script`, asked by path, as
 ## [EpisodeWalk] asks for `voiced` (a desk's table, the studio's marks and what its reader is told of them) - null where it
 ## answers nothing.
 func _format_answer(what: String, args: Array = []) -> Variant:
-	var path := String(Registry.field(Medium.REGISTRY, episode.medium(), "script", ""))
+	var path := String(Registry.field(Format.REGISTRY, episode.format(), "script", ""))
 	var script: GDScript = load(path) as GDScript if not path.is_empty() else null
 	return script.callv(what, args) if script != null and script.has_method(what) else null
 

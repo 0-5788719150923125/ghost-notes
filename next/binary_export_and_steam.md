@@ -168,11 +168,11 @@ The AI CLIs (claude, codex, grok, aws) are the user's own installs, not fetched.
 
 | Voice | Dataset | License | Training |
 |---|---|---|---|
-| en_US-ljspeech-medium | LJ Speech | public domain | from scratch |
+| en_US-ljspeech-format | LJ Speech | public domain | from scratch |
 | en_US-libritts-high | LibriTTS (openslr 60) | CC BY 4.0 - credit Google LLC | from scratch |
-| en_US-kristin-medium | LibriVox | public domain | from scratch |
-| en_US-norman-medium | LibriVox | public domain | from scratch |
-| en_US-john-medium | LibriVox | public domain | fine-tuned from kristin |
+| en_US-kristin-format | LibriVox | public domain | from scratch |
+| en_US-norman-format | LibriVox | public domain | from scratch |
+| en_US-john-format | LibriVox | public domain | fine-tuned from kristin |
 
 Excluded on purpose (`hosts/voice/backends/piper.py` header): lessac (Blizzard 2013, research only, no commercialization)
 and every voice fine-tuned from it (amy, joe, hfc_female, hfc_male, libritts_r); ryan and the hfc pair (CC BY-NC-SA);

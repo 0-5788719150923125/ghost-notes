@@ -13,7 +13,7 @@ extends Node
 ##   has (control: a name nothing knows is told apart from one something does);
 ## - `Director.forecast` names the scenes, motions and seeds the seeded show will play, and the Director
 ##   cut through that many scenes plays the same list; asking in between changes nothing (control:
-##   another seed's forecast differs). A note shown in a Medium holds its storyboard ([NoteStoryboard])
+##   another seed's forecast differs). A note shown in a Format holds its storyboard ([NoteStoryboard])
 ##   with nothing attached, and offers its timeline while the format plays scenes (control: a format
 ##   that plays none does not). With nothing written the editor shows the forecast, grayed and open to
 ##   change; the first change writes those entries down as the note's own, and the scene on screen is the
@@ -25,7 +25,7 @@ extends Node
 ## - the note keeps it: the tree is written to the note's folder (`storyboard.json`) a moment after an
 ##   edit, never into the note's own file; each state is kept in its history and listed by Restore…, and a
 ##   state put back is the storyboard again; the note left and opened again walks the same storyboard;
-## - a note with a voice, a Medium and a storyboard hands main the same plan as a song's;
+## - a note with a voice, a Format and a storyboard hands main the same plan as a song's;
 ## - the rows are the tables ([SchemaForm]): a choice picked or a line typed raises one edit with the
 ##   value read (`0.3..0.4` is a range), the unset button unsets, unreadable text is put back and raises
 ##   nothing, a form that may not change raises nothing. A row moved in the inspector lands at the entry
@@ -203,10 +203,10 @@ func _inspector_form(ed: StoryboardEditor, label: String) -> SchemaForm:
 
 func _forecast(song: String) -> void:
 	print("-- the seeded show is a storyboard nobody wrote down")
-	var note := NoteStore.create("seeded", "", {"song": {"path": song}, "medium": {"format": "full"}})
+	var note := NoteStore.create("seeded", "", {"song": {"path": song}, "format": {"format": "full"}})
 	_main._list._open(note)
 	await _frames(24)
-	_ok(Director.is_attached() and not Director.is_manual(), "a song and a Medium: the show is up, and the seed chooses")
+	_ok(Director.is_attached() and not Director.is_manual(), "a song and a Format: the show is up, and the seed chooses")
 	if not Director.is_attached():
 		return
 	var ahead := Director.forecast(CUTS)
@@ -235,13 +235,13 @@ func _forecast(song: String) -> void:
 func _write_and_edit(song: String) -> void:
 	print("-- written down, it is the same show")
 	var ch: Chrome = _main._chrome
-	var note := NoteStore.create("story", "Words.\n", {"song": {"path": song}, "medium": {"format": "full"}})
+	var note := NoteStore.create("story", "Words.\n", {"song": {"path": song}, "format": {"format": "full"}})
 	var board_file := NoteStoryboard.path_in(NoteUpload.folder_of(note))
 	_main._list._open(note)
 	await _frames(24)
 	var panel: NotePanel = _main._note_panel
 	var card: NoteStoryboard = panel._story if panel != null else null
-	_ok(card != null, "a note shown in a Medium holds its storyboard, with nothing attached")
+	_ok(card != null, "a note shown in a format holds its storyboard, with nothing attached")
 	if card == null:
 		return
 	card.allow_saves_for_test()
@@ -495,7 +495,7 @@ func _write_and_edit(song: String) -> void:
 func _voice(_song: String) -> void:
 	print("-- a voice with a picture and a storyboard")
 	var home_procs := Subprocess.tracked()
-	var note := NoteStore.create("narrated", "Words.\n", {"voice": {}, "medium": {"format": "full"}})
+	var note := NoteStore.create("narrated", "Words.\n", {"voice": {}, "format": {"format": "full"}})
 	NoteStoryboard.write(NoteUpload.folder_of(note),
 		{"loop": true, "sequence": [{"scene": "aurora", "hold": 4}, {"scene": "embers", "hold": 4}]})
 	_main._list._open(note)
@@ -504,7 +504,7 @@ func _voice(_song: String) -> void:
 	_ok(reading != null and is_instance_valid(reading), "it opens as a reading")
 	if reading != null:
 		var titles: Array = (reading._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
-		_ok(titles == ["Body", "Voice", "Medium"], "its cards are the note's: %s" % str(titles))
+		_ok(titles == ["Body", "Voice", "Format"], "its cards are the note's: %s" % str(titles))
 		var plan: Dictionary = reading.show_plan()
 		_ok(bool(plan["picture"]) and ((plan["board"] as Dictionary).get("sequence", []) as Array).size() == 2,
 			"the plan it hands main is a song's: a picture, and the storyboard to walk")

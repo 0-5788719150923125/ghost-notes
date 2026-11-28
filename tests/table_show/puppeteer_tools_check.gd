@@ -21,7 +21,7 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table_show/puppeteer_tools_check.gd 400
 ##
-## A boot probe (the medium reaches the Director) on the GPU (a picture needs a real renderer).
+## A boot probe (the format reaches the Director) on the GPU (a picture needs a real renderer).
 
 const Live := preload("res://tests/table/table_work_live_check.gd")
 const ROOT := "user://puppeteer_tools_check"
@@ -77,10 +77,10 @@ func _run() -> void:
 	await tools.call_tool("remove", {"names": ["smash", "ghost-jar"]})
 	# One table for the session, its bake going on (next/framework_audit.md): the grinding put again as it was is bound to the table
 	# the first call stood, and baked again only from where the draft changed - never from the start
-	var first_ph = tools._preview._medium._work.physics
+	var first_ph = tools._preview._format._work.physics
 	_ok(first_ph != null and first_ph._clear_at == 0.0, "the control: the first act call's table took up a bake, none made before it (at %s s)" % (str(first_ph._clear_at) if first_ph != null else "-"))
 	var again: Dictionary = await tools.call_tool("act", {"acts": [acts[2]]})
-	var next_ph = tools._preview._medium._work.physics
+	var next_ph = tools._preview._format._work.physics
 	_ok(next_ph != null and next_ph == first_ph, "the second act call stood the table again")
 	_ok(next_ph != null and float(next_ph.resumed_at) > 0.0, "the second act call baked its table from the start (taken up at %s s)" % (str(next_ph.resumed_at) if next_ph != null else "-"))
 	_ok(_block(String(again.get("text", "")), "grind").contains("Nothing passes through anything"), "put again as it was, the grinding's answer changed:\n%s" % String(again.get("text", "")))
@@ -113,7 +113,7 @@ func _run() -> void:
 	long["name"] = "grind-long"
 	long["beat"] = "close"
 	long["length"] = 120
-	var was = tools._preview._medium._work.physics
+	var was = tools._preview._format._work.physics
 	var was_at: float = float(was.resumed_at) if was != null else -1.0
 	var box := {}
 	var go := func() -> void:
@@ -123,7 +123,7 @@ func _run() -> void:
 	var full := -1
 	while not box.has("got"):
 		await get_tree().process_frame
-		var m = tools._preview._medium
+		var m = tools._preview._format
 		var ph = m._work.physics if m != null and is_instance_valid(m) and m._work != null else null
 		if seen < 0 and ph != null and ph == was and int(ph._k) > int(float(ph.resumed_at) * TablePhysics.FPS) + TablePhysics.FPS \
 				and float(ph.resumed_at) > float(was_at):

@@ -23,13 +23,13 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/table/written_place_check.gd 300
 ##
-## A boot probe (the medium reaches the Director); no GPU needed - placement is geometry.
+## A boot probe (the format reaches the Director); no GPU needed - placement is geometry.
 
 const DIR := "user://written_place_check"
 const SEEDS := 6
 
 var _fails := 0
-var medium: TableMedium
+var format: TableFormat
 var subs: Subtitles
 var _script := ""
 
@@ -65,13 +65,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	medium = Medium.make("table") as TableMedium
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	format = Format.make("table") as TableFormat
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	_script = CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "draw", "card": 2, "text": "Two."},
 		{"kind": "draw", "card": 3, "text": "Three."}, {"kind": "spread", "card": 0, "text": "Done."}])
@@ -83,9 +83,9 @@ func _run() -> void:
 	for s in range(1, SEEDS + 1):
 		# a first build, to learn where this seed's cards go
 		_build(s, {"materials": MATERIALS, "things": []})
-		var mid: Vector3 = medium._plan.mid
-		var room: Rect2 = medium._things_part.shuffle_rect()
-		var away := -signf(medium._plan.deck_base.x) if absf(medium._plan.deck_base.x) > 0.01 else -1.0
+		var mid: Vector3 = format._plan.mid
+		var room: Rect2 = format._things_part.shuffle_rect()
+		var away := -signf(format._plan.deck_base.x) if absf(format._plan.deck_base.x) > 0.01 else -1.0
 		var cm := func(p: Vector2) -> Array: return [(p.x - Tables.ORIGIN.x) * 100.0, (p.y - Tables.ORIGIN.y) * 100.0]
 		var edge_at := Vector2(room.get_center().x, room.position.y)
 		var flame_at := Vector2(mid.x + away * 0.45, mid.z + 0.03)
@@ -105,9 +105,9 @@ func _run() -> void:
 		]
 		_build(s, {"materials": MATERIALS, "things": things})
 		var stood := {}
-		for th in medium._things_part.on_table:
+		for th in format._things_part.on_table:
 			stood[String((th as Dictionary)["name"])] = th
-		var keep: Array = medium._things_part.off_limits()
+		var keep: Array = format._things_part.off_limits()
 		for t in things:
 			var d: Dictionary = t
 			if not d.has("at") or not stood.has(String(d["name"])):
@@ -154,7 +154,7 @@ func _run() -> void:
 			n["flame_ok"] += 1 if (pillar["node"] as Node3D).position.z <= mid.z + 1e-4 else 0
 			n["flame_front"] += 1 if flame_at.y > mid.z else 0
 		# Deep in the cards' room: left off, and the blueprint says where it was written and why
-		var bp: Dictionary = medium._things_part.blueprint()
+		var bp: Dictionary = format._things_part.blueprint()
 		for u in bp["unstood"]:
 			if String((u as Dictionary)["name"]) == "a crate" and ((u as Dictionary)["written"] as Vector2).distance_to(room.get_center()) < 0.001 \
 					and String((u as Dictionary)["why"]).contains("cards"):
@@ -164,12 +164,12 @@ func _run() -> void:
 		var bottle: Dictionary = stood.get("a bottle", {})
 		if not bottle.is_empty() and bottle.get("written") == null:
 			var clear := true
-			for other in medium._things_part.on_table:
+			for other in format._things_part.on_table:
 				if other != bottle and Geo.within(bottle["outline"], (other as Dictionary)["outline"], 0.0):
 					clear = false
 			n["zone_ok"] += 1 if clear else 0
 		# The blueprint holds what stood, and the drawing fits it
-		var fits := (bp["things"] as Array).size() == medium._things_part.on_table.size() and (bp["cards"] as Array).size() == (medium._plan.slots as Array).size() \
+		var fits := (bp["things"] as Array).size() == format._things_part.on_table.size() and (bp["cards"] as Array).size() == (format._plan.slots as Array).size() \
 			and not (bp["keep_out"] as Array).is_empty() and bp["camera"] is Transform3D
 		for t in bp["things"]:
 			if String((t as Dictionary)["name"]) == "a stone":
@@ -188,11 +188,11 @@ func _run() -> void:
 			crowd.append(_box("left %d" % i, [4, 5, 4], [-50.0, -24.0 + i * 6.0]))
 			crowd.append(_box("right %d" % i, [4, 5, 4], [50.0, -24.0 + i * 6.0]))
 		_build(s, {"materials": MATERIALS, "things": crowd})
-		n["crowd"] += medium._things_part.on_table.size()
+		n["crowd"] += format._things_part.on_table.size()
 		n["crowd_of"] += crowd.size()
-		for i in medium._things_part.on_table.size():
-			for j in range(i + 1, medium._things_part.on_table.size()):
-				if Geo.within((medium._things_part.on_table[i] as Dictionary)["outline"], (medium._things_part.on_table[j] as Dictionary)["outline"], 0.0):
+		for i in format._things_part.on_table.size():
+			for j in range(i + 1, format._things_part.on_table.size()):
+				if Geo.within((format._things_part.on_table[i] as Dictionary)["outline"], (format._things_part.on_table[j] as Dictionary)["outline"], 0.0):
 					n["touching"] += 1
 		# One thing resting on another
 		var thin := _box("a thin book", [12, 2, 9], [-40.0, -24.0], 10.0)
@@ -210,7 +210,7 @@ func _run() -> void:
 			{"name": "a shallow dish", "at": [40.0, -24.0], "parts": [{"shape": "lathe", "material": "wood",
 				"profile": [[0, 0], [5, 0], [5.5, 2.5], [5, 2.5], [4.4, 0.5], [0, 0.5]]}]}, bead, crate, pebble, rod]})
 		var rest := {}
-		for th in medium._things_part.on_table:
+		for th in format._things_part.on_table:
 			rest[String((th as Dictionary)["name"])] = th
 		var y_of := func(nm: String) -> float: return (rest[nm]["node"] as Node3D).position.y if rest.has(nm) else -1.0
 		if rest.has("a thin book") and rest.has("a thick book"):
@@ -225,10 +225,10 @@ func _run() -> void:
 		if rest.has("a pebble") and not rest.has("a crate"):
 			var pat := Vector2((rest["a pebble"]["node"] as Node3D).position.x, (rest["a pebble"]["node"] as Node3D).position.z)
 			n["rest_fallen"] += 1 if float(y_of.call("a pebble")) == 0.0 and pat.distance_to(Tables.ORIGIN + Vector2(0.46, -0.14)) < 0.001 else 0
-		for u in medium._things_part.unstood:
+		for u in format._things_part.unstood:
 			if String((u as Dictionary)["name"]) == "a long rod" and String((u as Dictionary)["why"]).contains("runs off a flat stone"):
 				n["rest_off"] += 1 if not rest.has("a long rod") else 0
-		for t in medium._things_part.blueprint()["things"]:
+		for t in format._things_part.blueprint()["things"]:
 			if String((t as Dictionary)["name"]) == "a flat stone" and String((t as Dictionary).get("on", "")) == "a thin book":
 				n["rest_marked"] += 1
 	print(n)
@@ -273,8 +273,8 @@ func _build(s: int, table: Dictionary) -> void:
 	var doc := {"show": "written-check", "seed": s, "dir": DIR, "images": {"surface": DIR.path_join("surface.png")},
 		"plan": {"look": {"candles": 1}}, "cards": cards}
 	subs.document = {"source": _script, "title": "Written Check", "table": doc}
-	medium._key = ""
-	medium._ensure_doc()
+	format._key = ""
+	format._ensure_doc()
 
 
 ## How many spots nearer [param written] than [param th] was moved to would have been clear for it, on a
@@ -300,7 +300,7 @@ func _nearer_clear(th: Dictionary, written: Vector2, keep: Array) -> int:
 
 func _hits_room(foot: PackedVector2Array, keep: Array) -> bool:
 	for q in foot:
-		if Tables.sdf(medium._top_o, q) > -Tables.THING_EDGE:
+		if Tables.sdf(format._top_o, q) > -Tables.THING_EDGE:
 			return true
 	for r in keep:
 		if Geo.within(foot, Geo.of_rect(r as Rect2), 0.0):
@@ -314,12 +314,12 @@ func _hits(foot: PackedVector2Array, keep: Array, self_: Dictionary, flame_front
 	if flame_front:
 		return true
 	for q in foot:
-		if Tables.sdf(medium._top_o, q) > -Tables.THING_EDGE:
+		if Tables.sdf(format._top_o, q) > -Tables.THING_EDGE:
 			return true
 	for r in keep:
 		if Geo.within(foot, Geo.of_rect(r as Rect2), 0.0):
 			return true
-	for th in medium._things_part.on_table:
+	for th in format._things_part.on_table:
 		if th != self_ and String((th as Dictionary)["name"]) != String(self_.get("name", "")) \
 				and Geo.within(foot, (th as Dictionary)["outline"], TableThings.WRITTEN_GAP):
 			return true

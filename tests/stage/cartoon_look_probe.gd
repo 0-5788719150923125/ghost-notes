@@ -41,7 +41,7 @@ func _run() -> void:
 		print("cartoon_look_probe: %s" % sb.get("error", "no storyboard"))
 		get_tree().quit(1)
 		return
-	var note := {"title": _title, "song": "", "storyboard": sb, "medium": "full", "secs": Storyboard.silent_length(sb)}
+	var note := {"title": _title, "song": "", "storyboard": sb, "format": "full", "secs": Storyboard.silent_length(sb)}
 	var t0 := Time.get_ticks_msec()
 	note = NestedShow.prepared(note)
 	print("cartoon_look_probe: %d entries, %.1f s, prepared in %d ms" % [(sb["sequence"] as Array).size(), float(note["secs"]),

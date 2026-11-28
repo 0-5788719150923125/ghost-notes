@@ -63,8 +63,8 @@ func _run() -> void:
 	add_child(_letter._panel)
 	_letter.remove_child(_letter._cast._repace_timer)
 	add_child(_letter._cast._repace_timer)
-	var medium_card: Object = _letter._block_cards.get("medium")
-	var letter_card: Object = medium_card.call("own") if medium_card != null else null
+	var format_card: Object = _letter._block_cards.get("format")
+	var letter_card: Object = format_card.call("own") if format_card != null else null
 	if letter_card != null:
 		letter_card.set("_seen", FileAccess.get_file_as_string(_letter.note_path))
 		letter_card.set("_listed", LetterScript.sketches(String(letter_card.get("_seen"))))
@@ -72,12 +72,12 @@ func _run() -> void:
 		var pictures: Object = _letter._block_cards.get("illustrations")
 		if pictures != null:
 			pictures.call("set_script_text", String(letter_card.get("_seen")))
-	_ok(letter_card != null, "a Letter note's panel has the Medium card, the Letter's rows on it")
+	_ok(letter_card != null, "a Letter note's panel has the Format card, the Letter's rows on it")
 	# a voice list as the host fills it - its longest name is what a picker sized to its items
 	# would be as wide as
 	for e in [_ed, _cards, _letter]:
 		(e as ReadingPanel)._cast.voice_pick.add_item("libritts high  (downloads)")
-		(e as ReadingPanel)._cast.voice_pick.add_item("en_GB southern english female medium  (downloads)")
+		(e as ReadingPanel)._cast.voice_pick.add_item("en_GB southern english female format  (downloads)")
 
 	await _check_fits("Generative", _ed._panel)
 	await _check_fits("Cards", _cards._panel)
@@ -303,12 +303,12 @@ func _check_the_old_arrangement_overflows() -> void:
 	old.queue_free()
 
 
-## A card's rows as a flat list: a shared card's own node (the Look, the Medium, the bookends, the Voice)
+## A card's rows as a flat list: a shared card's own node (the Look, the Format, the bookends, the Voice)
 ## counts its rows, not itself.
 func _rows_in(body: Control) -> int:
 	var n := 0
 	for r in body.get_children():
-		n += r.get_child_count() if (r is LookCard or r is MediumCard or r is BookendsCard or r is VoiceCard) else 1
+		n += r.get_child_count() if (r is LookCard or r is FormatCard or r is BookendsCard or r is VoiceCard) else 1
 	return n
 
 

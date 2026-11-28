@@ -2,7 +2,7 @@ extends VBoxContainer
 class_name SoundCard
 
 ## SoundCard - the note's Sound (next/music.md): what the show is timed by and heard with. Its first row is its
-## Source - a file the note plays (what the Song card was), or a song COMPOSED for the note - mirroring the Medium
+## Source - a file the note plays (what the Song card was), or a song COMPOSED for the note - mirroring the Format
 ## card's Format: a way of making the sound is a source on one card, never a second component. Its block is `sound:`;
 ## a note written before keeps `song: {path}`, read as a file.
 ##
@@ -27,7 +27,7 @@ class_name SoundCard
 ## ([signal baked]). The score opens on the one Timeline from beside Play, as every note's timeline does
 ## ([SoundTimeline], [TimelineDock]). The song is exported from the bottom-right row: on a note with no video the row's
 ## ⤓ is the card's (`sound_export`, where the shared one is off screen), and writes the mix where the author picks, as
-## WAV, FLAC, MP3 or OGG; a note with a Medium exports its video, the song in it.
+## WAV, FLAC, MP3 or OGG; a note with a Format exports its video, the song in it.
 
 ## Under the sound effects, THE SOUNDS A SHOW MAKES ON ITS OWN ([MadeSounds]: a studio's acts, each heard from its motion), handed
 ## through the context's `show_sounds` ([ShowSounds]) so the card names no show; a show that makes them brings the card.
@@ -100,7 +100,7 @@ var _parts_box: VBoxContainer
 var _add: MenuButton
 var _status_label: Label
 var _save: Button              # the song's ⤓ in the bottom-right row, where a note with no video has none
-var _video := false            # the note exports a video (it has a Medium): its ⤓ is the shared one
+var _video := false            # the note exports a video (it has a Format): its ⤓ is the shared one
 var _line: RowStatus = null    # the export's progress line, over the bottom-right row
 var _stream: SongStream = null # the song heard as it is made, in a session a person plays
 var _live := false             # this panel is a session a person plays, not an export's render
@@ -508,7 +508,7 @@ func _refresh() -> void:
 		var p := String(_block.get("path", ""))
 		if p.is_empty():
 			_file_name.text = "No song yet"
-			_file_info.text = "Choose a song for this note: it plays from the transport, and a Medium shows a scene for it."
+			_file_info.text = "Choose a song for this note: it plays from the transport, and a Format shows a scene for it."
 		elif not FileAccess.file_exists(p):
 			_file_name.text = "Missing: " + p.get_file()
 			_file_info.text = "The song is not where the note says it is - choose it again."
@@ -1278,7 +1278,7 @@ func open_timeline() -> void:
 
 ## The song's ⤓: the row's export where the note exports no video (a mode's own export takes the shared one's place
 ## while that is off screen, as Masking's does), for a composed Sound, grayed until its song is made. A note with a
-## Medium exports its video, the song in it, from the shared ⤓.
+## Format exports its video, the song in it, from the shared ⤓.
 func _show_save() -> void:
 	if _save == null:
 		return

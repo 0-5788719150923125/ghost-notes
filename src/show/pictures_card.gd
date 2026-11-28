@@ -3,21 +3,21 @@ class_name PicturesCard
 
 ## PicturesCard - the note's pictures, one card. Every picture the note's words describe is painted,
 ## painted again, stepped between, deleted or replaced with a file of the author's here, whatever the
-## note is shown in (a novel, notebook, tablet, letter or dispatch desk; the Medium card's formats). Its
+## note is shown in (a novel, notebook, tablet, letter or dispatch desk; the Format card's formats). Its
 ## list and look are [IllustrationPanel]'s, its pictures [Illustrations]'; the same pictures are rows of
 ## the Pipeline card.
 ##
-## It comes with the medium (the `illustrations` row's `comes_with`), standing while its format shows
+## It comes with the format (the `illustrations` row's `comes_with`), standing while its format shows
 ## pictures: never attached by itself, no ×; its block, `illustrations:` (the painter, the style, the
 ## references), goes with the note. Which of the note's marks are pictures is the format's to say
-## ([method Medium.pictures_of]: a letter's sketches are drawn by its pen, a tablet's pages are captured
+## ([method Format.pictures_of]: a letter's sketches are drawn by its pen, a tablet's pages are captured
 ## from the web, a dispatch desk shows each on a screen), so no card names another. Under a format that
 ## shows none (Auto, the comic) the card is not on the panel. It also comes with a show whose agents
 ## painted pictures: every picture its episode's maker says it made ([method EpisodeFeed.made_pictures],
-## [MadePictures]) is shown under the list, whatever the medium, and the card stands while there is any.
+## [MadePictures]) is shown under the list, whatever the format, and the card stands while there is any.
 
 const KEY := "illustrations"
-## How often it looks at which medium the note is shown in (seconds): a pin and a pick raise no one signal.
+## How often it looks at which format the note is shown in (seconds): a pin and a pick raise no one signal.
 const LOOK_EVERY := 0.25
 
 ## A line for the panel's status (a reference image the note names is not on this machine).
@@ -26,9 +26,9 @@ signal noted(msg: String)
 var _list: IllustrationPanel
 var _body := ""
 var _followed := false         # the list has followed [member _body] as it stands
-var _medium := ""
+var _format := ""
 var _look_t := 0.0
-var _card: Control = null      # the card it stands on, hidden while the medium shows no pictures
+var _card: Control = null      # the card it stands on, hidden while the format shows no pictures
 var _made: MadePictures        # what the episode's agents painted
 var _made_t := 0.0
 ## How often it looks at what the episode's agents have painted (seconds).
@@ -40,7 +40,7 @@ static func for_note(_ctx: Dictionary) -> PicturesCard:
 
 
 func _init() -> void:
-	_list = preload("res://src/media/illustration_panel.gd").new()
+	_list = preload("res://src/formats/illustration_panel.gd").new()
 	_list.noted.connect(func(msg: String) -> void: noted.emit(msg))
 	add_child(_list)
 	_made = MadePictures.new()
@@ -106,23 +106,23 @@ func set_script_text(body: String) -> void:
 	_follow(true)
 
 
-## The pictures [member _body] calls for as the medium shown now shows them, and the card stood or put away
-## by whether it shows any: at once with [param again], else only where the medium changed.
+## The pictures [member _body] calls for as the format shown now shows them, and the card stood or put away
+## by whether it shows any: at once with [param again], else only where the format changed.
 func _follow(again: bool) -> void:
-	var med := Director.resolved_medium()
-	if med == _medium and not again:
+	var med := Director.resolved_format()
+	if med == _format and not again:
 		return
-	_medium = med
-	var listed := Medium.uses(med, "illustrations")
+	_format = med
+	var listed := Format.uses(med, "illustrations")
 	_list.visible = listed
-	_list.set_pictures(Medium.pictures_of(med, _body) if listed else [])
+	_list.set_pictures(Format.pictures_of(med, _body) if listed else [])
 	_followed = true
 	_stand()
 
 
-## The card stood or put away: standing while the medium shows pictures or the episode's agents painted any.
+## The card stood or put away: standing while the format shows pictures or the episode's agents painted any.
 func _stand() -> void:
-	var shows := _made.refresh() or Medium.uses(_medium, "illustrations")
+	var shows := _made.refresh() or Format.uses(_format, "illustrations")
 	var card := _own_card()
 	if card != null and card.visible != shows:
 		card.visible = shows

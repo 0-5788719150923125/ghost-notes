@@ -8,7 +8,7 @@ extends Node
 ##
 ## `--actors` is a library of the probe's own (a copy: opening an actor rescans its sources and saves it); the notes are made in
 ## a folder of the probe's own (`NoteStore.root`). It first presses Play on a note with no words, then plays a note with words,
-## printing each second what the medium holds, photographing the frame at `--times`, and timing each part of a frame (the
+## printing each second what the format holds, photographing the frame at `--times`, and timing each part of a frame (the
 ## machine's load is in those numbers: read the least).
 ##
 ## Run on an existing built set through a copy of symlinks (`cp -as`), so nothing of the original is written: the actor's small
@@ -111,12 +111,12 @@ func _run() -> void:
 	while (Time.get_ticks_msec() - t0) / 1000.0 < _play:
 		await get_tree().create_timer(0.25).timeout
 		var t := (Time.get_ticks_msec() - t0) / 1000.0
-		var m: Medium = _main._medium
-		var lm := m as LikenessMedium
+		var m: Format = _main._format
+		var lm := m as LikenessFormat
 		if int(t) != said:
 			said = int(t)
 			var subs: Node = _main._subtitles
-			print("t %4.1f  fps %d  process %.1f ms  show %.2f  bright %.2f  timed %s  medium %s  ready %s  why '%s'  library %s  words %d  phones %d  status '%s'" % [t,
+			print("t %4.1f  fps %d  process %.1f ms  show %.2f  bright %.2f  timed %s  format %s  ready %s  why '%s'  library %s  words %d  phones %d  status '%s'" % [t,
 				Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Director.show_time(),
 				lm.modulate.r if lm != null else -1.0,
 				("%d/%d" % [lm._follower.known_last(), lm._spoken_n]) if lm != null and lm._follower != null else "-",
@@ -139,8 +139,8 @@ func _run() -> void:
 			else:
 				print("   shot: the stage reads back null (no GPU?)")
 			shot += 1
-	_diag(_main._medium as LikenessMedium)
-	_costs(_main._medium as LikenessMedium)
+	_diag(_main._format as LikenessFormat)
+	_costs(_main._format as LikenessFormat)
 	panel.transport_hooks()["stop"].call()
 	await _frames(10)
 	if _bake:
@@ -174,17 +174,17 @@ func _open(note: String) -> ReadingPanel:
 	while waited < 120.0 and (panel._host == null or not panel._host.is_up() or panel._cast.voice_pick.selected < 0):
 		await get_tree().create_timer(0.5).timeout
 		waited += 0.5
-	print("voice host up: %s after %.1f s; medium '%s'" % [panel._host != null and panel._host.is_up(), waited,
-		Director.resolved_medium()])
+	print("voice host up: %s after %.1f s; format '%s'" % [panel._host != null and panel._host.is_up(), waited,
+		Director.resolved_format()])
 	return panel
 
 
-## What the medium draws with: its fade, its layer and where it stands, and the stage it is on.
-func _diag(lm: LikenessMedium) -> void:
+## What the format draws with: its fade, its layer and where it stands, and the stage it is on.
+func _diag(lm: LikenessFormat) -> void:
 	if lm == null:
 		return
 	var st: SubViewport = _main._stage
-	print("diag: medium modulate %s visible %s in tree %s; brightness %.3f (show %.2f, live_fade %.2f, tail %.2f)" % [
+	print("diag: format modulate %s visible %s in tree %s; brightness %.3f (show %.2f, live_fade %.2f, tail %.2f)" % [
 		lm.modulate, lm.is_visible_in_tree(), lm.is_inside_tree(), lm._brightness(lm.feed.show_time()),
 		lm.feed.show_time(), lm.feed.live_fade, lm.feed.tail()])
 	print("diag: stage %s size %s update %d" % [st, st.size if st != null else Vector2i.ZERO,
@@ -199,9 +199,9 @@ func _diag(lm: LikenessMedium) -> void:
 		print("diag: window %s" % win.get_size())
 
 
-## Where a frame's time goes: each part of [method LikenessMedium.draw_at], timed at the moments the show plays next (in
+## Where a frame's time goes: each part of [method LikenessFormat.draw_at], timed at the moments the show plays next (in
 ## microseconds, the least and the median of 30).
-func _costs(lm: LikenessMedium) -> void:
+func _costs(lm: LikenessFormat) -> void:
 	if lm == null or not lm._ready_set:
 		return
 	var parts := {"head": [], "eyes": [], "mouth": [], "pose": [], "bones": [], "target+vertices": [], "draw_at": []}

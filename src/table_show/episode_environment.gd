@@ -322,7 +322,7 @@ func _write(els: Array) -> String:
 	episode._after_hand("table", err)
 	_read()
 	# ...and the table playing it told at once: what drifts in its air redrawn as the dial moves, never waiting on the file's time
-	var medium: Object = Director._medium
-	if err.is_empty() and medium != null and medium.has_method("table_changed"):
-		medium.call("table_changed")
+	var format: Object = Director._format
+	if err.is_empty() and format != null and format.has_method("table_changed"):
+		format.call("table_changed")
 	return err

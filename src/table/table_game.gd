@@ -178,9 +178,9 @@ func _init(owner: TableWork, game_data: Dictionary, folder: String, seed_of: int
 func stand() -> void:
 	root = Node3D.new()
 	root.name = "Game"
-	work.medium._root3.add_child(root)
-	_cam = work.medium._plan.cam_base
-	_fov = float(work.medium._plan.fov)
+	work.format._root3.add_child(root)
+	_cam = work.format._plan.cam_base
+	_fov = float(work.format._plan.fov)
 	_stand_board()
 	_stand_maps()
 	_stand_figures()
@@ -201,7 +201,7 @@ func _stand_board() -> void:
 	var d: Variant = _read_json("diorama.json")
 	if d is Dictionary:
 		_diorama = GameDiorama.new(d, seed_value)
-		var breathe := Callable(work.medium, "_breathe") if work.medium != null and work.medium.has_method("_breathe") else Callable()
+		var breathe := Callable(work.format, "_breathe") if work.format != null and work.format.has_method("_breathe") else Callable()
 		root.add_child(_diorama.build(breathe))
 	var m: Variant = _read_json("minis.json")
 	if m is Dictionary and (m as Dictionary).get("figures") is Dictionary:
@@ -602,7 +602,7 @@ func behind(_t: float) -> bool:
 func _sync() -> bool:
 	if live_in_tests:
 		return false
-	return work.medium == null or not work.medium.is_inside_tree() or TablePhysics.render_waits()
+	return work.format == null or not work.format.is_inside_tree() or TablePhysics.render_waits()
 
 
 func ready_to(t: float) -> float:
@@ -959,7 +959,7 @@ static func _key_at(keys: PackedFloat32Array, i: int) -> Transform3D:
 
 ## The cameras in force: the feed's list ([member ShowFeed.cameras]), or every sort a table has.
 func _camera_list() -> Array:
-	var feed: ShowFeed = work.medium.feed if work != null and work.medium != null else null
+	var feed: ShowFeed = work.format.feed if work != null and work.format != null else null
 	return Cameras.sanitize(feed.cameras if feed != null else [], true, "table")
 
 
@@ -1150,7 +1150,7 @@ func _opening_shot(t: float) -> Dictionary:
 ## How far in the opening pushes: [constant OPENING_PUSH], or as far as it takes (at most [constant OPENING_PUSH_MOST]) for the bottom of
 ## the frame, as it is shown ([method _kept_top]), to fall on the board's near edge with [constant OPENING_MARGIN] of table before it.
 func _opening_push() -> float:
-	if work == null or work.medium == null:
+	if work == null or work.format == null:
 		return OPENING_PUSH
 	var map: Dictionary = game.get("board", {}) if game.get("board") is Dictionary else {}
 	var board := GameBoard.rect_of(map) if not map.is_empty() else Rect2(GameBoard.MIDDLE - GameBoard.MAP_MOST * 0.5, GameBoard.MAP_MOST)
@@ -1340,7 +1340,7 @@ func _stand_pages() -> void:
 ## The night's book as a sticker book ([StickerBook]): built here on the worker, its picture one sheet in front of the lens, as a page
 ## is; each page an entry by its event, drawn by the book.
 func _stand_book() -> void:
-	_book = StickerBook.new(game, dir, work.medium.aspect() if work != null and work.medium != null else 16.0 / 9.0)
+	_book = StickerBook.new(game, dir, work.format.aspect() if work != null and work.format != null else 16.0 / 9.0)
 	_book.build()
 	root.add_child(_book.viewport)
 	var quad := QuadMesh.new()
@@ -1378,9 +1378,9 @@ func _page_size(aspect: float) -> Vector2:
 	return Vector2(maxf(frame.x, frame.y * aspect), maxf(frame.y, frame.x / maxf(aspect, 0.01)))
 
 
-## What the camera sees at a distance of one with [param fov], in the frame the show is in ([method TableMedium.lens]).
+## What the camera sees at a distance of one with [param fov], in the frame the show is in ([method TableFormat.lens]).
 func _lens(fov: float) -> Vector2:
-	return CardTable.lens(fov, work.medium.aspect())
+	return CardTable.lens(fov, work.format.aspect())
 
 
 ## When a page goes: at the next page, or once it has had its least, where the view goes back to the table - a `board`, a throw (every

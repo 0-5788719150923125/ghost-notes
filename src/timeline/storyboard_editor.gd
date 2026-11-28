@@ -699,22 +699,7 @@ func _tool(bar: Container, key: String, text: String, tip: String, action: Calla
 ## rail. The room it takes is claimed, so the bottom-right row stands above it and the show is fitted
 ## into what is left.
 func _place() -> void:
-	if _root == null or not is_inside_tree():
-		return
-	var vp := get_viewport().get_visible_rect().size
-	var left := MARGIN
-	for n in get_tree().get_nodes_in_group(SidePanel.GROUP):
-		var c := n as Control
-		if c != null and c.is_visible_in_tree() and c.get_global_rect().position.x < vp.x * 0.5:
-			left = maxf(left, c.get_global_rect().end.x + 12.0)
-	var h := minf(HEIGHT, vp.y * 0.55)
-	var bottom := Transport.room() + 6.0
-	_root.position = Vector2(left, vp.y - bottom - h)
-	_root.size = Vector2(maxf(480.0, vp.x - left - MARGIN), h)
-	var ch := Shell.of(self)
-	if ch != null:
-		ch.claim_bottom(CLAIM, bottom + h + 6.0 - Shell.ROW_MARGIN)
-		ch.claim_stage(CLAIM, bottom + h + 6.0)
+	BottomDock.place(self, _root, MARGIN, HEIGHT, CLAIM)
 
 
 func _process(_delta: float) -> void:

@@ -2,8 +2,8 @@
 title: A Letter Built by Hand
 ghost:
   voice: {}
-  medium:
-    format: letter
+  format:
+    use: letter
 ---
 
 Dear Friend,

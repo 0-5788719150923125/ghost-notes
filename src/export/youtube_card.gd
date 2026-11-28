@@ -1013,7 +1013,7 @@ func _refresh_thumbnail() -> void:
 			elif Openings.titled(Director.opening_shown()):
 				t = ("A frame of the title screen, %.1f s in, goes up as the thumbnail. Play the note from the top and it shows "
 					+ "here as the stage has it then.") % moment
-			elif Medium.uses(Director.resolved_medium(), "opening"):
+			elif Format.uses(Director.resolved_format(), "opening"):
 				t = "⚠  This note does not open on its title (Opening, on the Intro & outro card): YouTube chooses the thumbnail."
 			else:
 				t = "⚠  This note's picture has no title screen: YouTube chooses the thumbnail."

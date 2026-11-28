@@ -2,11 +2,11 @@ extends RefCounted
 class_name TableThings
 
 ## TableThings - the things on the table: where each one stands, and what stands where. A part of
-## [TableMedium] (next/structure.md, step 24).
+## [TableFormat] (next/structure.md, step 24).
 ##
 ## It takes what the set dresser described for the episode (`table.json`, made safe by
 ## [method CardTable.sanitize_table]), or the look's candles alone until it has, each built ([Props]) by
-## the medium, then stood here: the draped laid where they were written, the written where the set
+## the format, then stood here: the draped laid where they were written, the written where the set
 ## dresser put them on the blueprint ([method stand_at]), and the rest found room in the zone they name
 ## ([method stand]), a group together, and last what rests on or in another thing (its `on`, [method rest_on]) - on the
 ## highest face of that thing under its foot, so on a book's cover, a box's lid or the floor of an open box or dish alike
@@ -15,12 +15,12 @@ class_name TableThings
 ## wash and the blueprint to read.
 ##
 ## It holds its own state (what stood, the episode's habit, the layers' outlines) and reads the rest
-## through [member medium]: the plan, the camera, the table's top, the box, the light it lights its
-## wicks with, and what moves with the ride ([method TableMedium._take_movers]).
+## through [member format]: the plan, the camera, the table's top, the box, the light it lights its
+## wicks with, and what moves with the ride ([method TableFormat._take_movers]).
 
-## The [TableMedium] this is a part of: everything read through it is something this part
+## The [TableFormat] this is a part of: everything read through it is something this part
 ## is handed, and the list of them is what it depends on.
-var medium: TableMedium
+var format: TableFormat
 
 ## How far apart things stand on the table (meters): any two, and two of one group.
 const THING_GAP := 0.014
@@ -80,12 +80,12 @@ var unstood: Array = []              # things written where they stand that foun
 
 
 ## A new table, nothing on it yet: what stood is forgotten, and the outlines of [param layers] (the
-## cloths laid on the medium's top, [method Tables.layer_outline]) kept for a foot across a hem.
+## cloths laid on the format's top, [method Tables.layer_outline]) kept for a foot across a hem.
 func clear(layers: Variant) -> void:
 	_layer_os = []
 	for l in (layers if layers is Array else []):
 		if l is Dictionary and String((l as Dictionary).get("outline", "rect")) != "top":
-			_layer_os.append(Tables.layer_outline(l, medium._top))
+			_layer_os.append(Tables.layer_outline(l, format._top))
 	standing = []
 	standing_c = PackedVector2Array()
 	standing_r = PackedFloat32Array()
@@ -100,7 +100,7 @@ func clear(layers: Variant) -> void:
 ## tried smaller, then left off the table.
 func place(things: Array, built: Array, rng: RandomNumberGenerator) -> void:
 	var keep_out := off_limits()
-	_habit = _habit_of(medium._plan.seed_value)
+	_habit = _habit_of(format._plan.seed_value)
 	# The draped first: where they lie is written, and the rest stand clear of them
 	for i in things.size():
 		if Props.draped(things[i]):
@@ -232,7 +232,7 @@ func _straddle(bb: Rect2) -> float:
 ## Tables.sdf]), the middle of the reading its path is written from, and the floor.
 func grounded(t: Dictionary) -> Dictionary:
 	var out := t.duplicate(true)
-	var o := medium._top_o
+	var o := format._top_o
 	var ground := {"sdf": func(p: Vector2) -> float: return Tables.sdf(o, p),
 		"normal": func(p: Vector2) -> Vector2: return Tables.normal(o, p),
 		"origin": Tables.ORIGIN, "drop": Tables.DROP_MOST}
@@ -283,33 +283,33 @@ func _drape(t: Dictionary, b: Dictionary, keep_out: Array) -> void:
 func off_limits() -> Array:
 	var out: Array = []
 	# What is built here ([TableAssembly]): its plate, and each pile on the table - nothing else stands there
-	var built_here: Dictionary = medium._work.assembly_spec if medium._work != null else {}
+	var built_here: Dictionary = format._work.assembly_spec if format._work != null else {}
 	if not built_here.is_empty():
-		out.append_array(TableAssembly.keep_out(built_here, TableAssembly.base_center(built_here, medium._plan)))
+		out.append_array(TableAssembly.keep_out(built_here, TableAssembly.base_center(built_here, format._plan)))
 	# A game's board ([GameBoard]): nothing stands where a map goes down
-	if CardTable.game_of(medium._plan.pay.get("plan", {}) if medium._plan.pay.get("plan") is Dictionary else {}):
+	if CardTable.game_of(format._plan.pay.get("plan", {}) if format._plan.pay.get("plan") is Dictionary else {}):
 		out.append_array(GameBoard.keep_out())
 	# A show with no cards keeps no room for them: no spread, no deck, no jumper's landing - the middle is the work's
-	if medium._plan.cards_from == "none":
+	if format._plan.cards_from == "none":
 		return out
-	for sl in medium._plan.slots:
-		out.append(CardTable.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), CardTable.card_size(medium._plan.look)).grow(0.03))
-	out.append(Rect2(medium._plan.deck_base.x - 0.08, medium._plan.deck_base.z - 0.1, 0.16, 0.2))
-	if medium._plan.aside_card >= 0:
-		out.append(Rect2(medium._plan.deck_far.x - 0.08, medium._plan.deck_far.z - 0.1, 0.16, 0.2))
+	for sl in format._plan.slots:
+		out.append(CardTable.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), CardTable.card_size(format._plan.look)).grow(0.03))
+	out.append(Rect2(format._plan.deck_base.x - 0.08, format._plan.deck_base.z - 0.1, 0.16, 0.2))
+	if format._plan.aside_card >= 0:
+		out.append(Rect2(format._plan.deck_far.x - 0.08, format._plan.deck_far.z - 0.1, 0.16, 0.2))
 	# the middle, where the deck is shuffled - and, whatever the source, where the spread lies ([method shuffle_rect])
 	out.append(shuffle_rect())
-	if medium._plan.cards_from == "box":
+	if format._plan.cards_from == "box":
 		# nothing stands where the box would, nor where a pulled card rises past it
-		out.append(TablePositions.deck_keep(medium._plan.deck_base, medium._plan.box_keep(), medium._plan.box_center()))
-		if medium._box_part.stood.has("lid"):
-			var world: AABB = medium._box_part.stood["world"]
-			var side := signf(medium._plan.deck_base.x)
+		out.append(TablePositions.deck_keep(format._plan.deck_base, format._plan.box_keep(), format._plan.box_center()))
+		if format._box_part.stood.has("lid"):
+			var world: AABB = format._box_part.stood["world"]
+			var side := signf(format._plan.deck_base.x)
 			var x := world.get_center().x + side * (world.size.x + 0.025)
 			out.append(Rect2(x - world.size.x * 0.5 - 0.025, world.position.z + 0.08 - 0.025,
 				world.size.x + 0.05, world.size.z + 0.05))
 		return out
-	out.append(Rect2(medium._plan.jump_land.x - 0.07, medium._plan.jump_land.z - 0.09, 0.14, 0.18))
+	out.append(Rect2(format._plan.jump_land.x - 0.07, format._plan.jump_land.z - 0.09, 0.14, 0.18))
 	return out
 
 
@@ -317,15 +317,15 @@ func off_limits() -> Array:
 ## and for one that draws them from a box, where nothing is shuffled, only where its spread lies: its
 ## cards and between them.
 func shuffle_rect() -> Rect2:
-	if medium._plan.cards_from == "none":
+	if format._plan.cards_from == "none":
 		return Rect2()
-	if medium._plan.cards_from == "box":
+	if format._plan.cards_from == "box":
 		var r := Rect2()
-		for sl in medium._plan.slots:
-			var f := CardTable.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), CardTable.card_size(medium._plan.look))
+		for sl in format._plan.slots:
+			var f := CardTable.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), CardTable.card_size(format._plan.look))
 			r = f if r.size == Vector2.ZERO else r.merge(f)
 		return r.grow(0.03)
-	return Rect2(medium._plan.mid.x - 0.22, medium._plan.mid.z - 0.14, 0.44, 0.28)
+	return Rect2(format._plan.mid.x - 0.22, format._plan.mid.z - 0.14, 0.44, 0.28)
 
 
 ## The table's blueprint, as [TableBlueprint] draws it for the set dresser: everything that decides where
@@ -337,13 +337,13 @@ func shuffle_rect() -> Rect2:
 ## and each written thing that found no room.
 func blueprint() -> Dictionary:
 	var cards: Array = []
-	for sl in medium._plan.slots:
+	for sl in format._plan.slots:
 		cards.append({"pos": Vector2(((sl as Dictionary)["pos"] as Vector3).x, ((sl as Dictionary)["pos"] as Vector3).z),
 			"yaw": float((sl as Dictionary)["yaw"])})
 	var layers: Array = []
-	for l in ((medium._furniture.get("spec", {}) as Dictionary).get("layers", []) as Array):
+	for l in ((format._furniture.get("spec", {}) as Dictionary).get("layers", []) as Array):
 		if l is Dictionary:
-			layers.append({"name": String((l as Dictionary).get("name", "")), "o": Tables.layer_outline(l, medium._top)})
+			layers.append({"name": String((l as Dictionary).get("name", "")), "o": Tables.layer_outline(l, format._top)})
 	var things: Array = []
 	for th in on_table:
 		var d: Dictionary = th
@@ -353,14 +353,14 @@ func blueprint() -> Dictionary:
 			"front": Vector2(front.x, front.z).normalized(), "height": (d["box"] as AABB).end.y, "lit": int(d["lit"]),
 			"written": d.get("written"), "moved": float(d.get("moved", 0.0)), "why": String(d.get("why", "")),
 			"rect": d["rect"], "box": String(d["group"]) == "#the box", "on": String(d.get("on", ""))})
-	var out := {"top": medium._top_o, "layers": layers, "cards": cards, "card": CardTable.card_size(medium._plan.look),
+	var out := {"top": format._top_o, "layers": layers, "cards": cards, "card": CardTable.card_size(format._plan.look),
 		"keep_out": off_limits(), "shuffle": shuffle_rect(),
-		"workspace": Rect2(medium._plan.mid.x - WORKSPACE_HALF, medium._plan.mid.z + WORKSPACE_FROM, WORKSPACE_HALF * 2.0, 1.0),
-		"flames_behind": medium._plan.mid.z, "camera": medium._plan.cam_base, "fov": medium._cam.fov, "things": things,
+		"workspace": Rect2(format._plan.mid.x - WORKSPACE_HALF, format._plan.mid.z + WORKSPACE_FROM, WORKSPACE_HALF * 2.0, 1.0),
+		"flames_behind": format._plan.mid.z, "camera": format._plan.cam_base, "fov": format._cam.fov, "things": things,
 		"unstood": unstood.duplicate(true)}
 	# ...and the deck, where there is one
-	if medium._plan.cards_from != "none":
-		out["deck"] = Vector2(medium._plan.deck_base.x, medium._plan.deck_base.z)
+	if format._plan.cards_from != "none":
+		out["deck"] = Vector2(format._plan.deck_base.x, format._plan.deck_base.z)
 	return out
 
 
@@ -380,18 +380,18 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 	var lit := not (b["wicks"] as Array).is_empty()
 	var yaw := deg_to_rad(float(t.get("turn", 0.0)) + rng.randf_range(-8.0, 8.0))
 	var zone := String(t.get("place", "back"))
-	var aim := _habit_aim(zone, group, medium._plan.deck_base)
-	var front := (medium._plan.deck_base.z + 0.03) if zone in ["by the deck", "left", "right"] else medium._plan.mid.z + 0.03
+	var aim := _habit_aim(zone, group, format._plan.deck_base)
+	var front := (format._plan.deck_base.z + 0.03) if zone in ["by the deck", "left", "right"] else format._plan.mid.z + 0.03
 	# a LOW thing may lie nearer the reader, where it hides no card and nothing behind it
 	if box.size.y < 0.04:
 		front = 0.2
 	if lit:
-		front = minf(front, medium._plan.mid.z)
+		front = minf(front, format._plan.mid.z)
 	var outline: PackedVector2Array = b["outline"]
-	var top_center: Vector2 = medium._top_o["center"]
-	var top_half: Vector2 = medium._top_o["half"]
+	var top_center: Vector2 = format._top_o["center"]
+	var top_half: Vector2 = format._top_o["half"]
 	var shot := Rect2(0.0, 0.0, 1.0, 1.0)
-	var workspace := Rect2(medium._plan.mid.x - WORKSPACE_HALF, medium._plan.mid.z + WORKSPACE_FROM, WORKSPACE_HALF * 2.0, 1.0)
+	var workspace := Rect2(format._plan.mid.x - WORKSPACE_HALF, format._plan.mid.z + WORKSPACE_FROM, WORKSPACE_HALF * 2.0, 1.0)
 	for k in [1.0, 0.88, 0.76]:
 		var basis := Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k))
 		var shape := PackedVector2Array()
@@ -410,21 +410,21 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 					corners.append(basis * Vector3(cx, cy, cz))
 		var best := {}
 		var best_score := -INF
-		var cam_inv := medium._plan.cam_base.affine_inverse()
-		var lens := CardTable.lens(medium._cam.fov)
+		var cam_inv := format._plan.cam_base.affine_inverse()
+		var lens := CardTable.lens(format._cam.fov)
 		var z := top_center.y - top_half.y
 		while z <= front:
 			var x := top_center.x - top_half.x
 			while x <= top_center.x + top_half.x:
-				medium._breathe()
+				format._breathe()
 				var at := Vector2(x + rng.randf_range(-0.004, 0.004), z + rng.randf_range(-0.004, 0.004))
 				x += 0.02
 				var bb := Rect2(lo + at, hi - lo)
 				# The actual top, including its side margins, is available. Its outline below keeps
 				# every foot safely in from the rim; the picture test decides what the viewer sees.
-				if Tables.sdf(medium._top_o, bb.position) > -Tables.THING_EDGE or Tables.sdf(medium._top_o, bb.end) > -Tables.THING_EDGE \
-						or Tables.sdf(medium._top_o, Vector2(bb.position.x, bb.end.y)) > -Tables.THING_EDGE \
-						or Tables.sdf(medium._top_o, Vector2(bb.end.x, bb.position.y)) > -Tables.THING_EDGE:
+				if Tables.sdf(format._top_o, bb.position) > -Tables.THING_EDGE or Tables.sdf(format._top_o, bb.end) > -Tables.THING_EDGE \
+						or Tables.sdf(format._top_o, Vector2(bb.position.x, bb.end.y)) > -Tables.THING_EDGE \
+						or Tables.sdf(format._top_o, Vector2(bb.end.x, bb.position.y)) > -Tables.THING_EDGE:
 					continue
 				# the outline itself only where the boxes meet: most spots are judged by box alone
 				var placed := PackedVector2Array()
@@ -464,7 +464,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 					if edge_light:
 						var wick_seen := true
 						for wick in b["wicks"]:
-							var flame: Variant = CardTable.project(medium._plan.cam_base, medium._cam.fov,
+							var flame: Variant = CardTable.project(format._plan.cam_base, format._cam.fov,
 								basis * (wick as Vector3) + Vector3(at.x, 0.0, at.y))
 							if flame == null or (flame as Vector2).x < 0.02 or (flame as Vector2).x > 0.98:
 								wick_seen = false
@@ -495,7 +495,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 						score += clampf((at.y - ap.y) * 4.0, -0.2, 0.2)
 				if lit:
 					# by dark cloth, where it can burn as the key: by pale, its light is held down
-					score -= 0.8 * maxf(0.0, medium._light_part.heat_cell(Vector3(at.x, 0.0, at.y)) * TableMedium.KEY_ENERGY / TableMedium.HEAT - 1.0)
+					score -= 0.8 * maxf(0.0, format._light_part.heat_cell(Vector3(at.x, 0.0, at.y)) * TableFormat.KEY_ENERGY / TableFormat.HEAT - 1.0)
 				score -= _straddle(bb)
 				if bb.intersects(workspace):
 					score -= WORKSPACE
@@ -531,7 +531,7 @@ func stand_at(t: Dictionary, b: Dictionary, group: String, keep_out: Array) -> b
 	while r <= NUDGE_MOST + 1e-6 and spot.x == INF:
 		var n := 1 if r == 0.0 else maxi(8, ceili(TAU * r / NUDGE_STEP))
 		for i in n:
-			medium._breathe()
+			format._breathe()
 			var at := want + Vector2(cos(TAU * i / n), sin(TAU * i / n)) * r
 			var trouble := _spot_trouble(Geo.moved(shape, at), lit, at, keep_out)
 			if trouble.is_empty():
@@ -548,10 +548,10 @@ func stand_at(t: Dictionary, b: Dictionary, group: String, keep_out: Array) -> b
 		for cy in [box.position.y, box.end.y]:
 			for cz in [box.position.z, box.end.z]:
 				corners.append(basis * Vector3(cx, cy, cz))
-	var lens := CardTable.lens(medium._cam.fov)
+	var lens := CardTable.lens(format._cam.fov)
 	var placed := Geo.moved(shape, spot)
 	put(t, b, {"at": spot, "outline": placed, "bb": Geo.bounds(placed),
-		"rect": CardTable.screen_rect(corners, Vector3(spot.x, 0.0, spot.y), medium._plan.cam_base.affine_inverse(), lens),
+		"rect": CardTable.screen_rect(corners, Vector3(spot.x, 0.0, spot.y), format._plan.cam_base.affine_inverse(), lens),
 		"written": want, "moved": spot.distance_to(want), "why": why}, basis, group)
 	return true
 
@@ -561,10 +561,10 @@ func stand_at(t: Dictionary, b: Dictionary, group: String, keep_out: Array) -> b
 ## ([constant Tables.THING_EDGE] in from its edge), where the cards go ([param keep_out]), or in what
 ## already stands ([constant WRITTEN_GAP]).
 func _spot_trouble(placed: PackedVector2Array, lit: bool, at: Vector2, keep_out: Array) -> String:
-	if lit and at.y > medium._plan.mid.z:
+	if lit and at.y > format._plan.mid.z:
 		return "a flame in front of the middle of the table blows out the card held up to the lens"
 	for q in placed:
-		if Tables.sdf(medium._top_o, q) > -Tables.THING_EDGE:
+		if Tables.sdf(format._top_o, q) > -Tables.THING_EDGE:
 			return "it ran off the table's edge"
 	var bb := Geo.bounds(placed)
 	for r in keep_out:
@@ -609,7 +609,7 @@ func rest_on(t: Dictionary, b: Dictionary, sup: Dictionary, group: String, keep_
 	while r <= NUDGE_MOST + 1e-6 and spot.x == INF:
 		var n := 1 if r == 0.0 else maxi(8, ceili(TAU * r / NUDGE_STEP))
 		for i in n:
-			medium._breathe()
+			format._breathe()
 			var at := want + Vector2(cos(TAU * i / n), sin(TAU * i / n)) * r
 			var got := _rest_trouble(Geo.moved(shape, at), Geo.moved(pts, at), lit, at, sup, below, faces, keep_out)
 			if String(got["why"]).is_empty():
@@ -627,12 +627,12 @@ func rest_on(t: Dictionary, b: Dictionary, sup: Dictionary, group: String, keep_
 		for cy in [box.position.y, box.end.y]:
 			for cz in [box.position.z, box.end.z]:
 				corners.append(basis * Vector3(cx, cy, cz))
-	var lens := CardTable.lens(medium._cam.fov)
+	var lens := CardTable.lens(format._cam.fov)
 	var placed := Geo.moved(shape, spot)
 	if not written:
 		want = spot
 	put(t, b, {"at": spot, "outline": placed, "bb": Geo.bounds(placed), "base": base, "on": String(sup["name"]),
-		"rect": CardTable.screen_rect(corners, Vector3(spot.x, base, spot.y), medium._plan.cam_base.affine_inverse(), lens),
+		"rect": CardTable.screen_rect(corners, Vector3(spot.x, base, spot.y), format._plan.cam_base.affine_inverse(), lens),
 		"written": want, "moved": spot.distance_to(want), "why": why}, basis, group)
 	return true
 
@@ -643,7 +643,7 @@ func rest_on(t: Dictionary, b: Dictionary, sup: Dictionary, group: String, keep_
 func _rest_trouble(placed: PackedVector2Array, pts: PackedVector2Array, lit: bool, at: Vector2, sup: Dictionary, below: Dictionary,
 		faces: PackedVector3Array, keep_out: Array) -> Dictionary:
 	var name := String(sup["name"])
-	if lit and at.y > medium._plan.mid.z:
+	if lit and at.y > format._plan.mid.z:
 		return {"why": "a flame in front of the middle of the table blows out the card held up to the lens", "base": 0.0}
 	var over: PackedVector2Array = sup["outline"]
 	for q in pts:
@@ -752,35 +752,35 @@ func put(t: Dictionary, b: Dictionary, spot: Dictionary, basis: Basis, group: St
 	var rests := not String(spot.get("on", "")).is_empty()
 	var node: Node3D = b["node"]
 	node.transform = Transform3D(basis, Vector3(at.x, base, at.y))
-	medium._props.add_child(node)
+	format._props.add_child(node)
 	var wicks: Array = b["wicks"]
 	# The wax and holder immediately under a flame cannot shadow themselves (they print a hard disc at
 	# the base). Separate accessories several centimeters away (a dish of dye beside the candle, for
 	# example) must still catch and cast that candle's light.
-	var own := (TableMedium.CANDLE_LAYER << medium._lights.size()) if not wicks.is_empty() else TableMedium.THING_LAYER
+	var own := (TableFormat.CANDLE_LAYER << format._lights.size()) if not wicks.is_empty() else TableFormat.THING_LAYER
 	for m in b["meshes"]:
 		var mesh := m as MeshInstance3D
-		mesh.layers = own if wicks.is_empty() or TableLight.near_wick(mesh, wicks) else TableMedium.THING_LAYER
+		mesh.layers = own if wicks.is_empty() or TableLight.near_wick(mesh, wicks) else TableFormat.THING_LAYER
 	var glows: Array = b.get("glows", [])
-	var first := medium._lights.size()
+	var first := format._lights.size()
 	if not wicks.is_empty():
 		var flames: Array = []
 		for i in wicks.size():
 			var wick: Vector3 = node.transform * (wicks[i] as Vector3)
-			var f := medium._light_part.add_flame(wick, own, glows[i] if i < glows.size() else null)
+			var f := format._light_part.add_flame(wick, own, glows[i] if i < glows.size() else null)
 			f["open"] = Props.open_to_air(wick, node, b["meshes"])
 			flames.append(f)
-		medium._light_part.light_flames(flames, own)
+		format._light_part.light_flames(flames, own)
 	var foot := Geo.moved(Geo.turned(b["foot"], basis), at)
 	var shades: Array = []          # its shade on the cloth, for the work to carry with it ([TableWork])
 	if foot.size() >= 3:
 		# A moving shoebox gets its own moving soft shade. A fixed decal projects onto
 		# its walls as it passes, and a fixed shadow slab leaves a ghost at its destination.
-		if not (group == "#the box" and String(medium._plan.staging.get("box_style", "open")) == "shoebox"):
+		if not (group == "#the box" and String(format._plan.staging.get("box_style", "open")) == "shoebox"):
 			# the soft shade is the cloth's alone (its decal falls on the cloth's layer): nothing resting on a thing presses into it
 			if not rests:
-				shades.append(medium._light_part.contact_shadow(foot))
-			var slab := medium._light_part.foot_shadow(foot, own, base)
+				shades.append(format._light_part.contact_shadow(foot))
+			var slab := format._light_part.foot_shadow(foot, own, base)
 			if slab != null:
 				shades.append(slab)
 	if foot.size() >= 3 and not rests:
@@ -795,10 +795,10 @@ func put(t: Dictionary, b: Dictionary, spot: Dictionary, basis: Basis, group: St
 			r = maxf(r, q.distance_to(c))
 		standing_c.append(c)
 		standing_r.append(r)
-	medium._take_movers(b, node)
-	medium._work.take(t, b, node, shades)
+	format._take_movers(b, node)
+	format._work.take(t, b, node, shades)
 	on_table.append({"name": String(t.get("name", "")), "group": group, "place": String(t.get("place", "back")),
 		"node": node, "outline": spot["outline"], "bb": spot["bb"], "rect": spot["rect"], "foot": foot,
-		"box": node.transform * (b["size"] as AABB), "lit": wicks.size(), "lights": range(first, medium._lights.size()),
+		"box": node.transform * (b["size"] as AABB), "lit": wicks.size(), "lights": range(first, format._lights.size()),
 		"meshes": b["meshes"], "written": spot.get("written"), "moved": float(spot.get("moved", 0.0)),
 		"why": String(spot.get("why", "")), "on": String(spot.get("on", "")), "base": base})

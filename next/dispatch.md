@@ -1,6 +1,6 @@
 # The dispatch desk: a lair, a terminal, a dozen phones
 
-A Medium format for `rift/animations/targeted-individuality/targeted-individuality.md` (its handoff is `MEDIUM.md`
+A Format format for `rift/animations/targeted-individuality/targeted-individuality.md` (its handoff is `MEDIUM.md`
 beside it): a desk with a terminal-style computer, cell phones and gadgets, with a camera that shifts between them
 gently (left and right, in and out, a little tilt). Beyond the desk is a lair: large roots crawling down from the
 ceiling as if underground, some past and below the desk, some reaching onto it and growing across it toward the camera,
@@ -9,7 +9,7 @@ narrow keyboard.
 
 ## What it is
 
-A format of the Medium card, `dispatch`, and its medium, `dispatch`: one desk late at night in a hollow under the ground,
+A format of the Format card, `dispatch`, and its format, `dispatch`: one desk late at night in a hollow under the ground,
 seen from the chair. The man who works it is never seen: the viewer sits where he sits, and everything on the desk moves
 on its own. The note's words are the script, word for word; the desk is described in the note's own top-level `desk:`
 block (the author's, never ghost's `ghost:` block).
@@ -45,7 +45,7 @@ block (the author's, never ghost's `ghost:` block).
 - **Every sound is synthesized**, as the table's are ([WorkSounds], [Soundscape]): the flip and snap of a phone, dial
   tones and the ring in the earpiece, a phone buzzing against its neighbors, keys, the printer's screech, the sonar ping,
   the receiver's hiss and Jupiter's storms (Io-B's popcorn S-bursts, Io-A's surf-like L-bursts), the jet's Doppler fall
-  (a moving source, pitch and level from where it is), the toggle's click, the mug set down. The medium plays them as it
+  (a moving source, pitch and level from where it is), the toggle's click, the mug set down. The format plays them as it
   is drawn, so a render records them.
 - **Marks the desk could not do on its own are made concrete**: `act:` (plain words, for a puppeteer that does not exist
   here) becomes `<!-- lift: mug -->` and `<!-- switch: BAD -->`; the last TV picture becomes `<!-- live: tv -->` - the TV
@@ -63,7 +63,7 @@ block (the author's, never ghost's `ghost:` block).
 As `MEDIUM.md` has them, with the changes above: `call:`, `/call`, `/call: X`, `ring:`, `text: X | words`, `ping: place |
 bearing, range`, `sound:`, `static:`, `print`, `sleep`, `off:`, `look:`, `lift:`, `switch:`, `live:` (a screen or the tablet),
 `image (feed|satellite|tv|full)` (a picture over the whole screen comes in where it is written: after what the desk does
-before it in that silence, a block's typing among them - `DispatchMedium._picture_in`), `/image`, `video
+before it in that silence, a block's typing among them - `DispatchFormat._picture_in`), `/image`, `video
 (feed|satellite|tv): file | words` (a screen's picture may be told `, unwatched`), ` ```terminal ` blocks (one program,
 `DispatchTerminal`'s line kinds), `strike` after a typed line, `<!-- redact: words -->` on a line of a terminal block,
 `gain: N`, `bell`, `lamp: off|on`, `power: off|on`, `environment: shafts off, beams on[, secs]`, `play
@@ -77,7 +77,7 @@ stays a note. The ScriptMarks registry has a row for each (docs/script.md).
 |---|---|
 | `dispatch_script.gd` | `DispatchScript`: the note into the voice's text (rests, `heard` marks, typed words said), the spoken words, and the desk's actions anchored to them |
 | `dispatch_terminal.gd` | `DispatchTerminal`: the terminal's one program - the glass (a fixed 70 by 22 screen), panels kept by id, keys, every line kind of a block, timed; simulated through the whole note, played at a moment |
-| `dispatch.gd` | `DispatchMedium`: the world, the schedule (a [ReadingFollower]), the state of every thing at a moment, the camera, the opening, the pictures, the captions |
+| `dispatch.gd` | `DispatchFormat`: the world, the schedule (a [ReadingFollower]), the state of every thing at a moment, the camera, the opening, the pictures, the captions |
 | `dispatch_set.gd` | `DispatchSet`: the desk and everything on it, built - terminal, keyboard, phones, radar, receiver and scope, printer and its heap, the three screens, the switch, the chart, the handbook, the things, the chair, the room |
 | `dispatch_desk.gd` | `DispatchDesk`: the desk itself - its wood, top, blotter and base - built from properties (`FIELDS`), each drawn by its number until set |
 | `dispatch_roots.gd` | `DispatchRoots`: the roots grown and meshed, how many hang, lie on the desk and stand beside it, how thick and how they wander (`FIELDS`); a hanging root kept clear of the printer's paper and heap along the very line its tube is drawn on (`_drawn_clear`: filled in, each run moved round the side that moves it least, smoothed and cleared again), none comes down onto the desk where the paper falls, and the root clinging under the desk's end comes down in front of the paper hanging there (`_in_front`) |
@@ -86,9 +86,9 @@ stays a note. The ScriptMarks registry has a row for each (docs/script.md).
 | `dispatch_spectrum.gd` | `DispatchSpectrum`: what the SDR screen on the receiver shows - each row of its waterfall a pure function of its moment, the receiver's stretches and the heard audio's bands; the ring of rows it has made |
 | `dispatch_censor.gd` | `DispatchCensor`: redacted words hidden over the finished frame - a tracked box cracked into flat shards (`shaders/dispatch_redact.gdshader`) |
 | `dispatch_sounds.gd` | `DispatchSounds`: every sound of the desk, a function of show time |
-| `dispatch_props.gd` | `DispatchProps`: the desk's things on the note's Props card and the Dex - the mug and the cup of pencils as roles any make can play (Choose…, kept in the Medium block's `things`; next/library.md, "Roles"), the desk and the roots as parts with properties and a Roll (kept in the Medium block's `desk` and `roots`; the desk's Choose… offers desks drawn by other numbers), and every thing the desk builds, pictured alone |
-| `screen_plays.gd` | `ScreenPlays`: what a `play` mark plays, found by what it names - another note by its title (its made song, that song's bake taken once by the bake runner, its medium, its storyboard, how its Look shows its words), or a video file by its path (its size and rate probed and its sound taken out once, under `user://screen_films/`) |
-| `dispatch_format.gd`, `dispatch_walk.gd` | its own rows on the Medium card (the desk's number) and what they hand the reading; the pictures are the note's Pictures card's (next/pictures.md), `DispatchMedium.pictures_in` saying which marks they are |
+| `dispatch_props.gd` | `DispatchProps`: the desk's things on the note's Props card and the Dex - the mug and the cup of pencils as roles any make can play (Choose…, kept in the Format block's `things`; next/library.md, "Roles"), the desk and the roots as parts with properties and a Roll (kept in the Format block's `desk` and `roots`; the desk's Choose… offers desks drawn by other numbers), and every thing the desk builds, pictured alone |
+| `screen_plays.gd` | `ScreenPlays`: what a `play` mark plays, found by what it names - another note by its title (its made song, that song's bake taken once by the bake runner, its format, its storyboard, how its Look shows its words), or a video file by its path (its size and rate probed and its sound taken out once, under `user://screen_films/`) |
+| `dispatch_format.gd`, `dispatch_walk.gd` | its own rows on the Format card (the desk's number) and what they hand the reading; the pictures are the note's Pictures card's (next/pictures.md), `DispatchFormat.pictures_in` saying which marks they are |
 
 And in the voice: `Manuscript.HEARD`, a passage's `heard` through [ReadingPlan], a mark in [ReadingJoin], applied by the
 stream and the export, the band in [VoiceFX].
@@ -96,7 +96,7 @@ stream and the export, the band in [VoiceFX].
 ## Gates
 
 `tests/dispatch/dispatch_script_check.gd` (the parser on a fixture with every mark: the phones' state, the voice's text,
-the actions, the glass panel by panel, pings, fades, the tablet's pages), `tests/dispatch/dispatch_check.gd` (the medium
+the actions, the glass panel by panel, pings, fades, the tablet's pages), `tests/dispatch/dispatch_check.gd` (the format
 built headless and played through on rehearsed words: what is in hand, on the terminal and on the radar at moments, the
 camera's target and its hold on the glass, the black and the clock, the tablet, a clip's frames, the grid down, the
 Environment switched and a video decoded onto the terminal), `tests/show/nested_show_check.gd` (a note played inside another:
@@ -134,7 +134,7 @@ worker a frame behind, in a render waited for. For the author: the figure's look
 rates it ties, its tone, and whether the default is the figure or the sweep. The needle still swings with the
 storm's level and each word. The dial and the SDR screen read one frequency (`DispatchSpectrum.FREQ`, 20.1 MHz).
 
-**The heard waveform** (`AudioFeatures.wave`, `HeardWave` in `audio/`): every scene and medium is handed the last 93 ms of what
+**The heard waveform** (`AudioFeatures.wave`, `HeardWave` in `audio/`): every scene and format is handed the last 93 ms of what
 is heard, mono at 11,025 Hz, read only when asked and safe from a worker. A WAV playing (an export's take, a nested note's song)
 is read exactly off the disk at its moment, never held whole; a stream (a reading said live, a song made as it plays) is caught
 off the show's own bus (`Heard`, sent to the Master bus), so the desk's sounds are not in it. Not XY: the receiver is mono, and a
@@ -150,7 +150,7 @@ tuned frequency marked, and the waterfall under it, a row 24 times a second, the
 is drawn from what the receiver sounds: the band's hiss inside the receiver's filter and dark past its edges, Io-B's pops as
 pale streaks (the very pops `DispatchSounds` plays), Io-A's surf as swells, and a voice that comes in on the receiver as a
 station - its carrier a line down the middle from a beat before its first word to after its last, and the voice's own spectrum
-mirrored either side, read off the heard audio's bands (`AudioFeatures`, which the medium is handed every frame: the live
+mirrored either side, read off the heard audio's bands (`AudioFeatures`, which the format is handed every frame: the live
 analyzer, or the export's bake) only through that voice's words, so the room's voice, the keys and the phones never show. The
 screen is always full: where the show jumps (a scrub, a reading begun mid-way, its first frame) the rows before are made again
 on a worker, with the bands kept for each row a voice was heard in, so a scrub back over the Council keeps it; the grid down,
@@ -164,10 +164,10 @@ against the scope, and the voice's colors with a real voice.
 **The grid, notes inside notes, and videos** (built; the user has watched the first pass): `power: off` takes every thing that runs on the grid dark at once
 (`PropRig.set_power`: each make's lights and glowing parts; the radar's, the oscilloscope's and every screen's glass collapsing to
 its dot; the receiver's dial lamp, its needle and its hiss), with a breaker's thunk; the phones and the tablet run on batteries.
-`environment:` switches the Environment's elements by kind or kept name (`DispatchMedium.env_levels`, eased over its seconds; an
+`environment:` switches the Environment's elements by kind or kept name (`DispatchFormat.env_levels`, eased over its seconds; an
 element a mark names is the other way before it; `shafts` with none chosen is the hollow's own crack). `play (terminal): NOTE`
 plays ANOTHER NOTE LIVE on a screen ([NestedShow] in `show/`, loaded by path: its own Director, [member Director.nested], walking
-that note's seed's scenes or its storyboard in its medium, drawn into a 4:3 viewport with a world of its own as the comic's
+that note's seed's scenes or its storyboard in its format, drawn into a 4:3 viewport with a world of its own as the comic's
 panels are, hearing its own song through a [member Spectrum.nested] reading that song's bake on the desk's clock; its words
 over the whole frame in its Look's reveal, the credits where it names none). Never rendered ahead. Only a note shown in scenes
 (Auto, Full frame, Comic) with its song made. `play (terminal): /a/video.mp4` plays a video ([ScreenFilm] in `media/`: FFmpeg
@@ -175,7 +175,7 @@ piping raw frames to a thread of its own by the film's time, its sound a WAV tak
 plays, holds its last frame and goes down; what is not ready is the screen's static; a screen something plays on is lit with
 the grid down. The voice waits for the rest of what plays where its silence ends (`DispatchScript._hold_films`), so marks after
 a `play` in the same silence happen while it plays. The session ending under it (Stop) lets every inner show go
-(`DispatchMedium.release`), and an inner song falls silent once the desk stops asking for it. The Targeting Individuals ending
+(`DispatchFormat.release`), and an inner song falls silent once the desk stops asking for it. The Targeting Individuals ending
 uses all of it: the crash held, the grid down, ERROR ME FOUND on the terminal, its lyrics rolling as credits, the shafts giving
 way to colored beams. For the user: the beams' looks and timing, `mono` or color on the green glass, where the camera should be
 while the song plays, the credits' legibility over the desk.
@@ -276,7 +276,7 @@ The opening, the radar, the terminal and the desk's props were reworked; what st
 
 - **The desk is seen first**: the voice opens on a breath of the desk at rest (`DispatchScript.OPENING`, 3 s), the camera
   home, the title cleared before it (`_opening`).
-- **The target has a track**: a ping is where he arrives, a place laid out from the script alone (`DispatchMedium.track_of`:
+- **The target has a track**: a ping is where he arrives, a place laid out from the script alone (`DispatchFormat.track_of`:
   a step on from the last as long as the walk the script gives it, turning gently, a compass word setting the way; a place
   named again is the same spot, a name with a comma a little off its head; the whole track centered on the scope, made
   smaller only if it would run off). The sweep paints him where he is as it passes (every 2.5 s), the earlier paints
@@ -290,7 +290,7 @@ The opening, the radar, the terminal and the desk's props were reworked; what st
   moving - and Control talks over the walk to the stairwell and on to the parking lot.
 - **The terminal is dark asleep** (no star), and **a session is typed** (` ```terminal `): `>` lines typed at the prompt a
   key at a time with a typist's give-or-take, entered, answered a line at a time, read before the next, the prompt back at
-  the end; asleep, it wakes to a bare prompt first (`DispatchScript.session_plan`, `DispatchMedium.session_text`). A shown
+  the end; asleep, it wakes to a bare prompt first (`DispatchScript.session_plan`, `DispatchFormat.session_text`). A shown
   screen is drawn down the glass a line at a time. The episode logs into a menu, searches by keyword, gets three matches and
   opens the first, then the record; it mirrors his screen before the first HIS SCREEN.
 - **The desk is its number's** (`DispatchSet._lay_out`, `_pack`): mirrored or not (the radio's things right or left, the
@@ -302,14 +302,14 @@ The opening, the radar, the terminal and the desk's props were reworked; what st
   eye through each mesh's box); what the camera reads is packed first, and the stamp and pencil cup are left off a desk with
   no room. The satellite's monitor is on an arm low over the printer and the security monitor, clamped to the back edge
   where it is free, turned to the chair (`_satellite`), and held from behind: its elbow leans back as far as it must for no part
-  of the arm to cross the panel (`ARM_LEANS`, `_arm_through`). Everything the medium and the roots read follows it (`at_of`,
+  of the arm to cross the panel (`ARM_LEANS`, `_arm_through`). Everything the format and the roots read follows it (`at_of`,
   `desk_at`, `held_rect`, the camera's spots). `dispatch_check` holds it on forty desks. The glossy desk top (polish 0.22, an old desk) and the lamp's soft shadow
   (blur 6, never empty of its own light: `shadow_opacity` 0.62, the room's bounce) avoid a crisp pale-blue disc under the
   mug that the screens' cool glows (which cast no shadows) otherwise light. The coffee ring is a thin opaque, matte rim with
   an older arc beside it, a little off the mug's foot (a translucent disc read as glass, and a `Decal` drew its footprint
   pale).
 - **The mug is drunk from**: upright all the way, lifted gently out of its ring and carried on an arc to just under the eye
-  (`DispatchMedium.mug_way`, `MUG_MOUTH` in the camera's own frame, so it is out of the picture whichever way the camera
+  (`DispatchFormat.mug_way`, `MUG_MOUTH` in the camera's own frame, so it is out of the picture whichever way the camera
   looks), coming up to the mouth from a little below and nearer the desk, lifted only as high as clears what stands under its
   way and never higher than the mouth; held for the sip, set back down as gently. The camera stays on the whole desk, so the
   mug is seen to rise and leave past the lower edge.
@@ -339,13 +339,13 @@ The opening, the radar, the terminal and the desk's props were reworked; what st
 - **A typed block is said behind its keys** (`DispatchScript.AHEAD_WORDS`, the letter's two words): its first two words
   typed at a typist's pace in the rest before the voice, each word after typed while the voice says the one two before it,
   through to the next word's start, no quicker than `KEY_QUICK` a key and always done before the voice says it
-  (`DispatchMedium._char_times`), so the voice reads what is on the screen and goes on unbroken. A mark inside a typed block
+  (`DispatchFormat._char_times`), so the voice reads what is on the screen and goes on unbroken. A mark inside a typed block
   does not reach the voice. A reply on a phone is still typed as it is said.
 - **A voice with no phone comes in on the receiver** (`DispatchScript.on_receiver`): a typed block after its cue is said in
   that voice, `heard: receiver` (VoiceFX's shortwave row: a narrow band, a slow selective fade, a little hiss and crackle in
   the voice, no squelch), the room taking it down. The receiver opens under it on the storm it last opened on, carried
   straight on from a static that ends within `RECEIVER_JOIN` of it and open `RECEIVER_TAIL` past its last word
-  (`DispatchMedium._build_receiver`, one stretch of the plan's sound); the storm is brought down to `DispatchSounds.UNDER`
+  (`DispatchFormat._build_receiver`, one stretch of the plan's sound); the storm is brought down to `DispatchSounds.UNDER`
   under the words, and the needle and the scope's trace swell with each word. A paragraph by such a voice is still heard as
   `_heard` says (a voice in a caller's room). Open: the author's ear on the balance of voice and static.
 - **A block set all in capitals is said in sentence case** (`DispatchScript.said_of`): `TextNorm.INITIALISMS` reads `IT` as
@@ -361,7 +361,7 @@ The opening, the radar, the terminal and the desk's props were reworked; what st
 
 A probe sprang the camera through the whole episode on the rehearsal's voice, and again with the words arriving a sentence
 at a time, 9 s ahead, as the live reading's do. The springs take about 3 s to settle, and a ping held the radar 3.1 s and
-let go a second later where 4 s was wanted. `DispatchMedium._settled` now makes every look the camera takes:
+let go a second later where 4 s was wanted. `DispatchFormat._settled` now makes every look the camera takes:
 
 - **Held long enough to be seen**: `LOOK_LEAST` (10 s) from its start, unless something else begins first, and the hold never
   runs past what begins next, so nothing is gone back to. A ping holds the radar `PING_HOLD` (12 s) at least, on to the end
@@ -419,7 +419,7 @@ Three marks from the revised script (rift's `MEDIUM.md`):
 - **`<!-- gain: N -->`**: the radar's left knob is the gain (`DispatchSet.gain_knob`), its pointer at 3 when the night
   begins and its scale, one to ten, printed round it (`DispatchScreens` `gain` face). The mark turns it a step at a time, a
   click each, and the voice waits while it turns and a beat (`DispatchScript.GAIN_*`). Above 3 the scope paints clutter
-  (`DispatchMedium.clutter_at`): up to 40 dim, unnamed blips round where the target was when it went up, laid as the rooms
+  (`DispatchFormat.clutter_at`): up to 40 dim, unnamed blips round where the target was when it went up, laid as the rooms
   of one building turned its own way with him off its middle, nearest first, so each step paints the next nearest; 33 at
   nine. From nine (`CHAIR_GAIN`) one more is painted on the desk itself, just off its mark on the chair's side
   (`CHAIR_AT`): whoever sits there. Each is painted only once the sweep passes it after the knob reached it, a little off
@@ -430,7 +430,7 @@ Three marks from the revised script (rift's `MEDIUM.md`):
 - **`<!-- lamp: off -->`** (or `on`): the lamp's click, its light dying over 0.18 s; the desk is left to its screens. It
   turns the camera to the whole desk, unless that would turn away from the terminal and straight back (`_looks_taken`),
   when the light goes out around the terminal instead.
-- **The outro waits for the desk** (`DispatchMedium._after_last`): the end fade is timed from the end of the rests the voice
+- **The outro waits for the desk** (`DispatchFormat._after_last`): the end fade is timed from the end of the rests the voice
   holds after its last word, not the word itself, since the revised ending (lamp, a last line, sleep) runs eleven seconds
   past the last word.
 
@@ -455,7 +455,7 @@ The revised night (rift's `MEDIUM.md`, its design and what differs from it) is t
   over it, the receiver opened under them with the camera kept on the glass), `print`, `strike`, `clear`, `{N}` holding a line part-drawn,
   any desk mark at its point. The note's `terminal:` block holds the title, the width and the keys every panel shares. The
   parse simulates the glass through the whole note, so every action at the terminal carries the glass it starts from and
-  the medium plays its own steps at a moment (`DispatchMedium.terminal_at`). A panel is read before the next step - a new
+  the format plays its own steps at a moment (`DispatchFormat.terminal_at`). A panel is read before the next step - a new
   one by its words, one come back to a glance - unless a `wait:` says how long; a typed line straight after it waits for the
   read too. Lines drawn onto a panel already up (`show:`, a body line) are read the same way before the next key or command,
   silently, at a reader's pace (`READ_DRAWN`, at most `READ_DRAWN_MOST`): an answer is taken in before it is answered. SAID LINES IN A ROW ARE ONE PASSAGE, AS A LETTER'S PEN WRITES ON: `type:` (or `read:`) lines one straight after
@@ -472,11 +472,11 @@ The revised night (rift's `MEDIUM.md`, its design and what differs from it) is t
   panel written next: an item of a list is opened as a panel of its own (the agents on his screen, then agent 3's
   conversation, its tail on the glass).
 - **The camera stays on the glass** after a block or a typed line while the voice talks of what is up
-  (`DispatchMedium._glass_hold`: the panel's words read, `GLASS_LEAST` to `GLASS_MOST`, to the end of the sentence), and on
+  (`DispatchFormat._glass_hold`: the panel's words read, `GLASS_LEAST` to `GLASS_MOST`, to the end of the sentence), and on
   however long the voice goes on, through to what comes next (`GLASS_LINGER` is unbounded): never pulled back to the whole
   desk for nothing. A script takes it home sooner with `<!-- look: home -->`.
 - **A ping is where a radar reports it**: bearing clockwise from the scope's top, range in the desk's range rings
-  (`rings:`, the scope's edge the last; `DispatchMedium.scope_at`). A place named again bare is the same spot; a place
+  (`rings:`, the scope's edge the last; `DispatchFormat.scope_at`). A place named again bare is the same spot; a place
   never given numbers is laid out from the words, as before, and warned of.
 - **Fades and the clock**: the picture goes down to black and comes back up (`fade_at`, the environment's brightness and
   the pictures over the frame); what is marked in the black happens at once, unseen (no rest, no look); a fade up with a
@@ -489,29 +489,29 @@ The revised night (rift's `MEDIUM.md`, its design and what differs from it) is t
 - **A reading started mid-way** places what came before it far in the past: what counts time from one of those - the
   clock from a fade, a call's timer from its first move, the tablet's lock from when it was laid down - counts from where it
   fell on the reading (`_on_reading`), so a scrub shows what a whole reading would.
-- **The tablet** (built where the script uses one) is the tablet medium's own at a real tablet's size - its rounded slab
-  and glass (`TabletMedium.rounded_slab`, `SCREEN_SHADER`), portrait, its screen 1200 by 1600 - lying on the desk; it is
+- **The tablet** (built where the script uses one) is the tablet format's own at a real tablet's size - its rounded slab
+  and glass (`TabletFormat.rounded_slab`, `SCREEN_SHADER`), portrait, its screen 1200 by 1600 - lying on the desk; it is
   lifted and held low over the desk's near edge, tipped toward the chair, the camera looking down into it
   (`DispatchSet.tablet_held_xf`), and laid back down unhurried, its screen left lit on the page it was left on until it
   locks itself half a minute on (dimmed for the last seconds; `TABLET_LOCK`). The camera leaves where it was held a second
   into the laying down (`TABLET_LEAVE`): for the whole desk, or straight on to what begins within another second. It is carried as a hand would, never over
-  what it only passes beside (`DispatchMedium.tablet_route`: the straightest way that clears what stands under it, by each
+  what it only passes beside (`DispatchFormat.tablet_route`: the straightest way that clears what stands under it, by each
   thing's own outline, no higher than the hand holds it; round by the desk's near side, or drawn out toward the chair
-  first, before it is lifted any higher). Its screen is the tablet medium's: the pages `TabletScript` reads
+  first, before it is lifted any higher). Its screen is the tablet format's: the pages `TabletScript` reads
   from the fences as one source, set by `TabletPage`, under the one browser every tablet draws (`TabletChrome`: the status
   bar with the desk's time, the tabs, back, the padlocked address bar, the load line, a blank tab's page, the keyboard).
   A page is held to be looked at once it loads; shown and never said, it scrolls to what the room reads off it (a phrase
   found there, never one stray word) - and where the room reads on from the page, word after word, those words are lit as
-  the tablet medium lights what its voice reads (`_page_follow`, `_page_lit`) - else eases down at a skim's pace, never past
+  the tablet format lights what its voice reads (`_page_follow`, `_page_lit`) - else eases down at a skim's pace, never past
   where its writing ends. THE DESK'S PAGES DRAW NOTHING NOBODY WROTE (`TabletPage.placeholders` off): no squiggles, no
   padding stories; a site's menu row only where its first page names one (`nav:`), a footer of its name to the screen's foot. `<!-- player -->` is a picture slot that `live: tablet` fills with
   the desk seen from behind the chair; the tablet in that picture shows the same picture. `replay: tablet | words` says the
   room's earlier words again through the tablet's speaker (`heard: tablet`).
-- **The tablet is browsed by the tablet medium's own walk** (`DispatchScript.browsing`): the page fences, and each `back`
+- **The tablet is browsed by the tablet format's own walk** (`DispatchScript.browsing`): the page fences, and each `back`
   and `new tab` while it is up, are written out as a tablet chapter's marks and read by `TabletScript`, whose actions say
   which mark made each (`mark`, `tab`, `behind`, `again`) - one inference of how a page is reached, for both. So a page the
   one up links to is found and tapped; any other address is typed into the bar; a search is typed into the box of a search
-  engine's page (a page that is little but its name) at the tablet medium's pace, else into the bar, its results the engine's
+  engine's page (a page that is little but its name) at the tablet format's pace, else into the bar, its results the engine's
   last used; `back` taps the arrow and the page before in that tab comes back scrolled where it was left (the room may talk
   over it, and the next link is tapped from it); `new tab` taps the plus, a blank tab beside the others taking the next
   address; the address of the page up again is that page loaded again, where it was left. The keyboard is up while anything
@@ -536,7 +536,7 @@ The revised night (rift's `MEDIUM.md`, its design and what differs from it) is t
   is somebody in the caller's room); `<!-- heard: band -->` after a cue says outright.
 - **The note as written**: a synced note's words reach the card and the reading without their frontmatter, where the
   `desk:` and `terminal:` blocks are. The format reads the file's (`DocSource.head`), checks the whole note, and hands it in
-  the document (`head`); the medium puts it back on the words (`DispatchMedium.whole`). The card lists four problems and
+  the document (`head`); the format puts it back on the words (`DispatchFormat.whole`). The card lists four problems and
   logs them all.
 
 Looked at (the look probe on the fixture, seed 3): a panel on the glass with its title bar and command line, the clock at

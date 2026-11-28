@@ -1,4 +1,4 @@
-# ghost: the tablet medium
+# ghost: the tablet format
 
 A chapter read as somebody browsing on a tablet lying on a desk - a rabbit hole of pages, links and searches that keeps
 going deeper. Worked example: `rift/books/north-star/chapters/42-what-is-the-7th-realm.md`.
@@ -44,16 +44,16 @@ Nothing is read off the screen: no title, and text before the first `url` is nei
 - **Pace.** The hand is lazy: about 0.21 s a letter, uneven, with a pause between words and a look at what was typed
   before going; tabs and the keyboard are unhurried too.
 - **Timing.** Nothing is timed by the author. Each run of actions becomes one rest in the voice (`<!-- action-hold: S -->`,
-  spliced like a hesitation but independent of the Hesitate box), sized by the same `TabletScript.phases()` the medium
+  spliced like a hesitation but independent of the Hesitate box), sized by the same `TabletScript.phases()` the format
   schedules from.
 
 ## How it works
 
-- `src/media/tablet_script.gd` - one line walk produces both the page model and the voice's text, so they cannot disagree.
+- `src/formats/tablet_script.gd` - one line walk produces both the page model and the voice's text, so they cannot disagree.
   `speakable()` returns any chapter without `url:`/`search:` untouched.
-- `src/media/tablet_page.gd` - typesets a page into a column (portrait 1200 / landscape 1600 logical px).
-- `src/media/tablet.gd` - the 3D desk and slab, one screen SubViewport, and the schedule.
-- `src/media/tablet_chrome.gd` - the screen's furniture every tablet draws: the status bar, the browser's tabs and bar, a
+- `src/formats/tablet_page.gd` - typesets a page into a column (portrait 1200 / landscape 1600 logical px).
+- `src/formats/tablet.gd` - the 3D desk and slab, one screen SubViewport, and the schedule.
+- `src/formats/tablet_chrome.gd` - the screen's furniture every tablet draws: the status bar, the browser's tabs and bar, a
   blank tab's page, a box while it is typed into, the keyboard.
 - **The dispatch desk's tablet browses by this walk** (next/dispatch.md): its page fences and its `back` and `new tab`
   are written out as these marks, and each action names the mark that made it (`mark`), its tab and what is behind it.
@@ -85,13 +85,13 @@ Nothing is read off the screen: no title, and text before the first `url` is nei
 
 ## Gates and probes
 
-- `godot --headless --path . --script tests/media/tablet_check.gd` - inference, and that the voice's words equal the words
+- `godot --headless --path . --script tests/formats/tablet_check.gd` - inference, and that the voice's words equal the words
   the screen marks spoken (two-sided).
-- `GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/media/tablet_look_probe.gd 600 --out <dir>/t --every 3 --screen 1`
-- `tests/run_boot_probe.sh tests/media/tablet_camera_check.gd 120` - the camera holds through every reading drag, the band
+- `GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/formats/tablet_look_probe.gd 600 --out <dir>/t --every 3 --screen 1`
+- `tests/run_boot_probe.sh tests/formats/tablet_camera_check.gd 120` - the camera holds through every reading drag, the band
   fits the closest view at every Camera setting both ways round, the reading stays off the screen's foot, an article opens
   unswiped, a skim centers its picture, and a scrub opens in place with nothing replayed. Two-sided.
-- `tests/run_boot_probe.sh tests/media/tablet_look_probe.gd 600 --audit 1 --until 700 [--focus word]` - no pictures: where
+- `tests/run_boot_probe.sh tests/formats/tablet_look_probe.gd 600 --audit 1 --until 700 [--focus word]` - no pictures: where
   each spoken word is (viewport, frame) and how far the camera moves after each drag, on any chapter. Stop it with
   `--until`; a whole chapter replays a long time.
 

@@ -17,7 +17,7 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/table/wash_drift_check.gd 300
 ##
-## A boot probe (the medium reaches the Director); no GPU - the tracks are numbers. It takes about 180 s alone (six washes of the
+## A boot probe (the format reaches the Director); no GPU - the tracks are numbers. It takes about 180 s alone (six washes of the
 ## real plan), so its backstop is 300.
 
 const SEEDS := [11, 12, 13, 14, 15, 16]
@@ -30,7 +30,7 @@ const CARRIED := 0.03
 const RIDE_FAR := 0.15
 
 var _fails := 0
-var medium: TableMedium
+var format: TableFormat
 var subs: Subtitles
 
 
@@ -50,21 +50,21 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	medium = Medium.make("table") as TableMedium
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	format = Format.make("table") as TableFormat
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": false, "jumper": false,
 		"position": {}, "booklet": {}, "art": ""}]
 	subs.document = {"source": script, "title": "Wash Drift Check",
 		"table": {"show": "wash-drift-check", "seed": 3, "dir": "", "plan": {"look": {"candles": 2}}, "cards": cards}}
-	medium._ensure_doc()
-	medium._shuffles.shuffle_room = INF
+	format._ensure_doc()
+	format._shuffles.shuffle_room = INF
 	var tot := _judged()
 	var pieces := 0
 	var moved := 0
@@ -72,9 +72,9 @@ func _run() -> void:
 	var control: Dictionary = {}
 	for sd: int in SEEDS:
 		var mv := {"kind": "wash", "t0": 0.0, "dur": WASH_S, "pause": 1000.0, "seed": 500 + sd}
-		mv["plan"] = medium._shuffles._wash_plan(500 + sd, WASH_S)
-		medium._shuffles.moves = [mv]
-		var sw: Dictionary = (medium._shuffles.sweeps(10.0, INF, func(_t: float) -> Vector3: return Vector3.ZERO, "wash-drift %d" % sd) as Array)[0]
+		mv["plan"] = format._shuffles._wash_plan(500 + sd, WASH_S)
+		format._shuffles.moves = [mv]
+		var sw: Dictionary = (format._shuffles.sweeps(10.0, INF, func(_t: float) -> Vector3: return Vector3.ZERO, "wash-drift %d" % sd) as Array)[0]
 		var root := Node3D.new()
 		add_child(root)
 		var pop := Drifts.build(Drifts.sanitize({"look": "petals", "every": 600, "shake": 0, "settle": 1.0, "grip": 1.0, "lying": 60}),

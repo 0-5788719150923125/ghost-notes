@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. Drives a real studio ([StudioMedium]) over a note with a steady voice ([method StudioScript.rehearsal]) and writes
+## Not a gate. Drives a real studio ([StudioFormat]) over a note with a steady voice ([method StudioScript.rehearsal]) and writes
 ## PNGs to look at, and what the studio sounds like over the run to a WAV.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/studio/studio_probe.gd 900 \
@@ -91,22 +91,22 @@ func _run() -> void:
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
 	Director.detach()
-	var medium: Medium = Medium.make("studio")
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	var format: Format = Format.make("studio")
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
-	var studio := medium as StudioMedium
+	var studio := format as StudioFormat
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.words = words
 	var head := FrontMatter.read_block(source)
 	var title := String((head.data as Dictionary).get("title", "")) if head.ok and head.data is Dictionary else ""
 	subs.document = {"source": source, "title": title, "author": ""}
 	# the studio's things: the fixtures held in a library of the probe's own (a real disk beside its pictures), each playing its role
-	subs.document["medium"] = {"makes": _fixture_makes()}
+	subs.document["format"] = {"makes": _fixture_makes()}
 	# ...and the head's phrases, the fixture bank's
 	subs.document["head"] = HeadBank.phrases_of(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/head_bank.json")))
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	var end := minf(float((words.back() as Dictionary)["t1"]) + 6.0, _until)
 	for a in parsed["acts"]:
 		var at := float((words[mini(int(a["after"]), words.size() - 1)] as Dictionary)["t0"])
@@ -125,7 +125,7 @@ func _run() -> void:
 	# the set and the acts made, and (asked) every sound
 	var began := Time.get_ticks_msec()
 	while true:
-		medium.advance(Spectrum.current, DT, 1.0)
+		format.advance(Spectrum.current, DT, 1.0)
 		await get_tree().process_frame
 		var made := not studio._made.is_empty() or (parsed["acts"] as Array).is_empty()
 		if made and (not _wait or studio._sounds.ready()):
@@ -141,12 +141,12 @@ func _run() -> void:
 			t += DT
 			Spectrum.virtual_clock = t
 			Spectrum.current.time = t
-			medium.advance(Spectrum.current, DT, 1.0)
+			format.advance(Spectrum.current, DT, 1.0)
 			# held where the studio waits for a sound, as a render is
 			var held_from := Time.get_ticks_msec()
 			while studio._waiting and Time.get_ticks_msec() - held_from < 120000:
 				await get_tree().process_frame
-				medium.advance(Spectrum.current, 0.0, 1.0)
+				format.advance(Spectrum.current, 0.0, 1.0)
 			if not _sound.is_empty():
 				var n := int(round(t * StudioSounds.RATE)) - audio.size()
 				if n > 0:

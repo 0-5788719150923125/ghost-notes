@@ -1,14 +1,14 @@
-extends BookMedium
-class_name PopupMedium
+extends BookFormat
+class_name PopupFormat
 
-## PopupMedium - the reading as a pop-up book open on the Letter's desk, one scene a spread ([PopupLayout]).
+## PopupFormat - the reading as a pop-up book open on the Letter's desk, one scene a spread ([PopupLayout]).
 ##
 ## Everything that makes the book work is the book's (the 3D spread, the turn, the voice followed word by word, the
 ## camera); here is what a pop-up book does differently.
 ##
 ## THE DESK IS THE LETTER'S ([DeskLook], [DeskLight]): its top, the things lying on it (none under the open book), its lamp,
-## its candles and the room's light as its mood says, chosen on the Medium card's desk rows ([PopupFormat], the document's
-## `medium`) and lit as the Environment card says (`environment`). The book is set on it at its real size ([constant
+## its candles and the room's light as its mood says, chosen on the Format card's desk rows ([PopupRows], the document's
+## `format`) and lit as the Environment card says (`environment`). The book is set on it at its real size ([constant
 ## BOOK_M] a page's width), the camera worked out in the book's own units.
 ##
 ## Its pages are boards, so a leaf turns flat ([method _leaf_bend]). What stands on a spread is pieces of card, each a
@@ -55,6 +55,8 @@ const SHUT_X := 0.98
 const SHUT_Z := 0.74
 ## The back of a cut-out: plain card.
 const CARD := Color(0.92, 0.9, 0.85)
+## What shafts of light land on round the open book (in the desk's space, over its top).
+const BOOK_ONTO := AABB(Vector3(-0.18, 0.0, -0.14), Vector3(0.36, 0.0, 0.28))
 ## How long after the last word the leaf turns to the sources, seconds.
 const BACK_AFTER := 1.4
 ## The cover opens over this long, done this long before the story's first word ([PopupWalk] rests the voice for it);
@@ -123,8 +125,8 @@ var environment: Dictionary = Surroundings.sanitize({})
 var _light := DeskLight.new()
 var _desk_node: Node3D
 var _desk_key := ""
-var _rays: Node3D
-var _air = null
+## What the Environment dresses round the book ([EnvironmentRig], the desk's: [method DeskFormat.rig_of]).
+var _env_rig: EnvironmentRig = null
 ## The note's design ([PopupDesign]): `{spreads: [{back, pieces}]}`, by scene.
 var _design: Dictionary = {}
 
@@ -155,7 +157,7 @@ func mount(st: SubViewport) -> void:
 		_book.add_child(m)
 		_pool.append(m)
 	_blank = _blank_card()
-	_light.medium = self
+	_light.format = self
 
 
 func _build_world() -> void:
@@ -166,8 +168,8 @@ func _build_world() -> void:
 	_desk_plane.visible = false
 	_cam.near = 0.01
 	_cam.far = 30.0
-	_env.ambient_light_color = DeskMedium.AMBIENT
-	_env.ambient_light_energy = DeskMedium.AMBIENT_ENERGY
+	_env.ambient_light_color = DeskFormat.AMBIENT
+	_env.ambient_light_energy = DeskFormat.AMBIENT_ENERGY
 	Graphics.dress(_env)
 	_lamp.spot_range = 4.0
 	_lamp.spot_angle = 42.0
@@ -177,6 +179,7 @@ func _build_world() -> void:
 	_lamp.shadow_blur = ShadowFilter.blur(1.4)
 	_lamp.position = Vector3(-0.3, 0.55, 0.25)
 	_lamp.look_at_from_position(_lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
+	_env_rig = DeskFormat.rig_of(_env, _root3, _cam.fov, BOOK_ONTO, _shine_lamp)
 
 
 ## A pop-up not yet painted stands as a plain card with a pencil edge, so the spread shows where it goes.
@@ -194,7 +197,7 @@ static func _blank_card() -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-## What this medium shows as pictures, for the Pictures card ([method Medium.pictures_of]): every picture of the read
+## What this format shows as pictures, for the Pictures card ([method Format.pictures_of]): every picture of the read
 ## part - the scenery asked for as a backdrop ([constant Illustrations.SPREAD]), a floor and the cover as themselves, a
 ## pop-up as a pop-up.
 static func pictures_in(body: String) -> Array:
@@ -512,15 +515,24 @@ static func _panel_mesh(u: PackedFloat32Array) -> ArrayMesh:
 # --- the desk ---------------------------------------------------------------------------
 
 func advance(features, delta: float, bookend: float) -> void:
+	_ensure_doc()
+	super.advance(features, delta, bookend)
+	_light.tick(maxf(feed.show_time(), 0.0))
+	_env_rig.tick(maxf(feed.show_time(), 0.0))
+
+
+## What the document says of the book and its desk: the note's design, the Format card's desk rows and the Environment card's
+## block; a desk of its own with no document.
+func _ensure_doc() -> void:
 	if _subs != null and is_instance_valid(_subs):
+		if not look.is_empty() and not doc_changed(_subs):
+			return
 		var d: Dictionary = _subs.document
 		_design = d.get("popup", {}) if d.get("popup") is Dictionary else {}
-		var rows: Dictionary = d.get("medium", {}) if d.get("medium") is Dictionary else {}
+		var rows: Dictionary = d.get("format", {}) if d.get("format") is Dictionary else {}
 		_dress_desk(rows, Surroundings.sanitize(d.get("environment")), String(d.get("title", "")))
 	elif look.is_empty():
 		_dress_desk({}, Surroundings.sanitize({}), "")
-	super.advance(features, delta, bookend)
-	_light.tick(maxf(feed.show_time(), 0.0))
 
 
 ## The desk's number: the rows' (`seed`), else the note's own, from its title.
@@ -529,16 +541,22 @@ static func desk_seed(rows: Dictionary, title: String) -> int:
 	return n if n > 0 else (absi(hash(["popup desk", title])) % 9973) + 1
 
 
-## The desk dressed as [param rows] (the Medium card's desk rows) and [param env] (the Environment card) say, once for
-## each change: its top and what lies on it - nothing under the open book - its lamp, candles and room light.
+## The desk dressed as [param rows] (the Format card's desk rows) and [param env] (the Environment card) say, once for
+## each change: its top and what lies on it - nothing under the open book - its lamp, candles and room light, again only where
+## its number or what was chosen for it changed; what is round it, where the Environment changed.
 func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
+	if _root3 == null:
+		return
 	var seed := desk_seed(rows, title)
 	var picks := DeskLook.picks_of(rows, env)
-	var key := str([seed, picks, env])
-	if key == _desk_key or _root3 == null:
+	var key := str([seed, picks])
+	if key == _desk_key and env == environment:
+		return
+	environment = env
+	if key == _desk_key:
+		_dress_environment()
 		return
 	_desk_key = key
-	environment = env
 	look = DeskLook.of(seed, picks)
 	if _desk_node != null:
 		_desk_node.queue_free()
@@ -550,15 +568,17 @@ func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
 	_lamp.light_color = lamp["color"]
 	_lamp.position = lamp["at"]
 	_lamp.look_at_from_position(_lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
-	var share := Surroundings.lamp_of(environment, float(lamp.get("share", 1.0))) * Surroundings.share_of(environment, "lamp")
-	_lamp.light_energy = float(lamp["energy"]) * share
-	_lamp.visible = share > 0.0
 	_fill.light_color = look["fill"]
 	_light.build(look, lit, seed)
-	_light.shares = environment["lights"]
 	_fill.visible = not _light.lights_room()
+	_shine_lamp()
 	_dress_environment()
 	ShadowCasters.cut_under(_root3)
+
+
+## The lamp at its share of the desk's mood and of the Environment's tuning of it, and each kind of candle at its share.
+func _shine_lamp() -> void:
+	DeskFormat.shine_lamp(_lamp, _light, look, environment)
 
 
 ## The things [param node] holds that would lie under the open book, gone; [param lit] less what burned among them.
@@ -577,37 +597,13 @@ func _clear_of_book(node: Node3D, lit: Array) -> Array:
 	return lit.filter(func(l: Dictionary) -> bool: return is_instance_valid(l.get("node")))
 
 
-## How bright the desk is and what is in its air, as [member environment] says: the desk medium's own ([method
-## DeskMedium._dress_environment]), round the book.
+## What is round the book as [member environment] says: the desk's ([method DeskFormat.dress_rig]), its air laid out for the wide
+## view as it is now.
 func _dress_environment() -> void:
-	if _env == null or look.is_empty():
+	if _env_rig == null or look.is_empty():
 		return
-	Tonemaps.dress(_env, Surroundings.brightness(environment))
-	var row := Surroundings.light_of(environment, String(look.get("mood", "lamplight")))
-	var fog := Color.html(String(row["fog"]))
-	if _rays != null:
-		_rays.queue_free()
-		_rays = null
-	if Surroundings.has_shafts(environment):
-		var sun: Dictionary = (look.get("light", {}) as Dictionary).get("sun", {}) if (look.get("light", {}) as Dictionary).get("sun") is Dictionary else {}
-		var from := float(sun.get("from", DeskMedium.RAYS_FROM.x)) if sun.get("from") is float or sun.get("from") is int else DeskMedium.RAYS_FROM.x
-		var toward := Surroundings.toward(from, float(sun.get("height", DeskMedium.RAYS_FROM.y)))
-		_rays = Surroundings.rays(environment, Color.html(String(row["key_color"])), toward,
-			[AABB(Vector3(-0.18, LegalPad.DESK_Y, -0.14), Vector3(0.36, 0.0, 0.28))], DeskMedium.RAYS_REACH)
-		_root3.add_child(_rays)
-	Surroundings.fog_for(_env, environment, 0.0)
-	_env.volumetric_fog_length = DeskMedium.FOG_LENGTH
-	if _air != null:
-		_air.release()
-		_air = null
-	var fx := Surroundings.effects_of(environment, fog)
-	if not fx.is_empty():
-		var y := Vector3(0.0, LegalPad.DESK_Y, 0.0)
-		_air = Effects.build(fx, {"regions": {"near": AABB(DeskMedium.AIR_NEAR.position + y, DeskMedium.AIR_NEAR.size),
-			"far": AABB(DeskMedium.AIR_FAR.position + y, DeskMedium.AIR_FAR.size),
-			"room": AABB(DeskMedium.AIR_ROOM.position + y, DeskMedium.AIR_ROOM.size)},
-			"camera": _wide_camera(), "fov": _cam.fov, "aspect": 16.0 / 9.0}, hash([_seed, "popup air"]))
-		_root3.add_child(_air.root)
+	_env_rig.fov = _cam.fov
+	DeskFormat.dress_rig(_env_rig, look, _wide_camera(), hash([_seed, "popup air"]), environment)
 
 
 ## Where the wide view's camera stands, in the world.
@@ -622,6 +618,11 @@ func _wide_camera() -> Transform3D:
 func release() -> void:
 	super.release()
 	_light.release()
+
+
+func _exit_tree() -> void:
+	if _env_rig != null:
+		_env_rig.release()
 
 
 # --- the opening and the close ---------------------------------------------------------------

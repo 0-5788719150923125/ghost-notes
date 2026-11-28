@@ -76,27 +76,8 @@ func versions_of() -> PropVersions:
 	return LibraryVersions.new(self)
 
 
-func want_pictures(keys: Array) -> void:
-	pictures.want(_asked(keys))
-
-
-func prepare_pictures(keys: Array) -> void:
-	pictures.prepare(_asked(keys))
-
-
-func picture(key: String) -> Variant:
-	var p := prop_of(key)
-	return pictures.image(String(p["hash"])) if not p.is_empty() else null
-
-
-## The props of offers [param keys], as [PropPictures] is asked for them: each `[hash, thing, materials]`.
-func _asked(keys: Array) -> Array:
-	var out: Array = []
-	for k in keys:
-		var p := prop_of(String(k))
-		if not p.is_empty():
-			out.append([String(p["hash"]), p["thing"], p["materials"]])
-	return out
+func pictures_from() -> Object:
+	return pictures
 
 
 func rename(key: String, name: String) -> String:

@@ -6,12 +6,12 @@ class_name TableLight
 ## out of shot) and which of them is the key, and the contact shadows under what stands on the cloth.
 ##
 ## A part of the table, cut along its banners (next/structure.md): it holds the light's own state (the rig, the glows,
-## the flames counted, the key) and reads the rest of the table through `medium` (its plan, its props, its camera, the
+## the flames counted, the key) and reads the rest of the table through `format` (its plan, its props, its camera, the
 ## wind the light shares with the air). A function of show time: [method tick] and [method tick_props] are asked for a
 ## moment, never stepped.
 
-## The [TableMedium] this is a part of: everything read through it is what this part is handed.
-var medium: TableMedium
+## The [TableFormat] this is a part of: everything read through it is what this part is handed.
+var format: TableFormat
 
 ## ...looked for this far round the candle, meters, on the table's lightness at this grid over the stretch of table the
 ## camera can see (x z, meters; 4 cm cells); and the flame height a candle's place is judged at.
@@ -69,14 +69,14 @@ static func near_wick(mesh: MeshInstance3D, wicks: Array) -> bool:
 func add_flame(at: Vector3, own: int, glow: Variant = null) -> Dictionary:
 	var made := flame_nodes(at, own)
 	for n in made:
-		medium._props.add_child(n)
+		format._props.add_child(n)
 	var flame: MeshInstance3D = made[1]
 	_flame_n += 1
 	return {"mesh": flame, "base": flame.position, "flicker": _flicker_of(_flame_n - 1), "glow": glow, "open": 1.0}
 
 
 ## A flame's nodes at [param at], the top of a wick: `[wick, flame]`, the wick on its candle's layer [param own], the
-## flame a quad of [constant TableMedium.FLAME_SHADER] standing on it - for any host to add where it keeps its things
+## flame a quad of [constant TableFormat.FLAME_SHADER] standing on it - for any host to add where it keeps its things
 ## (the desk's candles too, [DeskLight]).
 static func flame_nodes(at: Vector3, own: int) -> Array:
 	var wick := MeshInstance3D.new()
@@ -100,7 +100,7 @@ static func flame_nodes(at: Vector3, own: int) -> Array:
 	flame.mesh = q
 	var fm := ShaderMaterial.new()
 	var sh := Shader.new()
-	sh.code = TableMedium.FLAME_SHADER
+	sh.code = TableFormat.FLAME_SHADER
 	fm.shader = sh
 	flame.material_override = fm
 	flame.position = at + Vector3(0, 0.016, 0)
@@ -124,8 +124,8 @@ func light_flames(flames: Array, own: int) -> void:
 	light.light_cull_mask = 0xFFFFFFFF & ~own
 	candle_shadow(light)
 	light.position = at + Vector3(0, 0.016, 0)
-	medium._props.add_child(light)
-	medium._lights.append({"light": light, "base": at, "light_base": light.position, "energy": 0.28, "flames": flames})
+	format._props.add_child(light)
+	format._lights.append({"light": light, "base": at, "light_base": light.position, "energy": 0.28, "flames": flames})
 
 
 ## A candle's shadow, soft by a filter and not by the flame's size ([ShadowFilter]): a flame stands a few centimeters
@@ -167,7 +167,7 @@ func foot_shadow(foot: PackedVector2Array, layer: int, base := 0.0) -> MeshInsta
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	mi.layers = layer
 	mi.position.y = base
-	medium._props.add_child(mi)
+	format._props.add_child(mi)
 	return mi
 
 
@@ -187,7 +187,7 @@ func contact_shadow(foot: PackedVector2Array) -> Decal:
 	contact.size = Vector3(size.x * 1.7, 0.03, size.y * 1.7)
 	contact.position = Vector3((lo.x + hi.x) * 0.5, 0.0, (lo.y + hi.y) * 0.5)
 	contact.cull_mask = 1
-	medium._props.add_child(contact)
+	format._props.add_child(contact)
 	return contact
 
 
@@ -198,12 +198,12 @@ func contact_shadow(foot: PackedVector2Array) -> Decal:
 func _build_glows() -> void:
 	_glows = []
 	var r := RandomNumberGenerator.new()
-	r.seed = hash([medium._plan.seed_value, "tarot-glows"])
+	r.seed = hash([format._plan.seed_value, "tarot-glows"])
 	var n := r.randi_range(2, 3)
 	var tries := 0
 	while _glows.size() < n and tries < 60:
 		tries += 1
-		var at := Vector3(r.randf_range(-0.7, 0.7), r.randf_range(0.12, 0.5), medium._plan.cam_base.origin.z + r.randf_range(0.2, 0.7))
+		var at := Vector3(r.randf_range(-0.7, 0.7), r.randf_range(0.12, 0.5), format._plan.cam_base.origin.z + r.randf_range(0.2, 0.7))
 		if not _glows.is_empty() and r.randf() < 0.5:
 			at = Vector3(r.randf_range(0.85, 1.4) * (1.0 if r.randf() < 0.5 else -1.0), r.randf_range(0.08, 0.45),
 				r.randf_range(-0.45, 0.35))
@@ -214,7 +214,7 @@ func _build_glows() -> void:
 		light.omni_range = 3.0
 		light.shadow_enabled = false
 		light.position = at
-		medium._props.add_child(light)
+		format._props.add_child(light)
 		_glows.append({"light": light, "base": at, "energy": r.randf_range(0.12, 0.3),
 			"flicker": _flicker_of("glow%d" % _glows.size())})
 
@@ -222,7 +222,7 @@ func _build_glows() -> void:
 ## Whether [param at] is inside the camera's picture (with a margin) - a light there would light
 ## the table from a place where nothing is burning.
 func _in_shot(at: Vector3) -> bool:
-	return CardTable.in_shot(medium._plan.cam_base, medium._cam.fov, at)
+	return CardTable.in_shot(format._plan.cam_base, format._cam.fov, at)
 
 
 ## The light: the set dresser's (its table's `light`, [Lights]) - a sky, a sun and what it falls through, clouds, birds,
@@ -234,35 +234,35 @@ func build(spec: Dictionary) -> void:
 		_rig = null
 	var light: Dictionary = spec.get("light", {}) if spec.get("light") is Dictionary else {}
 	# One wind for the light and the air: what stirs the leaves overhead blows the petals off the cloth
-	medium._wind = Winds.plan(light.get("wind", {}) if light.get("wind") is Dictionary else {}, hash([medium._plan.seed_value, "wind"]))
-	medium._lamp.visible = light.is_empty()
-	medium._fill.visible = light.is_empty()
+	format._wind = Winds.plan(light.get("wind", {}) if light.get("wind") is Dictionary else {}, hash([format._plan.seed_value, "wind"]))
+	format._lamp.visible = light.is_empty()
+	format._fill.visible = light.is_empty()
 	if light.is_empty():
-		medium._env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		medium._env.ambient_light_color = medium._plan.ambient.get("color", Color(0.5, 0.46, 0.44))
-		medium._env.ambient_light_energy = float(medium._plan.ambient.get("energy", 0.18))
+		format._env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		format._env.ambient_light_color = format._plan.ambient.get("color", Color(0.5, 0.46, 0.44))
+		format._env.ambient_light_energy = float(format._plan.ambient.get("energy", 0.18))
 		_build_glows()
 		return
 	_glows = []
 	_seen = _seen_points()
-	_rig = Lights.build(light, _light_stage(), hash([medium._plan.seed_value, "light"]))
-	medium._root3.add_child(_rig.root)
+	_rig = Lights.build(light, _light_stage(), hash([format._plan.seed_value, "light"]))
+	format._root3.add_child(_rig.root)
 
 
 ## Where the light stands ([method Lights.build]): the camera, the middle of the reading, the table and
 ## everything standing on it (a wall stands past them, a canopy over them), the table the camera sees,
 ## the environment, the room's picture, and what is in the shot.
 func _light_stage() -> Dictionary:
-	var bounds: AABB = medium._furniture.get("bounds", AABB(Vector3(-TableMedium.TABLE.x * 0.5, -TableMedium.TABLE.y, TableMedium.TABLE_Z - TableMedium.TABLE.z * 0.5), TableMedium.TABLE))
-	for th in medium._things_part.on_table:
+	var bounds: AABB = format._furniture.get("bounds", AABB(Vector3(-TableFormat.TABLE.x * 0.5, -TableFormat.TABLE.y, TableFormat.TABLE_Z - TableFormat.TABLE.z * 0.5), TableFormat.TABLE))
+	for th in format._things_part.on_table:
 		bounds = bounds.merge((th as Dictionary)["box"] as AABB)
-	return {"camera": medium._plan.cam_base, "fov": medium._cam.fov, "aspect": medium.aspect(), "middle": Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y),
-		"bounds": bounds, "seen": _seen, "env": medium._env, "room": medium._backdrop_mat, "in_shot": _in_shot, "wind": medium._wind}
+	return {"camera": format._plan.cam_base, "fov": format._cam.fov, "aspect": format.aspect(), "middle": Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y),
+		"bounds": bounds, "seen": _seen, "env": format._env, "room": format._backdrop_mat, "in_shot": _in_shot, "wind": format._wind}
 
 
 ## The table the camera sees, sampled ([method CardTable.seen_points]).
 func _seen_points() -> PackedVector3Array:
-	return CardTable.seen_points(medium._plan.cam_base, medium._cam.fov, medium._top)
+	return CardTable.seen_points(format._plan.cam_base, format._cam.fov, format._top)
 
 
 ## How pale the palest thing the light falls on is (linear luminance): the cloth where it is lightest that the camera
@@ -270,20 +270,20 @@ func _seen_points() -> PackedVector3Array:
 ## same light.
 func _hot_lum() -> float:
 	var lums := PackedFloat32Array()
-	if not medium._lum.is_empty():
-		var cell := TableMedium.LUM_RECT.size / Vector2(TableMedium.LUM_GRID)
+	if not format._lum.is_empty():
+		var cell := TableFormat.LUM_RECT.size / Vector2(TableFormat.LUM_GRID)
 		for p in _seen:
-			var gx := clampi(floori((p.x - TableMedium.LUM_RECT.position.x) / cell.x), 0, TableMedium.LUM_GRID.x - 1)
-			var gy := clampi(floori((p.z - TableMedium.LUM_RECT.position.y) / cell.y), 0, TableMedium.LUM_GRID.y - 1)
-			lums.append(medium._lum[gy * TableMedium.LUM_GRID.x + gx])
+			var gx := clampi(floori((p.x - TableFormat.LUM_RECT.position.x) / cell.x), 0, TableFormat.LUM_GRID.x - 1)
+			var gy := clampi(floori((p.z - TableFormat.LUM_RECT.position.y) / cell.y), 0, TableFormat.LUM_GRID.y - 1)
+			lums.append(format._lum[gy * TableFormat.LUM_GRID.x + gx])
 	var hot := 0.0
 	if lums.is_empty():
-		var c := medium._cloth_fallback().srgb_to_linear()
+		var c := format._cloth_fallback().srgb_to_linear()
 		hot = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
 	else:
 		lums.sort()
 		hot = lums[clampi(int(lums.size() * 0.97), 0, lums.size() - 1)]
-	var stock := CardTable.color(String((medium._plan.look.get("frame", {}) as Dictionary).get("stock", "#efe6d2"))).srgb_to_linear()
+	var stock := CardTable.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#efe6d2"))).srgb_to_linear()
 	return maxf(hot, (stock.r * 0.2126 + stock.g * 0.7152 + stock.b * 0.0722) * 0.85)
 
 
@@ -301,7 +301,7 @@ func lead_name(by_light: Dictionary = {}) -> String:
 	if _rig != null:
 		if _rig.leads():
 			return _rig.key_name()
-		if not medium._lamp.visible:
+		if not format._lamp.visible:
 			var name: String = _rig.key_name()
 			return ("%s, faintly - nothing in the light leads it" % name) if not name.is_empty() else "nothing but the sky - the table is dim"
 	return "the lamp"
@@ -327,56 +327,56 @@ func light_the_table() -> void:
 	var fields: Array = []
 	var key := -1
 	var best := INF
-	for i in medium._lights.size():
-		var base: Vector3 = (medium._lights[i] as Dictionary)["base"]
-		var lb: Vector3 = (medium._lights[i] as Dictionary)["light_base"]
+	for i in format._lights.size():
+		var base: Vector3 = (format._lights[i] as Dictionary)["base"]
+		var lb: Vector3 = (format._lights[i] as Dictionary)["light_base"]
 		var field := _heat_field(Vector3(base.x, 0.0, base.z), lb.y)
 		fields.append(field)
 		var d := (base * Vector3(1, 0, 1)).length()
-		if not leads and TableMedium.HEAT / maxf(_field_max(field), 0.05) >= KEY_MIN and d < best:
+		if not leads and TableFormat.HEAT / maxf(_field_max(field), 0.05) >= KEY_MIN and d < best:
 			best = d
 			key = i
 	# A light is as bright as its flames: a pillar's three wicks give three flames' light, a candelabra's five tapers
 	# five - capped like any other by the cloth they light
 	var flames := PackedFloat32Array()
-	for i in medium._lights.size():
-		flames.append(float(((medium._lights[i] as Dictionary)["flames"] as Array).size()))
+	for i in format._lights.size():
+		flames.append(float(((format._lights[i] as Dictionary)["flames"] as Array).size()))
 	var energy := PackedFloat32Array()
-	for i in medium._lights.size():
-		energy.append(minf((TableMedium.KEY_ENERGY if i == key else FILL_ENERGY) * flames[i], TableMedium.HEAT / maxf(_field_max(fields[i]), 0.05)))
+	for i in format._lights.size():
+		energy.append(minf((TableFormat.KEY_ENERGY if i == key else FILL_ENERGY) * flames[i], TableFormat.HEAT / maxf(_field_max(fields[i]), 0.05)))
 	# the cloth's hottest spot under all of them at once, brought down to what it can take by
 	# dimming every flame that reaches it - a few times, as the hottest spot moves
 	for pass_ in 6:
 		var total := {}
-		for i in medium._lights.size():
+		for i in format._lights.size():
 			for c in fields[i]:
 				total[c] = float(total.get(c, 0.0)) + energy[i] * float((fields[i] as Dictionary)[c])
 		var hot := -1
-		var most := TableMedium.HEAT
+		var most := TableFormat.HEAT
 		for c in total:
 			if float(total[c]) > most:
 				most = float(total[c])
 				hot = int(c)
 		if hot < 0:
 			break
-		for i in medium._lights.size():
+		for i in format._lights.size():
 			if (fields[i] as Dictionary).has(hot):
-				energy[i] *= TableMedium.HEAT / most * 0.999
+				energy[i] *= TableFormat.HEAT / most * 0.999
 	if key >= 0 and energy[key] < KEY_MIN:
 		key = -1
 	_key_flame = key
-	for i in medium._lights.size():
-		var f: Dictionary = medium._lights[i]
+	for i in format._lights.size():
+		var f: Dictionary = format._lights[i]
 		f["energy"] = energy[i] if i == key else minf(energy[i], FILL_ENERGY * flames[i])
 	if _rig == null:
 		# the candle has to carry much of the light at the cards, or its shadow is lost under the lamp's
-		medium._lamp.light_energy = medium._plan.lamp_base * (1.0 if key < 0 else 0.4)
+		format._lamp.light_energy = format._plan.lamp_base * (1.0 if key < 0 else 0.4)
 	else:
 		# A table with a light of its own has no lamp - unless nothing in that light reaches the cards and no candle
 		# can lead: then the lamp hangs over it, so a reading is never in the dark
-		medium._lamp.visible = not leads and key < 0 and _rig.lead_level() < LAMP_FALLBACK
-		medium._lamp.light_energy = medium._plan.lamp_base * 0.7
-	_lit_cloth = medium._painting_tex
+		format._lamp.visible = not leads and key < 0 and _rig.lead_level() < LAMP_FALLBACK
+		format._lamp.light_energy = format._plan.lamp_base * 0.7
+	_lit_cloth = format._painting_tex
 
 
 ## The cloth's hottest spot under a flame [param hf] above [param at] (see [method _heat_field]).
@@ -397,38 +397,38 @@ static func _field_max(field: Dictionary) -> float:
 ## not yet built is its cloth's color.
 func _heat_field(at: Vector3, hf: float) -> Dictionary:
 	var out := {}
-	var cell := TableMedium.LUM_RECT.size / Vector2(TableMedium.LUM_GRID)
-	var g := Vector2((at.x - TableMedium.LUM_RECT.position.x) / cell.x, (at.z - TableMedium.LUM_RECT.position.y) / cell.y)
+	var cell := TableFormat.LUM_RECT.size / Vector2(TableFormat.LUM_GRID)
+	var g := Vector2((at.x - TableFormat.LUM_RECT.position.x) / cell.x, (at.z - TableFormat.LUM_RECT.position.y) / cell.y)
 	var reach := Vector2i(ceili(HEAT_R / cell.x), ceili(HEAT_R / cell.y))
 	var flat := 0.0
-	if medium._lum.is_empty():
-		var c := medium._cloth_fallback().srgb_to_linear()
+	if format._lum.is_empty():
+		var c := format._cloth_fallback().srgb_to_linear()
 		flat = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
-	for gy in range(maxi(0, floori(g.y) - reach.y), mini(TableMedium.LUM_GRID.y, floori(g.y) + reach.y + 1)):
-		for gx in range(maxi(0, floori(g.x) - reach.x), mini(TableMedium.LUM_GRID.x, floori(g.x) + reach.x + 1)):
+	for gy in range(maxi(0, floori(g.y) - reach.y), mini(TableFormat.LUM_GRID.y, floori(g.y) + reach.y + 1)):
+		for gx in range(maxi(0, floori(g.x) - reach.x), mini(TableFormat.LUM_GRID.x, floori(g.x) + reach.x + 1)):
 			var r2 := Vector2((gx + 0.5 - g.x) * cell.x, (gy + 0.5 - g.y) * cell.y).length_squared()
 			if r2 <= HEAT_R * HEAT_R:
-				var lum := flat if medium._lum.is_empty() else medium._lum[gy * TableMedium.LUM_GRID.x + gx]
-				out[gy * TableMedium.LUM_GRID.x + gx] = lum * hf / (r2 + hf * hf)
+				var lum := flat if format._lum.is_empty() else format._lum[gy * TableFormat.LUM_GRID.x + gx]
+				out[gy * TableFormat.LUM_GRID.x + gx] = lum * hf / (r2 + hf * hf)
 	return out
 
 
 ## [method _heat] at a grid cell's middle for a flame of [constant HEAT_H], kept for the build -
 ## a candle's place is judged at hundreds of spots.
 func heat_cell(at: Vector3) -> float:
-	var cell := TableMedium.LUM_RECT.size / Vector2(TableMedium.LUM_GRID)
-	var gx := clampi(floori((at.x - TableMedium.LUM_RECT.position.x) / cell.x), 0, TableMedium.LUM_GRID.x - 1)
-	var gy := clampi(floori((at.z - TableMedium.LUM_RECT.position.y) / cell.y), 0, TableMedium.LUM_GRID.y - 1)
-	var k := gy * TableMedium.LUM_GRID.x + gx
+	var cell := TableFormat.LUM_RECT.size / Vector2(TableFormat.LUM_GRID)
+	var gx := clampi(floori((at.x - TableFormat.LUM_RECT.position.x) / cell.x), 0, TableFormat.LUM_GRID.x - 1)
+	var gy := clampi(floori((at.z - TableFormat.LUM_RECT.position.y) / cell.y), 0, TableFormat.LUM_GRID.y - 1)
+	var k := gy * TableFormat.LUM_GRID.x + gx
 	if not _heat_cells.has(k):
-		_heat_cells[k] = _heat(Vector3(TableMedium.LUM_RECT.position.x + (gx + 0.5) * cell.x, 0.0, TableMedium.LUM_RECT.position.y + (gy + 0.5) * cell.y), HEAT_H)
+		_heat_cells[k] = _heat(Vector3(TableFormat.LUM_RECT.position.x + (gx + 0.5) * cell.x, 0.0, TableFormat.LUM_RECT.position.y + (gy + 0.5) * cell.y), HEAT_H)
 	return float(_heat_cells[k])
 
 
 ## How a flame flickers - its own way, so no two keep time: a tempo, how steadily it burns, and how often a draft finds
 ## it.
 func _flicker_of(salt: Variant) -> Dictionary:
-	return flicker_seeded(medium._plan.seed_value, salt)
+	return flicker_seeded(format._plan.seed_value, salt)
 
 
 ## [method _flicker_of] for any host: a flame's own way of flickering, from [param seed] and [param salt].
@@ -445,7 +445,7 @@ static func flicker_seeded(seed: int, salt: Variant) -> Dictionary:
 ## draft is drawn per slot of the flame's own length from a hash, so this is a pure function of time. The room's drafts
 ## are still air's ([param drafts]): in the light's wind the wind is the draft ([method tick_props]).
 func _flame_at(fk: Dictionary, t: float, drafts := true) -> Vector3:
-	return flame_burn(medium._noise, fk, t, drafts)
+	return flame_burn(format._noise, fk, t, drafts)
 
 
 ## [method _flame_at] for any host, on its own [param noise] (simplex, frequency 1).
@@ -495,25 +495,25 @@ func _contact_texture() -> Texture2D:
 ## eddies and guttering in a gust; its thing's light leans and dims with its flames, so the shadows round it move with
 ## them.
 func tick_props(t: float) -> void:
-	var blows := Winds.blows(medium._wind)
+	var blows := Winds.blows(format._wind)
 	# Aboard something that moves ([Rides]): every flame leans toward the push and stays upright in the world as the
 	# deck rolls, and jumps at a jolt
-	var riding := Rides.moves(medium._ride)
-	var rode := Rides.flame(medium._ride, t) if riding else Vector2.ZERO
-	var jolt := Rides.jolting(medium._ride, t) if riding else 0.0
-	for l in medium._lights:
+	var riding := Rides.moves(format._ride)
+	var rode := Rides.flame(format._ride, t) if riding else Vector2.ZERO
+	var jolt := Rides.jolting(format._ride, t) if riding else 0.0
+	for l in format._lights:
 		# Each flame in its own time, and their light as bright as they are together
 		var bright := 0.0
 		var leans := Vector3.ZERO
 		for f in (l as Dictionary)["flames"]:
 			var fl := _flame_at(f["flicker"], t, not blows)
-			var fast := medium._noise.get_noise_2d(t * 9.0 * float((f["flicker"] as Dictionary)["rate"]), float((f["flicker"] as Dictionary)["seed"]) + 91.0)
+			var fast := format._noise.get_noise_2d(t * 9.0 * float((f["flicker"] as Dictionary)["rate"]), float((f["flicker"] as Dictionary)["seed"]) + 91.0)
 			var lean := Vector3(fl.z * 0.0015, 0, 0)
 			var axis := Vector3.UP
 			var tall := 1.0
 			var draft := 0.0
 			if blows:
-				var w := Winds.flame(medium._wind, t, f["base"] as Vector3, FLAME_H, float(f.get("open", 1.0)))
+				var w := Winds.flame(format._wind, t, f["base"] as Vector3, FLAME_H, float(f.get("open", 1.0)))
 				axis = w["axis"]
 				tall = float(w["tall"])
 				draft = float(w["draft"])
@@ -531,7 +531,7 @@ func tick_props(t: float) -> void:
 			# across its own line of sight, so one draft leans every flame the same way on the screen (a wide lens sees
 			# a flame at the edge end on)
 			var root := (f["base"] as Vector3) - Vector3(0.0, FLAME_QUAD * 0.5, 0.0)
-			var across := medium._cam.global_transform.basis.x * Vector3(1, 0, 1)
+			var across := format._cam.global_transform.basis.x * Vector3(1, 0, 1)
 			across = across.normalized() if across.length() > 1e-5 else Vector3.RIGHT
 			var face := across.cross(Vector3.UP)
 			var shown := Vector2(axis.dot(across), axis.y)
@@ -544,11 +544,11 @@ func tick_props(t: float) -> void:
 			var fk: Dictionary = f["flicker"]
 			var rate := float(fk["rate"])
 			var lick := lerpf(FLAME_LICK.x, FLAME_LICK.y, clampf(draft / sqrt(9.81 * FLAME_H), 0.0, 1.0))
-			var ripple := medium._noise.get_noise_2d(t * 2.1 * rate, float(fk["seed"]) + 143.0)
+			var ripple := format._noise.get_noise_2d(t * 2.1 * rate, float(fk["seed"]) + 143.0)
 			var fm := mesh.material_override as ShaderMaterial
 			fm.set_shader_parameter("bend", bend * FLAME_QUAD)
 			fm.set_shader_parameter("lick", FLAME_QUAD * lick * clampf(0.8 + 0.7 * ripple, 0.2, 1.5))
-			fm.set_shader_parameter("phase", TAU * 3.2 * rate * t + 2.5 * medium._noise.get_noise_2d(t * 0.9 * rate, float(fk["seed"]) + 211.0))
+			fm.set_shader_parameter("phase", TAU * 3.2 * rate * t + 2.5 * format._noise.get_noise_2d(t * 0.9 * rate, float(fk["seed"]) + 211.0))
 			if f.get("glow") is ShaderMaterial:
 				(f["glow"] as ShaderMaterial).set_shader_parameter("flame", fl.x)
 			bright += fl.x
@@ -569,10 +569,10 @@ func tick_props(t: float) -> void:
 ## How much light from behind the lens a card posed at [param xf] (the table's space) is given ([constant FILL_SHARE]): what its
 ## face, turned to the lens, lacks of that share of the light a card lying at the middle of the table has - estimated from every
 ## light on the table as it is now ([method light_on]) - and none for a card far from the lens. The card's shader lays it on as a
-## soft diffuse light from just above and behind the camera (`fill`, [constant TableMedium.FOIL_SHADER]), never a glint: a held
+## soft diffuse light from just above and behind the camera (`fill`, [constant TableFormat.FOIL_SHADER]), never a glint: a held
 ## card lit from the front by the table's own light is given nothing, one with its light behind it is made legible.
 func held_fill(xf: Transform3D) -> float:
-	var cam: Vector3 = medium._plan.cam_base.origin
+	var cam: Vector3 = format._plan.cam_base.origin
 	var near := 1.0 - smoothstep(FILL_NEAR.x, FILL_NEAR.y, xf.origin.distance_to(cam))
 	if near <= 0.0:
 		return 0.0
@@ -581,7 +581,7 @@ func held_fill(xf: Transform3D) -> float:
 		n = -n
 	var lights := _lights_on_cards()
 	var ambient := _ambient()
-	var lying := light_on(Vector3(medium._plan.mid.x, 0.0, medium._plan.mid.z), Vector3.UP, lights, ambient)
+	var lying := light_on(Vector3(format._plan.mid.x, 0.0, format._plan.mid.z), Vector3.UP, lights, ambient)
 	return fill_for(light_on(xf.origin, n, lights, ambient), lying) * near
 
 
@@ -639,7 +639,7 @@ static func light_of(l: Light3D, xf: Transform3D) -> Dictionary:
 ## its energy and place as this moment has them, the nodes gathered once a build.
 func _lights_on_cards() -> Array:
 	if _card_lights == null:
-		_card_lights = medium._root3.find_children("*", "Light3D", true, false)
+		_card_lights = format._root3.find_children("*", "Light3D", true, false)
 	var out: Array = []
 	for n in _card_lights:
 		var l := n as Light3D
@@ -648,7 +648,7 @@ func _lights_on_cards() -> Array:
 		var xf := l.transform
 		var shown := l.visible
 		var up := l.get_parent()
-		while shown and up != null and up != medium._root3:
+		while shown and up != null and up != format._root3:
 			if up is Node3D:
 				shown = (up as Node3D).visible
 				xf = (up as Node3D).transform * xf
@@ -662,7 +662,7 @@ func _lights_on_cards() -> Array:
 
 ## The room's own light on anything: the environment's ambient, as luminance.
 func _ambient() -> float:
-	var env: Environment = medium._env
+	var env: Environment = format._env
 	if env == null or env.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
 		return 0.0
 	var c := env.ambient_light_color

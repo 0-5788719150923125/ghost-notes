@@ -44,7 +44,7 @@ ghost:
         speaker: 4
         pace: 0.8
       Emily White:
-        voice: en_GB-alan-medium
+        voice: en_GB-alan-format
         speaker: 0
         pace: 1.3
 ---
@@ -203,7 +203,7 @@ func _check_opening_a_document() -> void:
 		"the narrator did not come back as the document wrote it: %s" % str(_ed._cast.slot_cfg(0)))
 	_ok(_ed._cast._names == PackedStringArray(["Narrator", "Emily White"]),
 		"the tabs are not the script's speakers by name: %s" % [_ed._cast._names])
-	_ok(String(_ed._cast.slot_cfg(1).get("voice", "")) == "en_GB-alan-medium"
+	_ok(String(_ed._cast.slot_cfg(1).get("voice", "")) == "en_GB-alan-format"
 			and is_equal_approx(float(_ed._cast.slot_cfg(1).get("pace", 0.0)), 1.3),
 		"Emily White did not come back as the document wrote her: %s" % str(_ed._cast.slot_cfg(1)))
 	# A key the document did NOT mention takes its default rather than arriving missing.
@@ -424,14 +424,14 @@ func _check_outside_removal_stays() -> void:
 	_doc._autosave_for_test = false
 
 
-## The picture travels with the document: the Medium's format, Look filters and the Director's dials. Set here, saved,
+## The picture travels with the document: the Format card's format, Look filters and the Director's dials. Set here, saved,
 ## changed, and read back by the next Play. Only what the format uses is kept (control: a notebook cuts no scenes, so
 ## no scene hold is written). The camera is the Camera card's: its severity and follow come back through its block, and a note
-## without one keeps neither in its Medium's (the control).
+## without one keeps neither in its Format's (the control).
 func _check_the_picture_travels() -> void:
-	var was := {"medium": Director.medium, "filters": Director.filters.duplicate(),
+	var was := {"format": Director.format, "filters": Director.filters.duplicate(),
 		"pacing": Director.pacing, "camera": Director.camera, "hand": Director.hand}
-	Director.set_medium("notebook")
+	Director.set_format("notebook")
 	Director.set_hand("patrick")
 	Director.set_filter("static", 0.3)
 	Director.set_filter("vignette", 0.0)
@@ -439,13 +439,13 @@ func _check_the_picture_travels() -> void:
 	Director.set_pacing(1.6)
 	_ok(_doc.save(), "saving the picture into the document failed")
 	var raw := FileAccess.get_file_as_string(_path)
-	_ok(raw.contains("medium:") and raw.contains("format: notebook"), "the medium was not written into the frontmatter")
+	_ok(raw.contains("format:") and raw.contains("format: notebook"), "the format was not written into the frontmatter")
 	_ok(not raw.contains("scene_hold"), "a notebook's block keeps a scene hold it does not use")
-	_ok(not raw.contains("camera:"), "the control: a note with no Camera card keeps no camera in its Medium's block")
+	_ok(not raw.contains("camera:"), "the control: a note with no Camera card keeps no camera in its Format's block")
 	var cam := CameraCard.new()
 	Director.set_camera_follow({"long": 3.0})
 	var cam_block := cam.capture()
-	Director.set_medium("full")
+	Director.set_format("full")
 	Director.set_filter("static", 0.0)
 	Director.set_camera(1.0)
 	Director.set_camera_follow({})
@@ -463,10 +463,10 @@ func _check_the_picture_travels() -> void:
 	_doc._saved = _doc._snapshot()
 	_doc._autosave_for_test = false
 	_doc.pull()
-	_ok(Director.medium == "notebook", "the medium did not come back from the document (%s)" % Director.medium)
+	_ok(Director.format == "notebook", "the format did not come back from the document (%s)" % Director.format)
 	_ok(is_equal_approx(Director.filter_amount("static"), 0.3), "the Look did not come back from the document")
 	_ok(Director.hand == "patrick", "the handwriting did not come back from the document (%s)" % Director.hand)
-	var pic: MediumCard = _ed._block_cards.get("medium")
+	var pic: FormatCard = _ed._block_cards.get("format")
 	_ok(pic._hand_pick.get_item_text(pic._hand_pick.selected) == "Patrick",
 		"the panel does not show the document's handwriting")
 	_ok((row["box"] as CheckBox).button_pressed, "the panel does not show the document's filter")
@@ -474,7 +474,7 @@ func _check_the_picture_travels() -> void:
 	_ok((row["readout"] as Label).text == "0.30",
 		"the number beside the dial says %s, not the document's 0.30" % (row["readout"] as Label).text)
 	# put the Director back as it was
-	Director.set_medium(String(was["medium"]))
+	Director.set_format(String(was["format"]))
 	for k in Filters.REGISTRY:
 		Director.set_filter(k, float((was["filters"] as Dictionary).get(k, 0.0)))
 	Director.set_pacing(float(was["pacing"]))
@@ -482,7 +482,7 @@ func _check_the_picture_travels() -> void:
 	Director.set_hand(String(was["hand"]))
 
 
-## One block per component (next/notes.md step 5): under `ghost:` the voice, the medium, the pictures' look, the Look
+## One block per component (next/notes.md step 5): under `ghost:` the voice, the format, the pictures' look, the Look
 ## and the bookends are siblings, none inside another, and a block this panel has no card for is carried through a
 ## save untouched.
 func _check_one_block_per_component() -> void:
@@ -499,24 +499,24 @@ func _check_one_block_per_component() -> void:
 	_ok(_doc.save(), "saving every block failed")
 	var data: Dictionary = FrontMatter.read_block(FileAccess.get_file_as_string(_path)).data
 	var keys := data.keys()
-	_ok(keys.has("voice") and keys.has("medium") and keys.has("illustrations") and keys.has("look")
+	_ok(keys.has("voice") and keys.has("format") and keys.has("illustrations") and keys.has("look")
 		and keys.has("bookends"), "the blocks are not all siblings under ghost: %s" % str(keys))
 	_ok(not keys.has("generative"), "the old one-block-per-panel key is still written: %s" % str(keys))
-	var pic: Dictionary = data.get("medium", {})
+	var pic: Dictionary = data.get("format", {})
 	_ok(not pic.has("filters") and not pic.has("intro") and not pic.has("outro"),
-		"the medium block still holds the Look or the bookends: %s" % str(pic.keys()))
+		"the format block still holds the Look or the bookends: %s" % str(pic.keys()))
 	_ok((data.get("look", {}) as Dictionary).get("filters") is Dictionary, "the Look is not its filters")
 	var ends: Dictionary = data.get("bookends", {})
 	_ok(ends.has("intro") and ends.has("outro"), "the bookends block lacks a hold: %s" % str(ends))
 	var voice: Dictionary = data.get("voice", {})
-	_ok(voice.get("voices") is Dictionary and voice.has("turn") and not voice.has("medium"),
+	_ok(voice.get("voices") is Dictionary and voice.has("turn") and not voice.has("format"),
 		"the voice block is not the cast alone: %s" % str(voice.keys()))
 	_ok(str(data.get("synthesis", {})) == str({"lineage": [7, 9]}),
 		"a block this panel does not own was not carried through: %s" % str(data.get("synthesis")))
 
 
 ## The voice is the document's, whichever panel speaks it: the cards_panel panel opens this chapter and its cast is
-## the cast written here. And what it then writes leaves the medium alone.
+## the cast written here. And what it then writes leaves the format alone.
 func _check_the_voice_is_the_documents() -> void:
 	var cards_panel = load("res://src/reading/reading_panel.gd").new()
 	cards_panel.workspace = "table"
@@ -541,7 +541,7 @@ func _check_the_voice_is_the_documents() -> void:
 	var before: Dictionary = FrontMatter.read_block(FileAccess.get_file_as_string(_path)).data
 	_ok(cards_panel._doc.save(), "the cards_panel panel could not save into the chapter")
 	var after: Dictionary = FrontMatter.read_block(FileAccess.get_file_as_string(_path)).data
-	_ok(str(after.get("medium")) == str(before.get("medium"))
+	_ok(str(after.get("format")) == str(before.get("format"))
 		and str(after.get("illustrations")) == str(before.get("illustrations")),
 		"the cards_panel panel's save touched blocks it has no card for")
 	_ok(after.get("table") is Dictionary and not (after["table"] as Dictionary).has("voices"),
@@ -594,7 +594,7 @@ func _check_the_look_travels() -> void:
 func _check_a_letters_look_travels() -> void:
 	var path := DIR + "/letter.md"
 	var fh := FileAccess.open(path, FileAccess.WRITE)
-	fh.store_string("---\ntitle: A Letter\nghost:\n  voice: {}\n  medium:\n    format: letter\n---\n\nDear Friend,\n\nYours,\n")
+	fh.store_string("---\ntitle: A Letter\nghost:\n  voice: {}\n  format:\n    format: letter\n---\n\nDear Friend,\n\nYours,\n")
 	fh.close()
 	Illustrations.use_for_test({}, false)
 	var letter = load("res://src/reading/reading_panel.gd").new()
@@ -617,8 +617,8 @@ func _check_a_letters_look_travels() -> void:
 	_ok(str((look.get("style", {}) as Dictionary).get("image", "")) == "Pen and wash: \"loose\"."
 		and str(look.get("painter_model", "")) == "gpt-image-1" and str(look.get("painter_effort", "")) == "high",
 		"the letter's look was not written into its note: %s" % str(data.keys()))
-	_ok(String((data.get("medium", {}) as Dictionary).get("format", "")) == "letter",
-		"keeping a letter's look changed what it is shown in: %s" % str(data.get("medium")))
+	_ok(String((data.get("format", {}) as Dictionary).get("format", "")) == "letter",
+		"keeping a letter's look changed what it is shown in: %s" % str(data.get("format")))
 	# An agent edits the note: the style and the effort, in the file, with the app's look unchanged
 	var raw := FileAccess.get_file_as_string(path)
 	look["style"] = {"image": "Charcoal on gray paper."}
@@ -695,7 +695,7 @@ func _check_editing_in_ghost() -> void:
 
 ## Title, author, book: edited on the card, written into the synced file's own frontmatter by the checked one-key
 ## surgery - body and every other key untouched - removed when emptied, and what the reading uses (the title is read
-## first; the book medium's cover).
+## first; the book format's cover).
 func _check_fields() -> void:
 	var before := FileAccess.get_file_as_string(_path)
 	var parts := FrontMatter.split(before)

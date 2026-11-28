@@ -68,6 +68,11 @@ func _process(_dt: float) -> void:
 	if _left > 0:
 		return
 	set_process(false)
+	_finish()
+
+
+## The recording done: what was loaded written beside it, and the app quits.
+func _finish() -> void:
 	_collect()
 	var f := FileAccess.open(work.path_join("capture.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify({"frames": Showcase.frames(), "files": _files.keys()}, "\t"))

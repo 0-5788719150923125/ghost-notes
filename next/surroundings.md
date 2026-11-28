@@ -4,7 +4,7 @@
 
 **Thought through, not decided, nothing built.** A game's table now has cameras on every side of it ([Cameras]), and past
 the table's edge they see a brown void: the table show's room is one painted backdrop (`image:backdrop`, [method
-TableMedium._place_backdrop]), stood beyond the far edge and seen only from the table's head. The author wants a place round
+TableFormat._place_backdrop]), stood beyond the far edge and seen only from the table's head. The author wants a place round
 the whole table - a room in a house first, later anything (a great hall, outdoors) - so no one shape of room is the answer.
 
 What the author has judged:

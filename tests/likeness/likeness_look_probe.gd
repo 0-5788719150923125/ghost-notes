@@ -13,7 +13,7 @@ extends SceneTree
 ##   sounds.png     the lower face with each sound class's first prototype drawn in, the still's own first
 ##   eyes.png       the eyes open (the still's), half closed and shut
 ##   take/NNNNN.png with --take DIR (a `take.json` of `{duration, phones}`, or a take's sidecar `.json` beside
-##                  its `.wav`): the medium itself over the take, frame by frame at --fps, --width wide -
+##                  its `.wav`): the format itself over the take, frame by frame at --fps, --width wide -
 ##                  the head moving, the blinks, the mouth (ffmpeg makes them a film with the take's sound)
 ##
 ## With `--renderer gaussian` the set's splats are drawn (`avatar/fit`, the avatar fitted to its still, on that
@@ -60,7 +60,7 @@ func _run() -> void:
 		quit(0)
 		return
 	var sz := Vector2i(1920, 1080)
-	var m := await _medium(sz)
+	var m := await _format(sz)
 	if m == null:
 		quit(1)
 		return
@@ -113,15 +113,15 @@ func _run() -> void:
 	quit(0)
 
 
-## The medium, in a viewport of [param sz], loaded with the set, its still, its library and motion.
-func _medium(sz: Vector2i) -> LikenessMedium:
+## The format, in a viewport of [param sz], loaded with the set, its still, its library and motion.
+func _format(sz: Vector2i) -> LikenessFormat:
 	var vp := SubViewport.new()
 	vp.size = sz
 	vp.disable_3d = true
 	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
-	var m := LikenessMedium.new()
+	var m := LikenessFormat.new()
 	m.mount(vp)
 	var err := m.load_set(_actor, _set, _still, _seed, _renderer)
 	if not err.is_empty():
@@ -133,7 +133,7 @@ func _medium(sz: Vector2i) -> LikenessMedium:
 	return m
 
 
-func _pose_mouth(m: LikenessMedium, vp: SubViewport, mix: Array, crop: Rect2i) -> Image:
+func _pose_mouth(m: LikenessFormat, vp: SubViewport, mix: Array, crop: Rect2i) -> Image:
 	var face := m._face
 	var mat := m._layer.material as ShaderMaterial
 	m._layer.points = face.vertices(face.still_face, face.target(face.still_face, mix, [[-1, 1.0]]))
@@ -144,7 +144,7 @@ func _pose_mouth(m: LikenessMedium, vp: SubViewport, mix: Array, crop: Rect2i) -
 	return (await _grab(vp)).get_region(crop)
 
 
-## The medium over a take: every frame at [member _fps], the head, the eyes and the mouth its plan says.
+## The format over a take: every frame at [member _fps], the head, the eyes and the mouth its plan says.
 func _play_take(sz: Vector2i) -> void:
 	var path := _take
 	if DirAccess.dir_exists_absolute(_take):
@@ -159,7 +159,7 @@ func _play_take(sz: Vector2i) -> void:
 		for p in phones:
 			duration = maxf(duration, float((p as Dictionary)["t1"]))
 		duration += 1.0
-	var m := await _medium(sz)
+	var m := await _format(sz)
 	m._plan.set_voice(phones)
 	if _arg(OS.get_cmdline_user_args(), "--no-shifts", "0") == "1" and m._splat != null:
 		m._splat._mat.set_shader_parameter("expressions", 0)

@@ -17,7 +17,7 @@ class_name LikenessFace
 ## in the picture stays where it rests but for its own small drift, and its arm bends between it and the moved shoulder
 ## (the elbow found as an arm's would be: two bones of their lengths, bending the way it bent); a hand not in the
 ## picture goes with its shoulder ([method bones]). The frame's edge stays; the room is drawn under them, apart
-## ([LikenessMedium]), so it never moves.
+## ([LikenessFormat]), so it never moves.
 ##
 ## The layout is the set's first still's face. Every library mouth and eye is kept unwrapped into it (the box, [member
 ## box]), so a vertex's place in the layout is where it reads the library. A mouth or eye drawn is its own shape - the frame

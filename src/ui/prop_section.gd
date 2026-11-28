@@ -17,6 +17,11 @@ class_name PropSection
 ## A row may carry the properties a person can tune on it ([Roll]): `fields` (key -> a field row, [SchemaForm]'s shape, each unset
 ## field's `default` what it is now) and `values` (what is set), shown once its entry is opened - or always, with `open`, which has
 ## no × - and each change done by [method set_field]. These defaults show nothing.
+##
+## A row's or an offer's picture is its prop's ([method prop_of]), taken where [method ShelfSection.pictures_from] says: a section says
+## where, and what a prop is as written, worked out once, it keeps through [method made_once].
+
+var _props_once := {}            # what [method made_once] worked out, by its key
 
 
 func title() -> String:
@@ -64,6 +69,33 @@ func set_field(_key: String, _field: String, _value: Variant) -> String:
 ## and the materials its parts use - or {} where it has none.
 func prop_of(_key: String) -> Dictionary:
 	return {}
+
+
+## The props of rows or offers [param keys], as their pictures are asked for: each `[hash, thing, materials]`.
+func pictured(keys: Array) -> Array:
+	var out: Array = []
+	for k in keys:
+		var p := prop_of(String(k))
+		if not p.is_empty():
+			out.append([String(p["hash"]), p["thing"], p["materials"]])
+	return out
+
+
+## The picture of row or offer [param key]'s prop if it is to hand, null otherwise; never asks for one.
+func picture(key: String) -> Variant:
+	var by: Variant = pictures_from()
+	if by == null:
+		return null
+	var p := prop_of(key)
+	return by.image(String(p["hash"])) if not p.is_empty() else null
+
+
+## A prop as written, `[hash, thing, materials]` (its hash "" where there is no thing): [param make] (`() -> [hash, thing, materials]`)
+## worked out once and kept under [param key] - or again each time where [param fresh] (a kept prop: the library may have changed it).
+func made_once(key: String, make: Callable, fresh := false) -> Array:
+	if fresh or not _props_once.has(key):
+		_props_once[key] = make.call()
+	return _props_once[key]
 
 
 ## Where its props keep their versions and are refined ([PropVersions]), null where they have none.

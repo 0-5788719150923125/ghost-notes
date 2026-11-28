@@ -33,6 +33,7 @@ var _fails := 0
 
 class Words extends Node:
 	var document := {}
+	var doc_version := 0
 
 
 func _init() -> void:

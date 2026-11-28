@@ -6,7 +6,7 @@ extends Node
 ##   tests/run_boot_probe.sh tests/app/demo_note_check.gd 60
 ##
 ## On a notes folder, note folders and a song of its own under user://: the note is made with the
-## recording's title, its song written as long as the storyboard and its medium full frame, and its own
+## recording's title, its song written as long as the storyboard and its format full frame, and its own
 ## storyboard is kept in its folder ([NoteStoryboard]), loading whole with every entry of
 ## data/showcase.json; nothing of it is written into the note's file. Control: another note's folder keeps
 ## no storyboard.
@@ -30,7 +30,7 @@ func _ready() -> void:
 	_ok(bytes == 44 + int(Showcase.song() * ShowcaseRecorder.RATE) * 2 and Showcase.song() > 0.0,
 		"its song was written, as long as the storyboard (%.1f s, %d bytes)" % [Showcase.song(), bytes])
 	var blocks := NoteStore.blocks_of(path) if not path.is_empty() else {}
-	_ok(String((blocks.get("medium", {}) as Dictionary).get("format", "")) == "full", "its medium is full frame")
+	_ok(String((blocks.get("format", {}) as Dictionary).get("format", "")) == "full", "its format is full frame")
 	_ok(not blocks.has("scenes"), "nothing of its storyboard is written into the note's file")
 	var own := NoteStoryboard.read(NoteUpload.folder_of(path))
 	var shipped: Dictionary = Storyboard.read_raw(Showcase.STORYBOARD)["data"]

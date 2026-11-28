@@ -8,7 +8,7 @@ class_name StudioScreen
 ## meters, fed what the microphone receives left and right ([method set_levels]: the voice at the capsule and the hands' sounds,
 ## nothing laid on after) - the side of the microphone a sound is on, seen.
 ##
-## Built by [method mount] under the medium; its picture is [method texture], put on the camera's `screen` face.
+## Built by [method mount] under the format; its picture is [method texture], put on the camera's `screen` face.
 
 ## The picture's size (px), the lens it sees through (vertical degrees), and how far before the glass it stands (m).
 const SIZE := Vector2i(720, 480)

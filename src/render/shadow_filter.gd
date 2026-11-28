@@ -22,7 +22,7 @@ class_name ShadowFilter
 ## shadows come out smooth.
 
 ## The radius Godot multiplies a filter's `shadow_blur` by at each of the project's soft shadow
-## qualities (RendererSceneRenderRD: hard, very low, low, medium, high, ultra).
+## qualities (RendererSceneRenderRD: hard, very low, low, format, high, ultra).
 const QUALITY_RADIUS := [1.0, 1.5, 2.0, 2.0, 3.0, 4.0]
 const QUALITY_SETTING := "rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality"
 ## How many of its atlas slot's texels make one of an omni light's own: Godot draws its cube at half the

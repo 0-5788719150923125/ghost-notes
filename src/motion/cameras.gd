@@ -14,13 +14,17 @@ class_name Cameras
 ## ShowFeed.see_cameras]: a game at the table registers its dice, marching, seat and drifting cameras; a reading registers none).
 ##
 ## A camera with a Sway is held by a hand, not a tripod: its aim wanders off what it looks at by three slow waves that never line
-## up ([method sway_at]), a function of show time, so a render sways as the live show did.
+## up ([method sway_at]), a function of show time, so a render sways as the live show did. Such a sort's row is `held`, and it
+## declares the whole of [constant HELD]; the creator's head sways by its own performance ([HeadPlan]), never by [method sway_at].
+##
+## AN UNKNOWN NAME IS AN ERROR: a field its sort does not declare, or an entry of no known sort, is reported once ([method value],
+## [method sway_at]) and reads 0; docs.py holds every literal key read to some sort's fields, and [constant HELD] whole.
 ##
 ## Gate: tests/motion/cameras_check.gd.
 
-## Every sort of camera. `fields` are its settings, as [SchemaForm] draws them.
+## Every sort of camera. `fields` are its settings, as [SchemaForm] draws them; `held` a camera held by a hand ([constant HELD]).
 const REGISTRY := {
-	"table": {"format": "table", "label": "At the table", "kept": "The table is seen from here whenever no other camera wants the moment.",
+	"table": {"format": "table", "label": "At the table", "kept": "The table is seen from here whenever no other camera wants the moment.", "held": true,
 		"blurb": "Looks down at the table from where it is read or played from, and holds there whenever no other camera wants the moment. Its sway is every camera's at this table.",
 		"fields": {
 			"sway": {"label": "Sway", "type": "float", "min": 0.0, "max": 3.0, "step": 0.05, "default": 0.0,
@@ -88,7 +92,7 @@ const REGISTRY := {
 			"lens": {"label": "Lens (°)", "type": "float", "min": 12.0, "max": 70.0, "step": 1.0, "default": 34.0,
 				"blurb": "How much it takes in, up the frame."},
 		}},
-	"chair": {"format": "dispatch", "label": "From the chair", "kept": "The desk is seen from the chair.",
+	"chair": {"format": "dispatch", "label": "From the chair", "kept": "The desk is seen from the chair.", "held": true,
 		"blurb": "Sits in the chair and turns to what is active: a phone ringing, the terminal, the radar, the tablet. How it turns is the rows above.",
 		"fields": {
 			"sway": {"label": "Sway", "type": "float", "min": 0.0, "max": 3.0, "step": 0.05, "default": 1.0,
@@ -135,6 +139,11 @@ const SPEED := 0.65
 const SWAY := Vector3(0.010, 0.006, 0.006)
 const SWAY_RATE := 0.11
 const SWAY_REACH := 1.0
+## The fields of a camera held by a hand, read by [method sway_at]: a `held` sort declares every one of them, and no other sort
+## declares its speed.
+const HELD := ["sway", "sway_speed"]
+
+static var _told := {}           # "sort|key" -> true: each unknown name reported once ([method _unknown])
 
 
 ## The sorts of format [param fmt], in the registry's order: the list a note with none of its own has.
@@ -189,10 +198,15 @@ static func seen(sorts: Array, registered: PackedStringArray) -> Array:
 
 
 ## Where [param entry]'s aim has wandered to at show time [param t] (meters, off what it looks at): its Sway over [constant SWAY], on
-## three waves at [constant SWAY_RATE] times its Sway speed. Zero for a camera of a sort with no Sway, or one set at 0.
+## three waves at [constant SWAY_RATE] times its Sway speed. Zero for a camera that is not `held`, or one set at 0; an entry of no
+## known sort, or of one whose Sway is its own performance (the creator's head), is reported.
 static func sway_at(t: float, entry: Dictionary) -> Vector3:
-	var fields: Dictionary = Registry.field(REGISTRY, String(entry.get("sort", "")), "fields", {})
-	if not fields.has("sway"):
+	var sort := String(entry.get("sort", ""))
+	if not bool(Registry.field(REGISTRY, sort, "held", false)):
+		if not REGISTRY.has(sort):
+			_unknown(sort, "", "is no sort of camera")
+		elif (Registry.field(REGISTRY, sort, "fields", {}) as Dictionary).has("sway"):
+			_unknown(sort, "sway", "is no hand's: its Sway is performed by what reads it, never by Cameras.sway_at")
 		return Vector3.ZERO
 	var k := value(entry, "sway")
 	if k <= 0.0:
@@ -217,13 +231,32 @@ static func kept(sort: String) -> String:
 	return String(Registry.field(REGISTRY, sort, "kept", ""))
 
 
-## A field of [param entry]: what it sets, or its row's default.
+## A field of [param entry]: what it sets, or its row's default. A key its sort does not declare, or an entry of no known sort, is
+## reported and reads 0.
 static func value(entry: Dictionary, key: String) -> float:
-	var fields: Dictionary = Registry.field(REGISTRY, String(entry.get("sort", "")), "fields", {})
+	var sort := String(entry.get("sort", ""))
+	var fields: Dictionary = Registry.field(REGISTRY, sort, "fields", {})
+	if not fields.has(key):
+		_unknown(sort, key, "is no sort of camera" if not REGISTRY.has(sort) else "has no field `%s`" % key)
+		return 0.0
 	var v: Variant = entry.get(key)
 	if v is float or v is int:
 		return float(v)
-	return float((fields.get(key, {}) as Dictionary).get("default", 0.0))
+	return float((fields[key] as Dictionary).get("default", 0.0))
+
+
+## Whether [param sort]'s [param key] (or the sort itself, "") has been reported unknown: what [method _unknown] said.
+static func told(sort: String, key := "") -> bool:
+	return _told.has("%s|%s" % [sort, key])
+
+
+## An unknown name reported, once for each sort and key: [param why] what is wrong with it.
+static func _unknown(sort: String, key: String, why: String) -> void:
+	var k := "%s|%s" % [sort, key]
+	if _told.has(k):
+		return
+	_told[k] = true
+	push_error("Cameras: the camera sort \"%s\" %s" % [sort, why])
 
 
 ## Where [param sort] stands in [param list] (0 the first, wins every moment it wants), or -1 where it is not on it.

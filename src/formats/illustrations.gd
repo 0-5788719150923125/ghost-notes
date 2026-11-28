@@ -1,0 +1,1551 @@
+extends RefCounted
+class_name Illustrations
+
+## Illustrations - the library of generated pictures a book prints.
+##
+## A chapter describes its pictures in `<!-- image: ... -->` markers ([Manuscript.images]); this turns
+## each description into a PNG through an [ImageGen] backend and remembers it. A format only asks
+## [method path_for].
+##
+## The cache avoids paying twice (a picture costs about a minute and a share of the author's quota): the
+## key is [method Manuscript.image_key] of the description, files live under
+## `user://illustrations/<key>/vNNN.png`, and the index of versions and the chosen one is persisted
+## through [Settings].
+##
+## Generation is explicit: nothing starts a job on its own; the panel's buttons are the only callers of
+## [method generate].
+##
+## A reroll is a new version, never a replacement; earlier ones stay and the panel can step back. So is a refine
+## ([method refine]): the picture shown painted again with only the author's words changed.
+##
+## Stale, not invalid: each version records the signature of the look it was made under
+## ([method look_signature]); one made under a different look is flagged stale and still used until
+## rerolled.
+##
+## A picture can stand for a short clip instead ([method clip_of]): imported from a video ([method import_clip]), or
+## painted as a loop, one sheet of cells cut into frames ([method generate], [method _keep_loop]). Its frames are a version
+## like any other, the first one its still.
+##
+## A pop-up ([constant POPUP]) is painted on a flat magenta ground and cut out of it by the puppet host before it is kept
+## (`rig.py sticker`, [method _start_cut]): the version is the cut picture, its painting kept beside it.
+##
+## A version can be shown flipped left to right ([method set_flipped]): a post-process, its mirrored copy kept beside what
+## was made, which is never changed. [method path_for] and [method clip_of] hand out the copy, so whatever shows a picture
+## shows it flipped.
+##
+## Settings is reached by name at runtime so this file loads in a bare `--script` gate where no
+## autoload exists (see [method use_for_test]).
+
+## Pictures under `<key>/vNNN.png`, reference copies under `refs/`, job dirs under `jobs/`.
+const DIR := "user://illustrations"
+const SECTION := "illustrations"
+## How many pictures may be painting at once: each mostly waits on the network, but more than a couple
+## is a burst against the author's quota.
+const MAX_JOBS := 2
+## A job that runs this long is abandoned. Measured ~60 s each.
+const JOB_TIMEOUT_S := 600
+const IMAGE_EXTS := ["png", "jpg", "jpeg", "webp"]
+## Self-reference, a switch per kind (on unless the document says otherwise): each picture is also sent
+## the ones already made before it in the chapter, so they read as one hand. It rides alongside the
+## static references and is never written into them. At most this many are sent: the first (which set
+## the look) and the most recent, since a pile of attachments makes a model worse at matching.
+const CHAIN_MAX := 4
+
+## Bumped whenever a picture lands or the chosen version changes, so a format holding page textures
+## re-typesets without polling the disk.
+static var revision := 0
+
+## key -> job Dictionary, for the pictures being painted right now.
+static var _jobs := {}
+## Pictures waiting for a free slot: [{key, prompt, placement}], in request order.
+static var _queue: Array = []
+## key -> the last failure, for the panel. Session-only: a failure is news, not state.
+static var _errors := {}
+## key -> a pop-up's painting being cut out of its ground: `{pid, dir, painted, rec, description, placement}` (pid 0
+## while the puppet environment is still being installed).
+static var _cutting := {}
+
+# The test seam, as in Films.use_for_test: an in-memory store instead of the author's settings, and a
+# flag because an empty library is a state worth testing.
+static var _test_active := false
+static var _test_store := {}
+static var _test_read_only := false
+## Where pictures, references and jobs live; moved aside under test.
+static var _root := DIR
+
+
+static func use_for_test(store := {}, read_only := false) -> void:
+	_test_active = true
+	_test_store = store
+	_test_read_only = read_only
+	_root = "user://illustrations_test"
+	_jobs = {}
+	_queue = []
+	_errors = {}
+	_decoding = {}
+	_cutting = {}
+	for file in _flipping.keys():
+		_stop_flip(String(file))
+	_chapter = []
+	_memo = {}
+	_held = {}
+
+
+## The chapter's pictures in reading order ([method Manuscript.images] rows): what "the pictures before
+## this one" means for a self-referenced kind. Set by whoever holds the text (the Pictures card).
+static var _chapter: Array = []
+
+static func set_chapter(images: Array) -> void:
+	_chapter = images.duplicate(true)
+
+
+# --- storage -----------------------------------------------------------------
+
+static func _settings() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root.get_node_or_null("Settings") if tree != null else null
+
+
+## What was last read or written, per key. Settings hands out a deep copy on every read and the panel
+## asks every frame whether any picture changed (24 pictures in a 64-entry index cost 12.7 ms a frame).
+## This library is the only writer of its section, so the held copy cannot go stale; callers that change
+## a value they read write it back (_put_entry, set_*).
+static var _memo := {}
+
+## What was last found on disk, and made of it: which of a picture's versions and which reference files are there, and
+## the look's signature. The Pipeline card lists every picture four times a second, and each row asked the disk about
+## every version some twenty times. This library makes and deletes its own files and writes its own section, so what is
+## held stands until it writes ([method _write]); a file taken away from outside is found gone when the window is come
+## back to ([method look_again], from [method pump]).
+static var _held := {}
+static var _focused := true
+
+
+## Look at the disk again at the next ask: for whoever changes a picture's files without writing its record.
+static func look_again() -> void:
+	_held = {}
+
+static func _read(key: String, dflt: Variant) -> Variant:
+	if _memo.has(key):
+		return _memo[key]
+	var v: Variant = dflt
+	if _test_active:
+		v = _test_store.get(key, dflt)
+		v = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	else:
+		var st := _settings()
+		v = st.read(SECTION, key, dflt) if st != null else dflt
+	_memo[key] = v
+	return v
+
+
+static func _write(key: String, value: Variant) -> void:
+	if read_only():
+		return
+	_memo[key] = value
+	_held = {}
+	if _test_active:
+		_test_store[key] = value.duplicate(true) if (value is Dictionary or value is Array) else value
+		return
+	var st := _settings()
+	if st != null:
+		st.write(SECTION, key, value)
+
+
+## A render, the offline analyzer and a test probe boot this app against the author's own settings; none
+## may spend quota or rewrite the index.
+static func read_only() -> bool:
+	if _test_active:
+		return _test_read_only
+	var st := _settings()
+	return st == null or bool(st.is_read_only())
+
+
+# --- the look ----------------------------------------------------------------
+
+## The style is per kind, named by the marker that asks for the picture: `image` for the pictures put
+## into the book, `sketch` for the drawings its writer makes on the page (a painter's brief would turn
+## a sketch into a painting). Each kind is edited, stored, signed and judged stale on its own. The
+## references are the pictures' alone.
+const STYLE_KINDS := ["image", "sketch"]
+const STYLE_LABELS := {"image": "Pictures", "sketch": "Sketches"}
+
+
+## Which style a picture of [param placement] is made under.
+static func kind_of(placement: String) -> String:
+	return "sketch" if placement == "sketch" else "image"
+
+
+## `{kind: text}` for every kind. A library from before there were kinds held one string: the pictures'.
+static func styles() -> Dictionary:
+	# Not a null default: ConfigFile takes null as "no default given" and logs an error for a missing key.
+	var raw: Variant = _read("styles", {})
+	var out := {}
+	for k in STYLE_KINDS:
+		out[k] = ""
+	if raw is Dictionary and not (raw as Dictionary).is_empty():
+		for k in STYLE_KINDS:
+			out[k] = String((raw as Dictionary).get(k, ""))
+	else:
+		out["image"] = String(_read("style", ""))
+	return out
+
+
+static func style(kind := "image") -> String:
+	return String(styles().get(kind, ""))
+
+
+static func set_style(text: String, kind := "image") -> void:
+	var all := styles()
+	all[kind] = text
+	_write("styles", all)
+
+
+## The reference images for [param kind], as `user://` paths of the copies this library holds. Per kind,
+## like the style. A library from before there were kinds held one list: the pictures'.
+static func references(kind := "image") -> Array:
+	var held := "refs|" + kind
+	if not _held.has(held):
+		var out: Array = []
+		for p in (_all_refs().get(kind, []) as Array):
+			if FileAccess.file_exists(String(p)):
+				out.append(String(p))
+		_held[held] = out
+	return (_held[held] as Array).duplicate()
+
+
+static func _all_refs() -> Dictionary:
+	var raw: Variant = _read("refs_by_kind", {})     # {} not null - see styles()
+	var out := {}
+	for k in STYLE_KINDS:
+		out[k] = []
+	if raw is Dictionary and not (raw as Dictionary).is_empty():
+		for k in STYLE_KINDS:
+			out[k] = ((raw as Dictionary).get(k, []) as Array).duplicate()
+	else:
+		out["image"] = (_read("refs", []) as Array).duplicate()
+	return out
+
+
+## Whether [param kind] is sent its own earlier pictures. On by default.
+static func self_reference(kind := "image") -> bool:
+	var raw: Variant = _read("self_ref", {})
+	return bool((raw as Dictionary).get(kind, true)) if raw is Dictionary else true
+
+
+static func set_self_reference(on: bool, kind := "image") -> void:
+	var raw: Variant = _read("self_ref", {})
+	var d: Dictionary = (raw as Dictionary).duplicate() if raw is Dictionary else {}
+	d[kind] = on
+	_write("self_ref", d)
+
+
+static func _set_refs(kind: String, list: Array) -> void:
+	var all := _all_refs()
+	all[kind] = list
+	_write("refs_by_kind", all)
+
+
+## Copy [param paths] into the library. A copy, so a reference does not vanish when the author tidies
+## their Downloads folder. Named by content, so importing a file twice is one reference. Returns one
+## line per file that could not be taken.
+static func add_references(paths: Array, kind := "image") -> PackedStringArray:
+	var errs := PackedStringArray()
+	if read_only():
+		errs.append("read-only session")
+		return errs
+	var list := references(kind)
+	for src in paths:
+		var dest := _take(String(src), errs)
+		if not dest.is_empty() and not list.has(dest):
+			list.append(dest)
+	_set_refs(kind, list)
+	return errs
+
+
+## One file into the library, by content: the copy's `user://` path, or "" with the reason appended to
+## [param errs]. A file that is already a library copy comes back as itself.
+static func _take(s: String, errs: PackedStringArray) -> String:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_root.path_join("refs")))
+	var ext := s.get_extension().to_lower()
+	if not IMAGE_EXTS.has(ext):
+		errs.append("%s: not an image" % s.get_file())
+		return ""
+	var bytes := FileAccess.get_file_as_bytes(s)
+	if bytes.is_empty():
+		errs.append("%s: unreadable" % s.get_file())
+		return ""
+	var dest := _root.path_join("refs").path_join(_sha(bytes).substr(0, 16) + "." + ext)
+	if not FileAccess.file_exists(dest):
+		var f := FileAccess.open(dest, FileAccess.WRITE)
+		if f == null:
+			errs.append("%s: could not copy" % s.get_file())
+			return ""
+		f.store_buffer(bytes)
+		f.close()
+	return dest
+
+
+static func remove_reference(i: int, kind := "image") -> void:
+	var list := references(kind)
+	if i < 0 or i >= list.size():
+		return
+	list.remove_at(i)
+	_set_refs(kind, list)
+	# The copy stays: another chapter may still name this file (references are per document).
+
+
+static func _sha(bytes: PackedByteArray) -> String:
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_SHA256)
+	h.update(bytes)
+	return h.finish().hex_encode()
+
+
+## The signature of the look a picture is made under: the style text and the reference set (files are
+## named by content, so their names are their content).
+static func look_signature(style_text: String, refs: Array) -> String:
+	var names := PackedStringArray()
+	for r in refs:
+		names.append(String(r).get_file())
+	names.sort()
+	return (style_text.strip_edges() + "|" + ",".join(names)).sha256_text().substr(0, 12)
+
+
+## The look a [param kind] of picture is made under now. The chain of earlier pictures is not part of
+## it: rerolling the first picture would otherwise mark every later one stale.
+static func current_signature(kind := "image") -> String:
+	var held := "signature|" + kind
+	if _held.has(held):
+		return _held[held]
+	# an edited reference instruction changes the look; the default does not
+	var extra := ""
+	for which in ["references", "self_reference"]:
+		if not String(_all_prompts(which).get(kind, "")).is_empty():
+			extra += "|" + ref_prompt(which, kind)
+	_held[held] = look_signature(style(kind) + extra, references(kind))
+	return _held[held]
+
+
+## How the attachments are to be used, per kind and per group - `references` (the author's reference
+## images) and `self_reference` (the chapter's earlier pictures) - editable in the document as
+## `reference_prompt:` / `self_reference_prompt:`, written out with these defaults. Which attachments a
+## group is ("the first 3 attached images") stays internal and is prepended by [method build_prompt].
+const REF_PROMPT_DEFAULTS := {
+	"references": {
+		"image": "STYLE REFERENCES ONLY. Match their rendering style: format, palette, linework, texture, lighting and level of detail. Do NOT copy their subjects, characters, objects or composition - the content comes only from the description above.",
+		"sketch": "STYLE REFERENCES ONLY. Match their line: pen, weight, hatching and how much is drawn. Do NOT copy their subjects or composition - the content comes only from the description above.",
+	},
+	"self_reference": {
+		"image": "Earlier pictures from this same book. Match their rendering exactly - format, palette, linework, texture and level of detail - so every one reads as made by the same hand. Keep a recurring character looking the same if one appears. Do NOT reuse their compositions or scenes - the content comes only from the description above.",
+		"sketch": "Earlier sketches from this same notebook. Match their line exactly - pen, weight, hatching and how much is drawn - so every one reads as drawn by the same hand. Do NOT reuse their compositions - the content comes only from the description above.",
+	},
+}
+
+
+## The instruction for [param which] group of attachments on [param kind]: the document's, or the default.
+static func ref_prompt(which: String, kind := "image") -> String:
+	var v := String(_all_prompts(which).get(kind, "")).strip_edges()
+	return v if not v.is_empty() else String(REF_PROMPT_DEFAULTS[which][kind])
+
+
+static func set_ref_prompt(which: String, text: String, kind := "image") -> void:
+	var all := _all_prompts(which)
+	# the default, written back, is stored as "the default" - so it keeps following it
+	all[kind] = "" if text.strip_edges() == String(REF_PROMPT_DEFAULTS[which][kind]) else text
+	_write("ref_prompts_" + which, all)
+
+
+static func _all_prompts(which: String) -> Dictionary:
+	var raw: Variant = _read("ref_prompts_" + which, {})
+	return (raw as Dictionary).duplicate() if raw is Dictionary else {}
+
+
+## The look as a document carries it - the painter, the style and the reference images - so a chapter
+## keeps the look its pictures were made under. References are absolute paths to the library's own copies.
+static func look() -> Dictionary:
+	# Only what is set: [method set_look] reads a kind it is not given as none.
+	var st := {}
+	var refs := {}
+	for k in STYLE_KINDS:
+		if not style(k).strip_edges().is_empty():
+			st[k] = style(k)
+		var list: Array = []
+		for r in references(k):
+			list.append(ProjectSettings.globalize_path(String(r)))
+		if not list.is_empty():
+			refs[k] = list
+	# Written for every kind, on or off: a default that changed later must not silently change it.
+	var sr := {}
+	for k in STYLE_KINDS:
+		sr[k] = self_reference(k)
+	var rp := {}
+	var sp := {}
+	for k in STYLE_KINDS:
+		rp[k] = ref_prompt("references", k)
+		sp[k] = ref_prompt("self_reference", k)
+	var out := {"painter": backend(), "painter_model": painter_model(), "painter_effort": painter_effort(),
+		"self_reference": sr, "reference_prompt": rp, "self_reference_prompt": sp}
+	if not st.is_empty():
+		out["style"] = st
+	if not refs.is_empty():
+		out["references"] = refs
+	return out
+
+
+## ...and back. Any image path is accepted (copied in by content, so a library copy is itself and a new
+## file is imported).
+##
+## The block is the whole look: a style or reference list it does not name is none, not what the last
+## chapter left. Only the painter carries over (it is the machine's, not the book's); a block naming
+## one names its model and effort too. `style` and `references` may each be a map by kind or, as older
+## documents wrote them, a bare string / list (the pictures'). Returns one line per file not taken.
+static func set_look(d: Dictionary) -> PackedStringArray:
+	var errs := PackedStringArray()
+	if read_only():
+		return errs
+	if d.has("painter"):
+		set_painter(String(d["painter"]), String(d.get("painter_model", "")), String(d.get("painter_effort", "")))
+	var st: Variant = d.get("style", {})
+	var rf: Variant = d.get("references", {})
+	if not (st is Dictionary):
+		st = {"image": String(st)}
+	if rf is Array:
+		rf = {"image": rf}
+	elif not (rf is Dictionary):
+		rf = {}
+	var sr: Variant = d.get("self_reference", {})
+	if sr is bool:
+		sr = {"image": sr, "sketch": sr}
+	elif not (sr is Dictionary):
+		sr = {}
+	var all_sr := {}
+	var all_st := {}
+	var all_rf := {}
+	for k in STYLE_KINDS:
+		all_st[k] = String((st as Dictionary).get(k, ""))
+		var list: Array = []
+		var given: Variant = (rf as Dictionary).get(k, [])
+		for p in (given as Array if given is Array else []):
+			var dest := _take(String(p), errs)
+			if not dest.is_empty() and not list.has(dest):
+				list.append(dest)
+		all_rf[k] = list
+		all_sr[k] = bool((sr as Dictionary).get(k, true))
+	_write("self_ref", all_sr)
+	_write("styles", all_st)
+	for pair in [["reference_prompt", "references"], ["self_reference_prompt", "self_reference"]]:
+		var given: Variant = d.get(String(pair[0]), {})
+		if not (given is Dictionary):
+			given = {"image": String(given)}
+		var all := {}
+		for k in STYLE_KINDS:
+			var v := String((given as Dictionary).get(k, "")).strip_edges()
+			all[k] = "" if v == String(REF_PROMPT_DEFAULTS[pair[1]][k]) else v
+		_write("ref_prompts_" + String(pair[1]), all)
+	_write("refs_by_kind", all_rf)
+	return errs
+
+
+static func backend() -> String:
+	var k := String(_read("backend", ImageGen.REGISTRY.keys()[0]))
+	return k if ImageGen.REGISTRY.has(k) else String(ImageGen.REGISTRY.keys()[0])
+
+
+static func set_backend(key: String) -> void:
+	if ImageGen.REGISTRY.has(key):
+		_write("backend", key)
+
+
+## The model the painter runs and how hard it reasons ([AgentPick]'s choice, "" for the cli's own),
+## handed to every job.
+static func painter_model() -> String:
+	return String(_read("painter_model", ""))
+
+
+static func painter_effort() -> String:
+	return String(_read("painter_effort", ""))
+
+
+## The painter, its model and its effort, as [AgentPick] chooses them.
+static func set_painter(key: String, model: String, effort: String) -> void:
+	if not ImageGen.REGISTRY.has(key):
+		return
+	set_backend(key)
+	_write("painter_model", model)
+	_write("painter_effort", effort)
+
+
+# --- the prompt --------------------------------------------------------------
+
+## The prompt, assembled. Pure, so the gate can hold it to its rules.
+##
+## The description goes in verbatim. The rest is what every picture shares - the style, what the
+## references are for, the shape of the space it is printed in - and the prohibitions (an image model
+## left alone captions a courtroom and frames a portrait). The references are style, not subject, and
+## the prompt says so outright.
+static func build_prompt(description: String, placement: String, style_text: String,
+		ref_count: int, target: String, chain_count := 0, ref_text := "", chain_text := "") -> String:
+	var lines := PackedStringArray()
+	lines.append("Use your built-in image generation tool to create exactly ONE image, then "
+		+ "save it as a PNG at this exact path: %s" % target)
+	lines.append("Do not create or modify any other file. Reply with the saved path only.")
+	lines.append("")
+	lines.append("THE PICTURE (the author's description - follow it exactly):")
+	lines.append(description.strip_edges())
+	# A real animal is that animal: the description decides what each thing is; the style and
+	# references only how it is drawn (a reference can otherwise win over the word).
+	lines.append("Every real animal the description names is drawn as that animal, with its "
+		+ "true anatomy, unmistakable at a glance: never replaced by, or mixed with, a creature from "
+		+ "the references or the earlier pictures, however alike they look. Inventive creatures are "
+		+ "only for what the description itself invents.")
+	lines.append("")
+	lines.append("FORMAT: " + placement_guide(placement))
+	# A sketch is the writer's own hand, not the book's illustrator: [param style_text] and the
+	# references are the sketches' own.
+	var sketch := placement == "sketch"
+	if not style_text.strip_edges().is_empty():
+		if sketch:
+			lines.append("STYLE (applies to every sketch in this notebook; the FORMAT above wins "
+				+ "wherever they disagree): " + style_text.strip_edges())
+		else:
+			lines.append("STYLE (applies to every illustration in this book): " + style_text.strip_edges())
+	# The attachments arrive in that order (the author's references, then the chain), so each group is
+	# named by its place. What each group is for is the author's (see REF_PROMPT_DEFAULTS); which
+	# attachments it is stays here because it depends on the counts.
+	var kind := kind_of(placement)
+	if ref_text.strip_edges().is_empty():
+		ref_text = String(REF_PROMPT_DEFAULTS["references"][kind])
+	if chain_text.strip_edges().is_empty():
+		chain_text = String(REF_PROMPT_DEFAULTS["self_reference"][kind])
+	var both := ref_count > 0 and chain_count > 0
+	if ref_count > 0:
+		lines.append("REFERENCES (%s): %s" % [
+			("the first %d attached image%s" % [ref_count, "" if ref_count == 1 else "s"]) if both
+				else ("the %d attached image%s" % [ref_count, "" if ref_count == 1 else "s"]),
+			ref_text.strip_edges()])
+	if chain_count > 0:
+		lines.append("EARLIER PICTURES (%s): %s" % [
+			("the last %d attached image%s" % [chain_count, "" if chain_count == 1 else "s"]) if both
+				else ("the %d attached image%s" % [chain_count, "" if chain_count == 1 else "s"]),
+			chain_text.strip_edges()])
+	# A sketch may be labeled when its description says so; a picture never is.
+	if sketch:
+		lines.append("ALWAYS: no borders, no frames, no watermark, no signature; write words only "
+			+ "where the description asks for them, in plain handwriting.")
+	else:
+		lines.append("ALWAYS: no text, no captions, no lettering, no borders, no frames, "
+			+ "no watermark, no signature.")
+	return "\n".join(lines)
+
+
+## What each placement asks for: a plate for a full page; one clear subject for an inline picture (it
+## reads at a few inches wide).
+static func placement_guide(placement: String) -> String:
+	if placement == "sketch":
+		return ("a quick pen sketch as drawn in a research notebook: PURE BLACK INK LINES ONLY "
+			+ "on a PURE WHITE background - no gray wash, no shading fills, no paper texture, no "
+			+ "ruled lines, nothing behind the drawing. Hatching is fine. The white is removed "
+			+ "afterwards so the lines can lie on a page, so anything that is not black line "
+			+ "will be lost. LANDSCAPE, 3:2 (1536x1024), with white space around the drawing.")
+	if placement == "full":
+		return ("a full-page book illustration plate, PORTRAIT orientation, 2:3 aspect "
+			+ "(1024x1536), composed to fill the whole page edge to edge.")
+	if placement == LOOP:
+		return ("one sheet of cells for a short looping animation, LANDSCAPE 3:2 (1536x1024): %d CELLS in a grid of %d "
+			+ "across and %d down, each exactly the same size and filling its cell edge to edge, read left to right, top "
+			+ "row first, with nothing between them - no gaps, lines, numbers or captions. Every cell is the same picture "
+			+ "from the same fixed camera, with the same framing, setting and light; only the subject moves, one even step "
+			+ "further along one smooth movement in each cell, so that the step after the last cell is the first again and "
+			+ "the cells play as a seamless loop. Each cell is composed to read on the screen of a small old television, "
+			+ "nearly square.") % [LOOP_CELLS.x * LOOP_CELLS.y, LOOP_CELLS.x, LOOP_CELLS.y]
+	if placement == POPUP:
+		return ("ONE subject for a pop-up book - a figure, a group, a building or a thing, drawn WHOLE and standing, "
+			+ "nothing cropped by the edges - SEEN STRAIGHT ON FROM THE FRONT AT EYE LEVEL, never from above or below: no "
+			+ "top of anything showing, its verticals upright and parallel, its base a level line along the bottom where it "
+			+ "stands - on a perfectly FLAT, EVEN, VIVID MAGENTA ground (#FF00FF) that fills all the "
+			+ "rest of the picture: no scenery, no floor, no cast shadow, no gradient and no paper texture on the ground, "
+			+ "and no magenta, pink or purple anywhere in the subject itself. The magenta is cut away afterwards along the "
+			+ "subject's outline and the subject is stood up off the page as a cardboard cut-out, folded down its "
+			+ "vertical middle, so keep a face off that center line. Leave a clear margin of magenta all round. "
+			+ "LANDSCAPE, 3:2 (1536x1024) for a wide subject, or SQUARE (1024x1024).")
+	if placement == COVER:
+		return ("the FRONT COVER painting of a picture book, PORTRAIT, 2:3 (1024x1536), edge to edge: one strong, simple, "
+			+ "inviting image that says what the book is about, painted with care as a cover is. The book's title is set over "
+			+ "its TOP FIFTH and the author's name over its BOTTOM TENTH afterwards, so keep those two bands calm and open - "
+			+ "sky, a plain wall, ground - with nothing important in them. No title, lettering or text of any kind.")
+	if placement == SPREAD:
+		return ("the SCENERY of a pop-up book's spread: a painted backdrop that stands up at the back of the open book, "
+			+ "behind the cut-outs, as a theater's painted flat does, LANDSCAPE, 3:2 (1536x1024). The scene's far setting "
+			+ "seen straight on at eye level - its sky, a room's far wall, a landscape - with its ground line low, in the "
+			+ "bottom fifth, where the cut-outs stand in front of it, and NO figure or main thing in its middle third: it is "
+			+ "folded gently down its vertical center. Composed so its top and bottom can be cropped.")
+	if placement == FLOOR:
+		return ("the FLOOR of a pop-up book's spread, printed flat on the open pages under the cut-outs that stand on it: "
+			+ "the scene's ground SEEN FROM DIRECTLY ABOVE, as a map is - grass, boards, pavement, earth - an even surface "
+			+ "with no horizon, no sky, no standing thing and no shadow of one, LANDSCAPE, 3:2 (1536x1024), edge to edge.")
+	if placement == "screen":
+		return ("a picture that fills a widescreen video frame edge to edge, LANDSCAPE, 3:2 "
+			+ "(1536x1024), composed so it still reads when its top and bottom are cropped to 16:9 "
+			+ "- nothing that matters near those edges. The camera drifts slowly across it.")
+	return ("a half-page illustration spanning the full width of a novel's text column, "
+		+ "LANDSCAPE orientation, 3:2 (1536x1024), printed above or below the text on the page.")
+
+
+# --- the index ---------------------------------------------------------------
+
+## A pop-up's placement ([method Manuscript.blocks]): painted on flat magenta, then cut out of it.
+const POPUP := "popup"
+## A picture a pop-up book prints across a spread behind its pop-ups ([method PopupFormat.pictures_in]).
+const SPREAD := "spread"
+## A book's front cover (`<!-- image (cover): -->`, [BookLayout.cover]): its title and author are set over it.
+const COVER := "cover"
+## A pop-up spread's floor (`<!-- image (floor): -->`), printed under its pop-ups and seen from above.
+const FLOOR := "floor"
+## The puppet host that cuts a pop-up out of its ground, and its environment ([Deps] row).
+const CUT_HOST := "res://hosts/puppet/rig.py"
+const CUT_VENV := "user://puppet_venv"
+const CUT_DEP := "puppet_venv"
+const CUT_TIMEOUT_S := 120
+
+
+## The stored record for [param key]: {prompt, placement, versions: [{file, sig, at}], current}.
+static func entry(key: String) -> Dictionary:
+	var idx: Dictionary = _read("index", {})
+	var e: Variant = idx.get(key, {})
+	return e if e is Dictionary else {}
+
+
+static func _put_entry(key: String, e: Dictionary) -> void:
+	var idx: Dictionary = _read("index", {})
+	idx[key] = e
+	_write("index", idx)
+
+
+## The versions that still exist on disk, oldest first: the entry's own records, in a list of the caller's.
+static func versions(key: String) -> Array:
+	var held := "versions|" + key
+	if not _held.has(held):
+		var out: Array = []
+		for v in (entry(key).get("versions", []) as Array):
+			if v is Dictionary and FileAccess.file_exists(String((v as Dictionary).get("file", ""))):
+				out.append(v)
+		_held[held] = out
+	return (_held[held] as Array).duplicate()
+
+
+static func current_index(key: String) -> int:
+	var n := versions(key).size()
+	if n == 0:
+		return -1
+	return clampi(int(entry(key).get("current", n - 1)), 0, n - 1)
+
+
+## The picture currently chosen for [param key] as it is shown (its mirrored copy where it is flipped), absolute, or ""
+## when there is none yet.
+static func path_for(key: String) -> String:
+	var i := current_index(key)
+	if i < 0:
+		return ""
+	return ProjectSettings.globalize_path(_shown(versions(key)[i]))
+
+
+static func select_version(key: String, i: int) -> void:
+	var n := versions(key).size()
+	if n == 0 or read_only():
+		return
+	var e := entry(key)
+	e["current"] = clampi(i, 0, n - 1)
+	_put_entry(key, e)
+	revision += 1
+
+
+## Delete version [param i] of [param key] - its file and its place in the index - and show the one
+## before it (or, when it was the first, the next). With none left the picture is missing again.
+## [method chain_refs] sends whatever is current, so deleting is how a bad picture stops being passed on.
+## Returns false when nothing went.
+static func delete_version(key: String, i: int) -> bool:
+	if read_only():
+		return false
+	var vs := versions(key)
+	if i < 0 or i >= vs.size():
+		return false
+	var file := String((vs[i] as Dictionary)["file"])
+	_stop_flip(file)
+	_drop_mirror(vs[i])
+	if (vs[i] as Dictionary).has("clip"):
+		_remove_tree(ProjectSettings.globalize_path(file.get_base_dir()))     # a clip's frames are its folder
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+		# a pop-up's painting, kept beside its cut
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file).get_basename() + ".painted.png")
+	var at := current_index(key)
+	vs.remove_at(i)
+	var e := entry(key)
+	e["versions"] = vs
+	if vs.is_empty():
+		e.erase("current")
+	elif at >= i:
+		e["current"] = maxi(at - 1, 0)
+	else:
+		e["current"] = at
+	_put_entry(key, e)
+	revision += 1
+	return true
+
+
+## Made under a different style or reference set than the one now in force.
+static func is_stale(key: String) -> bool:
+	var i := current_index(key)
+	if i < 0:
+		return false
+	if (versions(key)[i] as Dictionary).has("imported"):
+		return false                # made under no style, so no style can outdate it
+	var kind := kind_of(String(entry(key).get("placement", "")))
+	return String((versions(key)[i] as Dictionary).get("sig", "")) != current_signature(kind)
+
+
+## "missing", "queued", "running", "ready" or "error".
+static func status(key: String) -> String:
+	if _jobs.has(key) or _decoding.has(key) or _cutting.has(key) or PageCapture.busy(key):
+		return "running"
+	for q in _queue:
+		if String((q as Dictionary)["key"]) == key:
+			return "queued"
+	if (_errors.has(key) or not PageCapture.error_of(key).is_empty()) and current_index(key) < 0:
+		return "error"
+	return "ready" if current_index(key) >= 0 else "missing"
+
+
+## What [param key]'s painter is doing now ([method TextGen.status_of]); "waiting its turn" while it
+## is queued; "" otherwise.
+static func activity(key: String) -> String:
+	if _jobs.has(key):
+		return TextGen.status_of(_jobs[key])
+	if _decoding.has(key):
+		return "decoding %s" % String((_decoding[key] as Dictionary)["name"])
+	if _cutting.has(key):
+		return "cutting it out of its ground" if int((_cutting[key] as Dictionary)["pid"]) > 0 \
+			else "waiting for the puppet environment to be installed, to cut it out"
+	for q in _queue:
+		if String((q as Dictionary)["key"]) == key:
+			return "waiting its turn"
+	return ""
+
+
+static func error_of(key: String) -> String:
+	var e := String(_errors.get(key, ""))
+	return e if not e.is_empty() else PageCapture.error_of(key)
+
+
+static func busy() -> int:
+	return _jobs.size() + _queue.size() + _cutting.size() + PageCapture.pending()
+
+
+## Capture A real page as [param image]'s picture - a tablet page with a `url` (see
+## [PageCapture]). Like generation it is explicit, and a recapture is a new version. "" when
+## queued, else why not.
+static func capture(image: Dictionary) -> String:
+	if read_only():
+		return "this session is read-only (a render or a probe) - nothing is captured here"
+	var url := String(image.get("url", ""))
+	if url.is_empty():
+		return "not a page"
+	if not url.begins_with("http://") and not url.begins_with("https://"):
+		url = "https://" + url
+	var err := PageCapture.request(String(image["key"]), url)
+	if err.is_empty():
+		pump()
+	return err
+
+
+# --- generation --------------------------------------------------------------
+
+## Ask for a picture of [param image] (a [Manuscript.images] row: key, prompt, placement). A
+## reroll when one already exists. Returns "" when queued, else why not.
+static func generate(image: Dictionary) -> String:
+	if read_only():
+		return "this session is read-only (a render or a probe) - nothing is generated here"
+	var key := String(image.get("key", ""))
+	if key.is_empty() or String(image.get("prompt", "")).strip_edges().is_empty():
+		return "no description"
+	if status(key) in ["queued", "running"]:
+		return ""
+	if not ImageGen.make(backend()).available():
+		return "%s is not installed" % Registry.label(ImageGen.REGISTRY, backend())
+	_errors.erase(key)
+	_queue.append(request_of(image))
+	pump()
+	return ""
+
+
+## Paint [param image]'s picture again as it is shown, with only [param direction] (the author's words) changed: the
+## picture shown is the painter's one reference ([constant REFINE_RULES]), and what it makes lands as a new version, chosen,
+## the one it was made from kept before it. [param pick] (`{agent, model, effort}`) is who paints it, this once; empty, the
+## note's painter. A clip and a page captured are not refined. "" when queued, else why not.
+static func refine(image: Dictionary, direction: String, pick := {}) -> String:
+	var req := refine_request(image, direction, pick)
+	if req.has("error"):
+		return String(req["error"])
+	_errors.erase(String(req["key"]))
+	_queue.append(req)
+	pump()
+	return ""
+
+
+## What [method refine] queues for [param image]: the request, its `from` the file shown now; or `{error}`, why not.
+static func refine_request(image: Dictionary, direction: String, pick := {}) -> Dictionary:
+	if read_only():
+		return {"error": "this session is read-only (a render or a probe) - nothing is refined here"}
+	var key := String(image.get("key", ""))
+	if image.has("clip") or image.has("url"):
+		return {"error": "only a painted picture is refined"}
+	var i := current_index(key)
+	if key.is_empty() or i < 0:
+		return {"error": "there is no picture to refine"}
+	if direction.strip_edges().is_empty():
+		return {"error": "say what to change"}
+	if status(key) in ["queued", "running"]:
+		return {"error": "it is being painted already"}
+	var agent := String(pick.get("agent", ""))
+	var who := agent if not agent.is_empty() else backend()
+	if not ImageGen.make(who).available():
+		return {"error": "%s is not installed" % Registry.label(ImageGen.REGISTRY, who)}
+	var v: Dictionary = versions(key)[i]
+	var req := request_of(image)
+	req["refine"] = direction.strip_edges()
+	req["from"] = ProjectSettings.globalize_path(_shown(v))
+	req["sig"] = String(v.get("sig", ""))
+	if v.has("imported"):
+		req["imported"] = v["imported"]
+	if not agent.is_empty():
+		req["painter"] = pick.duplicate()
+	return req
+
+
+## What a refine is told ([Rules], rules/agents/picture_refine.yaml).
+const REFINE_RULES := "agents/picture_refine.prompt"
+
+
+## What painting [param image] asks the painter for: `{key, prompt, placement}` - a clip painted as a loop, one sheet of
+## cells cut into its frames as it lands ([method _keep_loop]).
+static func request_of(image: Dictionary) -> Dictionary:
+	return {"key": String(image.get("key", "")), "prompt": String(image.get("prompt", "")),
+		"placement": LOOP if image.has("clip") else String(image.get("placement", "inline"))}
+
+
+## Stop painting [param keys]: each waiting is taken out of the line, each being painted has its painter
+## stopped, each clip being decoded is stopped and its frames dropped. What was made before stays.
+static func stop(keys: Array) -> void:
+	_queue = _queue.filter(func(q: Dictionary) -> bool: return not keys.has(String(q["key"])))
+	for key in keys:
+		if _decoding.has(key):
+			_drop_decode(String(key))
+		if _cutting.has(key):
+			Subprocess.stop(int((_cutting[key] as Dictionary)["pid"]))
+			_cutting.erase(key)
+		if not _jobs.has(key):
+			continue
+		Subprocess.stop(int((_jobs[key] as Dictionary)["pid"]))
+		_jobs.erase(key)
+
+
+## Start what fits, notice what finished. Called from main._process and from the panel (a job is a
+## subprocess and something with a frame has to see it end).
+static func pump() -> void:
+	# come back to (from a file manager, say): what is on disk is looked at again
+	var tree := Engine.get_main_loop() as SceneTree
+	var focused := tree != null and tree.root.has_focus()
+	if focused and not _focused:
+		look_again()
+	_focused = focused
+	if read_only():
+		return
+	for c in PageCapture.pump():
+		var img := Image.new()
+		if img.load(String(c["file"])) != OK:
+			_errors[String(c["key"])] = "the capture could not be read"
+			continue
+		var err := _add_version(String(c["key"]), img, {"sig": "", "imported": "captured",
+			"url": String(c["url"])}, String(c["url"]), "page")
+		if err.is_empty():
+			print("ghost: page %s captured" % String(c["url"]))
+	_advance_clips()
+	_advance_flips()
+	_advance_jobs()
+	_advance_cuts()
+	while _jobs.size() < MAX_JOBS:
+		var i := _next_startable()
+		if i < 0:
+			break
+		_start(_queue.pop_at(i))
+
+
+## Notice which painting jobs ended: land each, or - for a painter in steps (see [AgentJobs]) -
+## let it start its next one, and the job runs on.
+static func _advance_jobs() -> void:
+	for key in _jobs.keys():
+		var job: Dictionary = _jobs[key]
+		var pid := int(job["pid"])
+		if Subprocess.alive(pid):
+			if int(Time.get_unix_time_from_system()) - int(job["started"]) > JOB_TIMEOUT_S:
+				Subprocess.stop(pid)
+				_errors[key] = "timed out after %d s" % JOB_TIMEOUT_S
+				_jobs.erase(key)
+			continue
+		Subprocess.forget(pid)
+		var next := int((job["gen"] as ImageGen.Backend).advance(job))
+		if next > 0:
+			job["pid"] = next
+			continue
+		_jobs.erase(key)
+		_land(String(key), job)
+
+
+## The first queued request that may start now. A self-referencing kind runs one at a time, in the
+## order asked: two painting together could not reference each other.
+static func _next_startable() -> int:
+	for i in _queue.size():
+		var kind := kind_of(String((_queue[i] as Dictionary)["placement"]))
+		if not self_reference(kind):
+			return i
+		var busy_kind := false
+		for j in _jobs.values():
+			if kind_of(String((j as Dictionary)["placement"])) == kind:
+				busy_kind = true
+		for q in range(i):
+			if kind_of(String((_queue[q] as Dictionary)["placement"])) == kind:
+				busy_kind = true
+		if not busy_kind:
+			return i
+	return -1
+
+
+## The earlier pictures of [param key]'s kind in the chapter that exist now, as the chain sends
+## them: the first, then the most recent, [constant CHAIN_MAX] in all, oldest first.
+static func chain_refs(key: String) -> Array:
+	var at := -1
+	var kind := "image"
+	for i in _chapter.size():
+		if String((_chapter[i] as Dictionary)["key"]) == key:
+			at = i
+			kind = kind_of(String((_chapter[i] as Dictionary).get("placement", "")))
+			break
+	var made: Array = []
+	for i in range(maxi(at, 0)):
+		var im: Dictionary = _chapter[i]
+		var k := String(im["key"])
+		if kind_of(String(im.get("placement", ""))) == kind and k != key and not path_for(k).is_empty() \
+				and not made.has(path_for(k)):
+			made.append(path_for(k))
+	if made.size() <= CHAIN_MAX:
+		return made
+	return [made[0]] + made.slice(made.size() - (CHAIN_MAX - 1))
+
+
+static func _start(req: Dictionary) -> void:
+	var key := String(req["key"])
+	var job := job_of(req)
+	var gen: ImageGen.Backend = job["gen"]
+	var pid := gen.start(job)
+	if pid <= 0:
+		_errors[key] = gen.failure(job)
+		return
+	job["pid"] = pid
+	_jobs[key] = job
+	print("ghost: %s %s (%s, %d reference%s)" % ["refining" if job.has("refine") else "painting", key, job["placement"],
+		(job["refs"] as Array).size(), "" if (job["refs"] as Array).size() == 1 else "s"])
+
+
+## The job a queued [param req] starts, not yet started: its painter (`gen`), folder, target, references and prompt. A
+## refine's one reference is the picture it is made from, and its painter may be its own ([method refine]).
+static func job_of(req: Dictionary) -> Dictionary:
+	var key := String(req["key"])
+	var painter: Dictionary = req.get("painter", {})
+	var agent := String(painter.get("agent", backend()))
+	var stamp := Time.get_ticks_msec()
+	var dir := ProjectSettings.globalize_path(_root.path_join("jobs").path_join("%s_%d" % [key, stamp]))
+	var target := dir.path_join("image.png")
+	var kind := kind_of(String(req["placement"]))
+	var job := {
+		"key": key, "dir": dir, "target": target,
+		"placement": String(req["placement"]), "description": String(req["prompt"]), "backend": agent,
+		"model": String(painter.get("model", painter_model())), "effort": String(painter.get("effort", painter_effort())),
+		# A second of slack: file mtimes are whole seconds and the clock read is not.
+		"started": int(Time.get_unix_time_from_system()) - 1,
+		"gen": ImageGen.make(agent),
+	}
+	if req.has("refine"):
+		job["refs"] = [String(req["from"])]
+		job["sig"] = String(req["sig"])
+		job["refine"] = String(req["refine"])
+		job["prompt"] = Rules.say(REFINE_RULES, {"target": target, "description": String(req["prompt"]),
+			"direction": String(req["refine"]), "sketch": kind == "sketch"})
+		if req.has("imported"):
+			job["imported"] = req["imported"]
+		return job
+	var refs: Array = []
+	for r in references(kind):
+		refs.append(ProjectSettings.globalize_path(String(r)))
+	# The author's references first, then the chain: the prompt tells the model which is which.
+	var chain: Array = chain_refs(key) if self_reference(kind) else []
+	var n_static := refs.size()
+	refs.append_array(chain)
+	job["refs"] = refs
+	job["sig"] = current_signature(kind)
+	job["prompt"] = build_prompt(String(req["prompt"]), String(req["placement"]), style(kind), n_static, target, chain.size(),
+		ref_prompt("references", kind), ref_prompt("self_reference", kind))
+	return job
+
+
+## A job ended. Take its picture into the library as a new version, or record why not.
+static func _land(key: String, job: Dictionary) -> void:
+	var gen: ImageGen.Backend = job["gen"]
+	var made := gen.resolve(job)
+	var img := Image.new()
+	if made.is_empty() or img.load(made) != OK:
+		_errors[key] = gen.failure(job)
+		push_warning("ghost: illustration %s failed - %s" % [key, _errors[key]])
+		return
+	if String(job["placement"]) == LOOP:
+		var cut := _keep_loop(key, img, job)
+		if not cut.is_empty():
+			_errors[key] = cut
+			return
+		print("ghost: illustration %s is a painted loop (v%d)" % [key, versions(key).size()])
+		_remove_tree(String(job.get("dir", "")))
+		return
+	var rec := {"sig": String(job["sig"]), "backend": String(job["backend"])}
+	if job.has("refine"):
+		rec["refined"] = String(job["refine"])
+	if job.has("imported"):
+		rec["imported"] = job["imported"]
+	if String(job["placement"]) == POPUP and not job.has("imported"):
+		var why := _start_cut(key, img, rec, job)
+		if not why.is_empty():
+			_errors[key] = why
+		return
+	var err := _add_version(key, img, rec, String(job["description"]), String(job["placement"]))
+	if not err.is_empty():
+		_errors[key] = err
+		return
+	print("ghost: illustration %s ready (v%d)" % [key, versions(key).size()])
+	# The job's scratch is done with once the picture is in the library; a failed job keeps its
+	# directory (its event log is the only record of why).
+	_remove_tree(String(job.get("dir", "")))
+
+
+## Pop-up [param key]'s painting [param img] cut out of its flat ground by the puppet host, its job [param job] and
+## version record [param rec] carried until the cut lands ([method _advance_cuts]). "" when started (or owed while the
+## environment installs), else why not.
+static func _start_cut(key: String, img: Image, rec: Dictionary, job: Dictionary) -> String:
+	var dir := String(job.get("dir", ""))
+	if dir.is_empty():
+		dir = _root.path_join("jobs").path_join("%s_cut_%d" % [key, Time.get_ticks_msec()])
+	var abs_dir := ProjectSettings.globalize_path(dir)
+	DirAccess.make_dir_recursive_absolute(abs_dir)
+	var painted := abs_dir.path_join("painted.png")
+	if img.save_png(painted) != OK:
+		return "could not keep the painting to cut it out (%s)" % painted
+	_cutting[key] = {"pid": 0, "dir": abs_dir, "painted": painted, "rec": rec,
+		"description": String(job["description"]), "placement": String(job["placement"]), "started": 0}
+	return _run_cut(key)
+
+
+## Start [param key]'s owed cut, if the puppet environment is there; "" when started or still owed, else why not.
+static func _run_cut(key: String) -> String:
+	var c: Dictionary = _cutting[key]
+	if not Provision.ensure(CUT_DEP):
+		return ""                  # being installed: tried again each pump
+	var py := Deps.venv_bin(CUT_VENV, "python")
+	var host := BundledHosts.path(CUT_HOST)
+	if not FileAccess.file_exists(py) or host.is_empty():
+		_cutting.erase(key)
+		return "the puppet environment is not installed, so the pop-up cannot be cut out"
+	var dir := String(c["dir"])
+	DirAccess.remove_absolute(dir.path_join("done.json"))
+	var spec := dir.path_join("cut.json")
+	var f := FileAccess.open(spec, FileAccess.WRITE)
+	if f == null:
+		_cutting.erase(key)
+		return "could not write the cut's spec"
+	f.store_string(JSON.stringify({"src": c["painted"], "out": dir.path_join("cut.png"), "dir": dir}))
+	f.close()
+	var pid := Subprocess.start_logged(py, PackedStringArray(["-I", host, "sticker", spec]), dir.path_join("cut.log"),
+		"popup cut " + key)
+	if pid <= 0:
+		_cutting.erase(key)
+		return "could not start the puppet host to cut the pop-up out"
+	c["pid"] = pid
+	c["started"] = int(Time.get_unix_time_from_system())
+	print("ghost: cutting pop-up %s out of its ground" % key)
+	return ""
+
+
+## Notice which cuts ended: the cut picture kept as the pop-up's newest version, its painting beside it, or why not.
+static func _advance_cuts() -> void:
+	for key in _cutting.keys():
+		var c: Dictionary = _cutting[key]
+		var pid := int(c["pid"])
+		if pid <= 0:
+			var why := _run_cut(String(key))
+			if not why.is_empty():
+				_errors[key] = why
+			continue
+		if Subprocess.alive(pid):
+			if int(Time.get_unix_time_from_system()) - int(c["started"]) > CUT_TIMEOUT_S:
+				Subprocess.stop(pid)
+				_errors[key] = "the cut timed out after %d s" % CUT_TIMEOUT_S
+				_cutting.erase(key)
+			continue
+		Subprocess.forget(pid)
+		_cutting.erase(key)
+		var dir := String(c["dir"])
+		var done: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("done.json"))) \
+			if FileAccess.file_exists(dir.path_join("done.json")) else null
+		if not (done is Dictionary) or not bool((done as Dictionary).get("ok", false)):
+			_errors[key] = "the pop-up could not be cut out: %s" % (String((done as Dictionary).get("error", "")) \
+				if done is Dictionary else "the cut left no answer (%s)" % dir.path_join("cut.log"))
+			continue
+		var cut := Image.new()
+		if cut.load(dir.path_join("cut.png")) != OK:
+			_errors[key] = "the cut picture could not be read"
+			continue
+		var rec: Dictionary = c["rec"]
+		var err := _add_version(String(key), cut, rec, String(c["description"]), String(c["placement"]))
+		if not err.is_empty():
+			_errors[key] = err
+			continue
+		# the painting is kept beside its cut, so a cut can be made again without painting it again
+		var file := ProjectSettings.globalize_path(String(rec["file"]))
+		DirAccess.copy_absolute(String(c["painted"]), file.get_basename() + ".painted.png")
+		print("ghost: pop-up %s cut out (v%d)" % [key, versions(String(key)).size()])
+		_remove_tree(dir)
+
+
+## [param img] into the library as [param key]'s newest version, chosen. [param rec] is the
+## version's record beyond its file and time. "" on success, else why not.
+static func _add_version(key: String, img: Image, rec: Dictionary, prompt: String,
+		placement: String) -> String:
+	var file := _root.path_join(key).path_join("v%03d.png" % _free_number(key))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(file.get_base_dir()))
+	# Re-encoded rather than copied, so the library holds a real PNG whatever the painter wrote.
+	if img.save_png(ProjectSettings.globalize_path(file)) != OK:
+		return "could not write %s" % file
+	rec["file"] = file
+	_keep_version(key, rec, prompt, placement)
+	return ""
+
+
+## The number [param key]'s next version takes: the first free one, not the count (after a delete the count
+## names an existing file), free of a picture `vNNN.png` and of a clip's folder `vNNN/` alike.
+static func _free_number(key: String) -> int:
+	var num := (entry(key).get("versions", []) as Array).size() + 1
+	while FileAccess.file_exists(_root.path_join(key).path_join("v%03d.png" % num)) \
+			or DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(_root.path_join(key).path_join("v%03d" % num))):
+		num += 1
+	return num
+
+
+## [param rec], whose `file` is on disk, as [param key]'s newest version, chosen.
+static func _keep_version(key: String, rec: Dictionary, prompt: String, placement: String) -> void:
+	var e := entry(key)
+	var vs: Array = e.get("versions", [])
+	rec["at"] = int(Time.get_unix_time_from_system())
+	vs.append(rec)
+	e["versions"] = vs
+	e["current"] = vs.size() - 1
+	e["prompt"] = prompt
+	e["placement"] = placement
+	_put_entry(key, e)
+	_errors.erase(key)
+	revision += 1
+
+
+## Use a picture from disk instead of painting one: [param path] becomes [param image]'s newest version
+## as a generated one would, marked `imported` (made under no style, so a style change never calls it
+## stale). Spends no quota. "" on success, else why not.
+static func import_file(image: Dictionary, path: String) -> String:
+	if read_only():
+		return "this session is read-only (a render or a probe) - nothing is imported here"
+	var key := String(image.get("key", ""))
+	if key.is_empty():
+		return "no picture to import for"
+	var img := Image.new()
+	if img.load(path) != OK or img.is_empty():
+		return "could not read %s" % path.get_file()
+	var err := _add_version(key, img, {"sig": "", "imported": path.get_file()},
+		String(image.get("prompt", "")), String(image.get("placement", "inline")))
+	if err.is_empty():
+		print("ghost: illustration %s imported from %s" % [key, path])
+	return err
+
+
+## Is [param key]'s current picture one imported from disk?
+static func is_imported(key: String) -> bool:
+	var i := current_index(key)
+	return i >= 0 and (versions(key)[i] as Dictionary).has("imported")
+
+
+# --- clips -------------------------------------------------------------------
+
+## A clip is a version whose frames fill its own folder, `<key>/vNNN/0000.jpg`…, with [constant CLIP_JSON]
+## beside them (`fps`, `frames`, `size` as [w, h], and `sound` when the video had sound: [constant CLIP_SOUND],
+## mono). Its record keeps `file` (the first frame, so whatever shows a still shows that), `imported` (the
+## video's name) and `clip` (what the JSON says).
+const CLIP_EXTS := ["webm", "mp4", "mov", "mkv", "ogv", "gif"]
+const CLIP_WIDTH := 480
+const CLIP_FPS := 12
+const CLIP_SECONDS := 20
+const CLIP_FRAME := "%04d.jpg"
+const CLIP_JSON := "clip.json"
+const CLIP_SOUND := "sound.wav"
+## A decode that runs this long is stopped: twenty seconds of video decode in a few.
+const CLIP_TIMEOUT_S := 120
+## A clip painted rather than imported ([method generate] on a picture with `clip`): its placement, one sheet of
+## LOOP_CELLS cells (across, down), each a step of one looping movement, cut into frames played at LOOP_FPS; each cell's
+## edges trimmed by LOOP_TRIM of it (a seam the painter left); the sheet kept beside the frames as LOOP_SHEET.
+const LOOP := "loop"
+const LOOP_CELLS := Vector2i(3, 2)
+const LOOP_FPS := 8
+const LOOP_TRIM := 0.02
+const LOOP_SHEET := "sheet.png"
+
+## key -> {pids, dir (absolute), name, prompt, placement, started}, for the clips being decoded now.
+static var _decoding := {}
+
+
+## Use a video from disk as [param image]'s clip: decoded by FFmpeg into frames ([constant CLIP_WIDTH] px wide
+## at most, [constant CLIP_FPS] fps, the first [constant CLIP_SECONDS] s) in the background, kept as a new
+## version once [method pump] sees it end. "" when started, else why not; a decode that fails says so in
+## [method error_of].
+static func import_clip(image: Dictionary, path: String) -> String:
+	if read_only():
+		return "this session is read-only (a render or a probe) - nothing is imported here"
+	var key := String(image.get("key", ""))
+	if key.is_empty():
+		return "no picture to import for"
+	if not CLIP_EXTS.has(path.get_extension().to_lower()):
+		return "%s is not a video (%s)" % [path.get_file(), ", ".join(PackedStringArray(CLIP_EXTS))]
+	if not FileAccess.file_exists(path):
+		return "there is no file at %s" % path
+	if _decoding.has(key):
+		return "a clip is being decoded for this one already"
+	if not Deps.has("ffmpeg"):
+		Provision.ensure("ffmpeg")
+		return Deps.hint("ffmpeg")
+	var dir := ProjectSettings.globalize_path(_root.path_join(key).path_join("v%03d" % _free_number(key)))
+	DirAccess.make_dir_recursive_absolute(dir)
+	var frames := Subprocess.start("ffmpeg", _frame_args(path, dir), "clip frames")
+	if frames <= 0:
+		_remove_tree(dir)
+		return "could not start ffmpeg"
+	var pids := [frames]
+	var sound := Subprocess.start("ffmpeg", _sound_args(path, dir), "clip sound")
+	if sound > 0:
+		pids.append(sound)
+	_errors.erase(key)
+	_decoding[key] = {"pids": pids, "dir": dir, "name": path.get_file(),
+		"prompt": String(image.get("prompt", "")), "placement": String(image.get("placement", "inline")),
+		"started": int(Time.get_unix_time_from_system())}
+	print("ghost: decoding %s for illustration %s" % [path, key])
+	return ""
+
+
+## [param key]'s current version as a clip: `{dir (absolute), fps, frames, size: Vector2i, sound}` (`dir` the folder
+## its frames are shown from, the mirrored ones where it is flipped; `sound` an absolute path, there only when the video
+## had sound); {} when the current version is a still or there is none.
+static func clip_of(key: String) -> Dictionary:
+	var i := current_index(key)
+	if i < 0:
+		return {}
+	var v: Dictionary = versions(key)[i]
+	var c: Variant = v.get("clip")
+	if not (c is Dictionary):
+		return {}
+	var made := ProjectSettings.globalize_path(String(v["file"]).get_base_dir())
+	var wh: Array = (c as Dictionary).get("size", [0, 0])
+	var out := {"dir": ProjectSettings.globalize_path(_shown(v).get_base_dir()),
+		"fps": int((c as Dictionary).get("fps", CLIP_FPS)), "frames": int((c as Dictionary).get("frames", 0)),
+		"size": Vector2i(int(wh[0]), int(wh[1])) if wh.size() >= 2 else Vector2i.ZERO}
+	if (c as Dictionary).has("sound") and FileAccess.file_exists(made.path_join(String(c["sound"]))):
+		out["sound"] = made.path_join(String(c["sound"]))
+	return out
+
+
+## Frame [param i] of [param clip] (a [method clip_of]), absolute; past the last it wraps, as a clip loops.
+static func clip_frame(clip: Dictionary, i: int) -> String:
+	return String(clip.get("dir", "")).path_join(CLIP_FRAME % posmod(i, maxi(int(clip.get("frames", 1)), 1)))
+
+
+## The frames: the first video stream, never upscaled, numbered from 0.
+static func _frame_args(src: String, dir: String) -> PackedStringArray:
+	return PackedStringArray(["-y", "-nostdin", "-loglevel", "error", "-t", str(CLIP_SECONDS), "-i", src,
+		"-map", "0:v:0", "-frames:v", str(CLIP_FPS * CLIP_SECONDS),
+		"-vf", "fps=%d,scale=w='min(%d,iw)':h=-2" % [CLIP_FPS, CLIP_WIDTH],
+		"-q:v", "3", "-start_number", "0", dir.path_join(CLIP_FRAME)])
+
+
+## The sound, mono. Quiet: a video without sound is the usual case, and the run then ends at once, writing nothing.
+static func _sound_args(src: String, dir: String) -> PackedStringArray:
+	return PackedStringArray(["-y", "-nostdin", "-loglevel", "quiet", "-t", str(CLIP_SECONDS), "-i", src,
+		"-map", "0:a:0", "-vn", "-ac", "1", "-ar", "44100", "-c:a", "pcm_s16le", "-f", "wav", dir.path_join(CLIP_SOUND)])
+
+
+## Notice which decodes ended: keep each as a version, or record why not and drop its folder.
+static func _advance_clips() -> void:
+	for key in _decoding.keys():
+		var d: Dictionary = _decoding[key]
+		if (d["pids"] as Array).any(func(pid: int) -> bool: return Subprocess.alive(pid)):
+			if int(Time.get_unix_time_from_system()) - int(d["started"]) > CLIP_TIMEOUT_S:
+				_drop_decode(String(key))
+				_errors[key] = "decoding %s timed out after %d s" % [d["name"], CLIP_TIMEOUT_S]
+			continue
+		_decoding.erase(key)
+		if Subprocess.closing():
+			continue
+		var err := _keep_clip(String(key), d)
+		if not err.is_empty():
+			_errors[key] = err
+			_remove_tree(String(d["dir"]))
+			push_warning("ghost: clip for illustration %s failed - %s" % [key, err])
+
+
+## A finished decode into the library as [param key]'s newest version. "" on success, else why not.
+static func _keep_clip(key: String, d: Dictionary) -> String:
+	var dir := String(d["dir"])
+	var name := String(d["name"])
+	var n := 0
+	while FileAccess.file_exists(dir.path_join(CLIP_FRAME % n)):
+		n += 1
+	if n == 0:
+		return "no frames could be read from %s" % name
+	var first := Image.new()
+	if first.load(dir.path_join(CLIP_FRAME % 0)) != OK or first.is_empty():
+		return "the frames of %s could not be read" % name
+	var clip := {"fps": CLIP_FPS, "frames": n, "size": [first.get_width(), first.get_height()]}
+	var wav := FileAccess.open(dir.path_join(CLIP_SOUND), FileAccess.READ)
+	var length := wav.get_length() if wav != null else 0
+	if wav != null:
+		wav.close()
+	# a WAV with no samples is its header alone
+	if length > 1024:
+		clip["sound"] = CLIP_SOUND
+	elif wav != null:
+		DirAccess.remove_absolute(dir.path_join(CLIP_SOUND))
+	var f := FileAccess.open(dir.path_join(CLIP_JSON), FileAccess.WRITE)
+	if f == null:
+		return "could not write %s" % dir.path_join(CLIP_JSON)
+	f.store_string(JSON.stringify(clip, "\t"))
+	f.close()
+	var file := _root.path_join(key).path_join(dir.get_file()).path_join(CLIP_FRAME % 0)
+	_keep_version(key, {"sig": "", "imported": name, "clip": clip, "file": file}, String(d["prompt"]),
+		String(d["placement"]))
+	print("ghost: illustration %s is a clip of %s (%d frames%s)" % [key, name, n,
+		", with sound" if clip.has("sound") else ""])
+	return ""
+
+
+## A painted loop's sheet [param img] cut into a clip, kept as [param key]'s newest version: each cell of
+## [constant LOOP_CELLS] (its edges trimmed by [constant LOOP_TRIM]) a frame, at [constant LOOP_FPS], the sheet beside them
+## ([constant LOOP_SHEET]). Made under the look it was painted in, so a change of look calls it stale. "" or why not.
+static func _keep_loop(key: String, img: Image, job: Dictionary) -> String:
+	var dir := ProjectSettings.globalize_path(_root.path_join(key).path_join("v%03d" % _free_number(key)))
+	DirAccess.make_dir_recursive_absolute(dir)
+	var cw := img.get_width() / LOOP_CELLS.x
+	var ch := img.get_height() / LOOP_CELLS.y
+	var tx := int(float(cw) * LOOP_TRIM)
+	var ty := int(float(ch) * LOOP_TRIM)
+	var n := 0
+	var size := Vector2i.ZERO
+	for row in LOOP_CELLS.y:
+		for col in LOOP_CELLS.x:
+			var cell := img.get_region(Rect2i(col * cw + tx, row * ch + ty, cw - tx * 2, ch - ty * 2))
+			if cell.get_width() > CLIP_WIDTH:
+				cell.resize(CLIP_WIDTH, maxi(1, roundi(float(cell.get_height()) * float(CLIP_WIDTH) / float(cell.get_width()))),
+					Image.INTERPOLATE_LANCZOS)
+			if cell.save_jpg(dir.path_join(CLIP_FRAME % n), 0.92) != OK:
+				_remove_tree(dir)
+				return "could not write the loop's frames in %s" % dir
+			size = cell.get_size()
+			n += 1
+	img.save_png(dir.path_join(LOOP_SHEET))
+	var clip := {"fps": LOOP_FPS, "frames": n, "size": [size.x, size.y]}
+	var f := FileAccess.open(dir.path_join(CLIP_JSON), FileAccess.WRITE)
+	if f == null:
+		_remove_tree(dir)
+		return "could not write %s" % dir.path_join(CLIP_JSON)
+	f.store_string(JSON.stringify(clip, "\t"))
+	f.close()
+	var file := _root.path_join(key).path_join(dir.get_file()).path_join(CLIP_FRAME % 0)
+	_keep_version(key, {"sig": String(job.get("sig", "")), "backend": String(job.get("backend", "")), "clip": clip, "file": file,
+		"loop": LOOP_SHEET}, String(job.get("description", "")), LOOP)
+	return ""
+
+
+# --- flipped -----------------------------------------------------------------
+
+## A version shown flipped says `flip` in its record, and its mirrored copy is beside what was made: `vNNN.flip.png`
+## for a picture, every frame under `vNNN/flip/` for a clip. The copy is there only while its version is flipped, and
+## is written on a worker: the record says `flip` once [method pump] sees it whole.
+const FLIP_PNG := ".flip.png"
+const FLIP_DIR := "flip"
+## How well a clip's mirrored frames are kept (JPEG quality).
+const FLIP_JPG := 0.95
+
+## A version's `file` -> {key, on, box, task, of}, for the mirrored copies being written now: `on` whether it is still
+## wanted, `box` the worker's [done, stop], `of` the version's record as it was asked.
+static var _flipping := {}
+
+
+## Show [param key]'s current picture mirrored left to right ([param on]), or as it was made: what was painted or
+## imported is kept, and nothing is asked of a painter. Each version is flipped by itself. "" when done or begun, else
+## why not.
+static func set_flipped(key: String, on: bool) -> String:
+	if read_only():
+		return "this session is read-only (a render or a probe) - nothing is flipped here"
+	var i := current_index(key)
+	if i < 0:
+		return "there is no picture to flip"
+	var v: Dictionary = versions(key)[i]
+	var file := String(v["file"])
+	if _flipping.has(file):
+		(_flipping[file] as Dictionary)["on"] = on
+	if not on:
+		if v.has("flip"):
+			v.erase("flip")
+			_put_entry(key, entry(key))
+			if not _flipping.has(file):
+				_drop_mirror(v)
+			revision += 1
+		return ""
+	if _flipping.has(file) or is_flipped(key):
+		return ""
+	var from := ProjectSettings.globalize_path(file)
+	var to := ProjectSettings.globalize_path(_mirror_of(v))
+	var pairs: Array = [[from, to]]
+	if v.has("clip"):
+		DirAccess.make_dir_recursive_absolute(to.get_base_dir())
+		pairs = []
+		for n in int((v["clip"] as Dictionary).get("frames", 0)):
+			pairs.append([from.get_base_dir().path_join(CLIP_FRAME % n), to.get_base_dir().path_join(CLIP_FRAME % n)])
+	var box := [false, false]
+	_flipping[file] = {"key": key, "on": true, "box": box, "of": v.duplicate(true),
+		"task": WorkerThreadPool.add_task(func() -> void: _mirror(pairs, box), false, "a picture flipped")}
+	return ""
+
+
+## Whether [param key]'s current picture is shown mirrored.
+static func is_flipped(key: String) -> bool:
+	var i := current_index(key)
+	if i < 0:
+		return false
+	var v: Dictionary = versions(key)[i]
+	return _shown(v) != String(v["file"])
+
+
+## Whether [param key]'s current picture is being mirrored now, to be shown so.
+static func flipping(key: String) -> bool:
+	var i := current_index(key)
+	if i < 0:
+		return false
+	var f: Dictionary = _flipping.get(String((versions(key)[i] as Dictionary)["file"]), {})
+	return bool(f.get("on", false))
+
+
+## The file version [param v] shows: its mirrored copy where it says `flip` and the copy is there, else what was made.
+## Whether the copy is there is held ([member _held]): a record says `flip`, or stops saying it, with a write.
+static func _shown(v: Dictionary) -> String:
+	var file := String(v["file"])
+	if not bool(v.get("flip", false)):
+		return file
+	var held := "shown|" + file
+	if not _held.has(held):
+		var copy := _mirror_of(v)
+		_held[held] = copy if FileAccess.file_exists(copy) else file
+	return _held[held]
+
+
+## Where version [param v]'s mirrored copy of its `file` is kept.
+static func _mirror_of(v: Dictionary) -> String:
+	var file := String(v.get("file", ""))
+	if v.has("clip"):
+		return file.get_base_dir().path_join(FLIP_DIR).path_join(file.get_file())
+	return file.get_basename() + FLIP_PNG
+
+
+## Each of [param pairs] (`[from, to]`, absolute) written mirrored left to right: [param box][0] says whether all were,
+## and it stops once [param box][1] is set. A pure function of what it is handed, for a worker.
+static func _mirror(pairs: Array, box: Array) -> void:
+	for p in pairs:
+		if bool(box[1]):
+			return
+		var img := Image.load_from_file(String(p[0]))
+		if img == null or img.is_empty():
+			return
+		img.flip_x()
+		var to := String(p[1])
+		if (img.save_jpg(to, FLIP_JPG) if to.get_extension() == "jpg" else img.save_png(to)) != OK:
+			return
+	box[0] = true
+
+
+## Notice which mirrored copies are written: a version still wanted flipped says `flip` from here, and any other copy
+## is dropped.
+static func _advance_flips() -> void:
+	for file in _flipping.keys():
+		var f: Dictionary = _flipping[file]
+		if not WorkerThreadPool.is_task_completed(int(f["task"])):
+			continue
+		WorkerThreadPool.wait_for_task_completion(int(f["task"]))
+		_flipping.erase(file)
+		var key := String(f["key"])
+		var written := bool((f["box"] as Array)[0])
+		var kept := false
+		for v in (entry(key).get("versions", []) as Array):
+			if written and bool(f["on"]) and v is Dictionary and String((v as Dictionary).get("file", "")) == String(file):
+				(v as Dictionary)["flip"] = true
+				_put_entry(key, entry(key))
+				kept = true
+		if not kept:
+			_drop_mirror(f["of"])
+			if bool(f["on"]):
+				push_warning("ghost: illustration %s could not be flipped" % key)
+		revision += 1
+
+
+## Stop the mirrored copy of the version whose `file` is [param file] being written, and drop what was.
+static func _stop_flip(file: String) -> void:
+	if not _flipping.has(file):
+		return
+	var f: Dictionary = _flipping[file]
+	(f["box"] as Array)[1] = true
+	WorkerThreadPool.wait_for_task_completion(int(f["task"]))
+	_flipping.erase(file)
+	_drop_mirror(f["of"])
+
+
+## Version [param v]'s mirrored copy off the disk.
+static func _drop_mirror(v: Dictionary) -> void:
+	var copy := ProjectSettings.globalize_path(_mirror_of(v))
+	if v.has("clip"):
+		_remove_tree(copy.get_base_dir())
+	elif FileAccess.file_exists(copy):
+		DirAccess.remove_absolute(copy)
+
+
+## Stop [param key]'s decode and drop what it wrote.
+static func _drop_decode(key: String) -> void:
+	var d: Dictionary = _decoding[key]
+	for pid in d["pids"]:
+		Subprocess.stop(int(pid))
+	_remove_tree(String(d["dir"]))
+	_decoding.erase(key)
+
+
+static func _remove_tree(dir: String) -> void:
+	if dir.is_empty() or not DirAccess.dir_exists_absolute(dir):
+		return
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))
+	DirAccess.remove_absolute(dir)

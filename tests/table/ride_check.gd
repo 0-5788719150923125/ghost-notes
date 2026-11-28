@@ -363,7 +363,7 @@ func _built() -> bool:
 		rest_same = rest_same and a.position.is_equal_approx(c.position) and a.size.is_equal_approx(c.size)
 	_ok(rest_same and (b["meshes"] as Array).size() == (s["meshes"] as Array).size(), "a moving thing at rest does not stand where the still one does")
 	# turned, through the table: the vase stays, the flower moves
-	var m := TableMedium.new()
+	var m := TableFormat.new()
 	var node: Node3D = b["node"]
 	node.transform = Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.2, 0.0, -0.1))
 	m._ride = _plan("track", 1.0, 0.8)

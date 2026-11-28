@@ -267,7 +267,7 @@ was expected.
   drawn, at its keys and between them (the control, blended with nothing held clear: 8 mm and more); dipped
   into a pot narrower than its face, nothing past the wall (the control, held flat: through it). Cost: the
   holds are found as the table stands (8.5 s on one episode, from 4.9), so a table played is built on a
-  worker, the show waiting as for its bake (`TableMedium._build_away`), and a puppeteer's acts are bound on
+  worker, the show waiting as for its bake (`TableFormat._build_away`), and a puppeteer's acts are bound on
   one (`TablePreview._stand`).
 - **A press leaves a film, never a grain the size of the canvas's pixels** (`skin_paint.gdshader` `pressed`):
   each press, a stipple's or a pat's, leaves a thin uneven film (half covered, a puff's a third) that the
@@ -277,7 +277,7 @@ was expected.
 ## Watched a third time (2026-11-06, 209459)
 
 - **A reading from the top again is no scrub:** a Stop and a Play with a changed intro makes the table and
-  its bake stand, its clock start over and its plan take the intro the show holds now (`TableMedium._restart`;
+  its bake stand, its clock start over and its plan take the intro the show holds now (`TableFormat._restart`;
   table_work_live_check, the control a scrub to the first word). The voice's stream plans again on every Play.
 - **Nothing shows before its tool gets there:** a press's edge wanders and comes as the tool does.
 - **It runs dry, as a hand runs it dry:** what is on the tool is taken off a share at a time (each press its
@@ -329,7 +329,7 @@ was expected.
   render/: no edge over 1.5 cm) by a shadow-only twin of its points alone, cut once a mesh, the mesh itself
   no longer casting (cutting every attribute of a scene's meshes took 7 s; its points, 0.2); a mesh that only
   casts is cut in place; a sheet given a new shape as it plays (a page turning) says `shadow_own` and casts
-  itself. Run over the table as it is built (`TableMedium._build_episode`) and the desk as it is dressed.
+  itself. Run over the table as it is built (`TableFormat._build_episode`) and the desk as it is dressed.
   Why: Godot draws an omni light's cube at half its atlas slot, so the filter spanned a texel and a half of
   what it reads (an omni light's filter is counted in its cube's own texels: `ShadowFilter.OMNI_MAP`, its
   normal bias with it), and Godot copies the cube into the slot's paraboloids through a linear sampler

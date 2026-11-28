@@ -7,8 +7,8 @@ class_name DispatchScreens
 ## of the council's hours, the receiver's dial at 20.1, the radar's gain scale and a phone's keypad. Words printed on a thing (a
 ## phone's tape, GOOD and BAD, the handbook's spine) are its make's own ([constant Props.SHAPES] `face`'s `text`).
 ##
-## Each is a viewport of its own, drawn only as what it shows changes ([method DeskMedium]'s rule): the radar's sweep and
-## the scope's trace move every frame, the terminal only as a key is struck. The medium hands each a state ([method
+## Each is a viewport of its own, drawn only as what it shows changes ([method DeskFormat]'s rule): the radar's sweep and
+## the scope's trace move every frame, the terminal only as a key is struck. The format hands each a state ([method
 ## show_terminal], [method show_radar], ...) and the set's glass shows its texture through `shaders/dispatch_screen.gdshader`.
 ##
 ## Redacted words on the terminal ([constant DispatchScript.REDACT]) and the coordinates beside the radar's blip are drawn as
@@ -205,7 +205,7 @@ func _vp(size: Vector2i, live: bool) -> SubViewport:
 	return vp
 
 
-# --- what the medium hands them ---------------------------------------------------------------------------------------
+# --- what the format hands them ---------------------------------------------------------------------------------------
 
 ## Tonight's date, `YYYY-MM-DD` (the clock's for anything else): the chart printed again round it where it changed.
 func set_night(written: String) -> void:
@@ -544,7 +544,7 @@ func _draw_radar(c: CanvasItem, st: Dictionary) -> void:
 	c.draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0))
 	c.draw_circle(mid, rad, _radar_glass)
 	var t := float(st.get("t", 0.0))
-	var sweep := fposmod(t / DispatchMedium.SWEEP, 1.0) * TAU - PI * 0.5
+	var sweep := fposmod(t / DispatchFormat.SWEEP, 1.0) * TAU - PI * 0.5
 	for k in 48:
 		var a0 := sweep - float(k + 1) * 0.035
 		var a1 := sweep - float(k) * 0.035
@@ -1136,8 +1136,8 @@ func _card_half(c: CanvasItem, tex: Texture2D, dest: Rect2, digit: String, upper
 	c.draw_texture_rect_region(tex, dest, src)
 
 
-## The tablet ([TabletChrome]): dark when off; awake, the page set by the tablet medium ([TabletPage]), scrolled, the
-## words read off it lit as the tablet medium lights them - a blank tab's page where there is none - under the browser: its
+## The tablet ([TabletChrome]): dark when off; awake, the page set by the tablet format ([TabletPage]), scrolled, the
+## words read off it lit as the tablet format lights them - a blank tab's page where there is none - under the browser: its
 ## tabs, back, the address bar (typed into while an address is typed, a line loading under it); a search typed into the
 ## page's own box, a reply into its message box; the status bar with the desk's time; the keyboard while anything is
 ## typed; a finger's tap a ring.

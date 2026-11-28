@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. Drives a real letter-medium session ([LetterMedium]) over a letter with a synthetic voice ([method
+## Not a gate. Drives a real letter-format session ([LetterFormat]) over a letter with a synthetic voice ([method
 ## DeskScript.rehearsal] over [method LetterScript.parse]: every spoken word at a steady pace, and the rests the letter
 ## asks the voice for) and writes PNGs to look at.
 ##
@@ -98,16 +98,16 @@ func _run() -> void:
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
 	Director.detach()
-	var medium: Medium = Medium.make("letter")
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	var format: Format = Format.make("letter")
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.words = words
 	subs.document = {"source": source, "letter": letter, "environment": _environment, "title": _field(source, "title"),
 		"author": _field(source, "author")}
 	add_child(subs)
-	if medium.bind_captions(subs):
+	if format.bind_captions(subs):
 		subs.overlay_hidden = true
 	var end := float((words.back() as Dictionary)["t1"]) + 8.0
 	# Where things happen, for choosing `--times`: each action but a line, and each span, at its first word
@@ -135,7 +135,7 @@ func _run() -> void:
 			t += DT
 			Spectrum.virtual_clock = t
 			Spectrum.current.time = t
-			medium.advance(Spectrum.current, DT, 1.0)
+			format.advance(Spectrum.current, DT, 1.0)
 			# the desk is a function of time and its camera's springs step on their own: only the last
 			# seconds before a photograph need rendering
 			if float(want) - t < 1.5 or int(round(t / DT)) % 300 == 0:
@@ -145,11 +145,11 @@ func _run() -> void:
 		var path := "%s_t%06.1f.png" % [_out, float(want)]
 		img.save_png(path)
 		if _page:
-			(medium as DeskMedium)._vp.get_texture().get_image().save_png("%s_t%06.1f_page.png" % [_out, float(want)])
+			(format as DeskFormat)._vp.get_texture().get_image().save_png("%s_t%06.1f_page.png" % [_out, float(want)])
 		var st := _spread(img)
 		if st < 0.02:
 			_flat += 1
-		var desk := medium as DeskMedium
+		var desk := format as DeskFormat
 		# what is being said then, against what is being written
 		var saying := ""
 		for w in words:

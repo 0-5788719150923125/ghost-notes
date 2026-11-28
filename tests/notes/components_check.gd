@@ -14,14 +14,14 @@ extends SceneTree
 ##
 ## Slots: a note has one clock and one presentation. A second clock is refused with a sentence naming the one in the
 ## way (a Cartoon on a note a Voice reads) - and lit again once what held the slot is gone. A Sound takes no slot: beside a
-## Voice it holds the note's sound effects alone ([method SoundCard.clock_elsewhere]). A table show brings its Medium,
-## whose formats are Table's, so it is never refused one; Table is refused beside an Actor, whose room that Medium would take
+## Voice it holds the note's sound effects alone ([method SoundCard.clock_elsewhere]). A table show brings its Format,
+## whose formats are Table's, so it is never refused one; Table is refused beside an Actor, whose room that Format would take
 ## (the control).
 ##
-## Everything attached comes off: what "+" attaches, detach removes - the same blocks, and with a Medium the
+## Everything attached comes off: what "+" attaches, detach removes - the same blocks, and with a Format the
 ## illustrations that only come with it. Two refusals, each with its reason: the text is the note, and a Voice stays
 ## while the Table that brings it does. A note's old `picture:`, `letter:` or `dispatch:` block moves into the one
-## `medium:` where it stood (controls: none of them, or a `medium:` already, and the note is itself).
+## `format:` where it stood (controls: none of them, or a `format:` already, and the note is itself).
 ##
 ## The table answers for the platform, two-sided: on this desktop every capability but the agents' is possible; asked
 ## as Android (`Deps.platform_override`), only the text is - every other component is impossible, with a reason, "+"
@@ -29,11 +29,11 @@ extends SceneTree
 ##
 ## "+" grays what is not ready, with the reason: an agent made missing in `Deps._resolved` (the cache a launch reads,
 ## never a seam) grays the Table component and its tooltip says why; a component already attached is not offered
-## again. A Look on a note with no medium is grayed and says to attach a Medium first (two-sided: with a song and a
-## Medium it is lit); so is YouTube, which needs a picture and a sound. What "+" offers is derived: every component
+## again. A Look on a note with no format is grayed and says to attach a Format first (two-sided: with a song and a
+## Format it is lit); so is YouTube, which needs a picture and a sound. What "+" offers is derived: every component
 ## that is attached by itself.
 ##
-## A note's components are read off its blocks; a storyboard is none of them (a note shown in a Medium keeps its own
+## A note's components are read off its blocks; a storyboard is none of them (a note shown in a format keeps its own
 ## in its folder), and an old `scenes:` block attaches nothing. A note with only a song is not offered the media that show a reading; a
 ## format's own rows are a card's script, and only the formats that cut scenes use Scene hold and Flourishes (the
 ## control: never a tablet).
@@ -73,7 +73,7 @@ func _run() -> void:
 ## A Table note takes a Sound card (its sound effects beside the voice reading its episodes); the control: a card the Table panel
 ## shows none of (an Actor) is still refused, saying why.
 func _hosted() -> void:
-	var table := ["text", "table", "voice", "medium"]
+	var table := ["text", "table", "voice", "format"]
 	_ok(Components.host_note("sound", table).is_empty(), "a Table note can take a Sound card: %s" % Components.host_note("sound", table))
 	_ok(not Components.host_note("actor", table).is_empty(), "control: one the Table panel shows none of is refused, saying why")
 
@@ -143,7 +143,7 @@ func _registry() -> void:
 			_ok(written == b or Components.blocks_of(k).has(written),
 				"%s: attaching it writes its own block, or one of what comes with it ('%s', not '%s')" % [k, b, written])
 	# the blocks the panels keep are the components' blocks
-	for b in ["voice", "medium", "illustrations", "look", "bookends", "table", "sound", "clip", "youtube"]:
+	for b in ["voice", "format", "illustrations", "look", "bookends", "table", "sound", "clip", "youtube"]:
 		_ok(blocks.has(b), "the document block '%s' belongs to a component" % b)
 	_ok(not blocks.has("synthesis"), "no component keeps a synthesis: block - the formant voice is a Voice's")
 	_ok(not blocks.has("scenes"), "the control: no component keeps a scenes: block (a storyboard is kept in the note's folder)")
@@ -151,26 +151,26 @@ func _registry() -> void:
 	_ok(Components.unmet(["text", "voice"]).is_empty(), "text + voice needs nothing more")
 	_ok(Components.unmet(["voice"]) == ["text"], "a voice alone needs a text (%s)" % str(Components.unmet(["voice"])))
 	_ok(Components.with_required(["table"]).has("voice"), "Table brings a voice with it")
-	var song_media := Medium.offered(["audio"])
+	var song_media := Format.offered(["audio"])
 	_ok(song_media.has("auto") and song_media.has("full") and song_media.has("comic")
 		and not song_media.has("book") and not song_media.has("notebook") and not song_media.has("tablet")
 		and not song_media.has("letter") and not song_media.has("dispatch")
 		and not song_media.has("table"), "a song alone is offered the media that need nothing more (%s)" % str(song_media))
-	_ok(Medium.offered(["audio", "reading"]).has("tablet") and Medium.offered(["audio", "reading"]).has("letter")
-		and Medium.offered(["audio", "reading"]).has("dispatch") and not Medium.offered(["audio", "reading"]).has("table"),
-		"a reading is offered every pickable medium, the Letter and the Dispatch desk among them")
-	# A format's own rows are a script the Medium card loads (by path), and a format's `uses` are the card's own groups
-	for k in Medium.REGISTRY:
-		var own := String(Registry.field(Medium.REGISTRY, k, "card", ""))
+	_ok(Format.offered(["audio", "reading"]).has("tablet") and Format.offered(["audio", "reading"]).has("letter")
+		and Format.offered(["audio", "reading"]).has("dispatch") and not Format.offered(["audio", "reading"]).has("table"),
+		"a reading is offered every pickable format, the Letter and the Dispatch desk among them")
+	# A format's own rows are a script the Format card loads (by path), and a format's `uses` are the card's own groups
+	for k in Format.REGISTRY:
+		var own := String(Registry.field(Format.REGISTRY, k, "card", ""))
 		_ok(own.is_empty() or (load(own) is GDScript and (load(own) as GDScript).get_script_method_list().any(
 			func(m: Dictionary) -> bool: return String(m["name"]) == "for_note")), "%s: its own rows, where it has them, are a card's script (%s)" % [k, own])
-		for tag in Registry.field(Medium.REGISTRY, k, "uses", []) as Array:
+		for tag in Registry.field(Format.REGISTRY, k, "uses", []) as Array:
 			_ok(String(tag) in ["scenes", "camera", "films", "illustrations", "handwriting", "ink", "opening"],
 				"%s: it uses '%s', a group some card shows" % [k, tag])
-	_ok(Medium.uses("full", "scenes") and Medium.uses("comic", "scenes") and not Medium.uses("tablet", "scenes")
-		and not Medium.uses("book", "scenes") and not Medium.uses("letter", "scenes"),
+	_ok(Format.uses("full", "scenes") and Format.uses("comic", "scenes") and not Format.uses("tablet", "scenes")
+		and not Format.uses("book", "scenes") and not Format.uses("letter", "scenes"),
 		"Scene hold and Flourishes are the formats' that cut scenes - never a tablet's, a novel's or a letter's (the control)")
-	_ok(not Medium.takes_settings("auto") and Medium.takes_settings("full"), "Auto takes no settings; Full frame does")
+	_ok(not Format.takes_settings("auto") and Format.takes_settings("full"), "Auto takes no settings; Full frame does")
 
 
 func _composition() -> void:
@@ -180,10 +180,10 @@ func _composition() -> void:
 	var cases := [
 		[{"sound": {"source": "composed"}}, "note", "a sound"],
 		[{"song": {"path": ""}}, "note", "a song written before Sound (its old block)"],
-		[{"sound": {"source": "file", "path": ""}, "medium": {"format": "auto"}}, "note", "a sound and a Medium"],
-		[{"sound": {}, "medium": {}, "look": {}}, "note", "a sound, a Medium and a Look"],
+		[{"sound": {"source": "file", "path": ""}, "format": {"format": "auto"}}, "note", "a sound and a Format"],
+		[{"sound": {}, "format": {}, "look": {}}, "note", "a sound, a Format and a Look"],
 		[{"voice": {}}, "reading", "a voice"],
-		[{"voice": {}, "medium": {}, "look": {}}, "reading", "a voice with a medium and a look"],
+		[{"voice": {}, "format": {}, "look": {}}, "reading", "a voice with a format and a look"],
 		[{"synthesis": {}}, "note", "a block no component keeps (the old voice lab's): words alone"],
 		[{"clip": {"path": ""}}, "clip", "a clip"],
 		[{"table": {}}, "table", "a show of cards"],
@@ -202,13 +202,13 @@ func _composition() -> void:
 		for k in Components.REGISTRY:
 			named = named or String(Components.REGISTRY[k]["workspace"]) == w
 		_ok(named, "the '%s' workspace is some component's" % w)
-	# a storyboard is no component: a note shown in a Medium keeps one in its folder ([NoteStoryboard])
+	# a storyboard is no component: a note shown in a format keeps one in its folder ([NoteStoryboard])
 	_ok(not Components.REGISTRY.has("storyboard") and Components.attach_blocks("storyboard").is_empty(),
 		"a storyboard is not attached: there is no such component")
 	_ok(Components.attached_of({"scenes": {"sequence": []}}) == ["text"], "...and an old scenes: block attaches nothing")
-	_ok(String((Components.attach_blocks("medium")["medium"] as Dictionary).get("format", "")) == "auto",
-		"a Medium starts as the seeded show: the Auto format")
-	_ok(Components.attach_blocks("medium").get("illustrations") == {} and not Components.attach_blocks("look").has("illustrations"),
+	_ok(String((Components.attach_blocks("format")["format"] as Dictionary).get("format", "")) == "auto",
+		"a Format starts as the seeded show: the Auto format")
+	_ok(Components.attach_blocks("format").get("illustrations") == {} and not Components.attach_blocks("look").has("illustrations"),
 		"...and its pictures with a look of their own, never the last note's (control: a Look writes none)")
 	# every attachable component is seen once its blocks are in the note
 	for k in Components.REGISTRY:
@@ -232,12 +232,12 @@ func _slots() -> void:
 		and not Components.attached_of({"voice": {}}, "Hi.\n\nNo sound here.\n").has("sound")
 		and not Components.attached_of({"voice": {}}).has("sound"),
 		"a note whose words ask for a sound has the Sound, its block written or not (the control: words with no sound mark, none)")
-	_ok(Components.with_required(["table"]).has("medium") and Components.slot_note("medium", ["text", "table"]).is_empty(),
-		"a show at a table brings its Medium (its formats are Table's), so it is never refused one")
-	_ok(Components.slot_note("table", ["text", "voice"]).is_empty(), "Table on a reading with no Medium has room")
-	_ok(Components.slot_note("table", ["text", "voice", "medium"]).is_empty(), "...and on one with a Medium: it brings the one the note has")
+	_ok(Components.with_required(["table"]).has("format") and Components.slot_note("format", ["text", "table"]).is_empty(),
+		"a show at a table brings its Format (its formats are Table's), so it is never refused one")
+	_ok(Components.slot_note("table", ["text", "voice"]).is_empty(), "Table on a reading with no Format has room")
+	_ok(Components.slot_note("table", ["text", "voice", "format"]).is_empty(), "...and on one with a Format: it brings the one the note has")
 	why = Components.slot_note("table", ["text", "voice", "actor"])
-	_ok(why.contains("presentation") and why.contains("Actor"), "CONTROL: ...but not beside an Actor, whose room its Medium would take (%s)" % why)
+	_ok(why.contains("presentation") and why.contains("Actor"), "CONTROL: ...but not beside an Actor, whose room its Format would take (%s)" % why)
 	_ok(Components.slot_note("table", ["text", "cartoon"]).contains("Cartoon"), "Table brings a voice, so a cartoon's clock is in its way too")
 	_ok(Components.slot_note("look", ["text", "sound", "voice"]).is_empty(), "a component with no slot is never refused for one")
 
@@ -251,43 +251,43 @@ func _detach() -> void:
 		var mine := Components.blocks_of(k)
 		_ok(add.all(func(b: String) -> bool: return mine.has(b)), "%s: detaching removes what attaching wrote (%s)" % [k, str(mine)])
 		_ok(Components.detach_blocker(k, ["text", k]).is_empty(), "%s: alone on a note, it can be detached" % k)
-	_ok(Components.blocks_of("medium").has("illustrations"), "a Medium takes the illustrations that only come with it")
+	_ok(Components.blocks_of("format").has("illustrations"), "a Format takes the illustrations that only come with it")
 	_ok(not Components.REGISTRY.has("letter") and not Components.REGISTRY.has("dispatch") and not Components.REGISTRY.has("picture"),
-		"the Letter and the Dispatch desk are the Medium's formats, and the Picture is the Medium: no component of their own")
-	# chapter 40's shape, a voice and the look, and no `medium:` - it still has its pictures
-	_ok(Components.attached_of({"voice": {}, "illustrations": {}}).has("medium"),
-		"a note keeping the look with nothing that shows it has a Medium")
+		"the Letter and the Dispatch desk are the Format card's formats, and the Picture is the Format: no component of their own")
+	# chapter 40's shape, a voice and the look, and no `format:` - it still has its pictures
+	_ok(Components.attached_of({"voice": {}, "illustrations": {}}).has("format"),
+		"a note keeping the look with nothing that shows it has a Format")
 	_adopted()
 	_ok(not Components.detach_blocker("text", ["text"]).is_empty(), "the text cannot be detached: it is the note")
 	var why := Components.detach_blocker("voice", ["text", "table", "voice"])
 	_ok(why.contains(Components.title_of("table")) and Components.title_of("table") == "Episode",
 		"a Voice stays while the Episode that brings it does, named as its card is (%s)" % why)
 	_ok(Components.detach_blocker("table", ["text", "table", "voice"]).is_empty(), "...and Cards itself comes off")
-	_ok(Components.detach_blocker("medium", ["text", "sound", "medium", "look"]).is_empty(),
-		"a Medium a Look depends on still comes off: the Look then says what it is waiting for")
+	_ok(Components.detach_blocker("format", ["text", "sound", "format", "look"]).is_empty(),
+		"a Format a Look depends on still comes off: the Look then says what it is waiting for")
 	_ok(not Components.needs_note("look", ["text", "sound", "look"]).is_empty(), "...which it does")
 	_ok(Components.blocks_of("sound").has("song") and Components.attached_of({"song": {"path": "x"}}).has("sound")
 		and Components.attached_of({"sound": {}, "song": {}}).count("sound") == 1,
 		"a Song's old block is a Sound's: read as one, and taken off with it")
 
 
-## The Medium's block, moved once ([method Components.adopted_medium]): a Picture's, a Letter's and a Dispatch desk's
-## block each become the one `medium:` where the first stood, the format named; a note with none, or with `medium:`
+## The Format card's block, moved once ([method Components.adopted_format]): a Picture's, a Letter's and a Dispatch desk's
+## block each become the one `format:` where the first stood, the format named; a note with none, or with `format:`
 ## already, is itself (the controls).
 func _adopted() -> void:
-	var pic := Components.adopted_medium({"voice": {"tab": "Narrator"}, "picture": {"medium": "tablet", "camera": 0.1}, "illustrations": {}})
-	_ok(pic.keys() == ["voice", "medium", "illustrations"] and pic["medium"] == {"format": "tablet", "camera": 0.1},
-		"a Picture's block becomes the Medium's, where it stood, its medium the format (%s)" % str(pic))
-	var letter := Components.adopted_medium({"voice": {}, "letter": {"seed": 4, "hand": "caveat"}, "youtube": {}})
-	_ok(letter.keys() == ["voice", "medium", "youtube"] and letter["medium"] == {"format": "letter", "seed": 4, "hand": "caveat"},
-		"a Letter's block becomes a Medium shown as a letter, its knobs and hand kept (%s)" % str(letter))
-	var desk := Components.adopted_medium({"dispatch": {"seed": 3}, "voice": {}})
-	_ok(desk.keys() == ["medium", "voice"] and desk["medium"] == {"format": "dispatch", "seed": 3},
-		"a Dispatch desk's block becomes a Medium shown as one (%s)" % str(desk))
+	var pic := Components.adopted_format({"voice": {"tab": "Narrator"}, "picture": {"format": "tablet", "camera": 0.1}, "illustrations": {}})
+	_ok(pic.keys() == ["voice", "format", "illustrations"] and pic["format"] == {"format": "tablet", "camera": 0.1},
+		"a Picture's block becomes the Format card's, where it stood, its format the format (%s)" % str(pic))
+	var letter := Components.adopted_format({"voice": {}, "letter": {"seed": 4, "hand": "caveat"}, "youtube": {}})
+	_ok(letter.keys() == ["voice", "format", "youtube"] and letter["format"] == {"format": "letter", "seed": 4, "hand": "caveat"},
+		"a Letter's block becomes a Format shown as a letter, its knobs and hand kept (%s)" % str(letter))
+	var desk := Components.adopted_format({"dispatch": {"seed": 3}, "voice": {}})
+	_ok(desk.keys() == ["format", "voice"] and desk["format"] == {"format": "dispatch", "seed": 3},
+		"a Dispatch desk's block becomes a Format shown as one (%s)" % str(desk))
 	var plain := {"voice": {}}
-	var moved := {"medium": {"format": "book"}, "picture": {"medium": "tablet"}}
-	_ok(is_same(Components.adopted_medium(plain), plain) and is_same(Components.adopted_medium(moved), moved),
-		"the controls: a note with none of them, or with a `medium:` already, is left as it is")
+	var moved := {"format": {"format": "book"}, "picture": {"format": "tablet"}}
+	_ok(is_same(Components.adopted_format(plain), plain) and is_same(Components.adopted_format(moved), moved),
+		"the controls: a note with none of them, or with a `format:` already, is left as it is")
 
 
 func _desktop() -> void:
@@ -341,35 +341,35 @@ func _menu() -> void:
 	_ok(_item(menu, "scenes") < 0 and _item(menu, "masks") < 0 and _item(menu, "illustrations") < 0,
 		"what only comes with another component is not offered by itself")
 	# a plain note is offered everything that can be attached, with no list of what "decides" it
-	for k in ["sound", "voice", "clip", "table", "medium", "look", "bookends", "youtube"]:
+	for k in ["sound", "voice", "clip", "table", "format", "look", "bookends", "youtube"]:
 		_ok(_item(menu, k) >= 0, "a plain note's \"+\" offers %s" % k)
 	_ok(_item(menu, "voice_lab") < 0, "...and no voice lab: the formant voice is one the Voice card picks")
 	var look := _item(menu, "look")
-	_ok(look >= 0 and menu.is_item_disabled(look) and menu.get_item_tooltip(look).contains("Medium"),
-		"a Look on a note with no medium is grayed, and says to attach a Medium (%s)" % (menu.get_item_tooltip(look).get_slice("\n\n", 1) if look >= 0 else ""))
+	_ok(look >= 0 and menu.is_item_disabled(look) and menu.get_item_tooltip(look).contains("Format"),
+		"a Look on a note with no format is grayed, and says to attach a Format (%s)" % (menu.get_item_tooltip(look).get_slice("\n\n", 1) if look >= 0 else ""))
 	var song := _item(menu, "sound")
 	_ok(song >= 0 and not menu.is_item_disabled(song), "a Sound is lit on a plain note")
-	Components.attach_menu(menu, ["text", "sound", "medium"])
+	Components.attach_menu(menu, ["text", "sound", "format"])
 	look = _item(menu, "look")
-	_ok(look >= 0 and not menu.is_item_disabled(look), "...and the Look lit once the note has a song and a Medium")
-	_ok(_item(menu, "medium") < 0, "a Medium already attached is not offered again")
+	_ok(look >= 0 and not menu.is_item_disabled(look), "...and the Look lit once the note has a song and a Format")
+	_ok(_item(menu, "format") < 0, "a Format already attached is not offered again")
 	var yt := _item(menu, "youtube")
-	_ok(yt >= 0 and not menu.is_item_disabled(yt), "YouTube is lit on a song with a Medium")
+	_ok(yt >= 0 and not menu.is_item_disabled(yt), "YouTube is lit on a song with a Format")
 	var voice := _item(menu, "voice")
 	_ok(voice >= 0 and not menu.is_item_disabled(voice), "a Voice is lit beside a Sound: the Sound then holds the sound effects")
-	Components.attach_menu(menu, ["text", "voice", "medium"])
+	Components.attach_menu(menu, ["text", "voice", "format"])
 	var clip := _item(menu, "clip")
 	_ok(clip >= 0 and menu.is_item_disabled(clip) and menu.get_item_tooltip(clip).contains("clock"),
 		"a second clock is grayed in the menu, with the reason")
 	Components.attach_menu(menu, ["text", "sound"])
 	yt = _item(menu, "youtube")
-	_ok(yt >= 0 and menu.is_item_disabled(yt) and menu.get_item_tooltip(yt).contains("Medium"),
-		"...and YouTube grayed on a song with none, saying to attach a Medium (%s)" % (menu.get_item_tooltip(yt).get_slice("\n\n", 1) if yt >= 0 else ""))
-	# a reading takes a Medium and a Look, as a song does: the pairing is nobody's feature
-	Components.attach_menu(menu, ["text", "voice", "medium"])
+	_ok(yt >= 0 and menu.is_item_disabled(yt) and menu.get_item_tooltip(yt).contains("Format"),
+		"...and YouTube grayed on a song with none, saying to attach a Format (%s)" % (menu.get_item_tooltip(yt).get_slice("\n\n", 1) if yt >= 0 else ""))
+	# a reading takes a Format and a Look, as a song does: the pairing is nobody's feature
+	Components.attach_menu(menu, ["text", "voice", "format"])
 	look = _item(menu, "look")
-	_ok(look >= 0 and not menu.is_item_disabled(look), "a voice with a Medium is offered a Look, lit")
-	_ok(_item(menu, "storyboard") < 0, "...and no storyboard: a Medium's note holds its own")
+	_ok(look >= 0 and not menu.is_item_disabled(look), "a voice with a Format is offered a Look, lit")
+	_ok(_item(menu, "storyboard") < 0, "...and no storyboard: a Format card's note holds its own")
 	var with_yt: Array = Components.attached_of({"voice": {}, "youtube": {}})
 	Components.attach_menu(menu, with_yt)
 	_ok(with_yt.has("youtube") and _item(menu, "youtube") < 0, "a note with a youtube block has it, and is not offered it again")

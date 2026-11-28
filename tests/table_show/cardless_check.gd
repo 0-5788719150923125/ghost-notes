@@ -18,7 +18,7 @@ extends SceneTree
 ##   never a count of the code's; a beat's reader is told its beat and handed its own acts, and no card; the set dresser keeps no
 ##   room for cards; the puppeteer's beats are the plan's. Every prompt renders whole.
 ## - its work is kept: acts on every beat survive [method Motions.sanitize_acts] at the episode's beat count.
-## - a format whose reader writes the work ([constant Medium.REGISTRY] `own_work`, the studio) has no puppeteer step and no passage
+## - a format whose reader writes the work ([constant Format.REGISTRY] `own_work`, the studio) has no puppeteer step and no passage
 ##   waits for one; acts on disk are never handed to its reader, who is told its beat's planned work and no act or quiet mark of the
 ##   table's; a passage written from a puppeteer's acts before is stale. The control: the desk, which sets itself too, keeps its
 ##   puppeteer, and its passage made from its acts is fresh.
@@ -208,13 +208,13 @@ func _work() -> bool:
 
 func _own_work() -> bool:
 	var plan := _plan()
-	plan["medium"] = "studio"
+	plan["format"] = "studio"
 	var studio := _episode(17)
 	studio.write_json("plan", plan)
 	_ok(studio.own_set() and studio.own_work() and not studio.steps().has("acts") and not studio.steps().has("table") and studio.needs("say:1") == ["say:intro"]
 		and studio.needs("say:3") == ["say:2"] and studio.needs("say:intro") == ["draw"],
 		"a format whose reader writes the work has no puppeteer and no table, and no passage waits for one: %s" % str(studio.steps()))
-	plan["medium"] = "desk"
+	plan["format"] = "desk"
 	var desk := _episode(18)
 	desk.write_json("plan", plan)
 	_ok(desk.own_set() and not desk.own_work() and desk.steps().has("acts") and desk.needs("say:1") == ["say:intro", "acts"],

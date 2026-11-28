@@ -11,7 +11,7 @@ extends SceneTree
 ##   nothing is said and left out.
 ## - A strike crosses out every row of what TeX wrapped ([method Desk._struck_path]): one stroke through a line, a stroke
 ##   left to right through each row of a block (the pen lifted between), a subscript never a row of its own. Control: a one-row record has one stroke.
-## - The row: `desk` is a Medium row of Table's (`mode`), needing an episode, made as an [EpisodeDesk].
+## - The row: `desk` is a Format row of Table's (`mode`), needing an episode, made as an [EpisodeDesk].
 ## - Played ([method EpisodeDesk.load_episode], words handed as a voice would): the formula begun as its word is said, the pen
 ##   on its ink while it is written; the point at the line its act names; the strike after the line it strikes. The pen lies at
 ##   its place beside the pad until it is picked up, and the pick-up is over before its first stroke begins. Control: as that
@@ -30,7 +30,7 @@ extends SceneTree
 ##   already (its silences counted) and a drawing that fits under what is on the page each leave the script as it was.
 ## - The desk is seen whole first ([method EpisodeDesk._first_floor]): a write at the first word begins only after the desk has
 ##   been seen for [constant EpisodeDesk.DESK_SEEN], the camera wide till then (control: a desk with no floor begins on its
-##   word). The hand settles through a long wait ([method DeskMedium._settled]): on the page beside where it stopped (control:
+##   word). The hand settles through a long wait ([method DeskFormat._settled]): on the page beside where it stopped (control:
 ##   before a page turns it leaves the pad), the nib low and its drift nearly gone, readjusting its hold now and then and still
 ##   between ([method Pen.readjust]; control: a held pen's sway never stops), lifted again before it sets off (control: a
 ##   short wait is waited out held up).
@@ -41,13 +41,13 @@ extends SceneTree
 ##   too dense for its words is given a rest at the sentence end before it would fall behind, and played with it the pen is
 ##   never more than [constant PenPace.LAG_OK] behind (control: played without it, it is). How a pen is matched, paced and
 ##   rested with no desk: tests/desk/pen_pace_check.gd.
-## - Dressed by the Desk's rows ([DeskFormat]; the document's `medium`): a number of their own is the desk's and its light the
+## - Dressed by the Desk's rows ([EpisodeDeskRows]; the document's `format`): a number of their own is the desk's and its light the
 ##   one chosen, the hand still the episode's; chosen while it plays, the desk is dressed again and the episode not loaded
 ##   again. Control: rows with no number are the episode's own desk.
-## - The episode keeps what it is shown in ([method TableEpisode.medium]): a plan naming the desk is at the desk, with no cloth,
-##   room or depth to paint and its table made from the plan alone; the producer keeps the Medium card's format in the plan.
-##   Controls: a plan naming no medium, or one no table plays, is at its table and paints its cloth and room. (The Medium
-##   card's side of it, which needs the app: tests/media/medium_pick_check.gd.)
+## - The episode keeps what it is shown in ([method TableEpisode.format]): a plan naming the desk is at the desk, with no cloth,
+##   room or depth to paint and its table made from the plan alone; the producer keeps the Format card's format in the plan.
+##   Controls: a plan naming no format, or one no table plays, is at its table and paints its cloth and room. (The Format
+##   card's side of it, which needs the app: tests/formats/format_pick_check.gd.)
 ##
 ##   godot --headless --path . --script res://tests/desk/episode_desk_check.gd
 
@@ -186,9 +186,9 @@ func _struck() -> void:
 
 
 func _row() -> void:
-	_ok(Medium.mode_of("desk") == "table" and (Registry.field(Medium.REGISTRY, "desk", "needs", []) as Array).has("episode")
-		and not Medium.pickable().has("desk"), "the desk is Table's medium, needing an episode, never remembered as the setting")
-	var m := Medium.make("desk")
+	_ok(Format.mode_of("desk") == "table" and (Registry.field(Format.REGISTRY, "desk", "needs", []) as Array).has("episode")
+		and not Format.pickable().has("desk"), "the desk is Table's format, needing an episode, never remembered as the setting")
+	var m := Format.make("desk")
 	_ok(m is EpisodeDesk, "the desk row makes an EpisodeDesk")
 	m.free()
 
@@ -247,7 +247,7 @@ func _played() -> void:
 	var a: Dictionary = m._actions[0]
 	var box := Rect2((a["at"] as Vector2).x - 4.0, (a["at"] as Vector2).y - float(a["h"]) - 4.0, float(a["w"]) + 8.0, float(a["h"]) + float(a["d"]) + 8.0)
 	_ok(box.has_point(nib["p"]) and float(nib["lift"]) <= Pen.LIFT + 0.0001, "the pen is on the formula's ink while it is written (%s in %s)" % [str(nib["p"]), str(box)])
-	# the pen lies at its place until it is picked up for its first stroke ([method DeskMedium._pick_up_pose])
+	# the pen lies at its place until it is picked up for its first stroke ([method DeskFormat._pick_up_pose])
 	var pick := m._pick_up()
 	m._now = pick.x
 	var lying := m._lying(0)
@@ -266,13 +266,13 @@ func _played() -> void:
 		"the rows' number is the desk's and its light the Environment's, never the rows' own `mood`; the hand is still the episode's (desk %d, then %d)" % [own_desk, m._seed])
 	# ...chosen while it plays: the desk dressed again, the episode as it was
 	var subs := Words.new()
-	subs.document = {"source": script, "table": {"dir": DIR, "seed": 3, "plan": {}}, "medium": {"seed": 77}, "environment": {"elements": [{"kind": "light", "preset": "dusk"}]}}
+	subs.document = {"source": script, "table": {"dir": DIR, "seed": 3, "plan": {}}, "format": {"seed": 77}, "environment": {"elements": [{"kind": "light", "preset": "dusk"}]}}
 	m._subs = subs
 	m._title = TitleCard.new()
 	m._ensure_doc()
 	var laid: Array = m._actions
 	(subs.document["environment"] as Dictionary)["elements"] = [{"kind": "light", "preset": "candlelight"}]
-	(subs.document["medium"] as Dictionary)["seed"] = 0
+	(subs.document["format"] as Dictionary)["seed"] = 0
 	m._ensure_doc()
 	_ok(String(m.look["mood"]) == "candlelight" and is_same(m._actions, laid),
 		"a light chosen while it plays dresses the desk again, the episode not loaded again")
@@ -483,7 +483,7 @@ func _seen_first() -> void:
 	var script := _two(SHORT_TALK, false)
 	var m := EpisodeDesk.new()
 	var words := _playing(m, script, 0.4)
-	var floor := m._opening() + EpisodeDesk.DESK_SEEN + DeskMedium.CAM_LEAD + DeskMedium.PICK_UP
+	var floor := m._opening() + EpisodeDesk.DESK_SEEN + DeskFormat.CAM_LEAD + DeskFormat.PICK_UP
 	var start := float(m._plan[0]["start"])
 	_ok(float((words[0] as Dictionary)["t0"]) < m._opening() + 5.0 and start >= floor - 0.01,
 		"a write at the first word begins once the desk has been seen whole (%.1f s, the title gone at %.1f)" % [start, m._opening()])
@@ -506,7 +506,7 @@ func _settles() -> void:
 	var go := float(m._plan[1]["start"])
 	m._now = (end + go) * 0.5
 	var at := m.pen_at()
-	_ok(go - end > DeskMedium.SETTLE_WAIT + 2.0 and float(at.get("still", 0.0)) > 0.99 and absf(float(at["lift"]) - Pen.SETTLED_LIFT) < 0.0005,
+	_ok(go - end > DeskFormat.SETTLE_WAIT + 2.0 and float(at.get("still", 0.0)) > 0.99 and absf(float(at["lift"]) - Pen.SETTLED_LIFT) < 0.0005,
 		"through a long wait the hand settles, the nib low (%.1f s of wait; %.3f m up, settled %.2f)" % [go - end, float(at["lift"]), float(at.get("still", 0.0))])
 	var held := 0.0
 	var settled := 0.0
@@ -515,11 +515,11 @@ func _settles() -> void:
 		settled = maxf(settled, Pen.drift(float(k) * 0.37, 3, Pen.SETTLED_LIFT, 1.0).length())
 	_ok(settled < held * 0.05, "and its drift nearly gone (%.2f mm, held %.2f mm)" % [settled * 1000.0, held * 1000.0])
 	var stopped: Vector2 = m._action_point(m._actions[0], false)
-	_ok((at["p"] as Vector2).x < DeskMedium.PW and (at["p"] as Vector2).distance_to(stopped) < 150.0,
+	_ok((at["p"] as Vector2).x < DeskFormat.PW and (at["p"] as Vector2).distance_to(stopped) < 150.0,
 		"it rests on the page beside where it stopped (%s, it stopped at %s)" % [str(at["p"]), str(stopped)])
 	(m._actions[1] as Dictionary)["turn"] = true
-	m._now = end + DeskMedium.PARK_AFTER + DeskMedium.PARK_EASE + 0.5
-	_ok((m.pen_at()["p"] as Vector2).distance_to(DeskMedium.PARK) < 5.0, "CONTROL: before a page turns, it leaves the pad (%s)" % str(m.pen_at()["p"]))
+	m._now = end + DeskFormat.PARK_AFTER + DeskFormat.PARK_EASE + 0.5
+	_ok((m.pen_at()["p"] as Vector2).distance_to(DeskFormat.PARK) < 5.0, "CONTROL: before a page turns, it leaves the pad (%s)" % str(m.pen_at()["p"]))
 	(m._actions[1] as Dictionary)["turn"] = false
 	# ...readjusting its hold now and then, the top more than the nib, and still between; a held pen sways all the time
 	var moving := 0
@@ -546,7 +546,7 @@ func _settles() -> void:
 	_ok(moving > 36 and moving < 900 and longest > 3.0 and top > 2.0 and nib <= Pen.ADJUST_NIB * 1.5,
 		"a settled hand readjusts now and then and is still between (moving %d of 3600 frames, still %.1f s at most; the top within %.1f degrees, the nib %.2f mm)" % [moving, longest, top, nib * 1000.0])
 	_ok(held_moving > 3400, "CONTROL: a held pen's sway never stops (%d of 3600 frames)" % held_moving)
-	m._now = go - DeskMedium.SETTLE_RISE * 0.2 - m._reach(0, 1)
+	m._now = go - DeskFormat.SETTLE_RISE * 0.2 - m._reach(0, 1)
 	_ok(float(m.pen_at().get("still", 0.0)) < 0.3, "it lifts again before it sets off for the next (%.2f)" % float(m.pen_at().get("still", 0.0)))
 	m._pad.free()
 	m.free()
@@ -556,7 +556,7 @@ func _settles() -> void:
 	var g := float(short._plan[1]["start"])
 	short._now = (e + g) * 0.5
 	var sat := short.pen_at()
-	_ok(g > e and g - e < DeskMedium.SETTLE_WAIT and float(sat.get("still", 0.0)) == 0.0,
+	_ok(g > e and g - e < DeskFormat.SETTLE_WAIT and float(sat.get("still", 0.0)) == 0.0,
 		"CONTROL: a short wait (%.1f s) is waited out held up (%.3f m)" % [g - e, float(sat["lift"])])
 	short._pad.free()
 	short.free()
@@ -743,7 +743,7 @@ func _paced() -> void:
 	_put({"acts": [square, tall]}, {"items": [pyth, _figure(TALL_SVG, 2, 360.0)], "fonts": _doc.get("fonts", {})})
 	var turned := CardReading.parse(EpisodeDesk.voiced(TURNED, pay))
 	var turn_rest := _quiet_at(turned, int(_cues(turned)["tall"]))
-	_ok(absf(turn_rest - (DeskScript.TURN + DeskMedium.PARK_CLEAR)) < 0.11,
+	_ok(absf(turn_rest - (DeskScript.TURN + DeskFormat.PARK_CLEAR)) < 0.11,
 		"the voice waits for a page turned before a write's words (%.1f s)" % turn_rest)
 	_put({"acts": [square, tall]}, {"items": [pyth, _figure(TALL_SVG, 2, 100.0)], "fonts": _doc.get("fonts", {})})
 	_ok(EpisodeDesk.voiced(TURNED, pay) == TURNED, "CONTROL: a drawing that fits under what is on the page leaves the script as it was")
@@ -756,29 +756,29 @@ func _kept() -> void:
 	var was := TableEpisode.root
 	TableEpisode.root = DIR
 	var ep := TableEpisode.open("show", 5)
-	var plan := {"staging": {"source": "none"}, "spread": {"positions": [{"name": "a"}]}, "medium": "desk"}
+	var plan := {"staging": {"source": "none"}, "spread": {"positions": [{"name": "a"}]}, "format": "desk"}
 	ep.write_json("plan", plan)
 	var desk_steps := ep.steps()
-	_ok(ep.medium() == "desk" and ep.at_desk() and desk_steps.has("table") and not desk_steps.has("image:surface")
+	_ok(ep.format() == "desk" and ep.at_desk() and desk_steps.has("table") and not desk_steps.has("image:surface")
 		and not desk_steps.has("image:backdrop") and ep.needs("table") == ["plan"],
 		"a plan naming the desk is at the desk: its table made from the plan alone, nothing painted (%s)" % ", ".join(PackedStringArray(desk_steps)))
-	plan.erase("medium")
+	plan.erase("format")
 	ep.write_json("plan", plan)
 	var table_steps := ep.steps()
-	_ok(ep.medium() == "table" and not ep.at_desk() and table_steps.has("image:surface") and ep.needs("table").has("image:backdrop"),
-		"CONTROL: a plan naming no medium is at its table, its cloth and room painted")
-	plan["medium"] = "letter"
+	_ok(ep.format() == "table" and not ep.at_desk() and table_steps.has("image:surface") and ep.needs("table").has("image:backdrop"),
+		"CONTROL: a plan naming no format is at its table, its cloth and room painted")
+	plan["format"] = "letter"
 	ep.write_json("plan", plan)
-	_ok(ep.medium() == "table", "CONTROL: a medium no table plays is the table")
+	_ok(ep.format() == "table", "CONTROL: a format no table plays is the table")
 	var built: Array = CardTable.sanitize_table(DeskTable.spec(), {})["things"]
 	_ok(built.size() == 2, "the desk's table stands: its pad and its pen (%d things)" % built.size())
-	var producer := TableProducer.new(ep, {"medium": "desk"})
+	var producer := TableProducer.new(ep, {"format": "desk"})
 	var landed := {}
-	producer._land_medium(landed)
+	producer._land_format(landed)
 	var stray := {}
-	TableProducer.new(ep, {"medium": "comic"})._land_medium(stray)
-	_ok(String(landed.get("medium", "")) == "desk" and String(stray.get("medium", "")) == "table",
-		"the producer keeps the Medium card's format in the plan, and a format no table plays as the table (the control)")
+	TableProducer.new(ep, {"format": "comic"})._land_format(stray)
+	_ok(String(landed.get("format", "")) == "desk" and String(stray.get("format", "")) == "table",
+		"the producer keeps the Format card's format in the plan, and a format no table plays as the table (the control)")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ep.file_of("plan")))
 	DirAccess.remove_absolute(ep.dir)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR.path_join("show")))

@@ -23,7 +23,7 @@ extends SceneTree
 ## the jaw by tanh of how much of "open" fills the window - a full window gives tanh(1), half of it tanh(0.5), silence nothing;
 ## and the inputs of a moment's every window sum to one.
 ##
-## Their own mouth for each sound ([LikenessMedium.own_mouths], a head of splats): pushed by Articulation, never past how far
+## Their own mouth for each sound ([LikenessFormat.own_mouths], a head of splats): pushed by Articulation, never past how far
 ## their own lips part, nor a score past their own top (see `_own_mouths`), nor folding the face's triangles past FOLD_MOST
 ## (see `_unfolded`; its control, the turn unheld).
 ##
@@ -175,7 +175,7 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-## Their own mouth for each sound ([method LikenessMedium.own_mouths]): on a made face (the forehead's top at 0, the
+## Their own mouth for each sound ([method LikenessFormat.own_mouths]): on a made face (the forehead's top at 0, the
 ## chin 100 below, the inner lips 2 apart - parted 0.02 of its height) whose expression is the jaw's score alone, a
 ## sound that parts the lips 3 more, pushed 3 times, stops where their own lips part most (0.08), and its jaw
 ## score is pushed as far; one that closes them stops at their least (0.004); pushed once, a sound is their own
@@ -213,24 +213,24 @@ func _own_mouths() -> void:
 		"open": {"points": open, "blend": opened}, "pbm": {"points": shut, "blend": blend}}}
 	var base := PackedFloat32Array()
 	base.resize(52)
-	var got := LikenessMedium.own_mouths(s, base, mouths, 3.0, {jaw: 0.5})
-	var parted := func(c: String) -> float: return LikenessMedium.lips_parted(got["faces"][c])
+	var got := LikenessFormat.own_mouths(s, base, mouths, 3.0, {jaw: 0.5})
+	var parted := func(c: String) -> float: return LikenessFormat.lips_parted(got["faces"][c])
 	_ok(absf(parted.call("open") - 0.08) < 1e-4, "a sound pushed past their most parts the lips %.4f, not 0.08" % parted.call("open"))
 	_ok(absf(float(got["exprs"]["open"][0]) - 0.2) < 1e-4, "its jaw score is %.3f, not pushed as far (0.2)" % float(got["exprs"]["open"][0]))
 	_ok(absf(parted.call("pbm") - 0.004) < 1e-4, "a sound that closes the lips stops at %.4f, not their least" % parted.call("pbm"))
 	_ok(absf(parted.call("rest") - 0.02) < 1e-6, "the rest moves the lips")
-	var once := LikenessMedium.own_mouths(s, base, mouths, 1.0, {jaw: 0.5})
-	_ok(absf(LikenessMedium.lips_parted(once["faces"]["open"]) - 0.05) < 1e-4, "pushed once, a sound is not their own move")
+	var once := LikenessFormat.own_mouths(s, base, mouths, 1.0, {jaw: 0.5})
+	_ok(absf(LikenessFormat.lips_parted(once["faces"]["open"]) - 0.05) < 1e-4, "pushed once, a sound is not their own move")
 	(mouths["sounds"]["open"]["blend"] as Array)[jaw] = 0.5
-	var high := LikenessMedium.own_mouths(s, base, mouths, 3.0, {jaw: 0.3})
+	var high := LikenessFormat.own_mouths(s, base, mouths, 3.0, {jaw: 0.3})
 	_ok(absf(float(high["exprs"]["open"][0]) - 0.3) < 1e-4, "a score went past their own top: %.3f" % float(high["exprs"]["open"][0]))
 	mouths["gap"] = [0.0, 1.0]
-	var free := LikenessMedium.own_mouths(s, base, mouths, 3.0, {jaw: 0.5})
-	_ok(LikenessMedium.lips_parted(free["faces"]["open"]) > 0.1, "CONTROL: with their range anything, the push did not open it past their most")
+	var free := LikenessFormat.own_mouths(s, base, mouths, 3.0, {jaw: 0.5})
+	_ok(LikenessFormat.lips_parted(free["faces"]["open"]) > 0.1, "CONTROL: with their range anything, the push did not open it past their most")
 	s.free()
 
 
-## A sound's mouth never folds the face ([method LikenessMedium.unfolded]): a triangle whose corner its move lifts 5 a
+## A sound's mouth never folds the face ([method LikenessFormat.unfolded]): a triangle whose corner its move lifts 5 a
 ## push, 10 from the others, turns atan(w / 2) - pushed 3 it would turn 56 degrees, so it stops where it turns
 ## FOLD_MOST (w = 2 tan 40 = 1.678); pushed once (27 degrees) it is as pushed; a triangle the move does not touch
 ## never stops it.
@@ -238,18 +238,18 @@ func _unfolded() -> void:
 	var tris := PackedInt32Array([0, 1, 2, 3, 4, 5])
 	var face := PackedFloat32Array([0, 0, 0, 10, 0, 0, 0, 10, 0, 20, 0, 0, 30, 0, 0, 20, 10, 0])
 	var move := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-	var most := 2.0 * tan(deg_to_rad(LikenessMedium.FOLD_MOST))
-	var at3 := LikenessMedium.unfolded(tris, face, move, 3.0)
+	var most := 2.0 * tan(deg_to_rad(LikenessFormat.FOLD_MOST))
+	var at3 := LikenessFormat.unfolded(tris, face, move, 3.0)
 	_ok(at3 <= most + 1e-4 and at3 > most - 3.0 / 256.0 - 1e-4, "pushed 3, a folding mouth stops at %.3f, not %.3f" % [at3, most])
-	_ok(absf(LikenessMedium.unfolded(tris, face, move, 1.0) - 1.0) < 1e-6, "pushed once, within the fold, it is as pushed")
+	_ok(absf(LikenessFormat.unfolded(tris, face, move, 1.0) - 1.0) < 1e-6, "pushed once, within the fold, it is as pushed")
 	var turned := rad_to_deg(atan(3.0 * 5.0 / 10.0))
-	_ok(turned > LikenessMedium.FOLD_MOST, "CONTROL: pushed 3 it would turn %.0f degrees, past %.0f" % [turned, LikenessMedium.FOLD_MOST])
+	_ok(turned > LikenessFormat.FOLD_MOST, "CONTROL: pushed 3 it would turn %.0f degrees, past %.0f" % [turned, LikenessFormat.FOLD_MOST])
 	var flat := PackedFloat32Array(move)
 	flat[8] = 0.0
 	flat[17] = 50.0
 	flat.resize(18)
 	var other := PackedInt32Array([0, 1, 2])
-	_ok(absf(LikenessMedium.unfolded(other, face, flat, 3.0) - 3.0) < 1e-6, "a triangle the move does not touch never stops it")
+	_ok(absf(LikenessFormat.unfolded(other, face, flat, 3.0) - 3.0) < 1e-6, "a triangle the move does not touch never stops it")
 
 
 ## Each phone's share of a mix of pulls (`[[k, class, weight]]`), by its place in the line - [param

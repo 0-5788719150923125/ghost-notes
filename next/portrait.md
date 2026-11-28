@@ -3,19 +3,19 @@
 ## Status
 
 **Built 2026-11-23; rendered at 9:16 by the look probe, never exported or judged on a phone.** The author pivoted a game show
-(Mistakes Were Made) to three-to-five-minute TikTok episodes, made its first episode, and found the Medium card could not be set
+(Mistakes Were Made) to three-to-five-minute TikTok episodes, made its first episode, and found the Format card could not be set
 to portrait. A table show can be portrait now. Its first episode (`table/mistakes-were-made/633647`) was stood whole at 540x960
-(`tests/table/game_look_probe.gd --stand <dir> --medium table --frame portrait --size 540x960`), board alone and with its pages,
+(`tests/table/game_look_probe.gd --stand <dir> --format table --frame portrait --size 540x960`), board alone and with its pages,
 beside the same at 960x540.
 
 ## How it works
 
-- **The frame is the note's.** The `table` row of `Medium.REGISTRY` takes `portrait`; the Medium card keeps a table show's frame
-  in its block (`medium: frame: portrait`) and gives it to the Director, writing nothing for landscape, so every other table
+- **The frame is the note's.** The `table` row of `Format.REGISTRY` takes `portrait`; the Format card keeps a table show's frame
+  in its block (`format: frame: portrait`) and gives it to the Director, writing nothing for landscape, so every other table
   show's block stays as it was. It is not an episode's: any episode is shown in the frame the note has now.
 - **The lens is the frame's short side** (`CardTable.lens`, `CardTable.keep`): in landscape and 4:3 the camera keeps its height,
   in portrait its width. A portrait frame sees what a landscape one does turned on end - across what landscape sees up, up what it
-  sees across - and a die framed to fill a landscape picture's height fills a portrait one's width. The medium reads the frame's
+  sees across - and a die framed to fill a landscape picture's height fills a portrait one's width. The format reads the frame's
   shape from its feed (`ShowFeed.frame_aspect`, the Director's `resolved_frame`), so a render launched `--frame portrait` has it.
 - **Each shot of a game keeps a landscape frame's top edge** (`TableGame._kept_top`): it is turned down until its top is where
   landscape's was, so the height portrait gains is the board and the table in front, never more of the dark room past the model

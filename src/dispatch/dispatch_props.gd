@@ -24,7 +24,7 @@ class_name DispatchProps
 const GROUPS := [
 	{"key": "desk", "label": "In the scene", "tip": "The desk, the roots and everything the desk works. Choose… another make to play a part - the desk works it the same way - or open its picture to turn it and refine it."},
 ]
-## A role whose entry also carries properties of its own, kept as a part ([constant DispatchFormat.PARTS]): the phones' colors, the
+## A role whose entry also carries properties of its own, kept as a part ([constant DispatchRows.PARTS]): the phones' colors, the
 ## terminal's and the radar's glass, the receiver's glows, the security monitor's static.
 const ROLE_PARTS := {"phone": "phones", "terminal": "terminal_screen", "radar": "radar_screen", "receiver": "receiver_glow",
 	"feed": "feed_screen"}
@@ -33,8 +33,7 @@ const OFF_SHELF := [{"key": "taken_off", "label": "Taken off", "tip": "What was 
 
 ## Where the kept and seen props, and every picture, come from.
 var library := LibraryProps.new()
-var _format: DispatchFormat
-var _specs := {}                 # "<role>|<choice key>|<seed>" -> [hash, thing, materials]
+var _rows: DispatchRows
 var _lit_key := ""               # what [method lit] was last worked out for, and what it found
 var _lit: Array = []
 var _grown_hash := ""            # the roots last grown ([method _roots_grown]), kept to hand out copies of
@@ -42,9 +41,9 @@ var _grown: Node3D = null
 var _grown_box := AABB()
 
 
-## The desk's things for the Dispatch format [param format] (its note's Props card), or with none, the shelf of them all.
-func _init(format: DispatchFormat = null) -> void:
-	_format = format
+## The desk's things for the Dispatch format [param rows] (its note's Props card), or with none, the shelf of them all.
+func _init(rows: DispatchRows = null) -> void:
+	_rows = rows
 
 
 func groups() -> Array:
@@ -52,11 +51,11 @@ func groups() -> Array:
 
 
 func shelves() -> Array:
-	return SHELVES if _format == null else OFF_SHELF
+	return SHELVES if _rows == null else OFF_SHELF
 
 
 func rows() -> Array:
-	if _format == null:
+	if _rows == null:
 		return []
 	var out: Array = _part_rows()
 	var seed := _desk_seed()
@@ -83,15 +82,15 @@ func rows() -> Array:
 			"picture": library.pictures.of(h, sp[1], sp[2]) if not h.is_empty() else null, "verbs": verbs}
 		if ROLE_PARTS.has(role):
 			var part := String(ROLE_PARTS[role])
-			var spec := _format.part(part)
-			row["fields"] = Roll.shown_for(DispatchFormat.PARTS[part], spec)
+			var spec := _rows.part(part)
+			row["fields"] = Roll.shown_for(DispatchRows.PARTS[part], spec)
 			row["values"] = _set_of(spec)
 			verbs.insert(1, {"key": "roll", "label": "Roll", "tip": "Every property you have not set drawn again."})
 			if choice.is_empty() and not spec.is_empty():
 				verbs.insert(2, {"key": "own", "label": "Desk's own", "tip": "Back to the desk's own, every property and all."})
 		if not String(role) in DispatchSet.SPARE:
 			row["remove_off"] = "The desk works it: Choose… another make to play it."
-		elif _format.works().has(role):
+		elif _rows.works().has(role):
 			row["remove_off"] = "The script works it: it stays on the desk while the script does."
 		else:
 			row["remove_tip"] = "Take it off the desk. \"+ Add a prop\" sets it out again."
@@ -101,29 +100,29 @@ func rows() -> Array:
 
 func remove(key: String) -> String:
 	var role := _role_of(key)
-	if _format == null or not role in DispatchSet.SPARE:
+	if _rows == null or not role in DispatchSet.SPARE:
 		return "the desk works it: it cannot be taken off"
-	if _format.works().has(role):
+	if _rows.works().has(role):
 		return "the script works it: it stays on the desk while the script does"
-	return _format.choose(role, {"aside": true})
+	return _rows.choose(role, {"aside": true})
 
 
 func adds() -> Dictionary:
-	if _format == null or not _roles().any(func(r: String) -> bool: return _choice(r).has("aside")):
+	if _rows == null or not _roles().any(func(r: String) -> bool: return _choice(r).has("aside")):
 		return {}
 	return {"label": "+ Add a prop", "verb": "Use", "tip": "Set it out on the desk again."}
 
 
 func add(key: String) -> String:
 	var role := _role_of(key)
-	if _format == null or role.is_empty():
+	if _rows == null or role.is_empty():
 		return "nothing here takes it"
-	return _format.choose(role, {})
+	return _rows.choose(role, {})
 
 
 func offers() -> Array:
 	var out: Array = []
-	if _format != null:
+	if _rows != null:
 		# what was taken off this desk, each as its own make
 		for role in _roles():
 			if not _choice(String(role)).has("aside"):
@@ -143,35 +142,35 @@ func offers() -> Array:
 
 func act(key: String, verb: String) -> String:
 	var part := _part_of(key)
-	if not part.is_empty() and _format != null:
+	if not part.is_empty() and _rows != null:
 		match verb:
 			"roll":
-				var spec := _format.part(part)
+				var spec := _rows.part(part)
 				var was := int(spec.get("seed", -1))
 				spec["seed"] = Roll.fresh()
 				while int(spec["seed"]) == was:
 					spec["seed"] = Roll.fresh()
-				return _format.set_part(part, spec)
+				return _rows.set_part(part, spec)
 			"own":
-				return _format.set_part(part, {})
+				return _rows.set_part(part, {})
 		return "nothing here does that"
 	var role := _role_of(key)
 	if role.is_empty():
 		return "nothing here does that"
-	if ROLE_PARTS.has(role) and _format != null and verb in ["roll", "own"]:
+	if ROLE_PARTS.has(role) and _rows != null and verb in ["roll", "own"]:
 		var part_of := String(ROLE_PARTS[role])
 		if verb == "roll":
-			var spec := _format.part(part_of)
+			var spec := _rows.part(part_of)
 			var was := int(spec.get("seed", -1))
 			spec["seed"] = Roll.fresh()
 			while int(spec["seed"]) == was:
 				spec["seed"] = Roll.fresh()
-			return _format.set_part(part_of, spec)
-		var undone := _format.set_part(part_of, {})
-		return undone if not undone.is_empty() else _format.choose(role, {})
+			return _rows.set_part(part_of, spec)
+		var undone := _rows.set_part(part_of, {})
+		return undone if not undone.is_empty() else _rows.choose(role, {})
 	match verb:
 		"own":
-			return _format.choose(role, {}) if _format != null else "nothing here takes it"
+			return _rows.choose(role, {}) if _rows != null else "nothing here takes it"
 	return "nothing here does that"
 
 
@@ -179,24 +178,21 @@ func set_field(key: String, field: String, value: Variant) -> String:
 	var part := _part_of(key)
 	if part.is_empty():
 		part = String(ROLE_PARTS.get(_role_of(key), ""))
-	if part.is_empty() or _format == null:
+	if part.is_empty() or _rows == null:
 		return "nothing here is tuned"
-	var spec := _format.part(part)
+	var spec := _rows.part(part)
 	if value == null:
 		spec.erase(field)
 	else:
 		spec[field] = value
-	return _format.set_part(part, spec)
+	return _rows.set_part(part, spec)
 
 
 func choices(key: String) -> PropSection:
-	if key == "part:desk" and _format != null:
+	if key == "part:desk" and _rows != null:
 		return DeskDraws.new(self)
 	var role := _role_of(key)
-	if _format == null or role.is_empty():
-		return null
-	return MakeShelf.new(role, DispatchSet.own_seed(role, _desk_seed()), library, func(choice: Dictionary) -> String: return _format.choose(role, choice),
-		func() -> Dictionary: return _choice(role))
+	return MakeShelf.of(role, DispatchSet.own_seed(role, _desk_seed()), library, _rows, func() -> Dictionary: return _choice(role))
 
 
 func prop_of(key: String) -> Dictionary:
@@ -211,13 +207,13 @@ func prop_of(key: String) -> Dictionary:
 
 
 func model_of(key: String) -> Dictionary:
-	if key == "part:roots" and _format != null:
-		var grown: Dictionary = await _roots_grown([_format.phones(), _desk_seed(), _format.wants(), _makes()])
+	if key == "part:roots" and _rows != null:
+		var grown: Dictionary = await _roots_grown([_rows.phones(), _desk_seed(), _rows.wants(), _makes()])
 		if grown.is_empty():
 			return {}
 		return {"node": grown["node"], "box": grown["size"], "size": PropStudio.size_text(grown["size"])}
-	if key == "part:desk" and _format != null:
-		var spec := _format.part("desk")
+	if key == "part:desk" and _rows != null:
+		var spec := _rows.part("desk")
 		var made: Dictionary = await desk_away(DispatchDesk.values_of(spec), _part_seed(spec))
 		if made.is_empty():
 			return {}
@@ -228,11 +224,11 @@ func model_of(key: String) -> Dictionary:
 	return await PropStudio.model(p["thing"], p["materials"], String(p["hash"]))
 
 
-## The desk's things whose make throws light - its lamp, its screens - each by its role ([DispatchMedium] reads their shares).
+## The desk's things whose make throws light - its lamp, its screens - each by its role ([DispatchFormat] reads their shares).
 ## Worked out again only when the desk's makes or number change (the Environment card asks every second; a kept make is read
 ## from the library).
 func lit() -> Array:
-	var key := "%d|%s|%s" % [_desk_seed(), str(_format.things() if _format != null else {}), str(_roles())]
+	var key := "%d|%s|%s" % [_desk_seed(), str(_rows.things() if _rows != null else {}), str(_roles())]
 	if key == _lit_key:
 		return _lit
 	var out: Array = []
@@ -249,7 +245,7 @@ func lit() -> Array:
 
 ## The desk's things that make a sound of their own: the receiver, its hiss and storms ([DispatchSounds]).
 func heard() -> Array:
-	return [{"key": "receiver", "name": String((PropMakes.ROLES["receiver"] as Dictionary)["label"])}] if _format != null else []
+	return [{"key": "receiver", "name": String((PropMakes.ROLES["receiver"] as Dictionary)["label"])}] if _rows != null else []
 
 
 ## A part's prop is said, kept, to be what the part is.
@@ -263,30 +259,20 @@ func versions_of() -> PropVersions:
 
 
 ## A part refined is played by the prop kept from it, every version of which the desk then follows - where the version used still
-## has the faces the desk shows its pictures on ([method PropMakes.fits]).
+## has the faces the desk shows its pictures on and all else it works ([method PropMakes.choose_kept]); one that lacks them leaves the
+## choice as it was, saying what.
 func refined(key: String, name: String) -> String:
 	var role := _role_of(key)
-	if _format == null or role.is_empty():
+	if _rows == null or role.is_empty():
 		return ""
-	var e := ThingLibrary.read(name)
-	if not e.is_empty() and not PropMakes.fits(role, e["thing"]):
-		return "the version used has no %s, so the desk's own plays it" % ", ".join(PackedStringArray((PropMakes.ROLES[role] as Dictionary)["faces"]))
-	if _choice(role) == PropMakes.chosen({"kept": name}):
-		return ""
-	return _format.choose(role, {"kept": name})
+	var r := PropMakes.choose_kept(role, name, _choice(role))
+	if not String(r["why"]).is_empty():
+		return "%s, so the desk's own plays it" % r["why"]
+	return _rows.choose(role, r["choice"]) if bool(r["changed"]) else ""
 
 
-func want_pictures(keys: Array) -> void:
-	library.pictures.want(_asked(keys))
-
-
-func prepare_pictures(keys: Array) -> void:
-	library.pictures.prepare(_asked(keys))
-
-
-func picture(key: String) -> Variant:
-	var p := prop_of(key)
-	return library.pictures.image(String(p["hash"])) if not p.is_empty() else null
+func pictures_from() -> Object:
+	return library.pictures
 
 
 ## The pictures being taken waited for: before what holds this section goes.
@@ -307,15 +293,15 @@ func _notification(what: int) -> void:
 
 ## The desk's and the roots' entries, as the block keeps them.
 func _part_rows() -> Array:
-	var desk := _format.part("desk")
+	var desk := _rows.part("desk")
 	var dv := DispatchDesk.values_of(desk)
 	var dseed := _part_seed(desk)
 	var h := part_hash(dv, dseed)
 	var desk_verbs: Array = [{"key": "choose", "label": "Choose…", "opens": true, "tip": "Pick another desk from many drawn, each pictured."},
 		{"key": "roll", "label": "Roll", "tip": "Another desk: every property you have not set drawn again."}]
-	var roots := _format.part("roots")
+	var roots := _rows.part("roots")
 	var rv := DispatchRoots.values_of(roots)
-	var grow := [_format.phones(), _desk_seed(), _format.wants(), _makes()]
+	var grow := [_rows.phones(), _desk_seed(), _rows.wants(), _makes()]
 	var root_verbs: Array = [{"key": "roll", "label": "Roll", "tip": "Other roots: grown anew, every property you have not set drawn again."}]
 	if not desk.is_empty():
 		desk_verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the desk the hollow has always had."})
@@ -384,10 +370,10 @@ func _roots_grown(grow: Array) -> Dictionary:
 	return {"node": _grown.duplicate(), "size": _grown_box}
 
 
-## The makes the note's desk is built with, as the medium reads them ([method DispatchMedium.makes_of]).
+## The makes the note's desk is built with, as the format reads them ([method DispatchFormat.makes_of]).
 func _makes() -> Dictionary:
-	return DispatchMedium.makes_of({"things": _format.things(), "desk": _format.part("desk"), "roots": _format.part("roots"),
-		"phones": _format.part("phones")})
+	return DispatchFormat.makes_of({"things": _rows.things(), "desk": _rows.part("desk"), "roots": _rows.part("roots"),
+		"phones": _rows.part("phones")})
 
 
 ## What the roots grown round a desk of [param grow] (`[labels, seed, wants, makes]`, [method roots_away]) are, as a short hash: their
@@ -397,7 +383,7 @@ static func roots_hash(grow: Array) -> String:
 
 
 ## The roots of the desk built from [param labels] (the phones), [param seed], [param wants] and [param makes], grown on a worker as
-## the medium grows them (round the set, which is then let go), the desk standing with them for scale: `{node, size}` (the roots' box).
+## the format grows them (round the set, which is then let go), the desk standing with them for scale: `{node, size}` (the roots' box).
 static func roots_away(labels: PackedStringArray, seed: int, wants: Dictionary, makes: Dictionary) -> Dictionary:
 	var out := [{}]
 	var task := WorkerThreadPool.add_task(func() -> void: out[0] = _roots_made(labels, seed, wants, makes), false, "the roots pictured")
@@ -470,7 +456,7 @@ class DeskDraws extends PropSection:
 		return out
 
 	func offers() -> Array:
-		var now := owner._format.part("desk") if owner._format != null else {}
+		var now := owner._rows.part("desk") if owner._rows != null else {}
 		var out: Array = []
 		for sd in _seeds():
 			var spec := {} if int(sd) < 0 else {"seed": int(sd)}
@@ -499,10 +485,10 @@ class DeskDraws extends PropSection:
 		return {"label": "Use", "verb": "Use", "tip": "Use it as the desk."}
 
 	func add(key: String) -> String:
-		if not key.begins_with("desk:") or owner._format == null:
+		if not key.begins_with("desk:") or owner._rows == null:
 			return "there is no such desk"
 		var sd := int(key.substr(5))
-		return owner._format.set_part("desk", {} if sd < 0 else {"seed": sd})
+		return owner._rows.set_part("desk", {} if sd < 0 else {"seed": sd})
 
 
 # --- the roles -----------------------------------------------------------------------------------------------------------
@@ -511,7 +497,7 @@ class DeskDraws extends PropSection:
 ## on the shelf.
 func _roles() -> Array:
 	var out: Array = []
-	var wants := _format.wants() if _format != null else {"clock": true, "tablet": true}
+	var wants := _rows.wants() if _rows != null else {"clock": true, "tablet": true}
 	for role in DispatchSet.MAKE_SALTS:
 		if String(role) in ["clock", "tablet"] and not wants.has(role):
 			continue
@@ -532,32 +518,16 @@ static func own_seed(role: String, seed: int) -> int:
 
 
 func _choice(role: String) -> Dictionary:
-	var c: Variant = _format.things().get(role, {}) if _format != null else {}
+	var c: Variant = _rows.things().get(role, {}) if _rows != null else {}
 	return c if PropMakes.valid(c) else {}
 
 
 func _desk_seed() -> int:
-	return _format.desk_seed() if _format != null else 1
+	return _rows.desk_seed() if _rows != null else 1
 
 
 ## Role [param role]'s make for [param choice] on the desk of [param seed] as written, worked out once (a kept one each time it
 ## is asked: the library may have changed it): `[hash, thing, materials]`.
 func _spec(role: String, choice: Dictionary, seed: int) -> Array:
-	var key := "%s|%s|%d" % [role, MakeShelf.key_of(choice), seed]
-	if choice.has("kept"):
-		_specs.erase(key)
-	if not _specs.has(key):
-		var sp := PropMakes.spec(role, choice, DispatchSet.own_seed(role, seed))
-		var thing: Dictionary = sp.get("thing", {})
-		var mats: Dictionary = sp.get("materials", {})
-		_specs[key] = [ThingLibrary.hash_of(thing, mats) if not thing.is_empty() else "", thing, mats]
-	return _specs[key]
-
-
-func _asked(keys: Array) -> Array:
-	var out: Array = []
-	for k in keys:
-		var p := prop_of(String(k))
-		if not p.is_empty():
-			out.append([String(p["hash"]), p["thing"], p["materials"]])
-	return out
+	return made_once("%s|%s|%d" % [role, MakeShelf.key_of(choice), seed],
+		func() -> Array: return PropMakes.written(PropMakes.spec(role, choice, DispatchSet.own_seed(role, seed))), choice.has("kept"))

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Components
 
-## Components - the parts a note is made of (next/notes.md, "A component"). One registry shaped like [Medium]'s: each
+## Components - the parts a note is made of (next/notes.md, "A component"). One registry shaped like [Format]'s: each
 ## entry says what the component is, what it needs and gives, the components it brings with it, the room it takes in a
 ## A note is what its components make it: one kind of new note (its words only), and "+" attaches the rest ([method
 ## attach_menu]). What a note can do, which panel runs it ([method workspace_of]) and what it may take next are read
@@ -35,7 +35,7 @@ const FAMILIES := {
 	&"voice": {"label": "Voice", "hue": 172.0},
 	&"sound": {"label": "Sound", "hue": 212.0},
 	&"picture": {"label": "Picture", "hue": 32.0},
-	&"medium": {"label": "Medium", "hue": 128.0},
+	&"format": {"label": "Format", "hue": 128.0},
 	&"camera": {"label": "Camera", "hue": 56.0},
 	&"environment": {"label": "Environment", "hue": 245.0},
 	&"look": {"label": "Look", "hue": 322.0},
@@ -47,7 +47,7 @@ const SLOTS := {
 	"clock": {"label": "clock",
 		"blurb": "What the show is timed by, and how long it is: a sound (a song from a file, or composed), a voice reading the text, or a clip."},
 	"presentation": {"label": "presentation",
-		"blurb": "What the show is seen in: the Medium and the format it names, a card table, an actor's room, or a clip's own frame."},
+		"blurb": "What the show is seen in: the Format card and the format it names, a card table, an actor's room, or a clip's own frame."},
 }
 
 ## The workspaces: the panels that run a note. Most components are a card on whichever panel is up; a few are an
@@ -55,7 +55,7 @@ const SLOTS := {
 ## section, and `mode` the name its Script card works in (the rows it shows, what its words are called, the marks it
 ## offers: [ScriptWriter], [ScriptMarks] `modes`), the section's where the row names none ([method script_mode]).
 ## The two a [ReadingPanel] runs say the rest of that panel too, so nothing extends it: `hosts` (which of a note's
-## component cards it can show; a table show's Medium offers only Table's formats, [method Medium.offered]) and `classic` (what a
+## component cards it can show; a table show's Format offers only Table's formats, [method Format.offered]) and `classic` (what a
 ## panel started without a note - the command line, a gate - is made of). No line of help stands under a panel's title
 ## row: what a card is for is said on hover ([method card_blurb]).
 const WORKSPACES := {
@@ -63,13 +63,13 @@ const WORKSPACES := {
 		"blurb": "The note's own panel: its words, and a card for each thing attached."},
 	"reading": {"label": "Reading", "section": "generative",
 		"blurb": "A voice reads the note: the cast, each speaker's delivery and room, the stream.",
-		"hosts": ["direction", "voice", "voice_training", "sound", "medium", "camera", "environment", "illustrations", "actor", "look", "bookends"],
-		"classic": ["text", "voice", "medium", "illustrations", "look", "bookends"]},
+		"hosts": ["direction", "voice", "voice_training", "sound", "format", "camera", "environment", "illustrations", "actor", "look", "bookends"],
+		"classic": ["text", "voice", "format", "illustrations", "look", "bookends"]},
 	# (its settings keep the section they had as Cards, or the workspace would forget them)
 	"table": {"label": "Table", "section": "cards", "mode": "table",
 		"blurb": "A show at a table: the episodes agents make from the note's brief, and the voice that reads them.",
 		# (the Pictures card comes with a show at a table, so it is left out here)
-		"hosts": ["table", "direction", "voice", "voice_training", "sound", "medium", "camera", "environment", "illustrations", "look", "bookends"],
+		"hosts": ["table", "direction", "voice", "voice_training", "sound", "format", "camera", "environment", "illustrations", "look", "bookends"],
 		"classic": ["text", "table", "voice", "look", "bookends"]},
 	"clip": {"label": "Masking", "section": "",
 		"blurb": "A clip's editor: its markers, tracks, effects and timeline."},
@@ -109,20 +109,20 @@ const REGISTRY := {
 		"marks": [], "block": "voice_training", "card": "voice_training",
 		"script": "res://src/likeness/voice_training_card.gd"},
 	# What the note is shown in, one card: a format picked on it - the seeded show, full frame, a comic, a novel, a
-	# notebook, a tablet, a letter, a dispatch desk ([constant Medium.REGISTRY]) - with the rows the format uses
-	# ([MediumCard]).
-	"medium": {"label": "Medium", "family": &"medium",
+	# notebook, a tablet, a letter, a dispatch desk ([constant Format.REGISTRY]) - with the rows the format uses
+	# ([FormatCard]).
+	"format": {"label": "Format", "family": &"format",
 		"blurb": "What the note is shown in - Auto (the seeded show), full frame, a comic, a novel, a notebook, a tablet, a letter or a dispatch desk; a table show at its table or a desk - and that format's settings.",
 		"needs": ["picture"], "provides": ["places"], "requires": ["scenes"], "slots": ["presentation"], "workspace": "",
-		"capabilities": ["forward_plus"], "marks": ["typography", "tablet", "letter", "dispatch"], "block": "medium", "card": "medium",
-		"script": "res://src/show/medium_card.gd"},
+		"capabilities": ["forward_plus"], "marks": ["typography", "tablet", "letter", "dispatch"], "block": "format", "card": "format",
+		"script": "res://src/show/format_card.gd"},
 	# The note's pictures, one card: whatever presents the note, its pictures are painted, stepped between or imported
-	# here; which marks are pictures is the format's to say (Medium.pictures_of). It comes with the Medium, standing
+	# here; which marks are pictures is the format's to say (Format.pictures_of). It comes with the Format, standing
 	# while its format shows pictures, and with a show whose agents paint pictures of their own
 	# (EpisodeFeed.made_pictures), and is never attached by itself.
 	"illustrations": {"label": "Pictures", "family": &"picture",
 		"blurb": "The note's pictures: painted by an agent from the image marks in its words, imported from a file, or made by a show's agents for its episode.",
-		"needs": ["text"], "provides": ["picture"], "requires": [], "comes_with": ["medium", "table"],
+		"needs": ["text"], "provides": ["picture"], "requires": [], "comes_with": ["format", "table"],
 		"slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": ["pictures"], "block": "illustrations", "card": "pictures",
 		"script": "res://src/show/pictures_card.gd"},
@@ -134,7 +134,7 @@ const REGISTRY := {
 		"capabilities": ["forward_plus"], "marks": [], "block": "camera", "card": "camera",
 		"script": "res://src/show/camera_card.gd"},
 	# What is round the scene the note is shown in (next/environment.md): its light, shafts through its haze, what drifts in its air,
-	# what is heard round it and how strongly each lit thing in it shines - read by the scene its Medium's format shows
+	# what is heard round it and how strongly each lit thing in it shines - read by the scene its Format's format shows
 	"environment": {"label": "Environment", "family": &"environment",
 		"blurb": "What is round the scene: its light (lamplight, candlelight, daylight, dusk, moonlight, none) and how bright, shafts of light through the haze, what drifts in the air, what is heard, and how strongly each lamp, screen or candle shines.",
 		"needs": ["places"], "provides": [], "requires": [], "slots": [], "workspace": "",
@@ -159,13 +159,13 @@ const REGISTRY := {
 		"script": "res://src/show/bookends_card.gd"},
 	# Its card is the episode: the show's knobs, its agents and every step they make. It hands the reading what is read
 	# (the episode's script), where it is heard (the table's sound) and how it goes out (the episode's title and upload
-	# notes). It brings a Medium, whose formats are Table's (the table, the desk - an episode keeps the one it was made
+	# notes). It brings a Format, whose formats are Table's (the table, the desk - an episode keeps the one it was made
 	# for), the Environment, which lists what the episode's table is heard with and what lasts in its air, the Camera,
 	# which lists the cameras the table sees through, and the Sound, which lists the sounds the show makes (a studio's acts). `heading` is the card's title where it is not the label; the tips are
 	# what the bookends hold at a table.
 	"table": {"label": "Table", "family": &"producer",
 		"blurb": "Agents plan, build, paint and write a show's episodes, one beat at a time, and a voice reads them - at a table, a desk or the studio. The note's words are the brief they all work from.",
-		"needs": ["text"], "provides": ["text", "picture", "moments", "episode"], "requires": ["voice", "medium", "environment", "camera", "sound"],
+		"needs": ["text"], "provides": ["text", "picture", "moments", "episode"], "requires": ["voice", "format", "environment", "camera", "sound"],
 		"slots": [], "workspace": "table", "starter": "res://rules/table/starter.md",
 		"capabilities": ["forward_plus", "subprocess", "agent:writer", "agent:painter"], "marks": [],
 		"block": "table", "card": "episode", "heading": "Episode",
@@ -245,7 +245,7 @@ static func workspace_of(attached: Array) -> String:
 
 
 ## The blocks attaching the component [param key] to a note adds: its own marker (`voice:` for a Voice), or {} for one
-## not attached by itself (the scenes with the Medium, a clip's masks) or that is the note (its text). A block only
+## not attached by itself (the scenes with the Format, a clip's masks) or that is the note (its text). A block only
 ## says the component is there; every setting is written by its card the first time it changes, since an empty block
 ## is not "the defaults" to every card.
 static func attach_blocks(key: String) -> Dictionary:
@@ -265,11 +265,11 @@ static func attach_blocks(key: String) -> Dictionary:
 			return {"sound": {"source": "composed"}}
 		"clip":
 			return {"clip": {"path": ""}}
-		# A medium starts as the seeded show; its card picks another format. Its pictures start with a look of their own -
+		# A format starts as the seeded show; its card picks another format. Its pictures start with a look of their own -
 		# no style, no references (an empty block is that look, [method Illustrations.set_look]) - never the look of the
 		# note shown last, which the picture library still holds.
-		"medium":
-			return {"medium": {"format": "auto"}, "illustrations": {}}
+		"format":
+			return {"format": {"use": "auto"}, "illustrations": {}}
 		"look":
 			return {"look": {}}
 		"bookends":
@@ -285,7 +285,7 @@ static func attach_blocks(key: String) -> Dictionary:
 
 
 ## The blocks that are [param key]'s in a note: its own (and its old name's), and those of what only comes with it (the
-## Medium's illustrations). What a panel showing the component keeps, and what the note loses when it is detached.
+## Format's illustrations). What a panel showing the component keeps, and what the note loses when it is detached.
 static func blocks_of(key: String) -> Array:
 	var out: Array = attach_blocks(key).keys()
 	var own := String((REGISTRY.get(key, {}) as Dictionary).get("block", ""))
@@ -323,7 +323,7 @@ static func title_of(key: String) -> String:
 
 ## Which components a note has, read off its blocks: the text always, and each component whose block it carries. A
 ## part that comes with another, carried with none of them, has the first (a chapter keeping `illustrations:` and no
-## `medium:` is still shown with its pictures).
+## `format:` is still shown with its pictures).
 static func attached_of(blocks: Dictionary, words := "") -> Array:
 	var out: Array = ["text"]
 	for k in REGISTRY:
@@ -364,31 +364,31 @@ static func _old_block_of(block: String, blocks: Dictionary) -> bool:
 	return OLD_BLOCKS.has(block) and not blocks.has(block) and blocks.get(OLD_BLOCKS[block]) is Dictionary
 
 
-## The Medium's one block from a note's blocks written before it (remove with [code]main._adopt_old_media[/code]): a
-## Picture's `picture:` (its `medium:` the format), a Letter's `letter:` or a Dispatch desk's `dispatch:` becomes one
-## `medium:`, standing where the first of them stood. [param blocks] itself where none of them is there, or `medium:`
+## The Format card's one block from a note's blocks written before it (remove with [code]main._adopt_old_media[/code]): a
+## Picture's `picture:` (its `format:` the format), a Letter's `letter:` or a Dispatch desk's `dispatch:` becomes one
+## `format:`, standing where the first of them stood. [param blocks] itself where none of them is there, or `format:`
 ## already is.
-static func adopted_medium(blocks: Dictionary) -> Dictionary:
-	if blocks.has("medium"):
+static func adopted_format(blocks: Dictionary) -> Dictionary:
+	if blocks.has("format"):
 		return blocks
 	var med := {}
 	for own in ["letter", "dispatch"]:
 		if med.is_empty() and blocks.get(own) is Dictionary:
-			med = {"format": own}
+			med = {"use": own}
 			med.merge(blocks[own] as Dictionary)
 	if med.is_empty() and blocks.get("picture") is Dictionary:
 		var pic: Dictionary = blocks["picture"]
-		med = {"format": String(pic.get("medium", "auto"))}
+		med = {"use": String(pic.get("format", "auto"))}
 		for k in pic:
-			if k != "medium":
+			if k != "format":
 				med[k] = pic[k]
 	if med.is_empty():
 		return blocks
 	var out := {}
 	for k in blocks:
 		if k in ["picture", "letter", "dispatch"]:
-			if not out.has("medium"):
-				out["medium"] = med
+			if not out.has("format"):
+				out["format"] = med
 		else:
 			out[k] = blocks[k]
 	return out
@@ -563,11 +563,11 @@ static func _menu_item(menu: PopupMenu, k: String, attached: Array) -> void:
 
 ## What attaching each need's provider looks like, for [method needs_note].
 const NEED_HINTS := {"text": "text", "audio": "a sound or a voice", "reading": "a voice",
-	"picture": "a Medium", "places": "a Medium", "moments": "a sound or a voice"}
+	"picture": "a Format", "places": "a Format", "moments": "a sound or a voice"}
 
 
 ## The needs [param key] brings that nothing in [param attached] provides, as a sentence for the "+"
-## menu ("Needs a Medium - attach it first."), or "" when everything it needs is there.
+## menu ("Needs a Format - attach it first."), or "" when everything it needs is there.
 static func needs_note(key: String, attached: Array) -> String:
 	var have: Array = []
 	for c in with_required(attached + [key]):

@@ -11,12 +11,12 @@ extends Node
 ## Controls: a solid thing named as a stock's container holds nothing; a tub moved whole is refused; a passage far too short for what
 ## it stands over gets a silence; a table with no `assembly` has none and an `assemble` track on it is refused.
 ##
-## A boot probe (the medium reaches the Director); no GPU - what is checked is where things are, never pixels.
+## A boot probe (the format reaches the Director); no GPU - what is checked is where things are, never pixels.
 
 const DIR := "user://assembly_table_check"
 const Look := preload("res://tests/table/assembly_look_probe.gd")
 
-var medium: TableMedium
+var format: TableFormat
 var subs: Subtitles
 var _fails := 0
 
@@ -38,13 +38,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	medium = Medium.make("table") as TableMedium
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	format = Format.make("table") as TableFormat
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	_stands()
 	_scheduled()
 	_said()
@@ -78,11 +78,11 @@ func _build(table: Dictionary, acts: Dictionary, said: Dictionary) -> void:
 	var script := CardReading.compose(passages)
 	subs.words = Look.timeline(CardReading.parse(script), Director.intro_hold)
 	subs.document = {"source": script, "title": "Bricks Check", "table": {"show": "assembly-table-check", "seed": 41, "dir": DIR, "plan": plan, "cards": []}}
-	medium._key = ""
-	medium._ensure_doc()
-	medium._follow.extend(subs.words)
-	medium._sched = medium._follow.place(medium._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableMedium.LEAD, TableMedium.TAIL)
-	medium._work.schedule(medium._sched, medium._plan.parse, medium._follow.said0, medium._follow.said1, medium._est, 0.0)
+	format._key = ""
+	format._ensure_doc()
+	format._follow.extend(subs.words)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 
 
 const SAID := {
@@ -95,7 +95,7 @@ const SAID := {
 
 func _stands() -> void:
 	_build(Look._table(), Look._acts(), SAID)
-	var w: TableWork = medium._work
+	var w: TableWork = format._work
 	_ok(w.assembly != null, "a table with an `assembly` has one")
 	if w.assembly == null:
 		return
@@ -129,15 +129,15 @@ func _stands() -> void:
 	_ok(out == 0, "nothing in the tub lies through its walls: %d of %d" % [out, in_tub])
 	_ok(over == 0, "nothing stands far over its rim: %d" % over)
 	# nothing else may stand on the plate or a pile
-	var keep: Array = medium._things_part.off_limits()
-	var at := TableAssembly.base_center(w.assembly_spec, medium._plan)
+	var keep: Array = format._things_part.off_limits()
+	var at := TableAssembly.base_center(w.assembly_spec, format._plan)
 	_ok(keep.any(func(r: Rect2) -> bool: return r.has_point(at)), "the plate keeps its room on the table")
 	_ok(keep.any(func(r: Rect2) -> bool: return r.has_point(Vector2(0.34, -0.08 + Tables.ORIGIN.y))), "a pile keeps its room")
 	_ok(not w.notes.has("the stock"), "nothing to say of its stocks: %s" % str(w.notes))
 
 
 func _scheduled() -> void:
-	var w: TableWork = medium._work
+	var w: TableWork = format._work
 	if w.assembly == null:
 		return
 	var lg: Assembly = w.assembly.log
@@ -152,12 +152,12 @@ func _scheduled() -> void:
 	_ok(absf(first_word - Director.intro_hold - Openings.SETTLE) < 1.0, "the first word is said as the video opens, its opening silence moved on: %.1f, the opening %.1f and its settle" % [first_word, Director.intro_hold])
 	_ok(float((times["first-look"] as Array)[0]) <= first_word + 0.5, "and the first act has begun by then: %.1f" % float((times["first-look"] as Array)[0]))
 	# ...and what was cued at a word waits for its word, in a silence or not
-	var si: int = (medium._plan.parse["cues"] as Array).filter(func(c: Dictionary) -> bool: return String(c["name"]) == "start-wall")[0]["si"]
+	var si: int = (format._plan.parse["cues"] as Array).filter(func(c: Dictionary) -> bool: return String(c["name"]) == "start-wall")[0]["si"]
 	_ok(absf(float((times["start-wall"] as Array)[0]) - float((words[si] as Dictionary)["t0"])) < 0.6 or float((times["start-wall"] as Array)[0]) >= float((words[si] as Dictionary)["t0"]) - 0.1, "an act cued at a word begins at it")
 	# a beat's last silence is its own
 	var more_end := float((times["more"] as Array)[1])
 	# ...`more` is beat 2's, and beat 3's mark comes after the last word of beat 2's passage
-	var next_mark: int = int((medium._plan.parse["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "work" and int(a["card"]) == 3)[0]["after"])
+	var next_mark: int = int((format._plan.parse["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "work" and int(a["card"]) == 3)[0]["after"])
 	var ended_at := float((words[next_mark - 1] as Dictionary)["t1"])
 	_ok(more_end > ended_at + 4.0, "the work goes on through a silence its words end on: to %.1f, the last word %.1f" % [more_end, ended_at])
 	# the steps are in order, and each of an act within its time
@@ -175,13 +175,13 @@ func _scheduled() -> void:
 	# a tub moved whole is refused: what is in it would be left in the air
 	var raw := Look._acts().duplicate(true)
 	(raw["acts"] as Array).append({"name": "shift-tub", "beat": 1, "about": "x", "length": 3, "tracks": [{"thing": "toy tub", "law": "carry", "to": [10, 0, 10]}]})
-	medium.rework(raw)
+	format.rework(raw)
 	_ok(Array(w.notes).any(func(n: String) -> bool: return n.contains("toy tub") and n.contains("stays")), "control: what holds a stock stays where it stands: %s" % str(w.notes))
 	_build(Look._table(), Look._acts(), SAID)
 
 
 func _said() -> void:
-	var w: TableWork = medium._work
+	var w: TableWork = format._work
 	if w.assembly == null:
 		return
 	var parts := w.parts_report()
@@ -195,7 +195,7 @@ func _said() -> void:
 	_ok(not said.contains("Nothing in it moves"), "...and never that nothing moves")
 	var raw := Look._acts().duplicate(true)
 	((((raw["acts"] as Array)[1] as Dictionary)["tracks"] as Array)[0] as Dictionary)["ops"].append({"do": "put", "part": "brick 2x4 tan", "at": [40, 40]})
-	medium.rework(raw)
+	format.rework(raw)
 	w.rehearsed()
 	var refused := String(w.check("start-wall")["text"])
 	_ok(refused.contains("COULD NOT") and refused.contains("[40, 40]"), "control: `act` says what could not be done: %s" % refused.left(300))
@@ -213,7 +213,7 @@ func _heard() -> void:
 	((table["assembly"] as Dictionary)["stock"] as Array)[0] = {"name": "the tub", "thing": "toy tub", "fill": 0.85, "count": 30}
 	((table["assembly"] as Dictionary)["stock"] as Array)[1] = {"name": "the pile", "at": [34, -8], "radius": 11, "count": 30, "colors": {"tan": 3, "white": 2, "red": 1}}
 	_build(table, small, {"say:intro": "<!-- act: a-dig --> So. A long day and nothing much to show for it."})
-	var w: TableWork = medium._work
+	var w: TableWork = format._work
 	var at_stand := w.assembly.tick
 	var lg: Assembly = w.assembly.log
 	_ok(w.assembly.track == null, "standing, a table has made no record: a preview never does")
@@ -261,7 +261,7 @@ func _live() -> void:
 		ops.append({"do": "dig", "in": "the pile", "seconds": 3.0})
 		ops.append({"do": "put", "part": "brick 2x4 red", "at": [2 + i * 4, 2], "from": "the pile"})
 	_build(table, {"acts": [{"name": "a-long-one", "beat": "intro", "about": "x", "length": "under", "tracks": [{"law": "assemble", "ops": ops}]}]}, {"say:intro": "<!-- act: a-long-one --> So. A long day and nothing much to show for it."})
-	var w: TableWork = medium._work
+	var w: TableWork = format._work
 	var lg: Assembly = w.assembly.log
 	var first := w.assembly.behind(0.0)
 	_ok(first, "at first the show waits for the record it has just begun")
@@ -303,7 +303,7 @@ func _rendered_peak(sounds: WorkSounds, t0: float, t1: float) -> float:
 ## An hour of it: nothing here is the bake's, so its frames come to nothing, and a frame of the assembly costs what moves. Measured by
 ## the frames a bake keeps, never by a clock.
 func _long_show() -> void:
-	var w: TableWork = medium._work
+	var w: TableWork = format._work
 	if w.assembly == null or w.physics == null:
 		return
 	var lg: Assembly = w.assembly.log
@@ -316,7 +316,7 @@ func _long_show() -> void:
 
 ## The prompts, whole, with a show that builds and goes quiet: every name filled in.
 func _prompts() -> void:
-	var w: TableWork = medium._work
+	var w: TableWork = format._work
 	Rules.clear()
 	var plan := {"look": {"candles": 0, "palette": ["#3a2a20"], "light": {"kind": "a lamp", "color": "#ffe2bd", "warmth": "warm"}, "surface": "oak", "setting": "a room"},
 		"spread": {"positions": [{"name": "one", "asks": "x", "work": "a wall"}]}, "staging": {"source": "none"}, "assembly": true, "quiet": 0.5,
@@ -367,7 +367,7 @@ func _no_hollow() -> void:
 	var a: Dictionary = t["assembly"]
 	(a["stock"] as Array).append({"name": "the block", "thing": "solid block"})
 	_build(t, Look._acts(), SAID)
-	var w: TableWork = medium._work
+	var w: TableWork = format._work
 	_ok(w.assembly != null and not (w.assembly.log.world["heaps"] as Dictionary).has("the block"), "control: a solid thing holds nothing")
 	_ok(Array(w.notes).any(func(n: String) -> bool: return n.contains("the block")), "...and it is said: %s" % str(w.notes))
 	var named: Array = (w.assembly.spec["stock"] as Array).map(func(q: Dictionary) -> String: return String(q["name"]))
@@ -378,7 +378,7 @@ func _no_assembly() -> void:
 	var t := Look._table().duplicate(true)
 	t.erase("assembly")
 	_build(t, Look._acts(), SAID)
-	var w: TableWork = medium._work
+	var w: TableWork = format._work
 	_ok(w.assembly == null, "control: a table with no `assembly` has none")
 	_ok(w.acts.is_empty(), "...and an act of it is refused")
 	_ok(Array(w.notes).any(func(n: String) -> bool: return n.contains("no `assembly`")), "...and says so: %s" % str(w.notes))

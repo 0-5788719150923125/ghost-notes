@@ -5,7 +5,7 @@ class_name PopupStudio
 ## (the reading's document - its words, its design, its desk and its light) in a viewport of its own, open on the scene's spread
 ## with nothing moving, and taken from the views asked: as the show sees it (`front`, its wide camera), from straight above
 ## (`above`: where every foot stands) and from its right side (`side`: what stands upright, what leans, what is in front of
-## what). The book's own medium draws it ([PopupMedium]), so what is seen is what plays.
+## what). The book's own format draws it ([PopupFormat]), so what is seen is what plays.
 ##
 ## One at a time; nothing is drawn where this session can take no pictures ([method PropStudio.can_see]).
 
@@ -29,7 +29,7 @@ static func look(doc: Dictionary, scene: int, views: Array) -> Array:
 	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	tree.root.add_child(vp)
-	var med := PopupMedium.new()
+	var med := PopupFormat.new()
 	med.feed = StudioFeed.new()
 	med.mount(vp)
 	# by path at the moment it is wanted: the subtitles read the show's clock, which a bare gate has none of
@@ -61,8 +61,8 @@ static func look(doc: Dictionary, scene: int, views: Array) -> Array:
 
 
 ## The camera of [param med] put where view [param view] looks from (the book's middle, in the world).
-static func _aim(med: PopupMedium, view: String) -> void:
-	var w := PopupMedium.BOOK_M
+static func _aim(med: PopupFormat, view: String) -> void:
+	var w := PopupFormat.BOOK_M
 	var mid := med._book.position + Vector3(0.0, 0.05, -0.1) * w
 	var cam: Camera3D = med._cam
 	if view == "above":

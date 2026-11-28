@@ -48,7 +48,7 @@ framework can keep what is between acts at rest. The model was not what failed.
   again), then baked from wherever the plans part - from the show's start whenever an act moved something new.
 - **The live viewer:** a playing frame cost 24-32 ms of the app's thread, so the stage governor dropped the picture
   to one frame in six. Paused, the same table drew in 6-7 ms. `TableWork.tick` posed all 282 parts every frame,
-  changed or not: 14.2 ms of a 16.7 ms medium frame.
+  changed or not: 14.2 ms of a 16.7 ms format frame.
 
 ## What was built
 
@@ -61,7 +61,7 @@ framework can keep what is between acts at rest. The model was not what failed.
 | A call that moved something new | 95 s, 126 s (baked from 0) | 36 s, 46 s |
 | A call rewriting one act | 15-30 s | 3-7 s |
 | `physics_check` | 280 s | 100 s |
-| A live table frame's CPU (medium, during the stir) | 16.7 ms | 6.6 ms |
+| A live table frame's CPU (format, during the stir) | 16.7 ms | 6.6 ms |
 | ...of it, the parts posed | 10.0 ms | 2.2 ms |
 | ...of it, the grains drawn | 2.7 ms | 1.2 ms |
 
@@ -74,7 +74,7 @@ it moving (`RigidParts._stirred`). Not woken by whatever comes near: the table w
 hollows are reckoned as insides (40 at most) is the table's too - what holds something, then a thing's parts, then
 whole things, ties by index (`_make_liquids`).
 
-### 2. One table for the puppeteer's whole session (`TablePreview._stand`, `TableMedium.rework`, `TableWork.rebind`, `TablePhysics.rebind`)
+### 2. One table for the puppeteer's whole session (`TablePreview._stand`, `TableFormat.rework`, `TableWork.rebind`, `TablePhysics.rebind`)
 
 The table is stood once; each later `act` binds the new draft to it, and the bake goes back only as far as the draft
 changes - by an act's name (indexes shift as acts are inserted), its time and what it does (`_changed_from` compares
@@ -163,7 +163,7 @@ it, both again), `_warmed_first`, `_frame_names_bodies`.
 
 - **A scrub is a seek.** A scrub used to start the reading again from a sentence, timed from 0, and the table, its
   acts and its bake were made again (153 s before a frame). Now a scrub in the same episode is a seek
-  (`TableMedium._seek_to`, `ReadingFollower.seek`): the table keeps the clock of the reading it was made for, the new
+  (`TableFormat._seek_to`, `ReadingFollower.seek`): the table keeps the clock of the reading it was made for, the new
   reading's words come on it where they were heard before (`offset`), every word heard keeps its time, so the plan
   stands and what was baked is looked up. A new table only for another episode or acts blocked again (`_as_built`).
   Scrubbing back 60 s waits 0.0 s.

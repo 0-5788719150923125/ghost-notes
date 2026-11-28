@@ -15,7 +15,7 @@ extends Node
 ## - The color is the note's own: it keeps it as components come and go; notes made of the same
 ##   things are many colors, two of one name in two folders among them (control: one note's path, many times, is one color);
 ##   a note of words alone is the paper's gray.
-## - The search: a word of the title, of the words, a component's name or its Medium's format finds its notes; two words find only
+## - The search: a word of the title, of the words, a component's name or its Format's format finds its notes; two words find only
 ##   the notes with both; a word no note has leaves none and says so; Escape brings every note back; Enter
 ##   opens the first note left. A tap opens a note and a drag does not (control: the same press, released
 ##   40 px away). The x asks to delete. A note made after the grid is up appears at its next look.
@@ -59,7 +59,7 @@ func _make_notes() -> Dictionary:
 	return {
 		"plain": NoteStore.create("Groceries", "Milk, eggs, and the good bread.\n"),
 		"letter": NoteStore.create("Dear Pen", "# To Pen\n\n<!-- sketch: a tree of dots -->I write to you **tonight** from the porch.\n",
-			{"medium": {"format": "letter"}, "voice": {}, "youtube": {}}),
+			{"format": {"format": "letter"}, "voice": {}, "youtube": {}}),
 		"table": NoteStore.create("The Quiet Crucible", "# The Quiet Crucible\n\nGrind the salts, then read the cards.\n",
 			{"table": {}, "voice": {}}),
 		"actor": NoteStore.create("Primes Go On", "Show there is no largest prime.\n", {"actor": {}, "voice": {}}),
@@ -117,7 +117,7 @@ func _check_tiles(notes: Dictionary) -> void:
 		"a heading that only says the title again is left out (%s)" % JSON.stringify(table._words.text if table != null else ""))
 	_ok(words.begins_with("To Pen"), "THE CONTROL: a heading that says something else stays")
 	var chips := letter._chips.get_children().map(func(c: Node) -> String: return (c as Label).text) if letter != null else []
-	_ok(chips == ["Voice", "Medium", "Upload"], "a chip for each component, in the order their cards stand (%s)" % str(chips))
+	_ok(chips == ["Voice", "Format", "Upload"], "a chip for each component, in the order their cards stand (%s)" % str(chips))
 	var plain := g.tile_of(notes["plain"])
 	_ok(plain != null and plain._chips.get_child_count() == 0, "a note of words alone has no chips")
 	_ok(plain != null and plain.color == Card.PAPER and letter.color != Card.PAPER, "...and is the paper's gray, where the letter is not")
@@ -127,12 +127,12 @@ func _check_tiles(notes: Dictionary) -> void:
 
 func _check_colors() -> void:
 	print("-- the color is the note's own")
-	var letter := NoteTile.color_of("notes/dear-friend.md", ["text", "medium", "voice"])
-	_ok(letter == NoteTile.color_of("notes/dear-friend.md", ["text", "table", "voice", "medium", "youtube"]),
+	var letter := NoteTile.color_of("notes/dear-friend.md", ["text", "format", "voice"])
+	_ok(letter == NoteTile.color_of("notes/dear-friend.md", ["text", "table", "voice", "format", "youtube"]),
 		"a note keeps its color as components come and go")
-	_ok(letter != NoteTile.color_of("elsewhere/books/dear-friend.md", ["text", "medium", "voice"]),
+	_ok(letter != NoteTile.color_of("elsewhere/books/dear-friend.md", ["text", "format", "voice"]),
 		"two notes of one name in two folders are two colors")
-	var same := ["text", "table", "voice", "medium"]
+	var same := ["text", "table", "voice", "format"]
 	var names := ["algebra", "binary", "circles", "dice", "euler", "fractions", "graphs", "halving", "induction", "jumps",
 		"knots", "limits"]
 	var hues := {}
@@ -156,7 +156,7 @@ func _check_search(notes: Dictionary) -> void:
 	print("-- the search")
 	var g := await _grid(1920.0)
 	var cases := [["dear", [notes["letter"]], "a word of the title"], ["porch", [notes["letter"]], "a word of its words"],
-		["actor", [notes["actor"]], "a component's name"], ["letter", [notes["letter"]], "the format its Medium names"], ["voice", [notes["letter"], notes["table"], notes["actor"]], "a component every reading has"],
+		["actor", [notes["actor"]], "a component's name"], ["letter", [notes["letter"]], "the format its Format names"], ["voice", [notes["letter"], notes["table"], notes["actor"]], "a component every reading has"],
 		["voice cards", [notes["table"]], "two words: only the notes with both"]]
 	for c in cases:
 		g.search.text = String(c[0])

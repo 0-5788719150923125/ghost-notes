@@ -1,11 +1,11 @@
-extends Medium
-class_name DispatchMedium
+extends Format
+class_name DispatchFormat
 
-## DispatchMedium - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md). The man
+## DispatchFormat - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md). The man
 ## who works it is never seen: the viewer sits where he sits, and everything on the desk moves on its own.
 ##
 ## It draws from the reading's document: its `source`, the note with its marks ([DispatchScript]); its `dispatch`, what
-## the Dispatch desk's rows on the Medium card hand ([method DispatchFormat.document]): the desk's `seed` and each
+## the Dispatch desk's rows on the Format card hand ([method DispatchRows.document]): the desk's `seed` and each
 ## picture's file (`pictures`). The desk ([DispatchSet]) is built from the note's `desk:` block (the phones' labels) and
 ## the seed; the roots ([DispatchRoots]) from the seed. A seed changed while the note plays draws the desk again at once and
 ## keeps the reading's place ([method reseed]).
@@ -217,7 +217,7 @@ const BLACK_TAIL := 0.3
 ## never faster than GLIDE pixels a second (a reader's skim, never past where its writing ends: the desk's pages have no
 ## padding), or DRIFT pixels a second while how long it is up is not known. A word said is followed where it is this long
 ## and the word said after it is the next one there (a phrase, never one stray word), or where it reads on from the last word
-## followed; a run of READ_RUN words read on lights the sentences it reads whole as the tablet medium lights what its voice
+## followed; a run of READ_RUN words read on lights the sentences it reads whole as the tablet format lights what its voice
 ## reads; a word is looked for this many words on from the last. What the finger goes to is brought this far down the view (a link, a search box;
 ## a message box, which the keyboard rises under), unless it is in view already, this far from the view's edges. The
 ## keyboard rises and goes down over KEYBOARD seconds, a key under the finger shows for KEY_SHOWN seconds.
@@ -235,7 +235,7 @@ const KEYBOARD_CLEAR := 18.0
 const SOUND_LEAD := 0.45
 const SOUND_TAIL := 0.5
 const KEY_SHOWN := 0.18
-## How bright the tablet's screen glows lit (the tablet medium's own is 1.15, in a lighter room): a page read in the dark of
+## How bright the tablet's screen glows lit (the tablet format's own is 1.15, in a lighter room): a page read in the dark of
 ## the desk keeps its words' color, its white just under full at the hollow's exposure ([constant EXPOSURE]), never blown out.
 const TABLET_GLOW := 0.6
 const PAGE_KEEP := 0.32
@@ -264,10 +264,14 @@ const UNDER_LEAD := 0.25
 const UNDER_TAIL := 0.35
 ## The title typed over the opening: a paler phosphor than the terminal's own, taking the hue picked for its text.
 const TITLE_INK := Color(0.62, 1.0, 0.68)
-## The environment: the hollow's fog and its ambient light.
+## The environment: the hollow's fog and its ambient light; its haze through the whole hollow (how thick, its albedo where no light
+## is chosen, how far from the lens it is worked out, m).
 const FOG := Color(0.11, 0.12, 0.135)
 const AMBIENT := Color(0.18, 0.2, 0.24)
 const AMBIENT_ENERGY := 0.22
+const HAZE_DENSITY := 0.035
+const HAZE_ALBEDO := Color(0.7, 0.72, 0.75)
+const HAZE_LENGTH := 8.0
 ## The hollow's own light, where the Environment chooses none: the exposure it is seen at, the faint fill from above and the cold
 ## shaft down through a crack behind the desk (where it falls from and what it falls on) - and how strongly candles out of the shot
 ## burn where a light chooses candles and no lamp.
@@ -329,7 +333,7 @@ var _wants := {}                        # the things the script uses that only s
 var _makes := {}                        # the makes chosen for the desk's parts, and the desk and its roots ([method makes_of])
 var _feed_static := 0.12                # how much snow shows over the security monitor's picture ([method DispatchSet.feed_static])
 var _dark0 := false                     # the note opens in the black, until its first fade up
-var _tablet_doc := {}                   # the tablet's pages as the tablet medium reads them ([TabletScript])
+var _tablet_doc := {}                   # the tablet's pages as the tablet format reads them ([TabletScript])
 var _tablet_pages := {}                 # ...a page's index -> its [TabletPage], set when first shown
 var _clips := {}                        # a clip's key -> its frames ([method Illustrations.clip_of])
 var _clip_tex := {}                     # ...and the frame it shows: {i, tex}
@@ -358,11 +362,15 @@ var _feeds := {}                        # what each thing on the desk is fed now
 ## light (none chosen: the hollow's own), how bright, the shafts that fall through the ceiling, what drifts in the air, and how
 ## strongly each lit thing on the desk shines.
 var _surround := Surroundings.sanitize({})
-var _surround_key := "-"
+var _surround_doc: Variant = null       # the document's own as last read ([method _ensure_doc])
+## What the Environment dresses round the desk ([EnvironmentRig]) - and its shafts (in the crack's place) and air as a gate reads them.
+var _env_rig: EnvironmentRig = null
+var _rays: Node3D:
+	get: return _env_rig.rays if _env_rig != null else null
+var _air: Effects.Air:
+	get: return _env_rig.air if _env_rig != null else null
 var _crack: SpotLight3D = null          # the hollow's own shaft, down through a crack behind the desk
-var _rays: Node3D = null                # the shafts the Environment chooses in its place
 var _candles: OmniLight3D = null        # candles out of the shot, where the light chosen burns them and no lamp
-var _air = null                         # what drifts in the air ([Effects]' Air), or null
 var _lamp_share := 1.0
 var _crack_energy := 0.0                # the hollow's own shaft as dressed, before an `environment:` mark dims it
 var _films := {}                        # what each `play` plays -> what it is ([method ScreenPlays.record_of])
@@ -401,7 +409,7 @@ var _blur: IntroBlur
 var _censor: DispatchCensor
 var _after_censor: BackBufferCopy       # what reads the frame after the censor (the intro's blur) reads it censored
 var _title: TitleCard
-var _plate: LetterMedium.Plate
+var _plate: LetterFormat.Plate
 var _live_vp: SubViewport
 var _live_cam: Camera3D
 var _stage_was := {}
@@ -416,9 +424,9 @@ var _cam_follow := CameraFollow.new([1.0, 1.0, 1.0], 0, 0.1)   # where it looks,
 func mount(st: SubViewport) -> void:
 	super.mount(st)
 	_stage_was = {}
-	for key in TableMedium.STAGE:
+	for key in TableFormat.STAGE:
 		_stage_was[key] = st.get(key)
-		st.set(key, TableMedium.STAGE[key])
+		st.set(key, TableFormat.STAGE[key])
 	_placeholder = GhostScene.new()
 	_placeholder.init_with_seed(1, "drift")
 	_placeholder.visible = false
@@ -430,9 +438,9 @@ func mount(st: SubViewport) -> void:
 	_build_world()
 	_censor = DispatchCensor.new()
 	add_child(_censor)
-	_plate = LetterMedium.Plate.new()
+	_plate = LetterFormat.Plate.new()
 	_plate.material = ShaderMaterial.new()
-	(_plate.material as ShaderMaterial).shader = LetterMedium._plate_shader()
+	(_plate.material as ShaderMaterial).shader = LetterFormat._plate_shader()
 	add_child(_plate)
 	_after_censor = BackBufferCopy.new()
 	_after_censor.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
@@ -446,6 +454,7 @@ func mount(st: SubViewport) -> void:
 	_title.ink = TITLE_INK
 	add_child(_title)
 	_sounds = DispatchSounds.new(self)
+	_sounds.receiver_share = _env_rig.heard_of("receiver")
 
 
 func _build_world() -> void:
@@ -457,9 +466,6 @@ func _build_world() -> void:
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_env.ambient_light_color = AMBIENT
 	_env.ambient_light_energy = AMBIENT_ENERGY
-	# the tonemapper, as the Look has it ([Tonemaps]): Filmic unless a note picks another, at the exposure tuned under Filmic - the
-	# Environment's brightness over it ([method _dress_environment])
-	Tonemaps.dress(_env, EXPOSURE)
 	_env.glow_enabled = true
 	_env.glow_intensity = 0.55
 	_env.glow_bloom = 0.04
@@ -469,10 +475,6 @@ func _build_world() -> void:
 	_env.fog_density = 0.2
 	_env.fog_aerial_perspective = 0.0
 	_env.fog_sky_affect = 0.0
-	_env.volumetric_fog_enabled = true
-	_env.volumetric_fog_density = 0.035
-	_env.volumetric_fog_albedo = Color(0.7, 0.72, 0.75)
-	_env.volumetric_fog_length = 8.0
 	_env.adjustment_enabled = true
 	# bounce light, as the Graphics panel has it (off unless chosen: it changes the look)
 	Graphics.dress(_env)
@@ -511,6 +513,29 @@ func _build_world() -> void:
 	_candles.position = Vector3(-0.7, DispatchSet.DESK_Y + 0.35, 0.55)
 	_candles.visible = false
 	_root3.add_child(_candles)
+	# what is round the desk ([EnvironmentRig]): the tonemapper as the Look has it ([Tonemaps]) at the exposure, the Environment's
+	# brightness over it; shafts in the crack's place, falling on the roots round the chair; the hollow's haze; its motes spread
+	# over the whole desk as the chair sees it, never over wherever the camera happens to be (on first dressing it is placed nowhere
+	# yet, and every mote would be put in the middle of its region)
+	var home := DispatchSet.home_spot()
+	var eye: Vector3 = home["eye"]
+	_env_rig = EnvironmentRig.new(_env, _root3)
+	_env_rig.regions = {"near": AIR_NEAR, "far": AIR_FAR, "room": AIR_ROOM}
+	_env_rig.near_more = AIR_NEAR_MORE
+	_env_rig.camera = Transform3D(Basis.looking_at((home["aim"] as Vector3) - eye, Vector3.UP), eye)
+	_env_rig.fov = float(home["fov"])
+	_env_rig.around = true
+	_env_rig.toward = CRACK_AT - CRACK_AIM
+	_env_rig.onto = RAYS_ROUND
+	_env_rig.reach = CRACK_AT.y - (RAYS_ROUND[0] as AABB).end.y
+	_env_rig.exposure = EXPOSURE
+	_env_rig.fog_density = HAZE_DENSITY
+	_env_rig.fog_albedo = HAZE_ALBEDO
+	_env_rig.fog_length = HAZE_LENGTH
+	_env_rig.own_key = CRACK_COLOR
+	_env_rig.own_fog = FOG
+	_env_rig.tune_own = _tune_own
+	_dress_environment()
 
 
 ## The desk built for [param labels] and [param seed] (again only when either changed): the screens' labels here, then the
@@ -596,7 +621,7 @@ func _land_set() -> void:
 	if _set.clock_face != null:
 		_set.clock_face.material_override = _screen_mat("clock", _screens.clock.get_texture(), Color(1, 1, 1), _glass("clock", "cards"))
 	if _set.tablet_screen != null:
-		# the tablet medium's own glass: its rounded corners, its glow - its size and corners the make's face's
+		# the tablet format's own glass: its rounded corners, its glow - its size and corners the make's face's
 		var face := (_set.rigs["tablet"] as PropRig).face_part("screen")
 		var glass := ShaderMaterial.new()
 		glass.shader = _tablet_glass()
@@ -622,7 +647,7 @@ func _land_set() -> void:
 	_live_vp.add_child(_live_cam)
 	_set_node.add_child(_live_vp)
 	_place_live()
-	_shine_things()
+	_env_rig.shine(_set.rigs)
 	_snap = true
 	if _built_n > 0:
 		_build_attention()
@@ -646,76 +671,49 @@ func _dress_inks() -> void:
 		_title.ink = DispatchScreens.tinted(TITLE_INK, DispatchScreens.PHOSPHOR, term)
 
 
-## The tablet medium's screen shader ([constant TabletMedium.SCREEN_SHADER]), made once.
+## The tablet format's screen shader ([constant TabletFormat.SCREEN_SHADER]), made once.
 static var _glass_shader: Shader = null
 
 static func _tablet_glass() -> Shader:
 	if _glass_shader == null:
 		_glass_shader = Shader.new()
-		_glass_shader.code = TabletMedium.SCREEN_SHADER
+		_glass_shader.code = TabletFormat.SCREEN_SHADER
 	return _glass_shader
 
 
 # --- what is round the desk -------------------------------------------------------------------------------------------
 
-## The hollow lit, its shafts and its air as [member _surround] says: with no light chosen, the hollow's own (its ambient, the fill,
-## the shaft through the crack, the lamp); a light chosen, its preset's colors and shares of them ([constant Surroundings.LIGHTS]) -
-## candles out of the shot where it burns candles and no lamp. Brightness over the exposure; shafts chosen in the crack's place;
-## what drifts, built over the desk and the hollow; each lit thing on the desk at its share.
+## The hollow lit, its shafts and its air as [member _surround] says ([EnvironmentRig]): brightness over the exposure, shafts chosen
+## in the crack's place, the haze, what drifts built over the desk and the hollow, each lit thing on the desk at its share by its
+## role, and the hollow's own lights ([method _tune_own]).
 func _dress_environment() -> void:
-	if _env == null:
+	if _env_rig == null:
 		return
-	var own := Surroundings.preset_of(_surround).is_empty()
-	var row := Surroundings.light_of(_surround)
+	_env_rig.air_seed = hash([_seed, "dispatch air"])
+	_env_rig.apply(_surround)
+
+
+## The hollow's own lights as the Environment tunes them: with no light chosen its own (its ambient, the fill, the shaft through the
+## crack, the lamp); a light chosen, its preset's colors and shares of them ([constant Surroundings.LIGHTS]) - candles out of the
+## shot where it burns candles and no lamp; the crack gone where shafts are chosen; and the receiver as loud as the Environment says.
+func _tune_own() -> void:
+	var own := _env_rig.own()
+	var row := _env_rig.row()
 	var key := Color.html(String(row["key_color"]))
 	_env.ambient_light_color = AMBIENT if own else Color.html(String(row["ambient"]))
 	_env.ambient_light_energy = AMBIENT_ENERGY * (1.0 if own else float(row["ambient_energy"]))
 	_fill.light_color = FILL_COLOR if own else FILL_COLOR.lerp(key, 0.5)
 	_fill.light_energy = FILL_ENERGY * (1.0 if own else float(row["ambient_energy"]))
-	_lamp_share = Surroundings.lamp_of(_surround, 1.0 if own else float(row["lamp"]))
+	_lamp_share = _env_rig.lamp_share(1.0 if own else float(row["lamp"]))
 	var candles := not own and int((row["candles"] as Array)[1]) > 0 and _lamp_share <= 0.0
 	_candles.visible = candles
 	_candles.light_energy = CANDLES_ENERGY if candles else 0.0
-	Tonemaps.dress(_env, EXPOSURE * Surroundings.brightness(_surround))
-	var shafts := Surroundings.has_shafts(_surround)
-	_crack.visible = not shafts
+	_crack.visible = not Surroundings.has_shafts(_env_rig.spec)
 	_crack.light_color = CRACK_COLOR if own else key
 	_crack.light_energy = CRACK_ENERGY * (1.0 if own else float(row["key_strength"]))
 	_crack_energy = _crack.light_energy
-	if _rays != null:
-		_rays.queue_free()
-		_rays = null
-	if shafts:
-		_rays = Surroundings.rays(_surround, CRACK_COLOR if own else key, CRACK_AT - CRACK_AIM, RAYS_ROUND,
-			CRACK_AT.y - (RAYS_ROUND[0] as AABB).end.y)
-		_root3.add_child(_rays)
-	if not own:
-		_env.volumetric_fog_albedo = Color.html(String(row["fog"])).lerp(Color(0.75, 0.76, 0.8), 0.5)
-	if _air != null:
-		_air.release()
-		_air = null
-	var fx := Surroundings.effects_of(_surround, Color.html(String(row["fog"])) if not own else FOG, AIR_NEAR_MORE)
-	if not fx.is_empty():
-		# its motes spread over the whole desk as the chair sees it, never over wherever the camera happens to be (on first
-		# dressing it is placed nowhere yet, and every mote would be put in the middle of its region)
-		var home := DispatchSet.home_spot()
-		var eye: Vector3 = home["eye"]
-		_air = Effects.build(fx, {"regions": {"near": AIR_NEAR, "far": AIR_FAR, "room": AIR_ROOM},
-			"camera": Transform3D(Basis.looking_at((home["aim"] as Vector3) - eye, Vector3.UP), eye), "fov": float(home["fov"]),
-			"aspect": 16.0 / 9.0, "around": true}, hash([_seed, "dispatch air"]))
-		_root3.add_child(_air.root)
-	_shine_things()
-
-
-## Each lit thing on the desk at its share of its light ([method Surroundings.share_of], by its role), and the receiver as loud as
-## the Environment says ([method Surroundings.heard_of]).
-func _shine_things() -> void:
 	if _sounds != null:
-		_sounds.receiver_share = Surroundings.heard_of(_surround, "receiver")
-	if _set == null:
-		return
-	for k in _set.rigs:
-		(_set.rigs[k] as PropRig).set_light_scale(Surroundings.share_of(_surround, String(k)))
+		_sounds.receiver_share = _env_rig.heard_of("receiver")
 
 
 ## How thing [param k]'s make shows a picture on its face [param face] ([constant Props.SHAPES] `face`: its `glass`, a round one
@@ -765,9 +763,8 @@ func _hush_films() -> void:
 
 
 func _exit_tree() -> void:
-	if _air != null:
-		_air.release()
-		_air = null
+	if _env_rig != null:
+		_env_rig.release()
 	if _build_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_build_task)
 		_build_task = -1
@@ -790,7 +787,7 @@ func _exit_tree() -> void:
 			stage.set(key, _stage_was[key])
 
 
-# --- the Medium contract ------------------------------------------------------------------------------------------------
+# --- the Format contract ------------------------------------------------------------------------------------------------
 
 func owns_cast() -> bool:
 	return true
@@ -823,7 +820,7 @@ func on_stage_resized(_size: Vector2) -> void:
 ## shown as it is said: typed on the terminal, or lit on the tablet's page as the room reads it off ([method _page_follow]);
 ## two places saying the same words leave the eye nowhere to go. Always while a picture covers the screen.
 func _captioned(w0: int, w1: int, _t: float) -> bool:
-	if LetterMedium.cover_of(_plate.layers) >= 0.5:
+	if LetterFormat.cover_of(_plate.layers) >= 0.5:
 		return true
 	var map: Array = _follower.map
 	var lit := {}
@@ -936,6 +933,8 @@ func _opening() -> float:
 func _ensure_doc() -> void:
 	if _subs == null or not is_instance_valid(_subs):
 		return
+	if not _doc_key.is_empty() and not doc_changed(_subs):
+		return
 	var d: Dictionary = _subs.document
 	# the night its words were filled for: the chart is printed round it
 	var night := String(d.get("night", ""))
@@ -943,9 +942,8 @@ func _ensure_doc() -> void:
 		_night = night
 		_screens.set_night(night)
 	var env := Surroundings.sanitize(d.get("environment"))
-	var ek := JSON.stringify(env)
-	if ek != _surround_key:
-		_surround_key = ek
+	if env != _surround_doc:
+		_surround_doc = env
 		_surround = env
 		_dress_environment()
 	_title.channel = String(d.get("title", ""))
@@ -1033,7 +1031,7 @@ static func _seed_of(seed: int, text: String) -> int:
 func reseed(seed: int) -> void:
 	_seed = seed
 	_clutter = clutter_of(seed)
-	_moves = LetterMedium.moves_of(_spans, _seed)
+	_moves = LetterFormat.moves_of(_spans, _seed)
 	for i in _spans.size():
 		(_spans[i] as Dictionary).erase("move")
 		if not (_moves[i] as Dictionary).is_empty():
@@ -1067,7 +1065,7 @@ func load_note(text: String, dispatch: Dictionary, start := PackedStringArray(),
 	_actions = _parsed["actions"]
 	_index_kinds()
 	_spans = _parsed["spans"]
-	_moves = LetterMedium.moves_of(_spans, _seed)
+	_moves = LetterFormat.moves_of(_spans, _seed)
 	for i in _spans.size():
 		(_spans[i] as Dictionary).erase("move")
 		if not (_moves[i] as Dictionary).is_empty():
@@ -2145,7 +2143,7 @@ func _take_films(films: Dictionary) -> void:
 	for what in _shows.keys():
 		var was: Dictionary = _films.get(what, {})
 		var now: Dictionary = films.get(what, {})
-		if String(was.get("song", "")) != String(now.get("song", "")) or String(was.get("medium", "")) != String(now.get("medium", "")) \
+		if String(was.get("song", "")) != String(now.get("song", "")) or String(was.get("format", "")) != String(now.get("format", "")) \
 				or String(was.get("reveal", "")) != String(now.get("reveal", "")) \
 				or JSON.stringify(was.get("storyboard", {})) != JSON.stringify(now.get("storyboard", {})):
 			_let_go(String(what))
@@ -2413,10 +2411,8 @@ func _pose(t: float) -> void:
 	_pose_power(on_glass)
 	_set.pose(t, _feeds)
 	_roots.grow(t)
-	if _air != null:
-		_air.tick(t)
 	var levels := env_levels(t)
-	Surroundings.tick_rays(_rays, t, levels)
+	_env_rig.tick(t, levels)
 	if _crack != null:
 		_crack.light_energy = _crack_energy * float(levels.get(-1, 1.0))
 	_hear_films(t)
@@ -3054,7 +3050,7 @@ static func whole(body: String, head: String) -> String:
 	return "---\n%s\n---\n%s" % [head, body]
 
 
-## What this medium shows as pictures ([method Medium.pictures_of], the note's Pictures card): every picture the script
+## What this format shows as pictures ([method Format.pictures_of], the note's Pictures card): every picture the script
 ## puts on a screen, over the frame or on a tablet's page, each painted as a whole screen's - a `live:` screen is this desk,
 ## never painted - and each clip a screen plays (`clip`, its file's name: imported, never painted).
 static func pictures_in(body: String) -> Array:
@@ -3659,7 +3655,7 @@ func _page_times(i: int) -> Dictionary:
 					keys.append(t + (0.3 + DispatchScript.TABLET_KEY * float(k)) / sp)
 				load = t + (0.4 + DispatchScript.TABLET_KEY * float(typed.length())) / sp
 			else:
-				# into the page's own box: found and tapped, then typed as the tablet medium types
+				# into the page's own box: found and tapped, then typed as the tablet format types
 				tap = t + (DispatchScript.TABLET_BOX - 0.3) / sp
 				edit = t + DispatchScript.TABLET_BOX / sp
 				var at := TabletScript.char_times(typed)
@@ -3997,7 +3993,7 @@ func _said_place(pg: Dictionary, before: int, view: float, most: float) -> float
 	return clampf(top - view * PAGE_KEEP, 0.0, most)
 
 
-## The words of page action [param i] read off it by [param t], lit as the tablet medium lights what its voice reads
+## The words of page action [param i] read off it by [param t], lit as the tablet format lights what its voice reads
 ## ([method TabletPage.draw]): `{times: {page word: Vector2(said from, to)}, cur, frac, now, char0, hue0}`.
 func _page_lit(i: int, t: float) -> Dictionary:
 	var view := float(DispatchScreens.TABLET_SIZE.y) - TabletChrome.TOP
@@ -4009,7 +4005,7 @@ func _page_lit(i: int, t: float) -> Dictionary:
 		var si := int((pair as Array)[1])
 		var t0 := _word_t0(si)
 		var t1 := _word_t1(si)
-		if t0 == INF or t0 > t or t - t1 > BookMedium.TRAIL_TAU * 4.0:
+		if t0 == INF or t0 > t or t - t1 > BookFormat.TRAIL_TAU * 4.0:
 			continue
 		times[wi] = Vector2(t0, t1)
 		if t < t1:
@@ -4471,7 +4467,7 @@ func _picture_in(sp: Dictionary) -> float:
 
 
 ## The pictures up now over the desk: each faded in when it comes in ([method _picture_in]), dissolving into the next or out
-## after its passage's last word, moving its own way ([constant LetterMedium.MOVES]).
+## after its passage's last word, moving its own way ([constant LetterFormat.MOVES]).
 func _show_pictures() -> void:
 	var layers: Array = []
 	var shown: Array = []

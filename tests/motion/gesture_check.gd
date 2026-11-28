@@ -14,7 +14,8 @@ extends SceneTree
 ##   says - the fall's own speed;
 ## - a reach ends where it was sent, still at both ends, its path bowed; a quick one is corrected by a second, smaller move
 ##   (control: a slow one has one bell of speed);
-## - a held thing at rest drifts a few millimeters and never stands still;
+## - a held thing at rest drifts a few millimeters and never stands still; held motion is drawn from the thing's own name, so two things
+##   held with one number sway each its own way (control: the same thing again sways the same), turning about its own middle;
 ## - an open rub is the same wherever two lengths of it overlap, still rubbing at its end (control: a closed one lifts there).
 ##
 ##   godot --headless --path . --script tests/motion/gesture_check.gd
@@ -176,6 +177,25 @@ func _init() -> void:
 			moved = true
 	_ok(far < 0.008 and moved, "a held thing drifts a few millimeters (%.1f at most) and never stands still" % (far * 1000.0))
 
+	# held motion drawn from the thing's own name: two things held at once with one number never sway alike (control: one thing, its
+	# number again, the same sway)
+	var held_mid := Vector3(0.1, 1.0, -0.4)
+	var a_way := PackedVector3Array()
+	var b_way := PackedVector3Array()
+	var same_again := true
+	for i in 300:
+		var t := float(i) * 0.02
+		a_way.append(Gesture.held_of("block_a", 77, t, held_mid, 0.005, 3.0) * held_mid)
+		b_way.append(Gesture.held_of("block_b", 77, t, held_mid, 0.005, 3.0) * held_mid)
+		same_again = same_again and (Gesture.held_of("block_a", 77, t, held_mid, 0.005, 3.0) * held_mid).is_equal_approx(a_way[i])
+	var alike := _alike(a_way, b_way)
+	_ok(alike < 0.9 and same_again, "two things held with one number sway each its own way (%.2f alike); one thing again sways the same" % alike)
+	var turned := Gesture.held_of("k", 3, 1.3, held_mid, 0.0, 4.0)
+	var still_mid := (turned * held_mid).distance_to(held_mid)
+	var edge := held_mid + Vector3(0.1, 0.0, 0.0)
+	_ok(still_mid < 1e-4 and (turned * edge).distance_to(edge) > 0.001,
+		"a held thing turns about its own middle (it moves %.3f mm, its tremor; a point 10 cm off %.1f mm)" % [still_mid * 1000.0, (turned * edge).distance_to(edge) * 1000.0])
+
 	print("%d checks, %d failed" % [_checks, _fails])
 	# an open rub: the same wherever two lengths of it overlap, still rubbing at the end of the shorter (control: a closed one
 	# lands and lifts at its end)
@@ -192,6 +212,20 @@ func _init() -> void:
 	_ok(same and end_on > 0.9 and closed_end < 0.05,
 		"an open rub is the same wherever two lengths overlap, still rubbing at the end (%.2f; control: a closed one lifts, %.2f)" % [end_on, closed_end])
 	quit(1 if _fails > 0 else 0)
+
+
+## How alike two paths move (their steps' correlation, 1 for one motion).
+static func _alike(a: PackedVector3Array, b: PackedVector3Array) -> float:
+	var dot := 0.0
+	var na := 0.0
+	var nb := 0.0
+	for i in range(1, mini(a.size(), b.size())):
+		var da := a[i] - a[i - 1]
+		var db := b[i] - b[i - 1]
+		dot += da.dot(db)
+		na += da.length_squared()
+		nb += db.length_squared()
+	return dot / sqrt(maxf(na * nb, 1e-30))
 
 
 func _ok(cond: bool, what: String) -> void:

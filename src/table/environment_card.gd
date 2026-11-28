@@ -8,7 +8,7 @@ class_name EnvironmentCard
 ## that throws light or makes a sound of its own ([method PropSection.lit], [method PropSection.heard]), its share tuned.
 ##
 ## Its block in a document is `environment:` ([constant Surroundings.KNOBS]). It hands the reading its part of the document a
-## medium is drawn from ([member ReadingPanel.document_parts]: `environment`), and the sound it chose as the bed under the voice
+## format is drawn from ([member ReadingPanel.document_parts]: `environment`), and the sound it chose as the bed under the voice
 ## where no other card hands one, or where the one handed has no place of its own ([member ReadingPanel.bed], [member
 ## ReadingBed.under]). Changed while the note plays, the playing scene takes it at once (the live document's `environment`). A
 ## scene that hosts no environment reads none of it.
@@ -335,7 +335,6 @@ func _changed() -> String:
 	if _panel == null:
 		return ""
 	_panel.touch()
-	var subs: Node = _panel.subtitles if is_instance_valid(_panel) else null
-	if subs != null and is_instance_valid(subs) and subs.get("document") is Dictionary:
-		(subs.get("document") as Dictionary)[KEY] = capture()
+	if is_instance_valid(_panel):
+		_panel.publish_live_block(KEY, capture())
 	return ""

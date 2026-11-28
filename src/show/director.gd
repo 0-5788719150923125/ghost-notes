@@ -2,8 +2,8 @@ extends ShowFeed
 
 signal scene_cut                      # a new scene just took the stage (see main's governor)
 signal filters_changed                # the look over the whole picture changed (see [Filters])
-signal medium_changed                 # the remembered medium changed; rows that follow it re-show
-signal frame_changed                  # the frame (or what the medium allows of it) changed: the stage refits
+signal format_changed                 # the remembered format changed; rows that follow it re-show
+signal frame_changed                  # the frame (or what the format allows of it) changed: the stage refits
 
 ## Director - the scene registry, scheduler and transition engine (autoload).
 ##
@@ -14,7 +14,7 @@ signal frame_changed                  # the frame (or what the medium allows of 
 ## jump cuts, some blend. Everything is seeded from the song hash, so a track always yields the same
 ## scenes, behaviors, triggers and cut/blend choices.
 ##
-## THE SHOW SETTINGS (the medium, frame, look, subtitles, tonemapper, camera, bookends, pacing, hand: [method show_values]) are
+## THE SHOW SETTINGS (the format, frame, look, subtitles, tonemapper, camera, bookends, pacing, hand: [method show_values]) are
 ## the open note's, set from its cards as it opens, and kept in `user://ghost.cfg`'s `[director]` for the next launch. An export
 ## render reads none of that: the exporter hands it a snapshot of the settings as they stand when Export is pressed
 ## ([method write_show_settings], `--show-settings PATH`), so a render shows what the author saw whatever note is opened since.
@@ -78,18 +78,18 @@ var pacing: float = 1.0
 ## 1.0 is the default, 0.0 turns them off, the top of the range makes them regular. Separate from
 ## `pacing`, which is how long an ordinary scene holds.
 var flourish: float = 1.0
-## The medium the show is carried on, a key from [constant Medium.REGISTRY] (`full` = full frame,
-## `comic` = a comic page). See [Medium]. A show setting ([method show_values]). `--medium NAME`
+## The format the show is carried on, a key from [constant Format.REGISTRY] (`full` = full frame,
+## `comic` = a comic page). See [Format]. A show setting ([method show_values]). `--format NAME`
 ## overrides it for one run.
-var medium := "full"
-## A medium pinned by the mode that is up, for its sessions only; "" when the author's [member
-## medium] applies. Never saved. [method resolved_medium] honors it under an explicit `--medium`, and
-## the exporter passes what that resolves to. A card pins it with [method pin_medium], and only it
-## takes it back ([method unpin_medium]).
-var medium_override := ""
-var _pinned_by := 0            # the instance that pinned [member medium_override] ([method pin_medium]), 0 for none
-## The frame a show is made in - a key of [constant Medium.FRAME_SIZES]: "landscape" (1920x1080), "standard"
-## (1440x1080) or "portrait" (1080x1920) - kept beside the medium in the note's picture block (next/notes.md). A run
+var format := "full"
+## A format pinned by the mode that is up, for its sessions only; "" when the author's [member
+## format] applies. Never saved. [method resolved_format] honors it under an explicit `--format`, and
+## the exporter passes what that resolves to. A card pins it with [method pin_format], and only it
+## takes it back ([method unpin_format]).
+var format_override := ""
+var _pinned_by := 0            # the instance that pinned [member format_override] ([method pin_format]), 0 for none
+## The frame a show is made in - a key of [constant Format.FRAME_SIZES]: "landscape" (1920x1080), "standard"
+## (1440x1080) or "portrait" (1080x1920) - kept beside the format in the note's picture block (next/notes.md). A run
 ## uses [method resolved_frame].
 var frame := "landscape"
 ## The look: a post-process over the whole picture as `{filter key: amount}` with only the live
@@ -117,10 +117,10 @@ var _host: Node = null
 ## Where the frame is in the window (window pixels), so a click on it can be asked of the scene showing ([method pick]).
 var frame_rect := Rect2()
 var _turned := {}                # who -> {filter: amount}: the Look as parts of the show turn it now ([method turn_look])
-## The medium (see [Medium]), set by [method attach]; null is treated as `full`. The Director reaches
-## a medium only through four vetoes: where a scene is added (_scene_host), the transition style
+## The format (see [Format]), set by [method attach]; null is treated as `full`. The Director reaches
+## a format only through four vetoes: where a scene is added (_scene_host), the transition style
 ## (_choose_style), whether the outgoing scene may fade (_tick_schedule), and who applies the bookend.
-var _medium: Medium = null
+var _format: Format = null
 ## Extra entropy for one scene pick, so a caller can mint several scenes without the Director's clock
 ## advancing between them (a comic page casts all its panels at once; see [method mint_scene]).
 ## Folded in by XOR and 0 on the Director's own path, so at 0 every expression is unchanged and the
@@ -255,7 +255,7 @@ func _song() -> _Song:
 	return song if song != null else Spectrum
 
 
-## The command line's words, which a nested show never reads (they are the session's: its seed, its medium, its frame).
+## The command line's words, which a nested show never reads (they are the session's: its seed, its format, its frame).
 func _cli() -> PackedStringArray:
 	return PackedStringArray() if nested else OS.get_cmdline_user_args()
 
@@ -279,14 +279,14 @@ func set_pacing(v: float) -> void:
 
 
 
-## A note starts from nothing: the medium, the frame, the look and the holds go back to their
+## A note starts from nothing: the format, the frame, the look and the holds go back to their
 ## defaults as a note opens, and the note's own blocks then set what it asks for (a note that names
 ## none must not inherit the last note's). Each goes through its setter, so the signals fire and the
 ## settings file an export render reads agrees.
 func reset_show() -> void:
-	medium_override = ""
+	format_override = ""
 	_pinned_by = 0
-	set_medium("full")
+	set_format("full")
 	set_frame("landscape")
 	set_pacing(1.0)
 	set_flourish(1.0)
@@ -337,10 +337,10 @@ func set_opening(key: String) -> void:
 	_save_pacing()
 
 
-## The opening the picture will show: the one set, where the medium this run uses draws one ([method
-## Medium.uses] "opening"), else none; what a take records it opened with.
+## The opening the picture will show: the one set, where the format this run uses draws one ([method
+## Format.uses] "opening"), else none; what a take records it opened with.
 func opening_shown() -> String:
-	return opening if Medium.uses(resolved_medium(), "opening") else Openings.DEFAULT
+	return opening if Format.uses(resolved_format(), "opening") else Openings.DEFAULT
 
 
 ## The flourish knob.
@@ -352,7 +352,7 @@ func set_flourish(v: float) -> void:
 	_save_pacing()
 
 
-## The camera severity knob. Takes effect on the next move the medium plans, at most one shot away.
+## The camera severity knob. Takes effect on the next move the format plans, at most one shot away.
 func set_camera(v: float) -> void:
 	var c := clampf(v, CAMERA_MIN, CAMERA_MAX)
 	if is_equal_approx(c, camera):
@@ -362,7 +362,7 @@ func set_camera(v: float) -> void:
 
 
 ## How a flown camera follows what it turns to ([member ShowFeed.camera_follow]): only the settings [param d] names, within
-## their bounds ([method CameraFollow.sanitize]). A playing medium takes it on its next frame.
+## their bounds ([method CameraFollow.sanitize]). A playing format takes it on its next frame.
 func set_camera_follow(d: Dictionary) -> void:
 	var f := CameraFollow.sanitize(d)
 	if f == camera_follow:
@@ -391,23 +391,23 @@ func set_hand(key: String) -> void:
 	_save_pacing()
 
 
-## Choose the medium (see [member medium]); persisted like every picture setting. Takes effect on the
+## Choose the format (see [member format]); persisted like every picture setting. Takes effect on the
 ## next session: swapping the presentation mid-show would mean re-hosting the live scene into another
 ## surface.
-func set_medium(key: String) -> void:
-	# a mode's own medium is pinned for its sessions, never remembered (see Medium.mode_of)
-	if not Medium.REGISTRY.has(key) or not Medium.mode_of(key).is_empty() or key == medium:
+func set_format(key: String) -> void:
+	# a mode's own format is pinned for its sessions, never remembered (see Format.mode_of)
+	if not Format.REGISTRY.has(key) or not Format.mode_of(key).is_empty() or key == format:
 		return
-	medium = key
+	format = key
 	_save_pacing()
-	medium_changed.emit()
-	# a medium that cannot be shown in the chosen frame falls back to landscape: the stage refits
+	format_changed.emit()
+	# a format that cannot be shown in the chosen frame falls back to landscape: the stage refits
 	frame_changed.emit()
 
 
-## Show the next show in [param f] (a key of [constant Medium.FRAME_SIZES]).
+## Show the next show in [param f] (a key of [constant Format.FRAME_SIZES]).
 func set_frame(f: String) -> void:
-	if not Medium.FRAME_SIZES.has(f) or f == frame:
+	if not Format.FRAME_SIZES.has(f) or f == frame:
 		return
 	frame = f
 	_save_pacing()
@@ -415,19 +415,19 @@ func set_frame(f: String) -> void:
 
 
 ## The frame this run shows and renders in: `--frame NAME` if given, else the remembered one; landscape
-## whenever the medium cannot be shown in it ([method Medium.frames]).
+## whenever the format cannot be shown in it ([method Format.frames]).
 func resolved_frame() -> String:
 	var want := frame
 	var args := _cli()
 	var i := args.find("--frame")
-	if i >= 0 and i + 1 < args.size() and Medium.FRAME_SIZES.has(String(args[i + 1])):
+	if i >= 0 and i + 1 < args.size() and Format.FRAME_SIZES.has(String(args[i + 1])):
 		want = String(args[i + 1])
-	return want if Medium.supports(resolved_medium(), want) else "landscape"
+	return want if Format.supports(resolved_format(), want) else "landscape"
 
 
 ## The shape of [method resolved_frame], width over height ([method ShowFeed.frame_aspect]).
 func frame_aspect() -> float:
-	var s := Vector2(Medium.FRAME_SIZES[resolved_frame()])
+	var s := Vector2(Format.FRAME_SIZES[resolved_frame()])
 	return s.x / s.y
 
 
@@ -558,36 +558,36 @@ func fisheye() -> float:
 	return 0.0 if nested else float(resolved_filters().get("fisheye", 0.0))
 
 
-## Pin [param key] as the medium while [param by] is up ([member medium_override]): a mode's card that is
-## its medium (the card table, the Actor), as it enters the tree. A Letter or Dispatch desk is the
-## Medium card's format, so it is [member medium] itself.
-func pin_medium(key: String, by: Object) -> void:
-	medium_override = key
+## Pin [param key] as the format while [param by] is up ([member format_override]): a mode's card that is
+## its format (the card table, the Actor), as it enters the tree. A Letter or Dispatch desk is the
+## Format card's format, so it is [member format] itself.
+func pin_format(key: String, by: Object) -> void:
+	format_override = key
 	_pinned_by = by.get_instance_id()
 
 
 ## Let go of the pin as [param by] leaves - only its own pin: a note reopened for a component change
 ## builds its new card while the old one is queued to be freed, and the old card, leaving the tree a
 ## frame later, must not release the new card's pin.
-func unpin_medium(by: Object) -> void:
+func unpin_format(by: Object) -> void:
 	if _pinned_by == by.get_instance_id():
-		medium_override = ""
+		format_override = ""
 		_pinned_by = 0
 
 
-## The medium this run uses: `--medium NAME` if given and known, else the remembered setting. Read by
+## The format this run uses: `--format NAME` if given and known, else the remembered setting. Read by
 ## [main] when it builds the stage.
-func resolved_medium() -> String:
+func resolved_format() -> String:
 	var args := _cli()
-	var i := args.find("--medium")
+	var i := args.find("--format")
 	if i >= 0 and i + 1 < args.size():
 		var k := String(args[i + 1])
-		if Medium.REGISTRY.has(k):
+		if Format.REGISTRY.has(k):
 			return k
-		push_warning("ghost: --medium %s is not a known medium - using %s" % [k, medium])
-	if Medium.REGISTRY.has(medium_override):
-		return medium_override
-	return medium
+		push_warning("ghost: --format %s is not a known format - using %s" % [k, format])
+	if Format.REGISTRY.has(format_override):
+		return format_override
+	return format
 
 
 ## Take the show settings from [param given] (a [method write_show_settings] file), or from `user://ghost.cfg` for null.
@@ -607,10 +607,10 @@ func _load_pacing(given: ConfigFile = null) -> void:
 	outro_hold = clampf(float(read.call("outro", outro_hold)), OUTRO_MIN, OUTRO_MAX)
 	opening = Openings.known(String(read.call("opening", opening)))
 	# `vehicle` is this key's old name; read it once so the choice survives
-	var v := String(read.call("medium", Settings.read("director", "vehicle", "full") if given == null else "full"))
-	medium = v if Medium.pickable().has(v) else "full"
+	var v := String(read.call("format", Settings.read("director", "vehicle", "full") if given == null else "full"))
+	format = v if Format.pickable().has(v) else "full"
 	var f := String(read.call("frame", "landscape"))
-	frame = f if Medium.FRAME_SIZES.has(f) else "landscape"
+	frame = f if Format.FRAME_SIZES.has(f) else "landscape"
 	# Through `sanitize`: a filter no longer in the registry would come back as a key nothing declares a
 	# uniform for (a silent no-op), so it is discarded.
 	filters = Filters.sanitize(read.call("filters", {}))
@@ -644,7 +644,7 @@ static func show_file(path: String) -> ConfigFile:
 ## Every show setting as it stands, by the key it is kept under: what `[director]` keeps and what an export render is handed.
 func show_values() -> Dictionary:
 	return {"pacing": pacing, "flourish": flourish, "camera": camera, "camera_follow": camera_follow, "cameras": cameras,
-		"hand": hand, "intro": intro_hold, "outro": outro_hold, "opening": opening, "medium": medium, "frame": frame,
+		"hand": hand, "intro": intro_hold, "outro": outro_hold, "opening": opening, "format": format, "frame": frame,
 		"filters": filters, "subtitle_reveal": subtitle_reveal, "tonemap": tonemap, "tonemap_adjust": tonemap_adjust}
 
 
@@ -664,22 +664,22 @@ func _save_pacing() -> void:
 		Settings.write("director", key, values[key])
 
 
-## The medium the show is in now, null for none.
-func shown_medium() -> Medium:
-	return _medium if _medium != null and is_instance_valid(_medium) else null
+## The format the show is in now, null for none.
+func shown_format() -> Format:
+	return _format if _format != null and is_instance_valid(_format) else null
 
 
-## Whether the medium showing the note can be looked over while the show is paused ([StageLook], [method paused]): it answers
+## Whether the format showing the note can be looked over while the show is paused ([StageLook], [method paused]): it answers
 ## `look_by`.
 func can_look() -> bool:
-	return _medium != null and is_instance_valid(_medium) and _medium.has_method("look_by")
+	return _format != null and is_instance_valid(_format) and _format.has_method("look_by")
 
 
 ## The show's eye turned [param yaw] and tipped [param pitch] radians, drawn to [param reach] times as far, as a person looks the
-## paused show over ([StageLook]): handed to the medium, which eases back once the show plays ([FreeLook]).
+## paused show over ([StageLook]): handed to the format, which eases back once the show plays ([FreeLook]).
 func look_by(yaw: float, pitch: float, reach := 1.0) -> void:
 	if can_look():
-		_medium.call("look_by", yaw, pitch, reach)
+		_format.call("look_by", yaw, pitch, reach)
 
 
 ## What is at [param at] on the frame (window pixels), as what shows it says (its own `pick`: a table names its
@@ -689,8 +689,8 @@ func pick(at: Vector2) -> Dictionary:
 	if not frame_rect.has_point(at) or frame_rect.size.x <= 0.0:
 		return {}
 	var seen := Filters.lens((at - frame_rect.position) / frame_rect.size, fisheye(), frame_rect.size.aspect())
-	# what the medium shows first (a table names its things), then the scene
-	for who: Node in [_medium, _current]:
+	# what the format shows first (a table names its things), then the scene
+	for who: Node in [_format, _current]:
 		if who == null or not is_instance_valid(who) or not who.has_method("pick") or not who.is_inside_tree():
 			continue
 		var hit: Dictionary = who.call("pick", seen * who.get_viewport().get_visible_rect().size)
@@ -699,11 +699,11 @@ func pick(at: Vector2) -> Dictionary:
 	return {}
 
 
-func attach(host: Node, medium: Medium = null) -> void:
+func attach(host: Node, format: Format = null) -> void:
 	_host = host
-	_medium = medium
-	if medium != null:
-		medium.feed = self             # what it reads of the show ([ShowFeed]) is handed to it
+	_format = format
+	if format != null:
+		format.feed = self             # what it reads of the show ([ShowFeed]) is handed to it
 	# A fresh session hears fresh material: forget the last song's level, its reference and any flurry
 	# state (attach() runs again on every take a reading restarts).
 	_audio_ema = 0.0
@@ -736,11 +736,11 @@ func attach(host: Node, medium: Medium = null) -> void:
 		_bookend_time = minf(_bookend_time, 2.0)
 	_echo = Echo.new()
 	_heard_t = 0.0
-	# After _session_seed is resolved and before the first scene is made: the medium samples its look
+	# After _session_seed is resolved and before the first scene is made: the format samples its look
 	# from the session seed, and the next line asks it for a host.
-	if _medium != null and is_instance_valid(_medium):
-		_medium.begin_session()
-	# A medium that owns its cast has built the whole page; the show opens on the panel the reading
+	if _format != null and is_instance_valid(_format):
+		_format.begin_session()
+	# A format that owns its cast has built the whole page; the show opens on the panel the reading
 	# starts at, already alive in its own viewport.
 	var opening := _handover(null)
 	if opening != null:
@@ -751,19 +751,19 @@ func attach(host: Node, medium: Medium = null) -> void:
 	_arm()
 
 
-## Ask a cast-owning medium for the scene to move to, and adopt what it hands back. Null means "not
-## that kind of medium, or it declined this change": the caller builds a scene itself. Non-null means
+## Ask a cast-owning format for the scene to move to, and adopt what it hands back. Null means "not
+## that kind of format, or it declined this change": the caller builds a scene itself. Non-null means
 ## the scene is already built and parented and the outgoing one is still on the page, so there is
 ## nothing to add or free and no fade to play (on a comic the change of scene is the camera moving).
 func _handover(outgoing: GhostScene) -> GhostScene:
-	if _medium == null or not is_instance_valid(_medium) or not _medium.owns_cast():
+	if _format == null or not is_instance_valid(_format) or not _format.owns_cast():
 		return null
-	# The clock restarts before the medium is asked: take_over plans the incoming shot from
-	# hold_remaining() ([ComicMedium] sizes its move to a share of it), which on the old clock is the
+	# The clock restarts before the format is asked: take_over plans the incoming shot from
+	# hold_remaining() ([ComicFormat] sizes its move to a share of it), which on the old clock is the
 	# leftover of a hold that is over. _arm() resets it again after.
 	_elapsed = 0.0
 	_cue_prev = 0.0
-	var sc := _medium.take_over(outgoing)
+	var sc := _format.take_over(outgoing)
 	if sc == null or not is_instance_valid(sc):
 		return null
 	# The hold bounds read _cur_sens, so re-derive it from the scene actually taking the stage, not from
@@ -772,12 +772,12 @@ func _handover(outgoing: GhostScene) -> GhostScene:
 	return sc
 
 
-## Where an arriving scene is added: the stage without a medium, else the surface that medium opens for
-## it (a comic page's next panel). Called at the moment of arrival and nowhere else, so a medium that
+## Where an arriving scene is added: the stage without a format, else the surface that format opens for
+## it (a comic page's next panel). Called at the moment of arrival and nowhere else, so a format that
 ## must act when the show advances (freeze the panel behind, open the next) hangs it off this one call.
 func _scene_host(incoming: GhostScene) -> Node:
-	if _medium != null and is_instance_valid(_medium):
-		var h := _medium.host_for(incoming)
+	if _format != null and is_instance_valid(_format):
+		var h := _format.host_for(incoming)
 		if h != null and is_instance_valid(h):
 			return h
 	return _host
@@ -864,9 +864,9 @@ func detach() -> void:
 	if not _turned.is_empty():
 		_turned = {}
 		filters_changed.emit()
-	# A cast-owning medium's scenes belong to its page: still parented in their own panels, and its
-	# release() lets them go. Freeing them here would leave the medium holding freed nodes.
-	var borrowed := _medium != null and is_instance_valid(_medium) and _medium.owns_cast()
+	# A cast-owning format's scenes belong to its page: still parented in their own panels, and its
+	# release() lets them go. Freeing them here would leave the format holding freed nodes.
+	var borrowed := _format != null and is_instance_valid(_format) and _format.owns_cast()
 	if _transitioning and is_instance_valid(_next) and not borrowed:
 		_next.queue_free()
 	if is_instance_valid(_current) and not borrowed:
@@ -874,10 +874,10 @@ func detach() -> void:
 	_current = null
 	_next = null
 	_host = null
-	# The medium is owned by main (mounted on main's stage, outliving a reading's restarts); detach drops the reference and tells it to release what it held for this session.
-	if _medium != null and is_instance_valid(_medium):
-		_medium.release()
-	_medium = null
+	# The format is owned by main (mounted on main's stage, outliving a reading's restarts); detach drops the reference and tells it to release what it held for this session.
+	if _format != null and is_instance_valid(_format):
+		_format.release()
+	_format = null
 	_transitioning = false
 	_trans_t = 0.0
 	_index = -1
@@ -1009,7 +1009,7 @@ func goto_entry(i: int, into := 0.0) -> void:
 		return
 	_step = clampi(i, 0, _storyboard_seq.size() + _storyboard_tail.size() - 1)
 	# a page that owns its cast (a comic) changes scene by its own handover
-	if _medium != null and is_instance_valid(_medium) and _medium.owns_cast():
+	if _format != null and is_instance_valid(_format) and _format.owns_cast():
 		if not _transitioning:
 			_begin_transition()
 		return
@@ -1239,9 +1239,9 @@ func _process(delta: float) -> void:
 	# the right music time and a heavy scene cannot overrun its hold. Only the animation is smoothed.
 	_tick_schedule(raw)
 	_tick_animation(anim)
-	if _medium != null and is_instance_valid(_medium):
-		# the capped animation step: the medium's camera is picture, not schedule
-		_medium.advance(_song().current, anim, _bookend_fade())
+	if _format != null and is_instance_valid(_format):
+		# the capped animation step: the format's camera is picture, not schedule
+		_format.advance(_song().current, anim, _bookend_fade())
 
 
 # The schedule, advanced by the real music-clock step: the hold clock, transition progress and alphas,
@@ -1250,18 +1250,18 @@ func _process(delta: float) -> void:
 func _tick_schedule(dt: float) -> void:
 	var bookend := _bookend_fade()                  # 1, except fading from/to black at the video's ends
 	# Who applies the bookend: folded into the scene's alpha it is right for a full frame, but wrong for
-	# a medium that draws more than the scene (it would fade one comic panel and leave the paper lit).
-	# A medium that claims it applies the number to its own root, and the scene never sees it.
-	var bf := 1.0 if (_medium != null and is_instance_valid(_medium) and _medium.owns_bookend()) else bookend
+	# a format that draws more than the scene (it would fade one comic panel and leave the paper lit).
+	# A format that claims it applies the number to its own root, and the scene never sees it.
+	var bf := 1.0 if (_format != null and is_instance_valid(_format) and _format.owns_bookend()) else bookend
 	if _transitioning:
 		var dur: float = layer_time if _style == Style.LAYER else transition_time
 		_trans_t += dt / maxf(0.01, dur)
 		var k := clampf(_trans_t, 0.0, 1.0)
 		# Alphas are sequenced so a dip never shows both scenes at once.
 		var a := _transition_alphas(k)
-		# Held outgoing: a comic panel already inked on the paper cannot un-draw itself, so the medium
+		# Held outgoing: a comic panel already inked on the paper cannot un-draw itself, so the format
 		# pins the leaving scene at full and only the arriving one fades. The full frame holds nothing.
-		if _medium != null and is_instance_valid(_medium) and _medium.hold_outgoing():
+		if _format != null and is_instance_valid(_format) and _format.hold_outgoing():
 			a.x = 1.0
 		_current.modulate.a = a.x * bf
 		_current.view.presence = a.x
@@ -1521,7 +1521,7 @@ func _should_change() -> bool:
 
 
 ## How long the current scene is likely to have left, in seconds from now: the median, not the
-## maximum (a backstop that usually does not happen). A medium that flies a camera ([ComicMedium]
+## maximum (a backstop that usually does not happen). A format that flies a camera ([ComicFormat]
 ## samples a move of seven to twenty seconds) sizes its shot to it. Between `lo` and `hi` the cue
 ## hazard is cubic (see [method _cue_taken]), so the survival curve is exp(-CUE_TOTAL * u^3) and half
 ## the scenes are gone by u = cbrt(ln2 / CUE_TOTAL), about 56% through the window. Returns a
@@ -1540,7 +1540,7 @@ func hold_remaining() -> float:
 	if _elapsed < med:
 		return med - _elapsed
 	# Past the median the scene is still running, so the answer is not zero: `maxf(0.0, med - _elapsed)`
-	# would report none for most of the second half of every scene, and [ComicMedium] would keep settling
+	# would report none for most of the second half of every scene, and [ComicFormat] would keep settling
 	# the shot again. Beyond the median the remaining time is the distance to the backstop, the one
 	# moment the cut is certain; it shrinks to zero as that arrives.
 	return maxf(0.0, hi - _elapsed)
@@ -1710,7 +1710,7 @@ func _begin_transition() -> void:
 	var burst_cut := _burst_left > 0      # leaving a burst scene -> a hard jump cut, no morph/blend
 	if _burst_left > 0:
 		_burst_left -= 1                  # consume this quick scene
-	# Cast-owning medium: the change is a handover, not a construction. Taken before the stinger reset
+	# Cast-owning format: the change is a handover, not a construction. Taken before the stinger reset
 	# below so the punch clears off the scene being left as on any other change.
 	var handed := _handover(_current)
 	if handed != null:
@@ -1791,10 +1791,10 @@ func _choose_style() -> int:
 		"cut": s = Style.CUT
 		"dip": s = Style.DIP
 		"fade": s = Style.FADE
-	# The medium has the last word, only to reject: a comic page cannot play a LAYER. The draw off
-	# STYLE_BAG happens either way, so the seeded stream advances identically whatever the medium does.
-	if _medium != null and is_instance_valid(_medium):
-		s = _medium.style_for(s)
+	# The format has the last word, only to reject: a comic page cannot play a LAYER. The draw off
+	# STYLE_BAG happens either way, so the seeded stream advances identically whatever the format does.
+	if _format != null and is_instance_valid(_format):
+		s = _format.style_for(s)
 	return s
 
 
@@ -1998,8 +1998,8 @@ func _trigger_from_name(s: String) -> int:
 
 
 # Instantiate and seed the next scene with its behavior, shot and exit rule.
-## Build one scene, the way a cut does, without putting it on screen, for a medium that owns its cast
-## ([method Medium.owns_cast]). [param salt] separates mints made at the same instant (one per panel).
+## Build one scene, the way a cut does, without putting it on screen, for a format that owns its cast
+## ([method Format.owns_cast]). [param salt] separates mints made at the same instant (one per panel).
 ## It goes through the same novelty scheduler as every pick, and `_next_entry` records each pick in
 ## `_kind_last`, so the panels of one page vary against each other.
 func mint_scene(salt := 0, quiet := false) -> GhostScene:

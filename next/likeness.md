@@ -284,7 +284,7 @@ To judge: the neck as the head turns, the beard under the lips, the mouth.
 ## The seventh pass: the needles (2026-10-25, evening)
 
 Symptom: needle-like fractures throughout the scene, especially near the face when it moves, and a blurry
-mouth. Looked at (`dist/needles/`): a set drawn by Godot over the 12 s take, and the frames the medium wrote
+mouth. Looked at (`dist/needles/`): a set drawn by Godot over the 12 s take, and the frames the format wrote
 for the splats at six moments of it, drawn again by the trainer.
 
 ### Godot and the trainer agree
@@ -310,7 +310,7 @@ fitted.
 - **Why:** each sound's own mouth is the median of their tracked points, and Articulation pushes all of it
   three times. Their own mouths turn a triangle at most 27 degrees; pushed, the mouth's corners crossed over
   themselves (P B M 118 degrees, F V 85, "open" 62) and the splats bound there swung edge-on.
-- **A sound's mouth never folds the face** (`LikenessMedium.unfolded`, `FOLD_MOST` 40 degrees): pushed no
+- **A sound's mouth never folds the face** (`LikenessFormat.unfolded`, `FOLD_MOST` 40 degrees): pushed no
   further than turns any triangle past it. On his set "open" is pushed 1.85 (the lips parted 0.105 of the
   face's height, their own 95th percentile 0.11), P B M 1.25 and F V 1.7, the rest 2.6 to 3.
 
@@ -331,7 +331,7 @@ it, since fitted to the still it took the still's closed lips into every opening
 
 Symptoms on the head of splats: the mouth shape barely moves; the face's shape and color flicker into
 something else after several stable seconds; heavy artifacting at the neck (black splotches, hard lines) and
-blurred ears. Looked at (`dist/fifth_look/`): a set drawn by the medium over a 24 s take
+blurred ears. Looked at (`dist/fifth_look/`): a set drawn by the format over a 24 s take
 (`likeness_look_probe --take`), and what the player hands the splats each frame.
 
 ### The flicker is the glances (found and fixed)
@@ -364,7 +364,7 @@ blurred ears. Looked at (`dist/fifth_look/`): a set drawn by the medium over a 2
   whose mouth's scores are nearest the sound's (a percent of them), their points' median less the rest's
   (only where the mouth reaches), their mouth's scores' median less the rest's, and how far their lips part
   (1st and 99th percentiles). The player moves the still's face, its mouth at rest, by them, pushed by
-  Articulation and never past their own parting (`LikenessMedium.own_mouths`). Silence is their mouth at
+  Articulation and never past their own parting (`LikenessFormat.own_mouths`). Silence is their mouth at
   rest. Simulated over the take at Articulation 3: 0.037 to 0.114 while speaking. The mouth opens on the
   vowels, its inside dark and the teeth showing, and closes on P B M.
 
@@ -406,7 +406,7 @@ inconsistent voice.
 
 ### The face moves only at the phones (found and fixed)
 
-Every frame is drawn (`LikenessMedium.draw_at` poses the splats each frame); what was stepped was what the
+Every frame is drawn (`LikenessFormat.draw_at` poses the splats each frame); what was stepped was what the
 plan handed them.
 
 - **The two strongest, made for two pictures, were played on the splats.** `Visemes.strongest` mixes at most
@@ -419,7 +419,7 @@ plan handed them.
   fast "AA M AA"); coarticulation_check holds it frame by frame, the two strongest its control. The 2D
   renderer is unchanged.
 - **No sound is pushed past their own 99th percentile of each score** (`visemes.json`'s `range`;
-  `LikenessMedium.TOP`): at Articulation 3, "open" asked jawOpen 0.67 and the lips' close 0.42, where the
+  `LikenessFormat.TOP`): at Articulation 3, "open" asked jawOpen 0.67 and the lips' close 0.42, where the
   head's 99th percentile of its 17,192 moments is 0.49 and 0.25, and the splats bound to the mesh stretched
   with it.
 - **Silent, the face still moves.** From every video's survey (five looks a second) and the words heard:
@@ -431,7 +431,7 @@ plan handed them.
   high-passed as the head's, smoothed over 0.4 s, `face_components`: on his footage six ways: two of the
   brows, a smile, a squint, a stretch of the mouth's corner, the brows one against the other); the plan
   reads them from the same piece as the head (`LikenessPlan.face`), at its calm, and the splats mix them
-  (`LikenessMedium._take_face_ways`). The Motion step's version is 4 (36 s on 65 videos).
+  (`LikenessFormat._take_face_ways`). The Motion step's version is 4 (36 s on 65 videos).
 
 ### The black dots are the bake's growth (found and fixed)
 
@@ -603,7 +603,7 @@ extracts the actor's behavior across all footage and plays it on one still.
   (cost 1.4-2.1 against 37-48 before mouthClose was left alone).
 - His motion: 60 minutes kept in 164 runs; his quick motion's spread 3.3 degrees yaw, 3.5 pitch, 2.2 roll; 30
   blinks a minute from the survey, 33 from the 30 fps track.
-- Live, in the app with the real voice (`likeness_live_probe --stamp 1 --bake 1`): the medium 0.4-0.6 ms a
+- Live, in the app with the real voice (`likeness_live_probe --stamp 1 --bake 1`): the format 0.4-0.6 ms a
   frame. A baked 30 s take drawn frame by frame (`likeness_look_probe --take`) and joined with its sound:
   the mouth opens on "fox" and "dog", presses on "jumps"; the head moves and settles; blinks at pauses. The
   drawn jaw (MediaPipe on the frames) against each phone's intended openness: 0.59, peaking one frame after
@@ -783,7 +783,7 @@ step, about two minutes):
   still carries 24 texels of expression shifts that are always zero; the shader skips reading them, and a
   compact layout is open.
 - Picking another still makes the Fit stale (the still is in its fingerprint), and nothing else. Until it is
-  fitted again, the medium plays the still the fit was made for (`fit.json`'s `still`).
+  fitted again, the format plays the still the fit was made for (`fit.json`'s `still`).
 
 **The head's splats must not paint his chest:** on run 2's avatar the head's splats covered past 2% across a
 fifth of the frame and past 50% in patches on the chest (505 large faint ones bound to the head with nothing
@@ -842,7 +842,7 @@ lever with each one; played, they were also pushed by Articulation past the rang
 - **Godot** (`SplatHead`): `pose_face` carries the head on the torso (a 2D transform); `pose_bones` places
   the bones as the still holds them, each moved as the 2D body's bone is (`LikenessFace.bones`: posture,
   breath, lifts, resting hands), a bone the still does not show flagged and its splats drawn clear. The
-  medium draws the avatar's room and hides the still's 2D layer. The gate holds a bone, a hidden bone and a
+  format draws the avatar's room and hides the still's 2D layer. The gate holds a bone, a hidden bone and a
   leaning torso to the rules (10 checks).
 
 **Data:** more of one shot adds little (9,000 frames at 2 a second already sample his range). More videos add
@@ -891,7 +891,7 @@ uncanny valley), with as few external dependencies as possible.
 - **`src/likeness/splat_head.gd` + `.gdshader`:** one instanced quad per splat. A data texture holds the
   splats; a small float texture holds the binding frames, posed each frame in GDScript (6-8 ms) from the
   scores. The vertex shader places each splat as the trainer does, and the canvas blends them over.
-- **The medium** (`LikenessMedium`, renderer "gaussian"): the splat head on a layer between their body and
+- **The format** (`LikenessFormat`, renderer "gaussian"): the splat head on a layer between their body and
   what stands before them. Its scores: the still's own; each sound's mouth from `visemes.json`, weighed by
   the plan's pulls and pushed past their own by the Articulation setting; the lids as far shut as the blink;
   the glances (the Face rig's `looks`). Its pose: the still's, turned by their motion about the neck,
@@ -937,7 +937,7 @@ teeth, the creases, the lips' own shapes).
   to its spread. Each splat has 12 shifts of its place and 12 of its colour's logit, mixed by the expression,
   and pulled toward none.
 - In Godot the export writes the shader's data texture whole (28 texels a splat). The shader mixes the shifts
-  by `expr`, which `SplatHead.expr_of` makes from the scores; the medium makes each face's expression once
+  by `expr`, which `SplatHead.expr_of` makes from the scores; the format makes each face's expression once
   and mixes it with the face. The most splats is 400k.
 - The gate holds it: drawn at 0.8 of an expression, 0.48/255 from the rules; its control, drawn at none,
   does not match. First run (40k steps): his teeth show in a smile where the run before had a blur;
@@ -984,7 +984,7 @@ Goal: fine-tune the actor's voice as a Piper model.
   Ti (sm_120). The wheel leaves its Cython alignment unbuilt: numba's, line for line the same search
   (`hosts/voice_train/align.py`), takes 6 ms a batch. It takes our own ids (`dataset_type phoneme_ids`), so
   the voice is taught exactly what the voice host will send it.
-- **Clean bases to fine-tune from** (`rhasspy/piper-checkpoints`): John (medium, male, LibriVox public
+- **Clean bases to fine-tune from** (`rhasspy/piper-checkpoints`): John (format, male, LibriVox public
   domain, itself fine-tuned from Kristin), LJSpeech (high, female, public domain), Kristin, Norman. Every
   lessac-derived one is out (Blizzard's terms). A John checkpoint exported by our own exporter (TorchScript,
   opset 15) loads, patches (one Ceil) and speaks through the voice host as Piper's own do.
@@ -1151,7 +1151,7 @@ weak mouth shapes.
   of 90 frames where each pixel was not them, each frame's light fitted to the still's (a mean takes in the
   globe and ghosts of them), trusted where a quarter of the frames saw it; the rest of the 70 px band their
   motion can uncover filled from the room round it only (filled from them, the sweater smears into the
-  wall). `room_K.jpg`, `matte_K.png`. The medium draws the room, then them through the matte: a frame's
+  wall). `room_K.jpg`, `matte_K.png`. The format draws the room, then them through the matte: a frame's
   difference to the first is zero on the room.
 - **The body** (`rig`'s `stills`): each still's mesh (its silhouette every 45 px, a band 55 px out, a grid
   inside, the shoulders, elbows, wrists and neck), each vertex weighed to the head (all of it above the
@@ -1171,7 +1171,7 @@ weak mouth shapes.
   sound classes fills each of 9 windows of 60 ms from -240 to +240 ms, shares, so the mouth moves smoothly;
   32 tanh neurons; their 23 mouth blendshapes), each trained by Adam on its own resample of every survey
   look near their words, their mean the mouth. One video is held out first and the card says what it
-  explains there beside each sound's average mouth. The medium reads it as trained (`LikenessPlan._inputs`,
+  explains there beside each sound's average mouth. The format reads it as trained (`LikenessPlan._inputs`,
   `_predict`: coarticulation_check holds a made one-neuron network to tanh(1), tanh(0.5) and 0), pushes it
   past their own by Articulation and draws the two library mouths nearest it, the nearest whole and the next
   by how far it is from the third (continuous as the order changes). On a made voice whose lips close 120 ms
@@ -1181,7 +1181,7 @@ weak mouth shapes.
 **Measured on his footage (scratch copies; his folders only read):**
 - The room, the matte, the body: a frame's difference to the first is zero on the wall, the picture and the
   window, and spread over all of him; the picture frame's edge beside his head stays sharp as the head
-  turns. The medium draws a frame in about 1.1 ms with the body.
+  turns. The format draws a frame in about 1.1 ms with the body.
 - Transcribe: six videos (two have no sound, or are handheld throughout), 20 minutes each, 18,229 words in
   about 14 minutes of processor; 59,836 phones from them.
 - **Learning his mouth failed on this footage, and says so.** His measured mouth scarcely follows the
@@ -1193,7 +1193,7 @@ weak mouth shapes.
   range's own 85%): every sound nearly the same mouth, so `visemes` keeps the range below 40%
   (`WORDS_SHOW`). The ensemble, each video against its own mean, explains 2.5% of his mouth on the held-out
   video (each sound's mean 0.9%, one network -1.1%): it beats both, but too little to draw from, so the
-  medium uses it only past 15% and 5 points over each sound's mean (`LikenessPlan.LEARNED_LEAST`), and the
+  format uses it only past 15% and 5 points over each sound's mean (`LikenessPlan.LEARNED_LEAST`), and the
   card says which.
 - **What would let it learn:** phone times in his speech, not word times (his transcript spoken by Piper,
   whose phones are exact, and aligned to his sound by DTW over their spectra, no new dependency); a measure
@@ -1205,17 +1205,17 @@ weak mouth shapes.
 The first build (a retrieval-based player: his real takes as the base, his real mouths warped into them) is
 superseded by the second build: its `track`, `mouths`, `takes`, `gestures` and `director` steps, `ActorTrack`,
 `LikenessFrames`, `LikenessCard` and the gesture rules are gone. What it still contributes: the library, the
-steps up to `sets`/`audit`, the survey, the shots, the Actor card and the medium row.
+steps up to `sets`/`audit`, the survey, the shots, the Actor card and the format row.
 
 **Built (first build):**
 - `src/likeness/` (a row in docs.py's `FOLDERS`): `Actors` (the library), `ActorFolder` (one actor on disk;
   the plan's `Actor` renamed, since `stage/cast.gd` has an inner `Actor`), `ActorSteps` (the steps and the
   settings, as rows), `ActorBuilder` (the runner), `ActorSources` (folders, links, captions), `ActorPrompts`
   (the agents' words in, their answers out), `ActorCard`, `Visemes`, `LikenessFace` (the rig, the library,
-  the mesh), `LikenessPlan`, `LikenessMedium` (`likeness.gd`) and `likeness_warp.gdshader`.
+  the mesh), `LikenessPlan`, `LikenessFormat` (`likeness.gd`) and `likeness_warp.gdshader`.
 - `hosts/face/actor.py` (survey, shots, sets, rig, visemes, stills, library, motion) and
   `hosts/face/test_actor.py`; `rules/likeness/audit.yaml`.
-- The component row `actor`, the medium row `likeness`, `NoteCards.KEYS`, the reading workspace's `hosts`.
+- The component row `actor`, the format row `likeness`, `NoteCards.KEYS`, the reading workspace's `hosts`.
 - **Phones ride with words:** the Piper host's token path hands back every phone with its time
   (`_last_phones`, moved by every resample, trim and splice the word spans are), `ReadingJoin.phones`,
   `Subtitles.phones`, the export's sidecar `phones`.
@@ -1235,7 +1235,7 @@ seconds and matches the folder's eight by title.
 
 **Findings from a full Generate over all his footage in the app** (eight videos, 29 sets): "Use this set"
 (not "Play this set") switches the set in use, each set says whether it is built and roughly how long
-building it takes, and there is one Generate, on the Actor card. A frame's share of the medium is decoded to
+building it takes, and there is one Generate, on the Actor card. A frame's share of the format is decoded to
 RGBA8 on the worker and not uploaded again when a 60 fps show draws the same footage frame twice. The cards
 keep the actor's json files while unchanged on disk (`ActorFolder.read_kept`) and make the library line and
 the step rows again only when what they show changed. A segment with no frames is a failure
@@ -1400,10 +1400,10 @@ Python steps run through `Subprocess` (no shell), with `--progress <file>` polle
 outputs are written to a temporary name and renamed into place. A step that waits (its environment is
 installing) is not failed, and says for what.
 
-### The Actor puts them on the stage (component `actor`, medium `likeness`)
+### The Actor puts them on the stage (component `actor`, format `likeness`)
 
-One component: the Actor card builds and presents. It pins the medium while it is up
-(`Director.medium_override = "likeness"`) and lets it go when it leaves.
+One component: the Actor card builds and presents. It pins the format while it is up
+(`Director.format_override = "likeness"`) and lets it go when it leaves.
 - **It hands the reading how it goes out** (`ActorCard.Publish`): an export waits for the set in use to be
   built (saying what it still needs), the render's document carries `likeness` (the actor's folder, the set,
   its still, the seed: `ActorCard.document`) and an upload says whose likeness it is.
@@ -1418,7 +1418,7 @@ One component: the Actor card builds and presents. It pins the medium while it i
   untouched and means nothing), `ActorFeed` and the reading's `feed()`. An Actor takes the presentation, so
   it cannot share a note with a Picture, a Table show or a lesson.
 
-**The medium** is a row in `Medium.REGISTRY` (`res://src/likeness/likeness.gd`, frames `["landscape"]`, needs
+**The format** is a row in `Format.REGISTRY` (`res://src/likeness/likeness.gd`, frames `["landscape"]`, needs
 `reading`). It renders as a pure function of show time (see Rendering).
 
 **The component's row** (`src/notes/components.gd`): `actor` - family `picture`; needs `reading`; provides
@@ -1535,7 +1535,7 @@ time. Never a filter with memory, or a seek and an export would differ.
 ## The lanes
 
 All are functions of show time. Each plan is held as it is shown: a chunk's plan is fixed when the chunk's
-phones land, as the desk holds its page (`DeskMedium.take_words`).
+phones land, as the desk holds its page (`DeskFormat.take_words`).
 
 1. **The base.** The second build's one still (the first build's takes joined at their best joins, with
    gesture marks cutting to a gesture's take, are gone).
@@ -1570,7 +1570,7 @@ by `Rules`, checked by `rules_check`), and jobs on `AgentJobs`. No reasoning ask
 - Piper, through the Voice card, as any reading. The stand-in is the closest stock male voice in Piper's
   allowlist; the actor's own voice (see "Their own voice", and the Voice training card) replaces it.
 - Phones ride with words: `ReadingJoin` carries each chunk's `phones` beside its `words`, shifted by the same
-  spliced rests (`ReadingPlan.words_for`), into the take the medium reads.
+  spliced rests (`ReadingPlan.words_for`), into the take the format reads.
 - Later: a generative voice (VoxCPM2 with a LoRA on his reading) only has to hand back phones with times,
   from its own plan or an aligner. The picture does not change.
 
@@ -1597,7 +1597,7 @@ sources (`src/likeness/`, the Actor card, the component rows, gate `actors_check
 sets; M3 audit (correct the clustering's threshold against what is on screen); M4 the identity test (a frame
 redrawn through its own mesh must be indistinguishable; another frame's mouth drawn into it: the first look
 at the seam, the beard and the teeth); M5 the ceiling (his own tracked mouth drawn onto a different take with
-his real audio under it, so any fault is the picture's); M6 the voice lane and the medium (visemes,
+his real audio under it, so any fault is the picture's); M6 the voice lane and the format (visemes,
 coarticulation, phones through `ReadingJoin`); M7 takes, joins, gestures and the director (removed in the
 second build); M8 the proof (2-3 minutes of a chapter: Generate, then the export,
 `likeness_determinism_check`). On long work, batch the changes and run `scripts/check.sh --for src/likeness`

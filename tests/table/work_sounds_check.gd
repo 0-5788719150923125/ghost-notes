@@ -82,8 +82,8 @@ static func _roughness(x: PackedFloat32Array) -> float:
 	return sqrt(sd / maxf(float(ls.size()), 1.0)) / maxf(mean, 1e-12)
 
 
-static func _medium() -> TableMedium:
-	var m := TableMedium.new()
+static func _format() -> TableFormat:
+	var m := TableFormat.new()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -91,7 +91,7 @@ static func _medium() -> TableMedium:
 	return m
 
 
-static func _stand(m: TableMedium, spec: Dictionary, name: String, cm: Vector2) -> void:
+static func _stand(m: TableFormat, spec: Dictionary, name: String, cm: Vector2) -> void:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -126,7 +126,7 @@ const GRIND := {"thing": "pestle", "part": "pestle", "law": "aim",
 
 
 func _bench() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, SPEC, "jar", Vector2(30, -10))
 	_stand(m, SPEC, "pot", Vector2(-30, -15))
 	_stand(m, SPEC, "slip", Vector2(30, 10))

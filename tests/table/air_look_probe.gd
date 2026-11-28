@@ -68,24 +68,24 @@ func _run() -> void:
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
 	Director.detach()
-	var medium: Medium = Medium.make("table")
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	var format: Format = Format.make("table")
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	var parse := CardReading.parse(script)
 	subs.words = preload("res://tests/table/table_look_probe.gd").timeline(parse, 0.33, Director.intro_hold)
 	subs.document = {"source": script, "title": "Truthful Tarot", "table": ep.document()}
 	add_child(subs)
-	medium.bind_captions(subs)
-	var tm := medium as TableMedium
+	format.bind_captions(subs)
+	var tm := format as TableFormat
 	var end := float((subs.words.back() as Dictionary)["t1"]) + 4.0
 	# one step, so the table and its air are built and the schedule placed
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = t
 	subs._process(DT)
-	medium.advance(Spectrum.current, DT, 1.0)
+	format.advance(Spectrum.current, DT, 1.0)
 	print("air_look_probe: %d effects built; fog %s; %.0f s of reading" % [(t_dict["effects"] as Array).size(),
 		str(tm._env.volumetric_fog_enabled), end])
 	if moments:
@@ -111,7 +111,7 @@ func _run() -> void:
 			Spectrum.virtual_clock = t
 			Spectrum.current.time = t
 			subs._process(DT)
-			medium.advance(Spectrum.current, DT, 1.0)
+			format.advance(Spectrum.current, DT, 1.0)
 			step += 1
 			if step % 20 == 0 or float(want) - t < 0.2:
 				await get_tree().process_frame

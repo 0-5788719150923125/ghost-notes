@@ -41,7 +41,7 @@ class_name DispatchScript
 ##     <!-- print -->                  the printer prints what was typed since it last printed (struck blocks aside).
 ##     <!-- sleep -->                  the terminal's screen goes dark.
 ##     <!-- off: tv -->                a screen goes dark (tv, feed, satellite).
-##     <!-- look: radar -->            the camera turns to that thing ([constant DispatchMedium.SPOTS]) until something
+##     <!-- look: radar -->            the camera turns to that thing ([constant DispatchFormat.SPOTS]) until something
 ##                                     else is active.
 ##     <!-- lift: mug -->              a thing on the desk is lifted toward the chair, held for a sip and set back down.
 ##     <!-- switch: BAD -->            the switch box's toggle is thrown to that side.
@@ -51,9 +51,9 @@ class_name DispatchScript
 ##     <!-- tablet --> ... <!-- /tablet -->   the tablet is picked up and held before the eye, its screen waking, and laid
 ##                                     back down unhurried, its screen left lit until it locks itself half a minute on, to
 ##                                     come back up on the page it was left on. Each ```page fence
-##                                     while it is up is a page, in the tablet medium's own markdown ([TabletScript]), its
+##                                     while it is up is a page, in the tablet format's own markdown ([TabletScript]), its
 ##                                     first line `url: address` or `search: words`, then any `nav: A | B` (the site's menu);
-##                                     set with no placeholders ([member TabletPage.placeholders]). It is browsed as the tablet medium
+##                                     set with no placeholders ([member TabletPage.placeholders]). It is browsed as the tablet format
 ##                                     browses ([method browsing]): a page the one up links to is tapped, any other address
 ##                                     typed into the bar; a search is typed into the box of a search engine's page (a page
 ##                                     that is little but its name), else into the bar; the address of the page up again
@@ -140,7 +140,7 @@ class_name DispatchScript
 ## a puppeteer that is not built here, and stays a note; every other comment is a note too.
 ##
 ## The desk acts in the rests the voice leaves for it: every action the voice waits for writes a rest into what it reads
-## (`<!-- action-hold: S -->`), and the medium places each action in its rest ([method DispatchMedium._place]), from the
+## (`<!-- action-hold: S -->`), and the format places each action in its rest ([method DispatchFormat._place]), from the
 ## next word back by what is written after it in the same silence.
 ##
 ## A voice through a phone is heard through one ([constant Manuscript.HEARD]): a turn of a voice whose phone is in hand
@@ -190,7 +190,7 @@ const RECEIVER := "receiver"
 ## The tablet (seconds): picked up and its screen woken; laid back down; a key of an address typed, then the page loading; a link
 ## looked at before it is tapped; a page come up looked at before anything else, or one come back to (reloaded, or by the
 ## back arrow). A search typed into a page's own box: the box found and tapped, the hand over the keys, its words at the
-## tablet medium's pace ([method TabletScript.char_times]), then looked over before they are entered. A new tab: its plus
+## tablet format's pace ([method TabletScript.char_times]), then looked over before they are entered. A new tab: its plus
 ## tapped and the blank tab looked at. A reply typed into a page's message box: the box found and tapped before its words,
 ## and after them its Send pressed and the box seen empty (an action `sent`, nothing but the voice's rest for it).
 const TABLET_UP := 1.2
@@ -867,7 +867,7 @@ static func label_of(s: String) -> String:
 
 
 ## The whole note, walked: `{speakable, spoken, actions, spans, phones, room, warnings, terminal (its config), pages (the
-## tablet's fences), tablet (those pages as the tablet medium reads them, [method browsing]), dark (it opens in the black),
+## tablet's fences), tablet (those pages as the tablet format reads them, [method browsing]), dark (it opens in the black),
 ## rings, heard (each run of words heard through something: `{band, from, to}` in spoken words)}`.
 ##
 ## `actions`, in order, are each `{kind, after, rest, len, fwd, back, ...}`: `after` the spoken word it comes before (its
@@ -919,7 +919,7 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 	var tabs: Array = [-1]                # the page up in each of the tablet's tabs
 	var shown_by := {}                    # a page -> the action that last had it up
 	var posted := {}                      # the addresses whose page takes a reply
-	var tablet := browsing(all)           # the tablet's pages as the tablet medium reads them, each block given its step
+	var tablet := browsing(all)           # the tablet's pages as the tablet format reads them, each block given its step
 	if not dark:
 		gap.append([OPENING, -1])
 		pending.append("<!-- action-hold: %s -->" % String.num(OPENING, 2))
@@ -1551,7 +1551,7 @@ static func fade_of(arg: String) -> Dictionary:
 
 ## A page fence's words: `{url, search, nav, text}` - its first line `url: address` (or `search: words`, the results page at
 ## a search engine's address), then any `nav: Forums | Members | Rules` (the site's menu, [TabletScript]'s `nav`), the rest
-## the page in the tablet medium's markdown.
+## the page in the tablet format's markdown.
 static func page_of(text: String) -> Dictionary:
 	var lines := text.strip_edges().split("\n")
 	var head := String(lines[0]).strip_edges() if not lines.is_empty() else ""
@@ -1570,7 +1570,7 @@ static func page_of(text: String) -> Dictionary:
 	return out
 
 
-## The places a page ([param text], the tablet medium's markdown) is brought to for words said while it is up: each
+## The places a page ([param text], the tablet format's markdown) is brought to for words said while it is up: each
 ## `<!-- said: words -->` on it, `{words (as the voice says them), before (how many of the page's words are written above
 ## the mark, as [TabletScript] counts them)}`.
 static func said_in(text: String) -> Array:
@@ -1582,7 +1582,7 @@ static func said_in(text: String) -> Array:
 	return out
 
 
-## The tablet's browsing, worked out by the tablet medium's own walk: the page fences of [param all], and each `back`
+## The tablet's browsing, worked out by the tablet format's own walk: the page fences of [param all], and each `back`
 ## and `new tab` while the tablet is up, written out in order as a tablet chapter's marks and read by [TabletScript] - the
 ## document returned (`pages`, `words`, `actions`; a page's player a picture named [constant PLAYER]). Each of those blocks
 ## is given its `step`: the action that walk made of it (`kind` a link tapped, an address typed, a search - in the page's
@@ -1631,7 +1631,7 @@ static func browsing(all: Array) -> Dictionary:
 
 ## How long the voice waits for a page reached [param how] (`type`, `tap`, `search`, `again`), [param typed] what is typed
 ## to reach it - into the address bar ([param bar]) a key each [constant TABLET_KEY], into a page's own box at the tablet
-## medium's pace ([method box_typing]).
+## format's pace ([method box_typing]).
 static func page_rest(how: String, typed: String, bar: bool) -> float:
 	match how:
 		"again":
@@ -1644,7 +1644,7 @@ static func page_rest(how: String, typed: String, bar: bool) -> float:
 
 
 ## How long [param typed] takes to type into a page's own box: the hand over the keys, then each letter as the tablet
-## medium types it ([method TabletScript.char_times]).
+## format types it ([method TabletScript.char_times]).
 static func box_typing(typed: String) -> float:
 	return TABLET_HAND + float(TabletScript.char_times(typed)[typed.length()])
 

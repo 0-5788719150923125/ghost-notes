@@ -9,6 +9,9 @@ class_name ShelfSection
 ## it is taken), `sound` a playable file ("" for none), `named` whether its name can be changed in place ([method rename]), `verbs`
 ## its buttons, each `{key, label, tip}` with `off` (grayed, `tip` saying why) where it applies, done by [method act]. An offer
 ## that can be built whole is turned in 3D ([method model_of], [PropViewer]). These defaults offer nothing.
+##
+## Its pictures are taken where [method pictures_from] says ([PropPictures]), of what [method pictured] says each offer is: those in
+## view first ([method want_pictures]), then the rest of the shelf shown ([method prepare_pictures]). A section says only those two.
 
 
 ## What the section holds, said on the Dex: "Props", "Voices".
@@ -48,15 +51,31 @@ func act(_key: String, _verb: String) -> String:
 	return "nothing here does that"
 
 
+## Where its pictures are taken ([PropPictures]: asked for by `want` and `prepare`, each `[hash, thing, materials]`, and found by
+## `image(hash)`), null for a section that takes none.
+func pictures_from() -> Object:
+	return null
+
+
+## What offers [param keys] are, as their pictures are asked for: each `[hash, thing, materials]`, an offer with nothing to picture
+## left out. None by default; a [PropSection]'s are its props ([method PropSection.prop_of]).
+func pictured(_keys: Array) -> Array:
+	return []
+
+
 ## The offers [param keys] are in view or near it, the nearest first: their pictures are wanted ahead of any other.
-func want_pictures(_keys: Array) -> void:
-	pass
+func want_pictures(keys: Array) -> void:
+	var by: Variant = pictures_from()
+	if by != null:
+		by.want(pictured(keys))
 
 
 ## The offers [param keys] are on the shelf shown, in place of those before: each picture never taken is taken behind those
 ## wanted, so the shelf scrolls without waiting. [] when the shelf closes: those not yet taken wait no longer.
-func prepare_pictures(_keys: Array) -> void:
-	pass
+func prepare_pictures(keys: Array) -> void:
+	var by: Variant = pictures_from()
+	if by != null:
+		by.prepare(pictured(keys))
 
 
 ## The picture of offer [param key] if it is to hand, null otherwise; never asks for one.

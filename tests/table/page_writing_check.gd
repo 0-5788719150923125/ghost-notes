@@ -210,9 +210,9 @@ func _rec_as(it: Dictionary, id: String) -> Dictionary:
 	return r
 
 
-## A medium with no stage, as far as [TableWork] reads one (table_work_check's).
-static func _medium() -> TableMedium:
-	var m := TableMedium.new()
+## A format with no stage, as far as [TableWork] reads one (table_work_check's).
+static func _format() -> TableFormat:
+	var m := TableFormat.new()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -220,7 +220,7 @@ static func _medium() -> TableMedium:
 	return m
 
 
-static func _stand(m: TableMedium, spec: Dictionary, name: String, at: Vector3) -> Dictionary:
+static func _stand(m: TableFormat, spec: Dictionary, name: String, at: Vector3) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -235,7 +235,7 @@ static func _stand(m: TableMedium, spec: Dictionary, name: String, at: Vector3) 
 
 
 func _pen() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := {"things": [
 		{"name": "desk", "parts": [{"shape": "box", "size": [40, 2, 30], "material": "wood"},
 			{"name": "page", "shape": "sheet", "outline": "rect", "size": [21, 28], "material": "paper", "at": [0, 2.0, 0], "joint": {"kind": "free"}}]},

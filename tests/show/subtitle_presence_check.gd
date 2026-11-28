@@ -13,9 +13,9 @@ extends Node
 ## pause; its control is a real silence between sentences, which must still go dark. Asking only the
 ## presence path would pass with the bug live.
 ##
-## The medium's say ([member Subtitles.captions]; the letter captions only what cannot be read on its
-## page): a line the medium does not caption goes dark and the one after, captioned, is on again; the
-## control is the same line with no medium asked, on.
+## The format's say ([member Subtitles.captions]; the letter captions only what cannot be read on its
+## page): a line the format does not caption goes dark and the one after, captioned, is on again; the
+## control is the same line with no format asked, on.
 ##
 ## Run inside a real boot (the overlay is a CanvasLayer, and Subtitles reads the Spectrum autoload):
 ##   tests/run_boot_probe.sh tests/show/subtitle_presence_check.gd 90
@@ -112,7 +112,7 @@ func _ready() -> void:
 			+ "rule now holds a line on screen through anything")
 	colon.queue_free()
 
-	# --- the medium's say: a line it does not caption is dark, the next it does is on ---
+	# --- the format's say: a line it does not caption is dark, the next it does is on ---
 	var asked := Subtitles.new()
 	add_child(asked)
 	asked.words = [
@@ -125,12 +125,12 @@ func _ready() -> void:
 	asked.captions = func(w0: int, _w1: int, _t: float) -> bool: return w0 >= 2
 	var written_off := asked._presence_target(1.5)
 	var thought_on := asked._presence_target(2.5)
-	print("subtitle_presence_check: a line the medium does not caption %.0f, the next it does %.0f, asked of no medium %.0f"
+	print("subtitle_presence_check: a line the format does not caption %.0f, the next it does %.0f, asked of no format %.0f"
 		% [written_off, thought_on, unasked])
 	if written_off != 0.0 or thought_on != 1.0:
-		_fails.append("a medium's say: the line it does not caption is %.0f, the one it does %.0f" % [written_off, thought_on])
+		_fails.append("a format's say: the line it does not caption is %.0f, the one it does %.0f" % [written_off, thought_on])
 	if unasked != 1.0:
-		_fails.append("control: with no medium asked, a line being spoken is %.0f" % unasked)
+		_fails.append("control: with no format asked, a line being spoken is %.0f" % unasked)
 	asked.queue_free()
 
 	subs.queue_free()

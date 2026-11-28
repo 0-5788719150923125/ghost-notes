@@ -3,7 +3,7 @@ class_name LetterSketches
 
 ## LetterSketches - a letter's sketches, made: each `<!-- sketch: ... -->` drawn as SVG by an agent from its words ([constant
 ## RULES]), then laid out by ghost's own TeX and figure reader (hosts/math/typeset.py, the Proof pad's ink step) into what the pen
-## draws ([LetterMedium]).
+## draws ([LetterFormat]).
 ##
 ## Kept in the note's own folder (`user://letters/<note>-<hash>/`, as [NoteUpload] keeps a note's): a sketch is
 ## `sketches/<key>.json` (its SVG, the words it was drawn from and the fingerprint of what it was asked: its description and the

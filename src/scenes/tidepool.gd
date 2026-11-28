@@ -715,7 +715,7 @@ class PoolJob:
 					i += 1
 					continue
 				# Snell in vector form, air into water. k2 cannot go negative going into
-				# the denser medium, so there is no total internal reflection to handle.
+				# the denser format, so there is no total internal reflection to handle.
 				var k2 := 1.0 - eta * eta * (1.0 - cosi * cosi)
 				var fr := eta * cosi - sqrt(maxf(k2, 0.0))
 				var tx := -eta * sxv + fr * nx

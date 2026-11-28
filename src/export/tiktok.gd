@@ -372,7 +372,7 @@ static func forget_pending() -> void:
 ## Queue [param file] to go up as [param post] ([method post_of]), its result recorded in [param record]: the pending upload,
 ## or `{error}`. Queued before anything is sent, so an upload stopped at any point waits to be resumed.
 static func queue(file: String, post: Dictionary, record := "") -> Dictionary:
-	var size := _size_of(file)
+	var size := Files.size_of(file)
 	if size <= 0:
 		return {"error": "the video file is missing or empty"}
 	var p := {"file": file, "size": size, "post": post, "record": record, "at": _now()}
@@ -456,7 +456,7 @@ func resume() -> Dictionary:
 	var p := pending()
 	if p.is_empty():
 		return {"error": "there is no TikTok upload to resume"}
-	if _size_of(str(p.get("file", ""))) != int(p.get("size", -1)):
+	if Files.size_of(str(p.get("file", ""))) != int(p.get("size", -1)):
 		forget_pending()
 		return {"error": "the video file has changed or gone since - export it again"}
 	phase = "uploading"
@@ -821,17 +821,6 @@ static func _write(path: String, text: String, private := false) -> String:
 		DirAccess.remove_absolute(tmp)
 		return "could not write %s" % path
 	return ""
-
-
-static func _size_of(path: String) -> int:
-	if path.is_empty() or not FileAccess.file_exists(path):
-		return -1
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return -1
-	var n := f.get_length()
-	f.close()
-	return n
 
 
 static func _now() -> float:

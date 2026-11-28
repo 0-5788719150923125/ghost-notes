@@ -1676,7 +1676,7 @@ class Vapor:
 	var _swirl := 0.6                 # per-instance warp GAIN - constant, never audio-driven
 	var _churn := 1.0                 # per-instance turn-over rate (a rate, integrated below)
 	var _phase := 0.0                 # INTEGRATED field phase - what the shader's u_time is
-	var _drift := Vector2.ZERO        # integrated travel of the medium
+	var _drift := Vector2.ZERO        # integrated travel of the format
 	var _drift_dir := Vector2.RIGHT
 	var _drift_speed := 0.02
 	var _lamp := Vector2(-0.5, -0.3)  # the light, in unit fractions
@@ -1820,7 +1820,7 @@ class Vapor:
 			sin(t * _lamp_rate.y + _lamp_ph.y)) * _lamp_orb
 		# The motion, integrated: the music sets a rate and the phase/offset accumulate it, so every audio change is a change
 		# of speed, never of position (scaling an absolute clock would teleport the field). Both rates stay inside a narrow
-		# band: a 4x speed swing on a medium this heavy reads as a jolt.
+		# band: a 4x speed swing on a format this heavy reads as a jolt.
 		var rate := _churn * (0.80 + 0.40 * _energy)
 		_phase += dt * rate
 		_drift += _drift_dir * _drift_speed * (0.75 + 0.50 * _energy) * dt

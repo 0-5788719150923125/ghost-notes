@@ -11,7 +11,7 @@ const OVER := 1.35   # draw this much beyond the screen, for view motion headroo
 # How finely the field is divided: whether the lattice reads as a few big panels or a fine mesh.
 const DENSITIES := {
 	"coarse": {"cols": [4, 8], "rows": [3, 6], "fill": [0.60, 0.95]},
-	"medium": {"cols": [8, 18], "rows": [5, 12], "fill": [0.55, 0.85]},
+	"format": {"cols": [8, 18], "rows": [5, 12], "fill": [0.55, 0.85]},
 	"fine": {"cols": [18, 28], "rows": [10, 17], "fill": [0.45, 0.80]},
 }
 
@@ -38,7 +38,7 @@ var _sig := PackedFloat32Array()   # the 12 chroma channels + coarse shape (cont
 ## entry's `set`, by name; a setting not told is drawn from the seed.
 const FIELDS := {
 	"density": {"label": "Density", "type": "choice", "options": "DENSITIES", "default": null,
-		"blurb": "How finely the field is divided: a few big coarse panels, a medium grid, or a fine mesh."},
+		"blurb": "How finely the field is divided: a few big coarse panels, a format grid, or a fine mesh."},
 	"cell": {"label": "Cell", "type": "choice", "options": "FORMS", "default": null,
 		"blurb": "The shape of each cell: a square, a diamond, a triangle, a hexagon or a disc."},
 	"color_flow": {"label": "Color flow", "type": "num", "range": [0.10, 0.40], "default": null,

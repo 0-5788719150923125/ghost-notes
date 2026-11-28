@@ -7,8 +7,8 @@ class_name EpisodeCard
 ## A show is a document: its title is the channel, its body is the brief - what the show is, its voice, its rules - and its
 ## `ghost: table:` block holds the knobs and the reader's voice. An episode is one seed of the show, produced by agents
 ## ([TableProducer]) step by step and kept on disk ([TableEpisode]): planned, shuffled, designed, painted, and read aloud one card
-## at a time, in drawing order. What they write is then read by the note's voice, at the card table ([TableMedium]), which this
-## card pins as the medium.
+## at a time, in drawing order. What they write is then read by the note's voice, at the card table ([TableFormat]), which this
+## card pins as the format.
 ##
 ## A card on the reading, not a mode of it (next/structure.md, step 12): a component card built by [NoteCards] from the `table`
 ## row as the Look's is, and it hands the reading what a show of cards changes: what is read ([EpisodeWalk]: the episode's
@@ -209,21 +209,21 @@ func _on_reading_ready() -> void:
 	_open_episode()
 
 
-## The table is the medium, pinned while the card is up - and before anything attaches: the stage
-## is built on the first reading, with whatever medium resolves then (see Director.medium_override).
+## The table is the format, pinned while the card is up - and before anything attaches: the stage
+## is built on the first reading, with whatever format resolves then (see Director.format_override).
 ## Pinned on entering the tree, not on being built, so a panel built by hand and freed (a gate)
 ## leaves no pin behind.
 func _enter_tree() -> void:
 	if reading != null:
-		Director.pin_medium(_shown_in(), self)
+		Director.pin_format(_shown_in(), self)
 
 
-## What the episode up now is shown in ([method TableEpisode.medium]) - before it has a plan, what the note's Medium card says.
-## Pinned again as an episode opens: the next session's stage is built in it ([method main._sync_medium]).
+## What the episode up now is shown in ([method TableEpisode.format]) - before it has a plan, what the note's Format card says.
+## Pinned again as an episode opens: the next session's stage is built in it ([method main._sync_format]).
 func _shown_in() -> String:
 	if _episode != null and _episode.has("plan"):
-		return _episode.medium()
-	return _note_medium()
+		return _episode.format()
+	return _note_format()
 
 
 ## What it is making stops - unless the note is being opened again (a format picked, a card attached or taken off), when
@@ -235,7 +235,7 @@ func _exit_tree() -> void:
 		else:
 			_producer.stop()
 	if reading != null:
-		Director.unpin_medium(self)
+		Director.unpin_format(self)
 
 
 func _process(delta: float) -> void:
@@ -516,8 +516,8 @@ func book(d: Dictionary, body: String) -> Dictionary:
 	d["byline"] = String(_export_pin.get("byline", "")) if pinned else _byline_at(_episode)
 	d["table"] = _export_pin["doc"] if pinned else (_table_doc(_episode) if _episode != null else {})
 	# ...and the desk's rows, where it is shown at one ([EpisodeDesk]: its things and mood)
-	var block: Variant = reading.block_now("medium") if reading != null else {}
-	d["medium"] = (block as Dictionary).duplicate(true) if block is Dictionary else {}
+	var block: Variant = reading.block_now("format") if reading != null else {}
+	d["format"] = (block as Dictionary).duplicate(true) if block is Dictionary else {}
 	return d
 
 
@@ -534,7 +534,27 @@ func _table_doc(ep: TableEpisode) -> Dictionary:
 		doc["tune"] = _tune.duplicate(true)
 	if int(doc.get("deck_n", 0)) <= 0 and _text != null:
 		doc["deck_n"] = CardDeck.parse(_text.text).size()
+	# ...and what its table is heard with and lasts in its air, as Environment elements ([TableSurroundings]): a format that dresses its
+	# own room (the studio) reads them here, handed again whenever the table changes ([method _table_changed])
+	doc["elements"] = _table_elements(ep)
 	return doc
+
+
+## Episode [param ep]'s table as Environment elements ([method TableSurroundings.elements_of]), [] where it has none yet.
+func _table_elements(ep: TableEpisode) -> Array:
+	if ep == null or not ep.has("table"):
+		return []
+	var table: Variant = ep.read_json("table")
+	var plan: Variant = ep.read_json("plan")
+	var look: Variant = (plan as Dictionary).get("look", {}) if plan is Dictionary else {}
+	var palette: Array = CardTable.sanitize_look(look if look is Dictionary else {}).get("palette", [])
+	return TableSurroundings.elements_of(table, ep.seed, palette) if table is Dictionary else []
+
+
+## The open episode's table changed on the disk ([FileWatch]) or by a hand: its elements handed to the playing show.
+func _table_changed(_path := "") -> void:
+	if reading != null and is_instance_valid(reading) and _episode != null:
+		reading.publish_live("table", {"elements": _table_elements(_episode)}, true)
 
 
 ## An export is named after its episode: the title the producer gave it (made safe for a file name
@@ -704,16 +724,16 @@ func _spec() -> Dictionary:
 		"painter": _knobs["painter"], "painter_model": _knobs["painter_model"], "painter_effort": _knobs["painter_effort"],
 		# ...and where to take the next episode, as the Direction card says it now ([Direction]): an episode takes it up as its plan is made
 		"direction": Direction.text_of(reading.block_now(Direction.KEY)) if reading != null else "",
-		# ...and what it is shown in, as the Medium card says it now: the episode keeps it in its plan ([method TableEpisode.medium])
-		"medium": _note_medium()}
+		# ...and what it is shown in, as the Format card says it now: the episode keeps it in its plan ([method TableEpisode.format])
+		"format": _note_format()}
 
 
-## What the note's Medium card shows a show in now: one of Table's formats ([constant Medium.REGISTRY] `mode`), "table" where it
+## What the note's Format card shows a show in now: one of Table's formats ([constant Format.REGISTRY] `mode`), "table" where it
 ## names none of them.
-func _note_medium() -> String:
-	var block: Variant = reading.block_now("medium") if reading != null else {}
-	var f := String((block as Dictionary).get("format", "table")) if block is Dictionary else "table"
-	return f if Medium.mode_of(f) == "table" else "table"
+func _note_format() -> String:
+	var block: Variant = reading.block_now("format") if reading != null else {}
+	var f := String((block as Dictionary).get("use", "table")) if block is Dictionary else "table"
+	return f if Format.mode_of(f) == "table" else "table"
 
 
 ## The show's own block: the knobs, and its YouTube title and description.
@@ -882,7 +902,7 @@ func _build() -> void:
 	_writer = AgentPick.writer("Who writes the plan, the booklet and the reading. Takes effect at the next Generate.",
 		"The model that writes. Default is the CLI's own choice per job (for Claude: Opus for the plan and the reading, Sonnet for the card designs); a model chosen here writes all of it.",
 		("How hard the writer thinks before it writes - the CLI's own reasoning effort. Default is what "
-		+ "each CLI does unasked (Claude: your Claude Code setting for the model; Codex: medium, low for "
+		+ "each CLI does unasked (Claude: your Claude Code setting for the model; Codex: format, low for "
 		+ "the card designs; Amazon Nova: off - only Nova 2 Lite thinks, billed as output). A level "
 		+ "chosen here is used for every job. Higher is slower and spends more quota."))
 	_writer.changed.connect(_agents_chosen.bind(_writer, "writer"))
@@ -987,10 +1007,13 @@ func _open_episode() -> void:
 	_producer = TableProducer.of(_episode)
 	_producer.holder = self
 	_frame_episode()
-	# ...its cameras registered with the show as it opens, before anything plays: a game's cuts, a reading's none beyond the table's own
-	Director.see_cameras(TableMedium.cameras_seen(_episode.wants_game()))
+	# ...its cameras registered with the show as it opens, before anything plays ([method _see_cameras])
+	_see_cameras(_episode.read_json("plan"))
+	# ...and its table watched, so what it is heard with reaches the playing show as it changes
+	FileWatch.unwatch("", self)
+	FileWatch.watch(_episode.dir.path_join("table.json"), self, _table_changed)
 	if is_inside_tree() and reading != null:
-		Director.pin_medium(_shown_in(), self)
+		Director.pin_format(_shown_in(), self)
 	_brief_changed = false
 	_refill_episodes()
 	_fill_upload_fields(true)
@@ -1237,7 +1260,16 @@ func _facts() -> Dictionary:
 		"cards": _episode.card_count(), "beats": _episode.beat_count() if _episode.cardless() else 0,
 		"word": _episode.beat_word(), "printings": _episode.printings(), "depth": _episode.wants_height(),
 		"asks": {}, "said": {}}
+	_see_cameras(_facts_kept["plan"])
 	return _facts_kept
+
+
+## The show told which cameras the episode's table sees through beyond its own, as the table answers for its plan [param plan]
+## ([method TableFormat.cameras_seen]: a game's cuts, a reading's none) - the one place they are registered ([method
+## ShowFeed.see_cameras]), so the Camera card lists them: as the episode opens, before anything plays, and again when its plan is
+## made or made again ([method _facts]).
+func _see_cameras(plan: Variant) -> void:
+	Director.see_cameras(TableFormat.cameras_seen(plan is Dictionary and CardTable.game_of(plan as Dictionary)))
 
 
 ## The episode's rows, each thing that can be made again a row of its own.
@@ -1603,7 +1635,7 @@ func open_dock() -> TimelineDock:
 
 func close_dock() -> void:
 	# (the show's own eye back, whatever was looked at freely)
-	var med := Director.shown_medium() as TableMedium
+	var med := Director.shown_format() as TableFormat
 	if med != null and med.looking_freely():
 		med.free_look(false)
 	if _dock != null and is_instance_valid(_dock):
@@ -1639,6 +1671,8 @@ func _after_hand(step: String, err: String) -> void:
 		if _dock != null and is_instance_valid(_dock):
 			_dock.say("Could not change it: " + err)
 		return
+	if step == "table":
+		_table_changed()
 	if step.begins_with("say:") and not _making():
 		_run(["script"], true)
 	if _dock != null and is_instance_valid(_dock):
@@ -1801,7 +1835,7 @@ func set_act_field(i: int, key: String, value: Variant) -> String:
 ## it on ([TablePlanView], where the episode stands on the table now), its rows ([constant TableRows.THING]), each of its parts a press
 ## and the part picked as its rows ([method TableRows.part_fields]), or taken off the table. Kept in the library on the Props card.
 func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
-	var med := Director.shown_medium() as TableMedium
+	var med := Director.shown_format() as TableFormat
 	var bp: Dictionary = med.blueprint() if med != null and med.standing_dir() == _episode.dir else {}
 	var table: Variant = _episode.read_json("table")
 	var td: Dictionary = table if table is Dictionary else {}
@@ -1944,7 +1978,7 @@ func ask_about(step: String, about: String, note: String) -> String:
 
 
 ## "+ New thing" and the free look: a box of its own put on this table at the middle of the reading, to be dragged where it goes,
-## and the eye let go of to look the set over ([method TableMedium.free_look]). Props from the library are added on the Props card
+## and the eye let go of to look the set over ([method TableFormat.free_look]). Props from the library are added on the Props card
 ## ([EpisodeProps]).
 func _new_thing_row(box: Container, table: Dictionary) -> void:
 	var row := HFlowContainer.new()
@@ -1969,7 +2003,7 @@ func _new_thing_row(box: Container, table: Dictionary) -> void:
 		_after_hand("table", err)
 		if err.is_empty():
 			_dock.inspect({"thing": named}))
-	var med := Director.shown_medium() as TableMedium
+	var med := Director.shown_format() as TableFormat
 	if med != null and med.standing_dir() == _episode.dir:
 		var look := CheckButton.new()
 		look.text = "Free look"
@@ -2057,7 +2091,7 @@ func _button_to(box: Container, text: String, action: Callable) -> void:
 ## Stage clicks never open the timeline; its transport button opens it explicitly.
 func _unhandled_input(event: InputEvent) -> void:
 	# A free look, while one is on: a right-drag turns about the table, the wheel draws in or out
-	var med := Director.shown_medium() as TableMedium
+	var med := Director.shown_format() as TableFormat
 	if med != null and med.looking_freely():
 		var drag := event as InputEventMouseMotion
 		if drag != null and (drag.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:

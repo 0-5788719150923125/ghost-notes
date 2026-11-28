@@ -19,7 +19,6 @@ var library: LibraryProps
 var _seed: int
 var _chosen: Callable            # (choice: Dictionary) -> String: "" done, else why not
 var _current: Callable           # () -> Dictionary: the choice as it stands
-var _drawn := {}                 # draw key -> [hash, thing, materials]
 
 
 ## The makes of [param r] for a scene whose own number for it is [param seed], from [param lib]: [param chosen] takes the one
@@ -30,6 +29,15 @@ func _init(r: String, seed: int, lib: LibraryProps, chosen: Callable, current: C
 	library = lib
 	_chosen = chosen
 	_current = current
+
+
+## The makes of role [param r] for a scene's Props card, on its Choose…: [param format] keeps the one picked (its `choose(role,
+## choice) -> String`, "" done), [param current] says the one chosen now, [param seed] the scene's own number for it. Null where
+## there is no rows or no role.
+static func of(r: String, seed: int, lib: LibraryProps, rows: Object, current: Callable) -> MakeShelf:
+	if rows == null or r.is_empty():
+		return null
+	return MakeShelf.new(r, seed, lib, func(choice: Dictionary) -> String: return String(rows.call("choose", r, choice)), current)
 
 
 func title() -> String:
@@ -96,7 +104,7 @@ func add(key: String) -> String:
 		if name.is_empty():
 			return "it could not be held"
 		return _chosen.call({"kept": name})
-	if not key.begins_with("kept:") and not _drawn.has(key) and not _draw_keys().has(key):
+	if not key.begins_with("kept:") and not _draw_keys().has(key):
 		return "nothing here is called that"
 	return _chosen.call(choice_of(key))
 
@@ -121,17 +129,8 @@ func versions_of() -> PropVersions:
 	return library.versions_of()
 
 
-func want_pictures(keys: Array) -> void:
-	library.pictures.want(_asked(keys))
-
-
-func prepare_pictures(keys: Array) -> void:
-	library.pictures.prepare(_asked(keys))
-
-
-func picture(key: String) -> Variant:
-	var p := prop_of(key)
-	return library.pictures.image(String(p["hash"])) if not p.is_empty() else null
+func pictures_from() -> Object:
+	return library.pictures
 
 
 ## The choice offer [param key] stands for: the scene's own, a draw of the role's recipe, or a kept prop.
@@ -163,21 +162,7 @@ func _draw_keys() -> Array:
 
 ## Draw [param key] as written, worked out once: `[hash, thing, materials]`.
 func _draw(key: String) -> Array:
-	if not _drawn.has(key):
-		var sp := PropMakes.spec(role, choice_of(key), _seed)
-		var thing: Dictionary = sp.get("thing", {})
-		var mats: Dictionary = sp.get("materials", {})
-		_drawn[key] = [ThingLibrary.hash_of(thing, mats) if not thing.is_empty() else "", thing, mats]
-	return _drawn[key]
-
-
-func _asked(keys: Array) -> Array:
-	var out: Array = []
-	for k in keys:
-		var p := prop_of(String(k))
-		if not p.is_empty():
-			out.append([String(p["hash"]), p["thing"], p["materials"]])
-	return out
+	return made_once(key, func() -> Array: return PropMakes.written(PropMakes.spec(role, choice_of(key), _seed)))
 
 
 ## The verbs of an offer: the one chosen now says so.

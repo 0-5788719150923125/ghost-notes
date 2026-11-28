@@ -99,12 +99,8 @@ func rename(key: String, new_name: String) -> String:
 	return OrnamentLibrary.rename(name, new_name)
 
 
-func want_pictures(keys: Array) -> void:
-	pictures.want(_asked(keys))
-
-
-func prepare_pictures(keys: Array) -> void:
-	pictures.prepare(_asked(keys))
+func pictures_from() -> Object:
+	return pictures
 
 
 func picture(key: String) -> Variant:
@@ -123,7 +119,7 @@ func _picture(code: String, kind: String) -> Variant:
 
 
 ## The swatches of offers [param keys], as [PropPictures] is asked for them: each `[hash, thing, materials]`.
-func _asked(keys: Array) -> Array:
+func pictured(keys: Array) -> Array:
 	var out: Array = []
 	for k in keys:
 		if not String(k).begins_with("kept:"):

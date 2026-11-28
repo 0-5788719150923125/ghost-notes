@@ -12,7 +12,8 @@ class_name PropMakes
 ## role's own), `{recipe, seed}` (its recipe drawn from another number), `{kept}` (a prop kept in the library by that name,
 ## [ThingLibrary]) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own
 ## make's). A make missing what the scene works (`faces`, `needs`: [method missing]) cannot play the role: the role's own plays it.
-## The Dex offers makes ([MakeShelf]); the scene keeps the choice in its note.
+## The Dex offers makes ([MakeShelf]); the scene keeps the choice in its note. A prop refined is chosen again through [method
+## choose_kept], the one operation every scene's Props card uses: the version used checked against the role, read once.
 
 ## The roles: `recipe` the [constant DeskLook.THINGS] kind that draws one, `own` the prop it is shipped as, or `designed` (none: each
 ## make an agent's); `find` the words the Dex is first filtered by when one is chosen; `tall` its height (cm, least and most) - a make
@@ -169,12 +170,25 @@ static func spec(role: String, choice: Dictionary, seed: int) -> Dictionary:
 		return {"thing": o["thing"], "materials": o["materials"]} if not o.is_empty() else {}
 	if not row.has("recipe"):
 		return {}
-	var recipe := String(row["recipe"])
-	var sp := DeskLook.spec_of(recipe, int(choice.get("seed", seed)) if choice.has("recipe") else seed)
+	return drawn_spec(String(row["recipe"]), int(choice.get("seed", seed)) if choice.has("recipe") else seed)
+
+
+## Thing [param kind] of [constant DeskLook.THINGS] as a desk of [param seed] draws it alone, before it is built: `{thing, materials}`,
+## or {} where it draws none.
+static func drawn_spec(kind: String, seed: int) -> Dictionary:
+	var sp := DeskLook.spec_of(kind, seed)
 	var things: Array = sp.get("things", []) if sp.get("things") is Array else []
 	if things.is_empty():
 		return {}
 	return {"thing": things[0], "materials": sp.get("materials", {}) if sp.get("materials") is Dictionary else {}}
+
+
+## [param sp] (`{thing, materials}`, as [method spec] answers) as its picture is asked for: `[hash, thing, materials]`, its hash ""
+## where there is no thing.
+static func written(sp: Dictionary) -> Array:
+	var thing: Dictionary = sp.get("thing", {}) if sp.get("thing") is Dictionary else {}
+	var mats: Dictionary = sp.get("materials", {}) if sp.get("materials") is Dictionary else {}
+	return [ThingLibrary.hash_of(thing, mats) if not thing.is_empty() else "", thing, mats]
 
 
 ## The prop role [param role] is shipped as (its `own`), read and bounded once ([method ThingLibrary.sanitized]): `{name, line,
@@ -195,27 +209,31 @@ static func own_of(role: String) -> Dictionary:
 ## Whether [param thing] (as written) can play role [param role]: it has every face the scene shows something on, and all else the
 ## role `needs` ([method missing]).
 static func fits(role: String, thing: Dictionary) -> bool:
-	var has := faces_of(thing.get("parts", []) if thing.get("parts") is Array else [])
-	for f in (ROLES.get(role, {}) as Dictionary).get("faces", []):
-		if not has.has(String(f)):
-			return false
 	return missing(role, thing).is_empty()
 
 
-## What role [param role] `needs` that [param thing] (as written) lacks, each as the row names it (`point lens`); a `part` that must
-## carry fur (its words say `fur`) without it counts as missing - and, [param strict] (a make designed or refined for the role), one
-## whose words name a `light` with none in it, or say it glows with nothing in it lit.
+## What role [param role] works on a make that [param thing] (as written) lacks, each as a `needs` key names it: a face the scene
+## shows something on (`face screen`, its `faces`) and all else it `needs` (`point lens`); a `part` that must carry fur (its words say
+## `fur`) without it counts as missing - and, [param strict] (a make designed or refined for the role), one whose words name a `light`
+## with none in it, or say it glows with nothing in it lit.
 static func missing(role: String, thing: Dictionary, strict := false) -> PackedStringArray:
 	var out := PackedStringArray()
 	var parts: Array = thing.get("parts", []) if thing.get("parts") is Array else []
-	var needs: Dictionary = (ROLES.get(role, {}) as Dictionary).get("needs", {})
+	var row: Dictionary = ROLES.get(role, {})
+	var needs: Dictionary = row.get("needs", {})
+	var has := faces_of(parts)
+	for f in row.get("faces", []):
+		if not has.has(String(f)):
+			out.append("face " + String(f))
 	for k in needs:
+		if out.has(String(k)):
+			continue
 		var kind := String(k).get_slice(" ", 0)
 		var nm := String(k).get_slice(" ", 1)
 		var found := false
 		match kind:
 			"face":
-				found = faces_of(parts).has(nm)
+				found = has.has(nm)
 			"point":
 				found = _has_point(parts, nm)
 			"part":
@@ -319,13 +337,29 @@ static func valid_for(role: String, choice: Variant) -> bool:
 
 
 ## [param choice] as a scene keeps it: a kept prop with its version used now (`v`, that version's hash), so another version used is
-## another choice and the scene stands again with it; any other as it is.
+## another choice and the scene stands again with it; any other as it is. A kept choice already naming its version (one [method
+## choose_kept] made, from the library as it read it) is kept as it is: the library is not read again.
 static func chosen(choice: Dictionary) -> Dictionary:
 	var c := choice.duplicate(true)
-	if c.get("kept") is String:
+	if c.get("kept") is String and not (c.get("v") is String):
 		var e := ThingLibrary.read(String(c["kept"]))
 		c["v"] = String(e.get("hash", "")) if not e.is_empty() else ""
 	return c
+
+
+## Role [param role] played by the prop kept as [param name] - refined, or another of its versions used - where the choice now is
+## [param current]: `{choice, changed, why}`. `choice` the kept prop with its version used (as [method chosen] keeps it), or
+## [param current] where the version used lacks what the role works (`why` then names it, from [method missing]: "the version used
+## lacks face screen"); `changed` whether `choice` differs from [param current], so a scene keeps it only then. The library is read
+## once. A role of "" is a thing no scene works through a role (a desk's thing): whatever it is fits.
+static func choose_kept(role: String, name: String, current: Dictionary) -> Dictionary:
+	var e := ThingLibrary.read(name)
+	if not e.is_empty() and not role.is_empty():
+		var lacks := missing(role, e["thing"])
+		if not lacks.is_empty():
+			return {"choice": current, "changed": false, "why": "the version used lacks %s" % ", ".join(lacks)}
+	var choice := {"kept": name, "v": String(e.get("hash", "")) if not e.is_empty() else ""}
+	return {"choice": choice, "changed": choice != current, "why": ""}
 
 
 ## Whether [param choice] is one a role can be handed: none, a draw of its recipe, a kept prop by name, or taken off.

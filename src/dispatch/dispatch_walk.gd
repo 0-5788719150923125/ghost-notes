@@ -12,7 +12,7 @@ class_name DispatchWalk
 var _of := ""               # the text last asked about, with the films' lengths...
 var _said := ""             # ...and what the voice reads of it
 var _asked := false
-## () -> Dictionary: what each film the script plays is ([method DispatchFormat.films]), whose lengths the voice waits for.
+## () -> Dictionary: what each film the script plays is ([method DispatchRows.films]), whose lengths the voice waits for.
 var films := Callable()
 ## (text: String) -> Dictionary: the sounds made for its sound marks ([method SoundEffects.made_in]), whose lengths the voice waits
 ## for; unset, none.

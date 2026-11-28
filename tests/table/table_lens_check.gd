@@ -125,8 +125,8 @@ func _shoot(mat: ShaderMaterial, card_z: float) -> Dictionary:
 	vp.size = Vector2i(W, H)
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for key in TableMedium.STAGE:
-		vp.set(key, TableMedium.STAGE[key])
+	for key in TableFormat.STAGE:
+		vp.set(key, TableFormat.STAGE[key])
 	get_root().add_child(vp)
 	var world := Node3D.new()
 	vp.add_child(world)
@@ -210,8 +210,8 @@ func _shoot_pane(bends: bool) -> float:
 	vp.size = Vector2i(W, H)
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for key in TableMedium.STAGE:
-		vp.set(key, TableMedium.STAGE[key])
+	for key in TableFormat.STAGE:
+		vp.set(key, TableFormat.STAGE[key])
 	get_root().add_child(vp)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR

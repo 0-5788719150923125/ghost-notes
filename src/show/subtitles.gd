@@ -185,7 +185,7 @@ static func glitch_glyph(wi: int, ch: int, t: float, ahead: int, simple: String,
 var words: Array = []               # [{text, t0, t1, sentence}] - may still be GROWING
                                     # (a live VoiceStream shares its array by reference)
 ## Every sound of the reading with its time, `[{p, t0, t1}]`, beside [member words] and shared the same
-## way: what a medium whose mouth says them reads ([LikenessMedium]). Empty for a take whose voice hands
+## way: what a format whose mouth says them reads ([LikenessFormat]). Empty for a take whose voice hands
 ## back none.
 var phones: Array = []
 var loop_length := 0.0              # >0 once a streamed take loops: wrap time by this
@@ -193,14 +193,20 @@ var time_base := 0.0                # playback time when the current content sta
 ## 0..1, eased. Multiplies every alpha the overlay draws, plate included.
 var presence := 0.0
 ## The manuscript this reading came from, when there is one: `{source}`, the chapter's markdown. Carried
-## beside the words so a medium that typesets the text ([BookMedium]) gets it live and in the export
-## render alike (it rides the sidecar).
-var document: Dictionary = {}
-## True when a medium shows the words itself: the clock and the eased cursor keep running, because that
-## medium reads them, and only the drawing stops.
+## beside the words so a format that typesets the text ([BookFormat]) gets it live and in the export
+## render alike (it rides the sidecar). A card hands a playing show its part through [LiveDocument], never by writing into it.
+var document: Dictionary = {}:
+	set(v):
+		document = v
+		doc_version += 1
+## How many times [member document] has changed (a new one handed, or a part published through [LiveDocument]): a format works the
+## document out again only where this moved since it last read it - never by comparing the document itself each frame.
+var doc_version := 0
+## True when a format shows the words itself: the clock and the eased cursor keep running, because that
+## format reads them, and only the drawing stops.
 var overlay_hidden := false
-## A medium that shows some of the words itself says which lines are captioned (the letter: none it has
-## written where they can be read, [LetterMedium]): handed a line's first and last word (indices of
+## A format that shows some of the words itself says which lines are captioned (the letter: none it has
+## written where they can be read, [LetterFormat]): handed a line's first and last word (indices of
 ## [member words]) and the time, it answers whether the line is drawn; the line eases out and in as any
 ## does. Unset, every line is.
 var captions: Callable = Callable()
@@ -486,7 +492,7 @@ func span_at(t: float) -> int:
 
 
 ## Should anything be on screen at time [param t], and how strongly? 1 while a sentence is selected by
-## [method span_at] and the medium captions it ([member captions]), else 0: the question the draw asks, so
+## [method span_at] and the format captions it ([member captions]), else 0: the question the draw asks, so
 ## the plate and the text cannot disagree about whether there is anything to read.
 func _presence_target(t: float) -> float:
 	if reveal_now() == "credits":
@@ -504,7 +510,7 @@ func _presence_target(t: float) -> float:
 	return 1.0
 
 
-## Whether the medium captions word [param k] at [param t] ([member captions], asked with the word's sentence as for a line).
+## Whether the format captions word [param k] at [param t] ([member captions], asked with the word's sentence as for a line).
 func word_captioned(k: int, t: float) -> bool:
 	if not captions.is_valid():
 		return true

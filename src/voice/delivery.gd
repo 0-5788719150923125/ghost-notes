@@ -21,7 +21,8 @@ const SENTENCE_GAP := 0.32
 # rest_for].
 const SENTENCE_DWELL := 0.18
 # The pause curve's exponent, which is its reach: log(5)/log(10), so the multiplier is 1.0 at Pause 1.0
-# and 5.0 at the top of the slider. Mirrors piper.PAUSE_GAIN - see [method pause_multiplier].
+# and 5.0 at the top of the slider. Mirrors piper.PAUSE_GAIN and piper.MAX_PAUSE_SCALE - see [method
+# pause_multiplier]; the cases both sides are held to are hosts/voice/pause_cases.json.
 const PAUSE_GAIN := 0.69897
 
 

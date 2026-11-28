@@ -37,9 +37,9 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-## A medium with no stage, as far as [TableWork] reads one: its root, its still air, its plan.
-static func _medium() -> TableMedium:
-	var m := TableMedium.new()
+## A format with no stage, as far as [TableWork] reads one: its root, its still air, its plan.
+static func _format() -> TableFormat:
+	var m := TableFormat.new()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -48,7 +48,7 @@ static func _medium() -> TableMedium:
 
 
 ## [param spec] built and stood on [param m] at [param at] (meters, the table's space): `{node, built, thing}`.
-static func _stand(m: TableMedium, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
+static func _stand(m: TableFormat, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -101,7 +101,7 @@ static func _turned(n: Node3D) -> float:
 
 
 func _clock() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, _clock_spec(true), "the clock", Vector3.ZERO)
 	m._work.build(null, 0)
 	var works: Array = m._work.works
@@ -125,7 +125,7 @@ func _clock() -> bool:
 	var s := _turned(by["second hand"])
 	_ok(absf(s - 60.0) < 0.2, "a ticking second hand stands at %s degrees ten and a half seconds in, not on its step at 60" % s)
 	# the control: the same hands, named but with no joint and nothing to run, stand as built
-	var still := _medium()
+	var still := _format()
 	_stand(still, _clock_spec(false), "the clock", Vector3.ZERO)
 	still._work.build(null, 0)
 	still._work.tick(600.0)
@@ -172,7 +172,7 @@ static func _kettle_spec() -> Dictionary:
 ## is the coal bed's; a part that is not there, a point it does not have, and an `around` naming nothing beside a `press` that is found
 ## are each refused.
 func _press_part() -> bool:
-	var m := _medium()
+	var m := _format()
 	var at := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
 	_stand(m, _kettle_spec(), "kettle", at)
 	_stand(m, _kettle_spec(), "spoon", at + Vector3(0.0, 0.0, 0.15))
@@ -225,7 +225,7 @@ func _press_part() -> bool:
 
 
 func _grind() -> bool:
-	var m := _medium()
+	var m := _format()
 	var mortar := _stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
 	_stand(m, _mortar_spec(), "pestle", Vector3(Tables.ORIGIN.x + 0.12, 0.0, Tables.ORIGIN.y))
 	var acts := {"acts": [{"name": "grind", "beat": 1, "length": 6,
@@ -275,7 +275,7 @@ func _grind() -> bool:
 
 
 func _clock_law() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := _clock_spec(true)
 	var parts: Array = ((spec["things"] as Array)[0] as Dictionary)["parts"]
 	# written as the clock it is, the hour hand built at twelve and the video starting at three
@@ -314,7 +314,7 @@ func _clock_law() -> bool:
 	m._work.tick(600.0)
 	_ok(absf(_turned(by["minute hand"]) - 79.6) < 0.05, "a minute hand an act set stood %s degrees at 600 s, not 79.6: it stopped" % _turned(by["minute hand"]))
 	# the control: the same act on a hinge that runs nothing holds where it was set
-	var still := _medium()
+	var still := _format()
 	var spec2 := _clock_spec(true)
 	((((spec2["things"] as Array)[0] as Dictionary)["parts"] as Array)[1] as Dictionary).erase("runs")
 	_stand(still, spec2, "the clock", Vector3.ZERO)
@@ -334,8 +334,8 @@ func _clock_law() -> bool:
 
 ## A mortar off to the left, its pestle its own part (as the first real set dresser built one): [param laid] -
 ## after the grinding the pestle is laid down on the table beside it, rather than left in the bowl.
-func _bench(laid: bool) -> TableMedium:
-	var m := _medium()
+func _bench(laid: bool) -> TableFormat:
+	var m := _format()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	m._plan.cam_base = CardTable.sample_layout(rng)["camera"]
@@ -451,7 +451,7 @@ func _at_the_spot() -> bool:
 ## A part that starts seated may come out: a vial built standing in a solid rack lifts out of it, and is put back, passing through nothing.
 ## The control: the same vial carried into a crate beside it is caught going in.
 func _seated() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := {"things": [{"name": "rack", "parts": [
 		{"shape": "box", "size": [12, 4, 4], "at": [0, 0, 0], "material": "wood"},
 		{"name": "vial", "shape": "lathe", "profile": [[0, 0], [1, 0], [1, 8], [0, 8]], "at": [0, 1, 0], "material": "glass", "joint": {"kind": "free"}}]},
@@ -480,7 +480,7 @@ func _seated() -> bool:
 ## Set down on what is under it (carry's `down`): the stopper, lid and pestle rest on what is under them instead of at a height worked out
 ## by hand.
 func _set_down() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := {"things": [
 		{"name": "jar", "parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "glass"},
 			{"name": "lid", "shape": "lathe", "profile": [[0, 0], [3.4, 0], [3.4, 1.2], [0, 1.2]], "at": [0, 8, 0], "material": "glass", "joint": {"kind": "free"}}]},
@@ -524,7 +524,7 @@ func _set_down() -> bool:
 
 
 func _carry() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := {"things": [{"name": "jar", "parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "glass"}]}],
 		"materials": {"glass": {"kind": "ceramic", "color": "#5a7a6a"}}}
 	var at := Vector3(0.3, 0.0, -0.2)
@@ -551,7 +551,7 @@ func _carry() -> bool:
 ## where one ends and the next begins. The controls: a key the path holds at stops it there, and carries with a pause between them stop
 ## between.
 func _through_keys() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := {"things": [{"name": "jar", "parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "glass"}]}],
 		"materials": {"glass": {"kind": "ceramic", "color": "#5a7a6a"}}}
 	var jar: Node3D = _stand(m, spec, "jar", Vector3(Tables.ORIGIN.x - 0.2, 0.0, Tables.ORIGIN.y))["node"]
@@ -630,8 +630,8 @@ static func _slow_words(parse: Dictionary) -> Array:
 
 
 ## The bench [method _live_words] works: a mortar with its pestle lying apart in a corner of it, and a jar.
-func _reading_bench() -> TableMedium:
-	var m := _medium()
+func _reading_bench() -> TableFormat:
+	var m := _format()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	m._plan.cam_base = CardTable.sample_layout(rng)["camera"]
@@ -693,7 +693,7 @@ func _live_words() -> bool:
 		var next := 0
 		if mode == "known":
 			f.extend(words)
-			m._work.schedule(f.place(parse["actions"], 1.0, TableMedium.LEAD, TableMedium.TAIL), parse, f.said0, f.said1, est, 0.0)
+			m._work.schedule(f.place(parse["actions"], 1.0, TableFormat.LEAD, TableFormat.TAIL), parse, f.said0, f.said1, est, 0.0)
 		var last := {}
 		var most := 0.0
 		var most_at := ""
@@ -719,7 +719,7 @@ func _live_words() -> bool:
 						if s0[i] == ReadingFollower.NO_TIME:
 							s0[i] = est[i]
 							s1[i] = est[i] + 0.4
-				m._work.schedule(f.place(parse["actions"], 1.0, TableMedium.LEAD, TableMedium.TAIL), parse, s0, s1, est, t)
+				m._work.schedule(f.place(parse["actions"], 1.0, TableFormat.LEAD, TableFormat.TAIL), parse, s0, s1, est, t)
 			m._work.tick(t)
 			var nodes: Array = (m._work.things as Array).map(func(th: Dictionary) -> Node3D: return th["node"])
 			nodes.append_array((m._work.works as Array).map(func(wk: Dictionary) -> Node3D: return wk["node"]))
@@ -764,7 +764,7 @@ func _live_words() -> bool:
 ## Word cues cannot reorder physical steps, even on different channels: opening must finish before taking a pinch.
 ## A cue at an unknown word also blocks later cues whose words are already known.
 func _cue_order() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
 	m._work.build({"acts": [
 		{"name": "open", "beat": 1, "length": 5, "tracks": [{"thing": "mortar", "part": "herbs", "state": "glow", "law": "to", "value": 0.5}]},
@@ -787,7 +787,7 @@ func _cue_order() -> bool:
 ## and where the act before runs into the silence, as that one ends. The control: the same cue with no silence before its word waits for its
 ## word.
 func _after_quiet() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
 	m._work.build({"acts": [
 		{"name": "open", "beat": 1, "length": 5, "tracks": [{"thing": "mortar", "part": "herbs", "state": "glow", "law": "to", "value": 0.5}]},
@@ -836,7 +836,7 @@ func _after_quiet() -> bool:
 ## ends about when that word is guessed to come, never where the beat ends less the next act's own time. The control: with no word cueing
 ## the next act, it fills to the beat's end less what that act takes.
 func _until_its_word() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
 	m._work.build({"acts": [
 		{"name": "grind", "beat": 1, "length": "under", "tracks": [{"thing": "mortar", "part": "herbs", "state": "grow", "law": "to", "value": 0.3}]},
@@ -875,7 +875,7 @@ func _until_its_word() -> bool:
 ## no `_fixed`, the spare is shared by each whole length, and the act of trips has its little work slowed over seven times, the other under
 ## three.
 func _spare_to_work() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
 	m._work.build({"acts": [
 		{"name": "trips", "beat": 1, "length": "under", "tracks": [{"thing": "mortar", "part": "herbs", "state": "grow", "law": "to", "value": 0.3}]},
@@ -918,7 +918,7 @@ func _spare_to_work() -> bool:
 
 
 func _copies() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := {"things": [{"name": "inkpot and slips", "parts": [
 		{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 4], [0, 4]], "material": "clay"},
 		{"name": "slips", "shape": "box", "size": [7, 0.12, 3], "at": [-8, 0, 0], "material": "paper", "joint": {"kind": "free"},
@@ -981,7 +981,7 @@ func _cued() -> bool:
 	var spoken: PackedStringArray = parse["spoken"]
 	var si := int((cues[0] as Dictionary)["si"]) if not cues.is_empty() else -1
 	_ok(si >= 0 and si < spoken.size() and spoken[si] == "grind", "the cue is not on the word after it: %s" % (spoken[si] if si >= 0 and si < spoken.size() else "none"))
-	var m := _medium()
+	var m := _format()
 	_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
 	_stand(m, _mortar_spec(), "pestle", Vector3(Tables.ORIGIN.x + 0.12, 0.0, Tables.ORIGIN.y))
 	m._work.build({"acts": [
@@ -1032,7 +1032,7 @@ func _safe() -> bool:
 	var amount: Variant = (((made["acts"] as Array)[0] as Dictionary)["tracks"][0] as Dictionary)["amount"]
 	_ok(amount is Dictionary and absf(Motions.num(amount, {"t": PI / 2.0}) - 10.0) < 1e-4, "a law's formula is not worked: %s" % str(amount))
 	# A thing holding a flame is never moved whole
-	var m := _medium()
+	var m := _format()
 	var spec := {"things": [{"name": "candle", "parts": [{"shape": "lathe", "profile": [[0, 0], [1, 0], [1, 8], [0, 8]], "material": "wax", "wick": true}]}],
 		"materials": {"wax": {"kind": "wax", "color": "#eee6d0"}}}
 	var safe := Props.sanitize(spec, [])
@@ -1051,7 +1051,7 @@ func _safe() -> bool:
 ## not its last, and after it is written whole - its words in ink, on the slip's top. The controls: a `write` on a part that is no sheet is
 ## refused, and before the pen begins there are no words at all.
 func _write() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := {"things": [{"name": "dish", "parts": [
 		{"shape": "lathe", "profile": [[0, 0], [5, 0], [5, 1], [0, 1]], "material": "clay"},
 		{"name": "slip", "shape": "sheet", "outline": "rect", "size": [4.2, 1.8], "material": "paper", "at": [0, 1.0, 0], "joint": {"kind": "free"}},
@@ -1111,7 +1111,7 @@ func _write() -> bool:
 func _held_up() -> bool:
 	var out := {}
 	for where in ["air", "table"]:
-		var m := _medium()
+		var m := _format()
 		var spec := {"things": [{"name": "jar", "parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "glass"}]}],
 			"materials": {"glass": {"kind": "ceramic", "color": "#5a7a6a"}}}
 		var node: Node3D = _stand(m, spec, "jar", Vector3(0.3, 0.0, -0.2))["node"]
@@ -1146,7 +1146,7 @@ func _held_up() -> bool:
 ## A loose thing's size is its own: a `grow` on a loose part is refused, the note saying how to grind it. The control: a `grow` on a part
 ## that is not loose is kept.
 func _loose_size() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := {"things": [{"name": "dish", "parts": [
 		{"shape": "lathe", "profile": [[0, 0], [4, 0], [4, 1], [0, 1]], "material": "clay"},
 		{"name": "lump", "shape": "ball", "size": [1, 1, 1], "material": "clay", "at": [0, 1, 0], "loose": true},
@@ -1182,7 +1182,7 @@ func _put_back() -> bool:
 	# The lid: laid aside upside down (2-4 s), carried home (6-8 s) - or, the controls, carried to its home point and left
 	# held there over its crock
 	for how in ["home", "to", "held"]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, BACK_SPEC, "crock", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y - 0.1))
 		var back: Dictionary = {"thing": "crock", "part": "lid", "law": "carry", "lift": 4}
 		if how != "home":
@@ -1217,7 +1217,7 @@ func _put_back() -> bool:
 				_ok(most > 1e-5, "the control: the lid held over its crock never sways")
 		m._root3.free()
 	# The pestle: laid aside (2-4 s), its mortar carried 20 cm (5-7 s), the pestle carried home (8-10 s)
-	var p := _medium()
+	var p := _format()
 	_stand(p, BACK_SPEC, "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y - 0.1))
 	p._work.build({"acts": [
 		{"name": "aside", "beat": 1, "length": 2, "tracks": [{"thing": "mortar", "part": "pestle", "law": "carry", "to": [-15, 0, -10], "turn": [0, 0, 90], "lift": 4, "down": true}]},
@@ -1235,7 +1235,7 @@ func _put_back() -> bool:
 	p._root3.free()
 	# The mortar set down by the tray, its box's corner over it - and, the control, over it
 	for over in [false, true]:
-		var q := _medium()
+		var q := _format()
 		_stand(q, BACK_SPEC, "mortar", Vector3(Tables.ORIGIN.x - 0.3, 0.0, Tables.ORIGIN.y - 0.1))
 		_stand(q, BACK_SPEC, "tray", Vector3(Tables.ORIGIN.x + (0.06 if over else 0.086), 0.0, Tables.ORIGIN.y - 0.1))
 		q._work.build({"acts": [{"name": "down", "beat": 1, "length": 2, "tracks": [{"thing": "mortar", "law": "carry", "to": [0, 0, -10], "lift": 6, "down": true}]}]}, 1)
@@ -1255,7 +1255,7 @@ func _put_back() -> bool:
 func _aloft() -> bool:
 	var said := {}
 	for down in [false, true]:
-		var m := _medium()
+		var m := _format()
 		var spec := {"things": [{"name": "jar", "parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "glass"}]}],
 			"materials": {"glass": {"kind": "ceramic", "color": "#5a7a6a"}}}
 		_stand(m, spec, "jar", Vector3(0.3, 0.0, -0.2))

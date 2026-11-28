@@ -42,7 +42,7 @@ system:
     say: >-
       The note's words: read aloud by the voices it names, in the order written, and shown in whatever the note is
       presented in. Its marks are read by the app and never spoken.
-  # An act at the studio (StudioFormat.chat_for): its mark's words, from which its motion and its sound are made
+  # An act at the studio (StudioRows.chat_for): its mark's words, from which its motion and its sound are made
   - when: act
     say: >-
       The words of one act at the studio, as its mark has them, parted by commas: what the hands nobody sees do - a thing, a

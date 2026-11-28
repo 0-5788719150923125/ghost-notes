@@ -25,7 +25,7 @@ func _run() -> void:
 	# test.
 	Settings.allow_writes_for_test()
 	# Everything this touches is put back at the end (it is the user's real config).
-	for k in ["pacing", "flourish", "camera", "medium"]:
+	for k in ["pacing", "flourish", "camera", "format"]:
 		_restore[k] = Settings.read("director", k, null)
 
 	# 1. read-back before any disk write
@@ -49,10 +49,10 @@ func _run() -> void:
 		print("settings_check: an unflushed change reached disk within %d ms" % (Settings.MAX_DIRTY_MS + 600))
 
 	# 4. every setting the Director owns round-trips through its own setter
-	Director.set_medium("comic")
+	Director.set_format("comic")
 	Settings.flush()
-	if String(_on_disk_str("medium", "")) != "comic":
-		_fail("Director.set_medium did not persist")
+	if String(_on_disk_str("format", "")) != "comic":
+		_fail("Director.set_format did not persist")
 	Director.set_pacing(2.25)
 	Settings.flush()
 	if not is_equal_approx(_on_disk("pacing", 0.0), 2.25):

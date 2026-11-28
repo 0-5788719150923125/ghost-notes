@@ -3,9 +3,9 @@ class_name CameraCard
 
 ## CameraCard - the Camera: how a flown camera follows what it turns to, for every format that flies one (the Dispatch desk,
 ## the desk and the Letter, the novel, the notebook, the tablet), one row per setting of [constant CameraFollow.FIELDS]. A
-## row unset stands dimmed at the format's own (its Medium row's `follow`); one moved is the note's, in any format.
+## row unset stands dimmed at the format's own (its Format row's `follow`); one moved is the note's, in any format.
 ##
-## Above them, where the format plans shots of its own (the comic, the novel, the notebook, the tablet: [method Medium.uses]
+## Above them, where the format plans shots of its own (the comic, the novel, the notebook, the tablet: [method Format.uses]
 ## "camera"), its Severity ([member ShowFeed.camera]): how far, how often and how fast those shots move.
 ##
 ## A format that flies no camera of its own (the table: its cameras are its list) shows no rows: nothing here would move it.
@@ -76,17 +76,17 @@ func _init() -> void:
 	_add.tooltip_text = "Add a camera to the list."
 	_add.get_popup().id_pressed.connect(_added)
 	add_child(_add)
-	Director.medium_changed.connect(refresh)
+	Director.format_changed.connect(refresh)
 	Director.cameras_seen_changed.connect(refresh)
 	refresh()
 
 
 ## The rows drawn again: each at what is set, or dimmed at the format in use's own.
 func refresh() -> void:
-	var fmt := Director.resolved_medium()
-	var own := Medium.follow_of(fmt)
-	var label := Registry.label(Medium.REGISTRY, fmt) if Medium.REGISTRY.has(fmt) else fmt
-	var shots := Medium.takes_settings(fmt) and Medium.uses(fmt, "camera")
+	var fmt := Director.resolved_format()
+	var own := Format.follow_of(fmt)
+	var label := Registry.label(Format.REGISTRY, fmt) if Format.REGISTRY.has(fmt) else fmt
+	var shots := Format.takes_settings(fmt) and Format.uses(fmt, "camera")
 	if not own.is_empty():
 		_said.text = "How the camera turns to what it looks at. Unset, a row stands at the %s's own." % label
 	elif not _sorts(fmt).is_empty():
@@ -117,7 +117,7 @@ func refresh() -> void:
 ## The format in use's list as it stands: the note's, or every sort of the format dimmed where it has none - of the sorts the show
 ## up sees through.
 func _cameras() -> Array:
-	return Cameras.seen(Cameras.sanitize(Director.cameras, true, Director.resolved_medium()), Director.cameras_seen)
+	return Cameras.seen(Cameras.sanitize(Director.cameras, true, Director.resolved_format()), Director.cameras_seen)
 
 
 ## The sorts of format [param fmt] the show up sees through.
@@ -128,7 +128,7 @@ func _sorts(fmt: String) -> Array:
 func _draw_cameras() -> void:
 	for c in _list.get_children():
 		c.queue_free()
-	var fmt := Director.resolved_medium()
+	var fmt := Director.resolved_format()
 	var sorts := _sorts(fmt)
 	var any := not sorts.is_empty()
 	_head.visible = any
@@ -207,7 +207,7 @@ func _added(id: int) -> void:
 ## The format in use's list [param l], every other format's entries kept as they are, and so are its sorts the show up does not
 ## use (a game's dice, never listed on a reading's note, stay as they stood).
 func _set_list(l: Array) -> void:
-	var fmt := Director.resolved_medium()
+	var fmt := Director.resolved_format()
 	var others := Director.cameras.filter(func(e: Dictionary) -> bool:
 		return String(Registry.field(Cameras.REGISTRY, String(e.get("sort", "")), "format", "")) != fmt)
 	var unseen := Cameras.sanitize(Director.cameras, true, fmt).filter(func(e: Dictionary) -> bool:

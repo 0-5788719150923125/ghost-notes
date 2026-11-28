@@ -16,7 +16,7 @@ class_name DispatchSet
 ## parts played through its rig ([member rigs], [PropRig]: its faces, lights and named parts). What is the desk's own is built
 ## here: the room, the desk, the chair, the satellite monitor's arm, and what runs between things (cables, wires, the printer's
 ## paper and its heap, the ring of old coffee), each laid from a make's named points. In meters: the desk's top at
-## [constant DESK_Y], its near edge (the chair's) at +z, x across from the chair. What shows something is a make's face the medium
+## [constant DESK_Y], its near edge (the chair's) at +z, x across from the chair. What shows something is a make's face the format
 ## hands a picture.
 
 ## The worn green blotter on the desk's top (x, z: m) and its turn (degrees): a flat thing taped down lies wholly off it, on
@@ -224,18 +224,18 @@ const SHEET := Vector2(0.38, 0.28)
 const CEILING := 3.4
 const ROOM := Vector3(3.2, 0.0, 2.6)
 
-## The root of everything, and its parts the medium poses.
+## The root of everything, and its parts the format poses.
 var root: Node3D
 var rigs := {}                    # a thing -> its make's rig ([PropRig]): every thing but the phones, which are each their own
 var phones: Array = []            # each {label, node, rig, inner, outer, tape, home: Transform3D}
-var terminal_screen: MeshInstance3D   # the faces the medium hands pictures ([PropRig.face]; null where a make has none)
+var terminal_screen: MeshInstance3D   # the faces the format hands pictures ([PropRig.face]; null where a make has none)
 var radar_screen: MeshInstance3D
 var scope_screen: MeshInstance3D
 var spectrum_screen: MeshInstance3D   # the SDR's screen ([method _sdr]; null where it is taken off)
 var dial: MeshInstance3D
 var meter: MeshInstance3D           # the receiver's needle meter's card, lit as the dial is
 var paper: MeshInstance3D         # the paper coming up out of the printer, over its rest and down to the heap ([method feed_paper])
-var paper_print: Material         # what its printed side wears (the medium's picture of it); its back is the heap's paper
+var paper_print: Material         # what its printed side wears (the format's picture of it); its back is the heap's paper
 var paper_from := 0.0             # how much of it this desk begins with fed (m): where along a fold it starts
 var heap: Node3D                  # the printed paper's heap on the floor
 var heap_top: MeshInstance3D
@@ -245,10 +245,10 @@ var mug_home := Transform3D()
 var mug_radius := 0.04
 var _cable_nodes: Array = []      # the patch panel's cables as laid ([method lay_cables])
 var cable_paths: Array = []       # ...and their paths (the set's space)            # how far the mug reaches out from its middle (m), for what it must clear when carried
-var lamp: Light3D                 # the lamp's light (its make's `lamp`), lit by the medium's feed
+var lamp: Light3D                 # the lamp's light (its make's `lamp`), lit by the format's feed
 var chair: Node3D
 var clock_face: MeshInstance3D    # the flip clock's cards (null without a clock)
-var tablet: Node3D                # the tablet, posed by the medium (null without one)
+var tablet: Node3D                # the tablet, posed by the format (null without one)
 var tablet_screen: MeshInstance3D
 var tablet_home := Transform3D()
 var tablet_box := AABB()            # the tablet's own box, in its own space: what is carried ([method slab_clear])
@@ -262,7 +262,7 @@ var things := {}                  # a thing -> its node, as built
 var makes := {}                   # the makes chosen for the desk's parts in place of its own ({role: choice}, [DispatchProps])
 var desk := {}                    # the desk itself, as the note keeps it ([DispatchDesk]: `{seed, <its fields set>}`; {} its own)
 var misfit := {}                  # a small thing -> how badly it fits where it was packed ([method _misfit]; 0: it fits)
-var spots := {}                   # what the camera can turn to ([constant DispatchMedium.SPOTS] keys) -> {aim, eye, fov}
+var spots := {}                   # what the camera can turn to ([constant DispatchFormat.SPOTS] keys) -> {aim, eye, fov}
 
 ## The desk's layout, drawn from its number. [member flip]: which side the radio's things stand (the radar, the receiver,
 ## the television on its crate) and which the phones, the printer and its heap - the desk mirrored, each turn with it;
@@ -316,7 +316,7 @@ func build(labels: PackedStringArray, seed: int, tex: Dictionary, wants := {}) -
 	_monitors()
 	_things()
 	_chair()
-	for k in DispatchMedium.SPOTS:
+	for k in DispatchFormat.SPOTS:
 		var s := spot_of(String(k))
 		if not s.is_empty():
 			spots[k] = s
@@ -1137,7 +1137,7 @@ func _tint(rig: PropRig, lamp: String, own: Color, ink: Color) -> void:
 
 ## The terminal and its keyboard, their makes ([PropMakes] `terminal`, `keyboard`) standing where the desk keeps them, and the
 ## keyboard's coiled cable laid from the keyboard's `cable` point to the terminal's. The glass ([member terminal_screen]) is the
-## medium's to hand a picture; its lights and lamps take the hue of its text ([method _tint]).
+## format's to hand a picture; its lights and lamps take the hue of its text ([method _tint]).
 func _terminal() -> void:
 	var t := _place("terminal", _desk_pos(CASE_AT), 0.0)
 	terminal_screen = t.face("screen")
@@ -1171,8 +1171,8 @@ static func phones_of(spec: Dictionary) -> Dictionary:
 
 ## The phones, two rows of six (or as many as there are labels): each the phone's make ([PropMakes] `phone`) lying lid up, its
 ## name handed to its `tape` face, its `body` in a color of its own ([constant PHONE_TINT]) from the palette its properties choose
-## ([method phones_of]), or all the make's own; its lid opens as the medium feeds it
-## (`open`). Each phone's node is posed by the medium from its place in the row ([member phones]' `home`).
+## ([method phones_of]), or all the make's own; its lid opens as the format feeds it
+## (`open`). Each phone's node is posed by the format from its place in the row ([member phones]' `home`).
 func _phones() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([_seed, "phones"])
@@ -1262,7 +1262,7 @@ func _keypad_mat() -> Material:
 # --- the radar --------------------------------------------------------------------------------------------------------
 
 ## The radar's make ([PropMakes] `radar`) where the desk keeps it, turned to the chair: its glass ([member radar_screen]) the
-## medium's, its gain knob turned as the medium feeds it (`gain`), and the scale printed round the knob on its `scale` face; its light
+## format's, its gain knob turned as the format feeds it (`gain`), and the scale printed round the knob on its `scale` face; its light
 ## takes the hue of its glow ([method _tint]).
 func _radar() -> void:
 	var t := _place("radar", desk_at("radar"), turn["radar"])
@@ -1296,7 +1296,7 @@ const DIAL_GLOW := 0.22
 
 ## The receiver's make ([PropMakes] `receiver`): its `dial` face printed with the frequency ([DispatchScreens]' dial, lit from
 ## behind by a lamp of the color its properties pick, [constant RECEIVER_FIELDS]), its `meter`'s card the same paper under the
-## same lamp, its needle swinging as the medium feeds it (`signal`), its oscilloscope's trace ([member scope_screen]) the medium's; and two wires run up from its `antenna` points into
+## same lamp, its needle swinging as the format feeds it (`signal`), its oscilloscope's trace ([member scope_screen]) the format's; and two wires run up from its `antenna` points into
 ## the dark.
 func _receiver() -> void:
 	var t := _place("receiver", desk_at("receiver"), turn["receiver"])
@@ -1346,7 +1346,7 @@ const COAX_JACK := 0.035
 
 ## The SDR's make ([PropMakes] `sdr`), a hobbyist's addition to the old set: a little modern screen standing on the receiver,
 ## on its highest part over its oscilloscope's glass ([method atop]), turned as the receiver is - its `screen` face ([member
-## spectrum_screen]) the medium's ([DispatchSpectrum]) - and a coax from its dongle (its make's `coax` point) over the back and
+## spectrum_screen]) the format's ([DispatchSpectrum]) - and a coax from its dongle (its make's `coax` point) over the back and
 ## down into the receiver beside its antenna's jack. Not where a person took it off.
 func _sdr() -> void:
 	var rc: PropRig = rigs.get("receiver")
@@ -1430,7 +1430,7 @@ static func _smooth(way: PackedVector3Array, steps: int) -> PackedVector3Array:
 # --- the printer ------------------------------------------------------------------------------------------------------
 
 ## The printer's make ([PropMakes] `printer`) at the phones' end of the desk, its back to the end; its head runs across as the
-## medium feeds it (`head`). Its continuous paper ([member paper], [method feed_paper]) comes up out of its `slot`, lies back on
+## format feeds it (`head`). Its continuous paper ([member paper], [method feed_paper]) comes up out of its `slot`, lies back on
 ## whatever of the make is behind the slot, hangs past the desk's end and folds panel over panel onto a knee-high heap on the
 ## floor ([member heap]), which stands under where it hangs.
 func _printer() -> void:
@@ -1580,7 +1580,7 @@ static func _thinned(hull: PackedVector2Array) -> PackedVector2Array:
 # --- the small screens ------------------------------------------------------------------------------------------------
 
 ## The three screens along the desk's back, each a make ([PropMakes] `feed`, `tv` on its `tv_stand`, `satellite`) whose `screen`
-## the medium hands its picture, its glow on the desk fed (`glow`): the security monitor, the little television up on its stand so
+## the format hands its picture, its glow on the desk fed (`glow`): the security monitor, the little television up on its stand so
 ## the chair sees it over the radar, and the satellite's flat monitor on its arm ([method _satellite]).
 func _monitors() -> void:
 	var f := _place("feed", desk_at("feed"), turn["feed"])
@@ -1855,7 +1855,7 @@ static func _glass_eye(c: Vector3, nrm: Vector3) -> Vector3:
 
 ## The things at the desk's back, standing before the small things are packed round them: the lamp's make ([PropMakes] `lamp`)
 ## on the phones' side, its `base` where the desk keeps it and its neck bowing over toward the keyboard (mirrored on a desk drawn
-## the other way round, its light ([member lamp]) aimed as it was made), lit as the medium feeds it (`lit`); and the patch panel
+## the other way round, its light ([member lamp]) aimed as it was made), lit as the format feeds it (`lit`); and the patch panel
 ## with its blue and yellow cables.
 func _things_back() -> void:
 	var lp := at_of("lamp")
@@ -2400,7 +2400,7 @@ static func _floored(path: PackedVector3Array, low: float) -> PackedVector3Array
 
 
 ## The small things, each a make ([PropMakes]) built at the origin and then packed ([method _pack]): the handbook, the mug
-## ([member mug], the medium's to lift), the switch (thrown as the medium feeds it, `side`), a pencil cup, a rubber stamp and its
+## ([member mug], the format's to lift), the switch (thrown as the format feeds it, `side`), a pencil cup, a rubber stamp and its
 ## pad, the GPS tracker blinking by itself, the chart taped down (its `chart` face printed with the council's hours); the tablet
 ## and the flip clock where the script uses them. Then what lies by them: a ring of dried coffee beside the mug's foot ([method
 ## _coffee_ring]) and the switch's wire back into the terminal.
@@ -2741,7 +2741,7 @@ static func home_spot() -> Dictionary:
 	return {"aim": Vector3(0.0, DESK_Y + 0.17, -0.16), "eye": EYE, "fov": 54.0}
 
 
-## The spot the camera turns to for [param k] ([constant DispatchMedium.SPOTS]; {} where this desk has none): what it aims
+## The spot the camera turns to for [param k] ([constant DispatchFormat.SPOTS]; {} where this desk has none): what it aims
 ## at, where the eye is (the chair's, leaned toward it), and how wide the lens is (degrees, vertical). Read from where
 ## things stand now, so the packer asks it of a place it tries ([method _misfit]).
 func spot_of(k: String) -> Dictionary:

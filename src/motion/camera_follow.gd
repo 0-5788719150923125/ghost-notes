@@ -1,7 +1,7 @@
 extends RefCounted
 class_name CameraFollow
 
-## CameraFollow - how a flown camera follows what it is turned to: the one follow of every medium that flies one (the
+## CameraFollow - how a flown camera follows what it is turned to: the one follow of every format that flies one (the
 ## Dispatch desk, the desk and the Letter, the novel and the notebook, the tablet). Each channel of the view (where it
 ## looks, where it stands, its lens, its angles) is led in over [constant FIELDS] `ease_in`, so no move starts with a jolt,
 ## and settled on a critically damped spring (`settle`), so none overshoots.
@@ -12,13 +12,13 @@ class_name CameraFollow
 ## size is the farthest the view has been from where it goes since it last came to rest, so a look turned elsewhere
 ## mid-way keeps its pace. It never turns faster than `top_speed`, eased under it rather than clipped.
 ##
-## The settings are the Camera card's over the format's own (a Medium row's `follow`, [method settings]). What a medium
+## The settings are the Camera card's over the format's own (a Format row's `follow`, [method settings]). What a format
 ## changes for a moment (springs quickened on a new page, through a still) is a pace on one step ([method step]), never a
-## setting. A medium makes one with each channel's slowness (1 its own pace; 3 for angles that settle three times slower)
+## setting. A format makes one with each channel's slowness (1 its own pace; 3 for angles that settle three times slower)
 ## and which channel is the point it looks at, and steps it each frame with where every channel is going and where the
 ## eye is now. A channel is a float or a Vector3; the point looked at is a Vector3.
 
-## What can be set (the Camera card's rows, [CameraCard]); a format's row in [constant Medium.REGISTRY] (`follow`) says its
+## What can be set (the Camera card's rows, [CameraCard]); a format's row in [constant Format.REGISTRY] (`follow`) says its
 ## own, and where it says none these defaults stand.
 const FIELDS := {
 	"ease_in": {"label": "Ease in (s)", "type": "float", "min": 0.0, "max": 20.0, "step": 0.05, "default": 0.0,
@@ -136,7 +136,7 @@ func snap(values: Array) -> void:
 
 
 ## One frame, [param delta] seconds: each channel on toward [param targets] (as many as were snapped, else they are snapped
-## to them), [param eye] where the camera stands now; [param pace] what a medium makes of this moment (under 1 quicker, over
+## to them), [param eye] where the camera stands now; [param pace] what a format makes of this moment (under 1 quicker, over
 ## 1 slower: its own springs' times multiplied). Returns where each channel is.
 func step(targets: Array, delta: float, eye: Vector3, pace := 1.0) -> Array:
 	if _c.size() != targets.size():
@@ -164,7 +164,7 @@ func quickened() -> float:
 
 
 ## Seconds a look of [param deg] degrees from rest takes to arrive under the settings in force ([constant ARRIVED]): what a
-## medium times a thing by that waits for the camera to be on it. Worked out once for each look and setting.
+## format times a thing by that waits for the camera to be on it. Worked out once for each look and setting.
 func arrival(deg: float) -> float:
 	var key := "%.1f|%s" % [deg, JSON.stringify(_set)]
 	if _arrivals.has(key):

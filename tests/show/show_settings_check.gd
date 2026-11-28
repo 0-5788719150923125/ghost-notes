@@ -36,7 +36,7 @@ func _apply(values: Dictionary) -> void:
 	Director.set_intro_hold(float(values["intro"]))
 	Director.set_outro_hold(float(values["outro"]))
 	Director.set_opening(String(values["opening"]))
-	Director.set_medium(String(values["medium"]))
+	Director.set_format(String(values["format"]))
 	Director.set_frame(String(values["frame"]))
 	for k in Filters.REGISTRY:
 		Director.set_filter(String(k), float((values["filters"] as Dictionary).get(k, 0.0)))
@@ -51,7 +51,7 @@ func _run() -> void:
 	Director.reset_show()
 	var plain := Director.show_values().duplicate(true)
 	var handed := {"pacing": 1.6, "flourish": 0.4, "camera": 1.3, "camera_follow": {"settle": 2.7, "top_speed": 60.0},
-		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "opening": "title", "medium": "dispatch",
+		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "opening": "title", "format": "dispatch",
 		"frame": "portrait", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "tonemap": "agx",
 		"tonemap_adjust": {"agx": {"exposure": 0.75, "contrast": 0.95, "saturation": 0.9}}}
 	_apply(handed)

@@ -144,26 +144,26 @@ func _run() -> void:
 				Graphics.overrides[kv[0]] = str_to_var(kv[1])
 			else:
 				Graphics.tier_override = part
-		# before the medium is mounted: a light takes its shadow's width from the filter's quality as it is made
+		# before the format is mounted: a light takes its shadow's width from the filter's quality as it is made
 		Graphics.bind_stage(stage)
 		print("table_look_probe: graphics %s - supersampling %.2f (%dx%d), filtering level %d" % [Graphics.tier(),
 			stage.scaling_3d_scale, W, H, stage.anisotropic_filtering_level])
 	RenderingServer.viewport_set_measure_render_time(stage.get_viewport_rid(), true)
 	Director.detach()
-	var medium: Medium = Medium.make("table")
-	medium.mount(stage)
+	var format: Format = Format.make("table")
+	format.mount(stage)
 	if _atlas > 0:
 		stage.positional_shadow_atlas_size = _atlas
 	if _quality >= 0:
 		RenderingServer.positional_soft_shadow_filter_set_quality(_quality as RenderingServer.ShadowQuality)
-	Director.attach(stage, medium)
+	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	var parse := CardReading.parse(script)
 	subs.words = timeline(parse, _word, Director.intro_hold)
 	subs.document = {"source": script, "title": _name, "byline": _byline, "table": ep.document()}
 	if _from > 0:
-		# A scrub: the voice starts at word N with no intro, and the medium is handed its first words
+		# A scrub: the voice starts at word N with no intro, and the format is handed its first words
 		var later: Array = []
 		var t0 := float((subs.words[_from] as Dictionary)["t0"]) - 0.5
 		for i in range(_from, subs.words.size()):
@@ -179,13 +179,13 @@ func _run() -> void:
 		subs.document["start_index"] = _from
 		print("table_look_probe: a scrub to word %d, '%s'" % [_from, " ".join(sw)])
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	if _glow >= 0.0:
-		(medium as TableMedium)._env.glow_hdr_threshold = _glow
+		(format as TableFormat)._env.glow_hdr_threshold = _glow
 	for key in _env:
-		(medium as TableMedium)._env.set(key, _env[key])
+		(format as TableFormat)._env.set(key, _env[key])
 	if _foil >= 0.0:
-		(medium as TableMedium)._plan.foil = _foil
+		(format as TableFormat)._plan.foil = _foil
 	var end := float((subs.words.back() as Dictionary)["t1"]) + 4.0
 	print("table_look_probe: %d synthetic words, %.0fs, %d actions" % [subs.words.size(), end,
 		(parse["actions"] as Array).size()])
@@ -208,8 +208,8 @@ func _run() -> void:
 		# one step so the table is built, then the shuffle is nothing but the wash
 		Spectrum.current.time = t
 		subs._process(DT)
-		medium.advance(Spectrum.current, DT, 1.0)
-		var tmed := medium as TableMedium
+		format.advance(Spectrum.current, DT, 1.0)
+		var tmed := format as TableFormat
 		var dur := float(TableShuffle.RUNS["wash"]["dur"][1])
 		tmed._shuffles.moves = [{"kind": "wash", "t0": 0.15, "dur": dur, "pause": 1000.0, "seed": _wash,
 			"plan": tmed._shuffles._wash_plan(_wash, dur)}]
@@ -234,19 +234,19 @@ func _run() -> void:
 			Spectrum.current.time = t
 			subs._process(DT)
 			if not _fill:
-				(medium as TableMedium)._light_part._card_lights = []
-			medium.advance(Spectrum.current, DT, 1.0)
+				(format as TableFormat)._light_part._card_lights = []
+			format.advance(Spectrum.current, DT, 1.0)
 			if not _ink.is_empty():
-				(medium as TableMedium)._title.ink = Color.html(_ink)
-			for f in (medium as TableMedium)._lights:
+				(format as TableFormat)._title.ink = Color.html(_ink)
+			for f in (format as TableFormat)._lights:
 				for key in _candle:
 					((f as Dictionary)["light"] as OmniLight3D).set(key, _candle[key])
 			for k in _dark:
-				if int(k) >= 0 and int(k) < (medium as TableMedium)._lights.size():
-					(((medium as TableMedium)._lights[int(k)] as Dictionary)["light"] as OmniLight3D).light_energy = 0.0
+				if int(k) >= 0 and int(k) < (format as TableFormat)._lights.size():
+					(((format as TableFormat)._lights[int(k)] as Dictionary)["light"] as OmniLight3D).light_energy = 0.0
 				elif int(k) == -1:
-					(medium as TableMedium)._lamp.light_energy = 0.0
-			var rig = (medium as TableMedium)._light_part._rig
+					(format as TableFormat)._lamp.light_energy = 0.0
+			var rig = (format as TableFormat)._light_part._rig
 			for sn in (rig.suns if rig != null else []):
 				for key in _sun:
 					(sn as Light3D).set(key, _sun[key])
@@ -265,7 +265,7 @@ func _run() -> void:
 			await get_tree().process_frame
 		var img := stage.get_texture().get_image()
 		if want == _times[0] and _things:
-			var tm := medium as TableMedium
+			var tm := format as TableFormat
 			for th in tm._things_part.on_table:
 				var n3: Node3D = (th as Dictionary)["node"]
 				print("table_look_probe: thing %-44s group %-6s at (%.3f, %.3f) x%.2f, %d lit" % [String((th as Dictionary)["name"]).substr(0, 44),
@@ -285,9 +285,9 @@ func _run() -> void:
 						String((lm["spec"] as Dictionary).get("name", "")), ll.global_position.x, ll.global_position.y, ll.global_position.z,
 						ll.light_energy, " (moved out of the shot)" if bool(lm.get("moved", false)) else ""])
 		if want == _times[0] and _looks:
-			_print_looks(medium as TableMedium)
+			_print_looks(format as TableFormat)
 		if want == _times[0] and _events:
-			var table := medium as TableMedium
+			var table := format as TableFormat
 			print("table_look_probe: schedule ", table._sched)
 			print("table_look_probe: events ", table._times()["events"])
 			if "_slots" in table:
@@ -295,13 +295,13 @@ func _run() -> void:
 			for r in table._work.runs:
 				print("table_look_probe: act %s %.1f - %.1f" % [String((table._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]), float(r["t0"]), float(r["t1"])])
 		if want == _times[0]:
-			var tmed := medium as TableMedium
+			var tmed := format as TableFormat
 			var cur := stage.get_camera_3d()
 			print("table_look_probe: camera is the table's: %s; env glow %s threshold %.2f; foil %.2f" % [
 				str(cur == tmed._cam), str(tmed._cam.environment.glow_enabled if tmed._cam.environment else false),
 				tmed._env.glow_hdr_threshold, tmed._plan.foil])
-		for ci in (medium as TableMedium)._cards.size():
-			var cm: MeshInstance3D = (medium as TableMedium)._cards[ci]
+		for ci in (format as TableFormat)._cards.size():
+			var cm: MeshInstance3D = (format as TableFormat)._cards[ci]
 			if cm.visible and float(cm.get_meta("fill", 0.0)) > 0.0:
 				print("table_look_probe: t=%.1f card %d near the lens, fill %.3f" % [want, ci, float(cm.get_meta("fill", 0.0))])
 		var path := "%s_t%05.1f.png" % [_out, float(want)]
@@ -323,8 +323,8 @@ func _run() -> void:
 			Spectrum.virtual_clock = t
 			Spectrum.current.time = t
 			subs._process(DT)
-			medium.advance(Spectrum.current, DT, 1.0)
-			for f in (medium as TableMedium)._lights:
+			format.advance(Spectrum.current, DT, 1.0)
+			for f in (format as TableFormat)._lights:
 				for key in _candle:
 					((f as Dictionary)["light"] as OmniLight3D).set(key, _candle[key])
 			await get_tree().process_frame
@@ -363,7 +363,7 @@ static func timeline(parse: Dictionary, word: float, intro: float) -> Array:
 	return out
 
 
-## When each action begins in that timeline (roughly - the medium places them itself).
+## When each action begins in that timeline (roughly - the format places them itself).
 static func _action_times(parse: Dictionary, words: Array, intro: float) -> Array:
 	var out: Array = []
 	for a in parse["actions"]:
@@ -386,7 +386,7 @@ func _spread(img: Image) -> float:
 
 ## Each held card's looks at its back, as the table will pose them: from when the card is fully up
 ## until it is laid, every stretch it is turned, and whether it went round (a pirouette).
-func _print_looks(tm: TableMedium) -> void:
+func _print_looks(tm: TableFormat) -> void:
 	var tt := tm._times()
 	var draws: Array = tt["draw"]
 	var lays: Array = tt["lay"]
@@ -395,7 +395,7 @@ func _print_looks(tm: TableMedium) -> void:
 		if float(d[0]) == INF:
 			continue
 		var s := maxf(float(d[1]), 0.05)
-		var up_at := float(d[0]) + (float(d[3]) + (TableMedium.JUMP_RISE if String(d[2]) == "jumper" else TableMedium.RISE_END)) * s
+		var up_at := float(d[0]) + (float(d[3]) + (TableFormat.JUMP_RISE if String(d[2]) == "jumper" else TableFormat.RISE_END)) * s
 		var until := float((lays[k] as Array)[0])
 		var from := -1.0
 		var most := 0.0

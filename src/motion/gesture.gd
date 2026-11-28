@@ -25,7 +25,8 @@ class_name Gesture
 ## - taps come in rolls (two to five, quick, the first hardest) with rests between, each lifted slowly and struck
 ##   accelerating, landing a millimeter or two from the last;
 ## - a held thing drifts on slow waves, rises and falls with a breath and trembles at 8-12 Hz (physiological tremor,
-##   tens of micrometers), more while it moves (signal-dependent noise, Harris and Wolpert 1998).
+##   tens of micrometers), more while it moves (signal-dependent noise, Harris and Wolpert 1998); what sways is drawn from the
+##   thing's own name as well as a number ([method held_of]), so two things held at once never move as one.
 ##
 ## Lengths are meters, times seconds, forces newtons. Gate: tests/motion/gesture_check.gd.
 
@@ -98,6 +99,18 @@ static func idle(seed: int, t: float, size := 0.003) -> Vector3:
 	var drift := Vector3(wave(seed, t, 8.0, 2.5), wave(seed + 1, t, 9.0, 3.0) * 0.7, wave(seed + 2, t, 7.0, 2.2)) * size
 	var breath := Vector3(0.0, sin(TAU * t * (0.22 + 0.04 * float(hash(seed) % 100) / 100.0)) * size * 0.35, 0.0)
 	return drift + breath + tremor(seed, t)
+
+
+## How a held thing sways at [param t], as a hand holding it is never still: its drift, breath and tremor ([method idle], about
+## [param drift] m) and a slow turn of about [param turn] degrees, drawn from [param key] (the thing's own name) and [param seed]
+## together - two things held at once never sway alike by accident. A transform about the thing's own middle [param middle]: laid
+## over where the thing is (`held_of(...) * xf`).
+static func held_of(key: String, seed: int, t: float, middle := Vector3.ZERO, drift := 0.003, turn := 0.0) -> Transform3D:
+	var s := hash([key, seed]) & 0x3fffffff
+	var rot := Basis.IDENTITY
+	if turn > 0.0:
+		rot = Basis.from_euler(Vector3(wave(s + 1, t, 7.0, 3.0), wave(s + 2, t, 8.0, 3.5), wave(s + 3, t, 6.5, 2.8)) * deg_to_rad(turn))
+	return Transform3D(rot, middle + idle(s, t, drift) - rot * middle)
 
 
 # --- reading a plan ----------------------------------------------------------------------------------------------------

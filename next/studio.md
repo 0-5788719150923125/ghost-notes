@@ -11,10 +11,10 @@ the synthesizer - and is heard from where it happens around the microphone.
 
 ## Status
 
-Built, each piece with its gate: the format (`studio` in `Medium.REGISTRY`, Table's like the desk, `own_set`, `own_work`), what its
+Built, each piece with its gate: the format (`studio` in `Format.REGISTRY`, Table's like the desk, `own_set`, `own_work`), what its
 reader is told (`rules/table/studio.yaml`, every word from `StudioActs`' and `HeadPlan`'s rows) and keeps in a passage
 (`reader_marks`), a passage handed back told why (`reader_check`), the voice's rests for its acts (`voiced`), its things and its
-sounds on the Pipeline card (`StudioFormat`), its things on the Props card (`StudioProps`), each designed by an agent (`RoleDesign`),
+sounds on the Pipeline card (`StudioRows`), its things on the Props card (`StudioProps`), each designed by an agent (`RoleDesign`),
 a part's `fur` drawn as strands (`FurStrands`, `prop_fur.gdshader`, `PropRig.touch`), the head performed from the show's own
 phrases (next/head.md: `HeadPlan`, `HeadBank`, `HeadDesign`, `HeadMarks`; the voice placed by it and the eye moving with it), the
 head on the Camera card (`Cameras` `creator`: its Reach, Turns and Pace), its act sounds on the Sound card, which Table brings
@@ -26,7 +26,7 @@ placed; a rub on the left is 14.5 dB louder in the left ear and one on the right
 +14 to -14 and back to +13 dB; `faster` brightens (1.1 to 1.4 kHz) and `slower` darkens; a cup is deep (about 750 Hz) and in
 both ears; brushing the lens is barely heard. All 24 of the pilot's sounds are made in about 30 s, two at a time.
 
-Table's reader writes the hands' acts itself (`own_work` on the Medium row): no puppeteer blocks the work, and each passage's
+Table's reader writes the hands' acts itself (`own_work` on the Format row): no puppeteer blocks the work, and each passage's
 reader is told its beat's planned work and about how many seconds of sound to write for it.
 
 Known limits: no make ships with the app - a note's studio stands empty until Generate has its things designed (the probe stands the
@@ -44,42 +44,55 @@ hand's taps beside it; the fur moves frame to frame under the hand.
 
 Also built: THE ROOM (`room`, a designed role like the rest: four walls, a door, windows onto a faint night, a floor and a ceiling of
 panels, matte and nearly black, its floor's middle at `StudioSet.ROOM`) - only the room's shape shows; an act's sound REFINED on the
-Sound card (its Refine… a writer who changes the act's words, kept in the Medium block's `marks` by the act's own number, the script
-as written; `StudioFormat.chat_for`); every sound MADE ON ITS OWN as soon as it is missing (the Pipeline's maker `auto`); the hands
+Sound card (its Refine… a writer who changes the act's words, kept in the Format block's `marks` by the act's own number, the script
+as written; `StudioRows.chat_for`); every sound MADE ON ITS OWN as soon as it is missing (the Pipeline's maker `auto`); the hands
 work round the windscreen's own middle (`fur_c`), the capsule where the sound is heard; the head camera's SWAY (a held head's drift,
 breath and waver between moves).
 
 Also built: A THING IS HANDED ON, never dropped: an act that takes up what another act still holds brings it from there, and what no
-act holds floats back to where it rests (`StudioMedium._thing_at`); the blocks are held one in each hand, so whatever is done to them
+act holds floats back to where it rests (`StudioFormat._thing_in`); the blocks are held one in each hand, so whatever is done to them
 takes both (`StudioActs.THINGS` `both`); the brush's hairs bend as it is dragged and pressed (its `tuft` parts, `Bristles`,
-`StudioMedium._bend_bristles`), its tip placed where its make says (`brush_tip_v`), kept to the glass on the lens; the eyes go from
+`StudioFormat._bend_bristles`), its tip placed where its make says (`brush_tip_v`), kept to the glass on the lens; the eyes go from
 what they looked at to the lens or the flip screen with the turn, never in a frame, and waver with the held head while they rest
 there (`HeadPlan._posed`); no head move goes faster than its Pace allows (`HeadPlan.MOVE_SPEED`, `TURN_SPEED`); each act's sound has a LEVEL
 AND A MUFFLE on the Sound card, and all of them at once (kept in the block's `levels`), which its Refine writer may also say in its
 words (`-6 dB`, `muffled`, `StudioScript.MUFFLES`) - heard as it plays, nothing made again (`StudioSounds.muffled`); the voice's
 take has a Level on the Voice card, heard as it plays (`Spectrum.take_db`). THE CAMERA'S METERS SHOW WHAT THE MICROPHONE RECEIVES:
 the voice as the head at the capsule hears it, measured in the take's own pass before any echo, room, ambience or bed
-(`VoiceFX.meter`, kept in the take's book as `mic_voice`), with the hands' sounds and the room tone (`StudioMedium._mic_levels`) -
+(`VoiceFX.meter`, kept in the take's book as `mic_voice`), with the hands' sounds and the room tone (`StudioFormat._mic_levels`) -
 peaks, as a camera's meters read: green, amber past -12, red past -3, each ear's peak held a moment, and a scale (`StudioScreen`,
 drawn by `LevelMeter`). THE TAKE HAS A RECORDER'S INPUT GAIN: its voice
 brought to -16 dBFS of programme loudness when it is made (`ReadingPanel.VOICE_LOUDNESS`, `loudness_of`), kept in its sidecar
 (`gain_db`, and `take_db` with the Voice card's Level, which Spectrum reads as the take begins - live and in a render), the hands'
 sounds brought up by the same gain (the book's `mic_gain`); a limiter last on the Master bus catches what would clip. A thing's
-place changes are each logged with what made them (`StudioFormat.set_place`'s `why`) and undone a step at a time (Undo move); a
+place changes are each logged with what made them (`StudioRows.set_place`'s `why`) and undone a step at a time (Undo move); a
 re-read of the note that changes one says so. The head camera's eyes rest where its Tilt and Pan say (eyes alone, never the voice).
 A paused studio looked over from outside its room sees in: what stands between the eye and the room's inside is cut away
-(prop.gdshader's `cut_on`, `StudioMedium._cut_room`). A THING IS STOOD BY ITS POINTS AS IT IS DRAWN: a named point is read through the
+(prop.gdshader's `cut_on`, `StudioFormat._cut_room`). A THING IS STOOD BY ITS POINTS AS IT IS DRAWN: a named point is read through the
 holder the build stands the thing on its foot with (`PropRig._in_holder`), so the lens, the ring's middle and the capsule are where
 their parts are drawn. A kept take's document is brought to the note as it stands when it plays (`ReadingPanel.freshen_document`). THE ENVIRONMENT DRESSES THE
 STUDIO: its brightness, shafts through the room's air, fog and what drifts (haze far off behind the camera, motes round the work), from
-the note's elements and the episode's table (`StudioMedium._dress_environment`); its sounds are the bed under the voice. Held blocks keep
-clear of the eye by their nearest surface, pushed one way only, out in front toward the camera, the push and the windscreen's bound
-worked out together and averaged over a while either side so nothing flips (`EYE_CLEAR`, `CLEAR_AHEAD`, `FRONT`, `PUSH_MOST`,
-`FUR_CLEAR`; the pair's middle kept round the windscreen, `_round_the_fur`), and sway gently as held hands do, the pair as one (`HELD_DRIFT`,
-`HELD_TURN`); they rest low under the microphone and are brought one hand after the other, drifting in (`BLOCK_COME`, `HANDS_APART`,
-`CARRY_EASE`), handed from act to act the same way, never put back first where the next act takes them soon after (`held_until`,
-`_next_taker`); a block comes down edge first (`_landing`) and the held one gives under each blow (`_bump_at`); a prop's parts are each pushed out a hair so faces in one plane never flicker (`Props.NUDGE`). The flip screen is built again when a stopped show plays with its set
-still standing (`StudioMedium._mount_screen`).
+the note's elements and the episode's table (`EnvironmentRig`; the episode's elements handed in the document's `table` by the episode's
+card as its table changes, `FileWatch`); its sounds are the bed under the voice. The studio takes its document in only where a card
+published a change (`LiveDocument`, `Format.doc_changed`), and its card reads the episode's script and take as they change on the disk.
+WHAT THE HANDS WORK IS MEASURED FROM THE MAKE USED (`StudioSet`: the block's box and face, the fur's reach, the brush's tip and hard
+parts, how big each is drawn held): the blocks rest stacked as tall as the make is, and THE TOP OF THE STACK IS FIRST UP AND LAST DOWN
+(`StudioActs._stacked`), so neither passes the other; knocked and scraped their faces meet, each heard where they meet. The brush's
+hard parts stay outside the windscreen's fur, and carried to the lens it goes round the windscreen (`KeepOut` in `motion/`, in the act's
+own motion, so it is heard where it is drawn). A hand's sway is drawn from the thing's own name (`Gesture.held_of`), each block its own.
+WHAT KEEPS THE HELD THINGS CLEAR IS WORKED OUT AHEAD ON A WORKER (`ThingTrack` in `motion/`, `StudioFormat._keep_clear`): the blocks,
+by one push, clear of the eye's path out in front toward the camera, out of the windscreen's fur and off the other block where it lies;
+the brush's hard parts out of the fur as it is handed from act to act; the frame lays the push on, a lookup (`EYE_CLEAR`, `CLEAR_AHEAD`,
+`FRONT`, `PUSH_MOST`, `FUR_CLEAR`). The card and the scene place and make the acts one way (`StudioPlan`). Handed from act to act by two
+hands, the top block lifts higher and the other follows it a moment after (`HANDOFF_LAG`, `HANDOFF_LIFT`), never put back first where
+the next act takes them soon after, swaying while they wait (`held_until`); a block comes down edge first (`_landing`) and the held one
+gives under each blow (`_bump_at`); a prop's parts are each pushed out a hair so faces in one plane never flicker (`Props.NUDGE`). The
+flip screen is built again when a stopped show plays with its set still standing (`StudioFormat._mount_screen`). The show audit
+(`tests/studio/studio_audit_probe.gd`) is clean on the fixture and on the episode exported four times.
+
+Open: the push that keeps the held blocks clear of the eye is laid on as they are drawn, never on their sound - where it acts (up to
+some 28 cm on that episode, half its held frames) a knock or a scrape is heard where it was; so is the brush's own push as it is handed
+on (`tests/studio/studio_track_check.gd` says it).
 
 Open for the user: the first episode Table makes, by ear (the fur first) and by eye; the things its agents design; the head's moves
 by eye and ear; the fur's color.
@@ -104,12 +117,12 @@ by eye and ear; the fur's color.
   `backdrop`. A make is placed by its own points and measured (the brush's reach, the block's size), so any make is worked alike.
 - Its things are the Pipeline's: a row each, Generate designing the ones not designed, ⟳ another kind (the one before stays in
   the library); and the Props card's (`StudioProps`: Choose… any kept make that has what the studio works, Refine… in 3D into
-  versions the studio follows). The choice is the note's, in the Medium block's `makes`; the playing studio stands again with it.
+  versions the studio follows). The choice is the note's, in the Format block's `makes`; the playing studio stands again with it.
 - The studio sets itself: no set dresser, no table step and nothing painted for it (`own_work`).
 - WHERE A THING STANDS IS THE SCENE'S, NEVER A VERSION OF ITS PROP: the set stands each by its relations (the camera by its lens, the
   tripod's head under the camera's foot - its meshes' lowest - as the studio stands it, the ring light by its middle, the microphone
   by its capsule), then moves each alone as the note places it (a camera floating off its tripod is brought down onto it)
-  (`StudioSet.PLACE_FIELDS`: across, up, toward you, turn, tip, lean, size; the Medium block's `places`), every relation and the
+  (`StudioSet.PLACE_FIELDS`: across, up, toward you, turn, tip, lean, size; the Format block's `places`), every relation and the
   sound's capsule worked out from where the moved makes really are. A place is set by hand on the thing's Props card entry (Studio's
   place puts it back), or by Refine… in its 3D view, which is handed the studio it stands in (`StudioProps.scene_of`): a report in
   numbers and pictures (`StudioScene`: where the show is recorded from - the viewer's eye, the creator's head and how far the show
@@ -117,10 +130,10 @@ by eye and ear; the fur's color.
   where it falls in each frame and how much of it it fills; the thing measured against the rest and its relations; from the
   viewer's eye, its side, above it and through the lens), answering a place (no version), a changed prop (a version) or both, and moving the
   studio's other things with it where the ask takes them (the tripod with the camera: `places`, by name) - looked at again once
-  placed and put right once. A make an agent designs is looked at so before it is used (`StudioFormat._check_design`).
+  placed and put right once. A make an agent designs is looked at so before it is used (`StudioRows._check_design`).
   `tests/studio/studio_probe.gd --scene ROLE` writes what such an agent sees. A place changed while the show is paused stands at once
   (`tests/studio/studio_live_check.gd`).
-- A PAUSED SHOW IS LOOKED OVER (`StageLook` in `show/`, `FreeLook` in `motion/`, any medium answering `look_by`): a drag on the stage
+- A PAUSED SHOW IS LOOKED OVER (`StageLook` in `show/`, `FreeLook` in `motion/`, any format answering `look_by`): a drag on the stage
   turns the eye about what it looks at, the wheel draws it in or out; once the show plays the eye eases back to the show's own,
   slowly, its own roll kept - never in a render.
 - A role's needs are checked strictly of a make designed or refined for it (`PropMakes.missing(..., true)`): a part whose need names a
@@ -196,9 +209,9 @@ leaves for it (`ReadingFollower.place`).
 ### The sound (`hosts/music/contact.py`, `StudioSounds`)
 
 Each act's lanes go to the music host, which makes the act's sound at 44.1 kHz stereo; kept by the hash of what it was asked and
-of the host's own code. They are the Pipeline's: the Studio's rows on the Medium card list a row an act of the episode up now,
+of the host's own code. They are the Pipeline's: the Studio's rows on the Format card list a row an act of the episode up now,
 Generate makes those not made, and a row's ⟳ makes another take of its act (another performance, its motion and its sound; the
-take before kept; `takes` in the Medium's block). The playing studio makes a sound still missing as it is wanted, and holds the show
+take before kept; `takes` in the Format card's block). The playing studio makes a sound still missing as it is wanted, and holds the show
 for it.
 Synthesized from the motion (no samples, no audio model):
 
@@ -232,4 +245,10 @@ host runs on its own process.
   but stay near their pace; a plan is a pure function of its seed; `faster` ends quicker than it began.
 - `tests/studio/studio_script_check.gd` - marks read into acts, rests and words; `under` holds no rest; an unknown word is named;
   a reader's act marks kept in its passage and every word told to it; the studio's own table built; a take is that act's alone.
+- `tests/studio/studio_audit_check.gd` - the fixture show breaks no rule of the show audit, `through` with them (controls: a block
+  through the eye, the blocks in unison, one set into the other).
+- `tests/studio/studio_track_check.gd` - the brush and each knock heard where they are drawn; lanes made from the corrected motion; the
+  card places and makes what the scene plays; what `advance` costs, and the eye push not heard (said, open).
+- `tests/motion/keep_out_check.gd` - a push never less than asked, smooth and speed-held; a thing's track; a group kept clear by one push;
+  what is lifted kept off what is set down.
 - `tests/studio/studio_probe.gd` - the set rendered (a look, never a gate).

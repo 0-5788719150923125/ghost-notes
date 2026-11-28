@@ -6,7 +6,7 @@ class_name CardTable
 ## The producer invents a whole deck for every episode (see [TablePrompts.producer]), but some of a look is drawn by ghost rather than
 ## painted: the card's frame and lettering, the booklet's type, the things standing on the table. Those are registries - the producer
 ## picks keys from them, the table draws them - so a look can be anything an agent imagines and still be something the table knows how
-## to draw. Adding one is an entry here and a branch where it is drawn ([CardFaces] for faces and frames, [TableMedium] for props).
+## to draw. Adding one is an entry here and a branch where it is drawn ([CardFaces] for faces and frames, [TableFormat] for props).
 
 ## The type on a card: the face its name and numeral are set in. One string literal per entry,
 ## and the description is what the producer reads when it chooses (OFL fonts, `fonts/cards/`).
@@ -228,7 +228,7 @@ const TITLE_PITCH := 1.05
 const TITLE_INK := "#fff7e6"
 const TITLE_SHADE := 0.85
 ## The table behind the name, thrown far out of focus so nothing is visible but the colors: a Gaussian whose sigma is this share of the
-## frame's height ([TableMedium], `shaders/table_intro.gdshader`). The lens's softest bokeh (a sigma of 6.2 px, 0.0086 of a 720 frame)
+## frame's height ([TableFormat], `shaders/table_intro.gdshader`). The lens's softest bokeh (a sigma of 6.2 px, 0.0086 of a 720 frame)
 ## shows too much table detail. tests/table/intro_blur_check.gd holds it.
 const TITLE_BLUR := 0.04125
 
@@ -236,12 +236,12 @@ const TITLE_BLUR := 0.04125
 ## The lens: the camera's vertical field of view, degrees, before an episode's own small turn of it.
 const VFOV := 42.0
 ## The stretch of the table the camera can see (x z, meters), and the grid it is sampled on: where the
-## table's lightness is read ([constant TableMedium.LUM_RECT]) and its light is counted.
+## table's lightness is read ([constant TableFormat.LUM_RECT]) and its light is counted.
 const SEEN_RECT := Rect2(-0.7, -0.8, 1.4, 1.24)
 const SEEN_GRID := Vector2i(35, 31)
 ## The room's picture is asked for as a photograph from the reader's eye through a lens this wide (millimeters, on a 36 x 24 frame),
 ## tilted down to the band the camera sees past the table ([method backdrop_view]), and projected from the camera's own eye, so the
-## room past the table is seen as the tilted camera would see it ([method TableMedium._place_backdrop]).
+## room past the table is seen as the tilted camera would see it ([method TableFormat._place_backdrop]).
 const BACKDROP_LENS := 20.0
 ## The view the room's picture is asked for: through [constant BACKDROP_LENS] from the reader's eye as episode [param seed]'s camera
 ## stands ([method layout_of]), tilted down to the middle of the band that camera sees past the default table's far edge, so that band
@@ -334,7 +334,7 @@ static func sample_layout(rng: RandomNumberGenerator) -> Dictionary:
 ## The table the camera sees, sampled: the middle of every cell of [constant SEEN_GRID] over [constant
 ## SEEN_RECT] that lies on [param top] (a top made safe, [Tables]) and in the picture of a camera at
 ## [param cam] with [param fov] - where a light's report counts the sun ([Lights]), and the table's own
-## light is fitted ([TableMedium]).
+## light is fitted ([TableFormat]).
 static func seen_points(cam: Transform3D, fov: float, top: Dictionary) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var cell := SEEN_RECT.size / Vector2(SEEN_GRID)

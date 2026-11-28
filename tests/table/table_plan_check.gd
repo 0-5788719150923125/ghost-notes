@@ -11,7 +11,7 @@ extends Node
 ##   - its inputs are all it reads: the intro hold moves the reckoned time of every word (the past a mid-way start is replayed in) and
 ##     nothing the plan decides - a jumper's held wash is reckoned from the first word, so the hold cancels out of it; and the same
 ##     episode in another folder with the same table is the same plan, the folder aside;
-##   - the medium decides nothing of its own: the plan [method TableMedium._ensure_doc] makes is [method TablePlan.make]'s for the
+##   - the format decides nothing of its own: the plan [method TableFormat._ensure_doc] makes is [method TablePlan.make]'s for the
 ##     document it was handed, and its camera and the deck's place are the plan's;
 ##   - playing never writes it: the table posed across the whole show (the shuffle, every draw and lay, the spread) leaves the plan
 ##     as it was - against the control, one field written, which the comparison must see.
@@ -29,7 +29,7 @@ const WRITTEN := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}, "bra
 	]}
 
 var _fails := 0
-var medium: TableMedium
+var format: TableFormat
 var subs: Subtitles
 
 
@@ -49,13 +49,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	medium = Medium.make("table") as TableMedium
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	format = Format.make("table") as TableFormat
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	var configs := _configs()
 
 	print("pure: the same episode, the same plan")
@@ -111,7 +111,7 @@ func _run() -> void:
 		elsewhere += 0 if a == b else 1
 	_ok(elsewhere == 0, "the same episode in another folder is the same plan (%d not)" % elsewhere)
 
-	print("the medium decides nothing of its own; playing never writes the plan")
+	print("the format decides nothing of its own; playing never writes the plan")
 	var differs := 0
 	var off_plan := 0
 	var written := 0
@@ -120,38 +120,38 @@ func _run() -> void:
 		for s in [2, 5]:
 			_write_table(c)
 			subs.document = {"source": c["script"], "title": "Plan Check", "table": _doc(c, s)["table"]}
-			medium._key = ""
-			medium._ensure_doc()
+			format._key = ""
+			format._ensure_doc()
 			if c["label"] == "placed_box":
 				var center := Vector3(Tables.ORIGIN.x + 0.3, 0.0, Tables.ORIGIN.y - 0.3)
-				_ok(medium._plan.box_center().is_equal_approx(center), "a written box reserves its own place")
-				var world: AABB = medium._box_part.stood["world"]
+				_ok(format._plan.box_center().is_equal_approx(center), "a written box reserves its own place")
+				var world: AABB = format._box_part.stood["world"]
 				_ok(Vector2(world.get_center().x, world.get_center().z).distance_to(Vector2(center.x, center.z)) < 0.0001,
 					"the built box stands at its written center")
 			var json: Variant = c["table"] if c["table"] is Dictionary else null
 			var want := _snap(TablePlan.make(subs.document, json, Director.intro_hold))
-			var have := _snap(medium._plan)
+			var have := _snap(format._plan)
 			if have != want:
 				differs += 1
 				for k in want:
 					if have.get(k) != want[k]:
 						print("    %s seed %d: %s differs" % [c["label"], s, k])
-			off_plan += 0 if medium._cam.transform.is_equal_approx(medium._plan.cam_base) and is_equal_approx(medium._cam.fov, medium._plan.fov) \
-				and medium._cur_base.is_equal_approx(medium._plan.mid) else 1
+			off_plan += 0 if format._cam.transform.is_equal_approx(format._plan.cam_base) and is_equal_approx(format._cam.fov, format._plan.fov) \
+				and format._cur_base.is_equal_approx(format._plan.mid) else 1
 			# the whole show: the shuffle, each draw and lay, the spread, as the voice's words land
-			medium._sched = medium._follow.place(medium._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableMedium.LEAD, TableMedium.TAIL)
+			format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
 			var t := 0.0
 			while t < 90.0:
-				medium._pose(t)
+				format._pose(t)
 				poses += 1
 				t += 1.7
-			written += 0 if _snap(medium._plan) == have else 1
-	_ok(differs == 0, "the medium's plan is TablePlan.make's for the document it was handed (%d not)" % differs)
+			written += 0 if _snap(format._plan) == have else 1
+	_ok(differs == 0, "the format's plan is TablePlan.make's for the document it was handed (%d not)" % differs)
 	_ok(off_plan == 0, "its camera and the deck's place are the plan's (%d not)" % off_plan)
 	_ok(written == 0, "posed %d times across the show, no plan written (%d were)" % [poses, written])
-	var control := _snap(medium._plan)
-	medium._plan.slots[0] = {"pos": Vector3(9, 9, 9), "yaw": 0.0}
-	_ok(_snap(medium._plan) != control, "the control: one field written, and the comparison sees it")
+	var control := _snap(format._plan)
+	format._plan.slots[0] = {"pos": Vector3(9, 9, 9), "yaw": 0.0}
+	_ok(_snap(format._plan) != control, "the control: one field written, and the comparison sees it")
 
 	_clear()
 	print("table_plan_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -188,7 +188,7 @@ func _configs() -> Array:
 	]
 
 
-## The document the panel would hand the medium for fixture [param c] on seed [param seed].
+## The document the panel would hand the format for fixture [param c] on seed [param seed].
 func _doc(c: Dictionary, seed: int) -> Dictionary:
 	var cards: Array = []
 	for i in int(c["n"]):
@@ -201,7 +201,7 @@ func _doc(c: Dictionary, seed: int) -> Dictionary:
 		"dir": DIR.path_join(String(c["label"])), "plan": (c["plan"] as Dictionary).duplicate(true), "cards": cards}}
 
 
-## Fixture [param c]'s `table.json`, where the medium reads it - or none.
+## Fixture [param c]'s `table.json`, where the format reads it - or none.
 func _write_table(c: Dictionary) -> void:
 	var dir := DIR.path_join(String(c["label"]))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))

@@ -43,7 +43,7 @@ extends SceneTree
 ##   earlier words again through the tablet, or the television's speaker (controls: words never said, and a replay through what
 ##   plays nothing, are warned of); a clip on a screen is a picture with
 ##   its file, handed to the Pictures card as a clip;
-## - the tablet browsed as the tablet medium browses (tests/fixtures/dispatch_browsing.md): back to the page before in its
+## - the tablet browsed as the tablet format browses (tests/fixtures/dispatch_browsing.md): back to the page before in its
 ##   tab and a link tapped from it, a new tab with the next address typed into it, a search typed into a search engine's own
 ##   box at the tablet's pace and from an article into the bar (its results the engine's last used), a reply typed into the
 ##   page's message box and that page loaded again (controls: back and new tab with the tablet down, a reply with no page
@@ -524,7 +524,7 @@ func _init() -> void:
 	for a in actions:
 		if String((a as Dictionary)["kind"]) == "ping":
 			stops.append({"place": a["place"], "bearing": a["bearing"], "range": a["range"]})
-	var spots := DispatchMedium.track_of(stops, float(d["rings"]))
+	var spots := DispatchFormat.track_of(stops, float(d["rings"]))
 	var hall: Vector2 = spots[1]
 	var stair: Vector2 = spots[2]
 	_ok(hall.distance_to(Vector2(0.5, 0.0)) < 0.001 and stair.distance_to(Vector2(0.0, 0.75)) < 0.001 and (spots[3] as Vector2) == hall
@@ -579,7 +579,7 @@ func _init() -> void:
 			and free.size() == 1 and (free[0]["said"] as Array).is_empty(),
 		"a page's said mark is a place on it for those words, after the words written above it, and never a word of the page (the control: a page with none has no place) (%s)" % str(places))
 	var clip: Dictionary = actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "picture" and a.has("clip"))[0]
-	var clip_rows: Array = DispatchMedium.pictures_in(body).filter(func(im: Dictionary) -> bool: return im.has("clip"))
+	var clip_rows: Array = DispatchFormat.pictures_in(body).filter(func(im: Dictionary) -> bool: return im.has("clip"))
 	_ok(String(clip["screen"]) == "tv" and String(clip["clip"]) == "dog.webm" and clip_rows.size() == 1 and String(clip_rows[0]["key"]) == String(clip["key"])
 		and String(clip_rows[0]["clip"]) == "dog.webm", "a clip on a screen is a picture with its file, handed to the Pictures card as a clip")
 	# gain, bell, lamp
@@ -614,8 +614,8 @@ func _init() -> void:
 	_ok(pics.size() == 3 and bool(pics[0].get("unwatched", false)) and String(pics[0]["screen"]) == "feed"
 		and String(pics[0]["key"]) == Manuscript.image_key("an empty aisle") and is_equal_approx(float(pics[0]["rest"]), DispatchScript.PICTURE)
 		and not pics[1].has("unwatched") and bool(pics[2].get("unwatched", false)) and String(pics[2]["clip"]) == "dog.webm"
-		and (told["warnings"] as PackedStringArray).is_empty() and DispatchMedium.pictures_in(aside).size() == 3
-		and DispatchMedium.pictures_in(aside).any(func(im: Dictionary) -> bool: return String(im["key"]) == String(pics[0]["key"])),
+		and (told["warnings"] as PackedStringArray).is_empty() and DispatchFormat.pictures_in(aside).size() == 3
+		and DispatchFormat.pictures_in(aside).any(func(im: Dictionary) -> bool: return String(im["key"]) == String(pics[0]["key"])),
 		"a picture told unwatched is the same picture on its screen, marked for the camera, and handed to the painter (%s)" % str(told["warnings"]))
 	var mistold := DispatchScript.parse("<!-- speaker: Control -->\n\nHi.\n\n<!-- image (feed, sideways): an aisle -->\n\n<!-- image (full, unwatched): a hill -->\n\nThere.\n\n<!-- /image -->\n")
 	var mis: Array = (mistold["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "picture")
@@ -627,9 +627,9 @@ func _init() -> void:
 	# words alone have no desk block or terminal keys)
 	var parts := FrontMatter.split(body)
 	var words_alone := DispatchScript.parse(String(parts["body"]))
-	var synced := DispatchScript.parse(DispatchMedium.whole(String(parts["body"]), String(parts["head"])))
+	var synced := DispatchScript.parse(DispatchFormat.whole(String(parts["body"]), String(parts["head"])))
 	_ok(Array(synced["phones"]) == Array(d["phones"]) and synced["warnings"] == d["warnings"] and String(synced["speakable"]) == sp
-		and DispatchMedium.whole(body, "x: 1") == body and str(words_alone["warnings"]).contains("opens nothing"),
+		and DispatchFormat.whole(body, "x: 1") == body and str(words_alone["warnings"]).contains("opens nothing"),
 		"a synced note's words are read with its frontmatter put back, as the note is written (the control, the words alone: %s)" % str(words_alone["warnings"]))
 	# the receiver
 	var desk := "---\ndesk:\n  phones: [VAN]\n---\n\n<!-- speaker: Control -->\n\nListen.\n\n"
@@ -794,7 +794,7 @@ func _browsing() -> void:
 	var hows: Array = at.map(func(i: int) -> String: return String(acts[i]["how"]))
 	_ok(hows == ["type", "tap", "back", "tap", "tab", "type", "search", "tap", "search", "back", "back", "back", "type", "again"]
 		and (br["warnings"] as PackedStringArray).is_empty() and (br["pages"] as Array).size() == 9 and not (br["spoken"] as PackedStringArray).has("forum"),
-		"the tablet is browsed as the tablet medium browses, its pages never said (%s, %s)" % [str(hows), str(br["warnings"])])
+		"the tablet is browsed as the tablet format browses, its pages never said (%s, %s)" % [str(hows), str(br["warnings"])])
 	var back: Dictionary = acts[at[2]]
 	_ok(int(back["page"]) == int(acts[at[0]]["page"]) and int(back["resume"]) == int(at[0]) and int(back["behind"]) == 0
 		and is_equal_approx(float(back["rest"]), DispatchScript.TABLET_AGAIN) and int(acts[at[1]]["behind"]) == 1,
@@ -809,7 +809,7 @@ func _browsing() -> void:
 	_ok(not bool(boxed["bar"]) and String(boxed["text"]) == "how many are there" and String(boxed["url"]).begins_with("ducks.tom/")
 		and is_equal_approx(float(boxed["rest"]), DispatchScript.TABLET_BOX + DispatchScript.TABLET_HAND + lazy + DispatchScript.TABLET_ENTER
 			+ DispatchScript.TABLET_GO + DispatchScript.TABLET_LOOK),
-		"a search on a search engine's page is typed into its own box, at the tablet medium's pace (%.2f s)" % float(boxed["rest"]))
+		"a search on a search engine's page is typed into its own box, at the tablet format's pace (%.2f s)" % float(boxed["rest"]))
 	_ok(bool(barred["bar"]) and String(barred["text"]) == "who counts them" and String(barred["url"]).begins_with("ducks.tom/")
 		and is_equal_approx(float(barred["rest"]), DispatchScript.TABLET_GO + DispatchScript.TABLET_LOOK + DispatchScript.TABLET_KEY * 15.0),
 		"the control: a search from an article is typed into the address bar, its results the engine's last used (%s)" % String(barred["url"]))

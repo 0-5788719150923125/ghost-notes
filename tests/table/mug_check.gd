@@ -57,8 +57,8 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-static func _medium() -> TableMedium:
-	var m := TableMedium.new()
+static func _format() -> TableFormat:
+	var m := TableFormat.new()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -68,7 +68,7 @@ static func _medium() -> TableMedium:
 	return m
 
 
-static func _stand(m: TableMedium, name: String, at: Vector3) -> Dictionary:
+static func _stand(m: TableFormat, name: String, at: Vector3) -> Dictionary:
 	var safe := Props.sanitize(SPEC, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -107,7 +107,7 @@ func _heat() -> void:
 
 
 ## How strong each plume stands at [param t], and how long the puffs it has just born live.
-static func _plume_at(m: TableMedium, wi_plume: int, t: float) -> Array:
+static func _plume_at(m: TableFormat, wi_plume: int, t: float) -> Array:
 	var p: Dictionary = m._work._plumes[wi_plume]
 	m._work.tick(t)
 	var most := 0.0
@@ -120,7 +120,7 @@ static func _plume_at(m: TableMedium, wi_plume: int, t: float) -> Array:
 
 
 func _plume() -> void:
-	var m := _medium()
+	var m := _format()
 	for nm in ["mug", "kept mug", "boiling mug", "censer"]:
 		_stand(m, String(nm), Vector3(0.0, 0.0, 0.0))
 	m._work.build({"acts": []}, 1)
@@ -170,7 +170,7 @@ static func _in_air(p: Dictionary, t: float) -> Array:
 
 
 ## Whether any corner of what [param box] gives, at [param x], is in the frame.
-static func _in_frame(m: TableMedium, box: AABB, x: Transform3D) -> bool:
+static func _in_frame(m: TableFormat, box: AABB, x: Transform3D) -> bool:
 	var inv: Transform3D = m._plan.cam_base.affine_inverse()
 	var k := tan(deg_to_rad(float(m._plan.fov) * 0.5))
 	for i in 8:
@@ -180,7 +180,7 @@ static func _in_frame(m: TableMedium, box: AABB, x: Transform3D) -> bool:
 	return false
 
 
-static func _volume(m: TableMedium, li: int, t: float) -> float:
+static func _volume(m: TableFormat, li: int, t: float) -> float:
 	var f: Variant = m._work.physics.frame_at(t)
 	return float(((f as Dictionary)["liq"] as PackedFloat32Array)[li * 16]) if f != null else -1.0
 
@@ -188,7 +188,7 @@ static func _volume(m: TableMedium, li: int, t: float) -> float:
 func _drink() -> void:
 	var res := {}
 	for how in ["drink", "carry"]:
-		var m := _medium()
+		var m := _format()
 		var at := Vector3(-0.2, 0.0, -0.1)
 		var st := _stand(m, "mug", at)
 		var node: Node3D = st["node"]
@@ -270,7 +270,7 @@ func _over_the_build() -> void:
 
 ## What the puppeteer is told of one: that it was done, with nothing passing through anything, and never that it ends in the air.
 func _told() -> void:
-	var m := _medium()
+	var m := _format()
 	_stand(m, "mug", Vector3(-0.2, 0.0, -0.1))
 	m._work.build({"acts": [{"name": "sip", "beat": 1, "length": 7.0, "tracks": [{"thing": "mug", "law": "drink"}]}]}, 1)
 	var said: Dictionary = m._work.check("sip")
@@ -281,7 +281,7 @@ func _told() -> void:
 
 
 func _no_liquid() -> void:
-	var m := _medium()
+	var m := _format()
 	_stand(m, "empty mug", Vector3(0.1, 0.0, -0.1))
 	m._work.build({"acts": [{"name": "dry", "beat": 1, "length": 7.0, "tracks": [{"thing": "empty mug", "law": "drink"}]}]}, 1)
 	var said := "\n".join(m._work.notes)

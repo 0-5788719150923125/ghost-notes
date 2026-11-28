@@ -416,7 +416,7 @@ func _scenes() -> void:
 		"the table's thing takes the version used, where it stands and why kept, as a hand's version (%s)" % str(bowl))
 	var digest := ep.digest("table")
 	_ok(sec.refined("thing:bowl", name).is_empty() and ep.digest("table") == digest, "the control: the same version again writes nothing")
-	var fmt := DispatchFormat.for_note({})
+	var fmt := DispatchRows.for_note({})
 	var dp := DispatchProps.new(fmt)
 	var dk := dp.versions_of().keep(dp.prop_of("role:mug"))
 	_ok(dp.refined("role:mug", String(dk.get("name", ""))).is_empty() and fmt.things().get("mug") == PropMakes.chosen({"kept": String(dk.get("name", ""))}),

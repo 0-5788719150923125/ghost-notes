@@ -7,8 +7,12 @@ class_name StudioActs
 ## tap, and the CONTACT LANES its sound is made from (`sound`, hosts/music/contact.py's spec) - for each contact where it is round
 ## the microphone, how fast it slides and how hard it presses, and each hit with its speed. The same motion is seen and heard.
 ##
-## Where the microphone is, how big its windscreen is and where the things rest are the set's ([method StudioSet.geometry]);
-## the listener is a head at the capsule, turned as the viewer is (x to the viewer's right, y up, z toward the viewer).
+## Where the microphone is, how big its windscreen is and where the things rest are the set's ([method StudioSet.build]'s `geo`), and
+## so is how big what the hands work is - MEASURED FROM THE MAKE USED, never assumed: the blocks stack, meet and are heard by the make's
+## box and face, carried the top of the stack first up and last down ([method _stacked]); the brush's hard parts are kept out of the
+## windscreen's fur and carried round it ([method _round_the_windscreen], [KeepOut]); a hand's sway is drawn from the thing's own name
+## ([method Gesture.held_of]). All of it in the motion its sound is made from. The listener is a head at the capsule, turned as the viewer
+## is (x to the viewer's right, y up, z toward the viewer).
 ##
 ## Gate: tests/studio/studio_script_check.gd.
 
@@ -42,7 +46,7 @@ const THINGS := {
 	"lens": {"label": "The camera's lens", "blurb": "The glass of the camera's lens, its barrel round it.",
 		"material": "glass", "body": {"shape": "tube", "size": [0.089, 0.078, 0.078], "material": "plastic"}, "also": ["glass"]},
 	"blocks": {"label": "The wooden blocks", "blurb": "Two blocks of hardwood, brought up in front of the microphone.",
-		"both": true, "material": "wood", "body": {"shape": "bar", "size": [0.15, 0.05, 0.02], "material": "wood"}, "also": ["block", "wood"]},
+		"both": true, "material": "wood", "body": {"shape": "bar", "material": "wood"}, "also": ["block", "wood"]},
 }
 ## Where round the microphone, as the listener hears it: `at` a direction (x right, y up, z toward the viewer), or `sweep`
 ## for one that moves over the act.
@@ -101,6 +105,8 @@ const BLOCK_COME := 3.0
 const BLOCK_GO := 3.0
 const HANDS_APART := 0.8
 const CARRY_EASE := 1.8
+## How high a thing carried back or handed on lifts at the middle of the way (m, [method carried]).
+const CARRY_LIFT := 0.04
 ## How far over a block coming down its first edge touches before it lies flat (m, [method _landing]).
 const LAND_EDGE := 0.004
 ## How a held block takes a blow from the other ([method _bump_at]): how far it gives (m for each meter a second of the blow), how fast
@@ -130,6 +136,22 @@ const TAIL := 1.2
 ## A tap's shake: the camera's on its tripod and the microphone's on its stand - how fast it sways (Hz), how soon it settles
 ## (s), how far a tap at 1 m/s turns it (radians).
 const SHAKE := {"camera": [5.5, 0.32, 0.006], "mic": [8.5, 0.18, 0.01]}
+## How a hand holding a block sways it while it works (m, degrees: [method Gesture.held_of]), how far the brush drifts as it is
+## carried (m), and the hair between two blocks' faces that meet (m).
+const HELD_DRIFT := 0.005
+const HELD_TURN := 3.0
+const BRUSH_DRIFT := 0.0018
+const CONTACT := 0.0005
+## What keeps one block off the other while a hand carries either ([KeepOut]): worked out this many times a second, how far apart they
+## stay (m), and how fast its push rises or falls (m/s); and what keeps the brush round the windscreen: how far its hard parts stay
+## outside the fur's reach (m), worked out how many times a second, over how long either side (s) and how fast (m/s).
+const KEEP_RATE := 30.0
+const PUSH_SPEED := 0.3
+const BLOCK_CLEAR := 0.003
+const BRUSH_CLEAR := 0.004
+const BRUSH_RATE := 60.0
+const BRUSH_WINDOW := 0.4
+const BRUSH_SPEED := 0.4
 
 
 ## Every word an act's mark may use, as a reader is told them (rules/table/studio.yaml): each verb with what it sounds like, then
@@ -179,11 +201,12 @@ static func make(act_in: Dictionary, geo: Dictionary, horizon := -1.0) -> Dictio
 	var open := not bool(act.get("timed", true)) and horizon > 0.0
 	act["_open"] = open
 	var secs := horizon if open else maxf(float(act.get("secs", VERBS[verb]["secs"])), 0.5)
-	var blocks := thing == "blocks" or verb in ["knock", "scrape"]
-	# (`held_until`: where, made whole, its own putting back begins - an act that takes the same things next takes them from there)
+	var blocks := holds_blocks(act)
+	# (`held_until`: where, made whole, its own putting back begins - an act that takes the same things next takes them from there;
+	# `come_late` and `go_late`: a thing whose hand comes after the other's, bringing it and taking it back, by how long)
 	var out := {"secs": secs, "open": open, "come": BLOCK_COME if blocks else COME, "go": BLOCK_GO if blocks else GO,
 		"held_until": (secs - (BLOCK_GO if blocks else GO)) if not open else INF,
-		"apart": HANDS_APART if blocks else 0.0, "tracks": {}, "touches": [], "shake": {}, "sound": {"secs": secs, "tail": 0.0 if open else TAIL,
+		"come_late": {}, "go_late": {}, "tracks": {}, "touches": [], "shake": {}, "sound": {"secs": secs, "tail": 0.0 if open else TAIL,
 		"lane_rate": Gesture.RATE, "contacts": [], "hits": []}}
 	match verb:
 		"tap":
@@ -204,6 +227,11 @@ static func make(act_in: Dictionary, geo: Dictionary, horizon := -1.0) -> Dictio
 			else:
 				_on_body(act, verb, thing, secs, geo, out)
 	return out
+
+
+## Whether [param act] has the blocks brought up: done to them, or a knock or a scrape between them.
+static func holds_blocks(act: Dictionary) -> bool:
+	return String(act.get("thing", "")) == "blocks" or String(act.get("verb", "")) in ["knock", "scrape"]
 
 
 # --- the strokes' settings -----------------------------------------------------------------------------------------------
@@ -420,8 +448,6 @@ static func _brush_on(act: Dictionary, thing: String, secs: float, geo: Dictiona
 			surface = String(THINGS[thing]["material"])
 		tips[i] = p
 		outs[i] = away
-		here[i] = lis.affine_inverse() * p
-	var sp := Gesture.speeds3(here)
 	# the handle trails the stroke a little: leaning back from where the tip is going, eased (a hand's lag)
 	var vel := _eased(_sweeps(tips, on, 1.0), 0.12)
 	var lead := int(COME * Gesture.RATE)
@@ -448,6 +474,16 @@ static func _brush_on(act: Dictionary, thing: String, secs: float, geo: Dictiona
 		bnorm.append(nrms[i])
 	if not bool(act["_open"]):
 		track.append_array(_carry(seed + 1, last, rest, secs - COME - work, Vector3(0.0, 0.04, 0.0), false))
+	# its hard parts kept outside the windscreen's fur all the while, and, carried to anything else, all of it kept round the windscreen
+	track = _round_the_windscreen(track, geo, tip_v, thing in ["fur", "mic"])
+	# what is heard is where the tip is drawn: on the windscreen pressed as deep as the brush now reaches
+	for i in n:
+		var p: Vector3 = (track[lead + i] as Transform3D) * tip_v
+		if thing == "fur":
+			var lifted := (p - tips[i]).dot((tips[i] - (geo["fur_c"] as Vector3)).normalized()) if geo.get("fur_c") is Vector3 else 0.0
+			depth[i] = maxf(depth[i] - maxf(lifted, 0.0), 0.0)
+		here[i] = lis.affine_inverse() * p
+	var sp := Gesture.speeds3(here)
 	out["tracks"]["brush"] = _track(track)
 	out["press"] = {"brush": bpress}
 	out["normals"] = {"brush": bnorm}
@@ -458,6 +494,52 @@ static func _brush_on(act: Dictionary, thing: String, secs: float, geo: Dictiona
 	if THINGS[thing].has("body"):
 		c["body"] = THINGS[thing]["body"]
 	(out["sound"]["contacts"] as Array).append(c)
+
+
+## A brush's track [param xfs] ([constant Gesture.RATE] a second) kept round the windscreen ([KeepOut]): its hard parts (`brush_hard`,
+## [method StudioSet.hard_parts]) outside its fur's reach all the while and - where [param hard_only] is false, the brush carried to
+## something else - all of it, its tip [param tip_v] too, so it goes round the windscreen and never through it, pushed across the way
+## it is going. Pushed out from the windscreen's middle, eased; [param xfs] as it is where nothing comes near.
+static func _round_the_windscreen(xfs: Array, geo: Dictionary, tip_v: Vector3, hard_only: bool) -> Array:
+	if not (geo.get("fur_c") is Vector3) or xfs.size() < 2:
+		return xfs
+	var c: Vector3 = geo["fur_c"]
+	var big := float(geo.get("fur_out", float(geo["fur_r"]) + float(geo["fur_len"]) * FurStrands.REACH)) + BRUSH_CLEAR
+	var hard: Array = geo.get("brush_hard", [])
+	var axis := tip_v.normalized() if tip_v.length() > 1e-6 else Vector3.UP
+	var thick := 0.008
+	var back := 0.0
+	for h in hard:
+		thick = maxf(thick, float((h as Array)[2]))
+		back = minf(back, ((h as Array)[0] as Vector3).dot(axis))
+	var n := int(float(xfs.size() - 1) / Gesture.RATE * BRUSH_RATE) + 1
+	var pose := func(i: int) -> Transform3D: return xfs[clampi(int(round(float(i) / BRUSH_RATE * Gesture.RATE)), 0, xfs.size() - 1)]
+	var need_at := func(i: int, p: Vector3) -> Vector3:
+		var xf: Transform3D = (pose.call(i) as Transform3D).translated(p)
+		var need := Vector3.ZERO
+		for h in hard:
+			var v := KeepOut.segment_ball(xf * ((h as Array)[0] as Vector3), xf * ((h as Array)[1] as Vector3), float((h as Array)[2]), c, big)
+			if v.length() > need.length():
+				need = v
+		if hard_only:
+			return need
+		var whole := KeepOut.segment_ball(xf * (axis * back), xf * tip_v, thick, c, big)
+		if whole.length() > need.length():
+			need = whole
+		# (across the way it is going: round the windscreen, never held back on its way)
+		var ahead: Vector3 = (pose.call(mini(i + 1, n - 1)) as Transform3D).origin - (pose.call(maxi(i - 1, 0)) as Transform3D).origin
+		if need.length() > 0.0 and ahead.length() > 1e-5:
+			var across := need - ahead.normalized() * need.dot(ahead.normalized())
+			var gain := across.normalized().dot(need.normalized()) if across.length() > 1e-6 else 0.0
+			if gain > 0.3:
+				need = across.normalized() * (need.length() / gain)
+		return need
+	var push := KeepOut.track(n, BRUSH_RATE, need_at, BRUSH_WINDOW, BRUSH_SPEED)
+	if not KeepOut.moves(push):
+		return xfs
+	for j in xfs.size():
+		xfs[j] = (xfs[j] as Transform3D).translated(KeepOut.at(push, BRUSH_RATE, float(j) / Gesture.RATE))
+	return xfs
 
 
 # --- taps --------------------------------------------------------------------------------------------------------------
@@ -495,12 +577,14 @@ static func _tap(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 		out["touches"].append({"at": tat, "depth": depth, "push": push})
 		spot = {"at": on_fur(geo, d * r), "body": null}
 	elif thing == "blocks":
-		var held := _held(act, geo)
-		var b: Transform3D = held["b"]
-		spot = {"at": b * Vector3(0.03, float(geo["block_size"].y) * 0.5, 0.0), "body": THINGS["blocks"]["body"]}
-		# the block brought up, held while it is tapped (each tap nudging it), and taken back
-		var rest: Transform3D = (geo["rests"] as Dictionary)["block_b"]
+		var b: Transform3D = _held(act, geo)["b"]
+		var box := _block_box(geo)
+		var on_top := _block_face(geo) + Vector3(minf(0.03, box.size.x * 0.3), 0.0, 0.0)
+		spot = {"body": _block_body(geo)}
+		# the top block of the stack brought up, held while it is tapped (each tap nudging it, the hand swaying it), and taken back
+		var rest: Transform3D = (geo["rests"] as Dictionary)["block_a"]
 		var track := _carry(seed, rest, b, BLOCK_COME, Vector3(0.0, 0.04, 0.0))
+		var held: Array = []
 		for i in lift.size():
 			var tt := float(i) / Gesture.RATE
 			var nudge := 0.0
@@ -508,10 +592,13 @@ static func _tap(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 				var since := tt - float(h["t"])
 				if since > 0.0 and since < 0.4:
 					nudge += float(h["speed"]) * 0.004 * exp(-since / 0.06) * sin(TAU * 11.0 * since)
-			track.append(Transform3D(b.basis, b.origin + b.basis.y * -nudge + Gesture.idle(seed, tt, 0.0015)))
+			held.append(_swayed("block_a", seed, tt, Transform3D(b.basis, b.origin + b.basis.y * -nudge), box, _sway_in(tt, work, bool(act["_open"]))))
+		track.append_array(held)
 		if not bool(act["_open"]):
-			track.append_array(_carry(seed + 1, b, rest, BLOCK_GO, Vector3(0.0, 0.04, 0.0), false))
-		out["tracks"]["block_b"] = _track(track)
+			track.append_array(_carry(seed + 1, held[held.size() - 1], rest, BLOCK_GO, Vector3(0.0, 0.04, 0.0), false))
+		out["tracks"]["block_a"] = _track(track)
+		# (each tap heard where it lands on the block as the hand holds it then)
+		spot["each"] = func(t: float) -> Vector3: return (held[clampi(int(t * Gesture.RATE), 0, held.size() - 1)] as Transform3D) * on_top
 	else:
 		var s := _surface_of(thing, geo)
 		spot = {"at": s["at"], "body": THINGS[thing].get("body")}
@@ -519,7 +606,8 @@ static func _tap(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 		out["shake"][who] = _shake(hits, lift.size(), SHAKE[who])
 	var material := String(THINGS[thing]["material"])
 	for h in hits:
-		var at_l: Vector3 = lis.affine_inverse() * (spot["at"] as Vector3)
+		var at_w: Vector3 = (spot["each"] as Callable).call(float(h["t"])) if spot.has("each") else spot["at"]
+		var at_l: Vector3 = lis.affine_inverse() * at_w
 		var hit := {"t": float(h["t"]) + start, "speed": float(h["speed"]), "on": material, "by": tool, "at": [at_l.x, at_l.y, at_l.z]}
 		# a strike on the microphone itself is carried through it to the capsule
 		if thing == "mic" or thing == "fur":
@@ -543,35 +631,36 @@ static func _knock(act: Dictionary, secs: float, geo: Dictionary, out: Dictionar
 	var b: Transform3D = held["b"]
 	var a: Transform3D = held["a"]
 	var lift: PackedFloat32Array = tp["lift"]
-	var size: Vector3 = geo["block_size"]
+	var box := _block_box(geo)
+	var open := bool(act["_open"])
 	# (the blows first: the blocks are brought to where the first begins and taken back from where the last ends, never jumping)
 	var wa: Array = []
 	var wb: Array = []
 	var hits: Array = tp["hits"]
 	for i in lift.size():
 		var tt := float(i) / Gesture.RATE
-		# the held block taking each blow: given a little the way it is struck, sprung back, tipped a touch - and the striking block,
-		# while it is on it, going with it
-		var held_b := _bump_at(hits, tt, b) * b.translated(Gesture.idle(seed + 6, tt, 0.001))
-		# (the striking block stood on the held one as it is now, so the gap between them is the lift and nothing more)
-		var a_on := held_b * (b.affine_inverse() * a)
-		wa.append(_landing(a_on, held_b, lift[i], _edge_at(seed, tt), size))
+		var w := _sway_in(tt, work, open)
+		# the held block taking each blow: given a little the way it is struck, sprung back, tipped a touch, and swaying as the hand
+		# holding it does - and the striking block, while it is on it, going with it
+		var held_b := _bump_at(hits, tt, b) * _swayed("block_b", seed, tt, b, box, w)
+		# (the striking block stood on the held one as it is now, so the gap between them is the lift and nothing more; off it, its own
+		# hand sways it, and none of that is left where it lands)
+		var landed := _landing(held_b * (b.affine_inverse() * a), held_b, lift[i], _edge_at(seed, tt), box)
+		var off := smoothstep(0.0, 0.02, lift[i]) * w
+		wa.append(_swayed("block_a", seed, tt, landed, box, off) if off > 0.0 else landed)
 		wb.append(held_b)
-	# (one hand first, the held block; the other after it)
-	var ta := _carry_late(seed, (geo["rests"] as Dictionary)["block_a"], wa[0], BLOCK_COME, HANDS_APART, Vector3(0.0, 0.05, 0.0))
-	var tb := _carry_early(seed + 2, (geo["rests"] as Dictionary)["block_b"], wb[0], BLOCK_COME, HANDS_APART, Vector3(0.0, 0.03, 0.0))
-	ta.append_array(wa)
-	tb.append_array(wb)
-	if not bool(act["_open"]):
-		# (taken back the other way round: the striking block first, the held one after)
-		ta.append_array(_carry_early(seed + 1, wa[wa.size() - 1], (geo["rests"] as Dictionary)["block_a"], BLOCK_GO, HANDS_APART, Vector3(0.0, 0.05, 0.0), false))
-		tb.append_array(_carry_late(seed + 3, wb[wb.size() - 1], (geo["rests"] as Dictionary)["block_b"], BLOCK_GO, HANDS_APART, Vector3(0.0, 0.03, 0.0), false))
-	out["tracks"]["block_a"] = _track(ta)
-	out["tracks"]["block_b"] = _track(tb)
-	var at_l: Vector3 = lis.affine_inverse() * (b * Vector3(0.0, float(geo["block_size"].y) * 0.5, 0.0))
+	var tracks := _stacked(seed, geo, wa, wb, open)
+	out["tracks"]["block_a"] = _track(tracks[0])
+	out["tracks"]["block_b"] = _track(tracks[1])
+	out["come_late"] = {"block_b": HANDS_APART}
+	out["go_late"] = {"block_a": HANDS_APART}
+	# (each blow heard where the two meet, as the hands hold them then)
+	var face := _block_face(geo)
+	var body := _block_body(geo)
 	for h in tp["hits"]:
+		var at_l: Vector3 = lis.affine_inverse() * ((wb[clampi(int(float(h["t"]) * Gesture.RATE), 0, wb.size() - 1)] as Transform3D) * face)
 		(out["sound"]["hits"] as Array).append({"t": float(h["t"]) + BLOCK_COME, "speed": float(h["speed"]), "on": "wood", "by": "wood",
-			"at": [at_l.x, at_l.y, at_l.z], "body": THINGS["blocks"]["body"], "body2": THINGS["blocks"]["body"]})
+			"at": [at_l.x, at_l.y, at_l.z], "body": body, "body2": body})
 
 
 static func _scrape(act: Dictionary, secs: float, geo: Dictionary, out: Dictionary) -> void:
@@ -588,61 +677,63 @@ static func _scrape(act: Dictionary, secs: float, geo: Dictionary, out: Dictiona
 	var n := u.size()
 	var here := PackedVector3Array()
 	here.resize(n)
-	var size: Vector3 = geo["block_size"]
+	var box := _block_box(geo)
+	var face := _block_face(geo)
+	var open := bool(act["_open"])
 	# (the strokes first: the blocks are brought to where the first begins and taken back from where the last ends, never jumping)
 	var wa: Array = []
 	var wb: Array = []
-	var hb := float(geo["block_size"].y)
 	for i in n:
 		var tt := float(i) / Gesture.RATE
 		var yaw := 0.05 * Gesture.wave(seed + 9, tt, 3.0, 0.8)
 		var slid := Transform3D(a.basis.rotated(b.basis.y.normalized(), yaw), a.origin + b.basis.x * u[i] + b.basis.z * w[i])
-		var held_b := b.translated(Gesture.idle(seed + 6, tt, 0.0008))
+		var held_b := _swayed("block_b", seed, tt, b, box, _sway_in(tt, work, open))
 		# (the sliding block on the held one as it is now: the gap between them is the lift alone)
-		var lifted := _landing(held_b * (b.affine_inverse() * slid), held_b, (1.0 - on[i]) * 0.012, _edge_at(seed, tt), size)
+		var lifted := _landing(held_b * (b.affine_inverse() * slid), held_b, (1.0 - on[i]) * 0.012, _edge_at(seed, tt), box)
 		wa.append(lifted)
 		wb.append(held_b)
-		here[i] = lis.affine_inverse() * (held_b * Vector3(0.0, hb * 0.5, 0.0) + b.basis.x * u[i] + b.basis.z * w[i])
-	# (one hand first, the held block; the other after it)
-	var ta := _carry_late(seed, (geo["rests"] as Dictionary)["block_a"], wa[0], BLOCK_COME, HANDS_APART, Vector3(0.0, 0.05, 0.0))
-	var tb := _carry_early(seed + 2, (geo["rests"] as Dictionary)["block_b"], wb[0], BLOCK_COME, HANDS_APART, Vector3(0.0, 0.03, 0.0))
-	ta.append_array(wa)
-	tb.append_array(wb)
-	if not bool(act["_open"]):
-		ta.append_array(_carry_early(seed + 1, wa[n - 1], (geo["rests"] as Dictionary)["block_a"], BLOCK_GO, HANDS_APART, Vector3(0.0, 0.05, 0.0), false))
-		tb.append_array(_carry_late(seed + 3, wb[n - 1], (geo["rests"] as Dictionary)["block_b"], BLOCK_GO, HANDS_APART, Vector3(0.0, 0.03, 0.0), false))
-	out["tracks"]["block_a"] = _track(ta)
-	out["tracks"]["block_b"] = _track(tb)
+		# (heard where they meet: on the held block's face, under the sliding one)
+		here[i] = lis.affine_inverse() * (held_b * (face + Vector3(u[i], 0.0, w[i])))
+	var tracks := _stacked(seed, geo, wa, wb, open)
+	out["tracks"]["block_a"] = _track(tracks[0])
+	out["tracks"]["block_b"] = _track(tracks[1])
+	out["come_late"] = {"block_b": HANDS_APART}
+	out["go_late"] = {"block_a": HANDS_APART}
 	var lead := int(BLOCK_COME * Gesture.RATE)
-	(out["sound"]["contacts"] as Array).append({"kind": "scrape", "on": "wood", "by": "wood", "body": THINGS["blocks"]["body"],
-		"body2": THINGS["blocks"]["body"], "lanes": _lanes(_shift(here, lead), _shift_f(Gesture.speeds(u, w), lead), _shift_f(g["press"], lead))})
+	var body := _block_body(geo)
+	(out["sound"]["contacts"] as Array).append({"kind": "scrape", "on": "wood", "by": "wood", "body": body, "body2": body,
+		"lanes": _lanes(_shift(here, lead), _shift_f(Gesture.speeds(u, w), lead), _shift_f(g["press"], lead))})
 
 
-## A block's face rubbed or scratched by a hand nobody sees: the block brought up, held (nudged by the strokes), taken back.
+## A block's face rubbed or scratched by a hand nobody sees: the top block of the stack brought up, held (nudged by the strokes, swayed by
+## the hand holding it), taken back.
 static func _on_block(act: Dictionary, verb: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
 	var lis: Transform3D = geo["listener"]
-	var work := maxf(secs - BLOCK_COME - (0.0 if bool(act["_open"]) else BLOCK_GO), WORK_LEAST)
+	var open := bool(act["_open"])
+	var work := maxf(secs - BLOCK_COME - (0.0 if open else BLOCK_GO), WORK_LEAST)
 	var g := Gesture.strokes(seed, work, stroke_opts(act, verb))
 	var b: Transform3D = _held(act, geo)["b"]
+	var box := _block_box(geo)
+	var face := _block_face(geo)
 	var u: PackedFloat32Array = g["u"]
 	var w: PackedFloat32Array = g["w"]
 	var n := u.size()
 	var here := PackedVector3Array()
 	here.resize(n)
-	var tb := _carry(seed + 2, (geo["rests"] as Dictionary)["block_b"], b, BLOCK_COME, Vector3(0.0, 0.03, 0.0))
-	var hb := float(geo["block_size"].y)
+	var rest: Transform3D = (geo["rests"] as Dictionary)["block_a"]
+	var tb := _carry(seed + 2, rest, b, BLOCK_COME, Vector3(0.0, 0.03, 0.0))
 	for i in n:
 		var tt := float(i) / Gesture.RATE
-		var held_b := b.translated(b.basis.x * u[i] * 0.04 + Gesture.idle(seed + 6, tt, 0.0008))
+		var held_b := _swayed("block_a", seed, tt, b.translated(b.basis.x * u[i] * 0.04), box, _sway_in(tt, work, open))
 		tb.append(held_b)
-		here[i] = lis.affine_inverse() * (held_b * Vector3(0.0, hb * 0.5, 0.0) + b.basis.x * u[i] + b.basis.z * w[i])
-	if not bool(act["_open"]):
-		tb.append_array(_carry(seed + 3, b, (geo["rests"] as Dictionary)["block_b"], BLOCK_GO, Vector3(0.0, 0.03, 0.0), false))
-	out["tracks"]["block_b"] = _track(tb)
+		here[i] = lis.affine_inverse() * (held_b * (face + Vector3(u[i], 0.0, w[i])))
+	if not open:
+		tb.append_array(_carry(seed + 3, tb[tb.size() - 1], rest, BLOCK_GO, Vector3(0.0, 0.03, 0.0), false))
+	out["tracks"]["block_a"] = _track(tb)
 	var lead := int(BLOCK_COME * Gesture.RATE)
 	(out["sound"]["contacts"] as Array).append({"kind": verb if verb != "brush" else "brush", "on": "wood",
-		"by": _tool(act, String(VERBS[verb]["tool"])), "body": THINGS["blocks"]["body"],
+		"by": _tool(act, String(VERBS[verb]["tool"])), "body": _block_body(geo),
 		"lanes": _lanes(_shift(here, lead), _shift_f(Gesture.speeds(u, w), lead), _shift_f(g["press"], lead))})
 
 
@@ -699,24 +790,97 @@ static func _held(act: Dictionary, geo: Dictionary) -> Dictionary:
 	# turned a little and tipped toward the eye, so the chair sees a top and a side, never a flat face
 	var basis := lis.basis * Basis(Vector3.UP, yaw + 0.3) * Basis(Vector3.RIGHT, 0.42)
 	var b := Transform3D(basis, at)
-	var a := Transform3D(basis * Basis(Vector3.UP, 0.08), at + basis.y * float(geo["block_size"].y))
+	# (its underside on the other's face, as tall as the make is)
+	var box := _block_box(geo)
+	var a := Transform3D(basis * Basis(Vector3.UP, 0.08), at + basis.y * (box.end.y - box.position.y + CONTACT))
 	return {"a": a, "b": b}
+
+
+## The block's box in its own space as a hand holds it ([method StudioSet.build]'s `block_box`, measured from the make).
+static func _block_box(geo: Dictionary) -> AABB:
+	return geo.get("block_box", StudioSet.BLOCK_BOX)
+
+
+## The middle of the block's top face, the face worked and struck (the make's `face` point).
+static func _block_face(geo: Dictionary) -> Vector3:
+	var box := _block_box(geo)
+	return geo.get("block_face", Vector3(box.get_center().x, box.end.y, box.get_center().z))
+
+
+## The block as it rings, as big as its make is: a bar its length, width and thickness.
+static func _block_body(geo: Dictionary) -> Dictionary:
+	var s := _block_box(geo).size
+	var body: Dictionary = (THINGS["blocks"]["body"] as Dictionary).duplicate()
+	body["size"] = [snappedf(s.x, 0.0001), snappedf(s.z, 0.0001), snappedf(s.y, 0.0001)]
+	return body
+
+
+## Block [param xf] (its box [param box]) as the hand holding it sways it at [param t] of an act with [param seed] ([method
+## Gesture.held_of], drawn from its own name [param key]), [param w] of the way: about its own middle.
+static func _swayed(key: String, seed: int, t: float, xf: Transform3D, box: AABB, w: float) -> Transform3D:
+	if w <= 0.0:
+		return xf
+	return Gesture.held_of(key, seed, t, xf * box.get_center(), HELD_DRIFT * w, HELD_TURN * w) * xf
+
+
+## How much of a hand's sway a thing held while it is worked has at [param t] of the work [param work] seconds long: none as it is
+## brought and as it is taken back ([param open]: never taken back here), all of it in between.
+static func _sway_in(t: float, work: float, open: bool) -> float:
+	var w := smoothstep(0.0, 0.6, t)
+	return w if open else w * smoothstep(0.0, 0.6, work - t)
+
+
+## The two blocks' tracks round their work ([param wa] the top one's, [param wb] the held one's, a sample each): THE TOP OF THE STACK
+## FIRST UP AND LAST DOWN - the top block brought first to above where the other is held and the other brought under it after
+## [constant HANDS_APART], and taken back the other way round, the held one first and the top one onto it - so neither passes the other
+## on the way; and the top one kept off the other wherever a hand carries either ([KeepOut]). `[track_a, track_b]`.
+static func _stacked(seed: int, geo: Dictionary, wa: Array, wb: Array, open: bool) -> Array:
+	var rests: Dictionary = geo["rests"]
+	var ta := _carry_early(seed, rests["block_a"], wa[0], BLOCK_COME, HANDS_APART, Vector3(0.0, 0.05, 0.0))
+	var tb := _carry_late(seed + 2, rests["block_b"], wb[0], BLOCK_COME, HANDS_APART, Vector3(0.0, 0.03, 0.0))
+	var work := Vector2i(ta.size(), ta.size() + wa.size())
+	ta.append_array(wa)
+	tb.append_array(wb)
+	if not open:
+		tb.append_array(_carry_early(seed + 3, wb[wb.size() - 1], rests["block_b"], BLOCK_GO, HANDS_APART, Vector3(0.0, 0.03, 0.0), false))
+		ta.append_array(_carry_late(seed + 1, wa[wa.size() - 1], rests["block_a"], BLOCK_GO, HANDS_APART, Vector3(0.0, 0.05, 0.0), false))
+	return [_kept_off(ta, tb, _block_box(geo), work), tb]
+
+
+## Track [param ta] kept [constant BLOCK_CLEAR] off [param tb] (both blocks, box [param box]) outside the samples [param work] (where they
+## meet by design), pushed up - over it ([KeepOut]); [param ta] as it is where they never come near.
+static func _kept_off(ta: Array, tb: Array, box: AABB, work: Vector2i) -> Array:
+	var n := int(float(ta.size() - 1) / Gesture.RATE * KEEP_RATE) + 1
+	var at := func(track: Array, i: int) -> Transform3D:
+		return track[clampi(int(round(float(i) / KEEP_RATE * Gesture.RATE)), 0, track.size() - 1)]
+	var need := func(i: int, p: Vector3) -> Vector3:
+		var j := int(round(float(i) / KEEP_RATE * Gesture.RATE))
+		if j >= work.x and j < work.y:
+			return Vector3.ZERO
+		return KeepOut.box_box((at.call(ta, i) as Transform3D).translated(p), box, at.call(tb, i), box, Vector3.UP, BLOCK_CLEAR)
+	var push := KeepOut.track(n, KEEP_RATE, need, 0.2, PUSH_SPEED)
+	if not KeepOut.moves(push):
+		return ta
+	for j in ta.size():
+		ta[j] = (ta[j] as Transform3D).translated(KeepOut.at(push, KEEP_RATE, float(j) / Gesture.RATE))
+	return ta
 
 
 ## Block [param a] coming down onto [param b] from [param lift] meters off it as a hand brings it, never quite level: tipped, the edge
 ## of its underside at [param edge] (radians round its middle, [method _edge_at]) lowest - that edge touches once it is within
-## [constant LAND_EDGE] of [param b], and the rest settles flat as the last of the lift goes. [param size] the block's.
-static func _landing(a: Transform3D, b: Transform3D, lift: float, edge: float, size: Vector3) -> Transform3D:
+## [constant LAND_EDGE] of [param b], and the rest settles flat as the last of the lift goes. [param box] the block's.
+static func _landing(a: Transform3D, b: Transform3D, lift: float, edge: float, box: AABB) -> Transform3D:
 	if lift <= 0.0:
 		return a
 	var up := b.basis.y.normalized()
 	var low := maxf(lift - LAND_EDGE, 0.0)
 	var a1 := Transform3D(a.basis, a.origin + up * low)
 	# the low edge's point on its underside, and the line it tips about there
-	var r := Vector3(cos(edge) * size.x * 0.5, 0.0, sin(edge) * size.z * 0.5)
+	var r := Vector3(cos(edge) * box.size.x * 0.5, 0.0, sin(edge) * box.size.z * 0.5)
 	if r.length() < 1e-5:
 		return a1
-	var pivot := a1 * r
+	var under := Vector3(box.get_center().x, box.position.y, box.get_center().z)
+	var pivot := a1 * (under + r)
 	var axis := (a1.basis * Vector3(-r.z, 0.0, r.x)).normalized()
 	var across := 2.0 * r.length()
 	var tip := atan((lift - low) / maxf(across, 1e-4))
@@ -788,15 +952,15 @@ static func _carry_early(seed: int, from: Transform3D, to: Transform3D, secs: fl
 	return out
 
 
-## A thing [param k] of the way carried from [param from] back to [param to] (where it rests): eased along a path that lifts a little
-## on the way, turned on the way - what an act that goes on does with what it brought, once it ends.
-static func carried(from: Transform3D, to: Transform3D, k: float) -> Transform3D:
+## A thing [param k] of the way carried from [param from] back to [param to] (where it rests): eased along a path that lifts
+## [param lift] meters at its middle, turned on the way - what an act that goes on does with what it brought, once it ends.
+static func carried(from: Transform3D, to: Transform3D, k: float, lift := CARRY_LIFT) -> Transform3D:
 	var q := from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), k)
-	var at := from.origin.lerp(to.origin, k) + Vector3(0.0, 0.04 * sin(PI * k), 0.0)
+	var at := from.origin.lerp(to.origin, k) + Vector3(0.0, lift * sin(PI * k), 0.0)
 	return Transform3D(Basis(q).scaled(from.basis.get_scale()), at)
 
 
-## A list of transforms as the tracks a medium reads: `pos` and `rot` (a quaternion's x, y, z, w four floats a sample).
+## A list of transforms as the tracks a format reads: `pos` and `rot` (a quaternion's x, y, z, w four floats a sample).
 static func _track(xfs: Array) -> Dictionary:
 	var pos := PackedVector3Array()
 	var rot := PackedFloat32Array()

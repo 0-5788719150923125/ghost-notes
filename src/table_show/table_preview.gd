@@ -7,18 +7,18 @@ class_name TablePreview
 ## The studio ([PropStudio]) shows a thing as it is built: one thing from four sides (front, its right, above, and as the
 ## episode's camera looks down at the table), or several side by side, one tile each, each captioned.
 ##
-## The table is the show's own: a [TableMedium] built on the episode's seed and pictures - its camera, its lamp, where the deck
+## The table is the show's own: a [TableFormat] built on the episode's seed and pictures - its camera, its lamp, where the deck
 ## sits, the spread the cards are laid in (face down: the set dresser knows no card) - with the description being tried standing
 ## in for the episode's table. Where a thing stands, what is made smaller or left off for want of room, which light leads: the
 ## answers are the show's own code's. So is the opening ([method opening]): the show's name over the same table, thrown out of
-## focus. The medium is loaded by its class name when a table is stood, and only where ghost's autoloads run (it reads the
+## focus. The format is loaded by its class name when a table is stood, and only where ghost's autoloads run (it reads the
 ## Director): naming it here would stop the gates that build prompts from compiling, and a command-line process cannot stand a
 ## table anyway ([method can_set]).
 ##
 ## Rendered in this process, off screen: a SubViewport per stage, drawn only while a picture is being taken, then stopped. A
 ## process with no renderer (headless) takes no pictures ([method can_see]), and the tools work from their reports alone.
 ##
-## The table is built off the main thread ([method _stand]): a fresh stage and medium are built on a worker thread outside the
+## The table is built off the main thread ([method _stand]): a fresh stage and format are built on a worker thread outside the
 ## scene tree and swapped in once built; nothing the main thread touches is shared with the build while it runs (rebuilding the
 ## stage in the tree would free its old nodes on the main thread under the worker). Its report and picture match a main-thread
 ## build's, pixel for pixel.
@@ -36,10 +36,10 @@ const TABLE_FRAMES := 6
 const AIR_AT := 40.0
 ## The moment the opening is shown at: the show's name up, the deck not yet shuffled.
 const OPENING_AT := 2.0
-## The episode's table medium, by class name: looked up when it is needed, never compiled in - it
+## The episode's table format, by class name: looked up when it is needed, never compiled in - it
 ## needs ghost's autoloads, and so would anything naming it (see the class note).
-const MEDIUM := "TableMedium"
-## The table the medium standing now was stood with, as written ([method _stand]): "" while none stands with acts.
+const MEDIUM := "TableFormat"
+## The table the format standing now was stood with, as written ([method _stand]): "" while none stands with acts.
 var _stood := ""
 ## What the last [method work_checks] spent standing the table, baking and checking (ms) - a probe's.
 var timing := {}
@@ -54,7 +54,7 @@ const SIDES := [["front", Vector3(0.0, 0.14, 1.0)], ["its right side", Vector3(1
 	["from above (its front at the bottom)", Vector3(0.0, 1.0, 0.0)], ["as the camera sees it", Vector3.ZERO]]
 
 
-## What the table medium reads its episode from - the captions it is bound to, in a reading.
+## What the table format reads its episode from - the captions it is bound to, in a reading.
 class Doc:
 	extends RefCounted
 	var document := {}
@@ -71,7 +71,7 @@ var _pitch := 38.0                # the episode's camera, looking down (degrees)
 var _studio: PropStudio = null   # each thing alone ([method things], [method thing])
 
 var _table: SubViewport = null
-var _medium = null               # a TableMedium, loaded by class name
+var _format = null               # a TableFormat, loaded by class name
 var _doc: Doc
 var _releases := 0               # how many times it was given back ([method release]): a table built across one is dropped
 var _reworking := -1             # the worker binding the table standing to other acts ([method _stand]), -1 when none
@@ -94,7 +94,7 @@ static func can_see() -> bool:
 	return DisplayServer.get_name() != "headless"
 
 
-## Whether it can stand the episode's table: a picture, and ghost's autoloads for the medium.
+## Whether it can stand the episode's table: a picture, and ghost's autoloads for the format.
 static func can_set() -> bool:
 	return can_see() and _tree().root.has_node("Director")
 
@@ -113,15 +113,15 @@ func release() -> void:
 		_table.queue_free()
 	_studio = null
 	_table = null
-	_medium = null
+	_format = null
 
 
 ## A bake under way given up ([method _bake]): the tools closed while it ran. The call it was for answers with an
 ## error, and nothing is baked after.
 func halt() -> void:
 	_halted = true
-	if _medium != null and is_instance_valid(_medium) and _medium._work != null and _medium._work.physics != null:
-		_medium._work.physics.halt()
+	if _format != null and is_instance_valid(_format) and _format._work != null and _format._work.physics != null:
+		_format._work.physics.halt()
 
 
 # --- the studio -------------------------------------------------------------------------------------
@@ -212,15 +212,15 @@ func table(raw: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 		return {"error": err}
 	# The table as it mostly is: its light with the sun out and no bird crossing ([method Lights.Rig.quiet_near])
 	_pose_spread()
-	_medium._tick_air(AIR_AT)
-	_medium._tick_ride(AIR_AT)
+	_format._tick_air(AIR_AT)
+	_format._tick_ride(AIR_AT)
 	var out := _placed(CardTable.sanitize_table(raw, CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
 	var tags: Tags = null
 	if not numbers.is_empty():
 		tags = Tags.new()
-		var cam: Transform3D = _medium._plan.cam_base
-		var fov: float = (_medium._cam as Camera3D).fov
-		for th in _medium._things_part.on_table:
+		var cam: Transform3D = _format._plan.cam_base
+		var fov: float = (_format._cam as Camera3D).fov
+		for th in _format._things_part.on_table:
 			var box: AABB = (th as Dictionary)["box"]
 			var top: Variant = CardTable.project(cam, fov, Vector3(box.get_center().x, box.end.y, box.get_center().z))
 			var n: Variant = numbers.get(String((th as Dictionary)["name"]))
@@ -259,7 +259,7 @@ func watch(raw: Dictionary, name: String) -> Dictionary:
 	var err: String = await _stand(raw)
 	if not err.is_empty():
 		return {"error": err}
-	var air = _medium._air
+	var air = _format._air
 	var fx := {}
 	for e in (CardTable.sanitize_table(raw, CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}))["effects"] as Array):
 		if String((e as Dictionary).get("name", "")) == name:
@@ -271,7 +271,7 @@ func watch(raw: Dictionary, name: String) -> Dictionary:
 	var steps: Array = [0.08, 0.3, 0.6, 1.0] if burst else [0.0, 3.0, 6.0, 9.0]
 	if String(fx["kind"]) == "drift":
 		# What drifts, through the strongest gust of the next two minutes: falling as it comes, lifted, carried
-		var g := _strongest_gust(_medium._wind, AIR_AT, AIR_AT + 120.0)
+		var g := _strongest_gust(_format._wind, AIR_AT, AIR_AT + 120.0)
 		steps = [0.0, 0.8, 1.6, 2.4] if g.x < 0.0 else [g.x - 1.0 - AIR_AT, g.z - AIR_AT, g.z + 1.0 - AIR_AT, g.x + g.y - AIR_AT]
 	var moment := _staged(on) if burst else {}
 	if burst:
@@ -298,7 +298,7 @@ func watch_light(raw: Dictionary, name: String) -> Dictionary:
 	var err: String = await _stand(raw)
 	if not err.is_empty():
 		return {"error": err}
-	var m = _medium
+	var m = _format
 	var rig = m._light_part._rig
 	if rig == null:
 		return {"error": "the table has no light of its own"}
@@ -470,7 +470,7 @@ func overhead(raw: Dictionary) -> Dictionary:
 	if not err.is_empty():
 		return {"error": err}
 	_pose_spread()
-	var m = _medium
+	var m = _format
 	var bounds: AABB = (m._furniture as Dictionary).get("bounds", AABB(Vector3(-0.95, 0.0, -0.4), Vector3(1.9, 0.05, 0.85)))
 	var mid := bounds.get_center()
 	var cam := Camera3D.new()
@@ -503,7 +503,7 @@ func blueprint(raw: Dictionary, numbers: Dictionary) -> Dictionary:
 	var err: String = await _stand(raw)
 	if not err.is_empty():
 		return {"error": err}
-	var data: Dictionary = _medium._things_part.blueprint()
+	var data: Dictionary = _format._things_part.blueprint()
 	data["numbers"] = numbers
 	# The work's spot, where the show has work: where each thing is brought to be worked, clear of what stands - so what
 	# is worked where it stands can be set beside it ([method TablePlan.work_spot])
@@ -512,7 +512,7 @@ func blueprint(raw: Dictionary, numbers: Dictionary) -> Dictionary:
 		for th in data["things"]:
 			if (th as Dictionary).get("rect") is Rect2 and ((th as Dictionary)["rect"] as Rect2).has_area():
 				feet.append((th as Dictionary)["rect"])
-		var spot: Vector3 = _medium._plan.work_spot(_medium._top_o, feet)
+		var spot: Vector3 = _format._plan.work_spot(_format._top_o, feet)
 		data["work"] = Vector2(spot.x, spot.z)
 	var placed := _placed(CardTable.sanitize_table(raw, CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
 	var vp := SubViewport.new()
@@ -560,7 +560,7 @@ func opening(raw: Dictionary) -> Dictionary:
 	var err: String = await _stand(raw)
 	if not err.is_empty():
 		return {"error": err}
-	var m = _medium
+	var m = _format
 	m._pose(OPENING_AT)
 	m._tick_camera(0.0)
 	m._light_part.tick_props(OPENING_AT)
@@ -630,17 +630,17 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	_sync_pictures()
 	var spec := JSON.stringify(raw, "\t")
 		# the table already standing, other acts: bound to them again, nothing built again - its bake kept as far as the acts agree
-		# ([method TableMedium.rework]; next/framework_audit.md)
-	if acts != null and spec == _stood and _medium != null and is_instance_valid(_medium) and _medium._work != null \
-			and _medium._work.physics != null:
+		# ([method TableFormat.rework]; next/framework_audit.md)
+	if acts != null and spec == _stood and _format != null and is_instance_valid(_format) and _format._work != null \
+			and _format._work.physics != null:
 		var e := TextGen.put(_dir.path_join("acts.json"), JSON.stringify(acts, "\t"))
 		if not e.is_empty():
 			return e
-				# on a worker, out of the tree as a table built aside is ([method TableMedium._build_away]): the acts' paint holds alone are seconds of work
+				# on a worker, out of the tree as a table built aside is ([method TableFormat._build_away]): the acts' paint holds alone are seconds of work
 		var table := _table
 		var parent := table.get_parent()
 		var at := table.get_index()
-		var m = _medium
+		var m = _format
 		m._away = true
 		parent.remove_child(table)
 		var releases := _releases
@@ -688,21 +688,21 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	var m = TablePreview._load(MEDIUM)
 	if m == null:
 		vp.free()
-		return "the table medium could not be loaded"
+		return "the table format could not be loaded"
 		# the pictures already decoded are handed on: decoding the cloth and the room again is seconds of work
-	if _medium != null and is_instance_valid(_medium):
-		m._textures = (_medium._textures as Dictionary).duplicate()
-		m._mtimes = (_medium._mtimes as Dictionary).duplicate()
+	if _format != null and is_instance_valid(_format):
+		m._textures = (_format._textures as Dictionary).duplicate()
+		m._mtimes = (_format._mtimes as Dictionary).duplicate()
 	m.aside = true
 	# ...photographed in the frame it is dressed for, whatever frame the show is in (a portrait one: next/portrait.md)
 	m.previewed = true
-	# its acts are still being written: nothing out of the shot is hidden ([method TableMedium.hide_idle])
+	# its acts are still being written: nothing out of the shot is hidden ([method TableFormat.hide_idle])
 	m.hides_idle = false
 	# What the last table baked goes on to this one ([method TablePhysics.carry]): stood over the same table, it bakes
 	# only from where the two plans part - with acts only (a table only set has no plan to carry)
 	var carried: Variant = null
-	if acts != null and _medium != null and is_instance_valid(_medium) and _medium._work != null and _medium._work.physics != null:
-		carried = _medium._work.physics.carry()
+	if acts != null and _format != null and is_instance_valid(_format) and _format._work != null and _format._work.physics != null:
+		carried = _format._work.physics.carry()
 	var build := func() -> void:
 		m.mount(vp)
 		m.bind_captions(doc)
@@ -722,7 +722,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	if _table != null and is_instance_valid(_table):
 		_table.queue_free()
 	_table = vp
-	_medium = m
+	_format = m
 	_doc = doc
 	# ...the table it stands, so the next acts on it need not stand it again - a table only set keeps none
 	_stood = spec if acts != null else ""
@@ -730,10 +730,10 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 
 
 ## A moment staged for a burst `on` [param on], at [constant AIR_AT], the way the table stages it: where
-## its emitter is through it (`moments`, as [method TableMedium._air_moments] gives them) and how the
+## its emitter is through it (`moments`, as [method TableFormat._air_moments] gives them) and how the
 ## card in it moves (`card`: `[[t, Transform3D], ...]`, empty for none).
 func _staged(on: String) -> Dictionary:
-	var m = _medium
+	var m = _format
 	var consts := (m.get_script() as Script).get_script_constant_map()
 	var t0 := AIR_AT
 	var card: Array = []
@@ -781,7 +781,7 @@ func _staged(on: String) -> Dictionary:
 ## at its side - or, for a shuffle or a jumper, the deck in the middle - and the moment's card where
 ## the moment has it.
 func _pose_moment(on: String, moment: Dictionary, t: float) -> void:
-	var m = _medium
+	var m = _format
 	_pose_spread()
 	if on == "shuffle" or on == "jumper":
 		m._cur_base = m._plan.mid
@@ -803,7 +803,7 @@ func work(raw: Dictionary, acts: Variant) -> Dictionary:
 	var err: String = await _stand(raw, acts)
 	if not err.is_empty():
 		return {"error": err}
-	var w = _medium._work
+	var w = _format._work
 	return {"parts": w.parts_report(), "notes": Array(w.notes), "acts": (w.acts as Array).map(func(a: Dictionary) -> String: return String(a["name"]))}
 
 
@@ -816,7 +816,7 @@ func work_checks(raw: Dictionary, acts: Variant, names: Array) -> Dictionary:
 	if not err.is_empty():
 		return {"error": err}
 	var c1 := Time.get_ticks_msec()
-	var w = _medium._work
+	var w = _format._work
 	if not names.is_empty() and not await _bake(w.checks_reach(w.rehearsed(), names)):
 		return {"error": "the work's tools were closed while it was baked"}
 	var c2 := Time.get_ticks_msec()
@@ -837,7 +837,7 @@ func work_watch(raw: Dictionary, acts: Variant, name: String, n := 6) -> Diction
 	var err: String = await _stand(raw, acts)
 	if not err.is_empty():
 		return {"error": err}
-	var m = _medium
+	var m = _format
 	var times: Dictionary = m._work.rehearsed()
 	if not times.has(name):
 		return {"error": "no act called \"%s\" was kept%s" % [name, (": " + "; ".join(m._work.notes)) if not (m._work.notes as PackedStringArray).is_empty() else ""]}
@@ -874,7 +874,7 @@ func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 	var err: String = await _stand(raw, acts)
 	if not err.is_empty():
 		return {"error": err}
-	var m = _medium
+	var m = _format
 	var times: Dictionary = m._work.rehearsed()
 	if not times.has(name):
 		return {"error": "no act called \"%s\" was kept" % name}
@@ -911,7 +911,7 @@ func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 ## thread drawing on while it waits: false when it was given up ([method halt]) or the preview given back. What is
 ## asked of the table after finds it baked.
 func _bake(t: float) -> bool:
-	var ph = _medium._work.physics if _medium != null and _medium._work != null else null
+	var ph = _format._work.physics if _format != null and _format._work != null else null
 	if ph == null or _halted:
 		return not _halted
 	var releases := _releases
@@ -919,7 +919,7 @@ func _bake(t: float) -> bool:
 	while not WorkerThreadPool.is_task_completed(task):
 		await _tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
-	return not _halted and _releases == releases and _medium != null
+	return not _halted and _releases == releases and _format != null
 
 
 ## The episode's pictures beside the description, copied again when the episode's change (the room
@@ -940,7 +940,7 @@ func _sync_pictures() -> void:
 ## its side; the flames burning; its light at [param light_at] - or, unless told, as it mostly is (the sun
 ## out, no bird crossing); the channel's title off.
 func _pose_spread(light_at := -1.0) -> void:
-	var m = _medium
+	var m = _format
 	var card_t := float((m.get_script() as Script).get_script_constant_map().get("CARD_T", 0.0007))
 	m._cur_base = m._plan.deck_base
 	for i in (m._deck as Array).size():
@@ -961,14 +961,14 @@ func _pose_spread(light_at := -1.0) -> void:
 ## A moment at or after [param t] when the table's light is as it mostly is: the sun out, no bird
 ## crossing - [param t] itself for a table with no light of its own.
 func _quiet(t: float) -> float:
-	var rig = _medium._light_part._rig if _medium != null else null
+	var rig = _format._light_part._rig if _format != null else null
 	return rig.quiet_near(t) if rig != null else t
 
 
-## What the medium made of [param spec] (the table made safe): where each thing stood, what found no
+## What the format made of [param spec] (the table made safe): where each thing stood, what found no
 ## room, which light leads.
 func _placed(spec: Dictionary) -> Dictionary:
-	var m = _medium
+	var m = _format
 	var consts := (m.get_script() as Script).get_script_constant_map()
 	var stood: Array = []
 	var used := {}

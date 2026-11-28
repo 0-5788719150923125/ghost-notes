@@ -3,7 +3,7 @@
 
 What a note can carry. A note is a markdown file, and each block under `ghost:` in its frontmatter is a component attached to it. **New** in the notes list makes a note with nothing attached, **+** attaches a component and the × on its card takes it off again, and what a note does is read off what it has attached.
 
-Components - the parts a note is made of (next/notes.md, "A component"). One registry shaped like `Medium`'s: each entry says what the component is, what it needs and gives, the components it brings with it, the room it takes in a A note is what its components make it: one kind of new note (its words only), and "+" attaches the rest (`attach_menu`). What a note can do, which panel runs it (`workspace_of`) and what it may take next are read off what is attached, never off a list of kinds of note.
+Components - the parts a note is made of (next/notes.md, "A component"). One registry shaped like `Format`'s: each entry says what the component is, what it needs and gives, the components it brings with it, the room it takes in a A note is what its components make it: one kind of new note (its words only), and "+" attaches the rest (`attach_menu`). What a note can do, which panel runs it (`workspace_of`) and what it may take next are read off what is attached, never off a list of kinds of note.
 
 Needs and provides are typed names ghost matches ("text", "audio", "reading", "picture", "moments"). A component never names another to work, only what it needs, so a need nobody provides is a sentence on a card.
 
@@ -26,7 +26,7 @@ Where a note has room for exactly one. Components that take the same slot are al
 | Slot | What it is | Taken by |
 | --- | --- | --- |
 | `clock` | What the show is timed by, and how long it is: a sound (a song from a file, or composed), a voice reading the text, or a clip. | Voice, Cartoon, Clip |
-| `presentation` | What the show is seen in: the Medium and the format it names, a card table, an actor's room, or a clip's own frame. | Medium, Actor, Clip |
+| `presentation` | What the show is seen in: the Format card and the format it names, a card table, an actor's room, or a clip's own frame. | Format, Actor, Clip |
 
 ## Workspaces
 
@@ -55,7 +55,7 @@ By family - the color a component's card, chip and marks are drawn in.
 ### Producer
 
 - **Table** (`table`) - Agents plan, build, paint and write a show's episodes, one beat at a time, and a voice reads them - at a table, a desk or the studio. The note's words are the brief they all work from.
-  - needs text; gives text, picture, moments, episode; brings Voice, Medium, Environment, Camera, Sound; asks for `forward_plus`, `subprocess`, `agent:writer`, `agent:painter`; kept in `table:`
+  - needs text; gives text, picture, moments, episode; brings Voice, Format, Environment, Camera, Sound; asks for `forward_plus`, `subprocess`, `agent:writer`, `agent:painter`; kept in `table:`
 - **Cartoon** (`cartoon`) - A cartoon made from drawings: each character a puppet rigged from its maker's drawing, each set painted in their style, and the shots written by a director agent - played silent, mouths moving as they talk.
   - gives picture, moments, audio; takes the clock; asks for `forward_plus`, `subprocess`, `python:puppet`, `agent:writer`, `agent:painter`; kept in `cartoon:`
 
@@ -76,16 +76,16 @@ By family - the color a component's card, chip and marks are drawn in.
 - **Scenes** (`scenes`) - The visualizer scenes, cut to the sound: picked by the seed, or in the order the note's storyboard writes them (its timeline, beside Play).
   - needs audio; gives picture, moments; asks for `forward_plus`
 - **Pictures** (`illustrations`) - The note's pictures: painted by an agent from the image marks in its words, imported from a file, or made by a show's agents for its episode.
-  - needs text; gives picture; comes with Medium, Table; asks for `forward_plus`; kept in `illustrations:`
+  - needs text; gives picture; comes with Format, Table; asks for `forward_plus`; kept in `illustrations:`
 - **Actor** (`actor`) - An actor reads the note in their own room, learned from their own videos - their look, motion, face and voice, every pixel their own.
   - needs reading; gives picture; brings Voice; takes the presentation; asks for `forward_plus`, `subprocess`, `ffmpeg`, `python:face`, `python:speech`, `python:download`, `agent:writer`; kept in `actor:`
 - **Clip** (`clip`) - A video from a file or a link, with chroma-key effects over it: markers, tracks and renders.
   - gives picture, audio; takes the clock and the presentation; asks for `forward_plus`, `subprocess`, `ffmpeg`; kept in `clip:`
 
-### Medium
+### Format
 
-- **Medium** (`medium`) - What the note is shown in - Auto (the seeded show), full frame, a comic, a novel, a notebook, a tablet, a letter or a dispatch desk; a table show at its table or a desk - and that format's settings.
-  - needs picture; gives places; brings Scenes; takes the presentation; asks for `forward_plus`; kept in `medium:`
+- **Format** (`format`) - What the note is shown in - Auto (the seeded show), full frame, a comic, a novel, a notebook, a tablet, a letter or a dispatch desk; a table show at its table or a desk - and that format's settings.
+  - needs picture; gives places; brings Scenes; takes the presentation; asks for `forward_plus`; kept in `format:`
 
 ### Camera
 

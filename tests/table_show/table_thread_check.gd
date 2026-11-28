@@ -21,7 +21,7 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table_show/table_thread_check.gd 300
 ##
-## A boot probe (the medium reaches the Director) on the GPU (a picture needs a real renderer).
+## A boot probe (the format reaches the Director) on the GPU (a picture needs a real renderer).
 
 const ROOT := "user://table_thread_check"
 
@@ -102,10 +102,10 @@ func _run() -> void:
 		if tag.contains("no light"):
 			var ref := SpotLight3D.new()
 			add_child(ref)
-			ref.position = (prev._medium._lamp as SpotLight3D).position
+			ref.position = (prev._format._lamp as SpotLight3D).position
 			ref.look_at(Vector3(0.0, 0.0, -0.1), Vector3.UP)
-			_ok(((prev._medium._lamp as SpotLight3D).transform as Transform3D).is_equal_approx(ref.transform),
-				"the lamp is not aimed as look_at aims it: %s against %s" % [(prev._medium._lamp as SpotLight3D).transform, ref.transform])
+			_ok(((prev._format._lamp as SpotLight3D).transform as Transform3D).is_equal_approx(ref.transform),
+				"the lamp is not aimed as look_at aims it: %s against %s" % [(prev._format._lamp as SpotLight3D).transform, ref.transform])
 			ref.free()
 			# The control: the same table built where the app draws - the frame it is built in timed from the frame before to the frame after
 		var vp := SubViewport.new()
@@ -114,7 +114,7 @@ func _run() -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		get_tree().root.add_child(vp)
 		var m = TablePreview._load(TablePreview.MEDIUM)
-		# a preview's table, as the worker's is: nothing out of the shot hidden ([method TableMedium.hide_idle])
+		# a preview's table, as the worker's is: nothing out of the shot hidden ([method TableFormat.hide_idle])
 		m.hides_idle = false
 		m.mount(vp)
 		m.bind_captions(prev._doc)
@@ -128,7 +128,7 @@ func _run() -> void:
 		var main_frame := Time.get_ticks_msec() - frame_at
 		prev._table.queue_free()
 		prev._table = vp
-		prev._medium = m
+		prev._format = m
 		var b: Dictionary = await _picture(prev, raw)
 		print("  %s: built on a worker in %d ms (%d frames, the longest %d ms); on the main thread in %d ms (a frame of %d ms)" %
 			[tag, worker_ms, worker_frames, worker_frame, main_ms, main_frame])
@@ -142,7 +142,7 @@ func _run() -> void:
 		_ok(diff == 0, "the table %s built on a worker photographs differently: %d sampled pixels (-1: no picture)" % [tag, diff])
 		# A table played is built on a worker too: on a stage in the tree, as the show's is, it leaves the tree to be built and comes back
 		# - the app drawing all the while, its bake on a thread of its own, its camera the stage's
-	TableMedium.away_in_tests = true
+	TableFormat.away_in_tests = true
 	TablePhysics.threaded = true
 	var stage := SubViewport.new()
 	stage.own_world_3d = true
@@ -170,7 +170,7 @@ func _run() -> void:
 	_ok(lm._work != null and lm._work.physics != null and not lm._work.physics._sync, "the table played bakes on the app's thread")
 	_ok(stage.get_camera_3d() == lm._cam, "the table played, back on its stage, does not film it: %s" % stage.get_camera_3d())
 	_ok(live_frames >= 3 and live_frame < live_ms, "the app stopped drawing while a table played was built: %d frames, the longest %d ms, the build %d ms" % [live_frames, live_frame, live_ms])
-	TableMedium.away_in_tests = false
+	TableFormat.away_in_tests = false
 	TablePhysics.threaded = false
 	lm.release()
 	stage.queue_free()
@@ -224,7 +224,7 @@ func _time(on: bool) -> int:
 ## The table as [method TablePreview.table] photographs it, on the stage the preview holds now.
 func _picture(prev: TablePreview, raw: Dictionary) -> Dictionary:
 	prev._pose_spread()
-	prev._medium._tick_air(TablePreview.AIR_AT)
+	prev._format._tick_air(TablePreview.AIR_AT)
 	var out := prev._placed(CardTable.sanitize_table(raw, CardTable.sanitize_look(prev.plan.get("look", {}))))
 	out["image"] = await PropStudio.render(prev._table, TablePreview.TABLE_FRAMES)
 	return out

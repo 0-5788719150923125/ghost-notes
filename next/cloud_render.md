@@ -41,10 +41,10 @@ A render is ONE Godot process drawing every frame in order (`Exporter._start_ren
 - Movie Maker reads the frame back from the GPU, so the CPU waits on the GPU every frame.
 - Its MJPEG encode runs on the main thread: about 50 of 87 ms a frame at 2880x1620 when it was measured in the
   vortex days (a raw ffmpeg pipe was 2.5x faster; it was built and reverted, Godot's own writer kept).
-- Xvfb's presentation costs about 13 ms a frame on its own (the medium frame-cost measurement).
-- The medium's own frame: GDScript on the main thread, then the GPU (the table's 8192 shadow atlas, filtered
+- Xvfb's presentation costs about 13 ms a frame on its own (the format frame-cost measurement).
+- The format's own frame: GDScript on the main thread, then the GPU (the table's 8192 shadow atlas, filtered
   shadows, candles).
-- x264 (`medium`, `-tune grain`, lanczos down from 2880x1620) encodes beside it on the same 4 cores.
+- x264 (`format`, `-tune grain`, lanczos down from 2880x1620) encodes beside it on the same 4 cores.
 
 So the machine's age shows in every part. The i7-4790K is from 2014, and only the GPU (RTX 5060 Ti) is modern. A
 G7's Xeon 6 (Granite Rapids) core might be 1.4-1.6x the 4790K's, its RTX PRO 4500 Blackwell has about twice the
@@ -59,8 +59,8 @@ function of show time"), a part a show mounts reads its clock from its `feed`, a
 - **A render that starts part way through.** `--until` exists (`main._until`); `--from` does not. Spectrum's
   render clock counts show time from frames, from zero.
 - **A warm-up.** What carries state from frame to frame needs time to settle before a span's first kept frame.
-  Known candidates: `SubtitleSea`'s waves and the words' settle, `LetterMedium`'s camera springs (4.2 s) and
-  `_letting_go`, `DeskMedium`'s elastic pen clock, the comic camera's follower, Spectrum's smoothing, and the
+  Known candidates: `SubtitleSea`'s waves and the words' settle, `LetterFormat`'s camera springs (4.2 s) and
+  `_letting_go`, `DeskFormat`'s elastic pen clock, the comic camera's follower, Spectrum's smoothing, and the
   Director's walk (each scene picked from the seed in order - `schedule` and `forecast` can walk it). A span
   starts its render at T - P and keeps frames from T.
 - **The physics, to the span's start.** A work show's bake begins at frame 0 and keeps its checkpoints in memory
@@ -104,7 +104,7 @@ Status: not started.
 
 ### 3. A span: `--from`, the warm-up, the seam gate
 
-`--from T` in the render path: the render clock begins at T - P, the Director walked to it, the medium handed it,
+`--from T` in the render path: the render clock begins at T - P, the Director walked to it, the format handed it,
 frames before T dropped at the encoder (`trim=start_frame`, so the count is exact). The gate renders a short show
 whole and as two spans and compares the frames at the seam, exact on one GPU; the control is a warm-up of 0 on a
 show with subtitles, which must fail. What the first runs turn up as stateful is either made a function of time

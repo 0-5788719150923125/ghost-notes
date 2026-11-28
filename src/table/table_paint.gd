@@ -370,10 +370,10 @@ func _init(w: TableWork) -> void:
 	work = w
 
 
-## A breath for the app's thread, in a long loop on a table built on a worker ([method TableMedium._breathe]).
+## A breath for the app's thread, in a long loop on a table built on a worker ([method TableFormat._breathe]).
 func _breathe() -> void:
-	if work != null and work.medium != null:
-		work.medium._breathe()
+	if work != null and work.format != null:
+		work.format._breathe()
 
 
 ## The bake's own ([TablePhysics]'s twin, [param w]): the same skins, tools, programs and paints, found before the bake began

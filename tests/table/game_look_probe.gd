@@ -15,7 +15,7 @@ extends Node
 ## `--stand <dir>` plays an episode whole, as the app shows it ([method TableEpisode.document]): its table, its model's board and figures,
 ## its painted pages (none with `--no-pages`) and its script - from a copy under user://, so the episode is never written to.
 ##
-## `--frame portrait` (with `--medium table`, and a `--size` of that shape: 540x960, 1080x1920) frames it at 9:16, as a show for TikTok is
+## `--frame portrait` (with `--format table`, and a `--size` of that shape: 540x960, 1080x1920) frames it at 9:16, as a show for TikTok is
 ## ([method Director.frame_aspect], [method CardTable.lens]).
 ##
 ## `--claims` prints what each camera wants of the session ([Cameras]) and quits, rendering nothing.
@@ -291,15 +291,15 @@ func _run() -> void:
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
 	Director.detach()
-	var medium: Medium = Medium.make("table")
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	var format: Format = Format.make("table")
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	for i in args.size() - 1:
 		if args[i] == "--cameras":
 			var list: Variant = JSON.parse_string(args[i + 1])
 			if list is Array:
-				medium.feed.cameras = list
+				format.feed.cameras = list
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	var parse := CardReading.parse(script)
 	subs.words = timeline(parse, Director.intro_hold)
@@ -307,12 +307,12 @@ func _run() -> void:
 	if not stood.is_empty():
 		subs.document["table"] = stood["table"]
 	add_child(subs)
-	medium.bind_captions(subs)
-	var tm := medium as TableMedium
+	format.bind_captions(subs)
+	var tm := format as TableFormat
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = 0.0
 	subs._process(DT)
-	medium.advance(Spectrum.current, DT, 1.0)
+	format.advance(Spectrum.current, DT, 1.0)
 	var w: TableWork = tm._work
 	if w.game == null:
 		print("game_look_probe: NO GAME on the table")
@@ -348,7 +348,7 @@ func _run() -> void:
 		subs.time_base = 0.0
 		subs._process(DT)
 		var began := Time.get_ticks_usec()
-		medium.advance(Spectrum.current, DT, 1.0)
+		format.advance(Spectrum.current, DT, 1.0)
 		costs.append(float(Time.get_ticks_usec() - began) / 1000.0)
 		if t < 0.05 and times.is_empty() and clip.x < 0.0:
 			# ...the placed moves are known now: one frame shortly after each

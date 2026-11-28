@@ -4,7 +4,7 @@ extends RefCounted
 ## `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each ([constant ROWS]), and the
 ## line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline
 ## under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its
-## medium shows them ([method dated]). Whoever fills one hands what the note says now (its Body card's Title, Episode,
+## format shows them ([method dated]). Whoever fills one hands what the note says now (its Body card's Title, Episode,
 ## Author and Book; a show's episode and its seed); a date is the clock's unless told.
 ##
 ## A night keeps its date past midnight: `%tonight%` is the evening the night began, the day before until noon

@@ -8,7 +8,7 @@ class_name ScreenPlays
 ## A note plays as its own show is made: its song as it stands (the file it plays, or its composed mix - made again first, here, where
 ## the song has changed since it was made or it was never made: nobody opens that note to make it) - or silent, timed
 ## by its storyboard, where it has no sound (a cartoon, next/cartoon.md) - its words as its
-## Look shows them (the credits where it names none), heard through that song's bake ([SpectrumBake], taken by the bake runner once, where it has none, as an export takes it), in its medium (one
+## Look shows them (the credits where it names none), heard through that song's bake ([SpectrumBake], taken by the bake runner once, where it has none, as an export takes it), in its format (one
 ## that plays scenes: Auto, Full frame, Comic), walking its storyboard where it keeps one. A video file has its size, rate and length
 ## probed and its sound taken out into a WAV, once, kept under `user://screen_films/`. Both are begun on their own the first time a
 ## script names them ([method record_of]), and what is being taken is kept here, so a note opened again finds it ([method pump]).
@@ -34,7 +34,7 @@ static var _songs := {}        # a note's path -> {key, score, hash, current}: i
 
 
 ## What [param what] names, as a screen plays it: `{what, kind ("note" or "file"), ready, secs, why}` and, ready, what plays it - a
-## note's `{note, song, bake, medium, storyboard}`, a file's `{video, sound, size, fps}`. Not ready, what it waits for is begun (a
+## note's `{note, song, bake, format, storyboard}`, a file's `{video, sound, size, fps}`. Not ready, what it waits for is begun (a
 ## note's bake, a file's reading), and `why` says what stands in the way.
 static func record_of(what: String) -> Dictionary:
 	if is_file(what):
@@ -61,10 +61,10 @@ static func _note_record(what: String) -> Dictionary:
 		out["why"] = "there is no note titled %s" % what
 		return out
 	out["note"] = note
-	var med := medium_of(note)
-	out["medium"] = med
+	var med := format_of(note)
+	out["format"] = med
 	if not NoteStoryboard.plays_scenes(med):
-		out["why"] = "it is shown as %s - a note played on a screen is one shown in scenes (Auto, Full frame, Comic)" % Registry.label(Medium.REGISTRY, med)
+		out["why"] = "it is shown as %s - a note played on a screen is one shown in scenes (Auto, Full frame, Comic)" % Registry.label(Format.REGISTRY, med)
 		return out
 	out["title"] = what
 	var making := _mix_now(what, note)
@@ -204,12 +204,12 @@ static func song_of(note: String) -> String:
 	return path if FileAccess.file_exists(path) else ""
 
 
-## The medium the note at [param note] is shown in (its Medium block's format; Auto where it has none).
-static func medium_of(note: String) -> String:
+## The format the note at [param note] is shown in (its Format block's format; Auto where it has none).
+static func format_of(note: String) -> String:
 	var blocks := NoteStore.blocks_of(note)
-	var med: Dictionary = blocks.get("medium", {}) if blocks.get("medium") is Dictionary else {}
-	var f := String(med.get("format", "auto"))
-	return f if Medium.REGISTRY.has(f) else "auto"
+	var med: Dictionary = blocks.get("format", {}) if blocks.get("format") is Dictionary else {}
+	var f := String(med.get("use", "auto"))
+	return f if Format.REGISTRY.has(f) else "auto"
 
 
 ## How the note at [param note] shows its words when it is played on a screen: as its Look card keeps it (its `look:` block's

@@ -7,7 +7,7 @@ that throws light throws it. A component (`environment`, a family and hue of its
 
 ## Status
 
-- **A table's air changed live is drawn at once** (`TableMedium._poll_pictures`, `_bare`): an Environment change writes the episode's
+- **A table's air changed live is drawn at once** (`TableFormat._poll_pictures`, `_bare`): an Environment change writes the episode's
   `table.json`, and a change of its air and sound alone redraws the air with the things left standing; any other change while it plays
   is built again on a worker (`_rebuild_wanted`, `_build_away`), never the app's thread - built there, the table held it half a minute.
   Drifting motes are told HOW MANY outright (`count`, a dial stepping by ratio, `log` in SchemaForm; up to as many as the kind can

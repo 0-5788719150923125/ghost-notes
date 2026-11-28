@@ -243,22 +243,22 @@ func _run() -> void:
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
 	Director.detach()
-	var medium: Medium = Medium.make("table")
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	var format: Format = Format.make("table")
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	var parse := CardReading.parse(script)
 	subs.words = timeline(parse, Director.intro_hold)
 	subs.document = {"source": script, "title": "Brick Look", "table": {"show": "assembly-look" if episode.is_empty() else "brick-by-brick", "seed": 41 if episode.is_empty() else int(plan.get("seed", 41)), "dir": DIR, "plan": plan, "cards": []}}
 	add_child(subs)
-	medium.bind_captions(subs)
-	var tm := medium as TableMedium
+	format.bind_captions(subs)
+	var tm := format as TableFormat
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = t
 	subs._process(DT)
-	medium.advance(Spectrum.current, DT, 1.0)
+	format.advance(Spectrum.current, DT, 1.0)
 	for n in tm._work.notes:
 		print("assembly_look_probe: note - %s" % n)
 	var w: TableWork = tm._work
@@ -301,7 +301,7 @@ func _run() -> void:
 			Spectrum.current.time = t
 			subs._process(DT)
 			var c0 := Time.get_ticks_usec()
-			medium.advance(Spectrum.current, DT, 1.0)
+			format.advance(Spectrum.current, DT, 1.0)
 			spent += Time.get_ticks_usec() - c0
 			ticks += 1
 			step += 1

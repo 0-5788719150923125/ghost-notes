@@ -113,14 +113,7 @@ static func label_of(dir: String, i: int) -> String:
 
 static func _write(dir: String, e: Dictionary) -> bool:
 	var key := ProjectSettings.globalize_path(dir)
-	DirAccess.make_dir_recursive_absolute(key)
-	var p := key.path_join(FILE)
-	var f := FileAccess.open(p + ".part", FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(e, "\t"))
-	f.close()
-	if DirAccess.rename_absolute(p + ".part", p) != OK:
+	if not Files.write_json(key.path_join(FILE), e).is_empty():
 		return false
 	_held[key] = e
 	return true

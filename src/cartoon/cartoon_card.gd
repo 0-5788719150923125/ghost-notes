@@ -4,7 +4,7 @@ class_name CartoonCard
 ## CartoonCard - the Cartoon's card (next/cartoon.md): the characters a cartoon is made of, each from its maker's drawing; the places it
 ## is set in, each a line saying what is there; and how long it runs. What is made of them is the Pipeline card's ([PipelineSection]):
 ## each character rigged by the rigger, each set painted in the cast's own drawing style, and the storyboard the director writes from
-## the note's words, its direction and all of those ([CartoonProducer]). The note's show plays that storyboard in its Medium, silent.
+## the note's words, its direction and all of those ([CartoonProducer]). The note's show plays that storyboard in its Format, silent.
 ##
 ## It keeps the note's `cartoon:` block: `cast` [{name, picture, about, height}], `sets` [{name, place}], `seconds`, `silent`. A
 ## character's puppet and a set's picture are named on the library's shelves (`puppets`, `sets`), so any note can use them.

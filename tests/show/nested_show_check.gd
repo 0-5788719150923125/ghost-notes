@@ -37,7 +37,7 @@ func _run() -> void:
 		f.fill(0.6 if i % 15 < 3 else 0.2)
 		frames.append(f)
 	var nested_script: GDScript = load(NESTED)
-	var note: Dictionary = nested_script.call("prepared", {"song": song, "bake": "", "medium": "full", "storyboard": {}, "reveal": "credits", "secs": 12.0})
+	var note: Dictionary = nested_script.call("prepared", {"song": song, "bake": "", "format": "full", "storyboard": {}, "reveal": "credits", "secs": 12.0})
 	note["frames"] = frames
 	var effects := AudioServer.get_bus_effect_count(0)
 	var show: Node = nested_script.new(note)
@@ -82,7 +82,7 @@ func _run() -> void:
 	# a written show gone back (round again on a loop) is walked there: the same Director, the entry then
 	var board := Storyboard.from_data({"loop": true, "bookend": false, "sequence": [
 		{"scene": "stage", "hold": 2.0, "cast": []}, {"scene": "stage", "hold": 2.0, "cast": []}]}, "loop")
-	var written: Node = nested_script.new(nested_script.call("prepared", {"song": "", "title": "loop", "medium": "full", "storyboard": board, "secs": 4.0}))
+	var written: Node = nested_script.new(nested_script.call("prepared", {"song": "", "title": "loop", "format": "full", "storyboard": board, "secs": 4.0}))
 	add_child(written)
 	var t := 0.0
 	while t < 2.5:

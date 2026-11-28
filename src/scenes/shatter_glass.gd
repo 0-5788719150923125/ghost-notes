@@ -20,7 +20,7 @@ const PANES := ["disc", "rect", "polygon", "portrait"]
 ## few big planes of glass; fine ones craze into splinters.
 const GRAINS := {
 	"coarse": {"cuts": [7, 14], "growth": 4},
-	"medium": {"cuts": [18, 34], "growth": 3},
+	"format": {"cuts": [18, 34], "growth": 3},
 	"fine": {"cuts": [38, 58], "growth": 2},
 }
 
@@ -51,7 +51,7 @@ const FIELDS := {
 	"pane": {"label": "Pane", "type": "choice", "options": "PANES", "default": null,
 		"blurb": "The shape of the intact pane before it breaks: a disc, a rectangle, a polygon or a tall portrait rectangle."},
 	"grain": {"label": "Grain", "type": "choice", "options": "GRAINS", "default": null,
-		"blurb": "How finely the pane breaks: into a few big planes of glass, a medium break, or fine splinters."},
+		"blurb": "How finely the pane breaks: into a few big planes of glass, a format break, or fine splinters."},
 	"fov": {"label": "Field of view", "type": "num", "range": [38.0, 58.0], "default": null,
 		"blurb": "How wide the camera's view of the pane is."},
 	"view_angle": {"label": "View angle", "type": "num", "range": [0.35, 0.7], "default": null,

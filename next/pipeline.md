@@ -81,7 +81,7 @@ is read from what its owner holds in memory, which the owner looks at again when
 Pictures' rows asked the library about each picture's versions a score of times, each a look at every file: seven
 hundred looks a refresh for thirty pictures, most of a frame. The library holds what it found
 (`Illustrations._held`: the versions and references on disk, the look's signature) until it writes, or the window is
-come back to (`look_again`). Gate: `tests/media/pictures_held_check.gd`. The same holds for a card's own refresh:
+come back to (`look_again`). Gate: `tests/formats/pictures_held_check.gd`. The same holds for a card's own refresh:
 the YouTube card asks for the note's title, episode, author and book twice a second, and each ask read the whole
 note file; `DocSource.field` holds the file's fields until the file changes (`tests/notes/doc_sync_check.gd`).
 
@@ -126,7 +126,7 @@ take (the Voice row) is said on its own whenever the script or a voice changes, 
 (`EpisodeCard._keep_take`; never in a read-only session, a gate or a probe); its ⟳ says it at once. docs.py's rule "one pipeline" holds that a new card cannot
 grow a ⟳ of its own (`ActorSourceList`'s stays - it lists a link again and makes nothing). Gate:
 `tests/ui/pipeline_check.gd`, with `tests/table_show/episode_rows_check.gd` and
-`tests/media/pictures_rows_check.gd` on the real cards; `tests/ui/pipeline_look_probe.gd` to look at it.
+`tests/formats/pictures_rows_check.gd` on the real cards; `tests/ui/pipeline_look_probe.gd` to look at it.
 
 Looked at under xvfb only (`pipeline_look_probe`); the author has still to judge whether Stop and Generate on the title
 bar read well in the app.

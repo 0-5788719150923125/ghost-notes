@@ -3,7 +3,7 @@ class_name SplatHead
 
 ## SplatHead - an actor as 3D Gaussian splats bound to their own face and body (next/likeness.md, "A head of
 ## splats", "The whole of them"): the avatar hosts/avatar/train.py learned, read from its `.json` and `.bin`
-## (its room is the `.plate.png` beside them, which the medium draws behind it).
+## (its room is the `.plate.png` beside them, which the format draws behind it).
 ##
 ## The face and body are posed here, the splats on the graphics card: [method pose_face] moves the rig's neutral face (by
 ## MediaPipe's 52 scores: [method face_of]), turns and places it as the head stands and carries it on the torso; [method

@@ -15,7 +15,7 @@ class_name Manuscript
 ##     <!-- image (cover): a lighthouse -->   the book's front cover, painted; its title and author set over it
 ##     <!-- unread -->                   a line of its own: what follows is printed, never read (sources)
 ##
-## One parser, several readers: the Generative panel (speakers, hesitations), the book medium (page blocks) and
+## One parser, several readers: the Generative panel (speakers, hesitations), the book format (page blocks) and
 ## the illustration library (image prompts). Speakers are names, not numbers (`<!-- speaker: 2 -->` parses, but
 ## "2" is just a name).
 
@@ -32,7 +32,7 @@ const HESITATION := "<!--\\s*hesitation\\s*(?::\\s*([0-9]*\\.?[0-9]+)\\s*(?:s|se
 ## A sketch's pin may instead be a time, `(10s)`: how long a letter takes to draw it at the most ([method
 ## LetterScript.drawn_in_of]); a page leaves it be, and on an image it is no pin.
 ## A pop-up is the same marker with `popup`: a picture painted on a flat ground and cut out of it, which a pop-up
-## book stands up off its spread ([PopupMedium]) and any other page prints as a picture.
+## book stands up off its spread ([PopupFormat]) and any other page prints as a picture.
 ## A spread is the same marker with `spread`: a brief for a pop-up book's spread - what it shows, never painted itself - which
 ## its paper engineer makes in layers of its own ([PopupEngineer]); any other page prints it as a picture.
 ## Group 1 is which kind, 2 the pin, 3 the description.
@@ -332,7 +332,7 @@ static func images(body: String) -> Array:
 	return out
 
 
-## The chapter as a sequence of page blocks, for a medium that typesets it:
+## The chapter as a sequence of page blocks, for a format that typesets it:
 ##
 ##     {kind: "heading", level, text}
 ##     {kind: "para", text, speaker}      - inline markdown kept (*italic*, **bold**); hesitation marks kept
@@ -467,7 +467,7 @@ static func _place_images(blocks_out: Array) -> void:
 		var pin := String(b.get("pin", ""))
 		if not pin.is_empty() and "0123456789.".contains(pin[0]):
 			pin = ""                         # a time is a sketch's, never an image's pin
-			#A picture over the whole screen, for a medium that shows one so (a letter's, LetterScript)
+			#A picture over the whole screen, for a format that shows one so (a letter's, LetterScript)
 		if pin == "screen":
 			b["placement"] = "screen"
 			b.erase("pin")

@@ -40,7 +40,7 @@ color (the generative voice in turquoise, say), so it is plain which settings be
 chips on the note, one per component, brings each card into view.
 
 Nothing is wired. Attaching a component is declaring it, which is how the rest of ghost already works:
-a scene declares what it can morph from, a medium declares the settings it uses, and the show is a
+a scene declares what it can morph from, a format declares the settings it uses, and the show is a
 function of what was declared ([Why nothing is wired](#why-nothing-is-wired)).
 
 ## The note is already half there
@@ -56,16 +56,16 @@ voices. In a note, `voice:`, `picture:` and `tarot:` are siblings, and a block b
 one unsaved note per mode and nowhere to put a second.
 
 **Settings with no home ended up in other modes' panels.** Auto had no panel. Its picture settings
-(Look, medium, scene hold, flourishes, bookends) drive the Director in every mode but Masking, and were
+(Look, format, scene hold, flourishes, bookends) drive the Director in every mode but Masking, and were
 stored twice, globally in `[director]` (the film frequency in `[films]`) and per chapter in `picture:`.
 A card is the second home, found because it appears wherever a picture is made.
 
 **Presentation was pulled out of the modes once, and it worked.** A mode decides what drives the show
-(a song, a storyboard, a voice); a medium decides what it is presented as, and every mode gets both
+(a song, a storyboard, a voice); a format decides what it is presented as, and every mode gets both
 (media.md).
 
-**The panel already follows declarations rather than branches.** `Medium.USES` lists the setting groups
-each medium shows ("adding a presentation is an entry in these tables, never new control flow somewhere
+**The panel already follows declarations rather than branches.** `Format.USES` lists the setting groups
+each format shows ("adding a presentation is an entry in these tables, never new control flow somewhere
 else"). `Filters.REGISTRY` builds its own rows, and every entry in `ScriptMarks.REGISTRY` carries a
 `modes` filter, which becomes a component filter.
 
@@ -76,7 +76,7 @@ jumper, reveal, pirouette, lay, close) are what the air effects fire on.
 scenes the same way, and it owns the show clock (live, baked, or counted from frames in a render). A
 clip is the exception: Masking plays on its own bus and never reaches Spectrum, and a film panel is
 muted, so no clip's soundtrack moves the scenes. The Director owns the picture settings, and main.gd
-builds the medium and hands it to `Director.attach`.
+builds the format and hands it to `Director.attach`.
 
 **A blackboard already runs.** `TableEpisode`: each step posts a file, a step runs when what it needs
 exists, and a redo invalidates what was made from it. That is the shape agents keep for any component.
@@ -123,7 +123,7 @@ the seed, the frame, and the bookends once anything plays. It takes no component
 
 ### A component
 
-An entry in one registry shaped like `Medium` (key, label, blurb, `make()`, a base class with small
+An entry in one registry shaped like `Format` (key, label, blurb, `make()`, a base class with small
 hooks). An entry declares:
 
 | field       | Voice, for example                                                                        |
@@ -286,7 +286,7 @@ and the engine derives the rest.
 
 - A scene declares its render kind and the geometry it leaves and can grow from (`morph_out`,
   `morph_in`). When the types match the Director morphs; when they do not it cuts.
-- A medium declares the settings it uses.
+- A format declares the settings it uses.
 - A storyboard is data, every number a sampleable range.
 - The table, the tablet's screen, a film's frame (`Films.position_at`) and the book's opening are pure
   functions of show time.
@@ -300,7 +300,7 @@ spreadsheet. Where a real choice remains (which place a picture fills, which mom
 a picker on the card of the component that consumes it: a declaration, never a cable.
 
 The duplication sat exactly where ghost was not declarative: the shells were hand-built panels and
-imperative session wiring. The component registry does for modes what `Medium.USES` did for the panel.
+imperative session wiring. The component registry does for modes what `Format.USES` did for the panel.
 
 **Honestly graded.** Not every part is a pure function. Cloth, boids and murmurations integrate state
 frame by frame, and the harmonic signature is an EMA: deterministic from the seed under the render
@@ -385,15 +385,15 @@ that ends returns nowhere: the transport stops at the end, and the loop is a set
 
 TikTok, YouTube Shorts and Reels want 9:16. Two standards, no more, and export in either where possible.
 
-**A frame is a property of the show**, like the medium: `frame: landscape` (1920x1080) or `frame:
-portrait` (1080x1920), kept beside `medium` in the note's picture block. The Director keeps it as it
-keeps `medium`, and `--frame` overrides it for one run.
+**A frame is a property of the show**, like the format: `frame: landscape` (1920x1080) or `frame:
+portrait` (1080x1920), kept beside `format` in the note's picture block. The Director keeps it as it
+keeps `format`, and `--frame` overrides it for one run.
 
 **A third frame, standard 4:3** (`standard`, 1440x1080; exported at 960x720 and 1440x1080): an old screen's shape, a terminal's
 or a television's. Offered by every format but Likeness: a set seen through a camera keeps its height and loses its sides. A note played on
 the Dispatch desk's terminal is drawn at 4:3 (`NestedShow`).
 
-**Each presentation declares the frames it supports**, in a `Medium.FRAMES` table beside `Medium.USES`.
+**Each presentation declares the frames it supports**, in a `Format.FRAMES` table beside `Format.USES`.
 The pickers offer only what fits, and a note that asks for a frame its presentation lacks falls back to
 landscape and says so on its card.
 
@@ -549,8 +549,8 @@ shape, and code decided the sequence.
    choice lands in an episode file before the voice is made, because a rest is spliced into the reading;
    and `_drawn` stays the only way a card reaches a writer.
 7. **The rename comes last,** behind a public staging API for TablePreview, which reached into about 25
-   private members of TableMedium. It was 736 references in 30 files, plus `user://cards`, `fonts/tarot`,
-   `data/tarot` and `Medium.OWNED`.
+   private members of TableFormat. It was 736 references in 30 files, plus `user://cards`, `fonts/tarot`,
+   `data/tarot` and `Format.OWNED`.
 
 **Hidden information generalizes.** No cheating - a reader sees only the cards drawn so far - is what a
 card game calls hidden information; boardgame.io's `playerView` strips whatever one player may not see
@@ -676,7 +676,7 @@ sheet and the same few commands, "Same" among them.
   per-field override - the rule if two components ever must set the same field.
   [URP](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@7.5/manual/Volumes.html)
 
-**Writing on it.** Kay and Goldberg (1977): a general medium may "collapse under the weight of trying to
+**Writing on it.** Kay and Goldberg (1977): a general format may "collapse under the weight of trying to
 be too many different tools for too many people". Victor's Magic Ink: software should infer the context
 its data is needed in, which is what "+" suggestions are. Matuschak and Nielsen: each component still
 needs real depth. Nielsen Norman Group: designs past two levels of disclosure "typically have low
@@ -846,7 +846,7 @@ APK opens on the phone without trying to download anything (`Deps._platform()` k
 ### Step 2: cards
 
 Wrap each mode's existing sections in colored `FoldableContainer`s with no change in behavior. **Done when**
-every section folds and keeps its fold, and panel_fit_check and medium_pick_check pass.
+every section folds and keeps its fold, and panel_fit_check and format_pick_check pass.
 
 **Status: done.** `Card` (a FoldableContainer bordered in its family's color) and `CardRow` (the chips under
 the heading), made through `SidePanel.add_card`. Folds were `[cards] <panel>.<card>` (now `[folds]`).
@@ -856,7 +856,7 @@ the heading), made through `SidePanel.add_card`. Folds were `[cards] <panel>.<ca
 - A probe must open the cards before measuring a panel, because it reads the author's real folds.
 - Masking is not cards: its options are one flat sortable list, and it moved last.
 - Gates: card_fold_check, panel_fit_check (opens the cards; its control counts the rows inside them),
-  medium_pick_check.
+  format_pick_check.
 
 ### Step 3: the transport
 
@@ -904,7 +904,7 @@ button with `row_button(who, b)`; the row keeps `Chrome.ROW_ORDER` and closes up
 One card per duplicated section (script, cast, voice, picture, Look, bookends), used by every mode that has
 it. Tarot stops inheriting Generative. One frontmatter shape per component, with a one-time rewrite of the
 documents rather than a reader that accepts both shapes. **Done when** doc_sync_check, multi_voice_check,
-cards_check and medium_pick_check pass on the shared cards, and every chapter and show comes through the
+cards_check and format_pick_check pass on the shared cards, and every chapter and show comes through the
 rewrite unchanged outside its block.
 
 **Status: done.** One block per component under `ghost:` - `voice`, `picture`, `illustrations`, `look`,
@@ -917,9 +917,9 @@ rewrite unchanged outside its block.
 - The shared cards are `LookCard`, `BookendsCard` and `PictureCard` (`KEY`, `capture()`, `apply()`);
   `IllustrationPanel` keeps its own block inside the Picture card.
 - Rows are declared rather than removed: Hesitate shows where the panel's marks have a hesitation, and Ink
-  only where the medium writes by hand.
+  only where the format writes by hand.
 - `main.gd` once typed the panel as `GenerativeEditor`, which would have refused the table panel.
-- Gates: doc_sync_check, medium_pick_check, multi_voice_check, cards_check, panel_fit_check, card_fold_check,
+- Gates: doc_sync_check, format_pick_check, multi_voice_check, cards_check, panel_fit_check, card_fold_check,
   youtube_check.
 
 ### Step 6: teardown
@@ -929,7 +929,7 @@ finds no leaked nodes, Chrome claims, bus effects or transport hooks.
 
 **Status: done.** Chrome's row has a home button at its left end, hidden on the notes list. `main._end_session()`
 is the one teardown: it frees every mode's nodes (their `_exit_tree` lets go of the conductor, Chrome's claims,
-the table's pinned medium and the voice host), ends the streams, detaches the Director (which drops a
+the table's pinned format and the voice host), ends the streams, detaches the Director (which drops a
 storyboard), stops Spectrum and clears what the exporter asked of the mode; an export already rendering carries
 on. Leaving is refused, with the reason on the grayed button, while an export is making the mode's take
 (`Exporter.preparing()`) or while Masking's own export renders (`MaskEditor.leave_blocker()`). Every mode
@@ -1024,7 +1024,7 @@ position on the cloth, in frame and clear; and no cheating still holds two-sided
 
 ### Step 10: portrait
 
-Independent of steps 2-9. In order: the `frame` setting and `--frame`; `Medium.FRAMES` and the pickers; the
+Independent of steps 2-9. In order: the `frame` setting and `--frame`; `Format.FRAMES` and the pickers; the
 preview fit; the exporter (the window's shape, `aspect="keep"`, the portrait presets, the thumbnail,
 `+faststart`, the 3-minute notice); subtitles in the frame's safe area; the four full-frame scenes; the
 table's hard-coded 16:9 values; the tablet's distances. A single-page comic, book and notebook, and a portrait
@@ -1034,8 +1034,8 @@ them - and a landscape export is unchanged.
 
 **Status: done for full frame; the rest of the frames are not built.**
 
-- `Director.frame` and `--frame` sit beside the medium, kept in the note's `picture:` block through the Picture
-  card's Frame picker; `Medium.FRAMES` (portrait only for full frame, as measured) and `resolved_frame()` fall
+- `Director.frame` and `--frame` sit beside the format, kept in the note's `picture:` block through the Picture
+  card's Frame picker; `Format.FRAMES` (portrait only for full frame, as measured) and `resolved_frame()` fall
   back to landscape.
 - The preview is the frame: the stage the frame's shape, centered, black beside it; the filters follow it.
 - Subtitles lay out in the frame, a portrait one inside the platforms' safe area (`Subtitles.text_area`).
@@ -1085,21 +1085,21 @@ A round of revisions to the first build. **Status: done.**
   so a gate never fills the author's trash), or, for a file added by hand, leaves the list. The phone shell's
   editor has Delete… too. (A note's own panel had a "⋯" that deleted it from inside; its place is the "?" of the
   keyboard shortcuts now.)
-- **Every note starts from nothing.** The medium a note was shown in is freed with it (`main._clear_stage`),
+- **Every note starts from nothing.** The format a note was shown in is freed with it (`main._clear_stage`),
   the stage is hidden until a show attaches, the Director's picture settings go back to their defaults as a
   note opens (`Director.reset_show`) for the note's blocks to set, and a song note opens loaded and stopped at
   its start. A reading's Stop hides the stage too.
-- **A song is a note's component, and Auto is a medium.** Song notes are `NotePanel` - the panel never hides -
+- **A song is a note's component, and Auto is a format.** Song notes are `NotePanel` - the panel never hides -
   with the note's components as cards: the Script, the Sound (`src/music/sound_card.gd`), the Picture, the Look,
   the Intro & outro, the Storyboards. Without a Picture the song plays to an empty frame; "+" offers a Picture
   for it (and grays the Look and storyboards, "Needs a Picture"). The Picture's media are what a song can carry
-  (`Medium.offered`: not the novel, notebook or tablet, which print a reading) with Auto first
-  (`src/media/auto.gd`, `Medium.BARE`): the original show with nothing to set - the card shows only the picker,
-  and its block is the medium's name alone. A medium picked while a song is loaded is shown at once
+  (`Format.offered`: not the novel, notebook or tablet, which print a reading) with Auto first
+  (`src/formats/auto.gd`, `Format.BARE`): the original show with nothing to set - the card shows only the picker,
+  and its block is the format's name alone. A format picked while a song is loaded is shown at once
   (`main._restage`). The Storyboards card is the old Workspace's list (`src/storyboards_card.gd`).
 - **Tarot is Cards** - step 9's (7). The component `cards`, the panel `CardsEditor`, the classes
   `TableEpisode`, `TableProducer`, `TablePrompts`, `CardReading`, `CardDeck`, `CardTable`, `CardFaces`, the
-  medium `table` (`TableMedium`), the block `ghost: cards:` with its range `draw:`, the marks `<!-- table: draw
+  format `table` (`TableFormat`), the block `ghost: cards:` with its range `draw:`, the marks `<!-- table: draw
   2 -->`, `--table`, `user://table/` (moved from `user://tarot/` once at first launch; `main._adopt_old_episodes`,
   to delete once it has run), `fonts/cards/`, `data/decks/tarot/`, and the gates `cards_check`,
   `table_wash_check`, `table_place_check`. The card folds moved to `[folds]`, since `[cards]` is the panel's
@@ -1166,32 +1166,32 @@ New has no options. Every note opens the same way, and the author attaches the c
 
 Gates: components_check and notes_list_check, teardown_check, storyboard_check and storyboard_editor_check.
 
-### The Medium card
+### The Format card
 
 One card for what a note is shown in. **Status: built; the gates below pass. The author still has to see it in
 the app.**
 
-- **One card, `medium`** ([MediumCard], block `medium:`, the `medium` family's green; the Pictures card keeps its
+- **One card, `format`** ([FormatCard], block `format:`, the `format` family's green; the Pictures card keeps its
   orange). Its picker is **Format** - Auto, Full frame, Comic book, Novel, Notebook, Tablet, Letter, Dispatch
-  desk, every `Medium.REGISTRY` row no component owns - and under it the shared rows by each format's `uses`:
+  desk, every `Format.REGISTRY` row no component owns - and under it the shared rows by each format's `uses`:
   Frame, Scene hold and Flourishes (`scenes`: Full frame and the comic only - the Novel, Notebook and Tablet
   have no scenes to change to), Camera, Handwriting (the Notebook's and the Letter's: one hand row,
   `handwriting`; the voice's Ink is `ink`, the Notebook's alone), Films. Then the format's own rows, a row's
-  `card` by path ([LetterFormat], [DispatchFormat]). The block holds only what the format uses, flat.
+  `card` by path ([LetterRows], [DispatchRows]). The block holds only what the format uses, flat.
 - **What stays a component makes something** - Table the words, the Actor a person and their voice - and brings
-  its own medium, pinned. A way of showing the words is a format. The Letter and the Dispatch desk were
-  components with a card that pinned their medium; now their format is the Director's medium, set from the
+  its own format, pinned. A way of showing the words is a format. The Letter and the Dispatch desk were
+  components with a card that pinned their format; now their format is the Director's format, set from the
   block.
 - **A format with rows of its own hands the reading its walk and publish,** so picking one or leaving one
   writes the note and opens it again (`ctx.reshape`); every other pick is live. A format the note cannot have
   (a Letter whose Voice was detached) is kept as it was, and says so.
-- **The notes moved once** (`main._adopt_old_media`, `Components.adopted_medium`; remove once run): `picture:`
-  (its `medium:` the format), `letter:` and `dispatch:` became `medium:` where they stood.
+- **The notes moved once** (`main._adopt_old_media`, `Components.adopted_format`; remove once run): `picture:`
+  (its `format:` the format), `letter:` and `dispatch:` became `format:` where they stood.
 - **Not built:** one desk number shared by the Letter, the Dispatch desk and the desks under the Novel,
-  Notebook and Tablet; the Actor as a format; a tile's chip naming the format ("Medium" for now - `ui/` cannot
+  Notebook and Tablet; the Actor as a format; a tile's chip naming the format ("Format" for now - `ui/` cannot
   read the media).
 
-Gates: components_check, letter_format_check, medium_pick_check, pictures_card_check, doc_sync_check,
+Gates: components_check, letter_rows_check, format_pick_check, pictures_card_check, doc_sync_check,
 notes_list_check, note_grid_check, panel_fit_check, card_fold_check, teardown_check.
 
 ## Questions, answered

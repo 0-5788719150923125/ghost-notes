@@ -11,7 +11,7 @@ class_name Actors
 ## [ActorSteps]): the videos surveyed, cut into shots, the shots grouped into sets (one camera placement and one look
 ## each); from every video, their range of mouth shapes and their head's motion; and for the set in use, its stills, rig
 ## and library of their mouths and eyes. The Actor card makes and manages one and puts them on the stage ([ActorCard],
-## [LikenessMedium]).
+## [LikenessFormat]).
 ##
 ## Nothing builds on its own (a button is the only caller, since the survey costs hours of CPU and the audit quota); each
 ## step's output records what it was made from, so a changed input marks it stale - flagged, and still used until it is made again.

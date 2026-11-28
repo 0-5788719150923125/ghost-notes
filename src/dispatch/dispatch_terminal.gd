@@ -56,7 +56,7 @@ class_name DispatchTerminal
 ## panel still being read.
 ##
 ## The glass is simulated through the whole note as it is parsed ([method compile], [method typed], [method struck]), so each
-## action at the terminal carries the glass it starts from, and the medium draws a moment by playing that action's own steps
+## action at the terminal carries the glass it starts from, and the format draws a moment by playing that action's own steps
 ## ([method at]) and setting the rows ([method rows_of]).
 
 ## The glass: columns and rows; the body's first row and how many; the keys row and the command line (0-based rows).
@@ -741,7 +741,7 @@ static func struck(glass: Dictionary, u: float) -> Dictionary:
 	return g
 
 
-## How much of the glass is lit in screen [param st] ([method DispatchMedium.terminal_at]'s: its lines, its inverse bar, its
+## How much of the glass is lit in screen [param st] ([method DispatchFormat.terminal_at]'s: its lines, its inverse bar, its
 ## alert's box), 0 dark to 1 a panel full of text: each character's cell a quarter lit by its glyph ([constant LIT_GLYPH]), the
 ## bar's cells three quarters by their inverse, over [constant LIT_FULL] of the screen - what the screen throws on the desk.
 static func lit_share(st: Dictionary) -> float:

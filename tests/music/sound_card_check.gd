@@ -26,7 +26,7 @@ extends Node
 ## - What it makes is the Pipeline's: composed, its section lists the mix as missing and the sung lines; given a mix
 ##   and its record, the mix is made - the control, the block changed after, is stale. Its ⤓ (the song exported, from the
 ##   bottom-right row where the note exports no video) stands grayed until there is a mix, and lit once there is; a note
-##   with a Medium has none of its own (its video's ⤓ carries the song).
+##   with a Format has none of its own (its video's ⤓ carries the song).
 ## - Its song is what a video's export renders ([method SoundCard.export_song]): a mix made from the score as it stands is
 ##   handed over as it is, its sidecar written with the song's grid; a file source hands its file, and a file missing
 ##   none.
@@ -376,7 +376,7 @@ func _pipeline(note: String, folder: String) -> void:
 	_ok(rows.has("mix") and String(rows["mix"]) == "missing" and rows.has("takes"), "composed and unmade: the mix is missing, the sung lines listed")
 	_ok(c._save.visible and c._save.disabled and c._save.text == "⤓", "its ⤓ stands grayed while there is no song to export")
 	var with_video := SoundCard.for_note({"blocks": {"sound": {"source": "composed"}}, "path": note, "folder": folder, "video": true})
-	_ok(not with_video._save.visible, "a note with a Medium has no ⤓ of the song's own: its video's carries it")
+	_ok(not with_video._save.visible, "a note with a Format has no ⤓ of the song's own: its video's carries it")
 	with_video.free()
 	var offer := Transport.offered()
 	_ok(not offer.is_empty() and (offer["who"] as WeakRef).get_ref() == c, "its timeline is offered beside Play")

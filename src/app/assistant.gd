@@ -296,17 +296,23 @@ func _run_for(entry: Dictionary, prompt_path: String) -> Dictionary:
 
 ## Points the fresh session at the feedback record and screenshot and lets it read them itself; the
 ## record carries the full resolved layer stack, markers and playhead. Claude.md is named explicitly so
-## the run reads the repo's orientation before it starts on files.
+## the run reads the repo's orientation and its framework contract before it starts on files. A report is
+## taken as one instance of a class, fixed where that class is owned, and checked on the real thing before
+## the run says it is done.
 func _build_prompt(entry: Dictionary) -> String:
 	var rel: String = String(entry.stem).trim_prefix("res://") # "feedback/0051"
-	return ("Read CLAUDE.md first - it's the map of where things live in " +
-		"this project plus hard-won gotchas (shader validation, etc.) that'll save you " +
-		"from re-deriving them via grep.\n\n" +
-		"New feedback was left in ghost's feedback console: %s.json " +
-		"(screenshot at %s.png). Read both to understand the exact scene/state " +
-		"being reacted to, then fix the issue. Their note: \"%s\"\n\n" +
-		"This runs unattended - scope the fix to what's actually reported rather than " +
-		"opportunistically refactoring nearby code.") % [rel, rel, String(entry.query)]
+	return ("Read CLAUDE.md first - it's the map of where things live in this project, its rules, " +
+		"and its framework contract (which part owns what, and the check that holds each rule).\n\n" +
+		"New feedback was left in ghost's feedback console: %s.json (screenshot at %s.png). " +
+		"Read both to understand the exact scene and state being reacted to. Their note: \"%s\"\n\n" +
+		"A report is one instance of a class. Find every place the same problem shows (every copy of " +
+		"the thing, every pair of things, every format that draws it) and fix it in the shared part that " +
+		"owns that behavior - or make that part - never in the one instance alone. Stay inside that class: " +
+		"no unrelated refactoring.\n\n" +
+		"Before you finish, check the result on the real thing: the show audit for the format at the " +
+		"reported moment (CLAUDE.md's framework contract names it), and the gates that cover what you " +
+		"touched (scripts/check.sh --for). Then say what you checked and how, and what you could not " +
+		"check. This runs unattended.") % [rel, rel, String(entry.query)]
 
 
 ## WM_CLOSE_REQUEST reaches every node when the main window is asked to close; EXIT_TREE/PREDELETE cover

@@ -73,7 +73,7 @@ const _PS_LAUNCHER := """param([string]$SpecPath)
 $ErrorActionPreference = 'Stop'
 $s = [IO.File]::ReadAllText($SpecPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
 Remove-Item -LiteralPath $SpecPath -ErrorAction SilentlyContinue
-function Format-Arg([string]$a) {
+function Quote-Arg([string]$a) {
 	if ($a.Length -gt 0 -and $a -notmatch '[\\s"]') { return $a }
 	$sb = New-Object System.Text.StringBuilder
 	[void]$sb.Append([char]'"')
@@ -96,7 +96,7 @@ $out = Open-Sink $s.out
 $err = Open-Sink $s.err
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = $s.program
-$psi.Arguments = (@($s.args) | ForEach-Object { Format-Arg ([string]$_) }) -join ' '
+$psi.Arguments = (@($s.args) | ForEach-Object { Quote-Arg ([string]$_) }) -join ' '
 if ($s.cwd) { $psi.WorkingDirectory = $s.cwd }
 $psi.UseShellExecute = $false
 $psi.CreateNoWindow = $true

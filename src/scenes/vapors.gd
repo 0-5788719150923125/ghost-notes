@@ -123,7 +123,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 		"crease": _pick(rng, ch["crease"]),
 		"scale": _pick(rng, ch["scale"]),
 		"swirl": _pick(rng, ch["swirl"]),
-		"churn": _pick(rng, ch["churn"]),      # how fast the medium turns over...
+		"churn": _pick(rng, ch["churn"]),      # how fast the format turns over...
 		"flow": _pick(rng, ch["flow"]),        # ...and how fast it travels while doing it
 		"haze": _pick(rng, ch["haze"]),
 		"shadow": _pick(rng, ch["shadow"]),

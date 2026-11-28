@@ -550,7 +550,7 @@ static func design() -> Dictionary:
 
 
 func _paints() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08),
 		"white pot": Vector3(-0.09, 0, 0.12), "black pot": Vector3(0.09, 0, 0.12)}
@@ -574,7 +574,7 @@ func _paints() -> bool:
 		return true
 	_ok(Array(m._work.notes).any(func(n: String) -> bool: return n.contains("no such")), "an element the design does not have is not said: %s" % "; ".join(m._work.notes))
 	# a surface with no design: the same acts refused, and why said - the acts above, kept, are the control
-	var bare := _medium()
+	var bare := _format()
 	for nm in at:
 		_stand(bare, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	bare._work.skin_doc = {}
@@ -862,7 +862,7 @@ func _paints() -> bool:
 ## wall. Controls: blended with nothing held clear, it goes into the nose; held flat in the pot, through its wall; never flattened, under
 ## the paint; held by its corner through its middle, on the paint at a point.
 func _held() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "sponge": Vector3(-0.16, 0, 0.08), "white pot": Vector3(-0.09, 0, 0.12)}
 	for nm in at:
@@ -1388,7 +1388,7 @@ func _pad() -> bool:
 	_ok(stiff > 0.0018, "THE CONTROL: with no sag, a face 2 mm over a hollow is drawn %.2f mm over it" % (stiff * 1000.0))
 	var crushed := TablePaint.press_lands(-0.012, 0.018, 1.0, 0.0)
 	_ok(crushed >= 0.018 * TablePaint.PRESS_THIN - 1e-6, "pushed 12 mm into the face, a pad's back 18 mm up its depth is drawn %.1f mm over it" % (crushed * 1000.0))
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
 	_stand(m, spec, "powder pot", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(-0.17, 0, 0.1))
@@ -1491,7 +1491,7 @@ func _inside() -> bool:
 	var soft_wide := minf(Skins.BLEND_SOFT, Skins.inner_reach(wide) * Skins.BLEND_SHARE)
 	_ok(soft_thin <= 1.5 and is_equal_approx(soft_wide, Skins.BLEND_SOFT), "a lip-thin fill is blended %.1f mm soft, a wide one %.1f" % [soft_thin, soft_wide])
 	# ...and a flat brush filling a diamond on a mask
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
 	_stand(m, spec, "flat jar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.18, 0, 0.06))
@@ -1706,7 +1706,7 @@ static func _past_shape(tp: TablePaint, id: String, foot: Image, rect: Rect2) ->
 ## An act left nothing to do is no act: the sponge's next act after the folded coat, in a thinned paint, begins damp from the white's rinse
 ## and takes it straight up. Control: told nothing of being damp, it is wetted first.
 func _coats() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	# (...the powder pot with its powder in it - the station's has none, and the puff checks above dip into it bare)
 	for th in spec["things"]:
@@ -1788,7 +1788,7 @@ const WAY_FRAME_MOST := 0.022
 
 
 func _paced_ways_once(paced: bool) -> float:
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08), "white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
@@ -1857,7 +1857,7 @@ const KEY_OFF_MOST := 0.003
 
 
 func _paced_keys_once(paced: bool) -> float:
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08), "white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
@@ -1930,7 +1930,7 @@ const HAIR_OFF_MOST := 0.0015
 
 
 func _laid_as_drawn() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08), "white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
@@ -2000,7 +2000,7 @@ const TRAIL_BINS_LEAST := 10
 
 
 func _trailed() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08), "white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
@@ -2081,7 +2081,7 @@ func _paced_ways() -> bool:
 
 
 func _put_back() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08), "white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
@@ -2153,8 +2153,8 @@ func _put_back() -> bool:
 ## looked for after - and lays its black where the picture is black, not on the white beside it inside its own shape; the foundation too,
 ## whole, by the corner's own dabs. Control: with no picture, the same design is laid as its shapes say.
 func _picture() -> bool:
-	var made_of := func(with_picture: bool) -> TableMedium:
-		var m := _medium()
+	var made_of := func(with_picture: bool) -> TableFormat:
+		var m := _format()
 		var spec := station()
 		# (...a face of a skin's tone, as the show's: the station's bisque is all but the white, and a foundation of it has nothing to do)
 		(spec["materials"] as Dictionary)["bisque"] = {"kind": "ceramic", "color": "#c89e80", "polish": 0.05}
@@ -2183,7 +2183,7 @@ func _picture() -> bool:
 			{"name": "eye", "beat": 2, "length": "under", "tracks": [{"thing": "flat jar", "part": "flat", "law": "paint", "on": "mask", "paint": ["eye"],
 				"from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 2)
 		return m
-	var m: TableMedium = made_of.call(true)
+	var m: TableFormat = made_of.call(true)
 	var tp: TablePaint = m._work.paint
 	var items: Dictionary = tp.skins[0]["items"] if tp != null else {}
 	var base_made: Dictionary = (items.get("base", {}) as Dictionary).get("made", {})
@@ -2211,14 +2211,14 @@ func _picture() -> bool:
 		print("  the eye's paint on the picture's black %.2f, on its white inside the eye's shape %.2f" % [on_bar, beside])
 		_ok(on_bar > 0.5 and beside >= 0.0 and beside < 0.15, "the brush laid %.2f on the black and %.2f on the white beside it" % [on_bar, beside])
 	m._root3.free()
-	var mc: TableMedium = made_of.call(false)
+	var mc: TableFormat = made_of.call(false)
 	var eye_c: Dictionary = (((mc._work.paint.skins[0] as Dictionary)["items"] as Dictionary).get("eye", {}) as Dictionary).get("made", {}) if mc._work.paint != null else {}
 	_ok(not bool(eye_c.get("laid", false)) and not eye_c.is_empty(), "THE CONTROL: with no picture the element was laid from one, or not at all")
 	mc._root3.free()
 	return true
 
 
-static func _track_of(m: TableMedium, act: String) -> Dictionary:
+static func _track_of(m: TableFormat, act: String) -> Dictionary:
 	for a in m._work.acts:
 		if String((a as Dictionary)["name"]) == act:
 			return ((a as Dictionary)["tracks"] as Array)[0]
@@ -2316,13 +2316,13 @@ static func _deepest(face: Dictionary, tp: TablePaint, si: int, pts: PackedVecto
 	return [worst, at]
 
 
-static func _medium() -> TableMedium:
-	var m := TableMedium.new()
+static func _format() -> TableFormat:
+	var m := TableFormat.new()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
 	m._wind = {}
-	# ...and a lens, for the bursts a powder and a spray throw ([method TableMedium._air_stage])
+	# ...and a lens, for the bursts a powder and a spray throw ([method TableFormat._air_stage])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	m._plan.cam_base = CardTable.sample_layout(rng)["camera"]
@@ -2330,7 +2330,7 @@ static func _medium() -> TableMedium:
 	return m
 
 
-static func _stand(m: TableMedium, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
+static func _stand(m: TableFormat, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -2350,8 +2350,8 @@ func _scheduled() -> bool:
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08),
 		"white pot": Vector3(-0.09, 0, 0.12), "black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06)}
-	var made := func(two_beats: bool) -> TableMedium:
-		var m := _medium()
+	var made := func(two_beats: bool) -> TableFormat:
+		var m := _format()
 		for nm in at:
 			_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 		m._work.skin_doc = design()
@@ -2366,13 +2366,13 @@ func _scheduled() -> bool:
 	var cues: Array = [{"name": "base", "si": 0}, {"name": "brow", "si": 1}]
 	var parse := {"actions": [action], "spoken": PackedStringArray(["one", "two", "three"]), "cues": cues}
 	var sched := [{"a": action, "t0": 2.0, "s": 1.0}]
-	var span_of := func(m: TableMedium, nm: String) -> Vector2:
+	var span_of := func(m: TableFormat, nm: String) -> Vector2:
 		for r in m._work.runs:
 			if String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]) == nm:
 				return Vector2(float(r["t0"]), float(r["t1"]))
 		return Vector2(INF, INF)
 	# begun, it keeps its length: placed under a guess at the word that cues the next act, then that word moved by a later plan
-	var m: TableMedium = made.call(false)
+	var m: TableFormat = made.call(false)
 	_ok((m._work.acts as Array).size() == 2, "the scheduled paint acts were not kept: %s" % "; ".join(m._work.notes))
 	if (m._work.acts as Array).size() < 2:
 		return true
@@ -2384,12 +2384,12 @@ func _scheduled() -> bool:
 	m._work.schedule(sched, parse, PackedFloat32Array([2.0, heard, heard + 60.0]), PackedFloat32Array([2.5, heard + 0.5, heard + 60.5]), PackedFloat32Array(), 20.0)
 	var later: Vector2 = span_of.call(m, "base")
 	_ok(absf(first.y - guess) < 0.05 and absf(later.y - first.y) < 0.01, "a paint act begun moved its end with a later plan: %s, then %s (the next cue %.1f, then %.1f)" % [first, later, guess, heard])
-	var fresh: TableMedium = made.call(false)
+	var fresh: TableFormat = made.call(false)
 	fresh._work.schedule(sched, parse, PackedFloat32Array([2.0, heard, heard + 60.0]), PackedFloat32Array([2.5, heard + 0.5, heard + 60.5]), PackedFloat32Array(), 2.0)
 	_ok(absf((span_of.call(fresh, "base") as Vector2).y - heard) < 0.05, "THE CONTROL: planned afresh it does not end at the word heard (%s, the word %.1f)" % [span_of.call(fresh, "base"), heard])
 	# one hand paints one thing at a time: the base, not hurried, runs on past its beat's words into the next beat, and the brow cued at
 	# that beat's first word waits for it. Control: what is not painted, cued at the same word, begins on it
-	var h: TableMedium = made.call(true)
+	var h: TableFormat = made.call(true)
 	var a2 := {"kind": "work", "card": 2, "after": 1, "dur": 0.0}
 	var cues3: Array = [{"name": "base", "si": 0}, {"name": "splash", "si": 1}, {"name": "brow", "si": 1}]
 	h._work.schedule([{"a": action, "t0": 2.0, "s": 1.0}, {"a": a2, "t0": 5.0, "s": 1.0}], {"actions": [action, a2], "spoken": parse["spoken"], "cues": cues3},
@@ -2400,7 +2400,7 @@ func _scheduled() -> bool:
 	_ok(base.y > 5.0 and brow.x >= base.y - 0.01, "the brow began beside the base: base %s, brow %s" % [base, brow])
 	_ok(absf(splash.x - 5.0) < 0.01, "THE CONTROL: what is not painted, cued at the same word, does not begin on it: %s" % splash)
 	for x in [m, fresh, h]:
-		(x as TableMedium)._root3.free()
+		(x as TableFormat)._root3.free()
 	return true
 
 
@@ -2437,7 +2437,7 @@ func _details() -> bool:
 	var mist: Dictionary = els[2]
 	_ok(String(mist["kind"]) == "mist" and Skins.manner_of(mist, "tool") == "spray", "a mist is sprayed")
 	# ...On a table: rinsed, dried, clouding the water, sprayed from aside, the powder's puffs placed
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	(spec["things"] as Array).append({"name": "atomizer", "at": [-30, 4], "parts": [{"name": "bottle", "joint": {"kind": "free"},
 		"points": {"tip": [0, 9, 1], "grip": [0, 9, -1]}, "parts": [{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 9], [0, 9]], "material": "glaze"}]}]})
@@ -2861,7 +2861,7 @@ const BRUSH_IN_MOST := 0.0008
 
 
 func _brush_clear() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
 	_stand(m, spec, "flat jar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.18, 0, 0.06))
@@ -2949,7 +2949,7 @@ func _brush_clear() -> bool:
 ## the nose between two of them, drawn as [method TablePaint.pose] draws it: its handle and ferrule, found every 2 mm over them, no deeper
 ## in the face than BRUSH_IN_MOST. Control: the same poses as planned stand 3 mm and more in it. A pose already clear is drawn as it is.
 func _kept_clear() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := station()
 	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
 	_stand(m, spec, "flat jar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.18, 0, 0.06))

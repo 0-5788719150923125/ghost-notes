@@ -274,15 +274,15 @@ B. Front-end normalization order    coverage 88.3 -> 95.7%. Independent of A.
 C. Measurement gate (small)         numpy proxies into voice_check.gd. Needs A to have a baseline.
    + ASR WER (decision needed)
 D. Amplitude column as dB target    needs C to verify. Unblocks all consonant balancing.
-   (small-medium)
+   (small-format)
 E. Stop locus + VOT + voiced        needs D. The largest single intelligibility gain after A.
-   release (medium)
-F. Trajectory rewrite (medium)      needs C. Independent of D/E.
+   release (format)
+F. Trajectory rewrite (format)      needs C. Independent of D/E.
 G. Melody budget + breath placement needs C. Independent of D/E/F.
-   + hesitation register (medium)
+   + hesitation register (format)
 H. Toll channel change (small)      independent, but pointless before A.
 I. Text normalization stage +       needs B. Required before any real chapter render.
-   project lexicon (medium)
+   project lexicon (format)
 J. Clean-narration config (small)   needs A. Required before any real chapter render.
 ```
 

@@ -58,9 +58,9 @@ The user judges: the names (Props, Dex, Used), the 3D view, the Dex, kept voices
   radar, the receiver, the printer, the three screens and the television's stand, the lamp, the switch, the handbook, the stamp,
   the tracker, the chart, the mug, the cup of pencils; the clock and tablet where the script uses them), its own make shipped in
   `data/props/` (the mug's and the cup's drawn from the desk's number). Its Props card (`DispatchProps`, handed by
-  `DispatchFormat`) shows each with Choose… (the Dex on its makes: its own, the recipe drawn from 24 numbers where it has one,
+  `DispatchRows`) shows each with Choose… (the Dex on its makes: its own, the recipe drawn from 24 numbers where it has one,
   every kept and seen prop that has the faces the desk fills, filtered by the part's word; Use chooses, a seen one kept first),
-  the desk's own, and Keep; the choice is kept in the Medium block's `things` and the desk is built again with it, the reading
+  the desk's own, and Keep; the choice is kept in the Format block's `things` and the desk is built again with it, the reading
   kept where it is.
 - **Refining a prop** (step 8; "Refining a prop", below): Refine… in the 3D view (`PropViewer`, `PropRefine`) asks the writer a person
   picks (`AgentPick`: agent, model, effort) to change the version shown as they say, with three pictures of it as built
@@ -89,7 +89,7 @@ The user judges: the names (Props, Dex, Used), the 3D view, the Dex, kept voices
 - Gates: `tests/table/thing_library_check.gd`, `tests/table_show/episode_props_check.gd` (the card, the 3D view, the Dex),
   `tests/dispatch/dispatch_props_check.gd` (roles, the Dispatch card, the Dex's scene shelves), `tests/table_show/prop_refine_check.gd`
   (versions, an answer landing, the view, what follows),
-  `tests/voice/voice_library_check.gd` and `tests/reading/kept_voice_check.gd` (kept voices), `letter_format_check` (the desk's
+  `tests/voice/voice_library_check.gd` and `tests/reading/kept_voice_check.gd` (kept voices), `letter_rows_check` (the desk's
   rows), `tests/table/shot_reach_check.gd` (what a table played hides out of the shot); a look: `props_card_probe.gd`. A voice's
   sample is so far made only against a stand-in host in a gate: the first Keep on the real voice host is its test.
 
@@ -174,11 +174,11 @@ Not built: the `Keys` registry and its shelf (step 3), kept props on a desk othe
 
 ### The setting (for the user to choose)
 
-What a scene stands on and how it is lit: the desk (by its number) and its Light on the Medium card's desk rows today, and a
+What a scene stands on and how it is lit: the desk (by its number) and its Light on the Format card's desk rows today, and a
 table's top, cloths and lights, which its set dresser writes. Two homes fit:
 
 - **The Props card**, a Setting group above Used: the surface as a row (pictured, its number or top picked there) and the light
-  as a row. It is this note's choice, beside what stands on it, and the Medium card keeps only the format and how it is shown.
+  as a row. It is this note's choice, beside what stands on it, and the Format card keeps only the format and how it is shown.
 - **The Dex**, shelves of desks and lights kept under a name, as props are, each Used on a note.
 
 Recommended: both, split by kind - the choice for this note on the Props card, the ones worth keeping on the Dex - built once the
@@ -239,7 +239,7 @@ changes those and nothing else; the answer is a version of the same prop, never 
   card), and **Keys**.
 - Keys need one source first: a `Keys` registry (key, where, label, blurb) that every handler reads, `docs.py` failing a
   `KEY_` handled outside it and writing docs/keys.md. Masking's overlay reads it too.
-- Later shelves, a row each: Actors, what a note can be made of (`Components`), formats (`Medium`), script marks
+- Later shelves, a row each: Actors, what a note can be made of (`Components`), formats (`Format`), script marks
   (`ScriptMarks`, already on the Body card's palette).
 
 ## Order

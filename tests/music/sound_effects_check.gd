@@ -216,9 +216,9 @@ func _card() -> void:
 	var alone := SoundCard.for_note({"blocks": {"sound": {"source": "composed"}}, "path": note, "folder": folder})
 	add_child(alone)
 	_ok(alone.source() == "composed", "the control: alone, it is composed")
-	_ok(SoundCard.clock_elsewhere({"voice": {}}) == "Voice" and SoundCard.clock_elsewhere({"medium": {}}).is_empty()
+	_ok(SoundCard.clock_elsewhere({"voice": {}}) == "Voice" and SoundCard.clock_elsewhere({"format": {}}).is_empty()
 		and Components.cannot_attach("sound", ["text", "voice"]).is_empty(),
-		"a Voice times the note and a Medium does not, and a Sound can be attached beside a Voice")
+		"a Voice times the note and a Format does not, and a Sound can be attached beside a Voice")
 	var part := beside._effects
 	part.refresh(beside._words())
 	var rows: Array = beside.pipeline().rows()

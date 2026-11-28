@@ -4,14 +4,14 @@ extends SceneTree
 ## settings from where the chair looks. It holds:
 ##
 ## - the settings: the Camera card's over the format's own, each within its bounds, a row neither names at its default; a
-##   card keeps only numbers; every format's own names only settings there are; a medium lays the feed's over its own;
+##   card keeps only numbers; every format's own names only settings there are; a format lays the feed's over its own;
 ## - a short look runs at its own pace: a 15 degree turn follows the same path quickened or not;
 ## - a long look runs quicker, its end included: a 90 degree turn arrives in under 0.6 of the time at Long looks 2 (control:
 ##   at 1 it takes as long as a short look's way), and [method CameraFollow.arrival] says about what stepping it takes;
 ## - a look turned elsewhere mid-way keeps its pace (the move's size is counted from rest);
 ## - it never turns past its top speed (control: the same look with no top speed to speak of does);
 ## - every move eases in: it starts slower with an ease in than without (control), and nowhere jumps;
-## - a pace under 1 (what a medium makes of a moment) arrives sooner.
+## - a pace under 1 (what a format makes of a moment) arrives sooner.
 ##
 ##   godot --headless --path . --script tests/motion/camera_follow_check.gd
 
@@ -23,7 +23,7 @@ var _checks := 0
 
 
 func _init() -> void:
-	var own := Medium.follow_of("dispatch")
+	var own := Format.follow_of("dispatch")
 	_ok(not own.is_empty(), "the Dispatch desk has a follow of its own")
 
 	# the settings
@@ -33,19 +33,19 @@ func _init() -> void:
 		float(CameraFollow.FIELDS["long"]["default"])), "unset (or not a number), a row stands at the format's own, else at its default")
 	_ok(CameraFollow.sanitize({"settle": 2, "long": "fast", "else": 1.0}) == {"settle": 2.0}, "a card keeps only the numbers it has rows for")
 	var bad: Array = []
-	for k in Medium.REGISTRY:
-		for f in Medium.follow_of(String(k)):
+	for k in Format.REGISTRY:
+		for f in Format.follow_of(String(k)):
 			if not CameraFollow.FIELDS.has(f):
 				bad.append("%s.%s" % [k, f])
 	_ok(bad.is_empty(), "every format's own names only settings there are (%s)" % ", ".join(bad))
-	var m := Medium.new()
+	var m := Format.new()
 	var fd := ShowFeed.new()
 	fd.camera_follow = {"long": 3.0}
 	m.key = "dispatch"
 	m.feed = fd
 	var laid := m.camera_follow()
 	_ok(is_equal_approx(float(laid["long"]), 3.0) and is_equal_approx(float(laid["ease_in"]), float(own["ease_in"])),
-		"a medium lays the card's settings over its format's own")
+		"a format lays the card's settings over its format's own")
 	m.free()
 	fd.free()
 

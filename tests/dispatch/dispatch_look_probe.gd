@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. Drives a real dispatch desk ([DispatchMedium]) over a note with a synthetic voice ([method
+## Not a gate. Drives a real dispatch desk ([DispatchFormat]) over a note with a synthetic voice ([method
 ## DispatchScript.rehearsal]: every word at a steady pace, plus the rests the script asks for) and writes PNGs to look at.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/dispatch/dispatch_look_probe.gd 600 \
@@ -131,11 +131,11 @@ func _run() -> void:
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
 	Director.detach()
-	var medium: Medium = Medium.make("dispatch")
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	var format: Format = Format.make("dispatch")
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
-	medium.feed.opening = _opening
+	format.feed.opening = _opening
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.words = [] if _live else words
 	var dispatch := {"seed": _seed, "pictures": pictures, "films": _films}
@@ -143,7 +143,7 @@ func _run() -> void:
 	subs.document = {"source": source, "dispatch": dispatch, "environment": _environment,
 		"title": "Targeted Individuality", "author": "Pen & Ink"}
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	var end := float((words.back() as Dictionary)["t1"]) + 8.0
 	var actions: Array = parsed["actions"]
 	for a in actions:
@@ -161,11 +161,11 @@ func _run() -> void:
 	var t := 0.0
 	var fed := 0
 	var audio := PackedVector2Array()
-	var desk := medium as DispatchMedium
+	var desk := format as DispatchFormat
 	if _looks.y > _looks.x:
 		Spectrum.virtual_clock = DT
 		Spectrum.current.time = DT
-		medium.advance(Spectrum.current, DT, 1.0)
+		format.advance(Spectrum.current, DT, 1.0)
 		var was := ""
 		var tt := _looks.x
 		while tt <= _looks.y:
@@ -210,7 +210,7 @@ func _run() -> void:
 				if _saying(words, desk._now):
 					heard_now.hear_from(HeardWave.of_wav.bind(_voice, voice_info, fmod(desk._now, float(voiced.size()) / 30.0)))
 			var began := Time.get_ticks_msec()
-			medium.advance(heard_now, DT, 1.0)
+			format.advance(heard_now, DT, 1.0)
 			if Time.get_ticks_msec() - began > LONG_STEP:
 				print("dispatch_look_probe: a step at t=%.2f held the thread %d ms" % [t, Time.get_ticks_msec() - began])
 			if not _sound.is_empty():

@@ -38,13 +38,13 @@ bake, including its startup; the governor reports expensive rendered frames and 
 messages would not repair the underlying work.
 
 The episode probe supports `--profile=T`: bake first, warm up rendering, then separately measure static rendering, work
-updates and complete medium updates. On the RTX 5060 Ti with Forward+, at 1280x720 around second one:
+updates and complete format updates. On the RTX 5060 Ti with Forward+, at 1280x720 around second one:
 
 | Probe mode | Measured CPU work | Wall time per frame |
 | --- | ---: | ---: |
 | Static table, playback updates stopped | ~0 ms | 52.30 ms |
 | Work updates | 13.03 ms | 58.02 ms |
-| Complete medium updates | 16.60 ms | 62.01 ms |
+| Complete format updates | 16.60 ms | 62.01 ms |
 
 These are probe figures under a virtual display (see the last section), not application frame times. Changing physics
 tolerances or collection batching to hide render stalls couples unrelated systems and makes the motion less reliable.

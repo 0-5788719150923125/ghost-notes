@@ -20,10 +20,10 @@ extends Node
 ## - A note goes when asked: the list's × asks first ([DeleteDialog]) - canceled, the note stays; confirmed,
 ##   it goes to the trash (the gate's seam, `NoteStore.discard`) and out of the list.
 ## - The round trip: New, then "+" Sound (a Sound card, composed with nothing made yet, and the Pipeline card it
-##   makes on; its song heard as it is made, so the transport is up but no stage until Play, a Medium no longer
-##   grayed), "+" Medium (Auto: the seeded show); choosing a
+##   makes on; its song heard as it is made, so the transport is up but no stage until Play, a Format no longer
+##   grayed), "+" Format (Auto: the seeded show); choosing a
 ##   song file writes it into the note as the Sound's file and opens it
-##   again loaded and waiting at its start; it plays through the transport; a note with a Medium holds its
+##   again loaded and waiting at its start; it plays through the transport; a note with a Format holds its
 ##   storyboard with nothing attached, and the seed chooses until something is written. A Voice is offered beside a Sound (which takes no
 ##   clock), and a component comes off again: the Sound card's ×, once asked, takes the
 ##   `sound:` block out and leaves the other blocks and words. The ⌂ leaves it; New then "+" Voice reopens a
@@ -314,7 +314,7 @@ func _dialog_in(n: Node) -> DeleteDialog:
 # --- the round trip ------------------------------------------------------------------------------
 
 func _check_round_trip() -> void:
-	print("-- New, + Sound, + Medium, a song, play, its storyboard, detach, leave")
+	print("-- New, + Sound, + Format, a song, play, its storyboard, detach, leave")
 	var ch: Chrome = _main._chrome
 	var home := _measure()
 	var list: NotesList = _main._list
@@ -326,9 +326,9 @@ func _check_round_trip() -> void:
 	if panel == null:
 		return
 	var note: String = panel.path
-	_ok(_offer(panel, "medium") == "grayed" and _offer(panel, "sound") == "lit" and _offer(panel, "voice") == "lit",
-		"a plain note's \"+\": a Sound and a Voice are lit, a Medium waits for a sound (medium %s, sound %s, voice %s)"
-		% [_offer(panel, "medium"), _offer(panel, "sound"), _offer(panel, "voice")])
+	_ok(_offer(panel, "format") == "grayed" and _offer(panel, "sound") == "lit" and _offer(panel, "voice") == "lit",
+		"a plain note's \"+\": a Sound and a Voice are lit, a Format waits for a sound (format %s, sound %s, voice %s)"
+		% [_offer(panel, "format"), _offer(panel, "sound"), _offer(panel, "voice")])
 	panel = await _attach(panel, "sound")
 	_ok(panel != null and _main._note == note and panel._sound != null and not panel._sound.ready_to_play(),
 		"+ Sound: the same note, opened again with a Sound card, composed and nothing made yet")
@@ -339,9 +339,9 @@ func _check_round_trip() -> void:
 	_ok(_offer(panel, "voice") == "lit",
 		"a Voice is offered beside a Sound: the Sound takes no clock, and beside a Voice holds the sound effects alone (%s)" % _offer(panel, "voice"))
 	_ok(_offer(panel, "sound") == "", "what is attached is not offered again")
-	panel = await _attach(panel, "medium")
-	_ok(panel != null and panel._medium != null and Director.medium == "auto",
-		"+ Medium: a Medium card, in the Auto format (%s)" % Director.medium)
+	panel = await _attach(panel, "format")
+	_ok(panel != null and panel._format != null and Director.format == "auto",
+		"+ Format: a Format card, in the Auto format (%s)" % Director.format)
 	if panel == null:
 		return
 	#twenty seconds, as teardown_check's: the eight-second silence opens on spires, whose worker-thread builds
@@ -356,16 +356,16 @@ func _check_round_trip() -> void:
 		"choosing a song file writes it into the note as the Sound's file")
 	_ok(_main._note == note and Spectrum.has_audio(), "...and the note opens again around it, loaded")
 	_ok(not Spectrum.transport_playing(), "...WAITING at its start: a note opens stopped")
-	_ok(Director.is_attached() and _main._medium != null and _main._medium.key == "auto" and _stage_up(),
+	_ok(Director.is_attached() and _main._format != null and _main._format.key == "auto" and _stage_up(),
 		"its picture is up, in the Auto format")
 	_ok(not Director.is_manual(), "...and the seed chooses its scenes")
 	Spectrum.transport_play()
 	await _frames(10)
 	_ok(Spectrum.transport_playing(), "and it plays through the transport")
 	_ok(ch._home_button.visible, "the ⌂ shows in a note")
-	# a note shown in a Medium holds its storyboard with nothing attached: nothing written yet, so the seed chooses
+	# a note shown in a format holds its storyboard with nothing attached: nothing written yet, so the seed chooses
 	_ok(panel != null and panel._story != null and not NoteStore.blocks_of(note).has("scenes"),
-		"a note with a Medium holds its storyboard, and nothing of it is written into the note")
+		"a note with a Format holds its storyboard, and nothing of it is written into the note")
 	_ok(Director.is_attached() and not Director.is_manual(), "...with nothing written in it, the seed chooses")
 	# ...and a component comes off again
 	if panel != null:
@@ -389,13 +389,13 @@ func _check_round_trip() -> void:
 		var left := NoteStore.blocks_of(note)
 		var others := before.duplicate(true)
 		others.erase("sound")
-		_ok(before.has("sound") and not left.has("sound") and left.has("medium") and JSON.stringify(left) == JSON.stringify(others),
+		_ok(before.has("sound") and not left.has("sound") and left.has("format") and JSON.stringify(left) == JSON.stringify(others),
 			"detaching the Sound takes its block out and leaves the others as they were (%s)" % str(left.keys()))
 		_ok(String(FrontMatter.split(FileAccess.get_file_as_string(note)).body) == words, "...and the note's words as they were")
 		_ok(panel != null and panel._sound == null and not Spectrum.timed() and not _stage_up(),
 			"...the note opens again without it: no clock, no stage")
-		_ok(panel != null and panel._medium != null and _waiting(panel).contains("sound or a voice"),
-			"...and the Medium left on it says what it is waiting for (%s)" % _waiting(panel))
+		_ok(panel != null and panel._format != null and _waiting(panel).contains("sound or a voice"),
+			"...and the Format left on it says what it is waiting for (%s)" % _waiting(panel))
 	ch._home_button.pressed.emit()
 	await _frames(12)
 	_ok(_main._list != null and is_instance_valid(_main._list), "the ⌂ goes back to the list")
@@ -515,8 +515,8 @@ func _check_new_card_starter() -> void:
 		"the Cards workspace opens, and Edit shows the starter brief")
 	if editor != null:
 		var titles: Array = (editor._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
-		_ok(titles.has("Episode") and titles.has("Voice") and titles.has("Medium"),
-			"its cards are the show's: the Episode, and the Voice and the Medium it brings (%s)" % str(titles))
+		_ok(titles.has("Episode") and titles.has("Voice") and titles.has("Format"),
+			"its cards are the show's: the Episode, and the Voice and the Format it brings (%s)" % str(titles))
 		_ok(bool(editor.show_plan()["picture"]), "...and the table is what it is seen in")
 
 
@@ -686,7 +686,7 @@ func _check_home(tag: String, home: Dictionary) -> void:
 	_ok(not m["conductor"], "%s: nothing conducts" % tag)
 	_ok(m["modes"] == 0, "%s: no note's node is left (%d)" % [tag, m["modes"]])
 	_ok(m["procs"] == home["procs"], "%s: no background program left (%d, list %d)" % [tag, m["procs"], home["procs"]])
-	_ok(not _stage_up() and _main._medium == null, "%s: the stage is wiped" % tag)
+	_ok(not _stage_up() and _main._format == null, "%s: the stage is wiped" % tag)
 
 
 func _measure() -> Dictionary:

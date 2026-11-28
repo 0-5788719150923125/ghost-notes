@@ -13,6 +13,8 @@ class_name PropRig
 ## The built thing's node (what a scene places), and the rest of what [method Props.build] handed back.
 var node: Node3D
 var built: Dictionary
+## Whether a hand holds it now, as its scene's pose last said (what the show audit asks of it, [RigSamples]).
+var held := false
 var _works: Array = []           # each {name, node, w, kind, mats, lights}
 var _faces := {}                 # a face's name -> its record ([method Props.build]'s `faces`)
 var _lights: Array = []          # each {name, node, energy}

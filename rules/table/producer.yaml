@@ -88,7 +88,7 @@ prompt:
       THE LOOK is what kind of cards these are, as the brief has them, how this deck is drawn and
       printed - a printing that has never existed - and the table it is shown on. Make it specific
       enough that an illustrator could paint every card in one consistent hand: what the cards
-      picture (their cast) and how it is drawn, the medium and its influences, linework, texture,
+      picture (their cast) and how it is drawn, the format and its influences, linework, texture,
       palette. Then the card back (when the staging's `reversals` is "read", a design that reads the
       same when the card is turned upside down - exactly symmetric under a half turn), how much of the deck
       is printed in metallic foil (`foil`, 0 for matte ink to 1 for
@@ -106,7 +106,7 @@ prompt:
   # balcony", 260998) or how every card was framed painted every card that way.
   - >-
       THE STYLE IS READ WITH EVERY CARD'S OWN DESCRIPTION, so it says how the whole deck is made -
-      the medium, the printing, the hand, the texture, the palette - and never what any one card's
+      the format, the printing, the hand, the texture, the palette - and never what any one card's
       picture is: where the eye or the camera stands, how near it is, how the picture is framed,
       where it takes place, or what anyone in it is doing. Those are each card's own, and a style
       that fixes them paints every card alike. The same holds for each printing's style.

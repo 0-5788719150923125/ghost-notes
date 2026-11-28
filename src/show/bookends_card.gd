@@ -11,7 +11,7 @@ class_name BookendsCard
 ##
 ## The opening is picked here too: what the picture does through the intro ([Openings]: none, out of
 ## focus, the show's name over it), the Director's beside the holds ([method Director.set_opening]).
-## Shown only while the medium in use draws an opening ([method Medium.uses] "opening").
+## Shown only while the format in use draws an opening ([method Format.uses] "opening").
 
 ## The block this card keeps under a document's `ghost:` key.
 const KEY := "bookends"
@@ -66,8 +66,8 @@ func _init(intro_tip := INTRO_TIP, outro_tip := OUTRO_TIP) -> void:
 
 
 func _enter_tree() -> void:
-	if not Director.medium_changed.is_connected(_show_opening):
-		Director.medium_changed.connect(_show_opening)
+	if not Director.format_changed.is_connected(_show_opening):
+		Director.format_changed.connect(_show_opening)
 
 
 func _ready() -> void:
@@ -75,16 +75,16 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if Director.medium_changed.is_connected(_show_opening):
-		Director.medium_changed.disconnect(_show_opening)
+	if Director.format_changed.is_connected(_show_opening):
+		Director.format_changed.disconnect(_show_opening)
 
 
-## The opening picked, and its row shown only while the medium in use draws one.
+## The opening picked, and its row shown only while the format in use draws one.
 func _show_opening() -> void:
 	for i in _opening.item_count:
 		if String(_opening.get_item_metadata(i)) == Director.opening:
 			_opening.select(i)
-	_opening_row.visible = Medium.uses(Director.resolved_medium(), "opening")
+	_opening_row.visible = Format.uses(Director.resolved_format(), "opening")
 
 
 ## The block for a document.

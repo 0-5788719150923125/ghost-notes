@@ -1,14 +1,18 @@
 extends Node
 
-## studio_live_check - the studio as a person works on it while the show stands still ([StudioMedium], [FreeLook]). It holds:
+## studio_live_check - the studio as a person works on it while the show stands still ([StudioFormat], [FreeLook]). It holds:
 ##
 ## - a thing placed while the show is paused stands where it was placed with no play pressed: the camera's place changed in the live
 ##   document moves the camera, the tripod staying (control: before the change, where the studio stands it);
 ## - another version of a make used (a refine's, a version picked in the 3D view) is another choice and stands at once, no restart; the
 ##   ring light is listed on the Environment card (the camera not) and shines at its share there;
 ## - an act that goes on under the words is laid in windows from where it begins to where it ends, its motion made that far;
+## - every change reaches the playing studio as a card hands it, published through [LiveDocument] (the studio works its document out
+##   again only where it was counted changed);
 ## - a paused show looked over: the eye turned by a look holds while paused, frame after frame (control: the show's own eye before);
-## - once the show plays, the eye eases back to the show's own - most of the way within a few seconds, never in one frame.
+## - once the show plays, the eye eases back to the show's own - most of the way within a few seconds, never in one frame;
+## - the flip screen across a stop and a play: built again, its face showing the new picture (never the one let go), its lens
+##   drawing every frame from the stage's world, and the show held until it has drawn, then going on ([ViewReady]).
 ##
 ##   tests/run_boot_probe.sh tests/studio/studio_live_check.gd 120
 
@@ -22,6 +26,11 @@ class HeldFeed extends ShowFeed:
 
 	func show_time() -> float:
 		return at
+
+	var waits := {}
+
+	func wait_for(who: String, on: bool) -> void:
+		waits[who] = on
 
 
 var _fails := 0
@@ -48,19 +57,19 @@ func _run() -> void:
 	stage.size = Vector2i(320, 180)
 	stage.own_world_3d = true
 	add_child(stage)
-	var medium := StudioMedium.new()
+	var format := StudioFormat.new()
 	var feed := HeldFeed.new()
-	medium.mount(stage)
+	format.mount(stage)
 	# (after mounting, which hands it the show's own)
-	medium.feed = feed
+	format.feed = feed
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.words = [{"text": "Hello.", "t0": 1.0, "t1": 1.4, "sentence": 0, "emph": 0, "speaker": ""}]
-	subs.document = {"source": "Hello.", "title": "Live", "medium": {"makes": makes}}
+	subs.document = {"source": "Hello.", "title": "Live", "format": {"makes": makes}}
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	# stood, paused at one moment
-	await _frames(medium, 240, func() -> bool: return not medium._set.is_empty())
-	var rigs: Dictionary = medium._set.get("rigs", {})
+	await _frames(format, 240, func() -> bool: return not format._set.is_empty())
+	var rigs: Dictionary = format._set.get("rigs", {})
 	_ok(rigs.has("camera") and rigs.has("tripod"), "the studio stands, paused")
 	if not rigs.has("camera"):
 		_end()
@@ -68,9 +77,9 @@ func _run() -> void:
 	var cam_was: Vector3 = (rigs["camera"] as PropRig).node.position
 	var tri_was: Vector3 = (rigs["tripod"] as PropRig).node.position
 	# the camera placed in the live document while paused: no play pressed
-	(subs.document["medium"] as Dictionary)["places"] = {"camera": {"y": -4.0}}
-	await _frames(medium, 240, func() -> bool: return medium._set.get("rigs", {}).has("camera") and not ((medium._set["rigs"] as Dictionary)["camera"] as PropRig).node.position.is_equal_approx(cam_was))
-	var now: Dictionary = medium._set.get("rigs", {})
+	LiveDocument.publish(subs, "format", {"places": {"camera": {"y": -4.0}}})
+	await _frames(format, 240, func() -> bool: return format._set.get("rigs", {}).has("camera") and not ((format._set["rigs"] as Dictionary)["camera"] as PropRig).node.position.is_equal_approx(cam_was))
+	var now: Dictionary = format._set.get("rigs", {})
 	_ok(now.has("camera") and is_equal_approx(snappedf(((now["camera"] as PropRig).node.position - cam_was).y, 0.001), -0.04)
 		and ((now["tripod"] as PropRig).node.position).is_equal_approx(tri_was), "a thing placed while paused stands there with no play pressed, alone (control: where it stood before)")
 	# another version of the camera used: stood at once, no restart
@@ -81,13 +90,15 @@ func _run() -> void:
 	var why: Array = []
 	var vi := ThingLibrary.add_version(cam_name, bigger, e["materials"], "bigger", "the gate", why)
 	ThingLibrary.use_version(cam_name, vi)
-	var box_was := StudioScene.box_of(((medium._set["rigs"] as Dictionary)["camera"] as PropRig).node).size
-	((subs.document["medium"] as Dictionary)["makes"] as Dictionary)["camera"] = PropMakes.chosen({"kept": cam_name})
-	await _frames(medium, 240, func() -> bool: return medium._set.get("rigs", {}).has("camera") and not StudioScene.box_of(((medium._set["rigs"] as Dictionary)["camera"] as PropRig).node).size.is_equal_approx(box_was))
-	var box_now := StudioScene.box_of(((medium._set["rigs"] as Dictionary)["camera"] as PropRig).node).size
+	var box_was := StudioScene.box_of(((format._set["rigs"] as Dictionary)["camera"] as PropRig).node).size
+	var chosen: Dictionary = ((subs.document["format"] as Dictionary)["makes"] as Dictionary).duplicate(true)
+	chosen["camera"] = PropMakes.chosen({"kept": cam_name})
+	LiveDocument.publish(subs, "format", {"makes": chosen})
+	await _frames(format, 240, func() -> bool: return format._set.get("rigs", {}).has("camera") and not StudioScene.box_of(((format._set["rigs"] as Dictionary)["camera"] as PropRig).node).size.is_equal_approx(box_was))
+	var box_now := StudioScene.box_of(((format._set["rigs"] as Dictionary)["camera"] as PropRig).node).size
 	_ok(vi >= 0 and box_now.length() > box_was.length() * 1.2, "another version of a make used stands at once, no restart (%s, was %s)" % [str(box_now), str(box_was)])
 	# a choice carries the version used: another version used is another choice
-	var card := StudioFormat.for_note({})
+	var card := StudioRows.for_note({})
 	card.choose("camera", {"kept": cam_name})
 	card.choose("ring_light", makes["ring_light"])
 	var v0 := String(card.make_of("camera").get("v", ""))
@@ -104,45 +115,66 @@ func _run() -> void:
 	_ok(lit_keys.has("ring_light") and not lit_keys.has("camera"), "the ring light is on the Environment card, the camera not (%s)" % str(lit_keys))
 	card.free()
 	# the Environment card's share of the ring light's light
-	var ring: PropRig = (medium._set["rigs"] as Dictionary).get("ring_light")
+	var ring: PropRig = (format._set["rigs"] as Dictionary).get("ring_light")
 	var full := _energy(ring)
-	subs.document["environment"] = {"lights": {"ring_light": 0.25}}
-	await _frames(medium, 5, func() -> bool: return false)
-	var dim := _energy((medium._set["rigs"] as Dictionary).get("ring_light"))
+	LiveDocument.publish_block(subs, "environment", {"lights": {"ring_light": 0.25}})
+	await _frames(format, 5, func() -> bool: return false)
+	var dim := _energy((format._set["rigs"] as Dictionary).get("ring_light"))
 	_ok(full > 0.0 and is_equal_approx(snappedf(dim / full, 0.01), 0.25), "the ring light shines at its share on the Environment card (%.2f of %.2f)" % [dim, full])
 	# an act that goes on under the words: its windows laid from where it begins, none past where it ends, made as far as that
 	var said := "Hello there.\n<!-- rub: fur, left hand -->\n" + "and on and on we go together ".repeat(12) + "\n<!-- /rub -->\nGoodbye now."
 	subs.words = StudioScript.rehearsal(StudioScript.parse(said))
-	subs.document["source"] = said
-	await _frames(medium, 600, func() -> bool: return medium._made.size() == 1 and medium._made[0] != null and medium._keys[0] != null)
-	var placed: Array = medium._sounds._placed
-	var t0 := medium._t0[0]
-	var t1 := medium._t1[0]
+	var with_said: Dictionary = subs.document.duplicate()
+	with_said["source"] = said
+	subs.document = with_said
+	await _frames(format, 600, func() -> bool: return format._made.size() == 1 and format._made[0] != null and format._keys[0] != null)
+	var placed: Array = format._sounds._placed
+	var t0 := format._t0[0]
+	var t1 := format._t1[0]
 	var last_w: float = placed.reduce(func(m: float, p: Dictionary) -> float: return maxf(m, float(p["t0"])), -1.0)
 	_ok(t0 < INF and t1 < INF and t1 - t0 > 20.0 and placed.size() >= 3 and is_equal_approx(float((placed[0] as Dictionary)["t0"]), t0)
-		and last_w <= t1 + StudioSounds.RELEASE and float((medium._made[0] as Dictionary)["secs"]) >= t1 - t0,
+		and last_w <= t1 + StudioSounds.RELEASE and float((format._made[0] as Dictionary)["secs"]) >= t1 - t0,
 		"an act under the words is laid in windows from where it begins (%.1f s) to where it ends (%.1f s), made that far (%d windows)" % [t0, t1, placed.size()])
 	# looked over while paused: held
-	await _frames(medium, 3, func() -> bool: return false)
-	var own: Transform3D = medium._cam.transform
-	medium.look_by(0.6, 0.2, 1.5)
-	await _frames(medium, 3, func() -> bool: return false)
-	var turned: Transform3D = medium._cam.transform
-	var t_was := medium._now
-	await _frames(medium, 30, func() -> bool: return false)
-	var drift := medium._cam.transform.origin.distance_to(turned.origin)
+	await _frames(format, 3, func() -> bool: return false)
+	var own: Transform3D = format._cam.transform
+	format.look_by(0.6, 0.2, 1.5)
+	await _frames(format, 3, func() -> bool: return false)
+	var turned: Transform3D = format._cam.transform
+	var t_was := format._now
+	await _frames(format, 30, func() -> bool: return false)
+	var drift := format._cam.transform.origin.distance_to(turned.origin)
 	_ok(turned.origin.distance_to(own.origin) > 0.1 and drift < 0.003,
-		"a paused show looked over: the eye turned holds while paused (%.3f m from the show's own; it drifts %.4f m, its clock %.3f s)" % [turned.origin.distance_to(own.origin), drift, medium._now - t_was])
+		"a paused show looked over: the eye turned holds while paused (%.3f m from the show's own; it drifts %.4f m, its clock %.3f s)" % [turned.origin.distance_to(own.origin), drift, format._now - t_was])
 	# played: eased back, never in a frame
 	feed.held = false
-	medium.advance(null, 0.05, 1.0)
-	var first_step := medium._cam.transform.origin.distance_to(turned.origin)
+	format.advance(null, 0.05, 1.0)
+	var first_step := format._cam.transform.origin.distance_to(turned.origin)
 	for i in 80:
-		medium.advance(null, 0.05, 1.0)
-	var left := medium._cam.transform.origin.distance_to(own.origin)
+		format.advance(null, 0.05, 1.0)
+	var left := format._cam.transform.origin.distance_to(own.origin)
 	_ok(first_step < turned.origin.distance_to(own.origin) * 0.2 and left < turned.origin.distance_to(own.origin) * 0.05,
 		"once it plays the eye eases back: %.3f m in its first frame, %.3f m left after four seconds" % [first_step, left])
-	medium.release()
+	# the flip screen across a stop and a play: built again, its face showing the new picture, its lens drawing every frame from
+	# the stage's own world, and the show held until it has drawn ([ViewReady])
+	var face := ((format._set["rigs"] as Dictionary)["camera"] as PropRig).face("screen")
+	var was_tex: Texture2D = format._screen.texture() if format._screen != null else null
+	_ok(face != null and was_tex != null and (face.material_override as StandardMaterial3D).albedo_texture == was_tex,
+		"the camera's screen shows the flip screen's picture")
+	format.release()
+	format.bind_captions(subs)
+	feed.waits = {}
+	format.advance(null, 0.0, 1.0)
+	var tex: Texture2D = format._screen.texture() if format._screen != null else null
+	_ok(tex != null and tex != was_tex and face != null and (face.material_override as StandardMaterial3D).albedo_texture == tex,
+		"after a stop the screen is built again and its face shows the new picture, never the one let go")
+	_ok(format._screen != null and format._screen._see.render_target_update_mode == SubViewport.UPDATE_ALWAYS
+		and format._screen._see.world_3d == stage.find_world_3d(), "...its lens drawing every frame from the stage's own world")
+	_ok(bool(feed.waits.get("the flip screen", false)), "the show is held until the screen bound again has drawn")
+	for i in 6:
+		await get_tree().process_frame
+	_ok(not bool(feed.waits.get("the flip screen", true)), "...and goes on once it has drawn")
+	format.release()
 	_end()
 
 
@@ -156,10 +188,10 @@ func _energy(rig: PropRig) -> float:
 	return out
 
 
-## Up to [param n] frames of the medium advanced with no time passing (paused), until [param done] says so.
-func _frames(medium: StudioMedium, n: int, done: Callable) -> void:
+## Up to [param n] frames of the format advanced with no time passing (paused), until [param done] says so.
+func _frames(format: StudioFormat, n: int, done: Callable) -> void:
 	for i in n:
-		medium.advance(null, 0.0, 1.0)
+		format.advance(null, 0.0, 1.0)
 		if done.call():
 			return
 		await get_tree().process_frame

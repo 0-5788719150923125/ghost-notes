@@ -14,12 +14,12 @@ extends Node
 ## - The control: the same table and words with two cards drawn from a deck stands a deck, keeps the cards' room clear and moves the
 ##   thing written in the middle off it.
 ##
-## A boot probe (the medium reaches the Director); no GPU - what is checked is where things are, never pixels.
+## A boot probe (the format reaches the Director); no GPU - what is checked is where things are, never pixels.
 
 const DIR := "user://table_cardless_check"
 const LIVE := preload("res://tests/table/table_work_live_check.gd")
 
-var medium: TableMedium
+var format: TableFormat
 var subs: Subtitles
 var _fails := 0
 
@@ -41,13 +41,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	medium = Medium.make("table") as TableMedium
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	format = Format.make("table") as TableFormat
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	_bare()
 	_control()
 	print("table_cardless_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -91,29 +91,29 @@ func _build(bare: bool) -> void:
 	var doc := {"show": "table-cardless-check", "seed": 5, "dir": DIR, "plan": plan, "cards": cards, "deck_n": 0 if bare else 12}
 	subs.words = load("res://tests/table/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Bare Check", "table": doc}
-	medium._key = ""
-	medium._ensure_doc()
-	medium._follow.extend(subs.words)
-	medium._sched = medium._follow.place(medium._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableMedium.LEAD, TableMedium.TAIL)
-	medium._work.schedule(medium._sched, medium._plan.parse, medium._follow.said0, medium._follow.said1, medium._est, 0.0)
+	format._key = ""
+	format._ensure_doc()
+	format._follow.extend(subs.words)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 
 
 func _posed(t: float) -> void:
-	medium._now = t
-	medium._pose(t)
-	medium._work.tick(t)
-	medium._tick_air(t)
+	format._now = t
+	format._pose(t)
+	format._work.tick(t)
+	format._tick_air(t)
 
 
 func _run_of(name: String) -> Dictionary:
-	for r in medium._work.runs:
-		if String((medium._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]) == name:
+	for r in format._work.runs:
+		if String((format._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]) == name:
 			return r
 	return {}
 
 
 func _action_t0(kind: String, card := 0) -> float:
-	for e in medium._sched:
+	for e in format._sched:
 		var a: Dictionary = (e as Dictionary)["a"]
 		if String(a["kind"]) == kind and (card == 0 or int(a.get("card", 0)) == card):
 			return float((e as Dictionary)["t0"])
@@ -122,7 +122,7 @@ func _action_t0(kind: String, card := 0) -> float:
 
 ## Where the thing called [param name] stands on the table (meters, x z), or none.
 func _stood(name: String) -> Variant:
-	for th in medium._things_part.on_table:
+	for th in format._things_part.on_table:
 		if String((th as Dictionary)["name"]) == name:
 			var n: Node3D = (th as Dictionary)["node"]
 			return Vector2(n.position.x, n.position.z)
@@ -131,15 +131,15 @@ func _stood(name: String) -> Variant:
 
 func _bare() -> void:
 	_build(true)
-	_ok(medium._plan.cards_from == "none" and medium._plan.deck_n == 0, "it comes from nowhere and holds no deck (%s, %d)" % [medium._plan.cards_from, medium._plan.deck_n])
-	_ok((medium._deck as Array).is_empty() and (medium._cards as Array).is_empty() and medium._box_part.stood.is_empty(),
-		"no deck, card or box stands: %d, %d, %s" % [(medium._deck as Array).size(), (medium._cards as Array).size(), str(medium._box_part.stood.keys())])
-	_ok(medium._things_part.off_limits().is_empty() and not medium._things_part.shuffle_rect().has_area(), "no room is kept clear for cards")
-	_ok(not medium._things_part.blueprint().has("deck"), "its blueprint draws no deck")
+	_ok(format._plan.cards_from == "none" and format._plan.deck_n == 0, "it comes from nowhere and holds no deck (%s, %d)" % [format._plan.cards_from, format._plan.deck_n])
+	_ok((format._deck as Array).is_empty() and (format._cards as Array).is_empty() and format._box_part.stood.is_empty(),
+		"no deck, card or box stands: %d, %d, %s" % [(format._deck as Array).size(), (format._cards as Array).size(), str(format._box_part.stood.keys())])
+	_ok(format._things_part.off_limits().is_empty() and not format._things_part.shuffle_rect().has_area(), "no room is kept clear for cards")
+	_ok(not format._things_part.blueprint().has("deck"), "its blueprint draws no deck")
 	var mask: Variant = _stood("the mask")
 	var written := Tables.ORIGIN + Vector2(0.0, -0.06)
 	_ok(mask is Vector2 and (mask as Vector2).distance_to(written) < 0.005, "the thing written in the middle stands there: %s (written %s)" % [str(mask), str(written)])
-	var w = medium._work
+	var w = format._work
 	_ok((w.acts as Array).size() == 4 and (w.notes as PackedStringArray).is_empty(), "every act is kept by its beat: %d, said against them: %s" % [(w.acts as Array).size(), "; ".join(w.notes)])
 	_ok((w.runs as Array).size() == 4, "every act is scheduled: %d" % (w.runs as Array).size())
 	var fetch := _run_of("fetch-jar")
@@ -148,7 +148,7 @@ func _bare() -> void:
 	_ok(not fetch.is_empty() and float(fetch["t0"]) >= _action_t0("work", 1) and float(fetch["t0"]) < INF, "beat 1's work begins after its `work 1`: %s, the mark %s" % [fetch.get("t0"), _action_t0("work", 1)])
 	_ok(not close.is_empty() and float(close["t0"]) >= _action_t0("spread"), "the close's work begins after the spread")
 	var cue_si := -1
-	for c in medium._plan.parse.get("cues", []):
+	for c in format._plan.parse.get("cues", []):
 		if String((c as Dictionary)["name"]) == "grind":
 			cue_si = int((c as Dictionary)["si"])
 	_ok(cue_si >= 0 and not grind.is_empty() and absf(float(grind["t0"]) - float((subs.words[cue_si] as Dictionary)["t0"])) < 0.05,
@@ -159,10 +159,10 @@ func _bare() -> void:
 	var t := 0.0
 	while t < end:
 		_posed(t)
-		for m in medium._cards:
+		for m in format._cards:
 			if (m as MeshInstance3D).visible:
 				shown += 1
-		if medium._page != null and (medium._page as Node3D).visible:
+		if format._page != null and (format._page as Node3D).visible:
 			shown += 1
 		t += 1.7
 	_ok(shown == 0, "played through to %.0f s, nothing of a card's is shown (%d)" % [end, shown])
@@ -170,9 +170,9 @@ func _bare() -> void:
 
 func _control() -> void:
 	_build(false)
-	_ok(medium._plan.cards_from == "deck" and (medium._deck as Array).size() == 12 and (medium._cards as Array).size() == 2,
-		"the control: two cards from a deck stand a deck of 12 and their cards (%s, %d, %d)" % [medium._plan.cards_from, (medium._deck as Array).size(), (medium._cards as Array).size()])
-	_ok(not medium._things_part.off_limits().is_empty(), "the control: a deck's table keeps its cards' room clear")
+	_ok(format._plan.cards_from == "deck" and (format._deck as Array).size() == 12 and (format._cards as Array).size() == 2,
+		"the control: two cards from a deck stand a deck of 12 and their cards (%s, %d, %d)" % [format._plan.cards_from, (format._deck as Array).size(), (format._cards as Array).size()])
+	_ok(not format._things_part.off_limits().is_empty(), "the control: a deck's table keeps its cards' room clear")
 	var mask: Variant = _stood("the mask")
 	var written := Tables.ORIGIN + Vector2(0.0, -0.06)
 	_ok(mask == null or (mask as Vector2).distance_to(written) > 0.01, "the control: the thing written in the cards' room is moved off it or left off: %s" % str(mask))

@@ -2,7 +2,7 @@ extends RefCounted
 class_name TablePlan
 
 ## TablePlan - what an episode decides when it is loaded: everything the table reads to show it, and
-## nothing that changes while it plays. A part of [TableMedium].
+## nothing that changes while it plays. A part of [TableFormat].
 ##
 ## It holds the episode as the panel handed it over and its reading parsed, the look, the seed, how the
 ## cards come and are shown, where the camera, lamp, deck and every card's place are, and the small
@@ -11,11 +11,11 @@ class_name TablePlan
 ## A function of the episode ([method make]): the panel's document, the set dresser's table as its file
 ## said when the episode loaded, and the show's intro hold. Every draw comes from the episode's seed in
 ## one fixed order, so the order of the statements in [method make] is part of the show (a salt keeps its
-## `tarot-` name: renaming one re-rolls every episode already made). The medium builds its nodes from the
-## plan and decides nothing of its own ([method TableMedium._build_episode]); what changes as the show
-## plays (the deck's place now, the box, a search, the built meshes) stays with the medium.
+## `tarot-` name: renaming one re-rolls every episode already made). The format builds its nodes from the
+## plan and decides nothing of its own ([method TableFormat._build_episode]); what changes as the show
+## plays (the deck's place now, the box, a search, the built meshes) stays with the format.
 ## tests/table/table_plan_check.gd holds both. A part that only poses can be handed a plan instead of the
-## medium (next/structure.md, step 7).
+## format (next/structure.md, step 7).
 
 var pay: Dictionary = {}           # the episode, as the panel handed it over (TableEpisode.document)
 var parse: Dictionary = {}
@@ -55,7 +55,7 @@ var wash_from := 0.0               # ...when (into the shuffle) it begins - befo
 var wash_until := 0.0              # ...and when it would end, past the jumper reckoned
 
 
-## The plan of an episode: [param document] as the panel hands it to the medium (`table`, `source`,
+## The plan of an episode: [param document] as the panel hands it to the format (`table`, `source`,
 ## `start_words`, `start_index`), [param table_json] the set dresser's `table.json` as read (null when
 ## there is none yet: the look's candles) and [param intro_hold] the show's. Decided in one fixed
 ## order: changing it changes every episode already made.
@@ -149,7 +149,7 @@ static func table_of(table_json: Variant, look: Dictionary, seed: int) -> Dictio
 ## was shuffled from (`deck_n`, [method TableProducer._make_draw]; for an older episode, the deck its
 ## brief lists, [method EpisodeCard._table_doc]), else the deck the producer chose, else a box's drawn
 ## and left-in cards - never fewer than the cards drawn. An episode that says none of these holds
-## [constant TableMedium.DECK_FALLBACK]. A show that draws no cards ([method CardTable.cardless]) has no deck.
+## [constant TableFormat.DECK_FALLBACK]. A show that draws no cards ([method CardTable.cardless]) has no deck.
 static func deck_count(pay: Dictionary) -> int:
 	var drawn: int = (pay.get("cards", []) as Array).size() if pay.get("cards") is Array else 0
 	var n := int(pay.get("deck_n", 0))
@@ -160,7 +160,7 @@ static func deck_count(pay: Dictionary) -> int:
 		n = (plan["deck"] as Array).size()
 	if n <= 0 and pay.get("left") is Array and not (pay["left"] as Array).is_empty():
 		n = drawn + (pay["left"] as Array).size()
-	return maxi(n if n > 0 else TableMedium.DECK_FALLBACK, maxi(drawn, 1))
+	return maxi(n if n > 0 else TableFormat.DECK_FALLBACK, maxi(drawn, 1))
 
 
 ## Each spoken word's time along the reading as a voice would say it - the past a mid-way start
@@ -169,7 +169,7 @@ func estimated_times(n: int) -> PackedFloat32Array:
 	var rests := {}
 	for a in parse.get("actions", []):
 		var k := int((a as Dictionary)["after"])
-		rests[k] = float(rests.get(k, 0.0)) + float((a as Dictionary)["dur"]) + TableMedium.LEAD + TableMedium.TAIL
+		rests[k] = float(rests.get(k, 0.0)) + float((a as Dictionary)["dur"]) + TableFormat.LEAD + TableFormat.TAIL
 	# ...and its silences: unheard words a silence off
 	for q in parse.get("quiets", []):
 		var k := int((q as Dictionary)["si"])
@@ -280,7 +280,7 @@ const WORK_AHEAD := 0.06
 const WORK_CLEAR := [0.1, 0.075, 0.05, 0.0]
 
 
-## The deck put aside ([constant TableMedium.DECK_CROWD]): the first card of the spread that would lie
+## The deck put aside ([constant TableFormat.DECK_CROWD]): the first card of the spread that would lie
 ## that near the deck, and the spot further out - in the frame, on [param top], as far from the spread
 ## as it can be, by the least slide - the deck is moved to before that card is drawn. None when nothing
 ## crowds it, the die says it stays, the cards come from a box, or there is nowhere better; the first
@@ -299,12 +299,12 @@ func put_aside(top: Dictionary) -> void:
 	var keep := TablePositions.deck_keep(deck_base)
 	var crowd := -1
 	for i in feet.size():
-		if float(gap.call(keep, feet[i])) < TableMedium.DECK_CROWD:
+		if float(gap.call(keep, feet[i])) < TableFormat.DECK_CROWD:
 			crowd = i
 			break
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed_value, "tarot-deck-aside"])
-	if crowd < 0 or rng.randf() >= TableMedium.DECK_ASIDE:
+	if crowd < 0 or rng.randf() >= TableFormat.DECK_ASIDE:
 		return
 	var lay := CardTable.layout_of(seed_value)
 	var side := signf(deck_base.x)
@@ -322,7 +322,7 @@ func put_aside(top: Dictionary) -> void:
 			for f in feet:
 				near = minf(near, float(gap.call(r, f)))
 			# room enough wins; past it, the shorter slide
-			var score := minf(near, TableMedium.DECK_CROWD + 0.03) - at.distance_to(deck_base) * 0.1
+			var score := minf(near, TableFormat.DECK_CROWD + 0.03) - at.distance_to(deck_base) * 0.1
 			if near > float(gap.call(keep, feet[crowd])) + 0.02 and score > best:
 				best = score
 				deck_far = at
@@ -335,9 +335,9 @@ func put_aside(top: Dictionary) -> void:
 
 
 ## A jumper's wash, held back for it: an episode whose first card is a jumper washes the deck into it
-## now and then ([constant TableMedium.JUMPER_WASH], its own die) - its one wash begins
-## [constant TableMedium.JUMPER_WASH_LEAD] before the jumper is reckoned to come (the script's words at
-## the follower's steady pace, [method estimated_times]) and runs [constant TableMedium.JUMPER_WASH_SLACK]
+## now and then ([constant TableFormat.JUMPER_WASH], its own die) - its one wash begins
+## [constant TableFormat.JUMPER_WASH_LEAD] before the jumper is reckoned to come (the script's words at
+## the follower's steady pace, [method estimated_times]) and runs [constant TableFormat.JUMPER_WASH_SLACK]
 ## past it, so the jumper comes while it mixes whatever the voice's real pace.
 func hold_wash() -> void:
 	wash_held = false
@@ -353,11 +353,11 @@ func hold_wash() -> void:
 	rng.seed = hash([seed_value, "jumper-wash"])
 	var spoken: PackedStringArray = parse.get("spoken", PackedStringArray())
 	var k := mini(int(first["after"]), spoken.size())
-	if rng.randf() >= TableMedium.JUMPER_WASH or k <= 0:
+	if rng.randf() >= TableFormat.JUMPER_WASH or k <= 0:
 		return
 	# the shuffle starts its lead before the first word; the jumper a beat after the intro's last
 	var est := estimated_times(spoken.size())
-	var at := est[k - 1] + 0.4 + TableMedium.LEAD - (est[0] - TableActions.SHUFFLE_LEAD - TableMedium.TAIL)
+	var at := est[k - 1] + 0.4 + TableFormat.LEAD - (est[0] - TableActions.SHUFFLE_LEAD - TableFormat.TAIL)
 	wash_held = true
-	wash_from = at - TableMedium.JUMPER_WASH_LEAD
-	wash_until = at + TableMedium.JUMPER_WASH_SLACK
+	wash_from = at - TableFormat.JUMPER_WASH_LEAD
+	wash_until = at + TableFormat.JUMPER_WASH_SLACK

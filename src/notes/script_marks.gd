@@ -19,7 +19,7 @@ class_name ScriptMarks
 ## out before any agent sees the brief ([method TablePrompts.brief]), and a hesitation, a delivery or a stressed word
 ## stands in a line the brief gives the host word for word (rules/table/reader.yaml, `spoken`). The marks of a page or
 ## a tablet (pictures, scene lines, web pages) and the inline pronunciation are not offered: the table is the only
-## medium there, and a reader's passage keeps no bracket but a word said a way's ([method TableProducer.clean_spoken]).
+## format there, and a reader's passage keeps no bracket but a word said a way's ([method TableProducer.clean_spoken]).
 
 ## Fields of an entry:
 ##   label    the palette button

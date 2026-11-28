@@ -80,8 +80,8 @@ func _run() -> void:
 		timed += took
 		var ph: TablePhysics = null
 		var pv: TablePreview = tools._preview
-		if pv != null and pv._medium != null and is_instance_valid(pv._medium) and pv._medium._work != null:
-			ph = pv._medium._work.physics
+		if pv != null and pv._format != null and is_instance_valid(pv._format) and pv._format._work != null:
+			ph = pv._format._work.physics
 		var names := PackedStringArray()
 		for a in (c.get("args", {}) as Dictionary).get("acts", []):
 			names.append(String((a as Dictionary).get("name", "")))

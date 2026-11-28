@@ -11,7 +11,7 @@ class_name DispatchSpectrum
 ## across the band, the very pops [DispatchSounds] plays; Io-A's surf as swells - and a voice that comes in on the receiver
 ## as a station: its carrier a line down the middle, keyed up a beat before the first word and down after the last, and the
 ## voice's own spectrum mirrored either side of it, read off the heard audio's bands ([AudioFeatures], handed to the
-## medium's `advance`) only while that voice is speaking. So the room's own voice, the keys and a phone never reach it.
+## format's `advance`) only while that voice is speaking. So the room's own voice, the keys and a phone never reach it.
 ##
 ## A row is a pure function of its moment and what it is handed ([method row_at]). The waterfall keeps the rows it has made
 ## ([method tick]), and the bands each row heard a voice through; where the show jumps (a scrub, a reading begun mid-way, its
@@ -94,8 +94,8 @@ func _init() -> void:
 	trace.resize(COLS)
 
 
-## The rows due by show time [param t] made and laid in, from what the receiver is open on ([param open], the medium's
-## stretches, [method DispatchMedium._build_receiver]), the heard audio's [param bands] and the grid's [param power]: true
+## The rows due by show time [param t] made and laid in, from what the receiver is open on ([param open], the format's
+## stretches, [method DispatchFormat._build_receiver]), the heard audio's [param bands] and the grid's [param power]: true
 ## when anything changed. A jump back, or on by more than the waterfall holds, starts it empty.
 func tick(t: float, open: Array, bands: PackedFloat32Array, power: float) -> bool:
 	var changed := _land()

@@ -30,7 +30,7 @@ godot --headless --path . -- --provision mathlib # Lean and Mathlib, for a table
   - Not on Windows on ARM: onnxruntime publishes no CUDA build for Windows on ARM.
 - **Download environment**, ~140 MB - yt-dlp, for importing a clip straight from a URL, with Deno to answer YouTube's download challenges (without one, imports crawl at YouTube's punitive throttle). Built the first time you paste a URL into the notes list's field.
   - Not on Windows on ARM: yt-dlp's brotli dependency has no Windows-on-ARM build.
-- **Page-capture environment**, ~150 MB, and Chromium ~170 MB - Playwright and its Chromium, for the tablet medium's REAL pages: a url the chapter writes nothing under is captured from the web once, as a picture. Built the first time you press Capture on one.
+- **Page-capture environment**, ~150 MB, and Chromium ~170 MB - Playwright and its Chromium, for the tablet format's REAL pages: a url the chapter writes nothing under is captured from the web once, as a picture. Built the first time you press Capture on one.
 - **Body/face-tracking environment**, ~520 MB - MediaPipe and its two models, for the Masking clown effect's 478-point face landmarks and the umbra effect's person silhouette and 33 body landmarks. ONE environment for both. Built the first time a clown or umbra layer plays.
   - Not on Intel Macs: mediapipe publishes no build for Intel Macs.
   - Not on Windows on ARM: opencv-contrib-python has no Windows-on-ARM build.

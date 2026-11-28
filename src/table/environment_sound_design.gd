@@ -1,4 +1,4 @@
-extends RefCounted
+extends DesignChat
 class_name EnvironmentSoundDesign
 
 ## EnvironmentSoundDesign - one sound round a scene refined with a designer (next/environment.md, "Refining a sound"): the
@@ -12,24 +12,10 @@ class_name EnvironmentSoundDesign
 ## never set stays drawn by the element's number. One design a folder ([method at]), live across a panel built again: the section
 ## binds the element it stands for each time it lists it ([member element_of], [member heard_by], [member put]).
 
-## Something to show: a turn begun or ended, the designer at work, a version made.
-signal changed
-
 ## The rate a sound is heard at for its numbers, and how much of its start is passed over (its fade in, [constant Soundscape.FADE]).
 const RATE := 44100
 const FADED := 2.0
 
-## The folder its conversation and versions are kept in.
-var dir := ""
-## The note's title, for what the designer is told.
-var title := ""
-var chat: WriterChat
-## The element's properties as the designer works on them, as text.
-var draft := ""
-## What the last turn went wrong with, "" for nothing.
-var error := ""
-## What the designer is doing now, as a line ("" between turns).
-var doing := ""
 ## What the draft measured when last heard ([SoundMeasure]).
 var heard := {}
 
@@ -39,9 +25,6 @@ var element_of: Callable
 var heard_by: Callable
 ## An element put in its place: `func(el: Dictionary) -> String`, "" done, else why not.
 var put: Callable
-
-var _from := {}                   # the element as it stood when the turn began
-var _working := false
 
 static var _live := {}            # folder -> its design
 
@@ -60,24 +43,11 @@ static func at(folder: String) -> EnvironmentSoundDesign:
 
 
 func _init(folder: String) -> void:
-	dir = folder
-	chat = WriterChat.at(folder)
-	chat.rules = "sound/environment"
-	chat.read_text = _read
-	chat.apply = func(at: int, gone: int, s: String) -> void: draft = draft.substr(0, at) + s + draft.substr(at + gone)
-	chat.about = about
-	chat.toolset = func(t: TextTools) -> Object:
+	_bind(folder, "sound/environment", func(t: TextTools) -> Object:
 		var tools := EnvironmentSoundTools.new()
 		tools.text = t
 		tools.hear = hear
-		return tools
-	chat.changed.connect(_on_chat)
-	_working = chat.busy()
-
-
-## Whether a turn is under way.
-func busy() -> bool:
-	return chat.busy() or _working
+		return tools)
 
 
 ## The element as it stands, {} where nobody holds it.
@@ -93,21 +63,6 @@ func _read() -> String:
 	_from = now.duplicate(true)
 	draft = text_of(now) if not now.is_empty() else ""
 	return draft
-
-
-func _on_chat() -> void:
-	if chat.busy():
-		_working = true
-		var a := chat.activity()
-		doing = a if not a.is_empty() else "the designer is at work"
-		changed.emit()
-		return
-	if not _working:
-		return
-	_working = false
-	doing = ""
-	_land()
-	changed.emit()
 
 
 ## The turn that ended landed: its draft, where it changed the element, kept as a version and put in the element's place.

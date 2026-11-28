@@ -73,7 +73,7 @@ func _ready() -> void:
 	_ed = ReadingPanel.new()
 	_ed._build_panel()
 	# the words Test reads are the plain reading's: a format's walk (a Letter's, a desk's) taken from the Director's
-	# last medium in the author's settings must not choose them
+	# last format in the author's settings must not choose them
 	_ed.walk = TextWalk.new()
 	if _ed._doc != null:
 		_ed._doc._sync = false

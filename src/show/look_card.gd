@@ -4,7 +4,7 @@ class_name LookCard
 ## LookCard - the Look: a post-process over the whole picture, one row per filter in [constant
 ## Filters.REGISTRY] (next/notes.md; one card per section, in every panel that has it).
 ##
-## It is the Director's, like the medium, so a look set here is the look of every session: a reading, a
+## It is the Director's, like the format, so a look set here is the look of every session: a reading, a
 ## song in Auto mode and an export render (a second process against the same settings
 ## file).
 ##
@@ -204,7 +204,7 @@ func refresh() -> void:
 	_filter_summary.text = text
 	_filter_summary.tooltip_text = ("Applied to the WHOLE picture, in this order, after "
 		+ "every scene has drawn - and to nothing above it, so the subtitles stay clean. "
-		+ "It is a Director setting like Medium, so it is also the look of a song in Auto "
+		+ "It is a Director setting like Format, so it is also the look of a song in Auto "
 		+ "mode and of an export render.\n\nOn now: " + text)
 
 

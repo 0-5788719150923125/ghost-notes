@@ -2,7 +2,7 @@ extends Node
 
 ## Stage clicks select table objects only while the episode's timeline is already open.
 ## A click outside the voice lab during playback never opens or reopens it; the transport's timeline button does.
-## A named pickable medium supplies the hit without a renderer, and every episode file belongs to this gate.
+## A named pickable format supplies the hit without a renderer, and every episode file belongs to this gate.
 ##
 ##   tests/run_boot_probe.sh tests/table_show/episode_click_check.gd 120
 
@@ -10,7 +10,7 @@ const ROOT := "user://episode_click_check"
 var _fails := 0
 
 
-class Pickable extends Medium:
+class Pickable extends Format:
 	var hit := {"thing": "cup", "part": "bowl"}
 	var picks := 0
 
@@ -47,11 +47,11 @@ func _run() -> void:
 	for step in ["say:intro", "say:1", "say:close"]:
 		ep.write_text(step, "A few words.")
 	TableProducer.new(ep, {})._make_script()
-	var medium := Pickable.new()
-	add_child(medium)
-	var was_medium := Director._medium
+	var format := Pickable.new()
+	add_child(format)
+	var was_format := Director._format
 	var was_frame := Director.frame_rect
-	Director._medium = medium
+	Director._format = format
 	Director.frame_rect = Rect2(0, 0, 640, 360)
 	Spectrum.conduct(self, {"playing": func() -> bool: return true})
 	var bar := Transport.new()
@@ -69,9 +69,9 @@ func _run() -> void:
 	show._unhandled_input(_click())
 	_ok(show._dock == null, "an outside click escaping the voice lab during playback does not open the timeline")
 	show.close_dock()
-	var before := medium.picks
+	var before := format.picks
 	show._unhandled_input(_click())
-	_ok(show._dock == null and medium.picks == before, "with the timeline closed, stage clicks do not start object inspection")
+	_ok(show._dock == null and format.picks == before, "with the timeline closed, stage clicks do not start object inspection")
 	show.close_dock()
 	_ok(not show.pick_thing("cup", "bowl").is_empty() and show._dock == null,
 		"a direct object-selection request also leaves a closed timeline closed")
@@ -93,10 +93,10 @@ func _run() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	Spectrum.release_conductor(self)
-	Director._medium = was_medium
+	Director._format = was_format
 	Director.frame_rect = was_frame
 	bar.free()
-	medium.free()
+	format.free()
 	ed._panel.free()
 	ed.free()
 	TableEpisode.root = was_root

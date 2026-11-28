@@ -11,7 +11,7 @@ class_name NoteGrid
 ## instead, and the column the tiles make is the header's width too ([method _layout]).
 ##
 ## The search narrows the grid as it is typed: a note stays when every word typed is in its title, its
-## words or the names of its components and its Medium's format ([method NoteStore.summary_of] `words`).
+## words or the names of its components and its Format's format ([method NoteStore.summary_of] `words`).
 ## Escape clears it; Enter opens the first note left.
 ##
 ## A note saved, made or deleted elsewhere shows up within [constant POLL] seconds: the list is compared,

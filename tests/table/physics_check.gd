@@ -49,9 +49,9 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-## A medium with no stage, as far as [TableWork] reads one: its root, its still air, its plan.
-static func _medium() -> TableMedium:
-	var m := TableMedium.new()
+## A format with no stage, as far as [TableWork] reads one: its root, its still air, its plan.
+static func _format() -> TableFormat:
+	var m := TableFormat.new()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -63,7 +63,7 @@ static func _medium() -> TableMedium:
 
 
 ## [param spec] built and stood on [param m] at [param at] (meters, the table's space): `{node, built, thing}`.
-static func _stand(m: TableMedium, spec: Dictionary, name: String, at: Vector3, seed := 5, shades: Array = []) -> Dictionary:
+static func _stand(m: TableFormat, spec: Dictionary, name: String, at: Vector3, seed := 5, shades: Array = []) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -163,8 +163,8 @@ const POUR_SPEC := {"things": [
 
 
 ## The flask carried over the bowl, tipped [param deg] degrees across the view, held, and set back.
-func _pour_bench(deg: float) -> TableMedium:
-	var m := _medium()
+func _pour_bench(deg: float) -> TableFormat:
+	var m := _format()
 	_stand(m, POUR_SPEC, "flask", _at(Vector3(25, 0, -10)))
 	_stand(m, POUR_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
 	m._work.build({"acts": [{"name": "pour-it", "beat": 1, "length": 8, "tracks": [
@@ -176,7 +176,7 @@ func _pour_bench(deg: float) -> TableMedium:
 	return m
 
 
-func _liquid(m: TableMedium, thing: String) -> int:
+func _liquid(m: TableFormat, thing: String) -> int:
 	var ph: TablePhysics = m._work.physics
 	for li in ph.liquids.size():
 		if String((m._work.things[int((ph.liquids[li] as Dictionary)["thing"])] as Dictionary)["name"]) == thing:
@@ -184,7 +184,7 @@ func _liquid(m: TableMedium, thing: String) -> int:
 	return -1
 
 
-func _volume(m: TableMedium, li: int, t: float) -> float:
+func _volume(m: TableFormat, li: int, t: float) -> float:
 	var f: Variant = m._work.physics.frame_at(t)
 	return float(((f as Dictionary)["liq"] as PackedFloat32Array)[li * 16]) if f != null else -1.0
 
@@ -245,8 +245,8 @@ const SNOW_SPEC := {"things": [
 		"clay": {"kind": "ceramic", "color": "#8a6a4a"}}}
 
 
-func _snow_bench(deg: float) -> TableMedium:
-	var m := _medium()
+func _snow_bench(deg: float) -> TableFormat:
+	var m := _format()
 	_stand(m, SNOW_SPEC, "jar", _at(Vector3(25, 0, -10)))
 	_stand(m, SNOW_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
 	m._work.build({"acts": [{"name": "tip-snow", "beat": 1, "length": 8, "tracks": [
@@ -259,7 +259,7 @@ func _snow_bench(deg: float) -> TableMedium:
 
 
 ## How many of grains part [param gi]'s grains lie in [param thing]'s inside at [param t] (the table's space).
-func _grains_in(m: TableMedium, gi: int, thing: String, t: float) -> int:
+func _grains_in(m: TableFormat, gi: int, thing: String, t: float) -> int:
 	var ph: TablePhysics = m._work.physics
 	var f: Dictionary = ph.frame_at(t)
 	var x: PackedVector3Array = f["x"]
@@ -314,8 +314,8 @@ const DISH_SPEC := {"things": [
 		"iron": {"kind": "metal", "color": "#3a3a3a"}, "brew": {"kind": "liquid", "color": "#4a3a8a"}}}
 
 
-func _dish_bench(deg: float) -> TableMedium:
-	var m := _medium()
+func _dish_bench(deg: float) -> TableFormat:
+	var m := _format()
 	_stand(m, DISH_SPEC, "dish", _at(Vector3(28, 0, -10)))
 	_stand(m, DISH_SPEC, "cauldron", _at(Vector3(-5, 0, -10)))
 	m._work.build({"acts": [{"name": "tip-dish", "beat": 1, "length": 8, "tracks": [
@@ -328,7 +328,7 @@ func _dish_bench(deg: float) -> TableMedium:
 
 
 ## How many of the loose things lie in [param thing]'s inside at [param t].
-func _loose_in(m: TableMedium, thing: String, t: float) -> int:
+func _loose_in(m: TableFormat, thing: String, t: float) -> int:
 	var ph: TablePhysics = m._work.physics
 	var li := _liquid(m, thing)
 	var sd: Dictionary = ph.solids[int((ph.liquids[li] as Dictionary)["solid"])]
@@ -378,8 +378,8 @@ const MORTAR_SPEC := {"things": [
 		"wood": {"kind": "wood", "color": "#5a3a22"}}}
 
 
-func _mortar_bench(grind: bool, round := 1.0, seated := false) -> TableMedium:
-	var m := _medium()
+func _mortar_bench(grind: bool, round := 1.0, seated := false) -> TableFormat:
+	var m := _format()
 	var spec: Dictionary = MORTAR_SPEC.duplicate(true)
 	if seated:
 		# the pestle standing in the bowl, its tip on the floor
@@ -456,7 +456,7 @@ func _same_twice() -> bool:
 
 
 func _sprinkle() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, SNOW_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
 	m._work.build({"acts": [{"name": "a-pinch", "beat": 1, "length": 4, "tracks": [
 		{"law": "sprinkle", "at": [-5, 14, -10], "material": "snow", "grain": 0.3, "amount": 24, "spread": 2, "between": [0.1, 0.5]}]}]}, 1)
@@ -485,7 +485,7 @@ func _threaded() -> bool:
 	a._work.tick(12.0)
 	var b := _snow_bench(130.0)
 	var ph: TablePhysics = b._work.physics
-	# the bake on a thread of its own, as the app runs it (a gate's medium is not in the tree, so it would bake on ours)
+	# the bake on a thread of its own, as the app runs it (a gate's format is not in the tree, so it would bake on ours)
 	ph._sync = false
 	ph._sem = Semaphore.new()
 	ph._thread = Thread.new()
@@ -542,8 +542,8 @@ func _let_go() -> bool:
 
 ## The snow tipped [param deg] into the bowl (4 s to 12 s), then the bowl nudged [param nudge] cm (14 s to 16 s) - the jar
 ## stood [param jar_x] cm across.
-func _nudge_bench(deg: float, nudge: float, jar_x := 25.0) -> TableMedium:
-	var m := _medium()
+func _nudge_bench(deg: float, nudge: float, jar_x := 25.0) -> TableFormat:
+	var m := _format()
 	_stand(m, SNOW_SPEC, "jar", _at(Vector3(jar_x, 0, -10)))
 	_stand(m, SNOW_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
 	m._work.build({"acts": [{"name": "tip-snow", "beat": 1, "length": 8, "tracks": [
@@ -610,7 +610,7 @@ func _carried() -> bool:
 	e._work.physics.bake_until(5.0)
 	_ok(e._work.physics._k == 0, "a bake halted went on to frame %d" % e._work.physics._k)
 	for m in [a, b, c, d, e, f]:
-		(m as TableMedium)._root3.free()
+		(m as TableFormat)._root3.free()
 	return true
 
 
@@ -638,8 +638,8 @@ const FILINGS_SPEC := {"things": [
 ## [param drop] cm over the water and let go (14 s to 17 s); the cup dipped into the bowl, its foot [param dip] cm over the
 ## table (the water stands at 3.5, the cup's rim 2 over its foot), held and drawn up level (18 s to 24 s), then tipped
 ## [param pour] degrees (25 s to 28 s).
-func _filings_bench(deg: float, drop: float, dip: float, pour := 0.0) -> TableMedium:
-	var m := _medium()
+func _filings_bench(deg: float, drop: float, dip: float, pour := 0.0) -> TableFormat:
+	var m := _format()
 	_stand(m, FILINGS_SPEC, "jar", _at(Vector3(25, 0, -10)))
 	_stand(m, FILINGS_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
 	_stand(m, FILINGS_SPEC, "dish", _at(Vector3(-30, 0, -10)))
@@ -783,7 +783,7 @@ const LADLE_SPEC := {"things": [
 ## A sunk vessel is the liquid it is in: a ladle stood in a pot of water and stirred round it (2 s to 10 s) fills, and pours nothing out
 ## while its rim is under the surface. The control: lifted out (11 s) and tipped (from 12 s), it pours.
 func _sunk() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, LADLE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	m._work.build({"acts": [{"name": "stir", "beat": 1, "length": 8, "tracks": [{"thing": "pot", "part": "ladle", "law": "aim",
 		"tip": {"point": "bowl", "around": "pot.floor", "radius": 4.0, "period": 2.0, "lift": 0.5},
@@ -848,7 +848,7 @@ func _let_fall() -> bool:
 
 
 ## A board, something on it to cut - a carrot along it, or a stone - and a knife standing over it, its blade square across.
-func _cut_bench(what: String, down: float) -> TableMedium:
+func _cut_bench(what: String, down: float) -> TableFormat:
 	var spec := {"things": [
 		# what is cut lies on the board as a part of it: a thing of its own is stood with its lowest point on the cloth
 		{"name": "board", "parts": [{"shape": "box", "size": [24, 1.5, 12], "material": "wood"},
@@ -859,7 +859,7 @@ func _cut_bench(what: String, down: float) -> TableMedium:
 			{"shape": "box", "size": [1.2, 1.6, 7], "material": "wood", "at": [0, 3.2, 8]}]}],
 		"materials": {"wood": {"kind": "wood", "color": "#8a6a4a"}, "carrot": {"kind": "plant", "color": "#e0742a", "density": 1.0},
 			"stone": {"kind": "stone", "color": "#8a8a80"}, "steel": {"kind": "metal", "color": "#c8ccd0"}}}
-	var m := _medium()
+	var m := _format()
 	_stand(m, spec, "board", _at(Vector3(0, 0, 0)))
 	_stand(m, spec, "knife", _at(Vector3(-2, 1.5 + 2.6 + 1.0, 0)))
 	# down through it and onto the board, up, along four centimeters, down again, up - and laid flat on the cloth in front of
@@ -942,8 +942,8 @@ const VIAL_SPEC := {"things": [
 
 ## The vial bench: [param what] (the scale or the bead) lifted over the vial's mouth (2 s to 5 s) and lowered straight
 ## down into it, to 2 cm over the table (5 s to 7 s), and let go.
-func _vial_bench(what: String) -> TableMedium:
-	var m := _medium()
+func _vial_bench(what: String) -> TableFormat:
+	var m := _format()
 	_stand(m, VIAL_SPEC, "vial", _at(Vector3(0, 0, -10)))
 	_stand(m, VIAL_SPEC, "tray", _at(Vector3(15, 0, -10)))
 	_stand(m, VIAL_SPEC, "dish", _at(Vector3(-35, 0, 5)))
@@ -956,7 +956,7 @@ func _vial_bench(what: String) -> TableMedium:
 
 
 ## Where loose part [param part] of the tray is at [param t] (the table's space), and whether it is a body.
-func _tray_part(m: TableMedium, part: String, t: float) -> Array:
+func _tray_part(m: TableFormat, part: String, t: float) -> Array:
 	var ti := -1
 	for i in m._work.things.size():
 		if String((m._work.things[i] as Dictionary)["name"]) == "tray":
@@ -1011,8 +1011,8 @@ const WAVE_SPEC := {"things": [
 
 ## The pot of water stirred by its spoon (2 s to 10 s), its tip [param lift] cm over the pot's floor - the water stands
 ## 5.4 cm deep - going round 4 cm out from its middle every 2 s.
-func _wave_bench(lift: float) -> TableMedium:
-	var m := _medium()
+func _wave_bench(lift: float) -> TableFormat:
+	var m := _format()
 	_stand(m, WAVE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	m._work.build({"acts": [{"name": "stir", "beat": 1, "length": 8, "tracks": [{"thing": "pot", "part": "spoon", "law": "aim",
 		"tip": {"point": "tip", "around": "pot.floor", "radius": 4.0, "period": 2.0, "lift": lift},
@@ -1023,7 +1023,7 @@ func _wave_bench(lift: float) -> TableMedium:
 
 
 ## The water's ripples in frame [param t]: `[most (meters), share of its cells over 0.1 mm, its dip]` - or nulls at rest.
-func _ripples(m: TableMedium, li: int, t: float) -> Array:
+func _ripples(m: TableFormat, li: int, t: float) -> Array:
 	var f: Dictionary = m._work.physics.frame_at(t)
 	var dp: PackedVector2Array = f.get("dips", PackedVector2Array())
 	var dip := dp[li].x if li < dp.size() else 0.0
@@ -1100,7 +1100,7 @@ const ROLL_SPEC := {"things": [
 ## The tear carried from its jar and let go [param drop] (cm from the middle of the reading) over [param onto], at 3 s:
 ## where it is at 6 s (the table's space).
 func _tear_onto(onto: String, drop: Vector3, what := "tear") -> Vector3:
-	var m := _medium()
+	var m := _format()
 	_stand(m, ROLL_SPEC, onto, _at(Vector3(0, 0, -8)))
 	_stand(m, ROLL_SPEC, "jar", _at(Vector3(18, 0, -8)))
 	m._work.build({"acts": [{"name": "drop", "beat": 1, "length": 2, "tracks": [
@@ -1149,7 +1149,7 @@ const RIDE_SPEC := {"things": [
 
 
 func _rides_in() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, RIDE_SPEC, "jars", _at(Vector3(0, 0, -8)))
 	_stand(m, RIDE_SPEC, "pan", _at(Vector3(30, 0, -8)))
 	m._work.build({"acts": [
@@ -1213,7 +1213,7 @@ const BALANCE_SPEC := {"things": [
 
 
 ## The beam's angle as baked (degrees), the weight's lowest point (meters) and the right pan's up, at [param t].
-func _balance_at(m: TableMedium, t: float) -> Dictionary:
+func _balance_at(m: TableFormat, t: float) -> Dictionary:
 	var w := m._work
 	var ph: TablePhysics = w.physics
 	m._work.tick(t)
@@ -1245,7 +1245,7 @@ func _balance_at(m: TableMedium, t: float) -> Dictionary:
 
 
 func _weighs() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, BALANCE_SPEC, "balance", _at(Vector3(0, 0, -10)))
 	_stand(m, BALANCE_SPEC, "stand", _at(Vector3(0, 0, 4)))
 	m._work.build({"acts": [
@@ -1278,8 +1278,8 @@ const TOOL_SPEC := {"things": [
 
 ## A bench of the rod on its stand and a block beside it, the rod moved by [param keys] (a path - or, [param aimed], an aim whose
 ## two ends both go by them: a law the hand never plans round) from 2 s for [param length].
-func _tool_bench(keys: Array, length: float, aimed := false) -> TableMedium:
-	var m := _medium()
+func _tool_bench(keys: Array, length: float, aimed := false) -> TableFormat:
+	var m := _format()
 	_stand(m, TOOL_SPEC, "tools", _at(Vector3(-15, 0, -8)))
 	_stand(m, TOOL_SPEC, "block", _at(Vector3(0, 0, -8)))
 	var tr := {"thing": "tools", "part": "rod", "law": "path", "jitter": 0.0, "keys": keys}
@@ -1293,7 +1293,7 @@ func _tool_bench(keys: Array, length: float, aimed := false) -> TableMedium:
 
 
 ## The rod's work, its solid, and how deep into the block its surface goes (meters, less than 0 in it), posed [param x].
-func _rod_in_block(m: TableMedium, x: Transform3D) -> float:
+func _rod_in_block(m: TableFormat, x: Transform3D) -> float:
 	var ph: TablePhysics = m._work.physics
 	var rod := -1
 	for wi in m._work.works.size():
@@ -1315,7 +1315,7 @@ func _rod_in_block(m: TableMedium, x: Transform3D) -> float:
 	return deep
 
 
-func _rod(m: TableMedium) -> int:
+func _rod(m: TableFormat) -> int:
 	for wi in m._work.works.size():
 		if m._work._part_label(wi) == "rod":
 			return wi
@@ -1384,8 +1384,8 @@ const CUP_SPEC := {"things": [
 
 ## A bench of the rod on its stand and a cup on a stand of its own [param cup_x] cm along, the rod moved by paths
 ## [param moves] (`[keys, t0, t1]` each).
-func _rod_bench(moves: Array, cup_x: float) -> TableMedium:
-	var m := _medium()
+func _rod_bench(moves: Array, cup_x: float) -> TableFormat:
+	var m := _format()
 	_stand(m, TOOL_SPEC, "tools", _at(Vector3(-15, 0, -8)))
 	_stand(m, CUP_SPEC, "cup on a stand", _at(Vector3(cup_x, 0, -8)))
 	var acts: Array = []
@@ -1402,7 +1402,7 @@ func _rod_bench(moves: Array, cup_x: float) -> TableMedium:
 
 
 ## The rod's surface posed [param x] (its node's pose, the table's space).
-func _rod_points(m: TableMedium, x: Transform3D) -> PackedVector3Array:
+func _rod_points(m: TableFormat, x: Transform3D) -> PackedVector3Array:
 	var rod := _rod(m)
 	var n0: Transform3D = m._work._rest["w%d:pose" % rod]
 	var out := PackedVector3Array()
@@ -1515,7 +1515,7 @@ func _carried_with() -> bool:
 	var keys := [{"at": 0.0}, {"at": 0.25, "by": [0, 8, 0]}, {"at": 0.75, "by": [30, 8, 0]}, {"at": 1.0, "by": [30, 0, 0]}]
 	var res: Array = []
 	for own_hand in [false, true]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, STOPPERED_SPEC, "jar", _at(Vector3(-15, 0, -8)))
 		m._work.build({"acts": [{"name": "fetch", "beat": 1, "length": 4.0, "tracks": [
 			{"thing": "jar", "part": "jar", "law": "path", "keys": keys}, {"thing": "jar", "part": "stopper", "law": "path", "keys": keys}]}]}, 1)
@@ -1557,7 +1557,7 @@ func _carried_with() -> bool:
 func _put_back_in() -> bool:
 	var res: Array = []
 	for slid in [false, true]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, STOPPERED_SPEC, "jar", _at(Vector3(-15, 0, -8)))
 		var acts: Array = [
 			{"name": "out", "beat": 1, "length": 2.0, "tracks": [{"thing": "jar", "part": "stopper", "law": "path",
@@ -1604,7 +1604,7 @@ const CRATE_SPEC := {"things": [
 ## A whole thing meets what it is moved into: a crate an aim drives 5 cm into a block stops at the block's face, and the act's report says
 ## what held it back. The control: the work's own crate is in the block.
 func _thing_meets() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, CRATE_SPEC, "crate", _at(Vector3(-15, 0, -8)))
 	_stand(m, CRATE_SPEC, "block", _at(Vector3(0, 0, -8)))
 	# ...aimed there, both its ends: a law the hand never plans round (a path is lifted over the block, [method _tool_meets])
@@ -1648,7 +1648,7 @@ func _thing_meets() -> bool:
 ## Only what is under a body holds it up: a crate in the air pressed 3 mm into a block's side does not take the block for its holder, the
 ## thing it sleeps on and rides. The control: set 3 mm into the block's top, it does.
 func _held_up_from_below() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, CRATE_SPEC, "crate", _at(Vector3(-15, 0, -8)))
 	_stand(m, CRATE_SPEC, "block", _at(Vector3(0, 0, -8)))
 	m._work.build({"acts": [{"name": "lift", "beat": 1, "length": 1.0, "tracks": [{"thing": "crate", "law": "path", "jitter": 0.0,
@@ -1698,7 +1698,7 @@ const THIN_POT_SPEC := {"things": [
 ## over the floor through the powder on it (2 s to 10 s), presses none of the powder through the floor; and let go in the pot, it lies on the floor,
 ## leaning on the rim, and never sinks through it. The control: stirred, the powder moves.
 func _thin_walls() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, THIN_POT_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	m._work.build({"acts": [{"name": "stir", "beat": 1, "length": 8, "tracks": [{"thing": "pot", "part": "ladle", "law": "aim",
 		"tip": {"point": "bowl", "around": "pot.floor", "radius": 1.5, "period": 2.0, "lift": 0.1},
@@ -1788,7 +1788,7 @@ func _not_dropped_on_a_rim() -> bool:
 		{"name": "the control: over the bare table", "keys": clear, "next": -1.0, "at": 9.0, "landed": true}]
 	for c in cases:
 		var cd: Dictionary = c
-		var m := _medium()
+		var m := _format()
 		_stand(m, POT_RIM_SPEC, "pot", _at(Vector3(0, 0, -8)))
 		_stand(m, POT_RIM_SPEC, "mortar", _at(Vector3(-30, 0, -8)))
 		var acts: Array = [{"name": "over", "beat": 1, "length": 3.0, "tracks": [{"thing": "mortar", "law": "path", "jitter": 0.0, "keys": cd["keys"]}]}]
@@ -1832,7 +1832,7 @@ const BY_RIM := 18.0
 ## them. The rod laid aside and its stand lifted, then let go to fall, played frame by frame as a live show draws it: the rod is drawn where
 ## the bake has it at every frame. The control: the stand does fall, outside any move written on it.
 func _part_stays_when_thing_goes() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, TOOL_SPEC, "tools", _at(Vector3(-15, 0, -8)))
 	m._work.build({"acts": [
 		{"name": "aside", "beat": 1, "length": 2.0, "tracks": [{"thing": "tools", "part": "rod", "law": "path", "jitter": 0.0,
@@ -2025,7 +2025,7 @@ func _waits_for_bake() -> bool:
 func _replan_from_change() -> bool:
 	var to := {}
 	for law in ["circle", "path"]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, TOOL_SPEC, "tools", _at(Vector3(-15, 0, -8)))
 		var track: Dictionary = {"thing": "tools", "part": "rod", "law": "circle", "around": [-15, 8, -8], "radius": 2.0, "period": 2.0}
 		if law == "path":
@@ -2046,12 +2046,12 @@ func _replan_from_change() -> bool:
 
 
 ## Body [param wi]'s pose as the bake has it at [param t], or the work's where it is no body.
-func _baked(m: TableMedium, wi: int, t: float) -> Transform3D:
+func _baked(m: TableFormat, wi: int, t: float) -> Transform3D:
 	var p: Variant = m._work.physics.pose_of(wi, t)
 	return p if p != null else m._work._work_world(wi, t)
 
 
-func _work_of_name(m: TableMedium, name: String) -> int:
+func _work_of_name(m: TableFormat, name: String) -> int:
 	for wi in m._work.works.size():
 		if String((m._work.works[wi] as Dictionary)["name"]) == name:
 			return wi
@@ -2066,7 +2066,7 @@ func _seat_rides() -> bool:
 	var off := [{"at": 0.0}, {"at": 0.2, "by": [0, 9, 3]}, {"at": 0.55, "by": [-38, 10, 22]}, {"at": 0.85, "by": [-62, 6, 27]}, {"at": 1.0, "by": [-64.8, 0.5, 27]}]
 	var res: Array = []
 	for out in [false, true]:
-		var m := _medium()
+		var m := _format()
 		# ...each hand seeded by its seed and the act's name
 		m._plan.seed_value = 841899
 		_stand(m, STOPPERED_SPEC, "jar", _at(Vector3(45, 0, -8)))
@@ -2109,7 +2109,7 @@ func _seat_rides() -> bool:
 func _leans_in() -> bool:
 	var res: Array = []
 	for over in [false, true]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, LADLE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 		var end_y := 13.0 if over else 2.0
 		m._work.build({"acts": [{"name": "in", "beat": 1, "length": 3.0, "tracks": [{"thing": "pot", "part": "ladle", "law": "path", "jitter": 0.0, "keys": [
@@ -2149,7 +2149,7 @@ func _leans_in() -> bool:
 func _stands_held_for_a_moment() -> bool:
 	var res := {}
 	for gap in [1.5, 8.0]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, LADLE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 		m._work.build({"acts": [{"name": "in", "beat": 1, "length": 3.0, "tracks": [{"thing": "pot", "part": "ladle", "law": "path", "jitter": 0.0, "keys": [
 			{"at": 0.0}, {"at": 0.3, "by": [0, 14, 0]}, {"at": 0.7, "by": [-15, 14, 0], "turn": [0, 0, 30]}, {"at": 1.0, "by": [-15, 4, 0], "turn": [0, 0, 30]}]}]},
@@ -2174,7 +2174,7 @@ func _stands_held_for_a_moment() -> bool:
 func _held_unless_resting() -> bool:
 	var res: Array = []
 	for over_middle in [false, true]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, TOOL_SPEC, "tools", _at(Vector3(-15, 0, -8)))
 		_stand(m, TOOL_SPEC, "block", _at(Vector3(0, 0, -8)))
 		# where the block's top is and the rod's underside, as built (each move is from there)
@@ -2188,7 +2188,7 @@ func _held_unless_resting() -> bool:
 			elif int((sd as Dictionary)["wi"]) == rod:
 				low = minf(low, ((sd as Dictionary)["wbox"] as AABB).position.y)
 		m._root3.free()
-		m = _medium()
+		m = _format()
 		_stand(m, TOOL_SPEC, "tools", _at(Vector3(-15, 0, -8)))
 		_stand(m, TOOL_SPEC, "block", _at(Vector3(0, 0, -8)))
 		# the rod 10 cm long: its middle 1 cm over the block's middle, or its end 1.5 cm over the block's edge
@@ -2214,7 +2214,7 @@ func _held_unless_resting() -> bool:
 ## with what it holds, the water is lower; under the water the ladle's own surface is not drawn, and lifted out it is. The control: the
 ## water's level reckoned from its own volume alone falls as the ladle fills.
 func _level_counts() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, LADLE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	m._work.build({"acts": [{"name": "in", "beat": 1, "length": 3.0, "tracks": [{"thing": "pot", "part": "ladle", "law": "path", "jitter": 0.0, "keys": [
 		{"at": 0.0}, {"at": 0.3, "by": [0, 14, 0]}, {"at": 0.7, "by": [-15, 14, 0]}, {"at": 1.0, "by": [-15, 1.0, 0]}]}]},
@@ -2276,7 +2276,7 @@ const LEAF_SPEC := {"things": [
 ## into the pot's wall and pressed there, is never out of the pot's inside, and is made of spheres across its width. The control: the paddle
 ## moved it.
 func _floats_in() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, LEAF_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	m._work.build({"acts": [{"name": "sweep", "beat": 1, "length": 8, "tracks": [{"thing": "pot", "part": "paddle", "law": "path", "jitter": 0.0,
 		"keys": [{"at": 0.0}, {"at": 0.25, "by": [0, 10, 0]}, {"at": 0.45, "by": [-16, 10, 0]}, {"at": 0.6, "by": [-16, 2.6, 0]},
@@ -2341,7 +2341,7 @@ const WAY_SPEC := {"things": [
 func _clears_way() -> bool:
 	var res: Array = []
 	for in_way in [true, false]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, WAY_SPEC, "crate", _at(Vector3(-15, 0, -8)))
 		_stand(m, WAY_SPEC, "tall block", _at(Vector3(0, 0, -8 if in_way else -60)))
 		m._work.build({"acts": [{"name": "over", "beat": 1, "length": 4.0, "tracks": [{"thing": "crate", "law": "carry", "to": [15, 0, -8], "lift": 2.0, "down": true}]}]}, 1)
@@ -2384,7 +2384,7 @@ const JUG_SPEC := {"things": [
 func _pours_into() -> bool:
 	var res: Array = []
 	for by_hand in [false, true]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, JUG_SPEC, "jug", _at(Vector3(20, 0, -8)))
 		_stand(m, JUG_SPEC, "cup", _at(Vector3(-5, 0, -8)))
 		var tracks: Array = [{"thing": "jug", "part": "jug", "law": "pour", "into": "cup"}]
@@ -2440,7 +2440,7 @@ const CORKED_SPEC := {"things": [
 func _unbrought_not_there() -> bool:
 	var got := {}
 	for case in ["placed", "unheard", "heard after", "brought first"]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, CORKED_SPEC, "jug", _at(Vector3(20, 0, -8)))
 		_stand(m, CORKED_SPEC, "cup", _at(Vector3(-5, 0, -8)))
 		m._work.build({"acts": [{"name": "pour-it", "beat": 1, "length": 8.0, "tracks": [{"thing": "jug", "part": "jug", "law": "pour", "into": "cup"}]},
@@ -2474,7 +2474,7 @@ func _unbrought_not_there() -> bool:
 func _runs_down() -> bool:
 	var res: Array = []
 	for out in [false, true]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, LADLE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 		m._work.build({"acts": []}, 1)
 		var ph: TablePhysics = m._work.physics
@@ -2520,7 +2520,7 @@ const DIP_SPEC := {"things": [
 func _dips_full() -> bool:
 	var res: Array = []
 	for by_hand in [false, true]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, DIP_SPEC, "ladle rest", _at(Vector3(30, 0, -14)))
 		_stand(m, DIP_SPEC, "pot", _at(Vector3(-5, 0, -8)))
 		var tracks: Array = [{"thing": "ladle rest", "part": "ladle", "law": "dip", "into": "pot"}]
@@ -2579,7 +2579,7 @@ const JARS_SPEC := {"things": [
 func _jars_apart() -> bool:
 	var res := {}
 	for name in ["jars", "tray"]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, JARS_SPEC, name, _at(Vector3(0, 0, -8)))
 		m._work.build({"acts": [{"name": "fetch", "beat": 1, "length": 4.0, "tracks": [{"thing": name, "law": "carry", "by": [25, 0, 0],
 			"lift": 6, "down": true}]}]}, 1)
@@ -2641,7 +2641,7 @@ func _jars_apart() -> bool:
 ## A tool already inside a vessel resumes without an entry hop. The control: reaching in from outside still lifts.
 ## Test the contact point, not the tool's node origin (a handle or an arbitrarily placed group origin can be outside).
 func _tool_entry() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, LADLE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	m._work.build({"acts": [{"name": "stir", "beat": 1, "length": 4.0, "tracks": [{"thing": "pot", "part": "ladle", "law": "aim",
 		"tip": {"point": "bowl", "at": [2, 4, -10]}, "grip": {"point": "grip", "at": [4.3, 20.7, -10]}}]}]}, 1)
@@ -2687,7 +2687,7 @@ const REST_SPEC := {"things": [
 func _rests_let_go() -> bool:
 	var res: Array = []
 	for end_y in [0.0, 8.0]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, REST_SPEC, "the ladle on its rest", _at(Vector3(-10, 0, -8)))
 		var keys := [{"at": 0.0, "by": [0.0, 0.0, 0.0]}, {"at": 0.4, "by": [0.0, 6.0, 0.0]}, {"at": 1.0, "by": [0.0, end_y, 0.0]}]
 		m._work.build({"acts": [{"name": "back", "beat": 1, "length": 3.0, "tracks": [{"thing": "the ladle on its rest", "part": "ladle", "law": "aim",
@@ -2720,7 +2720,7 @@ const FEATHER_SPEC := {"things": [
 
 
 ## The lowest of loose work [param wi]'s drawn surface at show time [param t], as the table draws it (meters): its own mesh, posed.
-func _drawn_low(m: TableMedium, wi: int, t: float) -> float:
+func _drawn_low(m: TableFormat, wi: int, t: float) -> float:
 	m._work.tick(t)
 	var low := INF
 	var node: Node3D = (m._work.works[wi] as Dictionary)["node"]
@@ -2743,7 +2743,7 @@ func _drawn_low(m: TableMedium, wi: int, t: float) -> float:
 func _sheet_lies() -> bool:
 	var res := {}
 	for kind in ["lies", "spheres", "held", "dropped"]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, FEATHER_SPEC, "gifts", _at(Vector3(0, 0, -8)))
 		var up := 10.0 if kind in ["held", "dropped"] else 6.0
 		var acts: Array = [{"name": "lift", "beat": 1, "length": 2.0, "tracks": [{"thing": "gifts", "part": "feather", "law": "carry", "by": [0, up, 0], "lift": 0}]}]
@@ -2783,7 +2783,7 @@ func _sheet_tip_in_pot() -> bool:
 	var res := {}
 	var gap := {}
 	for kind in ["outline", "grid"]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, SHEET_POT_SPEC, "pot", _at(Vector3(0, 0, -8)))
 		_stand(m, SHEET_POT_SPEC, "gifts", _at(Vector3(-30, 0, -8)))
 		m._work.build({"acts": [{"name": "in", "beat": 1, "length": 2.0, "tracks": [{"thing": "gifts", "part": "feather", "law": "carry", "by": [30, 13, 0], "lift": 6}]}]}, 1)
@@ -2820,7 +2820,7 @@ func _sheet_tip_in_pot() -> bool:
 
 
 ## The farthest any of work [param wi]'s drawn surface lies from the nearest of [param spheres], all as built (meters).
-func _farthest_from(m: TableMedium, wi: int, spheres: PackedVector3Array) -> float:
+func _farthest_from(m: TableFormat, wi: int, spheres: PackedVector3Array) -> float:
 	var far := 0.0
 	var stack: Array = [(m._work.works[wi] as Dictionary)["node"]]
 	while not stack.is_empty():
@@ -2841,7 +2841,7 @@ func _farthest_from(m: TableMedium, wi: int, spheres: PackedVector3Array) -> flo
 
 ## How far out of the far side of liquid [param li]'s vessel's wall loose work [param wi]'s drawn surface stands at show time [param t] (meters): what is seen from outside - under its
 ## rim, out of its inside and out of the wall too. In the wall itself it is hidden.
-func _past_wall(m: TableMedium, wi: int, ph: TablePhysics, li: int, t: float) -> float:
+func _past_wall(m: TableFormat, wi: int, ph: TablePhysics, li: int, t: float) -> float:
 	m._work.tick(t)
 	var sd: Dictionary = ph.solids[int((ph.liquids[li] as Dictionary)["solid"])]
 	var vs: Vessel = (ph.liquids[li] as Dictionary)["vessel"]
@@ -2883,7 +2883,7 @@ const BREW_SPEC := {"things": [
 ## and neither sloshes nor pours. Through all of it the brew and the ladle together hold what the brew began with, the surface never falls
 ## for what goes in, nothing is spilled, and the ladle gone, the brew is back where it began.
 func _brew_kept() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, BREW_SPEC, "the ladle on its rest", _at(Vector3(-25, 0, -8)))
 	_stand(m, BREW_SPEC, "pot", _at(Vector3(15, 0, -8)))
 	m._work.build({"acts": [{"name": "in", "beat": 1, "length": 3.0, "tracks": [{"thing": "the ladle on its rest", "part": "ladle", "law": "carry", "to": "pot.mouth", "by": [0, 7, 0], "lift": 12, "turn": [0, 0, 75]}]},
@@ -2952,7 +2952,7 @@ func _brew_kept() -> bool:
 	_ok(stair < 0.0025, "a percent of the brew moves its surface %.1f mm at most (no stairs)" % (stair * 1000.0))
 	m._root3.free()
 	# ...and what truly misses is counted, the sum still holding: the control - the pot itself turned over above the bare table
-	var c := _medium()
+	var c := _format()
 	_stand(c, BREW_SPEC, "pot", _at(Vector3(15, 0, -8)))
 	c._work.build({"acts": [{"name": "over", "beat": 1, "length": 3.0, "tracks": [{"thing": "pot", "law": "path", "jitter": 0.0, "keys": [{"at": 0.0}, {"at": 0.4, "by": [0, 20, 0]}, {"at": 1.0, "by": [0, 20, 0], "turn": [0, 0, 110]}]}]}]}, 1)
 	c._work.runs = [{"i": 0, "t0": 1.0, "t1": 4.0}]
@@ -2995,7 +2995,7 @@ const FLOAT_SPEC := {"things": [
 
 
 ## How many of [param moments] the rod's 7 mm shaft (from its foot, 20 cm up) penetrates loose work [param wi]'s drawn surface, within 0.2 mm.
-func _rod_through(m: TableMedium, wi: int, ph: TablePhysics, rod_key: int, moments: Array) -> int:
+func _rod_through(m: TableFormat, wi: int, ph: TablePhysics, rod_key: int, moments: Array) -> int:
 	var count := 0
 	for t in moments:
 		m._work.tick(float(t))
@@ -3029,7 +3029,7 @@ func _rod_through(m: TableMedium, wi: int, ph: TablePhysics, rod_key: int, momen
 ## their own shape by millimeters and the mesh with them; nothing is thrown out of the liquid; and left alone again, it lies back. The
 ## controls: met only at its points' own thickness, a rod fits between them; and the rod did move it.
 func _sheet_bends_round() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, FLOAT_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	_stand(m, FLOAT_SPEC, "gifts", _at(Vector3(-40, 0, -8)))
 	_stand(m, FLOAT_SPEC, "rod", _at(Vector3(40, 0, -8)))
@@ -3101,7 +3101,7 @@ func _sheet_bends_round() -> bool:
 ## it, for half a minute drifts, turns and bobs, never fast, never out of the pot, never asleep - and the same moment of the same bake is
 ## the same pose. The control: a stone on the same pot's floor lies still.
 func _floater_lives() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, FLOAT_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	_stand(m, FLOAT_SPEC, "gifts", _at(Vector3(-40, 0, -8)))
 	m._work.build({"acts": [
@@ -3160,7 +3160,7 @@ func _floater_lives() -> bool:
 func _sheet_stays_whole() -> bool:
 	# ...where the feather has drifted to by the time the ladle comes, the same bake without it
 	var feather_in := {"name": "in", "beat": 1, "length": 3.0, "tracks": [{"thing": "gifts", "part": "feather", "law": "path", "jitter": 0.0, "keys": [{"at": 0.0}, {"at": 0.3, "by": [0, 22, 0]}, {"at": 0.75, "by": [40, 22, 0]}, {"at": 1.0, "by": [40, 13, 0]}]}]}
-	var a := _medium()
+	var a := _format()
 	_stand(a, FLOAT_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	_stand(a, FLOAT_SPEC, "gifts", _at(Vector3(-40, 0, -8)))
 	a._work.build({"acts": [feather_in]}, 1)
@@ -3171,7 +3171,7 @@ func _sheet_stays_whole() -> bool:
 	var aw := _work_of_name(a, "feather")
 	var there: Vector3 = (ap.pose_of(aw, 8.5) as Transform3D) * (ap.loose_built(aw).affine_inverse() * _sheet_middle(ap, aw))
 	a._root3.free()
-	var m := _medium()
+	var m := _format()
 	_stand(m, FLOAT_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	_stand(m, FLOAT_SPEC, "gifts", _at(Vector3(-40, 0, -8)))
 	_stand(m, FLOAT_SPEC, "the ladle on its rest", _at(Vector3(40, 0, -8)))
@@ -3228,7 +3228,7 @@ func _past_baked() -> bool:
 	_ok(g.st0[0] < -1000.0, "the control: a follower keeping its past long ago placed it at %.1f s" % g.st0[0])
 	var res: Array = []
 	for t0 in [-8.0, 4.0]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, FILINGS_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
 		var dish: Node3D = _stand(m, FILINGS_SPEC, "dish", _at(Vector3(-30, 0, -10)))["node"]
 		m._work.build({"acts": [{"name": "drop-stone", "beat": 1, "length": 3, "tracks": [
@@ -3266,7 +3266,7 @@ const RIM_SPEC := {"things": [
 ## a handle crossing the rim can stand 2 mm into it as drawn). The control: the same ladle drawn 3 mm lower reads sunk - the measure can
 ## tell.
 func _rests_on_rim() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, RIM_SPEC, "cauldron", _at(Vector3(20, 0, -8)))
 	_stand(m, REST_SPEC, "the ladle on its rest", _at(Vector3(-15, 0, -8)))
 	var grip := [{"at": 0.0, "by": [0.0, 0.0, 0.0]}, {"at": 0.15, "by": [0.0, 6.0, 0.0]}, {"at": 0.65, "by": [27.0, 24.0, 0.0]}, {"at": 1.0, "by": [27.0, 16.0, 0.0]}]
@@ -3315,7 +3315,7 @@ func _rests_on_rim() -> bool:
 func _pours_loose() -> bool:
 	var res := {}
 	for case in ["bowl", "short"]:
-		var m := _medium()
+		var m := _format()
 		_stand(m, FILINGS_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
 		_stand(m, FILINGS_SPEC, "dish", _at(Vector3(-30, 0, -10)))
 		_stand(m, FILINGS_SPEC, "cup", _at(Vector3(-5, 0, 12)))
@@ -3388,7 +3388,7 @@ func _grain_starts() -> bool:
 		var grain: Dictionary = spec["things"][0]["parts"][1]
 		grain["start"] = {"grow": 0.0 if absent else 1.0}
 		spec["materials"]["snow"]["dissolves"] = 0.0
-		var m := _medium()
+		var m := _format()
 		_stand(m, spec, "jar", _at(Vector3.ZERO))
 		m._work.build({}, 1)
 		var ph: TablePhysics = m._work.physics
@@ -3428,7 +3428,7 @@ func _grain_starts() -> bool:
 		var grain: Dictionary = spec["things"][0]["parts"][1]
 		grain["start"] = {"grow": 0.0}
 		spec["materials"]["snow"]["dissolves"] = 0.0
-		var m := _medium()
+		var m := _format()
 		_stand(m, spec, "jar", _at(Vector3.ZERO))
 		m._work.build({"acts": [{"name": "make", "beat": 1, "length": 2.0, "tracks": [
 			{"thing": "jar", "part": "snow", "law": "to", "state": "grow", "value": 1.0}]}] if brought else []}, 1)
@@ -3493,7 +3493,7 @@ func _paper_dissolves() -> bool:
 	for dissolves in [2.0, 0.0]:
 		var spec := FLOAT_SPEC.duplicate(true)
 		spec["materials"]["plume"] = {"kind": "paper", "density": 0.7, "dissolves": dissolves, "color": "#eeeecc"}
-		var m := _medium()
+		var m := _format()
 		_stand(m, spec, "pot", _at(Vector3(0, 0, -8)))
 		_stand(m, spec, "gifts", _at(Vector3(-40, 0, -8)))
 		m._work.build({"acts": [{"name": "in", "beat": 1, "length": 3.0, "tracks": [
@@ -3541,7 +3541,7 @@ func _paper_dissolves() -> bool:
 
 ## Many ingredient beds and a sprinkle leave room for a sheet to become a body and float. The control: their requested grains exceed the solver's capacity.
 func _grains_leave_room() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, FLOAT_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	_stand(m, FLOAT_SPEC, "gifts", _at(Vector3(-40, 0, -8)))
 	var beds: Array = []
@@ -3592,7 +3592,7 @@ func _room_for_the_named() -> bool:
 			beds.append({"name": "bed %d" % k, "shape": "grains", "amount": TablePhysics.GRAINS_MOST, "grain": 0.3, "material": "sand", "at": [k * 15, 0, 0]})
 		var spec := {"materials": mats, "things": [{"name": "litter", "parts": leaves}, {"name": "beds", "parts": beds},
 			{"name": "cup", "parts": [{"shape": "lathe", "material": "clay", "profile": [[0, 0], [3, 0], [3, 5], [2.6, 5], [2.6, 0.4], [0, 0.4]]}]}]}
-		var m := _medium()
+		var m := _format()
 		_stand(m, spec, "litter", _at(Vector3(-40, 0, 20)))
 		_stand(m, spec, "beds", _at(Vector3(-40, 0, -20)))
 		_stand(m, spec, "cup", _at(Vector3(40, 0, 0)))
@@ -3634,7 +3634,7 @@ const BESIDE_SPEC := {"materials": {"glass": {"kind": "glass"}, "copper": {"kind
 ## when the vial is carried off - what is in a vessel goes with it whole or not at all (most of its spheres in its inside), and what wakes
 ## lying sleeps on what holds it up, never on what it lies beside. Control: the bead in the vial goes with the vial.
 func _beside_not_carried() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, BESIDE_SPEC, "vial", _at(Vector3(0, 0, 0)))
 	_stand(m, BESIDE_SPEC, "curl", _at(Vector3(2.85, 0, 0)))
 	m._work.build({"acts": [{"name": "off", "beat": 1, "length": 3.0, "tracks": [
@@ -3682,7 +3682,7 @@ const LAID_SPEC := {"materials": {"stone": {"kind": "stone"}, "glass": {"kind": 
 
 ## How deep solids [param own] stand in solids [param others] of [param m]'s physics, each where [param at] has it (meters): [param worst]
 ## the deepest, or the nearest they come where none is in another.
-static func _laid_depth(m: TableMedium, own: Array, others: Array, at: Callable, worst := true) -> float:
+static func _laid_depth(m: TableFormat, own: Array, others: Array, at: Callable, worst := true) -> float:
 	var ph: TablePhysics = m._work.physics
 	var out := -INF if worst else INF
 	for oi in own:
@@ -3706,7 +3706,7 @@ static func _laid_depth(m: TableMedium, own: Array, others: Array, at: Callable,
 func _laid_out_of() -> bool:
 	var poses: Array = []
 	for n in 2:
-		var m := _medium()
+		var m := _format()
 		_stand(m, LAID_SPEC, "mortar", _at(Vector3(0, 0, 0)))
 		_stand(m, LAID_SPEC, "carrier", _at(Vector3(30, 0, 0)))
 		var w := m._work
@@ -3782,7 +3782,7 @@ func _laid_at_rest() -> bool:
 			{"shape": "tube", "radius": 0.6, "path": [[0, 3, 0], [0, 16, 0]], "material": "stone"}]},
 		{"name": "jar", "joint": {"kind": "free"}, "at": [4, 1, 4], "parts": [
 			{"shape": "lathe", "profile": [[0, 0], [1.5, 0], [1.5, 4], [1.2, 4], [1.2, 0.3], [0, 0.3]], "material": "stone"}]}]}]}
-	var m := _medium()
+	var m := _format()
 	_stand(m, spec, "bowl and club", _at(Vector3(0, 0, 0)))
 	m._work.build({"acts": [{"name": "lay", "beat": 1, "length": 3.0, "tracks": [
 		{"thing": "bowl and club", "part": "club", "law": "carry", "to": [30, 0, 0], "turn": [0, 0, 90], "down": true, "lift": 4.0, "between": [0.0, 0.45]},
@@ -3831,7 +3831,7 @@ func _laid_at_rest() -> bool:
 
 ## A carried liquid's shader and its bake agree after every seek, on the first frame. The control: its vessel moves far between samples.
 func _liquid_drawn_pose() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, FLOAT_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	m._work.build({"acts": [{"name": "move", "beat": 1, "length": 3.0, "tracks": [
 		{"thing": "pot", "law": "path", "jitter": 0.0, "keys": [{"at": 0.0}, {"at": 1.0, "by": [16, 12, 0], "turn": [0, 0, 18]}]}]}]}, 1)
@@ -3869,7 +3869,7 @@ func _vessel_on_table() -> bool:
 		{"name": "bed", "shape": "grains", "at": [0,1,0], "grain": 0.6, "material": "sand"},
 		{"name": "scoop", "shape": "lathe", "material": "clay", "at": [0,4,0], "joint": {"kind": "free"},
 			"profile": [[0,0],[3,0],[3,6],[2.7,6],[2.7,0.3],[0,0.3]]}]}]}
-	var m := _medium()
+	var m := _format()
 	var stood := _stand(m, spec, "vessel", _at(Vector3.ZERO))
 	m._work.build({"acts": [{"name": "lift", "beat": 1, "length": 3.0, "tracks": [
 		{"thing": "vessel", "part": "scoop", "law": "path", "jitter": 0.0,
@@ -3904,7 +3904,7 @@ func _vessel_on_table() -> bool:
 
 ## A whole thing with no act of its own is drawn on the host that carries it. The control: the host moves several centimeters.
 func _thing_drawn_on_host() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := {"materials": {"clay": {"kind": "ceramic"}}, "things": [
 		{"name": "tray", "parts": [{"shape": "box", "size": [18,2,18], "material": "clay"}]},
 		{"name": "cup", "parts": [CUP]}]}
@@ -3925,7 +3925,7 @@ func _thing_drawn_on_host() -> bool:
 
 ## A sheet casts its changing shape; late writing follows its bend and returns on a seek. Controls: a static caster gets a twin, and the ink starts flat.
 func _writing_bends() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := {"materials": {"paper": {"kind": "paper"}}, "things": [{"name": "slip", "parts": [
 		{"name": "page", "shape": "sheet", "outline": "rect", "size": [8,4], "material": "paper", "loose": true,
 			"joint": {"kind": "free"}}]}]}
@@ -4120,7 +4120,7 @@ func _sheet_swept() -> bool:
 
 ## Both footprint shadows turn and move with a rack, hide in the air, and return on seeking. The control: translation alone leaves a crossed footprint.
 func _shades_turn() -> bool:
-	var m := _medium()
+	var m := _format()
 	var slab := Node3D.new()
 	var contact := Node3D.new()
 	slab.position = Vector3(0.07, 0.006, 0.02)
@@ -4175,7 +4175,7 @@ func _grains_need_support() -> bool:
 
 ## A bent tube is thin by its shaft, even when its bounding box is wide in all three dimensions. A thick tube and a broad plate are controls.
 func _curved_tool() -> bool:
-	var m := _medium()
+	var m := _format()
 	var spec := {"materials": {"clay": {"kind": "ceramic"}}, "things": [{"name": "tools", "parts": [
 		{"name": "handle", "shape": "tube", "path": [[0, 0, 0], [4, 6, 2], [8, 12, 8]], "radius": 0.3, "material": "clay"},
 		{"name": "thick", "shape": "tube", "path": [[0, 0, 0], [4, 6, 2], [8, 12, 8]], "radius": 1.5, "material": "clay"},
@@ -4233,7 +4233,7 @@ func _floating_grains() -> bool:
 
 ## A sheet woken after turning uses its new rest frame for surface offsets. The control: offsets left in the built frame put its surface elsewhere.
 func _sheet_wakes_turned() -> bool:
-	var m := _medium()
+	var m := _format()
 	_stand(m, FLOAT_SPEC, "gifts", _at(Vector3.ZERO))
 	m._work.build({"acts": [{"name": "turn", "beat": 1, "length": 2, "tracks": [
 		{"thing": "gifts", "part": "feather", "law": "path", "jitter": 0.0, "keys": [{"at": 0.0}, {"at": 1.0, "by": [0, 10, 0], "turn": [0, 90, 0]}]}]}]}, 1)

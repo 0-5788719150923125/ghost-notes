@@ -3,13 +3,28 @@ class_name ShowSounds
 
 ## ShowSounds - the sounds a show makes for the note on its own, as the Sound card lists them beside the sound effects the words ask
 ## for ([MadeSounds]): a show hands one to the panel it stands on (the reading's `sound_sections`) and says its sounds here, so the
-## card names no show. Making one again is its row's, on the Pipeline card (docs.py "one pipeline").
+## card names no show. Making one again is its row's, on the Pipeline card (docs.py "one pipeline"). It is only ever a show's own
+## subclass: one that does not say its sounds ([method sounds]) is reported.
+
+static var _told := {}           # the scripts reported for not saying their sounds, once each
 
 
 ## The sounds made and to be made, in the order they are heard: `[{key, name, line, tip, path}]` - `line` what it is now (made and
-## how long, being made, why it failed), `tip` what it is in words, `path` its sound file (absolute; "" while it is not made).
+## how long, being made, why it failed), `tip` what it is in words, `path` its sound file (absolute; "" while it is not made). A
+## subclass says them; this one, not overridden, is reported and lists none.
 func sounds() -> Array:
+	var s: Script = get_script()
+	var k := str(s.get_instance_id()) if s != null else ""
+	if not _told.has(k):
+		_told[k] = true
+		var where := s.resource_path if s != null and not s.resource_path.is_empty() else str(self)
+		push_error("ShowSounds: \"%s\" (%s) does not say its sounds - sounds() is not overridden" % [heading(), where])
 	return []
+
+
+## Whether a ShowSounds of script [param s] has been reported for not saying its sounds.
+static func told(s: Script) -> bool:
+	return s != null and _told.has(str(s.get_instance_id()))
 
 
 ## The conversation that changes sound [param key] ([WriterChat], opened by its Refine… on the card), null where it has none.

@@ -48,15 +48,15 @@ under it where it is set down).
 **Possible, and most of the machine exists:**
 
 - The table already moves things as a pure function of show time. Every card has its own timeline
-  (`TableCardPose`), the shoebox slides in, turns and has its lid lifted off (`TableMedium._pose_box`), and
+  (`TableCardPose`), the shoebox slides in, turns and has its lid lifted off (`TableFormat._pose_box`), and
   any part the set dresser gives a `move` gets a pivot node of its own (`Props._holder`, nested as groups
-  nest) that `TableMedium._tick_ride` turns every frame. What was missing is motion that is driven by the
+  nest) that `TableFormat._tick_ride` turns every frame. What was missing is motion that is driven by the
   clock or by the reading, rather than a response to the ride and the wind, and a way for an agent to write
   it.
 - Words that cue actions exist twice: the reading's own-line marks and the rests the voice takes for them
   (`CardReading`, `TableActions`); and the desk, where a mark inside speech fires at its word
   (`<!-- point: name -->`), what is written is said as it is written, and the pen's clock is elastic to the
-  voice (`DeskScript`, `DeskMedium.elastic`). The table keeps a `ReadingFollower` with every word's time.
+  voice (`DeskScript`, `DeskFormat.elastic`). The table keeps a `ReadingFollower` with every word's time.
 - The agent loop exists: the set dresser builds through ghost's own tools, looks at what it built, and fixes
   it before it submits. Published work on agents and 3D says the loop is what makes this work:
   Articulate-Anything (an actor that writes an object's joints as code and a critic that judges the result)
@@ -488,7 +488,7 @@ act determinism (a scrub, a live reading planned again, a render); a clip check 
 `box_clip_check` (control: an act driven through the bowl's wall must be caught).
 
 Status: built but `roll` and the oracle. `table/motions.gd` (`Motions`: the laws as rows, acts made safe) and
-`table/table_work.gd` (`TableWork`, the medium's part: channels, timelines, poses). Laws `turn`, `swing`,
+`table/table_work.gd` (`TableWork`, the format's part: channels, timelines, poses). Laws `turn`, `swing`,
 `to`, `path`, `circle`, `aim`, `carry`, `pour`, with `press` (a ray down onto a thing's surface,
 `TriangleMesh`, 1.8 us a ray) and `jitter`; tracks on one part take turns by their own stretch of the act; an
 aim or a circle brings its tool in from where it was, lifted over a rim (`BLEND_LIFT`). The marks are not
@@ -605,7 +605,7 @@ What the work is, as real episodes shaped it:
 - Open: a glowing part (coals, a lit brew) casts no light of its own, so a set dresser lights one with a
   lamp; coals still reach up into the pot's underside where it hangs low over them (an overhang is no wall);
   a written card propped up while the work goes on (it lies where its spread puts it); the shuffle's own
-  moves assume a tall card (`TableShuffle` reads `TableMedium.CARD`), so a written deck belongs in a box;
+  moves assume a tall card (`TableShuffle` reads `TableFormat.CARD`), so a written deck belongs in a box;
   nothing renders a written card's picture against its painting yet; what is poured is liquid only (a powder
   tipped from a ladle is a cue's burst).
 

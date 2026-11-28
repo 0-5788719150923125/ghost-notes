@@ -10,7 +10,7 @@ extends SceneTree
 ##
 ## The set is made, not found: a made still (noise, and a face on it), its rig (body skin and skeleton too) and masks, a
 ## library of made mouths and eyes, and made motion with a posture and their face's own ways of moving - written into a folder
-## of the gate's own, drawn through the real medium ([LikenessMedium]). Two moments apart are two pictures.
+## of the gate's own, drawn through the real format ([LikenessFormat]). Two moments apart are two pictures.
 ##
 ## Control: another seed - another performance - draws another picture at the same moment.
 
@@ -44,7 +44,7 @@ func _run() -> void:
 	var phones := [{"p": "AA", "t0": 1.0, "t1": 1.2}, {"p": "M", "t0": 1.2, "t1": 1.3}, {"p": "UW", "t0": 1.3, "t1": 1.6},
 		{"p": "S", "t0": 2.4, "t1": 2.6}, {"p": "IY", "t0": 2.6, "t1": 2.9}]
 	var at := 1.1
-	var a := await _medium(dir, 1, phones)
+	var a := await _format(dir, 1, phones)
 	var first := await _draw(a, at)
 	await _draw(a, at + 1.3)
 	await _draw(a, 0.1)
@@ -53,20 +53,20 @@ func _run() -> void:
 	_ok(first[1] == again[1], "the head, eyes or mouth at one moment changed once others were asked")
 	var later := await _draw(a, 2.7)
 	_ok(later[0] != first[0], "two moments apart drew the same picture: nothing moves")
-	# a medium made fresh draws the same
-	var b := await _medium(dir, 1, phones)
+	# a format made fresh draws the same
+	var b := await _format(dir, 1, phones)
 	var fresh := await _draw(b, at)
-	_ok(fresh[0] == first[0], "a medium made again drew the moment differently")
+	_ok(fresh[0] == first[0], "a format made again drew the moment differently")
 	# control: another performance draws another picture at the same moment
-	var c := await _medium(dir, 7, phones)
+	var c := await _format(dir, 7, phones)
 	var other := await _draw(c, at)
 	_ok(other[0] != first[0], "another seed drew the same picture - the check cannot fail")
-	var drawn := (a["m"] as LikenessMedium)._plan.mouth(at).filter(func(e: Array) -> bool: return int(e[0]) >= 0)
+	var drawn := (a["m"] as LikenessFormat)._plan.mouth(at).filter(func(e: Array) -> bool: return int(e[0]) >= 0)
 	_ok(not drawn.is_empty(), "no library mouth was drawn at a moment the voice speaks: %s" % first[1])
-	var pa := (a["m"] as LikenessMedium)._plan
+	var pa := (a["m"] as LikenessFormat)._plan
 	_ok(pa.face(at).size() == 2 and pa.face(at) != pa.face(2.7), "their face's own motion was not read, or does not move: %s" % str(pa.face(at)))
 	for med in [a, b, c]:
-		(med["m"] as LikenessMedium).release()
+		(med["m"] as LikenessFormat).release()
 		(med["vp"] as SubViewport).queue_free()
 	await process_frame
 	Actors._remove_tree(dir)
@@ -74,15 +74,15 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-## A medium in a viewport of its own, playing the made set with [param seed_in] and [param phones].
-func _medium(dir: String, seed_in: int, phones: Array) -> Dictionary:
+## A format in a viewport of its own, playing the made set with [param seed_in] and [param phones].
+func _format(dir: String, seed_in: int, phones: Array) -> Dictionary:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(W, H)
 	vp.disable_3d = true
 	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
-	var m := LikenessMedium.new()
+	var m := LikenessFormat.new()
 	m.mount(vp)
 	var err := m.load_set(dir, "s1", 0, seed_in)
 	_ok(err.is_empty(), "the made set did not load: %s" % err)
@@ -96,7 +96,7 @@ func _medium(dir: String, seed_in: int, phones: Array) -> Dictionary:
 
 ## Show time [param t] drawn: `[the picture's hash, the head, eyes and mouth there]`.
 func _draw(med: Dictionary, t: float) -> Array:
-	var m: LikenessMedium = med["m"]
+	var m: LikenessFormat = med["m"]
 	m.draw_at(t)
 	for i in 3:
 		await process_frame

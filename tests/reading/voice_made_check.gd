@@ -61,13 +61,13 @@ func _run() -> void:
 	var c := _ed._cast
 	_ok(c._selected_voice_id() == ReadingPanel.DEFAULT_VOICE, "the first list did not pick the tab's voice")
 	# the person picks another: a list asked again keeps it
-	_pick("en_US-lessac-medium")
+	_pick("en_US-lessac-format")
 	c.fill_voices(_list(false))
-	_ok(c._selected_voice_id() == "en_US-lessac-medium" and _voice(0) == "en_US-lessac-medium",
+	_ok(c._selected_voice_id() == "en_US-lessac-format" and _voice(0) == "en_US-lessac-format",
 		"a list asked again put back %s over the voice picked" % c._selected_voice_id())
 	# the control: the new voice listed, none made - the reader keeps its voice
 	c.fill_voices(_list(true))
-	_ok(c._selected_voice_id() == "en_US-lessac-medium" and _voice(0) == "en_US-lessac-medium",
+	_ok(c._selected_voice_id() == "en_US-lessac-format" and _voice(0) == "en_US-lessac-format",
 		"control: a voice listed with none made became the reader's")
 	# another voice's tab shown, then the voice made
 	c._select_tab(1)
@@ -75,16 +75,16 @@ func _run() -> void:
 	_ed.voice_made(MADE)
 	_ok(_host.listed == 1, "a voice made asked the host for the voices %d times, not once" % _host.listed)
 	c.fill_voices(_list(false))
-	_ok(_voice(0) == "en_US-lessac-medium" and c.slot == 1, "a list without the voice made changed the reader")
+	_ok(_voice(0) == "en_US-lessac-format" and c.slot == 1, "a list without the voice made changed the reader")
 	c.fill_voices(_list(true))
 	_ok(c.slot == 0, "the reader's tab is not shown when the voice made lands")
 	_ok(c._selected_voice_id() == MADE and _voice(0) == MADE, "the reader reads in %s, not the voice made" % _voice(0))
 	_ok(_voice(1) == ReadingPanel.DEFAULT_VOICE, "the other voice became %s" % _voice(1))
 	_ok(_ed._dirty, "the note was not touched to keep the reader's new voice")
 	# once: picked away from it, the next list keeps that
-	_pick("en_US-lessac-medium")
+	_pick("en_US-lessac-format")
 	c.fill_voices(_list(true))
-	_ok(_voice(0) == "en_US-lessac-medium", "the voice made was read in again on a later list")
+	_ok(_voice(0) == "en_US-lessac-format", "the voice made was read in again on a later list")
 	print("")
 	if _fails.is_empty():
 		print("voice_made_check: ALL OK")
@@ -101,7 +101,7 @@ func _run() -> void:
 
 ## The voices the host lists, with the voice made among them or not.
 func _list(made: bool) -> Array:
-	var out: Array = [{"id": "en_US-lessac-medium", "name": "lessac medium", "speakers": 1, "installed": true},
+	var out: Array = [{"id": "en_US-lessac-format", "name": "lessac format", "speakers": 1, "installed": true},
 		{"id": ReadingPanel.DEFAULT_VOICE, "name": "libritts high", "speakers": 904, "installed": true}]
 	if made:
 		out.push_front({"id": MADE, "name": "Probe (their own voice)", "speakers": 1, "installed": true})

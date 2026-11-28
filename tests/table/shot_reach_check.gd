@@ -1,6 +1,6 @@
 extends Node
 
-## What a table played hides out of the shot for nobody ([method TableMedium.hide_idle], [ShotReach]), on a fixture of its own:
+## What a table played hides out of the shot for nobody ([method TableFormat.hide_idle], [ShotReach]), on a fixture of its own:
 ##
 ##   - a thing written out past the frame's side that no act names, with no flame and no shadow in the frame, is hidden; the control,
 ##     the same thing named by an act, stands;
@@ -8,17 +8,17 @@ extends Node
 ##     stands (control: the candle taken off, the tall thing is hidden);
 ##   - a thing in the shot is never hidden;
 ##   - the free look shows what is hidden, and letting the eye go hides it again;
-##   - a preview's table hides nothing ([member TableMedium.hides_idle]).
+##   - a preview's table hides nothing ([member TableFormat.hides_idle]).
 ##
 ##   tests/run_boot_probe.sh tests/table/shot_reach_check.gd 300
 ##
-## A boot probe (the medium reaches the Director); no GPU needed - what is hidden is geometry.
+## A boot probe (the format reaches the Director); no GPU needed - what is hidden is geometry.
 
 const DIR := "user://shot_reach_check"
 const MATERIALS := {"wood": {"kind": "wood", "color": "#6a4a2a"}, "wax": {"kind": "wax", "color": "#e8dcc0"}}
 
 var _fails := 0
-var medium: TableMedium
+var format: TableFormat
 var subs: Subtitles
 var _script := ""
 
@@ -48,13 +48,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	medium = Medium.make("table") as TableMedium
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	format = Format.make("table") as TableFormat
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	_script = CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "spread", "card": 0, "text": "Done."}])
 
@@ -62,32 +62,32 @@ func _run() -> void:
 	var things := [_box("jar", [8, 10, 8], [-64, 6]), _box("screen", [3, 22, 12], [60, -4]), candle, _box("bowl", [10, 5, 10], [0, -22])]
 	_build({"materials": MATERIALS, "things": things}, null)
 	var out := {}
-	for th in medium._things_part.on_table:
+	for th in format._things_part.on_table:
 		out[String((th as Dictionary)["name"])] = ShotReach.shown((th as Dictionary)["rect"]) < ShotReach.OUT
 	_ok(out.get("jar", false) and out.get("screen", false) and out.get("candle", false) and not out.get("bowl", true),
 		"the fixture: the jar, the screen and the candle stand out of the shot, the bowl in it (%s)" % str(out))
-	var idle := medium.idle_names()
+	var idle := format.idle_names()
 	_ok(idle.has("jar"), "a thing out of the shot no act names, giving nothing, is hidden (%s)" % str(idle))
 	_ok(not idle.has("candle"), "a candle out of the shot gives light and stands")
 	_ok(not idle.has("screen"), "a tall thing between the candle and the frame throws its shadow in and stands")
 	_ok(not idle.has("bowl"), "a thing in the shot is never hidden")
 	var jar := _node("jar")
 	_ok(jar != null and not jar.visible, "the jar's node is hidden")
-	medium.free_look(true)
+	format.free_look(true)
 	_ok(jar != null and jar.visible, "the free look shows it")
-	medium.free_look(false)
+	format.free_look(false)
 	_ok(jar != null and not jar.visible, "and letting the eye go hides it again")
 
 	_build({"materials": MATERIALS, "things": things}, {"acts": [{"name": "fetch", "beat": 1, "length": 2,
 		"tracks": [{"thing": "jar", "law": "carry", "to": [-20, 0, -10], "lift": 4, "down": true}]}]})
-	_ok(not medium.idle_names().has("jar"), "the control: named by an act, the jar stands (%s)" % str(medium.idle_names()))
+	_ok(not format.idle_names().has("jar"), "the control: named by an act, the jar stands (%s)" % str(format.idle_names()))
 
 	_build({"materials": MATERIALS, "things": [things[0], things[1], things[3]]}, null)
-	_ok(medium.idle_names().has("screen"), "the control: with the candle taken off, the screen is hidden (%s)" % str(medium.idle_names()))
+	_ok(format.idle_names().has("screen"), "the control: with the candle taken off, the screen is hidden (%s)" % str(format.idle_names()))
 
-	medium.hides_idle = false
+	format.hides_idle = false
 	_build({"materials": MATERIALS, "things": things}, null)
-	_ok(medium.idle_names().is_empty(), "a preview's table hides nothing (%s)" % str(medium.idle_names()))
+	_ok(format.idle_names().is_empty(), "a preview's table hides nothing (%s)" % str(format.idle_names()))
 
 	Director.hold(false)
 	Director.detach()
@@ -111,12 +111,12 @@ func _build(table: Dictionary, acts: Variant) -> void:
 	var doc := {"show": "shot-reach-check", "seed": 3, "dir": DIR, "images": {"surface": DIR.path_join("surface.png")},
 		"plan": {"look": {"candles": 1}}, "cards": cards}
 	subs.document = {"source": _script, "title": "Shot Reach Check", "table": doc}
-	medium._key = ""
-	medium._ensure_doc()
+	format._key = ""
+	format._ensure_doc()
 
 
 func _node(name: String) -> Node3D:
-	for th in medium._things_part.on_table:
+	for th in format._things_part.on_table:
 		if String((th as Dictionary)["name"]) == name:
 			return (th as Dictionary)["node"]
 	return null

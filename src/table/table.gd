@@ -1,9 +1,9 @@
-extends Medium
-class_name TableMedium
+extends Format
+class_name TableFormat
 
-## TableMedium - a card reading at a table, seen from the reader's chair.
+## TableFormat - a card reading at a table, seen from the reader's chair.
 ##
-## The Table mode's own medium (its row of [constant Medium.REGISTRY] names the mode): the episode's cloth on a table,
+## The Table mode's own format (its row of [constant Format.REGISTRY] names the mode): the episode's cloth on a table,
 ## its room out of focus beyond the far edge, its candles, and the deck. The reader is a voice, never a pair of hands:
 ## the cards move on their own.
 ##
@@ -280,7 +280,6 @@ var _top_o := Tables.top_outline({})  # ...its outline, read once (Tables.sdf), 
 var _painting_tex: Texture2D = null  # the episode's surface painting, as laid on the table
 var _height_tex: Texture2D = null    # ...the painter's height map of it, when one lined up with it
 var _backdrop: MeshInstance3D
-var _cameras_seen := PackedStringArray()   # the sorts of camera this episode registers ([method cameras_seen])
 var _backdrop_mat: ShaderMaterial
 var _props: Node3D
 var _probe: ReflectionProbe
@@ -361,12 +360,12 @@ var _shuffles := TableShuffle.new()
 
 
 func _init() -> void:
-	_things_part.medium = self
-	_box_part.medium = self
-	_light_part.medium = self
-	_card_poses.medium = self
-	_shuffles.medium = self
-	_work.medium = self
+	_things_part.format = self
+	_box_part.format = self
+	_light_part.format = self
+	_card_poses.format = self
+	_shuffles.format = self
+	_work.format = self
 
 
 ## The things on the table are a part of their own ([TableThings]): where each stands, and what stands where - the
@@ -597,7 +596,7 @@ func _foil_material(tex: Texture2D) -> ShaderMaterial:
 	return m
 
 
-# --- the Medium contract -----------------------------------------------------------------------
+# --- the Format contract -----------------------------------------------------------------------
 
 func owns_cast() -> bool:
 	return true
@@ -759,6 +758,8 @@ func advance(_features, delta: float, _bookend: float) -> void:
 func _ensure_doc() -> void:
 	if _subs == null or not is_instance_valid(_subs):
 		return
+	if not _key.is_empty() and not doc_changed(_subs):
+		return
 	var d: Dictionary = _subs.document
 	var pay: Dictionary = d.get("table", {}) if d.get("table") is Dictionary else {}
 	var src := String(d.get("source", ""))
@@ -785,11 +786,10 @@ func _ensure_doc() -> void:
 ## The episode [param d] (its `table` [param pay], its script [param src]) made and built, the show's intro held [param hold] - where it stands, or on a worker ([method _build_away]).
 func _make_episode(d: Dictionary, pay: Dictionary, src: String, hold: float) -> void:
 	# A new episode is a new plan ([method TablePlan.make]): a function of the document, the set dresser's table as its
-	# file says now and the show's intro hold, and nothing of the last one's survives into it. The medium builds from it
+	# file says now and the show's intro hold, and nothing of the last one's survives into it. The format builds from it
 	# and decides nothing of its own.
 	_source = src
 	_plan = TablePlan.make(d, _table_json(pay), hold)
-	_cameras_seen = cameras_seen(CardTable.game_of(_plan.pay.get("plan", {}) if _plan.pay.get("plan") is Dictionary else {}))
 	var spoken: PackedStringArray = _plan.parse.get("spoken", PackedStringArray()) if not _plan.parse.is_empty() \
 		else PackedStringArray()
 	_est = _word_times(spoken)
@@ -1884,7 +1884,9 @@ func _breathe() -> void:
 
 # --- the camera ----------------------------------------------------------------------------------------
 
-## The sorts of camera a table registers ([method ShowFeed.see_cameras]): a game's cuts; a reading none beyond the table's own.
+## The sorts of camera a table sees through beyond its own, its answer for an episode ([param game]: one that plays a game): a game's
+## cuts; a reading none. What registers them with the show ([method ShowFeed.see_cameras]) is the card that opens the episode, as it
+## opens it and as its plan is made ([method EpisodeCard._see_cameras]) - never the table as it plays.
 static func cameras_seen(game: bool) -> PackedStringArray:
 	return PackedStringArray(Cameras.of("table")) if game else PackedStringArray()
 
@@ -1905,9 +1907,6 @@ func lens() -> Vector2:
 func _tick_camera(t: float) -> void:
 	# ...its lens the frame's short side, so a portrait frame sees the table turned on end ([method CardTable.keep])
 	_cam.keep_aspect = CardTable.keep(aspect())
-	# ...and the show told which cameras it uses, here on the app's thread (a table may be built on a worker)
-	if feed != null and feed.cameras_seen != _cameras_seen:
-		feed.see_cameras(_cameras_seen)
 	# A locked-off camera: the table is filmed from a tripod - unless the table camera has a Sway, when its aim wanders as a
 	# hand's does (every shot of a game's with it). Aboard something that moves the tripod rides with the table, and only its
 	# give shows: a faint buzz, a quick nod at a jolt (Rides.camera). Both turn it about the lens, so what is posed from the

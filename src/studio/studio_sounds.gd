@@ -12,7 +12,7 @@ class_name StudioSounds
 ## AN ACT'S SOUND IS MADE IN WINDOWS ([method make_all]): an act longer than [constant WINDOW] is a run of windows, each made from
 ## its stretch of the act's motion with the motion before it settling the filters ([constant PRE]), each laid over the next at equal
 ## power ([constant OVERLAP]) - so a hand that goes on for minutes is heard as soon as its first window is made, the rest made as
-## the show comes to them, and none of it depends on how long the act turns out to be. Where an act ends is the medium's to say
+## the show comes to them, and none of it depends on how long the act turns out to be. Where an act ends is the format's to say
 ## ([method place] `end`): the window sounding then dies away over the hand's lift ([constant RELEASE]), and those after are never
 ## laid. Only the windows near the show are held as frames ([constant AHEAD], [constant BEHIND]); the rest stay on the disk.
 ##
@@ -20,8 +20,8 @@ class_name StudioSounds
 ## ([method muffled]) - nothing is made again.
 ##
 ## [method want] hands it the acts' sounds (`{key: spec}`), [method place] when each begins; [method pump] each frame starts what
-## must be made or read; [method peak_at] is what the hands' sounds give the camera's meters. Two kinds use it: the medium, which plays (it reads
-## each sound into frames, and makes one still missing as it is wanted), and the Studio's rows on the Medium card, which make
+## must be made or read; [method peak_at] is what the hands' sounds give the camera's meters. Two kinds use it: the format, which plays (it reads
+## each sound into frames, and makes one still missing as it is wanted), and the Studio's rows on the Format card, which make
 ## every sound missing on their own as soon as it is (the Pipeline's: [member reads] off; a row's ⟳ asks for another take). A sound
 ## one of them is making the other waits for ([member _inflight]), never makes twice.
 
@@ -67,7 +67,7 @@ static var _inflight := {}
 ## Whether it reads each sound into frames (to play it), or only knows it is made (to list it).
 var reads := true
 ## When the show's last sound ends and how long its outro is (s): from a beat after it, everything heard here goes down to silence
-## with the picture ([method ShowOpening.fade_out]). INF until the medium knows it.
+## with the picture ([method ShowOpening.fade_out]). INF until the format knows it.
 var fade_from := INF
 var outro := 0.0
 ## Whether it makes every sound it is handed that is missing, or only those asked for ([method ask]).
@@ -75,7 +75,7 @@ var auto := true
 var _asked := {}                 # a sound's key -> true: asked to be made though [member auto] is off
 var _made_files := {}            # a sound's key -> true: made, where it is not read
 var _on_disk := {}               # a sound's key -> true: known made (its file there), read or not
-var now := 0.0                   # the show's time, as the medium last said it: what is read and kept near
+var now := 0.0                   # the show's time, as the format last said it: what is read and kept near
 
 var status := ""                 # what it is doing, said where a person can read it
 var _specs := {}                 # a sound's key -> what it is asked (contact.py's spec, lanes as plain arrays)
@@ -426,8 +426,8 @@ func busy() -> bool:
 
 ## The acts [param acts] ([StudioScript]'s) made into motion and sound on the set [param geo]: `{made, keys, starts, specs}` - each
 ## act's motion ([method StudioActs.make], an act that goes on made [param horizons]`[i]` seconds long, else its own default), its
-## sound's windows (their keys, and where each begins in the act, s) and every window as the host is handed it. Pure; a worker
-## runs it.
+## sound's windows (their keys, and where each begins in the act, s) and every window as the host is handed it. Pure; a worker runs
+## it - for the card and the scene alike ([StudioPlan]).
 static func make_all(acts: Array, geo: Dictionary, horizons := {}) -> Dictionary:
 	var made: Array = []
 	var keys: Array = []
@@ -495,7 +495,7 @@ static func windows_of(sound: Dictionary, open: bool) -> Array:
 	return out
 
 
-## How long an act that goes on is made before the medium knows more (s).
+## How long an act that goes on is made before the format knows more (s).
 const OPEN_LEAST := 60.0
 
 

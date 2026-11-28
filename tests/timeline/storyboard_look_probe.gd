@@ -35,7 +35,7 @@ func _run() -> void:
 	_clean()
 	NoteStore.root = ROOT
 	NoteUpload.root = ROOT.path_join("readings")
-	NoteStore.create("A chapter", "Words.\n", {"voice": {}, "medium": {"format": "book"}})
+	NoteStore.create("A chapter", "Words.\n", {"voice": {}, "format": {"format": "book"}})
 	NoteStore.create("A show of cards", "A brief.\n", {"table": {}})
 	_main = preload("res://scenes/main.tscn").instantiate()
 	add_child(_main)
@@ -56,7 +56,7 @@ func _run() -> void:
 	await _frames(12)
 	# a note walking a storyboard, its editor open on a stage entry
 	var song: String = FixtureAudio.silence(20.0)
-	var note := NoteStore.create("A prism divides", "Words.\n", {"song": {"path": song}, "medium": {"format": "full"}})
+	var note := NoteStore.create("A prism divides", "Words.\n", {"song": {"path": song}, "format": {"format": "full"}})
 	NoteStoryboard.write(NoteUpload.folder_of(note), Storyboard.read_raw(Showcase.STORYBOARD)["data"])
 	_main._list._open(note)
 	await _frames(30)

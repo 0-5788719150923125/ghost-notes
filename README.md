@@ -18,7 +18,7 @@ The macOS build is not notarized, so macOS refuses it the first time: open it fr
 
 ## description
 
-Ghost Notes is an app made with [Godot](https://godotengine.org/) 4.7, in which a note becomes whatever is attached to it. With a song it is a spectral audio visualizer - procedural and deterministic, so the same song always draws the same show, with no generative model in the render path. With a script it is a reading, in a voice synthesized from first principles or a small local neural one (taught a voice from recordings, or blended from several), shown on any medium - a comic, a novel, a notebook, a tablet, a letter written by hand at a desk, a dispatch desk late at night; with a show's brief, a show at a table made by AI agents, whatever the brief says is done there - cards read (a tarot reading, a box of baseball cards, a card game's deck, flashcards, a tin of recipe cards), or things made and worked on the table, or both; with a clip, a chroma-key effects editor. What is worth keeping - a prop a set dresser built, a voice tuned on any note - goes into a library every note can use, browsed in the Dex, where a prop turns in 3D, plays a part a scene gives it (the desk's mug), or is refined by an agent into new versions. Any show exports to video and uploads to YouTube. On a phone, it is a notes app and nothing more.
+Ghost Notes is an app made with [Godot](https://godotengine.org/) 4.7, in which a note becomes whatever is attached to it. With a song it is a spectral audio visualizer - procedural and deterministic, so the same song always draws the same show, with no generative model in the render path. With a script it is a reading, in a voice synthesized from first principles or a small local neural one (taught a voice from recordings, or blended from several), shown on any format - a comic, a novel, a notebook, a tablet, a letter written by hand at a desk, a dispatch desk late at night; with a show's brief, a show at a table made by AI agents, whatever the brief says is done there - cards read (a tarot reading, a box of baseball cards, a card game's deck, flashcards, a tin of recipe cards), or things made and worked on the table, or both; with a clip, a chroma-key effects editor. What is worth keeping - a prop a set dresser built, a voice tuned on any note - goes into a library every note can use, browsed in the Dex, where a prop turns in 3D, plays a part a scene gives it (the desk's mug), or is refined by an agent into new versions. Any show exports to video and uploads to YouTube. On a phone, it is a notes app and nothing more.
 
 <details>
 
@@ -30,7 +30,7 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 
 - [Components](docs/components.md) (18 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Scenes](docs/scenes.md) (55) - the visualizer scenes in the rotation, each from its own doc comment.
-- [Media](docs/media.md) (13) - what the show is carried on.
+- [Formats](docs/formats.md) (13) - what a note is shown in.
 - [Look filters](docs/filters.md) (9) - the post-process over the whole picture.
 - [Layers](docs/layers.md) (22) - the visual components scenes compose - weather, skies, atmosphere.
 - [Forces](docs/forces.md) (8) - the physics primitives particles compose.
@@ -76,7 +76,7 @@ Top-level layout; every script is in [docs/index.md](docs/index.md).
 - **[`scenes/`](scenes/)** - The Godot entry scene (`main.tscn`). Everything else is code-built.
 - **[`src/`](src/)** - All GDScript, in one level of folders that are a stack: a script names its own folder and the ones below. [docs/structure.md](docs/structure.md) is the stack; [docs/index.md](docs/index.md) has every script.
 - **[`src/scenes/`](src/scenes/)** - The visualizer scene catalog - one class per scene. See [docs/scenes.md](docs/scenes.md).
-- **[`src/media/`](src/media/)** - The media - what the show is carried on. See [docs/media.md](docs/media.md).
+- **[`src/formats/`](src/formats/)** - The formats - what a note is shown in. See [docs/formats.md](docs/formats.md).
 - **[`shaders/`](shaders/)** - The GPU shaders: the Look, every Masking effect, the card table and a few scenes.
 - **[`data/`](data/)** - Data the code reads - pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's animation (`showcase.json`, a storyboard) - each license beside its file.
 - **[`fonts/`](fonts/)** - Faces the media draw with: the notebook's handwriting and the card table's lettering.

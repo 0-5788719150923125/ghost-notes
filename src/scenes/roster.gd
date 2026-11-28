@@ -6,7 +6,7 @@ class_name SceneRoster
 ## The Director walks it ([method Director._pick]), a storyboard names its scenes from it, the
 ## storyboard's editor lists it, and docs/scenes.md is written from it; none needs the Director,
 ## so the list lives here (next/structure.md). A scene file not listed is reachable only by a
-## storyboard (`stage`) or a medium that mints it itself (the comic's film).
+## storyboard (`stage`) or a format that mints it itself (the comic's film).
 ##
 ## The order and the names are the show's: the Director picks by an entry's file name and
 ## behavior (`_scene_key`), so renaming a file or moving an entry's behavior re-rolls every

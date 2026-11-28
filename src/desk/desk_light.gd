@@ -9,17 +9,17 @@ class_name DeskLight
 ## `leads`), the one that lights it most is the key; any other burns as a fill.
 ##
 ## A candle is held to what the paper can take where its light falls hardest ([constant PAGE_HEAT], as the table's rule
-## for its cloth, [constant TableMedium.HEAT]), so no page burns out.
+## for its cloth, [constant TableFormat.HEAT]), so no page burns out.
 ##
 ## The desk's camera looks nearly straight down, where a standing flame quad would be seen edge on; here it faces the
 ## camera, foreshortened only to [constant FLAME_SQUAT].
 ##
-## A part of the desk ([DeskMedium], or a book set on the desk, [PopupMedium]): reads the scene, camera and environment
-## through [member medium]; a function of show time ([method tick]).
+## A part of the desk ([DeskFormat], or a book set on the desk, [PopupFormat]): reads the scene, camera and environment
+## through [member format]; a function of show time ([method tick]).
 
-## The medium this is a part of: anything with the desk's world (`_root3`), its camera (`_cam`) and its environment
-## (`_env`) - a [DeskMedium] or a [PopupMedium].
-var medium
+## The format this is a part of: anything with the desk's world (`_root3`), its camera (`_cam`) and its environment
+## (`_env`) - a [DeskFormat] or a [PopupFormat].
+var format
 
 ## The candles' light: a key's and a fill's energy at most, and the most a page may be lit (the paper's linear
 ## lightness times the light on it; the lamp's is about 1).
@@ -28,7 +28,7 @@ const FILL_ENERGY := 0.2
 const PAGE_HEAT := 1.15
 ## A flame's quad stands at least this much of its height, however steeply it is looked down on.
 const FLAME_SQUAT := 0.65
-## The flames' bloom (the card table's, [TableMedium]): only what is brighter than this glows - past a page in any light here.
+## The flames' bloom (the card table's, [TableFormat]): only what is brighter than this glows - past a page in any light here.
 const GLOW_THRESHOLD := 1.6
 
 ## How strongly each kind of candle throws its light ([method Surroundings.share_of], the Environment card's): a kind -> its share.
@@ -47,12 +47,12 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 	_noise.frequency = 1.0
 	_root = Node3D.new()
 	_root.name = "Candles"
-	medium._root3.add_child(_root)
+	format._root3.add_child(_root)
 	var paper := paper_lum(look)
 	var light: Dictionary = look.get("light", {}) if look.get("light") is Dictionary else {}
 	if not light.is_empty():
 		_rig = Lights.build(light, _stage(), hash([seed, "desk light"]))
-		medium._root3.add_child(_rig.root)
+		format._root3.add_child(_rig.root)
 		_rig.fit(paper)
 	var leads := bool((Surroundings.LIGHTS.get(String(look.get("mood", "lamplight")), {}) as Dictionary).get("leads", false))
 	var key := -1
@@ -61,7 +61,7 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 	for i in lit.size():
 		var t: Dictionary = lit[i]
 		var node: Node3D = t["node"]
-		var own := TableMedium.CANDLE_LAYER << i
+		var own := TableFormat.CANDLE_LAYER << i
 		var wicks: Array = t["wicks"]
 		for m in t["meshes"]:
 			if TableLight.near_wick(m as MeshInstance3D, wicks):
@@ -94,7 +94,7 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 			key = i
 		_candles.append({"light": l, "energy": 0.0, "flames": flames, "kind": String(node.get_meta("kind", ""))})
 	if not _candles.is_empty():
-		_glow(medium._env, true)
+		_glow(format._env, true)
 	for i in _candles.size():
 		var most := (KEY_ENERGY if leads and i == key else FILL_ENERGY)
 		(_candles[i] as Dictionary)["energy"] = minf(most, PAGE_HEAT / maxf(paper * float((fields[i] as Vector2).y), 1e-4))
@@ -107,7 +107,7 @@ func tick(t: float) -> void:
 		_rig.tick(t)
 	if _candles.is_empty():
 		return
-	var cb: Basis = (medium._cam as Camera3D).transform.basis
+	var cb: Basis = (format._cam as Camera3D).transform.basis
 	var squat := clampf(cb.y.dot(Vector3.UP), FLAME_SQUAT, 1.0)
 	for c in _candles:
 		var bright := 0.0
@@ -153,8 +153,8 @@ func energies() -> PackedFloat32Array:
 
 ## Everything built taken down, the stage's environment given back.
 func release() -> void:
-	if medium != null and medium._env != null:
-		_glow(medium._env, false)
+	if format != null and format._env != null:
+		_glow(format._env, false)
 	if _rig != null:
 		_rig.release()
 		_rig = null
@@ -211,10 +211,10 @@ static func page_field(at: Vector3) -> Vector2:
 ## shot), the page's middle on the desk's top, the desk and what stands on it, the environment; no room picture.
 func _stage() -> Dictionary:
 	var middle := Vector3(0.0, LegalPad.DESK_Y, 0.0)
-	var p := deg_to_rad(float(DeskMedium.WIDE["pitch"]))
-	var eye := middle + Vector3(0.0, sin(p), cos(p)) * float(DeskMedium.WIDE["dist"])
+	var p := deg_to_rad(float(DeskFormat.WIDE["pitch"]))
+	var eye := middle + Vector3(0.0, sin(p), cos(p)) * float(DeskFormat.WIDE["dist"])
 	var cam := Transform3D(Basis.looking_at(middle - eye, Vector3.UP), eye)
-	var fov := DeskMedium.VFOV
+	var fov := DeskFormat.VFOV
 	var seen := PackedVector3Array()
 	var reach := DeskLook.REACH.grow(0.2)
 	for gy in 12:
@@ -226,4 +226,4 @@ func _stage() -> Dictionary:
 	var in_shot := func(at: Vector3) -> bool: return CardTable.in_shot(cam, fov, at)
 	return {"camera": cam, "fov": fov, "aspect": 16.0 / 9.0, "middle": middle,
 		"bounds": AABB(Vector3(reach.position.x, LegalPad.DESK_Y - 0.04, reach.position.y), Vector3(reach.size.x, 0.4, reach.size.y)),
-		"seen": seen, "env": medium._env, "room": null, "in_shot": in_shot, "wind": {}}
+		"seen": seen, "env": format._env, "room": null, "in_shot": in_shot, "wind": {}}

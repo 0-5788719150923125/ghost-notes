@@ -3,19 +3,19 @@ class_name TableCardPose
 
 ## TableCardPose - where each drawn card is at a moment of the show: taken from the deck or the box, dealt, laid,
 ## turned, held up to be read, a jumper's flight, a card searched for in the box, and how it rests when another comes
-## down on it. A part of [TableMedium].
+## down on it. A part of [TableFormat].
 ##
 ## No state of its own. [method card_pose] is card i at show time t, read off the episode's plan ([TablePlan]), the
-## schedule the reading laid down, and where the box's cards are filed; the medium's frame loop applies what it answers
+## schedule the reading laid down, and where the box's cards are filed; the format's frame loop applies what it answers
 ## to the meshes. A pose is the same whenever it is asked - live, in an export, after a scrub, or ahead of time on
 ## another thread - so it is safe to compute in any order (next/structure.md).
 ##
-## Every `medium.` below is something it reads of the table: mostly the plan (`medium._plan`), the timing constants a
+## Every `format.` below is something it reads of the table: mostly the plan (`format._plan`), the timing constants a
 ## show shares, and where the box and the deck are now. [method card_pose], [method looks], [method held_span],
 ## [method searched_xf], [method search_looks], [method jump_riffle] and [method righting] are what the table asks of it.
 
-## The [TableMedium] this is a part of: everything read through it is what this part is handed.
-var medium: TableMedium
+## The [TableFormat] this is a part of: everything read through it is what this part is handed.
+var format: TableFormat
 
 const PRESENT := Vector2(-0.087, 0.012)
 ## A card with its text on either face ([constant CardTable.TEXTS]) is held up alone, in the middle
@@ -84,8 +84,8 @@ const RIGHT_CLEAR := 0.3
 ## Where the [param which]-th card a search looks at waits: its place in the box (`_box["search"]`) - or,
 ## where a tin's flat deck has no place of its own for it, off the middle of what lies there.
 func _search_seat(which: int) -> Transform3D:
-	var inner: AABB = medium._box_part.stood["inner"]
-	var seats: Array = medium._box_part.stood.get("search", [])
+	var inner: AABB = format._box_part.stood["inner"]
+	var seats: Array = format._box_part.stood.get("search", [])
 	if seats.is_empty():
 		return Transform3D(Basis.IDENTITY, Vector3(inner.get_center().x, inner.position.y + 0.004, inner.get_center().z))
 	return seats[which % seats.size()]
@@ -94,7 +94,7 @@ func _search_seat(which: int) -> Transform3D:
 ## How many cards one search looks at ([constant SEARCH_LOOKS]; [constant SEARCH_LOOKS_LYING] where the
 ## box's cards lie): they share the one rest the voice takes for a search ([constant TableActions.RUMMAGE]).
 func search_looks() -> int:
-	return TableMedium.SEARCH_LOOKS if absf(_search_seat(0).basis.y.normalized().y) < 0.7 else SEARCH_LOOKS_LYING
+	return TableFormat.SEARCH_LOOKS if absf(_search_seat(0).basis.y.normalized().y) < 0.7 else SEARCH_LOOKS_LYING
 
 
 ## How far of its height [param v] a card on edge at [param seat] is drawn up to be looked at ([constant SEARCH_RISE])
@@ -106,7 +106,7 @@ func _search_rise(seat: Transform3D, up: Vector3, v: float, axis: Vector3) -> fl
 	var tip := Basis(axis, SEARCH_TIP)
 	var rise := SEARCH_RISE
 	while rise > SEARCH_RISE_LEAST:
-		var at: Variant = CardTable.project(medium._plan.cam_base, medium._cam.fov, hinge + tip * (up * v * (rise - 0.125)))
+		var at: Variant = CardTable.project(format._plan.cam_base, format._cam.fov, hinge + tip * (up * v * (rise - 0.125)))
 		if at != null and (at as Vector2).y > 0.0:
 			break
 		rise = maxf(SEARCH_RISE_LEAST, rise - 0.02)
@@ -116,8 +116,8 @@ func _search_rise(seat: Transform3D, up: Vector3, v: float, axis: Vector3) -> fl
 ## The top of the highest card in the box within [param reach] of [param seat] (across the floor, its
 ## middle), a card put back on its pile included - what a card turned over there passes over.
 func _ground(seat: Transform3D, reach: float) -> float:
-	var size := CardTable.card_size(medium._plan.look)
-	var box: Dictionary = medium._box_part.stood
+	var size := CardTable.card_size(format._plan.look)
+	var box: Dictionary = format._box_part.stood
 	var near: Array = (box.get("filed", []) as Array) + (box.get("search", []) as Array) + (box.get("at_k", []) as Array)
 	var top := -INF
 	for xf in near:
@@ -128,9 +128,9 @@ func _ground(seat: Transform3D, reach: float) -> float:
 		var back: Vector3 = box["return_at"]
 		if Vector2(back.x - seat.origin.x, back.z - seat.origin.z).length() < reach + size.y * 0.5:
 			var n := 0
-			for i in medium._cards.size():
-				n += 1 if medium._box_part.put_back(i) else 0
-			top = maxf(top, back.y + float(n) * TableMedium.CARD_T * 1.1)
+			for i in format._cards.size():
+				n += 1 if format._box_part.put_back(i) else 0
+			top = maxf(top, back.y + float(n) * TableFormat.CARD_T * 1.1)
 	return top
 
 
@@ -146,9 +146,9 @@ static func _turned_up() -> Basis:
 ## and nearly half off a pile - about a second either way ([constant TableActions.RUMMAGE]) - and it is quick to come
 ## up and go back.
 func searched_xf(which: int, beat: float) -> Transform3D:
-	var inner: AABB = medium._box_part.stood["inner"]
-	var world: AABB = medium._box_part.stood["world"]
-	var size := CardTable.card_size(medium._plan.look)
+	var inner: AABB = format._box_part.stood["inner"]
+	var world: AABB = format._box_part.stood["world"]
+	var size := CardTable.card_size(format._plan.look)
 	var seat := _search_seat(which)
 	var lift := smoothstep(0.03, 0.22, beat) * (1.0 - smoothstep(0.78, 0.97, beat))
 	var look := smoothstep(0.1, 0.25, beat) * (1.0 - smoothstep(0.75, 0.9, beat))
@@ -157,9 +157,9 @@ func searched_xf(which: int, beat: float) -> Transform3D:
 		# On edge: up along its own plane, then leaned about the line where it leaves the file - its
 		# top away from the eye, which looks down on it, so the side it shows the eye turns up to it
 		var up := (Vector3.UP - n * n.y).normalized()
-		var v := size.y if bool(medium._box_part.stood.get("upright", true)) else size.x
+		var v := size.y if bool(format._box_part.stood.get("upright", true)) else size.x
 		var hinge := seat.origin + up * v * 0.5
-		var shown := n if n.dot(medium._plan.cam_base.origin - seat.origin) > 0.0 else -n
+		var shown := n if n.dot(format._plan.cam_base.origin - seat.origin) > 0.0 else -n
 		var axis := shown.cross(up).normalized()
 		var tip := Basis(axis, SEARCH_TIP * look)
 		return Transform3D(tip * seat.basis, hinge + tip * (seat.origin + up * v * _search_rise(seat, up, v, axis) * lift - hinge))
@@ -178,7 +178,7 @@ func searched_xf(which: int, beat: float) -> Transform3D:
 	var least := maxf(seat.origin.y, _ground(seat, size.y * 0.5 + toward)) + half + 0.005
 	var clear := maxf(maxf(world.end.y, inner.end.y) + half + 0.01, least)
 	while clear > least:
-		var edge: Variant = CardTable.project(medium._plan.cam_base, medium._cam.fov,
+		var edge: Variant = CardTable.project(format._plan.cam_base, format._cam.fov,
 			Vector3(seat.origin.x, clear + half * 0.75, seat.origin.z + toward - reach * 0.75))
 		if edge != null and (edge as Vector2).y > 0.0:
 			break
@@ -210,13 +210,13 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 		if t >= float((ev[i] as Dictionary)["t0"]) and float((ev[i] as Dictionary)["t0"]) < INF:
 			cur = i
 	if cur < 0:
-		if medium._box_part.filed_on_edge() and k < (medium._box_part.stood["at_k"] as Array).size():
+		if format._box_part.filed_on_edge() and k < (format._box_part.stood["at_k"] as Array).size():
 			out["visible"] = true
-			out["xf"] = (medium._box_part.stood["at_k"] as Array)[k]
+			out["xf"] = (format._box_part.stood["at_k"] as Array)[k]
 		return out
 	out["visible"] = true
 	# the state the events before the current one left - a card laid sideways can be untapped upright
-	var cards: Array = medium._plan.pay.get("cards", [])
+	var cards: Array = format._plan.pay.get("cards", [])
 	var least := -1 if k < cards.size() and TablePositions.lies_sideways(cards[k]) else 0
 	var quarter := 0
 	var over := false
@@ -228,10 +228,10 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 		match String(e["k"]):
 			"arrive":
 				if String(e["how"]) in ["draw", "jumper"]:
-					up_at = float(e["t0"]) + (float(e["off"]) + (TableMedium.JUMP_RISE if String(e["how"]) == "jumper" else TableMedium.RISE_END)) * s
+					up_at = float(e["t0"]) + (float(e["off"]) + (TableFormat.JUMP_RISE if String(e["how"]) == "jumper" else TableFormat.RISE_END)) * s
 					up_ev = i
 			"show":
-				up_at = float(e["t0"]) + (float(e["off"]) + TableMedium.SHOW_RISE) * s
+				up_at = float(e["t0"]) + (float(e["off"]) + TableFormat.SHOW_RISE) * s
 				up_ev = i
 			"turn":
 				match String(e["how"]):
@@ -248,7 +248,7 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 	out["since"] = t0
 	# Where it lies, on whatever lay there first ([method _rest_lift]) - for a card picked up, as it lay
 	# at that moment
-	var lying := medium._slot_xf(k, quarter, over)
+	var lying := format._slot_xf(k, quarter, over)
 	var lay_t := minf(t, t0 + float(e["off"]) * s) if String(e["k"]) == "show" else t
 	lying.origin.y += _rest_lift(k, lay_t)
 	# when the card held up now goes down: the next event's start, if it is a lay
@@ -260,19 +260,19 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 			var how := String(e["how"])
 			if u < 0.0 and how != "fan":
 				# the card before is still going down: this one waits in its source - in a box, standing
-				# in its place; in a deck, as the deck's own top card until it is taken (TableMedium._taken_by)
+				# in its place; in a deck, as the deck's own top card until it is taken (TableFormat._taken_by)
 				out["xf"] = _source_xf(k)
-				out["visible"] = medium._box_part.filed_on_edge() or how == "jumper"
+				out["visible"] = format._box_part.filed_on_edge() or how == "jumper"
 				return out
 			match how:
 				"draw":
-					var at := t0 + (float(e["off"]) + TableMedium.RISE_END) * s
-					out["xf"] = _take_xf(k, u, _present_xf(k, t, at, until), TableMedium.RISE_END)
+					var at := t0 + (float(e["off"]) + TableFormat.RISE_END) * s
+					out["xf"] = _take_xf(k, u, _present_xf(k, t, at, until), TableFormat.RISE_END)
 					out["up"] = true
 					if u >= PAGE_IN.x:
-						out["page"] = TableMedium._ease(clampf((u - PAGE_IN.x) / (PAGE_IN.y - PAGE_IN.x), 0.0, 1.0))
+						out["page"] = TableFormat._ease(clampf((u - PAGE_IN.x) / (PAGE_IN.y - PAGE_IN.x), 0.0, 1.0))
 				"jumper":
-					var at := t0 + (float(e["off"]) + TableMedium.JUMP_RISE) * s
+					var at := t0 + (float(e["off"]) + TableFormat.JUMP_RISE) * s
 					var pres := _present_xf(k, t, at, until)
 					if not wj.is_empty():
 						# out of a wash: in it, as one of its cards, until it is thrown
@@ -284,19 +284,19 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 						out["xf"] = _jump_xf(k, u, pres)
 					out["up"] = true
 					if u >= JUMP_PAGE.x:
-						out["page"] = TableMedium._ease(clampf((u - JUMP_PAGE.x) / (JUMP_PAGE.y - JUMP_PAGE.x), 0.0, 1.0))
+						out["page"] = TableFormat._ease(clampf((u - JUMP_PAGE.x) / (JUMP_PAGE.y - JUMP_PAGE.x), 0.0, 1.0))
 				"deal":
-					out["xf"] = _take_xf(k, u, lying, TableMedium.DEAL_END)
+					out["xf"] = _take_xf(k, u, lying, TableFormat.DEAL_END)
 				"fan":
 					var v := u - TableActions.FAN_EACH * float(e.get("i", 0))
 					if v < 0.0:
 						# still in its source: one of the deck's own until it leaves (a box's stands in its file)
 						out["xf"] = _source_xf(k)
-						out["visible"] = medium._box_part.filed_on_edge()
+						out["visible"] = format._box_part.filed_on_edge()
 					else:
 						out["xf"] = _sweep_xf(k, v, lying)
 		"show":
-			var at := t0 + (float(e["off"]) + TableMedium.SHOW_RISE) * s
+			var at := t0 + (float(e["off"]) + TableFormat.SHOW_RISE) * s
 			var pres := _present_xf(k, t, at, until)
 			# out from under a card lying on it first, along the cloth; then up
 			var clear := _slid_out(k, lying, t0 + float(e["off"]) * s)
@@ -304,9 +304,9 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 			if u < 0.0:
 				out["xf"] = lying
 			elif u < slid:
-				out["xf"] = lying.interpolate_with(clear, TableMedium._ease(u / slid))
-			elif u < TableMedium.SHOW_RISE:
-				var f := TableMedium._ease((u - slid) / (TableMedium.SHOW_RISE - slid))
+				out["xf"] = lying.interpolate_with(clear, TableFormat._ease(u / slid))
+			elif u < TableFormat.SHOW_RISE:
+				var f := TableFormat._ease((u - slid) / (TableFormat.SHOW_RISE - slid))
 				var xf := clear.interpolate_with(pres, f)
 				xf.origin.y += sin(PI * f) * 0.025
 				out["xf"] = xf
@@ -314,32 +314,32 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 				out["xf"] = pres
 			out["up"] = u >= 0.0
 			if u >= SHOW_PAGE.x:
-				out["page"] = TableMedium._ease(clampf((u - SHOW_PAGE.x) / (SHOW_PAGE.y - SHOW_PAGE.x), 0.0, 1.0))
+				out["page"] = TableFormat._ease(clampf((u - SHOW_PAGE.x) / (SHOW_PAGE.y - SHOW_PAGE.x), 0.0, 1.0))
 		"lay":
 			# the card held up goes down into its place
 			var from := _present_xf(k, t0, up_at, t0)
 			var lay_u := (t - t0) / s
-			if lay_u < TableMedium.LAY_END:
+			if lay_u < TableFormat.LAY_END:
 				var way := clampf((lay_u - LAY_MOVE.x) / (LAY_MOVE.y - LAY_MOVE.x), 0.0, 1.0)
-				var f := TableMedium._ease(way)
+				var f := TableFormat._ease(way)
 				var xf := from.interpolate_with(lying, f)
 				xf.origin.y += _lay_lift(from, lying, f)
-				if medium._box_part.filed_on_edge() and medium._box_part.put_back(k):
+				if format._box_part.filed_on_edge() and format._box_part.put_back(k):
 					xf = _put_back_xf(from, lying, way)
 				if lay_u > LAY_MOVE.y:
-					xf.origin.y += (1.0 - clampf((lay_u - LAY_MOVE.y) / (TableMedium.LAY_END - LAY_MOVE.y), 0.0, 1.0)) * 0.002
+					xf.origin.y += (1.0 - clampf((lay_u - LAY_MOVE.y) / (TableFormat.LAY_END - LAY_MOVE.y), 0.0, 1.0)) * 0.002
 				out["xf"] = xf
 				if lay_u < LAY_PAGE_OUT:
-					out["page"] = 1.0 - TableMedium._ease(lay_u / LAY_PAGE_OUT)
+					out["page"] = 1.0 - TableFormat._ease(lay_u / LAY_PAGE_OUT)
 			else:
 				out["xf"] = lying
 		"turn":
 			var how := String(e["how"])
-			var to := medium._slot_xf(k, quarter + (1 if how == "tap" else (-1 if how == "untap" and quarter > least else 0)),
+			var to := format._slot_xf(k, quarter + (1 if how == "tap" else (-1 if how == "untap" and quarter > least else 0)),
 				not over if how == "flip" else over)
 			to.origin.y += _rest_lift(k, t)
-			var span := TableMedium.FLIP_END_LAY if how == "flip" else TableMedium.TURN_END
-			var f := TableMedium._ease(clampf(u / span, 0.0, 1.0))
+			var span := TableFormat.FLIP_END_LAY if how == "flip" else TableFormat.TURN_END
+			var f := TableFormat._ease(clampf(u / span, 0.0, 1.0))
 			var xf := lying.interpolate_with(to, f)
 			xf.origin.y += sin(PI * f) * (0.03 if how == "flip" else 0.003)
 			out["xf"] = xf if u > 0.0 else lying
@@ -365,16 +365,16 @@ func _down_at(ev: Array, t: float) -> float:
 			"arrive":
 				match String(e["how"]):
 					"fan":
-						down = t0 + (off + TableActions.FAN_EACH * float(e.get("i", 0)) + TableMedium.FAN_MOVE) * s
+						down = t0 + (off + TableActions.FAN_EACH * float(e.get("i", 0)) + TableFormat.FAN_MOVE) * s
 					"deal":
-						down = t0 + (off + TableMedium.DEAL_END) * s
+						down = t0 + (off + TableFormat.DEAL_END) * s
 					_:
 						down = INF
 			"show":
 				if t >= t0 + (off + SHOW_SLIDE) * s:
 					down = INF
 			"lay":
-				down = t0 + TableMedium.LAY_END * s
+				down = t0 + TableFormat.LAY_END * s
 	return down
 
 
@@ -383,12 +383,12 @@ func _down_at(ev: Array, t: float) -> float:
 ## cards are dealt, which a card picked up and put back breaks. What lies on what follows from when each was set down
 ## ([method _down_at]), so a card put back lies on top.
 func _rest_lift(k: int, t: float) -> float:
-	if medium._laps_of(k).is_empty() or k >= medium._all_events.size():
+	if format._laps_of(k).is_empty() or k >= format._all_events.size():
 		return 0.0
 	var downs := PackedFloat32Array()
 	var order: Array = []
-	for j in mini(medium._all_events.size(), medium._plan.slots.size()):
-		downs.append(_down_at(medium._all_events[j], t))
+	for j in mini(format._all_events.size(), format._plan.slots.size()):
+		downs.append(_down_at(format._all_events[j], t))
 		if downs[j] < INF:
 			order.append(j)
 	if downs[k] == INF:
@@ -396,14 +396,14 @@ func _rest_lift(k: int, t: float) -> float:
 	order.sort_custom(func(a: int, b: int) -> bool: return downs[a] < downs[b] or (downs[a] == downs[b] and a < b))
 	var high := {}
 	for j in order:
-		var h := float((medium._plan.slots[j]["pos"] as Vector3).y)
-		for i in medium._laps_of(j):
+		var h := float((format._plan.slots[j]["pos"] as Vector3).y)
+		for i in format._laps_of(j):
 			if high.has(i):
-				h = maxf(h, float(high[i]) + TableMedium.CARD_T)
+				h = maxf(h, float(high[i]) + TableFormat.CARD_T)
 		high[j] = h
 		if j == k:
 			break
-	return float(high[k]) - float((medium._plan.slots[k]["pos"] as Vector3).y)
+	return float(high[k]) - float((format._plan.slots[k]["pos"] as Vector3).y)
 
 
 ## Card [param k] slid out from under the cards lying on it at [param t] (set down after it, over its place), from
@@ -411,20 +411,20 @@ func _rest_lift(k: int, t: float) -> float:
 ## the deck or the cloth's edge - straight away from them when that is as short as any. [param lying] itself when
 ## nothing lies on it, or there is no way out.
 func _slid_out(k: int, lying: Transform3D, t: float) -> Transform3D:
-	var laps := medium._laps_of(k)
-	if laps.is_empty() or k >= medium._all_events.size():
+	var laps := format._laps_of(k)
+	if laps.is_empty() or k >= format._all_events.size():
 		return lying
-	var mine := _down_at(medium._all_events[k], t)
+	var mine := _down_at(format._all_events[k], t)
 	var over: Array = []
 	var beside: Array = []
 	var from := Vector2.ZERO
-	for j in mini(medium._all_events.size(), medium._plan.slots.size()):
+	for j in mini(format._all_events.size(), format._plan.slots.size()):
 		if j == k:
 			continue
-		var down := _down_at(medium._all_events[j], t)
+		var down := _down_at(format._all_events[j], t)
 		if down == INF:
 			continue
-		var place := {"pos": medium._plan.slots[j]["pos"], "yaw": float(medium._plan.slots[j]["yaw"])}
+		var place := {"pos": format._plan.slots[j]["pos"], "yaw": float(format._plan.slots[j]["yaw"])}
 		if not laps.has(j):
 			beside.append(place)
 		elif down > mine:
@@ -432,14 +432,14 @@ func _slid_out(k: int, lying: Transform3D, t: float) -> Transform3D:
 			from += Vector2((place["pos"] as Vector3).x, (place["pos"] as Vector3).z)
 	if over.is_empty() or mine == INF:
 		return lying
-	var yaw := float(medium._plan.slots[k]["yaw"])
+	var yaw := float(format._plan.slots[k]["yaw"])
 	var at := Vector2(lying.origin.x, lying.origin.z)
 	var away := (at - from / float(over.size())).normalized()
 	if away == Vector2.ZERO:
 		away = Vector2.RIGHT
-	var keep := TablePositions.deck_keep(medium._plan.deck_base, medium._plan.box_keep(), medium._plan.box_center())
+	var keep := TablePositions.deck_keep(format._plan.deck_base, format._plan.box_keep(), format._plan.box_center())
 	var cloth := Rect2(TablePositions.CLOTH_MIDDLE - TablePositions.CLOTH * 0.5, TablePositions.CLOTH).grow(-TablePositions.HEM)
-	if not cloth.encloses(CardTable.footprint(lying.origin, yaw, CardTable.card_size(medium._plan.look))):
+	if not cloth.encloses(CardTable.footprint(lying.origin, yaw, CardTable.card_size(format._plan.look))):
 		cloth = cloth.grow(1.0)      # a place given past the hem: the hem is no wall to it
 	var best := INF
 	var way := Vector2.ZERO
@@ -449,7 +449,7 @@ func _slid_out(k: int, lying: Transform3D, t: float) -> Transform3D:
 		while d < minf(best, SLIDE_MOST):
 			var p := at + dir * d
 			var moved := {"pos": Vector3(p.x, 0.0, p.y), "yaw": yaw}
-			var foot := CardTable.footprint(moved["pos"], yaw, CardTable.card_size(medium._plan.look))
+			var foot := CardTable.footprint(moved["pos"], yaw, CardTable.card_size(format._plan.look))
 			if foot.intersects(keep) or not cloth.encloses(foot) \
 					or beside.any(func(b: Dictionary) -> bool: return TablePositions.overlaps(moved, b)):
 				break
@@ -479,9 +479,9 @@ func _lay_lift(from: Transform3D, to: Transform3D, f: float) -> float:
 ## the box (none where it never is).
 func _box_lift(from: Transform3D, to: Transform3D, f: float) -> float:
 	var lift := 0.0
-	if medium._box_part.stood.is_empty():
+	if format._box_part.stood.is_empty():
 		return lift
-	var world: AABB = medium._box_part.stood["world"]
+	var world: AABB = format._box_part.stood["world"]
 	var rim := Rect2(world.position.x, world.position.z, world.size.x, world.size.z).grow(-BOX_GRAZE)
 	var step := 1.0 / float(LAY_SAMPLES)
 	for s in range(1, LAY_SAMPLES):
@@ -489,14 +489,14 @@ func _box_lift(from: Transform3D, to: Transform3D, f: float) -> float:
 		var xf := from.interpolate_with(to, fs)
 		var b := xf.basis
 		# half the card's extent along each world axis, turned as it is
-		var card := CardTable.card_size(medium._plan.look)
+		var card := CardTable.card_size(format._plan.look)
 		var half := Vector3(
-			card.x * absf(b.x.x) + card.y * absf(b.z.x) + TableMedium.CARD_T * absf(b.y.x),
-			card.x * absf(b.x.y) + card.y * absf(b.z.y) + TableMedium.CARD_T * absf(b.y.y),
-			card.x * absf(b.x.z) + card.y * absf(b.z.z) + TableMedium.CARD_T * absf(b.y.z)) * 0.5
+			card.x * absf(b.x.x) + card.y * absf(b.z.x) + TableFormat.CARD_T * absf(b.y.x),
+			card.x * absf(b.x.y) + card.y * absf(b.z.y) + TableFormat.CARD_T * absf(b.y.y),
+			card.x * absf(b.x.z) + card.y * absf(b.z.z) + TableFormat.CARD_T * absf(b.y.z)) * 0.5
 		if not Rect2(xf.origin.x - half.x, xf.origin.z - half.z, half.x * 2.0, half.z * 2.0).intersects(rim):
 			continue
-		var need := _over_box() + PULL_CLEAR + TableMedium.CARD_T * 2.0 + half.y - xf.origin.y
+		var need := _over_box() + PULL_CLEAR + TableFormat.CARD_T * 2.0 + half.y - xf.origin.y
 		# held for the step either side, eased away over LAY_EASE after
 		var held := 1.0 - smoothstep(0.0, LAY_EASE, absf(f - fs) - step)
 		lift = maxf(lift, need * held)
@@ -508,33 +508,33 @@ func _box_lift(from: Transform3D, to: Transform3D, f: float) -> float:
 ## between the cards filed either side of it, or flat onto its pile. Laid along the one curve every card takes it would
 ## come down still turning and scrape through its neighbors (box_clip_check).
 func _put_back_xf(from: Transform3D, to: Transform3D, way: float) -> Transform3D:
-	var size := CardTable.card_size(medium._plan.look)
+	var size := CardTable.card_size(format._plan.look)
 	var v := 0.0
-	if medium._box_part.contents() == "file":
-		v = size.y if bool(medium._box_part.stood.get("upright", true)) else size.x
+	if format._box_part.contents() == "file":
+		v = size.y if bool(format._box_part.stood.get("upright", true)) else size.x
 	var over := Transform3D(to.basis, Vector3(to.origin.x, _over_box() + v * 0.5 + PULL_CLEAR, to.origin.z))
 	if way < PUT_OVER:
-		var g := TableMedium._ease(way / PUT_OVER)
+		var g := TableFormat._ease(way / PUT_OVER)
 		var xf := from.interpolate_with(over, g)
 		xf.origin.y += _lay_lift(from, over, g)
 		return xf
-	return over.interpolate_with(to, TableMedium._ease((way - PUT_OVER) / (1.0 - PUT_OVER)))
+	return over.interpolate_with(to, TableFormat._ease((way - PUT_OVER) / (1.0 - PUT_OVER)))
 
 
 ## Where card [param k] waits before it is taken: on top of the deck, or standing in the box's file (on
 ## top of a tin's flat deck).
 func _source_xf(k: int) -> Transform3D:
-	if medium._box_part.filed_on_edge() and k < (medium._box_part.stood["at_k"] as Array).size():
-		return (medium._box_part.stood["at_k"] as Array)[k]
-	return medium._deck_top_xf(k)
+	if format._box_part.filed_on_edge() and k < (format._box_part.stood["at_k"] as Array).size():
+		return (format._box_part.stood["at_k"] as Array)[k]
+	return format._deck_top_xf(k)
 
 
 ## Card [param k] taken from its source to [param to], [param u] seconds into a taking of [param span]
 ## seconds - a draw's own phases ([method _draw_xf]) at its pace: off the top of the deck and turned
 ## over, or pulled straight up out of the box's file ([method _pull_xf]); then on to [param to].
 func _take_xf(k: int, u: float, to: Transform3D, span: float) -> Transform3D:
-	var r := u * TableMedium.RISE_END / maxf(span, 0.05)
-	if medium._box_part.filed_on_edge():
+	var r := u * TableFormat.RISE_END / maxf(span, 0.05)
+	if format._box_part.filed_on_edge():
 		return _pull_xf(k, r, to)
 	return _draw_xf(k, r, to)
 
@@ -542,45 +542,45 @@ func _take_xf(k: int, u: float, to: Transform3D, span: float) -> Transform3D:
 ## A card pulled from the box at [param r] (a draw's phases): still in the file while the hand finds it,
 ## then up along its own plane until it clears the rim and every card in the box, then on to [param to].
 func _pull_xf(k: int, r: float, to: Transform3D) -> Transform3D:
-	var at: Transform3D = (medium._box_part.stood["at_k"] as Array)[k]
-	if r < TableMedium.SQUARE:
+	var at: Transform3D = (format._box_part.stood["at_k"] as Array)[k]
+	if r < TableFormat.SQUARE:
 		return at
-	var v := CardTable.card_size(medium._plan.look).y if bool(medium._box_part.stood.get("upright", true)) else CardTable.card_size(medium._plan.look).x
-	if medium._box_part.contents() != "file":
+	var v := CardTable.card_size(format._plan.look).y if bool(format._box_part.stood.get("upright", true)) else CardTable.card_size(format._plan.look).x
+	if format._box_part.contents() != "file":
 		v = 0.0
 	var raised := Transform3D(at.basis, Vector3(at.origin.x, _over_box() + v * 0.5 + PULL_CLEAR, at.origin.z))
 	if r < FLIP_END:
-		return at.interpolate_with(raised, TableMedium._ease((r - TableMedium.SQUARE) / (FLIP_END - TableMedium.SQUARE)))
-	if r < TableMedium.RISE_END:
-		var xf := raised.interpolate_with(to, TableMedium._ease((r - FLIP_END) / (TableMedium.RISE_END - FLIP_END)))
+		return at.interpolate_with(raised, TableFormat._ease((r - TableFormat.SQUARE) / (FLIP_END - TableFormat.SQUARE)))
+	if r < TableFormat.RISE_END:
+		var xf := raised.interpolate_with(to, TableFormat._ease((r - FLIP_END) / (TableFormat.RISE_END - FLIP_END)))
 		# Put down lying (dealt, or swept out): turning over on its way, its lower edge keeps to the line it travels, as
 		# a card swept off a deck does ([method _sweep_xf]) - turning at its middle's height, it would cut into the card
 		# of its waterfall it came to lie on - and while it is still over the box it keeps over the card coming up out
 		# of it behind it
 		if absf(to.basis.y.normalized().y) > 0.9:
 			var b := xf.basis
-			var size := CardTable.card_size(medium._plan.look)
+			var size := CardTable.card_size(format._plan.look)
 			xf.origin.y += maxf((size.x * absf(b.x.y) + size.y * absf(b.z.y)) * 0.5,
-				_box_lift(raised, to, TableMedium._ease((r - FLIP_END) / (TableMedium.RISE_END - FLIP_END))))
+				_box_lift(raised, to, TableFormat._ease((r - FLIP_END) / (TableFormat.RISE_END - FLIP_END))))
 		return xf
 	return to
 
 
 ## The height a card is carried at over the box: above its rim and the highest card in it.
 func _over_box() -> float:
-	return maxf(maxf((medium._box_part.stood["inner"] as AABB).end.y, (medium._box_part.stood["world"] as AABB).end.y),
-		float(medium._box_part.stood.get("top_y", -INF)))
+	return maxf(maxf((format._box_part.stood["inner"] as AABB).end.y, (format._box_part.stood["world"] as AABB).end.y),
+		float(format._box_part.stood.get("top_y", -INF)))
 
 
 ## A card in a waterfall at [param v] seconds of its own slide ([constant FAN_MOVE]): off the deck and
 ## along the cloth to [param to], low, turning face up as it goes - or pulled up out of the box first.
 func _sweep_xf(k: int, v: float, to: Transform3D) -> Transform3D:
-	if medium._box_part.filed_on_edge():
-		return _pull_xf(k, v * TableMedium.RISE_END / TableMedium.FAN_MOVE, to)
-	var from := medium._deck_top_xf(k)
-	if v >= TableMedium.FAN_MOVE:
+	if format._box_part.filed_on_edge():
+		return _pull_xf(k, v * TableFormat.RISE_END / TableFormat.FAN_MOVE, to)
+	var from := format._deck_top_xf(k)
+	if v >= TableFormat.FAN_MOVE:
 		return to
-	var f := TableMedium._ease(clampf(v / TableMedium.FAN_MOVE, 0.0, 1.0))
+	var f := TableFormat._ease(clampf(v / TableFormat.FAN_MOVE, 0.0, 1.0))
 	# Off the deck flat, then turning over (SWEEP_FLAT of the way): turning from the first, it would cross the card
 	# leaving a beat behind it
 	var xf := Transform3D(from.basis.orthonormalized().slerp(to.basis.orthonormalized(), smoothstep(SWEEP_FLAT, 1.0, f)),
@@ -588,7 +588,7 @@ func _sweep_xf(k: int, v: float, to: Transform3D) -> Transform3D:
 	# Turning over, its lower edge keeps to the line it travels: skimming at its middle's height, the tilted card would
 	# cut into the deck it left and into the card it came to lie on
 	var b := xf.basis
-	var card := CardTable.card_size(medium._plan.look)
+	var card := CardTable.card_size(format._plan.look)
 	xf.origin.y += sin(PI * f) * 0.018 + (card.x * absf(b.x.y) + card.y * absf(b.z.y)) * 0.5
 	return xf
 
@@ -597,65 +597,65 @@ func _sweep_xf(k: int, v: float, to: Transform3D) -> Transform3D:
 ## card in a hand does, and now and then turned over to look at its back ([method _turn_of]) -
 ## between [param up_at], when it is fully up, and [param until], when it goes down.
 func _present_xf(k: int, t: float, up_at := INF, until := INF) -> Transform3D:
-	var c := medium._plan.cam_base.basis
+	var c := format._plan.cam_base.basis
 	var b := Basis(-c.x, -c.z, -c.y)
-	var rng_k := float(hash([medium._plan.seed_value, k]) & 0xFF) / 255.0
+	var rng_k := float(hash([format._plan.seed_value, k]) & 0xFF) / 255.0
 	var yaw := deg_to_rad(lerpf(4.0, 10.0, rng_k)) + sin(t * 0.5 + rng_k * 6.0) * deg_to_rad(3.2) \
 		+ sin(t * 0.21 + rng_k * 2.0) * deg_to_rad(1.8)
 	var roll := deg_to_rad(lerpf(-2.5, 2.5, fmod(rng_k * 7.3, 1.0))) + sin(t * 0.37 + 1.0) * deg_to_rad(1.3)
 	var tilt := sin(t * 0.29 + rng_k * 4.0) * deg_to_rad(2.6)
-	if medium._plan.alone:
+	if format._plan.alone:
 		# held alone in the middle: square to the lens, the hand's sway smaller
 		yaw *= 0.45
 	b = Basis(c.y, yaw + _turn_of(k, t, up_at, until)) * Basis(c.x, tilt) * Basis(c.z, roll) * b
 	var spin := _held_turn(k, t)
 	if spin != 0.0:
 		b = Basis(c.z, spin) * b
-	var at := PRESENT_ALONE if medium._plan.alone else PRESENT
+	var at := PRESENT_ALONE if format._plan.alone else PRESENT
 	var off := Vector3(at.x + sin(t * 0.7 + rng_k) * 0.0012, at.y + sin(t * 0.9 + 1.3) * 0.0015,
-		-(PRESENT_ALONE_DIST if medium._plan.alone else TableMedium.PRESENT_DIST))
-	return Transform3D(b, medium._plan.cam_base * off)
+		-(PRESENT_ALONE_DIST if format._plan.alone else TableFormat.PRESENT_DIST))
+	return Transform3D(b, format._plan.cam_base * off)
 
 
 ## How far from the right way up card [param k] is held at [param t], turned in its own plane: PI for a
 ## card read reversed; for one righted in the hand ([method righting]) PI until the hand turns it, eased
 ## through a half turn to a whole one (the right way up) as it ends; 0 for any other.
 func _held_turn(k: int, t: float) -> float:
-	if medium._reversed(k):
+	if format._reversed(k):
 		return PI
 	var r := righting(k)
 	if r.is_empty():
 		return 0.0
-	var f := TableMedium._ease(clampf((t - float(r["at"])) / float(r["turn"]), 0.0, 1.0))
+	var f := TableFormat._ease(clampf((t - float(r["at"])) / float(r["turn"]), 0.0, 1.0))
 	return PI + float(r["way"]) * PI * f
 
 
 ## When card [param k] is righted in the hand: `{at, turn, way}` - the half turn begins `at` (show time), takes `turn`
-## seconds, and goes `way` (1 or -1) - for a card that came out upside down ([method TableMedium._righted]) and is held
+## seconds, and goes `way` (1 or -1) - for a card that came out upside down ([method TableFormat._righted]) and is held
 ## up as it arrives, drawn, pulled from the box or a jumper picked up ([constant RIGHT_AFTER] after it is up). Empty for
 ## any other: a card dealt or swept out is turned the right way up on its way down (the take's own turn, from its source
 ## to where it lies). Done [constant RIGHT_CLEAR] before it goes down - a short hold turns it sooner, as it comes up. A
 ## card with its text on its back is always turned as it comes up: its hold is for turning it over to read that
 ## ([method looks]).
 func righting(k: int) -> Dictionary:
-	if not medium._righted(k) or k >= medium._all_events.size() or (medium._all_events[k] as Array).is_empty():
+	if not format._righted(k) or k >= format._all_events.size() or (format._all_events[k] as Array).is_empty():
 		return {}
-	var ev: Array = medium._all_events[k]
+	var ev: Array = format._all_events[k]
 	var e: Dictionary = ev[0]
 	if String(e["k"]) != "arrive" or not String(e["how"]) in ["draw", "jumper"] or float(e["t0"]) == INF:
 		return {}
 	var s := maxf(float(e["s"]), 0.05)
 	var start := float(e["t0"]) + float(e["off"]) * s
-	var up_at := start + (TableMedium.JUMP_RISE if String(e["how"]) == "jumper" else TableMedium.RISE_END) * s
+	var up_at := start + (TableFormat.JUMP_RISE if String(e["how"]) == "jumper" else TableFormat.RISE_END) * s
 	var until := float((ev[1] as Dictionary)["t0"]) if ev.size() > 1 and String((ev[1] as Dictionary)["k"]) == "lay" else INF
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([medium._plan.seed_value, k, "righted"])
+	rng.seed = hash([format._plan.seed_value, k, "righted"])
 	var turn := rng.randf_range(RIGHT_TURN.x, RIGHT_TURN.y)
 	var after := rng.randf_range(RIGHT_AFTER.x, RIGHT_AFTER.y)
 	var way := 1.0 if rng.randf() < 0.5 else -1.0
 	# as it comes up: done as it faces the camera
 	var rising := up_at - turn
-	var at := rising if String(medium._plan.staging["text"]) == "back" else up_at + after
+	var at := rising if String(format._plan.staging["text"]) == "back" else up_at + after
 	at = minf(at, maxf(until - turn - RIGHT_CLEAR, rising))
 	return {"at": maxf(at, start), "turn": turn, "way": way}
 
@@ -689,17 +689,17 @@ func looks(k: int, up_at: float, until: float) -> Array:
 	if not r.is_empty():
 		up_at = maxf(up_at, float(r["at"]) + float(r["turn"]))
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([medium._plan.seed_value, k, "turn"])
+	rng.seed = hash([format._plan.seed_value, k, "turn"])
 	var at := 0.0
-	var forced := k == medium._spin_card()
-	if String(medium._plan.staging["text"]) == "back":
+	var forced := k == format._spin_card()
+	if String(format._plan.staging["text"]) == "back":
 		# Its text is on its back: turned over to show it every time, a few seconds after it is up, and held there long
 		# enough to read
 		var back := RandomNumberGenerator.new()
-		back.seed = hash([medium._plan.seed_value, k, "back"])
-		var turn := back.randf_range(TableMedium.TURN.x, TableMedium.TURN.y)
+		back.seed = hash([format._plan.seed_value, k, "back"])
+		var turn := back.randf_range(TableFormat.TURN.x, TableFormat.TURN.y)
 		var look := {"way": 1.0 if back.randf() < 0.5 else -1.0, "turn": turn,
-			"hold": back.randf_range(BACK_HOLD.x, BACK_HOLD.y), "twirl": 0.0, "back": back.randf_range(TableMedium.TURN.x, TableMedium.TURN.y)}
+			"hold": back.randf_range(BACK_HOLD.x, BACK_HOLD.y), "twirl": 0.0, "back": back.randf_range(TableFormat.TURN.x, TableFormat.TURN.y)}
 		look["total"] = float(look["turn"]) + float(look["hold"]) + float(look["back"])
 		at = up_at + back.randf_range(BACK_LOOK.x, BACK_LOOK.y)
 		if at + float(look["total"]) > until - 1.0:
@@ -749,9 +749,9 @@ func held_span(k: int, tm: Dictionary) -> Vector2:
 		var how := String(e.get("how", ""))
 		var up_at := INF
 		if kind == "arrive" and how in ["draw", "jumper"]:
-			up_at = td + (off + (TableMedium.JUMP_RISE if how == "jumper" else TableMedium.RISE_END)) * s
+			up_at = td + (off + (TableFormat.JUMP_RISE if how == "jumper" else TableFormat.RISE_END)) * s
 		elif kind == "show":
-			up_at = td + (off + TableMedium.SHOW_RISE) * s
+			up_at = td + (off + TableFormat.SHOW_RISE) * s
 		if up_at < INF:
 			var tl := float((ev[i + 1] as Dictionary)["t0"]) if i + 1 < ev.size() and String((ev[i + 1] as Dictionary)["k"]) == "lay" else INF
 			return Vector2(up_at, tl)
@@ -764,12 +764,12 @@ func held_span(k: int, tm: Dictionary) -> Vector2:
 ## may_spin] false).
 static func _look_of(rng: RandomNumberGenerator, may_spin := true, force := false) -> Dictionary:
 	var way := 1.0 if rng.randf() < 0.5 else -1.0
-	var turn := rng.randf_range(TableMedium.TURN.x, TableMedium.TURN.y)
+	var turn := rng.randf_range(TableFormat.TURN.x, TableFormat.TURN.y)
 	var spin := (rng.randf() < PIROUETTE_CHANCE or force) and may_spin
-	var hold := rng.randf_range(TableMedium.PIROUETTE_HOLD.x, TableMedium.PIROUETTE_HOLD.y) if spin \
+	var hold := rng.randf_range(TableFormat.PIROUETTE_HOLD.x, TableFormat.PIROUETTE_HOLD.y) if spin \
 		else exp(rng.randf_range(log(TURN_HOLD.x), log(TURN_HOLD.y)))
-	var twirl := rng.randf_range(TableMedium.TWIRL.x, TableMedium.TWIRL.y) if spin else 0.0
-	var back := 0.0 if spin else rng.randf_range(TableMedium.TURN.x, TableMedium.TURN.y)
+	var twirl := rng.randf_range(TableFormat.TWIRL.x, TableFormat.TWIRL.y) if spin else 0.0
+	var back := 0.0 if spin else rng.randf_range(TableFormat.TURN.x, TableFormat.TURN.y)
 	return {"way": way, "turn": turn, "hold": hold, "twirl": twirl, "back": back,
 		"total": turn + hold + twirl + back}
 
@@ -782,23 +782,23 @@ static func _look_angle(look: Dictionary, v: float) -> float:
 	var turn := float(look["turn"])
 	var hold := float(look["hold"])
 	if v < turn:
-		return way * PI * TableMedium._ease(v / turn)
+		return way * PI * TableFormat._ease(v / turn)
 	if v < turn + hold:
 		return way * PI
 	var twirl := float(look["twirl"])
 	if twirl > 0.0:
 		# quick out of the hold, long to wind down (still at both ends)
-		return way * (PI + 5.0 * PI * TableMedium._ease(pow(clampf((v - turn - hold) / twirl, 0.0, 1.0), 0.7)))
-	return way * PI * (1.0 - TableMedium._ease((v - turn - hold) / float(look["back"])))
+		return way * (PI + 5.0 * PI * TableFormat._ease(pow(clampf((v - turn - hold) / twirl, 0.0, 1.0), 0.7)))
+	return way * PI * (1.0 - TableFormat._ease((v - turn - hold) / float(look["back"])))
 
 
 ## A drawn card at [param u] seconds into its draw.
 func _draw_xf(k: int, u: float, pres: Transform3D) -> Transform3D:
-	var top := medium._deck_top_xf(k)
-	if u < TableMedium.SQUARE:
+	var top := format._deck_top_xf(k)
+	if u < TableFormat.SQUARE:
 		return top
 	if u < SLIDE_END:
-		var e := TableMedium._ease((u - TableMedium.SQUARE) / (SLIDE_END - TableMedium.SQUARE))
+		var e := TableFormat._ease((u - TableFormat.SQUARE) / (SLIDE_END - TableFormat.SQUARE))
 		var xf := top
 		xf.origin += Vector3(0, 0.004 * e, 0.05 * e)
 		return xf
@@ -806,31 +806,31 @@ func _draw_xf(k: int, u: float, pres: Transform3D) -> Transform3D:
 	slid.origin += Vector3(0, 0.004, 0.05)
 	var lifted := slid.origin + Vector3(0, 0.085, 0.035)
 	if u < FLIP_END:
-		var e := TableMedium._ease((u - SLIDE_END) / (FLIP_END - SLIDE_END))
+		var e := TableFormat._ease((u - SLIDE_END) / (FLIP_END - SLIDE_END))
 		var b := slid.basis * Basis(Vector3(0, 0, 1), PI * e)
 		return Transform3D(b, slid.origin.lerp(lifted, e))
 	var flipped := Transform3D(slid.basis * Basis(Vector3(0, 0, 1), PI), lifted)
-	if u < TableMedium.RISE_END:
-		return flipped.interpolate_with(pres, TableMedium._ease((u - FLIP_END) / (TableMedium.RISE_END - FLIP_END)))
+	if u < TableFormat.RISE_END:
+		return flipped.interpolate_with(pres, TableFormat._ease((u - FLIP_END) / (TableFormat.RISE_END - FLIP_END)))
 	return pres
 
 
 ## Deck slot [param i] in a jumper's riffle at [param v] (its action's seconds) - eased in over the
 ## first moments from [param was], wherever the shuffle left that slot.
 func jump_riffle(i: int, v: float, was: Transform3D) -> Transform3D:
-	var xf := medium._shuffles.riffle(i, v, TableMedium.JUMP_RIFFLE, hash([medium._plan.seed_value, "jumper-riffle"]))
-	return was.interpolate_with(xf, TableMedium._ease(v / 0.35)) if v < 0.35 else xf
+	var xf := format._shuffles.riffle(i, v, TableFormat.JUMP_RIFFLE, hash([format._plan.seed_value, "jumper-riffle"]))
+	return was.interpolate_with(xf, TableFormat._ease(v / 0.35)) if v < 0.35 else xf
 
 
 ## Where a jumper rides before it springs: one card above the top of the half that lets go last
 ## ([method TableShuffle.riffle_top] - so it moves with the half and is never fallen on), from the top of
 ## the deck as the riffle begins.
 func _jump_ride(k: int, v: float) -> Transform3D:
-	var seed := hash([medium._plan.seed_value, "jumper-riffle"])
-	var top := medium._shuffles.riffle(medium._shuffles.riffle_top(seed), v, TableMedium.JUMP_RIFFLE, seed)
-	top.origin += top.basis.y.normalized() * TableMedium.DECK_T
-	top.basis = top.basis * Basis(Vector3.UP, PI if medium._upside(k) else 0.0)
-	return medium._deck_top_xf(k).interpolate_with(top, TableMedium._ease(v / 0.35)) if v < 0.35 else top
+	var seed := hash([format._plan.seed_value, "jumper-riffle"])
+	var top := format._shuffles.riffle(format._shuffles.riffle_top(seed), v, TableFormat.JUMP_RIFFLE, seed)
+	top.origin += top.basis.y.normalized() * TableFormat.DECK_T
+	top.basis = top.basis * Basis(Vector3.UP, PI if format._upside(k) else 0.0)
+	return format._deck_top_xf(k).interpolate_with(top, TableFormat._ease(v / 0.35)) if v < 0.35 else top
 
 
 ## The jumper out of a wash at [param u] seconds into its action ([param t] show time): thrown as
@@ -840,10 +840,10 @@ func _wash_jump_xf(u: float, t: float, rest_at: float, pres: Transform3D, wj: Di
 	var c := int(wj["card"])
 	var base := float(wj["base"])
 	if u < JUMP_REST:
-		return _as_drawn(medium._shuffles.wash(c, t - base, wj["m"]))
-	var lying := _as_drawn(medium._shuffles.wash(c, rest_at - base, wj["m"]))
-	if u < TableMedium.JUMP_RISE:
-		var e := TableMedium._ease((u - JUMP_REST) / (TableMedium.JUMP_RISE - JUMP_REST))
+		return _as_drawn(format._shuffles.wash(c, t - base, wj["m"]))
+	var lying := _as_drawn(format._shuffles.wash(c, rest_at - base, wj["m"]))
+	if u < TableFormat.JUMP_RISE:
+		var e := TableFormat._ease((u - JUMP_REST) / (TableFormat.JUMP_RISE - JUMP_REST))
 		var xf := lying.interpolate_with(pres, e)
 		xf.origin.y += sin(PI * e) * 0.03
 		return xf
@@ -853,20 +853,20 @@ func _wash_jump_xf(u: float, t: float, rest_at: float, pres: Transform3D, wj: Di
 ## A deck mesh's pose [param xf] for a drawn card's mesh: the same card, the same thickness (a drawn
 ## card's mesh is [constant CARD_T] thick, a deck slot's [constant DECK_T]).
 static func _as_drawn(xf: Transform3D) -> Transform3D:
-	xf.basis.y = xf.basis.y * (TableMedium.DECK_T / TableMedium.CARD_T)
+	xf.basis.y = xf.basis.y * (TableFormat.DECK_T / TableFormat.CARD_T)
 	return xf
 
 
 ## A jumper at [param u] seconds into its action: riding a riffle's half, springing off it as the
 ## halves fall, flying to land face up, lying there a moment, then picked up and shown.
 func _jump_xf(k: int, u: float, pres: Transform3D) -> Transform3D:
-	var land := Transform3D(Basis(Vector3.UP, 0.6 + (PI if medium._upside(k) else 0.0)) * TableMedium._face_up(),
-		medium._plan.jump_land + Vector3(0, TableMedium.CARD_T * 0.5, 0))
-	if u < TableMedium.JUMP_FLY.x:
+	var land := Transform3D(Basis(Vector3.UP, 0.6 + (PI if format._upside(k) else 0.0)) * TableFormat._face_up(),
+		format._plan.jump_land + Vector3(0, TableFormat.CARD_T * 0.5, 0))
+	if u < TableFormat.JUMP_FLY.x:
 		return _jump_ride(k, u)
-	if u < TableMedium.JUMP_FLY.y:
-		var top := _jump_ride(k, TableMedium.JUMP_FLY.x)
-		var e := clampf((u - TableMedium.JUMP_FLY.x) / (TableMedium.JUMP_FLY.y - TableMedium.JUMP_FLY.x), 0.0, 1.0)
+	if u < TableFormat.JUMP_FLY.y:
+		var top := _jump_ride(k, TableFormat.JUMP_FLY.x)
+		var e := clampf((u - TableFormat.JUMP_FLY.x) / (TableFormat.JUMP_FLY.y - TableFormat.JUMP_FLY.x), 0.0, 1.0)
 		var pos := top.origin.lerp(land.origin, e) + Vector3(0, sin(PI * e) * 0.13, 0)
 		var b := Basis(Vector3.UP, 0.6 * e + 1.3 * PI * e) * top.basis * Basis(Vector3(0, 0, 1), 3.0 * PI * e)
 		# ...coming down as it lies: the tumble alone ends a third of a turn off the card's landing, so what is left over
@@ -875,11 +875,11 @@ func _jump_xf(k: int, u: float, pres: Transform3D) -> Transform3D:
 		var left := Quaternion(land.basis * end.orthonormalized().inverse())
 		return Transform3D(Basis(Quaternion.IDENTITY.slerp(left, e)) * b, pos)
 	var settle := land
-	settle.origin += Vector3(0.006, 0, 0.004) * clampf((u - TableMedium.JUMP_FLY.y) / 0.4, 0.0, 1.0)
+	settle.origin += Vector3(0.006, 0, 0.004) * clampf((u - TableFormat.JUMP_FLY.y) / 0.4, 0.0, 1.0)
 	if u < JUMP_REST:
 		return settle
-	if u < TableMedium.JUMP_RISE:
-		var e := TableMedium._ease((u - JUMP_REST) / (TableMedium.JUMP_RISE - JUMP_REST))
+	if u < TableFormat.JUMP_RISE:
+		var e := TableFormat._ease((u - JUMP_REST) / (TableFormat.JUMP_RISE - JUMP_REST))
 		var xf := settle.interpolate_with(pres, e)
 		xf.origin.y += sin(PI * e) * 0.03
 		return xf

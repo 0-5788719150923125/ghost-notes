@@ -29,8 +29,9 @@ class_name TablePhysics
 ## and its own: the work's channels and copies of the solids ([member TableWork._solids_ref]), the
 ## picture's lumps and textures ([member _drawn_mm], [member _wave_tex]), the sprinkles as it knows them
 ## ([member _sprinkles_drawn], [member _sprinkles_seen]), its timings ([member drawn_profile]). The twin
-## is handed copies of the plan's entries ([method _entries_of]). Probe it played as the app plays it:
-## tests/table/episode_bake_probe.gd `--live`.
+## is handed the plan as [constant TableWork.PLAN_FIELDS] declares it, the entries copies of its own
+## ([method TableWork.plan_state]). Probe it played as the app plays it: tests/table/episode_bake_probe.gd
+## `--live`.
 ##
 ## The world is the table's, never the acts': every free part and every movable thing is a body, dormant
 ## until taken up ([RigidParts]); nothing a frame does looks at a later act further than a hand's pause
@@ -329,7 +330,7 @@ var resumed_at := 0.0
 ## moved (meters)}]` - the set dresser's to hear.
 var laid: Array = []
 ## How far ahead of the picture a live bake runs (seconds): [constant HORIZON] while the show plays and,
-## while it is paused, as far as its medium asks ([member TableMedium.BUFFER]).
+## while it is paused, as far as its format asks ([member TableFormat.BUFFER]).
 var reach := HORIZON
 
 
@@ -647,7 +648,7 @@ func build() -> void:
 	solids = kept
 	# ...whose fields the work and its twin set things down by ([method TableWork._foot])
 	work._solids_ref = solids
-	twin._solids_ref = solids
+	twin.adopt_plan({"_solids_ref": solids})
 	for si in solids.size():
 		var sd: Dictionary = solids[si]
 		sd["xf"] = sd["rest"]
@@ -669,7 +670,7 @@ func build() -> void:
 	_make_liquids(liquid_parts)
 	# ...and the vessels a pour finds its lip and its mouth by ([method TableWork._pour_plan])
 	work._liquids_ref = liquids
-	twin._liquids_ref = liquids
+	twin.adopt_plan({"_liquids_ref": liquids})
 	_make_loose(loose_parts)
 	_make_grains()
 	_find_swings()
@@ -687,9 +688,9 @@ func build() -> void:
 	for sd in solids:
 		own.append((sd as Dictionary).duplicate())
 	work._solids_ref = own
-	# (a table built aside to be played - [member TableMedium.live_build] - bakes on its own thread as one built where it stands does)
-	var live: bool = work.medium != null and work.medium.get("live_build") == true
-	_sync = work.medium == null or (bool(work.medium.aside) and not live) or (not work.medium.is_inside_tree() and not live) or (render_waits() and not threaded)
+	# (a table built aside to be played - [member TableFormat.live_build] - bakes on its own thread as one built where it stands does)
+	var live: bool = work.format != null and work.format.get("live_build") == true
+	_sync = work.format == null or (bool(work.format.aside) and not live) or (not work.format.is_inside_tree() and not live) or (render_waits() and not threaded)
 	if not _sync:
 		_sem = Semaphore.new()
 		_thread = Thread.new()
@@ -697,15 +698,12 @@ func build() -> void:
 
 
 ## The same table, other acts ([method TableWork.rebind]): nothing of the world is built again - it is
-## the table's - only what the acts decide is taken up again: the twin's view of the acts, the sprinkles
-## (kept by name), and every answer kept for the last plan. What was baked stays; the plan the work
-## hands next ([method replan]) is baked again from the first moment it changes.
+## the table's - only what the acts decide is taken up again: the twin's view of the acts (what [constant
+## TableWork.PLAN_FIELDS] says is bound), the sprinkles (kept by name), and every answer kept for the last
+## plan. What was baked stays; the plan the work hands next ([method replan]) is baked again from the first
+## moment it changes.
 func rebind() -> void:
-	twin.acts = work.acts
-	twin.paint = work.paint.twin_for(twin) if work.paint != null else null
-	twin._moved = work._moved
-	twin._soft = work._soft
-	twin._writing = work.pages_for_twin()
+	twin.adopt_plan(work.plan_state(["bound"]))
 	_find_sprinkles()
 	_drawn_tables()
 	_intervals = {}
@@ -745,31 +743,12 @@ static func render_waits() -> bool:
 	return false
 
 
-## The twin of the work's kinematics: the same things, works, acts and plan; its own depth; nothing in it touches a node.
+## The twin of the work's kinematics: the same things, works, acts and plan, handed as [constant
+## TableWork.PLAN_FIELDS] says (the show's tuning too: the bake paces its hands as the live table does); its
+## own depth; nothing in it touches a node.
 func _make_twin() -> void:
 	twin = TableWork.new()
-	twin.medium = work.medium
-	twin.things = work.things
-	twin.works = work.works
-	twin.groups = work.groups
-	twin._group_of = work._group_of
-	twin.acts = work.acts
-	twin._rest = work._rest
-	twin._runs_of = work._runs_of
-	twin._moved = work._moved
-	twin._soft = work._soft
-	twin.since = work.since
-	twin.tune = work.tune          # the show's tuning ([TableTune]): the bake paces its hands as the live table does
-	twin._spot = work._spot
-	twin._chan = _entries_of(work._chan)
-	twin.runs = work.runs
-	twin.materials = work.materials
-	twin._parent_work = work._parent_work
-	twin.swings = work.swings
-	twin.hung = work.hung
-	twin.paint = work.paint.twin_for(twin) if work.paint != null else null
-	# ...and what is written, where a pen seen writes and points ([method TableWork.pages_for_twin])
-	twin._writing = work.pages_for_twin()
+	twin.adopt_plan(work.plan_state())
 
 
 ## The pose of the node solid [param sd] hangs from at show time [param t], by the twin.
@@ -1747,7 +1726,7 @@ func replan() -> void:
 		_sprinkles_seen[String(sd["key"])] = now
 	_runs_seen = (work.runs as Array).duplicate(true)
 	_chan_seen = now_chan
-	var job := {"chan": _entries_of(work._chan), "runs": work.runs, "from": from}
+	var job := {"plan": work.plan_state(["planned"]), "from": from}
 	_lock.lock()
 	if _pending != null and float((_pending as Dictionary)["from"]) < from:
 		job["from"] = (_pending as Dictionary)["from"]
@@ -1755,19 +1734,6 @@ func replan() -> void:
 	_lock.unlock()
 	if _sem != null:
 		_sem.post()
-
-
-## The twin's own entries of channels [param chan] (each a copy; what they hold - a track, a pose - is
-## never written again): posing an entry keeps what it found on it (a carry's way over what is in it,
-## its room, how far it sets down), and the app's thread and the bake's both pose, so each needs its own.
-static func _entries_of(chan: Dictionary) -> Dictionary:
-	var out := {}
-	for ch in chan:
-		var list: Array = []
-		for e in chan[ch]:
-			list.append((e as Dictionary).duplicate())
-		out[ch] = list
-	return out
 
 
 ## ...or sooner, where a change at [param f] on channel [param ch] (plans [param a], then [param b]) has
@@ -1831,8 +1797,7 @@ func _take_plan() -> void:
 	_lock.unlock()
 	if job == null:
 		return
-	twin._chan = (job as Dictionary)["chan"]
-	twin.runs = (job as Dictionary)["runs"]
+	twin.adopt_plan((job as Dictionary)["plan"])
 	_intervals = {}
 	_owner_pose = {}
 	_hold_spans = {}
@@ -2200,7 +2165,7 @@ func bake_until(t: float, breathe := false) -> void:
 	var last := int(ceil((maxf(t, _t0) - _t0) * float(FPS)))
 	while _k <= last and not _halt:
 		_bake_frame()
-		# ...and on a worker, a moment given up a frame, as a table built aside breathes ([method TableMedium._breathe])
+		# ...and on a worker, a moment given up a frame, as a table built aside breathes ([method TableFormat._breathe])
 		if breathe:
 			OS.delay_usec(0)
 

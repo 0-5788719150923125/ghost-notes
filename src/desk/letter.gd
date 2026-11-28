@@ -1,11 +1,11 @@
-extends DeskMedium
-class_name LetterMedium
+extends DeskFormat
+class_name LetterFormat
 
-## LetterMedium - somebody writing a letter at a desk, reading it aloud as the pen puts it down (next/letter.md). The
-## desk's medium ([DeskMedium]) with the letter's own hand and moments ([LetterScript]).
+## LetterFormat - somebody writing a letter at a desk, reading it aloud as the pen puts it down (next/letter.md). The
+## desk's format ([DeskFormat]) with the letter's own hand and moments ([LetterScript]).
 ##
-## Draws from the reading's document (`_subs.document`): `source`, and `letter`, what the Letter's rows on the Medium card
-## hand the reading ([method LetterFormat.document]): the hand's `seed`, each sketch's SVG (`svgs`), the ink step's layout
+## Draws from the reading's document (`_subs.document`): `source`, and `letter`, what the Letter's rows on the Format card
+## hand the reading ([method LetterRows.document]): the hand's `seed`, each sketch's SVG (`svgs`), the ink step's layout
 ## (`ink`) and each picture's file (`pictures`). A letter whose sketches and pictures are not made yet plays all the same.
 ##
 ## The pen writes two words ahead ([LetterScript]): each word is written while the voice says the one [constant
@@ -109,7 +109,7 @@ const LET_GO := 30.0
 const LET_GO_EASE := 2.0
 const LET_GO_LEAD := 3.0
 ## A bare hesitation's length (seconds), for that guess: the Voice card's Hesitate row as it comes ([ReadingCast]'s
-## default; named there, the medium would pull the reading's autoloads into every gate that builds it).
+## default; named there, the format would pull the reading's autoloads into every gate that builds it).
 const HESITATE := 1.5
 
 ## The plate the pictures are shown on, over the desk ([method _show_picture]): each up, bottom first.
@@ -118,7 +118,7 @@ class Plate extends Node2D:
 
 	func _draw() -> void:
 		var view := get_viewport_rect().size
-		var cover := LetterMedium.cover_of(layers)
+		var cover := LetterFormat.cover_of(layers)
 		if cover <= 0.0:
 			return
 		draw_rect(Rect2(Vector2.ZERO, view), Color(0.0, 0.0, 0.0, cover))
@@ -184,6 +184,8 @@ void fragment() {
 func _ensure_doc() -> void:
 	if _subs == null or not is_instance_valid(_subs):
 		return
+	if not _doc_key.is_empty() and not doc_changed(_subs):
+		return
 	var d: Dictionary = _subs.document
 	set_environment(Surroundings.sanitize(d.get("environment")))
 	_title.channel = String(d.get("title", ""))
@@ -196,7 +198,7 @@ func _ensure_doc() -> void:
 	var key := "%d|%d|%s|%d|%d|%s" % [src.hash(), int(letter.get("seed", 0)), String(letter.get("hand", "")),
 		hash(letter.get("svgs", {})), hash(letter.get("pictures", {})), " ".join(start)]
 	if key == _doc_key:
-		# the desk, what is on it and its light, chosen while it plays ([LetterFormat]): the desk dressed again, the letter
+		# the desk, what is on it and its light, chosen while it plays ([LetterRows]): the desk dressed again, the letter
 		# as it is; nothing it writes, and nothing the voice says, depends on them
 		var picks := DeskLook.picks_of(letter, environment)
 		if picks != _picks or _desk_of(letter) != _seed:
@@ -315,7 +317,7 @@ func _span_now(kind: String) -> Dictionary:
 
 ## When a span is up: a thought from its first word to the end of its last; a still from the end of the word before its
 ## mark to the first word of the line written next (it holds over no words of its own). Words not heard yet are guessed
-## ([method DeskMedium._guess]); INF before any is.
+## ([method DeskFormat._guess]); INF before any is.
 func _window(sp: Dictionary) -> Vector2:
 	var from := int(sp["from"])
 	var to := int(sp["to"])
@@ -399,7 +401,7 @@ static func cover_of(layers: Array) -> float:
 	return 1.0 - through
 
 
-## What this medium shows as pictures ([method Medium.pictures_of], the note's Pictures card): every picture a passage is
+## What this format shows as pictures ([method Format.pictures_of], the note's Pictures card): every picture a passage is
 ## read over, each over the whole screen - never a sketch, which the pen draws ([LetterSketches]).
 static func pictures_in(body: String) -> Array:
 	return Manuscript.images(LetterScript.pictures_only(body))
@@ -548,7 +550,7 @@ func _quickest(i: int) -> float:
 ## writer stops there too, [method _resume_floor]), or before that word is heard. A line ends as the voice ends the word
 ## two before its last; where that word ends a sentence, the line is written on into the pause after it so the pen does
 ## not stand at the line's end through it (inside a line the elastic pen slows through the same pause, [method
-## DeskMedium.elastic]).
+## DeskFormat.elastic]).
 func _runs_on_to(i: int) -> float:
 	if i + 1 >= _actions.size():
 		return -INF
@@ -595,7 +597,7 @@ func _opening() -> float:
 ## The subtitles are the letter's to caption ([method _captioned]); the desk's own binding otherwise.
 func bind_captions(subs) -> bool:
 	var own := super.bind_captions(subs)
-	# asked by name: a gate that builds the medium has no overlay's autoloads to compile it against
+	# asked by name: a gate that builds the format has no overlay's autoloads to compile it against
 	if subs != null and "captions" in subs:
 		subs.captions = _captioned
 	return own
@@ -687,7 +689,7 @@ func _pen_during(a: Dictionary, i: int, start: float) -> Dictionary:
 
 
 ## The pen, as the desk places it (lying on the desk until it is picked up and once it is set down, [method
-## DeskMedium._pen_xf]), and changed for another, turned over to tap, or lifted to point at the lens.
+## DeskFormat._pen_xf]), and changed for another, turned over to tap, or lifted to point at the lens.
 func _pen_xf() -> Transform3D:
 	var base := super._pen_xf()
 	var pose := _swap_pose(base)
@@ -758,7 +760,7 @@ func _set_desk(picks: Dictionary, desk: int) -> void:
 	_lay_pens()
 
 
-## The pens past the desk's own ([member _inks]): each built as [DeskMedium] builds its pen, its body lacquered in its
+## The pens past the desk's own ([member _inks]): each built as [DeskFormat] builds its pen, its body lacquered in its
 ## ink, and lying at its place till it is picked up.
 func _lay_pens() -> void:
 	for p in _more_pens:
@@ -886,7 +888,7 @@ func _wide_frame() -> Dictionary:
 ## How close the camera is meant to be at [member _now], 0 wide to 1 close: the page's arc - in over [constant ARC_IN] once
 ## it has come up ([param caught] on a drawing, from the turn's middle to [constant CATCH_IN] after it), out over
 ## [constant ARC_OUT] before its turn - wide before the letter opens and once it is over. A turn not planned yet (a live
-## reading's words arrive a sentence at a time) is guessed from its first word's ([method DeskMedium._guess]), so the
+## reading's words arrive a sentence at a time) is guessed from its first word's ([method DeskFormat._guess]), so the
 ## camera lets go in time.
 func _arc(caught := false) -> float:
 	if _ended():

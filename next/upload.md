@@ -15,7 +15,7 @@
   picture window has Show in folder. The user still has to judge whether a Play from the top is soon enough to see it.
 - **Not yet tried:** a real TikTok account and app. Everything about TikTok is built from its documentation alone.
 - **The user still has to judge:** whether drafts or posts suit; the caption's shape; whether TikTok's portrait export
-  (Medium frame 9:16) should be offered when TikTok is a target.
+  (Format frame 9:16) should be offered when TikTok is a target.
 
 ## Setting TikTok up
 

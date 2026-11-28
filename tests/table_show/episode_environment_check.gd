@@ -114,7 +114,7 @@ func _run() -> void:
 	_ok(at_table.has("make"), "at its table the reading hears the episode's sound")
 	env_card.apply({"elements": [{"kind": "rain", "seed": 5}]})
 	var plan: Dictionary = ep.read_json("plan")
-	plan["medium"] = "desk"
+	plan["format"] = "desk"
 	plan["staging"] = {"source": "none"}
 	ep.write_json("plan", plan)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ep.file_of("table")))

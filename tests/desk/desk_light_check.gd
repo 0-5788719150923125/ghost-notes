@@ -18,7 +18,7 @@ extends SceneTree
 ##   the control, two tins 1.6 cm either side of the middle, meet.
 ## - A flame faces the camera: looked down on, its quad faces the lens; the control, the table's upright quad, faces it at
 ##   under a quarter.
-## - The stage is the card table's: a mounted desk sets [constant TableMedium.STAGE] on its stage (the big shadow atlas and
+## - The stage is the card table's: a mounted desk sets [constant TableFormat.STAGE] on its stage (the big shadow atlas and
 ##   debanding) and gives it back as it leaves; the control, the stage's own atlas, is not the table's.
 ## - The Environment's ([Surroundings]): moonlight and no light are never drawn by a desk's number, and chosen each is as it says.
 ##   A mounted desk takes its brightness as its exposure, its share of the lamp, shafts of light and what drifts in the air, its
@@ -165,18 +165,18 @@ func _candles() -> void:
 	print("-- the candles")
 	var seed := _candlelit()
 	var look := DeskLook.of(seed)
-	var m := DeskMedium.new()
+	var m := DeskFormat.new()
 	m._root3 = Node3D.new()
 	m._env = Environment.new()
 	m._cam = Camera3D.new()
 	m._root3.add_child(m._cam)
-	var p := deg_to_rad(float(DeskMedium.LOCAL["pitch"]))
-	m._cam.position = Vector3(0.0, sin(p), cos(p)) * float(DeskMedium.LOCAL["dist"])
+	var p := deg_to_rad(float(DeskFormat.LOCAL["pitch"]))
+	m._cam.position = Vector3(0.0, sin(p), cos(p)) * float(DeskFormat.LOCAL["dist"])
 	m._cam.basis = Basis.looking_at(-m._cam.position, Vector3.UP)
 	var dressed := DeskLook.dress(look, seed, LegalPad.DESK_Y)
 	m._root3.add_child(dressed["node"])
 	var light := DeskLight.new()
-	light.medium = m
+	light.format = m
 	light.build(look, dressed["lit"], seed)
 	var lit: Array = dressed["lit"]
 	var wicks := 0
@@ -264,24 +264,24 @@ func _stage() -> void:
 	vp.size = Vector2i(320, 180)
 	root.add_child(vp)
 	var before := {}
-	for key in TableMedium.STAGE:
+	for key in TableFormat.STAGE:
 		before[key] = vp.get(key)
-	var m := DeskMedium.new()
+	var m := DeskFormat.new()
 	m.feed = ShowFeed.new()
 	m.mount(vp)
 	var set_ok := true
-	for key in TableMedium.STAGE:
-		set_ok = set_ok and vp.get(key) == TableMedium.STAGE[key]
+	for key in TableFormat.STAGE:
+		set_ok = set_ok and vp.get(key) == TableFormat.STAGE[key]
 	var differs := false
-	for key in TableMedium.STAGE:
-		differs = differs or before[key] != TableMedium.STAGE[key]
+	for key in TableFormat.STAGE:
+		differs = differs or before[key] != TableFormat.STAGE[key]
 	vp.remove_child(m)
 	var back := true
-	for key in TableMedium.STAGE:
+	for key in TableFormat.STAGE:
 		back = back and vp.get(key) == before[key]
 	_check(set_ok and differs and back,
 		"a mounted desk sets the card table's stage (atlas %d, debanding) and gives it back as it leaves (the control: the stage's own, atlas %d, differs)"
-		% [int(TableMedium.STAGE["positional_shadow_atlas_size"]), int(before["positional_shadow_atlas_size"])])
+		% [int(TableFormat.STAGE["positional_shadow_atlas_size"]), int(before["positional_shadow_atlas_size"])])
 	m.free()
 	vp.queue_free()
 
@@ -291,7 +291,7 @@ func _environment() -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(320, 180)
 	root.add_child(vp)
-	var m := DeskMedium.new()
+	var m := DeskFormat.new()
 	m.feed = ShowFeed.new()
 	m.mount(vp)
 	var seed := 1

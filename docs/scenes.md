@@ -168,7 +168,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 
 | Setting | Options | What it sets |
 | --- | --- | --- |
-| `density` Density | `coarse`, `medium`, `fine` | How finely the field is divided: a few big coarse panels, a medium grid, or a fine mesh. |
+| `density` Density | `coarse`, `format`, `fine` | How finely the field is divided: a few big coarse panels, a format grid, or a fine mesh. |
 | `cell` Cell | `square`, `diamond`, `triangle`, `hex`, `disc` | The shape of each cell: a square, a diamond, a triangle, a hexagon or a disc. |
 | `color_flow` Color flow | `0.1` to `0.4` | How fast the colors flow across the grid. |
 | `waves` Waves | `1.5` to `4.0` | How many waves of brightness cross the grid at once. |
@@ -265,7 +265,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | Setting | Options | What it sets |
 | --- | --- | --- |
 | `pane` Pane | `disc`, `rect`, `polygon`, `portrait` | The shape of the intact pane before it breaks: a disc, a rectangle, a polygon or a tall portrait rectangle. |
-| `grain` Grain | `coarse`, `medium`, `fine` | How finely the pane breaks: into a few big planes of glass, a medium break, or fine splinters. |
+| `grain` Grain | `coarse`, `format`, `fine` | How finely the pane breaks: into a few big planes of glass, a format break, or fine splinters. |
 | `fov` Field of view | `38.0` to `58.0` | How wide the camera's view of the pane is. |
 | `view_angle` View angle | `0.35` to `0.7` | How far round to the side the camera looks at the pane. |
 | `sides` Sides | `5` to `8` | How many sides the pane has, when it is a polygon. |

@@ -16,7 +16,7 @@ extends Node
 ## five frames a second, and a card that idles between frames reads a pass at twice its cost). The window is made tiny here: the stage
 ## is a viewport of its own size whatever the window's is, as it is in the app.
 
-var medium: TableMedium
+var format: TableFormat
 var stage: SubViewport
 var rid: RID
 
@@ -79,27 +79,27 @@ func _run() -> void:
 	add_child(stage)
 	rid = stage.get_viewport_rid()
 	Director.detach()
-	medium = Medium.make("table") as TableMedium
-	medium.mount(stage)
-	Director.attach(stage, medium)
+	format = Format.make("table") as TableFormat
+	format.mount(stage)
+	Director.attach(stage, format)
 	Director.hold(true)
 	# the author's own graphics rows, as the app's stage has them
 	Graphics.bind_stage(stage)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	medium.bind_captions(subs)
+	format.bind_captions(subs)
 	Director.intro_hold = float((take.get("bookend", {}) as Dictionary).get("in", Director.intro_hold)) if take.get("bookend") is Dictionary else Director.intro_hold
 	subs.words = take.get("words", [])
 	subs.document = book
-	medium._key = ""
-	medium._ensure_doc()
-	var w = medium._work
+	format._key = ""
+	format._ensure_doc()
+	var w = format._work
 	var ph = w.physics
 	if ph != null:
 		ph.bake_until(at + 2.0)
 	Spectrum.virtual_clock = at
 	Spectrum.current.time = at
-	medium.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+	format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	print("render: stage msaa_3d %d, scaling %.2f, shadow atlas %d; rows: occlusion %s, bounce %s, subsurface %s, fog %s, shadows %s, supersample %s"
 		% [stage.msaa_3d, stage.scaling_3d_scale, stage.positional_shadow_atlas_size, str(Graphics.value("occlusion")), str(Graphics.value("bounce")),
@@ -117,16 +117,16 @@ func _run() -> void:
 		RS.viewport_get_render_info(rid, RS.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RS.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
 		RS.viewport_get_render_info(rid, RS.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
 		RS.viewport_get_render_info(rid, RS.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RS.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
-	var lights: Array = medium.find_children("*", "Light3D", true, false)
+	var lights: Array = format.find_children("*", "Light3D", true, false)
 	var casting := 0
 	for l in lights:
 		casting += 1 if (l as Light3D).shadow_enabled and (l as Light3D).visible else 0
-	print("render: %d lights, %d casting shadows; %d mesh instances; %d viewports under the medium" % [lights.size(), casting,
-		medium.find_children("*", "GeometryInstance3D", true, false).size(), medium.find_children("*", "SubViewport", true, false).size()])
+	print("render: %d lights, %d casting shadows; %d mesh instances; %d viewports under the format" % [lights.size(), casting,
+		format.find_children("*", "GeometryInstance3D", true, false).size(), format.find_children("*", "SubViewport", true, false).size()])
 
 	# The viewports under the table (a painted surface's canvases): each one's own cost a frame
 	stage.size = split
-	var inner: Array = medium.find_children("*", "SubViewport", true, false)
+	var inner: Array = format.find_children("*", "SubViewport", true, false)
 	for v in inner:
 		RS.viewport_set_measure_render_time((v as SubViewport).get_viewport_rid(), true)
 	for _i in 30:
@@ -178,7 +178,7 @@ func _run() -> void:
 	# At one size (the live stage's, or `--size`): one thing out at a time
 	stage.size = split
 	_say("%d x %d, one thing out at a time:" % [split.x, split.y], await _measure())
-	var env: Environment = medium._env
+	var env: Environment = format._env
 	var was_msaa := stage.msaa_3d
 	stage.msaa_3d = Viewport.MSAA_DISABLED
 	_say("  no multisampling (it is %s)" % ["off", "2x", "4x", "8x"][clampi(int(was_msaa), 0, 3)], await _measure())
@@ -240,7 +240,7 @@ func _run() -> void:
 		Spectrum.virtual_clock = s
 		Spectrum.current.time = s
 		var b := Time.get_ticks_usec()
-		medium.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+		format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 		script_us += Time.get_ticks_usec() - b
 		await get_tree().process_frame
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)

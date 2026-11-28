@@ -1,7 +1,7 @@
-extends Medium
-class_name LikenessMedium
+extends Format
+class_name LikenessFormat
 
-## LikenessMedium - an actor reads the note, in their own room (next/likeness.md, "The second build"): one still of them
+## LikenessFormat - an actor reads the note, in their own room (next/likeness.md, "The second build"): one still of them
 ## and a model of how they move - their head's own motion, blinks, and mouths for the voice's sounds ([LikenessPlan]).
 ## Every pixel of them is a real pixel of theirs, bent; no footage plays, so no hand, prop or jump cut is seen.
 ##
@@ -160,17 +160,19 @@ func mount(st: SubViewport) -> void:
 
 func begin_session() -> void:
 	_doc_key = ""
+	doc_forget()
 
 
 func release() -> void:
 	_subs = null
 	_doc_key = ""
+	doc_forget()
 	if _library_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_library_task)
 		_library_task = -1
 
 
-# --- the Medium contract --------------------------------------------------------------------------
+# --- the Format contract --------------------------------------------------------------------------
 
 func owns_cast() -> bool:
 	return true
@@ -188,6 +190,7 @@ func owns_bookend() -> bool:
 func bind_captions(subs) -> bool:
 	_subs = subs
 	_doc_key = ""
+	doc_forget()
 	return false
 
 
@@ -215,6 +218,7 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 		if Time.get_ticks_msec() - _tried_ms > 3000:
 			_tried_ms = Time.get_ticks_msec()
 			_doc_key = ""
+			doc_forget()
 		_note.text = _why
 		_layer.points = PackedVector2Array()
 		_layer.queue_redraw()
@@ -241,6 +245,8 @@ func _ensure_doc() -> void:
 			_doc_key = "none"
 			_ready_set = false
 			_why = "A Likeness plays while the note is read: press Play."
+		return
+	if not _doc_key.is_empty() and _doc_key != "none" and not doc_changed(_subs):
 		return
 	var d: Dictionary = _subs.document
 	var lk: Dictionary = d.get("likeness", {}) if d.get("likeness") is Dictionary else {}

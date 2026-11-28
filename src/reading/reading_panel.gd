@@ -69,7 +69,7 @@ const SLOT_DEFAULTS := {
 	# how this voice sings, where a composed Sound casts it (Composer, singing.py): a held note's vibrato (semitones deep,
 	# and how fast) and the slow drift under every note
 	"vibrato": 0.15, "vibrato_rate": 5.4, "drift": 0.03,
-		# the pen this voice writes in, in a medium that writes by hand - a name from NotebookLayout.INKS or a hex
+		# the pen this voice writes in, in a format that writes by hand - a name from NotebookLayout.INKS or a hex
 		# color; "" is the default black
 	"ink": "",
 }
@@ -119,9 +119,9 @@ var _plan_kept := {}
 var _plan_task := {}
 var _plans_left: Array = []     # workers on plans no longer wanted, waited for as they finish
 
-## This panel's own rows that belong to a medium feature (the Ink): tag -> the Controls to show
-## or hide together, by [method _sync_medium_rows]. A card keeps its own (see [MediumCard]).
-var _medium_rows := {}
+## This panel's own rows that belong to a format feature (the Ink): tag -> the Controls to show
+## or hide together, by [method _sync_format_rows]. A card keeps its own (see [FormatCard]).
+var _format_rows := {}
 
 ## The note this panel is (set by main before it is added), "" when started without one.
 var note_path := ""
@@ -149,7 +149,7 @@ var _blocks := {}             # the note's blocks, as it opened
 ## The cards that keep a block of the document's frontmatter, by block (see [method _add_block_card]): each
 ## answers `capture() -> Dictionary` and `apply(block)`. The voice is this panel's own.
 var _block_cards := {}
-## The note's storyboard, on a reading shown in a Medium ([NoteStoryboard]); null otherwise.
+## The note's storyboard, on a reading shown in a Format ([NoteStoryboard]); null otherwise.
 var _story: NoteStoryboard = null
 var _youtube: YouTubeCard
 ## The note as its own episode on the YouTube card ([NoteUpload]): its description, tags and the steps made from
@@ -184,7 +184,7 @@ var workspace := "reading":
 ## episode's table).
 var bed: ReadingBed = ReadingBed.new()
 
-## What each card adds to the document a medium is drawn from, beside the format's ([member publish]): a card's block key ->
+## What each card adds to the document a format is drawn from, beside the format's ([member publish]): a card's block key ->
 ## `() -> Dictionary`, merged in ([method book_document]) - the Environment card's `environment`. A card hands its own; none
 ## names another.
 var document_parts := {}
@@ -202,10 +202,10 @@ func head_bank() -> Array:
 
 
 ## How gently the show's head is performed: the Camera card's head camera ([method HeadPlan.feel_of], the note's `camera` block), and
-## where it rests seen from the microphone where the note places it (its Medium block's `places`).
+## where it rests seen from the microphone where the note places it (its Format block's `places`).
 func head_feel() -> Dictionary:
 	var cam: Dictionary = _blocks.get("camera", {}) if _blocks.get("camera") is Dictionary else {}
-	var med: Dictionary = _blocks.get("medium", {}) if _blocks.get("medium") is Dictionary else {}
+	var med: Dictionary = _blocks.get("format", {}) if _blocks.get("format") is Dictionary else {}
 	var places: Dictionary = med.get("places", {}) if med.get("places") is Dictionary else {}
 	return HeadPlan.feel_of(cam.get("cameras", []) if cam.get("cameras") is Array else [],
 		places.get("microphone", {}) if places.get("microphone") is Dictionary else {})
@@ -379,24 +379,24 @@ func _build_panel() -> void:
 	if not publish.note_is_episode():
 		_writer.hand_field("episode", func() -> Variant: return publish.episode_title(),
 			func(t: String) -> String: return publish.name_episode(t))
-		# the rest are the note's: the Voice ([VoiceCard], the cast this panel reads), the Medium, the
+		# the rest are the note's: the Voice ([VoiceCard], the cast this panel reads), the Format, the
 		# Look, the bookends...
 	_note_cards(false)
-		# ...the storyboard, kept in the note's folder and opened from beside Play: a reading shown in a Medium
-	if workspace == "reading" and not note_path.is_empty() and _voiced().has("medium"):
+		# ...the storyboard, kept in the note's folder and opened from beside Play: a reading shown in a Format
+	if workspace == "reading" and not note_path.is_empty() and _voiced().has("format"):
 		_add_story()
 	# ...and where the video goes, when the note says so
 	if _attached.has("youtube"):
 		_add_youtube()
 		# ...what it sets down ([PropsCard]): a card only while some component stands props
-	_panel.add_card("props", "Props", &"medium", "", PropsCard.BLURB).add_child(PropsCard.new(func() -> Array: return prop_sections))
+	_panel.add_card("props", "Props", &"format", "", PropsCard.BLURB).add_child(PropsCard.new(func() -> Array: return prop_sections))
 		# ...the timeline open, as a list ([TimelineList]): a card shown only while a timeline editor is open
 	_panel.add_card("timeline", "Timeline", &"picture", "", TimelineList.BLURB).add_child(TimelineList.new())
 	# ...and what is made for all of it, last of them: found in one place on every note (next/pipeline.md)
 	_pipeline.put_on(_panel)
-	# rows only some media use (the Ink) follow the medium the moment it changes
-	_sync_medium_rows()
-	Director.medium_changed.connect(_sync_medium_rows)
+	# rows only some media use (the Ink) follow the format the moment it changes
+	_sync_format_rows()
+	Director.format_changed.connect(_sync_format_rows)
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_font_size_override("font_size", 11)
@@ -414,21 +414,21 @@ func _row(field: String) -> String:
 ## above the voice that reads it; otherwise the rest, the Voice first. YouTube is this panel's own to build
 ## ([method _add_youtube]: a component adds rows of its own to it). Each card is handed what it may need of this
 ## panel in `ctx`: `workspace` (this panel), `cast` (the voices the reading plays), `reading` (a voice is
-## attached, so every format of the Medium is offered), `provides` (what the note's components give: a table show's
-## Medium offers Table's formats, [method Medium.offered]), `blocks` and `reshape` (the Medium's format, and the note
+## attached, so every format of the Format is offered), `provides` (what the note's components give: a table show's
+## Format offers Table's formats, [method Format.offered]), `blocks` and `reshape` (the Format card's format, and the note
 ## written and opened again when it picks one with rows of its own) and the bookends' tooltips in the words of
-## what the show is presented on (its row's `intro_tip` / `outro_tip`, or its Medium format's).
+## what the show is presented on (its row's `intro_tip` / `outro_tip`, or its Format format's).
 func _note_cards(producers: bool) -> void:
 	var have := _voiced()
 	var with := {"reading": true, "workspace": self, "cast": _cast, "blocks": _blocks, "reshape": _reshape,
 		"provides": Components.provided(have), "path": note_path, "folder": NoteUpload.folder_of(note_path),
 		"brought": Components.brought_by(_note_words()), "show_sounds": func() -> Array: return sound_sections}
-	var fmt: Variant = _blocks.get("medium")
+	var fmt: Variant = _blocks.get("format")
 	var rows: Array = []
 	for key in have:
 		rows.append(Components.REGISTRY.get(key, {}))
-	if have.has("medium") and fmt is Dictionary:
-		rows.append(Medium.REGISTRY.get(String((fmt as Dictionary).get("format", "")), {}))
+	if have.has("format") and fmt is Dictionary:
+		rows.append(Format.REGISTRY.get(String((fmt as Dictionary).get("use", "")), {}))
 	for row in rows:
 		for tip in ["intro_tip", "outro_tip"]:
 			var said := String((row as Dictionary).get(tip, ""))
@@ -461,7 +461,7 @@ func _components() -> Array:
 ## ...and its voice, always, for the cards and the blocks they keep: a reading is the voice's workspace, and a
 ## table show requires one before its note carries the block. And what its components bring
 ## ([method Components.with_required]): a Likeness brings an Actor, whose card stands beside it from the first
-## open. And what comes with them ([method Components.with_parts]): the Pictures card beside the Medium.
+## open. And what comes with them ([method Components.with_parts]): the Pictures card beside the Format.
 func _voiced() -> Array:
 	var have: Array = Components.with_parts(Components.with_required(_components()))
 	if not have.has("voice"):
@@ -488,7 +488,7 @@ func _has() -> Array:
 
 
 ## What the note's show is, for main ([method main._attach_show]): whether it has something to be seen in (a
-## Medium, a table; a voice alone is heard, its words over an empty frame) and the storyboard it walks. Without a
+## Format, a table; a voice alone is heard, its words over an empty frame) and the storyboard it walks. Without a
 ## note, the workspace's show.
 func show_plan() -> Dictionary:
 	if note_path.is_empty():
@@ -500,7 +500,7 @@ func show_plan() -> Dictionary:
 
 
 ## What the cards hold, written into the note, and the note opened again around it: a format with rows of its own
-## picked on the Medium card, or one left ([member MediumCard._reshape]).
+## picked on the Format card, or one left ([member FormatCard._reshape]).
 func _reshape() -> void:
 	_rewrite(func(held: Dictionary) -> String:
 		var ghost := NoteStore.blocks_of(note_path)
@@ -770,10 +770,10 @@ func _on_source_edited() -> void:
 	source_edited.emit()
 
 
-## Show only what the medium can use - the panel's own rows (the Ink); a card keeps its own. Asked
-## of the Director, so a run launched with `--medium` shows what that medium uses.
-func _sync_medium_rows() -> void:
-	Medium.show_rows(_medium_rows, Director.resolved_medium())
+## Show only what the format can use - the panel's own rows (the Ink); a card keeps its own. Asked
+## of the Director, so a run launched with `--format` shows what that format uses.
+func _sync_format_rows() -> void:
+	Format.show_rows(_format_rows, Director.resolved_format())
 
 
 func _set_status(msg: String) -> void:
@@ -839,6 +839,19 @@ func touch() -> void:
 	_last_edit_ms = Time.get_ticks_msec()
 
 
+## A card's [param part] handed to the playing show at once, laid over the document's block [param key] (made where it has none, unless
+## [param only_present]): every card's one way to a show that plays ([method LiveDocument.publish]). Nothing where nothing plays.
+func publish_live(key: String, part: Dictionary, only_present := false) -> void:
+	if subtitles != null and is_instance_valid(subtitles):
+		LiveDocument.publish(subtitles, key, part, only_present)
+
+
+## The document's block [param key] replaced whole for the playing show ([method LiveDocument.publish_block]).
+func publish_live_block(key: String, block: Dictionary) -> void:
+	if subtitles != null and is_instance_valid(subtitles):
+		LiveDocument.publish_block(subtitles, key, block)
+
+
 ## Whether a reading is on the stream now.
 func reading_live() -> bool:
 	return _stream.live()
@@ -882,7 +895,7 @@ var walk: TextWalk = TextWalk.new()
 
 ## The words to read, fresh: what Play, a scrub and an export read. Here the document's own body - in sync mode
 ## the file as it is on disk right now (see [method DocSource.pull]) - with its dates filled ([method Macros.dated]): the
-## voice says, and the medium shows, the night it is made on.
+## voice says, and the format shows, the night it is made on.
 ## The note's words as its file holds them (its frontmatter apart), "" for no note: what its marks bring is read from them
 ## ([method Components.brought_by]).
 func _note_words() -> String:
@@ -898,7 +911,7 @@ func _reading_body() -> String:
 ## What the voice reads of [param body] and the title it announces first: `{body, title}`. A tablet chapter is
 ## read off the screen and nothing else.
 func _reading_of(body: String) -> Dictionary:
-	# words said a way (`[words]{terms}`) reach every medium's walk as the delivery round them that it already passes on
+	# words said a way (`[words]{terms}`) reach every format's walk as the delivery round them that it already passes on
 	return walk.spoken(Manuscript.delivered_as_marks(body), _doc_field(body, "title").strip_edges())
 
 
@@ -1014,7 +1027,7 @@ func _script_text_changed(body: String) -> void:
 			card.call("set_script_text", body)
 
 
-## What [method export_take] hands the book medium, and what main gives a live one: the chapter as the author
+## What [method export_take] hands the book format, and what main gives a live one: the chapter as the author
 ## wrote it, so pages can be typeset from the same words being read. The title, the book's name, its author and its byline
 ## (the title screen's second line, [method _byline_of]) are carried separately because in sync mode the body arrives without
 ## its frontmatter; `night` is the date its words were
@@ -1031,7 +1044,7 @@ func book_document(body := "") -> Dictionary:
 	var d := publish.book({"source": src, "title": _doc_field(src, "title"), "book": _doc_field(src, "book"),
 		"author": _doc_field(src, "author"), "byline": _byline_of(src), "inks": inks, "night": Macros.written(Macros.tonight()), "start_words": _stream.start_words(),
 		"start_index": _stream.start_index(), "start_time": _stream.start_time()}, body)
-	# the head's phrases, where the show performs one ([HeadBank]): a medium whose camera is the head moves by them
+	# the head's phrases, where the show performs one ([HeadBank]): a format whose camera is the head moves by them
 	var bank := head_bank()
 	if not bank.is_empty():
 		d["head"] = bank
@@ -1041,7 +1054,7 @@ func book_document(body := "") -> Dictionary:
 
 
 ## The playing take's document ([member subtitles]'s, its sidecar's book as it was when the take was made) brought to the note as it
-## stands: every card's part now ([method book_document]: the medium's places, makes and levels, the environment, the head's phrases,
+## stands: every card's part now ([method book_document]: the format's places, makes and levels, the environment, the head's phrases,
 ## the table) over it, the take's own kept - its words and the night they were filled for, where it starts, and the voice as the
 ## microphone received it ([constant TAKE_OWN]). Without it a show stood again would stand as it did when the take was made.
 func freshen_document() -> void:
@@ -1086,7 +1099,7 @@ func _plan_ask(body := "") -> Dictionary:
 	var ask := _cast.hesitation()
 	ask["reader"] = _cast.reader()
 	ask["outro"] = Director.outro_hold
-	# how the note says its words ([constant Manuscript.SAY]), read off its own text as well as the words read: a medium's walk
+	# how the note says its words ([constant Manuscript.SAY]), read off its own text as well as the words read: a format's walk
 	# hands on only what is said, and an episode's script (a walk that reads something else) has none of the note's
 	ask["said"] = ReadingPlan.said_in(_text.text if _text != null else "").merged(ReadingPlan.said_in(body), true)
 	# how the note says its deliveries: those kept, tuned, said stronger or weaker, set aside (the Voice card's list)
@@ -1546,9 +1559,9 @@ func export_blocked() -> String:
 
 
 ## The key of a take's book ([method book_document], in its sidecar) holding the voice as the microphone received it: each ear's
-## level [constant VoiceFX.METER_RATE] times a second ([member VoiceFX.meter], base64), what a medium's meters show of the voice.
+## level [constant VoiceFX.METER_RATE] times a second ([member VoiceFX.meter], base64), what a format's meters show of the voice.
 const MIC_VOICE := "mic_voice"
-## ...and the take's input gain (dB), what a medium brings what it records beside the voice up by.
+## ...and the take's input gain (dB), what a format brings what it records beside the voice up by.
 const MIC_GAIN := "mic_gain"
 ## How loud a take's voice is brought, as a recorder's input gain brings it (dBFS, [method loudness_of]), and the least and most gain
 ## that may take (dB). Set hot: a Level turns down what is too loud.
@@ -1709,16 +1722,16 @@ func _render_take(stop: Dictionary = {}) -> String:
 	var phones: Array = box["phones"]
 	outro = float(box["outro"])
 	var spoken := float(box["spoken"])
-		# Always written, words or not: the book medium reads the chapter from it.
+		# Always written, words or not: the book format reads the chapter from it.
 	var side := FileAccess.open(path.get_basename() + ".json", FileAccess.WRITE)
 	if side != null:
 				# Word timings are in the take's seconds, the bookend included (the join started on it), so the karaoke
 				# overlay, the live session and the export render all read this file without knowing a bookend exists.
-				# The book rides along: a medium that typesets pages needs the chapter those words came from (see BookMedium).
-				# ...and the phones, each sound timed as the words are, for a medium whose mouth says them
+				# The book rides along: a format that typesets pages needs the chapter those words came from (see BookFormat).
+				# ...and the phones, each sound timed as the words are, for a format whose mouth says them
 				# ...and the opening it was rendered with ([Openings]): a thumbnail of its title screen asks the take
-				# ...and the voice as the microphone received it ([member VoiceFX.meter]), in the book: what a medium's meters show
-				# ...and its input gain ([constant VOICE_LOUDNESS]): in the book for a medium (what it records beside the voice is
+				# ...and the voice as the microphone received it ([member VoiceFX.meter]), in the book: what a format's meters show
+				# ...and its input gain ([constant VOICE_LOUDNESS]): in the book for a format (what it records beside the voice is
 				# brought up as the voice is) and, with the Level, as the take is heard (`take_db`, [member Spectrum.take_db])
 		var book := book_document(body)
 		var gain := float(box.get("gain_db", 0.0))

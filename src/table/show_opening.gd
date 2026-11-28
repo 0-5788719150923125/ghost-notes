@@ -1,8 +1,8 @@
 extends RefCounted
 class_name ShowOpening
 
-## ShowOpening: how a show at a table or a desk opens and closes, one way for both - the card table's ([TableMedium]), lifted out of it
-## for the desk ([DeskMedium]). A medium hands it its own moment of opening and its voice; this says what the frame does.
+## ShowOpening: how a show at a table or a desk opens and closes, one way for both - the card table's ([TableFormat]), lifted out of it
+## for the desk ([DeskFormat]). A format hands it its own moment of opening and its voice; this says what the frame does.
 ##
 ##   The intro: the channel's name ([TitleCard]) over the whole frame thrown far out of focus - a Gaussian [constant CardTable.TITLE_BLUR]
 ##   of the frame's height wide ([IntroBlur], [constant INTRO_SHADER]) - up by 1.4 s, with nothing to be made out under it but colors.
@@ -11,7 +11,7 @@ class_name ShowOpening
 ##   lens's own near-to-far pull carries on from there; the name goes as the pull starts.
 ##   The outro: black a beat after the voice's last word, exactly as the outro's silence runs out.
 ##
-## Whether it opens so is the note's: the medium hands each function its feed's [member ShowFeed.opening] - the name and the blur
+## Whether it opens so is the note's: the format hands each function its feed's [member ShowFeed.opening] - the name and the blur
 ## ([Openings] "title"), the blur alone ("blur"), or neither, the picture up sharp from black ("none", a note's default). A thumbnail of
 ## the title screen is the YouTube card's to take ([method Openings.title_moment]), never this one's.
 ##
@@ -60,7 +60,7 @@ static func pull(style: String, t: float, opening: float, placed: bool) -> float
 
 
 ## The lens at [param p] of the pull: [param blur]'s sigma, and [param attrs]' depth of field (none
-## for a medium whose depth is flat) - 0 the intro, 1 sharp (both off).
+## for a format whose depth is flat) - 0 the intro, 1 sharp (both off).
 static func lens(p: float, blur: IntroBlur, attrs: CameraAttributesPractical) -> void:
 	var k := _ease(clampf(p / INTRO_LIFT, 0.0, 1.0))
 	var wide := CardTable.TITLE_BLUR

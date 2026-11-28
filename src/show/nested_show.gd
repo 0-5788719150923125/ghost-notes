@@ -2,14 +2,14 @@ extends Node
 class_name NestedShow
 
 ## NestedShow - another note's show played inside this one, live (a Dispatch desk's terminal, `play (terminal): NOTE`): its own
-## Director ([member Director.nested]) walking that note's seed's scenes, or its storyboard, in that note's medium, drawn into a
+## Director ([member Director.nested]) walking that note's seed's scenes, or its storyboard, in that note's format, drawn into a
 ## viewport of its own with a world of its own - as the comic draws scenes into its panels - and hearing that note's song
 ## ([member Spectrum.nested]: its baked frames read on the host's clock, its sound in the room), its words over the whole frame of the
 ## show it plays in (its song's sidecar, in its own Look's way of showing them - the credits where it names none). Nothing is rendered
 ## ahead: what the note is now is what plays.
 ##
-## It is handed what the host found of the note (`{title, song, stream, frames, storyboard, medium, reveal, secs}`: its title, its
-## song's file and the song loaded, that song's bake, its storyboard in its loaded form or {}, its medium's key, how its words are
+## It is handed what the host found of the note (`{title, song, stream, frames, storyboard, format, reveal, secs}`: its title, its
+## song's file and the song loaded, that song's bake, its storyboard in its loaded form or {}, its format's key, how its words are
 ## shown, its length - [method prepared]). A note with no song is a silent show ([method Spectrum.hear_silence]): its storyboard
 ## times it, and what its stage names (a puppet's rig, a painted set) is read in [method prepared], so it is up at its first frame. The host moves its clock ([method play_at]) and shows its
 ## picture ([method texture]): it steps only forward on that clock, a clock gone back past where it was walks a written show there
@@ -32,13 +32,13 @@ var _note := {}
 var _vp: SubViewport = null
 var _song: _SongScript = null
 var _show: _ShowScript = null
-var _medium: Medium = null
+var _format: Format = null
 var _subs: Subtitles = null
 var _at := -INF                   # the clock as last stepped to
 var _asked := 0                   # the frame its host last asked for it ([method play_at])
 
 
-## The note [param note] (`{song, stream, frames, storyboard, medium, secs}`, `stream` its song loaded), to be played.
+## The note [param note] (`{song, stream, frames, storyboard, format, secs}`, `stream` its song loaded), to be played.
 func _init(note: Dictionary) -> void:
 	name = "Nested show"
 	_note = note
@@ -105,7 +105,7 @@ func play_at(t: float, dt: float, shown: bool, heard: bool, held: bool) -> void:
 	_at = t
 
 
-## Its song, its show and its medium let go.
+## Its song, its show and its format let go.
 func stop() -> void:
 	_end()
 
@@ -122,7 +122,7 @@ func _process(_delta: float) -> void:
 
 # --- inside ------------------------------------------------------------------------------------------------------------
 
-## A show begun from nothing: the viewport, the song heard from its bake, the Director with the note's medium (its storyboard,
+## A show begun from nothing: the viewport, the song heard from its bake, the Director with the note's format (its storyboard,
 ## where it keeps one) attached to it - the first scene made there.
 func _begin() -> void:
 	_end()
@@ -148,16 +148,16 @@ func _begin() -> void:
 	_show.song = _song
 	_show.intro_hold = 0.0
 	_show.outro_hold = 0.0
-	var key := String(_note.get("medium", "auto"))
-	_show.medium = key if Medium.REGISTRY.has(key) and Medium.mode_of(key).is_empty() else "full"
+	var key := String(_note.get("format", "auto"))
+	_show.format = key if Format.REGISTRY.has(key) and Format.mode_of(key).is_empty() else "full"
 	add_child(_show)
 	_show.set_process(false)
 	var board: Dictionary = _note.get("storyboard", {}) if _note.get("storyboard") is Dictionary else {}
 	if not board.is_empty():
 		_show.load_board(board, "")
-	_medium = Medium.make(_show.medium)
-	_medium.mount(_vp)
-	_show.attach(_vp, _medium)
+	_format = Format.make(_show.format)
+	_format.mount(_vp)
+	_show.attach(_vp, _format)
 	_at = -INF
 	# its words, over the whole frame of the show it is played in (never its small screen), on its own clock
 	var side := Subtitles.sidecar_for(String(_note.get("song", "")))
@@ -183,9 +183,9 @@ func _end() -> void:
 		_show.detach()
 		_show.queue_free()
 	_show = null
-	if _medium != null and is_instance_valid(_medium):
-		_medium.queue_free()
-	_medium = null
+	if _format != null and is_instance_valid(_format):
+		_format.queue_free()
+	_format = null
 	if _song != null and is_instance_valid(_song):
 		_song.follow(0.0, false, false)
 		_song.queue_free()

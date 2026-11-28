@@ -18,9 +18,9 @@ class_name NotePanel
 ##
 ## The sound is the note's clock, and main runs it ([member begin_song]): the file the Sound card plays
 ## ([method SoundCard.playable]: a chosen file, or the composed song's mix) loaded as the panel comes up,
-## after the cards have applied the note's medium, holds and look, and waiting at its start. A new mix made
-## opens the note again around it ([method _sound_made]). With no Medium
-## there is no stage; with one, the Director cuts scenes on the song in the format the Medium card names
+## after the cards have applied the note's format, holds and look, and waiting at its start. A new mix made
+## opens the note again around it ([method _sound_made]). With no Format
+## there is no stage; with one, the Director cuts scenes on the song in the format the Format card names
 ## (the seed's choice, or the note's storyboard - [NoteStoryboard], [method show_plan]), and a format picked
 ## while the note is up is shown at once ([member restage]).
 
@@ -57,7 +57,7 @@ var _cards := {}              # block key -> a card with capture() / apply()
 var _sound: SoundCard
 var _cartoon: Object = null                  # the Cartoon card, by what it answers (its class named here would compile it with every note)
 var _pipeline: PipelineCard
-var _medium: MediumCard
+var _format: FormatCard
 var _story: NoteStoryboard
 var _youtube: YouTubeCard
 
@@ -68,8 +68,8 @@ func _ready() -> void:
 	var words := String(FrontMatter.split(FileAccess.get_file_as_string(path)).get("body", "")) if not path.is_empty() and FileAccess.file_exists(path) else ""
 	_attached = Components.attached_of(_blocks, words)
 	var has_song := _attached.has("sound")
-	var has_show := _attached.has("medium") or _attached.has("cartoon")
-	#Nothing to render without a show: a plain note, or a song with no medium yet, has no ⤓ (released on the
+	var has_show := _attached.has("format") or _attached.has("cartoon")
+	#Nothing to render without a show: a plain note, or a song with no format yet, has no ⤓ (released on the
 	#way out, keyed - see Chrome._export_claims)
 	var ch := Chrome.of(self)
 	if ch != null and not has_show:
@@ -103,16 +103,16 @@ func _ready() -> void:
 	kept.history_dir = func() -> String: return NoteUpload.folder_of(path).path_join("history") if not path.is_empty() else ""
 	script_card.add_child(kept)
 	_cards = NoteCards.build(_panel, _attached, {"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),
-		"folder": NoteUpload.folder_of(path) if not path.is_empty() else "", "video": _attached.has("medium"),
+		"folder": NoteUpload.folder_of(path) if not path.is_empty() else "", "video": _attached.has("format"),
 		"begin_stream": begin_stream, "end_stream": end_stream, "live": live,
 		"intro_tip": "Seconds held before the song starts, the picture fading up through them and up a few seconds before it.",
 		"outro_tip": "Seconds held after the song ends, picture and sound fading out together."})
 	#...the timeline open, as a list ([TimelineList]): a card shown only while a timeline editor is open
 	_panel.add_card("timeline", "Timeline", &"picture", "", TimelineList.BLURB).add_child(TimelineList.new())
-	_medium = _cards.get("medium") as MediumCard
-	#...the storyboard, kept in the note's folder and opened from beside Play: on a note shown in a Medium, and on a cartoon
+	_format = _cards.get("format") as FormatCard
+	#...the storyboard, kept in the note's folder and opened from beside Play: on a note shown in a format, and on a cartoon
 	_cartoon = _cards.get("cartoon")
-	if _medium != null or _cartoon != null:
+	if _format != null or _cartoon != null:
 		_story = NoteStoryboard.new()
 		_story.folder = func() -> String: return NoteUpload.folder_of(path)
 		_story.noted.connect(_note)
@@ -146,7 +146,7 @@ func _ready() -> void:
 	_status.add_theme_font_size_override("font_size", 11)
 	_status.add_theme_color_override("font_color", Color(0.55, 0.95, 0.75, 0.85))
 	box.add_child(_status)
-	#The note's blocks reach the cards as the source binds: the medium, holds and look are set before the
+	#The note's blocks reach the cards as the source binds: the format, holds and look are set before the
 	#song is loaded, because the lead-in is decided as playback starts
 	_writer.doc.capture = _doc_capture
 	_writer.doc.apply = _doc_apply
@@ -162,8 +162,8 @@ func _ready() -> void:
 				(_cards[key] as Object).call("set_script_text", body))
 	add_child(pause)
 	_writer.text_edit.text_changed.connect(pause.start)
-	if _medium != null:
-		Director.medium_changed.connect(_on_medium)
+	if _format != null:
+		Director.format_changed.connect(_on_format)
 	# a composed song conducts itself, heard as it is made ([SongStream]); a file, or a render's mix, plays as a song does
 	if has_song and _sound != null and not _sound.streams() and _sound.ready_to_play() and begin_song.is_valid():
 		begin_song.call(_sound.playable(), show_plan())
@@ -176,8 +176,8 @@ func _exit_tree() -> void:
 	var ch := Chrome.of(self)
 	if ch != null:
 		ch.release_export(&"note_panel")
-	if Director.medium_changed.is_connected(_on_medium):
-		Director.medium_changed.disconnect(_on_medium)
+	if Director.format_changed.is_connected(_on_format):
+		Director.format_changed.disconnect(_on_format)
 
 
 ## F2 hides and shows the panel, as every note's panel does.
@@ -197,10 +197,10 @@ func _note(msg: String) -> void:
 		_status.text = msg
 
 
-## What the note's show is, for main ([method main._attach_show]): whether it has a Medium (`picture`) and
+## What the note's show is, for main ([method main._attach_show]): whether it has a Format (`picture`) and
 ## the storyboard it walks - {} where the note has none or has written nothing in it.
 func show_plan() -> Dictionary:
-	var plan := {"picture": _medium != null or _cartoon != null, "board": {}, "source": ""}
+	var plan := {"picture": _format != null or _cartoon != null, "board": {}, "source": ""}
 	if _story != null:
 		plan.merge(_story.plan(), true)
 	return plan
@@ -239,8 +239,8 @@ func _on_note_moved(from: String, to: String) -> void:
 	_writer.doc.tell("✓  This note is %s now - every change is saved there. %s" % [to.get_file(), said])
 
 
-## The Medium's format changed: shown at once while a song is loaded (a reading's waits for the next reading).
-func _on_medium() -> void:
+## The Format card's format changed: shown at once while a song is loaded (a reading's waits for the next reading).
+func _on_format() -> void:
 	if restage.is_valid():
 		restage.call(show_plan())
 
@@ -292,7 +292,7 @@ func upload_meta(take: String) -> Dictionary:
 
 
 ## What the cards hold, written into the note, and the note opened again around it: a format with rows of its
-## own picked on the Medium card, or one left ([member MediumCard._reshape]).
+## own picked on the Format card, or one left ([member FormatCard._reshape]).
 func _reshape() -> void:
 	_rewrite(func(held: Dictionary) -> String:
 		var ghost := NoteStore.blocks_of(path)

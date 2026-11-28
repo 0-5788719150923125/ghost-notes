@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## held_light_check - the light from behind the lens on a card held up to it ([method TableLight.held_fill], [method
-## TableLight.light_on], [method TableLight.fill_for], `fill` in [constant TableMedium.FOIL_SHADER]), with no renderer.
+## TableLight.light_on], [method TableLight.fill_for], `fill` in [constant TableFormat.FOIL_SHADER]), with no renderer.
 ##
 ##   godot --headless --path . --script res://tests/table/held_light_check.gd
 ##
@@ -99,7 +99,7 @@ func _fill() -> void:
 
 
 func _shader() -> void:
-	var src := TableMedium.FOIL_SHADER
+	var src := TableFormat.FOIL_SHADER
 	_ok(src.contains("instance uniform float fill"), "the fill is an instance uniform, one card's alone")
 	var emission := ""
 	for line in src.split("\n"):

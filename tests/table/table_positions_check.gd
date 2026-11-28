@@ -189,7 +189,7 @@ func _clean() -> void:
 	DirAccess.remove_absolute(abs)
 
 
-## The original spread, verbatim (TableMedium._spread_slots before positions became data), with the long row's split - the oracle.
+## The original spread, verbatim (TableFormat._spread_slots before positions became data), with the long row's split - the oracle.
 func _old(n: int, rng: RandomNumberGenerator, deck_base: Vector3) -> Array:
 	var out: Array = []
 	if n <= 0:

@@ -16,17 +16,7 @@ static func dir() -> String:
 
 ## Every element kept, sorted by name: each `{name, element, file}`.
 static func entries() -> Array:
-	var out: Array = []
-	if not DirAccess.dir_exists_absolute(dir()):
-		return out
-	for fn in DirAccess.get_files_at(dir()):
-		if String(fn).ends_with(".json"):
-			var e := read_file(dir().path_join(fn))
-			if not e.is_empty():
-				e["file"] = dir().path_join(fn)
-				out.append(e)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["name"]).naturalnocasecmp_to(String(b["name"])) < 0)
-	return out
+	return Files.entries(dir(), read_file)
 
 
 ## The element kept as [param name]: `{name, element}`, {} for none.
@@ -108,11 +98,4 @@ static func what(el: Dictionary) -> String:
 
 
 static func _write(e: Dictionary) -> String:
-	DirAccess.make_dir_recursive_absolute(dir())
-	var path := dir().path_join(Manuscript.slug(String(e["name"])) + ".json")
-	var f := FileAccess.open(path + ".part", FileAccess.WRITE)
-	if f == null:
-		return "could not write " + path
-	f.store_string(JSON.stringify(e, "\t"))
-	f.close()
-	return "" if DirAccess.rename_absolute(path + ".part", path) == OK else "could not move %s into place" % path
+	return Files.write_json(dir().path_join(Manuscript.slug(String(e["name"])) + ".json"), e)

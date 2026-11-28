@@ -3,7 +3,7 @@ class_name ShowFeed
 
 ## ShowFeed - what the show hands the parts it mounts.
 ##
-## A scene and a medium are played by a show, and a few things of the show each of them reads: the seed its rolls
+## A scene and a format are played by a show, and a few things of the show each of them reads: the seed its rolls
 ## derive from, the dials a person set for this note (the camera, the handwriting, the holds at each end), values
 ## that move as it plays (the fade at the end, the hold left on the scene that is up, the fishing game's pull), and a
 ## way to ask for one more scene. A part reads them from its `feed` and never names who fills them in, which lets
@@ -15,7 +15,7 @@ class_name ShowFeed
 ## copied from one object to another, so nothing is a frame stale.
 ##
 ## Handed, with a default: whoever mounts a part sets its `feed`; a part nobody handed one (a gate that builds a
-## medium by hand, a placeholder scene) starts on the show that is up ([method playing]).
+## format by hand, a placeholder scene) starts on the show that is up ([method playing]).
 
 ## The sorts of camera the show up sees through changed ([member cameras_seen]).
 signal cameras_seen_changed
@@ -44,17 +44,17 @@ func _notification(what: int) -> void:
 ## Bounds on the camera severity. 0 is as gentle as it goes (a camera that drifts and never cuts); 2 is the far end.
 const CAMERA_MIN := 0.0
 const CAMERA_MAX := 2.0
-## How severe the camera is, for a medium that flies one (the comic, the book, the tablet). 0 is a slow, gentle drift
+## How severe the camera is, for a format that flies one (the comic, the book, the tablet). 0 is a slow, gentle drift
 ## that barely turns; 1 is the tuned default; the top of the range is fast, restless and cinematic, with real jump cuts.
 ##
 ## One knob over a whole behavior: it scales the angular excursion a shot may take, how quickly that excursion is
 ## spent, how long a move lasts, how much of the bag is discontinuous, how deep a push goes and how fast the sheet
-## drifts. The full-frame medium has no camera and ignores it.
+## drifts. The full-frame format has no camera and ignores it.
 ##
 ## Set through [method Director.set_camera]; persisted by [Settings] as `[director] camera`.
 var camera: float = 1.0
 ## How a flown camera follows what it turns to, as the note's Camera card sets it: only what is set ([CameraFollow] settings;
-## each medium lays them over its format's own, [method Medium.camera_follow]). Set through [method Director.set_camera_follow];
+## each format lays them over its format's own, [method Format.camera_follow]). Set through [method Director.set_camera_follow];
 ## persisted as `[director] camera_follow`.
 var camera_follow := {}
 ## The cameras a show cuts between, in priority order, as the note's Camera card lists them ([Cameras]): `[{sort, ...}]`, empty
@@ -69,8 +69,9 @@ var cameras_seen := PackedStringArray()
 ## [method Director.set_hand]; persisted as `[director] hand`.
 var hand := "kalam"
 
-## The show up registers the cameras [param sorts] ([member cameras_seen]): told on the app's thread by what makes or plays it,
-## and none again as a note opens ([method Director.reset_show]).
+## The show up registers the cameras [param sorts] ([member cameras_seen]): told on the app's thread by the card that opens what
+## plays (a table show's episode card), and none again as a note opens ([method Director.reset_show]). Only the Camera card reads
+## it: what a show plays through never depends on it, so a render sees the same cameras with no card open.
 func see_cameras(sorts: PackedStringArray) -> void:
 	if sorts == cameras_seen:
 		return
@@ -84,7 +85,7 @@ const INTRO_DEFAULT := 5.0
 const OUTRO_DEFAULT := 6.0
 var intro_hold := INTRO_DEFAULT
 var outro_hold := OUTRO_DEFAULT
-## What the picture does through the intro, for a medium that draws an opening: a key of [constant Openings.ROWS]
+## What the picture does through the intro, for a format that draws an opening: a key of [constant Openings.ROWS]
 ## (none, the picture out of focus, or the show's name over it). Set through [method Director.set_opening];
 ## persisted as `[director] opening`.
 var opening := Openings.DEFAULT
@@ -107,7 +108,7 @@ func session_seed() -> int:
 
 
 # --- the show's time ------------------------------------------------------------------------------
-# A part is a function of the time it is handed: a medium, the table and the scenes read the show's clock here, never
+# A part is a function of the time it is handed: a format, the table and the scenes read the show's clock here, never
 # off the audio engine, so a show whose time is not a song's (a preview scrubbed by a timeline, a live show conducted
 # by what its agents write) drives them by answering these (next/structure.md, step 11).
 
@@ -174,7 +175,7 @@ func fisheye() -> float:
 
 
 ## The shape of the frame the show is drawn in, width over height: what a part that frames its own picture (the table's
-## camera, [method TableMedium.aspect]) fits to before the stage is sized. 16:9 unless the show says otherwise.
+## camera, [method TableFormat.aspect]) fits to before the stage is sized. 16:9 unless the show says otherwise.
 func frame_aspect() -> float:
 	return 16.0 / 9.0
 

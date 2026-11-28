@@ -8,9 +8,9 @@ spec.json:
   file        the owner script                 field   the owner's member that holds the data
   cls         the data class's class_name      cls_file  where it goes
   vars        {"_old": "new"}: each variable, and its name in the data class
-  receivers   the variables other scripts hold the owner in (`medium`, `m`) - `m._old` becomes
+  receivers   the variables other scripts hold the owner in (`format`, `m`) - `m._old` becomes
               `m.<field>.new` in every script under src/ and tests/ but the owner
-  skip        scripts whose receivers hold something else (another medium with the same names)
+  skip        scripts whose receivers hold something else (another format with the same names)
   header      a text file: the data class's doc comment
 
 WHAT IT IS FOR. A variable written in one place and read everywhere (the table's plan: written

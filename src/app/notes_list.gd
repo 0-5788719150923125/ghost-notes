@@ -14,7 +14,7 @@ class_name NotesList
 ## panel, where "+" attaches what it becomes. A note with something attached opens on its panel at once.
 ##
 ## New makes one kind of note: its words and nothing else. What it becomes is what "+" attaches inside
-## ([Components]) - a song, a Medium, a Voice, a show of cards - so the list never asks what a note is
+## ([Components]) - a song, a Format, a Voice, a show of cards - so the list never asks what a note is
 ## going to be.
 ##
 ## It makes notes and nothing else: a song or a video is a component of a note (the Song card's Choose…,

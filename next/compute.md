@@ -92,7 +92,7 @@ Recent graphics evaluates small MLPs per pixel: neural materials (Zeltner et al.
 
 Status: the scenes are measured ([csharp.md](csharp.md): `tests/scenes/scene_cost_probe.gd`, every catalog scene's script a frame - 13 of 55 over a 60 fps frame, four over 100 ms, all four `Terrain`; and a playing table 2 ms of script). The table's renderer is measured ([table_playback_investigation.md](table_playback_investigation.md): `tests/table/table_render_probe.gd` - 6.2 ms of graphics card at 1920 x 1080 and 20.1 at 3840 x 2160, 0.7 ms of the renderer's processor; the probe's 52 ms was the virtual display's presentation). The export's split: not started.
 
-An export, per frame, on a pinned span: our GDScript, the render's CPU side, the GPU, readback, MJPEG, Xvfb, x264 (`WorkClock`, `viewport_get_measured_render_time_cpu/gpu`, the medium frame-cost method in the debugging notes). The live table: the episode probe's `--profile=T`. Try `thread_model` 2 once. This decides which steps below are worth anything; it is cloud_render.md's step 1 too.
+An export, per frame, on a pinned span: our GDScript, the render's CPU side, the GPU, readback, MJPEG, Xvfb, x264 (`WorkClock`, `viewport_get_measured_render_time_cpu/gpu`, the format frame-cost method in the debugging notes). The live table: the episode probe's `--profile=T`. Try `thread_model` 2 once. This decides which steps below are worth anything; it is cloud_render.md's step 1 too.
 
 ### 2. Pure functions of time onto the GPU, exact
 

@@ -104,7 +104,7 @@ func _run() -> void:
 
 func _list() -> Array:
 	return [{"id": "kokoro", "name": "kokoro", "speakers": 2, "installed": true},
-		{"id": "en_US-lessac-medium", "name": "lessac medium", "speakers": 1, "installed": true},
+		{"id": "en_US-lessac-format", "name": "lessac format", "speakers": 1, "installed": true},
 		{"id": ReadingPanel.DEFAULT_VOICE, "name": "libritts high", "speakers": 904, "installed": true}]
 
 
@@ -123,7 +123,7 @@ func _stale() -> Dictionary:
 
 
 func _lessac() -> Dictionary:
-	return {"voice": "en_US-lessac-medium", "speaker": 0, "blend": "", "formant": {}, "tone": 1, "pace": 1.0, "pause": 1.0,
+	return {"voice": "en_US-lessac-format", "speaker": 0, "blend": "", "formant": {}, "tone": 1, "pace": 1.0, "pause": 1.0,
 		"dynamics": 0.5, "arc": 0.4, "effort": 0.35, "ink": ""}
 
 
@@ -258,7 +258,7 @@ func _picker() -> void:
 	_ok(_c.voice_pick.selected == n + 1 + kept.find("Ada"), "the picker does not show the tab's kept voice (%d)" % _c.voice_pick.selected)
 	var room := _room_of(NARRATOR)
 	_pick(1)
-	_ok(_c.kept_shown() == "" and not _c.cfg_of(NARRATOR).has("kept") and String(_c.cfg_of(NARRATOR)["voice"]) == "en_US-lessac-medium",
+	_ok(_c.kept_shown() == "" and not _c.cfg_of(NARRATOR).has("kept") and String(_c.cfg_of(NARRATOR)["voice"]) == "en_US-lessac-format",
 		"a model picked on a tab reading a kept voice did not make it the tab's own")
 	_ok(DocSource.same_value(_room_of(NARRATOR), room), "a model picked lost the tab's room")
 	_pick(n + 1 + kept.find("Ada"))

@@ -1,4 +1,4 @@
-extends RefCounted
+extends DesignChat
 class_name DeliveryDesign
 
 ## DeliveryDesign - one delivery a note says tuned with a designer (next/delivery.md, "Tuning a delivery"): its spec as a text
@@ -11,22 +11,8 @@ class_name DeliveryDesign
 ## never lost. One design a folder ([method at]), live across a Lab opened again: the Lab binds what it stands for each time
 ## ([member spec_of], [member put], [member words_of], [member hearer]).
 
-## Something to show: a turn begun or ended, the designer at work, a version made.
-signal changed
-
-## The folder its conversation and versions are kept in.
-var dir := ""
 ## The delivery's name, as a script says it.
 var name := ""
-## The note's title, for what the designer is told.
-var title := ""
-var chat: WriterChat
-## The spec as the designer works on it, as text.
-var draft := ""
-## What the last turn went wrong with, "" for nothing.
-var error := ""
-## What the designer is doing now, as a line ("" between turns).
-var doing := ""
 ## What the draft measured when last heard ([DeliveryHearing]'s text).
 var heard := ""
 
@@ -40,8 +26,6 @@ var words_of: Callable
 ## DeliveryHearing.hear]'s answer).
 var hearer: Callable
 
-var _from := {}
-var _working := false
 static var _live := {}
 
 
@@ -59,25 +43,12 @@ static func at(folder: String, delivery: String) -> DeliveryDesign:
 
 
 func _init(folder: String, delivery: String) -> void:
-	dir = folder
 	name = delivery
-	chat = WriterChat.at(folder)
-	chat.rules = "voice/delivery"
-	chat.read_text = _read
-	chat.apply = func(at_: int, gone: int, s: String) -> void: draft = draft.substr(0, at_) + s + draft.substr(at_ + gone)
-	chat.about = about
-	chat.toolset = func(t: TextTools) -> Object:
+	_bind(folder, "voice/delivery", func(t: TextTools) -> Object:
 		var tools := DeliveryTools.new()
 		tools.text = t
 		tools.hear = hear
-		return tools
-	chat.changed.connect(_on_chat)
-	_working = chat.busy()
-
-
-## Whether a turn is under way.
-func busy() -> bool:
-	return chat.busy() or _working
+		return tools)
 
 
 func _spec() -> Dictionary:
@@ -91,21 +62,6 @@ func _read() -> String:
 	_from = _spec()
 	draft = text_of(_from)
 	return draft
-
-
-func _on_chat() -> void:
-	if chat.busy():
-		_working = true
-		var a := chat.activity()
-		doing = a if not a.is_empty() else "the designer is at work"
-		changed.emit()
-		return
-	if not _working:
-		return
-	_working = false
-	doing = ""
-	_land()
-	changed.emit()
 
 
 ## The turn that ended landed: its draft, where it changed the delivery, made the version used.

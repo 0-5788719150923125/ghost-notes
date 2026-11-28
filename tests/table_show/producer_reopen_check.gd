@@ -6,7 +6,7 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/table_show/producer_reopen_check.gd 180
 ##
-## - Desk picked on the Medium card opens the note again (the control: a panel built anew), and its Table card takes up the
+## - Desk picked on the Format card opens the note again (the control: a panel built anew), and its Table card takes up the
 ##   producer still making the episode, with Generate walking on; Table picked back, the same again.
 ## - The note left for the list stops what was being made (the control: going is not opening again).
 
@@ -46,11 +46,11 @@ func _run() -> void:
 	editor.pipeline().generate()
 	_ok(editor.pipeline().walking(), "Generate walks, waiting on the episode being made")
 	for fmt in ["desk", "table"]:
-		var medium := _medium_card(editor)
-		_ok(medium != null and medium._keys.has(fmt), "the Medium card offers %s" % fmt)
-		if medium == null:
+		var format := _format_card(editor)
+		_ok(format != null and format._keys.has(fmt), "the Format card offers %s" % fmt)
+		if format == null:
 			return _report()
-		medium._pick(medium._keys.find(fmt))
+		format._pick(format._keys.find(fmt))
 		await _frames(20)
 		var next := _main._generative as ReadingPanel
 		var took: Object = next._block_cards.get("table") if next != null else null
@@ -69,9 +69,9 @@ func _run() -> void:
 	_report()
 
 
-func _medium_card(editor: ReadingPanel) -> MediumCard:
-	var c: Variant = editor._block_cards.get(MediumCard.KEY)
-	return c as MediumCard if c is MediumCard else null
+func _format_card(editor: ReadingPanel) -> FormatCard:
+	var c: Variant = editor._block_cards.get(FormatCard.KEY)
+	return c as FormatCard if c is FormatCard else null
 
 
 func _ok(cond: bool, what: String) -> void:

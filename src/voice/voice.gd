@@ -62,7 +62,7 @@ const LIMIT_RELEASE := 1.022          # gain recovery per block (~70 ms to unity
 const COMP_TARGET := 0.42             # envelope level the leveler steers toward (near-peak: fast attack, slow release)
 const COMP_MIN := 0.62                # never cut more than ~4 dB
 const COMP_MAX := 1.5                 # never lift more than ~3.5 dB
-# The static bed is only the medium's grain: a constant faint noise floor. An adaptive masking bed would
+# The static bed is only the format's grain: a constant faint noise floor. An adaptive masking bed would
 # either idle at this floor or, when engaged, hold hiss up long after the moment passed.
 const FLOOR_MIN := 0.0015             # the permanent faint grain (~-56 dB)
 # NOISE FX switch: false silences every non-phonemic noise injection - the pitch-synchronous aspiration
@@ -1794,7 +1794,7 @@ static func _run_frames(out: PackedFloat32Array, state: Dictionary, spec: Spec,
 				var sa := absf(s)
 				if sa > KNEE:
 					s = signf(s) * (KNEE + (CLIP_CEIL - KNEE) * tanh((sa - KNEE) / (CLIP_CEIL - KNEE)))
-				# the medium's constant grain, drawn even when NOISE_FX is off so the flag A/Bs the same take
+				# the format's constant grain, drawn even when NOISE_FX is off so the flag A/Bs the same take
 				var grain := (rng.randf() * 2.0 - 1.0) * FLOOR_MIN
 				out.append(s + (grain if NOISE_FX else 0.0))
 			state.lim_buf = blk
