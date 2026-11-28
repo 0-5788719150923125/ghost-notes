@@ -212,6 +212,7 @@ What every scene is built on: the `GhostScene` base and its 3D sibling, the came
 - [`shots.gd`](../src/scene_kit/shots.gd) **Shots** - the registry of camera framings (composition + slow moves).
 - [`show_feed.gd`](../src/scene_kit/show_feed.gd) **ShowFeed** - what the show hands the parts it mounts.
 - [`timeline.gd`](../src/scene_kit/timeline.gd) **Timeline** - one document for what a show does when, whoever wrote it (next/editing.md, "The Timeline"). A storyboard is the Timeline a person wrote (`Storyboard.timeline`); an episode's beats, acts and cues the one agents wrote (`TableEpisode.timeline`). What reads it (the editor's dock, a ...
+- [`view_ready.gd`](../src/scene_kit/view_ready.gd) **ViewReady** - a picture a scene shows from a second viewport (a camera's flip screen, a screen showing another camera's view) is part of the frame: once one is bound or bound again, the show holds (`ShowFeed.wait_for`) until it has drawn, so a render never records the surface blank. A scene binds its ...
 
 ### `stage/` - Storyboards & stage
 

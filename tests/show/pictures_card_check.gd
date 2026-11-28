@@ -156,7 +156,7 @@ func _one_card() -> void:
 	root.add_child(panel)
 	var have := Components.with_parts(["text", "voice", "format"])
 	var built: Dictionary = cards.build(panel, have, {"only": ["format", "illustrations"], "reading": true,
-		"blocks": {"format": {"format": "letter"}}})
+		"blocks": {"format": {"use": "letter"}}})
 	var pictures = built.get("illustrations")
 	_ok(pictures != null and built.has("format") and built["format"].own() != null,
 		"a letter's panel builds the Pictures card beside the Format card, the Letter's rows on it: %s" % str(built.keys()))
@@ -167,7 +167,7 @@ func _one_card() -> void:
 	_ok(crosses.has("format") and not crosses.has("illustrations"), "the Format card has its ×, the Pictures card none: %s" % str(crosses))
 	_ok(_lists(built["format"]) == 0 and _lists(pictures) == 1, "the Format card with the Letter's rows carries no list of its own, the Pictures card one")
 	for fmt in ["dispatch", "tablet"]:
-		var other = cards.make("format", {"reading": true, "blocks": {"format": {"format": fmt}}})
+		var other = cards.make("format", {"reading": true, "blocks": {"format": {"use": fmt}}})
 		_ok(_lists(other) == 0, "...nor does it as a %s" % fmt)
 		other.free()
 	var pin := RefCounted.new()

@@ -132,7 +132,7 @@ func _start_transcode() -> void:
 	# until the next export clears it.
 	editor._transcode_pid = Subprocess.start("ffmpeg", PackedStringArray([
 		"-y", "-loglevel", "error", "-fflags", "+genpts", "-i", _avi,
-		"-c:v", "libx264", "-preset", "format", "-crf", "18", "-pix_fmt", "yuv420p",
+		"-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
 		"-c:a", "aac", "-b:a", "192k", _out]), "mask transcode")
 	editor._render_state = "transcoding"
 

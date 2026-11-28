@@ -180,7 +180,7 @@ func _composition() -> void:
 	var cases := [
 		[{"sound": {"source": "composed"}}, "note", "a sound"],
 		[{"song": {"path": ""}}, "note", "a song written before Sound (its old block)"],
-		[{"sound": {"source": "file", "path": ""}, "format": {"format": "auto"}}, "note", "a sound and a Format"],
+		[{"sound": {"source": "file", "path": ""}, "format": {"use": "auto"}}, "note", "a sound and a Format"],
 		[{"sound": {}, "format": {}, "look": {}}, "note", "a sound, a Format and a Look"],
 		[{"voice": {}}, "reading", "a voice"],
 		[{"voice": {}, "format": {}, "look": {}}, "reading", "a voice with a format and a look"],
@@ -206,7 +206,7 @@ func _composition() -> void:
 	_ok(not Components.REGISTRY.has("storyboard") and Components.attach_blocks("storyboard").is_empty(),
 		"a storyboard is not attached: there is no such component")
 	_ok(Components.attached_of({"scenes": {"sequence": []}}) == ["text"], "...and an old scenes: block attaches nothing")
-	_ok(String((Components.attach_blocks("format")["format"] as Dictionary).get("format", "")) == "auto",
+	_ok(String((Components.attach_blocks("format")["format"] as Dictionary).get("use", "")) == "auto",
 		"a Format starts as the seeded show: the Auto format")
 	_ok(Components.attach_blocks("format").get("illustrations") == {} and not Components.attach_blocks("look").has("illustrations"),
 		"...and its pictures with a look of their own, never the last note's (control: a Look writes none)")
@@ -276,16 +276,16 @@ func _detach() -> void:
 ## already, is itself (the controls).
 func _adopted() -> void:
 	var pic := Components.adopted_format({"voice": {"tab": "Narrator"}, "picture": {"format": "tablet", "camera": 0.1}, "illustrations": {}})
-	_ok(pic.keys() == ["voice", "format", "illustrations"] and pic["format"] == {"format": "tablet", "camera": 0.1},
+	_ok(pic.keys() == ["voice", "format", "illustrations"] and pic["format"] == {"use": "tablet", "camera": 0.1},
 		"a Picture's block becomes the Format card's, where it stood, its format the format (%s)" % str(pic))
 	var letter := Components.adopted_format({"voice": {}, "letter": {"seed": 4, "hand": "caveat"}, "youtube": {}})
-	_ok(letter.keys() == ["voice", "format", "youtube"] and letter["format"] == {"format": "letter", "seed": 4, "hand": "caveat"},
+	_ok(letter.keys() == ["voice", "format", "youtube"] and letter["format"] == {"use": "letter", "seed": 4, "hand": "caveat"},
 		"a Letter's block becomes a Format shown as a letter, its knobs and hand kept (%s)" % str(letter))
 	var desk := Components.adopted_format({"dispatch": {"seed": 3}, "voice": {}})
-	_ok(desk.keys() == ["format", "voice"] and desk["format"] == {"format": "dispatch", "seed": 3},
+	_ok(desk.keys() == ["format", "voice"] and desk["format"] == {"use": "dispatch", "seed": 3},
 		"a Dispatch desk's block becomes a Format shown as one (%s)" % str(desk))
 	var plain := {"voice": {}}
-	var moved := {"format": {"format": "book"}, "picture": {"format": "tablet"}}
+	var moved := {"format": {"use": "book"}, "picture": {"format": "tablet"}}
 	_ok(is_same(Components.adopted_format(plain), plain) and is_same(Components.adopted_format(moved), moved),
 		"the controls: a note with none of them, or with a `format:` already, is left as it is")
 

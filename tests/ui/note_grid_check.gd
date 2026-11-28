@@ -59,7 +59,7 @@ func _make_notes() -> Dictionary:
 	return {
 		"plain": NoteStore.create("Groceries", "Milk, eggs, and the good bread.\n"),
 		"letter": NoteStore.create("Dear Pen", "# To Pen\n\n<!-- sketch: a tree of dots -->I write to you **tonight** from the porch.\n",
-			{"format": {"format": "letter"}, "voice": {}, "youtube": {}}),
+			{"format": {"use": "letter"}, "voice": {}, "youtube": {}}),
 		"table": NoteStore.create("The Quiet Crucible", "# The Quiet Crucible\n\nGrind the salts, then read the cards.\n",
 			{"table": {}, "voice": {}}),
 		"actor": NoteStore.create("Primes Go On", "Show there is no largest prime.\n", {"actor": {}, "voice": {}}),

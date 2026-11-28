@@ -72,7 +72,7 @@ func _row() -> void:
 	_check(ResourceLoader.exists(String(Format.REGISTRY["letter"]["card"])) and String(Format.REGISTRY["letter"]["card"]).ends_with("letter_format.gd"),
 		"its own rows are named by path")
 	_check(Components.blocks_of("format").has("illustrations")
-		and Components.with_parts(Components.attached_of({"voice": {}, "format": {"format": "letter"}})).has("illustrations"),
+		and Components.with_parts(Components.attached_of({"voice": {}, "format": {"use": "letter"}})).has("illustrations"),
 		"its pictures' look is kept in the note (`illustrations:`), with the Format")
 
 
@@ -134,15 +134,15 @@ func _card() -> void:
 	var director: Node = root.get_node("Director")
 	director.reset_show()
 	var format_card: GDScript = load("res://src/show/format_card.gd")
-	var as_letter: Control = format_card.new({"reading": true, "blocks": {"format": {"format": "letter"}}})
-	var as_tablet: Control = format_card.new({"reading": true, "blocks": {"format": {"format": "tablet"}}})
-	var on_song: Control = format_card.new({"reading": false, "blocks": {"format": {"format": "letter", "seed": 9}}})
+	var as_letter: Control = format_card.new({"reading": true, "blocks": {"format": {"use": "letter"}}})
+	var as_tablet: Control = format_card.new({"reading": true, "blocks": {"format": {"use": "tablet"}}})
+	var on_song: Control = format_card.new({"reading": false, "blocks": {"format": {"use": "letter", "seed": 9}}})
 	var rows: Control = as_letter.call("own")
 	_check(rows != null and String(rows.get_script().resource_path).ends_with("letter_format.gd")
 		and as_tablet.call("own") == null and on_song.call("own") == null,
 		"the Format card builds the Letter's rows for a letter - none for a tablet, nor for a letter on a song alone (the controls)")
-	on_song.call("apply", {"format": "letter", "seed": 9})
-	_check(on_song.call("capture") == {"format": "letter", "seed": 9} and director.format == "full",
+	on_song.call("apply", {"use": "letter", "seed": 9})
+	_check(on_song.call("capture") == {"use": "letter", "seed": 9} and director.format == "full",
 		"a letter on a song alone is kept as it was, and not shown")
 	var script: GDScript = load("res://src/letter/letter_rows.gd")
 	var card: Control = script.call("for_note", {})
@@ -160,9 +160,9 @@ func _card() -> void:
 	_check(String((card.call("document") as Dictionary)["hand"]) == Handwriting.DEFAULT, "a hand it does not know is Kalam (the control)")
 	director.set_hand("caveat")
 	director.set_format("letter")
-	as_letter.call("apply", {"format": "letter", "hand": "caveat", "seed": 7, "mood": "dusk"})
+	as_letter.call("apply", {"use": "letter", "hand": "caveat", "seed": 7, "mood": "dusk"})
 	var whole: Dictionary = as_letter.call("capture")
-	_check(String(whole["format"]) == "letter" and String(whole["hand"]) == "caveat" and int(whole["seed"]) == 7
+	_check(String(whole["use"]) == "letter" and String(whole["hand"]) == "caveat" and int(whole["seed"]) == 7
 		and not whole.has("mood") and not whole.has("camera") and not whole.has("scene_hold"),
 		"the Format card's one block holds the format, the hand and the rows' keys - and nothing the letter does not use (its light is the Environment's)")
 	# the hand back to the default the walk is compared against (the Format card's own, which the walk follows)
@@ -338,18 +338,18 @@ func _reopened() -> void:
 		ed.workspace = "reading"
 		ed._build_panel()
 		ed._doc._sync = false
-		made.append([ed, format_card.new({"reading": true, "workspace": ed, "blocks": {"format": {"format": "letter"}}})])
+		made.append([ed, format_card.new({"reading": true, "workspace": ed, "blocks": {"format": {"use": "letter"}}})])
 	var old: Node = made[0][1]
 	var new: Node = made[1][1]
 	director.reset_show()
 	root.add_child(old)
-	old.call("apply", {"format": "letter"})
+	old.call("apply", {"use": "letter"})
 	var shown: bool = director.resolved_format() == "letter"
 	# opened again: the new card comes up and applies the note, and the old one, only queued to be freed, leaves after it
 	director.reset_show()
 	var bare: String = director.resolved_format()
 	root.add_child(new)
-	new.call("apply", {"format": "letter"})
+	new.call("apply", {"use": "letter"})
 	root.remove_child(old)
 	var kept: String = director.resolved_format()
 	root.remove_child(new)

@@ -203,7 +203,7 @@ func _inspector_form(ed: StoryboardEditor, label: String) -> SchemaForm:
 
 func _forecast(song: String) -> void:
 	print("-- the seeded show is a storyboard nobody wrote down")
-	var note := NoteStore.create("seeded", "", {"song": {"path": song}, "format": {"format": "full"}})
+	var note := NoteStore.create("seeded", "", {"song": {"path": song}, "format": {"use": "full"}})
 	_main._list._open(note)
 	await _frames(24)
 	_ok(Director.is_attached() and not Director.is_manual(), "a song and a Format: the show is up, and the seed chooses")
@@ -235,7 +235,7 @@ func _forecast(song: String) -> void:
 func _write_and_edit(song: String) -> void:
 	print("-- written down, it is the same show")
 	var ch: Chrome = _main._chrome
-	var note := NoteStore.create("story", "Words.\n", {"song": {"path": song}, "format": {"format": "full"}})
+	var note := NoteStore.create("story", "Words.\n", {"song": {"path": song}, "format": {"use": "full"}})
 	var board_file := NoteStoryboard.path_in(NoteUpload.folder_of(note))
 	_main._list._open(note)
 	await _frames(24)
@@ -495,7 +495,7 @@ func _write_and_edit(song: String) -> void:
 func _voice(_song: String) -> void:
 	print("-- a voice with a picture and a storyboard")
 	var home_procs := Subprocess.tracked()
-	var note := NoteStore.create("narrated", "Words.\n", {"voice": {}, "format": {"format": "full"}})
+	var note := NoteStore.create("narrated", "Words.\n", {"voice": {}, "format": {"use": "full"}})
 	NoteStoryboard.write(NoteUpload.folder_of(note),
 		{"loop": true, "sequence": [{"scene": "aurora", "hold": 4}, {"scene": "embers", "hold": 4}]})
 	_main._list._open(note)

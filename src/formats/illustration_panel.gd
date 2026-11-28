@@ -101,7 +101,7 @@ func _ready() -> void:
 		_refresh_refs())
 	srow.add_child(_self_ref)
 	_style = TextField.new("Style", "e.g. muted watercolor and ink, like a mid-century storybook plate",
-		"How every picture of the chosen kind should look - format, palette, "
+		"How every picture of the chosen kind should look - medium, palette, "
 		+ "linework, mood. Added to each one's own description. Changing it does not "
 		+ "throw away pictures already made: they are marked stale and kept until you regenerate them.")
 	_style.text = Illustrations.style(_style_kind)

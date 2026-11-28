@@ -13,7 +13,7 @@
 # THE EPISODE'S OWN PICTURES (a show's paintings, a letter's or a book's pictures), when it has any and the card's "Match the
 # video's pictures" is ticked, are shown to the writer, who names the ones the painter is handed to paint after - and naming none,
 # the code hands it a few spread through them. The thumbnail is one more of them: the writer designs a picture of their world in
-# their format and colors, and the painter paints as they are painted.
+# their medium and colors, and the painter paints as they are painted.
 #
 # NO SAMPLE BRIEF, PHRASE OR TYPEFACE: a sample in a prompt comes back word for word, every run, so the format is placeholders only
 # and the lettering is described by what it does, never by a named face.
@@ -55,7 +55,7 @@ prompt:
       THE VIDEO'S OWN PICTURES are attached, numbered 1 to {{pictures}} in the order the video shows
       them. The thumbnail must look like one more of them, as if it came from the same video: the
       painter is handed the ones you name - naming none, a few of them - and paints in their look. So
-      design a picture of their world, the same kind of picture in their format, their style and their
+      design a picture of their world, the same kind of picture in their medium, their style and their
       colors, and name the ones whose look comes closest to what you design.
   - >-
       THE PICTURE: show the moment of this video that raises a question - something strange, tense, funny or at stake, caught at
@@ -111,7 +111,7 @@ painter:
   - when: refs
     say: >-
       The attached pictures are frames of the video itself. Paint the thumbnail as one more of them, so
-      it looks as if it came from the same video: their format and how they are painted or drawn, their
+      it looks as if it came from the same video: their medium and how they are painted or drawn, their
       colors, their light and their world - never another style. Never copy one whole.
   - >-
       FORMAT: {{#portrait}}PORTRAIT 9:16{{/portrait}}{{^portrait}}LANDSCAPE 16:9{{/portrait}}. It is

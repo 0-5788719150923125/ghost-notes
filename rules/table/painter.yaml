@@ -56,7 +56,7 @@ card:
           {{#has_back}}THE LAST{{/has_back}}{{^has_back}}THE{{/has_back}} {{chain}} ATTACHED
           IMAGE{{#chain_many}}S ARE{{/chain_many}}{{^chain_many}} IS{{/chain_many}}
           {{#chain_many}}earlier cards{{/chain_many}}{{^chain_many}}an earlier card{{/chain_many}}
-          from this same deck: match the rendering exactly - format, palette, linework, texture,
+          from this same deck: match the rendering exactly - medium, palette, linework, texture,
           level of detail - so every card reads as one artist's. Do NOT reuse compositions or
           subjects; the content comes only from THE PICTURE above. Take nothing else from them: not
           the camera, the framing, the poses, the people, their clothes or colors, the place or its

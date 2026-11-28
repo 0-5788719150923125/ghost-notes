@@ -44,7 +44,7 @@ ghost:
         speaker: 4
         pace: 0.8
       Emily White:
-        voice: en_GB-alan-format
+        voice: en_GB-alan-medium
         speaker: 0
         pace: 1.3
 ---
@@ -203,7 +203,7 @@ func _check_opening_a_document() -> void:
 		"the narrator did not come back as the document wrote it: %s" % str(_ed._cast.slot_cfg(0)))
 	_ok(_ed._cast._names == PackedStringArray(["Narrator", "Emily White"]),
 		"the tabs are not the script's speakers by name: %s" % [_ed._cast._names])
-	_ok(String(_ed._cast.slot_cfg(1).get("voice", "")) == "en_GB-alan-format"
+	_ok(String(_ed._cast.slot_cfg(1).get("voice", "")) == "en_GB-alan-medium"
 			and is_equal_approx(float(_ed._cast.slot_cfg(1).get("pace", 0.0)), 1.3),
 		"Emily White did not come back as the document wrote her: %s" % str(_ed._cast.slot_cfg(1)))
 	# A key the document did NOT mention takes its default rather than arriving missing.
@@ -474,7 +474,7 @@ func _check_the_picture_travels() -> void:
 	_ok((row["readout"] as Label).text == "0.30",
 		"the number beside the dial says %s, not the document's 0.30" % (row["readout"] as Label).text)
 	# put the Director back as it was
-	Director.set_format(String(was["format"]))
+	Director.set_format(String(was["use"]))
 	for k in Filters.REGISTRY:
 		Director.set_filter(k, float((was["filters"] as Dictionary).get(k, 0.0)))
 	Director.set_pacing(float(was["pacing"]))
@@ -594,7 +594,7 @@ func _check_the_look_travels() -> void:
 func _check_a_letters_look_travels() -> void:
 	var path := DIR + "/letter.md"
 	var fh := FileAccess.open(path, FileAccess.WRITE)
-	fh.store_string("---\ntitle: A Letter\nghost:\n  voice: {}\n  format:\n    format: letter\n---\n\nDear Friend,\n\nYours,\n")
+	fh.store_string("---\ntitle: A Letter\nghost:\n  voice: {}\n  format:\n    use: letter\n---\n\nDear Friend,\n\nYours,\n")
 	fh.close()
 	Illustrations.use_for_test({}, false)
 	var letter = load("res://src/reading/reading_panel.gd").new()

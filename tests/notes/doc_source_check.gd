@@ -68,7 +68,7 @@ func _round_trip() -> void:
 				"pause": 1.0, "dynamics": 0.5, "arc": 0.4, "effort": 0.35,
 				"echo": 0.0, "room": 0.0, "resonance": 0.0, "presence": 1.0,
 				"ambience": 0.0},
-			{"voice": "en_GB-northern_english_male-format", "speaker": 3, "tone": 0,
+			{"voice": "en_GB-northern_english_male-medium", "speaker": 3, "tone": 0,
 				"pace": 0.92, "pause": 2.5, "dynamics": 0.5, "arc": 0.4,
 				"effort": 0.35, "echo": 0.1, "room": 0.2, "resonance": 0.0,
 				"presence": 0.8, "ambience": 0.0},

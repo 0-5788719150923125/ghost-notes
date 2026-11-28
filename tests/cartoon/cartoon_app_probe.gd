@@ -56,7 +56,7 @@ func _run() -> void:
 	for s in sets:
 		set_rows.append({"name": s, "place": s})
 	var note := NoteStore.create("Cartoon probe", "A cartoon, opened as the app opens it.\n",
-		{"cartoon": {"cast": cast, "sets": set_rows, "seconds": 30, "silent": true}, "format": {"format": "full", "frame": "standard"}})
+		{"cartoon": {"cast": cast, "sets": set_rows, "seconds": 30, "silent": true}, "format": {"use": "full", "frame": "standard"}})
 	var folder := NoteUpload.folder_of(note)
 	DirAccess.make_dir_recursive_absolute(folder)
 	print("cartoon_app_probe: storyboard copied: %s" % ("ok" if NoteStoryboard.write(folder, board).is_empty() else "failed"))

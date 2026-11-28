@@ -333,11 +333,11 @@ static func current_signature(kind := "image") -> String:
 ## group is ("the first 3 attached images") stays internal and is prepended by [method build_prompt].
 const REF_PROMPT_DEFAULTS := {
 	"references": {
-		"image": "STYLE REFERENCES ONLY. Match their rendering style: format, palette, linework, texture, lighting and level of detail. Do NOT copy their subjects, characters, objects or composition - the content comes only from the description above.",
+		"image": "STYLE REFERENCES ONLY. Match their rendering style: medium, palette, linework, texture, lighting and level of detail. Do NOT copy their subjects, characters, objects or composition - the content comes only from the description above.",
 		"sketch": "STYLE REFERENCES ONLY. Match their line: pen, weight, hatching and how much is drawn. Do NOT copy their subjects or composition - the content comes only from the description above.",
 	},
 	"self_reference": {
-		"image": "Earlier pictures from this same book. Match their rendering exactly - format, palette, linework, texture and level of detail - so every one reads as made by the same hand. Keep a recurring character looking the same if one appears. Do NOT reuse their compositions or scenes - the content comes only from the description above.",
+		"image": "Earlier pictures from this same book. Match their rendering exactly - medium, palette, linework, texture and level of detail - so every one reads as made by the same hand. Keep a recurring character looking the same if one appears. Do NOT reuse their compositions or scenes - the content comes only from the description above.",
 		"sketch": "Earlier sketches from this same notebook. Match their line exactly - pen, weight, hatching and how much is drawn - so every one reads as drawn by the same hand. Do NOT reuse their compositions - the content comes only from the description above.",
 	},
 }

@@ -621,7 +621,7 @@ st "gentle" or 0-1.5 "level", a paragraph's last 4-6; never above the word's sta
 
 A sentence's last word, where it is short and unstressed ("him", "it", "them"), comes out far under the rest of
 it, and in a whispering pack not at all: Nicole's "...it starts painting things that aren't him." ends on
-"aren't" (Whisper base.en and format.en hear it so too).
+"aren't" (Whisper base.en and medium.en hear it so too).
 
 **Measured** on that sentence as the reading sends it (Nicole shaped by a wandering noise, Pace 1.2), the model's
 own audio before anything of ours, the last word's loudest 10 ms against the take's:
@@ -709,7 +709,7 @@ alone in 54 of 74 and 40 of 50, shorter by more where a hold is cut (18 and 10),
 plan but the pitch arc's playback rate (piper.py `_nominal`), measured over the whole take, and a take read alone
 holds the silence its last sound was planned with. In Aisle's and Van's voices (Puck and Michael mixed with Nicole; 24 sentences
 each, left to their own plan) the last word's median goes from -2.5 to -0.6 dB and from -1.0 to +0.4, and nothing
-is read on. Whisper format.en misses as many words either way, but not the same ones: 28 in 15 of the 90 read
+is read on. Whisper medium.en misses as many words either way, but not the same ones: 28 in 15 of the 90 read
 alone, 30 in 15 left to their own plan, 29 in 15 as built; 14 in 6 of the 51 alone, 16 in 10 and 11 in 4. Most
 are the same in all three (numbers, "isle", "Mazda"); the rest are the 50 ms words under "Open" ("at" in "Every
 night at this hour" as built, "he" in "...somebody he isn't." alone). Its commas are no measure of the holds: it
@@ -765,7 +765,7 @@ them.
   (-4.2 to +9.9; "We" in "We line them up by year..." is voiced whole where read alone it fades in), its pitch
   +0.4 semitones (over 2 in 4 of 24; "He thinks it's a planet." starts high), and an unstressed first word is
   weaker ("He didn't invent...", "A question mark..."). The words move a median 15 ms (at most 57).
-- Whisper format.en misses 21 words in 8 of the 50 read without, 19 in 7 of the 34 cut with three words before, 19
+- Whisper medium.en misses 21 words in 8 of the 50 read without, 19 in 7 of the 34 cut with three words before, 19
   in 8 of the 36 with the whole sentence: "ahead" heard where without it is "a herd", "A" of "A question mark" lost.
 - The host as built gives the trial's takes sample for sample in 10 of 11 sentences; the eleventh's words before are
   the request's tokens ("thirty-three" one), where the trial cut them from the phonemes.
@@ -859,7 +859,7 @@ F1 360, F2 1670, between ɪ and ə).
 ### A colon is not faded
 
 The word before a colon (the short word one so often follows: "were:", "said:") lost its end to the fade.
-Whisper format.en, hearing the reading's own requests (ten colons and six commas, the note's dials, the trail
+Whisper medium.en, hearing the reading's own requests (ten colons and six commas, the note's dials, the trail
 as made and with each of its three parts off):
 
 | | word before a colon heard | its confidence | before a comma |
@@ -1020,7 +1020,7 @@ target recording, scored by Resemblyzer.
 Four sentences in four pairs (Heart+Emma, Heart+Puck, Emma+George, Bella+Michael) through the real v1.0 graph,
 ten ways each; `dist/kokoro_blends/` holds every take (gitignored).
 
-- **Every word heard in every take** (Whisper format.en on all 46): being understood does not tell the methods
+- **Every word heard in every take** (Whisper medium.en on all 46): being understood does not tell the methods
   apart; only the ear can.
 - **The level, from the readers' own** (a blend is never measured: a weight moved is a new blend, and each
   would wait seconds and leave a row in levels.json). Spoken level against the weighted geometric mean of the
@@ -1101,7 +1101,7 @@ The prototype beside it moves within a sentence: its scripts and a listening set
 - The model's own pitch scaled for Arc at full gives +1.4-1.7 semitones at a paragraph's top, the size of the
   app's Arc on Kokoro (+1.4-2.3), which is a resample and formant restore after the model, as its Effort is a
   filter.
-- Whisper format.en on all 22 files: no curve loses a word its held reference keeps.
+- Whisper medium.en on all 22 files: no curve loses a word its held reference keeps.
 
 ### Status
 
@@ -1222,7 +1222,7 @@ fetched (test_kokoro.py).
 
 ### What their recordings taught (measured 2026-10-26)
 
-Every voice is judged on twenty unseen sentences (188 words) by Whisper format.en (base.en misheard a third of
+Every voice is judged on twenty unseen sentences (188 words) by Whisper medium.en (base.en misheard a third of
 their own real speech, so it could not judge a voice of them) and by its long-term spectrum and pitch against
 their own.
 
@@ -1254,18 +1254,18 @@ their own.
   (on theirs it crammed 53% of phonemes into one frame); teaching the decoder's AdaIN projections alone (4.8M
   of its 53M: no clearer than the whole); Whisper's encoder as the warp's features (as consistent as log mel).
 
-**The data:** 15 videos, 5.5 hours; 6,878 words heard by format.en; two videos left out by content (a collab
+**The data:** 15 videos, 5.5 hours; 6,878 words heard by medium.en; two videos left out by content (a collab
 with another person, a character voice); the one-voice rules kept their soft voice once CLEAN was made relative
 (`CLEAN_FROM_BEST`) and RATE's ceiling raised: 12.1 minutes, 4.6 once agreed.
 
 ### Built
 
 The Voice training card is Kokoro's: Fetch (sound alone), Probe, Hear, Utterances (three phases: cut in
-Kokoro's rate and ids, each sentence heard again by Whisper format.en and cut to its words, written again) and
+Kokoro's rate and ids, each sentence heard again by Whisper medium.en and cut to its words, written again) and
 Voice (hosts/voice_train/kokoro_voice.py: prepare, teach, export into the host's graph, publish to
 `<data>/ghost/voices/kokoro/trained/kokoro-<id>/`). The voice host lists such voices (test_kokoro.py). Whisper
 format.en and Kokoro's PyTorch checkpoint are files of the training environment (fetched by those who train);
-agree.py runs format.en on the graphics card where CTranslate2 reaches CUDA 12's libraries, else on the
+agree.py runs medium.en on the graphics card where CTranslate2 reaches CUDA 12's libraries, else on the
 processor. Gates: voice_training_check; hosts/voice/test_kokoro.py, test_utterances.py;
 hosts/voice_train/test_kokoro_train.py; hosts/speech/test_agree.py.
 
@@ -1275,7 +1275,7 @@ timbre, Kokoro's delivery), `manzanita_intonation/` (their pitch and energy too,
 also on every Voice card.
 
 **Open:** more of their speech (4.6 minutes is little); CTranslate2 on the graphics card in the app (its CUDA 12
-libraries are not in the speech environment; format.en on the processor is slow); a better aligner than a warp
+libraries are not in the speech environment; medium.en on the processor is slow); a better aligner than a warp
 from another voice; teaching their delivery once the data is clean enough to carry it.
 
 ### The user's ear
@@ -1296,7 +1296,7 @@ What was found afterwards:
 
 **Then, of the research voices:** like the actress, but muffled and tinny. Tried, each on the 20 unseen
 sentences (edges: the quieter of a take's first and last 100 ms, under its speech; floor: its quietest tenth of
-frames under its loudest; words misheard by format.en, of 188; two or three either way is the swing between
+frames under its loudest; words misheard by medium.en, of 188; two or three either way is the swing between
 checkpoints):
 
 | | edges | floor | over 6 kHz | misheard |
@@ -1358,7 +1358,7 @@ Kokoro voice's own speech, jittered as before at 2.5 and 20+ minutes, would say.
 
 ### The kikiri revisions tried (2026-10-27, the night)
 
-With 58 more videos (12.8 hours). Measured as before: twenty unseen sentences, words misheard by format.en of
+With 58 more videos (12.8 hours). Measured as before: twenty unseen sentences, words misheard by medium.en of
 188; the floor and what is over 6 kHz; and each band against her own held-out recordings, the level matched
 under 2.4 kHz (bands.py). Scripts and runs in dist/kokoro_ft/ (scratch/night.sh, after.sh), every voice for the
 ear in dist/voice_ab/manzanita_night/.

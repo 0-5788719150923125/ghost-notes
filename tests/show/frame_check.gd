@@ -143,7 +143,7 @@ func _stage() -> void:
 		await get_tree().process_frame
 	var keep_root := NoteStore.root
 	NoteStore.root = SONG_DIR
-	var note := NoteStore.create("frame check", "", {"song": {"path": song}, "format": {"format": "full"}})
+	var note := NoteStore.create("frame check", "", {"song": {"path": song}, "format": {"use": "full"}})
 	NoteStore.root = keep_root
 	main._list._open(note)
 	for _i in 10:

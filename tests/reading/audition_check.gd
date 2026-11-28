@@ -74,7 +74,7 @@ func _ready() -> void:
 	_ed._cast._order = PackedStringArray([Manuscript.NARRATOR])
 	_ed._cast.slot = 0
 	# the voices the host lists, as they arrive: the picker filled and the tab's voice selected
-	_ed._cast.fill_voices([{"id": "en_US-lessac-format", "name": "lessac format", "speakers": 1, "installed": true},
+	_ed._cast.fill_voices([{"id": "en_US-lessac-medium", "name": "lessac medium", "speakers": 1, "installed": true},
 		{"id": "en_US-libritts-high", "name": "libritts high", "speakers": 904, "installed": true}])
 	_ed._sr = SR
 	var player := AudioStreamPlayer.new()

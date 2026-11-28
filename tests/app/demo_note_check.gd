@@ -30,7 +30,7 @@ func _ready() -> void:
 	_ok(bytes == 44 + int(Showcase.song() * ShowcaseRecorder.RATE) * 2 and Showcase.song() > 0.0,
 		"its song was written, as long as the storyboard (%.1f s, %d bytes)" % [Showcase.song(), bytes])
 	var blocks := NoteStore.blocks_of(path) if not path.is_empty() else {}
-	_ok(String((blocks.get("format", {}) as Dictionary).get("format", "")) == "full", "its format is full frame")
+	_ok(String((blocks.get("format", {}) as Dictionary).get("use", "")) == "full", "its format is full frame")
 	_ok(not blocks.has("scenes"), "nothing of its storyboard is written into the note's file")
 	var own := NoteStoryboard.read(NoteUpload.folder_of(path))
 	var shipped: Dictionary = Storyboard.read_raw(Showcase.STORYBOARD)["data"]

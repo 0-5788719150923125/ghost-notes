@@ -1331,7 +1331,7 @@ func _start_transcode(follow := false) -> void:
 		# crf 20: the MJPEG intermediate is the quality floor (crf 16 gains +0.1 dB for +51% size). `-tune grain` is what pays:
 		# the default settings smear fine procedural detail (93.3% of high-frequency energy kept, 99.6% with grain tuning for
 		# +1% size). `format` rather than `fast` because grain tuning needs the extra analysis.
-		"-c:v", "libx264", "-crf", "20", "-preset", "format", "-tune", "grain", "-pix_fmt", "yuv420p",
+		"-c:v", "libx264", "-crf", "20", "-preset", "medium", "-tune", "grain", "-pix_fmt", "yuv420p",
 		"-color_range", "pc", "-colorspace", "bt470bg",
 		"-color_primaries", "bt709", "-color_trc", "bt709", "-chroma_sample_location", "center",
 		# +faststart puts the index at the front: Instagram's API requires it

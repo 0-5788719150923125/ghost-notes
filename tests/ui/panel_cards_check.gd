@@ -116,7 +116,7 @@ func _brings(name: String, panel: SidePanel) -> void:
 func _note_panel() -> void:
 	var keep := NoteStore.root
 	NoteStore.root = "user://panel_cards_check"
-	var note := NoteStore.create("Cards check", "Words.\n", {"sound": {"source": "file", "path": ""}, "format": {"format": "full"}})
+	var note := NoteStore.create("Cards check", "Words.\n", {"sound": {"source": "file", "path": ""}, "format": {"use": "full"}})
 	NoteStore.root = keep
 	var np := NotePanel.new()
 	np.path = note

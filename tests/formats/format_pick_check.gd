@@ -137,7 +137,7 @@ func _run() -> void:
 			% [str(at_table._keys), str(at_table.capture()), Director.format, remembered])
 		fails += 1
 	at_table.free()
-	var held := {"format": "comic", "camera": 1.4}
+	var held := {"use": "comic", "camera": 1.4}
 	var kept := FormatCard.new({"reading": true, "provides": ["text", "audio", "reading", "episode"], "blocks": {"format": held}})
 	var before := str(kept.capture())
 	kept._pick(kept._keys.find("desk"))
@@ -149,13 +149,13 @@ func _run() -> void:
 	kept.free()
 	var episodic := ["text", "audio", "reading", "episode"]
 	var two: Array = DeskLook.THINGS.keys().slice(0, 2)
-	var desk_block := {"format": "desk", "mood": "dusk", "things": two}
+	var desk_block := {"use": "desk", "mood": "dusk", "things": two}
 	var at_desk := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": desk_block}})
 	at_desk.apply(desk_block)
 	var own := at_desk.own()
 	var desk_kept := at_desk.capture()
 	var reshaped := [false]
-	var at_its_table := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": {"format": "table"}},
+	var at_its_table := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": {"use": "table"}},
 		"reshape": func() -> void: reshaped[0] = true})
 	var bare := at_its_table.own() == null
 	at_its_table._pick(at_its_table._keys.find("desk"))
@@ -172,8 +172,8 @@ func _run() -> void:
 	# A table show in portrait (TikTok, next/portrait.md): its table takes the frame, its block keeps it and gives it back; a landscape
 	# one writes none, so every other table show's block stays as it was. The control: the desk has no portrait frame.
 	var frame_was := Director.frame
-	var tall := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": {"format": "table"}}})
-	tall.apply({"format": "table", "frame": "portrait"})
+	var tall := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": {"use": "table"}}})
+	tall.apply({"use": "table", "frame": "portrait"})
 	var tall_block := tall.capture()
 	var took := Director.frame
 	Director.set_frame("landscape")

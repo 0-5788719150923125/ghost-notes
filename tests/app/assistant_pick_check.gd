@@ -136,7 +136,7 @@ func _row(a: Assistant) -> void:
 	var run2: Dictionary = a._run_for(other, "/f/p.txt")
 	_ok(String(run2["model"]) == "gpt-old" and String(run2["effort"]) == "low",
 		"a follow-up pinned to another CLI keeps what it last ran on")
-	pick.set_choice("codex_cli", "gpt-new", "format")
+	pick.set_choice("codex_cli", "gpt-new", "medium")
 	run2 = a._run_for(other, "/f/p.txt")
 	_ok(String(run2["model"]) == "gpt-new", "the control: on the CLI the row names, it takes the row's")
 	# OFF: no model, no level

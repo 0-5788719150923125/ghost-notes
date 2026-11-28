@@ -40,13 +40,13 @@ const MODES := ["note", "auto", "manual", "story", "generative", "narrated", "ta
 	"likeness", "masking"]
 const BLOCKS := {
 	"note": {},
-	"auto": {"sound": {"source": "file", "path": "SONG"}, "format": {"format": "auto"}},
-	"manual": {"song": {"path": "SONG"}, "format": {"format": "full"}},
+	"auto": {"sound": {"source": "file", "path": "SONG"}, "format": {"use": "auto"}},
+	"manual": {"song": {"path": "SONG"}, "format": {"use": "full"}},
 	# a storyboard of the note's own, with the editor opened over the show before each leaving
-	"story": {"sound": {"source": "file", "path": "SONG"}, "format": {"format": "full"}},
+	"story": {"sound": {"source": "file", "path": "SONG"}, "format": {"use": "full"}},
 	"generative": {"voice": {}},
 	# a voice with a Format and a storyboard: a pairing no template had
-	"narrated": {"voice": {}, "format": {"format": "full"}},
+	"narrated": {"voice": {}, "format": {"use": "full"}},
 	"table": {"table": {}},
 	# an actor reading the note: its card pins the likeness format, and brings a Voice beside it
 	"likeness": {"actor": {}},
@@ -213,7 +213,7 @@ func _check_refused_while_preparing() -> void:
 func _check_fresh(song: String) -> void:
 	var ch: Chrome = _main._chrome
 	var chapter := NoteStore.create("teardown fresh", "Words.\n",
-		{"voice": {}, "format": {"format": "tablet"}, "look": {"filters": {"monochrome": 1.0}}})
+		{"voice": {}, "format": {"use": "tablet"}, "look": {"filters": {"monochrome": 1.0}}})
 	_main._list._open(chapter)
 	await _frames(20)
 	_ok(Director.format == "tablet" and Director.filter_amount("monochrome") > 0.0,

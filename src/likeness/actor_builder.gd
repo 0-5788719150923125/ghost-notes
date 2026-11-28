@@ -869,7 +869,7 @@ func _land_rest(run: Dictionary, text: String) -> String:
 
 
 ## Kokoro's utterances, in three phases: their sentences cut as an actor's are (utterances.py, in Kokoro's rate and ids);
-## each heard again alone by Whisper format.en (hosts/speech/agree.py) and cut to the words its sound says; the agreed
+## each heard again alone by Whisper medium.en (hosts/speech/agree.py) and cut to the words its sound says; the agreed
 ## cuts written as the sentences it is taught on (utterances.py's `agreed`), their ids made again.
 func _kokoro_utterances(run: Dictionary, ff: String) -> String:
 	var kdir := actor.dir.path_join("kokoro")

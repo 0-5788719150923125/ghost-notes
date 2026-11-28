@@ -5,7 +5,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone. [next/structure.md](../next/structure.md) is why the stack is in this order and what is being done about the rest.
 
-Between scripts today: 938 references inside a folder, 1739 down the stack, 0 up it.
+Between scripts today: 939 references inside a folder, 1740 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -33,7 +33,7 @@ Between scripts today: 938 references inside a folder, 1739 down the stack, 0 up
 | `agents/` | Agents | 10 | `platform`, `data` |
 | `scenes/` | Scenes | 59 | `stage`, `scene_kit`, `geometry`, `motion`, `render`, `audio` |
 | `stage/` | Storyboards & stage | 9 | `scene_kit`, `geometry`, `render`, `audio`, `platform`, `data` |
-| `scene_kit/` | Scene substrate | 10 | `geometry`, `motion`, `render`, `audio`, `data` |
+| `scene_kit/` | Scene substrate | 11 | `geometry`, `motion`, `render`, `audio`, `data` |
 | `geometry/` | Generative form | 14 | `motion`, `render` |
 | `motion/` | Motion & simulation | 22 | `render`, `audio`, `platform`, `data` |
 | `render/` | Drawing | 13 | `data` |
@@ -83,7 +83,7 @@ Self-contained generators a scene composes rather than hand-models - each one sa
 
 What every scene is built on: the `GhostScene` base and its 3D sibling, the camera, framing pools, lighting, the visual layers scenes compose by key (`Layer`), and `ShowFeed` - what the show hands the parts it mounts.
 
-[`ghost_scene`](../src/scene_kit/ghost_scene.gd), [`layer`](../src/scene_kit/layer.gd), [`lighting`](../src/scene_kit/lighting.gd), [`live_document`](../src/scene_kit/live_document.gd), [`openings`](../src/scene_kit/openings.gd), [`scene3d`](../src/scene_kit/scene3d.gd), [`scene_view`](../src/scene_kit/scene_view.gd), [`shots`](../src/scene_kit/shots.gd), [`show_feed`](../src/scene_kit/show_feed.gd), [`timeline`](../src/scene_kit/timeline.gd)
+[`ghost_scene`](../src/scene_kit/ghost_scene.gd), [`layer`](../src/scene_kit/layer.gd), [`lighting`](../src/scene_kit/lighting.gd), [`live_document`](../src/scene_kit/live_document.gd), [`openings`](../src/scene_kit/openings.gd), [`scene3d`](../src/scene_kit/scene3d.gd), [`scene_view`](../src/scene_kit/scene_view.gd), [`shots`](../src/scene_kit/shots.gd), [`show_feed`](../src/scene_kit/show_feed.gd), [`timeline`](../src/scene_kit/timeline.gd), [`view_ready`](../src/scene_kit/view_ready.gd)
 
 ### `stage/` - Storyboards & stage
 

@@ -69,15 +69,15 @@ func _commands() -> void:
 		"claude resume passes --resume <id>")
 	var x := B.argv("codex_cli", "/bin/codex", "", "/repo")
 	_check(x == PackedStringArray(["/bin/codex", "exec", "--json", "--skip-git-repo-check",
-		"--dangerously-bypass-approvals-and-sandbox", "-c", "model_reasoning_effort=format", "-C", "/repo", "-"]),
+		"--dangerously-bypass-approvals-and-sandbox", "-c", "model_reasoning_effort=medium", "-C", "/repo", "-"]),
 		"codex fresh run: exec --json, full access, -C repo, `-` for a stdin prompt")
 	x = B.argv("codex_cli", "/bin/codex", "th-9", "/repo")
 	_check(x.slice(0, 4) == PackedStringArray(["/bin/codex", "exec", "resume", "th-9"]),
 		"codex resume is the `exec resume <id>` subcommand")
 	_check(not x.has("-C"), "codex resume does not pass -C (the subcommand has no such flag)")
 	_check(x.has("--json") and x[x.size() - 1] == "-", "codex resume still streams JSON, stdin prompt")
-	_check(x.has("model_reasoning_effort=format") and not x.has("-m"),
-		"codex with nothing chosen: its writer's Default level (format), its own model")
+	_check(x.has("model_reasoning_effort=medium") and not x.has("-m"),
+		"codex with nothing chosen: its writer's Default level (medium), its own model")
 	x = B.argv("codex_cli", "/bin/codex", "th-9", "/repo", {"model": "gpt-x", "effort": "high"})
 	_check(x.has("model_reasoning_effort=high") and x[x.find("-m") + 1] == "gpt-x" and x[x.size() - 1] == "-",
 		"codex resume takes a chosen model and level too, the prompt still on stdin")
