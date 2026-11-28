@@ -132,7 +132,7 @@ func _run() -> void:
 	var remembered := Director.format
 	var at_table := FormatCard.new({"reading": true, "provides": ["text", "audio", "reading", "episode"], "blocks": {}})
 	at_table._pick(at_table._keys.find("desk"))
-	if at_table._keys != ["table", "desk", "studio"] or String(at_table.capture().get("format", "")) != "desk" or Director.format != remembered:
+	if at_table._keys != ["table", "desk", "studio"] or String(at_table.capture().get("use", "")) != "desk" or Director.format != remembered:
 		print("vpick: FAILED - a table show's pick: keys %s, block %s, remembered '%s' (was '%s')"
 			% [str(at_table._keys), str(at_table.capture()), Director.format, remembered])
 		fails += 1
@@ -141,7 +141,7 @@ func _run() -> void:
 	var kept := FormatCard.new({"reading": true, "provides": ["text", "audio", "reading", "episode"], "blocks": {"format": held}})
 	var before := str(kept.capture())
 	kept._pick(kept._keys.find("desk"))
-	if before != str(held) or String(kept.capture().get("format", "")) != "desk":
+	if before != str(held) or String(kept.capture().get("use", "")) != "desk":
 		print("vpick: FAILED - a block naming another format on a table show: %s, then %s" % [before, str(kept.capture())])
 		fails += 1
 	else:
@@ -160,7 +160,7 @@ func _run() -> void:
 	var bare := at_its_table.own() == null
 	at_its_table._pick(at_its_table._keys.find("desk"))
 	await get_tree().process_frame
-	if not (own is EpisodeDeskRows) or String(desk_kept.get("format", "")) != "desk" \
+	if not (own is EpisodeDeskRows) or String(desk_kept.get("use", "")) != "desk" \
 			or desk_kept.has("mood") or desk_kept.get("things") != two or not bare or not reshaped[0]:
 		print("vpick: FAILED - a table show at the desk: rows %s, block %s; at its table bare %s; a pick opened it again %s"
 			% [str(own), str(desk_kept), str(bare), str(reshaped[0])])

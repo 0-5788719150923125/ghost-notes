@@ -439,7 +439,7 @@ func _check_the_picture_travels() -> void:
 	Director.set_pacing(1.6)
 	_ok(_doc.save(), "saving the picture into the document failed")
 	var raw := FileAccess.get_file_as_string(_path)
-	_ok(raw.contains("format:") and raw.contains("format: notebook"), "the format was not written into the frontmatter")
+	_ok(raw.contains("format:") and raw.contains("use: notebook"), "the format was not written into the frontmatter")
 	_ok(not raw.contains("scene_hold"), "a notebook's block keeps a scene hold it does not use")
 	_ok(not raw.contains("camera:"), "the control: a note with no Camera card keeps no camera in its Format's block")
 	var cam := CameraCard.new()
@@ -474,7 +474,7 @@ func _check_the_picture_travels() -> void:
 	_ok((row["readout"] as Label).text == "0.30",
 		"the number beside the dial says %s, not the document's 0.30" % (row["readout"] as Label).text)
 	# put the Director back as it was
-	Director.set_format(String(was["use"]))
+	Director.set_format(String(was["format"]))
 	for k in Filters.REGISTRY:
 		Director.set_filter(k, float((was["filters"] as Dictionary).get(k, 0.0)))
 	Director.set_pacing(float(was["pacing"]))
@@ -617,7 +617,7 @@ func _check_a_letters_look_travels() -> void:
 	_ok(str((look.get("style", {}) as Dictionary).get("image", "")) == "Pen and wash: \"loose\"."
 		and str(look.get("painter_model", "")) == "gpt-image-1" and str(look.get("painter_effort", "")) == "high",
 		"the letter's look was not written into its note: %s" % str(data.keys()))
-	_ok(String((data.get("format", {}) as Dictionary).get("format", "")) == "letter",
+	_ok(String((data.get("format", {}) as Dictionary).get("use", "")) == "letter",
 		"keeping a letter's look changed what it is shown in: %s" % str(data.get("format")))
 	# An agent edits the note: the style and the effort, in the file, with the app's look unchanged
 	var raw := FileAccess.get_file_as_string(path)
