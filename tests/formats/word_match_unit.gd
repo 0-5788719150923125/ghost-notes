@@ -1,9 +1,9 @@
-extends SceneTree
+extends "res://tests/unit_case.gd"
 
-## word_match_check - the voice's words matched to a script's, one rule for every format ([WordMatch]; [ReadingFollower], [BookFormat],
+## word_match_unit - the voice's words matched to a script's, one rule for every format ([WordMatch]; [ReadingFollower], [BookFormat],
 ## [TabletFormat]). No renderer.
 ##
-##   godot --headless --path . --script res://tests/formats/word_match_check.gd
+##   a unit of tests/formats/formats_units_check.gd (`-- --only=word_match_unit`)
 ##
 ## - Words heard in order land on their script words; one skipped is passed over and the next lands.
 ## - A word said in pieces: its first piece lands on it, the rest belong to it (the word before the cursor), and the word after lands
@@ -28,7 +28,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	print("word_match_check")
+	print("word_match_unit")
 	var script := PackedStringArray(["the", "quick", "brown", "fox", "jumped", "over", "the", "lazy", "dog"])
 	var m := WordMatch.new()
 	_ok(_run(m, script, ["the", "quick", "fox", "jumped"]) == [0, 1, 3, 4], "in order, one skipped passed over")
@@ -74,7 +74,7 @@ func _initialize() -> void:
 	var alone := _run(m, script, take)
 	_ok(f.map == alone, "the follower lands a take's words where the matcher does (%s against %s)" % [f.map, alone])
 
-	print("word_match_check: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ALL OK"))
+	print("word_match_unit: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ALL OK"))
 	quit(1 if _fails > 0 else 0)
 
 

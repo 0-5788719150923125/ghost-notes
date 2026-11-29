@@ -1,9 +1,9 @@
-extends SceneTree
+extends "res://tests/unit_case.gd"
 
 ## The tablet's script: what the hand does is inferred right, and the voice and the screen agree
 ## about which words are read.
 ##
-##   godot --headless --path . --script tests/formats/tablet_check.gd
+##   a unit of tests/formats/formats_units_check.gd (`-- --only=tablet_unit`)
 ##
 ## The sharp check is the AGREEMENT. The format finds the word being said by walking the
 ## chapter's spoken words alongside the voice's; a word the voice reads that the screen thinks
@@ -92,7 +92,7 @@ func _initialize() -> void:
 	_check_notify()
 	_check_chat()
 	_check_forum()
-	print("tablet_check: %s" % ("PASS" if _fail == 0 else "FAIL (%d)" % _fail))
+	print("tablet_unit: %s" % ("PASS" if _fail == 0 else "FAIL (%d)" % _fail))
 	quit(1 if _fail > 0 else 0)
 
 

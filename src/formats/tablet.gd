@@ -68,7 +68,7 @@ const ARRIVE_EASE := 5.0
 ## The reading band, as shares of the page's viewport: the line being read is kept between these, and
 ## when it passes the foot a drag brings it to the head. The camera looks at the band's middle and never
 ## follows the line: at its closest, at every Camera setting, it sees the whole band (gated in
-## tablet_check), so the page moves and the camera holds.
+## tablet_unit), so the page moves and the camera holds.
 const READ_BAND := Vector2(0.25, 0.7)
 ## A reader swipes before they get there: a paragraph is checked before its first word, in the rest after
 ## the one before (PARA_LEAD seconds ahead, when the rest is that long), and one that would run past the

@@ -1,6 +1,6 @@
-extends SceneTree
+extends "res://tests/unit_case.gd"
 
-## strict_names_check - an unknown name is reported, never read silently as nothing ([Cameras], [Format], [ShowSounds]). It holds:
+## strict_names_unit - an unknown name is reported, never read silently as nothing ([Cameras], [Format], [ShowSounds]). It holds:
 ##
 ## - a camera field its sort does not declare, or an entry of no known sort, reads 0 and is reported once ([method Cameras.value];
 ##   control: a declared field unset reads its row's default and is not reported);
@@ -11,7 +11,7 @@ extends SceneTree
 ##   and group answer as its row says, unreported); every row's `uses` names only [constant Format.FEATURES];
 ## - a [ShowSounds] that does not say its sounds lists none and is reported (control: a subclass that says them is not).
 ##
-##   godot --headless --path . --script tests/music/strict_names_check.gd
+##   a unit of tests/music/music_units_check.gd (`-- --only=strict_names_unit`)
 
 ## A show saying its sounds.
 class Says extends ShowSounds:
@@ -32,7 +32,7 @@ func _init() -> void:
 	_cameras()
 	_media()
 	_show_sounds()
-	print("strict_names_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
+	print("strict_names_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
 

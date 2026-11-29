@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/unit_case.gd"
 
 ## Test for the weather: the music must move the snow and rain, not only a brightness knob. The assertions are about
 ## range, not any particular look:
@@ -8,7 +8,7 @@ extends SceneTree
 ##   Reach   - the crystal test admits the configured fraction of crystals, not a fraction of it.
 ##   Motion  - flakes do not fall down fixed columns forever, which would make the field exactly periodic.
 ##
-## Run: godot --headless --path . --script tests/scene_kit/weather_check.gd
+## Run: a unit of tests/scene_kit/scene_kit_units_check.gd (`-- --only=weather_unit`)
 
 var _fails: Array = []
 
@@ -20,10 +20,10 @@ func _init() -> void:
 	_check_crystal_reach()
 	_check_column_break()
 	if _fails.is_empty():
-		print("weather_check: ALL OK")
+		print("weather_unit: ALL OK")
 		quit()
 		return
-	print("weather_check: %d FAILURE(S)" % _fails.size())
+	print("weather_unit: %d FAILURE(S)" % _fails.size())
 	for f in _fails:
 		print("   ", f)
 	quit(1)
@@ -46,7 +46,7 @@ func _check_density() -> void:
 		var quiet := _visible(kind, _quiet(), 8.0)
 		var loud := _visible(kind, _loud(), 8.0)
 		var ratio := float(loud) / maxf(1.0, float(quiet))
-		print("weather_check: %-4s visible  quiet=%3d  loud=%3d  (%.2fx)" % [kind, quiet, loud, ratio])
+		print("weather_unit: %-4s visible  quiet=%3d  loud=%3d  (%.2fx)" % [kind, quiet, loud, ratio])
 		_ok(ratio >= 1.8,
 			"%s: the music must move the density by a lot more than the old 1.3x - got %.2fx"
 			% [kind, ratio])
@@ -79,7 +79,7 @@ func _check_bank_variety() -> void:
 		for i in sh.size():
 			total += sh.a[i].distance_to(sh.b[i])
 		sigs["%d:%.2f" % [sh.size(), total]] = true
-	print("weather_check: bank of %d crystals -> %d distinct geometries" % [bank.size(), sigs.size()])
+	print("weather_unit: bank of %d crystals -> %d distinct geometries" % [bank.size(), sigs.size()])
 	_ok(sigs.size() >= 16,
 		"bank: at least 16 of 20 crystals should be measurably different, got %d" % sigs.size())
 	# and the old single-scalar generator could not produce a flake with NO arms at all
@@ -112,7 +112,7 @@ func _check_habits_differ() -> void:
 		pseg += sh.size()
 	for sh in hoar:
 		hseg += sh.size()
-	print("weather_check: mean segments  powder=%.1f  hoar=%.1f" % [pseg / 24.0, hseg / 24.0])
+	print("weather_unit: mean segments  powder=%.1f  hoar=%.1f" % [pseg / 24.0, hseg / 24.0])
 	_ok(hseg > pseg * 1.5,
 		"habits: a high-supersaturation frost should be far more intricate than dry powder "
 		+ "(%d vs %d segments)" % [hseg, pseg])
@@ -126,7 +126,7 @@ func _check_crystal_reach() -> void:
 		if bool(fl["is_crystal"]):
 			n += 1
 	var frac := float(n) / 600.0
-	print("weather_check: crystal_frac 0.50 -> %.3f actually flagged" % frac)
+	print("weather_unit: crystal_frac 0.50 -> %.3f actually flagged" % frac)
 	_ok(frac > 0.42 and frac < 0.58,
 		"crystal gate: asked for 0.50, got %.3f - the hidden depth/size conditions are back" % frac)
 
@@ -145,7 +145,7 @@ func _check_column_break() -> void:
 	for i in l._flakes.size():
 		if absf(float(l._flakes[i]["x"]) - float(before[i])) > 0.001:
 			moved += 1
-	print("weather_check: %d/%d flakes re-sited after 12s" % [moved, l._flakes.size()])
+	print("weather_unit: %d/%d flakes re-sited after 12s" % [moved, l._flakes.size()])
 	_ok(moved > l._flakes.size() / 2,
 		"columns: most flakes should have been re-sited at a wrap by now, only %d were" % moved)
 

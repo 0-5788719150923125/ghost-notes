@@ -64,7 +64,7 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
       The APK builds and the phone shell runs under `--handheld`; no device has run it (`scripts/build.sh --install android`).
 
 - [ ] **The tablet on ReadingFollower**
-      The tablet keeps its own copy of the reading follower; port it, gated by tablet_check and tablet_camera_check.
+      The tablet keeps its own copy of the reading follower; port it, gated by tablet_unit and tablet_camera_check.
 
 - [ ] **Tools for every agent**
       A painter checked by a vision pass, a reader's `check_passage`, a producer reading any earlier episode, Bedrock taking tools.

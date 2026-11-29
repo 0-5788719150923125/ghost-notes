@@ -1,9 +1,9 @@
-extends SceneTree
+extends "res://tests/unit_case.gd"
 
-## table_surroundings_check - a table's sound and lasting air as Environment elements, and back ([TableSurroundings], [Surroundings]'s
+## table_surroundings_unit - a table's sound and lasting air as Environment elements, and back ([TableSurroundings], [Surroundings]'s
 ## `own`), with no renderer.
 ##
-##   godot --headless --path . --script res://tests/table/table_surroundings_check.gd
+##   a unit of tests/table/table_units_check.gd (`-- --only=table_surroundings_unit`)
 ##
 ## - Every part of a table's sound is an element of its kind (a creature each), and written back unchanged is the same sound, its
 ##   `why` kept; changed, the change reaches exactly that part (the control: the level changed is heard changed); taken away, the part
@@ -33,7 +33,7 @@ func _init() -> void:
 	_from_dex()
 	_portable()
 	_volume()
-	print("table_surroundings_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
+	print("table_surroundings_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
 

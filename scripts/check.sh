@@ -1,80 +1,81 @@
 #!/usr/bin/env bash
-# Is this tree green? Every gate, from one command.
+# Is this tree green? Every test, from one command.
 #
-#   scripts/check.sh                 # parse, every headless gate, then docs.py --check
-#   scripts/check.sh --gpu           # ...and the gates that need a real renderer (xvfb + GPU)
-#   scripts/check.sh --only a,b      # just these (gate names without .gd; parse/docs/scene_smoke too)
+#   scripts/check.sh                 # parse, every headless test, then docs.py --check
+#   scripts/check.sh --gpu           # ...and the tests that need a real renderer (xvfb + GPU)
+#   scripts/check.sh --scenario      # ...and the tests that sweep whole scenarios (`## Tier: scenario`; --for runs one whose folder changed)
+#   scripts/check.sh --only a,b      # just these (test names without .gd; parse/docs/scene_smoke too)
 #   scripts/check.sh --skip a,b      # everything but these
-#   scripts/check.sh --fail-fast     # stop at the first failing gate (CI: no compute spent on a red run)
-#   scripts/check.sh --jobs 4        # run four gates at once (`auto` = one per core); the default is 1
+#   scripts/check.sh --fail-fast     # stop at the first failing test (CI: no compute spent on a red run)
+#   scripts/check.sh --jobs 4        # run four tests at once (`auto` = one per core); the default is 1
 #   scripts/check.sh --list          # what would run, how, and (with --jobs) in what order
-#   scripts/check.sh --for           # the gates that cover what changed since the last commit
+#   scripts/check.sh --for           # the tests that cover what changed since the last commit
 #   scripts/check.sh --for src/table # ...or what is under these paths
-#   scripts/check.sh --full          # run every gate picked, even one nothing it read has changed for
+#   scripts/check.sh --full          # run every test picked, even one nothing it read has changed for
 #
-# Logs go to dist/check/<gate>.log; a passing gate's log is removed unless --keep. Two runs in one
+# Logs go to dist/check/<test>.log; a passing test's log is removed unless --keep. Two runs in one
 # working tree (two sessions at once) each name a folder of their own - GHOST_CHECK_OUT=dist/check_b -
-# or the second overwrites the first's logs and its record of how long each gate took.
+# or the second overwrites the first's logs and its record of how long each test took.
 #
-# WHICH GATES. Every tests/<folder>/*_check.gd on disk (and the few cross-cutting ones at the top
-# of tests/) - a new gate needs no edit here. The folders mirror src/: a gate lives in the folder of
-# what it holds, which is what `--for` reads (below). A gate's name is unique. How each runs
-# is read off the gate: `extends SceneTree` runs under `godot --script`, anything else is a
+# WHICH TESTS. Every tests/<folder>/*_check.gd on disk (and the few cross-cutting ones at the top
+# of tests/) - a new test needs no edit here. The folders mirror src/: a test lives in the folder of
+# what it holds, which is what `--for` reads (below). A test's name is unique. How each runs
+# is read off the test: `extends SceneTree` runs under `godot --script`, anything else is a
 # boot probe (tests/run_boot_probe.sh: the real app with its autoloads, in a scene of its
-# own, read-only). A gate that needs a REAL RENDERER is named in GPU below - a pixel read
+# own, read-only). A test that needs a REAL RENDERER is named in GPU below - a pixel read
 # back under --headless is null - and runs only with --gpu, under xvfb, never in a window.
 # Four more: `parse` (the editor's own load of every script, first, because a parse error
-# fails every gate after it in a less readable way), `scene_smoke` (tests/run_scene_smoke.sh,
-# every scene in the roster), `docs` (python docs.py --check) and `gate_cache` (below).
+# fails every test after it in a less readable way), `scene_smoke` (tests/run_scene_smoke.sh,
+# every scene in the roster), `docs` (python docs.py --check) and `test_cache` (below).
 #
-# THE VERDICT. Exit 0 is a pass. Several gates print their verdict and then the ENGINE dies
+# THE VERDICT. Exit 0 is a pass. Several tests print their verdict and then the ENGINE dies
 # in its own teardown - an abort, a segfault, or a hang until the timeout - the fault
-# tests/run_scene_smoke.sh documents. A gate that printed its own passing verdict
+# tests/run_scene_smoke.sh documents. A test that printed its own passing verdict
 # (`<name>: ALL OK` or `<name>: PASS`) and no FAIL line is counted as a pass and marked
 # `ok*`; one that died before saying anything is a failure, and so is one that printed a
 # `SCRIPT ERROR` its header does not declare (`## script errors: N`) or a `SHADER ERROR` past what it compiles broken on
 # purpose (`## shader errors: N`). Exit codes are never trusted
 # alone, and neither is silence.
 #
-# THE TIMEOUT is the one in the gate's own run line (`run_boot_probe.sh tests/<folder>/<name>.gd 120`,
-# or for a SceneTree gate `timeout 600 godot --headless --path . --script res://tests/<folder>/<name>.gd`),
+# THE TIMEOUT is the one in the test's own run line (`run_boot_probe.sh tests/<folder>/<name>.gd 120`,
+# or for a SceneTree test `timeout 600 godot --headless --path . --script res://tests/<folder>/<name>.gd`),
 # else 300 s; anything after it on a probe's line is handed to the probe as its args.
 #
-# The longest gates start first (--jobs above 1), by how long each took the last time it passed
+# The longest tests start first (--jobs above 1), by how long each took the last time it passed
 # (dist/check/.times, written by every run; CI carries it from run to run in a cache). Left in
-# the order they are found, the two longest gates started near the end and ran by themselves for
+# the order they are found, the two longest tests started near the end and ran by themselves for
 # almost half the run, three of four cores idle - measured on a runner: 1040 s of
-# gates, 260 s at best four at a time, 372 s taken. A gate with no time yet starts before the
-# timed ones, the longest timeout first: a new gate is the one most worth an early answer. The
-# last lines of a run say what the gates added up to and what that is at best over the cores,
+# tests, 260 s at best four at a time, 372 s taken. A test with no time yet starts before the
+# timed ones, the longest timeout first: a new test is the one most worth an early answer. The
+# last lines of a run say what the tests added up to and what that is at best over the cores,
 # so a run that is not using them shows it.
 #
 # WHAT `--for` RUNS. src/ is a stack of folders, and a change can reach only the folders above the
-# one it is in (docs/structure.md). So the gates for a change are those in the folder it touched
+# one it is in (docs/structure.md). So the tests for a change are those in the folder it touched
 # and in every folder above it, with parse, docs and compile_check: a change in src/table/ runs
-# the table's, the cards', Masking's and the shell's gates, and none of the voice's. A gate that
+# the table's, the cards', Masking's and the shell's tests, and none of the voice's. A test that
 # changed runs itself. A path outside src/ and tests/ (a shader, a host, the rules) gives no
 # folder, so `--for` says so and runs everything - it never guesses smaller. The order of the
 # stack is docs.py's (`python3 docs.py --folders`), never a copy here.
 #
-# A GATE IS SKIPPED WHILE NOTHING IT READ HAS CHANGED since it passed (next/test_cache.md). Every gate
-# runs under strace, and a pass keeps a record in dist/gate_cache/ of what its processes read in the
-# repo and in user:// (scripts/gate_cache.py: the files' hashes, the folders it listed, what it looked
-# for and did not find, the keys of ghost.cfg its Settings read), with Godot's version, the gate's run
-# line and this script's own hash. A run checks every record first and leaves out each gate whose
+# A TEST IS SKIPPED WHILE NOTHING IT READ HAS CHANGED since it passed (next/test_cache.md). Every test
+# runs under strace, and a pass keeps a record in dist/test_cache/ of what its processes read in the
+# repo and in user:// (scripts/test_cache.py: the files' hashes, the folders it listed, what it looked
+# for and did not find, the keys of ghost.cfg its Settings read), with Godot's version, the test's run
+# line and this script's own hash. A run checks every record first and leaves out each test whose
 # record still holds; a failure deletes its record. `--full` runs them anyway (and records again);
-# without strace on the machine every gate runs, as on CI, whose runs start with no records. strace is
+# without strace on the machine every test runs, as on CI, whose runs start with no records. strace is
 # OUTSIDE the timeout: with `-o` it holds fatal signals, so a timeout signalling it would never end the
-# gate. `gate_cache` is the cache's own control (`gate_cache.py --selftest`).
+# test. `test_cache` is the cache's own control (`test_cache.py --selftest`).
 
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
-# The gates yield the processor to the app running beside them: at nice 19 a core both want goes almost wholly to
-# the app, and an idle one to the gates as before. Everything this starts inherits it. A gate's work clock
+# The tests yield the processor to the app running beside them: at nice 19 a core both want goes almost wholly to
+# the app, and an idle one to the tests as before. Everything this starts inherits it. A test's work clock
 # (tests/work_clock.gd, the thread's own time) does not change with it; its wall time can.
 renice -n 19 -p $$ >/dev/null 2>&1 || true
-declare -A running=()   # pid -> gate, while --jobs runs several at once
-## A gate runs in a process group of its own under --jobs (set -m), so a stop reaches its Godot and
+declare -A running=()   # pid -> test, while --jobs runs several at once
+## A test runs in a process group of its own under --jobs (set -m), so a stop reaches its Godot and
 ## everything below it. Exact groups, by the pid this script started; never a pattern.
 stop_running() {
 	local p
@@ -87,8 +88,8 @@ trap 'exit 143' TERM
 GODOT="${GODOT:-godot}"
 OUT="${GHOST_CHECK_OUT:-dist/check}"
 
-## Gates that need a real renderer (pixels, shader compiles). Boot probes among them run
-## with GHOST_PROBE_GPU=1; SceneTree gates run through tests/run_quiet.sh.
+## Tests that need a real renderer (pixels, shader compiles). Boot probes among them run
+## with GHOST_PROBE_GPU=1; SceneTree tests run through tests/run_quiet.sh.
 GPU=(clown_anchor_check clown_coat_check clown_controls_check clown_coverage_check
 	clown_drip_check clown_scale_check clown_shader_check paint_sim_check repaint_check
 	rain_check umbra_shader_check umbra_sim_check intro_blur_check stage_filter_check
@@ -104,6 +105,7 @@ fail_fast=0
 jobs=1
 list=0
 full=0
+scenario=0
 only=""
 skip=""
 for_set=0
@@ -111,6 +113,7 @@ for_paths=()
 while [ "$#" -gt 0 ]; do
 	case "$1" in
 		--gpu) gpu=1 ;;
+		--scenario) scenario=1 ;;
 		--keep) keep=1 ;;
 		--fail-fast) fail_fast=1 ;;
 		--jobs|-j) jobs="${2:-1}"; shift ;;
@@ -143,12 +146,15 @@ in_list() {  # in_list <word> <comma-or-space list>
 	[[ "$l" == *",$w,"* ]]
 }
 is_gpu() { in_list "$1" "${GPU[*]}"; }
-## Where each gate is: name -> tests/<folder>/<name>.gd (or tests/<name>.gd for a cross-cutting one).
+## A test that sweeps whole scenarios says so in its header (`## Tier: scenario`): run with --scenario, or by --for when
+## its own folder changed.
+is_scenario() { [ -n "${path_of[$1]:-}" ] && grep -qE '^## Tier: scenario' "${path_of[$1]}"; }
+## Where each test is: name -> tests/<folder>/<name>.gd (or tests/<name>.gd for a cross-cutting one).
 declare -A path_of=()
 for f in tests/*_check.gd tests/*/*_check.gd; do
 	[ -f "$f" ] || continue
 	n=$(basename "$f" .gd)
-	[ -z "${path_of[$n]:-}" ] || { bad "two gates are called $n: ${path_of[$n]} and $f"; exit 2; }
+	[ -z "${path_of[$n]:-}" ] || { bad "two tests are called $n: ${path_of[$n]} and $f"; exit 2; }
 	path_of[$n]="$f"
 done
 kind_of() {  # script | probe
@@ -158,13 +164,13 @@ timeout_of() {
 	local t p="${path_of[$1]:-}"
 	[ -n "$p" ] && [ -f "$p" ] || { echo 300; return; }
 	t=$(grep -m1 -oE "run_boot_probe\.sh ${p//./\\.} [0-9]+" "$p" | grep -oE '[0-9]+$')
-	# a SceneTree gate that needs longer says so the same way, in its own run line
+	# a SceneTree test that needs longer says so the same way, in its own run line
 	[ -n "$t" ] || t=$(grep -m1 -oE "timeout [0-9]+ godot .*--script (res://)?${p//./\\.}" "$p" \
 		| grep -oE '^timeout [0-9]+' | grep -oE '[0-9]+')
 	echo "${t:-300}"
 }
 ## ...and the rest of that line is the probe's args (`... 400 --seed 2491232026`), so the
-## documented command and the gatekeeping run the same show.
+## documented command and the testing run the same show.
 args_of() {
 	local p="${path_of[$1]}"
 	grep -m1 -oE "run_boot_probe\.sh ${p//./\\.} [0-9]+.*" "$p" | cut -d' ' -f4-
@@ -172,15 +178,20 @@ args_of() {
 
 # -- what runs ------------------------------------------------------------------
 
-## `docs` is a second long, so it runs second: a stale generated doc fails before any slow gate starts.
-gates=(parse docs gate_cache)
+## `docs` is a second long, so it runs second: a stale generated doc fails before any slow test starts.
+tests=(parse docs test_cache)
+left_out=()
 for name in $(printf '%s\n' "${!path_of[@]}" | sort); do
 	if is_gpu "$name" && [ "$gpu" -eq 0 ] && [ -z "$only" ]; then
 		continue
 	fi
-	gates+=("$name")
+	if is_scenario "$name" && [ "$scenario" -eq 0 ] && [ -z "$only" ] && [ "$for_set" -eq 0 ]; then
+		left_out+=("$name")
+		continue
+	fi
+	tests+=("$name")
 done
-gates+=(scene_smoke)
+tests+=(scene_smoke)
 
 ## --for: the folders a change touched, and every folder above them in the stack.
 if [ "$for_set" -eq 1 ]; then
@@ -196,7 +207,8 @@ if [ "$for_set" -eq 1 ]; then
 			src/*/*) touched[$(cut -d/ -f2 <<<"$p")]=1 ;;
 			src/*) touched[$(cut -d/ -f2 <<<"$p")]=1 ;;
 			tests/*/*_check.gd|tests/*_check.gd) own[$(basename "$p" .gd)]=1 ;;
-			tests/*|docs/*|next/*|*.md|docs.py) ;;
+			tests/*/*_unit.gd) f=$(cut -d/ -f2 <<<"$p"); own[${f}_units_check]=1 ;;
+			tests/*|docs/*|next/*|*.md|docs.py|scripts/autodoc/*) ;;
 			*) everything=1; say "--for: $p is outside src/ and tests/, so everything runs" ;;
 		esac
 	done
@@ -210,32 +222,35 @@ if [ "$for_set" -eq 1 ]; then
 			for i in "${!stack[@]}"; do [ "$i" -ge "$low" ] && reach[${stack[$i]}]=1; done
 		fi
 		picked=()
-		for g in "${gates[@]}"; do
+		for g in "${tests[@]}"; do
 			case "$g" in
-				parse|docs|gate_cache|compile_check) picked+=("$g"); continue ;;
+				parse|docs|test_cache|compile_check) picked+=("$g"); continue ;;
 				scene_smoke) [ -n "${reach[scenes]:-}" ] && picked+=("$g"); continue ;;
 			esac
 			folder=$(cut -d/ -f2 <<<"${path_of[$g]}")
+			if is_scenario "$g" && [ "$scenario" -eq 0 ] && [ -z "${own[$g]:-}" ] && [ -z "${touched[$folder]:-}" ]; then
+				left_out+=("$g"); continue
+			fi
 			if [ -n "${own[$g]:-}" ] || [ -n "${reach[$folder]:-}" ]; then picked+=("$g"); fi
 		done
-		gates=("${picked[@]}")
+		tests=("${picked[@]}")
 		tk="${!touched[*]}"
 		ok_="${!own[*]}"
-		say "--for: touched ${tk:-no folder}${ok_:+, and the gates $ok_} - so the folders from ${stack[$low]:-none} up"
+		say "--for: touched ${tk:-no folder}${ok_:+, and the tests $ok_} - so the folders from ${stack[$low]:-none} up"
 	fi
 fi
 if [ -n "$only" ]; then
 	picked=()
-	for g in "${gates[@]}"; do in_list "$g" "$only" && picked+=("$g"); done
+	for g in "${tests[@]}"; do in_list "$g" "$only" && picked+=("$g"); done
 	for w in ${only//,/ }; do
-		in_list "$w" "${gates[*]}" || { bad "no gate called '$w'. Try --list."; exit 2; }
+		in_list "$w" "${tests[*]}" || { bad "no test called '$w'. Try --list."; exit 2; }
 	done
-	gates=("${picked[@]}")
+	tests=("${picked[@]}")
 fi
 if [ -n "$skip" ]; then
 	kept=()
-	for g in "${gates[@]}"; do in_list "$g" "$skip" || kept+=("$g"); done
-	gates=("${kept[@]}")
+	for g in "${tests[@]}"; do in_list "$g" "$skip" || kept+=("$g"); done
+	tests=("${kept[@]}")
 fi
 
 how() {
@@ -243,7 +258,7 @@ how() {
 		parse) echo "godot --headless --editor --quit (every script loads)" ;;
 		scene_smoke) echo "tests/run_scene_smoke.sh" ;;
 		docs) echo "python3 docs.py --check" ;;
-		gate_cache) echo "python3 scripts/gate_cache.py --selftest" ;;
+		test_cache) echo "python3 scripts/test_cache.py --selftest" ;;
 		*)
 			local k t
 			k=$(kind_of "$1"); t=$(timeout_of "$1")
@@ -257,9 +272,9 @@ how() {
 	esac
 }
 
-## How long each gate took the last time it passed: `<gate> <seconds>` a line in $OUT/.times.
-## Read here, kept current as gates finish, written back when the run ends - a run cut short
-## still keeps what it measured. Only a pass is a time worth keeping: a gate that failed fast,
+## How long each test took the last time it passed: `<test> <seconds>` a line in $OUT/.times.
+## Read here, kept current as tests finish, written back when the run ends - a run cut short
+## still keeps what it measured. Only a pass is a time worth keeping: a test that failed fast,
 ## or ran into its timeout, says nothing about how long it takes.
 declare -A took=()
 if [ -f "$OUT/.times" ]; then
@@ -268,10 +283,10 @@ if [ -f "$OUT/.times" ]; then
 	done <"$OUT/.times"
 fi
 
-## The order gates start in when several run at once: `parse` and `docs` first and alone, then
+## The order tests start in when several run at once: `parse` and `docs` first and alone, then
 ## The longest first, so none of them is left running alone at the end with the other cores idle -
-## by the time each took when it last passed, and a gate with no time yet before all of those, the
-## longest timeout first (see the header). Prints one gate a line.
+## by the time each took when it last passed, and a test with no time yet before all of those, the
+## longest timeout first (see the header). Prints one test a line.
 start_order() {
 	local g
 	for g in "$@"; do [ "$g" = parse ] || [ "$g" = docs ] && echo "$g"; done
@@ -287,11 +302,11 @@ if ! [[ "$jobs" =~ ^[1-9][0-9]*$ ]]; then
 	exit 2
 fi
 
-## The gate cache (the header's "A GATE IS SKIPPED"): every gate is traced when strace is here; a gate whose
-## record still holds is left out unless --full. What a record must match besides what the gate read is
-## written to $OUT/.meta, one `key value` a line, `how:<gate>` the gate's own run line.
-CACHE=dist/gate_cache
-read -ra STRACE <<<"$(python3 scripts/gate_cache.py strace)"
+## The test cache (the header's "A TEST IS SKIPPED"): every test is traced when strace is here; a test whose
+## record still holds is left out unless --full. What a record must match besides what the test read is
+## written to $OUT/.meta, one `key value` a line, `how:<test>` the test's own run line.
+CACHE=dist/test_cache
+read -ra STRACE <<<"$(python3 scripts/test_cache.py strace)"
 tracing=0
 command -v strace >/dev/null 2>&1 && tracing=1
 declare -A why_runs=()
@@ -300,40 +315,40 @@ mkdir -p "$OUT"
 META="$OUT/.meta.$$"
 trap 'stop_running; rm -f "$META"' EXIT
 if [ "$tracing" -eq 1 ]; then
-	USER_DIR=$(python3 scripts/gate_cache.py user-dir)
+	USER_DIR=$(python3 scripts/test_cache.py user-dir)
 	driver=$(head -n1 /proc/driver/nvidia/version 2>/dev/null)
 	{
 		echo "godot $("$GODOT" --version 2>/dev/null | head -n1) $(stat -Lc '%s %Y' "$(command -v "$GODOT")")"
-		echo "runner $(cat scripts/check.sh scripts/gate_cache.py | sha1sum | cut -c1-40)"
+		echo "runner $(cat scripts/check.sh scripts/test_cache.py | sha1sum | cut -c1-40)"
 		echo "locale ${LANG:-}:${LC_ALL:-}:${TZ:-}"
-		for g in "${gates[@]}"; do
+		for g in "${tests[@]}"; do
 			echo "how:$g $(how "$g")$(is_gpu "$g" && echo " | ${driver:-no driver}")"
 		done
 	} >"$META"
 	if [ "$full" -eq 0 ]; then
 		while IFS=$'\t' read -r g w; do
 			if [ "$w" = cached ]; then cached+=("$g"); else why_runs[$g]="$w"; fi
-		done < <(python3 scripts/gate_cache.py check --dir "$CACHE" --meta "$META" "${gates[@]}")
+		done < <(python3 scripts/test_cache.py check --dir "$CACHE" --meta "$META" "${tests[@]}")
 	fi
 fi
 
 if [ "$list" -eq 1 ]; then
 	# in the order they would start, each with how it runs, how long it took last time and whether it is cached
-	listed=("${gates[@]}")
-	[ "$jobs" -gt 1 ] && mapfile -t listed < <(start_order "${gates[@]}")
+	listed=("${tests[@]}")
+	[ "$jobs" -gt 1 ] && mapfile -t listed < <(start_order "${tests[@]}")
 	for g in "${listed[@]}"; do
 		if in_list "$g" "${cached[*]}"; then w="cached"; else w="${why_runs[$g]:-}"; fi
 		printf '    %-28s %-46s %-10s %s\n' "$g" "$(how "$g")" "${took[$g]:+last ${took[$g]}s}" "$w"
 	done
-	[ "$gpu" -eq 0 ] && [ -z "$only" ] && printf '    (%d GPU gates need --gpu)\n' "${#GPU[@]}"
-	[ "$tracing" -eq 0 ] && printf '    (no strace here: nothing is cached, every gate runs)\n'
+	[ "$gpu" -eq 0 ] && [ -z "$only" ] && printf '    (%d GPU tests need --gpu)\n' "${#GPU[@]}"
+	[ "$tracing" -eq 0 ] && printf '    (no strace here: nothing is cached, every test runs)\n'
 	exit 0
 fi
 
 if [ "${#cached[@]}" -gt 0 ]; then
 	left=()
-	for g in "${gates[@]}"; do in_list "$g" "${cached[*]}" || left+=("$g"); done
-	gates=("${left[@]}")
+	for g in "${tests[@]}"; do in_list "$g" "${cached[*]}" || left+=("$g"); done
+	tests=("${left[@]}")
 fi
 # One run at a time: two runs would write the same logs. Probes themselves may overlap with
 # anything (each boots its own scene), so this guards only this script's own output.
@@ -349,19 +364,19 @@ save_times() {
 		&& mv -f "$OUT/.times.new" "$OUT/.times"
 }
 trap 'stop_running; save_times; rm -f "$META"' EXIT
-work=0          # this run's gates, added up, in seconds
+work=0          # this run's tests, added up, in seconds
 longest=0
 longest_g=""
 
 # -- run ------------------------------------------------------------------------
 
-## `tr` is run_one's: the strace a traced gate runs under (empty when nothing is traced), outermost.
-run_gate() {  # run_gate <name> <log>; returns the raw exit code
+## `tr` is run_one's: the strace a traced test runs under (empty when nothing is traced), outermost.
+run_test() {  # run_test <name> <log>; returns the raw exit code
 	local g="$1" log="$2" t
 	case "$g" in
 		parse)
 			# The editor's own scan: every script parsed, every class registered, every UID
-			# resolved. It also refreshes the class cache, which a `--script` gate needs for a
+			# resolved. It also refreshes the class cache, which a `--script` test needs for a
 			# class_name added since the editor last ran.
 			# Keep Godot in the terminal's process group so Ctrl+C reaches it.
 			"${tr[@]}" timeout --foreground 600 "$GODOT" --headless --path . --editor --quit >"$log" 2>&1
@@ -372,7 +387,7 @@ run_gate() {  # run_gate <name> <log>; returns the raw exit code
 			return "$rc" ;;
 		scene_smoke) "${tr[@]}" tests/run_scene_smoke.sh 900 >"$log" 2>&1 ;;
 		docs) "${tr[@]}" python3 docs.py --check >"$log" 2>&1 ;;
-		gate_cache) "${tr[@]}" python3 scripts/gate_cache.py --selftest >"$log" 2>&1 ;;
+		test_cache) "${tr[@]}" python3 scripts/test_cache.py --selftest >"$log" 2>&1 ;;
 		*)
 			t=$(timeout_of "$g")
 			if [ "$(kind_of "$g")" = script ]; then
@@ -398,25 +413,25 @@ run_gate() {  # run_gate <name> <log>; returns the raw exit code
 	esac
 }
 
-## The gate's own words: did it print a passing verdict, and no failure?
+## The test's own words: did it print a passing verdict, and no failure?
 said_pass() {
 	local g="$1" log="$2"
 	grep -qE "^$g: (ALL OK|PASS)" "$log" && ! grep -qE "^$g: .*FAIL|FAILED" "$log"
 }
 
-say "${#gates[@]} gate(s)$([ "$gpu" -eq 1 ] && echo ', GPU included')"
+say "${#tests[@]} test(s)$([ "$gpu" -eq 1 ] && echo ', GPU included')"
 if [ "${#cached[@]}" -gt 0 ]; then
 	say "${#cached[@]} more cached: nothing they read has changed since they passed (--full runs them)"
 elif [ "$tracing" -eq 0 ]; then
-	say "no strace here: nothing is cached, every gate runs"
+	say "no strace here: nothing is cached, every test runs"
 fi
 failed=()
 dirty=()
 t_all=$(date +%s)
 
-## Run one gate; leave its exit code and seconds in $OUT/.res.<gate> for settle. Traced, a gate that
-## passed leaves what its record would be in $CACHE/.<gate>.new (made here, so --jobs makes them in
-## parallel), or why it cannot be kept in $OUT/.nokeep.<gate>; settle keeps it or throws it away.
+## Run one test; leave its exit code and seconds in $OUT/.res.<test> for settle. Traced, a test that
+## passed leaves what its record would be in $CACHE/.<test>.new (made here, so --jobs makes them in
+## parallel), or why it cannot be kept in $OUT/.nokeep.<test>; settle keeps it or throws it away.
 run_one() {
 	local g="$1" t0 rc dt start tdir="$OUT/.trace/$1"
 	local -a tr=()
@@ -429,12 +444,12 @@ run_one() {
 	fi
 	start=$(date +%s%N)
 	t0=$(date +%s)
-	run_gate "$g" "$OUT/$g.log"
+	run_test "$g" "$OUT/$g.log"
 	rc=$?
 	dt=$(( $(date +%s) - t0 ))
 	if [ "$tracing" -eq 1 ]; then
 		if [ "$rc" -eq 0 ] || said_pass "$g" "$OUT/$g.log"; then
-			python3 scripts/gate_cache.py record --dir "$CACHE" --meta "$META" --gate "$g" --trace "$tdir" \
+			python3 scripts/test_cache.py record --dir "$CACHE" --meta "$META" --test "$g" --trace "$tdir" \
 				--start "$start" --settings-reads "$tdir/settings" --cfg-start "$tdir/ghost.cfg.start" \
 				--out "$CACHE/.$g.new" >"$OUT/.nokeep.$g" 2>&1
 		fi
@@ -443,7 +458,7 @@ run_one() {
 	echo "$rc $dt" >"$OUT/.res.$g"
 }
 
-## A pass keeps the record run_one made; a failure deletes the gate's record, so it runs next time.
+## A pass keeps the record run_one made; a failure deletes the test's record, so it runs next time.
 keep_record() {
 	[ "$tracing" -eq 1 ] || return 0
 	if [ -f "$CACHE/.$1.new" ]; then
@@ -459,14 +474,14 @@ drop_record() {
 	rm -f "$CACHE/.$1.new" "$CACHE/$1" "$OUT/.nokeep.$1"
 }
 
-## Print one finished gate's verdict. Returns 1 when it failed.
+## Print one finished test's verdict. Returns 1 when it failed.
 settle() {
 	local g="$1" log="$OUT/$1.log" rc dt
 	read -r rc dt <"$OUT/.res.$g"
 	rm -f "$OUT/.res.$g"
 	work=$((work + dt))
 	if [ "$dt" -gt "$longest" ]; then longest=$dt; longest_g=$g; fi
-	# a shader compile check reports through its output, not its exit code - beyond the broken shaders a gate compiles on
+	# a shader compile check reports through its output, not its exit code - beyond the broken shaders a test compiles on
 	# purpose (a control), which its header counts: `## shader errors: N`
 	if [ "$rc" -eq 0 ] && grep -q 'SHADER ERROR' "$log"; then
 		local shaders_ok
@@ -476,11 +491,11 @@ settle() {
 		fi
 	fi
 	# A runtime error behind a pass is a failure. A GDScript error prints and carries on, so the
-	# check that hit one ended early and the gate went on to print its verdict over everything it
+	# check that hit one ended early and the test went on to print its verdict over everything it
 	# skipped - clown_face_check set two members that no longer existed and passed for a week with
-	# its Steadiness check never reached. A gate that makes runtime errors on purpose (a control)
+	# its Steadiness check never reached. A test that makes runtime errors on purpose (a control)
 	# says how many in its header, `## script errors: N`, and more than that fails it. COMPILE
-	# errors are not counted here: a `--script` gate is compiled once before the autoloads exist,
+	# errors are not counted here: a `--script` test is compiled once before the autoloads exist,
 	# so every script it names that names one prints a compile error and is compiled again a moment
 	# later (compile_check's note) - a harness artifact, and `parse` and `compile_check` hold the
 	# real ones.
@@ -506,7 +521,7 @@ settle() {
 		printf '  ok*    %-28s %4ds   passed, then the engine %s in teardown (exit %d)\n' "$g" "$dt" \
 			"$([ "$rc" -eq 124 ] && echo 'hung' || echo 'crashed')" "$rc"
 		dirty+=("$g")
-		# (a hang's time is its timeout, not the gate's: only a crash after the verdict is kept)
+		# (a hang's time is its timeout, not the test's: only a crash after the verdict is kept)
 		[ "$rc" -eq 124 ] || took[$g]=$dt
 		keep_record "$g"
 		[ "$keep" -eq 1 ] || rm -f "$log"
@@ -523,10 +538,10 @@ settle() {
 	fi
 }
 
-## `parse` first and alone in either mode: it registers the class names every other gate loads, and
-## rewrites the caches under .godot/ they read, so a gate found cached before it ran is checked again.
+## `parse` first and alone in either mode: it registers the class names every other test loads, and
+## rewrites the caches under .godot/ they read, so a test found cached before it ran is checked again.
 parsed=0
-if in_list parse "${gates[*]}"; then
+if in_list parse "${tests[*]}"; then
 	run_one parse
 	settle parse
 	parsed=1
@@ -535,17 +550,17 @@ if in_list parse "${gates[*]}"; then
 		again=()
 		while IFS=$'\t' read -r g w; do
 			if [ "$w" = cached ]; then still+=("$g"); else again+=("$g"); fi
-		done < <(python3 scripts/gate_cache.py check --dir "$CACHE" --meta "$META" "${cached[@]}")
+		done < <(python3 scripts/test_cache.py check --dir "$CACHE" --meta "$META" "${cached[@]}")
 		cached=("${still[@]}")
 		if [ "${#again[@]}" -gt 0 ]; then
-			say "after parse, ${#again[@]} cached gate(s) run after all: ${again[*]}"
-			gates+=("${again[@]}")
+			say "after parse, ${#again[@]} cached test(s) run after all: ${again[*]}"
+			tests+=("${again[@]}")
 		fi
 	fi
 fi
 
 if [ "$jobs" -le 1 ]; then
-	for g in "${gates[@]}"; do
+	for g in "${tests[@]}"; do
 		[ "$g" = parse ] && [ "$parsed" -eq 1 ] && continue
 		[ "${#failed[@]}" -gt 0 ] && [ "$fail_fast" -eq 1 ] && break
 		run_one "$g"
@@ -555,7 +570,7 @@ else
 	set -m
 	## then `docs`, alone too.
 	queue=()
-	for g in "${gates[@]}"; do
+	for g in "${tests[@]}"; do
 		[ "$g" = parse ] && [ "$parsed" -eq 1 ] && continue
 		if [ "$g" = docs ]; then
 			[ "${#failed[@]}" -gt 0 ] && [ "$fail_fast" -eq 1 ] && continue
@@ -597,20 +612,20 @@ fi
 
 echo
 t_total=$(( $(date +%s) - t_all ))
-## What the cores were given, so a run that is not using them shows it: the gates added up, what
-## that is at best over this many at a time, and the one gate no number of cores makes shorter.
+## What the cores were given, so a run that is not using them shows it: the tests added up, what
+## that is at best over this many at a time, and the one test no number of cores makes shorter.
 clock() { printf '%dm%02ds' $(($1 / 60)) $(($1 % 60)); }
 if [ "$jobs" -gt 1 ] && [ "$work" -gt 0 ]; then
 	best=$(( (work + jobs - 1) / jobs ))
 	[ "$longest" -gt "$best" ] && best=$longest
-	say "$(clock "$work") of gates in $(clock "$t_total"), $jobs at a time: $(clock "$best") at best (the longest alone, $longest_g, is $(clock "$longest"))"
+	say "$(clock "$work") of tests in $(clock "$t_total"), $jobs at a time: $(clock "$best") at best (the longest alone, $longest_g, is $(clock "$longest"))"
 fi
 if [ "${#dirty[@]}" -gt 0 ]; then
 	say "ok* = passed, then the engine died in teardown: ${dirty[*]}"
 fi
 if [ "${#failed[@]}" -eq 0 ]; then
-	say "all ${#gates[@]} gate(s) passed$([ "${#cached[@]}" -gt 0 ] && echo " (${#cached[@]} cached)") in $((t_total / 60))m$((t_total % 60))s$([ "$gpu" -eq 0 ] && echo ' (GPU gates not run: --gpu)')"
+	say "all ${#tests[@]} test(s) passed$([ "${#cached[@]}" -gt 0 ] && echo " (${#cached[@]} cached)") in $((t_total / 60))m$((t_total % 60))s$([ "$gpu" -eq 0 ] && echo ' (GPU tests not run: --gpu)')$([ "${#left_out[@]}" -gt 0 ] && echo " (${#left_out[@]} scenario tests not run: --scenario)")"
 	exit 0
 fi
-bad "${#failed[@]} of ${#gates[@]} gate(s) FAILED: ${failed[*]}$([ "$fail_fast" -eq 1 ] && echo " (--fail-fast: the rest did not run)")"
+bad "${#failed[@]} of ${#tests[@]} test(s) FAILED: ${failed[*]}$([ "$fail_fast" -eq 1 ] && echo " (--fail-fast: the rest did not run)")"
 exit 1

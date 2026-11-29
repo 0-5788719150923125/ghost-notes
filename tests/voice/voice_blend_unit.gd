@@ -1,9 +1,9 @@
-extends SceneTree
+extends "res://tests/unit_case.gd"
 
-## voice_blend_check - a blend of readers, and its shape, written as one line ([VoiceBlend]), read here as the host
+## voice_blend_unit - a blend of readers, and its shape, written as one line ([VoiceBlend]), read here as the host
 ## reads it:
 ##
-##   godot --headless --path . --script tests/voice/voice_blend_check.gd
+##   a unit of tests/voice/voice_units_check.gd (`-- --only=voice_blend_unit`)
 ##
 ## What it holds:
 ## - the lines hosts/voice/test_kokoro.py holds blend.py to (`BLEND_LINES`, each found there) read the same here: the
@@ -184,5 +184,5 @@ func _initialize() -> void:
 	_ok(host.contains("WEIGHT_MAX = %d.0" % int(VoiceBlend.WEIGHT_MAX)) and host.contains("POINTS_MOST = %d" % VoiceBlend.POINTS_MOST),
 		"a weight's most and a curve's most points are blend.py's")
 
-	print("voice_blend_check: ", "ALL OK" if _fail == 0 else "%d FAILED" % _fail)
+	print("voice_blend_unit: ", "ALL OK" if _fail == 0 else "%d FAILED" % _fail)
 	quit(1 if _fail else 0)

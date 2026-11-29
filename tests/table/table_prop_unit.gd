@@ -1,9 +1,9 @@
-extends SceneTree
+extends "res://tests/unit_case.gd"
 
 ## The table itself as a prop ([TableProp], [Tables], [TableRefine]): what holds it up, a top's material written out in it, and
 ## every property a person sets written back into what the set dresser wrote.
 ##
-##   godot --headless --path . --script tests/table/table_prop_check.gd
+##   a unit of tests/table/table_units_check.gd (`-- --only=table_prop_unit`)
 ##
 ## - A base: a top that names none stands on legs (a rectangle or an oval) or a pedestal (round, many-sided); one named is kept, and
 ##   one the vocabulary does not have is the default (control). Built, a base on legs is four legs and an apron's four sides down to
@@ -21,7 +21,7 @@ extends SceneTree
 ##   table before it a version back, kept from Generate; an answer that is no table, or changes nothing, writes nothing (controls).
 ##   Its prompt renders whole.
 
-const ROOT := "user://table_prop_check"
+const ROOT := "user://table_prop_unit"
 
 var _fails: Array = []
 
@@ -35,12 +35,12 @@ func _initialize() -> void:
 	_refine()
 	print("")
 	if _fails.is_empty():
-		print("table_prop_check: ALL OK")
+		print("table_prop_unit: ALL OK")
 		quit(0)
 		return
 	for f in _fails:
-		print("table_prop_check: FAIL - ", f)
-	print("table_prop_check: %d FAILED" % _fails.size())
+		print("table_prop_unit: FAIL - ", f)
+	print("table_prop_unit: %d FAILED" % _fails.size())
 	quit(1)
 
 

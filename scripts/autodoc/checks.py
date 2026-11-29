@@ -92,7 +92,7 @@ RULES: List[Rule] = [
          (("a.gd", 'load("res://src/platform/no_such_script.gd")', 1),
           ("a.gd", "src/platform/settings.gd and res://src/show/director.gd", 0)),
          kinds=(".gd", ".tscn", ".godot", ".cfg", ".py", ".sh", ".md", ".yaml", ".yml", ".gdshader", ".gdshaderinc"),
-         skip=("*__pycache__*", "scripts/gate_cache.py", "scripts/autodoc/*"), comments=True, when=lambda m, _code: not (ROOT / m.group(1)).exists()),
+         skip=("*__pycache__*", "scripts/test_cache.py", "scripts/autodoc/*"), comments=True, when=lambda m, _code: not (ROOT / m.group(1)).exists()),
     # A file is named by its `res://` path, never a `uid://`. The `.uid` files are gitignored (each checkout mints
     # its own), so a `uid://` naming another file resolves only in the checkout that wrote it. The editor
     # writes one when a file is dropped into the script editor (unless UID_OVERRIDE is kept) and when it saves

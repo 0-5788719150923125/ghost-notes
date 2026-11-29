@@ -35,7 +35,7 @@
 			"owners": ["FormatPart"], "held": ["format_definitions"]},
 		{"rule": "An unknown name is an error",
 			"why": "A misspelled field read as zero passes every test and shows only in an export: it is reported where it is read, never defaulted.",
-			"owners": ["Cameras", "Format", "ShowSounds"], "held": ["tests/music/strict_names_check.gd"]},
+			"owners": ["Cameras", "Format", "ShowSounds"], "held": ["tests/music/strict_names_unit.gd"]},
 		{"rule": "Nothing is worked out again per frame unless it changed",
 			"why": "The frame is the app's: a version marks a change, a frame never serializes or asks the disk, and whoever owns a file reads it when it changes.",
 			"owners": ["LiveDocument", "FileWatch"], "held": ["check_framework"]},

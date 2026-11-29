@@ -1,8 +1,8 @@
-extends SceneTree
+extends "res://tests/unit_case.gd"
 
 ## Who a speaker number is: the model config's reader ids joined to LibriTTS-P's annotations.
 ##
-##   godot --headless --path . --script tests/voice/voice_readers_check.gd
+##   a unit of tests/voice/voice_units_check.gd (`-- --only=voice_readers_unit`)
 ##
 ## Needs en_US-libritts-high installed (the voice host downloads it on first use); without it
 ## the voice half is skipped, said so, and only the data file is checked.
@@ -51,5 +51,5 @@ func _initialize() -> void:
 				known += 1
 		_ok(known > 880, "nearly every speaker has a gender (%d of %d)" % [known, all.size()])
 		_ok(VoiceReaders.line(ten).begins_with("♀ female"), "the line leads with the gender: %s" % VoiceReaders.line(ten))
-	print("voice_readers_check: %s" % ("PASS" if _fail == 0 else "FAIL (%d)" % _fail))
+	print("voice_readers_unit: %s" % ("PASS" if _fail == 0 else "FAIL (%d)" % _fail))
 	quit(1 if _fail > 0 else 0)

@@ -943,7 +943,7 @@ def test_a_speaker_is_its_pack_and_accent():
 
 # -- 11. blends ------------------------------------------------------------
 
-# The lines src/voice/voice_blend.gd is held to read the same (tests/voice/voice_blend_check.gd):
+# The lines src/voice/voice_blend.gd is held to read the same (tests/voice/voice_blend_unit.gd):
 # line -> (method, accent, voices, breath, push, noise)
 BLEND_LINES = {
     "mix: af_heart 2, bf_emma 1": (

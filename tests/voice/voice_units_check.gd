@@ -3,7 +3,7 @@ extends SceneTree
 ## voice_units_check - the units of tests/voice/ (each `*_unit.gd`, tests/unit_case.gd) run in this one process, so the scripts
 ## they name are compiled once for all of them; each says `ok` or `FAIL` with its name and time (tests/run_units.gd).
 ##
-##   godot --headless --path . --script tests/voice/voice_units_check.gd [-- --only=NAME_unit]
+##   timeout 600 godot --headless --path . --script tests/voice/voice_units_check.gd [-- --only=NAME_unit]
 
 
 func _init() -> void:

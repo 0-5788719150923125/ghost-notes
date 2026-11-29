@@ -71,7 +71,7 @@ Owned by [`FormatPart`](../src/formats/format_part.gd). Held by docs.py's `forma
 
 A misspelled field read as zero passes every test and shows only in an export: it is reported where it is read, never defaulted.
 
-Owned by [`Cameras`](../src/motion/cameras.gd), [`Format`](../src/formats/format.gd), [`ShowSounds`](../src/music/show_sounds.gd). Held by [strict_names_check.gd](../tests/music/strict_names_check.gd).
+Owned by [`Cameras`](../src/motion/cameras.gd), [`Format`](../src/formats/format.gd), [`ShowSounds`](../src/music/show_sounds.gd). Held by [strict_names_unit.gd](../tests/music/strict_names_unit.gd).
 
 ### 7. Nothing is worked out again per frame unless it changed
 

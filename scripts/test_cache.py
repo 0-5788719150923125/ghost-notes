@@ -1,30 +1,30 @@
-"""Skip a gate while nothing it read has changed since it passed.
+"""Skip a test while nothing it read has changed since it passed.
 
-    python3 scripts/gate_cache.py check --dir D --meta M gate...       # one line a gate: `<gate>\\tcached` or `<gate>\\t<why it runs>`
-    python3 scripts/gate_cache.py record --dir D --meta M --gate G --trace T --start NS \
+    python3 scripts/test_cache.py check --dir D --meta M test...       # one line a test: `<test>\\tcached` or `<test>\\t<why it runs>`
+    python3 scripts/test_cache.py record --dir D --meta M --test G --trace T --start NS \
         [--settings-reads R] [--cfg-start C]                           # T/t.<pid> from strace -ff
-    python3 scripts/gate_cache.py show --trace T                       # what a trace counts as inputs, for looking
-    python3 scripts/gate_cache.py user-dir                             # Ghost's user:// folder
-    python3 scripts/gate_cache.py strace                               # how check.sh runs strace (before its -o)
-    python3 scripts/gate_cache.py --selftest                           # the control: planted changes it must see
+    python3 scripts/test_cache.py show --trace T                       # what a trace counts as inputs, for looking
+    python3 scripts/test_cache.py user-dir                             # Ghost's user:// folder
+    python3 scripts/test_cache.py strace                               # how check.sh runs strace (before its -o)
+    python3 scripts/test_cache.py --selftest                           # the control: planted changes it must see
 
-check.sh runs every gate under strace (STRACE, the calls in CALLS) and hands the trace here. A gate's
+check.sh runs every test under strace (STRACE, the calls in CALLS) and hands the trace here. A test's
 INPUTS are what its processes opened to read, stat'ed, executed or listed inside the repo or Ghost's
 user:// folder (the fetched environments live there), and the paths they looked for and did not find.
-What a gate wrote is its own, and so is what is under a folder it made, moved or removed. A record keeps a content
+What a test wrote is its own, and so is what is under a folder it made, moved or removed. A record keeps a content
 hash per file, a hash per listing, what was absent, and the meta check.sh hands in (Godot's version,
-the gate's run line, the runner's own hash). GHOST.CFG IS KEPT BY THE KEYS READ: the app rewrites it
+the test's run line, the runner's own hash). GHOST.CFG IS KEPT BY THE KEYS READ: the app rewrites it
 with any use, so each Godot process lists the keys its Settings reads (`GHOST_SETTINGS_READS`) and the
 record holds those values alone - or the whole file when a process read it without saying which. A
-gate whose record still holds is cached: a gate given the same bytes does the same thing, which the
-gates are held to (pinned seeds, no timing the machine).
+test whose record still holds is cached: a test given the same bytes does the same thing, which the
+tests are held to (pinned seeds, no timing the machine).
 
-A listing is kept as the names the gate saw (strace prints them), less the names it made or removed
+A listing is kept as the names the test saw (strace prints them), less the names it made or removed
 there itself, which the check leaves out too: a folder others write into while it runs (parallel
 probes' scenes in tests/) keeps what it read, and its own leftovers never count. A pass is kept only if nothing
-else it read changed after the gate started (a file's ctime past the start, an absent path that
+else it read changed after the test started (a file's ctime past the start, an absent path that
 appeared; for ghost.cfg, a key read whose value differs from check.sh's copy at the start): otherwise
-a file edited mid-run would be kept with bytes the gate never saw. A gate that connects off this machine is never kept. Hashes are remembered by device,
+a file edited mid-run would be kept with bytes the test never saw. A test that connects off this machine is never kept. Hashes are remembered by device,
 inode, size, mtime and ctime together, which no tool can set back.
 """
 
@@ -45,7 +45,7 @@ CALLS = ("open,openat,openat2,creat,stat,lstat,newfstatat,statx,access,faccessat
          "getdents64,connect,mkdir,mkdirat,rename,renameat,renameat2,unlink,unlinkat,rmdir,truncate,link,linkat,"
          "symlink,symlinkat")
 
-## Under the repo, what no gate's result can depend on: outputs (logs, builds, this cache) and the
+## Under the repo, what no test's result can depend on: outputs (logs, builds, this cache) and the
 ## engine's and Python's own caches, rebuilt from the sources the trace already holds.
 SKIP_IN_ROOT = ("dist/", ".git/", ".godot/editor/", ".godot/shader_cache/", ".godot/mono/")
 ## Under user://, the same: logs and the renderer's caches.
@@ -68,7 +68,7 @@ def user_dir() -> Path:
 
 
 class Scope:
-    """Which paths can be a gate's inputs."""
+    """Which paths can be a test's inputs."""
 
     def __init__(self, root: Path, user: Path):
         self.root = str(root).rstrip("/") + "/"
@@ -162,7 +162,7 @@ def _unescape(s: str) -> str:
 
 
 class Trace:
-    """What one gate's run touched, sorted into reads, writes, listings and absences (absolute paths)."""
+    """What one test's run touched, sorted into reads, writes, listings and absences (absolute paths)."""
 
     def __init__(self):
         self.read = set()
@@ -218,7 +218,7 @@ class Trace:
         if name == "getdents64":
             names = self.listed.setdefault(args[0], set())
             if "}, ...]" in line:
-                names.add("\0partial")  # an array strace cut short: what the gate saw is not known
+                names.add("\0partial")  # an array strace cut short: what the test saw is not known
             names.update(_unescape(n) for n in _NAME.findall(line))
         elif name in ("open", "openat", "openat2"):
             if any(f in line for f in WRITE_FLAGS):
@@ -268,7 +268,7 @@ class Trace:
         return t
 
     def own_names(self, folder: str) -> set:
-        """The names in [folder] the gate made, moved or removed itself."""
+        """The names in [folder] the test made, moved or removed itself."""
         return {os.path.basename(w) for w in self.written if os.path.dirname(w) == folder}
 
     def inputs(self, scope: Scope) -> dict:
@@ -277,7 +277,7 @@ class Trace:
         written = self.written
 
         def own(p: str) -> bool:
-            """Written by the gate, or under a folder it made, moved or removed: its scratch."""
+            """Written by the test, or under a folder it made, moved or removed: its scratch."""
             while p not in ("", "/"):
                 if p in written:
                     return True
@@ -376,7 +376,7 @@ class Hashes:
 
     @staticmethod
     def listing(names, own=()) -> str:
-        """A listing's state: its names, less `.`, `..`, the transient ones and the gate's [own], hashed."""
+        """A listing's state: its names, less `.`, `..`, the transient ones and the test's [own], hashed."""
         kept = sorted(n for n in names if n not in (".", "..") and n not in own and not TRANSIENT.match(n))
         return "list:" + hashlib.sha1("\n".join(kept).encode("utf-8", "surrogateescape")).hexdigest()
 
@@ -386,7 +386,7 @@ class Hashes:
 
     def state(self, path: str, kind: str, own=()) -> str:
         """What a path is now, in the record's terms: a file's hash, `dir`, a listing's hash (less the
-        gate's [own] names), `absent`."""
+        test's [own] names), `absent`."""
         try:
             st = os.stat(path)
         except OSError:
@@ -448,14 +448,14 @@ class Hashes:
 
 # -- records --------------------------------------------------------------------
 
-def read_meta(path: Path, gate: str) -> dict:
-    """The meta a gate's record must match: every `key value` line of check.sh's meta file, with
-    `how:<gate>` read as this gate's `how`."""
+def read_meta(path: Path, test: str) -> dict:
+    """The meta a test's record must match: every `key value` line of check.sh's meta file, with
+    `how:<test>` read as this test's `how`."""
     out = {}
     for line in path.read_text().splitlines():
         key, _, value = line.partition(" ")
         if key.startswith("how:"):
-            if key == f"how:{gate}":
+            if key == f"how:{test}":
                 out["how"] = value
         elif key:
             out[key] = value
@@ -464,7 +464,7 @@ def read_meta(path: Path, gate: str) -> dict:
 
 def write_record(out: Path, meta: dict, entries: dict) -> None:
     """[entries] {path: (kind, state)}; a ghost.cfg key's path is `file\\0section\\0key`, a listing's
-    `folder\\0` and the gate's own names there, each a field."""
+    `folder\\0` and the test's own names there, each a field."""
     lines = [f"m\t{k}\t{_enc(v)}" for k, v in sorted(meta.items())]
     lines += [f"{kind}\t{state}\t" + "\t".join(_enc(x) for x in p.split("\0"))
               for p, (kind, state) in sorted(entries.items())]
@@ -513,7 +513,7 @@ def why_runs(record: Path, meta: dict, hashes: Hashes, root: Path) -> str:
 def make_record(trace: Trace, scope: Scope, hashes: Hashes, start_ns: int, reads: dict = None,
                 cfg_start: Path = None):
     """(entries, '') for a pass worth keeping, or (None, why not). [reads] is what Settings said each
-    process read, [cfg_start] check.sh's copy of ghost.cfg from before the gate started."""
+    process read, [cfg_start] check.sh's copy of ghost.cfg from before the test started."""
     if trace.offsite:
         return None, f"it connected off this machine ({trace.offsite[0]})"
     entries = {}
@@ -533,7 +533,7 @@ def make_record(trace: Trace, scope: Scope, hashes: Hashes, start_ns: int, reads
                     return None, f"{CFG_NAME} [{section}] {key} changed during the run"
                 entries[f"{cfg}\0{section}\0{key}"] = ("k", state)
     if not any(p.startswith(scope.root) for p in inputs) and not any(c.startswith(scope.root) for c in entries):
-        # every gate reads at least its own script: a trace with nothing in the repo was misread
+        # every test reads at least its own script: a trace with nothing in the repo was misread
         return None, "it read nothing in the repo, so its trace cannot be trusted"
     for p, kind in inputs.items():
         if kind == "d":
@@ -578,9 +578,9 @@ def _arg(argv, name, default=None):
 def cmd_check(argv) -> int:
     folder = Path(_arg(argv, "--dir"))
     meta_path = Path(_arg(argv, "--meta"))
-    gates = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or argv[i - 1] not in ("--dir", "--meta"))]
+    tests = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or argv[i - 1] not in ("--dir", "--meta"))]
     hashes = Hashes(folder / ".hashes")
-    for g in gates:
+    for g in tests:
         why = why_runs(folder / g, read_meta(meta_path, g), hashes, ROOT)
         print(f"{g}\t{why or 'cached'}")
     hashes.save()
@@ -589,19 +589,19 @@ def cmd_check(argv) -> int:
 
 def cmd_record(argv) -> int:
     folder = Path(_arg(argv, "--dir"))
-    gate = _arg(argv, "--gate")
+    test = _arg(argv, "--test")
     trace = Trace.load(Path(_arg(argv, "--trace")))
     hashes = Hashes(folder / ".hashes")
     reads = _arg(argv, "--settings-reads")
     cfg_start = _arg(argv, "--cfg-start")
     entries, why = make_record(trace, Scope(ROOT, user_dir()), hashes, int(_arg(argv, "--start")),
                                settings_read(Path(reads)) if reads else None, Path(cfg_start) if cfg_start else None)
-    out = Path(_arg(argv, "--out", str(folder / gate)))
+    out = Path(_arg(argv, "--out", str(folder / test)))
     if entries is None:
-        print(f"gate_cache: {gate} is not kept: {why}")
+        print(f"test_cache: {test} is not kept: {why}")
         out.unlink(missing_ok=True)
         return 1
-    write_record(out, read_meta(Path(_arg(argv, "--meta")), gate), entries)
+    write_record(out, read_meta(Path(_arg(argv, "--meta")), test), entries)
     return 0
 
 
@@ -626,7 +626,7 @@ def cmd_show(argv) -> int:
 # -- the control ----------------------------------------------------------------
 
 def selftest() -> int:
-    """Plant a repo, a trace and changes in a scratch folder; every change a gate could see must make
+    """Plant a repo, a trace and changes in a scratch folder; every change a test could see must make
     it run, and nothing else may."""
     failures = []
 
@@ -792,12 +792,12 @@ def selftest() -> int:
         off.add_line('connect(7, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr("140.82.112.3")}, 16) = 0', [None])
         off.add_line('connect(8, {sa_family=AF_INET, sin_port=htons(8765), sin_addr=inet_addr("127.0.0.1")}, 16) = 0', [None])
         expect("off this machine", off.offsite, ["140.82.112.3:443"])
-        expect("an offsite gate is not kept", make_record(off, scope, Hashes(), time.time_ns())[0], None)
+        expect("an offsite test is not kept", make_record(off, scope, Hashes(), time.time_ns())[0], None)
         expect("unescape", _unescape('a\\"b\\\\c\\303\\251'), 'a"b\\cé')
 
     for f in failures:
-        print(f"gate_cache: FAIL {f}")
-    print("gate_cache: " + ("ALL OK" if not failures else f"{len(failures)} FAILED"))
+        print(f"test_cache: FAIL {f}")
+    print("test_cache: " + ("ALL OK" if not failures else f"{len(failures)} FAILED"))
     return 1 if failures else 0
 
 

@@ -1,9 +1,9 @@
-extends SceneTree
+extends "res://tests/unit_case.gd"
 
-## take_length_check - the exporter reads a take's length from the WAV itself, whatever its rate and channels ([method
+## take_length_unit - the exporter reads a take's length from the WAV itself, whatever its rate and channels ([method
 ## Exporter._wav_seconds]): the render runs as long as the take.
 ##
-##   godot --headless --path . --script res://tests/export/take_length_check.gd
+##   a unit of tests/export/export_units_check.gd (`-- --only=take_length_unit`)
 ##
 ## Fixtures are made here: mono and stereo at Piper's 22050, a stereo 44100 take with a chunk before its data, and a take
 ## still being written (data size 0). The control is a reading from the file's size past a 44-byte header as mono, which must
@@ -82,5 +82,5 @@ func _run() -> void:
 	_ok(absf(old - 2.0 * SECONDS) < 0.001, "the control: read as mono, the stereo take was twice as long (%.3f s)" % old)
 	for p in [mono, stereo, listed, writing]:
 		DirAccess.remove_absolute(String(p))
-	print("take_length_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
+	print("take_length_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)

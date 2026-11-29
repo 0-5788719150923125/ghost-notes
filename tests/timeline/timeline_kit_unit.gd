@@ -1,10 +1,10 @@
-extends SceneTree
+extends "res://tests/unit_case.gd"
 
-## timeline_kit_check - one timeline kit ([TimelineView], [Clock]; next/structure.md, step 26): Masking's
+## timeline_kit_unit - one timeline kit ([TimelineView], [Clock]; next/structure.md, step 26): Masking's
 ## marker strip and track lanes, the storyboard's strip and a stage entry's lanes share one ruler ladder,
 ## wheel, playhead and clock text.
 ##
-##   godot --headless --path . --script tests/timeline/timeline_kit_check.gd
+##   a unit of tests/timeline/timeline_units_check.gd (`-- --only=timeline_kit_unit`)
 ##
 ##   - the ruler: the step is the first of the ladder that fits the ticks asked for - finer as a view
 ##     zooms in - and the ticks are that far apart, across exactly what is in view;
@@ -83,7 +83,7 @@ func _initialize() -> void:
 	_ok(_handles_wheel("if mb.button_index == MOUSE_BUTTON_WHEEL_UP:\n\tview.pan(-0.1)")
 		and _writes_clock('return "%d:%02d" % [s / 60, s % 60]'), "the control: the scans catch a copy")
 
-	print("timeline_kit_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
+	print("timeline_kit_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
 

@@ -12,7 +12,7 @@ class_name VoiceParty
 ## loc, m}`, the game's save). A candidate is `{traits, lineage, genome}`, the voice on the
 ## line; an empty genome is its lineage's own. Drift is the freedom the line's distance buys
 ## ([method VoiceFishing._drift_free]). A field is what [method field_at] returns. Called by
-## [VoiceFishing]; tests/voice/ensemble_check.gd and voice_party_check.gd hold it.
+## [VoiceFishing]; tests/voice/ensemble_check.gd and voice_party_unit.gd hold it.
 
 # The trust region: a fresh draw is normalized relative to the pool being harmonized with (the party's
 # center; the curated default when the belt is empty). A candidate beyond the radius is pulled back

@@ -1,8 +1,8 @@
-extends SceneTree
+extends "res://tests/unit_case.gd"
 
-## voice_party_check - that the party math READS what it is handed and writes none of it.
+## voice_party_unit - that the party math READS what it is handed and writes none of it.
 ##
-## Run: godot --headless --path . --script tests/voice/voice_party_check.gd
+## Run: a unit of tests/voice/voice_units_check.gd (`-- --only=voice_party_unit`)
 ##
 ## [VoiceParty] is the fishing game's Collection and candidate as numbers, and a Collection entry is the
 ## player's save: [method VoiceFishing._persist] writes the Collection as it stands. The genome getter
@@ -33,9 +33,9 @@ func _init() -> void:
 	_check_partial_genome()
 	_check_reads_only()
 	if _fails == 0:
-		print("voice_party_check: ALL OK")
+		print("voice_party_unit: ALL OK")
 	else:
-		print("voice_party_check: %d FAILURE(S)" % _fails)
+		print("voice_party_unit: %d FAILURE(S)" % _fails)
 	quit(_fails)
 
 
