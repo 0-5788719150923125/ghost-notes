@@ -1511,6 +1511,21 @@ func _opens_black(st: SubViewport) -> void:
 		and titled.fade_at(up + DispatchScript.FADE + 0.05) == 0.0,
 		"opening in the black on a title: the title over the blurred desk, then black as it goes, then up on the clock (%.2f under the title, %.2f after)" % [
 			titled.fade_at(op - 2.0), titled.fade_at(op + DispatchFormat.BLACK_TAIL + 0.05)])
+	# ...and played, its frame draws it: the title its opening part's, standing before the black; the picture black in the black
+	# (the control that fails: a frame that never reaches its parts leaves the title unseen and the picture lit)
+	var timed := TimedFeed.new()
+	timed.opening = "title"
+	titled.feed = timed
+	timed.t = op - 2.0
+	titled.advance(null, 0.016, 1.0)
+	var opening_part := titled.part(OpeningPart) as OpeningPart
+	var named := opening_part != null and opening_part.title() != null and opening_part.title().alpha > 0.9
+	timed.t = op + DispatchFormat.BLACK_TAIL + 0.05
+	titled.advance(null, 0.016, 1.0)
+	var dark := titled.world_env != null and titled.world_env.adjustment_brightness < 0.05
+	_ok(named and dark, "...played, the desk's frame draws its opening: the title standing (%.2f) before the black, the picture black in it (%.2f)" % [
+		opening_part.title().alpha if opening_part != null and opening_part.title() != null else -1.0,
+		titled.world_env.adjustment_brightness if titled.world_env != null else -1.0])
 	var held := titled._pull(op - 0.3, op) == 0.0 and titled._pull(op + DispatchFormat.BLACK_TAIL + 0.05, op) == 1.0
 	var usual := ShowOpening.pull("title", op - 0.3, op, true) > 0.0
 	_ok(held and usual, "...its blur never lifts on the desk: held as it goes black, gone in the black (the control: a show's usual pull is lifting by then)")
@@ -2404,3 +2419,11 @@ static func _in_paper(rr: DispatchRoots, boxes: Array) -> bool:
 					if (b as AABB).grow(-0.002).has_point(q):
 						return true
 	return false
+
+
+## A show's clock a gate sets: its show time is [member t].
+class TimedFeed extends ShowFeed:
+	var t := 0.0
+
+	func show_time() -> float:
+		return t

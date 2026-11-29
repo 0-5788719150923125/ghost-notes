@@ -199,8 +199,19 @@ func set_thing(kind: String, on: bool) -> void:
 	redress.emit()
 
 
-## Thing [param kind] ([constant DeskLook.THINGS]) played by [param choice]: `{kept: name}`, a prop kept in the library (a version of
-## the desk's own, refined), or {} the desk's own drawn by its number.
+## Thing [param kind] played by [param choice] as the Dex's Choose… hands it ([MakeShelf]): "" done, else why not. A thing is taken
+## off the desk by [method set_thing], never by a choice.
+func choose(kind: String, choice: Dictionary) -> String:
+	if not DeskLook.THINGS.has(kind) or not PropMakes.ROLES.has(kind):
+		return "a desk sets out no such thing"
+	if choice.has("aside") or not PropMakes.valid_for(kind, choice):
+		return "that is not something the thing can be played by"
+	set_make(kind, choice)
+	return ""
+
+
+## Thing [param kind] ([constant DeskLook.THINGS]) played by [param choice]: `{kept: name}`, a prop kept in the library (any that
+## plays its role, [PropMakes]), or {} its role's own.
 func set_make(kind: String, choice: Dictionary) -> void:
 	if not DeskLook.THINGS.has(kind):
 		return

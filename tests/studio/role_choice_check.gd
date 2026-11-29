@@ -11,7 +11,7 @@ extends Node
 ## - A version used that lacks what the part works keeps the old choice, version and all, and says what it lacks: the studio's
 ##   camera without its lens point, the desk's terminal without its screen face ([method PropMakes.missing], which names a role's
 ##   faces as well as its needs). The control: the fitting version used again is chosen again.
-## - A desk's thing is no role: any make plays it ([method PropMakes.choose_kept] with no role).
+## - A thing played through no role: any make plays it ([method PropMakes.choose_kept] with no role).
 ## - Each section asks for its props' pictures from its library's pictures, each prop as its `prop_of` says it is (control: a key
 ##   with no prop asks for nothing); one with no pictures of its own asks for none.
 
@@ -115,11 +115,11 @@ func _dispatch() -> void:
 	fmt.free()
 
 
-## A desk's thing is no role: whatever a kept prop is, it plays it.
+## A thing played through no role: whatever a kept prop is, it plays it.
 func _desk_thing() -> void:
 	var r := PropMakes.choose_kept("", "boxy camera", {})
 	_ok(String(r["why"]).is_empty() and bool(r["changed"]) and String((r["choice"] as Dictionary).get("kept", "")) == "boxy camera",
-		"a desk's thing takes any make (%s)" % str(r))
+		"a thing played through no role takes any make (%s)" % str(r))
 	var gone := PropMakes.choose_kept("camera", "no such prop", {"kept": "boxy camera"})
 	_ok(String(gone["why"]).is_empty() and (gone["choice"] as Dictionary) == {"kept": "no such prop", "v": ""},
 		"a name the library lacks is chosen as written, to be the role's own until it is kept (%s)" % str(gone))
@@ -129,9 +129,9 @@ func _desk_thing() -> void:
 func _pictures() -> void:
 	var lib := LibraryProps.new()
 	var shelf := MakeShelf.new("mug", 3, lib, func(_c: Dictionary) -> String: return "", func() -> Dictionary: return {})
-	var recipes := DeskRecipes.new()
+	var desk_things := DeskThings.new()
 	var desk := DispatchProps.new()
-	var sections := {"the library": [lib, "kept:boxy camera"], "a part's makes": [shelf, "own"], "a desk's recipes": [recipes, "desk:mug"],
+	var sections := {"the library": [lib, "kept:boxy camera"], "a part's makes": [shelf, "own"], "a desk's things": [desk_things, "desk:mug"],
 		"the Dispatch desk's shelf": [desk, "role:mug"]}
 	for what in sections:
 		var sec: PropSection = sections[what][0]
@@ -141,7 +141,7 @@ func _pictures() -> void:
 		_ok(sec.pictures_from() != null and not p.is_empty() and asked.size() == 1 and String(asked[0][0]) == String(p["hash"])
 			and asked[0][1] == p["thing"], "%s asks for its prop's picture as its prop is (%s)" % [what, str(asked.size())])
 	_ok(DispatchProps.DeskDraws.new(desk).pictures_from() == null, "control: a section with no pictures of its own asks for none")
-	for sec in [lib, recipes, desk]:
+	for sec in [lib, desk_things, desk]:
 		(sec as Object).call("settle")
 
 

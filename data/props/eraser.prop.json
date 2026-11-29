@@ -1,0 +1,27 @@
+{
+	"line": "A block eraser, its edges worn round.",
+	"materials": {
+		"rubber": {
+			"color": "#ed9ea8",
+			"kind": "painted",
+			"polish": 0.15,
+			"wear": 0.264646023511887
+		}
+	},
+	"name": "an eraser",
+	"thing": {
+		"name": "an eraser",
+		"parts": [
+			{
+				"material": "rubber",
+				"round": 0.170570403337479,
+				"shape": "box",
+				"size": [
+					4.68361568450928,
+					1.16152989864349,
+					2.27294254302979
+				]
+			}
+		]
+	}
+}

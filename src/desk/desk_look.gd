@@ -5,17 +5,15 @@ class_name DeskLook
 ## rules and binding, the ink, the pen, the desk's top and a mat on it, the lamp, and a few things lying about.
 ##
 ## The top is built as the card table's is ([Tables]: boards with their grain and seams, stone, lacquer, leather or baize,
-## the relief raked by the lamp), a mat may lie under the pad ([constant Tables.FABRICS]), and the things on the desk are
-## made as the card table's are ([Props]), each [constant THINGS] row a desk thing's shape, its sizes and colors drawn
-## here. Every value is drawn from a range, each kind of choice from its own hash of the seed ([method _rng]), so adding a
-## choice never moves the others.
+## the relief raked by the lamp), a mat may lie under the pad ([constant Tables.FABRICS]), and each thing on the desk is its
+## role's prop, shipped in data/props ([PropMakes], [method _shipped]) and built as the card table's are ([Props]); a prop kept
+## in the library may play it instead (`makes`). Every value is drawn from a range, each kind of choice from its own hash of the
+## seed ([method _rng]), so adding a choice never moves the others.
 ##
 ## What is on the desk and its light may be chosen: handed `picks` ([method of]: the things, the mat among them, and the
-## mood), the seed only places them and draws how each looks, each from a generator of its own kind, so ticking another
-## moves nothing about how the rest look. A desk handed none draws them all.
+## mood), the seed only places them, so ticking another moves nothing about how the rest look. A desk handed none draws them all.
 ##
-## Nothing here is painted: a top's grain, a stone's veins, a mat's weave and every thing are shapes and shader patterns
-## from the numbers drawn here. The card table's one surface an agent paints (a top or a layer that is the episode's
+## Nothing here is painted: a top's grain, a stone's veins, a mat's weave and every thing are shapes and shader patterns. The card table's one surface an agent paints (a top or a layer that is the episode's
 ## painting, and the reading cloth [method Tables.sanitize] lays when it is handed no layers) is never chosen, so a desk
 ## needs no painter and no agent (proof_check holds it).
 ##
@@ -56,7 +54,7 @@ const FROM_LEFT := Vector2(215.0, 305.0)
 ## Where a candle stands: just beside the pad's left (meters from its middle), where the wide framing sees its flame and
 ## its light falls across the page from the writer's left. Nearer than a tall thing may stand ([constant TALL_LEFT]): the
 ## camera stands over the pad, so a candle there leans out of the picture, away from the page, and covers none of it. A
-## flame stands at most about 20 cm up (a taper's holder and wax, [method _thing]): the higher it burns the nearer the
+## flame stands at most about 20 cm up (a taper's holder and wax, data/props/taper.prop.json): the higher it burns the nearer the
 ## lens, and the further out of the frame.
 const CANDLE_BAND := Rect2(-0.24, -0.16, 0.08, 0.24)
 const CANDLE_WIDER := Rect2(-0.38, -0.3, 0.22, 0.48)
@@ -68,8 +66,6 @@ const CANDLE_RIGHT := Rect2(0.27, -0.12, 0.08, 0.24)
 const CANDLE_RIGHT_WIDER := Rect2(0.25, -0.3, 0.18, 0.48)
 ## How many things a desk has, by weight: none to five.
 const FILLS := [[0, 0.5], [1, 1.0], [2, 2.0], [3, 2.0], [4, 1.2], [5, 0.5]]
-## A tea light's tin, round (centimeters).
-const TEA_TIN := 1.9
 ## Where things may stand, meters from the pad's middle (x right, z toward the reader): the stretch the wide camera sees,
 ## the pad's footprint with room round it, and how far from the pad's edges a tall thing keeps on its left and its right
 ## (where the pen leans out).
@@ -117,35 +113,16 @@ const PEN_LONG := 0.155
 const PEN_APART := 0.026
 const PEN_SHIFT := 0.012
 const PEN_SWAY := 4.0
-## A dog tag ([method _dog_tag], centimeters): the plate's thickness, the steps round each lobe of its outline, the radius
-## round its V's point, how wide each of the V's two straight struts is, how wide the V's foot is against how far out it
-## stands (a share), how far round where the chain goes through the V it may lie on the plate, its chain's links (a fine
-## cable chain's 1.5 mm), the chain's length (a necklace's, 30 to 35 inches), the places along it as it is dropped (all a
-## strand's path may have, less its two ends: [constant Props.MAX_POINTS]) and how many times it may be dropped again to
-## keep off the bone, and its clasp's radius and length.
-const TAG_THICK := 0.1
-const TAG_ARC := 9
-const TAG_TIP := 0.08
-const TAG_STRUT := 0.08
-const TAG_V := 1.25
-const TAG_THROUGH := 0.42
-const TAG_LINK := 0.15
-const TAG_LONG := Vector2(76.0, 89.0)
-const TAG_DROP := 37
-const TAG_DROPS := 6
 ## A dog tag's name ([method tag_name]): the share of tags engraved; the salt of the generator that names them (a fixed
 ## number: tests/desk/letter_check.gd holds the resulting name by its digest, so the name is never written in the code),
-## the rule the same for every desk; and the engraving's letters - their size in the label's own pixels, their cap height
-## and how much of the bone's length they may take (centimeters, a share), their color, dark as a cut in polished steel,
-## and how far off the face they lie (meters).
+## the rule the same for every desk; and the engraving's letters - their size in the label's own pixels, their color, dark as
+## a cut in polished steel, and how far off the face they lie (meters). Where they go on the tag, their cap height and width
+## are its prop's (`engraving`, [method _shipped]).
 const TAG_NAMED := 0.25
 const TAG_NAME_SALT := 88283
 const ENGRAVE_PX := 64
-const ENGRAVE_CAP := 0.42
-const ENGRAVE_WIDE := 0.72
 const ENGRAVE_COLOR := Color(0.2, 0.21, 0.23)
 const ENGRAVE_LIFT := 0.0006
-const TAG_CLASP := Vector2(0.09, 0.5)
 ## What is written on the index cards ([method picks_of]'s `card_text`): on the top card of the stack, in the letter's hand
 ## and the desk's ink, as on the pad - the hand's size on a pixel of the pad's page, its lines a rule apart, smaller only
 ## as the words need ([method _write]). Nothing on the desk moves for it: the stack is the one the number drew, where it
@@ -248,8 +225,8 @@ static func of(seed: int, picks := {}) -> Dictionary:
 
 
 ## [param things] (a desk's, [method of]) each played by the prop [param makes] keeps for its kind (`{kind: {kept: name}}`, a desk
-## thing refined - [method DeskRows.set_make]): its parts and materials the kept one's, its kind, writing and engraving its own.
-## A name the library lacks is the desk's own.
+## thing refined - [method DeskRows.set_make]): its parts and materials the kept one's, its kind, writing and engraving its own -
+## the words laid out on the card it is now ([method _card_of]). A name the library lacks is the desk's own.
 static func _played(things: Array, makes: Dictionary) -> Array:
 	if makes.is_empty():
 		return things
@@ -264,6 +241,9 @@ static func _played(things: Array, makes: Dictionary) -> Array:
 				entry = entry.duplicate()
 				entry["thing"] = (safe["things"] as Array)[0]
 				entry["materials"] = safe["materials"]
+				var card: Variant = _card_of(entry["thing"])
+				if entry.get("writing") is Dictionary and card is Vector3:
+					entry["writing"] = (entry["writing"] as Dictionary).merged({"card": card}, true)
 		out.append(entry)
 	return out
 
@@ -376,14 +356,14 @@ static func _light(seed: int, mood: String) -> Dictionary:
 
 
 ## The candles a desk of [param mood] burns ([constant Surroundings.LIGHTS]): as many as it says, each a [constant THINGS]
-## candle ([method _thing]) - `{kind, thing, materials}`, made safe, as [method _things] gives.
+## candle ([method _shipped]) - `{kind, thing, materials}`, made safe, as [method _things] gives.
 static func _candles(seed: int, mood: String) -> Array:
 	var r := _rng(seed, "candles")
 	var span: Array = (Surroundings.LIGHTS[mood] as Dictionary)["candles"]
 	var out: Array = []
 	for i in r.randi_range(int(span[0]), int(span[1])):
 		var kind := String(_pick(r, [["taper", 3.0], ["pillar", 2.0], ["tealights", 1.0]]))
-		var safe := Props.sanitize(_thing(kind, _rng(seed, "candle %d" % i)), ["#888888"])
+		var safe := Props.sanitize(_shipped(kind, -1), ["#888888"])
 		if not (safe["things"] as Array).is_empty():
 			out.append({"kind": kind, "thing": (safe["things"] as Array)[0], "materials": safe["materials"]})
 	return out
@@ -457,8 +437,7 @@ static func _things(seed: int) -> Array:
 		if had.has(kind) and kind not in ["pencil", "clips"]:
 			continue
 		had[kind] = true
-		var tr := _rng(seed, "thing %d" % i)
-		var spec := _thing(kind, tr)
+		var spec := _shipped(kind, -1)
 		var safe := Props.sanitize(spec, ["#888888"])
 		if (safe["things"] as Array).is_empty():
 			continue
@@ -467,8 +446,8 @@ static func _things(seed: int) -> Array:
 
 
 ## The things chosen for the desk of [param seed] ([param kinds], [constant THINGS] keys; the mat is the top's, [method
-## _desk]): each once, in [constant THINGS]' order, the candles first as [method dress] places them, each drawn from a
-## generator of its own kind. A desk lit by candles ([constant Surroundings.LIGHTS] `leads`) and given none has a taper set down, since
+## _desk]): each once, in [constant THINGS]' order, the candles first as [method dress] places them, each its role's prop
+## ([method _shipped]). A desk lit by candles ([constant Surroundings.LIGHTS] `leads`) and given none has a taper set down, since
 ## its page would have no light of its own. The index cards carry [param card] written on them in [param hand] (`writing`,
 ## [method _write]).
 static func _chosen(seed: int, mood: String, kinds: Array, card := "", hand := "") -> Array:
@@ -486,7 +465,7 @@ static func _chosen(seed: int, mood: String, kinds: Array, card := "", hand := "
 		for kind in THINGS:
 			if not want.has(kind) or bool((THINGS[kind] as Dictionary).get("lit", false)) != burning:
 				continue
-			var spec := _thing(kind, _rng(seed, "chosen " + kind), seed, card if kind == "cards" else "")
+			var spec := _shipped(kind, seed, card if kind == "cards" else "")
 			var safe := Props.sanitize(spec, ["#888888"])
 			if not (safe["things"] as Array).is_empty():
 				var entry := {"kind": kind, "thing": (safe["things"] as Array)[0], "materials": safe["materials"],
@@ -497,244 +476,61 @@ static func _chosen(seed: int, mood: String, kinds: Array, card := "", hand := "
 	return out
 
 
-## What one of the desk's things is written as before it is built ([method made]): `{things, materials}`, a [constant THINGS] row
-## of [param kind] drawn from [param seed] - what the Props card pictures it as ([DeskProps]).
+## What one of the desk's things is written as before it is built: `{things, materials}`, its role's prop with what the desk of
+## [param seed] puts on it - what the Props card pictures it as ([DeskProps]).
 static func spec_of(kind: String, seed: int) -> Dictionary:
-	return _thing(kind, _rng(seed, "made " + kind), seed)
+	return _shipped(kind, seed)
 
 
-## One of the desk's things, built: a [constant THINGS] row of [param kind], drawn from [param seed] and made by [method
-## Props.build] (`{node, size, ...}`, meters, its base on y = 0, its front toward +z); another desk that sets out the same
-## things (the dispatch desk's mug and pencil cup) uses it too.
-static func made(kind: String, seed: int) -> Dictionary:
-	var safe := Props.sanitize(spec_of(kind, seed), ["#888888"])
-	if (safe["things"] as Array).is_empty():
-		return {}
-	return Props.build((safe["things"] as Array)[0], safe["materials"], hash([seed, "made", kind]))
-
-
-## One thing of [param kind], its sizes and colors drawn from [param r] (centimeters, as [Props] reads) - a dog tag's
-## name from the desk's [param seed] (none for -1), handed back as `engraving` ([method _engrave]); index cards with
-## [param written] on them, handed back as `writing` ({text, card: its size}, [method _write]).
-static func _thing(kind: String, r: RandomNumberGenerator, seed := -1, written := "") -> Dictionary:
-	var mats := {}
-	var parts: Array = []
-	var extra := {}
-	var wrote := {}
-	match kind:
-		"mug":
-			var rad := r.randf_range(3.7, 4.5)
-			var h := r.randf_range(8.5, 10.5)
-			var wall := 0.45
-			mats["glaze"] = {"kind": "ceramic", "color": _hex(Color.from_hsv(r.randf_range(0.08, 0.14), r.randf_range(0.0, 0.08), r.randf_range(0.88, 0.97))
-				if r.randf() < 0.4 else Color.from_hsv(r.randf(), r.randf_range(0.3, 0.7), r.randf_range(0.3, 0.85))), "polish": r.randf_range(0.55, 0.8)}
-			parts.append({"shape": "lathe", "material": "glaze", "profile": [[0, 0], [rad - 0.35, 0, 0.3], [rad, 0.5], [rad * 1.02, h, 0.2],
-				[rad * 1.02 - wall, h, 0.2], [rad - wall, 0.6], [0, 0.6]]})
-			parts.append({"shape": "tube", "material": "glaze", "radius": 0.45, "smooth": true, "path": [[rad - 0.3, h * 0.8, 0], [rad + 1.9, h * 0.76, 0],
-				[rad + 2.5, h * 0.48, 0], [rad + 1.8, h * 0.22, 0], [rad - 0.3, h * 0.2, 0]]})
-			if r.randf() < 0.7:
-				var f := h * r.randf_range(0.6, 0.85)
-				mats["drink"] = {"kind": "painted", "color": _hex(Color.from_hsv(r.randf_range(0.05, 0.08), r.randf_range(0.6, 0.85), r.randf_range(0.08, 0.3))), "polish": 0.9}
-				parts.append({"shape": "lathe", "material": "drink", "profile": [[0, f - 0.2], [rad - wall - 0.02, f - 0.2], [rad - wall - 0.02, f], [0, f]]})
-		"pencil":
-			parts.append({"parts": _pencil(r, mats, r.randf_range(8.0, 17.5)), "turn": [0, 0, 90]})
-		"pencil_cup":
-			var rad := r.randf_range(3.6, 4.4)
-			var h := r.randf_range(9.0, 11.0)
-			mats["cup"] = {"kind": _pick(r, [["metal", 1.0], ["ceramic", 1.5], ["wood", 0.8]]), "color": _hex(Color.from_hsv(r.randf(), r.randf_range(0.0, 0.5), r.randf_range(0.25, 0.85)))}
-			parts.append({"shape": "lathe", "material": "cup", "profile": [[0, 0], [rad, 0, 0.2], [rad, h, 0.15], [rad - 0.3, h, 0.15], [rad - 0.3, 0.5], [0, 0.5]]})
-			for k in r.randi_range(3, 5):
-				var a := TAU * (float(k) / 5.0 + r.randf_range(-0.06, 0.06))
-				var off := r.randf_range(0.8, 1.5)
-				var lean := r.randf_range(4.0, 8.0)
-				parts.append({"parts": _pencil(r, mats, r.randf_range(15.0, 18.0), "pencil %d" % k), "at": [cos(a) * off, 0.5, sin(a) * off],
-					"turn": [sin(a) * lean, r.randf_range(0.0, 360.0), -cos(a) * lean]})
-		"eraser":
-			mats["rubber"] = {"kind": "painted", "color": _hex(_pick(r, [[Color(0.93, 0.62, 0.66), 2.0], [Color(0.92, 0.92, 0.9), 2.0], [Color(0.5, 0.52, 0.55), 1.0], [Color(0.45, 0.6, 0.85), 0.6]])),
-				"polish": 0.15, "wear": r.randf_range(0.1, 0.4)}
-			parts.append({"shape": "box", "material": "rubber", "size": [r.randf_range(4.0, 6.0), r.randf_range(0.9, 1.3), r.randf_range(1.8, 2.4)], "round": r.randf_range(0.15, 0.35)})
-		"books":
-			var y := 0.0
-			for k in r.randi_range(1, 3):
-				var w := r.randf_range(14.0, 23.0)
-				var d := r.randf_range(19.0, 27.0)
-				var th := r.randf_range(1.5, 4.0)
-				var cover := "cover %d" % k
-				mats[cover] = {"kind": _pick(r, [["leather", 1.0], ["fabric", 1.5], ["painted", 1.0], ["paper", 0.8]]),
-					"color": _hex(Color.from_hsv(r.randf(), r.randf_range(0.2, 0.65), r.randf_range(0.12, 0.6))), "wear": r.randf_range(0.0, 0.4)}
-				mats["leaves"] = {"kind": "paper", "color": _hex(Color.from_hsv(r.randf_range(0.1, 0.14), r.randf_range(0.05, 0.2), r.randf_range(0.82, 0.95)))}
-				var book: Array = [
-					{"shape": "box", "material": cover, "size": [w, 0.25, d], "at": [0, 0, 0], "round": 0.05},
-					{"shape": "box", "material": cover, "size": [w, 0.25, d], "at": [0, th - 0.25, 0], "round": 0.05},
-					{"shape": "box", "material": cover, "size": [0.35, th, d], "at": [-w * 0.5 + 0.17, 0, 0], "round": 0.12},
-					{"shape": "box", "material": "leaves", "size": [w - 0.6, th - 0.5, d - 0.6], "at": [0.05, 0.25, 0]},
-				]
-				parts.append({"parts": book, "at": [r.randf_range(-1.5, 1.5), y, r.randf_range(-1.5, 1.5)], "turn": [0, r.randf_range(-9.0, 9.0), 0]})
-				y += th
-		"clips":
-			var coated := r.randf() < 0.35
-			mats["wire"] = {"kind": "painted" if coated else "metal", "color": _hex(Color.from_hsv(r.randf(), r.randf_range(0.5, 0.8), r.randf_range(0.5, 0.85))
-				if coated else Color(0.78, 0.78, 0.8)), "polish": 0.75}
-			for k in r.randi_range(1, 3):
-				parts.append({"parts": [{"shape": "tube", "material": "wire", "radius": 0.045, "smooth": false, "path": [[1.1, 0.05, -0.15],
-					[2.95, 0.05, -0.15, 0.19], [2.95, 0.05, 0.25, 0.19], [0.1, 0.05, 0.25, 0.34], [0.1, 0.05, -0.45, 0.34], [3.45, 0.05, -0.45, 0.44],
-					[3.45, 0.05, 0.45, 0.44], [1.6, 0.05, 0.45]]}], "at": [r.randf_range(-2.5, 2.5), 0, r.randf_range(-2.5, 2.5)], "turn": [0, r.randf_range(0.0, 360.0), 0]})
-		"cards":
-			var sticky := r.randf() < 0.45
-			mats["card"] = {"kind": "paper", "color": _hex(Color.from_hsv(r.randf(), r.randf_range(0.35, 0.6), r.randf_range(0.9, 1.0))
-				if sticky else Color.from_hsv(r.randf_range(0.1, 0.15), r.randf_range(0.0, 0.06), r.randf_range(0.93, 0.99)))}
-			var side := r.randf_range(7.3, 7.8)
-			var size := [side if sticky else 12.7, r.randf_range(0.6, 1.4) if sticky else r.randf_range(0.3, 1.0), side]
-			parts.append({"shape": "box", "material": "card", "size": size, "round": 0.03})
-			if not written.is_empty():
-				wrote = {"text": written, "card": Vector3(size[0], size[1], size[2])}
-		"ruler":
-			var steel := r.randf() < 0.4
-			mats["rule"] = {"kind": "metal" if steel else "wood", "color": "#c0c2c6" if steel else _hex(Color.from_hsv(r.randf_range(0.08, 0.12), r.randf_range(0.3, 0.5), r.randf_range(0.6, 0.85))),
-				"polish": 0.6 if steel else 0.4}
-			parts.append({"shape": "box", "material": "rule", "size": [30.5, 0.12 if steel else 0.35, 2.6 if steel else 3.2], "round": 0.04})
-		"cactus":
-			var pr := r.randf_range(2.8, 3.6)
-			var ph := r.randf_range(4.5, 6.0)
-			mats["pot"] = {"kind": "ceramic", "color": _hex(Color.from_hsv(r.randf_range(0.03, 0.07), r.randf_range(0.45, 0.65), r.randf_range(0.5, 0.7))
-				if r.randf() < 0.6 else Color.from_hsv(r.randf(), r.randf_range(0.0, 0.5), r.randf_range(0.3, 0.9))), "polish": r.randf_range(0.05, 0.6)}
-			mats["soil"] = {"kind": "painted", "color": "#2e2117", "polish": 0.05}
-			mats["green"] = {"kind": "plant", "color": _hex(Color.from_hsv(r.randf_range(0.25, 0.36), r.randf_range(0.45, 0.7), r.randf_range(0.25, 0.45))), "pattern": 0.3}
-			parts.append({"shape": "lathe", "material": "pot", "profile": [[0, 0], [pr * 0.8, 0, 0.2], [pr, ph, 0.2], [pr - 0.35, ph, 0.15], [pr * 0.8 - 0.35, 0.5], [0, 0.5]]})
-			parts.append({"shape": "lathe", "material": "soil", "profile": [[0, ph - 0.9], [pr - 0.4, ph - 0.9], [pr - 0.4, ph - 0.6], [0, ph - 0.6]]})
-			var cr := r.randf_range(1.5, 2.2)
-			var ch := r.randf_range(4.5, 8.0)
-			parts.append({"shape": "lathe", "material": "green", "smooth": true, "at": [0, ph - 0.8, 0],
-				"profile": [[0, 0], [cr * 0.85, 0], [cr, ch * 0.35], [cr * 0.9, ch * 0.75], [cr * 0.5, ch * 0.95], [0, ch]],
-				"ornament": {"kind": "flutes", "count": r.randi_range(8, 14), "depth": 0.6}})
-		"taper":
-			var h := r.randf_range(6.0, 10.0)
-			var hold := String(_pick(r, [["brass", 2.0], ["pewter", 1.2], ["clay", 1.0], ["wood", 0.8]]))
-			mats["holder"] = {"kind": "metal" if hold in ["brass", "pewter"] else ("wood" if hold == "wood" else "ceramic"),
-				"color": {"brass": "#b08d4a", "pewter": "#8e9094", "clay": _hex(Color.from_hsv(r.randf(), r.randf_range(0.1, 0.5), r.randf_range(0.3, 0.85))),
-					"wood": _hex(Color.from_hsv(r.randf_range(0.06, 0.1), r.randf_range(0.4, 0.6), r.randf_range(0.25, 0.5)))}[hold],
-				"polish": r.randf_range(0.4, 0.8)}
-			var foot := r.randf_range(3.8, 5.0)
-			parts.append({"shape": "lathe", "material": "holder", "smooth": true, "profile": [[0, 0], [foot, 0, 0], [foot, 0.6, 0.3],
-				[foot * 0.45, 1.6], [0.8, 2.6], [0.75, h - 2.4], [1.9, h - 1.3], [2.1, h, 0], [1.25, h, 0], [1.25, h - 1.1, 0], [0, h - 1.1]]})
-			mats["wax"] = _wax(r)
-			var wax_h := r.randf_range(10.0, 15.0) * r.randf_range(0.45, 1.0)
-			parts.append({"shape": "lathe", "material": "wax", "at": [0, h - 1.1, 0], "profile": [[0, 0], [1.1, 0], [1.05, wax_h], [0, wax_h]],
-				"wick": true, "drips": r.randf_range(0.0, 0.6)})
-		"pillar":
-			var rad := r.randf_range(3.0, 4.8)
-			var h := r.randf_range(6.0, 14.0)
-			mats["wax"] = _wax(r)
-			mats["dish"] = {"kind": String(_pick(r, [["ceramic", 2.0], ["metal", 1.0]])),
-				"color": _hex(Color.from_hsv(r.randf(), r.randf_range(0.0, 0.4), r.randf_range(0.3, 0.9))), "polish": r.randf_range(0.4, 0.8)}
-			var dr := rad + r.randf_range(1.0, 2.5)
-			parts.append({"shape": "lathe", "material": "dish", "profile": [[0, 0], [dr * 0.8, 0, 0.2], [dr, 0.9, 0.2], [dr - 0.3, 0.9, 0.1], [dr * 0.8 - 0.3, 0.4], [0, 0.4]]})
-			var pillar := {"shape": "lathe", "material": "wax", "at": [0, 0.4, 0], "profile": [[0, 0], [rad, 0, 0.3], [rad, h, 0.4], [0, h]],
-				"drips": r.randf_range(0.0, 0.5)}
-			if rad > 4.2 and r.randf() < 0.5:
-				pillar["wicks"] = r.randi_range(2, 3)
-			else:
-				pillar["wick"] = true
-			parts.append(pillar)
-		"tealights":
-			mats["saucer"] = {"kind": String(_pick(r, [["ceramic", 2.0], ["metal", 1.0]])),
-				"color": _hex(Color.from_hsv(r.randf(), r.randf_range(0.0, 0.4), r.randf_range(0.4, 0.95))), "polish": r.randf_range(0.5, 0.85)}
-			mats["tin"] = {"kind": "metal", "color": "#c4c6ca", "polish": 0.7}
-			mats["wax"] = _wax(r)
-			var n := r.randi_range(2, 3)
-			var sr := 3.8 if n == 2 else 4.6
-			parts.append({"shape": "lathe", "material": "saucer", "smooth": true, "profile": [[0, 0], [sr + 0.6, 0, 0], [sr + 1.6, 0.9],
-				[sr + 1.4, 1.0], [sr + 0.4, 0.4], [0, 0.4]]})
-			var a0 := r.randf_range(0.0, TAU)
-			# the tins apart: far enough out that no two of them meet
-			var out := maxf(sr - 2.0, (TEA_TIN + 0.12) / sin(PI / float(n)))
-			for k in n:
-				var a := a0 + TAU * float(k) / float(n)
-				var at := [cos(a) * out, 0.4, sin(a) * out]
-				parts.append({"shape": "lathe", "material": "tin", "at": at, "profile": [[0, 0], [TEA_TIN, 0], [TEA_TIN, 1.6], [TEA_TIN - 0.15, 1.6],
-					[TEA_TIN - 0.15, 0.15], [0, 0.15]]})
-				parts.append({"shape": "lathe", "material": "wax", "at": [at[0], 0.55, at[2]], "profile": [[0, 0], [1.74, 0], [1.74, 1.0], [0, 1.0]], "wick": true})
-		"dog_tag":
-			parts = _dog_tag(r, mats, seed, extra)
-	var out := {"things": [{"name": String((THINGS[kind] as Dictionary)["label"]), "parts": parts}], "materials": mats}
-	if not extra.is_empty():
-		out["engraving"] = extra
-	if not wrote.is_empty():
-		out["writing"] = wrote
+## Thing [param kind]'s own make: its role's prop shipped in data/props ([constant PropMakes.ROLES] `own`), `{things, materials}` -
+## with the index cards' [param written] words on them (`writing`) and a dog tag's name, drawn from the desk's [param seed], engraved
+## where its prop says (`engraving`, [method tag_name]; never a name kept in the prop).
+static func _shipped(kind: String, seed: int, written := "") -> Dictionary:
+	var o := PropMakes.own_of(kind)
+	if o.is_empty():
+		return {"things": [], "materials": {}}
+	var out := {"things": [o["thing"]], "materials": o["materials"]}
+	var card: Variant = _card_of(o["thing"])
+	if kind == "cards" and not written.is_empty() and card is Vector3:
+		out["writing"] = {"text": written, "card": card}
+	var name := tag_name(seed) if kind == "dog_tag" and seed >= 0 else ""
+	if not name.is_empty():
+		var e := _engraving_of(kind)
+		if not e.is_empty():
+			var at: Array = e["at"]
+			out["engraving"] = {"text": name.to_upper(), "at": Vector3(float(at[0]), float(at[1]), float(at[2])), "cap": float(e["cap"]),
+				"wide": float(e["wide"])}
 	return out
 
 
-## A candle's wax: ivory or white mostly, now and then a color.
-static func _wax(r: RandomNumberGenerator) -> Dictionary:
-	var c: Color = _pick(r, [[Color.from_hsv(r.randf_range(0.1, 0.14), r.randf_range(0.08, 0.2), r.randf_range(0.9, 0.97)), 4.0],
-		[Color(0.96, 0.95, 0.92), 2.0], [Color.from_hsv(r.randf(), r.randf_range(0.4, 0.7), r.randf_range(0.4, 0.8)), 1.0]])
-	return {"kind": "wax", "color": _hex(c), "clarity": r.randf_range(0.4, 0.7)}
+## The card words are written on in [param thing] (as written or made safe): its first part's box, centimeters, about its
+## middle - null where its first part is no box.
+static func _card_of(thing: Dictionary) -> Variant:
+	var parts: Array = thing.get("parts", [])
+	if parts.is_empty() or not (parts[0] is Dictionary) or String((parts[0] as Dictionary).get("shape", "")) != "box":
+		return null
+	var size: Variant = (parts[0] as Dictionary).get("size")
+	if size is Vector3:
+		return size
+	if size is Array and (size as Array).size() == 3:
+		return Vector3(float(size[0]), float(size[1]), float(size[2]))
+	return null
 
 
-## A dog tag cut as a dog's bone: a flat plate of polished steel ([method _bone]) with a V cast in it at the middle of its
-## long edge (an upside-down V as the tag hangs, two straight struts open between them) and a fine link chain through it,
-## a necklace long enough to hang to the middle of the chest, dropped beside the bone ([method _dropped]), its clasp
-## somewhere along it. One tag in four has a name engraved on it ([method tag_name], handed back in [param engraving]). The
-## parts are laid about their middle, so the thing stands where it is placed ([method _pack] keeps its rectangle). Its
-## materials go into [param mats].
-static func _dog_tag(r: RandomNumberGenerator, mats: Dictionary, seed := -1, engraving := {}) -> Array:
-	# polished: a near mirror, the metal's grain gone from it (prop.gdshader); less polished, a nearby flame's light
-	# spreads across its whole face and blooms it white
-	mats["tag"] = {"kind": "metal", "color": "#d2d4d7", "polish": r.randf_range(0.9, 0.97), "wear": 0.0}
-	mats["chain"] = {"kind": "metal", "color": "#cdcfd2", "polish": 0.85}
-	var bone := _bone(r)
-	var tip: Vector2 = bone["hole"]
-	# the chain, dropped ([method _dropped]): out of the V and back to it, a necklace long - and dropped again while the
-	# curve it lies along (smoothed between its places) crosses the bone, which it would cut through
-	var outline := PackedVector2Array()
-	for q in bone["outline"]:
-		outline.append(Vector2(float(q[0]), float(q[1])))
-	var long := r.randf_range(TAG_LONG.x, TAG_LONG.y)
-	var path: Array = []
-	var least := INF
-	for _drop in TAG_DROPS:
-		var tried := _dropped(r, tip, long, outline)
-		var over := float(_over(tried, outline, tip))
-		if over < least:
-			least = over
-			path = tried
-		if over == 0.0:
-			break
-	var chain := {"shape": "strand", "material": "chain", "kind": "chain", "thickness": TAG_LINK, "lay": "path", "path": path, "loose": 0.0}
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for q in (bone["outline"] as Array) + path:
-		lo = lo.min(Vector2(float(q[0]), float(q[1])))
-		hi = hi.max(Vector2(float(q[0]), float(q[1])))
-	# (the plate in two halves along its axis, each half of the V's opening a notch in it: an extrude has no holes)
-	var c := (lo + hi) * 0.5
-	var at := [-c.x, 0.0, -c.y]
-	var parts: Array = [
-		{"shape": "extrude", "material": "tag", "points": bone["right"], "height": TAG_THICK, "at": at},
-		{"shape": "extrude", "material": "tag", "points": bone["left"], "height": TAG_THICK, "at": at},
-		chain.merged({"at": at}),
-	]
-	var name := tag_name(seed) if seed >= 0 else ""
-	if not name.is_empty():
-		engraving.merge({"text": name.to_upper(), "at": Vector3(-c.x, TAG_THICK, -c.y), "cap": ENGRAVE_CAP,
-			"wide": float(bone["length"]) * ENGRAVE_WIDE})
-	# The clasp, where the chain lies on the desk nearest a seeded place along it, as the chain lies ([method
-	# Props.strand_line])
-	var laid := Props.sanitize({"things": [{"name": "chain", "parts": [chain]}], "materials": {"chain": mats["chain"]}}, ["#888888"])
-	if not (laid["things"] as Array).is_empty():
-		var line := Props.strand_line((laid["things"][0]["parts"] as Array)[0], RandomNumberGenerator.new())
-		var rest := TAG_LINK * 0.005 + 1e-5
-		var aim := floori(line.size() * r.randf_range(0.25, 0.75))
-		var best := -1
-		for i in line.size():
-			if line[i].y <= rest and (best < 0 or absi(i - aim) < absi(best - aim)):
-				best = i
-		if best > 0 and best < line.size() - 1:
-			var tan := (line[best + 1] - line[best - 1]).normalized() * TAG_CLASP.y * 0.005
-			var p0 := (line[best] - tan) * 100.0
-			var p1 := (line[best] + tan) * 100.0
-			parts.append({"shape": "tube", "material": "chain", "radius": TAG_CLASP.x, "path": [[p0.x, p0.y, p0.z], [p1.x, p1.y, p1.z]], "at": at})
-	return parts
+static var _engravings := {}
+static var _engravings_lock := Mutex.new()
+
+
+## Where a name goes on thing [param kind]'s shipped prop (its file's `engraving`: `{at, cap, wide}`), {} where it takes none; read once.
+static func _engraving_of(kind: String) -> Dictionary:
+	_engravings_lock.lock()
+	if not _engravings.has(kind):
+		var path := String((PropMakes.ROLES.get(kind, {}) as Dictionary).get("own", ""))
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if not path.is_empty() and FileAccess.file_exists(path) else null
+		_engravings[kind] = (d as Dictionary).get("engraving", {}) if d is Dictionary and (d as Dictionary).get("engraving") is Dictionary else {}
+	var e: Dictionary = _engravings[kind]
+	_engravings_lock.unlock()
+	return e
 
 
 ## The name on the dog tag of the desk of [param seed], or "" for none (three tags in four): a made-up name of two or three
@@ -775,7 +571,7 @@ static func _engrave(node: Node3D, e: Dictionary) -> void:
 	node.add_child(label)
 
 
-## Words written on the top index card ([param w], `{text, card, hand}` - the card's size in centimeters, as [method _thing]
+## Words written on the top index card ([param w], `{text, card, hand}` - the card's size in centimeters, as its prop
 ## builds it about its middle): in the letter's hand ([constant NotebookLayout.HANDS]' font) and [param ink], from the
 ## card's top left inside [constant CARD_MARGIN], turned a hair off square ([constant CARD_TILT], from [param r]). As the
 ## pad is written: the hand's size ([method Handwriting.size_px]) on a pixel of the pad's page ([constant DeskScript.PH] to
@@ -850,188 +646,6 @@ static func _card_font(hand: String) -> Font:
 		f.generate_mipmaps = true
 		_card_fonts[key] = f
 	return _card_fonts[key]
-
-
-## A chain as it was dropped: a path [[x, z], ...] (centimeters) out of the ring at [param tip] and back to it, [param
-## long] along. A walk: its heading turns as it goes, smoothly or in kinks, by drawn amounts the seed makes gentle or wild,
-## and is drawn toward a heap's middle the further it strays (the heap drawn dense to loose); now and then a run of it is
-## pulled out nearly straight first, and its last stretch heads back to the ring. It turns away from the bone ([param
-## bone], grown) rather than cross it (the curve between two places too); what gap is left to the ring is spread back
-## along it, and it is drawn again until it is as long as it should be ([constant TAG_DROP] places).
-static func _dropped(r: RandomNumberGenerator, tip: Vector2, long: float, bone: PackedVector2Array) -> Array:
-	var steps := TAG_DROP
-	var heap := r.randf_range(0.9, 2.2)
-	var wander := r.randf_range(0.45, 1.3)
-	var kinks := r.randf_range(0.0, 0.3)
-	var pull := r.randf_range(0.35, 0.7)
-	var run := r.randi_range(2, 4) if r.randf() < 0.25 else 0
-	var home := r.randi_range(4, 7)
-	var away := -PI * 0.5 + r.randf_range(-0.7, 0.7)
-	var turns := PackedFloat32Array()
-	for k in steps:
-		var hard := r.randf() < kinks
-		turns.append(r.randf_range(-1.0, 1.0) * (2.4 if hard else wander))
-	var clear: PackedVector2Array = Geometry2D.offset_polygon(bone, 0.3)[0]
-	var middle := Vector2.ZERO
-	for q in bone:
-		middle += q
-	middle /= float(bone.size())
-	var step := long / float(steps)
-	var out: Array = []
-	for _fit in 4:
-		var pts: Array = [tip]
-		var a := away
-		var curl := 0.0
-		var p := tip
-		# the heap's middle a pile's reach and a step off the bone, so it lies beside it rather than round it
-		var mid := tip + Vector2(cos(away), sin(away)) * (step * float(run) * 0.9 + heap + step + 0.3)
-		for k in steps:
-			curl = lerpf(curl, turns[k], 0.6)
-			a += curl * (0.12 if k < run else 1.0)
-			if k >= steps - home:
-				a = lerp_angle(a, (tip - p).angle(), 0.6)
-			elif k >= run:
-				var to := mid - p
-				a = lerp_angle(a, to.angle(), clampf(to.length() / heap, 0.0, 1.5) * pull * 0.5)
-			# Away from the bone: turned off it, toward the side it came from, until the step and the curve to it are clear
-			var next := p + Vector2(cos(a), sin(a)) * step
-			var side := 1.0 if (p - middle).cross(next - p) > 0.0 else -1.0
-			for _turn in 10:
-				if k >= steps - 1 or not (Geometry2D.is_point_in_polygon(next, clear) or Geometry2D.is_point_in_polygon((p + next) * 0.5, clear)):
-					break
-				a += 0.45 * side
-				next = p + Vector2(cos(a), sin(a)) * step
-			p = next
-			pts.append(p)
-		var gap: Vector2 = (pts[pts.size() - 1] as Vector2) - tip
-		for k in pts.size():
-			pts[k] = (pts[k] as Vector2) - gap * float(k) / float(pts.size() - 1)
-		for k in range(2, pts.size() - 2):
-			var q: Vector2 = pts[k]
-			var tries := 0
-			while Geometry2D.is_point_in_polygon(q, clear) and tries < 40:
-				q += (q - middle).normalized() * 0.15
-				tries += 1
-			pts[k] = q
-		var got := 0.0
-		for k in pts.size() - 1:
-			got += (pts[k] as Vector2).distance_to(pts[k + 1])
-		step *= long / maxf(got, 1.0)
-		out = []
-		for k in pts.size():
-			var q: Vector2 = pts[k]
-			out.append([q.x + (0.06 if k == 0 else (-0.06 if k == pts.size() - 1 else 0.0)), q.y])
-	return out
-
-
-## How much of a chain laid along [param path] ([method _dropped]) lies over [param outline]: its curve's points on it, as
-## Props lays it ([method Props.strand_line]) - but for where it goes through the V ([param hole]) and over its point.
-static func _over(path: Array, outline: PackedVector2Array, hole := Vector2.INF) -> int:
-	var laid := Props.sanitize({"things": [{"name": "chain", "parts": [{"shape": "strand", "material": "m", "kind": "chain",
-		"thickness": TAG_LINK, "lay": "path", "path": path, "loose": 0.0}]}], "materials": {"m": {"kind": "metal", "color": "#888888"}}}, ["#888888"])
-	if (laid["things"] as Array).is_empty():
-		return 0
-	var n := 0
-	for q in Props.strand_line((laid["things"][0]["parts"] as Array)[0], RandomNumberGenerator.new()):
-		var at := Vector2(q.x, q.z) * 100.0
-		n += int(Geometry2D.is_point_in_polygon(at, outline) and at.distance_to(hole) > TAG_THROUGH)
-	return n
-
-
-## A bone's outline (centimeters, its long way along x, its middle at the origin): two round lobes at each end, the bar
-## between them, and out of the middle of one long edge (z < 0) a V cast with it, its point no further out than the knobs.
-## The V is open, not a hole: two straight struts, the triangle between them and the bar open through the plate, its foot
-## on the bar's edge, and the chain through it. `outline` [[x, z], ...] round it all; `right` and `left` the plate cut in
-## two along its axis, each half of the opening a notch in it (an extrude has no holes, [method Props._extrude_face]);
-## `hole` where the chain goes through, in the opening by its point; `bar` half the bar's width, `length`.
-static func _bone(r: RandomNumberGenerator) -> Dictionary:
-	var length := r.randf_range(3.6, 4.4)
-	var wide := length * r.randf_range(0.5, 0.56)        # across an end's two lobes
-	var lobe := wide * 0.28
-	var off := wide * 0.5 - lobe                         # a lobe's middle off the long axis
-	var bar := wide * r.randf_range(0.32, 0.36)           # half the bar's width: near three quarters of an end's
-	var cx := length * 0.5 - lobe
-	# the upper right lobe, from the cleft between the right end's lobes round over its end to the bar's edge
-	var a0 := -asin(off / lobe)
-	var a1 := PI + asin(clampf((off - bar) / lobe, -1.0, 1.0))
-	var arc: Array = []
-	for i in TAG_ARC + 1:
-		var a := lerpf(a0, a1, float(i) / float(TAG_ARC))
-		arc.append(Vector2(cx, off) + Vector2(cos(a), sin(a)) * lobe)
-	var ul: Array = []
-	var ll: Array = []
-	var lr: Array = []
-	for q in arc:
-		ul.push_front(Vector2(-(q as Vector2).x, (q as Vector2).y))
-		ll.append(-(q as Vector2))
-		lr.push_front(Vector2((q as Vector2).x, -(q as Vector2).y))
-	# The V: from the bar's edge out to the knobs' reach, its sides straight to its point, a little round
-	var reach := wide * 0.5
-	var mid := Vector2(0.0, -reach + TAG_TIP)
-	var foot := Vector2(maxf((reach - bar) * TAG_V, TAG_TIP * 1.6), -bar)
-	var d := foot - mid
-	var side := d.angle() - acos(clampf(TAG_TIP / d.length(), -1.0, 1.0))
-	var point: Array = []                                # the right side's round, from its foot's tangent to the very point
-	var steps := maxi(1, ceili(absf(side + PI * 0.5) / 0.35))
-	for k in steps + 1:
-		var a := lerpf(side, -PI * 0.5, float(k) / float(steps))
-		point.append(mid + Vector2(cos(a), sin(a)) * TAG_TIP)
-	# Its opening: each strut's inner edge its outer one moved in a strut's width, down to the bar's edge
-	var out := Vector2(cos(side), sin(side))             # the way the right strut's outer edge faces
-	var inner := foot.dot(out) - TAG_STRUT
-	var apex := Vector2(0.0, inner / out.y)
-	var base := Vector2((inner + bar * out.y) / out.x, -bar)
-	# The right half: down the axis from the bar's top edge... round the right lobes, along the bar's lower edge to the V,
-	# out to its point, back along the axis to the opening's apex, down its right side to the bar and along it home
-	var right: Array = [Vector2(0.0, bar)]
-	for k in range(arc.size() - 1, -1, -1):
-		right.append(arc[k])
-	for k in range(lr.size() - 2, -1, -1):
-		right.append(lr[k])
-	right.append(foot)
-	right += point
-	right += [apex, base, Vector2(0.0, -bar)]
-	var left: Array = []
-	for q in right:
-		left.push_front(Vector2(-(q as Vector2).x, (q as Vector2).y))
-	var whole: Array = arc + ul + ll.slice(1) + [Vector2(-foot.x, foot.y)]
-	for k in point.size():
-		whole.append(Vector2(-(point[k] as Vector2).x, (point[k] as Vector2).y))
-	for k in range(point.size() - 2, -1, -1):
-		whole.append(point[k])
-	whole.append(foot)
-	whole += lr.slice(0, lr.size() - 1)
-	var outline: Array = []
-	for q in whole:
-		outline.append([(q as Vector2).x, (q as Vector2).y])
-	var halves := {}
-	for h in [["right", right], ["left", left]]:
-		var pts: Array = []
-		for q in h[1]:
-			pts.append([(q as Vector2).x, (q as Vector2).y])
-		halves[h[0]] = pts
-	return {"outline": outline, "right": halves["right"], "left": halves["left"], "hole": apex.lerp(Vector2(0.0, -bar), 0.4),
-		"bar": bar, "length": length}
-
-
-## A pencil standing on its eraser's end, [param length] long: a painted hexagonal body, its sharpened
-## wood and lead, a metal band and the eraser. Its materials go into [param mats], named after [param name].
-static func _pencil(r: RandomNumberGenerator, mats: Dictionary, length: float, name := "pencil") -> Array:
-	var paint := name + " paint"
-	mats[paint] = {"kind": "painted", "color": _hex(Color.from_hsv(r.randf_range(0.12, 0.15), r.randf_range(0.7, 0.9), r.randf_range(0.85, 0.95))
-		if r.randf() < 0.5 else Color.from_hsv(r.randf(), r.randf_range(0.3, 0.8), r.randf_range(0.15, 0.7))), "polish": 0.6}
-	mats["cedar"] = {"kind": "wood", "color": "#d8b48a", "color2": "#b88c5e", "pattern": 0.3}
-	mats["lead"] = {"kind": "painted", "color": "#2b2b2e", "polish": 0.5}
-	mats["band"] = {"kind": "metal", "color": "#c8b070" if r.randf() < 0.6 else "#b8babd", "polish": 0.6}
-	mats["rubber"] = {"kind": "painted", "color": "#e39aa0", "polish": 0.15}
-	var body := length - 1.8
-	return [
-		{"shape": "lathe", "material": "rubber", "profile": [[0, 0], [0.34, 0, 0.15], [0.34, 0.7], [0, 0.7]]},
-		{"shape": "lathe", "material": "band", "profile": [[0, 0.6], [0.38, 0.6], [0.38, 1.5], [0, 1.5]], "ornament": {"kind": "bands", "count": 3, "depth": 0.3}},
-		{"shape": "lathe", "material": paint, "sides": 6, "profile": [[0, 1.5], [0.37, 1.5], [0.37, body], [0, body]]},
-		{"shape": "lathe", "material": "cedar", "profile": [[0, body], [0.34, body], [0.1, length - 0.3], [0, length - 0.3]]},
-		{"shape": "lathe", "material": "lead", "profile": [[0, length - 0.32], [0.1, length - 0.32], [0, length]]},
-	]
 
 
 ## The desk, dressed: the top and what lies on it ([method Tables.build]) and every thing standing where [method _placed]

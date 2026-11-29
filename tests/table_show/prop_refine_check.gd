@@ -29,7 +29,9 @@ extends Node
 ## - What uses it follows: a table's thing takes the version used, where it stands and why kept (the control: the same version again
 ##   writes nothing); a Dispatch desk's part refined is played by the prop kept from it, its terminal too, and a version used that
 ##   has lost its screen is said to (the desk's own plays it); a Letter desk's thing refined is played by the version used, and its
-##   Desk's own puts the number's back (the control).
+##   Desk's own puts its role's own prop back (the control); its Choose… offers its own and the props kept, Use playing one (the
+##   control: the mat, no role, offers none), never a draft; every thing a desk sets out is handed to its picture as written and
+##   builds (the control: as the desk built it, made safe once already, some come back empty).
 
 const ROOT := "user://prop_refine_check"
 const CUP := {"name": "cup", "parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "clay"}]}
@@ -449,9 +451,37 @@ func _scenes() -> void:
 	_ok(String((on_desk.get("materials", {}) as Dictionary).values()[0]["color"]) == "#2244aa" and String(on_desk.get("kind", "")) == "cards"
 		and String((on_desk.get("writing", {}) as Dictionary).get("text", "")) == "Send letters to:",
 		"the desk draws it as the version used, the words on its cards its own (%s)" % str(on_desk.get("writing", {})))
-	_ok(dsec.act("cards", "own").is_empty() and rows.desk_makes().is_empty()
-		and ThingLibrary.hash_of(_desk_thing(rows, "cards")["thing"], _desk_thing(rows, "cards")["materials"]) == String(own["hash"]),
-		"the control: Desk's own puts back the one the number draws")
+	var shipped_color := String((PropMakes.own_of("cards")["materials"] as Dictionary).values()[0]["color"])
+	_ok(dsec.act("cards", "own").is_empty() and rows.desk_makes().is_empty() and String(dsec.prop_of("cards").get("hash", "")) == String(own["hash"])
+		and String((_desk_thing(rows, "cards").get("materials", {}) as Dictionary).values()[0]["color"]).to_lower() == shipped_color.to_lower(),
+		"the control: Desk's own puts back its role's own prop")
+	# every thing a desk sets out is pictured: handed to its picture as written, it is made safe and built - the control, the thing
+	# as the desk built it, made safe once already, comes back empty for some
+	var all_rows := DeskRows.new()
+	all_rows.apply({"seed": 7, "things": DeskLook.THINGS.keys().filter(func(k: String) -> bool: return PropMakes.ROLES.has(k))})
+	var all_sec := all_rows.props()
+	var pictured := 0
+	var offered := 0
+	for r in all_sec.rows():
+		var p: Dictionary = all_sec.prop_of(String(r["key"]))
+		offered += 1
+		pictured += int(not p.is_empty() and not (Props.sanitize({"things": [p["thing"]], "materials": p["materials"]}, [])["things"] as Array).is_empty())
+	var built_empty := 0
+	for built in DeskLook.of(7, DeskLook.picks_of(all_rows.picks()))["things"]:
+		built_empty += int((Props.sanitize({"things": [(built as Dictionary)["thing"]], "materials": (built as Dictionary)["materials"]}, [])["things"] as Array).is_empty())
+	_ok(offered >= 13 and pictured == offered and built_empty > 0,
+		"every thing a desk sets out is handed to its picture as written and builds (%d of %d) - the control, as the desk built it, %d come back empty"
+		% [pictured, offered, built_empty])
+	all_sec.settle()
+	all_rows.free()
+	# a desk thing is a role: Choose… offers its own and any prop kept, and Use plays the one picked
+	var pick := dsec.choices("pencil")
+	var keys: Array = pick.offers().map(func(o: Dictionary) -> String: return String(o["key"])) if pick != null else []
+	var kept_keys := keys.filter(func(k: String) -> bool: return k.begins_with("kept:"))
+	var other := String(kept_keys[0]) if not kept_keys.is_empty() else ""
+	_ok(pick is MakeShelf and keys.has("own") and not other.is_empty() and not keys.has("kept:" + ck) and pick.add(other).is_empty()
+		and rows.desk_makes().get("pencil") == PropMakes.chosen({"kept": other.substr(5)}) and dsec.choices("mat") == null,
+		"a desk's thing's Choose… offers its own and the props kept, never a draft, Use playing one (the control: the mat, no role, has none) (%s)" % str(keys))
 	dsec.settle()
 	rows.free()
 	ed.free()

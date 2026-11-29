@@ -784,14 +784,15 @@ static func _part_of(pts: PackedVector3Array) -> Dictionary:
 
 
 ## [param node] stands on the desk as thing [param k]: it, the box its meshes fill, its parts ([method _parts_of]; one part
-## where [param whole]) and each mesh's box kept ([member things], [member bodies]).
+## where [param whole]) and each mesh's box kept ([member things], [member bodies]) - boxed in its own frame and placed where it
+## stands, as [method _pack] weighs it ([method _shape], [method _blocks_at]), so how it is turned never changes what it hides.
 func _body(k: String, node: Node3D, whole := false) -> void:
 	things[k] = node
 	bodies[k] = bounds(node)
 	_parts[k] = _parts_of(node, whole)
-	var blocks: Array = []
-	_mesh_boxes(node, bounds_xf(node), blocks)
-	_blocks[k] = blocks
+	var own: Array = []
+	_mesh_boxes(node, Transform3D.IDENTITY, own)
+	_blocks[k] = _blocks_at({"boxes": own}, bounds_xf(node))
 
 
 ## Where a phone laid open lies (x, z): the whole of the first [constant HELD_SLOTS] laid open as they lie - the base and

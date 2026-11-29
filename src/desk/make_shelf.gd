@@ -1,13 +1,13 @@
 extends PropSection
 class_name MakeShelf
 
-## MakeShelf - the makes that may play one role on the Dex ([PropMakes]): the role's own (its recipe drawn from many numbers, or the
-## prop it is shipped as), and every prop kept or seen ([LibraryProps]) that has the faces the scene shows something on, the Dex first
+## MakeShelf - the makes that may play one role on the Dex ([PropMakes]): the role's own (the prop it is shipped as), and every prop
+## kept or seen ([LibraryProps]) that has the faces the scene shows something on, the Dex first
 ## filtered by the role's words. Use hands the one picked to the scene, which keeps the choice; a seen prop is held as a draft first,
 ## so the choice can name it - kept only by a person's Keep in the 3D view. The one chosen now says so.
 
 const SHELVES := [
-	{"key": "drawn", "label": "Its own", "tip": "The part's own make: its recipe drawn from many numbers, or the one the scene comes with."},
+	{"key": "drawn", "label": "Its own", "tip": "The part's own make: the one the scene comes with."},
 	{"key": "kept_makes", "label": "Kept props", "tip": "The props in your library: any can play the part, made the size it wants."},
 	{"key": "seen_makes", "label": "Seen props", "tip": "Every prop a set dresser has made: any can play the part. Keep one in its 3D view to have it in your library."},
 ]
@@ -110,7 +110,7 @@ func add(key: String) -> String:
 
 
 func prop_of(key: String) -> Dictionary:
-	if key == "own" or key.begins_with("draw:"):
+	if key == "own":
 		var d := _draw(key)
 		if (d[1] as Dictionary).is_empty():
 			return {}
@@ -133,10 +133,8 @@ func pictures_from() -> Object:
 	return library.pictures
 
 
-## The choice offer [param key] stands for: the scene's own, a draw of the role's recipe, or a kept prop.
+## The choice offer [param key] stands for: the scene's own or a kept prop.
 func choice_of(key: String) -> Dictionary:
-	if key.begins_with("draw:"):
-		return {"recipe": String((PropMakes.ROLES.get(role, {}) as Dictionary).get("recipe", role)), "seed": int(key.substr(5))}
 	if key.begins_with("kept:"):
 		return {"kept": key.substr(5)}
 	return {}
@@ -146,18 +144,12 @@ func choice_of(key: String) -> Dictionary:
 static func key_of(choice: Dictionary) -> String:
 	if choice.has("kept"):
 		return "kept:" + String(choice["kept"])
-	if choice.has("recipe"):
-		return "draw:%d" % int(choice.get("seed", 0))
 	return "own"
 
 
 func _draw_keys() -> Array:
 	# (a role whose makes are all designed has no own to offer)
-	var out: Array = [] if bool((PropMakes.ROLES.get(role, {}) as Dictionary).get("designed", false)) and PropMakes.own_of(role).is_empty() else ["own"]
-	if PropMakes.drawn(role):
-		for n in PropMakes.DRAWS:
-			out.append("draw:%d" % (n + 1))
-	return out
+	return [] if bool((PropMakes.ROLES.get(role, {}) as Dictionary).get("designed", false)) and PropMakes.own_of(role).is_empty() else ["own"]
 
 
 ## Draw [param key] as written, worked out once: `[hash, thing, materials]`.

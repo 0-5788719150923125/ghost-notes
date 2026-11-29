@@ -806,6 +806,7 @@ func bind_captions(subs) -> bool:
 
 
 func on_stage_resized(_size: Vector2) -> void:
+	super.on_stage_resized(_size)
 	for n in [_plate]:
 		if n != null:
 			(n as CanvasItem).queue_redraw()
@@ -875,6 +876,8 @@ func advance(features, delta: float, _bookend: float) -> void:
 	_plate.modulate = Color(1.0 - black, 1.0 - black, 1.0 - black)
 	if black >= 0.999:
 		_snap = true
+	# its parts' frame (what is round the desk, the title and the fades), the words and the blacks known for it
+	super.advance(features, delta, _bookend)
 	if _set != null:
 		# the camera first: a phone at the ear and the mug lifted are held where it is this frame, never the last
 		_tick_camera(delta)

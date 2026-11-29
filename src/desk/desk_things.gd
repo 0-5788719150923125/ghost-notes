@@ -1,13 +1,11 @@
 extends PropSection
-class_name DeskRecipes
+class_name DeskThings
 
-## DeskRecipes - the things a desk sets out ([constant DeskLook.THINGS]) on the Dex's shelf: each as the first desk draws it, to look
-## at in 3D and keep in the library, where a set dresser and any scene can use it. A desk's mat lies under its pad, never on its own,
-## and is not offered.
+## DeskThings - the things a desk sets out ([constant DeskLook.THINGS]) on the Dex's shelf: each its role's own prop, shipped in
+## data/props ([PropMakes]), to look at in 3D and keep in the library, where a set dresser and any scene can use it. A desk's mat lies
+## under its pad, never on its own, and is not offered.
 
-const SHELVES := [{"key": "desk_things", "label": "Desk things", "tip": "What a desk sets out - mugs, pencils, books, candles - as the first desk draws each. Open one and Keep it to use it anywhere."}]
-## The desk's number each is drawn at.
-const SEED := 1
+const SHELVES := [{"key": "desk_things", "label": "Desk things", "tip": "What a desk sets out - mugs, pencils, books, candles - each as the desk comes with it. Open one and Keep it to use it anywhere."}]
 
 ## Where the pictures come from, and where a kept one goes.
 var library := LibraryProps.new()
@@ -72,6 +70,6 @@ static func _kinds() -> Array:
 	return DeskLook.THINGS.keys().filter(func(k: String) -> bool: return not bool((DeskLook.THINGS[k] as Dictionary).get("layer", false)))
 
 
-## Kind [param kind] as the first desk writes it, worked out once: `[hash, thing, materials]`.
+## Kind [param kind] as its role's own prop is written, worked out once: `[hash, thing, materials]`.
 func _spec(kind: String) -> Array:
-	return made_once(kind, func() -> Array: return PropMakes.written(PropMakes.drawn_spec(kind, SEED)))
+	return made_once(kind, func() -> Array: return PropMakes.written(PropMakes.spec(kind, {}, 0)))

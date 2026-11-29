@@ -1,17 +1,17 @@
 extends Node
 
 ## dispatch_props_check - the parts a scene's prop plays and the make chosen for one ([PropMakes], [MakeShelf]), on the Dispatch
-## desk's Props card and the Dex ([DispatchProps], [DispatchRows], [DeskRecipes]), on a library of the gate's own:
+## desk's Props card and the Dex ([DispatchProps], [DispatchRows], [DeskThings]), on a library of the gate's own:
 ##
 ##   tests/run_boot_probe.sh tests/dispatch/dispatch_props_check.gd 120
 ##
-## - With nothing chosen a part is the desk's own make, the same as the desk drew it before parts could be chosen; a draw of the
-##   recipe at another number is another make (the control).
+## - With nothing chosen a part is the desk's own make, its role's prop shipped in data/props (the control: the cup of pencils is
+##   another make).
 ## - A kept prop chosen is built standing on y = 0, centered, at its own size where it is within the part's height, and made that
 ##   height where it is not (the control: one too tall is scaled, one that fits is not); a name the library lacks is the desk's own.
-## - A choice is none, a draw by number or a kept prop's name; anything else is refused.
-## - The Dex's choice for a part offers its recipe drawn from many numbers and every kept and seen prop, first filtered by the
-##   part's words; the one chosen now says so; Use hands a draw, a kept prop, or a seen prop kept in the library first.
+## - A choice is none, a kept prop's name or taken off; anything else is refused (a draw by number among them).
+## - The Dex's choice for a part offers its own make and every kept and seen prop, first filtered by the part's words; the one
+##   chosen now says so; Use hands a kept prop, or a seen prop kept in the library first.
 ## - The format keeps a choice in its block and hands it to the desk's document; one for no part, or of no shape, is refused.
 ## - A spare thing's × takes it off the desk (kept as `{aside: true}`, left off the desk built) and "+ Add a prop" sets it out
 ##   again; the terminal's × stands grayed and refuses (the control), as the switch's does while the script throws it.
@@ -26,11 +26,11 @@ extends Node
 ##   the desk's own lamps, lights and screens).
 ## - The card's rows: every thing the desk works, the mug and the cup of pencils first, each with Choose… (which opens the Dex
 ##   on its makes, Use choosing for the desk) and Keep, the clock and the tablet only where the script uses them; the Dex on its
-##   own offers the desk's things and a desk's recipes to keep, never a desk's mat.
+##   own offers the desk's things and a desk's things to keep, never a desk's mat.
 ## - Every thing the desk works is a make (next/working_props.md): each role's own builds whole from its shipped file, every part
 ##   kept, with the faces the desk shows its pictures on. A kept make with those faces is offered for the terminal and plays it -
 ##   its glass the one the format shows the program on, its own look on the desk; one with no screen is not offered, and chosen
-##   anyway the desk's own plays it (the control). A draw is refused for a part with no recipe. Every hinge of every own make turns
+##   anyway the desk's own plays it (the control). Every hinge of every own make turns
 ##   about a point on its own part (a joint's `at` in a nested group is in that group's parent's space). The lamp's light is its
 ##   bulb's: inside its hollow shade, pointing out of the opening, its cone no wider than the opening (the controls: aimed out of
 ##   the shade's side, or the 66 degree cone it once had). Fed, a make's parts move as its own formulas say: the radar's knob
@@ -86,16 +86,13 @@ func _run() -> void:
 func _makes() -> void:
 	var seed := 4242
 	var own := _desk_made("mug", {}, seed)
-	var before := DeskLook.made("mug", hash([seed, "mug"]))
-	_ok((own["size"] as AABB).is_equal_approx(before["size"] as AABB), "with nothing chosen the mug is the one the desk drew before (%s, %s)" % [own["size"], before["size"]])
+	var shipped := _shipped("mug")
+	_ok((own["size"] as AABB).is_equal_approx(shipped["size"] as AABB), "with nothing chosen the mug is its role's own prop (%s, %s)" % [own["size"], shipped["size"]])
 	var cup := _desk_made("pencil_cup", {}, seed)
-	var cup_before := DeskLook.made("pencil_cup", hash([seed, "cup"]))
-	_ok((cup["size"] as AABB).is_equal_approx(cup_before["size"] as AABB), "and the cup of pencils too")
-	var drawn := _desk_made("mug", {"mug": {"recipe": "mug", "seed": 7}}, seed)
-	var seven := DeskLook.made("mug", 7)
-	_ok((drawn["size"] as AABB).is_equal_approx(seven["size"] as AABB) and not (drawn["size"] as AABB).is_equal_approx(own["size"] as AABB),
-		"the control: a draw at another number is another make")
-	for n in [own, cup, drawn, before, cup_before, seven]:
+	var cup_shipped := _shipped("pencil_cup")
+	_ok((cup["size"] as AABB).is_equal_approx(cup_shipped["size"] as AABB) and not (cup["size"] as AABB).is_equal_approx(own["size"] as AABB),
+		"and the cup of pencils its own (the control: another make than the mug)")
+	for n in [own, cup, shipped, cup_shipped]:
 		(n["node"] as Node).free()
 	# kept props: one too tall for a mug, one that fits
 	ThingLibrary.keep({"name": "tall vase", "parts": [{"shape": "lathe", "material": "glaze", "profile": [[0, 0], [5, 0], [6, 40], [0, 40]]}]},
@@ -110,18 +107,18 @@ func _makes() -> void:
 	_ok(absf(tb.size.y - 0.09) < 0.002 and absf(tb.get_center().x) < 0.002 and absf(tb.get_center().z) < 0.002,
 		"the control: one that fits keeps its size, centered over where it stands (%s)" % tb)
 	var gone := PropMakes.made("mug", {"kept": "no such prop"}, seed)
-	var its_own := DeskLook.made("mug", seed)
+	var its_own := _shipped("mug")
 	_ok((gone["size"] as AABB).is_equal_approx(its_own["size"] as AABB), "a kept name the library lacks is the scene's own")
 	for n in [vase, tin, gone, its_own]:
 		(n["node"] as Node).free()
 
 
 func _choices() -> void:
-	_ok(PropMakes.valid({}) and PropMakes.valid({"recipe": "mug", "seed": 3}) and PropMakes.valid({"kept": "tin cup"}),
-		"none, a draw by number and a kept prop's name are choices")
-	_ok(not PropMakes.valid({"kept": ""}) and not PropMakes.valid({"recipe": "mug"}) and not PropMakes.valid("mug") and not PropMakes.valid({"kept": 5}),
-		"the control: an empty name, a draw with no number and what is no choice are refused")
-	_ok(PropMakes.name_of("mug", {"recipe": "mug", "seed": 3}) == "mug no. 3" and PropMakes.name_of("mug", {"kept": "tin cup"}) == "tin cup",
+	_ok(PropMakes.valid({}) and PropMakes.valid({"kept": "tin cup"}) and PropMakes.valid({"aside": true}),
+		"none, a kept prop's name and taken off are choices")
+	_ok(not PropMakes.valid({"kept": ""}) and not PropMakes.valid({"recipe": "mug", "seed": 3}) and not PropMakes.valid("mug") and not PropMakes.valid({"kept": 5}),
+		"the control: an empty name, a draw by number and what is no choice are refused")
+	_ok(PropMakes.name_of("mug", {}) == "The mug" and PropMakes.name_of("mug", {"kept": "tin cup"}) == "tin cup",
 		"a choice is named for what it is")
 
 
@@ -143,34 +140,33 @@ func _shelf() -> void:
 	var drawn := offers.filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "drawn")
 	var kept := offers.filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "kept_makes").map(func(o: Dictionary) -> String: return String(o["name"]))
 	var seen := offers.filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "seen_makes")
-	_ok(drawn.size() == PropMakes.DRAWS + 1 and kept.has("tin cup") and kept.has("tall vase") and seen.size() == 1,
-		"the mug's makes: the desk's own and %d draws, every kept prop and every seen one (%d, %s, %d)" % [PropMakes.DRAWS, drawn.size(), str(kept), seen.size()])
+	_ok(drawn.size() == 1 and kept.has("tin cup") and kept.has("tall vase") and seen.size() == 1,
+		"the mug's makes: the desk's own, every kept prop and every seen one (%d, %s, %d)" % [drawn.size(), str(kept), seen.size()])
 	_ok(shelf.title() == "The mug" and shelf.find() == "mug" and String(shelf.adds().get("verb", "")) == "Use", "the Dex opens on them filtered by the part's words, each to Use")
 	var chosen_now := offers.filter(func(o: Dictionary) -> bool: return not (o["verbs"] as Array).is_empty()).map(func(o: Dictionary) -> String: return String(o["key"]))
 	_ok(chosen_now == ["own"], "the one chosen now says so (%s)" % str(chosen_now))
-	_ok(shelf.add("draw:3").is_empty() and choice[0] == {"recipe": "mug", "seed": 3}, "Use on a draw chooses it (%s)" % str(choice[0]))
 	_ok(shelf.add("kept:tin cup").is_empty() and choice[0] == {"kept": "tin cup"}, "Use on a kept prop chooses it by name")
 	var after := shelf.offers().filter(func(o: Dictionary) -> bool: return not (o["verbs"] as Array).is_empty()).map(func(o: Dictionary) -> String: return String(o["key"]))
 	_ok(after == ["kept:tin cup"], "and from then it is the one that says so (%s)" % str(after))
 	_ok(shelf.add(String(seen[0]["key"])).is_empty() and choice[0] == {"kept": "enamel mug"} and not ThingLibrary.read("enamel mug").is_empty(),
 		"Use on a seen prop keeps it in the library first and chooses it by name (%s)" % str(choice[0]))
-	_ok(not shelf.add("draw:x9").is_empty() and choice[0] == {"kept": "enamel mug"}, "the control: what it does not offer chooses nothing")
+	_ok(not shelf.add("draw:3").is_empty() and choice[0] == {"kept": "enamel mug"}, "the control: what it does not offer chooses nothing")
 	lib.settle()
 
 
 ## The format's block, the card's rows and the Dex on its own.
 func _format_and_card() -> void:
 	var fmt := DispatchRows.for_note({})
-	_ok(fmt.choose("mug", {"recipe": "mug", "seed": 5}).is_empty() and fmt.things() == {"mug": {"recipe": "mug", "seed": 5}}, "the format keeps a choice")
+	_ok(fmt.choose("mug", {"kept": "tin cup"}).is_empty() and fmt.things() == {"mug": PropMakes.chosen({"kept": "tin cup"})}, "the format keeps a choice")
 	_ok(not fmt.choose("bookshelf", {}).is_empty() and not fmt.choose("mug", {"kept": ""}).is_empty()
 		and not fmt.choose("printer", {"recipe": "mug", "seed": 2}).is_empty() and fmt.things().size() == 1,
-		"the control: a choice for no part, of no shape, or a draw for a part with no recipe, is refused")
+		"the control: a choice for no part, of no shape, or a draw by number, is refused")
 	var block := fmt.capture()
 	var again := DispatchRows.for_note({})
 	again.apply(block)
 	_ok(again.things() == fmt.things() and (fmt.document()["things"] as Dictionary) == fmt.things(), "it is kept in the block and handed to the desk's document")
-	again.apply({"seed": 3, "things": {"bookshelf": {"recipe": "mug", "seed": 1}, "printer": {"recipe": "mug", "seed": 1}, "mug": "a mug"}})
-	_ok(again.things().is_empty(), "the control: a block's choices for no part, a draw for a part with no recipe, or of no shape are dropped")
+	again.apply({"seed": 3, "things": {"bookshelf": {"kept": "tin cup"}, "printer": {"recipe": "mug", "seed": 1}, "mug": "a mug"}})
+	_ok(again.things().is_empty(), "the control: a block's choices for no part, a draw by number, or of no shape are dropped")
 	var sec := DispatchProps.new(fmt)
 	var rows := sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]).begins_with("role:"))
 	var keys: Array = rows.map(func(r: Dictionary) -> String: return String(r["key"]))
@@ -178,12 +174,12 @@ func _format_and_card() -> void:
 		"the card's rows: the mug and the cup, then every thing the desk works, no clock its script does not use (%s)" % str(keys))
 	var mug_row: Dictionary = rows[0]
 	var verbs: Array = (mug_row["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"]))
-	_ok(String(mug_row["name"]) == "mug no. 5" and verbs.has("choose") and verbs.has("own") and not verbs.has("keep")
+	_ok(String(mug_row["name"]) == "tin cup" and verbs.has("choose") and verbs.has("own") and not verbs.has("keep")
 		and bool((mug_row["verbs"] as Array)[0].get("opens", false)), "the mug's row names its make and offers Choose… and the desk's own; Keep is its 3D view's (%s)" % str(verbs))
 	var choices := sec.choices("role:mug")
 	_ok(choices is MakeShelf and sec.choices("role:terminal") is MakeShelf and sec.choices("role:bookshelf") == null,
 		"Choose… opens the Dex on a part's makes (the control: no such part has none)")
-	_ok(choices.add("draw:9").is_empty() and fmt.things()["mug"] == {"recipe": "mug", "seed": 9}, "Use there chooses for the desk")
+	_ok(choices.add("kept:tall vase").is_empty() and fmt.things()["mug"] == PropMakes.chosen({"kept": "tall vase"}), "Use there chooses for the desk")
 	_ok(sec.act("role:mug", "own").is_empty() and fmt.things().is_empty(), "the desk's own takes it back")
 	_ok(sec.keep_prop("role:mug").is_empty() and not ThingLibrary.read("a mug").is_empty()
 		and String(ThingLibrary.read("a mug")["line"]) == String(PropMakes.ROLES["mug"]["blurb"]), "Keep puts the mug on the desk in the library, said to be what the part is")
@@ -389,20 +385,20 @@ func _format_and_card() -> void:
 	var offered: Array = alone.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
 	_ok(alone.rows().is_empty() and offered.has("role:mug") and offered.has("role:radar") and offered.has("role:clock"),
 		"the Dex on its own offers every thing the desk works (%s)" % str(offered))
-	var recipes := DeskRecipes.new()
-	var desk_keys: Array = recipes.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
-	_ok(desk_keys.has("desk:mug") and desk_keys.has("desk:taper") and not desk_keys.has("desk:mat"), "a desk's recipes are offered, never its mat (%s)" % str(desk_keys))
-	_ok(recipes.keep_prop("desk:cactus").is_empty() and not ThingLibrary.read("a cactus").is_empty(), "and one is kept in the library from its 3D view")
+	var desk_things := DeskThings.new()
+	var desk_keys: Array = desk_things.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
+	_ok(desk_keys.has("desk:mug") and desk_keys.has("desk:taper") and not desk_keys.has("desk:mat"), "a desk's things are offered, never its mat (%s)" % str(desk_keys))
+	_ok(desk_things.keep_prop("desk:cactus").is_empty() and not ThingLibrary.read("a cactus").is_empty(), "and one is kept in the library from its 3D view")
 	sec.settle()
 	alone.settle()
-	recipes.settle()
+	desk_things.settle()
 	fmt.free()
 	again.free()
 
 
 func _format() -> void:
-	var makes := DispatchFormat.makes_of({"things": {"mug": {"recipe": "mug", "seed": 2}, "pencil_cup": {"kept": ""}}})
-	_ok(makes == {"mug": {"recipe": "mug", "seed": 2}}, "the format reads a document's choices, dropping one of no shape (%s)" % str(makes))
+	var makes := DispatchFormat.makes_of({"things": {"mug": {"kept": "tin cup"}, "pencil_cup": {"kept": ""}, "clock": {"recipe": "mug", "seed": 2}}})
+	_ok(makes == {"mug": {"kept": "tin cup"}}, "the format reads a document's choices, dropping one of no shape and a draw by number (%s)" % str(makes))
 	var off := DispatchFormat.makes_of({"things": {"stamp": {"aside": true}, "terminal": {"aside": true}}})
 	var set := DispatchSet.new()
 	set.makes = off
@@ -423,8 +419,8 @@ func _format() -> void:
 func _working() -> void:
 	for role in DispatchSet.MAKE_SALTS:
 		var row: Dictionary = PropMakes.ROLES.get(role, {})
+		_ok(row.has("own"), "%s is a role with a make of its own" % role)
 		if not row.has("own"):
-			_ok(row.has("recipe"), "%s is a role with a make of its own" % role)
 			continue
 		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(row["own"])))
 		var own := PropMakes.own_of(String(role))
@@ -465,7 +461,7 @@ func _working() -> void:
 	var names: Array = shelf.offers().map(func(o: Dictionary) -> String: return String(o["name"]))
 	var drawn := shelf.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "drawn")
 	_ok(names.has("green terminal") and not names.has("tin cup") and drawn.size() == 1,
-		"the terminal's makes: its own alone (no recipe to draw), a kept make with a screen, never one without (%s)" % str(names))
+		"the terminal's makes: its own, a kept make with a screen, never one without (%s)" % str(names))
 	lib.settle()
 	var labels := PackedStringArray(["AISLE", "VAN"])
 	var s := DispatchSet.new()
@@ -541,6 +537,13 @@ static func _color_of(n: Node, mat: String) -> Color:
 
 
 ## Role [param role]'s make on the desk of [param seed] as [param makes] chooses it, built as the desk builds it.
+## Role [param role]'s own prop, built as its file has it.
+func _shipped(role: String) -> Dictionary:
+	var o := PropMakes.own_of(role)
+	var safe := Props.sanitize({"things": [o["thing"]], "materials": o["materials"]}, ["#888888"])
+	return Props.build((safe["things"] as Array)[0], safe["materials"], 0)
+
+
 func _desk_made(role: String, makes: Dictionary, seed: int) -> Dictionary:
 	var s := DispatchSet.new()
 	s._seed = seed
@@ -569,9 +572,9 @@ func _remade_live() -> void:
 	var built_n := md._built_n
 	var set_was: DispatchSet = md._set
 	var tall_was := _mug_tall(md._set)
-	(subs.document["dispatch"] as Dictionary)["things"] = {"mug": {"recipe": "mug", "seed": 11}}
+	(subs.document["dispatch"] as Dictionary)["things"] = {"mug": {"kept": "tall vase"}}
 	md._ensure_doc()
-	var want := DeskLook.made("mug", 11)
+	var want := PropMakes.made("mug", {"kept": "tall vase"}, 11)
 	var tall := (want["size"] as AABB).size.y
 	(want["node"] as Node).free()
 	_ok(md._set != set_was and absf(_mug_tall(md._set) - tall) < 0.001 and md._built_n == built_n,

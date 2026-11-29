@@ -14,8 +14,8 @@ extends SceneTree
 ##   brighter than the fills.
 ## - No page burns out: every candle lights the page, where it falls hardest, no hotter than [constant
 ##   DeskLight.PAGE_HEAT]; the control, a key at full strength beside the pad, goes past it.
-## - Tea lights never stand in each other: over 200 saucers every two tins are apart and every tin on its saucer's floor;
-##   the control, two tins 1.6 cm either side of the middle, meet.
+## - The tea lights' prop never stands one in another: every two tins apart and every tin on its saucer's floor; the
+##   control, each tin moved halfway to the middle, meets another.
 ## - A flame faces the camera: looked down on, its quad faces the lens; the control, the table's upright quad, faces it at
 ##   under a quarter.
 ## - The stage is every 3D world's: a mounted desk sets [constant WorldPart.STAGE] on its stage (the big shadow atlas and
@@ -231,30 +231,29 @@ func _candles() -> void:
 	m.free()
 
 
-## Tea lights never stand in each other.
+## The tea lights' prop: no two stand in each other, every tin on its saucer's floor.
 func _tea_lights() -> void:
 	print("-- tea lights")
 	var pairs := 0
 	var apart := 0
 	var ctl_in := 0
 	var in_dish := true
-	for seed in 200:
-		var spec := DeskLook._thing("tealights", DeskLook._rng(seed, "tea"))
-		var parts: Array = spec["things"][0]["parts"]
-		var tins: Array = parts.filter(func(p: Dictionary) -> bool: return p["material"] == "tin")
-		var dish := float((parts[0]["profile"] as Array)[4][0])
-		for a in tins.size():
-			var pa := Vector2(float(tins[a]["at"][0]), float(tins[a]["at"][2]))
-			in_dish = in_dish and pa.length() + DeskLook.TEA_TIN <= dish + 1e-4
-			for b in range(a + 1, tins.size()):
-				var pb := Vector2(float(tins[b]["at"][0]), float(tins[b]["at"][2]))
-				pairs += 1
-				apart += int(pa.distance_to(pb) >= 2.0 * DeskLook.TEA_TIN)
-				# The control: the tins as they had stood, each the dish's own radius less two from its middle
-				var sr := 3.6 if tins.size() == 2 else 4.6
-				ctl_in += int(2.0 * (sr - 2.0) * sin(PI / float(tins.size())) < 2.0 * DeskLook.TEA_TIN)
-	_check(pairs > 300 and apart == pairs and in_dish and ctl_in > 0,
-		"no two tea lights stand in each other (%d pairs over 200 saucers, every one apart, every tin on its saucer's floor) - the control, the tins as they had stood, met in %d"
+	var o := PropMakes.own_of("tealights")
+	var parts: Array = (o["thing"] as Dictionary)["parts"]
+	var tins: Array = parts.filter(func(p: Dictionary) -> bool: return p["material"] == "tin")
+	var dish := float((parts[0]["profile"] as Array)[4][0])
+	for a in tins.size():
+		var tin := float((tins[a]["profile"] as Array)[1][0])
+		var pa := Vector2(float(tins[a]["at"][0]), float(tins[a]["at"][2]))
+		in_dish = in_dish and pa.length() + tin <= dish + 1e-4
+		for b in range(a + 1, tins.size()):
+			var pb := Vector2(float(tins[b]["at"][0]), float(tins[b]["at"][2]))
+			pairs += 1
+			apart += int(pa.distance_to(pb) >= 2.0 * tin)
+			# The control: each tin moved halfway to the saucer's middle
+			ctl_in += int((pa * 0.5).distance_to(pb * 0.5) < 2.0 * tin)
+	_check(pairs > 0 and apart == pairs and in_dish and ctl_in > 0,
+		"no two tea lights stand in each other (%d pairs, every one apart, every tin on its saucer's floor) - the control, each tin moved halfway to the middle, met in %d"
 		% [pairs, ctl_in])
 
 

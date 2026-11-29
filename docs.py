@@ -2809,6 +2809,28 @@ def check_framework() -> None:
             warn(f"{where}: serializes or asks the disk on every frame: work it out when it changes (a version, FileWatch)")
         for where in _ungated_docs(rel, text):
             warn(f"{where}: _ensure_doc reads the document without asking doc_changed first: it is worked out every frame")
+    # a format's script that has parts hands them the show: each contract method it overrides calls its own `super` (else its parts never
+    # mount, never see a frame, never let go)
+    for key, row in format_definitions().items():
+        rel = str(row.get("script", "")).replace("res://", "", 1)
+        if not rel or not row.get("parts"):
+            continue
+        chain = [rel]
+        text = scripts.get(rel, "")
+        base = re.search(r"^extends (\w+)", text, re.M)
+        while base and base.group(1) != "Format":
+            nxt = next((r for r, t in scripts.items() if re.search(rf"^class_name {base.group(1)}\b", t, re.M)), "")
+            if not nxt:
+                break
+            chain.append(nxt)
+            base = re.search(r"^extends (\w+)", scripts.get(nxt, ""), re.M)
+        for r in chain:
+            for m in re.finditer(r"^func (mount|advance|bind_captions|begin_session|release|on_stage_resized)\(", scripts.get(r, ""), re.M):
+                body = scripts[r][m.end():]
+                nxt_def = re.search(r"^(?:static )?func |^var |^const |^class ", body, re.M)
+                body = body[:nxt_def.start()] if nxt_def else body
+                if f"super.{m.group(1)}(" not in body:
+                    warn(f"{r}: {m.group(1)}() never calls super.{m.group(1)}(): format '{key}' has parts, which it would leave out")
     # (a format's script whose definition names a part that answers the audit is answered by that part - the rule below holds it)
     answered = set()
     for key, row in format_definitions().items():

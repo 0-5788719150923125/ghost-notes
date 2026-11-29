@@ -7,26 +7,46 @@ class_name PropMakes
 ## height within the role's ([method made]). A scene works a make through its rig ([PropRig]: its faces, lights and named parts),
 ## never by its shapes.
 ##
-## A role's own make is a recipe drawn from the scene's number (`recipe`, [method DeskLook.spec_of]), a prop shipped with the app
-## (`own`, a `.prop.json` as Export writes one), or none (`designed`: an agent designs each make, [RoleDesign]). A choice is `{}` (the
-## role's own), `{recipe, seed}` (its recipe drawn from another number), `{kept}` (a prop kept in the library by that name,
+## A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), or none (`designed`:
+## an agent designs each make, [RoleDesign]); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is `{}` (the role's
+## own), `{kept}` (a prop kept in the library by that name,
 ## [ThingLibrary]) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own
 ## make's). A make missing what the scene works (`faces`, `needs`: [method missing]) cannot play the role: the role's own plays it.
 ## The Dex offers makes ([MakeShelf]); the scene keeps the choice in its note. A prop refined is chosen again through [method
 ## choose_kept], the one operation every scene's Props card uses: the version used checked against the role, read once.
 
-## What draws a role's `recipe` ([method DeskLook.made], [method DeskLook.spec_of]), by path: the desk's look, above the roles.
-const RECIPES := "res://src/desk/desk_look.gd"
-## The roles: `recipe` the [constant DeskLook.THINGS] kind that draws one, `own` the prop it is shipped as, or `designed` (none: each
+## The roles: `own` the prop it is shipped as, or `designed` (none: each
 ## make an agent's); `find` the words the Dex is first filtered by when one is chosen; `tall` its height (cm, least and most) - a make
 ## outside it is scaled into it, so what the scene does with it still fits; `faces` what the scene shows on it, by name; `feeds` what
 ## the scene feeds it, by name, its parts following each as their `runs` say ([Motions] `follow`); `needs` what else the scene works on
 ## a make, each `face NAME`, `part NAME` or `point NAME` -> what it is (a designer is told it, [RoleDesign]).
 const ROLES := {
 	"mug": {"label": "The mug", "blurb": "A mug drunk from: lifted to the mouth and set down again in its ring of old coffee.",
-		"recipe": "mug", "find": "mug", "tall": [7.0, 13.0], "faces": [], "feeds": {}},
+		"own": "res://data/props/mug.prop.json", "find": "mug", "tall": [7.0, 13.0], "faces": [], "feeds": {}},
 	"pencil_cup": {"label": "The cup of pencils", "blurb": "A cup holding a few pencils, standing on the desk.",
-		"recipe": "pencil_cup", "find": "cup", "tall": [8.0, 22.0], "faces": [], "feeds": {}},
+		"own": "res://data/props/pencil_cup.prop.json", "find": "cup", "tall": [8.0, 22.0], "faces": [], "feeds": {}},
+	"pencil": {"label": "The pencil", "blurb": "A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end.",
+		"own": "res://data/props/pencil.prop.json", "find": "pencil", "tall": [0.5, 2.5], "faces": [], "feeds": {}},
+	"eraser": {"label": "The eraser", "blurb": "A block eraser, its edges worn round.",
+		"own": "res://data/props/eraser.prop.json", "find": "eraser", "tall": [0.6, 4.0], "faces": [], "feeds": {}},
+	"books": {"label": "The books", "blurb": "One to three hardbacks lying in a stack, each a little askew.",
+		"own": "res://data/props/books.prop.json", "find": "book", "tall": [2.0, 20.0], "faces": [], "feeds": {}},
+	"clips": {"label": "The paper clips", "blurb": "A few bent-wire clips lying loose.",
+		"own": "res://data/props/clips.prop.json", "find": "clip", "tall": [0.1, 2.0], "faces": [], "feeds": {}},
+	"cards": {"label": "The index cards", "blurb": "A stack of index cards or a pad of sticky notes.",
+		"own": "res://data/props/cards.prop.json", "find": "card", "tall": [0.2, 4.0], "faces": [], "feeds": {}},
+	"ruler": {"label": "The ruler", "blurb": "A straight ruler of wood or steel.",
+		"own": "res://data/props/ruler.prop.json", "find": "ruler", "tall": [0.1, 2.0], "faces": [], "feeds": {}},
+	"cactus": {"label": "The cactus", "blurb": "A small ribbed cactus in a clay pot.",
+		"own": "res://data/props/cactus.prop.json", "find": "cactus", "tall": [5.0, 30.0], "faces": [], "feeds": {}},
+	"taper": {"label": "The candle", "blurb": "A taper burning in a candlestick of brass, pewter, glazed clay or turned wood, its wax dripping.",
+		"own": "res://data/props/taper.prop.json", "find": "candle", "tall": [12.0, 45.0], "faces": [], "feeds": {}},
+	"pillar": {"label": "The pillar candle", "blurb": "A thick candle burning on a small dish, one wick or a few.",
+		"own": "res://data/props/pillar.prop.json", "find": "candle", "tall": [5.0, 22.0], "faces": [], "feeds": {}},
+	"tealights": {"label": "The tea lights", "blurb": "Two or three tea lights burning in their tins on a saucer.",
+		"own": "res://data/props/tealights.prop.json", "find": "tea light", "tall": [1.0, 6.0], "faces": [], "feeds": {}},
+	"dog_tag": {"label": "The dog tag", "blurb": "A flat, polished steel tag cut in the shape of a dog's bone, a V of two straight struts at the middle of its edge cast with it and a long fine chain through it - dropped beside it in a heap, its clasp along it.",
+		"own": "res://data/props/dog_tag.prop.json", "find": "tag", "tall": [0.2, 4.0], "faces": [], "feeds": {}},
 	"terminal": {"label": "The terminal", "blurb": "A computer whose screen shows the council's program.",
 		"own": "res://data/props/terminal.prop.json", "find": "computer", "tall": [30.0, 60.0], "faces": ["screen"],
 		"feeds": {"lit": "how much of the screen is lit, 0 dark to 1 a panel full of text"}},
@@ -104,8 +124,6 @@ const ROLES := {
 		"designed": true, "find": "room", "tall": [240.0, 280.0], "faces": [], "feeds": {},
 		"needs": {"part floor": "the floor, its top at height 0 under the whole room, the room's middle over the origin: about 360 cm wide (x) and 380 cm deep (z), four walls standing on its edges and a ceiling over them, each wall, the floor and the ceiling built of panels no more than 300 cm long; one plain door in a wall and two or three plain windows, a faint night outside them; every surface matte and nearly black, nothing on the walls and nothing in the room"}},
 }
-## How many of a role's recipe the Dex draws to choose from.
-const DRAWS := 24
 
 static var _owns := {}           # a role's `own` path -> its prop as read ([method own_of])
 static var _owns_lock := Mutex.new()
@@ -118,8 +136,6 @@ static func made(role: String, choice: Dictionary, seed: int) -> Dictionary:
 	var row: Dictionary = ROLES.get(role, {})
 	var kept := choice.has("kept") and not ThingLibrary.read(String(choice["kept"])).is_empty() \
 		and fits(role, ThingLibrary.read(String(choice["kept"]))["thing"])
-	if not kept and row.has("recipe"):
-		return _recipes().call("made", String(row["recipe"]), int(choice.get("seed", seed)) if choice.has("recipe") else seed) as Dictionary
 	var sp := spec(role, choice, seed)
 	if sp.is_empty():
 		return {}
@@ -170,23 +186,12 @@ static func spec(role: String, choice: Dictionary, seed: int) -> Dictionary:
 	if row.has("own"):
 		var o := own_of(role)
 		return {"thing": o["thing"], "materials": o["materials"]} if not o.is_empty() else {}
-	if not row.has("recipe"):
-		return {}
-	return drawn_spec(String(row["recipe"]), int(choice.get("seed", seed)) if choice.has("recipe") else seed)
+	return {}
 
-
-## Thing [param kind] of [constant DeskLook.THINGS] as a desk of [param seed] draws it alone, before it is built: `{thing, materials}`,
-## or {} where it draws none.
-static func drawn_spec(kind: String, seed: int) -> Dictionary:
-	var sp := _recipes().call("spec_of", kind, seed) as Dictionary
-	var things: Array = sp.get("things", []) if sp.get("things") is Array else []
-	if things.is_empty():
-		return {}
-	return {"thing": things[0], "materials": sp.get("materials", {}) if sp.get("materials") is Dictionary else {}}
 
 
 ## [param sp] (`{thing, materials}`, as [method spec] answers) as its picture is asked for: `[hash, thing, materials]`, its hash ""
-## where there is no thing.
+## where there is no thing. [param sp] is plain data as a file has it: a thing [method Props.sanitize] made is not made safe again.
 static func written(sp: Dictionary) -> Array:
 	var thing: Dictionary = sp.get("thing", {}) if sp.get("thing") is Dictionary else {}
 	var mats: Dictionary = sp.get("materials", {}) if sp.get("materials") is Dictionary else {}
@@ -315,27 +320,22 @@ static func faces_of(parts: Array) -> PackedStringArray:
 	return out
 
 
-## What [param choice] is called, for role [param role]: the scene's own, a recipe's draw, or the kept prop's name.
+## What [param choice] is called, for role [param role]: the scene's own or the kept prop's name.
 static func name_of(role: String, choice: Dictionary) -> String:
 	var row: Dictionary = ROLES.get(role, {})
 	var noun := String(row.get("label", role)).trim_prefix("The ").trim_prefix("A ")
 	if choice.has("kept"):
 		return String(choice["kept"])
-	if choice.has("recipe"):
-		return "%s no. %d" % [noun, int(choice.get("seed", 0))]
 	if bool(row.get("designed", false)):
 		return "%s not designed yet" % noun
-	return ("%s drawn for this scene" % noun) if row.has("recipe") else String(row.get("label", role))
+	return String(row.get("label", role))
 
 
-## Whether role [param role] has a recipe its makes can be drawn from.
-static func drawn(role: String) -> bool:
-	return (ROLES.get(role, {}) as Dictionary).has("recipe")
 
 
-## Whether [param choice] is one role [param role] can be handed ([method valid]): a draw only of a role with a recipe.
+## Whether [param choice] is one role [param role] can be handed ([method valid]).
 static func valid_for(role: String, choice: Variant) -> bool:
-	return ROLES.has(role) and valid(choice) and (not (choice as Dictionary).has("recipe") or drawn(role))
+	return ROLES.has(role) and valid(choice)
 
 
 ## [param choice] as a scene keeps it: a kept prop with its version used now (`v`, that version's hash), so another version used is
@@ -353,7 +353,7 @@ static func chosen(choice: Dictionary) -> Dictionary:
 ## [param current]: `{choice, changed, why}`. `choice` the kept prop with its version used (as [method chosen] keeps it), or
 ## [param current] where the version used lacks what the role works (`why` then names it, from [method missing]: "the version used
 ## lacks face screen"); `changed` whether `choice` differs from [param current], so a scene keeps it only then. The library is read
-## once. A role of "" is a thing no scene works through a role (a desk's thing): whatever it is fits.
+## once. A role of "" is a thing no scene works through a role: whatever it is fits.
 static func choose_kept(role: String, name: String, current: Dictionary) -> Dictionary:
 	var e := ThingLibrary.read(name)
 	if not e.is_empty() and not role.is_empty():
@@ -364,7 +364,7 @@ static func choose_kept(role: String, name: String, current: Dictionary) -> Dict
 	return {"choice": choice, "changed": choice != current, "why": ""}
 
 
-## Whether [param choice] is one a role can be handed: none, a draw of its recipe, a kept prop by name, or taken off.
+## Whether [param choice] is one a role can be handed: none (its own), a kept prop by name, or taken off.
 static func valid(choice: Variant) -> bool:
 	if not (choice is Dictionary):
 		return false
@@ -375,8 +375,6 @@ static func valid(choice: Variant) -> bool:
 		return c.size() == 1 and c["aside"] == true
 	if c.has("kept"):
 		return c["kept"] is String and not String(c["kept"]).strip_edges().is_empty()
-	return c.has("recipe") and (c.get("seed") is float or c.get("seed") is int)
+	return false
 
 
-static func _recipes() -> GDScript:
-	return load(RECIPES) as GDScript

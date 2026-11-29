@@ -16,6 +16,7 @@ extends Node
 ## reading started mid-way (a scrub): its words from there, timed from 0, and what was done before them baked first
 ## ([member TablePhysics._t0]).
 ##
+## - `--placed`: each thing the table moved from where it was written, how far and why, and each it could not stand.
 ## - `--watch`: parts or things whose names hold any of these words: place (cm), tilt and turn (degrees), whether a hand has it and
 ##   how far off its hand, and what last held it back.
 ## - `--acts`: when each act runs, as the schedule placed it. `--acts-file`: the copy's `acts.json` replaced by this one.
@@ -233,6 +234,15 @@ func _run() -> void:
 	if _arg(args, "no-keep-out", "") != "" and w.paint != null:
 		w.paint.keep_out = false
 	print("episode_bake_probe: %s - %d things, %d works, %d acts, stood in %d ms" % [copy, w.things.size(), w.works.size(), w.acts.size(), Time.get_ticks_msec() - clock])
+	# ...each thing the table moved from where it was written, how far and why (`--placed`: [method TableThings.blueprint])
+	if _arg(args, "placed", "") != "":
+		var bp := format.blueprint()
+		for th in bp.get("things", []):
+			var d: Dictionary = th
+			if float(d.get("moved", 0.0)) > 0.0005:
+				print("  placed: %s moved %.1f cm - %s" % [String(d["name"]), float(d["moved"]) * 100.0, String(d.get("why", ""))])
+		for u in bp.get("unstood", []):
+			print("  placed: %s not stood - %s" % [String((u as Dictionary).get("name", "")), String((u as Dictionary).get("why", ""))])
 	# ...how far each painting tool is held off its surface (`--held`): each program's held keys' stand-off, where the surface is under it
 	if _arg(args, "held", "") != "" and w.paint != null:
 		for si in w.paint.skins.size():

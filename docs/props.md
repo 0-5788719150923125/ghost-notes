@@ -56,8 +56,8 @@ Every shelf a section puts on the Dex: the section, the shelf, and what it holds
 | Section | Shelf | What it holds |
 | --- | --- | --- |
 | [DeskProps](../src/desk/desk_props.gd) | A desk's things | What a desk can hold and this one does not, each as the desk's number draws it. |
-| [DeskRecipes](../src/desk/desk_recipes.gd) | Desk things | What a desk sets out - mugs, pencils, books, candles - as the first desk draws each. Open one and Keep it to use it anywhere. |
-| [MakeShelf](../src/desk/make_shelf.gd) | Its own | The part's own make: its recipe drawn from many numbers, or the one the scene comes with. |
+| [DeskThings](../src/desk/desk_things.gd) | Desk things | What a desk sets out - mugs, pencils, books, candles - each as the desk comes with it. Open one and Keep it to use it anywhere. |
+| [MakeShelf](../src/desk/make_shelf.gd) | Its own | The part's own make: the one the scene comes with. |
 | [MakeShelf](../src/desk/make_shelf.gd) | Kept props | The props in your library: any can play the part, made the size it wants. |
 | [MakeShelf](../src/desk/make_shelf.gd) | Seen props | Every prop a set dresser has made: any can play the part. Keep one in its 3D view to have it in your library. |
 | [DispatchProps](../src/dispatch/dispatch_props.gd) | Dispatch desk | What the Dispatch desk works, each as the first desk draws it. |
@@ -97,7 +97,7 @@ Source: [src/ui/prop_viewer.gd](../src/ui/prop_viewer.gd)
 
 PropMakes - the parts a scene gives a prop to play (a role: the desk's mug, its terminal, a phone), and the make chosen to play one, built (next/working_props.md). What a role does is the scene's - a mug is lifted to the mouth, a terminal shows its program on its screen - and any make of it is built in the role's frame so that holds: its foot on y = 0, centered, its front toward +z, its height within the role's (`made`). A scene works a make through its rig (`PropRig`: its faces, lights and named parts), never by its shapes.
 
-A role's own make is a recipe drawn from the scene's number (`recipe`, `DeskLook.spec_of`), a prop shipped with the app (`own`, a `.prop.json` as Export writes one), or none (`designed`: an agent designs each make, `RoleDesign`). A choice is `{}` (the role's own), `{recipe, seed}` (its recipe drawn from another number), `{kept}` (a prop kept in the library by that name, `ThingLibrary`) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works (`faces`, `needs`: `missing`) cannot play the role: the role's own plays it. The Dex offers makes (`MakeShelf`); the scene keeps the choice in its note. A prop refined is chosen again through `choose_kept`, the one operation every scene's Props card uses: the version used checked against the role, read once.
+A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), or none (`designed`: an agent designs each make, `RoleDesign`); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is `{}` (the role's own), `{kept}` (a prop kept in the library by that name, `ThingLibrary`) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works (`faces`, `needs`: `missing`) cannot play the role: the role's own plays it. The Dex offers makes (`MakeShelf`); the scene keeps the choice in its note. A prop refined is chosen again through `choose_kept`, the one operation every scene's Props card uses: the version used checked against the role, read once.
 
 Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 
@@ -105,8 +105,19 @@ Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 
 | Role | What it does | Its own | Faces | Feeds | Height (cm) |
 | --- | --- | --- | --- | --- | --- |
-| `mug` The mug | A mug drunk from: lifted to the mouth and set down again in its ring of old coffee. | recipe `mug` |  |  | 7 - 13 |
-| `pencil_cup` The cup of pencils | A cup holding a few pencils, standing on the desk. | recipe `pencil_cup` |  |  | 8 - 22 |
+| `mug` The mug | A mug drunk from: lifted to the mouth and set down again in its ring of old coffee. | `data/props/mug.prop.json` |  |  | 7 - 13 |
+| `pencil_cup` The cup of pencils | A cup holding a few pencils, standing on the desk. | `data/props/pencil_cup.prop.json` |  |  | 8 - 22 |
+| `pencil` The pencil | A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end. | `data/props/pencil.prop.json` |  |  | 0.5 - 2.5 |
+| `eraser` The eraser | A block eraser, its edges worn round. | `data/props/eraser.prop.json` |  |  | 0.6 - 4 |
+| `books` The books | One to three hardbacks lying in a stack, each a little askew. | `data/props/books.prop.json` |  |  | 2 - 20 |
+| `clips` The paper clips | A few bent-wire clips lying loose. | `data/props/clips.prop.json` |  |  | 0.1 - 2 |
+| `cards` The index cards | A stack of index cards or a pad of sticky notes. | `data/props/cards.prop.json` |  |  | 0.2 - 4 |
+| `ruler` The ruler | A straight ruler of wood or steel. | `data/props/ruler.prop.json` |  |  | 0.1 - 2 |
+| `cactus` The cactus | A small ribbed cactus in a clay pot. | `data/props/cactus.prop.json` |  |  | 5 - 30 |
+| `taper` The candle | A taper burning in a candlestick of brass, pewter, glazed clay or turned wood, its wax dripping. | `data/props/taper.prop.json` |  |  | 12 - 45 |
+| `pillar` The pillar candle | A thick candle burning on a small dish, one wick or a few. | `data/props/pillar.prop.json` |  |  | 5 - 22 |
+| `tealights` The tea lights | Two or three tea lights burning in their tins on a saucer. | `data/props/tealights.prop.json` |  |  | 1 - 6 |
+| `dog_tag` The dog tag | A flat, polished steel tag cut in the shape of a dog's bone, a V of two straight struts at the middle of its edge cast with it and a long fine chain through it - dropped beside it in a heap, its clasp along it. | `data/props/dog_tag.prop.json` |  |  | 0.2 - 4 |
 | `terminal` The terminal | A computer whose screen shows the council's program. | `data/props/terminal.prop.json` | `screen` | `lit` how much of the screen is lit, 0 dark to 1 a panel full of text | 30 - 60 |
 | `keyboard` The keyboard | The keyboard typed at, before the terminal, its cable coiled into the case. | `data/props/keyboard.prop.json` |  |  | 1.5 - 6 |
 | `phone` A phone | Each of the desk's phones: lifted to the ear, opened, rung, read; its name on its tape. | `data/props/phone.prop.json` | `inner`, `outer`, `tape` | `open` how open its lid is, 0 shut to 1 open | 1.5 - 4 |

@@ -5,7 +5,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone. [next/structure.md](../next/structure.md) is why the stack is in this order and what is being done about the rest.
 
-Between scripts today: 870 references inside a folder, 1951 down the stack, 0 up it.
+Between scripts today: 871 references inside a folder, 1952 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -184,7 +184,7 @@ A show at a table nobody writes: a show's brief, its episodes - each planned, de
 
 A desk a letter is written at, seen and heard: the legal pad, the pen that moves by itself and writes what the voice says as it says it, the letter's own hand (journal fonts, no TeX), what it says and writes, and the format that puts them on the stage. Its room is built from the table's parts. Design: next/letter.md, next/proof.md.
 
-[`desk`](../src/desk/desk.gd), [`desk_light`](../src/desk/desk_light.gd), [`desk_look`](../src/desk/desk_look.gd), [`desk_props`](../src/desk/desk_props.gd), [`desk_recipes`](../src/desk/desk_recipes.gd), [`desk_rows`](../src/desk/desk_rows.gd), [`desk_script`](../src/desk/desk_script.gd), [`episode_desk`](../src/desk/episode_desk.gd), [`episode_desk_rows`](../src/desk/episode_desk_rows.gd), [`legal_pad`](../src/desk/legal_pad.gd), [`letter`](../src/desk/letter.gd), [`letter_script`](../src/desk/letter_script.gd), [`make_shelf`](../src/desk/make_shelf.gd), [`pen_pace`](../src/desk/pen_pace.gd), [`popup`](../src/desk/popup.gd), [`popup_design`](../src/desk/popup_design.gd), [`popup_engineer`](../src/desk/popup_engineer.gd), [`popup_rows`](../src/desk/popup_rows.gd), [`popup_studio`](../src/desk/popup_studio.gd), [`popup_tools`](../src/desk/popup_tools.gd), [`popup_walk`](../src/desk/popup_walk.gd), [`role_design`](../src/desk/role_design.gd)
+[`desk`](../src/desk/desk.gd), [`desk_light`](../src/desk/desk_light.gd), [`desk_look`](../src/desk/desk_look.gd), [`desk_props`](../src/desk/desk_props.gd), [`desk_rows`](../src/desk/desk_rows.gd), [`desk_script`](../src/desk/desk_script.gd), [`desk_things`](../src/desk/desk_things.gd), [`episode_desk`](../src/desk/episode_desk.gd), [`episode_desk_rows`](../src/desk/episode_desk_rows.gd), [`legal_pad`](../src/desk/legal_pad.gd), [`letter`](../src/desk/letter.gd), [`letter_script`](../src/desk/letter_script.gd), [`make_shelf`](../src/desk/make_shelf.gd), [`pen_pace`](../src/desk/pen_pace.gd), [`popup`](../src/desk/popup.gd), [`popup_design`](../src/desk/popup_design.gd), [`popup_engineer`](../src/desk/popup_engineer.gd), [`popup_rows`](../src/desk/popup_rows.gd), [`popup_studio`](../src/desk/popup_studio.gd), [`popup_tools`](../src/desk/popup_tools.gd), [`popup_walk`](../src/desk/popup_walk.gd), [`role_design`](../src/desk/role_design.gd)
 
 ### `rows/` - Parts' rows
 

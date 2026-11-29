@@ -100,11 +100,13 @@ func clear(layers: Variant) -> void:
 ## tried smaller, then left off the table.
 func place(things: Array, built: Array, rng: RandomNumberGenerator) -> void:
 	var keep_out := off_limits()
+	_group_strands = {}
 	_habit = _habit_of(format._plan.seed_value)
-	# The draped first: where they lie is written, and the rest stand clear of them
+	# The draped first: where they lie is written, and the rest stand clear of them - each moved as its group's written thing will be
+	var shift := _strand_moves(things, built, keep_out)
 	for i in things.size():
 		if Props.draped(things[i]):
-			_drape(things[i], built[i], keep_out)
+			_drape(things[i], built[i], keep_out, shift.get(String((things[i] as Dictionary).get("group", "")), Vector2.ZERO))
 	# ...then the written, each where the set dresser put it on the blueprint
 	for i in things.size():
 		if Props.draped(things[i]) or not (things[i] as Dictionary).has("at") or (things[i] as Dictionary).has("on"):
@@ -242,9 +244,10 @@ func grounded(t: Dictionary) -> Dictionary:
 
 
 ## A strand draped across the table ([param t], built as [param b] in the table's own space): laid where
-## it was written - unless it runs where the cards go ([param keep_out]), when it is left off - and the
-## stretches of the table it covers kept out for the things that stand after it.
-func _drape(t: Dictionary, b: Dictionary, keep_out: Array) -> void:
+## it was written, moved by [param by] (as its group's written thing will be moved, [method _strand_moves]) where that runs nowhere the
+## cards go - unless it runs where the cards go ([param keep_out]) as written too, when it is left off - and the stretches of the table it
+## covers kept out for the things that stand after it.
+func _drape(t: Dictionary, b: Dictionary, keep_out: Array, by := Vector2.ZERO) -> void:
 	var node: Node3D = b["node"]
 	var line := PackedVector2Array()
 	for m in b["meshes"]:
@@ -252,7 +255,7 @@ func _drape(t: Dictionary, b: Dictionary, keep_out: Array) -> void:
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		for i in range(0, vs.size(), 7):
 			if vs[i].y > -0.01:
-				line.append(Vector2(vs[i].x, vs[i].z))
+				line.append(Vector2(vs[i].x, vs[i].z) + by)
 	var pieces: Array = []
 	var cell := 0.06
 	var cells := {}
@@ -266,6 +269,9 @@ func _drape(t: Dictionary, b: Dictionary, keep_out: Array) -> void:
 	for r in pieces:
 		for k in keep_out:
 			if (r as Rect2).intersects(k as Rect2):
+				if by != Vector2.ZERO:
+					_drape(t, b, keep_out)
+					return
 				print("ghost: card table - %s runs where the cards go; left off" % String(t.get("name", "a strand")))
 				node.free()
 				return
@@ -274,8 +280,12 @@ func _drape(t: Dictionary, b: Dictionary, keep_out: Array) -> void:
 		bb = (r as Rect2) if bb.size == Vector2.ZERO else bb.merge(r as Rect2)
 	var flat := b.duplicate()
 	flat["foot"] = PackedVector2Array()
-	put(t, flat, {"at": Vector2.ZERO, "rect": Rect2(), "bb": bb, "outline": PackedVector2Array()}, Basis(), "")
+	put(t, flat, {"at": by, "rect": Rect2(), "bb": bb, "outline": PackedVector2Array()}, Basis(), "")
 	keep_out.append_array(pieces)
+	# (its own group's things may stand on it: the spool the thread comes off)
+	var g := String(t.get("group", ""))
+	if not g.is_empty():
+		(_group_strands.get_or_add(g, []) as Array).append_array(pieces)
 
 
 ## Where nothing may stand: everywhere the cards go - the spread, the deck, the middle where the
@@ -522,24 +532,11 @@ func stand_at(t: Dictionary, b: Dictionary, group: String, keep_out: Array) -> b
 	var lit := not (b["wicks"] as Array).is_empty()
 	var k := float(t.get("scale", 1.0))
 	var basis := Basis(Vector3.UP, deg_to_rad(float(t.get("turn", 0.0)))).scaled(Vector3(k, k, k))
-	var cm: Array = t["at"]
-	var want := Tables.ORIGIN + Vector2(float(cm[0]), float(cm[1])) * 0.01
 	var shape := Geo.turned(b["outline"], basis)
-	var why := ""
-	var spot := Vector2(INF, INF)
-	var r := 0.0
-	while r <= NUDGE_MOST + 1e-6 and spot.x == INF:
-		var n := 1 if r == 0.0 else maxi(8, ceili(TAU * r / NUDGE_STEP))
-		for i in n:
-			format._breathe()
-			var at := want + Vector2(cos(TAU * i / n), sin(TAU * i / n)) * r
-			var trouble := _spot_trouble(Geo.moved(shape, at), lit, at, keep_out)
-			if trouble.is_empty():
-				spot = at
-				break
-			if r == 0.0:
-				why = trouble
-		r += NUDGE_STEP
+	var found := _nearest_spot(t, shape, lit, keep_out, group)
+	var want: Vector2 = found["want"]
+	var spot: Vector2 = found["spot"]
+	var why := String(found["why"])
 	if spot.x == INF:
 		unstood.append({"name": String(t.get("name", "")), "written": want, "why": why})
 		return false
@@ -556,19 +553,73 @@ func stand_at(t: Dictionary, b: Dictionary, group: String, keep_out: Array) -> b
 	return true
 
 
+## Where written thing [param t] (its foot [param shape], turned and sized; [param lit] where it burns) may stand nearest where it is
+## written: `{want, spot, why}` - `spot` INF where nowhere within reach, `why` what stopped it where it was written ("" for nothing).
+func _nearest_spot(t: Dictionary, shape: PackedVector2Array, lit: bool, keep_out: Array, group := "") -> Dictionary:
+	var cm: Array = t["at"]
+	var want := Tables.ORIGIN + Vector2(float(cm[0]), float(cm[1])) * 0.01
+	var why := ""
+	var spot := Vector2(INF, INF)
+	var r := 0.0
+	while r <= NUDGE_MOST + 1e-6 and spot.x == INF:
+		var n := 1 if r == 0.0 else maxi(8, ceili(TAU * r / NUDGE_STEP))
+		for i in n:
+			format._breathe()
+			var at := want + Vector2(cos(TAU * i / n), sin(TAU * i / n)) * r
+			var trouble := _spot_trouble(Geo.moved(shape, at), lit, at, keep_out, group)
+			if trouble.is_empty():
+				spot = at
+				break
+			if r == 0.0:
+				why = trouble
+		r += NUDGE_STEP
+	return {"want": want, "spot": spot, "why": why}
+
+
+## Each group's draped strands' pieces ({group: [Rect2]}): where they keep out every other group's things, never their own.
+var _group_strands := {}
+
+
+## How far each group's draped strands are moved before they are laid: as far as the group's first written thing will be moved off where
+## it is written - asked while nothing stands yet, so only the cards, the table's edge and a flame's place move it - so a strand written
+## beside a thing of its group (a thread off its spool) stays on it. `{group: Vector2}`, a group whose thing stands where written left out.
+func _strand_moves(things: Array, built: Array, keep_out: Array) -> Dictionary:
+	var want := {}
+	for i in things.size():
+		if Props.draped(things[i]):
+			var g := String((things[i] as Dictionary).get("group", ""))
+			if not g.is_empty():
+				want[g] = true
+	var out := {}
+	for i in things.size():
+		var t: Dictionary = things[i]
+		var g := String(t.get("group", ""))
+		if not want.has(g) or out.has(g) or Props.draped(t) or not t.has("at") or t.has("on"):
+			continue
+		var b: Dictionary = built[i]
+		var k := float(t.get("scale", 1.0))
+		var basis := Basis(Vector3.UP, deg_to_rad(float(t.get("turn", 0.0)))).scaled(Vector3(k, k, k))
+		var found := _nearest_spot(t, Geo.turned(b["outline"], basis), not (b["wicks"] as Array).is_empty(), keep_out)
+		var spot: Vector2 = found["spot"]
+		if spot.x != INF and spot.distance_to(found["want"]) > 1e-6:
+			out[g] = spot - (found["want"] as Vector2)
+	return out
+
+
 ## Why a foot [param placed] (convex, on the table) may not stand where it is, "" when it may: a flame
 ## in front of the middle ([param lit], its middle at [param at]; see [method stand]), off the top
 ## ([constant Tables.THING_EDGE] in from its edge), where the cards go ([param keep_out]), or in what
 ## already stands ([constant WRITTEN_GAP]).
-func _spot_trouble(placed: PackedVector2Array, lit: bool, at: Vector2, keep_out: Array) -> String:
+func _spot_trouble(placed: PackedVector2Array, lit: bool, at: Vector2, keep_out: Array, group := "") -> String:
 	if lit and at.y > format._plan.mid.z:
 		return "a flame in front of the middle of the table blows out the card held up to the lens"
 	for q in placed:
 		if Tables.sdf(format._top_o, q) > -Tables.THING_EDGE:
 			return "it ran off the table's edge"
 	var bb := Geo.bounds(placed)
+	var own: Array = _group_strands.get(group, [])
 	for r in keep_out:
-		if (r as Rect2).intersects(bb) and Geo.within(placed, Geo.of_rect(r as Rect2), 0.0):
+		if (r as Rect2).intersects(bb) and Geo.within(placed, Geo.of_rect(r as Rect2), 0.0) and not own.has(r):
 			return "it stood where the cards go"
 	for th in on_table:
 		if ((th as Dictionary)["bb"] as Rect2).grow(WRITTEN_GAP).intersects(bb) \

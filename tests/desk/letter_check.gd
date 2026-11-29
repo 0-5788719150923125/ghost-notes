@@ -79,18 +79,18 @@ extends SceneTree
 ##   frame, on few); a crowded desk keeps what lies flat in the frame and pushes the candles out first; candles take sides
 ##   by turns (one alone on either, two on both), none in the pen's stretch beside the pad's right; things lie on both
 ##   sides of the pad, never in the lane where the pen taps ([constant DeskLook.TAP_LANE]), never on a pen.
-## - A dog tag is cut as a dog's bone ([method DeskLook._dog_tag]): one flat bone, its halves each other's mirror, no rim, a
-##   V cast with it at the middle of its long edge, its point as far out as the knobs; the V's triangle open from its apex
-##   down to the bar's edge, half again the round hole's size at least (control: the round hole); the chain of links
-##   through it, whole to a necklace's length (control: the 360 links a thick chain stops at); dropped, off the bone on
-##   every tag (control: a single drop lies on it now and then). A name now and then ([method DeskLook.tag_name]): the
+## - The dog tag's prop (data/props/dog_tag.prop.json) is cut as a dog's bone: one flat bone, its halves each other's mirror,
+##   no rim, a V cast with it at the middle of its long edge, its point as far out as the knobs; the V's triangle open from
+##   its apex down to the bar's edge, half again the round hole's size at least (control: the round hole); the chain of
+##   links through it, whole to a necklace's length (control: the 360 links a thick chain stops at); dropped, off the bone
+##   (control: the same chain moved over the bone's middle lies on it). A name now and then ([method DeskLook.tag_name]): the
 ##   named desk's tag is engraved with the name held here by its digest alone ([constant DESK_NAME]; control: the
 ##   generator's next salt); a quarter of desks named. A small outline is cut at its own size ([method
 ##   Props._extrude_face]): a notch in its edge stays open (control: cut in meters, it fills some).
 ## - Words on the index cards ([method DeskLook._write]): nothing on the desk moves for them (control: another desk lies
 ##   otherwise); the words on the top card of every desk turn the quarter turn nearest upright (control: square to the card,
-##   some are over half a quarter turn off), inside its margin, as the pad is written; too many words come smaller and
-##   still fit (control: as the pad is written, they overrun it).
+##   some are over half a quarter turn off), inside its margin, as the pad is written - a sticky note kept and playing the cards
+##   too, the words laid out on it; too many words come smaller and still fit (control: as the pad is written, they overrun it).
 ## - Ticked while the letter plays, the desk is dressed again ([method LetterFormat._set_desk]): a mounted letter's desk has
 ##   the thing and the cards' words at once, and another desk's number another desk, the letter as it was (control:
 ##   another hand loads the letter again).
@@ -105,7 +105,13 @@ extends SceneTree
 const WorkClock := preload("res://tests/work_clock.gd")
 ## A desk number and the SHA-256 of the name its dog tag is to draw ([constant DeskLook.TAG_NAME_SALT]) - the name itself
 ## is never written in the code.
+## A dog tag's chain: how far round where it goes through the V it may lie on the plate, and its length (a necklace's, 30 to
+## 35 inches), centimeters.
+const TAG_THROUGH := 0.42
+const TAG_LONG := Vector2(76.0, 89.0)
 const NAMED_DESK := 4230
+## The gate's own library, for a sticky note playing the cards.
+const CARD_LIBRARY := "user://letter_check_library"
 const DESK_NAME := "d37f78ec86d14bfbc56637bf37e355cd34a98613a6e520dec285a6644163c9dc"
 ## Text written on the index cards.
 const CARD := "Send letters to:\nRyan Brooks\n1500 Southwest Chandler Avenue\nBend, OR 97702"
@@ -1572,7 +1578,8 @@ func _packed() -> void:
 				var foot: PackedVector2Array = c.get_meta("foot")
 				var near := DeskLook._gap(foot)
 				snug += int(near >= 0.0 and near <= 0.04)
-				var halves: Array = Props.sanitize(DeskLook._thing("dog_tag", DeskLook._rng(seed, "chosen dog_tag")), ["#888888"])["things"][0]["parts"].slice(0, 2)
+				var tag := PropMakes.own_of("dog_tag")
+				var halves: Array = Props.sanitize({"things": [tag["thing"]], "materials": tag["materials"]}, ["#888888"])["things"][0]["parts"].slice(0, 2)
 				var bone_in := true
 				for plate in halves:
 					for q in plate["points"]:
@@ -1676,7 +1683,7 @@ func _packed() -> void:
 ## A dog tag cut as a dog's bone: flat, hung by the V at the middle of its edge on a long fine chain, whole.
 func _dog_tag() -> void:
 	print("-- a dog tag")
-	var n := 24
+	var n := 1
 	var shaped := 0
 	var whole := 0
 	var ctl_capped := 0
@@ -1684,105 +1691,106 @@ func _dog_tag() -> void:
 	var shortest := INF
 	var off_bone := 0
 	var ctl_over := 0
-	var shapes := {}
-	for seed in range(1, n + 1):
-		var spec := DeskLook._thing("dog_tag", DeskLook._rng(seed, "chosen dog_tag"))
-		var parts: Array = Props.sanitize(spec, ["#888888"])["things"][0]["parts"]
-		var plate: Dictionary = parts[0]
-		var other: Dictionary = parts[1]
-		var chain: Dictionary = parts.filter(func(p: Dictionary) -> bool: return p["shape"] == "strand")[0]
-		# The bone: one flat plate in two halves, each the other's mirror, and nothing laid round its edge (no rim)
-		var pts: Array = plate["points"]
-		var mirrored := (other["points"] as Array).size() == pts.size()
-		for q in pts:
-			var twin := false
-			for o in other["points"]:
-				twin = twin or (o as Vector2).distance_to(Vector2(-(q as Vector2).x, (q as Vector2).y)) < 1e-4
-			mirrored = mirrored and twin
-		var tubes := parts.filter(func(p: Dictionary) -> bool: return p["shape"] == "tube").size()
-		var plate_at: Vector3 = plate["at"]
-		# The V cast with it: out of the middle of the long edge, its point on the axis as far out as the knobs come - and A
-		# V, not a hole: the triangle between its struts open, its apex on the axis, its foot on the bar's edge from the
-		# axis to short of the V's own, larger than the round hole it had been, and the chain's two runs through it
-		var point := Vector2(0.0, INF)           # the furthest out on the axis
-		var knobs := INF                         # how far out the lobes come
-		var waist := -INF                        # the bar's edge beside the V
-		for q in pts:
-			var v: Vector2 = q
-			if absf(v.x) < 1e-4 and v.y < point.y:
-				point = v
-			if absf(v.x) > 0.9:
-				knobs = minf(knobs, v.y)
-			if v.x > 0.05 and v.x < 0.6 and v.y < 0.0:
-				waist = maxf(waist, v.y)
-		var apex := Vector2(0.0, INF)            # the opening's, on the axis between the point and the bar
-		var on_bar: Array = []                   # what lies on the bar's edge by the V: the opening's corner, then its foot
-		for q in pts:
-			var v: Vector2 = q
-			if absf(v.x) < 1e-4 and v.y > point.y + 1e-4 and v.y < waist - 1e-4:
-				apex = v
-			if absf(v.y - waist) < 1e-4 and v.x > 1e-4 and v.x < 0.6:
-				on_bar.append(v.x)
-		on_bar.sort()
-		var opening := float(on_bar[0]) * (waist - apex.y) if on_bar.size() == 2 and apex.y < INF else 0.0
-		var line := Props.strand_line(chain, RandomNumberGenerator.new())
-		var ends := line[0].distance_to(line[line.size() - 1])
-		var hole := ((chain["path"][0] as Vector2) + (chain["path"][-1] as Vector2)) * 0.5
-		var right := PackedVector2Array()
-		var left := PackedVector2Array()
-		for q in pts:
-			right.append(q as Vector2)
-		for q in other["points"]:
-			left.append(q as Vector2)
-		var outline: PackedVector2Array = Geometry2D.merge_polygons(right, left)[0]
-		var through := (Geometry2D.is_point_in_polygon(hole, outline) and not Geometry2D.is_point_in_polygon(hole, right)
-			and not Geometry2D.is_point_in_polygon(hole, left))
-		shaped += int(mirrored and tubes <= 1 and (other["at"] as Vector3).is_equal_approx(plate_at) and point.y < INF
-			and absf(point.y - knobs) < 0.12 and point.y < waist - 0.15 and opening > PI * 0.075 * 0.075 * 1.5
-			and absf(hole.x) < 1e-3 and hole.y > apex.y and hole.y < waist and through
-			and String(chain["kind"]) == "chain" and ends < 0.003)
-		var along := Props._lengths(Array(line))[-1]
-		longest = maxf(longest, along)
-		shortest = minf(shortest, along)
-		# The chain whole: a link where its last run comes back to the ring, past where whole rings a link had stopped it
-		var geo = Props._strand(chain, RandomNumberGenerator.new())[0]["geo"]
-		var t := float(chain["thickness"]) * 0.01
-		var late: Vector3 = line[int(line.size() * 0.97)]
-		var found := false
-		for v in geo.v:
-			if (v as Vector3).distance_to(late) < t:
-				found = true
-				break
-		whole += int(found and geo.v.size() < 400000)
-		var pitch := (2.0 * t * 0.36 - t * 0.13) * 1.45
-		ctl_capped += int(along / pitch > 360.0)
-		# Dropped, not looped: off the bone - the control, the first drop alone, on it now and then - and each its own shape,
-		# on both halves and the whole bone round them (for a drop of its own, the control)
-		# (the chain and the plate are laid about the same middle: each in the bone's own frame) - but for where it goes
-		# through the V and over its point, as it should
-		var over := 0
-		for q in line:
-			var at := Vector2(q.x, q.z) * 100.0
-			over += int((Geometry2D.is_point_in_polygon(at, right) or Geometry2D.is_point_in_polygon(at, left))
-				and at.distance_to(hole) > DeskLook.TAG_THROUGH)
-		off_bone += int(over == 0)
-		var r0 := DeskLook._rng(seed, "first drop")
-		ctl_over += int(DeskLook._over(DeskLook._dropped(r0, hole, 80.0, outline), outline, hole) > 0)
-		var lo2 := Vector2(INF, INF)
-		var hi2 := -lo2
-		for q in line:
-			lo2 = lo2.min(Vector2(q.x, q.z))
-			hi2 = hi2.max(Vector2(q.x, q.z))
-		shapes[str(((hi2 - lo2) * 1000.0).round())] = true
+	var tag := PropMakes.own_of("dog_tag")
+	var spec := {"things": [tag["thing"]], "materials": tag["materials"]}
+	var parts: Array = Props.sanitize(spec, ["#888888"])["things"][0]["parts"]
+	var plate: Dictionary = parts[0]
+	var other: Dictionary = parts[1]
+	var chain: Dictionary = parts.filter(func(p: Dictionary) -> bool: return p["shape"] == "strand")[0]
+	# The bone: one flat plate in two halves, each the other's mirror, and nothing laid round its edge (no rim)
+	var pts: Array = plate["points"]
+	var mirrored := (other["points"] as Array).size() == pts.size()
+	for q in pts:
+		var twin := false
+		for o in other["points"]:
+			twin = twin or (o as Vector2).distance_to(Vector2(-(q as Vector2).x, (q as Vector2).y)) < 1e-4
+		mirrored = mirrored and twin
+	var tubes := parts.filter(func(p: Dictionary) -> bool: return p["shape"] == "tube").size()
+	var plate_at: Vector3 = plate["at"]
+	# The V cast with it: out of the middle of the long edge, its point on the axis as far out as the knobs come - and A
+	# V, not a hole: the triangle between its struts open, its apex on the axis, its foot on the bar's edge from the
+	# axis to short of the V's own, larger than the round hole it had been, and the chain's two runs through it
+	var point := Vector2(0.0, INF)           # the furthest out on the axis
+	var knobs := INF                         # how far out the lobes come
+	var waist := -INF                        # the bar's edge beside the V
+	for q in pts:
+		var v: Vector2 = q
+		if absf(v.x) < 1e-4 and v.y < point.y:
+			point = v
+		if absf(v.x) > 0.9:
+			knobs = minf(knobs, v.y)
+		if v.x > 0.05 and v.x < 0.6 and v.y < 0.0:
+			waist = maxf(waist, v.y)
+	var apex := Vector2(0.0, INF)            # the opening's, on the axis between the point and the bar
+	var on_bar: Array = []                   # what lies on the bar's edge by the V: the opening's corner, then its foot
+	for q in pts:
+		var v: Vector2 = q
+		if absf(v.x) < 1e-4 and v.y > point.y + 1e-4 and v.y < waist - 1e-4:
+			apex = v
+		if absf(v.y - waist) < 1e-4 and v.x > 1e-4 and v.x < 0.6:
+			on_bar.append(v.x)
+	on_bar.sort()
+	var opening := float(on_bar[0]) * (waist - apex.y) if on_bar.size() == 2 and apex.y < INF else 0.0
+	var line := Props.strand_line(chain, RandomNumberGenerator.new())
+	var ends := line[0].distance_to(line[line.size() - 1])
+	var hole := ((chain["path"][0] as Vector2) + (chain["path"][-1] as Vector2)) * 0.5
+	var right := PackedVector2Array()
+	var left := PackedVector2Array()
+	for q in pts:
+		right.append(q as Vector2)
+	for q in other["points"]:
+		left.append(q as Vector2)
+	var outline: PackedVector2Array = Geometry2D.merge_polygons(right, left)[0]
+	var through := (Geometry2D.is_point_in_polygon(hole, outline) and not Geometry2D.is_point_in_polygon(hole, right)
+		and not Geometry2D.is_point_in_polygon(hole, left))
+	shaped += int(mirrored and tubes <= 1 and (other["at"] as Vector3).is_equal_approx(plate_at) and point.y < INF
+		and absf(point.y - knobs) < 0.12 and point.y < waist - 0.15 and opening > PI * 0.075 * 0.075 * 1.5
+		and absf(hole.x) < 1e-3 and hole.y > apex.y and hole.y < waist and through
+		and String(chain["kind"]) == "chain" and ends < 0.003)
+	var along := Props._lengths(Array(line))[-1]
+	longest = maxf(longest, along)
+	shortest = minf(shortest, along)
+	# The chain whole: a link where its last run comes back to the ring, past where whole rings a link had stopped it
+	var geo = Props._strand(chain, RandomNumberGenerator.new())[0]["geo"]
+	var t := float(chain["thickness"]) * 0.01
+	var late: Vector3 = line[int(line.size() * 0.97)]
+	var found := false
+	for v in geo.v:
+		if (v as Vector3).distance_to(late) < t:
+			found = true
+			break
+	whole += int(found and geo.v.size() < 400000)
+	var pitch := (2.0 * t * 0.36 - t * 0.13) * 1.45
+	ctl_capped += int(along / pitch > 360.0)
+	# Dropped, not looped: off the bone - the control, the first drop alone, on it now and then - and each its own shape,
+	# on both halves and the whole bone round them (for a drop of its own, the control)
+	# (the chain and the plate are laid about the same middle: each in the bone's own frame) - but for where it goes
+	# through the V and over its point, as it should
+	var over := 0
+	for q in line:
+		var at := Vector2(q.x, q.z) * 100.0
+		over += int((Geometry2D.is_point_in_polygon(at, right) or Geometry2D.is_point_in_polygon(at, left))
+			and at.distance_to(hole) > TAG_THROUGH)
+	off_bone += int(over == 0)
+	# the control: the same chain moved so its middle lies over the bone's middle
+	var middle := Vector2.ZERO
+	for q in outline:
+		middle += q / float(outline.size())
+	var half: Vector3 = line[line.size() / 2]
+	var by := middle - Vector2(half.x, half.z) * 100.0
+	for q in line:
+		var at := Vector2(q.x, q.z) * 100.0 + by
+		ctl_over += int((Geometry2D.is_point_in_polygon(at, right) or Geometry2D.is_point_in_polygon(at, left))
+			and at.distance_to(hole) > TAG_THROUGH)
 	_check(shaped == n,
 		"one flat bone on every tag, its halves each other's mirror and no rim round it, a V cast with it at the middle of its long edge, its point as far out as the knobs, two struts open between them down to the bar - half again the round hole's size at least - the chain a chain of links through it (%d of %d)"
 		% [shaped, n])
-	_check(whole == n and ctl_capped == n and shortest > DeskLook.TAG_LONG.x * 0.0095 and longest < DeskLook.TAG_LONG.y * 0.0105,
+	_check(whole == n and ctl_capped == n and shortest > TAG_LONG.x * 0.0095 and longest < TAG_LONG.y * 0.0105,
 		"its chain is whole, links to its end on all %d, %.0f to %.0f cm - a necklace's - where the 360 links a thick chain stops at would have stopped %d"
 		% [n, shortest * 100.0, longest * 100.0, ctl_capped])
-	_check(off_bone == n and ctl_over > 0 and shapes.size() == n,
-		"its chain is dropped, never looped: off the bone on all %d (the control, a single drop, on it %d times), each heap its own size and shape (%d of %d)"
-		% [n, ctl_over, shapes.size(), n])
+	_check(off_bone == n and ctl_over > 0,
+		"its chain is dropped, never looped: off the bone (the control, the same chain over the bone's middle, on it at %d places)"
+		% ctl_over)
 	# a name now and then, made up ([method DeskLook.tag_name]): the named desk's, drawn as every desk's is - the control,
 	# the next salt, names it otherwise - and engraved on its tag; a quarter of desks named, each its own name
 	var named := 0
@@ -1821,9 +1829,9 @@ func _dog_tag() -> void:
 	for i in 40:
 		var sz := 0.8 + 0.01 * float(i)
 		for flip in [false, true]:
-			var pts := _notched(4.0 * sz, 1.0 * sz, -1.4 * sz, 0.16 * sz, flip)
+			var strip := _notched(4.0 * sz, 1.0 * sz, -1.4 * sz, 0.16 * sz, flip)
 			var cm: Array = []
-			for q in pts:
+			for q in strip:
 				cm.append([q.x, q.y])
 			var safe := Props.sanitize({"things": [{"name": "n", "parts": [{"shape": "extrude", "material": "m", "points": cm, "height": 0.1}]}],
 				"materials": {"m": {"kind": "metal", "color": "#888888"}}}, ["#888888"])
@@ -1832,7 +1840,7 @@ func _dog_tag() -> void:
 			for v in g.v:
 				flat.append(Vector2((v as Vector3).x, (v as Vector3).z))
 			var meters := PackedVector2Array()
-			for q in pts:
+			for q in strip:
 				meters.append(q * 0.01)
 			var notch := Vector2(-1.4 * sz, 0.0) * 0.01
 			tried += 1
@@ -1841,6 +1849,17 @@ func _dog_tag() -> void:
 	_check(notched == tried and ctl_filled > 0,
 		"a small outline with a notch in its edge is cut round it at its own size, on all %d - the control, cut in meters as it had been, filled %d"
 		% [tried, ctl_filled])
+
+
+## Takes the gate's own library away.
+func _clean_library(path := ProjectSettings.globalize_path(CARD_LIBRARY)) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	for d in DirAccess.get_directories_at(path):
+		_clean_library(path.path_join(d))
+	for f in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(f))
+	DirAccess.remove_absolute(path)
 
 
 ## A strip [param w] by [param h] (centimeters) with a half round notch of [param nr] at [param nx] in its edge on z = 0
@@ -1879,6 +1898,11 @@ func _fills(poly: PackedVector2Array, tris: Array, notch: Vector2, nr: float, fl
 func _card_writing() -> void:
 	print("-- words on the index cards")
 	var things := ["pencil", "cards", "taper", "pillar", "tealights", "dog_tag"]
+	# a sticky note kept in a library of the gate's own plays the cards on every third desk: the words laid out on the card it is
+	var was_library := Library.root
+	Library.root = CARD_LIBRARY
+	ThingLibrary.keep({"name": "sticky note", "parts": [{"shape": "box", "material": "card", "size": [7.6, 0.9, 7.6], "round": 0.03}]},
+		{"card": {"kind": "paper", "color": "#f2dc6a"}}, "a square sticky note")
 	var pad_px := LegalPad.H / DeskScript.PH
 	var off := PI * 0.25 + DeskLook.CARD_TILT + 1e-3
 	var m := DeskLook.CARD_MARGIN * 0.01
@@ -1893,8 +1917,9 @@ func _card_writing() -> void:
 	var at_pad := 0
 	var as_pad := 0
 	for seed in [NAMED_DESK] + range(1, 24):
-		var plain := DeskLook.dress(DeskLook.of(seed, {"things": things, "mood": "lamplight"}), seed, LegalPad.DESK_Y)
-		var l := DeskLook.of(seed, {"things": things, "mood": "lamplight", "card_text": CARD, "hand": "kalam"})
+		var makes := {"cards": {"kept": "sticky note"}} if seed % 3 == 0 else {}
+		var plain := DeskLook.dress(DeskLook.of(seed, {"things": things, "mood": "lamplight", "makes": makes}), seed, LegalPad.DESK_Y)
+		var l := DeskLook.of(seed, {"things": things, "mood": "lamplight", "card_text": CARD, "hand": "kalam", "makes": makes})
 		var size := Vector3.ZERO
 		for t in l["things"]:
 			if String((t as Dictionary)["kind"]) == "cards":
@@ -1937,6 +1962,8 @@ func _card_writing() -> void:
 		kept -= int(_layout(other["node"]) == _layout(plain["node"]))
 		for d in [plain, dressed, other]:
 			((d as Dictionary)["node"] as Node).free()
+	Library.root = was_library
+	_clean_library()
 	_check(kept == 24, "nothing on the desk moves for the cards' words: every thing on all %d desks lies where it lay unwritten (the control: another desk's lies otherwise)" % kept)
 	_check(n == 24 and written == n and upright == n and ctl_off > 0 and portrait > 0 and portrait < n and sticky > 0
 		and fits == n and as_pad == n and at_pad > 0,

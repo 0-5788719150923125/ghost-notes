@@ -1,0 +1,25 @@
+{
+	"line": "A stack of index cards or a pad of sticky notes.",
+	"materials": {
+		"card": {
+			"color": "#f6f6f5",
+			"kind": "paper"
+		}
+	},
+	"name": "index cards",
+	"thing": {
+		"name": "index cards",
+		"parts": [
+			{
+				"material": "card",
+				"round": 0.03,
+				"shape": "box",
+				"size": [
+					12.7,
+					0.654954314231873,
+					7.4981484413147
+				]
+			}
+		]
+	}
+}

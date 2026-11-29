@@ -3,12 +3,13 @@ class_name DeskProps
 
 ## DeskProps - what is on a desk, on the Props card ([PropsCard]): an entry for each thing on it ([constant DeskLook.THINGS]),
 ## pictured as it is on this desk ([method DeskLook.of]), its × taking it off; "+ Add a prop" opens the Dex on the desk's things not on
-## it, each pictured as the desk's number draws it ([method DeskLook.spec_of]), Use setting it out. What is on it is the rows' own
+## it, each pictured as its role's own prop ([method DeskLook.spec_of]), Use setting it out. What is on it is the rows' own
 ## ([method DeskRows.set_thing]): until one changes, the desk's number chooses what is on it, and the first change keeps it. Handed to
 ## the panel by the format the rows are on ([LetterRows], [EpisodeDeskRows]).
 ##
-## A thing opened in 3D is refined into versions (next/working_props.md): kept in the library on its first refine, and played on the
-## desk by the version used ([method refined], [method DeskRows.set_make]) - Desk's own puts the number's back.
+## Each thing is a role ([PropMakes]): Choose… opens the Dex on every prop that may play it ([MakeShelf]). A thing opened in 3D is
+## refined into versions (next/working_props.md): kept in the library on its first refine, and played on the desk by the version
+## used ([method refined], [method DeskRows.set_make]) - Desk's own puts the role's own prop back.
 
 const GROUPS := [{"key": "desk", "label": "On the desk",
 	"tip": "What is on this desk. Until one is taken off or added the desk's number chooses them; the first change keeps them. Open one's picture to turn it in 3D and refine it."}]
@@ -17,7 +18,6 @@ const SHELVES := [{"key": "desk_things", "label": "A desk's things", "tip": "Wha
 var desk: DeskRows
 ## Where kept props and their versions are, and every picture.
 var library := LibraryProps.new()
-var _on_desk := {}                # the desk as it stands ("seed|picks" -> {kind: [hash, thing, materials]}), its things the desk's own
 
 
 func _init(rows: DeskRows) -> void:
@@ -42,8 +42,11 @@ func rows() -> Array:
 		if bool(row.get("lit", false)):
 			line = "it burns" if line.is_empty() else line + " - it burns"
 		var verbs: Array = []
+		if PropMakes.ROLES.has(k):
+			verbs.append({"key": "choose", "label": "Choose…", "opens": true,
+				"tip": "Pick another to play this thing, from your library or the desk's own."})
 		if makes.has(k):
-			verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the one the desk's number draws."})
+			verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the desk's own."})
 		out.append({"key": String(k), "name": String(p.get("name", DeskRows.thing_name(String(row["label"])))), "line": line, "tip": String(row["blurb"]),
 			"group": "desk", "picture": library.pictures.of(h, p["thing"], p["materials"]) if not p.is_empty() else null, "verbs": verbs,
 			"remove_tip": "Take it off the desk. \"+ Add a prop\" sets it out again."})
@@ -103,6 +106,12 @@ func act(key: String, verb: String) -> String:
 	return "nothing here does that"
 
 
+func choices(key: String) -> PropSection:
+	if not DeskLook.THINGS.has(key) or not PropMakes.ROLES.has(key):
+		return null
+	return MakeShelf.of(key, 0, library, desk, func() -> Dictionary: return desk.desk_makes().get(key, {}) as Dictionary)
+
+
 func prop_of(key: String) -> Dictionary:
 	if not DeskLook.THINGS.has(key):
 		return {}
@@ -139,11 +148,11 @@ func versions_of() -> PropVersions:
 
 
 ## A thing refined is played on the desk by the prop kept from it, whichever of its versions is used ([method PropMakes.choose_kept]:
-## a desk's thing is no role, so any make plays it).
+## a desk thing's role works no face, so any make plays it).
 func refined(key: String, name: String) -> String:
 	if not DeskLook.THINGS.has(key):
 		return ""
-	var r := PropMakes.choose_kept("", name, desk.desk_makes().get(key, {}))
+	var r := PropMakes.choose_kept(key, name, desk.desk_makes().get(key, {}))
 	if bool(r["changed"]):
 		desk.set_make(key, r["choice"])
 	return String(r["why"])
@@ -158,20 +167,8 @@ func settle() -> void:
 		library.settle()
 
 
-## Thing [param kind] as the desk's own: as it stands on this desk where it is on it ([method DeskLook.of], what is kept playing
-## none), else as the desk's number draws it: `[hash, thing, materials]`, worked out once.
+## Thing [param kind] as the desk's own: its role's prop as written ([method PropMakes.spec]) - plain data its picture, its 3D view and
+## Keep take, never the thing as the desk built it (made safe once, it is not made safe again): `[hash, thing, materials]`, worked
+## out once.
 func _own(kind: String) -> Array:
-	var seed := desk.desk_seed()
-	var picks := desk.picks()
-	picks.erase("makes")
-	var dkey := "%d|%s" % [seed, str(picks)]
-	if not _on_desk.has(dkey):
-		var by := {}
-		for t in DeskLook.of(seed, DeskLook.picks_of(picks))["things"]:
-			var td: Dictionary = t
-			by[String(td["kind"])] = PropMakes.written(td)
-		_on_desk = {dkey: by}
-	var on: Dictionary = _on_desk[dkey]
-	if on.has(kind):
-		return on[kind]
-	return made_once("%s|%d" % [kind, seed], func() -> Array: return PropMakes.written(PropMakes.drawn_spec(kind, seed)))
+	return made_once(kind, func() -> Array: return PropMakes.written(PropMakes.spec(kind, {}, desk.desk_seed())))

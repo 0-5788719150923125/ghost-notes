@@ -56,9 +56,9 @@ The user judges: the names (Props, Dex, Used), the 3D view, the Dex, kept voices
 - **Roles** (step 7; `PropMakes`, `MakeShelf` in `desk/`; next/working_props.md): a part a scene's prop plays, and the make
   chosen for it ("Roles", below). Every thing the Dispatch desk works is a role (the terminal, the keyboard, the phones, the
   radar, the receiver, the printer, the three screens and the television's stand, the lamp, the switch, the handbook, the stamp,
-  the tracker, the chart, the mug, the cup of pencils; the clock and tablet where the script uses them), its own make shipped in
-  `data/props/` (the mug's and the cup's drawn from the desk's number). Its Props card (`DispatchProps`, handed by
-  `DispatchRows`) shows each with Choose… (the Dex on its makes: its own, the recipe drawn from 24 numbers where it has one,
+  the tracker, the chart, the mug, the cup of pencils; the clock and tablet where the script uses them), and so is every thing a
+  desk sets out (`DeskLook.THINGS`: the pencil, the index cards, the candles, the dog tag...), its own make shipped in
+  `data/props/`. Its Props card (`DispatchProps`, handed by `DispatchRows`) shows each with Choose… (the Dex on its makes: its own,
   every kept and seen prop that has the faces the desk fills, filtered by the part's word; Use chooses, a seen one kept first),
   the desk's own, and Keep; the choice is kept in the Format block's `things` and the desk is built again with it, the reading
   kept where it is.

@@ -48,9 +48,11 @@ desk thing's own versions), and the chair, the desk, the satellite's arm and the
   where nothing is fed, `v` is its `rest`.
 - **[PropRig]** plays a built prop: its faces, lights and working parts by name, its points where it stands, and `pose(T,
   feeds)`. Any scene can play any prop through it.
-- **A role** ([PropMakes]): every thing a scene works. Its row names its own make (`own`: a `.prop.json` shipped in
-  `data/props/`, the same file Export writes; or a recipe drawn from a number), the faces the scene fills (`faces`: a make without
-  them is not offered), and the feeds it hands (`feeds`). The scene keeps the choice in its note.
+- **A role** ([PropMakes]): every thing a scene works, the Dispatch desk's and every thing a desk sets out (the pencil, the
+  candles, the dog tag...). Its row names its own make (`own`: a `.prop.json` shipped in `data/props/`, the same file Export
+  writes), the faces the scene fills (`faces`: a make without them is not offered), and the feeds it hands (`feeds`). Any kept
+  prop that fits may play it; the scene keeps the choice in its note. A desk's dog tag prop says where a name goes (`engraving`),
+  the name itself the desk's.
 - **The scene** builds each thing from its role's make, places it, lays its dressing between makes' named points, frames the
   camera on its faces, and each frame hands feeds and pictures. It never names a part's shape.
 
@@ -62,3 +64,5 @@ desk thing's own versions), and the chair, the desk, the satellite's arm and the
 - A Letter desk's card words and the dog tag's name as faces, fed by the desk, so a refined card keeps its writing in place.
 - A table show feeding its things (a television at the table showing a picture).
 - Whether a refined make that drops a face its role fills is offered (now: the scene's own plays the role, and says so).
+- MANY PROPS IN ONE ROLE AT ONCE: an author makes several pens, each a prop playing the role "pen", and a scene sets out more than
+  one of them. Now a role is one slot with one make (a desk's pencils and clips may repeat, the same prop each time).

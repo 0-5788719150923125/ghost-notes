@@ -1,0 +1,85 @@
+{
+	"line": "A thick candle burning on a small dish, one wick or a few.",
+	"materials": {
+		"dish": {
+			"color": "#7a5070",
+			"kind": "ceramic",
+			"polish": 0.573418974876404
+		},
+		"wax": {
+			"clarity": 0.479630619287491,
+			"color": "#f5f2eb",
+			"kind": "wax"
+		}
+	},
+	"name": "a pillar candle",
+	"thing": {
+		"name": "a pillar candle",
+		"parts": [
+			{
+				"material": "dish",
+				"profile": [
+					[
+						0,
+						0
+					],
+					[
+						4.62476844787598,
+						0,
+						0.2
+					],
+					[
+						5.78096055984497,
+						0.9,
+						0.2
+					],
+					[
+						5.48096055984497,
+						0.9,
+						0.1
+					],
+					[
+						4.32476844787598,
+						0.4
+					],
+					[
+						0,
+						0.4
+					]
+				],
+				"shape": "lathe"
+			},
+			{
+				"at": [
+					0,
+					0.4,
+					0
+				],
+				"drips": 0.270104914903641,
+				"material": "wax",
+				"profile": [
+					[
+						0,
+						0
+					],
+					[
+						3.60107898712158,
+						0,
+						0.3
+					],
+					[
+						3.60107898712158,
+						7.50743103027344,
+						0.4
+					],
+					[
+						0,
+						7.50743103027344
+					]
+				],
+				"shape": "lathe",
+				"wick": true
+			}
+		]
+	}
+}
