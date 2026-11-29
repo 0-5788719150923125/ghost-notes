@@ -36,7 +36,7 @@ class_name TableFormat
 ## glint sweeps across them, and the scene's bloom lets them bleed. The deck's look says how much foil it has.
 ##
 ## Nothing is built on the app's thread: an episode's table is built on a worker, out of the tree, the show waiting
-## for it as it waits for its bake, and put back ([method _build_away]). A render and a gate build where they stand,
+## for it as it waits for its bake, and put back ([method _build_away]). A render and a test build where they stand,
 ## their frames waiting for nothing; a preview's table is built aside too ([method TablePreview._stand]).
 
 
@@ -53,7 +53,7 @@ const CARD_T := 0.0007
 ## gathers builds to the deck's height card by card. A deck card is a spread card and the gap above it ([constant
 ## TableShuffle.WASH_LAYER]).
 const DECK_T := 0.0004
-## The deck of an episode that says nothing of its size (one made up, as a gate's is): a tarot's.
+## The deck of an episode that says nothing of its size (one made up, as a test's is): a tarot's.
 const DECK_FALLBACK := 78
 ## How much table a laid card leaves between itself and the deck.
 const DECK_CLEAR := TablePositions.DECK_CLEAR
@@ -329,11 +329,11 @@ var _breaths := 0
 ## A table played is built on a worker too, the show waiting for it as it waits for its bake: taken out of the tree and
 ## built aside ([method _build_away]) - the build in hand, -1 when none - and put back where it was. Its leaving then is
 ## no teardown (`_away`, [method _exit_tree]); and a table built aside for the show bakes on a thread of its own once it
-## is back (`live_build`, [method TablePhysics.build]). A render and a gate build where they stand.
+## is back (`live_build`, [method TablePhysics.build]). A render and a test build where they stand.
 var _build_task := -1
 var _away := false
 var live_build := false
-## ...and a gate that builds a table played as the app does, on a worker (tests/table_show/table_thread_check.gd).
+## ...and a test that builds a table played as the app does, on a worker (tests/table_show/table_thread_check.gd).
 static var away_in_tests := false
 var _away_from: Node = null
 var _away_at := -1
@@ -1447,7 +1447,7 @@ func _landed(_path: String) -> void:
 
 
 ## The picture at [param path] as a texture, read again when the file changes; null when absent. Read on a worker while the
-## table plays (the one there before, or null, until it lands - then the table looks again); where a render or a gate waits for
+## table plays (the one there before, or null, until it lands - then the table looks again); where a render or a test waits for
 ## nothing, read here. Each picture's foil key is measured as it is read ([method _read_picture]).
 func _picture(path: String, force := false) -> Texture2D:
 	if not FileAccess.file_exists(path):

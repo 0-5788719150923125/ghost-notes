@@ -100,9 +100,9 @@ const CHUNK_TIMEOUT := 600.0
 const MAX_TRIES := 8
 const RETRY := [500, 502, 503, 504]
 
-## Moved aside under test, so a gate never touches the author's client, sign-in or uploads.
+## Moved aside under test, so a test never touches the author's client, sign-in or uploads.
 static var root := ROOT
-## Where uploads and revocations go: Google's, unless a gate stands in for it.
+## Where uploads and revocations go: Google's, unless a test stands in for it.
 static var upload_url := "https://www.googleapis.com/upload/youtube/v3/videos"
 static var revoke_url := "https://oauth2.googleapis.com/revoke"
 static var thumbnail_url := "https://www.googleapis.com/upload/youtube/v3/thumbnails/set"
@@ -111,9 +111,9 @@ static var playlist_items_url := "https://www.googleapis.com/youtube/v3/playlist
 static var videos_url := "https://www.googleapis.com/youtube/v3/videos"
 static var channels_url := "https://www.googleapis.com/youtube/v3/channels"
 static var chunk := CHUNK
-## Seconds per step of the wait between failures; a gate shortens it.
+## Seconds per step of the wait between failures; a test shortens it.
 static var backoff_unit := 1.0
-## How the consent page is opened: the system browser, unless a gate plays the browser.
+## How the consent page is opened: the system browser, unless a test plays the browser.
 static var open_url: Callable = Callable()
 
 ## "" | "signing_in" | "uploading"
@@ -163,7 +163,7 @@ static func _client_fields(c: Dictionary) -> Dictionary:
 
 
 ## Whether [param url] may receive the client's secret and a sign-in code: Google's own hosts over
-## https, or this machine over http (a gate standing in for Google).
+## https, or this machine over http (a test standing in for Google).
 static func _google_endpoint(url: String) -> bool:
 	if not url.contains("://"):
 		return false

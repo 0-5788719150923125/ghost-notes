@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. A real studio (the studio (data/formats/studio.json)) driven over show time headless, no GPU, and what it moves audited ([ShowAudit], sampled by
+## Not a test. A real studio (the studio (data/formats/studio.json)) driven over show time headless, no GPU, and what it moves audited ([ShowAudit], sampled by
 ## [RigSamples]): each wrong said once for every stretch it goes on for, with when and its worst. At every moment sampled the acts'
 ## motions that reach it are waited for first; their sounds are never made or read, and the show's holds for them are passed by (the
 ## probe drives the clock).

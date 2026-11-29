@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate (asserts nothing): renders any scene in the catalog by name and writes PNGs, so a look can
+## Not a test (asserts nothing): renders any scene in the catalog by name and writes PNGs, so a look can
 ## be judged by looking. clown_look_probe.gd, vapor_look_probe.gd and city_look_probe.gd are the same
 ## aimed at one scene each.
 ##

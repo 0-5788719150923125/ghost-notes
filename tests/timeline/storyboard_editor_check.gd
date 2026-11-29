@@ -1,7 +1,7 @@
 extends Node
 
 ## storyboard_editor_check - a note's storyboard, written in the app (next/storyboard.md): through
-## the real main scene, with notes and note folders of the gate's own (`NoteStore.root`,
+## the real main scene, with notes and note folders of the test's own (`NoteStore.root`,
 ## `NoteUpload.root`) and a song that is a fixture of silence.
 ##
 ##   tests/run_boot_probe.sh tests/timeline/storyboard_editor_check.gd 300
@@ -548,7 +548,7 @@ func _clean() -> void:
 	_rmrf(ProjectSettings.globalize_path(ROOT))
 
 
-## [param dir] and everything in it, gone: the gate's own folder (its notes, and their folders under it).
+## [param dir] and everything in it, gone: the test's own folder (its notes, and their folders under it).
 func _rmrf(dir: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir):
 		return

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of the shapes a thing is built from ([Props]): how a profile or a path is drawn, the loft, the coil and the warp, held
+## The test of the shapes a thing is built from ([Props]): how a profile or a path is drawn, the loft, the coil and the warp, held
 ## to what they say they make. Built headless (meshes only).
 ##
 ##   godot --headless --path . --script tests/table/props_check.gd

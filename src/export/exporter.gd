@@ -283,7 +283,7 @@ func _build_ui() -> void:
 	_btn.visible = false
 	_btn.modulate.a = 0.0       # fade in elegantly when it becomes eligible
 	_btn.pressed.connect(_on_export)
-	# The row's (Chrome.row_button): hidden, it closes up rather than leaving a hole. With no Chrome (a gate building an
+	# The row's (Chrome.row_button): hidden, it closes up rather than leaving a hole. With no Chrome (a test building an
 	# exporter by hand), at its old slot in the row.
 	var ch := Shell.of(self)
 	if ch != null:
@@ -1812,7 +1812,7 @@ func _write_override(w: int, h: int) -> void:
 		push_warning("ghost export: could not write override.cfg (resolution may default)")
 
 
-## The render's override.cfg removed - never by a read-only process (a gate, a probe), which may run beside a live export.
+## The render's override.cfg removed - never by a read-only process (a test, a probe), which may run beside a live export.
 func _clear_override() -> void:
 	if Settings.is_read_only():
 		return

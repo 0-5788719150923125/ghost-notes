@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. An actor played live in a real boot: the real main scene opens a note carrying an Actor, the real voice host
+## Not a test. An actor played live in a real boot: the real main scene opens a note carrying an Actor, the real voice host
 ## reads it, and the stage is photographed as it plays (the path the app's ▶ takes).
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/likeness/likeness_live_probe.gd 300 \

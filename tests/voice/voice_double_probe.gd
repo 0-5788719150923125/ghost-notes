@@ -1,6 +1,6 @@
 extends Node
 
-## NOT a gate (it needs the voice host). Records what a live reading actually PLAYS: the real
+## NOT a test (it needs the voice host). Records what a live reading actually PLAYS: the real
 ## Generative panel and voice host, the user's own settings, a reading started at a chosen
 ## sentence through the scrub path, and the master bus captured by an AudioEffectRecord. Written
 ## to answer "am I hearing two voices?" against the raw chunk audio the host wrote.

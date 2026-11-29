@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the gates that need a real renderer, with no window on screen.
+# Run the tests that need a real renderer, with no window on screen.
 #
 #   tests/run_quiet.sh clown_drip_check clown_controls_check ...
 #   tests/run_quiet.sh --all
@@ -7,7 +7,7 @@
 # THE PROBLEM. `--headless` forces Godot's DUMMY rendering driver - `godot --help`
 # spells it out: `"headless" ("dummy")` - and the dummy driver returns nothing
 # from a viewport readback: `ERROR: Parameter "t" is null. at: texture_2d_get`.
-# So every gate that measures PIXELS needs a real GPU context, which on Linux
+# So every test that measures PIXELS needs a real GPU context, which on Linux
 # means a real window on a real display. Two things that look like fixes are not:
 #
 #   --position -5000,-5000    ignored under WAYLAND, because a Wayland client
@@ -21,7 +21,7 @@
 # THE FIX is a real X display that is not on screen. `xvfb-run` gives Godot a
 # virtual one; the NVIDIA driver still renders on the actual GPU (verified: the
 # adapter reports as the real card, and a SubViewport readback returns real
-# pixels, where the dummy driver returns null). Nothing about what the gates
+# pixels, where the dummy driver returns null). Nothing about what the tests
 # measure changes - they render into SubViewports, so the main window was never
 # part of the measurement.
 #
@@ -39,11 +39,11 @@ trap 'rm -f "$PROBE_LOG"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 if command -v xvfb-run >/dev/null 2>&1; then
-	# -s sets a screen big enough that a gate requesting a window never has it clamped.
+	# -s sets a screen big enough that a test requesting a window never has it clamped.
 	# A display of its own. `xvfb-run -a` looks for a free display number and starts its server a
 	# moment LATER, so two started in the same instant both take :99: they share one server, and the
 	# first to finish kills it under the other ("X connection to :99 broken" - seen with two
-	# GPU gates started together by `check.sh --gpu --jobs`). `-d` has the server choose its own
+	# GPU tests started together by `check.sh --gpu --jobs`). `-d` has the server choose its own
 	# number, which cannot collide; an xvfb-run too old to have it starts looking from a number of
 	# this process's own.
 	if xvfb-run --help 2>&1 | grep -q -- '--auto-display'; then
@@ -70,7 +70,7 @@ if [[ "${GHOST_PROBE_SOUND:-0}" == "0" ]]; then
 	RUNNER+=(--audio-driver Dummy)
 fi
 
-# Every gate that needs a real renderer. Keep in step with CLAUDE.md's gate list.
+# Every test that needs a real renderer. Keep in step with CLAUDE.md's test list.
 ALL=(clown_drip_check clown_anchor_check clown_controls_check clown_scale_check
 	clown_coat_check clown_coverage_check repaint_check rain_check
 	umbra_shader_check umbra_sim_check intro_blur_check)
@@ -79,13 +79,13 @@ if [ "${1:-}" = "--all" ]; then
 	set -- "${ALL[@]}"
 fi
 if [ "$#" -eq 0 ]; then
-	echo "usage: tests/run_quiet.sh <gate> [gate ...]   |   tests/run_quiet.sh --all"
+	echo "usage: tests/run_quiet.sh <test> [test ...]   |   tests/run_quiet.sh --all"
 	echo "       tests/run_quiet.sh -- <script.gd> [args...]   for a one-off probe"
 	exit 2
 fi
 
 # `-- <script>` runs one script with the rest passed through to it, which is how
-# clown_look_probe.gd (a probe, not a gate - it takes --frame/--track/--out) gets
+# clown_look_probe.gd (a probe, not a test - it takes --frame/--track/--out) gets
 # the same quiet treatment.
 if [ "$1" = "--" ]; then
 	shift
@@ -97,12 +97,12 @@ fi
 
 fails=0
 for t in "$@"; do
-	# a gate by its name or its path: tests/<folder>/<name>.gd, or tests/<name>.gd at the top
+	# a test by its name or its path: tests/<folder>/<name>.gd, or tests/<name>.gd at the top
 	name=$(basename "${t%.gd}")
 	file="${t%.gd}.gd"
 	[ -f "$file" ] || file=$(ls tests/"${name}".gd tests/*/"${name}".gd 2>/dev/null | head -1)
 	if [ -z "$file" ] || [ ! -f "$file" ]; then
-		echo "run_quiet: no such gate: ${name}"
+		echo "run_quiet: no such test: ${name}"
 		fails=$((fails + 1))
 		continue
 	fi
@@ -114,8 +114,8 @@ for t in "$@"; do
 done
 
 if [ "$fails" -eq 0 ]; then
-	echo "run_quiet: every gate passed."
+	echo "run_quiet: every test passed."
 else
-	echo "run_quiet: ${fails} gate(s) FAILED."
+	echo "run_quiet: ${fails} test(s) FAILED."
 fi
 exit "$fails"

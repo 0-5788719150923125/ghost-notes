@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for the NOTEBOOK format's page: that the writing is a notebook's and the pictures lie
+## Test for the NOTEBOOK format's page: that the writing is a notebook's and the pictures lie
 ## on it the way the format says. Each of these fails as a page that merely looks a little off.
 ##
 ##   tests/run_boot_probe.sh tests/formats/notebook_check.gd 90
@@ -248,7 +248,7 @@ func _check_markers() -> void:
 		_ok(not bool(ims[1].get("sketch", false)), "the image marker was read as a sketch")
 		_ok(String(ims[0]["key"]) != String(ims[1]["key"]),
 			"a sketch and a picture with the same words share a key - one file for both")
-	# The sketch's own style and references (per kind) are held by illustrations_check.
+	# The sketch's own style and references (per kind) are held by illustrations_unit.
 	var p := Illustrations.build_prompt("a flask", "sketch", "", 0, "/x.png")
 	_ok(p.contains("BLACK INK") and p.contains("WHITE"), "the sketch prompt does not ask for ink on white")
 

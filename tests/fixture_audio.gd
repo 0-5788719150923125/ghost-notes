@@ -1,10 +1,10 @@
 extends RefCounted
 
-## Audio a gate can count on, made on demand - never a file someone has to have lying around.
+## Audio a test can count on, made on demand - never a file someone has to have lying around.
 ##
 ## [method silence] is exactly that many seconds of digital silence (16-bit mono, 22050 Hz),
 ## written once under user://fixtures/ and reused. It replaced `res://01_silence.wav`, which two
-## gates (bookend_check, seek_check) required at the project root, which was gitignored with the
+## tests (bookend_check, seek_check) required at the project root, which was gitignored with the
 ## voice listening probes, and which nothing made - so both failed on every machine without it.
 ##
 ##   const FixtureAudio := preload("res://tests/fixture_audio.gd")

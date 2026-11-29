@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of the wind's reach ([Winds]): what the light's wind does to everything in the air beside the petals - flames, lamps,
+## The test of the wind's reach ([Winds]): what the light's wind does to everything in the air beside the petals - flames, lamps,
 ## motes, bursts and fog - with no renderer.
 ##
 ##   godot --headless --path . --script res://tests/table/wind_reach_check.gd

@@ -109,7 +109,7 @@ const LET_GO := 30.0
 const LET_GO_EASE := 2.0
 const LET_GO_LEAD := 3.0
 ## A bare hesitation's length (seconds), for that guess: the Voice card's Hesitate row as it comes ([ReadingCast]'s
-## default; named there, the format would pull the reading's autoloads into every gate that builds it).
+## default; named there, the format would pull the reading's autoloads into every test that builds it).
 const HESITATE := 1.5
 
 ## The plate the pictures are shown on, over the desk ([method _show_picture]): each up, bottom first.
@@ -208,7 +208,7 @@ func _ensure_doc() -> void:
 ## Load a letter: [param source] (its text, its marks in it) and [param letter] (`{seed, desk, hand, svgs, ink, pictures,
 ## things, mood}`, any of them missing - `seed` the hand's ([member _hand]), `desk` the desk's (the hand's when missing),
 ## its things and mood [method DeskLook.picks_of]); for a reading started mid-way its first words [param start]
-## (normalized), [param near] the index they are about. Public for a gate, which hands it one by hand.
+## (normalized), [param near] the index they are about. Public for a test, which hands it one by hand.
 func load_letter(source: String, letter: Dictionary, start := PackedStringArray(), near := -1) -> void:
 	_hand = int(letter.get("seed", _hand))
 	var pens := LetterScript.pens_of(source)
@@ -594,7 +594,7 @@ func _opening() -> float:
 ## The subtitles are the letter's to caption ([method _captioned]); the desk's own binding otherwise.
 func bind_captions(subs) -> bool:
 	var own := super.bind_captions(subs)
-	# asked by name: a gate that builds the format has no overlay's autoloads to compile it against
+	# asked by name: a test that builds the format has no overlay's autoloads to compile it against
 	if subs != null and "captions" in subs:
 		subs.captions = _captioned
 	return own

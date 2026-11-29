@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. Every page the dispatch desk's tablet shows in a note, set as the desk sets it ([member
+## Not a test. Every page the dispatch desk's tablet shows in a note, set as the desk sets it ([member
 ## TabletPage.placeholders] off) and drawn whole, top to foot, one PNG a page - to look at a page's layout without
 ## playing the night.
 ##

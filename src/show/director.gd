@@ -1548,8 +1548,8 @@ func hold_remaining() -> float:
 	return maxf(0.0, hi - _elapsed)
 
 
-## Take this cue, or let it pass? A ramp, not a gate: a hard `min_hold` gate is a metronome, since on
-## speech onsets arrive several times a second and the next trigger past the gate lands within a frame
+## Take this cue, or let it pass? A ramp, not a test: a hard `min_hold` gate is a metronome, since on
+## speech onsets arrive several times a second and the next trigger past the test lands within a frame
 ## or two of it. Past the minimum an arriving cue is accepted with a probability that starts near zero
 ## and rises with how long the scene has run (`u`, the position through the window; hazard ~ u^2).
 ##
@@ -1566,7 +1566,7 @@ func _cue_taken(lo: float, hi: float) -> bool:
 	var u := clampf((_elapsed - lo) / span, 0.0, 1.0)
 	var hazard := 3.0 * CUE_TOTAL / span * u * u     # per second; integrates to CUE_TOTAL over span
 	# Time since the last offer, floored at the moment this scene became eligible so the first cue past
-	# the gate cannot claim credit for the whole hold before it.
+	# the test cannot claim credit for the whole hold before it.
 	var dt := maxf(0.0, _elapsed - maxf(_cue_prev, lo))
 	_cue_prev = _elapsed
 	return _rng.randf() < 1.0 - exp(-hazard * dt)

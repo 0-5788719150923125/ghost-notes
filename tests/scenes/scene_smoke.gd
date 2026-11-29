@@ -1,6 +1,6 @@
 extends Node
 
-## Smoke gate for the whole scene catalog: build, update, draw, free, every entry.
+## Smoke test for the whole scene catalog: build, update, draw, free, every entry.
 ##
 ## Per entry, at several seeds:
 ##   build_params  - the seeded definition, including every branch a seed can take
@@ -89,7 +89,7 @@ func _run_one(path: String, script: Script, behavior: String, sv: int) -> void:
 
 
 ## A synthetic frame that sweeps the three regimes scenes branch on: frames 0-5 silence (a scene must not
-## divide by a zero energy), 6-17 a steady middle, 18+ a hard beat and high flux (activation gates and
+## divide by a zero energy), 6-17 a steady middle, 18+ a hard beat and high flux (activation tests and
 ## cut triggers fire).
 func _features(i: int) -> AudioFeatures:
 	var f := AudioFeatures.new()

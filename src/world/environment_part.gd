@@ -20,7 +20,7 @@ class_name EnvironmentPart
 ## Applied as the reading's document changes ([LiveDocument], counted here, never compared), ticked each frame, let go as the format
 ## leaves (a session's end only forgets the document, so the next one dresses it again with its own seed).
 ##
-## Gate: tests/table/environment_rig_check.gd (every format that dresses an environment, by script or by this part).
+## Test: tests/table/environment_rig_check.gd (every format that dresses an environment, by script or by this part).
 
 const FIELDS := {
 	"near": {"label": "Air near", "type": "box", "default": [-0.5, 0.85, -1.0, 1.0, 0.6, 0.75],
@@ -56,7 +56,7 @@ var _seen := -2
 var _shone: Dictionary = {}
 
 
-## The rig that dresses it, once the format's world stands (null before): for a gate to look through.
+## The rig that dresses it, once the format's world stands (null before): for a test to look through.
 func rig() -> EnvironmentRig:
 	return _rig
 
@@ -87,7 +87,7 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 	_rig.tick(now, format.call("environment_levels", now) if format.has_method("environment_levels") else {})
 
 
-## The environment [param environment] dressed now, as a format that hands it in says (the desk's, as its document or a gate sets it);
+## The environment [param environment] dressed now, as a format that hands it in says (the desk's, as its document or a test sets it);
 ## dressed again with it as the format's look changes ([method redress]).
 func dress(environment: Variant) -> void:
 	_handed = environment

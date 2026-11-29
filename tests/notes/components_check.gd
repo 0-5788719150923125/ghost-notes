@@ -112,7 +112,7 @@ func _registry() -> void:
 				has[String(m["name"])] = true
 		_ok(has.has("for_note") and has.has("capture") and has.has("apply"),
 			"%s: its card answers for_note, capture and apply" % k)
-	# NoteCards by path, not by name: naming it compiles it with this gate, before the autoloads
+	# NoteCards by path, not by name: naming it compiles it with this test, before the autoloads
 	# the panel kit names exist
 	var note_cards := load("res://src/ui/note_cards.gd") as GDScript
 	var keys: Array = (note_cards.get_script_constant_map()["KEYS"] as Array).duplicate()

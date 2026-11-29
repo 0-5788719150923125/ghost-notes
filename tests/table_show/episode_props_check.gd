@@ -284,7 +284,7 @@ func _furniture(sec: EpisodeProps, ep: TableEpisode) -> void:
 		"the control: a table as the set dresser laid it offers no Set dresser's")
 
 
-## The pictures of props ([PropPictures]) on a taker of the gate's own, which records the order and takes a frame each.
+## The pictures of props ([PropPictures]) on a taker of the test's own, which records the order and takes a frame each.
 func _pictures() -> void:
 	var pics := PropPictures.new()
 	var order: Array = []

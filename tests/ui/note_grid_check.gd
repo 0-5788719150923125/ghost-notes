@@ -1,7 +1,7 @@
 extends Node
 
-## note_grid_check - the notes as a notes app shows them ([NoteGrid], [NoteTile]), on a notes folder of the gate's own
-## (`NoteStore.root`) and with the author's added sources set aside in memory, so only the gate's notes are listed.
+## note_grid_check - the notes as a notes app shows them ([NoteGrid], [NoteTile]), on a notes folder of the test's own
+## (`NoteStore.root`) and with the author's added sources set aside in memory, so only the test's notes are listed.
 ##
 ##   tests/run_boot_probe.sh tests/ui/note_grid_check.gd 120
 ##

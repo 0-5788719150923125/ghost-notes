@@ -214,7 +214,7 @@ func _submit(fc: FeedbackConsole, text: String) -> void:
 	fc._on_submit(text)
 
 
-## Force whether [param prog] is installed, in the cache every launch and every gate reads.
+## Force whether [param prog] is installed, in the cache every launch and every test reads.
 func _present(prog: String, on: bool) -> void:
 	Deps._resolved[prog] = OS.get_executable_path() if on else ""
 

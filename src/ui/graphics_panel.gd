@@ -174,7 +174,7 @@ func reset_all() -> void:
 	Graphics.apply()
 
 
-## The cell for [param key] in tier [param t] (a gate's handle).
+## The cell for [param key] in tier [param t] (a test's handle).
 func choice(key: String, t: String) -> OptionButton:
 	return _choices.get("%s/%s" % [t, key])
 

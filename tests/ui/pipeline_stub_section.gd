@@ -1,6 +1,6 @@
 extends PipelineSection
 
-## pipeline_stub_section - a section of the gate's own: what it lists and whether it is busy are set by hand, and it counts
+## pipeline_stub_section - a section of the test's own: what it lists and whether it is busy are set by hand, and it counts
 ## what it is asked. A fixture of pipeline_check.
 
 var listed: Array = []

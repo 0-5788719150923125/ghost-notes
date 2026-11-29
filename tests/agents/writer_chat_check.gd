@@ -15,7 +15,7 @@ extends SceneTree
 ##   (control: nothing when the text is as the writer saw it), and the whole text where most of it changed.
 ## - A turn landing: what the writer said and changed, in order, its reply once (control: the reply also said last is not
 ##   shown twice), the session and what it cost kept, and all of it read back from the file. A resumed turn that failed before
-##   doing anything starts a new session (here refused: a gate starts no agent).
+##   doing anything starts a new session (here refused: a test starts no agent).
 ## - A turn ends whoever holds it: a turn whose job ended lands on the next frame with no owner polling (control: not before
 ##   that frame), and is polled no more; Stop ends a turn at once - one whose writer had already finished lands with its reply,
 ##   one still waiting lands stopped.
@@ -164,7 +164,7 @@ func _landing() -> bool:
 	back._resumed = true
 	back._land({"ok": false, "error": "No conversation found with session ID: abc-123"})
 	_ok(back.session.is_empty() and back.turns.size() == 2 and not String((back.turns[1] as Dictionary)["error"]).is_empty()
-		and not bool((back.turns[1] as Dictionary)["running"]), "a resumed turn that failed starts a new session (refused in a gate: %s)" % str(back.turns[1]))
+		and not bool((back.turns[1] as Dictionary)["running"]), "a resumed turn that failed starts a new session (refused in a test: %s)" % str(back.turns[1]))
 	back.clear()
 	_ok(back.turns.is_empty() and back.session.is_empty(), "a new conversation forgets the turns and the session")
 	var r := WriterChat.replay([{"you": "Shorter.", "reply": "Cut a line.", "events": [{"tool": "edit"}], "error": ""}])

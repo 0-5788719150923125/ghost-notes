@@ -93,7 +93,7 @@ signal noted(msg: String)
 var values: Callable
 ## Where the panel puts rows of its own (a show's description and tags), under the card's.
 var extra: VBoxContainer
-## The exporter whose sign-in and upload this card drives: Chrome's, unless a gate hands it one.
+## The exporter whose sign-in and upload this card drives: Chrome's, unless a test hands it one.
 var exporter: Node
 
 var _upload: CheckBox

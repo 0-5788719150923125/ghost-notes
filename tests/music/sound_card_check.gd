@@ -1,7 +1,7 @@
 extends Node
 
 ## sound_card_check - the Sound card ([SoundCard]; next/music.md), built by hand out of the app's panel, with a note and
-## a folder of the gate's own (never the author's).
+## a folder of the test's own (never the author's).
 ##
 ##   tests/run_boot_probe.sh tests/music/sound_card_check.gd 120
 ##
@@ -35,7 +35,7 @@ extends Node
 ## - Its export says itself on the row's progress line ([RowStatus]), as the video's does: a WAV copied and an MP3
 ##   encoded by FFmpeg (where ghost has it) each end "Saved" there, the file written; the subtitles beside a mix are its
 ##   words sung, each line a sentence (`SongBake.write_sidecar`).
-## - A section of the words pinned (`place`) is where the score lays it, with a reference made for the gate.
+## - A section of the words pinned (`place`) is where the score lays it, with a reference made for the test.
 ## - Words typed reach the card: a break written at their end is a section every part's Used in offers (the control: before,
 ##   none); a section a part is used in reads ✓ and is drawn otherwise, as wide on as off. A card the sound marks brought writes no block until a
 ##   setting changes.

@@ -1,7 +1,7 @@
 extends SceneTree
 
-## The gate of [TouchText] - a TextEdit a finger can use - driven through the viewport as Android hands it a
-## finger (a mouse, emulated), its clock the gate's ([member TouchText.now_ms], [method TouchText.tick]). No
+## The test of [TouchText] - a TextEdit a finger can use - driven through the viewport as Android hands it a
+## finger (a mouse, emulated), its clock the test's ([member TouchText.now_ms], [method TouchText.tick]). No
 ## renderer.
 ##
 ##   godot --headless --path . --script res://tests/ui/touch_text_check.gd
@@ -62,7 +62,7 @@ func _make(touch: bool) -> TextEdit:
 	if touch:
 		var tt := t as TouchText
 		tt.touch = true
-		tt.set_process(false)        # the gate's clock drives it
+		tt.set_process(false)        # the test's clock drives it
 		tt.now_ms = _clock
 	_boxes.append(t)
 	await process_frame

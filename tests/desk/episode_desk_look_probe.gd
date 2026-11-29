@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. Drives a real desk session ([EpisodeDesk]) over a table episode with a synthetic voice (every spoken word of
+## Not a test. Drives a real desk session ([EpisodeDesk]) over a table episode with a synthetic voice (every spoken word of
 ## its script at a steady pace, and each silence it writes) and writes PNGs to look at.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/desk/episode_desk_look_probe.gd 600 \

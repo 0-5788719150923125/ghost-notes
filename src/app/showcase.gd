@@ -172,7 +172,7 @@ static func mark_started(work: String) -> void:
 
 
 ## The demo note: the note this recording plays, made in the notes folder with its song ([constant
-## DEMO_SONG] by default; a gate's seam) and a copy of the storyboard kept in its folder as its own
+## DEMO_SONG] by default; a test's seam) and a copy of the storyboard kept in its folder as its own
 ## ([NoteStoryboard]), so its timeline edits it. A machine's first desktop launch makes it once ([method
 ## main._seed_demo_note]); the recording makes it in a folder of its own. Returns the note's path, or "" with the
 ## reason pushed as a warning.
@@ -198,7 +198,7 @@ static func make_demo_note(song_path := DEMO_SONG) -> String:
 
 
 ## Is the README's animation out of date: no webp, no stamp, or the files it loaded have changed?
-## [param out] and [param stamp_path] are a gate's seam.
+## [param out] and [param stamp_path] are a test's seam.
 static func stale(out := OUT, stamp_path := STAMP) -> bool:
 	if not FileAccess.file_exists(out) or not FileAccess.file_exists(stamp_path):
 		return true

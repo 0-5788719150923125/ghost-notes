@@ -15,7 +15,7 @@ class_name ShowAudit
 ##
 ## Speeds are a thing's middle over [constant SPAN], so what is found does not hang on how often frames are taken (30-60 a second).
 ## A pair already inside each other the first time both are seen is AS BUILT ([method built]): said apart, and found only where it
-## goes deeper than that. Gate: tests/motion/show_audit_check.gd.
+## goes deeper than that. Gate: tests/motion/show_audit_unit.gd.
 
 ## Every kind of wrong: `unit` what its worst is said in, `seen` whether it counts only while the thing is in view, and its own
 ## thresholds - each from what a person watching sees.

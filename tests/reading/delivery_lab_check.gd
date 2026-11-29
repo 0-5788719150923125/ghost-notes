@@ -22,7 +22,7 @@ extends Node
 ## - the block keeps it all and gives it back; the designer's text lands as a spec, a broken one is said (control); the shelf
 ##   offers the bank, the acts and the kept, and adds nothing opened on its own (control).
 ##
-## Read-only: the library, the versions and the conversations are moved to the gate's own folder. The panel is built by hand (its
+## Read-only: the library, the versions and the conversations are moved to the test's own folder. The panel is built by hand (its
 ## `_ready` starts the python voice host) and its column moved into the tree.
 
 class Host extends VoiceHost:

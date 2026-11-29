@@ -13,7 +13,7 @@ extends SceneTree
 ## and the captions), and the sound file it leaves is what was fetched (a `.part` is not).
 ## Generate makes their voice and nothing else: each recording's probe and Hear, Kokoro's Utterances and Voice, in that order -
 ## and a run that asks for every step makes no more of a voice alone (control: on an actor it makes the survey, and its voice is
-## Piper's, never Kokoro's). The steps are made by the gate ([member ActorBuilder.make_with]): no program runs. Their voice's id
+## Piper's, never Kokoro's). The steps are made by the test ([member ActorBuilder.make_with]): no program runs. Their voice's id
 ## is Kokoro's ("kokoro-<id>", an actor's "actor-<id>").
 ## The note reads in it: Read in it waits for the voice, then hands the reading its id; a voice landing does the same (control:
 ## before either, the reading has no voice made to read in).
@@ -33,7 +33,7 @@ func _init() -> void:
 
 
 func _run() -> void:
-	# a gate never writes the settings of whoever runs it, and starts no agent
+	# a test never writes the settings of whoever runs it, and starts no agent
 	var settings := root.get_node_or_null("Settings")
 	if settings != null:
 		settings.set("_read_only", true)

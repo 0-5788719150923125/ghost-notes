@@ -454,7 +454,7 @@ func live() -> bool:
 	return _ring_capacity - int(playback.get_frames_available()) > 256
 
 
-## What Play does now, in a word - for the status line and the gates. The transport draws its
+## What Play does now, in a word - for the status line and the tests. The transport draws its
 ## own button from the conductor's `playing`.
 func play_label() -> String:
 	var label := "Play"

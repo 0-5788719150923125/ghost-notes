@@ -7,7 +7,7 @@ extends SceneTree
 ## `godot --editor --quit` (scripts/check.sh's `parse`) registers the class names and resolves
 ## every UID, but it only PARSES a script: a type error, an unknown identifier or an inference
 ## that cannot be made surfaces the first time something LOADS the script - in whichever mode or
-## gate happens to load it first, as a failure that says nothing about where it came from. This
+## test happens to load it first, as a failure that says nothing about where it came from. This
 ## loads every script under src/ and tests/ and names any that does not come back.
 
 const ROOTS := ["res://src", "res://tests"]

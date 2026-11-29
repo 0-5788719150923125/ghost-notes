@@ -23,14 +23,14 @@ chair on the attention part. What remains is each format's own motion and its tr
    host's parts), how words are said (`DeliveryBank`, inflection's rules) - each a generic engine with a schema, its specifics rows
    or JSON; a true algorithm a named primitive the data chooses and sets, never code in data.
 
-Each step leaves every format working and its gates green; the gates it reaches run as it lands, the whole suite once at the end.
+Each step leaves every format working and its tests green; the tests it reaches run as it lands, the whole suite once at the end.
 
 ## Decided
 
 - One act engine, `Work`, assuming no table; what only one format has is a part it names, generic in what it takes.
 - A definition names everything by key, never a path: agents will write definitions and keep them in the Dex.
 - Generic parts live in `world/`, never under a format's name.
-- Determinism, worker builds, frame cost and sound made ahead are held by the table, studio, dispatch and desk gates as each moves.
+- Determinism, worker builds, frame cost and sound made ahead are held by the table, studio, dispatch and desk tests as each moves.
 
 ## Open
 

@@ -323,7 +323,7 @@ func _close_tools() -> void:
 	_tools = null
 
 
-# --- what the writer is told, pure for the gate ----------------------------------------------------------------------
+# --- what the writer is told, pure for the test ----------------------------------------------------------------------
 
 ## The system prompt, fixed for the conversation: [param info] is [member about]'s, [param tools] whether the writer edits
 ## with tools or answers with the text, [param from] the rules ([member rules]).

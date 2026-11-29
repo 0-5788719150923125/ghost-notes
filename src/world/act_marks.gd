@@ -315,7 +315,7 @@ static func word_starts(parsed: Dictionary, pace := 2.3) -> PackedFloat32Array:
 
 
 ## A steady voice's words for [param parsed] (each `{text, t0, t1}`): a word every [param word] seconds, [param pause] between
-## lines, each act's rest and each timed hesitation as written, the first word [param lead] seconds in - what a gate and a probe
+## lines, each act's rest and each timed hesitation as written, the first word [param lead] seconds in - what a test and a probe
 ## hand the studio in place of a voice.
 static func rehearsal(parsed: Dictionary, word := 0.38, pause := 0.4, lead := 1.0) -> Array:
 	var spoken: PackedStringArray = parsed["spoken"]

@@ -17,7 +17,7 @@ extends Node
 ##     as it was - against the control, one field written, which the comparison must see.
 ##
 ## The plan's draws keep their order (every episode already made plays the show it played): a salt renamed or a draw moved re-rolls
-## them, and no gate can tell that from an intended change.
+## them, and no test can tell that from an intended change.
 
 const DIR := "user://table_plan_check"
 const SEEDS := 8

@@ -46,7 +46,7 @@ static var _seq := 0
 static var _forced_read_only := -1
 
 
-## For a gate or a command-line tool booted with `--script`, where no [Settings] autoload exists (which
+## For a test or a command-line tool booted with `--script`, where no [Settings] autoload exists (which
 ## [method read_only] would otherwise take as read-only).
 static func allow_for_tool(writable := true) -> void:
 	_forced_read_only = 0 if writable else 1

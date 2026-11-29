@@ -368,7 +368,7 @@ static func _no_wheel(n: Node) -> void:
 
 
 func _notification(what: int) -> void:
-	# A panel built outside the tree and reparented later (every gate) gets its viewport here.
+	# A panel built outside the tree and reparented later (every test) gets its viewport here.
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		if _restore != null and is_instance_valid(_restore):
 			_restore.visible = not visible

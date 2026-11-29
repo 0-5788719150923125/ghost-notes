@@ -120,7 +120,7 @@ func tick(t: float, open: Array, bands: PackedFloat32Array, power: float) -> boo
 	return true
 
 
-## A waterfall being made again on a worker waited for and laid in (a gate's).
+## A waterfall being made again on a worker waited for and laid in (a test's).
 func settle() -> void:
 	while _task >= 0:
 		_land(true)

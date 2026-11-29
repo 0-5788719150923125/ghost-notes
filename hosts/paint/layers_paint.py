@@ -74,12 +74,12 @@ LINE_PAINTS = 2
 # ...each at least this far from the others (OKLab x100, hue weighed up).
 LINE_APART = 20.0
 # ...each line found whole over all the layer's lines, then given the paint most of it is - off, found
-# inside each paint's own points (a gate's control).
+# inside each paint's own points (a test's control).
 LINES_WHOLE = True
 # A part painted by numbers has its own borders worked wet, never its edge ([by_numbers]): only where two of its own
 # colors meet, and a feather's reach inside its edge - every pull moves the paint under it that far each way, and
 # is laid whatever it does. Working its edge against a neighboring color would carry that color into the part's
-# corners. Its edge is its fade's, which keeps to where the layer changes anything ([FADE_PAST]). Off: a gate's
+# corners. Its edge is its fade's, which keeps to where the layer changes anything ([FADE_PAST]). Off: a test's
 # control.
 OWN_BORDERS = True
 

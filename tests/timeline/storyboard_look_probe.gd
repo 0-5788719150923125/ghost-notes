@@ -1,6 +1,6 @@
 extends Node
 
-## storyboard_look_probe - pictures of the storyboard's editor, for looking at (not a gate): the
+## storyboard_look_probe - pictures of the storyboard's editor, for looking at (not a test): the
 ## notes list, a new note with its "+" open, and a note walking a storyboard with the editor
 ## docked under its show, a stage entry and one of its spans picked.
 ##

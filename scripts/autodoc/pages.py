@@ -937,7 +937,7 @@ DESIGN = ROOT / "scripts" / "autodoc" / "design.json"
 
 
 def held_by(h: str) -> str:
-    """What holds a rule, as the design page names it: a docs.py check or rule, or a gate."""
+    """What holds a rule, as the design page names it: a docs.py check or rule, or a test."""
     if h.startswith("rule:"):
         return f"docs.py's `{h[5:]}` rule"
     if "/" in h:

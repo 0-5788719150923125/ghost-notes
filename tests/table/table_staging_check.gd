@@ -1,6 +1,6 @@
 extends Node
 
-## The gate of how cards come and are shown, beyond the draw: a box's cards on edge, a tap, a waterfall, stacks, a card held alone.
+## The test of how cards come and are shown, beyond the draw: a box's cards on edge, a tap, a waterfall, stacks, a card held alone.
 ##
 ##   tests/run_boot_probe.sh tests/table/table_staging_check.gd 300
 ##

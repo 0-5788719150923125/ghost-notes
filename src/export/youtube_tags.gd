@@ -45,7 +45,7 @@ func _prompt(feed: EpisodeFeed) -> Dictionary:
 
 
 ## What the writer is told, from the show's name, the episode's [param title] and [param description], the tags the note
-## gives every video ([param given]) and the episode's [param words]. Static and pure for the gate.
+## gives every video ([param given]) and the episode's [param words]. Static and pure for the test.
 static func prompt(show: String, title: String, description: String, given: PackedStringArray,
 		words: String) -> Dictionary:
 	return {"system": Rules.say("youtube/tags.system", {}),
@@ -66,7 +66,7 @@ func _land(text: String, feed: EpisodeFeed) -> Variant:
 
 ## The writer's answer [param d] as kept: `{tags, said}`, each tag cleaned (a hashtag sign dropped), each once, and none
 ## whose every word is in [param already] (the show's name, title and description; those left out are `said`), or why it
-## cannot be kept. Static and pure for the gate.
+## cannot be kept. Static and pure for the test.
 static func land(d: Variant, already := "") -> Variant:
 	var raw: Variant = (d as Dictionary).get("tags") if d is Dictionary else d
 	if not (raw is Array):

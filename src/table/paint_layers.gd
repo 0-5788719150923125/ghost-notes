@@ -291,7 +291,7 @@ static func begin(ref: Image, size_mm: Vector2, bare: Color, creams: Array, grou
 	return pl
 
 
-## The whole picture laid (a probe's, a gate's): on [param bare] with [param paints] (`[{name, color}]`) and [param tools] (`[{name, kind:
+## The whole picture laid (a probe's, a test's): on [param bare] with [param paints] (`[{name, color}]`) and [param tools] (`[{name, kind:
 ## "dab"|"stroke", width}]`, millimeters; any order) - a foundation of the paint most of it is nearest, then tool by tool, widest first,
 ## each paint it can lay in turn, those that put most right first; a tool is kept until it has done what it can. Returns
 ## `{layers: [{tool, paint, alpha, marks, base?}], canvas, passes: [{tool, canvas, off}], off, left}`.

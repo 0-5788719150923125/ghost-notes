@@ -5,7 +5,7 @@ extends SceneTree
 ## No renderer needed - none of this draws anything.
 ##
 ## - Follow: the "Follow" switch beside the marker list is a per-user editor preference, so it lives in
-##   [Settings] (`[mask] follow_playhead`). A gate never writes the author's file: the value round-trips in
+##   [Settings] (`[mask] follow_playhead`). A test never writes the author's file: the value round-trips in
 ##   Settings' memory and Settings, read-only in a test, never flushes it.
 ## - Key swatch: the picker stores key_sat/key_val beside hue_a, so a color picked off the footage comes
 ##   back as the same color after a save and load.

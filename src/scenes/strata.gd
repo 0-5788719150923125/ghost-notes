@@ -127,7 +127,7 @@ func _draw() -> void:
 
 ## The crest of plane [param i]: the band's top edge, sampled across the frame in this scene's own
 ## draw space, from the plane's spectrum slice and the scrolling profile. Split out of
-## [method _draw] so tests/scenes/strata_band_check.gd gets the geometry the scene actually draws.
+## [method _draw], so what reads it gets the geometry the scene actually draws.
 func band_points(i: int) -> PackedVector2Array:
 	var field := size * OVER
 	var planes := maxi(2, int(params.planes))
@@ -156,7 +156,7 @@ func band_points(i: int) -> PackedVector2Array:
 
 
 ## The same band as one closed polygon (the shape the engine's triangulator can refuse), kept so
-## the gate can demonstrate it. Nothing draws this.
+## the test can demonstrate it. Nothing draws this.
 func band_polygon(i: int) -> PackedVector2Array:
 	var tops := band_points(i)
 	var foot := size.y * OVER * 0.5

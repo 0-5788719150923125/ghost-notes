@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Gate for the dispatch desk ([DispatchFormat], next/dispatch.md), mounted headless and played on a steady voice over
+## Test for the dispatch desk ([DispatchFormat], next/dispatch.md), mounted headless and played on a steady voice over
 ## tests/fixtures/dispatch_note.md ([method DispatchScript.rehearsal]). It holds:
 ##
 ## - the Environment ([Surroundings]): with none the hollow is its own; a light chosen, its colors and its share of the lamp; the
@@ -97,6 +97,7 @@ extends SceneTree
 ## - built on a worker, as the app builds it: the show is held until it lands.
 ##
 ## Run: timeout 600 godot --headless --path . --script tests/dispatch/dispatch_check.gd (about 4 min: each of its 40-odd desks bakes its paper)
+## Tier: scenario - a whole night played, desk after desk; run by `scripts/check.sh --scenario`, or by `--for` when its own folder changed.
 
 const FIXTURE := "res://tests/fixtures/dispatch_note.md"
 const BROWSING := "res://tests/fixtures/dispatch_browsing.md"
@@ -626,7 +627,7 @@ func _run() -> void:
 	away.load_note(body, {"seed": 3})
 	var sp := away.part(SetPart) as SetPart
 	var on_worker := away._set == null and sp != null and sp._task >= 0 and sp._waiting
-	# waited for as long as the build takes (CI runs four gates on four cores): the clock only stops a hang
+	# waited for as long as the build takes (CI runs four tests on four cores): the clock only stops a hang
 	var held_all := true
 	var frames := 0
 	var a0 := Time.get_ticks_msec()
@@ -816,7 +817,7 @@ func _receiver(st: SubViewport, feed: ShowFeed) -> void:
 		"the control: the room's own typed line opens nothing on the receiver")
 
 
-## The grid down, the Environment switched and a film on the terminal, on a note of the gate's own: the power whole until a beat into
+## The grid down, the Environment switched and a film on the terminal, on a note of the test's own: the power whole until a beat into
 ## its rest, then gone, every rig's lights out with it but the tablet's (the control: before the mark, whole); a film's terminal lit
 ## all the same; the beams off until their mark and on after it, the shafts the other way (the control: an element no mark names is
 ## not listed); the film up on the glass from a moment after its mark, as far into it as the show is past that, until its last frame
@@ -2428,7 +2429,7 @@ static func _in_paper(rr: DispatchRoots, boxes: Array) -> bool:
 	return false
 
 
-## A show's clock a gate sets: its show time is [member t].
+## A show's clock a test sets: its show time is [member t].
 class TimedFeed extends ShowFeed:
 	var t := 0.0
 

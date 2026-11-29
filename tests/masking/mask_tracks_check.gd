@@ -21,7 +21,7 @@ extends SceneTree
 ## - The timeline stands above the rail: the marker strip, the lanes and the video are lifted by the room
 ##   the shell's transport takes, and by none under a shell with no transport (the control).
 ##
-## The fixture is a 4 s clip and its sound, made by ffmpeg under user:// once; the session is the gate's own.
+## The fixture is a 4 s clip and its sound, made by ffmpeg under user:// once; the session is the test's own.
 
 const DIR := "user://mask_tracks_check"
 const CLIP_SECONDS := 4
@@ -56,7 +56,7 @@ func _initialize() -> void:
 	var stand := Stand.new()
 	stand.room = ROOM
 	root.add_child(stand)
-	# Loaded by path, untyped: a --script gate compiles before the autoloads, and the editor names one.
+	# Loaded by path, untyped: a --script test compiles before the autoloads, and the editor names one.
 	var ed: Node = load("res://src/masking/mask_editor.gd").new()
 	root.add_child(ed)
 	# A frame first: under _initialize nothing is inside the tree, and the editor finds its shell there.
@@ -203,7 +203,7 @@ func _held_fixture() -> String:
 	return path if session.save(ProjectSettings.globalize_path(path)) else ""
 
 
-## The clip, its sound and the gate's own session; the session's path, or "" when ffmpeg is missing.
+## The clip, its sound and the test's own session; the session's path, or "" when ffmpeg is missing.
 func _fixture() -> String:
 	var video := DIR + "/clip.ogv"
 	var audio := DIR + "/clip.wav"

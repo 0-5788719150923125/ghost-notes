@@ -23,7 +23,7 @@ class_name Components
 ## NoteCards.make]); by path because this registry is under every card. The script answers `KEY` (its block),
 ## `for_note(ctx)`, `capture()` and `apply(block)`; `tests/notes/components_check.gd` holds each to that.
 ##
-## Static and free of autoload names, like [Capabilities], so a gate can read it under `--script`.
+## Static and free of autoload names, like [Capabilities], so a test can read it under `--script`.
 
 ## The families: a label and a hue in degrees, the color a component's card, chip and marks are drawn in ([Card]);
 ## "paper", the note's own text, has none. Color is per family because hues run out near eight. The order is the
@@ -56,7 +56,7 @@ const SLOTS := {
 ## offers: [ScriptWriter], [ScriptMarks] `modes`), the section's where the row names none ([method script_mode]).
 ## The two a [ReadingPanel] runs say the rest of that panel too, so nothing extends it: `hosts` (which of a note's
 ## component cards it can show; a table show's Format offers only Table's formats, [method Format.offered]) and `classic` (what a
-## panel started without a note - the command line, a gate - is made of). No line of help stands under a panel's title
+## panel started without a note - the command line, a test - is made of). No line of help stands under a panel's title
 ## row: what a card is for is said on hover ([method card_blurb]).
 const WORKSPACES := {
 	"note": {"label": "Note", "section": "note",

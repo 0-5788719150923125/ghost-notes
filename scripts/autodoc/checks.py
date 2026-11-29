@@ -66,7 +66,7 @@ RULES: List[Rule] = [
                "storyboard_editor.gd", "timeline_dock.gd", "source_window.gd", "episode_script.gd", "design_window.gd", "note_kept.gd", "note_grid.gd", "assistant.gd", "dex_window.gd", "prop_refine.gd", "text_refine.gd", "delivery_lab.gd")),
     # `Films.pump()` is called from main's `_process`: a window cut is an ffmpeg child, and something with a
     # frame must notice it exit and promote its output out of the `.part` name. A probe replaces the main scene,
-    # so no gate sees this.
+    # so no test sees this.
     Rule("films pumped", ("src/*/main.gd",), r"Films\.pump\(\)",
          "{file} never calls Films.pump() - a finished window cut will never be promoted, and film will "
          "appear once per session at most",
@@ -82,8 +82,8 @@ RULES: List[Rule] = [
          when=lambda m, code: not re.search(rf"^\s*{re.escape(m.group(1))} = ", code, re.M)),
     # A script path written anywhere names a script that exists. A class name is global, so a moved script breaks
     # nothing the compiler sees, but a `load("res://src/...")` from a string, a `--script` argument, a registry
-    # row naming its script by path, or a gate reading a source as text breaks when it runs. Doc comments
-    # count; next/'s notes are allowed to remember a file that is gone. The gate cache's self-test and this tool's own controls
+    # row naming its script by path, or a test reading a source as text breaks when it runs. Doc comments
+    # count; next/'s notes are allowed to remember a file that is gone. The test cache's self-test and this tool's own controls
     # name paths no checkout has.
     Rule("paths", ("project.godot", "README.md", "src/**/*", "tests/**/*", "rules/**/*",
                    "shaders/**/*", "scenes/**/*", "hosts/**/*", "scripts/**/*"),
@@ -786,7 +786,7 @@ def _filter_wrongs(rows: Dict[str, Any], shader: str) -> List[str]:
 
 def check_design() -> None:
     """The design page's rules name only what is there (scripts/autodoc/design.json): each owner a class, each thing that holds a
-    rule a check or reader of this tool, one of its pattern rules (`rule:NAME`), or a gate in the repository.
+    rule a check or reader of this tool, one of its pattern rules (`rule:NAME`), or a test in the repository.
 
     The control, run first: an owner no script declares and a check that is not here must be caught, and their clean twins must not.
     """
@@ -810,7 +810,7 @@ def _design_wrongs(d: Dict[str, Any], classes: set, here: set, rules: set) -> Li
             for h in r.get("held", []):
                 ok = (h[5:] in rules) if h.startswith("rule:") else (ROOT / h).exists() if "/" in h else h in here
                 if not ok:
-                    out.append(f"'{r['rule']}' is held by {h}, which is no check, rule or gate here")
+                    out.append(f"'{r['rule']}' is held by {h}, which is no check, rule or test here")
     return out
 
 

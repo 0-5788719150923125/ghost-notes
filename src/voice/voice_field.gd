@@ -8,7 +8,7 @@ class_name VoiceField
 ## reaches it: far from the belt the influences vanish and the voice is free; among several seeds the
 ## modulation is strong and structured.
 ##
-## How influence combines is selectable (see COMBINE): superposition is a chord, product a gate, max a
+## How influence combines is selectable (see COMBINE): superposition is a chord, product a test, max a
 ## spotlight, ring a beat. Amplitudes are signed and continuous: a seed the belt likes less than average
 ## subtracts. Each source also carries a wave vector, so `cos(theta_i)` spans [-1, +1] with where the
 ## candidate stands - two seeds reinforce here, partially cancel a step away and null a step further, so

@@ -30,7 +30,7 @@ class_name Assistant
 const COL_USES := Color(0.42, 0.48, 0.58)
 
 const DIR := "res://feedback"
-## Where the notes are, for a gate: a folder of its own, never the author's. "" is the app's.
+## Where the notes are, for a test: a folder of its own, never the author's. "" is the app's.
 static var root := ""
 
 
@@ -39,7 +39,7 @@ static func _feedback_dir() -> String:
 		return root
 	return DIR if OS.has_feature("editor") else "user://feedback"
 const PANEL_W := 380
-## A gate's hold: while set, nothing queued is started. Never set by the app.
+## A test's hold: while set, nothing queued is started. Never set by the app.
 var hold := false
 
 ## The pure half: per-backend command lines and stream parsing. Preloaded rather than named by class so
@@ -1073,7 +1073,7 @@ const INSTALL_HINT := ("Install one or several of them, then press rescan in the
 ## agent stored as its name in `[assistant] backend`, never a row number.
 var _pick: AgentPick
 var _backend_row: Control           # the row, measured by _resize_panel
-## The agent picker of the row: what a gate drives, and what says why nothing can run.
+## The agent picker of the row: what a test drives, and what says why nothing can run.
 var _backend_pick: OptionButton
 
 

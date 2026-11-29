@@ -1,8 +1,9 @@
 extends SceneTree
 
-## The gate of the painted surface ([FaceForm], [Bristles], [Skins], [TablePaint]; next/painted_surface.md), with no renderer.
+## The test of the painted surface ([FaceForm], [Bristles], [Skins], [TablePaint]; next/painted_surface.md), with no renderer.
 ##
 ##   timeout 2400 godot --headless --path . --script res://tests/table/paint_check.gd   (over 300 s - about 12 minutes: a puff, a sponge and a fill each held and looked at through a whole act, the sponge's every drawn point, and the solver's bakes of a liner's ways)
+## Tier: scenario - every tool laid, held and looked at; run by `scripts/check.sh --scenario`, or by `--for` when its own folder changed.
 ##
 ## Each group below is one function; its comments say what is held and the control that must fail.
 ##

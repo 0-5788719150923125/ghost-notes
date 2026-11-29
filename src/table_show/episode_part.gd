@@ -5,7 +5,7 @@ class_name EpisodePart
 ## table's air and sound, handed to what is round the format's world ([method environment_inputs], [EnvironmentPart]) - read from the
 ## episode the document carries (`table`: its `elements` where the walk handed them in, else its folder's table and plan).
 ##
-## Gate: tests/table/environment_rig_check.gd (a show's own elements dressed beside the note's).
+## Test: tests/table/environment_rig_check.gd (a show's own elements dressed beside the note's).
 
 ## The episode's own elements beside the note's ([EnvironmentPart]): its table's air and sound ([TableSurroundings]), read once an
 ## episode folder.

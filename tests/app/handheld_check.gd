@@ -1,7 +1,7 @@
 extends Node
 
 ## handheld_check - the phone shell, run on the desktop, through the real main scene with
-## `Boot.handheld_for_test` and a notes folder of the gate's own (`NoteStore.root`).
+## `Boot.handheld_for_test` and a notes folder of the test's own (`NoteStore.root`).
 ##
 ##   tests/run_boot_probe.sh tests/app/handheld_check.gd 120
 ##
@@ -75,7 +75,7 @@ func _run() -> void:
 	var copy := shell.import_from(out)
 	_ok(not copy.is_empty() and copy != path and FileAccess.get_file_as_string(copy) == raw,
 		"Import… copies a note into the folder and opens it")
-	# Delete…, once asked: the open note goes (to the trash - here the gate's seam, a plain delete)
+	# Delete…, once asked: the open note goes (to the trash - here the test's seam, a plain delete)
 	NoteStore.discard = func(p: String) -> int: return DirAccess.remove_absolute(p)
 	shell.delete_note("trash")
 	NoteStore.discard = Callable()

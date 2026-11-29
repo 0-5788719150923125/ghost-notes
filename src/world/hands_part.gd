@@ -22,7 +22,7 @@ class_name HandsPart
 ## (`tool_tips`); the places a gaze aims at (`looks`); and where each thing that lies until used rests (the set's `lies`, the pair's top
 ## one stacked on the other).
 ##
-## Gate: tests/studio/studio_script_check.gd (the studio's hands, from its definition).
+## Test: tests/studio/studio_script_check.gd (the studio's hands, from its definition).
 
 ## HANDS AT WORK, PLAYED: mounted in a format with a set, the part reads the note's act marks ([ActMarks], with these rows), places
 ## each on the voice's words ([ActPlan]), makes its motion on a worker ([HandActs]), keeps what is held clear of the eye (the format's
@@ -403,7 +403,7 @@ static func tone_of(levels: Dictionary, act: Dictionary) -> Dictionary:
 
 
 ## A script loaded: its acts read, the voice followed on its words (from [param start]'s run near word [param near], for a
-## reading started part way), and the acts' motions made again on a worker where the script changed. Public for a gate.
+## reading started part way), and the acts' motions made again on a worker where the script changed. Public for a test.
 func load_script(source: String, start := PackedStringArray(), near := -1) -> void:
 	_source = source
 	loaded_n += 1

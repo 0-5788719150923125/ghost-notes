@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. Scripts read in one of a note's voices, each made and joined as a reading makes it (the real host asked as the
+## Not a test. Scripts read in one of a note's voices, each made and joined as a reading makes it (the real host asked as the
 ## reading asks - the voice's blend, its inflection - one [ReadingJoin], the voice's [VoiceFX]), for hearing what a script's
 ## delivery says (next/delivery.md). Each script's words and what its delivery made of each (`x`, `acts`) are printed.
 ##

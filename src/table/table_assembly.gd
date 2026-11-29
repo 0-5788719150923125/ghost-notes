@@ -41,7 +41,7 @@ const HITS_AT_ONCE := 6
 ## Where records are kept in a process that may not write the user's things. A gate may set its own ([member bake_root]).
 const PROBE_BAKES := "res://dist/assembly_bakes"
 static var bake_root := ""
-## A gate's way to a show that plays while its record is made: everything else that runs from tests/ waits for all of it.
+## A test's way to a show that plays while its record is made: everything else that runs from tests/ waits for all of it.
 static var live_in_tests := false
 ## A probe's way to where the plan has things, with no record made at all, as a preview sees them: for what is built as it stands, in moments.
 static var plan_only := false
@@ -544,7 +544,7 @@ func _world_key() -> int:
 static func _root_of_bakes() -> String:
 	if not bake_root.is_empty():
 		return bake_root
-	# A test's own, as [method ShowFeed.render_waits] knows one, named without the autoload a gate's first compile has not got yet
+	# A test's own, as [method ShowFeed.render_waits] knows one, named without the autoload a test's first compile has not got yet
 	var probe := false
 	for a in OS.get_cmdline_args():
 		if a.trim_prefix("res://").begins_with("tests/"):
@@ -584,7 +584,7 @@ func _start_bake() -> void:
 		_bake_failed = true
 
 
-## Where a second ghost finds this project: as [method Boot.project_args] says, in a script a gate may compile before that autoload stands.
+## Where a second ghost finds this project: as [method Boot.project_args] says, in a script a test may compile before that autoload stands.
 static func _project_args() -> PackedStringArray:
 	return PackedStringArray(["--path", ProjectSettings.globalize_path("res://")]) if OS.has_feature("editor") else PackedStringArray()
 
@@ -770,7 +770,7 @@ func _read_stretch(path: String) -> void:
 	_mutex.unlock()
 
 
-## All of it, here and now: a render, and a gate.
+## All of it, here and now: a render, and a test.
 func _wait_whole() -> void:
 	if _bake_whole or _bake_failed:
 		return

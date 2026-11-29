@@ -32,7 +32,7 @@ static func look(doc: Dictionary, scene: int, views: Array) -> Array:
 	var med := PopupFormat.new()
 	med.feed = StudioFeed.new()
 	med.mount(vp)
-	# by path at the moment it is wanted: the subtitles read the show's clock, which a bare gate has none of
+	# by path at the moment it is wanted: the subtitles read the show's clock, which a bare test has none of
 	var subs: Node = (load("res://src/show/subtitles.gd") as GDScript).new()
 	subs.set("words", [])
 	subs.set("document", doc)

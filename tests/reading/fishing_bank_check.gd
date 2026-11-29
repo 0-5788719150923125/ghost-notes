@@ -18,7 +18,7 @@ extends Node
 ## tab's and not one left over.
 ##
 ## The game is built by hand, never added to the tree, `quiet` (no sound, the author's Collection never read or
-## written), with a cast of the gate's own that only records what it is handed.
+## written), with a cast of the test's own that only records what it is handed.
 
 var _fails: Array = []
 var _game: VoiceFishing

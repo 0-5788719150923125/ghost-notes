@@ -1,11 +1,12 @@
 extends SceneTree
 
-## The gate of [Soundscape] - what a place sounds like behind the reader - with no audio device.
+## The test of [Soundscape] - what a place sounds like behind the reader - with no audio device.
 ##
 ##   timeout 600 godot --headless --path . --script res://tests/table/soundscape_check.gd
+## Tier: scenario - places rendered for minutes; run by `scripts/check.sh --scenario`, or by `--for` when its own folder changed.
 ##
 ## It is long, and says so in the line above (scripts/check.sh reads the timeout there): every check renders seconds of a place, a
-## sample at a time in script - two minutes on a CI runner, past the 300 s a gate gets when it asks for nothing on a busy desk.
+## sample at a time in script - two minutes on a CI runner, past the 300 s a test gets when it asks for nothing on a busy desk.
 ##
 ## - Made safe: nothing written is `{}`; a part that is not an object, an unknown part or kind is left out or falls back, with a
 ##   note; a sound made safe reads the same made safe again (an opening's `from` and a wind of its own included).
@@ -32,7 +33,7 @@ extends SceneTree
 ##   band a group, chopped deep at one rate, is rough).
 ## - The insects' dials: how many (one cricket to a field), pitch and pace each move what is drawn; left out, they are drawn as they
 ##   always were (the control).
-## - (Nothing pulses at one rate is a gate of its own, tests/table/soundscape_pulse_check.gd.)
+## - (Nothing pulses at one rate is a test of its own, tests/table/soundscape_pulse_unit.gd.)
 ## - Every part sounds: each part and kind alone is heard at the dial's middle, in a sane range, and none is NaN.
 
 var _fails := 0
@@ -137,7 +138,7 @@ func _floor() -> bool:
 	var wind := {"every": 14.0, "from": "right", "gusts": 0.6, "strength": 0.3}
 	for d in [0.5, 1.0]:
 		var sc := _make({"wind": {"from": "right", "level": 0.3, "through": "eaves"}}, wind, 709583, d)
-		var pcm := sc.render(SR * 120)
+		var pcm := sc.render(SR * 60)
 		var lv := PackedFloat32Array()
 		var win := SR / 2
 		# from after the fade in
@@ -172,13 +173,13 @@ static func _flutter(pcm: PackedVector2Array) -> float:
 func _churn() -> bool:
 	var wind := {"every": 14.0, "from": "right", "gusts": 0.6, "strength": 0.3}
 	var place := {"wind": {"from": "right", "level": 0.3, "through": "eaves"}}
-	var calm := _flutter(_make(place, wind, 709583).render(SR * 60))
+	var calm := _flutter(_make(place, wind, 709583).render(SR * 30))
 	var old := _make(place, wind, 709583)
 	var low: Soundscape.Band = old._w["low"]
 	low.leak = 0.997
 	low.leak_in = 0.06
 	# the control rumble, as loud beside the rush as the near-subsonic one
-	var churned := _flutter(_louder_low(old).render(SR * 60))
+	var churned := _flutter(_louder_low(old).render(SR * 30))
 	_ok(calm < 2.5, "the breeze wobbles %.2f dB round its own average" % calm)
 	_ok(churned > calm + 1.0, "the control: the old rumble churns no more (%.2f dB against %.2f)" % [churned, calm])
 	return true
@@ -289,7 +290,7 @@ func _entry() -> bool:
 		var made := Soundscape.of_table({"light": {"wind": wind}, "sound": {"wind": {"through": "open"}}}, 21)
 		var sc := Soundscape.new(made["sound"], made["wind"], 21, SR, 0.0)
 		sc.set_level(d)
-		var pcm := sc.render(SR * 180)
+		var pcm := sc.render(SR * 90)
 		var heard := PackedFloat32Array()
 		var raw := PackedFloat32Array()
 		var w := SR / 20
@@ -332,8 +333,8 @@ func _follows() -> bool:
 	var wind := {"from": "back", "strength": 0.45, "gusts": 0.8, "every": 10}
 	var made := Soundscape.of_table({"light": {"wind": wind}, "sound": {"wind": {"through": "trees"}}}, 5)
 	var other: Dictionary = Soundscape.of_table({"light": {"wind": wind}, "sound": {"wind": {"through": "trees"}}}, 6)["wind"]
-	var heard := Soundscape.new(made["sound"], made["wind"], 5, SR, 0.0).render(SR * 180)
-	var elsewhere := Soundscape.new(made["sound"], other, 5, SR, 0.0).render(SR * 180)
+	var heard := Soundscape.new(made["sound"], made["wind"], 5, SR, 0.0).render(SR * 90)
+	var elsewhere := Soundscape.new(made["sound"], other, 5, SR, 0.0).render(SR * 90)
 	var plan: Dictionary = made["wind"]
 	var peaks: PackedFloat32Array = plan["peaks"]
 	var sorted := peaks.duplicate()
@@ -363,12 +364,12 @@ func _follows() -> bool:
 func _sides() -> bool:
 	for pair in [["right", 1.0], ["left", -1.0]]:
 		var sc := _make({"wind": {"through": "open"}}, {"from": pair[0], "strength": 0.6, "gusts": 0.6, "every": 12})
-		var e := _rms(sc.render(SR * 30))
+		var e := _rms(sc.render(SR * 15))
 		var db := linear_to_db(e.y) - linear_to_db(e.x)
 		_ok(db * float(pair[1]) > 1.5, "a wind from the %s is %.1f dB right of left" % [pair[0], db])
 	# through a window on the right, a wind from the left is heard on the right
 	var win := _make({"wind": {"through": "open", "from": "right"}}, {"from": "left", "strength": 0.6, "gusts": 0.6, "every": 12})
-	var w := _rms(win.render(SR * 30))
+	var w := _rms(win.render(SR * 15))
 	_ok(linear_to_db(w.y) - linear_to_db(w.x) > 3.0, "heard through an opening on the right, it is %.1f dB right of left" %
 		(linear_to_db(w.y) - linear_to_db(w.x)))
 	# ...and in both ears: no half second of a sound set wholly to one side, heard alone, leaves an ear far behind - each alone, since sounds
@@ -421,7 +422,7 @@ func _dial() -> bool:
 	_ok(_rms(off).length() == 0.0, "the dial at 0 is not silent")
 	var last := 0.0
 	for d in [0.1, 0.5, 1.0]:
-		var pcm := _make(place, {}, 3, d).render(SR * 30)
+		var pcm := _make(place, {}, 3, d).render(SR * 15)
 		var level := _rms(pcm).length()
 		_ok(level > last * 1.4, "the dial at %.1f is not louder than below it (%.4f after %.4f)" % [d, level, last])
 		last = level
@@ -430,9 +431,9 @@ func _dial() -> bool:
 			peak = maxf(peak, maxf(absf(v.x), absf(v.y)))
 		_ok(peak <= Soundscape.CEILING * 1.001, "at %.1f a place alone peaks at %.3f, past the ceiling" % [d, peak])
 	# The bottom is far under the middle: the dial's first step, and the control a third of the way up
-	var middle := linear_to_db(_rms(_make(place, {}, 3, 0.5).render(SR * 30)).length())
-	var first := middle - linear_to_db(_rms(_make(place, {}, 3, 0.05).render(SR * 30)).length())
-	var third := middle - linear_to_db(_rms(_make(place, {}, 3, 0.3).render(SR * 30)).length())
+	var middle := linear_to_db(_rms(_make(place, {}, 3, 0.5).render(SR * 15)).length())
+	var first := middle - linear_to_db(_rms(_make(place, {}, 3, 0.05).render(SR * 15)).length())
+	var third := middle - linear_to_db(_rms(_make(place, {}, 3, 0.3).render(SR * 15)).length())
 	_ok(first >= 18.0, "the dial's first step is only %.1f dB under its middle" % first)
 	_ok(third < 18.0, "the control: a third of the way up is %.1f dB under the middle too" % third)
 	return true

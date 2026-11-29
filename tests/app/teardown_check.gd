@@ -30,9 +30,9 @@ extends Node
 ## Actor's note carries its own block alone, as "+" writes it, and must show its card and the Voice it brings,
 ## and play them.
 ##
-## Masking opens on no clip (its panel asks for one): no gate opens the author's sessions. A song for Auto and
-## Manual is a fixture of silence. Every note lives in a folder of the gate's own (`NoteStore.root`), and a
-## reading's panel is pointed at a note of the gate's.
+## Masking opens on no clip (its panel asks for one): no test opens the author's sessions. A song for Auto and
+## Manual is a fixture of silence. Every note lives in a folder of the test's own (`NoteStore.root`), and a
+## reading's panel is pointed at a note of the test's.
 
 const CYCLES := 3
 ## What each note is made of: the blocks a note of that make-up carries (`SONG` stands for the fixture's path).
@@ -60,7 +60,7 @@ const BOARDS := {
 	"narrated": {"loop": true, "sequence": [{"scene": "aurora", "hold": 4}]},
 }
 const ROOT := "user://teardown_check_notes"
-## The notes' folders, the gate's own.
+## The notes' folders, the test's own.
 const READINGS := "user://teardown_check_readings"
 ## How long the Setup panel's first probe may take: a backstop only, far over a cold probe on a
 ## loaded runner.
@@ -68,7 +68,7 @@ const PROBE_WAIT_MS := 120000
 
 var _fails: Array = []
 var _main: Node
-var _notes := {}       # make-up -> the gate's note made of it
+var _notes := {}       # make-up -> the test's note made of it
 
 
 func _ready() -> void:
@@ -338,7 +338,7 @@ func _clean() -> void:
 	_rmrf(ProjectSettings.globalize_path(READINGS))
 
 
-## [param dir] and everything in it, gone: the gate's own folders only.
+## [param dir] and everything in it, gone: the test's own folders only.
 func _rmrf(dir: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir):
 		return

@@ -1,7 +1,7 @@
 extends Node
 
 ## producer_reopen_check - Generate goes on through a table show's note opened again, through the real main scene, with a notes
-## folder and episodes of the gate's own (`NoteStore.root`, `TableEpisode.root`). No agent runs: an episode being made is its
+## folder and episodes of the test's own (`NoteStore.root`, `TableEpisode.root`). No agent runs: an episode being made is its
 ## producer marked running with a job of its own.
 ##
 ##   tests/run_boot_probe.sh tests/table_show/producer_reopen_check.gd 180

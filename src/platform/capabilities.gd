@@ -16,7 +16,7 @@ class_name Capabilities
 ## ([method Subprocess.start] and its siblings), so an undeclared need still cannot launch anything on a phone.
 ##
 ## Static and free of autoload names: [Subprocess] asks it, and gates run it under a bare `--script`.
-## `Deps.platform_override` lets a gate ask as another platform would ("android").
+## `Deps.platform_override` lets a test ask as another platform would ("android").
 
 ## The table. `label` reads in a sentence ("needs ..."); `where` says on what it is possible.
 const TABLE := {
@@ -78,7 +78,7 @@ static func impossible(cap: String) -> String:
 		var why := Provision.unsupported(String(row["dep"]))
 		if not why.is_empty():
 			return "%s: %s" % [String(row["label"]).capitalize(), why]
-	# The project's renderer, not the running one (a headless gate renders with a dummy; a phone's override is
+	# The project's renderer, not the running one (a headless test renders with a dummy; a phone's override is
 	# `mobile`)
 	var method := String(ProjectSettings.get_setting("rendering/renderer/rendering_method", "forward_plus"))
 	if cap == "forward_plus" and method != "forward_plus":
@@ -132,7 +132,7 @@ static func _platform_name() -> String:
 # is installed; availability is the backend's own `available()`, the resolver its jobs launch through, so a
 # component is never lit for an agent its jobs cannot find.
 
-## What every gate tells a person to do about a missing agent.
+## What every test tells a person to do about a missing agent.
 const INSTALL_HINT := ("Install one or several of them, then press rescan in the Setup panel. "
 	+ "Click an agent's row there for the command that installs it.")
 

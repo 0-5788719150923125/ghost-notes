@@ -2,7 +2,7 @@ extends Node
 
 ## Stage clicks select table objects only while the episode's timeline is already open.
 ## A click outside the voice lab during playback never opens or reopens it; the transport's timeline button does.
-## A named pickable format supplies the hit without a renderer, and every episode file belongs to this gate.
+## A named pickable format supplies the hit without a renderer, and every episode file belongs to this test.
 ##
 ##   tests/run_boot_probe.sh tests/table_show/episode_click_check.gd 120
 

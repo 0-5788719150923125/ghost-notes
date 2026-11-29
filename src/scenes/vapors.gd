@@ -10,14 +10,13 @@ extends GhostScene
 ## for the filaments, a double domain warp for the twist, the plume envelope re-tapped toward
 ## the lamp for the volume) and [Layer.Vapor] for the plumes that place, color and drive it.
 ##
-## Its gate is tests/scenes/vapor_check.gd: presence, a front, drawn-out filaments, more than
-## one hue, and motion, each against a control that breaks that one property.
+## It holds presence, a front, drawn-out filaments, more than one hue, and motion.
 ##
 ## The music touches light and speed, never shape. The vapor travels steadily forward and turns
 ## over on its own clock; a swell brightens it, nudges its rate of flow and thickens each mass
 ## slightly over a second or two; a beat lights the plume it landed on. Nothing is resized
 ## (amplitude is a mass's size, so driving it makes the frame inflate and collapse); every audio
-## path ends in a brightness or a rate, and the gate holds it to that. The tonal center pulls
+## path ends in a brightness or a rate, and the test holds it to that. The tonal center pulls
 ## every hue toward the music's key, eased as a vector so a key change sweeps instead of jumping.
 ##
 ## The kind of vapor comes from one roll, since the choices are not independent: ink is dense,

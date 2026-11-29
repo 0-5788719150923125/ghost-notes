@@ -81,7 +81,7 @@ func _run() -> void:
 		when[int((e as Dictionary)["id"])] = t
 		sched.append({"a": {"kind": String((e as Dictionary)["kind"]), "card": int((e as Dictionary)["id"])}, "t0": t, "s": 1.0})
 		t += 6.0
-	# ...the dice's camera alone: the others (Cameras) are cameras_check's and the look probe's
+	# ...the dice's camera alone: the others (Cameras) are cameras_unit's and the look probe's
 	tm.feed.cameras = [{"sort": "dice"}]
 	tg.schedule(sched)
 	_camera(tm, tg, ev, when)

@@ -9,7 +9,7 @@ class_name SongCode
 ##
 ## A value at its default (DEFAULTS, PART_DEFAULTS) is left out, so a fresh roll is a short code and a tuned song a
 ## longer one. The words of WORDS are a byte each: THEY ONLY GROW - append a pattern, instrument or key at the end,
-## never reorder or remove one (tests/music/song_code_check.gd pins them); a name not in them is written out.
+## never reorder or remove one (tests/music/song_code_unit.gd pins them); a name not in them is written out.
 
 ## What the code leaves to the note.
 const LEFT_OUT := ["source", "path", "reference"]

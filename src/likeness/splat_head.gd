@@ -90,7 +90,7 @@ func load_avatar(base: String) -> String:
 
 
 ## The avatar from [param arr] (the arrays `.bin` holds, by name) and [param h] (`.json`'s counts, crop, size, head unit and
-## the data texture's shape) - what [method load_avatar] reads, or a gate makes. The splats come as the shader's own data
+## the data texture's shape) - what [method load_avatar] reads, or a test makes. The splats come as the shader's own data
 ## texture (`texels`, the trainer's export), or as their numbers one array each (`place`, `log_scale`, `turn`, `colour` - not
 ## its logit - `cover`, `bind`, and `place_d`, `colour_d` [N * K * 3] with `expressions` K), which are laid out here alike.
 func take(h: Dictionary, arr: Dictionary) -> void:

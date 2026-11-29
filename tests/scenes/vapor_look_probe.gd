@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate (asserts nothing): renders the `vapors` scene and writes PNGs, since this look cannot be
+## Not a test (asserts nothing): renders the `vapors` scene and writes PNGs, since this look cannot be
 ## reasoned about from the shader source (see clown_look_probe.gd).
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/scenes/vapor_look_probe.gd 300 \

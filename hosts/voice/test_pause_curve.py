@@ -1,5 +1,5 @@
 """Tests for the pause curve in the Piper backend (backends/piper.py `_pause_multiplier`, `_rest_from`) against the cases
-the Godot side is held to (pause_cases.json, read by tests/voice/pause_curve_check.gd for Delivery).
+the Godot side is held to (pause_cases.json, read by tests/voice/pause_curve_unit.gd for Delivery).
 
 Run it directly with the voice venv's python - no pytest needed:
 

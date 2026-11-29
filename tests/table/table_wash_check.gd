@@ -1,6 +1,6 @@
 extends Node
 
-## The gate of the card wash (shuffle): its plans and its poses, measured straight off the tracks, with no GPU.
+## The test of the card wash (shuffle): its plans and its poses, measured straight off the tracks, with no GPU.
 ##
 ##   tests/run_boot_probe.sh tests/table/table_wash_check.gd 420
 ##

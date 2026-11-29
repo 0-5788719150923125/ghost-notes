@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate (asserts nothing): renders the two city scenes and writes PNGs, since whether buildings
+## Not a test (asserts nothing): renders the two city scenes and writes PNGs, since whether buildings
 ## stand up straight is answered by looking at a frame. See also vapor_look_probe.gd and
 ## clown_look_probe.gd.
 ##

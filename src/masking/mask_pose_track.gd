@@ -26,7 +26,7 @@ const POSE_TRACK_DIR := "user://pose_tracks"
 const POSE_TRACK_RATE := 12.0    # samples/sec - must match what pose_track.py wrote
 const POSE_TRACK_POINTS := 33
 ## 4 magic + u32 version + f32 rate + u32 count + u32 points + u32 mask_w + u32 mask_h + u32 start + f32 dir_x +
-## f32 dir_y + f32 conf. tests/masking/pose_track_check.gd reads a hand-built file through this reader.
+## f32 dir_y + f32 conf. tests/masking/pose_track_unit.gd reads a hand-built file through this reader.
 const POSE_TRACK_HEADER := 44
 ## How much clip one window covers. 20 s is the cast direction's floor: the throw is measured from how the background
 ## varies as the subject moves, and on the reference clip confidence is 0.97 over ten minutes, 0.45 over 20 s and 0.06

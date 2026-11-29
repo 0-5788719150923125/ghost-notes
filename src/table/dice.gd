@@ -8,12 +8,12 @@ class_name Dice
 ## solid's own rotations ([method rotation_between]) so the number rolled is printed on that face. The solid does not change, so every
 ## bounce and every rest is what physics did, and the printing it comes to rest in is a real die's, opposite faces summing as they do.
 ## Which number came up was decided by [DiceNotation]. Every shape here is face-transitive, so for any two faces the rotation exists,
-## which tests/table/dice_check.gd holds by the vertices.
+## which tests/table/dice_unit.gd holds by the vertices.
 ##
 ## A D4 is read at its top point: it rests on a face, and the number is the one printed at the point that face is opposite. So its face
 ## counts as the one it lies on ([method landed]), and each of its faces shows the three numbers of the three points it has.
 ##
-## Nothing here needs a server or a scene, but [method mesh_of]: the bake and a gate ask for the shapes alone.
+## Nothing here needs a server or a scene, but [method mesh_of]: the bake and a test ask for the shapes alone.
 
 ## The solids, by how many faces. `flat`: how far from the solid's middle its face is, as a share of its size, so a table can stand it at rest; `size` a real die's across, in meters, flats or points as a player would measure it; `read` how big its print is on a face, as a share of the face's own radius.
 const SHAPES := {

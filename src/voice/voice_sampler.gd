@@ -221,7 +221,7 @@ static func _wav_to_mono(wav: AudioStreamWAV) -> Dictionary:
 
 
 # ---- the measurement --------------------------------------------------------
-# Static and UI-free so tests/voice/sampler_check.gd can round-trip it headless against synthesized
+# Static and UI-free so tests/voice/sampler_unit.gd can round-trip it headless against synthesized
 # voices with known traits.
 
 
@@ -509,7 +509,7 @@ static func analyze(pcm: PackedFloat32Array, sr: float) -> Dictionary:
 
 # Reference vowel-space medians: what _formants measures at formant_scale 1.0, the anchor the tract
 # inversion measures against (the geometric midpoint of tract +-0.7 renderings measured by this
-# estimator; tests/voice/sampler_check.gd round-trips it).
+# estimator; tests/voice/sampler_unit.gd round-trips it).
 const F1_REF := 458.0
 const F2_REF := 1720.0
 

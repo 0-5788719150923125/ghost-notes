@@ -27,7 +27,7 @@ extends SceneTree
 ##   godot --headless --path . --script tests/voice/pronounce_audit.gd -- <file.md ...>
 ##   godot --headless --path . --script tests/voice/pronounce_audit.gd -- --dir <path>
 ##
-## It always exits 0. This is a report, not a gate: an unknown word is a thing to look
+## It always exits 0. This is a report, not a test: an unknown word is a thing to look
 ## at, not a build failure, and a chapter full of invented names is allowed to exist.
 
 ## Words with two live readings that the neighbors cannot reliably separate. Being on

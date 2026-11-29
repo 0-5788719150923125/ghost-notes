@@ -14,7 +14,7 @@ class_name Filters
 ## every filter is at 0 the material is removed from the rect, so the default show runs the code it
 ## always ran.
 ##
-## The registry order is the pipeline order, top to bottom, and cannot be read off the shader: the gate
+## The registry order is the pipeline order, top to bottom, and cannot be read off the shader: the test
 ## slip and the fisheye first (they move where the picture is read), then dots (they re-sample the picture,
 ## so anything after grades the dots), then the optics a lens adds, the grade, the emulsion, the frame.
 ## Monochrome before Noir makes the pair read as black-and-white noir, since Noir's split-tone is applied
@@ -26,7 +26,7 @@ class_name Filters
 ##
 ## Adding a filter is a row of [constant REGISTRY], a `u_<key>` uniform and a block in
 ## [code]shaders/stage_filter.gdshader[/code]; the controls are built off the registry. A key with no
-## matching uniform is a silent no-op in `set_shader_parameter`; the gate reads the shader source and
+## matching uniform is a silent no-op in `set_shader_parameter`; the test reads the shader source and
 ## fails on it.
 
 const SHADER := "res://shaders/stage_filter.gdshader"

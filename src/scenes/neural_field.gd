@@ -200,7 +200,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	var sparsity := rng.randf_range(0.25, 0.70)
 	var attack := rng.randf_range(4.0, 9.0)
 	var decay := rng.randf_range(0.8, 1.8)
-	# The firing envelope is crisper than the Activation gate beneath it: the gate asks "is this
+	# The firing envelope is crisper than the Activation gate beneath it: the test asks "is this
 	# neuron on this passage", the envelope "is it firing now". Both weights are constants
 	# because SimClock's dt is constant.
 	_w_att = 1.0 - exp(-attack * 1.5 * _sim.dt)
@@ -501,8 +501,8 @@ func _step(dt: float) -> void:
 		var s := int(_start[l])
 		var n := int(_count[l])
 		var act: Activation = _acts[l]
-		# The sheet's aggregate drives the gate (which neurons are eligible). It is
-		# self-normalized: each Activation is a soft threshold, and below it the gates
+		# The sheet's aggregate drives the test (which neurons are eligible). It is
+		# self-normalized: each Activation is a soft threshold, and below it the tests
 		# collapse to `gate_floor` - a cliff. So sheet L+1 gets a fraction of what sheet 0
 		# managed under its own aggregate, and `_gain` (a shade under unity) makes depth fade.
 		var agg: float

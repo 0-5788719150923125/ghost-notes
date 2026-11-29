@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for Stop in the Generative panel:
+## Test for Stop in the Generative panel:
 ##
 ##   tests/run_boot_probe.sh tests/reading/speak_stop_check.gd 90
 ##

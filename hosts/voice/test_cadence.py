@@ -53,7 +53,7 @@ from backends.piper import (  # noqa: E402
 VOICE = "en_US-libritts-high"
 SPEAKER = 28  # the reporter's own
 ## One paragraph of the reporter's own chapter, which is where the defect was heard. Kept
-## here rather than read from disk: the gate has to run on a machine that does not have
+## here rather than read from disk: the test has to run on a machine that does not have
 ## his books, and the sentence that opens it is the one the report names.
 PROSE = (
     "There is a country in this report with a house in it that will make a copy of "
@@ -377,7 +377,7 @@ def check_real_voice() -> None:
     )
 
     # The hole, put there on purpose. Waiting for the duration predictor to produce one
-    # is a gate that passes by luck: at the reporter's settings it is about 1% of
+    # is a test that passes by luck: at the reporter's settings it is about 1% of
     # boundaries, and turning `noise_w` up only moves the odds - three runs of an earlier
     # version of this check produced an above-ceiling hole twice and none the third time.
     # So the defect is INJECTED, into a real word boundary of a real render, at a size

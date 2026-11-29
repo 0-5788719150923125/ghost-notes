@@ -38,7 +38,7 @@ func _init() -> void:
 	quit(failures)
 
 
-# The gate runs on the CURATED DEFAULT speaker (the zero trait vector) - the
+# The test runs on the CURATED DEFAULT speaker (the zero trait vector) - the
 # one voice whose quality is a constant, not a roll. Sampled voices vary and
 # are auditioned by ear, not asserted here.
 func _spec() -> Voice_.Spec:

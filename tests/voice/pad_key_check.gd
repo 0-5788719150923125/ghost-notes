@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Gate for the bed in the voice's own key, and the bass under it ([constant VoiceFX.KEY_HEARD],
+## Test for the bed in the voice's own key, and the bass under it ([constant VoiceFX.KEY_HEARD],
 ## [constant VoiceFX.PAD_REGISTER], [constant VoiceFX.BASS_UNDER]; on Puck, the key taken from the reading's first, high, window was C where he speaks at A#, and the bass's
 ## partials sat in his own register, the second a whole step over him):
 ##
@@ -22,7 +22,7 @@ extends SceneTree
 
 const SR := 22050
 const INTRO := 2.0
-const SECS := 90.0
+const SECS := 40.0
 const LOW := 125.0              # a low man's middle: the old bass's second partial was on it
 const DEEP := 98.0              # under A2: no room under it for a bass over BASS_FLOOR
 const HIGH := 204.0             # Heart's

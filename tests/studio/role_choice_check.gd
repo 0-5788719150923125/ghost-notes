@@ -2,7 +2,7 @@ extends Node
 
 ## role_choice_check - a prop refined and chosen again for the part it plays ([method PropMakes.choose_kept]), from the Studio's and
 ## the Dispatch desk's Props cards ([WorldProps], [DispatchProps]), and the pictures every props section takes the one way
-## ([method ShelfSection.pictures_from], [method PropSection.pictured]), on a library of the gate's own:
+## ([method ShelfSection.pictures_from], [method PropSection.pictured]), on a library of the test's own:
 ##
 ##   tests/run_boot_probe.sh tests/studio/role_choice_check.gd 120
 ##

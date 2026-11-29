@@ -20,7 +20,7 @@ const STATES := {
 	"on_demand": {"label": "On demand", "glyph": "○", "blurb": "Made when it is wanted (an export makes it), nothing waiting on it now: left out of the count."},
 }
 
-## Its name in its section: what a gate and a press find it by, unchanged while it is the same thing.
+## Its name in its section: what a test and a press find it by, unchanged while it is the same thing.
 var key := ""
 ## What it is called.
 var label := ""

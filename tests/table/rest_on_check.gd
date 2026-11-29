@@ -14,7 +14,7 @@ extends SceneTree
 ## - [method CardTable.rests]: `on` kept where it names another thing (in any case: written as that thing is named), dropped where
 ##   it names the thing itself, nothing on the table, a strand laid along its path or the cards' box; a circle loses one link; in a
 ##   stack higher than [constant CardTable.STACK_MOST] the first thing past the most stands on the table, and what was on it stays on
-##   it. Control: the gate's own count of bad `on`s finds every one of them in the fixture before it is made safe, and none after.
+##   it. Control: the test's own count of bad `on`s finds every one of them in the fixture before it is made safe, and none after.
 ##   Through [method CardTable.sanitize_table] too.
 ## - [method TableThings.resting_order]: what rests is stood after what it rests on, bottom first.
 

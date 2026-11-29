@@ -47,7 +47,7 @@ func finish() -> void:
 	_write()
 
 
-## Frame [param frame] (a [ShowAudit] frame) audited: for a gate, which hands in frames it made.
+## Frame [param frame] (a [ShowAudit] frame) audited: for a test, which hands in frames it made.
 func add(frame: Dictionary) -> void:
 	_audit.add(frame)
 	var t := float(frame.get("t", 0.0))

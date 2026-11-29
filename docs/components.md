@@ -15,7 +15,7 @@ A row's `comes_with` marks a part never attached by itself that brings nothing: 
 
 A row's `script` is the path of the script that builds the component's card, loaded when a panel builds it (`NoteCards.make`); by path because this registry is under every card. The script answers `KEY` (its block), `for_note(ctx)`, `capture()` and `apply(block)`; `tests/notes/components_check.gd` holds each to that.
 
-Static and free of autoload names, like `Capabilities`, so a gate can read it under `--script`.
+Static and free of autoload names, like `Capabilities`, so a test can read it under `--script`.
 
 Registry: `Components.REGISTRY` in [src/notes/components.gd](../src/notes/components.gd) (18 components, 2 slots, 4 workspaces).
 

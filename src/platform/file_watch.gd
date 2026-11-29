@@ -6,7 +6,7 @@ class_name FileWatch
 ## each [constant EVERY] seconds, on the main loop's frame - never by a format's or a card's own frame, and never by re-reading the
 ## file to compare it. A watcher that is freed is dropped.
 ##
-## Gate: tests/platform/file_watch_check.gd.
+## Test: tests/platform/file_watch_check.gd.
 
 ## How often the watched files are looked at (seconds).
 const EVERY := 1.0
@@ -49,7 +49,7 @@ static func stamp(path: String) -> int:
 	return int(FileAccess.get_modified_time(path)) if not path.is_empty() and FileAccess.file_exists(path) else 0
 
 
-## Every watched file looked at now, whatever the time: those changed tell their watchers. A gate's, and the frame's once due.
+## Every watched file looked at now, whatever the time: those changed tell their watchers. A test's, and the frame's once due.
 static func look() -> void:
 	for key in _watched.keys():
 		if not _watched.has(key):

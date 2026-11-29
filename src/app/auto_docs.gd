@@ -7,7 +7,7 @@ class_name AutoDocs
 ## log as `[docs.py] ...`, its warnings (drift a person must resolve) as errors.
 ##
 ## Only in development: where Godot's `editor` feature is (an exported build has no docs.py), in a window (a
-## headless run is automation), and never in a read-only process (a render, an export, a probe), so a gate
+## headless run is automation), and never in a read-only process (a render, an export, a probe), so a test
 ## never rewrites the tree. The interpreter is Ghost Notes' own ([method Provision.python_exe]); until uv has
 ## installed it, a `python3` on the machine stands in. docs.py is stdlib only.
 

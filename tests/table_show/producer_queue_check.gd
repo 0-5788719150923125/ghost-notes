@@ -5,7 +5,7 @@ extends Node
 ## rebuilds the script after the requested reading, and preserves blocked requests for retry or Stop.
 ## A row's redo that follows (`start`'s `follow`) makes what is made from its step after it, as Generate does, and a 🔒 stops it
 ## there (the control: the same redo with Work locked makes Set alone).
-## Jobs are held at the producer boundary; no agent runs and every file belongs to this gate.
+## Jobs are held at the producer boundary; no agent runs and every file belongs to this test.
 ##
 ##   tests/run_boot_probe.sh tests/table_show/producer_queue_check.gd 120
 

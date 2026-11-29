@@ -137,7 +137,7 @@ func _tick_peel() -> void:
 ## The lift decision for one stack: when it was lifted ([param at], NAN while down) after this frame. It
 ## lifts when the reading is within its words or [param early] says it is time; it drops only once the
 ## reading has left its words (past the last, or well back before the first, a restart) and at least
-## [constant PEEL_HOLD] seconds after it lifted. Pure, so the gate can drive it.
+## [constant PEEL_HOLD] seconds after it lifted. Pure, so the test can drive it.
 static func peel_latch(at: float, now: float, li: int, lo: int, hi: int, early: bool) -> float:
 	if is_nan(at):
 		return now if li >= 0 and li <= hi and (li >= lo or early) else NAN

@@ -21,7 +21,7 @@ extends SceneTree
 ## Controls: a chunk read with a different Turn rests differently, a word before the hesitation does not move, a
 ## voice that rested the whole hesitation is cut nowhere, and a word inside the take survives its end.
 ##
-## Loaded by path after the tree is up: named here, the join would compile with this gate before the autoloads
+## Loaded by path after the tree is up: named here, the join would compile with this test before the autoloads
 ## its libraries read exist.
 
 const SR := 1000

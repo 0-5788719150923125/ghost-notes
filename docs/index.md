@@ -39,13 +39,13 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - **[`data/`](../data/)** - Data the code reads - pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's animation (`showcase.json`, a storyboard) - each license beside its file.
 - **[`fonts/`](../fonts/)** - Faces the media draw with: the notebook's handwriting and the card table's lettering.
 - **[`hosts/`](../hosts/)** - The Python hosts ghost spawns, each in an environment of its own the Provisioner builds (`src/platform/deps.gd`): `voice/` the neural voice, `face/` Masking's face and body pre-passes, `capture/` the tablet's page capture. Kept out of the exported .pck.
-- **[`scripts/`](../scripts/)** - Build and check scripts: `scripts/check.sh` runs every gate (`--gpu` adds the ones that need a real renderer), `scripts/build.sh` exports a target into `dist/`.
-- **[`tests/`](../tests/)** - The gates (`*_check.gd`) and probes (`*_probe.gd`), in folders that mirror `src/` (a gate lives with what it holds), and their runners and fixtures at the top; `scripts/check.sh` runs them all, and `--for` the ones a change can reach.
+- **[`scripts/`](../scripts/)** - Build and check scripts: `scripts/check.sh` runs every test (`--gpu` adds the ones that need a real renderer), `scripts/build.sh` exports a target into `dist/`.
+- **[`tests/`](../tests/)** - The tests (`*_check.gd`) and probes (`*_probe.gd`), in folders that mirror `src/` (a test lives with what it holds), and their runners and fixtures at the top; `scripts/check.sh` runs them all, and `--for` the ones a change can reach.
 - **[`docs/`](../docs/)** - Generated documentation. Regenerate with `python docs.py`; do not edit by hand.
 - **[`next/`](../next/)** - Design notes and plans, one per subsystem: [notes.md](../next/notes.md) is the notes refactor, step by step, and [roadmap.md](../next/roadmap.md) is what comes next.
 - **`masks/`** - Saved Masking sessions, one directory per source video (runtime, git-ignored).
 - **`feedback/`** - Feedback console output: `NNNN.json` + `NNNN.png` per report (runtime, git-ignored).
-- **`dist/`** - Build artifacts and the gates' logs (runtime, git-ignored).
+- **`dist/`** - Build artifacts and the tests' logs (runtime, git-ignored).
 - **`audio/`** - Drop a `song.wav` here to bundle one (runtime, git-ignored); or use `--audio`.
 
 ## Script map

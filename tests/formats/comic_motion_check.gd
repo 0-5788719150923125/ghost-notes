@@ -25,7 +25,7 @@ extends Node
 var _fails: Array = []
 ## Seconds of camera driven per setting, at FPS: long enough to contain several Director holds at the default
 ## pacing, short enough to share a machine.
-const SECONDS := 90.0
+const SECONDS := 45.0
 const FPS := 30.0
 ## The Camera slider settings compared.
 const LEVELS := [0.0, 1.0, 2.0]

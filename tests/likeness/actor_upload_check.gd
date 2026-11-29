@@ -10,7 +10,7 @@ extends SceneTree
 ## The tags step: with "Write each episode's tags" ticked its row is under the actor's steps on the Pipeline card, and the
 ## YouTube card's line says so (control: the box clear, no row). Generate makes it once the actor's own steps are done, not
 ## while they run (refused, read-only, said on its row); a job landed gives its ✓ and replaces the note's tags; Stop stops one.
-## The actor's steps are made by the gate ([member ActorBuilder.make_with]): no program runs and no agent, and a step made so
+## The actor's steps are made by the test ([member ActorBuilder.make_with]): no program runs and no agent, and a step made so
 ## is made at once, so a run still under way (as one waiting for an install is) is held by hand.
 ## A picture on the card is clicked by the left button's press alone (`ActorCard.clicked`): a wheel's notch, a release or the
 ## right button opens nothing.
@@ -33,7 +33,7 @@ func _init() -> void:
 
 
 func _run() -> void:
-	# a gate never writes the settings of whoever runs it, and starts no agent
+	# a test never writes the settings of whoever runs it, and starts no agent
 	var settings := root.get_node_or_null("Settings")
 	if settings != null:
 		settings.set("_read_only", true)
@@ -153,7 +153,7 @@ func _check() -> void:
 
 	# GENERATE: the actor's own steps first, then the note's tags
 	card._generate()
-	_ok(_made > 0 and not card._builder.running, "Generate makes the actor's steps (%d, by the gate)" % _made)
+	_ok(_made > 0 and not card._builder.running, "Generate makes the actor's steps (%d, by the test)" % _made)
 	# Generate's walk, at the actor's turn: a step made here is made at once, so the run is held by hand, as one waiting
 	# for an install is
 	var first_made := _made
@@ -192,7 +192,7 @@ func _check() -> void:
 	_ok(step.state(feed) == "missing" and (r["text"] as Label).text.contains("so does Generate, or an export that goes up"),
 		"words written again make them stale, and the row says Generate makes them again (%s)" % (r["text"] as Label).text)
 	# THE ⟳ on the actor's own steps asks: what they make is hours of the processor's time (their states worked out on a
-	# worker, waited for: a gate never races it)
+	# worker, waited for: a test never races it)
 	for sec in pipe.sections():
 		if sec is ActorPipeline:
 			(sec as ActorPipeline).settle()

@@ -1,6 +1,6 @@
 # Shipping
 
-**Status.** Built: CI that runs the gates, exports Linux, Windows, macOS and Android, launches the Windows and macOS
+**Status.** Built: CI that runs the tests, exports Linux, Windows, macOS and Android, launches the Windows and macOS
 builds and publishes a release per green commit (`.github/workflows/build.yml`, `scripts/build.sh`,
 `scripts/package_release.py`), the in-app updater (`AppUpdate`), and exports that run from their own folder. Decided, not
 begun: nothing from upstream until it is a week old, every helper in a sandbox, renders cut into spans in the cloud, and a
@@ -13,7 +13,7 @@ Steam release. No person has run Ghost Notes on Windows or a Mac.
   MoltenVK on an Intel Mac), the Python hosts and the fetched programs are untried there.
 - Android: a release key (the APK is signed with the debug key until the `GODOT_ANDROID_KEYSTORE_RELEASE_*` variables are
   set), a `version/code` that rises, and a way to hand the APK out.
-- Gatekeeping is bounded by its longest gates (`scripts/check.sh --list --jobs 4`): a much shorter run means making those
+- Testing is bounded by its longest tests (`scripts/check.sh --list --jobs 4`): a much shorter run means making those
   cheaper.
 - Native Windows editor setup in `scripts/setup_godot.py`, which installs the templates on Linux only.
 - Godot's optimized templates print `focus_entered` / `tree_exited` disconnect errors (godotengine/godot#89657): check
@@ -56,7 +56,7 @@ Steam release. No person has run Ghost Notes on Windows or a Mac.
   opened by ACL; until then its self-test fails and it asks once.
 - The voice host stops fetching for itself: Piper's voices and nltk's data move to the Provisioner, kaikki.org lookups go
   through the app, and it runs with no network.
-- A gate: a sandboxed helper fails to read a planted file outside its folders, to write outside them and to connect out;
+- A test: a sandboxed helper fails to read a planted file outside its folders, to write outside them and to connect out;
   the control, the sandbox off, succeeds. A fake home, the setting never written. Whether bwrap runs on CI's
   `ubuntu-24.04` runner.
 
@@ -66,7 +66,7 @@ Steam release. No person has run Ghost Notes on Windows or a Mac.
 - One spot GPU instance by hand (a g7.2xlarge, a g6.4xlarge if G7 is thin) with the official Godot build: its speed,
   whether Vulkan under Xvfb works on AWS's driver, and a cold shader cache's cost.
 - A span: `--from` and `Stitch` already render a stretch again on this machine. A span also needs a warm-up (rendered from
-  T - P, frames kept from T) and a gate that renders a short show whole and as two spans and compares the seam's frames
+  T - P, frames kept from T) and a test that renders a short show whole and as two spans and compares the seam's frames
   exactly (control: no warm-up on a show with subtitles). Exact frames hold on one GPU and one Godot binary, so a job's
   spans run on one instance type.
 - Physics to a span's start: each worker bakes to T - P (`TablePhysics`); checkpoints in a file only if that eats the gain.

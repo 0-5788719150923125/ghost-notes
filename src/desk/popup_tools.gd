@@ -9,7 +9,7 @@ class_name PopupTools
 ## ([AgentTools]).
 
 ## The studio that photographs a spread, by path: loaded when a look is asked for (it draws through the app's own stage, which
-## a bare gate has none of).
+## a bare test has none of).
 const STUDIO := "res://src/desk/popup_studio.gd"
 ## The views a look may ask for ([PopupStudio]).
 const VIEWS := ["front", "above", "side"]

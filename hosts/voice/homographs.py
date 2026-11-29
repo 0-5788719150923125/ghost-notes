@@ -742,7 +742,7 @@ class Homographs:
         # discrepancy" is ɹᵻkˈɔːɹd): eSpeak's past frame answers with the noun for a word whose past is not
         # its bare form, so a VBD that changes nothing falls through to the base verb frame.
         # `verbal` gates it: the auxiliary rule promotes nouns to VBD too ("was wound tight"), and without
-        # the gate "it was record heat" would take the verb frame. A word the tagger never called a verb
+        # the test "it was record heat" would take the verb frame. A word the tagger never called a verb
         # takes the past frame's answer or nothing.
         if verbal and fam == "VBD" and (not got or _same_reading(got, bare)):
             got = entry.get("VB", "")

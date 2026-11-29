@@ -82,7 +82,7 @@ func _face() -> Texture2D:
 ## The sheet's shader with its light() cut out: Godot's own lighting, its backlight term and all.
 func _godots(code: String) -> Shader:
 	var a := code.find(LIGHT_FROM)
-	assert(a >= 0, "the sheet's shader has its light() where this gate cuts it")
+	assert(a >= 0, "the sheet's shader has its light() where this test cuts it")
 	var s := Shader.new()
 	s.code = code.substr(0, a)
 	return s

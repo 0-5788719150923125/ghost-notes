@@ -119,7 +119,7 @@ static func note_of(title: String) -> String:
 
 
 ## What stands in the way of the composed song of the note at [param note] (played for [param what]) as it stands: "" where its mix is
-## made from the song as it is now, where it has no composed song, or where this process writes nothing (a render, a gate: it plays
+## made from the song as it is now, where it has no composed song, or where this process writes nothing (a render, a test: it plays
 ## what is there); else the mix is made again ([method _make]), and this says so. Nobody opens the other note to make it.
 static func _mix_now(what: String, note: String) -> String:
 	var blocks := NoteStore.blocks_of(note)

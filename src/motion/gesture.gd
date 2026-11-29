@@ -28,7 +28,7 @@ class_name Gesture
 ##   tens of micrometers), more while it moves (signal-dependent noise, Harris and Wolpert 1998); what sways is drawn from the
 ##   thing's own name as well as a number ([method held_of]), so two things held at once never move as one.
 ##
-## Lengths are meters, times seconds, forces newtons. Gate: tests/motion/gesture_check.gd.
+## Lengths are meters, times seconds, forces newtons. Gate: tests/motion/gesture_unit.gd.
 
 ## Samples a second of every table: what a sound's lanes are made from.
 const RATE := 300.0

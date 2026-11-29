@@ -27,13 +27,13 @@ class_name SetPart
 ## MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its `makes`
 ## (each a make its role can take, [method makes_of]) and `places` - whenever they change (a generated set whenever its format hands
 ## it other inputs), on a worker with the show held till it lands ([method ShowFeed.wait_for]; at once where pictures wait for what
-## is built, [method ShowFeed.render_waits]: a render or a gate), and puts it in the format's
+## is built, [method ShowFeed.render_waits]: a render or a test), and puts it in the format's
 ## world in place of the one before ([member Format.world_root]): the format's [member Format.world_rigs] and [member Format.world_set]
 ## are it, `geo` what the format or one of its parts works out of where its things stand (by answering `measure_set(rigs, places)`,
 ## asked on the same worker: it touches no tree; [method HandsPart.measure_set]), and a format answering `set_stood(stood)` is told. Every set is stood with its `seed`, never the session's: what is
 ## made for it (a sound on its windscreen) is the same on a card, in a render and in an agent's look.
 ##
-## Gate: tests/studio/studio_script_check.gd (the studio's set, from its definition), studio_live_check (stood again as a note
+## Test: tests/studio/studio_script_check.gd (the studio's set, from its definition), studio_live_check (stood again as a note
 ## chooses another make).
 
 const FIELDS := {
@@ -58,7 +58,7 @@ const WAIT_FOR := "set"
 
 ## The set as it last stood here (`{root, rigs, anchors, geo}`), {} before.
 var stood := {}
-## A gate's: every set stood on a worker even where pictures wait for what is built ([method ShowFeed.render_waits]).
+## A test's: every set stood on a worker even where pictures wait for what is built ([method ShowFeed.render_waits]).
 static var away_in_tests := false
 var _task := -1
 var _box := {}

@@ -27,7 +27,7 @@ var _doc: DocSource
 var _state := ""
 var _flash := 0.0
 var _turn := 0.0
-## Writes seen since the mark was built: what a gate counts.
+## Writes seen since the mark was built: what a test counts.
 var writes := 0
 
 

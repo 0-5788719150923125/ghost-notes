@@ -26,7 +26,7 @@ extends SceneTree
 ##   section's card freed under it takes the section along.
 
 var _fails := 0
-# loaded once the tree is up: the card reads Settings, an autoload a `--script` gate's own compile cannot see
+# loaded once the tree is up: the card reads Settings, an autoload a `--script` test's own compile cannot see
 var _Card: GDScript
 var Stub: GDScript
 

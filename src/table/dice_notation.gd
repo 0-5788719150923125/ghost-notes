@@ -23,7 +23,7 @@ class_name DiceNotation
 ## what is shown and what was rolled are one list. A rerolled or exploded die is thrown too.
 ##
 ## A function of its seed: the same notation and the same seed give the same dice, whoever asks and in what order.
-## Gate: tests/table/dice_notation_check.gd.
+## Test: tests/table/dice_notation_unit.gd.
 
 ## The sides a die can have, which are the solids a table has ([constant Dice.SHAPES]), and the ones played on another's body: a percentile is
 ## two tens, and a two and a three are sixes numbered over.

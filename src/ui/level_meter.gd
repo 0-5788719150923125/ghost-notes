@@ -7,7 +7,7 @@ class_name LevelMeter
 ##
 ## Placed on a panel it reads a bus as the engine measures it ([member bus], the Master by default: everything heard, the ambience
 ## and the bed included, after every effect). Another meter drawn its own way feeds a [LevelMeter.Reading] and draws it with
-## [method draw_meter] (the Studio's flip screen). Gate: tests/ui/level_meter_check.gd.
+## [method draw_meter] (the Studio's flip screen). Gate: tests/ui/level_meter_unit.gd.
 
 ## The scale's floor (dBFS), how fast a reading falls back (dB a second) and how long a peak is held (s).
 const FLOOR := -60.0

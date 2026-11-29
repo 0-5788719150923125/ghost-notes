@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for footage in a comic panel: a clip must not start from the beginning every time it is sampled.
+## Test for footage in a comic panel: a clip must not start from the beginning every time it is sampled.
 ##
 ## A film reads as something that has been running all along. [Films.position_at] answers where the clip would be if
 ## it had been looping since the show started, and [FilmScene] seeks there; this measures the picture, since a seek
@@ -260,7 +260,7 @@ func _check_rate() -> void:
 	if comic._film_at >= 0:
 		_fails.append("an empty library still produced a film panel")
 	Films.use_for_test([_clip], 1.0)
-	# Held and detached: releasing the hold would let the Director run a real show behind the rest of the gate.
+	# Held and detached: releasing the hold would let the Director run a real show behind the rest of the test.
 	Director.detach()
 	stage.queue_free()
 

@@ -67,7 +67,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	# a backstop: a hung exchange fails the gate rather than holding it forever
+	# a backstop: a hung exchange fails the test rather than holding it forever
 	create_timer(120.0).timeout.connect(func() -> void:
 		print("youtube_flow_check: TIMED OUT")
 		quit(1))

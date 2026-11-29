@@ -14,7 +14,7 @@ extends Node
 ## The frame: portrait only where the format has one (full frame), standard where it has one (most); a format
 ## without one plays landscape whatever was asked.
 ##
-## The stage is the frame: through the real main scene, a song note's stage (a note of the gate's own,
+## The stage is the frame: through the real main scene, a song note's stage (a note of the test's own,
 ## with a Format, opened from the list) is the frame's shape (16:9, or 9:16 in portrait), as large as the
 ## room right of the open side panel holds it, touching the panel's edge, centered there, black beside it - and the whole window's
 ## once the panel is hidden (the control); the filters are sized to the stage; the subtitles told the
@@ -204,8 +204,8 @@ func _stage() -> void:
 	DirAccess.remove_absolute(dir)
 
 
-## The fixture's silence, copied into a folder of the gate's own with a captions file beside it (the
-## fixture is shared, and a sidecar next to it would caption every other gate's song).
+## The fixture's silence, copied into a folder of the test's own with a captions file beside it (the
+## fixture is shared, and a sidecar next to it would caption every other test's song).
 func _captioned_song() -> String:
 	var dir := ProjectSettings.globalize_path(SONG_DIR)
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -220,7 +220,7 @@ func _captioned_song() -> String:
 
 
 ## The largest rect of [param shape]'s proportions that [param room] holds, centered in it; worked out here,
-## not asked of main, so the gate does not grade main's sums with main's sums.
+## not asked of main, so the test does not grade main's sums with main's sums.
 static func _fit(room: Rect2, shape: Vector2) -> Rect2:
 	var vis := room.size
 	var wide := vis.x / vis.y > shape.x / shape.y      # the room is wider than the frame: bars beside it

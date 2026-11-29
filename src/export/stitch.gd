@@ -9,7 +9,7 @@ class_name Stitch
 ## the old video's pictures stand on their own. The stretch is rendered there (`--from`/`--until`) and encoded with the same
 ## settings; the old video's head and tail are copied, never decoded, the three joined by ffmpeg's concat demuxer, and the old
 ## video's whole audio laid under them as one track. What it replaces is kept beside it ([method kept_name]). Every step is
-## one ffmpeg run whose argv is built here, so a gate holds them.
+## one ffmpeg run whose argv is built here, so a test holds them.
 
 ## An export's keyframe interval, seconds: what the encoder is told ([method Exporter._start_transcode]).
 const GOP_S := 2.0

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## text_refine_check - Refine… for a note's text ([TextRefine]; next/refine.md): the chat window on a conversation
 ## ([WriterChat]), a writer's change landing in a text box, and the Body card's editor offering it ([ScriptWriter]). No writer
-## runs: turns are written into the conversation as a run's would be, and a send is refused (a gate starts no agent).
+## runs: turns are written into the conversation as a run's would be, and a send is refused (a test starts no agent).
 ##
 ##   godot --headless --path . --script res://tests/ui/text_refine_check.gd
 ##

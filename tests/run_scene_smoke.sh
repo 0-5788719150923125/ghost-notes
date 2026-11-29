@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the whole-catalogue smoke gate (tests/scenes/scene_smoke.gd) and report a TRUSTWORTHY
+# Run the whole-catalogue smoke test (tests/scenes/scene_smoke.gd) and report a TRUSTWORTHY
 # exit status.
 #
 # WHY THIS WRAPPER EXISTS
@@ -28,7 +28,7 @@
 #   printed, the probe died partway through - which is a real failure and is reported
 #   as one, along with the last scene it announced.
 #
-# That keeps the gate able to catch a genuinely crashing scene (it would die before
+# That keeps the test able to catch a genuinely crashing scene (it would die before
 # printing anything) while not failing the build on engine teardown noise.
 #
 #   tests/run_scene_smoke.sh [timeout_seconds]

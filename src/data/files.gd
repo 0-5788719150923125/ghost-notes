@@ -9,7 +9,7 @@ class_name Files
 ## changed where it stands (a header written last) by [method patch]. `docs.py --check` fails a file opened for writing, a picture,
 ## a sound or a config saved, a file copied, or a part moved into place anywhere else. A path may be `user://`, `res://` or absolute.
 ##
-## Gate: tests/data/files_check.gd.
+## Test: tests/data/files_check.gd.
 
 ## The owner's alone: to read and write a file, and to enter a folder ([method write_private]).
 const OWNER_FILE := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER

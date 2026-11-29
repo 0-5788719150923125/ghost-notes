@@ -37,7 +37,7 @@ var shuffle_room := INF
 var jump_room := -1.0
 ## ...and the speed its action is performed at.
 var jump_scale := 1.0
-## The fan-out calmed ([constant CALM_HZ]); a gate's control turns it off.
+## The fan-out calmed ([constant CALM_HZ]); a test's control turns it off.
 var wash_calm := true
 
 const CLOTH := TablePositions.CLOTH

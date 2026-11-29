@@ -10,7 +10,7 @@ extends SceneTree
 ##
 ## The set is made, not found: a made still (noise, and a face on it), its rig (body skin and skeleton too) and masks, a
 ## library of made mouths and eyes, and made motion with a posture and their face's own ways of moving - written into a folder
-## of the gate's own, drawn through the real format ([LikenessFormat]). Two moments apart are two pictures.
+## of the test's own, drawn through the real format ([LikenessFormat]). Two moments apart are two pictures.
 ##
 ## Control: another seed - another performance - draws another picture at the same moment.
 

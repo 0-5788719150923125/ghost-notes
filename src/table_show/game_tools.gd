@@ -73,7 +73,7 @@ var seed_value := 0
 var items: Array = []
 var submitted := false
 var game_over := false
-## A gate's seam: answers a question in place of an agent, `(who, question) -> String`.
+## A test's seam: answers a question in place of an agent, `(who, question) -> String`.
 var asker: Callable = Callable()
 ## How long this scene is meant to run, in words said (the rules tell it).
 var words_aim := Vector2i(400, 1000)

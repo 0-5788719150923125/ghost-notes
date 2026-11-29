@@ -1,7 +1,7 @@
 extends RefCounted
 class_name TablePrompts
 
-## TablePrompts - what each agent behind a card episode is told. Pure: strings in, strings out, so a gate can hold every prompt to
+## TablePrompts - what each agent behind a card episode is told. Pure: strings in, strings out, so a test can hold every prompt to
 ## the rules (see tests/table_show/cards_check.gd). The words are in rules/table/ (producer, designer, set_dresser, reader, painter,
 ## show - read by [Rules]); here is what decides which of them apply and what fills them in: who knows what, when, and how much of
 ## what the show has already made.
@@ -861,7 +861,7 @@ static func _box_size(shoebox := false, contents := "file", look := {}) -> Dicti
 ## The reader, one passage. [param step] is "intro", "close", or a card's place in the reading ("1", "2", ...). [param said] is every
 ## passage read so far, in order; [param drawn] is every card turned over so far - for a card step, ending with the card just
 ## turned. Nothing in here knows the deck's order: a card not in [param drawn] has not been drawn, so it is nowhere in the prompt.
-## That is the property the gate checks.
+## That is the property the test checks.
 ##
 ## [param pictured]: the paintings go with this prompt (see [method TableProducer.say_prompt]) - the card's own for a card, every
 ## card's for the close - so the words are told to be about what is painted, and the designer's plan for the painting is left out.

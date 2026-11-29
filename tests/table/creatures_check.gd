@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of [Soundscape]'s creatures - animals heard and never seen, made of numbers rather than a kind (the table's `sound`,
+## The test of [Soundscape]'s creatures - animals heard and never seen, made of numbers rather than a kind (the table's `sound`,
 ## `creatures`) - with no audio device.
 ##
 ##   godot --headless --path . --script res://tests/table/creatures_check.gd

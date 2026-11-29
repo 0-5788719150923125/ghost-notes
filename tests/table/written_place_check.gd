@@ -5,7 +5,7 @@ extends Node
 ##
 ##   - a thing whose written spot is clear stands exactly there, turned and sized as written - no hand's jitter; one moved was moved
 ##     for a real reason: its written foot runs off the top, into where the cards go, into another thing, or is a flame in front of
-##     the middle (the control: each move's written foot is tested by the gate's own geometry, and must hit one of those);
+##     the middle (the control: each move's written foot is tested by the test's own geometry, and must hit one of those);
 ##   - a thing written across the edge of the cards' room is moved out of it, no further than it must go (control: its written foot
 ##     overlaps the room), and its reason names the cards;
 ##   - a thing written on top of another stands beside it, never in it (control: the written feet overlap);
@@ -126,7 +126,7 @@ func _run() -> void:
 				n["exact_clear"] += 0 if _hits(th["outline"], keep, th, false) else 1
 			else:
 				n["moved"] += 1
-				# the gate's own geometry: the written foot must really hit something
+				# the test's own geometry: the written foot must really hit something
 				var foot: PackedVector2Array = Geo.moved(th["outline"], want - at)
 				if _hits(foot, keep, th, int(th["lit"]) > 0 and want.y > mid.z):
 					n["moved_real"] += 1

@@ -5,8 +5,8 @@ extends Node
 ##   tests/run_boot_probe.sh tests/show/camera_card_check.gd 90
 ##
 ## Holds: the Dispatch desk lists its chair and the camera behind it, neither taken off, offers nothing to add, and shows the
-## follow's rows. On a table show's note (a panel of its own, its episodes under a root of the gate's), the cameras listed are what
-## the note's episode registers as the card opens it ([method EpisodeCard._open_episode] - the gate never registers any itself): an
+## follow's rows. On a table show's note (a panel of its own, its episodes under a root of the test's), the cameras listed are what
+## the note's episode registers as the card opens it ([method EpisodeCard._open_episode] - the test never registers any itself): an
 ## episode with nothing made, or a reading, lists the table's own alone, with no follow rows and nothing to add, and its Sway set
 ## there keeps the game's cameras as they stood; an episode whose plan plays a game lists the game's four cuts too, dimmed while the
 ## note has none of its own, with "+ Add", its own never taken off; a plan made for a game after the episode opened lists them as
@@ -39,7 +39,7 @@ func _run() -> void:
 	_ok(card._form.visible, "control: the Dispatch desk, which flies its camera, shows the follow's rows")
 	card.queue_free()
 
-	# a table show's note: its panel, its Camera card and its episode card, its episodes the gate's own
+	# a table show's note: its panel, its Camera card and its episode card, its episodes the test's own
 	var was_root := TableEpisode.root
 	TableEpisode.root = ROOT.path_join("table")
 	_clean(ProjectSettings.globalize_path(ROOT))
@@ -56,7 +56,7 @@ func _run() -> void:
 	if cams == null:
 		_finish(ed, was_root)
 		return
-	# a table is a mode's own format: its card pins it as the note opens (a panel out of the tree pins nothing, so the gate does)
+	# a table is a mode's own format: its card pins it as the note opens (a panel out of the tree pins nothing, so the test does)
 	Director.pin_format("table", self)
 	show._knobs["show"] = "cameras"
 

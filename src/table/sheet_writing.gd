@@ -7,7 +7,7 @@ class_name SheetWriting
 ##
 ## In a recipe's own hand: the words are in one of [constant CardTable.HANDS] - the hands a written card is written in - written by a pen
 ## in that hand's strokes ([Handwriting], [method words]) and drawn on the processor ([method TableInk.picture_of_schedule]: no viewport
-## and no renderer, so it is the same in a gate, a render and the app), into a picture whose red is the ink and whose green is when each
+## and no renderer, so it is the same in a test, a render and the app), into a picture whose red is the ink and whose green is when each
 ## point of it is put down, stroke by stroke as the hand writes - a pen seen follows the same strokes ([Pen]). A typewriter's words are
 ## set from the font's own glyphs instead ([method picture]), line by line, left to right. A thin
 ## skin over the sheet's top - bent and folded as the sheet is ([method Props.sheet_lift]) - shows that picture as far as the pen has got

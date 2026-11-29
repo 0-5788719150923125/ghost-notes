@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate: what the paper engineer is shown ([PopupStudio]) - a note's spreads photographed from the views it may ask for.
+## Not a test: what the paper engineer is shown ([PopupStudio]) - a note's spreads photographed from the views it may ask for.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/formats/popup_studio_probe.gd 200 --doc <note.md> --out <dir>/s \
 ##       --scenes 0,1 [--design <popup.json>]

@@ -2,7 +2,7 @@
 	{
 		"page": "design",
 		"title": "Design: the rules Ghost Notes is built by",
-		"line": "the rules Ghost Notes is built by, each with why, the parts that own it and what holds it - a docs.py check or a gate (`scripts/check.sh`); one nothing holds yet says so.",
+		"line": "the rules Ghost Notes is built by, each with why, the parts that own it and what holds it - a docs.py check or a test (`scripts/check.sh`); one nothing holds yet says so.",
 		"sections": [
 			{"source": "design"}
 		]

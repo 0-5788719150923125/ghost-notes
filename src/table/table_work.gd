@@ -2492,7 +2492,7 @@ func _pressed_by(act: Dictionary, mv: Dictionary) -> Dictionary:
 				else:
 					whole[ti] = true
 		# ...a painting tool, what it paints and the pots, water and towel it goes to ([method TablePaint.touches]) - at any depth:
-		# where it goes is the paint law's, which the puppeteer cannot move clear; the law's own gate holds it to the surface
+		# where it goes is the paint law's, which the puppeteer cannot move clear; the law's own test holds it to the surface
 		# (tests/table/paint_check.gd)
 		if String(tr.get("law", "")) == "paint" and paint != null:
 			for ti in paint.touches(tr):

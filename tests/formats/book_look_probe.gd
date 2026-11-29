@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate: drives a real book-format session over a chapter with a synthetic word timeline and writes PNGs.
+## Not a test: drives a real book-format session over a chapter with a synthetic word timeline and writes PNGs.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/formats/book_look_probe.gd 400 \
 ##       --out /tmp/book/b --doc <chapter.md> --times 2,20,60 --pages 0,1,2,3

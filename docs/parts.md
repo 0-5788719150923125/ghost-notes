@@ -11,7 +11,7 @@ _What a table show's episode brings beside the note's: its own table's air and s
 
 EpisodePart - what a table show's episode brings to the format it is shown in, beside the note's (next/formats_as_data.md): its own table's air and sound, handed to what is round the format's world (`environment_inputs`, `EnvironmentPart`) - read from the episode the document carries (`table`: its `elements` where the walk handed them in, else its folder's table and plan).
 
-Gate: tests/table/environment_rig_check.gd (a show's own elements dressed beside the note's).
+Test: tests/table/environment_rig_check.gd (a show's own elements dressed beside the note's).
 
 Named by: `studio`.
 
@@ -23,7 +23,7 @@ _How it opens and closes: the show's name over the world out of focus, the focus
 
 OpeningPart - how a format with a world of its own opens and closes (next/formats_as_data.md; the Intro & outro card's opening, `Openings`, drawn as `ShowOpening` says): the show's name over the world thrown out of focus (`TitleCard`, `IntroBlur`, the eye's focus pulled in as the first word comes), the picture brought up over `fade_up` seconds and down to black over the outro from the end of the last word (`Openings.fade_out`) - so it owns the whole-show fade. When the words come is the part's that follows them (the format's `Format.words_followed`); the name and byline are the document's `title` and `byline`. A format whose opening and close are its own says so by answering `opening_at()` (where the settle before it begins), `close_from()` (where the close begins), `pull_at(t, opening, pull)` (the focus pull as it has it) and `brightness_scale(t)` (its own blacks over the fades).
 
-Gate: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
+Test: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ _A recording camera's flip screen: what a thing's lens sees, mirrored, with REC,
 
 ScreenPart - a recording camera's flip screen in a format's world (next/formats_as_data.md), a part a format with a camera among its things names: what the thing of role `role` sees from the point `point` of its make (a `FlipScreen`: mirrored, REC, the take's running timecode, the two audio meters), shown on its make's face `face` - built with each set and wherever a stop let it go, held until drawn (`ViewReady`: a render never records it blank), placed where the thing's sway has taken the point each frame (so it goes after the parts that sway it). Its meters show what the microphone receives at the recorder's input gain: the voice as the take measured it at the capsule (the document's `mic_voice`, `VoiceFX.meter`: its direct voice alone) and the hands' sounds (`HandsPart.peak_at`) - two peaks added as they could meet at worst, so a peak is never missed.
 
-Gate: tests/studio/studio_screen_check.gd (its pixels), studio_live_check (bound to the stage's world, drawing every frame).
+Test: tests/studio/studio_screen_check.gd (its pixels), studio_live_check (bound to the stage's world, drawing every frame).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ AttentionPart - the world's eye turned to what the show attends to (next/formats
 
 WHAT IS TURNED TO IS SEEN (`settle`): a look the next cuts sooner than `glance_least` is not taken (the eye would only swerve toward it), nor one between two looks at one thing sooner than `look_least` - unless it outlasts what begins over it, is `sticky`, or its kind is one turned to to read (`read`); every look is held at least `look_least` from its start and on to its own `hold`, never past what begins next; a `sticky` look until the next; the eye never leaves a thing for less than `away_least` (it stays on what it was on rather than ease to the whole view and straight back), and two looks at one thing within `same_bridge` are one; a look that `leaves` nothing behind goes on only to what begins within `leave_bridge`. After a look ends it lingers its own `linger` (`home_after` where it says none), then the eye rests on the whole view.
 
-Gate: tests/dispatch/dispatch_check.gd (the Dispatch desk's chair).
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's chair).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ _The world's eye as a person's head, performed over the words from the show's ph
 
 HeadPart - the world's eye as a person's head, performed over the words (next/studio.md; next/formats_as_data.md), a part any format with a world and a set names: the show's own phrases (`HeadBank`, the document's `head`) and the phrases its script calls (`HeadMarks`) made into one plan (`ActPlan.head_of`, `HeadPlan`) round the set's listener (its `geo`), a move's look at the lens or the flip screen aimed where they stand; each frame the world's eye (`Format.world_camera`) put where the plan has the eyes, aimed where the Camera card's row `camera` rests them (its Tilt and Pan) and turned as a person looking a paused show over turns it (`FreeLook`, `look_by`; never in a render). How gently it is performed is that row's (Reach, Turns, Pace, `HeadPlan.feel_of`), its home the chair wherever the note places the role it performs `around`. With no phrases the eye sits where the world part stands it. The plan is the format's `Format.eye_plan` (the hands keep what they hold clear of it), and each part answering `eye_moved()` is told when it changes.
 
-Gate: tests/studio/studio_script_check.gd (the head performed on the studio's words).
+Test: tests/studio/studio_script_check.gd (the head performed on the studio's words).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ A THING IS ITS SURFACE'S KIND, never its name: `ball` (a soft round thing stroke
 
 WHAT THE HANDS WORK IS MEASURED FROM THE MAKES USED, never assumed (`measure`, the set's `geo`): the listener (`listener`); a ball, its rig's part `part` (its radius, middle, how long its fur is and how far out it reaches - `radius` and `fur` where none stands); a body, its role `of`'s point `point` (`else` where its make has none, `missing` from where the role stands where it has no make); a pair, its box and face as its make is fitted and placed (`box` where none, `placed_as` its place); each tool's tip (`tool_tips`); the places a gaze aims at (`looks`); and where each thing that lies until used rests (the set's `lies`, the pair's top one stacked on the other).
 
-Gate: tests/studio/studio_script_check.gd (the studio's hands, from its definition).
+Test: tests/studio/studio_script_check.gd (the studio's hands, from its definition).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ WorldPart - the 3D world a format is seen in (next/formats_as_data.md), a part a
 
 Built as the format is mounted, so the parts after it in the definition (a set, an environment) find the world standing.
 
-Gate: tests/formats/format_parts_check.gd (a format made of parts alone stands a world and sees it).
+Test: tests/formats/format_parts_check.gd (a format made of parts alone stands a world and sees it).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -164,7 +164,7 @@ A FORMAT WITH A LOOK OF ITS OWN hands in what its look decides by answering `env
 
 Applied as the reading's document changes (`LiveDocument`, counted here, never compared), ticked each frame, let go as the format leaves (a session's end only forgets the document, so the next one dresses it again with its own seed).
 
-Gate: tests/table/environment_rig_check.gd (every format that dresses an environment, by script or by this part).
+Test: tests/table/environment_rig_check.gd (every format that dresses an environment, by script or by this part).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -201,9 +201,9 @@ things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, l
 
 Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) - before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place moves its own thing alone (`moved`, `PLACE_FIELDS`). Built off the tree (a worker builds it).
 
-MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its `makes` (each a make its role can take, `makes_of`) and `places` - whenever they change (a generated set whenever its format hands it other inputs), on a worker with the show held till it lands (`ShowFeed.wait_for`; at once where pictures wait for what is built, `ShowFeed.render_waits`: a render or a gate), and puts it in the format's world in place of the one before (`Format.world_root`): the format's `Format.world_rigs` and `Format.world_set` are it, `geo` what the format or one of its parts works out of where its things stand (by answering `measure_set(rigs, places)`, asked on the same worker: it touches no tree; `HandsPart.measure_set`), and a format answering `set_stood(stood)` is told. Every set is stood with its `seed`, never the session's: what is made for it (a sound on its windscreen) is the same on a card, in a render and in an agent's look.
+MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its `makes` (each a make its role can take, `makes_of`) and `places` - whenever they change (a generated set whenever its format hands it other inputs), on a worker with the show held till it lands (`ShowFeed.wait_for`; at once where pictures wait for what is built, `ShowFeed.render_waits`: a render or a test), and puts it in the format's world in place of the one before (`Format.world_root`): the format's `Format.world_rigs` and `Format.world_set` are it, `geo` what the format or one of its parts works out of where its things stand (by answering `measure_set(rigs, places)`, asked on the same worker: it touches no tree; `HandsPart.measure_set`), and a format answering `set_stood(stood)` is told. Every set is stood with its `seed`, never the session's: what is made for it (a sound on its windscreen) is the same on a card, in a render and in an agent's look.
 
-Gate: tests/studio/studio_script_check.gd (the studio's set, from its definition), studio_live_check (stood again as a note chooses another make).
+Test: tests/studio/studio_script_check.gd (the studio's set, from its definition), studio_live_check (stood again as a note chooses another make).
 
 | Setting | Default | What it does |
 | --- | --- | --- |

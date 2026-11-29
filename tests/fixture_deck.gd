@@ -1,12 +1,12 @@
 extends RefCounted
 
-## A deck a gate can count on: a show's `## Cards` section, written here and read the way a brief's is
+## A deck a test can count on: a show's `## Cards` section, written here and read the way a brief's is
 ## ([method CardDeck.parse]). No deck is built into the app (a tarot show lists its 78 in its own brief),
-## so the gates that shuffle, draw and print cards make one.
+## so the tests that shuffle, draw and print cards make one.
 ##
 ## It is the tarot's 78 in their Rider-Waite-Smith order - long names ("The High Priestess", "Queen of
 ## Pentacles") to fit on a card's band, two kinds of group, numerals of both kinds - each with a stub
-## meaning. It is content for the gates, not a deck the app knows.
+## meaning. It is content for the tests, not a deck the app knows.
 ##
 ##   const FixtureDeck := preload("res://tests/fixture_deck.gd")
 ##   var deck: Array = FixtureDeck.cards()

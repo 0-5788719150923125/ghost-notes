@@ -14,7 +14,7 @@ extends RefCounted
 ## [method svg_of] composes one SVG and the engine's ThorVG draws it at any size
 ## (`Image.load_svg_from_string`). A pick is one byte of the hash modulo its table's size, so adding a row
 ## re-draws the ghosts that land on it. A row ThorVG cannot read may crash the engine and Boot draws at every
-## launch: tests/platform/app_icon_check.gd draws every row first.
+## launch: tests/platform/app_icon_unit.gd draws every row first.
 ##
 ## [const LAYERS] serve platforms that compose an icon themselves: the whole icon, a full-bleed opaque
 ## backdrop, the figure alone within Android's safe circle, and the figure in white with its face cut out
@@ -36,7 +36,7 @@ const OUTLINE := 7.0
 
 ## What a ghost's outline can be. `path` in the ghost's frame; `eyes` and `mouth` the heights of
 ## its face; `shoulder` where an arm is pinned (x on each side, y); `middle` the middle of the box it
-## draws, outline and all - the point set on the frame's middle (app_icon_check measures it);
+## draws, outline and all - the point set on the frame's middle (app_icon_unit measures it);
 ## `perch` where a prop's box meets the head, its inner bottom corner on the right side (mirrored on
 ## the left): above the eyes and outside the cheeks, so a prop overlaps the head and not the face.
 const BODIES := {
@@ -130,7 +130,7 @@ const MOUTHS := {
 
 ## What floats beside it, in its own frame. `{paint}` is the outline in one pass and the fill in
 ## the next, so overlapping parts share one clean outline. `box` is what it draws, outline and all
-## ([x0, y0, x1, y1]; app_icon_check measures it): its inner bottom corner goes on the body's perch.
+## ([x0, y0, x1, y1]; app_icon_unit measures it): its inner bottom corner goes on the body's perch.
 const PROPS := {
 	"none": {"label": "None", "blurb": "Nothing beside it.", "svg": ""},
 	"note": {
@@ -212,7 +212,7 @@ static func seed_of(text: String) -> PackedByteArray:
 
 
 ## Every choice one seed makes, as plain data: the row keys, the hues, the tilt - and the body's
-## `middle` and `perch`, copied from its row, so all [method svg_of] draws from is here (a gate moves
+## `middle` and `perch`, copied from its row, so all [method svg_of] draws from is here (a test moves
 ## them to see its measures fail).
 static func design_of(seed: PackedByteArray) -> Dictionary:
 	var b := seed

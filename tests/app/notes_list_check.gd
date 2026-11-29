@@ -1,7 +1,7 @@
 extends Node
 
 ## notes_list_check - Ghost Notes opens on its notes, through the real main scene, with a notes folder of
-## the gate's own (`NoteStore.root`) so the author's notes are never listed, made or touched.
+## the test's own (`NoteStore.root`) so the author's notes are never listed, made or touched.
 ##
 ##   tests/run_boot_probe.sh tests/app/notes_list_check.gd 300
 ##
@@ -18,7 +18,7 @@ extends Node
 ##   supported agent, as paragraphs that survive Boot's re-flow; a press attaches nothing; restored, it is
 ##   lit exactly when the machine has both roles.
 ## - A note goes when asked: the list's × asks first ([DeleteDialog]) - canceled, the note stays; confirmed,
-##   it goes to the trash (the gate's seam, `NoteStore.discard`) and out of the list.
+##   it goes to the trash (the test's seam, `NoteStore.discard`) and out of the list.
 ## - The round trip: New, then "+" Sound (a Sound card, composed with nothing made yet, and the Pipeline card it
 ##   makes on; its song heard as it is made, so the transport is up but no stage until Play, a Format no longer
 ##   grayed), "+" Format (Auto: the seeded show); choosing a
@@ -44,7 +44,7 @@ extends Node
 var _fails: Array = []
 var _main: Node
 const ROOT := "user://notes_list_check"
-const MADE := "user://notes_list_check_made"   # the gate's own roots for what is made for a note
+const MADE := "user://notes_list_check_made"   # the test's own roots for what is made for a note
 const AGENT_PROGRAMS := ["claude", "codex", "grok", "aws"]
 const PROBE_WAIT_MS := 120000     # a backstop for the Setup panel's first probe
 const FixtureAudio := preload("res://tests/fixture_audio.gd")
@@ -424,7 +424,7 @@ func _check_round_trip() -> void:
 				var titles: Array = (reading._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
 				_ok(titles == ["Body", "Voice"], "a voice alone: its words and its voice, and no picture until one is attached (%s)" % str(titles))
 				_ok(not bool(reading.show_plan()["picture"]), "...so its reading puts no stage up")
-				# The real way in: a panel built in the tree, which the panel gates' are not
+				# The real way in: a panel built in the tree, which the panel tests' are not
 				var pipe: PipelineCard = reading._pipeline
 				_ok(pipe.card != null and pipe.card.head.is_ancestor_of(pipe._generate) and not pipe.card.body.is_ancestor_of(pipe._generate),
 					"opened for real, the Pipeline's Generate stands on its title bar, not in its list")
@@ -504,7 +504,7 @@ func _check_new_card_starter() -> void:
 		_ok(false, "New opens a note")
 		return
 	var path: String = panel.path
-	# The gate in "+" is about installed agents; this is about what attaching writes.
+	# The test in "+" is about installed agents; this is about what attaching writes.
 	panel._attach("table")
 	await _frames(20)
 	var starter := FileAccess.get_file_as_string("res://rules/table/starter.md")
@@ -547,7 +547,7 @@ func _check_save_moves_the_note() -> void:
 		_ok(dlg != null and dlg.file_mode == FileDialog.FILE_MODE_SAVE_FILE, "Save… asks for a file, every time")
 		editor._doc._close_dialog()
 		await _frames(2)
-	# What was made for it, kept in folders named by its path (a letter's sketches, its steps' work) - the gate's own roots
+	# What was made for it, kept in folders named by its path (a letter's sketches, its steps' work) - the test's own roots
 	LetterSketches.root = MADE.path_join("letters")
 	NoteUpload.root = MADE.path_join("readings")
 	var made := [LetterSketches.folder_of(old).path_join("sketches").path_join("a.json"),
@@ -606,7 +606,7 @@ func _check_save_moves_the_note() -> void:
 		and editor._text.text.contains("An open-top box."), "opened again, it is still that file - nothing reverts")
 	if editor == null:
 		return
-	# an edit made after that is saved into it (the autosave, allowed for this file of the gate's own)
+	# an edit made after that is saved into it (the autosave, allowed for this file of the test's own)
 	editor._doc.allow_autosave_for_test()
 	mark = editor._writer.save_mark
 	writes = mark.writes
@@ -765,7 +765,7 @@ func _report() -> void:
 	get_tree().quit(1)
 
 
-## [param d] and everything in it (the gate's own folder of what is made for a note).
+## [param d] and everything in it (the test's own folder of what is made for a note).
 func _wipe(d: String) -> void:
 	if not DirAccess.dir_exists_absolute(d):
 		return

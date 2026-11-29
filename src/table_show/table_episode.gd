@@ -37,9 +37,9 @@ const PAGE_LOOK_BACK := 4
 ## and which one it is, and the painting as the surface wears it ([method TableProducer._make_image], [method TableProducer._land_face]).
 const FACE_FILES := ["face_bare.png", "face.json", "face_ref.png"]
 
-## Where shows live. Moved aside under test, so a gate never touches the author's episodes.
+## Where shows live. Moved aside under test, so a test never touches the author's episodes.
 static var root := ROOT
-## How a deleted episode's folder is thrown away, when set: the gate's seam, so a check never
+## How a deleted episode's folder is thrown away, when set: the test's seam, so a check never
 ## fills the author's trash. Unset, it goes to the system's trash ([method trash]).
 static var discard: Callable = Callable()
 
@@ -859,7 +859,7 @@ func page_key(step: String) -> String:
 
 
 ## The frame the episode's pages are painted for now, a key of [constant Format.FRAME_SIZES]: the one its show is shown in, told
-## by whoever has it open ([method EpisodeCard._frame_episode]). Landscape for an episode nobody frames (a gate, a render).
+## by whoever has it open ([method EpisodeCard._frame_episode]). Landscape for an episode nobody frames (a test, a render).
 var frame := "landscape"
 
 

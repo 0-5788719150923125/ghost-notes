@@ -1749,7 +1749,7 @@ func lay_layer(k: int) -> String:
 
 ## The design's elements with one layer laid again: [param old] (`skin.json` as it stands, a hand's edits and all) for every layer
 ## but [param layer] (from 0, of [param layers] - an element's `stage` its layer's name), and [param fresh]'s elements of that layer
-## in their place, the layers in their order. Pure: a gate holds it.
+## in their place, the layers in their order. Pure: a test holds it.
 static func merged_layer(old: Variant, fresh: Array, layers: Array, layer: int) -> Array:
 	var names: Array = layers.map(func(l: Variant) -> String: return String((l as Dictionary).get("name", "")) if l is Dictionary else "")
 	var redone := String(names[layer]) if layer >= 0 and layer < names.size() else ""

@@ -1866,7 +1866,7 @@ func _looks_line(took: bool) -> String:
 	return "Looks left: %d." % (LOOKS - _looks)
 
 
-## Whether this run can take pictures, and stand the episode's table ([TablePreview]) - a gate's seam.
+## Whether this run can take pictures, and stand the episode's table ([TablePreview]) - a test's seam.
 func _can_see() -> bool:
 	return TablePreview.can_see()
 

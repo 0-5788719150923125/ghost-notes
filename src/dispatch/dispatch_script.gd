@@ -1994,7 +1994,7 @@ static func sentence_ends(parsed: Dictionary) -> PackedByteArray:
 	return out
 
 
-## A steady voice's word times for [param parsed] (for a probe and a gate): every spoken word [param word] seconds, a
+## A steady voice's word times for [param parsed] (for a probe and a test): every spoken word [param word] seconds, a
 ## sentence's rest after each paragraph, and the rests the script writes and its hesitations at their lengths - as
 ## [method DeskScript.rehearsal] does for the desk, and as a live reading's words arrive: `{text, t0, t1}`.
 static func rehearsal(parsed: Dictionary, word := 0.32, pause := 0.35, lead := 1.0) -> Array:

@@ -1,6 +1,6 @@
 extends Node
 
-## note_editor_check - a note opened in its card ([NoteEditor]), on a notes folder of the gate's own (`NoteStore.root`).
+## note_editor_check - a note opened in its card ([NoteEditor]), on a notes folder of the test's own (`NoteStore.root`).
 ##
 ##   tests/run_boot_probe.sh tests/ui/note_editor_check.gd 120
 ##

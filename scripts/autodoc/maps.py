@@ -287,7 +287,7 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--bake-out", "<path>", "Export subprocess: where to write the bake cache.", True),
 ]
 
-# Godot's own flags that ghost's code reads too (a gate is run with `--script`): not ghost's.
+# Godot's own flags that ghost's code reads too (a test is run with `--script`): not ghost's.
 GODOT_FLAGS = {"--script"}
 
 # Top-level entries for the README LAYOUT block and docs/index.md, in that order.
@@ -313,10 +313,10 @@ TOP_LEVEL: List[Tuple[str, str]] = [
      "(`src/platform/deps.gd`): `voice/` the neural voice, `face/` Masking's face and body pre-passes, `capture/` the "
      "tablet's page capture. Kept out of the exported .pck."),
     ("scripts/",
-     "Build and check scripts: `scripts/check.sh` runs every gate (`--gpu` adds the ones that need a real renderer), "
+     "Build and check scripts: `scripts/check.sh` runs every test (`--gpu` adds the ones that need a real renderer), "
      "`scripts/build.sh` exports a target into `dist/`."),
     ("tests/",
-     "The gates (`*_check.gd`) and probes (`*_probe.gd`), in folders that mirror `src/` (a gate lives with what it "
+     "The tests (`*_check.gd`) and probes (`*_probe.gd`), in folders that mirror `src/` (a test lives with what it "
      "holds), and their runners and fixtures at the top; `scripts/check.sh` runs them all, and `--for` the ones a "
      "change can reach."),
     ("docs/", "Generated documentation. Regenerate with `python docs.py`; do not edit by hand."),
@@ -325,7 +325,7 @@ TOP_LEVEL: List[Tuple[str, str]] = [
      "[roadmap.md](next/roadmap.md) is what comes next."),
     ("masks/", "Saved Masking sessions, one directory per source video (runtime, git-ignored)."),
     ("feedback/", "Feedback console output: `NNNN.json` + `NNNN.png` per report (runtime, git-ignored)."),
-    ("dist/", "Build artifacts and the gates' logs (runtime, git-ignored)."),
+    ("dist/", "Build artifacts and the tests' logs (runtime, git-ignored)."),
     ("audio/", "Drop a `song.wav` here to bundle one (runtime, git-ignored); or use `--audio`."),
 ]
 

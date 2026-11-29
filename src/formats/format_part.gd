@@ -11,7 +11,7 @@ class_name FormatPart
 ## default ([method Format.assemble]). It reads them from [member settings], filled from the rows' defaults where the definition
 ## is silent. A part never names another part's class: what parts share goes through the format ([member format]).
 ##
-## Gate: tests/formats/format_parts_check.gd.
+## Test: tests/formats/format_parts_check.gd.
 
 ## The format this part is mounted under.
 ## EVERY PART IS A ROW HERE, by the key a definition names it by (`{"part": KEY, "settings": {...}}`) - never a script's path in a
@@ -39,7 +39,7 @@ const PARTS := {
 		"blurb": "The things standing in the world, by role: each placed at a point or another's anchor, the note's makes and places kept."},
 }
 
-## Parts a gate adds for itself, by key ([method use_for_test]): its fixtures, never the app's.
+## Parts a test adds for itself, by key ([method use_for_test]): its fixtures, never the app's.
 static var _for_test := {}
 
 
@@ -50,7 +50,7 @@ static func script_of(key: String) -> String:
 	return String(Registry.field(PARTS, key, "script", "")) if PARTS.has(key) else ""
 
 
-## A gate's own part, keyed [param key], the script at [param path] (a fixture): known as a row is until the gate ends.
+## A test's own part, keyed [param key], the script at [param path] (a fixture): known as a row is until the test ends.
 static func use_for_test(key: String, path: String) -> void:
 	_for_test[key] = path
 

@@ -221,7 +221,7 @@ func refine_job(feed: EpisodeFeed, i: int, direction: String, pick := {}) -> Dic
 
 
 ## What the painter is told to refine version [param v] (as kept) by [param direction] - a thumbnail of a [param portrait]
-## video turned. Static and pure for the gate.
+## video turned. Static and pure for the test.
 static func refining(v: Dictionary, direction: String, portrait: bool) -> String:
 	var words := String(v.get("words", ""))
 	return Rules.say("youtube/thumbnail.refine", {"direction": direction.strip_edges(), "picture": String(v.get("picture", "")),
@@ -265,7 +265,7 @@ static func spread(pictures: PackedStringArray, n: int) -> Array:
 
 ## What the writer is told, from the show's name, the episode's [param title] and [param description], its [param words],
 ## its own [param pictures] (absolute paths, numbered from 1 as it is shown them) and the thumbnails already kept for it
-## ([param earlier], versions as kept: it makes one unlike them). Static and pure for the gate.
+## ([param earlier], versions as kept: it makes one unlike them). Static and pure for the test.
 static func prompt(show: String, title: String, description: String, words: String,
 		pictures: PackedStringArray, earlier: Array = []) -> Dictionary:
 	var images: Array = []
@@ -288,7 +288,7 @@ func _land(text: String, feed: EpisodeFeed) -> Variant:
 
 ## The writer's answer [param d] as kept: `{picture, words, lettering, after}` - what the painter paints, the words on it (maybe
 ## none), how they are lettered and where they sit (none without words) and the [param pictures] it follows, by the numbers the
-## writer gave, each once - or why it cannot be kept. Static and pure for the gate.
+## writer gave, each once - or why it cannot be kept. Static and pure for the test.
 static func land(d: Variant, pictures: PackedStringArray) -> Variant:
 	if not (d is Dictionary):
 		return "the answer held no JSON object"
@@ -323,7 +323,7 @@ func _after(got: Dictionary, feed: EpisodeFeed) -> Dictionary:
 
 
 ## What the painter is told for the writer's answer [param got], landed - a thumbnail of a
-## [param portrait] video turned. Static and pure for the gate.
+## [param portrait] video turned. Static and pure for the test.
 static func painting(got: Dictionary, portrait: bool) -> String:
 	return Rules.say("youtube/thumbnail.painter", {"picture": String(got.get("picture", "")),
 		"words": String(got.get("words", "")), "lettering": String(got.get("lettering", "")) if not String(got.get("words", "")).is_empty() else "",

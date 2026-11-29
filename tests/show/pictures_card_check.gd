@@ -35,7 +35,7 @@ extends SceneTree
 ## A picture that stands for a clip (its row has `clip`) is imported from a video, never painted: its row
 ## offers Import… and no Generate, its Pipeline row has no ⟳, and it is never owed (control: the same
 ## picture without `clip` is owed and offers Generate). Imported ([method Illustrations.import_clip]; the
-## fixtures are made by ffmpeg's lavfi in the gate's own folder, the library is the test seam's), a video is
+## fixtures are made by ffmpeg's lavfi in the test's own folder, the library is the test seam's), a video is
 ## decoded in the background into a version of frames: the first frame its picture, 12 fps, 480 px wide at
 ## most and never upscaled, 20 s at most, `clip.json` beside them, its sound a mono WAV only where the video
 ## had sound (control: the silent one has none). ‹ › step between clips, ✕ takes a clip's folder, a file
@@ -54,7 +54,7 @@ const TABLET := ("<!-- url: news.test/a -->\n\n# An article\n\nRead this. <!-- i
 ## A picture entry for a clip, as a format hands it to the card.
 const CLIP := {"kind": "image", "prompt": "a small brown dog on a kitchen floor, spinning after its own tail",
 	"placement": "screen", "clip": "dog-tail.webm"}
-## The gate's own folder for the videos it decodes.
+## The test's own folder for the videos it decodes.
 const CLIP_DIR := "user://pictures_card_check_clip"
 
 var _fails := 0
@@ -147,7 +147,7 @@ static func _unhosted(workspaces: Dictionary) -> Array:
 
 
 ## One card, standing only while the format shows pictures. (Nothing here is typed by a card's class: a
-## `--script` gate compiles before the autoloads, and a card that names one would be loaded broken.)
+## `--script` test compiles before the autoloads, and a card that names one would be loaded broken.)
 func _one_card() -> void:
 	var director: Node = root.get_node("Director")
 	var cards: GDScript = load("res://src/ui/note_cards.gd")
@@ -433,7 +433,7 @@ static func _buttons(node: Node) -> Array:
 	return out
 
 
-## An episode whose agents painted what the gate says.
+## An episode whose agents painted what the test says.
 class MadeFeed extends EpisodeFeed:
 	var list: Array = []
 

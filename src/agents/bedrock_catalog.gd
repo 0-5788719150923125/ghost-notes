@@ -95,7 +95,7 @@ static func _run_lookup(job: Dictionary, binary: String) -> int:
 	return run(job, binary, lookup_argv((job["lookups"] as Array)[i]), out, out + ".log", "bedrock lookup")
 
 
-## The catalog from the CLI's answers - pure, so the gate can hand it canned documents. [param
+## The catalog from the CLI's answers - pure, so the test can hand it canned documents. [param
 ## home_models] / [param home_profiles] are the configured region's; [param others] maps another region to
 ## its model list. An entry: `{id, name, provider, out ("TEXT"|"IMAGE"), images (reads pictures), region,
 ## route}`. Kept: ACTIVE models answering in text alone that stream (chat models do; embeddings and the

@@ -50,7 +50,7 @@ class Stand extends LibraryVersions:
 		return land(name, answer, direction, by_of(pick), ThingLibrary.versions(name)[from]["thing"])
 
 
-## A stand-in agent that works until the gate lets it finish ([member release]), or is stopped.
+## A stand-in agent that works until the test lets it finish ([member release]), or is stopped.
 class Slow extends LibraryVersions:
 	static var release := {}
 

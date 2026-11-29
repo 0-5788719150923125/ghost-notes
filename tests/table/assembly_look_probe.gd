@@ -1,6 +1,6 @@
 extends Node
 
-## NOT a gate. What is built on the table, photographed ([TableAssembly], next/assembly.md): a real hollow tub, a pile on the
+## NOT a test. What is built on the table, photographed ([TableAssembly], next/assembly.md): a real hollow tub, a pile on the
 ## table, a plate, and a little of what a slow build does (digging, trying, a wall, a wreck, a silence), read with a synthetic voice,
 ## with a frame at the middle of each act or at the times asked for. Real advances, scheduled as a reading schedules them.
 ##

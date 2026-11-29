@@ -6,7 +6,7 @@ class_name MusicTheory
 ## words; the patterns are built from them.
 ##
 ## A pitch is a MIDI number (60 is middle C); a key is a tonic pitch class (0 is C) and a [constant SCALES] row. A chord
-## is a root pitch class and a [constant QUALITIES] row. Static and free of autoloads, so a gate reads it under
+## is a root pitch class and a [constant QUALITIES] row. Static and free of autoloads, so a test reads it under
 ## `--script`.
 
 const NAMES := ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]

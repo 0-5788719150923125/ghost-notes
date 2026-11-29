@@ -158,7 +158,7 @@ static func timeline(phones: Array) -> Array:
 ## Every pull on the mouth at [param t]: each phone of [param line] ([method timeline]) within [constant REACH], weighed by
 ## its dominance there - its class's `strength`, falling off at its `rate` from the middle half of the phone - and the rest,
 ## always a little: `[[k, class, weight]]`, `k` the phone's place in the line (-1 for the rest's floor). [param rows] are the
-## classes' holds - the registry's, unless a gate hands its own.
+## classes' holds - the registry's, unless a test hands its own.
 static func pulls(t: float, line: Array, from := 0, rows: Dictionary = REGISTRY) -> Array:
 	var out: Array = [[-1, "rest", REST_FLOOR]]
 	var i0 := clampi(from, 0, line.size())

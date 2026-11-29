@@ -83,9 +83,9 @@ var _parts := {}               # chunk index -> {wav, spans}, as they arrive
 var _tasks := {}               # chunk index -> {box, task}: decoding on a worker
 var _next := 0                 # the next sentence to join onto the stream
 var _asked := 0                # the next sentence to ask the host for
-## Seconds asked ahead of what is heard ([constant LEAD]); a gate with no one listening widens it.
+## Seconds asked ahead of what is heard ([constant LEAD]); a test with no one listening widens it.
 var lead := LEAD
-## Seconds the room runs ahead of what is heard ([constant FX_AHEAD]); a gate with no one listening widens it too.
+## Seconds the room runs ahead of what is heard ([constant FX_AHEAD]); a test with no one listening widens it too.
 var fx_ahead := FX_AHEAD
 var _asked_with := 0           # what reaches the host of the voice's settings ([method _said_with]) the sentences not yet joined were asked with
 var _round := 0                # how many times the sentences were asked again: a take's file is its round's

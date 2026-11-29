@@ -22,7 +22,7 @@ class_name Echo
 ##   decay     - evidence has a half-life, so coincidental resemblance fades.
 ##   cooldown  - after a correction the accumulator restarts from silence.
 ##
-## Echo holds no rng and no Godot scene state: a pure listener, testable headlessly (tests/audio/echo_check.gd).
+## Echo holds no rng and no Godot scene state: a pure listener, testable headlessly (tests/audio/echo_unit.gd).
 
 const CELL := 0.5          # map resolution: one signature snapshot per this many schedule seconds
 const TICK := 0.25         # how often the live signature is matched against the map (s)

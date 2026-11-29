@@ -439,7 +439,7 @@ static func word_starts(parsed: Dictionary) -> PackedFloat32Array:
 
 ## A steady voice reading [param parsed] (what [method parse] returned): every spoken word [param word] seconds long, a
 ## breath of [param pause] after each paragraph, and every rest the lesson asks for - the words as a take's timing hands
-## them to the desk (`text`, `t0`, `t1`), from [param lead] on. For a gate or a probe, which has no voice to time.
+## them to the desk (`text`, `t0`, `t1`), from [param lead] on. For a test or a probe, which has no voice to time.
 static func rehearsal(parsed: Dictionary, word := 0.32, pause := 0.35, lead := 1.0) -> Array:
 	var spoken: PackedStringArray = parsed["spoken"]
 	var token := _rx("<!--\\s*action-hold\\s*:\\s*([0-9.]+)\\s*-->|<!--.*?-->|\\S+")

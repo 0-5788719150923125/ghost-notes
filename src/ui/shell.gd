@@ -9,7 +9,7 @@ class_name Shell
 ## ([method _inset_changed], [method _export_suppressed]).
 ## Panels live below the shell in `src/` (docs/structure.md): they name this, and `app/` names them.
 ##
-## A panel built with no shell in the tree (a probe, a gate) finds none ([method of] is null) and
+## A panel built with no shell in the tree (a probe, a test) finds none ([method of] is null) and
 ## carries on: every question here has "nobody to ask" as an answer.
 
 ## The group the one shell in a tree is found by ([method of]).
@@ -85,7 +85,7 @@ var _left_claims := {}
 ## is not fought.
 const FADES := &"fades_while_watching"
 ## The group a side panel is found by ([constant SidePanel.GROUP] is this). Named here, never read off
-## SidePanel: its preloaded Card names the Settings autoload, which a gate with no autoloads lacks.
+## SidePanel: its preloaded Card names the Settings autoload, which a test with no autoloads lacks.
 const PANELS := &"side_panel"
 const IDLE_AFTER := 3.0
 const FADE_OUT := 0.6               # s from shown to gone
@@ -466,7 +466,7 @@ func _watch(delta: float) -> void:
 
 
 ## Whatever keeps the furniture up: everything but a show playing on its own with nobody at the
-## controls. The transport is found in the tree, never named: a gate with no autoloads builds a panel
+## controls. The transport is found in the tree, never named: a test with no autoloads builds a panel
 ## that names this class, and a `Spectrum` here would not compile.
 func _stays_up() -> bool:
 	var transport := get_node_or_null(^"/root/Spectrum")

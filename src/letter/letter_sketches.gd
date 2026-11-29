@@ -25,7 +25,7 @@ const RETRIES := 1
 ## The ink step's column, in TeX points (figure.py's COLUMN_PT).
 const PAD_WIDTH := 270.0
 
-## Where the notes' folders are: moved aside by a gate.
+## Where the notes' folders are: moved aside by a test.
 const ROOT := "user://letters"
 static var root := ROOT
 
@@ -51,7 +51,7 @@ static func folder_of(note: String) -> String:
 
 
 ## A note moved takes its sketches with it ([signal DocSource.moved]): the folder of the note at [param from] renamed to the one at
-## [param to]'s, never over one already there, and the author's only where the caller [param may] write them (a gate's own root
+## [param to]'s, never over one already there, and the author's only where the caller [param may] write them (a test's own root
 ## always). "" once moved or with nothing to move, else why not.
 static func carry(from: String, to: String, may: bool) -> String:
 	var was := folder_of(from)

@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for when the karaoke line is on screen. What is asserted is the shape of the presence envelope:
+## Test for when the karaoke line is on screen. What is asserted is the shape of the presence envelope:
 ##   nothing on screen during a long silence before the first word (the line must not sit through an
 ##   intro, plate and all);
 ##   the line arriving shortly before it is spoken, not minutes early;
@@ -9,7 +9,7 @@ extends Node
 ##
 ## One rule decides what is on screen: the presence ease and the draw must agree through a pause longer
 ## than 1.2 s inside a sentence (a colon's clause pause once pause_scale stretches it), or the line
-## flickers. The second half of this gate asks both paths the same questions through a long internal
+## flickers. The second half of this test asks both paths the same questions through a long internal
 ## pause; its control is a real silence between sentences, which must still go dark. Asking only the
 ## presence path would pass with the bug live.
 ##

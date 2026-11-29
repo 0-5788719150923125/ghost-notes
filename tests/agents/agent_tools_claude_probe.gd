@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Not a gate: it spends a little of the author's quota (one short run of the smallest model). It checks
+## Not a test: it spends a little of the author's quota (one short run of the smallest model). It checks
 ## that the installed Claude Code CLI, run exactly as [TextGen.Claude] runs a writer, reaches ghost's own
 ## tools ([AgentTools]) and sees the pictures they return: the toolset's one tool hands back a swatch of a
 ## single color, and the model is asked to name it.

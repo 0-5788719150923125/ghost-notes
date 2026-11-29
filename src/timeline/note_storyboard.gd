@@ -147,8 +147,8 @@ func _say_fault(msg: String) -> void:
 		noted.emit(said)
 
 
-## A gate's process is read-only: this one writes all the same, into a folder the gate made its own
-## (`NoteUpload.root`). Nothing but a gate may call this.
+## A test's process is read-only: this one writes all the same, into a folder the test made its own
+## (`NoteUpload.root`). Nothing but a test may call this.
 func allow_saves_for_test() -> void:
 	_saves_for_test = true
 

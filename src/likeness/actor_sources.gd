@@ -8,7 +8,7 @@ class_name ActorSources
 ## folder video by title, so footage downloaded long ago gets the word times its captions carry.
 ##
 ## Pure where it can be (a folder's videos, a title made comparable, captions read into words, the
-## arguments yt-dlp is given), so a gate reads it without a process; [ActorBuilder] runs what it says.
+## arguments yt-dlp is given), so a test reads it without a process; [ActorBuilder] runs what it says.
 
 ## The format fetched: up to 1080p, H.264 and AAC where the site has them, else the best up to 1080p.
 const FORMAT := "bv*[height<=1080][vcodec^=avc1]+ba[acodec^=mp4a]/b[height<=1080]"

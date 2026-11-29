@@ -65,7 +65,7 @@ var _renderer: OptionButton
 var _library_head: Label
 var _body: VBoxContainer       # everything below the picker: hidden with no actor
 ## The reading this card is on (an Actor brings a Voice, so there is one): its status line says what the
-## card says, and it plays them. Without one (a gate) the card only builds, and `noted` says.
+## card says, and it plays them. Without one (a test) the card only builds, and `noted` says.
 var _panel: ReadingPanel = null
 
 
@@ -93,7 +93,7 @@ func _exit_tree() -> void:
 
 
 ## A worker still reading is waited for, before this card goes: it writes into it (a card freed out of the tree -
-## a gate's - never leaves it).
+## a test's - never leaves it).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_wait_workers()

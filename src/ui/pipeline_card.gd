@@ -40,7 +40,7 @@ const ROUNDS_MOST := 3
 
 ## The [Card] it is on, once [method put_on] a panel.
 var card: Card = null
-## What a person's question looks like while it is up: for a gate to answer.
+## What a person's question looks like while it is up: for a test to answer.
 var asking: ConfirmationDialog = null
 
 var _sections: Array = []        # [PipelineSection], top to bottom
@@ -301,7 +301,7 @@ func episode_left(feed: EpisodeFeed, shown: EpisodeFeed = null) -> void:
 
 
 ## The row of the thing called [param key] in [param section] (a title; "" for any): `{section, row, glyph, name, text,
-## redo, make}`, {} while there is none. For a gate.
+## redo, make}`, {} while there is none. For a test.
 func row(key: String, section := "") -> Dictionary:
 	for k in _rows:
 		var r: Dictionary = _rows[k]
@@ -310,13 +310,13 @@ func row(key: String, section := "") -> Dictionary:
 	return {}
 
 
-## Whether the row's ⟳ asks before it runs, naming what it throws away (its tooltip says what). For a gate.
+## Whether the row's ⟳ asks before it runs, naming what it throws away (its tooltip says what). For a test.
 func asks_first(key: String, section := "") -> bool:
 	var r := row(key, section)
 	return not r.is_empty() and not (r["row"] as PipelineRow).asks.is_empty()
 
 
-## The names of the rows listed, top to bottom. For a gate.
+## The names of the rows listed, top to bottom. For a test.
 func names() -> Array:
 	var out: Array = []
 	for k in _rows:
@@ -324,7 +324,7 @@ func names() -> Array:
 	return out
 
 
-## The groups listed, by name, top to bottom. For a gate.
+## The groups listed, by name, top to bottom. For a test.
 func group_names() -> Array:
 	var out: Array = []
 	for at in _groups:
@@ -762,7 +762,7 @@ func _toggle(at: String) -> void:
 	_apply_folds()
 
 
-## The settings the folds are kept in, asked by path ([Settings] named as a class would compile the app into every gate that builds
+## The settings the folds are kept in, asked by path ([Settings] named as a class would compile the app into every test that builds
 ## this card); null where there are none.
 static func _settings() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree

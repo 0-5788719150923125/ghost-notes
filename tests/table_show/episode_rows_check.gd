@@ -310,7 +310,7 @@ func _optional_voice() -> void:
 	section.listed = completed + [voice]
 	counter.refresh()
 	_ok(counter._tally.text.ends_with("15/15") and voice.said.contains("on its own") and not _show._taking,
-		"a Voice recording not yet said leaves a completed pipeline at 15/15, and a gate never says it on its own")
+		"a Voice recording not yet said leaves a completed pipeline at 15/15, and a test never says it on its own")
 	_ok(not voice.open and counter.row("take")["redo"].disabled,
 		"without a ready voice, the recording action is unavailable even when Script exists")
 	_show._taking = true
@@ -351,7 +351,7 @@ func _optional_voice() -> void:
 	var side := FileAccess.open(scratch.get_basename() + ".json", FileAccess.WRITE)
 	side.store_string(JSON.stringify({"sig": _show._voice_sig(), "words": [{"text": "Hello", "t1": 1.0}]}))
 	side.close()
-	_ok(_ep.keep_take(scratch).is_empty(), "a saved recording is kept in the gate's episode")
+	_ok(_ep.keep_take(scratch).is_empty(), "a saved recording is kept in the test's episode")
 	section.listed = completed + [_show._take_row(false)]
 	counter.refresh()
 	_ok(counter._tally.text.ends_with("16/16"), "the control: a matching saved Voice recording counts as completed")

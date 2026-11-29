@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate, and it spends quota: a real game, played (next/tabletop.md): real agents plan the night, prepare it and play its opening stretches through the real tools, with real players asked, on a stand-in table so nothing is painted. To read what comes of a brief and the rules, in words, before anything is drawn. Into a folder of its own: never the author's episodes.
+## Not a test, and it spends quota: a real game, played (next/tabletop.md): real agents plan the night, prepare it and play its opening stretches through the real tools, with real players asked, on a stand-in table so nothing is painted. To read what comes of a brief and the rules, in words, before anything is drawn. Into a folder of its own: never the author's episodes.
 ##
 ##   tests/run_boot_probe.sh tests/table_show/game_play_probe.gd 3000 --brief <file.md> --out <dir> [--scenes 2] [--seed 7] [--writer-effort high]
 ##

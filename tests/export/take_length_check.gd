@@ -63,7 +63,7 @@ func _wav(name: String, rate: int, channels: int, extra: bool, open := false) ->
 
 
 func _run() -> void:
-	# loaded once the autoloads are up: the exporter names them, and a --script gate compiles before them
+	# loaded once the autoloads are up: the exporter names them, and a --script test compiles before them
 	var ex: GDScript = load("res://src/export/exporter.gd")
 	var mono := _wav("take_mono_22050.wav", 22050, 1, false)
 	var stereo := _wav("take_stereo_22050.wav", 22050, 2, false)

@@ -91,7 +91,7 @@ func _ensure_doc() -> void:
 
 ## Load an episode: [param pay] (`{dir, seed, plan}`, [method TableEpisode.document]), its script [param src], the desk's
 ## rows [param rows] (`things`, `mood`); for a reading started mid-way its first words [param start] (normalized), [param
-## near] the index they are about. Public for a gate, which hands it one by hand.
+## near] the index they are about. Public for a test, which hands it one by hand.
 func load_episode(pay: Dictionary, src: String, rows := {}, start := PackedStringArray(), near := -1) -> void:
 	_hand = int(pay.get("seed", 1))
 	_set_look(DeskLook.picks_of(rows, environment), _desk_of(rows))

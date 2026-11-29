@@ -85,7 +85,7 @@ static func _now(name: String) -> String:
 	return at
 
 
-## Everything forgotten (a gate's).
+## Everything forgotten (a test's).
 static func clear() -> void:
 	_on.clear()
 	_moved.clear()

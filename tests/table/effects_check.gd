@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of [Effects] - the air: fog, motes and bursts - with no renderer.
+## The test of [Effects] - the air: fog, motes and bursts - with no renderer.
 ##
 ##   godot --headless --path . --script res://tests/table/effects_check.gd
 ##

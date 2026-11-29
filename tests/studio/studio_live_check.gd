@@ -16,7 +16,7 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/studio/studio_live_check.gd 120
 
-## A feed whose pause the gate holds.
+## A feed whose pause the test holds.
 class HeldFeed extends ShowFeed:
 	var held := true
 	var at := 4.0

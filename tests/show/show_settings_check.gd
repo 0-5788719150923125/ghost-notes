@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for the show settings an export render is handed ([method Director.write_show_settings], `--show-settings`):
+## Test for the show settings an export render is handed ([method Director.write_show_settings], `--show-settings`):
 ##
 ##   - Handed, the render shows what was handed: every show setting ([method Director.show_values]) set off its default, written
 ##     out, then all changed again, comes back from the file exactly as written. Two-sided: loaded from the shared settings

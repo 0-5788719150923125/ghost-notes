@@ -5,7 +5,7 @@ extends SceneTree
 ##   The registry - `reap_all()` kills whatever is still registered when the app closes.
 ##   The death pact - `setpriv --pdeathsig KILL` binds the child to this process in the kernel, the only thing
 ##   that helps when no shutdown code runs. Ghost's own quit ends in `OS.kill(OS.get_process_id())`
-##   (main._shutdown), so the SIGKILL this gate stages is what closing the window does.
+##   (main._shutdown), so the SIGKILL this test stages is what closing the window does.
 ##
 ## The pact half is two-sided: the child process starts two sleepers, one bound and one deliberately detached,
 ## and the check is that the parent's death took the first and not the second. Only the difference is evidence
@@ -20,7 +20,7 @@ extends SceneTree
 ## must not reach the loggers.
 ##
 ## The mark half holds that a child's tree goes with it, down to an orphan whose parent has already exited (an
-## agent's gate after its shell returned), which neither the registry nor the pact can reach: `stop` takes one
+## agent's test after its shell returned), which neither the registry nor the pact can reach: `stop` takes one
 ## child's (control: another child's orphan still runs), `reap_all` the rest, and the pact half's SIGKILL takes
 ## a bound child's orphan through the guardian. The control in both is a detached child's orphan, unmarked,
 ## which survives.
@@ -114,12 +114,12 @@ func _registry_half() -> void:
 	_check(not Subprocess.stop(pid), "a second stop, after the reap, is a no-op")
 	_check(not Subprocess.stop(-1), "stopping a pid that was never started is a no-op")
 	# The sharp version: hand `stop` a running pid that is not ours - this very process. Without the registry
-	# check it would SIGKILL the gate, so surviving to the next assertion is the assertion.
+	# check it would SIGKILL the test, so surviving to the next assertion is the assertion.
 	var me := OS.get_process_id()
 	_check(not Subprocess.alive(me), "alive() answers from the registry, not from the OS")
 	_check(not Subprocess.stop(me), "stop() refuses a pid it did not start...")
 	OS.delay_msec(150)
-	_check(_running(me), "...and the gate is still running to say so")
+	_check(_running(me), "...and the test is still running to say so")
 
 
 # --- start_logged: output pumped into a log, no shell ------------------------------------
@@ -249,7 +249,7 @@ func _pact_half() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PID_FILE))
 	var exe := OS.get_executable_path()
 	var project := ProjectSettings.globalize_path("res://")
-	# Detached on purpose: this probe must die by SIGKILL and nothing else, so it must not be bound to the gate.
+	# Detached on purpose: this probe must die by SIGKILL and nothing else, so it must not be bound to the test.
 	var child := Subprocess.start_detached(exe, PackedStringArray([
 		"--headless", "--path", project, "--script",
 		"res://tests/platform/subprocess_pact_check.gd", "--", "--child"]))

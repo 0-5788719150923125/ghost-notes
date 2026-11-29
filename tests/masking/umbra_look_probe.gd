@@ -5,7 +5,7 @@ extends SceneTree
 ##       --frame /abs/frame.png --track /abs/track.bin --time 10.0 --out /abs/out.png
 ## Needs a real renderer (the field is a ping-pong SubViewport pair).
 ##
-## Not a gate: it asserts nothing and always exits 0. It also prints the throw it solved (her eye line, the
+## Not a test: it asserts nothing and always exits 0. It also prints the throw it solved (her eye line, the
 ## ghost's head, the anchor, the scale, both eyes).
 ## `--knob field=value` (repeatable) sets any MaskSession field; `--sweep field=a,b,c` renders a contact
 ## sheet in one process. Every run also writes `<out>_field.png`, the field's own channels as a picture

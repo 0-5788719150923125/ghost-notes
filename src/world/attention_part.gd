@@ -16,7 +16,7 @@ class_name AttentionPart
 ## look that `leaves` nothing behind goes on only to what begins within `leave_bridge`. After a look ends it lingers its own `linger`
 ## (`home_after` where it says none), then the eye rests on the whole view.
 ##
-## Gate: tests/dispatch/dispatch_check.gd (the Dispatch desk's chair).
+## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's chair).
 
 const FIELDS := {
 	"camera": {"label": "Camera", "type": "text", "default": "",

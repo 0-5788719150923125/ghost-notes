@@ -1,6 +1,6 @@
 extends SceneTree
 
-## splat_head_probe - NOT a gate: an avatar drawn by [SplatHead] held to the trainer's own drawing of the same
+## splat_head_probe - NOT a test: an avatar drawn by [SplatHead] held to the trainer's own drawing of the same
 ## pose (hosts/avatar/look.py writes it), frame by frame.
 ##
 ##   xvfb-run -a godot --path . --script tests/likeness/splat_head_probe.gd -- \

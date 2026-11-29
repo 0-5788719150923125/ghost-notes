@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Gate for what a seek costs the dispatch desk ([DispatchFormat]): a seek starts the reading again part way and hands the
+## Test for what a seek costs the dispatch desk ([DispatchFormat]): a seek starts the reading again part way and hands the
 ## desk the same note, and every sentence that lands after it makes the desk's plan again. It holds:
 ##
 ## - a reading started inside a walk sounds its own sweeps only: the radar ticks once a sweep from where the leg began,
@@ -10,7 +10,7 @@ extends SceneTree
 ## - the same note handed again is read once: what was read of it is the one object, each glass's words still on its
 ##   block and each picture's move its span's (the control: other words are read anew);
 ## - more of the reading heard far ahead of the playhead leaves the plan as it stands, and it is made again once the
-##   reading comes within [constant DispatchFormat.PLAN_AHEAD] of what it knows (the control: a gate's and a render's
+##   reading comes within [constant DispatchFormat.PLAN_AHEAD] of what it knows (the control: a test's and a render's
 ##   desk makes it at once);
 ## - the same picture files handed again stay up as they are (the controls: another file, and the same one written
 ##   again, are decoded anew);
@@ -121,7 +121,7 @@ func _run() -> void:
 	md._now = room_known - DispatchFormat.PLAN_AHEAD - 5.0
 	md.take_words(words)
 	_ok(room_known > 0.0 and room_known < INF and stood and near and md._sound_rev > gate_made and md._built_n == words.size(),
-		"more heard far ahead leaves the plan as it stands, and it is made again as the reading nears what it knows (stood %s, made again %s; the control, a gate's desk, makes it at once %s)"
+		"more heard far ahead leaves the plan as it stands, and it is made again as the reading nears what it knows (stood %s, made again %s; the control, a test's desk, makes it at once %s)"
 			% [str(stood), str(near), str(md._sound_rev > gate_made)])
 	# the same pictures again: left up
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))

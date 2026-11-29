@@ -86,7 +86,7 @@ func _init() -> void:
 
 
 func _run() -> void:
-	# a gate never writes the settings of whoever runs it: a --script run is not read-only by itself, and the panel built below
+	# a test never writes the settings of whoever runs it: a --script run is not read-only by itself, and the panel built below
 	# binds its controls to them
 	var settings := root.get_node_or_null("Settings")
 	if settings != null:
@@ -176,7 +176,7 @@ func _client() -> bool:
 	var plain: Dictionary = YouTube.parse_client(_client_json("x", "installed", {"token_uri": "http://oauth2.googleapis.com/token"}))
 	_ok(plain.has("error"), "Google over plain http is refused")
 	var local: Dictionary = YouTube.parse_client(_client_json("x", "installed", {"token_uri": "http://127.0.0.1:9/token"}))
-	_ok(not local.has("error"), "this machine over http is allowed (a gate standing in for Google)")
+	_ok(not local.has("error"), "this machine over http is allowed (a test standing in for Google)")
 	var defaults: Dictionary = YouTube.parse_client(JSON.stringify({"installed": {"client_id": "a", "client_secret": "b"}}))
 	_ok(defaults.get("auth_uri") == "https://accounts.google.com/o/oauth2/auth"
 		and defaults.get("token_uri") == "https://oauth2.googleapis.com/token", "missing endpoints default to Google's")
@@ -983,7 +983,7 @@ func _own_publish() -> Object:
 	return g.new()
 
 
-## A Script card of the gate's own, in a mode no field stands in (no Title or Episode of its own) and kept in no
+## A Script card of the test's own, in a mode no field stands in (no Title or Episode of its own) and kept in no
 ## file: the note's names are [param fields].
 func _names(fields: Dictionary):
 	var w = load("res://src/ui/script_writer.gd").new()
@@ -1315,7 +1315,7 @@ func _episode_tags() -> bool:
 		"before the episode's words are written it waits for them, and neither Generate nor ⟳ starts it")
 	feed.said = "The first card is the tower."
 	_ok(step.generate(feed) and step.state(feed) == "failed" and step.said(feed).contains("read-only"),
-		"once they are, Generate starts it - in a read-only gate it stops, saying why (%s)" % step.said(feed))
+		"once they are, Generate starts it - in a read-only test it stops, saying why (%s)" % step.said(feed))
 	step._errors.clear()
 	# control: a note that cannot keep tags - the answer is not landed, and the step says why
 	feed.refuse = "the note is gone"

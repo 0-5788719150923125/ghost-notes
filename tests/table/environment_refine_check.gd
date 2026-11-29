@@ -10,7 +10,7 @@ extends SceneTree
 ## - Tone: a sound told 0 is the sound told nothing, sample for sample; told dark it measures darker than told bright (the control).
 ## - A wind round a note's own scene is heard (the control: made with no wind planned, as the card once made it, it is silent).
 ## - Versions: kept in order, the one used found, one already kept chosen again and not kept twice, made the element again; a session
-##   that may not write the author's folders keeps none outside a gate's own (the control).
+##   that may not write the author's folders keeps none outside a test's own (the control).
 ## - The designer's text and what lands from it: a property changed lands, one left alone stays drawn by the element's number (the
 ##   control: one changed is set), a hand's change meanwhile is kept, a word of its own added and taken out, a key it does not know and
 ##   a value past its bounds told, text that is no JSON object refused.
@@ -170,7 +170,7 @@ func _versions() -> void:
 	_ok(ElementVersions.versions(dir).size() == 2 and ElementVersions.used(dir) == 1, "read again from its file, the same")
 	_ok(ElementVersions.add("user://environment_refine_elsewhere", a, "", "") == -1
 		and not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("user://environment_refine_elsewhere")),
-		"the control: outside a gate's own folder a read-only session keeps none")
+		"the control: outside a test's own folder a read-only session keeps none")
 
 
 # --- the designer's text and what lands from it ---------------------------------------------------------------------------

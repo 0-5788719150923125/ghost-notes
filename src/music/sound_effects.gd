@@ -62,12 +62,12 @@ const LONGEST := 60.0
 const LEVEL_RANGE := Vector2(-24.0, 12.0)
 
 const ROOT := "user://sound_effects"
-## Where the sounds are kept: a gate's own folder, never the author's.
+## Where the sounds are kept: a test's own folder, never the author's.
 static var root := ROOT
 static var _held := {}          # key -> entry, read once
 
 
-## Whether this process may write the sounds: one moved aside ([member root], a gate's own) always; the author's only from a
+## Whether this process may write the sounds: one moved aside ([member root], a test's own) always; the author's only from a
 ## session that may write the author's things, as [method Library.writable] says.
 static func writable() -> bool:
 	if root != ROOT:

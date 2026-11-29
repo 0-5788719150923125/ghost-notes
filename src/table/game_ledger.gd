@@ -13,7 +13,7 @@ class_name GameLedger
 ## written into the episode ([TableEpisode] `say`), and the table reads the same list ([TableGame]) to stand each figure where it is when.
 ##
 ## A refusal is words ([method move] on a square off the map): the agent is told what is so, in the call that got it wrong.
-## Gate: tests/table/game_ledger_check.gd.
+## Test: tests/table/game_ledger_unit.gd.
 
 ## What can happen at the table, as rows: `table` says a viewer sees it happen, so it has a mark in the script ([constant TableActions.REGISTRY], the same verb), and
 ## `about` is what the agent is told. `change` and `note` are only so.

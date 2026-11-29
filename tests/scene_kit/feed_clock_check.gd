@@ -41,7 +41,7 @@ func _run() -> void:
 	await process_frame
 	var spectrum: Node = root.get_node_or_null("Spectrum")
 	if spectrum == null:
-		_fails.append("no Spectrum autoload - the clock this gate winds away is missing")
+		_fails.append("no Spectrum autoload - the clock this test winds away is missing")
 	else:
 		spectrum.get("current").set("time", 100.0)
 	_check_format(0.6, 0.5, "handed 0.6 s")

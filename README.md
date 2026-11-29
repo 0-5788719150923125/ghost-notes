@@ -82,13 +82,13 @@ Top-level layout; every script is in [docs/index.md](docs/index.md).
 - **[`data/`](data/)** - Data the code reads - pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's animation (`showcase.json`, a storyboard) - each license beside its file.
 - **[`fonts/`](fonts/)** - Faces the media draw with: the notebook's handwriting and the card table's lettering.
 - **[`hosts/`](hosts/)** - The Python hosts ghost spawns, each in an environment of its own the Provisioner builds (`src/platform/deps.gd`): `voice/` the neural voice, `face/` Masking's face and body pre-passes, `capture/` the tablet's page capture. Kept out of the exported .pck.
-- **[`scripts/`](scripts/)** - Build and check scripts: `scripts/check.sh` runs every gate (`--gpu` adds the ones that need a real renderer), `scripts/build.sh` exports a target into `dist/`.
-- **[`tests/`](tests/)** - The gates (`*_check.gd`) and probes (`*_probe.gd`), in folders that mirror `src/` (a gate lives with what it holds), and their runners and fixtures at the top; `scripts/check.sh` runs them all, and `--for` the ones a change can reach.
+- **[`scripts/`](scripts/)** - Build and check scripts: `scripts/check.sh` runs every test (`--gpu` adds the ones that need a real renderer), `scripts/build.sh` exports a target into `dist/`.
+- **[`tests/`](tests/)** - The tests (`*_check.gd`) and probes (`*_probe.gd`), in folders that mirror `src/` (a test lives with what it holds), and their runners and fixtures at the top; `scripts/check.sh` runs them all, and `--for` the ones a change can reach.
 - **[`docs/`](docs/)** - Generated documentation. Regenerate with `python docs.py`; do not edit by hand.
 - **[`next/`](next/)** - Design notes and plans, one per subsystem: [notes.md](next/notes.md) is the notes refactor, step by step, and [roadmap.md](next/roadmap.md) is what comes next.
 - **`masks/`** - Saved Masking sessions, one directory per source video (runtime, git-ignored).
 - **`feedback/`** - Feedback console output: `NNNN.json` + `NNNN.png` per report (runtime, git-ignored).
-- **`dist/`** - Build artifacts and the gates' logs (runtime, git-ignored).
+- **`dist/`** - Build artifacts and the tests' logs (runtime, git-ignored).
 - **`audio/`** - Drop a `song.wav` here to bundle one (runtime, git-ignored); or use `--audio`.
 
 <!-- AUTODOC:LAYOUT:END -->
@@ -114,8 +114,8 @@ Every flag is in [docs/cli.md](docs/cli.md). Keys: `F1` (or the `?` on a note's 
 ## building and testing
 
 ```
-scripts/check.sh                       # every gate (--gpu adds the ones that need a real renderer)
-scripts/build.sh                       # the gates, then every target exported into dist/
+scripts/check.sh                       # every test (--gpu adds the ones that need a real renderer)
+scripts/build.sh                       # the tests, then every target exported into dist/
 scripts/build.sh --release linux       # checked Linux release export and standalone launch check
 scripts/build.sh --release android     # the phone build; fetches its own minimal Android SDK (debug-signed)
 scripts/build.sh --release macos       # the universal Mac .app, exported from Linux (signed ad hoc)
@@ -126,7 +126,7 @@ python docs.py                         # regenerate docs/ and this README's list
 The Linux build fetches Godot 4.7.2 and matching export templates automatically when they are
 missing. Downloads are verified against the official release checksums. Run
 `python3 scripts/setup_godot.py --target linux` to prepare them separately. `--no-setup` makes
-`scripts/build.sh` use only tools already installed; `--no-check` skips the project gates. The
+`scripts/build.sh` use only tools already installed; `--no-check` skips the project tests. The
 export embeds the Python hosts and copies them into the app's `user://` directory on first use,
 where external Python processes can read them.
 

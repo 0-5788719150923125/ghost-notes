@@ -5,7 +5,7 @@ class_name Timeline
 ## is the Timeline a person wrote ([method Storyboard.timeline]); an episode's beats, acts and cues the one agents wrote
 ## ([method TableEpisode.timeline]). What reads it (the editor's dock, a problems list, a puppeteer) names neither.
 ##
-## Plain data, so it round-trips through JSON and a gate holds it whole:
+## Plain data, so it round-trips through JSON and a test holds it whole:
 ##
 ##   {clock, length, groups: [{id, label, start, length, engine, lanes: [{id, label, items: [item]}]}]}
 ##   item: {id, label, kind, at, length, engine, source}

@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for emphasis surviving the pipeline: italic and bold reaching the reader.
+## Test for emphasis surviving the pipeline: italic and bold reaching the reader.
 ##
 ## [TextNorm._strip_markdown] deletes markdown markers from the spoken text, as a marker is a word to a
 ## phonemizer (eSpeak reads `*I will never hurt you*` as "ASTERISK I will never hurt you ASTERISK"). The
@@ -12,7 +12,7 @@ extends Node
 ## back plain speakable words.
 ##
 ## The last block is about the renderer: an emphasis level nothing draws differently is the same bug in a
-## data structure. The faces are synthesized from the theme font by [FontVariation], so the gate measures
+## data structure. The faces are synthesized from the theme font by [FontVariation], so the test measures
 ## them (a bold face must be wider than the plain one).
 ##
 ## Runs inside a real boot, because the last block reaches the overlay and [Subtitles] reads the Spectrum

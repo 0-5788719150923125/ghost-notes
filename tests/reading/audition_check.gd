@@ -55,7 +55,7 @@ var _host: Host
 
 
 func _ready() -> void:
-	# the gate's own takes, never the author's
+	# the test's own takes, never the author's
 	TakeCache.root = "user://audition_check_takes"
 	_rmrf(ProjectSettings.globalize_path(TakeCache.root))
 	_ed = ReadingPanel.new()

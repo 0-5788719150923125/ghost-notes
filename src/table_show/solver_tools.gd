@@ -10,7 +10,7 @@ class_name SolverTools
 ## The work shown is the work done: what the solver writes, checks and runs here is the trace the puppeteer writes on a page and
 ## the reader teaches from, so nothing on screen claims a check that did not happen.
 ##
-## A check is Lean's own answer: `hosts/math/lean_check.py` runs the Lean REPL in ghost's Mathlib workbench ([method
+## A check is Lean's own answer: `hosts/math/lean_unit.py` runs the Lean REPL in ghost's Mathlib workbench ([method
 ## Provision.workbench_path]) and answers with Lean's errors, the goals before every tactic, the facts each used, the axioms and
 ## a verdict. VERIFIED means no error, no `sorry`, only Lean's three standard axioms, no forbidden fact (Mathlib's own copy of
 ## the theorem, caught through the facts used) and the theorem `main` stated. A check costs 12-40 s with a warm disk (nearly
@@ -317,7 +317,7 @@ static func check(code: String, forbidden: Array, theorem := "main") -> Dictiona
 	if bench.is_empty() or lake.is_empty() or Provision.repl_path().is_empty():
 		return {"ok": false, "report": "Lean and Mathlib are not installed yet (Ghost Notes fetches them: about 11 GB)."}
 	var py := Deps.venv_bin("user://math_venv", "python")
-	var host := BundledHosts.path("res://hosts/math/lean_check.py")
+	var host := BundledHosts.path("res://hosts/math/lean_unit.py")
 	if not FileAccess.file_exists(py) or host.is_empty():
 		return {"ok": false, "report": "the math environment is not installed yet"}
 	var work := ProjectSettings.globalize_path("user://lean/checks")
@@ -349,7 +349,7 @@ static func check(code: String, forbidden: Array, theorem := "main") -> Dictiona
 # --- the problem, as a plan fixes it ----------------------------------------------------------------
 
 ## The problem a plan fixes ([param d], the plan's `problem`), in the shape every later step reads, or `{error}` - `{}` for none
-## (a plan with no problem has no solve). Static and pure for the gate.
+## (a plan with no problem has no solve). Static and pure for the test.
 ##
 ## Its words, its TeX, how it is checked - `check` "proof" (Lean: a statement that names `main` and stops before its proof, and
 ## the facts it may not cite) or "computation" (what is computed, fixed as a statement is) - and where it comes from. A plan

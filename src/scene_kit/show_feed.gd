@@ -14,7 +14,7 @@ class_name ShowFeed
 ## persisted by it, and it hands itself to what it mounts ([method Director.attach], `_make_scene`). Nothing is
 ## copied from one object to another, so nothing is a frame stale.
 ##
-## Handed, with a default: whoever mounts a part sets its `feed`; a part nobody handed one (a gate that builds a
+## Handed, with a default: whoever mounts a part sets its `feed`; a part nobody handed one (a test that builds a
 ## format by hand, a placeholder scene) starts on the show that is up ([method playing]).
 
 ## The sorts of camera the show up sees through changed ([member cameras_seen]).
@@ -144,7 +144,7 @@ func wait_for(_who: String, _on: bool) -> void:
 
 
 ## Whether this process's pictures wait for what is built for them, never drawn ahead of it: a render (an export's Movie Maker, its
-## `--export`) or a test - read off the command line as [method Settings.is_probe_launch] reads it, since a gate run with `--script`
+## `--export`) or a test - read off the command line as [method Settings.is_probe_launch] reads it, since a test run with `--script`
 ## compiles this before the autoloads are up. Where it is true a part builds what it draws on the caller's thread, at once.
 static func render_waits() -> bool:
 	if not Engine.get_write_movie_path().is_empty() or OS.get_cmdline_user_args().has("--export"):

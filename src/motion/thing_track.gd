@@ -13,7 +13,7 @@ class_name ThingTrack
 ## and fall. Things a hand holds together (one held on the other) are kept clear as one group, by one push, so what they do to each
 ## other stays as it is. Pure data in, data out; it names no scene.
 ##
-## Gate: tests/motion/keep_out_check.gd.
+## Test: tests/motion/keep_out_unit.gd.
 
 ## How often it is sampled (a second), where its stretch begins (show time, s), and its box (in the thing's own frame).
 var rate := 30.0

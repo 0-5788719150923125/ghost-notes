@@ -6,7 +6,7 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script tests/likeness/actors_check.gd
 ##
-## The steps are made by the gate ([member ActorBuilder.make_with]): each writes its outputs as made-up files, and the runner
+## The steps are made by the test ([member ActorBuilder.make_with]): each writes its outputs as made-up files, and the runner
 ## stamps them, so the order, the waiting and the staleness are the runner's own and no program runs.
 ##
 ## A step waits for its input: ▶ on the survey of a video never probed makes the probe first; asked alone (control: a step

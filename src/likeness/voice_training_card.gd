@@ -40,7 +40,7 @@ var _steps: ActorPipeline
 var _read_btn: Button
 var _lessons: SpinBox
 ## The reading this card is on (it brings a Voice, so there is one): its status line says what the card says, and
-## the voice made is read in it. Without one (a gate) the card only builds, and `noted` says.
+## the voice made is read in it. Without one (a test) the card only builds, and `noted` says.
 var _panel: ReadingPanel = null
 
 
@@ -59,7 +59,7 @@ func _exit_tree() -> void:
 
 
 ## A worker still working the steps' states out is waited for, before this card goes (a card freed out of the tree - a
-## gate's - never leaves it).
+## test's - never leaves it).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _steps != null:
 		_steps.wait()

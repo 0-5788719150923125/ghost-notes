@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of the plan the bake's twin is handed ([constant TableWork.PLAN_FIELDS], [method TableWork.adopt_plan],
+## The test of the plan the bake's twin is handed ([constant TableWork.PLAN_FIELDS], [method TableWork.adopt_plan],
 ## [method TablePhysics.rebind]), with no renderer.
 ##
 ##   timeout 300 godot --headless --path . --script res://tests/table/rebind_parity_check.gd

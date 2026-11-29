@@ -13,7 +13,7 @@ class_name SceneRoster
 ## seeded show that drew it.
 ##
 ## A row names its scene BY PATH, loaded when the scene is built ([method script_at]): a preload here
-## compiles every scene and all it uses wherever the Director is, at every launch and in every gate.
+## compiles every scene and all it uses wherever the Director is, at every launch and in every test.
 
 ## Each entry pairs a scene script (`path`) with a motion behavior (see GhostScene). A scene may appear
 ## with several behaviors; that keeps the un-modulated "static" looks as options.

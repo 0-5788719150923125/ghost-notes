@@ -378,7 +378,7 @@ var key := "full"
 
 ## What this format reads of the show ([ShowFeed]): the session's seed, the camera and handwriting a
 ## person chose, the holds at each end, the fade, and the hold left on the scene that is up. Handed by
-## [method Director.attach]; the live show for a format nobody handed one (a gate). A format reads the
+## [method Director.attach]; the live show for a format nobody handed one (a test). A format reads the
 ## show here, never by the Director's name (it is below the player: docs/structure.md).
 var feed: ShowFeed = ShowFeed.playing()
 
@@ -413,7 +413,7 @@ func mount(st: SubViewport) -> void:
 		p.mount(st)
 
 
-## A format built from its script alone (a gate's `LetterFormat.new()`) takes the parts its definition names as it is mounted: the
+## A format built from its script alone (a test's `LetterFormat.new()`) takes the parts its definition names as it is mounted: the
 ## definition naming its script, or the nearest script it extends - so however a format is built, it is its definition. One made by
 ## [method make] already has them.
 func _assemble_own() -> void:
@@ -513,7 +513,7 @@ func advance(features, delta: float, bookend: float) -> void:
 		p.after_advance(delta)
 
 
-## The words heard so far handed to every part (a gate's way in; a playing show's come by [method _hand_words]). A format's own script
+## The words heard so far handed to every part (a test's way in; a playing show's come by [method _hand_words]). A format's own script
 ## may answer it for itself.
 func take_words(words: Array) -> void:
 	for p in parts:

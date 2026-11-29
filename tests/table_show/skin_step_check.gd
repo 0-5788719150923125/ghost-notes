@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of what is painted, designed ([DecoratorTools], [Skins], [FixedTable]; next/painted_surface.md), with no renderer.
+## The test of what is painted, designed ([DecoratorTools], [Skins], [FixedTable]; next/painted_surface.md), with no renderer.
 ##
 ##   godot --headless --path . --script res://tests/table_show/skin_step_check.gd
 ##

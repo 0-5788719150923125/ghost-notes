@@ -16,7 +16,7 @@ const VARIES := 0.02
 const WHO := "the flip screen"
 
 
-## A feed whose pause the gate holds, and which keeps what the show is held for.
+## A feed whose pause the test holds, and which keeps what the show is held for.
 class HeldFeed extends ShowFeed:
 	var waits := {}
 

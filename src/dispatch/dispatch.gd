@@ -250,7 +250,7 @@ const FOLLOW_WINDOW := 400
 ## _place_live]), and its viewport's size.
 const LIVE_AIM := Vector3(-0.05, 0.86, -0.15)
 const LIVE_SIZE := Vector2i(480, 360)
-## A gate's: plan on a worker as the app does, though a gate's frames otherwise wait for nothing (the desk itself: [member
+## A test's: plan on a worker as the app does, though a test's frames otherwise wait for nothing (the desk itself: [member
 ## SetPart.away_in_tests]).
 static var away_in_tests := false
 ## A picture over the whole screen: its fade.
@@ -356,7 +356,7 @@ var _feeds := {}                        # what each thing on the desk is fed now
 ## strongly each lit thing on the desk shines.
 var _surround := Surroundings.sanitize({})
 var _surround_doc: Variant = null       # the document's own as last read ([method _ensure_doc])
-## What the Environment dresses round the desk is its definition's [EnvironmentPart]: its shafts (in the crack's place) and air as a gate
+## What the Environment dresses round the desk is its definition's [EnvironmentPart]: its shafts (in the crack's place) and air as a test
 ## reads them.
 var _rays: Node3D:
 	get: return _env_rig().rays if _env_rig() != null else null
@@ -472,7 +472,7 @@ func _build_world() -> void:
 
 ## The desk built for [param labels] and [param seed] (again only when either changed): the screens' labels here, then the set and
 ## its roots by the desk's [SetPart] (its generator [method DispatchSet.generate]), on a worker while the show waits (a half second,
-## most of it the roots), put in as they land ([method set_stood]). A render and a gate build where they stand: their frames wait for
+## most of it the roots), put in as they land ([method set_stood]). A render and a test build where they stand: their frames wait for
 ## nothing ([method ShowFeed.render_waits]).
 func _build_set(labels: PackedStringArray, seed: int) -> void:
 	var key := "%s|%d|%s|%s" % [",".join(labels), seed, ",".join(PackedStringArray(_wants.keys())), JSON.stringify(_makes)]
@@ -970,7 +970,7 @@ static func _seed_of(seed: int, text: String) -> int:
 
 
 ## The desk drawn again as desk number [param seed] while the note plays: the set and its roots, the radar's clutter, how each
-## picture drifts and the receiver's storms - never when anything happens, so the reading keeps its place. Public for a gate.
+## picture drifts and the receiver's storms - never when anything happens, so the reading keeps its place. Public for a test.
 func reseed(seed: int) -> void:
 	_seed = seed
 	_clutter = clutter_of(seed)
@@ -986,7 +986,7 @@ func reseed(seed: int) -> void:
 ## Load a note: [param source] (its text, its marks in it) and [param dispatch] (`{seed, pictures, clips, films, head}`, any missing:
 ## `head` the note's frontmatter, put on words that come without it); for a reading started mid-way its first words
 ## [param start] (normalized), [param near] the index they are about, [param since] how far into the reading it starts
-## (seconds; 0 when not known). Public for a gate, which hands it one by hand.
+## (seconds; 0 when not known). Public for a test, which hands it one by hand.
 func load_note(text: String, dispatch: Dictionary, start := PackedStringArray(), near := -1, since := 0.0) -> void:
 	var source := whole(text, String(dispatch.get("head", "")))
 	var seed := _seed_of(int(dispatch.get("seed", 0)), text)
@@ -1081,7 +1081,7 @@ func _estimate() -> PackedFloat32Array:
 
 
 ## The pictures' files, decoded on a worker in the app and put up as they land (a picture not landed yet leaves its screen
-## as it was); in a render and a gate, here. The same files as are up, or on their way, are left as they are: a reading
+## as it was); in a render and a test, here. The same files as are up, or on their way, are left as they are: a reading
 ## started again part way hands the same note over, and decoding thirty pictures is a second of a worker each time.
 func _load_pictures(paths: Dictionary) -> void:
 	var of := _pictures_of(paths)
@@ -1127,7 +1127,7 @@ func _land_pictures() -> void:
 	_decoded = {}
 
 
-## The voice's words so far, matched, and the plan made again when more came. Public for a gate, which hands it words as a
+## The voice's words so far, matched, and the plan made again when more came. Public for a test, which hands it words as a
 ## live reading would.
 func take_words(words: Array) -> void:
 	var grown := words.size() != _built_n
@@ -1139,7 +1139,7 @@ func take_words(words: Array) -> void:
 		return
 	# More heard far ahead of the playhead changes nothing seen or heard yet: in the app the plan is made again as the
 	# reading comes within PLAN_AHEAD of what it knows, never for every sentence a paused reading makes (minutes of them,
-	# a frame each). A render and a gate make it at once, as they build the set ([method _build_set]).
+	# a frame each). A render and a test make it at once, as they build the set ([method _build_set]).
 	if more and is_inside_tree() and (away_in_tests or not ShowFeed.render_waits()) and _known_to - _now > PLAN_AHEAD:
 		return
 	_built_n = words.size()
@@ -2585,7 +2585,7 @@ static func read_local() -> Transform3D:
 ## A phone held at [param local] in the camera's frame ([constant EAR], [constant READ]), the camera at [param cam_xf], over
 ## [param set]'s desk: as far out as it is held where that keeps [constant HELD_GAP] clear of the desk and its things ([method
 ## DispatchSet.held_clear]), else the farthest out along its line from the eye that does, down to [constant HELD_NEAREST] of the
-## way; where none does, as it is held. Public for a gate.
+## way; where none does, as it is held. Public for a test.
 static func held_in(set: DispatchSet, cam_xf: Transform3D, local: Transform3D) -> Transform3D:
 	var full := cam_xf * local
 	if set.phone_box.size == Vector3.ZERO or set.held_clear(set.phone_box, full, HELD_GAP):
@@ -4582,7 +4582,7 @@ func _show_pictures() -> void:
 		_plate.queue_redraw()
 
 
-# --- for a gate --------------------------------------------------------------------------------------------------------
+# --- for a test --------------------------------------------------------------------------------------------------------
 
 ## Where phone [param label] IS at [param t] in its moves: "row", "ear", "desk" or "moving".
 func phone_at(label: String, t: float) -> String:

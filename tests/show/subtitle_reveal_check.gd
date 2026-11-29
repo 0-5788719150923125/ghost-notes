@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for how a line reveals its words ([constant Subtitles.REVEALS]): the glitch reveal must never
+## Test for how a line reveals its words ([constant Subtitles.REVEALS]): the glitch reveal must never
 ## glitch the words being said.
 ##
 ##   - A word settles as it is said: every letter of it shows from no later than GLITCH_SETTLE after the

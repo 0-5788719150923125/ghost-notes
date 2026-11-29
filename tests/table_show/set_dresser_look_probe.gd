@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. What the set dresser SEES through its tools ([SetDresserTools]) - with no agent: a
+## Not a test. What the set dresser SEES through its tools ([SetDresserTools]) - with no agent: a
 ## table description is put on an episode's table a few things at a time, one thing is looked at
 ## from four sides, and the table is set; every picture is written out, beside the words each tool
 ## answered with.

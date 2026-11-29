@@ -22,7 +22,7 @@ extends Node
 
 const FRAME := 1.0 / 60.0
 ## The largest zoom kick `_drive_stinger` can sample: the worst case. Read from the sampler's own range,
-## so the gate cannot drift away from what ships.
+## so the test cannot drift away from what ships.
 const MAX_KICK := Director.STING_PUSH.y
 ## How much larger than the camera's ordinary travel a punch is allowed to be. Smoothness is necessary and
 ## not sufficient (a smooth punch of a fifth of the frame still reads as an explosion), so the amplitude is

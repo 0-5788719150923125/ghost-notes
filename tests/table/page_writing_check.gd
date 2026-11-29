@@ -1,8 +1,8 @@
 extends SceneTree
 
-## The gate of a page written at the table ([TableInk], [SheetWriting.page], the `write` law; next/desk.md): which writes TeX lays out,
+## The test of a page written at the table ([TableInk], [SheetWriting.page], the `write` law; next/desk.md): which writes TeX lays out,
 ## how a record is written stroke by stroke, how a sheet's writes become a page, and the order a page is written in. No renderer, no
-## TeX: the records are TeX's own answer, kept as the ink gate's fixture (tests/table/ink_layout.json).
+## TeX: the records are TeX's own answer, kept as the ink test's fixture (tests/table/ink_layout.json).
 ##
 ##   godot --headless --path . --script res://tests/table/page_writing_check.gd
 ##

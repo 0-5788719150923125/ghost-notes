@@ -1,6 +1,6 @@
 extends RefCounted
 
-## WorkClock - what a piece of code COSTS, for a gate that holds a cost to a budget, measured so a
+## WorkClock - what a piece of code COSTS, for a test that holds a cost to a budget, measured so a
 ## busy machine does not decide the answer.
 ##
 ##   const WorkClock := preload("res://tests/work_clock.gd")
@@ -8,8 +8,8 @@ extends RefCounted
 ##   _ok(ms < 700.0, "a plan is cheap enough (%.0f ms)" % ms)
 ##
 ## The wall clock times the machine, not the code. table_wash_check held a step of rest to 25 ms by
-## the wall clock and failed with no code changed the day three gates ran beside it and an encode:
-## 59.6 ms, most of it spent waiting for a core. CI runs four gates at once on four
+## the wall clock and failed with no code changed the day three tests ran beside it and an encode:
+## 59.6 ms, most of it spent waiting for a core. CI runs four tests at once on four
 ## cores, which is the same thing.
 ##
 ## So the clock is the thread's own: the time this thread has had a processor
@@ -28,9 +28,9 @@ extends RefCounted
 ## processor time alone. The reference and the work slow down by different amounts, so dividing
 ## one by the other adds a second noise rather than removing the first. A budget therefore needs
 ## real room over the cost it holds (twice is enough; a third more is not), and
-## [method cost_ms] is what tells a gate how much room it has.
+## [method cost_ms] is what tells a test how much room it has.
 ##
-## The control is the caller's: a budget is worth having only if more work breaks it, so a gate
+## The control is the caller's: a budget is worth having only if more work breaks it, so a test
 ## costs the same work done twice over and holds that to be about twice as much.
 
 ## How many timings a cost is the least of.
@@ -62,6 +62,6 @@ static func usec() -> int:
 	return int(ran) / 1000 if ran.is_valid_int() else Time.get_ticks_usec()
 
 
-## Whether [method usec] is the thread's processor time here, for a gate's own report.
+## Whether [method usec] is the thread's processor time here, for a test's own report.
 static func is_thread_clock() -> bool:
 	return FileAccess.file_exists("/proc/thread-self/schedstat")

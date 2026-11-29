@@ -2,7 +2,7 @@ extends Node
 
 ## props_card_probe - looks at the Props card ([PropsCard], [EpisodeProps]), the Dex opened from it ([DexWindow]) and a prop in 3D ([PropViewer])
 ## on a copy of an episode, its props pictured ([PropStudio]): a picture of the card, of the shelf's Kept and Seen tiles, and of the
-## first prop opened whole, then turned. For looking, never a gate.
+## first prop opened whole, then turned. For looking, never a test.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table_show/props_card_probe.gd 300 <episode dir> <scratch dir>
 ##

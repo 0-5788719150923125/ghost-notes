@@ -33,7 +33,7 @@ var _note: String:
 	get:
 		return _editor.path if _editor != null else ""
 var _picker_mode := ""          # "import" or "export" while a picker is up
-## What back does on the list ([method leave]); a gate's seam, so a back there does not end the gate.
+## What back does on the list ([method leave]); a test's seam, so a back there does not end the test.
 var leave_for_test := Callable()
 
 

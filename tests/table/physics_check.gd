@@ -1,9 +1,10 @@
 extends SceneTree
 
-## The gate of what is in things ([ShapeField], [Vessel], [Particles], [TablePhysics]; next/table_physics.md), with no
+## The test of what is in things ([ShapeField], [Vessel], [Particles], [TablePhysics]; next/table_physics.md), with no
 ## renderer.
 ##
 ##   timeout 600 godot --headless --path . --script res://tests/table/physics_check.gd [-- --only=_jars_apart,_sheet_lies]
+## Tier: scenario - every liquid, grain, sheet and held thing baked; run by `scripts/check.sh --scenario`, or by `--for` when its own folder changed.
 ##
 ## Each check's doc comment says what it asserts and the control that must not behave that way. They cover: shape fields and
 ## vessels (volume, level, overflow); pours, dips and liquid conservation; grains, loose things and sheets (tumbling, resting,
@@ -485,7 +486,7 @@ func _threaded() -> bool:
 	a._work.tick(12.0)
 	var b := _snow_bench(130.0)
 	var ph: TablePhysics = b._work.physics
-	# the bake on a thread of its own, as the app runs it (a gate's format is not in the tree, so it would bake on ours)
+	# the bake on a thread of its own, as the app runs it (a test's format is not in the tree, so it would bake on ours)
 	ph._sync = false
 	ph._sem = Semaphore.new()
 	ph._thread = Thread.new()
@@ -1996,7 +1997,7 @@ func _held_till_placed() -> bool:
 
 ## A live show waits for the bake ([method TablePhysics.behind]): with the bake on a thread of its own (as in the app), a show less than
 ## [constant TablePhysics.WAIT_UNDER] behind it waits, goes on waiting while the bake is 1 s ahead, and is let go once it is [constant
-## TablePhysics.WAIT_AHEAD] ahead. The control: a bake on the caller's thread (a render, a preview, a gate) never waits.
+## TablePhysics.WAIT_AHEAD] ahead. The control: a bake on the caller's thread (a render, a preview, a test) never waits.
 func _waits_for_bake() -> bool:
 	var m := _rod_bench([[[{"at": 0.0}, {"at": 1.0, "by": [0, 6, 0]}], 2.0, 4.0]], 45.0)
 	var ph: TablePhysics = m._work.physics

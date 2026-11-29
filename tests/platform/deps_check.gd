@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Is the dependency table still true, and does resolution still behave?
 ##
-## - The table must not go stale: the gate reads the source, and every bare program name handed to [Subprocess]
+## - The table must not go stale: the test reads the source, and every bare program name handed to [Subprocess]
 ##   or [method Deps.execute] anywhere in `src/` must be a [constant Deps.TOOLS] row's or provided by a
 ##   [constant Deps.FETCHED] one.
 ## - The hints must cover every platform: what stays the machine's own is installed by the user with the

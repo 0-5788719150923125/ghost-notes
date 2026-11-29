@@ -20,7 +20,6 @@ extends GhostScene
 ## The world arrives mid-pour: its clock starts partway through its life (`_job.t_sim`), so each spout's duty
 ## cycle is wherever it happens to be, and the matter that clock implies is deposited by
 ## [method Grains.prefill], not simulated (a pre-roll long enough to raise a cone is over a second of CPU).
-## Gated by tests/scenes/sand_warm_check.gd.
 ##
 ## Audio: each spout owns a fixed band and pours at its gain times that band's level, so pours move against
 ## each other. A beat on an armed latch opens one floor hatch. `f.movement` past a sampled gate eases gravity

@@ -1,6 +1,6 @@
 extends Node
 
-## NOT a gate. Drives a real tablet-format session over a chapter with a SYNTHETIC voice - every
+## NOT a test. Drives a real tablet-format session over a chapter with a SYNTHETIC voice - every
 ## spoken word at a steady pace, a rest at each sentence end, and the action rests
 ## [method TabletScript.speakable] would ask the voice for - and writes PNGs to look at.
 ##

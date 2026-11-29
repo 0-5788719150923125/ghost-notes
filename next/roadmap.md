@@ -8,7 +8,7 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - **Formats as data** (formats_as_data.md) - Dispatch's moves as Work acts and its own parts; the desk family's marks as laws; Table's
   parts off TableWork; the reading formats as parts; then the rules in docs.py, and everything else as data.
 - **The docs** (docs.md) - the remaining pages as data, the line width check and formatter, guides, every header to its full shape.
-- **The framework** (framework.md) - a GPU gate over a whole Studio episode, Studio's sound bodies, a tool-and-card parity check.
+- **The framework** (framework.md) - a GPU test over a whole Studio episode, Studio's sound bodies, a tool-and-card parity check.
 - **Table** (cards.md, table_work.md, table_physics.md) - verbs that find their own geometry; one model of where a thing is; card
   state over show time; a portrait episode judged on a phone.
 - **What is built** (assembly.md) - the first real model judged.
@@ -37,6 +37,8 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - **Shipping** (shipping.md) - a desktop build that runs everything; Steam; nothing from upstream until a week old; helpers in a
   sandbox; rendering in the cloud.
 - **Computing faster** (compute.md) - measure a frame first.
+- **Faster tests** (tests.md) - tiers, scenario sweeps cut to the least that holds, the rest of the pure tests as units, units on
+  the data-driven cores.
 
 ## Across parts
 

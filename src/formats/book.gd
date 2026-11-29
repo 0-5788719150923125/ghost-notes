@@ -649,7 +649,7 @@ func _sketch_texture_for(key: String) -> Texture2D:
 
 
 ## [param img] as ink of color [param ink] on transparency: white (>= 235) is paper, black
-## (<= 60) is full ink, between is a lighter stroke. Static, so a gate can hold it to that.
+## (<= 60) is full ink, between is a lighter stroke. Static, so a test can hold it to that.
 static func ink_texture(img: Image, ink: Color) -> ImageTexture:
 	img = img.duplicate()
 	var s := minf(1.0, 900.0 / float(maxi(img.get_width(), img.get_height())))

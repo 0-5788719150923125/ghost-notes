@@ -354,7 +354,7 @@ func row_of(i: int) -> TreeItem:
 	return null
 
 
-## The game on screen ([VoiceFishing]): what a gate fishes with.
+## The game on screen ([VoiceFishing]): what a test fishes with.
 func fishing() -> VoiceFishing:
 	return _fishing
 
@@ -365,7 +365,7 @@ func hush() -> void:
 		_fishing.release_line()
 
 
-## The shape on screen ([VoiceShape]): what a gate drags.
+## The shape on screen ([VoiceShape]): what a test drags.
 func shape() -> VoiceShape:
 	return _shape
 

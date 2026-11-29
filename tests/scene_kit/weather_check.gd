@@ -1,11 +1,11 @@
 extends SceneTree
 
-## Gate for the weather: the music must move the snow and rain, not only a brightness knob. The assertions are about
+## Test for the weather: the music must move the snow and rain, not only a brightness knob. The assertions are about
 ## range, not any particular look:
 ##   Density - the visible flake count differs substantially between silence and a loud passage, and settles rather
 ##             than strobes.
 ##   Variety - the crystal bank contains genuinely different geometries, and the weathers produce different habits.
-##   Reach   - the crystal gate admits the configured fraction of crystals, not a fraction of it.
+##   Reach   - the crystal test admits the configured fraction of crystals, not a fraction of it.
 ##   Motion  - flakes do not fall down fixed columns forever, which would make the field exactly periodic.
 ##
 ## Run: godot --headless --path . --script tests/scene_kit/weather_check.gd
@@ -118,7 +118,7 @@ func _check_habits_differ() -> void:
 		+ "(%d vs %d segments)" % [hseg, pseg])
 
 
-## The gate must admit roughly the fraction it is given.
+## The test must admit roughly the fraction it is given.
 func _check_crystal_reach() -> void:
 	var l := Layer.make("snow", _rng(11), {"count": 600, "crystal_frac": 0.5})
 	var n := 0

@@ -160,7 +160,7 @@ func _work_rows() -> void:
 		_rows_found = {"id": id, "states": ActorBuilder.states_of(f) if f != null else {}})
 
 
-## The worker's states once it has answered, waited for (one asked again while it worked included). For a gate: the
+## The worker's states once it has answered, waited for (one asked again while it worked included). For a test: the
 ## app never waits on it.
 func settle() -> void:
 	while _rows_task >= 0:

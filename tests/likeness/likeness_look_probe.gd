@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## likeness_look_probe - an actor's set, drawn, for looking (next/likeness.md). Not a
-## gate: what it shows is judged by eye.
+## test: what it shows is judged by eye.
 ##
 ##   xvfb-run -a godot --path . --script tests/likeness/likeness_look_probe.gd -- \
 ##       --actor <an actor's folder> --set <set id> --out <a folder> [--still K] [--seed N] [--take DIR]

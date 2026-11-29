@@ -119,7 +119,7 @@ func _initialize() -> void:
 			"%s tracks the real face %.2fx as well on portrait as on landscape - "
 			% [row[0], lb / la] + "the model still reads one frame shape better than the other")
 
-	# Steadiness is the face track's, held by face_track_check (_check_steady): the CPU model this gate
+	# Steadiness is the face track's, held by face_track_unit (_check_steady): the CPU model this test
 	# reads has no steadiness of its own.
 
 	print("")

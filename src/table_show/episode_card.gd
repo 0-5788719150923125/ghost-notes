@@ -211,7 +211,7 @@ func _on_reading_ready() -> void:
 
 ## The table is the format, pinned while the card is up - and before anything attaches: the stage
 ## is built on the first reading, with whatever format resolves then (see Director.format_override).
-## Pinned on entering the tree, not on being built, so a panel built by hand and freed (a gate)
+## Pinned on entering the tree, not on being built, so a panel built by hand and freed (a test)
 ## leaves no pin behind.
 func _enter_tree() -> void:
 	if reading != null:
@@ -1408,11 +1408,11 @@ func _voice_sig() -> String:
 ## The take made and kept: the reading's whole take, rendered as an export renders it, kept with the episode.
 ## The take kept as the script and its voices are, on its own (no ⟳ needed): said again whenever they change - sentences said
 ## before are not said again - while nothing is being made and nothing plays, so it never takes the voice from a reading or a run.
-## One that failed is not tried again until what it is said from changes. Never in a read-only session, a gate or a probe.
+## One that failed is not tried again until what it is said from changes. Never in a read-only session, a test or a probe.
 func _keep_take() -> void:
 	if _taking or _episode == null or reading == null or Settings.is_read_only() or not _episode.has("script"):
 		return
-	# ...never in a gate or a probe, even one let to write: what runs on its own is the author's app's
+	# ...never in a test or a probe, even one let to write: what runs on its own is the author's app's
 	if Settings.is_probe_launch(OS.get_cmdline_args()):
 		return
 	if _making() or Spectrum.transport_playing() or not reading.can_export_take():

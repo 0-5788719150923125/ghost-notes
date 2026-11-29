@@ -942,7 +942,7 @@ def test_synth_tokens_inserts_the_right_totals():
     def frames(r):
         return (r["bytes"] - 44) // 2
 
-    # Ask the rule, don't restate it: what this gates is that `_synth_tokens` inserts and accounts for what
+    # Ask the rule, don't restate it: what this tests is that `_synth_tokens` inserts and accounts for what
     # the pause rule says (the rule itself is gated in check_the_punctuation_hierarchy_survives_the_slider).
     # The fake voice never goes quiet, so there is no dwell to measure and the splicer must supply the whole
     # target, which comes from the table (`_dwell_for`) with what is already in the waveform subtracted (see

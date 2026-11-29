@@ -432,7 +432,7 @@ func _height_map() -> void:
 	var seams := _gray_of(_boards(91, 768, 512), Vector2i(5, 9), false)
 	_ok(Tables.relief_spread(seams) > Tables.EVEN_SPREAD,
 		"control: a map of boards is not even (%.2f)" % Tables.relief_spread(seams))
-	# the step, on an episode of the gate's own
+	# the step, on an episode of the test's own
 	TableEpisode.root = "user://tables_check"
 	var ep := TableEpisode.open("tables-check", 7)
 	DirAccess.make_dir_recursive_absolute(ep.dir)

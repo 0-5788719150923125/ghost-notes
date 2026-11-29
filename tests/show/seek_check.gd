@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for seeking, the scrub bar's one operation.
+## Test for seeking, the scrub bar's one operation.
 ##
 ## The clock handed to [method Spectrum.seek] is the session clock, bookend and all. Inside, that position
 ## is resolved against three regimes (held silence, playing file, run-out tail) and two ways a bookend can

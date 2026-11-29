@@ -39,7 +39,7 @@ const BEHAVIORS := {
 var render_kind := "canvas"
 
 ## What this scene reads of the show ([ShowFeed]): handed by whoever mounts it (the [Director]); the show that is up
-## for a scene nobody handed one (a gate, a format's placeholder). A scene reads the show here, never by the Director's name.
+## for a scene nobody handed one (a test, a format's placeholder). A scene reads the show here, never by the Director's name.
 var feed: ShowFeed = ShowFeed.playing()
 
 ## The typed definition for this instance.
@@ -50,7 +50,7 @@ var params: Dictionary = {}
 ## an ordinary scene reads only its `set`, the settings an entry tells it ([method choice]).
 var spec: Dictionary = {}
 ## What each setting an entry may tell came out as, told or drawn ([method choice]): the scene's own
-## account of its choices, for the feedback console and a gate.
+## account of its choices, for the feedback console and a test.
 var chosen := {}
 
 ## Identity stamped by the [Director] at creation, for telemetry / feedback capture

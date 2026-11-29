@@ -5,7 +5,7 @@ The library of props and voices, the Dex, the Props card, roles any make can pla
 
 ## The library
 
-What a person keeps to use on every note (next/library.md): one root, `user://library/`, a folder per shelf - `things/` (props, `ThingLibrary`) and `pictures/` (a prop's picture, named by the hash of what it is, `PropStudio`). `voices/`: voices kept for every note, each beside its sample (`VoiceLibrary`). Moved aside under test (`root`), so a gate never writes the author's library; what is removed goes to the system trash, as a note does (`trash`).
+What a person keeps to use on every note (next/library.md): one root, `user://library/`, a folder per shelf - `things/` (props, `ThingLibrary`) and `pictures/` (a prop's picture, named by the hash of what it is, `PropStudio`). `voices/`: voices kept for every note, each beside its sample (`VoiceLibrary`). Moved aside under test (`root`), so a test never writes the author's library; what is removed goes to the system trash, as a note does (`trash`).
 
 Source: [src/platform/library.gd](../src/platform/library.gd)
 

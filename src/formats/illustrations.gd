@@ -475,7 +475,7 @@ static func set_painter(key: String, model: String, effort: String) -> void:
 
 # --- the prompt --------------------------------------------------------------
 
-## The prompt, assembled. Pure, so the gate can hold it to its rules.
+## The prompt, assembled. Pure, so the test can hold it to its rules.
 ##
 ## The description goes in verbatim. The rest is what every picture shares - the style, what the
 ## references are for, the shape of the space it is printed in - and the prohibitions (an image model

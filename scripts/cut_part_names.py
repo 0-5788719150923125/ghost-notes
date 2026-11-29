@@ -43,7 +43,7 @@ else:
     ot = ot[:i] + field + "\n\nfunc _init() -> void:\n" + f"\t{FIELD}.{BACK} = self\n\n\n" + ot[i:]
 owner.write_text(ot)
 
-# 3. the gates that reach into what moved
+# 3. the tests that reach into what moved
 names = {m: api.get(m, m) for m in moved}
 recv = "|".join(re.escape(r) for r in spec.get("receivers", []))
 others = sorted((repo / "tests").rglob("*.gd")) + [x for x in sorted((repo / "src").rglob("*.gd")) if x not in (part, owner)]

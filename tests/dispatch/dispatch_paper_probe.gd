@@ -1,11 +1,11 @@
 extends Node
 
-## Not a gate. Bakes a printer's paper ([Fanfold]) as the dispatch desk does ([method DispatchSet.paper_scene], the printer's own
+## Not a test. Bakes a printer's paper ([Fanfold]) as the dispatch desk does ([method DispatchSet.paper_scene], the printer's own
 ## make, its slot 0.885 m up and `--end` (0.18) m short of the desk's end) and draws its shape at several lengths fed, side on, to look
 ## at: what it lies on gray, the heap tan, the paper black, each crease a red dot, the slot green. `--hand 1` bakes a scene drawn
-## here instead (`--rest 1` with a paper rest), `--gate 1` the one tests/geometry/fanfold_check.gd bakes; `--lean` the way it leaves the slot (degrees from straight up).
+## here instead (`--rest 1` with a paper rest), `--test 1` the one tests/geometry/fanfold_unit.gd bakes; `--lean` the way it leaves the slot (degrees from straight up).
 ##
-##   tests/run_boot_probe.sh tests/dispatch/dispatch_paper_probe.gd 300 --out <png> [--shots N] [--lean degrees] [--end m] [--hand 1 [--rest 1]] [--gate 1]
+##   tests/run_boot_probe.sh tests/dispatch/dispatch_paper_probe.gd 300 --out <png> [--shots N] [--lean degrees] [--end m] [--hand 1 [--rest 1]] [--test 1]
 
 const Fold := preload("res://src/geometry/fanfold.gd")
 const SCALE := 520.0
@@ -35,7 +35,7 @@ func _ready() -> void:
 				_lean_set = true
 	var scene := scene_of(links, rest) if hand else _desk()
 	if gate:
-		scene = preload("res://tests/geometry/fanfold_check.gd")._scene({})
+		scene = preload("res://tests/geometry/fanfold_unit.gd")._scene({})
 	if _lean_set:
 		scene["exit"] = _exit
 	var t0 := Time.get_ticks_msec()

@@ -2,7 +2,7 @@ extends Node
 
 ## doc_sync_check - the Generative panel reading from a file, end to end.
 ##
-## [code]doc_source_check.gd[/code] holds [FrontMatter] to account on strings; this holds the panel to account on a
+## [code]doc_source_unit.gd[/code] holds [FrontMatter] to account on strings; this holds the panel to account on a
 ## real document, since every claim is about the wiring and fails silently:
 ##
 ##   The frontmatter is never spoken.
@@ -19,7 +19,7 @@ extends Node
 ##   still moving. Both halves are asserted, since "it saved" also passes on a version that saves constantly.
 ##   The words can be written in ghost, saved into the body on the same quiet period with the frontmatter untouched;
 ##   an edit made to the file elsewhere meanwhile is a conflict the author resolves.
-##   Never by an unattended process: asserted by taking the gate's own seam away and watching the same dial move reach
+##   Never by an unattended process: asserted by taking the test's own seam away and watching the same dial move reach
 ##   nothing.
 ##   The file's fields are held until the file changes ([method DocSource.field]): written elsewhere twice in a second,
 ##   each is seen; the control, a write its time does not show is not seen until the file is compared again.
@@ -74,7 +74,7 @@ func _ready() -> void:
 	_ed.remove_child(_ed._cast._cast_timer)
 	add_child(_ed._cast._cast_timer)
 	# Re-point the source at a section of its own, before it is bound to the box: setup() has already read the author's
-	# real remembered document and this gate must not open it.
+	# real remembered document and this test must not open it.
 	_doc = _ed._doc
 	_doc._section = SECTION
 	_doc._path = ""
@@ -240,7 +240,7 @@ func _check_speak_rereads_the_disk() -> void:
 ## Clear detaches, it does not delete. Synced, the file is left byte-identical, its path is forgotten and the editor is
 ## empty; synced to nothing, the text goes as an edit and one undo brings it back.
 func _check_clear() -> void:
-	_ok(_doc.is_sync(), "the gate lost the document before checking Clear")
+	_ok(_doc.is_sync(), "the test lost the document before checking Clear")
 	_ok(_doc.draft().is_empty(), "a synced script is being copied into Settings")
 	var before := FileAccess.get_file_as_string(_path)
 	_doc.clear()
@@ -287,7 +287,7 @@ func _check_saving_the_voice() -> void:
 
 ## A dial moved is a dial written, with nothing pressed.
 func _check_autosave() -> void:
-	# A probe is read-only so gates cannot edit the author's things; this gate is the exception, only for the autosave,
+	# A probe is read-only so tests cannot edit the author's things; this test is the exception, only for the autosave,
 	# and only against a fixture of its own.
 	_doc.allow_autosave_for_test()
 	_doc.reload()
@@ -801,7 +801,7 @@ func _check_save_to() -> void:
 	DirAccess.remove_absolute(other)
 
 
-## An unattended process must not edit a manuscript. The control for everything above: with the gate's seam taken away
+## An unattended process must not edit a manuscript. The control for everything above: with the test's seam taken away
 ## this probe is read-only as a render is, and the same dial move must reach nothing.
 func _check_unattended_processes_never_autosave() -> void:
 	_doc._autosave_for_test = false

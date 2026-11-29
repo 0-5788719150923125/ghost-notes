@@ -9,7 +9,7 @@ extends SceneTree
 ## - findings ranked by how far past what each rule allows: the worst named first;
 ## - a format that answers no audit leaves `{audited: false}` and no line (the control).
 ##
-## The render samples on `RenderingServer.frame_pre_draw`, which a headless run never emits: the gate hands in each frame as that does.
+## The render samples on `RenderingServer.frame_pre_draw`, which a headless run never emits: the test hands in each frame as that does.
 ##
 ##   godot --headless --path . --script tests/export/render_audit_check.gd
 

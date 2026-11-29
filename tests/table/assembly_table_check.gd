@@ -209,7 +209,7 @@ func _heard() -> void:
 	var small := {"acts": [{"name": "a-dig", "beat": "intro", "about": "digging", "length": "under", "tracks": [{"law": "assemble", "ops": [
 		{"do": "dig", "in": "the pile", "seconds": 6.0}, {"do": "pause", "seconds": 4.0}, {"do": "put", "part": "brick 2x4 red", "at": [2, 2], "from": "the pile"}]}]}]}
 	var table := Look._table().duplicate(true)
-	# ...a small lot, for a gate does not need a tub's whole record
+	# ...a small lot, for a test does not need a tub's whole record
 	((table["assembly"] as Dictionary)["stock"] as Array)[0] = {"name": "the tub", "thing": "toy tub", "fill": 0.85, "count": 30}
 	((table["assembly"] as Dictionary)["stock"] as Array)[1] = {"name": "the pile", "at": [34, -8], "radius": 11, "count": 30, "colors": {"tan": 3, "white": 2, "red": 1}}
 	_build(table, small, {"say:intro": "<!-- act: a-dig --> So. A long day and nothing much to show for it."})
@@ -242,7 +242,7 @@ func _heard() -> void:
 
 
 ## A show playing while its record is made, as the app's does: it waits at first, what is written lands bit by bit with no frame
-## waiting on a disk, and it goes on. A gate takes the path a render takes everywhere else, so this is the only one that walks it.
+## waiting on a disk, and it goes on. A test takes the path a render takes everywhere else, so this is the only one that walks it.
 ## Its control: told to go on past what has landed, it would be behind.
 func _live() -> void:
 	var own := ProjectSettings.globalize_path("res://dist/assembly_bakes/live_check")

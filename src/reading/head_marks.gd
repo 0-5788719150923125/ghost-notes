@@ -8,7 +8,7 @@ class_name HeadMarks
 ## moves by it (the studio, data/formats/studio.json), from the same words, bank and number ([constant SEED]), so they are one performance. A show with no
 ## bank places nothing.
 ##
-## A heading or a rule is never said, and a mark's own words are never spoken. Pure. Gate: tests/reading/head_lane_check.gd.
+## A heading or a rule is never said, and a mark's own words are never spoken. Pure. Gate: tests/reading/head_lane_unit.gd.
 
 ## A head mark: group 1 its words.
 const MARK := "<!--\\s*head\\s*:\\s*([^>]*?)\\s*-->"

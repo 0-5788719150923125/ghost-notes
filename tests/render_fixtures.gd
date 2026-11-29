@@ -20,7 +20,7 @@ const Voice_ := preload("res://src/voice/voice.gd")
 const DEFAULT_OUT := "res://build/voice"
 
 # The fixtures. Fixed text and a fixed lineage, so a run is comparable to the
-# run before it - that is the entire point of a gate.
+# run before it - that is the entire point of a test.
 #
 # `narration` is the primary fixture: ordinary novel prose, the actual target
 # use. `consonants` loads the inventory deliberately - every English fricative,
@@ -35,7 +35,7 @@ const FIXTURES := {
 }
 
 # Zero trait vector = the hand-curated default speaker (Spec.from_traits centers
-# everything). Lineage [1] is the root seed. Both fixed: a gate that moves with
+# everything). Lineage [1] is the root seed. Both fixed: a test that moves with
 # the seed measures the seed, not the engine.
 const LINEAGE := [1]
 

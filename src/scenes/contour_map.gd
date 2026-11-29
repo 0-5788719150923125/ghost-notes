@@ -6,7 +6,7 @@ extends GhostScene
 ## above the inked index line is hatched, a graticule and scale bar frame the margins, and survey crosses sit
 ## on local summits with a leader to a two-glyph label in an invented script. A sweep plants marks and clears
 ## them when it comes round again. The land evolves everywhere at different rates ([method _step_tectonics]),
-## unlike a window move, which shifts every line by the same vector (tests/scenes/contour_flow_check.gd).
+## unlike a window move, which shifts every line by the same vector.
 ##
 ## A re-print must not be visible: the sheet is rebuilt a couple of times a second, so the sampling window is
 ## snapped to its own lattice (the sheet is only translated, see _kick), the hatching pitch is fixed by the
@@ -707,7 +707,7 @@ func _kick() -> void:
 		_forge.kick(job.run, {}, self, job)
 
 
-## The next re-print as a job object, without submitting it. Split out of [method _kick] so a gate can
+## The next re-print as a job object, without submitting it. Split out of [method _kick] so a test can
 ## build two sheets from two states and compare them (consecutive re-prints must be the same drawing).
 func _make_job() -> SheetJob:
 	if not _ladder or size.x < 4.0:
@@ -1082,7 +1082,7 @@ class SheetJob:
 
 
 	## The land this print is of: the field read at the grid points with the evolution folded in. Split out of
-	## [method run] so a gate can measure the elevation difference between two prints directly (simplified
+	## [method run] so a test can measure the elevation difference between two prints directly (simplified
 	## vertices are not comparable).
 	func sample() -> PackedFloat32Array:
 		var h := PackedFloat32Array()

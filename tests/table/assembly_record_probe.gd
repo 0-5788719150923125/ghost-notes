@@ -1,6 +1,6 @@
 extends SceneTree
 
-## NOT a gate. What a brick record came to, read from its files alone ([AssemblyBake] wrote them; nothing is baked or rendered):
+## NOT a test. What a brick record came to, read from its files alone ([AssemblyBake] wrote them; nothing is baked or rendered):
 ## stretch by stretch, how many pieces lie loose, have left their stock, lie on the plate, lie past the drawn table's edge or
 ## stand in something solid, and where each built part was taken from. Read-only; a record still being written may be read.
 ##

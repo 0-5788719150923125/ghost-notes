@@ -1,6 +1,6 @@
 extends Node
 
-## NOT a gate. The table's air ([Effects]) over a real episode, photographed: a copy of the episode (the author's is never
+## NOT a test. The table's air ([Effects]) over a real episode, photographed: a copy of the episode (the author's is never
 ## touched) with effects laid into its table, read with a synthetic voice (table_look_probe's), and frames written at the
 ## times asked for, or around every moment a burst can mark with `--moments 1`.
 ##

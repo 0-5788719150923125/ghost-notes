@@ -1,7 +1,7 @@
 extends Node
 
 ## kept_voice_check - a voice kept for every note, read by name on the Voice card ([VoiceLibrary], [VoiceKeep],
-## [ReadingCast]), on a library of the gate's own:
+## [ReadingCast]), on a library of the test's own:
 ##
 ##   tests/run_boot_probe.sh tests/reading/kept_voice_check.gd 120
 ##

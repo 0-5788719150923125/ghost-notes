@@ -444,7 +444,7 @@ func _check_head() -> void:
 	_ok(worst > 30.0, "nothing resting comes into the head's view over five minutes of its performance (nearest %.0f degrees off its middle, at %.1f s)" % [worst, at])
 
 
-## Things placed in the studio: from the fixture makes held in a library of the gate's own.
+## Things placed in the studio: from the fixture makes held in a library of the test's own.
 func _check_places() -> void:
 	var p := SetPart.place_of({"x": 500.0, "y": 3.0, "scale": 1.0, "turn": "no", "nothing": 2})
 	_ok(p == {"x": 150.0, "y": 3.0}, "a place is made safe: each field in its range, defaults and strangers dropped: %s" % str(p))

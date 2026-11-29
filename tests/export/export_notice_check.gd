@@ -17,7 +17,7 @@ extends SceneTree
 const DIR := "user://export_notice_check"
 
 
-## The exporter, its window looked at or not as the gate says, counting how often it asks for attention: made once the autoloads
+## The exporter, its window looked at or not as the test says, counting how often it asks for attention: made once the autoloads
 ## stand (the exporter names them), as export_status_check loads it.
 const WATCHED := """extends "res://src/export/exporter.gd"
 var seen := true
@@ -110,7 +110,7 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-## [param found] kept as a render keeps its audit, at [param name] in the gate's folder; its path.
+## [param found] kept as a render keeps its audit, at [param name] in the test's folder; its path.
 func _kept(name: String, found: Dictionary) -> String:
 	var path := ProjectSettings.globalize_path(DIR).path_join(name)
 	Files.write_json(path, found)

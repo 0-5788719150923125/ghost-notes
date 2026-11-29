@@ -10,7 +10,7 @@ class_name WordMatch
 ## one); or a script word it is the start of - at least [constant PREFIX] letters, or one at the cursor - whose rest is then looked
 ## for in the words that follow. An empty word and the rest of a split word belong to the word before.
 ##
-## Gate: tests/formats/word_match_check.gd.
+## Test: tests/formats/word_match_check.gd.
 
 ## How many script words past the cursor a heard word is looked for in.
 const WINDOW := 12

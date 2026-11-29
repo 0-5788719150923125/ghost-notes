@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of work a computer checks at the table ([SolverTools], the `solve` step; next/desk.md):
+## The test of work a computer checks at the table ([SolverTools], the `solve` step; next/desk.md):
 ## the problem a plan fixes, the step it makes, what the solver can do and hand in, and what the roles after it are told. No
 ## renderer, no writer, no Lean: what Lean or a run would answer is written as their answer would be.
 ##
@@ -59,7 +59,7 @@ func _wipe(path: String) -> void:
 	DirAccess.remove_absolute(path)
 
 
-## An episode on disk under the gate's root: a plan of two beats, with [param problem] fixed in it when given.
+## An episode on disk under the test's root: a plan of two beats, with [param problem] fixed in it when given.
 func _episode(seed: int, problem: Dictionary = {}) -> TableEpisode:
 	TableEpisode.root = ROOT
 	var ep := TableEpisode.open("solve-show", seed)

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The agent tool server's gate: [AgentTools] spoken to over a real socket, as an agent CLI speaks to it,
+## The agent tool server's test: [AgentTools] spoken to over a real socket, as an agent CLI speaks to it,
 ## with no agent and no model.
 ##
 ##   godot --headless --path . --script res://tests/agents/agent_tools_check.gd

@@ -2142,7 +2142,7 @@ func _run() -> void:
 			_bake_frame()
 
 
-## Baked on the caller's thread through show time [param t] (a render, a gate - and a preview, on a worker
+## Baked on the caller's thread through show time [param t] (a render, a test - and a preview, on a worker
 ## of its own while the app's thread waits: [method TablePreview._bake]) - or as far as it got when [method halt]ed.
 func bake_until(t: float, breathe := false) -> void:
 	_take_plan()

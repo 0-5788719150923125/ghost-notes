@@ -3304,11 +3304,11 @@ func pose(e: Dictionary, tr: Dictionary, tau: float, d: float, T: float, from: T
 	return _kept_out(int(plan.get("si", -1)), tool, x, held, T)
 
 
-## A gate's switch: off, an act's moves and trips take a hand's fixed times, however far they go ([method _paced]). Never set by the show.
+## A test's switch: off, an act's moves and trips take a hand's fixed times, however far they go ([method _paced]). Never set by the show.
 var paced := true
 
 
-## A gate's switch: off, a drawn pose is left as its plan places it ([method _kept_out]). Never set by the show.
+## A test's switch: off, a drawn pose is left as its plan places it ([method _kept_out]). Never set by the show.
 var keep_out := true
 
 
@@ -5407,7 +5407,7 @@ func _press_on(mat: ShaderMaterial, si: int, tool: Dictionary, h: Array, mesh: N
 
 
 ## Where vertex [param v] (facing [param n], its mesh's own space) of a pad or a sponge is drawn as its material [param mat] has it
-## pressed onto skin [param si] ([method _press_on]; itself where it is not): prop_common.gdshaderinc's own arithmetic, for a gate to judge
+## pressed onto skin [param si] ([method _press_on]; itself where it is not): prop_common.gdshaderinc's own arithmetic, for a test to judge
 ## what is drawn.
 func pressed_drawn(mat: ShaderMaterial, si: int, v: Vector3, n: Vector3) -> Vector3:
 	var cells: Variant = mat.get_shader_parameter("press_cells")

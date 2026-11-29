@@ -81,7 +81,7 @@ func _run() -> void:
 	_vp.add_child(_glass)
 	_censor = DispatchCensor.new()
 	_vp.add_child(_censor)
-	_ok(is_equal_approx(float(glass.get("curve", 0.0)), CURVE), "the gate's bulge is the desk's terminal's")
+	_ok(is_equal_approx(float(glass.get("curve", 0.0)), CURVE), "the test's bulge is the desk's terminal's")
 	# each run is last on its line: blanking one with spaces would move what follows it (the terminal's face kerns)
 	var lines := PackedStringArray(["> open 1", "NAME ........ " + _r("DOE, JANE QUINCY"), "BIRTH ....... 01/02/1970",
 		"PLATE ....... " + _r("XKC 4417"), "STATUS ...... CONTAINED", "",

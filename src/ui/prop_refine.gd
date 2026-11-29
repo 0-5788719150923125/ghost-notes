@@ -165,7 +165,7 @@ func pick() -> Dictionary:
 	return _pick.choice()
 
 
-## The words set (a gate's, or a direction to start from).
+## The words set (a test's, or a direction to start from).
 func set_direction(text: String) -> void:
 	_text.text = text
 

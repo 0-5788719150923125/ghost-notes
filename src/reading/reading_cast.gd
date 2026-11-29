@@ -876,7 +876,7 @@ func persist() -> void:
 ## A panel opened on a note starts from nothing instead: one reader in the default voice and the rows at their
 ## defaults, until the note's own block brings its cast ([method apply]). A Voice just attached has no cast in its block,
 ## and reads in that one voice, never in the cast of whatever note was read last; voices kept for every note are picked
-## from the Dex. What is stored here is the memory of a panel opened on no note (the command line, a gate).
+## from the Dex. What is stored here is the memory of a panel opened on no note (the command line, a test).
 func load_stored() -> void:
 	if not panel.note_path.is_empty():
 		_syncing = true

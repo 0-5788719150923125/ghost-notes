@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Gate for what listing a note's pictures costs the disk ([Illustrations], [PipelineCard]): the Pipeline card asks every
+## Test for what listing a note's pictures costs the disk ([Illustrations], [PipelineCard]): the Pipeline card asks every
 ## section for its rows as long as the note is open, and a row asks the library about its picture's versions a score of
 ## times. It holds:
 ##

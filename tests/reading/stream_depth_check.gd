@@ -4,7 +4,7 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/reading/stream_depth_check.gd 60
 ##
-## A boot probe, not a `--script` gate: [ReadingStream] names the Spectrum autoload, which a `--script`
+## A boot probe, not a `--script` test: [ReadingStream] names the Spectrum autoload, which a `--script`
 ## run compiles without.
 ##
 ## Holds: the window keeps DEPTH_SAFETY times what the next chunks will take to make, from the host's measured

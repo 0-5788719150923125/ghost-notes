@@ -8,7 +8,7 @@ extends Scene3D
 ## trees behind it. A handful of models (three to five per stand) are grown once in [method build_params];
 ## every tree is one of them, yawed, scaled and bent at draw time.
 ##
-## What tests/scenes/canopy_scatter_check.gd holds:
+## The wood it grows:
 ##   Size: a tree is a small fraction of the landscape's relief (mean 0.11).
 ##   Density: two to six hundred trees.
 ##   Distribution: stands. Clump centers are rejection-sampled against a density field, trees scatter around
@@ -231,8 +231,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 		ok = land_cl
 	var climate := String(ok[rng.randi() % ok.size()])
 	_terrain = Terrain.new()
-	# Relief, half-extent and camera move together. A tree is a small fraction of the relief
-	# (tests/scenes/canopy_scatter_check.gd), so the relief must be deep enough for that fraction to be a
+	# Relief, half-extent and camera move together. A tree is a small fraction of the relief, so the relief must be deep enough for that fraction to be a
 	# tree. Relief over a small extent is a wall of spikes (slope is relief/half), so the world stays
 	# full size and the camera sits a handful of tree heights out.
 	_terrain.build(rng, ttype, 3.0, rng.randf_range(0.85, 1.35), null, climate)
@@ -256,8 +255,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	var fol_bag: Array = SEASON_FOLIAGE[_season]
 	var nstands := 1 if rng.randf() < 0.18 else 2
 	var seg_budget := rng.randi_range(140, 230)
-	# Height is a fraction of the landscape's relief (0.18 mean, 0.30 ceiling, held by
-	# tests/scenes/canopy_scatter_check.gd).
+	# Height is a fraction of the landscape's relief (0.18 mean, 0.30 ceiling).
 	var h_hi: float = _terrain.relief * rng.randf_range(0.13, 0.185)
 	for si in nstands:
 		var arche := String(fol_bag[rng.randi() % fol_bag.size()])

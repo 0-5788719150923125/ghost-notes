@@ -2,7 +2,7 @@ extends Node
 
 ## sound_effects_check - sound effects made from their words (next/music.md): the store ([SoundEffects]), a sound's
 ## design ([SoundDesign]), the Sound card's part ([SoundEffectsPart]) and the library's shelf ([SoundLibrary]), every one in a
-## folder of the gate's own (never the author's sounds or library). Nothing is made into sound and no agent runs: hosts/music/
+## folder of the test's own (never the author's sounds or library). Nothing is made into sound and no agent runs: hosts/music/
 ## test_sound.py holds the renderer.
 ##
 ##   tests/run_boot_probe.sh tests/music/sound_effects_check.gd 120
@@ -43,7 +43,7 @@ func _ready() -> void:
 		if only.is_empty() or only.has((part as Callable).get_method()):
 			(part as Callable).call()
 	_clear(ProjectSettings.globalize_path(ROOT))
-	# what the gate set aside put back, and the conversations held live let go, before the engine's teardown
+	# what the test set aside put back, and the conversations held live let go, before the engine's teardown
 	Library.discard = Callable()
 	Library.root = Library.ROOT
 	SoundEffects.root = SoundEffects.ROOT

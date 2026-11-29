@@ -253,7 +253,7 @@ while changed:
 
 kept = members - moved
 # the field the owner holds its part in must be no member of the owner: named like a moved method
-# (`_undo` for MaskUndo), every `ed._undo` a gate held was rewritten twice, to `ed._undo.undo`
+# (`_undo` for MaskUndo), every `ed._undo` a test held was rewritten twice, to `ed._undo.undo`
 assert FIELD not in members, f"the owner already has a member named {FIELD}: pick another `field`"
 inherited = set(spec.get("inherited", []))
 for d in decls:

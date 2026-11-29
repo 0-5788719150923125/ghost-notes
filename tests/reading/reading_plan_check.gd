@@ -35,7 +35,7 @@ extends SceneTree
 ## cue; a second piece planned from sentence 0 collides with the first; the first chunk of a paragraph or a turn
 ## carries no words before; the word leaned on carries its lean in its own sentence.
 ##
-## Loaded by path after the tree is up: named here, the plan would compile with this gate before the autoloads
+## Loaded by path after the tree is up: named here, the plan would compile with this test before the autoloads
 ## its libraries read exist.
 
 var _fails: Array = []

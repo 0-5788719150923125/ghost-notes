@@ -6,7 +6,7 @@ class_name StillClock
 ## show's time is the voice player's position, which moves once a mix, so a few frames in a row can be handed the same time
 ## while the show plays on: held on a count of ticks, a player stops and starts several times a second.
 ##
-## [member clock] is the machine's milliseconds, a seam a gate hands its own.
+## [member clock] is the machine's milliseconds, a seam a test hands its own.
 
 ## How long the show's time must stand still (seconds) before it is.
 const STILL := 0.25

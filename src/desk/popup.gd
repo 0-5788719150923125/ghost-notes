@@ -651,7 +651,7 @@ func _sub_offset() -> float:
 	return feed.show_time() - float(_subs.now())
 
 
-## Smoothly from 0 to 1 over [param over] seconds from [param start], at [param t]. Pure, for a gate.
+## Smoothly from 0 to 1 over [param over] seconds from [param start], at [param t]. Pure, for a test.
 static func opened_at(t: float, start: float, over: float) -> float:
 	return smoothstep(0.0, 1.0, clampf((t - start) / maxf(over, 0.01), 0.0, 1.0))
 

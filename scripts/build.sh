@@ -10,7 +10,7 @@
 #   scripts/build.sh --install android  # and put the APK on a connected phone
 #                                       # (setup fetches a minimal Android SDK into build/tools/android;
 #                                       #  see scripts/setup_android.py - it accepts Google's SDK licenses)
-#   scripts/build.sh --no-check         # skip the gates. The build is then not known to work.
+#   scripts/build.sh --no-check         # skip the tests. The build is then not known to work.
 #   scripts/build.sh --list             # what targets exist
 #
 # Artifacts: dist/ghost-notes-<target>.<ext>. Modeled on monotone's build.sh.

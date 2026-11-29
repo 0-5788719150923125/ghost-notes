@@ -14,7 +14,7 @@ class_name Ink
 ##   [method schedule]   - strokes and a pace -> when each is drawn;
 ##   [method at]         - a schedule and a time -> the ink on the page then.
 ##
-## Held by tests/table/ink_check.gd (next/desk.md):
+## Held by tests/table/ink_unit.gd (next/desk.md):
 ## - A glyph keeps its own proportions: it is scaled uniformly and centered in the box, shrunk only where it would overrun it by much (a
 ##   little overflow is handwriting). Stretching crowds superscripts into their bases and swells commas.
 ## - TeX's order is a hand's order, with one exception: TeX sets a sum's upper limit before the sign, so a big operator is moved ahead of
@@ -250,7 +250,7 @@ static func when_along(f: float) -> float:
 	return (lo + hi) * 0.5
 
 
-## Can the hand write the glyph TeX names `name` (in font `font`)? For the gate and the audit.
+## Can the hand write the glyph TeX names `name` (in font `font`)? For the test and the audit.
 static func covered(name: String, font := "cmr10") -> bool:
 	return not _source(name, font).is_empty()
 

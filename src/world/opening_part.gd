@@ -9,7 +9,7 @@ class_name OpeningPart
 ## and close are its own says so by answering `opening_at()` (where the settle before it begins), `close_from()` (where the close
 ## begins), `pull_at(t, opening, pull)` (the focus pull as it has it) and `brightness_scale(t)` (its own blacks over the fades).
 ##
-## Gate: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
+## Test: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
 
 const FIELDS := {
 	"face": {"label": "Face", "type": "text", "default": "roman", "blurb": "The face the name is set in, by its key ([Fonts])."},

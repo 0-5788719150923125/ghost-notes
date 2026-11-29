@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate (asserts nothing): plays a cartoon's storyboard silent through [NestedShow] - as a desk's screen plays a note - and
+## Not a test (asserts nothing): plays a cartoon's storyboard silent through [NestedShow] - as a desk's screen plays a note - and
 ## writes its frames at the times asked, and a contact sheet of them, so the puppets, their verbs and the set can be judged by
 ## looking (next/cartoon.md).
 ##

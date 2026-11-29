@@ -20,7 +20,7 @@ class_name Cameras
 ## AN UNKNOWN NAME IS AN ERROR: a field its sort does not declare, or an entry of no known sort, is reported once ([method value],
 ## [method sway_at]) and reads 0; docs.py holds every literal key read to some sort's fields, and [constant HELD] whole.
 ##
-## Gate: tests/motion/cameras_check.gd.
+## Test: tests/motion/cameras_unit.gd.
 
 ## Every sort of camera. `fields` are its settings, as [SchemaForm] draws them; `held` a camera held by a hand ([constant HELD]).
 const REGISTRY := {

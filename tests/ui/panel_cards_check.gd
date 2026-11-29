@@ -111,7 +111,7 @@ func _brings(name: String, panel: SidePanel) -> void:
 	_ok(panel._deck.side_of(last) == 0 and last.body.is_visible_in_tree(), "%s: its chip brings '%s' into view, its rows showing" % [name, last.title])
 
 
-## A note's own panel: a note with a Sound (a song file) and a format, made in a folder of the gate's own. Its
+## A note's own panel: a note with a Sound (a song file) and a format, made in a folder of the test's own. Its
 ## components are cards - the Body, the Sound, the Format - keyed by the note's panel, a chip each.
 func _note_panel() -> void:
 	var keep := NoteStore.root

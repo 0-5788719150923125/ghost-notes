@@ -13,7 +13,7 @@ extends Node
 ##   tests/run_boot_probe.sh tests/studio/studio_audit_check.gd 300
 
 const PROBE := preload("res://tests/studio/studio_audit_probe.gd")
-## Where the fixture props are kept for the run: a folder of the gate's own on the project's real disk.
+## Where the fixture props are kept for the run: a folder of the test's own on the project's real disk.
 const HOME := "res://dist/studio_audit_check"
 ## The rules the fixture show holds.
 const HELD := ["through", "eye", "speed", "accel", "reverse", "pop", "still", "unison"]

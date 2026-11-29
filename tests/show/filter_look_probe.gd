@@ -1,6 +1,6 @@
 extends SceneTree
 
-## filter_look_probe - not a gate. It asserts almost nothing, renders the Look filters and writes PNGs to
+## filter_look_probe - not a test. It asserts almost nothing, renders the Look filters and writes PNGs to
 ## look at.
 ##
 ##   tests/run_quiet.sh -- res://tests/show/filter_look_probe.gd --out /tmp/look

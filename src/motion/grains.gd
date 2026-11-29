@@ -10,7 +10,7 @@ class_name Grains
 ##
 ## Rules:
 ##   POWDER  falls straight down; if blocked, it may slide diagonally with probability `repose` (the angle of repose).
-##   LIQUID  falls, slides diagonally without a gate, then searches sideways up to `spread` cells for anywhere lower
+##   LIQUID  falls, slides diagonally without a test, then searches sideways up to `spread` cells for anywhere lower
 ##           or emptier, so it finds its level.
 ##   GAS     the same rules with gravity inverted.
 ##   Density decides who displaces whom; the pass table (see [method finalize]) is one byte lookup per test.

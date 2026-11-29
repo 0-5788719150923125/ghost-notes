@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for the frame's foil: it lies on the frame's lines, never along their edges.
+## Test for the frame's foil: it lies on the frame's lines, never along their edges.
 ##
 ## The foil shader ([constant TableFormat.FOIL_SHADER]) keys the frame's accent by its distance from the face's texel, and the face
 ## is sampled linear (`source_color`), so the accent must go over in linear light: in sRGB a line's own color stands far from it
@@ -28,7 +28,7 @@ var _fails: Array = []
 func _ready() -> void:
 	var rx := RegEx.create_from_string("smoothstep\\(([0-9.]+), ([0-9.]+), distance\\(c\\.rgb, accent\\)\\)")
 	var m := rx.search(TableFormat.FOIL_SHADER)
-	_ok(m != null, "the foil shader no longer keys the accent by distance - this gate reads its thresholds")
+	_ok(m != null, "the foil shader no longer keys the accent by distance - this test reads its thresholds")
 	if m != null:
 		var inner := float(m.get_string(1))
 		var outer := float(m.get_string(2))

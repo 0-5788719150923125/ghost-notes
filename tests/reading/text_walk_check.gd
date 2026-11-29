@@ -10,9 +10,9 @@ extends SceneTree
 ## and with no episode up there is nothing to read. Two-sided: the brief is handed in every time and must never come
 ## back out of the table's walk, and the plain note must come back out of the note's walk unchanged.
 ##
-## Read-only: the episode lives under `TableEpisode.root` set to a folder of this gate's own and is thrown away
+## Read-only: the episode lives under `TableEpisode.root` set to a folder of this test's own and is thrown away
 ## through `TableEpisode.discard`. The walks are loaded by path after the tree is up: named here, they would compile
-## with this gate before the autoloads their scripts name exist.
+## with this test before the autoloads their scripts name exist.
 
 var _fails: Array = []
 

@@ -3059,7 +3059,7 @@ class PiperBackend(Backend):
                     shifted = _resample(audio, pr)
                     # ...and the filter held still while the source moves (default on): the arc changes
                     # register, and a register change must not change how big the speaker is. `formant_lock` = 0
-                    # disables it, for the gate's A/B.
+                    # disables it, for the test's A/B.
                     if float(params.get("formant_lock", 1.0)) > 0.5:
                         shifted = _restore_formants(shifted, audio, pr, sr)
                     audio = shifted

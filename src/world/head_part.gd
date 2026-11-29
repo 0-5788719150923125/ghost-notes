@@ -11,7 +11,7 @@ class_name HeadPart
 ## where the world part stands it. The plan is the format's [method Format.eye_plan] (the hands keep what they hold clear of it), and
 ## each part answering `eye_moved()` is told when it changes.
 ##
-## Gate: tests/studio/studio_script_check.gd (the head performed on the studio's words).
+## Test: tests/studio/studio_script_check.gd (the head performed on the studio's words).
 
 const FIELDS := {
 	"camera": {"label": "Camera", "type": "text", "default": "creator",

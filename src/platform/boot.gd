@@ -42,7 +42,7 @@ const WINDOW_SHARE := 0.75
 const WINDOW_ARGS := ["--resolution", "--position", "-f", "--fullscreen", "-m", "--maximized"]
 
 ## The phone shell (next/notes.md step 11): a phone or tablet, or `--handheld` / `GHOST_HANDHELD=1` on the
-## desktop. The flag decides, not the window size. [member handheld_for_test] is a gate's seam.
+## desktop. The flag decides, not the window size. [member handheld_for_test] is a test's seam.
 static var handheld_for_test := false
 
 

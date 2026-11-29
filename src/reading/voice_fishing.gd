@@ -114,9 +114,9 @@ const RESERVE_MAX := 40.0           # a tank ceiling so it cannot grow unbounded
 ## The [Settings] section the player's Collection, mode and reserve are kept in.
 const SECTION := "synth"
 
-## The cast this is a part of: the tab the voice goes to, the panel the reading and Test are. Null in a gate.
+## The cast this is a part of: the tab the voice goes to, the panel the reading and Test are. Null in a test.
 var cast: ReadingCast
-## Nothing is heard and the Collection is never kept: a gate drives the game by hand.
+## Nothing is heard and the Collection is never kept: a test drives the game by hand.
 var quiet := false
 
 var _status: Label

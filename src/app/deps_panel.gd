@@ -71,7 +71,7 @@ func _ready() -> void:
 
 
 ## A probe in flight owns a thread, and Godot is loud about one still joinable at free time; a probe built
-## without a Chrome (a gate) can be freed while a cold probe is still running.
+## without a Chrome (a test) can be freed while a cold probe is still running.
 func _exit_tree() -> void:
 	_join()
 

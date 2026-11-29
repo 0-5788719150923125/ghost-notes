@@ -123,7 +123,7 @@ const TILT_SHADER := preload("res://shaders/table_tilt.gdshader")
 const BAKE_VERSION := 2
 const BAKES_KEPT := 24
 const PROBE_BAKES := "res://dist/game_bakes"
-## Where records are kept; a gate sets it, and a show that plays while its record is made waits for it.
+## Where records are kept; a test sets it, and a show that plays while its record is made waits for it.
 static var bake_root := ""
 static var live_in_tests := false
 ## What each person keeps at their place: one of each, as a set is.

@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate: drives a real comic-format session and writes PNGs. It asserts only that a frame is not uniform.
+## Not a test: drives a real comic-format session and writes PNGs. It asserts only that a frame is not uniform.
 ## (city_look_probe.gd and clown_look_probe.gd are the same kind of probe.)
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/formats/comic_look_probe.gd 240 \

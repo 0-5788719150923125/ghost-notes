@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of a show that draws no cards: a plan of beats - the producer's, for a brief whose show draws no cards - is an episode in
+## The test of a show that draws no cards: a plan of beats - the producer's, for a brief whose show draws no cards - is an episode in
 ## beats: the words and the work at the table, nothing drawn. No renderer, no writer.
 ##
 ##   godot --headless --path . --script res://tests/table_show/cardless_check.gd

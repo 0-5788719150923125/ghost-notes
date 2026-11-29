@@ -16,7 +16,7 @@ extends TextEdit
 ##   Paste and Select all stands over it ([method _place_bar]).
 ##
 ## Drag-and-drop of a selection is off here. The wheel, the right button and the keys reach the TextEdit
-## as ever; with [member touch] off it is a plain TextEdit. [method tick] and [member now_ms] are a gate's seams.
+## as ever; with [member touch] off it is a plain TextEdit. [method tick] and [member now_ms] are a test's seams.
 
 ## How long a press must be held, unmoved, to select, in ms (Android's own long press is 400-500).
 const LONG_MS := 450
@@ -52,7 +52,7 @@ var accent := Color("8ab4f8"):
 		accent = v
 		if _marks != null:
 			_marks.queue_redraw()
-## A gate's clock, in ms; -1 reads the real one.
+## A test's clock, in ms; -1 reads the real one.
 var now_ms := -1
 
 var _mode := ""                     # "", "press", "scroll", "extend" (a long press held), "handle"

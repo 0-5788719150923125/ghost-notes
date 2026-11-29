@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for speaking in more than one voice: the Generative panel's tabs and the speaker cues that
+## Test for speaking in more than one voice: the Generative panel's tabs and the speaker cues that
 ## hand a passage to one of them. Each claim fails silently if it breaks (an unrecognized cue reads
 ## on in the narrator's voice; a per-tab setting that never reaches the request changes nothing).
 ##
@@ -31,7 +31,7 @@ func _ready() -> void:
 	# Synced to nothing: the settings are the author's own.
 	if _ed._doc != null:
 		_ed._doc._sync = false
-	# The panel conducts the clock from its _ready (next/notes.md step 3), which this gate skips.
+	# The panel conducts the clock from its _ready (next/notes.md step 3), which this test skips.
 	Spectrum.conduct(_ed, _ed.transport_hooks())
 	# The panel must be in the tree: Range emits value_changed only for an owner inside one, so outside it every slider callback is dead.
 	_ed.remove_child(_ed._panel)
@@ -823,7 +823,7 @@ func _check_macros() -> void:
 
 
 ## The page shows what the page said: `2009` is spoken "two thousand nine" but shown as `2009`. The rule is
-## in [TextNorm] and [Phonemes] (norm_check); this holds that one source run becomes one subtitle card covering the whole run.
+## in [TextNorm] and [Phonemes] (norm_unit); this holds that one source run becomes one subtitle card covering the whole run.
 func _check_subtitles_show_the_source() -> void:
 	_slots(1)
 	var chunks: Array = _ed._build_chunks(

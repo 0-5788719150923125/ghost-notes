@@ -6,7 +6,7 @@ extends SceneTree
 ## - the parts stand in the order named, each told its settings over its rows' defaults;
 ## - the format hands every part the show (mount, every frame, the end) and asks them the Director's questions: the first host a
 ##   part gives, the style each part vetoes in turn, the fade or the words owned where any part owns them;
-## - a definition names a part by its key ([constant FormatPart.PARTS]; a gate's own fixtures by [method FormatPart.use_for_test]),
+## - a definition names a part by its key ([constant FormatPart.PARTS]; a test's own fixtures by [method FormatPart.use_for_test]),
 ##   and a part is found by its script ([method Format.part]);
 ## - controls, each reported and left out, never a silent default: a setting no row of its part has, a key no part has, a key
 ##   whose script is no part, a part named by its path instead of its key, and a file that is no definition;

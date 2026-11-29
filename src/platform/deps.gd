@@ -901,7 +901,7 @@ static func describe_host() -> String:
 		OS.get_name(), OS.get_distribution_name(), Engine.get_architecture_name(),
 		String(v.get("string", "?")),
 		String(ProjectSettings.get_setting("rendering/renderer/rendering_method", "?"))]
-	# No rendering device under `--headless` (the dummy driver), so this is absent in every gate and
+	# No rendering device under `--headless` (the dummy driver), so this is absent in every test and
 	# present in every real run.
 	if RenderingServer.get_rendering_device() != null:
 		line += " · " + RenderingServer.get_video_adapter_name()
@@ -1109,7 +1109,7 @@ static func platform() -> String:
 	return _platform()
 
 
-## A gate's way to ask the questions above as another platform would ("android"). Never set in the app.
+## A test's way to ask the questions above as another platform would ("android"). Never set in the app.
 static var platform_override := ""
 
 

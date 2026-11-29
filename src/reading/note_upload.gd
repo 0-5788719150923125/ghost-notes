@@ -126,7 +126,7 @@ static func folder_of(note: String) -> String:
 
 ## A moved note takes what its steps made with it, as [method LetterSketches.carry] does its sketches: the
 ## folder of the note at [param from] renamed to the one at [param to]'s, never over one already there, and the
-## author's only where the caller [param may] write them (a gate's own root always). "" once moved or with
+## author's only where the caller [param may] write them (a test's own root always). "" once moved or with
 ## nothing to move, else why not.
 static func carry(from: String, to: String, may: bool) -> String:
 	var was := folder_of(from)

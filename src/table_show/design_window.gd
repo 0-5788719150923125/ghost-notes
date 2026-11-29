@@ -162,7 +162,7 @@ func apply() -> String:
 	return err
 
 
-## The design as it stands in the rows (for a gate).
+## The design as it stands in the rows (for a test).
 func design() -> Dictionary:
 	_gather()
 	return _doc.duplicate(true)

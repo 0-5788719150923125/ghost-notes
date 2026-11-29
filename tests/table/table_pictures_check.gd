@@ -5,7 +5,7 @@ extends SceneTree
 ##
 ## - a picture asked for while the table plays (in the tree, a worker's to build) is read on a worker: none at first, then it lands - a
 ##   texture, its foil key and its small linear copy - and the table is told to look again; asked again, it is the same texture and no
-##   read (control: where a render or a gate waits for nothing, it is read at once);
+##   read (control: where a render or a test waits for nothing, it is read at once);
 ## - the episode's files are watched ([FileWatch]): one of them changed tells the table to look again (control: a file it does not
 ##   read, changed, does not).
 ##
@@ -54,7 +54,7 @@ func _run() -> void:
 	var back := dir.path_join("back.png")
 	_painted(back, 0.6)
 	var now: Texture2D = tf._picture(back)
-	_ok(now != null and tf._loading.is_empty(), "the control: where a gate waits for nothing, it is read at once")
+	_ok(now != null and tf._loading.is_empty(), "the control: where a test waits for nothing, it is read at once")
 	# watched: a file the table reads, changed, tells it to look again; one it does not read, not
 	tf._watch_files(dir)
 	FileWatch.look()

@@ -1,7 +1,7 @@
 extends Node
 
 ## note_names_check - a note's file is named after its title, and stays so ([method NoteStore.retitle]), on a notes
-## folder of the gate's own (`NoteStore.root`).
+## folder of the test's own (`NoteStore.root`).
 ##
 ##   tests/run_boot_probe.sh tests/notes/note_names_check.gd 120
 ##

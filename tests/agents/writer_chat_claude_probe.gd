@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Not a gate: it spends a little of the author's quota (two short turns of the smallest model). It checks that the installed
+## Not a test: it spends a little of the author's quota (two short turns of the smallest model). It checks that the installed
 ## Claude Code CLI, run exactly as a Refine… conversation runs it ([WriterChat], [TextGen.Claude]), keeps its session: the first
 ## turn starts one under its id and edits the text through ghost's tools ([TextTools]); the second resumes it, is told only
 ## what changed, and reads the first turn back from the prompt cache.

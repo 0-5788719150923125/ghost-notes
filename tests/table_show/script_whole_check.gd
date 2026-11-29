@@ -92,7 +92,7 @@ func _initialize() -> void:
 		and not DirAccess.dir_exists_absolute(ep.dir.path_join(TableProducer.PAINT_NEXT)), "the new maps stand, the last kept one back, the one before that gone")
 	# One layer laid again (TableProducer.lay_layer): refused where there is no such layer; the control a start without one lays the whole
 	_ok(not prod.lay_layer(1).is_empty() and prod.skin_layer == -1, "a layer the episode has not got is not laid again")
-	# (the agents' queue read-only here, as a gate's must be: the start lands nothing and starts no agent - bedrock_check's seam)
+	# (the agents' queue read-only here, as a test's must be: the start lands nothing and starts no agent - bedrock_unit's seam)
 	AgentJobs.allow_for_tool(false)
 	prod.skin_layer = 3
 	prod.start(["say:1"], true)

@@ -14,7 +14,7 @@ class_name TextRefine
 ## The kind of job the writer picked last is kept for between sessions ([method AgentPick.last_for]), so a new conversation starts
 ## where the last one left off.
 const PICKED := "refine_text"
-## Where the conversations of a text kept in no note are: a gate's own folder, never the author's.
+## Where the conversations of a text kept in no note are: a test's own folder, never the author's.
 static var root := "user://refine"
 
 const COL_YOU := Color(0.62, 0.72, 0.88)

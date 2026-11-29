@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. Drives the table over an episode on disk with a synthetic voice - every spoken word at a steady pace, and the rest
+## Not a test. Drives the table over an episode on disk with a synthetic voice - every spoken word at a steady pace, and the rest
 ## each action asks the voice for - and writes PNGs to look at.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table/table_look_probe.gd 300 \

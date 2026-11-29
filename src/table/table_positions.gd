@@ -190,7 +190,7 @@ static func box_plots(inner: AABB, size: Vector2) -> Vector2i:
 ## rim). As many piles as fit side by side ([method box_plots]); the floor left over is shared out
 ## unevenly, each row of piles its own way. Every pile has its own height, stands somewhere in its plot,
 ## leans as it rises, and its cards lie a hair off one another, now and then one askew. No card leaves
-## its pile's plot. [param mess]: 0 is the squared grid (a gate's control), [constant PILES_NEAT] a
+## its pile's plot. [param mess]: 0 is the squared grid (a test's control), [constant PILES_NEAT] a
 ## collection kept in piles, 1 cards left as they fell.
 ## `[{rect: Rect2 (x, z), cards: [Transform3D], bottom to top}]`.
 static func box_piles(inner: AABB, size: Vector2, count: int, pitch: float, mess: float,

@@ -9,7 +9,7 @@ extends SceneTree
 ## moves nothing is a dead control on the panel.
 ##
 ## The face comes from a synthetic track written here, so no mediapipe, venv or clip is needed (same trick
-## as face_track_check).
+## as face_track_unit).
 
 const W := 288
 const H := 512
@@ -305,7 +305,7 @@ func _make_frame() -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-## A one-sample track holding a plausible face, in the format face_track.py produces (see face_track_check
+## A one-sample track holding a plausible face, in the format face_track.py produces (see face_track_unit
 ## for the layout).
 func _write_track() -> String:
 	var dir := ProjectSettings.globalize_path("user://face_tracks")

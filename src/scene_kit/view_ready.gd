@@ -5,7 +5,7 @@ class_name ViewReady
 ## part of the frame: once one is bound or bound again, the show holds ([method ShowFeed.wait_for]) until it has drawn, so a render
 ## never records the surface blank. A scene binds its views and says so ([method bound]); it lets go with the session ([method let_go]).
 ##
-## Gate: tests/studio/studio_live_check.gd.
+## Test: tests/studio/studio_live_check.gd.
 
 ## How many frames a bound view is drawn before the show goes on: a view another view samples (a picture mirrored with marks over
 ## it) takes a pass of its own. Counted as the main loop begins each frame, after the one before was drawn - so it holds alike under

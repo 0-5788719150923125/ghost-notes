@@ -24,7 +24,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOST = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, "host.py")
 
-# the host, with a backend that makes an empty take - the text "wait" only once the gate is open
+# the host, with a backend that makes an empty take - the text "wait" only once the test is open
 DRIVER = r"""
 import importlib.util, os, sys, time
 sys.path.insert(0, sys.argv[1])
@@ -98,7 +98,7 @@ def run(cancel: bool) -> tuple:
             time.sleep(0.01)
         if cancel:
             send({"id": 9, "op": "cancel", "ids": [1, 2, 3]})
-            # what the cancel says comes before the gate opens: it was acted on while 1 was being made
+            # what the cancel says comes before the test opens: it was acted on while 1 was being made
             for _ in range(3):
                 got.append(json.loads(lines.get(timeout=10)))
         ask(5)

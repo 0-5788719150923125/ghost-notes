@@ -190,7 +190,7 @@ var _light := DeskLight.new()
 ## preset is the desk's mood ([method DeskLook.picks_of]).
 var environment := Surroundings.sanitize({})
 ## What the Environment dresses round the desk is its definition's [EnvironmentPart] (its exposure, the lamp's and candles' shares,
-## shafts of light, fog and what drifts in the air): its shafts and air as a gate reads them.
+## shafts of light, fog and what drifts in the air): its shafts and air as a test reads them.
 var _rays: Node3D:
 	get: return _env_rig().rays if _env_rig() != null else null
 var _air: Effects.Air:
@@ -538,7 +538,7 @@ func _end_fade() -> float:
 
 ## The voice's words so far (the overlay's growing `words`), matched, and the plan made again when more came. More of the
 ## same reading keeps what the page shows ([method _hold_past]) - taken before the new times are, since they move where a
-## dictation's unheard words were guessed; a new one (fewer words) starts clean. Public for a gate, which hands it words
+## dictation's unheard words were guessed; a new one (fewer words) starts clean. Public for a test, which hands it words
 ## as a live reading would.
 func take_words(words: Array) -> void:
 	var grown := words.size() != _built_n
@@ -602,7 +602,7 @@ func _ensure_doc() -> void:
 
 ## Load a lesson: [param source] (the lesson's text, the pen's marks in it) and [param desk] (`{ink, seed}` - the typeset
 ## items and the hand's seed); for a reading started mid-way, its first words [param start] (normalized), [param near] the
-## index they are about. Public for a gate, which hands it one by hand.
+## index they are about. Public for a test, which hands it one by hand.
 func load_lesson(source: String, desk: Dictionary, start := PackedStringArray(), near := -1) -> void:
 	_seed = int(desk.get("seed", _seed))
 	look = DeskLook.of(_seed, DeskLook.picks_of({}, environment))

@@ -23,7 +23,7 @@ class_name FrontMatter
 ##      byte-identical and every foreign frontmatter line unchanged; a mismatch aborts with an error.
 ##   4. Atomic: the new text goes to a sibling temp file, is read back, then renamed over the original.
 ##
-## Nothing here touches the scene tree, so [code]tests/notes/doc_source_check.gd[/code] holds all of it headless.
+## Nothing here touches the scene tree, so [code]tests/notes/doc_source_unit.gd[/code] holds all of it headless.
 
 const MiniYaml_ := preload("res://src/data/yaml.gd")
 
@@ -101,7 +101,7 @@ static func read_block(raw: String, key := KEY) -> Dictionary:
 
 
 ## The document with [param value] stored under [param key], and nothing else different. Pure (text in, text
-## out), so the gate can check the guarantee on documents never on a disk; [method write_block] touches files.
+## out), so the test can check the guarantee on documents never on a disk; [method write_block] touches files.
 ##
 ## Three cases in order: our key is there and its block is replaced in place; the document has frontmatter
 ## without our key and the block is appended; the document has no frontmatter and a fresh one is opened above
@@ -290,7 +290,7 @@ static func _commit(path: String, after: String) -> String:
 	return Files.write_text(path, after, true)
 
 
-## Rule 3, on its own so the gate can call it: what [param after] destroys, if anything. The body must be
+## Rule 3, on its own so the test can call it: what [param after] destroys, if anything. The body must be
 ## identical byte for byte and every frontmatter line outside our key's span must survive in order; otherwise
 ## the reason is returned, and is what the panel shows instead of writing.
 static func _verify(before: String, after: String, key: String) -> String:

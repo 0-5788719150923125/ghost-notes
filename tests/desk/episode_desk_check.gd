@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Does a table episode play at the desk ([EpisodeDesk]; next/desk.md) - its acts' writes and points the desk's actions, each
 ## at its act's word, laid on the pad - without a voice, an agent or a renderer? The episode is made here, in a folder of the
-## gate's own: its acts, TeX's layout of them (the ink gate's fixture records, given the writes' ids) and a script with the
+## test's own: its acts, TeX's layout of them (the ink test's fixture records, given the writes' ids) and a script with the
 ## reader's act marks. Each item names its control, which must fail the assertion.
 ##
 ## - The lesson ([method EpisodeDesk.lesson_of]): a formula, words in a hand, a point and a strike, in their beats' order; each
@@ -40,7 +40,7 @@ extends SceneTree
 ## - THE PEN IS NEVER BEHIND THE VOICE: a drawing's labels are matched to the words naming them ([method PenPace.align]); one
 ##   too dense for its words is given a rest at the sentence end before it would fall behind, and played with it the pen is
 ##   never more than [constant PenPace.LAG_OK] behind (control: played without it, it is). How a pen is matched, paced and
-##   rested with no desk: tests/desk/pen_pace_check.gd.
+##   rested with no desk: tests/desk/pen_pace_unit.gd.
 ## - Dressed by the Desk's rows ([EpisodeDeskRows]; the document's `format`): a number of their own is the desk's and its light the
 ##   one chosen, the hand still the episode's; chosen while it plays, the desk is dressed again and the episode not loaded
 ##   again. Control: rows with no number are the episode's own desk.
@@ -620,7 +620,7 @@ func _live() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))
 
 
-## The episode's acts and ink, written to the gate's folder.
+## The episode's acts and ink, written to the test's folder.
 func _put(acts: Dictionary, ink: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	for pair in [["acts.json", acts], ["ink.json", ink]]:
@@ -636,7 +636,7 @@ func _cues(parsed: Dictionary) -> Dictionary:
 	return cue
 
 
-## A desk playing [param script] from the gate's folder, its words handed at [param word] seconds each, [param pause] more
+## A desk playing [param script] from the test's folder, its words handed at [param word] seconds each, [param pause] more
 ## after a sentence and the script's silences where they are.
 func _playing(m: EpisodeDesk, script: String, word: float, pause := 0.0) -> Array:
 	var feed := ShowFeed.new()

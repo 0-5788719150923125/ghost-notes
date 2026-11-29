@@ -16,7 +16,7 @@ class_name HandActs
 ## ([method Gesture.held_of]). All of it in the motion its sound is made from. The listener is a head at the capsule, turned as the viewer
 ## is (x to the viewer's right, y up, z toward the viewer).
 ##
-## Gate: tests/studio/studio_script_check.gd.
+## Test: tests/studio/studio_script_check.gd.
 
 ## What an act does. `things` what it can be done to (the first its own), `tool` what does it (contact.py's materials),
 ## `secs` how long it takes when its mark gives none.

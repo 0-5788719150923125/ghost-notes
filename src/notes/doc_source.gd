@@ -136,8 +136,8 @@ var _conflict := false           # the file moved under an unsaved edit; the aut
 var _body_fault := ""            # why the text's last write was refused, "" once one lands
 var _waiting := false            # a change made here is not in the file yet (the poll's finding)
 var _written_clock := ""         # when the last write landed, as the wall clock says it
-## Lets a gate that tests the autosave run it in a probe. Separate from [method Settings.allow_writes_for_test],
-## which would also let the gate write the author's real config.
+## Lets a test that tests the autosave run it in a probe. Separate from [method Settings.allow_writes_for_test],
+## which would also let the test write the author's real config.
 var _autosave_for_test := false
 
 
@@ -509,7 +509,7 @@ func _poll_body(now: int) -> void:
 		_write_body(false)
 
 
-## See [member _autosave_for_test]. Nothing but a gate may call this.
+## See [member _autosave_for_test]. Nothing but a test may call this.
 func allow_autosave_for_test() -> void:
 	_autosave_for_test = true
 

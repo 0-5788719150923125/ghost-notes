@@ -636,7 +636,7 @@ func _track_pen(delta: float) -> void:
 	if delta > 0.0:
 		_cam_vel = (_cam - was) / delta
 	# The camera is not written into `view`: `view.zoom` and `view.offset` are only re-set by the
-	# assigned shot, so a shotless scene (the catalog smoke gate) would multiply its zoom by _zoom_in
+	# assigned shot, so a shotless scene (the catalog smoke test) would multiply its zoom by _zoom_in
 	# every frame. The framing is applied as its own transform at draw time, which is idempotent.
 
 

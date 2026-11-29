@@ -101,6 +101,7 @@ extends SceneTree
 ##   (control: the line that did).
 ##
 ##   godot --headless --path . --script tests/desk/letter_check.gd
+## Tier: scenario - letters written on desk after desk; run by `scripts/check.sh --scenario`, or by `--for` when its own folder changed.
 
 const WorkClock := preload("res://tests/work_clock.gd")
 ## A desk number and the SHA-256 of the name its dog tag is to draw ([constant DeskLook.TAG_NAME_SALT]) - the name itself
@@ -110,7 +111,7 @@ const WorkClock := preload("res://tests/work_clock.gd")
 const TAG_THROUGH := 0.42
 const TAG_LONG := Vector2(76.0, 89.0)
 const NAMED_DESK := 4230
-## The gate's own library, for a sticky note playing the cards.
+## The test's own library, for a sticky note playing the cards.
 const CARD_LIBRARY := "user://letter_check_library"
 const DESK_NAME := "d37f78ec86d14bfbc56637bf37e355cd34a98613a6e520dec285a6644163c9dc"
 ## Text written on the index cards.
@@ -901,7 +902,7 @@ func _clock() -> void:
 	_check(e > s and full and closest < 0.002, "a tap turns the pen over and brings its top down on its spot (%.1f mm)" % (closest * 1000.0))
 	m._now = s - 0.1
 	_check(m._tap_pose(Transform3D.IDENTITY).is_empty(), "and before it the pen is the desk's own")
-	# the page is drawn through a tap and a point (every frame asked the tap for its ink by an `id`; this gate counts script
+	# the page is drawn through a tap and a point (every frame asked the tap for its ink by an `id`; this test counts script
 	# errors)
 	var page_ok := true
 	for when in [s + 0.5, float(m._plan[ti]["end"]) + 0.5]:
@@ -1851,7 +1852,7 @@ func _dog_tag() -> void:
 		% [tried, ctl_filled])
 
 
-## Takes the gate's own library away.
+## Takes the test's own library away.
 func _clean_library(path := ProjectSettings.globalize_path(CARD_LIBRARY)) -> void:
 	if not DirAccess.dir_exists_absolute(path):
 		return
@@ -1898,7 +1899,7 @@ func _fills(poly: PackedVector2Array, tris: Array, notch: Vector2, nr: float, fl
 func _card_writing() -> void:
 	print("-- words on the index cards")
 	var things := ["pencil", "cards", "taper", "pillar", "tealights", "dog_tag"]
-	# a sticky note kept in a library of the gate's own plays the cards on every third desk: the words laid out on the card it is
+	# a sticky note kept in a library of the test's own plays the cards on every third desk: the words laid out on the card it is
 	var was_library := Library.root
 	Library.root = CARD_LIBRARY
 	ThingLibrary.keep({"name": "sticky note", "parts": [{"shape": "box", "material": "card", "size": [7.6, 0.9, 7.6], "round": 0.03}]},

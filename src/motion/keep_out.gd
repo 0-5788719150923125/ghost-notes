@@ -11,7 +11,7 @@ class_name KeepOut
 ## take are here ([method box_point], [method box_ball], [method segment_ball], [method box_box]). A need that keeps one way (a push
 ## out in front) is never less than asked; one that turns (out of a ball) is worked out again until nothing is left ([constant PASSES]).
 ##
-## Pure: samples in, a push a sample out. Gate: tests/motion/keep_out_check.gd.
+## Pure: samples in, a push a sample out. Gate: tests/motion/keep_out_unit.gd.
 
 ## How many times what is still needed is worked out again and added.
 const PASSES := 3

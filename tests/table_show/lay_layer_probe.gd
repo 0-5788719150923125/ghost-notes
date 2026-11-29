@@ -8,7 +8,7 @@ extends Node
 ##   tests/run_boot_probe.sh tests/table_show/lay_layer_probe.gd 3600 --dir=$HOME/scratch_ghost/lay_layer/<show>/<seed> --layer=13
 ##
 ## Says: how long the host took, every other layer's elements in `paint/elements.json` and the design (`skin.json`) as they were,
-## the layer's own elements new, and the maps that stood kept one back (`versions/_paint_prev/`). A probe: it looks, it gates nothing.
+## the layer's own elements new, and the maps that stood kept one back (`versions/_paint_prev/`). A probe: it looks, it tests nothing.
 
 var _producer: TableProducer
 var _ep: TableEpisode

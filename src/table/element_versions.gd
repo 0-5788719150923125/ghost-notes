@@ -8,10 +8,10 @@ class_name ElementVersions
 ## since is none of them), and making one the element again is the section's ([EnvironmentSection]).
 ##
 ## Read once and held ([method entry]); written whole by rename. The author's folders are written only from a session that may write
-## the author's things; a gate's own folder ([member root_aside]) from any.
+## the author's things; a test's own folder ([member root_aside]) from any.
 
 const FILE := "versions.json"
-## A gate's own folder: what is kept under it is written whatever the session.
+## A test's own folder: what is kept under it is written whatever the session.
 static var root_aside := ""
 static var _held := {}            # folder -> its entry, read once
 

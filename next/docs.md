@@ -13,7 +13,7 @@ table and props pages are data (`scripts/autodoc/pages.json`); every header open
 - Guides for people, one per card or workflow (the Props card and the Dex, the Environment card, Refine, a table show, export and
   upload): the card's rows and its script's `Use:`.
 - Primitives for agents, one per part or engine (Format and its parts, `SetPart`, `Work`, `PropRig`, `EnvironmentRig`, `Files`,
-  `LiveDocument`, the stack): its `Use:`, `Why:`, `Traps:` and `Gate:`.
+  `LiveDocument`, the stack): its `Use:`, `Why:`, `Traps:` and `Test:`.
 - Every header to its full shape, folder by folder, the check holding each folder as it lands.
 - Coverage: every `Components` row, `FormatPart.PARTS` row, card and `Format.REGISTRY` entry on a page, or `docs.py --check` fails;
   every next/ note a Status and a Next.
@@ -29,7 +29,7 @@ table and props pages are data (`scripts/autodoc/pages.json`); every header open
   ## Use: how a caller or an author uses it.
   ## Why: the decision behind it, and what it rules out.
   ## Traps: what still bites.
-  ## Gate: tests/x/y_check.gd
+  ## Test: tests/x/y_check.gd
   ```
 
   The summary line required, only these labels taken, at most 15 lines; capitals only for a one-line rule the part holds; present

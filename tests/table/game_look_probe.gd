@@ -1,6 +1,6 @@
 extends Node
 
-## NOT a gate. A game on the table, photographed ([TableGame], next/tabletop.md): a small session made through the same ledger the tools
+## NOT a test. A game on the table, photographed ([TableGame], next/tabletop.md): a small session made through the same ledger the tools
 ## use, played with a synthetic voice, a frame at each moment asked or one on every event. Unpainted: a map is plain paper under its grid
 ## and a figure its owner's color, for judging where things are, how they read and how the dice go.
 ##

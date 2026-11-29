@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. A script of several voices, made and mixed as an export mixes it (next/tabletop.md): real voices from the real host, one [ReadingJoin], one [VoiceFX], each voice where it sits. For hearing overlaps and measuring them.
+## Not a test. A script of several voices, made and mixed as an export mixes it (next/tabletop.md): real voices from the real host, one [ReadingJoin], one [VoiceFX], each voice where it sits. For hearing overlaps and measuring them.
 ##
 ##   tests/run_boot_probe.sh tests/reading/game_take_probe.gd 1200 --script <say file or files, comma separated> --note <the note's file> --out <file.wav> [--turn 0.2]
 

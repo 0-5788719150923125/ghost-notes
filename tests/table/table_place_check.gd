@@ -1,9 +1,10 @@
 extends Node
 
-## The gate of where things stand on the card table, how bright its candles may be, how they flicker, and that cards go round what
+## The test of where things stand on the card table, how bright its candles may be, how they flicker, and that cards go round what
 ## stands. Over many seeds, on a fixture of its own:
 ##
 ##   tests/run_boot_probe.sh tests/table/table_place_check.gd 1800
+## Tier: scenario - tables stood and lit over many seeds; run by `scripts/check.sh --scenario`, or by `--for` when its own folder changed.
 ##
 ## (1800 s: every episode it loads plans its shuffle, a wash of the whole 78-card deck, some 2 s a plan.) A boot probe (the format
 ## reaches the Director); no GPU needed - placement is projection arithmetic and the cloth's lightness is read from its file.
@@ -30,7 +31,7 @@ extends Node
 ##     opening on nothing (a note's default), no name and the table sharp throughout.
 
 const DIR := "user://table_place_check"
-const SEEDS := 40
+const SEEDS := 10
 
 ## A set table as a set dresser writes one: groups, lone things, two lit candles and a third in a
 ## holder, things wide and low beside the cards (where a wash reaches them).

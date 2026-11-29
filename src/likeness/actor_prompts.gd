@@ -4,7 +4,7 @@ class_name ActorPrompts
 ## ActorPrompts - what the Likeness's agents are told, and what is made of their answers
 ## (next/likeness.md). The words are in `rules/likeness/` ([Rules]); this fills them in
 ## and reads the answers - each answer checked before anything is kept, a malformed one sent back
-## ([ActorBuilder]). Pure, so a gate reads every prompt whole and lands made-up answers.
+## ([ActorBuilder]). Pure, so a test reads every prompt whole and lands made-up answers.
 ##
 ##   audit     a set's contact sheets -> their look, shots of another look, unusable shots
 ##   rest      a set's stills on one sheet -> the ones that show them at ease, most at ease first

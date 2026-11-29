@@ -10,7 +10,7 @@ edited and a person renamed. The author has tried none of it yet.
 - Every bound held by docs.py, not only an act's length.
 - Say what is dropped or stale: `Motions.sanitize_law` drops a paint track's `manner: line` without a note, and an
   episode's table does not say when the brief has gained a fixed thing since.
-- `table_place_check` and the GPU gate `table_thread_check` failed on the committed tree when last checked.
+- `table_place_check` and the GPU test `table_thread_check` failed on the committed tree when last checked.
 
 ## Decided
 The author's to overrule: a lock protects its own step; Generate remakes stale steps unless kept; episode sources

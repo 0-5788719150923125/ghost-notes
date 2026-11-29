@@ -155,7 +155,7 @@ func editing() -> bool:
 
 
 ## How much of the frame's bottom edge the transport takes while it shows: from the edge up past the
-## rail's click zone, with [constant CLEARANCE] to spare. Static so a gate can read it.
+## rail's click zone, with [constant CLEARANCE] to spare. Static so a test can read it.
 static func room() -> float:
 	return PAD + HIT + CLEARANCE
 

@@ -5,7 +5,7 @@ extends SceneTree
 ##       --frame /abs/frame.png --track /abs/track.bin --time 10.0 --out /abs/out.png
 ## Needs a real renderer (the paint field is a ping-pong SubViewport pair).
 ##
-## Not a gate: it asserts nothing and always exits 0. Run it and open the PNG. It also prints the model it
+## Not a test: it asserts nothing and always exits 0. Run it and open the PNG. It also prints the model it
 ## resolved (eye centers, measured radii, the derived drip source and width), the numbers the geometry is
 ## built from.
 ##

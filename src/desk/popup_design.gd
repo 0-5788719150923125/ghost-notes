@@ -35,7 +35,7 @@ static func path_of(note: String) -> String:
 
 
 ## Note [param note]'s own folder ([method NoteUpload.folder_of], reached by path: what it compiles with reads the show,
-## which a bare gate has none of).
+## which a bare test has none of).
 static func folder_of(note: String) -> String:
 	if note.is_empty():
 		return ""
@@ -55,7 +55,7 @@ static func load_of(note: String) -> Dictionary:
 static func save(note: String, design: Dictionary) -> String:
 	var tree := Engine.get_main_loop() as SceneTree
 	var st: Node = tree.root.get_node_or_null("Settings") if tree != null else null
-	# Settings by name, so this loads in a bare gate where no autoload is; with none, nothing may be written
+	# Settings by name, so this loads in a bare test where no autoload is; with none, nothing may be written
 	if st == null or bool(st.call("is_read_only")):
 		return "this process may not write the author's things"
 	var p := path_of(note)

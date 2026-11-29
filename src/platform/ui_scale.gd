@@ -99,7 +99,7 @@ static func most(px: Vector2) -> float:
 
 
 ## The settings the zoom is kept in ([Settings]), asked by path: named as a class, the autoload would be compiled into every
-## script that sizes a window, and a gate with none could not load them. Null where there are none.
+## script that sizes a window, and a test with none could not load them. Null where there are none.
 static func _settings() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	return tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null

@@ -2,7 +2,7 @@ extends Node
 
 ## perf_probe - where a live frame's time goes, measured, per scene and per format.
 ##
-## Not a gate. It drives a real session the way the Director does (one update + one view.commit per frame
+## Not a test. It drives a real session the way the Director does (one update + one view.commit per frame
 ## on the focal scene, format.advance after it) and splits each frame's wall time into the sim
 ## (update/commit/advance, GDScript on the main thread) and the rest (every _draw callback, the
 ## RenderingServer submit, the present, every other node's _process). It also reads the engine's counters

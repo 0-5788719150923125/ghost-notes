@@ -12,7 +12,7 @@ class_name TablePreview
 ## in for the episode's table. Where a thing stands, what is made smaller or left off for want of room, which light leads: the
 ## answers are the show's own code's. So is the opening ([method opening]): the show's name over the same table, thrown out of
 ## focus. The format is loaded by its class name when a table is stood, and only where ghost's autoloads run (it reads the
-## Director): naming it here would stop the gates that build prompts from compiling, and a command-line process cannot stand a
+## Director): naming it here would stop the tests that build prompts from compiling, and a command-line process cannot stand a
 ## table anyway ([method can_set]).
 ##
 ## Rendered in this process, off screen: a SubViewport per stage, drawn only while a picture is being taken, then stopped. A

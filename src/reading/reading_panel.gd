@@ -44,7 +44,7 @@ var _kept: NoteKept = null
 const Macros := preload("res://src/data/macros.gd")
 
 const TAKE_DIR := "user://generative"
-## Where an export's take is written, [constant TAKE_DIR] (a gate's seam: a test writes nothing of the author's).
+## Where an export's take is written, [constant TAKE_DIR] (a test's seam: a test writes nothing of the author's).
 var take_dir := TAKE_DIR
 
 # Persisted through [Settings], which owns the one file the whole app shares.
@@ -142,7 +142,7 @@ var reopening := false
 static var _walk_carried := ""
 
 ## The components the note has ([method Components.attached_of]), read as the panel is built: the cards it shows
-## and what "+" offers follow them. [] when started without a note (the command line, a gate), which is every
+## and what "+" offers follow them. [] when started without a note (the command line, a test), which is every
 ## card the workspace has.
 var _attached: Array = []
 var _blocks := {}             # the note's blocks, as it opened

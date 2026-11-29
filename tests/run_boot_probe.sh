@@ -93,7 +93,7 @@ if [[ "${GHOST_PROBE_GPU:-0}" != "0" ]]; then
     # A display of its own. `xvfb-run -a` looks for a free display number and starts its server a
     # moment LATER, so two started in the same instant both take :99: they share one server, and the
     # first to finish kills it under the other ("X connection to :99 broken" - seen with two
-    # GPU gates started together by `check.sh --gpu --jobs`). `-d` has the server choose its own
+    # GPU tests started together by `check.sh --gpu --jobs`). `-d` has the server choose its own
     # number, which cannot collide; an xvfb-run too old to have it starts looking from a number of
     # this process's own.
     if xvfb-run --help 2>&1 | grep -q -- '--auto-display'; then

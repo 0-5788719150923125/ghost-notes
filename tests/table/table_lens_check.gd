@@ -110,7 +110,7 @@ func _run() -> void:
 func _without_test(code: String) -> Shader:
 	var a := code.find(TEST_FROM)
 	var b := code.find(TEST_TO, a)
-	assert(a >= 0 and b > a, "the lens shader's depth test is where this gate cuts it")
+	assert(a >= 0 and b > a, "the lens shader's depth test is where this test cuts it")
 	var s := Shader.new()
 	s.code = code.substr(0, a) + code.substr(b + TEST_TO.length())
 	return s

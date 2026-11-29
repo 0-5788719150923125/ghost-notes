@@ -79,7 +79,7 @@ static func set_gpu(on: bool) -> void:
 	_move_hosts()
 
 
-## The settings' owner, found by its node rather than named: this compiles where no autoload is up (a gate's first lines).
+## The settings' owner, found by its node rather than named: this compiles where no autoload is up (a test's first lines).
 static func _settings() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	return tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null

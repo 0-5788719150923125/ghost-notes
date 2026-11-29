@@ -12,12 +12,12 @@ class_name NoteStore
 
 ## The default folder.
 const DEFAULT := "user://notes"
-## Where notes are made and listed from: [constant DEFAULT], or a gate's own folder.
+## Where notes are made and listed from: [constant DEFAULT], or a test's own folder.
 static var root := DEFAULT
 ## [Settings] section: `sources`, the folders and files the user added.
 const SECTION := "notes"
 const EXTS := ["md", "markdown"]
-## How a deleted note is thrown away, when set: a gate's seam, so a check never fills the author's
+## How a deleted note is thrown away, when set: a test's seam, so a check never fills the author's
 ## trash. Unset, a note goes to the system's trash ([method trash]).
 static var discard: Callable = Callable()
 
@@ -150,7 +150,7 @@ const PLAIN := [
 
 
 ## A new note in the default folder: its `title:`, [param body] and nothing attached - or [param blocks], for one made
-## with components already on it (a recording, a gate). Returns its path, or "" with the reason pushed as a warning.
+## with components already on it (a recording, a test). Returns its path, or "" with the reason pushed as a warning.
 static func create(title := "", body := "", blocks := {}) -> String:
 	var name := title.strip_edges()
 	if name.is_empty():

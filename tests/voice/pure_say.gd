@@ -47,7 +47,7 @@ const SHAPE_HI := 12000.0
 # What a healthy result looks like. These are ACCEPTANCE numbers from the
 # phonetics literature, not tuning knobs - they do not move to make a run pass.
 #
-# THREE gates, because no single number can diagnose a fricative:
+# THREE tests, because no single number can diagnose a fricative:
 #   CONTRAST is only diagnostic where the phoneme's band lies ABOVE the vowel's
 #     formant range. /s/ (5.0-7.8 kHz), /f/ (3.4-10.1) and /th/ (4.4-10.7) sit
 #     above F3, so a buried one shows up immediately. /sh/ (2.2-3.9 kHz) sits
@@ -91,7 +91,7 @@ func _init() -> void:
 			rung.name, rung.lvl, peak, 20.0 * log(maxf(rms, 1e-9)) / log(10.0)])
 		var rep := _report_contrast(pcm, res.phones)
 		var corr := _report_distinctness(pcm, res.phones)
-		# only the shipped seat is a gate; the other rungs are for the ear
+		# only the shipped seat is a test; the other rungs are for the ear
 		if rung.name == "seated":
 			for row in rep:
 				if float(row.band_lo) >= CONTRAST_FLOOR_HZ and float(row.contrast) < WANT_CONTRAST_DB:
@@ -195,7 +195,7 @@ func _report_distinctness(pcm: PackedFloat32Array, phones: Array) -> float:
 			var pair := "%s/%s" % [keys[a], keys[b]]
 			var c := _corr(shapes[keys[a]], shapes[keys[b]])
 			line += "  %s %.3f%s" % [pair, c, "*" if _lenient(pair) else ""]
-			# /f/ and /th/ are exempt from the collapse gate: they are the one
+			# /f/ and /th/ are exempt from the collapse test: they are the one
 			# genuinely confusable pair in English frication (Jongman et al.
 			# classify them near chance from the noise alone), and their real
 			# cue is the F2 locus on the neighboring vowel - 900 Hz vs 1400 Hz

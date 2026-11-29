@@ -5,7 +5,7 @@ extends Node
 ##   tests/run_boot_probe.sh tests/show/show_timeline_probe.gd 300 \
 ##       --audio <take.wav> --bake <cache.spec> --at 193.6,258.2
 ##
-## Not a gate. It replays the schedule of a render that takes hours, so a freeze reported at two moments
+## Not a test. It replays the schedule of a render that takes hours, so a freeze reported at two moments
 ## can be located without rendering again.
 ##
 ## The show is a pure function: the session seed is `hash(fingerprint(audio) : SEED_SALT)` with a constant

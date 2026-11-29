@@ -27,8 +27,8 @@ var _dirty_since := 0
 ## True in a process that must never write: an export render and the offline analyzer boot the whole app
 ## against this same file (see exporter.gd).
 var _read_only := false
-## A folder scripts/check.sh names for a gate's run: each process lists in `<folder>/<pid>` every key it reads,
-## once, so the gate cache keeps a pass on those values rather than on the whole of ghost.cfg.
+## A folder scripts/check.sh names for a test's run: each process lists in `<folder>/<pid>` every key it reads,
+## once, so the test cache keeps a pass on those values rather than on the whole of ghost.cfg.
 var _reads_dir := OS.get_environment("GHOST_SETTINGS_READS")
 var _reads_log: FileAccess = null
 var _reads_seen := {}
@@ -45,7 +45,7 @@ func _ready() -> void:
 			or args.has("--showcase") or args.has("--export-smoke"):
 		why = "a render"
 	# A test probe must not edit the user's settings: run_boot_probe.sh boots the real app at a scene under tests/,
-	# so a gate that pokes a setter, or reads a default and hands it back, would persist it.
+	# so a test that pokes a setter, or reads a default and hands it back, would persist it.
 	elif is_probe_launch(OS.get_cmdline_args()):
 		why = "a test"
 	# ...and the bricks' record ([AssemblyBake]), a second ghost with nothing to say to anyone's settings
@@ -77,7 +77,7 @@ func is_read_only() -> bool:
 	return _read_only
 
 
-## Let a gate that is testing persistence write after all. Nothing else may call this.
+## Let a test that is testing persistence write after all. Nothing else may call this.
 func allow_writes_for_test() -> void:
 	_read_only = false
 

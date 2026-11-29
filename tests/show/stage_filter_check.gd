@@ -11,7 +11,7 @@ extends SceneTree
 ##
 ##   The uniform contract: `set_shader_parameter` on a name the shader does not declare is a silent no-op,
 ##   so a registry entry and uniform that disagree ship as a checkbox that moves, saves and does nothing.
-##   The gate reads the shader source and holds the registry to it.
+##   The test reads the shader source and holds the registry to it.
 ##
 ##   Off is off: the default show runs the code it always ran, with no material on the stage view and a
 ##   readback bit-identical to the unfiltered picture (a shader that multiplies by zero would pass a

@@ -312,7 +312,7 @@ func _rows_in(body: Control) -> int:
 	return n
 
 
-## Two episodes on disk, under a root of the gate's own, with titles as long as a writer makes them, and
+## Two episodes on disk, under a root of the test's own, with titles as long as a writer makes them, and
 ## the Cards panel pointed at them - its episode list and its rows then hold them.
 func _cards_episodes() -> void:
 	TableEpisode.root = "user://panel_fit_check_cards"

@@ -856,7 +856,7 @@ func mix(voice: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
-## The soundscape alone, [param n] samples of it (for a probe, and a gate).
+## The soundscape alone, [param n] samples of it (for a probe, and a test).
 func render(n: int) -> PackedVector2Array:
 	var silent := PackedVector2Array()
 	silent.resize(n)

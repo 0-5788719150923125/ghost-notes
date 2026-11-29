@@ -59,7 +59,7 @@ const AHEAD := 20.0
 const BEHIND := 4.0
 const BATCH := 4
 
-## Where the sounds are kept: moved aside under test, so a gate never writes the author's.
+## Where the sounds are kept: moved aside under test, so a test never writes the author's.
 static var root := ROOT
 ## The sounds being made now, by whoever makes them: a key -> true.
 static var _inflight := {}
@@ -364,7 +364,7 @@ func _make(keys: Array) -> void:
 		_inflight[String(k)] = true
 
 
-## Whether this session may make sounds where they are kept: a read-only one (a gate, an export) uses only those already
+## Whether this session may make sounds where they are kept: a read-only one (a test, an export) uses only those already
 ## made, unless [member root] was moved aside for it.
 static func writable() -> bool:
 	if root != ROOT:

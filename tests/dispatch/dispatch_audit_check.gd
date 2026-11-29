@@ -65,7 +65,7 @@ const SUNK := 0.03
 const RATE := 30.0
 
 
-## A feed whose clock the gate drives.
+## A feed whose clock the test drives.
 class DrivenFeed extends ShowFeed:
 	var at := 0.0
 

@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## episode_script_check - a game's script read and edited ([EpisodeScript], [method TableProducer.readable_script], [method
-## TableProducer.write_game_script]), on an episode of the gate's own (no agent, no renderer). It holds:
+## TableProducer.write_game_script]), on an episode of the test's own (no agent, no renderer). It holds:
 ##
 ## - read, every table mark says what it is: a picture its name and what it shows, a throw what came of it;
 ## - a picture's words changed are the session's (every stretch's events, and the picture list) and stale that page alone; the

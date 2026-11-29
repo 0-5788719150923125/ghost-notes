@@ -16,7 +16,7 @@ class_name Actors
 ## Nothing builds on its own (a button is the only caller, since the survey costs hours of CPU and the audit quota); each
 ## step's output records what it was made from, so a changed input marks it stale - flagged, and still used until it is made again.
 ##
-## [method use_for_test] moves the root aside, so no gate writes the author's actors.
+## [method use_for_test] moves the root aside, so no test writes the author's actors.
 
 const ROOT := "user://actors"
 
@@ -24,7 +24,7 @@ const ROOT := "user://actors"
 static var root := ROOT
 
 
-## Point the library at [param dir] instead of the author's, emptied first: a gate's actors only.
+## Point the library at [param dir] instead of the author's, emptied first: a test's actors only.
 static func use_for_test(dir := "user://actors_test") -> void:
 	root = dir
 	var abs_dir := ProjectSettings.globalize_path(dir)

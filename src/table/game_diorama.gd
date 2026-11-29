@@ -15,7 +15,7 @@ class_name GameDiorama
 ## The board is a map to the game ([method board_of]): figures stand where the spec's centimeters say, on the ground's height
 ## ([method height_at]), and a place's name is a point on it ([method place_at]).
 ##
-## Gate: tests/table/game_diorama_check.gd.
+## Test: tests/table/game_diorama_check.gd.
 
 ## How big the board is (centimeters): what [constant GameBoard.MAP_MOST] lets lie on the table.
 const SIZE := Vector2(244.0, 152.0)

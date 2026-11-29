@@ -169,7 +169,7 @@ static func measure(made: Dictionary, seconds: float) -> Dictionary:
 	return box["m"]
 
 
-# --- the text, pure for the gate -----------------------------------------------------------------------------------------
+# --- the text, pure for the test -----------------------------------------------------------------------------------------
 
 ## Element [param el] as the designer reads it: every property of its kind as it is now (set or drawn), then the words of its own it
 ## has ([constant Surroundings.OWN]), as JSON.

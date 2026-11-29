@@ -440,7 +440,7 @@ class _Parser:
 ## Added for the frontmatter block a document carries its voice in (see [FrontMatter]),
 ## which is written by ghost and read by a human, so neither JSON-on-one-line nor a
 ## dependency would do. The contract is a round trip: everything this emits, `parse`
-## reads back equal - the gate holds both halves to it - which is what makes it safe to
+## reads back equal - the test holds both halves to it - which is what makes it safe to
 ## write into someone's file.
 ##
 ## Block style throughout, two spaces per level. Empty collections emit as flow (`{}`,

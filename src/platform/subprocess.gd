@@ -273,7 +273,7 @@ static func pact_prefix() -> PackedStringArray:
 
 
 ## Start a program that is supposed to outlive the app. Not tracked, not bound, not marked; the call site must
-## say why in a comment. The app has none; the gates' controls do.
+## say why in a comment. The app has none; the tests' controls do.
 static func start_detached(path: String, args: PackedStringArray) -> int:
 	var prog := _program(path)
 	return OS.create_process(prog, args) if not prog.is_empty() else -1

@@ -59,16 +59,16 @@ const PROCESS_WAIT := 600.0
 ## TikTok's music terms, which a post agrees to.
 const MUSIC_TERMS := "https://www.tiktok.com/legal/page/global/music-usage-confirmation/en"
 
-## Moved aside under test, so a gate never touches the author's client, sign-in or uploads.
+## Moved aside under test, so a test never touches the author's client, sign-in or uploads.
 static var root := ROOT
-## Where requests go: TikTok's, unless a gate stands in for it.
+## Where requests go: TikTok's, unless a test stands in for it.
 static var auth_url := "https://www.tiktok.com/v2/auth/authorize/"
 static var api := "https://open.tiktokapis.com/v2"
 static var chunk := CHUNK
-## Seconds per step of the wait between failures, and between asking how a sent video stands; a gate shortens them.
+## Seconds per step of the wait between failures, and between asking how a sent video stands; a test shortens them.
 static var backoff_unit := 1.0
 static var status_every := 5.0
-## How the consent page is opened: the system browser, unless a gate plays the browser.
+## How the consent page is opened: the system browser, unless a test plays the browser.
 static var open_url: Callable = Callable()
 
 ## "" | "signing_in" | "uploading" | "processing"

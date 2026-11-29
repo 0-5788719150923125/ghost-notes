@@ -135,7 +135,7 @@ func hear(words: String) -> Dictionary:
 	return {"text": "\n".join(lines)}
 
 
-# --- the text, pure for the gate -----------------------------------------------------------------------------------------
+# --- the text, pure for the test -----------------------------------------------------------------------------------------
 
 
 ## Spec [param spec] as the designer reads it: JSON, every part named even where it is empty.

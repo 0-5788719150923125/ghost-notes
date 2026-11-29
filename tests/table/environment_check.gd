@@ -33,7 +33,7 @@ extends SceneTree
 ## - The card: a row an element and a row for each lit and heard thing the panel's Props sections name; Use from the Dex adds one (a
 ##   light takes the light's place), Roll draws another keeping what is set, a property set and unset, Used, its ×; the live document
 ##   and the note touched; its part of the document and its bed (the control: a panel whose bed is another card's keeps it); Keep puts
-##   it in a library moved aside, where it is used, renamed and removed (to the gate's own trash).
+##   it in a library moved aside, where it is used, renamed and removed (to the test's own trash).
 ## - The Dex lists its shelves under their categories, in order.
 
 const ROOT := "user://environment_check"
@@ -670,7 +670,7 @@ func _card(trashed: Array) -> void:
 	var back: Dictionary = (card.capture()["elements"] as Array).back()
 	_ok(String(back["kind"]) == "pixies" and String(back["name"]) == "Sparkle", "a kept one used is the same element again")
 	sec.act("kept:Sparkle", "forget")
-	_ok(EnvironmentLibrary.entries().is_empty() and trashed.size() == 1, "removed from the library, to the gate's own trash")
+	_ok(EnvironmentLibrary.entries().is_empty() and trashed.size() == 1, "removed from the library, to the test's own trash")
 	# a panel whose bed is another's keeps it
 	var other: Node = panel_script.new()
 	other.bed = bed_script.new(card)

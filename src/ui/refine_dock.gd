@@ -6,7 +6,7 @@ class_name RefineDock
 ## window widens by [constant WIDTH], its own content keeping its place on the left and the refine standing at its right; on the
 ## app's own window the side panel holding the button widens instead (its `dock`, [SidePanel]), and the show is fitted beside it. A
 ## side panel is known by its group ([constant Shell.PANELS]) and asked by name, never named as a class: its card names an autoload
-## a gate with none lacks.
+## a test with none lacks.
 ##
 ## Its button is a toggle ([method toggle]): pressed, the refine opens; pressed again, it folds away and the window narrows back. What
 ## it holds is kept while folded (a conversation goes on, [WriterChat]), and it opens again as it was.

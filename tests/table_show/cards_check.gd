@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The table show's gate: everything that can be held to a rule without a writer, a painter or a renderer.
+## The table show's test: everything that can be held to a rule without a writer, a painter or a renderer.
 ##
 ##   godot --headless --path . --script res://tests/table_show/cards_check.gd
 ##
@@ -54,7 +54,7 @@ var _fails := 0
 
 
 func _init() -> void:
-		# every check must reach its end: a script error inside one stops it part way and returns nothing, so the gate would read all OK
+		# every check must reach its end: a script error inside one stops it part way and returns nothing, so the test would read all OK
 	for check in [_deck, _shuffle, _script, _schedule, _no_cheating, _redo, _helpers, _landing, _printing_inventory,
 			_lanes, _rerun_clears, _scrub_near, _clear_of_deck, _trash_episode, _pictures, _only_what_was_asked, _no_objects, _moves_after_words,
 			_few_remarks, _cards_meet, _art_director, _designed_in_order, _burst_moments, _ways_up,

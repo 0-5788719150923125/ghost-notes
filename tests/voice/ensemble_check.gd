@@ -21,7 +21,7 @@ extends SceneTree
 ##
 ## Run: godot --headless --path . --script tests/voice/ensemble_check.gd
 
-## The most a field lets in (`reach` 0.8): a weight's draw decides, not the gate.
+## The most a field lets in (`reach` 0.8): a weight's draw decides, not the test.
 const NEAR := {"vec": Vector3.ZERO, "energy": 1.0, "prox": 0.0, "freq": 400.0}
 const SEEDS := 300
 

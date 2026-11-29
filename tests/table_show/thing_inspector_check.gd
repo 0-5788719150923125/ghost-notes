@@ -140,7 +140,7 @@ func _run() -> void:
 	_ok(dock._inspector.find_children("*", "Label", true, false).any(func(l: Node) -> bool: return (l as Label).text.contains("not written")),
 		"the control: a thing not in the table's data says so")
 
-	# An agent asked about what is picked - never started from a gate: refused with no note, and in a session that may not write
+	# An agent asked about what is picked - never started from a test: refused with no note, and in a session that may not write
 	_ok(_show.ask_about("table", "the mask", "  ") == "write what should change first", "an ask with no note is refused")
 	_ok(_show.ask_about("table", "the mask", "make it smaller") == "this session is read-only" and not _show._producer.running,
 		"the control: a read-only session asks no agent")

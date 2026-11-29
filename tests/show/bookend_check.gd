@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for the bookend: the held silence before and after the content.
+## Test for the bookend: the held silence before and after the content.
 ##
 ## Everything downstream reads its clock: the whole-show fade ([method Director._bookend_fade]), the
 ## karaoke time base, Echo's cursor and the exporter's progress. What it catches is the clock being

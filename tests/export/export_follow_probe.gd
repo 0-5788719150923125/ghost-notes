@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate (it needs ffmpeg, util-linux, xvfb-run and a GPU). The export's sliding window, through the exporter's own state
+## Not a test (it needs ffmpeg, util-linux, xvfb-run and a GPU). The export's sliding window, through the exporter's own state
 ## machine (`_tick_render`, `_tick_transcode`) against a real Movie Maker render (a small project written into --dir: moving
 ## disks and a tone), launched as the exporter launches one ([method Exporter.virtual_display]).
 ##

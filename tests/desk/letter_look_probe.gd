@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. Drives a real letter-format session ([LetterFormat]) over a letter with a synthetic voice ([method
+## Not a test. Drives a real letter-format session ([LetterFormat]) over a letter with a synthetic voice ([method
 ## DeskScript.rehearsal] over [method LetterScript.parse]: every spoken word at a steady pace, and the rests the letter
 ## asks the voice for) and writes PNGs to look at.
 ##

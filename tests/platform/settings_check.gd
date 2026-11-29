@@ -21,7 +21,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	# A probe is read-only by default (see Settings._ready); this gate is the exception because persistence is under
+	# A probe is read-only by default (see Settings._ready); this test is the exception because persistence is under
 	# test.
 	Settings.allow_writes_for_test()
 	# Everything this touches is put back at the end (it is the user's real config).

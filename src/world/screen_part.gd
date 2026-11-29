@@ -9,7 +9,7 @@ class_name ScreenPart
 ## measured it at the capsule (the document's `mic_voice`, [member VoiceFX.meter]: its direct voice alone) and the hands' sounds
 ## ([method HandsPart.peak_at]) - two peaks added as they could meet at worst, so a peak is never missed.
 ##
-## Gate: tests/studio/studio_screen_check.gd (its pixels), studio_live_check (bound to the stage's world, drawing every frame).
+## Test: tests/studio/studio_screen_check.gd (its pixels), studio_live_check (bound to the stage's world, drawing every frame).
 
 const FIELDS := {
 	"role": {"label": "Camera", "type": "text", "default": "camera", "blurb": "The role of the thing whose screen it is."},

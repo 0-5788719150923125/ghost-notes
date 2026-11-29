@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## episode_rename_check - a person of a table show called by another name ([EpisodeRename], [method EpisodeWalk.rename_read],
-## [method KeptSteps.carry_over]), on two episodes of the gate's own (no agent, no renderer). It holds:
+## [method KeptSteps.carry_over]), on two episodes of the test's own (no agent, no renderer). It holds:
 ##
 ## - every word file of every episode names the new name: passages, the script, what was played, the session, the plan; the name
 ##   matched whole (a longer word that begins with it stays), and the take's record left to be said again;

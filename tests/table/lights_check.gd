@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of [Lights] - what lights a table and how that light moves - with no renderer.
+## The test of [Lights] - what lights a table and how that light moves - with no renderer.
 ##
 ##   godot --headless --path . --script res://tests/table/lights_check.gd
 ##

@@ -35,7 +35,7 @@ FEATHER_DRAG = 0.15
 SMUDGE_DRAG = 0.3
 # A hand keeping out of a place takes nothing up from it ([PlanPainter._seen]): a fade by the fat brush may lay a little
 # past its layer (layers_paint.FADE_PAST) but takes up only what its layer is laid on (`untaken`), or each pull would carry
-# the paint past the layer's line into its neighbor. Off: a gate's control.
+# the paint past the layer's line into its neighbor. Off: a test's control.
 TAKE_INSIDE = True
 # A line as a hand draws one ([PlanPainter._lines]): at least LINE_LEAST mm wide, however fine its picture's (a line under a
 # pixel on a forehead lying back from the camera does not show), and drawn on without lifting into the next where it begins

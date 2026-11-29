@@ -92,7 +92,7 @@ var only: Array = []
 var refresh := true
 ## Who labels: `{agent, model, effort}`, the card's [AgentPick].
 var writer := {"agent": "claude", "model": "", "effort": ""}
-## A gate's seam: when set, a step is made by calling it - `(step, scope) -> String`, "" once its outputs are
+## A test's seam: when set, a step is made by calling it - `(step, scope) -> String`, "" once its outputs are
 ## written - instead of running its program or agent, and stamped as made. Order, waiting and staleness stay real.
 var make_with: Callable
 

@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. Drives a real studio (the studio (data/formats/studio.json)) over a note with a steady voice ([method ActMarks.rehearsal]) and writes
+## Not a test. Drives a real studio (the studio (data/formats/studio.json)) over a note with a steady voice ([method ActMarks.rehearsal]) and writes
 ## PNGs to look at, and what the studio sounds like over the run to a WAV.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/studio/studio_probe.gd 900 \

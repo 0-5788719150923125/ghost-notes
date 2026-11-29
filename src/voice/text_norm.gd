@@ -108,7 +108,7 @@ const LETTER_NAMES := {
 ## function word, so `IT` as ˌaɪtˈiː lasts 0.21 s (a blip) where `eye tee` lasts 0.59 s, and `CIA` 0.46 s
 ## against `see eye eigh` 0.73 s. Giving each letter its own word gives the duration predictor a word to
 ## time. So these are spelled out for pacing, and the respellings must phonemize to the letter's own
-## reading (`eigh`, not `ay`; the gate checks it against eSpeak).
+## reading (`eigh`, not `ay`; the test checks it against eSpeak).
 ##
 ## Matched on the exact spelling, case and all: `IT` is the field and `it` the pronoun; `eSIM` and
 ## `esim` differ to eSpeak. A sentence set entirely in capitals is the one reading this gets wrong; an

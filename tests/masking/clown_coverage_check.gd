@@ -398,7 +398,7 @@ func _composite(paint: Texture2D) -> Image:
 	return out
 
 
-## A one-sample track holding a plausible face, in face_track.py's own format (see face_track_check for
+## A one-sample track holding a plausible face, in face_track.py's own format (see face_track_unit for
 ## the layout).
 func _write_track() -> String:
 	var dir := ProjectSettings.globalize_path("user://face_tracks")

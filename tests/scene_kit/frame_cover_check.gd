@@ -1,6 +1,6 @@
 extends Node
 
-## Gate for the rule that stops scenes showing their own edges:
+## Test for the rule that stops scenes showing their own edges:
 ##
 ##   tests/run_boot_probe.sh tests/scene_kit/frame_cover_check.gd 90
 ##
@@ -58,7 +58,7 @@ func _run() -> void:
 		% [bad.size(), ", ".join(bad.slice(0, 6))] + "from it still has an edge the camera can "
 		+ "reach, which is the whole failure this exists to end")
 	_ok(worst_fixed < 0.999, "the fixed 1.15 overdraw covered every state in this sweep - so "
-		+ "the sweep is not reaching the cameras that actually broke it and this gate proves "
+		+ "the sweep is not reaching the cameras that actually broke it and this test proves "
 		+ "nothing")
 	_ok(worst_zoom < 0.999, "1.15-over-zoom covered every state in this sweep - it handles a "
 		+ "pull-back and nothing else, so a sweep it survives is missing the pans and rolls")

@@ -1946,7 +1946,7 @@ func _meshes_at(skip: int, T: float, skip_wi := -1) -> Array:
 func _room(tr: Dictionary, end: Transform3D, T: float) -> Vector3:
 	if _solids_ref.is_empty():
 		return Vector3.ZERO
-	# ...counted while profiling (a gate's: a plan made again keeps what it found, [constant FOUND])
+	# ...counted while profiling (a test's: a plan made again keeps what it found, [constant FOUND])
 	if profiling:
 		profile["rooms found"] = int(profile.get("rooms found", 0)) + 1
 	var ch := String(tr["_ch"])

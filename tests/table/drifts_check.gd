@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of [Winds] and [Drifts] - the table's wind and what it carries - with no renderer.
+## The test of [Winds] and [Drifts] - the table's wind and what it carries - with no renderer.
 ##
 ##   godot --headless --path . --script res://tests/table/drifts_check.gd
 ##

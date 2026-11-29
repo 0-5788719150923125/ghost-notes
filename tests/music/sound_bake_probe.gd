@@ -1,6 +1,6 @@
 extends Node
 
-## sound_bake_probe - a composed Sound made start to end in a real boot, for looking and listening (not a gate): the
+## sound_bake_probe - a composed Sound made start to end in a real boot, for looking and listening (not a test): the
 ## reference read, the score composed from the words, every line sung by the voice host, the parts rendered and mixed
 ## by the music host ([SongBake], [Composer]; next/music.md). Writes only into `--out`.
 ##

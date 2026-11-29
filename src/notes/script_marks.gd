@@ -8,7 +8,7 @@ class_name ScriptMarks
 ## from it, [ScriptHighlighter] colors a script with its patterns, and docs.py writes docs/script.md from it.
 ##
 ## An entry does not implement its mark. The parsers of record stay where they are ([Manuscript] for cues, rests and
-## pictures; [TextNorm] and [Phonemes] for the rest), and `tests/notes/script_marks_check.gd` inserts every entry's
+## pictures; [TextNorm] and [Phonemes] for the rest), and `tests/notes/script_marks_unit.gd` inserts every entry's
 ## example and asks those parsers what they make of it, so an entry that drifts from what the reader does fails
 ## there, and a new entry without a check fails too.
 ##
