@@ -207,7 +207,7 @@ func _on_download(result: int, code: int, _body: PackedByteArray) -> void:
 	_staged = target.get_basename() + ".ghost-update-%s.exe" % available_sha.substr(0, 7) \
 		if OS.has_feature("windows") else target + ".ghost-update-" + available_sha.substr(0, 7)
 	DirAccess.remove_absolute(_staged)
-	if DirAccess.copy_absolute(_download, _staged, EXEC_PERMISSIONS) != OK \
+	if not Files.copy(_download, _staged, EXEC_PERMISSIONS).is_empty() \
 			or FileAccess.get_sha256(_staged) != _expected_digest:
 		_fail("Could not stage the update beside the app. Check folder permissions.")
 		return
@@ -285,9 +285,7 @@ static func run_helper(args: PackedStringArray) -> int:
 static func _helper_error(message: String) -> int:
 	printerr("ghost/update: " + message)
 	DirAccess.make_dir_recursive_absolute(UPDATE_DIR)
-	var file := FileAccess.open(ERROR_PATH, FileAccess.WRITE)
-	if file != null:
-		file.store_string(message)
+	Files.write_text(ERROR_PATH, message)
 	return 1
 
 

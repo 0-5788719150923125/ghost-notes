@@ -351,8 +351,7 @@ func _disk() -> void:
 	_ok(after.contains("summary: |"), "writing to a real file destroyed a block scalar")
 
 	# No temp file left behind: an interrupted write is the reason it exists.
-	_ok(not FileAccess.file_exists(path + FrontMatter_.TEMP_SUFFIX),
-		"the temporary file was left beside the document")
+	_ok(not _part_left(path), "the temporary file was left beside the document")
 
 	# A CLEAN DOCUMENT, round-tripped through the disk with the voice read back out.
 	var clean := DIR + "/clean.md"
@@ -416,8 +415,7 @@ func _body() -> void:
 	var err := FrontMatter_.write_body(path, NEW, old_body)
 	_ok(err.is_empty(), "writing a body to a real file failed: %s" % err)
 	_ok(_read(path) == out, "the file is not the document put_body describes")
-	_ok(not FileAccess.file_exists(path + FrontMatter_.TEMP_SUFFIX),
-		"the body write left its temporary file behind")
+	_ok(not _part_left(path), "the body write left its temporary file behind")
 	# The file moved: edited elsewhere since ghost read `old_body`. Refused, marked as a conflict, and the file left as
 	# the other editor wrote it.
 	var theirs := out.replace("had stopped", "had never stopped")
@@ -487,3 +485,12 @@ func _read(path: String) -> String:
 	var text := fh.get_as_text()
 	fh.close()
 	return text
+
+
+## Whether a part of a write to [param path] ([method Files.part_of]) stands beside it.
+static func _part_left(path: String) -> bool:
+	var full := ProjectSettings.globalize_path(path)
+	for f in DirAccess.get_files_at(full.get_base_dir()):
+		if String(f).begins_with(full.get_file() + ".") and String(f).ends_with(".part"):
+			return true
+	return false

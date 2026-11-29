@@ -422,15 +422,10 @@ func _write_stretch(k: int) -> void:
 
 ## Written whole or not at all: what reads it never sees half of one.
 func _write(path: String, data: Dictionary) -> void:
-	var tmp := path + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		push_error("assembly_bake: cannot write %s" % tmp)
+	var err := Files.write_bytes(path, var_to_bytes(data))
+	if not err.is_empty():
+		push_error("assembly_bake: " + err)
 		quit(3)
-		return
-	f.store_buffer(var_to_bytes(data))
-	f.close()
-	DirAccess.rename_absolute(tmp, path)
 
 
 # --- a step -------------------------------------------------------------------------------------------------------

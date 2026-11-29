@@ -129,12 +129,7 @@ func _write_records(all: Dictionary) -> String:
 
 ## Written atomically: beside it, then renamed over.
 static func _put(p: String, text: String) -> String:
-	var f := FileAccess.open(p + ".part", FileAccess.WRITE)
-	if f == null:
-		return "could not write " + p
-	f.store_string(text)
-	f.close()
-	return "" if DirAccess.rename_absolute(p + ".part", p) == OK else "could not move %s into place" % p
+	return Files.write_text(p, text)
 
 
 ## Records for an episode made before them: every made step as it stands, made from what stands now - kept where its
@@ -295,9 +290,9 @@ func keep_version(step: String, move := false) -> String:
 		if not FileAccess.file_exists(src):
 			continue
 		var dst := base.path_join(name).path_join(src.get_file())
-		var err := DirAccess.rename_absolute(src, dst) if move else DirAccess.copy_absolute(src, dst)
-		if err != OK:
-			return "could not keep %s a version back (error %d)" % [src.get_file(), err]
+		var err := ("" if DirAccess.rename_absolute(src, dst) == OK else "could not move it") if move else Files.copy(src, dst)
+		if not err.is_empty():
+			return "could not keep %s a version back (%s)" % [src.get_file(), err]
 	list.append({"dir": name, "digest": now, "by": String(r.get("by", "")), "at": int(r.get("at", 0)), "from": r.get("from", {})})
 	while list.size() > VERSIONS_KEPT:
 		_remove_tree(base.path_join(String((list.pop_front() as Dictionary).get("dir", ""))))
@@ -326,7 +321,7 @@ func restore(step: String, i: int) -> String:
 		return err
 	for f in DirAccess.get_files_at(src):
 		var dst := dir.path_join(String(f))
-		if DirAccess.copy_absolute(src.path_join(String(f)), dst + ".part") != OK or DirAccess.rename_absolute(dst + ".part", dst) != OK:
+		if not Files.copy(src.path_join(String(f)), dst).is_empty():
 			return "could not put %s back" % String(f)
 	var all := records().duplicate(true)
 	var r: Dictionary = all.get(step, {}) if all.get(step) is Dictionary else {}

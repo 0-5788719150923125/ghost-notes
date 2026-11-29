@@ -2633,14 +2633,14 @@ func _solid_add(p: Vector3) -> void:
 ## Whether a slab ([param body], its box in its own space) carried from where it lies ([param lies]) through [param way] (where
 ## it is at each step, the set's space) keeps [param gap] over everything standing on the desk under it but what [param skip]
 ## names, and never dips into the desk's top - by each thing's own outline, as the desk is packed, so what it passes beside is
-## not in its way. A part that reaches over where it lies (it lies tucked under it) is none of what it must clear: no height
-## would.
-func slab_clear(body: AABB, lies: Transform3D, way: Array, gap: float, skip: Array) -> bool:
+## not in its way. A part that reaches over where it lies (it lies tucked under it) is let off, none of what it must clear, as no
+## height would clear it - unless [param let_off] is false: then it is cleared too (a way that slides it out from under first).
+func slab_clear(body: AABB, lies: Transform3D, way: Array, gap: float, skip: Array, let_off := true) -> bool:
 	var rest: PackedVector2Array = _slab_at(body, lies)["outline"]
 	var stands := {}
 	for k in _parts:
 		if not k in skip:
-			stands[k] = (_parts[k] as Array).filter(func(part: Dictionary) -> bool: return not _meets(rest, -INF, INF, [part]))
+			stands[k] = (_parts[k] as Array).filter(func(part: Dictionary) -> bool: return not let_off or not _meets(rest, -INF, INF, [part]))
 	for step in way:
 		var at := _slab_at(body, step)
 		var box: AABB = at["box"]

@@ -277,14 +277,9 @@ func _write(feed: EpisodeFeed, d: Dictionary) -> String:
 	if path.is_empty():
 		return "the episode has no folder"
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var tmp := path + ".part"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return "could not write " + path
-	f.store_string(JSON.stringify(d, "\t"))
-	f.close()
-	if DirAccess.rename_absolute(tmp, path) != OK:
-		return "could not move %s into place" % path
+	var wrote := Files.write_text(path, JSON.stringify(d, "\t"))
+	if not wrote.is_empty():
+		return wrote
 	_kept.erase(path)      # a second write within the file clock's second must be read again
 	return ""
 

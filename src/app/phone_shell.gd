@@ -206,11 +206,8 @@ func import_from(where: String) -> String:
 		return ""
 	var name := where.get_file().get_basename() if not where.begins_with("content://") else "Imported note"
 	var path := NoteStore.unique(NoteStore.folder().path_join(name + ".md"))
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(path, text).is_empty():
 		return ""
-	f.store_string(text)
-	f.close()
 	open_note(path)
 	return path
 
@@ -219,9 +216,6 @@ func import_from(where: String) -> String:
 func export_to(where: String) -> bool:
 	if _note.is_empty():
 		return false
-	var f := FileAccess.open(where, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(where, FileAccess.get_file_as_string(_note)).is_empty():
 		return false
-	f.store_string(FileAccess.get_file_as_string(_note))
-	f.close()
 	return true

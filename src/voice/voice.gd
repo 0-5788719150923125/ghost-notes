@@ -1851,33 +1851,8 @@ static func _record_timing(state: Dictionary, seg: Dictionary, t0: float, t1: fl
 ## or render) may read a take while it is re-rendered here, and FileAccess.WRITE truncates on open, so a
 ## plain write could leave a reader holding an empty or half-written WAV.
 static func write_wav(path: String, pcm: PackedFloat32Array) -> String:
-	var bytes := PackedByteArray()
-	bytes.resize(pcm.size() * 2)
+	var frames := PackedVector2Array()
+	frames.resize(pcm.size())
 	for i in pcm.size():
-		var v := int(clampf(pcm[i], -1.0, 1.0) * 32767.0)
-		bytes.encode_s16(i * 2, v)
-	var tmp := path + ".part"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	f.store_buffer("RIFF".to_ascii_buffer())
-	f.store_32(36 + bytes.size())
-	f.store_buffer("WAVE".to_ascii_buffer())
-	f.store_buffer("fmt ".to_ascii_buffer())
-	f.store_32(16)
-	f.store_16(1)                      # PCM
-	f.store_16(1)                      # mono
-	f.store_32(SR)
-	f.store_32(SR * 2)                 # byte rate
-	f.store_16(2)                      # block align
-	f.store_16(16)                     # bits
-	f.store_buffer("data".to_ascii_buffer())
-	f.store_32(bytes.size())
-	f.store_buffer(bytes)
-	f.close()
-	# rename over the destination: readers see the old take or the new one,
-	# never a partial one
-	var abs_tmp := ProjectSettings.globalize_path(tmp)
-	var abs_out := ProjectSettings.globalize_path(path)
-	if DirAccess.rename_absolute(abs_tmp, abs_out) != OK:
-		push_warning("ghost: could not finalize WAV at " + abs_out)
-		return abs_tmp
-	return abs_out
+		frames[i] = Vector2(pcm[i], pcm[i])
+	return Splice.write_wav(path, frames, 1, SR)

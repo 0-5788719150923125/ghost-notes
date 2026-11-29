@@ -300,17 +300,7 @@ static func read_json(path: String) -> Dictionary:
 
 
 static func write_installed(key: String, data: Dictionary) -> bool:
-	var path := _manifest_path(key)
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var tmp := path + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(data, "\t"))
-	f.close()
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
-	return DirAccess.rename_absolute(tmp, path) == OK
+	return Files.write_json(_manifest_path(key), data).is_empty()
 
 
 ## The absolute path of `prog` from ghost's own copy of `key`, "" when there is none.
@@ -502,13 +492,11 @@ static func unpack(archives: PackedStringArray, programs: PackedStringArray, des
 			if not programs.has(prog) or files.has(prog):
 				continue
 			var out_path := staging.path_join(name)
-			var out := FileAccess.open(out_path, FileAccess.WRITE)
-			if out == null:
+			var wrote := Files.write_bytes(out_path, zr.read_file(member))
+			if not wrote.is_empty():
 				zr.close()
 				remove_tree(staging)
-				return {"ok": false, "error": "could not write %s" % out_path}
-			out.store_buffer(zr.read_file(member))
-			out.close()
+				return {"ok": false, "error": wrote}
 			if not windows:
 				FileAccess.set_unix_permissions(out_path, FileAccess.UNIX_READ_OWNER
 					| FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_EXECUTE_OWNER
@@ -662,17 +650,7 @@ static func workbench(key := "mathlib") -> Dictionary:
 
 
 static func write_workbench(key: String, data: Dictionary) -> bool:
-	DirAccess.make_dir_recursive_absolute(lean_dir())
-	var path := lean_dir().path_join(key + ".json")
-	var tmp := path + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(data, "\t"))
-	f.close()
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
-	return DirAccess.rename_absolute(tmp, path) == OK
+	return Files.write_json(lean_dir().path_join(key + ".json"), data).is_empty()
 
 
 ## The workbench folder in use, "" when there is none.
@@ -829,11 +807,8 @@ static func env_ready(row: Dictionary) -> bool:
 
 static func write_stamp(row: Dictionary) -> void:
 	var venv := ProjectSettings.globalize_path(String(row.get("path", "")))
-	var f := FileAccess.open(venv.path_join(STAMP), FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"digest": env_digest(row),
-			"installed_at": int(Time.get_unix_time_from_system())}, "\t"))
-		f.close()
+	if DirAccess.dir_exists_absolute(venv):
+		Files.write_json(venv.path_join(STAMP), {"digest": env_digest(row), "installed_at": int(Time.get_unix_time_from_system())})
 
 
 ## Where a data file an environment needs lands, by its key in that environment's `files`.

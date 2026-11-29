@@ -154,7 +154,7 @@ func _lean(code: String, submitting: bool) -> Dictionary:
 	if not bool(got.get("verified", false)):
 		return {"text": report + "\n\nNot accepted: only a VERIFIED file can be submitted."}
 	submitted = true
-	var err := TextGen.put(job_dir.path_join(SUBMITTED), JSON.stringify({"code": code,
+	var err := Files.write_text(job_dir.path_join(SUBMITTED), JSON.stringify({"code": code,
 		"axioms": got.get("axioms", {}), "checks": checks, "seconds": got.get("seconds", 0.0)}, "\t"))
 	if not err.is_empty():
 		return {"text": "", "error": err}
@@ -262,7 +262,7 @@ func _submit_result(result: String, cited: Variant) -> Dictionary:
 			picked.append(n)
 	if picked.is_empty():
 		return {"text": "", "error": "name the runs that show the result"}
-	var err := TextGen.put(job_dir.path_join(SUBMITTED), JSON.stringify({"computed": true,
+	var err := Files.write_text(job_dir.path_join(SUBMITTED), JSON.stringify({"computed": true,
 		"result": result.strip_edges(), "runs": picked, "count": all.size()}, "\t"))
 	if not err.is_empty():
 		return {"text": "", "error": err}
@@ -287,7 +287,7 @@ static func run_code(code: String, work: String, io_root: String, seconds: float
 	var spec := io_root.path_join("run_%s.json" % stamp)
 	var out := io_root.path_join("run_%s.out.json" % stamp)
 	var log := io_root.path_join("run_%s.log" % stamp)
-	var err := TextGen.put(spec, JSON.stringify({"code": code, "out": out, "work": work, "io": io,
+	var err := Files.write_text(spec, JSON.stringify({"code": code, "out": out, "work": work, "io": io,
 		"seconds": seconds, "bwrap": bwrap}))
 	if not err.is_empty():
 		return {"ok": false, "error": err}
@@ -326,7 +326,7 @@ static func check(code: String, forbidden: Array, theorem := "main") -> Dictiona
 	var spec := work.path_join("check_%s.json" % stamp)
 	var out := work.path_join("check_%s.out.json" % stamp)
 	var log := work.path_join("check_%s.log" % stamp)
-	var err := TextGen.put(spec, JSON.stringify({"code": code, "out": out, "bench": bench, "lake": lake,
+	var err := Files.write_text(spec, JSON.stringify({"code": code, "out": out, "bench": bench, "lake": lake,
 		"forbidden": forbidden, "theorem": theorem}))
 	if not err.is_empty():
 		return {"ok": false, "report": err}

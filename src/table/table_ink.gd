@@ -108,7 +108,7 @@ static func typeset(items: Array, data: Dictionary, work: String) -> Dictionary:
 	var spec := work.path_join("ink_%s.json" % stamp)
 	var out := work.path_join("ink_%s.out.json" % stamp)
 	var log := work.path_join("ink_%s.log" % stamp)
-	var err := TextGen.put(spec, JSON.stringify({"items": items, "out": out, "work": work.path_join("tex"), "width": PAD_WIDTH,
+	var err := Files.write_text(spec, JSON.stringify({"items": items, "out": out, "work": work.path_join("tex"), "width": PAD_WIDTH,
 		"outlines": true, "bin": latex.get_base_dir(), "data": data}))
 	if not err.is_empty():
 		return {"error": err}

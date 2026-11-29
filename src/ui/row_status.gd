@@ -5,7 +5,8 @@ class_name RowStatus
 ## ended (green, or red when it failed) - the look of the video's export line ([Exporter]), for any mode's export to
 ## say itself the same way. It stands right-aligned over the row and wraps upward, rides the shell's room along the
 ## bottom ([member Shell.bottom_inset]), steps aside while a panel is open above the row, and a line saying how an
-## export ended clears itself after a while. What it says is logged too ([StatusLog]).
+## export ended clears itself after a while of the window being looked at ([method window_seen]). What it says is logged too
+## ([StatusLog]).
 
 ## Its widest, ending at the row's right edge.
 const WIDE := 588.0
@@ -53,6 +54,15 @@ func failed(text: String) -> void:
 	StatusLog.say("export", text)
 
 
+## Whether [param node]'s window is being looked at (it has the focus; always, with no display): a line saying how something
+## ended waits for it, so whoever was away when it ended still reads it.
+static func window_seen(node: Node) -> bool:
+	if DisplayServer.get_name() == "headless" or node == null or not node.is_inside_tree():
+		return true
+	var w := node.get_window()
+	return w == null or w.has_focus()
+
+
 ## Nothing said.
 func clear() -> void:
 	_left = -1.0
@@ -79,7 +89,8 @@ func _process(delta: float) -> void:
 	if _label == null or not _label.visible:
 		return
 	if _left >= 0.0:
-		_left -= delta
+		if window_seen(self):
+			_left -= delta
 		if _left <= 0.0:
 			clear()
 			return

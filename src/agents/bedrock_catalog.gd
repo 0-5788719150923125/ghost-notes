@@ -84,10 +84,7 @@ static func after_lookup(job: Dictionary, binary: String) -> int:
 		job["error"] = "this AWS account lists no Bedrock models it can call"
 		return -1
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PATH).get_base_dir())
-	var f := FileAccess.open(ProjectSettings.globalize_path(PATH), FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(cat, "\t"))
-		f.close()
+	Files.write_text(ProjectSettings.globalize_path(PATH), JSON.stringify(cat, "\t"))
 	job["catalog"] = cat
 	return 0
 

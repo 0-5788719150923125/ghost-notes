@@ -121,10 +121,8 @@ static func _run(step: String) -> void:
 	var out := _abs(DIR.path_join("%s.png" % key))
 	DirAccess.remove_absolute(out)
 	var spec := _abs(DIR.path_join("%s.json" % key))
-	var f := FileAccess.open(spec, FileAccess.WRITE)
-	f.store_string(JSON.stringify({"url": String(_cur["url"]), "out": out, "width": WIDTH,
+	Files.write_text(spec, JSON.stringify({"url": String(_cur["url"]), "out": out, "width": WIDTH,
 		"height": HEIGHT, "max_height": MAX_HEIGHT, "user_agent": USER_AGENT}))
-	f.close()
 	var prog := Deps.venv_bin(_abs(VENV), "python")
 	Provision.hold(ENV, "page capture")
 	print("ghost capture: %s" % doing())

@@ -29,9 +29,6 @@ const MiniYaml_ := preload("res://src/data/yaml.gd")
 
 ## The one top-level frontmatter key ghost owns. Nothing outside it is ever touched.
 const KEY := "ghost"
-## Suffix for the temp file rule 4 renames from. Beside the original, because a rename is only atomic within
-## one filesystem.
-const TEMP_SUFFIX := ".ghost-tmp"
 ## Heads the reason [method write_body] gives when the file moved under the editor, so the caller can tell
 ## "someone else edited this" from "the write failed".
 const CONFLICT := "conflict: "
@@ -288,26 +285,9 @@ static func _verify_body(before: String, after: String) -> String:
 	return ""
 
 
-## Rule 4: write beside, read back, rename over.
+## Rule 4: write beside, read back, rename over ([method Files.write_text]).
 static func _commit(path: String, after: String) -> String:
-	var tmp := path + TEMP_SUFFIX
-	var out := FileAccess.open(tmp, FileAccess.WRITE)
-	if out == null:
-		return "could not write beside %s (error %d)" % [path, FileAccess.get_open_error()]
-	out.store_string(after)
-	out.close()
-	var check := FileAccess.open(tmp, FileAccess.READ)
-	var wrote := check.get_as_text() if check != null else ""
-	if check != null:
-		check.close()
-	if wrote != after:
-		DirAccess.remove_absolute(tmp)
-		return "the temporary file did not read back as written - %s is untouched" % path.get_file()
-	var err := DirAccess.rename_absolute(tmp, path)
-	if err != OK:
-		DirAccess.remove_absolute(tmp)
-		return "could not replace %s (error %d)" % [path.get_file(), err]
-	return ""
+	return Files.write_text(path, after, true)
 
 
 ## Rule 3, on its own so the gate can call it: what [param after] destroys, if anything. The body must be

@@ -574,7 +574,7 @@ func _rerun_clears() -> bool:
 	var dir := ProjectSettings.globalize_path("user://cards_check/jobs_rerun")
 	DirAccess.make_dir_recursive_absolute(dir)
 	for f in ["image.png", "reply.jsonl", "prompt.txt"]:
-		TextGen.put(dir.path_join(f), "old")
+		Files.write_text(dir.path_join(f), "old")
 	var err := AgentJobs.clear_outputs({"kind": "image", "dir": dir})
 	_ok(err.is_empty() and not FileAccess.file_exists(AgentJobs.paint_target(dir)),
 		"a painter's rerun starts beside the last run's picture")
@@ -638,7 +638,7 @@ func _trash_episode() -> bool:
 	for seed in [5, 6]:
 		var ep := TableEpisode.open("trash-show", seed)
 		ep.write_json("plan", {"episode_title": "Episode %d" % seed})
-		TextGen.put(ep.job_dir("plan").path_join("prompt.txt"), "a prompt")
+		Files.write_text(ep.job_dir("plan").path_join("prompt.txt"), "a prompt")
 		eps.append(ep)
 	var seeds := func() -> Array:
 		var out: Array = []

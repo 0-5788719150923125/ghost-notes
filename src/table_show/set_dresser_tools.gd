@@ -1115,9 +1115,7 @@ func _submit() -> Dictionary:
 		return {"text": "You have not chosen the color the show's name is printed in over this table: call title and look at the opening. (Submit again to hand the table in with the name in its usual cream.)", "error": true}
 	var raw := draft()
 	var path := dir.path_join(SUBMITTED)
-	var err := TextGen.put(path + ".part", JSON.stringify(raw, "\t"))
-	if err.is_empty() and DirAccess.rename_absolute(path + ".part", path) != OK:
-		err = "could not move the table into place"
+	var err := Files.write_text(path, JSON.stringify(raw, "\t"))
 	if not err.is_empty():
 		return {"text": "The table could not be handed in: %s" % err, "error": true}
 	submitted = true

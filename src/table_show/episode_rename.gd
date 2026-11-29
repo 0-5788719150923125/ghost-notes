@@ -101,11 +101,7 @@ static func _rewrite(ep: TableEpisode, old: String, new: String) -> String:
 			var kept := ep.keep_version(String(owner[path]))
 			if not kept.is_empty():
 				return kept
-		var out := FileAccess.open(path + ".part", FileAccess.WRITE)
-		if out == null:
-			return "could not write " + file
-		out.store_string(now)
-		out.close()
-		if DirAccess.rename_absolute(path + ".part", path) != OK:
-			return "could not move %s into place" % file
+		var wrote := Files.write_text(path, now)
+		if not wrote.is_empty():
+			return wrote
 	return ""

@@ -371,8 +371,7 @@ static func fit(src: String, dst: String, portrait := false) -> String:
 	var out := img.get_region(cut)
 	out.convert(Image.FORMAT_RGB8)
 	out.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
-	var tmp := dst + ".part.jpg"
-	if out.save_jpg(tmp, 0.9) != OK or DirAccess.rename_absolute(tmp, dst) != OK:
+	if not Files.save_image(out, dst).is_empty():
 		return "could not write " + dst
 	return ""
 

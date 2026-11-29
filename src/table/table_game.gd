@@ -636,12 +636,9 @@ func _begin_record() -> void:
 		return
 	req["out"] = _record_path
 	var req_path := _record_path.trim_suffix(".bin") + ".request"
-	var f := FileAccess.open(req_path, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_bytes(req_path, var_to_bytes(req)).is_empty():
 		_failed = true
 		return
-	f.store_buffer(var_to_bytes(req))
-	f.close()
 	var args: PackedStringArray = Subprocess.own_log("dice_bake") + TableAssembly._project_args() + PackedStringArray(["--headless", "--fixed-fps", str(DiceBake.TICKS), "--script", "res://src/table/dice_bake.gd", "--", req_path])
 	_pid = Subprocess.start(OS.get_executable_path(), args, "dice")
 	if _pid <= 0:

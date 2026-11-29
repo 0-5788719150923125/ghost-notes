@@ -1469,7 +1469,7 @@ func _kept_copy(kept: String, body: String) -> String:
 		return ""
 	var path := ProjectSettings.globalize_path(take_dir + "/take_%d.wav" % Time.get_ticks_msec())
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	if DirAccess.copy_absolute(kept, path) != OK:
+	if not Files.copy(kept, path).is_empty():
 		return ""
 	(side as Dictionary)["opening"] = Director.opening_shown()
 	# (the voice as the microphone received it is the take's own: kept from the book it was rendered with)
@@ -1480,11 +1480,8 @@ func _kept_copy(kept: String, body: String) -> String:
 			(side as Dictionary)["book"][k] = (was as Dictionary)[k]
 	# ...heard at its input gain and the Level as it is now
 	(side as Dictionary)["take_db"] = float((side as Dictionary).get("gain_db", 0.0)) + _cast.level_db()
-	var f := FileAccess.open(path.get_basename() + ".json", FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(path.get_basename() + ".json", JSON.stringify(side)).is_empty():
 		return ""
-	f.store_string(JSON.stringify(side))
-	f.close()
 	_set_status("The take kept is the export's: nothing is said again.")
 	return path
 
@@ -1722,26 +1719,23 @@ func _render_take(stop: Dictionary = {}) -> String:
 	var phones: Array = box["phones"]
 	outro = float(box["outro"])
 	var spoken := float(box["spoken"])
-		# Always written, words or not: the book format reads the chapter from it.
-	var side := FileAccess.open(path.get_basename() + ".json", FileAccess.WRITE)
-	if side != null:
-				# Word timings are in the take's seconds, the bookend included (the join started on it), so the karaoke
-				# overlay, the live session and the export render all read this file without knowing a bookend exists.
-				# The book rides along: a format that typesets pages needs the chapter those words came from (see BookFormat).
-				# ...and the phones, each sound timed as the words are, for a format whose mouth says them
-				# ...and the opening it was rendered with ([Openings]): a thumbnail of its title screen asks the take
-				# ...and the voice as the microphone received it ([member VoiceFX.meter]), in the book: what a format's meters show
-				# ...and its input gain ([constant VOICE_LOUDNESS]): in the book for a format (what it records beside the voice is
-				# brought up as the voice is) and, with the Level, as the take is heard (`take_db`, [member Spectrum.take_db])
-		var book := book_document(body)
-		var gain := float(box.get("gain_db", 0.0))
-		if not String(box.get("meter", "")).is_empty():
-			book[MIC_VOICE] = String(box["meter"])
-		book[MIC_GAIN] = gain
-		side.store_string(JSON.stringify({
-			"words": words, "phones": phones, "bookend": {"in": intro, "out": outro}, "sig": take_sig(body), "sig_parts": _sig_parts.duplicate(),
-			"opening": Director.opening_shown(), "book": book, "gain_db": gain, "take_db": gain + _cast.level_db()}))
-		side.close()
+	# Always written, words or not: the book format reads the chapter from it.
+	# Word timings are in the take's seconds, the bookend included (the join started on it), so the karaoke
+	# overlay, the live session and the export render all read this file without knowing a bookend exists.
+	# The book rides along: a format that typesets pages needs the chapter those words came from (see BookFormat).
+	# ...and the phones, each sound timed as the words are, for a format whose mouth says them
+	# ...and the opening it was rendered with ([Openings]): a thumbnail of its title screen asks the take
+	# ...and the voice as the microphone received it ([member VoiceFX.meter]), in the book: what a format's meters show
+	# ...and its input gain ([constant VOICE_LOUDNESS]): in the book for a format (what it records beside the voice is
+	# brought up as the voice is) and, with the Level, as the take is heard (`take_db`, [member Spectrum.take_db])
+	var book := book_document(body)
+	var gain := float(box.get("gain_db", 0.0))
+	if not String(box.get("meter", "")).is_empty():
+		book[MIC_VOICE] = String(box["meter"])
+	book[MIC_GAIN] = gain
+	Files.write_text(path.get_basename() + ".json", JSON.stringify({
+		"words": words, "phones": phones, "bookend": {"in": intro, "out": outro}, "sig": take_sig(body), "sig_parts": _sig_parts.duplicate(),
+		"opening": Director.opening_shown(), "book": book, "gain_db": gain, "take_db": gain + _cast.level_db()}))
 	_set_status("Rendered %.1fs for export (%.0fs intro, %.0fs outro)." % [spoken, intro, outro])
 	return abs_path
 

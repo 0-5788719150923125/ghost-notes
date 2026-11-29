@@ -204,7 +204,7 @@ func _client() -> void:
 	_ok(not TikTok.has_client() and TikTok.set_client("ck", "").contains("both"), "a client missing its secret is refused")
 	_ok(TikTok.set_client(" ck-1 ", " secret-1 ").is_empty() and TikTok.client() == {"client_key": "ck-1", "client_secret": "secret-1"},
 		"a client is kept, its spaces trimmed")
-	_ok(OS.get_name() == "Windows" or FileAccess.get_unix_permissions(TikTok._path("client.json")) == TikTok.OWNER_FILE,
+	_ok(OS.get_name() == "Windows" or FileAccess.get_unix_permissions(TikTok._path("client.json")) == Files.OWNER_FILE,
 		"the client is owner read/write only")
 	_ok(not TikTok.set_client("other", "").is_empty() and TikTok.client()["client_key"] == "ck-1",
 		"control: a bad client leaves the kept one alone")

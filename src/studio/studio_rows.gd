@@ -142,9 +142,10 @@ func _process(_delta: float) -> void:
 		_plan()
 
 
-## The acts and their sounds planned on a worker as the playing studio plans them ([method StudioPlan.of_take]): from the episode's
-## script, the block's words and takes, the set as it stands, and the episode's take (its words and bookend) - so every window an
-## export plays is made here.
+## The acts and their sounds planned on a worker as the playing studio plans them ([method StudioPlan.of_take], [method
+## StudioPlan.made_of]): from the episode's script, the block's words and takes, the set as it stands, the episode's take (its words and
+## bookend) and the head performed on it (the show's phrases and the Camera card's head camera, read as it is planned) - each sound made
+## where what its act holds is drawn, pushed clear - so every window an export plays is made here.
 func _plan() -> void:
 	_planned_v = _plan_v
 	var marks: Dictionary = (_knobs["marks"] as Dictionary).duplicate(true)
@@ -155,10 +156,14 @@ func _plan() -> void:
 	var script := _script
 	var geo := _geo
 	var take := _take.duplicate(true)
+	var live := _panel != null and is_instance_valid(_panel)
+	var bank: Array = _panel.head_bank() if live else []
+	var feel: Dictionary = _panel.head_feel() if live else HeadPlan.feel_of([])
 	_plan_task = WorkerThreadPool.add_task(func() -> void:
-		var plan := StudioPlan.of_take(script, marks, takes, take.get("words", []), float(take.get("intro", ShowFeed.INTRO_DEFAULT)),
+		var words: Array = take.get("words", [])
+		var plan := StudioPlan.of_take(script, marks, takes, words, float(take.get("intro", ShowFeed.INTRO_DEFAULT)),
 			float(take.get("outro", ShowFeed.OUTRO_DEFAULT)))
-		box.merge(StudioSounds.make_all(plan["acts"], geo, plan["horizons"]), true))
+		box.merge(StudioPlan.made_of(plan, geo, StudioPlan.head_of(script, words, bank, geo, feel)), true))
 
 
 ## The episode up now's folder watched for its script and its take changing ([FileWatch]): looked at again once it is another episode.

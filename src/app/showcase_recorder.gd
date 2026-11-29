@@ -74,9 +74,7 @@ func _process(_dt: float) -> void:
 ## The recording done: what was loaded written beside it, and the app quits.
 func _finish() -> void:
 	_collect()
-	var f := FileAccess.open(work.path_join("capture.json"), FileAccess.WRITE)
-	f.store_string(JSON.stringify({"frames": Showcase.frames(), "files": _files.keys()}, "\t"))
-	f.close()
+	Files.write_text(work.path_join("capture.json"), JSON.stringify({"frames": Showcase.frames(), "files": _files.keys()}, "\t"))
 	print("ghost showcase: recorded %d frames, %d files loaded" % [Showcase.frames(), _files.size()])
 	get_tree().quit(0)
 
@@ -128,6 +126,4 @@ static func write_song(path: String) -> bool:
 	wav.mix_rate = RATE
 	wav.stereo = false
 	wav.data = data
-	# save_to_wav appends ".wav" to a name without it, so the part name keeps the extension
-	var part := path.get_basename() + ".part.wav"
-	return wav.save_to_wav(part) == OK and DirAccess.rename_absolute(part, path) == OK
+	return Files.save_wav(wav, path).is_empty()

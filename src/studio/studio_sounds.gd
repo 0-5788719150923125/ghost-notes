@@ -350,13 +350,10 @@ func _make(keys: Array) -> void:
 		spec["seed"] = String(k).hex_to_int() % 99991
 		spec["out"] = ProjectSettings.globalize_path(wav_of(String(k)))
 		batch.append(spec)
-	var f := FileAccess.open(stem + ".spec.json", FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(stem + ".spec.json", JSON.stringify({"batch": batch, "done": stem + ".done.json"})).is_empty():
 		for k in keys:
 			_failed[String(k)] = "could not write " + stem + ".spec.json"
 		return
-	f.store_string(JSON.stringify({"batch": batch, "done": stem + ".done.json"}))
-	f.close()
 	var pid := Subprocess.start_logged(py, PackedStringArray(["-I", script, stem + ".spec.json"]), stem + ".log", "studio")
 	if pid <= 0:
 		for k in keys:
@@ -424,32 +421,48 @@ func busy() -> bool:
 	return not _making.is_empty() or (not auto and _asked.keys().any(func(k: String) -> bool: return not ready_for(k)))
 
 
-## The acts [param acts] ([StudioScript]'s) made into motion and sound on the set [param geo]: `{made, keys, starts, specs}` - each
-## act's motion ([method StudioActs.make], an act that goes on made [param horizons]`[i]` seconds long, else its own default), its
-## sound's windows (their keys, and where each begins in the act, s) and every window as the host is handed it. Pure; a worker runs
-## it - for the card and the scene alike ([StudioPlan]).
+## The acts [param acts] ([StudioScript]'s) made into motion and sound on the set [param geo], as made - nothing pushing what they hold
+## ([method StudioPlan.made_of] lays that on): `{made, keys, starts, specs}` - each act's motion ([method motions]), its sound's windows
+## (their keys, and where each begins in the act, s) and every window as the host is handed it ([method keyed]). Pure; a worker's.
 static func make_all(acts: Array, geo: Dictionary, horizons := {}) -> Dictionary:
-	var made: Array = []
+	var made := motions(acts, geo, horizons)
 	var keys: Array = []
 	var starts: Array = []
 	var specs := {}
+	for m in made:
+		var w := keyed((m as Dictionary)["sound"], bool((m as Dictionary).get("open", false)))
+		keys.append(w["keys"])
+		starts.append(w["starts"])
+		specs.merge(w["specs"], true)
+	return {"made": made, "keys": keys, "starts": starts, "specs": specs}
+
+
+## The acts [param acts] made into motion on the set [param geo] ([method StudioActs.make]): an act that goes on made
+## [param horizons]`[i]` seconds long (at least a window), else its own default. Pure; a worker's - for the card and the scene alike
+## ([StudioPlan]).
+static func motions(acts: Array, geo: Dictionary, horizons := {}) -> Array:
+	var made: Array = []
 	for a in acts:
 		var i := int((a as Dictionary).get("i", made.size()))
 		# (an act that goes on is made at least a window long: a shorter one would have no window to sound in)
-		var m := StudioActs.make(a, geo, maxf(float(horizons.get(i, OPEN_LEAST)), WINDOW + OVERLAP + 0.5))
-		var win := windows_of(m["sound"], bool(m.get("open", false)))
-		var ks := PackedStringArray()
-		var st := PackedFloat32Array()
-		for w in win:
-			var spec := spec_of(w["sound"])
-			var k := key_of(spec)
-			ks.append(k)
-			st.append(float(w["at"]))
-			specs[k] = spec
-		made.append(m)
-		keys.append(ks)
-		starts.append(st)
-	return {"made": made, "keys": keys, "starts": starts, "specs": specs}
+		made.append(StudioActs.make(a, geo, maxf(float(horizons.get(i, OPEN_LEAST)), WINDOW + OVERLAP + 0.5)))
+	return made
+
+
+## An act's sound ([method StudioActs.make]'s, or as it is heard, [method StudioPlan.heard]) as its windows the host makes: `{keys, starts,
+## specs}` - each window's key ([method key_of]), where it begins in the act (s) and what the host is handed for it ([method spec_of]).
+## [param open] for an act that goes on ([method windows_of]). Pure.
+static func keyed(sound: Dictionary, open: bool) -> Dictionary:
+	var ks := PackedStringArray()
+	var st := PackedFloat32Array()
+	var specs := {}
+	for w in windows_of(sound, open):
+		var spec := spec_of(w["sound"])
+		var k := key_of(spec)
+		ks.append(k)
+		st.append(float(w["at"]))
+		specs[k] = spec
+	return {"keys": ks, "starts": st, "specs": specs}
 
 
 ## An act's sound ([method StudioActs.make]'s) as its windows: `[{at, sound}]`, `at` where the window begins in the act (s). One

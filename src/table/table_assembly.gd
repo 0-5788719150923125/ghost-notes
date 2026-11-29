@@ -572,13 +572,10 @@ func _start_bake() -> void:
 		return
 	_after_landing()
 	var req_path := _dir.path_join("request.bin")
-	var f := FileAccess.open(req_path, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_bytes(req_path, var_to_bytes(_request())).is_empty():
 		push_warning("assembly: cannot write %s" % req_path)
 		_bake_failed = true
 		return
-	f.store_buffer(var_to_bytes(_request()))
-	f.close()
 	var args: PackedStringArray = Subprocess.own_log("assembly_bake") + _project_args() + PackedStringArray(["--headless", "--fixed-fps", str(AssemblyWorld.TICKS),
 		"--script", "res://src/table/assembly_bake.gd", "--", req_path])
 	_pid = Subprocess.start(OS.get_executable_path(), args, "bricks")

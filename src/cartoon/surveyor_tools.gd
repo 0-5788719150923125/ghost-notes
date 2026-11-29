@@ -89,11 +89,8 @@ static func keep(file: String, line: PackedVector2Array) -> String:
 	for p in line:
 		pts.append([snappedf(p.x, 0.0001), snappedf(p.y, 0.0001)])
 	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
-	var f := FileAccess.open(file, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(file, JSON.stringify({"line": pts}, "\t")).is_empty():
 		return "Could not write %s." % file
-	f.store_string(JSON.stringify({"line": pts}, "\t"))
-	f.close()
 	return "Handed in. The line is kept with the set, and your work is done."
 
 

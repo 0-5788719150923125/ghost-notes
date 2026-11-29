@@ -30,7 +30,7 @@ Claude through the Claude Code CLI, as a bare writer.
 
 `--safe-mode` leaves out the author's CLAUDE.md, memory, skills, hooks, MCP servers, plugins and output styles, and `--system-prompt-file` replaces Claude Code's own agent prompt, so the model sees the two files and nothing else. `--tools ""` removes every tool. `--no-session-persistence`: nothing is resumed - unless the job keeps a `session`, started under its id (`--session-id`) and resumed by it (`--resume`); the CLI then holds the system prompt as first sent for every later turn. The message goes in as stream-json (one user message on stdin), the only input that carries pictures; the reply is the stream's `result` event (`--verbose` is required with stream-json output). `--bare` is not used: it reads only ANTHROPIC_API_KEY, never the subscription login.
 
-Runs the Claude Code CLI. Source: [src/agents/text_gen.gd:340](../src/agents/text_gen.gd#L340)
+Runs the Claude Code CLI. Source: [src/agents/text_gen.gd:329](../src/agents/text_gen.gd#L329)
 
 ### `codex` - OpenAI (Codex CLI)
 
@@ -42,7 +42,7 @@ OpenAI through the Codex CLI.
 
 Ghost's tools (`AgentTools`) are its server `ghost`, named in `-c mcp_servers.ghost.*` overrides: the bare endpoint in argv and the job's token in an environment variable set for this run alone (`bearer_token_env_var`), so no argv holds it; calls approved (`default_tools_approval_mode = "approve"`, since `codex exec` never asks); and room for a slow one (`tool_timeout_sec`).
 
-Runs the OpenAI Codex CLI. Source: [src/agents/text_gen.gd:567](../src/agents/text_gen.gd#L567)
+Runs the OpenAI Codex CLI. Source: [src/agents/text_gen.gd:556](../src/agents/text_gen.gd#L556)
 
 ### `grok` - xAI (Grok Build CLI)
 
@@ -62,7 +62,7 @@ An agent file's body is a template (`${{ ... }}` is filled in), so a system prom
 
 No session is kept: Grok keeps every run and has no switch against it, so a finished run's sessions are deleted with `sessions delete` as the job's last steps (`forget`) - unless the job keeps a `session`, started under its id (`-s`) and resumed by it (`--resume`), and left for the next turn. The painter (`ImageGen.Grok`) shares all of this.
 
-Runs the Grok Build CLI (xAI). Source: [src/agents/text_gen.gd:771](../src/agents/text_gen.gd#L771)
+Runs the Grok Build CLI (xAI). Source: [src/agents/text_gen.gd:760](../src/agents/text_gen.gd#L760)
 
 ### `bedrock` - Amazon Bedrock (AWS CLI)
 
@@ -76,7 +76,7 @@ Which models, and where to call them, is the account's own answer: `BedrockCatal
 
 Converse evens out most differences between providers; the two that remain are retried as steps: a model that takes no system prompt is sent it at the head of the message, and one whose output limit is under `MAX_TOKENS` is asked again inside it.
 
-Runs the AWS CLI. Source: [src/agents/text_gen.gd:1182](../src/agents/text_gen.gd#L1182)
+Runs the AWS CLI. Source: [src/agents/text_gen.gd:1171](../src/agents/text_gen.gd#L1171)
 
 ## Painters (3)
 
@@ -104,7 +104,7 @@ Run as the writer is (`TextGen.Grok`: an agent file whose body is the system pro
 
 The effort is low unless one is chosen, as Codex's painter: the agent writes a prompt and calls one tool; the picture is the image model's.
 
-Runs the Grok Build CLI (xAI). Source: [src/agents/image_gen.gd:328](../src/agents/image_gen.gd#L328)
+Runs the Grok Build CLI (xAI). Source: [src/agents/image_gen.gd:325](../src/agents/image_gen.gd#L325)
 
 ### `bedrock` - Amazon Bedrock (AWS CLI)
 
@@ -116,7 +116,7 @@ An image model is not an agent: every painter prompt in ghost assumes one ("use 
 
 What an image model is asked is per family (`SCHEMAS`): the catalog lists every image model the account can reach and a painter offers the ones it knows how to ask. A new family is an entry there and a body in `body`. Steps, each its own process: the catalog lookup if stale (see `BedrockCatalog`), the director, the painting.
 
-Runs the AWS CLI. Source: [src/agents/image_gen.gd:496](../src/agents/image_gen.gd#L496)
+Runs the AWS CLI. Source: [src/agents/image_gen.gd:493](../src/agents/image_gen.gd#L493)
 
 ## The assistant (3)
 

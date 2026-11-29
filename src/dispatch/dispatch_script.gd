@@ -12,7 +12,8 @@ class_name DispatchScript
 ##                                     dialed and ringing twice in the earpiece before anyone answers; answered at once if
 ##                                     it was ringing, picked back up if it lay open on the desk. Another in hand is laid
 ##                                     down open first (on hold).
-##     <!-- /call -->, <!-- /call: VAN -->   the phone in hand (or the one named, lying open) snaps shut and goes home.
+##     <!-- /call -->, <!-- /call: VAN -->   the phone in hand (or the one named, lying open) snaps shut and goes home; what
+##                                     moves it next in the same silence waits for it to get there.
 ##     <!-- ring: LIGHTS -->           that phone buzzes and rattles against its neighbors; a call to it straight after
 ##                                     answers it, and with none it rings out.
 ##     <!-- text: AISLE | words -->    a chime and a buzz, and the phone comes up out of its row, flips open and is held up
@@ -215,8 +216,10 @@ const REPLAY_THROUGH := ["tablet", "tv"]
 ## The timing of each action (seconds). `rest` is what the voice waits for it; an action may move on past its rest,
 ## under the next words (`len`). A phone: out of its row, opened and to the ear; dialed; the two rings in the earpiece,
 ## each a pair of short rings on a cycle, answered as the second's pair ends; answered at once when it was ringing;
-## picked back up off the desk; the one in hand laid down open on the desk first; snapped shut and home.
-const LIFT := 1.2
+## picked back up off the desk; the one in hand laid down open on the desk first; snapped shut and home. Each move of a phone
+## is long enough for the farthest phone's way with the camera on the whole desk at the show audit's pace ([method
+## ShowAudit.least_secs]); the desk takes longer where its way is longer ([method DispatchFormat._phone_secs]).
+const LIFT := 1.9
 const DIAL := 1.3
 ## Speed dial, inside the dialing ([constant DIAL]): every phone's one contact is on 1 - held, then Send, and up to the ear.
 const SPEED_PRESS := 0.15
@@ -227,9 +230,9 @@ const RING_CYCLE := 2.6
 const RING_ON := 1.0
 const RINGS := 2
 const ANSWER := 0.35
-const PICK_UP := 1.0
-const LAY_DOWN := 1.0
-const HANG_UP := 1.3
+const PICK_UP := 1.6
+const LAY_DOWN := 1.6
+const HANG_UP := 1.9
 const HANG_UP_REST := 0.7
 ## An incoming ring: a buzz this long, then quiet this long, rung this many times before a call answers it, and this
 ## many when nobody does.
@@ -241,10 +244,10 @@ const BUZZES_OUT := 4
 ## word, and a beat); and back down to its row, unless it texts again within [constant TEXT_AGAIN], when it stays up.
 const TEXT_BUZZ := 0.5
 const TEXT_CHIME := 0.6
-const READ_LIFT := 0.9
+const READ_LIFT := 1.8
 const READ_WORD := 0.32
 const READ_BEAT := 0.9
-const READ_DOWN := 1.2
+const READ_DOWN := 1.8
 const TEXT_AGAIN := 9.0
 ## A reply, typed into the phone in hand on its keypad before it is said: a beat before its first key, its keys at a practiced
 ## thumb's pace on a phone's keys (characters a second, on the whole: each letter takes as long as its presses, and a hand's
@@ -1214,6 +1217,7 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 						rest += float(own)
 						in_hand = label
 						ringing = ""
+						_wait_home(actions, gap, pending, label)
 						_act(actions, gap, pending, at, {"kind": "call", "label": label, "how": how, "parts": parts}, rest, rest)
 					"/call":
 						var label := label_of(arg) if not arg.is_empty() else in_hand
@@ -1227,7 +1231,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 						else:
 							warnings.append("/call: %s is not open" % label)
 							continue
-						_act(actions, gap, pending, at, {"kind": "hang_up", "label": label}, HANG_UP_REST, HANG_UP)
+						var hung := _act(actions, gap, pending, at, {"kind": "hang_up", "label": label}, HANG_UP_REST, HANG_UP)
+						(actions[hung] as Dictionary)["hold_at"] = pending.size() - 1
 					"ring":
 						var label := label_of(arg)
 						if not phones.has(label):
@@ -1249,6 +1254,7 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 							gap.append([theirs, -1])
 							pending.append("<!-- action-hold: %s -->" % String.num(theirs, 2))
 							replied.erase(label)
+						_wait_home(actions, gap, pending, label)
 						_act(actions, gap, pending, at, {"kind": "text", "label": label, "words": words}, rest, rest + READ_DOWN)
 						last_text = label
 					"reply":
@@ -1851,6 +1857,25 @@ static func _act(actions: Array, gap: Array, pending: PackedStringArray, at: int
 	return i
 
 
+## Phone [param label] hung up earlier in silence [param gap] and still on its way home: what moves it next waits for it - the
+## hang-up's own rest grown by what is left of its way after what is written after it there, in the voice's text too ([param
+## pending], its hold at `hold_at`) - so one phone's moves never overlap.
+static func _wait_home(actions: Array, gap: Array, pending: PackedStringArray, label: String) -> void:
+	for k in range(gap.size() - 1, -1, -1):
+		var i := int((gap[k] as Array)[1])
+		if i < 0 or String((actions[i] as Dictionary)["kind"]) != "hang_up" or String(actions[i]["label"]) != label:
+			continue
+		var hung: Dictionary = actions[i]
+		var left := float(hung["len"]) - _written(gap, k, gap.size())
+		var at := int(hung.get("hold_at", -1))
+		var was := "<!-- action-hold: %s -->" % String.num(float(hung["rest"]) + REST_PAD, 2)
+		if left > 0.05 and at >= 0 and at < pending.size() and pending[at] == was:
+			hung["rest"] = float(hung["rest"]) + left
+			(gap[k] as Array)[0] = hung["rest"]
+			pending[at] = "<!-- action-hold: %s -->" % String.num(float(hung["rest"]) + REST_PAD, 2)
+		return
+
+
 ## A film still playing as its silence ends: the voice waits for the rest of it - each `play` in [param gap] whose film runs past
 ## what is written after it in that silence (its own rest, the marks and hesitations after it) has the rest of its seconds written
 ## in as a rest of the voice's, once. Marks written after a `play` in the same silence so happen while it plays.
@@ -1906,6 +1931,7 @@ static func _silences(actions: Array, spans: Array) -> void:
 		act["fwd"] = _written(g, 0, mine if mine >= 0 else g.size())
 		act["back"] = _written(g, mine + 1, g.size()) + REST_PAD
 		act.erase("gap")
+		act.erase("hold_at")
 	for sp in spans:
 		var g: Array = (sp as Dictionary).get("gap", [])
 		var at := int(sp.get("in_gap", 0))

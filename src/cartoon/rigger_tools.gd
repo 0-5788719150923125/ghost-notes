@@ -139,11 +139,8 @@ static func host(step: String, spec: Dictionary, dir: String) -> Dictionary:
 	if not FileAccess.file_exists(py) or script.is_empty():
 		return {"ok": false, "error": "the puppet environment is not installed"}
 	var spec_path := dir.path_join("%s_spec.json" % step)
-	var f := FileAccess.open(spec_path, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(spec_path, JSON.stringify(spec)).is_empty():
 		return {"ok": false, "error": "could not write the spec in %s" % dir}
-	f.store_string(JSON.stringify(spec))
-	f.close()
 	var done := String(spec.get("dir", dir)).path_join("done.json")
 	if FileAccess.file_exists(done):
 		DirAccess.remove_absolute(done)

@@ -157,7 +157,7 @@ func _fresh_start() -> bool:
 	var jd := ep.job_dir("table")
 	DirAccess.make_dir_recursive_absolute(jd)
 	for f in [SetDresserTools.SUBMITTED, "tools.jsonl", "look_01.jpg", "prompt.txt"]:
-		TextGen.put(jd.path_join(String(f)), "old")
+		Files.write_text(jd.path_join(String(f)), "old")
 	var t := _tools(ep)
 	_ok(not FileAccess.file_exists(jd.path_join(SetDresserTools.SUBMITTED)) and not FileAccess.file_exists(jd.path_join("tools.jsonl"))
 		and not FileAccess.file_exists(jd.path_join("look_01.jpg")), "a new run kept the last run's table, log or pictures")
@@ -326,7 +326,7 @@ func _title() -> bool:
 
 func _producer() -> bool:
 	var ep := _episode()
-	TextGen.put(ep.file_of("image:surface"), "png")
+	Files.write_text(ep.file_of("image:surface"), "png")
 	# With tools: the job gets the toolset's URL and a long timeout, and the working prompt
 	var spy := Spy.new(ep, {"title": "Test Tarot", "byline": "with Pen & Ink", "brief": "A brief.", "writer": "claude"})
 	spy._make_table()
@@ -361,13 +361,13 @@ func _producer() -> bool:
 	var prod := TableProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	var given := SetDresserTools.new(ep, ep.read_json("plan"), ep.job_dir("table"))
 	prod._tools["table"] = {"url": AgentTools.open(ep.job_dir("table"), given), "set": given}
-	TextGen.put(ep.job_dir("table").path_join(SetDresserTools.SUBMITTED), TablePrompts.set_example())
+	Files.write_text(ep.job_dir("table").path_join(SetDresserTools.SUBMITTED), TablePrompts.set_example())
 	prod._land("table", {"ok": false, "error": "timed out after 1500 s"})
 	_ok(ep.has("table") and String(((ep.read_json("table") as Dictionary)["things"][0] as Dictionary)["name"]) == "a boxwood chess pawn",
 		"a table handed in with a tool did not land")
 	# ...but a run without tools is answered by its own reply, never by a table some earlier run left
 	ep.invalidate("table")
-	TextGen.put(ep.job_dir("table").path_join(SetDresserTools.SUBMITTED), TablePrompts.set_example())
+	Files.write_text(ep.job_dir("table").path_join(SetDresserTools.SUBMITTED), TablePrompts.set_example())
 	var plain_land := TableProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	plain_land._tries["table"] = TableProducer.RETRIES + 1
 	plain_land._land("table", {"ok": true, "text": "no table here"})

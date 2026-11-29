@@ -142,7 +142,7 @@ func save_as(src: String, dest: String) -> String:
 	var ext := dest.get_extension().to_lower()
 	if ext == "wav" or ext.is_empty():
 		var to := dest if not ext.is_empty() else dest + ".wav"
-		var ok := DirAccess.copy_absolute(src, to) == OK
+		var ok := Files.copy(src, to).is_empty()
 		done.emit("save", ok, to, "" if ok else "could not write " + to)
 		return ""
 	var ff := Provision.tool_path("ffmpeg", "ffmpeg")
@@ -287,10 +287,7 @@ func _on_sung(id: int, msg: Dictionary) -> void:
 	if id != _asking or _job != "sing":
 		return
 	var q: Dictionary = _queue.pop_front()
-	var f := FileAccess.open(String(q["meta"]), FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"start": float(msg.get("start", 0.0)), "duration": float(msg.get("duration", 0.0))}))
-		f.close()
+	Files.write_text(String(q["meta"]), JSON.stringify({"start": float(msg.get("start", 0.0)), "duration": float(msg.get("duration", 0.0))}))
 	var line: Dictionary = _lines[int(q["l"])]
 	_takes[int(q["l"])] = {"wav": String(q["out"]), "at": float((line["phrase"] as Dictionary)["at"]) + float(msg.get("start", 0.0)),
 		"voice": line["key"]}
@@ -353,12 +350,9 @@ func _start_host(job: String) -> void:
 		_fail(job, "the music environment is not installed")
 		return
 	var spec_path := _folder.path_join(job + ".json")
-	var f := FileAccess.open(spec_path, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(spec_path, JSON.stringify(_spec)).is_empty():
 		_fail(job, "could not write " + spec_path)
 		return
-	f.store_string(JSON.stringify(_spec))
-	f.close()
 	DirAccess.remove_absolute(_folder.path_join("done.json"))
 	var log := _folder.path_join(job + ".log")
 	_pid = Subprocess.start_logged(py, PackedStringArray(["-I", host, spec_path]), log, "music " + job)
@@ -408,11 +402,8 @@ func _say(text: String) -> void:
 ## own grid and its seed - what a file of the song tells the show it plays under, live or in an export.
 static func write_sidecar(score: Dictionary, mix: String) -> void:
 	var grid := grid_of(score)
-	var f := FileAccess.open(mix.get_basename() + ".json", FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"words": words_of(score), "seed": seed_of(score), "grid": {
-			"beats": Array(grid["beats"]), "bar": grid["bar"], "beat": grid["beat"], "sections": Array(grid["sections"])}}))
-		f.close()
+	Files.write_text(mix.get_basename() + ".json", JSON.stringify({"words": words_of(score), "seed": seed_of(score), "grid": {
+		"beats": Array(grid["beats"]), "bar": grid["bar"], "beat": grid["beat"], "sections": Array(grid["sections"])}}))
 
 
 ## Every word sung in [param score], in the song's own seconds, each line a sentence: what the subtitles show - each

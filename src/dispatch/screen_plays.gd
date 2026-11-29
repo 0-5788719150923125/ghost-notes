@@ -322,10 +322,7 @@ static func _file_landed(job: Dictionary) -> void:
 	var dir := String(job["dir"])
 	var film := {"from": _stamp(String(job["src"])), "secs": float(((got as Dictionary).get("format", {}) as Dictionary).get("duration", 0.0)),
 		"size": [int(st.get("width", 640)), int(st.get("height", 480))], "fps": clampf(fps, 1.0, 60.0), "heard": _size_of(dir.path_join(SOUND)) > 44}
-	var out := FileAccess.open(dir.path_join(JSON_NAME), FileAccess.WRITE)
-	if out != null:
-		out.store_string(JSON.stringify(film, "\t"))
-		out.close()
+	Files.write_text(dir.path_join(JSON_NAME), JSON.stringify(film, "\t"))
 
 
 # --- what is being taken ---------------------------------------------------------------------------------------------------

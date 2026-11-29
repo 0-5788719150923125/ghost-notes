@@ -277,12 +277,9 @@ static func _take(s: String, errs: PackedStringArray) -> String:
 		return ""
 	var dest := _root.path_join("refs").path_join(_sha(bytes).substr(0, 16) + "." + ext)
 	if not FileAccess.file_exists(dest):
-		var f := FileAccess.open(dest, FileAccess.WRITE)
-		if f == null:
+		if not Files.write_bytes(dest, bytes).is_empty():
 			errs.append("%s: could not copy" % s.get_file())
 			return ""
-		f.store_buffer(bytes)
-		f.close()
 	return dest
 
 
@@ -1045,7 +1042,7 @@ static func _start_cut(key: String, img: Image, rec: Dictionary, job: Dictionary
 	var abs_dir := ProjectSettings.globalize_path(dir)
 	DirAccess.make_dir_recursive_absolute(abs_dir)
 	var painted := abs_dir.path_join("painted.png")
-	if img.save_png(painted) != OK:
+	if not Files.save_image(img, painted).is_empty():
 		return "could not keep the painting to cut it out (%s)" % painted
 	_cutting[key] = {"pid": 0, "dir": abs_dir, "painted": painted, "rec": rec,
 		"description": String(job["description"]), "placement": String(job["placement"]), "started": 0}
@@ -1065,12 +1062,9 @@ static func _run_cut(key: String) -> String:
 	var dir := String(c["dir"])
 	DirAccess.remove_absolute(dir.path_join("done.json"))
 	var spec := dir.path_join("cut.json")
-	var f := FileAccess.open(spec, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(spec, JSON.stringify({"src": c["painted"], "out": dir.path_join("cut.png"), "dir": dir})).is_empty():
 		_cutting.erase(key)
 		return "could not write the cut's spec"
-	f.store_string(JSON.stringify({"src": c["painted"], "out": dir.path_join("cut.png"), "dir": dir}))
-	f.close()
 	var pid := Subprocess.start_logged(py, PackedStringArray(["-I", host, "sticker", spec]), dir.path_join("cut.log"),
 		"popup cut " + key)
 	if pid <= 0:
@@ -1118,7 +1112,7 @@ static func _advance_cuts() -> void:
 			continue
 		# the painting is kept beside its cut, so a cut can be made again without painting it again
 		var file := ProjectSettings.globalize_path(String(rec["file"]))
-		DirAccess.copy_absolute(String(c["painted"]), file.get_basename() + ".painted.png")
+		Files.copy(String(c["painted"]), file.get_basename() + ".painted.png")
 		print("ghost: pop-up %s cut out (v%d)" % [key, versions(String(key)).size()])
 		_remove_tree(dir)
 
@@ -1130,7 +1124,7 @@ static func _add_version(key: String, img: Image, rec: Dictionary, prompt: Strin
 	var file := _root.path_join(key).path_join("v%03d.png" % _free_number(key))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(file.get_base_dir()))
 	# Re-encoded rather than copied, so the library holds a real PNG whatever the painter wrote.
-	if img.save_png(ProjectSettings.globalize_path(file)) != OK:
+	if not Files.save_image(img, file).is_empty():
 		return "could not write %s" % file
 	rec["file"] = file
 	_keep_version(key, rec, prompt, placement)
@@ -1333,11 +1327,8 @@ static func _keep_clip(key: String, d: Dictionary) -> String:
 		clip["sound"] = CLIP_SOUND
 	elif wav != null:
 		DirAccess.remove_absolute(dir.path_join(CLIP_SOUND))
-	var f := FileAccess.open(dir.path_join(CLIP_JSON), FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(dir.path_join(CLIP_JSON), JSON.stringify(clip, "\t")).is_empty():
 		return "could not write %s" % dir.path_join(CLIP_JSON)
-	f.store_string(JSON.stringify(clip, "\t"))
-	f.close()
 	var file := _root.path_join(key).path_join(dir.get_file()).path_join(CLIP_FRAME % 0)
 	_keep_version(key, {"sig": "", "imported": name, "clip": clip, "file": file}, String(d["prompt"]),
 		String(d["placement"]))
@@ -1364,19 +1355,16 @@ static func _keep_loop(key: String, img: Image, job: Dictionary) -> String:
 			if cell.get_width() > CLIP_WIDTH:
 				cell.resize(CLIP_WIDTH, maxi(1, roundi(float(cell.get_height()) * float(CLIP_WIDTH) / float(cell.get_width()))),
 					Image.INTERPOLATE_LANCZOS)
-			if cell.save_jpg(dir.path_join(CLIP_FRAME % n), 0.92) != OK:
+			if not Files.save_image(cell, dir.path_join(CLIP_FRAME % n), 0.92).is_empty():
 				_remove_tree(dir)
 				return "could not write the loop's frames in %s" % dir
 			size = cell.get_size()
 			n += 1
-	img.save_png(dir.path_join(LOOP_SHEET))
+	Files.save_image(img, dir.path_join(LOOP_SHEET))
 	var clip := {"fps": LOOP_FPS, "frames": n, "size": [size.x, size.y]}
-	var f := FileAccess.open(dir.path_join(CLIP_JSON), FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(dir.path_join(CLIP_JSON), JSON.stringify(clip, "\t")).is_empty():
 		_remove_tree(dir)
 		return "could not write %s" % dir.path_join(CLIP_JSON)
-	f.store_string(JSON.stringify(clip, "\t"))
-	f.close()
 	var file := _root.path_join(key).path_join(dir.get_file()).path_join(CLIP_FRAME % 0)
 	_keep_version(key, {"sig": String(job.get("sig", "")), "backend": String(job.get("backend", "")), "clip": clip, "file": file,
 		"loop": LOOP_SHEET}, String(job.get("description", "")), LOOP)
@@ -1485,7 +1473,7 @@ static func _mirror(pairs: Array, box: Array) -> void:
 			return
 		img.flip_x()
 		var to := String(p[1])
-		if (img.save_jpg(to, FLIP_JPG) if to.get_extension() == "jpg" else img.save_png(to)) != OK:
+		if not Files.save_image(img, to, FLIP_JPG).is_empty():
 			return
 	box[0] = true
 

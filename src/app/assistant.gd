@@ -120,9 +120,7 @@ func _ensure_dir() -> void:
 	var ignore := dir.path_join(".gdignore")
 	if _feedback_dir().begins_with("res://") and not FileAccess.file_exists(ignore) \
 			and not Settings.is_read_only() and not Settings.is_probe_launch(OS.get_cmdline_args()):
-		var f := FileAccess.open(ignore, FileAccess.WRITE)
-		if f != null:
-			f.close()
+		Files.write_text(ignore, "")
 
 
 # --- public API ----------------------------------------------------------------
@@ -254,10 +252,7 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 	#live "what's it doing" line; _finish reads the whole thing once the process exits. The prompt reaches
 	#the CLI on stdin from a file, never argv or shell source (see AssistantBackends). Bound like every
 	#child: the run and whatever it starts end with the app.
-	var pf := FileAccess.open(prompt_path, FileAccess.WRITE)
-	if pf != null:
-		pf.store_string(prompt)
-		pf.close()
+	Files.write_text(prompt_path, prompt)
 	var cli := Backends.argv(backend, _bin_for(backend), String(entry.session_id), _repo_root, run)
 	entry.pid = Subprocess.start_redirected(cli[0], cli.slice(1), {"cwd": _repo_root,
 		"stdin": prompt_path, "out": entry.out_path, "err": entry.err_path}, "assistant") \
@@ -457,10 +452,7 @@ func _save_entry(entry: Dictionary) -> void:
 		"backend": entry.get("backend", ""), "usage": entry.get("usage", ""),
 		"model": entry.get("model", ""), "effort": entry.get("effort", ""),
 	}
-	var fa := FileAccess.open(path, FileAccess.WRITE)
-	if fa != null:
-		fa.store_string(JSON.stringify(data, "\t"))
-		fa.close()
+	Files.write_text(path, JSON.stringify(data, "\t"))
 
 
 ## Conversations from a prior run of the app, rebuilt from the persisted summaries (see _save_entry). A

@@ -174,7 +174,7 @@ func _face() -> void:
 	ep.write_json("table", Check.station())
 	var prod := TableProducer.new(ep, {"title": "Show", "brief": "A brief."})
 	bare.save_png(ep.dir.path_join("face_bare.png"))
-	TextGen.put(ep.dir.path_join("face.json"), JSON.stringify({"on": "mask/face", "at": [at.x, at.y], "size": [size.x, size.y], "px": 3.0}))
+	Files.write_text(ep.dir.path_join("face.json"), JSON.stringify({"on": "mask/face", "at": [at.x, at.y], "size": [size.x, size.y], "px": 3.0}))
 	painted.save_png(ep.file_of("image:face"))
 	_ok(prod._land_face().is_empty() and FileAccess.file_exists(ep.dir.path_join("face_ref.png")), "a painting that lies on it lands, with what the surface wears of it")
 	moved.save_png(ep.file_of("image:face"))

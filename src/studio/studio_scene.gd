@@ -279,7 +279,7 @@ static func views(makes: Dictionary, places: Dictionary, role: String, dir: Stri
 		var img: Image = await PropStudio.render(vp, PropStudio.FRAMES)
 		if img != null:
 			var path := dir.path_join("scene_%s.png" % String(s[0]))
-			img.save_png(path)
+			Files.save_image(img, path)
 			out.append(path)
 	vp.queue_free()
 	return out

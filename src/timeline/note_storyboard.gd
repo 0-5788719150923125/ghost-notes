@@ -64,13 +64,9 @@ static func write(dir: String, data: Dictionary) -> String:
 		if FileAccess.file_exists(p) and DirAccess.remove_absolute(p) != OK:
 			return "could not remove " + p
 	else:
-		var f := FileAccess.open(p + ".part", FileAccess.WRITE)
-		if f == null:
-			return "could not write " + p
-		f.store_string(Storyboard.to_json(tree))
-		f.close()
-		if DirAccess.rename_absolute(p + ".part", p) != OK:
-			return "could not move the storyboard into place"
+		var wrote := Files.write_text(p, Storyboard.to_json(tree))
+		if not wrote.is_empty():
+			return wrote
 	return NoteHistory.record_data(dir.path_join(HISTORY), tree)
 
 

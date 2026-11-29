@@ -230,12 +230,7 @@ static func export_to(name: String, path: String) -> String:
 	var e := read(name)
 	if e.is_empty():
 		return "%s is not in the library" % name
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return "could not write " + path
-	f.store_string(JSON.stringify({"name": e["name"], "line": e["line"], "hash": e["hash"], "voice": e["voice"]}, "\t", false, true))
-	f.close()
-	return ""
+	return Files.write_text(path, JSON.stringify({"name": e["name"], "line": e["line"], "hash": e["hash"], "voice": e["voice"]}, "\t", false, true))
 
 
 ## The voice in the file at [param path] kept, read through [method sanitized]: the name it was kept as, or "" with [param why]
@@ -320,13 +315,9 @@ static func _write(e: Dictionary) -> String:
 	var path := _path_of(String(e["name"]))
 	var out := e.duplicate(true)
 	out.erase("file")
-	var f := FileAccess.open(path + ".part", FileAccess.WRITE)
-	if f == null:
-		return "could not write " + path
-	f.store_string(JSON.stringify(out, "\t", false, true))
-	f.close()
-	if DirAccess.rename_absolute(path + ".part", path) != OK:
-		return "could not move %s into place" % path
+	var wrote := Files.write_text(path, JSON.stringify(out, "\t", false, true))
+	if not wrote.is_empty():
+		return wrote
 	version += 1
 	return ""
 

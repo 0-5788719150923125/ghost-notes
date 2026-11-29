@@ -44,21 +44,11 @@ static func _prepare() -> bool:
 		if DirAccess.make_dir_recursive_absolute(dest.get_base_dir()) != OK:
 			reader.close()
 			return false
-		var part := dest + ".%d.part" % OS.get_process_id()
-		var output := FileAccess.open(part, FileAccess.WRITE)
-		if output == null:
-			reader.close()
-			return false
-		output.store_buffer(reader.read_file(file))
-		output.close()
-		if DirAccess.rename_absolute(part, dest) != OK:
+		if not Files.write_bytes(dest, reader.read_file(file)).is_empty():
 			reader.close()
 			return false
 	reader.close()
-	var done := FileAccess.open(marker, FileAccess.WRITE)
-	if done == null:
+	if not Files.write_text(marker, digest).is_empty():
 		return false
-	done.store_string(digest)
-	done.close()
 	_root = ProjectSettings.globalize_path(folder)
 	return true

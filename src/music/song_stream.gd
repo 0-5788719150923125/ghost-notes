@@ -724,8 +724,5 @@ func _on_sung(id: int, msg: Dictionary) -> void:
 	_sing_id = -1
 	if not bool(msg.get("ok", true)) or not FileAccess.file_exists(wav):
 		return
-	var f := FileAccess.open(wav.get_basename() + ".json", FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"start": float(msg.get("start", 0.0)), "duration": float(msg.get("duration", 0.0))}))
-		f.close()
+	Files.write_text(wav.get_basename() + ".json", JSON.stringify({"start": float(msg.get("start", 0.0)), "duration": float(msg.get("duration", 0.0))}))
 	_serve(wav, float(msg.get("start", 0.0)))

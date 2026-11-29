@@ -292,7 +292,7 @@ static func start_logged(path: String, args: PackedStringArray, log_path: String
 	if info.is_empty():
 		return -1
 	# A log that cannot be opened is still drained: an unread pipe stalls the child.
-	return _attach_pumps(info, FileAccess.open(log_path, FileAccess.WRITE), "")
+	return _attach_pumps(info, Files.stream(log_path), "")
 
 
 # One reader thread per stream of a [method start_with_pipe] child: into `sink` when there is
@@ -616,10 +616,7 @@ static func _ps_launcher_path() -> String:
 	var path := OS.get_user_data_dir().path_join("launch/redirect.ps1")
 	if FileAccess.get_file_as_string(path) != _PS_LAUNCHER:
 		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-		var f := FileAccess.open(path, FileAccess.WRITE)
-		if f != null:
-			f.store_string(_PS_LAUNCHER)
-			f.close()
+		Files.write_text(path, _PS_LAUNCHER)
 	return path
 
 
@@ -628,11 +625,8 @@ static func _write_ps_spec(spec: Dictionary) -> String:
 	var dir := OS.get_user_data_dir().path_join("launch")
 	DirAccess.make_dir_recursive_absolute(dir)
 	var path := dir.path_join("%d_%d.json" % [Time.get_ticks_usec(), randi()])
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(path, JSON.stringify(spec)).is_empty():
 		return ""
-	f.store_string(JSON.stringify(spec))
-	f.close()
 	return path
 
 

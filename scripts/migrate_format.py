@@ -10,7 +10,8 @@ What moves:
     workspace keeps a path to in ghost.cfg, the author's rift notes, and the repo's fixtures;
   - JSON the app keeps (an episode's plan, a take's book, a kept reading): a key `medium` -> `format`, and where its value is a
     block, that block's `format` -> `use`;
-  - ghost.cfg: `[director] medium=` -> `format=`.
+  - ghost.cfg: `[director] medium=` -> `format=`, and the older `vehicle=` nothing reads dropped (run it with the app closed: the
+    app keeps ghost.cfg in memory and writes it back as it quits).
 Values are never touched: a model's `medium` effort or Whisper's `medium` model stays as it is.
 """
 import json
@@ -129,6 +130,7 @@ def main() -> None:
     if cfg.exists():
         s = cfg.read_text()
         t = re.sub(r"(?m)^medium=", "format=", s)
+        t = re.sub(r"(?m)^vehicle=.*\n", "", t)
         if t != s:
             change(cfg, t, counts, "ghost.cfg")
     print(("changed" if WRITE else "would change") + ":", counts or "nothing")

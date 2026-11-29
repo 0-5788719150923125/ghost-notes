@@ -167,10 +167,7 @@ static func next_due(work: String) -> float:
 
 ## A recording begins now, in [param work]: the next is a [constant DAY] away ([method next_due]).
 static func mark_started(work: String) -> void:
-	var f := FileAccess.open(work.path_join(STARTED), FileAccess.WRITE)
-	if f != null:
-		f.store_string(str(int(Time.get_unix_time_from_system())))
-		f.close()
+	Files.write_text(work.path_join(STARTED), str(int(Time.get_unix_time_from_system())))
 
 
 ## The demo note: the note this recording plays, made in the notes folder with its song ([constant
@@ -246,14 +243,11 @@ func _start(argv: PackedStringArray, claim: String) -> void:
 	DirAccess.make_dir_recursive_absolute(frames_dir)
 	#kept out of the editor's scan, or it imports every frame as a texture
 	if not FileAccess.file_exists(_work.path_join(".gdignore")):
-		FileAccess.open(_work.path_join(".gdignore"), FileAccess.WRITE).close()
+		Files.write_text(_work.path_join(".gdignore"), "")
 	for f in DirAccess.get_files_at(frames_dir):
 		DirAccess.remove_absolute(frames_dir.path_join(f))
 	DirAccess.remove_absolute(_work.path_join("capture.json"))
-	var fc := FileAccess.open(claim, FileAccess.WRITE)
-	if fc != null:
-		fc.store_string(str(OS.get_process_id()))
-		fc.close()
+	Files.write_text(claim, str(OS.get_process_id()))
 	mark_started(_work)
 	argv.append_array(["--path", ProjectSettings.globalize_path("res://"),
 		"--log-file", _work.path_join("render.log"),
@@ -341,17 +335,11 @@ func _publish() -> void:
 		frames(), made.size() / 1024], 0)
 
 
-## Beside the target and renamed into place, so a reader never sees half a file.
+## Kept whole ([Files]), so a reader never sees half a file.
 static func _write(res_path: String, bytes: PackedByteArray) -> void:
-	var path := ProjectSettings.globalize_path(res_path)
-	var part := path + ".part"
-	var f := FileAccess.open(part, FileAccess.WRITE)
-	if f == null:
-		push_warning("ghost showcase: could not write %s" % path)
-		return
-	f.store_buffer(bytes)
-	f.close()
-	DirAccess.rename_absolute(part, path)
+	var err := Files.write_bytes(res_path, bytes)
+	if not err.is_empty():
+		push_warning("ghost showcase: " + err)
 
 
 func _done(msg: String, code: int) -> void:

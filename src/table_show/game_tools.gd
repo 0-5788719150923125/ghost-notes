@@ -580,12 +580,8 @@ func _submit(chapter := "", ending := false, how := "") -> Dictionary:
 			items.push_front({"chapter": named})
 	submitted = true
 	var path := dir.path_join(SUBMITTED)
-	var f := FileAccess.open(path + ".part", FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(path, JSON.stringify({"text": compose(items, people), "items": items, "events": ledger.events, "over": game_over})).is_empty():
 		return {"text": "could not write the scene", "error": true}
-	f.store_string(JSON.stringify({"text": compose(items, people), "items": items, "events": ledger.events, "over": game_over}))
-	f.close()
-	DirAccess.rename_absolute(path + ".part", path)
 	return {"text": "Handed in. Your work is done."}
 
 

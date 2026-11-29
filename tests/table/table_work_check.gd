@@ -11,7 +11,8 @@ extends SceneTree
 ## stays; the reading cues the work (word cues, silences, filling to the next act's word, spare time shared by work not trips);
 ## a live reading's words arrive without a jump; moves go on through their places; made safe (an act with no beat, an unknown
 ## law, a track naming nothing are left out and said); put back as it was (lids, pestles, set down by a tray); written words;
-## held-up things are never still; a loose thing's size is its own. A pour is held by tests/table/physics_check.gd.
+## held-up things are never still; a part turned on its hinge or slid on its slide, or riding one, is never taken for still; a loose
+## thing's size is its own. A pour is held by tests/table/physics_check.gd.
 
 var _fails := 0
 
@@ -29,8 +30,8 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	await process_frame
 	for check in [_formula, _clock, _clock_law, _grind, _at_the_spot, _seated, _set_down, _carry, _through_keys, _copies, _cued,
-			_live_words, _cue_order, _after_quiet, _until_its_word, _spare_to_work, _safe, _write, _held_up, _loose_size, _put_back, _aloft,
-			_press_part]:
+			_live_words, _cue_order, _after_quiet, _until_its_word, _spare_to_work, _safe, _write, _held_up, _hinged_not_still, _loose_size,
+			_put_back, _aloft, _press_part]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("table_work_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -1140,6 +1141,46 @@ func _held_up() -> bool:
 	_ok(float(out["air"][0]) > 0.0005 and float(out["air"][1]) < 0.008, "a jar held up in the air sways at most %.2f cm a second, %.1f mm from where it was sent" % [
 		float(out["air"][0]) * 100.0, float(out["air"][1]) * 1000.0])
 	_ok(float(out["table"][0]) < 1e-5 and float(out["table"][1]) < 0.001, "the control: a jar set on the table moves %.3f cm a second" % (float(out["table"][0]) * 100.0))
+	return true
+
+
+## A part an act turns on its hinge or slides on its slide, and a free part riding one, is never taken for still where a search finds
+## things ([method TableWork._still]): a lid swung open, a drawer pulled out and the coin lying on it. The control: a flap of the same
+## chest no act moves is still, and with no acts the lid, the drawer and the coin are too.
+func _hinged_not_still() -> bool:
+	var spec := {"things": [{"name": "chest", "parts": [
+		{"shape": "box", "size": [12, 4, 8], "material": "wood"},
+		{"name": "lid", "shape": "box", "size": [12, 1, 8], "at": [0, 4, 0], "material": "wood",
+			"joint": {"kind": "hinge", "at": [0, 4, -4], "axis": [1, 0, 0], "range": [0, 100]}},
+		{"name": "flap", "shape": "box", "size": [3, 2, 0.4], "at": [4, 1, 4.2], "material": "wood",
+			"joint": {"kind": "hinge", "at": [4, 1, 4.2], "axis": [1, 0, 0], "range": [-90, 0]}},
+		{"name": "drawer", "joint": {"kind": "slide", "axis": [0, 0, 1], "range": [0, 6]}, "parts": [
+			{"shape": "box", "size": [6, 2, 6], "at": [10, 0, 0], "material": "wood"},
+			{"name": "coin", "shape": "lathe", "profile": [[0, 0], [1, 0], [1, 0.2], [0, 0.2]], "at": [10, 2, 0], "material": "wood",
+				"joint": {"kind": "free"}}]}]}],
+		"materials": {"wood": {"kind": "wood", "color": "#5a3a22"}}}
+	var acts := {"acts": [
+		{"name": "open", "beat": 1, "length": 3, "tracks": [{"thing": "chest", "part": "lid", "law": "to", "value": 80}]},
+		{"name": "pull", "beat": 1, "length": 3, "tracks": [{"thing": "chest", "part": "drawer", "law": "to", "value": 5}]}]}
+	var still_of := func(raw: Variant) -> Dictionary:
+		var m := _format()
+		_stand(m, spec, "chest", Vector3(0.0, 0.0, -0.2))
+		m._work.build(raw, 1)
+		var ti: int = m._work._thing_named("chest")
+		var out := {"kept": (m._work.acts as Array).size(), "notes": "; ".join(m._work.notes)}
+		for nm in ["lid", "flap", "drawer", "coin"]:
+			var wi: int = m._work._work_of(ti, nm)
+			out[nm] = m._work._still("w", wi) if wi >= 0 else null
+		m._root3.free()
+		return out
+	var acted: Dictionary = still_of.call(acts)
+	var none: Dictionary = still_of.call(null)
+	_ok(int(acted["kept"]) == 2, "the chest's acts were not kept: %s" % acted["notes"])
+	_ok(acted["lid"] == false and acted["drawer"] == false and acted["coin"] == false,
+		"a lid turned open, a drawer pulled out or the coin on it is taken for still: lid %s, drawer %s, coin %s" % [acted["lid"], acted["drawer"], acted["coin"]])
+	_ok(acted["flap"] == true and none["lid"] == true and none["flap"] == true and none["drawer"] == true and none["coin"] == true,
+		"THE CONTROL: a part nothing moves is not still - the flap beside the acts %s; with no acts the lid %s, flap %s, drawer %s, coin %s"
+		% [acted["flap"], none["lid"], none["flap"], none["drawer"], none["coin"]])
 	return true
 
 

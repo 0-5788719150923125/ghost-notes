@@ -179,12 +179,8 @@ static func _write(key: String, e: Dictionary) -> void:
 	var dir := folder(key)
 	DirAccess.make_dir_recursive_absolute(dir)
 	var p := dir.path_join(FILE)
-	var f := FileAccess.open(p + ".part", FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(p, JSON.stringify(e, "\t")).is_empty():
 		return
-	f.store_string(JSON.stringify(e, "\t"))
-	f.close()
-	DirAccess.rename_absolute(p + ".part", p)
 	_held[key] = e
 
 
@@ -256,11 +252,8 @@ static func render(patch: Dictionary, seed: int, out: String, said := Callable()
 	var spec := stem + ".spec.json"
 	var done := stem + ".done.json"
 	DirAccess.remove_absolute(done)
-	var f := FileAccess.open(spec, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(spec, JSON.stringify({"patch": patch, "seed": seed, "out": out, "done": done})).is_empty():
 		return {"ok": false, "error": "could not write " + spec}
-	f.store_string(JSON.stringify({"patch": patch, "seed": seed, "out": out, "done": done}))
-	f.close()
 	var pid := Subprocess.start_logged(py, PackedStringArray(["-I", script, spec]), stem + ".log", "sound")
 	if pid <= 0:
 		return {"ok": false, "error": "the music host could not start"}
@@ -274,10 +267,7 @@ static func render(patch: Dictionary, seed: int, out: String, said := Callable()
 	if not (res is Dictionary):
 		return {"ok": false, "error": "the sound could not be made (its log: %s)" % (stem + ".log")}
 	if bool((res as Dictionary).get("ok", false)):
-		var h := FileAccess.open(stem + ".json", FileAccess.WRITE)
-		if h != null:
-			h.store_string(JSON.stringify((res as Dictionary).get("heard", {})))
-			h.close()
+		Files.write_text(stem + ".json", JSON.stringify((res as Dictionary).get("heard", {})))
 	return res
 
 

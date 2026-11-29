@@ -700,11 +700,7 @@ func to_dict() -> Dictionary:
 
 
 func save(path: String) -> bool:
-	var fa := FileAccess.open(path, FileAccess.WRITE)
-	if fa == null:
-		return false
-	fa.store_string(JSON.stringify(to_dict(), "\t"))
-	return true
+	return Files.write_text(path, JSON.stringify(to_dict(), "\t")).is_empty()
 
 
 static func load(path: String) -> MaskSession:

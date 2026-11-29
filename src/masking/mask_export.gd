@@ -142,7 +142,7 @@ func _start_transcode() -> void:
 # LIST size to 0 ("unknown, read to end of file"), so any demux walks the chunks sequentially. A no-op under 4 GiB.
 # Mirrors exporter.gd.
 func _repair_avi_sizes(path: String) -> void:
-	var f := FileAccess.open(path, FileAccess.READ_WRITE)
+	var f := Files.patch(path)
 	if f == null:
 		return
 	if f.get_length() < 4294967296:
@@ -195,23 +195,20 @@ func _override_path() -> String:
 
 
 func write_override(sz: Vector2i) -> void:
-	var f := FileAccess.open(_override_path(), FileAccess.WRITE)
-	if f == null:
-		push_warning("ghost mask export: could not write override.cfg (render falls back to 1920x1080)")
-		return
 	# viewport_* is the recorded resolution; window_*_override shrinks the OS window to a floater. In "viewport"
 	# stretch mode the two are independent, so the movie is an offscreen buffer of exactly the clip's size. The
 	# window keeps the clip's shape so the preview looks like what is recorded, and must stay a normal drawable
 	# window: minimizing it makes Godot skip rendering and the movie records frozen frames (see boot.gd).
 	var s: float = 480.0 / float(maxi(2, maxi(sz.x, sz.y)))
 	var win := Vector2i(_even(float(sz.x) * s), _even(float(sz.y) * s))
-	f.store_string("[display]\n\nwindow/size/viewport_width=%d\nwindow/size/viewport_height=%d\nwindow/size/window_width_override=%d\nwindow/size/window_height_override=%d\nwindow/stretch/mode=\"viewport\"\n"
+	var text := ("[display]\n\nwindow/size/viewport_width=%d\nwindow/size/viewport_height=%d\nwindow/size/window_width_override=%d\nwindow/size/window_height_override=%d\nwindow/stretch/mode=\"viewport\"\n"
 		% [sz.x, sz.y, win.x, win.y])
 	# The intermediate's quality: Godot writes .avi as MJPEG (lossy, chroma-subsampled) at video_quality 0.75 by
 	# default; on an umbra frame PSNR against the source is 42.6 dB through 0.75, 44.3 at 1.0 (45.5 for x264 alone).
 	# 1.0 is not lossless; Godot's lossless writer is the PNG sequence, tens of GB of scratch for a long render.
-	f.store_string("\n[editor]\n\nmovie_writer/video_quality=1.0\n")
-	f.close()
+	text += "\n[editor]\n\nmovie_writer/video_quality=1.0\n"
+	if not Files.write_text(_override_path(), text).is_empty():
+		push_warning("ghost mask export: could not write override.cfg (render falls back to 1920x1080)")
 
 
 ## Remove it. Called when our render exits, and once at editor startup to clear a copy left by a killed render

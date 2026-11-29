@@ -127,17 +127,6 @@ static func picture_line(d: Dictionary) -> String:
 		" (turned over, as it lies)" if bool(d.get("flip", false)) else "", String(d.get("path", "")).get_file()]
 
 
-## Write [param text] to [param path], creating the directory. "" on success, else why not.
-static func put(path: String, text: String) -> String:
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return "could not write " + path
-	f.store_string(text)
-	f.close()
-	return ""
-
-
 ## The base every backend extends. It does nothing; a backend that forgets a method fails visibly (no
 ## pid, no reply). A picker's efforts: [param dflt] (key "") first, then each of [param levels].
 static func effort_list(levels: Array, dflt := "Default") -> Array:
@@ -392,7 +381,7 @@ class Claude:
 			job["error"] = m["error"]
 			return -1
 		for pair in [["prompt", m["shown"]], ["system", String(job.get("system", ""))], ["input", m["input"]]]:
-			var err := TextGen.put(String(p[pair[0]]), String(pair[1]))
+			var err := Files.write_text(String(p[pair[0]]), String(pair[1]))
 			if not err.is_empty():
 				job["error"] = err
 				return -1
@@ -455,7 +444,7 @@ class Claude:
 		if url.is_empty():
 			return PackedStringArray()
 		var cfg := String(job["dir"]).path_join("mcp.json")
-		var err := TextGen.put(cfg, JSON.stringify({"mcpServers": {"ghost": {"type": "http", "url": url,
+		var err := Files.write_text(cfg, JSON.stringify({"mcpServers": {"ghost": {"type": "http", "url": url,
 			"timeout": TOOL_TIMEOUT_MS}}}, "\t"))
 		if not err.is_empty():
 			return PackedStringArray()
@@ -606,10 +595,10 @@ class Codex:
 		for pic in m["pictures"]:
 			var d: Dictionary = pic
 			var img := TextGen.picture(String(d["from"]), bool(d["flip"]))
-			if img == null or img.save_jpg(String(d["to"]), 0.9) != OK:
+			if img == null or not Files.save_image(img, String(d["to"])).is_empty():
 				job["error"] = "could not prepare the picture %s" % String(d["from"]).get_file()
 				return -1
-		var err := TextGen.put(String(p["prompt"]), String(m["prompt"]))
+		var err := Files.write_text(String(p["prompt"]), String(m["prompt"]))
 		if not err.is_empty():
 			job["error"] = err
 			return -1
@@ -935,13 +924,13 @@ class Grok:
 		for pic in m["pictures"]:
 			var d: Dictionary = pic
 			var img := TextGen.picture(String(d["from"]), bool(d["flip"]))
-			if img == null or img.save_jpg(String(d["to"]), 0.9) != OK:
+			if img == null or not Files.save_image(img, String(d["to"])).is_empty():
 				job["error"] = "could not prepare the picture %s" % String(d["from"]).get_file()
 				return -1
 		var url := String(job.get("tools_url", ""))
 		for pair in [[p["prompt"], m["message"]], [p["system"], String(job.get("system", ""))],
 				[Grok.agent_path(job), Grok.agent_file("writer", String(m["body"]), true, url)]]:
-			var err := TextGen.put(String(pair[0]), String(pair[1]))
+			var err := Files.write_text(String(pair[0]), String(pair[1]))
 			if not err.is_empty():
 				job["error"] = err
 				return -1
@@ -1256,7 +1245,7 @@ class Bedrock:
 			return -1
 		var p := Backend.paths(job)
 		for pair in [["prompt", m["shown"]], ["system", String(job.get("system", ""))]]:
-			var err := TextGen.put(String(p[pair[0]]), String(pair[1]))
+			var err := Files.write_text(String(p[pair[0]]), String(pair[1]))
 			if not err.is_empty():
 				job["error"] = err
 				return -1
@@ -1338,7 +1327,7 @@ class Bedrock:
 		job["route"] = "%s in %s" % [String(e["route"]), String(e["region"])]
 		var req := Bedrock.request(String(e["route"]), String(job.get("system", "")), job.get("content", []),
 			int(job.get("max_tokens", MAX_TOKENS)), bool(job.get("fold", false)), String(job.get("effort", "")))
-		var err := TextGen.put(String(p["input"]), JSON.stringify(req))
+		var err := Files.write_text(String(p["input"]), JSON.stringify(req))
 		if not err.is_empty():
 			job["error"] = err
 			return -1

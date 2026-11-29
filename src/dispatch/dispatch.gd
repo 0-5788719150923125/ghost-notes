@@ -164,17 +164,29 @@ const READ_LEAN := 74.0
 ## clear of everything.
 const HELD_NEAREST := 0.45
 const HELD_GAP := 0.01
+## A phone taken off the desk goes straight up off it this far before it is brought across, and one laid on it comes straight down
+## from as high (m): clear of the phones lying open beside it ([method _phone_way]).
+const DESK_RISE := 0.07
 ## A phone ringing rattles this far (m) and turns this much (degrees).
 const RATTLE := 0.0025
 const RATTLE_TURN := 3.0
+## How a hand holding a thing sways it ([method Gesture.held_of], drawn from the thing's own name): how far it drifts (m) and turns
+## about its middle (degrees) - a phone at the ear or before the eye; the mug at the mouth, upright; the tablet before the eye in
+## both hands, rocking a little and barely drifting.
+const PHONE_SWAY := Vector2(0.003, 1.5)
+const MUG_SWAY := Vector2(0.0015, 0.0)
+const TABLET_SWAY := Vector2(0.00025, 0.6)
+## How many steps a way is measured in for how fast it goes at its quickest ([method _way_rate]).
+const WAY_STEPS := 32
 ## The mug, drunk from: where its foot comes to in the camera's own frame (m: well under the eye and barely in front of it,
 ## the mouth, so the whole mug is out of the picture whichever way the camera looks); how far it is lifted out of its ring before
 ## it goes toward the mouth, at the least and at the most (m: higher only to clear what stands under its way); how much lower than
-## the mouth it comes up to it from, and from how far nearer the desk; and how far it keeps over what it passes over (m).
+## the mouth it comes up to it from, and from how far nearer the desk - from under the picture's lower edge, so it is never before
+## the eye as it comes near; and how far it keeps over what it passes over (m).
 const MUG_MOUTH := Vector3(0.03, -0.17, -0.01)
 const MUG_LIFT := Vector2(0.06, 0.32)
-const MUG_UNDER := 0.06
-const MUG_NEARER := 0.12
+const MUG_UNDER := 0.12
+const MUG_NEARER := 0.05
 const MUG_GAP := 0.02
 ## A thing carried off the desk ([method _carry]): the share of its way it spends going straight up out of where it stood (and
 ## straight down into where it goes), and how far over what lies under its way it is carried (m).
@@ -185,6 +197,13 @@ const TABLET_OVER := Vector2(0.05, 0.45)
 ## ...and, where the straight way is not clear, how far it is drawn out toward the chair past the hand before it is brought
 ## across (m, [method _tablet_vias]).
 const TABLET_DRAW := 0.25
+## The tablet lying tucked under a thing's edge is slid out along the desk before it is lifted ([method tablet_drawn]): tried this
+## far a step, at most this far, then this much further, so it rises clear of the edge by more than a touch (m); the slide takes at
+## least this long (s).
+const TABLET_SLIDE_STEP := 0.005
+const TABLET_SLIDE_MOST := 0.12
+const TABLET_SLIDE_MORE := 0.01
+const TABLET_SLIDE := 0.35
 ## The tablet's screen once it is laid down: left lit this long (seconds), dimmed to this share for the last of them, then dark
 ## in a moment - a screen locking itself.
 const TABLET_LOCK := 30.0
@@ -320,7 +339,7 @@ var _t0 := PackedFloat32Array()        # each action's start (INF until placed)
 var _sp := PackedFloat32Array()        # ...and its speed (1, or quicker where its silence was short)
 var _held := {}                         # an action begun -> [t0, speed]
 var _chars := {}                        # a typed block's action -> each of its characters' moments
-var _phone_moves: Array = []            # {label, from, to, t0, dur, slot, how}
+var _phone_moves: Array = []            # {label, from, to, t0, dur, slot, sp, how}
 var _attn: Array = []                   # {t0, t1, spot: Dictionary, sticky}
 var _legs: Array = []                   # the target's track: {i, place, from, to, t0 (he leaves), t1 (he arrives)}
 var _clutter: Array = []                # where the radar's clutter stands round him, nearest first ([method clutter_of])
@@ -346,6 +365,7 @@ var _sound_rev := 0
 var _open: Array = []                   # where the receiver is open ([method _build_receiver])
 var _now := 0.0
 var _last_now := -1.0
+var _held_now := {}                    # a thing's audit key -> whether a hand holds it as last posed ([method audit_things])
 var _last_tick := 0                     # when the desk last advanced (the machine's clock, usec): a stall told from a seek
 var _snap := true
 var _labels := PackedStringArray()
@@ -357,6 +377,10 @@ var _pic_of := ""                       # the files the pictures up (or on their
 var _decoded := {}                      # ...what it decoded, waiting to be made textures
 var _made := {}                         # ...what it made, waiting to be put in
 var _tablet_route := Vector3.ZERO       # how the tablet is carried on this desk: what its way bends by, how high ([method tablet_route])
+var _tablet_drawn := Transform3D()      # ...where it is slid out to first ([method tablet_drawn])
+var _tablet_secs := Vector2.ZERO        # ...how long the slide takes and the least the carry takes ([method tablet_secs])
+var _lifts := {}                        # a `lift` action -> how long the mug takes up to the mouth and back down (s, [method _build_lifts])
+var _ways := {}                         # a way's key -> the least seconds it takes at the audit's pace, as this desk has it ([method _way_secs])
 var _feeds := {}                        # what each thing on the desk is fed now ([method _pose]), by thing
 ## What is round the desk, as the document's Environment chooses it ([Surroundings], made safe; [method _dress_environment]): its
 ## light (none chosen: the hollow's own), how bright, the shafts that fall through the ceiling, what drifts in the air, and how
@@ -574,11 +598,14 @@ func _make_set(labels: PackedStringArray, seed: int, tex: Dictionary, wants: Dic
 	var rn := r.build(seed, s.footprints, s.held_rect(), s.clear, makes.get("roots", {}))
 	# the patch panel's cables laid again over the roots lying on the desk, now they are known
 	s.lay_cables(r.lying, r.hanging)
-	_made = {"set": s, "node": node, "roots": r, "roots_node": rn, "tablet_route": tablet_route(s)}
+	var drawn := tablet_drawn(s)
+	var route := tablet_route(s, drawn)
+	_made = {"set": s, "node": node, "roots": r, "roots_node": rn, "tablet_drawn": drawn, "tablet_route": route,
+		"tablet_secs": tablet_secs(s, drawn, route)}
 
 
 ## The set that was made, put in: the last one freed, the new one in the world, every glass's material, the live picture's
-## camera; the plan's camera and sounds, which read the set, made again; the show let go on.
+## camera; the plan's camera, the moves of what a hand carries and the sounds, which read the set, made again; the show let go on.
 func _land_set() -> void:
 	if _made.is_empty():
 		return
@@ -591,6 +618,9 @@ func _land_set() -> void:
 	_roots = _made["roots"]
 	_roots_node = _made["roots_node"]
 	_tablet_route = _made["tablet_route"]
+	_tablet_drawn = _made["tablet_drawn"]
+	_tablet_secs = _made["tablet_secs"]
+	_ways = {}
 	_made = {}
 	_root3.add_child(_set_node)
 	_root3.add_child(_roots_node)
@@ -651,6 +681,8 @@ func _land_set() -> void:
 	_snap = true
 	if _built_n > 0:
 		_build_attention()
+		_build_phones()
+		_build_lifts()
 		_build_sound()
 	if _waiting:
 		_waiting = false
@@ -799,6 +831,21 @@ func take_over(_outgoing: GhostScene) -> GhostScene:
 
 func owns_bookend() -> bool:
 	return true
+
+
+## The things the show audit samples ([RigSamples], [ShowAudit]): every thing on the desk by its role and every phone (`phone LABEL`) -
+## its node, its kind and whether a hand holds it as last posed (a phone at the ear, read or on its way; the mug lifted; the tablet
+## carried); {} until the desk stands.
+func audit_things() -> Dictionary:
+	var out := {}
+	if _set == null:
+		return out
+	for k in _set.rigs:
+		out[String(k)] = {"node": (_set.rigs[k] as PropRig).node, "kind": String(k), "held": bool(_held_now.get(String(k), false))}
+	for ph in _set.phones:
+		var key := "phone " + String((ph as Dictionary)["label"])
+		out[key] = {"node": (ph as Dictionary)["node"], "kind": "phone", "held": bool(_held_now.get(key, false))}
+	return out
 
 
 ## The subtitles are the desk's to caption ([method _captioned]).
@@ -1218,7 +1265,8 @@ func _word_t1(si: int) -> float:
 
 
 ## When each action happens, and then everything that follows from it: each placed in its silence ([method _place]), what
-## has begun kept; then the typed characters' moments, the phones' moves, where the camera looks, and what is heard.
+## has begun kept; then the typed characters' moments, where the camera looks, the phones' and the mug's moves (their ways as
+## the camera has them), and what is heard.
 func _build_plan() -> void:
 	var known := _follower.known_last()
 	var heard := _word_t1(known) if known >= 0 else INF
@@ -1241,10 +1289,12 @@ func _build_plan() -> void:
 		if String((_actions[i] as Dictionary)["kind"]) in ["type", "reply", "post"]:
 			_chars[i] = _char_times(i, was.get(i, PackedFloat32Array()))
 	_build_receiver()
-	_build_phones()
 	_build_track()
 	if _set != null:
 		_build_attention()
+	_build_phones()
+	_build_lifts()
+	if _set != null:
 		_build_sound()
 
 
@@ -1406,8 +1456,11 @@ static func _on_way(knots: PackedVector2Array, keys: float) -> float:
 	return INF
 
 
-## The phones' moves from the calls, hang-ups, rings and texts: `{label, from, to, t0, dur, slot, how}` - from and to
-## "row", "ear" or "desk".
+## The phones' moves from the calls, hang-ups, rings and texts: `{label, from, to, t0, dur, slot, sp, how}` - from and to
+## "row", "ear", "read" or "desk", `sp` the speed of the action it is part of. Each takes as long as the script times it, or longer
+## where its way is longer than that allows at the show audit's pace ([method _phone_secs]); a phone's moves never overlap, one
+## pushed on until the one before it is done (a dial's lift and its way to the ear together), and a text is held up as long as
+## it takes to read once it is up.
 func _build_phones() -> void:
 	_phone_moves = []
 	var on_desk: Array = []                  # what lies open on the desk, by slot
@@ -1431,23 +1484,28 @@ func _build_phones() -> void:
 								on_desk.append(label)
 							else:
 								on_desk[slot] = label
-							_phone_moves.append({"label": label, "from": "ear", "to": "desk", "t0": at, "dur": DispatchScript.LAY_DOWN / s, "slot": slot})
+							_phone_moves.append({"label": label, "from": "ear", "to": "desk", "t0": at, "slot": slot, "sp": s,
+								"dur": _phone_secs(label, "ear", "desk", slot, at, DispatchScript.LAY_DOWN / s)})
 						"pick_up":
 							var slot := on_desk.find(label)
 							if slot >= 0:
 								on_desk[slot] = ""
-							_phone_moves.append({"label": label, "from": "desk", "to": "ear", "t0": at, "dur": DispatchScript.PICK_UP / s, "slot": slot})
+							_phone_moves.append({"label": label, "from": "desk", "to": "ear", "t0": at, "slot": slot, "sp": s,
+								"dur": _phone_secs(label, "desk", "ear", slot, at, DispatchScript.PICK_UP / s)})
 						"dial":
 							var until := t + float(a["rest"]) / s
-							_phone_moves.append({"label": label, "from": "row", "to": "read", "t0": at, "dur": DispatchScript.LIFT / s,
-								"how": "dial", "dialed": at + DispatchScript.LIFT / s, "until": until, "slot": -1, "began": _on_reading(i, t),
-								"answered": _word_t0(int(a["after"]))})
-							_phone_moves.append({"label": label, "from": "read", "to": "ear", "t0": at + (DispatchScript.LIFT + DispatchScript.DIAL
-								- DispatchScript.TO_EAR) / s, "dur": DispatchScript.TO_EAR / s, "how": "dial", "until": until, "slot": -1, "began": _on_reading(i, t)})
+							var up := _phone_secs(label, "row", "read", -1, at, DispatchScript.LIFT / s)
+							var ear_at := at + up + (DispatchScript.DIAL - DispatchScript.TO_EAR) / s
+							var to_ear := {"label": label, "from": "read", "to": "ear", "t0": ear_at, "how": "dial", "until": until, "slot": -1,
+								"sp": s, "began": _on_reading(i, t), "dur": _phone_secs(label, "read", "ear", -1, ear_at, DispatchScript.TO_EAR / s)}
+							_phone_moves.append({"label": label, "from": "row", "to": "read", "t0": at, "dur": up, "how": "dial", "dialed": at + up,
+								"until": until, "slot": -1, "sp": s, "began": _on_reading(i, t), "answered": _word_t0(int(a["after"])), "then": to_ear})
+							_phone_moves.append(to_ear)
 							continue
 						_:
-							_phone_moves.append({"label": label, "from": "row", "to": "ear", "t0": at, "dur": DispatchScript.LIFT / s,
-								"how": String(part["move"]), "until": t + float(a["rest"]) / s, "slot": -1, "began": _on_reading(i, t)})
+							_phone_moves.append({"label": label, "from": "row", "to": "ear", "t0": at, "how": String(part["move"]),
+								"until": t + float(a["rest"]) / s, "slot": -1, "sp": s, "began": _on_reading(i, t),
+								"dur": _phone_secs(label, "row", "ear", -1, at, DispatchScript.LIFT / s)})
 			"hang_up":
 				var label := String(a["label"])
 				var slot := on_desk.find(label)
@@ -1455,7 +1513,8 @@ func _build_phones() -> void:
 				if slot >= 0:
 					on_desk[slot] = ""
 					from = "desk"
-				_phone_moves.append({"label": label, "from": from, "to": "row", "t0": t, "dur": DispatchScript.HANG_UP / s, "slot": slot})
+				_phone_moves.append({"label": label, "from": from, "to": "row", "t0": t, "slot": slot, "sp": s,
+					"dur": _phone_secs(label, from, "row", slot, t, DispatchScript.HANG_UP / s)})
 	# The texts, once the calls are laid out: each phone up out of its row to be read (when the calls leave it there), and
 	# home again once read and answered - unless it texts again in a moment, when it stays up
 	var up := {}                             # a phone held up -> the move that brought it, its `down` when it goes home
@@ -1474,20 +1533,82 @@ func _build_phones() -> void:
 			up.erase(label)
 		if _call_place(label, arrives) != "row":
 			continue
-		var mv := {"label": label, "from": "row", "to": "read", "t0": arrives, "dur": DispatchScript.READ_LIFT / _sp[i], "slot": -1,
-			"down": _read_until(i)}
+		var lift := _phone_secs(label, "row", "read", -1, arrives, DispatchScript.READ_LIFT / _sp[i])
+		# read once it is up, for as long as the script gives it after the lift
+		var reading := (float(a["rest"]) - DispatchScript.TEXT_CHIME - DispatchScript.READ_LIFT) / _sp[i]
+		var mv := {"label": label, "from": "row", "to": "read", "t0": arrives, "dur": lift, "slot": -1, "sp": _sp[i], "since": arrives,
+			"down": maxf(_read_until(i), arrives + lift + reading)}
 		_phone_moves.append(mv)
 		up[label] = mv
 	for label in up:
 		_put_down(up[label])
+	_phone_moves.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
+	# one phone's moves one after another: a move begun before the one before it is done waits for it
+	var free := {}
+	for m in _phone_moves:
+		var mv: Dictionary = m
+		var late := float(free.get(String(mv["label"]), -INF)) - float(mv["t0"])
+		if late > 0.0:
+			mv["t0"] = float(mv["t0"]) + late
+			if mv.has("dialed"):
+				mv["dialed"] = float(mv["dialed"]) + late
+				(mv["then"] as Dictionary)["t0"] = float((mv["then"] as Dictionary)["t0"]) + late
+		free[String(mv["label"])] = float(mv["t0"]) + float(mv["dur"])
 	_phone_moves.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
 
 
 ## A phone held up to be read [param mv] goes home at its `down` (not while what it waits for is unheard).
 func _put_down(mv: Dictionary) -> void:
 	if float(mv["down"]) < INF:
-		_phone_moves.append({"label": mv["label"], "from": "read", "to": "row", "t0": float(mv["down"]), "dur": DispatchScript.READ_DOWN,
-			"slot": -1})
+		var at := float(mv["down"])
+		var label := String(mv["label"])
+		_phone_moves.append({"label": label, "from": "read", "to": "row", "t0": at, "slot": -1, "sp": 1.0,
+			"dur": _phone_secs(label, "read", "row", -1, at, DispatchScript.READ_DOWN)})
+
+
+## How long phone [param label]'s move from [param from] to [param to] (its desk slot [param slot]) begun at [param t0] takes (s):
+## [param secs] as the script times it, or longer where its way is longer than that allows at the show audit's pace ([method
+## ShowAudit.least_secs]). A phone at the ear or before the eye is held in the camera's frame, so its way is measured as the camera
+## the plan turns to has it as the move begins and as it ends, and where it looked just before (the camera eases from there). As
+## timed until the desk stands.
+func _phone_secs(label: String, from: String, to: String, slot: int, t0: float, secs: float) -> float:
+	var li := _labels.find(label)
+	if _set == null or li < 0 or li >= _set.phones.size():
+		return secs
+	var least := 0.0
+	for when in [t0 - 0.01, t0, t0 + secs]:
+		least = maxf(least, _way_secs(_attention(when), "phone|%d|%s|%s|%d" % [li, from, to, slot], func(cam: Transform3D) -> Callable:
+			var home := _set.phone_home(li)
+			var ear := held_in(_set, cam, ear_local())
+			var read := held_in(_set, cam, read_local())
+			var a := _where(from, home, ear, read, slot)
+			var b := _where(to, home, ear, read, slot)
+			var mid := _set.phone_box.get_center()
+			return func(u: float) -> Vector3: return _phone_way(a, b, u, from, to) * mid))
+	return maxf(secs, least)
+
+
+## The least seconds a way takes at the show audit's pace ([method ShowAudit.least_secs]) with the camera at spot [param spot]
+## ([method _attention]): [param way_of] makes the way for that camera (a point for each share of it, 0-1, eased as it is posed);
+## worked out once a desk, by [param key] and the spot ([member _ways]).
+func _way_secs(spot: Dictionary, key: String, way_of: Callable) -> float:
+	var k := "%s|%s|%s" % [key, str(spot.get("aim")), str(spot.get("eye"))]
+	if not _ways.has(k):
+		var cam := Transform3D(Basis.looking_at((spot["aim"] as Vector3) - (spot["eye"] as Vector3), Vector3.UP), spot["eye"])
+		_ways[k] = ShowAudit.least_secs(_way_rate(way_of.call(cam)), 1.0)
+	return float(_ways[k])
+
+
+## How fast way [param at] (a point for each share of it, 0-1) goes at its quickest, in meters for its whole time: over
+## [constant WAY_STEPS] steps, so [method ShowAudit.least_secs] told it with no ease of its own gives the least time it takes.
+static func _way_rate(at: Callable) -> float:
+	var most := 0.0
+	var last: Vector3 = at.call(0.0)
+	for i in range(1, WAY_STEPS + 1):
+		var p: Vector3 = at.call(float(i) / float(WAY_STEPS))
+		most = maxf(most, p.distance_to(last) * float(WAY_STEPS))
+		last = p
+	return most
 
 
 ## Where the calls have phone [param label] at [param t]: "row", "ear", "desk" (or on its way).
@@ -1948,7 +2069,7 @@ func _build_sound() -> void:
 				out.append({"t": t + DispatchScript.SWITCH_AT / _sp[i], "what": "toggle", "at": _set.desk_at("switch")})
 			"lift":
 				out.append({"t": t + 0.1, "what": "lift", "at": _set.desk_at("mug")})
-				out.append({"t": e - 0.05, "what": "thud", "at": _set.desk_at("mug")})
+				out.append({"t": _lift_end(i) - 0.05, "what": "thud", "at": _set.desk_at("mug")})
 			"gain":
 				var from := int(a["from"])
 				var to := int(a["to"])
@@ -2419,8 +2540,9 @@ func _pose(t: float) -> void:
 
 
 ## Where each phone is at [param t], its lid, and what its screens show: in its row, rising to the ear, at the ear, laid open
-## on the desk, back to the row; rattling while it rings; its little screen lit by a text. The pool of lit faces goes first
-## to the phone in hand, then those on the desk, then one ringing or texting.
+## on the desk, back to the row; swaying as the hand holding it does ([constant PHONE_SWAY]); rattling while it rings; its little
+## screen lit by a text. The pool of lit faces goes first to the phone in hand, then those on the desk, then one ringing or
+## texting.
 func _pose_phones(t: float) -> void:
 	var cam_xf := _cam.global_transform
 	var hand := {}                        # "ear" / "read" -> where a phone held there is this frame, found when first asked
@@ -2436,6 +2558,7 @@ func _pose_phones(t: float) -> void:
 				mv = m
 		var xf := home
 		var open := 0.0
+		var holding := 0.0                    # how much a hand holds it: in the hand at the ear or before the eye, none in its row or on the desk
 		if not mv.is_empty():
 			var u := clampf((t - float(mv["t0"])) / maxf(float(mv["dur"]), 0.01), 0.0, 1.0)
 			var e := _jerkless(u)
@@ -2448,7 +2571,8 @@ func _pose_phones(t: float) -> void:
 			var held: Transform3D = hand.get("read", cam_xf)
 			var a := _where(String(mv["from"]), home, ear, held, int(mv.get("slot", 0)))
 			var b := _where(String(mv["to"]), home, ear, held, int(mv.get("slot", 0)))
-			xf = _arc(a, b, e, 0.08 if String(mv["from"]) == "row" or String(mv["to"]) == "row" else 0.04)
+			xf = _phone_way(a, b, u, String(mv["from"]), String(mv["to"]))
+			holding = lerpf(1.0 if String(mv["from"]) in ["ear", "read"] else 0.0, 1.0 if String(mv["to"]) in ["ear", "read"] else 0.0, e)
 			place = String(mv["to"]) if u >= 1.0 else "moving"
 			var to_open := 0.0 if String(mv["to"]) == "row" else 1.0
 			var from_open := 0.0 if String(mv["from"]) == "row" else 1.0
@@ -2484,8 +2608,11 @@ func _pose_phones(t: float) -> void:
 					var j := t * 41.0
 					xf = xf.translated(Vector3(sin(j * 1.9) * RATTLE * 0.6, 0.0, cos(j * 2.1) * RATTLE * 0.6))
 				lit.append([i, "outer", {"mode": "text", "label": label, "words": String(a["words"])}])
+		if holding > 0.0:
+			xf = _swayed("phone " + label, t, xf, _set.phone_box.get_center(), PHONE_SWAY * holding)
 		(ph["node"] as Node3D).global_transform = xf
 		(ph["rig"] as PropRig).pose(t, {"open": open})
+		_held_now["phone " + label] = place in ["ear", "read", "moving"]
 	var used := {}
 	var k := 0
 	lit.sort_custom(func(x: Array, y: Array) -> bool: return _rank(String(x[2]["mode"])) < _rank(String(y[2]["mode"])))
@@ -2570,18 +2697,18 @@ func _call_began(label: String, t: float) -> float:
 
 ## The speed a move [param mv] was made at (its action's), for the moments inside it.
 func _sp_of(mv: Dictionary) -> float:
-	return clampf(DispatchScript.LIFT / maxf(float(mv["dur"]), 0.001), 1.0, 4.0) if String(mv.get("how", "")) == "dial" else 1.0
+	return float(mv.get("sp", 1.0))
 
 
 ## What a phone held up to be read shows at [param t]: `{mode: read, label, thread: [[in | out, words, sent]]}` - the texts
-## from it since it last came up, and the room's answers under each, as far as they are typed and whether sent: the latest
+## from it since a text last called it up, and the room's answers under each, as far as they are typed and whether sent: the latest
 ## few, as a phone's screen keeps them.
 func _reading(label: String, t: float) -> Dictionary:
 	var since := -INF
 	for m in _phone_moves:
 		var d: Dictionary = m
 		if String(d["label"]) == label and String(d["to"]) == "read" and float(d["t0"]) <= t + 0.001:
-			since = float(d["t0"])
+			since = float(d.get("since", d["t0"]))
 	var thread: Array = []
 	for k in _actions.size():
 		var a: Dictionary = _actions[k]
@@ -2646,6 +2773,17 @@ func _where(place: String, home: Transform3D, ear: Transform3D, held: Transform3
 	return home
 
 
+## A phone [param u] of its way (0-1, as time goes) from [param a] (its place [param from]) to [param b] (its place [param to]):
+## on an arc, eased as a hand eases it ([method _arc]); off the desk or onto it carried ([method _carry]) - straight up off it
+## [constant DESK_RISE] before it goes across, or straight down onto it, so it passes clear over the phones lying beside it.
+static func _phone_way(a: Transform3D, b: Transform3D, u: float, from: String, to: String) -> Transform3D:
+	if from == "desk" or to == "desk":
+		var by := a.origin.lerp(b.origin, 0.5)
+		by.y = minf(a.origin.y, b.origin.y) + DESK_RISE
+		return _carry(a, b, u, by)
+	return _arc(a, b, _jerkless(u), 0.08 if from == "row" or to == "row" else 0.04)
+
+
 ## Between [param a] and [param b] at [param u], lifted [param lift] at the middle of the way.
 static func _arc(a: Transform3D, b: Transform3D, u: float, lift: float) -> Transform3D:
 	var o := a.origin.lerp(b.origin, u) + Vector3(0, lift * sin(u * PI), 0)
@@ -2671,6 +2809,13 @@ static func _carry(a: Transform3D, b: Transform3D, u: float, by: Vector3) -> Tra
 	o.y = maxf(lerpf(a.origin.y, b.origin.y, _jerkless(u)), floor_y)
 	var q := a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), h)
 	return Transform3D(Basis(q), o)
+
+
+## Thing [param xf] (its middle [param mid] in its own space) as the hand holding it sways it at [param t] ([method
+## Gesture.held_of], drawn from its own name [param key]): drifting about [param sway]'s x (m), turning about its middle by its y
+## (degrees).
+func _swayed(key: String, t: float, xf: Transform3D, mid: Vector3, sway: Vector2) -> Transform3D:
+	return Gesture.held_of(key, _seed, t, xf * mid, sway.x, sway.y) * xf
 
 
 ## Minimum jerk: a hand's way from 0 to 1.
@@ -3367,37 +3512,77 @@ func _pose_switch(t: float) -> void:
 
 
 ## The mug at [param t]: in its ring, or drunk from: lifted gently upright out of its ring and carried on an arc to the mouth
-## ([method mug_way]: only as high as clears what stands under it), coming up to it from a little below, just under the eye and out
-## of the picture past its lower edge; held there for the sip, and set back down in its ring the same way. It never tips.
+## ([method mug_way]: only as high as clears what stands under it), coming up to it from below, just under the eye and out of the
+## picture past its lower edge; held there for the sip, and set back down in its ring the same way - each way as long as the script
+## times it, or longer where the show audit's pace asks it ([method _build_lifts]). It never tips, and sways as the hand holding it
+## does ([constant MUG_SWAY]).
 func _pose_mug(t: float) -> void:
 	var xf := _set.mug_home
+	_held_now["mug"] = false
 	for i in _actions.size():
 		var a: Dictionary = _actions[i]
-		if String(a["kind"]) != "lift" or _t0[i] > t or _t0[i] == INF or t > _end_of(i):
+		if String(a["kind"]) != "lift" or _t0[i] > t or _t0[i] == INF or t > _lift_end(i):
 			continue
-		var u := (t - _t0[i]) * _sp[i]
+		var ways: Vector2 = _lifts.get(i, Vector2(DispatchScript.LIFT_UP, DispatchScript.LIFT_DOWN) / _sp[i])
+		var hold := DispatchScript.LIFT_HOLD / _sp[i]
+		var e := t - _t0[i]
 		# the mouth, under the eye wherever it is now (it leans and breathes), the mug upright and turned as it stood
 		var held := Transform3D(_set.mug_home.basis, _cam.global_transform * MUG_MOUTH)
 		var k := 0.0
-		if u < DispatchScript.LIFT_UP:
-			k = _jerkless(u / DispatchScript.LIFT_UP)
-		elif u < DispatchScript.LIFT_UP + DispatchScript.LIFT_HOLD:
+		if e < ways.x:
+			k = _jerkless(e / ways.x)
+		elif e < ways.x + hold:
 			k = 1.0
 		else:
-			k = 1.0 - _jerkless((u - DispatchScript.LIFT_UP - DispatchScript.LIFT_HOLD) / DispatchScript.LIFT_DOWN)
+			k = 1.0 - _jerkless((e - ways.x - hold) / ways.y)
 		xf = Transform3D(_set.mug_home.basis, mug_way(_set, _set.mug_home.origin, held.origin, k))
+		xf = _swayed("mug", t, xf, Vector3(0.0, _set.mug_tall() * 0.5, 0.0), MUG_SWAY * k)
+		_held_now["mug"] = true
 	_set.mug.global_transform = xf
 
 
+## When the mug lifted by action [param i] is back in its ring.
+func _lift_end(i: int) -> float:
+	var ways: Vector2 = _lifts.get(i, Vector2(DispatchScript.LIFT_UP, DispatchScript.LIFT_DOWN) / _sp[i])
+	return _t0[i] + ways.x + DispatchScript.LIFT_HOLD / _sp[i] + ways.y
+
+
+## How long each lift's way up to the mouth and back down takes ([member _lifts]): as the script times it, or longer where the mug's
+## way is longer than that allows at the show audit's pace ([method ShowAudit.least_secs]) - the mouth under the eye as the camera
+## the plan turns to has it as the lift begins and at the mouth. As timed until the desk stands.
+func _build_lifts() -> void:
+	_lifts = {}
+	if _set == null:
+		return
+	for i in _actions.size():
+		if String((_actions[i] as Dictionary)["kind"]) != "lift" or _t0[i] == INF:
+			continue
+		var up := DispatchScript.LIFT_UP / _sp[i]
+		var least := 0.0
+		for when in [_t0[i] - 0.01, _t0[i], _t0[i] + up]:
+			least = maxf(least, _way_secs(_attention(when), "mug", func(cam: Transform3D) -> Callable:
+				var home := _set.mug_home.origin
+				var mouth := cam * MUG_MOUTH
+				var lift := mug_lift(_set, home, mouth)
+				var mid := Vector3(0.0, _set.mug_tall() * 0.5, 0.0)
+				return func(u: float) -> Vector3: return _mug_at(home, mouth, lift, _jerkless(u)) + mid))
+		_lifts[i] = Vector2(maxf(up, least), maxf(DispatchScript.LIFT_DOWN / _sp[i], least))
+
+
 ## Where the mug is [param s] of its way (0 in its ring at [param home], 1 at the mouth at [param mouth]) on the desk of [param set]:
-## a smooth arc - lifted straight up out of its ring first, then on toward the face, coming up to the mouth from a little below and
-## nearer the desk - lifted no higher than clears what stands under its way ([constant MUG_LIFT]; the tallest it may be where
-## nothing lower clears).
+## a smooth arc - lifted straight up out of its ring first, then on toward the face, coming up to the mouth from below it and a
+## little nearer the desk - lifted no higher than clears what stands under its way ([method mug_lift]).
 static func mug_way(set: DispatchSet, home: Vector3, mouth: Vector3, s: float) -> Vector3:
+	return _mug_at(home, mouth, mug_lift(set, home, mouth), s)
+
+
+## How far the mug is lifted out of its ring on its way from [param home] to [param mouth] on the desk of [param set]: no higher than
+## clears what stands under its way ([constant MUG_LIFT]; the tallest it may be where nothing lower clears).
+static func mug_lift(set: DispatchSet, home: Vector3, mouth: Vector3) -> float:
 	var lift := MUG_LIFT.x
 	while lift < MUG_LIFT.y and not set.way_clear(_mug_samples(home, mouth, lift), set.mug_radius, set.mug_tall(), MUG_GAP, ["mug"]):
 		lift += 0.02
-	return _mug_at(home, mouth, minf(lift, MUG_LIFT.y), s)
+	return minf(lift, MUG_LIFT.y)
 
 
 ## The mug's arc ([method mug_way]) lifted [param lift] out of its ring, at [param s] of the way: a cubic curve from its ring up and
@@ -4070,11 +4255,12 @@ func tablet_at(t: float) -> Dictionary:
 		if String(a["kind"]) != "tablet" or _t0[i] > t or _t0[i] == INF:
 			continue
 		var r := (t - _t0[i]) * _sp[i]
+		var way := clampf((t - _t0[i]) / _tablet_time(i), 0.0, 1.0)
 		if bool(a["up"]):
-			lift = clampf(r / DispatchScript.TABLET_UP, 0.0, 1.0)
+			lift = way
 			power = maxf(power, clampf((r - 0.5) / 0.4, 0.0, 1.0))
 		else:
-			lift = 1.0 - clampf(r / DispatchScript.TABLET_DOWN, 0.0, 1.0)
+			lift = 1.0 - way
 			power = _locking(t - _laid_at(i))
 	if power <= 0.0:
 		return {"lift": lift, "face": {"power": 0.0}}
@@ -4164,7 +4350,28 @@ func tablet_at(t: float) -> Dictionary:
 ## When the tablet put down by action [param i] lies on the desk again - where that falls on the reading, for one put down
 ## before a mid-way start ([method _on_reading]).
 func _laid_at(i: int) -> float:
-	return _on_reading(i, _end_of(i))
+	return _on_reading(i, _t0[i] + _tablet_time(i))
+
+
+## How long tablet action [param i] takes to pick the tablet up or lay it down (s): as the script times it, or the slide and the
+## least the carry takes on this desk where that is longer ([method tablet_secs]).
+func _tablet_time(i: int) -> float:
+	var base := DispatchScript.TABLET_UP if bool((_actions[i] as Dictionary)["up"]) else DispatchScript.TABLET_DOWN
+	return maxf(base / _sp[i], _tablet_secs.x + _tablet_secs.y)
+
+
+## How far the tablet is on its way at [param t]: `(lift, slide)` - 0 lying in its place to 1 in the hand, and the share of the way
+## under way it spends slid out along the desk ([method tablet_pose]).
+func _tablet_lift(t: float) -> Vector2:
+	var out := Vector2.ZERO
+	for i in _actions.size():
+		var a: Dictionary = _actions[i]
+		if String(a["kind"]) != "tablet" or _t0[i] > t or _t0[i] == INF:
+			continue
+		var secs := _tablet_time(i)
+		var way := clampf((t - _t0[i]) / secs, 0.0, 1.0)
+		out = Vector2(way if bool(a["up"]) else 1.0 - way, _tablet_secs.x / secs)
+	return out
 
 
 ## How lit the tablet's screen is [param lain] seconds after it is laid down (0-1): left on for [constant TABLET_LOCK], dimmed
@@ -4305,15 +4512,18 @@ func _live_tablet(t: float) -> bool:
 
 
 ## The tablet at [param t]: lifted off the desk and held low over its near edge to be read, the camera looking down into it,
-## and laid back, carried by this desk's way ([method tablet_route]); its screen as [method tablet_at] has it.
+## and laid back, by this desk's way ([method tablet_pose]: slid out from under what it lies tucked under, then carried); swaying
+## in the hands as it comes to them ([constant TABLET_SWAY]); its screen as [method tablet_at] has it.
 func _pose_tablet(t: float) -> void:
 	if _set.tablet == null:
 		return
 	var st := tablet_at(t)
-	var lift := float(st["lift"])
+	var way := _tablet_lift(t)
 	var xf := _set.tablet_home
-	if lift > 0.0:
-		xf = _carry(_set.tablet_home, _set.tablet_held_xf(), _jerkless(lift), _tablet_route)
+	_held_now["tablet"] = way.x > 0.0
+	if way.x > 0.0:
+		xf = tablet_pose(_set.tablet_home, _tablet_drawn, _set.tablet_held_xf(), _tablet_route, way.x, way.y)
+		xf = _swayed("tablet", t, xf, _set.tablet_box.get_center(), TABLET_SWAY * _jerkless(way.x))
 	_set.tablet.global_transform = xf
 	var face: Dictionary = st["face"]
 	_screens.show_tablet(face)
@@ -4326,15 +4536,15 @@ func _pose_tablet(t: float) -> void:
 			_place_live()
 
 
-## How the tablet is carried between its place on [param set]'s desk and the hand: what its way bends by, as high as it is
-## carried ([method _carry]'s `by`). It keeps [constant CARRY_GAP] over what stands under it, by each thing's own outline, so it
-## is never lifted over what it only passes beside ([method DispatchSet.slab_clear]): the straightest of [method _tablet_vias]
-## that clears no higher than the hand holds it, as low as it does; else the lowest that clears, by any of them; at
-## [constant TABLET_OVER]'s most and straight where nothing does.
-static func tablet_route(set: DispatchSet) -> Vector3:
+## How the tablet is carried from where it is slid out to on [param set]'s desk ([param drawn]; [method tablet_drawn] where none
+## is given) to the hand: what its way bends by, as high as it is carried ([method _carry]'s `by`). It keeps [constant CARRY_GAP]
+## over what stands under it, by each thing's own outline, so it is never lifted over what it only passes beside ([method
+## DispatchSet.slab_clear]): the straightest of [method _tablet_vias] that clears no higher than the hand holds it, as low as it
+## does; else the lowest that clears, by any of them; at [constant TABLET_OVER]'s most and straight where nothing does.
+static func tablet_route(set: DispatchSet, drawn: Variant = null) -> Vector3:
 	if set.tablet == null:
 		return Vector3.ZERO
-	var home := set.tablet_home
+	var home: Transform3D = drawn if drawn is Transform3D else tablet_drawn(set)
 	var held := set.tablet_held_xf()
 	var vias := _tablet_vias(home.origin, held.origin)
 	var hand := held.origin.y - home.origin.y
@@ -4355,6 +4565,78 @@ static func tablet_route(set: DispatchSet) -> Vector3:
 	return Vector3(vias[0].x, home.origin.y + TABLET_OVER.y, vias[0].z)
 
 
+## Where the tablet on [param set]'s desk is slid out to along it before it is lifted: where it lies, unless something reaches over
+## it there (a lip it lies tucked under) - then the least way out along the desk ([constant TABLET_SLIDE_STEP] at a time, at most
+## [constant TABLET_SLIDE_MOST]) from which it rises to the hand's height clear of everything, sliding clear of what stands beside
+## it, and [constant TABLET_SLIDE_MORE] further where that is clear too: toward the hand first, then toward the chair, then
+## either way across. Where it lies when none is clear.
+static func tablet_drawn(set: DispatchSet) -> Transform3D:
+	var home := set.tablet_home
+	if set.tablet == null or _rises_clear(set, home):
+		return home
+	var held := set.tablet_held_xf()
+	var toward := Vector3(held.origin.x - home.origin.x, 0.0, held.origin.z - home.origin.z).normalized()
+	for dir in [toward, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		var s := TABLET_SLIDE_STEP
+		while s <= TABLET_SLIDE_MOST + 0.0001:
+			var out := Transform3D(home.basis, home.origin + (dir as Vector3) * s)
+			if _rises_clear(set, out) and _slides_clear(set, home, out):
+				var more := Transform3D(home.basis, out.origin + (dir as Vector3) * TABLET_SLIDE_MORE)
+				return more if _rises_clear(set, more) and _slides_clear(set, home, more) else out
+			s += TABLET_SLIDE_STEP
+	return home
+
+
+## Whether the tablet lying at [param at] on [param set]'s desk rises straight up to the hand's height clear of everything, what
+## reaches over it counted ([method DispatchSet.slab_clear]).
+static func _rises_clear(set: DispatchSet, at: Transform3D) -> bool:
+	var high := set.tablet_held_xf().origin.y - at.origin.y
+	var way: Array = []
+	for i in range(1, int(ceil(high / 0.01)) + 1):
+		way.append(at.translated(Vector3.UP * minf(float(i) * 0.01, high)))
+	return set.slab_clear(set.tablet_box, at, way, CARRY_GAP, ["tablet"], false)
+
+
+## Whether the tablet slid along [param set]'s desk from [param home] to [param out] keeps clear of what stands beside it (what it
+## lies tucked under is over it, none of its way).
+static func _slides_clear(set: DispatchSet, home: Transform3D, out: Transform3D) -> bool:
+	return set.slab_clear(set.tablet_box, home, _slide_way(home, out), CARRY_GAP, ["tablet"])
+
+
+## The tablet's slide from [param home] to [param out], a step a centimeter or less.
+static func _slide_way(home: Transform3D, out: Transform3D) -> Array:
+	var way: Array = []
+	var n := maxi(int(ceil(home.origin.distance_to(out.origin) / 0.01)), 1)
+	for i in range(1, n + 1):
+		way.append(home.interpolate_with(out, float(i) / float(n)))
+	return way
+
+
+## Where the tablet is [param s] of its way from where it lies at [param home] to the hand at [param held] (0-1, as time goes): slid
+## out to [param drawn] over the first share [param slide] of it, then carried by [param route] ([method _carry], each stretch of
+## which eases as a hand does).
+static func tablet_pose(home: Transform3D, drawn: Transform3D, held: Transform3D, route: Vector3, s: float, slide: float) -> Transform3D:
+	if s < slide:
+		return home.interpolate_with(drawn, _jerkless(s / slide))
+	return _carry(drawn, held, (s - slide) / maxf(1.0 - slide, 1e-6), route)
+
+
+## How long the tablet's way on [param set]'s desk takes (s): `(slide, carry)` - its slide out to [param drawn] (none where it is
+## not slid; at least [constant TABLET_SLIDE]), and the least its carry by [param route] takes at the show audit's pace ([method
+## ShowAudit.least_secs]).
+static func tablet_secs(set: DispatchSet, drawn: Transform3D, route: Vector3) -> Vector2:
+	if set.tablet == null:
+		return Vector2.ZERO
+	var home := set.tablet_home
+	var held := set.tablet_held_xf()
+	var mid := set.tablet_box.get_center()
+	var slide := 0.0
+	if not drawn.origin.is_equal_approx(home.origin):
+		slide = maxf(TABLET_SLIDE, ShowAudit.least_secs(_way_rate(func(u: float) -> Vector3: return home.interpolate_with(drawn, _jerkless(u)) * mid), 1.0))
+	var carry := ShowAudit.least_secs(_way_rate(func(u: float) -> Vector3: return _carry(drawn, held, u, route) * mid), 1.0)
+	return Vector2(slide, carry)
+
+
 ## What the tablet's way from [param home] to [param held] may bend by (x, z), the straightest first: straight; half round;
 ## out toward the chair as far as the hand, then along the desk's near side; and drawn out [constant TABLET_DRAW] past the hand
 ## first, as a thing is taken from beside what stands close in front of it.
@@ -4364,13 +4646,22 @@ static func _tablet_vias(home: Vector3, held: Vector3) -> Array[Vector3]:
 	return [mid, mid.lerp(corner, 0.5), corner, corner + Vector3(0.0, 0.0, TABLET_DRAW)]
 
 
-## Where the tablet is at each step of its way from [param home] to [param held] by [param route] ([method tablet_route]), as
-## it is posed ([method _pose_tablet]) - past its first moment, where it still lies in its place.
+## Where the tablet is at each step of its carry from [param home] to [param held] by [param route] ([method tablet_route]), as
+## it is posed ([method tablet_pose]) - past its first moment, where it still lies in its place.
 static func tablet_way(home: Transform3D, held: Transform3D, route: Vector3) -> Array:
 	var out: Array = []
 	for i in range(1, 41):
-		out.append(_carry(home, held, _jerkless(float(i) / 40.0), route))
+		out.append(_carry(home, held, float(i) / 40.0, route))
 	return out
+
+
+## Whether the tablet's whole way on [param set]'s desk keeps clear of what stands on it: slid out from where it lies to [param drawn]
+## clear of what stands beside it, rising there clear of everything (what it lay tucked under counted), and carried by [param route]
+## clear of what stands under its way ([method DispatchSet.slab_clear]).
+static func tablet_clear(set: DispatchSet, drawn: Transform3D, route: Vector3) -> bool:
+	var home := set.tablet_home
+	var slid := drawn.origin.is_equal_approx(home.origin) or (_slides_clear(set, home, drawn) and _rises_clear(set, drawn))
+	return slid and set.slab_clear(set.tablet_box, drawn, tablet_way(drawn, set.tablet_held_xf(), route), CARRY_GAP, ["tablet"])
 
 
 ## Clip [param key]'s frame [param secs] into it, looping ([method Illustrations.clip_frame]); null until it is imported.

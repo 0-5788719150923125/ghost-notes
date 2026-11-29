@@ -624,11 +624,8 @@ static func export_to(name: String, path: String) -> String:
 	# handed on as the version used, alone
 	e.erase("versions")
 	e.erase("at")
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(path, JSON.stringify(e, "\t")).is_empty():
 		return "could not write " + path
-	f.store_string(JSON.stringify(e, "\t"))
-	f.close()
 	return ""
 
 

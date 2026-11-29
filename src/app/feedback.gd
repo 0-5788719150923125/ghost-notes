@@ -265,19 +265,16 @@ func _on_submit(text: String) -> void:
 func _write(query: String, img: Image, desc: Dictionary, ask: bool) -> void:
 	var n := _next_index()
 	var stem := "%s/%04d" % [dir, n]
-	var png_ok := img.save_png(stem + ".png")
+	var png_ok := Files.save_image(img, stem + ".png").is_empty()
 	desc["query"] = query
 	desc["index"] = n
 	#The machine, in the record: a dispatched fix that sees "no ffmpeg" does not chase a Masking bug that is
 	#a missing dependency. Built only when a note is submitted, never per frame.
 	desc["environment"] = Deps.snapshot()
-	if png_ok == OK:
+	if png_ok:
 		desc["screenshot"] = "%04d.png" % n
 	var json := JSON.stringify(to_jsonable(desc), "\t")
-	var fa := FileAccess.open(stem + ".json", FileAccess.WRITE)
-	if fa != null:
-		fa.store_string(json)
-		fa.close()
+	Files.write_text(stem + ".json", json)
 	print("ghost: feedback saved -> ", ProjectSettings.globalize_path(stem + ".json"),
 		"" if ask else " (logged only)")
 	submitted.emit(n, query, stem, ask)

@@ -266,11 +266,8 @@ static func _shoot(b: Dictionary, k: float, h: String, store: bool) -> Dictionar
 	if store:
 		DirAccess.make_dir_recursive_absolute(Library.shelf(SHELF))
 		var path := kept_path(h)
-		img.save_png(path)
-		var f := FileAccess.open(path.get_basename() + ".txt", FileAccess.WRITE)
-		if f != null:
-			f.store_string(size)
-			f.close()
+		Files.save_image(img, path)
+		Files.write_text(path.get_basename() + ".txt", size)
 	return {"image": img, "size": size}
 
 
@@ -328,7 +325,7 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 			var img: Image = await _shared.shot(box, v[1] as Vector3, VIEW, "")
 			if img != null:
 				var path := dir.path_join("prop_%s.png" % String(v[0]))
-				img.save_png(path)
+				Files.save_image(img, path)
 				out.append(path)
 		_shared.clear()
 	_busy = false

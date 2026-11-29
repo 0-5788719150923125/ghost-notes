@@ -633,7 +633,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		# ([method TableFormat.rework]; next/framework_audit.md)
 	if acts != null and spec == _stood and _format != null and is_instance_valid(_format) and _format._work != null \
 			and _format._work.physics != null:
-		var e := TextGen.put(_dir.path_join("acts.json"), JSON.stringify(acts, "\t"))
+		var e := Files.write_text(_dir.path_join("acts.json"), JSON.stringify(acts, "\t"))
 		if not e.is_empty():
 			return e
 				# on a worker, out of the tree as a table built aside is ([method TableFormat._build_away]): the acts' paint holds alone are seconds of work
@@ -660,11 +660,11 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 			parent.add_child(table)
 			parent.move_child(table, mini(at, parent.get_child_count() - 1))
 		return ""
-	var err := TextGen.put(_dir.path_join("table.json"), spec)
+	var err := Files.write_text(_dir.path_join("table.json"), spec)
 	if not err.is_empty():
 		return err
 	if acts != null:
-		err = TextGen.put(_dir.path_join("acts.json"), JSON.stringify(acts, "\t"))
+		err = Files.write_text(_dir.path_join("acts.json"), JSON.stringify(acts, "\t"))
 		if not err.is_empty():
 			return err
 	elif FileAccess.file_exists(_dir.path_join("acts.json")):
@@ -931,7 +931,7 @@ func _sync_pictures() -> void:
 		var dst := _dir.path_join(String(f))
 		if FileAccess.file_exists(src):
 			if not FileAccess.file_exists(dst) or FileAccess.get_modified_time(src) > FileAccess.get_modified_time(dst):
-				DirAccess.copy_absolute(src, dst)
+				Files.copy(src, dst)
 		elif FileAccess.file_exists(dst):
 			DirAccess.remove_absolute(dst)
 

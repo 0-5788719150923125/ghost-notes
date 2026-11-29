@@ -76,12 +76,7 @@ static func write(key: String, phrases: Array, line := "") -> String:
 	var versions: Array = (was as Dictionary).get("versions", []) if was is Dictionary and (was as Dictionary).get("versions") is Array else []
 	if was is Dictionary and (was as Dictionary).get("phrases") is Array:
 		versions.push_front({"phrases": (was as Dictionary)["phrases"], "line": String((was as Dictionary).get("line", ""))})
-	var f := FileAccess.open(path + ".part", FileAccess.WRITE)
-	if f == null:
-		return "could not write " + path
-	f.store_string(JSON.stringify({"phrases": safe, "line": line, "versions": versions.slice(0, VERSIONS)}, "\t"))
-	f.close()
-	return "" if DirAccess.rename_absolute(path + ".part", path) == OK else "could not move %s into place" % path
+	return Files.write_text(path, JSON.stringify({"phrases": safe, "line": line, "versions": versions.slice(0, VERSIONS)}, "\t"))
 
 
 ## A digest of [param phrases]: what a take placed by them is said from.

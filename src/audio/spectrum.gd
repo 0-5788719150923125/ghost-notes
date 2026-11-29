@@ -821,23 +821,11 @@ func _write_tap() -> void:
 	for i in n:
 		var v := clampf(_tap_ring[(start + i) % _tap_ring.size()], -1.0, 1.0)
 		bytes.encode_s16(i * 2, int(v * 32767.0))
-	DirAccess.make_dir_recursive_absolute("user://synth")
-	var f := FileAccess.open("user://synth/live_tap.wav", FileAccess.WRITE)
-	f.store_buffer("RIFF".to_ascii_buffer())
-	f.store_32(36 + bytes.size())
-	f.store_buffer("WAVE".to_ascii_buffer())
-	f.store_buffer("fmt ".to_ascii_buffer())
-	f.store_32(16)
-	f.store_16(1)
-	f.store_16(1)
-	f.store_32(rate)
-	f.store_32(rate * 2)
-	f.store_16(2)
-	f.store_16(16)
-	f.store_buffer("data".to_ascii_buffer())
-	f.store_32(bytes.size())
-	f.store_buffer(bytes)
-	f.close()
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.data = bytes
+	Files.save_wav(wav, "user://synth/live_tap.wav")
 	print("ghost: live tap written -> %s (%.1fs @ %d Hz)" % [
 		ProjectSettings.globalize_path("user://synth/live_tap.wav"),
 		float(n) / float(rate), rate])

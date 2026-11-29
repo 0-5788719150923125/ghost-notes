@@ -44,15 +44,8 @@ static func run_cli(args: PackedStringArray) -> int:
 
 
 static func write_progress(frac: float) -> void:
-	#Write to a temp file then rename (atomic), so a reader in another process never catches a half-written file.
-	var tmp := STATUS_PATH + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string("%f" % clampf(frac, 0.0, 1.0))
-	f.close()
-	DirAccess.rename_absolute(
-		ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(STATUS_PATH))
+	# kept whole, so a reader in another process never catches a half-written file
+	Files.write_text(STATUS_PATH, "%f" % clampf(frac, 0.0, 1.0))
 
 
 # 0..1 progress, or -1 if absent/unreadable. Reads raw bytes (get_as_text asserts on a length mismatch) so a
@@ -172,15 +165,13 @@ static func cache_path(song_path: String) -> String:
 
 ## Write a baked timeline to a cache file, keyed by the caller (see Spectrum) on the song's path + size.
 static func save_cache(path: String, frames: Array, band_count: int) -> void:
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_32(CACHE_MAGIC)
-	f.store_32(band_count)
-	f.store_32(frames.size())
-	for fr in frames:
-		f.store_buffer((fr as PackedFloat32Array).to_byte_array())
-	f.close()
+	Files.write_with(path, func(f: FileAccess) -> String:
+		f.store_32(CACHE_MAGIC)
+		f.store_32(band_count)
+		f.store_32(frames.size())
+		for fr in frames:
+			f.store_buffer((fr as PackedFloat32Array).to_byte_array())
+		return "")
 
 
 ## Load a cached timeline, or [] if absent / stale / mismatched band count.

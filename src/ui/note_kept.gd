@@ -112,13 +112,9 @@ func put_back(e: Dictionary) -> String:
 			return "that state is no longer kept"
 		doc.settle()
 		keep_now()
-		var f := FileAccess.open(path + ".part", FileAccess.WRITE)
-		if f == null:
-			return "could not write " + path
-		f.store_string(text)
-		f.close()
-		if DirAccess.rename_absolute(path + ".part", path) != OK:
-			return "could not move the note into place"
+		var wrote := Files.write_text(path, text)
+		if not wrote.is_empty():
+			return wrote
 		doc.reload()
 		keep_now()
 	elif e.has("board"):

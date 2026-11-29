@@ -130,10 +130,8 @@ func save() -> String:
 		return "no folder to keep it in"
 	DirAccess.make_dir_recursive_absolute(dir)
 	var p := dir.path_join(FILE)
-	var err := TextGen.put(p + ".part", JSON.stringify({"version": VERSION, "pick": pick, "session": session, "seen": seen,
+	var err := Files.write_text(p, JSON.stringify({"version": VERSION, "pick": pick, "session": session, "seen": seen,
 		"turns": turns}, "\t"))
-	if err.is_empty() and DirAccess.rename_absolute(p + ".part", p) != OK:
-		err = "could not keep the conversation"
 	return err
 
 

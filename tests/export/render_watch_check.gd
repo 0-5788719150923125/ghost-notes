@@ -112,13 +112,11 @@ func _fault_file() -> void:
 	var path := ProjectSettings.globalize_path("user://render_watch_check_fault.txt")
 	RenderWatch.clear_fault(path)
 	_ok(RenderWatch.read_fault(path) == "", "nothing there before")
-	RenderWatch.write_fault(path, "its window stopped drawing at 0:56 (on Wayland)\n")
+	Files.write_text(path, "its window stopped drawing at 0:56 (on Wayland)\n")
 	_ok(RenderWatch.read_fault(path) == "its window stopped drawing at 0:56 (on Wayland)", "read back whole")
-	_ok(not FileAccess.file_exists(path + ".tmp"), "no half-written file left beside it")
 	RenderWatch.clear_fault(path)
 	_ok(RenderWatch.read_fault(path) == "" and not FileAccess.file_exists(path), "cleared before the next render")
-	RenderWatch.write_fault("", "nowhere")
-	_ok(RenderWatch.read_fault("") == "", "a render with no --fault-file writes nothing")
+	_ok(RenderWatch.read_fault("") == "", "a render with no --fault-file leaves nothing to read")
 
 
 func _short() -> void:

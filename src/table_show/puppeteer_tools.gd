@@ -273,7 +273,7 @@ func _lay_ink() -> Array:
 				if String((it as Dictionary)["id"]) == String((r as Dictionary).get("id", "")):
 					tex = String((it as Dictionary)["tex"])
 			out.append("TeX could not set \"%s\": %s - write it so that it sets" % [tex.left(160), String((r as Dictionary).get("error", ""))])
-	TextGen.put(dir.path_join("preview").path_join(TableInk.FILE), JSON.stringify({"items": _laid.values(), "fonts": _fonts}))
+	Files.write_text(dir.path_join("preview").path_join(TableInk.FILE), JSON.stringify({"items": _laid.values(), "fonts": _fonts}))
 	return out
 
 
@@ -337,9 +337,7 @@ func _submit() -> Dictionary:
 		_warned_unseen = true
 		return {"text": "Not watched since it was written: %s. Watch each, fix what it shows, then submit. (Submit again to hand the work in as it is.)" % ", ".join(unseen), "error": true}
 	var raw := draft()
-	var err := TextGen.put(dir.path_join(SUBMITTED) + ".part", JSON.stringify(raw, "\t"))
-	if err.is_empty() and DirAccess.rename_absolute(dir.path_join(SUBMITTED) + ".part", dir.path_join(SUBMITTED)) != OK:
-		err = "could not move the acts into place"
+	var err := Files.write_text(dir.path_join(SUBMITTED), JSON.stringify(raw, "\t"))
 	if not err.is_empty():
 		return {"text": "The work could not be handed in: %s" % err, "error": true}
 	submitted = true

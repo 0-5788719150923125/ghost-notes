@@ -272,11 +272,7 @@ func _submit() -> Dictionary:
 			return {"text": "The board has %d places modeled: the adventure's places stand on it, each a thing." % built, "error": true}
 		out = spec
 	var path := dir.path_join(SUBMITTED)
-	var f := FileAccess.open(path + ".part", FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(path, JSON.stringify(out)).is_empty():
 		return {"text": "could not write it", "error": true}
-	f.store_string(JSON.stringify(out))
-	f.close()
-	DirAccess.rename_absolute(path + ".part", path)
 	submitted = true
 	return {"text": "Handed in. Your work is done."}

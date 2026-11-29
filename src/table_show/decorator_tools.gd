@@ -230,7 +230,7 @@ func _look(args: Dictionary) -> Dictionary:
 		img = _beside(img, Image.load_from_file(reference))
 	_looks += 1
 	var path := dir.path_join("look_%02d.jpg" % _looks)
-	if img.save_jpg(path, 0.9) != OK:
+	if not Files.save_image(img, path).is_empty():
 		return {"text": "It could not be shown.", "error": true}
 	# the picture itself is handed back: AgentTools sends only an Image, not a path
 	return {"text": "%s Looks left: %d." % [JUDGE, LOOKS - _looks], "images": [img]}
@@ -274,9 +274,7 @@ func _submit() -> Dictionary:
 		if not off.is_empty() and not _warned:
 			_warned = true
 			return {"text": "These lie mostly off the surface, painted on nothing: %s. Bring them onto it. (Submit again to hand the design in as it is.)" % ", ".join(off), "error": true}
-	var err := TextGen.put(dir.path_join(SUBMITTED) + ".part", JSON.stringify(designs(), "\t"))
-	if err.is_empty() and DirAccess.rename_absolute(dir.path_join(SUBMITTED) + ".part", dir.path_join(SUBMITTED)) != OK:
-		err = "could not move the design into place"
+	var err := Files.write_text(dir.path_join(SUBMITTED), JSON.stringify(designs(), "\t"))
 	if not err.is_empty():
 		return {"text": "The design could not be handed in: %s" % err, "error": true}
 	submitted = true

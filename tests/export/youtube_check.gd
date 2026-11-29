@@ -154,7 +154,7 @@ func _no_clients() -> void:
 
 
 func _owner_only(path: String) -> bool:
-	return OS.get_name() == "Windows" or FileAccess.get_unix_permissions(path) == YouTube.OWNER_FILE
+	return OS.get_name() == "Windows" or FileAccess.get_unix_permissions(path) == Files.OWNER_FILE
 
 
 func _client() -> bool:
@@ -195,7 +195,7 @@ func _import() -> bool:
 	_ok(YouTube.has_client() and YouTube.client()["client_id"] == "123-abc.apps.googleusercontent.com",
 		"the imported client is what is read from then on")
 	_ok(_owner_only(kept), "the kept client is owner read/write only (%o)" % FileAccess.get_unix_permissions(kept))
-	_ok(OS.get_name() == "Windows" or FileAccess.get_unix_permissions(ProjectSettings.globalize_path(ROOT)) == YouTube.OWNER_DIR,
+	_ok(OS.get_name() == "Windows" or FileAccess.get_unix_permissions(ProjectSettings.globalize_path(ROOT)) == Files.OWNER_DIR,
 		"its folder is owner-only too")
 	_ok(not FileAccess.get_file_as_string(kept).contains("redirect_uris"), "only what the flow needs is kept")
 	# a channel keeps the client it signed in with
@@ -210,7 +210,7 @@ func _import() -> bool:
 		"another client is the one imported last; the channel keeps the client it signed in with")
 	var at := YouTube._channel_path("UC-a")
 	_ok(_owner_only(at) and (OS.get_name() == "Windows"
-		or FileAccess.get_unix_permissions(at.get_base_dir()) == YouTube.OWNER_DIR),
+		or FileAccess.get_unix_permissions(at.get_base_dir()) == Files.OWNER_DIR),
 		"a channel's sign-in is owner read/write only, its folder too")
 	var first := YouTube.client_key("123-abc.apps.googleusercontent.com")
 	YouTube.forget_client(YouTube.client_key("456-def.apps.googleusercontent.com"))

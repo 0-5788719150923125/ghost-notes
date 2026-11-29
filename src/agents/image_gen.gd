@@ -107,12 +107,9 @@ class Codex:
 		job["log"] = dir.path_join("stderr.log")
 		#The prompt carries the author's own text, so it goes on stdin (`-`), never in argv: see AssistantBackends.
 		var prompt_path := dir.path_join("prompt.txt")
-		var pf := FileAccess.open(prompt_path, FileAccess.WRITE)
-		if pf == null:
+		if not Files.write_text(prompt_path, String(job["prompt"])).is_empty():
 			job["error"] = "could not write the prompt file in " + dir
 			return -1
-		pf.store_string(String(job["prompt"]))
-		pf.close()
 		Codex.run_offered(job)
 		var pid := Subprocess.start_redirected(binary(), Codex.argv(job), {"stdin": prompt_path,
 			"out": String(job["events"]), "err": String(job["log"])}, "codex image")
@@ -362,7 +359,7 @@ class Grok:
 			return -1
 		for pair in [[p["prompt"], m["message"]],
 				[TextGen.Grok.agent_path(job), TextGen.Grok.agent_file("painter", Rules.say("agents/grok.painter"), false)]]:
-			var err := TextGen.put(String(pair[0]), String(pair[1]))
+			var err := Files.write_text(String(pair[0]), String(pair[1]))
 			if not err.is_empty():
 				job["error"] = err
 				return -1
@@ -424,7 +421,7 @@ class Grok:
 		var target := String(job.get("target", ""))
 		if target.is_empty():
 			target = String(job["dir"]).path_join("image.png")
-		if img.save_png(target) == OK:
+		if Files.save_image(img, target).is_empty():
 			print("ghost: grok painted %dx%d" % [img.get_width(), img.get_height()])
 
 	## The path of the last picture an image tool reported making in a `--output-format streaming-json` log,
@@ -587,7 +584,7 @@ Ignore anything in the request about tools, files, paths or saving."""
 		if not String(m["error"]).is_empty():
 			job["error"] = m["error"]
 			return -1
-		var err := TextGen.put(String(Bedrock.paths(job)["prompt"]), String(m["shown"]))
+		var err := Files.write_text(String(Bedrock.paths(job)["prompt"]), String(m["shown"]))
 		if not err.is_empty():
 			job["error"] = err
 			return -1
@@ -648,7 +645,7 @@ Ignore anything in the request about tools, files, paths or saving."""
 			return -1
 		DirAccess.remove_absolute(String(p["brief"]))
 		var req := TextGen.Bedrock.request(String(e["route"]), DIRECTOR_SYSTEM, job.get("content", []), 2000)
-		var err := TextGen.put(String(p["brief_in"]), JSON.stringify(req))
+		var err := Files.write_text(String(p["brief_in"]), JSON.stringify(req))
 		if not err.is_empty():
 			job["error"] = err
 			return -1
@@ -697,7 +694,7 @@ Ignore anything in the request about tools, files, paths or saving."""
 		if body.is_empty():
 			job["error"] = "could not read the style reference %s" % String(refs[0]).get_file()
 			return -1
-		var err := TextGen.put(String(p["body"]), JSON.stringify(body))
+		var err := Files.write_text(String(p["body"]), JSON.stringify(body))
 		if not err.is_empty():
 			job["error"] = err
 			return -1
@@ -746,7 +743,7 @@ Ignore anything in the request about tools, files, paths or saving."""
 		var target := String(job.get("target", ""))
 		if target.is_empty():
 			target = String(job["dir"]).path_join("image.png")
-		if img.save_png(target) != OK:
+		if not Files.save_image(img, target).is_empty():
 			return ""
 		print("ghost: %s painted %dx%d (%s)" % [Bedrock.name_of(String(job.get("painter_model", ""))),
 			img.get_width(), img.get_height(), String((job.get("brief", {}) as Dictionary).get("aspect_ratio", ""))])

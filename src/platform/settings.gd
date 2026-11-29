@@ -103,7 +103,7 @@ static func save_apart(path: String, section: String, values: Dictionary) -> Err
 	for key in values:
 		var v: Variant = values[key]
 		cfg.set_value(section, key, v.duplicate(true) if (v is Dictionary or v is Array) else v)
-	return cfg.save(path)
+	return OK if Files.save_config(cfg, path).is_empty() else ERR_FILE_CANT_WRITE
 
 
 ## ...and back: the file at [param path], or null (said) where it cannot be read.
@@ -130,7 +130,7 @@ func _note_read(section: String, key: String) -> void:
 		return
 	_reads_seen[line] = true
 	if _reads_log == null:
-		_reads_log = FileAccess.open(_reads_dir.path_join(str(OS.get_process_id())), FileAccess.WRITE)
+		_reads_log = Files.stream(_reads_dir.path_join(str(OS.get_process_id())))
 		if _reads_log == null:
 			_reads_dir = ""
 			return
@@ -168,9 +168,9 @@ func flush() -> void:
 		_dirty = false
 		return
 	_dirty = false
-	var err := _cfg.save(PATH)
-	if err != OK:
-		push_warning("ghost: could not save settings to %s (error %d)" % [PATH, err])
+	var err := Files.save_config(_cfg, PATH)
+	if not err.is_empty():
+		push_warning("ghost: could not save settings: " + err)
 
 
 func _process(_delta: float) -> void:

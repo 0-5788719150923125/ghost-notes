@@ -116,10 +116,10 @@ func _with_catalog(cat: Dictionary, body: Callable) -> void:
 	var path := ProjectSettings.globalize_path(Catalog.PATH)
 	var had := FileAccess.file_exists(path)
 	var kept := FileAccess.get_file_as_string(path) if had else ""
-	TextGen.put(path, JSON.stringify(cat))
+	Files.write_text(path, JSON.stringify(cat))
 	body.call()
 	if had:
-		TextGen.put(path, kept)
+		Files.write_text(path, kept)
 	else:
 		DirAccess.remove_absolute(path)
 
@@ -193,7 +193,7 @@ func _region() -> bool:
 		was[n] = OS.get_environment(n)
 		OS.unset_environment(n)
 	var cfg := _scratch().path_join("config")
-	TextGen.put(cfg, "[default]\nregion = eu-west-3\n\n[profile art]\noutput = json\nregion=ap-south-1\n")
+	Files.write_text(cfg, "[default]\nregion = eu-west-3\n\n[profile art]\noutput = json\nregion=ap-south-1\n")
 	OS.set_environment("AWS_CONFIG_FILE", cfg)
 	_ok(Catalog.region() == "eu-west-3", "the default profile's region (%s)" % Catalog.region())
 	OS.set_environment("AWS_PROFILE", "art")
@@ -242,14 +242,14 @@ func _writer() -> bool:
 	var gen := TextGen.Bedrock.new()
 	var job := {"dir": _scratch(), "step": "converse", "tier": "best"}
 	var p := TextGen.Backend.paths(job)
-	TextGen.put(String(p["reply"]), JSON.stringify({"output": {"message": {"role": "assistant", "content": [
+	Files.write_text(String(p["reply"]), JSON.stringify({"output": {"message": {"role": "assistant", "content": [
 		{"reasoningContent": {"reasoningText": {"text": "thinking aloud"}}}, {"text": "The Tower. "}, {"text": "It falls."}]}},
 		"stopReason": "end_turn", "usage": {"inputTokens": 12, "outputTokens": 5}}))
 	_ok(gen.resolve(job) == "The Tower. It falls.", "the reply is its text blocks, joined, the thinking left out")
-	TextGen.put(String(p["reply"]), JSON.stringify({"output": {"message": {"content": [{"text": "The Tow"}]}}, "stopReason": "max_tokens"}))
+	Files.write_text(String(p["reply"]), JSON.stringify({"output": {"message": {"content": [{"text": "The Tow"}]}}, "stopReason": "max_tokens"}))
 	_ok(gen.resolve(job).is_empty() and gen.failure(job).contains("cut off"), "a reply cut off at the limit is a failure: %s" % gen.failure(job))
 	DirAccess.remove_absolute(String(p["reply"]))
-	TextGen.put(String(p["log"]), "\nAn error occurred (AccessDeniedException) when calling the Converse operation: no access\n")
+	Files.write_text(String(p["log"]), "\nAn error occurred (AccessDeniedException) when calling the Converse operation: no access\n")
 	_ok(gen.failure(job).begins_with("An error occurred (AccessDeniedException)"), "the CLI's own complaint is reported")
 	_ok(gen.resolve({"dir": _scratch(), "step": "lookup"}).is_empty(), "a job still looking its route up has no reply")
 	var tjob := {"dir": _scratch(), "prompt": "x", "model": "amazon.nova-micro-v1:0", "images": [{"path": path, "label": "Card 1:"}]}
@@ -296,7 +296,7 @@ func _painter() -> bool:
 	var job := {"dir": _scratch(), "prompt": "FORMAT: PORTRAIT 2:3 (1024x1536). Paint it."}
 	var paths := ImageGen.Bedrock.paths(job)
 	var reply := func(text: String) -> void:
-		TextGen.put(String(paths["brief"]), JSON.stringify({"output": {"message": {"content": [{"text": text}]}}, "stopReason": "end_turn"}))
+		Files.write_text(String(paths["brief"]), JSON.stringify({"output": {"message": {"content": [{"text": text}]}}, "stopReason": "end_turn"}))
 	reply.call("```json\n{\"prompt\": \"%s\", \"negative_prompt\": \"text, borders\", \"aspect_ratio\": \"2:3\"}\n```" % "x".repeat(3000))
 	var brief := ImageGen.Bedrock.read_brief(job)
 	_ok(String(brief["aspect_ratio"]) == "2:3" and String(brief["prompt"]).length() == ImageGen.Bedrock.PROMPT_MAX
@@ -333,12 +333,12 @@ func _painter() -> bool:
 	var pj := {"dir": _scratch(), "step": "paint", "target": target, "painter_model": "stability.stable-image-core-v1:1", "brief": b}
 	var small := Image.create(64, 96, false, Image.FORMAT_RGB8)
 	small.fill(Color(0.2, 0.6, 0.3))
-	TextGen.put(String(ImageGen.Bedrock.paths(pj)["painted"]), JSON.stringify({"seeds": [7], "finish_reasons": [null],
+	Files.write_text(String(ImageGen.Bedrock.paths(pj)["painted"]), JSON.stringify({"seeds": [7], "finish_reasons": [null],
 		"images": [Marshalls.raw_to_base64(small.save_png_to_buffer())]}))
 	var made := gen.resolve(pj)
 	var landed := Image.new()
 	_ok(made == target and landed.load(target) == OK and landed.get_width() == 64, "the picture is decoded into the target")
-	TextGen.put(String(ImageGen.Bedrock.paths(pj)["painted"]), JSON.stringify({"finish_reasons": ["Filter reason: prompt"]}))
+	Files.write_text(String(ImageGen.Bedrock.paths(pj)["painted"]), JSON.stringify({"finish_reasons": ["Filter reason: prompt"]}))
 	_ok(gen.resolve(pj).is_empty() and gen.failure(pj).contains("declined: Filter reason: prompt"),
 		"a declined picture says why: %s" % gen.failure(pj))
 	return true

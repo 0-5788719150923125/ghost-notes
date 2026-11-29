@@ -168,7 +168,7 @@ func silence() -> String:
 	var data := PackedByteArray()
 	data.resize(frames * 2)
 	wav.data = data
-	wav.save_to_wav(path)
+	Files.save_wav(wav, path)
 	return path
 
 
@@ -412,9 +412,7 @@ func _finish_sheet(name: String) -> void:
 	if not drawn.has("front"):
 		_fail("rig:" + name, "its front drawing could not be made: %s" % String(s.get("why_front", "the rigger handed nothing in")))
 		return
-	var f := FileAccess.open(String(s["folder"]).path_join(PuppetSheet.FILE), FileAccess.WRITE)
-	f.store_string(JSON.stringify({"drawings": drawn, "from": String(s["picture"])}, "\t"))
-	f.close()
+	Files.write_text(String(s["folder"]).path_join(PuppetSheet.FILE), JSON.stringify({"drawings": drawn, "from": String(s["picture"])}, "\t"))
 	var lost := made.keys().filter(func(k: String) -> bool: return not drawn.has(k))
 	if not lost.is_empty():
 		_errors["rig:" + name] = "made without %s" % ", ".join(lost)
@@ -482,7 +480,7 @@ static func _as_png(path: String, dir: String) -> String:
 	if not FileAccess.file_exists(out):
 		var img := Image.load_from_file(path)
 		if img != null:
-			img.save_png(out)
+			Files.save_image(img, out)
 	return out
 
 

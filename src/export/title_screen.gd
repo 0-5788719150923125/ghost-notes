@@ -145,8 +145,7 @@ static func write(data: PackedByteArray, size: Vector2i, to: String) -> String:
 		return ""
 	var img := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, data)
 	img.convert(Image.FORMAT_RGB8)
-	var tmp := to + ".part.jpg"
-	if img.save_jpg(tmp, 0.9) != OK or DirAccess.rename_absolute(tmp, to) != OK:
+	if not Files.save_image(img, to).is_empty():
 		return ""
 	return to
 

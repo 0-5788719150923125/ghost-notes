@@ -310,7 +310,7 @@ func start_ink(items: Array) -> String:
 	var spec_path := dir.path_join("ink.spec.json")
 	var log := dir.path_join("ink.log")
 	DirAccess.remove_absolute(answer)
-	var err := TextGen.put(spec_path, JSON.stringify({"items": items, "out": answer,
+	var err := Files.write_text(spec_path, JSON.stringify({"items": items, "out": answer,
 		"work": dir.path_join("ink_work"), "width": PAD_WIDTH, "outlines": true,
 		"bin": latex.get_base_dir(), "data": {}}))
 	if not err.is_empty():
@@ -357,13 +357,8 @@ func _write(path: String, d: Dictionary) -> String:
 	if path.is_empty():
 		return "the letter has no folder"
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var tmp := path + ".part"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return "could not write " + path
-	f.store_string(JSON.stringify(d, "\t"))
-	f.close()
-	if DirAccess.rename_absolute(tmp, path) != OK:
-		return "could not move %s into place" % path
+	var wrote := Files.write_text(path, JSON.stringify(d, "\t"))
+	if not wrote.is_empty():
+		return wrote
 	_kept.erase(path)
 	return ""

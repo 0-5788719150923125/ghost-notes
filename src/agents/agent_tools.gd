@@ -330,10 +330,7 @@ func _content(job: Dictionary, name: String, args: Dictionary, res: Dictionary) 
 		var jpg := img.save_jpg_to_buffer(JPEG)
 		job["images"] = int(job["images"]) + 1
 		var file := "look_%02d.jpg" % int(job["images"])
-		var f := FileAccess.open(String(job["dir"]).path_join(file), FileAccess.WRITE)
-		if f != null:
-			f.store_buffer(jpg)
-			f.close()
+		Files.write_bytes(String(job["dir"]).path_join(file), jpg)
 			saved.append(file)
 		content.append({"type": "image", "data": Marshalls.raw_to_base64(jpg), "mimeType": "image/jpeg"})
 	AgentTools.log_call(String(job["dir"]), {"at": int(Time.get_unix_time_from_system()), "tool": name,
@@ -348,10 +345,9 @@ func _content(job: Dictionary, name: String, args: Dictionary, res: Dictionary) 
 ## One line in the job's `tools.jsonl`.
 static func log_call(dir: String, entry: Dictionary) -> void:
 	var path := dir.path_join("tools.jsonl")
-	var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+	var f := Files.stream(path, true)
 	if f == null:
 		return
-	f.seek_end()
 	f.store_line(JSON.stringify(entry))
 	f.close()
 

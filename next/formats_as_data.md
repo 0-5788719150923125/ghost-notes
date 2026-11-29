@@ -51,7 +51,7 @@ re-solve what Table's work engine already does as data (`Motions`: "an act is a 
 ## The end state in code
 
 One class, `Format`, built by `Format.make` from a definition - never a subclass per format. Each format is today a script that
-extends it (`StudioRows`, `DispatchRows`, `TableFormat`, `BookFormat`...) and a class of rows for its card (`StudioRows`,
+extends it (`StudioFormat`, `DispatchFormat`, `TableFormat`, `BookFormat`...) and a class of rows for its card (`StudioRows`,
 `DispatchRows`, `LetterRows`...); both are what a format is until it moves. A format has moved when its `XFormat` and its `XRows`
 are deleted: what was truly its own is a part its definition names (`StudioScreen`, the head camera, `DispatchTerminal`, the scope,
 the pen's ink, `TablePhysics`), and its card's rows are its definition's fields, drawn by `SchemaForm`. Once the last has moved, no
@@ -59,7 +59,7 @@ script extends `Format` (a `docs.py` rule) and the Format card draws every forma
 
 ## Order
 
-1. **Studio**: its verbs onto laws, its set onto a definition; its flip screen and head camera parts; `StudioRows` and
+1. **Studio**: its verbs onto laws, its set onto a definition; its flip screen and head camera parts; `StudioFormat` and
    `StudioRows` deleted. Proved by the show audit and the studio gates.
 2. **Dispatch**: its actions onto the engine, its packer a part.
 3. **The desk family**: the pen's acts as laws (`write` and `point` are laws already).

@@ -57,12 +57,8 @@ func call_tool(name: String, args: Dictionary) -> Dictionary:
 			if not wrong.is_empty():
 				return {"text": "\n".join(wrong), "error": true}
 			var path := dir.path_join(SUBMITTED)
-			var f := FileAccess.open(path + ".part", FileAccess.WRITE)
-			if f == null:
+			if not Files.write_text(path, JSON.stringify(prep)).is_empty():
 				return {"text": "could not write it", "error": true}
-			f.store_string(JSON.stringify(prep))
-			f.close()
-			DirAccess.rename_absolute(path + ".part", path)
 			submitted = true
 			return {"text": "Handed in. Your work is done."}
 	return {"text": "No tool called %s." % name, "error": true}

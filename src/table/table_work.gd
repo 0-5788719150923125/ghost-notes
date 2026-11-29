@@ -285,7 +285,7 @@ var _paint_bursts: Array = [] # what the painting throws: "dust" (a powder's puf
 var _timed: Array = []        # every material on the table that follows show time: a liquid's surface, copies glowing apart
 var _huffs: Array = []        # the creatures' huffs, heard and seen ([method Soundscape.seen_calls])
 var _sound := {}              # the table's sound, its creatures' huffs seen ([method _build_cues])
-var _moved := {}              # pose channel -> true: a thing or part some act of the episode moves ([method build]) -
+var _moved := {}              # pose, angle or offset channel -> true: a thing or part some act of the episode moves ([method build]) -
                               # never what the schedule has placed so far, which a live reading's words grow
 var _soft_table := {}         # ...of them, the table's own: what changes from its start, a liquid, what is loose ([method build])
 var _quiet_spans := {}        # work -> the stretches it may change in, this plan, or null: any time ([method _settled])
@@ -1083,11 +1083,11 @@ func _fit_acts() -> void:
 					(tr[end] as Dictionary)["_hand"] = hs
 	# What the work moves, from every act, scheduled or not: a loose part an act will pick up lies where it
 	# was put until then - a live reading places an act only as its words are heard, so a part riding its
-	# thing until then would jump back to its corner
+	# thing until then would jump back to its corner; a hinge turned or a slide slid moves its part too ([method _still])
 	for a in acts:
 		for t in a["tracks"]:
 			var ch := String((t as Dictionary).get("_ch", ""))
-			if ch.ends_with(":pose"):
+			if ch.get_slice(":", 1) in ["pose", "angle", "offset"]:
 				_moved[ch] = true
 	# What a tool goes into: the table's own ([member _soft_table]) and a part an act makes change - fills, grows, comes and goes (a
 	# heap of herbs ground down): a pestle pressed into it goes into it, never through it

@@ -7,11 +7,12 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/export/portrait_render_check.gd 240
 ##
-## Movie Maker runs as the exporter runs it (`override.cfg` from [method Exporter.override_text], `--write-movie`, `--export`
-## which keeps the child's settings read-only) for a moment of a full-frame show on a fixture song. The AVI's header must say
-## 1080x1920, and the view the child laid the show out in (its `ghost export: view` line, in a log of its own) must be that
-## same picture. Two-sided: the same render with the old override (480x270 window, no `aspect`) must lay out in a view the
-## recording does not hold, or this proves nothing. Refused while an export is under way (its override.cfg is in the project).
+## Movie Maker runs as the exporter runs it (`override.cfg` from [method Exporter.override_text], `--write-movie`, `--export` which
+## keeps the child's settings read-only) for a moment of a full-frame show on a fixture song. The AVI's header must say 1080x1920,
+## and the view the child laid the show out in (its `ghost export: view` line, in a log of its own) must be that same picture, and
+## it keeps its show audit ([RenderAudit], `--audit-file`). Two-sided: the same render with the old override (480x270 window, no
+## `aspect`) must lay out in a view the recording does not hold, or this proves nothing. Refused while an export is under way (its
+## override.cfg is in the project).
 
 var _fails: Array = []
 
@@ -31,6 +32,8 @@ func _run() -> void:
 	var good: Dictionary = await _render(root, Exporter.override_text(1080, 1920), song)
 	_ok(good["recorded"] == Vector2i(1080, 1920), "the portrait render records 1080x1920 (%s)" % good["recorded"])
 	_ok(good["view"] == good["recorded"], "...and the show was laid out in exactly that picture (view %s)" % good["view"])
+	_ok(good["audit"].has("audited") and not bool(good["audit"]["audited"]),
+		"...and the render kept its show audit, a full-frame show answering none (%s)" % str(good["audit"]))
 	var old := "[display]\n\nwindow/size/viewport_width=1080\nwindow/size/viewport_height=1920\nwindow/size/window_width_override=480\nwindow/size/window_height_override=270\nwindow/stretch/mode=\"viewport\"\n"
 	var trapped: Dictionary = await _render(root, old, song)
 	_ok(trapped["recorded"] != Vector2i.ZERO and trapped["view"] != Vector2i.ZERO and trapped["view"] != trapped["recorded"],
@@ -58,13 +61,15 @@ func _render(root: String, text: String, song: String) -> Dictionary:
 	var override := root.path_join("override.cfg")
 	var avi := ProjectSettings.globalize_path("user://portrait_render_check.avi")
 	var log := ProjectSettings.globalize_path("user://portrait_render_check.log")
+	var audit := ProjectSettings.globalize_path("user://portrait_render_check.audit.json")
 	DirAccess.remove_absolute(avi)
 	DirAccess.remove_absolute(log)
+	DirAccess.remove_absolute(audit)
 	var f := FileAccess.open(override, FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
 	var args := PackedStringArray(["--path", root, "--log-file", log, "--write-movie", avi, "--fixed-fps", "10", "--quit-after", "40",
-		"--", "--export", "--audio", song, "--until", "0.5", "--format", "full", "--frame", "portrait"])
+		"--", "--export", "--audio", song, "--until", "0.5", "--format", "full", "--frame", "portrait", "--audit-file", audit])
 	var pid := OS.create_process(OS.get_executable_path(), args)
 	var t0 := Time.get_ticks_msec()
 	while pid > 0 and OS.is_process_running(pid) and Time.get_ticks_msec() - t0 < 120000:
@@ -72,7 +77,8 @@ func _render(root: String, text: String, song: String) -> Dictionary:
 	if pid > 0 and OS.is_process_running(pid):
 		OS.kill(pid)
 	DirAccess.remove_absolute(override)
-	var out := {"recorded": _avi_size(avi), "view": Vector2i.ZERO}
+	var out := {"recorded": _avi_size(avi), "view": Vector2i.ZERO, "audit": RenderAudit.read(audit)}
+	DirAccess.remove_absolute(audit)
 	var said := RegEx.create_from_string("ghost export: view (\\d+)x(\\d+)").search(FileAccess.get_file_as_string(log))
 	if said != null:
 		out["view"] = Vector2i(int(said.get_string(1)), int(said.get_string(2)))

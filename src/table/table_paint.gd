@@ -242,6 +242,9 @@ const CLEAR_WALL := 0.0055
 const POINTS_EVERY := 0.005
 const POINTS_MOST := 40
 const POINTS_RIM := 0.0015
+## ...its outermost rays this far inside its box's edges (meters): a part's faces are pushed apart along themselves ([constant
+## Props.NUDGE], under a tenth of a millimeter), so a ray along an edge passes between two faces and the tool's edges and corners go unread.
+const POINTS_INSET := 0.0002
 ## What a pressing tool touches is what it paints ([method _touched]): its surface found this finely (meters), and a bit of
 ## it touches the face within this of it, or in it (a sponge pushed in gives, and is drawn squashed onto it) - for the manners a tool presses on.
 const TOUCH_EVERY := 0.001
@@ -1014,11 +1017,16 @@ static func _dense_points(faces: PackedVector3Array, every: float) -> PackedVect
 	return out
 
 
+## Where rays straight in across each face of [param box] meet mesh [param tm], every [param every] (at most [param most] a side), the
+## outermost [constant POINTS_INSET] inside its edges; and, into [param normals] where given, which way the surface faces at each.
 static func _surface_points(tm: TriangleMesh, box: AABB, every := POINTS_EVERY, most := POINTS_MOST, normals: Variant = null) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	if tm == null:
 		return out
 	var b := box.grow(0.002)
+	var inset := Vector3(minf(POINTS_INSET, box.size.x * 0.25), minf(POINTS_INSET, box.size.y * 0.25), minf(POINTS_INSET, box.size.z * 0.25))
+	var lo := box.position + inset
+	var hi := box.end - inset
 	for ax in 3:
 		var u := (ax + 1) % 3
 		var v := (ax + 2) % 3
@@ -1031,8 +1039,8 @@ static func _surface_points(tm: TriangleMesh, box: AABB, every := POINTS_EVERY, 
 				for j in nv:
 					var q := b.position
 					q[ax] = b.position[ax] if side == 0 else b.end[ax]
-					q[u] = lerpf(box.position[u], box.end[u], float(i) / float(nu - 1))
-					q[v] = lerpf(box.position[v], box.end[v], float(j) / float(nv - 1))
+					q[u] = lerpf(lo[u], hi[u], float(i) / float(nu - 1))
+					q[v] = lerpf(lo[v], hi[v], float(j) / float(nv - 1))
 					var hit := TableWork._ray(tm, q, into)
 					if not hit.is_empty():
 						out.append(hit["position"])

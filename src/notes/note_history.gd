@@ -61,19 +61,13 @@ static func _keep(dir: String, text: String, ext: String, said: Callable, kept: 
 	while FileAccess.file_exists(dir.path_join("%d.%s" % [n, ext])):
 		n += 1
 	var file := "%d.%s" % [n, ext]
-	var f := FileAccess.open(dir.path_join(file), FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(dir.path_join(file), text).is_empty():
 		return "could not keep the note's state in " + dir
-	f.store_string(text)
-	f.close()
 	list.append({"at": at, "file": file, "said": String(said.call(before, text)) if not list.is_empty() else "as it was first kept"})
 	while list.size() > kept:
 		DirAccess.remove_absolute(dir.path_join(String((list.pop_front() as Dictionary)["file"])))
-	var ix := FileAccess.open(dir.path_join(INDEX), FileAccess.WRITE)
-	if ix == null:
+	if not Files.write_text(dir.path_join(INDEX), JSON.stringify(list, "\t")).is_empty():
 		return "could not write the history's index"
-	ix.store_string(JSON.stringify(list, "\t"))
-	ix.close()
 	return ""
 
 

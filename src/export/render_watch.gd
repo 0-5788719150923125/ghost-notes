@@ -1,7 +1,8 @@
 extends RefCounted
 class_name RenderWatch
 
-## RenderWatch - a render stops itself once its frames are no longer being drawn, and leaves the exporter the reason.
+## RenderWatch - a render stops itself once its frames are no longer being drawn, and leaves the exporter the reason (kept whole
+## by the render through [Files], in main's `_stop_export`; read and cleared here).
 ##
 ## Movie Maker writes one frame every engine iteration, drawn or not. Where the window cannot draw, the frame written is a copy
 ## of the last one drawn while the audio and the show clock go on, and nothing after can tell: the AVI is whole, the MP4 the
@@ -45,20 +46,6 @@ func step(drawn: int, dt: float, t: float) -> bool:
 	missed += dt
 	# (fifteen sixtieths add up to a hair under a quarter: the limit is met to within a microsecond)
 	return before < LIMIT - 1e-6 and missed >= LIMIT - 1e-6
-
-
-## Leave [param text] at [param path] for the exporter (the render's `--fault-file`): written whole, then renamed into place,
-## so a reader never catches half of it.
-static func write_fault(path: String, text: String) -> void:
-	if path.is_empty():
-		return
-	var tmp := path + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(text)
-	f.close()
-	DirAccess.rename_absolute(tmp, path)
 
 
 ## What a render left at [param path], "" when it left nothing.

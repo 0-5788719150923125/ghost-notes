@@ -255,9 +255,7 @@ static func pump() -> void:
 		# editor's importer (a truncated one can wedge it in a seek loop) and would be a window that
 		# exists, plays a fragment, and is never cut again.
 		if FileAccess.file_exists(abs + ".part"):
-			if FileAccess.file_exists(abs):
-				DirAccess.remove_absolute(abs)
-			DirAccess.rename_absolute(abs + ".part", abs)
+			Files.put_in_place(abs + ".part", abs)
 			_trim_cache(String(dest).get_base_dir())
 
 

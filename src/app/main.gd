@@ -81,6 +81,7 @@ var _clock_frames := 0
 ## desktop - stops itself rather than record stills. `--fault-file` is where it tells the exporter why.
 var _draw_watch := RenderWatch.new()
 var _fault_file := ""
+var _render_audit: RenderAudit = null     # an export render audits what it records ([RenderAudit], the render's `--audit-file`)
 
 func _ready() -> void:
 	#window-close runs _shutdown (see _notification): the WM close button must run our teardown
@@ -207,8 +208,13 @@ func _ready() -> void:
 		if args.has("--virtual-display") and display != "X11":
 			_stop_export("it was to draw on a display of its own (xvfb-run) but came up on %s" % display)
 			return
-		Spectrum.song_finished.connect(func(): get_tree().quit())
+		Spectrum.song_finished.connect(func():
+			if _render_audit != null:
+				_render_audit.finish()
+			get_tree().quit())
 		_begin_session()
+		_render_audit = RenderAudit.new(_format, _arg_value(args, "--audit-file"), func() -> float: return Spectrum.current.time)
+		_render_audit.watch()
 		#`--from <seconds>`: render only a stretch from there (Stitch puts it back into the earlier export)
 		var from := float(_arg_value(args, "--from")) if not _arg_value(args, "--from").is_empty() else 0.0
 		if from > 0.0 and Spectrum.has_audio():
@@ -754,7 +760,10 @@ func _sync_filters() -> void:
 ## non-zero. Movie Maker closes its file as the engine quits; the exporter throws it away.
 func _stop_export(why: String) -> void:
 	printerr("ghost: EXPORT STOPPED - " + why)
-	RenderWatch.write_fault(_fault_file, why)
+	if not _fault_file.is_empty():
+		Files.write_text(_fault_file, why)
+	if _render_audit != null:
+		_render_audit.finish()
 	get_tree().quit(3)
 
 
@@ -854,6 +863,8 @@ func _process(delta: float) -> void:
 		_watch_render_clock(delta)
 	if _until > 0.0 and Spectrum.current.time >= _until:
 		print("ghost: --until %.1fs reached" % _until)
+		if _render_audit != null:
+			_render_audit.finish()
 		get_tree().quit()
 		return
 	if _export_mode:

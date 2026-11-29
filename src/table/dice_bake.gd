@@ -82,14 +82,11 @@ func _run() -> void:
 	for r in _req.get("rolls", []):
 		rolls[int((r as Dictionary)["id"])] = await _throw(r as Dictionary)
 	var out := String(_req.get("out", ""))
-	var f := FileAccess.open(out + ".part", FileAccess.WRITE)
-	if f == null:
-		push_error("dice_bake: cannot write %s" % out)
+	var err := Files.write_bytes(out, var_to_bytes({"rolls": rolls}))
+	if not err.is_empty():
+		push_error("dice_bake: " + err)
 		quit(2)
 		return
-	f.store_buffer(var_to_bytes({"rolls": rolls}))
-	f.close()
-	DirAccess.rename_absolute(out + ".part", out)
 	print("dice_bake: %d throws" % rolls.size())
 	_free_world()
 	quit(0)

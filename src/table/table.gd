@@ -316,8 +316,10 @@ var _laps: Array = []               # per card: the cards its place overlaps ([m
 var _laps_for: Array = []
 var _noise := FastNoiseLite.new()
 var _mtimes := {}
-var _poll_t := 0.0
 var _textures := {}
+var _pics_dirty := true            # an episode file the table reads changed ([FileWatch], [method _landed]): look again at the next frame
+var _watching := {}                # path -> true: the episode's files watched ([method _watch_files])
+var _loading := {}                 # path -> {task, mt, img, key, small}: a picture read on a worker ([method _picture])
 var _air = null                     # the set dresser's effects, built (Effects.Air), or null
 var _air_key := ""                  # the schedule its bursts were last planned on
 var _spin_wanted := false           # a burst marks a pirouette: one card is twirled ([method _spin_card])
@@ -687,9 +689,10 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	_ensure_doc()
 	if _build_task >= 0:
 		return
-	_poll_t -= delta
-	if _poll_t <= 0.0:
-		_poll_t = 1.0
+	if not _loading.is_empty():
+		_take_pictures()
+	if _pics_dirty:
+		_pics_dirty = false
 		_poll_pictures()
 		# what it stands on changed while it plays (a hand's edit, the set dresser landing): the episode made again on a worker, the
 		# show held as for any build - built here, a table of twenty things held this thread half a minute while the sound played on
@@ -1273,6 +1276,7 @@ func _poll_pictures(force := false) -> void:
 	var dir := String(_plan.pay.get("dir", ""))
 	if dir.is_empty():
 		return
+	_watch_files(dir)
 	for i in _cards.size():
 		var tex := _picture(dir.path_join("card_%d.png" % (i + 1)), force)
 		if tex != null and (_face_canvas[i] as CardFaces.Face).art != tex:
@@ -1428,19 +1432,85 @@ func _cloth_fallback() -> Color:
 	return CardTable.color(String(pal[min(4, pal.size() - 1)])).darkened(0.35)
 
 
-## The picture at [param path] as a texture, reloaded when the file changes; null when absent. Each picture's foil key
-## is measured as it loads: the 90th and 98th percentile of its own luminance, so a dark painting's stars glow and a
-## pale one's highlights do.
+## The episode files the table reads as they land ([method _poll_pictures]) watched in [param dir]: a change to any looks again
+## ([FileWatch], once a second for every watcher together), never a look of the table's own each second.
+func _watch_files(dir: String) -> void:
+	var paths := PackedStringArray(["surface.png", "height.png", "height.json", "table.json", "acts.json", "skin.json", TableInk.FILE,
+		"backdrop.png", "backdrop.json", "back.png"])
+	for i in _cards.size():
+		paths.append("card_%d.png" % (i + 1))
+	for name in _backs:
+		if not String(name).is_empty():
+			paths.append("back_%s.png" % CardTable.series_key(String(name)))
+	for k in _watching.keys():
+		if not String(k).begins_with(dir + "/"):
+			FileWatch.unwatch(String(k), self)
+			_watching.erase(k)
+	for f in paths:
+		var path := dir.path_join(f)
+		if not _watching.has(path):
+			_watching[path] = true
+			FileWatch.watch(path, self, _landed)
+
+
+func _landed(_path: String) -> void:
+	_pics_dirty = true
+
+
+## The picture at [param path] as a texture, read again when the file changes; null when absent. Read on a worker while the
+## table plays (the one there before, or null, until it lands - then the table looks again); where a render or a gate waits for
+## nothing, read here. Each picture's foil key is measured as it is read ([method _read_picture]).
 func _picture(path: String, force := false) -> Texture2D:
 	if not FileAccess.file_exists(path):
 		return null
 	var mt := FileAccess.get_modified_time(path)
 	if not force and int(_mtimes.get(path, -1)) == mt and _textures.has(path):
 		return _textures[path]
-	_mtimes[path] = mt
+	if not is_inside_tree() or (TablePhysics.render_waits() and not away_in_tests):
+		var got := _read_picture(path)
+		_mtimes[path] = mt
+		return _land_picture(path, got)
+	var was: Dictionary = _loading.get(path, {})
+	if was.is_empty() or int(was["mt"]) != mt:
+		var job := {"mt": mt, "got": {}}
+		job["task"] = WorkerThreadPool.add_task(func() -> void: job["got"] = _read_picture(path), false, "a table's picture")
+		_loading[path] = job
+	return _textures.get(path)
+
+
+## The pictures read on workers, put up: each a texture, its key and its small linear copy; then the table looks again.
+func _take_pictures() -> void:
+	for path in _loading.keys():
+		var job: Dictionary = _loading[path]
+		if not WorkerThreadPool.is_task_completed(int(job["task"])):
+			continue
+		WorkerThreadPool.wait_for_task_completion(int(job["task"]))
+		_loading.erase(path)
+		_mtimes[path] = int(job["mt"])
+		_land_picture(String(path), job["got"])
+		_pics_dirty = true
+
+
+## What [method _read_picture] read of [param path], kept: its texture (null for none), its foil key and its small linear copy.
+func _land_picture(path: String, got: Dictionary) -> Texture2D:
+	if got.is_empty():
+		_textures.erase(path)
+		return null
+	_textures[path + "|key"] = got["key"]
+	_textures[path + "|small"] = got["small"]
+	_mtimes[path + "|small"] = _mtimes.get(path, -2)
+	var tex := ImageTexture.create_from_image(got["img"])
+	_textures[path] = tex
+	return tex
+
+
+## The picture at [param path] read whole, off the tree: `{img (mipmapped), key, small}` - {} where it cannot be read. Its foil key is
+## the 90th and 98th percentile of its own luminance, so a dark painting's stars glow and a pale one's highlights do; `small` is it at
+## 96 x 64 in linear light ([method _painting_small]).
+static func _read_picture(path: String) -> Dictionary:
 	var img := Image.load_from_file(path)
 	if img == null or img.is_empty():
-		return null
+		return {}
 	var small := img.duplicate() as Image
 	small.resize(48, 72, Image.INTERPOLATE_BILINEAR)
 	var lums := PackedFloat32Array()
@@ -1452,11 +1522,15 @@ func _picture(path: String, force := false) -> Texture2D:
 	# on sRGB pixels sits above the very regions it was taken from)
 	var lo := Color(lums[int(lums.size() * 0.9)], 0, 0).srgb_to_linear().r
 	var hi := Color(lums[int(lums.size() * 0.985)], 0, 0).srgb_to_linear().r
-	_textures[path + "|key"] = Vector2(lo, maxf(hi, lo + 0.03))
+	var lin := img.duplicate() as Image
+	if lin.is_compressed():
+		lin.decompress()
+	lin.clear_mipmaps()
+	lin.convert(Image.FORMAT_RGB8)
+	lin.srgb_to_linear()
+	lin.resize(96, 64, Image.INTERPOLATE_LANCZOS)
 	img.generate_mipmaps()
-	var tex := ImageTexture.create_from_image(img)
-	_textures[path] = tex
-	return tex
+	return {"img": img, "key": Vector2(lo, maxf(hi, lo + 0.03)), "small": lin}
 
 
 ## The room. A picture asked for as a photograph from the reader's eye (`backdrop.json` beside it names its lens and how far

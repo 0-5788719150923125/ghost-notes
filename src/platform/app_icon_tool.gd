@@ -29,7 +29,7 @@ func _run() -> void:
 	for key: String in AppIcon.PACKAGED:
 		var img: Image = icons[key]
 		var path := dir.path_join(str(AppIcon.PACKAGED[key]["file"]))
-		if img.is_empty() or img.save_png(path) != OK:
+		if not Files.save_image(img, path).is_empty():
 			printerr("app_icon_tool: could not write ", path)
 			quit(1)
 			return

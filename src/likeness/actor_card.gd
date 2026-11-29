@@ -38,6 +38,7 @@ var _actor: ActorFolder = null
 var _builder: ActorBuilder = null
 var _syncing := false
 var _row_t := 0.0
+var _drawn_at := -1     # the folders' version it was last drawn at ([method _refresh])
 
 var _pick: ActorPick
 var _name: LineEdit
@@ -106,14 +107,18 @@ func _wait_workers() -> void:
 		_steps.wait()
 
 
+## The builder ticked a few times a second (idle, it does nothing), and the card drawn again only once the folders changed
+## ([method ActorFolder.version]): nothing here reads the disk while nothing moves.
 func _process(delta: float) -> void:
+	_take_pictures()
 	_row_t -= delta
 	if _row_t > 0.0:
 		return
 	_row_t = 0.25
 	if _builder != null:
 		_builder.tick()
-	_refresh()
+	if ActorFolder.version() != _drawn_at:
+		_refresh()
 
 
 # --- the block ---------------------------------------------------------------------------------
@@ -325,7 +330,7 @@ func likeness_status() -> Dictionary:
 func _refresh() -> void:
 	if _actor == null or _builder == null:
 		return
-	_actor.forget()
+	_drawn_at = ActorFolder.version()
 	_sources.refresh()
 	_fill_sets()
 	_fill_stills()

@@ -258,15 +258,7 @@ func write_text(step: String, text: String) -> String:
 	DirAccess.make_dir_recursive_absolute(p.get_base_dir())
 	if FileAccess.file_exists(p) and FileAccess.get_file_as_string(p) != text:
 		keep_version(step)
-	var tmp := p + ".part"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return "could not write " + p
-	f.store_string(text)
-	f.close()
-	if DirAccess.rename_absolute(tmp, p) != OK:
-		return "could not move %s into place" % p
-	return ""
+	return Files.write_text(p, text)
 
 
 func write_json(step: String, value: Variant) -> String:
@@ -1008,8 +1000,7 @@ func keep_take(wav: String) -> String:
 	# ...never into an episode thrown away while it was said: its folder made again would bring it back
 	if not DirAccess.dir_exists_absolute(dir):
 		return "its episode is gone"
-	if DirAccess.copy_absolute(ProjectSettings.globalize_path(wav), take_file() + ".part") != OK \
-			or DirAccess.rename_absolute(take_file() + ".part", take_file()) != OK:
+	if not Files.copy(wav, take_file()).is_empty():
 		return "could not keep the take"
 	return _put(take_file().get_basename() + ".json", JSON.stringify(side))
 
@@ -1275,12 +1266,7 @@ func send_back(k: Variant, faults: Array) -> String:
 	rounds.append(faults)
 	var p := _sent_back_file(k)
 	DirAccess.make_dir_recursive_absolute(dir)
-	var f := FileAccess.open(p + ".part", FileAccess.WRITE)
-	if f == null:
-		return "could not write " + p
-	f.store_string(JSON.stringify(rounds, "\t"))
-	f.close()
-	return "" if DirAccess.rename_absolute(p + ".part", p) == OK else "could not move %s into place" % p
+	return Files.write_text(p, JSON.stringify(rounds, "\t"))
 
 
 func _sent_back_file(k: Variant) -> String:

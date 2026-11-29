@@ -227,10 +227,7 @@ func _update_all() -> void:
 
 func _mark_checked() -> void:
 	DirAccess.make_dir_recursive_absolute(Provision.tools_dir())
-	var f := FileAccess.open(_updates_path(), FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"checked_at": int(Time.get_unix_time_from_system())}))
-		f.close()
+	Files.write_text(_updates_path(), JSON.stringify({"checked_at": int(Time.get_unix_time_from_system())}))
 
 
 func _update_due() -> bool:
@@ -700,12 +697,9 @@ func _bench_job(key: String, action: String) -> void:
 		"lean-toolchain": "leanprover/lean4:v%s\n" % String(lean.get("version", "")),
 	}
 	for f in files:
-		var out := FileAccess.open(root.path_join(f), FileAccess.WRITE)
-		if out == null or String(files[f]).strip_edges().is_empty():
+		if String(files[f]).strip_edges().is_empty() or not Files.write_text(root.path_join(f), String(files[f])).is_empty():
 			_end(key, false, "could not write the workbench's %s" % f)
 			return
-		out.store_string(String(files[f]))
-		out.close()
 	var sep := ";" if Deps.platform() == "windows" else ":"
 	var io := {"cwd": root, "env": {
 		"PATH": sep.join(tools) + sep + OS.get_environment("PATH"),

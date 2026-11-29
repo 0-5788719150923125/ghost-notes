@@ -27,14 +27,16 @@ var id := ""
 ## Absolute.
 var dir := ""
 var data := {}
-## What was read of the folders since the last [method forget]: a card asks for every step's state
-## a few times a second, and each reads the stamps of what it is made from.
+## What was read of the folders since the last [method forget] (a step landed): every step's state is asked for at once, and
+## each reads the stamps of what it is made from.
 var _cache := {}
 ## Files parsed, kept while they stand unchanged on disk (their time and size): the audit, stamps, stills and motion,
 ## asked for many times a refresh. A write through [method write_file] drops its own. Shared by every [ActorFolder]
 ## and read from a worker too, so it is touched under [member _kept_lock] alone, never while a file is read.
 static var _kept := {}
 static var _kept_lock := Mutex.new()
+## How many times any actor's folder has changed ([method version]).
+static var _version := 0
 
 
 static func blank(name: String) -> Dictionary:
@@ -73,21 +75,25 @@ func save() -> String:
 	return write_file(dir.path_join(FILE), JSON.stringify(data, "\t", false))
 
 
-## Write [param text] at [param path] through a temporary name, so nothing reads half of it.
+## Write [param text] at [param path] whole ([method Files.write_text]): what was kept of it dropped, and the folders' [method
+## version] moved on.
 static func write_file(path: String, text: String) -> String:
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var part := path + ".part"
-	var f := FileAccess.open(part, FileAccess.WRITE)
-	if f == null:
-		return "could not write %s" % path.get_file()
-	f.store_string(text)
-	f.close()
+	var err := Files.write_text(path, text)
 	_kept_lock.lock()
 	_kept.erase(path)
+	_version += 1
 	_kept_lock.unlock()
-	if DirAccess.rename_absolute(part, path) != OK:
-		return "could not put %s in place" % path.get_file()
-	return ""
+	return err
+
+
+## How many times the actors' folders have changed: every write through [method write_file] (the data, every stamp) and every
+## [method forget] moves it on, and nothing else does - what a card or a row redraws by, never the disk. Only Ghost Notes writes
+## an actor's folder (a step's program writes its outputs; the step is stamped when it lands).
+static func version() -> int:
+	_kept_lock.lock()
+	var v := _version
+	_kept_lock.unlock()
+	return v
 
 
 static func read_json(path: String) -> Variant:
@@ -309,9 +315,13 @@ func _stamps(scope: String) -> Dictionary:
 	return (d as Dictionary).duplicate(true) if d is Dictionary else {}
 
 
-## Forget what was read: the next question reads the folders again.
+## Forget what was read (a step's program wrote into the folder): the next question reads the folders again, and [method
+## version] moves on.
 func forget() -> void:
 	_cache = {}
+	_kept_lock.lock()
+	_version += 1
+	_kept_lock.unlock()
 
 
 func stamp_of(step: String, scope: String) -> Dictionary:

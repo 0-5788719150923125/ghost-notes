@@ -606,8 +606,7 @@ func _load_pacing(given: ConfigFile = null) -> void:
 	intro_hold = clampf(float(read.call("intro", intro_hold)), INTRO_MIN, INTRO_MAX)
 	outro_hold = clampf(float(read.call("outro", outro_hold)), OUTRO_MIN, OUTRO_MAX)
 	opening = Openings.known(String(read.call("opening", opening)))
-	# `vehicle` is this key's old name; read it once so the choice survives
-	var v := String(read.call("format", Settings.read("director", "vehicle", "full") if given == null else "full"))
+	var v := String(read.call("format", "full"))
 	format = v if Format.pickable().has(v) else "full"
 	var f := String(read.call("frame", "landscape"))
 	frame = f if Format.FRAME_SIZES.has(f) else "landscape"

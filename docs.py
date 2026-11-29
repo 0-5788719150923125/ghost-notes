@@ -329,6 +329,9 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "With `--export`: where the render says why it stopped itself - its frames no longer being drawn (a window hidden or "
      "a screen locked, on a desktop), or it came up off its virtual display - for the exporter to show instead of saving "
      "stills (`src/export/render_watch.gd`).", True),
+    ("--audit-file", "<path>",
+     "With `--export`: where the render keeps what the show audit finds in what it records, written as findings come and whole "
+     "at its end, for the exporter's progress line and its last word (`src/export/render_audit.gd`).", True),
     ("--virtual-display", "",
      "With `--export`: the exporter put the render on a display of its own (xvfb-run); a render that came up anywhere "
      "but X11 stops itself.", True),
@@ -2699,6 +2702,9 @@ def check_framework() -> None:
       writing into it.
     - Nothing worked out again per frame: a function the frame runs never serializes or asks the disk (FRAME_WORK), and a
       format's `_ensure_doc` asks `doc_changed` before it reads the document.
+    - The show is audited: a format whose things are props answers the show audit (`audit_things`), unless OWN_AUDIT names how it is.
+    - Files kept whole: a file is opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into place
+      in FILES_OWNER alone (`Files`: whole through a part, or a stream); a move of a whole file or folder is anyone's.
 
     Each rule's control, run first: a planted case must be caught and its clean twin must not.
     """
@@ -2710,6 +2716,14 @@ def check_framework() -> None:
             and not _live_writes("x", 'func f():\n\tvar d: Dictionary = _subs.document\n\tvar m = d.get("format")\n'))
     control("check_framework frame work", bool(_frame_work("x", "func _process(d):\n\tvar k := JSON.stringify(a)\n"))
             and not _frame_work("x", "func _ready():\n\tvar k := JSON.stringify(a)\n"))
+    control("check_framework audited", _unaudited({"src/x/x.gd": "class_name XFormat\nextends Format\n", "src/x/y.gd": "var r: PropRig\n"})
+            == ["src/x/x.gd"] and not _unaudited({"src/x/x.gd": "class_name XFormat\nextends Format\nfunc audit_things():\n\tpass\n",
+                                                  "src/x/y.gd": "var r: PropRig\n"}))
+    control("check_framework files kept whole",
+            len(_hand_writes("x", 'func f():\n\tvar o := FileAccess.open(p + ".part", FileAccess.WRITE)\n\timg.save_png(p)\n'
+                                  '\tDirAccess.rename_absolute(tmp, p)\n')) == 3
+            and not _hand_writes("x", 'func f():\n\tFiles.write_text(p, t)\n\tDirAccess.rename_absolute(was, now)\n'
+                                      '\tvar r := FileAccess.open(p, FileAccess.READ)\n'))
     control("check_framework gated docs", bool(_ungated_docs("x", "func _ensure_doc():\n\tvar d = _subs.document\n"))
             and not _ungated_docs("x", "func _ensure_doc():\n\tif not doc_changed(_subs):\n\t\treturn\n"))
     scripts = {p.relative_to(ROOT).as_posix(): p.read_text() for p in sorted(SCRIPTS.rglob("*.gd"))}
@@ -2728,6 +2742,132 @@ def check_framework() -> None:
             warn(f"{where}: serializes or asks the disk on every frame: work it out when it changes (a version, FileWatch)")
         for where in _ungated_docs(rel, text):
             warn(f"{where}: _ensure_doc reads the document without asking doc_changed first: it is worked out every frame")
+    for rel in _unaudited(scripts):
+        warn(f"{rel}: a format whose things are props (PropRig in its folder) answers the show audit: add audit_things() (RigSamples)")
+    for rel, text in scripts.items():
+        if rel != FILES_OWNER:
+            for where in _hand_writes(rel, text):
+                warn(f"{where}: writes a file itself: keep it through Files (write_text, write_json, write_bytes, write_with, "
+                     "save_image, save_wav, copy, put_in_place; stream or patch for one written as it goes)")
+
+
+# The one script that writes a file.
+FILES_OWNER = "src/data/files.gd"
+HAND_WRITE = re.compile(r"FileAccess\.open\(.*FileAccess\.(?:WRITE|READ_WRITE|WRITE_READ)|\.save_(?:png|jpg|webp|exr)\(|save_to_wav\("
+                        r"|copy_absolute\(|\b\w*cfg\.save\(")
+PART_MOVE = re.compile(r"rename_absolute\(\s*([^,]+),|copy_absolute\([^,]+,\s*([^)]+)\)")
+
+
+def _hand_writes(rel: str, text: str) -> List[str]:
+    """Each line of [text] (code, not its comment) that opens a file for writing, saves a picture or a sound, or moves or copies a
+    part (a name with `part` or `tmp` in it) into place: `rel:line`."""
+    code = "\n".join(line.split("#")[0] for line in text.splitlines())
+    hits = {i for i, line in enumerate(code.splitlines(), 1) if HAND_WRITE.search(line)}
+    for m in PART_MOVE.finditer(code):
+        if any(re.search(r"part|tmp", g, re.I) for g in m.groups() if g):
+            hits.add(code.count("\n", 0, m.start()) + 1)
+    return [f"{rel}:{i}" for i in sorted(hits)]
+
+
+# A format audited its own way, and how.
+OWN_AUDIT = {"src/table/table.gd": "tests/table/episode_bake_probe.gd --audit"}
+
+
+def _unaudited(scripts: Dict[str, str]) -> List[str]:
+    """The format scripts (extending Format or a format's class) in a folder whose scripts place props (`PropRig`) that do not
+    answer the show audit (`func audit_things`)."""
+    formats = {"Format"}
+    grew = True
+    while grew:
+        grew = False
+        for text in scripts.values():
+            m = re.search(r"^extends (\w+)", text, re.M)
+            c = re.search(r"^class_name (\w+)", text, re.M)
+            if m and c and m.group(1) in formats and c.group(1) not in formats:
+                formats.add(c.group(1))
+                grew = True
+    props = {rel.rsplit("/", 1)[0] for rel, text in scripts.items()
+             if any("PropRig" in line.split("#")[0] for line in text.splitlines())}
+    out = []
+    for rel, text in scripts.items():
+        m = re.search(r"^extends (\w+)", text, re.M)
+        if m and m.group(1) in formats and rel.rsplit("/", 1)[0] in props and rel not in OWN_AUDIT \
+                and not re.search(r"^func audit_things\(", text, re.M):
+            out.append(rel)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# The map: what CLAUDE.md names is there
+# ---------------------------------------------------------------------------
+
+# Where CLAUDE.md lists the stack, bottom first.
+MAP_STACK = re.compile(r"Bottom first: ((?:`\w+`,?\s*)+)")
+
+
+def _map_names() -> Tuple[Dict[str, set], set]:
+    """Every name a script answers to (its class_name, its autoload, its file's stem in CamelCase), each with its members; and
+    every folder under src/."""
+    names: Dict[str, set] = {}
+    own = re.compile(r"^\s*(?:static\s+)?(?:func|var|const|signal|enum|class)\s+(\w+)", re.M)
+    for p in sorted(list(SCRIPTS.rglob("*.gd")) + list((ROOT / "tests").rglob("*.gd"))):
+        text = p.read_text(errors="ignore")
+        members = set(own.findall(text))
+        called = [m.group(1) for m in [re.search(r"^class_name (\w+)", text, re.M)] if m]
+        called.append("".join(w.capitalize() for w in p.stem.split("_")))
+        for c in called:
+            names.setdefault(c, set()).update(members)
+    for auto, path in re.findall(r'^(\w+)="\*?res://([^"]+)"', (ROOT / "project.godot").read_text(), re.M):
+        if (ROOT / path).exists():
+            names.setdefault(auto, set()).update(own.findall((ROOT / path).read_text(errors="ignore")))
+    return names, {p.name for p in SCRIPTS.iterdir() if p.is_dir()}
+
+
+def _map_wrongs(text: str, names: Dict[str, set], folders: set, stack: List[str]) -> List[str]:
+    """What [param text] names in backticks that is not there: a class or its member, a path, a folder; and a stack listed
+    other than [param stack]."""
+    out = []
+    for tok in re.findall(r"`([^`\n]+)`", text):
+        m = re.fullmatch(r"([A-Z][a-z]\w*)(?:\.(\w+))?(?:\(\))?", tok)
+        if m:
+            c, member = m.groups()
+            if c not in names:
+                out.append(f"`{tok}` names no script")
+            elif member and member not in names[c]:
+                out.append(f"`{tok}`: {c} has no {member}")
+            continue
+        if re.fullmatch(r"(?:src|tests|hosts|scripts|rules|data|next|docs)/[\w./-]+", tok) and not (ROOT / tok.rstrip("/")).exists():
+            out.append(f"`{tok}` is not in the repo")
+            continue
+        m = re.fullmatch(r"(\w+)/", tok)
+        if m and m.group(1) not in folders and not (ROOT / m.group(1)).exists():
+            out.append(f"`{tok}` is no folder")
+    m = MAP_STACK.search(text)
+    if m and re.findall(r"`(\w+)`", m.group(1)) != stack:
+        out.append("the stack it lists is not FOLDERS (docs.py), bottom first")
+    return out
+
+
+def check_map() -> None:
+    """The map an agent reads first names only what is there.
+
+    CLAUDE.md (kept out of git, so a checkout without it passes) names classes, their members, scripts, folders and the stack of
+    `src/`; a rename that misses it sends the next agent to something gone. Every backticked `Class`, `Class.member`, path and
+    `folder/` must be there, and its stack must be FOLDERS. ALL-CAPS names (docs.py's tables, engine built-ins) are not read.
+
+    The control, run first: a missing class, a missing member and a stack out of order must each be caught, and their clean twins
+    must not.
+    """
+    names = {"Shell": {"of"}}
+    stack = ["data", "ui"]
+    control("check_map", len(_map_wrongs("`Gone` `Shell.away` Bottom first: `ui`, `data`.", names, {"ui"}, stack)) == 3
+            and not _map_wrongs("`Shell` `Shell.of` `ui/` Bottom first: `data`, `ui`.", names, {"ui"}, stack))
+    path = ROOT / "CLAUDE.md"
+    if not path.exists():
+        return
+    names, folders = _map_names()
+    for wrong in _map_wrongs(path.read_text(), names, folders, [f for f, _t, _d in FOLDERS]):
+        warn(f"CLAUDE.md: {wrong}")
 
 
 # ---------------------------------------------------------------------------
@@ -2789,6 +2929,7 @@ def main() -> int:
     check_user_dir()
     check_fields()
     check_framework()
+    check_map()
 
     def count(stem: str, name: str = "REGISTRY") -> int:
         return len(s(stem).const(name, {}))

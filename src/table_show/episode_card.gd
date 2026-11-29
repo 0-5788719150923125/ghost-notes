@@ -2311,7 +2311,7 @@ func import_picture(step: String, path: String) -> String:
 	if not err.is_empty():
 		return err
 	var target := _episode.file_of(step)
-	if img.save_png(target + ".part.png") != OK or DirAccess.rename_absolute(target + ".part.png", target) != OK:
+	if not Files.save_image(img, target).is_empty():
 		return "could not write %s" % target.get_file()
 	return _episode.set_kept(step, true)
 

@@ -18,13 +18,19 @@ class_name Exporter
 ##      and an export it is not ready for is refused before it renders. The menu says nothing of either: the card holds the
 ##      choice, the clients, the sign-ins and a waiting upload's resume.
 ##
-## Status ("Analyzing… / Rendering… / Finalizing… / Saved ✓") shows in the main window.
+## Status ("Analyzing… / Rendering… / Finalizing… / Saved ✓") shows in the main window, and is logged ([StatusLog]). What the
+## render's show audit found ([RenderAudit]) rides every line the export says from then on - its progress, how it was saved, its
+## uploads, amber - and each finding is logged; an export that found something asks for the window's attention, and a line saying
+## how an export ended stays until the window has been looked at ([method RowStatus.window_seen]). Nothing waits on it.
 
 const Bake := preload("res://src/audio/bake.gd")
 const YouTube := preload("res://src/export/youtube.gd")
 const TikTok := preload("res://src/export/tiktok.gd")
 ## What the ⤓ says on hover once there is something to render.
 const READY_TIP := "Render the note's video to a file, in the background"
+## The color of a line saying an export ended well, and of one ended with findings of its show audit.
+const SAID_DONE := Color(0.82, 0.95, 0.86)
+const SAID_FOUND := Color(0.98, 0.86, 0.6)
 
 # Output quality presets, offered when the Export button is pressed. `w`/`h` is the file's resolution and `fps` what Movie
 # Maker records at.
@@ -172,6 +178,8 @@ const XVFB_LINGER := 10
 const VIRTUAL_ENV := ["MESA_VK_WSI_DEBUG=sw", "WAYLAND_DISPLAY=ghost-xvfb-only"]
 ## Where a render says why it stopped itself ([RenderWatch]; the render's `--fault-file`).
 const FAULT_FILE := "user://export_fault.txt"
+## Where a render keeps what the show audit finds in it as it records ([RenderAudit]; the render's `--audit-file`).
+const AUDIT_FILE := "user://export_audit.json"
 ## The show settings a render is handed ([method Director.write_show_settings]), written as it starts.
 const SHOW_FILE := "user://export_show.cfg"
 ## A video shorter than asked for by more than this many seconds, or 1% of it, is not saved as a success ([method is_short]).
@@ -412,10 +420,13 @@ func _process(dt: float) -> void:
 				int(round(float(_tk.progress) * 100.0))])
 			_set_status((_tiktok_before + "   " if not _tiktok_before.is_empty() else "") + said, Color(0.95, 0.92, 0.7))
 		"done":
-			_done_t -= dt
+			if _window_seen():
+				_done_t -= dt
 			if _done_t <= 0.0:
 				_status.visible = false
 				_state = "idle"
+				_audit = {}
+				_audit_said = ""
 	# the take renders with the state still idle: keep its line, and the sign-in beside it, current
 	if _prepping and _upload_this:
 		_set_status("⏳  Rendering the take…", Color(0.95, 0.92, 0.7))
@@ -451,6 +462,8 @@ func _process(dt: float) -> void:
 func _tick_render(dt: float) -> void:
 	if not Subprocess.alive(_render_pid):
 		_clear_override()                # render finished -> restore live resolution
+		FileWatch.unwatch(audit_path(), self)
+		_audit_ended(audit_path())
 		# A render that stopped itself said why ([RenderWatch]): what it wrote is not the show.
 		var fault := RenderWatch.read_fault(fault_path())
 		if not fault.is_empty():
@@ -537,7 +550,8 @@ func _tick_transcode(dt: float) -> void:
 		_remember_rate()
 		_state = "done"
 		_done_t = 30.0
-		_set_status("✓  Saved  %s%s" % [_out, _shorts_note()], Color(0.82, 0.95, 0.86))
+		_set_status("✓  Saved  %s%s%s" % [_out, _shorts_note(), ("\n" + _audit_said) if not _audit_said.is_empty() and not _audit_found() else ""],
+			SAID_DONE)
 		print("ghost: exported -> ", _out)
 		if _upload_this:
 			_queue_upload()
@@ -658,12 +672,9 @@ func _start_stitch() -> void:
 		_stitch_steps.append(tail_args)
 		parts.append(tail)
 	var list := parts_dir.path_join("parts.txt")
-	var f := FileAccess.open(list, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(list, Stitch.list_text(parts)).is_empty():
 		_fail("⚠  Could not write the stitch's list")
 		return
-	f.store_string(Stitch.list_text(parts))
-	f.close()
 	_stitch_steps.append(Stitch.join_args(list, old, parts_dir.path_join("whole.mp4")))
 	_stitch_pid = -1
 	_state = "stitching"
@@ -699,7 +710,7 @@ func _tick_stitch() -> void:
 	_state = "done"
 	_done_t = 30.0
 	_set_status("✓  %s - %s put back into %s (the earlier one kept as %s)" % [Clock.text(sp.x), Clock.text(sp.y), old.get_file(), kept.get_file()],
-		Color(0.82, 0.95, 0.86))
+		SAID_DONE)
 	print("ghost: a stretch %.1f-%.1fs put back into %s; the earlier kept as %s" % [sp.x, sp.y, old, kept])
 	_stretch = {}
 
@@ -900,6 +911,8 @@ var _space_stop: Button           # the dialog's Cancel before the render, Stop 
 var _space_t := 0.0
 var _space_asked := false        # this export has asked once, before or during: it never asks again
 var _space_note := ""            # the shortfall on the progress line, "" when there is room
+var _audit := {}                 # what the render's show audit has found ([RenderAudit.read]); {} for no audit
+var _audit_said := ""            # ...in a line ([RenderAudit.line]); "" for no audit
 var _space_before := false       # the dialog is asking before the render (Cancel = never start), not during it
 
 
@@ -1089,9 +1102,16 @@ func _start_render() -> void:
 	var exe := OS.get_executable_path()
 	# where the render says why, if it stops itself ([RenderWatch]); an earlier render's reason must not be read as this one's
 	RenderWatch.clear_fault(fault_path())
+	# what the show audit finds as it records ([RenderAudit]): an earlier render's findings are never this one's
+	if FileAccess.file_exists(audit_path()):
+		DirAccess.remove_absolute(audit_path())
+	_audit = {}
+	_audit_said = ""
+	FileWatch.watch(audit_path(), self, _audit_changed)
 	var args := Subprocess.own_log("render") + Boot.project_args() + PackedStringArray([
 		"--write-movie", _avi, "--fixed-fps", str(_quality.fps),
-		"--", "--export", "--bake-file", _cache, "--audio", _song, "--fault-file", fault_path(), "--show-settings", show])
+		"--", "--export", "--bake-file", _cache, "--audio", _song, "--fault-file", fault_path(), "--audit-file", audit_path(),
+		"--show-settings", show])
 	# A STRETCH ONLY ([Stitch]): from the keyframe before it to the one after
 	if not _stretch.is_empty():
 		var sp := Stitch.span(float(_stretch["t0"]), float(_stretch["t1"]), _song_dur)
@@ -1519,14 +1539,53 @@ static func fault_path() -> String:
 	return ProjectSettings.globalize_path(FAULT_FILE)
 
 
+static func audit_path() -> String:
+	return ProjectSettings.globalize_path(AUDIT_FILE)
+
+
+## Whether the render's audit found anything.
+func _audit_found() -> bool:
+	return RenderAudit.found_any(_audit)
+
+
+## What the render's audit has found so far, read as the render writes it ([FileWatch]); said on the progress line and at the end.
+func _audit_changed(path: String) -> void:
+	_audit = RenderAudit.read(path)
+	_audit_said = RenderAudit.line(_audit)
+
+
+## The render has ended: its audit read whole from [param path], every finding logged a line each, and the window asks for
+## attention when it found any.
+func _audit_ended(path: String) -> void:
+	_audit_changed(path)
+	if _audit_found():
+		StatusLog.warn("export audit", RenderAudit.lines(_audit))
+		_ask_to_be_seen()
+	elif not _audit_said.is_empty():
+		StatusLog.say("export audit", _audit_said)
+
+
+## What the render's audit found, under [param text]: on every line the export says once found, until its ending line has gone.
+func _audit_note(text: String) -> String:
+	return ("\n⚠  " + _audit_said) if _audit_found() and not text.contains(_audit_said) else ""
+
+
+## Whether the window is being looked at: a line saying how an export ended counts down only then.
+func _window_seen() -> bool:
+	return RowStatus.window_seen(self)
+
+
+## The window asks for attention (its taskbar entry), unless it is being looked at.
+func _ask_to_be_seen() -> void:
+	if not _window_seen():
+		get_window().request_attention()
+
+
 const _PROGRESS_FILE := "user://transcode_progress.txt"
 
 
 func _progress_reset() -> void:
-	var f := FileAccess.open(_PROGRESS_FILE, FileAccess.WRITE)
-	if f != null:
-		f.store_string("")
-		f.close()
+	Files.write_text(_PROGRESS_FILE, "")
 
 
 # ffmpeg writes `out_time_us=<microseconds>` lines to the progress file; the fraction of the captured song duration
@@ -1585,7 +1644,7 @@ static func is_short(got: float, want: float) -> bool:
 # stay correct. The repair sets the RIFF size and the movi LIST size to 0 ("size unknown, read to end of file"), so any
 # demux becomes a sequential walk of the intact chunks. No-op under 4 GiB.
 func _repair_avi_sizes(path: String) -> void:
-	var f := FileAccess.open(path, FileAccess.READ_WRITE)
+	var f := Files.patch(path)
 	if f == null:
 		return
 	if f.get_length() < 4294967296:
@@ -1736,28 +1795,21 @@ func _storyboard_arg() -> String:
 
 func _write_board(data: Dictionary) -> String:
 	var path := ProjectSettings.globalize_path("user://export_storyboard.yaml")
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(path, Storyboard.to_yaml(data)).is_empty():
 		push_warning("ghost export: could not write the note's storyboard for the render (%s)" % path)
 		return ""
-	f.store_string(Storyboard.to_yaml(data))
-	f.close()
 	return path
 
 
 func _write_override(w: int, h: int) -> void:
-	var f := FileAccess.open(_override_path(), FileAccess.WRITE)
-	if f == null:
-		push_warning("ghost export: could not write override.cfg (resolution may default)")
-		return
 	# viewport_* set the rendered (recorded) resolution; window_*_override shrink the OS window to a floater. In "viewport"
 	# stretch mode the two are independent. The window must stay drawable: minimizing it makes Godot skip rendering (see
 	# boot.gd).
 	# The intermediate's quality (the [editor] half of [method override_text]; see MaskExport.write_override): Godot writes
 	# .avi as MJPEG in yuvj420p at `video_quality` 0.75, a lossy generation before x264 sees a frame (42.6 dB through the
 	# default intermediate against 45.5 for a single generation). The bigger scratch file is deleted seconds later.
-	f.store_string(override_text(w, h))
-	f.close()
+	if not Files.write_text(_override_path(), override_text(w, h)).is_empty():
+		push_warning("ghost export: could not write override.cfg (resolution may default)")
 
 
 ## The render's override.cfg removed - never by a read-only process (a gate, a probe), which may run beside a live export.
@@ -1788,12 +1840,13 @@ func _fail(msg: String, sticky := false) -> void:
 
 
 func _set_status(text: String, color: Color) -> void:
-	var t := text + _sign_note()
+	var t := text + _sign_note() + _audit_note(text)
 	if t != _status.text:
 		_status.text = t
 		# back to one line's height after the text: a label grown by a long line does not shrink by itself
 		_status.offset_top = -110.0 - _inset
-	_status.add_theme_color_override("font_color", color)
+		StatusLog.say("export", t)
+	_status.add_theme_color_override("font_color", SAID_FOUND if color == SAID_DONE and _audit_found() else color)
 	_status.visible = true
 
 
@@ -2005,7 +2058,7 @@ func _signed_in(then: Callable, channel: String) -> void:
 	_sign_dialog.hide()
 	if _state == "idle":
 		_note_t = 5.0
-		_set_status("✓  Signed in to YouTube as %s" % YouTube.name_of(YouTube.channel(channel)), Color(0.82, 0.95, 0.86))
+		_set_status("✓  Signed in to YouTube as %s" % YouTube.name_of(YouTube.channel(channel)), SAID_DONE)
 	if then.is_valid():
 		then.call(channel)
 
@@ -2075,7 +2128,7 @@ func _on_client_file(path: String) -> void:
 		_client_failed(err)
 		return
 	_note_t = 6.0
-	_set_status("✓  Google client imported - it stays on the Client list of every Upload card", Color(0.82, 0.95, 0.86))
+	_set_status("✓  Google client imported - it stays on the Client list of every Upload card", SAID_DONE)
 	if then.is_valid():
 		then.call()
 
@@ -2185,7 +2238,7 @@ func _run_tiktok() -> void:
 		_:
 			said = "✓  Sent to TikTok - it is still processing there" if str(post.get("mode", "")) == "post" \
 				else "✓  Sent to TikTok - it reaches your TikTok app's inbox once processed"
-	_set_status(lead + said, Color(0.82, 0.95, 0.86))
+	_set_status(lead + said, SAID_DONE)
 
 
 ## A frame of [param video] at [param at] seconds, as a 1280x720 JPEG beside it (YouTube's thumbnail size): its path, or ""
@@ -2216,7 +2269,7 @@ static func _beside(image: String, video: String) -> String:
 	if not FileAccess.file_exists(image):
 		return ""
 	DirAccess.remove_absolute(to)
-	return to if DirAccess.copy_absolute(image, to) == OK else image
+	return to if Files.copy(image, to).is_empty() else image
 
 
 ## ffmpeg's arguments for [method _take_thumbnail]: seek, one frame, cut about its middle to YouTube's shape and scaled to
@@ -2293,7 +2346,7 @@ func _run_youtube() -> void:
 			% privacy + "passed YouTube's API audit stay private until it does")
 		return
 	_set_status("✓  On YouTube (%s): %s  (link copied)%s" % [privacy if not privacy.is_empty() else asked, url, warn],
-		Color(0.82, 0.95, 0.86) if thumb_err.is_empty() and list_err.is_empty() and policy_err.is_empty() else Color(1.0, 0.85, 0.6))
+		SAID_DONE if thumb_err.is_empty() and list_err.is_empty() and policy_err.is_empty() else Color(1.0, 0.85, 0.6))
 
 
 func _sign_out(channel: String) -> void:

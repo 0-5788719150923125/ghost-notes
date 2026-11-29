@@ -177,9 +177,7 @@ func _submit() -> Dictionary:
 	if not (_made["floating"] as Array).is_empty() and not _warned_floating:
 		_warned_floating = true
 		return {"text": AssemblyModel.report(_made) + "\nFix what floats: nobody can put it there. (Submit again to hand it in anyway, and what floats will never go on.)", "error": true}
-	var err := TextGen.put(dir.path_join(SUBMITTED) + ".part", JSON.stringify({"raw": _raw, "made": safe(_made)}))
-	if err.is_empty() and DirAccess.rename_absolute(dir.path_join(SUBMITTED) + ".part", dir.path_join(SUBMITTED)) != OK:
-		err = "could not move the model into place"
+	var err := Files.write_text(dir.path_join(SUBMITTED), JSON.stringify({"raw": _raw, "made": safe(_made)}))
 	if not err.is_empty():
 		return {"text": "The model could not be handed in: %s" % err, "error": true}
 	submitted = true

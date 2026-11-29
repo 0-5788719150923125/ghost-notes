@@ -1082,10 +1082,7 @@ static func stamp(score: Dictionary) -> String:
 ## The mix in [param folder] marked made from a score stamped [param hash]: what is written, `{hash, at}`.
 static func mark_made(folder: String, hash: String) -> Dictionary:
 	var made := {"hash": hash, "at": Time.get_unix_time_from_system()}
-	var mf := FileAccess.open(ProjectSettings.globalize_path(folder).path_join(SongBake.MADE), FileAccess.WRITE)
-	if mf != null:
-		mf.store_string(JSON.stringify(made))
-		mf.close()
+	Files.write_text(ProjectSettings.globalize_path(folder).path_join(SongBake.MADE), JSON.stringify(made))
 	return made
 
 
@@ -1169,10 +1166,7 @@ func _on_done(job: String, ok: bool, path: String, why: String) -> void:
 		_load_ref()
 		ref["stamp"] = _ref_stamp()
 		ref["song"] = _ref_path()
-		var f := FileAccess.open(path, FileAccess.WRITE)
-		if f != null:
-			f.store_string(JSON.stringify(ref, " "))
-			f.close()
+		Files.write_text(path, JSON.stringify(ref, " "))
 		_ref = ref
 		_ref_seen += 1
 		_refresh()

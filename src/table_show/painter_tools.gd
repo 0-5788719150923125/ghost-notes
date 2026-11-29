@@ -421,7 +421,7 @@ func _look() -> Dictionary:
 		return {"text": "No looks left: submit the painting.", "error": false}
 	_looks += 1
 	var img := _picture()
-	img.save_jpg(dir.path_join("look_%02d.jpg" % _looks), 0.9)
+	Files.save_image(img, dir.path_join("look_%02d.jpg" % _looks))
 	return {"text": _said(), "images": [img]}
 
 
@@ -524,9 +524,7 @@ func _submit(args: Dictionary) -> Dictionary:
 		return {"text": "Nothing is painted yet: lay operations with `paint`.", "error": true}
 	if _name.is_empty():
 		return {"text": "Name the painting (`submit` with `name`): what it is, in a few plain words.", "error": true}
-	var err := TextGen.put(dir.path_join(SUBMITTED) + ".part", JSON.stringify(designs(), "\t"))
-	if err.is_empty() and DirAccess.rename_absolute(dir.path_join(SUBMITTED) + ".part", dir.path_join(SUBMITTED)) != OK:
-		err = "could not move the painting into place"
+	var err := Files.write_text(dir.path_join(SUBMITTED), JSON.stringify(designs(), "\t"))
 	if not err.is_empty():
 		return {"text": "The painting could not be handed in: %s" % err, "error": true}
 	submitted = true

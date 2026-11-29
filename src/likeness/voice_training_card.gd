@@ -30,6 +30,7 @@ var _voice: ActorFolder = null
 var _builder: ActorBuilder = null
 var _syncing := false
 var _row_t := 0.0
+var _drawn_at := -1     # the folders' version it was last drawn at ([method _refresh])
 
 var _pick: ActorPick
 var _body: VBoxContainer       # everything below the picker: hidden with no one picked
@@ -64,6 +65,8 @@ func _notification(what: int) -> void:
 		_steps.wait()
 
 
+## The builder ticked a few times a second (idle, it does nothing), and the card drawn again only once the folders changed
+## ([method ActorFolder.version]): nothing here reads the disk while nothing moves.
 func _process(delta: float) -> void:
 	_row_t -= delta
 	if _row_t > 0.0:
@@ -71,7 +74,8 @@ func _process(delta: float) -> void:
 	_row_t = 0.25
 	if _builder != null:
 		_builder.tick()
-	_refresh()
+	if ActorFolder.version() != _drawn_at:
+		_refresh()
 
 
 # --- the block ---------------------------------------------------------------------------------
@@ -162,7 +166,7 @@ func _generate() -> void:
 func _refresh() -> void:
 	if _voice == null or _builder == null:
 		return
-	_voice.forget()
+	_drawn_at = ActorFolder.version()
 	_sources.refresh()
 	_read_btn.disabled = not made() or _panel == null
 

@@ -31,7 +31,9 @@ extends SceneTree
 ##   comes), its screen left lit as
 ##   it was, dimmed for the last seconds and locked dark half a minute on (the control: before it is woken it is dark); on
 ##   every desk it is carried clear of what stands under its way by each thing's outline, on most no higher than the hand
-##   holds it (the control: straight and at its least height, something is in its way on some desk); an address typed into its bar, a
+##   holds it (the control: straight and at its least height, something is in its way on some desk), and where it lies tucked
+##   under a thing's edge it is slid out first, on most such desks (the control: lifted straight up there, it meets the edge); an
+##   address typed into its bar, a
 ##   link on the page tapped; a page following the phrases read off it (control: a lone word said that is on it moves
 ##   nothing), else easing down, the words read off it lit as said and never captioned (control: the room's own words)
 ##   (control: a page nothing is read off); its player dark until the desk is played live into it;
@@ -1575,6 +1577,8 @@ func _layout() -> void:
 	var carried := 0
 	var carried_clear := 0
 	var carried_low := 0
+	var tucked := 0
+	var slid_out := 0
 	var straight_blocked := 0
 	var held_tries := 0
 	var held_met := 0
@@ -1584,14 +1588,20 @@ func _layout() -> void:
 		var s := DispatchSet.new()
 		var node := s.build(labels, seed, tex, {"clock": true, "tablet": true} if seed % 2 == 0 else {})
 		if s.tablet != null:
-			# the tablet's way between its place and the hand
+			# the tablet's way between its place and the hand: slid out from under what it lies tucked under, then carried
 			var lies := s.tablet_home
 			var hand := s.tablet_held_xf()
-			var route := DispatchFormat.tablet_route(s)
+			var drawn := DispatchFormat.tablet_drawn(s)
+			var route := DispatchFormat.tablet_route(s, drawn)
 			var mid := lies.origin.lerp(hand.origin, 0.5)
 			carried += 1
-			if s.slab_clear(s.tablet_box, lies, DispatchFormat.tablet_way(lies, hand, route), DispatchFormat.CARRY_GAP, ["tablet"]):
+			if DispatchFormat.tablet_clear(s, drawn, route):
 				carried_clear += 1
+			# lifted straight up from where it lies, what it lies tucked under is met (the control for the slide)
+			var rise: Array = [lies.translated(Vector3.UP * 0.02), lies.translated(Vector3.UP * 0.05)]
+			if not s.slab_clear(s.tablet_box, lies, rise, DispatchFormat.CARRY_GAP, ["tablet"], false):
+				tucked += 1
+				slid_out += int(not drawn.origin.is_equal_approx(lies.origin))
 			if route.y <= hand.origin.y + 0.001:
 				carried_low += 1
 			if not s.slab_clear(s.tablet_box, lies, DispatchFormat.tablet_way(lies, hand,
@@ -1681,6 +1691,9 @@ func _layout() -> void:
 	_ok(carried >= 15 and carried_clear == carried and carried_low * 4 >= carried * 3,
 		"the tablet is carried clear of what stands under its way on every desk, on most no higher than the hand holds it (%d desks, %d clear, %d no higher)"
 			% [carried, carried_clear, carried_low])
+	_ok(tucked > 0 and slid_out * 10 >= tucked * 8,
+		"lying tucked under a thing's edge, it is slid out along the desk before it is lifted, on most such desks (%d of %d; the control: lifted straight up there, it meets the edge)"
+			% [slid_out, tucked])
 	_ok(straight_blocked > 0, "the control: carried straight and at its least height, something stands in the tablet's way on %d desks" % straight_blocked)
 	_ok(held_bad.is_empty() and held_drawn > 0 and held_tries > 0,
 		"a phone held in the camera's frame is drawn in toward the eye clear of what the camera came close to, wherever its line has room (%d held, %d drawn in; %s)"
@@ -1935,7 +1948,8 @@ func _ok(cond: bool, what: String) -> void:
 ## The chart lies a hair over the desk's top, never in its plane (control: its make seats its sheet on its own foot). The patch
 ## panel's cables end in a part of what they plug into or past the desk's edge, go over the roots on the desk (control: laid
 ## blind) and round what stands on it, through none of it (control: laid straight from socket to port); each plugs into a side
-## neither its thing's front nor one the chair sees (control: the side facing the panel, as ports once were, is one of them);
+## of the part whose outline its end is in, neither its thing's front nor one the chair sees (controls: the side facing the panel,
+## as ports once were, is one of them; the end set just inside that part's front reads as its front);
 ## where two cross on the desk one lies over the other, never through it, but where they bunch leaving the panel (control: pressed
 ## flat onto the desk, they meet).
 func _roots_clear() -> void:
@@ -1958,6 +1972,8 @@ func _roots_clear() -> void:
 	var straight_in_things := 0
 	var in_front := []
 	var panel_front := 0
+	var plugged_n := 0
+	var front_read := 0
 	var crossed := []
 	var flat_crossed := 0
 	var touching := []
@@ -1995,6 +2011,11 @@ func _roots_clear() -> void:
 			var side := _plugged_side(ds, end)
 			if not side.is_empty() and _faces_front(ds, side["k"], side["out"], side["mid"]):
 				in_front.append("%s, desk %d" % [side["k"], sd])
+			# (the control: the same end set just inside the front of the part it plugs into is read as its front)
+			if not side.is_empty():
+				var fs := _plugged_side(ds, _front_end(ds, side, end))
+				plugged_n += 1
+				front_read += int(not fs.is_empty() and _faces_front(ds, fs["k"], fs["out"], fs["mid"]))
 		# one cable lies on another where they cross, never through it (the control: pressed flat onto the desk, they meet)
 		if _cables_cross(ds, ds.cable_paths, false):
 			crossed.append(sd)
@@ -2103,9 +2124,10 @@ func _roots_clear() -> void:
 	_ok(crossed.is_empty() and flat_crossed > 0,
 		"one cable lies over another where they cross, through none on the desk (%s) - the control: pressed flat onto the desk, they meet on %d of 8"
 		% [str(crossed), flat_crossed])
-	_ok(in_front.is_empty() and panel_front > 0,
-		"each plugs in round the back of what it plugs into, never its front nor a side the chair sees (%s) - the control: the side facing the panel is one of them %d times"
-		% [str(in_front), panel_front])
+	_ok(in_front.is_empty() and panel_front > 0 and plugged_n > 0 and front_read == plugged_n,
+		("each plugs in round the back of what it plugs into, never its front nor a side the chair sees (%s) - the controls: the side facing the panel is one of them %d times; " +
+		"each end set just inside its part's front is read as its front, %d of %d")
+		% [str(in_front), panel_front, front_read, plugged_n])
 	_ok(cable_in_things.is_empty() and straight_in_things > 0,
 		"they are laid round what stands on the desk, through none of it (%s) - the control: laid straight from socket to port, through it on %d of 8"
 		% [str(cable_in_things), straight_in_things])
@@ -2195,16 +2217,20 @@ static func _cables_cross(ds: DispatchSet, paths: Array, flat: bool) -> bool:
 	return false
 
 
-## The side of a part a cable ending at [param end] is plugged into on desk [param ds]: `{k, out, mid}` - the thing, the way the
-## side of its part nearest the end faces (x, z), and the middle of that part's outline; {} where it ends in none.
+## The side of a part a cable ending at [param end] is plugged into on desk [param ds]: `{k, out, mid, hull}` - the thing, the way
+## the side of its part nearest the end faces (x, z), the middle of that part's outline and the outline; {} where it ends in none.
+## The part is the one whose outline the end is in, the side nearest it of all of them: a part whose box takes in the end but whose
+## outline does not (a round scope over its base) is not what it plugs into.
 static func _plugged_side(ds: DispatchSet, end: Vector3) -> Dictionary:
+	var at := Vector2(end.x, end.z)
+	var found := {}
+	var found_key := Vector2(INF, INF)    # (0 the end is in the outline, else 1; how far the side is)
 	for k in DispatchSet.CABLED:
 		for part in ds._parts.get(k, []):
 			var pd: Dictionary = part
 			if not (pd["box"] as AABB).grow(0.002).has_point(end) or (pd["outline"] as PackedVector2Array).size() < 3:
 				continue
 			var hull: PackedVector2Array = pd["outline"]
-			var at := Vector2(end.x, end.z)
 			var mid := Vector2.ZERO
 			for q in hull:
 				mid += q
@@ -2222,8 +2248,27 @@ static func _plugged_side(ds: DispatchSet, end: Vector3) -> Dictionary:
 					out = Vector2(b.y - a.y, a.x - b.x).normalized()
 					if out.dot((a + b) * 0.5 - mid) < 0.0:
 						out = -out
-			return {"k": String(k), "out": out, "mid": mid}
-	return {}
+			var key := Vector2(0.0 if Geometry2D.is_point_in_polygon(at, hull) else 1.0, best)
+			if key.x < found_key.x or (key.x == found_key.x and key.y < found_key.y):
+				found_key = key
+				found = {"k": String(k), "out": out, "mid": mid, "hull": hull}
+	return found
+
+
+## Where a cable plugged in at [param end] would end just inside the front of the part [param side] reads it in ([method
+## _plugged_side]) on desk [param ds]: from the part's middle out along the way its thing faces, within a millimeter of its outline, at
+## the end's height.
+static func _front_end(ds: DispatchSet, side: Dictionary, end: Vector3) -> Vector3:
+	var rig: PropRig = ds.rigs.get(side["k"])
+	if rig == null:
+		return end
+	var z := rig.node.transform.basis.z
+	var front := Vector2(z.x, z.z).normalized()
+	var hull: PackedVector2Array = side["hull"]
+	var at: Vector2 = side["mid"]
+	while Geometry2D.is_point_in_polygon(at + front * 0.001, hull):
+		at += front * 0.001
+	return Vector3(at.x, end.y, at.y)
 
 
 ## Of thing [param k]'s lowest part on desk [param ds], the side facing [param panel] most: `{out, mid}` ({} for none).

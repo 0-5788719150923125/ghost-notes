@@ -175,11 +175,8 @@ func _submit() -> Dictionary:
 		positions.append({"card": k, "x": snappedf(float(d["x"]), 0.0001), "z": snappedf(float(d["z"]), 0.0001),
 			"yaw": snappedf(float(d["yaw"]), 0.01), "face": d["face"]})
 	DirAccess.make_dir_recursive_absolute(episode.dir)
-	var f := FileAccess.open(episode.dir.path_join(LAYOUT), FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(episode.dir.path_join(LAYOUT), JSON.stringify({"positions": positions}, "\t")).is_empty():
 		return {"text": "", "error": "could not write the layout (error %d)" % FileAccess.get_open_error()}
-	f.store_string(JSON.stringify({"positions": positions}, "\t"))
-	f.close()
 	submitted = true
 	return {"text": "The layout is handed in: %d cards." % _n}
 

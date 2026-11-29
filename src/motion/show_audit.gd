@@ -58,6 +58,18 @@ var _t0 := INF
 var _frames := 0
 
 
+## How much faster than its average a smooth move goes at its quickest: a minimum-jerk ease's (10u³ - 15u⁴ + 6u⁵) peak.
+const EASE_PEAK := 1.875
+## The share of `speed`'s most a planned move keeps to, so a move planned at it is never found.
+const PACE_SHARE := 0.9
+
+
+## The least time (s) a move [param way] meters long takes, eased smoothly ([constant EASE_PEAK]), and never found `speed` - what a
+## format's motion reads, so what moves things and what audits them hold one number.
+static func least_secs(way: float, peak := EASE_PEAK) -> float:
+	return absf(way) * peak / (float(Registry.field(RULES, "speed", "most", 1.5)) * PACE_SHARE)
+
+
 ## The frames [param frames] audited, in order.
 static func run(frames: Array) -> ShowAudit:
 	var out := ShowAudit.new()
@@ -107,6 +119,11 @@ func peaks() -> Dictionary:
 	return _peaks
 
 
+## How many frames were audited.
+func frame_count() -> int:
+	return _frames
+
+
 ## Each pair inside each other deeper than `through` allows the first time both were seen: `{things, depth}` (cm).
 func built() -> Array:
 	var out: Array = []
@@ -127,7 +144,7 @@ func report() -> String:
 		var rule := String(f["rule"])
 		counts[rule] = int(counts.get(rule, 0)) + 1
 		lines.append("  AUDIT %8.2f - %8.2f  %-8s %s: %s at %.2f%s%s" % [float(f["t0"]), float(f["t1"]), rule, ", ".join(PackedStringArray(f["things"])),
-			_amount(rule, float(f["worst"])), float(f["at"]), (" - " + String(f["say"])) if not String(f["say"]).is_empty() else "",
+			amount(rule, float(f["worst"])), float(f["at"]), (" - " + String(f["say"])) if not String(f["say"]).is_empty() else "",
 			"" if bool(f["seen"]) else " (never in view)"])
 	for b in built():
 		lines.append("  AUDIT as built: %s, %.1f cm into each other" % [", ".join((b as Dictionary)["things"]), float((b as Dictionary)["depth"])])
@@ -135,13 +152,13 @@ func report() -> String:
 		if _peaks.has(rule):
 			var pk: Dictionary = _peaks[rule]
 			var v := float(pk["value"])
-			var amount := _amount(rule, v)
+			var amt := amount(rule, v)
 			match rule:
 				"eye":
-					amount = "%.1f cm from the eye" % (float(Registry.field(RULES, "eye", "clear", 0.0)) * 100.0 - v)
+					amt = "%.1f cm from the eye" % (float(Registry.field(RULES, "eye", "clear", 0.0)) * 100.0 - v)
 				"through":
-					amount = "%.1f cm into each other past as built" % v
-			lines.append("  AUDIT nearest  %-8s %s at %.2f (%s)" % [rule, amount, float(pk["t"]), ", ".join(PackedStringArray(pk["things"]))])
+					amt = "%.1f cm into each other past as built" % v
+			lines.append("  AUDIT nearest  %-8s %s at %.2f (%s)" % [rule, amt, float(pk["t"]), ", ".join(PackedStringArray(pk["things"]))])
 	if said.is_empty():
 		lines.append("  AUDIT clean: no rule broken over %.1f s (%d frames)" % [maxf(_last_t - _t0, 0.0), _frames])
 	else:
@@ -155,7 +172,7 @@ func report() -> String:
 
 
 ## [param v] in rule [param rule]'s unit, as the report says it.
-static func _amount(rule: String, v: float) -> String:
+static func amount(rule: String, v: float) -> String:
 	var unit := String(Registry.field(RULES, rule, "unit", ""))
 	match unit:
 		"":

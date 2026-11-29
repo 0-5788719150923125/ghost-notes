@@ -72,9 +72,7 @@ func start_audio() -> void:
 
 
 func _progress_reset(path: String) -> void:
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f != null:
-		f.store_string("")
+	Files.write_text(path, "")
 
 
 ## Same `out_time_us=` polling exporter.gd's transcode step uses, against the
@@ -135,15 +133,11 @@ func _lock_path(dir: String) -> String:
 func promote_part(dest: String) -> void:
 	var abs_dest := ProjectSettings.globalize_path(dest)
 	if FileAccess.file_exists(abs_dest + ".part"):
-		if FileAccess.file_exists(abs_dest):
-			DirAccess.remove_absolute(abs_dest)
-		DirAccess.rename_absolute(abs_dest + ".part", abs_dest)
+		Files.put_in_place(abs_dest + ".part", abs_dest)
 
 
 func _touch_lock(abs_dir: String) -> void:
-	var f := FileAccess.open(_lock_path(abs_dir), FileAccess.WRITE)
-	if f != null:
-		f.store_string(str(Time.get_unix_time_from_system()))
+	Files.write_text(_lock_path(abs_dir), str(Time.get_unix_time_from_system()))
 
 
 func clear_lock(dir: String) -> void:

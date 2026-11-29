@@ -238,7 +238,7 @@ func _sign_in() -> bool:
 	_ok(YouTube.signed_in("UC-arc") and YouTube.channels().map(func(c: Dictionary) -> String: return c["name"]) == ["@the-arc"]
 		and YouTube.channel("UC-arc").get("title") == "The Arc", "the sign-in is kept under its channel, named by its handle")
 	var kept := YouTube._channel_path("UC-arc")
-	_ok(OS.get_name() == "Windows" or FileAccess.get_unix_permissions(kept) == YouTube.OWNER_FILE,
+	_ok(OS.get_name() == "Windows" or FileAccess.get_unix_permissions(kept) == Files.OWNER_FILE,
 		"the channel's sign-in is owner read/write only")
 	var before := _fake.refreshes
 	var tok: Dictionary = await _yt.access_token("UC-arc")

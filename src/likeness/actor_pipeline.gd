@@ -141,19 +141,10 @@ func _redo(step: String) -> void:
 	_builder.redo(step)
 
 
-## What the steps' states are made from: the actor's data (videos ticked, settings, the set in use) and every stamp
-## file a row reads. What runs and what failed are laid over them every refresh ([method ActorBuilder.row_of]).
+## What the steps' states are made from: the actor shown, and the folders as they stand ([method ActorFolder.version]: the data
+## saved, every stamp written). What runs and what failed are laid over them every refresh ([method ActorBuilder.row_of]).
 func _rows_key() -> String:
-	var parts := PackedStringArray([str(JSON.stringify(_actor.data).hash())])
-	var scopes: Array = [""]
-	for v in _actor.ticked():
-		scopes.append("v:" + String(v))
-	if not _actor.chosen_set().is_empty():
-		scopes.append("s:" + _actor.chosen_set())
-	for sc in scopes:
-		var p := _actor.scope_dir(String(sc)).path_join(ActorFolder.STAMPS)
-		parts.append("%d|%d" % [FileAccess.get_modified_time(p), FileAccess.get_size(p)] if FileAccess.file_exists(p) else "-")
-	return ",".join(parts)
+	return "%s|%d" % [_actor.id, ActorFolder.version()]
 
 
 ## The steps' states worked out on a worker, on a folder of its own ([method ActorBuilder.states_of]): one at a time -

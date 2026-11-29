@@ -99,8 +99,6 @@ const CHUNK_TIMEOUT := 600.0
 ## double, to a minute.
 const MAX_TRIES := 8
 const RETRY := [500, 502, 503, 504]
-const OWNER_FILE := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER
-const OWNER_DIR := OWNER_FILE | FileAccess.UNIX_EXECUTE_OWNER
 
 ## Moved aside under test, so a gate never touches the author's client, sign-in or uploads.
 static var root := ROOT
@@ -1427,30 +1425,17 @@ static func _read_json(path: String) -> Dictionary:
 	return j.data if not raw.is_empty() and j.parse(raw) == OK and j.data is Dictionary else {}
 
 
-## [param text] into [param path] atomically (a temp file beside it, renamed over), and with [param private], owner
-## read/write only (its folder too, and [member root] above a channel's) before a byte of it is written.
+## [param text] kept at [param path] whole ([Files]), and with [param private] the owner's alone (its folder too, and [member root]
+## above a channel's) before a byte of it is written ([method Files.write_private]).
 static func _write(path: String, text: String, private := false) -> String:
+	if not private:
+		return Files.write_text(path, text)
 	var dir := path.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(dir)
-	if not DirAccess.dir_exists_absolute(dir):
-		return "could not make the folder %s" % dir
-	if private:
-		FileAccess.set_unix_permissions(dir, OWNER_DIR)
-		var top := ProjectSettings.globalize_path(root)
-		if dir != top and dir.begins_with(top + "/"):
-			FileAccess.set_unix_permissions(top, OWNER_DIR)
-	var tmp := path + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return "could not write %s (%s)" % [tmp, error_string(FileAccess.get_open_error())]
-	if private:
-		FileAccess.set_unix_permissions(tmp, OWNER_FILE)
-	f.store_string(text)
-	f.close()
-	if DirAccess.rename_absolute(tmp, path) != OK:
-		DirAccess.remove_absolute(tmp)
-		return "could not write %s" % path
-	return ""
+	var top := ProjectSettings.globalize_path(root)
+	if dir != top and dir.begins_with(top + "/"):
+		DirAccess.make_dir_recursive_absolute(top)
+		FileAccess.set_unix_permissions(top, Files.OWNER_DIR)
+	return Files.write_private(path, text)
 
 
 static func _now() -> float:

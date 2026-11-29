@@ -81,8 +81,8 @@ func _saved(ep: TableEpisode) -> void:
 	p._tools["acts"] = {"url": url, "set": tools}
 	p._from["acts"] = ep.made_from("acts")
 	p._submit_text("acts", {"system": "original system", "prompt": "original task"}, "best")
-	TextGen.put(dir.path_join("prompt.txt"), "original task")
-	TextGen.put(dir.path_join("reply.jsonl"), JSON.stringify({"type": "assistant", "message": {"content": [{"type": "text", "text": "The lift is correct; fix the lowering."}]}}) + "\n")
+	Files.write_text(dir.path_join("prompt.txt"), "original task")
+	Files.write_text(dir.path_join("reply.jsonl"), JSON.stringify({"type": "assistant", "message": {"content": [{"type": "text", "text": "The lift is correct; fix the lowering."}]}}) + "\n")
 	p.stop()
 
 
@@ -135,12 +135,12 @@ func _guards() -> bool:
 	var original := FileAccess.get_file_as_string(ep.file_of("table"))
 	ep.write_json("table", {"things": []})
 	_ok(not p.can_resume("acts"), "a changed input prevents continuing an old draft against a new table")
-	TextGen.put(ep.file_of("table"), original)
+	Files.write_text(ep.file_of("table"), original)
 	_ok(p.can_resume("acts"), "restoring identical inputs makes the draft resumable again")
-	TextGen.put(ep.file_of("acts"), "a hand's edit")
+	Files.write_text(ep.file_of("acts"), "a hand's edit")
 	_ok(not p.can_resume("acts"), "a hand's replacement of the output is not overwritten by Resume")
 	DirAccess.remove_absolute(ep.file_of("acts"))
-	TextGen.put(ep.job_dir("acts").path_join(AgentResume.CHECKPOINT), "damaged")
+	Files.write_text(ep.job_dir("acts").path_join(AgentResume.CHECKPOINT), "damaged")
 	_ok(not p.can_resume("acts"), "a damaged checkpoint is not offered")
 	return true
 
@@ -153,7 +153,7 @@ func _already_submitted() -> bool:
 	var tools := PuppeteerTools.new(ep, ep.read_json("plan"), dir, ep.read_json("table"), true)
 	AgentResume.restore(tools, checkpoint)
 	tools.submitted = true
-	TextGen.put(dir.path_join("submitted.json"), JSON.stringify(tools.draft()))
+	Files.write_text(dir.path_join("submitted.json"), JSON.stringify(tools.draft()))
 	AgentResume.save(dir, tools, 92, 29)
 	tools.release()
 	var p := _producer(ep)
@@ -169,8 +169,8 @@ func _legacy() -> bool:
 	var ep := _episode(4)
 	var dir := ep.job_dir("acts")
 	DirAccess.make_dir_recursive_absolute(dir)
-	TextGen.put(dir.path_join("prompt.txt"), "old task")
-	TextGen.put(dir.path_join("system.txt"), "old system")
+	Files.write_text(dir.path_join("prompt.txt"), "old task")
+	Files.write_text(dir.path_join("system.txt"), "old system")
 	var at := int(Time.get_unix_time_from_system())
 	for entry in [
 		{"tool": "act", "args": {"acts": [_act("lift"), _act("lower")]}},

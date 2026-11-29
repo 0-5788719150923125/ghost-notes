@@ -103,6 +103,7 @@ static var _tool := false
 var _runs := {}         # "step|scope" -> the run
 var _errors := {}       # "step|scope" -> why it failed
 var _listings := {}     # source index -> {pid, out, err, t0}
+var _looked := -1       # the folders' version when it last looked for what can start ([method tick])
 
 
 func _init(a: ActorFolder) -> void:
@@ -123,6 +124,7 @@ func start(steps: Array = []) -> void:
 	refresh = true
 	running = true
 	_errors.clear()
+	_looked = -1
 	tick()
 	changed.emit()
 
@@ -282,21 +284,35 @@ func _laid_over(step: String, scope: String, at: Dictionary) -> String:
 	return String((at["states"] as Dictionary).get(scope, "missing"))
 
 
+## How far [param run] is (0-1), -1 where it does not say: its program's progress file as last read ([method _run_file_changed]),
+## or the share it keeps itself.
 func _progress_of(run: Dictionary) -> float:
-	var p := String(run.get("progress", ""))
-	if not p.is_empty() and FileAccess.file_exists(p):
-		var t := FileAccess.get_file_as_string(p).strip_edges()
-		if t.is_valid_float():
-			return clampf(t.to_float(), 0.0, 1.0)
 	return float(run.get("share", -1.0))
+
+
+## A running step's file changed on the disk ([FileWatch]; [param key] the run's): its progress file read, once, into its `share`;
+## its log grown, the moment kept (`log_at`, [method _stalled]).
+func _run_file_changed(path: String, key: String) -> void:
+	var run: Dictionary = _runs.get(key, {})
+	if run.is_empty():
+		return
+	if path == ProjectSettings.globalize_path(String(run.get("progress", ""))):
+		var t := FileAccess.get_file_as_string(path).strip_edges()
+		if t.is_valid_float():
+			run["share"] = clampf(t.to_float(), 0.0, 1.0)
+	elif path == ProjectSettings.globalize_path(String(run.get("log", ""))):
+		run["log_at"] = Time.get_ticks_msec()
 
 
 # --- the loop --------------------------------------------------------------------------------------
 
-## Land what ended; start what can start.
+## Land what ended; start what can start. Idle, it does nothing; while runs go, it asks each whether it has ended (its process,
+## its agent's job: nothing read off the disk), and looks for what can start only once something moved - a run landed, the
+## folder changed ([method ActorFolder.version]), [method start] - or while something it needs is being installed.
 func tick() -> void:
+	if not running and _runs.is_empty() and _listings.is_empty():
+		return
 	var moved := false
-	actor.forget()
 	for k in _runs.keys():
 		var run: Dictionary = _runs[k]
 		if _poll(run):
@@ -305,10 +321,12 @@ func tick() -> void:
 			moved = true
 	for si in _listings.keys():
 		if _poll_listing(int(si)):
+			actor.forget()
 			moved = true
 	var was := waiting
-	waiting = ""
-	if running:
+	if running and (moved or not waiting.is_empty() or ActorFolder.version() != _looked):
+		_looked = ActorFolder.version()
+		waiting = ""
 		var lanes := {}
 		for k in _runs:
 			lanes[String((_runs[k] as Dictionary)["lane"])] = true
@@ -346,6 +364,8 @@ func tick() -> void:
 		if _runs.is_empty() and waiting.is_empty() and _listings.is_empty():
 			running = false
 			moved = true
+		# what it started is no change of the folder's: the next look waits for one
+		_looked = ActorFolder.version()
 	if moved or waiting != was:
 		changed.emit()
 
@@ -714,7 +734,21 @@ func _spawn(run: Dictionary, venv: String, host_path: String, args: Array, said:
 	run["pid"] = Subprocess.start_logged(py, argv, String(run["log"]), "actor " + String(run["step"]))
 	run["kind"] = "process"
 	run["said"] = said
+	run["log_at"] = Time.get_ticks_msec()
+	run.erase("share")
+	_watch_run(run)
 	return "" if int(run["pid"]) > 0 else "actor.py could not start"
+
+
+## [param run]'s log and progress file watched ([FileWatch], [method _run_file_changed]) until it is released ([method _release]):
+## a method bound to its key, never a lambda, which would hold the builder.
+func _watch_run(run: Dictionary) -> void:
+	var on := _run_file_changed.bind(_key(String(run["step"]), String(run["scope"])))
+	for k in ["log", "progress"]:
+		var path := String(run.get(k, ""))
+		if not path.is_empty():
+			FileWatch.unwatch(path, self)
+			FileWatch.watch(path, self, on)
 
 
 func _spawn_redirected(run: Dictionary, prog: String, args: PackedStringArray, out: String) -> String:
@@ -774,6 +808,9 @@ func _after(run: Dictionary, said: String) -> bool:
 
 
 func _release(run: Dictionary) -> void:
+	for k in ["log", "progress"]:
+		if not String(run.get(k, "")).is_empty():
+			FileWatch.unwatch(String(run[k]), self)
 	if run.has("held"):
 		Provision.release(String(run["held"]), "actor")
 		run.erase("held")
@@ -788,16 +825,9 @@ func _end_run(run: Dictionary) -> void:
 	_release(run)
 
 
-## Has [param run]'s log stood still for [constant STALL_S]?
+## Has [param run]'s log stood still for [constant STALL_S]? (When it last grew is told by [FileWatch], [method _run_file_changed].)
 func _stalled(run: Dictionary) -> bool:
-	var log := String(run.get("log", ""))
-	var f := FileAccess.open(log, FileAccess.READ) if not log.is_empty() else null
-	var size := f.get_length() if f != null else 0
 	var now := Time.get_ticks_msec()
-	if size != int(run.get("log_size", -1)):
-		run["log_size"] = size
-		run["log_at"] = now
-		return false
 	return now - int(run.get("log_at", now)) > STALL_S * 1000
 
 
@@ -1258,13 +1288,9 @@ static func publish_voice(a: ActorFolder) -> String:
 	DirAccess.make_dir_recursive_absolute(dest)
 	var vid := voice_id(a)
 	for pair in [[src, vid + ".onnx"], [src + ".json", vid + ".onnx.json"]]:
-		var part := dest.path_join(String(pair[1]) + ".part")
-		var err := DirAccess.copy_absolute(String(pair[0]), part)
-		if err == OK:
-			err = DirAccess.rename_absolute(part, dest.path_join(String(pair[1])))
-		if err != OK:
-			DirAccess.remove_absolute(part)
-			return "their voice could not be put where the voice host finds it (%s)" % error_string(err)
+		var err := Files.copy(String(pair[0]), dest.path_join(String(pair[1])))
+		if not err.is_empty():
+			return "their voice could not be put where the voice host finds it (%s)" % err
 	DirAccess.remove_absolute(dest.get_base_dir().path_join(vid + ".probe.json"))
 	var meta := {"name": voice_name(a), "actor": a.id, "license": "Their own voice",
 		"chain": "fine-tuned from John (LibriVox, public domain) on their own speech"}

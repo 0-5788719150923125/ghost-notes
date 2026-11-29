@@ -292,13 +292,11 @@ static func _land(job: Dictionary) -> Dictionary:
 			out["error"] = String(gen.failure(job))
 		else:
 		#Re-encoded, never copied: image tools sometimes write a JPEG named .png, and the caller is handed a
-		#real PNG at the place it asked for, by rename, so it appears there whole or not at all.
+		#real picture of the kind its name says, kept whole ([Files]), so it appears there whole or not at all.
 			var target := String(job.get("dest", ""))
 			if target.is_empty():
 				target = String(job["dir"]).path_join("final.png")
-			DirAccess.make_dir_recursive_absolute(target.get_base_dir())
-			var tmp := target + ".part.png"
-			if img.save_png(tmp) != OK or DirAccess.rename_absolute(tmp, target) != OK:
+			if not Files.save_image(img, target).is_empty():
 				out["error"] = "could not write " + target
 			else:
 				out["ok"] = true

@@ -357,7 +357,9 @@ func _process(dt: float) -> void:
 			_frozen = drawn
 		drawn = _frozen
 	if _watch.step(drawn, dt, Engine.get_process_frames() * dt):
-		Watch.write_fault(_fault, "its window stopped drawing at frame %d (the probe's stand-in)" % _stall_at)
+		var out := FileAccess.open(_fault, FileAccess.WRITE)
+		out.store_string("its window stopped drawing at frame %d (the probe's stand-in)" % _stall_at)
+		out.close()
 		get_tree().quit(3)
 
 func _draw() -> void:

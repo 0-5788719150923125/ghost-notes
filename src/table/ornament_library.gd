@@ -217,12 +217,7 @@ static func _write(e: Dictionary, at: String) -> String:
 	var path := at.path_join(FILE)
 	var kept := {"name": e["name"], "kind": e.get("kind", ORNAMENT), "words": e.get("words", ""), "versions": e.get("versions", []),
 		"used": e.get("used", -1)}
-	var f := FileAccess.open(path + ".part", FileAccess.WRITE)
-	if f == null:
-		return "could not write " + path
-	f.store_string(JSON.stringify(kept, "\t"))
-	f.close()
-	var err := "" if DirAccess.rename_absolute(path + ".part", path) == OK else "could not move %s into place" % path
+	var err := Files.write_text(path, JSON.stringify(kept, "\t"))
 	_changed()
 	return err
 

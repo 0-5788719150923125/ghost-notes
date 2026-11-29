@@ -1084,11 +1084,7 @@ func _make_image(step: String) -> void:
 			# asked, and keeps a picture made before (none beside it) as it always stood
 			var view := episode.dir.path_join("backdrop.json")
 			var seen := CardTable.backdrop_view(episode.seed)
-			var f := FileAccess.open(view + ".part", FileAccess.WRITE)
-			if f != null:
-				f.store_string(JSON.stringify(seen))
-				f.close()
-				DirAccess.rename_absolute(view + ".part", view)
+			Files.write_text(view, JSON.stringify(seen))
 			_submit_image(step, TablePrompts.backdrop_image(look, target, seen), [])
 
 
@@ -1140,7 +1136,7 @@ func _make_sticker(step: String, look: Dictionary) -> void:
 		DirAccess.make_dir_recursive_absolute(target.get_base_dir())
 		DirAccess.remove_absolute(target)
 		# ...what it is painted for, beside it: a painting never cut is cut later only for the entry it was made for
-		TextGen.put(target + KEY_SIDE, episode.sticker_key(step))
+		Files.write_text(target + KEY_SIDE, episode.sticker_key(step))
 	_submit_image(step, TablePrompts.sticker_image(in_hand, kind, entry, AgentJobs.paint_target(episode.job_dir(step)), who,
 		String(entry.get("pose", entry.get("angle", ""))), not refs.is_empty()), refs, target)
 
@@ -1174,7 +1170,7 @@ func _start_cut(step: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	DirAccess.remove_absolute(dir.path_join("done.json"))
 	var spec_path := dir.path_join("spec.json")
-	var err := TextGen.put(spec_path, JSON.stringify({"src": episode.painted_of(step), "out": episode.file_of(step) + ".part.png", "dir": dir}))
+	var err := Files.write_text(spec_path, JSON.stringify({"src": episode.painted_of(step), "out": episode.file_of(step) + ".part.png", "dir": dir}))
 	if not err.is_empty():
 		_errors[step] = err
 		return
@@ -1194,10 +1190,7 @@ func _land_cut(step: String, h: Dictionary) -> String:
 	var part := episode.file_of(step) + ".part.png"
 	if not FileAccess.file_exists(part):
 		return "the cut wrote nothing"
-	DirAccess.remove_absolute(episode.file_of(step))
-	if DirAccess.rename_absolute(part, episode.file_of(step)) != OK:
-		return "the sticker could not be put in place"
-	return ""
+	return "" if Files.put_in_place(part, episode.file_of(step)).is_empty() else "the sticker could not be put in place"
 
 
 ## Sticker step [param step] ([param kind], its session [param entry]) copied in from where the same was drawn before: the library's
@@ -1222,11 +1215,11 @@ func _reused(step: String, kind: String, entry: Dictionary) -> String:
 	if found.is_empty():
 		return ""
 	episode.keep_version(step)
-	if DirAccess.copy_absolute(String(found["file"]), episode.file_of(step)) != OK:
+	if not Files.copy(String(found["file"]), episode.file_of(step)).is_empty():
 		return ""
 	if not String(found.get("painted", "")).is_empty() and FileAccess.file_exists(String(found["painted"])):
 		DirAccess.make_dir_recursive_absolute(episode.painted_of(step).get_base_dir())
-		DirAccess.copy_absolute(String(found["painted"]), episode.painted_of(step))
+		Files.copy(String(found["painted"]), episode.painted_of(step))
 	print("ghost: table %s - %s kept from %s" % [step, name, String(found["by"])])
 	return String(found["by"])
 
@@ -1542,15 +1535,9 @@ func _land_scene(step: String, handed: String) -> String:
 		return "the scene handed in has nothing in it"
 	var d: Dictionary = got
 	var events: Array = d.get("events", []) if d.get("events") is Array else []
-	var f := FileAccess.open(episode.events_file(step), FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(episode.events_file(step), JSON.stringify(events)).is_empty():
 		return "could not write its events"
-	f.store_string(JSON.stringify(events))
-	f.close()
-	var h := FileAccess.open(_heard_file(step), FileAccess.WRITE)
-	if h != null:
-		h.store_string(GameTools.transcript(d.get("items", []) if d.get("items") is Array else [], events))
-		h.close()
+	Files.write_text(_heard_file(step), GameTools.transcript(d.get("items", []) if d.get("items") is Array else [], events))
 	return episode.write_text(step, own_voices(String(d["text"]), _voices(), _reader_name()))
 
 
@@ -1593,12 +1580,13 @@ func _make_face(step: String, look: Dictionary, target: String) -> void:
 	var canvas := Skins.face_canvas(skin)
 	var bare := episode.dir.path_join("face_bare.png")
 	DirAccess.make_dir_recursive_absolute(episode.dir)
-	if (canvas["image"] as Image).save_png(bare) != OK:
-		_errors[step] = "could not write " + bare
+	var kept := Files.save_image(canvas["image"] as Image, bare)
+	if not kept.is_empty():
+		_errors[step] = kept
 		return
 	var at: Vector2i = canvas["at"]
 	var size: Vector2i = canvas["size"]
-	var err := TextGen.put(episode.dir.path_join("face.json"), JSON.stringify({"on": "%s/%s" % [skin["thing"], skin["part"]],
+	var err := Files.write_text(episode.dir.path_join("face.json"), JSON.stringify({"on": "%s/%s" % [skin["thing"], skin["part"]],
 		"at": [at.x, at.y], "size": [size.x, size.y], "px": float(canvas["px"])}, "\t"))
 	if not err.is_empty():
 		_errors[step] = err
@@ -1633,7 +1621,7 @@ func _land_face() -> String:
 	var canvas := {"at": Vector2i(int((m["at"] as Array)[0]), int((m["at"] as Array)[1])),
 		"size": Vector2i(int((m["size"] as Array)[0]), int((m["size"] as Array)[1]))}
 	var ref := Skins.face_reference(painted, bare, canvas, surfaces[0])
-	return "" if ref.save_png(episode.dir.path_join("face_ref.png")) == OK else "could not write face_ref.png"
+	return Files.save_image(ref, episode.dir.path_join("face_ref.png"))
 
 
 ## The painter at the table, as a host (next/face_layers.md): the episode's layers laid with real marks by hosts/paint/run.py - each
@@ -1680,7 +1668,7 @@ func _make_skin_host() -> void:
 	if skin_layer >= 0:
 		fields["only"] = skin_layer
 		fields["keep"] = ProjectSettings.globalize_path(episode.dir.path_join("paint"))
-	var err := TextGen.put(spec, JSON.stringify(fields, "\t"))
+	var err := Files.write_text(spec, JSON.stringify(fields, "\t"))
 	if not err.is_empty():
 		_errors["skin"] = err
 		return
@@ -2671,13 +2659,9 @@ func _write_game_words(bare: String, renamed: Dictionary, made: Array, rx: RegEx
 			if i == files.size() - 1:
 				(got as Array).append_array(made)
 			# ...beside it, then moved over: every write lands whole
-			var f := FileAccess.open(String(files[i]) + ".part", FileAccess.WRITE)
-			if f == null:
-				return "could not write the session's events"
-			f.store_string(JSON.stringify(got))
-			f.close()
-			if DirAccess.rename_absolute(String(files[i]) + ".part", String(files[i])) != OK:
-				return "could not write the session's events"
+			var wrote := Files.write_text(String(files[i]), JSON.stringify(got))
+			if not wrote.is_empty():
+				return wrote
 	# ...the words, stretch by stretch: what lies between one stretch's mark and the next is its passage
 	var moves: Array = []
 	for m in choreography(_plan(), _drawn(episode.card_count())):
@@ -2927,7 +2911,7 @@ func _land_height() -> String:
 	if span < Tables.FLAT_SPAN:
 		# a surface with no relief, drawn flat as asked: it lies under anything, as it is
 		print("ghost: table image:height - flat (spans %.3f): the surface lies smooth" % span)
-		return TextGen.put(episode.dir.path_join("height.json"), JSON.stringify({"score": 1.0, "shift": [0.0, 0.0], "flat": true}, "\t"))
+		return Files.write_text(episode.dir.path_join("height.json"), JSON.stringify({"score": 1.0, "shift": [0.0, 0.0], "flat": true}, "\t"))
 	var fit := Tables.height_fit(paint, h)
 	var score := float(fit["score"])
 	print("ghost: table image:height - lies under the painting at %.2f, shifted %s" % [score, str(fit["shift"])])
@@ -2936,11 +2920,11 @@ func _land_height() -> String:
 		if spread < Tables.EVEN_SPREAD:
 			# relief with no place of its own (a nap, a grain - the painting's pattern a print, not drawn)
 			print("ghost: table image:height - alike everywhere (spread %.2f): it lies under the painting unmoved" % spread)
-			return TextGen.put(episode.dir.path_join("height.json"), JSON.stringify({"score": score, "shift": [0.0, 0.0], "even": true}, "\t"))
+			return Files.write_text(episode.dir.path_join("height.json"), JSON.stringify({"score": score, "shift": [0.0, 0.0], "even": true}, "\t"))
 		DirAccess.remove_absolute(episode.file_of("image:height"))
 		return "the height map did not line up with the painting (%.2f, %.2f needed): the painting's own detail stands in" % [score, Tables.FIT_LEAST]
 	var shift: Vector2 = fit["shift"]
-	return TextGen.put(episode.dir.path_join("height.json"), JSON.stringify({"score": score, "shift": [shift.x, shift.y]}, "\t"))
+	return Files.write_text(episode.dir.path_join("height.json"), JSON.stringify({"score": score, "shift": [shift.x, shift.y]}, "\t"))
 
 
 func _land_plan(text: String) -> String:
@@ -3199,7 +3183,7 @@ func _make_ink() -> void:
 	var log := episode.dir.path_join("ink.log")
 	DirAccess.remove_absolute(answer)
 	var data: Variant = episode.read_json("data")
-	var err := TextGen.put(spec_path, JSON.stringify({"items": TableInk.items_of(episode.read_json("acts")), "out": answer,
+	var err := Files.write_text(spec_path, JSON.stringify({"items": TableInk.items_of(episode.read_json("acts")), "out": answer,
 		"work": episode.dir.path_join("ink_work"), "width": TableInk.PAD_WIDTH, "outlines": true,
 		"bin": latex.get_base_dir(), "data": data if data is Dictionary else {}}))
 	if not err.is_empty():

@@ -62,11 +62,8 @@ static func save(note: String, design: Dictionary) -> String:
 	if p.is_empty():
 		return "the note has no file"
 	DirAccess.make_dir_recursive_absolute(p.get_base_dir())
-	var f := FileAccess.open(p, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(p, JSON.stringify(design, "\t")).is_empty():
 		return "could not write %s" % p
-	f.store_string(JSON.stringify(design, "\t"))
-	f.close()
 	return ""
 
 

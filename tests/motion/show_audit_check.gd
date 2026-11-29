@@ -8,7 +8,8 @@ extends SceneTree
 ##   apart and not found - until they go deeper than they were built); a block in the corner of a ball's box is outside the ball (control:
 ##   inside it, found); two soft parts give to each other, and hairs that bend to anything (control: a soft part in a hard one is found);
 ## - `eye`: a thing in front of the eye nearer than the clearance is found (control: as near, behind the eye, not);
-## - `speed`: a thing in view at 3 m/s is found (control: as fast out of view, not);
+## - `speed`: a thing in view at 3 m/s is found (control: as fast out of view, not); a move eased over [method ShowAudit.least_secs] is
+##   never found (control: the same way in 4/5 of that time is);
 ## - `accel`: a step from still to 1.4 m/s is found at both rates (control: the same speed reached over a second, not);
 ## - `reverse`: a thing swung 10 cm back and forth at 0.8 m/s is found (control: a knock's 1.5 cm, not);
 ## - `pop`: a thing hidden and shown again in view is found, and one that jumps 30 cm in a frame (control: hidden and shown behind the
@@ -82,6 +83,17 @@ func _init() -> void:
 		return {"brush": {"xf": _at(Vector3(-0.5 + clampf(t - 2.0, 0.0, 0.3) * 3.0, 0.0, 1.5))}}))
 	_ok(fast.of("speed").size() == 1 and _worst(fast, "speed") > 2.5 and fast_unseen.of("speed").is_empty(),
 		"a thing in view at 3 m/s is found (%.2f m/s); out of view, not" % _worst(fast, "speed"))
+	# a move planned at the audit's own pace (least_secs), eased smoothly, is never too fast; the same way in 4/5 of that time is
+	var way := 1.2
+	var planned := func(secs: float) -> Callable:
+		return func(t: float) -> Dictionary:
+			var u := clampf((t - 1.0) / secs, 0.0, 1.0)
+			return {"brush": {"xf": _at(Vector3(-0.6 + way * u * u * u * (10.0 - 15.0 * u + 6.0 * u * u), 0.0, -3.0))}}
+	var paced := ShowAudit.run(_stream(5.0, 60.0, planned.call(ShowAudit.least_secs(way))))
+	var rushed := ShowAudit.run(_stream(5.0, 60.0, planned.call(ShowAudit.least_secs(way) * 0.8)))
+	_ok(paced.of("speed").is_empty() and not rushed.of("speed").is_empty(),
+		"a %.1f m move eased over least_secs (%.2f s) is never too fast (%.2f m/s at most); the control, in 4/5 of it, is (%.2f m/s)"
+			% [way, ShowAudit.least_secs(way), float((paced.peaks().get("speed", {}) as Dictionary).get("value", 0.0)), _worst(rushed, "speed")])
 
 	# accel: a step in speed at either rate; the same speed reached smoothly, not
 	for rate in [30.0, 60.0]:

@@ -27,10 +27,7 @@ static func state_of(toolset: Object) -> Dictionary:
 
 
 static func write_json(path: String, data: Dictionary) -> String:
-	var err := TextGen.put(path + ".part", JSON.stringify(data, "\t"))
-	if err.is_empty() and DirAccess.rename_absolute(path + ".part", path) != OK:
-		err = "could not keep " + path.get_file()
-	return err
+	return Files.write_text(path, JSON.stringify(data, "\t"))
 
 
 static func read_request(dir: String) -> Dictionary:
@@ -62,17 +59,12 @@ static func save(dir: String, toolset: Object, calls: int, images: int) -> Strin
 	if fields(toolset).is_empty():
 		return ""
 	var path := dir.path_join(CHECKPOINT)
-	var f := FileAccess.open(path + ".part", FileAccess.WRITE)
-	if f == null:
-		return "could not save the work's checkpoint"
-	f.store_var({"version": VERSION, "script": toolset.get_script().resource_path,
+	var kept := {"version": VERSION, "script": toolset.get_script().resource_path,
 		"state": state_of(toolset), "calls": calls, "images": images,
-		"log_bytes": FileAccess.get_size(dir.path_join("tools.jsonl")) if FileAccess.file_exists(dir.path_join("tools.jsonl")) else 0}, false)
-	var err := f.get_error()
-	f.close()
-	if err != OK or DirAccess.rename_absolute(path + ".part", path) != OK:
-		return "could not commit the work's checkpoint"
-	return ""
+		"log_bytes": FileAccess.get_size(dir.path_join("tools.jsonl")) if FileAccess.file_exists(dir.path_join("tools.jsonl")) else 0}
+	return Files.write_with(path, func(f: FileAccess) -> String:
+		f.store_var(kept, false)
+		return "" if f.get_error() == OK else "could not commit the work's checkpoint")
 
 
 ## Validate all fields before changing any: a damaged or incompatible checkpoint never half-restores.
@@ -107,10 +99,7 @@ static func trim_history(dir: String, entries: Array) -> String:
 	for entry in entries:
 		lines.append(JSON.stringify(entry))
 	var path := dir.path_join("tools.jsonl")
-	var err := TextGen.put(path + ".part", "\n".join(lines) + ("\n" if not lines.is_empty() else ""))
-	if err.is_empty() and DirAccess.rename_absolute(path + ".part", path) != OK:
-		err = "could not restore the completed-call history"
-	return err
+	return Files.write_text(path, "\n".join(lines) + ("\n" if not lines.is_empty() else ""))
 
 
 ## Visible writer notes only: never embed a raw stream (it can contain megabytes of picture data).
@@ -182,7 +171,7 @@ static func archive(dir: String) -> String:
 		return "could not keep the interrupted writer's files"
 	for name in ["prompt.txt", "system.txt", "input.jsonl", "reply.jsonl", "reply.txt", "stderr.log", "tools.jsonl", REQUEST, CHECKPOINT]:
 		var from := dir.path_join(name)
-		if FileAccess.file_exists(from) and DirAccess.copy_absolute(from, to.path_join(name)) != OK:
+		if FileAccess.file_exists(from) and not Files.copy(from, to.path_join(name)).is_empty():
 			return "could not keep " + name
 	return ""
 

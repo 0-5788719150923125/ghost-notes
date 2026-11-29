@@ -54,13 +54,10 @@ static func keep(name: String, words: String, patch: Dictionary, wav: String) ->
 	DirAccess.make_dir_recursive_absolute(dir())
 	var slug := n.to_lower().replace(" ", "-").validate_filename().left(48)
 	var path := dir().path_join(slug + ".json")
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(path, JSON.stringify({"name": n, "words": words, "patch": patch}, "\t")).is_empty():
 		return "could not write " + path
-	f.store_string(JSON.stringify({"name": n, "words": words, "patch": patch}, "\t"))
-	f.close()
 	if FileAccess.file_exists(wav):
-		DirAccess.copy_absolute(wav, dir().path_join(slug + ".wav"))
+		Files.copy(wav, dir().path_join(slug + ".wav"))
 	version += 1
 	return ""
 

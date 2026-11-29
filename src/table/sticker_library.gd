@@ -115,18 +115,15 @@ static func keep_character(name: String, looks: String, height: float, model: St
 		for old in DirAccess.get_files_at(f):
 			if String(old).ends_with(".png"):
 				DirAccess.remove_absolute(f.path_join(String(old)))
-		if DirAccess.copy_absolute(model, f.path_join(MODEL)) != OK:
+		if not Files.copy(model, f.path_join(MODEL)).is_empty():
 			return "could not copy the model of %s into the library" % name
 		if FileAccess.file_exists(painted):
-			DirAccess.copy_absolute(painted, f.path_join(MODEL_PAINTED))
+			Files.copy(painted, f.path_join(MODEL_PAINTED))
 	for k in poses:
 		if FileAccess.file_exists(String(poses[k])):
-			DirAccess.copy_absolute(String(poses[k]), f.path_join(pose_file(String(k))))
-	var file := FileAccess.open(f.path_join(ABOUT), FileAccess.WRITE)
-	if file == null:
+			Files.copy(String(poses[k]), f.path_join(pose_file(String(k))))
+	if not Files.write_text(f.path_join(ABOUT), JSON.stringify({"name": name, "looks": looks, "height": height, "thing": thing}, "\t")).is_empty():
 		return "could not write %s's words into the library" % name
-	file.store_string(JSON.stringify({"name": name, "looks": looks, "height": height, "thing": thing}, "\t"))
-	file.close()
 	return ""
 
 
@@ -138,13 +135,10 @@ static func keep_set(name: String, looks: String, file: String) -> String:
 	if p.is_empty() or not FileAccess.file_exists(file):
 		return "there is no painting of %s to keep" % name
 	DirAccess.make_dir_recursive_absolute(p.get_base_dir())
-	if DirAccess.copy_absolute(file, p) != OK:
+	if not Files.copy(file, p).is_empty():
 		return "could not copy %s into the library" % name
-	var side := FileAccess.open(p.get_basename() + ".json", FileAccess.WRITE)
-	if side == null:
+	if not Files.write_text(p.get_basename() + ".json", JSON.stringify({"name": name, "looks": looks}, "\t")).is_empty():
 		return "could not write %s's words into the library" % name
-	side.store_string(JSON.stringify({"name": name, "looks": looks}, "\t"))
-	side.close()
 	return ""
 
 

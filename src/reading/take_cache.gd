@@ -50,15 +50,12 @@ static func put(key: String, wav: String, out: Dictionary) -> String:
 	var dir := ProjectSettings.globalize_path(root)
 	DirAccess.make_dir_recursive_absolute(dir)
 	var base := dir.path_join(key)
-	if DirAccess.copy_absolute(src, base + ".wav.part") != OK or DirAccess.rename_absolute(base + ".wav.part", base + ".wav") != OK:
+	if not Files.copy(src, base + ".wav").is_empty():
 		return "could not keep %s" % src.get_file()
 	var reply := out.duplicate(true)
 	reply.erase("wav")
-	var f := FileAccess.open(base + ".json", FileAccess.WRITE)
-	if f == null:
+	if not Files.write_text(base + ".json", JSON.stringify(reply)).is_empty():
 		return "could not keep the reply for %s" % src.get_file()
-	f.store_string(JSON.stringify(reply))
-	f.close()
 	_prune(dir)
 	return ""
 
@@ -70,7 +67,7 @@ static func copy_out(key: String, to: String) -> String:
 		return ""
 	var dst := ProjectSettings.globalize_path(to)
 	DirAccess.make_dir_recursive_absolute(dst.get_base_dir())
-	return dst if DirAccess.copy_absolute(String(hit["wav"]), dst) == OK else ""
+	return dst if Files.copy(String(hit["wav"]), dst).is_empty() else ""
 
 
 static func _prune(dir: String) -> void:

@@ -408,9 +408,9 @@ func _reuse() -> void:
 	pf.store_string("a painting")
 	pf.close()
 	_check(p3._painted_fits("image:model:1"), "a painting made since the session was gathered, with nothing beside it, is cut as it is")
-	TextGen.put(painted + TableProducer.KEY_SIDE, other.sticker_key("image:model:1"))
+	Files.write_text(painted + TableProducer.KEY_SIDE, other.sticker_key("image:model:1"))
 	_check(p3._painted_fits("image:model:1"), "and one whose key beside it is its entry's")
-	TextGen.put(painted + TableProducer.KEY_SIDE, "another entry")
+	Files.write_text(painted + TableProducer.KEY_SIDE, "another entry")
 	_check(not p3._painted_fits("image:model:1"), "control: one painted for another entry is painted again")
 
 

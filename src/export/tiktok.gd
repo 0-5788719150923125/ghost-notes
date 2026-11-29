@@ -56,8 +56,6 @@ const MAX_TRIES := 6
 const RETRY := [429, 500, 502, 503, 504]
 ## How long TikTok is asked how a sent video stands, in seconds, before it is left to finish on its own.
 const PROCESS_WAIT := 600.0
-const OWNER_FILE := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER
-const OWNER_DIR := OWNER_FILE | FileAccess.UNIX_EXECUTE_OWNER
 ## TikTok's music terms, which a post agrees to.
 const MUSIC_TERMS := "https://www.tiktok.com/legal/page/global/music-usage-confirmation/en"
 
@@ -800,27 +798,10 @@ static func _read_json(path: String) -> Dictionary:
 	return j.data if j.parse(FileAccess.get_file_as_string(path)) == OK and j.data is Dictionary else {}
 
 
-## [param text] into [param path] atomically, and with [param private] owner read/write only (its folder too) before a byte of
-## it is written: "" once written, else why not.
+## [param text] kept at [param path] whole ([Files]), and with [param private] the owner's alone (its folder too) before a byte of it
+## is written ([method Files.write_private]): "" once written, else why not.
 static func _write(path: String, text: String, private := false) -> String:
-	var dir := path.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(dir)
-	if not DirAccess.dir_exists_absolute(dir):
-		return "could not make the folder %s" % dir
-	if private:
-		FileAccess.set_unix_permissions(dir, OWNER_DIR)
-	var tmp := path + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return "could not write %s (%s)" % [tmp, error_string(FileAccess.get_open_error())]
-	if private:
-		FileAccess.set_unix_permissions(tmp, OWNER_FILE)
-	f.store_string(text)
-	f.close()
-	if DirAccess.rename_absolute(tmp, path) != OK:
-		DirAccess.remove_absolute(tmp)
-		return "could not write %s" % path
-	return ""
+	return Files.write_private(path, text) if private else Files.write_text(path, text)
 
 
 static func _now() -> float:

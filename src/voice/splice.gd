@@ -405,13 +405,9 @@ static func decode_wav(path: String) -> PackedFloat32Array:
 	return out
 
 
-## PCM16 WAV, written atomically: the exporter's render process may open the file while it is being
-## written. One channel writes each frame's left (with no lean the two are the same), two write both.
+## PCM16 WAV, kept whole ([Files]): the exporter's render process may open the file while it is being written. One channel writes
+## each frame's left (with no lean the two are the same), two write both. Its absolute path, "" where it could not be kept.
 static func write_wav(path: String, frames: PackedVector2Array, channels: int, sr: int) -> String:
-	var tmp := path + ".part"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return ""
 	var bytes := PackedByteArray()
 	bytes.resize(frames.size() * 2 * channels)
 	for i in frames.size():
@@ -419,15 +415,9 @@ static func write_wav(path: String, frames: PackedVector2Array, channels: int, s
 		bytes.encode_s16(i * 2 * channels, int(clampf(v.x, -1.0, 1.0) * 32767.0))
 		if channels == 2:
 			bytes.encode_s16(i * 4 + 2, int(clampf(v.y, -1.0, 1.0) * 32767.0))
-	f.store_buffer("RIFF".to_ascii_buffer()); f.store_32(36 + bytes.size())
-	f.store_buffer("WAVE".to_ascii_buffer()); f.store_buffer("fmt ".to_ascii_buffer())
-	f.store_32(16); f.store_16(1); f.store_16(channels); f.store_32(sr)
-	f.store_32(sr * 2 * channels); f.store_16(2 * channels); f.store_16(16)
-	f.store_buffer("data".to_ascii_buffer()); f.store_32(bytes.size())
-	f.store_buffer(bytes)
-	f.close()
-	var abs_tmp := ProjectSettings.globalize_path(tmp)
-	var abs_out := ProjectSettings.globalize_path(path)
-	if DirAccess.rename_absolute(abs_tmp, abs_out) != OK:
-		return abs_tmp
-	return abs_out
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sr
+	wav.stereo = channels == 2
+	wav.data = bytes
+	return ProjectSettings.globalize_path(path) if Files.save_wav(wav, path).is_empty() else ""

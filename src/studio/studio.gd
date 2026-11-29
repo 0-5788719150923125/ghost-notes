@@ -17,9 +17,10 @@ class_name StudioFormat
 ## StudioActs.make]) are made on workers; each act is placed in the rest the voice leaves for it
 ## ([method ReadingFollower.place]; one said `under` begins as the words after it do) and, once begun, kept where it began - placed
 ## and planned as the Studio's card plans the sounds it makes ([StudioPlan]: one computation, so what an export plays is what was
-## made). WHAT KEEPS A THING CLEAR IS MADE WITH ITS MOTION, never laid on as it is drawn: the blocks clear of the eye and the
-## windscreen where the act is placed, the brush round the windscreen, a hand's sway - on the worker, in the act's own motion, which
-## its sound is made from ([method StudioActs.placed]), so what is seen moved is heard there. Then everything is a pure function of
+## made). WHAT KEEPS A THING CLEAR IS ONE TRACK, SEEN AND HEARD: the brush round the windscreen and a hand's sway are in the act's own
+## motion; the push that keeps the held things clear of the eye, the windscreen and each other as they are handed from act to act is
+## worked out ahead on a worker over show time ([method _keep_clear], [method StudioPlan.cleared]), and each act's sound windows are
+## made there from it ([method StudioPlan.heard]) - so what is seen moved is heard there. Then everything is a pure function of
 ## show time ([method _pose], lookups): the things' places, the windscreen pressed where a hand touches it, the camera and the
 ## microphone swaying from a tap, the flip screen's picture and its meters, and the sound - so a render draws and hears what the live
 ## reading did, and a scrub lands where the reading is.
@@ -57,35 +58,19 @@ const RAYS_REACH := 2.2
 const FOG_LENGTH := 6.0
 ## How thick the room's walls, floor and ceiling are taken to be (m): its inside, for the cutaway, is its box less this all round.
 const ROOM_WALL := 0.3
-## How long a thing waiting for the next act to take it comes into its hand's sway (s); and a pair handed from act to act by two hands:
-## how long after the first the second comes (s), and how high each lifts on the way (m: the one on top, the one under it).
-const WAIT_EASE := 0.6
-const HANDOFF_LAG := 0.4
-const HANDOFF_LIFT := Vector2(0.07, 0.02)
-## What keeps the held blocks clear ([ThingTrack], [KeepOut]), worked out this many times a second: their nearest surface this far from
-## the eye (m), looked for this far either side (s), so they ease aside before the head comes and back after; pushed out in front, toward
-## the camera and a little down ([constant FRONT]), never round behind the head or swung about it; how little of the way from the eye
-## that is taken to win (a cosine), the most it moves them (m) and how fast the push rises and falls (m/s); and how far outside the
-## windscreen's fur they stay (m). Both blocks by one push: one held on the other stays on it.
-const CLEAR_RATE := 30.0
-const EYE_CLEAR := 0.24
-const CLEAR_AHEAD := 0.75
-const FRONT := Vector3(0.0, -0.35, -0.94)
-const FRONT_LEAST := 0.35
-const PUSH_MOST := 0.25
-const PUSH_SPEED := 0.1
-const FUR_CLEAR := 0.01
-## The things kept clear, each group by one push (the blocks a hand holds one on the other).
-const KEPT := {"blocks": ["block_a", "block_b"], "brush": ["brush"]}
 
 var _subs = null
 var _source := ""
 var _parsed := {}
 var _acts: Array = []
 var _made: Array = []                   # each act's motion ([method StudioActs.make]), null until made
-var _keys: Array = []                   # each act's sound's windows' keys ([method StudioSounds.make_all])
+var _keys: Array = []                   # each act's sound's windows' keys, as it is heard ([method StudioPlan.heard_all])
 var _starts: Array = []                 # ...and where each window begins in the act (s)
 var _specs := {}                        # every window handed to the sounds
+var _made_n := 0                        # how many motions have been taken: each numbered as it is ([member _made_id])
+var _made_id := {}                      # an act -> the number of the motion it has now
+var _heard := {}                        # an act -> what its windows were made from ([method _heard_sig]): its motion, place and push
+var _heard_need := {}                   # ...and what they are to be made from as the acts and the head stand now
 var _horizon := {}                      # an act that goes on -> how long its motion is made (s), or being made
 var _t0 := PackedFloat32Array()         # each act's start (INF until placed)
 var _t1 := PackedFloat32Array()         # each act's end (INF until known: the word it ends at not yet heard)
@@ -105,9 +90,9 @@ var _make_task := -1
 var _make_box := {}
 var _make_for := ""                     # the source and takes the acts being made are of
 var _making_key := ""                   # ...and what they are made of now ([method load_script])
-var _from := {}                         # "act|thing" -> where that act takes the thing up from ([method _from_in]); cleared as acts move
-var _clear := []                        # what keeps the blocks clear, worked out ahead ([method _keep_clear]): a stretch each, `{sig, track}`
-var _clear_sigs := {}                   # the stretches the acts make now, by what each is of ([method _stretches])
+var _from := {}                         # "act|thing" -> where that act takes the thing up from ([method StudioPlan.thing_in]); cleared as acts move
+var _clear := []                        # what keeps the held things clear, worked out ahead ([method _keep_clear]): a stretch each, `{sig, track}`
+var _clear_sigs := {}                   # the stretches the acts make now, by what each is of ([method StudioPlan.stretches])
 var _clear_v := -1                      # ...as of which change to the acts' places, motions or the head
 var _clear_task := -1
 var _clear_box := {}
@@ -694,11 +679,15 @@ func load_script(source: String, start := PackedStringArray(), near := -1) -> vo
 		_made = []
 		_keys = []
 		_starts = []
+		_made_id = {}
+		_heard = {}
+		_heard_need = {}
 
 
-## The acts' motions and sounds, made on a worker once the set stands ([method StudioSounds.make_all], as the card makes them,
-## [StudioPlan]); taken when done. An act that goes on is made a stretch ahead of the show and made longer as the show comes to the end
-## of it (the same where they overlap, so the windows already made stay made); only the acts that want it are made again.
+## The acts' motions, made on a worker once the set stands ([method StudioSounds.motions], as the card makes them, [StudioPlan]); taken
+## when done, their sounds' windows made from them as they are heard ([method _keep_clear]). An act that goes on is made a stretch ahead
+## of the show and made longer as the show comes to the end of it (the same where they overlap, so the windows already made stay made);
+## only the acts that want it are made again.
 func _take_made() -> void:
 	if _set.is_empty() or _acts.is_empty():
 		return
@@ -713,18 +702,9 @@ func _take_made() -> void:
 			for j in which.size():
 				var i := int(which[j])
 				_made[i] = (got["made"] as Array)[j]
-				_keys[i] = (got["keys"] as Array)[j]
-				_starts[i] = (got["starts"] as Array)[j]
-			# (the sounds wanted are every act's windows as they stand: a window made again under another key is no longer wanted)
-			var all: Dictionary = _specs.merged(got.get("specs", {}), true)
-			_specs = {}
-			for ks in _keys:
-				for k in (ks if ks != null else PackedStringArray()):
-					if all.has(k):
-						_specs[k] = all[k]
-			_sounds.want(_specs)
+				_made_n += 1
+				_made_id[i] = _made_n
 			_moved()
-			_place_sounds()
 	if _make_for != _making_key:
 		_make_for = _making_key
 		_made = []
@@ -735,6 +715,9 @@ func _take_made() -> void:
 		_starts.resize(_acts.size())
 		_specs = {}
 		_horizon = {}
+		_made_id = {}
+		_heard = {}
+		_heard_need = {}
 	var which: Array = []
 	var horizons := {}
 	for a in _acts:
@@ -755,7 +738,7 @@ func _take_made() -> void:
 	var of := _make_for
 	var idx: Array = which.map(func(a: Dictionary) -> int: return int(a["i"]))
 	_make_task = WorkerThreadPool.add_task(func() -> void:
-		box.merge(StudioSounds.make_all(which, geo, horizons), true)
+		box["made"] = StudioSounds.motions(which, geo, horizons)
 		box["which"] = idx
 		box["for"] = of)
 
@@ -775,16 +758,7 @@ func take_words(words: Array) -> void:
 func _place_head(words: Array) -> void:
 	var bank: Array = (_subs.document.get("head", []) as Array) if _subs != null and is_instance_valid(_subs) and _subs.document.get("head") is Array else []
 	_head_feel = _feel()
-	var head := {}
-	if not bank.is_empty():
-		var targets := {}
-		var geo: Dictionary = _set.get("geo", {})
-		if geo.get("listener") is Transform3D:
-			var lis: Transform3D = geo["listener"]
-			targets["lens"] = lis.affine_inverse() * (geo["lens"] as Vector3)
-			if geo.get("screen_at") is Vector3:
-				targets["screen"] = lis.affine_inverse() * (geo["screen_at"] as Vector3)
-		head = HeadMarks.plan(_source, words, bank, targets, _head_feel)
+	var head := StudioPlan.head_of(_source, words, bank, _set.get("geo", {}), _head_feel)
 	if head != _head:
 		_head = head
 		# (the blocks are kept clear of the head as it now moves)
@@ -855,15 +829,19 @@ func _place_acts() -> void:
 	_place_sounds()
 
 
-## The show held while an act about to begin, or going on, has no sound for now yet - its motion not made this far, or the window
-## sounding now not read (made on the host a few at a time, and quickly): it waits rather than play what an export would hear and
-## the live show would not. A sound that cannot be made holds nothing.
+## The show held while an act about to begin, or going on, has no sound for now yet - its motion not made this far, its windows not
+## made from where what it holds is drawn now ([method _keep_clear]), or the window sounding now not read (made on the host a few at a
+## time, and quickly): it waits rather than play what an export would hear and the live show would not. A sound that cannot be made
+## holds nothing.
 func _hold_for_sounds() -> void:
 	var want := false
 	for i in _t0.size():
 		if _t0[i] == INF or _now < _t0[i] - WAIT_AHEAD or _now > _t1[i]:
 			continue
 		if i >= _made.size() or _made[i] == null or (not bool((_acts[i] as Dictionary)["timed"]) and _now - _t0[i] > float((_made[i] as Dictionary)["secs"]) - 1.0):
+			want = true
+			break
+		if i >= _keys.size() or _keys[i] == null or String(_heard.get(i, "")) != String(_heard_need.get(i, "-")):
 			want = true
 			break
 		var ks: PackedStringArray = _keys[i] if _keys[i] != null else PackedStringArray()
@@ -899,9 +877,9 @@ func _place_sounds() -> void:
 
 # --- the pose ----------------------------------------------------------------------------------------------------------
 
-## Everything at show time [param t]: each thing where its act (or its rest) has it - the act's motion as it was made, kept clear
-## and swaying already ([method StudioActs.placed]), looked up - the windscreen pressed where it is touched, the camera and the
-## microphone swayed by a tap, the eye breathing.
+## Everything at show time [param t]: each thing where its act (or its rest) has it - the act's motion as it was made, handed on and
+## swaying ([method StudioPlan.thing_in]) and pushed clear as was worked out ahead ([method _clear_at]), looked up - the windscreen
+## pressed where it is touched, the camera and the microphone swayed by a tap, the eye breathing.
 func _pose(t: float, dt: float) -> void:
 	# the head performed again where the Camera card's Reach, Turns or Pace changed
 	if not _head.is_empty() and _feel() != _head_feel and _subs != null and is_instance_valid(_subs):
@@ -940,13 +918,13 @@ func _pose(t: float, dt: float) -> void:
 		var end := _t1[i]
 		var timed := bool((_acts[i] as Dictionary)["timed"])
 		var whole := timed and end >= _t0[i] + float(m["secs"]) - 0.05
-		if u < 0.0 or t > end + float(m.get("go", StudioActs.GO)) + _latest(m, "go_late") + 0.3 or (whole and u > float(m["secs"]) + 0.3):
+		if u < 0.0 or t > end + float(m.get("go", StudioActs.GO)) + StudioPlan.latest(m, "go_late") + 0.3 or (whole and u > float(m["secs"]) + 0.3):
 			continue
 		# where it ends the hand lifts and what it brought is carried back - unless the act, made whole, does that itself
 		var lifted := 0.0 if end == INF else clampf((t - end) / StudioSounds.RELEASE, 0.0, 1.0)
 		var held_u := u if (whole or end == INF) else minf(u, end - _t0[i])
 		for k in (m["tracks"] as Dictionary):
-			var xf: Variant = _thing_in(scene, i, String(k), t)
+			var xf: Variant = StudioPlan.thing_in(scene, i, String(k), t)
 			if xf != null:
 				posed[k] = xf
 				if String(k) == "brush":
@@ -993,17 +971,6 @@ func _pose(t: float, dt: float) -> void:
 			_screen.place(Transform3D(cam_rig.node.transform.basis, cam_rig.node.transform * lens_local))
 
 
-## The longest of motion [param m]'s hand delays [param of] (`come_late` or `go_late`, s): how much later than the first the second
-## hand comes or goes.
-static func _latest(m: Dictionary, of: String) -> float:
-	var out := 0.0
-	var d: Variant = m.get(of, {})
-	if d is Dictionary:
-		for k in d:
-			out = maxf(out, float(d[k]))
-	return out
-
-
 ## What the camera's meters show at show time [param t]: each ear's peak (dBFS) of what is recorded - what the microphone receives,
 ## at the recorder's input gain: the voice as the take measured it at the capsule (its direct voice alone: no echo, room, ambience or
 ## bed, nothing laid on after) and the hands' sounds and the room tone ([method StudioSounds.peak_at], already at that gain). Two peaks are added as they could meet at worst (amplitude), so a peak
@@ -1017,189 +984,33 @@ func _mic_levels(t: float) -> Vector2:
 	return Vector2(add.call(hands.x, voice.x), add.call(hands.y, voice.y))
 
 
-## Where act [param i] has thing [param k] at show time [param t], null where it has it nowhere then ([method _thing_in] on the studio
-## as it stands).
+## Where act [param i] has thing [param k] at show time [param t], null where it has it nowhere then ([method StudioPlan.thing_in] on the
+## studio as it stands).
 func _thing_at(i: int, k: String, t: float) -> Variant:
-	return _thing_in(_scene(), i, k, t)
+	return StudioPlan.thing_in(_scene(), i, k, t)
 
 
-## The studio as the acts' motions and places stand now, as [method _thing_in] reads it - its own arrays, and the hand-offs worked out
-## so far kept with it.
+## The studio as the acts' motions and places stand now, as [method StudioPlan.thing_in] reads it - its own arrays, and the hand-offs
+## worked out so far kept with it.
 func _scene() -> Dictionary:
 	return {"made": _made, "t0": _t0, "t1": _t1, "acts": _acts, "geo": _set.get("geo", {}), "from": _from}
 
 
-## ...and a copy of it a worker may read while the studio goes on ([method _keep_clear]): the motions themselves are never changed once
-## made, only replaced; `holding` each thing's acts.
-func _scene_copy() -> Dictionary:
-	var holding := {}
-	for i in _made.size():
-		if _made[i] == null:
-			continue
-		for k in ((_made[i] as Dictionary)["tracks"] as Dictionary):
-			if not holding.has(k):
-				holding[k] = []
-			(holding[k] as Array).append(i)
-	return {"made": _made.duplicate(), "t0": _t0.duplicate(), "t1": _t1.duplicate(), "acts": _acts, "geo": _set.get("geo", {}), "from": {},
-		"holding": holding}
+# --- keeping the held things clear, seen and heard ---------------------------------------------------------------------------
 
-
-## Where act [param i] of studio [param s] ([method _scene]) has thing [param k] at show time [param t], null where it has it nowhere
-## then: along its track; carried back to where it rests once the act ends (unless the act, made whole, does that itself); brought from
-## wherever the act before it left it - a thing another act still holds is taken from there, never from where it rests
-## ([method _from_in]); and, taken up again by another act soon after, held where its work ended, swaying as the hand holding it does,
-## until the next act takes it ([method _awaiting_in]). Lookups: what was worked out once is kept. Pure on [param s]: a worker's too.
-static func _thing_in(s: Dictionary, i: int, k: String, t: float) -> Variant:
-	var made: Array = s["made"]
-	var t0s: PackedFloat32Array = s["t0"]
-	if i >= mini(made.size(), t0s.size()) or t0s[i] == INF or made[i] == null:
-		return null
-	var m: Dictionary = made[i]
-	var tracks: Dictionary = m["tracks"]
-	if not tracks.has(k):
-		return null
-	var u := t - t0s[i]
-	var end: float = (s["t1"] as PackedFloat32Array)[i]
-	var secs := float(m["secs"])
-	var come := float(m.get("come", StudioActs.COME))
-	var go := float(m.get("go", StudioActs.GO))
-	# (two hands take a pair back one after the other: the one whose hand goes later, later)
-	var late := float((m.get("go_late", {}) as Dictionary).get(k, 0.0))
-	var whole := bool(((s["acts"] as Array)[i] as Dictionary)["timed"]) and end >= t0s[i] + secs - 0.05
-	# taken up again by another act soon after: never put back first - held where its work ended, the next act carrying it on from
-	# there (whichever poses it later wins)
-	var next := _next_in(s, i, k)
-	var handed := next >= 0 and t0s[next] <= t0s[i] + secs + 0.5
-	if handed:
-		whole = false
-		end = minf(end, t0s[next])
-	if u < 0.0 or t > end + go + late + 0.3 or (whole and u > secs + 0.3):
-		return null
-	var rests: Dictionary = (s["geo"] as Dictionary)["rests"]
-	var held_u := u if (whole or end == INF) else minf(u, end - t0s[i])
-	var waited := -1.0
-	if handed and held_u > float(m.get("held_until", INF)):
-		waited = held_u - float(m["held_until"])
-		held_u = float(m["held_until"])
-	var xf := StudioActs.pose_at(tracks[k], minf(held_u, secs))
-	if waited >= 0.0:
-		xf = _awaiting_in(s, i, k, xf, waited, t)
-	if not whole and end < INF and t > end + late and rests.has(k):
-		xf = StudioActs.carried(xf, rests[k], Gesture.min_jerk((t - end - late) / go))
-	if u < come and rests.has(k):
-		var from: Variant = _from_in(s, i, k)
-		if from != null:
-			# (handed on by two hands, the later a moment after the other and lifted less, so what lies on the other rises clear of it
-			# and the two never move as one)
-			var lates: Dictionary = m.get("come_late", {})
-			var lag := minf(float(lates.get(k, 0.0)), HANDOFF_LAG)
-			var lift := StudioActs.CARRY_LIFT if lates.is_empty() else (HANDOFF_LIFT.y if lates.has(k) else HANDOFF_LIFT.x)
-			var span := maxf(come - _latest(m, "come_late"), 0.1)
-			xf = StudioActs.carried(from, StudioActs.pose_at(tracks[k], minf(come, secs)), Gesture.min_jerk(clampf((u - lag) / span, 0.0, 1.0)),
-				lift)
-	return xf
-
-
-## Where every act of studio [param s] has thing [param k] at show time [param t] - the latest act that has it wins - null where none does.
-static func _posed_in(s: Dictionary, k: String, t: float) -> Variant:
-	var out: Variant = null
-	for i in (s["holding"] as Dictionary).get(k, []) if s.has("holding") else range((s["made"] as Array).size()):
-		var p: Variant = _thing_in(s, i, k, t)
-		if p != null:
-			out = p
-	return out
-
-
-## Where act [param i] of studio [param s] takes thing [param k] up from: where the latest act before it that holds it has it as act
-## [param i] begins, null where none does (it is brought from where it rests, as its own track has it). Worked out once and kept with
-## [param s] until the acts move.
-static func _from_in(s: Dictionary, i: int, k: String) -> Variant:
-	var kept: Dictionary = s["from"]
-	var key := "%d|%s" % [i, k]
-	if kept.has(key):
-		return kept[key]
-	var from: Variant = null
-	for j in i:
-		var p: Variant = _thing_in(s, j, k, (s["t0"] as PackedFloat32Array)[i])
-		if p != null:
-			from = p
-	kept[key] = from
-	return from
-
-
-## Thing [param k] of act [param i] held where its work ended ([param xf]) while it waits [param waited] seconds for the next act to
-## take it, at show time [param t]: swaying as the hand holding it does ([method Gesture.held_of], drawn from the thing's own name),
-## coming into it over [constant WAIT_EASE] - the blocks as one pair about the held one's middle, so one lying on the other stays on it.
-static func _awaiting_in(s: Dictionary, i: int, k: String, xf: Transform3D, waited: float, t: float) -> Transform3D:
-	var w := smoothstep(0.0, WAIT_EASE, waited)
-	var seed := int(((s["acts"] as Array)[i] as Dictionary).get("seed", 1))
-	if k == "brush":
-		return Gesture.held_of(k, seed, t, Vector3.ZERO, StudioActs.BRUSH_DRIFT * w) * xf
-	var m: Dictionary = (s["made"] as Array)[i]
-	var tracks: Dictionary = m["tracks"]
-	var box := StudioActs._block_box(s["geo"])
-	var under: Transform3D = StudioActs.pose_at(tracks["block_b"], float(m["held_until"])) if tracks.has("block_b") else xf
-	return Gesture.held_of("block_b" if tracks.has("block_b") else k, seed, t, under * box.get_center(),
-		StudioActs.HELD_DRIFT * w, StudioActs.HELD_TURN * w) * xf
-
-
-## The first act after act [param i] of studio [param s] that takes up thing [param k] too, -1 for none (looked for among the few acts
-## after it).
-static func _next_in(s: Dictionary, i: int, k: String) -> int:
-	var made: Array = s["made"]
-	var t0s: PackedFloat32Array = s["t0"]
-	for j in range(i + 1, mini(i + 6, mini(made.size(), t0s.size()))):
-		if made[j] != null and t0s[j] != INF and ((made[j] as Dictionary)["tracks"] as Dictionary).has(k):
-			return j
-	return -1
-
-
-# --- keeping the blocks clear ----------------------------------------------------------------------------------------------
-
-## The acts' places, their motions or the head changed: the hand-offs worked out again as they are wanted, and what keeps the blocks
-## clear worked out again ahead ([method _keep_clear]).
+## The acts' places, their motions or the head changed: the hand-offs worked out again as they are wanted, and what keeps the held
+## things clear and the sounds made from it worked out again ahead ([method _keep_clear]).
 func _moved() -> void:
 	_from = {}
 	_place_v += 1
 
 
-## The stretches of show time a hand holds each group of [constant KEPT] in, as the acts stand: each `{group, from, to, sig}` - `sig`
-## what it is of (the group, each act in it, where it begins and ends, how long its motion is made, and the head), so a stretch worked
-## out before is kept while that holds.
-func _stretches() -> Array:
-	var all: Array = []
-	for group in KEPT:
-		var spans: Array = []
-		for i in mini(_made.size(), _t0.size()):
-			if _t0[i] == INF or _made[i] == null:
-				continue
-			var m: Dictionary = _made[i]
-			if not (KEPT[group] as Array).any(func(k: String) -> bool: return (m["tracks"] as Dictionary).has(k)):
-				continue
-			var secs := float(m["secs"])
-			var end := _t1[i] if _t1[i] < INF else _t0[i] + secs
-			spans.append({"group": group, "from": _t0[i], "to": end + float(m.get("go", StudioActs.GO)) + _latest(m, "go_late") + 0.5,
-				"acts": ["%d:%.4f:%.4f:%.2f" % [i, _t0[i], _t1[i], secs]]})
-		spans.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["from"]) < float(y["from"]))
-		var out: Array = []
-		for sp in spans:
-			if not out.is_empty() and float(sp["from"]) <= float((out.back() as Dictionary)["to"]) + 1.0:
-				var last: Dictionary = out.back()
-				last["to"] = maxf(float(last["to"]), float(sp["to"]))
-				(last["acts"] as Array).append_array(sp["acts"])
-			else:
-				out.append(sp)
-		for sp in out:
-			(sp as Dictionary)["sig"] = "%s|%s|%s" % [group, ",".join(PackedStringArray(sp["acts"])), str(_head.hash())]
-		all.append_array(out)
-	return all
-
-
-## What keeps the held things clear, worked out ahead on a worker ([ThingTrack], [KeepOut]) wherever the acts' places, motions or the
-## head changed: each group as the acts have it sampled over each stretch a hand holds it in, and pushed - the blocks both by one push -
-## clear of the eye's path as the head moves ([constant EYE_CLEAR], out in front), out of the windscreen's fur ([constant FUR_CLEAR]) and
-## off the other block where it lies; the brush's hard parts out of the windscreen's fur, handed from act to act too. A stretch whose
-## acts and head are as they were keeps what was worked out for it; [method _pose] lays the push on, a lookup.
+## What keeps the held things clear, worked out ahead on a worker ([method StudioPlan.cleared], [ThingTrack], [KeepOut]) wherever the
+## acts' places, motions or the head changed - each group as the acts have it over each stretch a hand holds it in, pushed clear of the
+## eye's path, the windscreen's fur and the other block, the blocks by one push - and, on the same worker from the same push, each act's
+## sound's windows made where what it holds is drawn ([method StudioPlan.heard_all]). A stretch whose acts and head are as they were
+## keeps what was worked out for it, and an act whose motion, place and stretch are as they were keeps its windows ([method _heard_sig]);
+## [method _pose] lays the push on, a lookup.
 func _keep_clear() -> void:
 	if _clear_task >= 0:
 		if not WorkerThreadPool.is_task_completed(_clear_task):
@@ -1215,83 +1026,95 @@ func _keep_clear() -> void:
 		for sig in _clear_sigs:
 			if kept.has(sig):
 				_clear.append(kept[sig])
+		_take_heard(_clear_box)
 	if _clear_v == _place_v or _set.is_empty() or _make_task >= 0:
 		return
 	_clear_v = _place_v
-	var spans := _stretches()
+	var spans := StudioPlan.stretches(_made, _t0, _t1, _head)
 	_clear_sigs = {}
 	var wanted: Array = []
 	var have := {}
 	for c in _clear:
 		have[String((c as Dictionary)["sig"])] = true
+	var of_act := {}
 	for sp in spans:
 		_clear_sigs[String(sp["sig"])] = true
+		for i in sp["is"]:
+			of_act[int(i)] = String(sp["sig"])
 		if not have.has(String(sp["sig"])):
 			wanted.append(sp)
 	_clear = _clear.filter(func(c: Dictionary) -> bool: return _clear_sigs.has(String(c["sig"])))
-	if wanted.is_empty():
+	# each act's windows made again where what they are made from changed
+	_heard_need = {}
+	var needs := {}
+	for i in mini(_made.size(), _t0.size()):
+		if _made[i] == null:
+			continue
+		_heard_need[i] = _heard_sig(i, of_act)
+		if String(_heard.get(i, "")) != String(_heard_need[i]):
+			needs[i] = _heard_need[i]
+	if wanted.is_empty() and needs.is_empty():
 		return
 	_clear_box = {}
 	var box := _clear_box
-	var s := _scene_copy()
+	var s := StudioPlan.scene_of(_made, _t0, _t1, _acts, _set.get("geo", {}))
 	var head := _head
-	_clear_task = WorkerThreadPool.add_task(func() -> void: box["done"] = _cleared(s, wanted, head))
+	var kept_now := _clear.duplicate()
+	var of := _make_for
+	_clear_task = WorkerThreadPool.add_task(func() -> void:
+		var done := StudioPlan.cleared(s, wanted, head)
+		box["done"] = done
+		box["heard"] = StudioPlan.heard_all(s, needs.keys(), kept_now + done)
+		box["needs"] = needs
+		box["for"] = of)
 
 
-## Whether what keeps the blocks clear is worked out for the acts as they stand now. Public for a probe.
+## What act [param i]'s sound windows are made from as it stands: its motion, and - where it holds a thing kept clear and is placed -
+## where it begins and the stretch whose push moves what it holds ([param of_act]: an act -> its stretch's `sig`, [method
+## StudioPlan.stretches]). Its windows are made again only where this changes.
+func _heard_sig(i: int, of_act: Dictionary) -> String:
+	var id := str(int(_made_id.get(i, 0)))
+	if StudioPlan.held_of(_made[i]).is_empty() or _t0[i] == INF or not of_act.has(i):
+		return id
+	return "%s|%.4f|%s" % [id, _t0[i], String(of_act[i])]
+
+
+## The windows a worker made from the push ([method _keep_clear]'s [param got]) taken: each act's keys and starts, and every window
+## wanted handed to the sounds and placed.
+func _take_heard(got: Dictionary) -> void:
+	var heard: Dictionary = got.get("heard", {})
+	if heard.is_empty() or String(got.get("for", "")) != _make_for:
+		return
+	var needs: Dictionary = got.get("needs", {})
+	var fresh := {}
+	for i in heard:
+		if int(i) >= mini(_keys.size(), _starts.size()):
+			continue
+		var w: Dictionary = heard[i]
+		_keys[int(i)] = w["keys"]
+		_starts[int(i)] = w["starts"]
+		_heard[int(i)] = needs[i]
+		fresh.merge(w["specs"], true)
+	# (the sounds wanted are every act's windows as they stand: a window made again under another key is no longer wanted)
+	var all: Dictionary = _specs.merged(fresh, true)
+	_specs = {}
+	for ks in _keys:
+		for k in (ks if ks != null else PackedStringArray()):
+			if all.has(k):
+				_specs[k] = all[k]
+	_sounds.want(_specs)
+	_place_sounds()
+
+
+## Whether what keeps the held things clear, and the sounds made from it, are worked out for the acts as they stand now. Public for a
+## probe.
 func clear_ready() -> bool:
 	return _clear_task < 0 and _clear_v == _place_v and _make_task < 0
 
 
-## Each of [param spans] of studio [param s] worked out ([method _keep_clear]): `{sig, group, from, to, track}` - the group's things
-## sampled ([ThingTrack]) and kept clear: the blocks of the eye as [param head] moves it, of the windscreen's fur and of each other where
-## one lies; the brush's hard parts of the windscreen's fur. A worker's.
-static func _cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
-	var geo: Dictionary = s["geo"]
-	var rests: Dictionary = geo.get("rests", {})
-	var out: Array = []
-	for sp in spans:
-		var group := String(sp["group"])
-		var from := float(sp["from"])
-		var to := float(sp["to"])
-		var box: AABB = StudioActs._block_box(geo) if group == "blocks" else geo.get("brush_box", AABB())
-		var tracks: Array = []
-		for k in KEPT[group]:
-			tracks.append(ThingTrack.sample(func(t: float) -> Variant: return _posed_in(s, k, t), from, to, CLEAR_RATE, box,
-				rests.get(k, Transform3D())))
-		var volumes: Array = []
-		var reach := float(geo.get("fur_out", StudioSet.FUR_R))
-		if group == "blocks":
-			var eyes := PackedVector3Array()
-			eyes.resize((tracks[0] as ThingTrack).size())
-			for i in eyes.size():
-				eyes[i] = _eye_in(head, geo, from + float(i) / CLEAR_RATE)
-			volumes.append({"kind": "point", "at": eyes, "clear": EYE_CLEAR, "way": FRONT, "least": FRONT_LEAST, "most": PUSH_MOST,
-				"window": CLEAR_AHEAD, "speed": PUSH_SPEED})
-			if geo.get("fur_c") is Vector3:
-				volumes.append({"kind": "ball", "at": geo["fur_c"], "r": reach + FUR_CLEAR, "window": CLEAR_AHEAD, "speed": PUSH_SPEED})
-			volumes.append({"kind": "set_down", "way": Vector3.UP, "clear": StudioActs.BLOCK_CLEAR, "window": 0.3, "speed": PUSH_SPEED})
-		elif geo.get("fur_c") is Vector3 and box.size.length() > 0.0:
-			volumes.append({"kind": "ball", "at": geo["fur_c"], "r": reach + StudioActs.BRUSH_CLEAR, "window": StudioActs.BRUSH_WINDOW,
-				"speed": StudioActs.BRUSH_SPEED})
-		ThingTrack.kept_out(tracks, volumes)
-		out.append({"sig": sp["sig"], "group": group, "from": from, "to": to, "track": tracks[0]})
-	return out
-
-
-## How far thing [param k] is pushed clear at show time [param t] ([method _keep_clear]): zero where no stretch worked out holds it.
+## How far thing [param k] is pushed clear at show time [param t] ([method StudioPlan.push_of]): zero where no stretch worked out holds it.
 func _clear_at(k: String, t: float) -> Vector3:
-	for c in _clear:
-		if t >= float((c as Dictionary)["from"]) and t <= float((c as Dictionary)["to"]) and (KEPT[(c as Dictionary)["group"]] as Array).has(k):
-			return ((c as Dictionary)["track"] as ThingTrack).push_at(t)
-	return Vector3.ZERO
-
-
-## Where the eye is at show time [param t] on set [param geo]: the creator's head as [param head] performs it ([HeadPlan]), else the chair.
-static func _eye_in(head: Dictionary, geo: Dictionary, t: float) -> Vector3:
-	if head.is_empty() or not (geo.get("listener") is Transform3D):
-		return StudioSet.EYE
-	return (geo["listener"] as Transform3D) * (HeadPlan.pose_at(head, t)["eyes"] as Vector3)
+	return StudioPlan.push_of(_clear, k, t)
 
 
 ## The brush's hairs at show time [param t] ([Bristles], as a brush laying paint bends them): trailing as it is dragged across what it

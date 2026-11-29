@@ -97,15 +97,11 @@ static func keep(name: String, spec: Dictionary, about_ := "", wav := "") -> Str
 	DirAccess.make_dir_recursive_absolute(dir())
 	var slug := n.replace(" ", "-").validate_filename().left(48)
 	var path := dir().path_join(slug + ".json")
-	var f := FileAccess.open(path + ".part", FileAccess.WRITE)
-	if f == null:
-		return "could not write " + path
-	f.store_string(JSON.stringify({"name": n, "about": about_.strip_edges().left(240), "spec": spec}, "\t"))
-	f.close()
-	if DirAccess.rename_absolute(path + ".part", path) != OK:
-		return "could not write " + path
+	var wrote := Files.write_text(path, JSON.stringify({"name": n, "about": about_.strip_edges().left(240), "spec": spec}, "\t"))
+	if not wrote.is_empty():
+		return wrote
 	if not wav.is_empty() and FileAccess.file_exists(wav):
-		DirAccess.copy_absolute(wav, dir().path_join(slug + ".wav"))
+		Files.copy(wav, dir().path_join(slug + ".wav"))
 	version += 1
 	return ""
 

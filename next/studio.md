@@ -50,7 +50,7 @@ work round the windscreen's own middle (`fur_c`), the capsule where the sound is
 breath and waver between moves).
 
 Also built: A THING IS HANDED ON, never dropped: an act that takes up what another act still holds brings it from there, and what no
-act holds floats back to where it rests (`StudioFormat._thing_in`); the blocks are held one in each hand, so whatever is done to them
+act holds floats back to where it rests (`StudioPlan.thing_in`); the blocks are held one in each hand, so whatever is done to them
 takes both (`StudioActs.THINGS` `both`); the brush's hairs bend as it is dragged and pressed (its `tuft` parts, `Bristles`,
 `StudioFormat._bend_bristles`), its tip placed where its make says (`brush_tip_v`), kept to the glass on the lens; the eyes go from
 what they looked at to the lens or the flip screen with the turn, never in a frame, and waver with the held head while they rest
@@ -80,19 +80,24 @@ parts, how big each is drawn held): the blocks rest stacked as tall as the make 
 (`StudioActs._stacked`), so neither passes the other; knocked and scraped their faces meet, each heard where they meet. The brush's
 hard parts stay outside the windscreen's fur, and carried to the lens it goes round the windscreen (`KeepOut` in `motion/`, in the act's
 own motion, so it is heard where it is drawn). A hand's sway is drawn from the thing's own name (`Gesture.held_of`), each block its own.
-WHAT KEEPS THE HELD THINGS CLEAR IS WORKED OUT AHEAD ON A WORKER (`ThingTrack` in `motion/`, `StudioFormat._keep_clear`): the blocks,
-by one push, clear of the eye's path out in front toward the camera, out of the windscreen's fur and off the other block where it lies;
-the brush's hard parts out of the fur as it is handed from act to act; the frame lays the push on, a lookup (`EYE_CLEAR`, `CLEAR_AHEAD`,
-`FRONT`, `PUSH_MOST`, `FUR_CLEAR`). The card and the scene place and make the acts one way (`StudioPlan`). Handed from act to act by two
+WHAT KEEPS THE HELD THINGS CLEAR IS WORKED OUT AHEAD ON A WORKER (`ThingTrack` in `motion/`, `StudioPlan.cleared`,
+`StudioFormat._keep_clear`): the blocks, by one push, clear of the eye's path out in front toward the camera, out of the windscreen's fur
+and off the other block where it lies; the brush's hard parts out of the fur as it is handed from act to act; the frame lays the push on,
+a lookup (`StudioPlan.push_of`; `EYE_CLEAR`, `CLEAR_AHEAD`, `FRONT`, `PUSH_MOST`, `FUR_CLEAR`). The card and the scene place and make
+the acts one way (`StudioPlan`). Handed from act to act by two
 hands, the top block lifts higher and the other follows it a moment after (`HANDOFF_LAG`, `HANDOFF_LIFT`), never put back first where
 the next act takes them soon after, swaying while they wait (`held_until`); a block comes down edge first (`_landing`) and the held one
 gives under each blow (`_bump_at`); a prop's parts are each pushed out a hair so faces in one plane never flicker (`Props.NUDGE`). The
 flip screen is built again when a stopped show plays with its set still standing (`StudioFormat._mount_screen`). The show audit
 (`tests/studio/studio_audit_probe.gd`) is clean on the fixture and on the episode exported four times.
 
-Open: the push that keeps the held blocks clear of the eye is laid on as they are drawn, never on their sound - where it acts (up to
-some 28 cm on that episode, half its held frames) a knock or a scrape is heard where it was; so is the brush's own push as it is handed
-on (`tests/studio/studio_track_check.gd` says it).
+SEEN AND HEARD AS ONE TRACK: the push that keeps the held things clear (the blocks of the eye, the windscreen and each other; the brush
+as it is handed on) moves every contact lane and hit of the act holding them by the very lookup the frame lays on them, at the show time
+each sounds (`StudioPlan.heard`). The act's windows are made from it on the worker that works the push out, each keyed by what it is made
+from, so a window the push moves otherwise is made again and one it leaves is not; the card makes the same windows from the same take,
+head and push (`StudioPlan.made_of`), and the show waits for an act whose windows are not yet made from where it stands. A push moves
+where a contact is heard, not how fast it slides. `tests/studio/studio_track_check.gd` holds it on the fixture: within 0.1 mm of where it
+is drawn, where the push moves the blocks up to 9 cm.
 
 Open for the user: the first episode Table makes, by ear (the fur first) and by eye; the things its agents design; the head's moves
 by eye and ear; the fur's color.
@@ -247,8 +252,10 @@ host runs on its own process.
   a reader's act marks kept in its passage and every word told to it; the studio's own table built; a take is that act's alone.
 - `tests/studio/studio_audit_check.gd` - the fixture show breaks no rule of the show audit, `through` with them (controls: a block
   through the eye, the blocks in unison, one set into the other).
-- `tests/studio/studio_track_check.gd` - the brush and each knock heard where they are drawn; lanes made from the corrected motion; the
-  card places and makes what the scene plays; what `advance` costs, and the eye push not heard (said, open).
+- `tests/studio/studio_track_check.gd` - every act holding a thing kept clear heard where it is drawn, its push included, from the
+  windows the host is handed (control: its lanes as made stand off by the push's size); the brush moved by its own push alone; lanes made
+  from the corrected motion; the card performs, places and makes what the scene plays; a window keyed anew only where its push changed;
+  what `advance` costs.
 - `tests/motion/keep_out_check.gd` - a push never less than asked, smooth and speed-held; a thing's track; a group kept clear by one push;
   what is lifted kept off what is set down.
 - `tests/studio/studio_probe.gd` - the set rendered (a look, never a gate).
