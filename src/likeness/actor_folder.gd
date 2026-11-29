@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ActorFolder
 
-## Actor - one actor of the [Actors] library, as it lies on disk (next/likeness.md, "The actor's folder"): `actor.json`
+## Actor - one actor of the [Actors] library, as it lies on disk (next/likeness.md): `actor.json`
 ## (name, sources, videos, which are ticked, the chosen set and each set's still) and a folder per thing a step covers -
 ## each video's (`videos/<vid>/`), the actor's own (the folder itself) and each set's (`sets/<set>/`). Every step is files
 ## ([constant ActorSteps.REGISTRY]'s `outputs`); beside them, `steps.json` records what each was made from.
@@ -11,7 +11,7 @@ class_name ActorFolder
 ## from it stale, a changed setting makes the steps that read it stale, and a video ticked or unticked makes the sets
 ## stale. A stale output is still used ([method state_of] says "stale", never "missing") until it is made again.
 ##
-## A voice alone (`kind` "voice", the Voice training card; next/likeness.md, "A voice alone"): a person whose voice is all
+## A voice alone (`kind` "voice", the Voice training card; next/likeness.md): a person whose voice is all
 ## that is learned of them - its steps the voice's alone ([method ActorSteps.voice_chain]), a link fetched as its sound
 ## ([method sound_only]), and a folder's sound files listed beside its videos. An actor is the rest (no `kind`).
 

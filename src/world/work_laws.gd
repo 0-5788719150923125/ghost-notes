@@ -1,7 +1,7 @@
 extends RefCounted
 class_name WorkLaws
 
-## WorkLaws - the laws an act's tracks follow, worked (next/formats_as_data.md, "One act engine"): each a closed form of time, so
+## WorkLaws - the laws an act's tracks follow, worked (next/formats_as_data.md): each a closed form of time, so
 ## the same moment gives the same value and a render, a scrub and a tool's picture agree. A law is a Dictionary already made safe by
 ## whoever wrote it down (the table's [Motions] rows and sanitizers today); here it is only evaluated - a channel's number ([method
 ## scalar]), a color ([method tint]), a point ([method point_at]) and a held hand's unsteadiness ([method jitter_of]) - with the

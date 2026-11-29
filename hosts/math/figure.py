@@ -48,7 +48,7 @@ A part the pen can point at: an `id` on any element (or on a group, for all of i
 it, and the record's `anchors` is {id: [x0, y0, x1, y1]}, the box of everything drawn under that name - the desk
 points the pen there when the lesson says so (DeskScript's `point`).
 
-The work shown is the work done (next/proof.md): a plot is computed here, from its expression, never drawn from
+The work shown is the work done (next/desk.md): a plot is computed here, from its expression, never drawn from
 points an agent guessed. The expression is arithmetic only (+ - * / ^, parentheses, x, pi, e and the usual
 functions), read by a parser that allows nothing else. Computed numbers come in only as a series a run kept, by
 name - a name no run kept is refused.

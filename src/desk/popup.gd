@@ -121,8 +121,8 @@ void fragment() {
 var look: Dictionary = {}
 var environment: Dictionary = Surroundings.sanitize({})
 var _light := DeskLight.new()
-var _desk_node: Node3D
 var _desk_key := ""
+var _desk_seed := 1
 ## The note's design ([PopupDesign]): `{spreads: [{back, pieces}]}`, by scene.
 var _design: Dictionary = {}
 
@@ -162,11 +162,6 @@ func _build_world() -> void:
 	_book.scale = Vector3.ONE * BOOK_M
 	_book.position = Vector3(0.0, LegalPad.DESK_Y + 0.075 * BOOK_M, 0.0)
 	_desk_plane.visible = false
-	_cam.near = 0.01
-	_cam.far = 30.0
-	_env.ambient_light_color = DeskFormat.AMBIENT
-	_env.ambient_light_energy = DeskFormat.AMBIENT_ENERGY
-	Graphics.dress(_env)
 	_lamp.spot_range = 4.0
 	_lamp.spot_angle = 42.0
 	_lamp.spot_angle_attenuation = 1.4
@@ -175,8 +170,6 @@ func _build_world() -> void:
 	_lamp.shadow_blur = ShadowFilter.blur(1.4)
 	_lamp.position = Vector3(-0.3, 0.55, 0.25)
 	_lamp.look_at_from_position(_lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
-	world_env = _env
-	world_root = _root3
 
 
 ## A pop-up not yet painted stands as a plain card with a pencil edge, so the spread shows where it goes.
@@ -553,44 +546,33 @@ func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
 		_dress_environment()
 		return
 	_desk_key = key
+	_desk_seed = seed
 	look = DeskLook.of(seed, picks)
-	if _desk_node != null:
-		_desk_node.queue_free()
-	var dressed := DeskLook.dress(look, seed, LegalPad.DESK_Y)
-	_desk_node = dressed["node"]
-	var lit := _clear_of_book(_desk_node, dressed["lit"])
-	_root3.add_child(_desk_node)
 	var lamp: Dictionary = look["lamp"]
 	_lamp.light_color = lamp["color"]
 	_lamp.position = lamp["at"]
 	_lamp.look_at_from_position(_lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
 	_fill.light_color = look["fill"]
-	_light.build(look, lit, seed)
-	_fill.visible = not _light.lights_room()
 	_shine_lamp()
 	_dress_environment()
+	# the top and what lies on it - nothing under the open book (its set's `clear`) - the desk's set ([SetPart], [DeskLook])
+	var sp := part(SetPart) as SetPart
+	if sp != null:
+		sp.generate({"look": look, "seed": seed, "face": LegalPad.DESK_Y})
+
+
+## The desk's set has stood ([SetPart]): the room's light and the candles that burn on it ([DeskLight]), each at its share, and what
+## casts a candle's shadow cut fine enough for its paraboloids ([ShadowCasters]).
+func set_stood(stood: Dictionary) -> void:
+	_light.build(look, (stood.get("generated", {}) as Dictionary).get("lit", []), _desk_seed)
+	_fill.visible = not _light.lights_room()
+	_shine_lamp()
 	ShadowCasters.cut_under(_root3)
 
 
 ## The lamp at its share of the desk's mood and of the Environment's tuning of it, and each kind of candle at its share.
 func _shine_lamp() -> void:
 	DeskFormat.shine_lamp(_lamp, _light, look, environment)
-
-
-## The things [param node] holds that would lie under the open book, gone; [param lit] less what burned among them.
-func _clear_of_book(node: Node3D, lit: Array) -> Array:
-	var half := Vector2(1.08 * BOOK_M + 0.04, 0.82 * BOOK_M + 0.04)
-	var gone: Array = []
-	for child in node.get_children():
-		if not (child is Node3D) or not child.has_meta("kind"):
-			continue
-		var p := (child as Node3D).position
-		if absf(p.x) < half.x and absf(p.z) < half.y:
-			gone.append(child)
-	for g in gone:
-		node.remove_child(g)
-		(g as Node).free()
-	return lit.filter(func(l: Dictionary) -> bool: return is_instance_valid(l.get("node")))
 
 
 ## What is round the book as [member environment] says, dressed by its definition's [EnvironmentPart] with what its desk's look hands

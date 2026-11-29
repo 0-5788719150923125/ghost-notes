@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A sound effect's PATCH made into sound, and what it sounds like as numbers (next/sound_effects.md).
+"""A sound effect's PATCH made into sound, and what it sounds like as numbers (next/music.md).
 
     sound.py <spec.json>
 

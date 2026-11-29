@@ -1,7 +1,7 @@
 extends RefCounted
 class_name SheetWriting
 
-## SheetWriting: words written on a sheet by the work ([constant Motions.LAWS] `write`) - a name on a slip, a label, a line on a page,
+## SheetWriting - words written on a sheet by the work ([constant Motions.LAWS] `write`) - a name on a slip, a label, a line on a page,
 ## written by an unseen pen as the act goes on. Nothing on a table carries words as it is set; the work writes them, when the script says
 ## so.
 ##
@@ -14,7 +14,7 @@ class_name SheetWriting
 ## (`shaders/sheet_writing.gdshader`). A flexible sheet uses its own top triangles for the ink too ([method conform]), so the ink follows
 ## the same surface through a bend.
 ##
-## A page, written a line at a time ([method page], next/proof.md): several writes on one sheet go one under another from its head, as
+## A page, written a line at a time ([method page], next/desk.md): several writes on one sheet go one under another from its head, as
 ## lines on a page do, all at one size - words in the sheet's hand, and what TeX lays out ([TableInk]: a formula, a drawing, words with
 ## math) in the Hershey hand - so a lesson's working fills a page as it is done. Write K of N puts its ink down while the sheet's
 ## `written` goes from K/N to (K+1)/N ([method TableWork._order_writing]), its picture's time packed into that share, and the shader's pen

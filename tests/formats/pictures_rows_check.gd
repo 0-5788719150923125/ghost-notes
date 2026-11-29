@@ -1,7 +1,6 @@
 extends SceneTree
 
-## pictures_rows_check - a chapter's pictures as rows of the note's Pipeline card ([IllustrationPanel.Section];
-## next/pipeline.md).
+## pictures_rows_check - a chapter's pictures as rows of the note's Pipeline card ([IllustrationPanel.Section]).
 ##
 ##   godot --headless --path . --script tests/formats/pictures_rows_check.gd
 ##

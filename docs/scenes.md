@@ -5,6 +5,51 @@
 
 Legend per entry: render kind, registered behaviors, lifecycle. `morph in/out` are the typed geometries a scene can continuously hand over across a cut; `layers` are the [Layer](layers.md) components it composes.
 
+## Adding a scene
+
+```gdscript
+extends GhostScene
+
+func build_params(rng: RandomNumberGenerator) -> Dictionary:
+    return {"count": rng.randi_range(6, 24), "hue": rng.randf()}
+
+func update(f: AudioFeatures, delta: float) -> void:
+    tick(f, delta)            # advance organic motion (speed-scaled by behavior)
+    drift_view(f)             # optional whole-scene camera drift (gated by behavior)
+    queue_redraw()
+
+func _draw() -> void:
+    begin_draw()              # push the view transform; draw around (0, 0) = center
+    for i in int(params.count):
+        var p := Vector2(0, -200 + i * 20)
+        p += Vector2(wobble("dot", i), 0) * 40   # per-element drift (fluid only)
+        draw_circle(p, 6, Color.from_hsv(params.hue, 0.7, 1.0))
+```
+
+Register it in `SceneRoster.SCENES` - `{"path": "res://src/scenes/my_scene.gd",
+"behavior": "fluid"}`, by path and never a preload - more than once with different behaviors to keep several looks. A oneshot
+sets `lifecycle = "oneshot"` in `build_params` and returns `true` from `finished()`. Weather and
+atmosphere are layers, composed the way forces are:
+
+```gdscript
+func build_params(rng):
+    framing = "field"
+    add_layer("bed", rng, {"hue": 0.6})      # a color wash behind everything
+    add_layer("snow", rng, {"count": 100})   # falling flakes over it
+    return {}
+
+func update(f, delta):
+    tick(f, delta); update_layers(f, delta); queue_redraw()
+
+func _draw():
+    begin_draw(); draw_layers()               # or draw_layers("back") ... geometry ... draw_layers("front")
+```
+
+Set `render_kind` in `build_params` so the scene is typed (`canvas` is the default). For real 3D,
+extend `Scene3D` instead: a `lens`, `add_body(...)` / `add_plane(...)` and a depth-sorted
+`render_world()`. The scene's own leading `##` doc comment is its entry in
+[scenes.md](scenes.md) - run `python docs.py`.
+
 ## Core catalog
 
 ### `bloom` (canvas, drift, static)

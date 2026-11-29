@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PipelineSection
 
-## PipelineSection - what one card hands a note's Pipeline card ([PipelineCard]; next/pipeline.md): its rows
+## PipelineSection - what one card hands a note's Pipeline card ([PipelineCard]): its rows
 ## ([PipelineRow]), what Generate asks of it, and whether it is busy.
 ##
 ## The one way in: a card answers `pipeline() -> PipelineSection` and the panel adds it ([method

@@ -3346,7 +3346,7 @@ func _pours_loose() -> bool:
 	return true
 
 
-## The world is the table's (next/framework_audit.md): every free part and every thing that may be moved is a body as built, whatever the
+## The world is the table's (next/table_work.md): every free part and every thing that may be moved is a body as built, whatever the
 ## acts are - dormant until a hand takes it up or what holds it moves, exactly the solid it was before it was a body - so a new act that
 ## moves something new is baked from where it begins, never from the show's start. The control: the first act moved bakes again from its own
 ## start.

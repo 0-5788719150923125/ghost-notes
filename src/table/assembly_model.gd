@@ -1,7 +1,7 @@
 extends RefCounted
 class_name AssemblyModel
 
-## AssemblyModel - the thing being built, designed before a piece is picked up (next/assembly.md "The model").
+## AssemblyModel - the thing being built, designed before a piece is picked up (next/assembly.md).
 ##
 ## What an agent writes is shapes, not pieces ([constant SHAPES]): a program of boxes, rounds, land from a formula, walls along a line, a
 ## roof, all painted into a grid of cells a stud across and a plate tall, in named sections, in the order they are built. Nothing it

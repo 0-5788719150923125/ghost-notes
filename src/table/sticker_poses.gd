@@ -1,7 +1,7 @@
 extends RefCounted
 class_name StickerPoses
 
-## StickerPoses - what a page of a sticker book ([StickerBook], next/sticker_book.md) can ask of the drawings laid on it: each
+## StickerPoses - what a page of a sticker book ([StickerBook], next/tabletop.md) can ask of the drawings laid on it: each
 ## character's POSES, every one painted from the character's model on a flat green ground and cut off it, and the EFFECTS a page
 ## marks its beat with. Generic as a body is: no pose or effect names a story, a game or a kind of show.
 ##

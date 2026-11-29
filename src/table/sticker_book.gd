@@ -1,7 +1,7 @@
 extends RefCounted
 class_name StickerBook
 
-## StickerBook - the night's book as a sticker book (next/sticker_book.md): each page a still ACTION SHOT - a painted SET, seen from
+## StickerBook - the night's book as a sticker book (next/tabletop.md): each page a still ACTION SHOT - a painted SET, seen from
 ## one of its ANGLES, with the cast's POSES and the story's THINGS laid on it ([StickerPoses]) - as a comic or a manga cuts from
 ## panel to panel. A page CUTS to the next: nobody slides, bounces or breathes, and a pose is simply the next drawing; only a page
 ## that asks for it (`glide`) has the camera move to it across the same backdrop. A page is pushed in slowly while it is up, and its

@@ -23,7 +23,7 @@ class_name LetterRows
 ## note's own desk. Changed while the letter plays, the desk is dressed again at once ([method _redress_live]); the hand waits for
 ## the next Play, since it changes how every word is written.
 ##
-## Generation is explicit, on the note's Pipeline card ([Section]; next/pipeline.md): Generate draws the sketches not drawn, then
+## Generation is explicit, on the note's Pipeline card ([Section]): Generate draws the sketches not drawn, then
 ## lays them out; a sketch's ⟳ draws it again. Nothing runs on open.
 
 ## Its format's key in [member Format.REGISTRY].

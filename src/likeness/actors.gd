@@ -2,7 +2,7 @@ extends RefCounted
 class_name Actors
 
 ## Actors - the library of actors a Likeness plays: each a folder, `user://actors/<id>/`, shared by every note that uses
-## it, as [Illustrations] and [Films] are (next/likeness.md, "The library").
+## it, as [Illustrations] and [Films] are (next/likeness.md).
 ##
 ## A voice alone is one too ([method ActorFolder.sound_only]): a person whose voice is all the Voice training card
 ## learns of them, listed apart from the actors ([method list]).

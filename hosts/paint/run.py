@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""THE PAINTER AT THE TABLE, AS A HOST (next/face_layers.md): an episode's picture, painted again in layers (`layer_K.png`), laid with
+"""THE PAINTER AT THE TABLE, AS A HOST (next/painted_surface.md): an episode's picture, painted again in layers (`layer_K.png`), laid with
 real marks - each layer's thin parts traced on its own picture, its broad parts by strokes found by gradient descent (optimize.py) - and
 written as the show plays it (export.py): each element's program and maps.
 

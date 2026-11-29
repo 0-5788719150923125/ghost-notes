@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ShadowField
 
-## A cheap CPU shadow map in light space for the canvas 3D scenes. Occluders (buildings, spires) are rasterized into a grid on
+## ShadowField - a cheap CPU shadow map in light space for the canvas 3D scenes. Occluders (buildings, spires) are rasterized into a grid on
 ## the plane perpendicular to the light; each cell keeps the occluder surface closest to the light. A surface point is in shadow
 ## if something is nearer the light at its cell, so a whole building casts a volumetric shadow onto the ground and other
 ## buildings.

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name GameDiorama
 
-## GameDiorama - the model landscape in the middle of a game's table (next/tabletop.md, "The diorama"): a board of the kind
+## GameDiorama - the model landscape in the middle of a game's table (next/tabletop.md): a board of the kind
 ## people build for wargames and model railways, its ground modeled from data - hills, hollows, rivers cut into it and poured
 ## with resin water, roads, woods of flocked trees - and on it the places of the adventure (a town, a castle, a mill), each
 ## a thing ([Props]) a model maker built or took from the Library. The figures walk on it ([TableGame]) and the cameras go

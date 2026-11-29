@@ -1,7 +1,7 @@
 extends RefCounted
 class_name HeadPlan
 
-## HeadPlan - a speaker's head performed over show time (next/head.md): where the mouth is round a microphone, how the head is turned,
+## HeadPlan - a speaker's head performed over show time (next/studio.md): where the mouth is round a microphone, how the head is turned,
 ## tipped and leaned, where the eyes are and which way they look. One plan moves a camera that is the head (the Studio's) and places
 ## the voice ([method lane_at]: its pan, its nearness and how muffled it is, turned away), so what is seen and what is heard agree.
 ##
@@ -441,7 +441,7 @@ static func lane_at(plan: Dictionary, t: float) -> Vector3:
 	return Vector3(pan, clampf(near, -1.0, 1.0), muffle)
 
 
-## [param phrase] performed alone, measured as its designer is told it ([HeadBank], next/head.md): over [param tries] performances, how
+## [param phrase] performed alone, measured as its designer is told it ([HeadBank], next/studio.md): over [param tries] performances, how
 ## many times the voice crosses from ear to ear, its pan's range, how near and how far it comes, how muffled it gets, how long it
 ## lasts, and how much two performances differ. `{crossings, pan_lo, pan_hi, nearest, farthest, muffled, seconds, differ}`.
 static func measure(phrase: Dictionary, tries := 3) -> Dictionary:

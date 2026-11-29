@@ -143,6 +143,21 @@ func wait_for(_who: String, _on: bool) -> void:
 	pass
 
 
+## Whether this process's pictures wait for what is built for them, never drawn ahead of it: a render (an export's Movie Maker, its
+## `--export`) or a test - read off the command line as [method Settings.is_probe_launch] reads it, since a gate run with `--script`
+## compiles this before the autoloads are up. Where it is true a part builds what it draws on the caller's thread, at once.
+static func render_waits() -> bool:
+	if not Engine.get_write_movie_path().is_empty() or OS.get_cmdline_user_args().has("--export"):
+		return true
+	var args := OS.get_cmdline_args()
+	for i in args.size():
+		if args[i].begins_with("res://tests/") and args[i].ends_with(".tscn"):
+			return true
+		if args[i] == "--script" and i + 1 < args.size() and args[i + 1].trim_prefix("res://").begins_with("tests/"):
+			return true
+	return false
+
+
 ## Whether the show is paused by whoever watches it (not waiting, [method wait_for], and not stopped): a part that
 ## makes what it draws ahead of time (a table's physics) makes more of it while nobody is watching. A feed with no
 ## clock to pause never is.

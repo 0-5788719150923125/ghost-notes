@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Props
 
-## Props: things built from a description. A thing is a few parts, each one shape with real sizes and one material whose surface is
+## Props - things built from a description. A thing is a few parts, each one shape with real sizes and one material whose surface is
 ## procedural (with an ornament worked into it if it has one), or a group of parts, placed and repeated as one (a candelabra's arm, cup and
 ## taper, copied round). An agent writes the description - centimeters, the thing's base on y = 0, its front toward +z - and
 ## [method sanitize] makes whatever it wrote buildable; [method build] makes the meshes, in meters.
@@ -322,7 +322,7 @@ const FACE_OUTLINES := ["rect", "round", "rounded"]
 const GLASS := {"curve": Vector2(0.0, 0.3), "lines": Vector2(0.0, 1.0), "line_count": Vector2(60.0, 600.0), "bloom": Vector2(0.0, 2.0),
 	"mono": Vector2(0.0, 1.0), "snow": Vector2(0.0, 1.0), "brightness": Vector2(0.2, 3.0)}
 ## A part's fur (`fur`, [method _sanitize_fur]): strands rooted over its mesh ([FurStrands], drawn by [constant FUR_SHADER];
-## next/studio.md "Fur (props)") - its `length` (cm, scaled with the thing), `density` (strands a centimeter across, at most
+## next/studio.md) - its `length` (cm, scaled with the thing), `density` (strands a centimeter across, at most
 ## [constant FurStrands.MOST] strands a part, apart from the thing's triangles), `curl` and `droop` (0-1), its `color` at the root
 ## and its `tip`. A furred part is pressed through its rig ([method PropRig.touch]).
 const FUR := {"length": Vector2(0.2, 6.0), "density": Vector2(2.0, 40.0), "curl": Vector2(0.0, 1.0), "droop": Vector2(0.0, 1.0)}

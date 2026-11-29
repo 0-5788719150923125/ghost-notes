@@ -2,7 +2,7 @@ extends RefCounted
 class_name PropMakes
 
 ## PropMakes - the parts a scene gives a prop to play (a role: the desk's mug, its terminal, a phone), and the make chosen to play
-## one, built (next/working_props.md). What a role does is the scene's - a mug is lifted to the mouth, a terminal shows its program on
+## one, built (next/library.md). What a role does is the scene's - a mug is lifted to the mouth, a terminal shows its program on
 ## its screen - and any make of it is built in the role's frame so that holds: its foot on y = 0, centered, its front toward +z, its
 ## height within the role's ([method made]). A scene works a make through its rig ([PropRig]: its faces, lights and named parts),
 ## never by its shapes.

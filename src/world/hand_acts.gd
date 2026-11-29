@@ -1,7 +1,7 @@
 extends RefCounted
 class_name HandActs
 
-## HandActs - what hands nobody sees do to the things of a format's world (next/studio.md, "Acts"; next/formats_as_data.md): the words
+## HandActs - what hands nobody sees do to the things of a format's world (next/studio.md; next/formats_as_data.md): the words
 ## an act's mark may use, as rows, and each act made into its motion. WHAT THE HANDS WORK IS THE SET'S, never this engine's: the things,
 ## which of them each verb takes and the tools a hand brings are its definition's [HandsPart], handed in with the set's `geo` (its
 ## `hands`), and an act on a thing goes by that thing's KIND - a `ball`, a `body` or a `pair` - never by its name. An act is a pure function of its own time ([method make]): where each thing it moves is

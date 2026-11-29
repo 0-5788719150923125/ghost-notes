@@ -4,7 +4,7 @@ class_name SolverTools
 ## SolverTools - work a computer checks, for any show whose plan has a problem in it ([method TableEpisode.wants_solve]): the
 ## solver keeps a lab notebook, checks a Lean file with Lean, runs code, and submits what it finished. Served as tools
 ## ([AgentTools]) like the set dresser's, so any writer that takes tools works with them; every call is kept in the job's
-## `tools.jsonl` (next/proof.md). Nothing here names a kind of show: a lesson's theorem, a puzzle's answer, an alchemist's yield are
+## `tools.jsonl` (next/desk.md). Nothing here names a kind of show: a lesson's theorem, a puzzle's answer, an alchemist's yield are
 ## each a problem the plan fixes, and the brief says whether its episodes have one.
 ##
 ## The work shown is the work done: what the solver writes, checks and runs here is the trace the puppeteer writes on a page and

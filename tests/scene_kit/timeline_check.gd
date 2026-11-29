@@ -1,6 +1,6 @@
 extends SceneTree
 
-## timeline_check - one document for what a show does when ([Timeline]; next/editing.md, "The Timeline").
+## timeline_check - one document for what a show does when ([Timeline]; next/editing.md).
 ##
 ##   godot --headless --path . --script res://tests/scene_kit/timeline_check.gd
 ##

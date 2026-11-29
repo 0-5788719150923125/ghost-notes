@@ -1,7 +1,7 @@
 extends PropSection
 class_name DispatchProps
 
-## DispatchProps - the Dispatch desk's things as props ([DispatchSet], next/working_props.md): on a note's Props card, an entry for
+## DispatchProps - the Dispatch desk's things as props ([DispatchSet], next/library.md): on a note's Props card, an entry for
 ## every thing the desk works - the terminal, the phones, the radar, the mug... - each a role any make can play ([PropMakes]):
 ## Choose… opens the Dex on its makes ([MakeShelf]), Desk's own puts the desk's back, Keep puts the one on the desk in the library,
 ## and its picture opens it in 3D, where it is refined into versions the desk follows ([method refined]). A spare thing's × takes it

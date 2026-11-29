@@ -630,7 +630,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	_sync_pictures()
 	var spec := JSON.stringify(raw, "\t")
 		# the table already standing, other acts: bound to them again, nothing built again - its bake kept as far as the acts agree
-		# ([method TableFormat.rework]; next/framework_audit.md)
+		# ([method TableFormat.rework]; next/table_work.md)
 	if acts != null and spec == _stood and _format != null and is_instance_valid(_format) and _format._work != null \
 			and _format._work.physics != null:
 		var e := Files.write_text(_dir.path_join("acts.json"), JSON.stringify(acts, "\t"))
@@ -694,7 +694,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		m._textures = (_format._textures as Dictionary).duplicate()
 		m._mtimes = (_format._mtimes as Dictionary).duplicate()
 	m.aside = true
-	# ...photographed in the frame it is dressed for, whatever frame the show is in (a portrait one: next/portrait.md)
+	# ...photographed in the frame it is dressed for, whatever frame the show is in (a portrait one: next/cards.md)
 	m.previewed = true
 	# its acts are still being written: nothing out of the shot is hidden ([method TableFormat.hide_idle])
 	m.hides_idle = false

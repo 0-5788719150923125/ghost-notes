@@ -1,10 +1,10 @@
 # THE SOLVER - what it is told (TablePrompts.solver fills it in; src/data/rules.gd says how a rules file reads). Where the
 # producer's plan fixes a problem (`problem`, SolverTools.land_problem), the solver works it with ghost's tools (SolverTools:
 # notebook, lean, run, submit) before the table is set, and leaves a lab notebook the puppeteer writes the work from and the
-# reader talks it through from. Proof's solver until 2026-11-11, when Proof became a table show (next/proof.md): nothing here
+# reader talks it through from. Proof's solver until 2026-11-11, when Proof became a table show (next/desk.md): nothing here
 # names a kind of show - the brief, in the system prompt, says what the episode is.
 #
-# NEVER ASK FOR ITS REASONING (measured 2026-10-15, next/proof.md step 0c): a prompt asking it to log "what you changed and
+# NEVER ASK FOR ITS REASONING (measured 2026-10-15, next/desk.md step 0c): a prompt asking it to log "what you changed and
 # why" had its last message stopped by a safeguard (`reasoning_extraction`). It is asked for WORK WRITTEN FOR A STUDENT -
 # attempts, what each gave, explanations - and every step of its work is a file, so a stopped reply loses nothing. THE
 # SAFEGUARD AGAIN (2026-10-15): with "your work is recorded" in its system prompt, a run was stopped after its first tool call:

@@ -160,7 +160,7 @@ func _camera(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> voi
 	_check(tg.shot_at(stop + 0.7, base).origin.distance_to(rest) > 0.3, "control: the camera as it stood goes only part of the way")
 
 
-## A portrait frame (TikTok, next/portrait.md): the lens is the frame's short side, so it sees the landscape view turned on end; each
+## A portrait frame (TikTok, next/cards.md): the lens is the frame's short side, so it sees the landscape view turned on end; each
 ## shot keeps a landscape frame's top edge and grows downward; a page covers the tall frame; a picture held up fits its width. The
 ## control: the same table in landscape, as it always was.
 func _portrait(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> void:

@@ -1,8 +1,8 @@
 extends RefCounted
 class_name ShapeField
 
-## ShapeField: a solid's signed distance, in its own space (meters): negative inside it, positive outside, and the way out
-## (next/table_physics.md, "Grains and loose things"). What every grain and loose thing on the table ([Particles]) is kept out of, made
+## ShapeField - a solid's signed distance, in its own space (meters): negative inside it, positive outside, and the way out
+## (next/table_physics.md). What every grain and loose thing on the table ([Particles]) is kept out of, made
 ## from the part as [Props] built it - never from its triangles, which are too slow to measure in GDScript:
 ##
 ##   - a lathe, exactly: a 2D field by radius and height of its profile as it was turned ([method Props.lathe_profile]), its lobes and flat

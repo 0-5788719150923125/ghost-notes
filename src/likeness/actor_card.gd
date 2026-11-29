@@ -2,7 +2,7 @@ extends VBoxContainer
 class_name ActorCard
 
 ## ActorCard - the Actor component's card: makes and manages an actor of the [Actors] library
-## (next/likeness.md, "The Actor card") and puts them on the stage: a note with an Actor is read by them, in their own room.
+## (next/likeness.md) and puts them on the stage: a note with an Actor is read by them, in their own room.
 ##
 ## Top to bottom: the actor (picked from the library, or a new one) and their name; their sources (a folder read
 ## where it is, a link - a video, a playlist, a channel - listed and fetched one video at a time, or a link for
@@ -15,7 +15,7 @@ class_name ActorCard
 ## document a render draws from carries the actor's folder, set, still and the seed of their performance, which is the
 ## note's own, [method performance]) and what is read ([ActorCard.Walk]: the note's words, no title announced).
 ##
-## Their steps are on the note's Pipeline card ([ActorPipeline]; next/pipeline.md), with Generate and Stop: ✓ made, ⚠
+## Their steps are on the note's Pipeline card ([ActorPipeline]), with Generate and Stop: ✓ made, ⚠
 ## stale, its share while it runs, ▶ to make it and what it needs, ⟳ to make it again.
 ##
 ## Nothing here waits on the disk: the steps' states are worked out on a worker, on a folder of its own

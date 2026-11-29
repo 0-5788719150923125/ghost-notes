@@ -1,7 +1,7 @@
 extends SoundBed
 class_name Soundscape
 
-## Soundscape: what a place sounds like behind the reader - the wind, the sea, rain, a fire, a stream, the insects of a summer night. The
+## Soundscape - what a place sounds like behind the reader - the wind, the sea, rain, a fire, a stream, the insects of a summer night. The
 ## set dresser writes it as the table's `sound`, beside its `light` ([method describe], [method sanitize]); the reading mixes it under the
 ## voice, live and in the exported take alike ([ReadingPanel], the Environment dial).
 ##

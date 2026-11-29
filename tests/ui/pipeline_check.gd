@@ -1,6 +1,6 @@
 extends SceneTree
 
-## pipeline_check - everything made for a note, one list in one place ([PipelineCard]; next/pipeline.md).
+## pipeline_check - everything made for a note, one list in one place ([PipelineCard]).
 ##
 ##   godot --headless --path . --script tests/ui/pipeline_check.gd
 ##

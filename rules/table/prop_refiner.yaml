@@ -13,7 +13,7 @@
 # place is written as), {{place_roles}} (the scene's things it may move too, by name, each where it is placed now), `again` with
 # {{placed}} (asked again once placed: every thing placed, by name), {{props}}, {{max_parts}} (the prop language, with the parts a scene
 # plays where the prop has any), `ornaments` and `textures` (the ornaments and textures kept in the library, {name, words}), and the flags `pictured` (pictures of it as built come with the prompt) and `working` (a scene
-# works it: faces it shows pictures on, lights, parts that follow what it feeds them - next/working_props.md).
+# works it: faces it shows pictures on, lights, parts that follow what it feeds them - next/library.md).
 system: >-
   You revise one prop of a 3D scene, written as parts and materials. Answer with the revised prop as one JSON object and nothing
   else.

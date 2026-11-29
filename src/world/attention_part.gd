@@ -1,0 +1,189 @@
+extends FormatPart
+class_name AttentionPart
+
+## AttentionPart - the world's eye turned to what the show attends to (next/formats_as_data.md), a part any format with a world and a
+## set names: the format hands it its looks ([method look_at]: each `{t0, t1, spot: {aim, eye, fov}, kind, hold, linger, sticky,
+## leaves, seen}` - when it turns to what, worked out from its acts) and the whole view it rests on, and each frame the world's eye
+## ([member Format.world_camera]) is put where the look holding it at the format's words' clock says ([method at]), its aim wandering
+## as a hand's does by the Camera card's `camera` (its Sway, [method Cameras.sway_at]), moved by the one follow every flown camera has
+## ([CameraFollow]: the Camera card's over the format's own). A format snaps it where its show jumps ([method snap]).
+##
+## WHAT IS TURNED TO IS SEEN ([method settle]): a look the next cuts sooner than `glance_least` is not taken (the eye would only swerve
+## toward it), nor one between two looks at one thing sooner than `look_least` - unless it outlasts what begins over it, is `sticky`,
+## or its kind is one turned to to read (`read`); every look is held at least `look_least` from its start and on to its own `hold`,
+## never past what begins next; a `sticky` look until the next; the eye never leaves a thing for less than `away_least` (it stays on
+## what it was on rather than ease to the whole view and straight back), and two looks at one thing within `same_bridge` are one; a
+## look that `leaves` nothing behind goes on only to what begins within `leave_bridge`. After a look ends it lingers its own `linger`
+## (`home_after` where it says none), then the eye rests on the whole view.
+##
+## Gate: tests/dispatch/dispatch_check.gd (the Dispatch desk's chair).
+
+const FIELDS := {
+	"camera": {"label": "Camera", "type": "text", "default": "",
+		"blurb": "The Camera card's camera it is, by its key ([Cameras]): its aim wanders by that camera's Sway (none: it holds still)."},
+	"home_after": {"label": "Home after", "type": "num", "default": 9.0,
+		"blurb": "How long after the last look ends the eye waits before easing back to the whole view (seconds), where a look says no `linger`."},
+	"look_least": {"label": "Least look", "type": "num", "default": 10.0,
+		"blurb": "How long every look holds from its start unless something else begins first (seconds): long enough to settle."},
+	"away_least": {"label": "Least away", "type": "num", "default": 12.0,
+		"blurb": "The eye never leaves a thing for the whole view for less than this before it turns again (seconds)."},
+	"glance_least": {"label": "Least glance", "type": "num", "default": 3.0,
+		"blurb": "A look cut by the next sooner than this is not taken (seconds): the eye would only swerve toward it."},
+	"same_bridge": {"label": "Same look", "type": "num", "default": 45.0,
+		"blurb": "Two looks at one thing this close are one (seconds): the eye holds between them rather than ease away and straight back."},
+	"leave_bridge": {"label": "Leaving", "type": "num", "default": 1.0,
+		"blurb": "A look that leaves nothing behind goes straight on only to what begins within this long after it (seconds)."},
+	"read": {"label": "Read", "type": "list", "default": [],
+		"blurb": "The kinds of look the eye turns to to read (words on a screen, a message): always taken."},
+}
+
+## The looks as settled ([method settle]), in order, and the whole view the eye rests on; none until the format hands them.
+var looks: Array = []
+var home: Dictionary = {}
+var _follow := CameraFollow.new([1.0, 1.0, 1.0], 0, 0.1)   # where it looks, where it stands, its lens
+var _snap := true
+var _subs: Object = null
+
+
+## The looks the eye turns to ([param settled], as [method settle] gave them) and the whole view it rests on ([param whole]).
+func look_at(settled: Array, whole: Dictionary) -> void:
+	looks = settled
+	home = whole
+
+
+## The eye put where it is wanted at once, next frame, never eased there (the show jumped, or came up out of the black).
+func snap() -> void:
+	_snap = true
+
+
+## Its follow ([CameraFollow]) as the Camera card and the format say now: how long a turn takes ([method CameraFollow.arrival]).
+func follow() -> CameraFollow:
+	_follow.configure(format.camera_follow())
+	return _follow
+
+
+func bind_captions(subs) -> bool:
+	_subs = subs
+	return false
+
+
+func release() -> void:
+	_subs = null
+
+
+func advance(_features, delta: float, _bookend: float) -> void:
+	if home.is_empty() or format.world_camera == null:
+		return
+	var t := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") else maxf(format.feed.show_time(), 0.0)
+	tick(delta, t)
+
+
+## The world's eye eased [param delta] seconds toward the look holding it at [param t] (the format's words' clock), swayed.
+func tick(delta: float, t: float) -> void:
+	var cam := format.world_camera
+	if cam == null or home.is_empty():
+		return
+	var want := at(t)
+	var aim: Vector3 = want["aim"]
+	var eye: Vector3 = want["eye"]
+	var fov := float(want["fov"])
+	var key := String(setting("camera"))
+	if not key.is_empty():
+		aim += Cameras.sway_at(t, Cameras.entry_of(Cameras.sanitize(format.feed.cameras if format.feed != null else [], true, format.key), key))
+	follow()
+	if _snap:
+		_follow.snap([aim, eye, fov])
+		_snap = false
+	else:
+		_follow.step([aim, eye, fov], delta, _follow.value(1))
+	cam.fov = float(_follow.value(2))
+	cam.look_at_from_position(_follow.value(1), _follow.value(0), Vector3.UP)
+
+
+## What the eye looks at, at [param t]: the latest look begun that still holds it; with none, the one it looked at last, for its
+## `linger` (`home_after` where it says none); then the whole view.
+func at(t: float) -> Dictionary:
+	var best := {}
+	var last_end := -INF
+	var last := {}
+	var linger := float(setting("home_after"))
+	for e in looks:
+		var d: Dictionary = e
+		if float(d["t0"]) > t:
+			break
+		if t < float(d["t1"]):
+			best = d["spot"]
+		elif float(d["t1"]) > last_end:
+			last_end = float(d["t1"])
+			last = d["spot"]
+			linger = float(d.get("linger", setting("home_after")))
+	if not best.is_empty():
+		return best
+	if not last.is_empty() and t - last_end < linger:
+		return last
+	return home
+
+
+## [param attn]'s looks settled so what is turned to is seen (above), in order, the whole view [param whole] (where none is given,
+## [member home]) what the eye eases to between them.
+func settle(attn: Array, whole := {}) -> Array:
+	var rest: Dictionary = whole if not whole.is_empty() else home
+	var look_least := float(setting("look_least"))
+	var away := float(setting("away_least"))
+	var home_after := float(setting("home_after"))
+	attn.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
+	var out := _taken(attn)
+	for k in out.size():
+		var w: Dictionary = out[k]
+		var next0 := float((out[k + 1] as Dictionary)["t0"]) if k + 1 < out.size() else INF
+		if bool(w.get("sticky", false)):
+			w["t1"] = next0
+		if not bool(w.get("leaves", false)):
+			w["t1"] = maxf(float(w["t1"]), minf(maxf(float(w["t0"]) + look_least, float(w.get("hold", 0.0))), next0))
+	for k in range(out.size() - 1):
+		var w: Dictionary = out[k]
+		var nxt: Dictionary = out[k + 1]
+		# a look that leaves nothing behind goes straight on only to what begins at once
+		if bool(w.get("leaves", false)):
+			if float(nxt["t0"]) - float(w["t1"]) <= float(setting("leave_bridge")):
+				w["t1"] = maxf(float(w["t1"]), float(nxt["t0"]))
+			continue
+		var near := float(nxt["t0"]) < float(w["t1"]) + float(w.get("linger", home_after)) + away
+		# the same thing again before long is one look: held between them
+		var again: bool = nxt["spot"] == w["spot"] and float(nxt["t0"]) - float(w["t1"]) <= float(setting("same_bridge"))
+		if (nxt["spot"] != rest and near) or again:
+			w["t1"] = maxf(float(w["t1"]), float(nxt["t0"]))
+	return out
+
+
+## The looks of [param attn] (in order) the eye takes: none it would only swerve toward ([constant FIELDS] `glance_least`) or turn
+## away to and straight back from (`look_least` between two looks at one thing), unless it outlasts what begins over it (the eye comes
+## back to it), is `sticky`, or is read (`read`).
+func _taken(attn: Array) -> Array:
+	var read: Array = setting("read") if setting("read") is Array else []
+	var glance := float(setting("glance_least"))
+	var look_least := float(setting("look_least"))
+	var home_after := float(setting("home_after"))
+	var out: Array = []
+	for k in attn.size():
+		var w: Dictionary = attn[k]
+		if bool(w.get("sticky", false)) or read.has(String(w.get("kind", ""))) or k + 1 >= attn.size():
+			out.append(w)
+			continue
+		var nxt: Dictionary = attn[k + 1]
+		var cover := float(nxt["t1"])
+		for j in range(k + 2, attn.size()):
+			if float((attn[j] as Dictionary)["t0"]) > cover or cover >= float(w["t1"]):
+				break
+			cover = maxf(cover, float((attn[j] as Dictionary)["t1"]))
+		var outlasts := float(w["t1"]) > cover + 0.5
+		# (a look that begins in the black is seen from when the picture comes up: the eye's way there is unseen)
+		var cut := float(nxt.get("seen", nxt["t0"])) - float(w["t0"]) < glance
+		var was: Dictionary = out.back() if not out.is_empty() else {}
+		var between: bool = not was.is_empty() and nxt["spot"] == was["spot"] and w["spot"] != was["spot"] \
+			and float(nxt["t0"]) - float(w["t0"]) < look_least \
+			and float(was["t1"]) + float(was.get("linger", home_after)) >= float(w["t0"])
+		if (cut or between) and not outlasts:
+			continue
+		out.append(w)
+	return out

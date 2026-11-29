@@ -8,7 +8,7 @@ class_name EnvironmentSection
 ## its shelves: every light preset, light shafts and their looks, what drifts and what is heard, built in, and what was kept. With no
 ## card (the Dex opened on its own) it is those shelves alone.
 ##
-## A HEARD ELEMENT IS REFINED (next/environment.md, "Refining a sound"): Refine… opens a conversation with a designer who hears it and
+## A HEARD ELEMENT IS REFINED (next/environment.md): Refine… opens a conversation with a designer who hears it and
 ## changes it ([EnvironmentSoundDesign], [TextRefine]), each change a version ([ElementVersions]) - and once it has versions, its
 ## Version picker makes any of them the element again. Both are kept in a folder of the element's own under the section's home
 ## ([method home]), named by its kind and its count among its kind ([method sound_key]), so a sound keeps its history however the

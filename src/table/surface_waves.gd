@@ -1,7 +1,7 @@
 extends RefCounted
 class_name SurfaceWaves
 
-## SurfaceWaves: a liquid's surface, moved (next/table_physics.md, "Liquids"). Its heights over an even grid across its vessel's inside,
+## SurfaceWaves - a liquid's surface, moved (next/table_physics.md). Its heights over an even grid across its vessel's inside,
 ## stepped as a damped wave equation by [TablePhysics] on the bake's thread:
 ##
 ##   - its ripples run at [constant SPEED], water's slowest (at a 1.7 cm wavelength, where its surface tension and its weight pull alike:

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name StickerLibrary
 
-## StickerLibrary - what a sticker book draws ([StickerBook], next/sticker_book.md), kept in the library ([Library]) to be drawn the
+## StickerLibrary - what a sticker book draws ([StickerBook], next/tabletop.md), kept in the library ([Library]) to be drawn the
 ## same on any later night: a CHARACTER (or a thing, a character of one drawing) on the `cast` shelf, a folder by its name holding its
 ## model (`model.png`, cut; `model_painted.png`, as painted on its ground, what its poses are painted beside), every pose kept with it
 ## (`<pose>.png`) and `about.json` ({name, looks, height, thing}); a SET on the `sets` shelf the cartoon's sets hang on

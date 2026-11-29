@@ -2,7 +2,7 @@ extends ShelfSection
 class_name OrnamentShelf
 
 ## OrnamentShelf - the ornaments and textures kept in the library on the Dex's shelves ([DexWindow], [OrnamentLibrary];
-## next/surfaces.md), under Surfaces. A tile on each shelf makes a new one: Make… opens its Refine… window ([OrnamentDesign]), where
+## next/library.md), under Surfaces. A tile on each shelf makes a new one: Make… opens its Refine… window ([OrnamentDesign]), where
 ## the author says what it is and a designer writes it, renders it and shows it. Each kept one shows its swatch ([method
 ## OrnamentLibrary.swatch]), its words and which version is used; Refine… asks for a change, ‹ and › step through its versions (the one
 ## shown is what every prop wearing it draws), its name is changed in place, Remove takes it to the trash. A prop wears an ornament

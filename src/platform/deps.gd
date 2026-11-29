@@ -341,7 +341,7 @@ const MANAGED := [
 		"imports": "numpy, scipy, PIL, torch",
 		"size": "~3 GB",
 		"used_for": "numpy, SciPy, Pillow and PyTorch, for the painter at the table (hosts/paint/run.py, "
-			+ "next/face_layers.md): a show's picture painted again in layers, each laid with real "
+			+ "next/painted_surface.md): a show's picture painted again in layers, each laid with real "
 			+ "marks found by gradient descent - on the GPU where there is one. Built the first time a "
 			+ "table show paints its layers.",
 	},

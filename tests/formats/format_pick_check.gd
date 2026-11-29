@@ -169,7 +169,7 @@ func _run() -> void:
 		print("vpick: at the desk, its own rows keep its things in the block (its light is the Environment's: a mood there is dropped); at the table none; a pick opens the note again")
 	at_desk.free()
 	at_its_table.free()
-	# A table show in portrait (TikTok, next/portrait.md): its table takes the frame, its block keeps it and gives it back; a landscape
+	# A table show in portrait (TikTok, next/cards.md): its table takes the frame, its block keeps it and gives it back; a landscape
 	# one writes none, so every other table show's block stays as it was. The control: the desk has no portrait frame.
 	var frame_was := Director.frame
 	var tall := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": {"use": "table"}}})

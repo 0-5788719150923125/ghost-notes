@@ -1,8 +1,7 @@
 extends RefCounted
 class_name PipelineRow
 
-## PipelineRow - one thing made for a note, as one line of its Pipeline card ([PipelineSection], [PipelineCard];
-## next/pipeline.md): its name, where it stands, what it says, and what its ⟳ does.
+## PipelineRow - one thing made for a note, as one line of its Pipeline card ([PipelineSection], [PipelineCard]): its name, where it stands, what it says, and what its ⟳ does.
 ##
 ## One row, one action: a thing with two ways to be made again is two rows, so there is no menu to fill in.
 ##

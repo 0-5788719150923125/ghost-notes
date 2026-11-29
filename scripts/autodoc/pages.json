@@ -1,0 +1,105 @@
+[
+	{
+		"page": "design",
+		"title": "Design: the rules Ghost Notes is built by",
+		"line": "the rules Ghost Notes is built by, each with why, the parts that own it and what holds it - a docs.py check or a gate (`scripts/check.sh`); one nothing holds yet says so.",
+		"sections": [
+			{"source": "design"}
+		]
+	},
+	{
+		"page": "filters",
+		"title": "Filters: the look over the whole picture",
+		"line": "the post-process over the whole picture.",
+		"counts": [["Filters.REGISTRY", "filters"]],
+		"sections": [
+			{"doc": "Filters"},
+			{"rows": "Filters.REGISTRY", "columns": [["Filter", "@key", "label"], ["Uniform", "uniform"], ["Default", "default"], ["What it does", "blurb"]]}
+		]
+	},
+	{
+		"page": "script",
+		"title": "Writing a script",
+		"line": "every mark a script may carry - the script editor's palette.",
+		"counts": [["ScriptMarks.REGISTRY", "marks"]],
+		"sections": [
+			{"doc": "ScriptMarks"},
+			{"rows": "ScriptMarks.REGISTRY", "group": "group", "groups": "ScriptMarks.GROUPS", "columns": [["Mark", "label"], ["Example", "`before+fill+after`"], ["Where", "modes"], ["What it does", "blurb"], ["In a brief", "blurbs"]]}
+		]
+	},
+	{
+		"page": "delivery",
+		"title": "Delivery: how the words are said",
+		"line": "how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.",
+		"counts": [["DeliveryBank.BANK", "deliveries"], ["DeliveryBank.ACTS", "acts"]],
+		"sections": [
+			{"doc": "DeliveryBank"},
+			{"title": "Axes", "rows": "DeliveryBank.AXES", "columns": [["Axis", "@key"], ["Unit", "unit"], ["Least", "lo"], ["Most", "hi"], ["What it moves", "blurb"]]},
+			{"title": "Degrees", "rows": "DeliveryBank.DEGREES", "columns": [["Word", "@key"], ["Times", "value"]]},
+			{"title": "Shapes", "rows": "DeliveryBank.SHAPES", "columns": [["Shape", "@key"], ["What it does", "blurb"], ["Also", "aka"]]},
+			{"title": "Acts on a word", "rows": "DeliveryBank.ACTS", "columns": [["Act", "@key"], ["What it does", "blurb"], ["Every word", "every"], ["Also", "aka"]]},
+			{"title": "The deliveries", "rows": "DeliveryBank.BANK", "group": "family", "groups": "DeliveryBank.FAMILIES", "columns": [["Delivery", "@key"], ["Terms", "`terms`"], ["What it is", "blurb"], ["Also", "aka"]]}
+		]
+	},
+	{
+		"page": "layers",
+		"title": "Layers: the visual-component registry",
+		"line": "the visual components scenes compose - weather, skies, atmosphere.",
+		"counts": [["Layer.REGISTRY", "layers"]],
+		"sections": [
+			{"doc": "Layer"},
+			{"entries": "Layer.REGISTRY"}
+		]
+	},
+	{
+		"page": "forces",
+		"title": "Forces: the physics-primitive registry",
+		"line": "the physics primitives particles compose.",
+		"counts": [["Primitives.REGISTRY", "forces"]],
+		"sections": [
+			{"doc": "Primitives"},
+			{"entries": "Primitives.REGISTRY"}
+		]
+	},
+	{
+		"page": "table",
+		"title": "Table: a show's data as rows",
+		"line": "a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.",
+		"counts": [["Motions.LAWS", "laws"]],
+		"sections": [
+			{"doc": "TableRows"},
+			{"title": "An act", "rows": "TableRows.ACT", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"title": "A thing on the table", "rows": "TableRows.THING", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"title": "A part of a thing", "rows": "TableRows.PART", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"title": "The laws", "doc": "Motions"},
+			{"entries": "Motions.LAWS"}
+		]
+	},
+	{
+		"page": "props",
+		"title": "Props and the library",
+		"line": "the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.",
+		"counts": [["Props.SHAPES", "shapes"], ["Props.MATERIALS", "materials"], ["PropMakes.ROLES", "roles"]],
+		"sections": [
+			{"title": "The library", "doc": "Library"},
+			{"title": "Props kept", "doc": "ThingLibrary"},
+			{"title": "Voices kept", "doc": "VoiceLibrary"},
+			{"title": "The Dex", "doc": "DexWindow"},
+			{"doc": "ShelfSection"},
+			{"title": "Its shelves", "source": "shelves"},
+			{"title": "The Props card", "doc": "PropsCard"},
+			{"title": "The 3D view", "doc": "PropViewer"},
+			{"title": "Roles", "doc": "PropMakes"},
+			{"rows": "PropMakes.ROLES", "columns": [["Role", "@key", "label"], ["What it does", "blurb"], ["Its own", "own"], ["Faces", "faces"], ["Feeds", "feeds"], ["Height (cm)", "tall"]]},
+			{"title": "Refining a prop", "doc": "LibraryVersions"},
+			{"title": "The table itself", "doc": "TableProp"},
+			{"title": "Refining the table", "doc": "TableRefine"},
+			{"title": "What a prop is made of", "doc": "Props"},
+			{"title": "Shapes", "rows": "Props.SHAPES", "columns": [["Shape", "@key"], ["What it is", "value"]]},
+			{"title": "Materials", "rows": "Props.MATERIALS", "columns": [["Material", "@key"], ["What it is", "about"]]},
+			{"title": "Ornaments", "rows": "Props.ORNAMENTS", "columns": [["Ornament", "@key"], ["What it is", "about"]]},
+			{"title": "Plays of light", "rows": "Props.PLAYS", "columns": [["Play", "@key"], ["What it is", "about"]]},
+			{"title": "Textures", "rows": "Props.TEXTURES", "columns": [["Texture", "@key"], ["What it is", "about"], ["Features (cm)", "size"]]}
+		]
+	}
+]

@@ -1347,7 +1347,7 @@ func _from_picture() -> void:
 			mat.set_shader_parameter("lods", Vector2(0.0, minf(lods.y, PICTURE_BLEND_LOD)))
 
 
-## An element the painter at the table laid (next/face_layers.md; hosts/paint/export.py): its program - the hand's keys and
+## An element the painter at the table laid (next/painted_surface.md; hosts/paint/export.py): its program - the hand's keys and
 ## strokes, on the show's own pace - and its maps - what each point holds after each of its marks and when, what it comes
 ## to, its own colors - read from `paint/elements.json` as the host wrote them, and played as they are. Every element the
 ## painter laid is played from its program and maps - whatever act it falls in, its manner, or whether the surface has a

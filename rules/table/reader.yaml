@@ -146,10 +146,10 @@ prompt:
   - ""
   - include: spoken
 
-# THE WORK, AS IT WAS REALLY DONE (table/solver.worked; next/proof.md, "Proof became a table show"): where the plan fixed a
+# THE WORK, AS IT WAS REALLY DONE (table/solver.worked; next/desk.md, "Proof became a table show"): where the plan fixed a
 # problem, every passage is written from the solver's notebook, and the check is said as it came out. MATH IS SAID IN WORDS
 # (Proof's speech audit, now any reader's: TableProducer.notation_in sends back words that carry notation) - and no sample phrase
-# here, which a writer copies (next/proof.md: two came back in an episode almost word for word)
+# here, which a writer copies (next/desk.md: two came back in an episode almost word for word)
 worked:
   - include: table/solver.worked
   - ""

@@ -23,7 +23,7 @@ class_name TableProducer
 ##              set table with the cards as drawn - through [PuppeteerTools] when its writer takes tools
 ##   say:work:K the reader talks card K's work through as it is done, told its acts and no later beat's
 ##   script     the passages and the marks between them, ready for the voice
-##   solve      work a computer checks, where the plan fixes a problem ([SolverTools], next/proof.md): the solver works it
+##   solve      work a computer checks, where the plan fixes a problem ([SolverTools], next/desk.md): the solver works it
 ##              with a lab notebook, Lean checks and runs of code before the table is set, and the puppeteer and the reader
 ##              are handed what it really found ([method _plan]'s `worked`)
 ##   ink        what the work writes that TeX lays out - a formula, a drawing, words with math - laid out once the acts are
@@ -1042,7 +1042,7 @@ func _make_image(step: String) -> void:
 		_submit_image(step, TablePrompts.back_image(CardTable.look_of(look, {"series": name}), target,
 			CardTable.reads_reversed(_plan()), printed), [])
 		return
-	# A sticker book's set, character, pose or thing (next/sticker_book.md): painted once and stuck on every page it is in
+	# A sticker book's set, character, pose or thing (next/tabletop.md): painted once and stuck on every page it is in
 	if parts.size() == 3 and String(parts[1]) in ["set", "angle", "model", "pose", "thing"]:
 		_make_sticker(step, look)
 		return
@@ -1088,7 +1088,7 @@ func _make_image(step: String) -> void:
 			_submit_image(step, TablePrompts.backdrop_image(look, target, seen), [])
 
 
-# --- a sticker book (next/sticker_book.md) -----------------------------------------------------------------------------------------------------------
+# --- a sticker book (next/tabletop.md) -----------------------------------------------------------------------------------------------------------
 
 ## Sticker step [param step] made: kept from the library or an earlier night of this show where the same set, character, pose or thing
 ## was drawn ([method _reused]); else painted in the show's hand - a set as it is, the rest on a flat ground cut away once it lands
@@ -1624,7 +1624,7 @@ func _land_face() -> String:
 	return Files.save_image(ref, episode.dir.path_join("face_ref.png"))
 
 
-## The painter at the table, as a host (next/face_layers.md): the episode's layers laid with real marks by hosts/paint/run.py - each
+## The painter at the table, as a host (next/painted_surface.md): the episode's layers laid with real marks by hosts/paint/run.py - each
 ## layer's thin parts traced on its own picture, its broad parts by strokes found by gradient descent - written as the show plays it
 ## (`paint/`): each element's program and maps. Waits while its environment is installed; landed by [method _land_skin_host].
 func _make_skin_host() -> void:
@@ -2087,7 +2087,7 @@ func _make_model() -> void:
 ## surface the set table has to paint and what earlier episodes painted. Given a writer that takes tools, it writes elements, looks at them
 ## painted on the surface and fixes what it sees; one that cannot is asked for the design in one reply.
 func _make_skin() -> void:
-	# ...where the picture was painted again in layers, the painter at the table is the host that lays them (next/face_layers.md)
+	# ...where the picture was painted again in layers, the painter at the table is the host that lays them (next/painted_surface.md)
 	if episode.layer_count() > 0:
 		_make_skin_host()
 		return

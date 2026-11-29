@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name SoundEffectsPart
 
-## SoundEffectsPart - the Sound card's sound effects (next/sound_effects.md): every sound the note's `<!-- sound: words -->` marks
+## SoundEffectsPart - the Sound card's sound effects (next/music.md): every sound the note's `<!-- sound: words -->` marks
 ## ask for, an entry each ([EntryCard]) under the designer picked to make them ([AgentPick]). An entry says what its sound is now
 ## (not made, its length and how it fades, the designer at work) and, opened, Test (heard alone), its versions (the one picked
 ## plays), Refine… (a conversation with the designer, [TextRefine]), Make again, Keep (to the library's Sounds shelf) and From the

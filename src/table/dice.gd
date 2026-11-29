@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Dice
 
-## Dice - a die as a solid (next/tabletop.md "Dice"): each shape's faces from its vertices, the numbers printed on them as real dice print
+## Dice - a die as a solid (next/tabletop.md): each shape's faces from its vertices, the numbers printed on them as real dice print
 ## them, how to read one at rest, and the one trick that makes a die thrown by real physics come up as the seed says.
 ##
 ## The trick: a body is thrown ([DiceBake]) and lands on whatever face it lands on, and the die's printing is then turned by one of the

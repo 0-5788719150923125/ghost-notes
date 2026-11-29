@@ -22,7 +22,7 @@ const INTRO_CHAPTER := "Intro"
 const CLOSE_CHAPTER := "The close"
 ## What a game's session asks to have painted: a list of [method game] -> the pictures' step word.
 const GAME_PICTURES := {"maps": "map", "figures": "figure", "reveals": "reveal", "pages": "page"}
-## ...and a session told in sticker pages ([method composed], next/sticker_book.md): each set and its other angles, each character's model
+## ...and a session told in sticker pages ([method composed], next/tabletop.md): each set and its other angles, each character's model
 ## and its other poses, each thing - painted once and laid on every page they are in, in place of whole pages and the figures' own pictures.
 const STICKER_PICTURES := {"maps": "map", "reveals": "reveal", "sets": "set", "angles": "angle", "cast": "model", "poses": "pose", "things": "thing"}
 ## The sticker steps' words, and the folder their paintings land in before they are cut off their ground ([TableProducer]).
@@ -519,7 +519,7 @@ func _game_steps(out: Array) -> Array:
 	return out
 
 
-## Whether the session tells its story in sticker pages (next/sticker_book.md): a set, a cast in poses and things, each painted once.
+## Whether the session tells its story in sticker pages (next/tabletop.md): a set, a cast in poses and things, each painted once.
 func composed() -> bool:
 	return not (game().get("sets", []) as Array).is_empty()
 
@@ -736,7 +736,7 @@ func needs(step: String) -> Array:
 			return ["acts"]
 		"skin":
 			# what is painted is designed on the surface the table stands it on - copied from the face painted on it first, looked at
-			# ...and, where it was painted again in layers, every layer: the painter at the table lays them (next/face_layers.md)
+			# ...and, where it was painted again in layers, every layer: the painter at the table lays them (next/painted_surface.md)
 			var out := ["plan", "table"] + (["image:face", "check:face", "layers"] if wants_face() else [])
 			if wants_face():
 				for k in range(1, layer_count() + 1):
@@ -1495,7 +1495,7 @@ func uploads() -> Array:
 
 # --- as a timeline -----------------------------------------------------------------------
 
-## The episode as a [Timeline] on the voice's clock (next/editing.md, "The Timeline"): the intro, each beat and the close a group,
+## The episode as a [Timeline] on the voice's clock (next/editing.md): the intro, each beat and the close a group,
 ## as long as its words take at the plan's pace ([constant TablePrompts.SAID_WORD] a word) or its acts one after another,
 ## whichever is longer; each act a span on the `time` engine in the lane of the first thing it works ("work" for none), its
 ## `source` its place in `acts.json`; each `<!-- act: -->` cue a flag in lane "words" at the word it stands before, its `source`

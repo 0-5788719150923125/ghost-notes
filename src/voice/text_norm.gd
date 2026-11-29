@@ -7,7 +7,7 @@ class_name TextNorm
 ## first (typographic quotes, dashes and the ellipsis to ASCII, so dictionary lookup does not miss),
 ## then expand numbers (a purely numeric token would otherwise yield an empty phone array in
 ## [Phonemes.word_to_phones] and vanish from the audio and the subtitles), then hand clean ASCII to the
-## tokenizer. See next/voice_intelligibility.md.
+## tokenizer. See next/voice.md.
 
 # --- character folding ------------------------------------------------------
 # Typographic punctuation folded to the ASCII the rest of the front end understands. The dashes become

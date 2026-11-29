@@ -11,7 +11,7 @@ class_name DispatchSet
 ## handbook, the mug, the gooseneck lamp, the patch panel, the GPS tracker; and the empty chair. Where the script uses them,
 ## a small flip clock and a tablet lying dark beside the keyboard ([method build]'s `wants`).
 ##
-## Every thing on it is a prop played by a role ([PropMakes], next/working_props.md): its make - the role's own, shipped in
+## Every thing on it is a prop played by a role ([PropMakes], next/library.md): its make - the role's own, shipped in
 ## `data/props/`, or one chosen and kept in the note ([member makes]) - built off the tree and placed here, its working
 ## parts played through its rig ([member rigs], [PropRig]: its faces, lights and named parts). What is the desk's own is built
 ## here: the room, the desk, the chair, the satellite monitor's arm, and what runs between things (cables, wires, the printer's
@@ -334,6 +334,32 @@ func build(labels: PackedStringArray, seed: int, tex: Dictionary, wants := {}) -
 		if foot.has_area():
 			footprints.append(foot)
 	return root
+
+
+## The Dispatch desk as a set generator ([constant SetPart.GENERATORS] `dispatch`): [param inputs] `{labels, seed, tex, wants, makes}`
+## built off the tree - the desk and its things ([method build]), the roots round it ([DispatchRoots]) with the patch panel's cables
+## laid again over those lying on the desk, and the tablet's way off it ([method DispatchFormat.tablet_drawn]): `{root, things: [{key,
+## role, rig}], desk, roots, tablet_drawn, tablet_route, tablet_secs}`, each thing its role's rig. Touches no tree.
+static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
+	var makes: Dictionary = inputs.get("makes", {})
+	var seed := int(inputs.get("seed", 1))
+	var s := DispatchSet.new()
+	s.makes = makes
+	s.desk = makes.get("desk", {})
+	var node := s.build(inputs.get("labels", PackedStringArray()), seed, inputs.get("tex", {}), inputs.get("wants", {}))
+	var r := DispatchRoots.new()
+	var rn := r.build(seed, s.footprints, s.held_rect(), s.clear, makes.get("roots", {}))
+	s.lay_cables(r.lying, r.hanging)
+	var drawn := DispatchFormat.tablet_drawn(s)
+	var route := DispatchFormat.tablet_route(s, drawn)
+	var root := Node3D.new()
+	root.add_child(node)
+	root.add_child(rn)
+	var things: Array = []
+	for k in s.rigs:
+		things.append({"key": String(k), "role": String(k), "rig": s.rigs[k]})
+	return {"root": root, "things": things, "desk": s, "roots": r, "tablet_drawn": drawn, "tablet_route": route,
+		"tablet_secs": DispatchFormat.tablet_secs(s, drawn, route)}
 
 
 ## Every thing's working parts at show time [param t] ([PropRig.pose]), each fed what [param feeds] holds for it by its key

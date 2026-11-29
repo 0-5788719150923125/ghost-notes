@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of work a computer checks at the table ([SolverTools], the `solve` step; next/proof.md, "Proof became a table show"):
+## The gate of work a computer checks at the table ([SolverTools], the `solve` step; next/desk.md):
 ## the problem a plan fixes, the step it makes, what the solver can do and hand in, and what the roles after it are told. No
 ## renderer, no writer, no Lean: what Lean or a run would answer is written as their answer would be.
 ##

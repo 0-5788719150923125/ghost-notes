@@ -1,7 +1,7 @@
 extends RefCounted
 class_name AudioFeatures
 
-## One frame of audio, typed: the only thing a [GhostScene] reads from the audio engine. [Spectrum] fills one
+## AudioFeatures - one frame of audio, typed: the only thing a [GhostScene] reads from the audio engine. [Spectrum] fills one
 ## every frame and hands it to the active scene.
 
 ## Overall loudness this frame, roughly 0..1 (smoothed, soft-clipped).

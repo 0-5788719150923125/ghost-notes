@@ -61,13 +61,15 @@ BookFormat - the reading as a printed novel, open on a desk, with the words lit 
 
 Where the comic draws scenes onto pages, this draws the text: the chapter is typeset once into real pages (`BookLayout`) and the narration is followed across them by a soft swash under the word being said. It replaces the karaoke line (`bind_captions` answers true and main hides the overlay).
 
-No scenes: the Director still keeps its schedule, but a cut hands over to one hidden placeholder this format owns (`take_over`), so nothing is built and nothing draws.
+No scenes: the Director still keeps its schedule, but a cut hands over to the hidden placeholder its world part stands (`WorldPart`), so nothing is built and nothing draws.
 
-Real 3D: the stage SubViewport has a world of its own, so the book is geometry in it: a Camera3D, a lamp, a desk, a cloth cover, two page stacks and three leaves (the left page, the right page, and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and, while turning, rolled over the spine with a curl. Each visible page is a SubViewport drawn by `BookFormat.PageCanvas`, redrawn only when what is printed or lit on it changes. Four page targets cover the worst case, a turn (old left, old right, new left and new right all in shot).
+Real 3D: the stage SubViewport has a world of its own, the definition's `WorldPart` (its root, environment and eye, the lens long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like italics toward the frame's edges), so the book is geometry in it: a lamp, a desk, a cloth cover, two page stacks and three leaves (the left page, the right page, and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and, while turning, rolled over the spine with a curl. Each visible page is a SubViewport drawn by `BookFormat.PageCanvas`, redrawn only when what is printed or lit on it changes. Four page targets cover the worst case, a turn (old left, old right, new left and new right all in shot).
 
 A cover painted for the chapter (`<!-- image (cover): -->`, `BookLayout.cover`) is laid on the front board, its title, subtitle and author set over it by `draw_cover` - never painted - in place of the gilt on cloth.
 
 A gentle camera, unlike the comic's: a wide view of the spread most of the time, drifting toward the page and then the lines being read, changing framing on a slow schedule drawn from the session seed and the show clock (so an export frames the same shots). Every channel follows by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own), so nothing is a jump. `Director.camera` scales how far and how often it moves.
+
+Made of: [`world`](parts.md).
 
 Source: [src/formats/book.gd](../src/formats/book.gd)
 
@@ -89,7 +91,7 @@ A piece folds flat as its spread closes - with the cover as the book opens, and 
 
 THE VOICE WAITS FOR THE BOOK (`PopupWalk` rests it): after the title, while the cover opens and the first scene stands up, and at each scene, while the leaf turns (`_turn_lead`) and the next scene stands. It opens on the closed book seen from above, its painted cover (`<!-- image (cover): -->`) held while the title is read; after the sources (what follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
 
-Made of: [`environment`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md).
 
 Source: [src/desk/popup.gd](../src/desk/popup.gd)
 
@@ -104,6 +106,8 @@ NotebookFormat - the reading as a research notebook, written by hand, open on a 
 Everything that makes the book work is the book's (the 3D spread, the turning leaf, the camera, the voice followed word by word); only what a notebook does differently is here: ruled paper with a red margin, the chapter in a handwriting face (`NotebookLayout`), a marbled composition cover with a paper label, emphasis underlined, photos clipped on at an angle, and sketches drawn onto the page in the same ink as the writing.
 
 A chapter drafted as a lab notebook or field journal (dated entries under headings, times in the margin, `<!-- sketch: ... -->` beside its note) reads as one here.
+
+Made of: [`world`](parts.md).
 
 Source: [src/formats/notebook.gd](../src/formats/notebook.gd)
 
@@ -145,7 +149,7 @@ A picture (`<!-- image (full): -->` ... `<!-- /image -->`) fades up over the des
 
 A still (`<!-- still -->`): from the mark to the next written line the camera frames the last drawing on the page, its wander stopped, the pen off the pad. The subtitles caption only what cannot be read on the page (`_captioned`). The letter ends when the pen does: an unspoken line after the last word is written before the camera stands back.
 
-Made of: [`world`](parts.md), [`environment`](parts.md), [`opening`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`opening`](parts.md).
 
 Source: [src/desk/letter.gd](../src/desk/letter.gd)
 
@@ -161,7 +165,7 @@ It draws from the reading's document: its `source`, the note with its marks (`Di
 
 The desk acts in the rests the voice leaves for it (`_place`): each action of the script before its spoken word, placed back from that word by what the script wrote after it in the same silence (or on from the word before when the next is not heard yet) and, once begun, kept where it began (`_held`; a live reading's words arrive a sentence at a time). Everything on the desk is then a pure function of show time (`_pose`), so a render draws what the live reading drew and a scrub lands where the reading is.
 
-The camera sits in the chair and turns to what is active (`_attention`, `SPOTS`): a phone ringing, the terminal while it types or shows something, the radar on a ping, the receiver while it plays static, a picture landing on a screen, the printer, the bell, the lamp switched (the whole desk, to see it go dark). `look:` turns it on purpose and it stays, as the gain knob holds it on the radar. It leans toward what it looks at and its lens closes in on the small things, by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own, a long look across the desk quicker than a short one); with nothing new for a while it eases back to the whole desk. Under every look its aim wanders as a hand's does, by the chair camera's Sway (`Cameras.sway_at`; 0 a tripod). Every look holds long enough to settle (`LOOK_LEAST`), a ping to the end of the sentence said over it (`PING_HOLD`), and it never leaves a thing only to come straight back (`AWAY_LEAST`).
+The camera sits in the chair and turns to what is active (its `AttentionPart`, handed the looks `_build_attention` makes; `SPOTS`): a phone ringing, the terminal while it types or shows something, the radar on a ping, the receiver while it plays static, a picture landing on a screen, the printer, the bell, the lamp switched (the whole desk, to see it go dark). `look:` turns it on purpose and it stays, as the gain knob holds it on the radar. It leans toward what it looks at and its lens closes in on the small things, by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own, a long look across the desk quicker than a short one); with nothing new for a while it eases back to the whole desk. Under every look its aim wanders as a hand's does, by the chair camera's Sway (`Cameras.sway_at`; 0 a tripod). Every look holds long enough to settle, a ping to the end of the sentence said over it (`PING_HOLD`), and it never leaves a thing only to come straight back (the part's settings, data/formats/dispatch.json).
 
 A phone in hand is held to the ear: it rises out of its row, flips open and floats up beside the camera, in the frame's lower right (drawn in nearer the eye where the camera has come close to something, `held_in`), its screen saying who is on it and for how long, and goes back the same way. A call is speed-dialed: the phone comes up before the eye, 1 is held and Send pressed, then it goes to the ear for the rings. One on hold lies open on the desk in front of the rows. A phone ringing buzzes and rattles in its row. A text chimes and the phone comes up open before the eye with the message on its screen, never captioned; a reply is typed into it as it is said, under the message, and sent; then it goes home.
 
@@ -171,7 +175,7 @@ The subtitles caption what cannot be read on the desk, as the letter's do: speec
 
 Redacted words on the terminal are hidden over the frame (`DispatchCensor`, `_censor_at`): drawn after the 3D and before a picture over the whole screen, so a picture covers it.
 
-Made of: [`world`](parts.md), [`environment`](parts.md), [`opening`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`attention`](parts.md), [`environment`](parts.md), [`opening`](parts.md).
 
 Source: [src/dispatch/dispatch.gd](../src/dispatch/dispatch.gd)
 
@@ -211,7 +215,7 @@ When each is done is the desk's (`DeskFormat._build_plan`): a write begins at it
 
 The desk is the Letter's (`DeskLook`), dressed as the note's Format card says (`EpisodeDeskRows`; the document's `format`: its number `seed`, `things`, `mood`, `card_text`), each left out drawn from the episode's own number; chosen while it plays, the desk is dressed again and nothing written changes. Its camera is the old desk's, a little closer (`EPISODE_LOCAL`, `EPISODE_WIDE`): on the line being written, the whole pad as a page turns. The desk is seen whole for `DESK_SEEN` after the title has gone before the pen is picked up (`_first_floor`), whenever its first words come.
 
-Made of: [`world`](parts.md), [`environment`](parts.md), [`opening`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`opening`](parts.md).
 
 Source: [src/desk/episode_desk.gd](../src/desk/episode_desk.gd)
 
@@ -229,7 +233,7 @@ Definition: [data/formats/studio.json](../data/formats/studio.json)
 
 _An actor reading the note in their own room, from their own footage: their real takes, joined where two frames nearly match, the mouth drawn from their own mouths to the voice's sounds through one mesh over the frame, their gestures on the words a director placed them. The Likeness component's own format._
 
-LikenessFormat - an actor reads the note, in their own room (next/likeness.md, "The second build"): one still of them and a model of how they move - their head's own motion, blinks, and mouths for the voice's sounds (`LikenessPlan`). Every pixel of them is a real pixel of theirs, bent; no footage plays, so no hand, prop or jump cut is seen.
+LikenessFormat - an actor reads the note, in their own room (next/likeness.md): one still of them and a model of how they move - their head's own motion, blinks, and mouths for the voice's sounds (`LikenessPlan`). Every pixel of them is a real pixel of theirs, bent; no footage plays, so no hand, prop or jump cut is seen.
 
 Draws from the reading's document (`_subs.document`), whose `likeness` - the actor's folder, set, still and seed - the Actor card hands the reading (`ActorCard.Publish`); the words and phones come from the voice as they are said (`_subs.words`, `_subs.phones`). The set's files and the actor's motion are the Actor's (`ActorFolder`, `ActorSteps`).
 

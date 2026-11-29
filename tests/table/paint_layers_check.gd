@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of the painting laid in layers ([PaintLayers]; next/painted_surface.md, "The painting is the design"), on a picture made
+## The gate of the painting laid in layers ([PaintLayers]; next/painted_surface.md), on a picture made
 ## here: a white oval with a purple disc, an orange streak across the disc, and a black line.
 ##
 ##   godot --headless --path . --script res://tests/table/paint_layers_check.gd

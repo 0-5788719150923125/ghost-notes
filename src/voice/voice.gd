@@ -31,7 +31,7 @@ const TWO_PI := TAU
 # Fixed output gain in place of retroactive normalization (streaming cannot know the future peak). Staged
 # by measurement and re-staged whenever the physics under it moves (see `python build/scratchpad.py run`
 # for the harness). Never stage peaks over the ceiling and rely on saturation for loudness (see
-# next/voice_rca.md): at the last staging the peaks sat at the lookahead limiter's ceiling (-1.54 dBFS).
+# next/voice.md): at the last staging the peaks sat at the lookahead limiter's ceiling (-1.54 dBFS).
 const OUT_GAIN := 3.2
 # The echo bus: a feedback delay line the output always passes through. Sends are zero except on
 # echo-activated words, so the line is silent until a word is thrown into it, then rings, decaying,
@@ -43,7 +43,7 @@ const ECHO_FB := 0.45                 # feedback per repeat
 # kills it by the first repeat while voiced ringing survives.
 const ECHO_LP := 1400.0               # echo damping cutoff (Hz)
 # The broadcast stage: a one-block lookahead peak limiter. Speech has a crest factor of ~13x (a sine's is
-# 1.4x), so an AGC toward a sine target pegs at max boost (next/voice_rca.md). The limiter uses what a
+# 1.4x), so an AGC toward a sine target pegs at max boost (next/voice.md). The limiter uses what a
 # synthesizer has over a radio station: the next block is known before the current one is emitted. Output
 # runs one 64-sample block behind synthesis; each incoming block's peak sets a linear gain ramp across the
 # outgoing block, so no sample exceeds LIMIT and the gain curve has no corners (a corner is a click).
@@ -69,7 +69,7 @@ const FLOOR_MIN := 0.0015             # the permanent faint grain (~-56 dB)
 # hiss (spec.breath), the air/static band (spec.air_gain), and the constant output grain (FLOOR_MIN).
 # Fricatives, stop bursts and VOT keep their noise. The rng draws still happen when disabled, so flipping
 # the flag A/Bs the same take. On but trimmed (NOISE_TRIM, ~12 dB under untrimmed): untrimmed breath + air
-# supply 90% of vowel power at 2.5-4 kHz, where the consonant cues live (next/voice_intelligibility.md),
+# supply 90% of vowel power at 2.5-4 kHz, where the consonant cues live (next/voice.md),
 # while off loses the masking for the transients inherent to gated noise and retuned resonators.
 const NOISE_FX := true
 const NOISE_TRIM := 0.25
@@ -757,7 +757,7 @@ class Reso:
 		# small difference of larger numbers (~0.01 for a narrow pole), so scaling the state by the root of
 		# a fraction-of-a-hertz change is amplitude modulation at the 689 Hz frame rate, an electrical buzz.
 		# The per-frame discontinuity is the pole movement itself; the remedy is finer coefficient
-		# interpolation (see next/voice_intelligibility.md).
+		# interpolation (see next/voice.md).
 		a = 1.0 - b - c
 
 	## Parallel normalization: unity gain at resonance, so the amplitude a caller passes alongside the pole

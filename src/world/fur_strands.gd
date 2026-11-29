@@ -1,7 +1,7 @@
 extends RefCounted
 class_name FurStrands
 
-## FurStrands - a part's fur as strands ([constant Props.FUR], next/studio.md "Fur (props)"). Roots are strewn over the part's
+## FurStrands - a part's fur as strands ([constant Props.FUR], next/studio.md). Roots are strewn over the part's
 ## triangles by area in a seeded draw (each triangle its share, placed in it on a low-discrepancy run) and kept in a float texture,
 ## two texels a strand: its root and a number of its own, the skin's normal there and another. Beside it is one mesh of placeholder
 ## vertices, a triangle strip with a ribbon for each strand, which [constant Props.FUR_SHADER] lays out from VERTEX_ID and that

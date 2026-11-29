@@ -1,6 +1,6 @@
 extends SceneTree
 
-## sticker_book_check - the night's book as a sticker book (next/sticker_book.md): a page is a set with its cast stuck on it in poses,
+## sticker_book_check - the night's book as a sticker book (next/tabletop.md): a page is a set with its cast stuck on it in poses,
 ## each painted once and laid again. Holds, each against a control:
 ##
 ## - THE LEDGER: a page names a set; a new set, or someone drawn for the first time, comes with its looks, and after that by name alone

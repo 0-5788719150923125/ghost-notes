@@ -1,7 +1,7 @@
 extends RefCounted
 class_name SoundDesign
 
-## SoundDesign - one sound being made and refined (next/sound_effects.md): the draft patch a designer works on through its tools
+## SoundDesign - one sound being made and refined (next/music.md): the draft patch a designer works on through its tools
 ## ([SoundTools]), the conversation it works in ([WriterChat], kept in the sound's folder with rules/sound/designer.yaml), and
 ## what a turn leaves: a patch that changed and can be made is a new version of the sound ([method SoundEffects.add_version]),
 ## made into sound at once and played from then on. Generate is the conversation's first turn ([method generate]); Refine… is

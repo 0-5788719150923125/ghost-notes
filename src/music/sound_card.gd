@@ -15,7 +15,7 @@ class_name SoundCard
 ## ([SongCode]): it changes as anything on the card does, and a code entered there brings that song's settings back.
 ## EVERY PART IS USED IN THE SECTIONS IT IS GIVEN: a toggle a section of the song on its entry (a voice's, a section of
 ## the words), dimmed while the line-ups and the roll choose, set once one is pressed. A SONG HAS UP TO FOUR VOICES
-## (next/music.md, "The voices"), each an entry of its own: what it sings (the tune, or a harmony to it) and who sings - a voice kept in the library,
+## (next/music.md), each an entry of its own: what it sings (the tune, or a harmony to it) and who sings - a voice kept in the library,
 ## designed on a Voice card with its Tone and how it sings in its Lab, or one of Kokoro's readers ([Singers]); the card
 ## keeps no voice of its own. The first voice's Melody is how the tune is made.
 ## A ROLL DRAWS EVERY SETTING ([method Composer.rolled]): the song's Roll leaves only the reference, the parts, what is

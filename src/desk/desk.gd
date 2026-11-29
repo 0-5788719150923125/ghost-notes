@@ -2,7 +2,7 @@ extends Format
 class_name DeskFormat
 
 ## DeskFormat - a desk with a legal pad under a lamp, and a pen that writes on it by itself while the voice reads aloud
-## what it writes (next/proof.md, "The desk"): the base a Letter is written at ([LetterFormat]). No row of [constant
+## what it writes (next/desk.md): the base a Letter is written at ([LetterFormat]). No row of [constant
 ## Format.REGISTRY] names it.
 ##
 ## Draws from the reading's document (`_subs.document`): `source` (the words with the pen's marks, [DeskScript]), `desk`
@@ -180,7 +180,9 @@ var _cam: Camera3D
 var _attrs: CameraAttributesPractical
 var _env: Environment
 var _pad: LegalPad
-var _desk: Node3D                  # the desk's top and the things on it
+## The desk's top and the things on it: its set as its [SetPart] last stood it ([method set_stood]), null before.
+var _desk: Node3D:
+	get: return world_set["root"] if is_instance_valid(world_set.get("root")) else null
 ## The desk's light beyond its lamp: the room's and the candles' ([DeskLight]).
 var _light := DeskLight.new()
 ## What is round the desk, as the document's Environment chooses it ([Surroundings], made safe; [method set_environment]): how
@@ -430,11 +432,6 @@ func _dress() -> void:
 	if _root3 == null or _dressed == _seed:
 		return
 	_dressed = _seed
-	if _desk != null:
-		_desk.queue_free()
-	var dressed := DeskLook.dress(look, _seed, LegalPad.DESK_Y)
-	_desk = dressed["node"]
-	_root3.add_child(_desk)
 	_pad.seed = _seed
 	_pad.build(look, _vp.get_texture(), _vp_turn.get_texture())
 	var lamp: Dictionary = look["lamp"]
@@ -443,20 +440,29 @@ func _dress() -> void:
 	_lamp.position = lamp["at"]
 	_lamp.look_at_from_position(_lamp.position, Vector3(0.02, 0.0, 0.02), Vector3.UP)
 	_fill.light_color = look["fill"]
-	# the room's light and the candles ([DeskLight]); the old flat fill only where the look writes no room
 	_env.ambient_light_color = AMBIENT
 	_env.ambient_light_energy = AMBIENT_ENERGY
-	_light.build(look, dressed["lit"], _seed)
-	_fill.visible = not _light.lights_room()
 	_dress_environment()
-	# ...what casts a candle's shadow cut fine enough for its paraboloids ([ShadowCasters], [method TableLight.candle_shadow])
-	ShadowCasters.cut_under(_root3)
+	# the top and the things on it: the desk's set ([SetPart], its generator [DeskLook]), stood off the app's thread; lit as it lands
+	var sp := part(SetPart) as SetPart
+	if sp != null:
+		sp.generate({"look": look, "seed": _seed, "face": LegalPad.DESK_Y})
 	var pen: Dictionary = look["pen"]
 	_lacquer.albedo_color = pen["body"]
 	_trim.albedo_color = pen["trim"]
 	_tint_title()
 	for c in [_canvas, _wet, _canvas_turn]:
 		(c as PadCanvas).forget()
+
+
+## The desk's set has stood ([SetPart]): the room's light and the candles that burn on it ([DeskLight]), the old flat fill only where
+## the look writes no room, each candle at its share, and what casts a candle's shadow cut fine enough for its paraboloids
+## ([ShadowCasters], [method TableLight.candle_shadow]).
+func set_stood(stood: Dictionary) -> void:
+	_light.build(look, (stood.get("generated", {}) as Dictionary).get("lit", []), _seed)
+	_fill.visible = not _light.lights_room()
+	_shine_lamp()
+	ShadowCasters.cut_under(_root3)
 
 
 func _cyl(top: float, bottom: float, height: float, y: float, mat: Material) -> MeshInstance3D:

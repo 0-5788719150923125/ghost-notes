@@ -1,9 +1,6 @@
 extends CanvasLayer
 class_name Assistant
 
-## The muted caption under the picker.
-const COL_USES := Color(0.42, 0.48, 0.58)
-
 ## Assistant - the feedback browser and, opt-in, the hand-off of each feedback submission to a CLI agent.
 ##
 ## This node exists unconditionally (main.gd / mask_editor.gd): it is also the only UI for reviewing
@@ -28,6 +25,9 @@ const COL_USES := Color(0.42, 0.48, 0.58)
 ## with an activity badge). Expanded, it is a scrollable list of entries, each expandable to the full
 ## exchange, with a delete button. Both export buttons leave room for it (their offset_right), so
 ## move none without the others.
+
+## The muted caption under the picker.
+const COL_USES := Color(0.42, 0.48, 0.58)
 
 const DIR := "res://feedback"
 ## Where the notes are, for a gate: a folder of its own, never the author's. "" is the app's.

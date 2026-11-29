@@ -43,7 +43,7 @@ class_name Format
 ##           `illustrations` (the note's Pictures card stands), `handwriting` (the shared hand row),
 ##           `ink` (a voice's pen color, on the Voice card). `opening`: it draws an opening of its own
 ##           through the intro hold ([Openings], [ShowOpening]) and the Intro & outro card offers one.
-##   frames  the frames it can be shown in (next/notes.md, "Two frames"): landscape 16:9 for every
+##   frames  the frames it can be shown in (next/notes.md): landscape 16:9 for every
 ##           one, standard 4:3 where a narrower view still holds it (a set seen through a camera keeps
 ##           its height and loses its sides), portrait 9:16 only where it was measured to work (a table's camera
 ##           holds its frame's short side, [method CardTable.lens]: portrait sees the table turned on end).

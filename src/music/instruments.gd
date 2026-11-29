@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Instruments
 
-## Instruments - every instrument a composed Sound plays, as rows (next/music.md, "The instruments"): how it is made
+## Instruments - every instrument a composed Sound plays, as rows (next/music.md): how it is made
 ## (`method`, the music host's: hosts/music/instruments.py) and that method's settings (`params`), with the ranges its
 ## seed draws some of them from (`vary`: a dotted path into `params` -> [low, high]). Two seeds of one row are siblings,
 ## never strangers. No samples: every sound is oscillators, noise and filters.

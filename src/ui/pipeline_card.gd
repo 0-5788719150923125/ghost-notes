@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name PipelineCard
 
-## PipelineCard - everything agents and tools make for a note, one list in one place (next/pipeline.md).
+## PipelineCard - everything agents and tools make for a note, one list in one place.
 ##
 ## Last in the deck, always one click away: a card like any other, its list scrolling with the panel,
 ## and its title bar lies on the panel's bottom pile until it is scrolled to ([PanelDeck]). Generate,

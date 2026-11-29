@@ -1,6 +1,6 @@
 extends Node
 
-## timeline_dock_check - any show's timeline, docked ([TimelineDock]; next/editing.md, "The Timeline").
+## timeline_dock_check - any show's timeline, docked ([TimelineDock]; next/editing.md).
 ##
 ##   tests/run_boot_probe.sh tests/timeline/timeline_dock_check.gd 60
 ##

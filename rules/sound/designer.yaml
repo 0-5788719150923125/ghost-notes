@@ -1,5 +1,5 @@
 # THE SOUND DESIGNER - a sound a note's `sound:` mark asks for, made from its words (SoundEffects, SoundTools, WriterChat;
-# next/sound_effects.md). The designer writes a PATCH - JSON naming sources the music host synthesizes (hosts/music/sound.py)
+# next/music.md). The designer writes a PATCH - JSON naming sources the music host synthesizes (hosts/music/sound.py)
 # - renders it, reads what it sounds like as numbers, and changes it until the sound is what the words say. Then the author
 # may ask for changes, turn after turn (Refine…), each change a new version of the sound.
 #

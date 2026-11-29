@@ -1,7 +1,7 @@
 extends PropSection
 class_name WorldProps
 
-## WorldProps - the studio's things on a note's Props card ([WorldRows], next/studio.md "The studio's things"): an entry for each
+## WorldProps - the studio's things on a note's Props card ([WorldRows], next/studio.md): an entry for each
 ## thing the studio works - the camera, its tripod, the ring light, the microphone, the blocks, the brush, the green screen - each a
 ## role ([PropMakes]) whose makes an agent designs ([RoleDesign], from the Pipeline card's rows). Choose… opens the Dex on the makes
 ## that can play it ([MakeShelf]: every prop kept or seen with what the studio works on it); its picture opens it in 3D, where it is

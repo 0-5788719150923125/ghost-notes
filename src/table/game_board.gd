@@ -126,7 +126,7 @@ static func keep_out() -> Array:
 
 ## What the session came to, for the table and the painter: every event, who sits where with which dice, and each thing it asked to have painted, once by name (`maps`, `figures`, `reveals`, `pages`, each `{name, looks, ...}`). An event is told which one by `pic`, its place in its list, 1 up.
 ## [param board]: the model's board as a map ([method GameDiorama.board_of]), what the figures stand on before any map is laid (`board`).
-## A sticker page (a `picture` with a `set`, next/sticker_book.md) is laid out of what is painted once: its page says its set, its cast
+## A sticker page (a `picture` with a `set`, next/tabletop.md) is laid out of what is painted once: its page says its set, its cast
 ## (each `{who, pose}` or `{thing}`), `angle`, `where`, `close` and `fx`; each set (`sets`) and each of its angles but its wide (`angles`:
 ## {set, angle}), each character (`cast`: {name, looks, height}, its looks
 ## its own the first time it was drawn, else its figure's), each pose of each character but standing, which its model is (`poses`:

@@ -7,11 +7,12 @@ class_name BookFormat
 ## pages ([BookLayout]) and the narration is followed across them by a soft swash under the word being
 ## said. It replaces the karaoke line ([method bind_captions] answers true and main hides the overlay).
 ##
-## No scenes: the Director still keeps its schedule, but a cut hands over to one hidden placeholder this
-## format owns ([method take_over]), so nothing is built and nothing draws.
+## No scenes: the Director still keeps its schedule, but a cut hands over to the hidden placeholder its world part
+## stands ([WorldPart]), so nothing is built and nothing draws.
 ##
-## Real 3D: the stage SubViewport has a world of its own, so the book is geometry in it: a Camera3D, a
-## lamp, a desk, a cloth cover, two page stacks and three leaves (the left page, the right page, and the
+## Real 3D: the stage SubViewport has a world of its own, the definition's [WorldPart] (its root, environment and eye, the
+## lens long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like
+## italics toward the frame's edges), so the book is geometry in it: a lamp, a desk, a cloth cover, two page stacks and three leaves (the left page, the right page, and the
 ## one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and, while
 ## turning, rolled over the spine with a curl. Each visible page is a SubViewport drawn by
 ## [BookFormat.PageCanvas], redrawn only when what is printed or lit on it changes. Four page targets
@@ -49,9 +50,6 @@ const ROLL_WANDER := 1.5
 const TILT_SPREAD := 2.5
 const TILT_WANDER := 1.8
 const ANGLE_SLOW := 3.0
-## A long lens: a wide one stood close makes every downstroke converge on one vanishing point, so roman
-## type leans like italics toward the frame's edges. A narrow field standing back keeps print upright.
-const VFOV := 20.0
 ## The highlight is a trail that decays in time: each word lights in its own rainbow hue the moment it is
 ## spoken and fades back to ink over [constant TRAIL_TAU] seconds, whatever the sentence boundaries, so the
 ## color follows the voice down the page and cools behind it. A word's hue is fixed by its position (it
@@ -205,7 +203,6 @@ var _cover_sub := ""             # the note's `subtitle`, set small under the ti
 var _cover_drawn := ""           # what the cover was last drawn from
 var _cover_tex: Texture2D
 var _cover_face: Font
-var _placeholder: GhostScene
 
 var _paper := Color(0.95, 0.925, 0.87)
 var _ink := Color(0.11, 0.095, 0.085)
@@ -227,10 +224,6 @@ var _reading_z := 0.0            # the line being read, as world z, heavily smoo
 
 func mount(st: SubViewport) -> void:
 	super.mount(st)
-	_placeholder = GhostScene.new()
-	_placeholder.init_with_seed(1, "drift")
-	_placeholder.visible = false
-	add_child(_placeholder)
 	for i in 4:
 		var vp := SubViewport.new()
 		vp.size = Vector2i(BookLayout.PAGE + Vector2(_page_pad(), _page_pad_top() + _page_pad_bottom()))
@@ -256,26 +249,14 @@ func mount(st: SubViewport) -> void:
 	(_cover_plate.material_override as StandardMaterial3D).albedo_texture = _cover_vp.get_texture()
 
 
+## The book's world is its definition's [WorldPart]: the root, the environment and the eye; the book, its lamp and fill stand in it
+## here.
 func _build_world() -> void:
-	_root3 = Node3D.new()
-	add_child(_root3)
+	_root3 = world_root
+	_env = world_env
+	_cam = world_camera
 	_book = Node3D.new()
 	_root3.add_child(_book)
-	_env = Environment.new()
-	_env.background_mode = Environment.BG_COLOR
-	_env.background_color = Color(0.02, 0.018, 0.016)
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.55, 0.5, 0.45)
-	_env.ambient_light_energy = 0.32
-	# The tonemapper, as the Look has it ([Tonemaps]): Filmic unless a note picks another.
-	Tonemaps.dress(_env, 1.0)
-	_env.adjustment_enabled = true
-	_cam = Camera3D.new()
-	_cam.fov = VFOV
-	_cam.near = 0.05
-	_cam.far = 80.0
-	_cam.environment = _env
-	_root3.add_child(_cam)
 	# The lamp: one warm pool of light on the book, falling off across the desk into dark.
 	_lamp = SpotLight3D.new()
 	_lamp.light_color = Color(1.0, 0.86, 0.68)
@@ -494,15 +475,6 @@ func _reset_reading() -> void:
 
 
 # --- the Format contract ----------------------------------------------------
-
-func owns_cast() -> bool:
-	return true
-
-
-## Every cut lands on the same hidden placeholder: the book has no scenes to change to.
-func take_over(_outgoing: GhostScene) -> GhostScene:
-	return _placeholder
-
 
 func owns_bookend() -> bool:
 	return true

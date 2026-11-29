@@ -1,7 +1,7 @@
 extends RefCounted
 class_name DeliveryHearing
 
-## DeliveryHearing - words said with a delivery and without it, heard as numbers (next/delivery.md, "Tuning a delivery"): both
+## DeliveryHearing - words said with a delivery and without it, heard as numbers (next/delivery.md): both
 ## planned as the reading plans them ([method ReadingPlan.make], with the note's deliveries as they stand now), said in one voice
 ## as its takes are ([method ReadingPanel.hear_take]: a take said before in this voice as it is now comes back at once), and measured
 ## by the voice host ([method ReadingPanel.hear_measured], hosts/voice/measure.py): how long, how high, how wide, how loud, and

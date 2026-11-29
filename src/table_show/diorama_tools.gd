@@ -1,7 +1,7 @@
 extends RefCounted
 class_name DioramaTools
 
-## DioramaTools - the model maker's bench (next/tabletop.md, "The diorama"): what it has while it models a game's land
+## DioramaTools - the model maker's bench (next/tabletop.md): what it has while it models a game's land
 ## ([GameDiorama], the `diorama` step) or the night's figures (the `minis` step). Served as tools ([AgentTools]) like the set
 ## dresser's.
 ##

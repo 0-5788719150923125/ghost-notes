@@ -1,10 +1,5 @@
 extends ShowFeed
 
-signal scene_cut                      # a new scene just took the stage (see main's governor)
-signal filters_changed                # the look over the whole picture changed (see [Filters])
-signal format_changed                 # the remembered format changed; rows that follow it re-show
-signal frame_changed                  # the frame (or what the format allows of it) changed: the stage refits
-
 ## Director - the scene registry, scheduler and transition engine (autoload).
 ##
 ## Pairs every visualizer with a motion behavior and changes scenes with the music. Two typed axes
@@ -18,6 +13,11 @@ signal frame_changed                  # the frame (or what the format allows of 
 ## the open note's, set from its cards as it opens, and kept in `user://ghost.cfg`'s `[director]` for the next launch. An export
 ## render reads none of that: the exporter hands it a snapshot of the settings as they stand when Export is pressed
 ## ([method write_show_settings], `--show-settings PATH`), so a render shows what the author saw whatever note is opened since.
+
+signal scene_cut                      # a new scene just took the stage (see main's governor)
+signal filters_changed                # the look over the whole picture changed (see [Filters])
+signal format_changed                 # the remembered format changed; rows that follow it re-show
+signal frame_changed                  # the frame (or what the format allows of it) changed: the stage refits
 
 
 # The auto show is deterministic per song (see _resolve_seed); this salt is mixed into the seed, so
@@ -2027,8 +2027,7 @@ func _make_scene() -> GhostScene:
 	scene.spec = entry.get("spec", {})           # BEFORE init_with_seed: build_params reads it
 	scene.init_with_seed(seed, String(entry["behavior"]))
 	scene.scene_name = String(script.resource_path).get_file().get_basename()
-	# Telemetry only: the live harmonic bucket at the cut, not folded into the scene seed (see
-	# next/harmonic_seeding.md). Stamped with the song position, so a finished render's cut list can
+	# Telemetry only: the live harmonic bucket at the cut, not folded into the scene seed ([HarmonicSignature]). Stamped with the song position, so a finished render's cut list can
 	# answer "what was on screen at 8:23?".
 	var _t := maxf(_song().current.time, 0.0)
 	print("ghost: cut -> %s  at %d:%05.2f  harmonic bucket %d"

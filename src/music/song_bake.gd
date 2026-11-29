@@ -2,7 +2,7 @@ extends Node
 class_name SongBake
 
 ## SongBake - a composed Sound made into a file, and a song file read for its patterns, off the app's thread
-## (next/music.md, "Rendering"). One job at a time, each ending on [signal done]:
+## (next/music.md). One job at a time, each ending on [signal done]:
 ##
 ## - [method bake]: each sung line of the score - every voice's ([method lines_of]) - sung by the
 ##   voice host ([method VoiceHost.sing]) in its singer (a kept voice read by name: its reader, blend and Tone, [method

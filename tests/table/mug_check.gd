@@ -1,6 +1,6 @@
 extends SceneTree
 
-## mug_check: what steams cools, and what is drunk from goes down ([Motions], [TableWork]; next/table_work.md "Heat and a drink").
+## mug_check: what steams cools, and what is drunk from goes down ([Motions], [TableWork]; next/table_work.md).
 ##
 ## - Heat: a mug starts at 85 C and is near 41 C at 40 minutes, as real coffee in a mug is; what is larger holds it longer; its steam
 ##   is whole when hot, gone by the time it stops - within 15 to 25 minutes. Controls: what is kept hot, and smoke, which is not heat,

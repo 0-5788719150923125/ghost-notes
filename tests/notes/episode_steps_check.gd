@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## episode_steps_check - what one card makes from the episode another makes, as a section of the note's Pipeline card
-## ([EpisodeSteps], [PipelineSection]; next/pipeline.md).
+## ([EpisodeSteps], [PipelineSection]).
 ##
 ##   godot --headless --path . --script tests/notes/episode_steps_check.gd
 ##

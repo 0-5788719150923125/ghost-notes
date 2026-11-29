@@ -25,6 +25,8 @@ const PARTS := {
 		"blurb": "How it opens and closes: the show's name over the world out of focus, the focus pulled in, up from black and down to it."},
 	"screen": {"label": "Flip screen", "script": "res://src/world/screen_part.gd",
 		"blurb": "A recording camera's flip screen: what a thing's lens sees, mirrored, with REC, the timecode and the meters."},
+	"attention": {"label": "Attention", "script": "res://src/world/attention_part.gd",
+		"blurb": "The world's eye turned to what the show attends to: looks the format hands it, settled so each is seen, the eye resting on the whole view between."},
 	"head": {"label": "Head", "script": "res://src/world/head_part.gd",
 		"blurb": "The world's eye as a person's head, performed over the words from the show's phrases and the ones its script calls."},
 	"hands": {"label": "Hands", "script": "res://src/world/hands_part.gd",

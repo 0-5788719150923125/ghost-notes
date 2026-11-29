@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of the hand ([Hands]; next/table_physics.md, "The hand"), pure.
+## The gate of the hand ([Hands]; next/table_physics.md), pure.
 ##
 ##   godot --headless --path . --script res://tests/table/hands_check.gd
 ##

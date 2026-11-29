@@ -1,7 +1,7 @@
 class_name PaintLayers
 extends RefCounted
 
-## Repaints a picture of the finished surface with the table's own paints and tools (next/painted_surface.md).
+## PaintLayers - repaints a picture of the finished surface with the table's own paints and tools (next/painted_surface.md).
 ##
 ## Each operation (a tool, a pot, a manner, and where it works: an element of the decorator's, in its act's order) lays paint only where
 ## the canvas still differs from the picture, as far as the tool can resolve, and only where the tool's footprint fits. A foundation goes

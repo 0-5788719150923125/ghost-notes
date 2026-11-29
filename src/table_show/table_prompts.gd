@@ -789,7 +789,7 @@ static func game_image(look: Dictionary, kind: String, thing: Dictionary, target
 	return Rules.say("table/painter.game_%s" % kind, vars)
 
 
-## What the painter is told for a sticker book's picture (next/sticker_book.md, rules/table/painter.yaml `game_set`, `game_model`,
+## What the painter is told for a sticker book's picture (next/tabletop.md, rules/table/painter.yaml `game_set`, `game_model`,
 ## `game_pose`, `game_thing`, `game_angle`): [param kind] one of those words, [param entry] its entry in the session (a set or thing
 ## `{name, looks}`, a character `{name, looks, height}`), [param who] the character a pose is of or the set an angle is of, [param pose]
 ## a pose's key or an angle's ([StickerPoses]), [param model] whether the character's model drawing (or the set's first painting) goes

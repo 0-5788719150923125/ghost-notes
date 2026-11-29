@@ -1,6 +1,6 @@
 extends Node
 
-## What one frame of each catalog scene costs in script (next/csharp.md, next/compute.md step 1): every
+## What one frame of each catalog scene costs in script (next/compute.md step 1): every
 ## roster scene once at 1920x1080 on the dummy renderer, so only GDScript and the canvas taking its
 ## arrays are in it. A probe, for looking.
 ##

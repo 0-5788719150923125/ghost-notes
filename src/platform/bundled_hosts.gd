@@ -1,6 +1,8 @@
 extends RefCounted
 class_name BundledHosts
 
+## BundledHosts - the Python hosts a build carries, put where its own processes can read them.
+##
 ## External Python processes cannot read the exported res:// pack. The build includes one
 ## archive of hosts/ in that pack; on first use, copy it to a versioned user:// directory.
 ## The editor keeps using the source tree directly.

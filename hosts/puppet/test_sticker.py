@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gate for a sticker cut off its ground (rig.py `sticker`, next/sticker_book.md).
+"""Gate for a sticker cut off its ground (rig.py `sticker`, next/tabletop.md).
 
 Run it with any python that has numpy, scipy and Pillow (the puppet or the paint venv):
 

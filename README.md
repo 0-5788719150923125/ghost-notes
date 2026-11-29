@@ -31,16 +31,16 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Components](docs/components.md) (18 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Scenes](docs/scenes.md) (55) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Formats](docs/formats.md) (13) - what a note is shown in.
-- [Format parts](docs/parts.md) (8) - what a format's definition is made of, by key, and each part's settings.
-- [Look filters](docs/filters.md) (9) - the post-process over the whole picture.
-- [Layers](docs/layers.md) (22) - the visual components scenes compose - weather, skies, atmosphere.
-- [Forces](docs/forces.md) (8) - the physics primitives particles compose.
+- [Format parts](docs/parts.md) (9) - what a format's definition is made of, by key, and each part's settings.
+- [Filters](docs/filters.md) (9 filters) - the post-process over the whole picture.
+- [Layers](docs/layers.md) (22 layers) - the visual components scenes compose - weather, skies, atmosphere.
+- [Forces](docs/forces.md) (8 forces) - the physics primitives particles compose.
 - [Stage actors and verbs](docs/stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
 - [Table](docs/table.md) (17 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
 - [Props and the library](docs/props.md) (22 shapes, 18 materials, 40 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [The Environment](docs/surroundings.md) (20 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Masking effects](docs/masking.md) (21) - the video effects editor: its model, its effects and its headless tools.
-- [Script marks](docs/script.md) (95) - every mark a script may carry - the script editor's palette.
+- [Writing a script](docs/script.md) (95 marks) - every mark a script may carry - the script editor's palette.
 - [Delivery](docs/delivery.md) (128 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Agents](docs/agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 
@@ -56,7 +56,7 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 
 Documented outside the registry pages.
 
-- [How the show is made](docs/architecture.md) - from the audio to the screen or a video file: the signal path, composition, drawing, scheduling, rendering - and adding a scene.
+- [Design](docs/design.md) - the rules Ghost Notes is built by: each with why, the parts that own it and what holds it.
 - [The environment](docs/environment.md) - what Ghost Notes installs itself, and the few programs that stay the machine's.
 - [The structure](docs/structure.md) - `src/` as a stack of folders: what each is, what it names, and what still points up.
 - [CLI flags](docs/cli.md) - every command-line flag.

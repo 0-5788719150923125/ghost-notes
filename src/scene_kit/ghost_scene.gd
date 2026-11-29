@@ -475,7 +475,7 @@ func signature() -> PackedFloat32Array:
 
 
 ## Tonal color from the live harmonic signature: the continuous, expressive half of harmonic seeding (the discrete
-## half is the seed_bias mixed into seeds; see next/harmonic_seeding.md).
+## half is the seed_bias mixed into seeds, [HarmonicSignature]).
 ## The 12 chroma bins are placed on the color wheel and summed: the result's angle is the
 ## music's tonality (its "key" as a hue) and its length is how tonal the moment is. Returns
 ## Vector2(hue 0..1, strength 0..1); a scene can pull its palette toward the hue by the strength.

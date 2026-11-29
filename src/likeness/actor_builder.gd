@@ -2,7 +2,7 @@ extends RefCounted
 class_name ActorBuilder
 
 ## ActorBuilder - makes whatever an actor is missing, in the order [ActorSteps] gives, the way
-## [TableProducer] makes a table episode's (next/likeness.md, "The runner").
+## [TableProducer] makes a table episode's (next/likeness.md).
 ##
 ## Each [method tick] lands what ended and starts every step whose inputs exist and whose own output is
 ## missing (or stale, when asked) over every video, the actor or the chosen set ([method ActorFolder.scopes_of]).
@@ -10,14 +10,14 @@ class_name ActorBuilder
 ##
 ## Lanes, one step each at a time: the processor, a download, a quick step, an agent job, the graphics card.
 ##
-## Their own voice (next/likeness.md, "Their own voice"): Hear, Utterances and Voice train a Piper voice, published
+## Their own voice (next/likeness.md): Hear, Utterances and Voice train a Piper voice, published
 ## where the voice host finds trained voices ([method publish_voice]); [signal voice_published] tells the card.
 ## A voice alone ([method ActorFolder.sound_only], the Voice training card) is Kokoro's: its own Utterances and Voice
 ## (hosts/voice/train/kokoro_voice.py) and its links fetched as sound, published by [method publish_kokoro].
 ## Each kind runs its own steps ([method ActorSteps.of_kind]).
 ##
 ## Two renderers ([member renderer], [constant ActorSteps.RENDERERS]): the 2D library, or a head of splats (Frames,
-## Face rig and Avatar: hosts/avatar/, next/likeness.md "A head of splats"). Where training is impossible ([method
+## Face rig and Avatar: hosts/avatar/, next/likeness.md). Where training is impossible ([method
 ## cannot_train]) the steps trained on the graphics card, and those made only for them, are left alone and their rows say why.
 ##
 ## A program's step writes its output under a temporary name and renames it into place, so a step whose output is
@@ -72,7 +72,7 @@ const KOKORO_BATCH := 6
 const KOKORO_SECONDS := 1.5
 ## Steps the body's splats are fitted to the still in.
 const FIT_STEPS := 3000
-## One head for every set (next/likeness.md, "One head"): moments of each video the head is learned from
+## One head for every set (next/likeness.md): moments of each video the head is learned from
 ## (hosts/avatar/head_frames.py), moments of a set its room and body are fitted to, steps a set is fitted in (hosts/avatar/bake.py).
 const HEAD_FRAMES := 300
 const SET_FRAMES := 160

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name HeadBank
 
-## HeadBank - the phrases a show's head performs (next/head.md, [HeadPlan]): its own habits, designed by an agent for the show and
+## HeadBank - the phrases a show's head performs (next/studio.md, [HeadPlan]): its own habits, designed by an agent for the show and
 ## kept in the library, one file a show (`<library>/head/<show>.json`): `{phrases, line, versions}`, the banks before it kept a
 ## version back (at most [constant VERSIONS]). Read once and held until the file changes. A show is named by its Table block's
 ## `show`, else by its note's file ([method key_of]). Gate: tests/motion/head_plan_check.gd.

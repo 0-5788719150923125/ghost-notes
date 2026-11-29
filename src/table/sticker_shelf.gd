@@ -1,7 +1,7 @@
 extends ShelfSection
 class_name StickerShelf
 
-## StickerShelf - what a sticker book keeps in the library ([StickerLibrary], next/sticker_book.md) on the Dex's shelves: each kept
+## StickerShelf - what a sticker book keeps in the library ([StickerLibrary], next/tabletop.md) on the Dex's shelves: each kept
 ## character or thing by its model, each of its poses, and each kept set - so a show draws the same ones on any later night. Kept
 ## from a game episode's Props card ([EpisodeProps], Characters and Sets); a sticker step finds them by name before it paints.
 

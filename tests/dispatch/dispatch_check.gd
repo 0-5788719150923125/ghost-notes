@@ -101,6 +101,11 @@ extends SceneTree
 const FIXTURE := "res://tests/fixtures/dispatch_note.md"
 const BROWSING := "res://tests/fixtures/dispatch_browsing.md"
 
+## The chair's eye as Dispatch's definition sets it ([AttentionPart]).
+var HOME_AFTER := float(Format.part_settings("dispatch", "attention").get("home_after", 0.0))
+var LOOK_LEAST := float(Format.part_settings("dispatch", "attention").get("look_least", 0.0))
+var LEAVE_BRIDGE := float(Format.part_settings("dispatch", "attention").get("leave_bridge", 0.0))
+
 var _fails: Array = []
 
 
@@ -210,8 +215,8 @@ func _run() -> void:
 		"the control: plain lines have no runs")
 	# hidden over the frame: the camera on the terminal, one box round the plate as it sees it, a small part of the glass
 	md._now = shown_t
-	md._snap = true
-	md._tick_camera(0.016)
+	md.attention().snap()
+	md.attention().tick(0.016, md._now)
 	md._censor_at(shown_t)
 	var curve := float(md._glass("terminal", "screen")["curve"])
 	var plate_seen := DispatchCensor.seen(covers[0]["rect"], md._set.terminal_screen, curve, md._cam)
@@ -325,8 +330,8 @@ func _run() -> void:
 	var old_gap := 12.0 - DispatchCensor.PAD_X * DispatchScreens.TAG_LINE
 	_ok(cleared and old_gap < halo, "the box round his coordinates clears the blip's halo and the readout (nearest %.1f px; the control: at the old gap, %.1f, it meets the halo)" % [near, old_gap])
 	md._now = arrived_t
-	md._snap = true
-	md._tick_camera(0.016)
+	md.attention().snap()
+	md.attention().tick(0.016, md._now)
 	md._screens.show_radar(arrived)
 	md._censor_at(arrived_t)
 	var r_curve := float(md._glass("radar", "scope").get("curve", 0.0))
@@ -357,7 +362,7 @@ func _run() -> void:
 	# arrives; either runs on only into the next look
 	var radar_spot: Dictionary = md._spot("radar")
 	var at_sounds := true
-	for w in md._attn:
+	for w in md.attention().looks:
 		var wd: Dictionary = w
 		if wd["spot"] != radar_spot:
 			continue
@@ -366,12 +371,12 @@ func _run() -> void:
 			if absf(t0[i] - float(wd["t0"])) < 0.01 and String(actions[i]["kind"]) in ["ping", "moving", "sound", "look", "gain"]:
 				from = String(actions[i]["kind"])
 		var into_next := false
-		for v in md._attn:
+		for v in md.attention().looks:
 			if absf(float((v as Dictionary)["t0"]) - float(wd["t1"])) < 0.01 and v != wd:
 				into_next = true
 		# (a sound is watched as long as it is heard: the jet crosses the scope; a walk until he arrives)
 		if from.is_empty() or (from == "ping" and not into_next and (float(wd["t1"]) - float(wd["t0"])
-				> maxf(DispatchFormat.PING_HOLD_MOST, DispatchFormat.LOOK_LEAST) + 0.5 or float(wd.get("linger", DispatchFormat.HOME_AFTER)) > DispatchFormat.PING_LINGER + 0.01)):
+				> maxf(DispatchFormat.PING_HOLD_MOST, LOOK_LEAST) + 0.5 or float(wd.get("linger", HOME_AFTER)) > DispatchFormat.PING_LINGER + 0.01)):
 			at_sounds = false
 		if from == "moving":
 			var ends_at_ping := into_next
@@ -466,7 +471,7 @@ func _run() -> void:
 		if String(actions[i]["kind"]) == "moving" and bool(actions[i].get("passing", false)):
 			pass_i = i
 	var pass_alarm := heard.filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "alarm" and absf(float(x["t"]) - t0[pass_i]) < 0.01).size()
-	var pass_look := md._attn.filter(func(w: Dictionary) -> bool: return absf(float(w["t0"]) - t0[pass_i]) < 0.01 and w["spot"] == radar_spot).size()
+	var pass_look := md.attention().looks.filter(func(w: Dictionary) -> bool: return absf(float(w["t0"]) - t0[pass_i]) < 0.01 and w["spot"] == radar_spot).size()
 	_ok(pass_i >= 0 and pass_alarm == 0 and pass_look == 0, "passing through a place on the way, the radar sounds no alarm and the camera stays (%d, %d)" % [pass_alarm, pass_look])
 	var stretch: Dictionary = {}
 	for o in md._open:
@@ -614,26 +619,28 @@ func _run() -> void:
 	_ok(DispatchRoots.grown(0.0, 1.0) == 1.0 and DispatchRoots.grown(end_t + 2000.0, 0.0) == DispatchRoots.grown(0.0, 0.0)
 		and DispatchRoots.grown(0.0, 0.0) < 1.0, "a Growth of 1 is whole from the start, of 0 never grows past where it begins")
 	# built on a worker, as the app builds it: the show held, the desk put in as it lands
-	DispatchFormat.away_in_tests = true
+	SetPart.away_in_tests = true
 	var away := DispatchFormat.new()
 	away.feed = md.feed
 	away.mount(st)
 	away.load_note(body, {"seed": 3})
-	var on_worker := away._set == null and away._build_task >= 0 and away._waiting
+	var sp := away.part(SetPart) as SetPart
+	var on_worker := away._set == null and sp != null and sp._task >= 0 and sp._waiting
 	# waited for as long as the build takes (CI runs four gates on four cores): the clock only stops a hang
 	var held_all := true
 	var frames := 0
 	var a0 := Time.get_ticks_msec()
 	while away._set == null and Time.get_ticks_msec() - a0 < 120000:
-		held_all = held_all and away._waiting
+		held_all = held_all and sp._waiting
 		away.advance(null, 0.016, 1.0)
 		await process_frame
 		frames += 1
 	var away_ms := Time.get_ticks_msec() - a0
-	DispatchFormat.away_in_tests = false
+	SetPart.away_in_tests = false
 	print("  the desk built on a worker in %d ms (%d frames)" % [away_ms, frames])
-	_ok(on_worker and held_all and away._set != null and not away._waiting and away._roots.on_desk.size() >= 2,
-		"in the app the desk is built on a worker, the show held until it lands (%d frames, %d ms)" % [frames, away_ms])
+	_ok(on_worker and held_all and away._set != null and not sp._waiting and away._roots.on_desk.size() >= 2
+		and away.world_rigs.has("terminal") and is_same(away.world_rigs["terminal"], away._set.rigs["terminal"]),
+		"in the app the desk is built on a worker by its set part, the show held until it lands, its rigs the world's (%d frames, %d ms)" % [frames, away_ms])
 	md.queue_free()
 	live.queue_free()
 	away.queue_free()
@@ -1015,10 +1022,10 @@ func _glass_hold(st: SubViewport, feed: ShowFeed) -> void:
 			stays = false
 		t += 0.5
 	var bare := {"t0": near.starts()[s_i], "t1": near._end_of(s_i) + 1.5, "spot": near._spot("terminal")}
-	var was: Array = near._attn
-	near._attn = [bare]
-	var old_home := near.looking_at(done + DispatchFormat.HOME_AFTER + 5.0) == "home"
-	near._attn = was
+	var was: Array = near.attention().looks
+	near.attention().looks = [bare]
+	var old_home := near.looking_at(done + HOME_AFTER + 5.0) == "home"
+	near.attention().looks = was
 	var far: DispatchFormat = made.call(12)
 	var f_done := far.starts()[_first(far._actions, "session")] + float(far._actions[_first(far._actions, "session")]["rest"])
 	var f_look := far.starts()[_first(far._actions, "look")]
@@ -1028,15 +1035,15 @@ func _glass_hold(st: SubViewport, feed: ShowFeed) -> void:
 		held_on = held_on and far.looking_at(t) == "terminal"
 		t += 1.0
 	# the control: the same two looks settled with a linger of 8 s, as the glass once had
-	var kept: Array = far._attn
+	var kept: Array = far.attention().looks
 	var fs := _first(far._actions, "session")
-	far._attn = far._settled([{"t0": far.starts()[fs], "t1": far._end_of(fs) + 1.5, "hold": far._glass_hold(fs, f_done), "linger": 8.0,
+	far.attention().looks = far.attention().settle([{"t0": far.starts()[fs], "t1": far._end_of(fs) + 1.5, "hold": far._glass_hold(fs, f_done), "linger": 8.0,
 		"spot": far._spot("terminal")}, {"t0": f_look, "t1": INF, "spot": far._spot("radar"), "sticky": true}])
 	var lingered_home := far.looking_at(f_look - 3.0) == "home"
-	far._attn = kept
+	far.attention().looks = kept
 	_ok(stays and look - done > DispatchFormat.GLASS_LEAST and old_home and held_on and f_look - f_done > 40.0 and lingered_home,
 		"after a block the camera stays on the glass while the voice talks of it, %.0f s of talk too, through to what comes next (the controls: as it was, home by %.0f s; with a linger of 8 s, home before the look) - %s %.1f %s %s %s" % [f_look - f_done,
-			DispatchFormat.HOME_AFTER + 5.0, stays, look - done, old_home, held_on, lingered_home])
+			HOME_AFTER + 5.0, stays, look - done, old_home, held_on, lingered_home])
 	near.queue_free()
 	far.queue_free()
 
@@ -1123,7 +1130,7 @@ func _black_tablet_clip(md: DispatchFormat, actions: Array, t0: PackedFloat32Arr
 		"a stall that moved the clock as far as the time it took is eased out of; a seek forward or back is cut across")
 	_ok(DispatchFormat.jumped(1.6, 0.0), "the control: the same move of the clock in no time is a seek")
 	var thrown := actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "switch" and bool(a.get("dark", false)))
-	var switch_looks := md._attn.filter(func(w: Dictionary) -> bool: return w["spot"] == md._spot("switch") and float(w["t0"]) > black0 - 0.1 and float(w["t0"]) < turn)
+	var switch_looks := md.attention().looks.filter(func(w: Dictionary) -> bool: return w["spot"] == md._spot("switch") and float(w["t0"]) > black0 - 0.1 and float(w["t0"]) < turn)
 	_ok(thrown.size() == 1 and switch_looks.is_empty(), "what is marked in the black happens unseen: no look for it")
 	var ping_back := -1
 	for i in actions.size():
@@ -1150,9 +1157,9 @@ func _black_tablet_clip(md: DispatchFormat, actions: Array, t0: PackedFloat32Arr
 	var tab_spot: Dictionary = md._spot("tablet")
 	var term_spot: Dictionary = md._spot("terminal")
 	var laid_look := {"t0": 0.0, "t1": 20.0, "spot": tab_spot, "kind": "tablet", "linger": 0.0, "leaves": true}
-	var left: Array = md._settled([laid_look.duplicate(), {"t0": 25.0, "t1": 30.0, "spot": term_spot, "kind": "session"}])
-	var at_once: Array = md._settled([laid_look.duplicate(), {"t0": 20.0 + DispatchFormat.TABLET_LEAVE * 0.5, "t1": 30.0, "spot": term_spot, "kind": "session"}])
-	var held_on: Array = md._settled([{"t0": 0.0, "t1": 20.0, "spot": tab_spot, "kind": "tablet"}, {"t0": 25.0, "t1": 30.0, "spot": term_spot, "kind": "session"}])
+	var left: Array = md.attention().settle([laid_look.duplicate(), {"t0": 25.0, "t1": 30.0, "spot": term_spot, "kind": "session"}])
+	var at_once: Array = md.attention().settle([laid_look.duplicate(), {"t0": 20.0 + LEAVE_BRIDGE * 0.5, "t1": 30.0, "spot": term_spot, "kind": "session"}])
+	var held_on: Array = md.attention().settle([{"t0": 0.0, "t1": 20.0, "spot": tab_spot, "kind": "tablet"}, {"t0": 25.0, "t1": 30.0, "spot": term_spot, "kind": "session"}])
 	_ok(float(left[0]["t1"]) == 20.0 and is_equal_approx(float(at_once[0]["t1"]), float(at_once[1]["t0"])) and float(held_on[0]["t1"]) == 25.0
 		and md.looking_at(t0[tab_down] + DispatchFormat.TABLET_LEAVE * 0.5) == "tablet" and md.looking_at(laid + 0.5) != "tablet",
 		"laid down, the camera leaves the tablet %.1f s on, for the whole desk or straight on to what begins at once - the control: an ordinary look held on to what comes (%.1f, %.1f, %.1f)"
@@ -1551,7 +1558,7 @@ func _bridge_live(st: SubViewport, feed: ShowFeed) -> void:
 		md.load_note(body, {"seed": 3})
 		md._now = 0.0
 		md.take_words(words.slice(0, 6))
-		var last: Dictionary = md._attn.back() if not md._attn.is_empty() else {}
+		var last: Dictionary = md.attention().looks.back() if not md.attention().looks.is_empty() else {}
 		var held := float(last.get("t1", 0.0))
 		md.queue_free()
 		return [String(last.get("kind", "")), held]
@@ -1806,44 +1813,44 @@ func _settling(md: DispatchFormat, radar: Dictionary) -> void:
 	var phones: Dictionary = md._spot("phones")
 	var term: Dictionary = md._spot("terminal")
 	var recv: Dictionary = md._spot("receiver")
-	var kept: Array = md._attn
+	var kept: Array = md.attention().looks
 	var on := func(looks: Array, t: float) -> Dictionary:
-		md._attn = looks
-		return md._attention(t)
+		md.attention().looks = looks
+		return md.attention().at(t)
 	var always := func(looks: Array, spot: Dictionary, from: float, to: float) -> bool:
-		md._attn = looks
+		md.attention().looks = looks
 		var t := from
 		while t < to:
-			if md._attention(t) != spot:
+			if md.attention().at(t) != spot:
 				return false
 			t += 0.25
 		return true
 	# a glance is held long enough to be seen, then let go of at once
 	var glance := {"t0": 0.0, "t1": 1.0, "spot": radar, "linger": DispatchFormat.PING_LINGER}
-	var held: Array = md._settled([glance.duplicate()])
-	_ok(on.call(held, DispatchFormat.LOOK_LEAST - 0.3) == radar and on.call(held, DispatchFormat.LOOK_LEAST + DispatchFormat.PING_LINGER + 0.5) == home
+	var held: Array = md.attention().settle([glance.duplicate()])
+	_ok(on.call(held, LOOK_LEAST - 0.3) == radar and on.call(held, LOOK_LEAST + DispatchFormat.PING_LINGER + 0.5) == home
 		and on.call([glance.duplicate()], 1.0 + DispatchFormat.PING_LINGER + 0.5) == home,
-		"a look is held %.0f s to be seen, then let go of (the control: as it was, gone after its linger)" % DispatchFormat.LOOK_LEAST)
+		"a look is held %.0f s to be seen, then let go of (the control: as it was, gone after its linger)" % LOOK_LEAST)
 	# a ping to its hold - and a hold gives way to what begins next, never gone back to
 	var ping := {"t0": 0.0, "t1": 3.1, "hold": 8.0, "spot": radar, "linger": DispatchFormat.PING_LINGER}
 	var phone := {"t0": 4.0, "t1": 6.0, "spot": phones}
 	var never_back := true
-	var cut: Array = md._settled([ping.duplicate(), phone.duplicate()])
+	var cut: Array = md.attention().settle([ping.duplicate(), phone.duplicate()])
 	for t in [6.5, 7.5, 8.5, 9.5]:
 		if on.call(cut, t) == radar:
 			never_back = false
 	var unyielding: Array = [{"t0": 0.0, "t1": 8.0, "spot": radar}, phone.duplicate()]
-	_ok(on.call(md._settled([ping.duplicate()]), 7.5) == radar and on.call([ping.duplicate()], 7.5) == home and never_back
+	_ok(on.call(md.attention().settle([ping.duplicate()]), 7.5) == radar and on.call([ping.duplicate()], 7.5) == home and never_back
 		and on.call(unyielding, 6.5) == radar,
 		"a ping holds the radar to its hold, and gives way to what begins next for good (the controls: gone at 7.5 s as it was; a hold that will not give way is gone back to)")
 	# the camera stays on the radar from a ping to the walk that follows it, never easing home between
 	var walk := [ping.duplicate(), {"t0": 9.0, "t1": 21.0, "spot": radar}]
 	walk[0]["hold"] = 0.0
-	_ok(always.call(md._settled(walk.duplicate(true)), radar, 0.0, 21.0) and not always.call(walk.duplicate(true), radar, 0.0, 21.0),
+	_ok(always.call(md.attention().settle(walk.duplicate(true)), radar, 0.0, 21.0) and not always.call(walk.duplicate(true), radar, 0.0, 21.0),
 		"the camera stays on the radar from a ping to the walk after it, never easing home between (the control: as it was, home and back)")
 	# no swerve toward a phone being hung up as the radar pings
 	var swerve := [{"t0": 0.0, "t1": 1.3, "spot": phones}, {"t0": 1.0, "t1": 6.0, "spot": radar}]
-	_ok(on.call(md._settled(swerve.duplicate(true)), 0.5) != phones and on.call(md._settled(swerve.duplicate(true)), 1.5) == radar
+	_ok(on.call(md.attention().settle(swerve.duplicate(true)), 0.5) != phones and on.call(md.attention().settle(swerve.duplicate(true)), 1.5) == radar
 		and on.call(swerve.duplicate(true), 0.5) == phones,
 		"a look cut before the camera could get there is not taken (the control: as it was, it swerves to the phones)")
 	# no turn away to the receiver and straight back between two typed blocks - but never a typed block passed over
@@ -1851,18 +1858,18 @@ func _settling(md: DispatchFormat, radar: Dictionary) -> void:
 		{"t0": 14.5, "t1": 30.0, "spot": term, "kind": "type"}]
 	var council := [{"t0": 0.0, "t1": 6.0, "spot": recv, "kind": "static"}, {"t0": 6.5, "t1": 10.0, "spot": term, "kind": "type"},
 		{"t0": 10.5, "t1": 14.0, "spot": recv, "kind": "static"}]
-	_ok(always.call(md._settled(exchange.duplicate(true)), term, 0.0, 30.0) and on.call(exchange.duplicate(true), 12.0) == recv
-		and on.call(md._settled(council.duplicate(true)), 8.5) == term,
+	_ok(always.call(md.attention().settle(exchange.duplicate(true)), term, 0.0, 30.0) and on.call(exchange.duplicate(true), 12.0) == recv
+		and on.call(md.attention().settle(council.duplicate(true)), 8.5) == term,
 		"no turn away and straight back for a short look between two at the same thing, and never a typed block passed over (the control: as it was, to the receiver and back)")
 	# the camera goes home as it would when home is next: nothing is stretched into it
-	var to_home: Array = md._settled([{"t0": 0.0, "t1": 5.0, "spot": radar, "linger": 1.0}, {"t0": 9.0, "t1": 15.0, "spot": home}])
-	_ok(float(to_home[0]["t1"]) < maxf(5.0, DispatchFormat.LOOK_LEAST) + 0.01, "a look before the whole desk is not stretched into it, past being seen (%.1f)" % float(to_home[0]["t1"]))
+	var to_home: Array = md.attention().settle([{"t0": 0.0, "t1": 5.0, "spot": radar, "linger": 1.0}, {"t0": 9.0, "t1": 15.0, "spot": home}])
+	_ok(float(to_home[0]["t1"]) < maxf(5.0, LOOK_LEAST) + 0.01, "a look before the whole desk is not stretched into it, past being seen (%.1f)" % float(to_home[0]["t1"]))
 	# the same thing looked at again, even a while later, is one look: held between (the control: two things that far apart are not)
-	var twice: Array = md._settled([{"t0": 0.0, "t1": 6.0, "spot": term, "kind": "session"}, {"t0": 40.0, "t1": 50.0, "spot": term, "kind": "session"}])
-	var apart: Array = md._settled([{"t0": 0.0, "t1": 6.0, "spot": term, "kind": "session"}, {"t0": 40.0, "t1": 50.0, "spot": radar}])
+	var twice: Array = md.attention().settle([{"t0": 0.0, "t1": 6.0, "spot": term, "kind": "session"}, {"t0": 40.0, "t1": 50.0, "spot": term, "kind": "session"}])
+	var apart: Array = md.attention().settle([{"t0": 0.0, "t1": 6.0, "spot": term, "kind": "session"}, {"t0": 40.0, "t1": 50.0, "spot": radar}])
 	_ok(always.call(twice, term, 0.0, 50.0) and on.call(apart, 30.0) == home,
 		"two looks at the same thing are bridged, held between them (the control: a look at something else that far off is not - home between)")
-	md._attn = kept
+	md.attention().looks = kept
 
 
 ## The Environment's ([Surroundings]): with none chosen the hollow is its own; moonlight lights it in the moon's colors with its lamp

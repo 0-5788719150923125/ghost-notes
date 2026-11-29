@@ -392,7 +392,7 @@ func _build_panel() -> void:
 	_panel.add_card("props", "Props", &"format", "", PropsCard.BLURB).add_child(PropsCard.new(func() -> Array: return prop_sections))
 		# ...the timeline open, as a list ([TimelineList]): a card shown only while a timeline editor is open
 	_panel.add_card("timeline", "Timeline", &"picture", "", TimelineList.BLURB).add_child(TimelineList.new())
-	# ...and what is made for all of it, last of them: found in one place on every note (next/pipeline.md)
+	# ...and what is made for all of it, last of them: found in one place on every note
 	_pipeline.put_on(_panel)
 	# rows only some media use (the Ink) follow the format the moment it changes
 	_sync_format_rows()

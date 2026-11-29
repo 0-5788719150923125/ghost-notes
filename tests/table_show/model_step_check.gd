@@ -1,6 +1,6 @@
 extends SceneTree
 
-## model_step_check: an episode that builds designs what it builds first ([AssemblyModel], [ModelTools], next/assembly.md "The model"). No renderer, no writer.
+## model_step_check: an episode that builds designs what it builds first ([AssemblyModel], [ModelTools], next/assembly.md). No renderer, no writer.
 ##
 ##   godot --headless --path . --script res://tests/table_show/model_step_check.gd
 ##

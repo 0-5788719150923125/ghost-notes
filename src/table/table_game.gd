@@ -602,7 +602,7 @@ func behind(_t: float) -> bool:
 func _sync() -> bool:
 	if live_in_tests:
 		return false
-	return work.format == null or not work.format.is_inside_tree() or TablePhysics.render_waits()
+	return work.format == null or not work.format.is_inside_tree() or ShowFeed.render_waits()
 
 
 func ready_to(t: float) -> float:

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ActorSources
 
-## ActorSources - where an actor's videos come from (next/likeness.md, "Sources"): a folder, read in place and never
+## ActorSources - where an actor's videos come from (next/likeness.md): a folder, read in place and never
 ## copied or written; a file picked by itself (read in place too); or a link - a video, a playlist or a channel - listed
 ## first and then fetched one video at a time into the actor's `footage/` (a voice alone's as its sound: [method
 ## ActorFolder.sound_only]). A link added captions only fetches no video: each of its captions files is matched to a

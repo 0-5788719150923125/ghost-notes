@@ -269,7 +269,7 @@ reply_beats: |-
     }
   }
 
-# A PROBLEM A COMPUTER CHECKS (Proof's framer, at the table since 2026-11-11 - next/proof.md): where the brief's episodes work a
+# A PROBLEM A COMPUTER CHECKS (Proof's framer, at the table since 2026-11-11 - next/desk.md): where the brief's episodes work a
 # problem, the producer fixes it in the plan before anyone works on it, so the statement the solver proves and the one the reader
 # talks through are one statement, set down first (SolverTools.land_problem refuses a proof with no `theorem main` and a
 # computation that does not say what is computed). FORBIDDEN FACTS: Mathlib often holds the very theorem (Nat.exists_infinite_primes,

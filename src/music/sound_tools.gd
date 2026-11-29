@@ -2,7 +2,7 @@ extends RefCounted
 class_name SoundTools
 
 ## SoundTools - what a sound designer can do to one sound's patch while it works on it with the author ([WriterChat],
-## next/sound_effects.md): read the patch, change a part of it, write it whole (the text's own tools, [TextTools]) and RENDER
+## next/music.md): read the patch, change a part of it, write it whole (the text's own tools, [TextTools]) and RENDER
 ## it - the patch as it stands made into sound by the music host and told back as numbers ([method SoundEffects.heard_text]:
 ## its loudness, brightness and pitch over time, its onsets, how it fades). The designer hears what it made before it says it
 ## is done; a patch is checked against its words, never written once and left. Served as tools ([AgentTools]).

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ContactSounds
 
-## ContactSounds - what hands do heard (next/studio.md, "The sound"): each act's sound made from its contact lanes by the music host
+## ContactSounds - what hands do heard (next/studio.md): each act's sound made from its contact lanes by the music host
 ## (hosts/music/contact.py, on its own process), kept by the hash of what it was asked in [member root], read into frames on a
 ## worker, and played at the show time the act was placed at, over a quiet room tone (the silence between is never digital).
 ##

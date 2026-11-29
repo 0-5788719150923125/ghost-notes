@@ -648,10 +648,33 @@ static func _card_font(hand: String) -> Font:
 	return _card_fonts[key]
 
 
+## The desk as a set generator ([constant SetPart.GENERATORS] `desk`): [param inputs] `{look, seed, face}` dressed ([method dress]),
+## nothing left lying within [param told]'s `clear` (`[x, z]`, half the stretch round the pad's middle a book open on it covers):
+## `{root, things: [{key, role, made}], lit}`, each thing its kind's role. Touches no tree.
+static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
+	var face := float(inputs.get("face", LegalPad.DESK_Y))
+	var dressed := dress(inputs["look"], int(inputs.get("seed", 1)), face)
+	var clear: Variant = told.get("clear")
+	if clear is Array and (clear as Array).size() == 2:
+		var half := Vector2(float(clear[0]), float(clear[1]))
+		var kept: Array = []
+		for t in dressed["things"]:
+			var n: Node3D = (t as Dictionary)["made"]["node"]
+			if absf(n.position.x) < half.x and absf(n.position.z) < half.y:
+				(dressed["node"] as Node).remove_child(n)
+				n.free()
+			else:
+				kept.append(t)
+		dressed["things"] = kept
+		dressed["lit"] = (dressed["lit"] as Array).filter(func(l: Dictionary) -> bool: return is_instance_valid(l.get("node")))
+	return {"root": dressed["node"], "things": dressed["things"], "lit": dressed["lit"]}
+
+
 ## The desk, dressed: the top and what lies on it ([method Tables.build]) and every thing standing where [method _placed]
 ## puts it, under one node, the top's face at [param face] (the pad's frame, the pad's middle at x = z = 0). Built off the
-## tree; the caller adds it. `{node, lit}`: `lit` the things that burn, each `{node, wicks, glows, meshes}` as [method
-## Props.build] gives them (`wicks` in the thing's own space).
+## tree; the caller adds it. `{node, lit, things}`: `lit` the things that burn, each `{node, wicks, glows, meshes}` as [method
+## Props.build] gives them (`wicks` in the thing's own space); `things` each thing on it, `{key, role, made}` (its kind, and what
+## [method Props.build] made of it, placed).
 static func dress(look: Dictionary, seed: int, face: float) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Desk"
@@ -665,10 +688,11 @@ static func dress(look: Dictionary, seed: int, face: float) -> Dictionary:
 	root.add_child(furniture)
 	var taken := _pen_taken(look, face)
 	var lit: Array = []
+	var things: Array = []
 	var mat := _mat_rect(spec)
 	if bool(look.get("picked", false)):
-		_pack(look, seed, face, root, taken, mat, lit)
-		return {"node": root, "lit": lit}
+		_pack(look, seed, face, root, taken, mat, lit, things)
+		return {"node": root, "lit": lit, "things": things}
 	for i in (look["things"] as Array).size():
 		var t: Dictionary = look["things"][i]
 		var made := Props.build(t["thing"], t["materials"], hash([seed, "desk thing", i]))
@@ -696,9 +720,10 @@ static func dress(look: Dictionary, seed: int, face: float) -> Dictionary:
 		if String(t["kind"]) in ["pencil", "ruler"] and absf(at.x) < 0.2:
 			node.rotation.y = PI * 0.5 + _rng(seed, "turn %d" % i).randf_range(-0.35, 0.35)
 		root.add_child(node)
+		things.append({"key": String(t["kind"]), "role": String(t["kind"]), "made": made})
 		if not (made["wicks"] as Array).is_empty():
 			lit.append({"node": node, "wicks": made["wicks"], "glows": made["glows"], "meshes": made["meshes"]})
-	return {"node": root, "lit": lit}
+	return {"node": root, "lit": lit, "things": things}
 
 
 ## A chosen desk's things packed in to the paper ([method _chosen]). The widest framing sees the stretch [constant SEEN],
@@ -710,8 +735,8 @@ static func dress(look: Dictionary, seed: int, face: float) -> Dictionary:
 ## of the pad by the seed ([constant PACK_RIGHT]); nothing lies on the pad or behind it, in the lane beside its right edge
 ## where the pen taps the desk ([constant TAP_LANE]), or on the pens ([method pen_rest]), and nothing tall where the pen
 ## leans out and waits ([constant DeskFormat.PARK]). Each thing's tries are its own kind's ([method _rng]). Each is added
-## under [param root], what burns to [param lit] as [method dress] gives it.
-static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken: Array, mat: Rect2, lit: Array) -> void:
+## under [param root], what burns to [param lit] and each thing to [param things_out] as [method dress] gives them.
+static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken: Array, mat: Rect2, lit: Array, things_out: Array) -> void:
 	var things: Array = look["things"]
 	var made_all: Array = []
 	var rank: Array = []
@@ -845,6 +870,7 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken:
 		var off := _turned(mid, float(best["turn"]))
 		node.position = Vector3(at.x - off.x, face + (Tables.LAYER_FLOOR + 0.0001 if mat.has_point(at) else 0.0), at.y - off.y)
 		root.add_child(node)
+		things_out.append({"key": kind, "role": kind, "made": made})
 		if not (made["wicks"] as Array).is_empty():
 			lit.append({"node": node, "wicks": made["wicks"], "glows": made["glows"], "meshes": made["meshes"]})
 

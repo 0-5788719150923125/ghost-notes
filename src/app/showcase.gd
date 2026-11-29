@@ -9,9 +9,10 @@ class_name Showcase
 ##
 ## Only when it would change: the recording keeps a list of every file it loaded (each script, shader,
 ## scene and font in Godot's resource cache while the show plays, the storyboard and `project.godot` -
-## [method loaded_files]) and `docs/showcase.json` stamps a digest of their contents with the engine's
-## version. A launch hashes the same files and records only when the digest moved. The webp is written only
-## when its bytes differ.
+## [method loaded_files]) and its stamp (`dist/showcase/stamp.json`, this checkout's alone, never in git) keeps a
+## digest of their contents with the engine's version. A launch hashes the same files and records when the digest
+## moved, so any change to what the show is made of records it again; a checkout with no stamp records once. The
+## webp is written only when its bytes differ.
 ##
 ## At most once a day: a launch records only once [constant DAY] has passed since the last recording began
 ## ([method next_due]: `dist/showcase/started`, this checkout's alone, never in git), finished or not;
@@ -49,9 +50,9 @@ const BODY := "One blue prism, then two, then a shape of many - and then none.\n
 ## The demo note's song ([method make_demo_note]): written once beside the author's things.
 const DEMO_SONG := "user://demo/a_prism_divides.wav"
 
-## What the README shows, and the stamp beside it.
+## What the README shows, and the stamp of what it was last made from (in the work folder: never in git).
 const OUT := "res://docs/showcase.webp"
-const STAMP := "res://docs/showcase.json"
+const STAMP := "res://dist/showcase/stamp.json"
 ## The work folder, on the real disk (dist/ is git-ignored; /tmp is a RAM disk and the frames are a few
 ## hundred MB).
 const WORK := "res://dist/showcase"

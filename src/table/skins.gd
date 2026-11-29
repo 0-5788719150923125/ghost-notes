@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Skins
 
-## Skins: the painted surface (next/painted_surface.md; next/table_work.md section 11): what is painted on a part's `skin`, and how a tool
+## Skins - the painted surface (next/painted_surface.md; next/table_work.md section 11): what is painted on a part's `skin`, and how a tool
 ## lays it on. Nothing here knows a face: a skin is any part painted from one side - a mask's face, a cake's top, a sign, a miniature -
 ## and a design is its elements.
 ##

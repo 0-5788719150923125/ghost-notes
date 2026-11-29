@@ -75,7 +75,7 @@ func _run() -> void:
 	_ok(smash_line.contains("PASSES THROUGH"), "the control: act does not catch the pestle driven through the bowl: %s" % smash_line)
 	_ok(answer.contains("a jar nobody built"), "act does not say an act naming a thing the table lacks was left out:\n%s" % answer)
 	await tools.call_tool("remove", {"names": ["smash", "ghost-jar"]})
-	# One table for the session, its bake going on (next/framework_audit.md): the grinding put again as it was is bound to the table
+	# One table for the session, its bake going on (next/table_work.md): the grinding put again as it was is bound to the table
 	# the first call stood, and baked again only from where the draft changed - never from the start
 	var first_ph = tools._preview._format._work.physics
 	_ok(first_ph != null and first_ph._clear_at == 0.0, "the control: the first act call's table took up a bake, none made before it (at %s s)" % (str(first_ph._clear_at) if first_ph != null else "-"))

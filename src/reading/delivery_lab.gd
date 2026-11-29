@@ -1,7 +1,7 @@
 extends Window
 class_name DeliveryLab
 
-## DeliveryLab - one delivery a note says, worked on in one place (next/delivery.md, "Tuning a delivery"; Lab… on its entry on the
+## DeliveryLab - one delivery a note says, worked on in one place (next/delivery.md; Lab… on its entry on the
 ## Voice card, [DeliverySection]): HEARD in one of the note's voices on words the script says it on (or words of the Lab's own), as
 ## said and plain, one against the other ([method ReadingPanel.audition_chunks]) and as numbers ([DeliveryHearing]); SHAPED by hand -
 ## every axis a curve across the stretch it covers ([CurveEdit], start to end), its shape, the acts on its last word each with its

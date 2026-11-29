@@ -1741,7 +1741,7 @@ ALONE_WORDS = 1
 # or a soft hiss under SEAM_QUIET, is over it).
 AFTER_QUIET = 0.005
 # What is said before a sentence is cut away in the last rest after it at least this long (one word before is
-# followed by none in most calls, three by one in most: next/voice_engines.md, "The sentence before it")...
+# followed by none in most calls, three by one in most: next/voice_engines.md)...
 BEFORE_REST = 0.09
 BEFORE_REACH = 0.03  # ...looked for this far past the sentence's first sound by the plan
 BEFORE_FADE = 0.01  # the take fades in over this from the cut, in the silence SEAM_LEAD before its first sound

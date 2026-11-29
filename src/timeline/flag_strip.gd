@@ -2,7 +2,7 @@ extends Control
 class_name FlagStrip
 
 ## FlagStrip - the timeline's flags: a scrub strip with markers on it, Masking's and the editor's alike
-## (next/editing.md, "The Timeline"). Masking's [MaskTimeline] is this with its clip's waveform under
+## (next/editing.md). Masking's [MaskTimeline] is this with its clip's waveform under
 ## it; any timeline hands it its flags through Callables, as [TrackLane] is handed its block.
 ##
 ## Click-drag on the body to scrub (emits `scrubbed`). Marker moves are two-step: a marker's triangle

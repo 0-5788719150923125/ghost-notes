@@ -1,6 +1,6 @@
 extends SceneTree
 
-## head_plan_check - a speaker's head performed from a show's phrases ([HeadPlan], [HeadBank], next/head.md). It holds:
+## head_plan_check - a speaker's head performed from a show's phrases ([HeadPlan], [HeadBank], next/studio.md). It holds:
 ##
 ## - a phrase is made safe: its ranges ordered and bounded, a phrase with no move dropped, each name once in a bank;
 ## - a pure function of its calls, words, bank and number (control: another number performs otherwise);

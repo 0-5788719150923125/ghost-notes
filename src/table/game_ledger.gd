@@ -47,7 +47,7 @@ var maps: Array = []
 var reveals: Array = []
 ## Every page of the night's book: {name, looks}
 var pictures: Array = []
-## What the night's sticker pages have drawn so far ([method page], next/sticker_book.md): each set by name -> its looks, and each
+## What the night's sticker pages have drawn so far ([method page], next/tabletop.md): each set by name -> its looks, and each
 ## character or thing by name -> {looks, height, thing}. Named again, it is drawn as it was.
 var sets := {}
 var drawn := {}
@@ -331,7 +331,7 @@ const WHERE := ["left", "middle", "right"]
 const DEPTHS := ["near", "far"]
 
 
-## A page of the night's book laid out of what is painted once and stuck on again (next/sticker_book.md): a SET, the place painted
+## A page of the night's book laid out of what is painted once and stuck on again (next/tabletop.md): a SET, the place painted
 ## empty ([param p] `set`, its `looks` the first time it is named), the ANGLE it is seen from ([constant StickerPoses.ANGLES], its wide
 ## where unsaid), where in it (`where`: left, middle, right), its CAST left to
 ## right - each `{who, pose}` for a character in a pose ([StickerPoses]) or `{thing}` for an object that matters, either with

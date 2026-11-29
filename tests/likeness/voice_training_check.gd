@@ -1,6 +1,6 @@
 extends SceneTree
 
-## voice_training_check - the Voice training card (next/likeness.md, "A voice alone"): a person whose voice is all that is
+## voice_training_check - the Voice training card (next/likeness.md): a person whose voice is all that is
 ## learned of them, from their own recordings, and the note reading in it.
 ##
 ##   godot --headless --path . --script tests/likeness/voice_training_check.gd
@@ -114,7 +114,7 @@ func _check() -> void:
 	actor_card.apply({"id": actor.id})
 	_ok(card._pick.ids().has(voice.id) and not card._pick.ids().has(actor.id) and card._voice != null and card._voice.id == voice.id,
 		"the card offers the voices alone, and opens the note's")
-	# The voice's steps are a section of the note's pipeline card (next/pipeline.md), and an actor's are all of its own
+	# The voice's steps are a section of the note's pipeline card, and an actor's are all of its own
 	var voice_rows: PipelineSection = card.pipeline()
 	_ok(voice_rows.title == "Voice training" and voice_rows.shown() and not voice_rows.make_tip().is_empty()
 		and (card._steps._steps as Array) == ActorSteps.voice_chain() and (actor_card._steps._steps as Array) == ActorSteps.ORDER

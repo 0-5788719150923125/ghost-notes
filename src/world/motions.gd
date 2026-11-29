@@ -100,13 +100,13 @@ const LAWS := {
 			["hand", "neat, quick or print, for words with no math (left out: neat)"],
 			["with", "the pen that writes it, seen: a thing on the table (or \"thing/part\"), held by its point `tip` (its nib, else the end of its length) - it is picked up, writes each stroke as the ink goes down, lifts between them, and is held just over the page once the line is done (left out: the pen is unseen)"],
 			["ink", "\"#rrggbb\" (left out: a brown-black)"], ["between", "[u0, u1]: the stretch of the act the pen writes in (left out: all of it)"]]},
-		# pointing at what is said (next/proof.md): the pen comes to something written on a page and stays by it while it is talked about
+		# pointing at what is said (next/desk.md): the pen comes to something written on a page and stays by it while it is talked about
 		# ([method TableWork._point_nib])
 	"point": {"label": "Point", "on": ["pose"],
 		"blurb": "a pen (or any tool held by its tip) brought to something written or drawn on a sheet and held there, its nib just over the paper beside it - sweeping along under a wide formula or curve first - so the viewer sees what is being talked about; start it at the word that names the thing (<!-- act: name -->) and give it as long as the talk about it lasts",
 		"fields": [["on", "the sheet it points at, as a write names it (\"pad/page 1\")"],
 			["at", "what it points at: a part of a formula written as \\pin{name}{...}, an element of a drawing by its id=\"name\", or the name of the act that wrote the line"]]},
-		# what a scene feeds a prop it works (next/working_props.md): a part's `runs` only, never an act's, and never told the puppeteer
+		# what a scene feeds a prop it works (next/library.md): a part's `runs` only, never an act's, and never told the puppeteer
 		# ([method describe_laws]); at a table, where nothing is fed, the feed is its `rest`
 	"follow": {"label": "Follow", "on": ["angle", "offset", "glow", "shown", "light", "fill", "grow"], "fed": true,
 		"blurb": "it IS a formula at every moment, of the video's time and what the scene feeds the prop - a needle following a signal, a knob turned to a setting, a lid as open as the phone is, a light switched, a lamp's light blinking",

@@ -2146,7 +2146,7 @@ VOICES: dict[str, dict] = {
     },
 }
 
-# Voices trained here (next/likeness.md, "Their own voice"): an actor's voice fine-tuned on this computer
+# Voices trained here (next/likeness.md): an actor's voice fine-tuned on this computer
 # from a clean base, published by the Actor card as `<id>.onnx`, `<id>.onnx.json` and `<id>.voice.json`
 # ({name, license, chain, actor}) in this folder under the voices' root. Listed beside the allowlist, never
 # fetched.

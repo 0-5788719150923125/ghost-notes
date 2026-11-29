@@ -118,7 +118,7 @@ var take_db := 0.0:
 		if _player != null:
 			_player.volume_db = v
 
-## The conductor (next/notes.md, "The transport"): whatever plays the show's audio when it is not a
+## The conductor (next/notes.md): whatever plays the show's audio when it is not a
 ## plain file (a live reading), and so whatever the transport's play, pause, stop and
 ## rail drive. One at a time, registered by its owner ([method conduct]), released by it ([method
 ## release_conductor]), and forgotten once the owner is freed.
@@ -515,7 +515,7 @@ func stream_paused() -> bool:
 	return paused
 
 
-# --- the conductor and the transport (next/notes.md, "The transport") ---------------------
+# --- the conductor and the transport (next/notes.md) ---------------------
 
 ## Register [param owner] as what the transport drives, with [param hooks] (see `_conductor`). Replaces
 ## any other: there is one clock.
@@ -971,7 +971,7 @@ func _process(delta: float) -> void:
 	current = f
 
 	#Roll the perceptual harmonic descriptor and its content seed, so scenes can be seeded from the
-	#harmonics rather than the file (HarmonicSignature, next/harmonic_seeding.md).
+	#harmonics rather than the file (HarmonicSignature).
 	if _sig != null:
 		_sig.update(f.bands, f.bass + f.low_mid, f.mid, f.high + f.treble, f.flux, delta)
 	if _sig_fast != null:

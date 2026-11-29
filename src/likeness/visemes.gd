@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Visemes
 
-## Visemes - the mouth shapes a voice's sounds are seen as (next/likeness.md, "The lanes"): a row a
+## Visemes - the mouth shapes a voice's sounds are seen as (next/likeness.md): a row a
 ## class, the sounds in it and how strongly each holds the mouth to its shape. The mouth of a
 ## Likeness follows the voice's phones through these: each phone is a class, each class is THEIR mouth
 ## for it ([method targets], from `visemes.json`), and the mouth at a moment is every nearby phone's

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of the work, heard ([WorkSounds]; next/table_physics.md, "Sounds of the work"), with no renderer: a bench's sound made
+## The gate of the work, heard ([WorkSounds]; next/table_physics.md), with no renderer: a bench's sound made
 ## offline and measured.
 ##
 ##   godot --headless --path . --script res://tests/table/work_sounds_check.gd

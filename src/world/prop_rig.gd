@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PropRig
 
-## PropRig - a built prop's working parts, played by what its scene feeds it (next/working_props.md). A scene works a prop only through
+## PropRig - a built prop's working parts, played by what its scene feeds it (next/library.md). A scene works a prop only through
 ## this: its faces, lights and jointed or changing parts found by their `name` ([Props], [Motions]), each part's `runs` worked out at a
 ## moment of the show with the scene's feeds (the `follow` law), its points where they are as it stands - never by the shapes it was
 ## handed, so any make of a role (its own, one kept, one refined) is worked the same way.

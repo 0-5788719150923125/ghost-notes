@@ -1,7 +1,7 @@
 extends FormatPart
 class_name HeadPart
 
-## HeadPart - the world's eye as a person's head, performed over the words (next/head.md; next/formats_as_data.md), a part any format
+## HeadPart - the world's eye as a person's head, performed over the words (next/studio.md; next/formats_as_data.md), a part any format
 ## with a world and a set names: the show's own phrases ([HeadBank], the document's `head`) and the phrases its script calls
 ## ([HeadMarks]) made into one plan ([method ActPlan.head_of], [HeadPlan]) round the set's listener (its `geo`), a move's look at the
 ## lens or the flip screen aimed where they stand; each frame the world's eye ([member Format.world_camera]) put where the plan has the

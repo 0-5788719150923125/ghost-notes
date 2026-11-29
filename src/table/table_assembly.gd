@@ -523,7 +523,7 @@ func ready_to(t: float) -> float:
 func _sync() -> bool:
 	if live_in_tests:
 		return false
-	return work.format == null or not work.format.is_inside_tree() or TablePhysics.render_waits()
+	return work.format == null or not work.format.is_inside_tree() or ShowFeed.render_waits()
 
 
 ## What the record is called: everything it depends on, the table it stands on, the pieces it has, the seed - and what it does, the code.
@@ -544,7 +544,7 @@ func _world_key() -> int:
 static func _root_of_bakes() -> String:
 	if not bake_root.is_empty():
 		return bake_root
-	# A test's own, as [method TablePhysics.render_waits] knows one, named without the autoload a gate's first compile has not got yet
+	# A test's own, as [method ShowFeed.render_waits] knows one, named without the autoload a gate's first compile has not got yet
 	var probe := false
 	for a in OS.get_cmdline_args():
 		if a.trim_prefix("res://").begins_with("tests/"):

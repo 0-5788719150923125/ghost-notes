@@ -2,7 +2,7 @@ extends FormatPart
 class_name SetPart
 
 ## SetPart - a set: things by role, each a make ([PropMakes]) worked through its rig ([PropRig]), placed by data
-## (next/formats_as_data.md, "A format is a definition"). What a format's definition writes (its `set`, [method stand]):
+## (next/formats_as_data.md). What a format's definition writes (its `set`, [method stand]):
 ##
 ##   things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as}`:
 ##           `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed;
@@ -14,13 +14,20 @@ class_name SetPart
 ##           by (both blocks a "block").
 ##   lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation,
 ##           shadow_blur, rotation}`, a color `[r, g, b]` or HTML.
+##   generator  where the things are drawn and placed rather than written: a row of [constant GENERATORS] by its key, told its
+##           `generated` settings and what the format hands it ([method generate]: a writing desk's look and number). Its script's
+##           static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree, each `made` a
+##           [method Props.build] result already placed under `root` (or the [PropRig] it made of one, `rig`); the rest of what it hands back is the stood set's `generated`
+##           (what burns, for the format's light). Its things are rigs, anchored, audited and published as any set's are.
 ##
 ## Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) -
 ## before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place
 ## moves its own thing alone ([method moved], [constant PLACE_FIELDS]). Built off the tree (a worker builds it).
 ##
 ## MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its `makes`
-## (each a make its role can take, [method makes_of]) and `places` - on a worker whenever they change, and puts it in the format's
+## (each a make its role can take, [method makes_of]) and `places` - whenever they change (a generated set whenever its format hands
+## it other inputs), on a worker with the show held till it lands ([method ShowFeed.wait_for]; at once where pictures wait for what
+## is built, [method ShowFeed.render_waits]: a render or a gate), and puts it in the format's
 ## world in place of the one before ([member Format.world_root]): the format's [member Format.world_rigs] and [member Format.world_set]
 ## are it, `geo` what the format or one of its parts works out of where its things stand (by answering `measure_set(rigs, places)`,
 ## asked on the same worker: it touches no tree; [method HandsPart.measure_set]), and a format answering `set_stood(stood)` is told. Every set is stood with its `seed`, never the session's: what is
@@ -33,15 +40,33 @@ const FIELDS := {
 	"things": {"label": "Things", "type": "list", "default": [], "blurb": "Its things, in the order they stand (above)."},
 	"lights": {"label": "Lights", "type": "list", "default": [], "blurb": "Its own lights (above)."},
 	"seed": {"label": "Seed", "type": "num", "default": 1, "blurb": "The number every make of the set is drawn with, wherever it is stood."},
+	"generator": {"label": "Generator", "type": "text", "default": "",
+		"blurb": "What draws and places its things, by its key ([constant SetPart.GENERATORS]); none: its things stand where they are written."},
+	"generated": {"label": "Told its generator", "type": "map", "default": {}, "blurb": "The generator's own settings (each generator's rows say)."},
 }
+
+## What may draw and place a set's things ([method generate]): each a script whose static `generate(inputs, told)` stands them.
+const GENERATORS := {
+	"dispatch": {"label": "The Dispatch desk", "script": "res://src/dispatch/dispatch_set.gd",
+		"blurb": "The Dispatch desk in its hollow of roots: every thing on it its role's make, packed by its own outline and laid with its cables, the roots round it ([DispatchSet], [DispatchRoots]), from the screens' labels, the night's number, what the script uses and the note's makes."},
+	"desk": {"label": "A writing desk", "script": "res://src/desk/desk_look.gd",
+		"blurb": "A desk's top and what lies on it round the pad, drawn from the desk's number and what was chosen for it ([DeskLook]); told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
+}
+
+## Who holds the show while a set is stood ([method ShowFeed.wait_for]).
+const WAIT_FOR := "set"
 
 ## The set as it last stood here (`{root, rigs, anchors, geo}`), {} before.
 var stood := {}
+## A gate's: every set stood on a worker even where pictures wait for what is built ([method ShowFeed.render_waits]).
+static var away_in_tests := false
 var _task := -1
 var _box := {}
 var _for := ""
 var _subs: Object = null
 var _seen := -2
+var _want: Array = []                  # the set last asked for: [makes, places, inputs], stood once what stands now lands
+var _waiting := false
 
 
 ## The things the show audit samples ([RigSamples], [ShowAudit]): every thing of the set by its name - its node, its role (copies of
@@ -64,6 +89,9 @@ func bind_captions(subs) -> bool:
 
 func advance(_features, _delta: float, _bookend: float) -> void:
 	_land()
+	# (a generated set is stood as its format hands it inputs, [method generate])
+	if not String(setting("generator")).is_empty():
+		return
 	# (no note bound: the set its definition says, with no note's choices - a note bound later stands it again only where it chooses)
 	if (_subs == null or not is_instance_valid(_subs)) and _for.is_empty():
 		restand({}, {})
@@ -86,16 +114,24 @@ func _exit_tree() -> void:
 	_wait()
 
 
-## The set stood again on a worker with [param makes] and [param places], unless that is the set standing or being stood (then looked at
-## again once it lands).
-func restand(makes: Dictionary, places := {}) -> void:
-	var key := JSON.stringify([makes, places])
+## A generated set ([constant GENERATORS]) stood as its format hands it [param inputs] - whatever its generator draws from (a desk's
+## look, its number and its top's height) - with the note's [param places]; again only where they changed.
+func generate(inputs: Dictionary, places := {}) -> void:
+	restand({}, places, inputs)
+
+
+## The set stood again with [param makes] and [param places] (a generated one with [param inputs]), unless that is the set standing or
+## being stood: on a worker, the show held till it lands, or at once where pictures wait for what is built. Asked while one is being
+## stood, it is stood once that one lands.
+func restand(makes: Dictionary, places := {}, inputs := {}) -> void:
+	var key := str([makes, places, inputs])
+	_want = [makes, places, inputs]
 	if key == _for or _task >= 0:
 		return
 	_for = key
 	_box = {}
 	var box := _box
-	var spec := {"things": setting("things"), "lights": setting("lights")}
+	var spec := {"things": setting("things"), "lights": setting("lights"), "generator": setting("generator"), "generated": setting("generated")}
 	var seed := int(setting("seed"))
 	var by := Callable(format, "measure_set") if format.has_method("measure_set") else Callable()
 	if not by.is_valid():
@@ -105,18 +141,29 @@ func restand(makes: Dictionary, places := {}) -> void:
 				break
 	var m := makes.duplicate(true)
 	var pl := places.duplicate(true)
-	_task = WorkerThreadPool.add_task(func() -> void:
-		var s := stand(spec, seed, m, pl)
+	var made := func() -> void:
+		var s := stand(spec, seed, m, pl, inputs)
 		s["geo"] = by.call(s["rigs"], pl) if by.is_valid() else {}
-		box["set"] = s)
-
-
-## The set, once the worker has stood it: put in the format's world in place of the one before, and the format told.
-func _land() -> void:
-	if _task < 0 or not WorkerThreadPool.is_task_completed(_task):
+		box["set"] = s
+	if (ShowFeed.render_waits() and not away_in_tests) or not format.is_inside_tree():
+		made.call()
+		_task = -2
+		_land()
 		return
-	WorkerThreadPool.wait_for_task_completion(_task)
+	_waiting = true
+	format.feed.wait_for(WAIT_FOR, true)
+	_task = WorkerThreadPool.add_task(made, false, "a set")
+
+
+## The set, once the worker has stood it: put in the format's world in place of the one before, and the format told; then the set asked
+## for meanwhile, if another.
+func _land() -> void:
+	if _task == -1 or (_task >= 0 and not WorkerThreadPool.is_task_completed(_task)):
+		return
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
+	_hold(false)
 	var got: Dictionary = _box.get("set", {})
 	if got.is_empty() or format.world_root == null:
 		return
@@ -128,12 +175,23 @@ func _land() -> void:
 	format.world_set = stood
 	if format.has_method("set_stood"):
 		format.call("set_stood", stood)
+	if not _want.is_empty() and str(_want) != _for:
+		restand(_want[0], _want[1], _want[2])
 
 
 func _wait() -> void:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
+	_hold(false)
+
+
+func _hold(on: bool) -> void:
+	if _waiting == on:
+		return
+	_waiting = on
+	if format != null and format.feed != null:
+		format.feed.wait_for(WAIT_FOR, on)
 
 
 ## The makes a Format block [param block] chooses: `{role: choice}` ([PropMakes]), each one its role can take.
@@ -183,8 +241,12 @@ const PLACE_FIELDS := {
 
 ## The set [param spec] describes (its `things` and `lights`, above) stood off the tree with [param seed], the makes a note chose
 ## ([param makes], `{role: choice}`) and its places ([param places], `{name: place}`): `{root, rigs: {key: PropRig}, anchors: {key:
-## {point: Vector3, "foot": Vector3}}}`. A role with no make stands nothing. Touches no tree.
-static func stand(spec: Dictionary, seed: int, makes := {}, places := {}) -> Dictionary:
+## {point: Vector3, "foot": Vector3}}}`. A role with no make stands nothing. Where it names a `generator`, that stands its things from
+## [param inputs] ([constant GENERATORS]), and what else it hands back is the set's `generated`. Touches no tree.
+static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs := {}) -> Dictionary:
+	var gen := String(spec.get("generator", ""))
+	if not gen.is_empty():
+		return _generated(gen, spec, inputs, places)
 	var root := Node3D.new()
 	root.name = "Set"
 	var rigs := {}
@@ -222,6 +284,37 @@ static func stand(spec: Dictionary, seed: int, makes := {}, places := {}) -> Dic
 	for l in spec.get("lights", []):
 		_light(root, l as Dictionary)
 	return {"root": root, "rigs": rigs, "anchors": anchors, "roles": roles}
+
+
+## The set generator [param gen] stands from [param inputs] ([constant GENERATORS]; an unknown one is an error and stands nothing),
+## told its `generated`: its things made rigs, anchored where it placed them, then each moved by its place in [param places].
+static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places: Dictionary) -> Dictionary:
+	var row: Dictionary = GENERATORS.get(gen, {})
+	var script: GDScript = load(String(row["script"])) as GDScript if row.has("script") else null
+	if script == null or not script.has_method("generate"):
+		push_error("SetPart: no set generator '%s'" % gen)
+		var none := Node3D.new()
+		none.name = "Set"
+		return {"root": none, "rigs": {}, "anchors": {}, "roles": {}, "generated": {}}
+	var told: Dictionary = spec.get("generated", {}) if spec.get("generated") is Dictionary else {}
+	var got: Dictionary = script.call("generate", inputs, told)
+	var root: Node3D = got["root"]
+	root.name = "Set"
+	var rigs := {}
+	var anchors := {}
+	var roles := {}
+	for t in got.get("things", []):
+		var th: Dictionary = t
+		var name := String(th["key"])
+		var r: PropRig = th["rig"] if th.get("rig") is PropRig else PropRig.new(th["made"])
+		rigs[name] = r
+		roles[name] = String(th.get("role", name))
+		anchors[name] = {"rig": r, "xf": r.node.transform, "foot": _foot_of(r)}
+		moved(r, places.get(name, {}))
+	var rest := got.duplicate()
+	rest.erase("root")
+	rest.erase("things")
+	return {"root": root, "rigs": rigs, "anchors": anchors, "roles": roles, "generated": rest}
 
 
 ## Rig [param rig] put where [param th] says, by its own point brought to where it stands; [param anchors] what stood before it.

@@ -1,7 +1,7 @@
 extends Control
 class_name VolumeKnob
 
-## A pull-rope volume control. Click and hold the knob, then drag away from it: a rope stretches from the
+## VolumeKnob - a pull-rope volume control. Click and hold the knob, then drag away from it: a rope stretches from the
 ## knob (the anchor) to the cursor, and the farther you pull the louder it gets, asymptotically
 ## (v = 1 - e^(-d/D0)), so "max" is approached, never reached. Let go and the level stays where you left
 ## it; the value only changes while you are pulling. Releasing within _RELEASE_SNAP_EPS of 0 snaps to exact

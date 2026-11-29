@@ -1,6 +1,6 @@
 extends SceneTree
 
-## sticker_look_probe - a sticker book's pages seen ([StickerBook], next/sticker_book.md): its pages laid one after another, every
+## sticker_look_probe - a sticker book's pages seen ([StickerBook], next/tabletop.md): its pages laid one after another, every
 ## `--every` seconds, and frames written at the moments asked - a page held, the glide between two on one set, a wipe to another.
 ## A probe, for looking: it needs a real renderer.
 ##

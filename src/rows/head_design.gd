@@ -1,7 +1,7 @@
 extends RefCounted
 class_name HeadDesign
 
-## HeadDesign - a show's head phrases designed by an agent (next/head.md, [HeadBank], [HeadPlan]): told the show, what the head means to
+## HeadDesign - a show's head phrases designed by an agent (next/studio.md, [HeadBank], [HeadPlan]): told the show, what the head means to
 ## the picture and the voice, and what a phrase is written as, it answers a bank of [constant COUNT] phrases. Each is then performed and
 ## measured ([method HeadPlan.measure]: how often the voice crosses the ears, how near and far, how muffled, how varied) and the numbers
 ## told back once ([method report]), the agent putting right what does not do what its own line says; the bank it answers then is kept

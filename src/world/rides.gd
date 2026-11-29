@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Rides
 
-## Rides: what the table is aboard when the reading is somewhere that moves (a train, a car, a cart behind horses, a boat, a plane). The
+## Rides - what the table is aboard when the reading is somewhere that moves (a train, a car, a cart behind horses, a boat, a plane). The
 ## set dresser writes it as the table's `ride` ([method describe], [method sanitize]).
 ##
 ## One ride moves everything, planned once from the seed ([method plan]) as the wind is ([Winds]):

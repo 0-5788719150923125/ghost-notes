@@ -15,7 +15,9 @@ extends SceneTree
 ## paper engineer is told every scene's words, brief and pictures; the layers it stands are each their own picture, painted as
 ## what they are (once), told when made smaller, at most five; a layer is refined only once painted; five cut-outs stand back
 ## to front; its prompt renders whole. The cover opens over its time and closes never
-## before the last word, shut a while before the end.
+## before the last word, shut a while before the end. Nothing on the desk lies under the open book: its set's `clear` (data/formats/
+## popup.json, [method DeskLook.generate]) covers the book's own footprint ([constant PopupFormat.BOOK_M]) with room round it, and
+## a desk dressed with it lays nothing there - the control, the same desk with nothing cleared, does.
 ##
 ## Controls that must fail: a novel's layout of the same chapter sets words above the pop-up's band, and feet square to
 ## the spine never rise.
@@ -67,6 +69,7 @@ func _init() -> void:
 	_timing()
 	_guide()
 	_engineer()
+	_clear()
 	if fails == 0:
 		print("popup_check: ALL OK (%d checks)" % checks)
 	else:
@@ -79,6 +82,33 @@ func _ok(cond: bool, what: String) -> void:
 	if not cond:
 		fails += 1
 		print("FAIL: " + what)
+
+
+## The open book's stretch of the desk, cleared ([method DeskLook.generate]'s `clear`, the definition's): it covers the book's own
+## footprint, and nothing lies in it; the control, the same desk cleared of nothing, lays something there.
+func _clear() -> void:
+	var clear: Array = (Format.part_settings("popup", "set").get("generated", {}) as Dictionary).get("clear", [])
+	var book := Vector2(1.06 * PopupFormat.BOOK_M, (BookFormat.PAGE_H + 0.1) * 0.5 * PopupFormat.BOOK_M)
+	_ok(clear.size() == 2 and float(clear[0]) >= book.x + 0.03 and float(clear[1]) >= book.y + 0.03,
+		"the pop-up's set clears the open book's footprint with room round it (%s for a book %.3f by %.3f)" % [clear, book.x, book.y])
+	var seed := 1
+	var under := 0
+	var under_control := 0
+	while seed < 60:
+		var look := DeskLook.of(seed, {"things": ["books", "eraser", "pencil", "clips", "ruler", "cards"], "mood": "lamplight"})
+		for told in [{"clear": clear}, {}]:
+			var got := DeskLook.generate({"look": look, "seed": seed}, told)
+			for t in got["things"]:
+				var n: Node3D = (t as Dictionary)["made"]["node"]
+				if clear.size() == 2 and absf(n.position.x) < float(clear[0]) and absf(n.position.z) < float(clear[1]):
+					if told.is_empty():
+						under_control += 1
+					else:
+						under += 1
+			(got["root"] as Node).free()
+		seed += 1
+	_ok(under == 0 and under_control > 0,
+		"nothing lies under the open book on 59 desks - the control, nothing cleared, laid %d there" % under_control)
 
 
 func _layout() -> void:

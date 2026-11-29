@@ -1,6 +1,6 @@
 extends Node
 
-## Phase 0 for the comic format (next/media.md): the two engine assumptions the design rests on, measured.
+## Phase 0 for the comic format (next/reading_formats.md): the two engine assumptions the design rests on, measured.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/formats/format_probe.gd 90
 ##

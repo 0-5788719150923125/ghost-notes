@@ -8,7 +8,7 @@ class_name TextWalk
 ## the reading another (a table show's [EpisodeWalk] reads the episode it produced, never the brief).
 ##
 ## A walk is handed, not overridden (next/structure.md, step 8): an object the mode gives the panel, so what is
-## read is a thing of its own (next/notes.md, "One place where order matters: text walks").
+## read is a thing of its own (next/notes.md).
 
 ## The words to read, fresh - what Play, a scrub and an export read. [param pulled] is the note as
 ## the panel has just pulled it from its file (a pull also flushes a voice change into the file).

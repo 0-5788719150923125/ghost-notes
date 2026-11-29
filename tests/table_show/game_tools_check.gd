@@ -319,7 +319,7 @@ func _steps() -> void:
 	_check(not not_game.steps().has("prep"), "the control: a show with no game has none of this")
 
 
-## A sticker book (next/sticker_book.md): `picture` takes a set and its cast in poses, refused in words where something new has no looks;
+## A sticker book (next/tabletop.md): `picture` takes a set and its cast in poses, refused in words where something new has no looks;
 ## the session lists each set, character, pose and thing as a step of its own, a pose made from its character's model (a model painted
 ## again leaves its poses stale, control: a set painted again leaves them fresh), and no whole page or figure's picture; every sticker
 ## prompt renders whole, on its flat ground, and a pose says its model goes with it.
@@ -463,7 +463,7 @@ func _pages() -> void:
 	_check(not img.contains("{{") and Rules.missing.is_empty(), "nothing is left unfilled (a page): %s" % str(Rules.missing))
 	var bare := TablePrompts.game_image({"palette": ["#112233"], "art": "ink"}, "page", {"name": "N", "looks": "L"}, "/tmp/x.png")
 	_check(not bare.contains("ATTACHED") and not bare.contains("THE STORY ROUND"), "a page with nothing beside it and no story is told of neither (the control)")
-	# A portrait show's pages (TikTok, next/portrait.md): painted tall and composed for a phone held upright; a landscape page painted
+	# A portrait show's pages (TikTok, next/cards.md): painted tall and composed for a phone held upright; a landscape page painted
 	# before goes stale in portrait, and Generate paints it again. The control: in landscape a page's key is the one it always had.
 	var tall := TablePrompts.game_image({"palette": ["#112233"], "art": "ink"}, "page", {"name": "N", "looks": "L"}, "/tmp/x.png", false, [], {}, true)
 	_check(tall.contains("FORMAT: PORTRAIT 2:3") and tall.contains("TALL page") and not tall.contains("LANDSCAPE"), "a portrait show's page is painted tall")

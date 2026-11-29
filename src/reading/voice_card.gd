@@ -2,7 +2,7 @@ extends VBoxContainer
 class_name VoiceCard
 
 ## VoiceCard - the Voice: the note's cast and the speaker picked in it, a card [NoteCards] builds from
-## the `voice` row like every other component's (next/notes.md, "the Voice as a card").
+## the `voice` row like every other component's (next/notes.md).
 ##
 ## Its insides are the reading's ([ReadingCast]): the cast rows (Turn, Hesitate, the list of speakers) are global,
 ## and every row below the list belongs to the speaker selected in it - the Voice row (the model, Test, Lab…), Keep… under

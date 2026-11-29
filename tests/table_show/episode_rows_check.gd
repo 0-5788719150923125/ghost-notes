@@ -1,6 +1,6 @@
 extends SceneTree
 
-## episode_rows_check - an episode of a table show, as rows of the note's Pipeline card ([EpisodeCard.Section]; next/pipeline.md).
+## episode_rows_check - an episode of a table show, as rows of the note's Pipeline card ([EpisodeCard.Section]).
 ##
 ##   godot --headless --path . --script tests/table_show/episode_rows_check.gd
 ##

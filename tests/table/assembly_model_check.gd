@@ -1,6 +1,6 @@
 extends SceneTree
 
-## assembly_model_check: what is built is designed, and it stands by the end ([AssemblyModel], next/assembly.md "The model").
+## assembly_model_check: what is built is designed, and it stands by the end ([AssemblyModel], next/assembly.md).
 ## Pure: no table, no bodies.
 ##
 ##   godot --headless --path . --script res://tests/table/assembly_model_check.gd

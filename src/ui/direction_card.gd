@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name DirectionCard
 
-## DirectionCard - the Direction's card ([Direction]; next/direction.md): where to take what is made next, written beside the
+## DirectionCard - the Direction's card ([Direction]; next/refine.md): where to take what is made next, written beside the
 ## note's own words and handed to every agent above them. The card is the direction's first lines; a click opens the window it
 ## is written in.
 ##

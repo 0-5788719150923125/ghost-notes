@@ -1,7 +1,7 @@
 extends Control
 class_name PanelDeck
 
-## PanelDeck - a side panel's cards as a deck (next/panel_deck.md).
+## PanelDeck - a side panel's cards as a deck (next/notes.md).
 ##
 ## One scroll, and every card one click away. A card scrolled past leaves its title bar in a pile at
 ## the top of the panel, one still to come has its bar in a pile at the bottom, each bar's top

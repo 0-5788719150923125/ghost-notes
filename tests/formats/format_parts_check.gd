@@ -14,6 +14,9 @@ extends SceneTree
 ## - A FORMAT MADE OF PARTS ALONE (tests/fixtures/formats/room.json: a world, a set, an environment - no script) stands its world,
 ##   stands its set in it on a worker, sees it with its eye and dresses its air; the control, the same definition without its set,
 ##   stands nothing for the eye to see.
+## - THE BOOK BASE SEES THROUGH ITS DEFINITION'S WORLD (Novel, Notebook, Pop-up book: [WorldPart]): mounted, each format's eye is its
+##   world part's, current, at the lens and nearest its definition names, and its stage is set as every 3D world's ([constant
+##   WorldPart.STAGE]); the control, the comic, names no world part and has no such eye.
 ##
 ##   godot --headless --path . --script tests/formats/format_parts_check.gd
 
@@ -70,6 +73,7 @@ func _run() -> void:
 	book.free()
 	f.queue_free()
 	stage.queue_free()
+	await _books()
 	await _room()
 	_print_end()
 
@@ -77,6 +81,31 @@ func _run() -> void:
 func _print_end() -> void:
 	print("format_parts_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
+
+
+## The book base mounted: each one's eye its definition's world part's ([WorldPart]); the comic, the control, has none.
+func _books() -> void:
+	for k in ["book", "notebook", "popup", "comic"]:
+		var vp := SubViewport.new()
+		vp.size = Vector2i(320, 180)
+		vp.own_world_3d = true
+		root.add_child(vp)
+		var made := Format.make(k)
+		made.mount(vp)
+		await process_frame
+		var w := Format.part_settings(k, "world")
+		var cam := made.world_camera
+		if k == "comic":
+			_ok(w.is_empty() and made.part(WorldPart) == null and cam == null, "control: the comic names no world part and sees through no eye of one")
+		else:
+			_ok(cam != null and cam.current and cam == made.get("_cam") and is_equal_approx(cam.fov, float(w["fov"]))
+				and is_equal_approx(cam.near, float(w["near"])) and made.get("_root3") == made.world_root,
+				"%s sees through its definition's world: its eye current at lens %s and nearest %s" % [k, w.get("fov"), w.get("near")])
+			_ok(vp.msaa_3d == WorldPart.STAGE["msaa_3d"] and vp.positional_shadow_atlas_size == WorldPart.STAGE["positional_shadow_atlas_size"],
+				"%s's stage is set as every 3D world's" % k)
+		made.release()
+		vp.queue_free()
+	await process_frame
 
 
 ## The room: a format made of parts alone, stood and seen; and the control without its set.

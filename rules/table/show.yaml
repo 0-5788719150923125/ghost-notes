@@ -29,7 +29,7 @@ context: >-
 
   </brief>
 
-# THE AUTHOR'S DIRECTION (the Direction card, next/direction.md; the user, 2026-11-11: "a high-priority instruction add-on ...
+# THE AUTHOR'S DIRECTION (the Direction card, next/refine.md; the user, 2026-11-11: "a high-priority instruction add-on ...
 # beyond the initial markdown prompt, and with higher priority"): where the next episode goes, kept in the episode as its first step
 # and given to every agent behind it after the brief (TableProducer.with_direction). It decides what this episode is about and does;
 # the brief's voice and standing rules hold unless it changes them in so many words, and the dice only flavor what it leaves open.

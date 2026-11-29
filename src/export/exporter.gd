@@ -1765,7 +1765,7 @@ func _label_qualities() -> void:
 
 ## The OS window an export records in, and the override's stretch: a window shaped like the frame. Under the project's
 ## `expand` aspect Godot widens the viewport to the window's shape, so a 1080x1920 render in a 480x270 window would lose the
-## edges of the picture (next/notes.md, "the trap"). A portrait or standard override shapes the window like the frame and
+## edges of the picture (next/notes.md). A portrait or standard override shapes the window like the frame and
 ## says `aspect="keep"`; a landscape one is written plainly.
 static func override_text(w: int, h: int) -> String:
 	var wide := w * 9 == h * 16

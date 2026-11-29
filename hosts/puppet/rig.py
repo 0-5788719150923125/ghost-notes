@@ -5,7 +5,7 @@ placed on it - what the stage's puppet reads ([PuppetRig]).
     rig.py cut <spec.json>     the drawing off its paper:  cut.png, cut.json, cut_look.png
     rig.py build <spec.json>   its skeleton, jaw and eyes: rig.json, skin.png, jaw.png, look.png
     rig.py align <spec.json>   a drawing set onto another's canvas (grown where it reaches past it): its cut.png, as tall as the other's, its feet on theirs
-    rig.py sticker <spec.json> a drawing on a flat ground (next/sticker_book.md) keyed off it: the sticker, its soft edge kept, cropped to it
+    rig.py sticker <spec.json> a drawing on a flat ground (next/tabletop.md) keyed off it: the sticker, its soft edge kept, cropped to it
 
 A spec is JSON, never argv. Every coordinate is a pixel of `cut.png` (x right, y down). Each step writes `done.json` beside what it
 made: `{ok, ...}` or `{ok: false, error}` - errors are sentences for the agent that wrote the spec.

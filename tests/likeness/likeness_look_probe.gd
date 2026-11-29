@@ -1,6 +1,6 @@
 extends SceneTree
 
-## likeness_look_probe - an actor's set, drawn, for looking (next/likeness.md, "The second build"). Not a
+## likeness_look_probe - an actor's set, drawn, for looking (next/likeness.md). Not a
 ## gate: what it shows is judged by eye.
 ##
 ##   xvfb-run -a godot --path . --script tests/likeness/likeness_look_probe.gd -- \

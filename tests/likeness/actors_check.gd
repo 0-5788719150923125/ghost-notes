@@ -1,6 +1,6 @@
 extends SceneTree
 
-## actors_check - the Actors library and the runner that builds an actor (next/likeness.md, "The library", "The steps"):
+## actors_check - the Actors library and the runner that builds an actor (next/likeness.md, "The steps"):
 ## what waits, what is stale, what ⟳ throws away, the order Generate makes things in - all in a library moved aside
 ## ([method Actors.use_for_test]), so nothing of the author's is touched.
 ##

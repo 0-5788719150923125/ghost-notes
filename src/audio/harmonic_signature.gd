@@ -4,7 +4,7 @@ class_name HarmonicSignature
 ## HarmonicSignature - a perceptual, loudness-invariant descriptor of the recent audio, plus a cosine-LSH
 ## (SimHash) seed derived from it, so the same music reconstructs the same visuals even when re-encoded, cut
 ## apart or mixed with other sound. Similar harmonics -> similar descriptor -> same bucket -> same seed, with
-## graceful drift as the content diverges. Design in next/harmonic_seeding.md.
+## graceful drift as the content diverges.
 ##
 ## The descriptor (DIM floats) is a 12-bin chroma (the 64 log-bands folded onto octave-wrapped pitch classes)
 ## plus a few coarse shape scalars (low / mid / high tilt, onset flux). It is L2-normalized, EMA-smoothed over

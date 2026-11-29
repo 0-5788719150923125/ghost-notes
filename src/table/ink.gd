@@ -14,7 +14,7 @@ class_name Ink
 ##   [method schedule]   - strokes and a pace -> when each is drawn;
 ##   [method at]         - a schedule and a time -> the ink on the page then.
 ##
-## Held by tests/table/ink_check.gd (next/proof.md, "Ink"):
+## Held by tests/table/ink_check.gd (next/desk.md):
 ## - A glyph keeps its own proportions: it is scaled uniformly and centered in the box, shrunk only where it would overrun it by much (a
 ##   little overflow is handwriting). Stretching crowds superscripts into their bases and swells commas.
 ## - TeX's order is a hand's order, with one exception: TeX sets a sum's upper limit before the sign, so a big operator is moved ahead of

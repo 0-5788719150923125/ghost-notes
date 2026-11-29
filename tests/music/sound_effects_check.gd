@@ -1,6 +1,6 @@
 extends Node
 
-## sound_effects_check - sound effects made from their words (next/sound_effects.md): the store ([SoundEffects]), a sound's
+## sound_effects_check - sound effects made from their words (next/music.md): the store ([SoundEffects]), a sound's
 ## design ([SoundDesign]), the Sound card's part ([SoundEffectsPart]) and the library's shelf ([SoundLibrary]), every one in a
 ## folder of the gate's own (never the author's sounds or library). Nothing is made into sound and no agent runs: hosts/music/
 ## test_sound.py holds the renderer.

@@ -1,6 +1,6 @@
 extends Node
 
-## What one still frame of an episode's table costs to draw (next/compute.md step 1, next/csharp.md): the stage's own time on the
+## What one still frame of an episode's table costs to draw (next/compute.md step 1, next/compute.md): the stage's own time on the
 ## graphics card and on the renderer's side of the processor - never the wall's - at the four sizes the Graphics menu's Resolution
 ## offers, then at one of them (`--size`, by default the 1920 x 1080 the live stage is drawn at) with one thing taken out at a time,
 ## and each viewport under the table by itself. A probe, for looking.

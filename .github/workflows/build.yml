@@ -4,7 +4,7 @@
 # the same commands run on a developer machine: build.sh (Godot setup, export, Linux launch
 # check), check.sh (the gatekeeping), smoke-export.sh (launch an export from an empty profile),
 # package_release.py (archives, SHA256SUMS, manifest.json), publish_release.sh. Plan and open questions:
-# next/ci_builds.md.
+# next/shipping.md.
 #
 # The gatekeeping runs first and stops at the first red gate (--fail-fast), so a red commit spends no
 # export or Windows compute. Pull requests build and test but never publish. A push to main

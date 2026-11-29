@@ -479,7 +479,7 @@ var _stencil_vp: SubViewport
 
 
 # The editor's parts: each is a script of its own that holds its own state, reads the rest through `editor.`, and is
-# asked a few things by name (next/structure.md, "One file, one job").
+# asked a few things by name (next/structure.md).
 
 ## The pose track is a part of its own ([MaskPoseTrack]): bootstrapped, run a window at a time, read by time.
 var _pose := MaskPoseTrack.new()
@@ -3424,7 +3424,7 @@ func _poll_reload_check() -> void:
 
 
 ## What the shared transport drives (see Spectrum's `_conductor`, handed over through [method Shell.conduct_transport];
-## next/roadmap.md, "One transport for Masking too"): its play and stop, rail, Space and the arrows play, pause and seek
+## next/roadmap.md): its play and stop, rail, Space and the arrows play, pause and seek
 ## the clip as they do a reading, and the marker strip scrubs the same clock. The video is the master: the position is
 ## the player's ([method playhead]), the length the clip's. Stop goes back to the in point and waits there.
 func transport_hooks() -> Dictionary:

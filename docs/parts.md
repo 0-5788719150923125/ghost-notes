@@ -3,7 +3,7 @@
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (8 parts)
+Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (9 parts)
 
 ## `episode` - Episode
 
@@ -55,11 +55,36 @@ Named by: `studio`.
 
 Source: [src/world/screen_part.gd](../src/world/screen_part.gd)
 
+## `attention` - Attention
+
+_The world's eye turned to what the show attends to: looks the format hands it, settled so each is seen, the eye resting on the whole view between._
+
+AttentionPart - the world's eye turned to what the show attends to (next/formats_as_data.md), a part any format with a world and a set names: the format hands it its looks (`look_at`: each `{t0, t1, spot: {aim, eye, fov}, kind, hold, linger, sticky, leaves, seen}` - when it turns to what, worked out from its acts) and the whole view it rests on, and each frame the world's eye (`Format.world_camera`) is put where the look holding it at the format's words' clock says (`at`), its aim wandering as a hand's does by the Camera card's `camera` (its Sway, `Cameras.sway_at`), moved by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own). A format snaps it where its show jumps (`snap`).
+
+WHAT IS TURNED TO IS SEEN (`settle`): a look the next cuts sooner than `glance_least` is not taken (the eye would only swerve toward it), nor one between two looks at one thing sooner than `look_least` - unless it outlasts what begins over it, is `sticky`, or its kind is one turned to to read (`read`); every look is held at least `look_least` from its start and on to its own `hold`, never past what begins next; a `sticky` look until the next; the eye never leaves a thing for less than `away_least` (it stays on what it was on rather than ease to the whole view and straight back), and two looks at one thing within `same_bridge` are one; a look that `leaves` nothing behind goes on only to what begins within `leave_bridge`. After a look ends it lingers its own `linger` (`home_after` where it says none), then the eye rests on the whole view.
+
+Gate: tests/dispatch/dispatch_check.gd (the Dispatch desk's chair).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `camera` Camera | `` | The Camera card's camera it is, by its key (`Cameras`): its aim wanders by that camera's Sway (none: it holds still). |
+| `home_after` Home after | `9.0` | How long after the last look ends the eye waits before easing back to the whole view (seconds), where a look says no `linger`. |
+| `look_least` Least look | `10.0` | How long every look holds from its start unless something else begins first (seconds): long enough to settle. |
+| `away_least` Least away | `12.0` | The eye never leaves a thing for the whole view for less than this before it turns again (seconds). |
+| `glance_least` Least glance | `3.0` | A look cut by the next sooner than this is not taken (seconds): the eye would only swerve toward it. |
+| `same_bridge` Same look | `45.0` | Two looks at one thing this close are one (seconds): the eye holds between them rather than ease away and straight back. |
+| `leave_bridge` Leaving | `1.0` | A look that leaves nothing behind goes straight on only to what begins within this long after it (seconds). |
+| `read` Read | `[]` | The kinds of look the eye turns to to read (words on a screen, a message): always taken. |
+
+Named by: `dispatch`.
+
+Source: [src/world/attention_part.gd](../src/world/attention_part.gd)
+
 ## `head` - Head
 
 _The world's eye as a person's head, performed over the words from the show's phrases and the ones its script calls._
 
-HeadPart - the world's eye as a person's head, performed over the words (next/head.md; next/formats_as_data.md), a part any format with a world and a set names: the show's own phrases (`HeadBank`, the document's `head`) and the phrases its script calls (`HeadMarks`) made into one plan (`ActPlan.head_of`, `HeadPlan`) round the set's listener (its `geo`), a move's look at the lens or the flip screen aimed where they stand; each frame the world's eye (`Format.world_camera`) put where the plan has the eyes, aimed where the Camera card's row `camera` rests them (its Tilt and Pan) and turned as a person looking a paused show over turns it (`FreeLook`, `look_by`; never in a render). How gently it is performed is that row's (Reach, Turns, Pace, `HeadPlan.feel_of`), its home the chair wherever the note places the role it performs `around`. With no phrases the eye sits where the world part stands it. The plan is the format's `Format.eye_plan` (the hands keep what they hold clear of it), and each part answering `eye_moved()` is told when it changes.
+HeadPart - the world's eye as a person's head, performed over the words (next/studio.md; next/formats_as_data.md), a part any format with a world and a set names: the show's own phrases (`HeadBank`, the document's `head`) and the phrases its script calls (`HeadMarks`) made into one plan (`ActPlan.head_of`, `HeadPlan`) round the set's listener (its `geo`), a move's look at the lens or the flip screen aimed where they stand; each frame the world's eye (`Format.world_camera`) put where the plan has the eyes, aimed where the Camera card's row `camera` rests them (its Tilt and Pan) and turned as a person looking a paused show over turns it (`FreeLook`, `look_by`; never in a render). How gently it is performed is that row's (Reach, Turns, Pace, `HeadPlan.feel_of`), its home the chair wherever the note places the role it performs `around`. With no phrases the eye sits where the world part stands it. The plan is the format's `Format.eye_plan` (the hands keep what they hold clear of it), and each part answering `eye_moved()` is told when it changes.
 
 Gate: tests/studio/studio_script_check.gd (the head performed on the studio's words).
 
@@ -125,7 +150,7 @@ Gate: tests/formats/format_parts_check.gd (a format made of parts alone stands a
 | `room` Room | `` | The role of the thing that is the room round the set: cut away where the eye stands outside it (none: no room). |
 | `room_wall` Room's walls | `0.3` | How thick the room's walls, floor and ceiling are (meters). |
 
-Named by: `letter`, `dispatch`, `desk`, `studio`.
+Named by: `book`, `popup`, `notebook`, `letter`, `dispatch`, `desk`, `studio`.
 
 Source: [src/world/world_part.gd](../src/world/world_part.gd)
 
@@ -170,13 +195,13 @@ Source: [src/world/environment_part.gd](../src/world/environment_part.gd)
 
 _The things standing in the world, by role: each placed at a point or another's anchor, the note's makes and places kept._
 
-SetPart - a set: things by role, each a make (`PropMakes`) worked through its rig (`PropRig`), placed by data (next/formats_as_data.md, "A format is a definition"). What a format's definition writes (its `set`, `stand`):
+SetPart - a set: things by role, each a make (`PropMakes`) worked through its rig (`PropRig`), placed by data (next/formats_as_data.md). What a format's definition writes (its `set`, `stand`):
 
-things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as}`: `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed; `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the set's space) or another thing's anchor, `"camera.foot"` - with its own point `by` brought there (`by_else` where its make has no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on (what a camera of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a note places it by (both blocks a "block"). lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation, shadow_blur, rotation}`, a color `[r, g, b]` or HTML.
+things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as}`: `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed; `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the set's space) or another thing's anchor, `"camera.foot"` - with its own point `by` brought there (`by_else` where its make has no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on (what a camera of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a note places it by (both blocks a "block"). lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation, shadow_blur, rotation}`, a color `[r, g, b]` or HTML. generator  where the things are drawn and placed rather than written: a row of `GENERATORS` by its key, told its `generated` settings and what the format hands it (`generate`: a writing desk's look and number). Its script's static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree, each `made` a `Props.build` result already placed under `root` (or the `PropRig` it made of one, `rig`); the rest of what it hands back is the stood set's `generated` (what burns, for the format's light). Its things are rigs, anchored, audited and published as any set's are.
 
 Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) - before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place moves its own thing alone (`moved`, `PLACE_FIELDS`). Built off the tree (a worker builds it).
 
-MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its `makes` (each a make its role can take, `makes_of`) and `places` - on a worker whenever they change, and puts it in the format's world in place of the one before (`Format.world_root`): the format's `Format.world_rigs` and `Format.world_set` are it, `geo` what the format or one of its parts works out of where its things stand (by answering `measure_set(rigs, places)`, asked on the same worker: it touches no tree; `HandsPart.measure_set`), and a format answering `set_stood(stood)` is told. Every set is stood with its `seed`, never the session's: what is made for it (a sound on its windscreen) is the same on a card, in a render and in an agent's look.
+MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its `makes` (each a make its role can take, `makes_of`) and `places` - whenever they change (a generated set whenever its format hands it other inputs), on a worker with the show held till it lands (`ShowFeed.wait_for`; at once where pictures wait for what is built, `ShowFeed.render_waits`: a render or a gate), and puts it in the format's world in place of the one before (`Format.world_root`): the format's `Format.world_rigs` and `Format.world_set` are it, `geo` what the format or one of its parts works out of where its things stand (by answering `measure_set(rigs, places)`, asked on the same worker: it touches no tree; `HandsPart.measure_set`), and a format answering `set_stood(stood)` is told. Every set is stood with its `seed`, never the session's: what is made for it (a sound on its windscreen) is the same on a card, in a render and in an agent's look.
 
 Gate: tests/studio/studio_script_check.gd (the studio's set, from its definition), studio_live_check (stood again as a note chooses another make).
 
@@ -185,7 +210,9 @@ Gate: tests/studio/studio_script_check.gd (the studio's set, from its definition
 | `things` Things | `[]` | Its things, in the order they stand (above). |
 | `lights` Lights | `[]` | Its own lights (above). |
 | `seed` Seed | `1` | The number every make of the set is drawn with, wherever it is stood. |
+| `generator` Generator | `` | What draws and places its things, by its key (`SetPart.GENERATORS`); none: its things stand where they are written. |
+| `generated` Told its generator | `{}` | The generator's own settings (each generator's rows say). |
 
-Named by: `studio`.
+Named by: `popup`, `letter`, `dispatch`, `desk`, `studio`.
 
 Source: [src/world/set_part.gd](../src/world/set_part.gd)

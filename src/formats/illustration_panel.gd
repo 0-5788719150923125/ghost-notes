@@ -9,7 +9,7 @@ class_name IllustrationPanel
 ## an entry each ([EntryCard]): what exists, and a × deleting the picture shown; opened, its versions, buttons to make
 ## or remake it or import a file instead (Import…), Refine…, which has the painter change only what the author says in the
 ## picture shown ([PropRefine], [method Illustrations.refine]), and Flip, which shows it mirrored ([method Illustrations.set_flipped]). The same
-## pictures are rows of the note's Pipeline card ([Section]; next/pipeline.md). A picture that stands for a clip (its
+## pictures are rows of the note's Pipeline card ([Section]). A picture that stands for a clip (its
 ## row has `clip`, the video the script names) is painted as a short loop (Generate) or imported from a video (Import…),
 ## owed like any picture until it has one.
 ##

@@ -2,7 +2,7 @@ extends RefCounted
 class_name Lyrics
 
 ## Lyrics - a note's words read as a song's: sections, lines, words, each word's syllables and their stress, and how a
-## word the note spells is sung (next/music.md, "Singing"). The words are a script like any other, its marks those of
+## word the note spells is sung (next/music.md). The words are a script like any other, its marks those of
 ## [ScriptMarks] a song's editor offers ("song"): a section begins at its mark, a line of its own -
 ##
 ##   <!-- verse -->              a verse; <!-- chorus -->, <!-- bridge --> the others (a pre-chorus is a bridge, a hook

@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## A sound round a scene refined, and its versions ([EnvironmentSoundDesign], [EnvironmentSoundTools], [ElementVersions],
-## [SoundMeasure], the Tone of [Soundscape]; next/environment.md, "Refining a sound"), with no agent and no renderer.
+## [SoundMeasure], the Tone of [Soundscape]; next/environment.md), with no agent and no renderer.
 ##
 ##   godot --headless --path . --script res://tests/table/environment_refine_check.gd
 ##

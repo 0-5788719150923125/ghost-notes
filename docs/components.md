@@ -3,7 +3,7 @@
 
 What a note can carry. A note is a markdown file, and each block under `ghost:` in its frontmatter is a component attached to it. **New** in the notes list makes a note with nothing attached, **+** attaches a component and the × on its card takes it off again, and what a note does is read off what it has attached.
 
-Components - the parts a note is made of (next/notes.md, "A component"). One registry shaped like `Format`'s: each entry says what the component is, what it needs and gives, the components it brings with it, the room it takes in a A note is what its components make it: one kind of new note (its words only), and "+" attaches the rest (`attach_menu`). What a note can do, which panel runs it (`workspace_of`) and what it may take next are read off what is attached, never off a list of kinds of note.
+Components - the parts a note is made of (next/notes.md). One registry shaped like `Format`'s: each entry says what the component is, what it needs and gives, the components it brings with it, the room it takes in a A note is what its components make it: one kind of new note (its words only), and "+" attaches the rest (`attach_menu`). What a note can do, which panel runs it (`workspace_of`) and what it may take next are read off what is attached, never off a list of kinds of note.
 
 Needs and provides are typed names ghost matches ("text", "audio", "reading", "picture", "moments"). A component never names another to work, only what it needs, so a need nobody provides is a sentence on a card.
 

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PainterTools
 
-## PainterTools - the painter's tools (next/painted_surface.md, "The painter"): where a face was painted first (`face_ref.png`), it is painted
+## PainterTools - the painter's tools (next/painted_surface.md): where a face was painted first (`face_ref.png`), it is painted
 ## again at the table, an operation at a time, by a writer that sees each land. Served over ghost's MCP server ([AgentTools]) in the
 ## `skin` step ([TableProducer]).
 ##

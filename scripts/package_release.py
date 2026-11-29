@@ -9,7 +9,7 @@
 
 The same commands run on a developer machine and in CI (.github/workflows/build.yml); the
 workflow passes arguments and holds no packaging logic. Asset names carry no version, so the
-latest release always has the same filenames (the in-app update path, next/ci_builds.md, can
+latest release always has the same filenames (the in-app update path, next/shipping.md, can
 pick an asset by platform). The tag uses the short commit hash; the manifest keeps the full hash.
 
 A Linux archive is a tar.gz that keeps the executable bit; a Windows archive is a zip. Each

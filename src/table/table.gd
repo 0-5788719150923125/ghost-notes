@@ -688,7 +688,7 @@ func advance(_features, delta: float, _bookend: float) -> void:
 		if _rebuild_wanted:
 			_rebuild_wanted = false
 			if not aside and is_inside_tree() and _subs != null and is_instance_valid(_subs) \
-					and (away_in_tests or not TablePhysics.render_waits()):
+					and (away_in_tests or not ShowFeed.render_waits()):
 				_build_away(_subs.document, _plan.pay, _source, feed.intro_hold)
 				return
 			_build_table()
@@ -769,7 +769,7 @@ func _ensure_doc() -> void:
 		return
 	_key = key
 	_built_key = key
-	if not aside and is_inside_tree() and (away_in_tests or not TablePhysics.render_waits()):
+	if not aside and is_inside_tree() and (away_in_tests or not ShowFeed.render_waits()):
 		_build_away(d, pay, src, feed.intro_hold)
 	else:
 		_make_episode(d, pay, src, feed.intro_hold)
@@ -1455,7 +1455,7 @@ func _picture(path: String, force := false) -> Texture2D:
 	var mt := FileAccess.get_modified_time(path)
 	if not force and int(_mtimes.get(path, -1)) == mt and _textures.has(path):
 		return _textures[path]
-	if not is_inside_tree() or (TablePhysics.render_waits() and not away_in_tests):
+	if not is_inside_tree() or (ShowFeed.render_waits() and not away_in_tests):
 		var got := _read_picture(path)
 		_mtimes[path] = mt
 		return _land_picture(path, got)

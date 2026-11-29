@@ -1,7 +1,7 @@
 extends RefCounted
 class_name SoundEffects
 
-## SoundEffects - the sounds a note's `<!-- sound: words -->` marks ask for, made from their words (next/sound_effects.md): a
+## SoundEffects - the sounds a note's `<!-- sound: words -->` marks ask for, made from their words (next/music.md): a
 ## sound designer writes a PATCH ([constant SOURCES], [constant FIELDS]) and the music host makes it into sound
 ## (hosts/music/sound.py). Each sound is kept by its words' key ([method key_of]) in a folder of its own under [member root]:
 ## `sound.json` (`{words, versions: [{patch, at}], used}`), each version's sound `v<N>.wav` and what it sounds like

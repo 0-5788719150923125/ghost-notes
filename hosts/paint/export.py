@@ -1,4 +1,4 @@
-"""What the painter laid, as the show plays it (next/face_layers.md): the marks cut into elements - a run of one
+"""What the painter laid, as the show plays it (next/painted_surface.md): the marks cut into elements - a run of one
 layer's marks with one tool in one paint, as a hand works - and each element's program and maps, on one clock, so
 the tool the show moves and the paint that appears under it cannot drift apart.
 

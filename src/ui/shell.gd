@@ -20,7 +20,7 @@ const GROUP := "ghost_chrome"
 const ROW_TOP := 68.0
 const ROW_MARGIN := 28.0
 const ROW_GAP := 4.0
-## The bottom-right row, left to right (next/notes.md, "The Environment button"). A piece of furniture
+## The bottom-right row, left to right (next/notes.md). A piece of furniture
 ## hands its button to the row, which keeps this order, closes up around a hidden one, and is lifted
 ## as one by [method claim_bottom]. A mode's own export takes the export slot while the shared one is off
 ## screen: Masking's, and a composed Sound's on a note with no video.

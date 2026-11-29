@@ -1,7 +1,7 @@
 extends SceneTree
 class_name DiceBake
 
-## DiceBake - every throw of a session, as real bodies (next/tabletop.md "Dice"): a second Godot, no window, stepping Jolt as fast as the
+## DiceBake - every throw of a session, as real bodies (next/tabletop.md): a second Godot, no window, stepping Jolt as fast as the
 ## machine goes, as [AssemblyBake] does the bricks. Handed where everything stands at each throw ([method GameBoard.bake_request]), it
 ## throws, watches each die come to rest, and writes down what each body did and every time it hit something. [TableGame] plays it back by lookup.
 ##

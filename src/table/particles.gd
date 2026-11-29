@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Particles
 
-## Particles: grains and loose things, stepped (next/table_physics.md, "Grains and loose things"). Position based dynamics as the unified
+## Particles - grains and loose things, stepped (next/table_physics.md). Position based dynamics as the unified
 ## particle solver does it (Macklin, Muller, Chentanez and Kim, SIGGRAPH 2014): a grain is a sphere with friction; a
 ## loose thing is a few held to their shape by shape matching (Muller et al., SIGGRAPH 2005). One pass of the constraints a substep, more
 ## substeps rather than more passes (Macklin et al., "Small Steps in Physics Simulation", 2019). Pure data: no node, no tree - the bake
@@ -478,7 +478,7 @@ func step(dt: float, world: Dictionary) -> void:
 	_p = x.duplicate()
 	_find_pairs(act, clampf(fastest * dt * 1.2, least * 0.3, SPHERE.y))
 	# ...and which of the near solids each may meet this frame, by their boxes and how far both can go in it (a sphere is by one or two of
-	# the twenty a stirred cauldron has near it; asking all of them every substep dominates the bake; next/framework_audit.md)
+	# the twenty a stirred cauldron has near it; asking all of them every substep dominates the bake; next/table_work.md)
 	_near_all = PackedInt32Array()
 	var boxes: Array = []
 	for c in _near.size():

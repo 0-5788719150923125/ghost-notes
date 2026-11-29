@@ -15,5 +15,37 @@
 	],
 	"follow": {
 		"settle": 1.6
-	}
+	},
+	"parts": [
+		{
+			"part": "world",
+			"settings": {
+				"background": [
+					0.02,
+					0.018,
+					0.016
+				],
+				"ambient": [
+					0.55,
+					0.5,
+					0.45
+				],
+				"ambient_energy": 0.32,
+				"exposure": 1.0,
+				"eye": [
+					0.0,
+					4.84,
+					2.16
+				],
+				"look": [
+					0.0,
+					0.0,
+					0.0
+				],
+				"fov": 20.0,
+				"near": 0.05,
+				"far": 80.0
+			}
+		}
+	]
 }

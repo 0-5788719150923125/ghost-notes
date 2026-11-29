@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The gate of a page written at the table ([TableInk], [SheetWriting.page], the `write` law; next/proof.md): which writes TeX lays out,
+## The gate of a page written at the table ([TableInk], [SheetWriting.page], the `write` law; next/desk.md): which writes TeX lays out,
 ## how a record is written stroke by stroke, how a sheet's writes become a page, and the order a page is written in. No renderer, no
 ## TeX: the records are TeX's own answer, kept as the ink gate's fixture (tests/table/ink_layout.json).
 ##

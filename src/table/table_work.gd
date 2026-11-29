@@ -35,7 +35,7 @@ var skin_doc := {}
 var tune := {}
 ## ...and the picture the designs were made from (`face_ref.png`; null none) and the surface it is of
 ## (`face.json`'s `on`, "thing/part"): where each operation's paint is still wanted ([PaintLayers]) -
-## never laid itself, every mark a tool's (next/painted_surface.md, "The painting is the design").
+## never laid itself, every mark a tool's (next/painted_surface.md).
 var skin_ref: Image = null
 var skin_ref_on := ""
 ## The episode's folder, where the painter at the table kept what it laid (`paint/elements.json` - TablePaint._from_host); "" none.

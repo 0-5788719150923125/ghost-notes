@@ -16,7 +16,7 @@ class_name EpisodeCard
 ## ([EpisodeCard.Publish]: the episode's title, the episode held through a render, upload notes and its chapters). The panel is
 ## the one a chapter is read in, and knows nothing of cards.
 ##
-## Generation is explicit, as with every picture in ghost, and on the note's Pipeline card ([Section]; next/pipeline.md):
+## Generation is explicit, as with every picture in ghost, and on the note's Pipeline card ([Section]):
 ## Generate makes what the episode is missing, New episode (here) makes a new seed, and a row's redo replaces that step,
 ## keeping its previous version, and then everything made from it in order (a 🔒 on a step stops it there). A group's own line
 ## has a ⟳ too, making every step in it again ([method group_again]). Nothing runs on open - it spends the author's
@@ -914,7 +914,7 @@ func _build() -> void:
 	_painter.changed.connect(_agents_chosen.bind(_painter, "painter"))
 	box.add_child(_painter)
 
-	# ...and its timeline (next/editing.md, "The Timeline"): its beats, acts and cues docked under the show, read from its files
+	# ...and its timeline (next/editing.md): its beats, acts and cues docked under the show, read from its files
 	var tl := Button.new()
 	tl.text = "Timeline…"
 	tl.toggle_mode = true
@@ -1595,7 +1595,7 @@ func _redo_group(group: String) -> void:
 	_run(all + _episode.remade_with(all), true, "", true)
 
 
-## The episode's timeline, docked under the show (its "Timeline…"; next/editing.md, "The Timeline" and step 6): its beats along the
+## The episode's timeline, docked under the show (its "Timeline…"; next/editing.md and step 6): its beats along the
 ## top, the one picked below, and one inspector at the right for what is picked there or on the stage ([method _inspect]). Worked
 ## there - an act's block stretched, a cue's flag moved, a field of an act or a thing set, a thing dragged on the plan - each a
 ## hand's version of its step, kept, and taken back by its Undo ([method _take_back]). The dock, null without an episode.

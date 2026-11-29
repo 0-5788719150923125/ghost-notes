@@ -1,6 +1,6 @@
 extends Node
 
-## The puppeteer's calls replayed (next/framework_audit.md): plays an episode's `jobs/acts/tools.jsonl` (every `parts`, `act`,
+## The puppeteer's calls replayed (next/table_work.md): plays an episode's `jobs/acts/tools.jsonl` (every `parts`, `act`,
 ## `remove`, and with `--watch` `watch`) in order through the real [PuppeteerTools] on a copy of the episode's folder, timing
 ## each call and reporting where the bake restarted and how far it baked. The benchmark for a tool's speed.
 ##

@@ -23,6 +23,9 @@ extends SceneTree
 ## - The Environment's ([Surroundings]): moonlight and no light are never drawn by a desk's number, and chosen each is as it says.
 ##   A mounted desk takes its brightness as its exposure, its share of the lamp, shafts of light and what drifts in the air, its
 ##   motes spread over the desk as its wide framing sees it; a lamp at 0 is dark; and with no environment it is as it was (the control).
+## - THE DESK'S THINGS ARE ITS SET'S ([SetPart], its generator [DeskLook]): a mounted desk stands each thing its look draws as a rig by
+##   its role, under the set's root, and its candles burn from what that set hands back. Stood off the app's thread, the show is held
+##   till the set lands and let go as it does; the control, the set before it, stands meanwhile.
 ##
 ##   godot --headless --path . --script tests/desk/desk_light_check.gd
 
@@ -37,11 +40,17 @@ func _process(_delta: float) -> bool:
 	if _ran:
 		return false
 	_ran = true
+	_run()
+	return false
+
+
+func _run() -> void:
 	_moods()
 	_candles()
 	_tea_lights()
 	_stage()
 	_environment()
+	await _set_stood()
 	if _fails.is_empty():
 		print("desk_light_check: ALL OK")
 		quit(0)
@@ -50,7 +59,6 @@ func _process(_delta: float) -> bool:
 		for f in _fails:
 			print("   ", f)
 		quit(1)
-	return false
 
 
 func _check(ok: bool, msg: String) -> void:
@@ -312,6 +320,63 @@ func _environment() -> void:
 	m.set_environment(Surroundings.sanitize({}))
 	_check(m._lamp.visible and is_equal_approx(m._lamp.light_energy, lamp) and is_equal_approx(m._env.tonemap_exposure, base),
 		"the control: with no environment the desk is as it was")
+	vp.remove_child(m)
+	m.free()
+	vp.queue_free()
+
+
+## A feed that says who holds the show ([method ShowFeed.wait_for]).
+class Holding extends ShowFeed:
+	var held := {}
+
+	func wait_for(who: String, on: bool) -> void:
+		held[who] = on
+
+
+func _set_stood() -> void:
+	print("-- the desk's set")
+	var vp := SubViewport.new()
+	vp.size = Vector2i(320, 180)
+	root.add_child(vp)
+	var m := Format.make("desk") as DeskFormat
+	var feed := Holding.new()
+	m.feed = feed
+	m.mount(vp)
+	var sp := m.part(SetPart) as SetPart
+	var seed := _candlelit()
+	m.load_lesson("", {"seed": seed})
+	var lit: Array = (m.world_set.get("generated", {}) as Dictionary).get("lit", [])
+	var kinds := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "mat")
+	var rigs: Array = m.world_rigs.keys()
+	rigs.sort()
+	kinds.sort()
+	var under := m._desk != null and m._desk.get_parent() == m.world_root
+	for k in m.world_rigs:
+		under = under and (m.world_rigs[k] as PropRig).node.get_parent() == m._desk
+	_check(sp != null and String(sp.setting("generator")) == "desk" and rigs == kinds and under and lit.size() >= 2 and m._light.candles() == lit.size(),
+		"a mounted desk stands its things as its set's rigs by role (%s), under the set's root, and its %d candles burn from them" % [", ".join(rigs), lit.size()])
+	# stood on a worker: the show held till it lands
+	SetPart.away_in_tests = true
+	var before := m.world_set
+	var other := seed + 1
+	while DeskLook.kinds(DeskLook.of(other)) == DeskLook.kinds(m.look):
+		other += 1
+	m.load_lesson("", {"seed": other})
+	var held_now := bool(feed.held.get(SetPart.WAIT_FOR, false))
+	var same_now := is_same(m.world_set, before)
+	for i in 600:
+		sp.advance(null, 1.0 / 60.0, 1.0)
+		if not is_same(m.world_set, before):
+			break
+		await process_frame
+	SetPart.away_in_tests = false
+	var now: Array = m.world_rigs.keys()
+	now.sort()
+	var want := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "mat")
+	want.sort()
+	_check(held_now and same_now and not bool(feed.held.get(SetPart.WAIT_FOR, true)) and not is_same(m.world_set, before) and now == want,
+		"stood on a worker, the show is held till the set lands (%s) and let go as it does - the control, the set before, stood meanwhile (%s)"
+		% [", ".join(now), same_now])
 	vp.remove_child(m)
 	m.free()
 	vp.queue_free()

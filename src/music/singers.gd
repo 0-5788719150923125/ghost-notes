@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Singers
 
-## Singers - who a composed Sound's voices may be (next/music.md, "The chorus"): the voices kept in the library that can
+## Singers - who a composed Sound's voices may be (next/music.md): the voices kept in the library that can
 ## sing - a Kokoro voice or the formant voice ([FormantSinging]) designed on any note's Voice card and kept: its reader,
 ## blend or bred voice, its Tone, and how it sings ([constant VoiceLibrary.SINGING]) - and Kokoro's own readers. The Sound
 ## card hands the kept ones to the composer ([method kept], `voices` in its context; the composer reads no library). A

@@ -1,6 +1,6 @@
 extends Node2D
 
-## ghost entry point.
+## Main - the entry point: the session lifecycle and the global keys.
 ##
 ## Almost nothing lives here on purpose: the audio is owned by [Spectrum] and the
 ## visuals by [Director]. main owns the *session lifecycle* - showing the notes list,
@@ -560,7 +560,7 @@ func _begin_session(audio_path := "") -> void:
 	if _export_mode:
 		#The view the show is laid out in, said once for the render's log: Movie Maker records a picture of
 		#the viewport's size, so where the window's shape differs only the middle of a wider view is kept
-		#(next/notes.md, "the trap"). portrait_render_check reads it.
+		#(next/notes.md). portrait_render_check reads it.
 		var view := get_viewport().get_visible_rect().size
 		print("ghost export: view %dx%d, frame %s" % [view.x, view.y, Director.resolved_frame()])
 		return                         # render clean: no overlays (the Director fades the video ends)

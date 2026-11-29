@@ -1,7 +1,7 @@
 extends RefCounted
 class_name FormantSinging
 
-## FormantSinging - a phrase sung by the formant voice ([FormantVoice], next/music.md "Who sings"): the voice host's `sing`
+## FormantSinging - a phrase sung by the formant voice ([FormantVoice], next/music.md): the voice host's `sing`
 ## request made with the Klatt synthesizer ([Voice]) instead of a neural model. [VoiceHost] runs it on a worker and answers
 ## as the host answers a sung phrase, so a composed Sound, its stream and the Lab's Sing take it unchanged.
 ##

@@ -164,7 +164,7 @@ func request(text: String, voice: String, out_path: String,
 	return id
 
 
-## A phrase sung on its notes (the host's `sing`; next/music.md, "Kokoro sings"): [param words] `[{text, notes: [{t,
+## A phrase sung on its notes (the host's `sing`; next/music.md): [param words] `[{text, notes: [{t,
 ## len, midi}]}]`, times in seconds from the phrase's start; [param params] the reader (`speaker`) or `blend`;
 ## [param style] how it is sung (`tune`, `vibrato`, ...). Returns the request id; the take arrives on `synthesized`
 ## with `start`, where its first sample falls in the phrase's seconds. A failure is `failed("sing", why)`. The formant voice

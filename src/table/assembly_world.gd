@@ -2,7 +2,7 @@ extends RefCounted
 class_name AssemblyWorld
 
 ## AssemblyWorld - the bricks as real bodies: Godot's own Jolt, each piece a rigid body with its own shape and weight, falling, bouncing,
-## pushing and being pushed (next/assembly.md "Real bodies"). Run only by [AssemblyBake], in a process of its own: the engine's physics
+## pushing and being pushed (next/assembly.md). Run only by [AssemblyBake], in a process of its own: the engine's physics
 ## server cannot be stepped by hand, so a child Godot steps it under `--fixed-fps` as fast as the machine goes, and what happened is
 ## written down.
 ##

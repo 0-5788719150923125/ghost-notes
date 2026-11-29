@@ -1,7 +1,7 @@
 extends Node
 class_name FlipScreen
 
-## FlipScreen - a recording camera's flip screen (next/studio.md, "The flip screen"; [ScreenPart]): what the camera sees, shown on the
+## FlipScreen - a recording camera's flip screen (next/studio.md; [ScreenPart]): what the camera sees, shown on the
 ## screen it holds turned toward the viewer. A second camera at the lens renders the format's own world, its own things left out (it
 ## never sees itself: the layer they are on); the picture is mirrored, as a selfie screen shows it; over it, unmirrored, a
 ## recording camera's own marks: REC blinking, the take's running timecode (raw footage: it never stops), and the two audio

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## head_lane_check - the voice placed where the script puts the speaker's head ([HeadMarks], [HeadPlan], next/head.md). It holds:
+## head_lane_check - the voice placed where the script puts the speaker's head ([HeadMarks], [HeadPlan], next/studio.md). It holds:
 ##
 ## - a head mark is read with how many spoken words come before it, its own words never spoken, a heading never counted;
 ## - a mark is timed at the start of the word after it as a take says it, naming its phrase; one whose word is not heard yet is left

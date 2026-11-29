@@ -1,6 +1,6 @@
 extends SceneTree
 
-## A prop's working parts and what plays them ([Props] faces and lights, [Motions] `follow`, [PropRig]; next/working_props.md), with
+## A prop's working parts and what plays them ([Props] faces and lights, [Motions] `follow`, [PropRig]; next/library.md), with
 ## no renderer.
 ##
 ##   godot --headless --path . --script res://tests/table/prop_rig_check.gd

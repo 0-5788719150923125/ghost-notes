@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Gesture
 
-## Gesture - a hand's motion as a pure function of time (next/studio.md, "Human motion"): the strokes of a rub, a roll of
+## Gesture - a hand's motion as a pure function of time (next/studio.md): the strokes of a rub, a roll of
 ## taps, a reach from one place to another, and a held thing that is never still. Nothing here moves in a straight line or
 ## at a constant speed, and nothing repeats exactly.
 ##

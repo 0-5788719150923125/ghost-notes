@@ -1,7 +1,7 @@
 extends RefCounted
 class_name GameTools
 
-## GameTools - the table, live (next/tabletop.md "Play is live"): what the game master has while it runs one scene of a game really being played. Served as tools
+## GameTools - the table, live (next/tabletop.md): what the game master has while it runs one scene of a game really being played. Served as tools
 ## ([AgentTools]) like the set dresser's.
 ##
 ## The scene is written by the calls, in order, and the tools write the script ([method compose]):
@@ -12,7 +12,7 @@ class_name GameTools
 ##   change    a field of a sheet                  move, place, fall, rise, remove   a figure on the map
 ##   map       another map goes down               reveal                            a picture held up
 ##   state     everything as it stands
-##   picture   a page of the night's book (next/sticker_book.md): a set with its cast stuck on it in poses, close on one of them, with its
+##   picture   a page of the night's book (next/tabletop.md): a set with its cast stuck on it in poses, close on one of them, with its
 ##             effects - each set, character, pose and thing painted once, later, and shown over the table until the next page
 ##   board     the view back from the pages to the table, to watch it (as `watch` on a roll or a move)
 ##   ask       a player, asked: see below           ask_table                         all of them at once
@@ -43,7 +43,7 @@ const OVER_MOST := 3.0
 ## story through them.
 const PICTURE_EVERY := 100
 const PICTURES_LEAST := 0.6
-## What the game master is told `picture` is (next/sticker_book.md): the poses and the effects filled in.
+## What the game master is told `picture` is (next/tabletop.md): the poses and the effects filled in.
 const PICTURE_TOLD := "A picture of tonight's story, shown full frame: a SET (the place, painted once, empty) seen from one of its ANGLES, with its CAST in POSES - a still action shot, as a comic book or a manga tells a story, and the next picture CUTS to it. It stays until the next picture, or until you go back to the table (`board`, or `watch` on a roll or a move). Each character keeps their looks and only their pose changes, so tell the story by what each one is in the middle of doing, one moment at a time, caught at its strongest - and show whoever is talking. Cover a scene from its set's angles as a film does: open on the wide, cut to the reverse and the side as people talk and act, put the close angle behind a close shot, come back to the wide when someone arrives or leaves. Someone or something is drawn from `looks` the first time; after that, by name alone. `close` brings the camera in on one of the cast: with a close pose (face...), their face fills the frame.\n\nANGLES:\n%s\n\nPOSES:\n%s\n\nEFFECTS (`fx`), sparingly, for a beat that earns one:\n%s"
 ## How many words of a stretch of play go with one throw of the dice, at most: a stretch with fewer throws than its words call for is
 ## sent back once ([method _submit]) - a game is played by rolling, and a story told with no dice is no game.

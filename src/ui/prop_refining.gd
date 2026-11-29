@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PropRefining
 
-## PropRefining - every prop an agent is refining now, at once (next/library.md, "Refining a prop"): one refining a prop at a time,
+## PropRefining - every prop an agent is refining now, at once (next/library.md): one refining a prop at a time,
 ## any number of props together, each running on whether or not its 3D view is open ([PropVersions], [PropViewer]). Keyed by the name
 ## the prop is kept or held as a draft by; a prop renamed meanwhile is followed ([method renamed]).
 ##

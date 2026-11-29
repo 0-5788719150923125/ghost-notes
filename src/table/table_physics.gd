@@ -231,7 +231,7 @@ var work: TableWork:
 		_work_ref = null if w == null else weakref(w)
 var twin: TableWork
 ## A probe that plays as the app plays (tests/table/episode_bake_probe.gd `--live`): the bake on a
-## thread of its own, as a live show's is, though a test's process waits on the caller's ([method render_waits]).
+## thread of its own, as a live show's is, though a test's process waits on the caller's ([method ShowFeed.render_waits]).
 static var threaded := false
 var _work_ref: WeakRef = null
 var sim := Particles.new()
@@ -690,7 +690,7 @@ func build() -> void:
 	work._solids_ref = own
 	# (a table built aside to be played - [member TableFormat.live_build] - bakes on its own thread as one built where it stands does)
 	var live: bool = work.format != null and work.format.get("live_build") == true
-	_sync = work.format == null or (bool(work.format.aside) and not live) or (not work.format.is_inside_tree() and not live) or (render_waits() and not threaded)
+	_sync = work.format == null or (bool(work.format.aside) and not live) or (not work.format.is_inside_tree() and not live) or (ShowFeed.render_waits() and not threaded)
 	if not _sync:
 		_sem = Semaphore.new()
 		_thread = Thread.new()
@@ -725,22 +725,6 @@ func _drawn_tables() -> void:
 	_sprinkles_drawn = []
 	for sp in _sprinkles:
 		_sprinkles_drawn.append({"key": (sp as Dictionary)["key"], "act": (sp as Dictionary)["act"], "track": (sp as Dictionary)["track"]})
-
-
-## Whether this process's pictures wait for the physics, never ahead of the bake: a render (an export's
-## Movie Maker, its `--export`) or a test - read off the command line as [method
-## Settings.is_probe_launch] reads it, since a gate run with `--script` compiles this before the
-## autoloads are up.
-static func render_waits() -> bool:
-	if not Engine.get_write_movie_path().is_empty() or OS.get_cmdline_user_args().has("--export"):
-		return true
-	var args := OS.get_cmdline_args()
-	for i in args.size():
-		if args[i].begins_with("res://tests/") and args[i].ends_with(".tscn"):
-			return true
-		if args[i] == "--script" and i + 1 < args.size() and args[i + 1].trim_prefix("res://").begins_with("tests/"):
-			return true
-	return false
 
 
 ## The twin of the work's kinematics: the same things, works, acts and plan, handed as [constant
@@ -2466,7 +2450,7 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 			continue
 		# A liquid at rest stays at rest: its vessel still, its surface level, calm and unwaved, nothing
 		# pouring from it, filling it or ringing it, nothing moving or awake in it - its last frame's
-		# answer, nothing reckoned (most of a table's liquids stand in bottles nobody touches, next/framework_audit.md).
+		# answer, nothing reckoned (most of a table's liquids stand in bottles nobody touches, next/table_work.md).
 		if _calm(li, t):
 			lw.append(S["lw"])
 			continue
@@ -3298,7 +3282,7 @@ func _rides_thing(wi: int) -> bool:
 
 
 ## Whether free part [param wi] is a body of its own: every free part is, whatever the acts do - riding
-## what holds it up as a thing set on another does (next/framework_audit.md). If a part were a body only
+## what holds it up as a thing set on another does (next/table_work.md). If a part were a body only
 ## when some act moved it, the same jar would be an immovable solid or a body by what came minutes after,
 ## and every new act that moved something would change the world itself, so nothing baked before it could
 ## be kept.
@@ -4817,7 +4801,7 @@ func _draw_particles(f: Dictionary) -> void:
 	# a piece a blade cut is drawn as its own mesh ([method _draw_pieces]), never as lumps
 	var cut: PackedByteArray = ((f.get("cut", []) as Array).back() as Array)[1] if not (f.get("cut", []) as Array).is_empty() else PackedByteArray()
 	# ...only what moved, while nothing was born, died, broke or was cut since the frame last drawn: every
-	# instance in its place, so a particle where it was is where it is drawn (next/framework_audit.md)
+	# instance in its place, so a particle where it was is where it is drawn (next/table_work.md)
 	var same: bool = not _drawn_parts.is_empty() and alive == _drawn_parts[0] and owner == _drawn_parts[1] and bi == _drawn_parts[2] \
 		and cut == _drawn_parts[3] and body == _drawn_parts[4]
 	var last_x: PackedVector3Array = _drawn_parts[5] if same else PackedVector3Array()

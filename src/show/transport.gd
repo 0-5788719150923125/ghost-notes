@@ -2,7 +2,7 @@ extends CanvasLayer
 class_name Transport
 
 ## Transport - play, pause, stop and the scrub rail along the bottom of the stage: one for every mode
-## (next/notes.md, "The transport").
+## (next/notes.md).
 ##
 ## It belongs to the clock: it shows exactly when the show is timed ([method Spectrum.timed]; something
 ## conducts: a reading, a song, a clip in Masking) and an untimed note has none. Every

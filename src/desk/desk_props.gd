@@ -8,7 +8,7 @@ class_name DeskProps
 ## the panel by the format the rows are on ([LetterRows], [EpisodeDeskRows]).
 ##
 ## Each thing is a role ([PropMakes]): Choose… opens the Dex on every prop that may play it ([MakeShelf]). A thing opened in 3D is
-## refined into versions (next/working_props.md): kept in the library on its first refine, and played on the desk by the version
+## refined into versions (next/library.md): kept in the library on its first refine, and played on the desk by the version
 ## used ([method refined], [method DeskRows.set_make]) - Desk's own puts the role's own prop back.
 
 const GROUPS := [{"key": "desk", "label": "On the desk",

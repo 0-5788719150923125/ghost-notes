@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Work
 
-## Work - acts played on things over show time (next/formats_as_data.md, "One act engine"): the one engine every format moves its
+## Work - acts played on things over show time (next/formats_as_data.md): the one engine every format moves its
 ## things by, driven by data - named for no format and assuming no table. A pure function of show time: a part's turn, a vessel's fill,
 ## a thing's place are worked out from the time and the schedule, never stepped, so a render, a scrub and a tool's picture agree.
 ##
@@ -9,7 +9,7 @@ class_name Work
 ## table's physics, paint, liquids, sheets and game - is the format's own, answered through the hooks a format's work overrides.
 ##
 ## It sits with the set it moves ([Props], [PropRig]); its set is data: things and parts in the set's own space (meters, its ground
-## at y = 0). Being lifted out of [TableWork] slice by slice (PLAN.md, "Round three"); TableWork extends it meanwhile.
+## at y = 0). Being lifted out of [TableWork] slice by slice (next/formats_as_data.md); TableWork extends it meanwhile.
 
 
 ## An act's length when "under" has nothing to measure yet (seconds): it fills what its beat leaves it once the beat's end is known.
@@ -107,7 +107,7 @@ static func _beat_rank(b: Variant) -> int:
 	return int(b) if (b is int or b is float or (b is String and String(b).is_valid_int())) else 1 << 29
 
 
-## A thing is one only as far as something holds it together (next/table_physics.md, "Primitives"): a
+## A thing is one only as far as something holds it together (next/table_physics.md): a
 ## hand moving a thing whole grips what is fixed to it - its own unjointed geometry - and what stands free
 ## in it or on it (a `free` joint: a jar, a cork, a ladle on its rest) rides that as a body of its own, or
 ## does not. A thing with nothing fixed to it - four jars side by side with no tray under them - is the
@@ -1941,7 +1941,7 @@ func _meshes_at(skip: int, T: float, skip_wi := -1) -> Array:
 ## nothing near is. What it is a part of or was built in is never in its way: a cork goes back into its
 ## jar, a pestle into its mortar, a ladle onto its rest. Measured on the solids' own fields ([member
 ## _solids_ref]), so a cup dipped into a bowl's hollow is clear of the bowl, where any box round the bowl
-## is not. The acts say where, the hand finds room (next/table_physics.md, "Primitives"): two acts
+## is not. The acts say where, the hand finds room (next/table_physics.md): two acts
 ## that send things to the same spot do not hold each other back.
 func _room(tr: Dictionary, end: Transform3D, T: float) -> Vector3:
 	if _solids_ref.is_empty():

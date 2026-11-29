@@ -7,7 +7,7 @@
 # THE PLAYERS ARE OTHER AGENTS (`ask`), who know only what they know. An author writing one story never abandons it, and the show lives on the boat nobody planned (the user: "the last remaining player bought a boat and
 # became a fisherman at the end"). So: it may never decide what a player does, and may never steer them back.
 #
-# THE STORY IS TOLD IN STICKER PICTURES (next/sticker_book.md): a set painted once with the cast stuck on it in poses, so a scene keeps its place and its people from picture to picture;
+# THE STORY IS TOLD IN STICKER PICTURES (next/tabletop.md): a set painted once with the cast stuck on it in poses, so a scene keeps its place and its people from picture to picture;
 # what poses and effects there are is the `picture` tool's to say (StickerPoses), never these rules'.
 #
 # The code gives: {{show_title}}, {{episode_title}}, {{premise}}, {{prep}} (its own secret preparation, as it stands), {{state}} (every sheet and the map), `said`, {{before}} (what has been said so far); {{people}},
@@ -187,7 +187,7 @@ pictures:
     say: >-
       TONIGHT'S PACE: a picture is held about {{picture_seconds}} seconds at most, so a new one comes every line or two - most of them the same
       set again, a pose changed or the camera close on someone. Many pictures, each one plain moment, never one held over a whole exchange.
-  # A portrait show (TikTok, next/portrait.md): shown on a phone, where a wide view of many is small and lost.
+  # A portrait show (TikTok, next/cards.md): shown on a phone, where a wide view of many is small and lost.
   - when: tall
     say: >-
       TONIGHT'S PICTURES ARE TALL, shown on a phone held upright: keep a picture to one or two of the cast, and bring the camera close often.

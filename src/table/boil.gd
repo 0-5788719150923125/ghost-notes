@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Boil
 
-## Boil - a liquid's bubbles, one stream seen and heard (next/table_physics.md, "Primitives"): how hard a liquid boils (its `boil`,
+## Boil - a liquid's bubbles, one stream seen and heard (next/table_physics.md): how hard a liquid boils (its `boil`,
 ## [constant Motions.STATES], 0 still to 2 a rolling boil) is a seeded stream of bubbles breaking at its surface, each with its moment,
 ## its place and its size - a pure function of the liquid, the time and how hard it boils then, so the table draws each where it breaks
 ## ([method TablePhysics._draw_liquids]), the bake lets the big ones dent the surface ([SurfaceWaves]), and [WorkSounds] hears each one as

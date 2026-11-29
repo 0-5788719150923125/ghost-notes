@@ -1,7 +1,7 @@
 extends Node
 class_name AppUpdate
 
-## Portable desktop updater. The release executable is copied beside the running one while it
+## AppUpdate - the portable desktop updater. The release executable is copied beside the running one while it
 ## can still be written, then that same downloaded executable starts headlessly on exit to swap
 ## the files after the old process closes. No installer or system Python is needed.
 ##

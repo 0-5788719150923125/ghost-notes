@@ -345,7 +345,7 @@ game_page:
       A real illustration, composed as a picture book's page is: a scene with depth, what matters big and clear, the light of the moment. It is shown wider than it is
       painted, its bottom trimmed: keep every head and face well clear of the top edge, and nothing that matters in the bottom sixth. It shows the story's own world, never a
       table, dice, figures or the people playing. Fills the whole frame, edge to edge.{{^own_hand}} Its colors: {{palette}}.{{/own_hand}} No text, no lettering, no border, no caption.
-  # A portrait show (TikTok, 9:16; next/portrait.md): the page is painted tall and shown on a phone held upright, a little narrower than painted and pushed in
+  # A portrait show (TikTok, 9:16; next/cards.md): the page is painted tall and shown on a phone held upright, a little narrower than painted and pushed in
   # slowly, so its sides and its bottom are trimmed (TableGame._page_size, _tick_pages); the subtitles stand over its lower middle and TikTok's buttons and
   # caption over its right edge and bottom third (Subtitles.SAFE).
   - when: tall
@@ -358,7 +358,7 @@ game_page:
       colors: {{palette}}.{{/own_hand}} No text, no lettering, no border, no caption.
   - "FORMAT: {{#tall}}PORTRAIT 2:3 (1024x1536){{/tall}}{{^tall}}LANDSCAPE 3:2 (1536x1024){{/tall}}. No text, no watermark."
 
-# A STICKER BOOK'S PICTURES (next/sticker_book.md): a game told in sticker pages paints each SET once, empty, and each CHARACTER once
+# A STICKER BOOK'S PICTURES (next/tabletop.md): a game told in sticker pages paints each SET once, empty, and each CHARACTER once
 # as a model, then each of its POSES from that model, and each THING once - all but a set on a flat magenta ground, which the code cuts
 # away (hosts/puppet/rig.py `sticker`), so each drawing is laid over any set as a cel is over its background, and the pictures read as a manga's action shots. The
 # code shows the set behind every page there and moves its camera across it, so a set is a wide view with room to stand in. The

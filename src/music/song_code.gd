@@ -1,7 +1,7 @@
 extends RefCounted
 class_name SongCode
 
-## SongCode - a composed Sound's settings as one code (next/music.md, "The song's code"): every value its `sound:` block
+## SongCode - a composed Sound's settings as one code (next/music.md): every value its `sound:` block
 ## sets - the song's roll, Likeness, tempo, key, where its sections are pinned, each part and all set on it - and the code
 ## back to them ([BlockCode]). The code changes with every change on the card; pasted back, the settings come back.
 ## What the song is made OVER is not in it: the note's words, the reference and the source (LEFT_OUT) stay the note's,

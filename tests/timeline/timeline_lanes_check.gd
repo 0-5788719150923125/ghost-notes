@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## timeline_lanes_check - a stage entry's spans on Masking's controls ([TimelineLanes], [TrackLane],
-## [FlagStrip]; Ctrl+wheel zooms from any lane, a plain wheel left to the list of lanes; next/editing.md, "The Timeline").
+## [FlagStrip]; Ctrl+wheel zooms from any lane, a plain wheel left to the list of lanes; next/editing.md).
 ##
 ##   godot --headless --path . --script res://tests/timeline/timeline_lanes_check.gd
 ##
