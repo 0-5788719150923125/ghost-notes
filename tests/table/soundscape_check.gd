@@ -333,8 +333,8 @@ func _follows() -> bool:
 	var wind := {"from": "back", "strength": 0.45, "gusts": 0.8, "every": 10}
 	var made := Soundscape.of_table({"light": {"wind": wind}, "sound": {"wind": {"through": "trees"}}}, 5)
 	var other: Dictionary = Soundscape.of_table({"light": {"wind": wind}, "sound": {"wind": {"through": "trees"}}}, 6)["wind"]
-	var heard := Soundscape.new(made["sound"], made["wind"], 5, SR, 0.0).render(SR * 90)
-	var elsewhere := Soundscape.new(made["sound"], other, 5, SR, 0.0).render(SR * 90)
+	var heard := Soundscape.new(made["sound"], made["wind"], 5, SR, 0.0).render(SR * 180)
+	var elsewhere := Soundscape.new(made["sound"], other, 5, SR, 0.0).render(SR * 180)
 	var plan: Dictionary = made["wind"]
 	var peaks: PackedFloat32Array = plan["peaks"]
 	var sorted := peaks.duplicate()
