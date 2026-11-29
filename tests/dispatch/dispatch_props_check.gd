@@ -3,7 +3,7 @@ extends Node
 ## dispatch_props_check - the parts a scene's prop plays and the make chosen for one ([PropMakes], [MakeShelf]), on the Dispatch
 ## desk's Props card and the Dex ([DispatchProps], [DispatchRows], [DeskThings]), on a library of the test's own:
 ##
-##   tests/run_boot_probe.sh tests/dispatch/dispatch_props_check.gd 120
+##   tests/run_boot_probe.sh tests/dispatch/dispatch_props_check.gd 300
 ##
 ## - With nothing chosen a part is the desk's own make, its role's prop shipped in data/props (the control: the cup of pencils is
 ##   another make).

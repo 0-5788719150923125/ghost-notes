@@ -3,7 +3,7 @@ extends Node
 ## prop_refine_check - a prop refined and its versions ([ThingLibrary], [LibraryVersions], [PropViewer], [PropRefine]), on a library
 ## and an episode of its own; the agent is a stand-in that answers at once, never a real one:
 ##
-##   tests/run_boot_probe.sh tests/table_show/prop_refine_check.gd 120
+##   tests/run_boot_probe.sh tests/table_show/prop_refine_check.gd 300
 ##
 ## - A kept prop's versions are kept in its own file: a new version is added beside it and not used until it is chosen; chosen, its
 ##   parts and hash are the prop's; it is found kept by the hash of any version; it is handed on as the version used alone. An entry
