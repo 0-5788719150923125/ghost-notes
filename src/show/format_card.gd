@@ -3,7 +3,7 @@ class_name FormatCard
 
 ## FormatCard - what the note is shown in, one card. Its block in a document is `format:`.
 ##
-## The format is what the show is carried on: a row of [constant Format.REGISTRY] that no component
+## The format is what the show is carried on: a row of [member Format.REGISTRY] that no component
 ## owns (the seeded show, full frame, a comic, a novel, a notebook, a tablet, a letter, a dispatch desk).
 ## Under it stand the shared rows (the frame, scene hold and flourishes, the handwriting, the films), each
 ## shown only where the format `uses` it (how its camera moves is the Camera card's, [CameraCard]), and under those the format's own rows (a row's
@@ -18,7 +18,7 @@ class_name FormatCard
 ##
 ## What it offers follows the note: a note with only a song gets the formats that need nothing but a
 ## sound to cut on ([method Format.offered]), and Auto (the original show with nothing to set,
-## [AutoFormat]) is first and shows nothing under the picker. A note whose block names a format it
+## Auto's definition) is first and shows nothing under the picker. A note whose block names a format it
 ## cannot have (a Letter whose Voice was detached) keeps it and says what it waits for ([member _held]).
 ##
 ## A table show's note (its Table brings this card) is offered Table's formats - its table, a desk - and only those
@@ -47,7 +47,7 @@ var _film_status: Label
 var _film_cutting := -1     # windows being cut last frame, so the status line only changes on change
 var _film_dialog: FileDialog = null
 var _waiting: Label         # what a format the note cannot have is waiting for
-## Rows only some formats use, by the `uses` tag they answer to ([constant Format.REGISTRY]).
+## Rows only some formats use, by the `uses` tag they answer to ([member Format.REGISTRY]).
 var _format_rows := {}
 ## Rows every format that takes settings uses: hidden only under one that takes none (Auto).
 var _setting_rows: Array = []
@@ -55,7 +55,7 @@ var _setting_rows: Array = []
 var _keys: Array = []
 ## Whether the note is a reading: a format picked then lands on the next one (a song's is shown at once).
 var _reading := true
-## The format's own rows ([constant Format.REGISTRY] `card`), and the script they were built from ("" for none).
+## The format's own rows ([member Format.REGISTRY] `card`), and the script they were built from ("" for none).
 var _own: Control = null
 var _own_card := ""
 ## Write the note as the cards hold it and open it again (the panel's, handed in `ctx`): a pick to or
@@ -137,7 +137,7 @@ func _build_own(ctx: Dictionary) -> void:
 	if script == null:
 		push_warning("ghost: the %s format's rows are not built - no script at %s" % [fmt, path])
 		return
-	_own = script.call("for_note", ctx) as Control
+	_own = script.call("for_note", ctx.merged({"format": fmt})) as Control
 	_own_card = path
 	if _own.has_signal("noted"):
 		_own.connect("noted", func(msg: String) -> void: noted.emit(msg))
@@ -148,9 +148,17 @@ func _build_own(ctx: Dictionary) -> void:
 	add_child(_own)
 
 
-## The script of [param key]'s own rows ([constant Format.REGISTRY] `card`), "" for a format with none.
+## The script of [param key]'s own rows ([member Format.REGISTRY] `card`), "" for a format with none.
 static func _card_of(key: String) -> String:
-	return String(Registry.field(Format.REGISTRY, key, "card", ""))
+	var own := String(Registry.field(Format.REGISTRY, key, "card", ""))
+	if not own.is_empty() or not Format.REGISTRY.has(key):
+		return own
+	# (a format made of parts: the rows the first of them with rows brings, [constant FormatPart.PARTS] `card`)
+	for p in (Format.REGISTRY[key] as Dictionary).get("parts", []):
+		var row: Dictionary = FormatPart.PARTS.get(String((p as Dictionary).get("part", "")), {}) if p is Dictionary else {}
+		if row.has("card"):
+			return String(row["card"])
+	return ""
 
 
 ## Show only what the format can use. Asked of the Director, not the picker: a picker driven from code
@@ -188,7 +196,7 @@ func _shown() -> String:
 
 
 ## A format that takes no settings was picked: the dials go back to their defaults, so what it shows is
-## the same for every note (see [AutoFormat]).
+## the same for every note (Auto's definition, `bare`).
 func _to_defaults() -> void:
 	_scene_hold.value = 1.0
 	_flourish.value = 1.0
@@ -296,7 +304,7 @@ func _tag(feature: String, row: Control) -> void:
 
 ## The format picker: what the show is carried on (see [Format]). Built off the registry, so a new
 ## presentation appears by being registered. It sits at the top of the card, as the settings below are
-## qualified by it. A format impossible on this machine ([constant Format.REGISTRY] `capabilities`) is
+## qualified by it. A format impossible on this machine ([member Format.REGISTRY] `capabilities`) is
 ## grayed, saying why.
 func _format_option() -> OptionButton:
 	var row := HBoxContainer.new()

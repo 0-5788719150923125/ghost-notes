@@ -1100,7 +1100,7 @@ func _shot(t: float) -> Dictionary:
 ## the model, which is built to be seen from the table's head alone. What the shot looks at sits higher in it, a third of the way down.
 func _kept_top(s: Dictionary) -> Dictionary:
 	var fov := float(s["fov"])
-	var drop := atan(_lens(fov).y) - atan(CardTable.lens(fov).y)
+	var drop := atan(_lens(fov).y) - atan(Cameras.lens(fov).y)
 	var eye: Vector3 = s["eye"]
 	var ahead: Vector3 = (s["at"] as Vector3) - eye
 	var right := ahead.cross(Vector3.UP)
@@ -1221,7 +1221,7 @@ func _claim_frame(c: Dictionary, t: float) -> Dictionary:
 			var eye2 := Vector2(here.x + off.x, here.z + off.z)
 			var eye := Vector3(eye2.x, maxf(_ground(eye2), here.y) + Cameras.value(e, "low") * 0.01, eye2.y)
 			# ...looking a little ahead of them, as far as the frame is wide: a portrait one keeps them where a landscape one has them
-			var lead := MARCH_LEAD * _lens(1.0).x / CardTable.lens(1.0).x
+			var lead := MARCH_LEAD * _lens(1.0).x / Cameras.lens(1.0).x
 			return {"eye": eye, "at": here + dir * lead + Vector3.UP * 0.015, "fov": Cameras.value(e, "lens")}
 		"drift":
 			var ang := deg_to_rad(180.0 + (t - float(c["t0"])) * Cameras.value(e, "speed"))
@@ -1377,7 +1377,7 @@ func _page_size(aspect: float) -> Vector2:
 
 ## What the camera sees at a distance of one with [param fov], in the frame the show is in ([method TableFormat.lens]).
 func _lens(fov: float) -> Vector2:
-	return CardTable.lens(fov, work.format.aspect())
+	return Cameras.lens(fov, work.format.aspect())
 
 
 ## When a page goes: at the next page, or once it has had its least, where the view goes back to the table - a `board`, a throw (every

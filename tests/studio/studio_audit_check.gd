@@ -42,7 +42,7 @@ func _run() -> void:
 		FileAccess.open(home.path_join(".gdignore"), FileAccess.WRITE).close()
 	var show := PROBE.fixture_show(home.path_join("library"))
 	var st := PROBE.mount(self, show)
-	var studio: StudioFormat = st["studio"]
+	var studio: Format = st["studio"]
 	var stood: bool = await PROBE.stand(st, get_tree())
 	_ok(stood, "the studio stands and its acts are made")
 	if not stood:
@@ -52,16 +52,16 @@ func _run() -> void:
 	_ok(RigSamples.new().frame(plain, 0.0).is_empty() and RigSamples.answers(studio), "the studio answers the audit (control: a plain node does not)")
 	plain.free()
 	var knock := -1
-	for i in studio._acts.size():
-		if String((studio._acts[i] as Dictionary)["verb"]) == "knock":
+	for i in (studio.part(HandsPart) as HandsPart)._acts.size():
+		if String(((studio.part(HandsPart) as HandsPart)._acts[i] as Dictionary)["verb"]) == "knock":
 			knock = i
-	_ok(knock >= 0 and studio._t0[knock] < INF, "the fixture's knock is placed (at %.1f s)" % (studio._t0[knock] if knock >= 0 else -1.0))
+	_ok(knock >= 0 and (studio.part(HandsPart) as HandsPart)._t0[knock] < INF, "the fixture's knock is placed (at %.1f s)" % ((studio.part(HandsPart) as HandsPart)._t0[knock] if knock >= 0 else -1.0))
 	if knock < 0:
 		await _end(st, was_root)
 		return
 	# the stretches the controls are laid over: the blocks up in front of the microphone, knocked and then scraped
-	var at_eye := Vector2(studio._t0[knock] + 3.5, studio._t0[knock] + 4.5)
-	var as_one := Vector2(studio._t0[knock] + 3.0, studio._t0[knock] + 8.0)
+	var at_eye := Vector2((studio.part(HandsPart) as HandsPart)._t0[knock] + 3.5, (studio.part(HandsPart) as HandsPart)._t0[knock] + 4.5)
+	var as_one := Vector2((studio.part(HandsPart) as HandsPart)._t0[knock] + 3.0, (studio.part(HandsPart) as HandsPart)._t0[knock] + 8.0)
 	var samples := RigSamples.new()
 	var clean := ShowAudit.new()
 	var eye_control := ShowAudit.new()
@@ -71,8 +71,8 @@ func _run() -> void:
 	var moved := {"block_a": 0.0, "block_b": 0.0}
 	var last := {}
 	var leader := [""]
-	var first_act := studio._t0[0] if not studio._t0.is_empty() else INF
-	var rigs: Dictionary = studio._set["rigs"]
+	var first_act := (studio.part(HandsPart) as HandsPart)._t0[0] if not (studio.part(HandsPart) as HandsPart)._t0.is_empty() else INF
+	var rigs: Dictionary = studio.world_set["rigs"]
 	var ok: bool = await PROBE.drive(st, 0.0, PROBE.end_of(st), 30.0, get_tree(), func(t: float) -> void:
 		var f := samples.frame(studio, t)
 		clean.add(f)
@@ -101,7 +101,7 @@ func _run() -> void:
 		# the top block set into the other, as far as half the block is tall
 		if t >= at_eye.x and t <= at_eye.y:
 			var under: Node3D = (rigs["block_b"] as PropRig).node
-			var into: Transform3D = under.global_transform.translated(under.global_transform.basis.y.normalized() * StudioSet.BLOCK_BOX.size.y * 0.5)
+			var into: Transform3D = under.global_transform.translated(under.global_transform.basis.y.normalized() * HandsPart.pair_box("studio").size.y * 0.5)
 			into_control.add(_moved_to(studio, samples, t, "block_a", into))
 		else:
 			into_control.add(f)
@@ -135,8 +135,8 @@ func _run() -> void:
 
 ## A frame of the studio at [param t] with thing [param key] stood at [param xf] (the world) for it alone, then put back where the studio
 ## stood it.
-static func _moved_to(studio: StudioFormat, samples: RigSamples, t: float, key: String, xf: Transform3D) -> Dictionary:
-	var n: Node3D = ((studio._set["rigs"] as Dictionary)[key] as PropRig).node
+static func _moved_to(studio: Format, samples: RigSamples, t: float, key: String, xf: Transform3D) -> Dictionary:
+	var n: Node3D = ((studio.world_set["rigs"] as Dictionary)[key] as PropRig).node
 	var keep := n.transform
 	n.global_transform = xf
 	var f := samples.frame(studio, t)

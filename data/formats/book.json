@@ -1,0 +1,19 @@
+{
+	"label": "Novel",
+	"blurb": "The chapter itself, typeset into the pages of an open novel on a desk, with each word lit as it is spoken and the leaf turning as the reading reaches the next spread. Pictures come from the chapter's image markers.",
+	"order": 3,
+	"uses": [
+		"camera",
+		"illustrations"
+	],
+	"frames": [
+		"landscape",
+		"standard"
+	],
+	"needs": [
+		"reading"
+	],
+	"follow": {
+		"settle": 1.6
+	}
+}

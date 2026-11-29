@@ -12,7 +12,7 @@ class_name ActorSteps
 ##             covers more than one
 ##   runs      how: "download" (yt-dlp), "probe" (ffprobe), "python" (hosts/face/actor.py), "local"
 ##             (ghost itself), "agent" (a writer shown pictures) or "train" (on the graphics card,
-##             hosts/voice_train/train.py - a lane of its own, beside the processor's)
+##             hosts/voice/train/train.py - a lane of its own, beside the processor's)
 ##   env       what it runs on that ghost installs, as [Deps] keys
 ##   voice     a step of their own voice (next/likeness.md, "Their own voice"): on a machine that cannot
 ##             train one ([method ActorBuilder.cannot_train]) it is left alone and its row says why
@@ -91,7 +91,7 @@ const REGISTRY := {
 		"blurb": "Teaches a voice to speak as they do: a public-domain voice fine-tuned on their sentences on the graphics card - an hour or more, beside the other steps - then offered on the Voice card under their name. Stop keeps what it has learned, and ▶ goes on from there."},
 
 	# a voice alone is Kokoro's: their sentences cut at Kokoro's rate in its own ids, and Kokoro taught them by a loop of
-	# our own (hosts/voice_train/kokoro_*.py)
+	# our own (hosts/voice/train/kokoro_*.py)
 	"kokoro_utterances": {"label": "Utterances", "per": "actor", "needs": ["hear"], "runs": "python",
 		"env": ["ffmpeg", "voice_venv", "speech_venv", "voice_train_venv"], "outputs": ["kokoro/sentences.json", "kokoro/sentences"],
 		"settings": [], "version": 2, "voice": true, "of": "voice",

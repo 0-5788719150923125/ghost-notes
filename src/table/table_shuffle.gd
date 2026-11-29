@@ -245,7 +245,7 @@ func cut_off(ts: float, te: float) -> Dictionary:
 ## would rise back up through the cards above it to the top.
 func finish_xf(i: int, t: float, ts: float, te: float, m: Dictionary) -> Transform3D:
 	var dur := float(m["dur"])
-	var v := lerpf(te - ts - float(m["t0"]), dur, TableFormat._ease(clampf((t - te) / TableFormat.SQUARE, 0.0, 1.0)))
+	var v := lerpf(te - ts - float(m["t0"]), dur, smoothstep(0.0, 1.0, clampf((t - te) / TableFormat.SQUARE, 0.0, 1.0)))
 	return _move_xf(i, minf(v, dur), m)
 
 
@@ -438,7 +438,7 @@ func deck_turns(t: float, ts: float, te: float, tm: Dictionary, wj: Dictionary, 
 	# the weight of the hand-over: the shuffle's pose settles into the rest over this
 	var w := 0.0
 	if wj.is_empty() and t > te and te < INF:
-		w = TableFormat._ease(clampf((t - te) / (TableFormat.SQUARE if jump_s == 0.0 else jump_s * 0.35), 0.0, 1.0))
+		w = smoothstep(0.0, 1.0, clampf((t - te) / (TableFormat.SQUARE if jump_s == 0.0 else jump_s * 0.35), 0.0, 1.0))
 	for i in format._plan.deck_n:
 		out[i] = PI * (float(f0[src[i]] ^ turn[i]) + float(turned[i]) * w)
 	return out
@@ -617,7 +617,7 @@ func riffle(i: int, v: float, dur: float, seed: int) -> Transform3D:
 	var held_rot := Basis(Vector3(0, 0, 1), side * deg_to_rad(9.0)) * Basis(Vector3.UP, side * deg_to_rad(6.0))
 	var held := Transform3D(held_rot, format._cur_base + Vector3(side * 0.052, 0.016 + (float(k) + 0.5) * TableFormat.DECK_T, 0.004))
 	if v < split_end:
-		return format._rest_xf(i).interpolate_with(held, TableFormat._ease(v / split_end))
+		return format._rest_xf(i).interpolate_with(held, smoothstep(0.0, 1.0, v / split_end))
 	var tj := drop0 + maxf(drop1 - drop0 - float(plan["spread"]), 0.0) * (plan["at"] as PackedFloat32Array)[j] \
 		+ RIFFLE_STAGGER * float(nth)
 	if v < tj:
@@ -627,7 +627,7 @@ func riffle(i: int, v: float, dur: float, seed: int) -> Transform3D:
 	if v < tj + fall:
 		return held.interpolate_with(messy, (v - tj) / fall)
 	var sq := clampf((v - drop1 - fall) / maxf(dur - drop1 - fall, 0.05), 0.0, 1.0)
-	return messy.interpolate_with(format._rest_xf(j), TableFormat._ease(sq))
+	return messy.interpolate_with(format._rest_xf(j), smoothstep(0.0, 1.0, sq))
 
 
 ## Where an overhand shuffle puts slot [param i] of a deck of [param n], and the packet it is peeled off
@@ -657,7 +657,7 @@ func _overhand(i: int, v: float, dur: float, seed: int) -> Transform3D:
 	var held := Transform3D(Basis(Vector3.UP, deg_to_rad(-7.0)),
 		format._cur_base + Vector3(0.07, 0.032 + (float(i - k0) + 0.5) * TableFormat.DECK_T, 0.012))
 	if v < lift_end:
-		return format._rest_xf(i).interpolate_with(held, TableFormat._ease(v / lift_end))
+		return format._rest_xf(i).interpolate_with(held, smoothstep(0.0, 1.0, v / lift_end))
 	var to := _overhand_to(i, format._plan.deck_n)
 	var p := to.y
 	var j := to.x
@@ -667,12 +667,12 @@ func _overhand(i: int, v: float, dur: float, seed: int) -> Transform3D:
 		return held
 	var messy := _messy(j, seed)
 	if v < tp + pd:
-		var e := TableFormat._ease((v - tp) / pd)
+		var e := smoothstep(0.0, 1.0, (v - tp) / pd)
 		var xf := held.interpolate_with(messy, e)
 		xf.origin.y += sin(PI * e) * 0.012
 		return xf
 	var sq := clampf((v - casc1) / maxf(dur - casc1, 0.05), 0.0, 1.0)
-	return messy.interpolate_with(format._rest_xf(j), TableFormat._ease(sq))
+	return messy.interpolate_with(format._rest_xf(j), smoothstep(0.0, 1.0, sq))
 
 
 ## Where a cut of the move seeded [param rng] (its first draw) is made in a deck of [param n]: the
@@ -701,18 +701,18 @@ func _cut(i: int, v: float, dur: float, seed: int) -> Transform3D:
 		r.origin += off
 		return r
 	if v >= back.x:
-		var e := TableFormat._ease((v - back.x) / (back.y - back.x))
+		var e := smoothstep(0.0, 1.0, (v - back.x) / (back.y - back.x))
 		return (spot.call(j, aside) as Transform3D).interpolate_with(format._rest_xf(j), e)
 	if top:
 		if v < out.x:
 			return format._rest_xf(i)
-		var e := TableFormat._ease(clampf((v - out.x) / (out.y - out.x), 0.0, 1.0))
+		var e := smoothstep(0.0, 1.0, clampf((v - out.x) / (out.y - out.x), 0.0, 1.0))
 		var xf := format._rest_xf(i).interpolate_with(spot.call(j, aside), e)
 		xf.origin.y += sin(PI * e) * 0.022
 		return xf
 	if v < over.x:
 		return format._rest_xf(i)
-	var e2 := TableFormat._ease(clampf((v - over.x) / (over.y - over.x), 0.0, 1.0))
+	var e2 := smoothstep(0.0, 1.0, clampf((v - over.x) / (over.y - over.x), 0.0, 1.0))
 	var xf2 := format._rest_xf(i).interpolate_with(spot.call(j, aside), e2)
 	xf2.origin.y += sin(PI * e2) * 0.028
 	return xf2
@@ -789,20 +789,20 @@ func _flight_xf(plan: Dictionary, f: Dictionary, v: float) -> Transform3D:
 	var r0: Vector3 = f["r0"]
 	var r1: Vector3 = f["r1"]
 	var g := _flight_ground(f, v)
-	var y := lerpf(r0.x, r1.x, TableFormat._ease(u)) + float(f["hop"]) * sqrt(maxf(sin(PI * u), 0.0))
+	var y := lerpf(r0.x, r1.x, smoothstep(0.0, 1.0, u)) + float(f["hop"]) * sqrt(maxf(sin(PI * u), 0.0))
 	var h: Vector2 = f["axis"]
 	var axis := Vector3(h.x, 0.0, h.y)
 	var turned: Basis
 	if up:
 		# over about h, from lying as it lay to lying face up as it comes down ([method wash]): the
 		# flat turn, eased off the slope it left and onto the one it lands on
-		var flat := Basis(axis, -PI * TableFormat._ease((u - 0.08) / 0.8)) * Basis(Vector3.UP, g.z)
+		var flat := Basis(axis, -PI * smoothstep(0.0, 1.0, (u - 0.08) / 0.8)) * Basis(Vector3.UP, g.z)
 		var off := Quaternion(_tipped(float(f["yaw0"]), Vector2(r0.y, r0.z)) * Basis(Vector3.UP, float(f["yaw0"])).inverse())
 		var land := _tipped(float(f["lie"]), Vector2(r1.y, r1.z)) * Basis(Vector3(0.0, 0.0, 1.0), PI)
 		var onto := Quaternion(land * (Basis(axis, -PI) * Basis(Vector3.UP, float(f["yaw1"]))).inverse())
-		turned = Basis(Quaternion.IDENTITY.slerp(onto, TableFormat._ease((u - 0.8) / 0.2)) * Quaternion.IDENTITY.slerp(off, 1.0 - TableFormat._ease(u / 0.2))) * flat
+		turned = Basis(Quaternion.IDENTITY.slerp(onto, smoothstep(0.0, 1.0, (u - 0.8) / 0.2)) * Quaternion.IDENTITY.slerp(off, 1.0 - smoothstep(0.0, 1.0, u / 0.2))) * flat
 	else:
-		var slope := Vector2(r0.y, r0.z) * (1.0 - TableFormat._ease(u / 0.2)) + Vector2(r1.y, r1.z) * TableFormat._ease((u - 0.8) / 0.2)
+		var slope := Vector2(r0.y, r0.z) * (1.0 - smoothstep(0.0, 1.0, u / 0.2)) + Vector2(r1.y, r1.z) * smoothstep(0.0, 1.0, (u - 0.8) / 0.2)
 		turned = Basis(axis, float(f["wobble"]) * sin(PI * u)) * _tipped(g.z, slope)
 	var xf := Transform3D(turned * Basis.from_scale(Vector3(1.0, WASH_T / TableFormat.DECK_T, 1.0)), Vector3(g.x, y, g.y))
 	# Clear of what it passes over: turning about its middle, an edge would dip into the cloth or a card,
@@ -1848,7 +1848,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 			# card slides from it to its place on the cloth, turning as it goes
 			kin.fill(1)
 			for i in n:
-				var e := TableFormat._ease(clampf((t - WASH_FLATTEN * 0.5 - t_out[i]) / minf(1.1, out_end * 0.4), 0.0, 1.0))
+				var e := smoothstep(0.0, 1.0, clampf((t - WASH_FLATTEN * 0.5 - t_out[i]) / minf(1.1, out_end * 0.4), 0.0, 1.0))
 				pos[i] = start[i].lerp(aim[i], e)
 				yaw[i] = (format._plan.slot_jit[i] as Vector3).z + spin0[i] * e if i < format._plan.slot_jit.size() else spin0[i] * e
 		elif t < gather_t0:
@@ -1944,7 +1944,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 				var b0 := float(begun[i])
 				if g > u1 + dt:
 					continue
-				var e2 := TableFormat._ease(clampf((g - b0) / maxf(u1 - b0, 0.05), 0.0, 1.0))
+				var e2 := smoothstep(0.0, 1.0, clampf((g - b0) / maxf(u1 - b0, 0.05), 0.0, 1.0))
 				pos[i] = _swept_to(from_p[i], via_p[i] as PackedVector2Array, to_p[i], e2)
 				yaw[i] = lerp_angle(from_yaw[i], to_yaw[i], e2)
 				kin[i] = 1
@@ -2226,7 +2226,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 		turned[i] = posmod(int(half), 2)
 		var to := Vector4(jit3.x, WASH_FLOOR + float(slot) * WASH_LAYER, jit3.y, jit3.z + PI * half)
 		for st in range(sq0, tr.size()):
-			var e3 := TableFormat._ease(float(st - sq0) / maxf(float(last - sq0), 1.0))
+			var e3 := smoothstep(0.0, 1.0, float(st - sq0) / maxf(float(last - sq0), 1.0))
 			tr[st] = from.lerp(to, e3)
 		tracks[i] = tr
 	var airborne := {}
@@ -2380,7 +2380,7 @@ static func _flight_ground(f: Dictionary, t: float) -> Vector3:
 	var u := clampf((t - float(f["t0"])) / maxf(float(f["t1"]) - float(f["t0"]), 0.01), 0.0, 1.0)
 	var p := 1.0 - (1.0 - u) * (1.0 - u)
 	var at := (f["from"] as Vector2).lerp(f["to"] as Vector2, p)
-	return Vector3(at.x, at.y, lerpf(float(f["yaw0"]), float(f["yaw1"]), TableFormat._ease(u)))
+	return Vector3(at.x, at.y, lerpf(float(f["yaw0"]), float(f["yaw1"]), smoothstep(0.0, 1.0, u)))
 
 
 ## How many cards card [param i] lies on, one on another at the deepest: its layer in the pile, kept in
@@ -2833,7 +2833,7 @@ static func _gesture_at(g: Dictionary, t: float) -> Vector3:
 	var ts: PackedFloat32Array = g["ts"]
 	var pts: PackedVector2Array = g["pts"]
 	var k := _gesture_pass(g, t)
-	var p2 := pts[k].lerp(pts[k + 1], TableFormat._ease((t - ts[k]) / maxf(ts[k + 1] - ts[k], 0.001)))
+	var p2 := pts[k].lerp(pts[k + 1], smoothstep(0.0, 1.0, (t - ts[k]) / maxf(ts[k + 1] - ts[k], 0.001)))
 	return Vector3(p2.x, p2.y, touch * (g["press"] as PackedFloat32Array)[k])
 
 

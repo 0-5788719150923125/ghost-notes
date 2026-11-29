@@ -51,8 +51,6 @@ const SMEAR_PIECES := 12
 const DEW := 0.08
 const DEW_LEFT := 0.35
 const DEW_DRIES := 75.0
-## A design's limits: elements, the characters of one path, dots and stones one element has, and a line's width (mm).
-const MOST_ELEMENTS := 120
 const MOST_PATH := 6000
 const MOST_DOTS := 120
 const MOST_STONES := 60
@@ -211,8 +209,8 @@ static func sanitize(raw: Variant, frame: Vector2, outline := "") -> Dictionary:
 	var out: Array = []
 	var ids := {}
 	for e in (list if list is Array else []):
-		if out.size() >= MOST_ELEMENTS:
-			notes.append("more than %d elements: the rest are left out" % MOST_ELEMENTS)
+		if out.size() >= Motions.MOST_ELEMENTS:
+			notes.append("more than %d elements: the rest are left out" % Motions.MOST_ELEMENTS)
 			break
 		if not (e is Dictionary):
 			continue
@@ -2224,14 +2222,14 @@ static func _bare_front(skin: Dictionary, frame: Vector2, light := Vector3(-0.45
 		faces.append_array(geo.v)
 	if faces.is_empty():
 		return img
-	var tm := TableWork._ray_mesh(faces)
+	var tm := Work._ray_mesh(faces)
 	var box: AABB = skin["box"]
 	var base := Color.html(String(skin.get("color", "#e8e2d6")))
 	light = light.normalized()
 	for j in h:
 		for i in w:
 			var from := Vector3(box.position.x + (float(i) + 0.5) * 0.001, box.end.y - (float(j) + 0.5) * 0.001, box.end.z + 0.02)
-			var got := TableWork._ray(tm, from, Vector3.FORWARD)
+			var got := Work._ray(tm, from, Vector3.FORWARD)
 			if got.is_empty():
 				continue
 			var n: Vector3 = (got["normal"] as Vector3).normalized()

@@ -893,7 +893,7 @@ func _spread_most() -> int:
 
 func _make_plan() -> void:
 	var p := TablePrompts.producer(String(spec.get("title", "")), String(spec.get("brief", "")),
-		episode.seed, CardTable.FACES, CardTable.FRAMES, TableEpisode.archive(episode.show, episode.seed), _deck(), bool(spec.get("chooses", false)),
+		episode.seed, Fonts.FACES, CardTable.FRAMES, TableEpisode.archive(episode.show, episode.seed), _deck(), bool(spec.get("chooses", false)),
 		String(spec.get("uploads_as", "")), _spread_most())
 	_submit_text("plan", p, "best")
 
@@ -3475,9 +3475,7 @@ func _land_table(text: String) -> String:
 ## [EpisodeWalk] asks for `voiced` (a desk's table, the studio's marks and what its reader is told of them) - null where it
 ## answers nothing.
 func _format_answer(what: String, args: Array = []) -> Variant:
-	var path := String(Registry.field(Format.REGISTRY, episode.format(), "script", ""))
-	var script: GDScript = load(path) as GDScript if not path.is_empty() else null
-	return script.callv(what, args) if script != null and script.has_method(what) else null
+	return Format.answer(episode.format(), what, args)
 
 
 ## The marks the episode's format lets its reader write in a passage (a pattern, [method _format_answer] `reader_marks`), "" for none.

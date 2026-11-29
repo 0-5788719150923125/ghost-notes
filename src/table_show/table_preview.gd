@@ -584,7 +584,7 @@ func opening(raw: Dictionary) -> Dictionary:
 	m._lens(1.0)
 	if img == null or bare == null:
 		return {"error": "no picture could be taken"}
-	var lay := CardTable.title_layout(title.face, title.italic, String(title.channel), String(title.byline), Vector2(SHEET))
+	var lay := TitleCard.layout(title.face, title.italic, String(title.channel), String(title.byline), Vector2(SHEET))
 	return {"image": img, "contrast": title_contrast(bare, title.ink, lay, title.face)}
 
 
@@ -599,14 +599,14 @@ static func title_contrast(frame: Image, ink: Color, lay: Dictionary, face: Font
 			continue
 		var size := int(d["size"])
 		var w := face.get_string_size(String(d["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		var top := float(d["y"]) - size * CardTable.TITLE_CAP
+		var top := float(d["y"]) - size * TitleCard.CAP
 		for third in 3:
 			var x0 := (frame.get_width() - w) * 0.5 + w * third / 3.0
-			var r := Rect2i(Vector2i(roundi(x0), roundi(top)), Vector2i(roundi(w / 3.0), roundi(size * CardTable.TITLE_CAP)))
+			var r := Rect2i(Vector2i(roundi(x0), roundi(top)), Vector2i(roundi(w / 3.0), roundi(size * TitleCard.CAP)))
 			r = r.intersection(Rect2i(Vector2i.ZERO, frame.get_size()))
 			if r.size.x <= 0 or r.size.y <= 0:
 				continue
-			worst = minf(worst, CardTable.contrast(ink, _mean(frame, r)))
+			worst = minf(worst, Colors.contrast(ink, _mean(frame, r)))
 	return worst if worst < INF else 0.0
 
 

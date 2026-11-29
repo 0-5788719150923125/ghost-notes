@@ -330,7 +330,7 @@ func _content(job: Dictionary, name: String, args: Dictionary, res: Dictionary) 
 		var jpg := img.save_jpg_to_buffer(JPEG)
 		job["images"] = int(job["images"]) + 1
 		var file := "look_%02d.jpg" % int(job["images"])
-		Files.write_bytes(String(job["dir"]).path_join(file), jpg)
+		if Files.write_bytes(String(job["dir"]).path_join(file), jpg).is_empty():
 			saved.append(file)
 		content.append({"type": "image", "data": Marshalls.raw_to_base64(jpg), "mimeType": "image/jpeg"})
 	AgentTools.log_call(String(job["dir"]), {"at": int(Time.get_unix_time_from_system()), "tool": name,

@@ -328,7 +328,7 @@ func cardless() -> bool:
 
 
 ## What the episode is shown in: its plan's `format` (the note's Format card's as the plan was made, one of Table's rows of
-## [constant Format.REGISTRY]), "table" for an episode that names none.
+## [member Format.REGISTRY]), "table" for an episode that names none.
 func format() -> String:
 	var p: Variant = read_json("plan")
 	var m := String((p as Dictionary).get("format", "table")) if p is Dictionary else "table"
@@ -341,13 +341,13 @@ func at_desk() -> bool:
 	return format() == "desk" and cardless()
 
 
-## Does the format the episode is shown in set it itself ([constant Format.REGISTRY] `own_set`: the desk, the studio)? Then it draws no
+## Does the format the episode is shown in set it itself ([member Format.REGISTRY] `own_set`: the desk, the studio)? Then it draws no
 ## cards, nothing is painted for its surface or room and no set dresser builds its table: the format's own is landed.
 func own_set() -> bool:
 	return cardless() and bool(Registry.field(Format.REGISTRY, format(), "own_set", false))
 
 
-## Does its reader write the work among its words, as the format's marks ([constant Format.REGISTRY] `own_work`: the studio's
+## Does its reader write the work among its words, as the format's marks ([member Format.REGISTRY] `own_work`: the studio's
 ## hands)? Then no puppeteer blocks it ([method work_plan] is empty, and there is no `acts` step): each passage's reader is told
 ## its beat's planned work ([method work_of]) to write.
 func own_work() -> bool:
@@ -903,10 +903,8 @@ func marks_rules() -> String:
 		return ""
 	var fmt := format()
 	if not _marks_rules.has(fmt):
-		var path := String(Registry.field(Format.REGISTRY, fmt, "script", ""))
-		var script: GDScript = load(path) as GDScript if not path.is_empty() else null
-		_marks_rules[fmt] = String(script.call("reader_rules", {})).sha256_text().left(16) \
-			if script != null and script.has_method("reader_rules") else ""
+		var told: Variant = Format.answer(fmt, "reader_rules", [{}])
+		_marks_rules[fmt] = String(told).sha256_text().left(16) if told is String and not String(told).is_empty() else ""
 	return String(_marks_rules[fmt])
 
 

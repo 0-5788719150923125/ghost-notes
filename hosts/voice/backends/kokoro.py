@@ -25,7 +25,7 @@ so a mouth reads them as it reads Piper's.
 
 Voices trained here (next/voice_engines.md "Training Kokoro"): a checkpoint of its own under
 `trained/<id>/`: the stock graph with the decoder's and prosody predictor's weights from a run
-(hosts/voice_train/kokoro_export.py), its tokenizer, one pack (`voices/voice.bin`, the taught style in every
+(hosts/voice/train/kokoro_export.py), its tokenizer, one pack (`voices/voice.bin`, the taught style in every
 row) and `voice.json` ({name, license, chain, british}). Listed beside the stock checkpoints (`_family`),
 never fetched.
 

@@ -1,4 +1,4 @@
-// A modeled thing's GLASS (see src/table/props.gd): tinted, see-through at its face and silvered at
+// A modeled thing's GLASS (see src/world/props.gd): tinted, see-through at its face and silvered at
 // its edges, frosted as its clarity falls - and an ornament on glass is etched, so it frosts too. ITS
 // COLOR IS HOW DEEP IT IS: near white is clear; a deeper color is that tint, and a very dark one (an
 // amber medicine bottle, cobalt, smoked glass) is hard to see through yet still its color, its hue

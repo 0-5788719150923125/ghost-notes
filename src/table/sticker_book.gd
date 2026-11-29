@@ -391,7 +391,7 @@ func pose_at(t: float, i: int, at: float, p: int, p_at: float) -> void:
 	var frame := pushed(l, since)
 	# ...a cut, unless the page glides to its framing across the backdrop the page before stood on
 	if fx.has("glide") and not prev.is_empty() and String(prev["backdrop"]) == String(l["backdrop"]) and since < GLIDE:
-		frame = _lerp_rect(pushed(prev, at - p_at), frame, _ease(since / GLIDE))
+		frame = _lerp_rect(pushed(prev, at - p_at), frame, Hands.smooth(since / GLIDE))
 	_new.lay(self, l, frame, px, since, t)
 	_pose_face(l, frame, px)
 	_pose_fx(l, frame, px, since, t)
@@ -476,11 +476,6 @@ func backdrop_texture(key: String) -> ImageTexture:
 
 func backdrop_size(key: String) -> Vector2:
 	return (_backdrops.get(key, {}) as Dictionary).get("size", Vector2(1536, 1024))
-
-
-static func _ease(x: float) -> float:
-	var u := clampf(x, 0.0, 1.0)
-	return u * u * u * (u * (u * 6.0 - 15.0) + 10.0)
 
 
 static func _lerp_rect(a: Rect2, b: Rect2, u: float) -> Rect2:

@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. A real studio ([StudioFormat]) driven over show time headless, no GPU, and what it moves audited ([ShowAudit], sampled by
+## Not a gate. A real studio (the studio (data/formats/studio.json)) driven over show time headless, no GPU, and what it moves audited ([ShowAudit], sampled by
 ## [RigSamples]): each wrong said once for every stretch it goes on for, with when and its worst. At every moment sampled the acts'
 ## motions that reach it are waited for first; their sounds are never made or read, and the show's holds for them are passed by (the
 ## probe drives the clock).
@@ -9,7 +9,7 @@ extends Node
 ##   tests/run_boot_probe.sh tests/studio/studio_audit_probe.gd 3600 --note <note .md> --episode <a copy of its episode folder> \
 ##       [--rate 30] [--from 0] [--to S] [--acts] [--at T,T] [--out <dir>]
 ##
-## With no note, the fixture show: [constant FIXTURE] read at a steady voice ([method StudioScript.rehearsal]), its things the fixture
+## With no note, the fixture show: [constant FIXTURE] read at a steady voice ([method ActMarks.rehearsal]), its things the fixture
 ## props (tests/fixtures/studio/), the head the fixture bank. With `--note` and `--episode`, a real episode as its last take played it:
 ## the take's document and word times (the copy's `take.json`: `book`, `words`, `bookend`), its table read from the copy, the note's
 ## Format block (makes, places, marks, takes, levels) and its Camera card's cameras.
@@ -85,7 +85,7 @@ func _run() -> void:
 		get_tree().quit(2)
 		return
 	var st := mount(self, show)
-	var studio: StudioFormat = st["studio"]
+	var studio: Format = st["studio"]
 	print("studio_audit_probe: %d words, the last ending at %.1f s" % [(show["words"] as Array).size(), last_word(show["words"])])
 	var began := Time.get_ticks_msec()
 	if not await stand(st, get_tree()):
@@ -94,10 +94,10 @@ func _run() -> void:
 		return
 	print("studio_audit_probe: set and first motions in %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
 	if acts:
-		for i in studio._acts.size():
-			var a: Dictionary = studio._acts[i]
+		for i in (studio.part(HandsPart) as HandsPart)._acts.size():
+			var a: Dictionary = (studio.part(HandsPart) as HandsPart)._acts[i]
 			print("studio_audit_probe: act %2d %-8s %-7s %-12s %8.2f - %8.2f%s" % [i, String(a["verb"]), String(a["thing"]), String(a["side"]),
-				studio._t0[i], studio._t1[i], "  alone" if bool(a["alone"]) else ""])
+				(studio.part(HandsPart) as HandsPart)._t0[i], (studio.part(HandsPart) as HandsPart)._t1[i], "  alone" if bool(a["alone"]) else ""])
 	var rate := float(opt["rate"])
 	var t_from := float(opt["from"])
 	var t_to := float(opt["to"]) if not String(opt["to"]).is_empty() else end_of(st)
@@ -134,7 +134,7 @@ static func fixture_show(library: String) -> Dictionary:
 		var thing: Dictionary = (d as Dictionary)["thing"]
 		if ThingLibrary.keep(thing, (d as Dictionary)["materials"], String((d as Dictionary).get("line", "")), true).is_empty():
 			makes[role] = {"kept": String(thing["name"])}
-	var words := StudioScript.rehearsal(StudioScript.parse(FIXTURE))
+	var words := ActMarks.rehearsal(ActMarks.new(HandsPart.of("studio")).parse(FIXTURE))
 	var doc := {"source": FIXTURE, "title": "Audit", "format": {"makes": makes},
 		"head": HeadBank.phrases_of(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/head_bank.json")))}
 	return {"doc": doc, "words": words, "cameras": [], "intro": ShowFeed.INTRO_DEFAULT, "outro": ShowFeed.OUTRO_DEFAULT}
@@ -191,9 +191,9 @@ static func mount(host: Node, show: Dictionary) -> Dictionary:
 	feed.intro_hold = float(show.get("intro", ShowFeed.INTRO_DEFAULT))
 	feed.outro_hold = float(show.get("outro", ShowFeed.OUTRO_DEFAULT))
 	feed.cameras = show.get("cameras", [])
-	var studio := StudioFormat.new()
-	studio._sounds.auto = false
-	studio._sounds.reads = false
+	var studio := Format.make("studio") as Format
+	(studio.part(HandsPart) as HandsPart)._sounds.auto = false
+	(studio.part(HandsPart) as HandsPart)._sounds.reads = false
 	studio.mount(stage)
 	# (after mounting, which hands it the show's own)
 	studio.feed = feed
@@ -209,11 +209,11 @@ static func mount(host: Node, show: Dictionary) -> Dictionary:
 ## The studio stood: advanced at the show's start until its set stands and every act is placed and its first motion made. False where
 ## that never comes.
 static func stand(st: Dictionary, tree: SceneTree) -> bool:
-	var studio: StudioFormat = st["studio"]
+	var studio: Format = st["studio"]
 	var began := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - began < MOTION_WAIT:
 		studio.advance(null, 0.0, 1.0)
-		if not studio._set.is_empty() and (studio._acts.is_empty() or (not studio._made.is_empty() and motion_ready(studio))):
+		if not studio.world_set.is_empty() and ((studio.part(HandsPart) as HandsPart)._acts.is_empty() or (not (studio.part(HandsPart) as HandsPart)._made.is_empty() and motion_ready(studio))):
 			return true
 		await tree.process_frame
 	return false
@@ -222,7 +222,7 @@ static func stand(st: Dictionary, tree: SceneTree) -> bool:
 ## Every moment from [param t0] to [param t1], [param rate] a second: the studio advanced to it and held there until the acts' motions
 ## that reach it are made, then [param each] called with its time. False where a motion never came.
 static func drive(st: Dictionary, t0: float, t1: float, rate: float, tree: SceneTree, each: Callable) -> bool:
-	var studio: StudioFormat = st["studio"]
+	var studio: Format = st["studio"]
 	var feed: DrivenFeed = st["feed"]
 	var dt := 1.0 / rate
 	var n := 0
@@ -246,17 +246,17 @@ static func drive(st: Dictionary, t0: float, t1: float, rate: float, tree: Scene
 
 
 ## Whether every act going on at the studio's moment has its motion made that far, no motion is being made and what keeps the blocks
-## clear is worked out for it ([method StudioFormat.clear_ready]): what the show would otherwise hold for ([method
-## StudioFormat._hold_for_sounds]'s motion half).
-static func motion_ready(studio: StudioFormat) -> bool:
-	if studio._set.is_empty() or studio._make_task >= 0 or not studio.clear_ready():
+## clear is worked out for it ([method HandsPart.clear_ready]): what the show would otherwise hold for ([method
+## HandsPart.hold_for_sounds]'s motion half).
+static func motion_ready(studio: Format) -> bool:
+	if studio.world_set.is_empty() or (studio.part(HandsPart) as HandsPart)._make_task >= 0 or not (studio.part(HandsPart) as HandsPart).clear_ready():
 		return false
-	for i in studio._t0.size():
-		if studio._t0[i] == INF or studio._now < studio._t0[i] - StudioFormat.WAIT_AHEAD or studio._now > studio._t1[i]:
+	for i in (studio.part(HandsPart) as HandsPart)._t0.size():
+		if (studio.part(HandsPart) as HandsPart)._t0[i] == INF or studio.part(HandsPart)._now < (studio.part(HandsPart) as HandsPart)._t0[i] - HandsPart.WAIT_AHEAD or studio.part(HandsPart)._now > (studio.part(HandsPart) as HandsPart)._t1[i]:
 			continue
-		if i >= studio._made.size() or studio._made[i] == null:
+		if i >= (studio.part(HandsPart) as HandsPart)._made.size() or (studio.part(HandsPart) as HandsPart)._made[i] == null:
 			return false
-		if not bool((studio._acts[i] as Dictionary)["timed"]) and studio._now - studio._t0[i] > float((studio._made[i] as Dictionary)["secs"]) - 1.0:
+		if not bool(((studio.part(HandsPart) as HandsPart)._acts[i] as Dictionary)["timed"]) and studio.part(HandsPart)._now - (studio.part(HandsPart) as HandsPart)._t0[i] > float(((studio.part(HandsPart) as HandsPart)._made[i] as Dictionary)["secs"]) - 1.0:
 			return false
 	return true
 
@@ -292,6 +292,6 @@ static func last_word(words: Array) -> float:
 
 ## The studio let go and its stage freed.
 static func release(st: Dictionary) -> void:
-	(st["studio"] as StudioFormat).release()
+	(st["studio"] as Format).release()
 	(st["subs"] as Node).queue_free()
 	(st["stage"] as Node).queue_free()

@@ -4,7 +4,7 @@
 # heard, going on under the words until it ends (its closing mark, another act on its hand, its seconds or the end), one hand's or
 # both. The brief, in the system prompt, says what the show is.
 #
-# The code gives: {{vocabulary}} (every word an act's mark may use, from StudioActs' rows); `work` (whether the plan has work in this
+# The code gives: {{vocabulary}} (every word an act's mark may use, from HandActs' rows); `work` (whether the plan has work in this
 # passage), {{planned}} (it, in the producer's words), {{seconds}} (about how many seconds of sound the passage's marks take) and
 # {{phrases}} (the show's head phrases, a line each, from its bank; `has_phrases` whether it has any).
 reader:

@@ -268,7 +268,6 @@ func _played() -> void:
 	var subs := Words.new()
 	subs.document = {"source": script, "table": {"dir": DIR, "seed": 3, "plan": {}}, "format": {"seed": 77}, "environment": {"elements": [{"kind": "light", "preset": "dusk"}]}}
 	m._subs = subs
-	m._title = TitleCard.new()
 	m._ensure_doc()
 	var laid: Array = m._actions
 	(subs.document["environment"] as Dictionary)["elements"] = [{"kind": "light", "preset": "candlelight"}]
@@ -277,7 +276,6 @@ func _played() -> void:
 	_ok(String(m.look["mood"]) == "candlelight" and is_same(m._actions, laid),
 		"a light chosen while it plays dresses the desk again, the episode not loaded again")
 	_ok(m._seed == 3, "CONTROL: rows with no number are the episode's own desk (%d)" % m._seed)
-	m._title.free()
 	subs.free()
 	m._pad.free()
 	m.free()

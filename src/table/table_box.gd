@@ -68,7 +68,7 @@ func build(things: Array, built: Array) -> void:
 	var shoebox := String(format._plan.staging.get("box_style", "open")) == "shoebox"
 	var card_wh := CardTable.card_size(format._plan.look)
 	if t.is_empty():
-		var stock := CardTable.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#c9b38a")))
+		var stock := Colors.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#c9b38a")))
 		# an open box as wide as its cards stand, and more
 		t = {"name": "the box the cards are kept in", "place": "by the deck", "holds_cards": true, "parts": [
 			{"shape": "extrude", "outline": "rect", "size": [22.0, 33.0] if shoebox else [maxf(9.6, (card_wh.x * 1.03 + 0.012) * 100.0), 17.0],
@@ -110,7 +110,7 @@ func build(things: Array, built: Array) -> void:
 		for cy in [size.position.y, size.end.y]:
 			for cz in [size.position.z, size.end.z]:
 				corners.append(basis * Vector3(cx, cy, cz))
-	var lens := CardTable.lens(format._cam.fov)
+	var lens := Cameras.lens(format._cam.fov)
 	var rect := CardTable.screen_rect(corners, Vector3(at.x, 0.0, at.y), format._plan.cam_base.affine_inverse(), lens)
 	format._things_part.put(t, b, {"at": at, "outline": shape, "bb": Rect2(lo, hi - lo), "rect": rect}, basis, "#the box")
 	var world := Transform3D(basis, Vector3(at.x, 0.0, at.y)) * size
@@ -123,7 +123,7 @@ func build(things: Array, built: Array) -> void:
 	if shoebox:
 		var lid := Node3D.new()
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = CardTable.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#c9b38a"))).darkened(0.3)
+		mat.albedo_color = Colors.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#c9b38a"))).darkened(0.3)
 		mat.roughness = 0.9
 		var lx := size.size.x + 0.016
 		var lz := size.size.z + 0.016

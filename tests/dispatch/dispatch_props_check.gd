@@ -593,7 +593,7 @@ func _remade_live() -> void:
 	_ok(is_equal_approx(own_static, 0.12) and is_equal_approx(md._feed_static, 0.03),
 		"the security monitor's static set while the note plays is the snow over its picture (%.2f, was %.2f)" % [md._feed_static, own_static])
 	_ok(own_inks == PackedStringArray([DispatchScreens.PHOSPHOR.to_html(false), DispatchScreens.RADAR_GLOW.to_html(false), DispatchScreens.SCOPE_GLOW.to_html(false)])
-		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"]) and absf(md._title.ink.h - Color.html("#ffb000").h) < 0.01
+		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"]) and absf((md.part(OpeningPart) as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01
 		and md._built_n == built_n, "colors picked while the note plays draw each screen in its own, the reading kept (%s, was %s)" % [inks.call(), own_inks])
 	md.free()
 	st.queue_free()

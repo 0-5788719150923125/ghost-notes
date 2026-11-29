@@ -1064,7 +1064,7 @@ func _watch(args: Dictionary) -> Dictionary:
 ## opening photographed with it, and how far it stands out from what is behind it.
 func _choose_title(args: Dictionary) -> Dictionary:
 	var c := String(args["color"]).strip_edges() if args.get("color") is String else ""
-	if not CardTable._is_color(c):
+	if not Colors.is_color(c):
 		return {"text": "\"%s\" is not a color: give `color` as #rrggbb." % str(args.get("color", "")), "error": true}
 	_title = {"color": c, "why": String(args["why"]).strip_edges() if args.get("why") is String else ""}
 	var lines := PackedStringArray(["The show's name is printed in %s." % c])
@@ -1520,7 +1520,7 @@ func _describe(names: Array) -> PackedStringArray:
 			if p is Dictionary:
 				wrote += _flames_written(p as Dictionary)
 		if wrote > flames:
-			troubles.append("%d of its flames stay unlit: a table lights at most %d things, %d flames on one" % [wrote - flames, CardTable.MAX_CANDLES, CardTable.MAX_FLAMES])
+			troubles.append("%d of its flames stay unlit: a table lights at most %d things, %d flames on one" % [wrote - flames, CardTable.MAX_CANDLES, Props.MAX_FLAMES])
 		var k := float(built.get("scale", 1.0))
 		var room := _room_at(built)
 		if box.size.y * k > room + 0.005:

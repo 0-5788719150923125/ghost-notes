@@ -26,7 +26,7 @@ class_name LetterRows
 ## Generation is explicit, on the note's Pipeline card ([Section]; next/pipeline.md): Generate draws the sketches not drawn, then
 ## lays them out; a sketch's ⟳ draws it again. Nothing runs on open.
 
-## Its format's key in [constant Format.REGISTRY].
+## Its format's key in [member Format.REGISTRY].
 const KEY := "letter"
 ## Its keys in the Format card's block: who draws the sketches; the desk's are its rows' ([constant DeskRows.KNOBS]). The hand is the
 ## Format card's own row (`hand`).

@@ -263,7 +263,7 @@ const MANAGED := [
 		"name": "Voice-training environment",
 		"kind": KIND_MANAGED,
 		"path": "user://voice_train_venv",
-		"requirements": "res://hosts/voice_train/requirements.txt",
+		"requirements": "res://hosts/voice/train/requirements.txt",
 		"imports": "piper.train.vits.lightning, torch, lightning, numba",
 		"files": [
 			{"key": "voice_base", "name": "base voice", "file": "piper-john-medium/john-2599.ckpt",
@@ -274,7 +274,7 @@ const MANAGED := [
 				"url": "https://huggingface.co/datasets/rhasspy/piper-checkpoints/resolve/37d1bea250e21ca0d617818d2bef1db724edb80c/en/en_US/john/medium/config.json",
 				"sha256": "af60f177b6b550f3d7a302720c0fb89e7f94a82b5dca464775ef63b1c69ba09a",
 				"size": 4965},
-			# Kokoro, taught here (hosts/voice_train/kokoro_voice.py): hexgrad's PyTorch checkpoint (Apache-2.0), its
+			# Kokoro, taught here (hosts/voice/train/kokoro_voice.py): hexgrad's PyTorch checkpoint (Apache-2.0), its
 			# config, and the pack a voice starts from (onnx-community's af_heart, the voice host's own)
 			{"key": "kokoro_model", "name": "Kokoro's weights", "file": "kokoro-82m/kokoro-v1_0.pth",
 				"url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/f3ff3571791e39611d31c381e3a41a3af07b4987/kokoro-v1_0.pth",

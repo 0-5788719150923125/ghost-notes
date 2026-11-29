@@ -1,6 +1,6 @@
 extends Node
 
-## Not a gate. Drives a real studio ([StudioFormat]) over a note with a steady voice ([method StudioScript.rehearsal]) and writes
+## Not a gate. Drives a real studio (the studio (data/formats/studio.json)) over a note with a steady voice ([method ActMarks.rehearsal]) and writes
 ## PNGs to look at, and what the studio sounds like over the run to a WAV.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/studio/studio_probe.gd 900 \
@@ -11,7 +11,7 @@ extends Node
 ## until every act's sound is made, so the WAV and the meters hear them. `--sound` writes the studio's sound from 0 to the end.
 ## `--eye/--aim` photographs from there instead of the chair (the set's space, m). `--prop ROLE=FILE` plays ROLE by the prop in FILE
 ## (`{thing, materials}`, as the library keeps one) in place of its fixture. `--scene ROLE` writes the studio as an agent placing
-## that thing sees it ([StudioScene]: its report printed, its pictures beside the probe's) and stops. The studio's things are the fixture props
+## that thing sees it ([SetScene]: its report printed, its pictures beside the probe's) and stops. The studio's things are the fixture props
 ## (tests/fixtures/studio/), held in a library beside the pictures, and the head performs the fixture bank. It prints where each act falls and asserts only
 ## that a frame is not uniform.
 
@@ -68,8 +68,8 @@ func _run() -> void:
 				for s in String(args[i + 1]).split(","):
 					_times.append(float(s))
 	if not _scene_role.is_empty():
-		# the studio as an agent placing a thing sees it ([StudioScene]): its report printed, its pictures beside the probe's
-		var seen: Dictionary = await StudioScene.look(_fixture_makes(), {}, _scene_role, ProjectSettings.globalize_path(_out.get_base_dir()))
+		# the studio as an agent placing a thing sees it ([SetScene]): its report printed, its pictures beside the probe's
+		var seen: Dictionary = await SetScene.look("studio", _fixture_makes(), {}, _scene_role, ProjectSettings.globalize_path(_out.get_base_dir()))
 		print("studio_probe: scene report\n" + String(seen["report"]))
 		print("studio_probe: scene views %s" % str(seen["views"]))
 		get_tree().quit(0)
@@ -79,11 +79,11 @@ func _run() -> void:
 		print("studio_probe: needs --note <a note .md> and --sounds <dir>")
 		get_tree().quit(2)
 		return
-	StudioSounds.root = _sounds
-	var parsed := StudioScript.parse(source)
+	ContactSounds.root = _sounds
+	var parsed := ActMarks.new(HandsPart.of("studio")).parse(source)
 	for u in parsed["unknown"]:
 		print("studio_probe: act %d does not know '%s'" % [int(u[0]), String(u[1])])
-	var words := StudioScript.rehearsal(parsed)
+	var words := ActMarks.rehearsal(parsed)
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -95,7 +95,7 @@ func _run() -> void:
 	format.mount(stage)
 	Director.attach(stage, format)
 	Director.hold(true)
-	var studio := format as StudioFormat
+	var studio := format as Format
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.words = words
 	var head := FrontMatter.read_block(source)
@@ -127,13 +127,13 @@ func _run() -> void:
 	while true:
 		format.advance(Spectrum.current, DT, 1.0)
 		await get_tree().process_frame
-		var made := not studio._made.is_empty() or (parsed["acts"] as Array).is_empty()
-		if made and (not _wait or studio._sounds.ready()):
+		var made := not (studio.part(HandsPart) as HandsPart)._made.is_empty() or (parsed["acts"] as Array).is_empty()
+		if made and (not _wait or (studio.part(HandsPart) as HandsPart)._sounds.ready()):
 			break
 		if Time.get_ticks_msec() - began > 600000:
 			print("studio_probe: gave up waiting for the sounds")
 			break
-	print("studio_probe: set and acts ready in %.1fs%s" % [(Time.get_ticks_msec() - began) / 1000.0, ", every sound made" if studio._sounds.ready() else ""])
+	print("studio_probe: set and acts ready in %.1fs%s" % [(Time.get_ticks_msec() - began) / 1000.0, ", every sound made" if (studio.part(HandsPart) as HandsPart)._sounds.ready() else ""])
 	var t := 0.0
 	var audio := PackedVector2Array()
 	for want in _times + ([end] if not _sound.is_empty() else []):
@@ -144,18 +144,18 @@ func _run() -> void:
 			format.advance(Spectrum.current, DT, 1.0)
 			# held where the studio waits for a sound, as a render is
 			var held_from := Time.get_ticks_msec()
-			while studio._waiting and Time.get_ticks_msec() - held_from < 120000:
+			while (studio.part(HandsPart) as HandsPart)._waiting and Time.get_ticks_msec() - held_from < 120000:
 				await get_tree().process_frame
 				format.advance(Spectrum.current, 0.0, 1.0)
 			if not _sound.is_empty():
-				var n := int(round(t * StudioSounds.RATE)) - audio.size()
+				var n := int(round(t * ContactSounds.RATE)) - audio.size()
 				if n > 0:
-					audio.append_array(studio._sounds.render(float(audio.size()) / StudioSounds.RATE, n))
+					audio.append_array((studio.part(HandsPart) as HandsPart)._sounds.render(float(audio.size()) / ContactSounds.RATE, n))
 			if float(want) - t < 0.5:
 				await get_tree().process_frame
 		if not _times.has(want):
 			continue
-		var put := func() -> void: studio._cam.look_at_from_position(_eye, _aim, Vector3.UP)
+		var put := func() -> void: studio.world_camera.look_at_from_position(_eye, _aim, Vector3.UP)
 		if _eye is Vector3:
 			RenderingServer.frame_pre_draw.connect(put)
 		await get_tree().process_frame
@@ -168,11 +168,11 @@ func _run() -> void:
 		var st := _spread(img)
 		if st < 0.02:
 			_flat += 1
-		var lv := studio._sounds.level_at(t)
+		var lv := (studio.part(HandsPart) as HandsPart)._sounds.level_at(t)
 		print("studio_probe: t=%.1f (spread %.3f) %s  meters L %.0f R %.0f dB" % [want, st, path, lv.x, lv.y])
 	if not _sound.is_empty():
 		_write_wav(_sound, audio)
-		print("studio_probe: wrote %.1fs of sound to %s" % [audio.size() / float(StudioSounds.RATE), _sound])
+		print("studio_probe: wrote %.1fs of sound to %s" % [audio.size() / float(ContactSounds.RATE), _sound])
 	print("studio_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)
@@ -205,8 +205,8 @@ static func _write_wav(path: String, frames: PackedVector2Array) -> void:
 	f.store_32(16)
 	f.store_16(1)
 	f.store_16(2)
-	f.store_32(StudioSounds.RATE)
-	f.store_32(StudioSounds.RATE * 4)
+	f.store_32(ContactSounds.RATE)
+	f.store_32(ContactSounds.RATE * 4)
 	f.store_16(4)
 	f.store_16(16)
 	f.store_buffer("data".to_ascii_buffer())

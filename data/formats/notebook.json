@@ -1,0 +1,21 @@
+{
+	"label": "Notebook",
+	"blurb": "The chapter handwritten into a ruled research notebook - margin times, underlined emphasis, photos paper-clipped over the writing at an angle, and sketches (`<!-- sketch: ... -->`) drawn onto the page in the same ink. For a chapter drafted as a journal or a lab report.",
+	"order": 5,
+	"uses": [
+		"camera",
+		"illustrations",
+		"handwriting",
+		"ink"
+	],
+	"frames": [
+		"landscape",
+		"standard"
+	],
+	"needs": [
+		"reading"
+	],
+	"follow": {
+		"settle": 1.6
+	}
+}

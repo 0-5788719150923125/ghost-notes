@@ -1,6 +1,6 @@
 extends Node
 
-## studio_screen_check - the flip screen in pixels, on a real renderer ([StudioScreen], [ViewReady]): what the lens sees is part of
+## studio_screen_check - the flip screen in pixels, on a real renderer ([FlipScreen], [ViewReady]): what the lens sees is part of
 ## the frame, so the show is held until it has drawn. It holds:
 ##
 ## - once the studio stands and the show is let go on, the lens's picture is the studio (its pixels vary), and the camera's `screen`
@@ -59,7 +59,7 @@ func _run() -> void:
 	stage.own_world_3d = true
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
-	var format := StudioFormat.new()
+	var format := Format.make("studio") as Format
 	var feed := HeldFeed.new()
 	format.mount(stage)
 	format.feed = feed
@@ -69,26 +69,26 @@ func _run() -> void:
 	add_child(subs)
 	format.bind_captions(subs)
 	var stood: bool = await _until(format, 600, func() -> bool:
-		return format._screen != null and not format._set.is_empty() and not bool(feed.waits.get(WHO, false)))
+		return format.part(ScreenPart)._screen != null and not format.world_set.is_empty() and not bool(feed.waits.get(WHO, false)))
 	_ok(stood, "the studio stands, its flip screen built and the show let go on")
 	if not stood:
 		_end(format)
 		return
-	var first := _varies(format._screen._see.get_texture())
-	var face := ((format._set["rigs"] as Dictionary)["camera"] as PropRig).face("screen")
-	_ok(first > VARIES and face != null and (face.material_override as StandardMaterial3D).albedo_texture == format._screen.texture(),
+	var first := _varies(format.part(ScreenPart)._screen._see.get_texture())
+	var face := ((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).face("screen")
+	_ok(first > VARIES and face != null and (face.material_override as StandardMaterial3D).albedo_texture == format.part(ScreenPart)._screen.texture(),
 		"the lens's picture is the studio (its light varies %.3f), shown on the camera's screen face" % first)
 	# a stop and a play: built again
 	format.release()
 	format.bind_captions(subs)
 	feed.waits = {}
 	format.advance(null, 0.0, 1.0)
-	var bound := _varies(format._screen._see.get_texture()) if format._screen != null else 0.0
+	var bound := _varies(format.part(ScreenPart)._screen._see.get_texture()) if format.part(ScreenPart)._screen != null else 0.0
 	var held := bool(feed.waits.get(WHO, false))
-	_ok(format._screen != null and bound <= VARIES and held,
+	_ok(format.part(ScreenPart)._screen != null and bound <= VARIES and held,
 		"the control: the instant it is bound again its lens has drawn nothing (%.3f) - and the show is held" % bound)
 	var let_go: bool = await _until(format, 60, func() -> bool: return not bool(feed.waits.get(WHO, true)))
-	var after := _varies(format._screen._see.get_texture()) if format._screen != null else 0.0
+	var after := _varies(format.part(ScreenPart)._screen._see.get_texture()) if format.part(ScreenPart)._screen != null else 0.0
 	_ok(let_go and after > VARIES, "by the frame the show is let go on, the lens's picture is the studio again (%.3f)" % after)
 	_end(format)
 
@@ -115,7 +115,7 @@ static func _varies(tex: Texture2D) -> float:
 
 
 ## Up to [param n] frames of [param format] advanced, paused, until [param done] says so.
-func _until(format: StudioFormat, n: int, done: Callable) -> bool:
+func _until(format: Format, n: int, done: Callable) -> bool:
 	for i in n:
 		format.advance(null, 0.0, 1.0)
 		await get_tree().process_frame
@@ -124,7 +124,7 @@ func _until(format: StudioFormat, n: int, done: Callable) -> bool:
 	return false
 
 
-func _end(format: StudioFormat) -> void:
+func _end(format: Format) -> void:
 	format.release()
 	for f in DirAccess.get_files_at(ThingLibrary.dir()):
 		DirAccess.remove_absolute(ThingLibrary.dir().path_join(f))

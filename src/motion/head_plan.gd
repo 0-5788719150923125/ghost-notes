@@ -373,15 +373,15 @@ static func pose_at(plan: Dictionary, t: float) -> Dictionary:
 	var b: Dictionary = keys[j]
 	var span := maxf(float(b["t"]) - float(a["t"]), 1e-4)
 	var u := clampf((t - float(a["t"])) / span, 0.0, 1.0)
-	var s := Gesture.min_jerk(u)
+	var s := Hands.smooth(u)
 	var pa: Vector3 = a["mouth"]
 	var pb: Vector3 = b["mouth"]
 	# a bowed path: out from the microphone and up a little on the way, never a line
 	var bow := (((pa + pb) * 0.5).normalized() * 0.05 + Vector3(0.0, 0.02, 0.0)) * minf(pa.distance_to(pb) * 3.0, 1.0)
 	var mouth := pa.lerp(pb, s) + bow * Gesture.bump(u)
 	# the turn leads, the lean lags, each with its own swing on the way
-	var s_turn := Gesture.min_jerk(clampf(u * 1.3, 0.0, 1.0))
-	var s_roll := Gesture.min_jerk(clampf((u - 0.15) / 0.85, 0.0, 1.0))
+	var s_turn := Hands.smooth(clampf(u * 1.3, 0.0, 1.0))
+	var s_roll := Hands.smooth(clampf((u - 0.15) / 0.85, 0.0, 1.0))
 	var turn := lerpf(float(a["turn"]), float(b["turn"]), s_turn) + float(b["swing"]) * Gesture.bump(u)
 	var tilt := lerpf(float(a["tilt"]), float(b["tilt"]), s) + float(b["swing"]) * 0.35 * Gesture.bump(clampf(u * 1.2, 0.0, 1.0))
 	var roll := lerpf(float(a["roll"]), float(b["roll"]), s_roll)

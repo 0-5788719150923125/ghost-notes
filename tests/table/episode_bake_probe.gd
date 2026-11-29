@@ -816,7 +816,7 @@ func _drawn_gap(w: TableWork, p: Dictionary) -> String:
 				others.append(xf * q)
 	if own.is_empty():
 		return "%s: nothing drawn" % p["label"]
-	var tm := TableWork._ray_mesh(others)
+	var tm := Work._ray_mesh(others)
 	var least := INF
 	var at := Vector3.ZERO
 	var onto := "the table"
@@ -1447,7 +1447,7 @@ func _audit_paint(w: TableWork, ph: TablePhysics, t_to: float, note: Callable) -
 					for v in mi.mesh.get_faces():
 						faces.append(to * v)
 			if not faces.is_empty():
-				skin_tm = TableWork._ray_mesh(faces)
+				skin_tm = Work._ray_mesh(faces)
 		var tool: Dictionary = w.paint.tools.get(cs, {})
 		for e in entries:
 			var t := float((e as Dictionary)["t0"])
@@ -1472,7 +1472,7 @@ func _audit_paint(w: TableWork, ph: TablePhysics, t_to: float, note: Callable) -
 						# a brush meeting a steep rim at a graze reads a small gap as a long one)
 						var skin_w := w.paint.holder_world(0, tt)
 						var along: Vector3 = (skin_w.basis * ((w.paint.skins[0] as Dictionary)["surface"] as Dictionary)["front"]).normalized()
-						var hit := TableWork._ray(skin_tm, tip_w + along * 0.05, -along)
+						var hit := Work._ray(skin_tm, tip_w + along * 0.05, -along)
 						var hn: Vector3 = (hit["normal"] as Vector3).normalized() if not hit.is_empty() else along
 						hn = hn if hn.dot(along) > 0.0 else -hn
 						var off := 0.0 if hit.is_empty() else (tip_w - (hit["position"] as Vector3)).dot(hn)
@@ -1483,7 +1483,7 @@ func _audit_paint(w: TableWork, ph: TablePhysics, t_to: float, note: Callable) -
 							if OS.get_environment("GHOST_AUDIT_WHY") != "" and off > 0.004 and _why_said < 16 and String(tool.get("kind", "")) == "brush":
 								_why_said += 1
 								var want: Vector3 = h[0]
-								var hit2 := TableWork._ray(skin_tm, want + along * 0.05, -along)
+								var hit2 := Work._ray(skin_tm, want + along * 0.05, -along)
 								var want_off := (want - (hit2["position"] as Vector3)).dot(hn) if not hit2.is_empty() else 99.0
 								print("  WHY %.2f %s: drawn tip %.1f mm off, the law's own tip %.1f mm off, drawn tip %.1f mm from the law's; contact %s, axis %s, press %.2f" % [
 									tt, w._part_label(wi), off * 1000.0, want_off * 1000.0, tip_w.distance_to(want) * 1000.0, TablePaint._contact_of(h), h[1], float(h[2])])

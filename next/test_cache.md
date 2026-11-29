@@ -16,7 +16,7 @@ processes actually opened, stat'ed, listed and looked for, never what its source
   no record): an edit where git history's edits land reruns 44% of that time, against 57% under `--for`. By folder, a
   script from `data` up to `scenes` reruns all of it (the autoloads compile them), `table` 28 min, `table_show` 15,
   `voice` 9, `dispatch` 7, `desk` 6.5, `masking` 4, `app` 3.5, `letter` 2. After an hour of another session editing
-  `src/table/props.gd` (read by 58 gates, the longest among them), the next run skips 112 gates (17 min) and runs 122
+  `src/world/props.gd` (read by 58 gates, the longest among them), the next run skips 112 gates (17 min) and runs 122
   (72 min).
 - For the user: whether a gate is ever cached wrongly. A `--full` run now and then is the check; CI is always one.
 - Open: `settings_check` writes the author's ghost.cfg (persistence is what it holds) and puts it back at the end; a

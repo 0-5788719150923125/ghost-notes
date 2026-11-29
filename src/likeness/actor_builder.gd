@@ -13,7 +13,7 @@ class_name ActorBuilder
 ## Their own voice (next/likeness.md, "Their own voice"): Hear, Utterances and Voice train a Piper voice, published
 ## where the voice host finds trained voices ([method publish_voice]); [signal voice_published] tells the card.
 ## A voice alone ([method ActorFolder.sound_only], the Voice training card) is Kokoro's: its own Utterances and Voice
-## (hosts/voice_train/kokoro_voice.py) and its links fetched as sound, published by [method publish_kokoro].
+## (hosts/voice/train/kokoro_voice.py) and its links fetched as sound, published by [method publish_kokoro].
 ## Each kind runs its own steps ([method ActorSteps.of_kind]).
 ##
 ## Two renderers ([member renderer], [constant ActorSteps.RENDERERS]): the 2D library, or a head of splats (Frames,
@@ -581,7 +581,7 @@ func _phase(run: Dictionary) -> String:
 				"espeak": VOICE_ESPEAK, "steps": int(actor.settings()["voice_steps"]), "batch": VOICE_BATCH}))
 			if not e.is_empty():
 				return e
-			return _spawn(run, "user://voice_train_venv", "res://hosts/voice_train/train.py", ["--spec", spec],
+			return _spawn(run, "user://voice_train_venv", "res://hosts/voice/train/train.py", ["--spec", spec],
 				"teaching their voice")
 		"kokoro_utterances":
 			return _kokoro_utterances(run, ff)
@@ -597,7 +597,7 @@ func _phase(run: Dictionary) -> String:
 				"batch": KOKORO_BATCH, "seconds": KOKORO_SECONDS}))
 			if not e.is_empty():
 				return e
-			return _spawn(run, "user://voice_train_venv", "res://hosts/voice_train/kokoro_voice.py", ["--spec", spec],
+			return _spawn(run, "user://voice_train_venv", "res://hosts/voice/train/kokoro_voice.py", ["--spec", spec],
 				"teaching Kokoro their voice")
 		"rig":
 			return _spawn_py(run, ["rig", "--stills", out.path_join("stills.json"), "--out", out.path_join("rig.json")],

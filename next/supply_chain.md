@@ -170,7 +170,7 @@ Status: not started.
 | Speech (`hosts/speech`) | speech_venv | no | no | the transcript |
 | Ink and figures (`hosts/math`) | math_venv, TeX | no | no | its output |
 | Computed code (`hosts/compute`) | compute_venv | no (already) | no | its work folder (already) |
-| Head, bake, fit, voice training (`hosts/avatar`, `hosts/voice_train`) | voice_train_venv | no | yes | the actor's folder |
+| Head, bake, fit, voice training (`hosts/avatar`, `hosts/voice/train`) | voice_train_venv | no | yes | the actor's folder |
 | Mathlib workbench build (Lake, git, curl) | Lean | yes, while it builds | no | the workbench |
 | Lean check | Lean | no | no | scratch |
 | FFmpeg | fetched | no | no | the output |

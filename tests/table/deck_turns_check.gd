@@ -290,7 +290,7 @@ func _finished() -> void:
 				before.append(format._shuffles.shuffle_xf(i, te - ts))
 			while tc < te + TableFormat.SQUARE:
 				tc += dt
-				var f := TableFormat._ease(clampf((tc - te) / TableFormat.SQUARE, 0.0, 1.0))
+				var f := smoothstep(0.0, 1.0, clampf((tc - te) / TableFormat.SQUARE, 0.0, 1.0))
 				var eased: Array = []
 				for i in format._plan.deck_n:
 					eased.append(format._shuffles.shuffle_xf(i, te - ts).interpolate_with(format._rest_xf(i), f))

@@ -1,7 +1,7 @@
 extends Node
 
-## studio_track_check - one motion, seen and heard, worked out one way for the card and the scene ([StudioFormat], [StudioPlan],
-## [StudioActs]), on the fixture show (studio_audit_probe.gd's). It holds:
+## studio_track_check - one motion, seen and heard, worked out one way for the card and the scene (the studio (data/formats/studio.json), [ActPlan],
+## [HandActs]), on the fixture show (studio_audit_probe.gd's). It holds:
 ##
 ## - WHAT IS HEARD IS WHERE IT IS DRAWN, THE PUSH THAT KEEPS THE HELD THINGS CLEAR INCLUDED: at every moment an act that holds a thing kept
 ##   clear sounds (the knock, the scrape, the brush on the windscreen and the lens), each contact's place in the window the host is handed
@@ -11,12 +11,12 @@ extends Node
 ##   pushes the blocks some 12 cm);
 ## - the lanes are made from the corrected motion: a brush whose hard parts are kept out of a wider fur is heard where its corrected tip
 ##   is (control: one made with nothing kept out is heard elsewhere where the push acts);
-## - the card plans what the scene plays ([method StudioPlan.of_take], [method StudioPlan.made_of] on the take's words and the show's
+## - the card plans what the scene plays ([method ActPlan.of_take], [method ActPlan.made_of] on the take's words and the show's
 ##   head): the head performed alike, every act begins and ends where the scene places it, and every window the scene plays, pushed as
 ##   it is, is one the card makes (control: the take said a second later is placed otherwise);
 ## - a window is made again where its push changed and only there: the scene's push worked out afresh keeps every key, and the eye put
 ##   back in the chair (another push) keys anew windows a push moved, never one of an act that holds nothing kept clear;
-## - [method StudioFormat.advance] costs a lookup a thing: its cost is said (the thread's own clock, [code]tests/work_clock.gd[/code]).
+## - [method Format.advance] costs a lookup a thing: its cost is said (the thread's own clock, [code]tests/work_clock.gd[/code]).
 ##
 ##   tests/run_boot_probe.sh tests/studio/studio_track_check.gd 300
 
@@ -50,15 +50,15 @@ func _run() -> void:
 		FileAccess.open(home.path_join(".gdignore"), FileAccess.WRITE).close()
 	var show := PROBE.fixture_show(home.path_join("library"))
 	var st := PROBE.mount(self, show)
-	var studio: StudioFormat = st["studio"]
+	var studio: Format = st["studio"]
 	var stood: bool = await PROBE.stand(st, get_tree())
 	_ok(stood, "the studio stands and its acts are made")
 	if not stood:
 		await _end(st, was_root)
 		return
 	var knock := _act_of(studio, "knock", "blocks")
-	var rigs: Dictionary = studio._set["rigs"]
-	var geo: Dictionary = studio._set["geo"]
+	var rigs: Dictionary = studio.world_set["rigs"]
+	var geo: Dictionary = studio.world_set["geo"]
 	var lis: Transform3D = geo["listener"]
 	var tip_raw: Variant = (rigs["brush"] as PropRig).point_in_thing("tip")
 	# per kind of act: moments, worst off where it is drawn; where the push acts: moments, worst, the most push, and the control's worst
@@ -69,16 +69,16 @@ func _run() -> void:
 	var cost := [0.0]
 	var ok: bool = await PROBE.drive(st, 0.0, PROBE.end_of(st), 30.0, get_tree(), func(t: float) -> void:
 		var hits: Array = []
-		for i in mini(studio._made.size(), studio._t0.size()):
-			if studio._made[i] == null or studio._t0[i] == INF or i >= studio._keys.size() or studio._keys[i] == null:
+		for i in mini((studio.part(HandsPart) as HandsPart)._made.size(), (studio.part(HandsPart) as HandsPart)._t0.size()):
+			if (studio.part(HandsPart) as HandsPart)._made[i] == null or (studio.part(HandsPart) as HandsPart)._t0[i] == INF or i >= (studio.part(HandsPart) as HandsPart)._keys.size() or (studio.part(HandsPart) as HandsPart)._keys[i] == null:
 				continue
-			var m: Dictionary = studio._made[i]
+			var m: Dictionary = (studio.part(HandsPart) as HandsPart)._made[i]
 			var k := _frame_of(m)
-			var u := t - studio._t0[i]
-			if k.is_empty() or u < 0.0 or t > studio._t1[i]:
+			var u := t - (studio.part(HandsPart) as HandsPart)._t0[i]
+			if k.is_empty() or u < 0.0 or t > (studio.part(HandsPart) as HandsPart)._t1[i]:
 				continue
-			var verb := String((studio._acts[i] as Dictionary)["verb"])
-			var push := studio._clear_at(k, t)
+			var verb := String(((studio.part(HandsPart) as HandsPart)._acts[i] as Dictionary)["verb"])
+			var push := (studio.part(HandsPart) as HandsPart).clear_at(k, t)
 			# each contact where the host hears it, against where it is drawn now
 			var heard := _heard_at(studio, i, u)
 			var own: Array = (m["sound"] as Dictionary)["contacts"]
@@ -97,16 +97,16 @@ func _run() -> void:
 		for hv in hits:
 			var hd: Dictionary = hv
 			var i := int(hd["i"])
-			var m: Dictionary = studio._made[i]
+			var m: Dictionary = (studio.part(HandsPart) as HandsPart)._made[i]
 			var k := _frame_of(m)
-			studio._pose(float(hd["t"]), 0.0)
+			studio.part(HandsPart)._pose(float(hd["t"]))
 			var at0: Vector3 = lis * (hd["own"] as Vector3)
 			var drawn := _drawn(rigs, m, k, float(hd["u"]), at0)
-			_count(by, all, String((studio._acts[i] as Dictionary)["verb"]) + " hit", (lis * (hd["at"] as Vector3)).distance_to(drawn),
-				at0.distance_to(drawn), studio._clear_at(k, float(hd["t"])).length())
+			_count(by, all, String(((studio.part(HandsPart) as HandsPart)._acts[i] as Dictionary)["verb"]) + " hit", (lis * (hd["at"] as Vector3)).distance_to(drawn),
+				at0.distance_to(drawn), (studio.part(HandsPart) as HandsPart).clear_at(k, float(hd["t"])).length())
 		if not hits.is_empty():
-			studio._pose(t, 0.0)
-		if absf(t - (studio._t0[knock] + 4.0)) < 0.5 / 30.0:
+			studio.part(HandsPart)._pose(t)
+		if absf(t - ((studio.part(HandsPart) as HandsPart)._t0[knock] + 4.0)) < 0.5 / 30.0:
 			cost[0] = WorkClock.cost_ms(func() -> void:
 				for _i in 20:
 					studio.advance(null, 0.0, 1.0), Callable(), 5) / 20.0)
@@ -154,7 +154,7 @@ static func _count(by: Dictionary, all: Dictionary, kind: String, off: float, ct
 static func _frame_of(m: Dictionary) -> String:
 	var tracks: Dictionary = m["tracks"]
 	for k in ["brush", "block_b", "block_a"]:
-		if tracks.has(k) and not StudioPlan.held_of(m).is_empty():
+		if tracks.has(k) and not ActPlan.held_of(m, {"hands": HandsPart.of("studio")}).is_empty():
 			return k
 	return ""
 
@@ -163,22 +163,22 @@ static func _frame_of(m: Dictionary) -> String:
 ## [param k] where its rig stands now (its place and turn: a track carries no size).
 static func _drawn(rigs: Dictionary, m: Dictionary, k: String, u: float, at0: Vector3) -> Vector3:
 	var node := (rigs[k] as PropRig).node.transform
-	var own := StudioActs.pose_at((m["tracks"] as Dictionary)[k], u)
+	var own := Work.track_at((m["tracks"] as Dictionary)[k], u)
 	return Transform3D(node.basis.orthonormalized(), node.origin) * (own.affine_inverse() * at0)
 
 
 ## Each contact of act [param i] as the host is handed it at [param u] seconds into the act - `{at, force}` (the listener's frame), null
 ## for one it has no lane for then - in the window sounding then.
-static func _heard_at(studio: StudioFormat, i: int, u: float) -> Array:
-	var ks: PackedStringArray = studio._keys[i]
-	var st: PackedFloat32Array = studio._starts[i]
+static func _heard_at(studio: Format, i: int, u: float) -> Array:
+	var ks: PackedStringArray = (studio.part(HandsPart) as HandsPart)._keys[i]
+	var st: PackedFloat32Array = (studio.part(HandsPart) as HandsPart)._starts[i]
 	var j := -1
 	for w in ks.size():
 		if float(st[w]) <= u:
 			j = w
-	if j < 0 or not studio._specs.has(ks[j]):
+	if j < 0 or not (studio.part(HandsPart) as HandsPart)._specs.has(ks[j]):
 		return []
-	var spec: Dictionary = studio._specs[ks[j]]
+	var spec: Dictionary = (studio.part(HandsPart) as HandsPart)._specs[ks[j]]
 	var lr := float(spec.get("lane_rate", Gesture.RATE))
 	var i0 := int(floor((float(st[j]) - float(spec.get("skip", 0.0))) * lr))
 	var out: Array = []
@@ -206,20 +206,20 @@ static func _lane_at(lanes: Dictionary, x: float) -> Variant:
 
 ## Act [param i]'s hits the host is handed that land within half a frame of show time [param t], each once ([param seen]): `{i, t, u, at,
 ## own}` - when (show time, and s into the act), where the host hears it and where the act's own motion as made has it (the listener's).
-static func _hits_near(studio: StudioFormat, i: int, t: float, seen: Dictionary) -> Array:
+static func _hits_near(studio: Format, i: int, t: float, seen: Dictionary) -> Array:
 	var out: Array = []
-	var m: Dictionary = studio._made[i]
+	var m: Dictionary = (studio.part(HandsPart) as HandsPart)._made[i]
 	var own: Array = (m["sound"] as Dictionary)["hits"]
 	if own.is_empty():
 		return out
-	var ks: PackedStringArray = studio._keys[i]
-	var st: PackedFloat32Array = studio._starts[i]
+	var ks: PackedStringArray = (studio.part(HandsPart) as HandsPart)._keys[i]
+	var st: PackedFloat32Array = (studio.part(HandsPart) as HandsPart)._starts[i]
 	for j in ks.size():
-		var spec: Dictionary = studio._specs.get(ks[j], {})
+		var spec: Dictionary = (studio.part(HandsPart) as HandsPart)._specs.get(ks[j], {})
 		for hv in spec.get("hits", []):
 			var h: Dictionary = hv
 			var u := float(h["t"]) + float(st[j]) - float(spec.get("skip", 0.0))
-			var th := studio._t0[i] + u
+			var th := (studio.part(HandsPart) as HandsPart)._t0[i] + u
 			var key := "%d:%.3f" % [i, u]
 			if absf(th - t) > 0.5 / 30.0 + 1e-6 or seen.has(key):
 				continue
@@ -234,45 +234,45 @@ static func _hits_near(studio: StudioFormat, i: int, t: float, seen: Dictionary)
 
 
 ## The lanes are made from the corrected motion: the brush on the windscreen with its hard parts kept out of a fur wider by 3 cm.
-func _check_lanes(studio: StudioFormat, i: int, geo: Dictionary) -> void:
-	var act: Dictionary = studio._acts[i]
+func _check_lanes(studio: Format, i: int, geo: Dictionary) -> void:
+	var act: Dictionary = (studio.part(HandsPart) as HandsPart)._acts[i]
 	var wide := geo.duplicate()
 	wide["fur_out"] = float(geo["fur_out"]) + 0.03
-	var kept := StudioActs.make(act, wide, 30.0)
+	var kept := HandActs.make(act, wide, 30.0)
 	var loose := wide.duplicate()
 	loose["brush_hard"] = []
-	var free := StudioActs.make(act, loose, 30.0)
+	var free := HandActs.make(act, loose, 30.0)
 	var lis: Transform3D = geo["listener"]
 	var tip_v: Vector3 = geo["brush_tip_v"]
 	var own := 0.0
 	var apart := 0.0
 	var lanes: Dictionary = ((kept["sound"] as Dictionary)["contacts"] as Array)[0]["lanes"]
 	var other: Dictionary = ((free["sound"] as Dictionary)["contacts"] as Array)[0]["lanes"]
-	for j in range(int(StudioActs.COME * Gesture.RATE) + 30, (lanes["x"] as PackedFloat32Array).size() - 30, 30):
-		var drawn := StudioActs.pose_at((kept["tracks"] as Dictionary)["brush"], float(j) / Gesture.RATE) * tip_v
+	for j in range(int(HandActs.COME * Gesture.RATE) + 30, (lanes["x"] as PackedFloat32Array).size() - 30, 30):
+		var drawn := Work.track_at((kept["tracks"] as Dictionary)["brush"], float(j) / Gesture.RATE) * tip_v
 		own = maxf(own, (lis * Vector3(lanes["x"][j], lanes["y"][j], lanes["z"][j])).distance_to(drawn))
 		apart = maxf(apart, (lis * Vector3(other["x"][j], other["y"][j], other["z"][j])).distance_to(drawn))
 	_ok(own < 0.002, "a brush kept out of a wider fur is heard where its corrected tip is (%.2f mm)" % (own * 1000.0))
 	_ok(apart > 0.01, "control: one made with nothing kept out is heard %.1f cm from it where the push acts" % (apart * 100.0))
 
 
-## Each act heard moved by its own thing's push alone ([method StudioPlan.heard]): the brush on the windscreen's every lane moved by a push
+## Each act heard moved by its own thing's push alone ([method ActPlan.heard]): the brush on the windscreen's every lane moved by a push
 ## on the brush (2 cm up over all of it, as one handed on is pushed), and left as made by one on the blocks.
-func _check_groups(studio: StudioFormat, i: int, geo: Dictionary) -> void:
-	var m: Dictionary = studio._made[i]
-	var t0 := studio._t0[i]
+func _check_groups(studio: Format, i: int, geo: Dictionary) -> void:
+	var m: Dictionary = (studio.part(HandsPart) as HandsPart)._made[i]
+	var t0 := (studio.part(HandsPart) as HandsPart)._t0[i]
 	var up := Vector3(0.0, 0.02, 0.0)
 	var track := ThingTrack.new()
-	track.rate = StudioPlan.CLEAR_RATE
+	track.rate = ActPlan.CLEAR_RATE
 	track.t0 = t0 - 1.0
 	var n := int(ceil((float(m["secs"]) + 3.0) * track.rate)) + 1
 	track.pos.resize(n)
 	track.push.resize(n)
 	track.push.fill(up)
-	var on_brush := {"sig": "brush", "group": "brush", "from": track.t0, "to": track.t1(), "track": track}
-	var on_blocks := on_brush.merged({"sig": "blocks", "group": "blocks"}, true)
-	var moved := StudioPlan.heard(m, t0, [on_brush], geo)
-	var left := StudioPlan.heard(m, t0, [on_blocks], geo)
+	var on_brush := {"sig": "brush", "group": "brush", "roles": ["brush"], "from": track.t0, "to": track.t1(), "track": track}
+	var on_blocks := on_brush.merged({"sig": "blocks", "group": "blocks", "roles": ["block_a", "block_b"]}, true)
+	var moved := ActPlan.heard(m, t0, [on_brush], geo)
+	var left := ActPlan.heard(m, t0, [on_blocks], geo)
 	var want := (geo["listener"] as Transform3D).basis.inverse() * up
 	var worst := 0.0
 	var samples := 0
@@ -285,41 +285,41 @@ func _check_groups(studio: StudioFormat, i: int, geo: Dictionary) -> void:
 			samples += 1
 	var open := bool(m.get("open", false))
 	_ok(samples > 0 and worst < 1e-5, "the brush is heard moved by the brush's own push, every lane sample (%.4f mm at worst over %d)" % [worst * 1000.0, samples])
-	_ok(StudioSounds.keyed(left, open)["keys"] == StudioSounds.keyed(m["sound"], open)["keys"]
-		and StudioSounds.keyed(moved, open)["keys"] != StudioSounds.keyed(m["sound"], open)["keys"],
+	_ok(ContactSounds.keyed(left, open)["keys"] == ContactSounds.keyed(m["sound"], open)["keys"]
+		and ContactSounds.keyed(moved, open)["keys"] != ContactSounds.keyed(m["sound"], open)["keys"],
 		"control: a push on the blocks leaves the brush as made, its windows' keys and all; its own push keys them anew")
 
 
 ## The card plans what the scene plays: the head performed alike, placed alike on the same words, every window the scene plays - pushed
 ## as it is - one the card makes.
-func _check_plan(studio: StudioFormat, show: Dictionary) -> void:
+func _check_plan(studio: Format, show: Dictionary) -> void:
 	var words: Array = show["words"]
 	var doc: Dictionary = show["doc"]
 	var source := String(doc["source"])
-	var geo: Dictionary = studio._set["geo"]
-	var plan := StudioPlan.of_take(source, {}, {}, words, float(show["intro"]), float(show["outro"]))
+	var geo: Dictionary = studio.world_set["geo"]
+	var plan := ActPlan.of_take(ActMarks.new(HandsPart.of("studio")), source, {}, {}, words, float(show["intro"]), float(show["outro"]))
 	var t0: PackedFloat32Array = plan["t0"]
 	var t1: PackedFloat32Array = plan["t1"]
-	var same := t0.size() == studio._t0.size()
-	for i in mini(t0.size(), studio._t0.size()):
-		same = same and absf(t0[i] - studio._t0[i]) < 1e-3 and absf(t1[i] - studio._t1[i]) < 1e-3
-	var head := StudioPlan.head_of(source, words, doc.get("head", []), geo, HeadPlan.feel_of([]))
-	var made := StudioPlan.made_of(plan, geo, head)
+	var same := t0.size() == (studio.part(HandsPart) as HandsPart)._t0.size()
+	for i in mini(t0.size(), (studio.part(HandsPart) as HandsPart)._t0.size()):
+		same = same and absf(t0[i] - (studio.part(HandsPart) as HandsPart)._t0[i]) < 1e-3 and absf(t1[i] - (studio.part(HandsPart) as HandsPart)._t1[i]) < 1e-3
+	var head := ActPlan.head_of(source, words, doc.get("head", []), geo, HeadPlan.feel_of([]))
+	var made := ActPlan.made_of(plan, geo, head)
 	var missing := 0
 	var played := 0
-	for ks in studio._keys:
+	for ks in (studio.part(HandsPart) as HandsPart)._keys:
 		for k in (ks if ks != null else PackedStringArray()):
 			played += 1
 			if not (made["specs"] as Dictionary).has(k):
 				missing += 1
-	_ok(same and not head.is_empty() and head == studio._head and played > 0 and missing == 0,
+	_ok(same and not head.is_empty() and head == studio.part(HeadPart)._head and played > 0 and missing == 0,
 		"the card performs the head and places every act as the scene does, and makes every window it plays (%d of %d missing)" % [missing, played])
 	# (the control: the same take said a second later places the acts a second later - the comparison sees a plan that differs)
 	var late_words: Array = words.map(func(w: Dictionary) -> Dictionary: return w.merged({"t0": float(w["t0"]) + 1.0, "t1": float(w["t1"]) + 1.0}, true))
-	var later := StudioPlan.of_take(source, {}, {}, late_words, float(show["intro"]), float(show["outro"]))
+	var later := ActPlan.of_take(ActMarks.new(HandsPart.of("studio")), source, {}, {}, late_words, float(show["intro"]), float(show["outro"]))
 	var moved := 0
-	for i in mini(t0.size(), studio._t0.size()):
-		if absf((later["t0"] as PackedFloat32Array)[i] - studio._t0[i]) > 1e-3:
+	for i in mini(t0.size(), (studio.part(HandsPart) as HandsPart)._t0.size()):
+		if absf((later["t0"] as PackedFloat32Array)[i] - (studio.part(HandsPart) as HandsPart)._t0[i]) > 1e-3:
 			moved += 1
 	_ok(moved > 0, "control: the take said a second later is placed otherwise (%d acts moved)" % moved)
 
@@ -327,11 +327,11 @@ func _check_plan(studio: StudioFormat, show: Dictionary) -> void:
 ## A window is made again where its push changed and only there: the scene's push worked out afresh (the same push) keeps every key;
 ## with the eye back in the chair (another push) the windows a push moved are keyed anew and every window of an act holding nothing kept
 ## clear keeps its key. Last: it changes the scene.
-func _check_keys(studio: StudioFormat) -> void:
+func _check_keys(studio: Format) -> void:
 	var before := _keys_of(studio)
-	studio._clear = []
-	studio._heard = {}
-	studio._moved()
+	(studio.part(HandsPart) as HandsPart)._clear = []
+	(studio.part(HandsPart) as HandsPart)._heard = {}
+	(studio.part(HandsPart) as HandsPart).moved()
 	var again_ok: bool = await _settle(studio)
 	var again := _keys_of(studio)
 	var kept := 0
@@ -343,16 +343,16 @@ func _check_keys(studio: StudioFormat) -> void:
 				kept += 1
 	_ok(again_ok and total > 0 and kept == total, "the same push worked out afresh keeps every window's key (%d of %d)" % [kept, total])
 	# the control: another push - the eye in the chair, never leaning in - keys anew the windows it moves, and only windows a push moves
-	var head: Dictionary = studio._head
-	studio._head = {}
-	studio._moved()
+	var head: Dictionary = studio.part(HeadPart)._head
+	studio.part(HeadPart)._head = {}
+	(studio.part(HandsPart) as HandsPart).moved()
 	var chair_ok: bool = await _settle(studio)
 	var chair := _keys_of(studio)
 	var anew := 0
 	var stray := 0
 	var held := 0
 	for i in before:
-		var free := StudioPlan.held_of(studio._made[i]).is_empty()
+		var free := ActPlan.held_of((studio.part(HandsPart) as HandsPart)._made[i], studio.world_set["geo"]).is_empty()
 		for j in (before[i] as PackedStringArray).size():
 			held += 0 if free else 1
 			var was: String = (before[i] as PackedStringArray)[j]
@@ -363,25 +363,25 @@ func _check_keys(studio: StudioFormat) -> void:
 	_ok(chair_ok and anew > 0 and stray == 0,
 		"control: the eye in the chair keys anew %d of the %d windows of acts holding a thing kept clear, and none of the others (%d)" \
 		% [anew, held, stray])
-	studio._head = head
-	studio._moved()
+	studio.part(HeadPart)._head = head
+	(studio.part(HandsPart) as HandsPart).moved()
 	await _settle(studio)
 
 
 ## Each act's windows' keys as the scene holds them now: `{act: keys}`.
-static func _keys_of(studio: StudioFormat) -> Dictionary:
+static func _keys_of(studio: Format) -> Dictionary:
 	var out := {}
-	for i in studio._keys.size():
-		out[i] = (studio._keys[i] as PackedStringArray).duplicate() if studio._keys[i] != null else PackedStringArray()
+	for i in (studio.part(HandsPart) as HandsPart)._keys.size():
+		out[i] = ((studio.part(HandsPart) as HandsPart)._keys[i] as PackedStringArray).duplicate() if (studio.part(HandsPart) as HandsPart)._keys[i] != null else PackedStringArray()
 	return out
 
 
 ## The scene advanced until what keeps the held things clear, and the sounds made from it, are worked out again. False where that never
 ## comes.
-func _settle(studio: StudioFormat) -> bool:
+func _settle(studio: Format) -> bool:
 	var began := Time.get_ticks_msec()
 	studio.advance(null, 0.0, 1.0)
-	while not studio.clear_ready():
+	while not (studio.part(HandsPart) as HandsPart).clear_ready():
 		if Time.get_ticks_msec() - began > PROBE.MOTION_WAIT:
 			return false
 		await get_tree().process_frame
@@ -390,9 +390,9 @@ func _settle(studio: StudioFormat) -> bool:
 
 
 ## The first act of verb [param verb] on [param thing].
-static func _act_of(studio: StudioFormat, verb: String, thing: String) -> int:
-	for i in studio._acts.size():
-		if String((studio._acts[i] as Dictionary)["verb"]) == verb and String((studio._acts[i] as Dictionary)["thing"]) == thing:
+static func _act_of(studio: Format, verb: String, thing: String) -> int:
+	for i in (studio.part(HandsPart) as HandsPart)._acts.size():
+		if String(((studio.part(HandsPart) as HandsPart)._acts[i] as Dictionary)["verb"]) == verb and String(((studio.part(HandsPart) as HandsPart)._acts[i] as Dictionary)["thing"]) == thing:
 			return i
 	return -1
 

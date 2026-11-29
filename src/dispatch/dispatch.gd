@@ -255,7 +255,7 @@ const SOUND_LEAD := 0.45
 const SOUND_TAIL := 0.5
 const KEY_SHOWN := 0.18
 ## How bright the tablet's screen glows lit (the tablet format's own is 1.15, in a lighter room): a page read in the dark of
-## the desk keeps its words' color, its white just under full at the hollow's exposure ([constant EXPOSURE]), never blown out.
+## the desk keeps its words' color, its white just under full at the hollow's exposure (its EnvironmentPart's `exposure`), never blown out.
 const TABLET_GLOW := 0.6
 const PAGE_KEEP := 0.32
 const PAGE_DRIFT := 18.0
@@ -283,18 +283,13 @@ const UNDER_LEAD := 0.25
 const UNDER_TAIL := 0.35
 ## The title typed over the opening: a paler phosphor than the terminal's own, taking the hue picked for its text.
 const TITLE_INK := Color(0.62, 1.0, 0.68)
-## The environment: the hollow's fog and its ambient light; its haze through the whole hollow (how thick, its albedo where no light
-## is chosen, how far from the lens it is worked out, m).
+## The environment: the hollow's fog and its ambient light (its haze, exposure, shafts and air are its definition's EnvironmentPart's:
+## data/formats/dispatch.json).
 const FOG := Color(0.11, 0.12, 0.135)
 const AMBIENT := Color(0.18, 0.2, 0.24)
 const AMBIENT_ENERGY := 0.22
-const HAZE_DENSITY := 0.035
-const HAZE_ALBEDO := Color(0.7, 0.72, 0.75)
-const HAZE_LENGTH := 8.0
-## The hollow's own light, where the Environment chooses none: the exposure it is seen at, the faint fill from above and the cold
-## shaft down through a crack behind the desk (where it falls from and what it falls on) - and how strongly candles out of the shot
-## burn where a light chooses candles and no lamp.
-const EXPOSURE := 1.25
+## The hollow's own light, where the Environment chooses none: the faint fill from above and the cold shaft down through a crack behind
+## the desk (where it falls from) - and how strongly candles out of the shot burn where a light chooses candles and no lamp.
 const FILL_COLOR := Color(0.55, 0.62, 0.75)
 const FILL_ENERGY := 0.1
 const CRACK_COLOR := Color(0.62, 0.7, 0.82)
@@ -302,16 +297,11 @@ const CRACK_ENERGY := 6.0
 const CRACK_AT := Vector3(0.5, 3.35, -1.6)
 const CRACK_AIM := Vector3(-0.1, 0.4, -1.1)
 const CANDLES_ENERGY := 0.45
-## Where shafts chosen on the Environment fall - all round the chair, behind the desk among the roots and out to either side of
-## it, so light comes down wherever the camera turns - and what drifts keeps to, anywhere in each (the camera turns): round the
-## desk and past both its ends, the hollow behind it, the whole hollow.
-const RAYS_ROUND := [AABB(Vector3(-3.0, 0.35, -1.0), Vector3(1.4, 0.0, 2.6)), AABB(Vector3(-2.4, 0.35, -2.5), Vector3(4.8, 0.0, 1.5)),
-	AABB(Vector3(1.6, 0.35, -1.0), Vector3(1.4, 0.0, 2.6))]
-const AIR_NEAR := AABB(Vector3(-2.6, 0.6, -1.2), Vector3(5.2, 0.9, 2.2))
-## How many more motes round the desk than the Environment's own count, for the air there reaching past both its ends.
-const AIR_NEAR_MORE := 2.2
-const AIR_FAR := AABB(Vector3(-3.0, 0.0, -3.2), Vector3(6.0, 2.6, 2.4))
-const AIR_ROOM := AABB(Vector3(-3.0, 0.0, -3.0), Vector3(6.0, 3.3, 4.0))
+## What drifts keeps to, as its definition's EnvironmentPart writes it (one source): round the desk and past both its ends, the hollow
+## behind it, the whole hollow.
+static var AIR_NEAR: AABB = FormatPart.as_box(Format.part_settings("dispatch", "environment").get("near"))
+static var AIR_FAR: AABB = FormatPart.as_box(Format.part_settings("dispatch", "environment").get("far"))
+static var AIR_ROOM: AABB = FormatPart.as_box(Format.part_settings("dispatch", "environment").get("room"))
 
 var _subs = null
 var _doc_key := ""                      # the document as last loaded, but for its seed ([member _doc_seed])
@@ -387,12 +377,12 @@ var _feeds := {}                        # what each thing on the desk is fed now
 ## strongly each lit thing on the desk shines.
 var _surround := Surroundings.sanitize({})
 var _surround_doc: Variant = null       # the document's own as last read ([method _ensure_doc])
-## What the Environment dresses round the desk ([EnvironmentRig]) - and its shafts (in the crack's place) and air as a gate reads them.
-var _env_rig: EnvironmentRig = null
+## What the Environment dresses round the desk is its definition's [EnvironmentPart]: its shafts (in the crack's place) and air as a gate
+## reads them.
 var _rays: Node3D:
-	get: return _env_rig.rays if _env_rig != null else null
+	get: return _env_rig().rays if _env_rig() != null else null
 var _air: Effects.Air:
-	get: return _env_rig.air if _env_rig != null else null
+	get: return _env_rig().air if _env_rig() != null else null
 var _crack: SpotLight3D = null          # the hollow's own shaft, down through a crack behind the desk
 var _candles: OmniLight3D = null        # candles out of the shot, where the light chosen burns them and no lamp
 var _lamp_share := 1.0
@@ -410,7 +400,6 @@ var _cut_by := {}                       # a `play` -> the next action that puts 
 var _film_now := {}                     # each screen -> the film on it this frame ([method film_at])
 var _waiting := false                   # the show held for it
 
-var _placeholder: GhostScene
 var _root3: Node3D
 var _cam: Camera3D
 var _attrs: CameraAttributesPractical
@@ -429,14 +418,11 @@ var _sounds: DispatchSounds
 var _clip_jobs := {}                    # a made sound's key -> {box, task, wav}: its frames read on a worker
 var _clip_wavs := {}                    # ...and the file each one's frames were read from
 var _clip_levels := {}                  # ...and each one's level, dB over as made ([method SoundEffects.level_of])
-var _blur: IntroBlur
 var _censor: DispatchCensor
 var _after_censor: BackBufferCopy       # what reads the frame after the censor (the intro's blur) reads it censored
-var _title: TitleCard
 var _plate: LetterFormat.Plate
 var _live_vp: SubViewport
 var _live_cam: Camera3D
-var _stage_was := {}
 var _fill: DirectionalLight3D
 var _mats := {}                         # a screen's or phone face's ShaderMaterial, by name
 
@@ -447,14 +433,6 @@ var _cam_follow := CameraFollow.new([1.0, 1.0, 1.0], 0, 0.1)   # where it looks,
 
 func mount(st: SubViewport) -> void:
 	super.mount(st)
-	_stage_was = {}
-	for key in TableFormat.STAGE:
-		_stage_was[key] = st.get(key)
-		st.set(key, TableFormat.STAGE[key])
-	_placeholder = GhostScene.new()
-	_placeholder.init_with_seed(1, "drift")
-	_placeholder.visible = false
-	add_child(_placeholder)
 	_screens = DispatchScreens.new()
 	add_child(_screens)
 	_spectrum = DispatchSpectrum.new()
@@ -470,47 +448,17 @@ func mount(st: SubViewport) -> void:
 	_after_censor.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	_after_censor.visible = false
 	add_child(_after_censor)
-	_blur = IntroBlur.new(ShowOpening.INTRO_SHADER)
-	add_child(_blur)
-	_title = TitleCard.new()
-	_title.face = CardTable.font("typed")
-	_title.italic = CardTable.font("typed")
-	_title.ink = TITLE_INK
-	add_child(_title)
 	_sounds = DispatchSounds.new(self)
-	_sounds.receiver_share = _env_rig.heard_of("receiver")
+	_sounds.receiver_share = _env_rig().heard_of("receiver") if _env_rig() != null else 1.0
 
 
+## The hollow's world is its definition's [WorldPart] (data/formats/dispatch.json): the root, the environment (the dark, the glow, the
+## fog) and the eye; its own lights stand in it here.
 func _build_world() -> void:
-	_root3 = Node3D.new()
-	add_child(_root3)
-	_env = Environment.new()
-	_env.background_mode = Environment.BG_COLOR
-	_env.background_color = Color(0.006, 0.007, 0.008)
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = AMBIENT
-	_env.ambient_light_energy = AMBIENT_ENERGY
-	_env.glow_enabled = true
-	_env.glow_intensity = 0.55
-	_env.glow_bloom = 0.04
-	_env.glow_hdr_threshold = 1.0
-	_env.fog_enabled = true
-	_env.fog_light_color = FOG
-	_env.fog_density = 0.2
-	_env.fog_aerial_perspective = 0.0
-	_env.fog_sky_affect = 0.0
-	_env.adjustment_enabled = true
-	# bounce light, as the Graphics panel has it (off unless chosen: it changes the look)
-	Graphics.dress(_env)
-	_cam = Camera3D.new()
-	_cam.fov = 50.0
-	_cam.near = 0.03
-	_cam.far = 30.0
-	_cam.environment = _env
-	_attrs = CameraAttributesPractical.new()
-	_attrs.dof_blur_far_enabled = false
-	_cam.attributes = _attrs
-	_root3.add_child(_cam)
+	_root3 = world_root
+	_env = world_env
+	_cam = world_camera
+	_attrs = _cam.attributes as CameraAttributesPractical
 	# a faint cold light from somewhere above, so the roots stand out of the dark
 	_fill = DirectionalLight3D.new()
 	_fill.light_color = FILL_COLOR
@@ -541,24 +489,8 @@ func _build_world() -> void:
 	# brightness over it; shafts in the crack's place, falling on the roots round the chair; the hollow's haze; its motes spread
 	# over the whole desk as the chair sees it, never over wherever the camera happens to be (on first dressing it is placed nowhere
 	# yet, and every mote would be put in the middle of its region)
-	var home := DispatchSet.home_spot()
-	var eye: Vector3 = home["eye"]
-	_env_rig = EnvironmentRig.new(_env, _root3)
-	_env_rig.regions = {"near": AIR_NEAR, "far": AIR_FAR, "room": AIR_ROOM}
-	_env_rig.near_more = AIR_NEAR_MORE
-	_env_rig.camera = Transform3D(Basis.looking_at((home["aim"] as Vector3) - eye, Vector3.UP), eye)
-	_env_rig.fov = float(home["fov"])
-	_env_rig.around = true
-	_env_rig.toward = CRACK_AT - CRACK_AIM
-	_env_rig.onto = RAYS_ROUND
-	_env_rig.reach = CRACK_AT.y - (RAYS_ROUND[0] as AABB).end.y
-	_env_rig.exposure = EXPOSURE
-	_env_rig.fog_density = HAZE_DENSITY
-	_env_rig.fog_albedo = HAZE_ALBEDO
-	_env_rig.fog_length = HAZE_LENGTH
-	_env_rig.own_key = CRACK_COLOR
-	_env_rig.own_fog = FOG
-	_env_rig.tune_own = _tune_own
+	world_env = _env
+	world_root = _root3
 	_dress_environment()
 
 
@@ -677,7 +609,7 @@ func _land_set() -> void:
 	_live_vp.add_child(_live_cam)
 	_set_node.add_child(_live_vp)
 	_place_live()
-	_env_rig.shine(_set.rigs)
+	world_rigs = _set.rigs
 	_snap = true
 	if _built_n > 0:
 		_build_attention()
@@ -699,8 +631,9 @@ func _dress_inks() -> void:
 		DispatchSet.receiver_inks(_makes.get("receiver_glow", {}))["scope"])
 	if _scope != null:
 		_scope.mode = DispatchSet.scope_trace(_makes.get("receiver_glow", {}))
-	if _title != null:
-		_title.ink = DispatchScreens.tinted(TITLE_INK, DispatchScreens.PHOSPHOR, term)
+	var op := part(OpeningPart) as OpeningPart
+	if op != null and op.title() != null:
+		op.title().ink = DispatchScreens.tinted(TITLE_INK, DispatchScreens.PHOSPHOR, term)
 
 
 ## The tablet format's screen shader ([constant TabletFormat.SCREEN_SHADER]), made once.
@@ -719,33 +652,60 @@ static func _tablet_glass() -> Shader:
 ## in the crack's place, the haze, what drifts built over the desk and the hollow, each lit thing on the desk at its share by its
 ## role, and the hollow's own lights ([method _tune_own]).
 func _dress_environment() -> void:
-	if _env_rig == null:
-		return
-	_env_rig.air_seed = hash([_seed, "dispatch air"])
-	_env_rig.apply(_surround)
+	var p := part(EnvironmentPart) as EnvironmentPart
+	if p != null:
+		p.dress(_surround)
+
+
+## The rig its EnvironmentPart dresses with (null before the desk's world stands, or for a desk built with no definition).
+func _env_rig() -> EnvironmentRig:
+	var p := part(EnvironmentPart) as EnvironmentPart
+	return p.rig() if p != null else null
+
+
+## What the hollow hands its EnvironmentPart: the chair's view its air is laid out for and its lens, the way down through the crack to
+## its own shafts' light, and its own colors over a light preset's (the crack's, the hollow's fog).
+func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
+	var home := DispatchSet.home_spot()
+	var eye: Vector3 = home["eye"]
+	return {"camera": Transform3D(Basis.looking_at((home["aim"] as Vector3) - eye, Vector3.UP), eye), "fov": float(home["fov"]),
+		"toward": CRACK_AT - CRACK_AIM, "own_key": CRACK_COLOR, "own_fog": FOG}
+
+
+## The hollow's own lights as the Environment tunes them ([method _tune_own]).
+func environment_tune() -> void:
+	_tune_own()
+
+
+## Each of the hollow's lights' level at [param t] as it flickers ([method env_levels]).
+func environment_levels(t: float) -> Dictionary:
+	return env_levels(t)
 
 
 ## The hollow's own lights as the Environment tunes them: with no light chosen its own (its ambient, the fill, the shaft through the
 ## crack, the lamp); a light chosen, its preset's colors and shares of them ([constant Surroundings.LIGHTS]) - candles out of the
 ## shot where it burns candles and no lamp; the crack gone where shafts are chosen; and the receiver as loud as the Environment says.
 func _tune_own() -> void:
-	var own := _env_rig.own()
-	var row := _env_rig.row()
+	var rig := _env_rig()
+	if rig == null:
+		return
+	var own := rig.own()
+	var row := rig.row()
 	var key := Color.html(String(row["key_color"]))
 	_env.ambient_light_color = AMBIENT if own else Color.html(String(row["ambient"]))
 	_env.ambient_light_energy = AMBIENT_ENERGY * (1.0 if own else float(row["ambient_energy"]))
 	_fill.light_color = FILL_COLOR if own else FILL_COLOR.lerp(key, 0.5)
 	_fill.light_energy = FILL_ENERGY * (1.0 if own else float(row["ambient_energy"]))
-	_lamp_share = _env_rig.lamp_share(1.0 if own else float(row["lamp"]))
+	_lamp_share = rig.lamp_share(1.0 if own else float(row["lamp"]))
 	var candles := not own and int((row["candles"] as Array)[1]) > 0 and _lamp_share <= 0.0
 	_candles.visible = candles
 	_candles.light_energy = CANDLES_ENERGY if candles else 0.0
-	_crack.visible = not Surroundings.has_shafts(_env_rig.spec)
+	_crack.visible = not Surroundings.has_shafts(rig.spec)
 	_crack.light_color = CRACK_COLOR if own else key
 	_crack.light_energy = CRACK_ENERGY * (1.0 if own else float(row["key_strength"]))
 	_crack_energy = _crack.light_energy
 	if _sounds != null:
-		_sounds.receiver_share = _env_rig.heard_of("receiver")
+		_sounds.receiver_share = rig.heard_of("receiver")
 
 
 ## How thing [param k]'s make shows a picture on its face [param face] ([constant Props.SHAPES] `face`: its `glass`, a round one
@@ -777,9 +737,11 @@ func _screen_mat(name: String, tex: Texture2D, tint: Color, opts: Dictionary) ->
 func begin_session() -> void:
 	_seed = feed.session_seed()
 	_snap = true
+	super.begin_session()
 
 
 func release() -> void:
+	super.release()
 	_subs = null
 	_doc_key = ""
 	_hush_films()
@@ -795,8 +757,6 @@ func _hush_films() -> void:
 
 
 func _exit_tree() -> void:
-	if _env_rig != null:
-		_env_rig.release()
 	if _build_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_build_task)
 		_build_task = -1
@@ -814,23 +774,10 @@ func _exit_tree() -> void:
 		if int((l as Dictionary)["task"]) >= 0:
 			WorkerThreadPool.wait_for_task_completion(int((l as Dictionary)["task"]))
 	_loads = {}
-	if stage != null and is_instance_valid(stage) and not _stage_was.is_empty():
-		for key in _stage_was:
-			stage.set(key, _stage_was[key])
 
 
 # --- the Format contract ------------------------------------------------------------------------------------------------
 
-func owns_cast() -> bool:
-	return true
-
-
-func take_over(_outgoing: GhostScene) -> GhostScene:
-	return _placeholder
-
-
-func owns_bookend() -> bool:
-	return true
 
 
 ## The things the show audit samples ([RigSamples], [ShowAudit]): every thing on the desk by its role and every phone (`phone LABEL`) -
@@ -850,6 +797,7 @@ func audit_things() -> Dictionary:
 
 ## The subtitles are the desk's to caption ([method _captioned]).
 func bind_captions(subs) -> bool:
+	super.bind_captions(subs)
 	_subs = subs
 	_doc_key = ""
 	if subs != null and "captions" in subs:
@@ -858,7 +806,7 @@ func bind_captions(subs) -> bool:
 
 
 func on_stage_resized(_size: Vector2) -> void:
-	for n in [_blur, _title, _plate]:
+	for n in [_plate]:
 		if n != null:
 			(n as CanvasItem).queue_redraw()
 
@@ -924,15 +872,9 @@ func advance(features, delta: float, _bookend: float) -> void:
 	if _subs != null and is_instance_valid(_subs) and not _parsed.is_empty():
 		take_words(_subs.words)
 	var black := fade_at(_now)
-	_env.adjustment_brightness = clampf(clampf(t / 1.2, 0.0, 1.0) * _end_fade() * feed.live_fade * (1.0 - black), 0.0, 1.0)
 	_plate.modulate = Color(1.0 - black, 1.0 - black, 1.0 - black)
 	if black >= 0.999:
 		_snap = true
-	var opening := _opening()
-	ShowOpening.lens(_pull(_now, opening), _blur, _attrs)
-	_title.alpha = ShowOpening.title_alpha(ShowOpening.style_of(feed.opening, _midway), _now, opening, _built_n > 0)
-	_title.fisheye = feed.fisheye()
-	_title.queue_redraw()
 	if _set != null:
 		# the camera first: a phone at the ear and the mug lifted are held where it is this frame, never the last
 		_tick_camera(delta)
@@ -946,6 +888,32 @@ func advance(features, delta: float, _bookend: float) -> void:
 ## The outro, after the desk is done: once the voice has said its last word and the desk has done what follows it (the
 ## lamp switched off, a last line on the terminal, its sleep: rests the voice holds after its last word), the desk fades
 ## to black a beat later, black as the outro runs out.
+## The opening part's answers ([OpeningPart]): the settle before the desk opens, its focus pull as the black has it, where the close
+## begins (the last word and what the desk does after it) and its own blacks over the fades.
+func opening_at() -> float:
+	return _opening()
+
+
+func pull_at(t: float, opening: float, _pull_was: float) -> float:
+	return _pull(t, opening)
+
+
+func close_from() -> float:
+	var last := _follower.known_last()
+	if _spoken_n == 0 or last < _spoken_n - 1:
+		return INF
+	return _follower.st1[last] + _after_last()
+
+
+func brightness_scale(t: float) -> float:
+	return 1.0 - fade_at(t)
+
+
+## The words as the desk follows them ([method Format.words_followed]).
+func followed() -> Dictionary:
+	return {"follower": _follower, "spoken_n": _spoken_n, "midway": _midway, "heard_n": maxi(_built_n, 0)}
+
+
 func _end_fade() -> float:
 	return ShowOpening.end_fade(_now - _after_last(), _follower, _spoken_n, feed.tail())
 
@@ -993,8 +961,6 @@ func _ensure_doc() -> void:
 		_surround_doc = env
 		_surround = env
 		_dress_environment()
-	_title.channel = String(d.get("title", ""))
-	_title.byline = String(d.get("byline", ""))
 	var src := String(d.get("source", ""))
 	var dispatch: Dictionary = d.get("dispatch", {}) if d.get("dispatch") is Dictionary else {}
 	var start: PackedStringArray = d.get("start_words", PackedStringArray()) \
@@ -2533,7 +2499,6 @@ func _pose(t: float) -> void:
 	_set.pose(t, _feeds)
 	_roots.grow(t)
 	var levels := env_levels(t)
-	_env_rig.tick(t, levels)
 	if _crack != null:
 		_crack.light_energy = _crack_energy * float(levels.get(-1, 1.0))
 	_hear_films(t)
@@ -2561,7 +2526,7 @@ func _pose_phones(t: float) -> void:
 		var holding := 0.0                    # how much a hand holds it: in the hand at the ear or before the eye, none in its row or on the desk
 		if not mv.is_empty():
 			var u := clampf((t - float(mv["t0"])) / maxf(float(mv["dur"]), 0.01), 0.0, 1.0)
-			var e := _jerkless(u)
+			var e := Hands.smooth(u)
 			for end in [String(mv["from"]), String(mv["to"])]:
 				if end == "ear" and not hand.has("ear"):
 					hand["ear"] = held_in(_set, cam_xf, ear_local())
@@ -2577,7 +2542,7 @@ func _pose_phones(t: float) -> void:
 			var to_open := 0.0 if String(mv["to"]) == "row" else 1.0
 			var from_open := 0.0 if String(mv["from"]) == "row" else 1.0
 			var ou := clampf(u * 2.2, 0.0, 1.0) if to_open > from_open else clampf(u * 2.5, 0.0, 1.0)
-			open = lerpf(from_open, to_open, _jerkless(ou))
+			open = lerpf(from_open, to_open, Hands.smooth(ou))
 			var dialing := String(mv.get("how", "")) == "dial" and t < float(mv.get("until", -INF))
 			if dialing and t < float(mv.get("dialed", -INF)) + DispatchScript.SEND_AT / _sp_of(mv):
 				var pressed := t >= float(mv.get("dialed", INF)) + DispatchScript.SPEED_PRESS / _sp_of(mv)
@@ -2781,7 +2746,7 @@ static func _phone_way(a: Transform3D, b: Transform3D, u: float, from: String, t
 		var by := a.origin.lerp(b.origin, 0.5)
 		by.y = minf(a.origin.y, b.origin.y) + DESK_RISE
 		return _carry(a, b, u, by)
-	return _arc(a, b, _jerkless(u), 0.08 if from == "row" or to == "row" else 0.04)
+	return _arc(a, b, Hands.smooth(u), 0.08 if from == "row" or to == "row" else 0.04)
 
 
 ## Between [param a] and [param b] at [param u], lifted [param lift] at the middle of the way.
@@ -2799,14 +2764,14 @@ static func _carry(a: Transform3D, b: Transform3D, u: float, by: Vector3) -> Tra
 	var over := by.y
 	var up := CARRY_RISE if a.origin.y < over else 0.0
 	var down := CARRY_RISE if b.origin.y < over else 0.0
-	var h := _jerkless(clampf((u - up) / maxf(1.0 - up - down, 1e-3), 0.0, 1.0))
+	var h := Hands.smooth(clampf((u - up) / maxf(1.0 - up - down, 1e-3), 0.0, 1.0))
 	var o := a.origin * ((1.0 - h) * (1.0 - h)) + by * (2.0 * h * (1.0 - h)) + b.origin * (h * h)
 	var floor_y := over
 	if u < up:
-		floor_y = lerpf(a.origin.y, over, _jerkless(u / up))
+		floor_y = lerpf(a.origin.y, over, Hands.smooth(u / up))
 	elif u > 1.0 - down:
-		floor_y = lerpf(over, b.origin.y, _jerkless((u - (1.0 - down)) / down))
-	o.y = maxf(lerpf(a.origin.y, b.origin.y, _jerkless(u)), floor_y)
+		floor_y = lerpf(over, b.origin.y, Hands.smooth((u - (1.0 - down)) / down))
+	o.y = maxf(lerpf(a.origin.y, b.origin.y, Hands.smooth(u)), floor_y)
 	var q := a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), h)
 	return Transform3D(Basis(q), o)
 
@@ -2816,12 +2781,6 @@ static func _carry(a: Transform3D, b: Transform3D, u: float, by: Vector3) -> Tra
 ## (degrees).
 func _swayed(key: String, t: float, xf: Transform3D, mid: Vector3, sway: Vector2) -> Transform3D:
 	return Gesture.held_of(key, _seed, t, xf * mid, sway.x, sway.y) * xf
-
-
-## Minimum jerk: a hand's way from 0 to 1.
-static func _jerkless(u: float) -> float:
-	var x := clampf(u, 0.0, 1.0)
-	return x * x * x * (10.0 - 15.0 * x + 6.0 * x * x)
 
 
 ## The terminal at [param t]: `{lines, asleep, cursor, cursor_at, bar, alert}` - dark until a block wakes it; then the glass
@@ -3530,11 +3489,11 @@ func _pose_mug(t: float) -> void:
 		var held := Transform3D(_set.mug_home.basis, _cam.global_transform * MUG_MOUTH)
 		var k := 0.0
 		if e < ways.x:
-			k = _jerkless(e / ways.x)
+			k = Hands.smooth(e / ways.x)
 		elif e < ways.x + hold:
 			k = 1.0
 		else:
-			k = 1.0 - _jerkless((e - ways.x - hold) / ways.y)
+			k = 1.0 - Hands.smooth((e - ways.x - hold) / ways.y)
 		xf = Transform3D(_set.mug_home.basis, mug_way(_set, _set.mug_home.origin, held.origin, k))
 		xf = _swayed("mug", t, xf, Vector3(0.0, _set.mug_tall() * 0.5, 0.0), MUG_SWAY * k)
 		_held_now["mug"] = true
@@ -3565,7 +3524,7 @@ func _build_lifts() -> void:
 				var mouth := cam * MUG_MOUTH
 				var lift := mug_lift(_set, home, mouth)
 				var mid := Vector3(0.0, _set.mug_tall() * 0.5, 0.0)
-				return func(u: float) -> Vector3: return _mug_at(home, mouth, lift, _jerkless(u)) + mid))
+				return func(u: float) -> Vector3: return _mug_at(home, mouth, lift, Hands.smooth(u)) + mid))
 		_lifts[i] = Vector2(maxf(up, least), maxf(DispatchScript.LIFT_DOWN / _sp[i], least))
 
 
@@ -3625,7 +3584,8 @@ func _censor_at(t: float) -> void:
 			r["curve"] = curve
 			runs.append(r)
 	_censor.cover(runs, _set.terminal_screen, float(_glass("terminal", "screen").get("curve", 0.0)), _cam, t)
-	_after_censor.visible = _censor.visible and _blur.visible
+	var op := part(OpeningPart) as OpeningPart
+	_after_censor.visible = _censor.visible and op != null and op.blur() != null and op.blur().visible
 
 
 # --- the black, the clock, the tablet, the clips ---------------------------------------------------------------------
@@ -3663,7 +3623,7 @@ func _opened_black(t: float) -> float:
 	var opening := _opening()
 	if opening == INF:
 		return 0.0
-	return _ease((t - (opening - BLACK_LEAD)) / (BLACK_LEAD + BLACK_TAIL))
+	return smoothstep(0.0, 1.0, (t - (opening - BLACK_LEAD)) / (BLACK_LEAD + BLACK_TAIL))
 
 
 ## How far the opening's focus pull is at [param t] ([method ShowOpening.pull]), its opening at [param opening]. Where the
@@ -3882,16 +3842,16 @@ func _page_scroll(i: int, t: float) -> float:
 			var at := maxf(float((m as Array)[0]), start)
 			if at > t:
 				break
-			from = lerpf(from, goal, _ease((at - since) / PAGE_EASE))
+			from = lerpf(from, goal, smoothstep(0.0, 1.0, (at - since) / PAGE_EASE))
 			since = at
 			# held to the page here: the marks are kept as first worked out, which may be for the words lit, unbounded
 			goal = minf(float((m as Array)[1]), most)
-		return lerpf(from, goal, _ease((t - since) / PAGE_EASE))
+		return lerpf(from, goal, smoothstep(0.0, 1.0, (t - since) / PAGE_EASE))
 	var end := _page_end(i)
 	if end < INF:
 		if end - start < PAGE_GLIDE_LEAST:
 			return base
-		return lerpf(base, minf(most, base + PAGE_GLIDE * (end - start)), _ease((t - start) / (end - start)))
+		return lerpf(base, minf(most, base + PAGE_GLIDE * (end - start)), smoothstep(0.0, 1.0, (t - start) / (end - start)))
 	return minf(base + (t - start) * PAGE_DRIFT, most)
 
 
@@ -3968,11 +3928,6 @@ func _reach_scroll(j: int, k: int) -> float:
 	if r.position.y >= at + view * TAP_MARGIN and r.end.y <= at + view * foot:
 		return at
 	return clampf(r.position.y - view * TAP_KEEP, 0.0, most)
-
-
-static func _ease(u: float) -> float:
-	var x := clampf(u, 0.0, 1.0)
-	return x * x * (3.0 - 2.0 * x)
 
 
 ## When page action [param i] is no longer up: the next page, or the tablet put down (INF until placed).
@@ -4286,9 +4241,9 @@ func tablet_at(t: float) -> Dictionary:
 			# a blank tab takes an address: its bar ready, the keyboard up
 			face["typing"] = true
 			face["typed"] = ""
-			face["kb"] = snappedf(_ease((t - float(pt["shown"])) * sp / KEYBOARD), 0.02)
+			face["kb"] = snappedf(smoothstep(0.0, 1.0, (t - float(pt["shown"])) * sp / KEYBOARD), 0.02)
 		elif float(pt["edit"]) < INF:
-			face["kb"] = snappedf(1.0 - _ease((t - load) * sp / KEYBOARD), 0.02)
+			face["kb"] = snappedf(1.0 - smoothstep(0.0, 1.0, (t - load) * sp / KEYBOARD), 0.02)
 		_post_at(face, cur, t)
 		_sound_at(face, cur, t)
 		_clear_keyboard(face)
@@ -4302,7 +4257,7 @@ func tablet_at(t: float) -> Dictionary:
 		"tap", "search":
 			var want := _reach_scroll(before, cur)
 			if want >= 0.0:
-				var u := _ease((t - _t0[cur]) / maxf(float(pt["tap"]) - _t0[cur] - 0.2, 0.1))
+				var u := smoothstep(0.0, 1.0, (t - _t0[cur]) / maxf(float(pt["tap"]) - _t0[cur] - 0.2, 0.1))
 				face["scroll"] = snappedf(lerpf(float(face["scroll"]), want, u), 0.5)
 				_tap(face, _reach_rect(before, cur).get_center() + Vector2(0.0, TabletChrome.TOP - float(face["scroll"])), float(pt["tap"]), t)
 		"back":
@@ -4329,7 +4284,7 @@ func tablet_at(t: float) -> Dictionary:
 				face["typing"] = true
 				face["typed"] = typed.substr(0, n)
 			if not blank:
-				face["kb"] = snappedf(_ease((t - edit) * sp / KEYBOARD), 0.02)
+				face["kb"] = snappedf(smoothstep(0.0, 1.0, (t - edit) * sp / KEYBOARD), 0.02)
 			if n > 0 and (t - keys[n - 1]) * sp < KEY_SHOWN:
 				face["key"] = typed[n - 1]
 				face["key_k"] = snappedf(1.0 - (t - keys[n - 1]) * sp / KEY_SHOWN, 0.05)
@@ -4340,7 +4295,7 @@ func tablet_at(t: float) -> Dictionary:
 			if in_box:
 				face["box"] = typed
 			face["typing"] = false
-			face["kb"] = snappedf(1.0 - _ease((t - load) * sp / KEYBOARD), 0.02)
+			face["kb"] = snappedf(1.0 - smoothstep(0.0, 1.0, (t - load) * sp / KEYBOARD), 0.02)
 	if t >= load and not how in ["back", "tab"]:
 		face["url"] = _bar_text(int(a["page"]))
 		face["load"] = snappedf(clampf((t - load) / maxf(float(pt["go"]), 0.01), 0.0, 1.0), 0.02)
@@ -4379,7 +4334,7 @@ func _tablet_lift(t: float) -> Vector2:
 static func _locking(lain: float) -> float:
 	if lain >= TABLET_LOCK:
 		return TABLET_DIMMED * (1.0 - clampf((lain - TABLET_LOCK) / TABLET_OFF, 0.0, 1.0))
-	return lerpf(1.0, TABLET_DIMMED, _ease((lain - (TABLET_LOCK - TABLET_DIM)) / 0.6))
+	return lerpf(1.0, TABLET_DIMMED, smoothstep(0.0, 1.0, (lain - (TABLET_LOCK - TABLET_DIM)) / 0.6))
 
 
 ## A reply typed into the message box of the page of page action [param i], at [param t], into [param face]: the box
@@ -4403,7 +4358,7 @@ func _post_at(face: Dictionary, i: int, t: float) -> void:
 			face["posting"] = true
 		if t >= sent:
 			# sent: the box empty again, the keyboard going down; on a live page it stands with the paid messages
-			face["kb"] = snappedf(1.0 - _ease((t - sent) * sp / KEYBOARD), 0.02)
+			face["kb"] = snappedf(1.0 - smoothstep(0.0, 1.0, (t - sent) * sp / KEYBOARD), 0.02)
 			var was: Array = face.get("sent", [])
 			face["sent"] = was + [{"text": String(b["text"]), "at": sent}]
 			_tap(face, page.send_rect().get_center() + down, sent - 0.15, t)
@@ -4413,7 +4368,7 @@ func _post_at(face: Dictionary, i: int, t: float) -> void:
 			_tap(face, page.send_rect().get_center() + down, sent - 0.15, t)
 		if t < tapped:
 			continue
-		face["kb"] = snappedf(_ease((t - tapped) * sp / KEYBOARD), 0.02)
+		face["kb"] = snappedf(smoothstep(0.0, 1.0, (t - tapped) * sp / KEYBOARD), 0.02)
 		var times: PackedFloat32Array = _chars.get(k, PackedFloat32Array())
 		var n := 0
 		while n < times.size() and times[n] <= t:
@@ -4523,7 +4478,7 @@ func _pose_tablet(t: float) -> void:
 	_held_now["tablet"] = way.x > 0.0
 	if way.x > 0.0:
 		xf = tablet_pose(_set.tablet_home, _tablet_drawn, _set.tablet_held_xf(), _tablet_route, way.x, way.y)
-		xf = _swayed("tablet", t, xf, _set.tablet_box.get_center(), TABLET_SWAY * _jerkless(way.x))
+		xf = _swayed("tablet", t, xf, _set.tablet_box.get_center(), TABLET_SWAY * Hands.smooth(way.x))
 	_set.tablet.global_transform = xf
 	var face: Dictionary = st["face"]
 	_screens.show_tablet(face)
@@ -4617,7 +4572,7 @@ static func _slide_way(home: Transform3D, out: Transform3D) -> Array:
 ## which eases as a hand does).
 static func tablet_pose(home: Transform3D, drawn: Transform3D, held: Transform3D, route: Vector3, s: float, slide: float) -> Transform3D:
 	if s < slide:
-		return home.interpolate_with(drawn, _jerkless(s / slide))
+		return home.interpolate_with(drawn, Hands.smooth(s / slide))
 	return _carry(drawn, held, (s - slide) / maxf(1.0 - slide, 1e-6), route)
 
 
@@ -4632,7 +4587,7 @@ static func tablet_secs(set: DispatchSet, drawn: Transform3D, route: Vector3) ->
 	var mid := set.tablet_box.get_center()
 	var slide := 0.0
 	if not drawn.origin.is_equal_approx(home.origin):
-		slide = maxf(TABLET_SLIDE, ShowAudit.least_secs(_way_rate(func(u: float) -> Vector3: return home.interpolate_with(drawn, _jerkless(u)) * mid), 1.0))
+		slide = maxf(TABLET_SLIDE, ShowAudit.least_secs(_way_rate(func(u: float) -> Vector3: return home.interpolate_with(drawn, Hands.smooth(u)) * mid), 1.0))
 	var carry := ShowAudit.least_secs(_way_rate(func(u: float) -> Vector3: return _carry(drawn, held, u, route) * mid), 1.0)
 	return Vector2(slide, carry)
 

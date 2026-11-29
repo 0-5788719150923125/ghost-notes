@@ -1,7 +1,7 @@
 extends Node
 
 ## role_choice_check - a prop refined and chosen again for the part it plays ([method PropMakes.choose_kept]), from the Studio's and
-## the Dispatch desk's Props cards ([StudioProps], [DispatchProps]), and the pictures every props section takes the one way
+## the Dispatch desk's Props cards ([WorldProps], [DispatchProps]), and the pictures every props section takes the one way
 ## ([method ShelfSection.pictures_from], [method PropSection.pictured]), on a library of the gate's own:
 ##
 ##   tests/run_boot_probe.sh tests/studio/role_choice_check.gd 120
@@ -55,8 +55,8 @@ func _run() -> void:
 
 ## The studio's camera refined: a version with its lens point, then one without.
 func _studio() -> void:
-	var card := StudioRows.for_note({})
-	var sp := StudioProps.new(card)
+	var card := WorldRows.for_note({})
+	var sp := WorldProps.new(card)
 	_ok(ThingLibrary.keep(CAM, CAM_MATS, "a camera").is_empty(), "the camera is kept")
 	var name := String(ThingLibrary.read("boxy camera").get("name", ""))
 	var told := sp.refined("role:camera", name)

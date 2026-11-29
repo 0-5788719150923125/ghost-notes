@@ -65,7 +65,7 @@ func _mount(host: String) -> Dictionary:
 	root.add_child(vp)
 	var m: Format
 	if host.begins_with("desk:"):
-		var d := DeskFormat.new()
+		var d := Format.make("desk") as DeskFormat
 		d.feed = ShowFeed.new()
 		d.mount(vp)
 		d.load_lesson("", {"seed": int(host.get_slice(":", 1))})

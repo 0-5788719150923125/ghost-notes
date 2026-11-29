@@ -52,7 +52,7 @@ const ACCENTS := {
 	"british": {"label": "British", "blurb": "Read as British English, whoever is in it."},
 }
 
-## The directions a voice is moved along, measured off Kokoro's 28 English readers (hosts/voice_train/kokoro_axes.py):
+## The directions a voice is moved along, measured off Kokoro's 28 English readers (hosts/voice/train/kokoro_axes.py):
 ## -1 to 1, its points across a paragraph as a weight's are.
 const LANES := {
 	"breath": {"label": "Breath",

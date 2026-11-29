@@ -3,7 +3,7 @@ class_name TableFormat
 
 ## TableFormat - a card reading at a table, seen from the reader's chair.
 ##
-## The Table mode's own format (its row of [constant Format.REGISTRY] names the mode): the episode's cloth on a table,
+## The Table mode's own format (its row of [member Format.REGISTRY] names the mode): the episode's cloth on a table,
 ## its room out of focus beyond the far edge, its candles, and the deck. The reader is a voice, never a pair of hands:
 ## the cards move on their own.
 ##
@@ -39,17 +39,6 @@ class_name TableFormat
 ## for it as it waits for its bake, and put back ([method _build_away]). A render and a gate build where they stand,
 ## their frames waiting for nothing; a preview's table is built aside too ([method TablePreview._stand]).
 
-## The stage as the table sets it, given back when the table leaves. Edges: 4x multisampling. Shadows: the first two
-## quadrants of the atlas hold a high-resolution shadow each (a lamp's); the others hold four each, so four candles can
-## all cast (an omni light takes two). 8192 (128 MB): a candle's slot is 2048 texels, its cube drawn at half that, and
-## the normal bias a filter needs ([ShadowFilter]) is counted in texels, so at 4096 every shadow is lifted twice as far
-## off what cast it. Debanding: a candle's pool on something smooth and dark falls off over a few levels of 8 bits,
-## each a ring round the flame; dithered, they are gone.
-const STAGE := {"msaa_3d": Viewport.MSAA_4X, "use_debanding": true, "positional_shadow_atlas_size": 8192,
-	"positional_shadow_atlas_quad_0": Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1,
-	"positional_shadow_atlas_quad_1": Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1,
-	"positional_shadow_atlas_quad_2": Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4,
-	"positional_shadow_atlas_quad_3": Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4}
 
 ## A card is 70 x 120 mm. World units are meters: the table is a table.
 ## How far ahead a paused show's physics is baked, at the most (seconds): to its end, for any show a note makes.
@@ -408,9 +397,9 @@ var _est := PackedFloat32Array()      # each spoken word's estimated time ([meth
 func mount(st: SubViewport) -> void:
 	super.mount(st)
 	_stage_was = {}
-	for key in STAGE:
+	for key in WorldPart.STAGE:
 		_stage_was[key] = st.get(key)
-		st.set(key, STAGE[key])
+		st.set(key, WorldPart.STAGE[key])
 	# the intro's bokeh: round, and fine enough to be a lens rather than a smear
 	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_CIRCLE)
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH, true)
@@ -458,7 +447,7 @@ func _build_world() -> void:
 	Graphics.dress(_env)
 	_cam = Camera3D.new()
 	_cam.fov = VFOV
-	_cam.keep_aspect = CardTable.keep(aspect())
+	_cam.keep_aspect = Cameras.keep(aspect())
 	_cam.near = 0.02
 	_cam.far = 40.0
 	_cam.environment = _env
@@ -933,8 +922,8 @@ func _build_episode() -> void:
 	# ...and the show's byline under it, when it has one ("with Pen & Ink")
 	_title.byline = String(_subs.document.get("byline", "")) if _subs != null else ""
 	# The channel's name is the channel's, set the same way every episode - a brand, not a deck's lettering
-	_title.face = CardTable.font("roman")
-	_title.italic = CardTable.font(CardTable.BOOK_ITALIC)
+	_title.face = Fonts.face("roman")
+	_title.italic = Fonts.face(Fonts.BOOK_ITALIC)
 	# The camera, the light and the room's dark, as the plan decided them
 	_cam.transform = _plan.cam_base
 	_cam.fov = _plan.fov
@@ -1015,7 +1004,7 @@ func _build_episode() -> void:
 	_show_searched(0)
 	_rummage_card.set_surface_override_material(2, _edge_mat)
 	_back_mat.set_shader_parameter("window", Vector4(0.0, 0.0, 1.0, 1.0))
-	_edge_mat.albedo_color = CardTable.color(String((_plan.look.get("frame", {}) as Dictionary).get("stock", "#efe6d2"))).darkened(0.08)
+	_edge_mat.albedo_color = Colors.color(String((_plan.look.get("frame", {}) as Dictionary).get("stock", "#efe6d2"))).darkened(0.08)
 	_page_canvas.look = _plan.look
 	_page_canvas.seed = _plan.seed_value
 	_page_for = -1
@@ -1247,7 +1236,7 @@ func _face_window(face: CardFaces.Face) -> Vector4:
 ## is sampled: in sRGB a pale stock is missed and an oval's corners blaze white as foil.
 static func _foil_stock(mat: ShaderMaterial, look: Dictionary) -> void:
 	var f: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}
-	var c := CardTable.color(String(f.get("stock", "#efe6d2"))).srgb_to_linear()
+	var c := Colors.color(String(f.get("stock", "#efe6d2"))).srgb_to_linear()
 	mat.set_shader_parameter("stock", Vector3(c.r, c.g, c.b))
 
 
@@ -1255,7 +1244,7 @@ static func _foil_stock(mat: ShaderMaterial, look: Dictionary) -> void:
 ## the half-blended texels of its edge hit it, leaving a bright, stair-stepped foil fringe (tests/table/card_foil_check.gd).
 static func _foil_accent(mat: ShaderMaterial, look: Dictionary) -> void:
 	var f: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}
-	var c := CardTable.color(String(f.get("accent", "#c9a227"))).srgb_to_linear()
+	var c := Colors.color(String(f.get("accent", "#c9a227"))).srgb_to_linear()
 	mat.set_shader_parameter("accent", Vector3(c.r, c.g, c.b))
 
 
@@ -1380,7 +1369,7 @@ func _poll_pictures(force := false) -> void:
 			_reflect()
 	elif _backdrop_mat.get_shader_parameter("picture") == null:
 		var pal2: Array = _plan.look.get("palette", CardTable.FALLBACK_PALETTE)
-		_backdrop_mat.set_shader_parameter("tint", CardTable.color(String(pal2[0])).darkened(0.25))
+		_backdrop_mat.set_shader_parameter("tint", Colors.color(String(pal2[0])).darkened(0.25))
 
 
 ## The painting and its height map laid on whatever surfaces of the table take them, the map shifted
@@ -1429,7 +1418,7 @@ func _surface_lum() -> PackedFloat32Array:
 ## The cloth an episode gets while its own is not painted: a dark shade of its palette.
 func _cloth_fallback() -> Color:
 	var pal: Array = _plan.look.get("palette", CardTable.FALLBACK_PALETTE)
-	return CardTable.color(String(pal[min(4, pal.size() - 1)])).darkened(0.35)
+	return Colors.color(String(pal[min(4, pal.size() - 1)])).darkened(0.35)
 
 
 ## The episode files the table reads as they land ([method _poll_pictures]) watched in [param dir]: a change to any looks again
@@ -1557,8 +1546,8 @@ func _place_backdrop() -> void:
 		var fwd := -_plan.cam_base.basis.z
 		var center := _plan.cam_base.origin + fwd * dist
 		# ...wide enough for the frame at the dressed table's width and as tall as it reaches, whichever frame it is shown in
-		var frame := CardTable.lens(_cam.fov, aspect()) * 2.0 * dist
-		var w := maxf(frame.x, CardTable.lens(_cam.fov).x * 2.0 * dist)
+		var frame := Cameras.lens(_cam.fov, aspect()) * 2.0 * dist
+		var w := maxf(frame.x, Cameras.lens(_cam.fov).x * 2.0 * dist)
 		var far_edge := Vector3(0.0, 0.0, TABLE_Z - TABLE.z * 0.5)
 		var up := _plan.cam_base.basis.y
 		# where the far edge's line of sight crosses the backdrop's plane, along the camera's up axis
@@ -1973,14 +1962,14 @@ func aspect() -> float:
 
 ## What the camera sees at a distance of one, half across and half up, in the frame it is shown in ([method CardTable.lens]).
 func lens() -> Vector2:
-	return CardTable.lens(_cam.fov, aspect())
+	return Cameras.lens(_cam.fov, aspect())
 
 
 ## The reader's eye: still - or held by a hand, as the Camera card's table camera has it, or on a table that rides ([Rides]), given
 ## what its mount gives.
 func _tick_camera(t: float) -> void:
 	# ...its lens the frame's short side, so a portrait frame sees the table turned on end ([method CardTable.keep])
-	_cam.keep_aspect = CardTable.keep(aspect())
+	_cam.keep_aspect = Cameras.keep(aspect())
 	# A locked-off camera: the table is filmed from a tripod - unless the table camera has a Sway, when its aim wanders as a
 	# hand's does (every shot of a game's with it). Aboard something that moves the tripod rides with the table, and only its
 	# give shows: a faint buzz, a quick nod at a jolt (Rides.camera). Both turn it about the lens, so what is posed from the
@@ -2469,8 +2458,8 @@ func _deck_at(t: float, tm: Dictionary, wj := {}) -> Vector3:
 		var d: Array = (tm["draw"] as Array)[_plan.aside_card]
 		var taken := float(d[0]) + float(d[3]) * float(d[1])
 		var v := clampf((t - (taken - ASIDE_S)) / ASIDE_S, 0.0, 1.0)
-		return _plan.deck_base.lerp(_plan.deck_far, _ease(v)) + Vector3(0.0, sin(PI * v) * 0.003, 0.0)
-	return _plan.mid.lerp(_plan.deck_base, _ease(u)) + Vector3(0.0, sin(PI * u) * 0.004, 0.0)
+		return _plan.deck_base.lerp(_plan.deck_far, smoothstep(0.0, 1.0, v)) + Vector3(0.0, sin(PI * v) * 0.003, 0.0)
+	return _plan.mid.lerp(_plan.deck_base, smoothstep(0.0, 1.0, u)) + Vector3(0.0, sin(PI * u) * 0.004, 0.0)
 
 
 # --- posing everything --------------------------------------------------------------------------------------
@@ -2485,20 +2474,20 @@ func _pose_box(t: float, tm: Dictionary) -> void:
 	var u := maxf(t - open_at, 0.0) if open_at < INF else 0.0
 	var rest: Transform3D = _box_part.stood["rest"]
 	var side := signf(_plan.deck_base.x)
-	var arrival := _ease(clampf(u / 2.7, 0.0, 1.0))
-	var turn := _ease(clampf((u - 0.7) / 2.0, 0.0, 1.0))
+	var arrival := smoothstep(0.0, 1.0, clampf(u / 2.7, 0.0, 1.0))
+	var turn := smoothstep(0.0, 1.0, clampf((u - 0.7) / 2.0, 0.0, 1.0))
 	var node: Node3D = _box_part.stood["node"]
 	node.transform = Transform3D(rest.basis * Basis(Vector3.UP, -side * (1.0 - turn) * PI * 0.5),
 		rest.origin + Vector3(side * 0.30 * (1.0 - arrival), 0.0, 0.015 * (1.0 - arrival)))
-	var lift := _ease(clampf((u - 3.0) / 0.8, 0.0, 1.0))
-	var away := _ease(clampf((u - 3.8) / 1.2, 0.0, 1.0))
+	var lift := smoothstep(0.0, 1.0, clampf((u - 3.0) / 0.8, 0.0, 1.0))
+	var away := smoothstep(0.0, 1.0, clampf((u - 3.8) / 1.2, 0.0, 1.0))
 	var lid: Node3D = _box_part.stood["lid"]
 	var lid_rest: Vector3 = _box_part.stood["lid_rest"]
 	var box_bounds: AABB = _box_part.stood["world"]
-	var lower := _ease(clampf((u - 5.0) / 0.9, 0.0, 1.0))
+	var lower := smoothstep(0.0, 1.0, clampf((u - 5.0) / 0.9, 0.0, 1.0))
 	lid.position = Vector3(lid_rest.x, lerpf(lid_rest.y + 0.065 * lift, 0.003, lower), lid_rest.z) \
 		+ rest.basis.inverse() * Vector3(side * (box_bounds.size.x + 0.025) * away, 0.0, 0.08 * away)
-	lid.rotation.x = PI * _ease(clampf((u - 4.4) / 1.4, 0.0, 1.0))
+	lid.rotation.x = PI * smoothstep(0.0, 1.0, clampf((u - 4.4) / 1.4, 0.0, 1.0))
 	var contents_move := node.transform * rest.affine_inverse()
 	for f in _box_part.files:
 		(f as Node3D).transform = contents_move
@@ -2610,7 +2599,7 @@ func _pose(t: float) -> void:
 				xf = _card_poses.jump_riffle(i, (t - te) / jump_s, _shuffles.shuffle_xf(i, te - ts))
 			elif t < te + SQUARE and te < INF and jump_s == 0.0:
 				xf = _shuffles.finish_xf(i, t, ts, te, cut) if not cut.is_empty() \
-					else _shuffles.shuffle_xf(i, te - ts).interpolate_with(_rest_xf(i), _ease((t - te) / SQUARE))
+					else _shuffles.shuffle_xf(i, te - ts).interpolate_with(_rest_xf(i), smoothstep(0.0, 1.0, (t - te) / SQUARE))
 		# The top of the stack is the next card the viewer will see. Once the shuffle is over, give its
 		# back that card's orientation before it is uncovered; the draw mesh takes its place at t0.
 		var spin := turns[i] if chained else 0.0
@@ -2805,11 +2794,6 @@ func _pose_page(k: int, amount: float, t: float) -> void:
 
 
 # --- the shuffle ------------------------------------------------------------------------------------------
-
-
-static func _ease(x: float) -> float:
-	var t := clampf(x, 0.0, 1.0)
-	return t * t * (3.0 - 2.0 * t)
 
 
 # --- the title -------------------------------------------------------------------------------------------

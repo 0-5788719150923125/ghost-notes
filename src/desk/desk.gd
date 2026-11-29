@@ -175,7 +175,6 @@ var _vp_turn: SubViewport          # the page turning away
 var _canvas: PadCanvas             # the page being written: its dry ink
 var _wet: PadCanvas                # and over it, what the pen is writing now
 var _canvas_turn: PadCanvas
-var _placeholder: GhostScene
 var _root3: Node3D
 var _cam: Camera3D
 var _attrs: CameraAttributesPractical
@@ -188,14 +187,12 @@ var _light := DeskLight.new()
 ## bright, how strongly its lamp and each kind of candle shine, shafts of light through the haze, what drifts in the air. Its light
 ## preset is the desk's mood ([method DeskLook.picks_of]).
 var environment := Surroundings.sanitize({})
-## What the Environment dresses round the desk ([EnvironmentRig]): its exposure, the lamp's and candles' shares, shafts of light, fog
-## and what drifts in the air - and its shafts and air as a gate reads them.
-var _env_rig: EnvironmentRig = null
+## What the Environment dresses round the desk is its definition's [EnvironmentPart] (its exposure, the lamp's and candles' shares,
+## shafts of light, fog and what drifts in the air): its shafts and air as a gate reads them.
 var _rays: Node3D:
-	get: return _env_rig.rays if _env_rig != null else null
+	get: return _env_rig().rays if _env_rig() != null else null
 var _air: Effects.Air:
-	get: return _env_rig.air if _env_rig != null else null
-var _stage_was := {}                  # the stage's own settings, given back on leaving it
+	get: return _env_rig().air if _env_rig() != null else null
 var _lamp: SpotLight3D
 var _fill: DirectionalLight3D
 var _lacquer: StandardMaterial3D   # the pen's body
@@ -204,8 +201,6 @@ var _pen: Node3D
 var _dressed := -1                 # the seed the desk was last dressed for
 ## The desk's look ([method DeskLook.of]): its colors and what is on it, from the episode's seed.
 var look: Dictionary = DeskLook.of(1)
-var _blur: IntroBlur
-var _title: TitleCard
 # the camera: where each channel is, as its follow has it ([CameraFollow]: aim, distance, pitch; yaw and roll slower)
 var _follow := CameraFollow.new([1.0, 1.0, 1.0, ANGLE_SLOW, ANGLE_SLOW])
 var _c_aim := Vector3.ZERO
@@ -285,17 +280,7 @@ class PadCanvas extends Node2D:
 
 func mount(st: SubViewport) -> void:
 	super.mount(st)
-	# the stage as the card table sets it ([constant TableFormat.STAGE]): the lamp's shadow in a slot of its own of a big
-	# atlas, debanded (the stage's own atlas shows a diagonal moire of the lamp's shadow map on the page and desk)
-	_stage_was = {}
-	for key in TableFormat.STAGE:
-		_stage_was[key] = st.get(key)
-		st.set(key, TableFormat.STAGE[key])
 	_light.format = self
-	_placeholder = GhostScene.new()
-	_placeholder.init_with_seed(1, "drift")
-	_placeholder.visible = false
-	add_child(_placeholder)
 	# a page is rendered only when it changes: its finished ink is a viewport of its own, rendered as a line is finished;
 	# the page the pad shows is that under the line being written, rendered as the pen moves; the turning page once a turn
 	# ([method _show_pages])
@@ -315,15 +300,8 @@ func mount(st: SubViewport) -> void:
 	_vp_turn = _page_viewport(["all"])
 	_canvas_turn = _vp_turn.get_child(0) as PadCanvas
 	_build_world()
-	_blur = IntroBlur.new(ShowOpening.INTRO_SHADER)
-	add_child(_blur)
-	_title = TitleCard.new()
-	_title.face = CardTable.font("roman")
-	_title.italic = CardTable.font(CardTable.BOOK_ITALIC)
-	# in the pad's own ink: the card table's light name is cream on cream over the paper; dark, its shade turns light
-	# round it (CardTable.title_shade)
-	_title.ink = look["ink"]
-	add_child(_title)
+	# the name in the pad's own ink: the card table's light name is cream on cream over the paper; dark, its shade turns light round it
+	_tint_title()
 	_dress()
 
 
@@ -345,45 +323,30 @@ func _page_viewport(parts: Array) -> SubViewport:
 
 # --- what is round the desk ---------------------------------------------------------------------------------------------
 
-## The regions what drifts in the air keeps to ([method Surroundings.effects_of]), in the desk's space over its top: round the pad,
-## past the desk out of focus, and the room.
-const AIR_NEAR := AABB(Vector3(-0.42, 0.0, -0.34), Vector3(0.84, 0.32, 0.62))
-const AIR_FAR := AABB(Vector3(-1.6, -0.6, -2.6), Vector3(3.2, 1.8, 2.0))
-const AIR_ROOM := AABB(Vector3(-1.2, 0.0, -1.2), Vector3(2.4, 1.2, 1.6))
-## Where a desk with no window's light takes its shafts from (degrees round, and up: [method Surroundings.toward]): high on the
-## writer's left, as its lamp is.
-const RAYS_FROM := Vector2(250.0, 55.0)
-## How far from the lens the haze is worked out (m): the desk's own reach, so its grid is fine enough at a desk. How far a shaft
-## falls to the desk (m), from a window above it, and what it lands on: the pad.
-const FOG_LENGTH := 4.0
-const RAYS_REACH := 1.6
-const RAYS_ONTO := AABB(Vector3(-0.32, 0.0, -0.26), Vector3(0.64, 0.0, 0.5))
+## Where a desk with no window's light takes its shafts from is its EnvironmentPart's `rays_from` (data/formats/): high on the writer's
+## left, as its lamp is.
+
+## The rig its EnvironmentPart dresses with (null before the desk's world stands, or for a desk built with no definition).
+func _env_rig() -> EnvironmentRig:
+	var p := part(EnvironmentPart) as EnvironmentPart
+	return p.rig() if p != null else null
 
 
-## The Environment's part ([EnvironmentRig]) for a desk whose world is [param root] seen through [param env] by a lens
-## [param fov] degrees tall: its air over the desk's top, its shafts landing on [param onto] (a box in the desk's space, over its
-## top), its own lights tuned by [param tune_own].
-static func rig_of(env: Environment, root: Node3D, fov: float, onto: AABB, tune_own: Callable) -> EnvironmentRig:
-	var rig := EnvironmentRig.new(env, root)
-	var y := Vector3(0.0, LegalPad.DESK_Y, 0.0)
-	rig.regions = {"near": AABB(AIR_NEAR.position + y, AIR_NEAR.size), "far": AABB(AIR_FAR.position + y, AIR_FAR.size),
-		"room": AABB(AIR_ROOM.position + y, AIR_ROOM.size)}
-	rig.onto = [AABB(onto.position + y, onto.size)]
-	rig.reach = RAYS_REACH
-	rig.fog_length = FOG_LENGTH
-	rig.fov = fov
-	rig.tune_own = tune_own
-	return rig
+## What the desk's look hands its EnvironmentPart ([method EnvironmentPart._inputs]): the desk's top the air and the shafts are over, its
+## mood's light, the way through its window to the light, the wide framing its air is laid out for and its lens - none of the look's
+## before it has one.
+func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
+	var out := {"offset": Vector3(0.0, LegalPad.DESK_Y, 0.0), "ready": not look.is_empty(), "fov": VFOV}
+	if not look.is_empty():
+		out["own_preset"] = String(look.get("mood", "lamplight"))
+		out["sun"] = (look.get("light", {}) as Dictionary).get("sun")
+		out["camera"] = _wide_camera()
+	return out
 
 
-## The rig told what a desk of look [param look] has of its own (its mood's light, the way through its window to the light) and
-## where the air is laid out for ([param camera], [param air_seed]), then given [param env].
-static func dress_rig(rig: EnvironmentRig, look: Dictionary, camera: Transform3D, air_seed: int, env: Dictionary) -> void:
-	rig.own_preset = String(look.get("mood", "lamplight"))
-	rig.toward = EnvironmentRig.toward_window((look.get("light", {}) as Dictionary).get("sun"), RAYS_FROM)
-	rig.camera = camera
-	rig.air_seed = air_seed
-	rig.apply(env)
+## The desk's own lights as the environment tunes them ([member EnvironmentRig.tune_own]): the lamp and each kind of candle.
+func environment_tune() -> void:
+	_shine_lamp()
 
 
 ## The document's environment ([param env], made safe): the desk lit and dressed again as it says where it changed. Its light preset
@@ -416,35 +379,18 @@ static func shine_lamp(lamp: SpotLight3D, candles: DeskLight, look: Dictionary, 
 ## it, never over wherever the camera happens to be (on first dressing it is placed nowhere yet, and every mote would be put in the
 ## middle of its region).
 func _dress_environment() -> void:
-	if _env_rig == null or look.is_empty():
-		return
-	dress_rig(_env_rig, look, _wide_camera(), hash([_seed, "desk air"]), environment)
+	var p := part(EnvironmentPart) as EnvironmentPart
+	if p != null:
+		p.dress(environment)
 
 
+## The desk's world is its definition's [WorldPart] (data/formats/): the root, the environment and the eye; its lamp and fill stand in it
+## here.
 func _build_world() -> void:
-	_root3 = Node3D.new()
-	add_child(_root3)
-	_env = Environment.new()
-	_env.background_mode = Environment.BG_COLOR
-	_env.background_color = Color(0.02, 0.018, 0.016)
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = AMBIENT
-	_env.ambient_light_energy = AMBIENT_ENERGY
-	# The tonemapper, as the Look has it ([Tonemaps]): Filmic unless a note picks another, at the exposure tuned under Filmic
-	Tonemaps.dress(_env, 1.0)
-	_env.adjustment_enabled = true
-	# Bounce light, as the Graphics panel has it (off unless chosen: it changes the look)
-	Graphics.dress(_env)
-	_cam = Camera3D.new()
-	_cam.fov = VFOV
-	_cam.near = 0.05
-	_cam.far = 40.0
-	_cam.environment = _env
-	_attrs = CameraAttributesPractical.new()
-	_attrs.dof_blur_far_enabled = false
-	_cam.attributes = _attrs
-	_root3.add_child(_cam)
-	_env_rig = rig_of(_env, _root3, _cam.fov, RAYS_ONTO, _shine_lamp)
+	_root3 = world_root
+	_env = world_env
+	_cam = world_camera
+	_attrs = _cam.attributes as CameraAttributesPractical
 	# the lamp, up and to the left of the pad, so the pen's shadow falls across the page to the right; where exactly, how
 	# warm and how bright are the desk's look's
 	_lamp = SpotLight3D.new()
@@ -508,7 +454,7 @@ func _dress() -> void:
 	var pen: Dictionary = look["pen"]
 	_lacquer.albedo_color = pen["body"]
 	_trim.albedo_color = pen["trim"]
-	_title.ink = look["ink"]
+	_tint_title()
 	for c in [_canvas, _wet, _canvas_turn]:
 		(c as PadCanvas).forget()
 
@@ -528,44 +474,37 @@ func _cyl(top: float, bottom: float, height: float, y: float, mat: Material) -> 
 func begin_session() -> void:
 	_seed = feed.session_seed()
 	_snap = true
+	super.begin_session()
 
 
 func release() -> void:
+	super.release()
 	_subs = null
 	_doc_key = ""
 
 
 # --- the Format contract --------------------------------------------------------------------
 
-func owns_cast() -> bool:
-	return true
 
 
-func take_over(_outgoing: GhostScene) -> GhostScene:
-	return _placeholder
 
 
-func owns_bookend() -> bool:
-	return true
 
 
 ## The words stay the overlay's to show: the pad shows what is written, not what is said.
 func bind_captions(subs) -> bool:
 	_subs = subs
 	_doc_key = ""
+	super.bind_captions(subs)
 	return false
 
 
-func on_stage_resized(_size: Vector2) -> void:
-	if _blur != null:
-		_blur.queue_redraw()
-	if _title != null:
-		_title.queue_redraw()
 
 
 func advance(_features, delta: float, _bookend: float) -> void:
 	var t := maxf(feed.show_time(), 0.0)
 	_ensure_doc()
+	super.advance(_features, delta, _bookend)
 	_now = _subs.now() if _subs != null and is_instance_valid(_subs) else t
 	if absf(_now - _last_now) > 1.0:
 		_snap = true
@@ -576,30 +515,14 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	_last_now = _now
 	if _subs != null and is_instance_valid(_subs) and not _actions.is_empty():
 		take_words(_subs.words)
-	# Up from black as the session starts, down to it after the last word - the desk owns its
-	# bookend, as the card table does; an outro mark's fade still is the feed's
-	_env.adjustment_brightness = clampf(clampf(t / 1.2, 0.0, 1.0)
-		* _end_fade() * feed.live_fade, 0.0, 1.0)
-	var opening := _opening()
-	var style := ShowOpening.style_of(feed.opening, _midway)
-	ShowOpening.lens(ShowOpening.pull(style, _now, opening, _built_n > 0), _blur, _attrs)
-	_title.alpha = ShowOpening.title_alpha(style, _now, opening, _built_n > 0)
-	_title.fisheye = feed.fisheye()
-	_title.queue_redraw()
 	_show_pages()
 	_place_pen()
 	_tick_camera(delta)
 	_light.tick(_now)
-	_env_rig.tick(_now)
 
 
 func _exit_tree() -> void:
 	_light.release()
-	if _env_rig != null:
-		_env_rig.release()
-	if stage != null and is_instance_valid(stage) and not _stage_was.is_empty():
-		for key in _stage_was:
-			stage.set(key, _stage_was[key])
 
 
 ## The close: 1 until the lesson is over, then down to black over the outro ([method ShowOpening.end_fade]).
@@ -630,6 +553,22 @@ func take_words(words: Array) -> void:
 
 ## The lesson opens a settle before its first word, which the pen's first dictation is ([method Openings.settle]: the
 ## desk seen sharp, the name gone, before the teacher speaks): INF until it is heard.
+## The opening part's answers ([OpeningPart]): where the settle before the lesson begins, and the words as the desk follows them.
+func opening_at() -> float:
+	return _opening()
+
+
+func followed() -> Dictionary:
+	return {"follower": _follower, "spoken_n": _spoken_n, "midway": _midway, "heard_n": maxi(_built_n, 0)}
+
+
+## The name in the pad's own ink ([member look], [OpeningPart]).
+func _tint_title() -> void:
+	var op := part(OpeningPart) as OpeningPart
+	if op != null and op.title() != null and look.has("ink"):
+		op.title().ink = look["ink"]
+
+
 func _opening() -> float:
 	var t := _word_t0(0)
 	return t - Openings.settle(t) if t < INF else INF
@@ -643,8 +582,6 @@ func _ensure_doc() -> void:
 	if not _doc_key.is_empty() and not doc_changed(_subs):
 		return
 	var d: Dictionary = _subs.document
-	_title.channel = String(d.get("title", ""))
-	_title.byline = String(d.get("byline", ""))
 	var src := String(d.get("source", ""))
 	var desk: Dictionary = d.get("desk", {}) if d.get("desk") is Dictionary else {}
 	var start: PackedStringArray = d.get("start_words", PackedStringArray()) \

@@ -109,7 +109,7 @@ const REGISTRY := {
 		"marks": [], "block": "voice_training", "card": "voice_training",
 		"script": "res://src/likeness/voice_training_card.gd"},
 	# What the note is shown in, one card: a format picked on it - the seeded show, full frame, a comic, a novel, a
-	# notebook, a tablet, a letter, a dispatch desk ([constant Format.REGISTRY]) - with the rows the format uses
+	# notebook, a tablet, a letter, a dispatch desk ([member Format.REGISTRY]) - with the rows the format uses
 	# ([FormatCard]).
 	"format": {"label": "Format", "family": &"format",
 		"blurb": "What the note is shown in - Auto (the seeded show), full frame, a comic, a novel, a notebook, a tablet, a letter or a dispatch desk; a table show at its table or a desk - and that format's settings.",

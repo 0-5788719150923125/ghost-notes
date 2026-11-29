@@ -452,6 +452,7 @@ func _leaf(side: float) -> MeshInstance3D:
 
 
 func begin_session() -> void:
+	super.begin_session()
 	_seed = feed.session_seed()
 	_seed_hue = float(hash([_seed, "hue"]) & 0xFFFF) / 65535.0
 	var r := RandomNumberGenerator.new()
@@ -474,6 +475,7 @@ func begin_session() -> void:
 
 
 func release() -> void:
+	super.release()
 	_subs = null
 	_reset_reading()
 
@@ -508,6 +510,7 @@ func owns_bookend() -> bool:
 
 ## The page prints the words, so the karaoke overlay must not print them again.
 func bind_captions(subs) -> bool:
+	super.bind_captions(subs)
 	_subs = subs
 	_source = ""
 	_fallback_n = -1
@@ -517,6 +520,7 @@ func bind_captions(subs) -> bool:
 
 
 func advance(_features, delta: float, bookend: float) -> void:
+	super.advance(_features, delta, bookend)
 	# The book fades in on its own, quickly: the Director's fade-in lasts the whole intro hold. The
 	# Director's value still brings the ending down.
 	var t := maxf(feed.show_time(), 0.0)

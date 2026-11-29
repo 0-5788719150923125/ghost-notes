@@ -2,7 +2,7 @@ extends RefCounted
 class_name Openings
 
 ## Openings - what the picture does while the intro holds, for a format that draws an opening of its own (its
-## [constant Format.REGISTRY] row `uses` "opening": the card table's, the desk's, the letter's; [ShowOpening] says
+## [member Format.REGISTRY] row `uses` "opening": the card table's, the desk's, the letter's; [ShowOpening] says
 ## how each is drawn). A choice, not a given: the Intro & outro card picks it ([BookendsCard]), the Director keeps it
 ## beside the holds ([member ShowFeed.opening]), and a note that names none opens on the picture itself, sharp
 ## ([constant DEFAULT]).
@@ -79,3 +79,13 @@ static func of_take(take: String, fallback: Dictionary) -> Dictionary:
 	if b is Dictionary and (b as Dictionary).has("in"):
 		out["intro"] = float((b as Dictionary)["in"])
 	return out
+
+
+## The outro from show time [param from], when the last thing is said or heard: 1 until a beat after it, then down to black exactly
+## as [param outro] runs out. INF holds it at 1 (the end not known yet).
+static func fade_out(t: float, from: float, outro: float) -> float:
+	if from == INF:
+		return 1.0
+	var o := maxf(outro, 0.0)
+	var beat := minf(0.8, o * 0.15)
+	return 1.0 - smoothstep(0.0, 1.0, (t - (from + beat)) / maxf(o - beat, 0.05))

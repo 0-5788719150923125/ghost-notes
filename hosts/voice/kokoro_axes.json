@@ -1,5 +1,5 @@
 {
-"about": "Kokoro v1.0's style: breath and push directions and the English readers' spread, measured by hosts/voice_train/kokoro_axes.py. A move is in sigmas: the takes' spread along the axis.",
+"about": "Kokoro v1.0's style: breath and push directions and the English readers' spread, measured by hosts/voice/train/kokoro_axes.py. A move is in sigmas: the takes' spread along the axis.",
 "breath": {
 "axis": [
 0.0686505,

@@ -18,7 +18,7 @@ class_name CameraFollow
 ## and which channel is the point it looks at, and steps it each frame with where every channel is going and where the
 ## eye is now. A channel is a float or a Vector3; the point looked at is a Vector3.
 
-## What can be set (the Camera card's rows, [CameraCard]); a format's row in [constant Format.REGISTRY] (`follow`) says its
+## What can be set (the Camera card's rows, [CameraCard]); a format's row in [member Format.REGISTRY] (`follow`) says its
 ## own, and where it says none these defaults stand.
 const FIELDS := {
 	"ease_in": {"label": "Ease in (s)", "type": "float", "min": 0.0, "max": 20.0, "step": 0.05, "default": 0.0,

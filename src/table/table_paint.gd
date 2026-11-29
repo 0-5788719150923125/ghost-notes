@@ -912,7 +912,7 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 		out["mm"] = float(tr["size"])
 	# ...and how it is held, its own surface clear of what it works on
 	var c := box.get_center()
-	var tm: TriangleMesh = TableWork._ray_mesh(faces) if not faces.is_empty() else null
+	var tm: TriangleMesh = Work._ray_mesh(faces) if not faces.is_empty() else null
 	out["x0"] = work._rest.get(ch, work._world_of(node))
 	# ...and a flat brush's broad way, its node's space ([method _node_at] turns it to its stroke)
 	if not tufts.is_empty() and String(((tufts[0] as Dictionary)["tuft"] as Dictionary)["kind"]) in ["flat", "fan"] and ((tufts[0] as Dictionary)["tuft"] as Dictionary).has("across"):
@@ -924,7 +924,7 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 	# the clearance reads it clear. And its rims as its mesh has them, a point every POINTS_RIM: rays across its box graze a ferrule's
 	# lip, its lowest edge laid low, and a flat brush's on a nose's ridge
 	if String(out["kind"]) == "brush" and not stiff_faces.is_empty() and not hair_faces.is_empty():
-		var stiff := _surface_points(TableWork._ray_mesh(stiff_faces), stiff_box)
+		var stiff := _surface_points(Work._ray_mesh(stiff_faces), stiff_box)
 		var seen := {}
 		for v in stiff_faces:
 			var cell := Vector3i((v / POINTS_RIM).round())
@@ -935,7 +935,7 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 		# ...and, for a pose as it is drawn ([method _kept_out]), its handle and ferrule found every KEEP_EVERY over each of their faces:
 		# between points 5 mm apart a ferrule's lip laid on a nose's ridge stands in it
 		out["stiff_dense"] = _dense_points(stiff_faces, KEEP_EVERY)
-		stiff.append_array(_surface_points(TableWork._ray_mesh(hair_faces), hair_box))
+		stiff.append_array(_surface_points(Work._ray_mesh(hair_faces), hair_box))
 		out["points"] = stiff
 	else:
 		out["points"] = _surface_points(tm, box)
@@ -952,7 +952,7 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 	# A sponge's corner: the point of its surface toward a corner of its box, held through its middle
 	if kind == "sponge":
 		var corner := box.position
-		var hit := TableWork._ray(tm, corner + (corner - c).normalized() * 0.01, (c - corner).normalized()) if tm != null else {}
+		var hit := Work._ray(tm, corner + (corner - c).normalized() * 0.01, (c - corner).normalized()) if tm != null else {}
 		(out["contacts"] as Dictionary)["corner"] = {"tip": hit["position"] if not hit.is_empty() else corner, "grip": c, "give": GIVE, "bend": 0.001}
 		# ...and its face tipped onto that corner a little ([constant TILTS]): the corner down, held along a way between the face's and the
 		# corner's, as far from the corner as its middle is
@@ -978,7 +978,7 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 	# the point of its edge toward a corner of its box, held through its middle, as a sponge's corner is ([method _held_keys])
 	if bool(out.get("flat", false)):
 		var corner_p := box.position
-		var hit_p := TableWork._ray(tm, corner_p + (corner_p - c).normalized() * 0.01, (c - corner_p).normalized()) if tm != null else {}
+		var hit_p := Work._ray(tm, corner_p + (corner_p - c).normalized() * 0.01, (c - corner_p).normalized()) if tm != null else {}
 		(out["contacts"] as Dictionary)["corner"] = {"tip": hit_p["position"] if not hit_p.is_empty() else corner_p, "grip": c, "give": PAD_GIVE, "bend": 0.001,
 			"reach": maxf(((hit_p["position"] if not hit_p.is_empty() else corner_p) as Vector3 - c).length(), 0.002)}
 	# ...and its surface found finely, for what of it touches the face ([method _touched]): a sponge's, a pad's
@@ -1041,7 +1041,7 @@ static func _surface_points(tm: TriangleMesh, box: AABB, every := POINTS_EVERY, 
 					q[ax] = b.position[ax] if side == 0 else b.end[ax]
 					q[u] = lerpf(lo[u], hi[u], float(i) / float(nu - 1))
 					q[v] = lerpf(lo[v], hi[v], float(j) / float(nv - 1))
-					var hit := TableWork._ray(tm, q, into)
+					var hit := Work._ray(tm, q, into)
 					if not hit.is_empty():
 						out.append(hit["position"])
 						# (...and, asked for, which way it faces there - out, against the ray that found it)
@@ -2525,14 +2525,14 @@ func _surface_of(sd: Dictionary) -> Dictionary:
 	var front := (xf.basis * Vector3.BACK).normalized()
 	if faces.is_empty():
 		return {"nx": nx, "ny": ny, "pos": pos, "nrm": nrm, "hit": hit, "front": front}
-	var tm := TableWork._ray_mesh(faces)
+	var tm := Work._ray_mesh(faces)
 	for j in ny:
 		_breathe()
 		for i in nx:
 			var x := box.position.x + minf(float(i) * SURFACE_STEP * 0.001, box.size.x)
 			var y := box.end.y - minf(float(j) * SURFACE_STEP * 0.001, box.size.y)
 			var from := xf * Vector3(x, y, box.end.z + 0.02)
-			var got := TableWork._ray(tm, from, -front)
+			var got := Work._ray(tm, from, -front)
 			var k := j * nx + i
 			if got.is_empty():
 				# none here: the plane the front stands in, facing out
@@ -2635,7 +2635,7 @@ func at_mm(si: int, xy: Vector2) -> Array:
 		var box: AABB = sd["box"]
 		var front: Vector3 = sf["front"]
 		var from: Vector3 = (sd["xform"] as Transform3D) * Vector3(box.position.x + xy.x * 0.001, box.end.y - xy.y * 0.001, box.end.z + 0.02)
-		var got := TableWork._ray(sf["mesh"], from, -front)
+		var got := Work._ray(sf["mesh"], from, -front)
 		if not got.is_empty():
 			p = got["position"]
 			if not (H[k] == 1 and H[k + 1] == 1 and H[k + nx] == 1 and H[k + nx + 1] == 1):
@@ -3784,13 +3784,13 @@ func _obstacles(sd: Dictionary) -> Dictionary:
 		var top := -INF
 		for v in faces:
 			top = maxf(top, v.z)
-		var tm := TableWork._ray_mesh(faces)
+		var tm := Work._ray_mesh(faces)
 		ray_mesh = tm
 		ray_from = top + 0.01
 		for j in n.y:
 			_breathe()
 			for i in n.x:
-				var hit := TableWork._ray(tm, Vector3(at.x + float(i) * CLEAR_CELL, at.y + float(j) * CLEAR_CELL, top + 0.01), Vector3(0.0, 0.0, -1.0))
+				var hit := Work._ray(tm, Vector3(at.x + float(i) * CLEAR_CELL, at.y + float(j) * CLEAR_CELL, top + 0.01), Vector3(0.0, 0.0, -1.0))
 				if not hit.is_empty():
 					z[j * n.x + i] = (hit["position"] as Vector3).z
 	# ...and the highest of it over each block of cells and the cells beside it, for what stands well over it
@@ -3912,7 +3912,7 @@ func _sunk_exact(sd: Dictionary, g: Dictionary, tool: Dictionary, contact: Strin
 		var k := mini(int(fy), n.y - 2) * n.x + mini(int(fx), n.x - 2)
 		if q.z > maxf(maxf(Z[k], Z[k + 1]), maxf(Z[k + n.x], Z[k + n.x + 1])) + EXACT_BAND:
 			continue
-		var hit := TableWork._ray(tm, Vector3(q.x, q.y, from), Vector3(0.0, 0.0, -1.0))
+		var hit := Work._ray(tm, Vector3(q.x, q.y, from), Vector3(0.0, 0.0, -1.0))
 		if hit.is_empty():
 			continue
 		var d := (hit["position"] as Vector3).z - q.z
@@ -5368,11 +5368,11 @@ func _press_field(sd: Dictionary) -> Dictionary:
 		var top := -INF
 		for v in faces:
 			top = maxf(top, v.z)
-		var tm := TableWork._ray_mesh(faces)
+		var tm := Work._ray_mesh(faces)
 		for j in n.y:
 			_breathe()
 			for i in n.x:
-				var hit := TableWork._ray(tm, Vector3(at.x + float(i) * PRESS_CELL, at.y + float(j) * PRESS_CELL, top + 0.01), Vector3(0.0, 0.0, -1.0))
+				var hit := Work._ray(tm, Vector3(at.x + float(i) * PRESS_CELL, at.y + float(j) * PRESS_CELL, top + 0.01), Vector3(0.0, 0.0, -1.0))
 				if not hit.is_empty():
 					z[j * n.x + i] = (hit["position"] as Vector3).z
 	var zs := z.duplicate()

@@ -1,4 +1,4 @@
-extends RefCounted
+extends Work
 class_name TableWork
 
 ## TableWork - work at the table, played: a part of [TableFormat] (next/table_work.md). The set dresser's
@@ -50,40 +50,10 @@ var game_seed := 0
 var ink_doc := {}
 var ink_seed := 0
 
-## A frame poses only what can have changed ([method _settled]): every part after a jump in show time
-## longer than QUIET_JUMP (seconds - a scrub, a seek), and a part from QUIET_EDGE before a move of it to
-## twice that after it, so its last value is drawn.
-const QUIET_JUMP := 0.25
-const QUIET_EDGE := 0.05
 ## How far over what is under it a thing a move leaves may be before `act` says it is left in the air (meters, [method _aloft_said]).
 const ALOFT_GAP := 0.02
-## How long a law that says where a tool is (an aim, a circle) takes to bring it there from where it was,
-## at an act's start (seconds): a hand moves the pestle into the bowl before it grinds.
-const BLEND_IN := 0.8
-## ...lifted on the way as a hand lifts it, over whatever rim it goes into (meters, at the middle of the move) - not at
-## all from nearer than BLEND_NEAR.x, wholly from further than BLEND_NEAR.y (meters).
-const BLEND_LIFT := 0.1
-const BLEND_NEAR := Vector2(0.01, 0.05)
-## ...and lifted a hand's whole BLEND_LIFT however clear its way, turned more than BLEND_TURN.y on the
-## way there - from nothing at BLEND_TURN.x (radians): what turns sweeps where its way does not go.
-const BLEND_TURN := Vector2(0.35, 1.0)
-## How far a point against a vessel's wall may be from its inside, toward its axis, and still be in it (meters, [method _against_inside]).
-const INSIDE_NEAR := 0.008
-## How heavy what is set down is ([method set_down]): the share of a thing's box that is its stuff - a
-## whole thing mostly hollow (a jar, a pot), a part of one mostly solid (a stopper, a pestle).
-const HOLLOW := 0.25
-const SOLID := 0.6
 ## A liquid boils, and is heard to, past this much `boil` ([method boiling]).
 const BOIL_HEARD := 0.02
-## How far above a pressed point its ray starts (meters): above the point, below a vessel's rim - and how many faces of a thing's
-## other parts it looks past for the part a press names ([method _surface_under]).
-const PRESS_FROM := 0.06
-const PRESS_PAST := 8
-## The check of an act ([method check]): where its rehearsal begins (seconds; every picture of the work
-## rehearses from there too, [TablePreview], so what one baked the next takes up - [method
-## TablePhysics.carry]), the moments it is looked at, the most points of a moving thing tried, and how
-## far through the table's top a point may go before it is through it (meters).
-const REHEARSAL := 10.0
 const CHECK_STEPS := 24
 const CHECK_POINTS := 260
 const THROUGH_TOP := 0.002
@@ -98,9 +68,6 @@ const SHADE_SHARE := 0.5
 ## this far behind it (meters) at its nearest and how much further when it is far.
 const HUFFS_UNTIL := 3600.0
 const HUFF_BEHIND := Vector2(0.06, 0.35)
-## A place found through another thing's moves ([method _thing_world]) - a pestle ground round a mortar
-## that is itself carried - is followed this many things deep; past it, a thing is where it stood.
-const PLACE_DEPTH := 3
 ## A moving thing within this much of where it was built (meters, radians) is home, as it was built
 ## ([method check]): what it stands in there is the set dresser's, never the act's.
 const HOME_NEAR := 0.01
@@ -111,34 +78,6 @@ const SLOT_GROW := 0.002
 ## A pinch falls from what holds it: a sprinkle naming a thing the same act moves falls within this much
 ## of it (meters), or [method check] says how far off it falls ([method _sprinkles_said]).
 const PINCH_NEAR := 0.03
-## A thing set down rests this far above what it is set on (meters): on it, never in it.
-const SET_GAP := 0.0005
-## ...and what it stands on is under the points of its surface this near its lowest (meters, [method _foot]).
-const FOOT := 0.003
-## A thing set down on the table is laid as it rests there ([method _lay]): turned about what it touches while its middle of
-## mass is outside what holds it up, at most this far each time (radians), its points within LAY_TOUCH of the surface touching it (meters).
-const LAY_MOST := 1.6
-const LAY_TOUCH := 0.0008
-## ...met by at most this many points of its surface.
-const LAY_POINTS := 320
-## A loose part let go within this much of its own thing's box (meters) is IN it, and rides it ([method _ridden]).
-const RIDE_GROW := 0.01
-## The voice's pace against the plan's estimate is measured once it has said this much of the estimate (seconds)
-## ([method _guessed]); before that, the estimate's own.
-const GUESS_FROM := 10.0
-## A carry or path begun within this long of the last one's end on the same thing goes on from it, one move ([method
-## _chains]) (seconds).
-const CHAIN_GAP := 0.05
-## What a hand lays down rests: before the same thing's next move, LAID_REST seconds - a hand lets go and
-## takes it up again, never one curve through the table. Laid: set `down`, or brought by its last move to
-## where its lowest point is within LAID_NEAR of the table's top ([method _laid_by]). A thing lowered in
-## the air (a jar coming down over a pot, to pour) goes straight on.
-const LAID_REST := 1.2
-const LAID_NEAR := 0.03
-## What posing an entry finds and keeps on it - a carry's room, how far it is set down, its way over what
-## is in it and its rise, a path's, a pour's or a dip's plan, a tool's way in - kept for the next plan
-## where nothing it rests on changed, with where it began and ended ([method _timelines]).
-const FOUND := ["_down", "_clear", "_clear_path", "_room", "_rise", "_pour", "_dip", "_entry"]
 ## Held up between moves ([method _held_up]): how long a hand's unsteadiness takes to come on after a
 ## move and to die away before the next (seconds), and how near anything a thing is touching it (meters).
 const HOLD_IN := 0.6
@@ -146,45 +85,9 @@ const TOUCHING := 0.004
 ## How far into what it is pressed onto a tool may go and still be meeting it, not passing through it ([method check]):
 ## its head on a bowl's sloping wall as it goes round (meters).
 const PRESS_INTO := 0.006
-## The scale the work's meshes are cast on in ([method _ray_mesh]): centimeters.
-const RAY_SCALE := 100.0
-## A carry clears what stands in its way ([method _clearance]): its lowest point this far over the highest
-## thing under it (meters), looked at in this many places through this stretch of the move - where the
-## hand's lift is at least this share of its highest ([method Hands.lift_at]) - from this far up
-## (meters); a carry shorter than CLEAR_FROM (meters) is a nudge, and the most a hand lifts (meters).
-const CLEAR_GAP := 0.02
-const CLEAR_SAMPLES := 12
-const CLEAR_SPAN := Vector2(0.1, 0.8)
-const CLEAR_SHAPE := 0.3
-const CLEAR_FROM_Y := 2.0
-const CLEAR_FROM := 0.05
-const CLEAR_MOST := 0.35
-## ...looked down on in a grid this many points each way over what it covers ([method _probes_of]).
-const CLEAR_GRID := 6
-## What stands this close round a thing (meters) it rises clear of before it goes, or comes down among last ([method _rise_among]).
-const AMONG := 0.015
-## Room for it ([method _room]): a thing a move leaves where another already stands is set the nearest
-## place beside it that is clear - looked for in rings ROOM_STEP apart out to ROOM_MOST (meters), clear
-## when none of its surface (ROOM_POINTS of its points, each solid) is further into another solid than
-## ROOM_DEEP (meters), and set ROOM_SPARE further out than that.
-const ROOM_STEP := 0.01
-const ROOM_MOST := 0.2
-const ROOM_POINTS := 60
-const ROOM_DEEP := 0.002
-## ...and set this much further out than the first place clear (meters).
-const ROOM_SPARE := 0.005
-## A drink ([method _drink_at]): the share of its stretch each way, how far from the lens it is held along
-## the lens's axis (meters), how far clear of the frame's foot all of it then is (meters), how far it is
-## tipped toward the lens (degrees: under a full cup's brink), how high it rises at the least on its way
-## (meters), and the least its stretch takes (seconds).
-const DRINK_UP := 0.36
-const DRINK_FAR := 0.18
-const DRINK_CLEAR := 0.02
-const DRINK_TIP := 9.0
-const DRINK_LIFT := 0.07
+## A pour's body keeps this far clear of the mouth's rim (meters, [method _pour_clear], [method _dip_plan]).
+const POUR_GAP := 0.005
 const DRINK_LEAST := 6.0
-## ...how far over what is built it passes, whatever it is (meters).
-const DRINK_OVER := 0.04
 ## What rises from what is at the lens is not seen (a cup at the mouth: its steam would cross the whole picture): from how near it fades, and to how near it is gone (meters).
 const PLUME_LENS := Vector2(0.55, 0.3)
 ## ...and cooler steam rises slower, lives less and is smaller, at the least by these shares of its own ([method _tick_plume]).
@@ -211,8 +114,6 @@ const POUR_HEAD := 0.004
 ## under, drawing it up (the rest levels it); how high over the rim it is brought and drawn up to, and
 ## how near the floor it is lowered (meters); and the tips tried for going in, up to the most (degrees).
 const DIP_PHASES := Vector4(0.25, 0.45, 0.55, 0.88)
-## ...and of a pour's or a dip's way there, the share it is lifted before it turns.
-const BRING_TURN_FROM := 0.2
 const DIP_ABOVE := 0.02
 const DIP_FLOOR := 0.012
 const DIP_TIPS := 12
@@ -232,88 +133,29 @@ const POUR_WET := Vector2(0.3, 0.9)
 const POUR_HIGHER := 0.015
 const POUR_LIFT := 0.03
 const POUR_HANDLE := 0.02
-const POUR_GAP := 0.005
 
-var things: Array = []        # [{name, node, rest, works: [i], lit, box (the thing's own), mesh (world, lazily)}]
-var works: Array = []         # [{thing, name, node, w (Props._worker's work), kind, mats, color, glow}]
-## A part with copies is one part to the puppeteer (a stack of slips, a bed of coals): by its name alone
-## every copy is worked - a state on each, a move as one body - and by "name K" its K-th copy alone, in
-## the order they were built ([method _part_of]).
-var groups: Array = []        # [{thing, name, members: [work index], middle (the copies', in the first's space)}]
-var _group_of := {}           # work index -> its group, for a copy
-var acts: Array = []          # the episode's acts, made safe (Motions.sanitize_acts)
-var notes := PackedStringArray()
-var runs: Array = []          # when each act runs: [{i, t0, t1}]
-var _chan := {}               # channel -> [{t0, t1, track, from, end, i}] in order of t0
-var _rest := {}               # channel -> its value before anything acts on it
-var _runs_of := {}            # channel -> the laws its part follows all the time
 var _plumes: Array = []
 var _writing := {}            # work -> what is written on it ([method _order_writing]): one write's words, or a page of them, and once drawn their skin
 var _drunk := {}              # a liquid's work -> how full the drinks so far leave it ([method _drunk_from])
 var _aloft_of := {}           # a channel and where a move left it -> whether it touches nothing there ([method _held_up])
-var _parent_work := {}        # work index -> the work it is a part of, or -1 ([method _within])
 ## What posing found in the last plan ([method _timelines]): an entry's name ([method _found_key]) ->
 ## [its run's t0, t1, what it found ([constant FOUND])] - and the runs it was found under.
 var _sheet_bends := {}        # a sheet that bends -> its meshes' [SheetBend]s, made as it is first drawn
-var _laid_of: Array = []      # act -> the channels it leaves laid down ([method _laid_by]), found once for the acts
-var _found_before := {}
-var _still_of := {}           # "t3"/"w12" -> whether it is where it was built at every moment ([method _still])
-var _middle_of := {}          # a channel ("w7:pose") -> its thing's or part's middle of mass as built, the table's space ([method _lay])
-var _runs_before: Array = []
-var _solids_ref: Array = []   # the physics' solids, their fields ([method _foot]) - the twin's the bake's own, this work's copies of them
-var _liquids_ref: Array = []  # ...and its vessels, each `{solid, vessel, full_v}` ([method _pour_plan])
-## What the physics moves, not the acts ([TablePhysics]): each hinge that hangs free and swings by its
-## weight and what lies on it - a balance's beam - and each part hung from one, kept level (`{from: the
-## hinge, at: where it hangs, axis}`, its node's own space)...
-var swings := {}
-var hung := {}
-## ...and, on the bake's own twin, where it has them as it bakes: each swinging hinge's angle (degrees),
-## each part it moves as a rigid body ([RigidParts]) and each whole thing - the work itself asks the
-## bake's frames ([method TablePhysics.swing_of], [method TablePhysics.thing_pose_of]).
-var swung := {}
-var posed := {}
-var posed_things := {}
 var _first_drawn := {}        # each part's node as first drawn ([method drawn_report])
-## While an act is checked ([method check]), a part the work picks up is where the acts put it, never
-## where the physics stopped it: what the puppeteer is told passes through something is what its acts
-## would put through it.
-var _planned := false
 var _steady := false          # while that is found: nothing drifts
 var _air = null               # the acts' cue bursts (Effects.Air), or null
 var _cues: Array = []         # [{act, at, every, where, name}]
 var _paint_bursts: Array = [] # what the painting throws: "dust" (a powder's puffs), "mist" (a spray's) - [TablePaint]
-var _timed: Array = []        # every material on the table that follows show time: a liquid's surface, copies glowing apart
 var _huffs: Array = []        # the creatures' huffs, heard and seen ([method Soundscape.seen_calls])
 var _sound := {}              # the table's sound, its creatures' huffs seen ([method _build_cues])
-var _moved := {}              # pose, angle or offset channel -> true: a thing or part some act of the episode moves ([method build]) -
-                              # never what the schedule has placed so far, which a live reading's words grow
-var _soft_table := {}         # ...of them, the table's own: what changes from its start, a liquid, what is loose ([method build])
-var _quiet_spans := {}        # work -> the stretches it may change in, this plan, or null: any time ([method _settled])
 var _drawn_of := {}           # work -> [what the physics had it as, its fill, whether whole] when it was last drawn
-var _full := true             # the next frame poses every part ([method tick])
-var _pose_order := PackedInt32Array()   # every work, each after the part it hangs from ([method _order_of_posing])
-var _last_t := -INF
-var _last_planned := false
-var _last_outrun := false
-var _soft := {}               # work index -> true: a part that changes (fills, grows, comes and goes) or is a liquid -
-                              # what a tool goes into, never a surface it is pressed onto or kept out of
 var _root: Node3D
-var _begun := {}              # act name -> [t0, t1]: begun, and never moved again
-var _last_now := -INF         # when the plan in force was made ([method schedule])
-## How far into the reading the show began (seconds; [member TablePlan.since]): a part that runs all the time keeps the
-## reading's time - a clock scrubbed to the middle shows the middle's.
-var since := 0.0
-var _plan_key := ""
 var _spot := Vector3.INF      # the work's spot, once found ([method work_spot])
-var _depth := 0               # how deep a place is being found through another thing's moves ([method _thing_world])
 ## The table's materials, made safe ([method Props.sanitize]): what each part is made of, as the physics reads it.
 var materials := {}
 ## What is in things ([TablePhysics], next/table_physics.md): the liquids, the grains and the loose things,
 ## and the solids they meet - baked over show time from the schedule this keeps.
 var physics: TablePhysics = null
-## A probe's: whether each frame's cost is kept by section ([method _spent]), and what it came to.
-var profiling := false
-var profile := {}
 
 ## What the bake's twin of this work ([TablePhysics]) works from, declared once: this work's node-free data, each field by
 ## when it is handed - "made" as the twin is made (what the table is); "bound" then and again at every [method rebind] (what
@@ -325,6 +167,11 @@ var profile := {}
 ## them, [method adopt_plan] takes them up and forgets what was worked out from the plan before.
 const PLAN_FIELDS := {
 	"format": ["made", "shared"],
+	"set_root": ["made", "shared"],
+	"set_origin": ["made", "copied"],
+	"eye": ["made", "copied"],
+	"eye_fov": ["made", "copied"],
+	"seed": ["made", "copied"],
 	"things": ["made", "shared"],
 	"works": ["made", "shared"],
 	"groups": ["made", "shared"],
@@ -352,264 +199,6 @@ const PLAN_FIELDS := {
 
 # --- building -----------------------------------------------------------------------------------
 
-## A new table: everything the last one worked is let go.
-func clear() -> void:
-	if _root != null and is_instance_valid(_root):
-		_root.queue_free()
-	_root = null
-	if _air != null:
-		_air.release()
-	_air = null
-	if physics != null:
-		physics.clear()
-	physics = null
-	things = []
-	works = []
-	groups = []
-	if assembly != null:
-		assembly.clear()
-	assembly = null
-	assembly_spec = {}
-	if game != null:
-		game.clear()
-	game = null
-	game_spec = {}
-	if paint != null:
-		paint.clear()
-	assembly_notes = PackedStringArray()
-	_group_of = {}
-	acts = []
-	notes = PackedStringArray()
-	runs = []
-	_chan = {}
-	_rest = {}
-	_runs_of = {}
-	_plumes = []
-	_cues = []
-	_timed = []
-	_huffs = []
-	_soft = {}
-	_soft_table = {}
-	_quiet_spans = {}
-	_drawn_of = {}
-	_full = true
-	_moved = {}
-	_begun = {}
-	_last_now = -INF
-	since = 0.0
-	_plan_key = ""
-	_spot = Vector3.INF
-	_depth = 0
-
-
-## Thing [param t], built as [param b] ([method Props.build]) and stood as [param node]: its working
-## parts kept, and its liquids, so they can be worked ([method TableThings.put] hands every thing here)
-## - and its shade on the cloth ([param shades]: the contact shade and the slab that casts its foot's),
-## which goes with it.
-func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> void:
-	var ti := things.size()
-	var first := works.size()
-	var held: Array = []
-	for sh in shades:
-		if sh is Node3D:
-			held.append({"node": sh, "at": (sh as Node3D).position, "xf": (sh as Node3D).transform})
-	var entry := {"name": String(t.get("name", "")), "node": node, "rest": node.transform, "works": [],
-		"lit": not (b.get("wicks", []) as Array).is_empty(), "box": b.get("size", AABB()), "mesh": null,
-		"meshes": b.get("meshes", []), "shades": held}
-	for m in b.get("meshes", []):
-		var mat := (m as MeshInstance3D).material_override as ShaderMaterial if m is MeshInstance3D else null
-		var kd: Variant = mat.get_shader_parameter("kind") if mat != null else null
-		var apart: Variant = mat.get_shader_parameter("apart") if mat != null else null
-		if (kd != null and int(kd) == 13) or (apart != null and float(apart) > 0.0):
-			_timed.append(mat)
-	for wv in b.get("works", []):
-		var wd: Dictionary = wv
-		var w: Dictionary = wd["work"]
-		var node_w: Node3D = wd["node"]
-		var mats: Array = []
-		for mi in node_w.find_children("*", "MeshInstance3D", true, false):
-			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
-			if mat != null:
-				mats.append(mat)
-		var color := Color(0.5, 0.5, 0.5)
-		if not mats.is_empty() and (mats[0] as ShaderMaterial).get_shader_parameter("color") is Color:
-			color = (mats[0] as ShaderMaterial).get_shader_parameter("color")
-		var wi := works.size()
-		works.append({"thing": ti, "name": String(w.get("name", "")), "node": node_w, "w": w,
-			"kind": String((w.get("joint", {}) as Dictionary).get("kind", "")), "mats": mats, "color": color})
-		(entry["works"] as Array).append(wi)
-	var by_name := {}
-	for wi in entry["works"]:
-		var nm := String((works[wi] as Dictionary)["name"]).to_lower()
-		if not nm.is_empty():
-			if not by_name.has(nm):
-				by_name[nm] = []
-			(by_name[nm] as Array).append(wi)
-	for nm in by_name:
-		var members: Array = by_name[nm]
-		if members.size() > 1:
-			for wi in members:
-				_group_of[wi] = groups.size()
-			groups.append({"thing": ti, "name": String((works[members[0]] as Dictionary)["name"]), "members": members, "middle": Vector3.ZERO})
-	things.append(entry)
-	if not (b.get("skins", []) as Array).is_empty():
-		_painter().take(ti, b)
-	if physics == null:
-		physics = TablePhysics.new()
-		physics.work = self
-	physics.take(ti, t, b, node, first)
-
-
-## The acts of this episode ([param raw], `acts.json` as parsed, or null) for a reading of [param beats]
-## beats (a card's each, or a show's with no cards), made safe and found on the table - and everything
-## the table works by itself: what runs, what smokes, the liquids' surfaces, and a puff of smoke past the
-## far edge wherever the place's creatures ([param sound]'s, [Soundscape]) are heard to huff. Called once
-## every thing stands.
-func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
-	_root = Node3D.new()
-	_root.name = "Work"
-	format._root3.add_child(_root)
-	_sound = sound
-	# Every free part and loose thing out of what it was built in, before anything is measured from where it stands ([method
-	# TablePhysics.lay_loose])
-	if physics != null:
-		physics.lay_loose()
-	# What is built here, stood over the things as they stand ([TableAssembly]): before the acts are taken, which it answers for
-	if not assembly_spec.is_empty():
-		var noted := notes.size()
-		assembly = TableAssembly.new(self, assembly_spec)
-		assembly.stand()
-		assembly_notes = notes.slice(noted)
-	if not game_spec.is_empty():
-		game = TableGame.new(self, game_spec, game_dir, game_seed)
-		game.stand()
-	if paint != null:
-		paint.set_designs(skin_doc)
-	_take_acts(raw, beats)
-	if assembly != null:
-		assembly.perform(acts)
-	# What each part is before anything acts on it, and what it follows all the time
-	for wi in works.size():
-		var wk: Dictionary = works[wi]
-		var w: Dictionary = wk["w"]
-		var start: Dictionary = w.get("start", {})
-		_rest["w%d:fill" % wi] = float(start.get("fill", 1.0))
-		_rest["w%d:grow" % wi] = float(start.get("grow", 1.0))
-		_rest["w%d:shown" % wi] = float(start.get("shown", 1.0))
-		_rest["w%d:glow" % wi] = float(start.get("glow", 0.0))
-		_rest["w%d:emit" % wi] = float(start.get("emit", 1.0))
-		_rest["w%d:boil" % wi] = float(start.get("boil", 0.0))
-		_rest["w%d:written" % wi] = 0.0
-		_rest["w%d:angle" % wi] = 0.0
-		_rest["w%d:offset" % wi] = 0.0
-		_rest["w%d:tint" % wi] = Color.html(String(start["tint"])) if start.has("tint") else wk["color"]
-		for law in w.get("runs", []):
-			var ch := _run_channel(wi, law as Dictionary)
-			if ch.is_empty():
-				continue
-			if not _runs_of.has(ch):
-				_runs_of[ch] = []
-			(_runs_of[ch] as Array).append(law)
-		if w.get("emits") is Dictionary:
-			_plumes.append(_plume(wi, w["emits"]))
-	_fit_acts()
-	# Each thing's body, what a loose part of it is in when it is in it: the thing without its loose parts
-	# - a mortar's bowl, not the corner its pestle lies in
-	for ti in things.size():
-		(things[ti] as Dictionary)["body"] = _body_of(ti)
-	# What a tool goes into: a part that changes from its start, or a liquid, or what is loose - the table's own, kept apart from
-	# what the acts add ([method _fit_acts]), so the acts can be bound again ([method rebind])
-	_soft_table = {}
-	for wi in works.size():
-		var start: Dictionary = ((works[wi] as Dictionary)["w"] as Dictionary).get("start", {})
-		# ...and what is loose: a tool pushes it about, never passes through it ([TablePhysics])
-		if start.has("fill") or start.has("grow") or start.has("shown") or bool(((works[wi] as Dictionary)["w"] as Dictionary).get("loose", false)):
-			_soft_table[wi] = true
-		for m in (works[wi] as Dictionary)["mats"]:
-			var kd: Variant = (m as ShaderMaterial).get_shader_parameter("kind")
-			if kd != null and int(kd) == 13:
-				_soft_table[wi] = true
-	for wi in _soft_table:
-		_soft[wi] = true
-	# What is painted, and by which acts: each element's program and pictures, and each act that paints its length at a hand's pace
-	if paint != null:
-		paint.prepare()
-	for ti in things.size():
-		_rest["t%d:pose" % ti] = _world_rest_thing(ti)
-	for wi in works.size():
-		_rest["w%d:pose" % wi] = _world_of((works[wi] as Dictionary)["node"])
-	# A part's copies moved as one, from where the first stands, about the middle of them all
-	for gi in groups.size():
-		var g: Dictionary = groups[gi]
-		var x0 := _world_of((works[int((g["members"] as Array)[0])] as Dictionary)["node"])
-		_rest["g%d:pose" % gi] = x0
-		var box := AABB()
-		for k in (g["members"] as Array).size():
-			var wk: Dictionary = works[int((g["members"] as Array)[k])]
-			var b: AABB = (x0.affine_inverse() * _world_of(wk["node"])) * ((wk["w"] as Dictionary).get("box", AABB()) as AABB)
-			box = b if k == 0 else box.merge(b)
-		g["middle"] = box.get_center()
-	_build_cues()
-	_plan_key = ""
-	plan_cues()
-	# Ready for the physics' own thread ([TablePhysics]): each thing's place as it stood, its surface, the
-	# work's spot, which part is in which - nothing the bake reads may need a node
-	for ti in things.size():
-		(things[ti] as Dictionary)["rest_world"] = _world_rest_thing(ti)
-	var of_node := {}
-	for wi in works.size():
-		of_node[(works[wi] as Dictionary)["node"]] = wi
-	for wi in works.size():
-		var n: Node = ((works[wi] as Dictionary)["node"] as Node).get_parent()
-		while n != null and not of_node.has(n):
-			n = n.get_parent()
-		_parent_work[wi] = int(of_node[n]) if n != null else -1
-	for ti in things.size():
-		_mesh_of(ti)
-	for wi in works.size():
-		_part_mesh_of(wi)
-	work_spot()
-	if physics != null:
-		physics.build()
-		for n in physics.notes:
-			notes.append(n)
-
-
-## The same table, other acts ([param raw], `acts.json` as parsed): what the acts decide is made again -
-## the acts, their cues' bursts, what the work moves - and nothing of the table is; the physics keeps
-## what it has baked and is planned again from the first moment the new acts change ([method
-## TablePhysics.rebind], [method _timelines]). What a puppeteer's every `act` does ([TablePreview]), so
-## no table is stood and built again for each (next/framework_audit.md).
-func rebind(raw: Variant, beats: int) -> void:
-	runs = []
-	_chan = {}
-	# ...and nothing found for the acts before: an act written again keeps its name, and may keep its times (what is made
-	# from the plan is forgotten as the acts are fitted, [method _fit_acts])
-	_found_before = {}
-	_runs_before = []
-	_moved = {}
-	_begun = {}
-	_last_now = -INF
-	_plan_key = ""
-	_cues = []
-	if _air != null:
-		if _air.root != null and is_instance_valid(_air.root):
-			_air.root.queue_free()
-		_air.release()
-	_air = null
-	if paint != null:
-		paint.set_designs(skin_doc)
-	_take_acts(raw, beats)
-	if assembly != null:
-		assembly.perform(acts)
-	_fit_acts()
-	if paint != null:
-		paint.prepare()
-	_build_cues()
-	plan_cues()
-	if physics != null:
-		physics.rebind()
-
 
 ## What standing the assembly had to say ([member assembly]), said again as the notes are made again.
 var assembly_notes := PackedStringArray()
@@ -635,6 +224,9 @@ func _take_acts(raw: Variant, beats: int) -> void:
 			var tr: Dictionary = t
 			if String(tr["law"]) == "paint":
 				tr["_act"] = String(act["name"])
+			# ...one hand on what is being built: its acts go one after another ([method Work._channels_of])
+			if String(tr["law"]) == "assemble":
+				tr["_busy"] = "assembly"
 			var why := _resolve(tr)
 			if not why.is_empty():
 				notes.append("%s: %s" % [String(act["name"]), why])
@@ -799,7 +391,7 @@ func _find_pointed(tr: Dictionary) -> String:
 	var cut := on.find("/")
 	var ti := _thing_named(on.substr(0, cut) if cut >= 0 else on)
 	if ti < 0:
-		return "it points at \"%s\", and no thing on the table is called that" % on
+		return "it points at \"%s\", and no thing in the set is called that" % on
 	var wi := -1
 	if cut >= 0:
 		wi = int(_part_of(ti, on.substr(cut + 1))["wi"])
@@ -952,26 +544,6 @@ func adopt_plan(state: Dictionary) -> void:
 	_clear_plan_caches()
 
 
-## What was worked out from the plan forgotten, found again as it is next asked: where each thing is still ([member
-## _still_of]) and what each act leaves laid down ([member _laid_of]).
-func _clear_plan_caches() -> void:
-	_still_of = {}
-	_laid_of = []
-
-
-## Each channel's entries of [param chan], each a copy (what they hold - a track, a pose - is never written again): posing an
-## entry keeps what it found on it (a carry's way over what is in it, its room, how far it sets down), and the app's thread
-## and the bake's both pose, so each needs its own.
-static func _entries_copy(chan: Dictionary) -> Dictionary:
-	var out := {}
-	for ch in chan:
-		var list: Array = []
-		for e in chan[ch]:
-			list.append((e as Dictionary).duplicate())
-		out[ch] = list
-	return out
-
-
 ## What is written, for the bake's twin ([TablePhysics]): each page's layout - made once and never
 ## written again - in dictionaries of its own, so the pen and what points are posed alike on the twin, and
 ## the app's thread, which adds each page's skin to the work's own when it is first drawn, shares nothing
@@ -982,15 +554,6 @@ func pages_for_twin() -> Dictionary:
 		if (_writing[wi] as Dictionary).has("page"):
 			out[wi] = {"page": {"layout": ((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"]}}
 	return out
-
-
-## Where beat [param b] comes in the reading: the intro first, the close last, a numbered beat in its place.
-static func _beat_rank(b: Variant) -> int:
-	if b is String and String(b) == "intro":
-		return 0
-	if b is String and String(b) == "close":
-		return 1 << 30
-	return int(b) if (b is int or b is float or (b is String and String(b).is_valid_int())) else 1 << 29
 
 
 ## How much water cloud track [param tr] ([method _cloud_of]) clouds, milliliters: its vessel's as the
@@ -1056,49 +619,6 @@ func _drunk_from(act: Dictionary, tr: Dictionary, tracks: Array) -> void:
 		notes.append("%s: \"%s\" has no liquid with a `name` in it: it is drunk from, and nothing goes down" % [String(act["name"]), String(tr.get("thing", ""))])
 
 
-## What the acts come to on this table: a part that runs never turned again, each move its own hand, what the work moves.
-func _fit_acts() -> void:
-	_clear_plan_caches()
-	# A part that runs is not turned again by an act: a turn on it would run it twice as fast
-	for a in acts:
-		var kept: Array = []
-		for t in a["tracks"]:
-			var tr: Dictionary = t
-			if String(tr["law"]) in ["turn", "clock"] and _runs_of.has(String(tr.get("_ch", ""))):
-				notes.append("%s: %s already runs all the time (its `runs`) - its %s is left out" % [String(a["name"]), _part_label(int(tr["_wi"])), String(tr["law"])])
-				continue
-			kept.append(tr)
-		a["tracks"] = kept
-	acts = acts.filter(func(a: Dictionary) -> bool: return not (a["tracks"] as Array).is_empty())
-	# Each move its own hand ([Hands]). Equal animation data is not a physical attachment: two jars can take the same path
-	# independently. A seated cork rides its jar through the physics' seat constraint, not a second kinematic weld.
-	for a in acts:
-		var tracks: Array = a["tracks"]
-		for k in tracks.size():
-			var tr: Dictionary = tracks[k]
-			var hs := hash([format._plan.seed_value, String(a["name"]), k])
-			tr["_hand"] = hs
-			for end in ["tip", "grip"]:
-				if tr.get(end) is Dictionary:
-					(tr[end] as Dictionary)["_hand"] = hs
-	# What the work moves, from every act, scheduled or not: a loose part an act will pick up lies where it
-	# was put until then - a live reading places an act only as its words are heard, so a part riding its
-	# thing until then would jump back to its corner; a hinge turned or a slide slid moves its part too ([method _still])
-	for a in acts:
-		for t in a["tracks"]:
-			var ch := String((t as Dictionary).get("_ch", ""))
-			if ch.get_slice(":", 1) in ["pose", "angle", "offset"]:
-				_moved[ch] = true
-	# What a tool goes into: the table's own ([member _soft_table]) and a part an act makes change - fills, grows, comes and goes (a
-	# heap of herbs ground down): a pestle pressed into it goes into it, never through it
-	_soft = _soft_table.duplicate()
-	for a in acts:
-		for t in a["tracks"]:
-			var tr: Dictionary = t
-			if String(tr.get("_ch", "")).get_slice(":", 1) in ["fill", "grow", "shown"]:
-				_soft[int(tr["_wi"])] = true
-
-
 ## The bursts the acts' cues throw, and the creatures' huffs as they are heard ([member _sound]) - a rebind's made again.
 func _build_cues() -> void:
 	# The bursts an act's cues throw
@@ -1158,13 +678,13 @@ func _resolve(track: Dictionary) -> String:
 	if law == "sprinkle":
 		# grains let fall from a point: the physics' ([TablePhysics]), on no channel of the work's
 		if not String(track.get("thing", "")).is_empty() and _thing_named(String(track["thing"])) < 0:
-			return "no thing on the table is called \"%s\"" % String(track["thing"])
+			return "no thing in the set is called \"%s\"" % String(track["thing"])
 		if not track.has("at") and String(track.get("thing", "")).is_empty():
 			return "a sprinkle names neither a thing nor where it falls from (`at`)"
 		return ""
 	var ti := _thing_named(String(track["thing"]))
 	if ti < 0:
-		return "no thing on the table is called \"%s\"" % String(track["thing"])
+		return "no thing in the set is called \"%s\"" % String(track["thing"])
 	var part := String(track.get("part", ""))
 	var pose := law in ["circle", "aim", "carry", "pour", "dip", "drink", "paint", "pen", "point"] or (law == "path" and _path_moves(track))
 	if pose and part.is_empty() and assembly != null and assembly.holds_stock(String((things[ti] as Dictionary)["name"])):
@@ -1237,211 +757,6 @@ func _painter() -> TablePaint:
 	return paint
 
 
-## A thing is one only as far as something holds it together (next/table_physics.md, "Primitives"): a
-## hand moving a thing whole grips what is fixed to it - its own unjointed geometry - and what stands free
-## in it or on it (a `free` joint: a jar, a cork, a ladle on its rest) rides that as a body of its own, or
-## does not. A thing with nothing fixed to it - four jars side by side with no tray under them - is the
-## hand's trips: act [param act_name]'s whole moves of it (its [param tracks]) made by its free parts
-## one at a time, each to its own place in the arrangement. Each trip keeps the original move's
-## duration; the act grows to make room, and the reading's scheduler cannot quicken it below that
-## duration. A part of one of them moved with it in the same stretch (a cork fetched with its jar) goes
-## in its jar's trip.
-func _trips(act: Dictionary, tracks: Array) -> Array:
-	var act_name := String(act["name"])
-	var by_thing := {}
-	for k in tracks.size():
-		var tr: Dictionary = tracks[k]
-		if tr.has("_ti") and String(tr["law"]) in ["carry", "path"] and not _grippable(int(tr["_ti"])):
-			if not by_thing.has(int(tr["_ti"])):
-				by_thing[int(tr["_ti"])] = []
-			(by_thing[int(tr["_ti"])] as Array).append(k)
-	if by_thing.is_empty():
-		return tracks
-	var out: Array = []
-	var gone := {}
-	var trips := 1
-	for ti in by_thing:
-		var ks: Array = by_thing[ti]
-		var parts := _trip_parts(int(ti))
-		var names := PackedStringArray()
-		for wi in parts:
-			names.append(String((works[wi] as Dictionary)["name"]))
-		if parts.is_empty():
-			notes.append("%s: \"%s\" has nothing fixed to it and no free part to carry: a hand finds nothing of it to move" % [act_name, String((things[ti] as Dictionary)["name"])])
-			for k in ks:
-				gone[k] = true
-			continue
-		notes.append("%s: \"%s\" has nothing that holds its %d parts together (%s) - moved one at a time, with time for each trip" % [
-			act_name, String((things[ti] as Dictionary)["name"]), parts.size(), ", ".join(names)])
-		trips = maxi(trips, parts.size())
-		var lo := INF
-		var hi := -INF
-		for k in ks:
-			var w := _window(tracks[k])
-			lo = minf(lo, w.x)
-			hi = maxf(hi, w.y)
-		var span := maxf(hi - lo, 1e-3)
-		var share := span / float(parts.size())
-		# ...and its parts' own moves in that stretch, made in their trip
-		var riders := {}
-		for k in tracks.size():
-			var tr: Dictionary = tracks[k]
-			if ks.has(k) or not tr.has("_wi") or not String(tr.get("_ch", "")).ends_with(":pose"):
-				continue
-			var w := _window(tr)
-			if w.y <= lo or w.x >= hi:
-				continue
-			for pi in parts.size():
-				if _node_within((works[int(tr["_wi"])] as Dictionary)["node"], (works[parts[pi]] as Dictionary)["node"]):
-					riders[k] = pi
-					gone[k] = true
-		for pi in parts.size():
-			var wi := int(parts[pi])
-			var a := lo + share * float(pi)
-			var remap := func(u: float) -> float: return a + (u - lo) * (share / span)
-			for k in ks:
-				var tr: Dictionary = (tracks[k] as Dictionary).duplicate(true)
-				tr.erase("_ti")
-				tr["part"] = String((works[wi] as Dictionary)["name"])
-				tr["_wi"] = wi
-				tr["_ch"] = "w%d:pose" % wi
-				tr["_trip"] = int(ti)
-				if String(tr["law"]) == "carry":
-					var w: Vector2 = tr["between"]
-					tr["between"] = Vector2(remap.call(w.x), remap.call(w.y))
-				else:
-					for key in tr["keys"]:
-						(key as Dictionary)["at"] = remap.call(float((key as Dictionary)["at"]))
-				out.append(tr)
-			for k in riders:
-				if int(riders[k]) != pi:
-					continue
-				var tr: Dictionary = (tracks[k] as Dictionary).duplicate(true)
-				if tr.get("between") is Vector2:
-					var w: Vector2 = tr["between"]
-					tr["between"] = Vector2(remap.call(clampf(w.x, lo, hi)), remap.call(clampf(w.y, lo, hi)))
-				elif tr.get("keys") is Array:
-					for key in tr["keys"]:
-						(key as Dictionary)["at"] = remap.call(clampf(float((key as Dictionary)["at"]), lo, hi))
-				out.append(tr)
-		for k in ks:
-			gone[k] = true
-	var kept: Array = []
-	for k in tracks.size():
-		if not gone.has(k):
-			kept.append(tracks[k])
-	if trips > 1:
-		act["length"] = float(act["length"]) * float(trips)
-		act["_min_length"] = act["length"]
-	return kept + out
-
-
-## Whether a hand moving thing [param ti] whole grips anything of it: any of it drawn that is in none of its free or loose parts.
-func _grippable(ti: int) -> bool:
-	var th: Dictionary = things[ti]
-	var free: Array = []
-	for wi in th["works"]:
-		var wk: Dictionary = works[wi]
-		if String(wk["kind"]) == "free" or bool((wk["w"] as Dictionary).get("loose", false)):
-			free.append(wk["node"])
-	for m in th["meshes"]:
-		var mi := m as MeshInstance3D
-		if mi == null or mi.mesh == null:
-			continue
-		if free.any(func(n: Node3D) -> bool: return _node_within(mi, n)):
-			continue
-		return true
-	return false
-
-
-## THING [param ti]'s parts a hand carries one by one: each free part of it in no other free part of it, not loose.
-func _trip_parts(ti: int) -> Array:
-	var th: Dictionary = things[ti]
-	var free: Array = []
-	for wi in th["works"]:
-		var wk: Dictionary = works[wi]
-		if String(wk["kind"]) == "free" and not bool((wk["w"] as Dictionary).get("loose", false)) and not _group_of.has(wi):
-			free.append(wi)
-	var out: Array = []
-	for wi in free:
-		var inner := false
-		for o in free:
-			if o != wi and _node_within((works[wi] as Dictionary)["node"], (works[o] as Dictionary)["node"]):
-				inner = true
-				break
-		if not inner:
-			out.append(wi)
-	return out
-
-
-## Whether [param n] is [param of] or hangs from it.
-static func _node_within(n: Node, of: Node) -> bool:
-	return n == of or of.is_ancestor_of(n)
-
-
-## Whether a path's keys move a free part (`by`, `turn`) rather than a number.
-static func _path_moves(track: Dictionary) -> bool:
-	for k in track.get("keys", []):
-		if (k as Dictionary).has("by") or (k as Dictionary).has("turn"):
-			return true
-	return false
-
-
-## The channel a part's running law [param law] drives, or "".
-func _run_channel(wi: int, law: Dictionary) -> String:
-	if law.has("state"):
-		return "w%d:%s" % [wi, String(law["state"])]
-	match String((works[wi] as Dictionary)["kind"]):
-		"hinge":
-			return "w%d:angle" % wi
-		"slide":
-			return "w%d:offset" % wi
-	return ""
-
-
-func _thing_named(name: String) -> int:
-	var low := name.strip_edges().to_lower()
-	for i in things.size():
-		if String((things[i] as Dictionary)["name"]).to_lower() == low:
-			return i
-	for i in things.size():
-		if String((things[i] as Dictionary)["name"]).to_lower().contains(low) and not low.is_empty():
-			return i
-	return -1
-
-
-## Thing [param ti]'s working part called [param part]: `{wi, gi}` - a part with copies named alone is all of
-## them ([member groups]: `gi` its group, `wi` its first copy), and "name K" (or "name #K") its K-th copy alone,
-## `gi` -1; `wi` -1 when it names none.
-func _part_of(ti: int, part: String) -> Dictionary:
-	var low := part.strip_edges().to_lower()
-	for wi in (things[ti] as Dictionary)["works"]:
-		if String((works[wi] as Dictionary)["name"]).to_lower() == low:
-			return {"wi": wi, "gi": int(_group_of.get(wi, -1))}
-	var j := low.length()
-	while j > 0 and low.unicode_at(j - 1) >= 48 and low.unicode_at(j - 1) <= 57:
-		j -= 1
-	if j > 0 and j < low.length():
-		var k := int(low.substr(j))
-		var base := low.substr(0, j).strip_edges().trim_suffix("#").strip_edges()
-		for g in groups:
-			var members: Array = (g as Dictionary)["members"]
-			if int(g["thing"]) == ti and String(g["name"]).to_lower() == base and k >= 1 and k <= members.size():
-				return {"wi": int(members[k - 1]), "gi": -1}
-	return {"wi": -1, "gi": -1}
-
-
-func _work_of(ti: int, part: String) -> int:
-	return int(_part_of(ti, part)["wi"])
-
-
-## Work [param wi]'s name as a puppeteer writes it: a copy's with its number.
-func _part_label(wi: int) -> String:
-	var nm := String((works[wi] as Dictionary)["name"])
-	var gi := int(_group_of.get(wi, -1))
-	return nm if gi < 0 else "%s %d" % [nm, ((groups[gi] as Dictionary)["members"] as Array).find(wi) + 1]
-
-
 ## What is in things outrun: whether a live show at [param t] is past the last frame [member physics]
 ## has baked and the work has held loose work [param wi] since that frame - then it is where the work has
 ## it, never where the bake last saw it. A live reading's bake can fall behind the reading, and a plan
@@ -1462,120 +777,13 @@ func _outran_ch(chans: Array, t: float) -> bool:
 	return false
 
 
-## Whether work [param wi] is moved in any act: on its own, or with its copies.
-func _part_moves(wi: int) -> bool:
-	return _moved.has("w%d:pose" % wi) or _moved.has("g%d:pose" % int(_group_of.get(wi, -1)))
-
-
-## "thing/part" -> the part's work, or -1.
-func _work_named(s: String) -> int:
-	var at := s.rfind("/")
-	if at < 0:
-		return -1
-	var ti := _thing_named(s.substr(0, at))
-	return _work_of(ti, s.substr(at + 1)) if ti >= 0 else -1
-
-
-func _part_names(ti: int) -> String:
-	var out := PackedStringArray()
-	for wi in (things[ti] as Dictionary)["works"]:
-		var n := String((works[wi] as Dictionary)["name"])
-		if not n.is_empty():
-			out.append(n)
-	return ", ".join(out) if not out.is_empty() else "none"
-
-
 # --- where things are ---------------------------------------------------------------------------------
-
-## [param node]'s transform in the table's own space - walked up by hand, as a table built aside is not
-## in the tree ([member TableFormat.aside]).
-func _world_of(node: Node3D) -> Transform3D:
-	var xf := node.transform
-	var p := node.get_parent()
-	while p != null and p != format._root3 and p is Node3D:
-		xf = (p as Node3D).transform * xf
-		p = p.get_parent()
-	return xf
-
-
-## Where [param node]'s parent is in the table's space.
-func _parent_world(node: Node3D) -> Transform3D:
-	var p := node.get_parent()
-	return _world_of(p as Node3D) if p is Node3D and p != format._root3 else Transform3D.IDENTITY
-
-
-## Thing [param ti] as it stood, in the table's space.
-func _world_rest_thing(ti: int) -> Transform3D:
-	var th: Dictionary = things[ti]
-	if th.has("rest_world"):
-		return th["rest_world"]
-	return _parent_world(th["node"]) * (th["rest"] as Transform3D)
-
-
-## A place a law names ([method Motions._place]) in meters in the table's space: [x, y, z] centimeters
-## from the middle of the reading, the work's spot (`work`, [method work_spot]), or a point by name - a
-## thing's (`thing.point`, any of its parts' points) or one part's own (`thing/part.point`); `top`, `middle`
-## and `base` of either too - where it is at show time [param T]: a mortar carried to the middle is ground
-## in there ([method _thing_world]); where it stood, for NAN. [param fallback] when it names nothing on the
-## table ([method _place_why] says why, as `act` refuses the track).
-func place_of(v: Variant, fallback: Vector3, T := NAN) -> Vector3:
-	if v is Vector3:
-		var c: Vector3 = v
-		return Vector3(Tables.ORIGIN.x + c.x * 0.01, c.y * 0.01, Tables.ORIGIN.y + c.z * 0.01)
-	if not (v is String):
-		return fallback
-	var s := String(v)
-	if Motions.SPOTS.has(s.strip_edges().to_lower()):
-		return work_spot()
-	var at := s.rfind(".")
-	if at < 0:
-		return fallback
-	var found := _named(s.substr(0, at))
-	if found.has("why"):
-		return fallback
-	var ti := int(found["ti"])
-	var pw := int(found["wi"])
-	var pt := s.substr(at + 1).strip_edges().to_lower()
-	for wi in ([pw] if pw >= 0 else (things[ti] as Dictionary)["works"]):
-		var pts: Dictionary = ((works[wi] as Dictionary)["w"] as Dictionary).get("points", {})
-		for k in pts:
-			if String(k).to_lower() == pt:
-				return _work_world(int(wi), T) * (pts[k] as Vector3)
-	var box: AABB = _work_world(pw, T) * ((((works[pw] as Dictionary)["w"] as Dictionary).get("box", AABB())) as AABB) if pw >= 0 \
-		else _thing_world(ti, T) * ((things[ti] as Dictionary)["box"] as AABB)
-	var mid := box.get_center()
-	match pt:
-		"top":
-			return Vector3(mid.x, box.end.y, mid.z)
-		"base":
-			return Vector3(mid.x, box.position.y, mid.z)
-	return mid
-
-
-## What [param name] names on the table: a thing (`{ti, wi: -1}`) or, written "thing/part", one of its parts (`{ti, wi}`) -
-## or `{why}`: what of it is not there, in the words `act` refuses a track with.
-func _named(name: String) -> Dictionary:
-	var s := name.strip_edges()
-	var cut := s.rfind("/")
-	if cut >= 0:
-		var ti := _thing_named(s.substr(0, cut))
-		if ti >= 0:
-			var part := s.substr(cut + 1).strip_edges()
-			var wi := _work_of(ti, part)
-			if wi < 0:
-				return {"why": "\"%s\" has no part called \"%s\" (its parts: %s)" % [String((things[ti] as Dictionary)["name"]), part, _part_names(ti)]}
-			return {"ti": ti, "wi": wi}
-	# ...a thing whose own name holds a "/"
-	var whole := _thing_named(s)
-	if whole < 0:
-		return {"why": "no thing on the table is called \"%s\"" % (s.substr(0, cut) if cut >= 0 else s)}
-	return {"ti": whole, "wi": -1}
 
 
 ## Why place [param s] ([method place_of]: a spot, or a point by name) names nothing on the table: its thing, its part or its point
 ## missing - "" where it names one.
 func _place_why(s: String) -> String:
-	if Motions.SPOTS.has(s.strip_edges().to_lower()):
+	if spot(s.strip_edges().to_lower()) != null:
 		return ""
 	var at := s.rfind(".")
 	if at < 0:
@@ -1635,6 +843,305 @@ func _names_why(track: Dictionary) -> String:
 	return ""
 
 
+## A named spot ([method Work.spot]): the work's spot ([method work_spot]) for `work`.
+func spot(name: String) -> Variant:
+	return work_spot() if Motions.SPOTS.has(name) else null
+
+
+## Where a hinge that swings by its own weight is ([method Work._swing_at]): where the physics has swung it.
+func _swing_at(wi: int, t: float) -> float:
+	if physics != null:
+		var s: Variant = physics.swing_of(wi, t)
+		return float(s) if s != null else float(swings[wi])
+	return float(swung.get(wi, swings[wi]))
+
+
+## A color under the table's own law ([method Work._color_own]): a cloud of paint mixing in water.
+func _color_own(e: Dictionary, tau: float, d: float, _T: float) -> Color:
+	var tr: Dictionary = e["track"]
+	if String(tr["law"]) == "cloud":
+		return _painter().cloud_at(tr["_with"], e["from"], tau, d, _water_ml(tr))
+	return e["from"]
+
+
+## A pose under the table's own laws ([method Work._pose_own]): paint laid, a pour, a dip, a pen seen on the ink as it goes down
+## or by what it points at, leaning as a hand holds it.
+func _pose_own(e: Dictionary, tau: float, d: float, T: float, from: Transform3D, x0: Transform3D, q0: Vector3) -> Transform3D:
+	var tr: Dictionary = e["track"]
+	var u := clampf(tau / maxf(d, 1e-6), 0.0, 1.0)
+	match String(tr["law"]):
+		"paint":
+			return _painter().pose(e, tr, tau, d, T, from, x0)
+		"pour":
+			return _pour_at(e, tr, u, d, T, from, x0, q0)
+		"dip":
+			return _dip_at(e, tr, u, d, T, from, x0, q0)
+		"pen", "point":
+			var writes := String(tr["law"]) == "pen"
+			var nib := _pen_nib(tr, T) if writes else _point_nib(tr, tau, d)
+			if not nib.is_empty() and _writing.has(int(nib["sheet"])):
+				var before := _pen_nib(tr, T - Pen.MOTION_DT) if writes else _point_nib(tr, tau - Pen.MOTION_DT, d)
+				return _held_by_tip(tr, nib, before, T, x0)
+	return from
+
+
+## How high a thing brought to the mouth must go over what the table has built ([method Work._over_built]): the bricks are in another
+## world from what an act moves, and a cup taken up late in the show would go through the model.
+func _over_built(tr: Dictionary, p_from: Vector3, mouth: Vector3, seed: int, q0: Vector3, x0: Transform3D) -> float:
+	if assembly != null and assembly.log != null:
+		return lift_over(p_from, mouth, seed, assembly.built_reach(), q0.y - _lowest_under(tr, x0))
+	return 0.0
+
+
+## A plan was made ([method Work._planned_own]): each painted element laid from where its act now runs ([TablePaint]), the cues'
+## moments, and the plan handed to the bake.
+func _planned_own() -> void:
+	if paint != null:
+		var painting: Array = []
+		for ch in _chan:
+			for e in _chan[ch]:
+				if String(((e as Dictionary)["track"] as Dictionary)["law"]) == "paint":
+					painting.append(e)
+		paint.spans(painting)
+	plan_cues()
+	if physics != null:
+		physics.replan()
+
+
+## The table's own let go ([method Work._clear_own]): its node, the cues' air, the physics, what is built, the game, the paint.
+func _clear_own() -> void:
+	if _root != null and is_instance_valid(_root):
+		_root.queue_free()
+	_root = null
+	if _air != null:
+		_air.release()
+	_air = null
+	if physics != null:
+		physics.clear()
+	physics = null
+	if assembly != null:
+		assembly.clear()
+	assembly = null
+	assembly_spec = {}
+	if game != null:
+		game.clear()
+	game = null
+	game_spec = {}
+	if paint != null:
+		paint.clear()
+	assembly_notes = PackedStringArray()
+	_plumes = []
+	_cues = []
+	_huffs = []
+	_drawn_of = {}
+	_spot = Vector3.INF
+
+
+## A thing taken ([method Work._took_own]): its skins to the painter, its solids to the physics.
+func _took_own(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first: int) -> void:
+	if not (b.get("skins", []) as Array).is_empty():
+		_painter().take(ti, b)
+	if physics == null:
+		physics = TablePhysics.new()
+		physics.work = self
+	physics.take(ti, t, b, node, first)
+
+
+## Before the acts are taken ([method Work._build_first]): the work's own node, the set as Work takes it (its space, where its
+## centimeters are measured from, the eye, the seed), every free part and loose thing out of what it was built in before anything is
+## measured from where it stands ([method TablePhysics.lay_loose]), what is built stood over the things ([TableAssembly]), the game,
+## and the designs painted.
+func _build_first(sound: Dictionary) -> void:
+	_root = Node3D.new()
+	_root.name = "Work"
+	format._root3.add_child(_root)
+	set_root = format._root3
+	set_origin = Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
+	eye = format._plan.cam_base
+	eye_fov = format._plan.fov
+	seed = format._plan.seed_value
+	_sound = sound
+	if physics != null:
+		physics.lay_loose()
+	if not assembly_spec.is_empty():
+		var noted := notes.size()
+		assembly = TableAssembly.new(self, assembly_spec)
+		assembly.stand()
+		assembly_notes = notes.slice(noted)
+	if not game_spec.is_empty():
+		game = TableGame.new(self, game_spec, game_dir, game_seed)
+		game.stand()
+	if paint != null:
+		paint.set_designs(skin_doc)
+
+
+## The acts taken ([method Work._acts_taken]): what is built performs them.
+func _acts_taken() -> void:
+	if assembly != null:
+		assembly.perform(acts)
+
+
+## A part made ready ([method Work._part_own]): what it emits.
+func _part_own(wi: int) -> void:
+	var w: Dictionary = (works[wi] as Dictionary)["w"]
+	if w.get("emits") is Dictionary:
+		_plumes.append(_plume(wi, w["emits"]))
+
+
+## The acts fitted ([method Work._fitted_own]): what is painted, and by which acts - each element's program and pictures, and each
+## act that paints its length at a hand's pace.
+func _fitted_own() -> void:
+	if paint != null:
+		paint.prepare()
+
+
+## The cues' bursts and the creatures' huffs, and their moments ([method Work._cues_own]).
+func _cues_own() -> void:
+	_build_cues()
+	plan_cues()
+
+
+## Built ([method Work._built_own]): the work's spot found, and the physics built from it all.
+func _built_own() -> void:
+	work_spot()
+	if physics != null:
+		physics.build()
+		for n in physics.notes:
+			notes.append(n)
+
+
+## Before the acts are taken again ([method Work._rebind_first]): the cues' air let go, the designs painted again.
+func _rebind_first() -> void:
+	_cues = []
+	if _air != null:
+		if _air.root != null and is_instance_valid(_air.root):
+			_air.root.queue_free()
+		_air.release()
+	_air = null
+	if paint != null:
+		paint.set_designs(skin_doc)
+
+
+## The acts bound again ([method Work._rebound_own]): the physics planned again from the first moment they change.
+func _rebound_own() -> void:
+	if physics != null:
+		physics.rebind()
+
+
+## What the table's game is told of the reading's placed schedule before the acts are placed ([method Work._before_scheduling]).
+func _before_scheduling(sched: Array) -> void:
+	if game != null:
+		game.schedule(sched)
+
+
+## The beat a reading's action begins ([method Work._beat_of]): the deck's moves the intro, a card's work its card's, the spread
+## the close.
+func _beat_of(a: Dictionary) -> String:
+	var kind := String(a["kind"])
+	if not TableActions.source_of(kind).is_empty():
+		return "intro"
+	if kind == "work":
+		return str(int(a.get("card", 0)))
+	if kind == "spread":
+		return "close"
+	return ""
+
+
+## An act that paints: one hand paints one thing at a time, and a paint act is never hurried far ([constant TablePaint.LEAST]).
+func _hand_alone(a: Dictionary) -> bool:
+	return _paints(a)
+
+
+## How long a hand rests a thing it laid down, as the show's tuning has it ([method Work._laid_rest]).
+func _laid_rest() -> float:
+	return TableTune.value(tune, "laid_rest")
+
+
+## What is built is laid out from the acts as they now run ([method Work._after_scheduling]).
+func _after_scheduling(now: float) -> void:
+	if assembly != null:
+		assembly.lay(runs, acts, now)
+
+
+## A part written on changes as its words are written ([method Work._restless_own]).
+func _restless_own(wi: int) -> bool:
+	return _writing.has(wi)
+
+
+## The table's own, each frame ([method Work._tick_before]): what is built and the game; then ([param solver]) the physics drawn as
+## far as this moment.
+func _tick_before(t: float, solver: bool) -> void:
+	if not solver:
+		if assembly != null:
+			assembly.tick(t)
+		if game != null:
+			game.tick(t)
+	elif physics != null:
+		physics.tick(t)
+
+
+## Whether the physics moves what [param key] names (-1 - a thing, else a part) whether or not an act does: a rigid body.
+func _solver_moves(key: int) -> bool:
+	return physics != null and physics._rigid_of.has(key)
+
+
+## Where the bake has thing [param ti] at [param t] - a rigid body - while the acts are not being checked and the bake is not behind.
+func _solved_thing(ti: int, t: float) -> Variant:
+	return physics.thing_pose_of(ti, t) if physics != null and not _planned and not _outran_ch(["t%d:pose" % ti], t) else null
+
+
+## Whether the bake has run behind the work (every part posed again when it changes).
+func _solver_token() -> Variant:
+	return physics._outrun if physics != null else false
+
+
+## How full the physics keeps a liquid in part [param wi] at [param t] (-1 for none it keeps).
+func _solved_fill(wi: int, t: float) -> float:
+	return physics.liquid_volume(wi, t) if physics != null else -1.0
+
+
+## Where the bake has free part [param wi] at [param t], held or let go (a loose thing, or a part the work picks up), null where the
+## work's own pose stands.
+func _solved_part(wi: int, t: float) -> Variant:
+	var w: Dictionary = (works[wi] as Dictionary)["w"]
+	return physics.pose_of(wi, t) if physics != null and not _outran(wi, t) and not (_planned and not bool(w.get("loose", false))) else null
+
+
+## The table's own on part [param wi] as it is posed ([method Work._pose_work_own]): what is written on it, a sheet as it is bent
+## ([SheetBend]: as a hand or the acts' own pose has it, straight), a loose thing ground to pieces drawn as its pieces, and what the
+## physics had it as, for the next frame to ask whether anything of it changed ([method _settled]).
+func _pose_work_own(wi: int, t: float, kept: float) -> void:
+	var wk: Dictionary = works[wi]
+	var w: Dictionary = wk["w"]
+	var node: Node3D = wk["node"]
+	if _writing.has(wi):
+		_written(wi, t)
+	if physics != null and bool(w.get("loose", false)) and physics.bends(wi):
+		_bend_sheet(wi, physics.bend_of(wi, t) if not _outran(wi, t) and not _planned else null)
+	if node.visible and physics != null and bool(w.get("loose", false)) and not physics.whole(wi, t):
+		node.visible = false
+	if physics != null:
+		_drawn_of[wi] = [physics.pose_of(wi, t) if (physics._rigid_of.has(wi) or physics._loose_of.has(wi)) else null,
+			kept > 1e-9, physics.whole(wi, t) if physics._loose_of.has(wi) else true]
+
+
+## The table's own after the things are posed ([method Work._tick_after]): its liquids, the cloths' shades, the plumes, the cues'
+## air, what follows show time, and the paint; and where each part first stood.
+func _tick_after(t: float) -> void:
+	if physics != null:
+		physics.draw_liquids(t)
+	_tick_shades()
+	for p in _plumes:
+		_tick_plume(p, t)
+	if _air != null:
+		_air.tick(t)
+	if paint != null:
+		paint.tick(t, func(ch: String) -> Array: return _chan.get(ch, []))
+	if _first_drawn.is_empty():
+		for wi in works.size():
+			_first_drawn[wi] = _world_of((works[wi] as Dictionary)["node"])
+
+
 ## The work's spot ([method TablePlan.work_spot]): the middle of the picture, clear of the cards' places
 ## and of everything standing on the table - where a thing is brought to be worked. Found once.
 func work_spot() -> Vector3:
@@ -1649,583 +1156,7 @@ func work_spot() -> Vector3:
 	return _spot
 
 
-## Thing [param ti] where it is at show time [param T], in the table's space: moved by the work, or as it
-## stood (for NAN, or a thing nothing moves). A pure function of the schedule - never the node as it was
-## last posed. On the bake's twin, a thing an act moves is where the bake has it, a rigid body ([member
-## posed_things]).
-func _thing_world(ti: int, T: float) -> Transform3D:
-	if not is_nan(T) and posed_things.has(ti):
-		return posed_things[ti]
-	var ch := "t%d:pose" % ti
-	if is_nan(T) or not _chan.has(ch) or _depth > PLACE_DEPTH:
-		return _world_rest_thing(ti)
-	_depth += 1
-	var x: Transform3D = value(ch, T)
-	_depth -= 1
-	return x
-
-
-## Work [param wi] where it is at show time [param T]: a free part moved by the work where it was moved
-## (riding its thing when it was left in it, [method _ridden]), any other part where the part it is a part
-## of has it - or its thing - turned on its own joint ([method _joint]): a balance's pan where its beam
-## has tipped it, so a lump laid on the pan moves with it. A part the physics moves as a rigid body is
-## where the bake has it, on the bake's twin ([member posed]).
-func _work_world(wi: int, T: float) -> Transform3D:
-	if not is_nan(T) and posed.has(wi):
-		return posed[wi]
-	var wk: Dictionary = works[wi]
-	var ti := int(wk["thing"])
-	if not is_nan(T) and _depth <= PLACE_DEPTH and String(wk["kind"]) == "free":
-		var own := "w%d:pose" % wi
-		var gch := "g%d:pose" % int(_group_of.get(wi, -1))
-		if _moved.has(own) or _moved.has(gch):
-			_depth += 1
-			var x: Transform3D = value(own, T) if _chan.has(own) else _rest[own]
-			if _moved.has(gch):
-				x = (value(gch, T) as Transform3D) * (_rest[gch] as Transform3D).affine_inverse() * x
-			x = _ridden(wi, x, T)
-			_depth -= 1
-			return x
-	return _base_world(wi, T) if is_nan(T) else _base_world(wi, T) * _joint(wi, T)
-
-
-## Work [param wi] where the part it is a part of (or its thing) has it at show time [param T], before its own joint.
-func _base_world(wi: int, T: float) -> Transform3D:
-	var wk: Dictionary = works[wi]
-	var at_rest: Transform3D = _rest["w%d:pose" % wi] if _rest.has("w%d:pose" % wi) else _world_of(wk["node"])
-	var pw := int(_parent_work.get(wi, -1))
-	if pw >= 0 and _rest.has("w%d:pose" % pw):
-		return _work_world(pw, T) * (_rest["w%d:pose" % pw] as Transform3D).affine_inverse() * at_rest
-	var ti := int(wk["thing"])
-	return _thing_world(ti, T) * _world_rest_thing(ti).affine_inverse() * at_rest
-
-
-## Work [param wi]'s joint at show time [param t], in its node's own space: a hinge turned about its pivot
-## by its angle, a slide moved along its axis - a hinge that swings free by its own weight where the
-## physics has it - and a part hung from a swinging hinge turned back about where it hangs, so it hangs
-## level as the beam tips (a balance's pans).
-func _joint(wi: int, t: float) -> Transform3D:
-	var wk: Dictionary = works[wi]
-	var jt: Dictionary = (wk["w"] as Dictionary).get("joint", {}) if (wk["w"] as Dictionary).get("joint") is Dictionary else {}
-	match String(wk["kind"]):
-		"hinge":
-			var b := Basis(jt["axis"] as Vector3, deg_to_rad(_angle(wi, t)))
-			var pv: Vector3 = jt["pivot"]
-			return Transform3D(b, pv - b * pv)
-		"slide":
-			var o := float(value("w%d:offset" % wi, t)) * 0.01
-			var rg: Variant = jt.get("range")
-			if rg is Vector2:
-				o = clampf(o, (rg as Vector2).x * 0.01, (rg as Vector2).y * 0.01)
-			return Transform3D(Basis.IDENTITY, (jt["axis"] as Vector3) * o)
-	if hung.has(wi):
-		var h: Dictionary = hung[wi]
-		var b := Basis(h["axis"] as Vector3, -deg_to_rad(_angle(int(h["from"]), t)))
-		return Transform3D(b, (h["at"] as Vector3) - b * (h["at"] as Vector3))
-	return Transform3D.IDENTITY
-
-
-## Hinge [param wi]'s angle at show time [param t] (degrees), held to its range: where its acts turn it - or, one that
-## swings by its own weight ([member swings]), where the physics has swung it.
-func _angle(wi: int, t: float) -> float:
-	var a := 0.0
-	if swings.has(wi):
-		if physics != null:
-			var s: Variant = physics.swing_of(wi, t)
-			a = float(s) if s != null else float(swings[wi])
-		else:
-			a = float(swung.get(wi, swings[wi]))
-	else:
-		a = float(value("w%d:angle" % wi, t))
-	var rg: Variant = (((works[wi] as Dictionary)["w"] as Dictionary).get("joint", {}) as Dictionary).get("range")
-	if rg is Vector2:
-		a = clampf(a, (rg as Vector2).x, (rg as Vector2).y)
-	return a
-
-
-## A loose part rides its thing: a free part let go in its own thing (a pestle left in its mortar), or
-## standing in it as built and not yet picked up, goes with the thing when the thing is moved after -
-## [param x], its place as the work left it, carried as the thing has been since; one laid down anywhere
-## else stays where it was laid. While a track holds it, it is where the track has it.
-func _ridden(wi: int, x: Transform3D, T: float) -> Transform3D:
-	var ti := int((works[wi] as Dictionary)["thing"])
-	if not _chan.has("t%d:pose" % ti):
-		return x
-	var own := "w%d:pose" % wi
-	var ch := own if _moved.has(own) else "g%d:pose" % int(_group_of.get(wi, -1))
-	var let_go := NAN
-	for e in _chan.get(ch, []):
-		if float((e as Dictionary)["s0"]) > T:
-			break
-		if T < float((e as Dictionary)["s1"]):
-			return x
-		let_go = float((e as Dictionary)["s1"])
-	# Not yet picked up, it is where it was built: in its thing (a pestle standing in its bowl), it goes
-	# where the thing is carried
-	var then := _thing_world(ti, let_go) if not is_nan(let_go) else _world_rest_thing(ti)
-	var now := _thing_world(ti, T)
-	if then.is_equal_approx(now):
-		return x
-	# IN IT: standing in its body - over it, and down below its top (a pestle's middle stands above a mortar's rim)
-	var w: Dictionary = (works[wi] as Dictionary)["w"]
-	var part: AABB = (then.affine_inverse() * x) * (w.get("box", AABB()) as AABB)
-	var body: AABB = ((things[ti] as Dictionary).get("body", (things[ti] as Dictionary)["box"]) as AABB).grow(RIDE_GROW)
-	var mid := part.get_center()
-	if mid.x < body.position.x or mid.x > body.end.x or mid.z < body.position.z or mid.z > body.end.z \
-			or part.position.y > body.end.y or part.end.y < body.position.y:
-		return x
-	return now * then.affine_inverse() * x
-
-
-## A work's own point by name, in its node's space - or its middle.
-func _point_local(wi: int, name: String) -> Vector3:
-	var w: Dictionary = (works[wi] as Dictionary)["w"]
-	var pts: Dictionary = w.get("points", {})
-	for k in pts:
-		if String(k).to_lower() == name.to_lower():
-			return pts[k]
-	return w.get("middle", Vector3.ZERO)
-
-
-## [param p] (meters, the table's space) kept on [param target]'s surface below it - a thing's, or one part's ("thing/part",
-## [method _named]) - [param gap] centimeters above it, where it is at show time [param T], its surface carried there; or as it
-## was where nothing of it is below it.
-func _press(target: String, p: Vector3, gap: float, T := NAN) -> Vector3:
-	var y := _surface_under(target, p, T)
-	return p if is_nan(y) else Vector3(p.x, y + gap * 0.01, p.z)
-
-
-## The height of [param target]'s surface under [param p] (meters, the table's space) at show time [param T] - a thing's, or
-## one part's ("thing/part": a free part's own surface, any other part's faces of its thing's, never the rest of the thing:
-## an iron pot's floor, never the coal bed beside it) - or NAN where nothing of it is under it.
-func _surface_under(target: String, p: Vector3, T := NAN) -> float:
-	var found := _named(target)
-	if found.has("why"):
-		return NAN
-	var ti := int(found["ti"])
-	var pw := int(found["wi"])
-	var tm: TriangleMesh = null
-	var back := Transform3D.IDENTITY
-	var only := -1
-	if pw >= 0 and String((works[pw] as Dictionary)["kind"]) == "free":
-		tm = _part_mesh_of(pw)
-		back = (_rest["w%d:pose" % pw] as Transform3D) * _work_world(pw, T).affine_inverse()
-	else:
-		tm = _mesh_of(ti)
-		# the ray in the thing's own place as it stood, where its surface was taken - or the part's, turned on its joint
-		back = (_rest["w%d:pose" % pw] as Transform3D) * _work_world(pw, T).affine_inverse() if pw >= 0 \
-			else _world_rest_thing(ti) * _thing_world(ti, T).affine_inverse()
-		only = pw
-	if tm == null:
-		return NAN
-	var dir := (back.basis * Vector3.DOWN).normalized()
-	var from := back * (p + Vector3(0.0, PRESS_FROM, 0.0))
-	var owners: PackedInt32Array = (things[ti] as Dictionary).get("face_work", PackedInt32Array())
-	for k in PRESS_PAST:
-		var hit: Dictionary = _ray(tm, from, dir)
-		if hit.is_empty():
-			return NAN
-		var face := int(hit["face"])
-		if only < 0 or (face >= 0 and face < owners.size() and _of_part(owners[face], only)):
-			return (back.affine_inverse() * (hit["position"] as Vector3)).y
-		# ...another part's face first: looked past it
-		from = (hit["position"] as Vector3) + dir * 0.0002
-	return NAN
-
-
-## Whether work [param wi] (a face's, [member things]' `face_work`; -1 the thing's own) is part [param part] or hangs in it.
-func _of_part(wi: int, part: int) -> bool:
-	var c := wi
-	while c >= 0:
-		if c == part:
-			return true
-		c = int(_parent_work.get(c, -1))
-	return false
-
-
-## Whether [param mi] is part of something a tool goes into ([member _soft]): a heap being ground, a liquid.
-func _is_soft(mi: Node) -> bool:
-	for wi in _soft:
-		var n: Node3D = (works[int(wi)] as Dictionary)["node"]
-		if n == mi or n.is_ancestor_of(mi):
-			return true
-	return false
-
-
-## Thing [param ti]'s surface as it stood, for a ray to meet: made once, whatever the work has posed it at since.
-func _mesh_of(ti: int) -> TriangleMesh:
-	var th: Dictionary = things[ti]
-	if th["mesh"] != null or bool(th.get("meshless", false)):
-		return th["mesh"]
-	var faces := PackedVector3Array()
-	var to_rest := _world_rest_thing(ti) * _world_of(th["node"]).affine_inverse()
-	# ...without its loose parts, which are what is pressed onto it (a mortar's own pestle)
-	var loose: Array = []
-	var of_node := {}
-	for wi in th["works"]:
-		of_node[(works[wi] as Dictionary)["node"]] = int(wi)
-		if String((works[wi] as Dictionary)["kind"]) == "free":
-			loose.append((works[wi] as Dictionary)["node"])
-	var face_work := PackedInt32Array()
-	for m in th["meshes"]:
-		var mi := m as MeshInstance3D
-		if mi == null or mi.mesh == null or _is_soft(mi):
-			continue
-		if loose.any(func(n: Node3D) -> bool: return n == mi or n.is_ancestor_of(mi)):
-			continue
-		var xf := to_rest * _world_of(mi)
-		var fs := mi.mesh.get_faces()
-		for q in fs:
-			faces.append(xf * q)
-		# ...and whose each face is: the part it hangs in nearest, or the thing's own (-1) - what a press on one part meets
-		var fw := -1
-		var up: Node = mi
-		while up != null and up != th["node"]:
-			if of_node.has(up):
-				fw = int(of_node[up])
-				break
-			up = up.get_parent()
-		for k in fs.size() / 3:
-			face_work.append(fw)
-	if faces.is_empty():
-		# known to have none: never measured again (the physics' thread asks, and may touch no node)
-		th["meshless"] = true
-		return null
-	var tm := _ray_mesh(faces)
-	th["mesh"] = tm
-	th["mesh_box"] = _faces_box(faces)
-	th["face_work"] = face_work
-	return tm
-
-
-## Free part [param wi]'s surface as it was built (the table's space), for a ray to meet where the part
-## is at a moment ([method _top_under]) - a thing's own mesh leaves its free parts out, so a jar fetched
-## on its own, or a ladle on its rest, would stand in nothing a hand carried over or set down onto. Its
-## own free parts left out; null for a loose part or one that is not free.
-func _part_mesh_of(wi: int) -> TriangleMesh:
-	var wk: Dictionary = works[wi]
-	if wk.has("mesh"):
-		return wk["mesh"]
-	wk["mesh"] = null
-	if String(wk["kind"]) != "free" or bool((wk["w"] as Dictionary).get("loose", false)):
-		return null
-	var node: Node3D = wk["node"]
-	var inner: Array = []
-	for o in works.size():
-		if o != wi and String((works[o] as Dictionary)["kind"]) == "free" and _node_within((works[o] as Dictionary)["node"], node):
-			inner.append((works[o] as Dictionary)["node"])
-	var to_rest := (_rest["w%d:pose" % wi] as Transform3D) * _world_of(node).affine_inverse()
-	var faces := PackedVector3Array()
-	var stack: Array = [node]
-	while not stack.is_empty():
-		var n: Node = stack.pop_back()
-		if n != node and inner.has(n):
-			continue
-		stack.append_array(n.get_children())
-		var mi := n as MeshInstance3D
-		if mi == null or mi.mesh == null or _is_soft(mi):
-			continue
-		var xf := to_rest * _world_of(mi)
-		for q in mi.mesh.get_faces():
-			faces.append(xf * q)
-	if not faces.is_empty():
-		wk["mesh"] = _ray_mesh(faces)
-		wk["mesh_box"] = _faces_box(faces)
-	return wk["mesh"]
-
-
-## A mesh rays are cast on, from [param faces] (meters): kept in centimeters ([constant RAY_SCALE]).
-## Godot's ray and triangle test takes a triangle whose edges' product is under its epsilon (0.00001) for
-## one the ray runs along - in meters, a lathe's slivers round its axis and a bowl's two-centimeter floor
-## would be missed. Cast on with [method _ray].
-## What [param faces] fill (meters): a ray mesh's box ([method _meshes_at]).
-static func _faces_box(faces: PackedVector3Array) -> AABB:
-	var box := AABB(faces[0], Vector3.ZERO)
-	for q in faces:
-		box = box.expand(q)
-	return box
-
-
-static func _ray_mesh(faces: PackedVector3Array) -> TriangleMesh:
-	var big := PackedVector3Array()
-	big.resize(faces.size())
-	for i in faces.size():
-		big[i] = faces[i] * RAY_SCALE
-	var tm := TriangleMesh.new()
-	tm.create_from_faces(big)
-	return tm
-
-
-## The first of [method _ray_mesh]'s mesh [param tm] a ray from [param from] along [param dir] meets (meters): its
-## `position`, or empty.
-static func _ray(tm: TriangleMesh, from: Vector3, dir: Vector3) -> Dictionary:
-	var hit: Dictionary = tm.intersect_ray(from * RAY_SCALE, dir)
-	if hit.is_empty():
-		return hit
-	return {"position": (hit["position"] as Vector3) / RAY_SCALE, "normal": hit.get("normal", Vector3.UP), "face": int(hit.get("face_index", -1))}
-
-
 # --- when each act runs ---------------------------------------------------------------------------
-
-## Which act each cue starts (next/editing.md step 2: words do not name the work's place in line):
-## [param cues] as [method CardReading.parse] gives them, each named for the act it starts - its own name
-## where an act is called that, else the next act not yet cued that lays the layer it names (an act made
-## from a painting is named by its place in line, which a repaint changes; its layers keep their names).
-## A cue naming neither is left as it is, and starts nothing: the problem a Timeline says ([method
-## TableEpisode.timeline]). -> the cues, each a copy, `name` the act's.
-static func resolve_cues(cues: Array, acts: Array) -> Array:
-	var named := {}
-	for a in acts:
-		named[String((a as Dictionary).get("name", ""))] = true
-	var out: Array = []
-	var after := -1          # the act the last layer cue started: a later one starts an act after it
-	var claimed := {}
-	for c in cues:
-		var cd: Dictionary = (c as Dictionary).duplicate()
-		var nm := String(cd.get("name", ""))
-		if not named.has(nm):
-			for i in range(maxi(after, 0), acts.size()):
-				var a: Dictionary = acts[i]
-				if not claimed.has(i) and (a.get("layers", []) as Array).has(nm):
-					cd["name"] = String(a["name"])
-					cd["layer"] = nm
-					claimed[i] = true
-					after = i
-					break
-		out.append(cd)
-	return out
-
-
-## When each act runs, from the reading's placed schedule [param sched] (`[{a, t0, s}]`, [method
-## ReadingFollower.place]), its walk [param parse] ([method CardReading.parse]) and when each spoken word
-## was said ([param said0], [param said1] - [constant ReadingFollower.NO_TIME] where not yet; [param est],
-## each word's estimated time from the top, gives the pace of what is not yet heard). [param now]: what
-## has begun by then never moves.
-##
-## Nothing begins on a guess: an act cued at a word not yet heard waits for it, and so does every act
-## that follows it in its beat. The words of a live reading arrive a sentence at a time, and a guess at
-## the rest from the plan's estimate would put every act cued in the beat before the beat began. What is
-## still guessed - where a beat ends, for quickening its acts and for one "under" - is guessed from the
-## last word heard, at the pace the voice has kept ([method _guessed]). What the plan in force has begun
-## is begun, whatever the words say after; an act placed only once its moment has passed begins now,
-## never part way through; and acts keep their declared order even on different parts - a word cue is the
-## earliest start, never permission to bypass an earlier act (opening a jar must finish before taking a
-## pinch from it).
-func schedule(sched: Array, parse: Dictionary, said0: PackedFloat32Array, said1: PackedFloat32Array,
-		est: PackedFloat32Array, now: float) -> void:
-	if game != null:
-		game.schedule(sched)
-	if acts.is_empty():
-		return
-	var c0 := Time.get_ticks_usec() if profiling else 0
-	# What is playing is begun: the plan in force had it under way, and seen
-	for r in runs:
-		var nm := String((acts[int((r as Dictionary)["i"])] as Dictionary)["name"])
-		if float(r["t0"]) <= now and not _begun.has(nm):
-			_begun[nm] = [float(r["t0"]), float(r["t1"])]
-	var actions: Array = parse.get("actions", [])
-	var n_spoken := (parse.get("spoken", PackedStringArray()) as PackedStringArray).size()
-	var guess := _guessed(said0, said1, est, n_spoken)
-	var w0 := func(si: int) -> float:
-		if si < 0 or si >= n_spoken:
-			return INF
-		if si < said0.size() and said0[si] != ReadingFollower.NO_TIME:
-			return said0[si]
-		return INF
-	var w1 := func(si: int) -> float:
-		if si < 0 or si >= n_spoken:
-			return INF
-		if si < said1.size() and said1[si] != ReadingFollower.NO_TIME:
-			return said1[si]
-		return guess.call(si)
-	# Each beat's span: from its mark's move to the last word of the passage after it
-	var placed := {}
-	for e in sched:
-		placed[(e as Dictionary)["a"]] = e
-	var spans := {}
-	for i in actions.size():
-		var a: Dictionary = actions[i]
-		var kind := String(a["kind"])
-		var beat := ""
-		if not TableActions.source_of(kind).is_empty():
-			beat = "intro"
-		elif kind == "work":
-			beat = str(int(a.get("card", 0)))
-		elif kind == "spread":
-			beat = "close"
-		if beat.is_empty():
-			continue
-		var si0 := int(a["after"])
-		var si1 := int((actions[i + 1] as Dictionary)["after"]) if i + 1 < actions.size() else n_spoken
-		# It begins when its mark's move is done - the shuffle begun, the card laid, the spread settled - or,
-		# before the mark is placed, never
-		var e: Dictionary = placed.get(a, {})
-		var b0 := INF
-		if not e.is_empty():
-			b0 = float(e["t0"]) + float(a["dur"]) * float(e["s"])
-		var b1 := float(w1.call(si1 - 1)) if si1 > si0 else b0 + 2.0
-		# ...and its last silence is its own ([CardReading], a quiet its words end on): the work goes on through it
-		b1 += float(a.get("tail", 0.0))
-		spans[beat] = Vector2(b0, maxf(b1, b0 + 1.0))
-	# Each cue as the act it starts ([method resolve_cues]): an act's own name, or a painted layer's
-	var cues := resolve_cues(parse.get("cues", []), acts)
-	var cued := {}
-	for c in cues:
-		var cd: Dictionary = c
-		# ...a cue in a silence is timed from the word the silence follows: the next word is not said until the silence is over, and
-		# what was cued to begin in it would wait out the whole of it
-		if cd.has("quiet"):
-			var heard_to := int(cd["si"]) - 1
-			if heard_to < 0:
-				# ...and before any word at all, from when its beat begins
-				cued[String(cd["name"])] = -INF
-			else:
-				var ended := said1[heard_to] if heard_to < said1.size() and said1[heard_to] != ReadingFollower.NO_TIME else INF
-				cued[String(cd["name"])] = ended + float(cd["quiet"]) if ended != INF else INF
-		else:
-			cued[String(cd["name"])] = float(w0.call(int(cd["si"])))
-	# ...and a cue at the word a silence comes before may begin as the silence does, the hand free by
-	# then: a silence is written for the work to be watched, and a paint act's end is kept from the guess
-	# made as it began, so the act cued after it would otherwise wait out the whole silence. Where the
-	# guess held, the act before ends at that word and nothing moves.
-	# (...and the word each act is cued at, for the act before it to be sized by while that word is still to come)
-	var cue_si := {}
-	var cue_into := {}     # ...a cue in a silence: how far into it, after the word the silence follows
-	for c in cues:
-		cue_si[String((c as Dictionary)["name"])] = int((c as Dictionary)["si"])
-		if (c as Dictionary).has("quiet"):
-			cue_into[String((c as Dictionary)["name"])] = float((c as Dictionary)["quiet"])
-	var early := {}
-	var before_quiet := {}
-	for q in parse.get("quiets", []):
-		before_quiet[int((q as Dictionary)["si"])] = true
-	for c in cues:
-		var cd: Dictionary = c
-		var si := int(cd["si"])
-		# (...a cue inside the silence too - one at its end, the next passage's first act, is one)
-		if (cd.has("quiet") or before_quiet.has(si)) and si > 0 and si - 1 < said1.size() and said1[si - 1] != ReadingFollower.NO_TIME:
-			early[String(cd["name"])] = said1[si - 1]
-	var out: Array = []
-	var busy := {}            # channel -> when the last act placed on it ends
-	for beat in spans:
-		var span: Vector2 = spans[beat]
-		var mine: Array = []
-		for i in acts.size():
-			if String((acts[i] as Dictionary)["beat"]) == String(beat):
-				mine.append(i)
-		if mine.is_empty() or span.x == INF:
-			continue
-		# what the fixed ones take, quickened to fit the beat when they would run past its last word
-		var fixed := 0.0
-		var unders := 0
-		for i in mine:
-			if bool((acts[i] as Dictionary)["under"]):
-				unders += 1
-			else:
-				fixed += float((acts[i] as Dictionary)["length"])
-		var room := span.y - span.x
-		var quick := 1.0 if fixed <= 0.0 or fixed + 1.5 * float(unders) <= room else maxf(0.5, (room - 1.5 * float(unders)) / fixed)
-		var t := span.x
-		for j in mine.size():
-			var i: int = mine[j]
-			var a: Dictionary = acts[i]
-			var nm := String(a["name"])
-			# from where the last ended, or at its word - and not before that word is heard
-			var t0 := t
-			if cued.has(nm):
-				var at := float(cued[nm])
-				if early.has(nm):
-					at = minf(at, maxf(float(early[nm]), t0))
-				t0 = maxf(t0, maxf(at, span.x))
-			var parts := _channels_of(a)
-			# ...one hand paints one thing at a time: an act that paints waits for the last to be done with its tool, whichever it was (a
-			# paint act is never hurried far, [constant TablePaint.LEAST])
-			if _paints(a):
-				parts = parts.duplicate()
-				parts.append(PAINT_HAND)
-			for ch in parts:
-				t0 = maxf(t0, float(busy.get(ch, -INF)))
-			if _begun.has(nm):
-				t0 = float((_begun[nm] as Array)[0])
-			elif t0 < now and _last_now > -INF and t0 >= _last_now:
-				# due since the last plan was made, and placed only now: it begins now (a first plan, or one made again
-				# for a table built again mid-show, has a past that is past)
-				t0 = now
-			if t0 == INF:
-				t = INF
-				continue
-			var t1 := t0 + maxf(float(a["length"]) * quick, float(a.get("_min_length", 0.0)))
-			if bool(a["under"]):
-				# the time the beat leaves it: up to the next act the reader cued, or the beat's end less what
-				# the acts after it take
-				var until := span.y
-				var after := 0.0
-				var shared := float(a.get("_natural", 0.0))    # what builds, and what builds after it before anything cued: each its share
-				var fixed_all := float(a.get("_fixed", 0.0))
-				for k in range(j + 1, mine.size()):
-					var b: Dictionary = acts[mine[k]]
-					if cued.has(String(b["name"])) and float(cued[String(b["name"])]) < INF:
-						until = minf(until, float(cued[String(b["name"])]))
-						break
-					# ...or as far as its word is guessed to come, where it is not heard yet: an act cued at a later
-					# word cannot begin before that word, so the acts after it take no share of this one's time -
-					# shared with them, a painting act would be sized to a fraction of its passage and put down long
-					# before the next word. The guess only ends this act; nothing is begun by it.
-					if cue_si.has(String(b["name"])) and int(cue_si[String(b["name"])]) > 0:
-						until = minf(until, float(guess.call(int(cue_si[String(b["name"])]) - 1)) + float(cue_into.get(String(b["name"]), 0.0)))
-						break
-					shared += float(b.get("_natural", 0.0))
-					fixed_all += float(b.get("_fixed", 0.0))
-					after += maxf(1.5, float(b.get("_min_length", 0.0))) if bool(b["under"]) else maxf(float(b["length"]) * quick, float(b.get("_min_length", 0.0)))
-					# ...its rest too, where the one before laid down what it takes up
-					for ch in _laid_by(mine[k - 1]):
-						if _channels_of(b).has(ch):
-							after += TableTune.value(tune, "laid_rest")
-							break
-				t1 = maxf(t0 + 1.0, until - after)
-				if a.has("_natural") and shared > 0.0 and until < INF:
-					t1 = t0 + (until - t0) * float(a["_natural"]) / shared
-					# ...and the time to spare given to the work, never to its trips: what an act's trips and moves
-					# take (`_fixed`, [method TablePaint.plan_of]) is never slowed, so a share of the spare by the
-					# whole length would give an act of few strokes and many trips more than its strokes could be
-					# slowed to fill. Each act's work slowed alike.
-					var work_all := shared - fixed_all
-					if work_all > 0.0 and until - t0 > shared:
-						var own := float(a.get("_fixed", 0.0))
-						t1 = t0 + own + (until - t0 - fixed_all) * (float(a["_natural"]) - own) / work_all
-				t1 = maxf(t1, t0 + float(a.get("_min_length", 0.0)))
-				if t1 == INF:
-					t1 = t0 + Motions.UNDER_GUESS
-			# ...and once begun, how long it runs: an act of fixed length, and an act that paints - a paint
-			# act's every stroke is laid out over its whole length, so each sentence's new guess at the word
-			# that ends it would move every stroke from its first, and the bake would go back to the act's
-			# start every sentence while the show waited for it
-			if _begun.has(nm) and (not bool(a["under"]) or _paints(a)):
-				t1 = float((_begun[nm] as Array)[1])
-			if t0 <= now:
-				_begun[nm] = [t0, t1]
-			out.append({"i": i, "t0": t0, "t1": t1})
-			for ch in parts:
-				busy[ch] = maxf(float(busy.get(ch, -INF)), t1)
-			# ...and what it laid down rests before that hand takes it up again
-			for ch in _laid_by(i):
-				busy[ch] = maxf(float(busy.get(ch, -INF)), t1 + TableTune.value(tune, "laid_rest"))
-			t = t1
-	_last_now = now
-	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
-	var key := str(out.map(func(r: Dictionary) -> Vector3: return Vector3(float(r["i"]), float(r["t0"]), float(r["t1"]))))
-	if key == _plan_key:
-		return
-	_plan_key = key
-	runs = out
-	_spent("plan: placing the acts", c0)
-	if assembly != null:
-		assembly.lay(runs, acts, now)
-	_timelines()
-
-
-## The one hand that paints, as the schedule keeps it busy ([method schedule]).
-const PAINT_HAND := "hand:paint"
 
 
 ## Whether act [param a] paints ([TablePaint]).
@@ -2236,135 +1167,6 @@ static func _paints(a: Dictionary) -> bool:
 	return false
 
 
-## The channels act [param i] leaves laid down ([constant LAID_REST]): each whose last track in it is set
-## `down`, or a path ending with what it moves at the table - its lowest point as built, and each path's
-## way up or down since, followed through the acts in their order (a carry sent elsewhere leaves it
-## unknown, and it is not counted). Found once for the acts.
-func _laid_by(i: int) -> Array:
-	if _laid_of.size() != acts.size():
-		_laid_of = []
-		var low := {}
-		for a in acts:
-			var last := {}        # channel -> [where in its act it ends, its last track]
-			for t in (a as Dictionary)["tracks"]:
-				var tr: Dictionary = t
-				var ch := String(tr.get("_ch", ""))
-				if not ch.ends_with(":pose"):
-					continue
-				var w := _window(tr)
-				if not last.has(ch) or w.y >= float((last[ch] as Array)[0]):
-					last[ch] = [w.y, tr]
-				if not low.has(ch):
-					low[ch] = _lowest_built(ch, tr)
-				if String(tr["law"]) == "path" and not (tr["keys"] as Array).is_empty():
-					low[ch] = float(low[ch]) + (((tr["keys"] as Array).back() as Dictionary).get("by", Vector3.ZERO) as Vector3).y * 0.01
-				else:
-					low[ch] = NAN
-			var laid: Array = []
-			for ch in last:
-				var tr: Dictionary = (last[ch] as Array)[1]
-				if bool(tr.get("down", false)) or (String(tr["law"]) == "path" and float(low[ch]) <= LAID_NEAR):
-					laid.append(ch)
-			_laid_of.append(laid)
-	return _laid_of[i] if i < _laid_of.size() else []
-
-
-## How high what track [param tr] moves stands at its lowest as built (meters, the table's top 0), or NAN for a set of copies.
-func _lowest_built(ch: String, tr: Dictionary) -> float:
-	var rest: Transform3D = _rest.get(ch, Transform3D.IDENTITY)
-	if tr.has("_ti"):
-		return (rest * ((things[int(tr["_ti"])] as Dictionary)["box"] as AABB)).position.y
-	if tr.has("_gi") or not tr.has("_wi"):
-		return NAN
-	return (rest * (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)).position.y
-
-
-## When a word not yet heard will end, guessed (a Callable of its spoken index, seconds): from the last
-## word heard, as far on as the plan's estimate ([param est]) puts it, at the pace the voice has kept
-## against that estimate over what it has said - INF where nothing gives a guess. Never when an act
-## begins: only where a beat ends.
-static func _guessed(said0: PackedFloat32Array, said1: PackedFloat32Array, est: PackedFloat32Array, n: int) -> Callable:
-	var last := -1
-	for si in range(mini(said1.size(), n) - 1, -1, -1):
-		if said1[si] != ReadingFollower.NO_TIME:
-			last = si
-			break
-	var first := -1
-	for si in mini(said0.size(), n):
-		# a mid-way start's words before it were said long ago (negative times): the pace is the voice's since
-		if said0[si] != ReadingFollower.NO_TIME and said0[si] >= 0.0:
-			first = si
-			break
-	var pace := 1.0
-	if first >= 0 and last > first and last < est.size() and est[last] - est[first] > GUESS_FROM:
-		pace = clampf((said1[last] - said0[first]) / (est[last] - est[first]), 0.5, 3.0)
-	return func(si: int) -> float:
-		if si < 0 or si >= est.size():
-			return INF
-		if last < 0 or last >= est.size():
-			return est[si] + ReadingFollower.A_WORD
-		return said1[last] + maxf(est[si] - est[last], 0.0) * pace
-
-
-## The channels act [param a] works: each track's.
-static func _channels_of(a: Dictionary) -> PackedStringArray:
-	var out := PackedStringArray()
-	for t in a["tracks"]:
-		var tr: Dictionary = t
-		# ...one hand on what is being built: its acts go one after another
-		var chs: Array = ["assembly" if String(tr.get("law", "")) == "assemble" else String(tr.get("_ch", ""))]
-		for ch in chs:
-			if not String(ch).is_empty() and not out.has(ch):
-				out.append(ch)
-	return out
-
-
-## A schedule of its own, for a picture of the work with no reading under it ([TablePreview]): every act
-## one after another from [param from] (seconds), at its own length, beat by beat in the reading's order.
-## `{name: [t0, t1]}`.
-func rehearse(from: float) -> Dictionary:
-	var order: Array = ["intro"]
-	var n := 0
-	for a in acts:
-		if String((a as Dictionary)["beat"]).is_valid_int():
-			n = maxi(n, int((a as Dictionary)["beat"]))
-	for k in range(1, n + 1):
-		order.append(str(k))
-	order.append("close")
-	var out: Array = []
-	var times := {}
-	var t := from
-	var rests := {}           # channel -> when what lies there may be taken up again ([constant LAID_REST])
-	for beat in order:
-		for i in acts.size():
-			var a: Dictionary = acts[i]
-			if String(a["beat"]) != String(beat):
-				continue
-			var len := float(a["_natural"]) if a.has("_natural") else (Motions.UNDER_GUESS if bool(a["under"]) else float(a["length"]))
-			for ch in _channels_of(a):
-				t = maxf(t, float(rests.get(ch, -INF)))
-			out.append({"i": i, "t0": t, "t1": t + len})
-			times[String(a["name"])] = [t, t + len]
-			t += len
-			for ch in _laid_by(i):
-				rests[ch] = t + TableTune.value(tune, "laid_rest")
-	# ...the same rehearsal as stands, nothing made again: each act a call checks would rebuild every channel's timeline
-	var key := "rehearsed %f" % from
-	if key == _plan_key and out == runs:
-		return times
-	runs = out
-	_plan_key = key
-	if assembly != null:
-		assembly.lay(runs, acts, -INF)
-	_timelines()
-	return times
-
-
-## The rehearsal every picture of the work is taken on ([method check], [TablePreview]): from [constant REHEARSAL].
-func rehearsed() -> Dictionary:
-	return rehearse(REHEARSAL)
-
-
 ## How far into a rehearsal (its [param times], [method rehearse]) a check of acts [param names] bakes what is in things
 ## ([method TablePhysics.report]): the end of the last of them and what it set falling - 0 for none.
 func checks_reach(times: Dictionary, names: Array) -> float:
@@ -2373,252 +1175,6 @@ func checks_reach(times: Dictionary, names: Array) -> float:
 		if times.has(String(nm)):
 			t = maxf(t, float((times[String(nm)] as Array)[1]) + TablePhysics.REPORT_AFTER)
 	return t
-
-
-## Each channel's timeline, from [member runs]: every act's tracks, each with where its channel was as it
-## began (`from`) and where it left it (`end`) - the end of one the start of the next. A track holds its
-## channel over its own stretch of its act (`s0`..`s1`: its `between`, or a path's first and last keys), so
-## an act can carry a thing over, tip it, and carry it back, one track after another on the same part.
-func _timelines() -> void:
-	_chan = {}
-	_quiet_spans = {}
-	_full = true
-	var items: Array = []
-	for r in runs:
-		var a: Dictionary = acts[int(r["i"])]
-		var t0 := float(r["t0"])
-		var t1 := float(r["t1"])
-		var order := 0
-		for t in a["tracks"]:
-			var tr: Dictionary = t
-			var w := _window(tr)
-			if not String(tr.get("_ch", "")).is_empty():
-				var it := {"ch": String(tr["_ch"]), "track": tr, "t0": t0, "t1": t1, "i": int(r["i"]), "act": String(a["name"]), "order": order,
-					"s0": t0 + w.x * (t1 - t0), "s1": t0 + w.y * (t1 - t0)}
-				items.append(it)
-			order += 1
-	items.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
-		return float(x["s0"]) < float(y["s0"]) or (float(x["s0"]) == float(y["s0"]) and (float(x["t0"]) < float(y["t0"]) or (float(x["t0"]) == float(y["t0"]) and int(x["order"]) < int(y["order"])))))
-	# What posing found, kept from the plan before ([member _found_before]): a live reading makes a plan a
-	# sentence, and each would work out again where every carry so far comes to rest and how it is set
-	# down - its room, how far it settles, a pour's plan - on the app's thread. What ends before the first
-	# moment this plan is not the last one ([method _same_until]) is posed as it was, and keeps it.
-	var same_until := _same_until(_runs_before, runs)
-	var c := Time.get_ticks_usec() if profiling else 0
-	# Twice: an end can lie where another thing has been moved to by then (a pestle ground round a mortar
-	# carried to the middle), and the first pass has not yet laid that thing's later moves down
-	for pass_i in 2:
-		var now := {}
-		var until := {}           # channel -> when what last held it lets it go
-		for it in items:
-			var e: Dictionary = it
-			var ch := String(e["ch"])
-			for key in FOUND:
-				e.erase(key)
-			# ...and, ended before it, where it began and ended: posed as it was, nothing of it is worked out again
-			if float(e["s1"]) < same_until:
-				var was: Variant = _found_before.get(_found_key(e))
-				if was != null and float((was as Array)[0]) == float(e["t0"]) and float((was as Array)[1]) == float(e["t1"]):
-					e.merge((was as Array)[2] as Dictionary, true)
-					e["from"] = (was as Array)[3]
-					e["end"] = (was as Array)[4]
-					until[ch] = maxf(float(until.get(ch, -INF)), float(e["s1"]))
-					now[ch] = e["end"]
-					if pass_i == 0:
-						_add(ch, e)
-					continue
-			e["from"] = now.get(ch, _run_value(ch, float(e["s0"])))
-			# A loose part begins where its thing has carried it since it was let go in it (or since it was built in it) -
-			# one of a set of copies keeps its own place in the set's frame
-			if pass_i == 1 and ch.begins_with("w") and ch.ends_with(":pose") and not _group_of.has(int(ch.substr(1, ch.find(":") - 1))) \
-					and float(until.get(ch, -INF)) < float(e["s0"]) - CHAIN_GAP:
-				e["from"] = _work_world(int(ch.substr(1, ch.find(":") - 1)), float(e["s0"]) - 1e-4)
-			until[ch] = maxf(float(until.get(ch, -INF)), float(e["s1"]))
-			e["end"] = _eval(e, float(e["s1"]) - float(e["t0"]), float(e["s1"]))
-			now[ch] = e["end"]
-			if pass_i == 0:
-				_add(ch, e)
-	c = _spent("plan: each move's ends", c)
-	_chains()
-	_found_before = {}
-	for it in items:
-		var found := {}
-		for key in FOUND:
-			if (it as Dictionary).has(key):
-				found[key] = (it as Dictionary)[key]
-		_found_before[_found_key(it)] = [float((it as Dictionary)["t0"]), float((it as Dictionary)["t1"]), found,
-			(it as Dictionary)["from"], (it as Dictionary)["end"]]
-	_runs_before = runs
-	# ...a carry's way over what is in it found again on its run's slopes ([method _clearance])
-	for ch in _chan:
-		for e in _chan[ch]:
-			(e as Dictionary).erase("_clear")
-			(e as Dictionary).erase("_clear_path")
-	c = _spent("plan: chains", c)
-	# When each element is laid, from where its act now runs ([TablePaint])
-	if paint != null:
-		var painting: Array = []
-		for ch in _chan:
-			for e in _chan[ch]:
-				if String(((e as Dictionary)["track"] as Dictionary)["law"]) == "paint":
-					painting.append(e)
-		paint.spans(painting)
-	plan_cues()
-	c = _spent("plan: cues", c)
-	if physics != null:
-		physics.replan()
-	_spent("plan: handed to the bake", c)
-
-
-## The first moment (show seconds) at which plan [param now] is not plan [param was]: the soonest start of a run either has that
-## the other has not at the same times - everything before it is posed alike in both. -INF with nothing to go by.
-static func _same_until(was: Array, now: Array) -> float:
-	if was.is_empty():
-		return -INF
-	var before := {}
-	for r in was:
-		before[int((r as Dictionary)["i"])] = [float((r as Dictionary)["t0"]), float((r as Dictionary)["t1"])]
-	var out := INF
-	var seen := {}
-	for r in now:
-		var i := int((r as Dictionary)["i"])
-		var t0 := float((r as Dictionary)["t0"])
-		var t1 := float((r as Dictionary)["t1"])
-		seen[i] = true
-		var b: Variant = before.get(i)
-		if b == null:
-			out = minf(out, t0)
-		elif float((b as Array)[0]) != t0 or float((b as Array)[1]) != t1:
-			out = minf(out, minf(t0, float((b as Array)[0])))
-	for i in before:
-		if not seen.has(i):
-			out = minf(out, float((before[i] as Array)[0]))
-	return out
-
-
-## An entry's name among the plans: its channel, its act and which of the act's tracks it is.
-static func _found_key(e: Dictionary) -> String:
-	return "%s|%s|%d" % [e["ch"], e["act"], int(e["order"])]
-
-
-## One move through its places: a run of carries and paths on one thing or part, each begun as the last
-## ended (a vial carried "the low way" past three things, a waypoint a carry), goes on through every place
-## it passes and stops only where it holds or turns back, and at the run's ends - each a cubic through
-## them all ([method Motions.slopes]), the slope at each of its places kept on its entry as `_m` (meters a
-## second). A run of one carry keeps its own ease.
-func _chains() -> void:
-	for ch in _chan:
-		if not String(ch).ends_with(":pose"):
-			continue
-		var run: Array = []
-		for e in _chan[ch]:
-			var law := String(((e as Dictionary)["track"] as Dictionary)["law"])
-			if not law in ["carry", "path"] or (not run.is_empty() and absf(float(e["s0"]) - float((run.back() as Dictionary)["s1"])) > CHAIN_GAP):
-				_through(run)
-				run = []
-			if law in ["carry", "path"]:
-				run.append(e)
-		_through(run)
-
-
-## The slopes of run [param run] ([method _chains]) at each of its places, kept on its entries.
-func _through(run: Array) -> void:
-	if run.is_empty():
-		return
-	var at := PackedFloat32Array()
-	var v := PackedVector3Array()
-	var idx: Array = []           # per entry, the index of each of its places in the run's
-	for e in run:
-		var tr: Dictionary = (e as Dictionary)["track"]
-		var x0: Transform3D = _rest.get(String(tr["_ch"]), Transform3D.IDENTITY)
-		var q0 := _pivot(tr)
-		var p_from := ((e["from"] as Transform3D) * x0.affine_inverse()) * q0
-		var places: Array = []
-		if String(tr["law"]) == "carry":
-			places = [[float(e["s0"]), p_from], [float(e["s1"]), _carried_to(tr, q0, float(e["s1"]))]]
-		else:
-			for k in tr["keys"]:
-				places.append([float(e["t0"]) + float((k as Dictionary)["at"]) * (float(e["t1"]) - float(e["t0"])),
-					p_from + ((k as Dictionary).get("by", Vector3.ZERO) as Vector3) * 0.01])
-		var mine: Array = []
-		for j in places.size():
-			# where one ends and the next begins is one place
-			if j == 0 and not at.is_empty() and absf(float(places[0][0]) - at[at.size() - 1]) <= CHAIN_GAP:
-				mine.append(at.size() - 1)
-				continue
-			at.append(float(places[j][0]))
-			v.append(places[j][1])
-			mine.append(at.size() - 1)
-		idx.append(mine)
-	var m := Motions.slopes(at, v)
-	for k in run.size():
-		var own := PackedVector3Array()
-		for i in idx[k]:
-			own.append(m[int(i)])
-		var any := false
-		for x in own:
-			any = any or x != Vector3.ZERO
-		if any:
-			(run[k] as Dictionary)["_m"] = own
-		else:
-			(run[k] as Dictionary).erase("_m")
-
-
-## The stretch of its act track [param tr] holds its channel over, 0..1: its `between`, a path's keys, or all.
-static func _window(tr: Dictionary) -> Vector2:
-	if tr.get("between") is Vector2:
-		return tr["between"]
-	if String(tr["law"]) == "path" and tr.get("keys") is Array and not (tr["keys"] as Array).is_empty():
-		var keys: Array = tr["keys"]
-		return Vector2(float((keys[0] as Dictionary)["at"]), maxf(float((keys[keys.size() - 1] as Dictionary)["at"]), float((keys[0] as Dictionary)["at"]) + 0.01))
-	return Vector2(0.0, 1.0)
-
-
-func _add(ch: String, entry: Dictionary) -> void:
-	if not _chan.has(ch):
-		_chan[ch] = []
-	(_chan[ch] as Array).append(entry)
-
-
-## A channel's value with nothing acting on it at show time [param T]: what it started as, under what it runs - in
-## the reading's time ([member since]).
-func _run_value(ch: String, T: float) -> Variant:
-	var v: Variant = _rest.get(ch, 0.0)
-	var rt := T + since
-	for law in _runs_of.get(ch, []):
-		if v is Color:
-			v = Motions.tint(law, v, rt, 1.0, rt)
-		elif v is float:
-			v = Motions.scalar(law, float(v), rt, 1.0, rt)
-	return v
-
-
-## A channel's value at show time [param t].
-func value(ch: String, t: float) -> Variant:
-	var list: Array = _chan.get(ch, [])
-	var last: Dictionary = {}
-	var next: Dictionary = {}
-	for e in list:
-		if float((e as Dictionary)["s0"]) <= t:
-			last = e
-		else:
-			next = e
-			break
-	if last.is_empty():
-		return _run_value(ch, t)
-	if t >= float(last["s1"]):
-		# A part that runs goes on running from where an act let it go: a clock set by hand keeps time after
-		if last["end"] is float and _runs_of.has(ch):
-			return float(last["end"]) + float(_run_value(ch, t)) - float(_run_value(ch, float(last["s1"])))
-		# A hand holding a thing up is never still ([method _held_up])
-		if last["end"] is Transform3D:
-			var up := _held_up(ch, last, next, t)
-			if up > 0.0:
-				var dr: Array = Hands.drift(t, int((last["track"] as Dictionary).get("_hand", 0)), up * Hands.HOLD_SWAY)
-				var end: Transform3D = last["end"]
-				return Transform3D((dr[1] as Basis) * end.basis, end.origin + (dr[0] as Vector3))
-		return last["end"]
-	return _eval(last, t - float(last["t0"]), t)
 
 
 ## Held up between its moves: how much of a hand's unsteadiness ([method Hands.drift]) a thing or part has
@@ -2692,550 +1248,6 @@ func _aloft(ch: String, x: Transform3D, T: float) -> bool:
 			if (d["field"] as ShapeField).sample(inv * (p as Vector3)).x < TOUCHING:
 				return false
 	return true
-
-
-## Work [param wi] to work [param own]: 1 when it is that work or a part in it that goes where it goes (a stopper in its
-## jar), -1 a part in it that the work moves on its own (taken out, it is wherever it was put), 0 another.
-func _within(wi: int, own: int) -> int:
-	if wi < 0:
-		return 0
-	if wi == own:
-		return 1
-	var up := int(_parent_work.get(wi, -1))
-	while up >= 0 and up != own:
-		up = int(_parent_work.get(up, -1))
-	if up != own:
-		return 0
-	return -1 if _moved.has("w%d:pose" % wi) else 1
-
-
-## Entry [param e]'s law at [param tau] seconds into its act (show time [param T]).
-func _eval(e: Dictionary, tau: float, T: float) -> Variant:
-	var tr: Dictionary = e["track"]
-	var d := maxf(float(e["t1"]) - float(e["t0"]), 1e-3)
-	var ch := String(tr["_ch"])
-	if ch.ends_with(":pose"):
-		return _pose(e, tau, d, T)
-	if e["from"] is Color:
-		if String(tr["law"]) == "cloud":
-			return _painter().cloud_at(tr["_with"], e["from"], tau, d, _water_ml(tr))
-		return Motions.tint(tr, e["from"], tau, d, T) if String(tr["law"]) == "to" else e["from"]
-	return Motions.scalar(tr, float(e["from"]), tau, d, T)
-
-
-## A pose at [param tau] of [param d] seconds into its act: where the part or the thing is, in the table's
-## space - as a held tool goes, from where it was ([param e]'s `from`).
-func _pose(e: Dictionary, tau: float, d: float, T: float) -> Transform3D:
-	var tr: Dictionary = e["track"]
-	var from: Transform3D = e["from"]
-	var ch := String(tr["_ch"])
-	var x0: Transform3D = _rest.get(ch, Transform3D.IDENTITY)
-	var wi := int(tr.get("_wi", -1))
-	var q0 := _pivot(tr)
-	var rel := from * x0.affine_inverse()
-	var p_from := rel * q0
-	var r_from := rel.basis.orthonormalized()
-	var u := clampf(tau / maxf(d, 1e-6), 0.0, 1.0)
-	var vars := {"t": tau, "u": u, "d": d, "T": T, "n": 0.0}
-	var out := from
-	match String(tr["law"]):
-		"carry":
-			var w: Vector2 = tr["between"]
-			var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
-			var s := Hands.timing(lin)
-			var to := _carried_to(tr, q0, T)
-			# ...back where it was built, as it was built, unless turned: a stopper laid on its side goes back in upright
-			var r_to := Basis.from_euler((tr["turn"] as Vector3) * (PI / 180.0)) if tr.has("turn") else (r_from if tr.has("to") else Basis.IDENTITY)
-			if not tr.has("to"):
-				r_to = _home_of(tr, float(e["t0"]) + w.y * d).basis.orthonormalized() * r_to
-			# ...where there is room for it ([method _room]), as it will stand there - set down on what is under it first
-			var pc := Time.get_ticks_usec() if profiling else 0
-			if not e.has("_room"):
-				var end0 := _rebuilt(r_to.orthonormalized(), to, q0, x0)
-				if tr.get("down", false):
-					end0.origin.y += _settle(tr, end0, float(e["t0"]) + w.y * d)
-				e["_room"] = _room(tr, end0, float(e["t0"]) + w.y * d)
-				_spent("carry: room and set-down", pc)
-			to += e["_room"]
-			# ...and laid as it rests where it is set down, never where it would tip or roll once let go ([method _lay])
-			if tr.get("down", false) and tr.has("to"):
-				if not e.has("_lay"):
-					pc = Time.get_ticks_usec() if profiling else 0
-					var end1 := _rebuilt(r_to.orthonormalized(), to, q0, x0)
-					var low := _settle(tr, end1, float(e["t0"]) + w.y * d)
-					end1.origin.y += low
-					e["_lay"] = _lay(tr, end1, float(e["t0"]) + w.y * d) * Transform3D(Basis.IDENTITY, Vector3(0.0, low, 0.0))
-					_spent("carry: room and set-down", pc)
-				var lay: Transform3D = e["_lay"]
-				if not lay.is_equal_approx(Transform3D(Basis.IDENTITY, lay.origin)):
-					r_to = lay.basis * r_to.orthonormalized()
-					to = lay * to
-			# on through where the carry before it left it and where the one after takes it up ([method _chains])
-			var m: PackedVector3Array = e.get("_m", PackedVector3Array())
-			var h := (w.y - w.x) * d
-			var ma := m[0] * h if m.size() == 2 else Vector3.ZERO
-			var mb := m[1] * h if m.size() == 2 else Vector3.ZERO
-			# As a hand carries it ([Hands]): minimum jerk, bowed a little to one side, lifted early and lowered late,
-			# leaning with the hand's pull, and never quite still while it is off the table
-			var seed := int(tr.get("_hand", 0))
-			var lift := float(tr["lift"]) * 0.01
-			# ...and over what stands in its way, however low its lift was written ([method _clearance]) - looked for only once it is
-			# on its way: at either end it is where it is set ([method Hands.carried] - no lift, no bow, no lean, no drift), and every
-			# plan made works out where each carry ends, on the app's thread, a sentence at a time
-			var going := lin > 0.0 and lin < 1.0
-			if going and not e.has("_clear"):
-				pc = Time.get_ticks_usec() if profiling else 0
-				e["_clear"] = _clearance(tr, p_from, to, ma, mb, r_from, r_to, q0, x0, seed, float(e["t0"]) + (w.x + w.y) * 0.5 * d)
-				_spent("carry: way over", pc)
-			lift = maxf(lift, float(e.get("_clear", 0.0)))
-			# ...up clear of what stands close round it before it goes, and down among what stands close where it goes last ([method
-			# _rise_among], [method Hands.carried])
-			if going and not e.has("_rise"):
-				pc = Time.get_ticks_usec() if profiling else 0
-				e["_rise"] = Vector2(_rise_among(tr, from, float(e["t0"]) + w.x * d),
-					_rise_among(tr, _rebuilt(r_to.orthonormalized(), to, q0, x0), float(e["t0"]) + w.y * d))
-				_spent("carry: rise among", pc)
-			var rise: Vector2 = e.get("_rise", Vector2.ZERO)
-			lift = maxf(lift, maxf(rise.x, rise.y) + CLEAR_GAP)
-			var p := Hands.carried(p_from, to, ma, mb, lift, lin, seed, rise)
-			var r := Basis(Quaternion(r_from).slerp(Quaternion(r_to.orthonormalized()), s))
-			r = Hands.lean(func(x: float) -> Vector3: return Hands.carried(p_from, to, ma, mb, lift, x, seed, rise), lin, h) * r
-			var dr: Array = Hands.drift(T, seed, Hands.held(lin))
-			out = _rebuilt((dr[1] as Basis) * r, p + (dr[0] as Vector3), q0, x0)
-			# Set down on what is under it: how far is found once, where it ends, and taken over the way there
-			if tr.get("down", false):
-				if not e.has("_down"):
-					pc = Time.get_ticks_usec() if profiling else 0
-					e["_down"] = _settle(tr, _rebuilt(r_to.orthonormalized(), to, q0, x0), float(e["t0"]) + w.y * d)
-					_spent("carry: room and set-down", pc)
-				out.origin.y += float(e["_down"]) * s
-		"path":
-			var keys: Array = tr["keys"]
-			var seed := int(tr.get("_hand", 0))
-			var mk: PackedVector3Array = e.get("_m", PackedVector3Array())
-			var r := r_from
-			for i in range(keys.size() - 1):
-				var k0: Dictionary = keys[i]
-				var k1: Dictionary = keys[i + 1]
-				if u >= float(k0["at"]) and u <= float(k1["at"]):
-					var s := Hands.timing((u - float(k0["at"])) / maxf(float(k1["at"]) - float(k0["at"]), 1e-6))
-					var ra := Basis.from_euler((k0.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
-					var rb := Basis.from_euler((k1.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
-					r = Basis(Quaternion(ra.orthonormalized()).slerp(Quaternion(rb.orthonormalized()), s))
-					break
-				if u > float(k1["at"]):
-					r = Basis.from_euler((k1.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
-			if u < float((keys[0] as Dictionary)["at"]):
-				r = Basis.from_euler(((keys[0] as Dictionary).get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
-			# Its place goes on through its keys ([method _chains]: their slopes, a second's, to the act's whole), or eases
-			# from each to the next - bowed between them as a hand goes ([method _path_at])
-			var where := func(x: float) -> Vector3: return _path_at(keys, mk, p_from, d, x, seed)
-			var p: Vector3 = where.call(u)
-			# ...ending where there is room for it ([method _room]), the whole of its way bent there
-			var win_p := _window(tr)
-			if not e.has("_room"):
-				var kl: Dictionary = keys[keys.size() - 1]
-				var rl := Basis.from_euler((kl.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
-				e["_room"] = _room(tr, _rebuilt(rl, _path_at(keys, mk, p_from, d, win_p.y, seed), q0, x0), float(e["t0"]) + win_p.y * d)
-			p += (e["_room"] as Vector3) * Hands.timing(clampf((u - win_p.x) / maxf(win_p.y - win_p.x, 1e-6), 0.0, 1.0))
-			# ...and over what stands in its way between its keys ([method _path_clearance])
-			# ...looked for only between its first key and its last, where it lifts ([method Hands.lift_at] is none at a key)
-			if u > float((keys[0] as Dictionary)["at"]) and u < float((keys[keys.size() - 1] as Dictionary)["at"]) and not e.has("_clear_path"):
-				var pc := Time.get_ticks_usec() if profiling else 0
-				e["_clear_path"] = _path_clearance(e, tr, keys, mk, p_from, r_from, d, q0, x0, seed)
-				_spent("path: way over", pc)
-			var cl: PackedFloat32Array = e.get("_clear_path", PackedFloat32Array())
-			for i in range(mini(keys.size() - 1, cl.size())):
-				var u0 := float((keys[i] as Dictionary)["at"])
-				var u1 := float((keys[i + 1] as Dictionary)["at"])
-				if cl[i] > 0.0 and u > u0 and u < u1:
-					p.y += cl[i] * Hands.lift_at((u - u0) / maxf(u1 - u0, 1e-6))
-			# ...leaning with the hand's pull, never quite still while it is held off the table
-			r = Hands.lean(where, u, d) * r
-			var win := _window(tr)
-			var dr: Array = Hands.drift(T, seed, Hands.held((u - win.x) / maxf(win.y - win.x, 1e-6)))
-			out = _rebuilt((dr[1] as Basis) * r, p + (dr[0] as Vector3), q0, x0)
-		"drink":
-			out = _drink_at(e, tr, u, d, T, from, x0, q0)
-		"paint":
-			out = _painter().pose(e, tr, tau, d, T, from, x0)
-		"pour":
-			out = _pour_at(e, tr, u, d, T, from, x0, q0)
-		"dip":
-			out = _dip_at(e, tr, u, d, T, from, x0, q0)
-		"circle":
-			var c := place_of(tr.get("around"), q0, T)
-			var p := Motions.point_at(tr, c, null, q0, tau, d, T)
-			if tr.has("press"):
-				p = _press(String(tr["press"]), p, float(tr.get("gap", 0.15)), T)
-			out = _rebuilt(r_from, p, q0, x0)
-		"aim":
-			var tip: Dictionary = tr["tip"]
-			var grip: Dictionary = tr["grip"]
-			var tip_l := _point_local(wi, String(tip["point"])) if wi >= 0 else Vector3.ZERO
-			var grip_l := _point_local(wi, String(grip["point"])) if wi >= 0 else Vector3.UP * 0.1
-			var a0 := x0 * tip_l
-			var g0 := x0 * grip_l
-			var A := _end_at(tip, a0, tau, d, T)
-			var G := _end_at(grip, g0, tau, d, T)
-			var v0 := (g0 - a0).normalized()
-			var v := (G - A).normalized()
-			var r := Basis(Quaternion(v0, v)) if v0.length() > 0.5 and v.length() > 0.5 and v0.dot(v) > -0.999 else Basis.IDENTITY
-			var roll := deg_to_rad(Motions.num(tr.get("roll", 0.0), vars))
-			if absf(roll) > 1e-6 and v.length() > 0.5:
-				r = Basis(v, roll) * r
-			out = Transform3D(r, A - r * a0) * x0
-		# A pen seen: its nib on the ink as it goes down, or by what it points at, leaning as a hand holds it
-		"pen", "point":
-			var writes := String(tr["law"]) == "pen"
-			var nib := _pen_nib(tr, T) if writes else _point_nib(tr, tau, d)
-			if not nib.is_empty() and _writing.has(int(nib["sheet"])):
-				var before := _pen_nib(tr, T - Pen.MOTION_DT) if writes else _point_nib(tr, tau - Pen.MOTION_DT, d)
-				out = _held_by_tip(tr, nib, before, T, x0)
-	if String(tr["law"]) in ["aim", "circle", "pen", "point"] and tau < BLEND_IN:
-		# A hand brings it there first: from where it was to where the law has it, over the first moment - lifted
-		# in an arc, so it goes over a rim rather than through it, early, as a hand lifts a tool before it reaches
-		var lin := tau / BLEND_IN
-		var s := Hands.timing(lin)
-		# ...lifted as far as what is under its way asks, as a carry is ([method _clearance], [method _entry_lift]) - never a set
-		# height: from over its mortar, a pestle goes straight down into it; from beside it, it goes over the rim
-		var lift := _entry_lift(e, tr, from, d, x0, q0) * Hands.lift_at(lin) * smoothstep(BLEND_NEAR.x, BLEND_NEAR.y, from.origin.distance_to(out.origin))
-		# Resuming work inside one vessel needs no trip over its rim: a ladle left leaning in a pot and taken up to stir
-		# is not raised out of it by this generic entry arc.
-		var contact := _point_local(wi, String((tr["tip"] as Dictionary)["point"])) if String(tr["law"]) == "aim" and wi >= 0 else x0.affine_inverse() * q0
-		if _same_inside(from * contact, out * contact, T, wi):
-			lift = 0.0
-		# ...as a carry goes: about the part's own middle, never its node's origin, and lifted before it turns ([method _turn_share])
-		# - a big turn with a hand's whole lift. A tool turned about an origin far from its middle and lifted only as the way
-		# asked would sweep through the table.
-		var rel_from := from * x0.affine_inverse()
-		var rel_to := out * x0.affine_inverse()
-		var q_from := Quaternion(rel_from.basis.orthonormalized())
-		var q_to := Quaternion(rel_to.basis.orthonormalized())
-		if lift > 0.0 or not _same_inside(from * contact, out * contact, T, wi):
-			lift = maxf(lift, BLEND_LIFT * Hands.lift_at(lin) * smoothstep(BLEND_TURN.x, BLEND_TURN.y, q_from.angle_to(q_to)))
-		var r := Basis(q_from.slerp(q_to, Hands.timing(_turn_share(lin))))
-		out = _rebuilt(r, (rel_from * q0).lerp(rel_to * q0, s) + Vector3.UP * lift, q0, x0)
-	var j := Motions.jitter_of(tr, tau)
-	if j != Vector3.ZERO:
-		out.origin += j
-	return out
-
-
-## How high a hand lifts a tool it brings to its work (meters, the lift at the middle of the way): entry
-## [param e]'s law where it has the tool once it is there ([constant BLEND_IN] in), from [param from] -
-## what clearing the way there asks ([method _clearance]), found once an entry. ([param tr]: its track,
-## [param d] its act's length, [param x0] and [param q0] the part as built.)
-func _entry_lift(e: Dictionary, tr: Dictionary, from: Transform3D, d: float, x0: Transform3D, q0: Vector3) -> float:
-	if e.has("_entry"):
-		return float(e["_entry"])
-	e["_entry"] = BLEND_LIFT
-	var T := float(e["t0"]) + BLEND_IN
-	var there := _pose(e, BLEND_IN, d, T)
-	var rel_from := from * x0.affine_inverse()
-	var rel_to := there * x0.affine_inverse()
-	var pc := Time.get_ticks_usec() if profiling else 0
-	var need := _clearance(tr, rel_from * q0, rel_to * q0, Vector3.ZERO, Vector3.ZERO, rel_from.basis.orthonormalized(),
-		rel_to.basis.orthonormalized(), q0, x0, int(tr.get("_hand", 0)), float(e["t0"]))
-	_spent("entry: way over", pc)
-	e["_entry"] = need
-	return need
-
-
-## Whether two contact points are inside the same vessel, in the table's space. Used only for a tool's entry transition;
-## a tool coming from outside still lifts over the rim, and collisions still constrain its whole surface.
-func _same_inside(a: Vector3, b: Vector3, t: float, own: int) -> bool:
-	for L in _liquids_ref:
-		var sd: Dictionary = _solids_ref[int((L as Dictionary)["solid"])]
-		if own >= 0 and _within(int(sd["wi"]), own) == 1:
-			continue
-		# Read this work's poses, never the mutable solids' xf: live and bake run on different threads.
-		var pose := (_thing_world(int(sd["oi"]), t) if String(sd["owner"]) == "t" else _work_world(int(sd["oi"]), t)) * (sd["local"] as Transform3D)
-		var inv := pose.affine_inverse()
-		var vessel: Vessel = (L as Dictionary)["vessel"]
-		if _against_inside(vessel, inv * a) and _against_inside(vessel, inv * b):
-			return true
-	return false
-
-
-## Whether point [param p] (a vessel's own space) is in [param vessel]'s inside - or against its wall, a few millimeters short of it
-## ([constant INSIDE_NEAR]): a pestle leaning in its mortar has its tip against the wall, where the inside, inset from it, is not.
-static func _against_inside(vessel: Vessel, p: Vector3) -> bool:
-	if vessel.contains(p):
-		return true
-	var xz := Vector2(p.x, p.z)
-	if xz.length() < 1e-5:
-		return false
-	var q := xz - xz.normalized() * minf(INSIDE_NEAR, xz.length())
-	return vessel.contains(Vector3(q.x, p.y, q.y))
-
-
-## How high a hand lifts a tool it brings to where a law has it, [param s] of the way there from [param
-## far] meters off: as far as it has to go - never a step from no lift at all to the whole of one, which a
-## law's place moving 2 cm would throw a tool up in a frame.
-static func blend_lift(s: float, far: float) -> float:
-	return BLEND_LIFT * Hands.lift_at(s) * smoothstep(BLEND_NEAR.x, BLEND_NEAR.y, far)
-
-
-## A path's place at [param u] through its act ([param d] seconds): through its [param keys] from [param
-## p_from] - on through them with slopes [param mk] (meters a second, [method _chains]) or eased from each
-## to the next - and bowed between each two a little to one side, as a hand goes ([method Hands.bow],
-## [param seed]).
-static func _path_at(keys: Array, mk: PackedVector3Array, p_from: Vector3, d: float, u: float, seed: int) -> Vector3:
-	var ps := PackedVector3Array()
-	var ats := PackedFloat32Array()
-	for k in keys:
-		ats.append(float((k as Dictionary)["at"]))
-		ps.append(p_from + ((k as Dictionary).get("by", Vector3.ZERO) as Vector3) * 0.01)
-	if u <= ats[0]:
-		return ps[0]
-	if u >= ats[ats.size() - 1]:
-		return ps[ps.size() - 1]
-	var i := 0
-	while i < ats.size() - 2 and u > ats[i + 1]:
-		i += 1
-	var lin := (u - ats[i]) / maxf(ats[i + 1] - ats[i], 1e-6)
-	var p := ps[i].lerp(ps[i + 1], Hands.timing(lin))
-	if mk.size() == keys.size():
-		var ms := PackedVector3Array()
-		for m in mk:
-			ms.append(m * d)
-		p = Motions.through(ats, ps, ms, u)
-	return p + Hands.bow(ps[i], ps[i + 1], lin, hash([seed, i]))
-
-
-## The point a pose track [param tr] moves its thing or part by, where it stood as built (the table's space, meters):
-## a group's middle, a part's pivot or middle - a thing's own origin.
-func _pivot(tr: Dictionary) -> Vector3:
-	var x0: Transform3D = _rest.get(String(tr["_ch"]), Transform3D.IDENTITY)
-	var wi := int(tr.get("_wi", -1))
-	var pivot_local := Vector3.ZERO
-	if tr.has("_gi"):
-		pivot_local = (groups[int(tr["_gi"])] as Dictionary)["middle"]
-	elif wi >= 0:
-		var w: Dictionary = (works[wi] as Dictionary)["w"]
-		pivot_local = (w["joint"] as Dictionary).get("pivot", w.get("middle", Vector3.ZERO)) if w.get("joint") is Dictionary else w.get("middle", Vector3.ZERO)
-	return x0 * pivot_local
-
-
-## A drink at [param u] of its act, [param d] seconds long: up off the table and toward the lens until all of it has left the frame, held there while what is drunk goes, and back exactly where it stood, turned as it
-## was. It is the hand that knows where the mouth is ([method _to_the_mouth]): nothing written says, so a drink is the same one word on any table under any lens.
-func _drink_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: Transform3D, x0: Transform3D, q0: Vector3) -> Transform3D:
-	var w: Vector2 = tr["between"]
-	var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
-	var rel := from * x0.affine_inverse()
-	var p_from := rel * q0
-	var r_from := rel.basis.orthonormalized()
-	var seed := int(tr.get("_hand", 0))
-	var mouth := _to_the_mouth(tr, x0, q0)
-	var r_at := Basis(format._plan.cam_base.basis.x.normalized(), deg_to_rad(DRINK_TIP)) * r_from
-	# ...over what stands in its way ([method _clearance]), as a carry goes
-	if lin > 0.0 and lin < 1.0 and not e.has("_clear"):
-		e["_clear"] = _clearance(tr, p_from, mouth, Vector3.ZERO, Vector3.ZERO, r_from, r_at, q0, x0, seed, float(e["t0"]) + (w.x + w.y) * 0.5 * d)
-		# ...and over what has been built: the bricks are in another world from what an act moves, and a cup taken up late in the show would go through the model
-		if assembly != null and assembly.log != null:
-			e["_clear"] = maxf(float(e["_clear"]), lift_over(p_from, mouth, seed, assembly.built_reach(), q0.y - _lowest_under(tr, x0)))
-	var lift := maxf(DRINK_LIFT, float(e.get("_clear", 0.0)))
-	var p := mouth
-	var s := 1.0
-	if lin < DRINK_UP:
-		var x := lin / DRINK_UP
-		p = Hands.carried(p_from, mouth, Vector3.ZERO, Vector3.ZERO, lift, x, seed)
-		s = Hands.timing(x)
-	elif lin > 1.0 - DRINK_UP:
-		var x := (lin - (1.0 - DRINK_UP)) / DRINK_UP
-		p = Hands.carried(mouth, p_from, Vector3.ZERO, Vector3.ZERO, lift, x, seed + 1)
-		s = 1.0 - Hands.timing(x)
-	var r := Basis(Quaternion(r_from).slerp(Quaternion(r_at.orthonormalized()), s))
-	var dr: Array = Hands.drift(T, seed, Hands.held(lin))
-	return _rebuilt((dr[1] as Basis) * r, p + (dr[0] as Vector3), q0, x0)
-
-
-## How high the foot of what track [param tr] moves stands, where [param x0] builds it (meters).
-func _lowest_under(tr: Dictionary, x0: Transform3D) -> float:
-	var box: AABB
-	if tr.has("_ti"):
-		box = _world_rest_thing(int(tr["_ti"])) * ((things[int(tr["_ti"])] as Dictionary)["box"] as AABB)
-	else:
-		box = x0 * (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary)["box"] as AABB)
-	return box.position.y
-
-
-## The least lift that takes a move from [param a] to [param b] over what [param built] says stands there ([method TableAssembly.built_reach]), the thing's foot [param foot] under the point moved. Looked at along the way,
-## with a little more each time until it clears: none, for a way that never comes over it.
-static func lift_over(a: Vector3, b: Vector3, seed: int, built: Dictionary, foot: float) -> float:
-	var at: Vector2 = built["at"]
-	var reach := float(built["reach"]) + DRINK_OVER
-	var need := float(built["top"]) + DRINK_OVER
-	var lift := 0.0
-	for _try in 24:
-		var clear := true
-		for k in range(1, 40):
-			var p := Hands.carried(a, b, Vector3.ZERO, Vector3.ZERO, lift, float(k) / 40.0, seed)
-			if Vector2(p.x, p.z).distance_to(at) < reach and p.y - foot < need:
-				clear = false
-				break
-		if clear:
-			return lift
-		lift += 0.02
-	return lift
-
-
-## Where what is drunk from is held, its pivot [param q0] being where [param x0] builds it: close under the lens, all of it past the frame's foot however big it is. The lens sees as far down as its field does, so
-## at [constant DRINK_FAR] along its axis the thing's middle goes as far below that as it reaches, measured square to the frame's edge.
-func _to_the_mouth(tr: Dictionary, x0: Transform3D, q0: Vector3) -> Vector3:
-	var box: AABB
-	if tr.has("_ti"):
-		box = _world_rest_thing(int(tr["_ti"])) * ((things[int(tr["_ti"])] as Dictionary)["box"] as AABB)
-	else:
-		box = x0 * (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary)["box"] as AABB)
-	var cam: Transform3D = format._plan.cam_base
-	var k := tan(deg_to_rad(format._plan.fov * 0.5))
-	var reach := box.size.length() * 0.5 + DRINK_CLEAR
-	var at := cam.origin + cam.basis * Vector3(0.0, -(DRINK_FAR * k + reach * sqrt(1.0 + k * k)), -DRINK_FAR)
-	return at - (box.get_center() - q0)
-
-
-## Where carry [param tr] takes its pivot [param q0] (show time [param T]): its `to`, `by` past it - or by that much
-## from where it was built.
-func _carried_to(tr: Dictionary, q0: Vector3, T: float) -> Vector3:
-	# ...one of a thing's parts carried in turn ([method _trips]) goes to its own place in the arrangement, as it stood in its
-	# thing, turned as the thing is turned
-	var off := Vector3.ZERO
-	if tr.has("_trip") and tr.has("to"):
-		var r := Basis.from_euler((tr["turn"] as Vector3) * (PI / 180.0)) if tr.has("turn") else Basis.IDENTITY
-		off = r * (q0 - _world_rest_thing(int(tr["_trip"])).origin)
-	return place_of(tr.get("to"), q0, T) + (tr["by"] as Vector3) * 0.01 + off if tr.has("to") else _home_of(tr, T) * q0 + (tr["by"] as Vector3) * 0.01
-
-
-## Home, for carry [param tr] with no `to` (show time [param T]): for a thing, where it was built; for a
-## part, where it was built in its thing, the thing as it stands now - a pestle put back goes into its
-## mortar where the mortar is, never into the air or the wall where the mortar had stood. As a move from
-## where it was built.
-func _home_of(tr: Dictionary, T: float) -> Transform3D:
-	if tr.has("_ti"):
-		return Transform3D.IDENTITY
-	var wi := int(tr.get("_wi", -1))
-	if tr.has("_gi"):
-		wi = int(((groups[int(tr["_gi"])] as Dictionary)["members"] as Array)[0])
-	if wi < 0:
-		return Transform3D.IDENTITY
-	var ti := int((works[wi] as Dictionary)["thing"])
-	var home := _thing_world(ti, T) * _world_rest_thing(ti).affine_inverse()
-	# ...on the bake's twin, into the part it is a part of where that part really is: a rigid body the physics set down a
-	# centimeter from where the acts put it ([member posed]) takes its stopper back where it is
-	var pw := int(_parent_work.get(wi, -1))
-	if pw >= 0 and posed.has(pw):
-		var real: Transform3D = posed[pw]
-		posed.erase(pw)
-		var planned := _work_world(pw, T)
-		posed[pw] = real
-		home = real * planned.affine_inverse() * home
-	return home
-
-
-## How high a carry must lift to clear what stands under its way (meters, the lift at its highest):
-## carry [param tr]'s thing or part, from pivot [param p_from] to [param to] turned from [param r_from] to
-## [param r_to] ([param ma], [param mb], [param seed]: its way as [method Hands.carried] has it), looked
-## at through the middle of its move where the hand has lifted it - its lowest point kept [constant
-## CLEAR_GAP] over the highest thing under it there, at show time [param T]. A hand lifts a thing over
-## what is in its way: the written lift is the least it rises, never what it must.
-func _clearance(tr: Dictionary, p_from: Vector3, to: Vector3, ma: Vector3, mb: Vector3, r_from: Basis, r_to: Basis, q0: Vector3,
-		x0: Transform3D, seed: int, T: float) -> float:
-	var skip := int(tr.get("_ti", -1))
-	var box: AABB = (things[skip] as Dictionary)["box"] if skip >= 0 else (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
-	if box.size == Vector3.ZERO or p_from.distance_to(to) < CLEAR_FROM:
-		return 0.0
-	var need := 0.0
-	var meshes := _meshes_at(skip, T, int(tr.get("_wi", -1)))
-	for k in CLEAR_SAMPLES:
-		var u := lerpf(CLEAR_SPAN.x, CLEAR_SPAN.y, float(k) / float(CLEAR_SAMPLES - 1))
-		var shape := Hands.lift_at(u)
-		if shape < CLEAR_SHAPE:
-			continue
-		var r := Basis(Quaternion(r_from.orthonormalized()).slerp(Quaternion(r_to.orthonormalized()), Hands.timing(u)))
-		var x := _rebuilt(r, Hands.carried(p_from, to, ma, mb, 0.0, u, seed), q0, x0)
-		var pl := _probes_of(x, box)
-		var probes: Array = pl[0]
-		var low := float(pl[1])
-		var top := _top_under(probes, skip, T, int(tr.get("_wi", -1)), meshes)
-		if top > -INF:
-			need = maxf(need, (top + CLEAR_GAP - low) / shape)
-	return minf(need, CLEAR_MOST)
-
-
-## How high track [param tr]'s thing or part, posed [param x] at show time [param T], must rise straight before it goes across - or
-## come down straight after - to clear what stands close round it (meters, its lowest point over the highest thing within
-## [constant AMONG] of what it covers, and [constant CLEAR_GAP] more): a jar in a row, a vial in its rack. Nothing close, none.
-func _rise_among(tr: Dictionary, x: Transform3D, T: float) -> float:
-	var skip := int(tr.get("_ti", -1))
-	var box: AABB = (things[skip] as Dictionary)["box"] if skip >= 0 else (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
-	if box.size == Vector3.ZERO:
-		return 0.0
-	var pl := _probes_of(x, box.grow(AMONG))
-	var top := _top_under(pl[0], skip, T, int(tr.get("_wi", -1)))
-	var low := float(_probes_of(x, box)[1])
-	return maxf(top + CLEAR_GAP - low, 0.0) if top > -INF and top > low + 0.002 else 0.0
-
-
-## Where to look under box [param box] posed [param x]: `[points across the whole of what it covers,
-## its lowest point's height]` - a grid [constant CLEAR_GRID] by CLEAR_GRID over it, never its corners
-## alone: an open jar's rim is a ring four millimeters wide, and a box's corners and middle could look
-## down into another jar's hollow at its floor.
-static func _probes_of(x: Transform3D, box: AABB) -> Array:
-	var lo := Vector3(INF, INF, INF)
-	var hi := Vector3(-INF, -INF, -INF)
-	for i in 8:
-		var c := x * box.get_endpoint(i)
-		lo = lo.min(c)
-		hi = hi.max(c)
-	var probes: Array = []
-	for i in CLEAR_GRID:
-		for k in CLEAR_GRID:
-			probes.append(Vector3(lerpf(lo.x, hi.x, float(i) / float(CLEAR_GRID - 1)), lo.y, lerpf(lo.z, hi.z, float(k) / float(CLEAR_GRID - 1))))
-	return [probes, lo.y]
-
-
-## How high each stretch of a path must rise over what stands under its way (meters, at its middle): path
-## entry [param e] of track [param tr], its [param keys] from pivot [param p_from] turned [param r_from],
-## its slopes [param mk] ([method _chains]), [param d] seconds. A path's keys are where the puppeteer
-## sends it, and a hand going from one to the next goes over what is in between, as a carry's does
-## ([method _clearance]) - a stretch shorter across than [constant CLEAR_FROM] (a lift, a lowering) is
-## its own.
-func _path_clearance(e: Dictionary, tr: Dictionary, keys: Array, mk: PackedVector3Array, p_from: Vector3, r_from: Basis, d: float,
-		q0: Vector3, x0: Transform3D, seed: int) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	out.resize(maxi(keys.size() - 1, 0))
-	var skip := int(tr.get("_ti", -1))
-	var box: AABB = (things[skip] as Dictionary)["box"] if skip >= 0 else (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
-	if box.size == Vector3.ZERO:
-		return out
-	for i in range(keys.size() - 1):
-		var k0: Dictionary = keys[i]
-		var k1: Dictionary = keys[i + 1]
-		var a := (k0.get("by", Vector3.ZERO) as Vector3) * 0.01
-		var b := (k1.get("by", Vector3.ZERO) as Vector3) * 0.01
-		if Vector2(b.x - a.x, b.z - a.z).length() < CLEAR_FROM:
-			continue
-		var need := 0.0
-		for k in CLEAR_SAMPLES:
-			var s := lerpf(CLEAR_SPAN.x, CLEAR_SPAN.y, float(k) / float(CLEAR_SAMPLES - 1))
-			var shape := Hands.lift_at(s)
-			if shape < CLEAR_SHAPE:
-				continue
-			var u := lerpf(float(k0["at"]), float(k1["at"]), s)
-			var ra := Basis.from_euler((k0.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
-			var rb := Basis.from_euler((k1.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
-			var r := Basis(Quaternion(ra.orthonormalized()).slerp(Quaternion(rb.orthonormalized()), Hands.timing(s)))
-			var x := _rebuilt(r, _path_at(keys, mk, p_from, d, u, seed), q0, x0)
-			var pl := _probes_of(x, box)
-			var probes: Array = pl[0]
-			var low := float(pl[1])
-			var top := _top_under(probes, skip, float(e["t0"]) + u * d, int(tr.get("_wi", -1)))
-			if top > -INF:
-				need = maxf(need, (top + CLEAR_GAP - low) / shape)
-		out[i] = minf(need, CLEAR_MOST)
-	return out
 
 
 ## A pour ([constant Motions.LAWS] `pour`) at [param u] through its act ([param d] seconds; show time
@@ -3587,25 +1599,6 @@ func _dip_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: f
 		"top": Vector3(xz_p.x, hs_p[0], xz_p.z), "low": Vector3(xz_p.x, hs_p[hs_p.size() - 1], xz_p.z)}
 
 
-## How far a thing brought somewhere has turned at [param s] of its way there: lifted before it turns - none of it for the first
-## [constant BRING_TURN_FROM] of the way, so a long thing lying down never sweeps the table as it turns.
-static func _turn_share(s: float) -> float:
-	return clampf((s - BRING_TURN_FROM) / (1.0 - BRING_TURN_FROM), 0.0, 1.0)
-
-
-## A dip's tip at height [param y] of its rim's middle ([param plan]'s `hs` and `tips`, from the top down): the least that clears
-## there, between the depths it was found at (degrees).
-static func _dip_tip(plan: Dictionary, y: float) -> float:
-	var hs: PackedFloat32Array = plan["hs"]
-	var tips: PackedFloat32Array = plan["tips"]
-	if y >= hs[0]:
-		return tips[0]
-	for j in range(1, hs.size()):
-		if y >= hs[j]:
-			return lerpf(tips[j - 1], tips[j], (hs[j - 1] - y) / maxf(hs[j - 1] - hs[j], 1e-6))
-	return tips[tips.size() - 1]
-
-
 ## What holds the liquid a dip names ([param into]: a thing, a part, or "thing/part") at show time
 ## [param T]: `{sd: its vessel's solid, xf: where that solid is, at: its rim's middle, rim: its rim's
 ## lowest height, floor: its inside's lowest (the table's space, meters)}` - its biggest inside - or empty.
@@ -3704,584 +1697,7 @@ func _mouth_of(into: String, T: float) -> Dictionary:
 	return out
 
 
-## The highest surface of any thing but [param skip] under any of [param probes] (meters, the table's space) at show time
-## [param T], or -INF where nothing is: the table's own top is what a carry goes along, never in its way.
-func _top_under(probes: Array, skip: int, T: float, skip_wi := -1, meshes: Variant = null) -> float:
-	var top := -INF
-	for m in (meshes if meshes != null else _meshes_at(skip, T, skip_wi)) as Array:
-		var tm: TriangleMesh = (m as Array)[0]
-		var back: Transform3D = (m as Array)[1]
-		var down := (back.basis * Vector3.DOWN).normalized()
-		for c in probes:
-			if not _over(m, c):
-				continue
-			var hit: Dictionary = _ray(tm, back * Vector3((c as Vector3).x, CLEAR_FROM_Y, (c as Vector3).z), down)
-			if not hit.is_empty():
-				top = maxf(top, (back.affine_inverse() * (hit["position"] as Vector3)).y)
-	return top
-
-
-## Whether a ray straight down through point [param c] can meet [method _meshes_at]'s mesh [param m]: its
-## box where it is spans the point across - so a set-down's rays are not each cast at every mesh on the table.
-static func _over(m: Array, c: Vector3) -> bool:
-	var b: AABB = m[2]
-	return c.x >= b.position.x - 0.001 and c.x <= b.end.x + 0.001 and c.z >= b.position.z - 0.001 and c.z <= b.end.z + 0.001
-
-
-## Whether a thing ([param owner] "t", [param oi] its index) or part ("w") is where it was built at every
-## moment: no act moves it, nor the parts it hangs from, nor its thing, none of them runs, swings or hangs
-## from a swing - so where a search finds it needs nothing worked out ([method _room], [method
-## _meshes_at]: of a table's three hundred solids, most). The bake's twin, where the physics has things
-## ([member posed]), asks every one; on a table with no rigid part it finds this as the work does. Found once
-## for the acts in force ([member _still_of]), forgotten when they are fitted or a plan is taken up ([method
-## _clear_plan_caches]).
-func _still(owner: String, oi: int) -> bool:
-	if not posed.is_empty() or not posed_things.is_empty():
-		return false
-	var key := owner + str(oi)
-	if _still_of.has(key):
-		return _still_of[key]
-	var out := true
-	var ti := oi
-	if owner == "w":
-		var c := oi
-		while c >= 0 and out:
-			for k in ["pose", "angle", "offset"]:
-				if _moved.has("w%d:%s" % [c, k]) or _runs_of.has("w%d:%s" % [c, k]):
-					out = false
-			if _moved.has("g%d:pose" % int(_group_of.get(c, -1))) or swings.has(c) or hung.has(c):
-				out = false
-			c = int(_parent_work.get(c, -1))
-		ti = int((works[oi] as Dictionary)["thing"])
-	if _moved.has("t%d:pose" % ti) or _runs_of.has("t%d:pose" % ti):
-		out = false
-	_still_of[key] = out
-	return out
-
-
-## What a ray down meets at show time [param T]: `[[its mesh, the table's space back to where it was
-## built, its box there]]` - every thing but [param skip], and every free part where it is then ([method
-## _part_mesh_of]), but the one moved ([param skip_wi]) and what is in it, or the thing moved whole's own.
-## Posed once for all a search's points ([method _top_under], [method _settle]), not once a point of a foot.
-func _meshes_at(skip: int, T: float, skip_wi := -1) -> Array:
-	var out: Array = []
-	for tj in things.size():
-		if tj == skip:
-			continue
-		var tm := _mesh_of(tj)
-		if tm != null:
-			var back := Transform3D.IDENTITY if _still("t", tj) else _world_rest_thing(tj) * _thing_world(tj, T).affine_inverse()
-			out.append([tm, back, back.affine_inverse() * ((things[tj] as Dictionary)["mesh_box"] as AABB)])
-	for wi in works.size():
-		var tm: Variant = (works[wi] as Dictionary).get("mesh")
-		if tm == null or int((works[wi] as Dictionary)["thing"]) == skip or (skip_wi >= 0 and _within(wi, skip_wi) != 0):
-			continue
-		var back := Transform3D.IDENTITY if _still("w", wi) else (_rest["w%d:pose" % wi] as Transform3D) * _work_world(wi, T).affine_inverse()
-		out.append([tm, back, back.affine_inverse() * ((works[wi] as Dictionary)["mesh_box"] as AABB)])
-	return out
-
-
-## Room for it: how far to one side (meters, level) track [param tr]'s thing or part, its move ending at
-## [param end] at show time [param T], is set so that it stands in nothing - the nearest place, in rings
-## out from where it was sent ([constant ROOM_STEP]), where none of its own surface is [constant
-## ROOM_DEEP] into a solid as the plan has that solid then; nothing where it was sent is clear, or
-## nothing near is. What it is a part of or was built in is never in its way: a cork goes back into its
-## jar, a pestle into its mortar, a ladle onto its rest. Measured on the solids' own fields ([member
-## _solids_ref]), so a cup dipped into a bowl's hollow is clear of the bowl, where any box round the bowl
-## is not. The puppeteer says where, the hand finds room (next/table_physics.md, "Primitives"): two acts
-## that send things to the same spot do not hold each other back.
-func _room(tr: Dictionary, end: Transform3D, T: float) -> Vector3:
-	if _solids_ref.is_empty():
-		return Vector3.ZERO
-	# ...counted while profiling (a gate's: a plan made again keeps what it found, [constant FOUND])
-	if profiling:
-		profile["rooms found"] = int(profile.get("rooms found", 0)) + 1
-	var ch := String(tr["_ch"])
-	var moved := end * (_rest.get(ch, Transform3D.IDENTITY) as Transform3D).affine_inverse()
-	var own_t := int(tr.get("_ti", -1))
-	var own_w := int(tr.get("_wi", -1))
-	if tr.has("_gi"):
-		own_w = int(((groups[int(tr["_gi"])] as Dictionary)["members"] as Array)[0])
-	var home_t := own_t
-	if home_t < 0 and own_w >= 0:
-		home_t = int((works[own_w] as Dictionary)["thing"])
-	var mine := PackedVector3Array()
-	var others: Array = []
-	for sd in _solids_ref:
-		var d: Dictionary = sd
-		if not d.has("field"):
-			continue
-		var wi := int(d["wi"])
-		var is_mine := (own_t >= 0 and int(d["thing"]) == own_t and (wi < 0 or not _moved.has("w%d:pose" % wi))) or (own_w >= 0 and _within(wi, own_w) == 1)
-		if is_mine:
-			var pose: Transform3D = moved * (_world_rest_thing(int(d["oi"])) if String(d["owner"]) == "t" else (_rest["w%d:pose" % int(d["oi"])] as Transform3D)) * (d["local"] as Transform3D)
-			var sp := (d["field"] as ShapeField).surface_points()
-			for k in range(0, sp.size(), maxi(1, sp.size() / ROOM_POINTS)):
-				mine.append(pose * sp[k])
-			continue
-		# ...never what it is a part of, or was built in: its thing's own body, the parts it hangs from
-		if int(d["thing"]) == home_t and (String(d["owner"]) == "t" or (own_w >= 0 and _within(own_w, wi) != 0)):
-			continue
-		var at: Transform3D = (d["rest"] as Transform3D) if _still(String(d["owner"]), int(d["oi"])) \
-			else (_thing_world(int(d["oi"]), T) if String(d["owner"]) == "t" else _work_world(int(d["oi"]), T)) * (d["local"] as Transform3D)
-		others.append([d["field"], at.affine_inverse(), at * (d["box"] as AABB)])
-	if mine.is_empty() or others.is_empty():
-		return Vector3.ZERO
-	var reach := AABB(mine[0], Vector3.ZERO)
-	for q in mine:
-		reach = reach.expand(q)
-	var near: Array = []
-	for o in others:
-		if ((o as Array)[2] as AABB).intersects(reach.grow(ROOM_MOST)):
-			near.append(o)
-	var count_in := func(off: Vector3) -> int:
-		var n := 0
-		for q in mine:
-			var p: Vector3 = q + off
-			for o in near:
-				if ((o as Array)[2] as AABB).grow(0.001).has_point(p) and ((o as Array)[0] as ShapeField).sample(((o as Array)[1] as Transform3D) * p).x < -ROOM_DEEP:
-					n += 1
-					break
-		return n
-	if int(count_in.call(Vector3.ZERO)) == 0:
-		return Vector3.ZERO
-	var ring := ROOM_STEP
-	while ring <= ROOM_MOST + 1e-6:
-		var n := maxi(8, int(ceil(TAU * ring / ROOM_STEP)))
-		for k in n:
-			var off := Vector3(cos(TAU * float(k) / float(n)), 0.0, sin(TAU * float(k) / float(n))) * ring
-			if int(count_in.call(off)) == 0:
-				# ...and a little further: a hand setting a thing beside another leaves it room, its bow and sway a few millimeters
-				return off * ((ring + ROOM_SPARE) / ring)
-		ring += ROOM_STEP
-	return Vector3.ZERO
-
-
-## How far a thing set down rises or falls to rest on what is under it (carry's `down`, [constant
-## Motions.LAWS]): [param tr]'s thing or part, posed [param x], its lowest point brought onto the table's
-## top or onto the highest thing under it where that thing is at show time [param T] (meters).
-func _settle(tr: Dictionary, x: Transform3D, T: float) -> float:
-	var skip := int(tr.get("_ti", -1))
-	var box: AABB = (things[skip] as Dictionary)["box"] if skip >= 0 else (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
-	var low := INF
-	var top := -INF
-	var probes: Array = [x * box.get_center()]
-	for i in 8:
-		var c := x * box.get_endpoint(i)
-		low = minf(low, c.y)
-		top = maxf(top, c.y)
-		probes.append(c)
-	# Its foot, never its box: what it stands on is what is under its own lowest surface - a round
-	# mortar's box corners stand out past its base, over the edge of what is beside it
-	var foot := _foot(tr, x)
-	if not foot.is_empty():
-		probes = foot
-		low = INF
-		for c in foot:
-			low = minf(low, (c as Vector3).y)
-	var under := 0.0
-	var own_wi := int(tr.get("_wi", -1))
-	# ...each thing, and each free part where it is then ([method _part_mesh_of]: a jar set down beside another fetched on its
-	# own), posed once, then met by every point of the foot
-	var meshes := _meshes_at(skip, T, own_wi)
-	for c in probes:
-		var from := Vector3((c as Vector3).x, top + 0.02, (c as Vector3).z)
-		for m in meshes:
-			if not _over(m, c):
-				continue
-			var back: Transform3D = (m as Array)[1]
-			var hit: Dictionary = _ray((m as Array)[0], back * from, (back.basis * Vector3.DOWN).normalized())
-			if not hit.is_empty():
-				var y := (back.affine_inverse() * (hit["position"] as Vector3)).y
-				if y < top:
-					under = maxf(under, y)
-	return under - low + SET_GAP
-
-
-## How a thing set down at [param x] (track [param tr]'s thing or part, its lowest point on what is under it, show time [param T]) comes
-## to rest there: turned about the point or edge it touches until its middle of mass is over what holds it up - a pestle laid on its
-## side comes down on its head and the end of its handle, as a careful hand lays it. Only on the table's top with nothing under any of
-## it (what is set on another thing settles as the physics has it); the identity where it stands as it is.
-func _lay(tr: Dictionary, x: Transform3D, T: float) -> Transform3D:
-	var pts := _own_points(tr, x)
-	if pts.size() < 3:
-		return Transform3D.IDENTITY
-	var ch := String(tr["_ch"])
-	if not _middle_of.has(ch):
-		_middle_of[ch] = _middle_built(tr)
-	var mid: Variant = _middle_of[ch]
-	if mid == null:
-		return Transform3D.IDENTITY
-	var moved := x * (_rest.get(ch, Transform3D.IDENTITY) as Transform3D).affine_inverse()
-	var c: Vector3 = moved * (mid as Vector3)
-	var ground := INF
-	for p in pts:
-		ground = minf(ground, p.y)
-	# ...on the table's own top, nothing under any of it: what it would come down on is that one level surface
-	if absf(ground - SET_GAP) > LAY_TOUCH:
-		return Transform3D.IDENTITY
-	var skip := int(tr.get("_ti", -1))
-	var meshes := _meshes_at(skip, T, int(tr.get("_wi", -1)))
-	var box := AABB(pts[0], Vector3.ZERO)
-	for p in pts:
-		box = box.expand(p)
-	for k in 9:
-		var at := Vector3(lerpf(box.position.x, box.end.x, float(k % 3) * 0.5), box.end.y + 0.02, lerpf(box.position.z, box.end.z, float(k / 3) * 0.5))
-		var under := 0.0
-		for m in meshes:
-			if not _over(m, at):
-				continue
-			var back: Transform3D = (m as Array)[1]
-			var hit: Dictionary = _ray((m as Array)[0], back * at, (back.basis * Vector3.DOWN).normalized())
-			if not hit.is_empty():
-				under = maxf(under, (back.affine_inverse() * (hit["position"] as Vector3)).y)
-		if under > LAY_TOUCH:
-			return Transform3D.IDENTITY
-	var lay := Transform3D.IDENTITY
-	for _turn in 8:
-		var now := PackedVector3Array()
-		for p in pts:
-			now.append(lay * p)
-		var cc := lay * c
-		var touching := PackedVector3Array()
-		for p in now:
-			if p.y < ground + LAY_TOUCH:
-				touching.append(p)
-		var axis := _tip_axis(touching, cc)
-		if axis.is_empty():
-			break
-		var a: Vector3 = axis[0]
-		var k: Vector3 = axis[1]
-		# ...as far as the next of its points comes down onto the surface
-		var turn := LAY_MOST
-		for p in now:
-			var r := p - a
-			var along := k * r.dot(k)
-			var perp := r - along
-			if perp.length() < LAY_TOUCH:
-				continue
-			# the first turn that brings it down: stepped, then halved
-			var step := 0.02
-			var th := step
-			while th <= LAY_MOST and (a + along + perp.rotated(k, th)).y > ground:
-				th += step
-			if th > LAY_MOST:
-				continue
-			var lo := th - step
-			var hi := th
-			for _h in 10:
-				var mid_th := (lo + hi) * 0.5
-				if (a + along + perp.rotated(k, mid_th)).y > ground:
-					lo = mid_th
-				else:
-					hi = mid_th
-			turn = minf(turn, lo)
-		if turn <= 1e-5:
-			break
-		lay = Transform3D(Basis(k, turn), a - Basis(k, turn) * a) * lay
-	return lay
-
-
-## The line a thing touching at [param touching] tips about, its middle of mass at [param c]: [a point on it, its way] - turning about
-## it by a positive angle brings the middle down. Empty where the middle stands over what it touches (it rests).
-static func _tip_axis(touching: PackedVector3Array, c: Vector3) -> Array:
-	if touching.is_empty():
-		return []
-	var flat := func(v: Vector3) -> Vector2: return Vector2(v.x, v.z)
-	var cf: Vector2 = flat.call(c)
-	if touching.size() == 1 or _spread(touching) < LAY_TOUCH:
-		var a := touching[0]
-		var d := Vector3(c.x - a.x, 0.0, c.z - a.z)
-		if d.length() < LAY_TOUCH:
-			return []
-		return [a, Vector3.UP.cross(d).normalized()]
-	# ...what holds it up, seen from above: the hull of where it touches; past one of its edges, it tips over that edge
-	var pts2 := PackedVector2Array()
-	for p in touching:
-		pts2.append(flat.call(p))
-	var hull := Geometry2D.convex_hull(pts2)
-	if hull.size() >= 4 and Geometry2D.is_point_in_polygon(cf, hull):
-		return []
-	var best := -1
-	var least := INF
-	var n := hull.size() - 1 if hull.size() >= 4 else hull.size()
-	for i in n:
-		var p0: Vector2 = hull[i]
-		var p1: Vector2 = hull[(i + 1) % hull.size()] if hull.size() < 4 else hull[i + 1]
-		var q := Geometry2D.get_closest_point_to_segment(cf, p0, p1)
-		if q.distance_to(cf) < least:
-			least = q.distance_to(cf)
-			best = i
-	if best < 0 or least < LAY_TOUCH:
-		return []
-	var e0: Vector2 = hull[best]
-	var e1: Vector2 = hull[(best + 1) % hull.size()] if hull.size() < 4 else hull[best + 1]
-	var a := Vector3(e0.x, touching[0].y, e0.y)
-	var k := Vector3(e1.x - e0.x, 0.0, e1.y - e0.y).normalized()
-	if k.cross(c - a).y > 0.0:
-		k = -k
-	return [a, k]
-
-
-## How far apart the points [param pts] lie, at most (meters).
-static func _spread(pts: PackedVector3Array) -> float:
-	var most := 0.0
-	for p in pts:
-		most = maxf(most, p.distance_to(pts[0]))
-	return most
-
-
-## Points of track [param tr]'s thing's or part's own surfaces ([method _foot]'s), posed [param x]: at most [constant LAY_POINTS].
-func _own_points(tr: Dictionary, x: Transform3D) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	if _solids_ref.is_empty():
-		return out
-	var ch := String(tr["_ch"])
-	var moved := x * (_rest.get(ch, Transform3D.IDENTITY) as Transform3D).affine_inverse()
-	var own_t := int(tr.get("_ti", -1))
-	var own_w := int(tr.get("_wi", -1))
-	if tr.has("_gi"):
-		own_w = int(((groups[int(tr["_gi"])] as Dictionary)["members"] as Array)[0])
-	for sd in _solids_ref:
-		var d: Dictionary = sd
-		if not d.has("field"):
-			continue
-		var mine := (own_t >= 0 and int(d["thing"]) == own_t and (int(d["wi"]) < 0 or not _moved.has("w%d:pose" % int(d["wi"])))) \
-			or (own_w >= 0 and _within(int(d["wi"]), own_w) == 1)
-		if not mine:
-			continue
-		var pose: Transform3D = moved * (_world_rest_thing(int(d["oi"])) if String(d["owner"]) == "t" else (_rest["w%d:pose" % int(d["oi"])] as Transform3D)) * (d["local"] as Transform3D)
-		var sp: PackedVector3Array = (d["field"] as ShapeField).surface_points()
-		for k in range(0, sp.size(), maxi(1, sp.size() / 160)):
-			out.append(pose * sp[k])
-	# ...a few hundred in all, however many parts it has
-	if out.size() > LAY_POINTS:
-		var few := PackedVector3Array()
-		var every := float(out.size()) / float(LAY_POINTS)
-		for k in LAY_POINTS:
-			few.append(out[int(float(k) * every)])
-		return few
-	return out
-
-
-## Track [param tr]'s thing's or part's middle of mass as built (the table's space): its solids' insides, sampled - null where none is.
-func _middle_built(tr: Dictionary) -> Variant:
-	var own_t := int(tr.get("_ti", -1))
-	var own_w := int(tr.get("_wi", -1))
-	if tr.has("_gi"):
-		own_w = int(((groups[int(tr["_gi"])] as Dictionary)["members"] as Array)[0])
-	var sum := Vector3.ZERO
-	var weight := 0.0
-	for sd in _solids_ref:
-		var d: Dictionary = sd
-		if not d.has("field"):
-			continue
-		var mine := (own_t >= 0 and int(d["thing"]) == own_t and (int(d["wi"]) < 0 or not _moved.has("w%d:pose" % int(d["wi"])))) \
-			or (own_w >= 0 and _within(int(d["wi"]), own_w) == 1)
-		if not mine:
-			continue
-		var pose: Transform3D = (_world_rest_thing(int(d["oi"])) if String(d["owner"]) == "t" else (_rest["w%d:pose" % int(d["oi"])] as Transform3D)) * (d["local"] as Transform3D)
-		var box: AABB = d["box"]
-		var f: ShapeField = d["field"]
-		var cell := box.size * pose.basis.get_scale() / 8.0
-		var each := absf(cell.x * cell.y * cell.z)
-		for i in 8:
-			for j in 8:
-				for k in 8:
-					var q := box.position + box.size * Vector3((float(i) + 0.5) / 8.0, (float(j) + 0.5) / 8.0, (float(k) + 0.5) / 8.0)
-					if f.sample(q).x < 0.0:
-						sum += pose * q * each
-						weight += each
-	if weight <= 0.0:
-		return null
-	return sum / weight
-
-
-## Where track [param tr]'s thing or part stands, posed [param x]: the points of its own surfaces within [constant FOOT]
-## of its lowest ([method ShapeField.surface_points]) - none where the physics' solids are not to hand.
-func _foot(tr: Dictionary, x: Transform3D) -> Array:
-	if _solids_ref.is_empty():
-		return []
-	var ch := String(tr["_ch"])
-	var moved := x * (_rest.get(ch, Transform3D.IDENTITY) as Transform3D).affine_inverse()
-	var own_t := int(tr.get("_ti", -1))
-	var own_w := int(tr.get("_wi", -1))
-	if tr.has("_gi"):
-		own_w = int(((groups[int(tr["_gi"])] as Dictionary)["members"] as Array)[0])
-	var pts: Array = []
-	var low := INF
-	for sd in _solids_ref:
-		var d: Dictionary = sd
-		if not d.has("field"):
-			continue
-		var mine := (own_t >= 0 and int(d["thing"]) == own_t and (int(d["wi"]) < 0 or not _moved.has("w%d:pose" % int(d["wi"])))) \
-			or (own_w >= 0 and _within(int(d["wi"]), own_w) == 1)
-		if not mine:
-			continue
-		var pose: Transform3D = moved * (_world_rest_thing(int(d["oi"])) if String(d["owner"]) == "t" else (_rest["w%d:pose" % int(d["oi"])] as Transform3D)) * (d["local"] as Transform3D)
-		for q in (d["field"] as ShapeField).surface_points():
-			var p := pose * (q as Vector3)
-			pts.append(p)
-			low = minf(low, p.y)
-	var out: Array = []
-	for p in pts:
-		if (p as Vector3).y <= low + FOOT:
-			out.append(p)
-	return out
-
-
-## A point of an aim ([param end]) where its law has it: round its middle, at its place, or along its keys
-## from [param rest] - pressed onto what it names.
-func _end_at(end: Dictionary, rest: Vector3, tau: float, d: float, T: float) -> Vector3:
-	var c := place_of(end.get("around"), rest, T) if end.has("around") else rest
-	var fixed: Variant = place_of(end["at"], rest, T) if end.has("at") else null
-	var p := Motions.point_at(end, c, fixed, rest, tau, d, T)
-	if end.has("press"):
-		p = _press(String(end["press"]), p, float(end.get("gap", 0.15)), T)
-	return p
-
-
-## Thing [param ti]'s BODY in its own space: the box of its meshes but its free parts' ([method _ridden]) - its whole box
-## when it is nothing else.
-func _body_of(ti: int) -> AABB:
-	var th: Dictionary = things[ti]
-	var loose: Array = []
-	for wi in th["works"]:
-		if String((works[wi] as Dictionary)["kind"]) == "free":
-			loose.append((works[wi] as Dictionary)["node"])
-	var body := AABB()
-	var any := false
-	for m in th["meshes"]:
-		var mi := m as MeshInstance3D
-		if mi == null or mi.mesh == null:
-			continue
-		var under := false
-		for n in loose:
-			under = under or n == mi or (n as Node).is_ancestor_of(mi)
-		if under:
-			continue
-		var xf := Transform3D.IDENTITY
-		var q: Node = mi
-		while q != null and q != th["node"] and q is Node3D:
-			xf = (q as Node3D).transform * xf
-			q = q.get_parent()
-		var bb := xf * mi.get_aabb()
-		body = bb if not any else body.merge(bb)
-		any = true
-	return body if any else th["box"]
-
-
-## The world transform of a part turned [param r] and moved so that its rest point [param q0] is at [param p].
-static func _rebuilt(r: Basis, p: Vector3, q0: Vector3, x0: Transform3D) -> Transform3D:
-	return Transform3D(r, p - r * q0) * x0
-
-
 # --- posing ---------------------------------------------------------------------------------------
-
-## Everything the work moves, at show time [param t]: whole things, then their parts, then what smokes and
-## pours and bursts, and every liquid's surface.
-func tick(t: float) -> void:
-	if assembly != null:
-		assembly.tick(t)
-	if game != null:
-		game.tick(t)
-	if things.is_empty():
-		return
-	var c := Time.get_ticks_usec() if profiling else 0
-	# What is in things, baked as far as this moment - first, since a thing an act moves is drawn where the bake has it
-	if physics != null:
-		physics.tick(t)
-	c = _spent("physics drawn", c)
-	# What moved this frame: -1 - a thing, or a part. A node takes what hangs from it, in the picture, and what the bake has elsewhere
-	# is posed against it again (below)
-	var stirred := {}
-	for ti in things.size():
-		var ch := "t%d:pose" % ti
-		if not _moved.has(ch) and (physics == null or not physics._rigid_of.has(-1 - ti)):
-			continue
-		var th: Dictionary = things[ti]
-		var node: Node3D = th["node"]
-		# ...where the bake has it, a rigid body ([method TablePhysics._make_rigid]) - the acts' own pose while an act is
-		# checked, or where the bake has not got to while the work moves it
-		var baked: Variant = physics.thing_pose_of(ti, t) if physics != null and not _planned and not _outran_ch([ch], t) else null
-		var x := _parent_world(node).affine_inverse() * ((baked as Transform3D) if baked != null else (value(ch, t) as Transform3D))
-		if not node.transform.is_equal_approx(x):
-			stirred[-1 - ti] = true
-		node.transform = x
-	c = _spent("things posed", c)
-	# ...and its loose parts and the parts it picks up posed by it ([method _pose_work]) - only what can
-	# have changed ([method _settled]): of a table's three hundred parts a frame finds a few moving. After
-	# a jump in time, a new plan or a check, every one.
-	var full := _full or absf(t - _last_t) > QUIET_JUMP or _planned != _last_planned \
-		or (physics != null and physics._outrun != _last_outrun)
-	_full = false
-	_last_t = t
-	_last_planned = _planned
-	_last_outrun = physics._outrun if physics != null else false
-	# ...and whatever hangs from what moved: a free part's node hangs from its thing's, and is where the
-	# bake has it only as it is posed against that node. [method _settled] asks of the moves written on the
-	# thing, and its body moves outside them too - let go and falling, swaying in a hold, catching up - so
-	# a part at rest would be dragged along in the picture, the bake never moving it, until the next pose
-	# took it back. Parents first, so each is posed against where its parent is now.
-	for wi in _order_of_posing():
-		var wk: Dictionary = works[wi]
-		var pw := int(_parent_work.get(wi, -1))
-		var above: bool = stirred.has(-1 - int(wk["thing"])) or (pw >= 0 and stirred.has(pw))
-		if full or (above and String(wk["kind"]) == "free") or not _settled(wi, t):
-			var node: Node3D = wk["node"]
-			var was: Transform3D = node.transform
-			_pose_work(wi, t)
-			if above or not node.transform.is_equal_approx(was):
-				stirred[wi] = true
-		elif above:
-			stirred[wi] = true
-	c = _spent("parts posed", c)
-	if physics != null:
-		physics.draw_liquids(t)
-	_tick_shades()
-	c = _spent("shades", c)
-	for p in _plumes:
-		_tick_plume(p, t)
-	if _air != null:
-		_air.tick(t)
-	for m in _timed:
-		(m as ShaderMaterial).set_shader_parameter("show_time", t)
-	_spent("plumes and air", c)
-	if paint != null:
-		paint.tick(t, func(ch: String) -> Array: return _chan.get(ch, []))
-	if _first_drawn.is_empty():
-		for wi in works.size():
-			_first_drawn[wi] = _world_of((works[wi] as Dictionary)["node"])
-
-
-## Every work, each after the part it hangs from ([method tick]: a part is posed against where its parent is), found once.
-func _order_of_posing() -> PackedInt32Array:
-	if _pose_order.size() == works.size():
-		return _pose_order
-	var depth_of := func(wi: int) -> int:
-		var d := 0
-		var c := int(_parent_work.get(wi, -1))
-		while c >= 0:
-			d += 1
-			c = int(_parent_work.get(c, -1))
-		return d
-	var list: Array = []
-	for wi in works.size():
-		list.append([int(depth_of.call(wi)), wi])
-	list.sort()
-	_pose_order = PackedInt32Array()
-	for e in list:
-		_pose_order.append(int((e as Array)[1]))
-	return _pose_order
-
-
-## A frame's cost by what took it, while [member profiling] (a probe's): microseconds by section.
-func _spent(section: String, since: int) -> int:
-	if not profiling:
-		return 0
-	var now := Time.get_ticks_usec()
-	profile[section] = int(profile.get(section, 0)) + now - since
-	return now
 
 
 ## Every part drawn off where it first stood at [param t], and how it is posed: whether an act holds it
@@ -4382,20 +1798,8 @@ func _tick_shades() -> void:
 			n.transform = flat * ((sh as Dictionary)["xf"] as Transform3D)
 
 
-## Whether work [param wi] is drawn as it is at [param t] already ([method tick]): no channel it is posed
-## by - its own, its copies', the parts it hangs from, its thing's when it is free - has a move at
-## [param t] (a little either side, so a move's last value is drawn), none of them runs all the time, it
-## swings, hangs from a swing or is written on by no one - and what the physics has it as (a body's
-## pose, a loose thing's, whether it is whole, a liquid's fill) is what was drawn last.
-func _settled(wi: int, t: float) -> bool:
-	if not _quiet_spans.has(wi):
-		_quiet_spans[wi] = _spans_for(wi)
-	var spans: Variant = _quiet_spans[wi]
-	if spans == null:
-		return false
-	for sp in (spans as PackedVector2Array):
-		if t >= sp.x and t <= sp.y:
-			return false
+## Whether what the physics has part [param wi] as is as it was last drawn ([method Work._solver_settled]).
+func _solver_settled(wi: int, t: float) -> bool:
 	if physics == null:
 		return true
 	var was: Array = _drawn_of.get(wi, [])
@@ -4434,91 +1838,6 @@ func _bend_sheet(wi: int, off: Variant) -> void:
 		_sheet_bends[wi] = list
 	for b in (_sheet_bends[wi] as Array):
 		(b as SheetBend).apply(off)
-
-
-## The stretches of show time over which work [param wi] may change as the work poses it ([method _settled]) - or null when it may at
-## any time (a part that runs, swings, hangs from a swing or is written on).
-func _spans_for(wi: int) -> Variant:
-	if swings.has(wi) or hung.has(wi) or _writing.has(wi):
-		return null
-	var wk: Dictionary = works[wi]
-	var chans: Array = []
-	for k in ["pose", "fill", "grow", "shown", "tint", "glow", "boil", "written", "angle", "offset"]:
-		chans.append("w%d:%s" % [wi, k])
-	if _group_of.has(wi):
-		chans.append("g%d:pose" % int(_group_of[wi]))
-	var c := int(_parent_work.get(wi, -1))
-	while c >= 0:
-		chans.append_array(["w%d:pose" % c, "w%d:angle" % c, "w%d:offset" % c])
-		if swings.has(c):
-			return null
-		c = int(_parent_work.get(c, -1))
-	if String(wk["kind"]) == "free":
-		chans.append("t%d:pose" % int(wk["thing"]))
-	var out := PackedVector2Array()
-	for ch in chans:
-		if _runs_of.has(ch):
-			return null
-		for e in _chan.get(ch, []):
-			out.append(Vector2(float((e as Dictionary)["s0"]) - QUIET_EDGE, float((e as Dictionary)["s1"]) + QUIET_EDGE * 2.0))
-	return out
-
-
-## Work [param wi] as it is at [param t]: its joint, its fill and growth, whether it shows, its color and glow.
-func _pose_work(wi: int, t: float) -> void:
-	var wk: Dictionary = works[wi]
-	var w: Dictionary = wk["w"]
-	var node: Node3D = wk["node"]
-	var base: Vector3 = w.get("base", Vector3.ZERO)
-	var fill := float(value("w%d:fill" % wi, t))
-	var grow := float(value("w%d:grow" % wi, t))
-	# A liquid the physics keeps is as full as it is, its surface cut level ([TablePhysics]): never scaled
-	var kept := physics.liquid_volume(wi, t) if physics != null else -1.0
-	if kept >= 0.0:
-		fill = 1.0 if kept > 1e-9 else 0.0
-	var s := Transform3D.IDENTITY
-	if kept < 0.0 and (not is_equal_approx(fill, 1.0) or not is_equal_approx(grow, 1.0)):
-		var k := maxf(grow, 0.0005)
-		s = Transform3D(Basis.from_scale(Vector3(k, k * maxf(fill, 0.0005), k)), base) * Transform3D(Basis.IDENTITY, -base)
-	var j := Transform3D.IDENTITY
-	if String(wk["kind"]) == "free":
-		# moved by the work where the work moved it - a copy as its set is moved, from where the set stood, and a part
-		# left in its thing riding it ([method _work_world]) - or where the physics has it, held or let go: a LOOSE thing,
-		# or a part the work picks up, a rigid body ([TablePhysics])
-		var baked: Variant = physics.pose_of(wi, t) if physics != null and not _outran(wi, t) and not (_planned and not bool(w.get("loose", false))) else null
-		if baked != null:
-			j = _parent_world(node).affine_inverse() * (baked as Transform3D)
-		elif _part_moves(wi):
-			j = _parent_world(node).affine_inverse() * _work_world(wi, t)
-	else:
-		j = _joint(wi, t)
-	node.transform = j * s
-	node.visible = float(value("w%d:shown" % wi, t)) > 0.5 and grow > 0.001 and fill > 0.001
-	if _writing.has(wi):
-		_written(wi, t)
-	# ...a sheet as it is bent ([SheetBend]) - as a hand or the acts' own pose has it, straight
-	if physics != null and bool(w.get("loose", false)) and physics.bends(wi):
-		_bend_sheet(wi, physics.bend_of(wi, t) if not _outran(wi, t) and not _planned else null)
-	# a loose thing ground to pieces is drawn as its pieces
-	if node.visible and physics != null and bool(w.get("loose", false)) and not physics.whole(wi, t):
-		node.visible = false
-	var mats: Array = wk["mats"]
-	if not mats.is_empty():
-		var tint: Variant = value("w%d:tint" % wi, t)
-		var glow := float(value("w%d:glow" % wi, t))
-		var boil := float(value("w%d:boil" % wi, t))
-		for m in mats:
-			var mat := m as ShaderMaterial
-			if tint is Color:
-				mat.set_shader_parameter("color", tint)
-				# ...and how clouded what is in it is, by what is rinsed in it ([method TablePaint.cloud_at]: the rest of its alpha)
-				mat.set_shader_parameter("murk", 1.0 - (tint as Color).a)
-			mat.set_shader_parameter("glow", glow)
-			mat.set_shader_parameter("boil", boil)
-	# ...and what the physics had it as, for the next frame to ask whether anything of it changed ([method _settled])
-	if physics != null:
-		_drawn_of[wi] = [physics.pose_of(wi, t) if (physics._rigid_of.has(wi) or physics._loose_of.has(wi)) else null,
-			kept > 1e-9, physics.whole(wi, t) if physics._loose_of.has(wi) else true]
 
 
 ## Whether work [param wi] is of a material a blade cuts ([constant TablePhysics.CUTS]).
@@ -4574,112 +1893,6 @@ func _written(wi: int, t: float) -> void:
 
 
 # --- what the work sounds like ([WorkSounds]) ----------------------------------------------------------
-
-## What is set down from show time [param t0] up to [param t1]: each carry `down` that ends then, `{t, at (the table's
-## space), mass (kilograms, about), kind (its material's), size (meters, its widest)}`.
-func set_down(t0: float, t1: float) -> Array:
-	var out: Array = []
-	for ch in _chan:
-		if not String(ch).ends_with(":pose"):
-			continue
-		for e in _chan[ch]:
-			var tr: Dictionary = (e as Dictionary)["track"]
-			var land := float((e as Dictionary)["s1"])
-			if land < t0 or land >= t1 or String(tr["law"]) != "carry" or not bool(tr.get("down", false)):
-				continue
-			out.append(_heft(tr, land))
-	return out
-
-
-## How heavy what track [param tr] moves is, what it is made of and how big, where it is at [param T] ([method set_down]).
-## A whole thing is reckoned mostly hollow (a jar, a pot), a part mostly solid (a stopper, a pestle).
-func _heft(tr: Dictionary, T: float) -> Dictionary:
-	var box: AABB
-	var at: Vector3
-	var code := 0
-	var solid := HOLLOW
-	var n := 1
-	if tr.has("_ti"):
-		var ti := int(tr["_ti"])
-		var th: Dictionary = things[ti]
-		box = _world_rest_thing(ti) * (th["box"] as AABB)
-		at = _thing_world(ti, T) * (th["box"] as AABB).get_center()
-		for m in th["meshes"]:
-			var mat := (m as MeshInstance3D).material_override as ShaderMaterial if m is MeshInstance3D else null
-			if mat != null and mat.get_shader_parameter("kind") != null:
-				code = int(mat.get_shader_parameter("kind"))
-				break
-	else:
-		var wi := int(tr.get("_wi", -1))
-		if tr.has("_gi"):
-			var members: Array = (groups[int(tr["_gi"])] as Dictionary)["members"]
-			wi = int(members[0])
-			n = members.size()
-		var wk: Dictionary = works[wi]
-		box = _work_world(wi, NAN) * ((wk["w"] as Dictionary).get("box", AABB()) as AABB)
-		at = _work_world(wi, T) * ((wk["w"] as Dictionary).get("middle", Vector3.ZERO) as Vector3)
-		solid = SOLID
-		var mats: Array = wk["mats"]
-		if not mats.is_empty() and (mats[0] as ShaderMaterial).get_shader_parameter("kind") != null:
-			code = int((mats[0] as ShaderMaterial).get_shader_parameter("kind"))
-	var kind := "painted"
-	for k in Props.MATERIALS:
-		if int((Props.MATERIALS[k] as Dictionary)["code"]) == code:
-			kind = String(k)
-	var density := float((Props.MATERIALS[kind] as Dictionary)["density"]) * 1000.0
-	return {"t": T, "at": at, "kind": kind, "size": maxf(box.size.x, maxf(box.size.y, box.size.z)),
-		"mass": box.size.x * box.size.y * box.size.z * density * solid * float(n)}
-
-
-## What is pressed onto something at show time [param t] - a pestle's tip in its mortar, as an `aim` or a `circle`
-## `press`es it: `[{wi, at (its pressed point, the table's space), touch (meters over the surface, past the gap it is
-## held at; INF where none of it is under), kind (what it is pressed onto), size (meters, how wide that is)}]`.
-func pressed(t: float) -> Array:
-	var out: Array = []
-	for ch in _chan:
-		if not String(ch).begins_with("w") or not String(ch).ends_with(":pose"):
-			continue
-		for e in _chan[ch]:
-			var tr: Dictionary = (e as Dictionary)["track"]
-			if t < float((e as Dictionary)["s0"]) or t >= float((e as Dictionary)["s1"]):
-				continue
-			var ends: Array = []
-			if String(tr["law"]) == "aim":
-				ends = [tr["tip"], tr["grip"]]
-			elif String(tr["law"]) == "circle":
-				ends = [tr]
-			var wi := int(tr["_wi"])
-			var w: Dictionary = (works[wi] as Dictionary)["w"]
-			var pts: Dictionary = w.get("points", {})
-			for end in ends:
-				var ed: Dictionary = end
-				# an aim presses its named point; a circle, the foot of what it carries round
-				var local: Variant = pts.get(String(ed.get("point", ""))) if String(tr["law"]) == "aim" else w.get("base", Vector3.ZERO)
-				if not ed.has("press") or not (local is Vector3):
-					continue
-				var found := _named(String(ed["press"]))
-				if found.has("why"):
-					continue
-				var p := _work_world(wi, t) * (local as Vector3)
-				var y := _surface_under(String(ed["press"]), p, t)
-				var ti := int(found["ti"])
-				var pw := int(found["wi"])
-				# ...what it is pressed onto: the part named, or the thing
-				var code := 0
-				for m in ((works[pw] as Dictionary)["mats"] if pw >= 0 else (things[ti] as Dictionary)["meshes"]):
-					var mat: ShaderMaterial = m as ShaderMaterial if m is ShaderMaterial else ((m as MeshInstance3D).material_override as ShaderMaterial if m is MeshInstance3D else null)
-					if mat != null and mat.get_shader_parameter("kind") != null:
-						code = int(mat.get_shader_parameter("kind"))
-						break
-				var kind := "stone"
-				for k in Props.MATERIALS:
-					if int((Props.MATERIALS[k] as Dictionary)["code"]) == code:
-						kind = String(k)
-				var tb: AABB = (_rest["w%d:pose" % pw] as Transform3D) * ((((works[pw] as Dictionary)["w"] as Dictionary).get("box", AABB())) as AABB) if pw >= 0 \
-					else _world_rest_thing(ti) * ((things[ti] as Dictionary)["box"] as AABB)
-				out.append({"wi": wi, "at": p, "touch": INF if is_nan(y) else maxf(p.y - y - float(ed.get("gap", 0.15)) * 0.01, 0.0), "kind": kind,
-					"size": maxf(tb.size.x, tb.size.z)})
-	return out
 
 
 ## What boils at show time [param t] ([constant Motions.STATES] `boil`): `[{wi, boil, at (its surface's middle, the
@@ -4745,14 +1958,6 @@ func _plume(wi: int, e: Dictionary) -> Dictionary:
 		"color": Color.html(String(e["color"])).srgb_to_linear()}
 
 
-## The works of the thing that work [param wi] is part of.
-func _works_of_thing_with(wi: int) -> Array:
-	for th in things:
-		if ((th as Dictionary)["works"] as Array).has(wi):
-			return (th as Dictionary)["works"]
-	return [wi]
-
-
 ## How much of its steam a plume gives at [param t], by how hot what it rises from is ([method Motions.temperature]): all of it while that boils, and all of what does not cool.
 func _plume_heat(p: Dictionary, t: float) -> float:
 	if not bool((p["look"] as Dictionary).get("cools", false)):
@@ -4813,12 +2018,6 @@ func _tick_plume(p: Dictionary, t: float) -> void:
 			float(look["size"]) * 0.001 * lerpf(0.7, 1.3, _hash01(k, 9, salt)) * lerpf(STEAM_COOL_SIZE, 1.0, heat)))
 	p["slots"] = slots
 	p["lives"] = lives
-
-
-## A draw in [0, 1) for puff [param k] of the plume [param plume], by [param salt] (which of its numbers).
-static func _hash01(k: int, salt: int, plume: int) -> float:
-	var h := hash([k, salt, plume, "puff"])
-	return float(h & 0xFFFFFF) / float(0x1000000)
 
 
 ## The cues' moments, when the schedule is made: each burst at its act's moment, at its point as it is then.
@@ -5210,15 +2409,6 @@ func _aloft_said(act: Dictionary) -> PackedStringArray:
 	return out
 
 
-## What track [param tr] moves, as the puppeteer knows it.
-func _track_label(tr: Dictionary) -> String:
-	if int(tr.get("_wi", -1)) >= 0:
-		return "%s's %s" % [String((things[int((works[int(tr["_wi"])] as Dictionary)["thing"])] as Dictionary)["name"]), _part_label(int(tr["_wi"]))]
-	if int(tr.get("_ti", -1)) >= 0:
-		return String((things[int(tr["_ti"])] as Dictionary)["name"])
-	return String(tr.get("thing", "it"))
-
-
 ## Each sprinkle of [param act] (run [param t0] to [param t1]) naming a thing the act moves, falling
 ## further than [constant PINCH_NEAR] from it at the middle of its stretch: where it falls from, and how
 ## far off.
@@ -5338,16 +2528,3 @@ func _pressed_into(pressed: Dictionary, p: Vector3, t: float) -> bool:
 		if f < 0.0 and (f > -PRESS_INTO or (pressed.get("free", []) as Array).has(int(d["thing"]))):
 			return true
 	return false
-
-
-## Whether [param p] is inside [param tm]: an odd count of its surfaces straight above it.
-static func _inside(tm: TriangleMesh, p: Vector3) -> bool:
-	var o := p
-	var n := 0
-	for i in 12:
-		var hit: Dictionary = _ray(tm, o, Vector3.UP)
-		if hit.is_empty():
-			break
-		n += 1
-		o = (hit["position"] as Vector3) + Vector3.UP * 0.0002
-	return n % 2 == 1

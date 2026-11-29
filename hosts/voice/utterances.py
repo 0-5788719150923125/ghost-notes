@@ -66,6 +66,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from reports import progress, teller  # noqa: E402
 
 import numpy as np  # noqa: E402
 
@@ -97,17 +98,9 @@ MARKS = ",.;:!?"
 ENDS = ".!?"
 
 
-def say(*parts) -> None:
-    print("actor:", *parts, flush=True)
+say = teller("actor:")
 
 
-def progress(path: str, frac: float) -> None:
-    if not path:
-        return
-    tmp = path + ".part"
-    with open(tmp, "w") as f:
-        f.write("%.4f" % max(0.0, min(1.0, frac)))
-    os.replace(tmp, path)
 
 
 def sound_of(ffmpeg: str, video: str):

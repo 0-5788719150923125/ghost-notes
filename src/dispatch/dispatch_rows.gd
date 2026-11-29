@@ -25,7 +25,7 @@ class_name DispatchRows
 ## DispatchSet.RECEIVER_FIELDS]) and the security monitor's static (`feed_screen`, [constant DispatchSet.FEED_FIELDS]), each
 ## `{seed, <its fields set>}` - none, their own.
 
-## Its format's key in [constant Format.REGISTRY].
+## Its format's key in [member Format.REGISTRY].
 const KEY := "dispatch"
 ## Its keys in the Format card's block: the desk's seed (0: the note's own), the makes chosen for its parts (`{role: choice}`, none for
 ## the desk's own), and the desk, the roots, the phones, the terminal's and the radar's glass, the receiver's glows and the

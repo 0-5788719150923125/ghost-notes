@@ -594,7 +594,7 @@ func _paints() -> bool:
 	var unnamed := tp._pot_of({}, {"paint": "#303030", "kind": "fill"})
 	_ok(unnamed == from_black, "THE CONTROL: a dark grey naming no pot is laid in %s, not the black's %s" % [unnamed, from_black])
 	var si := 0
-	var face_mesh := TableWork._ray_mesh(_faces_of(tp.skins[si]))
+	var face_mesh := Work._ray_mesh(_faces_of(tp.skins[si]))
 	var lw: int = m._work._work_of(m._work._thing_named("brush jar"), "liner")
 	var tool: Dictionary = tp.tools.get("w%d:pose" % lw, {})
 	_ok(String(tool.get("kind", "")) == "brush", "the liner is not a brush: %s" % tool.get("kind", ""))
@@ -1318,7 +1318,7 @@ static func _box_points(node: Node3D, w: TableWork) -> PackedVector3Array:
 		if not seen.has(key):
 			seen[key] = true
 			out.append(v)
-	var tm := TableWork._ray_mesh(faces)
+	var tm := Work._ray_mesh(faces)
 	var grown := box.grow(0.003)
 	for ax in 3:
 		for side in 2:
@@ -1330,7 +1330,7 @@ static func _box_points(node: Node3D, w: TableWork) -> PackedVector3Array:
 					q[(ax + 2) % 3] = lerpf(box.position[(ax + 2) % 3], box.end[(ax + 2) % 3], float(j) / 8.0)
 					var into := Vector3.ZERO
 					into[ax] = 1.0 if side == 0 else -1.0
-					var hit := TableWork._ray(tm, q, into)
+					var hit := Work._ray(tm, q, into)
 					if not hit.is_empty():
 						out.append(hit["position"])
 	return out
@@ -1409,7 +1409,7 @@ func _pad() -> bool:
 	var arrays := mesh.mesh.surface_get_arrays(0)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var face_mesh := TableWork._ray_mesh(_faces_of(tp.skins[0]))
+	var face_mesh := Work._ray_mesh(_faces_of(tp.skins[0]))
 	m._work._planned = true
 	var t: Array = times["pat"]
 	var plan := tp.plan_of(_track_of(m, "pat"), float(t[1]) - float(t[0]))
@@ -2238,7 +2238,7 @@ static func _off_face(tm: TriangleMesh, tp: TablePaint, si: int, p: Vector3) -> 
 	var hw := tp.holder_world(si, 0.0)
 	var local := hw.affine_inverse() * p
 	var front: Vector3 = (tp.skins[si]["surface"] as Dictionary)["front"]
-	var hit := TableWork._ray(tm, local + front * 0.05, -front)
+	var hit := Work._ray(tm, local + front * 0.05, -front)
 	if hit.is_empty():
 		return INF
 	var n: Vector3 = (hit["normal"] as Vector3).normalized()
@@ -2283,7 +2283,7 @@ static func _face_of(tp: TablePaint, si: int) -> Dictionary:
 		for y in range(maxi(int(c0.y), 0), mini(int(c1.y), h - 1) + 1):
 			for x in range(maxi(int(c0.x), 0), mini(int(c1.x), w - 1) + 1):
 				top[y * w + x] = maxf(top[y * w + x], up)
-	return {"mesh": TableWork._ray_mesh(faces), "f": f, "u": u, "v": v, "lo": lo, "w": w, "h": h, "top": top}
+	return {"mesh": Work._ray_mesh(faces), "f": f, "u": u, "v": v, "lo": lo, "w": w, "h": h, "top": top}
 
 
 ## How deep the deepest of points [param pts] (the table's space) stands in skin [param si]'s face [param face] ([method _face_of]),
@@ -2938,7 +2938,7 @@ func _brush_clear() -> bool:
 	_ok(float(hand[0]) > 0.003, "THE CONTROL: held as a hand holds it, nothing held clear, the brush stands only %.2f mm in the face" % (float(hand[0]) * 1000.0))
 	var was := tool.duplicate()
 	was.erase("stiff")
-	was["points"] = TablePaint._surface_points(TableWork._ray_mesh(whole), tool["box"], TablePaint.POINTS_EVERY, 12)
+	was["points"] = TablePaint._surface_points(Work._ray_mesh(whole), tool["box"], TablePaint.POINTS_EVERY, 12)
 	var before: Array = deepest.call(was, clear)
 	_ok(float(before[0]) > 0.0015, "THE CONTROL: held clear as it was, its ferrule forgiven and looked at twelve times along it, the brush stands only %.2f mm in the face" % (float(before[0]) * 1000.0))
 	return true

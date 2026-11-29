@@ -982,7 +982,7 @@ Goal: fine-tune the actor's voice as a Piper model.
 - **Piper's trainer** is in its PyPI wheel (`piper-tts[train]` 1.8, GPL; fetched into an environment of its
   own, never shipped; the voice it makes is data), on PyTorch 2.14 with CUDA 13, which runs on this RTX 5060
   Ti (sm_120). The wheel leaves its Cython alignment unbuilt: numba's, line for line the same search
-  (`hosts/voice_train/align.py`), takes 6 ms a batch. It takes our own ids (`dataset_type phoneme_ids`), so
+  (`hosts/voice/train/align.py`), takes 6 ms a batch. It takes our own ids (`dataset_type phoneme_ids`), so
   the voice is taught exactly what the voice host will send it.
 - **Clean bases to fine-tune from** (`rhasspy/piper-checkpoints`): John (format, male, LibriVox public
   domain, itself fine-tuned from Kristin), LJSpeech (high, female, public domain), Kristin, Norman. Every
@@ -999,7 +999,7 @@ Goal: fine-tune the actor's voice as a Piper model.
   homographs, its eSpeak reading of the sentence, its lead-in spaces, its layout). Every 25th is held out
   (`test.csv`) to measure the voice against. On his videos: 637 sentences, 46 minutes (42 from the two
   spoken videos), 26 held out; 475 whispered runs left out.
-- **Voice** (`hosts/voice_train/train.py`, voice_train_venv, a lane of its own, the graphics card, beside the
+- **Voice** (`hosts/voice/train/train.py`, voice_train_venv, a lane of its own, the graphics card, beside the
   processor's): John warm-started (every weight, a fresh optimizer) and fine-tuned for the Voice lessons
   setting's epochs (150), bf16, batch 16, about 25 seconds an epoch, an hour all told. The whole run is saved
   every 5 epochs (and at an epoch's end 10 minutes past the last save) under another name and renamed into

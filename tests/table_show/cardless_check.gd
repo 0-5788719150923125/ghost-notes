@@ -18,7 +18,7 @@ extends SceneTree
 ##   never a count of the code's; a beat's reader is told its beat and handed its own acts, and no card; the set dresser keeps no
 ##   room for cards; the puppeteer's beats are the plan's. Every prompt renders whole.
 ## - its work is kept: acts on every beat survive [method Motions.sanitize_acts] at the episode's beat count.
-## - a format whose reader writes the work ([constant Format.REGISTRY] `own_work`, the studio) has no puppeteer step and no passage
+## - a format whose reader writes the work ([member Format.REGISTRY] `own_work`, the studio) has no puppeteer step and no passage
 ##   waits for one; acts on disk are never handed to its reader, who is told its beat's planned work and no act or quiet mark of the
 ##   table's; a passage written from a puppeteer's acts before is stale. The control: the desk, which sets itself too, keeps its
 ##   puppeteer, and its passage made from its acts is fresh.
@@ -155,7 +155,7 @@ func _script() -> bool:
 
 
 func _prompts() -> bool:
-	var producer := String(TablePrompts.producer("Show", "a brief", 7, CardTable.FACES, CardTable.FRAMES, [], [], true)["prompt"])
+	var producer := String(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, CardTable.FRAMES, [], [], true)["prompt"])
 	_ok(producer.contains("AN EPISODE THAT DRAWS NO CARDS runs in BEATS") and producer.contains("\"beats\": [{")
 		and producer.contains("AN EPISODE THAT DRAWS CARDS has a SPREAD") and producer.contains("\"spread\": {"),
 		"the producer is not offered beats beside a spread")
@@ -163,7 +163,7 @@ func _prompts() -> bool:
 		and not producer.contains("has exactly"), "...how many cards, and whether any, are not the brief's to say")
 	_ok(producer.contains("what follows of cards is for an episode that draws them"), "...the staging, deck and printing are not a carded episode's alone")
 	var three := TableProducer.new(_episode(16), {"deck": FixtureDeck.cards().slice(0, 3)})
-	var carded := String(TablePrompts.producer("Show", "a brief", 7, CardTable.FACES, CardTable.FRAMES, [], FixtureDeck.cards().slice(0, 3), false, "", three._spread_most())["prompt"])
+	var carded := String(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, CardTable.FRAMES, [], FixtureDeck.cards().slice(0, 3), false, "", three._spread_most())["prompt"])
 	_ok(carded.contains("at most 3 either way") and not carded.contains("`source` \"none\""),
 		"the control: a show's own deck of three bounds its count at three, and no show is offered to draw from nowhere")
 	var ep := _episode(15)

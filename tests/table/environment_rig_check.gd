@@ -1,8 +1,8 @@
 extends SceneTree
 
 ## environment_rig_check - what is round a scene, dressed by one part ([EnvironmentRig]) in every format that mounts one
-## (next/environment.md). Every row of [constant Format.REGISTRY] whose script holds an [EnvironmentRig] is mounted headless, and
-## through each one's rig, as its format set it up:
+## (next/environment.md). Every format whose script holds an [EnvironmentRig], or whose definition names an [EnvironmentPart]
+## (data/formats/, a format made of parts), is mounted headless, and through each one's rig, as its format set it up:
 ##
 ## - every kind of element ([constant Surroundings.KINDS]) shows once added: what it dresses differs from the block without it, and
 ##   its group's part has it (a light the exposure its brightness says, the rest of the light shafts or beams in the rays, a fog the
@@ -103,11 +103,16 @@ func _run() -> void:
 
 # --- the formats ---------------------------------------------------------------------------------------------------------
 
-## Every row of the media registry whose script holds an [EnvironmentRig]: `{key, script, rig}` (the rig's member's name).
+## Every format whose script holds an [EnvironmentRig] (`{key, script, rig}`: the rig's member's name) or whose definition names an
+## [EnvironmentPart] (`{key, part: true}`).
 func _formats() -> Array:
 	var out: Array = []
 	for k in Format.REGISTRY:
-		var path := String((Format.REGISTRY[k] as Dictionary).get("script", ""))
+		var row: Dictionary = Format.REGISTRY[k]
+		if (row.get("parts", []) as Array).any(func(p: Dictionary) -> bool: return String(p.get("part", "")) == "environment"):
+			out.append({"key": k, "part": true})
+			continue
+		var path := String(row.get("script", ""))
 		if path.is_empty() or not ResourceLoader.exists(path):
 			continue
 		var script: Script = load(path)
@@ -123,6 +128,15 @@ func _mount(f: Dictionary) -> Dictionary:
 	vp.size = Vector2i(320, 180)
 	vp.own_world_3d = true
 	root.add_child(vp)
+	if f.has("part"):
+		# made from its definition, its part's rig built once its world stands (its first frame)
+		var made := Format.make(String(f["key"]))
+		made.feed = ShowFeed.new()
+		made.mount(vp)
+		var part := made.part(EnvironmentPart) as EnvironmentPart
+		if part != null:
+			part.advance(null, 0.0, 1.0)
+		return {"vp": vp, "m": made, "part": part, "rig": part.rig() if part != null else null}
 	var m: Format = (f["script"] as Script).new()
 	m.feed = ShowFeed.new()
 	m.mount(vp)
@@ -145,16 +159,32 @@ func _document(f: Dictionary, h: Dictionary) -> void:
 	var doc := Doc.new()
 	var block := {"elements": [{"kind": "fog", "seed": SEED, "density": 0.9}, {"kind": "shafts", "seed": SEED, "count": 3, "inner": 0}]}
 	doc.document = {"source": "", "title": "Fixture", "environment": block}
-	m.set("_subs", doc)
-	m.call("_ensure_doc")
+	_read(h, doc)
 	_ok(rig.spec == Surroundings.sanitize(block) and rig.rays != null and rig.rays.get_child_count() == 3 and rig.air != null
 		and not rig.air.fogs.is_empty() and rig.env.volumetric_fog_enabled,
 		"%s reads the note's environment into its rig: three shafts and a fog" % f["key"])
 	doc.document = {"source": "", "title": "Fixture"}
-	m.call("_ensure_doc")
+	_read(h, doc)
 	_ok((rig.spec["elements"] as Array).is_empty() and rig.rays == null and rig.air == null,
 		"CONTROL: %s's document with no environment dresses none" % f["key"])
-	m.set("_subs", null)
+	if not h.has("part"):
+		m.set("_subs", null)
+
+
+## The format of [param h] reading [param doc]'s environment: its part handed the document and a frame, or its script's own.
+func _read(h: Dictionary, doc: Object) -> void:
+	if h.has("part"):
+		# the format's own reading first (a desk hands its part the environment it reads, with its look), then the part's frame
+		var m: Format = h["m"]
+		if m.has_method("_ensure_doc"):
+			m.set("_subs", doc)
+			m.call("_ensure_doc")
+		var part: EnvironmentPart = h["part"]
+		part.bind_captions(doc)
+		part.advance(null, 0.0, 1.0)
+		return
+	(h["m"] as Format).set("_subs", doc)
+	(h["m"] as Format).call("_ensure_doc")
 
 
 # --- every kind --------------------------------------------------------------------------------------------------------------

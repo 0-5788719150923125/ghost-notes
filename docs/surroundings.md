@@ -23,7 +23,7 @@ The note's `environment:` block: `elements` (each `{kind, seed, name, off, own, 
 
 Every light preset is a row of numbers each host reads as it can: a desk its lamp, candles and the room's light through a window (`DeskLook`); the Dispatch desk its hollow's ambient, the shaft that falls through its ceiling and its lamp (`DispatchFormat`). A row with no `weight` is only ever chosen: a desk drawing its own light from its number never draws it.
 
-Source: [src/table/surroundings.gd](../src/table/surroundings.gd)
+Source: [src/world/surroundings.gd](../src/world/surroundings.gd)
 
 ### Kinds (20)
 

@@ -158,7 +158,6 @@ func mount(st: SubViewport) -> void:
 	_plate.material = ShaderMaterial.new()
 	(_plate.material as ShaderMaterial).shader = _plate_shader()
 	add_child(_plate)
-	move_child(_plate, _blur.get_index())
 
 
 ## A flashback's look: the edges dimmed, the color a little warmer and quieter than the desk's. A canvas shader's COLOR
@@ -188,8 +187,6 @@ func _ensure_doc() -> void:
 		return
 	var d: Dictionary = _subs.document
 	set_environment(Surroundings.sanitize(d.get("environment")))
-	_title.channel = String(d.get("title", ""))
-	_title.byline = String(d.get("byline", ""))
 	var src := String(d.get("source", ""))
 	var letter: Dictionary = d.get("letter", {}) if d.get("letter") is Dictionary else {}
 	var start: PackedStringArray = d.get("start_words", PackedStringArray()) \

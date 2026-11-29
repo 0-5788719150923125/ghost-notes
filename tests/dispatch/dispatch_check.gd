@@ -434,8 +434,8 @@ func _run() -> void:
 		highest = maxf(highest, md._set.mug.global_transform.origin.y)
 		mouth_y = minf(mouth_y, held_now.origin.y)
 		var u := (tt - t0[lift_i]) * md._sp[lift_i]
-		var kk := DispatchFormat._jerkless(u / DispatchScript.LIFT_UP) if u < DispatchScript.LIFT_UP else (1.0 if u < DispatchScript.LIFT_UP + DispatchScript.LIFT_HOLD
-			else 1.0 - DispatchFormat._jerkless((u - DispatchScript.LIFT_UP - DispatchScript.LIFT_HOLD) / DispatchScript.LIFT_DOWN))
+		var kk := Hands.smooth(u / DispatchScript.LIFT_UP) if u < DispatchScript.LIFT_UP else (1.0 if u < DispatchScript.LIFT_UP + DispatchScript.LIFT_HOLD
+			else 1.0 - Hands.smooth((u - DispatchScript.LIFT_UP - DispatchScript.LIFT_HOLD) / DispatchScript.LIFT_DOWN))
 		var old_off: Vector3 = DispatchFormat._mug_at(mh.origin, held_now.origin, DispatchFormat.MUG_LIFT.x, kk) - mh.origin
 		old_met = old_met or AABB(mug_box.position + old_off, mug_box.size).grow(-0.002).intersects(block)
 	md._set._parts.erase("test block")

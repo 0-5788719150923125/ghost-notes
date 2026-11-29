@@ -135,7 +135,7 @@ static func stand_in(palette: Array, seed: int) -> Dictionary:
 	var mirror := rng.randf() < 0.5
 	var tint := Color.WHITE
 	if not palette.is_empty():
-		tint = Color.WHITE.lerp(CardTable.color(String(palette[rng.randi_range(0, palette.size() - 1)])).lightened(0.5), STAND_IN_TINT)
+		tint = Color.WHITE.lerp(Colors.color(String(palette[rng.randi_range(0, palette.size() - 1)])).lightened(0.5), STAND_IN_TINT)
 	return {"crop": Rect2(at, Vector2(share, share)), "mirror": mirror, "tint": tint}
 
 
@@ -155,10 +155,10 @@ static func placeholder_pieces(r: Rect2, palette: Array, seed: int, hole := Pack
 		hole = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	var a := CardTable.color(String(palette[0])) if not palette.is_empty() else Color(0.2, 0.2, 0.3)
+	var a := Colors.color(String(palette[0])) if not palette.is_empty() else Color(0.2, 0.2, 0.3)
 	var out: Array = [[hole, a.darkened(0.2)]]
 	for i in 9:
-		var c := CardTable.color(String(palette[rng.randi_range(0, maxi(0, palette.size() - 1))]))
+		var c := Colors.color(String(palette[rng.randi_range(0, maxi(0, palette.size() - 1))]))
 		c.a = 0.22
 		var p := r.position + Vector2(rng.randf(), rng.randf()) * r.size
 		var rad := rng.randf_range(0.12, 0.38) * r.size.x
@@ -748,9 +748,9 @@ class Face:
 		var sz := Vector2(CardFaces.face_px(look))
 		var frame: Dictionary = look.get("frame", {})
 		var style := String(frame.get("style", "line"))
-		var stock := CardTable.color(String(frame.get("stock", "#efe6d2")))
-		var ink := CardTable.color(String(frame.get("ink", "#1d1a2b")))
-		var accent := CardTable.color(String(frame.get("accent", "#c9a227")))
+		var stock := Colors.color(String(frame.get("stock", "#efe6d2")))
+		var ink := Colors.color(String(frame.get("ink", "#1d1a2b")))
+		var accent := Colors.color(String(frame.get("accent", "#c9a227")))
 		# the whole face is stock: the card's slab is cut to its corners ([method CardTable.corner_radius])
 		draw_rect(Rect2(Vector2.ZERO, sz), stock)
 		# A written card is ruled first, its picture laid on the stock, its writing over the rules
@@ -812,7 +812,7 @@ class Face:
 		return CardTable.HANDS.get(String(f.get("hand", "neat")), CardTable.HANDS["neat"])
 
 	func _hand() -> Font:
-		return CardTable.font(String(_hand_row()["file"]))
+		return Fonts.face(String(_hand_row()["file"]))
 
 	## A written card's stock, ruled ([constant CardTable.RULINGS]) to [param layout]'s pitch ([method
 	## CardFaces.written_layout]): faint blue lines from edge to edge under a line of [param accent] below the title, or
@@ -893,7 +893,7 @@ class Face:
 		var text_ink := CardTable.legible_ink(ink, stock, CardTable.TEXT_CONTRAST)
 		var number := String(card.get("numeral", ""))
 		if not anonymous and not number.is_empty():
-			var face := CardTable.font(String(look.get("title_face", "roman")))
+			var face := Fonts.face(String(look.get("title_face", "roman")))
 			var w := panel.size.x - 24.0
 			var num_size := CardFaces._fit(face, number, 34, w)
 			draw_string(face, Vector2(panel.position.x + 12.0, full.position.y - below), number, HORIZONTAL_ALIGNMENT_CENTER, w,
@@ -902,9 +902,9 @@ class Face:
 
 	## The card's facts in [param panel]: its name, a rule, its keywords and its text, as large as fits.
 	func _details(panel: Rect2, text_ink: Color, accent: Color) -> void:
-		var face := CardTable.font(String(look.get("title_face", "roman")))
-		var book := CardTable.font(CardTable.BOOK_FACE)
-		var italic := CardTable.font(CardTable.BOOK_ITALIC)
+		var face := Fonts.face(String(look.get("title_face", "roman")))
+		var book := Fonts.face(Fonts.BOOK_FACE)
+		var italic := Fonts.face(Fonts.BOOK_ITALIC)
 		var x := panel.position.x + 12.0
 		var w := panel.size.x - 24.0
 		var y := panel.position.y + 5.0
@@ -946,9 +946,9 @@ class Face:
 		CardFaces._box(self, panel, paper, win.size.x * 0.03)
 		CardFaces._box(self, panel.grow(-6.0), accent, win.size.x * 0.025, false, 3.0)
 		var text_ink := CardTable.legible_ink(ink, paper, CardTable.TEXT_CONTRAST)
-		var face := CardTable.font(String(look.get("title_face", "roman")))
-		var book := CardTable.font(CardTable.BOOK_FACE)
-		var italic := CardTable.font(CardTable.BOOK_ITALIC)
+		var face := Fonts.face(String(look.get("title_face", "roman")))
+		var book := Fonts.face(Fonts.BOOK_FACE)
+		var italic := Fonts.face(Fonts.BOOK_ITALIC)
 		var m := panel.size.x * 0.08
 		var x := panel.position.x + m
 		var w := panel.size.x - 2.0 * m
@@ -1062,7 +1062,7 @@ class Face:
 				line.call(sz.x * 0.02, ink, sz.x * 0.002)
 
 	func _lettering(win: Rect2, ink: Color, sz: Vector2) -> void:
-		var face := CardTable.font(String(look.get("title_face", "roman")))
+		var face := Fonts.face(String(look.get("title_face", "roman")))
 		var caps := String(look.get("title_face", "roman")) in ["roman", "deco", "sign", "typed"]
 		var name := String(card.get("name", ""))
 		if caps:
@@ -1088,7 +1088,7 @@ class Face:
 	## A borderless card's name and numeral, set on its painting ([method CardFaces.type_boxes]), each on a
 	## veil of the stock planned for it ([method CardTable.veil_of]).
 	func _painted_lettering(ink: Color, stock: Color, sz: Vector2) -> void:
-		var face := CardTable.font(String(look.get("title_face", "roman")))
+		var face := Fonts.face(String(look.get("title_face", "roman")))
 		var name := String(card.get("name", ""))
 		if String(look.get("title_face", "roman")) in ["roman", "deco", "sign", "typed"]:
 			name = name.to_upper()
@@ -1098,7 +1098,7 @@ class Face:
 	func _painted_numeral(ink: Color, stock: Color) -> void:
 		var num := String(card.get("numeral", ""))
 		if not num.is_empty():
-			_painted_line(CardTable.font(String(look.get("title_face", "roman"))), num, CardFaces.type_boxes(look)["numeral"],
+			_painted_line(Fonts.face(String(look.get("title_face", "roman"))), num, CardFaces.type_boxes(look)["numeral"],
 				int(float(CardFaces.face_px(look).y) * 0.045), ink, stock)
 
 	## One line of type on the painting, centered in [param band] as large as fits up to [param cap]: its
@@ -1138,12 +1138,12 @@ class Face:
 ## [param shade] (0..1) takes a page a hair darker, so two pages are not one sheet.
 static func page_colors(look: Dictionary, shade: float) -> Dictionary:
 	var frame: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}
-	var stock := CardTable.color(String(frame.get("stock", "#efe6d2")))
+	var stock := Colors.color(String(frame.get("stock", "#efe6d2")))
 	var paper := stock.lerp(stock.darkened(0.04), shade)
 	return {"paper": paper,
-		"ink": CardTable.legible_ink(CardTable.color(String(frame.get("ink", "#1d1a2b"))), paper,
+		"ink": CardTable.legible_ink(Colors.color(String(frame.get("ink", "#1d1a2b"))), paper,
 			CardTable.TEXT_CONTRAST),
-		"accent": CardTable.legible_ink(CardTable.color(String(frame.get("accent", "#7a2e3a"))), paper)}
+		"accent": CardTable.legible_ink(Colors.color(String(frame.get("accent", "#7a2e3a"))), paper)}
 
 
 ## The booklet page beside a drawn card: its entry in the deck's little booklet, printed in the
@@ -1169,9 +1169,9 @@ class Page:
 			var c := paper.darkened(rng.randf_range(0.004, 0.012))
 			draw_circle(Vector2(rng.randf(), rng.randf()) * sz, rng.randf_range(20.0, 90.0), c)
 		var m := sz.x * 0.1
-		var face := CardTable.font(String(look.get("title_face", "roman")))
-		var book := CardTable.font(CardTable.BOOK_FACE)
-		var italic := CardTable.font(CardTable.BOOK_ITALIC)
+		var face := Fonts.face(String(look.get("title_face", "roman")))
+		var book := Fonts.face(Fonts.BOOK_FACE)
+		var italic := Fonts.face(Fonts.BOOK_ITALIC)
 		var rev := bool(card.get("reversed", false))
 		var b: Dictionary = card.get("booklet", {}) if card.get("booklet") is Dictionary else {}
 		var kw := DataPath.strings(b.get("keywords", []))

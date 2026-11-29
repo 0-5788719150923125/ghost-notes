@@ -1,0 +1,421 @@
+extends FormatPart
+class_name SetPart
+
+## SetPart - a set: things by role, each a make ([PropMakes]) worked through its rig ([PropRig]), placed by data
+## (next/formats_as_data.md, "A format is a definition"). What a format's definition writes (its `set`, [method stand]):
+##
+##   things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as}`:
+##           `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed;
+##           `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the set's
+##           space) or another thing's anchor, `"camera.foot"` - with its own point `by` brought there (`by_else` where its make has
+##           no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg x, y, z]]`
+##           (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on (what a camera
+##           of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a note places it
+##           by (both blocks a "block").
+##   lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation,
+##           shadow_blur, rotation}`, a color `[r, g, b]` or HTML.
+##
+## Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) -
+## before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place
+## moves its own thing alone ([method moved], [constant PLACE_FIELDS]). Built off the tree (a worker builds it).
+##
+## MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its `makes`
+## (each a make its role can take, [method makes_of]) and `places` - on a worker whenever they change, and puts it in the format's
+## world in place of the one before ([member Format.world_root]): the format's [member Format.world_rigs] and [member Format.world_set]
+## are it, `geo` what the format or one of its parts works out of where its things stand (by answering `measure_set(rigs, places)`,
+## asked on the same worker: it touches no tree; [method HandsPart.measure_set]), and a format answering `set_stood(stood)` is told. Every set is stood with its `seed`, never the session's: what is
+## made for it (a sound on its windscreen) is the same on a card, in a render and in an agent's look.
+##
+## Gate: tests/studio/studio_script_check.gd (the studio's set, from its definition), studio_live_check (stood again as a note
+## chooses another make).
+
+const FIELDS := {
+	"things": {"label": "Things", "type": "list", "default": [], "blurb": "Its things, in the order they stand (above)."},
+	"lights": {"label": "Lights", "type": "list", "default": [], "blurb": "Its own lights (above)."},
+	"seed": {"label": "Seed", "type": "num", "default": 1, "blurb": "The number every make of the set is drawn with, wherever it is stood."},
+}
+
+## The set as it last stood here (`{root, rigs, anchors, geo}`), {} before.
+var stood := {}
+var _task := -1
+var _box := {}
+var _for := ""
+var _subs: Object = null
+var _seen := -2
+
+
+## The things the show audit samples ([RigSamples], [ShowAudit]): every thing of the set by its name - its node, its role (copies of
+## one role are one kind) and whether a hand holds it now; {} until the set stands.
+func audit_things() -> Dictionary:
+	var out := {}
+	var rigs: Dictionary = stood.get("rigs", {})
+	var roles: Dictionary = stood.get("roles", {})
+	for k in rigs:
+		var rig: PropRig = rigs[k]
+		out[String(k)] = {"node": rig.node, "kind": String(roles.get(k, k)), "held": rig.held}
+	return out
+
+
+func bind_captions(subs) -> bool:
+	_subs = subs
+	_seen = -2
+	return false
+
+
+func advance(_features, _delta: float, _bookend: float) -> void:
+	_land()
+	# (no note bound: the set its definition says, with no note's choices - a note bound later stands it again only where it chooses)
+	if (_subs == null or not is_instance_valid(_subs)) and _for.is_empty():
+		restand({}, {})
+	if _subs != null and is_instance_valid(_subs):
+		var v := LiveDocument.version(_subs)
+		if v < 0 or v != _seen:
+			_seen = v
+			var d: Variant = _subs.get("document")
+			var block: Dictionary = (d as Dictionary).get("format", {}) if d is Dictionary and (d as Dictionary).get("format") is Dictionary else {}
+			restand(makes_of(block), places_of(block, place_names(settings)))
+
+
+func release() -> void:
+	_subs = null
+	_seen = -2
+	_wait()
+
+
+func _exit_tree() -> void:
+	_wait()
+
+
+## The set stood again on a worker with [param makes] and [param places], unless that is the set standing or being stood (then looked at
+## again once it lands).
+func restand(makes: Dictionary, places := {}) -> void:
+	var key := JSON.stringify([makes, places])
+	if key == _for or _task >= 0:
+		return
+	_for = key
+	_box = {}
+	var box := _box
+	var spec := {"things": setting("things"), "lights": setting("lights")}
+	var seed := int(setting("seed"))
+	var by := Callable(format, "measure_set") if format.has_method("measure_set") else Callable()
+	if not by.is_valid():
+		for p in format.parts:
+			if p.has_method("measure_set"):
+				by = Callable(p, "measure_set")
+				break
+	var m := makes.duplicate(true)
+	var pl := places.duplicate(true)
+	_task = WorkerThreadPool.add_task(func() -> void:
+		var s := stand(spec, seed, m, pl)
+		s["geo"] = by.call(s["rigs"], pl) if by.is_valid() else {}
+		box["set"] = s)
+
+
+## The set, once the worker has stood it: put in the format's world in place of the one before, and the format told.
+func _land() -> void:
+	if _task < 0 or not WorkerThreadPool.is_task_completed(_task):
+		return
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	var got: Dictionary = _box.get("set", {})
+	if got.is_empty() or format.world_root == null:
+		return
+	if not stood.is_empty() and is_instance_valid(stood["root"]):
+		(stood["root"] as Node).queue_free()
+	stood = got
+	format.world_root.add_child(stood["root"])
+	format.world_rigs = stood["rigs"]
+	format.world_set = stood
+	if format.has_method("set_stood"):
+		format.call("set_stood", stood)
+
+
+func _wait() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+
+
+## The makes a Format block [param block] chooses: `{role: choice}` ([PropMakes]), each one its role can take.
+static func makes_of(block: Dictionary) -> Dictionary:
+	var out := {}
+	var m: Dictionary = block.get("makes", {}) if block.get("makes") is Dictionary else {}
+	for role in m:
+		if PropMakes.valid_for(String(role), m[role]) and not (m[role] as Dictionary).is_empty():
+			out[String(role)] = (m[role] as Dictionary).duplicate(true)
+	return out
+
+
+## The places a Format block [param block] gives the things named [param names] ([method place_of] each), those placing nothing left out.
+static func places_of(block: Dictionary, names: Array) -> Dictionary:
+	var out := {}
+	var src: Dictionary = block.get("places", {}) if block.get("places") is Dictionary else {}
+	for name in src:
+		if names.has(String(name)):
+			var p := place_of(src[name])
+			if not p.is_empty():
+				out[String(name)] = p
+	return out
+
+
+## The names a note places the things of [param spec] by (each thing's `placed_as`, else its role), in order.
+static func place_names(spec: Dictionary) -> Array:
+	var out: Array = []
+	for t in spec.get("things", []):
+		var th: Dictionary = t
+		var n := String(th.get("placed_as", th.get("role", th.get("key", ""))))
+		if not out.has(n):
+			out.append(n)
+	return out
+
+## Where a thing is moved from where its set stands it, as a note places it (a thing's entry on the Props card, a refine that places
+## it): centimeters, degrees and a size, each its range and default - and what the agent placing it is told of each.
+const PLACE_FIELDS := {
+	"x": {"label": "Across", "blurb": "Centimeters toward the viewer's right (left, less than 0).", "type": "float", "min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
+	"y": {"label": "Up", "blurb": "Centimeters up (down, less than 0).", "type": "float", "min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
+	"z": {"label": "Toward you", "blurb": "Centimeters toward the viewer (away, toward the camera, less than 0).", "type": "float", "min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
+	"turn": {"label": "Turn", "blurb": "Degrees turned about its upright, to its own left (to its right, less than 0).", "type": "float", "min": -180.0, "max": 180.0, "step": 1.0, "default": 0.0},
+	"tilt": {"label": "Tip", "blurb": "Degrees tipped back (forward, less than 0).", "type": "float", "min": -90.0, "max": 90.0, "step": 1.0, "default": 0.0},
+	"roll": {"label": "Lean", "blurb": "Degrees leaned toward its own left (its right, less than 0).", "type": "float", "min": -90.0, "max": 90.0, "step": 1.0, "default": 0.0},
+	"scale": {"label": "Size", "blurb": "How much bigger it is made here (1 its own size).", "type": "float", "min": 0.25, "max": 4.0, "step": 0.01, "default": 1.0},
+}
+
+
+## The set [param spec] describes (its `things` and `lights`, above) stood off the tree with [param seed], the makes a note chose
+## ([param makes], `{role: choice}`) and its places ([param places], `{name: place}`): `{root, rigs: {key: PropRig}, anchors: {key:
+## {point: Vector3, "foot": Vector3}}}`. A role with no make stands nothing. Touches no tree.
+static func stand(spec: Dictionary, seed: int, makes := {}, places := {}) -> Dictionary:
+	var root := Node3D.new()
+	root.name = "Set"
+	var rigs := {}
+	var anchors := {}
+	var roles := {}
+	for t in spec.get("things", []):
+		var th: Dictionary = t
+		var key := String(th.get("key", th.get("role", "")))
+		var role := String(th.get("role", key))
+		var b := PropMakes.made(role, makes.get(role, {}) if makes.get(role) is Dictionary else {}, hash([seed, String(th.get("salt", key))]))
+		if b.is_empty():
+			continue
+		var rig := PropRig.new(b)
+		# ...and its copies, each a thing of its own that may stand or lie elsewhere (`{key, lies}`, or a name alone)
+		var each: Array = [th]
+		for c in th.get("copies", []):
+			var own := th.duplicate()
+			own.erase("copies")
+			own.merge(c if c is Dictionary else {"key": String(c)}, true)
+			each.append(own)
+		for k in each.size():
+			var one: Dictionary = each[k]
+			var r: PropRig = rig if k == 0 else rig.copy()
+			var name := String(one.get("key", key))
+			rigs[name] = r
+			roles[name] = role
+			root.add_child(r.node)
+			_place(r, one, anchors)
+			anchors[name] = {"rig": r, "xf": r.node.transform, "foot": _foot_of(r)}
+			moved(r, places.get(String(one.get("placed_as", name)), {}))
+			if one.has("layer"):
+				_layer(r.node, int(one["layer"]))
+				if bool(one.get("light_round", false)):
+					_light_round(r.node, int(one["layer"]))
+	for l in spec.get("lights", []):
+		_light(root, l as Dictionary)
+	return {"root": root, "rigs": rigs, "anchors": anchors, "roles": roles}
+
+
+## Rig [param rig] put where [param th] says, by its own point brought to where it stands; [param anchors] what stood before it.
+static func _place(rig: PropRig, th: Dictionary, anchors: Dictionary) -> void:
+	if th.get("lies") is Array:
+		var r: Array = th["lies"]
+		var at: Vector3 = _vec3(r[0])
+		var deg: Vector3 = _vec3(r[1])
+		rig.node.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(deg.x), deg_to_rad(deg.y), deg_to_rad(deg.z))), at)
+		return
+	if th.has("turn"):
+		rig.node.basis = Basis(Vector3.UP, deg_to_rad(float(th["turn"]))) * rig.node.basis
+	if not th.has("at"):
+		return
+	var at := anchor(anchors, String(th["at"])) if th["at"] is String else _vec3(th["at"])
+	if th.has("by"):
+		var p: Variant = rig.point_in_thing(String(th["by"]))
+		var by: Vector3 = p if p is Vector3 else _vec3(th.get("by_else", [0.0, 0.0, 0.0]))
+		rig.node.position = at - rig.node.basis * by
+	else:
+		rig.node.position = at
+
+
+## Anchor [param name] (`"thing.point"`) of what stood before, as its set stood it (before any note's place moved it): the thing's
+## `foot`, or one of its own points (where its make has none, its place).
+static func anchor(anchors: Dictionary, name: String) -> Vector3:
+	var parts := name.split(".")
+	var a: Dictionary = anchors.get(parts[0], {}) if parts.size() == 2 else {}
+	if a.is_empty():
+		return Vector3.ZERO
+	if parts[1] == "foot":
+		return a["foot"]
+	var p: Variant = (a["rig"] as PropRig).point_in_thing(parts[1])
+	return (a["xf"] as Transform3D) * (p as Vector3) if p is Vector3 else (a["xf"] as Transform3D).origin
+
+
+## Where [param rig] stands at its foot: its drawn lowest under where it stands (where it stands, for one with nothing drawn).
+static func _foot_of(rig: PropRig) -> Vector3:
+	var box := box_of(rig.node)
+	var pos := rig.node.position
+	return Vector3(pos.x, box.position.y if box.size.length() > 0.0 else pos.y, pos.z)
+
+
+## Rig [param rig] moved from where its set stands it as [param place] says ([constant PLACE_FIELDS]): turned, tipped and leaned
+## about its own place, sized, and moved (centimeters) - alone, whatever stands on it.
+static func moved(rig: PropRig, place: Variant) -> void:
+	var p := place_of(place)
+	if p.is_empty():
+		return
+	var xf := rig.node.transform
+	var k := float(p.get("scale", 1.0))
+	var turn := Basis.from_euler(Vector3(deg_to_rad(float(p.get("tilt", 0.0))), deg_to_rad(float(p.get("turn", 0.0))), deg_to_rad(float(p.get("roll", 0.0)))))
+	xf.basis = turn * xf.basis.scaled(Vector3(k, k, k))
+	xf.origin += Vector3(float(p.get("x", 0.0)), float(p.get("y", 0.0)), float(p.get("z", 0.0))) * 0.01
+	rig.node.transform = xf
+
+
+## A place as written made safe ([constant PLACE_FIELDS]): each field in its range, those at their default left out.
+static func place_of(d: Variant) -> Dictionary:
+	var out := {}
+	if not (d is Dictionary):
+		return out
+	for k in PLACE_FIELDS:
+		var v: Variant = (d as Dictionary).get(k)
+		if not (v is float or v is int):
+			continue
+		var row: Dictionary = PLACE_FIELDS[k]
+		var x := clampf(float(v), float(row["min"]), float(row["max"]))
+		if not is_equal_approx(x, float(row["default"])):
+			out[k] = x
+	return out
+
+
+## What [param n] draws, as a box in its own space (its meshes' and multimeshes' boxes, each carried up to it).
+static func box_of(n: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	for mi in n.find_children("*", "VisualInstance3D", true, false):
+		if not (mi is MeshInstance3D or mi is MultiMeshInstance3D):
+			continue
+		var xf := Transform3D.IDENTITY
+		var at: Node = mi
+		while at != null and at is Node3D:
+			xf = (at as Node3D).transform * xf
+			if at == n:
+				break
+			at = at.get_parent()
+		var b := xf * (mi as VisualInstance3D).get_aabb()
+		if first:
+			out = b
+			first = false
+		else:
+			out = out.merge(b)
+	return out
+
+
+## Every mesh under [param n] drawn on render layer [param layer] alone.
+static func _layer(n: Node, layer: int) -> void:
+	for mi in n.find_children("*", "VisualInstance3D", true, false):
+		(mi as VisualInstance3D).layers = 1 << (layer - 1)
+
+
+## The lights under [param n] shining past render layer [param layer], as a ring of lamps round a lens shines: none of it lit from
+## inside, none of it shading the light.
+static func _light_round(n: Node, layer: int) -> void:
+	var own := 1 << (layer - 1)
+	for l in n.find_children("*", "Light3D", true, false):
+		(l as Light3D).light_cull_mask &= ~own
+		(l as Light3D).shadow_caster_mask &= ~own
+
+
+## A light of the set ([param l], above) under [param root].
+static func _light(root: Node3D, l: Dictionary) -> void:
+	if String(l.get("kind", "spot")) == "directional":
+		var d := DirectionalLight3D.new()
+		d.name = String(l.get("name", "Light"))
+		d.light_energy = float(l.get("energy", 1.0))
+		d.light_color = _color(l.get("color", [1.0, 1.0, 1.0]))
+		root.add_child(d)
+		d.rotation_degrees = _vec3(l.get("rotation", [0.0, 0.0, 0.0]))
+		return
+	var s := SpotLight3D.new()
+	s.name = String(l.get("name", "Light"))
+	s.light_color = _color(l.get("color", [1.0, 1.0, 1.0]))
+	s.light_energy = float(l.get("energy", 1.0))
+	s.spot_range = float(l.get("range", 4.0))
+	s.spot_angle = float(l.get("angle", 38.0))
+	s.spot_angle_attenuation = float(l.get("attenuation", 1.0))
+	s.shadow_enabled = l.has("shadow_blur")
+	if l.has("shadow_blur"):
+		s.shadow_blur = ShadowFilter.blur(float(l["shadow_blur"]))
+	root.add_child(s)
+	var at := _vec3(l.get("at", [0.0, 0.0, 0.0]))
+	s.transform = Transform3D(Basis.looking_at(_vec3(l.get("aim", [0.0, 0.0, -1.0])) - at, Vector3.UP), at)
+
+
+## A color written `[r, g, b]` (0-1) or as HTML.
+static func _color(v: Variant) -> Color:
+	if v is Array and (v as Array).size() >= 3:
+		return Color(float(v[0]), float(v[1]), float(v[2]))
+	return Color.html(String(v)) if v is String else Color.WHITE
+
+
+static func _vec3(v: Variant) -> Vector3:
+	return Vector3(float(v[0]), float(v[1]), float(v[2])) if v is Array and (v as Array).size() >= 3 else Vector3.ZERO
+
+
+# --- format [param key]'s set, as its definition writes it (what its card and its agents read) ----------------------------------
+
+## The roles format [param key]'s set stands, in its order (each once).
+static func roles_of(key: String) -> Array:
+	var out: Array = []
+	for t in Format.part_settings(key, "set").get("things", []):
+		var r := String((t as Dictionary).get("role", (t as Dictionary).get("key", "")))
+		if not out.has(r):
+			out.append(r)
+	return out
+
+
+## The number format [param key]'s set is always stood with: a make built with another comes out a hair otherwise.
+static func seed_of(key: String) -> int:
+	return int(Format.part_settings(key, "set").get("seed", 1))
+
+
+## Format [param key]'s set stood off the tree with the makes [param makes] and places [param places] and measured by whichever of its
+## parts measures it ([method Format.answer] `measure_of`): `{root, rigs, roles, geo}`. Touches no tree: a worker's.
+static func build_of(key: String, makes := {}, places := {}) -> Dictionary:
+	var stood := stand(Format.part_settings(key, "set"), seed_of(key), makes, places)
+	var geo: Variant = Format.answer(key, "measure_of", [stood["rigs"], places])
+	stood["geo"] = geo if geo is Dictionary else {}
+	return stood
+
+
+## How high format [param key]'s things that lie until used lie (m): the first such thing's height, zero where none lies.
+static func shelf_of(key: String) -> float:
+	for t in Format.part_settings(key, "set").get("things", []):
+		if (t as Dictionary).get("lies") is Array:
+			return _vec3((t as Dictionary)["lies"][0]).y
+	return 0.0
+
+
+## Where format [param key]'s set stands thing [param thing] (its `at`, a copy's own or its thing's), zero where it says nothing.
+static func at_of(key: String, thing: String) -> Vector3:
+	for t in HandsPart._each_thing(Format.part_settings(key, "set").get("things", [])):
+		if String((t as Dictionary).get("key", "")) == thing:
+			return _vec3((t as Dictionary).get("at"))
+	return Vector3.ZERO
+
+
+## Each of format [param key]'s things that lies until used, by its name: `[place (m), degrees turned]`, as its set writes it.
+static func lies_of(key: String) -> Dictionary:
+	var out := {}
+	for t in HandsPart._each_thing(Format.part_settings(key, "set").get("things", [])):
+		var l: Variant = (t as Dictionary).get("lies")
+		if l is Array:
+			out[String((t as Dictionary).get("key", ""))] = [_vec3(l[0]), _vec3(l[1])]
+	return out

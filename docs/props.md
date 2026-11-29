@@ -21,7 +21,7 @@ A VERSION MAY CARRY A NAME AND A LINE of its own (an agent's refinement that mad
 
 Put on a table (`put_on`) it is that thing again: named so no other thing there shares its name, each material it uses added under its own name, and renamed where the table has another of that name, so it looks the same on every table. A file from anywhere (one handed on, or edited by hand) comes in through `sanitized`, bounded as a made one is (`Props.sanitize`).
 
-Source: [src/table/thing_library.gd](../src/table/thing_library.gd)
+Source: [src/world/thing_library.gd](../src/world/thing_library.gd)
 
 ### Voices kept
 
@@ -99,9 +99,9 @@ PropMakes - the parts a scene gives a prop to play (a role: the desk's mug, its 
 
 A role's own make is a recipe drawn from the scene's number (`recipe`, `DeskLook.spec_of`), a prop shipped with the app (`own`, a `.prop.json` as Export writes one), or none (`designed`: an agent designs each make, `RoleDesign`). A choice is `{}` (the role's own), `{recipe, seed}` (its recipe drawn from another number), `{kept}` (a prop kept in the library by that name, `ThingLibrary`) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works (`faces`, `needs`: `missing`) cannot play the role: the role's own plays it. The Dex offers makes (`MakeShelf`); the scene keeps the choice in its note. A prop refined is chosen again through `choose_kept`, the one operation every scene's Props card uses: the version used checked against the role, read once.
 
-Source: [src/desk/prop_makes.gd](../src/desk/prop_makes.gd)
+Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 
-`PropMakes.ROLES` in [src/desk/prop_makes.gd](../src/desk/prop_makes.gd): each role, what the scene does with it, its own make (a recipe drawn from the scene's number, or a prop shipped in `data/props/`), the faces the scene shows its pictures on, what it feeds the make's parts (next/working_props.md), and the height a kept make is fitted to.
+`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd): each role, what the scene does with it, its own make (a recipe drawn from the scene's number, or a prop shipped in `data/props/`), the faces the scene shows its pictures on, what it feeds the make's parts (next/working_props.md), and the height a kept make is fitted to.
 
 | Role | What it does | Its own | Faces | Feeds | Height (cm) |
 | --- | --- | --- | --- | --- | --- |
@@ -167,7 +167,7 @@ Shapes, materials, plays and ornaments are registries, and their words are what 
 
 An agent draws its own curves - a lathe's profile, a tube's or a loft's path, an extrude's or a section's outline, any point of them rounded or kept crisp - and any part can be warped whole (bent, twisted, tapered, leaned, scaled, wobbled). It never writes vertices: typed by hand they come back inside out, holed and unshaded, and skip the foot and the heaps every built shape feeds. A smooth curve keeps a flat base and top flat (`_lathe`).
 
-Source: [src/table/props.gd](../src/table/props.gd)
+Source: [src/world/props.gd](../src/world/props.gd)
 
 ### Shapes (22)
 

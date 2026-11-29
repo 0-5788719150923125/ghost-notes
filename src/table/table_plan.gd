@@ -97,12 +97,12 @@ static func make(document: Dictionary, table_json: Variant, intro_hold: float) -
 	p.fov = float(lay["fov"])
 	# The light: the look's own, from above and to one side
 	var light: Dictionary = p.look.get("light", {}) if p.look.get("light") is Dictionary else {}
-	var lc := CardTable.color(String(light.get("color", "#ffb36b")))
+	var lc := Colors.color(String(light.get("color", "#ffb36b")))
 	p.lamp_color = Color(1, 1, 1).lerp(lc, 0.55)
 	p.lamp_at = lay["lamp"]
 	p.lamp_base = float(lay["lamp_energy"])
 	var pal: Array = p.look.get("palette", CardTable.FALLBACK_PALETTE)
-	var dark := CardTable.color(String(pal[0]))
+	var dark := Colors.color(String(pal[0]))
 	p.background = dark.darkened(0.6)
 	# ...a game's table is seen from every side, and a room is painted for one side only: it stands in the dark, and none is painted
 	if CardTable.game_of(p.pay.get("plan", {}) if p.pay.get("plan") is Dictionary else {}):

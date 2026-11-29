@@ -1,7 +1,7 @@
 extends SceneTree
 
-## studio_script_check - a note read at the studio ([StudioScript]) and its acts made into motion and sound lanes
-## ([StudioActs]). It holds:
+## studio_script_check - a note read at the studio ([ActMarks]) and its acts made into motion and sound lanes
+## ([HandActs]). It holds:
 ##
 ## - an act mark's words read in any order: its verb, thing, side, hand, seconds, paces, pressure, pattern, tool and `alone`; a word
 ##   it does not know named, never guessed (control: a mark of known words names nothing);
@@ -55,7 +55,7 @@ func _init() -> void:
 		"<!-- rub: fur, left, 10, slower, firm -->", "",
 		"<!-- scratch: fur, wobbly, 6 -->", "",
 		"<!-- knock: fur, 6 -->", "Done."]))
-	var d := StudioScript.parse(note)
+	var d := ActMarks.new(HandsPart.of("studio")).parse(note)
 	var acts: Array = d["acts"]
 	_ok(acts.size() == 8, "eight act marks read (%d)" % acts.size())
 	var a0: Dictionary = acts[0]
@@ -74,38 +74,38 @@ func _init() -> void:
 	# the voice's rests
 	var speak := String(d["speakable"])
 	var holds := RegEx.create_from_string("action-hold: ([0-9.]+)").search_all(speak).map(func(m: RegExMatch) -> float: return float(m.get_string(1)))
-	_ok(holds.size() == 2 and is_equal_approx(float(holds[0]), StudioScript.OPENING), "it opens on a rest, and rests only for the act said alone (%d)" % holds.size())
-	_ok(holds.size() == 2 and is_equal_approx(float(holds[1]), 5.0 + StudioScript.AFTER), "an act alone rests its seconds")
+	_ok(holds.size() == 2 and is_equal_approx(float(holds[0]), ActMarks.OPENING), "it opens on a rest, and rests only for the act said alone (%d)" % holds.size())
+	_ok(holds.size() == 2 and is_equal_approx(float(holds[1]), 5.0 + ActMarks.AFTER), "an act alone rests its seconds")
 	_ok(not speak.contains("rub:") and speak.contains("<!-- speaker: Whisper -->"), "the marks go, a speaker's cue stays")
 	var spoken: PackedStringArray = d["spoken"]
 	_ok(spoken[0] == "hello" and not spoken.has("test") and not spoken.has("rub"), "the spoken words leave marks and headings out")
 	_ok(int(a0["after"]) == 4 and int(acts[1]["after"]) == 8, "each act knows how many words came before it")
 	_ok(int(a0["seed"]) != int(acts[5]["seed"]), "the same words twice are two numbers")
-	_ok(StudioScript.parse(note)["acts"].map(func(a: Dictionary) -> int: return int(a["seed"])) == acts.map(func(a: Dictionary) -> int: return int(a["seed"])),
+	_ok(ActMarks.new(HandsPart.of("studio")).parse(note)["acts"].map(func(a: Dictionary) -> int: return int(a["seed"])) == acts.map(func(a: Dictionary) -> int: return int(a["seed"])),
 		"the same note the same numbers")
 
 	# the acts made
 	var geo := _geo()
-	var left := StudioActs.make(a0, geo)
-	var right := StudioActs.make(acts[1], geo)
+	var left := HandActs.make(a0, geo)
+	var right := HandActs.make(acts[1], geo)
 	var lx: PackedFloat32Array = left["sound"]["contacts"][0]["lanes"]["x"]
 	var rx: PackedFloat32Array = right["sound"]["contacts"][0]["lanes"]["x"]
 	_ok(_max(lx) < 0.0, "a rub on the left of the windscreen is heard left")
 	_ok(_min(rx) > 0.0, "control: one on the right is heard right")
 	_ok(lx.size() >= int(10.0 * Gesture.RATE), "its lanes run the act's length (%d samples)" % lx.size())
-	var around := StudioActs.make(StudioScript.act_of("rub", "fur, around, 12", []), geo)
+	var around := HandActs.make(ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, around, 12", []), geo)
 	var ax: PackedFloat32Array = around["sound"]["contacts"][0]["lanes"]["x"]
 	_ok(_min(ax) < -0.05 and _max(ax) > 0.05, "a rub around crosses from ear to ear")
 	var sp: PackedFloat32Array = left["sound"]["contacts"][0]["lanes"]["speed"]
 	_ok(_cv(sp, int(1.0 * Gesture.RATE), sp.size() - int(1.0 * Gesture.RATE)) > 0.3, "its contact never slides at one speed")
 	_ok(_off_line(left["sound"]["contacts"][0]["lanes"]) > 0.002, "...nor along a line")
-	var fast := StudioActs.make(StudioScript.act_of("rub", "fur, back, 12, faster", []), geo)
+	var fast := HandActs.make(ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, back, 12, faster", []), geo)
 	var fsp: PackedFloat32Array = fast["sound"]["contacts"][0]["lanes"]["speed"]
 	var q := fsp.size() / 4
 	_ok(_mean(fsp, fsp.size() - q - 150, fsp.size() - 150) > _mean(fsp, 150, 150 + q) * 1.5, "faster ends quicker than it began")
 	_ok((left["touches"] as Array).size() == 1, "a rub on the windscreen presses it")
 
-	var tap := StudioActs.make(acts[2], geo)
+	var tap := HandActs.make(acts[2], geo)
 	var hits: Array = tap["sound"]["hits"]
 	var hits_ok := hits.size() > 4
 	for h in hits:
@@ -114,54 +114,54 @@ func _init() -> void:
 	_ok(hits_ok, "taps hit inside the act, each with a speed, a material and a place")
 	_ok((tap["shake"] as Dictionary).has("camera") and (tap["touches"] as Array).is_empty(), "a tap on the camera sways it and presses no fur")
 
-	var scrape := StudioActs.make(acts[3], geo)
+	var scrape := HandActs.make(acts[3], geo)
 	var tracks: Dictionary = scrape["tracks"]
 	var rests: Dictionary = geo["rests"]
 	var a_track: Dictionary = tracks.get("block_a", {})
 	_ok(tracks.has("block_a") and tracks.has("block_b"), "a scrape moves both blocks")
 	if not a_track.is_empty():
-		var first := StudioActs.pose_at(a_track, 0.0)
-		var last := StudioActs.pose_at(a_track, 999.0)
+		var first := Work.track_at(a_track, 0.0)
+		var last := Work.track_at(a_track, 999.0)
 		_ok(first.origin.distance_to((rests["block_a"] as Transform3D).origin) < 0.01 and last.origin.distance_to((rests["block_a"] as Transform3D).origin) < 0.01,
 			"...brought from its rest and put back")
 	var c: Dictionary = scrape["sound"]["contacts"][0]
 	_ok(String(c["kind"]) == "scrape" and String(c["on"]) == "wood" and String(c["by"]) == "wood" and c.has("body"), "its contact is wood scraped on wood")
-	var brush := StudioActs.make(acts[4], geo)
+	var brush := HandActs.make(acts[4], geo)
 	_ok((brush["tracks"] as Dictionary).has("brush") and (brush["touches"] as Array).is_empty()
 		and String(brush["sound"]["contacts"][0]["on"]) == "glass", "the brush is brought to the lens, brushes glass and presses no fur")
 	var bt: Dictionary = brush["tracks"]["brush"]
-	_ok(StudioActs.pose_at(bt, 0.0).origin.distance_to((rests["brush"] as Transform3D).origin) < 0.01
-		and StudioActs.pose_at(bt, 999.0).origin.distance_to((rests["brush"] as Transform3D).origin) < 0.01, "...and taken back")
-	var on_fur := StudioActs.make(StudioScript.act_of("brush", "fur, left, 10", []), geo)
+	_ok(Work.track_at(bt, 0.0).origin.distance_to((rests["brush"] as Transform3D).origin) < 0.01
+		and Work.track_at(bt, 999.0).origin.distance_to((rests["brush"] as Transform3D).origin) < 0.01, "...and taken back")
+	var on_fur := HandActs.make(ActMarks.new(HandsPart.of("studio")).act_of("brush", "fur, left, 10", []), geo)
 	_ok((on_fur["tracks"] as Dictionary).has("brush") and (on_fur["touches"] as Array).size() == 1
 		and String(on_fur["sound"]["contacts"][0]["by"]) == "bristle", "the brush on the windscreen is the brush brought to it, pressing the fur")
 	var lens_z := _mean((brush["sound"]["contacts"][0]["lanes"]["z"] as PackedFloat32Array), int(4.0 * Gesture.RATE), int(5.0 * Gesture.RATE))
 	_ok(lens_z < -0.3, "the lens is heard far in front of the microphone (%.2f m)" % lens_z)
 
 	# for the agents who make an episode for it
-	var voiced := StudioFormat.voiced("Before.\n\n<!-- rub: fur, left, 10, alone -->\n\nDuring.\n\n<!-- tap: camera, 4 -->\nOver it.\n")
-	_ok(voiced.contains("<!-- rub: fur, left, 10, alone --> <!-- quiet: %s -->" % String.num(10.0 + StudioScript.AFTER, 2)) and voiced.count("quiet:") == 1,
+	var voiced := String(Format.answer("studio", "voiced", ["Before.\n\n<!-- rub: fur, left, 10, alone -->\n\nDuring.\n\n<!-- tap: camera, 4 -->\nOver it.\n"]))
+	_ok(voiced.contains("<!-- rub: fur, left, 10, alone --> <!-- quiet: %s -->" % String.num(10.0 + ActMarks.AFTER, 2)) and voiced.count("quiet:") == 1,
 		"an episode's voice talks over the hands, and rests only for an act said alone")
-	var kept := TableProducer.voice_marks_only("Soft. <!-- rub: fur, left, 10 --> Now. <!-- wiggle: 3 -->", [], StudioFormat.reader_marks())
+	var kept := TableProducer.voice_marks_only("Soft. <!-- rub: fur, left, 10 --> Now. <!-- wiggle: 3 -->", [], String(Format.answer("studio", "reader_marks")))
 	_ok(kept.contains("<!-- rub: fur, left, 10 -->") and not kept.contains("wiggle"), "a reader's act marks are kept in its passage, nothing else")
 	_ok(not TableProducer.voice_marks_only("Soft. <!-- rub: fur, left, 10 -->").contains("rub:"), "control: a format with no marks of its own keeps none")
-	var told := StudioFormat.reader_rules()
+	var told := String(Format.answer("studio", "reader_rules", []))
 	var tells_all := not told.is_empty()
-	for v in StudioActs.VERBS:
+	for v in HandActs.VERBS:
 		tells_all = tells_all and told.contains("- %s (" % v)
-	for k in StudioActs.SIDES:
+	for k in HandActs.SIDES:
 		tells_all = tells_all and told.contains("- %s:" % k)
 	_ok(tells_all and not told.contains("{{"), "the reader is told every verb and side the studio reads, filled in")
 	_check_roles()
 	_ok(bool(Registry.field(Format.REGISTRY, "studio", "own_set", false)) and Format.mode_of("studio") == "table"
 		and Format.offered(["reading", "episode"]).has("studio") and not Format.offered(["reading"]).has("studio"),
 		"the studio is one of Table's formats, offered to a show's episodes and to nothing else")
-	var taken := StudioScript.with_takes(acts, {str(int(a0["seed"])): 2})
+	var taken := ActMarks.with_takes(acts, {str(int(a0["seed"])): 2})
 	_ok(int(taken[0]["seed"]) != int(a0["seed"]) and int(taken[0]["take"]) == 2 and int(taken[1]["seed"]) == int(acts[1]["seed"])
 		and int(taken[0]["own"]) == int(a0["seed"]), "a take is another performance of that act alone, its own number kept")
 
-	var planned := StudioFormat.reader_rules({"work": "PLANNED the fur is rubbed slowly.", "beat": "3", "words": Vector2i(31, 46),
-		"said_word": 0.52, "quiet": 0.65})
+	var planned := String(Format.answer("studio", "reader_rules", [{"work": "PLANNED the fur is rubbed slowly.", "beat": "3", "words": Vector2i(31, 46),
+		"said_word": 0.52, "quiet": 0.65}]))
 	_ok(planned.contains("PLANNED the fur is rubbed slowly.") and planned.contains("about 55 seconds") and not planned.contains("{{"),
 		"the reader is told its passage's planned work and about how long its sound runs")
 	_ok(not told.contains("THE HANDS IN THIS PASSAGE"), "control: with no work planned, none is told")
@@ -176,10 +176,10 @@ func _init() -> void:
 	var known := true
 	var whys: Array = []
 	for a in acts:
-		var m := StudioActs.make(a, geo)
+		var m := HandActs.make(a, geo)
 		for one in (m["sound"]["contacts"] as Array) + (m["sound"]["hits"] as Array):
 			for side in ["on", "by"]:
-				if not StudioActs.SOUND_MATERIALS.has(String((one as Dictionary).get(side, ""))):
+				if not HandActs.SOUND_MATERIALS.has(String((one as Dictionary).get(side, ""))):
 					known = false
 					whys.append("%s %s: %s '%s'" % [String(a["verb"]), String(a["thing"]), side, String((one as Dictionary).get(side, ""))])
 	_ok(known, "every act's sound names materials the host knows %s" % str(whys))
@@ -191,34 +191,34 @@ func _init() -> void:
 ## The opening and the close found from the voice's words, with no act in the script or one past the last word; the sound faded
 ## with the picture.
 func _check_ends() -> void:
-	var m := StudioFormat.new()
+	var m := Format.make("studio") as Format
 	m.feed = ShowFeed.new()
 	var bare := "<!-- act: pull-mic --> Okay, we are rolling.\n\n<!-- quiet: 12 -->\nHi there, night shift. Goodbye."
-	m.load_script(bare)
-	var before := m._opening()
-	var words := StudioScript.rehearsal(StudioScript.parse(bare))
+	(m.part(HandsPart) as HandsPart).load_script(bare)
+	var before := (m.part(OpeningPart) as OpeningPart).opening()
+	var words := ActMarks.rehearsal(ActMarks.new(HandsPart.of("studio")).parse(bare))
 	m.take_words(words)
 	var last_end := float((words[words.size() - 1] as Dictionary)["t1"])
-	_ok(before == INF and m._opening() < INF and is_equal_approx(m._last_sound(), last_end),
-		"with no act in its script the title waits for the first word and the close for the last (%s, %.2f, %.2f)" % [str(before), m._opening(), m._last_sound()])
+	_ok(before == INF and (m.part(OpeningPart) as OpeningPart).opening() < INF and is_equal_approx((m.part(OpeningPart) as OpeningPart).last_word(), last_end),
+		"with no act in its script the title waits for the first word and the close for the last (%s, %.2f, %.2f)" % [str(before), (m.part(OpeningPart) as OpeningPart).opening(), (m.part(OpeningPart) as OpeningPart).last_word()])
 	var past := "Goodbye now, sleep well.\n\n<!-- brush: fur, around, 20 -->\n"
-	m.load_script(past)
-	var said := StudioScript.rehearsal(StudioScript.parse(past))
+	(m.part(HandsPart) as HandsPart).load_script(past)
+	var said := ActMarks.rehearsal(ActMarks.new(HandsPart.of("studio")).parse(past))
 	m.take_words(said)
 	var said_end := float((said[said.size() - 1] as Dictionary)["t1"])
-	_ok(is_equal_approx(m._last_sound(), said_end), "an act past the last word never holds the close: it begins where the words end (%.2f after them)" % (m._last_sound() - said_end))
+	_ok(is_equal_approx((m.part(OpeningPart) as OpeningPart).last_word(), said_end), "an act past the last word never holds the close: it begins where the words end (%.2f after them)" % ((m.part(OpeningPart) as OpeningPart).last_word() - said_end))
 	var going := "Hello there.\n<!-- rub: fur, left, 45 -->\nGoodbye now, sleep well."
-	m.load_script(going)
-	var heard := StudioScript.rehearsal(StudioScript.parse(going))
+	(m.part(HandsPart) as HandsPart).load_script(going)
+	var heard := ActMarks.rehearsal(ActMarks.new(HandsPart.of("studio")).parse(going))
 	m.take_words(heard)
 	var going_end := float((heard[heard.size() - 1] as Dictionary)["t1"])
-	_ok(is_equal_approx(m._last_sound(), going_end) and m._t1[0] <= going_end + maxf(m.feed.tail(), 0.5) + 0.01,
-		"hands at work as the words end fade with the outro: the close is the last word's (%.2f), the act ends with the outro" % (m._last_sound() - going_end))
+	_ok(is_equal_approx((m.part(OpeningPart) as OpeningPart).last_word(), going_end) and (m.part(HandsPart) as HandsPart)._t1[0] <= going_end + maxf(m.feed.tail(), 0.5) + 0.01,
+		"hands at work as the words end fade with the outro: the close is the last word's (%.2f), the act ends with the outro" % ((m.part(OpeningPart) as OpeningPart).last_word() - going_end))
 	m.feed.free()
 	m.free()
-	var snd := StudioSounds.new()
+	var snd := ContactSounds.new()
 	var clip := PackedVector2Array()
-	clip.resize(StudioSounds.RATE * 5)
+	clip.resize(ContactSounds.RATE * 5)
 	clip.fill(Vector2(0.1, 0.1))
 	snd._clips = {"k": clip}
 	snd.place([{"key": "k", "t0": 0.0}])
@@ -241,7 +241,7 @@ func _check_hands() -> void:
 		"<!-- tap: camera -->", "seven eight.", "<!-- /rub -->", "nine ten.",
 		"<!-- brush: fur, right hand -->", "eleven twelve.", "<!-- cup: fur -->", "thirteen.", "<!-- /scratch -->",
 		"<!-- rub: fur, right -->", "fourteen fifteen.", "<!-- rub: fur, left -->", "sixteen.", "<!-- /rub: right hand -->", "seventeen."]))
-	var d := StudioScript.parse(note)
+	var d := ActMarks.new(HandsPart.of("studio")).parse(note)
 	var acts: Array = d["acts"]
 	var hands: Array = acts.map(func(a: Dictionary) -> String: return String(a["hand"]))
 	var ends: Array = acts.map(func(a: Dictionary) -> String: return "%s@%d" % [String(a["ends"]), int(a["end"])])
@@ -249,33 +249,33 @@ func _check_hands() -> void:
 		"a hand named, else a free one, else the side's; cupping takes both (%s)" % str(hands))
 	_ok(ends[0] == "mark@8" and ends[1] == "hand@10" and ends[2] == "hand@12" and ends[3] == "hand@13" and ends[4] == "mark@16" and ends[5] == "end@-1",
 		"an act ends at its closing mark, where another takes its hand (both, for cupping), or at the end (%s)" % str(ends))
-	_ok(Array(d["stray"]) == ["/scratch"] and StudioFormat.reader_check("Hi.\n<!-- /tap -->\nThere.").contains("<!-- /tap -->"),
+	_ok(Array(d["stray"]) == ["/scratch"] and String(Format.answer("studio", "reader_check", ["Hi.\n<!-- /tap -->\nThere."])).contains("<!-- /tap -->"),
 		"a closing mark that ends nothing is named, and a passage with one handed back")
 	_ok(String((acts[0] as Dictionary)["side"]) == "back-left" and String((acts[2] as Dictionary)["side"]) == "back-right"
 		and String((acts[4] as Dictionary)["side"]) == "right", "an act on the fur that names no side works its hand's side (control: one named)")
 	# an act's words as a Refine changed them: its sound made from those, its own number kept (control: the others as written)
 	var own := str(int((acts[0] as Dictionary)["seed"]))
-	var changed := StudioScript.parse(note, StudioFormat.marks_of({"marks": {own: "fur, right, right hand, slow", "bad": "x", "7": ""}}))
+	var changed := ActMarks.new(HandsPart.of("studio")).parse(note, HandsPart.marks_of({"marks": {own: "fur, right, right hand, slow", "bad": "x", "7": ""}}))
 	var c0: Dictionary = (changed["acts"] as Array)[0]
 	_ok(String(c0["side"]) == "right" and String(c0["hand"]) == "right" and int(c0["seed"]) == int((acts[0] as Dictionary)["seed"])
 		and String((changed["acts"] as Array)[1]["words"]) == String(acts[1]["words"]),
 		"an act's words as a Refine changed them make it, its own number kept (control: the others as written)")
 	Rules.missing.clear()
 	var sys := Rules.say("agents/refine.system", {"what": "the sound of act 1 (rub)", "title": "", "act": true, "verb": "rub",
-		"vocabulary": StudioActs.vocabulary(), "parts": [], "marks": [], "has_parts": false, "has_marks": false, "tools": true})
+		"vocabulary": HandActs.vocabulary(HandsPart.of("studio")), "parts": [], "marks": [], "has_parts": false, "has_marks": false, "tools": true})
 	_ok(Rules.missing.is_empty() and sys.contains("Its verb (rub) stays") and sys.contains("both hands"), "its writer is told every word an act may use")
-	var lengths := StudioScript.lengths(d)
+	var lengths := ActMarks.lengths(d)
 	_ok(lengths.has(0) and float(lengths[0]) > 1.0 and not lengths.has(99), "an act that goes on is given a length a steady voice would take")
 
 
 ## An act that goes on: made as long as asked, the same wherever two lengths overlap, nothing carried back; its sound cut into
 ## windows laid over each other, the windows already made the same keys when it is made longer; a short timed act one sound.
 func _check_open(geo: Dictionary) -> void:
-	var act := StudioScript.act_of("rub", "fur, left hand, around", [])
+	var act := ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, left hand, around", [])
 	act["seed"] = 77
 	act["timed"] = false
-	var short := StudioActs.make(act, geo, 30.0)
-	var long := StudioActs.make(act, geo, 70.0)
+	var short := HandActs.make(act, geo, 30.0)
+	var long := HandActs.make(act, geo, 70.0)
 	var sx: PackedFloat32Array = short["sound"]["contacts"][0]["lanes"]["x"]
 	var lx: PackedFloat32Array = long["sound"]["contacts"][0]["lanes"]["x"]
 	var same := sx.size() >= int(29.0 * Gesture.RATE)
@@ -283,33 +283,33 @@ func _check_open(geo: Dictionary) -> void:
 		same = same and is_equal_approx(sx[i], lx[i])
 	_ok(bool(short["open"]) and same and _min(lx) < -0.05 and _max(lx) > 0.05,
 		"an act that goes on is made as long as asked, the same where two lengths overlap, circling on its own clock")
-	var brushing := StudioScript.act_of("brush", "fur, right hand", [])
+	var brushing := ActMarks.new(HandsPart.of("studio")).act_of("brush", "fur, right hand", [])
 	brushing["timed"] = false
-	var bt: Dictionary = StudioActs.make(brushing, geo, 30.0)["tracks"]["brush"]
-	_ok(StudioActs.pose_at(bt, 999.0).origin.distance_to(((geo["rests"] as Dictionary)["brush"] as Transform3D).origin) > 0.05,
+	var bt: Dictionary = HandActs.make(brushing, geo, 30.0)["tracks"]["brush"]
+	_ok(Work.track_at(bt, 999.0).origin.distance_to(((geo["rests"] as Dictionary)["brush"] as Transform3D).origin) > 0.05,
 		"what an act that goes on brings is not carried back by it (whatever ends it does that)")
-	var a := StudioSounds.make_all([act.merged({"i": 0})], geo, {0: 30.0})
-	var b := StudioSounds.make_all([act.merged({"i": 0})], geo, {0: 50.0})
+	var a := ContactSounds.make_all([act.merged({"i": 0})], geo, {0: 30.0})
+	var b := ContactSounds.make_all([act.merged({"i": 0})], geo, {0: 50.0})
 	var ka: PackedStringArray = a["keys"][0]
 	var kb: PackedStringArray = b["keys"][0]
 	var st: PackedFloat32Array = a["starts"][0]
 	var spec0: Dictionary = (a["specs"] as Dictionary)[ka[0]]
 	var spec1: Dictionary = (a["specs"] as Dictionary)[ka[1]] if ka.size() > 1 else {}
-	_ok(ka.size() == 3 and kb.size() > ka.size() and kb.slice(0, ka.size()) == ka and is_equal_approx(st[1], StudioSounds.WINDOW)
-		and is_equal_approx(float(spec0["secs"]), StudioSounds.WINDOW + StudioSounds.OVERLAP) and is_equal_approx(float(spec1.get("skip", 0.0)), StudioSounds.PRE)
+	_ok(ka.size() == 3 and kb.size() > ka.size() and kb.slice(0, ka.size()) == ka and is_equal_approx(st[1], ContactSounds.WINDOW)
+		and is_equal_approx(float(spec0["secs"]), ContactSounds.WINDOW + ContactSounds.OVERLAP) and is_equal_approx(float(spec1.get("skip", 0.0)), ContactSounds.PRE)
 		and is_zero_approx(float(spec0["skip"])), "its sound is windows laid over each other, those made already the same when it goes on longer (%d, then %d)" % [ka.size(), kb.size()])
-	var brief := StudioSounds.make_all([act.merged({"i": 0})], geo, {0: 3.0})
+	var brief := ContactSounds.make_all([act.merged({"i": 0})], geo, {0: 3.0})
 	_ok((brief["keys"][0] as PackedStringArray).size() == 1 and (brief["keys"][0] as PackedStringArray)[0] == ka[0],
 		"an act that goes on but briefly still has its first window to sound in, the same as a longer one's")
-	var timed := StudioSounds.make_all([StudioScript.act_of("tap", "camera, 6", []).merged({"i": 0, "seed": 5})], geo)
+	var timed := ContactSounds.make_all([ActMarks.new(HandsPart.of("studio")).act_of("tap", "camera, 6", []).merged({"i": 0, "seed": 5})], geo)
 	_ok((timed["keys"][0] as PackedStringArray).size() == 1, "a short act with its seconds is one sound")
-	var taps := StudioScript.act_of("tap", "camera", [])
+	var taps := ActMarks.new(HandsPart.of("studio")).act_of("tap", "camera", [])
 	taps.merge({"i": 0, "seed": 9, "timed": false}, true)
-	var tw := StudioSounds.windows_of(StudioActs.make(taps, geo, 40.0)["sound"], true)
+	var tw := ContactSounds.windows_of(HandActs.make(taps, geo, 40.0)["sound"], true)
 	var every := true
-	for h in StudioActs.make(taps, geo, 40.0)["sound"]["hits"]:
+	for h in HandActs.make(taps, geo, 40.0)["sound"]["hits"]:
 		var t := float((h as Dictionary)["t"])
-		if t > float(tw.size()) * StudioSounds.WINDOW:
+		if t > float(tw.size()) * ContactSounds.WINDOW:
 			continue
 		var held := false
 		for w in tw:
@@ -319,14 +319,14 @@ func _check_open(geo: Dictionary) -> void:
 		every = every and held
 	_ok(every, "every tap is in a window that sounds it")
 	# where it ends, it dies away
-	var snd := StudioSounds.new()
+	var snd := ContactSounds.new()
 	var clip := PackedVector2Array()
-	clip.resize(StudioSounds.RATE * 4)
+	clip.resize(ContactSounds.RATE * 4)
 	clip.fill(Vector2(0.1, 0.1))
 	snd._clips = {"k": clip}
 	snd.place([{"key": "k", "t0": 0.0, "end": 1.0}])
 	var before := snd.render(0.9, 8)
-	var gone := snd.render(1.0 + StudioSounds.RELEASE + 0.01, 8)
+	var gone := snd.render(1.0 + ContactSounds.RELEASE + 0.01, 8)
 	_ok(is_equal_approx(before[0].x, 0.1) and is_zero_approx(gone[0].x), "where an act ends its sound dies away (%.3f, then %.3f)" % [before[0].x, gone[0].x])
 
 
@@ -366,15 +366,15 @@ func _check_roles() -> void:
 		"materials": {"body": {"kind": "plastic"}, "glass": {"kind": "glass"}}}))
 	_ok(lacking.get("lacks", PackedStringArray()) == PackedStringArray(["point lens"]) and String(whole.get("name", "")) == "a mirrorless camera",
 		"a designer's answer is read, and one lacking a need is answered with what it lacks (%s, %s)" % [str(lacking), str(whole.keys())])
-	var kept := StudioFormat.makes_of({"makes": {"camera": {"kept": "a mirrorless camera"}, "tripod": {"recipe": "x"}, "nothing": {"kept": "a"}, "brush": {}}})
+	var kept := SetPart.makes_of({"makes": {"camera": {"kept": "a mirrorless camera"}, "tripod": {"recipe": "x"}, "nothing": {"kept": "a"}, "brush": {}}})
 	_ok(kept == {"camera": {"kept": "a mirrorless camera"}}, "a note's makes are kept only where a role can take them: %s" % str(kept))
 
 
 ## Every thing at rest out of shot: each corner of a block, the brush's ends - below the viewer's frame and the flip screen's view.
 func _check_rests() -> void:
 	var pts := {}
-	for k in StudioSet.RESTS:
-		var r: Array = StudioSet.RESTS[k]
+	for k in SetPart.lies_of("studio"):
+		var r: Array = SetPart.lies_of("studio")[k]
 		var deg: Vector3 = r[1]
 		var xf := Transform3D(Basis.from_euler(deg * PI / 180.0), r[0])
 		var own: Array = [Vector3.ZERO, Vector3(0.0, 0.186, 0.0)] if String(k) == "brush" else []
@@ -385,15 +385,15 @@ func _check_rests() -> void:
 		for q in own:
 			var w: Vector3 = xf * (q as Vector3)
 			pts["%s %s" % [k, str(q)]] = w
-			on_desk = on_desk and w.y >= StudioSet.SHELF - 0.005
+			on_desk = on_desk and w.y >= SetPart.shelf_of("studio") - 0.005
 		_ok(on_desk, "%s rests on the side table, not in it" % k)
 	var worst := INF
 	var worst_screen := INF
 	for k in pts:
-		worst = minf(worst, _below_view(pts[k], StudioSet.EYE, StudioSet.LOOK, StudioSet.VFOV))
-		worst_screen = minf(worst_screen, _below_view(pts[k], StudioSet.LENS, StudioSet.LENS + Vector3(0.0, 0.0, 1.0), StudioScreen.FOV))
+		worst = minf(worst, _below_view(pts[k], WorldPart.eye_of("studio"), WorldPart.look_of("studio"), WorldPart.fov_of("studio")))
+		worst_screen = minf(worst_screen, _below_view(pts[k], SetPart.at_of("studio", "camera"), SetPart.at_of("studio", "camera") + Vector3(0.0, 0.0, 1.0), FlipScreen.FOV))
 	_ok(worst > 3.0 and worst_screen > 3.0, "every thing at rest is out of shot: %.1f degrees below the frame, %.1f below the flip screen's" % [worst, worst_screen])
-	_ok(_below_view(StudioSet.CAPSULE, StudioSet.EYE, StudioSet.LOOK, StudioSet.VFOV) < 0.0, "control: the windscreen's top is in shot")
+	_ok(_below_view(SetPart.at_of("studio", "microphone"), WorldPart.eye_of("studio"), WorldPart.look_of("studio"), WorldPart.fov_of("studio")) < 0.0, "control: the windscreen's top is in shot")
 
 
 ## The head in the studio: a passage's marks checked against the show's phrases, and nothing resting seen over a long performance.
@@ -404,11 +404,11 @@ func _check_head() -> void:
 	var told := {"work": "the fur is rubbed", "beat": "2", "words": Vector2i(30, 40), "said_word": 0.52, "quiet": 0.65, "show": "a test show"}
 	var good := "Hello.\n<!-- head: weave -->\n<!-- rub: fur, left, 30 -->\nThere."
 	var bad := "Hello.\n<!-- head: cartwheel -->\n<!-- rub: fur, left, 4, sideways -->\nThere."
-	var fault := StudioFormat.reader_check(bad, told)
-	_ok(StudioFormat.reader_check(good, told).is_empty() and fault.contains("\"cartwheel\" (no phrase") and fault.contains("\"sideways\"")
+	var fault := String(Format.answer("studio", "reader_check", [bad, told]))
+	_ok(String(Format.answer("studio", "reader_check", [good, told])).is_empty() and fault.contains("\"cartwheel\" (no phrase") and fault.contains("\"sideways\"")
 		and fault.contains("4 seconds of sound"), "a passage's odd words, phrases the head has not and too little sound are named (control: a good one passes): %s" % fault)
-	var rules := StudioFormat.reader_rules(told)
-	_ok(rules.contains("- weave: ") and rules.contains("<!-- head: NAME -->") and not StudioFormat.reader_rules({}).contains("<!-- head: NAME -->"),
+	var rules := String(Format.answer("studio", "reader_rules", [told]))
+	_ok(rules.contains("- weave: ") and rules.contains("<!-- head: NAME -->") and not String(Format.answer("studio", "reader_rules", [{}])).contains("<!-- head: NAME -->"),
 		"the reader is told the show's phrases by name (control: a show with none is told of none)")
 	DirAccess.remove_absolute(HeadBank.path_of("a test show"))
 	Library.root = Library.ROOT
@@ -419,14 +419,14 @@ func _check_head() -> void:
 		and String(again["prompt"]).contains("MEASURED") and String(again["prompt"]).contains("- weave (") and String(again["prompt"]).contains("crosses"),
 		"the head's designer is told what a phrase is written as, and asked again shown each phrase measured: %s" % ", ".join(Rules.missing))
 	_ok(HeadDesign.answer("Here: " + JSON.stringify({"phrases": bank})).size() == 5 and HeadDesign.answer("no").is_empty(), "its answer is read as a bank")
-	_ok(TableProducer.voice_marks_only("Soft. <!-- head: weave --> Now.", [], StudioFormat.reader_marks()).contains("<!-- head: weave -->"),
+	_ok(TableProducer.voice_marks_only("Soft. <!-- head: weave --> Now.", [], String(Format.answer("studio", "reader_marks"))).contains("<!-- head: weave -->"),
 		"the reader's head marks are kept in its passage")
 	var geo := _geo()
 	var lis: Transform3D = geo["listener"]
 	var words: Array = []
 	for i in 700:
 		words.append({"text": "word.", "t0": 3.0 + float(i) * 0.42, "t1": 3.3 + float(i) * 0.42, "emph": 1 if i % 5 == 2 else 0, "sentence": i / 9})
-	var targets := {"lens": lis.affine_inverse() * StudioSet.LENS, "screen": lis.affine_inverse() * (StudioSet.LENS + Vector3(0.15, 0.0, 0.0))}
+	var targets := {"lens": lis.affine_inverse() * SetPart.at_of("studio", "camera"), "screen": lis.affine_inverse() * (SetPart.at_of("studio", "camera") + Vector3(0.15, 0.0, 0.0))}
 	var plan := HeadPlan.make([], words, bank, 11, targets)
 	var worst := INF
 	var at := 0.0
@@ -435,8 +435,8 @@ func _check_head() -> void:
 		var hp := HeadPlan.pose_at(plan, t)
 		var eye: Vector3 = lis * (hp["eyes"] as Vector3)
 		var look: Vector3 = lis.basis * (hp["look"] as Vector3)
-		for k in StudioSet.RESTS:
-			var off := rad_to_deg(look.angle_to(((StudioSet.RESTS[k] as Array)[0] as Vector3) - eye))
+		for k in SetPart.lies_of("studio"):
+			var off := rad_to_deg(look.angle_to(((SetPart.lies_of("studio")[k] as Array)[0] as Vector3) - eye))
 			# a view 28 degrees tall and 16:9 wide reaches about 27 degrees off its middle at its corners
 			if off < worst:
 				worst = off
@@ -446,7 +446,7 @@ func _check_head() -> void:
 
 ## Things placed in the studio: from the fixture makes held in a library of the gate's own.
 func _check_places() -> void:
-	var p := StudioSet.place_of({"x": 500.0, "y": 3.0, "scale": 1.0, "turn": "no", "nothing": 2})
+	var p := SetPart.place_of({"x": 500.0, "y": 3.0, "scale": 1.0, "turn": "no", "nothing": 2})
 	_ok(p == {"x": 150.0, "y": 3.0}, "a place is made safe: each field in its range, defaults and strangers dropped: %s" % str(p))
 	Library.root = "user://studio_script_check"
 	var makes := {}
@@ -454,32 +454,32 @@ func _check_places() -> void:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/%s.prop.json" % pair[1]))
 		ThingLibrary.keep(d["thing"], d["materials"], String(d.get("line", "")), true)
 		makes[pair[0]] = {"kept": String((d["thing"] as Dictionary)["name"])}
-	var home := StudioSet.build(1, makes)
-	var moved := StudioSet.build(1, makes, {"camera": {"y": 10.0}, "microphone": {"x": -5.0}})
+	var home := SetPart.build_of("studio", makes)
+	var moved := SetPart.build_of("studio", makes, {"camera": {"y": 10.0}, "microphone": {"x": -5.0}})
 	var hr: Dictionary = home["rigs"]
 	var mr: Dictionary = moved["rigs"]
-	var cam_up := StudioScene.box_of((mr["camera"] as PropRig).node).get_center().y - StudioScene.box_of((hr["camera"] as PropRig).node).get_center().y
-	var tri_up := StudioScene.box_of((mr["tripod"] as PropRig).node).end.y - StudioScene.box_of((hr["tripod"] as PropRig).node).end.y
+	var cam_up := SetPart.box_of((mr["camera"] as PropRig).node).get_center().y - SetPart.box_of((hr["camera"] as PropRig).node).get_center().y
+	var tri_up := SetPart.box_of((mr["tripod"] as PropRig).node).end.y - SetPart.box_of((hr["tripod"] as PropRig).node).end.y
 	var lens_up := ((moved["geo"] as Dictionary)["lens"] as Vector3).y - ((home["geo"] as Dictionary)["lens"] as Vector3).y
 	var ear_left := ((moved["geo"] as Dictionary)["listener"] as Transform3D).origin.x - ((home["geo"] as Dictionary)["listener"] as Transform3D).origin.x
 	_ok(is_equal_approx(snappedf(cam_up, 0.001), 0.1) and is_zero_approx(snappedf(tri_up, 0.001)) and is_equal_approx(snappedf(lens_up, 0.001), 0.1)
 		and is_equal_approx(snappedf(ear_left, 0.001), -0.05), "the camera moved up moves alone with its lens, the tripod staying (%.3f, %.3f, %.3f m); the microphone moved carries the ear (%.3f m)" % [cam_up, tri_up, lens_up, ear_left])
-	var lowered := StudioSet.build(1, makes, {"camera": {"y": -3.0}})
-	var gap_down := StudioScene.gap(StudioScene.box_of(((lowered["rigs"] as Dictionary)["camera"] as PropRig).node), StudioScene.box_of(((lowered["rigs"] as Dictionary)["tripod"] as PropRig).node))
+	var lowered := SetPart.build_of("studio", makes, {"camera": {"y": -3.0}})
+	var gap_down := SetScene.gap(SetPart.box_of(((lowered["rigs"] as Dictionary)["camera"] as PropRig).node), SetPart.box_of(((lowered["rigs"] as Dictionary)["tripod"] as PropRig).node))
 	_ok(gap_down < -1.0, "...so a camera can be brought down onto, and into, its tripod (%.1f cm)" % gap_down)
 	((lowered["root"]) as Node).free()
-	var said := StudioScene.describe(home, makes, {}, "camera")
+	var said := SetScene.describe("studio", home, makes, {}, "camera")
 	_ok(said.contains("the camera's foot is on the tripod's head") and said.contains("- tripod (") and said.contains("THE VIEWER'S EYE records the show")
 		and said.contains("THE CAMERA'S LENS") and said.contains("the viewer's eye: seen across"),
 		"the scene's report measures the camera on the tripod's head, says where the show is recorded from and where each thing falls through it")
 	var ahead := Transform3D(Basis.IDENTITY, Vector3.ZERO)
-	var mid := StudioScene.framed(AABB(Vector3(-0.1, -0.1, -2.1), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
-	var behind := StudioScene.framed(AABB(Vector3(-0.1, -0.1, 1.0), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
-	var left := StudioScene.framed(AABB(Vector3(-3.0, -0.1, -2.1), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
+	var mid := SetScene.framed(AABB(Vector3(-0.1, -0.1, -2.1), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
+	var behind := SetScene.framed(AABB(Vector3(-0.1, -0.1, 1.0), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
+	var left := SetScene.framed(AABB(Vector3(-3.0, -0.1, -2.1), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
 	_ok(bool(mid["seen"]) and absf(float(mid["x"])) < 0.01 and absf(float(mid["y"])) < 0.01 and float(mid["tall"]) > 0.15
 		and String(behind["off"]) == "behind it" and String(left["off"]) == "left of the frame",
 		"a thing's framing: straight ahead, in the middle and filling its share (%s); behind, and off to the left, said so" % str(mid))
-	var off := StudioScene.describe(moved, makes, {"camera": {"y": 10.0}}, "camera")
+	var off := SetScene.describe("studio", moved, makes, {"camera": {"y": 10.0}}, "camera")
 	_ok(off.contains("moved from where the studio stands it by"), "...and says where a thing was moved from")
 	for r in [home, moved]:
 		((r as Dictionary)["root"] as Node).free()
@@ -506,7 +506,7 @@ func _check_places() -> void:
 	_ok(put.keys() == ["camera"] and (alone["moved"] as Dictionary).size() == 1 and stranger.has("error"),
 		"control: its own place alone moves it alone; a thing the scene has not is refused (%s)" % str(stranger))
 	Rules.missing.clear()
-	var scene := {"now": {"y": 2.0}, "fields": StudioSet.PLACE_FIELDS, "role": "camera", "roles": fake["roles"], "needs": RoleDesign.needs_text("camera")}
+	var scene := {"now": {"y": 2.0}, "fields": SetPart.PLACE_FIELDS, "role": "camera", "roles": fake["roles"], "needs": RoleDesign.needs_text("camera")}
 	var first := LibraryVersions.prompt("a camera", "", {"parts": []}, {}, "set it on the tripod", false, scene, {"report": "THE STUDIO, measured.", "views": []})
 	var again := LibraryVersions.prompt("a camera", "", {"parts": []}, {}, "set it on the tripod", false, scene, {"report": "NOW measured.", "views": []}, {"camera": {"y": 3.0}})
 	_ok(Rules.missing.is_empty() and String(first["prompt"]).contains("PLACE it") and String(first["prompt"]).contains("THE STUDIO, measured.")
@@ -525,19 +525,19 @@ func _below_view(p: Vector3, eye: Vector3, look: Vector3, vfov: float) -> float:
 	return -rad_to_deg(atan2(local.y, -local.z)) - vfov * 0.5
 
 
-## The set's geometry as [method StudioSet.geometry] gives it, without building a prop.
+## The set's geometry as [method HandsPart.measure] gives it, without building a prop.
 func _geo() -> Dictionary:
-	var view := Basis.looking_at(StudioSet.LOOK - StudioSet.EYE, Vector3.UP)
+	var view := Basis.looking_at(WorldPart.look_of("studio") - WorldPart.eye_of("studio"), Vector3.UP)
 	var rests := {}
-	for k in StudioSet.RESTS:
-		var deg: Vector3 = StudioSet.RESTS[k][1]
-		rests[k] = Transform3D(Basis.from_euler(deg * PI / 180.0), StudioSet.RESTS[k][0])
+	for k in SetPart.lies_of("studio"):
+		var deg: Vector3 = SetPart.lies_of("studio")[k][1]
+		rests[k] = Transform3D(Basis.from_euler(deg * PI / 180.0), SetPart.lies_of("studio")[k][0])
 	# (the top block on the other, as the set stacks them)
-	rests["block_a"] = StudioSet.stacked(rests["block_b"], rests["block_a"], StudioSet.BLOCK_BOX)
-	return {"listener": Transform3D(view, StudioSet.CAPSULE), "eye": Transform3D(view, StudioSet.EYE), "fur_r": 0.088, "fur_len": 0.024,
-		"brush_tip": 0.186, "block_size": Vector3(0.15, 0.02, 0.05), "mic_body": StudioSet.CAPSULE + Vector3(0.0, -0.14, 0.034),
-		"camera_body": StudioSet.LENS + Vector3(0.03, 0.04, -0.1), "lens": StudioSet.LENS, "lens_n": Vector3(0.0, 0.0, 1.0),
-		"camera_at": StudioSet.LENS, "rests": rests}
+	rests["block_a"] = HandsPart.stacked(rests["block_b"], rests["block_a"], HandsPart.pair_box("studio"))
+	return {"listener": Transform3D(view, SetPart.at_of("studio", "microphone")), "eye": Transform3D(view, WorldPart.eye_of("studio")), "fur_r": 0.088, "fur_len": 0.024,
+		"brush_tip": 0.186, "block_size": Vector3(0.15, 0.02, 0.05), "mic_body": SetPart.at_of("studio", "microphone") + Vector3(0.0, -0.14, 0.034),
+		"camera_body": SetPart.at_of("studio", "camera") + Vector3(0.03, 0.04, -0.1), "lens": SetPart.at_of("studio", "camera"), "lens_n": Vector3(0.0, 0.0, 1.0),
+		"camera_at": SetPart.at_of("studio", "camera"), "rests": rests, "block_box": HandsPart.pair_box("studio"), "hands": HandsPart.of("studio")}
 
 
 func _ok(cond: bool, what: String) -> void:

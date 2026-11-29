@@ -757,7 +757,7 @@ func _no_objects() -> bool:
 	var objects := ep.steps().filter(func(st: Variant) -> bool: return String(st).contains("object"))
 	_ok(objects.is_empty(), "a plan naming objects still makes steps for them: %s" % str(objects))
 	_ok(ep.steps().has("image:card:3") and ep.steps().has("image:surface"), "the plan's other steps went too: %s" % str(ep.steps()))
-	var p := TablePrompts.producer("T", "B", 7, CardTable.FACES, CardTable.FRAMES, [], FixtureDeck.cards())
+	var p := TablePrompts.producer("T", "B", 7, Fonts.FACES, CardTable.FRAMES, [], FixtureDeck.cards())
 	_ok(p.has("prompt") and not String(p["prompt"]).contains("\"objects\""), "the planner is still asked for objects")
 	return true
 
@@ -1023,7 +1023,7 @@ func _ways_up() -> bool:
 	var said := "you turned it the right way up"
 	_ok(String(prompts.get("righted", "")).contains(said) and not String(prompts.get("plain", "x")).contains(said),
 		"the reader of a righted card was not told so, or the reader of another was")
-	var p := String(TablePrompts.producer("T", "B", 7, CardTable.FACES, CardTable.FRAMES, [], FixtureDeck.cards())["prompt"])
+	var p := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, CardTable.FRAMES, [], FixtureDeck.cards())["prompt"])
 	var missing := PackedStringArray()
 	for k in CardTable.REVERSALS:
 		if not p.contains("`reversals` \"%s\"" % k):
@@ -1390,8 +1390,8 @@ func _stones() -> bool:
 		for e in (leaves[0] as Dictionary)["geos"]:
 			for xf in (leaves[0] as Dictionary)["xforms"]:
 				faces.append_array((xf as Transform3D) * ((e as Dictionary)["geo"] as Props.Tris).v)
-		# cast on as the work casts ([method TableWork._ray_mesh]: in centimeters)
-		var iron := TableWork._ray_mesh(faces)
+		# cast on as the work casts ([method Work._ray_mesh]: in centimeters)
+		var iron := Work._ray_mesh(faces)
 		var bounds := Props._bounds((leaves[1] as Dictionary)["geos"], Transform3D.IDENTITY)
 		in_iron += _in_solid(_lumps((leaves[1] as Dictionary)["xforms"], bounds), iron)
 		var blind := RandomNumberGenerator.new()
@@ -1504,7 +1504,7 @@ func _through_wall(lumps: Array, floor: float, walls: Dictionary) -> int:
 	return n
 
 
-## How many [param lumps] have a point of their side or foot inside [param solid] (a [method TableWork._ray_mesh]) - an
+## How many [param lumps] have a point of their side or foot inside [param solid] (a [method Work._ray_mesh]) - an
 ## odd count of its surfaces above the point ([method TableWork._inside]).
 func _in_solid(lumps: Array, solid: TriangleMesh) -> int:
 	var n := 0
@@ -1575,13 +1575,13 @@ func _retired_heap(n: int, jit: float, radius: float, bounds: Dictionary, rng: R
 ## writes - but a title in capitals alone is set in sentence case.
 func _episode_title() -> bool:
 	var line := "Test Tarot: " + TablePrompts.TITLE_MARK
-	var told := String(TablePrompts.producer("Test Tarot", "B", 7, CardTable.FACES, CardTable.FRAMES, [],
+	var told := String(TablePrompts.producer("Test Tarot", "B", 7, Fonts.FACES, CardTable.FRAMES, [],
 		FixtureDeck.cards(), false, line)["prompt"])
 	_ok(told.contains("The video goes up as \"%s\"" % line), "the producer is not shown the line its title goes up in")
 	_ok(told.contains("its own part of the line the video goes up as"), "the reply's title is not said to be one part of that line")
 	_ok(told.contains("THE TITLE, `episode_title`, is set in title case"), "the producer is not asked for title case")
 	_ok(not told.contains("as it appears on YouTube"), "the reply's title is still called the whole of the video's")
-	var bare := String(TablePrompts.producer("Test Tarot", "B", 7, CardTable.FACES, CardTable.FRAMES, [],
+	var bare := String(TablePrompts.producer("Test Tarot", "B", 7, Fonts.FACES, CardTable.FRAMES, [],
 		FixtureDeck.cards())["prompt"])
 	_ok(not bare.contains("goes up as") and bare.contains("is set in title case"),
 		"control: with no line to show, the producer is still told of one (or not of title case)")
@@ -1613,18 +1613,18 @@ func _episode_title() -> bool:
 func _card_stock() -> bool:
 	# shown an earlier deck's stock - two-sided: with no history that color is nowhere in the prompt
 	var past := [{"seed": 5, "plan": {"episode_title": "E", "look": {"frame": {"stock": "#2b1d3c"}}}}]
-	var p := String(TablePrompts.producer("T", "B", 1, CardTable.FACES, CardTable.FRAMES, past)["prompt"])
+	var p := String(TablePrompts.producer("T", "B", 1, Fonts.FACES, CardTable.FRAMES, past)["prompt"])
 	_ok(p.contains("THE CARD STOCK"), "the producer is not told what the card stock is")
 	_ok(p.contains("Card stock #2b1d3c"), "the producer is not shown an earlier deck's stock")
-	var fresh := String(TablePrompts.producer("T", "B", 1, CardTable.FACES, CardTable.FRAMES, [])["prompt"])
+	var fresh := String(TablePrompts.producer("T", "B", 1, Fonts.FACES, CardTable.FRAMES, [])["prompt"])
 	_ok(not fresh.contains("#2b1d3c"), "control: a stock no earlier episode used is in the prompt")
 	_ok(not TablePrompts.dice(1).has("stock"), "a die still decides the card stock")
 	# The name reads on any stock: an ink that does not is moved until it does, either way round...
 	for pair in [["#14121a", "#1d1a2b"], ["#efe6d2", "#f2e4c4"], ["#7a7a7a", "#808080"]]:
-		_ok(CardTable.contrast(Color.html(pair[1]), Color.html(pair[0])) < CardTable.INK_CONTRAST,
+		_ok(Colors.contrast(Color.html(pair[1]), Color.html(pair[0])) < CardTable.INK_CONTRAST,
 			"control: %s on %s already reads" % [pair[1], pair[0]])
 		var f: Dictionary = CardTable.sanitize_look({"frame": {"stock": pair[0], "ink": pair[1]}})["frame"]
-		_ok(CardTable.contrast(CardTable.color(String(f["ink"])), CardTable.color(String(f["stock"])))
+		_ok(Colors.contrast(Colors.color(String(f["ink"])), Colors.color(String(f["stock"])))
 			>= CardTable.INK_CONTRAST, "ink %s on stock %s was left unreadable (now %s)" % [pair[1], pair[0], f["ink"]])
 	# ...and one that already reads is the producer's own, untouched
 	var kept: Dictionary = CardTable.sanitize_look({"frame": {"stock": "#e6d8bb", "ink": "#3A2A20"}})["frame"]
@@ -1634,18 +1634,18 @@ func _card_stock() -> bool:
 	for look in [{"frame": {"stock": "#1b2a3f", "ink": "#e9dcc0", "accent": "#c9a227"}},
 			{"frame": {"stock": "#efe6d2", "ink": "#3a2a20", "accent": "#7a2e3a"}},
 			{"frame": {"stock": "#16131c", "ink": "#2a2433", "accent": "#3a2f45"}}]:
-		var stock := CardTable.color(String((look["frame"] as Dictionary)["stock"]))
+		var stock := Colors.color(String((look["frame"] as Dictionary)["stock"]))
 		for shade in [0.0, 1.0]:
 			var col := CardFaces.page_colors(look, shade)
 			var paper: Color = col["paper"]
-			_ok(CardTable.contrast(paper, stock) < 1.15, "the booklet page %s is not the card's stock %s"
+			_ok(Colors.contrast(paper, stock) < 1.15, "the booklet page %s is not the card's stock %s"
 				% [paper.to_html(false), stock.to_html(false)])
-			_ok(CardTable.contrast(col["ink"], paper) >= CardTable.TEXT_CONTRAST,
+			_ok(Colors.contrast(col["ink"], paper) >= CardTable.TEXT_CONTRAST,
 				"the booklet's text does not read on its page: %s" % str(look))
-			_ok(CardTable.contrast(col["accent"], paper) >= CardTable.INK_CONTRAST,
+			_ok(Colors.contrast(col["accent"], paper) >= CardTable.INK_CONTRAST,
 				"the booklet's accent does not read on its page: %s" % str(look))
 	# control: the fixed cream page the booklet had is nothing like a dark stock
-	_ok(CardTable.contrast(Color(0.955, 0.935, 0.885), Color.html("#1b2a3f")) > 3.0,
+	_ok(Colors.contrast(Color(0.955, 0.935, 0.885), Color.html("#1b2a3f")) > 3.0,
 		"control: the old cream page passes for a dark stock")
 	print("cards_check: card stock - the producer's choice, ink readable, booklet in the card's colors")
 	return true
@@ -1678,8 +1678,8 @@ func _card_frame() -> bool:
 		"control: a wider frame keeps no more room than a thin one")
 	var room := win.size.x - sz.x * 0.06 * 2.0
 	var worst := {"size": 999, "name": "", "face": ""}
-	for f in CardTable.FACES:
-		var face := CardTable.font(String(f))
+	for f in Fonts.FACES:
+		var face := Fonts.face(String(f))
 		for c in FixtureDeck.cards():
 			# set as the card sets it: the capital faces in capitals
 			var name := String((c as Dictionary)["name"])
@@ -1740,8 +1740,8 @@ func _borderless() -> bool:
 	var boxes := CardFaces.type_boxes(look)
 	var band: Rect2 = boxes["name"]
 	var worst := {"size": 999, "name": "", "face": ""}
-	for fk in CardTable.FACES:
-		var face := CardTable.font(String(fk))
+	for fk in Fonts.FACES:
+		var face := Fonts.face(String(fk))
 		for c in FixtureDeck.cards():
 			var name := String((c as Dictionary)["name"])
 			if String(fk) in ["roman", "deco", "sign", "typed"]:
@@ -1767,10 +1767,10 @@ func _borderless() -> bool:
 		var bound := CardTable.veil_contrast(ink, stock, a)
 		for j in 30:
 			var paint := Color(rng.randf(), rng.randf(), rng.randf()) if j > 1 else (Color.BLACK if j == 0 else Color.WHITE)
-			if CardTable.contrast(ink, paint.lerp(stock, a)) < bound - 1e-4:
+			if Colors.contrast(ink, paint.lerp(stock, a)) < bound - 1e-4:
 				under += 1
 	_ok(under == 0, "%d paintings left the type less contrast than the veil's bound" % under)
-	_ok(CardTable.veil_contrast(Color("#e8dcc0"), Color("#2f5d62"), 0.0) == 1.0 and CardTable.contrast(Color("#e8dcc0"), Color("#e8dcc0").lerp(Color("#2f5d62"), 0.0)) < 1.01,
+	_ok(CardTable.veil_contrast(Color("#e8dcc0"), Color("#2f5d62"), 0.0) == 1.0 and Colors.contrast(Color("#e8dcc0"), Color("#e8dcc0").lerp(Color("#2f5d62"), 0.0)) < 1.01,
 		"control: with no veil, a painting the ink's own color does not hide the type")
 	# Every deck's veil: random decks, printed as sanitize_look leaves them (the ink readable on the stock)
 	var heavy := 0
@@ -1780,8 +1780,8 @@ func _borderless() -> bool:
 	for i in 300:
 		var d := CardTable.sanitize_look({"frame": {"style": "borderless", "stock": "#" + Color(rng.randf(), rng.randf(), rng.randf()).to_html(false),
 			"ink": "#" + Color(rng.randf(), rng.randf(), rng.randf()).to_html(false)}})
-		var stock := CardTable.color(String(d["frame"]["stock"]))
-		var ink := CardTable.color(String(d["frame"]["ink"]))
+		var stock := Colors.color(String(d["frame"]["stock"]))
+		var ink := Colors.color(String(d["frame"]["ink"]))
 		for want in [[CardTable.TEXT_CONTRAST, CardTable.VEIL_HEAVIEST], [CardTable.PANEL_CONTRAST, CardTable.PANEL_HEAVIEST]]:
 			var v := CardTable.veil_of(ink, stock, want[0], want[1])
 			var a := float(v["alpha"])
@@ -1789,8 +1789,8 @@ func _borderless() -> bool:
 			weak += 1 if CardTable.veil_contrast(v["ink"], v["veil"], a) < float(want[0]) - 1e-4 else 0
 			# planned to the least: a little less veil and the type no longer reads over every painting
 			weak += 1 if a > 0.01 and CardTable.veil_contrast(v["ink"], v["veil"], a - 0.01) >= float(want[0]) else 0
-			var was_lighter := CardTable._luminance(ink) > CardTable._luminance(stock)
-			turned += 1 if (CardTable._luminance(v["ink"]) > CardTable._luminance(v["veil"])) != was_lighter else 0
+			var was_lighter := Colors.luminance(ink) > Colors.luminance(stock)
+			turned += 1 if (Colors.luminance(v["ink"]) > Colors.luminance(v["veil"])) != was_lighter else 0
 			stock_only += 1 if CardTable.veil_alpha(ink, stock, want[0]) > float(want[1]) else 0
 	_ok(heavy == 0, "%d decks' veils are heavier than allowed" % heavy)
 	_ok(weak == 0, "%d decks' veils are not planned to the least that reads over every painting" % weak)
@@ -1814,12 +1814,12 @@ func _borderless() -> bool:
 ## else read as the default; and a shade round the name - dark round a light one, light round a dark one - that every color reads
 ## against.
 func _title_screen() -> bool:
-	var face := CardTable.font("roman")
-	var italic := CardTable.font(CardTable.BOOK_ITALIC)
+	var face := Fonts.face("roman")
+	var italic := Fonts.face(Fonts.BOOK_ITALIC)
 	var hd := Vector2(1920, 1080)
-	var cap := int(hd.y * CardTable.TITLE_SIZE)
-	var room := hd.x * CardTable.TITLE_WIDTH
-	var lay := CardTable.title_layout(face, italic, "Trustworthy Tarot", "with Pen & Ink", hd)
+	var cap := int(hd.y * TitleCard.SIZE)
+	var room := hd.x * TitleCard.WIDTH
+	var lay := TitleCard.layout(face, italic, "Trustworthy Tarot", "with Pen & Ink", hd)
 	var lines: Array = lay["lines"]
 	_ok(lines.size() == 2 and not bool(lines[0]["italic"]) and bool(lines[1]["italic"]),
 		"the name and its byline are not set as two lines, the name first: %s" % str(lines))
@@ -1833,16 +1833,16 @@ func _title_screen() -> bool:
 	_ok(size == cap or face.get_string_size("Trustworthy Tarot", HORIZONTAL_ALIGNMENT_LEFT, -1, size + 1).x > room,
 		"the name is set smaller than fits (%d px)" % size)
 	_ok(int(lines[1]["size"]) < size and float(lines[1]["y"]) > float(lines[0]["y"]), "the byline is not smaller and under the name")
-	_ok(absf((lay["box"] as Rect2).get_center().y - hd.y * CardTable.TITLE_MIDDLE) < 1.0, "the title is not centered where it is set")
-	var small: Array = CardTable.title_layout(face, italic, "Trustworthy Tarot", "with Pen & Ink", Vector2(1280, 720))["lines"]
+	_ok(absf((lay["box"] as Rect2).get_center().y - hd.y * TitleCard.MIDDLE) < 1.0, "the title is not centered where it is set")
+	var small: Array = TitleCard.layout(face, italic, "Trustworthy Tarot", "with Pen & Ink", Vector2(1280, 720))["lines"]
 	_ok(absf(float(small[0]["size"]) - size * 720.0 / 1080.0) <= 2.0, "the name is not set in proportion on a 720 frame: %d against %d" % [int(small[0]["size"]), size])
-	var short: Array = CardTable.title_layout(face, italic, "Tarot", "", hd)["lines"]
+	var short: Array = TitleCard.layout(face, italic, "Tarot", "", hd)["lines"]
 	_ok(short.size() == 1 and int(short[0]["size"]) == cap, "a short name is not set at the cap: %s" % str(short))
 	# A long name goes on two lines, larger than one line would set it - two-sided: on one, it is small
 	var long_name := "The Extremely Honest Tarot Hour With Friends"
-	var one := CardTable.fit_rows(face, PackedStringArray([long_name]), cap, room)
-	_ok(one < cap * CardTable.TITLE_TWO_LINES, "control: the long name sets large enough on one line (%d px)" % one)
-	var two: Array = CardTable.title_layout(face, italic, long_name, "", hd)["lines"]
+	var one := TitleCard.fit_rows(face, PackedStringArray([long_name]), cap, room)
+	_ok(one < cap * TitleCard.TWO_LINES, "control: the long name sets large enough on one line (%d px)" % one)
+	var two: Array = TitleCard.layout(face, italic, long_name, "", hd)["lines"]
 	_ok(two.size() == 2 and int(two[0]["size"]) > one, "a long name was not set on two lines, larger than one would: %s" % str(two))
 	if two.size() == 2:
 		_ok(String(two[0]["text"]) + " " + String(two[1]["text"]) == long_name, "the two lines are not the name")
@@ -1852,7 +1852,7 @@ func _title_screen() -> bool:
 	var spec := CardTable.sanitize_table({"things": [], "title": {"color": "#1d2f5c", "why": "deep ink on pale straw"}}, {})
 	_ok(CardTable.title_ink(spec).to_html(false) == "1d2f5c" and String((spec["title"] as Dictionary)["why"]) == "deep ink on pale straw",
 		"the set dresser's color was not kept: %s" % str(spec["title"]))
-	var cream := CardTable.color(CardTable.TITLE_INK)
+	var cream := Colors.color(TitleCard.INK)
 	for junk in [{"color": "red"}, {"color": "#12345"}, {"color": 7}, {"colour": "#1d2f5c"}, "#1d2f5c", null]:
 		var j := CardTable.sanitize_table({"title": junk}, {})
 		_ok((j["title"] as Dictionary).is_empty() and CardTable.title_ink(j) == cream, "a title of %s was kept" % str(junk))
@@ -1863,10 +1863,10 @@ func _title_screen() -> bool:
 		for v in [0.05, 0.3, 0.45, 0.5, 0.55, 0.7, 0.95]:
 			for sat in [0.0, 0.6, 1.0]:
 				var ink := Color.from_hsv(h / 12.0, sat, v)
-				worst = minf(worst, CardTable.contrast(ink, CardTable.title_shade(ink)))
+				worst = minf(worst, Colors.contrast(ink, TitleCard.shade(ink)))
 	_ok(worst >= CardTable.INK_CONTRAST, "a name's shade reads against it at only %.2f" % worst)
-	_ok(CardTable.contrast(cream, cream.lerp(Color.BLACK, 0.2)) < CardTable.INK_CONTRAST, "control: a shade barely pushed reads")
-	_ok(CardTable.title_shade(cream).get_luminance() < 0.15 and CardTable.title_shade(Color.html("#1d2f5c")).get_luminance() > 0.8,
+	_ok(Colors.contrast(cream, cream.lerp(Color.BLACK, 0.2)) < CardTable.INK_CONTRAST, "control: a shade barely pushed reads")
+	_ok(TitleCard.shade(cream).get_luminance() < 0.15 and TitleCard.shade(Color.html("#1d2f5c")).get_luminance() > 0.8,
 		"the shade is not dark round a light name and light round a dark one")
 	print("cards_check: title screen - the name as large as fits, the set dresser's color, a shade it reads against")
 	return true
@@ -1958,7 +1958,7 @@ func _candles() -> bool:
 		{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 6], [0, 6]], "material": "wax", "wick": true}]}]}, {})
 	var wall_parts: Array = (crowd["things"][0] as Dictionary)["parts"]
 	_ok(Props.flames_of(wall_parts[0]) == 0 and Props.flames_of(wall_parts[1]) == 1,
-		"a part past the flames one thing may have (%d) was not put out alone" % CardTable.MAX_FLAMES)
+		"a part past the flames one thing may have (%d) was not put out alone" % Props.MAX_FLAMES)
 	# Groups nest three deep, their parts count toward a thing's, and a thing makes no more parts in
 	# all than it may
 	var nest := {"shape": "ball", "radius": 1}
@@ -2033,7 +2033,7 @@ func _cloth_prompt() -> bool:
 		and p.contains("no reflections") and p.contains("LANDSCAPE 3:2"),
 		"the cloth's picture is not asked for dry, bare, flat-lit and landscape")
 	_ok(p.contains("%d cm of the surface from side to side" % int(CardTable.CLOTH_PICTURE.x)), "the cloth's picture is not told its scale")
-	var plan := String(TablePrompts.producer("T", "B", 7, CardTable.FACES, CardTable.FRAMES, [], FixtureDeck.cards())["prompt"])
+	var plan := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, CardTable.FRAMES, [], FixtureDeck.cards())["prompt"])
 	_ok(plan.contains("the bare material, dry"), "the producer is not told the surface is the bare material, dry")
 	var cloth := Vector2(1.2, 0.72)
 	for pic in [Vector2(1024, 1024), Vector2(1536, 1024), Vector2(1024, 1536), Vector2(2048, 800)]:
@@ -2143,7 +2143,7 @@ func _archive() -> bool:
 	ep.write_text("say:intro", "Opening of this episode.")
 	var prod := TableProducer.new(ep, {"title": "Test Tarot", "brief": brief, "deck": deck})
 	var producer := func() -> String:
-		return String(TablePrompts.producer("Test Tarot", brief, 4242, CardTable.FACES, CardTable.FRAMES,
+		return String(TablePrompts.producer("Test Tarot", brief, 4242, Fonts.FACES, CardTable.FRAMES,
 			TableEpisode.archive(show, 4242), deck)["prompt"])
 	var designer := func(k: int) -> String:
 		return String(TablePrompts.designer("Test Tarot", brief, prod._look(), prod._card(k), true,

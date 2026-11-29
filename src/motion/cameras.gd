@@ -305,3 +305,17 @@ static func blend(a: Dictionary, b: Dictionary, w: float, center := Vector3.ZERO
 	var eye := center + Vector3(sin(ang) * r, y, cos(ang) * r)
 	return {"eye": eye, "at": (a["at"] as Vector3).lerp(b["at"], w), "fov": lerpf(float(a["fov"]), float(b["fov"]), w),
 		"mini": lerpf(float(a.get("mini", 0.0)), float(b.get("mini", 0.0)), w)}
+
+
+## What a table's camera with [param fov] (degrees) sees at a distance of one, as half the frame across and half up, in a frame
+## [param aspect] wide for its height. A table's lens is its frame's SHORT side - its height in landscape and 4:3, its width in
+## portrait ([method keep]) - so a portrait frame sees what a landscape one does, turned on end, and a die framed to fill a
+## landscape picture's height fills a portrait one's width.
+static func lens(fov: float, aspect := 16.0 / 9.0) -> Vector2:
+	var k := tan(deg_to_rad(fov * 0.5))
+	return Vector2(k * maxf(aspect, 1.0), k / clampf(aspect, 0.01, 1.0))
+
+
+## How a table's camera holds its lens in a frame [param aspect] wide for its height ([method lens]).
+static func keep(aspect: float) -> Camera3D.KeepAspect:
+	return Camera3D.KEEP_HEIGHT if aspect >= 1.0 else Camera3D.KEEP_WIDTH

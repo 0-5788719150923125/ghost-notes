@@ -1,0 +1,17 @@
+{
+	"label": "Table",
+	"blurb": "A show at a table the agents built, seen from the chair: its things, its light and its room, the cards drawn and read, the work done with the table's things - every move from the episode the agents produced.",
+	"order": 9,
+	"uses": [
+		"opening"
+	],
+	"frames": [
+		"landscape",
+		"standard",
+		"portrait"
+	],
+	"mode": "table",
+	"needs": [
+		"episode"
+	]
+}

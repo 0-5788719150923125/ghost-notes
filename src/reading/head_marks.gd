@@ -5,7 +5,7 @@ class_name HeadMarks
 ## a phrase of the show's bank, [HeadBank]), each timed at the word after it as the take says it - the script's spoken words matched
 ## to the take's own by the follower the Studio reads with ([ReadingFollower]) - and the head performed on the take's words from them
 ## and the bank ([method plan], [HeadPlan]). The take's voice is placed by it ([method lane], [VoiceFX] `place`) and the Studio's camera
-## moves by it ([StudioFormat]), from the same words, bank and number ([constant SEED]), so they are one performance. A show with no
+## moves by it (the studio, data/formats/studio.json), from the same words, bank and number ([constant SEED]), so they are one performance. A show with no
 ## bank places nothing.
 ##
 ## A heading or a rule is never said, and a mark's own words are never spoken. Pure. Gate: tests/reading/head_lane_check.gd.

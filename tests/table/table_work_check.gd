@@ -254,7 +254,7 @@ func _grind() -> bool:
 		var t := float(g[0]) + TableWork.BLEND_IN + 0.1 + float(i) * 0.4
 		m._work.tick(t)
 		var tip: Vector3 = m._work._world_of((m._work.works[pw] as Dictionary)["node"]) * Vector3.ZERO
-		var hit: Dictionary = TableWork._ray(tm, tip + Vector3(0, 0.06, 0), Vector3.DOWN)
+		var hit: Dictionary = Work._ray(tm, tip + Vector3(0, 0.06, 0), Vector3.DOWN)
 		if hit.is_empty():
 			worst = INF
 			break
@@ -1031,7 +1031,7 @@ func _safe() -> bool:
 	_ok((made["notes"] as PackedStringArray).size() >= 2, "what was left out was not said: %s" % str(made["notes"]))
 	# a formula in a law is kept compiled, and held to the law's range
 	var amount: Variant = (((made["acts"] as Array)[0] as Dictionary)["tracks"][0] as Dictionary)["amount"]
-	_ok(amount is Dictionary and absf(Motions.num(amount, {"t": PI / 2.0}) - 10.0) < 1e-4, "a law's formula is not worked: %s" % str(amount))
+	_ok(amount is Dictionary and absf(WorkLaws.num(amount, {"t": PI / 2.0}) - 10.0) < 1e-4, "a law's formula is not worked: %s" % str(amount))
 	# A thing holding a flame is never moved whole
 	var m := _format()
 	var spec := {"things": [{"name": "candle", "parts": [{"shape": "lathe", "profile": [[0, 0], [1, 0], [1, 8], [0, 8]], "material": "wax", "wick": true}]}],

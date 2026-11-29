@@ -1,4 +1,4 @@
-// Fog of an effect (see src/table/effects.gd): one FogVolume's density, rolling through its box as a function of SHOW TIME - the noise
+// Fog of an effect (see src/world/effects.gd): one FogVolume's density, rolling through its box as a function of SHOW TIME - the noise
 // is carried by a wind (the light's own, or the fog's own gusting run, `carried`) and turns over itself - as low lying as `settle` says
 // (Effects.fog_layer is the same profile), soft at its sides. Its noise becomes fog and clear air through the curve `shape` names
 // (Effects.FOG_SHAPES, Effects.fog_activation the same curves); patches cut it into islands; `chaos` warps its noise by noise, varies

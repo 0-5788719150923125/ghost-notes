@@ -252,11 +252,11 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 	#live "what's it doing" line; _finish reads the whole thing once the process exits. The prompt reaches
 	#the CLI on stdin from a file, never argv or shell source (see AssistantBackends). Bound like every
 	#child: the run and whatever it starts end with the app.
-	Files.write_text(prompt_path, prompt)
+	var wrote := Files.write_text(prompt_path, prompt).is_empty()
 	var cli := Backends.argv(backend, _bin_for(backend), String(entry.session_id), _repo_root, run)
 	entry.pid = Subprocess.start_redirected(cli[0], cli.slice(1), {"cwd": _repo_root,
 		"stdin": prompt_path, "out": entry.out_path, "err": entry.err_path}, "assistant") \
-		if pf != null else -1
+		if wrote else -1
 	if int(entry.pid) < 0:
 		#The launch failed outright. _process only calls _finish() on an actual pid, so without this the
 		#entry would sit at "running" and block the queue.

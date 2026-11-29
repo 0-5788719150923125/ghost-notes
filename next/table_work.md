@@ -487,7 +487,7 @@ grinds in a mortar with nothing passing through anything, and the shoebox's orac
 act determinism (a scrub, a live reading planned again, a render); a clip check in the manner of
 `box_clip_check` (control: an act driven through the bowl's wall must be caught).
 
-Status: built but `roll` and the oracle. `table/motions.gd` (`Motions`: the laws as rows, acts made safe) and
+Status: built but `roll` and the oracle. `world/motions.gd` (`Motions`: the laws as rows, acts made safe) and
 `table/table_work.gd` (`TableWork`, the format's part: channels, timelines, poses). Laws `turn`, `swing`,
 `to`, `path`, `circle`, `aim`, `carry`, `pour`, with `press` (a ray down onto a thing's surface,
 `TriangleMesh`, 1.8 us a ray) and `jitter`; tracks on one part take turns by their own stretch of the act; an

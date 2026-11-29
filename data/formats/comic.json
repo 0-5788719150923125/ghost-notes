@@ -1,0 +1,14 @@
+{
+	"label": "Comic book",
+	"blurb": "The same scenes drawn into the panels of an open comic book - two facing pages, flown over by a real perspective camera. Each cut fills the next panel; a full spread turns the leaf on its spine.",
+	"order": 2,
+	"uses": [
+		"scenes",
+		"camera",
+		"films"
+	],
+	"frames": [
+		"landscape",
+		"standard"
+	]
+}

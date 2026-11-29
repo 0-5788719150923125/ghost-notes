@@ -78,7 +78,7 @@ var pacing: float = 1.0
 ## 1.0 is the default, 0.0 turns them off, the top of the range makes them regular. Separate from
 ## `pacing`, which is how long an ordinary scene holds.
 var flourish: float = 1.0
-## The format the show is carried on, a key from [constant Format.REGISTRY] (`full` = full frame,
+## The format the show is carried on, a key from [member Format.REGISTRY] (`full` = full frame,
 ## `comic` = a comic page). See [Format]. A show setting ([method show_values]). `--format NAME`
 ## overrides it for one run.
 var format := "full"
@@ -669,16 +669,19 @@ func shown_format() -> Format:
 
 
 ## Whether the format showing the note can be looked over while the show is paused ([StageLook], [method paused]): it answers
-## `look_by`.
+## `look_by`, or a part of it does ([method Format.can_look]).
 func can_look() -> bool:
-	return _format != null and is_instance_valid(_format) and _format.has_method("look_by")
+	return _format != null and is_instance_valid(_format) and (_format.has_method("look_by") or _format.can_look())
 
 
 ## The show's eye turned [param yaw] and tipped [param pitch] radians, drawn to [param reach] times as far, as a person looks the
 ## paused show over ([StageLook]): handed to the format, which eases back once the show plays ([FreeLook]).
 func look_by(yaw: float, pitch: float, reach := 1.0) -> void:
 	if can_look():
-		_format.call("look_by", yaw, pitch, reach)
+		if _format.has_method("look_by"):
+			_format.call("look_by", yaw, pitch, reach)
+		else:
+			_format.look_over(yaw, pitch, reach)
 
 
 ## What is at [param at] on the frame (window pixels), as what shows it says (its own `pick`: a table names its

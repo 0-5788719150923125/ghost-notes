@@ -1052,7 +1052,7 @@ after its last word included). The line carries it (`max: am_santa 60/55/45/35/3
 40/45/55/65/70; breath 0/0/0.1/0.25/0.4; noise wander 0.3 7`), one reader shaped is a voice (`mix: bf_emma;
 breath 0.9`), and Max and Min take shares (the weighted mix plus the edge's reach past the plain mean; equal
 shares are the old Max). The axes ship as data, `hosts/voice/kokoro_axes.json`, made by
-`hosts/voice_train/kokoro_axes.py` (cosine 0.9999 with the prototype's).
+`hosts/voice/train/kokoro_axes.py` (cosine 0.9999 with the prototype's).
 
 A blend that moves is read token by token: the app says where each sentence starts and ends in its paragraph
 by its words (`plan_span`, `ReadingPlan.place`; sent only for a line that moves), the host lays that over the
@@ -1172,7 +1172,7 @@ moving voices and the mark awaiting the ear. Open: a Voice card row to turn it o
 Our own custom training loop (other projects have legacy code that would be hard to work with). The test
 voice: a 15-video ASMR channel (5.5 hours).
 
-### The model, ours (`hosts/voice_train/kokoro_model.py`)
+### The model, ours (`hosts/voice/train/kokoro_model.py`)
 
 hexgrad's kokoro 0.9.4 modules (Apache-2.0) with PL-BERT's ALBERT written out under the checkpoint's own key
 names: no `transformers`, no `huggingface_hub`. The checkpoint loads whole (only the AdaIN norms' affine
@@ -1262,12 +1262,12 @@ with another person, a character voice); the one-voice rules kept their soft voi
 
 The Voice training card is Kokoro's: Fetch (sound alone), Probe, Hear, Utterances (three phases: cut in
 Kokoro's rate and ids, each sentence heard again by Whisper medium.en and cut to its words, written again) and
-Voice (hosts/voice_train/kokoro_voice.py: prepare, teach, export into the host's graph, publish to
+Voice (hosts/voice/train/kokoro_voice.py: prepare, teach, export into the host's graph, publish to
 `<data>/ghost/voices/kokoro/trained/kokoro-<id>/`). The voice host lists such voices (test_kokoro.py). Whisper
 format.en and Kokoro's PyTorch checkpoint are files of the training environment (fetched by those who train);
 agree.py runs medium.en on the graphics card where CTranslate2 reaches CUDA 12's libraries, else on the
 processor. Gates: voice_training_check; hosts/voice/test_kokoro.py, test_utterances.py;
-hosts/voice_train/test_kokoro_train.py; hosts/speech/test_agree.py.
+hosts/voice/train/test_kokoro_train.py; hosts/speech/test_agree.py.
 
 **Listen** (`dist/voice_ab/kokoro_trained/`): `stock_heart/`, `manzanita_timbre/` (the card's recipe: their
 timbre, Kokoro's delivery), `manzanita_intonation/` (their pitch and energy too, Kokoro's timing), `theirs/`

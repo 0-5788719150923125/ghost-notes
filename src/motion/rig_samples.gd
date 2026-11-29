@@ -22,9 +22,32 @@ var _own := {}                   # a mesh's instance id -> {pieces, round, soft,
 var _kept := {}                  # a thing's node's instance id -> {at, parts}: where each part stood in it last, and the parts handed
 
 
-## Whether [param format] can be sampled: it answers `audit_things()`.
+## Whether [param format] can be sampled: it answers `audit_things()`, or a part of it does (a format made of parts: its `parts`).
 static func answers(format: Object) -> bool:
-	return format != null and format.has_method("audit_things")
+	if format == null:
+		return false
+	if format.has_method("audit_things"):
+		return true
+	for p in _parts(format):
+		if (p as Object).has_method("audit_things"):
+			return true
+	return false
+
+
+## What [param format] answers of its things: its own `audit_things()`, else every part's that answers, together.
+static func _asked(format: Object) -> Variant:
+	if format.has_method("audit_things"):
+		return format.call("audit_things")
+	var out := {}
+	for p in _parts(format):
+		if (p as Object).has_method("audit_things"):
+			out.merge((p as Object).call("audit_things"), true)
+	return out
+
+
+static func _parts(format: Object) -> Array:
+	var p: Variant = format.get("parts")
+	return p if p is Array else []
 
 
 ## Format [param format]'s things and eye at show time [param t], as a [ShowAudit] frame: `{t, eye, things}`; {} where it answers no
@@ -36,7 +59,7 @@ func frame(format: Node, t: float) -> Dictionary:
 	var eye := eye_of(format)
 	if not eye.is_empty():
 		out["eye"] = eye
-	var asked: Variant = format.call("audit_things")
+	var asked: Variant = _asked(format)
 	if not (asked is Dictionary):
 		return out
 	for key in asked:

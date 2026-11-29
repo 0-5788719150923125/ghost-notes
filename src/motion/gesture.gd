@@ -57,12 +57,6 @@ const MISS := 0.04
 const CORRECT := 0.16
 
 
-## Minimum-jerk position from 0 to 1 over [param s] in 0..1 (10s^3 - 15s^4 + 6s^5): still at both ends.
-static func min_jerk(s: float) -> float:
-	var x := clampf(s, 0.0, 1.0)
-	return x * x * x * (10.0 + x * (-15.0 + 6.0 * x))
-
-
 ## A smooth window over [param s] in 0..1: 0 at both ends, 1 in the middle.
 static func bump(s: float) -> float:
 	if s <= 0.0 or s >= 1.0:
@@ -182,10 +176,10 @@ static func reach(seed: int, from: Vector3, to: Vector3, secs: float, bow := Vec
 		var s := float(i) / float(n - 1)
 		var p: Vector3
 		if s <= main_end:
-			var k := min_jerk(s / main_end)
+			var k := Hands.smooth(s / main_end)
 			p = from.lerp(land, k) + bow * sin(PI * k)
 		else:
-			p = land.lerp(to, min_jerk((s - main_end) / (1.0 - main_end)))
+			p = land.lerp(to, Hands.smooth((s - main_end) / (1.0 - main_end)))
 		var moving := sin(PI * clampf(s, 0.0, 1.0))
 		out[i] = p + tremor(seed, float(i) / RATE, TREMOR * (1.0 + TREMOR_MOVING * moving))
 	return out
@@ -305,7 +299,7 @@ static func strokes(seed: int, secs: float, o := {}) -> Dictionary:
 			su = -cos(th) * a
 			sw = sin(th) * b * (1.0 if th < PI else BACK_BOW)
 			share = maxf(sin(th), 0.0) - 0.25 * maxf(-sin(th), 0.0)
-		var land := min_jerk(t / maxf(lead, 0.01)) * (1.0 if open else min_jerk((secs - t) / maxf(tail, 0.01))) * lift
+		var land := Hands.smooth(t / maxf(lead, 0.01)) * (1.0 if open else Hands.smooth((secs - t) / maxf(tail, 0.01))) * lift
 		var center := Vector2(wave(seed + 3, t, 7.0, 2.0), wave(seed + 4, t, 6.0, 2.4)) * WANDER + off
 		var moving := absf(f * a) / 0.04
 		var tr := tremor(seed, t, TREMOR * (1.0 + TREMOR_MOVING * clampf(moving, 0.0, 1.0)))
@@ -379,7 +373,7 @@ static func taps(seed: int, secs: float, o := {}) -> Dictionary:
 		var h: float
 		if k >= hits.size():
 			# after the last: back up to the hover
-			h = hover * min_jerk((tt - t0 - contact) / 0.25) if tt > t0 + contact else 0.0
+			h = hover * Hands.smooth((tt - t0 - contact) / 0.25) if tt > t0 + contact else 0.0
 		else:
 			var t1 := float((hits[k] as Dictionary)["t"])
 			var down := downs[k]
@@ -389,7 +383,7 @@ static func taps(seed: int, secs: float, o := {}) -> Dictionary:
 			elif k > 0 and tt < t0 + contact:
 				h = 0.0
 			elif tt < t1 - down:
-				h = top * min_jerk((tt - t0 - contact) / maxf(t1 - down - t0 - contact, 0.01))
+				h = top * Hands.smooth((tt - t0 - contact) / maxf(t1 - down - t0 - contact, 0.01))
 			else:
 				var s := (tt - (t1 - down)) / down
 				h = top * (1.0 - s * s)

@@ -10,7 +10,7 @@ class_name VoiceTrainingCard
 ## [ActorBuilder] and shown by its parts ([ActorSourceList], [ActorPipeline] on the note's Pipeline card).
 ##
 ## Kokoro is taught them: its decoder and prosody predictor, on their sentences, on the graphics card
-## (hosts/voice_train/kokoro_voice.py); the voice written into Kokoro's own graph is published where the voice host lists
+## (hosts/voice/train/kokoro_voice.py); the voice written into Kokoro's own graph is published where the voice host lists
 ## Kokoro voices taught here. The note reads in it as it lands ([method ReadingPanel.voice_made]), Read in it picks it again
 ## later, and every Voice card lists it as "<name> (their own voice)".
 ##

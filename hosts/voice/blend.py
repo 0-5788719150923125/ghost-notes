@@ -42,7 +42,7 @@ THE METHODS:
 THE LANES (`shape`): `breath` moves the voice along the direction that makes Kokoro's readers breathier (1 is
 BREATH_SIGMAS of the readers' own spread along it; -1 clearer), `push` along the one that makes them brighter and
 pushed (1 is PUSH_SIGMAS; -1 softer, darker). Both measured off the 28 English readers by
-hosts/voice_train/kokoro_axes.py into kokoro_axes.json beside this file; moved +-2 sigmas, breath moved CPP 2-3 dB
+hosts/voice/train/kokoro_axes.py into kokoro_axes.json beside this file; moved +-2 sigmas, breath moved CPP 2-3 dB
 and push the alpha ratio about 15 dB, each monotonic, in every reader tried.
 
 NOISE stays among voices: a draw over the readers' own principal directions, each by its spread (kokoro_axes.json

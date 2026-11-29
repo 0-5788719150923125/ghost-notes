@@ -84,7 +84,7 @@ leans ("Pulled through, bent over"); a pressed pad takes the skin's shape, hairs
 where its hairs touched and a fill keeps inside its shape, a blend softens where its brush went ("What touches
 is what is laid"); a face is painted first, checked and copied ("The painting is the design"). Step by step:
 
-1. **A mask form** - built. `FaceForm` (`src/table/face_form.gd`): a relief over its own front (heights on a
+1. **A mask form** - built. `FaceForm` (`src/world/face_form.gd`): a relief over its own front (heights on a
    regular grid, 0.1 cm apart, normals from their differences; an egg-shaped outline; a flat back and a rim),
    cached by size. `landmarks()` names the closed eyes' lash lines, the lids, brows, nose, mouth, chin,
    cheekbones and temples in the designer's millimeters; `outline_path()` is the face's edge as an SVG path.

@@ -687,7 +687,7 @@ func _hand_along(shape: String, pts: Array, times: PackedFloat32Array, dir: Vect
 		var n := maxi(int(ceil(d * float(AssemblyWorld.TICKS))), 1)
 		for j in n:
 			var u := float(j + 1) / float(n)
-			var p := Motions.hermite(a[0] as Vector3, b[0] as Vector3, m0 * d, m1 * d, u)
+			var p := Hands.hermite(a[0] as Vector3, b[0] as Vector3, m0 * d, m1 * d, u)
 			var turned := _palm(dir, lerpf(float(a[1]), float(b[1]), u))
 						# ...never through the floor: a hand on edge reaches far below its middle
 			p.y = maxf(p.y, _hand_floor + HAND_OVER_FLOOR + _reach_down(shape, turned))

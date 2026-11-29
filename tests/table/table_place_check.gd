@@ -604,7 +604,7 @@ func _outro() -> void:
 	_ok(shown == 0, "and never again, the end included (%d moments)" % shown)
 	# The intro is a wash of color all the while the name is up - the title screen's moment with it - and lifts as the focus pulls, never
 	# widening again, off for the whole reading
-	var wide := CardTable.TITLE_BLUR
+	var wide := TitleCard.BLUR
 	var full := 0
 	var moments := 0
 	var t1 := 1.4

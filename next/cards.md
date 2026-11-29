@@ -58,12 +58,12 @@ keep their old `tarot-` names, so every episode already made comes out the same.
 | `src/agents/agent_tools.gd` | `AgentTools`: tools ghost serves an agent while it works: an MCP server (HTTP, JSON) inside the ghost process, a URL per job, every call logged beside the prompt (`tools.jsonl`, `look_NN.jpg`). Claude, Grok and Codex take them (`TextGen.Backend.takes_tools`); Bedrock is one reply. |
 | `src/table_show/set_dresser_tools.gd` | `SetDresserTools`: the set dresser's tools (`put`, `remove`, `look`, `set`, `watch`, `title`, `submit`) over a draft table. |
 | `src/table_show/table_preview.gd` | `TablePreview`: what those tools show: a thing in a studio on a centimeter grid, the draft on the episode's own table from the show's camera, and the opening (the show's name over that table thrown out of focus). |
-| `src/table/effects.gd` | `Effects`: the air (fog, motes, bursts) as data an agent writes (registries, `sanitize`, `build`), posed from show time. Generic; the table names its regions and moments (`CardTable.AIR`, `MOMENTS`). Shaders `effect_fog`, `effect_sprite`, `effect_smoke`. |
-| `src/table/lights.gd` | `Lights`: the table's light from a description: sky, sun (or moon) and what the sun falls through (window, blinds, lattice, leaves, fronds, branches, slats, awning, parasol), clouds and birds, lamps out of the shot; `sanitize`, `build`, and the CPU's reckoning of where the sun falls. Shaders `light_screen`, `light_bird`, `light_noise.gdshaderinc`. See "THE LIGHT". |
-| `src/table/winds.gd` | `Winds`: the table's one wind (a breeze and planned gusts, its carry in closed form), shared by the light and the air. See "SHADE, WIND AND WHAT IT CARRIES". |
-| `src/table/drifts.gd` | `Drifts`: what the wind carries (the air's `drift`): petals, leaves, seeds, each piece's life planned from its own dice (falling, lying, skidding, carried off). Shader `air_drift`. |
+| `src/world/effects.gd` | `Effects`: the air (fog, motes, bursts) as data an agent writes (registries, `sanitize`, `build`), posed from show time. Generic; the table names its regions and moments (`CardTable.AIR`, `MOMENTS`). Shaders `effect_fog`, `effect_sprite`, `effect_smoke`. |
+| `src/world/lights.gd` | `Lights`: the table's light from a description: sky, sun (or moon) and what the sun falls through (window, blinds, lattice, leaves, fronds, branches, slats, awning, parasol), clouds and birds, lamps out of the shot; `sanitize`, `build`, and the CPU's reckoning of where the sun falls. Shaders `light_screen`, `light_bird`, `light_noise.gdshaderinc`. See "THE LIGHT". |
+| `src/world/winds.gd` | `Winds`: the table's one wind (a breeze and planned gusts, its carry in closed form), shared by the light and the air. See "SHADE, WIND AND WHAT IT CARRIES". |
+| `src/world/drifts.gd` | `Drifts`: what the wind carries (the air's `drift`): petals, leaves, seeds, each piece's life planned from its own dice (falling, lying, skidding, carried off). Shader `air_drift`. |
 | `src/table/tables.gd` | `Tables`: the table itself from a description: its top (shape, edge profile, material, boards, tiles, inlay) and the layers laid on it (fabric, pattern, border, fringe), each surface's relief. Shaders `table_top`, `table_textile`, `table_common.gdshaderinc`, `table_relief.gdshaderinc`, `noise_common.gdshaderinc`. |
-| `src/table/props.gd` | `Props`: things from a description: shapes (lathe, loft, tube, coil, extrude...), corners as data, a warp on any part, materials, ornaments. Generic. Shaders `prop`, `prop_glass`, `prop_lens`, `prop_common.gdshaderinc`. |
+| `src/world/props.gd` | `Props`: things from a description: shapes (lathe, loft, tube, coil, extrude...), corners as data, a warp on any part, materials, ornaments. Generic. Shaders `prop`, `prop_glass`, `prop_lens`, `prop_common.gdshaderinc`. |
 | `src/table/card_faces.gd` | `CardFaces`: faces, backs and booklet pages, composed in 2D into stopped SubViewports. |
 | `src/table/table.gd` | `TableFormat`: the table. Pinned by the mode (`Format.OWNED`, `Director.format_override`). |
 | `src/table_show/cards_editor.gd` | `CardsEditor extends GenerativeEditor`: the panel. |
@@ -480,7 +480,7 @@ broad rise and fall at half), and a painted surface whose relief is its own take
 than 96 px, and other painters (Bedrock's take a reference as a style and will likely be refused). Probes
 take `--root <dir>` (`episode_probe`, `set_dresser_look_probe`) to work on a copy of an episode.
 
-THE LIGHT. The set dresser writes `light` beside its things (`Lights`, `src/table/lights.gd`;
+THE LIGHT. The set dresser writes `light` beside its things (`Lights`, `src/world/lights.gd`;
 `CardTable.sanitize_table` -> `light`, `{}` when it wrote none), so a table can be lit as the plan says
 (noon sun through an awning, low afternoon sun through tall windows, open-sky morning with no flame):
 - The sky: an ambient light and a share of it from above (a light with no shadow, so things are modeled from
@@ -569,7 +569,7 @@ SHADE, WIND AND WHAT IT CARRIES:
   occlusion: more of the sky fills from everywhere (`SKY_TOP_SHADOWED`) and the stage's SSAO (`SKY_REACH`,
   `SKY_AO`) darkens the fill in folds and where things meet the cloth; off again when the rig is released.
   Not a PCSS shadow from the light above (no pool shows, and it prints a faint moire on the cloth).
-- The wind (`light.wind`: from, strength, gusts, every; `src/table/winds.gd`, `Winds`): a breeze of slow
+- The wind (`light.wind`: from, strength, gusts, every; `src/world/winds.gd`, `Winds`): a breeze of slow
   sines and gusts planned over the horizon from the seed (each a raised cosine, quick to rise, slow to
   fall), so how far the air has carried a thing is closed form (`Winds.carried`), never stepped. One plan
   per table (`TableFormat._wind`), shared: a gust stirs the screens harder, swings what hangs, snaps what
@@ -589,7 +589,7 @@ SHADE, WIND AND WHAT IT CARRIES:
   `Effects.particle_xform`). Fog rolls with the wind in place of its own `drift`. Gate:
   `tests/table/wind_reach_check.gd`. Open: a tablecloth's hanging edge in a gust; the cards stay put (a 2 g
   card lifts at about 2 m/s, and the reading must stay readable).
-- What drifts (`effects` kind `drift`; `src/table/drifts.gd`, `Drifts`, `shaders/air_drift.gdshader`):
+- What drifts (`effects` kind `drift`; `src/world/drifts.gd`, `Drifts`, `shaders/air_drift.gdshader`):
   petals, rose petals, leaves, green leaves, seeds, spinners, feathers, falling from above or blown in from
   the wind's side; no whole flowers. Rare: `every` seconds between one coming loose (60 when left out,
   6-600), `shake` how many a gust at its strongest shakes loose (1, 0-6); `settle`, `grip` (the gust that
@@ -607,7 +607,7 @@ Gates: `tests/table/drifts_check.gd` (closed-form carry against a summed one, pu
 through a thing, gusts lift and grip 1 holds, never on or under the cards, and more), lights_check `_shade`,
 light_screen_check (a grown copy in a gust, GPU).
 
-BUILT IN THE ENGINE (`src/table/props.gd`, `Props.build`): meshes in meters, base on y = 0, each part's
+BUILT IN THE ENGINE (`src/world/props.gd`, `Props.build`): meshes in meters, base on y = 0, each part's
 surface laid out for its own girth and height so a motif keeps its shape. A candle's wax part carries a
 `wick`: the flame is lit at its top, melted into a pool, and `drips` run down it. Seen-through material is
 glass for a vessel (`prop_glass`, a flame inside it shows) and a lens for a solid thing (`prop_lens`,
@@ -1051,7 +1051,7 @@ Places with an environment (a boat at sea, an outdoor scene with petals falling,
 is heard from where a window is, stronger on the side it blows from, and wind in a tunnel differs from wind
 in the open. The configuration is available to the agents, whose attention is drawn to it.
 
-- `Soundscape` (src/table/soundscape.gd): synthesized, no recordings (filtered noise, struck envelopes and
+- `Soundscape` (src/world/soundscape.gd): synthesized, no recordings (filtered noise, struck envelopes and
   rising sines for bubbles). Wind through open air, trees, grass, rigging, eaves, canvas or a tunnel; the
   sea on a shore, against a hull, at a dock; rain on leaves, a roof, canvas, a window, the ground, water; a
   fire; a stream; crickets or cicadas. Each with where it is (`from`) and how far off. Not recorded or

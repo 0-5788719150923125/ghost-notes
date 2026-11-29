@@ -1,6 +1,6 @@
 extends SceneTree
 
-## A candle that grazes the table draws its light and shadows clean. On the stage as the table sets it ([constant TableFormat.STAGE]),
+## A candle that grazes the table draws its light and shadows clean. On the stage as the table sets it ([constant WorldPart.STAGE]),
 ## lit by a candle's light as [method TableLight.candle_shadow] makes it, photographed from straight above - each picture read
 ## against the same one with the light casting nothing, so what is left is the shadow's own:
 ##
@@ -107,8 +107,8 @@ func _shoot(rect: Rect2, light: OmniLight3D, table: bool, also: Array = []) -> I
 	vp.size = Vector2i(W, H)
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for key in TableFormat.STAGE:
-		vp.set(key, TableFormat.STAGE[key])
+	for key in WorldPart.STAGE:
+		vp.set(key, WorldPart.STAGE[key])
 	if not table:
 		vp.positional_shadow_atlas_size = 4096
 		vp.use_debanding = false

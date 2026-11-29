@@ -169,7 +169,7 @@ func _portrait(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> v
 	tg._shot_t = NAN
 	var flat_shot := tg._shot(at)
 	var flat_page := tg._page_size(1.5)
-	var flat_frame := CardTable.lens(tg._fov, tm.aspect()) * 2.0 * TableGame.PAGE_FAR
+	var flat_frame := Cameras.lens(tg._fov, tm.aspect()) * 2.0 * TableGame.PAGE_FAR
 	_check(is_equal_approx(tm.aspect(), 16.0 / 9.0), "control: a table nobody frames otherwise is 16:9: %.3f" % tm.aspect())
 	_check(is_equal_approx(flat_page.x, flat_frame.x), "control: a landscape page spans a landscape frame: %.3f of %.3f" % [flat_page.x, flat_frame.x])
 	var frame_was := Director.frame
@@ -180,13 +180,13 @@ func _portrait(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> v
 	tm._tick_camera(at)
 	_check(tm._cam.keep_aspect == Camera3D.KEEP_WIDTH, "its lens holds the frame's width, its short side")
 	var k := tan(deg_to_rad(30.0))
-	var l := CardTable.lens(60.0, 9.0 / 16.0)
+	var l := Cameras.lens(60.0, 9.0 / 16.0)
 	_check(absf(l.x - k) < 1e-4 and absf(l.y - k * 16.0 / 9.0) < 1e-4, "it sees across what landscape sees up, and up what landscape sees across: %s" % str(l))
 	# ...the top edge kept where landscape has it, the view turned down
 	var tall_shot := tg._shot(at)
 	var top := func(s: Dictionary, aspect: float) -> float:
 		var fwd: Vector3 = ((s["at"] as Vector3) - (s["eye"] as Vector3)).normalized()
-		return rad_to_deg(asin(fwd.y) + atan(CardTable.lens(float(s["fov"]), aspect).y))
+		return rad_to_deg(asin(fwd.y) + atan(Cameras.lens(float(s["fov"]), aspect).y))
 	var pitch := func(s: Dictionary) -> float:
 		return rad_to_deg(asin(((s["at"] as Vector3) - (s["eye"] as Vector3)).normalized().y))
 	var flat_top: float = top.call(flat_shot, 16.0 / 9.0)
@@ -194,7 +194,7 @@ func _portrait(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> v
 	_check(absf(flat_top - tall_top) < 0.3, "a portrait shot keeps a landscape one's top edge: %.1f against %.1f degrees" % [tall_top, flat_top])
 	_check(float(pitch.call(tall_shot)) < float(pitch.call(flat_shot)) - 2.0, "...and looks further down: %.1f against %.1f" % [pitch.call(tall_shot), pitch.call(flat_shot)])
 	# ...a tall page fills it, a landscape one shows its middle
-	var frame := CardTable.lens(tg._fov, tm.aspect()) * 2.0 * TableGame.PAGE_FAR
+	var frame := Cameras.lens(tg._fov, tm.aspect()) * 2.0 * TableGame.PAGE_FAR
 	var tall_page := tg._page_size(2.0 / 3.0)
 	var wide_page := tg._page_size(1.5)
 	_check(is_equal_approx(tall_page.y, frame.y) and tall_page.x >= frame.x - 1e-5, "a tall page covers a portrait frame: %s for %s" % [str(tall_page), str(frame)])
@@ -210,7 +210,7 @@ func _portrait(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> v
 	else:
 		var node: Node3D = (shown[0] as Dictionary)["node"]
 		var dist := node.transform.origin.distance_to(tg._eye(held_at).origin)
-		var across := TableGame.HOLD_SIZE.x / (2.0 * dist * CardTable.lens(tg.fov_at(held_at), tm.aspect()).x)
+		var across := TableGame.HOLD_SIZE.x / (2.0 * dist * Cameras.lens(tg.fov_at(held_at), tm.aspect()).x)
 		_check(across <= TableGame.HOLD_ACROSS + 0.01 and dist > TableGame.HOLD_FAR, "a picture held up in a portrait frame fits it, held farther off: %.2f of its width at %.2f m" % [across, dist])
 	Director.unpin_format(self)
 	Director.frame = frame_was

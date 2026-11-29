@@ -50,8 +50,8 @@ func _run() -> void:
 	var faces: Array = []
 	for d in DECKS:
 		var look := CardTable.sanitize_look({"frame": {"style": "borderless", "stock": d[0], "ink": d[1]}, "title_face": "roman"})
-		var stock := CardTable.color(String(look["frame"]["stock"]))
-		var ink := CardTable.color(String(look["frame"]["ink"]))
+		var stock := Colors.color(String(look["frame"]["stock"]))
+		var ink := Colors.color(String(look["frame"]["ink"]))
 		var name_veil := CardTable.veil_of(ink, stock, CardTable.TEXT_CONTRAST, CardTable.VEIL_HEAVIEST)
 		var panel_veil := CardTable.veil_of(ink, stock, CardTable.PANEL_CONTRAST, CardTable.PANEL_HEAVIEST)
 		for paint in [Color.BLACK, Color.WHITE, name_veil["ink"]]:
@@ -128,7 +128,7 @@ func _judge(f: Dictionary, img: Image) -> int:
 					at = c
 		_ok(near <= NEAR * 2.0, "%s, %s: no letter is in the ink planned, %s - the nearest is %s" % [what, line[0],
 			(v["ink"] as Color).to_html(false), at.to_html(false)])
-		var stands := CardTable.contrast(at, ground)
+		var stands := Colors.contrast(at, ground)
 		_ok(stands >= float(line[2]) - 0.05, "%s, %s: its letters stand %.2f from their ground, under %.1f" % [what, line[0], stands, line[2]])
 	# the veil is why: the painting bare, past the name's veil and its fade - and type of its color on it
 	var name_band: Rect2 = boxes["panel" if f["details"] else "name"]
@@ -136,7 +136,7 @@ func _judge(f: Dictionary, img: Image) -> int:
 	var bare := img.get_pixel(int(sz.x * 0.5), clear)
 	_ok(_dist(bare, paint) <= NEAR, "%s: past the veil the painting is %s, not %s" % [what, bare.to_html(false), paint.to_html(false)])
 	if paint == (f["num_veil"] as Dictionary)["ink"]:
-		_ok(CardTable.contrast(bare, (f["num_veil"] as Dictionary)["ink"]) < 1.1,
+		_ok(Colors.contrast(bare, (f["num_veil"] as Dictionary)["ink"]) < 1.1,
 			"%s: control: the type's own ink reads on a painting of its color, bare - this painting proves nothing" % what)
 	return split
 

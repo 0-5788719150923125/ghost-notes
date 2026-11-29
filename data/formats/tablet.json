@@ -1,0 +1,19 @@
+{
+	"label": "Tablet",
+	"blurb": "Somebody browsing on a tablet lying on a desk: the chapter is web pages (`<!-- url: -->`), read aloud as they are scrolled, with searches, new tabs, a turn to landscape and links followed between them - every tap and keystroke timed into the rests the voice leaves for it.",
+	"order": 6,
+	"uses": [
+		"camera",
+		"illustrations"
+	],
+	"frames": [
+		"landscape",
+		"standard"
+	],
+	"needs": [
+		"reading"
+	],
+	"follow": {
+		"settle": 2.1
+	}
+}

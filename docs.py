@@ -47,6 +47,7 @@ anything drifted - what scripts/check.sh runs.
 from __future__ import annotations
 
 import ast
+import json
 import re
 import sys
 from fnmatch import fnmatch
@@ -162,13 +163,18 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "A cartoon made from drawings (next/cartoon.md): the card that lists its characters and sets, the rigger's tools "
      "(a drawing cut, rigged and looked at through `hosts/puppet/`), and the producer whose agents rig each character, "
      "paint each set and write the storyboard the stage plays silent."),
-    ("table", "The set",
-     "A place, seen and heard, built from a written description: the table itself (Tables), the things on it (Props), "
-     "its air (Effects, and what the wind carries: Drifts), its light (Lights) and the one wind both share (Winds), "
-     "its sound (Soundscape), where cards go on it, what can be done with them and how a reading says so, the faces "
-     "printed on them, what a pen writes on a page (words, and formulas and drawings TeX lays out, written stroke by "
-     "stroke in a seeded hand from the Hershey stroke fonts) - and the format that puts it all on the stage "
-     "(`table.gd`, a row of `Format.REGISTRY`)."),
+    ("world", "What a world is made of",
+     "What any format's 3D world is made of, assuming no table, desk or studio (next/formats_as_data.md): the things in it "
+     "(Props, PropRig, roles and their makes, the library), the set that stands them by role (SetPart), what is round it "
+     "(the Environment's rig, its air: Effects, Drifts; its light: Lights, shafts, beams; its wind: Winds; its sound: "
+     "Soundscape) and the work done in it (Work, its laws and their vocabulary: WorkLaws, Motions) - the parts a format's "
+     "definition names (`FormatPart.PARTS`)."),
+    ("table", "The table",
+     "The card table, built from a written description: the table itself (Tables), where cards go on it, what can be done "
+     "with them and how a reading says so, the faces printed on them, the table's own work (physics, paint, liquids, "
+     "assembly, the game: TableWork on Work), what a pen writes on a page (words, and formulas and drawings TeX lays out, "
+     "written stroke by stroke in a seeded hand from the Hershey stroke fonts) - and the format that puts it all on the "
+     "stage (`table.gd`)."),
     ("table_show", "The table's show",
      "A show at a table nobody writes: a show's brief, its episodes - each planned, dealt, painted and written by "
      "agents a card or a beat of work at a time, kept on disk step by step - the set dresser that builds the table and "
@@ -181,6 +187,10 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "A desk a letter is written at, seen and heard: the legal pad, the pen that moves by itself and writes what the "
      "voice says as it says it, the letter's own hand (journal fonts, no TeX), what it says and writes, and the format "
      "that puts them on the stage. Its room is built from the table's parts. Design: next/letter.md, next/proof.md."),
+    ("rows", "Parts' rows",
+     "What a format's parts show on its cards, keyed by the format: its things to choose, design and place (the set's), its acts and "
+     "their sounds (the hands'), its head's phrases - and the agents that design for them. Above the desk, whose make shelf and role "
+     "designer they use."),
     ("letter", "Letter",
      "A note read as a letter written by hand at a desk, one of the Format card's formats: its own rows there, which "
      "draw its sketches (an agent's SVG, laid out by ghost's own TeX) and hand the reading the letter with the "
@@ -192,12 +202,6 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "phones, a radar, a shortwave receiver, a printer, small screens), the roots grown over and across it, every sound "
      "synthesized, the format that turns its camera to whatever is active - one of the Format card's formats - and its "
      "own rows there. Design: next/dispatch.md."),
-    ("studio", "Studio",
-     "A note played as raw footage from a creator's chair, one of the Format card's formats: a camera looking back at the "
-     "viewer, its flip screen showing what it sees, a giant fluffy microphone, and the things invisible hands work - the act "
-     "marks read into acts and the voice's rests, each act's motion (from motion/'s gestures) and the contact lanes its sound "
-     "is made from by the music host, the set built from props, and the format that plays it all as a function of show "
-     "time. Design: next/studio.md."),
     ("likeness", "Likeness",
      "An actor played from their own footage: the library of actors, each built from their videos (a folder, or links "
      "fetched) - surveyed, grouped into sets by camera and look, the agent that audits them, a still of each set and a "
@@ -979,33 +983,96 @@ def registry_page(title: str, intro: str, script: Script) -> str:
     return page(title, blocks)
 
 
+def format_parts() -> Dict[str, dict]:
+    """The parts a definition may name, by key (`FormatPart.PARTS`): each row's label, blurb and script."""
+    return const((SCRIPTS / "formats" / "format_part.gd").read_text(), "PARTS", {})
+
+
+def format_definitions() -> Dict[str, dict]:
+    """The formats as data (`data/formats/KEY.json`, read by `Format.REGISTRY`), by key in their `order` - each with the code a
+    format not yet made of parts still has laid in (`Format.SCRIPTED`: its `script` and `card`), as `Format.REGISTRY` lays it."""
+    scripted = const((SCRIPTS / "formats" / "format.gd").read_text(), "SCRIPTED", {})
+    found = []
+    for path in sorted((ROOT / "data" / "formats").glob("*.json")):
+        try:
+            d = json.loads(path.read_text())
+        except ValueError:
+            warn(f"{path.relative_to(ROOT)} is not JSON")
+            continue
+        if not isinstance(d, dict) or "label" not in d or "blurb" not in d:
+            warn(f"{path.relative_to(ROOT)} is no format's definition (a label and a blurb at least)")
+            continue
+        if "res://" in path.read_text():
+            warn(f"{path.relative_to(ROOT)} names a path: a definition names its parts and code by key (FormatPart.PARTS, "
+                 "Format.SCRIPTED), never by where a file is")
+        d.update(scripted.get(path.stem, {}))
+        found.append((float(d.get("order", 1000)), path.stem, d))
+    for k in scripted:
+        if not (ROOT / "data" / "formats" / f"{k}.json").exists():
+            warn(f"src/formats/format.gd: Format.SCRIPTED names '{k}', which no definition in data/formats/ is")
+    return {k: d for _, k, d in sorted(found, key=lambda e: (e[0], e[1]))}
+
+
+def parts_page() -> str:
+    """docs/parts.md: every part a format's definition may name (`FormatPart.PARTS`), each from its script's doc comment, with the
+    settings its `FIELDS` rows take."""
+    rows = format_parts()
+    blocks: List[Block] = [
+        "What a format is made of: a definition in `data/formats/` names its parts by these keys (`{\"part\": KEY, \"settings\": "
+        "{...}}`), each told the settings below over their defaults (next/formats_as_data.md).",
+        f"Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) ({len(rows)} parts)",
+    ]
+    for key, row in rows.items():
+        rel = str(row.get("script", "")).replace("res://", "", 1)
+        if not (ROOT / rel).exists():
+            continue
+        sc = script_at(ROOT / rel)
+        used = [k for k, d in format_definitions().items()
+                if any(isinstance(p, dict) and p.get("part") == key for p in d.get("parts", []))]
+        blocks += entry(f"`{key}` - {row.get('label', key)}", f"_{row.get('blurb', '')}_", full_doc(sc.doc),
+                        field_table(const(sc.text, "FIELDS", {})),
+                        "Named by: " + (", ".join(f"`{k}`" for k in used) or "no format yet") + ".",
+                        f"Source: {link(sc.rel)}", missing=f"{sc.rel}: part '{key}' has no doc comment")
+    return page("Format parts", blocks)
+
+
 def formats_page(base: Script) -> str:
-    """docs/formats.md, from Format.REGISTRY and each format script's own header. A format is a whole
-    file, because it owns render targets and a draw: a row names its script by path, so a format a
-    feature brings lives with the feature (the card table, in `table/`)."""
-    rows = base.const("REGISTRY", {})
+    """docs/formats.md, from the formats' definitions (`data/formats/`) and the header of each script one still names. A format is
+    data: its definition names the parts it is made of (next/formats_as_data.md); one not yet made of parts names its script, so a
+    format a feature brings lives with the feature (the card table, in `table/`)."""
+    rows = format_definitions()
     if not rows:
-        warn("could not parse Format.REGISTRY")
+        warn("no format is defined in data/formats/")
     blocks: List[Block] = [
         "The presentation axis - what the show is drawn ON, as opposed to what "
         "drives it. Independent of the modes, so every mode gets every format.",
         full_doc(base.doc),
-        f"Registry: `Format.REGISTRY` in {link(base.rel)} "
-        f"({len(rows)} entries). Select with `--format NAME`, or the Format "
-        "picker in the Generative panel (persisted to `user://ghost.cfg`, "
-        "`[director] format`).",
+        f"Defined in `data/formats/` ({len(rows)} formats, read by `Format.REGISTRY` in {link(base.rel)}). Select with "
+        "`--format NAME`, or the Format card's picker (persisted to `user://ghost.cfg`, `[director] format`).",
     ]
     registered = []
     for key, row in rows.items():
-        rel = text(row, "script").replace("res://", "", 1)
+        blurb = row.get("blurb", "")
+        parts = [str(p.get("part", "")) for p in row.get("parts", []) if isinstance(p, dict)]
+        known = format_parts()
+        for pr in parts:
+            if pr not in known:
+                warn(f"data/formats/{key}.json names the part '{pr}', which FormatPart.PARTS has no row for")
+        made_of = "Made of: " + (", ".join(f"[`{pr}`](parts.md)" for pr in parts) or "the plain `Format`") + "."
+        if "script" not in row:
+            blocks += entry(f"`{key}` - {row.get('label', key)}", blurb and f"_{blurb}_", made_of,
+                            f"Definition: [data/formats/{key}.json](../data/formats/{key}.json)")
+            continue
+        rel = str(row["script"]).replace("res://", "", 1)
         registered.append(rel)
         if not (ROOT / rel).exists():
-            warn(f"Format.REGISTRY registers {rel} which does not exist")
+            warn(f"data/formats/{key}.json names {rel}, which does not exist")
             continue
         sc = script_at(ROOT / rel)
-        blurb = text(row, "blurb")
-        blocks += entry(f"`{key}` - {text(row, 'label', key)}", blurb and f"_{blurb}_", full_doc(sc.doc),
-                        f"Source: {link(sc.rel)}", missing=f"{sc.rel}: format '{key}' has no doc comment")
+        blocks += entry(f"`{key}` - {row.get('label', key)}", blurb and f"_{blurb}_", full_doc(sc.doc),
+                        *([made_of] if parts else []), f"Source: {link(sc.rel)}",
+                        f"Definition: [data/formats/{key}.json](../data/formats/{key}.json)",
+                        missing=f"{sc.rel}: format '{key}' has no doc comment")
     # The folder also holds what the media set and show (layouts, films, pictures): only a script that is a
     # format - one extending Format or a registered format - must be a row, unless a registered format extends
     # it: then it is that format's base (DeskFormat, the desk a Letter is written at)
@@ -1015,7 +1082,7 @@ def formats_page(base: Script) -> str:
         rel = path.relative_to(ROOT).as_posix()
         if rel not in registered and path.stem != "format" and path.parent != SCENES_DIR \
                 and script_at(path).extends in kinds and script_at(path).class_name not in bases:
-            warn(f"{rel} is a format not registered in Format.REGISTRY - it can never be selected")
+            warn(f"{rel} is a format no definition in data/formats/ names - it can never be selected")
     # how a flown camera follows: the Camera card's rows, and each format's own (a row's `follow`)
     follow = script_at(SCRIPTS / "motion" / "camera_follow.gd")
     fields = follow.const("FIELDS", {})
@@ -1025,7 +1092,7 @@ def formats_page(base: Script) -> str:
     for k, f in owns:
         for name in f:
             if name not in fields:
-                warn(f"Format.REGISTRY['{k}'] follows by '{name}', which CameraFollow.FIELDS has no row for")
+                warn(f"data/formats/{k}.json follows by '{name}', which CameraFollow.FIELDS has no row for")
     blocks += ["## How a flown camera follows", full_doc(follow.doc),
                "The Camera card's rows (`CameraFollow.FIELDS`), each at its default where a format says none:",
                field_table(fields),
@@ -2623,7 +2690,7 @@ def check_user_dir() -> None:
 # The fewest lines (comments and blank lines aside) a function body has before a second copy of it in another file fails.
 COPY_LEAST = 8
 # What dresses the Environment into a scene: called only from the one part that owns it.
-ENVIRONMENT_OWNER = "src/table/environment_rig.gd"
+ENVIRONMENT_OWNER = "src/world/environment_rig.gd"
 ENVIRONMENT_CALLS = re.compile(r"\bSurroundings\.(rays|fog_for|effects_of|tick_rays)\(")
 # A function the frame runs, and what it must never do there.
 FRAME_FUNCS = ("_process", "_physics_process", "advance")
@@ -2730,7 +2797,7 @@ def check_framework() -> None:
     for where in _copies(scripts):
         warn(f"the same function body is in more than one script ({where}): make it one helper, in the lowest folder both can name")
     for rel, text in scripts.items():
-        if rel not in (ENVIRONMENT_OWNER, "src/table/surroundings.gd"):
+        if rel not in (ENVIRONMENT_OWNER, "src/world/surroundings.gd"):
             for m in ENVIRONMENT_CALLS.finditer(text):
                 warn(f"{rel}: dresses the Environment itself (Surroundings.{m.group(1)}): hand EnvironmentRig its inputs instead")
         if rel not in ("src/ui/shelf_section.gd",) and re.search(r"^func _asked\(", text, re.M):
@@ -2742,8 +2809,31 @@ def check_framework() -> None:
             warn(f"{where}: serializes or asks the disk on every frame: work it out when it changes (a version, FileWatch)")
         for where in _ungated_docs(rel, text):
             warn(f"{where}: _ensure_doc reads the document without asking doc_changed first: it is worked out every frame")
+    # (a format's script whose definition names a part that answers the audit is answered by that part - the rule below holds it)
+    answered = set()
+    for key, row in format_definitions().items():
+        names = [str(p.get("part", "")) for p in row.get("parts", []) if isinstance(p, dict)]
+        if any(re.search(r"^func audit_things\(", scripts.get(str(format_parts().get(n, {}).get("script", "")).replace("res://", "", 1), ""),
+                         re.M) for n in names):
+            answered.add(str(row.get("script", "")).replace("res://", "", 1))
     for rel in _unaudited(scripts):
-        warn(f"{rel}: a format whose things are props (PropRig in its folder) answers the show audit: add audit_things() (RigSamples)")
+        if rel not in answered:
+            warn(f"{rel}: a format whose things are props (PropRig in its folder) answers the show audit: add audit_things() (RigSamples)")
+    part_rows = {str(r.get("script", "")).replace("res://", "", 1): k for k, r in format_parts().items()}
+    for rel, text in scripts.items():
+        if re.search(r"^extends FormatPart", text, re.M) and rel not in part_rows:
+            warn(f"{rel}: a part is a row of FormatPart.PARTS (src/formats/format_part.gd), keyed as a definition names it")
+    for rel, k in part_rows.items():
+        if not re.search(r"^extends FormatPart", scripts.get(rel, ""), re.M):
+            warn(f"src/formats/format_part.gd: FormatPart.PARTS '{k}' names {rel}, which is no FormatPart")
+    for key, row in format_definitions().items():
+        names = [str(p.get("part", "")) for p in row.get("parts", []) if isinstance(p, dict)]
+        part_scripts = [str(format_parts().get(n, {}).get("script", "")).replace("res://", "", 1) for n in names]
+        if "set" in names:
+            own = scripts.get(str(row.get("script", "")).replace("res://", "", 1), "")
+            if not re.search(r"^func audit_things\(", own, re.M) and not any(
+                    re.search(r"^func audit_things\(", scripts.get(n, ""), re.M) for n in part_scripts):
+                warn(f"data/formats/{key}.json: a format that sets things out (a SetPart) answers the show audit: its script or a part")
     for rel, text in scripts.items():
         if rel != FILES_OWNER:
             for where in _hand_writes(rel, text):
@@ -2786,8 +2876,10 @@ def _unaudited(scripts: Dict[str, str]) -> List[str]:
             if m and c and m.group(1) in formats and c.group(1) not in formats:
                 formats.add(c.group(1))
                 grew = True
+    # (a part is counted by the definitions that name it, never by the folder it sits in)
     props = {rel.rsplit("/", 1)[0] for rel, text in scripts.items()
-             if any("PropRig" in line.split("#")[0] for line in text.splitlines())}
+             if not re.search(r"^extends FormatPart", text, re.M)
+             and any("PropRig" in line.split("#")[0] for line in text.splitlines())}
     out = []
     for rel, text in scripts.items():
         m = re.search(r"^extends (\w+)", text, re.M)
@@ -2942,7 +3034,8 @@ def main() -> int:
          "platform."),
         ("scenes", "Scenes", str(sum(1 for sc in scenes.values() if sc.behaviors)),
          "the visualizer scenes in the rotation, each from its own doc comment."),
-        ("formats", "Formats", str(count("format")), "what a note is shown in."),
+        ("formats", "Formats", str(len(format_definitions())), "what a note is shown in."),
+        ("parts", "Format parts", str(len(format_parts())), "what a format's definition is made of, by key, and each part's settings."),
         ("filters", "Look filters", str(count("filters")), "the post-process over the whole picture."),
         ("layers", "Layers", str(count("layer")), "the visual components scenes compose - weather, skies, atmosphere."),
         ("forces", "Forces", str(count("primitives")), "the physics primitives particles compose."),
@@ -2988,6 +3081,7 @@ def main() -> int:
         "surroundings": lambda: surroundings_page(s("environment_card"), s("surroundings")),
         "masking": lambda: masking_page(s("mask_session"), s("mask_editor")),
         "formats": lambda: formats_page(s("format")),
+        "parts": lambda: parts_page(),
         "filters": lambda: filters_page(s("filters")),
         "script": lambda: script_page(s("script_marks")),
         "delivery": lambda: delivery_page(s("delivery_bank")),

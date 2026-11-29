@@ -1,0 +1,13 @@
+{
+	"label": "Likeness",
+	"blurb": "An actor reading the note in their own room, from their own footage: their real takes, joined where two frames nearly match, the mouth drawn from their own mouths to the voice's sounds through one mesh over the frame, their gestures on the words a director placed them. The Likeness component's own format.",
+	"order": 12,
+	"uses": [],
+	"frames": [
+		"landscape"
+	],
+	"needs": [
+		"reading"
+	],
+	"mode": "likeness"
+}

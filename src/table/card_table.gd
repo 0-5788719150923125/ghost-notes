@@ -8,28 +8,7 @@ class_name CardTable
 ## picks keys from them, the table draws them - so a look can be anything an agent imagines and still be something the table knows how
 ## to draw. Adding one is an entry here and a branch where it is drawn ([CardFaces] for faces and frames, [TableFormat] for props).
 
-## The type on a card: the face its name and numeral are set in. One string literal per entry,
-## and the description is what the producer reads when it chooses (OFL fonts, `fonts/cards/`).
-const FACES := {
-	"roman": {"file": "res://fonts/cards/Cinzel-Variable.ttf", "weight": 600,
-		"about": "inscriptional Roman capitals - classical, carved, the traditional tarot title"},
-	"fell": {"file": "res://fonts/cards/IMFellEnglish-Regular.ttf",
-		"about": "seventeenth-century English printing type, a little rough - old almanacs and broadsides"},
-	"black": {"file": "res://fonts/cards/UnifrakturMaguntia-Book.ttf",
-		"about": "blackletter - Gothic manuscripts, German woodcuts"},
-	"uncial": {"file": "res://fonts/cards/UncialAntiqua-Regular.ttf",
-		"about": "insular uncial - illuminated Celtic manuscripts"},
-	"deco": {"file": "res://fonts/cards/Limelight-Regular.ttf",
-		"about": "high-contrast Art Deco display - 1920s cinema, cocktail menus"},
-	"sign": {"file": "res://fonts/cards/Bungee-Regular.ttf",
-		"about": "chunky signage capitals - storefronts, arcades, roadside neon"},
-	"typed": {"file": "res://fonts/cards/CourierPrime-Bold.ttf",
-		"about": "a typewriter - carbon copies, case files, office memos"},
-}
 
-## The booklet's text face, whatever the deck: little white booklets are set in a book face.
-const BOOK_FACE := "res://fonts/cards/EBGaramond-Variable.ttf"
-const BOOK_ITALIC := "res://fonts/cards/EBGaramond-Italic-Variable.ttf"
 
 ## The frame around a card's picture - the border the deck prints on every face and back, its numeral above the picture and its name
 ## below. Or none: a borderless card is its painting to the edge, cut to the card's corners, with no window and no ornament, and its
@@ -98,7 +77,6 @@ const PAGES := {
 ## however many flames it has (a light each is a shadow each, six passes a frame), the brightest the key (see
 ## [method TableLight.light_the_table]); and the most flames any one of them has.
 const MAX_CANDLES := 4
-const MAX_FLAMES := 12
 
 ## The things on the table are modeled, not painted (see [Props]): the set dresser describes each in parts and materials and names where
 ## it stands; the table builds and places it. A painted cut-out could neither take the candlelight nor cast a shadow. At most this many.
@@ -208,30 +186,6 @@ const TEXT_CONTRAST := 4.5
 ## printed ([method veil_alpha]): WCAG's enhanced floor. Its name and numeral are held to TEXT_CONTRAST,
 ## though large - a card is small on screen, and the painting shows through the veil behind them.
 const PANEL_CONTRAST := 7.0
-
-## The title screen: the show's name over the table thrown out of focus, which is also the video's thumbnail. The name is as large as a
-## line of it fits across TITLE_WIDTH of the frame (a margin of an eighth each side), and no larger than TITLE_SIZE of its height; a name
-## that would come out under TITLE_TWO_LINES of that on one line is set on two. The byline is TITLE_BYLINE of the name's size, and the
-## whole block, byline and all, is centered TITLE_MIDDLE down the frame: as much space above it as below, the name a little above the
-## middle since the byline hangs under it. Any higher and the name, the block's weight, reads as high.
-const TITLE_SIZE := 0.15
-const TITLE_WIDTH := 0.74
-const TITLE_TWO_LINES := 0.7
-const TITLE_BYLINE := 0.4
-const TITLE_MIDDLE := 0.5
-## How tall the title face's capitals stand, as a share of its size (Cinzel's), and how far apart
-## two lines of the name are.
-const TITLE_CAP := 0.7
-const TITLE_PITCH := 1.05
-## The name's color when the set dresser chose none (a table set before it was asked, or none
-## set yet), and how far the shade round it goes toward black or white ([method title_shade]).
-const TITLE_INK := "#fff7e6"
-const TITLE_SHADE := 0.85
-## The table behind the name, thrown far out of focus so nothing is visible but the colors: a Gaussian whose sigma is this share of the
-## frame's height ([TableFormat], `shaders/table_intro.gdshader`). The lens's softest bokeh (a sigma of 6.2 px, 0.0086 of a 720 frame)
-## shows too much table detail. tests/table/intro_blur_check.gd holds it.
-const TITLE_BLUR := 0.04125
-
 
 ## The lens: the camera's vertical field of view, degrees, before an episode's own small turn of it.
 const VFOV := 42.0
@@ -392,19 +346,6 @@ static func screen_rect(corners: PackedVector3Array, at: Vector3, cam_inv: Trans
 const DRESSED := 16.0 / 9.0
 
 
-## What a table's camera with [param fov] (degrees) sees at a distance of one, as half the frame across and half up, in a frame
-## [param aspect] wide for its height. A table's lens is its frame's SHORT side - its height in landscape and 4:3, its width in
-## portrait ([method keep]) - so a portrait frame sees what a landscape one does, turned on end, and a die framed to fill a
-## landscape picture's height fills a portrait one's width.
-static func lens(fov: float, aspect := DRESSED) -> Vector2:
-	var k := tan(deg_to_rad(fov * 0.5))
-	return Vector2(k * maxf(aspect, 1.0), k / clampf(aspect, 0.01, 1.0))
-
-
-## How a table's camera holds its lens in a frame [param aspect] wide for its height ([method lens]).
-static func keep(aspect: float) -> Camera3D.KeepAspect:
-	return Camera3D.KEEP_HEIGHT if aspect >= 1.0 else Camera3D.KEEP_WIDTH
-
 
 ## Where [param at] lands in the picture of a camera at [param cam] with [param fov], in a frame [param aspect] wide for its height
 ## ([method lens]), 0..1 across and down; null behind the camera.
@@ -412,7 +353,7 @@ static func project(cam: Transform3D, fov: float, at: Vector3, aspect := DRESSED
 	var l: Vector3 = cam.affine_inverse() * at
 	if l.z > -0.001:
 		return null
-	var k := lens(fov, aspect)
+	var k := Cameras.lens(fov, aspect)
 	return Vector2(0.5 + l.x / (-l.z * k.x) * 0.5, 0.5 - l.y / (-l.z * k.y) * 0.5)
 
 
@@ -479,7 +420,7 @@ static func sanitize_look(look: Dictionary) -> Dictionary:
 	var out := look.duplicate(true)
 	var pal: Array = []
 	for c in (look.get("palette", []) if look.get("palette") is Array else []):
-		if _is_color(String(c)):
+		if Colors.is_color(String(c)):
 			pal.append(String(c))
 	if pal.size() < 3:
 		pal = FALLBACK_PALETTE.duplicate()
@@ -488,9 +429,9 @@ static func sanitize_look(look: Dictionary) -> Dictionary:
 	var f := {"style": String(frame.get("style", "")).strip_edges().to_lower()}
 	if not FRAMES.has(f["style"]):
 		f["style"] = "line"
-	f["stock"] = String(frame.get("stock", "")) if _is_color(String(frame.get("stock", ""))) else "#efe6d2"
-	f["ink"] = String(frame.get("ink", "")) if _is_color(String(frame.get("ink", ""))) else String(pal[0])
-	f["accent"] = String(frame.get("accent", "")) if _is_color(String(frame.get("accent", ""))) else String(pal[1])
+	f["stock"] = String(frame.get("stock", "")) if Colors.is_color(String(frame.get("stock", ""))) else "#efe6d2"
+	f["ink"] = String(frame.get("ink", "")) if Colors.is_color(String(frame.get("ink", ""))) else String(pal[0])
+	f["accent"] = String(frame.get("accent", "")) if Colors.is_color(String(frame.get("accent", ""))) else String(pal[1])
 	for k in [["window", WINDOWS, "rect"], ["corners", CORNERS, "rounded"], ["ornament", ORNAMENTS, "none"]]:
 		var v := String(frame.get(k[0], "") if frame.get(k[0]) is String else "").strip_edges().to_lower()
 		f[k[0]] = v if (k[1] as Dictionary).has(v) else String(k[2])
@@ -505,15 +446,15 @@ static func sanitize_look(look: Dictionary) -> Dictionary:
 			var v := String(frame.get(k[0], "") if frame.get(k[0]) is String else "").strip_edges().to_lower()
 			f[k[0]] = v if (k[1] as Dictionary).has(v) else String(k[2])
 	# the producer may print on any stock, black to white: the name must read on it
-	var ink := color(f["ink"])
-	var readable := legible_ink(ink, color(f["stock"]))
+	var ink := Colors.color(f["ink"])
+	var readable := legible_ink(ink, Colors.color(f["stock"]))
 	if readable != ink:
 		f["ink"] = "#" + readable.to_html(false)
 	out["frame"] = f
 	var size_name := String(look.get("card_size", "large")).strip_edges().to_lower()
 	out["card_size"] = size_name if CARD_SIZES.has(size_name) else "large"
 	var face := String(look.get("title_face", "")).strip_edges().to_lower()
-	out["title_face"] = face if FACES.has(face) else "roman"
+	out["title_face"] = face if Fonts.FACES.has(face) else "roman"
 	var page := String(look.get("page", "") if look.get("page") is String else "").strip_edges().to_lower()
 	out["page"] = page if PAGES.has(page) else "classic"
 	# the candles: a count - an older look named props, and its candles carry over
@@ -529,7 +470,7 @@ static func sanitize_look(look: Dictionary) -> Dictionary:
 	out.erase("objects")
 	var light: Dictionary = look.get("light", {}) if look.get("light") is Dictionary else {}
 	out["light"] = {"kind": String(light.get("kind", "candlelight")),
-		"color": String(light.get("color", "")) if _is_color(String(light.get("color", ""))) else "#ffb36b",
+		"color": String(light.get("color", "")) if Colors.is_color(String(light.get("color", ""))) else "#ffb36b",
 		"warmth": "cool" if String(light.get("warmth", "")).to_lower().begins_with("cool") else "warm"}
 	for k in ["deck_name", "deck_style", "card_back", "surface", "setting"]:
 		out[k] = String(look.get(k, ""))
@@ -716,7 +657,7 @@ static func look_of(look: Dictionary, card: Dictionary) -> Dictionary:
 
 ## The table made safe: the set dresser's reply as [Props] can build it, its `top` and `layers` as [Tables] can (the old table when it
 ## wrote neither), every thing standing in a zone the table knows ("back" when it named none), things sharing a `group` kept together, no
-## more lit things than [constant MAX_CANDLES] and no more than [constant MAX_FLAMES] flames on one (the first written keep their flames,
+## more lit things than [constant MAX_CANDLES] and no more than [constant Props.MAX_FLAMES] flames on one (the first written keep their flames,
 ## the rest stand unlit), its `effects` as [Effects] can build them, in the table's [constant AIR] and at its [constant MOMENTS], its
 ## `light` as [Lights] can build it (`{}` when it wrote none: the lamp and the room's candles), its `ride` as [Rides] can plan it (`{}`:
 ## it stands still), and its `title` (the color the show's name is printed in over it) when that is a color.
@@ -746,7 +687,7 @@ static func sanitize_table(spec: Dictionary, look: Dictionary) -> Dictionary:
 			var n := Props.flames_of(p as Dictionary)
 			if n == 0:
 				continue
-			if lit >= MAX_CANDLES or flames + n > MAX_FLAMES:
+			if lit >= MAX_CANDLES or flames + n > Props.MAX_FLAMES:
 				Props.unlit(p as Dictionary)
 			else:
 				flames += n
@@ -775,7 +716,7 @@ static func sanitize_table(spec: Dictionary, look: Dictionary) -> Dictionary:
 	# The title's color, chosen to stand out from this table: kept when it is a color at all
 	var title: Dictionary = spec.get("title", {}) if spec.get("title") is Dictionary else {}
 	out["title"] = {}
-	if _is_color(String(title.get("color", "")) if title.get("color") is String else ""):
+	if Colors.is_color(String(title.get("color", "")) if title.get("color") is String else ""):
 		out["title"] = {"color": String(title["color"]).strip_edges(), "why": Props._text(title.get("why", ""), 200)}
 	return out
 
@@ -841,7 +782,7 @@ static func default_table(look: Dictionary, seed: int) -> Dictionary:
 	for i in clampi(int(look.get("candles", 1)), 0, MAX_CANDLES):
 		var r := rng.randf_range(1.7, 2.6)
 		var h := rng.randf_range(7.0, 12.0)
-		var wax := Color(0.8, 0.76, 0.68).lerp(color(String(pal[rng.randi_range(0, pal.size() - 1)])), rng.randf_range(0.1, 0.5))
+		var wax := Color(0.8, 0.76, 0.68).lerp(Colors.color(String(pal[rng.randi_range(0, pal.size() - 1)])), rng.randf_range(0.1, 0.5))
 		mats["wax %d" % i] = {"kind": "wax", "color": "#" + wax.to_html(false)}
 		things.append({"name": "a candle", "place": "back left" if i % 2 == 0 else "back right",
 			"parts": [{"shape": "lathe", "profile": [[0, 0], [r, 0], [r * 0.98, h], [0, h]], "material": "wax %d" % i,
@@ -893,118 +834,27 @@ static func on_the_table(look: Dictionary) -> String:
 	return "%s lit candle%s and the reader's own things" % [["", "one", "two", "three", "four"][mini(n, 4)], "" if n == 1 else "s"]
 
 
-static func _is_color(s: String) -> bool:
-	return Manuscript._rx("^#[0-9a-fA-F]{6}$").search(s.strip_edges()) != null
-
-
 ## A finite number, as JSON hands one over.
 static func _is_num(v: Variant) -> bool:
 	return (v is float or v is int) and not is_nan(float(v)) and not is_inf(float(v))
-
-
-static func color(s: String, fallback := Color(0.5, 0.5, 0.5)) -> Color:
-	return Color.html(s.strip_edges()) if _is_color(s) else fallback
-
-
-## Wcag's contrast ratio between two colors: 1 is the same, 21 is black on white.
-static func contrast(a: Color, b: Color) -> float:
-	var la := _luminance(a)
-	var lb := _luminance(b)
-	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
-
-
-static func _luminance(c: Color) -> float:
-	var l := c.srgb_to_linear()
-	return 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
 
 
 ## The title's ink: the color the set dresser chose for the show's name over its table ([param spec]
 ## made safe by [method sanitize_table]), else [constant TITLE_INK].
 static func title_ink(spec: Dictionary) -> Color:
 	var title: Dictionary = spec.get("title", {}) if spec.get("title") is Dictionary else {}
-	return color(String(title.get("color", "")) if title.get("color") is String else "", color(TITLE_INK))
-
-
-## The shade round the title: the ink's own hue taken nearly to black or white, whichever stands
-## further from it - dark round a light name, light round a dark one - so the letters always have an
-## edge to read against, whatever the table behind them is.
-static func title_shade(ink: Color) -> Color:
-	var to := Color.WHITE if contrast(Color.WHITE, ink) > contrast(Color.BLACK, ink) else Color.BLACK
-	return ink.lerp(to, TITLE_SHADE)
-
-
-## The title screen's type for a [param frame] (pixels): the show's [param name] in [param face] -
-## on one line as large as fits ([constant TITLE_SIZE], [constant TITLE_WIDTH]), or on two where one
-## would set it under [constant TITLE_TWO_LINES] of that and two set it larger - and [param under]
-## (the byline) beneath it in [param italic]. `{lines: [{text, italic, size, y}], box: Rect2}`: `y` is
-## a line's baseline, every line centered across the frame; `box` runs from the top of the name's
-## capitals to the foot of the last line.
-static func title_layout(face: Font, italic: Font, name: String, under: String, frame: Vector2) -> Dictionary:
-	var cap := maxi(int(frame.y * TITLE_SIZE), 8)
-	var room := frame.x * TITLE_WIDTH
-	var rows := PackedStringArray([name.strip_edges()])
-	var size := fit_rows(face, rows, cap, room)
-	var words := name.strip_edges().split(" ", false)
-	if size < cap * TITLE_TWO_LINES and words.size() >= 2:
-		# the break whose longer half is the shortest
-		var best := PackedStringArray()
-		var widest := INF
-		for i in range(1, words.size()):
-			var pair := PackedStringArray([" ".join(words.slice(0, i)), " ".join(words.slice(i))])
-			var w := maxf(face.get_string_size(pair[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x,
-				face.get_string_size(pair[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x)
-			if w < widest:
-				widest = w
-				best = pair
-		var two := fit_rows(face, best, cap, room)
-		if two > size:
-			rows = best
-			size = two
-	var lines: Array = []
-	var pitch := size * TITLE_PITCH
-	for i in rows.size():
-		lines.append({"text": rows[i], "italic": false, "size": size, "y": pitch * i})
-	var top := -size * TITLE_CAP
-	var bottom := pitch * (rows.size() - 1) + size * 0.05
-	var u := under.strip_edges()
-	if not u.is_empty() and italic != null:
-		var us := fit_rows(italic, PackedStringArray([u]), maxi(int(size * TITLE_BYLINE), 8), frame.x * 0.8)
-		var uy := pitch * (rows.size() - 1) + size * 0.32 + us * 0.8
-		lines.append({"text": u, "italic": true, "size": us, "y": uy})
-		bottom = uy + us * 0.25
-	var shift := frame.y * TITLE_MIDDLE - (top + bottom) * 0.5
-	for l in lines:
-		(l as Dictionary)["y"] = float((l as Dictionary)["y"]) + shift
-	return {"lines": lines, "box": Rect2(0.0, top + shift, frame.x, bottom - top)}
-
-
-## The largest size up to [param cap] at which every one of [param rows] fits [param room] pixels
-## across in [param font].
-static func fit_rows(font: Font, rows: PackedStringArray, cap: int, room: float) -> int:
-	var w := 0.0
-	for r in rows:
-		w = maxf(w, font.get_string_size(r, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x)
-	var s := mini(cap, int(100.0 * room / maxf(w, 1.0)))
-	# a face's widths are not quite proportional to its size: step down to where it truly fits
-	while s > 8:
-		var widest := 0.0
-		for r in rows:
-			widest = maxf(widest, font.get_string_size(r, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x)
-		if widest <= room:
-			break
-		s -= 1
-	return maxi(s, 8)
+	return Colors.color(String(title.get("color", "")) if title.get("color") is String else "", Colors.color(TitleCard.INK))
 
 
 ## [param ink] as it is when it reads on [param stock] (contrast at least [param least]);
 ## otherwise moved toward white or black, whichever stands further from the stock, until it does.
 static func legible_ink(ink: Color, stock: Color, least := INK_CONTRAST) -> Color:
-	if contrast(ink, stock) >= least:
+	if Colors.contrast(ink, stock) >= least:
 		return ink
-	var to := Color.WHITE if contrast(Color.WHITE, stock) > contrast(Color.BLACK, stock) else Color.BLACK
+	var to := Color.WHITE if Colors.contrast(Color.WHITE, stock) > Colors.contrast(Color.BLACK, stock) else Color.BLACK
 	for i in range(1, 11):
 		var c := ink.lerp(to, float(i) / 10.0)
-		if contrast(c, stock) >= least:
+		if Colors.contrast(c, stock) >= least:
 			return c
 	return to
 
@@ -1016,7 +866,7 @@ static func legible_ink(ink: Color, stock: Color, least := INK_CONTRAST) -> Colo
 ## opaque (teal under cream, 0.93), a band of stock across the painting; taken apart one at a time, the veil goes to black before the ink
 ## moves. A light ink stays light and a dark one dark: made legible on the stock first, white on a mid green turns dark, on a pale veil.
 static func veil_of(ink: Color, stock: Color, least: float, heaviest: float) -> Dictionary:
-	var lighter := _luminance(ink) > _luminance(stock)
+	var lighter := Colors.luminance(ink) > Colors.luminance(stock)
 	var ends := [Color.WHITE if lighter else Color.BLACK, Color.BLACK if lighter else Color.WHITE]
 	var got := _veil_at(ink, stock, ends, 0.0, least)
 	if float(got["alpha"]) <= heaviest:
@@ -1075,48 +925,10 @@ static func veil_alpha(ink: Color, stock: Color, least: float) -> float:
 ## white bound every color it can come out as (the canvas mixes each channel as `paint + (stock - paint) * alpha`, and lightness rises
 ## with every channel); an ink whose lightness falls between them matches some painting, and reads not at all.
 static func veil_contrast(ink: Color, stock: Color, alpha: float) -> float:
-	var dark := _luminance(Color.BLACK.lerp(stock, alpha))
-	var light := _luminance(Color.WHITE.lerp(stock, alpha))
-	var l := _luminance(ink)
+	var dark := Colors.luminance(Color.BLACK.lerp(stock, alpha))
+	var light := Colors.luminance(Color.WHITE.lerp(stock, alpha))
+	var l := Colors.luminance(ink)
 	if l >= dark and l <= light:
 		return 1.0
 	var near := dark if l < dark else light
 	return (maxf(l, near) + 0.05) / (minf(l, near) + 0.05)
-
-
-static var _fonts := {}
-## ...guarded: the set dresser's table is built on a worker thread while the show may build its own
-static var _fonts_lock := Mutex.new()
-
-## The [Font] for a face key (or a font path), loaded once. A variable face is set at the
-## weight the registry names.
-static func font(key: String) -> Font:
-	_fonts_lock.lock()
-	var known: Font = _fonts.get(key)
-	_fonts_lock.unlock()
-	if known != null:
-		return known
-	var entry: Dictionary = FACES.get(key, {})
-	var path := String(entry.get("file", key))
-	var f: Font = null
-	# Imported fonts live in the PCK as resources. load_dynamic_font() reads the raw
-	# .ttf from FileAccess, which is absent from a normal Godot export.
-	if ResourceLoader.exists(path):
-		var imported := ResourceLoader.load(path)
-		if imported is Font:
-			f = imported
-	if f == null and FileAccess.file_exists(path):
-		var ff := FontFile.new()
-		if ff.load_dynamic_font(path) == OK:
-			f = ff
-	if f != null and entry.has("weight"):
-		var fv := FontVariation.new()
-		fv.base_font = f
-		fv.variation_opentype = {"wght": int(entry["weight"])}
-		f = fv
-	if f == null:
-		f = ThemeDB.fallback_font
-	_fonts_lock.lock()
-	_fonts[key] = f
-	_fonts_lock.unlock()
-	return f

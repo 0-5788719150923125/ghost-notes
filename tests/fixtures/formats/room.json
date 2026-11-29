@@ -1,0 +1,13 @@
+{"parts": [
+	{"part": "world", "settings": {"eye": [0.0, 1.2, 0.2], "look": [0.0, 0.8, -0.6], "fov": 40.0, "ambient": [0.1, 0.1, 0.12]}},
+	{"part": "set", "settings": {"seed": 7,
+		"things": [
+			{"key": "keyboard", "salt": "probe keyboard", "at": [-0.12, 0.75, -0.6]},
+			{"key": "mug", "salt": "probe mug", "at": [0.2, 0.75, -0.6]}
+		],
+		"lights": [
+			{"kind": "spot", "name": "Key", "color": [1.0, 0.9, 0.8], "energy": 2.0, "range": 4.0, "angle": 40.0, "attenuation": 1.4,
+				"shadow_blur": 2.0, "at": [-0.6, 1.8, 0.2], "aim": [0.0, 0.75, -0.6]}
+		]}},
+	{"part": "environment", "settings": {"near": [-0.5, 0.75, -0.9, 1.0, 0.5, 0.6], "around": false, "air_salt": "probe air"}}
+]}

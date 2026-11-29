@@ -1,0 +1,182 @@
+extends Node
+class_name FormatPart
+
+## FormatPart - one piece a format is made of (next/formats_as_data.md): a format is a definition naming its parts, each with its
+## settings, and [method Format.make] builds the one [Format] class and mounts them under it - never a subclass per format. The
+## format hands each part the show (mount, the session, the words, every frame, the end) and asks them the Director's questions; a
+## part answers only what it is for and leaves the rest as the defaults here.
+##
+## A part is told its settings as rows (its own `const FIELDS`: a `label`, a `blurb`, a `default` and its own fields, as layers and
+## forces are told theirs; a part with none is told nothing): a definition naming a field no row has is an error, never a silent
+## default ([method Format.assemble]). It reads them from [member settings], filled from the rows' defaults where the definition
+## is silent. A part never names another part's class: what parts share goes through the format ([member format]).
+##
+## Gate: tests/formats/format_parts_check.gd.
+
+## The format this part is mounted under.
+## EVERY PART IS A ROW HERE, by the key a definition names it by (`{"part": KEY, "settings": {...}}`) - never a script's path in a
+## definition, so a part moves or is renamed without touching one, and what a definition can be made of is listed in one place
+## (docs/parts.md: each part's settings as its `FIELDS` rows say them). `script` is the part's, by path. docs.py holds both ways:
+## every script extending FormatPart has a row, and every row's script is a FormatPart.
+const PARTS := {
+	"episode": {"label": "Episode", "script": "res://src/table_show/episode_part.gd",
+		"blurb": "What a table show's episode brings beside the note's: its own table's air and sound, round the format's world."},
+	"opening": {"label": "Opening", "script": "res://src/world/opening_part.gd",
+		"blurb": "How it opens and closes: the show's name over the world out of focus, the focus pulled in, up from black and down to it."},
+	"screen": {"label": "Flip screen", "script": "res://src/world/screen_part.gd",
+		"blurb": "A recording camera's flip screen: what a thing's lens sees, mirrored, with REC, the timecode and the meters."},
+	"head": {"label": "Head", "script": "res://src/world/head_part.gd",
+		"blurb": "The world's eye as a person's head, performed over the words from the show's phrases and the ones its script calls."},
+	"hands": {"label": "Hands", "script": "res://src/world/hands_part.gd",
+		"blurb": "What hands nobody sees work in the world: its things by the kind of surface each is, and which things each verb takes."},
+	"world": {"label": "World", "script": "res://src/world/world_part.gd",
+		"blurb": "The 3D world it is seen in: the node it is built under, its background and ambient light, its exposure and the eye that sees it."},
+	"environment": {"label": "Environment", "script": "res://src/world/environment_part.gd",
+		"blurb": "What is round the world: the Environment card's light, shafts, fog, what drifts and what is heard, dressed by one rig."},
+	"set": {"label": "Set", "script": "res://src/world/set_part.gd", "card": "res://src/rows/world_rows.gd",
+		"blurb": "The things standing in the world, by role: each placed at a point or another's anchor, the note's makes and places kept."},
+}
+
+## Parts a gate adds for itself, by key ([method use_for_test]): its fixtures, never the app's.
+static var _for_test := {}
+
+
+## The script of the part keyed [param key] ("" where no part is).
+static func script_of(key: String) -> String:
+	if _for_test.has(key):
+		return String(_for_test[key])
+	return String(Registry.field(PARTS, key, "script", "")) if PARTS.has(key) else ""
+
+
+## A gate's own part, keyed [param key], the script at [param path] (a fixture): known as a row is until the gate ends.
+static func use_for_test(key: String, path: String) -> void:
+	_for_test[key] = path
+
+
+var format: Format = null
+
+
+## Once every part of the format has advanced this frame: what is worked out from where the others put things (the eye, the set).
+func after_advance(_delta: float) -> void:
+	pass
+
+
+## The words heard so far ([method Format._hand_words]: as they grow; [param again] where the show was sought back).
+func take_words(_words: Array, _again: bool) -> void:
+	pass
+## This part's settings: the definition's, over its rows' defaults.
+var settings := {}
+
+
+## The part's setting [param key] ([member settings], its row's default where the definition said nothing).
+func setting(key: String) -> Variant:
+	return settings.get(key)
+
+
+## Setting [param key] as a box, written `[x, y, z, width, height, depth]`.
+func box(key: String) -> AABB:
+	return as_box(setting(key))
+
+
+## Setting [param key] as boxes, each written as [method box] has it.
+func boxes(key: String) -> Array:
+	var out: Array = []
+	for b in (setting(key) as Array if setting(key) is Array else []):
+		out.append(as_box(b))
+	return out
+
+
+## Setting [param key] as a pair, written `[a, b]`.
+func vec2(key: String) -> Vector2:
+	var v: Variant = setting(key)
+	return Vector2(float(v[0]), float(v[1])) if v is Array and (v as Array).size() >= 2 else Vector2.ZERO
+
+
+## Setting [param key] as a point, written `[x, y, z]`.
+func vec3(key: String) -> Vector3:
+	var v: Variant = setting(key)
+	return Vector3(float(v[0]), float(v[1]), float(v[2])) if v is Array and (v as Array).size() >= 3 else Vector3.ZERO
+
+
+## [param v], written `[x, y, z, width, height, depth]`, as a box (an empty one for anything else).
+static func as_box(v: Variant) -> AABB:
+	if v is Array and (v as Array).size() >= 6:
+		return AABB(Vector3(float(v[0]), float(v[1]), float(v[2])), Vector3(float(v[3]), float(v[4]), float(v[5])))
+	return AABB()
+
+
+## Mounted on the stage, the format already under it: seed-independent work only (see [method Format.mount]).
+func mount(_st: SubViewport) -> void:
+	pass
+
+
+## A session is starting: roll everything sampled ([method Format.begin_session]).
+func begin_session() -> void:
+	pass
+
+
+## The session's words and their clock: true when this part shows the words itself ([method Format.bind_captions]).
+func bind_captions(_subs) -> bool:
+	return false
+
+
+## Every frame, after the Director has advanced ([method Format.advance]).
+func advance(_features, _delta: float, _bookend: float) -> void:
+	pass
+
+
+## The stage changed size ([method Format.on_stage_resized]).
+func on_stage_resized(_size: Vector2) -> void:
+	pass
+
+
+## The session is over: let go of what it held ([method Format.release]).
+func release() -> void:
+	pass
+
+
+## The node an arriving scene is added to, null to leave it to the next part (or the stage) ([method Format.host_for]).
+func host_for(_incoming: GhostScene) -> Node:
+	return null
+
+
+## Veto on the transition style ([method Format.style_for]): unchanged to accept.
+func style_for(style: int) -> int:
+	return style
+
+
+## True when the outgoing scene must be held ([method Format.hold_outgoing]).
+func hold_outgoing() -> bool:
+	return false
+
+
+## True when this part applies the whole-show fade itself ([method Format.owns_bookend]).
+func owns_bookend() -> bool:
+	return false
+
+
+## True when this part makes and owns the scenes ([method Format.owns_cast]); it then answers [method take_over].
+func owns_cast() -> bool:
+	return false
+
+
+## The scene the show is now on, for a part that owns its cast ([method Format.take_over]).
+func take_over(_outgoing: GhostScene) -> GhostScene:
+	return null
+
+
+## Setting [param name] as a color (`[r, g, b]` or `[r, g, b, a]`), white where it is none.
+func color(name: String) -> Color:
+	return as_color(setting(name))
+
+
+## [param v] (`[x, y, z]`) as a vector, zero where it is not one.
+static func as_vec3(v: Variant) -> Vector3:
+	return Vector3(float(v[0]), float(v[1]), float(v[2])) if v is Array and (v as Array).size() >= 3 else Vector3.ZERO
+
+
+## [param v] (`[r, g, b]` or `[r, g, b, a]`) as a color, white where it is not one.
+static func as_color(v: Variant) -> Color:
+	if not (v is Array) or (v as Array).size() < 3:
+		return Color.WHITE
+	return Color(float(v[0]), float(v[1]), float(v[2]), float(v[3]) if (v as Array).size() > 3 else 1.0)

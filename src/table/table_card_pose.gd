@@ -270,7 +270,7 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 					out["xf"] = _take_xf(k, u, _present_xf(k, t, at, until), TableFormat.RISE_END)
 					out["up"] = true
 					if u >= PAGE_IN.x:
-						out["page"] = TableFormat._ease(clampf((u - PAGE_IN.x) / (PAGE_IN.y - PAGE_IN.x), 0.0, 1.0))
+						out["page"] = smoothstep(0.0, 1.0, clampf((u - PAGE_IN.x) / (PAGE_IN.y - PAGE_IN.x), 0.0, 1.0))
 				"jumper":
 					var at := t0 + (float(e["off"]) + TableFormat.JUMP_RISE) * s
 					var pres := _present_xf(k, t, at, until)
@@ -284,7 +284,7 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 						out["xf"] = _jump_xf(k, u, pres)
 					out["up"] = true
 					if u >= JUMP_PAGE.x:
-						out["page"] = TableFormat._ease(clampf((u - JUMP_PAGE.x) / (JUMP_PAGE.y - JUMP_PAGE.x), 0.0, 1.0))
+						out["page"] = smoothstep(0.0, 1.0, clampf((u - JUMP_PAGE.x) / (JUMP_PAGE.y - JUMP_PAGE.x), 0.0, 1.0))
 				"deal":
 					out["xf"] = _take_xf(k, u, lying, TableFormat.DEAL_END)
 				"fan":
@@ -304,9 +304,9 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 			if u < 0.0:
 				out["xf"] = lying
 			elif u < slid:
-				out["xf"] = lying.interpolate_with(clear, TableFormat._ease(u / slid))
+				out["xf"] = lying.interpolate_with(clear, smoothstep(0.0, 1.0, u / slid))
 			elif u < TableFormat.SHOW_RISE:
-				var f := TableFormat._ease((u - slid) / (TableFormat.SHOW_RISE - slid))
+				var f := smoothstep(0.0, 1.0, (u - slid) / (TableFormat.SHOW_RISE - slid))
 				var xf := clear.interpolate_with(pres, f)
 				xf.origin.y += sin(PI * f) * 0.025
 				out["xf"] = xf
@@ -314,14 +314,14 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 				out["xf"] = pres
 			out["up"] = u >= 0.0
 			if u >= SHOW_PAGE.x:
-				out["page"] = TableFormat._ease(clampf((u - SHOW_PAGE.x) / (SHOW_PAGE.y - SHOW_PAGE.x), 0.0, 1.0))
+				out["page"] = smoothstep(0.0, 1.0, clampf((u - SHOW_PAGE.x) / (SHOW_PAGE.y - SHOW_PAGE.x), 0.0, 1.0))
 		"lay":
 			# the card held up goes down into its place
 			var from := _present_xf(k, t0, up_at, t0)
 			var lay_u := (t - t0) / s
 			if lay_u < TableFormat.LAY_END:
 				var way := clampf((lay_u - LAY_MOVE.x) / (LAY_MOVE.y - LAY_MOVE.x), 0.0, 1.0)
-				var f := TableFormat._ease(way)
+				var f := smoothstep(0.0, 1.0, way)
 				var xf := from.interpolate_with(lying, f)
 				xf.origin.y += _lay_lift(from, lying, f)
 				if format._box_part.filed_on_edge() and format._box_part.put_back(k):
@@ -330,7 +330,7 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 					xf.origin.y += (1.0 - clampf((lay_u - LAY_MOVE.y) / (TableFormat.LAY_END - LAY_MOVE.y), 0.0, 1.0)) * 0.002
 				out["xf"] = xf
 				if lay_u < LAY_PAGE_OUT:
-					out["page"] = 1.0 - TableFormat._ease(lay_u / LAY_PAGE_OUT)
+					out["page"] = 1.0 - smoothstep(0.0, 1.0, lay_u / LAY_PAGE_OUT)
 			else:
 				out["xf"] = lying
 		"turn":
@@ -339,7 +339,7 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 				not over if how == "flip" else over)
 			to.origin.y += _rest_lift(k, t)
 			var span := TableFormat.FLIP_END_LAY if how == "flip" else TableFormat.TURN_END
-			var f := TableFormat._ease(clampf(u / span, 0.0, 1.0))
+			var f := smoothstep(0.0, 1.0, clampf(u / span, 0.0, 1.0))
 			var xf := lying.interpolate_with(to, f)
 			xf.origin.y += sin(PI * f) * (0.03 if how == "flip" else 0.003)
 			out["xf"] = xf if u > 0.0 else lying
@@ -514,11 +514,11 @@ func _put_back_xf(from: Transform3D, to: Transform3D, way: float) -> Transform3D
 		v = size.y if bool(format._box_part.stood.get("upright", true)) else size.x
 	var over := Transform3D(to.basis, Vector3(to.origin.x, _over_box() + v * 0.5 + PULL_CLEAR, to.origin.z))
 	if way < PUT_OVER:
-		var g := TableFormat._ease(way / PUT_OVER)
+		var g := smoothstep(0.0, 1.0, way / PUT_OVER)
 		var xf := from.interpolate_with(over, g)
 		xf.origin.y += _lay_lift(from, over, g)
 		return xf
-	return over.interpolate_with(to, TableFormat._ease((way - PUT_OVER) / (1.0 - PUT_OVER)))
+	return over.interpolate_with(to, smoothstep(0.0, 1.0, (way - PUT_OVER) / (1.0 - PUT_OVER)))
 
 
 ## Where card [param k] waits before it is taken: on top of the deck, or standing in the box's file (on
@@ -550,9 +550,9 @@ func _pull_xf(k: int, r: float, to: Transform3D) -> Transform3D:
 		v = 0.0
 	var raised := Transform3D(at.basis, Vector3(at.origin.x, _over_box() + v * 0.5 + PULL_CLEAR, at.origin.z))
 	if r < FLIP_END:
-		return at.interpolate_with(raised, TableFormat._ease((r - TableFormat.SQUARE) / (FLIP_END - TableFormat.SQUARE)))
+		return at.interpolate_with(raised, smoothstep(0.0, 1.0, (r - TableFormat.SQUARE) / (FLIP_END - TableFormat.SQUARE)))
 	if r < TableFormat.RISE_END:
-		var xf := raised.interpolate_with(to, TableFormat._ease((r - FLIP_END) / (TableFormat.RISE_END - FLIP_END)))
+		var xf := raised.interpolate_with(to, smoothstep(0.0, 1.0, (r - FLIP_END) / (TableFormat.RISE_END - FLIP_END)))
 		# Put down lying (dealt, or swept out): turning over on its way, its lower edge keeps to the line it travels, as
 		# a card swept off a deck does ([method _sweep_xf]) - turning at its middle's height, it would cut into the card
 		# of its waterfall it came to lie on - and while it is still over the box it keeps over the card coming up out
@@ -561,7 +561,7 @@ func _pull_xf(k: int, r: float, to: Transform3D) -> Transform3D:
 			var b := xf.basis
 			var size := CardTable.card_size(format._plan.look)
 			xf.origin.y += maxf((size.x * absf(b.x.y) + size.y * absf(b.z.y)) * 0.5,
-				_box_lift(raised, to, TableFormat._ease((r - FLIP_END) / (TableFormat.RISE_END - FLIP_END))))
+				_box_lift(raised, to, smoothstep(0.0, 1.0, (r - FLIP_END) / (TableFormat.RISE_END - FLIP_END))))
 		return xf
 	return to
 
@@ -580,7 +580,7 @@ func _sweep_xf(k: int, v: float, to: Transform3D) -> Transform3D:
 	var from := format._deck_top_xf(k)
 	if v >= TableFormat.FAN_MOVE:
 		return to
-	var f := TableFormat._ease(clampf(v / TableFormat.FAN_MOVE, 0.0, 1.0))
+	var f := smoothstep(0.0, 1.0, clampf(v / TableFormat.FAN_MOVE, 0.0, 1.0))
 	# Off the deck flat, then turning over (SWEEP_FLAT of the way): turning from the first, it would cross the card
 	# leaving a beat behind it
 	var xf := Transform3D(from.basis.orthonormalized().slerp(to.basis.orthonormalized(), smoothstep(SWEEP_FLAT, 1.0, f)),
@@ -626,7 +626,7 @@ func _held_turn(k: int, t: float) -> float:
 	var r := righting(k)
 	if r.is_empty():
 		return 0.0
-	var f := TableFormat._ease(clampf((t - float(r["at"])) / float(r["turn"]), 0.0, 1.0))
+	var f := smoothstep(0.0, 1.0, clampf((t - float(r["at"])) / float(r["turn"]), 0.0, 1.0))
 	return PI + float(r["way"]) * PI * f
 
 
@@ -782,14 +782,14 @@ static func _look_angle(look: Dictionary, v: float) -> float:
 	var turn := float(look["turn"])
 	var hold := float(look["hold"])
 	if v < turn:
-		return way * PI * TableFormat._ease(v / turn)
+		return way * PI * smoothstep(0.0, 1.0, v / turn)
 	if v < turn + hold:
 		return way * PI
 	var twirl := float(look["twirl"])
 	if twirl > 0.0:
 		# quick out of the hold, long to wind down (still at both ends)
-		return way * (PI + 5.0 * PI * TableFormat._ease(pow(clampf((v - turn - hold) / twirl, 0.0, 1.0), 0.7)))
-	return way * PI * (1.0 - TableFormat._ease((v - turn - hold) / float(look["back"])))
+		return way * (PI + 5.0 * PI * smoothstep(0.0, 1.0, pow(clampf((v - turn - hold) / twirl, 0.0, 1.0), 0.7)))
+	return way * PI * (1.0 - smoothstep(0.0, 1.0, (v - turn - hold) / float(look["back"])))
 
 
 ## A drawn card at [param u] seconds into its draw.
@@ -798,7 +798,7 @@ func _draw_xf(k: int, u: float, pres: Transform3D) -> Transform3D:
 	if u < TableFormat.SQUARE:
 		return top
 	if u < SLIDE_END:
-		var e := TableFormat._ease((u - TableFormat.SQUARE) / (SLIDE_END - TableFormat.SQUARE))
+		var e := smoothstep(0.0, 1.0, (u - TableFormat.SQUARE) / (SLIDE_END - TableFormat.SQUARE))
 		var xf := top
 		xf.origin += Vector3(0, 0.004 * e, 0.05 * e)
 		return xf
@@ -806,12 +806,12 @@ func _draw_xf(k: int, u: float, pres: Transform3D) -> Transform3D:
 	slid.origin += Vector3(0, 0.004, 0.05)
 	var lifted := slid.origin + Vector3(0, 0.085, 0.035)
 	if u < FLIP_END:
-		var e := TableFormat._ease((u - SLIDE_END) / (FLIP_END - SLIDE_END))
+		var e := smoothstep(0.0, 1.0, (u - SLIDE_END) / (FLIP_END - SLIDE_END))
 		var b := slid.basis * Basis(Vector3(0, 0, 1), PI * e)
 		return Transform3D(b, slid.origin.lerp(lifted, e))
 	var flipped := Transform3D(slid.basis * Basis(Vector3(0, 0, 1), PI), lifted)
 	if u < TableFormat.RISE_END:
-		return flipped.interpolate_with(pres, TableFormat._ease((u - FLIP_END) / (TableFormat.RISE_END - FLIP_END)))
+		return flipped.interpolate_with(pres, smoothstep(0.0, 1.0, (u - FLIP_END) / (TableFormat.RISE_END - FLIP_END)))
 	return pres
 
 
@@ -819,7 +819,7 @@ func _draw_xf(k: int, u: float, pres: Transform3D) -> Transform3D:
 ## first moments from [param was], wherever the shuffle left that slot.
 func jump_riffle(i: int, v: float, was: Transform3D) -> Transform3D:
 	var xf := format._shuffles.riffle(i, v, TableFormat.JUMP_RIFFLE, hash([format._plan.seed_value, "jumper-riffle"]))
-	return was.interpolate_with(xf, TableFormat._ease(v / 0.35)) if v < 0.35 else xf
+	return was.interpolate_with(xf, smoothstep(0.0, 1.0, v / 0.35)) if v < 0.35 else xf
 
 
 ## Where a jumper rides before it springs: one card above the top of the half that lets go last
@@ -830,7 +830,7 @@ func _jump_ride(k: int, v: float) -> Transform3D:
 	var top := format._shuffles.riffle(format._shuffles.riffle_top(seed), v, TableFormat.JUMP_RIFFLE, seed)
 	top.origin += top.basis.y.normalized() * TableFormat.DECK_T
 	top.basis = top.basis * Basis(Vector3.UP, PI if format._upside(k) else 0.0)
-	return format._deck_top_xf(k).interpolate_with(top, TableFormat._ease(v / 0.35)) if v < 0.35 else top
+	return format._deck_top_xf(k).interpolate_with(top, smoothstep(0.0, 1.0, v / 0.35)) if v < 0.35 else top
 
 
 ## The jumper out of a wash at [param u] seconds into its action ([param t] show time): thrown as
@@ -843,7 +843,7 @@ func _wash_jump_xf(u: float, t: float, rest_at: float, pres: Transform3D, wj: Di
 		return _as_drawn(format._shuffles.wash(c, t - base, wj["m"]))
 	var lying := _as_drawn(format._shuffles.wash(c, rest_at - base, wj["m"]))
 	if u < TableFormat.JUMP_RISE:
-		var e := TableFormat._ease((u - JUMP_REST) / (TableFormat.JUMP_RISE - JUMP_REST))
+		var e := smoothstep(0.0, 1.0, (u - JUMP_REST) / (TableFormat.JUMP_RISE - JUMP_REST))
 		var xf := lying.interpolate_with(pres, e)
 		xf.origin.y += sin(PI * e) * 0.03
 		return xf
@@ -879,7 +879,7 @@ func _jump_xf(k: int, u: float, pres: Transform3D) -> Transform3D:
 	if u < JUMP_REST:
 		return settle
 	if u < TableFormat.JUMP_RISE:
-		var e := TableFormat._ease((u - JUMP_REST) / (TableFormat.JUMP_RISE - JUMP_REST))
+		var e := smoothstep(0.0, 1.0, (u - JUMP_REST) / (TableFormat.JUMP_RISE - JUMP_REST))
 		var xf := settle.interpolate_with(pres, e)
 		xf.origin.y += sin(PI * e) * 0.03
 		return xf

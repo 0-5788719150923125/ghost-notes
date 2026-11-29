@@ -26,16 +26,13 @@ func spoken(text: String, _title: String) -> Dictionary:
 
 
 ## [param text] as the Format the episode up now is shown in has its voice read it: the row's script's `voiced` where it has
-## one, named by the row's path ([constant Format.REGISTRY] `script`), else the text as it is.
+## one, named by the row's path ([member Format.REGISTRY] `script`), else the text as it is.
 func _voiced(text: String) -> String:
 	var ep: TableEpisode = episode.call() if episode.is_valid() else null
 	if ep == null:
 		return text
-	var path := String(Registry.field(Format.REGISTRY, ep.format(), "script", ""))
-	var script: GDScript = load(path) as GDScript if not path.is_empty() else null
-	if script == null or not script.has_method("voiced"):
-		return text
-	return String(script.call("voiced", text, ep.document()))
+	var said: Variant = Format.answer(ep.format(), "voiced", [text, ep.document()])
+	return String(said) if said is String else text
 
 
 func cast_text(_written: String) -> String:

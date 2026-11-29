@@ -4,7 +4,8 @@ class_name Format
 ## Format - what the show is carried on: the presentation axis.
 ##
 ## The [Director] paints one scene full-bleed and cuts to the next; a format makes that choice
-## addressable. [FullFormat] is that behavior and the default; [ComicFormat] renders the same scenes
+## addressable. The plain [Format] is that behavior and the default (Full frame and Auto: definitions made of nothing more);
+## [ComicFormat] renders the same scenes
 ## into the panels of an open comic book and flies a real perspective camera over it.
 ##
 ## A format is not a mode: a mode decides what drives the show (a song, a storyboard, a written
@@ -23,16 +24,18 @@ class_name Format
 ## A format is a Node2D mounted inside the stage SubViewport, so the stage governor stops the format
 ## and every panel viewport under it together.
 
-## The registry: one row a format (a `label`, a `blurb`, and the fields of its own kind -
-## next/structure.md). Adding a presentation is a row here, never new control flow in the Director.
-## Keys are what `--format NAME`, `[director] format` in `user://ghost.cfg` and a note's
-## `format: format:` take; the order is the Format picker's.
+## The formats are DATA: one definition a format, `data/formats/KEY.json` ([member REGISTRY]; next/formats_as_data.md) - a `label`,
+## a `blurb` and the fields below. Adding a presentation is a definition there, never new control flow in the Director. Keys are what
+## `--format NAME`, `[director] format` in `user://ghost.cfg` and a note's `format: use:` take; `order` is the Format picker's.
 ##
 ## Every row without a `mode` is a format of the Format card ([FormatCard]): its shared rows are
 ## shown by `uses` and its own by `card`.
 ##
 ##   label   its name in the Format picker
-##   script  the format's script, by path (a format a feature brings lives with that feature)
+##   order   where it stands in the Format picker
+##   parts   what it is made of: each `{part, settings}`, `part` a key of [constant FormatPart.PARTS] ([method assemble]) - one
+##           [Format] class for every format so made, never a subclass. A definition names everything by key, never a path.
+##   script  for a format not yet made of parts: its script - kept by key in [constant SCRIPTED], never in its definition
 ##   uses    which optional settings it uses, as the Format card's group names ([constant FEATURES]); a setting a format
 ##           has no use for is hidden (declared here, not branched on in the panel). `scenes`: it cuts
 ##           the Director's scenes, so Scene hold and Flourishes mean something. `camera` (its shots steered by
@@ -48,10 +51,11 @@ class_name Format
 ##           reading (its words, timed by the voice) are not offered for a note with only a song. An
 ##           `episode` (a table show's, which Table makes): offered to a note with one, and such a note
 ##           is offered nothing else ([method offered]).
-##   card    optional: the format's own rows, by path - a script answering `for_note(ctx)`,
+##   card    optional: the format's own rows ([constant SCRIPTED], by key) - a script answering `for_note(ctx)`,
 ##           `capture()` and `apply(block)`, built into the Format card under the shared rows. What it
 ##           keeps is part of the Format card's one block; what it hands the reading (its `walk`,
 ##           `publish`) is why a change to or from such a format opens the note again.
+##   about   optional: what the format's own rows say first on the Format card (what an episode in it is).
 ##   capabilities  optional: what the format asks of the platform ([Capabilities]); a format
 ##           impossible here is grayed in the picker, saying why.
 ##   intro_tip, outro_tip  optional: what the Intro & outro card's holds say under this format.
@@ -70,67 +74,50 @@ class_name Format
 ##           and no table is set for it (the format sets out its own things), and each passage's reader is told its planned work to
 ##           write ([method TableEpisode.own_work]).
 ##   bare    optional: it takes no settings - the Format card shows nothing under the picker and picking
-##           it resets the Director's dials to their defaults (see [AutoFormat]).
+##           it resets the Director's dials to their defaults (Auto's definition).
 ##   blurb   one line, for the picker's tooltip and docs/media.md - one string literal, not a `+`
 ##           continuation, so docs.py reads it whole
-const REGISTRY := {
-	"auto": {"label": "Auto", "script": "res://src/formats/auto.gd",
-		"uses": [], "frames": ["landscape", "standard"], "bare": true,
-		"blurb": "The original show with nothing to set: scenes chosen by the song's own fingerprint and cut on its beat, at the default pacing - the same song is the same show in every note."},
-	"full": {"label": "Full frame", "script": "res://src/formats/full.gd",
-		"uses": ["scenes"], "frames": ["landscape", "standard", "portrait"],
-		"blurb": "One scene at a time, filling the frame. The original show."},
-	"comic": {"label": "Comic book", "script": "res://src/formats/comic.gd",
-		"uses": ["scenes", "camera", "films"], "frames": ["landscape", "standard"],
-		"blurb": "The same scenes drawn into the panels of an open comic book - two facing pages, flown over by a real perspective camera. Each cut fills the next panel; a full spread turns the leaf on its spine."},
-	"book": {"label": "Novel", "script": "res://src/formats/book.gd",
-		"uses": ["camera", "illustrations"], "frames": ["landscape", "standard"], "needs": ["reading"],
-		"follow": {"settle": 1.6},
-		"blurb": "The chapter itself, typeset into the pages of an open novel on a desk, with each word lit as it is spoken and the leaf turning as the reading reaches the next spread. Pictures come from the chapter's image markers."},
-	"popup": {"label": "Pop-up book", "script": "res://src/desk/popup.gd",
-		"uses": ["camera", "illustrations"], "frames": ["landscape", "standard"], "needs": ["reading"],
-		"card": "res://src/desk/popup_rows.gd", "follow": {"settle": 1.8},
-		"blurb": "The chapter as a pop-up book open on the Letter's desk, one scene a spread: its cut-outs (`<!-- popup: ... -->`) stand up off the gutter, creased and turned as the note's design says, in front of its scenery (`<!-- image: ... -->`); they fold flat as the stiff page turns, the voice resting while it does, and the words are set below, each lit as it is spoken. It opens from its painted cover and shuts it again at the end."},
-	"notebook": {"label": "Notebook", "script": "res://src/formats/notebook.gd",
-		"uses": ["camera", "illustrations", "handwriting", "ink"], "frames": ["landscape", "standard"], "needs": ["reading"],
-		"follow": {"settle": 1.6},
-		"blurb": "The chapter handwritten into a ruled research notebook - margin times, underlined emphasis, photos paper-clipped over the writing at an angle, and sketches (`<!-- sketch: ... -->`) drawn onto the page in the same ink. For a chapter drafted as a journal or a lab report."},
-	"tablet": {"label": "Tablet", "script": "res://src/formats/tablet.gd",
-		"uses": ["camera", "illustrations"], "frames": ["landscape", "standard"], "needs": ["reading"],
-		"follow": {"settle": 2.1},
-		"blurb": "Somebody browsing on a tablet lying on a desk: the chapter is web pages (`<!-- url: -->`), read aloud as they are scrolled, with searches, new tabs, a turn to landscape and links followed between them - every tap and keystroke timed into the rests the voice leaves for it."},
-	"letter": {"label": "Letter", "script": "res://src/desk/letter.gd",
-		"uses": ["opening", "illustrations", "handwriting"], "frames": ["landscape", "standard"], "needs": ["reading"],
-		"card": "res://src/letter/letter_rows.gd", "follow": {"settle": 2.1},
-		"capabilities": ["subprocess", "agent:writer", "tex", "python:math"],
-		"intro_tip": "Seconds the desk holds before the letter is begun, its title over it.",
-		"outro_tip": "Seconds held after the pen's last stroke, the page on the desk, fading picture and sound out together.",
-		"blurb": "Somebody writing a letter at a desk, reading it aloud as the pen puts it down in a cursive hand: a thought said and not written, a line crossed out, a sketch drawn as it is described, the pen tapped while the writer thinks or pointed at whoever watches, and a picture over the whole screen for a passage read over it."},
-	"dispatch": {"label": "Dispatch desk", "script": "res://src/dispatch/dispatch.gd",
-		"uses": ["opening", "illustrations"], "frames": ["landscape", "standard"], "needs": ["reading"],
-		"card": "res://src/dispatch/dispatch_rows.gd", "follow": {"ease_in": 1.1, "settle": 1.7},
-		"intro_tip": "Seconds the desk holds, its title over it; then the desk at rest, a few seconds more, before the first word.",
-		"outro_tip": "Seconds held after the last word, the desk in the dark, fading picture and sound out together.",
-		"blurb": "One desk late at night in a hollow under the ground, seen from the chair: an old terminal that types what is said, a dozen labeled flip phones that ring and are held to the ear (every voice but the room's heard through one), a radar, a shortwave receiver, a printer, small screens - the camera turning to whatever is active, roots growing across the desk."},
-	"table": {"label": "Table", "script": "res://src/table/table.gd",
-		"uses": ["opening"], "frames": ["landscape", "standard", "portrait"], "mode": "table", "needs": ["episode"],
-		"blurb": "A show at a table the agents built, seen from the chair: its things, its light and its room, the cards drawn and read, the work done with the table's things - every move from the episode the agents produced."},
-	"desk": {"label": "Desk", "script": "res://src/desk/episode_desk.gd",
-		"uses": ["opening"], "frames": ["landscape", "standard"], "mode": "table", "needs": ["episode"], "own_set": true,
-		"card": "res://src/desk/episode_desk_rows.gd", "follow": {"settle": 1.6},
-		"intro_tip": "Seconds the desk holds before the first line is written, the episode's title over it.",
-		"outro_tip": "Seconds held after the pen's last stroke, the page on the desk, fading picture and sound out together.",
-		"blurb": "A lesson at a desk, seen close from the chair: a legal pad under a lamp or candles, and a pen writing what the episode's work writes - formulas, drawings, words in a hand - stroke by stroke as the words are said, pointing at what is talked about, turning a page over the binding when it is full. The desk is the Letter's."},
-	"studio": {"label": "Studio", "script": "res://src/studio/studio.gd",
-		"uses": ["opening"], "frames": ["landscape", "standard"], "mode": "table", "needs": ["episode"], "own_set": true,
-		"own_work": true, "card": "res://src/studio/studio_rows.gd", "capabilities": ["subprocess", "python:music"],
-		"intro_tip": "Seconds the studio holds, its title over it, before the first word.",
-		"outro_tip": "Seconds held after the last word, fading picture and sound out together.",
-		"blurb": "A table show's episode as raw ASMR footage from a creator's chair: a camera in the middle of the frame looks back at you, its flip screen showing what it sees - nobody, only the things the hands work - with a giant fluffy microphone between; every sound a thing makes (fur rubbed, a brush swept, blocks scraped and knocked, taps) made by the motion that makes it, heard from where it happens round the microphone."},
-	"likeness": {"label": "Likeness", "script": "res://src/likeness/likeness.gd",
-		"uses": [], "frames": ["landscape"], "needs": ["reading"], "mode": "likeness",
-		"blurb": "An actor reading the note in their own room, from their own footage: their real takes, joined where two frames nearly match, the mouth drawn from their own mouths to the voice's sounds through one mesh over the frame, their gestures on the words a director placed them. The Likeness component's own format."},
+## Where the formats are kept: one definition each, `KEY.json` (next/formats_as_data.md).
+const DIR := "res://data/formats"
+
+## THE CODE A FORMAT NOT YET MADE OF PARTS STILL HAS, by its key (laid into its row as the definitions are read): its `script`, the
+## script it is built from with its parts under it, and `card`, its own rows on the Format card. Kept here so a definition holds no
+## path; a row goes as its format becomes parts alone (next/formats_as_data.md).
+const SCRIPTED := {
+	"book": {"script": "res://src/formats/book.gd"},
+	"comic": {"script": "res://src/formats/comic.gd"},
+	"desk": {"script": "res://src/desk/episode_desk.gd", "card": "res://src/desk/episode_desk_rows.gd"},
+	"dispatch": {"script": "res://src/dispatch/dispatch.gd", "card": "res://src/dispatch/dispatch_rows.gd"},
+	"letter": {"script": "res://src/desk/letter.gd", "card": "res://src/letter/letter_rows.gd"},
+	"likeness": {"script": "res://src/likeness/likeness.gd"},
+	"notebook": {"script": "res://src/formats/notebook.gd"},
+	"popup": {"script": "res://src/desk/popup.gd", "card": "res://src/desk/popup_rows.gd"},
+	"table": {"script": "res://src/table/table.gd"},
+	"tablet": {"script": "res://src/formats/tablet.gd"},
 }
+
+## The formats by key, in their `order` (the Format picker's), each the definition kept at [constant DIR] - read once, as the class
+## is first named. A file there that is no format's definition is an error, said.
+static var REGISTRY: Dictionary = _read_all()
+
+
+static func _read_all() -> Dictionary:
+	var found: Array = []
+	for f in DirAccess.get_files_at(DIR):
+		if not f.ends_with(".json"):
+			continue
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR.path_join(f)))
+		if not (d is Dictionary) or not (d as Dictionary).has("label") or not (d as Dictionary).has("blurb"):
+			push_error("Format: %s is no format's definition (a label and a blurb at least)" % f)
+			continue
+		found.append([float((d as Dictionary).get("order", 1000.0)), f.get_basename(), d])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and String(a[1]) < String(b[1])))
+	var out := {}
+	for e in found:
+		var row: Dictionary = e[2]
+		row.merge(SCRIPTED.get(String(e[1]), {}), true)
+		out[String(e[1])] = row
+	return out
 
 
 ## Does [param key]'s format take any settings? (A row's `bare`.)
@@ -189,7 +176,8 @@ static func uses(key: String, feature: String) -> bool:
 	return feature in (Registry.field(REGISTRY, key, "uses", []) as Array)
 
 
-## Whether [method uses] reported [param name] as an unknown [param what] ("format" or "feature").
+## Whether [param name] was reported as an unknown [param what]: a "format" or "feature" ([method uses]), or a "definition",
+## "part" or "setting" ([method assemble]).
 static func told(what: String, name: String) -> bool:
 	return _told.has("%s|%s" % [what, name])
 
@@ -199,7 +187,9 @@ static func _unknown(what: String, name: String) -> void:
 	if _told.has(k):
 		return
 	_told[k] = true
-	push_error("Format.uses: \"%s\" is no %s (%s)" % [name, what, ", ".join(PackedStringArray(FEATURES if what == "feature" else REGISTRY.keys()))])
+	var known := {"feature": FEATURES, "format": REGISTRY.keys()}
+	push_error("Format: \"%s\" is no %s%s" % [name, what,
+		(" (%s)" % ", ".join(PackedStringArray(known[what]))) if known.has(what) else ""])
 
 
 ## How [param key]'s camera follows what it turns to, as its own: its row's `follow` ({} for a format that flies none).
@@ -279,14 +269,108 @@ static func show_rows(rows: Dictionary, key: String) -> void:
 
 
 
-## Build the format for [param key], falling back to `full` for an unknown one.
+## Build the format for [param key], falling back to `full` for an unknown one: assembled from the parts its definition names
+## ([method assemble]), or, for one not yet made of parts, from its script.
 static func make(key: String) -> Format:
-	var path := String(Registry.field(REGISTRY, key, "script", REGISTRY["full"]["script"]))
 	if not REGISTRY.has(key):
 		push_warning("ghost: unknown format '%s' - falling back to full frame" % key)
-	var v: Format = load(path).new()
-	v.key = key if REGISTRY.has(key) else "full"
+		key = "full"
+	var row: Dictionary = REGISTRY[key]
+	var v: Format = assemble(row, load(String(row["script"])).new() if row.has("script") else Format.new())
+	v.key = key
+	v._assembled = true
 	return v
+
+
+## The definition kept at [param path] (`{parts: [{part, settings}]}`), {} where there is none or it is not one (reported).
+static func read_definition(path: String) -> Dictionary:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	if not (d is Dictionary) or not ((d as Dictionary).get("parts") is Array):
+		_unknown("definition", path)
+		return {}
+	return d
+
+
+## One [Format] made of the parts [param definition] names (its `parts`: each `{part, settings}`, `part` a key of [constant
+## FormatPart.PARTS]), each told its settings over its rows' defaults (the part's `FIELDS`), in the order named. A key no part has,
+## and a setting no row of its part has, is an error, reported ([method told]) and left out - never a silent default.
+static func assemble(definition: Dictionary, f: Format = null) -> Format:
+	if f == null:
+		f = Format.new()
+	for entry in definition.get("parts", []):
+		var named := String((entry as Dictionary).get("part", "")) if entry is Dictionary else ""
+		var path := FormatPart.script_of(named)
+		var script: Script = load(path) if not path.is_empty() and ResourceLoader.exists(path) else null
+		var made: Variant = script.new() if script != null and script.can_instantiate() else null
+		if not (made is FormatPart):
+			_unknown("part", named)
+			if made is Node:
+				(made as Node).free()
+			continue
+		var part: FormatPart = made
+		var rows: Dictionary = script.get_script_constant_map().get("FIELDS", {})
+		var told: Dictionary = (entry as Dictionary).get("settings", {}) if (entry as Dictionary).get("settings") is Dictionary else {}
+		for k in told:
+			if not rows.has(k):
+				_unknown("setting", "%s.%s" % [named, k])
+		for k in rows:
+			part.settings[k] = told[k] if told.has(k) else Registry.field(rows, String(k), "default")
+		part.format = f
+		part.name = named
+		f.parts.append(part)
+		f.add_child(part)
+	return f
+
+
+## The parts this format is made of, in the order its definition names them ([method assemble]). A format whose definition still
+## names its script is that script with these parts under it, handed the show where the script hands it on (`super`).
+var parts: Array[FormatPart] = []
+
+## What parts share of the 3D world the format builds (set by whatever builds it - a part, or a script not yet made of parts): the
+## environment it is seen through, the node it is built under, and the things standing in it by role ([PropRig]s).
+var world_env: Environment = null
+var world_root: Node3D = null
+## ...and the eye that sees it ([WorldPart]), null where the format has none of its own.
+var world_camera: Camera3D = null
+var world_rigs: Dictionary = {}
+## ...and the set as it last stood ([SetPart]: `{root, rigs, anchors, geo}`, `geo` what the format measures of it), {} before.
+var world_set: Dictionary = {}
+
+
+## What format [param key] answers to [param what] for the agents who make its episodes (a show's producer, its walk), called with
+## [param args]: its script's static where it still has one ([constant SCRIPTED]), else the first part its definition names whose
+## script answers it, called with the key first - null where none does.
+static func answer(key: String, what: String, args: Array = []) -> Variant:
+	var row: Dictionary = REGISTRY.get(key, {})
+	var path := String(row.get("script", ""))
+	var script: GDScript = load(path) as GDScript if not path.is_empty() else null
+	if script != null and script.has_method(what):
+		return script.callv(what, args)
+	for p in row.get("parts", []):
+		var ps := FormatPart.script_of(String((p as Dictionary).get("part", ""))) if p is Dictionary else ""
+		var s: GDScript = load(ps) as GDScript if not ps.is_empty() else null
+		if s != null and s.has_method(what):
+			return s.callv(what, [key] + args)
+	return null
+
+
+## The settings format [param key]'s definition gives its part [param part_key] ([constant FormatPart.PARTS]): {} where it names none.
+static func part_settings(key: String, part_key: String) -> Dictionary:
+	for p in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
+		if p is Dictionary and String((p as Dictionary).get("part", "")) == part_key:
+			return (p as Dictionary).get("settings", {})
+	return {}
+
+
+## This format's part made from [param script] (or a script extending it), null where it has none.
+func part(script: Script) -> FormatPart:
+	for p in parts:
+		var s: Script = p.get_script()
+		while s != null:
+			if s == script:
+				return p
+			s = s.get_base_script()
+	return null
 
 
 ## The registry key this instance was built from.
@@ -322,38 +406,70 @@ var stage: SubViewport = null
 ## Seed-independent work only: mounting happens before the Director has resolved the session seed, so
 ## anything sampled belongs in [method begin_session].
 func mount(st: SubViewport) -> void:
+	_assemble_own()
 	stage = st
 	st.add_child(self)
+	for p in parts:
+		p.mount(st)
+
+
+## A format built from its script alone (a gate's `LetterFormat.new()`) takes the parts its definition names as it is mounted: the
+## definition naming its script, or the nearest script it extends - so however a format is built, it is its definition. One made by
+## [method make] already has them.
+func _assemble_own() -> void:
+	if _assembled:
+		return
+	_assembled = true
+	if not parts.is_empty():
+		return
+	var s: Script = get_script()
+	while s != null and s != Format:
+		for k in REGISTRY:
+			if String((REGISTRY[k] as Dictionary).get("script", "")) == s.resource_path:
+				assemble(REGISTRY[k], self)
+				key = String(k)
+				return
+		s = s.get_base_script()
+
+
+var _assembled := false
 
 
 ## A session is starting and [method Director.session_seed] is valid: roll everything sampled here.
 ## Called by [method Director.attach], and again for every take a reading restarts.
 func begin_session() -> void:
-	pass
+	for p in parts:
+		p.begin_session()
 
 
 ## The node an arriving scene should be added to. Called by the [Director] wherever it would add a
 ## scene to the host; `comic` uses the call itself as the signal to freeze the panel behind and open
 ## the next one.
-func host_for(_incoming: GhostScene) -> Node:
+func host_for(incoming: GhostScene) -> Node:
+	for p in parts:
+		var host := p.host_for(incoming)
+		if host != null:
+			return host
 	return stage
 
 
 ## Veto on the transition style (a [enum Director.Style] value). Return it unchanged to accept.
 func style_for(style: int) -> int:
+	for p in parts:
+		style = p.style_for(style)
 	return style
 
 
 ## True when the outgoing scene must be held at full opacity through a transition instead of fading
 ## out (a comic panel already on the paper cannot un-draw itself).
 func hold_outgoing() -> bool:
-	return false
+	return parts.any(func(p: FormatPart) -> bool: return p.hold_outgoing())
 
 
 ## True when this format applies the whole-show bookend fade itself, so the [Director] stops folding
 ## it into the scene's alpha (on a comic page that would fade one panel and leave the paper lit).
 func owns_bookend() -> bool:
-	return false
+	return parts.any(func(p: FormatPart) -> bool: return p.owns_bookend())
 
 
 ## True when this format makes and owns the scenes itself rather than showing the one the [Director]
@@ -361,33 +477,114 @@ func owns_bookend() -> bool:
 ## the next panel". A format that says true must answer [method take_over]; the Director then never
 ## creates, parents or frees a scene on its own.
 func owns_cast() -> bool:
-	return false
+	return parts.any(func(p: FormatPart) -> bool: return p.owns_cast())
 
 
 ## The scene the show is now on, for a format that owns its cast. Non-null means the scene is already
 ## built and parented: adopt it as current and leave [param outgoing] alone (it is still on the page
 ## and must not be freed; null on the first call of a session). Null keeps the Director's own
 ## behavior, so a format can decline a particular change.
-func take_over(_outgoing: GhostScene) -> GhostScene:
+func take_over(outgoing: GhostScene) -> GhostScene:
+	for p in parts:
+		var now := p.take_over(outgoing)
+		if now != null:
+			return now
 	return null
 
 
 ## The session's words and their clock, handed over when the karaoke overlay is made. Return true when
 ## this format shows the words itself, and main hides the overlay.
-func bind_captions(_subs) -> bool:
-	return false
+func bind_captions(subs) -> bool:
+	_words_of = subs
+	_words_n = -1
+	var shown := false
+	for p in parts:
+		shown = p.bind_captions(subs) or shown
+	return shown
 
 
 ## Per-frame, after the Director has advanced the schedule. [param features] is the
 ## live [AudioFeatures]; [param bookend] is the whole-show fade, 1 except at the ends.
-func advance(_features, _delta: float, _bookend: float) -> void:
-	pass
+func advance(features, delta: float, bookend: float) -> void:
+	_hand_words()
+	for p in parts:
+		p.advance(features, delta, bookend)
+	for p in parts:
+		p.after_advance(delta)
+
+
+## The words heard so far handed to every part (a gate's way in; a playing show's come by [method _hand_words]). A format's own script
+## may answer it for itself.
+func take_words(words: Array) -> void:
+	for p in parts:
+		p.take_words(words, false)
+
+
+## THE WORDS HEARD ARE HANDED ON BY THE FORMAT, ONCE: each part's `take_words(words, again)` as they grow, `again` where the show was
+## sought back (the part works its own out from none) - one count compared a frame, never the words themselves.
+func _hand_words() -> void:
+	if _words_of == null or not is_instance_valid(_words_of) or parts.is_empty():
+		return
+	var now := feed.show_time() if feed != null else 0.0
+	var again := now < _words_at - SOUGHT_BACK
+	_words_at = now
+	var words: Variant = _words_of.get("words")
+	if not (words is Array) or ((words as Array).size() == _words_n and not again):
+		return
+	_words_n = (words as Array).size()
+	for p in parts:
+		p.take_words(words, again)
+
+
+## How far back the show must go in a frame to be taken as sought back (s): further than a frame's jitter or a long frame.
+const SOUGHT_BACK := 1.0
+var _words_of: Object = null
+var _words_n := -1
+var _words_at := -INF
+
+
+## Where the eye is over show time, as a part performs it (its `eye_plan()`: a [HeadPlan]), {} where none does: what keeps clear of it
+## asks here, never a part by name.
+func eye_plan() -> Dictionary:
+	for p in parts:
+		if p.has_method("eye_plan"):
+			return p.call("eye_plan")
+	return {}
+
+
+## The words as the format (a script that follows its own) or a part follows them (its `followed()`: `{follower, spoken_n, midway, heard_n}` - the [ReadingFollower], how many words
+## the script says, whether the reading began part way, how many have been heard), {} where none does: when the first word came and the
+## last ends is asked here, never of a part by name.
+func words_followed() -> Dictionary:
+	if has_method("followed"):
+		return call("followed")
+	for p in parts:
+		if p.has_method("followed"):
+			return p.call("followed")
+	return {}
+
+
+## Whether a part turns the eye as a person looks a paused show over (it answers `look_by`).
+func can_look() -> bool:
+	for p in parts:
+		if p.has_method("look_by"):
+			return true
+	return false
+
+
+## The eye turned [param yaw] and tipped [param pitch] radians, drawn to [param reach] times as far ([method can_look]): every part that
+## turns it ([StageLook], [method Director.look_by]).
+func look_over(yaw: float, pitch: float, reach := 1.0) -> void:
+	for p in parts:
+		if p.has_method("look_by"):
+			p.call("look_by", yaw, pitch, reach)
 
 
 ## The stage changed size (a window resize, or the export's fixed render size being
 ## applied). A format that sizes its own render targets off the stage re-sizes them here.
-func on_stage_resized(_size: Vector2) -> void:
-	pass
+func on_stage_resized(size: Vector2) -> void:
+	for p in parts:
+		p.on_stage_resized(size)
 
 
 ## Whether the reading's document ([param subs]'s) changed since this format last asked ([LiveDocument]): a format works its
@@ -415,4 +612,5 @@ var _doc_holder := 0
 
 ## Session teardown (the Director detached). Release anything held.
 func release() -> void:
-	pass
+	for p in parts:
+		p.release()

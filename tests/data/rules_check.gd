@@ -207,7 +207,7 @@ func _prompts() -> bool:
 		"booklet": {"keywords": ["a", "b"], "upright": "up", "reversed": "down"}}
 	var texts: Array = []
 	for chooses in [false, true]:
-		texts.append(TablePrompts.producer("Show", "a brief", 7, CardTable.FACES, CardTable.FRAMES, [], FixtureDeck.cards().slice(0, 12), chooses)["prompt"])
+		texts.append(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, CardTable.FRAMES, [], FixtureDeck.cards().slice(0, 12), chooses)["prompt"])
 	_ok(String(texts[0]).contains("`text` \"front\""), "the producer can choose details on the front")
 	for text in ["booklet", "back", "front"]:
 		texts.append(TablePrompts.designer("Show", "## Format\na show", look, card, true, [], text)["prompt"])

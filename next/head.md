@@ -26,7 +26,7 @@ Built, each piece with its gate:
 - the head rests at the chair wherever the microphone is placed (`HeadPlan.feel_of` `home`, from the Format block's `places`);
 - a plan made as the words arrive (the live stream, the playing studio) performs what the plan of all of them does: the close is
   calmed only once the last word is known (`HeadMarks.whole`);
-- what the reader is told (the show's phrases by name), and a passage handed back told why (`StudioFormat.reader_check`, `TableProducer` `sent_back`).
+- what the reader is told (the show's phrases by name), and a passage handed back told why (`HandsPart.reader_check`, `TableProducer` `sent_back`).
 
 Looked at in the probe with the fixture bank (`tests/fixtures/studio/head_bank.json`): near the middle through the opening, then leaning in at either side, close on the fur, the picture rolling with the lean, sitting back at other angles.
 

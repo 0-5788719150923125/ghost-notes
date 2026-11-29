@@ -59,7 +59,7 @@ var _picks := {}
 
 
 ## The table an episode at the desk is blocked on: its pad and its pen ([DeskTable]) - what the producer lands for it
-## ([constant Format.REGISTRY] `own_set`).
+## ([member Format.REGISTRY] `own_set`).
 static func own_table() -> Dictionary:
 	return DeskTable.spec()
 
@@ -71,8 +71,6 @@ func _ensure_doc() -> void:
 		return
 	var d: Dictionary = _subs.document
 	set_environment(Surroundings.sanitize(d.get("environment")))
-	_title.channel = String(d.get("title", ""))
-	_title.byline = String(d.get("byline", ""))
 	var pay: Dictionary = d.get("table", {}) if d.get("table") is Dictionary else {}
 	var src := String(d.get("source", ""))
 	var rows: Dictionary = d.get("format", {}) if d.get("format") is Dictionary else {}

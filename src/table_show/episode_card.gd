@@ -728,7 +728,7 @@ func _spec() -> Dictionary:
 		"format": _note_format()}
 
 
-## What the note's Format card shows a show in now: one of Table's formats ([constant Format.REGISTRY] `mode`), "table" where it
+## What the note's Format card shows a show in now: one of Table's formats ([member Format.REGISTRY] `mode`), "table" where it
 ## names none of them.
 func _note_format() -> String:
 	var block: Variant = reading.block_now("format") if reading != null else {}

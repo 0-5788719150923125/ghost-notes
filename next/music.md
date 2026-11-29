@@ -493,7 +493,7 @@ their stress.
 
 ### Kokoro sings: the main path
 
-Kokoro is StyleTTS 2 inside, and **its decoder makes the waveform from a pitch curve.** `hosts/voice_train/kokoro_model.py`
+Kokoro is StyleTTS 2 inside, and **its decoder makes the waveform from a pitch curve.** `hosts/voice/train/kokoro_model.py`
 already takes the model apart into `encode` (the text), `durations` (frames per phoneme), `prosody` (pitch and energy
 curves along an alignment) and `decode` (the waveform from the text, its alignment, pitch and energy). So singing needs
 no auto-tune after the fact:

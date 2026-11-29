@@ -1,0 +1,69 @@
+{
+	"label": "Pop-up book",
+	"blurb": "The chapter as a pop-up book open on the Letter's desk, one scene a spread: its cut-outs (`<!-- popup: ... -->`) stand up off the gutter, creased and turned as the note's design says, in front of its scenery (`<!-- image: ... -->`); they fold flat as the stiff page turns, the voice resting while it does, and the words are set below, each lit as it is spoken. It opens from its painted cover and shuts it again at the end.",
+	"order": 4,
+	"uses": [
+		"camera",
+		"illustrations"
+	],
+	"frames": [
+		"landscape",
+		"standard"
+	],
+	"needs": [
+		"reading"
+	],
+	"follow": {
+		"settle": 1.8
+	},
+	"parts": [
+		{
+			"part": "environment",
+			"settings": {
+				"near": [
+					-0.42,
+					0.0,
+					-0.34,
+					0.84,
+					0.32,
+					0.62
+				],
+				"far": [
+					-1.6,
+					-0.6,
+					-2.6,
+					3.2,
+					1.8,
+					2.0
+				],
+				"room": [
+					-1.2,
+					0.0,
+					-1.2,
+					2.4,
+					1.2,
+					1.6
+				],
+				"rays_from": [
+					250.0,
+					55.0
+				],
+				"rays_onto": [
+					[
+						-0.18,
+						0.0,
+						-0.14,
+						0.36,
+						0.0,
+						0.28
+					]
+				],
+				"rays_reach": 1.6,
+				"fog_length": 4.0,
+				"around": false,
+				"air_salt": "popup air",
+				"reads_document": false
+			}
+		}
+	]
+}

@@ -282,7 +282,7 @@ func _down_on(ti: int, p: Vector3) -> float:
 	var tm: TriangleMesh = work._mesh_of(ti)
 	if tm == null:
 		return NAN
-	var hit: Dictionary = TableWork._ray(tm, p, Vector3.DOWN)
+	var hit: Dictionary = Work._ray(tm, p, Vector3.DOWN)
 	return NAN if hit.is_empty() else float((hit["position"] as Vector3).y)
 
 

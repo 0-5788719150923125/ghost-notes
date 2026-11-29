@@ -39,7 +39,7 @@ What a person may set of a table show's data, as the inspector of an episode's T
 
 ## The laws
 
-What a track may do to its thing (`Motions.LAWS` in [src/table/motions.gd](../src/table/motions.gd)): each law, what it is for, and its fields as the puppeteer is told them.
+What a track may do to its thing (`Motions.LAWS` in [src/world/motions.gd](../src/world/motions.gd)): each law, what it is for, and its fields as the puppeteer is told them.
 
 ### `turn` - Turn
 

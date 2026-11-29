@@ -3769,8 +3769,8 @@ func _laid_out_of() -> bool:
 		m._root3.free()
 	_ok((poses[0] as Transform3D).is_equal_approx(poses[1]), "two tables built alike lay the pestle in two places")
 	# The control: a ray begun on the slab's top, where a jar's corner rests, misses the face it starts on
-	var top := TableWork._ray_mesh(PackedVector3Array([Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]))
-	_ok(TableWork._ray(top, Vector3(0.2, 0.0, 0.3), Vector3.DOWN).is_empty(), "the control: a ray begun on a face meets it (then a corner on it was never missed)")
+	var top := Work._ray_mesh(PackedVector3Array([Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]))
+	_ok(Work._ray(top, Vector3(0.2, 0.0, 0.3), Vector3.DOWN).is_empty(), "the control: a ray begun on a face meets it (then a corner on it was never missed)")
 	return true
 
 

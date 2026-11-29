@@ -283,7 +283,7 @@ func _hot_lum() -> float:
 	else:
 		lums.sort()
 		hot = lums[clampi(int(lums.size() * 0.97), 0, lums.size() - 1)]
-	var stock := CardTable.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#efe6d2"))).srgb_to_linear()
+	var stock := Colors.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#efe6d2"))).srgb_to_linear()
 	return maxf(hot, (stock.r * 0.2126 + stock.g * 0.7152 + stock.b * 0.0722) * 0.85)
 
 
