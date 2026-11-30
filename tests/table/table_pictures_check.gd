@@ -1,11 +1,11 @@
 extends SceneTree
 
-## table_pictures_check - what an episode's painters land while the table plays ([TableFormat]): never read on the app's thread, never
-## looked for each second. It holds:
+## table_pictures_check - what an episode's painters land while the table plays ([TableFormat]): never read on the app's thread,
+## never looked for each second. It holds:
 ##
-## - a picture asked for while the table plays (in the tree, a worker's to build) is read on a worker: none at first, then it lands - a
-##   texture, its foil key and its small linear copy - and the table is told to look again; asked again, it is the same texture and no
-##   read (control: where a render or a test waits for nothing, it is read at once);
+## - a picture asked for while the table plays (in the tree, a worker's to build) is read on a worker: none at first, then it
+##   lands - a texture, its foil key and its small linear copy - and the table is told to look again; asked again, it is the same
+##   texture and no read (control: where a render or a test waits for nothing, it is read at once);
 ## - the episode's files are watched ([FileWatch]): one of them changed tells the table to look again (control: a file it does not
 ##   read, changed, does not).
 ##
@@ -67,7 +67,8 @@ func _run() -> void:
 	var stray := tf._pics_dirty
 	_painted(dir.path_join("surface.png"), 0.4)
 	FileWatch.look()
-	_ok(tf._pics_dirty and not stray, "a file of the episode the table reads, landed, tells it to look again (control: another file, not)")
+	_ok(tf._pics_dirty and not stray,
+		"a file of the episode the table reads, landed, tells it to look again (control: another file, not)")
 	tf.queue_free()
 	for name in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir.path_join(name))

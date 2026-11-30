@@ -41,9 +41,9 @@ const ROAD := "#a08a64"
 const WATER := "#26444c"
 const EDGE := "#2e2620"
 const SORTS := ["leafy", "pine", "dead"]
-## What the board's ground is: `land`, modeled country (flock, hills, resin water, woods), or `floor`, the inside of somewhere seen with
-## its roof off - flat, plain and dry, its rooms and halls the places standing on it (the author, 2026-11-23: "instead of a focus on the
-## macro, we can build a board for the micro. The inside of a building, a castle, a dungeon").
+## What the board's ground is: `land`, modeled country (flock, hills, resin water, woods), or `floor`, the inside of somewhere
+## seen with its roof off - flat, plain and dry, its rooms and halls the places standing on it (the author, 2026-11-23: "instead
+## of a focus on the macro, we can build a board for the micro. The inside of a building, a castle, a dungeon").
 const GROUNDS := ["land", "floor"]
 ## A floor's color when the spec says none: worn boards and flags under lamplight.
 const FLOOR := "#6f6253"
@@ -82,9 +82,9 @@ static func describe() -> String:
 - `places` [{`name` (as the game will call it: the mill, the bridge, the old keep), `at` [x, z], `turn` (degrees about up), `line` (what it is, in a few words), and `thing` - a model built of parts, as a prop is, its base on y = 0, its front toward +z, in centimeters at this scale; its materials in the board's own `materials`}]. A bridge stands across a river; a building on a hill sits on it: the ground is made flat under each place.""" % [int(SIZE.x), int(SIZE.y), int(SIZE.x), int(SIZE.y), int(HILL_MOST), str(HOLLOW_MOST)]
 
 
-## [param raw] made buildable: every list bounded, every number in range, every place's thing one a prop's sanitizing can build ([method
-## Props.sanitize]) - KEPT AS WRITTEN, with its materials as written: what [method Props.sanitize] makes does not survive JSON, and made
-## safe again from its own output a lathe is lost, so a thing is made safe only where it is built ([method build]).
+## [param raw] made buildable: every list bounded, every number in range, every place's thing one a prop's sanitizing can build
+## ([method Props.sanitize]) - KEPT AS WRITTEN, with its materials as written: what [method Props.sanitize] makes does not survive
+## JSON, and made safe again from its own output a lathe is lost, so a thing is made safe only where it is built ([method build]).
 static func sanitize(raw: Dictionary) -> Dictionary:
 	var out := {"name": Props.word(raw.get("name"), "").strip_edges().left(80)}
 	var ground := Props.word(raw.get("ground"), "land").strip_edges().to_lower()
@@ -93,13 +93,15 @@ static func sanitize(raw: Dictionary) -> Dictionary:
 	var hills: Array = []
 	for h in _list(raw, "hills"):
 		var r := clampf(_num(h, "radius", 12.0), 2.0, 100.0)
-		hills.append({"at": _at(h.get("at")), "radius": r, "height": clampf(_num(h, "height", 6.0), -HOLLOW_MOST, HILL_MOST), "rough": clampf(_num(h, "rough", 0.0), 0.0, 1.0)})
+		hills.append({"at": _at(h.get("at")), "radius": r, "height": clampf(_num(h, "height", 6.0), -HOLLOW_MOST, HILL_MOST),
+			"rough": clampf(_num(h, "rough", 0.0), 0.0, 1.0)})
 	out["hills"] = hills
 	var rivers: Array = []
 	for r in _list(raw, "rivers"):
 		var path := _path(r.get("path"))
 		if path.size() >= 2:
-			rivers.append({"path": path, "width": clampf(_num(r, "width", 5.0), 2.0, 12.0), "depth": clampf(_num(r, "depth", 1.2), 0.6, 2.0)})
+			rivers.append({"path": path, "width": clampf(_num(r, "width", 5.0), 2.0, 12.0),
+				"depth": clampf(_num(r, "depth", 1.2), 0.6, 2.0)})
 	out["rivers"] = rivers
 	var lakes: Array = []
 	for l in _list(raw, "lakes"):
@@ -114,7 +116,8 @@ static func sanitize(raw: Dictionary) -> Dictionary:
 	var woods: Array = []
 	for w in _list(raw, "woods"):
 		var sort := Props.word(w.get("sort"), "leafy")
-		woods.append({"at": _at(w.get("at")), "radius": clampf(_num(w, "radius", 10.0), 2.0, 80.0), "trees": clampi(int(_num(w, "trees", 12.0)), 1, 240),
+		woods.append({"at": _at(w.get("at")), "radius": clampf(_num(w, "radius", 10.0), 2.0, 80.0),
+			"trees": clampi(int(_num(w, "trees", 12.0)), 1, 240),
 			"sort": sort if SORTS.has(sort) else "leafy", "tall": clampf(_num(w, "tall", 7.0), 4.0, 14.0)})
 	out["woods"] = woods
 	# ...a floor has none of the country's: what is in a room is built in the room
@@ -136,12 +139,16 @@ static func sanitize(raw: Dictionary) -> Dictionary:
 			continue
 		named.append(name.to_lower())
 		var t: Dictionary = (p.get("thing", {}) as Dictionary).duplicate(true) if p.get("thing") is Dictionary else {}
-		# ...the model's own name is what it is, generic (it may be kept and stand on other boards); matched back by the place's below
+		# ...the model's own name is what it is, generic (it may be kept and stand on other boards); matched back by the place's
+		# below
 		var generic := Props.word(t.get("name"), "").strip_edges()
 		if generic.is_empty():
-			generic = Props.word(p.get("line"), "").strip_edges() if not Props.word(p.get("line"), "").strip_edges().is_empty() else name
+			generic = Props.word(p.get("line"), "").strip_edges() if not Props.word(p.get("line"), "").strip_edges().is_empty() \
+				else name
 		t["name"] = name
-		things.append({"generic": generic.left(80), "place": {"name": name, "at": _at(p.get("at")), "turn": fposmod(_num(p, "turn", 0.0), 360.0), "line": Props.word(p.get("line"), "").left(160),
+		things.append({"generic": generic.left(80),
+			"place": {"name": name, "at": _at(p.get("at")), "turn": fposmod(_num(p, "turn", 0.0), 360.0),
+			"line": Props.word(p.get("line"), "").left(160),
 			"library": Props.word(p.get("library"), "").left(80)}, "thing": t})
 	var mats: Dictionary = (raw.get("materials", {}) as Dictionary).duplicate(true) if raw.get("materials") is Dictionary else {}
 	var safe := Props.sanitize({"things": things.map(func(d: Dictionary) -> Dictionary: return d["thing"]), "materials": mats}, [])
@@ -174,7 +181,8 @@ static func _num(d: Dictionary, key: String, fallback: float) -> float:
 
 
 static func _at(v: Variant) -> Array:
-	if v is Array and (v as Array).size() >= 2 and ((v as Array)[0] is float or (v as Array)[0] is int) and ((v as Array)[1] is float or (v as Array)[1] is int):
+	if v is Array and (v as Array).size() >= 2 and ((v as Array)[0] is float or (v as Array)[0] is int) \
+		and ((v as Array)[1] is float or (v as Array)[1] is int):
 		return [clampf(float(v[0]), 0.0, SIZE.x), clampf(float(v[1]), 0.0, SIZE.y)]
 	return [SIZE.x * 0.5, SIZE.y * 0.5]
 
@@ -194,7 +202,8 @@ static func board_of(diorama: Dictionary) -> Dictionary:
 	var names: Array = []
 	for p in diorama.get("places", []):
 		names.append(String((p as Dictionary).get("name", "")))
-	return {"name": Props.word(diorama.get("name"), "the board"), "size": [SIZE.x, SIZE.y], "grid": false, "unit": "cm", "model": true, "places": names}
+	return {"name": Props.word(diorama.get("name"), "the board"), "size": [SIZE.x, SIZE.y], "grid": false, "unit": "cm",
+		"model": true, "places": names}
 
 
 ## Where the place named [param name] stands ([x, z] centimeters), or [] where no place has that name; any case, and a leading
@@ -214,14 +223,17 @@ static func _plain(s: String) -> String:
 
 ## What the board is, in words, for the one running the game: its places and where each is.
 static func told(diorama: Dictionary) -> String:
-	var what := "the inside of somewhere, seen with its roof off" if Props.word(diorama.get("ground"), "land") == "floor" else "the land"
+	var what := "the inside of somewhere, seen with its roof off" if Props.word(diorama.get("ground"), "land") == "floor" \
+		else "the land"
 	var out := PackedStringArray(["The board is a model of %s, %d x %d cm, measured from its far left corner (x across, z toward the head of the table). A person's figure is about 4 cm tall; 1 cm is about a pace and a half in the world. Its places, each a model standing on it:" % [what, int(SIZE.x), int(SIZE.y)]])
 	for p in diorama.get("places", []):
 		var d: Dictionary = p
 		var line := (": " + String(d["line"])) if not Props.word(d.get("line"), "").is_empty() else ""
 		out.append("- %s at [%d, %d]%s" % [String(d["name"]), roundi(float(d["at"][0])), roundi(float(d["at"][1])), line])
 	for r in diorama.get("rivers", []):
-		out.append("- a river, from [%d, %d] to [%d, %d]" % [roundi(float(r["path"][0][0])), roundi(float(r["path"][0][1])), roundi(float(r["path"].back()[0])), roundi(float(r["path"].back()[1]))])
+		out.append("- a river, from [%d, %d] to [%d, %d]"
+			% [roundi(float(r["path"][0][0])), roundi(float(r["path"][0][1])), roundi(float(r["path"].back()[0])),
+			roundi(float(r["path"].back()[1]))])
 	for w in diorama.get("woods", []):
 		out.append("- %s woods round [%d, %d]" % [String(w["sort"]), roundi(float(w["at"][0])), roundi(float(w["at"][1]))])
 	return "\n".join(out)
@@ -342,7 +354,8 @@ func build(breathe := Callable()) -> Node3D:
 		if (safe["things"] as Array).is_empty():
 			continue
 		var b := Props.build((safe["things"] as Array)[0], safe["materials"], hash([seed_value, String(d["name"]), "place"]))
-		places[String(d["name"])] = {"node": b["node"], "size": b["size"], "at": Vector2(d["at"][0], d["at"][1]), "turn": float(d["turn"])}
+		places[String(d["name"])] = {"node": b["node"], "size": b["size"], "at": Vector2(d["at"][0], d["at"][1]),
+			"turn": float(d["turn"])}
 	_heights(breathe)
 	root.add_child(_ground_mesh())
 	if not _inside():
@@ -354,7 +367,8 @@ func build(breathe := Callable()) -> Node3D:
 		var pl: Dictionary = places[name]
 		var n: Node3D = pl["node"]
 		var w := world_of(pl["at"])
-		n.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(pl["turn"]))), Vector3(w.x, (BOARD_H + float(pl.get("level", 0.0))) * 0.01, w.y))
+		n.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(pl["turn"]))),
+			Vector3(w.x, (BOARD_H + float(pl.get("level", 0.0))) * 0.01, w.y))
 		n.name = String(name).validate_node_name()
 		root.add_child(n)
 	return root
@@ -400,10 +414,12 @@ func _ground_mesh() -> MeshInstance3D:
 			var c := grass.lerp(dry, smoothstep(0.55, 0.85, patch) * 0.8 + clampf(h / HILL_MOST, 0.0, 1.0) * 0.3)
 			# ...a floor is its own paint, worn a little paler where feet go and darker in the corners of the years
 			if inside:
-				c = floor.lerp(floor.lightened(0.12), smoothstep(0.45, 0.9, patch) * 0.6).lerp(floor.darkened(0.15), smoothstep(0.4, 0.05, patch) * 0.5)
+				c = floor.lerp(floor.lightened(0.12), smoothstep(0.45, 0.9, patch) * 0.6).lerp(floor.darkened(0.15),
+					smoothstep(0.4, 0.05, patch) * 0.5)
 			c = c.lerp(stone, smoothstep(0.55, 1.1, slope))
 			for hl in spec["hills"]:
-				if float(hl["rough"]) > 0.0 and Vector2(x, z).distance_to(Vector2(hl["at"][0], hl["at"][1])) < float(hl["radius"]) * 0.8:
+				if float(hl["rough"]) > 0.0 and Vector2(x, z).distance_to(Vector2(hl["at"][0], hl["at"][1])) \
+					< float(hl["radius"]) * 0.8:
 					c = c.lerp(stone, float(hl["rough"]) * smoothstep(0.25, 0.6, slope + patch * 0.3))
 			if h < 0.1 and not inside:
 				c = c.lerp(earth, smoothstep(0.1, -0.3, h))
@@ -516,7 +532,8 @@ func _water_mesh() -> MeshInstance3D:
 	return mesh
 
 
-## Every wood's trees: a model railway's - a trunk and clumps of flock - one mesh drawn many times, each its own size, turn and shade.
+## Every wood's trees: a model railway's - a trunk and clumps of flock - one mesh drawn many times, each its own size, turn and
+## shade.
 func _woods(breathe: Callable) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed_value, "woods"])
@@ -560,7 +577,9 @@ func _woods(breathe: Callable) -> Node3D:
 			var t: Dictionary = list[k]
 			var w := world_of(t["at"])
 			var s := float(t["tall"]) * 0.01
-			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, float(t["turn"])).scaled(Vector3.ONE * s), Vector3(w.x, (BOARD_H + float(t["h"])) * 0.01, w.y)))
+			mm.set_instance_transform(k,
+				Transform3D(Basis(Vector3.UP, float(t["turn"])).scaled(Vector3.ONE * s),
+				Vector3(w.x, (BOARD_H + float(t["h"])) * 0.01, w.y)))
 			mm.set_instance_color(k, Color(float(t["shade"]), float(t["shade"]), float(t["shade"]) * 0.95))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
@@ -607,10 +626,12 @@ static func _tree_mesh(sort: String) -> ArrayMesh:
 		"dead":
 			for k in 4:
 				var a := float(k) * 1.7
-				_cone(st, Vector3(0, 0.45 + float(k) * 0.1, 0), 0.018, 0.005, 0.0, 4, bark, Vector3(cos(a) * 0.22, 0.25, sin(a) * 0.22))
+				_cone(st, Vector3(0, 0.45 + float(k) * 0.1, 0), 0.018, 0.005, 0.0, 4, bark,
+					Vector3(cos(a) * 0.22, 0.25, sin(a) * 0.22))
 		_:
 			var leaf := Color("#4c6b30")
-			var lumps := [[Vector3(0, 0.62, 0), 0.3], [Vector3(0.14, 0.52, 0.06), 0.22], [Vector3(-0.12, 0.55, -0.08), 0.22], [Vector3(0.02, 0.8, 0.03), 0.2]]
+			var lumps := [[Vector3(0, 0.62, 0), 0.3], [Vector3(0.14, 0.52, 0.06), 0.22], [Vector3(-0.12, 0.55, -0.08), 0.22],
+				[Vector3(0.02, 0.8, 0.03), 0.2]]
 			for k in lumps.size():
 				_lump(st, lumps[k][0], lumps[k][1], leaf.lightened(0.04 * float(k)), k)
 	st.generate_normals()
@@ -618,7 +639,8 @@ static func _tree_mesh(sort: String) -> ArrayMesh:
 
 
 ## A cone (or a stick, leaning by [param lean]) from [param base], [param r0] wide there and [param r1] at its top.
-static func _cone(st: SurfaceTool, base: Vector3, r0: float, r1: float, tall: float, sides: int, c: Color, lean := Vector3.ZERO) -> void:
+static func _cone(st: SurfaceTool, base: Vector3, r0: float, r1: float, tall: float, sides: int, c: Color,
+	lean := Vector3.ZERO) -> void:
 	var top := base + (Vector3(0, tall, 0) if lean == Vector3.ZERO else lean)
 	for s in sides:
 		var a0 := TAU * float(s) / float(sides)
@@ -680,7 +702,8 @@ func plan_image(px := 780) -> Image:
 	if heights.is_empty():
 		for p in spec["places"]:
 			if (p as Dictionary).get("thing") is Dictionary and not places.has(String(p["name"])):
-				places[String(p["name"])] = {"node": null, "size": _guess_size(p["thing"]), "at": Vector2(p["at"][0], p["at"][1]), "turn": float(p["turn"])}
+				places[String(p["name"])] = {"node": null, "size": _guess_size(p["thing"]), "at": Vector2(p["at"][0], p["at"][1]),
+					"turn": float(p["turn"])}
 		_heights(Callable())
 	var w := px
 	var h := int(float(px) * SIZE.y / SIZE.x)

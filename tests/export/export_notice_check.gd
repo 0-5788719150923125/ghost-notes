@@ -79,7 +79,8 @@ func _run() -> void:
 	ex._set_status("✓  Uploaded  https://example.invalid/v", ex.SAID_DONE)
 	var up: String = ex._status.text
 	_ok(up.begins_with("✓  Uploaded") and up.contains("Show audit: 2 found") and up.contains("cleaning rag")
-		and ex._status.get_theme_color("font_color") == ex.SAID_FOUND and String(StatusLog._last.get("export", "")).contains("2 found"),
+		and ex._status.get_theme_color("font_color") == ex.SAID_FOUND
+			and String(StatusLog._last.get("export", "")).contains("2 found"),
 		"an upload's ending line carries the findings, amber, and is logged: %s" % up.replace("\n", " | "))
 	calm._set_status("✓  Uploaded  https://example.invalid/v", calm.SAID_DONE)
 	_ok(not calm._status.text.contains("Show audit") and calm._status.get_theme_color("font_color") == calm.SAID_DONE,
@@ -87,7 +88,8 @@ func _run() -> void:
 	# read from the findings, not the words
 	var said: String = ex._audit_said
 	var by_words: bool = said.begins_with("Show audit: ") and not said.contains("clean")
-	_ok(ex._audit_found() and not by_words, "a thing named for cleaning is still a finding (control: read by its words, it was not)")
+	_ok(ex._audit_found() and not by_words,
+		"a thing named for cleaning is still a finding (control: read by its words, it was not)")
 	# stays until looked at, and the findings go with it
 	ex._state = "done"
 	ex._done_t = 0.5

@@ -446,8 +446,8 @@ func _apply() -> void:
 	_check_width()
 
 
-## [param panel] (a Refine, [RefineDock]) docked beside the cards and shown: the panel widens by [param width], stands the window's
-## height, and the show is fitted beside it.
+## [param panel] (a Refine, [RefineDock]) docked beside the cards and shown: the panel widens by [param width], stands the
+## window's height, and the show is fitted beside it.
 func dock(panel: Control, width: int) -> void:
 	if panel.get_parent() != _dock:
 		if panel.get_parent() != null:

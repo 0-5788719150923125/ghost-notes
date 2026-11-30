@@ -21,9 +21,11 @@ extends "res://tests/unit_case.gd"
 ## Run: a unit of tests/voice/voice_units_check.gd (`-- --only=heard_unit`)
 
 const SR := 22050
-## A voice's settings as a cast's slot holds them ([constant ReadingPanel.SLOT_DEFAULTS], written out: that panel names autoloads).
+## A voice's settings as a cast's slot holds them ([constant ReadingPanel.SLOT_DEFAULTS], written out: that panel names
+## autoloads).
 const SLOT := {"voice": "", "speaker": 0, "tone": 0, "pace": 1.0, "pause": 1.0, "dynamics": 0.5, "arc": 0.4, "effort": 0.35,
-	"echo": 0.0, "room": 0.0, "resonance": 0.0, "presence": 1.0, "ambience": 0.0, "lean": 0.0, "near": 0.0, "seat": 0.0, "ink": ""}
+	"echo": 0.0, "room": 0.0, "resonance": 0.0, "presence": 1.0, "ambience": 0.0, "lean": 0.0, "near": 0.0, "seat": 0.0,
+		"ink": ""}
 
 var _fails: Array = []
 
@@ -56,7 +58,8 @@ func _band() -> void:
 	var drop_mid := 20.0 * log(phone_mid / in_mid) / log(10.0)
 	_ok(drop_low < -18.0, "through a phone a 100 Hz tone is taken far down (%.1f dB)" % drop_low)
 	_ok(drop_mid > -2.0, "through a phone a 1 kHz tone passes (%.1f dB)" % drop_mid)
-	_ok(desk_mid < phone_mid * 0.6, "a phone on the desk is quieter than one at the ear (%.4f against %.4f)" % [desk_mid, phone_mid])
+	_ok(desk_mid < phone_mid * 0.6, "a phone on the desk is quieter than one at the ear (%.4f against %.4f)"
+		% [desk_mid, phone_mid])
 	_ok(far_mid < desk_mid, "a voice through somebody else's phone is quieter still (%.4f against %.4f)" % [far_mid, desk_mid])
 	# THE CONTROL: heard through nothing is the chain as it was, sample for sample
 	var plain := _through("", mid)
@@ -101,9 +104,11 @@ func _static() -> void:
 	var tail := _rms_in(radio, end + hold + int(0.01 * SR), end + hold + int(0.08 * SR))
 	_ok(tail > radio_gap * 1.2, "the squelch's tail is heard as the channel closes (%.4f against %.4f)" % [tail, radio_gap])
 	var after := end + hold + int((VoiceFX.STATIC_TAIL + 0.15) * SR)
-	_ok(_rms_in(radio, after, after + int(0.5 * SR)) < 1e-4, "the rest after it is clean (%.5f)" % _rms_in(radio, after, after + int(0.5 * SR)))
+	_ok(_rms_in(radio, after, after + int(0.5 * SR)) < 1e-4, "the rest after it is clean (%.5f)"
+		% _rms_in(radio, after, after + int(0.5 * SR)))
 	var phone_gap := _rms_in(phone, g0, g1)
-	_ok(phone_gap > 1e-4 and phone_gap < radio_gap * 0.3, "a phone's line hisses there too, far under a radio's (%.4f against %.4f)" % [phone_gap, radio_gap])
+	_ok(phone_gap > 1e-4 and phone_gap < radio_gap * 0.3,
+		"a phone's line hisses there too, far under a radio's (%.4f against %.4f)" % [phone_gap, radio_gap])
 	var again := _through("radio", buf)
 	var same := again.size() == radio.size()
 	for i in mini(again.size(), radio.size()):
@@ -127,7 +132,9 @@ func _receiver() -> void:
 		return hi / maxf(lo, 1e-9)
 	var fading: float = spread.call(_through("receiver", tone))
 	var steady: float = spread.call(_through("phone", tone))
-	_ok(fading > 1.2 and steady < 1.05, "over a receiver the signal fades in and out (THE CONTROL: through a phone it holds steady - %.2f against %.2f)" % [fading, steady])
+	_ok(fading > 1.2 and steady < 1.05,
+		"over a receiver the signal fades in and out (THE CONTROL: through a phone it holds steady - %.2f against %.2f)"
+		% [fading, steady])
 	var buf := _tone(220.0, 0.05, 0.5)
 	var end := buf.size()
 	var rest := PackedFloat32Array()
@@ -137,7 +144,8 @@ func _receiver() -> void:
 	var hold := int(VoiceFX.STATIC_HOLD * SR)
 	var open := _rms_in(out, end + int(0.05 * SR), end + int(0.25 * SR))
 	var tail := _rms_in(out, end + hold + int(0.01 * SR), end + hold + int(0.08 * SR))
-	_ok(open > 1e-3 and tail < open * 0.5, "a receiver hisses past the voice and keys nothing off (%.4f, then %.4f)" % [open, tail])
+	_ok(open > 1e-3 and tail < open * 0.5, "a receiver hisses past the voice and keys nothing off (%.4f, then %.4f)"
+		% [open, tail])
 	print("heard_unit: a receiver's fade %.2f (phone %.2f)" % [fading, steady])
 
 
@@ -166,18 +174,22 @@ func _plan_and_join() -> void:
 		for w in ch.get("words", []):
 			said.append(String((w as Dictionary).get("text", "")).to_lower())
 	_ok(by.get("Control", []) == [""], "the room's turn is heard in the room (%s)" % str(by.get("Control")))
-	_ok(by.get("Aisle", []) == ["phone", "phone"], "every chunk of a turn marked phone is heard through one (%s)" % str(by.get("Aisle")))
+	_ok(by.get("Aisle", []) == ["phone", "phone"], "every chunk of a turn marked phone is heard through one (%s)"
+		% str(by.get("Aisle")))
 	_ok(by.get("Van", []) == ["desk"], "a turn marked desk is heard from the desk (%s)" % str(by.get("Van")))
 	_ok(by.get("Cough", []) == [""], "the control: a key nobody knows is a note, heard in the room (%s)" % str(by.get("Cough")))
 	_ok(not "heard" in " ".join(said) and not "phone" in " ".join(said), "the mark is never said (%s)" % " ".join(said))
 	# the room's voice heard again through a television, in the middle of its own words: that turn alone
 	var replayed := ReadingPlan.make("<!-- speaker: Control -->\n\nThat's my desk.\n\n<!-- speaker: Control -->\n<!-- heard: tv -->\n\n"
-		+ "Twenty to eleven.\n\n<!-- speaker: Control -->\n\nThat's me.\n", "", {"reader": "Control", "hesitate": true, "bare": 1.5, "outro": 0.0})
+		+ "Twenty to eleven.\n\n<!-- speaker: Control -->\n\nThat's me.\n", "",
+			{"reader": "Control", "hesitate": true, "bare": 1.5, "outro": 0.0})
 	var bands: Array = (replayed["chunks"] as Array).map(func(c: Dictionary) -> String: return String(c.get("heard", "")))
-	_ok(bands == ["", "tv", ""], "a voice's own turn heard through a television is the only one heard through it (%s)" % str(bands))
+	_ok(bands == ["", "tv", ""], "a voice's own turn heard through a television is the only one heard through it (%s)"
+		% str(bands))
 	var again := ReadingPlan.make("<!-- speaker: Control -->\n\nThat's my desk.\n\n<!-- speaker: Control -->\n\nThat's me.\n", "",
 		{"reader": "Control", "hesitate": true, "bare": 1.5, "outro": 0.0})
-	_ok(Manuscript.passages("<!-- speaker: Control -->\n\nThat's my desk.\n\n<!-- speaker: Control -->\n\nThat's me.\n").size() == 2
+	_ok(Manuscript.passages("<!-- speaker: Control -->\n\nThat's my desk.\n\n<!-- speaker: Control -->\n\nThat's me.\n").size()
+		== 2
 		and (again["chunks"] as Array).all(func(c: Dictionary) -> bool: return String(c.get("heard", "")).is_empty()),
 		"the control: a cue for the voice already speaking, with no mark, is one turn in the room")
 	# THE JOIN: a change of what a voice is heard through is a change of room

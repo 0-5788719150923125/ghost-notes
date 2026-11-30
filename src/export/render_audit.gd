@@ -1,13 +1,14 @@
 extends RefCounted
 class_name RenderAudit
 
-## RenderAudit - every export is audited as it is recorded: the render samples what its format moves each frame, after everything is
-## posed and before it is drawn ([RigSamples], [ShowAudit]), and keeps what it found in a file the exporter reads (the render's
-## `--audit-file`) - written again as findings come, so the progress line says them while the render goes on, and whole at its end.
-## A format that answers no audit leaves `{audited: false}`.
+## RenderAudit - every export is audited as it is recorded: the render samples what its format moves each frame, after everything
+## is posed and before it is drawn ([RigSamples], [ShowAudit]), and keeps what it found in a file the exporter reads (the render's
+## `--audit-file`) - written again as findings come, so the progress line says them while the render goes on, and whole at its
+## end. A format that answers no audit leaves `{audited: false}`.
 ##
-## The render ([method watch], [method finish]) and the exporter ([method read], [method line], [method lines]) share only the file: `{audited,
-## frames, from, to, findings, built}`, `findings` as [method ShowAudit.findings] gives them. Gate: tests/export/render_audit_check.gd.
+## The render ([method watch], [method finish]) and the exporter ([method read], [method line], [method lines]) share only the
+## file: `{audited, frames, from, to, findings, built}`, `findings` as [method ShowAudit.findings] gives them. Gate:
+## tests/export/render_audit_check.gd.
 
 ## The least time between two writes while the render goes on (s of the machine's clock): a finding is said within it.
 const WRITE_EVERY := 1.0
@@ -22,10 +23,12 @@ var _audit := ShowAudit.new()
 var _from := INF
 var _to := -INF
 var _written := 0                # how many findings the file holds (none until the first is written)
-var _wrote_at := -1000000        # when the file was last written (ms of the machine's clock): the first finding is written at once
+# when the file was last written (ms of the machine's clock): the first finding is written at once
+var _wrote_at := -1000000
 
 
-## A render of [param format], its findings kept at [param path], its show time read from [param clock] (a Callable giving seconds).
+## A render of [param format], its findings kept at [param path], its show time read from [param clock] (a Callable giving
+## seconds).
 func _init(format: Node, path: String, clock: Callable) -> void:
 	_format = format
 	_path = path
@@ -94,7 +97,8 @@ static func found_any(found: Dictionary) -> bool:
 	return bool(found.get("audited", false)) and not (found.get("findings", []) as Array).is_empty()
 
 
-## Every finding in [param found] (as [method read] gives it), a line each, the worst first: the rule, what did it, when and how much.
+## Every finding in [param found] (as [method read] gives it), a line each, the worst first: the rule, what did it, when and how
+## much.
 static func lines(found: Dictionary) -> PackedStringArray:
 	var by: Array = (found.get("findings", []) as Array).duplicate() if bool(found.get("audited", false)) else []
 	by.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _share(a) > _share(b))
@@ -106,8 +110,8 @@ static func lines(found: Dictionary) -> PackedStringArray:
 	return out
 
 
-## [param found] (as [method read] gives it) in a line for the exporter: "" where nothing was audited; else clean, or how many were
-## found, the worst [constant NAMED] named ([method lines]).
+## [param found] (as [method read] gives it) in a line for the exporter: "" where nothing was audited; else clean, or how many
+## were found, the worst [constant NAMED] named ([method lines]).
 static func line(found: Dictionary) -> String:
 	if not bool(found.get("audited", false)):
 		return ""
@@ -115,7 +119,8 @@ static func line(found: Dictionary) -> String:
 	if all.is_empty():
 		return "Show audit: clean over %d frames" % int(found.get("frames", 0))
 	var more := all.size() - NAMED
-	return "Show audit: %d found - %s%s" % [all.size(), "; ".join(all.slice(0, NAMED)), (" and %d more" % more) if more > 0 else ""]
+	return "Show audit: %d found - %s%s" \
+		% [all.size(), "; ".join(all.slice(0, NAMED)), (" and %d more" % more) if more > 0 else ""]
 
 
 ## How far past what its rule allows finding [param f] went: a share, so wrongs of different kinds are ranked together.

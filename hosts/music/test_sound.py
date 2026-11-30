@@ -49,21 +49,25 @@ def main() -> int:
     a = sound.render(hiss, 5)
     b = sound.render(hiss, 5)
     c = sound.render(hiss, 6)
-    ok(np.array_equal(a, b) and not np.array_equal(a, c), "the same patch and seed are the same samples; another seed is other noise")
+    ok(np.array_equal(a, b) and not np.array_equal(a, c),
+        "the same patch and seed are the same samples; another seed is other noise")
     h = sound.heard(a)
     ok(db_at(h, 1.5) > db_at(h, 0.05) + 25.0 and db_at(h, 1.5) > db_at(h, 2.95) + 25.0,
-       "a level curve is heard as written: %.1f dB in the middle, %.1f and %.1f at its ends" % (db_at(h, 1.5), db_at(h, 0.05), db_at(h, 2.95)))
+       "a level curve is heard as written: %.1f dB in the middle, %.1f and %.1f at its ends" % (db_at(h, 1.5), db_at(h, 0.05),
+           db_at(h, 2.95)))
 
     tone = {"secs": 8.0, "layers": [{"source": "sine", "pitch": 500.0, "moving": {"closest": 4.0, "near": 60.0, "speed": 90.0}}]}
     ht = sound.heard(sound.render(tone, 1))
     early = [f["pitch"] for f in ht["frames"] if 1.0 <= f["t"] <= 2.0 and f["pitch"]]
     late = [f["pitch"] for f in ht["frames"] if 6.0 <= f["t"] <= 7.0 and f["pitch"]]
     ok(bool(early) and bool(late) and np.median(early) > 560.0 and np.median(late) < 445.0,
-       "a tone flying past is higher coming and lower going: %s Hz then %s Hz" % (np.median(early) if early else None, np.median(late) if late else None))
+       "a tone flying past is higher coming and lower going: %s Hz then %s Hz" % (np.median(early) if early else None,
+           np.median(late) if late else None))
     ok(abs(ht["loudest_at"] - 4.0) < 0.8, "it is loudest as it passes nearest: %.1f s" % ht["loudest_at"])
 
     cut = {"secs": 4.0, "layers": [{"source": "noise", "level": 1.0}]}
-    eased = {"secs": 2.0, "tail": 6.0, "layers": [{"source": "noise", "level": {"points": [[0.0, 1.0], [2.0, 1.0], [6.0, 0.0005]], "ease": "exp"}}]}
+    eased = {"secs": 2.0, "tail": 6.0, "layers": [{"source": "noise", "level": {"points": [[0.0, 1.0], [2.0, 1.0], [6.0, 0.0005]],
+        "ease": "exp"}}]}
     hc = sound.heard(sound.render(cut, 2))
     he = sound.heard(sound.render(eased, 2))
     ok(hc["fade"] is None and hc["end_db"] > hc["frames"][5]["db"] - 3.0,
@@ -83,7 +87,8 @@ def main() -> int:
         with wave.open(spec["out"]) as w:
             frames, rate, chans = w.getnframes(), w.getframerate(), w.getnchannels()
         ok(done.get("ok") and rate == sound.RATE and chans == 2 and abs(frames - 3.0 * sound.RATE) < 2 and "frames" in done["heard"],
-           "sound.py writes the WAV (%d frames at %d Hz, %d channels) and the done file with its heard numbers" % (frames, rate, chans))
+           "sound.py writes the WAV (%d frames at %d Hz, %d channels) and the done file with its heard numbers" % (frames, rate,
+               chans))
     print("test_sound: %s" % ("ALL OK" if FAILS == 0 else "%d FAILED" % FAILS))
     return 1 if FAILS else 0
 

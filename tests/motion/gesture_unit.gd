@@ -14,8 +14,9 @@ extends "res://tests/unit_case.gd"
 ##   says - the fall's own speed;
 ## - a reach ends where it was sent, still at both ends, its path bowed; a quick one is corrected by a second, smaller move
 ##   (control: a slow one has one bell of speed);
-## - a held thing at rest drifts a few millimeters and never stands still; held motion is drawn from the thing's own name, so two things
-##   held with one number sway each its own way (control: the same thing again sways the same), turning about its own middle;
+## - a held thing at rest drifts a few millimeters and never stands still; held motion is drawn from the thing's own name, so two
+##   things held with one number sway each its own way (control: the same thing again sways the same), turning about its own
+##   middle;
 ## - an open rub is the same wherever two lengths of it overlap, still rubbing at its end (control: a closed one lifts there).
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=gesture_unit`)
@@ -78,7 +79,8 @@ func _init() -> void:
 			out_t += d
 		else:
 			back_t += d
-	_ok(out_t > back_t * 1.04, "the stroke out takes longer than the stroke back (%.2f against %.2f s)" % [out_t / Gesture.RATE, back_t / Gesture.RATE])
+	_ok(out_t > back_t * 1.04, "the stroke out takes longer than the stroke back (%.2f against %.2f s)"
+		% [out_t / Gesture.RATE, back_t / Gesture.RATE])
 
 	# faster
 	var fast := Gesture.strokes(7, secs, {"pace": 1.2, "pace_to": 2.6, "breaks": 0.0})
@@ -105,7 +107,8 @@ func _init() -> void:
 		elif v[i] < peak * 0.15:
 			slow_press += pr[i]
 			ns += 1
-	_ok(nf > 0 and ns > 0 and fast_press / nf > slow_press / ns * 1.08, "it presses hardest where it goes fastest on the stroke out")
+	_ok(nf > 0 and ns > 0 and fast_press / nf > slow_press / ns * 1.08,
+		"it presses hardest where it goes fastest on the stroke out")
 
 	# a pure function of its seed
 	var again := Gesture.strokes(7, secs, {"pace": 1.6, "reach": 0.022, "arc": 0.004, "press": 1.0, "breaks": 0.0})
@@ -131,7 +134,8 @@ func _init() -> void:
 			quick_gaps += 1
 		elif d > 0.3:
 			rests += 1
-	_ok(hits.size() > 12 and quick_gaps > 6 and rests > 2, "taps come in rolls (%d quick, %d rests, %d taps)" % [quick_gaps, rests, hits.size()])
+	_ok(hits.size() > 12 and quick_gaps > 6 and rests > 2, "taps come in rolls (%d quick, %d rests, %d taps)"
+		% [quick_gaps, rests, hits.size()])
 	var lands := true
 	var speeds_ok := true
 	for h in hits:
@@ -164,7 +168,8 @@ func _init() -> void:
 	var off_line := (mid - from).cross((to - from).normalized()).length()
 	_ok(off_line > 0.02, "...its path bowed (%.1f cm off the line at its middle)" % (off_line * 100.0))
 	_ok(_bells(pv) >= 2, "a quick reach is corrected by a second, smaller move")
-	_ok(_bells(Gesture.speeds3(Gesture.reach(4, from, to, 0.9, Vector3.ZERO, false))) == 1, "control: a slow reach has one bell of speed")
+	_ok(_bells(Gesture.speeds3(Gesture.reach(4, from, to, 0.9, Vector3.ZERO, false))) == 1,
+		"control: a slow reach has one bell of speed")
 
 	# idle
 	var far := 0.0
@@ -177,8 +182,8 @@ func _init() -> void:
 			moved = true
 	_ok(far < 0.008 and moved, "a held thing drifts a few millimeters (%.1f at most) and never stands still" % (far * 1000.0))
 
-	# held motion drawn from the thing's own name: two things held at once with one number never sway alike (control: one thing, its
-	# number again, the same sway)
+	# held motion drawn from the thing's own name: two things held at once with one number never sway alike (control: one thing,
+	# its number again, the same sway)
 	var held_mid := Vector3(0.1, 1.0, -0.4)
 	var a_way := PackedVector3Array()
 	var b_way := PackedVector3Array()
@@ -189,12 +194,14 @@ func _init() -> void:
 		b_way.append(Gesture.held_of("block_b", 77, t, held_mid, 0.005, 3.0) * held_mid)
 		same_again = same_again and (Gesture.held_of("block_a", 77, t, held_mid, 0.005, 3.0) * held_mid).is_equal_approx(a_way[i])
 	var alike := _alike(a_way, b_way)
-	_ok(alike < 0.9 and same_again, "two things held with one number sway each its own way (%.2f alike); one thing again sways the same" % alike)
+	_ok(alike < 0.9 and same_again,
+		"two things held with one number sway each its own way (%.2f alike); one thing again sways the same" % alike)
 	var turned := Gesture.held_of("k", 3, 1.3, held_mid, 0.0, 4.0)
 	var still_mid := (turned * held_mid).distance_to(held_mid)
 	var edge := held_mid + Vector3(0.1, 0.0, 0.0)
 	_ok(still_mid < 1e-4 and (turned * edge).distance_to(edge) > 0.001,
-		"a held thing turns about its own middle (it moves %.3f mm, its tremor; a point 10 cm off %.1f mm)" % [still_mid * 1000.0, (turned * edge).distance_to(edge) * 1000.0])
+		"a held thing turns about its own middle (it moves %.3f mm, its tremor; a point 10 cm off %.1f mm)"
+			% [still_mid * 1000.0, (turned * edge).distance_to(edge) * 1000.0])
 
 	print("%d checks, %d failed" % [_checks, _fails])
 	# an open rub: the same wherever two lengths of it overlap, still rubbing at the end of the shorter (control: a closed one
@@ -210,7 +217,8 @@ func _init() -> void:
 	var closed := Gesture.strokes(17, 30.0, {"pace": 1.4, "reach": 0.03})
 	var closed_end := (closed["on"] as PackedFloat32Array)[(closed["on"] as PackedFloat32Array).size() - 1]
 	_ok(same and end_on > 0.9 and closed_end < 0.05,
-		"an open rub is the same wherever two lengths overlap, still rubbing at the end (%.2f; control: a closed one lifts, %.2f)" % [end_on, closed_end])
+		"an open rub is the same wherever two lengths overlap, still rubbing at the end (%.2f; control: a closed one lifts, %.2f)"
+			% [end_on, closed_end])
 	quit(1 if _fails > 0 else 0)
 
 

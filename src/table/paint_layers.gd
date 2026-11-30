@@ -3,22 +3,22 @@ extends RefCounted
 
 ## PaintLayers - repaints a picture of the finished surface with the table's own paints and tools (next/painted_surface.md).
 ##
-## Each operation (a tool, a pot, a manner, and where it works: an element of the decorator's, in its act's order) lays paint only where
-## the canvas still differs from the picture, as far as the tool can resolve, and only where the tool's footprint fits. A foundation goes
-## on whole; then, coarse to fine, the picture's own colors in their own order. After Hertzmann, "Painterly Rendering with Curved Brush
-## Strokes of Multiple Sizes" (1998), with each stroke a pot.
+## Each operation (a tool, a pot, a manner, and where it works: an element of the decorator's, in its act's order) lays paint only
+## where the canvas still differs from the picture, as far as the tool can resolve, and only where the tool's footprint fits. A
+## foundation goes on whole; then, coarse to fine, the picture's own colors in their own order. After Hertzmann, "Painterly
+## Rendering with Curved Brush Strokes of Multiple Sizes" (1998), with each stroke a pot.
 ##
-## The picture only says where paint is still wanted. Every mark is a tool's: it is made by the program a show plays
-## ([method Skins._Prog.dab], [method Skins._Prog.stroke]: loads, trips back to the pot, the hand) and drawn as the tool lays it
-## ([method raster]). A sponge's dab has pores and a ragged edge and runs dry dab by dab; a brush's pull has the width it is pressed to
-## and streaks as it runs dry; a liner's line is crisp. The canvas each look corrects is those marks, so a patchy patch is gone over again,
-## and the paint a show draws is their coverage ([method lay]'s `coverage`).
+## The picture only says where paint is still wanted. Every mark is a tool's: it is made by the program a show plays ([method
+## Skins._Prog.dab], [method Skins._Prog.stroke]: loads, trips back to the pot, the hand) and drawn as the tool lays it ([method
+## raster]). A sponge's dab has pores and a ragged edge and runs dry dab by dab; a brush's pull has the width it is pressed to and
+## streaks as it runs dry; a liner's line is crisp. The canvas each look corrects is those marks, so a patchy patch is gone over
+## again, and the paint a show draws is their coverage ([method lay]'s `coverage`).
 ##
-## Every operation but a foundation paints toward the picture itself, point for point: its ground is balanced to the foundation's paint
-## with the light taken out where it falls off ([method _ground_to]). Marks are fitted by what they actually lay ([method _fit_op]: each
-## is rastered as it will be drawn, at each press and thinning it may take, and kept only where it brings the shown canvas nearer the
-## picture). The canvas is the show's own ([member pre]: blended as the skin's canvas blends sprites, shown as prop.gdshader shows them).
-## A foundation goes on area by area ([method _coat]).
+## Every operation but a foundation paints toward the picture itself, point for point: its ground is balanced to the foundation's
+## paint with the light taken out where it falls off ([method _ground_to]). Marks are fitted by what they actually lay ([method
+## _fit_op]: each is rastered as it will be drawn, at each press and thinning it may take, and kept only where it brings the shown
+## canvas nearer the picture). The canvas is the show's own ([member pre]: blended as the skin's canvas blends sprites, shown as
+## prop.gdshader shows them). A foundation goes on area by area ([method _coat]).
 ##
 ## A pure function of what it is handed: no tree, no globals; built on a worker.
 
@@ -27,11 +27,13 @@ const PX := 2.0
 const FOOT_PX := 4.0
 ## A paint laid whole, thinned, thinner, and as a glaze (its share over what lies under it, times an operation's own opacity).
 const ALPHAS := [1.0, 0.6, 0.3, 0.15]
-## How far off the picture a point must be to want paint, and how much nearer a paint must bring it (OKLab distance x 100; 2 is about
-## the least a viewer tells apart). A foundation is gone over until each point is within [constant BASE_NEED] of its own paint.
+## How far off the picture a point must be to want paint, and how much nearer a paint must bring it (OKLab distance x 100; 2 is
+## about the least a viewer tells apart). A foundation is gone over until each point is within [constant BASE_NEED] of its own
+## paint.
 const NEED := 10.0
 const GAIN := 4.0
-## A foundation is held to 3 so it is whole: at 5, 85% of its paint counted as done and the bare surface showed through; at 2 it took 13 minutes.
+## A foundation is held to 3 so it is whole: at 5, 85% of its paint counted as done and the bare surface showed through; at 2 it
+## took 13 minutes.
 const BASE_NEED := 3.0
 ## ...and what it leaves under this after its last look, evened by the print beside it.
 const BASE_FINISH := 1.5
@@ -43,34 +45,36 @@ const FIT := 0.96
 ## Looks an operation takes at what is left; a foundation's.
 const ROUNDS := 3
 const BASE_ROUNDS := 8
-## A fitted mark ([method _fit_op]) is laid only where it puts at least this much right (OKLab x 100, summed over what it lays, per square
-## millimeter) and this much on average where it lays; a point it makes worse counts this many times one it makes better; judged at this
-## share of a full load's paint; at most this many marks an operation; the next sought this near the last (millimeters).
+## A fitted mark ([method _fit_op]) is laid only where it puts at least this much right (OKLab x 100, summed over what it lays,
+## per square millimeter) and this much on average where it lays; a point it makes worse counts this many times one it makes
+## better; judged at this share of a full load's paint; at most this many marks an operation; the next sought this near the last
+## (millimeters).
 const MARK_GAIN := 12.0
 const MARK_AVG := 3.0
 const WORSE_WEIGHT := 3.0
 const GAIN_DEPOSIT := 0.8
-## ...each tried as thick as its paint goes and thinned to these shares of that (a thinned dark pot is the light tint a gradient asks for).
+## ...each tried as thick as its paint goes and thinned to these shares of that (a thinned dark pot is the light tint a gradient
+## asks for).
 const THINNINGS := [1.0, 0.5, 0.25]
 const FIT_MOST := 500
 ## ...and none sought past this many refused in a row.
 const FIT_REFUSED_MOST := 40
 const NEAR_MM := 15.0
-## A stroke's way: along the run of what still wants its paint - across the slope of that want where it runs one way this clearly, else
-## the long way of the patch where it is this much longer than wide - looked at this many times its width round it (at least a
-## millimeter); turned no more than this a step (radians), drawn on while what lies ahead wants it this much.
+## A stroke's way: along the run of what still wants its paint - across the slope of that want where it runs one way this clearly,
+## else the long way of the patch where it is this much longer than wide - looked at this many times its width round it (at least
+## a millimeter); turned no more than this a step (radians), drawn on while what lies ahead wants it this much.
 const WAY_COHERENT := 0.3
 const WAY_LONG := 0.15
 const WAY_LOOK := 1.5
 const TRACE_TURN := 0.9
 const TRACE_GAIN := 1.5
-## ...and runs on only while the picture under it stays this near the color where the stroke began (OKLab x 100), the picture softened
-## over this far (millimeters).
+## ...and runs on only while the picture under it stays this near the color where the stroke began (OKLab x 100), the picture
+## softened over this far (millimeters).
 const TRACE_SAME := 9.0
 const SAME_SOFT := 1.2
 ## A line traced from the picture ([method _trace_lines]): where it stands nearer the paint than what is round it by this far
-## (millimeters), this share at least and this much (OKLab x 100); none shorter than this (millimeters); kept to its turns within this
-## (millimeters); its faintest drawn this thin, a share of its paint's.
+## (millimeters), this share at least and this much (OKLab x 100); none shorter than this (millimeters); kept to its turns within
+## this (millimeters); its faintest drawn this thin, a share of its paint's.
 const TRACE_ROUND := 1.2
 const TRACE_NEAR := 0.3
 const TRACE_CONTRAST := 6.0
@@ -85,17 +89,17 @@ const TRACE_SIDE_BY := 0.8
 const TRACE_SHORTEST := 1.0
 const TRACE_KEEP := 0.15
 const TRACE_THIN := 0.45
-## ...drawn this fast up to this long (millimeters a second, millimeters), a careful hand's pace (Skins.LINE_SPEED) from this long on, and
-## the work looked back at every so many strokes.
+## ...drawn this fast up to this long (millimeters a second, millimeters), a careful hand's pace (Skins.LINE_SPEED) from this long
+## on, and the work looked back at every so many strokes.
 const TRACE_SPEED := 18.0
 const TRACE_FLICK := 6.0
 const TRACE_CAREFUL := 30.0
 const TRACE_LOOK_EVERY := 12
 ## ...and carried on into the next without lifting where it begins this near where the last ended (millimeters).
 const TRACE_JOIN := 0.8
-## A blend ([method _blend_op]): where the canvas changes this much more across a millimeter than the picture does (OKLab x 100); pulled
-## this many times its width each way across the edge, at these presses; laying this share of what it carries (times the operation's
-## strength), taking up this share of what lies under it at each point.
+## A blend ([method _blend_op]): where the canvas changes this much more across a millimeter than the picture does (OKLab x 100);
+## pulled this many times its width each way across the edge, at these presses; laying this share of what it carries (times the
+## operation's strength), taking up this share of what lies under it at each point.
 const BLEND_EDGE := 6.0
 const BLEND_LONG := 2.0
 const BLEND_PRESSES := [1.0, 0.4]
@@ -103,19 +107,20 @@ const BLEND_LAYS := [0.6, 0.3]
 const BLEND_PICK := 0.25
 ## A mix on the palette ([method _mixes]): these shares of the other paint.
 const MIX_SHARES := [0.25, 0.5, 0.75]
-## A coat's areas ([method _coat]): this many dabs across, each looked at again until done - at most this many times - before the hand
-## moves on, and beside each other with their middles this many areas apart or nearer.
+## A coat's areas ([method _coat]): this many dabs across, each looked at again until done - at most this many times - before the
+## hand moves on, and beside each other with their middles this many areas apart or nearer.
 const AREA_DABS := 3.0
 const AREA_LOOKS := 24
 const AREA_BESIDE := 1.75
-## What a show is told of how each point was built up ([method render]'s `built`): what it holds after this many marks reach it, the last
-## slot after the last (fewer lump every later mark into the last, its rise cut along that mark's edge).
+## What a show is told of how each point was built up ([method render]'s `built`): what it holds after this many marks reach it,
+## the last slot after the last (fewer lump every later mark into the last, its rise cut along that mark's edge).
 const BUILT_SLOTS := 8
-## The picture an operation paints toward: each point the color most of a window this share of its tool's width round it is nearest; a
-## liner's is its own point (a hairline under half a liner's window would be no part of its picture).
+## The picture an operation paints toward: each point the color most of a window this share of its tool's width round it is
+## nearest; a liner's is its own point (a hairline under half a liner's window would be no part of its picture).
 const WINDOW := 1.0
 const LINE_WINDOW := 0.5
-## A stroke traced in steps of this share of its width, no longer than this (millimeters); a dab's places this share of its width apart.
+## A stroke traced in steps of this share of its width, no longer than this (millimeters); a dab's places this share of its width
+## apart.
 const STEP := 0.45
 const LONGEST := 45.0
 const DAB_APART := 0.75
@@ -127,18 +132,18 @@ const AREA_LEAST := 2.0
 const DOT_OFF := 2.0
 ## How far the picture's channels may be scaled to make its ground the foundation's paint.
 const GAIN_RANGE := Vector2(0.5, 2.5)
-## ...and its light taken out where it falls off, found this far round each point (millimeters) and held to these shares of the ground's
-## middle - [method _ground_shade]
+## ...and its light taken out where it falls off, found this far round each point (millimeters) and held to these shares of the
+## ground's middle - [method _ground_shade]
 const SHADE_BLUR := 12.0
 const SHADE_RANGE := Vector2(0.55, 1.25)
-## An operation works this far round what its element covers (millimeters): the element says where, the picture what, and the traced
-## shape is rough. And no nearer the surface's edge than this, but for a foundation.
+## An operation works this far round what its element covers (millimeters): the element says where, the picture what, and the
+## traced shape is rough. And no nearer the surface's edge than this, but for a foundation.
 const REGION_GROW := 8.0
 const RIM_KEEP := 3.0
 
-## A dab: how far its edge wanders and how finely (millimeters), how soft it is, its pores' grain, how much of the surface they leave
-## (the least, and how far it varies), what one press of a full load lays - a thin film, two or three dabs to build - and what a tool
-## all but dry still lays of that.
+## A dab: how far its edge wanders and how finely (millimeters), how soft it is, its pores' grain, how much of the surface they
+## leave (the least, and how far it varies), what one press of a full load lays - a thin film, two or three dabs to build - and
+## what a tool all but dry still lays of that.
 const RAGGED := 0.9
 const RAGGED_GRAIN := 1.4
 const EDGE_SOFT := 0.5
@@ -146,39 +151,39 @@ const PORE_GRAIN := 1.2
 const PORES := Vector2(0.8, 0.3)
 const FILM := 0.95
 const DRY_LEAST := 0.55
-## ...A sponge's dab lays what is on the side it presses, as hard as it presses: [constant FILM] of a fresh load pressed hard by the side
-## just loaded (near solid, pores filled), the load's share of that to this power (a load runs out dab by dab, Skins.DRY_DABS), a light
-## press this share of a hard one's, a side other than the one loaded this share of what it would lay.
+## ...A sponge's dab lays what is on the side it presses, as hard as it presses: [constant FILM] of a fresh load pressed hard by
+## the side just loaded (near solid, pores filled), the load's share of that to this power (a load runs out dab by dab,
+## Skins.DRY_DABS), a light press this share of a hard one's, a side other than the one loaded this share of what it would lay.
 const LOAD_POWER := 0.8
 const PRESS_DEPOSIT := 0.45
 const OTHER_SIDE := 0.5
-## ...each press laying its own share of that, as little as this; and lighter toward its edge, where the foam was pressed least - this far
-## in from it (millimeters), or for a broad print this share of its half-width, laying this share there (a fade over only the last 2 mm
-## leaves a flat brow's print a sharp-cornered rectangle).
+## ...each press laying its own share of that, as little as this; and lighter toward its edge, where the foam was pressed least -
+## this far in from it (millimeters), or for a broad print this share of its half-width, laying this share there (a fade over only
+## the last 2 mm leaves a flat brow's print a sharp-cornered rectangle).
 const FILM_LEAST := 0.55
 const EDGE_FADE := 2.0
 const EDGE_FADE_SHARE := 0.3
 const EDGE_LEAST := 0.4
-## ...and pressed hardest in its middle: from this share of the way to its farthest touch out, laying less and less, its farthest corners
-## this share - a flat face's print is an oval, never a rectangle.
+## ...and pressed hardest in its middle: from this share of the way to its farthest touch out, laying less and less, its farthest
+## corners this share - a flat face's print is an oval, never a rectangle.
 const CORNER_FROM := 0.5
 const CORNER_LEAST := 0.15
-## ...a dab pressed lightly lays this share of its width, and shows this long after the moment its press begins (seconds: the shader fades
-## a point in from a little before its moment - skin_paint.gdshader's EDGE).
+## ...a dab pressed lightly lays this share of its width, and shows this long after the moment its press begins (seconds: the
+## shader fades a point in from a little before its moment - skin_paint.gdshader's EDGE).
 const DAB_PRESS_LEAST := 0.7
-## ...a brush's dot as small as its tip: a round brush barely touching lays a dot this share of its width (a sponge's corner no smaller
-## than the share above), its edge crisp, wandering this far and this soft (millimeters).
+## ...a brush's dot as small as its tip: a round brush barely touching lays a dot this share of its width (a sponge's corner no
+## smaller than the share above), its edge crisp, wandering this far and this soft (millimeters).
 const TIP_LEAST := 0.15
 const TIP_RAGGED := 0.12
 const TIP_SOFT := 0.2
 const DAB_MEETS := 0.18
-## A pull: how soft its edge is (a liner's crisper), how narrow it is pressed lightly - its tip alone, a share of its width - and its
-## bristles: streaks across it this fine, this long along it, showing this much at a full load, this much more as it runs dry, and no
-## more than this.
+## A pull: how soft its edge is (a liner's crisper), how narrow it is pressed lightly - its tip alone, a share of its width - and
+## its bristles: streaks across it this fine, this long along it, showing this much at a full load, this much more as it runs dry,
+## and no more than this.
 const BRUSH_EDGE := 0.25
 const LINE_EDGE := 0.12
-## ...a brush's belly: the outer share of a pull's half width its paint thins out over, and a blending brush's (strokes laid flat to a
-## crisp edge stand as smears and never build a gradient).
+## ...a brush's belly: the outer share of a pull's half width its paint thins out over, and a blending brush's (strokes laid flat
+## to a crisp edge stand as smears and never build a gradient).
 const BELLY := 0.5
 const BLEND_BELLY := 0.85
 const PRESS_NARROW := 0.12
@@ -202,8 +207,8 @@ const BASE_AREA := 0.6
 const LOOK_EVERY := 6
 ## How many points the surface's colors are carried past its edge before the picture is shrunk.
 const EDGE_PAD := 6
-## What a tool's touch says of it: a point touched each this many millimeters (TablePaint.TOUCH_EVERY); and the side each dab is held by,
-## as TablePaint.WAYS counts them.
+## What a tool's touch says of it: a point touched each this many millimeters (TablePaint.TOUCH_EVERY); and the side each dab is
+## held by, as TablePaint.WAYS counts them.
 const TOUCH_CELL := 1.0
 ## The noise a mark is cut from: this many samples a side, this many a cell of it.
 const NOISE_SIDE := 256
@@ -212,24 +217,24 @@ const NOISE_FINE := 8
 const TOUCH_LOAD_AREA := 12000.0
 ## ...its touched points softened this far (millimeters), the touch cut at the middle of the soft.
 const TOUCH_SOFT := 1.5
-## ...where the softened touch is cut, wandering this much about its middle (a share of the soft's 0-1), and how far either side of the
-## cut its edge feathers out.
+## ...where the softened touch is cut, wandering this much about its middle (a share of the soft's 0-1), and how far either side
+## of the cut its edge feathers out.
 const TOUCH_RAGGED := 0.5
 const TOUCH_FEATHER := 0.35
 ## ...a side whose touch lands this share on what wants the paint is taken without asking the narrower ones.
 const SIDE_GOOD := 0.6
-## ...and a side is kept - an area's first dabs, its broadest; going back over, the one it is held by - where its touch lands this share on
-## what wants the paint ([method _press_all]; the broadest, going back over, [constant SIDE_GOOD]).
+## ...and a side is kept - an area's first dabs, its broadest; going back over, the one it is held by - where its touch lands this
+## share on what wants the paint ([method _press_all]; the broadest, going back over, [constant SIDE_GOOD]).
 const SIDE_KEEP := 0.3
-## ...and going back over, never a miss: a dab there lands at least this share on what still wants the paint, aimed at the middle of what
-## wants it in its cell ([method _wanting]), not its worst point.
+## ...and going back over, never a miss: a dab there lands at least this share on what still wants the paint, aimed at the middle
+## of what wants it in its cell ([method _wanting]), not its worst point.
 const LOOK_LEAST := 0.5
 const SIDE_WAYS := {"corner": 1, "end": 2, "face": 3, "tilt12": 4, "tilt25": 5, "tilt40": 6}
 ## A dab off its lattice point by up to this share of the spacing, and pressed no lighter than this.
 const JITTER := 0.35
 const PRESS_UNEVEN := 0.55
-## The presses a mark is tried at, heaviest first, until one fits: a sponge's dab, a brush's pull, a liner's line (its tip bent over
-## its belly at the heaviest - TablePaint.TIP_PUSH).
+## The presses a mark is tried at, heaviest first, until one fits: a sponge's dab, a brush's pull, a liner's line (its tip bent
+## over its belly at the heaviest - TablePaint.TIP_PUSH).
 const DAB_PRESSES := [1.0, 0.6, 0.25, 0.0]
 const PULL_PRESSES := [1.0, 0.7, 0.4, 0.0]
 const LINE_PRESSES := [0.6, 0.3, 0.0]
@@ -240,9 +245,9 @@ var mm := Vector2.ZERO
 # (the surface: one a point; and the surface [constant RIM_KEEP] in from its edge)
 var face := PackedByteArray()
 var _inner := PackedByteArray()
-# The canvas as the show holds and shows it (next/painted_surface.md): what the skin's color canvas holds - its color times its coverage
-# (sRGB, as a 2D viewport blends sprites over clear) and its coverage - the bare surface under it (linear), and what that shows: linear RGB
-# and OKLab ([method _shown], prop.gdshader's skin mix). Paints mix in sRGB here because the show's canvas does.
+# The canvas as the show holds and shows it (next/painted_surface.md): what the skin's color canvas holds - its color times its
+# coverage (sRGB, as a 2D viewport blends sprites over clear) and its coverage - the bare surface under it (linear), and what that
+# shows: linear RGB and OKLab ([method _shown], prop.gdshader's skin mix). Paints mix in sRGB here because the show's canvas does.
 var pre := PackedVector3Array()
 var alp := PackedFloat32Array()
 var bare_lin := Vector3.ZERO
@@ -263,8 +268,8 @@ var ground_lab := Vector3(INF, INF, INF)
 # (a foundation's aim - its own paint everywhere - and the slope a brushed foundation's strokes follow)
 var aim := PackedVector3Array()
 var grad := PackedVector2Array()
-# (an operation being fitted - [method _fit_op]: how much laying its paint would put each point right, and that summed a cell, with the
-# cell's best point)
+# (an operation being fitted - [method _fit_op]: how much laying its paint would put each point right, and that summed a cell,
+# with the cell's best point)
 var _g := PackedFloat32Array()
 var _cell_sum := PackedFloat32Array()
 var _cell_best := PackedInt32Array()
@@ -279,11 +284,12 @@ static var _NOISE_TAB := PackedFloat32Array()
 static var _noise_lock := Mutex.new()
 
 
-## A painting begun: picture [param ref] (RGBA, its alpha the surface, [param size_mm] millimeters across) to be painted on a surface
-## [param bare] with [param creams] (Colors, the table's paints), its ground - the color most of it is nearest of them - balanced to
-## [param ground], the foundation's paint. [param surface] (one a point at PX), if given, is the surface's own outline; without it the
-## picture's clear edge stands a little inside the surface and the rim between gets no dab.
-static func begin(ref: Image, size_mm: Vector2, bare: Color, creams: Array, ground: Color, surface := PackedByteArray()) -> PaintLayers:
+## A painting begun: picture [param ref] (RGBA, its alpha the surface, [param size_mm] millimeters across) to be painted on a
+## surface [param bare] with [param creams] (Colors, the table's paints), its ground - the color most of it is nearest of them -
+## balanced to [param ground], the foundation's paint. [param surface] (one a point at PX), if given, is the surface's own
+## outline; without it the picture's clear edge stands a little inside the surface and the rim between gets no dab.
+static func begin(ref: Image, size_mm: Vector2, bare: Color, creams: Array, ground: Color,
+	surface := PackedByteArray()) -> PaintLayers:
 	var pl := PaintLayers.new()
 	pl._setup(ref, size_mm, bare, surface)
 	pl._ground_to(ground, creams)
@@ -291,10 +297,10 @@ static func begin(ref: Image, size_mm: Vector2, bare: Color, creams: Array, grou
 	return pl
 
 
-## The whole picture laid (a probe's, a test's): on [param bare] with [param paints] (`[{name, color}]`) and [param tools] (`[{name, kind:
-## "dab"|"stroke", width}]`, millimeters; any order) - a foundation of the paint most of it is nearest, then tool by tool, widest first,
-## each paint it can lay in turn, those that put most right first; a tool is kept until it has done what it can. Returns
-## `{layers: [{tool, paint, alpha, marks, base?}], canvas, passes: [{tool, canvas, off}], off, left}`.
+## The whole picture laid (a probe's, a test's): on [param bare] with [param paints] (`[{name, color}]`) and [param tools]
+## (`[{name, kind: "dab"|"stroke", width}]`, millimeters; any order) - a foundation of the paint most of it is nearest, then tool
+## by tool, widest first, each paint it can lay in turn, those that put most right first; a tool is kept until it has done what it
+## can. Returns `{layers: [{tool, paint, alpha, marks, base?}], canvas, passes: [{tool, canvas, off}], off, left}`.
 static func plan(ref: Image, size_mm: Vector2, bare: Color, paints: Array, tools: Array) -> Dictionary:
 	var creams: Array = paints.map(func(p: Dictionary) -> Color: return p["color"])
 	var probe := PaintLayers.new()
@@ -309,9 +315,11 @@ static func plan(ref: Image, size_mm: Vector2, bare: Color, paints: Array, tools
 	order.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["width"]) > float(y["width"]))
 	var frame := Rect2(Vector2.ZERO, size_mm)
 	var widest: Dictionary = order[0]
-	var res := pl.lay({"id": "foundation", "manner": "stipple", "paint": creams[gi], "r": float(widest["width"]) * 0.5, "base": true,
+	var res := pl.lay({"id": "foundation", "manner": "stipple", "paint": creams[gi], "r": float(widest["width"]) * 0.5,
+		"base": true,
 		"rect": frame, "frame": size_mm, "seed": 1})
-	layers.append({"tool": String(widest["name"]), "paint": String((paints[gi] as Dictionary)["name"]), "alpha": 1.0, "marks": int(res["marks"]),
+	layers.append({"tool": String(widest["name"]), "paint": String((paints[gi] as Dictionary)["name"]), "alpha": 1.0,
+		"marks": int(res["marks"]),
 		"base": true})
 	passes.append({"tool": "foundation", "canvas": pl.picture(), "off": pl.off()})
 	var seed := 2
@@ -328,10 +336,12 @@ static func plan(ref: Image, size_mm: Vector2, bare: Color, paints: Array, tools
 		for rk in ranked:
 			var pi := int(rk[1])
 			seed += 1
-			var lr := pl.lay({"id": "%s %s" % [t["name"], (paints[pi] as Dictionary)["name"]], "manner": manner, "paint": (paints[pi] as Dictionary)["color"],
+			var lr := pl.lay({"id": "%s %s" % [t["name"], (paints[pi] as Dictionary)["name"]], "manner": manner,
+				"paint": (paints[pi] as Dictionary)["color"],
 				"r": r, "rect": frame, "frame": size_mm, "seed": seed})
 			if int(lr["marks"]) > 0:
-				layers.append({"tool": String(t["name"]), "paint": String((paints[pi] as Dictionary)["name"]), "alpha": 1.0, "marks": int(lr["marks"])})
+				layers.append({"tool": String(t["name"]), "paint": String((paints[pi] as Dictionary)["name"]), "alpha": 1.0,
+					"marks": int(lr["marks"])})
 		passes.append({"tool": String(t["name"]), "canvas": pl.picture(), "off": pl.off()})
 	return {"layers": layers, "canvas": pl.picture(), "passes": passes, "off": pl.off(), "left": pl.left()}
 
@@ -351,17 +361,18 @@ static func lab(r: float, g: float, b: float) -> Vector3:
 
 # --- an operation ------------------------------------------------------------------------------------------------------------
 
-## One operation laid: `{id, manner: "stipple" (a sponge's dabs) | "dab" (a brush's dots) | "sweep" (a brush's pulls) | "line" (a fine
-## brush's), paint: Color, opacity (its most), r (millimeters, half its tool's mark), region (PackedByteArray at PX over the surface; empty,
-## all of it), base (a foundation: its own paint, whole, everywhere it may go), rect (the element's picture, millimeters), frame (the
-## surface's size, for the way a brush is pulled), seed, budget (seconds its act has: no more is begun past it), touch (a Callable: what the
-## tool, dabbed at a point held one of its sides, touches - `touch.call(xy, side, press) -> PackedVector2Array`, millimeters a millimeter
-## apart), sides (the sides it may dab with, the broadest first: a sponge's face, its corner)}`. Its marks are made by the program a show
-## plays, each composited onto the canvas as it is laid, a look at what is left after each pass. Returns `{program, coverage: Image (L8,
-## FOOT_PX over rect: what it laid), when: Image (RGBF: each point's moment, 0-1 of the program; Skins.NEVER where it laid nothing),
-## built, built_when (how each point was built up, four marks an image - [method render]), marks (how many), laid (the marks themselves:
-## `{m, th, salt}`, in the order laid - each drawn again as [method raster] draws it), kind (how [method raster] draws them), traced (a
-## line's lines found in the picture: `{lines, drawn, mm, left_mm, left_seconds}` - [method _trace_lines]; else empty)}`.
+## One operation laid: `{id, manner: "stipple" (a sponge's dabs) | "dab" (a brush's dots) | "sweep" (a brush's pulls) | "line" (a
+## fine brush's), paint: Color, opacity (its most), r (millimeters, half its tool's mark), region (PackedByteArray at PX over the
+## surface; empty, all of it), base (a foundation: its own paint, whole, everywhere it may go), rect (the element's picture,
+## millimeters), frame (the surface's size, for the way a brush is pulled), seed, budget (seconds its act has: no more is begun
+## past it), touch (a Callable: what the tool, dabbed at a point held one of its sides, touches - `touch.call(xy, side, press) ->
+## PackedVector2Array`, millimeters a millimeter apart), sides (the sides it may dab with, the broadest first: a sponge's face,
+## its corner)}`. Its marks are made by the program a show plays, each composited onto the canvas as it is laid, a look at what is
+## left after each pass. Returns `{program, coverage: Image (L8, FOOT_PX over rect: what it laid), when: Image (RGBF: each point's
+## moment, 0-1 of the program; Skins.NEVER where it laid nothing), built, built_when (how each point was built up, four marks an
+## image - [method render]), marks (how many), laid (the marks themselves: `{m, th, salt}`, in the order laid - each drawn again
+## as [method raster] draws it), kind (how [method raster] draws them), traced (a line's lines found in the picture: `{lines,
+## drawn, mm, left_mm, left_seconds}` - [method _trace_lines]; else empty)}`.
 func lay(op: Dictionary) -> Dictionary:
 	var manner := String(op.get("manner", "stipple"))
 	var r := maxf(float(op.get("r", 1.0)), 0.3)
@@ -379,7 +390,8 @@ func lay(op: Dictionary) -> Dictionary:
 	var mask := _mask_of(op.get("region", PackedByteArray()), rect, r, base, float(op.get("grow", REGION_GROW)))
 	var p: Variant = Skins._Prog.new()
 	p.seed = int(op.get("seed", 0))
-	var kind := "dab" if manner in ["stipple", "dab"] else ("line" if manner == "line" else ("blend" if manner == "blend" else "pull"))
+	var kind := "dab" if manner in ["stipple", "dab"] \
+		else ("line" if manner == "line" else ("blend" if manner == "blend" else "pull"))
 	var marks: Array = []
 	if base:
 		# A foundation: its own paint, whole, everywhere it may go, area by area ([method _coat]).
@@ -396,15 +408,15 @@ func lay(op: Dictionary) -> Dictionary:
 				if _pulls(p, op, kind, want, mask, pv, thins, r, marks) == 0:
 					break
 	else:
-		# Every other: toward the picture itself, by what each mark really lays ([method _fit_op]). A line's lines are first traced from the
-		# picture at its own resolution (hairlines no fitted stroke finds), and only where it shows any - fitted first, a liner hatches a haze
-		# in bars. A blend moves the paint already on, with a clean brush.
+		# Every other: toward the picture itself, by what each mark really lays ([method _fit_op]). A line's lines are first
+		# traced from the picture at its own resolution (hairlines no fitted stroke finds), and only where it shows any - fitted
+		# first, a liner hatches a haze in bars. A blend moves the paint already on, with a clean brush.
 		if kind == "blend":
 			_blend_op(p, op, mask, r, marks, most)
 		elif kind != "line" or _trace_lines(p, op, mask, pv, r, marks, most) == 0:
 			_fit_op(p, op, kind, mask, pv, r, marks, most)
-	# ...and what no side of it can reach, a foundation paints all the same: each point still short of its paint is laid with the dab
-	# pressed nearest it, at that dab's moment (beside a nostril neither the face nor the corner of a sponge touches).
+	# ...and what no side of it can reach, a foundation paints all the same: each point still short of its paint is laid with the
+	# dab pressed nearest it, at that dab's moment (beside a nostril neither the face nor the corner of a sponge touches).
 	if base and kind == "dab" and not marks.is_empty():
 		# ...and its last thin places, nearly whole, evened by the print beside them as it was pressed ([constant BASE_FINISH]).
 		var left := _want(mask, pv, thins, r, BASE_FINISH, true)
@@ -426,7 +438,8 @@ func lay(op: Dictionary) -> Dictionary:
 			var q := (Vector2(float(k % w), float(k / w)) + Vector2(0.5, 0.5)) / PX
 			var best := 0
 			var bd := INF
-			# ...the nearest print among those in the cells round it, widening until one is found (each point against every print is too slow).
+			# ...the nearest print among those in the cells round it, widening until one is found (each point against every print
+			# is too slow).
 			var gq := Vector2i(floori(q.x / EVEN_CELL), floori(q.y / EVEN_CELL))
 			for reach_c in [1, 2, 4, 8]:
 				for dy in range(-reach_c, reach_c + 1):
@@ -443,7 +456,8 @@ func lay(op: Dictionary) -> Dictionary:
 			given[best] = got
 		for i in given:
 			var mk: Dictionary = marks[int(i)]
-			var extra := {"pts": PackedVector2Array([centers[int(i)]]), "t": mk["m"]["t"], "r": mk["m"]["r"], "load": mk["m"].get("load", PackedFloat32Array()),
+			var extra := {"pts": PackedVector2Array([centers[int(i)]]), "t": mk["m"]["t"], "r": mk["m"]["r"],
+				"load": mk["m"].get("load", PackedFloat32Array()),
 				"touch": given[i], "even": true}
 			_lay(extra, "dab", float(mk["th"]), pv, int(mk["salt"]))
 			marks.append({"m": extra, "th": mk["th"], "salt": mk["salt"]})
@@ -455,12 +469,13 @@ func lay(op: Dictionary) -> Dictionary:
 	if bool(op.get("no_maps", false)):
 		return {"program": prog, "marks": marks.size(), "laid": marks, "kind": kind, "traced": op.get("_traced", {})}
 	var drawn := render(marks, kind, rect, FOOT_PX, maxf(float(prog["natural"]), 1e-3), pv)
-	return {"program": prog, "coverage": drawn["coverage"], "when": drawn["when"], "built": drawn["built"], "built_when": drawn["built_when"],
+	return {"program": prog, "coverage": drawn["coverage"], "when": drawn["when"], "built": drawn["built"],
+		"built_when": drawn["built_when"],
 		"tint": drawn.get("tint"), "marks": marks.size(), "laid": marks, "kind": kind, "traced": op.get("_traced", {})}
 
 
-## A foundation laid by another hand (the table's own stipple, its corner's touches - TablePaint._from_picture): [param paint], whole,
-## over every point of the surface.
+## A foundation laid by another hand (the table's own stipple, its corner's touches - TablePaint._from_picture): [param paint],
+## whole, over every point of the surface.
 func lay_whole(paint: Color) -> void:
 	var ps := Vector3(paint.r, paint.g, paint.b)
 	var q := _shown(ps, 1.0)
@@ -473,8 +488,8 @@ func lay_whole(paint: Color) -> void:
 			labs[k] = l
 
 
-## How much laying [param paint] (at most [param most]) with a tool [param r] across would put right over [param region] (empty: all),
-## summed - for which paint a tool lays first.
+## How much laying [param paint] (at most [param most]) with a tool [param r] across would put right over [param region] (empty:
+## all), summed - for which paint a tool lays first.
 func gain_of(paint: Color, most: float, _r: float, region: PackedByteArray) -> float:
 	var pv := Vector3(paint.r, paint.g, paint.b)
 	var sum := 0.0
@@ -490,10 +505,11 @@ func gain_of(paint: Color, most: float, _r: float, region: PackedByteArray) -> f
 	return sum
 
 
-## Where an operation may go: the surface, inside [param region] grown [constant REGION_GROW] (if given), and inside [param rect] by its
-## tool's reach [param r] - a mark is never cut off at the edge of the picture a show draws it in.
+## Where an operation may go: the surface, inside [param region] grown [constant REGION_GROW] (if given), and inside [param rect]
+## by its tool's reach [param r] - a mark is never cut off at the edge of the picture a show draws it in.
 func _mask_of(region: PackedByteArray, rect: Rect2, r: float, base := false, grow := REGION_GROW) -> PackedByteArray:
-	# ...and, but for a foundation, [constant RIM_KEEP] in from the surface's edge, where the picture shows its own light and takes no paint.
+	# ...and, but for a foundation, [constant RIM_KEEP] in from the surface's edge, where the picture shows its own light and
+	# takes no paint.
 	var out := face.duplicate() if base else _inner.duplicate()
 	if region.size() == w * h:
 		# (...grown [param grow] millimeters: shrunk that far and grown back by the engine, anything it touched kept)
@@ -528,11 +544,12 @@ func _mask_of(region: PackedByteArray, rect: Rect2, r: float, base := false, gro
 	return out
 
 
-## What still wants the paint [param pv], by area (Hertzmann's area error - a point worked only where the cell round it, as wide as the
-## tool's footprint, is off on average too): each point of [param mask] off its aim by [param need] or more that a thinness of
-## [param thins] brings at least [constant GAIN] nearer (a foundation: any nearer), given the index of the one that brings it nearest; -1
-## elsewhere.
-func _want(mask: PackedByteArray, pv: Vector3, thins: PackedFloat32Array, r: float, need: float, base: bool, within := Rect2i()) -> PackedInt32Array:
+## What still wants the paint [param pv], by area (Hertzmann's area error - a point worked only where the cell round it, as wide
+## as the tool's footprint, is off on average too): each point of [param mask] off its aim by [param need] or more that a thinness
+## of [param thins] brings at least [constant GAIN] nearer (a foundation: any nearer), given the index of the one that brings it
+## nearest; -1 elsewhere.
+func _want(mask: PackedByteArray, pv: Vector3, thins: PackedFloat32Array, r: float, need: float, base: bool,
+	within := Rect2i()) -> PackedInt32Array:
 	var want := PackedInt32Array()
 	want.resize(w * h)
 	want.fill(-1)
@@ -596,8 +613,8 @@ func _off_with(k: int, pv: Vector3, a: float) -> float:
 	return _after(k, pv, a).distance_to(aim[k])
 
 
-## What point [param k] would show (OKLab) with paint [param pv] (sRGB) laid over it at [param a] - as the show's canvas blends it and the
-## mask's shader shows it ([method _shown]).
+## What point [param k] would show (OKLab) with paint [param pv] (sRGB) laid over it at [param a] - as the show's canvas blends it
+## and the mask's shader shows it ([method _shown]).
 func _after(k: int, pv: Vector3, a: float) -> Vector3:
 	var p2 := pv * a + pre[k] * (1.0 - a)
 	var a2 := a + alp[k] * (1.0 - a)
@@ -605,8 +622,8 @@ func _after(k: int, pv: Vector3, a: float) -> Vector3:
 	return lab(d.x, d.y, d.z)
 
 
-## What a point of the canvas shows (linear RGB): its paint [param p] (sRGB, times its coverage) over the bare surface by its coverage
-## [param a] - prop.gdshader's skin mix, the color taken out of its coverage and decoded (`pow 2.2`).
+## What a point of the canvas shows (linear RGB): its paint [param p] (sRGB, times its coverage) over the bare surface by its
+## coverage [param a] - prop.gdshader's skin mix, the color taken out of its coverage and decoded (`pow 2.2`).
 func _shown(p: Vector3, a: float) -> Vector3:
 	if a <= 1e-5:
 		return bare_lin
@@ -624,9 +641,10 @@ static func _shown_lab(c: Color) -> Vector3:
 	return lab(_dec(c.r), _dec(c.g), _dec(c.b))
 
 
-## Whether a footprint [param r] (millimeters) at [param c] (millimeters) may go - `Vector3(share where it may, share that still wants it,
-## the thinness most of what wants it wants)`.
-func _fit(c: Vector2, r: float, want: PackedInt32Array, mask: PackedByteArray, pv: Vector3, thins: PackedFloat32Array, base: bool) -> Vector3:
+## Whether a footprint [param r] (millimeters) at [param c] (millimeters) may go - `Vector3(share where it may, share that still
+## wants it, the thinness most of what wants it wants)`.
+func _fit(c: Vector2, r: float, want: PackedInt32Array, mask: PackedByteArray, pv: Vector3, thins: PackedFloat32Array,
+	base: bool) -> Vector3:
 	var cp := c * PX
 	var rp := r * PX
 	var n := 0
@@ -660,13 +678,14 @@ func _fit(c: Vector2, r: float, want: PackedInt32Array, mask: PackedByteArray, p
 	return Vector3(float(ok) / float(n), float(wanted) / float(n), float(ti))
 
 
-## A sponge's dabs (or a brush's dots), a coat laid area by area: what wants the paint is shared out among areas [constant AREA_DABS]
-## dabs across, begun where its broadest side lands most of itself nearest the middle, and each area is worked whole before the hand
-## moves to the one beside it nearest where it is - its dabs a dab's width apart, each pressed where it fits and still has work to do,
-## the nearest next; then looked at again and its patches still short gone back over ([constant AREA_LOOKS]); last, what the areas left,
-## patch by patch from where the hand is. Each mark is made by the program ([method Skins._Prog.dab]: its load, its trips back to the
-## pot) and laid on the canvas as it is pressed.
-func _coat(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3, thins: PackedFloat32Array, r: float, marks: Array, base: bool) -> void:
+## A sponge's dabs (or a brush's dots), a coat laid area by area: what wants the paint is shared out among areas [constant
+## AREA_DABS] dabs across, begun where its broadest side lands most of itself nearest the middle, and each area is worked whole
+## before the hand moves to the one beside it nearest where it is - its dabs a dab's width apart, each pressed where it fits and
+## still has work to do, the nearest next; then looked at again and its patches still short gone back over ([constant
+## AREA_LOOKS]); last, what the areas left, patch by patch from where the hand is. Each mark is made by the program ([method
+## Skins._Prog.dab]: its load, its trips back to the pot) and laid on the canvas as it is pressed.
+func _coat(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3, thins: PackedFloat32Array, r: float, marks: Array,
+	base: bool) -> void:
 	var need := BASE_NEED if base else NEED
 	var want := _want(mask, pv, thins, r, need, base)
 	var lo := Vector2(INF, INF)
@@ -683,9 +702,11 @@ func _coat(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3, thins
 	if n == 0:
 		return
 	mid /= float(n)
-	var st := {"p": p, "op": op, "pv": pv, "thins": thins, "r": r, "marks": marks, "base": base, "mask": mask, "at": mid, "stop": false,
+	var st := {"p": p, "op": op, "pv": pv, "thins": thins, "r": r, "marks": marks, "base": base, "mask": mask, "at": mid,
+		"stop": false,
 		"salt": int(op.get("seed", 0)), "sponge": String(op.get("manner", "stipple")) == "stipple",
-		"presses": maxi(roundi(Skins.LOAD_AREA_DABS / (PI * r * r)), 4), "touch": op.get("touch", Callable()), "sides": op.get("sides", []),
+		"presses": maxi(roundi(Skins.LOAD_AREA_DABS / (PI * r * r)), 4), "touch": op.get("touch", Callable()),
+			"sides": op.get("sides", []),
 		"way_at": op.get("_way_at", {}),
 		# ...its time held to, but a foundation's whole whatever it takes.
 		"budget": float(op.get("budget", INF)) if not base else INF}
@@ -706,8 +727,8 @@ func _coat(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3, thins
 	var size := apart * AREA_DABS
 	var ar := _areas_of(lo, hi, size, int(st["salt"]) + 17)
 	var seeds: Array = ar["seeds"]
-	# ...each point that wants the paint, its area's - an area works its own points, each cell's that most wants it among them (picked
-	# among all a cell's, then left to the area beside it) - and the areas with work in them.
+	# ...each point that wants the paint, its area's - an area works its own points, each cell's that most wants it among them
+	# (picked among all a cell's, then left to the area beside it) - and the areas with work in them.
 	var labels := PackedInt32Array()
 	labels.resize(w * h)
 	labels.fill(-1)
@@ -731,7 +752,8 @@ func _coat(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3, thins
 			continue
 		var score := -(seeds[i] as Vector2).distance_to(mid) / size * 0.1
 		if not broad.is_empty():
-			score += float(((st["touch"] as Callable).call(seeds[i], broad, 1.0) as PackedVector2Array).size()) / maxf(float(PI * apart * apart), 1.0)
+			score += float(((st["touch"] as Callable).call(seeds[i], broad, 1.0) as PackedVector2Array).size()) \
+				/ maxf(float(PI * apart * apart), 1.0)
 		if score > best:
 			best = score
 			start = i
@@ -754,12 +776,14 @@ func _coat(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3, thins
 	op["_way_at"] = st["way_at"]
 
 
-## One area of a coat, worked whole ([method _coat]): area [param i] of [param ar] ([method _areas_of]) - its places [param places], the
-## nearest next from where the hand is, then looked at again and its patches still short gone back over until none is.
+## One area of a coat, worked whole ([method _coat]): area [param i] of [param ar] ([method _areas_of]) - its places [param
+## places], the nearest next from where the hand is, then looked at again and its patches still short gone back over until none
+## is.
 func _area(st: Dictionary, i: int, ar: Dictionary, places: Array, need: float) -> void:
 	var c0: Vector2 = (ar["seeds"] as Array)[i]
 	var size := float(ar["size"])
-	var rect := Rect2i(Vector2i(floori((c0.x - size) * PX), floori((c0.y - size) * PX)), Vector2i(ceili(size * 2.0 * PX), ceili(size * 2.0 * PX)))
+	var rect := Rect2i(Vector2i(floori((c0.x - size) * PX), floori((c0.y - size) * PX)),
+		Vector2i(ceili(size * 2.0 * PX), ceili(size * 2.0 * PX)))
 	rect = rect.intersection(Rect2i(0, 0, w, h))
 	if not rect.has_area():
 		return
@@ -775,9 +799,9 @@ func _area(st: Dictionary, i: int, ar: Dictionary, places: Array, need: float) -
 			return
 
 
-## The dabs at [param places], in turn, as [method _coat]'s [param st] lays them against what still wants the paint [param want]: each with
-## the side of the tool that lands most on what wants it, or pressed as hard as fits - [param again], going back over, kept a hand's spacing
-## from the dabs it has pressed. How many it pressed.
+## The dabs at [param places], in turn, as [method _coat]'s [param st] lays them against what still wants the paint [param want]:
+## each with the side of the tool that lands most on what wants it, or pressed as hard as fits - [param again], going back over,
+## kept a hand's spacing from the dabs it has pressed. How many it pressed.
 func _press_all(st: Dictionary, places: Array, want: PackedInt32Array, again: bool) -> int:
 	var p: Variant = st["p"]
 	var marks: Array = st["marks"]
@@ -794,8 +818,9 @@ func _press_all(st: Dictionary, places: Array, want: PackedInt32Array, again: bo
 	var laid := 0
 	var pressed_at := PackedVector2Array()
 	var pressed_r := PackedFloat32Array()
-	# ...one side, then the other, never turned in the hand dab by dab: an area's first dabs its broadest side where it lands well, going
-	# back over the side it is held by where that lands well - its broadest on a gap as wide as it; what only another side lands on, after.
+	# ...one side, then the other, never turned in the hand dab by dab: an area's first dabs its broadest side where it lands
+	# well, going back over the side it is held by where that lands well - its broadest on a gap as wide as it; what only another
+	# side lands on, after.
 	var first := ""
 	if by_touch:
 		first = String(st.get("side", "")) if again else String(sides[0])
@@ -809,8 +834,9 @@ func _press_all(st: Dictionary, places: Array, want: PackedInt32Array, again: bo
 				st["stop"] = true
 				break
 			if again:
-				# ...a hand's spacing apart, as the first pass's - the spacing of the dab already there, broad or a corner's (aimed at every thin point
-				# and kept most of a dab apart, the goings-back lay too close and go over what is done).
+				# ...a hand's spacing apart, as the first pass's - the spacing of the dab already there, broad or a corner's
+				# (aimed at every thin point and kept most of a dab apart, the goings-back lay too close and go over what is
+				# done).
 				var near := false
 				for i in pressed_at.size():
 					var keep := maxf(apart, pressed_r[i] * 2.0 * DAB_APART)
@@ -825,7 +851,8 @@ func _press_all(st: Dictionary, places: Array, want: PackedInt32Array, again: bo
 			var touched := PackedVector2Array()
 			if by_touch:
 				# (...the side held, where it lands well; later, whichever lands most - a broader where two land alike)
-				var got := _side_for(st, c, want, again, [first], maxf(SIDE_GOOD if again and first == String(sides[0]) else SIDE_KEEP, LOOK_LEAST if again else 0.0), true) \
+				var got := _side_for(st, c, want, again, [first],
+					maxf(SIDE_GOOD if again and first == String(sides[0]) else SIDE_KEEP, LOOK_LEAST if again else 0.0), true) \
 					if sweep == 0 else _nearest_side(st, c, want, again, sides)
 				if got.is_empty():
 					if sweep == 0:
@@ -850,22 +877,25 @@ func _press_all(st: Dictionary, places: Array, want: PackedInt32Array, again: bo
 			# (...each pressed a little harder or softer than the last, so each lays its own size)
 			press *= lerpf(PRESS_UNEVEN, 1.0, _hash(c + Vector2(13.3, salt)))
 			if bool(st["sponge"]):
-				# ...a load is spent by what it lays: as many dabs a load as its area holds this dab's touch, counted in a corner's dabs.
+				# ...a load is spent by what it lays: as many dabs a load as its area holds this dab's touch, counted in a
+				# corner's dabs.
 				var per_load := int(st["presses"])
 				if by_touch:
 					per_load = _per_load(touched.size(), thins[int(f.z)])
 				p.dab(c, r, Skins.DAB, Skins.DAB_LIFT, per_load, false, Skins.DRY_DABS, press)
 			else:
-				p.dab(c, r, Vector3(Skins.DAB.x, Skins.DAB.y * 2.0, Skins.DAB.z), Skins.HOVER, Skins.RELOAD_DOTS, false, 1.0, press)
+				p.dab(c, r, Vector3(Skins.DAB.x, Skins.DAB.y * 2.0, Skins.DAB.z), Skins.HOVER, Skins.RELOAD_DOTS, false, 1.0,
+					press)
 			var m: Dictionary = (p.strokes as Array).back()
 			# (...and how much of it landed where paint was still wanted - a miss is what did not)
 			m["useful"] = f.y
 			if by_touch:
 				m["touch"] = touched
 				way_at[c] = SIDE_WAYS.get(side, 0)
-				# ...which side carries the paint: the one pressed into the pot - the next dab's, after a trip back to it (its load come back up) - and
-				# another only what has come round onto it.
-				var ld := float((m["load"] as PackedFloat32Array)[0]) if (m.get("load", PackedFloat32Array()) as PackedFloat32Array).size() > 0 else 1.0
+				# ...which side carries the paint: the one pressed into the pot - the next dab's, after a trip back to it (its
+				# load come back up) - and another only what has come round onto it.
+				var ld := float((m["load"] as PackedFloat32Array)[0]) \
+					if (m.get("load", PackedFloat32Array()) as PackedFloat32Array).size() > 0 else 1.0
 				# (a face tipped onto its corner carries the face's paint)
 				var carrier := "face" if side.begins_with("tilt") else side
 				if String(st.get("loaded", "")).is_empty() or ld > float(st.get("last_load", 0.0)) + 0.02:
@@ -883,9 +913,10 @@ func _press_all(st: Dictionary, places: Array, want: PackedInt32Array, again: bo
 	return laid
 
 
-## The side nearest the one it is held by that lands well, for a dab at [param c] ([method _press_all]'s second sweep): [param sides] (the
-## broadest first, each tipped further onto its corner than the one before) tried nearest the side held first, the first landing
-## [constant SIDE_KEEP] on what wants the paint taken - else, of them all, whichever lands most ([method _side_for]).
+## The side nearest the one it is held by that lands well, for a dab at [param c] ([method _press_all]'s second sweep): [param
+## sides] (the broadest first, each tipped further onto its corner than the one before) tried nearest the side held first, the
+## first landing [constant SIDE_KEEP] on what wants the paint taken - else, of them all, whichever lands most ([method
+## _side_for]).
 func _nearest_side(st: Dictionary, c: Vector2, want: PackedInt32Array, again: bool, sides: Array) -> Dictionary:
 	var at := maxi(sides.find(String(st.get("side", ""))), 0)
 	var order: Array = sides.duplicate()
@@ -898,15 +929,18 @@ func _nearest_side(st: Dictionary, c: Vector2, want: PackedInt32Array, again: bo
 		var got := _side_for(st, c, want, again, [sd], least, true)
 		if not got.is_empty():
 			return got
-	# ...going back over, never a dab that lands mostly where nothing is wanted: what no side lands on well is left for a later look.
+	# ...going back over, never a dab that lands mostly where nothing is wanted: what no side lands on well is left for a later
+	# look.
 	return {} if again else _side_for(st, c, want, again, sides, SIDE_KEEP, false)
 
 
-## Which side of the tool a dab at [param c] is pressed with ([method _press_all]), of [param sides]: what each really touches there
-## ([method _coat]'s `touch`, as the show poses it), where it fits and lands on what still wants the paint [param want] - a first coat's,
-## on a share of it worth a dab ([constant NEW_LEAST]) - the one that lands most, a broader where two land alike; [param held], the first
-## that lands on [param least] of it or more, else none. `{side, touched, f}` ([method _fit_points]'s), or empty.
-func _side_for(st: Dictionary, c: Vector2, want: PackedInt32Array, again: bool, sides: Array, least: float, held: bool) -> Dictionary:
+## Which side of the tool a dab at [param c] is pressed with ([method _press_all]), of [param sides]: what each really touches
+## there ([method _coat]'s `touch`, as the show poses it), where it fits and lands on what still wants the paint [param want] - a
+## first coat's, on a share of it worth a dab ([constant NEW_LEAST]) - the one that lands most, a broader where two land alike;
+## [param held], the first that lands on [param least] of it or more, else none. `{side, touched, f}` ([method _fit_points]'s), or
+## empty.
+func _side_for(st: Dictionary, c: Vector2, want: PackedInt32Array, again: bool, sides: Array, least: float,
+	held: bool) -> Dictionary:
 	var touch: Callable = st["touch"]
 	var best := -1.0
 	var out := {}
@@ -931,8 +965,8 @@ func _side_for(st: Dictionary, c: Vector2, want: PackedInt32Array, again: bool, 
 	return out
 
 
-## One place a cell [param apart] wide of what wants the paint [param want] inside [param rect] (pixels): the middle of what wants it there -
-## of area [param area]'s points alone, where [param labels] says whose each is.
+## One place a cell [param apart] wide of what wants the paint [param want] inside [param rect] (pixels): the middle of what wants
+## it there - of area [param area]'s points alone, where [param labels] says whose each is.
 func _wanting(want: PackedInt32Array, rect: Rect2i, apart: float, labels := PackedInt32Array(), area := -1) -> Array:
 	var cellp := maxi(int(apart * PX), 1)
 	var sums := {}
@@ -974,8 +1008,8 @@ static func _nn(pts: Array, from: Vector2) -> Array:
 	return out
 
 
-## A coat's areas ([method _coat]): their middles [param size] apart over [param lo]..[param hi] (millimeters, as a hand places them -
-## [method _lattice]), found by where they are (`grid`): `{seeds, size, grid, beside}`.
+## A coat's areas ([method _coat]): their middles [param size] apart over [param lo]..[param hi] (millimeters, as a hand places
+## them - [method _lattice]), found by where they are (`grid`): `{seeds, size, grid, beside}`.
 func _areas_of(lo: Vector2, hi: Vector2, size: float, salt: int) -> Dictionary:
 	var seeds := _lattice(lo, hi, size, salt)
 	var grid := {}
@@ -1035,8 +1069,8 @@ static func _beside(ar: Dictionary, i: int) -> PackedInt32Array:
 	return out
 
 
-## Area [param i] of [param ar] taken up by [param walk] (`{done, front}`): done, and those beside it with work in them ([param live]) its
-## front - where the hand may go next.
+## Area [param i] of [param ar] taken up by [param walk] (`{done, front}`): done, and those beside it with work in them ([param
+## live]) its front - where the hand may go next.
 static func _done_area(ar: Dictionary, walk: Dictionary, live: PackedByteArray, i: int) -> void:
 	var done: PackedByteArray = walk["done"]
 	done[i] = 1
@@ -1048,8 +1082,8 @@ static func _done_area(ar: Dictionary, walk: Dictionary, live: PackedByteArray, 
 			front[j] = true
 
 
-## The area worked next ([method _coat]): of those beside one done ([param walk]'s front), the one nearest where the hand is [param at] -
-## else, of those with work in them ([param live]) not done, the nearest. -1 when none is left.
+## The area worked next ([method _coat]): of those beside one done ([param walk]'s front), the one nearest where the hand is
+## [param at] - else, of those with work in them ([param live]) not done, the nearest. -1 when none is left.
 static func _next_area(ar: Dictionary, live: PackedByteArray, walk: Dictionary, at: Vector2) -> int:
 	var seeds: Array = ar["seeds"]
 	var done: PackedByteArray = walk["done"]
@@ -1073,8 +1107,8 @@ static func _next_area(ar: Dictionary, live: PackedByteArray, walk: Dictionary, 
 	return best
 
 
-## [param pts] patch by patch: shared among the areas of [param ar], the areas taken beside one another from the one nearest [param from]
-## ([method _next_area]), each area's the nearest next.
+## [param pts] patch by patch: shared among the areas of [param ar], the areas taken beside one another from the one nearest
+## [param from] ([method _next_area]), each area's the nearest next.
 static func _walked(pts: Array, ar: Dictionary, from: Vector2) -> Array:
 	var seeds: Array = ar["seeds"]
 	var groups := {}
@@ -1111,7 +1145,8 @@ func _lattice(lo: Vector2, hi: Vector2, apart: float, salt: int) -> Array:
 	while y <= hi.y + apart * 0.5:
 		var x := lo.x + (apart * 0.5 if row % 2 == 1 else 0.0)
 		while x <= hi.x + apart * 0.5:
-			var j := Vector2(_hash(Vector2(x, y) + Vector2(salt, 3.1)), _hash(Vector2(y, x) + Vector2(7.7, salt))) - Vector2(0.5, 0.5)
+			var j := Vector2(_hash(Vector2(x, y) + Vector2(salt, 3.1)), _hash(Vector2(y, x) + Vector2(7.7, salt))) \
+				- Vector2(0.5, 0.5)
 			out.append(Vector2(x, y) + j * 2.0 * JITTER * apart)
 			x += apart
 		y += apart * 0.866
@@ -1119,9 +1154,10 @@ func _lattice(lo: Vector2, hi: Vector2, apart: float, salt: int) -> Array:
 	return out
 
 
-## Whether a dab that touches [param pts] (millimeters) may go - `Vector3(share where it may, share that still wants it, the thinness
-## most of what wants it wants)`: [method _fit] for what a tool really touches.
-func _fit_points(pts: PackedVector2Array, want: PackedInt32Array, mask: PackedByteArray, pv: Vector3, thins: PackedFloat32Array, base: bool) -> Vector3:
+## Whether a dab that touches [param pts] (millimeters) may go - `Vector3(share where it may, share that still wants it, the
+## thinness most of what wants it wants)`: [method _fit] for what a tool really touches.
+func _fit_points(pts: PackedVector2Array, want: PackedInt32Array, mask: PackedByteArray, pv: Vector3, thins: PackedFloat32Array,
+	base: bool) -> Vector3:
 	var n := 0
 	var ok := 0
 	var wanted := 0
@@ -1149,11 +1185,13 @@ func _fit_points(pts: PackedVector2Array, want: PackedInt32Array, mask: PackedBy
 	return Vector3(float(ok) / float(n), float(wanted) / float(n), float(ti))
 
 
-## A brush's pulls (or a liner's lines): from the point of each cell of what wants the paint that most wants it, the cells taken round
-## and round out from the middle as a hand works an area, traced both ways along the picture's edges (across its lightness's slope) while
-## the footprint fits and the way still wants the paint; pulled toward the hand ([method Skins.pull_toward]); its mark made by the program
-## ([method Skins._Prog.stroke]: its load running pale along it, its trips back) and laid on the canvas as it is drawn. Returns how many.
-func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, mask: PackedByteArray, pv: Vector3, thins: PackedFloat32Array,
+## A brush's pulls (or a liner's lines): from the point of each cell of what wants the paint that most wants it, the cells taken
+## round and round out from the middle as a hand works an area, traced both ways along the picture's edges (across its lightness's
+## slope) while the footprint fits and the way still wants the paint; pulled toward the hand ([method Skins.pull_toward]); its
+## mark made by the program ([method Skins._Prog.stroke]: its load running pale along it, its trips back) and laid on the canvas
+## as it is drawn. Returns how many.
+func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, mask: PackedByteArray, pv: Vector3,
+	thins: PackedFloat32Array,
 		r: float, marks: Array) -> int:
 	var cell := maxi(int(r * PX), 1)
 	var seeds: Array = []
@@ -1175,7 +1213,8 @@ func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, ma
 	if seeds.is_empty():
 		return 0
 	mid /= float(seeds.size())
-	# ...as many as its time holds: the most wanted first, as many as the act's time left would draw, then taken in the hand's order.
+	# ...as many as its time holds: the most wanted first, as many as the act's time left would draw, then taken in the hand's
+	# order.
 	var budget := float(op.get("budget", INF))
 	if budget < INF:
 		var speed := Skins.LINE_SPEED if kind == "line" else Skins.SWEEP_SPEED
@@ -1204,7 +1243,8 @@ func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, ma
 		var k0 := _k(s0)
 		if k0 < 0 or labs[k0].distance_to(aim[k0]) < NEED:
 			continue
-		# ...pressed as hard as fits: the heaviest press whose band lies where it may - a brush pressed lightly lays a narrower line.
+		# ...pressed as hard as fits: the heaviest press whose band lies where it may - a brush pressed lightly lays a narrower
+		# line.
 		var press := -1.0
 		var rw := r
 		var f0 := Vector3.ZERO
@@ -1224,7 +1264,8 @@ func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, ma
 			for _i in longest:
 				var kc := _k(cur)
 				var g := grad[kc] if kc >= 0 else Vector2.ZERO
-				var along := Vector2(-g.y, g.x).normalized() if g.length() > 0.5 else (dir if dir != Vector2.ZERO else Vector2.RIGHT)
+				var along := Vector2(-g.y, g.x).normalized() if g.length() > 0.5 \
+					else (dir if dir != Vector2.ZERO else Vector2.RIGHT)
 				if dir != Vector2.ZERO and along.dot(dir) < 0.0:
 					along = -along
 				if dir == Vector2.ZERO:
@@ -1246,8 +1287,8 @@ func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, ma
 		for i in range(1, pts.size()):
 			run += pts[i - 1].distance_to(pts[i])
 		if pts.size() == 1 or (kind == "line" and run < LINE_LEAST):
-			# (...taps, not lines: kept to the end, and only the [constant TAPS_MOST] standing furthest off laid - a highlight, a rivet's
-			# light, never a picture's grain a fleck at a time)
+			# (...taps, not lines: kept to the end, and only the [constant TAPS_MOST] standing furthest off laid - a highlight, a
+			# rivet's light, never a picture's grain a fleck at a time)
 			if sd.z >= NEED * DOT_OFF:
 				taps.append([sd.z, s0, th, press])
 			continue
@@ -1258,17 +1299,20 @@ func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, ma
 		var k := _k(c)
 		if k < 0 or labs[k].distance_to(aim[k]) < NEED:
 			continue
-		laid += _draw(p, op, kind, PackedVector2Array([c, c + Vector2(r * 0.5, 0.0)]), float(tp[2]), pv, marks, frame, r, float(tp[3]))
+		laid += _draw(p, op, kind, PackedVector2Array([c, c + Vector2(r * 0.5, 0.0)]), float(tp[2]), pv, marks, frame, r,
+			float(tp[3]))
 	return laid
 
 
-## Stroke [param pts] drawn: pulled toward the hand ([method Skins.pull_toward]), its mark made by the program ([method Skins._Prog.stroke]:
-## its load running pale along it, its trips back), pressed as [param presses] says at each point (else [param pressed]), as fast as
-## [param speed] (millimeters a second; else as its kind is), a look back at the work every [param look_every] strokes, lifted
-## [param lift] (millimeters) on its way to the next, carrying the colors [param own] where it is given them (`cc`), and laid on the
-## canvas as it is drawn. Returns 1.
-func _draw(p: Variant, _op: Dictionary, kind: String, pts_in: PackedVector2Array, th: float, pv: Vector3, marks: Array, frame: Vector2, r: float,
-		pressed := 1.0, presses := PackedFloat32Array(), speed := 0.0, look_every := LOOK_EVERY, lift := Skins.HOVER, own := PackedVector3Array()) -> int:
+## Stroke [param pts] drawn: pulled toward the hand ([method Skins.pull_toward]), its mark made by the program ([method
+## Skins._Prog.stroke]: its load running pale along it, its trips back), pressed as [param presses] says at each point (else
+## [param pressed]), as fast as [param speed] (millimeters a second; else as its kind is), a look back at the work every [param
+## look_every] strokes, lifted [param lift] (millimeters) on its way to the next, carrying the colors [param own] where it is
+## given them (`cc`), and laid on the canvas as it is drawn. Returns 1.
+func _draw(p: Variant, _op: Dictionary, kind: String, pts_in: PackedVector2Array, th: float, pv: Vector3, marks: Array,
+	frame: Vector2, r: float,
+		pressed := 1.0, presses := PackedFloat32Array(), speed := 0.0, look_every := LOOK_EVERY, lift := Skins.HOVER,
+			own := PackedVector3Array()) -> int:
 	var pts := pts_in
 	# (pressed as [param presses] says point by point, where it says, else [param pressed] all along)
 	var press := presses.duplicate() if presses.size() == pts.size() else PackedFloat32Array()
@@ -1292,16 +1336,18 @@ func _draw(p: Variant, _op: Dictionary, kind: String, pts_in: PackedVector2Array
 	return 1
 
 
-# --- every operation but a foundation: marks fitted to the picture ---------------------------------------------------------------
+# --- every operation but a foundation: marks fitted to the picture --------------------------------------------------------------
 
-## An operation's marks fitted to the picture by what they really lay (next/painted_surface.md): the picture itself is the aim, point for
-## point (never the palette's nearest or a majority over the tool's width, which would throw gradients, flakes, cracks and highlights away
-## before a mark is chosen), and each mark is rastered as it will be drawn ([method raster]) and laid only where, over all it touches, it
-## brings what the show will draw nearer the picture ([method _gain_of_mark]). Where: where laying this paint helps most ([method _regain]),
-## the next near the last ([constant NEAR_MM]); a stroke traced along the run of what still wants this paint ([method _way_at]) while it
-## still helps, tried at each press it may take, the one that helps most laid; a dab at each press, or with each side of a sponge. Until
-## nothing worth a mark is left, its time is spent, or [constant FIT_MOST] marks.
-func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv: Vector3, r: float, marks: Array, most: float) -> void:
+## An operation's marks fitted to the picture by what they really lay (next/painted_surface.md): the picture itself is the aim,
+## point for point (never the palette's nearest or a majority over the tool's width, which would throw gradients, flakes, cracks
+## and highlights away before a mark is chosen), and each mark is rastered as it will be drawn ([method raster]) and laid only
+## where, over all it touches, it brings what the show will draw nearer the picture ([method _gain_of_mark]). Where: where laying
+## this paint helps most ([method _regain]), the next near the last ([constant NEAR_MM]); a stroke traced along the run of what
+## still wants this paint ([method _way_at]) while it still helps, tried at each press it may take, the one that helps most laid;
+## a dab at each press, or with each side of a sponge. Until nothing worth a mark is left, its time is spent, or [constant
+## FIT_MOST] marks.
+func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv: Vector3, r: float, marks: Array,
+	most: float) -> void:
 	var budget := float(op.get("budget", INF))
 	var frame: Vector2 = op.get("frame", mm)
 	var touch: Callable = op.get("touch", Callable())
@@ -1357,13 +1403,15 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 		if kind == "dab":
 			if by_touch:
 				for sd in sides:
-					# (...a narrower side asked only where the broader did not help enough: each side asked is a pose found and a print drawn)
+					# (...a narrower side asked only where the broader did not help enough: each side asked is a pose found and a
+					# print drawn)
 					if best_gain >= MARK_GAIN * 2.0:
 						break
 					var got: PackedVector2Array = touch.call(seed, String(sd), 1.0)
 					if got.size() < 3:
 						continue
-					var m := {"pts": PackedVector2Array([seed]), "t": PackedFloat32Array([0.0]), "r": r, "load": PackedFloat32Array([load]),
+					var m := {"pts": PackedVector2Array([seed]), "t": PackedFloat32Array([0.0]), "r": r,
+						"load": PackedFloat32Array([load]),
 						"press": PackedFloat32Array([1.0]), "touch": got}
 					var rg := raster(m, "dab", PX, Vector2.ZERO, w, h, 1.0, salt + marks.size(), true)
 					for ci in _fit_cols.size():
@@ -1375,7 +1423,8 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 								best = {"m": m, "gain": gv, "press": 1.0, "side": String(sd), "th": most * float(thin), "cc": own}
 			else:
 				for pr in presses:
-					var m := {"pts": PackedVector2Array([seed]), "t": PackedFloat32Array([0.0]), "r": r, "load": PackedFloat32Array([load]),
+					var m := {"pts": PackedVector2Array([seed]), "t": PackedFloat32Array([0.0]), "r": r,
+						"load": PackedFloat32Array([load]),
 						"press": PackedFloat32Array([float(pr)]), "tip": not sponge}
 					var got := raster(m, "dab", PX, Vector2.ZERO, w, h, 1.0, salt + marks.size(), true)
 					for ci in _fit_cols.size():
@@ -1386,15 +1435,15 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 								best_gain = gv.x
 								best = {"m": m, "gain": gv, "press": float(pr), "th": most * float(thin), "cc": own}
 		else:
-			# (...traced as wide as what wants the paint is there, never wider than the brush pressed down - a fat brush follows a hairline
-			# with its tip)
+			# (...traced as wide as what wants the paint is there, never wider than the brush pressed down - a fat brush follows a
+			# hairline with its tip)
 			var rw := clampf(_wide_at(seed, Vector2.ZERO, r), r * PRESS_NARROW, r * lerpf(PRESS_NARROW, 1.0, 0.7))
 			var pts := _trace(seed, rw, frame)
 			if pts.size() == 1:
 				# (a tap: a stroke as short as half its width, the way a hand would pull it)
 				pts.append(seed + Skins.pull_toward(seed, frame).normalized() * maxf(r * 0.5, 0.3))
-			# (...and tried pressed to the width of what wants it point by point - lighter where it narrows, harder where it widens - as
-			# well as at each even press)
+			# (...and tried pressed to the width of what wants it point by point - lighter where it narrows, harder where it
+			# widens - as well as at each even press)
 			var shaped := _pressed_to(pts, r)
 			for pr in presses + [shaped]:
 				var n := pts.size()
@@ -1426,7 +1475,8 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 				break
 			continue
 		refused = 0
-		# ...laid: made by the program the show plays (its load, its trips back to the pot, its hand) and composited as it is drawn
+		# ...laid: made by the program the show plays (its load, its trips back to the pot, its hand) and composited as it is
+		# drawn
 		var lo := Vector2(INF, INF)
 		var hi := Vector2(-INF, -INF)
 		if kind == "dab":
@@ -1434,10 +1484,12 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 			if sponge:
 				var per_load := maxi(roundi(Skins.LOAD_AREA_DABS / (PI * r * r)), 4)
 				if best.has("side"):
-					per_load = _per_load(((best["m"] as Dictionary)["touch"] as PackedVector2Array).size(), float(best.get("th", most)))
+					per_load = _per_load(((best["m"] as Dictionary)["touch"] as PackedVector2Array).size(),
+						float(best.get("th", most)))
 				p.dab(seed, r, Skins.DAB, Skins.DAB_LIFT, per_load, false, Skins.DRY_DABS, press)
 			else:
-				p.dab(seed, r, Vector3(Skins.DAB.x, Skins.DAB.y * 2.0, Skins.DAB.z), Skins.HOVER, Skins.RELOAD_DOTS, false, 1.0, press)
+				p.dab(seed, r, Vector3(Skins.DAB.x, Skins.DAB.y * 2.0, Skins.DAB.z), Skins.HOVER, Skins.RELOAD_DOTS, false, 1.0,
+					press)
 			var dm: Dictionary = (p.strokes as Array).back()
 			dm["tip"] = not sponge
 			if best.has("side"):
@@ -1454,7 +1506,8 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 			last = seed
 		else:
 			var pts2: PackedVector2Array = best["pts"]
-			_draw(p, op, kind, pts2, float(best.get("th", most)), pv, marks, frame, r, 1.0, best["press"], 0.0, LOOK_EVERY, Skins.HOVER,
+			_draw(p, op, kind, pts2, float(best.get("th", most)), pv, marks, frame, r, 1.0, best["press"], 0.0, LOOK_EVERY,
+				Skins.HOVER,
 					best.get("cc", PackedVector3Array()))
 			var drawn: PackedVector2Array = ((marks.back() as Dictionary)["m"] as Dictionary)["pts"]
 			last = drawn[drawn.size() - 1]
@@ -1473,12 +1526,12 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 	op["_way_at"] = way_at
 
 
-## A blend: the paint already on, moved by a clean brush. Where the canvas changes more sharply than the picture does ([method _reedge]),
-## a short pull across that edge ([method _across], [constant BLEND_LONG] times its width each way, at each press and both ways), the
-## brush taking up what lies under it as it goes and laying it on along the way ([method _picked_up], [constant BLEND_PICK]) - laid only
-## where, over all it touches, it brings the canvas nearer the picture ([method _gain_of_raster]), the next near the last. Until no edge
-## worth softening is left, its time is spent, or [constant FIT_MOST] marks. Never a paint of its own: each mark carries the colors it
-## took up (`cc`).
+## A blend: the paint already on, moved by a clean brush. Where the canvas changes more sharply than the picture does ([method
+## _reedge]), a short pull across that edge ([method _across], [constant BLEND_LONG] times its width each way, at each press and
+## both ways), the brush taking up what lies under it as it goes and laying it on along the way ([method _picked_up], [constant
+## BLEND_PICK]) - laid only where, over all it touches, it brings the canvas nearer the picture ([method _gain_of_raster]), the
+## next near the last. Until no edge worth softening is left, its time is spent, or [constant FIT_MOST] marks. Never a paint of
+## its own: each mark carries the colors it took up (`cc`).
 func _blend_op(p: Variant, op: Dictionary, mask: PackedByteArray, r: float, marks: Array, most: float) -> void:
 	var budget := float(op.get("budget", INF))
 	var salt := int(op.get("seed", 0))
@@ -1557,7 +1610,8 @@ func _blend_op(p: Variant, op: Dictionary, mask: PackedByteArray, r: float, mark
 		refused = 0
 		# ...pulled as the show will play it: no paint taken up, never a trip back for more
 		var pts2: PackedVector2Array = best["pts"]
-		p.stroke(pts2, Skins.BLEND_SPEED, r, INF, true, 1.0, Skins.HOVER, (marks.size() + 1) % LOOK_EVERY == 0, true, best["press"])
+		p.stroke(pts2, Skins.BLEND_SPEED, r, INF, true, 1.0, Skins.HOVER, (marks.size() + 1) % LOOK_EVERY == 0, true,
+			best["press"])
 		var dm: Dictionary = (p.strokes as Array).back()
 		dm["cc"] = best["cc"]
 		_lay(dm, "blend", float(best["th"]), Vector3.ONE, marks.size())
@@ -1575,9 +1629,9 @@ func _blend_op(p: Variant, op: Dictionary, mask: PackedByteArray, r: float, mark
 				tried.erase(cy * _cw + cx)
 
 
-## Where the canvas changes more sharply than the picture does, within [param x0]..[param x1], [param y0]..[param y1] (canvas points):
-## each point's change across a millimeter - the canvas's less the picture's, past [constant BLEND_EDGE] - in [member _g], and each cell's
-## sum and sharpest point ([method _pick]).
+## Where the canvas changes more sharply than the picture does, within [param x0]..[param x1], [param y0]..[param y1] (canvas
+## points): each point's change across a millimeter - the canvas's less the picture's, past [constant BLEND_EDGE] - in [member
+## _g], and each cell's sum and sharpest point ([method _pick]).
 func _reedge(x0: int, y0: int, x1: int, y1: int) -> void:
 	for y in range(maxi(y0, 0), mini(y1 + 1, h)):
 		for x in range(maxi(x0, 0), mini(x1 + 1, w)):
@@ -1605,8 +1659,8 @@ func _reedge(x0: int, y0: int, x1: int, y1: int) -> void:
 			_cell_best[cy * _cw + cx] = best
 
 
-## Which way the canvas changes at [param q] (millimeters), looked at as far round it as a brush [param r] reaches: the way across its
-## edge, either sign (the strongest way of its change, all three of its colors' together); ZERO where it changes no way.
+## Which way the canvas changes at [param q] (millimeters), looked at as far round it as a brush [param r] reaches: the way across
+## its edge, either sign (the strongest way of its change, all three of its colors' together); ZERO where it changes no way.
 func _across(q: Vector2, r: float) -> Vector2:
 	var rp := maxi(ceili(maxf(r, 1.0) * PX), 2)
 	var qx := int(q.x * PX)
@@ -1634,8 +1688,8 @@ func _across(q: Vector2, r: float) -> Vector2:
 	return Vector2(cos(ang), sin(ang))
 
 
-## The colors a clean brush carries along [param pts], [param rw] wide (sRGB, a point each): what lies under it where it comes down,
-## then at each point that much again of what lies under it there ([constant BLEND_PICK]) - the paint it drags.
+## The colors a clean brush carries along [param pts], [param rw] wide (sRGB, a point each): what lies under it where it comes
+## down, then at each point that much again of what lies under it there ([constant BLEND_PICK]) - the paint it drags.
 func _picked_up(pts: PackedVector2Array, rw: float) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var held := Vector3(-1.0, -1.0, -1.0)
@@ -1655,17 +1709,18 @@ func _picked_up(pts: PackedVector2Array, rw: float) -> PackedVector3Array:
 				n += 1
 		var under := sum / float(n) if n > 0 else (held if held.x >= 0.0 else bare_lin)
 		held = under if held.x < 0.0 else held.lerp(under, BLEND_PICK)
-		out.append(Vector3(pow(maxf(held.x, 0.0), 1.0 / 2.2), pow(maxf(held.y, 0.0), 1.0 / 2.2), pow(maxf(held.z, 0.0), 1.0 / 2.2)))
+		out.append(Vector3(pow(maxf(held.x, 0.0), 1.0 / 2.2), pow(maxf(held.y, 0.0), 1.0 / 2.2),
+			pow(maxf(held.z, 0.0), 1.0 / 2.2)))
 	return out
 
 
-## A line operation's lines traced from the picture, for hairlines finer than the canvas that no fitted stroke finds: at the picture's own
-## resolution ([member hi]), where it stands nearer the operation's paint [param pv] than what is round it does ([constant TRACE_ROUND],
-## [constant TRACE_NEAR], at least [constant TRACE_CONTRAST] nearer; on along it where it fades, [constant TRACE_FAINT]), inside where it
-## may go ([param mask]), thinned to a pixel's width and followed into lines as a hand draws them, none shorter than
-## [constant TRACE_SHORTEST] - each drawn as the liner draws it ([method _draw]), pressed to the line's own width point by point, thinner
-## where the line is fainter, the nearest next; no longer than its time. Returns how many it drew; what it found and left is in
-## `op._traced`.
+## A line operation's lines traced from the picture, for hairlines finer than the canvas that no fitted stroke finds: at the
+## picture's own resolution ([member hi]), where it stands nearer the operation's paint [param pv] than what is round it does
+## ([constant TRACE_ROUND], [constant TRACE_NEAR], at least [constant TRACE_CONTRAST] nearer; on along it where it fades,
+## [constant TRACE_FAINT]), inside where it may go ([param mask]), thinned to a pixel's width and followed into lines as a hand
+## draws them, none shorter than [constant TRACE_SHORTEST] - each drawn as the liner draws it ([method _draw]), pressed to the
+## line's own width point by point, thinner where the line is fainter, the nearest next; no longer than its time. Returns how many
+## it drew; what it found and left is in `op._traced`.
 func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3, r: float, marks: Array, most: float) -> int:
 	if hi == null:
 		return 0
@@ -1735,8 +1790,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 				continue
 			var d_here := labs_hi[i].distance_to(pot)
 			var d_round := Vector3(br[i], ba[i], bb[i]).distance_to(pot)
-			# (...or where it is the paint itself, whatever is round it: the middle of a bar wider than the look round it is kept, not just
-			# its two edges)
+			# (...or where it is the paint itself, whatever is round it: the middle of a bar wider than the look round it is kept,
+			# not just its two edges)
 			if d_here <= TRACE_SAME_PAINT:
 				near[i] = 1.0
 				on[i] = 1
@@ -1746,8 +1801,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 			near[i] = clampf((d_round - d_here) / maxf(d_round, 1.0), 0.0, 1.0)
 			if near[i] >= TRACE_NEAR and d_round - d_here >= TRACE_CONTRAST:
 				on[i] = 1
-	# (...and on along it where it goes fainter, as long as it runs on from where it was clear - [constant TRACE_FAINT]; a faint stretch
-	# must not break a hairline into dashes)
+	# (...and on along it where it goes fainter, as long as it runs on from where it was clear - [constant TRACE_FAINT]; a faint
+	# stretch must not break a hairline into dashes)
 	var queue := PackedInt32Array()
 	for i in bw * bh:
 		if on[i] == 1:
@@ -1795,8 +1850,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 			v = minf(v, (inside[i + bw + 1] if x < bw - 1 and y < bh - 1 else 0.0) + 1.414)
 			v = minf(v, (inside[i + bw - 1] if x > 0 and y < bh - 1 else 0.0) + 1.414)
 			inside[i] = v
-	# (...its gaps bridged - a hairline in the picture is a dotted run of pixels, each dot too short to follow alone - by one pixel's
-	# growth that thinning takes back off...)
+	# (...its gaps bridged - a hairline in the picture is a dotted run of pixels, each dot too short to follow alone - by one
+	# pixel's growth that thinning takes back off...)
 	var grown := on.duplicate()
 	for y in range(1, bh - 1):
 		for x in range(1, bw - 1):
@@ -1859,8 +1914,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 	for i in pts:
 		if on[i] == 1 and inside[i] > wide:
 			on[i] = 0
-	# (...followed into lines as a hand draws them: from each end first, on through where lines meet the straightest way, joined to what
-	# is drawn already at either end - split at every meeting and every corner of the thinned line, each shorter than
+	# (...followed into lines as a hand draws them: from each end first, on through where lines meet the straightest way, joined
+	# to what is drawn already at either end - split at every meeting and every corner of the thinned line, each shorter than
 	# [constant TRACE_SHORTEST] dropped)
 	var count := func(i: int) -> int:
 		var n := 0
@@ -1915,7 +1970,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 						continue
 					var j := y * bw + x
 					if on[j] == 1 and seen[j] == 0:
-						var sc := Vector2(dx, dy).normalized().dot(dir.normalized()) if dir.length() > 0.0 else -absf(float(dx * dy))
+						var sc := Vector2(dx, dy).normalized().dot(dir.normalized()) if dir.length() > 0.0 \
+							else -absf(float(dx * dy))
 						if sc > best:
 							best = sc
 							nxt = j
@@ -1928,8 +1984,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 		if after >= 0:
 			line.append(after)
 		lines.append(line)
-	# (...each in millimeters, kept to its turns, as strong as the line is there and pressed to its width point by point - a brush's tip
-	# for a hairline, pressed down where the line widens, whatever the brush; none too short)
+	# (...each in millimeters, kept to its turns, as strong as the line is there and pressed to its width point by point - a
+	# brush's tip for a hairline, pressed down where the line widens, whatever the brush; none too short)
 	var strokes: Array = []
 	for ln in lines:
 		var l: PackedInt32Array = ln
@@ -1961,8 +2017,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 		strokes.append({"pts": kp, "press": ps, "strength": strength / float(l.size()), "half": hs[hs.size() / 2]})
 	if strokes.is_empty():
 		return 0
-	# (...the nearest next, from where the hand is - on without lifting into the next where it begins within [constant TRACE_JOIN] of
-	# where this one ended, as a crackle's lines meet)
+	# (...the nearest next, from where the hand is - on without lifting into the next where it begins within [constant TRACE_JOIN]
+	# of where this one ended, as a crackle's lines meet)
 	var at: Vector2 = (strokes[0] as Dictionary)["pts"][0]
 	var left: Array = strokes.duplicate()
 	var t0 := float(p.t)
@@ -1974,13 +2030,15 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 	# (a lambda sees its locals as they were when it was made: what it draws is handed to it)
 	var draw_piece := func(pc: PackedVector2Array, pr: PackedFloat32Array, th: float) -> void:
 		if pc.size() >= 2:
-			# (...a short one flicked on quicker than a long one is drawn - [constant TRACE_SPEED] up to [constant TRACE_FLICK] millimeters, a
-			# careful hand's pace by [constant TRACE_CAREFUL]; lifted no more than a pull is between them, the next a few millimeters off)
+			# (...a short one flicked on quicker than a long one is drawn - [constant TRACE_SPEED] up to [constant TRACE_FLICK]
+			# millimeters, a careful hand's pace by [constant TRACE_CAREFUL]; lifted no more than a pull is between them, the next
+			# a few millimeters off)
 			var length := 0.0
 			for j in range(1, pc.size()):
 				length += pc[j - 1].distance_to(pc[j])
 			_draw(p, op, "line", pc, th, pv, marks, frame, r, 1.0, pr,
-					lerpf(TRACE_SPEED, Skins.LINE_SPEED, smoothstep(TRACE_FLICK, TRACE_CAREFUL, length)), TRACE_LOOK_EVERY, Skins.PULL_LIFT)
+					lerpf(TRACE_SPEED, Skins.LINE_SPEED, smoothstep(TRACE_FLICK, TRACE_CAREFUL, length)), TRACE_LOOK_EVERY,
+						Skins.PULL_LIFT)
 	while not left.is_empty() and float(p.t) <= budget and marks.size() < FIT_MOST:
 		var bi := 0
 		var bd := INF
@@ -2033,7 +2091,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 				run = 0.0
 		at = path2[path2.size() - 1]
 	draw_piece.call(piece, pp, thick)
-	# (...and what it found and drew, and about how long the rest would take at the pace it drew these - for the hand that asked for it)
+	# (...and what it found and drew, and about how long the rest would take at the pace it drew these - for the hand that asked
+	# for it)
 	var length_of := func(sd: Dictionary) -> float:
 		var sp: PackedVector2Array = sd["pts"]
 		var mm_of := 0.0
@@ -2063,17 +2122,20 @@ func _softened(v: PackedVector3Array, by: float) -> PackedVector3Array:
 		for k in w * h:
 			f[k] = v[k][c]
 		var img := Image.create_from_data(w, h, false, Image.FORMAT_RF, f.to_byte_array())
-		img.resize(maxi(int(round(float(w) / maxf(by * PX, 1.0))), 1), maxi(int(round(float(h) / maxf(by * PX, 1.0))), 1), Image.INTERPOLATE_BILINEAR)
+		img.resize(maxi(int(round(float(w) / maxf(by * PX, 1.0))), 1), maxi(int(round(float(h) / maxf(by * PX, 1.0))), 1),
+			Image.INTERPOLATE_BILINEAR)
 		img.resize(w, h, Image.INTERPOLATE_BILINEAR)
 		chans.append(img.get_data().to_float32_array())
 	var out := PackedVector3Array()
 	out.resize(w * h)
 	for k in w * h:
-		out[k] = Vector3((chans[0] as PackedFloat32Array)[k], (chans[1] as PackedFloat32Array)[k], (chans[2] as PackedFloat32Array)[k])
+		out[k] = Vector3((chans[0] as PackedFloat32Array)[k], (chans[1] as PackedFloat32Array)[k],
+			(chans[2] as PackedFloat32Array)[k])
 	return out
 
 
-## Path [param pts] moved [param by] millimeters to its left (its right, less than nothing), each point along the way it runs there.
+## Path [param pts] moved [param by] millimeters to its left (its right, less than nothing), each point along the way it runs
+## there.
 static func _offset(pts: PackedVector2Array, by: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in pts.size():
@@ -2082,8 +2144,8 @@ static func _offset(pts: PackedVector2Array, by: float) -> PackedVector2Array:
 	return out
 
 
-## Which points of path [param pts] from [param i0] to [param i1] keep it to its turns: none left out further than [param keep] millimeters
-## from the line through those kept round it (Ramer, Douglas and Peucker's way), their indices in order.
+## Which points of path [param pts] from [param i0] to [param i1] keep it to its turns: none left out further than [param keep]
+## millimeters from the line through those kept round it (Ramer, Douglas and Peucker's way), their indices in order.
 static func _kept(pts: PackedVector2Array, i0: int, i1: int, keep: float) -> PackedInt32Array:
 	if i1 - i0 < 2:
 		return PackedInt32Array([i0, i1]) if i1 > i0 else PackedInt32Array([i0])
@@ -2102,9 +2164,9 @@ static func _kept(pts: PackedVector2Array, i0: int, i1: int, keep: float) -> Pac
 	return left
 
 
-## How much laying the operation's paint would put each point right, from ([param x0], [param y0]) to ([param x1], [param y1]) (pixels):
-## how much nearer the picture it would stand laid at [constant GAIN_DEPOSIT] of a full load - where the operation may go, 0 elsewhere -
-## and each cell over it its sum of what helps and its best point.
+## How much laying the operation's paint would put each point right, from ([param x0], [param y0]) to ([param x1], [param y1])
+## (pixels): how much nearer the picture it would stand laid at [constant GAIN_DEPOSIT] of a full load - where the operation may
+## go, 0 elsewhere - and each cell over it its sum of what helps and its best point.
 func _regain(x0: int, y0: int, x1: int, y1: int) -> void:
 	for y in range(maxi(y0, 0), mini(y1 + 1, h)):
 		for x in range(maxi(x0, 0), mini(x1 + 1, w)):
@@ -2133,8 +2195,9 @@ func _regain(x0: int, y0: int, x1: int, y1: int) -> void:
 			_cell_best[cy * _cw + cx] = best
 
 
-## The cell worked next: of those whose laying would put at least [param least] right (summed) and that were not [param tried], the one
-## that would put most right for how far it is from where the hand last was [param last] ([constant NEAR_MM]). -1 when none is left.
+## The cell worked next: of those whose laying would put at least [param least] right (summed) and that were not [param tried],
+## the one that would put most right for how far it is from where the hand last was [param last] ([constant NEAR_MM]). -1 when
+## none is left.
 func _pick(last: Vector2, tried: Dictionary, least: float) -> int:
 	var best := -1
 	var bs := 0.0
@@ -2152,10 +2215,10 @@ func _pick(last: Vector2, tried: Dictionary, least: float) -> int:
 	return best
 
 
-## A stroke's path from [param seed] (millimeters), a brush [param rw] wide: both ways along what still wants its paint ([method _way_at];
-## where nothing says which way, as a hand pulls across [param frame]), a step a share of its width at a time, as long as what lies ahead
-## wants it ([constant TRACE_GAIN]), the picture stays near the color it was at [param seed] ([constant TRACE_SAME]) and it turns no more
-## than [constant TRACE_TURN] a step - no longer than [constant LONGEST].
+## A stroke's path from [param seed] (millimeters), a brush [param rw] wide: both ways along what still wants its paint ([method
+## _way_at]; where nothing says which way, as a hand pulls across [param frame]), a step a share of its width at a time, as long
+## as what lies ahead wants it ([constant TRACE_GAIN]), the picture stays near the color it was at [param seed] ([constant
+## TRACE_SAME]) and it turns no more than [constant TRACE_TURN] a step - no longer than [constant LONGEST].
 func _trace(seed: Vector2, rw: float, frame: Vector2) -> PackedVector2Array:
 	var step := maxf(rw * 2.0 * STEP, 0.4)
 	var longest := int(LONGEST / step)
@@ -2182,7 +2245,8 @@ func _trace(seed: Vector2, rw: float, frame: Vector2) -> PackedVector2Array:
 			var kn := _k(nxt)
 			if kn < 0 or _fit_mask[kn] == 0 or _g_around(nxt, rw * 0.6) < TRACE_GAIN:
 				break
-			# (...and no further than the picture stays the color it was where it began: one stroke, one color, as a painter lays it)
+			# (...and no further than the picture stays the color it was where it began: one stroke, one color, as a painter lays
+			# it)
 			if k_seed >= 0 and _raw_soft[kn].distance_to(keep) > TRACE_SAME:
 				break
 			dir = d
@@ -2194,9 +2258,9 @@ func _trace(seed: Vector2, rw: float, frame: Vector2) -> PackedVector2Array:
 	return pts
 
 
-## Which way what still wants the paint runs at [param q] (millimeters), looked at [constant WAY_LOOK] times a tool [param rw] wide round
-## it: across its slope where that runs one way clearly ([constant WAY_COHERENT]), else the long way of the patch of it there
-## ([constant WAY_LONG]); turned to go on the way [param prev] went. ZERO where it runs no way at all.
+## Which way what still wants the paint runs at [param q] (millimeters), looked at [constant WAY_LOOK] times a tool [param rw]
+## wide round it: across its slope where that runs one way clearly ([constant WAY_COHERENT]), else the long way of the patch of it
+## there ([constant WAY_LONG]); turned to go on the way [param prev] went. ZERO where it runs no way at all.
 func _way_at(q: Vector2, rw: float, prev: Vector2) -> Vector2:
 	var rp := maxi(ceili(maxf(rw * WAY_LOOK, 1.0) * PX), 2)
 	var stride := 2 if rp > 8 else 1
@@ -2293,13 +2357,14 @@ func _wide_at(q: Vector2, way: Vector2, most: float) -> float:
 				run += step
 			narrow = minf(narrow, run)
 			both += run
-		# (...a line the stroke runs along is as wide as both sides together, kept to the nearer twice over where it lies off center)
+		# (...a line the stroke runs along is as wide as both sides together, kept to the nearer twice over where it lies off
+		# center)
 		least = minf(least, minf(both * 0.5, narrow * 2.0) + 0.5 / PX)
 	return least
 
 
-## A stroke's press point by point ([param pts], a brush [param r] at its widest): as hard as makes it as wide as what still wants its
-## paint across its way there ([method _wide_at]; [constant PRESS_NARROW] at the lightest touch), eased along it.
+## A stroke's press point by point ([param pts], a brush [param r] at its widest): as hard as makes it as wide as what still wants
+## its paint across its way there ([method _wide_at]; [constant PRESS_NARROW] at the lightest touch), eased along it.
 func _pressed_to(pts: PackedVector2Array, r: float) -> PackedFloat32Array:
 	var n := pts.size()
 	var raw_p := PackedFloat32Array()
@@ -2320,9 +2385,9 @@ func _pressed_to(pts: PackedVector2Array, r: float) -> PackedFloat32Array:
 	return out
 
 
-## What mark [param m] ([param kind], at thinness [param th]) would put right, laid as [method raster] draws it in the operation's paint:
-## `Vector2(how much nearer the picture what the show draws would stand, summed over all it touches - a point made worse counting
-## [constant WORSE_WEIGHT] times - and how much paint it lays)`, each in square millimeters' worth.
+## What mark [param m] ([param kind], at thinness [param th]) would put right, laid as [method raster] draws it in the operation's
+## paint: `Vector2(how much nearer the picture what the show draws would stand, summed over all it touches - a point made worse
+## counting [constant WORSE_WEIGHT] times - and how much paint it lays)`, each in square millimeters' worth.
 func _gain_of_mark(m: Dictionary, kind: String, th: float, salt: int) -> Vector2:
 	return _gain_of_raster(raster(m, kind, PX, Vector2.ZERO, w, h, 1.0, salt), th)
 
@@ -2377,9 +2442,9 @@ func _lay(m: Dictionary, kind: String, th: float, pv: Vector3, salt: int) -> voi
 		labs[k] = lab(lin[k].x, lin[k].y, lin[k].z)
 
 
-## The colors paint [param pv] may be laid in (sRGB): itself first, then mixed on the palette with each of [param with] (Colors) by each
-## of [constant MIX_SHARES] - pigments mixed darken as they absorb, so the mix is the weighted geometric mean of their linear light, not
-## its average (teal and red a muddy brown, not a lilac).
+## The colors paint [param pv] may be laid in (sRGB): itself first, then mixed on the palette with each of [param with] (Colors)
+## by each of [constant MIX_SHARES] - pigments mixed darken as they absorb, so the mix is the weighted geometric mean of their
+## linear light, not its average (teal and red a muddy brown, not a lilac).
 static func _mixes(pv: Vector3, with: Array) -> PackedVector3Array:
 	var out := PackedVector3Array([pv])
 	var a := Vector3(_dec(pv.x), _dec(pv.y), _dec(pv.z))
@@ -2388,14 +2453,15 @@ static func _mixes(pv: Vector3, with: Array) -> PackedVector3Array:
 		var b := Vector3(_dec(col.r), _dec(col.g), _dec(col.b))
 		for sh in MIX_SHARES:
 			var t := float(sh)
-			var m := Vector3(pow(maxf(a.x, 1e-4), 1.0 - t) * pow(maxf(b.x, 1e-4), t), pow(maxf(a.y, 1e-4), 1.0 - t) * pow(maxf(b.y, 1e-4), t),
+			var m := Vector3(pow(maxf(a.x, 1e-4), 1.0 - t) * pow(maxf(b.x, 1e-4), t), pow(maxf(a.y, 1e-4), 1.0 - t)
+				* pow(maxf(b.y, 1e-4), t),
 					pow(maxf(a.z, 1e-4), 1.0 - t) * pow(maxf(b.z, 1e-4), t))
 			out.append(Vector3(pow(m.x, 1.0 / 2.2), pow(m.y, 1.0 / 2.2), pow(m.z, 1.0 / 2.2)))
 	return out
 
 
-## The color a mark carries at [param f] along it (its points counted from 0): `cc`, a color (sRGB) a point - one, all along it - each
-## mixed on the palette or picked up from the surface ([method _mixes], [method _blend_op]).
+## The color a mark carries at [param f] along it (its points counted from 0): `cc`, a color (sRGB) a point - one, all along it -
+## each mixed on the palette or picked up from the surface ([method _mixes], [method _blend_op]).
 static func color_at(cc: PackedVector3Array, f: float) -> Vector3:
 	if cc.size() == 1:
 		return cc[0]
@@ -2405,13 +2471,14 @@ static func color_at(cc: PackedVector3Array, f: float) -> Vector3:
 
 # --- marks as their tools lay them --------------------------------------------------------------------------------------------
 
-## What mark [param m] lays (a program's stroke: `pts`, `t`, `r`, `load`, `press` - [method Skins._Prog.done]) on a map [param px] pixels a
-## millimeter from [param origin], [param ww] by [param hh]: `{k: each point it reaches, a: how much it lays there (0-1), u: when, 0-1 of
-## [param natural], f: a pull's - where along it, its points counted from 0 (the color it carries there - [method color_at])}`. A dab has
-## its ragged edge, its pores, its share of a load; a pull is as wide as it is pressed, thinning to its tail, its bristles streaking as its
-## load runs pale; a line is crisp. [param salt] keeps one mark's grain its own. [param quick]: its grain left out - for weighing a mark
-## before it is laid, never for drawing one.
-static func raster(m: Dictionary, kind: String, px: float, origin: Vector2, ww: int, hh: int, natural: float, salt: int, quick := false) -> Dictionary:
+## What mark [param m] lays (a program's stroke: `pts`, `t`, `r`, `load`, `press` - [method Skins._Prog.done]) on a map [param px]
+## pixels a millimeter from [param origin], [param ww] by [param hh]: `{k: each point it reaches, a: how much it lays there (0-1),
+## u: when, 0-1 of [param natural], f: a pull's - where along it, its points counted from 0 (the color it carries there - [method
+## color_at])}`. A dab has its ragged edge, its pores, its share of a load; a pull is as wide as it is pressed, thinning to its
+## tail, its bristles streaking as its load runs pale; a line is crisp. [param salt] keeps one mark's grain its own. [param
+## quick]: its grain left out - for weighing a mark before it is laid, never for drawing one.
+static func raster(m: Dictionary, kind: String, px: float, origin: Vector2, ww: int, hh: int, natural: float, salt: int,
+	quick := false) -> Dictionary:
 	var out_k := PackedInt32Array()
 	var out_a := PackedFloat32Array()
 	var out_u := PackedFloat32Array()
@@ -2424,13 +2491,14 @@ static func raster(m: Dictionary, kind: String, px: float, origin: Vector2, ww: 
 	if pts.is_empty():
 		return {"k": out_k, "a": out_a, "u": out_u}
 	if m.has("touch"):
-		# A dab as its side touched: each point of the face it touched, a millimeter's cell round it, its edge wandering a little - then its
-		# pores, its film, its share of a load
+		# A dab as its side touched: each point of the face it touched, a millimeter's cell round it, its edge wandering a little
+		# - then its pores, its film, its share of a load
 		var tp: PackedVector2Array = m["touch"]
 		var loadt := loads[0] if not loads.is_empty() else 1.0
 		var ut := ((ts[0] if not ts.is_empty() else 0.0) + DAB_MEETS) / natural
-		# (...the points it touched marked once on a small map of their own, softened by the engine and cut at the middle of the soft, its edge
-		# wandering a little: drawn as a disc a point, the millimeter grid the touch was found on shows as stair steps along every edge)
+		# (...the points it touched marked once on a small map of their own, softened by the engine and cut at the middle of the
+		# soft, its edge wandering a little: drawn as a disc a point, the millimeter grid the touch was found on shows as stair
+		# steps along every edge)
 		var most := {}
 		if tp.is_empty():
 			return {"k": out_k, "a": out_a, "u": out_u}
@@ -2482,8 +2550,8 @@ static func raster(m: Dictionary, kind: String, px: float, origin: Vector2, ww: 
 					most[(y + y0) * ww + (x + x0)] = a
 		var even := bool(m.get("even", false))
 		var dep := deposit(m, salt) if not even else FILM
-		# (...pressed hardest in its middle, its farthest corners least: a flat face's print on a flat brow, laid evenly to its edge, would be
-		# the face's rectangle)
+		# (...pressed hardest in its middle, its farthest corners least: a flat face's print on a flat brow, laid evenly to its
+		# edge, would be the face's rectangle)
 		var mid_q := Vector2.ZERO
 		for q0 in tp:
 			mid_q += q0
@@ -2494,8 +2562,10 @@ static func raster(m: Dictionary, kind: String, px: float, origin: Vector2, ww: 
 		far_q = maxf(far_q + TOUCH_CELL, 1.0)
 		for kq in most:
 			var q := origin + (Vector2(float(int(kq) % ww), float(int(kq) / ww)) + Vector2(0.5, 0.5)) / px
-			var pores := clampf(PORES.x + (_fbm(q / PORE_GRAIN + off * 1.7) - 0.5) * 2.0 * PORES.y, 0.0, 1.0) if not quick else PORES.x
-			var a := float(most[kq]) * dep * lerpf(pores, 1.0, dep * dep) * (1.0 if even else lerpf(1.0, CORNER_LEAST, smoothstep(CORNER_FROM, 1.0, q.distance_to(mid_q) / far_q)))
+			var pores := clampf(PORES.x + (_fbm(q / PORE_GRAIN + off * 1.7) - 0.5) * 2.0 * PORES.y, 0.0, 1.0) if not quick \
+				else PORES.x
+			var a := float(most[kq]) * dep * lerpf(pores, 1.0, dep * dep) \
+				* (1.0 if even else lerpf(1.0, CORNER_LEAST, smoothstep(CORNER_FROM, 1.0, q.distance_to(mid_q) / far_q)))
 			if a <= 0.004:
 				continue
 			out_k.append(int(kq))
@@ -2521,9 +2591,11 @@ static func raster(m: Dictionary, kind: String, px: float, origin: Vector2, ww: 
 				var a := clampf((edge - d) / soft + 0.5, 0.0, 1.0)
 				if a <= 0.0:
 					continue
-				var pores := clampf(PORES.x + (_fbm(q / PORE_GRAIN + off * 1.7) - 0.5) * 2.0 * PORES.y, 0.0, 1.0) if not quick else PORES.x
+				var pores := clampf(PORES.x + (_fbm(q / PORE_GRAIN + off * 1.7) - 0.5) * 2.0 * PORES.y, 0.0, 1.0) if not quick \
+					else PORES.x
 				var dep := deposit(m, salt)
-				a *= dep * lerpf(pores, 1.0, dep * dep) * lerpf(EDGE_LEAST, 1.0, clampf((edge - d) / minf(EDGE_FADE, rr * 0.5), 0.0, 1.0))
+				a *= dep * lerpf(pores, 1.0, dep * dep) \
+					* lerpf(EDGE_LEAST, 1.0, clampf((edge - d) / minf(EDGE_FADE, rr * 0.5), 0.0, 1.0))
 				if a <= 0.004:
 					continue
 				out_k.append(y * ww + x)
@@ -2558,8 +2630,8 @@ static func raster(m: Dictionary, kind: String, px: float, origin: Vector2, ww: 
 				var tail := smoothstep(1.0 - Skins.TAIL_SHARE, 1.0, uu)
 				var pr := lerpf(press[i], press[i + 1], s) if press.size() == pts.size() else 1.0
 				var wdt := r * lerpf(PRESS_NARROW, 1.0, pr) * lerpf(1.0, Skins.TAIL_NARROW, tail)
-				# (...a brush's belly: thickest along its middle, thinning out toward its edges where its hairs splay - a blending brush's the more -
-				# never a band laid flat to a crisp edge; a liner's line crisp)
+				# (...a brush's belly: thickest along its middle, thinning out toward its edges where its hairs splay - a blending
+				# brush's the more - never a band laid flat to a crisp edge; a liner's line crisp)
 				var a := clampf((wdt - dist) / edge_w + 0.5, 0.0, 1.0) if soft_of <= 0.0 else \
 						1.0 - smoothstep(wdt * (1.0 - soft_of) - edge_w * 0.5, wdt + edge_w * 0.5, dist)
 				if a <= 0.0:
@@ -2569,7 +2641,8 @@ static func raster(m: Dictionary, kind: String, px: float, origin: Vector2, ww: 
 				# ...its bristles: streaks along the way it is pulled, opening as it runs dry
 				var n := _noise(Vector2(v.dot(nrm) / STREAK_ACROSS, along / STREAK_ALONG) + off) if not quick else 0.5
 				var amount := LINE_STREAK if kind == "line" else clampf(STREAK.x + dry * STREAK.y, 0.0, STREAK.z)
-				a *= lerpf(1.0, smoothstep(0.25, 0.65, n), amount) * lerpf(1.0, Skins.TAIL_LEFT, tail) * lerpf(DRY_LEAST, 1.0, load)
+				a *= lerpf(1.0, smoothstep(0.25, 0.65, n), amount) * lerpf(1.0, Skins.TAIL_LEFT, tail) \
+					* lerpf(DRY_LEAST, 1.0, load)
 				if a <= 0.004:
 					continue
 				var k := y * ww + x
@@ -2587,17 +2660,17 @@ static func raster(m: Dictionary, kind: String, px: float, origin: Vector2, ww: 
 
 
 ## What an operation laid, for a show: [param marks] (`[{m, th, salt}]`, [param kind]) drawn over [param rect] at [param px] -
-## `{coverage: Image (L8: what each point holds of its paint, the marks laid one over another), when: Image (RGBF: the moment the first
-## reached it, 0-1 of [param natural]; its load laid in already, 1; Skins.NEVER where none did), built: [Image] (RGBA8, four slots an image:
-## what it holds after each of the first [constant BUILT_SLOTS] - 1 marks that reach it, and after the last), built_when: [Image] (RGBAF:
-## the moments of those, 0-1; Skins.NEVER where none did), tint: Image (RGB8, sRGB: the color each point shows, where any mark carries its
-## own - `cc`; the rest in [param pv]; none where none does)}`. Built up as it was laid: each point is shown at what the marks so far have
-## laid there, never at what all of them come to from the first that touches it.
+## `{coverage: Image (L8: what each point holds of its paint, the marks laid one over another), when: Image (RGBF: the moment the
+## first reached it, 0-1 of [param natural]; its load laid in already, 1; Skins.NEVER where none did), built: [Image] (RGBA8, four
+## slots an image: what it holds after each of the first [constant BUILT_SLOTS] - 1 marks that reach it, and after the last),
+## built_when: [Image] (RGBAF: the moments of those, 0-1; Skins.NEVER where none did), tint: Image (RGB8, sRGB: the color each
+## point shows, where any mark carries its own - `cc`; the rest in [param pv]; none where none does)}`. Built up as it was laid:
+## each point is shown at what the marks so far have laid there, never at what all of them come to from the first that touches it.
 static func render(marks: Array, kind: String, rect: Rect2, px: float, natural: float, pv := Vector3.ZERO) -> Dictionary:
 	var ww := maxi(int(ceil(rect.size.x * px)), 1)
 	var hh := maxi(int(ceil(rect.size.y * px)), 1)
-	# (...the colors its marks carry, where any carries its own - mixed on the palette, picked up from the surface: what the operation's own
-	# layer shows at each point, its marks laid one over another, the rest in [param pv])
+	# (...the colors its marks carry, where any carries its own - mixed on the palette, picked up from the surface: what the
+	# operation's own layer shows at each point, its marks laid one over another, the rest in [param pv])
 	var tinted := marks.any(func(mk: Dictionary) -> bool: return (mk["m"] as Dictionary).has("cc"))
 	var lp := PackedVector3Array()
 	var la := PackedFloat32Array()
@@ -2652,8 +2725,8 @@ static func render(marks: Array, kind: String, rect: Rect2, px: float, natural: 
 	bytes.resize(ww * hh)
 	var whens := PackedFloat32Array()
 	whens.resize(ww * hh * 3)
-	# (...all its slots side by side, then cut four to an image: the first four marks in one, the rest - the last of them what it holds at
-	# the end - in the next; a packed array taken out of an Array is written as a copy)
+	# (...all its slots side by side, then cut four to an image: the first four marks in one, the rest - the last of them what it
+	# holds at the end - in the next; a packed array taken out of an Array is written as a copy)
 	var built := PackedByteArray()
 	built.resize(ww * hh * BUILT_SLOTS)
 	var built_t := PackedFloat32Array()
@@ -2703,9 +2776,9 @@ static func render(marks: Array, kind: String, rect: Rect2, px: float, natural: 
 	return out
 
 
-## What a sponge's dab [param m] lays where it presses fully (0-1, before its pores and its edge): [constant FILM] of what is on the side
-## it presses - its load's share ([constant LOAD_POWER]), the side just loaded or another ([constant OTHER_SIDE], `share`) - as hard as it
-## presses ([constant PRESS_DEPOSIT], `press`), its own share of that ([method _film_of]).
+## What a sponge's dab [param m] lays where it presses fully (0-1, before its pores and its edge): [constant FILM] of what is on
+## the side it presses - its load's share ([constant LOAD_POWER]), the side just loaded or another ([constant OTHER_SIDE],
+## `share`) - as hard as it presses ([constant PRESS_DEPOSIT], `press`), its own share of that ([method _film_of]).
 static func deposit(m: Dictionary, salt: int) -> float:
 	var loads: PackedFloat32Array = m.get("load", PackedFloat32Array())
 	var press: PackedFloat32Array = m.get("press", PackedFloat32Array())
@@ -2714,8 +2787,8 @@ static func deposit(m: Dictionary, salt: int) -> float:
 	return FILM * pow(load, LOAD_POWER) * lerpf(PRESS_DEPOSIT, 1.0, pr) * float(m.get("share", 1.0)) * _film_of(salt)
 
 
-## How many prints a sponge's load makes, each touching [param touched] points a millimeter apart, laid at thinness [param th]: as many as
-## [constant TOUCH_LOAD_AREA] square millimeters of full paint holds - a thin tint's prints more.
+## How many prints a sponge's load makes, each touching [param touched] points a millimeter apart, laid at thinness [param th]: as
+## many as [constant TOUCH_LOAD_AREA] square millimeters of full paint holds - a thin tint's prints more.
 static func _per_load(touched: int, th: float) -> int:
 	return maxi(roundi(TOUCH_LOAD_AREA / maxf(float(touched) * TOUCH_CELL * TOUCH_CELL * maxf(th, 0.15), 1.0)), 3)
 
@@ -2737,7 +2810,8 @@ static func _noise(q: Vector2) -> float:
 	return _NOISE_TAB[y * NOISE_SIDE + x]
 
 
-## Smooth value noise over [constant NOISE_SIDE] / [constant NOISE_FINE] cells a side, wrapping round, [constant NOISE_FINE] samples a cell.
+## Smooth value noise over [constant NOISE_SIDE] / [constant NOISE_FINE] cells a side, wrapping round, [constant NOISE_FINE]
+## samples a cell.
 static func _noise_table() -> PackedFloat32Array:
 	var cells := NOISE_SIDE / NOISE_FINE
 	var out := PackedFloat32Array()
@@ -2793,7 +2867,9 @@ func _setup(ref: Image, size_mm: Vector2, bare: Color, surface := PackedByteArra
 		for y in h:
 			for x in w:
 				var k := y * w + x
-				if was[k] != 0 and (x == 0 or y == 0 or x == w - 1 or y == h - 1 or was[k - 1] == 0 or was[k + 1] == 0 or was[k - w] == 0 or was[k + w] == 0):
+				if was[k] != 0 \
+					and (x == 0 or y == 0 or x == w - 1 or y == h - 1 or was[k - 1] == 0 or was[k + 1] == 0 or was[k - w] == 0
+					or was[k + w] == 0):
 					_inner[k] = 0
 	var b := bare.srgb_to_linear()
 	bare_lin = Vector3(b.r, b.g, b.b)
@@ -2807,8 +2883,8 @@ func _setup(ref: Image, size_mm: Vector2, bare: Color, surface := PackedByteArra
 	labs.fill(lab(b.r, b.g, b.b))
 
 
-## The surface's colors carried past its edge in picture [param img] (in place), a few points out, each from the surface beside it: shrunk
-## without this, its edge is mixed with the black round it.
+## The surface's colors carried past its edge in picture [param img] (in place), a few points out, each from the surface beside
+## it: shrunk without this, its edge is mixed with the black round it.
 static func _pad_edge(img: Image) -> void:
 	var iw := img.get_width()
 	var ih := img.get_height()
@@ -2842,8 +2918,8 @@ static func _pad_edge(img: Image) -> void:
 	img.set_data(iw, ih, false, Image.FORMAT_RGBA8, data)
 
 
-## Which of [param creams] (laid whole) the most points of the picture stand nearest, by vote (every third point), or -1: a sum would
-## favor a grey between the white and the rust over the white most of the face is.
+## Which of [param creams] (laid whole) the most points of the picture stand nearest, by vote (every third point), or -1: a sum
+## would favor a grey between the white and the rust over the white most of the face is.
 func _vote(creams: Array) -> int:
 	var votes := PackedInt32Array()
 	votes.resize(creams.size())
@@ -2870,9 +2946,9 @@ func _vote(creams: Array) -> int:
 	return most
 
 
-## How light the picture's ground stands round each point, as a share of its middle [param mid] (linear): the luminance of the points
-## nearer the ground [param g_lab] than any of [param others], spread smooth over the surface [constant SHADE_BLUR] millimeters (each
-## point's share of ground weighing it), and held to [constant SHADE_RANGE] - 1 where no ground is near.
+## How light the picture's ground stands round each point, as a share of its middle [param mid] (linear): the luminance of the
+## points nearer the ground [param g_lab] than any of [param others], spread smooth over the surface [constant SHADE_BLUR]
+## millimeters (each point's share of ground weighing it), and held to [constant SHADE_RANGE] - 1 where no ground is near.
 func _ground_shade(others: PackedVector3Array, g_lab: Vector3, mid: Vector3) -> PackedFloat32Array:
 	var mid_l := maxf(mid.x * 0.2126 + mid.y * 0.7152 + mid.z * 0.0722, 1e-4)
 	var lum := PackedFloat32Array()
@@ -2911,8 +2987,8 @@ func _ground_shade(others: PackedVector3Array, g_lab: Vector3, mid: Vector3) -> 
 
 
 ## The picture's ground is the foundation's paint: the picture balanced, channel by channel, so the middle of what stands nearest
-## [param ground] of [param creams] becomes it - its light taken out by the bare surface's picture (a white face would otherwise stand
-## tan), and matched as it was, a rust thinned over the white would be pink.
+## [param ground] of [param creams] becomes it - its light taken out by the bare surface's picture (a white face would otherwise
+## stand tan), and matched as it was, a rust thinned over the white would be pink.
 func _ground_to(ground: Color, creams: Array) -> void:
 	var gp := ground.srgb_to_linear()
 	var g_lab := lab(gp.r, gp.g, gp.b)
@@ -2943,15 +3019,17 @@ func _ground_to(ground: Color, creams: Array) -> void:
 	gs.sort()
 	bs.sort()
 	var mid := Vector3(rs[rs.size() / 2], gs[gs.size() / 2], bs[bs.size() / 2])
-	var gain := Vector3(clampf(gp.r / maxf(mid.x, 1e-4), GAIN_RANGE.x, GAIN_RANGE.y), clampf(gp.g / maxf(mid.y, 1e-4), GAIN_RANGE.x, GAIN_RANGE.y),
+	var gain := Vector3(clampf(gp.r / maxf(mid.x, 1e-4), GAIN_RANGE.x, GAIN_RANGE.y),
+		clampf(gp.g / maxf(mid.y, 1e-4), GAIN_RANGE.x, GAIN_RANGE.y),
 		clampf(gp.b / maxf(mid.z, 1e-4), GAIN_RANGE.x, GAIN_RANGE.y))
-	# ...and its light taken out where it falls off (a flat field): how light the ground stands round each point, from the ground's own
-	# points spread smooth over the surface ([constant SHADE_BLUR]), divided out - a painted picture's soft shadow at the rim and beside the
-	# nose is its light, not paint (the mask is lit by the table's own light)
+	# ...and its light taken out where it falls off (a flat field): how light the ground stands round each point, from the
+	# ground's own points spread smooth over the surface ([constant SHADE_BLUR]), divided out - a painted picture's soft shadow at
+	# the rim and beside the nose is its light, not paint (the mask is lit by the table's own light)
 	var shade := _ground_shade(others, g_lab, mid)
 	for k in w * h:
 		var f := shade[k]
-		var q := Vector3(minf(raw_lin[k].x * gain.x / f, 1.0), minf(raw_lin[k].y * gain.y / f, 1.0), minf(raw_lin[k].z * gain.z / f, 1.0))
+		var q := Vector3(minf(raw_lin[k].x * gain.x / f, 1.0), minf(raw_lin[k].y * gain.y / f, 1.0),
+			minf(raw_lin[k].z * gain.z / f, 1.0))
 		raw_lin[k] = q
 		raw[k] = lab(q.x, q.y, q.z)
 

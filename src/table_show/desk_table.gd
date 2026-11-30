@@ -12,15 +12,20 @@ const SHEETS := 10
 
 ## The desk's table, as a set dresser would write it: `{idea, materials, things}`.
 static func spec() -> Dictionary:
-	var parts: Array = [{"at": [0.0, 0.0, 0.0], "material": "chipboard", "round": 0.05, "shape": "box", "size": [21.6, 0.15, 31.5]}]
+	var parts: Array = [{"at": [0.0, 0.0, 0.0], "material": "chipboard", "round": 0.05, "shape": "box",
+		"size": [21.6, 0.15, 31.5]}]
 	for k in range(SHEETS, 0, -1):
 		parts.append({"at": [0.0, 0.16 + 0.01 * float(SHEETS - k), 0.9], "joint": {"kind": "free"}, "loose": true,
 			"material": "canary paper", "name": "sheet %d" % k, "outline": "rect", "shape": "sheet", "size": [21.4, 29.0]})
-	parts.append({"at": [0.0, 0.0, -14.45], "material": "oxblood binding", "round": 0.12, "shape": "box", "size": [21.9, 0.5, 2.6]})
+	parts.append({"at": [0.0, 0.0, -14.45], "material": "oxblood binding", "round": 0.12, "shape": "box",
+		"size": [21.9, 0.5, 2.6]})
 	var pen := {"at": [0.0, 0.62, 6.65], "joint": {"kind": "free"}, "name": "pen",
-		"parts": [{"material": "navy lacquer", "shape": "lathe", "smooth": true, "profile": [[0.0, 0.0], [0.45, 0.0, 0.2], [0.6, 0.6],
-			[0.62, 5.0], [0.64, 5.05, 0.0], [0.64, 5.3, 0.0], [0.58, 5.35], [0.56, 9.0], [0.5, 9.6], [0.42, 10.6], [0.36, 11.0], [0.0, 11.05]]},
-			{"at": [0.0, 10.8, 0.12], "material": "gold nib", "round": 0.02, "shape": "box", "size": [0.6, 1.9, 0.08], "taper": 0.8}],
+		"parts": [{"material": "navy lacquer", "shape": "lathe", "smooth": true,
+			"profile": [[0.0, 0.0], [0.45, 0.0, 0.2], [0.6, 0.6],
+			[0.62, 5.0], [0.64, 5.05, 0.0], [0.64, 5.3, 0.0], [0.58, 5.35], [0.56, 9.0], [0.5, 9.6], [0.42, 10.6], [0.36, 11.0],
+				[0.0, 11.05]]},
+			{"at": [0.0, 10.8, 0.12], "material": "gold nib", "round": 0.02, "shape": "box", "size": [0.6, 1.9, 0.08],
+				"taper": 0.8}],
 		"points": {"grip": [0.0, 0.7, -2.5], "tip": [0.0, 0.7, -6.35]}, "turn": [-90.0, 0.0, 0.0]}
 	return {"idea": "A desk with a legal pad and a pen: everything is written on the pad, a sheet at a time, by the pen.",
 		"materials": {

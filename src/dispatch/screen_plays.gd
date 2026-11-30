@@ -1,17 +1,18 @@
 extends RefCounted
 class_name ScreenPlays
 
-## ScreenPlays - what a screen plays when a script says `play (terminal): WHAT` ([DispatchScript]), found by what it names: another
-## NOTE by its title, played live inside the desk ([NestedShow]: its own scenes and song, nothing rendered ahead), or a VIDEO FILE by
-## its path, decoded as it plays ([ScreenFilm]).
+## ScreenPlays - what a screen plays when a script says `play (terminal): WHAT` ([DispatchScript]), found by what it names:
+## another NOTE by its title, played live inside the desk ([NestedShow]: its own scenes and song, nothing rendered ahead), or a
+## VIDEO FILE by its path, decoded as it plays ([ScreenFilm]).
 ##
-## A note plays as its own show is made: its song as it stands (the file it plays, or its composed mix - made again first, here, where
-## the song has changed since it was made or it was never made: nobody opens that note to make it) - or silent, timed
-## by its storyboard, where it has no sound (a cartoon, next/cartoon.md) - its words as its
-## Look shows them (the credits where it names none), heard through that song's bake ([SpectrumBake], taken by the bake runner once, where it has none, as an export takes it), in its format (one
-## that plays scenes: Auto, Full frame, Comic), walking its storyboard where it keeps one. A video file has its size, rate and length
-## probed and its sound taken out into a WAV, once, kept under `user://screen_films/`. Both are begun on their own the first time a
-## script names them ([method record_of]), and what is being taken is kept here, so a note opened again finds it ([method pump]).
+## A note plays as its own show is made: its song as it stands (the file it plays, or its composed mix - made again first, here,
+## where the song has changed since it was made or it was never made: nobody opens that note to make it) - or silent, timed by its
+## storyboard, where it has no sound (a cartoon, next/cartoon.md) - its words as its Look shows them (the credits where it names
+## none), heard through that song's bake ([SpectrumBake], taken by the bake runner once, where it has none, as an export takes
+## it), in its format (one that plays scenes: Auto, Full frame, Comic), walking its storyboard where it keeps one. A video file
+## has its size, rate and length probed and its sound taken out into a WAV, once, kept under `user://screen_films/`. Both are
+## begun on their own the first time a script names them ([method record_of]), and what is being taken is kept here, so a note
+## opened again finds it ([method pump]).
 
 const Bake := preload("res://src/audio/bake.gd")
 ## Where a video file's sound and what it says of itself are kept.
@@ -33,9 +34,9 @@ static var _titles_at := -INF
 static var _songs := {}        # a note's path -> {key, score, hash, current}: its composed song as it stands ([method _song_now])
 
 
-## What [param what] names, as a screen plays it: `{what, kind ("note" or "file"), ready, secs, why}` and, ready, what plays it - a
-## note's `{note, song, bake, format, storyboard}`, a file's `{video, sound, size, fps}`. Not ready, what it waits for is begun (a
-## note's bake, a file's reading), and `why` says what stands in the way.
+## What [param what] names, as a screen plays it: `{what, kind ("note" or "file"), ready, secs, why}` and, ready, what plays it -
+## a note's `{note, song, bake, format, storyboard}`, a file's `{video, sound, size, fps}`. Not ready, what it waits for is begun
+## (a note's bake, a file's reading), and `why` says what stands in the way.
 static func record_of(what: String) -> Dictionary:
 	if is_file(what):
 		return _file_record(what)
@@ -44,7 +45,8 @@ static func record_of(what: String) -> Dictionary:
 
 ## Whether [param what] names a video file (a path, or a name with a video's extension) rather than a note's title.
 static func is_file(what: String) -> bool:
-	return what.begins_with("/") or what.begins_with("~") or what.begins_with("user://") or EXTS.has(what.get_extension().to_lower())
+	return what.begins_with("/") or what.begins_with("~") or what.begins_with("user://") \
+		or EXTS.has(what.get_extension().to_lower())
 
 
 ## Whether anything is being taken for [param what].
@@ -64,7 +66,8 @@ static func _note_record(what: String) -> Dictionary:
 	var med := format_of(note)
 	out["format"] = med
 	if not NoteStoryboard.plays_scenes(med):
-		out["why"] = "it is shown as %s - a note played on a screen is one shown in scenes (Auto, Full frame, Comic)" % Registry.label(Format.REGISTRY, med)
+		out["why"] = "it is shown as %s - a note played on a screen is one shown in scenes (Auto, Full frame, Comic)" \
+			% Registry.label(Format.REGISTRY, med)
 		return out
 	out["title"] = what
 	var making := _mix_now(what, note)
@@ -118,9 +121,9 @@ static func note_of(title: String) -> String:
 	return p if not p.is_empty() and FileAccess.file_exists(p) else ""
 
 
-## What stands in the way of the composed song of the note at [param note] (played for [param what]) as it stands: "" where its mix is
-## made from the song as it is now, where it has no composed song, or where this process writes nothing (a render, a test: it plays
-## what is there); else the mix is made again ([method _make]), and this says so. Nobody opens the other note to make it.
+## What stands in the way of the composed song of the note at [param note] (played for [param what]) as it stands: "" where its
+## mix is made from the song as it is now, where it has no composed song, or where this process writes nothing (a render, a test:
+## it plays what is there); else the mix is made again ([method _make]), and this says so. Nobody opens the other note to make it.
 static func _mix_now(what: String, note: String) -> String:
 	var blocks := NoteStore.blocks_of(note)
 	var snd: Dictionary = blocks.get("sound", {}) if blocks.get("sound") is Dictionary else {}
@@ -144,13 +147,15 @@ static func _mix_now(what: String, note: String) -> String:
 static func _song_now(note: String, snd: Dictionary, folder: String) -> Dictionary:
 	var dir := ProjectSettings.globalize_path(folder)
 	var mix := SongBake.mix_of(folder)
-	var key := "%d|%d|%d|%d|%d" % [FileAccess.get_modified_time(note), FileAccess.get_modified_time(dir.path_join(SongBake.REFERENCE)),
+	var key := "%d|%d|%d|%d|%d" \
+		% [FileAccess.get_modified_time(note), FileAccess.get_modified_time(dir.path_join(SongBake.REFERENCE)),
 		FileAccess.get_modified_time(dir.path_join(SongBake.MADE)), FileAccess.get_modified_time(mix), VoiceLibrary.version]
 	var kept: Dictionary = _songs.get(note, {})
 	if String(kept.get("key", "")) == key:
 		return kept
 	var r: Variant = snd.get("reference")
-	var ref := SongBake.reference_of(folder) if r is Dictionary and not String((r as Dictionary).get("path", "")).is_empty() else {}
+	var ref := SongBake.reference_of(folder) if r is Dictionary and not String((r as Dictionary).get("path", "")).is_empty() \
+		else {}
 	var words := String(FrontMatter.split(FileAccess.get_file_as_string(note)).get("body", ""))
 	var score := SoundCard.score_of(snd, words, ref, Singers.kept())
 	var hash := SoundCard.stamp(score)
@@ -162,8 +167,8 @@ static func _song_now(note: String, snd: Dictionary, folder: String) -> Dictiona
 	return kept
 
 
-## The mix of a composed song made again from [param now] ([method _song_now]) into [param folder], as its Sound card's Generate makes
-## it ([SongBake]: the lines not kept sung, the parts rendered, its words' sidecar beside it), and marked made from it.
+## The mix of a composed song made again from [param now] ([method _song_now]) into [param folder], as its Sound card's Generate
+## makes it ([SongBake]: the lines not kept sung, the parts rendered, its words' sidecar beside it), and marked made from it.
 static func _make(what: String, now: Dictionary, folder: String) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
@@ -255,7 +260,8 @@ static func _file_record(what: String) -> Dictionary:
 		out["why"] = "there is no file at %s" % f
 		return out
 	var dir := ProjectSettings.globalize_path(FILES).path_join(f.md5_text().substr(0, 12))
-	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(JSON_NAME))) if FileAccess.file_exists(dir.path_join(JSON_NAME)) else null
+	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(JSON_NAME))) \
+		if FileAccess.file_exists(dir.path_join(JSON_NAME)) else null
 	if kept is Dictionary and String((kept as Dictionary).get("from", "")) == _stamp(f):
 		var k: Dictionary = kept
 		out["video"] = f
@@ -320,8 +326,10 @@ static func _file_landed(job: Dictionary) -> void:
 	var rate := String(st.get("r_frame_rate", "30/1")).split("/")
 	var fps := float(rate[0]) / maxf(1.0, float(rate[1])) if rate.size() == 2 else 30.0
 	var dir := String(job["dir"])
-	var film := {"from": _stamp(String(job["src"])), "secs": float(((got as Dictionary).get("format", {}) as Dictionary).get("duration", 0.0)),
-		"size": [int(st.get("width", 640)), int(st.get("height", 480))], "fps": clampf(fps, 1.0, 60.0), "heard": _size_of(dir.path_join(SOUND)) > 44}
+	var film := {"from": _stamp(String(job["src"])),
+		"secs": float(((got as Dictionary).get("format", {}) as Dictionary).get("duration", 0.0)),
+		"size": [int(st.get("width", 640)), int(st.get("height", 480))], "fps": clampf(fps, 1.0, 60.0),
+			"heard": _size_of(dir.path_join(SOUND)) > 44}
 	Files.write_text(dir.path_join(JSON_NAME), JSON.stringify(film, "\t"))
 
 

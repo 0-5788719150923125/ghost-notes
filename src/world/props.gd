@@ -1,19 +1,19 @@
 extends RefCounted
 class_name Props
 
-## Props - things built from a description. A thing is a few parts, each one shape with real sizes and one material whose surface is
-## procedural (with an ornament worked into it if it has one), or a group of parts, placed and repeated as one (a candelabra's arm, cup and
-## taper, copied round). An agent writes the description - centimeters, the thing's base on y = 0, its front toward +z - and
-## [method sanitize] makes whatever it wrote buildable; [method build] makes the meshes, in meters.
+## Props - things built from a description. A thing is a few parts, each one shape with real sizes and one material whose surface
+## is procedural (with an ornament worked into it if it has one), or a group of parts, placed and repeated as one (a candelabra's
+## arm, cup and taper, copied round). An agent writes the description - centimeters, the thing's base on y = 0, its front toward
+## +z - and [method sanitize] makes whatever it wrote buildable; [method build] makes the meshes, in meters.
 ##
-## Shapes, materials, plays and ornaments are registries, and their words are what an agent reads when it chooses ([method describe]), so
-## the prompt and the builder cannot disagree about what exists. Geometry is built here rather than from CSG nodes because a part's lobes,
-## twist and wax drips displace it as it is built.
+## Shapes, materials, plays and ornaments are registries, and their words are what an agent reads when it chooses ([method
+## describe]), so the prompt and the builder cannot disagree about what exists. Geometry is built here rather than from CSG nodes
+## because a part's lobes, twist and wax drips displace it as it is built.
 ##
-## An agent draws its own curves - a lathe's profile, a tube's or a loft's path, an extrude's or a section's outline, any point of them
-## rounded or kept crisp - and any part can be warped whole (bent, twisted, tapered, leaned, scaled, wobbled). It never writes vertices:
-## typed by hand they come back inside out, holed and unshaded, and skip the foot and the heaps every built shape feeds. A smooth curve
-## keeps a flat base and top flat ([method _lathe]).
+## An agent draws its own curves - a lathe's profile, a tube's or a loft's path, an extrude's or a section's outline, any point of
+## them rounded or kept crisp - and any part can be warped whole (bent, twisted, tapered, leaned, scaled, wobbled). It never
+## writes vertices: typed by hand they come back inside out, holed and unshaded, and skip the foot and the heaps every built shape
+## feeds. A smooth curve keeps a flat base and top flat ([method _lathe]).
 
 const MAX_FLAMES := 12
 ## The most parts a thing has (every part in every group counted), points a profile or path has,
@@ -25,19 +25,19 @@ const MAX_COPIES := 96
 const MAX_DEPTH := 3
 const MAX_INSTANCES := 192
 const MAX_WICKS := 6
-## The most lumps a thing's heaps lay together: they settle as one pile ([method _strewn]'s `settled`), and settling grows fast with
-## how many there are.
+## The most lumps a thing's heaps lay together: they settle as one pile ([method _strewn]'s `settled`), and settling grows fast
+## with how many there are.
 const HEAP_MOST := 96
 ## The most triangles a thing is built of: the parts past it, in the order written, are left out. What a thing costs is its
 ## triangles, never how many parts it is written in.
 const MAX_TRIANGLES := 400000
 ## The most cross-sections a loft has.
 const MAX_SECTIONS := 12
-## How far apart a warped part's points may be, meters: a warp moves the points a shape has, so a long wall drawn top and bottom only
-## stays straight.
+## How far apart a warped part's points may be, meters: a warp moves the points a shape has, so a long wall drawn top and bottom
+## only stays straight.
 const WARP_STEP := 0.005
-## ...and a block of a material that gives (a sponge's foam) has its flat faces cut this far apart (meters): enough to show it bend over a
-## pot's mouth, few enough to stay quick.
+## ...and a block of a material that gives (a sponge's foam) has its flat faces cut this far apart (meters): enough to show it
+## bend over a pot's mouth, few enough to stay quick.
 const GIVE_STEP := 0.008
 ## The largest anything may be, centimeters: a room's height - a floor lamp, a tripod, a door. A thing past it is scaled down
 ## whole: a number that big is a mistake in units, not a thing.
@@ -89,16 +89,17 @@ const BONES := {"femur": Vector2(44.0, 2.6), "long": Vector2(30.0, 2.0), "rib": 
 	"small": Vector2(9.0, 0.6), "wishbone": Vector2(6.0, 0.35)}
 ## The skulls: each kind's length front to back when none is given (centimeters).
 const SKULLS := {"human": 19.0, "horned": 40.0, "bird": 8.0}
-## The skulls as sculpts ([method _skull]), their right halves (mirrored), centimeters, facing +z - each sized to its length when built:
-## a crow's (a braincase, orbits open to the side and through a thin wall between them, a beak with its nostrils through, the bars under
-## the eyes, a jaw of two thin branches), a person's (a vault, brow, cheekbones and the arches behind them standing free, sockets, the
-## nose's opening, the teeth, and the jaw) and a cow's or a goat's as it is found - no jaw, long-faced, its sockets at the sides in raised
-## rims.
+## The skulls as sculpts ([method _skull]), their right halves (mirrored), centimeters, facing +z - each sized to its length when
+## built: a crow's (a braincase, orbits open to the side and through a thin wall between them, a beak with its nostrils through,
+## the bars under the eyes, a jaw of two thin branches), a person's (a vault, brow, cheekbones and the arches behind them standing
+## free, sockets, the nose's opening, the teeth, and the jaw) and a cow's or a goat's as it is found - no jaw, long-faced, its
+## sockets at the sides in raised rims.
 const SKULL_FORMS := {
 	"bird": [
 		{"points": [[0, 2.0, -1.9]], "size": [3.0, 2.6, 3.1]},
 		{"points": [[0, 2.2, -0.3]], "size": [2.7, 2.0, 2.9], "blend": 1.0},
-		{"points": [[0, 2.05, 1.0, 0.72], [0, 1.8, 2.4, 0.52], [0, 1.45, 4.0, 0.32], [0, 1.12, 5.6, 0.12], [0, 0.98, 6.35, 0.03]], "blend": 0.5},
+		{"points": [[0, 2.05, 1.0, 0.72], [0, 1.8, 2.4, 0.52], [0, 1.45, 4.0, 0.32], [0, 1.12, 5.6, 0.12], [0, 0.98, 6.35, 0.03]],
+			"blend": 0.5},
 		{"points": [[1.1, 1.95, 0.1]], "size": [2.0, 1.9, 2.1], "carve": true, "blend": 0.15},
 		{"points": [[0, 1.9, 0.3]], "size": [0.6, 0.9, 1.1], "carve": true, "blend": 0.05},
 		{"points": [[0, 1.95, 2.0]], "size": [2.0, 0.32, 0.75], "carve": true, "blend": 0.05},
@@ -107,7 +108,8 @@ const SKULL_FORMS := {
 		{"points": [[0.55, 1.25, 1.6, 0.09], [0.95, 1.05, 0.2, 0.08], [1.12, 1.05, -1.25, 0.11]], "blend": 0.12},
 		{"points": [[0.25, 1.35, 1.4, 0.08], [0.35, 1.25, -0.3, 0.09], [0.3, 1.35, -1.2, 0.12]], "blend": 0.12},
 		{"points": [[1.1, 1.0, -1.35]], "size": [0.4, 0.5, 0.4], "blend": 0.12},
-		{"points": [[0.04, 0.9, 6.0, 0.06], [0.28, 0.92, 4.2, 0.13], [0.62, 0.95, 2.2, 0.15], [0.98, 0.95, 0.2, 0.14], [1.15, 1.0, -1.35, 0.15]], "blend": 0.1},
+		{"points": [[0.04, 0.9, 6.0, 0.06], [0.28, 0.92, 4.2, 0.13], [0.62, 0.95, 2.2, 0.15], [0.98, 0.95, 0.2, 0.14],
+			[1.15, 1.0, -1.35, 0.15]], "blend": 0.1},
 	],
 	"human": [
 		{"points": [[0, 12.4, -1.8]], "size": [14.0, 13.2, 18.0]},
@@ -160,9 +162,9 @@ const SKULL_FORMS := {
 		{"points": [[0, 7.5, -11.5]], "size": [2.6, 2.6, 3.0], "carve": true, "blend": 0.3},
 	],
 }
-## A sculpt's limits: its strokes, the points in all of them, the cells across its longest side (at least, and at most - [method _cut_of]),
-## the short pieces a smooth rod is cut into between two of its points, a grid block's cells a side ([method _grid]), and how many built
-## sculpts a process keeps ([method _sculpt]).
+## A sculpt's limits: its strokes, the points in all of them, the cells across its longest side (at least, and at most - [method
+## _cut_of]), the short pieces a smooth rod is cut into between two of its points, a grid block's cells a side ([method _grid]),
+## and how many built sculpts a process keeps ([method _sculpt]).
 const MAX_STROKES := 48
 const MAX_SCULPT_POINTS := 320
 const SCULPT_CELLS := Vector2(72.0, 144.0)
@@ -182,8 +184,8 @@ static var _sculpted_lock := Mutex.new()
 
 ## AN EXTRUDE's (and a loft section's) named outlines.
 const EXTRUDE_OUTLINES := ["polygon", "star", "circle", "rect", "heart", "lens", "drop"]
-## A SCROLL's kinds ([method _scroll]); how many times sharper a curl turns at its eye than where it begins, at tightness 0 and 1; and
-## the most a scroll's spine turns between two of its points (degrees) and the longest step along it (a share of its length).
+## A SCROLL's kinds ([method _scroll]); how many times sharper a curl turns at its eye than where it begins, at tightness 0 and 1;
+## and the most a scroll's spine turns between two of its points (degrees) and the longest step along it (a share of its length).
 const SCROLL_KINDS := ["volute", "c", "s"]
 const SCROLL_CLOSE := Vector2(1.8, 6.0)
 const SCROLL_TURN_STEP := 6.0
@@ -193,46 +195,64 @@ const SCROLL_STEP := 0.02
 const WARPS := {"taper": Vector2(-1.0, 0.95), "twist": Vector2(-1080.0, 1080.0), "bend": Vector2(-270.0, 270.0),
 	"bend_to": Vector2(-360.0, 360.0), "wobble": Vector2(0.0, 1.0)}
 
-## The materials, each with its shader `code` and its defaults. `polish` is how smooth it is, `wear` how used, `pattern` how strong its
-## natural pattern, `clarity` how far light goes into it, `grain` the pattern's size in centimeters. As matter ([Particles],
-## next/table_physics.md): its `density` (grams a cubic centimeter: under a liquid's 1 it floats), its `strength` against a pestle (0 never
-## breaks), and how many seconds a grain of it takes to `dissolve` in a liquid (0 never).
+## The materials, each with its shader `code` and its defaults. `polish` is how smooth it is, `wear` how used, `pattern` how
+## strong its natural pattern, `clarity` how far light goes into it, `grain` the pattern's size in centimeters. As matter
+## ([Particles], next/table_physics.md): its `density` (grams a cubic centimeter: under a liquid's 1 it floats), its `strength`
+## against a pestle (0 never breaks), and how many seconds a grain of it takes to `dissolve` in a liquid (0 never).
 const MATERIALS := {
-	"metal": {"code": 1, "polish": 0.62, "wear": 0.2, "pattern": 0.0, "clarity": 0.5, "grain": 1.5, "density": 7.8, "strength": 0.0, "dissolves": 0.0,
+	"metal": {"code": 1, "polish": 0.62, "wear": 0.2, "pattern": 0.0, "clarity": 0.5, "grain": 1.5, "density": 7.8,
+		"strength": 0.0, "dissolves": 0.0,
 		"about": "brass, copper, bronze, silver, iron, pewter, gold; `wear` is tarnish or patina in `color2`, `pattern` a hammered surface"},
-	"wax": {"code": 2, "polish": 0.2, "wear": 0.0, "pattern": 0.0, "clarity": 0.5, "grain": 2.0, "density": 0.9, "strength": 0.6, "dissolves": 0.0,
+	"wax": {"code": 2, "polish": 0.2, "wear": 0.0, "pattern": 0.0, "clarity": 0.5, "grain": 2.0, "density": 0.9, "strength": 0.6,
+		"dissolves": 0.0,
 		"about": "candle wax - beeswax, paraffin, tallow; `clarity` how much the light glows through it"},
-	"glass": {"code": 3, "polish": 0.92, "wear": 0.0, "pattern": 0.0, "clarity": 0.85, "grain": 2.0, "density": 2.5, "strength": 0.0, "dissolves": 0.0,
+	"glass": {"code": 3, "polish": 0.92, "wear": 0.0, "pattern": 0.0, "clarity": 0.85, "grain": 2.0, "density": 2.5,
+		"strength": 0.0, "dissolves": 0.0,
 		"about": "see-through; its `color` is how deep it is - near white is clear, a light color a tint, and a DARK color (an amber medicine bottle #3a1c07, cobalt #0b1d5e, smoked glass) is hard to see through yet still translucent and its color; a low `clarity` frosts it; an ornament on glass is etched into it, but flutes and hammering are its shape, clear glass that catches the light"},
-	"crystal": {"code": 4, "polish": 0.85, "wear": 0.0, "pattern": 0.2, "clarity": 0.5, "grain": 1.2, "density": 2.6, "strength": 1.0, "dissolves": 0.0,
+	"crystal": {"code": 4, "polish": 0.85, "wear": 0.0, "pattern": 0.2, "clarity": 0.5, "grain": 1.2, "density": 2.6,
+		"strength": 1.0, "dissolves": 0.0,
 		"about": "quartz, amethyst, citrine, obsidian, selenite, any mineral; `clarity` from milky 0 to water-clear 1, `pattern` banding in `color2` - curving round in rings with `rings` true (agate, malachite, onyx)"},
-	"ceramic": {"code": 5, "polish": 0.6, "wear": 0.0, "pattern": 0.15, "clarity": 0.5, "grain": 1.0, "density": 2.3, "strength": 1.6, "dissolves": 0.0,
+	"ceramic": {"code": 5, "polish": 0.6, "wear": 0.0, "pattern": 0.15, "clarity": 0.5, "grain": 1.0, "density": 2.3,
+		"strength": 1.6, "dissolves": 0.0,
 		"about": "glazed or bare clay - porcelain, stoneware, terracotta, faience; `polish` is the glaze, `pattern` speckle, `wear` crazing, `color2` where the glaze pools"},
-	"stone": {"code": 6, "polish": 0.3, "wear": 0.1, "pattern": 0.4, "clarity": 0.5, "grain": 2.5, "density": 2.7, "strength": 1.4, "dissolves": 0.0,
+	"stone": {"code": 6, "polish": 0.3, "wear": 0.1, "pattern": 0.4, "clarity": 0.5, "grain": 2.5, "density": 2.7,
+		"strength": 1.4, "dissolves": 0.0,
 		"about": "marble, slate, granite, soapstone, alabaster, jasper; `pattern` veins in `color2` - curving round in rings with `rings` true (banded jasper) - and `wear` flecks"},
-	"wood": {"code": 7, "polish": 0.4, "wear": 0.0, "pattern": 0.55, "clarity": 0.5, "grain": 1.2, "density": 0.6, "strength": 0.0, "dissolves": 0.0,
+	"wood": {"code": 7, "polish": 0.4, "wear": 0.0, "pattern": 0.55, "clarity": 0.5, "grain": 1.2, "density": 0.6,
+		"strength": 0.0, "dissolves": 0.0,
 		"about": "any timber, carved or turned; `pattern` its grain in `color2`, `polish` oil or varnish"},
-	"paper": {"code": 8, "polish": 0.05, "wear": 0.2, "pattern": 0.0, "clarity": 0.5, "grain": 3.0, "density": 0.7, "strength": 0.3, "dissolves": 0.0,
+	"paper": {"code": 8, "polish": 0.05, "wear": 0.2, "pattern": 0.0, "clarity": 0.5, "grain": 3.0, "density": 0.7,
+		"strength": 0.3, "dissolves": 0.0,
 		"about": "paper, card, parchment; `wear` stains in `color2`"},
-	"leather": {"code": 9, "polish": 0.35, "wear": 0.3, "pattern": 0.0, "clarity": 0.5, "grain": 0.8, "density": 0.9, "strength": 0.0, "dissolves": 0.0,
+	"leather": {"code": 9, "polish": 0.35, "wear": 0.3, "pattern": 0.0, "clarity": 0.5, "grain": 0.8, "density": 0.9,
+		"strength": 0.0, "dissolves": 0.0,
 		"about": "hide and leather bindings; `wear` scuffs in `color2`"},
-	"fabric": {"code": 10, "polish": 0.3, "wear": 0.0, "pattern": 0.0, "clarity": 0.5, "grain": 2.0, "density": 0.4, "strength": 0.0, "dissolves": 0.0,
+	"fabric": {"code": 10, "polish": 0.3, "wear": 0.0, "pattern": 0.0, "clarity": 0.5, "grain": 2.0, "density": 0.4,
+		"strength": 0.0, "dissolves": 0.0,
 		"about": "cloth, velvet, silk, cord; `polish` is a velvet's sheen"},
-	"bone": {"code": 11, "polish": 0.4, "wear": 0.4, "pattern": 0.0, "clarity": 0.5, "grain": 2.0, "density": 1.9, "strength": 1.8, "dissolves": 0.0,
+	"bone": {"code": 11, "polish": 0.4, "wear": 0.4, "pattern": 0.0, "clarity": 0.5, "grain": 2.0, "density": 1.9,
+		"strength": 1.8, "dissolves": 0.0,
 		"about": "bone, ivory, horn, shell; `wear` yellows it toward `color2`"},
-	"plant": {"code": 12, "polish": 0.2, "wear": 0.0, "pattern": 0.5, "clarity": 0.5, "grain": 1.0, "density": 0.35, "strength": 0.12, "dissolves": 0.0,
+	"plant": {"code": 12, "polish": 0.2, "wear": 0.0, "pattern": 0.5, "clarity": 0.5, "grain": 1.0, "density": 0.35,
+		"strength": 0.12, "dissolves": 0.0,
 		"about": "leaves, petals, stems, herbs; `wear` dries them toward `color2`"},
-	"liquid": {"code": 13, "polish": 0.95, "wear": 0.0, "pattern": 0.25, "clarity": 0.4, "grain": 1.0, "density": 1.0, "strength": 0.0, "dissolves": 0.0,
+	"liquid": {"code": 13, "polish": 0.95, "wear": 0.0, "pattern": 0.25, "clarity": 0.4, "grain": 1.0, "density": 1.0,
+		"strength": 0.0, "dissolves": 0.0,
 		"about": "what is IN a vessel - a brew, ink, oil, wine, water, honey - wet and never quite still, `pattern` its foam in `color2`; `clarity` how far you see into it, from murky or milky 0 to clear 1 - from 0.8 it is SEEN THROUGH, as clear water, tea or wine is, tinted by `color` (then without foam, ripples, boil or glow of its own), below that opaque with light in its depth; a part of its own filling the vessel to its surface (see WORKING PARTS: it boils, fills, empties, changes color and glows)"},
-	"powder": {"code": 14, "polish": 0.1, "wear": 0.0, "pattern": 0.3, "clarity": 0.3, "grain": 0.5, "density": 0.6, "strength": 0.0, "dissolves": 3.0,
+	"powder": {"code": 14, "polish": 0.1, "wear": 0.0, "pattern": 0.3, "clarity": 0.3, "grain": 0.5, "density": 0.6,
+		"strength": 0.0, "dissolves": 3.0,
 		"about": "loose fine stuff, and what is ground: snow, flour, ash, chalk, salt, sugar, pollen, ground spice, dust - matte and soft, `pattern` the sparkle of the grains that catch the light (snow, salt, sugar) in `color2`; its grains dissolve in a liquid in `dissolves` seconds (snow melts in 2, sugar in 6, salt in 10; 0 never - ash, sand)"},
-	"cream": {"code": 15, "polish": 0.45, "wear": 0.0, "pattern": 0.3, "clarity": 0.4, "grain": 1.0, "density": 1.0, "strength": 0.0, "dissolves": 0.0,
+	"cream": {"code": 15, "polish": 0.45, "wear": 0.0, "pattern": 0.3, "clarity": 0.4, "grain": 1.0, "density": 1.0,
+		"strength": 0.0, "dissolves": 0.0,
 		"about": "a soft paste in a pot or a stick - greasepaint, cream makeup, a lipstick, a balm, frosting, butter, wax polish: smooth and a little waxy, `polish` its sheen, `pattern` the swirls a finger or a brush has left in its top; what a tool is loaded with paint from"},
-	"sponge": {"code": 16, "polish": 0.05, "wear": 0.2, "pattern": 0.6, "clarity": 0.3, "grain": 0.4, "density": 0.1, "strength": 0.0, "dissolves": 0.0,
+	"sponge": {"code": 16, "polish": 0.05, "wear": 0.2, "pattern": 0.6, "clarity": 0.3, "grain": 0.4, "density": 0.1,
+		"strength": 0.0, "dissolves": 0.0,
 		"about": "soft foam full of fine holes - a makeup sponge, a sea sponge, a foam wedge, a powder puff's face: matte, `pattern` how open its pores are, `wear` the paint soaked into it in `color2`; it gives where it is pressed"},
-	"plastic": {"code": 17, "polish": 0.45, "wear": 0.0, "pattern": 0.0, "clarity": 0.5, "grain": 1.0, "density": 1.1, "strength": 0.0, "dissolves": 0.0,
+	"plastic": {"code": 17, "polish": 0.45, "wear": 0.0, "pattern": 0.0, "clarity": 0.5, "grain": 1.0, "density": 1.1,
+		"strength": 0.0, "dissolves": 0.0,
 		"about": "molded plastic, its color all through - a computer's case, a phone, a keyboard's keys, a knob, a toy; `polish` its sheen (satin low, glossy high), `wear` scuffs and the yellowing of age toward `color2`"},
-	"painted": {"code": 0, "polish": 0.5, "wear": 0.0, "pattern": 0.0, "clarity": 0.5, "grain": 1.0, "density": 1.0, "strength": 0.0, "dissolves": 0.0,
+	"painted": {"code": 0, "polish": 0.5, "wear": 0.0, "pattern": 0.0, "clarity": 0.5, "grain": 1.0, "density": 1.0,
+		"strength": 0.0, "dissolves": 0.0,
 		"about": "lacquer, enamel or paint over anything"},
 }
 
@@ -253,9 +273,9 @@ const ORNAMENTS := {
 ## The ornament of its own's shader code ([Ornaments]): written by an agent, or kept in the library by name ([OrnamentLibrary]).
 const ORN_OWN := 11
 
-## The reliefs a material's surface can be worked all over with (its `texture`, [method sanitize_material]): each its shader `code`,
-## its features' `size` (centimeters, the material's `texture_size` when it says none) and how `deep` its relief is at `bumps` 1, a
-## share of that size.
+## The reliefs a material's surface can be worked all over with (its `texture`, [method sanitize_material]): each its shader
+## `code`, its features' `size` (centimeters, the material's `texture_size` when it says none) and how `deep` its relief is at
+## `bumps` 1, a share of that size.
 const TEXTURES := {
 	"grit": {"code": 1, "size": 0.12, "deep": 0.5,
 		"about": "fine sandy grit all over - sandstone, chalk, unglazed clay, plaster, concrete, cast iron, a rough-sawn face"},
@@ -294,13 +314,14 @@ const TEX_OWN_DEEP := 0.3
 ## The most and least a texture's features measure, centimeters.
 const TEXTURE_SIZE := Vector2(0.02, 30.0)
 
-## The play of light a material can have - what moves in a stone, a shell or a metal as it turns, or as the flames catch it - with its
-## shader code. Clear glass and crystal show only a rainbow.
+## The play of light a material can have - what moves in a stone, a shell or a metal as it turns, or as the flames catch it - with
+## its shader code. Clear glass and crystal show only a rainbow.
 const PLAYS := {
 	"silk": {"code": 1, "about": "a silky band of light lying across its fibers, sliding over it as it turns; `pattern` stripes it in `color2` - tiger's eye, hawk's eye, satin spar selenite"},
 	"flash": {"code": 2, "about": "broad patches that flash `color2` and the colors beside it where they catch the light, dark elsewhere - labradorite, spectrolite"},
 	"fire": {"code": 3, "about": "small patches of every color, changing as it turns - opal"},
-	"glitter": {"code": 4, "about": "tiny flakes of `color2` that sparkle in the flames - goldstone, sunstone, aventurine, the pyrite in lapis"},
+	"glitter": {"code": 4,
+		"about": "tiny flakes of `color2` that sparkle in the flames - goldstone, sunstone, aventurine, the pyrite in lapis"},
 	"rainbow": {"code": 5, "about": "an oily rainbow film over the surface, in patches of every hue - aura quartz, rainbow obsidian, bismuth, paua, abalone, mother of pearl; never a lens's coating (`coated`)"},
 	"glow": {"code": 6, "about": "a soft light of `color2` floating under the surface - moonstone"},
 	"coated": {"code": 7, "about": "an even coating that takes the glare off glass - a camera's or a projector's lens, binoculars, glasses: what it reflects faint and tinted by the angle alone, green seen straight on turning violet at its edge (`color2`, where it is a color, its hue straight on)"},
@@ -310,16 +331,17 @@ const PLAYS := {
 const OUTLINES := ["leaf", "petal", "feather", "oval", "rect"]
 ## The most fingertips (and where they just were) that press a fur at once (prop_fur.gdshader's TOUCH_MOST).
 const TOUCH_MOST := 24
-## The shapes told otherwise to a set dresser ([method describe]): a face shows what a scene hands it, and a table hands it nothing - but
-## the words written on it ([constant FACE_WORDS]).
+## The shapes told otherwise to a set dresser ([method describe]): a face shows what a scene hands it, and a table hands it
+## nothing - but the words written on it ([constant FACE_WORDS]).
 const SCENE_SHAPES := ["face"]
 ## A face as a table's agents are told it: a label of words lying on a thing.
 const FACE_WORDS := "WORDS ON A THING, as a flat label: a book's title on its cover or its spine, a bottle's or a jar's label, a tag, a sign, a page's heading, a box's name. `size` [width, height], standing upright facing the thing's front (+z), placed by its middle - `turn` it to lie on the surface it goes on ([-90, 0, 0] face up, on a closed book's cover; [0, 90, 0] facing the thing's right, along a spine) and set it a hair (0.02 cm) proud of that surface, its size within that face; `outline` rect, round or rounded (`round` its corners). `text` the words, as large as fit (`hand` print, marker or type; `ink` their color, #rrggbb; a line break with \\n). Its own material is the ground under the words - a paper label, the cover's own leather or cloth so the words seem printed on it. Keep the words few: a title, a name, a word or two."
-## A face's outlines; how a screen's glass shows the picture it is handed (each number's range: [constant SHAPES] `face`); the hands
-## its printed words may be in, a font each ("" is Godot's own, plain capitals); how large its words are drawn (pixels a letter, before
-## they are fitted to it) and how far off its face they stand (meters).
+## A face's outlines; how a screen's glass shows the picture it is handed (each number's range: [constant SHAPES] `face`); the
+## hands its printed words may be in, a font each ("" is Godot's own, plain capitals); how large its words are drawn (pixels a
+## letter, before they are fitted to it) and how far off its face they stand (meters).
 const FACE_OUTLINES := ["rect", "round", "rounded"]
-const GLASS := {"curve": Vector2(0.0, 0.3), "lines": Vector2(0.0, 1.0), "line_count": Vector2(60.0, 600.0), "bloom": Vector2(0.0, 2.0),
+const GLASS := {"curve": Vector2(0.0, 0.3), "lines": Vector2(0.0, 1.0), "line_count": Vector2(60.0, 600.0),
+	"bloom": Vector2(0.0, 2.0),
 	"mono": Vector2(0.0, 1.0), "snow": Vector2(0.0, 1.0), "brightness": Vector2(0.2, 3.0)}
 ## A part's fur (`fur`, [method _sanitize_fur]): strands rooted over its mesh ([FurStrands], drawn by [constant FUR_SHADER];
 ## next/studio.md) - its `length` (cm, scaled with the thing), `density` (strands a centimeter across, at most
@@ -328,7 +350,8 @@ const GLASS := {"curve": Vector2(0.0, 0.3), "lines": Vector2(0.0, 1.0), "line_co
 const FUR := {"length": Vector2(0.2, 6.0), "density": Vector2(2.0, 40.0), "curl": Vector2(0.0, 1.0), "droop": Vector2(0.0, 1.0)}
 const FUR_DEFAULTS := {"length": 1.8, "density": 9.0, "curl": 0.3, "droop": 0.25}
 const FUR_SHADER := "res://shaders/prop_fur.gdshader"
-const FACE_HANDS := {"print": "", "marker": "res://fonts/hands/PatrickHand-Regular.ttf", "type": "res://fonts/cards/CourierPrime-Bold.ttf"}
+const FACE_HANDS := {"print": "", "marker": "res://fonts/hands/PatrickHand-Regular.ttf",
+	"type": "res://fonts/cards/CourierPrime-Bold.ttf"}
 const WORDS_PX := 64
 const WORDS_LIFT := 0.0003
 ## How much a face's light glints on what is glossy (Godot's own is 0.5): a lit screen is a pane, whose glint would be a broad
@@ -340,16 +363,16 @@ const LIGHT_REACH := 600.0
 
 const _SHADER := preload("res://shaders/prop.gdshader")
 ## How far each part's faces are pushed out along themselves past the one before it (m, each copy of a part a step, [constant
-## Tris.NUDGE_COPIES] a part): never seen - under a tenth of a millimeter at a thing's most parts, far less than any gap a designer
-## leaves (a screen set a third of a millimeter proud of its housing) - but two parts' faces in one plane (trim meeting at a corner)
-## never fight for the depth buffer and flicker. A face that shows a picture is pushed out past them all.
+## Tris.NUDGE_COPIES] a part): never seen - under a tenth of a millimeter at a thing's most parts, far less than any gap a
+## designer leaves (a screen set a third of a millimeter proud of its housing) - but two parts' faces in one plane (trim meeting
+## at a corner) never fight for the depth buffer and flicker. A face that shows a picture is pushed out past them all.
 const NUDGE := 0.0000005
 ## A PANE ([method _pane]): how much of its surface is flat, and how square to its thinnest way that means (5 degrees)
 const PANE_FLAT := 0.85
 const PANE_SQUARE := 0.996
 const _GLASS := preload("res://shaders/prop_glass.gdshader")
-## How dark a glass's color is (1 less its brightness) from which it is deep ([method deep_glass]): about where prop_glass makes it more
-## covered than seen through.
+## How dark a glass's color is (1 less its brightness) from which it is deep ([method deep_glass]): about where prop_glass makes
+## it more covered than seen through.
 const DEEP_GLASS := 0.6
 ## The draw order of what is seen through solid, before hollow glass (0) whatever their distances ([method material]).
 const LENS_FIRST := -1
@@ -362,13 +385,14 @@ const _LENS := preload("res://shaders/prop_lens.gdshader")
 ## A thing draped across the table: one whose strand is laid `drape` - built in the table's own space and standing nowhere else.
 static func draped(thing: Dictionary) -> bool:
 	for p in thing.get("parts", []):
-		if p is Dictionary and String((p as Dictionary).get("shape", "")) == "strand" and String((p as Dictionary).get("lay", "")) == "drape":
+		if p is Dictionary and String((p as Dictionary).get("shape", "")) == "strand" \
+			and String((p as Dictionary).get("lay", "")) == "drape":
 			return true
 	return false
 
 
-## The vocabulary, as an agent reads it: every shape, material and ornament with its words - and, [param working], the parts a scene
-## plays (a face, a light, a part that follows what the scene feeds it: [method describe_working]) for a prop a scene works.
+## The vocabulary, as an agent reads it: every shape, material and ornament with its words - and, [param working], the parts a
+## scene plays (a face, a light, a part that follows what the scene feeds it: [method describe_working]) for a prop a scene works.
 static func describe(working := false) -> String:
 	var lines := PackedStringArray()
 	lines.append("SHAPES (a part's `shape`):")
@@ -384,7 +408,8 @@ static func describe(working := false) -> String:
 	lines.append("")
 	lines.append("SURFACE: what a material is like to the touch, worked all over it (on every kind but clear glass and crystal). `texture` names a relief from the list below, or a texture kept in the library by its name; `bumps` 0-1 how deep it is (0.5 when left out: 0.2 faint, 1 coarse); `texture_size` its features' size in centimeters (each texture's own when left out). Its hollows come out rougher and a little darker. `mottle` 0-1 is how unevenly it is polished: soft patches `grain` centimeters across, some duller and some glossier - few real surfaces shine evenly, so stone, wood, leather, bone and old metal want 0.2-0.5. To make a thing less shiny, lower its polish; to make it rough to the touch, give it a texture; for both, both. Textures:")
 	for k in TEXTURES:
-		lines.append("- %s: %s (features %s cm)" % [k, String((TEXTURES[k] as Dictionary)["about"]), str(float((TEXTURES[k] as Dictionary)["size"]))])
+		lines.append("- %s: %s (features %s cm)"
+			% [k, String((TEXTURES[k] as Dictionary)["about"]), str(float((TEXTURES[k] as Dictionary)["size"]))])
 	lines.append("")
 	lines.append("PLAY OF LIGHT: a material's `play` is the light that moves in it, most often a stone's, a shell's or a metal's (clear glass and crystal show only rainbow):")
 	for k in PLAYS:
@@ -418,8 +443,8 @@ static func describe(working := false) -> String:
 	return "\n".join(lines)
 
 
-## What a scene plays of a prop it works, as an agent reads it ([method describe]'s `working`): its faces, its lights and what follows
-## the scene's feeds.
+## What a scene plays of a prop it works, as an agent reads it ([method describe]'s `working`): its faces, its lights and what
+## follows the scene's feeds.
 static func describe_working() -> String:
 	var lines := PackedStringArray()
 	lines.append("PARTS A SCENE PLAYS. A scene works this prop through its NAMED parts, never by their shapes: it shows pictures on its faces, lights its lights and feeds numbers its parts follow. Keep every `name`, every face, every light and every `runs` as written unless the author asks to change one; a part renamed or left out is a part the scene can no longer work.")
@@ -431,10 +456,10 @@ static func describe_working() -> String:
 
 # --- sanitizing -----------------------------------------------------------------------------
 
-## Whatever an agent wrote, as something [method build] can make: every part a known shape with its numbers in range, every material
-## named and known, colors colors. A part with no shape the builder knows is dropped, and a thing with no part left is dropped. Keys this
-## file does not own (where a thing stands, say) are passed through for the caller to judge. [param palette] gives the colors an agent
-## left out.
+## Whatever an agent wrote, as something [method build] can make: every part a known shape with its numbers in range, every
+## material named and known, colors colors. A part with no shape the builder knows is dropped, and a thing with no part left is
+## dropped. Keys this file does not own (where a thing stands, say) are passed through for the caller to judge. [param palette]
+## gives the colors an agent left out.
 static func sanitize(spec: Dictionary, palette: Array) -> Dictionary:
 	var pal: Array = palette if not palette.is_empty() else ["#8a6a3a", "#c9b38a", "#3a3030"]
 	var mats := {}
@@ -471,7 +496,8 @@ static func sanitize_material(m: Variant, fallback: String) -> Dictionary:
 	var play := String(d["play"]).strip_edges().to_lower() if d.get("play") is String else ""
 	if PLAYS.has(play):
 		out["play"] = play
-	# Its SURFACE: a relief worked all over it, how deep and how fine; and how unevenly it is polished. Written only where it has them
+	# Its SURFACE: a relief worked all over it, how deep and how fine; and how unevenly it is polished. Written only where it has
+	# them
 	var tx := _sanitize_texture(d)
 	if not tx.is_empty():
 		out.merge(tx)
@@ -484,9 +510,9 @@ static func sanitize_material(m: Variant, fallback: String) -> Dictionary:
 	return out
 
 
-## A material's texture as written in [param d]: `{texture}`, one of [constant TEXTURES]; `{texture, texture_code}` for one kept in the
-## library by its name (drawn as its version used is, [method OrnamentLibrary.code_of]) or `texture_code` of its own ([method
-## Ornaments.check] its `texture`) - a kept one gone from the library drawn as it was last; {} for none.
+## A material's texture as written in [param d]: `{texture}`, one of [constant TEXTURES]; `{texture, texture_code}` for one kept
+## in the library by its name (drawn as its version used is, [method OrnamentLibrary.code_of]) or `texture_code` of its own
+## ([method Ornaments.check] its `texture`) - a kept one gone from the library drawn as it was last; {} for none.
 static func _sanitize_texture(d: Dictionary) -> Dictionary:
 	var written := word(d.get("texture"), "").strip_edges() if d.get("texture") is String else ""
 	var kind := written.to_lower()
@@ -514,9 +540,9 @@ static func _sanitize_thing(t: Dictionary, mats: Dictionary, pal: Array) -> Dict
 	return out
 
 
-## A list of parts made safe, a group's own parts with it ({"parts": [...]} placed, turned and repeated as one), [constant MAX_DEPTH]
-## groups deep at most - a group past that is dropped, with everything in it. [param budget] is how many shaped parts the thing has left
-## ([constant MAX_PARTS] in all), spent as they are kept. A group left with no part is dropped.
+## A list of parts made safe, a group's own parts with it ({"parts": [...]} placed, turned and repeated as one), [constant
+## MAX_DEPTH] groups deep at most - a group past that is dropped, with everything in it. [param budget] is how many shaped parts
+## the thing has left ([constant MAX_PARTS] in all), spent as they are kept. A group left with no part is dropped.
 static func _sanitize_parts(raw: Variant, mats: Dictionary, pal: Array, depth: int, budget: Array) -> Array:
 	var out: Array = []
 	for p in (raw if raw is Array else []):
@@ -635,7 +661,8 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 			var outline := word(p.get("outline"), "polygon").strip_edges().to_lower()
 			out["outline"] = outline if EXTRUDE_OUTLINES.has(outline) else "polygon"
 			# ...an outline written as its points is those points
-			out["points"] = _points2(p.get("points") if p.get("points") is Array else p.get("outline"), Vector2(-MAX_SIZE, -MAX_SIZE), Vector2(MAX_SIZE, MAX_SIZE))
+			out["points"] = _points2(p.get("points") if p.get("points") is Array else p.get("outline"),
+				Vector2(-MAX_SIZE, -MAX_SIZE), Vector2(MAX_SIZE, MAX_SIZE))
 			var sz := _points2([p.get("size")], Vector2(0.2, 0.2), Vector2(MAX_SIZE, MAX_SIZE))
 			out["size"] = sz[0] if not sz.is_empty() else Vector2(6.0, 6.0)
 			out["height"] = _num(p.get("height"), 2.0, 0.05, MAX_SIZE)
@@ -708,7 +735,8 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 			out["length"] = _num(p.get("length"), 120.0, 5.0, MAX_STRAND)
 			out["loose"] = _num(p.get("loose"), 0.3, 0.0, 1.0)
 			# none given: the lay chooses one from the length ([method _strand_flat])
-			out["radius"] = _num(p["radius"], 6.0, 0.5, MAX_SIZE * 0.5) if (p.get("radius") is float or p.get("radius") is int) else -1.0
+			out["radius"] = _num(p["radius"], 6.0, 0.5, MAX_SIZE * 0.5) if (p.get("radius") is float or p.get("radius") is int) \
+				else -1.0
 			var far := maxf(DRAPE_REACH, MAX_SIZE) if out["lay"] == "drape" else MAX_SIZE
 			out["path"] = _points2(p.get("path"), Vector2(-far, -far), Vector2(far, far)).slice(0, MAX_POINTS)
 			if out["lay"] in ["path", "drape"] and (out["path"] as Array).size() < 2:
@@ -781,15 +809,16 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 	var lt := _sanitize_light(p.get("light"))
 	if not lt.is_empty() and not bool(out["wick"]):
 		out["light"] = lt
-	# How it moves with the ride and the wind ([Rides]): never a flame's (its light stands where it was lit), and never a strand laid
-	# across the table
+	# How it moves with the ride and the wind ([Rides]): never a flame's (its light stands where it was lit), and never a strand
+	# laid across the table
 	out["move"] = {} if bool(out["wick"]) or word(out.get("lay"), "") == "drape" else Rides.sanitize_move(p.get("move"))
-	# What it does at the table ([Motions]): its name, joint, points, states, what it runs and emits - never a flame's wax, and never a
-	# strand laid across the table
+	# What it does at the table ([Motions]): its name, joint, points, states, what it runs and emits - never a flame's wax, and
+	# never a strand laid across the table
 	var work := {} if bool(out["wick"]) or word(out.get("lay"), "") == "drape" else Motions.sanitize_work(p)
-	# A heap's or a scatter's copies lie loose unless written otherwise ([Particles]): a dish's stones, a pot's cloves, a brazier's coals
-	# tumble out when what holds them tips
-	if shape != "strand" and not bool(out["wick"]) and String((out["copies"] as Dictionary).get("kind", "")) in ["heap", "scatter"] \
+	# A heap's or a scatter's copies lie loose unless written otherwise ([Particles]): a dish's stones, a pot's cloves, a
+	# brazier's coals tumble out when what holds them tips
+	if shape != "strand" and not bool(out["wick"]) \
+		and String((out["copies"] as Dictionary).get("kind", "")) in ["heap", "scatter"] \
 			and not (p.get("loose") is bool and p.get("loose") == false) and not work.has("joint"):
 		work["loose"] = true
 		work["joint"] = {"kind": "free", "axis": Vector3.UP}
@@ -835,12 +864,13 @@ static func _sanitize_light(v: Variant) -> Dictionary:
 	return {"kind": kind, "color": _color(d.get("color", ""), "#fff2dc"), "strength": _num(d.get("strength"), 1.0, 0.0, 8.0),
 		"reach": _num(d.get("reach"), 150.0, 1.0, LIGHT_REACH), "angle": _num(d.get("angle"), 45.0, 1.0, 89.0),
 		"aim": aim.normalized() if aim.length() > 1e-6 else Vector3.DOWN, "at": _vec3(d.get("at"), Vector3.ZERO, MAX_SIZE),
-		"falloff": _num(d.get("falloff"), 1.0, 0.2, 4.0), "shadows": _flag(d.get("shadows")), "soft": _num(d.get("soft"), 0.0, 0.0, 30.0),
+		"falloff": _num(d.get("falloff"), 1.0, 0.2, 4.0), "shadows": _flag(d.get("shadows")),
+			"soft": _num(d.get("soft"), 0.0, 0.0, 30.0),
 		"shade": _num(d.get("shade"), 1.0, 0.0, 1.0)}
 
 
-## Whether any of [param parts] (as written), or any part in their groups, is one a scene plays ([method describe_working]): a face,
-## a light, or a part that follows what it is fed.
+## Whether any of [param parts] (as written), or any part in their groups, is one a scene plays ([method describe_working]): a
+## face, a light, or a part that follows what it is fed.
 static func played(parts: Array) -> bool:
 	for q in parts:
 		if not (q is Dictionary):
@@ -857,7 +887,9 @@ static func played(parts: Array) -> bool:
 ## Whether any of [param parts] (as written), or any part in their groups, throws light of its own (a part's `light`).
 static func has_light(parts: Array) -> bool:
 	for q in parts:
-		if q is Dictionary and ((q as Dictionary).get("light") is Dictionary or ((q as Dictionary).get("parts") is Array and has_light(q["parts"]))):
+		if q is Dictionary \
+			and ((q as Dictionary).get("light") is Dictionary
+			or ((q as Dictionary).get("parts") is Array and has_light(q["parts"]))):
 			return true
 	return false
 
@@ -865,14 +897,15 @@ static func has_light(parts: Array) -> bool:
 ## Whether any of [param parts] (made safe), or any part in their groups, has a flame.
 static func _burns(parts: Array) -> bool:
 	for q in parts:
-		if bool((q as Dictionary).get("wick", false)) or ((q as Dictionary).get("parts") is Array and _burns((q as Dictionary)["parts"])):
+		if bool((q as Dictionary).get("wick", false)) \
+			or ((q as Dictionary).get("parts") is Array and _burns((q as Dictionary)["parts"])):
 			return true
 	return false
 
 
-## A loft's sections made safe, sorted along its path: each `{outline, points, size, sides, scale, turn, shift, at}`. A section names its
-## own outline or takes the part's; a section written as a bare number is a size. One with no `at` is set between its neighbors, the first
-## at 0 and the last at 1 when they have none.
+## A loft's sections made safe, sorted along its path: each `{outline, points, size, sides, scale, turn, shift, at}`. A section
+## names its own outline or takes the part's; a section written as a bare number is a size. One with no `at` is set between its
+## neighbors, the first at 0 and the last at 1 when they have none.
 static func _sections(p: Dictionary) -> Array:
 	var base := _section(p, {"outline": "circle", "points": [], "size": Vector2(2.0, 2.0), "sides": 6})
 	var out: Array = []
@@ -909,7 +942,8 @@ static func _sections(p: Dictionary) -> Array:
 static func _section(d: Dictionary, base: Dictionary) -> Dictionary:
 	var outline := word(d.get("outline"), base.get("outline", "circle")).strip_edges().to_lower()
 	# ...an outline written as its points is those points
-	var pts := _points2(d.get("points") if d.get("points") is Array else d.get("outline"), Vector2(-MAX_SIZE, -MAX_SIZE), Vector2(MAX_SIZE, MAX_SIZE))
+	var pts := _points2(d.get("points") if d.get("points") is Array else d.get("outline"), Vector2(-MAX_SIZE, -MAX_SIZE),
+		Vector2(MAX_SIZE, MAX_SIZE))
 	if pts.size() < 3:
 		pts = [] if d.has("outline") else base.get("points", [])
 	var size: Vector2 = base.get("size", Vector2(2.0, 2.0))
@@ -963,8 +997,8 @@ static func _sanitize_warp(w: Variant) -> Dictionary:
 	return out
 
 
-## A part's (or a group's) repeat: its `copies` - or a repeat written beside it ({"line": {...}} on the part itself), which is the same
-## repeat.
+## A part's (or a group's) repeat: its `copies` - or a repeat written beside it ({"line": {...}} on the part itself), which is the
+## same repeat.
 static func _copies_of(p: Dictionary) -> Dictionary:
 	var c := _sanitize_copies(p.get("copies"))
 	if not c.is_empty():
@@ -1023,9 +1057,9 @@ static func _material_key(m: Variant, mats: Dictionary, pal: Array) -> String:
 	return "painted"
 
 
-## An ornament made safe: one of [constant ORNAMENTS]; `own` with its `code` ([method Ornaments.check]); or the name of one kept in
-## the library, drawn as its version used is ([method OrnamentLibrary.code_of]) - each `{kind: "own", code, name}` with the band and
-## relief any ornament has. {} for none.
+## An ornament made safe: one of [constant ORNAMENTS]; `own` with its `code` ([method Ornaments.check]); or the name of one kept
+## in the library, drawn as its version used is ([method OrnamentLibrary.code_of]) - each `{kind: "own", code, name}` with the
+## band and relief any ornament has. {} for none.
 static func _sanitize_ornament(o: Variant) -> Dictionary:
 	if not (o is Dictionary):
 		return {}
@@ -1150,8 +1184,9 @@ static func _points2(v: Variant, lo: Vector2, hi: Vector2) -> Array:
 	return out
 
 
-## Each kept point's rounding, one for one with [method _points2] ([param dims] 2) or [method _points3] (3): the number an agent wrote
-## after the point's coordinates - the radius its corner is rounded to, in centimeters, 0 a crisp corner - or -1 where it wrote none.
+## Each kept point's rounding, one for one with [method _points2] ([param dims] 2) or [method _points3] (3): the number an agent
+## wrote after the point's coordinates - the radius its corner is rounded to, in centimeters, 0 a crisp corner - or -1 where it
+## wrote none.
 static func _rounds(v: Variant, dims: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	if not (v is Array):
@@ -1182,10 +1217,11 @@ static func _points3(v: Variant, lim: float) -> Array:
 
 # --- building -----------------------------------------------------------------------------
 
-## How much of a draft reaches a flame lit at [param at] (a wick's top, world) on thing [param node]: all of it in the open; little in a
-## chimney, a lantern or a hurricane glass - any of the thing's [param meshes] standing round the flame (its middle over the flame, seen
-## from above, and wider than a wick) and rising past it, the less the higher it rises over the wick ([constant SHELTER]). A candelabra's
-## stem stands beside its arms' flames, not round them, and a candle's own wax ends at its wick.
+## How much of a draft reaches a flame lit at [param at] (a wick's top, world) on thing [param node]: all of it in the open;
+## little in a chimney, a lantern or a hurricane glass - any of the thing's [param meshes] standing round the flame (its middle
+## over the flame, seen from above, and wider than a wick) and rising past it, the less the higher it rises over the wick
+## ([constant SHELTER]). A candelabra's stem stands beside its arms' flames, not round them, and a candle's own wax ends at its
+## wick.
 static func open_to_air(at: Vector3, node: Node3D, meshes: Array) -> float:
 	var open := 1.0
 	for m in meshes:
@@ -1205,28 +1241,29 @@ static func open_to_air(at: Vector3, node: Node3D, meshes: Array) -> float:
 	return open
 
 
-## A flame sheltered: walls round it this far over its wick (meters) keep off all of a draft they can, and that is all but this share of
-## it - a chimney draws air of its own.
+## A flame sheltered: walls round it this far over its wick (meters) keep off all of a draft they can, and that is all but this
+## share of it - a chimney draws air of its own.
 const SHELTER := Vector2(0.05, 0.1)
 
 
-## A thing, built: `node` (its meshes, in meters: base on y = 0, centered over what it stands on, front toward +z), `size` (its bounds),
-## `foot` (the convex outline of where it meets the cloth, up to [constant FOOT_H], x by z), `outline` (its whole outline seen from
-## above), `wicks` (where its flames are lit), `glows` (each wick's wax material, whose `flame` the table sets as the flame flickers),
-## `meshes` (every MeshInstance3D in it), `movers` (what moves with the ride and the wind, [method _holder]), `sized` (how much it was
-## made smaller), and what a scene plays ([PropRig]): `faces` (`{name, node, xform, part, words}` - a face's node stands at its middle,
-## facing +z, its size in its `size` meta) and `lights` (`{name, node, energy}`). [param materials] are the sanitized materials; [param seed] varies drips, scatter, lumps and the patterns' noise.
-## [param keep]: built where it was written, neither moved to stand on the origin nor made smaller - a strand draped across the table is
-## laid in the table's own space ([method TableThings._drape]).
+## A thing, built: `node` (its meshes, in meters: base on y = 0, centered over what it stands on, front toward +z), `size` (its
+## bounds), `foot` (the convex outline of where it meets the cloth, up to [constant FOOT_H], x by z), `outline` (its whole outline
+## seen from above), `wicks` (where its flames are lit), `glows` (each wick's wax material, whose `flame` the table sets as the
+## flame flickers), `meshes` (every MeshInstance3D in it), `movers` (what moves with the ride and the wind, [method _holder]),
+## `sized` (how much it was made smaller), and what a scene plays ([PropRig]): `faces` (`{name, node, xform, part, words}` - a
+## face's node stands at its middle, facing +z, its size in its `size` meta) and `lights` (`{name, node, energy}`). [param
+## materials] are the sanitized materials; [param seed] varies drips, scatter, lumps and the patterns' noise. [param keep]: built
+## where it was written, neither moved to stand on the origin nor made smaller - a strand draped across the table is laid in the
+## table's own space ([method TableThings._drape]).
 static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := false, merge := false) -> Dictionary:
 	var inner := Node3D.new()
 	var all := PackedVector3Array()
 	var wicks: Array = []
 	var glows: Array = []
 	var meshes: Array = []
-	# Every part, its groups opened: its geometry and every place it stands - its groups' repeats and its own together - and no more of
-	# them in all than a thing may make
-	# (...a part of a material that gives - a sponge's foam - cut finely across its faces, so it can bend where it is pressed)
+	# Every part, its groups opened: its geometry and every place it stands - its groups' repeats and its own together - and no
+	# more of them in all than a thing may make (...a part of a material that gives - a sponge's foam - cut finely across its
+	# faces, so it can bend where it is pressed)
 	var gives := {}
 	for nm in materials:
 		if String((materials[nm] as Dictionary).get("kind", "")) == "sponge":
@@ -1257,8 +1294,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	var mover_at := {}
 	# What works ([Motions]): a node of its own for each working copy, made where its chain says
 	var works: Array = []
-	# What is solid, and what is poured ([TablePhysics]): every copy of every part where it is in the node it hangs in - its own box as
-	# built, and its meshes - and every grains part, which has no geometry of its own
+	# What is solid, and what is poured ([TablePhysics]): every copy of every part where it is in the node it hangs in - its own
+	# box as built, and its meshes - and every grains part, which has no geometry of its own
 	var solids: Array = []
 	var grains: Array = []
 	var skins: Array = []
@@ -1277,14 +1314,16 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 		if leaf.has("grains"):
 			var gch: Array = leaf["chains"]
 			for ci in xforms.size():
-				grains.append({"part": part, "xform": xforms[ci], "holder": _holder(gch[ci] if ci < gch.size() else [], inner, movers, mover_at, seed, works)})
+				grains.append({"part": part, "xform": xforms[ci],
+					"holder": _holder(gch[ci] if ci < gch.size() else [], inner, movers, mover_at, seed, works)})
 			continue
 		var own_box := AABB()
 		for gi in geos.size():
 			var gb := _bounds_of((geos[gi] as Dictionary)["geo"])
 			own_box = gb if gi == 0 else own_box.merge(gb)
 		var held_meshes := {}     # holder -> its meshes of this part
-		# A flame for every wick on the top of a candle that is not turned (a turned one's are set where its pool is, in [method _lathe])
+		# A flame for every wick on the top of a candle that is not turned (a turned one's are set where its pool is, in [method
+		# _lathe])
 		var g0: Tris = (geos[0] as Dictionary)["geo"]
 		if part.get("wick") == true and g0.wicks.is_empty():
 			for sp in _wick_spots(part, _top_radius(g0)):
@@ -1313,21 +1352,23 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 				var mine: Array = []
 				for ci in ids:
 					mine.append(xforms[ci])
-				# (a part's faces pushed out a hair more than the parts before it: two parts' faces in one plane - trim meeting at a
-				# corner - never fight for the depth buffer; hairs stay as they are, and a face that shows a picture is pushed out past
-				# them all, below)
+				# (a part's faces pushed out a hair more than the parts before it: two parts' faces in one plane - trim meeting at
+				# a corner - never fight for the depth buffer; hairs stay as they are, and a face that shows a picture is pushed
+				# out past them all, below)
 				var push := 0.0 if String(part.get("shape", "")) == "tuft" else NUDGE * float(rank * Tris.NUDGE_COPIES + 1)
 				var merged := g.placed(mine, ids, push, NUDGE)
 				var m: Dictionary = materials.get(nm, sanitize_material({}, "#808080"))
 				var mi := MeshInstance3D.new()
 				mi.mesh = merged.mesh()
-				# what it is: its part's shape and the material it is of, for a scene to ask (a rod is thin; a phone's body is tinted)
+				# what it is: its part's shape and the material it is of, for a scene to ask (a rod is thin; a phone's body is
+				# tinted)
 				mi.set_meta("shape", String(part.get("shape", "")))
 				mi.set_meta("material", nm)
 				# ...and, one alone, where its part stands in it - the part's own frame, which a tight box round it is square to
 				if mine.size() == 1:
 					mi.set_meta("xform", mine[0])
-				# a face is one panel whose node stands where it is - its frame a scene shows a picture in ([PropRig]): its first copy alone
+				# a face is one panel whose node stands where it is - its frame a scene shows a picture in ([PropRig]): its first
+				# copy alone
 				if String(part.get("shape", "")) == "face":
 					# (pushed out past every other part, so it is never covered by what it is set on)
 					mi.mesh = g.placed([Transform3D.IDENTITY], [0], NUDGE * float(MAX_PARTS * Tris.NUDGE_COPIES + 2)).mesh()
@@ -1337,10 +1378,13 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 				if not held_meshes.has(hid):
 					held_meshes[hid] = []
 				(held_meshes[hid] as Array).append(mi)
-				var mat := material(face_glass(m) if String(part.get("shape", "")) == "face" else m, part.get("ornament", {}), g.girth, g.height,
-					hash([seed, salt, gi, nm]), _solid(part), not String(part.get("shape", "")) in ["lathe", "extrude"], see_through(m) and _pane(g))
+				var mat := material(face_glass(m) if String(part.get("shape", "")) == "face" else m, part.get("ornament", {}),
+					g.girth, g.height,
+					hash([seed, salt, gi, nm]), _solid(part), not String(part.get("shape", "")) in ["lathe", "extrude"],
+						see_through(m) and _pane(g))
 				# built as it starts: its own light (a face's, or a glow it starts with), which the work or a rig moves on from
-				var starts: Dictionary = (part.get("work", {}) as Dictionary).get("start", {}) if (part.get("work", {}) as Dictionary).get("start") is Dictionary else {}
+				var starts: Dictionary = (part.get("work", {}) as Dictionary).get("start", {}) \
+					if (part.get("work", {}) as Dictionary).get("start") is Dictionary else {}
 				if starts.has("glow") or part.has("lit"):
 					mat.set_shader_parameter("glow", float(starts.get("glow", part.get("lit", 0.0))))
 				# a part's copies each glow their own way (prop.gdshader `apart`)
@@ -1351,7 +1395,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 					var txf: Transform3D = mine[0]
 					var up_v := txf.basis * Vector3.UP
 					var tuft := {"kind": String(part.get("kind", "round")), "mm": float(part.get("width", 0.7)) * 10.0,
-						"len": float(part.get("length", 2.0)) * 0.01 * up_v.length(), "root": txf * Vector3.ZERO, "axis": up_v.normalized(),
+						"len": float(part.get("length", 2.0)) * 0.01 * up_v.length(), "root": txf * Vector3.ZERO,
+							"axis": up_v.normalized(),
 						# (the way a flat one is wide: its hairs are laid across its own x)
 						"across": (txf.basis * Vector3.RIGHT).normalized()}
 					mat.set_shader_parameter("bristle_root", tuft["root"])
@@ -1380,7 +1425,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 			var sch0: Array = leaf["chains"]
 			var sh := _holder(sch0[0] if not sch0.is_empty() else [], inner, movers, mover_at, seed, works)
 			skins.append({"part": String((part.get("work", {}) as Dictionary).get("name", "")), "holder": sh,
-				"meshes": held_meshes.get(sh.get_instance_id(), []), "xform": xforms[0], "box": own_box, "shape": String(part.get("shape", "")),
+				"meshes": held_meshes.get(sh.get_instance_id(), []), "xform": xforms[0], "box": own_box,
+					"shape": String(part.get("shape", "")),
 				"outline": FaceForm.outline_path(part["size"]) if String(part.get("shape", "")) == "mask" else ""})
 		# A face ([method _face]): its first copy's mesh, found by its part's name, where the face stands in it, and its words
 		var work_name := String((part.get("work", {}) as Dictionary).get("name", ""))
@@ -1411,7 +1457,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	root.add_child(inner)
 	if all.is_empty():
 		return {"node": root, "size": AABB(), "foot": PackedVector2Array(), "outline": PackedVector2Array(),
-			"wicks": [], "glows": [], "meshes": [], "movers": [], "works": works, "solids": solids, "grains": grains, "inner": inner, "skins": skins,
+			"wicks": [], "glows": [], "meshes": [], "movers": [], "works": works, "solids": solids, "grains": grains,
+				"inner": inner, "skins": skins,
 			"faces": faces, "lights": lights, "triangles": 0, "over": over}
 	var box := AABB(all[0], Vector3.ZERO)
 	for p in all:
@@ -1431,16 +1478,18 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	if merge and wicks.is_empty():
 		_merge_plain(meshes, solids)
 	return {"node": root, "size": size, "foot": _foot(placed, FOOT_H), "outline": _hull(placed, INF),
-		"wicks": wicks, "glows": glows, "meshes": meshes, "movers": movers, "works": works, "sized": k, "solids": solids, "grains": grains,
+		"wicks": wicks, "glows": glows, "meshes": meshes, "movers": movers, "works": works, "sized": k, "solids": solids,
+			"grains": grains,
 		"inner": inner, "skins": skins, "faces": faces, "lights": lights, "triangles": MAX_TRIANGLES - tris_left, "over": over}
 
 
-## Whether [param part] (of material [param m], hanging in the thing's own node when [param fixed]) may share a mesh with others of
-## its material ([method _merge_plain]): fixed, with no work, skin, face, tuft, light, glow, flame or ornament, of a material that is
-## not seen through and holds still (no liquid that fills, no foam that gives). Its copies come with it: what tells them apart is a
-## glow's, and it has none.
+## Whether [param part] (of material [param m], hanging in the thing's own node when [param fixed]) may share a mesh with others
+## of its material ([method _merge_plain]): fixed, with no work, skin, face, tuft, light, glow, flame or ornament, of a material
+## that is not seen through and holds still (no liquid that fills, no foam that gives). Its copies come with it: what tells them
+## apart is a glow's, and it has none.
 static func _plain(part: Dictionary, m: Dictionary, fixed: bool) -> bool:
-	if not fixed or part.has("work") or part.get("skin") == true or part.has("light") or part.has("lit") or part.get("wick") == true \
+	if not fixed or part.has("work") or part.get("skin") == true or part.has("light") or part.has("lit") or part.get("wick") \
+		== true \
 			or part.has("fur"):
 		return false
 	if String(part.get("shape", "")) in ["face", "tuft", "grains"] or not (part.get("ornament", {}) as Dictionary).is_empty():
@@ -1460,8 +1509,8 @@ static func _sanitize_fur(d: Dictionary) -> Dictionary:
 
 ## Mesh [param mi]'s fur, rooted over its triangles [param g] (as placed in [param mi]'s space, meters as the thing is built): its
 ## strands ([method FurStrands.made]) a child of it, over its own material, which is the undercoat. They hang in a one-instance
-## MultiMesh, so what reads every MeshInstance3D's triangles never meets the placeholder strip. Marked `fur` for its rig; they cast
-## no shadow (the part under them casts its own).
+## MultiMesh, so what reads every MeshInstance3D's triangles never meets the placeholder strip. Marked `fur` for its rig; they
+## cast no shadow (the part under them casts its own).
 static func _fur(mi: MeshInstance3D, g: Tris, f: Dictionary) -> void:
 	var shader := load(FUR_SHADER) as Shader
 	var made := FurStrands.made(g.v, g.n, f)
@@ -1496,10 +1545,11 @@ static func _fur(mi: MeshInstance3D, g: Tris, f: Dictionary) -> void:
 	mi.add_child(hair)
 
 
-## The plain meshes of a thing ([method _plain], each holding its placed geometry as `plain` until now) of one material made one mesh: what a thing costs to draw is then its materials, never
-## how many parts it is written in. The first keeps its material (its noise seeded as that part's); the rest go, and [param meshes]
-## and every solid's list ([param solids]) name the one left in their place. A table asks for it ([method build] `merge`); a scene
-## that reads a part's own mesh (a cable's tube, a part's frame) does not.
+## The plain meshes of a thing ([method _plain], each holding its placed geometry as `plain` until now) of one material made one
+## mesh: what a thing costs to draw is then its materials, never how many parts it is written in. The first keeps its material
+## (its noise seeded as that part's); the rest go, and [param meshes] and every solid's list ([param solids]) name the one left in
+## their place. A table asks for it ([method build] `merge`); a scene that reads a part's own mesh (a cable's tube, a part's
+## frame) does not.
 static func _merge_plain(meshes: Array, solids: Array) -> void:
 	var by := {}
 	for mi in meshes:
@@ -1580,18 +1630,18 @@ static func _light_node(l: Dictionary, xf: Transform3D) -> Light3D:
 	return light
 
 
-## The node a copy hangs in, for its [param chain] of movers ([method _assemble], outermost first): each a node of its own under the one
-## before it (the first under [param inner]), made once - at rest it is where the copy was built, and the table turns it about its pivot
-## as the ride and the wind move it ([method TableFormat._tick_ride]). Listed in [param movers] as `{node, move, pivot and contact (the
-## thing's space, meters, before it is sized), reach, salt, parent}` ([param at]: key to place). Past [constant Rides.MAX_MOVERS] a
-## thing's copies stand as built, in the last that moves.
+## The node a copy hangs in, for its [param chain] of movers ([method _assemble], outermost first): each a node of its own under
+## the one before it (the first under [param inner]), made once - at rest it is where the copy was built, and the table turns it
+## about its pivot as the ride and the wind move it ([method TableFormat._tick_ride]). Listed in [param movers] as `{node, move,
+## pivot and contact (the thing's space, meters, before it is sized), reach, salt, parent}` ([param at]: key to place). Past
+## [constant Rides.MAX_MOVERS] a thing's copies stand as built, in the last that moves.
 static func _holder(chain: Array, inner: Node3D, movers: Array, at: Dictionary, seed: int, works: Array = []) -> Node3D:
 	var node := inner
 	var parent := -1
 	for m in chain:
 		var key := String((m as Dictionary)["key"])
-		# A working link ([method _worker]): a node of its own, listed in [param works] as `{node, work}` - kept in [param at] as -2 less
-		# its place, so a mover's own places stay what they were
+		# A working link ([method _worker]): a node of its own, listed in [param works] as `{node, work}` - kept in [param at] as
+		# -2 less its place, so a mover's own places stay what they were
 		if (m as Dictionary).has("work"):
 			if not at.has(key):
 				if works.size() >= Motions.MAX_WORKS:
@@ -1611,16 +1661,17 @@ static func _holder(chain: Array, inner: Node3D, movers: Array, at: Dictionary, 
 			node.add_child(n)
 			at[key] = movers.size()
 			movers.append({"node": n, "move": (m as Dictionary)["move"], "pivot": (m as Dictionary)["pivot"],
-				"reach": (m as Dictionary)["reach"], "contact": (m as Dictionary)["contact"], "salt": hash([seed, key]), "parent": parent})
+				"reach": (m as Dictionary)["reach"], "contact": (m as Dictionary)["contact"], "salt": hash([seed, key]),
+					"parent": parent})
 		parent = int(at[key])
 		node = (movers[parent] as Dictionary)["node"]
 	return node
 
 
-## A thing's parts, groups opened: `[{part, geos, xforms, salt}]` - each shaped part with its geometry and every place it stands in the
-## thing (its own repeats inside its groups', a group's copies sized - for a scatter or a heap - and jittered about their middles by
-## everything in it). A heap is laid last, into whatever the other parts make of a vessel round it. [param path] is where these parts sit
-## among the groups; `salt` is a part's place (the same for a part in no group).
+## A thing's parts, groups opened: `[{part, geos, xforms, salt}]` - each shaped part with its geometry and every place it stands
+## in the thing (its own repeats inside its groups', a group's copies sized - for a scatter or a heap - and jittered about their
+## middles by everything in it). A heap is laid last, into whatever the other parts make of a vessel round it. [param path] is
+## where these parts sit among the groups; `salt` is a part's place (the same for a part in no group).
 static func _assemble(parts: Array, seed: int, path: Array, gives := {}) -> Array:
 	var out: Array = []
 	var heaps: Array = []    # [place in out, rng]: laid last, into whatever they lie in ([method _walls])
@@ -1699,23 +1750,26 @@ static func _assemble(parts: Array, seed: int, path: Array, gives := {}) -> Arra
 		var leaf: Dictionary = out[h[0]]
 		var at: Vector3 = (leaf["part"] as Dictionary).get("at", Vector3.ZERO)
 		if String(((leaf["part"] as Dictionary)["copies"] as Dictionary)["kind"]) == "scatter":
-			leaf["xforms"] = _placements(leaf["part"], h[1], leaf["geos"], _walls(out, h[0], at * 0.01), _blocks(out, at.y * 0.01))
+			leaf["xforms"] = _placements(leaf["part"], h[1], leaf["geos"], _walls(out, h[0], at * 0.01),
+				_blocks(out, at.y * 0.01))
 		else:
 			leaf["xforms"] = _placements(leaf["part"], h[1], leaf["geos"], _walls(out, h[0], at * 0.01), [], settled)
-	# A moving part: each of its copies moves on its own, held where its move says in its own space - and a working one ([Motions]) is a
-	# node of its own outside that, its points where its `at` is, each copy's moved as the copy is from the first
+	# A moving part: each of its copies moves on its own, held where its move says in its own space - and a working one
+	# ([Motions]) is a node of its own outside that, its points where its `at` is, each copy's moved as the copy is from the first
 	for li in own:
 		var leaf: Dictionary = out[li]
 		var mv: Variant = (leaf["part"] as Dictionary).get("move")
 		var held := _held(mv if mv is Dictionary else {}, [{"geos": leaf["geos"], "xforms": [Transform3D.IDENTITY]}])
-		var wk: Dictionary = (leaf["part"] as Dictionary).get("work", {}) if (leaf["part"] as Dictionary).get("work") is Dictionary else {}
+		var wk: Dictionary = (leaf["part"] as Dictionary).get("work", {}) \
+			if (leaf["part"] as Dictionary).get("work") is Dictionary else {}
 		var xs: Array = leaf["xforms"]
 		var cs: Array = []
 		for xi in xs.size():
 			var chain: Array = []
 			if not wk.is_empty() and leaf.has("grains"):
 				var at: Vector3 = (xs[xi] as Transform3D).origin
-				chain.append(_worker(wk, AABB(at - Vector3.ONE * 0.005, Vector3.ONE * 0.01), Transform3D.IDENTITY, "w%s#%d" % [str(leaf["salt"]), xi]))
+				chain.append(_worker(wk, AABB(at - Vector3.ONE * 0.005, Vector3.ONE * 0.01), Transform3D.IDENTITY, "w%s#%d"
+					% [str(leaf["salt"]), xi]))
 			elif not wk.is_empty():
 				var link := _worker(wk, _leaves_box([{"geos": leaf["geos"], "xforms": [xs[xi]]}]),
 					(xs[xi] as Transform3D) * (xs[0] as Transform3D).affine_inverse(), "w%s#%d" % [str(leaf["salt"]), xi])
@@ -1729,12 +1783,12 @@ static func _assemble(parts: Array, seed: int, path: Array, gives := {}) -> Arra
 	return out
 
 
-## A free part rests on what is under it: each part with a free joint, drawn with air between it and the rest of its thing, is lowered
-## until it first touches it - or the table's top, [param ground] - never raised, never into anything: every point of its own surface
-## ([method _rest_looks]) looked at straight down onto what of the rest of its thing is under it, the least gap taken (a part's free
-## parts are looked at themselves, after it, and go down with it). Only what it is drawn over is asked, in [param inner]'s space, before
-## the thing is scaled; the physics takes the part where it then lies, and lays one drawn in something out of it
-## ([method TablePhysics.lay_loose]).
+## A free part rests on what is under it: each part with a free joint, drawn with air between it and the rest of its thing, is
+## lowered until it first touches it - or the table's top, [param ground] - never raised, never into anything: every point of its
+## own surface ([method _rest_looks]) looked at straight down onto what of the rest of its thing is under it, the least gap taken
+## (a part's free parts are looked at themselves, after it, and go down with it). Only what it is drawn over is asked, in [param
+## inner]'s space, before the thing is scaled; the physics takes the part where it then lies, and lays one drawn in something out
+## of it ([method TablePhysics.lay_loose]).
 static func _rest_free(inner: Node3D, meshes: Array, works: Array, ground: float) -> void:
 	var free: Array = works.filter(func(wd: Dictionary) -> bool:
 		return String(((wd["work"] as Dictionary).get("joint", {}) as Dictionary).get("kind", "")) == "free")
@@ -1746,7 +1800,8 @@ static func _rest_free(inner: Node3D, meshes: Array, works: Array, ground: float
 		var mi := m as MeshInstance3D
 		if mi != null and mi.mesh != null:
 			var x := _in_space(mi, inner)
-			all.append({"mi": mi, "x": x, "back": x.affine_inverse(), "tm": Work._ray_mesh(mi.mesh.get_faces()), "box": x * mi.mesh.get_aabb()})
+			all.append({"mi": mi, "x": x, "back": x.affine_inverse(), "tm": Work._ray_mesh(mi.mesh.get_faces()), "box": x
+				* mi.mesh.get_aabb()})
 	for wd in free:
 		var wn: Node3D = (wd as Dictionary)["node"]
 		var inner_free: Array = []
@@ -1816,7 +1871,8 @@ const REST_LEAST := 0.0005
 const REST_ABOVE := 0.002
 
 
-## Node [param n]'s transform in [param top]'s space (one of its ancestors), composed by hand - a thing is built away from the tree.
+## Node [param n]'s transform in [param top]'s space (one of its ancestors), composed by hand - a thing is built away from the
+## tree.
 static func _in_space(n: Node3D, top: Node3D) -> Transform3D:
 	var x := Transform3D.IDENTITY
 	var at: Node = n
@@ -1827,10 +1883,10 @@ static func _in_space(n: Node3D, top: Node3D) -> Transform3D:
 	return x
 
 
-## One copy's work ([Motions]), as a link in its chain ([method _holder]): `{key, work}` - its work as written with what the table works
-## it from, in its parent's space (meters): `box`, `middle`, `base` (the middle of its foot, which a fill or a grow keeps), the joint's
-## `pivot` and `axis`, and its `points` - [param box] where this copy is, [param d] this copy's move from the first (where what was
-## written is).
+## One copy's work ([Motions]), as a link in its chain ([method _holder]): `{key, work}` - its work as written with what the table
+## works it from, in its parent's space (meters): `box`, `middle`, `base` (the middle of its foot, which a fill or a grow keeps),
+## the joint's `pivot` and `axis`, and its `points` - [param box] where this copy is, [param d] this copy's move from the first
+## (where what was written is).
 static func _worker(work: Dictionary, box: AABB, d: Transform3D, key: String) -> Dictionary:
 	var w := work.duplicate(true)
 	var mid := box.get_center()
@@ -1864,11 +1920,11 @@ static func _moved_work(work: Dictionary, o: Transform3D) -> Dictionary:
 	return w
 
 
-## Where a moving part or group is held, in its own space (meters), from its `move` ([param move], made safe; `{}` moves nothing) and
-## [param leaves] (`[{geos, xforms}]`), what it is there: where its move says (`at`), or as its kind holds it ([constant Rides.MOVES]
-## `hold` - the middle of its foot, of its top, or its middle). `{move, pivot, reach, contact}`: how far it reaches from where it is held -
-## a stalk's height over it, a pendulum's length to its middle, a liquid's radius, a rock's foot - which sets how it rings ([method
-## Rides.responder]); and for a rock, the points it rests on (what it tips about - [method _contact]).
+## Where a moving part or group is held, in its own space (meters), from its `move` ([param move], made safe; `{}` moves nothing)
+## and [param leaves] (`[{geos, xforms}]`), what it is there: where its move says (`at`), or as its kind holds it ([constant
+## Rides.MOVES] `hold` - the middle of its foot, of its top, or its middle). `{move, pivot, reach, contact}`: how far it reaches
+## from where it is held - a stalk's height over it, a pendulum's length to its middle, a liquid's radius, a rock's foot - which
+## sets how it rings ([method Rides.responder]); and for a rock, the points it rests on (what it tips about - [method _contact]).
 static func _held(move: Dictionary, leaves: Array) -> Dictionary:
 	if move.is_empty():
 		return {}
@@ -1899,9 +1955,9 @@ static func _held(move: Dictionary, leaves: Array) -> Dictionary:
 		"contact": _contact(leaves, box.position.y) if String(move["kind"]) == "rock" else PackedVector3Array()}
 
 
-## What a thing rests on: the corners of the outline, seen from above, of its points within a couple of millimeters of its lowest - a
-## block's whole base, a pebble's small patch. Tipped toward a side, it turns about the point of this furthest that way ([method
-## TableFormat._tick_ride]), never about its middle (a block would sink through the cloth).
+## What a thing rests on: the corners of the outline, seen from above, of its points within a couple of millimeters of its lowest
+## - a block's whole base, a pebble's small patch. Tipped toward a side, it turns about the point of this furthest that way
+## ([method TableFormat._tick_ride]), never about its middle (a block would sink through the cloth).
 static func _contact(leaves: Array, low: float) -> PackedVector3Array:
 	var pts := PackedVector2Array()
 	for leaf in leaves:
@@ -1923,7 +1979,8 @@ static func _mover(held: Dictionary, here: Variant, i: int, xf: Transform3D) -> 
 	var contact := PackedVector3Array()
 	for c in (held["contact"] as PackedVector3Array):
 		contact.append(xf * c)
-	return {"key": "%s#%d" % [str(here), i], "move": held["move"], "pivot": xf * (held["pivot"] as Vector3), "reach": held["reach"],
+	return {"key": "%s#%d" % [str(here), i], "move": held["move"], "pivot": xf * (held["pivot"] as Vector3),
+		"reach": held["reach"],
 		"contact": contact}
 
 
@@ -1946,8 +2003,8 @@ static func _leaves_box(leaves: Array) -> AABB:
 	return box
 
 
-## What a strewn part must not lie on: the outline, seen from above, of every standing part among [param leaves] (everything but the
-## strewn ones) that rises above the floor at [param floor_y], one convex hull per copy - a tablet's slab, a pedestal.
+## What a strewn part must not lie on: the outline, seen from above, of every standing part among [param leaves] (everything but
+## the strewn ones) that rises above the floor at [param floor_y], one convex hull per copy - a tablet's slab, a pedestal.
 static func _blocks(leaves: Array, floor_y: float) -> Array:
 	var out: Array = []
 	for leaf in leaves:
@@ -2012,8 +2069,8 @@ static func _top_radius(g: Tris) -> float:
 	return maxf(r, 0.004)
 
 
-## Whether glass [param m] is DEEP - its color dark enough that little is seen through it (prop_glass's own measure, by how dark the color
-## is): drawn so its near wall hides what is behind it, its own far wall too ([method _glass_deep]).
+## Whether glass [param m] is DEEP - its color dark enough that little is seen through it (prop_glass's own measure, by how dark
+## the color is): drawn so its near wall hides what is behind it, its own far wall too ([method _glass_deep]).
 static func deep_glass(m: Dictionary) -> bool:
 	if not see_through(m) or not _is_color(m.get("color", "")):
 		return false
@@ -2021,8 +2078,8 @@ static func deep_glass(m: Dictionary) -> bool:
 	return 1.0 - (c.r * 0.299 + c.g * 0.587 + c.b * 0.114) >= DEEP_GLASS
 
 
-## Hollow glass that writes depth: a deep glass's near wall, nearly opaque, hides its own far wall and what stands inside it - where
-## clear glass may not (a flame inside a jar would be hidden). The glass shader with that one change, made once.
+## Hollow glass that writes depth: a deep glass's near wall, nearly opaque, hides its own far wall and what stands inside it -
+## where clear glass may not (a flame inside a jar would be hidden). The glass shader with that one change, made once.
 static func _glass_deep() -> Shader:
 	if _deep_shader == null:
 		var sh := Shader.new()
@@ -2054,9 +2111,9 @@ static func _solid(part: Dictionary) -> bool:
 
 
 ## Whether a part is a pane: flat faces with next to nothing between them, [constant PANE_FLAT] of its surface square (within
-## [constant PANE_SQUARE]) to its thinnest way. Parallel faces turn no line of sight, so a pane bends nothing ([param pane] of [method
-## material]). Read off the normals the shader would bend by, never the part's thickness: a domed reading glass is as thin as a flat
-## magnifying glass, and does bend.
+## [constant PANE_SQUARE]) to its thinnest way. Parallel faces turn no line of sight, so a pane bends nothing ([param pane] of
+## [method material]). Read off the normals the shader would bend by, never the part's thickness: a domed reading glass is as thin
+## as a flat magnifying glass, and does bend.
 static func _pane(g: Tris) -> bool:
 	if g.v.is_empty() or g.n.size() != g.v.size():
 		return false
@@ -2067,14 +2124,15 @@ static func _pane(g: Tris) -> bool:
 	for i in range(0, g.v.size() - 2, 3):
 		var size := (g.v[i + 1] - g.v[i]).cross(g.v[i + 2] - g.v[i]).length()
 		whole += size
-		if absf(g.n[i].dot(way)) >= PANE_SQUARE and absf(g.n[i + 1].dot(way)) >= PANE_SQUARE and absf(g.n[i + 2].dot(way)) >= PANE_SQUARE:
+		if absf(g.n[i].dot(way)) >= PANE_SQUARE and absf(g.n[i + 1].dot(way)) >= PANE_SQUARE and absf(g.n[i + 2].dot(way)) \
+			>= PANE_SQUARE:
 			square += size
 	return whole > 0.0 and square >= PANE_FLAT * whole
 
 
-## A face's material [param m] as it is drawn with nothing handed to it: a see-through one is DARK GLASS - opaque and glossy in its own
-## color, so what is behind the panel (the wall a window is laid on, a screen's own body) never shows through it, and a shadow falls
-## on it as on near-black glass, all but unseen; any other as it is.
+## A face's material [param m] as it is drawn with nothing handed to it: a see-through one is DARK GLASS - opaque and glossy in
+## its own color, so what is behind the panel (the wall a window is laid on, a screen's own body) never shows through it, and a
+## shadow falls on it as on near-black glass, all but unseen; any other as it is.
 static func face_glass(m: Dictionary) -> Dictionary:
 	if not see_through(m):
 		return m
@@ -2088,22 +2146,23 @@ static func face_glass(m: Dictionary) -> Dictionary:
 	return out
 
 
-## The material for one part: the named material's look with this part's ornament, laid out for its own girth and height (so a motif keeps
-## its shape on a tall vase and a squat bowl alike). A see-through material is glass for a vessel - a flame inside it shows - and a lens
-## for a solid thing, which bends what is behind it unless it is a [param pane].
-static func material(m: Dictionary, orn: Variant, girth: float, height: float, salt: int, solid := false, round_solid := true, pane := false) -> ShaderMaterial:
+## The material for one part: the named material's look with this part's ornament, laid out for its own girth and height (so a
+## motif keeps its shape on a tall vase and a squat bowl alike). A see-through material is glass for a vessel - a flame inside it
+## shows - and a lens for a solid thing, which bends what is behind it unless it is a [param pane].
+static func material(m: Dictionary, orn: Variant, girth: float, height: float, salt: int, solid := false, round_solid := true,
+	pane := false) -> ShaderMaterial:
 	var kind := String(m.get("kind", "painted"))
 	var mat := ShaderMaterial.new()
 	# Clear crystal is seen through: an opaque shader would make a crystal ball a pearl
 	var clear := see_through(m)
 	mat.shader = (_LENS if solid else (_glass_deep() if deep_glass(m) else _GLASS)) if clear else _SHADER
-	# what is seen through solid (a lens: the spirit in a lamp, a crystal ball) is drawn before any hollow glass, whatever the angle: it
-	# writes its depth, so what stands behind it stays hidden, and a vessel's glass round it blends over it - drawn in whichever order
-	# the distances gave, the lamp's etched band came and went as it turned
+	# what is seen through solid (a lens: the spirit in a lamp, a crystal ball) is drawn before any hollow glass, whatever the
+	# angle: it writes its depth, so what stands behind it stays hidden, and a vessel's glass round it blends over it - drawn in
+	# whichever order the distances gave, the lamp's etched band came and went as it turned
 	if clear and solid:
 		mat.render_priority = LENS_FIRST
-	# `kind` is what the work and the physics know a material by (a liquid it rinses, pours and drinks from): a clear liquid keeps it,
-	# drawn through a lens or not
+	# `kind` is what the work and the physics know a material by (a liquid it rinses, pours and drinks from): a clear liquid keeps
+	# it, drawn through a lens or not
 	if not clear or kind == "liquid":
 		mat.set_shader_parameter("kind", int((MATERIALS.get(kind, MATERIALS["painted"]) as Dictionary)["code"]))
 	mat.set_shader_parameter("color", Color.html(String(m.get("color", "#808080"))))
@@ -2112,8 +2171,9 @@ static func material(m: Dictionary, orn: Variant, girth: float, height: float, s
 		mat.set_shader_parameter(k, float(m.get(k, 0.5)))
 	if clear and solid:
 		mat.set_shader_parameter("bend_y", 1.0 if round_solid else 0.0)
-		# a liquid bends what is behind it far less than a ball of glass or crystal does (water's index is lower, and it stands in a vessel's
-		# thin wall): bent as hard, its flat floor seen from below shifts what it rests on past its edge, and opens a gap in it
+		# a liquid bends what is behind it far less than a ball of glass or crystal does (water's index is lower, and it stands in
+		# a vessel's thin wall): bent as hard, its flat floor seen from below shifts what it rests on past its edge, and opens a
+		# gap in it
 		mat.set_shader_parameter("bend", 0.0 if pane else (LIQUID_BEND if kind == "liquid" else 1.0))
 	mat.set_shader_parameter("seed", float(salt & 0xFFF) / 64.0)
 	mat.set_shader_parameter("dims", Vector2(maxf(girth, 0.5), maxf(height, 0.5)))
@@ -2136,7 +2196,8 @@ static func material(m: Dictionary, orn: Variant, girth: float, height: float, s
 	var own := not o.is_empty() and String(o["kind"]) == "own"
 	# an ornament or a texture of its own is drawn by a variant of the shader, its body written in ([Ornaments])
 	if own or (row.is_empty() and not tex_code.is_empty()):
-		mat.shader = Ornaments.shader_for(mat.shader, String(o.get("code", "")) if own else "", tex_code if row.is_empty() else "")
+		mat.shader = Ornaments.shader_for(mat.shader, String(o.get("code", "")) if own else "", tex_code if row.is_empty()
+			else "")
 	if not o.is_empty():
 		mat.set_shader_parameter("orn", ORN_OWN if own else int((ORNAMENTS[String(o["kind"])] as Dictionary)["code"]))
 		mat.set_shader_parameter("orn_count", float(o.get("count", 8.0)))
@@ -2151,7 +2212,8 @@ static func material(m: Dictionary, orn: Variant, girth: float, height: float, s
 ## Where each copy of a part goes, in the thing's space: the part turned about its own origin,
 ## then laid out as its copies ask, then moved to its `at`. [param geos] are the part's geometry
 ## ([method _geometry]), which strewn copies need the size of.
-static func _placements(part: Dictionary, rng: RandomNumberGenerator, geos: Array, walls := {}, blocks := [], settled := {}) -> Array:
+static func _placements(part: Dictionary, rng: RandomNumberGenerator, geos: Array, walls := {}, blocks := [],
+	settled := {}) -> Array:
 	var turn: Vector3 = part.get("turn", Vector3.ZERO)
 	var own := Transform3D(Basis.from_euler(Vector3(deg_to_rad(turn.x), deg_to_rad(turn.y), deg_to_rad(turn.z))), Vector3.ZERO)
 	var at: Vector3 = (part.get("at", Vector3.ZERO) as Vector3) * 0.01
@@ -2166,9 +2228,10 @@ static func _placements(part: Dictionary, rng: RandomNumberGenerator, geos: Arra
 		var placed := Transform3D(Basis(), at) * own
 		return [placed, Transform3D(Basis.from_scale(flip), Vector3.ZERO) * placed]
 	if String(c["kind"]) in ["scatter", "heap"]:
-		return _strewn(String(c["kind"]) == "heap", n, jit, float(c["radius"]) * 0.01, own, at, _bounds(geos, own), rng, walls, blocks, settled)
-	# A copy's jitter turns it about its own middle: about the part's origin, a rod drawn away from it would swing across the thing, and a
-	# row of them splay like legs
+		return _strewn(String(c["kind"]) == "heap", n, jit, float(c["radius"]) * 0.01, own, at, _bounds(geos, own), rng, walls,
+			blocks, settled)
+	# A copy's jitter turns it about its own middle: about the part's origin, a rod drawn away from it would swing across the
+	# thing, and a row of them splay like legs
 	var pivot := _pivot(geos, own)
 	for i in n:
 		var xf := Transform3D.IDENTITY
@@ -2176,9 +2239,11 @@ static func _placements(part: Dictionary, rng: RandomNumberGenerator, geos: Arra
 			"ring":
 				# round the whole circle evenly, or along an arc from one end to the other
 				var arc := float(c.get("arc", 360.0))
-				var a := deg_to_rad(float(c.get("start", 0.0)) + (arc * float(i) / float(n) if arc >= 359.9 else arc * float(i) / float(maxi(n - 1, 1))))
+				var a := deg_to_rad(float(c.get("start", 0.0))
+					+ (arc * float(i) / float(n) if arc >= 359.9 else arc * float(i) / float(maxi(n - 1, 1))))
 				var r := float(c["radius"]) * 0.01
-				xf = Transform3D(Basis(Vector3.UP, -a) if bool(c.get("face", true)) else Basis(), Vector3(cos(a), 0.0, sin(a)) * r)
+				xf = Transform3D(Basis(Vector3.UP, -a) if bool(c.get("face", true)) else Basis(), Vector3(cos(a), 0.0, sin(a))
+					* r)
 			"line":
 				xf = Transform3D(Basis(), (c["step"] as Vector3) * 0.01 * float(i))
 		if jit > 0.0:
@@ -2204,9 +2269,9 @@ static func _pivot(geos: Array, own: Transform3D) -> Vector3:
 	return Vector3((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5)
 
 
-## Strewn copies. Scattered ones never touch: each takes a spot in the circle clear of the rest, and a handful too crowded for it spreads
-## wider on the open cloth - but never past the wall of what it lies in ([param walls]: a dish, a jar's water), where one that finds no
-## room is left out. Heaped ones settle as a dropped handful does ([method _heaped]): on the floor while there is
+## Strewn copies. Scattered ones never touch: each takes a spot in the circle clear of the rest, and a handful too crowded for it
+## spreads wider on the open cloth - but never past the wall of what it lies in ([param walls]: a dish, a jar's water), where one
+## that finds no room is left out. Heaped ones settle as a dropped handful does ([method _heaped]): on the floor while there is
 ## room, then in the pockets of the heap, a little tipped where they lie on others - so the floor fills before the heap rises.
 static func _strewn(heap: bool, n: int, jit: float, radius: float, own: Transform3D, at: Vector3, bounds: Dictionary,
 		rng: RandomNumberGenerator, walls := {}, blocks := [], settled := {}) -> Array:
@@ -2220,8 +2285,9 @@ static func _strewn(heap: bool, n: int, jit: float, radius: float, own: Transfor
 	var high_of := PackedFloat32Array()
 	var out: Array = []
 	var flat := heap and girth >= tall * 0.5 * FLAT
-	# THE THING'S OTHER HEAPS, settled already: this one comes to rest on them as on its own lumps, never through them - three heaps of
-	# seeds in one dish are one pile - and lays no more than the thing's heaps have left between them ([constant HEAP_MOST])
+	# THE THING'S OTHER HEAPS, settled already: this one comes to rest on them as on its own lumps, never through them - three
+	# heaps of seeds in one dish are one pile - and lays no more than the thing's heaps have left between them ([constant
+	# HEAP_MOST])
 	var pre := 0
 	if heap and not settled.is_empty():
 		var sm: PackedVector3Array = settled["mids"]
@@ -2270,13 +2336,15 @@ static func _strewn(heap: bool, n: int, jit: float, radius: float, own: Transfor
 				if clear:
 					found = true
 					break
-			if not found and (not walls.is_empty() or (not blocks.is_empty() and _blocked(Vector2(at.x, at.z) + spot, r, blocks))):
+			if not found \
+				and (not walls.is_empty() or (not blocks.is_empty() and _blocked(Vector2(at.x, at.z) + spot, r, blocks))):
 				continue
 		laid.append([spot, r])
 		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s))
 		# a flat lump (a coin) lies flat: a tipped disc's rim swings through its neighbors
 		if mid > hh * 1.2 and not flat:
-			b = Basis(Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0)).normalized(), rng.randf_range(0.1, 0.35)) * b
+			b = Basis(Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0)).normalized(),
+				rng.randf_range(0.1, 0.35)) * b
 		# turned and tipped about its own middle, so a tipped lump stays in the pocket it was laid in
 		out.append(Transform3D(Basis(), at) * Transform3D(b, Vector3(spot.x, mid, spot.y))
 			* Transform3D(Basis(), Vector3(0.0, -(low + tall * 0.5), 0.0)) * own)
@@ -2294,11 +2362,11 @@ static func _strewn(heap: bool, n: int, jit: float, radius: float, own: Transfor
 	return out
 
 
-## Where a heaped lump comes to rest - its middle - [param a] wide and [param b] high (half sizes, meters) among the lumps already down
-## ([param mids], [param wide_of], [param high_of]): on the floor where it is dropped while there is room there; then in a pocket of the
-## heap ([method _pockets]) - or against the wall of the vessel it lies in ([param walls], see [method _walls]); then on the floor further
-## out, as a handful spills wider, but never through a vessel's wall. Null when a vessel has no room left for it. Never on top of one
-## round lump: a pebble balanced on another rolls off it.
+## Where a heaped lump comes to rest - its middle - [param a] wide and [param b] high (half sizes, meters) among the lumps already
+## down ([param mids], [param wide_of], [param high_of]): on the floor where it is dropped while there is room there; then in a
+## pocket of the heap ([method _pockets]) - or against the wall of the vessel it lies in ([param walls], see [method _walls]);
+## then on the floor further out, as a handful spills wider, but never through a vessel's wall. Null when a vessel has no room
+## left for it. Never on top of one round lump: a pebble balanced on another rolls off it.
 static func _heaped(a: float, b: float, radius: float, mids: PackedVector3Array, wide_of: PackedFloat32Array,
 		high_of: PackedFloat32Array, walls: Dictionary, rng: RandomNumberGenerator) -> Variant:
 	# how far out its middle may lie, below the rim of what holds it
@@ -2338,11 +2406,11 @@ static func _heaped(a: float, b: float, radius: float, mids: PackedVector3Array,
 	return null if not walls.is_empty() else Vector3(q.x, b, q.y)
 
 
-## Where a heaped flat lump (a coin) comes to rest, sizes as in [method _heaped]. Coins are discs, not the rounded lumps [method _free]
-## and [method _pockets] treat as ellipsoids, whose rims pass through each other where they overlap and which settle into pockets no disc
-## fits: a coin is dropped at several places in the circle, falls to the top of the highest coin whose disc it overlaps (lying flat, one
-## thickness above it), and takes the lowest of them - so the dish floor fills before the heap rises, and no two coins share space. Null
-## when the vessel has no room left for it.
+## Where a heaped flat lump (a coin) comes to rest, sizes as in [method _heaped]. Coins are discs, not the rounded lumps [method
+## _free] and [method _pockets] treat as ellipsoids, whose rims pass through each other where they overlap and which settle into
+## pockets no disc fits: a coin is dropped at several places in the circle, falls to the top of the highest coin whose disc it
+## overlaps (lying flat, one thickness above it), and takes the lowest of them - so the dish floor fills before the heap rises,
+## and no two coins share space. Null when the vessel has no room left for it.
 static func _stacked(a: float, b: float, radius: float, mids: PackedVector3Array, wide_of: PackedFloat32Array,
 		high_of: PackedFloat32Array, walls: Dictionary, rng: RandomNumberGenerator) -> Variant:
 	var inside := INF if walls.is_empty() else float(walls["radius"]) - a
@@ -2366,14 +2434,14 @@ static func _stacked(a: float, b: float, radius: float, mids: PackedVector3Array
 	return best
 
 
-## The wall round a heap, when it lies in a vessel - a dish, a bowl, a tray among the thing's other [param leaves] (the heap's own,
-## [param skip], and every other strewn part left out): the nearest surface rising from the heap's floor, measured from its middle
-## [param at] - `{radius, top}`, meters out and how high it stands above that floor. Empty when a line out from the middle in any direction
-## meets no such surface - an open heap, on the cloth or beside a candle.
+## The wall round a heap, when it lies in a vessel - a dish, a bowl, a tray among the thing's other [param leaves] (the heap's
+## own, [param skip], and every other strewn part left out): the nearest surface rising from the heap's floor, measured from its
+## middle [param at] - `{radius, top}`, meters out and how high it stands above that floor. Empty when a line out from the middle
+## in any direction meets no such surface - an open heap, on the cloth or beside a candle.
 ##
-## The wall is what a level just above the floor cuts ([constant WALL_CUT]), each face's slice of it, and its top is where that wall ends
-## going up, cut again every [constant WALL_STEP]: a wall is one tall face or many short ones (a smooth lathe's dish has every face of its
-## sloped wall too short to count as one tall face alone).
+## The wall is what a level just above the floor cuts ([constant WALL_CUT]), each face's slice of it, and its top is where that
+## wall ends going up, cut again every [constant WALL_STEP]: a wall is one tall face or many short ones (a smooth lathe's dish has
+## every face of its sloped wall too short to count as one tall face alone).
 static func _walls(leaves: Array, skip: int, at: Vector3) -> Dictionary:
 	const RAYS := 8
 	var mid := Vector2(at.x, at.z)
@@ -2387,7 +2455,8 @@ static func _walls(leaves: Array, skip: int, at: Vector3) -> Dictionary:
 		at_level[k] = []
 	for li in leaves.size():
 		var leaf: Dictionary = leaves[li]
-		if li == skip or String(((leaf["part"] as Dictionary).get("copies", {}) as Dictionary).get("kind", "")) in ["scatter", "heap"]:
+		if li == skip \
+			or String(((leaf["part"] as Dictionary).get("copies", {}) as Dictionary).get("kind", "")) in ["scatter", "heap"]:
 			continue
 		for e in leaf["geos"]:
 			var g: Tris = (e as Dictionary)["geo"]
@@ -2421,7 +2490,8 @@ static func _walls(leaves: Array, skip: int, at: Vector3) -> Dictionary:
 		reach.append(out[r] + WALL_BAND)
 	# up the wall, each way, while a slice of it stands where the floor's did (or nearer: a lip turned in) - its
 	# top the highest of the faces met on the way
-	var tops: PackedFloat32Array = (_wall_slice(tris, at_level[0], cut, mid, RAYS, reach)["top"] as PackedFloat32Array).duplicate()
+	var tops: PackedFloat32Array = (_wall_slice(tris, at_level[0], cut, mid, RAYS,
+		reach)["top"] as PackedFloat32Array).duplicate()
 	var walled := PackedByteArray()
 	walled.resize(RAYS)
 	walled.fill(1)
@@ -2482,12 +2552,12 @@ static func _wall_slice(tris: PackedVector3Array, ids: Array, y: float, mid: Vec
 ## How far rounded lumps nestle into each other: two touch where their half sizes, summed and taken
 ## this much of, meet - a lump's bumps sit in another's hollows.
 const NESTLE := 0.9
-## A lump this many times wider than it is high (a coin, a tile, a skimming stone) is flat: it can lie still across the middle of a single
-## lump under it. A rounder one rolls off unless a pocket holds it.
+## A lump this many times wider than it is high (a coin, a tile, a skimming stone) is flat: it can lie still across the middle of
+## a single lump under it. A rounder one rolls off unless a pocket holds it.
 const FLAT := 2.5
-## A heap's vessel ([method _walls]): how far above the heap's floor its wall is cut to find it, how often it is cut again going up to
-## find its top, how far up at most, and how far past where a line out first met it the wall may lean out and still be the same wall
-## (meters).
+## A heap's vessel ([method _walls]): how far above the heap's floor its wall is cut to find it, how often it is cut again going
+## up to find its top, how far up at most, and how far past where a line out first met it the wall may lean out and still be the
+## same wall (meters).
 const WALL_CUT := 0.003
 const WALL_STEP := 0.004
 const WALL_UP := 0.12
@@ -2507,10 +2577,11 @@ static func _free(p: Vector3, a: float, b: float, mids: PackedVector3Array, wide
 	return true
 
 
-## The pockets a lump can rest in: where three lumps hold it from below and its weight falls between them - the contact forces, each
-## pushing it straight off the lump it touches, add up to something that holds it against gravity with every one of the three pushing
-## ([method _pocket]). A flat lump may also lie across the middle of any one. Where three lumps stand too far apart to hold it, it falls
-## between them to the floor - a place on the floor too. Places it would pass through another lump to reach are not places.
+## The pockets a lump can rest in: where three lumps hold it from below and its weight falls between them - the contact forces,
+## each pushing it straight off the lump it touches, add up to something that holds it against gravity with every one of the three
+## pushing ([method _pocket]). A flat lump may also lie across the middle of any one. Where three lumps stand too far apart to
+## hold it, it falls between them to the floor - a place on the floor too. Places it would pass through another lump to reach are
+## not places.
 static func _pockets(a: float, b: float, mids: PackedVector3Array, wide_of: PackedFloat32Array,
 		high_of: PackedFloat32Array, rng: RandomNumberGenerator) -> Array:
 	var out: Array = []
@@ -2520,8 +2591,9 @@ static func _pockets(a: float, b: float, mids: PackedVector3Array, wide_of: Pack
 	for i in n:
 		reach.append((a + wide_of[i]) * NESTLE)
 		tall.append((b + high_of[i]) * NESTLE)
-	# the lumps near enough each to hold it together with it, later ones only and in order: three hold it only where each is near the
-	# other two, so a triple is looked for among one lump's near ones - the same pockets, in the same order, as every triple tried
+	# the lumps near enough each to hold it together with it, later ones only and in order: three hold it only where each is near
+	# the other two, so a triple is looked for among one lump's near ones - the same pockets, in the same order, as every triple
+	# tried
 	var near: Array = []
 	for i in n:
 		var mine := PackedInt32Array()
@@ -2544,14 +2616,15 @@ static func _pockets(a: float, b: float, mids: PackedVector3Array, wide_of: Pack
 				var k := ni[kk]
 				if not nj.has(k):
 					continue
-				var p: Variant = _pocket([mids[i], mids[j], mids[k]], [reach[i], reach[j], reach[k]], [tall[i], tall[j], tall[k]], b)
+				var p: Variant = _pocket([mids[i], mids[j], mids[k]], [reach[i], reach[j], reach[k]], [tall[i], tall[j], tall[k]],
+					b)
 				if p != null and _free(p, a, b, mids, wide_of, high_of):
 					out.append(p)
 	return out
 
 
-## The places against a vessel's wall: two lumps holding a lump from below and the wall ([param inside] meters out from the middle, for
-## its middle) holding it from the side - where it stands no higher than the wall's [param rim].
+## The places against a vessel's wall: two lumps holding a lump from below and the wall ([param inside] meters out from the
+## middle, for its middle) holding it from the side - where it stands no higher than the wall's [param rim].
 static func _wall_pockets(a: float, b: float, inside: float, rim: float, mids: PackedVector3Array,
 		wide_of: PackedFloat32Array, high_of: PackedFloat32Array) -> Array:
 	var out: Array = []
@@ -2565,7 +2638,8 @@ static func _wall_pockets(a: float, b: float, inside: float, rim: float, mids: P
 			var rj := (a + wide_of[j]) * NESTLE
 			var tj := (b + high_of[j]) * NESTLE
 			var d := mids[i] - mids[j]
-			if Vector2(mids[j].x, mids[j].z).length() + rj < inside or Vector2(d.x, d.z).length() >= ri + rj or absf(d.y) >= ti + tj:
+			if Vector2(mids[j].x, mids[j].z).length() + rj < inside or Vector2(d.x, d.z).length() >= ri + rj or absf(d.y) >= ti \
+				+ tj:
 				continue
 			var p: Variant = _pocket([mids[i], mids[j]], [ri, rj], [ti, tj], b, inside)
 			if p != null and (p as Vector3).y - b < rim and _free(p, a, b, mids, wide_of, high_of):
@@ -2579,11 +2653,11 @@ static func _both(i: int, j: int, mids: PackedVector3Array, reach: PackedFloat32
 	return Vector2(d.x, d.z).length() < reach[i] + reach[j] and absf(d.y) < tall[i] + tall[j]
 
 
-## Where a lump touching lumps [param c] comes to rest (half sizes summed: [param A] across, [param B] up) - three of them, or two and a
-## vessel's wall [param wall] meters out from the heap's middle - above them: Newton's method from above, then the contact forces solved
-## for (a lump's pushing straight off its surface, the wall's straight back in) and every one required to carry a share. A rest under
-## [param b] is where it falls through to the floor, and the floor there is returned for the caller to judge. Null when nothing holds it
-## there.
+## Where a lump touching lumps [param c] comes to rest (half sizes summed: [param A] across, [param B] up) - three of them, or two
+## and a vessel's wall [param wall] meters out from the heap's middle - above them: Newton's method from above, then the contact
+## forces solved for (a lump's pushing straight off its surface, the wall's straight back in) and every one required to carry a
+## share. A rest under [param b] is where it falls through to the floor, and the floor there is returned for the caller to judge.
+## Null when nothing holds it there.
 static func _pocket(c: Array, A: Array, B: Array, b: float, wall := 0.0) -> Variant:
 	var lumps := c.size()
 	var p: Vector3 = Vector3.ZERO
@@ -2621,8 +2695,8 @@ static func _pocket(c: Array, A: Array, B: Array, b: float, wall := 0.0) -> Vari
 		return null
 	if p.y < b:
 		return Vector3(p.x, b, p.z)
-	# Held from below: a pocket under the side of a higher lump is a wedge, and a lump dropped on the heap from above does not get in under
-	# another
+	# Held from below: a pocket under the side of a higher lump is a wedge, and a lump dropped on the heap from above does not get
+	# in under another
 	for m in lumps:
 		if p.y <= c[m].y:
 			return null
@@ -2658,8 +2732,8 @@ static func _bounds(geos: Array, own: Transform3D) -> Dictionary:
 	return {"reach": maxf(reach, 0.0005), "girth": maxf((hx + hz) * 0.5, 0.0005), "low": low, "high": maxf(high, low + 0.0005)}
 
 
-## The part's geometry, in its own space (meters): `[{geo, material?}]` - a cluster's rock is a second entry when it has a material of its
-## own - reshaped by its warp, all of it as one.
+## The part's geometry, in its own space (meters): `[{geo, material?}]` - a cluster's rock is a second entry when it has a
+## material of its own - reshaped by its warp, all of it as one.
 static func _geometry(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var geos := _shaped(p, rng)
 	var w: Dictionary = p.get("warp", {})
@@ -2688,14 +2762,16 @@ static func _shaped(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 			return _geode(p, rng)
 		"ring":
 			if float(p.get("width", 0.0)) > 0.0:
-				return [{"geo": _flat_ring(float(p["radius"]) * 0.01, float(p["width"]) * 0.01, float(p["thickness"]) * 0.01, float(p["arc"]))}]
+				return [{"geo": _flat_ring(float(p["radius"]) * 0.01, float(p["width"]) * 0.01, float(p["thickness"]) * 0.01,
+					float(p["arc"]))}]
 			return [{"geo": _ring(float(p["radius"]) * 0.01, float(p["thickness"]) * 0.01, float(p["arc"]))}]
 		"tube":
 			return [{"geo": _tube(p)}]
 		"sheet":
 			# placed by its middle, as a leaf laid down is
 			var g := Tris.new()
-			var mid := Vector3.ZERO if not (p.get("points", []) as Array).is_empty() else Vector3(0.0, 0.0, -float((p["size"] as Vector2).y) * 0.005)
+			var mid := Vector3.ZERO if not (p.get("points", []) as Array).is_empty() \
+				else Vector3(0.0, 0.0, -float((p["size"] as Vector2).y) * 0.005)
 			_sheet(g, p, Transform3D(Basis(), mid))
 			g.measure()
 			return [{"geo": g}]
@@ -2795,8 +2871,9 @@ static func _warped(q: Vector3, w: Dictionary, frame: Dictionary) -> Vector3:
 	p += Vector3(lean.x, 0.0, lean.y) * 0.01 * f
 	var spout: Dictionary = w.get("spout", {})
 	if not spout.is_empty():
-		# pulled toward `toward` near the top, most at the middle of its width and at the very top, none `depth` below it or past its
-		# width - every point there, inside and out, by as much, so the wall keeps its thickness and the lip is one piece with it
+		# pulled toward `toward` near the top, most at the middle of its width and at the very top, none `depth` below it or past
+		# its width - every point there, inside and out, by as much, so the wall keeps its thickness and the lip is one piece with
+		# it
 		var toward := deg_to_rad(float(spout["toward"]))
 		var half := deg_to_rad(float(spout["width"])) * 0.5
 		var off := absf(wrapf(atan2(p.z - mid.z, p.x - mid.x) - toward, -PI, PI))
@@ -3003,7 +3080,8 @@ static func lathe_profile(p: Dictionary) -> Array:
 		var m := pts.size()
 		if rounds[1] < 0.0 and (pts[0] as Vector2).x <= 0.0002 and absf((pts[1] as Vector2).y - (pts[0] as Vector2).y) < 0.0001:
 			rounds[1] = 0.0
-		if rounds[m - 2] < 0.0 and (pts[m - 1] as Vector2).x <= 0.0002 and absf((pts[m - 2] as Vector2).y - (pts[m - 1] as Vector2).y) < 0.0001:
+		if rounds[m - 2] < 0.0 and (pts[m - 1] as Vector2).x <= 0.0002 \
+			and absf((pts[m - 2] as Vector2).y - (pts[m - 1] as Vector2).y) < 0.0001:
 			rounds[m - 2] = 0.0
 	if pts.size() >= 3:
 		pts = _curve(pts, rounds, smooth, 6)["pts"]
@@ -3185,7 +3263,8 @@ static func _box(p: Dictionary) -> Tris:
 			for k in [0.15, 0.4, 0.7]:
 				out.append(-half + r * (1.0 - cos(float(k) * PI * 0.5)) / (1.0 - cos(PI * 0.5)) * 1.0)
 			out.append(-half + r)
-		# a warped block is cut across its flat faces too, so it can bend - a block of a material that gives, as far apart as shows it bend
+		# a warped block is cut across its flat faces too, so it can bend - a block of a material that gives, as far apart as
+		# shows it bend
 		var flat := 2.0 * (half - r)
 		var cuts := ceili(flat / step) if fine and flat > step else 1
 		for k in range(1, cuts):
@@ -3263,7 +3342,8 @@ static func _ball(size: Vector3, lumpy: float, facets: bool, rng: RandomNumberGe
 	for j in rings + 1:
 		var row: Array = []
 		for i in segs + 1:
-			row.append(Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * (0.12 if facets else 0.0))
+			row.append(Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+				* (0.12 if facets else 0.0))
 		jit.append(row)
 	var grid: Array = []
 	for j in rings + 1:
@@ -3276,7 +3356,8 @@ static func _ball(size: Vector3, lumpy: float, facets: bool, rng: RandomNumberGe
 				d = (d + (jit[j][i % segs] as Vector3)).normalized()
 			# a few broad lumps, as a tumbled stone or a fruit has, and a little unevenness over them: lumps
 			# as fine as the second alone crimped the edge of a small stone like a dumpling's
-			var k := 1.0 + lumpy * (0.42 * noise.get_noise_3dv(d * 0.45) + 0.05 * noise.get_noise_3dv(d * 1.6 + Vector3(5.0, 0.0, 0.0)))
+			var k := 1.0 + lumpy \
+				* (0.42 * noise.get_noise_3dv(d * 0.45) + 0.05 * noise.get_noise_3dv(d * 1.6 + Vector3(5.0, 0.0, 0.0)))
 			row.append(Vector3(d.x * s.x * 0.5, d.y * s.y * 0.5, d.z * s.z * 0.5) * k)
 		grid.append(row)
 	# resting on its lowest point
@@ -3310,7 +3391,8 @@ static func _ball(size: Vector3, lumpy: float, facets: bool, rng: RandomNumberGe
 			var u1 := float(i + 1) / float(segs)
 			var v0 := float(j) / float(rings)
 			var v1 := float(j + 1) / float(rings)
-			g.quad(p00, p10, p11, p01, ns[0], ns[1], ns[2], ns[3], Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1),
+			g.quad(p00, p10, p11, p01, ns[0], ns[1], ns[2], ns[3], Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1),
+				Vector2(u0, v1),
 				p00.y / hgt, p10.y / hgt, p11.y / hgt, p01.y / hgt)
 	g.girth = PI * (s.x + s.z) * 50.0
 	g.height = s.y * 100.0
@@ -3454,11 +3536,13 @@ static func _geode(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 					hs.append(clampf(1.0 + (q as Vector3).y / R, 0.0, 1.0))
 				(side[1] as Tris).quad(ps[0], ps[1], ps[2], ps[3], ns[0], ns[1], ns[2], ns[3],
 					Vector2(float(i) / segs, float(j) / rings), Vector2(float(i + 1) / segs, float(j) / rings),
-					Vector2(float(i + 1) / segs, float(j + 1) / rings), Vector2(float(i) / segs, float(j + 1) / rings), hs[0], hs[1], hs[2], hs[3])
+					Vector2(float(i + 1) / segs, float(j + 1) / rings), Vector2(float(i) / segs, float(j + 1) / rings), hs[0],
+						hs[1], hs[2], hs[3])
 	# The cut face: the rind, from the rock's edge in to the hollow's
 	for i in segs:
 		rock.quad(outside[rings][i], outside[rings][i + 1], inside[rings][i + 1], inside[rings][i], Vector3.UP, Vector3.UP,
-			Vector3.UP, Vector3.UP, Vector2(float(i) / segs, 0.0), Vector2(float(i + 1) / segs, 0.0), Vector2(float(i + 1) / segs, 1.0),
+			Vector3.UP, Vector3.UP, Vector2(float(i) / segs, 0.0), Vector2(float(i + 1) / segs, 0.0),
+				Vector2(float(i + 1) / segs, 1.0),
 			Vector2(float(i) / segs, 1.0), 1.0, 1.0, 1.0, 1.0)
 	# The crystals, spread evenly over the hollow (a spiral) from its bottom to a little under the
 	# cut, each rooted in the wall and pointing in, toward a point under the middle of the cut
@@ -3471,7 +3555,8 @@ static func _geode(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 		var d := Vector3(cos(th) * across, yk, sin(th) * across)
 		var wall := d * hollow * float(lump.call(d))
 		var aim := (Vector3(0.0, -hollow * 0.35, 0.0) - wall).normalized()
-		aim = (aim + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * 0.22).normalized()
+		aim = (aim + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0))
+			* 0.22).normalized()
 		var length := L * rng.randf_range(0.55, 1.1)
 		var basis := Basis(Quaternion(Vector3.UP, aim)) * Basis(Vector3.UP, rng.randf() * TAU)
 		_crystal(lining, length * rng.randf_range(0.2, 0.3), length * 0.62, length * 0.38, 6,
@@ -3503,7 +3588,8 @@ static func _ring(radius: float, thick: float, arc_deg: float, fine := 1.0) -> T
 				var c := Vector3(cos(a), 0.0, sin(a))
 				var n := c * cos(b) + Vector3.UP * sin(b)
 				var pos := c * radius + n * thick + Vector3(0.0, thick, 0.0)
-				corners.append([pos, n, Vector2(float(q[0]) / float(segs), float(q[1]) / float(tsegs)), pos.y / maxf(thick * 2.0, 1e-6)])
+				corners.append([pos, n, Vector2(float(q[0]) / float(segs), float(q[1]) / float(tsegs)), pos.y
+					/ maxf(thick * 2.0, 1e-6)])
 			g.quad(corners[0][0], corners[1][0], corners[2][0], corners[3][0], corners[0][1], corners[1][1], corners[2][1],
 				corners[3][1], corners[0][2], corners[1][2], corners[2][2], corners[3][2], corners[0][3], corners[1][3],
 				corners[2][3], corners[3][3])
@@ -3600,7 +3686,8 @@ static func _loft(p: Dictionary) -> Tris:
 		corner = PackedByteArray([0, 0])
 	var secs: Array = p.get("sections", [])
 	if secs.is_empty():
-		secs = [{"outline": "circle", "points": [], "size": Vector2(2, 2), "sides": 6, "scale": 1.0, "turn": 0.0, "shift": Vector2.ZERO, "at": 0.0}]
+		secs = [{"outline": "circle", "points": [], "size": Vector2(2, 2), "sides": 6, "scale": 1.0, "turn": 0.0,
+			"shift": Vector2.ZERO, "at": 0.0}]
 	# enough rings for the sections to blend smoothly (and for a warp to bend)
 	var want := maxi(24, secs.size() * 10)
 	if _fine(p):
@@ -3717,7 +3804,8 @@ static func _resample(poly: Array, m: int) -> Array:
 
 
 ## Whether part [param p]'s warp bends its shape rather than only scaling it - or it is of a material that gives, bent where it is
-## pressed (a sponge laid over a pot's mouth: its broad faces must be more than one flat quad each) - then its shape is built with points no further apart than [constant WARP_STEP].
+## pressed (a sponge laid over a pot's mouth: its broad faces must be more than one flat quad each) - then its shape is built with
+## points no further apart than [constant WARP_STEP].
 static func _fine(p: Dictionary) -> bool:
 	if bool(p.get("_gives", false)):
 		return true
@@ -3835,13 +3923,13 @@ static func _coil(p: Dictionary) -> Tris:
 	return _sweep(spine, none, rings, sharp, hollow)
 
 
-## A SCROLL ([constant SHAPES] `scroll`): a band whose spine is grown as a curve turning ever more sharply into each curl - its turning
-## rising geometrically from where a curl begins to its eye, [constant SCROLL_CLOSE] times sharper there - so it winds in and never
-## crosses itself: a volute (a tail bent by `bend`, then one curl), a c (a curl at each end, turning the same way, the middle arched by
-## `bend`) or an s (curling opposite ways, the middle running from one curl's turn to the other's). Laid the same way whatever its numbers
-## (a c or an s eye to eye along x, a volute standing with its tail below its curl), scaled to its `size` along its longest side, centered
-## on its middle in the x-y plane, `flip` mirroring it; its outline round or square, `width` across the front and `depth` through it,
-## thinning by `taper` into each curl; a ball at each eye where it has a `bud`.
+## A SCROLL ([constant SHAPES] `scroll`): a band whose spine is grown as a curve turning ever more sharply into each curl - its
+## turning rising geometrically from where a curl begins to its eye, [constant SCROLL_CLOSE] times sharper there - so it winds in
+## and never crosses itself: a volute (a tail bent by `bend`, then one curl), a c (a curl at each end, turning the same way, the
+## middle arched by `bend`) or an s (curling opposite ways, the middle running from one curl's turn to the other's). Laid the same
+## way whatever its numbers (a c or an s eye to eye along x, a volute standing with its tail below its curl), scaled to its `size`
+## along its longest side, centered on its middle in the x-y plane, `flip` mirroring it; its outline round or square, `width`
+## across the front and `depth` through it, thinning by `taper` into each curl; a ball at each eye where it has a `bud`.
 static func _scroll(p: Dictionary) -> Tris:
 	var kind := String(p["kind"])
 	var close := lerpf(SCROLL_CLOSE.x, SCROLL_CLOSE.y, float(p["tightness"]))
@@ -3900,8 +3988,8 @@ static func _scroll(p: Dictionary) -> Tris:
 			into.append(c)
 			turned = 0.0
 			walked = 0.0
-	# laid the same way whatever it is told - a c or an s eye to eye along x, a volute standing, its tail below its curl - then scaled
-	# to its size along its longest side and centered on its middle
+	# laid the same way whatever it is told - a c or an s eye to eye along x, a volute standing, its tail below its curl - then
+	# scaled to its size along its longest side and centered on its middle
 	var reach := pts[pts.size() - 1] - pts[0]
 	var lay := (PI * 0.5 if kind == "volute" else 0.0) - reach.angle()
 	for i in pts.size():
@@ -4018,12 +4106,14 @@ static func _bone(p: Dictionary, rng: RandomNumberGenerator) -> Tris:
 				var a := lerpf(-0.95, 0.95, u)
 				path.append(Vector3(sin(a) * R, r * 0.5, R - cos(a) * R * 0.9))
 				radii.append(r * lerpf(1.1, 0.55, u))
-			var bar := _tube({"path": path, "rounds": PackedFloat32Array(), "radius": r, "radii": radii, "smooth": true, "wall": 0.0})
+			var bar := _tube({"path": path, "rounds": PackedFloat32Array(), "radius": r, "radii": radii, "smooth": true,
+				"wall": 0.0})
 			_xf_append(g, bar, Transform3D(Basis().scaled(Vector3(1.0, 0.5, 1.0)), Vector3.ZERO))
 			_knob(g, path[0] as Vector3, Vector3(1.6, 1.0, 1.6) * r, rng)
 		"wishbone":
 			for side in [-1.0, 1.0]:
-				shaft.call(Vector3(-0.45 * L, r, 0.0), Vector3(0.45 * L, r, side * 0.42 * L), Vector3(0.0, 0.0, side * 0.04 * L), 0.4)
+				shaft.call(Vector3(-0.45 * L, r, 0.0), Vector3(0.45 * L, r, side * 0.42 * L), Vector3(0.0, 0.0, side * 0.04 * L),
+					0.4)
 				_knob(g, Vector3(0.46 * L, r * 0.9, side * 0.43 * L), Vector3.ONE * 2.0 * r, rng, 0.2)
 			_knob(g, Vector3(-0.47 * L, r * 0.9, 0.0), Vector3(2.6, 1.4, 2.2) * r, rng, 0.2)
 		_:
@@ -4227,7 +4317,8 @@ static func _field_of(strokes: Array, mirror: bool) -> Dictionary:
 				var fine: Array = [line[0]]
 				for i in line.size() - 1:
 					for st in range(1, SCULPT_STEPS + 1):
-						fine.append(_ccr(line[maxi(i - 1, 0)], line[i], line[i + 1], line[mini(i + 2, line.size() - 1)], float(st) / float(SCULPT_STEPS)))
+						fine.append(_ccr(line[maxi(i - 1, 0)], line[i], line[i + 1], line[mini(i + 2, line.size() - 1)], float(st)
+							/ float(SCULPT_STEPS)))
 				line = fine
 			for i in line.size() - 1:
 				var a: Vector4 = line[i]
@@ -4521,7 +4612,8 @@ static func _carved(f: Dictionary) -> Tris:
 			if not inner:
 				q.reverse()
 			quads.append_array(q)
-			var n := (verts[q[1]] - verts[q[0]]).cross(verts[q[3]] - verts[q[0]]) + (verts[q[2]] - verts[q[1]]).cross(verts[q[3]] - verts[q[1]])
+			var n := (verts[q[1]] - verts[q[0]]).cross(verts[q[3]] - verts[q[0]]) \
+				+ (verts[q[2]] - verts[q[1]]).cross(verts[q[3]] - verts[q[1]])
 			for c in 4:
 				acc[q[c]] += n
 	var normals := PackedVector3Array()
@@ -4543,7 +4635,8 @@ static func _carved(f: Dictionary) -> Tris:
 	# winds them: the quads face out, and Godot's fronts are clockwise
 	var tri := PackedInt32Array()
 	for qi in range(0, quads.size(), 4):
-		var o := 0 if (verts[quads[qi]] - verts[quads[qi + 2]]).length_squared() <= (verts[quads[qi + 1]] - verts[quads[qi + 3]]).length_squared() else 1
+		var o := 0 if (verts[quads[qi]] - verts[quads[qi + 2]]).length_squared() \
+			<= (verts[quads[qi + 1]] - verts[quads[qi + 3]]).length_squared() else 1
 		var a := quads[qi + o]
 		var b := quads[qi + o + 1]
 		var c := quads[qi + (o + 2) % 4]
@@ -4645,8 +4738,8 @@ static func _smin(a: float, b: float, k: float) -> float:
 
 # --- strands --------------------------------------------------------------------------------------
 
-## A strand: its centerline as it lies ([method strand_line]), and what is built along it - a rope's twisted strands, a cord, a wire, a
-## vine and its leaves, beads on a thread, a chain's links.
+## A strand: its centerline as it lies ([method strand_line]), and what is built along it - a rope's twisted strands, a cord, a
+## wire, a vine and its leaves, beads on a thread, a chain's links.
 static func _strand(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var line := strand_line(p, rng)
 	var t := float(p["thickness"]) * 0.01
@@ -4666,9 +4759,10 @@ static func _strand(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 			if kind == "beads":
 				# the thread, then a bead every bead's width along it
 				g.append(_sweep(spine, none, _rings_of(n, t * 0.1, 8), _sharp(8), hollow))
-				# A bead as fine as it is seen: a small one is a few pixels across, so a fine chain's beads are not each a whole 18 by 32 sphere
-				# (the strand would pass its cap half way along)
-				var bead := _ball(Vector3.ONE * t * 100.0, 0.08, false, rng, clampf(t / (float((STRANDS["beads"] as Dictionary)["thickness"]) * 0.01), 0.35, 1.0))
+				# A bead as fine as it is seen: a small one is a few pixels across, so a fine chain's beads are not each a whole
+				# 18 by 32 sphere (the strand would pass its cap half way along)
+				var bead := _ball(Vector3.ONE * t * 100.0, 0.08, false, rng,
+					clampf(t / (float((STRANDS["beads"] as Dictionary)["thickness"]) * 0.01), 0.35, 1.0))
 				var each := t * 1.08
 				var s := each * 0.5
 				while s < along[along.size() - 1] and g.v.size() < 400000:
@@ -4678,8 +4772,8 @@ static func _strand(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 			else:
 				var R := t * 0.36
 				var wire := t * 0.13
-				# A link as fine as it is seen, as a bead is (a fine chain's links are not each a whole 64 by 12 ring) - and past the 360 links a
-				# thick chain stops at, a fine one goes on to the strand's cap
+				# A link as fine as it is seen, as a bead is (a fine chain's links are not each a whole 64 by 12 ring) - and past
+				# the 360 links a thick chain stops at, a fine one goes on to the strand's cap
 				var fine := clampf(t / (float((STRANDS["chain"] as Dictionary)["thickness"]) * 0.01), 0.2, 1.0)
 				var link := _ring(R, wire, 360.0, fine)
 				link.lift(-wire)
@@ -4789,7 +4883,8 @@ static func _strand_flat(p: Dictionary, rng: RandomNumberGenerator) -> PackedVec
 	var ds := maxf(t * 0.5, 0.002)
 	if lay in ["path", "drape"]:
 		var raw: Array = []
-		var origin: Vector2 = ((p.get("ground", {}) as Dictionary).get("origin", Vector2.ZERO)) if lay == "drape" else Vector2.ZERO
+		var origin: Vector2 = ((p.get("ground", {}) as Dictionary).get("origin", Vector2.ZERO)) if lay == "drape" \
+			else Vector2.ZERO
 		for q in p["path"]:
 			raw.append(origin + (q as Vector2) * 0.01)
 		var c := _curve(raw, PackedFloat32Array(), true, 12)
@@ -5026,7 +5121,8 @@ static func _xf_append(dst: Tris, src: Tris, xf: Transform3D) -> void:
 ## outline's size (as a part of the outer one) there: hollow and open, a pipe - otherwise solid,
 ## closed at both ends. Faces' normals come from the surface itself, so a twist or a flare shades
 ## as it is shaped.
-static func _sweep(spine: Array, corner: PackedByteArray, rings: Array, sharp: PackedByteArray, hollow: PackedFloat32Array) -> Tris:
+static func _sweep(spine: Array, corner: PackedByteArray, rings: Array, sharp: PackedByteArray,
+	hollow: PackedFloat32Array) -> Tris:
 	var g := Tris.new()
 	var n := spine.size()
 	if n < 2:
@@ -5172,7 +5268,8 @@ static func _sweep_skin(g: Tris, rows: Array, tans: Array, corner: PackedByteArr
 			var u0 := around[k] / perim
 			var u1 := around[k + 1] / perim
 			g.quad(at.call(i, k), at.call(i, k + 1), at.call(i + 1, k + 1), at.call(i + 1, k),
-				normal.call(i, k, 1, 1), normal.call(i, k + 1, 1, -1), normal.call(i + 1, k + 1, -1, -1), normal.call(i + 1, k, -1, 1),
+				normal.call(i, k, 1, 1), normal.call(i, k + 1, 1, -1), normal.call(i + 1, k + 1, -1, -1),
+					normal.call(i + 1, k, -1, 1),
 				Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1), v0, v0, v1, v1)
 
 
@@ -5193,7 +5290,8 @@ static func sheet_lift(x: float, z: float, w: float, l: float, bend: float, fold
 ## (meters), outline}` - for words written on it ([SheetWriting]).
 static func sheet_top(p: Dictionary, place: Transform3D) -> Dictionary:
 	var sz: Vector2 = (p["size"] as Vector2) * 0.01
-	var out := {"bend": float(p.get("bend", 0.0)), "fold": float(p.get("fold", 0.0)), "thick": float(p.get("thickness", 0.08)) * 0.01,
+	var out := {"bend": float(p.get("bend", 0.0)), "fold": float(p.get("fold", 0.0)), "thick": float(p.get("thickness", 0.08))
+		* 0.01,
 		"outline": String(p.get("outline", "leaf"))}
 	var pts: Array = p.get("points", [])
 	if pts.size() >= 3:
@@ -5202,10 +5300,12 @@ static func sheet_top(p: Dictionary, place: Transform3D) -> Dictionary:
 		for q in pts:
 			lo = lo.min((q as Vector2) * 0.01)
 			hi = hi.max((q as Vector2) * 0.01)
-		out.merge({"place": place, "x0": (lo.x + hi.x) * 0.5, "z0": lo.y, "w": hi.x - lo.x, "l": hi.y - lo.y, "outline": "points"})
+		out.merge({"place": place, "x0": (lo.x + hi.x) * 0.5, "z0": lo.y, "w": hi.x - lo.x, "l": hi.y - lo.y,
+			"outline": "points"})
 	else:
 		# placed by its middle ([method _shape]'s "sheet")
-		out.merge({"place": place * Transform3D(Basis(), Vector3(0.0, 0.0, -sz.y * 0.5)), "x0": 0.0, "z0": 0.0, "w": sz.x, "l": sz.y})
+		out.merge({"place": place * Transform3D(Basis(), Vector3(0.0, 0.0, -sz.y * 0.5)), "x0": 0.0, "z0": 0.0, "w": sz.x,
+			"l": sz.y})
 	return out
 
 
@@ -5344,7 +5444,8 @@ static func _bloom(p: Dictionary, rng: RandomNumberGenerator) -> Tris:
 			var yaw := TAU * (float(i) + 0.5 * float(k)) / float(n) + rng.randf_range(-0.08, 0.08)
 			var petal := {"size": Vector2(length * float(p["width"]), length), "bend": 0.25 - cup * 0.6, "fold": 0.35,
 				"thickness": 0.05, "outline": "petal", "points": []}
-			var xf := Transform3D(Basis(Vector3.UP, -yaw + PI * 0.5) * Basis(Vector3.RIGHT, -tilt), Vector3(0.0, 0.002 * float(k) + R * 0.04, 0.0))
+			var xf := Transform3D(Basis(Vector3.UP, -yaw + PI * 0.5) * Basis(Vector3.RIGHT, -tilt),
+				Vector3(0.0, 0.002 * float(k) + R * 0.04, 0.0))
 			_sheet(g, petal, xf)
 	var heart := _ball(Vector3(R * 0.36, R * 0.24, R * 0.36), 0.3, false, rng)
 	heart.lift(R * 0.01 * 0.06)
@@ -5527,8 +5628,8 @@ static func _extrude_face(g: Tris, r: Array, up: float, h: float) -> void:
 	var nrm := Vector3(0.0, up, 0.0)
 	var y := (r[0] as Vector3).y
 	var hf := y / maxf(h, 1e-6)
-	# Cut at its own size: Godot's ear clipping weighs each corner's turn against a fixed epsilon, which a small outline in meters falls
-	# under - drawn to a unit square, every turn is weighed as it is
+	# Cut at its own size: Godot's ear clipping weighs each corner's turn against a fixed epsilon, which a small outline in meters
+	# falls under - drawn to a unit square, every turn is weighed as it is
 	var unit := PackedVector2Array()
 	var most := maxf(span.x, span.y)
 	for v in flat:
@@ -5562,7 +5663,8 @@ static func _extrude_rim(g: Tris, outer: Array, inner: Array, h: float) -> void:
 	for i in n:
 		var j := (i + 1) % n
 		g.quad(outer[i], outer[j], inner[j], inner[i], Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP,
-			Vector2(float(i) / n, 0.0), Vector2(float(i + 1) / n, 0.0), Vector2(float(i + 1) / n, 1.0), Vector2(float(i) / n, 1.0),
+			Vector2(float(i) / n, 0.0), Vector2(float(i + 1) / n, 0.0), Vector2(float(i + 1) / n, 1.0),
+				Vector2(float(i) / n, 1.0),
 			1.0, 1.0, 1.0, 1.0)
 
 
@@ -5580,7 +5682,8 @@ static func _face(p: Dictionary) -> Tris:
 	for i in ring.size():
 		var a := ring[i]
 		var b := ring[(i + 1) % ring.size()]
-		g.tri(Vector3.ZERO, Vector3(a.x, a.y, 0.0), Vector3(b.x, b.y, 0.0), nrm, nrm, nrm, uv.call(Vector2.ZERO), uv.call(a), uv.call(b),
+		g.tri(Vector3.ZERO, Vector3(a.x, a.y, 0.0), Vector3(b.x, b.y, 0.0), nrm, nrm, nrm, uv.call(Vector2.ZERO), uv.call(a),
+			uv.call(b),
 			Vector2(0.5, 0.0), Vector2(a.y / s.y + 0.5, 0.0), Vector2(b.y / s.y + 0.5, 0.0))
 	g.girth = (s.x + s.y) * 100.0
 	g.height = s.y * 100.0
@@ -5588,8 +5691,8 @@ static func _face(p: Dictionary) -> Tris:
 	return g
 
 
-## A face's outline (meters, x across and y up from its middle, counterclockwise as its front sees it): a rectangle, an ellipse, or a
-## rectangle with its corners rounded `round` centimeters.
+## A face's outline (meters, x across and y up from its middle, counterclockwise as its front sees it): a rectangle, an ellipse,
+## or a rectangle with its corners rounded `round` centimeters.
 static func face_outline(p: Dictionary) -> PackedVector2Array:
 	var h: Vector2 = (p["size"] as Vector2) * 0.005
 	var out := PackedVector2Array()
@@ -5611,8 +5714,8 @@ static func face_outline(p: Dictionary) -> PackedVector2Array:
 	return out
 
 
-## Words on a face: a Label3D lying on face [param part] as it stands at [param xf] (meters, in the node it hangs in), fitted to it
-## ([method fit_words]). Godot's own, built off the tree as any part is.
+## Words on a face: a Label3D lying on face [param part] as it stands at [param xf] (meters, in the node it hangs in), fitted to
+## it ([method fit_words]). Godot's own, built off the tree as any part is.
 static func face_words(part: Dictionary, xf: Transform3D) -> Label3D:
 	var label := Label3D.new()
 	label.name = "words"
@@ -5758,8 +5861,8 @@ class Tris:
 		for k in xforms.size():
 			var t: Transform3D = xforms[k]
 			var nb := t.basis.inverse().transposed()
-			# (each copy pushed out along its own faces by [param nudge] and [param step] more a copy: two copies' faces in one plane never
-			# fight for the depth buffer)
+			# (each copy pushed out along its own faces by [param nudge] and [param step] more a copy: two copies' faces in one
+			# plane never fight for the depth buffer)
 			var d := nudge + step * float(k % NUDGE_COPIES) if nudge > 0.0 else 0.0
 			# a mirrored copy keeps its faces turned out: each triangle wound the other way
 			if t.basis.determinant() < 0.0:
@@ -5778,7 +5881,8 @@ class Tris:
 				out.uv.append_array(uv)
 				out.uv2.append_array(uv2)
 			var c := t * mid
-			var block := PackedFloat32Array([c.x, c.y, c.z, fposmod(float(ids[k] if k < ids.size() else k) * 0.618034 + 0.137, 1.0)])
+			var block := PackedFloat32Array([c.x, c.y, c.z,
+				fposmod(float(ids[k] if k < ids.size() else k) * 0.618034 + 0.137, 1.0)])
 			while block.size() < v.size() * 4:
 				block.append_array(block.duplicate())
 			block.resize(v.size() * 4)

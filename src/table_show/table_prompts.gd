@@ -2,9 +2,9 @@ extends RefCounted
 class_name TablePrompts
 
 ## TablePrompts - what each agent behind a card episode is told. Pure: strings in, strings out, so a test can hold every prompt to
-## the rules (see tests/table_show/cards_check.gd). The words are in rules/table/ (producer, designer, set_dresser, reader, painter,
-## show - read by [Rules]); here is what decides which of them apply and what fills them in: who knows what, when, and how much of
-## what the show has already made.
+## the rules (see tests/table_show/cards_check.gd). The words are in rules/table/ (producer, designer, set_dresser, reader,
+## painter, show - read by [Rules]); here is what decides which of them apply and what fills them in: who knows what, when, and
+## how much of what the show has already made.
 ##
 ## The recipe is here; the show is the brief. Here is how a show of cards at a table is made, the same for every show: who knows
 ## what when, what a spoken line may contain, what the painter must leave off a card. What this show is - its kind of cards, its
@@ -26,11 +26,12 @@ class_name TablePrompts
 ##   set dresser - the reader's table: what stands on it, described to be built; knows no card.
 ##
 ## What the show has already made ([method TableEpisode.archive]) reaches each role in the part it decides, cut short: the
-## producer sees every earlier episode's angle, running bit, drawn contents and writing, deck (what its cards pictured, and how), cloth and room, and
-## names the habits they share before it plans; the designer sees how earlier decks pictured the same card; the set dresser, what
-## earlier tables held; a reader passage, how earlier episodes opened, met a card or closed. An agent told only to vary drifts
-## back to the likeliest choice, because it cannot steer away from choices it has never seen - and the habits are in the form
-## (every deck a human figure on every card, every running bit a status revised at each card), not in the subjects.
+## producer sees every earlier episode's angle, running bit, drawn contents and writing, deck (what its cards pictured, and how),
+## cloth and room, and names the habits they share before it plans; the designer sees how earlier decks pictured the same card;
+## the set dresser, what earlier tables held; a reader passage, how earlier episodes opened, met a card or closed. An agent told
+## only to vary drifts back to the likeliest choice, because it cannot steer away from choices it has never seen - and the habits
+## are in the form (every deck a human figure on every card, every running bit a status revised at each card), not in the
+## subjects.
 
 ## How many cards a producer who chooses the deck puts in the box, at least, and at most; never fewer
 ## than twice the cards drawn, so the seed, not the producer, decides which come out.
@@ -64,9 +65,9 @@ const REMARKS := Vector2(0.15, 0.4)
 ## every card is the tic the next passage meets.
 const LINKS := Vector2(0.35, 0.65)
 ## How full a reader keeps the table, besides its lit things, drawn per episode ([method table_size]): each row a habit (`things`,
-## fewest and most) and its share of episodes. A real reader's table is crowded - things packed close, small ones in the gaps, some
-## resting on others - so every habit is a full table and the fullest are packed. A place crowded by nature may go past its habit,
-## up to [constant CardTable.MAX_THINGS].
+## fewest and most) and its share of episodes. A real reader's table is crowded - things packed close, small ones in the gaps,
+## some resting on others - so every habit is a full table and the fullest are packed. A place crowded by nature may go past its
+## habit, up to [constant CardTable.MAX_THINGS].
 const FILLS := [
 	{"things": Vector2i(8, 14), "share": 0.2},
 	{"things": Vector2i(14, 22), "share": 0.35},
@@ -136,14 +137,17 @@ static func printed_card_rule() -> String:
 
 static func _printed_vars() -> Dictionary:
 	var printed: Array = []
-	for reg in [["`frame.style`, the rules round the picture", CardTable.FRAMES], ["`frame.window`, the picture's shape", CardTable.WINDOWS],
-			["`frame.ornament`, printed round the card's edge", CardTable.ORNAMENTS], ["`page`, how the booklet's page is set", CardTable.PAGES]]:
+	for reg in [["`frame.style`, the rules round the picture", CardTable.FRAMES],
+		["`frame.window`, the picture's shape", CardTable.WINDOWS],
+			["`frame.ornament`, printed round the card's edge", CardTable.ORNAMENTS],
+				["`page`, how the booklet's page is set", CardTable.PAGES]]:
 		var opts := PackedStringArray()
 		for k in reg[1]:
 			opts.append("\"%s\" (%s)" % [k, String((reg[1] as Dictionary)[k])])
 		printed.append({"what": reg[0], "options": "; ".join(opts)})
 	# A written CARD's own choices ([constant CardTable.FRAMES] `written`), each with its words
-	for reg in [["`frame.hand`, a written card's hand", CardTable.HANDS], ["`frame.ruling`, a written card's stock", CardTable.RULINGS]]:
+	for reg in [["`frame.hand`, a written card's hand", CardTable.HANDS],
+		["`frame.ruling`, a written card's stock", CardTable.RULINGS]]:
 		var opts := PackedStringArray()
 		for k in reg[1]:
 			var v: Variant = (reg[1] as Dictionary)[k]
@@ -156,7 +160,8 @@ static func _printed_vars() -> Dictionary:
 	for k in CardTable.CARD_SIZES:
 		sizes.append("\"%s\" (%s)" % [k, String((CardTable.CARD_SIZES[k] as Dictionary)["about"])])
 	return {"printed": printed, "corner_options": "; ".join(corners), "card_sizes": ", ".join(CardTable.CARD_SIZES.keys()),
-		"card_size_options": "; ".join(sizes), "hands": ", ".join(CardTable.HANDS.keys()), "rulings": ", ".join(CardTable.RULINGS.keys())}
+		"card_size_options": "; ".join(sizes), "hands": ", ".join(CardTable.HANDS.keys()),
+			"rulings": ", ".join(CardTable.RULINGS.keys())}
 
 
 ## About how many letters a line of a written card holds, as its designer is told it ([method CardFaces.written_layout]
@@ -171,10 +176,10 @@ static func deck_noun(look: Dictionary) -> String:
 	return kind if not kind.is_empty() else "deck"
 
 
-## The brief as the agents are handed it, from the body of the show's document: the deck's list taken out ([method CardDeck.strip]),
-## every `${MACRO:default}` read as its default ([TextNorm]), and every comment that is not a voice's mark taken out - a note to
-## self is the author's, and a speaker cue, a hesitation and a delivery stay ([method TableProducer.voice_marks_only]). What the
-## editor's palette promises of a brief ([ScriptMarks], "cards") is kept here.
+## The brief as the agents are handed it, from the body of the show's document: the deck's list taken out ([method
+## CardDeck.strip]), every `${MACRO:default}` read as its default ([TextNorm]), and every comment that is not a voice's mark taken
+## out - a note to self is the author's, and a speaker cue, a hesitation and a delivery stay ([method
+## TableProducer.voice_marks_only]). What the editor's palette promises of a brief ([ScriptMarks], "cards") is kept here.
 static func brief(body: String) -> String:
 	return TableProducer.voice_marks_only(TextNorm._expand_macros(CardDeck.strip(FixedTable.strip(body))))
 
@@ -183,8 +188,8 @@ static func brief(body: String) -> String:
 const HAND := "^(#{1,6})\\s+(?i:the hand)\\s*$"
 
 
-## The hand brief [param body] fixes for its pictures (the text under [constant HAND]), "" where it fixes none: a game's figures and
-## pages are painted in it, in place of the hand each episode's plan chooses.
+## The hand brief [param body] fixes for its pictures (the text under [constant HAND]), "" where it fixes none: a game's figures
+## and pages are painted in it, in place of the hand each episode's plan chooses.
 static func hand_of(body: String) -> String:
 	var sec := Manuscript.section(body, HAND)
 	if sec.is_empty():
@@ -267,10 +272,14 @@ static func producer(title: String, brief: String, seed: int,
 		past.append(_past(_d(history[i])) if i < PAST_FULL else _past_line(_d(history[i])))
 	var vars := {"seed": seed, "chooses": chooses, "spread_most": spread_most, "run": SolverTools.can_run(),
 		"minutes_lo": _s(MINUTES.x), "minutes_hi": _s(MINUTES.y),
-		"beats_most": TableProducer.BEATS_MOST, "habits": not past.is_empty(), "past": "\n".join(past), "uploads_as": uploads_as.strip_edges(),
-		"place": String(d["place"]), "year": int(d["year"]), "hue": int(d["hue"]), "hour": int(d["hour"]), "direction": int(d["direction"]),
-		"frame_styles": ", ".join(frames.keys()), "windows": ", ".join(CardTable.WINDOWS.keys()), "corners": ", ".join(CardTable.CORNERS.keys()),
-		"ornaments": ", ".join(CardTable.ORNAMENTS.keys()), "pages": ", ".join(CardTable.PAGES.keys()), "faces": ", ".join(faces.keys())}
+		"beats_most": TableProducer.BEATS_MOST, "habits": not past.is_empty(), "past": "\n".join(past),
+			"uploads_as": uploads_as.strip_edges(),
+		"place": String(d["place"]), "year": int(d["year"]), "hue": int(d["hue"]), "hour": int(d["hour"]),
+			"direction": int(d["direction"]),
+		"frame_styles": ", ".join(frames.keys()), "windows": ", ".join(CardTable.WINDOWS.keys()),
+			"corners": ", ".join(CardTable.CORNERS.keys()),
+		"ornaments": ", ".join(CardTable.ORNAMENTS.keys()), "pages": ", ".join(CardTable.PAGES.keys()),
+			"faces": ", ".join(faces.keys())}
 	for part in [_deck_vars(deck), _box_vars(), _staging_vars(), _printed_vars()]:
 		vars.merge(part, true)
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/producer.prompt", vars), "dice": d}
@@ -286,10 +295,12 @@ static func designer(title: String, brief: String, look: Dictionary, card: Dicti
 	var written := CardTable.written(look)
 	var on_front := text == "front" and not written
 	var ledger := String(look.get("page", "")) == "ledger"
-	var vars := {"deck_noun": deck_noun(look), "deck_name": String(look.get("deck_name", "")), "deck_style": String(look.get("deck_style", "")),
+	var vars := {"deck_noun": deck_noun(look), "deck_name": String(look.get("deck_name", "")),
+		"deck_style": String(look.get("deck_style", "")),
 		"palette": ", ".join(PackedStringArray(look.get("palette", []))), "name": String(card.get("name", "")), "group": group,
 		"meaning": String(card.get("meaning", "")).strip_edges(), "on_back": on_back, "on_front": on_front,
-		"in_booklet": not on_back and not on_front and not written, "ledger": ledger, "ledger_booklet": ledger and not on_back and not on_front and not written,
+		"in_booklet": not on_back and not on_front and not written, "ledger": ledger, "ledger_booklet": ledger and not on_back
+			and not on_front and not written,
 		"plain_booklet": not ledger and not on_back and not on_front and not written, "reversals": reversals and not written,
 		"written": written, "lines_most": TableProducer.WRITING_MOST, "line_letters": WRITTEN_LETTERS,
 		"before": "\n".join(_pictured_before(history, String(card.get("name", ""))))}
@@ -308,10 +319,10 @@ static func designer(title: String, brief: String, look: Dictionary, card: Dicti
 ## earlier episodes' tables held; [param cloth] says the cloth's picture goes with the prompt. [param looks] > 0: the set dresser
 ## works with tools and sees what it builds ([SetDresserTools], that many pictures) - it hands the table in with a tool instead of
 ## replying with it. [param airs]: earlier episodes' effects, to vary from. [param byline]: the show's, under its name at the
-## opening ([method title_rule]). [param tables]: earlier episodes' tables themselves ([method Tables.summary]), to build otherwise.
-## [param lights]: earlier episodes' light ([method Lights.summary]); [param room] says the room's painting goes with the prompt.
-## [param jumps]: a card leaps out of this episode's shuffle ([method TableProducer.jumps]) - without one, a burst has no `jumper`
-## moment to mark, and is not offered it.
+## opening ([method title_rule]). [param tables]: earlier episodes' tables themselves ([method Tables.summary]), to build
+## otherwise. [param lights]: earlier episodes' light ([method Lights.summary]); [param room] says the room's painting goes with
+## the prompt. [param jumps]: a card leaps out of this episode's shuffle ([method TableProducer.jumps]) - without one, a burst has
+## no `jumper` moment to mark, and is not offered it.
 static func set_dresser(title: String, brief: String, plan: Dictionary, seed: int, headroom: Dictionary,
 		seen: Array, cloth: bool, looks := 0, airs: Array = [], byline := "", tables: Array = [], lights: Array = [],
 		room := false, jumps := true) -> Dictionary:
@@ -346,15 +357,19 @@ static func set_dresser(title: String, brief: String, plan: Dictionary, seed: in
 		"card_h": snappedf(CardTable.card_size(CardTable.sanitize_look(look)).y * 100.0, 0.1),
 		"candles": candles, "one_candle": candles == 1, "lo": size.x, "hi": size.y, "zones": zones,
 		"most": CardTable.MAX_THINGS - candles, "stack": CardTable.STACK_MOST,
-		"max_parts": Props.MAX_PARTS, "check": Rules.say("table/set_dresser.check"), "ornaments": OrnamentLibrary.listing(), "textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE),
+		"max_parts": Props.MAX_PARTS, "check": Rules.say("table/set_dresser.check"), "ornaments": OrnamentLibrary.listing(),
+			"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE),
 		"tables": Tables.describe(), "props": Props.describe(), "air": Effects.describe(air_regions(), moments),
 		"lights": Lights.describe(), "sounds": Soundscape.describe(), "rides": Rides.describe(),
 		"title": title.strip_edges(), "byline": byline.strip_edges(),
 		"seen": ", ".join(PackedStringArray(seen)), "airs": ", ".join(PackedStringArray(airs)),
-		"assembly": plan.get("assembly") == true, "assembly_stock": Assembly.describe_stock(), "model_words": String(plan.get("model_words", "")),
-		"painted": String(plan.get("painted", "")), "fixed": String(plan.get("fixed_things", "")), "to_place": String(plan.get("fixed_to_place", "")),
+		"assembly": plan.get("assembly") == true, "assembly_stock": Assembly.describe_stock(),
+			"model_words": String(plan.get("model_words", "")),
+		"painted": String(plan.get("painted", "")), "fixed": String(plan.get("fixed_things", "")),
+			"to_place": String(plan.get("fixed_to_place", "")),
 		"game": CardTable.game_of(plan), "game_top_x": roundi(GameBoard.TOP_LEAST.x), "game_top_z": roundi(GameBoard.TOP_LEAST.y),
-		"game_keep_x": roundi(GameBoard.MAP_MOST.x * 100.0), "game_keep_z": roundi(GameBoard.MAP_MOST.y * 100.0), "game_mid_z": roundi((GameBoard.MIDDLE.y - Tables.ORIGIN.y) * 100.0),
+		"game_keep_x": roundi(GameBoard.MAP_MOST.x * 100.0), "game_keep_z": roundi(GameBoard.MAP_MOST.y * 100.0),
+			"game_mid_z": roundi((GameBoard.MIDDLE.y - Tables.ORIGIN.y) * 100.0),
 	}
 	vars.merge(_box_size(String(CardTable.staging_of(plan)["box_style"]) == "shoebox",
 		String(CardTable.staging_of(plan)["contents"]), plan.get("look", {}) if plan.get("look") is Dictionary else {}))
@@ -383,10 +398,13 @@ static func work_lines(plan: Dictionary) -> Array:
 	var keys: Array = works.keys().filter(func(k: Variant) -> bool: return String(k).is_valid_int())
 	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return int(a) < int(b))
 	var bare := CardTable.cardless(plan)
-	var pos: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array if plan.get("spread") is Dictionary else []
+	var pos: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array if plan.get("spread") is Dictionary \
+		else []
 	for k in keys:
-		var name := String((pos[int(k) - 1] as Dictionary).get("name", "")) if bare and int(k) - 1 < pos.size() and pos[int(k) - 1] is Dictionary else ""
-		out.append({"beat": String(k), "what": String(works[k]), "when": ("during beat %s%s" % [String(k), (", \"%s\"" % name) if not name.is_empty() else ""])
+		var name := String((pos[int(k) - 1] as Dictionary).get("name", "")) if bare and int(k) - 1 < pos.size() \
+			and pos[int(k) - 1] is Dictionary else ""
+		out.append({"beat": String(k), "what": String(works[k]),
+			"when": ("during beat %s%s" % [String(k), (", \"%s\"" % name) if not name.is_empty() else ""])
 			if bare else "after card %s is shown" % String(k)})
 	if works.has("close"):
 		out.append({"beat": "close", "when": "during the close", "what": String(works["close"])})
@@ -403,8 +421,8 @@ const RUNS_SHOWN := 40000
 const GAME_MINUTES := 40
 const GAME_END_WORDS := Vector2i(350, 700)
 ## A game whose plan gives its `minutes` (the brief's length): the share of that time that is talk - the rest is dice in the air,
-## figures walking and a beat of nobody saying anything - and how it is shared: the opening's and the close's, the stretches the rest.
-## The fewest words any stretch runs to.
+## figures walking and a beat of nobody saying anything - and how it is shared: the opening's and the close's, the stretches the
+## rest. The fewest words any stretch runs to.
 const GAME_TALK := 0.85
 const GAME_INTRO_SHARE := 0.1
 const GAME_CLOSE_SHARE := 0.1
@@ -440,7 +458,8 @@ static func minutes_of(plan: Dictionary) -> Vector2:
 static func passage_words(plan: Dictionary, said_word := SAID_WORD) -> Dictionary:
 	if not plan.has("minutes") or plan.get("game") == true:
 		return {}
-	var fixed := {"intro": Vector2i(WORDS["intro"][0], WORDS["intro"][1]), "close": Vector2i(WORDS["close"][0], WORDS["close"][1])}
+	var fixed := {"intro": Vector2i(WORDS["intro"][0], WORDS["intro"][1]),
+		"close": Vector2i(WORDS["close"][0], WORDS["close"][1])}
 	var stories := PackedStringArray()
 	var quiet_stories := PackedStringArray()
 	var bare := CardTable.cardless(plan)
@@ -494,7 +513,8 @@ static func passage_words(plan: Dictionary, said_word := SAID_WORD) -> Dictionar
 ## The puppeteer, blocking the episode's work on its set table ([PuppeteerTools]): the plan's work, the cards
 ## [param drawn] as they came (the work is made of them), the table's working parts in words ([param parts],
 ## [method TableWork.parts_report]), the laws, and - with [param looks] - its tools.
-static func puppeteer(title: String, brief: String, plan: Dictionary, seed: int, drawn: Array, parts: String, looks := 0) -> Dictionary:
+static func puppeteer(title: String, brief: String, plan: Dictionary, seed: int, drawn: Array, parts: String,
+	looks := 0) -> Dictionary:
 	# (a show that draws no cards has no `cards`: its work is made of what stands on the table)
 	var cards: Array = []
 	for i in drawn.size():
@@ -505,17 +525,19 @@ static func puppeteer(title: String, brief: String, plan: Dictionary, seed: int,
 			"writing": " / ".join(DataPath.strings(w.get("lines", [])))})
 	var vars := {"seed": seed, "episode_title": String(plan.get("episode_title", "")), "premise": String(plan.get("premise", "")),
 		"sheets": parts.contains("sheet"),
-		"work": work_lines(plan), "cards": cards, "parts": parts if not parts.strip_edges().is_empty() else "(nothing on the table works yet)",
+		"work": work_lines(plan), "cards": cards, "parts": parts if not parts.strip_edges().is_empty()
+			else "(nothing on the table works yet)",
 		"laws": Motions.describe_laws(), "bursts": ", ".join(PackedStringArray(Effects.BURSTS.keys())),
 		"tools": looks > 0, "looks": looks, "cardless": CardTable.cardless(plan), "beats": CardTable.beats(plan),
-		"assembly": plan.get("assembly") == true, "assembly_steps": Assembly.describe(plan.has("model_words")), "model_words": String(plan.get("model_words", "")), "designed": plan.has("model_words"),
+		"assembly": plan.get("assembly") == true, "assembly_steps": Assembly.describe(plan.has("model_words")),
+			"model_words": String(plan.get("model_words", "")), "designed": plan.has("model_words"),
 		"painted_design": String(plan.get("painted_design", ""))}
 	vars.merge(worked_vars(plan.get("worked", {}) if plan.get("worked") is Dictionary else {}))
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/puppeteer.prompt", vars)}
 
 
-## The solver, working the problem the plan fixed ([SolverTools]): the problem, how it is checked, and its tools - [param run], code can
-## run here.
+## The solver, working the problem the plan fixed ([SolverTools]): the problem, how it is checked, and its tools - [param run],
+## code can run here.
 static func solver(title: String, brief: String, plan: Dictionary, problem: Dictionary, run := false) -> Dictionary:
 	return {"system": Rules.say("table/solver.system", {}) + "\n\n" + show_context(title, brief),
 		"prompt": Rules.say("table/solver.prompt", {
@@ -527,8 +549,8 @@ static func solver(title: String, brief: String, plan: Dictionary, problem: Dict
 
 
 ## What the work came to, as the roles after the solver are told it (table/solver.worked): [param worked] is the plan's `worked`
-## ([method TableProducer._plan]) - `{problem, solve, notebook, proof, runs, data}` - or `{}` where the plan fixed no problem or it
-## is not worked yet, when `worked` is false and nothing else is said.
+## ([method TableProducer._plan]) - `{problem, solve, notebook, proof, runs, data}` - or `{}` where the plan fixed no problem or
+## it is not worked yet, when `worked` is false and nothing else is said.
 static func worked_vars(worked: Dictionary) -> Dictionary:
 	var problem: Dictionary = worked.get("problem", {}) if worked.get("problem") is Dictionary else {}
 	if problem.is_empty() or not (worked.get("solve") is Dictionary):
@@ -545,12 +567,13 @@ static func worked_vars(worked: Dictionary) -> Dictionary:
 		"lean": lean if not lean.is_empty() else "(no Lean file)",
 		"proof": is_proof, "verified": is_proof and bool(solve.get("verified", false)),
 		"computed": not is_proof and bool(solve.get("computed", false)), "result": str(solve.get("result", "")),
-		"runs_made": not runs.is_empty(), "runs": runs_text(runs, solve.get("evidence", []) if solve.get("evidence") is Array else []),
+		"runs_made": not runs.is_empty(),
+			"runs": runs_text(runs, solve.get("evidence", []) if solve.get("evidence") is Array else []),
 		"data_kept": not data.is_empty(), "data": data_text(data)}
 
 
-## The runs as a later role reads them: the ones the result names ([param evidence]) first, then the others that ran to their end, each
-## with its code and what it printed, while [constant RUNS_SHOWN] lasts; every other run a line. "" for none.
+## The runs as a later role reads them: the ones the result names ([param evidence]) first, then the others that ran to their end,
+## each with its code and what it printed, while [constant RUNS_SHOWN] lasts; every other run a line. "" for none.
 static func runs_text(runs: Array, evidence: Array) -> String:
 	var named: Array = []
 	for v in evidence:
@@ -601,8 +624,8 @@ static func data_text(data: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## What an act writes on a page, as the reader is told it so the words are said as they are written: each `write`'s words or formula,
-## and "a drawing" for a drawing - "" for an act that writes nothing.
+## What an act writes on a page, as the reader is told it so the words are said as they are written: each `write`'s words or
+## formula, and "a drawing" for a drawing - "" for an act that writes nothing.
 static func writes_of(act: Dictionary) -> String:
 	var out := PackedStringArray()
 	for t in (act.get("tracks", []) if act.get("tracks") is Array else []):
@@ -620,10 +643,13 @@ static func writes_of(act: Dictionary) -> String:
 	return "; ".join(out)
 
 
-## The modeler, designing what this episode builds ([AssemblyModel], [ModelTools]): what the plan says it is, what earlier episodes built, how it is written, and - with [param looks] - its tools.
+## The modeler, designing what this episode builds ([AssemblyModel], [ModelTools]): what the plan says it is, what earlier
+## episodes built, how it is written, and - with [param looks] - its tools.
 static func modeler(title: String, brief: String, plan: Dictionary, seed: int, earlier: Array, looks := 0) -> Dictionary:
-	var vars := {"seed": seed, "episode_title": String(plan.get("episode_title", "")), "premise": String(plan.get("premise", "")), "build": String(plan.get("build", "")),
-		"language": AssemblyModel.describe(), "earlier": ", ".join(PackedStringArray(earlier)), "has_earlier": not earlier.is_empty(), "tools": looks > 0, "looks": looks,
+	var vars := {"seed": seed, "episode_title": String(plan.get("episode_title", "")), "premise": String(plan.get("premise", "")),
+		"build": String(plan.get("build", "")),
+		"language": AssemblyModel.describe(), "earlier": ", ".join(PackedStringArray(earlier)),
+			"has_earlier": not earlier.is_empty(), "tools": looks > 0, "looks": looks,
 		"lo": AssemblyModel.PARTS_AIM.x, "hi": AssemblyModel.PARTS_AIM.y}
 	# ...how tall this episode's lens sees, at a plate in the middle of the picture: what is cut off by the frame is no model
 	var lay := CardTable.layout_of(seed)
@@ -633,12 +659,13 @@ static func modeler(title: String, brief: String, plan: Dictionary, seed: int, e
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/modeler.prompt", vars)}
 
 
-## The decorator designs what is painted at the table ([DecoratorTools], [Skins]; next/painted_surface.md): told the plan's words for it,
-## each surface the table has to paint, the language a design is written in, and what earlier episodes painted.
+## The decorator designs what is painted at the table ([DecoratorTools], [Skins]; next/painted_surface.md): told the plan's words
+## for it, each surface the table has to paint, the language a design is written in, and what earlier episodes painted.
 static func decorator(title: String, brief: String, plan: Dictionary, seed: int, surfaces: Array, earlier: Array, looks := 0,
 		palette: Array = []) -> Dictionary:
 	var vars := {"seed": seed, "episode_title": String(plan.get("episode_title", "")), "premise": String(plan.get("premise", "")),
-		"painted": String(plan.get("painted", "")), "language": Skins.describe(), "earlier": "; ".join(PackedStringArray(earlier)),
+		"painted": String(plan.get("painted", "")), "language": Skins.describe(),
+			"earlier": "; ".join(PackedStringArray(earlier)),
 		"has_earlier": not earlier.is_empty(), "tools": looks > 0, "looks": looks,
 		"surfaces": surfaces.map(func(s: Dictionary) -> Dictionary: return {"told": Skins.told(s)}),
 		# ...the face painted first, to copy: its colors, most of it first
@@ -647,8 +674,8 @@ static func decorator(title: String, brief: String, plan: Dictionary, seed: int,
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/decorator.prompt", vars)}
 
 
-## The painter at the table ([PainterTools]): the picture painted first painted again with the table's tools, an operation at a time, told the
-## episode's [param beats] (`[{key, name, work}]`), the [param seconds] its painting has and its [param looks].
+## The painter at the table ([PainterTools]): the picture painted first painted again with the table's tools, an operation at a
+## time, told the episode's [param beats] (`[{key, name, work}]`), the [param seconds] its painting has and its [param looks].
 static func painting(title: String, brief: String, plan: Dictionary, beats: Array, seconds: float, looks: int) -> Dictionary:
 	var vars := {"episode_title": String(plan.get("episode_title", "")), "premise": String(plan.get("premise", "")),
 		"painted": String(plan.get("painted", "")), "seconds": roundi(seconds), "looks": looks, "tools": looks > 0,
@@ -664,7 +691,8 @@ static func told_deliveries(plan: Dictionary) -> String:
 	return told if not told.is_empty() else DeliveryBank.listed()
 
 
-## The game master's preparation (next/tabletop.md): tonight's world and every player's sheet, made alone, secret from everyone else at the table.
+## The game master's preparation (next/tabletop.md): tonight's world and every player's sheet, made alone, secret from everyone
+## else at the table.
 static func game_prep(title: String, brief: String, plan: Dictionary, people: PackedStringArray, past: Array) -> Dictionary:
 	var vars := _game_vars(title, plan, people)
 	var earlier := PackedStringArray()
@@ -674,14 +702,17 @@ static func game_prep(title: String, brief: String, plan: Dictionary, people: Pa
 		if not line.is_empty():
 			earlier.append(line)
 	vars.merge({"premise": String(plan.get("premise", "")), "has_past": not earlier.is_empty(), "past": "; ".join(earlier),
-		"submit_format": Rules.say("table/game_master.prep_format", {"materials": " | ".join(PackedStringArray(Dice.MATERIALS.keys())), "gm": String(vars["gm"])})})
+		"submit_format": Rules.say("table/game_master.prep_format",
+			{"materials": " | ".join(PackedStringArray(Dice.MATERIALS.keys())), "gm": String(vars["gm"])})})
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/game_master.prep", vars)}
 
 
-## One stretch of the game, as its master is told it: everything said so far, its own preparation and the table as it stands. [param step] is "intro", "close" or a number.
-## [param diorama]: the model's board it is played on ([GameDiorama]), or {} for maps laid as it goes. [param tall]: its pages are painted
-## for a portrait show ([method TableEpisode.tall]), so each is told as one subject seen close.
-static func game_master(title: String, brief: String, plan: Dictionary, people: PackedStringArray, step: String, n: int, prep: Dictionary, ledger: GameLedger, before: String, aim: Vector2i, diorama := {}, tall := false) -> Dictionary:
+## One stretch of the game, as its master is told it: everything said so far, its own preparation and the table as it stands.
+## [param step] is "intro", "close" or a number. [param diorama]: the model's board it is played on ([GameDiorama]), or {} for
+## maps laid as it goes. [param tall]: its pages are painted for a portrait show ([method TableEpisode.tall]), so each is told as
+## one subject seen close.
+static func game_master(title: String, brief: String, plan: Dictionary, people: PackedStringArray, step: String, n: int,
+	prep: Dictionary, ledger: GameLedger, before: String, aim: Vector2i, diorama := {}, tall := false) -> Dictionary:
 	var vars := _game_vars(title, plan, people)
 	vars["tall"] = tall
 	vars.merge({"model": not diorama.is_empty(), "board_told": GameDiorama.told(diorama) if not diorama.is_empty() else ""})
@@ -715,21 +746,26 @@ static func diorama(title: String, brief: String, plan: Dictionary, prep: Dictio
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/diorama.land", vars)}
 
 
-## The model maker, modeling the night's figures ([DioramaTools] `figures`): each as it was described when it was set down, and those
-## modeled on earlier nights.
+## The model maker, modeling the night's figures ([DioramaTools] `figures`): each as it was described when it was set down, and
+## those modeled on earlier nights.
 static func miniatures(title: String, brief: String, plan: Dictionary, figures: Array, kept: Array) -> Dictionary:
 	var lines := PackedStringArray()
 	for f in figures:
 		var d: Dictionary = f
-		lines.append("- %s: %s%s" % [String(d["name"]), String(d.get("looks", "")), (" (played by %s)" % String(d["owner"])) if not String(d.get("owner", "")).is_empty() else ""])
+		lines.append("- %s: %s%s"
+			% [String(d["name"]), String(d.get("looks", "")), (" (played by %s)" % String(d["owner"]))
+			if not String(d.get("owner", "")).is_empty() else ""])
 	var vars := _game_vars(title, plan, PackedStringArray())
-	vars.merge({"figures": "\n".join(lines), "has_kept": not kept.is_empty(), "kept": ", ".join(PackedStringArray(kept)), "shapes": Props.describe(),
+	vars.merge({"figures": "\n".join(lines), "has_kept": not kept.is_empty(), "kept": ", ".join(PackedStringArray(kept)),
+		"shapes": Props.describe(),
 		"tall": str(DioramaTools.FIGURE_TALL), "most": str(DioramaTools.FIGURE_MOST)})
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/diorama.figures", vars)}
 
 
-## A player, asked ([GameTools]): only who they are playing (the preparation's line for them, and their sheet), their want, what was said aloud and what they were just asked.
-static func game_player(title: String, brief: String, plan: Dictionary, who: String, people: PackedStringArray, sheet: Dictionary, want: String, heard_so_far: String, asked: Array, question: String, character := "") -> Dictionary:
+## A player, asked ([GameTools]): only who they are playing (the preparation's line for them, and their sheet), their want, what
+## was said aloud and what they were just asked.
+static func game_player(title: String, brief: String, plan: Dictionary, who: String, people: PackedStringArray, sheet: Dictionary,
+	want: String, heard_so_far: String, asked: Array, question: String, character := "") -> Dictionary:
 	var others := PackedStringArray()
 	for p in people.slice(1):
 		if p != who:
@@ -737,17 +773,19 @@ static func game_player(title: String, brief: String, plan: Dictionary, who: Str
 	var fields := PackedStringArray()
 	for k in sheet:
 		fields.append("%s: %s" % [k, GameLedger._plain(sheet[k])])
-	var vars := {"name": who, "gm": people[0] if not people.is_empty() else "", "others": ", ".join(others), "sheet": "\n".join(fields),
+	var vars := {"name": who, "gm": people[0] if not people.is_empty() else "", "others": ", ".join(others),
+		"sheet": "\n".join(fields),
 		"has_character": not character.strip_edges().is_empty(), "character": character.strip_edges(),
 		"has_want": not want.is_empty(), "want": want, "heard_any": not heard_so_far.is_empty(), "heard": heard_so_far,
 		"asked_any": not asked.is_empty(), "asked": asked, "question": question, "table_note": String(plan.get("table_note", ""))}
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/game_player.prompt", vars)}
 
 
-## How many words a stretch of the session runs to: an opening and a close are shorter than the night's middle, and a night is as long as its parts make it.
-## Where the [param plan] gives `minutes` (the producer's, from the brief: a short show is short), the night's talk is shared out of it - the opening
-## [constant GAME_INTRO_SHARE] of it, the close [constant GAME_CLOSE_SHARE], each of at most [param scenes] stretches an even share of the rest - and
-## never past what a plan with none is given. A plan with none: [constant GAME_MINUTES] at most, the opening and close [constant GAME_END_WORDS].
+## How many words a stretch of the session runs to: an opening and a close are shorter than the night's middle, and a night is as
+## long as its parts make it. Where the [param plan] gives `minutes` (the producer's, from the brief: a short show is short), the
+## night's talk is shared out of it - the opening [constant GAME_INTRO_SHARE] of it, the close [constant GAME_CLOSE_SHARE], each
+## of at most [param scenes] stretches an even share of the rest - and never past what a plan with none is given. A plan with
+## none: [constant GAME_MINUTES] at most, the opening and close [constant GAME_END_WORDS].
 static func game_words(step: String, scenes: int, plan := {}) -> Vector2i:
 	var end := step == "intro" or step == "close"
 	var share := roundi(float(GAME_MINUTES) * 60.0 / SAID_WORD / float(maxi(scenes, 1)))
@@ -757,7 +795,8 @@ static func game_words(step: String, scenes: int, plan := {}) -> Vector2i:
 		return most
 	var span := minutes_of(plan)
 	var words := span * 60.0 / SAID_WORD * GAME_TALK
-	var part := GAME_INTRO_SHARE if step == "intro" else (GAME_CLOSE_SHARE if step == "close" else (1.0 - GAME_INTRO_SHARE - GAME_CLOSE_SHARE) / float(maxi(scenes, 1)))
+	var part := GAME_INTRO_SHARE if step == "intro" \
+		else (GAME_CLOSE_SHARE if step == "close" else (1.0 - GAME_INTRO_SHARE - GAME_CLOSE_SHARE) / float(maxi(scenes, 1)))
 	var hi := clampi(roundi(words.y * part), GAME_WORDS_LEAST, most.y)
 	var lo := clampi(roundi(words.x * part), mini(GAME_WORDS_LEAST, hi), hi)
 	return Vector2i(lo, hi)
@@ -772,16 +811,18 @@ static func picture_words(plan: Dictionary) -> int:
 	return maxi(roundi(clampf(float(raw), PICTURE_SECONDS.x, PICTURE_SECONDS.y) / SAID_WORD), 4)
 
 
-## What a game's session asked to have painted: a map seen from straight above, a figure on the card it stands on, or a picture handed across a table.
-## [param refs]: whether references go with it (a page's earlier pages and figures).
-## A page's [param attached] are its references in the order they go, each told what it is for ([method TableProducer._page_refs]);
-## [param story], what is said round it ([method TableProducer.page_story]), context the painter is told is not to be painted.
-## [param tall]: a page painted for a portrait show, 2:3 and composed for a phone held upright ([method TableEpisode.tall]).
-static func game_image(look: Dictionary, kind: String, thing: Dictionary, target: String, refs := false, attached: Array = [], story := {}, tall := false) -> String:
+## What a game's session asked to have painted: a map seen from straight above, a figure on the card it stands on, or a picture
+## handed across a table. [param refs]: whether references go with it (a page's earlier pages and figures). A page's [param
+## attached] are its references in the order they go, each told what it is for ([method TableProducer._page_refs]); [param story],
+## what is said round it ([method TableProducer.page_story]), context the painter is told is not to be painted. [param tall]: a
+## page painted for a portrait show, 2:3 and composed for a phone held upright ([method TableEpisode.tall]).
+static func game_image(look: Dictionary, kind: String, thing: Dictionary, target: String, refs := false, attached: Array = [],
+	story := {}, tall := false) -> String:
 	var vars := _look_vars(look, target)
 	vars["tall"] = tall
 	var shows: Array = thing.get("shows", []) if thing.get("shows") is Array else []
-	vars.merge({"name": String(thing.get("name", "")), "looks": String(thing.get("looks", "")), "art": String(look.get("art", "")), "own_hand": bool(look.get("own_hand", false)),
+	vars.merge({"name": String(thing.get("name", "")), "looks": String(thing.get("looks", "")),
+		"art": String(look.get("art", "")), "own_hand": bool(look.get("own_hand", false)),
 		"has_shows": not shows.is_empty(), "shows": ", ".join(PackedStringArray(shows)), "refs": refs,
 		"attached": attached, "has_attached": not attached.is_empty(), "attached_n": attached.size(),
 		"story_before": String(story.get("before", "")), "story_over": String(story.get("over", "")),
@@ -790,22 +831,25 @@ static func game_image(look: Dictionary, kind: String, thing: Dictionary, target
 
 
 ## What the painter is told for a sticker book's picture (next/tabletop.md, rules/table/painter.yaml `game_set`, `game_model`,
-## `game_pose`, `game_thing`, `game_angle`): [param kind] one of those words, [param entry] its entry in the session (a set or thing
-## `{name, looks}`, a character `{name, looks, height}`), [param who] the character a pose is of or the set an angle is of, [param pose]
-## a pose's key or an angle's ([StickerPoses]), [param model] whether the character's model drawing (or the set's first painting) goes
-## with it.
-static func sticker_image(look: Dictionary, kind: String, entry: Dictionary, target: String, who := {}, pose := "", model := false) -> String:
+## `game_pose`, `game_thing`, `game_angle`): [param kind] one of those words, [param entry] its entry in the session (a set or
+## thing `{name, looks}`, a character `{name, looks, height}`), [param who] the character a pose is of or the set an angle is of,
+## [param pose] a pose's key or an angle's ([StickerPoses]), [param model] whether the character's model drawing (or the set's
+## first painting) goes with it.
+static func sticker_image(look: Dictionary, kind: String, entry: Dictionary, target: String, who := {}, pose := "",
+	model := false) -> String:
 	var vars := _look_vars(look, target)
 	var of: Dictionary = who if kind in ["pose", "angle"] else entry
 	vars["angle"] = String(Registry.field(StickerPoses.ANGLES, pose, "ask", "")) if kind == "angle" else ""
-	vars.merge({"name": String(of.get("name", "")), "looks": String(of.get("looks", "")), "height": str(roundi(float(of.get("height", 170.0)))),
+	vars.merge({"name": String(of.get("name", "")), "looks": String(of.get("looks", "")),
+		"height": str(roundi(float(of.get("height", 170.0)))),
 		"art": String(look.get("art", "")), "own_hand": bool(look.get("own_hand", false)), "pose": StickerPoses.ask(pose),
 		"close": StickerPoses.close(pose), "has_model": model}, true)
 	return Rules.say("table/painter.game_%s" % kind, vars)
 
 
 static func _game_vars(title: String, plan: Dictionary, people: PackedStringArray) -> Dictionary:
-	return {"show_title": title.strip_edges(), "episode_title": String(plan.get("episode_title", "")), "table_note": String(plan.get("table_note", "")),
+	return {"show_title": title.strip_edges(), "episode_title": String(plan.get("episode_title", "")),
+		"table_note": String(plan.get("table_note", "")),
 		"gm": people[0] if not people.is_empty() else "", "players": ", ".join(people.slice(1))}
 
 
@@ -858,10 +902,10 @@ static func _box_size(shoebox := false, contents := "file", look := {}) -> Dicti
 		"shoebox": shoebox, "filed": contents == "file", "piled": contents == "piles", "loose": contents == "loose"}
 
 
-## The reader, one passage. [param step] is "intro", "close", or a card's place in the reading ("1", "2", ...). [param said] is every
-## passage read so far, in order; [param drawn] is every card turned over so far - for a card step, ending with the card just
-## turned. Nothing in here knows the deck's order: a card not in [param drawn] has not been drawn, so it is nowhere in the prompt.
-## That is the property the test checks.
+## The reader, one passage. [param step] is "intro", "close", or a card's place in the reading ("1", "2", ...). [param said] is
+## every passage read so far, in order; [param drawn] is every card turned over so far - for a card step, ending with the card
+## just turned. Nothing in here knows the deck's order: a card not in [param drawn] has not been drawn, so it is nowhere in the
+## prompt. That is the property the test checks.
 ##
 ## [param pictured]: the paintings go with this prompt (see [method TableProducer.say_prompt]) - the card's own for a card, every
 ## card's for the close - so the words are told to be about what is painted, and the designer's plan for the painting is left out.
@@ -873,8 +917,8 @@ static func _box_size(shoebox := false, contents := "file", look := {}) -> Dicti
 ## [param voices] are the show's other voices (a familiar on the reader's shoulder), by the names its document gives them: the
 ## reader writes their lines too and hands each one over with a speaker cue ([method voices_rule]).
 ##
-## [param remark]: this card is one of the few whose painting the reader may stop on ([method remarks]). A card that is not reaches
-## it by name and meaning only.
+## [param remark]: this card is one of the few whose painting the reader may stop on ([method remarks]). A card that is not
+## reaches it by name and meaning only.
 ##
 ## [param link]: this card is one the reader reads with the cards already on the table ([method links]), each of which reaches it
 ## with its keywords - never a card put back with a few words, or one set aside.
@@ -906,7 +950,8 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 	var listed: Array = []
 	for i in positions.size():
 		var pos: Dictionary = positions[i] if positions[i] is Dictionary else {"name": str(positions[i])}
-		listed.append({"n": i + 1, "name": String(pos.get("name", "")), "asks": String(pos.get("asks", "")), "how": _how_note(pos, i + 1)})
+		listed.append({"n": i + 1, "name": String(pos.get("name", "")), "asks": String(pos.get("asks", "")),
+			"how": _how_note(pos, i + 1)})
 	var spoken: Array = []
 	for t in said:
 		spoken.append(String(t).strip_edges())
@@ -916,15 +961,22 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 	for i in drawn.size():
 		var where: Dictionary = positions[i] if i < positions.size() and positions[i] is Dictionary else {}
 		if i + 1 != at and String(where.get("destination", "")) != "box":
-			var b: Dictionary = (drawn[i] as Dictionary).get("booklet", {}) if (drawn[i] as Dictionary).get("booklet") is Dictionary else {}
-			on_table.append({"line": _card_line(drawn[i] as Dictionary), "keys": ", ".join(DataPath.strings(b.get("keywords", []))),
+			var b: Dictionary = (drawn[i] as Dictionary).get("booklet", {}) \
+				if (drawn[i] as Dictionary).get("booklet") is Dictionary else {}
+			on_table.append({"line": _card_line(drawn[i] as Dictionary),
+				"keys": ", ".join(DataPath.strings(b.get("keywords", []))),
 				"swept": at > 0 and i + 1 > at})
-	var vars := {"title": title, "episode_title": String(plan.get("episode_title", "")), "audience": String(plan.get("audience", "")),
-		"topic": String(plan.get("topic", "")), "premise": String(plan.get("premise", "")), "reader_mood": String(plan.get("reader_mood", "")),
-		"running_bit": _s(plan.get("running_bit", "")), "spread_name": String((plan.get("spread", {}) as Dictionary).get("name", "")),
-		"spread_size": spread_size, "positions": listed, "deck_name": String(look.get("deck_name", "")), "surface": String(look.get("surface", "")),
+	var vars := {"title": title, "episode_title": String(plan.get("episode_title", "")),
+		"audience": String(plan.get("audience", "")),
+		"topic": String(plan.get("topic", "")), "premise": String(plan.get("premise", "")),
+			"reader_mood": String(plan.get("reader_mood", "")),
+		"running_bit": _s(plan.get("running_bit", "")),
+			"spread_name": String((plan.get("spread", {}) as Dictionary).get("name", "")),
+		"spread_size": spread_size, "positions": listed, "deck_name": String(look.get("deck_name", "")),
+			"surface": String(look.get("surface", "")),
 		"on_the_table": CardTable.on_the_table(look), "said": spoken, "on_table": on_table, "box": boxed, "pictured": pictured,
-		"intro": step == "intro", "close": step == "close", "card": step != "intro" and step != "close", "voices": not voices.is_empty(),
+		"intro": step == "intro", "close": step == "close", "card": step != "intro" and step != "close",
+			"voices": not voices.is_empty(),
 		"box_count": box_count if boxed else 0, "deliveries": told_deliveries(plan)}
 	# ...and the work really done, where the plan fixed a problem (table/solver.worked): every passage is written from it
 	vars.merge(worked_vars(plan.get("worked", {}) if plan.get("worked") is Dictionary else {}))
@@ -938,14 +990,16 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 		lo_hi = WORDS["close"]
 	elif bare:
 		# A beat: its place, its name and what it does - and no card
-		var b: Dictionary = positions[int(step) - 1] if int(step) - 1 < positions.size() and positions[int(step) - 1] is Dictionary else {}
+		var b: Dictionary = positions[int(step) - 1] if int(step) - 1 < positions.size() \
+			and positions[int(step) - 1] is Dictionary else {}
 		vars["card"] = false
 		vars["beat"] = true
 		vars.merge({"k": int(step), "position": String(b.get("name", "")), "asks": String(b.get("asks", "")),
 			"after": after(plan, int(step), spread_size), "not_first": int(step) > 1})
 	else:
 		vars.merge(_card_now(plan, positions, drawn, int(step), spread_size, boxed, pictured, remark, String(staging["text"])))
-		var p: Dictionary = positions[int(step) - 1] if int(step) - 1 < positions.size() and positions[int(step) - 1] is Dictionary else {}
+		var p: Dictionary = positions[int(step) - 1] if int(step) - 1 < positions.size() \
+			and positions[int(step) - 1] is Dictionary else {}
 		var comment := String(p.get("comment", ""))
 		if comment == "aside" and boxed:
 			vars["card"] = false
@@ -969,7 +1023,9 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 			# its point: a passed-over card's few words are for a card put back
 			lo_hi = [35, 75]
 	var kind := step if step == "intro" or step == "close" \
-		else ("beat" if bare else ("jumper" if not drawn.is_empty() and bool((drawn[drawn.size() - 1] as Dictionary).get("jumper", false)) else "card"))
+		else ("beat" if bare
+			else ("jumper" if not drawn.is_empty() and bool((drawn[drawn.size() - 1] as Dictionary).get("jumper", false))
+			else "card"))
 	# What is being built while it is said ([AssemblyModel]), so the words are about what the viewer will see become it
 	vars["model_words"] = String(plan.get("model_words", ""))
 	var heard_before := _heard_before(history, kind, brief, names)
@@ -987,8 +1043,9 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 			# ...what is built takes what its steps take ([Assembly]): under its words, but no guess
 			var timed: bool = ad.has("_natural")
 			seconds += 12.0 if bool(ad.get("under", false)) and not timed else float(ad.get("length", 0.0))
-			# A painted step is called by its layer (next/editing.md step 2): an act made from the painting is named by its place in
-			# line, which a repaint changes - the layer keeps its name, so the reader cues that, once, at the first act laying it
+			# A painted step is called by its layer (next/editing.md step 2): an act made from the painting is named by its place
+			# in line, which a repaint changes - the layer keeps its name, so the reader cues that, once, at the first act laying
+			# it
 			var layers: Array = ad.get("layers", []) if ad.get("layers") is Array else []
 			var name := String(ad.get("name", ""))
 			if not layers.is_empty():
@@ -1001,12 +1058,14 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 		vars["work_acts"] = acts
 		vars["work_seconds"] = roundi(seconds)
 		if work_k > 0:
-						# a passage for the work alone, at least as long as the work - spoken at about two words a second - and room
-						# for the stories told around it: its acts wait for the words that start them
+						# a passage for the work alone, at least as long as the work - spoken at about two words a second - and
+						# room for the stories told around it: its acts wait for the words that start them
 			lo_hi = [maxi(30, roundi(seconds / said_word * WORK_WORDS.x)), maxi(60, roundi(seconds / said_word * WORK_WORDS.y))]
 		else:
-			lo_hi = [maxi(int(lo_hi[0]), roundi(seconds / said_word * 0.8)), maxi(int(lo_hi[1]), roundi(seconds / said_word * 1.2))]
-				# a show that goes quiet ([method quiet_of]): the words cover its share of the work, and what is left is silence, said where it falls
+			lo_hi = [maxi(int(lo_hi[0]), roundi(seconds / said_word * 0.8)),
+				maxi(int(lo_hi[1]), roundi(seconds / said_word * 1.2))]
+				# a show that goes quiet ([method quiet_of]): the words cover its share of the work, and what is left is silence,
+				# said where it falls
 		var quiet := quiet_of(plan)
 		if quiet > 0.0:
 			var talk := seconds * (1.0 - quiet) / said_word
@@ -1043,7 +1102,8 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 		vars["chapter_now"] = named if not named.is_empty() else "Part %d" % int(step)
 	elif not drawn.is_empty():
 		var c: Dictionary = drawn[int(step) - 1] if int(step) >= 1 and int(step) - 1 < drawn.size() else drawn[drawn.size() - 1]
-		var pos: Dictionary = positions[int(step) - 1] if int(step) >= 1 and int(step) - 1 < positions.size() and positions[int(step) - 1] is Dictionary else {}
+		var pos: Dictionary = positions[int(step) - 1] if int(step) >= 1 and int(step) - 1 < positions.size() \
+			and positions[int(step) - 1] is Dictionary else {}
 		vars["chapter_now"] = TableEpisode.card_chapter(String(pos.get("name", "")), String(c.get("name", "")),
 			bool(c.get("reversed", false)), bool(c.get("jumper", false)))
 	var budget := passage_words(plan, said_word)
@@ -1055,14 +1115,16 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 			maxi(span.y, int(lo_hi[1])) if not work.is_empty() else span.y]
 		if bool(vars.get("quiet", false)) and step not in ["intro", "close"]:
 			var q := quiet_of(plan)
-			vars["quiet_seconds"] = maxi(int(vars["quiet_seconds"]), roundi(float(lo_hi[0] + lo_hi[1]) * 0.5 * said_word * q / (1.0 - q)))
+			vars["quiet_seconds"] = maxi(int(vars["quiet_seconds"]),
+				roundi(float(lo_hi[0] + lo_hi[1]) * 0.5 * said_word * q / (1.0 - q)))
 	vars["runtime"] = plan.has("minutes")
 	var minutes := minutes_of(plan)
 	vars["minutes_lo"] = _s(minutes.x)
 	vars["minutes_hi"] = _s(minutes.y)
 	vars["lo"] = int(lo_hi[0])
 	vars["hi"] = int(lo_hi[1])
-	return {"system": show_context(title, brief), "prompt": Rules.say("table/reader.prompt", vars), "words": Vector2i(vars["lo"], vars["hi"])}
+	return {"system": show_context(title, brief), "prompt": Rules.say("table/reader.prompt", vars),
+		"words": Vector2i(vars["lo"], vars["hi"])}
 
 
 ## CARD [param k] as the reader meets it: which way it came (the first that holds of a jumper, dealt, the
@@ -1079,14 +1141,18 @@ static func _card_now(plan: Dictionary, positions: Array, drawn: Array, k: int, 
 		"reversed": bool(c.get("reversed", false)), "righted": bool(c.get("righted", false)),
 		"art": String(c.get("art", "")).strip_edges(), "not_first": k > 1,
 		"after": after(plan, k, n)}
-	var first_swept := comes == "swept" and (k == 1 or String((positions[k - 2] as Dictionary).get("comes", "") if k - 2 < positions.size() and positions[k - 2] is Dictionary else "") != "swept")
+	var first_swept := comes == "swept" \
+		and (k == 1
+		or String((positions[k - 2] as Dictionary).get("comes", "") if k - 2 < positions.size() and positions[k - 2] is Dictionary
+		else "") != "swept")
 	if bool(c.get("jumper", false)):
 		out["now_jumper"] = true
 	elif comes == "dealt":
 		out["now_dealt"] = true
 	elif first_swept:
 		var last := k
-		while last < positions.size() and positions[last] is Dictionary and String((positions[last] as Dictionary).get("comes", "")) == "swept":
+		while last < positions.size() and positions[last] is Dictionary \
+			and String((positions[last] as Dictionary).get("comes", "")) == "swept":
 			last += 1
 		out["now_swept_first"] = true
 		out["last"] = mini(last, n)
@@ -1126,12 +1192,14 @@ static func _card_now(plan: Dictionary, positions: Array, drawn: Array, k: int, 
 ## [method TableProducer.choreography] writes the moves in.
 ## [param worked]: after card [param k]'s WORK passage (next/table_work.md) - the card is down already.
 static func after(plan: Dictionary, k: int, n: int, worked := false) -> String:
-	var pos: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array if plan.get("spread") is Dictionary else []
+	var pos: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array if plan.get("spread") is Dictionary \
+		else []
 	var at := func(i: int) -> Dictionary: return pos[i - 1] if i >= 1 and i <= pos.size() and pos[i - 1] is Dictionary else {}
 	# A show that draws no cards: the next beat begins, and its work with it - or the close
 	if CardTable.cardless(plan):
 		if k >= n:
-			return "The close begins%s." % (" - and its work with it" if not String(plan.get("work_close", "")).strip_edges().is_empty() else "")
+			return "The close begins%s." \
+				% (" - and its work with it" if not String(plan.get("work_close", "")).strip_edges().is_empty() else "")
 		var nx: Dictionary = at.call(k + 1)
 		var name := String(nx.get("name", "")).strip_edges()
 		var w := String(nx.get("work", "")).strip_edges() if nx.get("work") is String else ""
@@ -1140,20 +1208,23 @@ static func after(plan: Dictionary, k: int, n: int, worked := false) -> String:
 	var comes := func(i: int) -> String: return String((at.call(i) as Dictionary).get("comes", "drawn"))
 	var boxed := String(CardTable.staging_of(plan)["source"]) == "box"
 	var parts := PackedStringArray()
-	var work := String((at.call(k) as Dictionary).get("work", "")).strip_edges() if k >= 1 and (at.call(k) as Dictionary).get("work") is String else ""
+	var work := String((at.call(k) as Dictionary).get("work", "")).strip_edges() if k >= 1 \
+		and (at.call(k) as Dictionary).get("work") is String else ""
 	var held: bool = k >= 1 and comes.call(k) != "dealt" and not worked
 	if held:
 		var destination := String((at.call(k) as Dictionary).get("destination", "row"))
 		if bool((at.call(k) as Dictionary).get("linger", false)):
 			parts.append("this card stays visible for a long, wordless moment")
 		var down := "this card goes back down into its place in the waterfall" if comes.call(k) == "swept" \
-			else ("this card goes down on card %d, a little behind it" % (k - 1) if (at.call(k) as Dictionary).get("on") == true and k > 1
+			else ("this card goes down on card %d, a little behind it" % (k - 1) if (at.call(k) as Dictionary).get("on") == true
+				and k > 1
 			else "this card goes down into its place")
 		if String((at.call(k) as Dictionary).get("lies", "")) == "sideways":
 			down += ", laid sideways"
 		parts.append("this card goes back into the box" if destination == "box" else
 			("this card joins a stack at the side" if destination == "stack" else down))
-	for m in (at.call(k) as Dictionary).get("then", []) if k >= 1 and not worked and (at.call(k) as Dictionary).get("then") is Array else []:
+	for m in (at.call(k) as Dictionary).get("then", []) if k >= 1 and not worked \
+		and (at.call(k) as Dictionary).get("then") is Array else []:
 		var w := String(m).split(" ", false)
 		if w.size() == 2:
 			parts.append("card %s is turned %s where it lies" % [w[1], "sideways" if w[0] == "tap" else "back upright"])
@@ -1168,7 +1239,8 @@ static func after(plan: Dictionary, k: int, n: int, worked := false) -> String:
 		var next := k + 1
 		match String(comes.call(next)):
 			"dealt":
-				parts.append("the next card is %s straight down into its place, face up" % ("taken from the box and put" if boxed else "dealt"))
+				parts.append("the next card is %s straight down into its place, face up"
+					% ("taken from the box and put" if boxed else "dealt"))
 			"swept":
 				if k >= 1 and comes.call(k) == "swept":
 					parts.append("the next card of the waterfall is picked up to be shown")
@@ -1176,7 +1248,8 @@ static func after(plan: Dictionary, k: int, n: int, worked := false) -> String:
 					var last := next
 					while last < n and comes.call(last + 1) == "swept":
 						last += 1
-					parts.append(("cards %d to %d are swept out together in one waterfall, and card %d is picked up" % [next, last, next])
+					parts.append(("cards %d to %d are swept out together in one waterfall, and card %d is picked up"
+						% [next, last, next])
 						if last > next else "the next card is swept out and picked up")
 			_:
 				parts.append("a few cards are lifted, looked at and returned during a hunt; then the next card is pulled out and held up" if boxed and comes.call(next) == "searched" else
@@ -1276,7 +1349,8 @@ static func _past(e: Dictionary) -> String:
 		lines.append("  Cloth: %s | Room: %s | Light: %s, %s lit on the table" % [clip(_s(look.get("surface", "")), 14),
 			clip(_s(look.get("setting", "")), 16), clip(_s(light.get("kind", "")), 12), _s(look.get("candles", ""))])
 		return "\n".join(lines)
-	lines.append("  Spread: %s, %d card%s" % [_s(_d(p.get("spread")).get("name", "")), CardTable.beats(p), "" if CardTable.beats(p) == 1 else "s"])
+	lines.append("  Spread: %s, %d card%s"
+		% [_s(_d(p.get("spread")).get("name", "")), CardTable.beats(p), "" if CardTable.beats(p) == 1 else "s"])
 		# where the cards came from, and never how each was handled (listed, the moves become habits to break)
 	if p.get("staging") is Dictionary:
 		var st := CardTable.staging_of(p)
@@ -1286,7 +1360,8 @@ static func _past(e: Dictionary) -> String:
 	lines.append("  Card size: %s" % _s(look.get("card_size", "large")))
 	lines.append("  Deck \"%s\": %s" % [_s(look.get("deck_name", "")), clip(_s(look.get("deck_style", "")), 40)])
 	if not _s(look.get("kind", "")).is_empty():
-		lines.append("  Its cards were a %s%s" % [_s(look.get("kind", "")), (": " + clip(", ".join(_box_names(p)), 30)) if not _box_names(p).is_empty() else ""])
+		lines.append("  Its cards were a %s%s"
+			% [_s(look.get("kind", "")), (": " + clip(", ".join(_box_names(p)), 30)) if not _box_names(p).is_empty() else ""])
 	var pictured := PackedStringArray()
 	for c in e.get("cards", []) if e.get("cards") is Array else []:
 		var art := _s(_d(c).get("art", ""))
@@ -1297,7 +1372,8 @@ static func _past(e: Dictionary) -> String:
 	lines.append("  Card stock %s, ink %s, accent %s; %s frame, %s window, %s corners, ornament %s, booklet page %s, titles in %s, foil %s; palette %s" % [
 		_s(frame.get("stock", "")), _s(frame.get("ink", "")), _s(frame.get("accent", "")),
 		_s(frame.get("style", "")), _s(frame.get("window", "rect")), _s(frame.get("corners", "rounded")),
-		_s(frame.get("ornament", "none")), _s(look.get("page", "classic")), _s(look.get("title_face", "")), _s(look.get("foil", "")),
+		_s(frame.get("ornament", "none")), _s(look.get("page", "classic")), _s(look.get("title_face", "")),
+			_s(look.get("foil", "")),
 		" ".join(DataPath.strings(look.get("palette", [])))])
 	lines.append("  Cloth: %s | Room: %s | Light: %s, %s lit on the table" % [clip(_s(look.get("surface", "")), 14),
 		clip(_s(look.get("setting", "")), 16), clip(_s(light.get("kind", "")), 12), _s(look.get("candles", ""))])
@@ -1325,7 +1401,8 @@ static func _past_line(e: Dictionary) -> String:
 	var p := _d(e.get("plan"))
 	var look := _d(p.get("look"))
 	if CardTable.cardless(p):
-		return "- \"%s\" - %s; %s" % [_s(p.get("episode_title", "")), clip(_s(p.get("topic", "")), 10), clip(_s(look.get("setting", "")), 10)]
+		return "- \"%s\" - %s; %s" \
+			% [_s(p.get("episode_title", "")), clip(_s(p.get("topic", "")), 10), clip(_s(look.get("setting", "")), 10)]
 	return "- \"%s\" - %s; deck \"%s\": %s; drawn: %s" % [_s(p.get("episode_title", "")), clip(_s(p.get("topic", "")), 10),
 		_s(look.get("deck_name", "")), clip(_s(look.get("deck_style", "")), 14), _past_contents(e, false)]
 
@@ -1337,7 +1414,8 @@ static func _past_contents(e: Dictionary, full := true) -> String:
 		var card := _d(c)
 		var writing := _d(card.get("writing"))
 		out.append("%s - %s%s" % [_s(card.get("name", "")), clip(_s(card.get("meaning", "")), 40 if full else 16),
-			("; written: " + clip(" / ".join(DataPath.strings(writing.get("lines", []))), 80 if full else 32)) if not writing.is_empty() else ""])
+			("; written: " + clip(" / ".join(DataPath.strings(writing.get("lines", []))), 80 if full else 32))
+				if not writing.is_empty() else ""])
 	return "; ".join(out)
 
 
@@ -1498,7 +1576,8 @@ static func art_director(title: String, brief: String, look: Dictionary, card: D
 		"deck_style": String(look.get("deck_style", "")), "name": String(card.get("name", "")),
 		"group": String(card.get("group", "")), "art": String(card.get("art", "")).strip_edges(),
 		"keywords": ", ".join(DataPath.strings(b.get("keywords", []))), "text": String(b.get("upright", "")).strip_edges(),
-		"printed": not b.is_empty(), "where": {"back": "on its back", "front": "on its front, under the picture"}.get(text, "in the deck's booklet"),
+		"printed": not b.is_empty(),
+			"where": {"back": "on its back", "front": "on its front, under the picture"}.get(text, "in the deck's booklet"),
 		"earlier": earlier, "has_earlier": earlier > 0, "many_earlier": earlier > 1}
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/art_director.prompt", vars)}
 
@@ -1519,7 +1598,8 @@ static func back_image(look: Dictionary, target: String, reversed := true, print
 	vars.merge({"reversed": reversed, "printed": printed, "shaped": shaped,
 		"window": String(CardTable.WINDOWS.get(shape, "a plain rectangle")), "borderless": borderless,
 		"cut": off > 0 and not shaped, "cut_px": off, "cut_percent": ceili(100.0 * off / (canvas.x if sides else canvas.y)),
-		"cut_where": "left and right" if sides else "top and bottom", "whole_where": "top and bottom" if sides else "left and right",
+		"cut_where": "left and right" if sides else "top and bottom", "whole_where": "top and bottom" if sides
+			else "left and right",
 		"seen": "%d x %d" % [canvas.x - 2 * cut.x, canvas.y - 2 * cut.y]}, true)
 	return Rules.say("table/painter.back", vars)
 
@@ -1531,38 +1611,42 @@ static func surface_image(look: Dictionary, target: String) -> String:
 	return Rules.say("table/painter.surface", vars)
 
 
-## The face painted first: what the plan paints, painted onto the attached picture of [param skin] bare from its front
-## ([method Skins.face_canvas]) - told what the art director sent back of the paintings before ([param sent_back]), and the table's own
+## The face painted first: what the plan paints, painted onto the attached picture of [param skin] bare from its front ([method
+## Skins.face_canvas]) - told what the art director sent back of the paintings before ([param sent_back]), and the table's own
 ## paints ([param paints], [method Skins.table_paints]) as the colors to paint with.
-static func face_image(look: Dictionary, plan: Dictionary, skin: Dictionary, target: String, sent_back := PackedStringArray(), paints: Array = []) -> String:
+static func face_image(look: Dictionary, plan: Dictionary, skin: Dictionary, target: String, sent_back := PackedStringArray(),
+	paints: Array = []) -> String:
 	var vars := _look_vars(look, target)
 	var frame: Vector2 = skin.get("frame", Vector2.ZERO)
-	vars.merge({"painted": String(plan.get("painted", "")).strip_edges(), "premise": String(plan.get("premise", "")).strip_edges(),
-		"thing": String(skin.get("thing", "")), "width_mm": roundi(frame.x), "height_mm": roundi(frame.y), "sent_back": Array(sent_back),
+	vars.merge({"painted": String(plan.get("painted", "")).strip_edges(),
+		"premise": String(plan.get("premise", "")).strip_edges(),
+		"thing": String(skin.get("thing", "")), "width_mm": roundi(frame.x), "height_mm": roundi(frame.y),
+			"sent_back": Array(sent_back),
 		"paints": paints}, true)
 	return Rules.say("table/painter.face", vars)
 
 
-## The order the picture painted first is painted in ([method TableProducer._make_layers]): what it was asked to be, on [param skin], the
-## paints on the table - the picture and the bare surface go with the job.
+## The order the picture painted first is painted in ([method TableProducer._make_layers]): what it was asked to be, on [param
+## skin], the paints on the table - the picture and the bare surface go with the job.
 static func face_layers(title: String, brief: String, plan: Dictionary, skin: Dictionary, paints: Array = []) -> Dictionary:
 	var vars := {"painted": String(plan.get("painted", "")).strip_edges(), "thing": String(skin.get("thing", "the surface")),
 		"paints": paints, "least": TableProducer.LAYERS_LEAST, "most": TableProducer.LAYERS_MOST}
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/art_director.layers", vars)}
 
 
-## One layer of the picture painted first ([method TableProducer._make_layer]): layer [param k] of [param n], [param add] - what it lays,
-## as the art director said it - painted over the picture so far, the finished picture its guide.
+## One layer of the picture painted first ([method TableProducer._make_layer]): layer [param k] of [param n], [param add] - what
+## it lays, as the art director said it - painted over the picture so far, the finished picture its guide.
 static func layer_image(look: Dictionary, add: String, target: String, k: int, n: int) -> String:
 	var vars := _look_vars(look, target)
 	vars.merge({"add": add.strip_edges(), "k": k, "n": n}, true)
 	return Rules.say("table/painter.layer", vars)
 
 
-## The art director's look at the face painted first ([method TableProducer._make_face_check]): what it was asked to be, on [param skin] -
-## the painting and the bare surface go with the job.
+## The art director's look at the face painted first ([method TableProducer._make_face_check]): what it was asked to be, on [param
+## skin] - the painting and the bare surface go with the job.
 static func face_check(title: String, brief: String, plan: Dictionary, skin: Dictionary) -> Dictionary:
-	var vars := {"painted": String(plan.get("painted", "")).strip_edges(), "premise": String(plan.get("premise", "")).strip_edges(),
+	var vars := {"painted": String(plan.get("painted", "")).strip_edges(),
+		"premise": String(plan.get("premise", "")).strip_edges(),
 		"thing": String(skin.get("thing", "the surface"))}
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/art_director.face", vars)}
 

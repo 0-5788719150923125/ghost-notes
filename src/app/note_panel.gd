@@ -55,7 +55,8 @@ var _blocks := {}             # the note's blocks, as it opened
 var _attached: Array = []     # the components it has (Components.attached_of)
 var _cards := {}              # block key -> a card with capture() / apply()
 var _sound: SoundCard
-var _cartoon: Object = null                  # the Cartoon card, by what it answers (its class named here would compile it with every note)
+# the Cartoon card, by what it answers (its class named here would compile it with every note)
+var _cartoon: Object = null
 var _pipeline: PipelineCard
 var _format: FormatCard
 var _story: NoteStoryboard
@@ -65,7 +66,8 @@ var _youtube: YouTubeCard
 func _ready() -> void:
 	layer = 10
 	_blocks = NoteStore.blocks_of(path) if not path.is_empty() else {}
-	var words := String(FrontMatter.split(FileAccess.get_file_as_string(path)).get("body", "")) if not path.is_empty() and FileAccess.file_exists(path) else ""
+	var words := String(FrontMatter.split(FileAccess.get_file_as_string(path)).get("body", "")) if not path.is_empty() \
+		and FileAccess.file_exists(path) else ""
 	_attached = Components.attached_of(_blocks, words)
 	var has_song := _attached.has("sound")
 	var has_show := _attached.has("format") or _attached.has("cartoon")
@@ -102,7 +104,8 @@ func _ready() -> void:
 	kept.cache_dir = func() -> String: return NoteUpload.folder_of(path)
 	kept.history_dir = func() -> String: return NoteUpload.folder_of(path).path_join("history") if not path.is_empty() else ""
 	script_card.add_child(kept)
-	_cards = NoteCards.build(_panel, _attached, {"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),
+	_cards = NoteCards.build(_panel, _attached,
+		{"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),
 		"folder": NoteUpload.folder_of(path) if not path.is_empty() else "", "video": _attached.has("format"),
 		"begin_stream": begin_stream, "end_stream": end_stream, "live": live,
 		"intro_tip": "Seconds held before the song starts, the picture fading up through them and up a few seconds before it.",
@@ -151,7 +154,8 @@ func _ready() -> void:
 	_writer.doc.capture = _doc_capture
 	_writer.doc.apply = _doc_apply
 	_writer.doc.bind_text(_writer.text_edit)
-	# the cards that follow the words follow them as they are typed, once the typing pauses (`set_script_text`, as the reading's do)
+	# the cards that follow the words follow them as they are typed, once the typing pauses (`set_script_text`, as the reading's
+	# do)
 	var pause := Timer.new()
 	pause.one_shot = true
 	pause.wait_time = WORDS_SETTLE

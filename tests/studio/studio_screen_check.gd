@@ -3,11 +3,11 @@ extends Node
 ## studio_screen_check - the flip screen in pixels, on a real renderer ([FlipScreen], [ViewReady]): what the lens sees is part of
 ## the frame, so the show is held until it has drawn. It holds:
 ##
-## - once the studio stands and the show is let go on, the lens's picture is the studio (its pixels vary), and the camera's `screen`
-##   face shows the screen's picture;
-## - across a stop and a play the screen is built again: the instant it is bound its lens has drawn nothing (the control - the blank
-##   a render recorded while nothing held it), the show is held, and by the frame it is let go on the lens's picture is the studio
-##   again.
+## - once the studio stands and the show is let go on, the lens's picture is the studio (its pixels vary), and the camera's
+##   `screen` face shows the screen's picture;
+## - across a stop and a play the screen is built again: the instant it is bound its lens has drawn nothing (the control - the
+##   blank a render recorded while nothing held it), the show is held, and by the frame it is let go on the lens's picture is the
+##   studio again.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/studio/studio_screen_check.gd 180
 
@@ -69,14 +69,16 @@ func _run() -> void:
 	add_child(subs)
 	format.bind_captions(subs)
 	var stood: bool = await _until(format, 600, func() -> bool:
-		return format.part(ScreenPart)._screen != null and not format.world_set.is_empty() and not bool(feed.waits.get(WHO, false)))
+		return format.part(ScreenPart)._screen != null and not format.world_set.is_empty() \
+			and not bool(feed.waits.get(WHO, false)))
 	_ok(stood, "the studio stands, its flip screen built and the show let go on")
 	if not stood:
 		_end(format)
 		return
 	var first := _varies(format.part(ScreenPart)._screen._see.get_texture())
 	var face := ((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).face("screen")
-	_ok(first > VARIES and face != null and (face.material_override as StandardMaterial3D).albedo_texture == format.part(ScreenPart)._screen.texture(),
+	_ok(first > VARIES and face != null and (face.material_override as StandardMaterial3D).albedo_texture
+		== format.part(ScreenPart)._screen.texture(),
 		"the lens's picture is the studio (its light varies %.3f), shown on the camera's screen face" % first)
 	# a stop and a play: built again
 	format.release()

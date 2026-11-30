@@ -3,26 +3,29 @@ extends SceneTree
 ## What each host of the Environment dresses ([EnvironmentRig]: the desk, the pop-up book's desk, the Dispatch desk) for a few
 ## Environment blocks, printed as lines a diff compares: the scene's [Environment] (its tonemap, exposure, ambient and fog), the
 ## shafts and beams and the air under its world (every node, its transform, its mesh and its material's parameters), every other
-## light's energy and color, the host's own shares (its lamp, candles, crack, receiver) and each lit prop's light scale. Each block
-## is dressed on a host of its own (`fresh`), and all of them one after another on one host (`sequence`).
+## light's energy and color, the host's own shares (its lamp, candles, crack, receiver) and each lit prop's light scale. Each
+## block is dressed on a host of its own (`fresh`), and all of them one after another on one host (`sequence`).
 ##
 ##   godot --headless --path . --script tests/table/environment_fingerprint_probe.gd --log-file dist/env_fp.log | grep '^FP' > dist/env_fp.txt
 
 const FIXTURE := "res://tests/fixtures/dispatch_note.md"
 
-## The blocks: none; moonlit with shafts and pixies and shares; candlelit fog and dust; shafts, beams, haze and snow with the lamp out;
-## its own light brighter with ground fog, embers, fireflies and a heard share; beams alone with wisps and flies; daylight with its
-## lamp on, shafts and a fog set aside.
+## The blocks: none; moonlit with shafts and pixies and shares; candlelit fog and dust; shafts, beams, haze and snow with the lamp
+## out; its own light brighter with ground fog, embers, fireflies and a heard share; beams alone with wisps and flies; daylight
+## with its lamp on, shafts and a fog set aside.
 const SPECS := [
 	{},
 	{"elements": [{"kind": "light", "preset": "moonlight", "brightness": 2.0}, {"kind": "shafts", "count": 4, "inner": 0},
 		{"kind": "pixies"}], "lights": {"terminal": 0.5, "lamp": 0.5}},
 	{"elements": [{"kind": "light", "preset": "candlelight"}, {"kind": "fog", "density": 0.8}, {"kind": "dust", "count": 90}]},
-	{"elements": [{"kind": "shafts"}, {"kind": "beams"}, {"kind": "haze"}, {"kind": "snow"}], "lights": {"lamp": 0.0, "taper": 0.4}},
-	{"elements": [{"kind": "light", "preset": "own", "brightness": 1.5}, {"kind": "fog", "seed": 77, "height": 25.0, "activation": "wisps"},
+	{"elements": [{"kind": "shafts"}, {"kind": "beams"}, {"kind": "haze"}, {"kind": "snow"}],
+		"lights": {"lamp": 0.0, "taper": 0.4}},
+	{"elements": [{"kind": "light", "preset": "own", "brightness": 1.5},
+		{"kind": "fog", "seed": 77, "height": 25.0, "activation": "wisps"},
 		{"kind": "embers"}, {"kind": "fireflies"}], "heard": {"receiver": 0.5}},
 	{"elements": [{"kind": "beams", "count": 5, "palette": "warm"}, {"kind": "wisps"}, {"kind": "flies"}]},
-	{"elements": [{"kind": "light", "preset": "daylight", "lamp": "on"}, {"kind": "shafts", "count": 2, "inner": 2, "spread": 12.0},
+	{"elements": [{"kind": "light", "preset": "daylight", "lamp": "on"},
+		{"kind": "shafts", "count": 2, "inner": 2, "spread": 12.0},
 		{"kind": "fog", "off": true}, {"kind": "dust"}]},
 ]
 
@@ -53,7 +56,8 @@ func _process(_delta: float) -> bool:
 func _sun_seed() -> int:
 	for s in range(2, 400):
 		var light: Dictionary = DeskLook.of(s).get("light", {})
-		if light.get("sun") is Dictionary and ((light["sun"] as Dictionary).get("from") is float or (light["sun"] as Dictionary).get("from") is int):
+		if light.get("sun") is Dictionary \
+			and ((light["sun"] as Dictionary).get("from") is float or (light["sun"] as Dictionary).get("from") is int):
 			return s
 	return 2
 
@@ -114,7 +118,8 @@ func _fingerprint(h: Dictionary) -> PackedStringArray:
 	var m: Variant = h["m"]
 	var env: Environment = m._env
 	var w3: Node3D = m._root3
-	for k in ["background_color", "tonemap_mode", "tonemap_exposure", "tonemap_white", "ambient_light_color", "ambient_light_energy",
+	for k in ["background_color", "tonemap_mode", "tonemap_exposure", "tonemap_white", "ambient_light_color",
+		"ambient_light_energy",
 			"fog_enabled", "fog_density", "volumetric_fog_enabled", "volumetric_fog_density", "volumetric_fog_albedo",
 			"volumetric_fog_length", "volumetric_fog_emission", "volumetric_fog_anisotropy", "glow_enabled"]:
 		out.append("env %s = %s" % [k, _v(env.get(k))])
@@ -136,7 +141,8 @@ func _fingerprint(h: Dictionary) -> PackedStringArray:
 		out.append("light %d %s vis=%s energy=%s color=%s" % [i, l.get_class(), l.visible, _v(l.light_energy), _v(l.light_color)])
 	if m is DispatchFormat:
 		var md: DispatchFormat = m
-		out.append("dispatch lamp share = %s crack = %s/%s vis=%s candles = %s vis=%s receiver = %s" % [_v(md._lamp_share), _v(md._crack_energy),
+		out.append("dispatch lamp share = %s crack = %s/%s vis=%s candles = %s vis=%s receiver = %s"
+			% [_v(md._lamp_share), _v(md._crack_energy),
 			_v(md._crack.light_energy), md._crack.visible, _v(md._candles.light_energy), md._candles.visible,
 			_v(md._sounds.receiver_share if md._sounds != null else -1.0)])
 		var keys: Array = md._set.rigs.keys()
@@ -149,9 +155,9 @@ func _fingerprint(h: Dictionary) -> PackedStringArray:
 	return out
 
 
-## The shafts', beams' and air's roots under [param w3], not on their way out, each -> what it is: a root of shafts or beams by its
-## `levels` ([method Surroundings.rays]), the air's by its name or, renamed beside one on its way out, by holding only what the air
-## builds.
+## The shafts', beams' and air's roots under [param w3], not on their way out, each -> what it is: a root of shafts or beams by
+## its `levels` ([method Surroundings.rays]), the air's by its name or, renamed beside one on its way out, by holding only what
+## the air builds.
 func _env_roots(w3: Node) -> Dictionary:
 	var out := {}
 	for c in w3.get_children():
@@ -176,7 +182,9 @@ func _lights(n: Node, out: Array, skip: Dictionary) -> void:
 
 func _tree(n: Node, depth: int, out: PackedStringArray, head: String) -> void:
 	var name := String(n.name)
-	var line := "%s %s%s %s" % [head, "  ".repeat(depth), n.get_class(), head.get_slice(" ", 0) if depth == 0 else ("@" if name.begins_with("@") else name)]
+	var line := "%s %s%s %s" \
+		% [head, "  ".repeat(depth), n.get_class(), head.get_slice(" ", 0) if depth == 0
+		else ("@" if name.begins_with("@") else name)]
 	if n is Node3D:
 		line += " xf=%s vis=%s" % [_v((n as Node3D).transform), (n as Node3D).visible]
 	if n is GeometryInstance3D:

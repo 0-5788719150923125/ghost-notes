@@ -1,8 +1,8 @@
 extends SceneTree
 
-## A candle that grazes the table draws its light and shadows clean. On the stage as the table sets it ([constant WorldPart.STAGE]),
-## lit by a candle's light as [method TableLight.candle_shadow] makes it, photographed from straight above - each picture read
-## against the same one with the light casting nothing, so what is left is the shadow's own:
+## A candle that grazes the table draws its light and shadows clean. On the stage as the table sets it ([constant
+## WorldPart.STAGE]), lit by a candle's light as [method TableLight.candle_shadow] makes it, photographed from straight above -
+## each picture read against the same one with the light casting nothing, so what is left is the shadow's own:
 ##
 ##   - What nothing stands in front of keeps its light: a dark plane under a flame 7 cm up, and the top of a deck 2 cm tall 35 cm
 ##     off, are as bright as with no shadow at all (within [constant OPEN_LEAST]).
@@ -15,7 +15,8 @@ extends SceneTree
 ##     shadow off the plane would pass all of the above).
 ##
 ## Two-sided: the same scenes lit with a 1.5 cm light, PCSS, on a 4096 atlas without debanding shade the deck's open top, ring and
-## stair past the bounds; and a thin thing at a graze, its shadow drawn as a cube copied into the paraboloids, strays from its line.
+## stair past the bounds; and a thin thing at a graze, its shadow drawn as a cube copied into the paraboloids, strays from its
+## line.
 ##
 ##   tests/run_quiet.sh table_shadow_check
 ##
@@ -56,29 +57,36 @@ func _run() -> void:
 	var candle := _pool(await _shoot(POOL, _flame("candle"), true), off)
 	var before := _pool(await _shoot(POOL, _flame("before"), false), off_before)
 	_ok(float(candle["plane"]) >= OPEN_LEAST and float(candle["deck"]) >= OPEN_LEAST,
-		"open cloth and a deck's top keep their light: %.3f and %.3f of it unshadowed" % [float(candle["plane"]), float(candle["deck"])])
+		"open cloth and a deck's top keep their light: %.3f and %.3f of it unshadowed"
+			% [float(candle["plane"]), float(candle["deck"])])
 	_ok(float(before["deck"]) < OPEN_LEAST, "the control shades the deck's own top: %.3f" % float(before["deck"]))
-	_ok(float(candle["rings"]) < RINGS_MOST, "no rings round the flame: %.3f%% off a running mean, over %d mm" % [float(candle["rings"]) * 100.0, int(candle["bins"])])
-	_ok(float(before["rings"]) > RINGS_MOST * 2.0, "the control rings (as the candles were): %.3f%%" % (float(before["rings"]) * 100.0))
+	_ok(float(candle["rings"]) < RINGS_MOST, "no rings round the flame: %.3f%% off a running mean, over %d mm"
+		% [float(candle["rings"]) * 100.0, int(candle["bins"])])
+	_ok(float(before["rings"]) > RINGS_MOST * 2.0, "the control rings (as the candles were): %.3f%%"
+		% (float(before["rings"]) * 100.0))
 	var edge := await _plate("candle", true)
 	var edge_was := await _plate("before", false)
-	_ok(float(edge["stairs"]) < STAIRS_MOST, "a close caster's shadow keeps to a smooth edge: %.2f px off it" % float(edge["stairs"]))
+	_ok(float(edge["stairs"]) < STAIRS_MOST, "a close caster's shadow keeps to a smooth edge: %.2f px off it"
+		% float(edge["stairs"]))
 	_ok(float(edge["dark"]) < 0.5, "the plate's shadow is there: %.2f of the lit plane" % float(edge["dark"]))
-	_ok(float(edge_was["stairs"]) > STAIRS_MOST * 3.0, "the control stairs: %.2f px off a smooth edge" % float(edge_was["stairs"]))
-	# A thin thing lying at a graze (a brush in a tray, a candle 30 cm behind it): its shadow's far edge a straight line - drawn straight into
-	# the candle's paraboloids, its casters cut fine ([ShadowCasters]); the control, the candle's shadow drawn as a cube and copied into them,
-	# which Godot reads through a linear sampler and smears into lumps
+	_ok(float(edge_was["stairs"]) > STAIRS_MOST * 3.0, "the control stairs: %.2f px off a smooth edge"
+		% float(edge_was["stairs"]))
+	# A thin thing lying at a graze (a brush in a tray, a candle 30 cm behind it): its shadow's far edge a straight line - drawn
+	# straight into the candle's paraboloids, its casters cut fine ([ShadowCasters]); the control, the candle's shadow drawn as a
+	# cube and copied into them, which Godot reads through a linear sampler and smears into lumps
 	var rod := await _rod("candle")
 	var rod_cube := await _rod("cube")
 	_ok(float(rod["stairs"]) < ROD_STAIRS_MOST and float(rod["dark"]) < 0.6,
-		"a thin thing's shadow at a graze keeps to a straight edge: %.2f px off it, %.2f of the lit plane" % [float(rod["stairs"]), float(rod["dark"])])
-	_ok(float(rod_cube["stairs"]) > float(rod["stairs"]) * 2.0, "THE CONTROL: drawn as a cube, the thin thing's shadow strays only %.2f px" % float(rod_cube["stairs"]))
+		"a thin thing's shadow at a graze keeps to a straight edge: %.2f px off it, %.2f of the lit plane"
+			% [float(rod["stairs"]), float(rod["dark"])])
+	_ok(float(rod_cube["stairs"]) > float(rod["stairs"]) * 2.0,
+		"THE CONTROL: drawn as a cube, the thin thing's shadow strays only %.2f px" % float(rod_cube["stairs"]))
 	print("table_shadow_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
 
-## A candle's light at [constant FLAME]: as the table makes it (`candle`), casting nothing (`off`), its filter with no normal bias (`bare`),
-## with a cube shadow, sized (`before`), or with its shadow drawn as a cube (`cube`).
+## A candle's light at [constant FLAME]: as the table makes it (`candle`), casting nothing (`off`), its filter with no normal bias
+## (`bare`), with a cube shadow, sized (`before`), or with its shadow drawn as a cube (`cube`).
 func _flame(kind: String) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.omni_range = 1.4
@@ -130,7 +138,8 @@ func _shoot(rect: Rect2, light: OmniLight3D, table: bool, also: Array = []) -> I
 	cam.far = 10.0
 	cam.environment = env
 	world.add_child(cam)
-	cam.transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3(0.0, 0.0, -1.0)), Vector3(rect.get_center().x, 2.0, rect.get_center().y))
+	cam.transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3(0.0, 0.0, -1.0)),
+		Vector3(rect.get_center().x, 2.0, rect.get_center().y))
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = Color(0.3, 0.3, 0.3)
 	dark.roughness = 1.0
@@ -165,7 +174,8 @@ func _shoot(rect: Rect2, light: OmniLight3D, table: bool, also: Array = []) -> I
 ## casting nothing): the share of its light the open plane and the deck's top keep (`plane`, `deck`), and
 ## how far the plane's light, binned by distance from under the flame, strays from a running mean (`rings`).
 func _pool(lit: Image, off: Image) -> Dictionary:
-	var deck_px := Rect2(_px(POOL, Vector2(DECK.position.x, DECK.position.z)), _px(POOL, Vector2(DECK.end.x, DECK.end.z)) - _px(POOL, Vector2(DECK.position.x, DECK.position.z)))
+	var deck_px := Rect2(_px(POOL, Vector2(DECK.position.x, DECK.position.z)), _px(POOL, Vector2(DECK.end.x, DECK.end.z))
+		- _px(POOL, Vector2(DECK.position.x, DECK.position.z)))
 	deck_px = deck_px.grow(-3.0)
 	var plane := [0.0, 0.0]
 	var deck := [0.0, 0.0]
@@ -210,8 +220,9 @@ func _pool(lit: Image, off: Image) -> Dictionary:
 		"rings": sqrt(sq / float(n)) if n > 400 else INF, "bins": n}
 
 
-## A thin thing lying on the plane, a rod 6 mm thick 30 cm from a flame [constant FLAME] up, across the way the light comes: how far its
-## shadow's far edge strays from a line (`stairs`, pixels of 0.08 mm) and how dark the shadow is (`dark`, of the lit plane beyond it).
+## A thin thing lying on the plane, a rod 6 mm thick 30 cm from a flame [constant FLAME] up, across the way the light comes: how
+## far its shadow's far edge strays from a line (`stairs`, pixels of 0.08 mm) and how dark the shadow is (`dark`, of the lit plane
+## beyond it).
 func _rod(kind: String) -> Dictionary:
 	var rect := Rect2(-0.04, 0.29, 0.08, 0.04)
 	var light := _flame(kind)
@@ -235,7 +246,8 @@ func _rod(kind: String) -> Dictionary:
 		for y in range(H - 16, H):
 			lit += img.get_pixel(x, y).get_luminance()
 	lit /= float(W * 16)
-	# where the plane comes out of the shadow going out from the light, to a fraction of a pixel, in every few columns read together
+	# where the plane comes out of the shadow going out from the light, to a fraction of a pixel, in every few columns read
+	# together
 	var xs := PackedFloat32Array()
 	var ys := PackedFloat32Array()
 	var dark := 0.0
@@ -276,7 +288,8 @@ func _rod(kind: String) -> Dictionary:
 	var sq := 0.0
 	for i in xs.size():
 		sq += pow(xs[i] - (mx + slope * (ys[i] - my)), 2.0)
-	return {"stairs": sqrt(sq / maxf(float(xs.size()), 1.0)) if xs.size() > W / EDGE_ROWS / 2 else INF, "dark": dark / maxf(lit, 1e-6)}
+	return {"stairs": sqrt(sq / maxf(float(xs.size()), 1.0)) if xs.size() > W / EDGE_ROWS / 2 else INF, "dark": dark
+		/ maxf(lit, 1e-6)}
 
 
 func _px(rect: Rect2, at: Vector2) -> Vector2:

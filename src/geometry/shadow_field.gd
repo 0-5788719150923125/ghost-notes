@@ -1,9 +1,9 @@
 extends RefCounted
 class_name ShadowField
 
-## ShadowField - a cheap CPU shadow map in light space for the canvas 3D scenes. Occluders (buildings, spires) are rasterized into a grid on
-## the plane perpendicular to the light; each cell keeps the occluder surface closest to the light. A surface point is in shadow
-## if something is nearer the light at its cell, so a whole building casts a volumetric shadow onto the ground and other
+## ShadowField - a cheap CPU shadow map in light space for the canvas 3D scenes. Occluders (buildings, spires) are rasterized into
+## a grid on the plane perpendicular to the light; each cell keeps the occluder surface closest to the light. A surface point is
+## in shadow if something is nearer the light at its cell, so a whole building casts a volumetric shadow onto the ground and other
 ## buildings.
 ##
 ## Self-shadowing is avoided by biasing each building's own query by its own light-depth extent: moving a point along the light
@@ -114,8 +114,8 @@ func add_box(base: Vector3, up: Vector3, bx: Vector3, bz: Vector3, w: float, h: 
 			var idx := row + cx
 			if maxld > _grid[idx]:
 				_grid[idx] = maxld
-			# Coverage accumulates as a max over occluders rather than traveling with the depth that won: a cell grazed by one tree
-			# and filled by another is filled.
+			# Coverage accumulates as a max over occluders rather than traveling with the depth that won: a cell grazed by one
+			# tree and filled by another is filled.
 			if cov > _cov[idx]:
 				_cov[idx] = cov
 	return maxld - minld
@@ -136,7 +136,8 @@ func light_depth(p: Vector3) -> float:
 func factor(p: Vector3, bias := 0.06) -> float:
 	if not _ready:
 		return 1.0
-	# Cell centers sit at +0.5, so subtracting it puts the integer part at the lower-left neighbor and the fraction at the blend weight.
+	# Cell centers sit at +0.5, so subtracting it puts the integer part at the lower-left neighbor and the fraction at the blend
+	# weight.
 	var fx := (p.dot(_lr) - _minx) * _sx - 0.5
 	var fy := (p.dot(_lu) - _miny) * _sy - 0.5
 	var x0 := floori(fx)
@@ -152,7 +153,8 @@ func factor(p: Vector3, bias := 0.06) -> float:
 	var d := p.dot(_l) + bias
 	var r0 := y0 * _res
 	var r1 := y1 * _res
-	# Each cell's verdict is its depth test scaled by how much of it the silhouette covered, so a grazed cell casts a partial shadow.
+	# Each cell's verdict is its depth test scaled by how much of it the silhouette covered, so a grazed cell casts a partial
+	# shadow.
 	var t00 := _cov[r0 + x0] * clampf((_grid[r0 + x0] - d) / 0.35, 0.0, 1.0)     # soft ramp into shadow
 	var t10 := _cov[r0 + x1] * clampf((_grid[r0 + x1] - d) / 0.35, 0.0, 1.0)
 	var t01 := _cov[r1 + x0] * clampf((_grid[r1 + x0] - d) / 0.35, 0.0, 1.0)

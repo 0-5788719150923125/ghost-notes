@@ -48,7 +48,8 @@ func _run() -> void:
 	I.look_again()
 	var looked: int = I.versions(key).size()
 	_ok(held == 2 and looked == 1 and I.path_for(key) == files[0],
-		"a file taken away is still listed until the library looks again (held %d; the control, looked at again, %d)" % [held, looked])
+		"a file taken away is still listed until the library looks again (held %d; the control, looked at again, %d)"
+			% [held, looked])
 	# the caller's own list
 	var mine: Array = I.versions(key)
 	mine.clear()
@@ -61,7 +62,8 @@ func _run() -> void:
 	DirAccess.remove_absolute(files[2])
 	I.select_version(key, 1)
 	_ok(three == 3 and I.versions(key).size() == 2 and I.current_index(key) == 1,
-		"what the library writes looks again: a version chosen, and the file gone since is gone from the list (%d, then %d)" % [three, I.versions(key).size()])
+		"what the library writes looks again: a version chosen, and the file gone since is gone from the list (%d, then %d)"
+			% [three, I.versions(key).size()])
 	# references and the look's signature
 	I.add_references([files[0], files[1]], "image")
 	var kept: Array = I.references("image")
@@ -71,8 +73,10 @@ func _run() -> void:
 	var refs_held: int = I.references("image").size()
 	var sig_held: String = I.current_signature("image")
 	I.look_again()
-	_ok(refs == 2 and refs_held == 2 and sig_held == sig and I.references("image").size() == 1 and I.current_signature("image") != sig,
-		"the reference files and the look's signature are held with them (%d held; looked at again %d, and another look)" % [refs_held, I.references("image").size()])
+	_ok(refs == 2 and refs_held == 2 and sig_held == sig and I.references("image").size() == 1 and I.current_signature("image")
+		!= sig,
+		"the reference files and the look's signature are held with them (%d held; looked at again %d, and another look)"
+			% [refs_held, I.references("image").size()])
 	var before: String = I.current_signature("image")
 	I.set_style("in heavy ink", "image")
 	_ok(I.current_signature("image") != before, "a style written is another look at once")

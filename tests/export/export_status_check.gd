@@ -50,7 +50,8 @@ func _run() -> void:
 			"inset %d: a long line stays within the screen (%.0f..%.0f of %.0f)" % [inset, r.position.x, r.end.x, vp.x])
 		_ok(r.end.y <= vp.y - ROW_TOP - inset + 0.5,
 			"inset %d: it ends above the button row (bottom %.0f, row top %.0f)" % [inset, r.end.y, vp.y - ROW_TOP - inset])
-		_ok(r.size.y > status.get_line_height() * 1.5, "inset %d: it wraps onto more lines rather than running off (%.0f px tall)" % [inset, r.size.y])
+		_ok(r.size.y > status.get_line_height() * 1.5, "inset %d: it wraps onto more lines rather than running off (%.0f px tall)"
+			% [inset, r.size.y])
 	ex.set_bottom_inset(0.0)
 	ex._set_status("✓  Saved  /a/short.mp4", Color.WHITE)
 	await process_frame

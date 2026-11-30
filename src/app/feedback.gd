@@ -59,8 +59,8 @@ func _ready() -> void:
 	add_to_group("feedback_console") # so the Assistant can hold a pending reload while this is open
 	_ensure_dir()
 	_build_ui()
-	# every window the app opens passes the toggle key on: a capture is taken while a prop's 3D view, the Dex or a Refine window has
-	# the keyboard, and shows it (the windows are drawn into the app's own)
+	# every window the app opens passes the toggle key on: a capture is taken while a prop's 3D view, the Dex or a Refine window
+	# has the keyboard, and shows it (the windows are drawn into the app's own)
 	get_tree().node_added.connect(_watch_window)
 	for w in get_tree().root.find_children("*", "Window", true, false):
 		_watch_window(w)
@@ -146,8 +146,8 @@ func _watch_window(n: Node) -> void:
 	(n as Window).window_input.connect(func(e: InputEvent) -> void: _key_in(n as Window, e))
 
 
-## The toggle key pressed in window [param w]: taken from it, the app's own window given the keyboard (the console types there), and
-## the console opened or closed.
+## The toggle key pressed in window [param w]: taken from it, the app's own window given the keyboard (the console types there),
+## and the console opened or closed.
 func _key_in(w: Window, e: InputEvent) -> void:
 	if not (e is InputEventKey and (e as InputEventKey).pressed and not (e as InputEventKey).echo):
 		return

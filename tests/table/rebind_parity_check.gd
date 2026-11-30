@@ -25,8 +25,10 @@ const SPEC := {"things": [
 		{"shape": "box", "size": [4, 4, 4], "material": "oak"}]}]}],
 	"materials": {"oak": {"kind": "wood", "color": "#6b4a2b"}}}
 
-const CUBE := {"name": "carry cube", "beat": 1, "length": 2.0, "tracks": [{"thing": "cube", "law": "carry", "by": [40, 0, 0], "lift": 1}]}
-const TOWER := {"name": "move tower", "beat": 1, "length": 2.0, "tracks": [{"thing": "tower", "law": "carry", "by": [0, 0, -20], "lift": 1}]}
+const CUBE := {"name": "carry cube", "beat": 1, "length": 2.0,
+	"tracks": [{"thing": "cube", "law": "carry", "by": [40, 0, 0], "lift": 1}]}
+const TOWER := {"name": "move tower", "beat": 1, "length": 2.0,
+	"tracks": [{"thing": "tower", "law": "carry", "by": [0, 0, -20], "lift": 1}]}
 const OLD_RUNS := [{"i": 0, "t0": 6.0, "t1": 8.0}]
 const NEW_RUNS := [{"i": 0, "t0": 2.0, "t1": 4.0}, {"i": 1, "t0": 6.0, "t1": 8.0}]
 ## The moments looked at (show seconds): before anything moves, the tower going, the tower at rest before the cube's
@@ -87,7 +89,8 @@ static func _stand(m: TableFormat, name: String, at: Vector3) -> void:
 	m._work.take(thing, b, node, [])
 
 
-## The bench: the cube 20 cm left of the middle, the tower 20 cm toward the far edge, built with [param acts] on [param runs] and baked to 10 s.
+## The bench: the cube 20 cm left of the middle, the tower 20 cm toward the far edge, built with [param acts] on [param runs] and
+## baked to 10 s.
 static func _bench(acts: Array, runs: Array) -> TableFormat:
 	var m := _format()
 	_stand(m, "cube", _at(Vector3(-20, 0, 0)))
@@ -143,14 +146,18 @@ static func _apart(a: Array, b: Array) -> Array:
 func _parity() -> bool:
 	var fresh := _bench([TOWER, CUBE], NEW_RUNS)
 	var ph: TablePhysics = fresh._work.physics
-	_ok(ph.rigid.bodies.is_empty(), "the bench has %d rigid bodies: the twin would ask the bake where things are, never its own stillness" % ph.rigid.bodies.size())
+	_ok(ph.rigid.bodies.is_empty(),
+		"the bench has %d rigid bodies: the twin would ask the bake where things are, never its own stillness"
+		% ph.rigid.bodies.size())
 	var want := _poses(fresh)
 	# ...the cube lifted over the tower where it now stands, and the tower at rest between the two acts
 	var tower_at: Vector3 = ((want[2] as Array)[0] as Transform3D).origin
 	var cube_mid: Vector3 = ((want[MOMENTS.find(7.0)] as Array)[1] as Transform3D).origin
 	var cube_rest: Vector3 = ((want[0] as Array)[1] as Transform3D).origin
-	_ok(tower_at.distance_to(_at(Vector3(0, 0, 0))) < 0.01, "the tower, moved at 2-4 s, rests at 5 s %.1f cm from the middle" % (tower_at.distance_to(_at(Vector3(0, 0, 0))) * 100.0))
-	_ok(cube_mid.y - cube_rest.y > 0.09, "the cube carried over the tower is lifted only %.1f cm at 7 s (the tower is 10 cm high)" % ((cube_mid.y - cube_rest.y) * 100.0))
+	_ok(tower_at.distance_to(_at(Vector3(0, 0, 0))) < 0.01, "the tower, moved at 2-4 s, rests at 5 s %.1f cm from the middle"
+		% (tower_at.distance_to(_at(Vector3(0, 0, 0))) * 100.0))
+	_ok(cube_mid.y - cube_rest.y > 0.09, "the cube carried over the tower is lifted only %.1f cm at 7 s (the tower is 10 cm high)"
+		% ((cube_mid.y - cube_rest.y) * 100.0))
 	_free(fresh)
 	var got := {}
 	for stale in [false, true]:
@@ -162,8 +169,11 @@ func _parity() -> bool:
 	var off: Array = _apart(want, got[true])
 	print("  bound again: %.3f mm from the fresh bake at most; with the stillness of the old acts: %.1f cm (%s at %.1f s)" % [
 		float(same[0]) * 1000.0, float(off[0]) * 100.0, off[2], float(off[1])])
-	_ok(float(off[0]) > 0.02, "the control: the twin keeping the old acts' stillness poses alike within %.3f mm - the measure cannot tell" % (float(off[0]) * 1000.0))
-	_ok(float(same[0]) < SAME, "bound again to the new acts, the twin poses the %s at %.1f s %.3f mm from where a table built with them does" % [
+	_ok(float(off[0]) > 0.02,
+		"the control: the twin keeping the old acts' stillness poses alike within %.3f mm - the measure cannot tell"
+		% (float(off[0]) * 1000.0))
+	_ok(float(same[0]) < SAME,
+		"bound again to the new acts, the twin poses the %s at %.1f s %.3f mm from where a table built with them does" % [
 		same[2], float(same[1]), float(same[0]) * 1000.0])
 	return true
 
@@ -198,14 +208,16 @@ func _handed() -> bool:
 	var w := m._work
 	var twin: TableWork = w.physics.twin
 	var before := _bound_of(twin)
-	_ok(twin._still_of.size() > 0, "the control: the twin baking the old acts found no thing's stillness, so clearing it proves nothing")
+	_ok(twin._still_of.size() > 0,
+		"the control: the twin baking the old acts found no thing's stillness, so clearing it proves nothing")
 	m._work.rebind({"acts": [TOWER, CUBE]}, 1)
 	var wrong := _unlike(w, _bound_of(twin))
 	if twin._still_of.size() > 0 or twin._laid_of.size() > 0:
 		wrong.append("what is made from the plan (%d stillness, %d laid)" % [twin._still_of.size(), twin._laid_of.size()])
 	_ok(wrong.is_empty(), "after a rebind the twin does not hold the work's own %s" % ", ".join(wrong))
 	var stale := _unlike(w, before)
-	_ok(stale.has("acts") and stale.has("_moved"), "the control: the twin as it was before the rebind holds the new acts and what they move (%s differ)" % ", ".join(stale))
+	_ok(stale.has("acts") and stale.has("_moved"),
+		"the control: the twin as it was before the rebind holds the new acts and what they move (%s differ)" % ", ".join(stale))
 	# ...and the plan's entries are the twin's own copies, each of the same track
 	m._work.runs = NEW_RUNS
 	m._work._timelines()
@@ -216,7 +228,8 @@ func _handed() -> bool:
 		var its: Array = twin._chan.get(ch, [])
 		copies = copies and mine.size() == its.size()
 		for k in mini(mine.size(), its.size()):
-			copies = copies and not is_same(mine[k], its[k]) and is_same((mine[k] as Dictionary)["track"], (its[k] as Dictionary)["track"])
+			copies = copies and not is_same(mine[k], its[k]) \
+				and is_same((mine[k] as Dictionary)["track"], (its[k] as Dictionary)["track"])
 	_ok(copies and not w._chan.is_empty(), "the twin's entries are not copies of the work's, each with the same track")
 	_free(m)
 	return true

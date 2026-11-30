@@ -1,17 +1,17 @@
 extends RefCounted
 class_name Formula
 
-## Formula - a number an agent writes as arithmetic: anywhere a motion law takes a number ([Motions]), it may take a formula of the act's
-## time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here.
+## Formula - a number an agent writes as arithmetic: anywhere a motion law takes a number ([Motions]), it may take a formula of
+## the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here.
 ##
 ## Nothing an agent writes is run as code (next/table_work.md): this is a small language of its own, the GDScript twin of
 ## hosts/math/figure.py's - numbers, the names it is handed, + - * / % and ^ (or **), parentheses, and calls of the functions in
-## [constant FUNCS] by name, and nothing else. Godot's own `Expression` is not used: with no object behind it, it still reaches any live
-## object through `instance_from_id(...)` and runs its methods.
+## [constant FUNCS] by name, and nothing else. Godot's own `Expression` is not used: with no object behind it, it still reaches
+## any live object through `instance_from_id(...)` and runs its methods.
 ##
-## Compiled once, run every frame: [method compile] turns the text into a list of steps (postfix: a number, a name, an operator, a call),
-## refusing anything it does not know with why; [method run] works the list on a stack. A result that is not a finite number (a division
-## by zero, the root of a negative) is 0.
+## Compiled once, run every frame: [method compile] turns the text into a list of steps (postfix: a number, a name, an operator, a
+## call), refusing anything it does not know with why; [method run] works the list on a stack. A result that is not a finite
+## number (a division by zero, the root of a negative) is 0.
 
 ## The most tokens a formula may have, and the most values deep its stack may go.
 const MAX_TOKENS := 160
@@ -93,7 +93,8 @@ static func compile(text: String, names: PackedStringArray) -> Dictionary:
 				if not ops.is_empty() and String((ops.back() as Array)[0]) == "call":
 					var c: Array = ops.pop_back()
 					if int(c[2]) != int(FUNCS[String(c[1])]):
-						return {"ok": false, "code": [], "error": "%s takes %d (it was given %d)" % [String(c[1]), int(FUNCS[String(c[1])]), int(c[2])]}
+						return {"ok": false, "code": [], "error": "%s takes %d (it was given %d)"
+							% [String(c[1]), int(FUNCS[String(c[1])]), int(c[2])]}
 					out.append(["call", String(c[1]), int(c[2])])
 				expect_value = false
 			"op":
@@ -262,7 +263,8 @@ static func _tokens(text: String) -> Array:
 			while j < s.length() and ((s[j] >= "0" and s[j] <= "9") or s[j] == "."):
 				j += 1
 			if j < s.length() and (s[j] == "e" or s[j] == "E") and j + 1 < s.length() \
-					and ((s[j + 1] >= "0" and s[j + 1] <= "9") or ((s[j + 1] == "-" or s[j + 1] == "+") and j + 2 < s.length() and s[j + 2] >= "0" and s[j + 2] <= "9")):
+					and ((s[j + 1] >= "0" and s[j + 1] <= "9")
+						or ((s[j + 1] == "-" or s[j + 1] == "+") and j + 2 < s.length() and s[j + 2] >= "0" and s[j + 2] <= "9")):
 				j += 2
 				while j < s.length() and s[j] >= "0" and s[j] <= "9":
 					j += 1
@@ -274,7 +276,9 @@ static func _tokens(text: String) -> Array:
 			continue
 		if (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or c == "_":
 			var j := i
-			while j < s.length() and ((s[j] >= "a" and s[j] <= "z") or (s[j] >= "A" and s[j] <= "Z") or (s[j] >= "0" and s[j] <= "9") or s[j] == "_"):
+			while j < s.length() \
+				and ((s[j] >= "a" and s[j] <= "z") or (s[j] >= "A" and s[j] <= "Z") or (s[j] >= "0" and s[j] <= "9") or s[j]
+				== "_"):
 				j += 1
 			var nm := s.substr(i, j - i)
 			var k := j

@@ -241,7 +241,8 @@ func _centered() -> bool:
 	_ok(worst <= 0.5 * N / 128.0, "a body stands %.1f px of %d off the frame's middle" % [worst, N])
 	var told := _alone("drift", false)
 	told["middle"] = [0.0, 0.0]
-	_ok(_off_middle(told, N) > 4.0 * N / 128.0, "CONTROL: the drift body told the wrong middle still stands in the middle - the measure is blind")
+	_ok(_off_middle(told, N) > 4.0 * N / 128.0,
+		"CONTROL: the drift body told the wrong middle still stands in the middle - the measure is blind")
 	return true
 
 
@@ -329,7 +330,8 @@ func _prop_boxes() -> bool:
 ## The most any edge of [param box] is off what the prop draws, outlined, in its own frame's units.
 func _box_miss(key: String, box: Array) -> float:
 	const SCALE := 10.0
-	var art := str(AppIcon.PROPS[key]["svg"]).replace("{paint}", "fill=\"#000\" stroke=\"#000\" stroke-width=\"4.4\" stroke-linejoin=\"round\"")
+	var art := str(AppIcon.PROPS[key]["svg"]).replace("{paint}",
+		"fill=\"#000\" stroke=\"#000\" stroke-width=\"4.4\" stroke-linejoin=\"round\"")
 	var img := Image.new()
 	img.load_svg_from_string("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"128\" viewBox=\"0 0 128 128\"><g transform=\"translate(64,64)\">%s</g></svg>" % art, SCALE)
 	var r := img.get_used_rect()

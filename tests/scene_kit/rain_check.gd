@@ -59,7 +59,8 @@ func _initialize() -> void:
 	print("independence: within ONE lane, %d crossings over 30 moments landed on %d "
 		% [lane_n, lane_x.size()] + "distinct x -> %.2f" % ratio)
 	_expect(lane_n > 20, "too few crossings in the sampled lane (%d)" % lane_n)
-	# Measured: 0.13 with a per-lane hash (every drop on one track), 0.60+ with a per-drop hash; 0.35 sits between with room on both sides.
+	# Measured: 0.13 with a per-lane hash (every drop on one track), 0.60+ with a per-drop hash; 0.35 sits between with room on
+	# both sides.
 	_expect(ratio > 0.35,
 		"within one lane, %d crossings landed on only %d distinct positions (%.2f) - "
 		% [lane_n, lane_x.size(), ratio]

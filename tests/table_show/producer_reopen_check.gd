@@ -28,7 +28,8 @@ func _run() -> void:
 	TableEpisode.root = EPISODES
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	var path := ProjectSettings.globalize_path(ROOT).path_join("reopen.md")
-	FrontMatter.create(path, {"table": {"show": "reopen", "seed": 7}}, "A show at a table.\n", "", FrontMatter.KEY, {"title": "Reopen"})
+	FrontMatter.create(path, {"table": {"show": "reopen", "seed": 7}}, "A show at a table.\n", "", FrontMatter.KEY,
+		{"title": "Reopen"})
 	_main = preload("res://scenes/main.tscn").instantiate()
 	add_child(_main)
 	await _frames(20)
@@ -65,7 +66,8 @@ func _run() -> void:
 		card = took
 	_main._end_session()
 	await _frames(10)
-	_ok(not p.running and not p.busy(), "the note left for the list stops what was being made (control: going is not opening again)")
+	_ok(not p.running and not p.busy(),
+		"the note left for the list stops what was being made (control: going is not opening again)")
 	_report()
 
 

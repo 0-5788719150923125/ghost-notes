@@ -2,14 +2,15 @@ extends PropVersions
 class_name LibraryVersions
 
 ## LibraryVersions - the versions of the library's props, and refining one ([PropVersions], [ThingLibrary]; next/library.md,
-## "Refining a prop"). A prop is found by the hash of any of its versions, and one not kept yet is held as a draft on its first refine
+## "Refining a prop"). A prop is found by the hash of any of its versions, and one not kept yet is held as a draft on its first
+## refine
 ## - its versions' home, kept only when a person keeps it.
 ## Refining hands the version shown to an agent - the writer a person picks ([AgentPick]) - with three pictures of it as built
-## ([method PropStudio.views]) and the author's direction, as rules/table/prop_refiner.yaml tells it; what it answers is added as a
-## new version ([method land]), never used until a person chooses it - with the name and line it gives where the change made it
-## something else, which the prop takes when that version is used ([method ThingLibrary.use_version]). One refining a prop at a time,
-## any number of props at once, each running to its end whoever lets go of it ([method start_refine], [PropRefining]); one given up
-## adds nothing.
+## ([method PropStudio.views]) and the author's direction, as rules/table/prop_refiner.yaml tells it; what it answers is added as
+## a new version ([method land]), never used until a person chooses it - with the name and line it gives where the change made it
+## something else, which the prop takes when that version is used ([method ThingLibrary.use_version]). One refining a prop at a
+## time, any number of props at once, each running to its end whoever lets go of it ([method start_refine], [PropRefining]); one
+## given up adds nothing.
 
 ## The library whose props these are.
 var library: LibraryProps
@@ -55,7 +56,8 @@ func list(name: String) -> Array:
 	var e := ThingLibrary.read(name)
 	return ThingLibrary.versions_of(e).map(func(v: Dictionary) -> Dictionary:
 		return {"note": String(v["note"]), "by": String(v["by"]), "made": int(v["made"]), "hash": String(v["hash"]),
-			"name": ThingLibrary.name_of_version(e, v), "line": String(v["line"]) if not String(v["line"]).is_empty() else String(e.get("line", ""))})
+			"name": ThingLibrary.name_of_version(e, v), "line": String(v["line"]) if not String(v["line"]).is_empty()
+				else String(e.get("line", ""))})
 
 
 func name_version(name: String, i: int, to: String) -> String:
@@ -149,7 +151,8 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 		return {"error": "%s has no version %d" % [name, from + 1]}
 	_jobs[name] = ""
 	var v: Dictionary = vs[from]
-	var dir := ProjectSettings.globalize_path(Library.root.path_join("jobs").path_join("refine_%d_%d" % [int(Time.get_unix_time_from_system()), randi() % 100000]))
+	var dir := ProjectSettings.globalize_path(Library.root.path_join("jobs").path_join("refine_%d_%d"
+		% [int(Time.get_unix_time_from_system()), randi() % 100000]))
 	if told.is_valid():
 		told.call("looking at it from three sides")
 	var pics: Array = await PropStudio.views(v["thing"], v["materials"], String(v["hash"]), dir)
@@ -160,8 +163,10 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 			told.call("looking at the scene it stands in")
 		seen = await (scene["look"] as Callable).call(dir)
 	var p := prompt(name, String(e.get("line", "")), v["thing"], v["materials"], direction, not pics.is_empty(), scene, seen)
-	var spec := {"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best", "dir": dir, "system": String(p["system"]),
-		"prompt": String(p["prompt"]), "label": "prop refine", "model": String(pick.get("model", "")), "effort": String(pick.get("effort", ""))}
+	var spec := {"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best", "dir": dir,
+		"system": String(p["system"]),
+		"prompt": String(p["prompt"]), "label": "prop refine", "model": String(pick.get("model", "")),
+			"effort": String(pick.get("effort", ""))}
 	if not pics.is_empty() or not (seen.get("views", []) as Array).is_empty():
 		spec["images"] = _labeled(pics, seen)
 	if not _jobs.has(name):
@@ -182,11 +187,12 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 	AgentJobs.forget(job)
 	_jobs.erase(_jobs.find_key(job) if _jobs.find_key(job) != null else name)
 	if not bool(res.get("ok", false)):
-		return {"error": String(res.get("error", "")) if not String(res.get("error", "")).is_empty() else "the agent gave no answer"}
+		return {"error": String(res.get("error", "")) if not String(res.get("error", "")).is_empty()
+			else "the agent gave no answer"}
 	var text := String(res.get("text", ""))
 	var out := {}
-	# places, where it answered any: the prop - and whatever else in its scene it moved - put there, no version; then looked at again
-	# and put right once
+	# places, where it answered any: the prop - and whatever else in its scene it moved - put there, no version; then looked at
+	# again and put right once
 	var applied := apply_places(text, scene) if not scene.is_empty() else {}
 	if applied.has("error"):
 		return {"error": String(applied["error"])}
@@ -196,8 +202,10 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 		if told.is_valid():
 			told.call("placed; looking at the scene again")
 		var again: Dictionary = await (scene["look"] as Callable).call(dir.path_join("again"))
-		var p2 := prompt(name, String(e.get("line", "")), v["thing"], v["materials"], direction, false, scene, again, applied["moved"])
-		var job2 := AgentJobs.submit(spec.merged({"system": String(p2["system"]), "prompt": String(p2["prompt"]), "images": _labeled([], again),
+		var p2 := prompt(name, String(e.get("line", "")), v["thing"], v["materials"], direction, false, scene, again,
+			applied["moved"])
+		var job2 := AgentJobs.submit(spec.merged({"system": String(p2["system"]), "prompt": String(p2["prompt"]),
+			"images": _labeled([], again),
 			"dir": dir.path_join("again")}, true))
 		if not job2.is_empty():
 			_jobs[name] = job2
@@ -216,15 +224,16 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 				(out["moved"] as Dictionary).merge(fixed["moved"], true)
 				if fixed.has("place"):
 					out["placed"] = fixed["place"]
-	# a changed prop, where it answered one: a new version - and, where its scene works something on it that the version lacks, put
-	# right once, told what
+	# a changed prop, where it answered one: a new version - and, where its scene works something on it that the version lacks,
+	# put right once, told what
 	if not (thing_in(text)).is_empty():
 		var landed := land(name, text, direction, by_of(pick), v["thing"], from)
 		if landed.has("error") and out.has("moved"):
 			library.refresh()
 			return out
 		out.merge(landed, true)
-		var lacks: PackedStringArray = (scene["lacks"] as Callable).call(thing_in(text)) if scene.get("lacks") is Callable else PackedStringArray()
+		var lacks: PackedStringArray = (scene["lacks"] as Callable).call(thing_in(text)) if scene.get("lacks") is Callable \
+			else PackedStringArray()
 		if not lacks.is_empty() and int(landed.get("index", -1)) >= 0 and not bool(scene.get("fixing", false)):
 			if told.is_valid():
 				told.call("its version lacks %s; asking it to put that right" % ", ".join(lacks))
@@ -244,18 +253,22 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 ## The pictures a refine is shown, each labeled: the prop's own (from the front, the side, above) and the scene's ([param seen]
 ## `views`: from the viewer's eye, the side of the thing, above it).
 static func _labeled(pics: Array, seen: Dictionary) -> Array:
-	var said := {"prop_front": "The prop, from a little above its front:", "prop_side": "The prop, from its right side:", "prop_above": "The prop, from above:",
-		"scene_eye": "The scene, from the viewer's eye (what the show records):", "scene_side": "The scene, from the right of the prop:",
-		"scene_above": "The scene, from above the prop:", "scene_lens": "The scene through the camera's lens (its flip screen's picture):"}
+	var said := {"prop_front": "The prop, from a little above its front:", "prop_side": "The prop, from its right side:",
+		"prop_above": "The prop, from above:",
+		"scene_eye": "The scene, from the viewer's eye (what the show records):",
+			"scene_side": "The scene, from the right of the prop:",
+		"scene_above": "The scene, from above the prop:",
+			"scene_lens": "The scene through the camera's lens (its flip screen's picture):"}
 	var out: Array = []
 	for path in pics + (seen.get("views", []) as Array):
 		out.append({"path": String(path), "label": String(said.get(String(path).get_file().get_basename(), "A picture:"))})
 	return out
 
 
-## The places an agent's answer [param text] gives put in [param scene] ([method PropSection.scene_of]): its own (`place`) and those of
-## the scene's other things it moved (`places`: a thing's name -> its place). `{place, moved}` - `moved` every thing placed, by its name
-## (its own under the scene's `role`) - or `{error}` where one could not be (a name the scene has not). {} where it gives none.
+## The places an agent's answer [param text] gives put in [param scene] ([method PropSection.scene_of]): its own (`place`) and
+## those of the scene's other things it moved (`places`: a thing's name -> its place). `{place, moved}` - `moved` every thing
+## placed, by its name (its own under the scene's `role`) - or `{error}` where one could not be (a name the scene has not). {}
+## where it gives none.
 static func apply_places(text: String, scene: Dictionary) -> Dictionary:
 	var got: Variant = TextGen.extract_json(text)
 	if not (got is Dictionary) or scene.is_empty():
@@ -271,7 +284,8 @@ static func apply_places(text: String, scene: Dictionary) -> Dictionary:
 			continue
 		if not names.has(nm):
 			return {"error": "the scene has no %s to place" % nm}
-		var err := String((scene["place"] as Callable).call(others[k])) if nm == own else String((scene["place_role"] as Callable).call(nm, others[k]))
+		var err := String((scene["place"] as Callable).call(others[k])) if nm == own \
+			else String((scene["place_role"] as Callable).call(nm, others[k]))
 		if not err.is_empty():
 			return {"error": err}
 		out["moved"][nm] = others[k]
@@ -321,35 +335,44 @@ func busy(name: String) -> bool:
 
 
 ## What refining [param name] (said by [param line]) asks: its version written as [param thing] and [param materials], changed as
-## [param direction] says, with pictures of it where [param pictured] - and, standing in [param scene] ([method PropSection.scene_of]),
-## the scene as [param seen] has it (`report`, `views`), the refiner free to place it there and to move the scene's other things with
-## it; asked again once [param placed] (every thing placed, by its name), whether they stand right: `{system, prompt}`. A prop a scene works (a face, a light, a
-## part that follows what it is fed: [method Props.played]) is told the parts a scene plays, and to keep them (`working`).
-static func prompt(name: String, line: String, thing: Dictionary, materials: Dictionary, direction: String, pictured: bool, scene := {},
+## [param direction] says, with pictures of it where [param pictured] - and, standing in [param scene] ([method
+## PropSection.scene_of]), the scene as [param seen] has it (`report`, `views`), the refiner free to place it there and to move
+## the scene's other things with it; asked again once [param placed] (every thing placed, by its name), whether they stand right:
+## `{system, prompt}`. A prop a scene works (a face, a light, a part that follows what it is fed: [method Props.played]) is told
+## the parts a scene plays, and to keep them (`working`).
+static func prompt(name: String, line: String, thing: Dictionary, materials: Dictionary, direction: String, pictured: bool,
+	scene := {},
 		seen := {}, placed := {}) -> Dictionary:
 	var t := thing.duplicate(true)
 	t.erase("name")
 	var working := Props.played(thing.get("parts", []) if thing.get("parts") is Array else [])
 	var fields := PackedStringArray()
 	for k in (scene.get("fields", {}) as Dictionary):
-		fields.append("- \"%s\": %s (from %s to %s)" % [k, String(scene["fields"][k]["blurb"]), str(scene["fields"][k]["min"]), str(scene["fields"][k]["max"])])
-	var vars := {"name": name, "line": line, "spec": JSON.stringify({"thing": t, "materials": materials}, "  "), "direction": direction.strip_edges(),
+		fields.append("- \"%s\": %s (from %s to %s)"
+			% [k, String(scene["fields"][k]["blurb"]), str(scene["fields"][k]["min"]), str(scene["fields"][k]["max"])])
+	var vars := {"name": name, "line": line, "spec": JSON.stringify({"thing": t, "materials": materials}, "  "),
+		"direction": direction.strip_edges(),
 		"props": Props.describe(working), "max_parts": Props.MAX_PARTS, "cardless": true, "tools": false, "pictured": pictured,
 		"working": working, "ornaments": OrnamentLibrary.listing(),
 		"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE),
-		"in_scene": not scene.is_empty(), "scene_report": String(seen.get("report", "")), "scene_pictured": not (seen.get("views", []) as Array).is_empty(),
+		"in_scene": not scene.is_empty(), "scene_report": String(seen.get("report", "")),
+			"scene_pictured": not (seen.get("views", []) as Array).is_empty(),
 		"place_now": JSON.stringify(scene.get("now", {})), "place_fields": "\n".join(fields), "again": not placed.is_empty(),
-		"placed": JSON.stringify(placed), "scene_needs": String(scene.get("needs", "")), "has_needs": not String(scene.get("needs", "")).is_empty(),
+		"placed": JSON.stringify(placed), "scene_needs": String(scene.get("needs", "")),
+			"has_needs": not String(scene.get("needs", "")).is_empty(),
 		"place_roles": "\n".join(PackedStringArray((scene.get("roles", []) as Array).map(func(r: Dictionary) -> String:
-			return "- \"%s\": %s%s, placed now at %s" % [String(r["role"]), String(r["label"]), " (this prop)" if String(r["role"]) == String(scene.get("role", "")) else "",
+			return "- \"%s\": %s%s, placed now at %s" \
+				% [String(r["role"]), String(r["label"]), " (this prop)" if String(r["role"]) == String(scene.get("role", ""))
+				else "",
 				JSON.stringify(r.get("now", {}))])))}
 	return {"system": Rules.say("table/prop_refiner.system", vars),
 		"prompt": Rules.say("table/prop_refiner.again" if not placed.is_empty() else "table/prop_refiner.prompt", vars)}
 
 
 ## The agent's answer [param text] added to [param name] as a new version, made by [param by] as [param direction] directed from
-## version [param from] - the scale of [param was] (the version refined) kept where the answer leaves it out, and the `name` and `line`
-## it gives kept on the version: `{index, name}` (what the version is called), or `{error}` where it is no prop or builds nothing.
+## version [param from] - the scale of [param was] (the version refined) kept where the answer leaves it out, and the `name` and
+## `line` it gives kept on the version: `{index, name}` (what the version is called), or `{error}` where it is no prop or builds
+## nothing.
 static func land(name: String, text: String, direction: String, by: String, was: Dictionary = {}, from := -1) -> Dictionary:
 	var got: Variant = TextGen.extract_json(text)
 	if not (got is Dictionary):

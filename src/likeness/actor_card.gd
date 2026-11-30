@@ -214,7 +214,8 @@ class Walk extends TextWalk:
 ## their footage, which are no pixel of it.
 static func disclosure(name: String, renderer: String) -> String:
 	if renderer == "gaussian":
-		return "A likeness of %s, learned from %s's own footage and drawn as Gaussian splats; the voice is synthetic." % [name, name]
+		return "A likeness of %s, learned from %s's own footage and drawn as Gaussian splats; the voice is synthetic." \
+			% [name, name]
 	return "A likeness of %s, animated from %s's own footage. Every pixel of them is a real one from their footage, bent; the voice is synthetic." % [name, name]
 
 
@@ -323,7 +324,8 @@ func likeness_status() -> Dictionary:
 			missing.append(String(Registry.field(ActorSteps.REGISTRY, step, "label", step)).to_lower())
 	# the Actor card builds, and an export held back says so
 	var said := ("Building %s: the set in use still needs %s." if busy
-		else "%s is not built yet (the set in use needs %s): Generate on the Pipeline card builds them.") % [_actor.name(), ", ".join(missing)]
+		else "%s is not built yet (the set in use needs %s): Generate on the Pipeline card builds them.") \
+			% [_actor.name(), ", ".join(missing)]
 	return {"ready": false, "busy": busy, "said": said}
 
 
@@ -411,7 +413,8 @@ func _fill_sets() -> void:
 	for s in shown:
 		var stamps := _actor.set_dir(String(s.get("id", ""))).path_join(ActorFolder.STAMPS)
 		key += "%s:%s:%s:%s;" % [s.get("id", ""), s.get("usable", 0), s.get("look", ""),
-			"%d|%d" % [FileAccess.get_modified_time(stamps), FileAccess.get_size(stamps)] if FileAccess.file_exists(stamps) else "-"]
+			"%d|%d" % [FileAccess.get_modified_time(stamps), FileAccess.get_size(stamps)] if FileAccess.file_exists(stamps)
+				else "-"]
 	if key == _sets_seen:
 		return
 	_sets_seen = key
@@ -558,7 +561,8 @@ func _fill_library() -> void:
 		for m in (l as Dictionary).get("mouths", []):
 			sounds[String((m as Dictionary)["class"])] = true
 		parts.append("%d mouths for %d sounds, %d eyes closing - each a real frame of theirs" % [
-			((l as Dictionary).get("mouths", []) as Array).size(), sounds.size(), ((l as Dictionary).get("eyes", []) as Array).size()])
+			((l as Dictionary).get("mouths", []) as Array).size(), sounds.size(),
+				((l as Dictionary).get("eyes", []) as Array).size()])
 	var v: Variant = ActorFolder.read_json(files[0])
 	if v is Dictionary:
 		var from_caps := 0
@@ -572,10 +576,12 @@ func _fill_library() -> void:
 		elif shows >= 0.0:
 			parts.append("Their mouth for %d sounds, each placed in their own range: their words scarcely show in their mouth in this footage (the sounds' mouths span %d%% of their jaw's range)" % [cl.size(), int(round(100.0 * shows))])
 		else:
-			parts.append("Their mouth for %d sounds, each placed in their own range of movement (no words to learn from)" % cl.size())
+			parts.append("Their mouth for %d sounds, each placed in their own range of movement (no words to learn from)"
+				% cl.size())
 	# the learned mouth's own measure: how much of their mouth it explains on a video it never saw
 	var mm: Variant = ActorFolder.read_kept(files[2])
-	if mm is Dictionary and (mm as Dictionary).get("scores") is Dictionary and not ((mm as Dictionary)["scores"] as Dictionary).is_empty():
+	if mm is Dictionary and (mm as Dictionary).get("scores") is Dictionary \
+		and not ((mm as Dictionary)["scores"] as Dictionary).is_empty():
 		var sc: Dictionary = (mm as Dictionary)["scores"]
 		var used := float(sc.get("ensemble", 0.0)) >= LikenessPlan.LEARNED_LEAST \
 			and float(sc.get("ensemble", 0.0)) >= float(sc.get("each_sound_mean", 0.0)) + LikenessPlan.LEARNED_BEYOND
@@ -589,7 +595,8 @@ func _fill_library() -> void:
 		for r in (mo as Dictionary).get("runs", []):
 			rows += ((r as Dictionary).get("rows", []) as Array).size()
 		parts.append("%d minutes of their head's own motion; they blink about %d times a minute" % [
-			int(round(rows / maxf(1.0, float((mo as Dictionary).get("rate", 5.0))) / 60.0)), int(round(float((mo as Dictionary).get("blinks_per_min", 0.0))))])
+			int(round(rows / maxf(1.0, float((mo as Dictionary).get("rate", 5.0))) / 60.0)),
+				int(round(float((mo as Dictionary).get("blinks_per_min", 0.0))))])
 	_library.text = "\n".join(parts)
 
 

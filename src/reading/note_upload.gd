@@ -135,7 +135,8 @@ static func carry(from: String, to: String, may: bool) -> String:
 		return ""
 	if DirAccess.dir_exists_absolute(now):
 		return "%s has its own steps' work already, so that of %s is left in %s." % [to.get_file(), from.get_file(), was]
-	return "" if DirAccess.rename_absolute(was, now) == OK else "What its steps made could not be moved from %s to %s." % [was, now]
+	return "" if DirAccess.rename_absolute(was, now) == OK else "What its steps made could not be moved from %s to %s." \
+		% [was, now]
 
 
 ## The note's `tags:` line, as a list.
@@ -212,7 +213,8 @@ func settled() -> void:
 	while _steps.busy_on(_feed) and float(Time.get_ticks_msec() - t0) < SETTLE_MOST * 1000.0:
 		await get_tree().create_timer(0.25).timeout
 	if _steps.busy_on(_feed):
-		reading.status("The note's %s were still being made: this upload takes them as they were." % ", ".join(_steps.names(_feed, true)))
+		reading.status("The note's %s were still being made: this upload takes them as they were."
+			% ", ".join(_steps.names(_feed, true)))
 
 
 ## The chips follow the note's line, unless they are being typed in.

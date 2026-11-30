@@ -31,7 +31,8 @@ var _fails := 0
 func _init() -> void:
 	var part := MadeSounds.new()
 	var stub := Stub.new()
-	stub.list = [{"key": "act:1", "name": "1. rub fur, left", "line": "made, 4 s", "tip": "It rubs the fur.", "path": "/nowhere/act1.wav"},
+	stub.list = [{"key": "act:1", "name": "1. rub fur, left", "line": "made, 4 s", "tip": "It rubs the fur.",
+		"path": "/nowhere/act1.wav"},
 		{"key": "act:2", "name": "2. tap block, right", "line": "not made yet", "tip": "It taps.", "path": ""}]
 	var shows: Array = [stub]
 	part.follow(func() -> Array: return shows)
@@ -40,7 +41,8 @@ func _init() -> void:
 	_ok(part.visible and part.listed() == PackedStringArray(["act:1", "act:2"]) and entries.size() == 2 and tests.size() == 2
 		and not (tests[0] as Button).disabled and (tests[1] as Button).disabled,
 		"each sound a show makes is an entry, in order; one not made has its Test off (%d entries)" % entries.size())
-	stub.list[1] = {"key": "act:2", "name": "2. tap block, right", "line": "made, 2 s", "tip": "It taps.", "path": "/nowhere/act2.wav"}
+	stub.list[1] = {"key": "act:2", "name": "2. tap block, right", "line": "made, 2 s", "tip": "It taps.",
+		"path": "/nowhere/act2.wav"}
 	part.refresh()
 	tests = part.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text.contains("Test") and not b.is_queued_for_deletion())
 	_ok(tests.size() == 2 and tests.all(func(b: Button) -> bool: return not b.disabled), "a sound made since is shown made at the next read")
@@ -49,7 +51,8 @@ func _init() -> void:
 	stub.list[0] = (stub.list[0] as Dictionary).merged({"line": "made, 5 s"}, true)
 	part.refresh()
 	var now_refines := part.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Refine…" and not b.is_queued_for_deletion())
-	_ok(refines.is_empty() and now_refines.size() == 2, "a sound the show can change has its Refine… (control: one it cannot, none)")
+	_ok(refines.is_empty() and now_refines.size() == 2,
+		"a sound the show can change has its Refine… (control: one it cannot, none)")
 	shows.clear()
 	_ok(not part.refresh() and not part.visible, "a show that makes none shows nothing (the control)")
 	part.free()

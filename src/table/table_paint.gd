@@ -28,9 +28,10 @@ const LOAD := 3.2
 const RINSE := 4.0
 const MOVE := 1.4
 const RETURN := 2.0
-## How far an act's strokes may be slowed (a share of a hand's pace) before what is left is rests between its elements, the longest one
-## rest (seconds), and how far they may be hurried. Slowed rather than put down, so a voice slower than the plan's guess is not waited out
-## with tools put down. (Rows a show may tune: [constant TableTune.ROWS] `slow_most`, `rest_most`; these are the defaults.)
+## How far an act's strokes may be slowed (a share of a hand's pace) before what is left is rests between its elements, the
+## longest one rest (seconds), and how far they may be hurried. Slowed rather than put down, so a voice slower than the plan's
+## guess is not waited out with tools put down. (Rows a show may tune: [constant TableTune.ROWS] `slow_most`, `rest_most`; these
+## are the defaults.)
 const SLOW_MOST := 2.5
 const REST_MOST := 6.0
 const QUICK_MOST := 0.4
@@ -39,15 +40,16 @@ const LEAST := 0.85
 ## How far over a surface a tool's tip is held as it touches, and how high it lifts on its way from where it rests (meters).
 const TOUCH := 0.00025
 ## A brush's tip pressed past its point, so it is forced to bend and more or less of its bristles touch: at its hardest this share
-## of its hairs' length, as deep as its belly is laid ([constant BELLY_PUSH]); a line presses it as far as the share of the brush it is
-## wide ([method Skins.program], `LINE_PRESS_LEAST` at the least).
+## of its hairs' length, as deep as its belly is laid ([constant BELLY_PUSH]); a line presses it as far as the share of the brush
+## it is wide ([method Skins.program], `LINE_PRESS_LEAST` at the least).
 const TIP_PUSH := 0.2
-## A key is pressed at more than this (0-1): a line pressed as far as it is wide, a fill eased off its edge, are pressed however lightly.
+## A key is pressed at more than this (0-1): a line pressed as far as it is wide, a fill eased off its edge, are pressed however
+## lightly.
 const PRESSED := 0.05
 const FETCH_LIFT := 0.08
-## How a tool is held over the surface: its handle out of the surface, up along it and out to the side its work is on - never toward the
-## camera, nor across what it has painted (shares, then made a direction); over its paint, upright and leaning toward the camera. A
-## brush drawn along a stroke leans the way it goes instead ([constant HELD_PULL]).
+## How a tool is held over the surface: its handle out of the surface, up along it and out to the side its work is on - never
+## toward the camera, nor across what it has painted (shares, then made a direction); over its paint, upright and leaning toward
+## the camera. A brush drawn along a stroke leans the way it goes instead ([constant HELD_PULL]).
 const HELD_OUT := 0.55
 const HELD_UP := 0.35
 ## ...a brush laying a fill or blending held low, on the side of its hairs (`belly`): this much out of the surface where
@@ -58,9 +60,9 @@ const BELLY_PUSH := 0.2
 const HELD_SIDE := 0.6
 const HELD_SIDE_EDGE := 0.15
 ## A brush is pulled through its stroke: its handle leans the way it goes, this far along the surface for [constant HELD_OUT] (or
-## [constant HELD_LOW]) out of it, so its hairs trail at one angle to the stroke ([method _pulls_of]). Along a fill's rows the wrist
-## rocks it over between them, never turned round. Drawing a line toward the camera it stands up this share more; laid low on its belly
-## it stays as low whichever way it goes.
+## [constant HELD_LOW]) out of it, so its hairs trail at one angle to the stroke ([method _pulls_of]). Along a fill's rows the
+## wrist rocks it over between them, never turned round. Drawing a line toward the camera it stands up this share more; laid low
+## on its belly it stays as low whichever way it goes.
 const HELD_PULL := 0.45
 const PULL_TOWARD := 0.5
 ## A trip (to the paint, the water, the towel): how far over its place a tool comes and leaves, how far across a towel it is wiped
@@ -70,19 +72,19 @@ const WIPE := 0.015
 ## ...and over a pot's or a cup's rim it comes in and leaves at least this far (meters): from over its paint alone, a
 ## brush comes in to the water cup through its wall.
 const RIM_CLEAR := 0.01
-## The way between places goes over what stands in it ([method _lift_over]), as a carry's does ([method TableWork._clearance]): what
-## stands where the tools go is mapped once as they are prepared, the highest surface over each cell this wide (meters), this far past
-## the places they go, and looked at as far round the tip as the tool is wide plus this much more (meters).
+## The way between places goes over what stands in it ([method _lift_over]), as a carry's does ([method TableWork._clearance]):
+## what stands where the tools go is mapped once as they are prepared, the highest surface over each cell this wide (meters), this
+## far past the places they go, and looked at as far round the tip as the tool is wide plus this much more (meters).
 const TOPS_CELL := 0.01
 const TOPS_MARGIN := 0.08
 const TOPS_BESIDE := 0.005
 const TRIPS := ["load", "rinse", "dry"]
 const DRY := 2.6
-## A sponge rinsed as a hand rinses one ([method _sponge_trip]): squeezed in the water as it soaks, wrung out over the cup, then blotted
-## on the towel in firm presses, each on a fresh place. Its rinse and dry take this long (seconds), the carry there this share of it;
-## squeezed this many times on the cup's floor (where a rinse goes, [method _source_of]), between this little and this much of a full
-## squeeze, and wrung this many times; blotted this many times, held pressed this much of each, lifted this far between (meters) and
-## stepped this far across the towel.
+## A sponge rinsed as a hand rinses one ([method _sponge_trip]): squeezed in the water as it soaks, wrung out over the cup, then
+## blotted on the towel in firm presses, each on a fresh place. Its rinse and dry take this long (seconds), the carry there this
+## share of it; squeezed this many times on the cup's floor (where a rinse goes, [method _source_of]), between this little and
+## this much of a full squeeze, and wrung this many times; blotted this many times, held pressed this much of each, lifted this
+## far between (meters) and stepped this far across the towel.
 const SPONGE_RINSE := 8.0
 const SPONGE_DRY := 4.6
 const SPONGE_GO := 0.2
@@ -96,21 +98,22 @@ const BLOT_LIFT := 0.008
 const BLOT_STEP := 0.012
 ## ...going over to the next place in this much of each blot, lifted
 const BLOT_OVER := 0.15
-## ...and squeezed in the hand, at its hardest, this much thinner across its broad faces ([method _squeeze_of]), the press reaching this
-## share of half its narrower broad side ([method _squeeze_reach]) - pinched in its middle by a finger and thumb.
+## ...and squeezed in the hand, at its hardest, this much thinner across its broad faces ([method _squeeze_of]), the press
+## reaching this share of half its narrower broad side ([method _squeeze_reach]) - pinched in its middle by a finger and thumb.
 const SQUEEZE_REACH := 0.6
 const SQUEEZE_MOST := 0.5
-## A design's colors are the table's paints: an element is laid in the paint of the pot it is taken from ([method _pot_of]), as thick as
-## brings that paint over a face this light to the design's lightness ([method _thickness], [constant THIN_LEAST] at the least); one laid
-## thinner than [constant THIN_WET] is taken up on a brush wetted first; one with an edge this soft (millimeters) or softer goes on crisp
-## and is softened as its tool goes back over it.
+## A design's colors are the table's paints: an element is laid in the paint of the pot it is taken from ([method _pot_of]), as
+## thick as brings that paint over a face this light to the design's lightness ([method _thickness], [constant THIN_LEAST] at the
+## least); one laid thinner than [constant THIN_WET] is taken up on a brush wetted first; one with an edge this soft (millimeters)
+## or softer goes on crisp and is softened as its tool goes back over it.
 const FACE_LIGHT := 0.85
 const THIN_LEAST := 0.2
 const THIN_WET := 0.75
 const SOFT_GONE_OVER := 2.0
-## Water clouds by what is rinsed into it ([method cloud_at]), never at once: the paint a rinse carries out (a sponge's face this deep a
-## film of it in meters, a brush's belly this share of its hairs' bulk) as a share of the water turns its color toward it (1 - e^(-TINTS *
-## share)) and clouds it (its clearness times e^(-CLOUDS * share)). A sponge's rinse in a glass of water clouds it about a tenth.
+## Water clouds by what is rinsed into it ([method cloud_at]), never at once: the paint a rinse carries out (a sponge's face this
+## deep a film of it in meters, a brush's belly this share of its hairs' bulk) as a share of the water turns its color toward it
+## (1 - e^(-TINTS * share)) and clouds it (its clearness times e^(-CLOUDS * share)). A sponge's rinse in a glass of water clouds
+## it about a tenth.
 const RINSED_FILM := 0.0005
 const RINSED_BELLY := 0.05
 const TINTS := 90.0
@@ -123,25 +126,27 @@ const SPRAY_STANDOFF := 120.0
 const SPRAY_FROM := Vector3(0.6, 0.7, 0.3)
 ## A sponge gives this far where it is pressed hardest (meters): pushed in that far, squashed back to the surface.
 const GIVE := 0.003
-## ...and a pad (a powder puff) this far, drawn squashed onto it as a sponge is: stiff, it would otherwise stand off a curved face.
+## ...and a pad (a powder puff) this far, drawn squashed onto it as a sponge is: stiff, it would otherwise stand off a curved
+## face.
 const PAD_GIVE := 0.008
-## Pressed onto a skin, a pad or a sponge takes its shape: each bit of it is drawn from the skin's own heights ([method press_lands],
-## prop_common.gdshaderinc's `press_lands`, the same arithmetic): what would go in it lies on it, PRESS_LIFT over it, softened over
-## PRESS_SOFT; a pad's face sags into a hollow within PRESS_REACH of it, PRESS_SAG of what it gives (a sponge's denser foam does not); its
-## back is kept PRESS_THIN of its own depth over the skin. What is drawn as low as a bit standing [constant TOUCH_BAND] over the skin touches.
+## Pressed onto a skin, a pad or a sponge takes its shape: each bit of it is drawn from the skin's own heights ([method
+## press_lands], prop_common.gdshaderinc's `press_lands`, the same arithmetic): what would go in it lies on it, PRESS_LIFT over
+## it, softened over PRESS_SOFT; a pad's face sags into a hollow within PRESS_REACH of it, PRESS_SAG of what it gives (a sponge's
+## denser foam does not); its back is kept PRESS_THIN of its own depth over the skin. What is drawn as low as a bit standing
+## [constant TOUCH_BAND] over the skin touches.
 const PRESS_SOFT := 0.0003
 const PRESS_LIFT := 0.0002
 const PRESS_THIN := 0.3
 const PRESS_REACH := 0.008
 const PRESS_SAG := 0.4
-## ...its shape read this finely (meters), this far past the skin's frame all round ([method _press_field]); coarser, a nose's ridge
-## peaks between samples and goes through a sponge laid on it.
+## ...its shape read this finely (meters), this far past the skin's frame all round ([method _press_field]); coarser, a nose's
+## ridge peaks between samples and goes through a sponge laid on it.
 const PRESS_CELL := 0.001
 const PRESS_BEYOND := 0.012
-## ...and is pushed into its paint this far to take it up (meters), a puff into its powder this far, held there for this share of the dip.
-## Pressed, it is pressed flat: what would go under its paint's surface is drawn on it, the [constant FLAT_BAND] over it squeezed and
-## spread by [constant FLAT_SPREAD] of what it gave ([method _flat_lift], prop_common.gdshaderinc's `flat_on`), dabbed into it two or
-## three times ([constant LOAD_EASE] between, never out of it).
+## ...and is pushed into its paint this far to take it up (meters), a puff into its powder this far, held there for this share of
+## the dip. Pressed, it is pressed flat: what would go under its paint's surface is drawn on it, the [constant FLAT_BAND] over it
+## squeezed and spread by [constant FLAT_SPREAD] of what it gave ([method _flat_lift], prop_common.gdshaderinc's `flat_on`),
+## dabbed into it two or three times ([constant LOAD_EASE] between, never out of it).
 const LOAD_PRESS := 0.012
 const LOAD_PRESS_PAD := 0.004
 const LOAD_HELD := 1.8
@@ -151,26 +156,26 @@ const BRUSH_DIP := 0.003
 ## ...and worked into it ([method _brush_load]): swirled round this many times, out this far from where it went in (meters).
 const LOAD_TURNS := 2.0
 const LOAD_SWIRL := 0.004
-## A brush is laid on what it is pressed onto off the face (its paint in its pot, the water cup's floor, the towel): its handle leaning
-## the first of [constant LAY_LEANS] (degrees off upright) that keeps it inside the pot's wall, out toward the side of the table the pot is
-## on and a little toward the camera ([constant LAY_OUT]), and pushed straight down until [constant LAY_SHARE] of its hairs' length lies
-## along the surface, the rest bowed down to it ([method _laid_hold], [method Bristles.laid]), their middle line [constant LAY_CLEAR] over
-## it. A flat brush is leaned across its broadside, so its flat lies down ([method _roll_toward]). The last lean is nearly upright, for a
-## cup too deep and narrow for any other.
+## A brush is laid on what it is pressed onto off the face (its paint in its pot, the water cup's floor, the towel): its handle
+## leaning the first of [constant LAY_LEANS] (degrees off upright) that keeps it inside the pot's wall, out toward the side of the
+## table the pot is on and a little toward the camera ([constant LAY_OUT]), and pushed straight down until [constant LAY_SHARE] of
+## its hairs' length lies along the surface, the rest bowed down to it ([method _laid_hold], [method Bristles.laid]), their middle
+## line [constant LAY_CLEAR] over it. A flat brush is leaned across its broadside, so its flat lies down ([method _roll_toward]).
+## The last lean is nearly upright, for a cup too deep and narrow for any other.
 const LAY_LEANS := [55.0, 45.0, 35.0, 25.0, 15.0, 5.0]
-## ...come to at a hand's pace the brush keeps up with ([method _brush_laid]): its way there takes at least as long as this many meters
-## a second, on average, brings it (the solver carries a held thing near others no faster than about 58 cm a second, [constant
-## RigidParts.STEP_MOST] x [constant RigidParts.PIECES_MOST] a frame, and a hand's way peaks near twice its average), and at most this
-## share of the trip, the rest its press.
+## ...come to at a hand's pace the brush keeps up with ([method _brush_laid]): its way there takes at least as long as this many
+## meters a second, on average, brings it (the solver carries a held thing near others no faster than about 58 cm a second,
+## [constant RigidParts.STEP_MOST] x [constant RigidParts.PIECES_MOST] a frame, and a hand's way peaks near twice its average),
+## and at most this share of the trip, the rest its press.
 const TRIP_PACE := 0.25
-## ...and from one element to the next, on average (m/s), over its whole way - up over what stands between, down, its handle swung -
-## eased in and out.
+## ...and from one element to the next, on average (m/s), over its whole way - up over what stands between, down, its handle swung
+## - eased in and out.
 const MOVE_PACE := 0.25
-## ...and from one key of an element's program to the next (m/s, over the way its body goes - [method _pace_keys]): a stroke goes far
-## slower, but between two strokes drawn opposite ways a brush's handle swings from one lean to the other.
+## ...and from one key of an element's program to the next (m/s, over the way its body goes - [method _pace_keys]): a stroke goes
+## far slower, but between two strokes drawn opposite ways a brush's handle swings from one lean to the other.
 const KEY_PACE := 0.35
-## A brush's hairs laid behind the way it goes along what it is laid on ([method _lay_on_plane]): wholly at this speed (m/s), the way
-## taken over this long before the moment (s).
+## A brush's hairs laid behind the way it goes along what it is laid on ([method _lay_on_plane]): wholly at this speed (m/s), the
+## way taken over this long before the moment (s).
 const TRAIL_SPEED := 0.01
 const TRAIL_LAG := 0.1
 ## ...wholly upright, less as it leans, none this far over (degrees).
@@ -185,39 +190,40 @@ const LAY_CLEAR := 0.0003
 const BRUSH_STAND_MOST := 0.0015
 const FLAT_BAND := 0.008
 const FLAT_SPREAD := 0.2
-## A face too broad for its pot's mouth is laid over it, flat: it rests this far over the rim ([method _pot_hold]); pressed, its face's
-## middle goes down past the paint's surface this far, its back this much further under the finger, the finger as wide as this share of
-## the mouth ([method _drape_on], prop_common.gdshaderinc's `drape_at`).
+## A face too broad for its pot's mouth is laid over it, flat: it rests this far over the rim ([method _pot_hold]); pressed, its
+## face's middle goes down past the paint's surface this far, its back this much further under the finger, the finger as wide as
+## this share of the mouth ([method _drape_on], prop_common.gdshaderinc's `drape_at`).
 const DRAPE_CLEAR := 0.0005
 const DRAPE_INTO := 0.0015
 const DRAPE_DENT := 0.004
 const DRAPE_FINGER := 0.35
-## How a sponge is held by its corner ([constant Skins.FLAT_MANNERS]): its middle out of the surface, up along it and out to the side its
-## work is on (shares, as [constant HELD_OUT]), nearer upright than a brush's handle; by its face, flat on the surface.
+## How a sponge is held by its corner ([constant Skins.FLAT_MANNERS]): its middle out of the surface, up along it and out to the
+## side its work is on (shares, as [constant HELD_OUT]), nearer upright than a brush's handle; by its face, flat on the surface.
 const CORNER_HELD := Vector3(0.85, 0.3, 0.3)
-## ...and tipped onto its corner only as far as the work needs: its face tipped this many degrees toward its corner, a small wedge of it
-## touching, its hand leaning that share of a corner's lean. The ways [constant WAYS] names them; the corner itself, held through its
-## middle (about 60 degrees), is left to what is not laid from the picture.
+## ...and tipped onto its corner only as far as the work needs: its face tipped this many degrees toward its corner, a small wedge
+## of it touching, its hand leaning that share of a corner's lean. The ways [constant WAYS] names them; the corner itself, held
+## through its middle (about 60 degrees), is left to what is not laid from the picture.
 const TILTS := {"tilt12": 12.0, "tilt25": 25.0, "tilt40": 40.0}
-## A held tool stands in nothing: its own surface ([member tools]' `points`) is held clear of the surface it works on and what holds it,
-## and of the pot it dips into, by the way it points nearest how a hand holds it there ([method _cleared], [method _pot_clear]) - tried
-## this far from the surface's normal (degrees), each this many ways round it - and stood off only as far as it must.
+## A held tool stands in nothing: its own surface ([member tools]' `points`) is held clear of the surface it works on and what
+## holds it, and of the pot it dips into, by the way it points nearest how a hand holds it there ([method _cleared], [method
+## _pot_clear]) - tried this far from the surface's normal (degrees), each this many ways round it - and stood off only as far as
+## it must.
 const CLEAR_TILTS := [15.0, 30.0, 45.0, 60.0]
 const CLEAR_ROUND := 12
-## ...measured against the surface where it lies, every this far (meters), and this far past it all round (what holds it) - read across
-## its slope, never straight down it (read down a cliff, a corner on a rim reads deep in it);
+## ...measured against the surface where it lies, every this far (meters), and this far past it all round (what holds it) - read
+## across its slope, never straight down it (read down a cliff, a corner on a rim reads deep in it);
 const CLEAR_CELL := 0.002
 const CLEAR_BEYOND := 0.04
 ## ...the highest of it kept over blocks this many cells across, so what stands well over it is never looked at closer;
 const CLEAR_BLOCK := 8
 ## ...and read across it no more than this much shallower than straight down;
 const SLOPE_MOST := 1.5
-## ...what a way of holding it a radian further from how a hand holds it costs, in how far it stands off the surface (meters), and how far
-## a sponge's face may stand off before its corner is tried there ([method _held_keys]);
+## ...what a way of holding it a radian further from how a hand holds it costs, in how far it stands off the surface (meters), and
+## how far a sponge's face may stand off before its corner is tried there ([method _held_keys]);
 const CLEAR_TURN := 0.006
 const FLAT_MOST := 0.004
-## ...and the way between two places looked at, unless they are this close (millimeters) and turned less than this (degrees) - every
-## that far along it and that much of its turn, at most so many times;
+## ...and the way between two places looked at, unless they are this close (millimeters) and turned less than this (degrees) -
+## every that far along it and that much of its turn, at most so many times;
 const ARC_STEP := 3.0
 const ARC_TURN := 4.0
 const ARC_LOOKS := 40
@@ -225,11 +231,12 @@ const ARC_LOOKS := 40
 const ARC_CLEAR := 0.003
 ## ...looked at only this far from either key (shares of the way): nearer, the key's own clearance is what holds it.
 const ARC_ENDS := 0.15
-## ...and every pose it is drawn at, whatever its plan ([method _kept_out]): standing in what it paints past what gives by no more than
-## this (meters), turned up about its tip at most this far (degrees, found to within its halvings), else lifted out in at most this many steps.
+## ...and every pose it is drawn at, whatever its plan ([method _kept_out]): standing in what it paints past what gives by no more
+## than this (meters), turned up about its tip at most this far (degrees, found to within its halvings), else lifted out in at
+## most this many steps.
 const KEEP_OUT := 0.0005
-## ...its handle and ferrule read off the surface itself, not its cells, within this of them (meters, [method _sunk_exact]), found every
-## this far over their faces ([method tool_of]'s `stiff_dense`).
+## ...its handle and ferrule read off the surface itself, not its cells, within this of them (meters, [method _sunk_exact]), found
+## every this far over their faces ([method tool_of]'s `stiff_dense`).
 const EXACT_BAND := 0.003
 const KEEP_EVERY := 0.002
 const KEEP_TURN_MOST := 40.0
@@ -237,23 +244,26 @@ const KEEP_HALVINGS := 7
 const KEEP_LIFTS := 6
 ## ...a pot's wall kept this far from (meters, past the swirl of a rinse);
 const CLEAR_WALL := 0.0055
-## ...and the tool's surface found across each face of its box every this far (meters), at least two and at most POINTS_MOST a side:
-## coarser, a sponge's flat face and a ferrule's lip stand in a mask's nose between samples.
+## ...and the tool's surface found across each face of its box every this far (meters), at least two and at most POINTS_MOST a
+## side: coarser, a sponge's flat face and a ferrule's lip stand in a mask's nose between samples.
 const POINTS_EVERY := 0.005
 const POINTS_MOST := 40
 const POINTS_RIM := 0.0015
 ## ...its outermost rays this far inside its box's edges (meters): a part's faces are pushed apart along themselves ([constant
-## Props.NUDGE], under a tenth of a millimeter), so a ray along an edge passes between two faces and the tool's edges and corners go unread.
+## Props.NUDGE], under a tenth of a millimeter), so a ray along an edge passes between two faces and the tool's edges and corners
+## go unread.
 const POINTS_INSET := 0.0002
-## What a pressing tool touches is what it paints ([method _touched]): its surface found this finely (meters), and a bit of
-## it touches the face within this of it, or in it (a sponge pushed in gives, and is drawn squashed onto it) - for the manners a tool presses on.
+## What a pressing tool touches is what it paints ([method _touched]): its surface found this finely (meters), and a bit of it
+## touches the face within this of it, or in it (a sponge pushed in gives, and is drawn squashed onto it) - for the manners a tool
+## presses on.
 const TOUCH_EVERY := 0.001
 const TOUCH_BAND := 0.0006
-## ...a cell of what stands over the skin this much higher at one corner than another is a wall, read as high as it stands ([method _touched]).
+## ...a cell of what stands over the skin this much higher at one corner than another is a wall, read as high as it stands
+## ([method _touched]).
 const TOUCH_STEEP := 0.002
 const TOUCHED := ["stipple", "pat"]
-## ...and a brush's hairs, bent as they are drawn, paint what of them touches the face: for these manners, each line looked at every
-## BRUSH_SAMPLE millimeters (a fill, twice that), the hairs from this far up them (what can reach the face).
+## ...and a brush's hairs, bent as they are drawn, paint what of them touches the face: for these manners, each line looked at
+## every BRUSH_SAMPLE millimeters (a fill, twice that), the hairs from this far up them (what can reach the face).
 const BRUSH_TOUCHED := ["line", "sweep", "dab"]
 const BRUSH_SAMPLE := 0.5
 ## ...on a map this many pixels a millimeter, each bit of a hair that touches laid this wide (millimeters).
@@ -262,9 +272,9 @@ const BRUSH_SPOT := 0.45
 const HAIR_TOUCH_FROM := 0.35
 ## How near its aim a brush's hairs touch for it to have met it (millimeters, [method _gaps_in]).
 const AIM_MET := 1.0
-## A brush's tip is bent onto the face ([method _bend_to_surface]) by the least bend that brings it there: looked for in steps from this
-## (meters), each twice the last, the step it is found in halved this many times, no further than this many times what would bring it
-## there over a flat face.
+## A brush's tip is bent onto the face ([method _bend_to_surface]) by the least bend that brings it there: looked for in steps
+## from this (meters), each twice the last, the step it is found in halved this many times, no further than this many times what
+## would bring it there over a flat face.
 const TIP_STEP := 0.00025
 const TIP_HALVES := 5
 const TIP_REACH := 2.0
@@ -275,43 +285,47 @@ const SPILL_LEAST := 1
 const SPILL_ROUNDS := 6
 ## ...eased off where it runs past, at the least this hard (a share of how hard it lays the rest).
 const SPILL_LIGHTEST := 0.25
-## A hand goes back over what it missed ([method _cover_gaps]): this many looks at what its presses touched, a gap as large as this
-## worth a press (square millimeters), and a press put in after the first look this much harder (a soft sponge pushed into a crease).
+## A hand goes back over what it missed ([method _cover_gaps]): this many looks at what its presses touched, a gap as large as
+## this worth a press (square millimeters), and a press put in after the first look this much harder (a soft sponge pushed into a
+## crease).
 const GAP_ROUNDS := 5
 const GAP_LEAST := 1.0
 const PRESS_HARD := 1.8
-## The manners an element laid from the picture is laid in ([method _from_picture]): a sponge's dabs, a brush's dots, pulls and lines.
+## The manners an element laid from the picture is laid in ([method _from_picture]): a sponge's dabs, a brush's dots, pulls and
+## lines.
 const PICTURE_MANNERS := ["stipple", "dab", "sweep", "line", "blend"]
-## ...each in no more than this share of the time its shape's program took (the length the readers' words were written to); with no
-## end the work runs past its words, and at 1.1 it stops with most of the picture's detail never begun.
+## ...each in no more than this share of the time its shape's program took (the length the readers' words were written to); with
+## no end the work runs past its words, and at 1.1 it stops with most of the picture's detail never begun.
 const PICTURE_SLACK := 1.25
 ## ...and its readers told this share of its shape's time: what the operations laid from the picture took, all together
 ## (most finish before their time, once nothing worth a mark is left).
 const PICTURE_TOLD := 1.0
-## ...and a painter's operation (the painter's tools) as long as it took the painter, and this share more; worked this far round the
-## region it drew where it meant it (millimeters)
+## ...and a painter's operation (the painter's tools) as long as it took the painter, and this share more; worked this far round
+## the region it drew where it meant it (millimeters)
 const PLANNED_SLACK := 1.15
 const PAINTER_GROW := 2.0
 ## ...a line's or dots' traced path as rough as a fill's shape is, and thinner: worked this far round it (millimeters)
 const PICTURE_GROW_LINE := 15.0
 ## ...and a blend's softening of what was laid from the picture held to this many mip levels of its canvas
 const PICTURE_BLEND_LOD := 1.0
-## ...a foundation whole whatever its first coat takes, its goings-back over what is still thin held to this share of its shape's time:
-## a corner's own dabs, each a thin film, take four times the dabs and two or three to a point; worked area by area, each print lighter at
-## its edge and fainter as the load runs out, its broad prints fading over a share of their width and pressed hardest in their middles -
-## never mostly a miss, its loads lasting, its last thin places evened.
+## ...a foundation whole whatever its first coat takes, its goings-back over what is still thin held to this share of its shape's
+## time: a corner's own dabs, each a thin film, take four times the dabs and two or three to a point; worked area by area, each
+## print lighter at its edge and fainter as the load runs out, its broad prints fading over a share of their width and pressed
+## hardest in their middles - never mostly a miss, its loads lasting, its last thin places evened.
 const FOUNDATION_SLACK := 2.5
 ## ...and a sponge's dab laid from the picture this share of its touch's width across (a laid area is not larger than the
 ## corner that touched).
 const PICTURE_CORNER := 0.25
-## ...each point a press touched stamped on its reveal map this far round it (pixels of [constant Skins.WHEN_PX]): a point of the map is
-## touched where its middle lies within it ([method Skins.touch_map]), and the look stamps as the map does ([method _gaps_left]).
+## ...each point a press touched stamped on its reveal map this far round it (pixels of [constant Skins.WHEN_PX]): a point of the
+## map is touched where its middle lies within it ([method Skins.touch_map]), and the look stamps as the map does ([method
+## _gaps_left]).
 const PRESS_SPOT := 0.75
-## The ways a key may be held other than its program's own ([method _held_keys]' `ways`): 1 a sponge's or pad's corner, 2 a sponge's
-## long end, held along its length, 3 its face, flat, 4 to 6 its face tipped onto its corner a little, more and most ([constant TILTS]).
+## The ways a key may be held other than its program's own ([method _held_keys]' `ways`): 1 a sponge's or pad's corner, 2 a
+## sponge's long end, held along its length, 3 its face, flat, 4 to 6 its face tipped onto its corner a little, more and most
+## ([constant TILTS]).
 const WAYS := ["", "corner", "end", "face", "tilt12", "tilt25", "tilt40"]
-## ...and a press put in where the first missed, held its own way, touching no nearer where it is aimed than [constant AIM_MET], is held
-## another way where that touches this much nearer it (millimeters, [method _press_miss]).
+## ...and a press put in where the first missed, held its own way, touching no nearer where it is aimed than [constant AIM_MET],
+## is held another way where that touches this much nearer it (millimeters, [method _press_miss]).
 const REACH_BETTER := 0.3
 ## The paint on a brush's tip: as much as it shows just loaded, what never comes out until it is rinsed, and how long it takes to
 ## lay most of it (seconds).
@@ -350,9 +364,11 @@ var _host_doc := {}       # the painter at the table's elements, read once a bui
 var _dust: Array = []         # [{t, p}] a pat's puff of powder, and a sweep's
 var _drawn_t := NAN
 var _active: Array = []       # items whose time is now, as last found
-var _creams: Array = []       # [{color, at, ti, powder}] the paints on the table, creams and powders, where each is taken up from (the table's space, as it stood)
-## What stands where the tools go ([method _map_tops]): the highest surface over each [constant TOPS_CELL] (-INF where none); its first
-## cell's corner (the table's x, z) and how many cells across x and z. Made before the bake begins, only read after.
+# [{color, at, ti, powder}] the paints on the table, creams and powders, where each is taken up from (the table's space, as it
+# stood)
+var _creams: Array = []
+## What stands where the tools go ([method _map_tops]): the highest surface over each [constant TOPS_CELL] (-INF where none); its
+## first cell's corner (the table's x, z) and how many cells across x and z. Made before the bake begins, only read after.
 var _tops := PackedFloat32Array()
 var _tops_at := Vector2.ZERO
 var _tops_n := Vector2i.ZERO
@@ -364,8 +380,8 @@ var _arc_memo := {}
 var _touch_memo := {}
 # (how a tool was held clear at a place by a side, when the picture's dabs asked what it touched there - [method _side_touch])
 var _side_held := {}
-## ...and what a stroke touched, by the stroke itself (its places, its pace, what was on the tool): a dab put in moves when it is laid, not
-## what it touches ([method _stroke_touches]).
+## ...and what a stroke touched, by the stroke itself (its places, its pace, what was on the tool): a dab put in moves when it is
+## laid, not what it touches ([method _stroke_touches]).
 var _stroke_memo := {}
 
 
@@ -440,7 +456,8 @@ func take(ti: int, b: Dictionary) -> void:
 func skin_named(thing: String, part := "") -> int:
 	for k in skins.size():
 		var s: Dictionary = skins[k]
-		if String(s["name"]).to_lower() == thing.strip_edges().to_lower() and (part.is_empty() or String(s["part"]).to_lower() == part.strip_edges().to_lower()):
+		if String(s["name"]).to_lower() == thing.strip_edges().to_lower() \
+			and (part.is_empty() or String(s["part"]).to_lower() == part.strip_edges().to_lower()):
 			return k
 	return -1
 
@@ -478,10 +495,12 @@ func prepare() -> void:
 		for m in (work.things[ti] as Dictionary)["meshes"]:
 			var mi := m as MeshInstance3D
 			var mat := mi.material_override as ShaderMaterial
-			if mat == null or mat.get_shader_parameter("kind") == null or not int(mat.get_shader_parameter("kind")) in [cream, powder]:
+			if mat == null or mat.get_shader_parameter("kind") == null \
+				or not int(mat.get_shader_parameter("kind")) in [cream, powder]:
 				continue
 			var box: AABB = work._world_of(mi) * mi.get_aabb()
-			_creams.append({"color": mat.get_shader_parameter("color"), "at": Vector3(box.get_center().x, box.end.y + 0.001, box.get_center().z), "ti": ti,
+			_creams.append({"color": mat.get_shader_parameter("color"),
+				"at": Vector3(box.get_center().x, box.end.y + 0.001, box.get_center().z), "ti": ti,
 				"powder": int(mat.get_shader_parameter("kind")) == powder})
 	# Who lays each element: the first act that paints it, in the order the reading comes to them; any later one goes over it
 	var pots := {}
@@ -506,12 +525,17 @@ func prepare() -> void:
 					# whatever width its track says
 					if manner in TOUCHED and tool.has("touch"):
 						mm = _touch_width(tool, _contact_for(tool, manner))
-					# ...in the paint of its pot, as thick as its color asks ([method _pot_of], [method _thickness]) - a smear the paint it drags
-					var pot := _pot_of(t, el) if String(el["kind"]) != "smear" else String(pots.get(String(el["paint"]), el["paint"]))
+					# ...in the paint of its pot, as thick as its color asks ([method _pot_of], [method _thickness]) - a smear the
+					# paint it drags
+					var pot := _pot_of(t, el) if String(el["kind"]) != "smear" \
+						else String(pots.get(String(el["paint"]), el["paint"]))
 					pots[String(el["paint"])] = pots.get(String(el["paint"]), pot)
-					var thick := _thickness(Color.html(String(el["paint"])), Color.html(pot)) if String(el["kind"]) in ["fill", "line", "dots"] else 1.0
-					_layers[key] = {"act": String((a as Dictionary)["name"]), "manner": manner, "mm": mm, "pot": pot, "thick": thick,
-						"soft_over": float(el.get("soft", 0.0)) >= SOFT_GONE_OVER and String(el["kind"]) in ["fill", "line"] and String(tool["kind"]) in ["brush", "sponge"]}
+					var thick := _thickness(Color.html(String(el["paint"])), Color.html(pot)) \
+						if String(el["kind"]) in ["fill", "line", "dots"] else 1.0
+					_layers[key] = {"act": String((a as Dictionary)["name"]), "manner": manner, "mm": mm, "pot": pot,
+						"thick": thick,
+						"soft_over": float(el.get("soft", 0.0)) >= SOFT_GONE_OVER and String(el["kind"]) in ["fill", "line"]
+							and String(tool["kind"]) in ["brush", "sponge"]}
 	_one_coat()
 	_one_after_another()
 	for si in skins.size():
@@ -519,18 +543,19 @@ func prepare() -> void:
 		_canvas(si)
 	# ...what stands where the tools go, for their ways over it
 	_map_tops()
-	# ...what the painter at the table laid, played as it wrote it ([method _from_hosts]) - and what the picture wants, laid by the tools
-	# element by element, where the surface was painted first ([method _from_picture])
+	# ...what the painter at the table laid, played as it wrote it ([method _from_hosts]) - and what the picture wants, laid by
+	# the tools element by element, where the surface was painted first ([method _from_picture])
 	_from_hosts()
 	_from_picture()
 	# ...a hand going back over what it missed, before any act's length is known ([method _cover_gaps])
 	_cover_gaps()
 	# ...and how each tool is held at every place its programs keep, clear of what it works on ([method _cleared]): found here, on
-	# this thread, before the bake reads them - and so each way inside an element is given the time its body needs ([method _pace_keys])
+	# this thread, before the bake reads them - and so each way inside an element is given the time its body needs ([method
+	# _pace_keys])
 	_hold_all()
 	_pace_keys()
-	# ...and each act's length at a hand's pace (every program it asks made now, before the bake reads them) - and how much of it is
-	# its trips and moves, which an act given more time than it takes never slows ([method TableWork.schedule]'s `_fixed`)
+	# ...and each act's length at a hand's pace (every program it asks made now, before the bake reads them) - and how much of it
+	# is its trips and moves, which an act given more time than it takes never slows ([method TableWork.schedule]'s `_fixed`)
 	for a in work.acts:
 		var natural := 0.0
 		var fixed := 0.0
@@ -554,11 +579,13 @@ func prepare() -> void:
 	_touch_all()
 	# ...and where a blending brush goes over what was laid, softened there alone ([method _blend_touches])
 	_blend_touches()
-	# ...and what a pad or a sponge pressed onto a skin takes the shape of, found here, on this thread, never as it plays ([method _press_field])
+	# ...and what a pad or a sponge pressed onto a skin takes the shape of, found here, on this thread, never as it plays ([method
+	# _press_field])
 	for a in work.acts:
 		for tr in (a as Dictionary)["tracks"]:
 			var t: Dictionary = tr
-			if String(t["law"]) == "paint" and int(t.get("_skin", -1)) >= 0 and t.has("_ch") and tool_of(String(t["_ch"]), t).has("touch_n"):
+			if String(t["law"]) == "paint" and int(t.get("_skin", -1)) >= 0 and t.has("_ch") \
+				and tool_of(String(t["_ch"]), t).has("touch_n"):
 				_press_field(skins[int(t["_skin"])])
 
 
@@ -602,9 +629,9 @@ static func _held_key(prog: Dictionary, ch: String, contact: String) -> String:
 	return "%s|%s|%s" % [prog.get("id", ""), ch, contact]
 
 
-## The map of what stands where the tools go ([member _tops]): over the things every paint track names - what it paints, its tool's
-## own, its pots, water and towel, every paint on the table - the highest surface over each cell, as the table was built. A thing
-## an act carries off is mapped where it stands until then; the tool's own place is low.
+## The map of what stands where the tools go ([member _tops]): over the things every paint track names - what it paints, its
+## tool's own, its pots, water and towel, every paint on the table - the highest surface over each cell, as the table was built. A
+## thing an act carries off is mapped where it stands until then; the tool's own place is low.
 func _map_tops() -> void:
 	_tops = PackedFloat32Array()
 	var tis: Array = []
@@ -671,9 +698,10 @@ static func _reach_of(tool: Dictionary) -> float:
 	return float(tool.get("mm", 6.0)) * 0.0005 + TOPS_BESIDE
 
 
-## How high a way from [param pa] to [param pb] must lift (meters, at its highest; [param seed] its hand's) for a tool [param reach]
-## wide round its tip ([method _reach_of]) to pass [constant TableWork.CLEAR_GAP] over what stands under it, looked at through its
-## middle as a carry's is ([method TableWork._clearance]) - none for a way shorter than [constant TableWork.CLEAR_FROM], or nothing in it.
+## How high a way from [param pa] to [param pb] must lift (meters, at its highest; [param seed] its hand's) for a tool [param
+## reach] wide round its tip ([method _reach_of]) to pass [constant TableWork.CLEAR_GAP] over what stands under it, looked at
+## through its middle as a carry's is ([method TableWork._clearance]) - none for a way shorter than [constant
+## TableWork.CLEAR_FROM], or nothing in it.
 func _lift_over(pa: Vector3, pb: Vector3, seed: int, reach: float) -> float:
 	if _tops.is_empty() or pa.distance_to(pb) < TableWork.CLEAR_FROM:
 		return 0.0
@@ -737,8 +765,10 @@ func resolve(tr: Dictionary) -> String:
 	if si < 0:
 		var have := PackedStringArray()
 		for s in skins:
-			have.append(String((s as Dictionary)["name"]) + ("/" + String((s as Dictionary)["part"]) if not String((s as Dictionary)["part"]).is_empty() else ""))
-		return "nothing called \"%s\" has a surface to paint (%s)" % [on, ", ".join(have) if not have.is_empty() else "no part on this table has a `skin`"]
+			have.append(String((s as Dictionary)["name"])
+				+ ("/" + String((s as Dictionary)["part"]) if not String((s as Dictionary)["part"]).is_empty() else ""))
+		return "nothing called \"%s\" has a surface to paint (%s)" \
+			% [on, ", ".join(have) if not have.is_empty() else "no part on this table has a `skin`"]
 	tr["_skin"] = si
 	var design: Dictionary = (skins[si] as Dictionary)["design"]
 	# A surface with no design has nothing to paint, and the act is told so rather than pressing its tool into the bare surface
@@ -765,10 +795,11 @@ func _ids(si: int) -> PackedStringArray:
 	return out
 
 
-## What a tool is, found once for channel [param ch]: its tip and grip (its node's space, meters), what kind of tool it is ("brush" for a
-## tuft, "sponge", or "tool"), how wide it works (millimeters), its tufts' and sponges' materials, its own surface (`points`) and the
-## ways it is held (`contacts`: each a tip, a grip it points along, `give` (how far it is pressed in where hardest), `bend` (how far its
-## hairs reach) and `reach` (how far its tip is from its middle)): a brush and a pad by their tip, a sponge by its face and by its corner.
+## What a tool is, found once for channel [param ch]: its tip and grip (its node's space, meters), what kind of tool it is
+## ("brush" for a tuft, "sponge", or "tool"), how wide it works (millimeters), its tufts' and sponges' materials, its own surface
+## (`points`) and the ways it is held (`contacts`: each a tip, a grip it points along, `give` (how far it is pressed in where
+## hardest), `bend` (how far its hairs reach) and `reach` (how far its tip is from its middle)): a brush and a pad by their tip, a
+## sponge by its face and by its corner.
 func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 	if tools.has(ch):
 		return tools[ch]
@@ -824,7 +855,8 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 		out["kind"] = "brush"
 		out["mm"] = float(tf["mm"])
 		out["len"] = float(tf["len"])
-		# (...as far as its hairs bend at all: a cotton swab's bud, wound tight on its stick, a little - [constant Bristles.KINDS])
+		# (...as far as its hairs bend at all: a cotton swab's bud, wound tight on its stick, a little - [constant
+		# Bristles.KINDS])
 		out["bends"] = Bristles.bends_of(String(tf["kind"]))
 		# its tip the tuft's, its grip back along the handle
 		var to_node := inv * work._world_of((tufts[0] as Dictionary)["mesh"])
@@ -832,8 +864,8 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 		var axis: Vector3 = (to_node.basis * (tf["axis"] as Vector3)).normalized()
 		out["tip"] = root + axis * float(tf["len"])
 		out["grip"] = root - axis * maxf(box.size.length() * 0.6, 0.05)
-		# ...and its hairs' points, the lower two thirds of each (what can reach the face), with how far up its hair each is - bent as the
-		# shader bends them, what of them touches the face is what it paints ([method _touched])
+		# ...and its hairs' points, the lower two thirds of each (what can reach the face), with how far up its hair each is -
+		# bent as the shader bends them, what of them touches the face is what it paints ([method _touched])
 		var hp := PackedVector3Array()
 		var hs := PackedFloat32Array()
 		var hc := PackedByteArray()
@@ -880,7 +912,8 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 		sorted.sort()
 		var c := box.get_center()
 		out["mm"] = clampf(float(dims.min()) * 1000.0, 3.0, 40.0)
-		# A pad (a puff, a pad of cotton, a stamp): pressed with its face, as wide as that face - it is far thinner one way than the others
+		# A pad (a puff, a pad of cotton, a stamp): pressed with its face, as wide as that face - it is far thinner one way than
+		# the others
 		if float(sorted[0]) < float(sorted[1]) * 0.5 and float(sorted[1]) > float(sorted[2]) * 0.5:
 			var thin := dims.find(sorted[0])
 			var axis := Vector3.ZERO
@@ -915,14 +948,15 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 	var tm: TriangleMesh = Work._ray_mesh(faces) if not faces.is_empty() else null
 	out["x0"] = work._rest.get(ch, work._world_of(node))
 	# ...and a flat brush's broad way, its node's space ([method _node_at] turns it to its stroke)
-	if not tufts.is_empty() and String(((tufts[0] as Dictionary)["tuft"] as Dictionary)["kind"]) in ["flat", "fan"] and ((tufts[0] as Dictionary)["tuft"] as Dictionary).has("across"):
+	if not tufts.is_empty() and String(((tufts[0] as Dictionary)["tuft"] as Dictionary)["kind"]) in ["flat", "fan"] \
+		and ((tufts[0] as Dictionary)["tuft"] as Dictionary).has("across"):
 		var to_node_t := inv * work._world_of((tufts[0] as Dictionary)["mesh"])
 		out["across"] = (to_node_t.basis * (((tufts[0] as Dictionary)["tuft"] as Dictionary)["across"] as Vector3)).normalized()
 	out["center"] = c
-	# ...a brush's handle and ferrule found apart from its hairs, the first `stiff` of its points: only its hairs bend and give as it is
-	# pressed ([method _sunk_node]). Read forgiving the hairs' bend, a ferrule laid low on its belly stands in the mask's nose where
-	# the clearance reads it clear. And its rims as its mesh has them, a point every POINTS_RIM: rays across its box graze a ferrule's
-	# lip, its lowest edge laid low, and a flat brush's on a nose's ridge
+	# ...a brush's handle and ferrule found apart from its hairs, the first `stiff` of its points: only its hairs bend and give as
+	# it is pressed ([method _sunk_node]). Read forgiving the hairs' bend, a ferrule laid low on its belly stands in the mask's
+	# nose where the clearance reads it clear. And its rims as its mesh has them, a point every POINTS_RIM: rays across its box
+	# graze a ferrule's lip, its lowest edge laid low, and a flat brush's on a nose's ridge
 	if String(out["kind"]) == "brush" and not stiff_faces.is_empty() and not hair_faces.is_empty():
 		var stiff := _surface_points(Work._ray_mesh(stiff_faces), stiff_box)
 		var seen := {}
@@ -932,8 +966,8 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 				seen[cell] = true
 				stiff.append(v)
 		out["stiff"] = stiff.size()
-		# ...and, for a pose as it is drawn ([method _kept_out]), its handle and ferrule found every KEEP_EVERY over each of their faces:
-		# between points 5 mm apart a ferrule's lip laid on a nose's ridge stands in it
+		# ...and, for a pose as it is drawn ([method _kept_out]), its handle and ferrule found every KEEP_EVERY over each of their
+		# faces: between points 5 mm apart a ferrule's lip laid on a nose's ridge stands in it
 		out["stiff_dense"] = _dense_points(stiff_faces, KEEP_EVERY)
 		stiff.append_array(_surface_points(Work._ray_mesh(hair_faces), hair_box))
 		out["points"] = stiff
@@ -941,45 +975,55 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 		out["points"] = _surface_points(tm, box)
 	var kind := String(out["kind"])
 	var bends := float(out.get("bends", 1.0))
-	var held := {"tip": out["tip"], "grip": out["grip"], "give": GIVE if kind == "sponge" else (float(out["len"]) * TIP_PUSH * bends if kind == "brush" else (PAD_GIVE if bool(out.get("flat", false)) else 0.0)),
+	var held := {"tip": out["tip"], "grip": out["grip"], "give": GIVE if kind == "sponge"
+		else (float(out["len"]) * TIP_PUSH * bends if kind == "brush" else (PAD_GIVE if bool(out.get("flat", false)) else 0.0)),
 		"bend": float(out["len"]) * bends if kind == "brush" else 0.001}
 	out["ch"] = ch
 	out["contact"] = "face" if kind == "sponge" or bool(out.get("flat", false)) else "tip"
 	out["contacts"] = {String(out["contact"]): held}
-	# A brush laying a fill pressed deeper, its belly brought down onto the face ([constant BELLY_PUSH]; held low, [constant HELD_LOW])
+	# A brush laying a fill pressed deeper, its belly brought down onto the face ([constant BELLY_PUSH]; held low, [constant
+	# HELD_LOW])
 	if kind == "brush":
-		(out["contacts"] as Dictionary)["belly"] = {"tip": out["tip"], "grip": out["grip"], "give": float(out["len"]) * BELLY_PUSH * bends, "bend": float(out["len"]) * bends}
+		(out["contacts"] as Dictionary)["belly"] = {"tip": out["tip"], "grip": out["grip"], "give": float(out["len"]) * BELLY_PUSH
+			* bends, "bend": float(out["len"]) * bends}
 	# A sponge's corner: the point of its surface toward a corner of its box, held through its middle
 	if kind == "sponge":
 		var corner := box.position
 		var hit := Work._ray(tm, corner + (corner - c).normalized() * 0.01, (c - corner).normalized()) if tm != null else {}
-		(out["contacts"] as Dictionary)["corner"] = {"tip": hit["position"] if not hit.is_empty() else corner, "grip": c, "give": GIVE, "bend": 0.001}
-		# ...and its face tipped onto that corner a little ([constant TILTS]): the corner down, held along a way between the face's and the
-		# corner's, as far from the corner as its middle is
+		(out["contacts"] as Dictionary)["corner"] = {"tip": hit["position"] if not hit.is_empty() else corner, "grip": c,
+			"give": GIVE, "bend": 0.001}
+		# ...and its face tipped onto that corner a little ([constant TILTS]): the corner down, held along a way between the
+		# face's and the corner's, as far from the corner as its middle is
 		var c_tip: Vector3 = hit["position"] if not hit.is_empty() else corner
 		var flat_up := ((held["grip"] as Vector3) - (held["tip"] as Vector3)).normalized()
 		var to_mid := (c - c_tip).normalized()
 		var steepest := flat_up.angle_to(to_mid)
 		for nm in TILTS:
 			var share := clampf(deg_to_rad(float(TILTS[nm])) / maxf(steepest, 1e-3), 0.0, 1.0)
-			(out["contacts"] as Dictionary)[nm] = {"tip": c_tip, "grip": c_tip + flat_up.slerp(to_mid, share) * c_tip.distance_to(c), "give": GIVE,
+			(out["contacts"] as Dictionary)[nm] = {"tip": c_tip, "grip": c_tip + flat_up.slerp(to_mid, share)
+				* c_tip.distance_to(c), "give": GIVE,
 				"bend": 0.001, "lean": share}
-		# ...and that corner held along its length, toward the middle of its far end: how it is dipped into its paint - its long side
-		# steep and its end's corner down, as a hand dips a wedge. Through its middle, balanced on the corner, a box is as wide as it can
-		# be just over it, and a pot's rim kept all but the corner out of the cream
+		# ...and that corner held along its length, toward the middle of its far end: how it is dipped into its paint - its long
+		# side steep and its end's corner down, as a hand dips a wedge. Through its middle, balanced on the corner, a box is as
+		# wide as it can be just over it, and a pot's rim kept all but the corner out of the cream
 		var long := 0 if box.size.x >= box.size.y and box.size.x >= box.size.z else (1 if box.size.y >= box.size.z else 2)
 		var far := c
 		far[long] = box.end[long]
-		(out["contacts"] as Dictionary)["end"] = {"tip": hit["position"] if not hit.is_empty() else corner, "grip": far, "give": GIVE, "bend": 0.001}
+		(out["contacts"] as Dictionary)["end"] = {"tip": hit["position"] if not hit.is_empty() else corner, "grip": far,
+			"give": GIVE, "bend": 0.001}
 	for nm in out["contacts"]:
 		var hd: Dictionary = out["contacts"][nm]
-		hd["reach"] = maxf(((hd["tip"] as Vector3) - c).dot(((hd["tip"] as Vector3) - (hd["grip"] as Vector3)).normalized()), 0.002)
-	# ...a pad tipped onto its edge where its face cannot reach (round a nose, a puff's 45 mm face held off the creases beside it):
-	# the point of its edge toward a corner of its box, held through its middle, as a sponge's corner is ([method _held_keys])
+		hd["reach"] = maxf(((hd["tip"] as Vector3) - c).dot(((hd["tip"] as Vector3) - (hd["grip"] as Vector3)).normalized()),
+			0.002)
+	# ...a pad tipped onto its edge where its face cannot reach (round a nose, a puff's 45 mm face held off the creases beside
+	# it): the point of its edge toward a corner of its box, held through its middle, as a sponge's corner is ([method
+	# _held_keys])
 	if bool(out.get("flat", false)):
 		var corner_p := box.position
-		var hit_p := Work._ray(tm, corner_p + (corner_p - c).normalized() * 0.01, (c - corner_p).normalized()) if tm != null else {}
-		(out["contacts"] as Dictionary)["corner"] = {"tip": hit_p["position"] if not hit_p.is_empty() else corner_p, "grip": c, "give": PAD_GIVE, "bend": 0.001,
+		var hit_p := Work._ray(tm, corner_p + (corner_p - c).normalized() * 0.01, (c - corner_p).normalized()) if tm != null \
+			else {}
+		(out["contacts"] as Dictionary)["corner"] = {"tip": hit_p["position"] if not hit_p.is_empty() else corner_p, "grip": c,
+			"give": PAD_GIVE, "bend": 0.001,
 			"reach": maxf(((hit_p["position"] if not hit_p.is_empty() else corner_p) as Vector3 - c).length(), 0.002)}
 	# ...and its surface found finely, for what of it touches the face ([method _touched]): a sponge's, a pad's
 	if kind == "sponge" or bool(out.get("flat", false)):
@@ -990,10 +1034,11 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 	return out
 
 
-## Where a tool's own surface is (its node's space): rays straight in from across each face of its box [param box], every [constant
-## POINTS_EVERY], where each meets [param tm] - a box's corners and its faces to their edges alike. Given an Array [param normals], the
-## way each faces is put in it. Points over each of triangles [param faces] (three a face) no further than [param every] apart along
-## each of its two edges, one kept each [constant POINTS_RIM], so a long, thin face is looked at along its length.
+## Where a tool's own surface is (its node's space): rays straight in from across each face of its box [param box], every
+## [constant POINTS_EVERY], where each meets [param tm] - a box's corners and its faces to their edges alike. Given an Array
+## [param normals], the way each faces is put in it. Points over each of triangles [param faces] (three a face) no further than
+## [param every] apart along each of its two edges, one kept each [constant POINTS_RIM], so a long, thin face is looked at along
+## its length.
 static func _dense_points(faces: PackedVector3Array, every: float) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var seen := {}
@@ -1017,14 +1062,17 @@ static func _dense_points(faces: PackedVector3Array, every: float) -> PackedVect
 	return out
 
 
-## Where rays straight in across each face of [param box] meet mesh [param tm], every [param every] (at most [param most] a side), the
-## outermost [constant POINTS_INSET] inside its edges; and, into [param normals] where given, which way the surface faces at each.
-static func _surface_points(tm: TriangleMesh, box: AABB, every := POINTS_EVERY, most := POINTS_MOST, normals: Variant = null) -> PackedVector3Array:
+## Where rays straight in across each face of [param box] meet mesh [param tm], every [param every] (at most [param most] a side),
+## the outermost [constant POINTS_INSET] inside its edges; and, into [param normals] where given, which way the surface faces at
+## each.
+static func _surface_points(tm: TriangleMesh, box: AABB, every := POINTS_EVERY, most := POINTS_MOST,
+	normals: Variant = null) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	if tm == null:
 		return out
 	var b := box.grow(0.002)
-	var inset := Vector3(minf(POINTS_INSET, box.size.x * 0.25), minf(POINTS_INSET, box.size.y * 0.25), minf(POINTS_INSET, box.size.z * 0.25))
+	var inset := Vector3(minf(POINTS_INSET, box.size.x * 0.25), minf(POINTS_INSET, box.size.y * 0.25),
+		minf(POINTS_INSET, box.size.z * 0.25))
 	var lo := box.position + inset
 	var hi := box.end - inset
 	for ax in 3:
@@ -1051,9 +1099,9 @@ static func _surface_points(tm: TriangleMesh, box: AABB, every := POINTS_EVERY, 
 	return out
 
 
-## Where tool [param tool] touches skin [param si] held [param h] (the table's space, the skin as it rests): every bit of its surface
-## ([method tool_of]'s `touch`) within [constant TOUCH_BAND] of what stands over the skin, or in it - a sponge pushed in gives and is
-## drawn squashed onto it - as millimeters across and down the skin's front ([method at_mm]'s).
+## Where tool [param tool] touches skin [param si] held [param h] (the table's space, the skin as it rests): every bit of its
+## surface ([method tool_of]'s `touch`) within [constant TOUCH_BAND] of what stands over the skin, or in it - a sponge pushed in
+## gives and is drawn squashed onto it - as millimeters across and down the skin's front ([method at_mm]'s).
 func _touched(si: int, tool: Dictionary, h: Array, bend := Vector3.ZERO, splay := 0.0) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var pts: PackedVector3Array = tool.get("touch", PackedVector3Array())
@@ -1066,8 +1114,8 @@ func _touched(si: int, tool: Dictionary, h: Array, bend := Vector3.ZERO, splay :
 		tk = "%d|%s|%s|%s|%s|%s" % [si, tool.get("ch", ""), h[0], h[1], h[2], _contact_of(h)]
 		if _touch_memo.has(tk):
 			return _touch_memo[tk]
-	# ...a brush's hairs bent [param bend] aside and splayed [param splay] (its node's space, [method Bristles.target]), as prop_common's
-	# `bristle_bend` draws them: an arc as long as each hair, spread out from the middle
+	# ...a brush's hairs bent [param bend] aside and splayed [param splay] (its node's space, [method Bristles.target]), as
+	# prop_common's `bristle_bend` draws them: an arc as long as each hair, spread out from the middle
 	if tool.has("touch_s") and (bend.length_squared() > 1e-12 or splay > 0.0):
 		var hs: PackedFloat32Array = tool["touch_s"]
 		var hc: PackedByteArray = tool.get("touch_core", PackedByteArray())
@@ -1106,14 +1154,15 @@ func _touched(si: int, tool: Dictionary, h: Array, bend := Vector3.ZERO, splay :
 	var Z: PackedFloat32Array = g["z"]
 	var top: PackedFloat32Array = g["top"]
 	var bn: Vector2i = g["bn"]
-	# ...a pad pressed onto it takes its shape as it is drawn ([method _press_point]): what of it is drawn within the band of it touches,
-	# where it is drawn - its face sagged into a hollow beside what it is pressed onto, what would go into it laid on it. (A sponge, whose
-	# foam does not sag, touches by the reading below, its stipple's go-back loop tuned to it.)
+	# ...a pad pressed onto it takes its shape as it is drawn ([method _press_point]): what of it is drawn within the band of it
+	# touches, where it is drawn - its face sagged into a hollow beside what it is pressed onto, what would go into it laid on it.
+	# (A sponge, whose foam does not sag, touches by the reading below, its stipple's go-back loop tuned to it.)
 	var nn: PackedVector3Array = tool.get("touch_n", PackedVector3Array())
 	if nn.size() == pts.size() and h.size() > 3 and bool(h[3]) and bool(tool.get("flat", false)):
 		var ps := _press_of(tool, h, to_front)
 		var pf := _press_field(sd)
-		# (looked at closer under what stands highest round it read every 2 mm, and as far over it as a ridge between those stands)
+		# (looked at closer under what stands highest round it read every 2 mm, and as far over it as a ridge between those
+		# stands)
 		var reach := TOUCH_BAND + float(ps["sag"]) + CLEAR_CELL
 		var low := _press_touches()
 		for idx in qs.size():
@@ -1147,15 +1196,16 @@ func _touched(si: int, tool: Dictionary, h: Array, bend := Vector3.ZERO, splay :
 		var z11 := Z[k + n.x + 1]
 		var z := -INF
 		if z00 == -INF or z10 == -INF or z01 == -INF or z11 == -INF:
-			# (by the rim, part of the cell off the surface: the highest of it there is - skipped, a band along the rim would never show)
+			# (by the rim, part of the cell off the surface: the highest of it there is - skipped, a band along the rim would
+			# never show)
 			z = maxf(maxf(z00, z10), maxf(z01, z11))
 			if z == -INF:
 				continue
 		else:
 			var a := fx - float(i)
 			z = lerpf(lerpf(z00, z10, a), lerpf(z01, z11, a), fy - float(j))
-			# (...and where it falls steeply across the cell - a rim's wall - as high as it stands there: read between, a point on the wall's
-			# top would stand over a surface dropped to the board beside it)
+			# (...and where it falls steeply across the cell - a rim's wall - as high as it stands there: read between, a point on
+			# the wall's top would stand over a surface dropped to the board beside it)
 			var hi := maxf(maxf(z00, z10), maxf(z01, z11))
 			if hi - minf(minf(z00, z10), minf(z01, z11)) > TOUCH_STEEP:
 				z = hi
@@ -1166,8 +1216,8 @@ func _touched(si: int, tool: Dictionary, h: Array, bend := Vector3.ZERO, splay :
 	return out
 
 
-## How wide tool [param tool] touches held [param contact] and pressed its hardest, on something flat (millimeters): as wide as a disc as
-## large as what of it touches ([method _touched]'s test) - a sponge's corner pushed in as far as it gives, a puff's face.
+## How wide tool [param tool] touches held [param contact] and pressed its hardest, on something flat (millimeters): as wide as a
+## disc as large as what of it touches ([method _touched]'s test) - a sponge's corner pushed in as far as it gives, a puff's face.
 func _touch_width(tool: Dictionary, contact: String) -> float:
 	var pts: PackedVector3Array = tool.get("touch", PackedVector3Array())
 	if pts.is_empty():
@@ -1176,7 +1226,8 @@ func _touch_width(tool: Dictionary, contact: String) -> float:
 	var give := float(_contact(tool, contact)["give"])
 	var hold := [Vector3(0.0, TOUCH, 0.0) - axis * give, axis, 1.0, true, TRIP_LIFT, contact]
 	var x := _node_at(hold, tool, tool["x0"])
-	# (...drawn as it takes the shape of what it is pressed onto - [method press_lands] - in the flat's own front: across, along, out)
+	# (...drawn as it takes the shape of what it is pressed onto - [method press_lands] - in the flat's own front: across, along,
+	# out)
 	var nn: PackedVector3Array = tool.get("touch_n", PackedVector3Array())
 	var ps := _press_of(tool, hold, Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP).inverse(), Vector3.ZERO) * x) \
 		if nn.size() == pts.size() and bool(tool.get("flat", false)) else {}
@@ -1197,18 +1248,20 @@ func _touch_width(tool: Dictionary, contact: String) -> float:
 
 
 ## The painting is the design (next/painted_surface.md; [PaintLayers]): where the surface was painted first as a picture ([member
-## TableWork.skin_ref]), each element a tool lays by dabs, pulls or lines is an operation (its act's tool, pot, manner, and its shape
-## grown a little) laid from the picture on one canvas, element by element in the order the reading comes to their acts: strokes only
-## where the canvas still differs from the picture and the tool's footprint fits, each made by the program the show plays and drawn as
-## the tool lays it. That program, paint (the marks' own coverage) and reveal are the element's, with no gap loop or touch map. An
-## element whose fill is the whole surface, first, is a foundation: its own paint, laid by the corner's own dabs, each a thin film, gone
-## back over until whole, never spreading past where a dab touched. The decorator's shape says where, the picture what, the tool how.
+## TableWork.skin_ref]), each element a tool lays by dabs, pulls or lines is an operation (its act's tool, pot, manner, and its
+## shape grown a little) laid from the picture on one canvas, element by element in the order the reading comes to their acts:
+## strokes only where the canvas still differs from the picture and the tool's footprint fits, each made by the program the show
+## plays and drawn as the tool lays it. That program, paint (the marks' own coverage) and reveal are the element's, with no gap
+## loop or touch map. An element whose fill is the whole surface, first, is a foundation: its own paint, laid by the corner's own
+## dabs, each a thin film, gone back over until whole, never spreading past where a dab touched. The decorator's shape says where,
+## the picture what, the tool how.
 func _from_picture() -> void:
 	var ref: Image = work.skin_ref
 	if ref == null:
 		return
 	var on := String(work.skin_ref_on)
-	var si := skin_named(on.get_slice("/", 0), on.get_slice("/", 1) if on.contains("/") else "") if not on.is_empty() else (0 if not skins.is_empty() else -1)
+	var si := skin_named(on.get_slice("/", 0), on.get_slice("/", 1) if on.contains("/") else "") if not on.is_empty() \
+		else (0 if not skins.is_empty() else -1)
 	if si < 0:
 		return
 	var sd: Dictionary = skins[si]
@@ -1219,7 +1272,8 @@ func _from_picture() -> void:
 			creams.append((cr as Dictionary)["color"])
 	if creams.is_empty():
 		return
-	# (...the elements as their acts come in the reading, and the paint of the first that fills the whole surface the picture's ground)
+	# (...the elements as their acts come in the reading, and the paint of the first that fills the whole surface the picture's
+	# ground)
 	var ops: Array = []
 	var ground := Color(-1, -1, -1)
 	for a in _in_reading_order(work.acts):
@@ -1233,7 +1287,8 @@ func _from_picture() -> void:
 				if lay.is_empty() or ed.is_empty() or lay.get("act") != (a as Dictionary)["name"]:
 					continue
 				# (...a smear too, laid as a line of the paint it drags)
-				if String(ed["kind"]) != "smear" and (not String(lay["manner"]) in PICTURE_MANNERS or not String(ed["kind"]) in ["fill", "line", "dots"]):
+				if String(ed["kind"]) != "smear" \
+					and (not String(lay["manner"]) in PICTURE_MANNERS or not String(ed["kind"]) in ["fill", "line", "dots"]):
 					continue
 				var whole := String(ed["kind"]) == "fill" and String(ed.get("d", "")) == "all"
 				if whole and ground.r < 0.0:
@@ -1248,7 +1303,8 @@ func _from_picture() -> void:
 				ground = c
 	# (...the surface where its own outline says, never where the picture's clear edge does)
 	var surface := PackedByteArray()
-	var whole_cov := Skins.cover({"kind": "fill", "d": "all"}, Rect2(Vector2.ZERO, frame), PaintLayers.PX, String(sd.get("outline", "")), frame)
+	var whole_cov := Skins.cover({"kind": "fill", "d": "all"}, Rect2(Vector2.ZERO, frame), PaintLayers.PX,
+		String(sd.get("outline", "")), frame)
 	if whole_cov != null:
 		surface = covered_in(whole_cov)
 	# (...its canvas begun only for an element it lays itself: the painter at the table's elements bring their own)
@@ -1264,15 +1320,16 @@ func _from_picture() -> void:
 		# (...laid by the painter at the table: played as it wrote it, never laid again here - [method _from_hosts])
 		if not _host_of(ed).is_empty():
 			continue
-		# (...as long as its act was planned: the program its shape made, the length the readers' words were written to - kept from the
-		# first build, before it is laid)
+		# (...as long as its act was planned: the program its shape made, the length the readers' words were written to - kept
+		# from the first build, before it is laid)
 		if not made.has("shape_natural"):
 			made["shape_natural"] = float((made["program"] as Dictionary).get("natural", 0.0))
 		# (...its picture as wide as its tool reaches round where it works, its sprites made to fit)
 		var reach := float(lay["mm"]) * 0.5 + PaintLayers.RAGGED + PaintLayers.EDGE_SOFT + PaintLayers.REGION_GROW + 1.0
 		var rect := Skins.rect_of(ed, frame, reach)
 		made["rect"] = rect
-		var blank := Image.create(maxi(int(ceil(rect.size.x * CANVAS_PX)), 1), maxi(int(ceil(rect.size.y * CANVAS_PX)), 1), false, Image.FORMAT_L8)
+		var blank := Image.create(maxi(int(ceil(rect.size.x * CANVAS_PX)), 1), maxi(int(ceil(rect.size.y * CANVAS_PX)), 1), false,
+			Image.FORMAT_L8)
 		blank.fill(Color.WHITE)
 		made["cover_tex"] = ImageTexture.create_from_image(blank)
 		for sp in item["sprites"]:
@@ -1284,26 +1341,31 @@ func _from_picture() -> void:
 		var cov := Skins.cover(ed, Rect2(Vector2.ZERO, frame), PaintLayers.PX, String(sd.get("outline", "")), frame)
 		if cov != null and cov.get_width() == pl.w and cov.get_height() == pl.h:
 			region = covered_in(cov)
-		# (...a sponge's dab as wide as its corner touches - its touch's width is the widest it ever presses, half again what a press lays)
+		# (...a sponge's dab as wide as its corner touches - its touch's width is the widest it ever presses, half again what a
+		# press lays)
 		var r_mark := float(lay["mm"]) * (PICTURE_CORNER if String(lay["manner"]) == "stipple" else 0.5)
 		var smear := String(ed["kind"]) == "smear"
 		if smear:
 			r_mark = maxf(float(ed.get("width", 1.2)) * 0.5, 0.6)
-		# ...and a sponge dabbed with whichever side the work needs, judged by what that side really touches there, as the show will pose it
+		# ...and a sponge dabbed with whichever side the work needs, judged by what that side really touches there, as the show
+		# will pose it
 		var tool := tool_of(String((od["track"] as Dictionary)["_ch"]), od["track"])
 		var sides: Array = []
 		var touch := Callable()
 		if String(lay["manner"]) == "stipple" and String(tool.get("kind", "")) == "sponge" and not smear:
-			# (...the broadest first, then tipped onto its corner more and more - never further than 40 degrees: a corner held through its
-			# middle turns the sponge 60)
+			# (...the broadest first, then tipped onto its corner more and more - never further than 40 degrees: a corner held
+			# through its middle turns the sponge 60)
 			for side in ["face", "tilt12", "tilt25", "tilt40"]:
 				if (tool.get("contacts", {}) as Dictionary).has(side):
 					sides.append(side)
 			touch = func(xy: Vector2, side: String, press: float) -> PackedVector2Array: return _side_touch(si, tool, side, xy, press)
-		var res := pl.lay({"id": od["id"], "manner": "line" if smear else String(lay["manner"]), "paint": Color.html(String(lay.get("pot", ed["paint"]))),
+		var res := pl.lay({"id": od["id"], "manner": "line" if smear else String(lay["manner"]),
+			"paint": Color.html(String(lay.get("pot", ed["paint"]))),
 			"opacity": clampf(float(ed.get("opacity", 1.0)) * float(lay.get("thick", 1.0)), 0.1, 1.0), "r": r_mark,
-			"region": PackedByteArray() if bool(od["base"]) else region, "base": bool(od["base"]), "rect": made["rect"], "frame": frame,
-			"grow": PAINTER_GROW if ed.get("plan") is Dictionary else (PICTURE_GROW_LINE if String(ed["kind"]) in ["line", "dots", "smear"] else PaintLayers.REGION_GROW),
+			"region": PackedByteArray() if bool(od["base"]) else region, "base": bool(od["base"]), "rect": made["rect"],
+				"frame": frame,
+			"grow": PAINTER_GROW if ed.get("plan") is Dictionary
+				else (PICTURE_GROW_LINE if String(ed["kind"]) in ["line", "dots", "smear"] else PaintLayers.REGION_GROW),
 			"seed": hash([String(od["id"]), String(lay["manner"])]),
 			"budget": _picture_budget(ed, made, bool(od["base"])),
 			"mix": ((ed.get("plan", {}) as Dictionary).get("mix", []) as Array).map(func(c: Variant) -> Color: return Color.html(String(c))) if ed.get("plan") is Dictionary else [],
@@ -1320,10 +1382,13 @@ func _from_picture() -> void:
 		made["when"] = res["when"]
 		made["when_tex"] = ImageTexture.create_from_image(res["when"])
 		# (...and built up as it was laid: each point at what the marks so far have laid there - [method PaintLayers.render])
-		made["built_tex"] = [ImageTexture.create_from_image((res["built"] as Array)[0]), ImageTexture.create_from_image((res["built"] as Array)[1])]
+		made["built_tex"] = [ImageTexture.create_from_image((res["built"] as Array)[0]),
+			ImageTexture.create_from_image((res["built"] as Array)[1])]
 		made["built_when"] = res["built_when"]
-		made["built_when_tex"] = [ImageTexture.create_from_image((res["built_when"] as Array)[0]), ImageTexture.create_from_image((res["built_when"] as Array)[1])]
-		# (...in the colors its marks carry, where they carry their own - mixed on the palette, or taken up from the surface by a clean brush)
+		made["built_when_tex"] = [ImageTexture.create_from_image((res["built_when"] as Array)[0]),
+			ImageTexture.create_from_image((res["built_when"] as Array)[1])]
+		# (...in the colors its marks carry, where they carry their own - mixed on the palette, or taken up from the surface by a
+		# clean brush)
 		made["tint_tex"] = ImageTexture.create_from_image(res["tint"]) if res.get("tint") is Image else null
 		for m in item["mats"]:
 			var mat := m as ShaderMaterial
@@ -1341,8 +1406,8 @@ func _from_picture() -> void:
 			# (...the marks' own coverage is the paint - its film, its load, its thinness laid in it already)
 			mat.set_shader_parameter("pressed", 0)
 			mat.set_shader_parameter("opacity", 1.0)
-			# (...softened by a blend no more than [constant PICTURE_BLEND_LOD]: the planner never sees a blend's blur, and blurred whole
-			# a blended element's every detail goes)
+			# (...softened by a blend no more than [constant PICTURE_BLEND_LOD]: the planner never sees a blend's blur, and
+			# blurred whole a blended element's every detail goes)
 			var lods: Vector2 = mat.get_shader_parameter("lods")
 			mat.set_shader_parameter("lods", Vector2(0.0, minf(lods.y, PICTURE_BLEND_LOD)))
 
@@ -1367,8 +1432,8 @@ static func _host_of(ed: Dictionary) -> String:
 	return String((ed.get("plan", {}) as Dictionary).get("host", "")) if ed.get("plan") is Dictionary else ""
 
 
-## Element [param id] of skin [param si] ([param item]) played from the painter host's element [param host_id]: its box, its maps on its
-## sprites' material, and its program - the tool's way over the surface, on the same clock as the maps.
+## Element [param id] of skin [param si] ([param item]) played from the painter host's element [param host_id]: its box, its maps
+## on its sprites' material, and its program - the tool's way over the surface, on the same clock as the maps.
 func _from_host(item: Dictionary, host_id: String, id: String, si: int) -> void:
 	var el := _host_element(host_id)
 	if el.is_empty():
@@ -1378,7 +1443,8 @@ func _from_host(item: Dictionary, host_id: String, id: String, si: int) -> void:
 	var r: Array = el["rect"]
 	var rect := Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
 	made["rect"] = rect
-	var blank := Image.create(maxi(int(ceil(rect.size.x * CANVAS_PX)), 1), maxi(int(ceil(rect.size.y * CANVAS_PX)), 1), false, Image.FORMAT_L8)
+	var blank := Image.create(maxi(int(ceil(rect.size.x * CANVAS_PX)), 1), maxi(int(ceil(rect.size.y * CANVAS_PX)), 1), false,
+		Image.FORMAT_L8)
 	blank.fill(Color.WHITE)
 	made["cover_tex"] = ImageTexture.create_from_image(blank)
 	for sp in item["sprites"]:
@@ -1390,7 +1456,8 @@ func _from_host(item: Dictionary, host_id: String, id: String, si: int) -> void:
 	var cover := _host_map(maps, "cover", w, h, Image.FORMAT_L8)
 	var when := _host_map(maps, "when", w, h, Image.FORMAT_RGBH)
 	var built := [_host_map(maps, "built0", w, h, Image.FORMAT_RGBA8), _host_map(maps, "built1", w, h, Image.FORMAT_RGBA8)]
-	var built_when := [_host_map(maps, "built_when0", w, h, Image.FORMAT_RGBAH), _host_map(maps, "built_when1", w, h, Image.FORMAT_RGBAH)]
+	var built_when := [_host_map(maps, "built_when0", w, h, Image.FORMAT_RGBAH),
+		_host_map(maps, "built_when1", w, h, Image.FORMAT_RGBAH)]
 	var tint := _host_map(maps, "tint", w, h, Image.FORMAT_RGB8)
 	if cover == null or when == null or tint == null or built.has(null) or built_when.has(null):
 		push_warning("ghost: table - the painter's maps for %s could not be read" % host_id)
@@ -1398,15 +1465,16 @@ func _from_host(item: Dictionary, host_id: String, id: String, si: int) -> void:
 	cover.generate_mipmaps()
 	var p: Dictionary = el["program"]
 	var strokes: Array = []
-	# ...each press held by the side the painter pressed it with: its `side`, by its place, as a program laid from the picture says it
-	# ([method _held_keys]' `way_at`)
+	# ...each press held by the side the painter pressed it with: its `side`, by its place, as a program laid from the picture
+	# says it ([method _held_keys]' `way_at`)
 	var way_at := {}
 	for st in p.get("strokes", []):
 		var sd2: Dictionary = st
 		var pts := PackedVector2Array()
 		for q in sd2["pts"]:
 			pts.append(Vector2(float((q as Array)[0]), float((q as Array)[1])))
-		strokes.append({"pts": pts, "t": PackedFloat32Array(sd2["t"]), "r": float(sd2["r"]), "load": PackedFloat32Array(sd2["load"]),
+		strokes.append({"pts": pts, "t": PackedFloat32Array(sd2["t"]), "r": float(sd2["r"]),
+			"load": PackedFloat32Array(sd2["load"]),
 			"press": PackedFloat32Array(sd2["press"])})
 		var side := WAYS.find(String(sd2.get("side", "")))
 		if pts.size() == 1 and side > 0:
@@ -1415,7 +1483,8 @@ func _from_host(item: Dictionary, host_id: String, id: String, si: int) -> void:
 	for k in p.get("keys", []):
 		var ka: Array = k
 		keys.append([float(ka[0]), float(ka[1]), float(ka[2]), float(ka[3]), float(ka[4]), int(ka[5])])
-	var prog := {"keys": keys, "strokes": strokes, "stones": [], "pats": [], "mists": [], "natural": maxf(float(p.get("natural", 0.1)), 0.1)}
+	var prog := {"keys": keys, "strokes": strokes, "stones": [], "pats": [], "mists": [],
+		"natural": maxf(float(p.get("natural", 0.1)), 0.1)}
 	var lay: Dictionary = _layers.get("%d|%s" % [si, id], {})
 	prog["manner"] = String(lay.get("manner", ""))
 	# (...and the paint its trips back to the pot go to - [method _surface_hold])
@@ -1469,7 +1538,8 @@ func _host_map(maps: Dictionary, tag: String, w: int, h: int, fmt: Image.Format)
 	if not FileAccess.file_exists(path):
 		return null
 	var bytes := FileAccess.get_file_as_bytes(path)
-	var want: int = w * h * {Image.FORMAT_L8: 1, Image.FORMAT_RGB8: 3, Image.FORMAT_RGBA8: 4, Image.FORMAT_RGBH: 6, Image.FORMAT_RGBAH: 8}[fmt]
+	var want: int = w * h \
+		* {Image.FORMAT_L8: 1, Image.FORMAT_RGB8: 3, Image.FORMAT_RGBA8: 4, Image.FORMAT_RGBH: 6, Image.FORMAT_RGBAH: 8}[fmt]
 	if bytes.size() != want:
 		return null
 	return Image.create_from_data(w, h, false, fmt, bytes)
@@ -1482,12 +1552,13 @@ static func _picture_budget(ed: Dictionary, made: Dictionary, base: bool) -> flo
 	var planned := float((ed.get("plan", {}) as Dictionary).get("seconds", 0.0)) if ed.get("plan") is Dictionary else 0.0
 	if planned > 0.0:
 		return planned * PLANNED_SLACK
-	return float(made["shape_natural"]) * (FOUNDATION_SLACK if base else PICTURE_SLACK) if float(made["shape_natural"]) > 0.0 else INF
+	return float(made["shape_natural"]) * (FOUNDATION_SLACK if base else PICTURE_SLACK) if float(made["shape_natural"]) > 0.0 \
+		else INF
 
 
-## What a sponge dabbed at [param xy] (millimeters of skin [param si]) held by its [param side], pressed [param press], touches - held clear
-## ([method _cleared]) and posed as the show poses it ([method _skin_hold]), its touch found as every press's is ([method _touched]); kept by
-## where, which side and how hard ([member _touch_memo]).
+## What a sponge dabbed at [param xy] (millimeters of skin [param si]) held by its [param side], pressed [param press], touches -
+## held clear ([method _cleared]) and posed as the show poses it ([method _skin_hold]), its touch found as every press's is
+## ([method _touched]); kept by where, which side and how hard ([member _touch_memo]).
 func _side_touch(si: int, tool: Dictionary, side: String, xy: Vector2, press: float) -> PackedVector2Array:
 	var key := "side|%d|%s|%s|%s|%.2f" % [si, tool.get("ch", ""), side, xy.snapped(Vector2(0.1, 0.1)), press]
 	if _touch_memo.has(key):
@@ -1508,10 +1579,10 @@ func _bare_of(sd: Dictionary) -> Color:
 	return Color("#c89e80")
 
 
-## A hand goes back over what it missed: each element a tool presses on, its presses planned ([method Skins.press_places]), held as they
-## will be drawn ([method _held_keys]), and what they touched looked at ([method _gaps_left]) - every gap no press touched, [constant
-## GAP_LEAST] or more, given a press right after the press nearest it, and looked at again up to [constant GAP_ROUNDS] times; a gap a
-## press did not reach is pressed [constant PRESS_HARD] as hard.
+## A hand goes back over what it missed: each element a tool presses on, its presses planned ([method Skins.press_places]), held
+## as they will be drawn ([method _held_keys]), and what they touched looked at ([method _gaps_left]) - every gap no press
+## touched, [constant GAP_LEAST] or more, given a press right after the press nearest it, and looked at again up to [constant
+## GAP_ROUNDS] times; a gap a press did not reach is pressed [constant PRESS_HARD] as hard.
 func _cover_gaps() -> void:
 	for a in work.acts:
 		for tr in (a as Dictionary)["tracks"]:
@@ -1536,8 +1607,8 @@ func _cover_gaps() -> void:
 					continue
 				if not String(lay["manner"]) in TOUCHED:
 					continue
-				# (...but a powder: a finish nearly the color it is pressed over - gone back over for every point a puff's pats missed, it
-				# would take minutes for what no one sees)
+				# (...but a powder: a finish nearly the color it is pressed over - gone back over for every point a puff's pats
+				# missed, it would take minutes for what no one sees)
 				if String(element(si, String(id)).get("finish", "")) == "powder":
 					continue
 				var item: Dictionary = (sd.get("items", {}) as Dictionary).get(String(id).to_lower(), {})
@@ -1584,13 +1655,15 @@ func _cover_gaps() -> void:
 							if Vector2((places[i] as Vector3).x, (places[i] as Vector3).y).distance_squared_to(gv) \
 									< Vector2((places[best] as Vector3).x, (places[best] as Vector3).y).distance_squared_to(gv):
 								best = i
-						# ...put right as soon as it is seen: right after the press that last laid paint round it, not after the press
-						# it is nearest
+						# ...put right as soon as it is seen: right after the press that last laid paint round it, not after the
+						# press it is nearest
 						var seen := int((g as Array)[1])
-						# ...aimed so what it touches lands on it: a corner touches to one side of where it is aimed, the way it leans,
-						# so a press aimed at a gap's middle touches beside it - aimed off by as much as the press nearest it touched off its own place
+						# ...aimed so what it touches lands on it: a corner touches to one side of where it is aimed, the way it
+						# leans, so a press aimed at a gap's middle touches beside it - aimed off by as much as the press nearest
+						# it touched off its own place
 						var off: Vector2 = aside[best] if best < aside.size() else Vector2.ZERO
-						at.append([seen if seen >= 0 else best, Vector3(gv.x - off.x, gv.y - off.y, 1.0 if round == 0 else PRESS_HARD)])
+						at.append([seen if seen >= 0 else best,
+							Vector3(gv.x - off.x, gv.y - off.y, 1.0 if round == 0 else PRESS_HARD)])
 					at.sort_custom(func(x: Array, y: Array) -> bool: return int(x[0]) > int(y[0]))
 					for ins in at:
 						places.insert(int(ins[0]) + 1, ins[1])
@@ -1598,13 +1671,14 @@ func _cover_gaps() -> void:
 					again["id"] = "%s|again %d" % [named, round + 1]
 					made["program"] = again
 				# ...and what no press reached, painted all the same by the press nearest it ([method _painted_anyway])
-				made["touches"] = _painted_anyway(made.get("touches", []), last_look.get("islands", []), last_look.get("firsts", []))
+				made["touches"] = _painted_anyway(made.get("touches", []), last_look.get("islands", []),
+					last_look.get("firsts", []))
 
 
-## A brush goes back over what it missed ([method _cover_gaps], as a sponge does): element [param id] of skin [param si] laid by track
-## [param tr]'s brush [param tool] ([param lay]), its strokes looked at as they will be drawn ([method _stroke_touches]), and every gap of what
-## it covers no hair touched given a dab of the brush right after the planned stroke that last laid paint round it ([method Skins.program]'s
-## `inserts`), looked at again, up to [constant GAP_ROUNDS] times.
+## A brush goes back over what it missed ([method _cover_gaps], as a sponge does): element [param id] of skin [param si] laid by
+## track [param tr]'s brush [param tool] ([param lay]), its strokes looked at as they will be drawn ([method _stroke_touches]),
+## and every gap of what it covers no hair touched given a dab of the brush right after the planned stroke that last laid paint
+## round it ([method Skins.program]'s `inserts`), looked at again, up to [constant GAP_ROUNDS] times.
 func _brush_gaps(si: int, tr: Dictionary, tool: Dictionary, id: String, lay: Dictionary) -> void:
 	var sd: Dictionary = skins[si]
 	var item: Dictionary = (sd.get("items", {}) as Dictionary).get(id.to_lower(), {})
@@ -1614,7 +1688,8 @@ func _brush_gaps(si: int, tr: Dictionary, tool: Dictionary, id: String, lay: Dic
 	_as_planned(made)
 	var ed := element(si, id)
 	var manner := String(lay["manner"])
-	# ...a line is never put right after: laid as the band its hairs sweep, it leaves no gaps to go back for ([method Skins.band_map])
+	# ...a line is never put right after: laid as the band its hairs sweep, it leaves no gaps to go back for ([method
+	# Skins.band_map])
 	if manner == "line":
 		return
 	var mm := float(lay["mm"])
@@ -1635,7 +1710,8 @@ func _brush_gaps(si: int, tr: Dictionary, tool: Dictionary, id: String, lay: Dic
 	var as_planned: Dictionary = made["program"]
 	var ways: Variant = _keep_inside(si, tr, tool, made, ed, manner, mm, cov1, contact, allowed) if manner == "sweep" else null
 	# ...but a fill too fine for its brush, nothing of it left that keeps inside even eased off: laid as it was planned, its paint
-	# cut to its shape ([method _touch_all]) - a hand would take a finer brush, or pull each point out with the tip, and neither is built
+	# cut to its shape ([method _touch_all]) - a hand would take a finer brush, or pull each point out with the tip, and neither
+	# is built
 	if ways is Array and (ways as Array).is_empty():
 		made["program"] = as_planned
 		made["too_fine"] = true
@@ -1655,24 +1731,26 @@ func _brush_gaps(si: int, tr: Dictionary, tool: Dictionary, id: String, lay: Dic
 		bare_at.append(float(left["bare"]))
 		made["gaps"] = bare_at
 		var gaps: Array = left["at"]
-		# (...and no further once a look at what it pressed hard puts little more right: what is left is out of its reach - the first
-		# dabs are laid as lightly as the strokes, and what they hardly touched is covered by the hard ones after)
+		# (...and no further once a look at what it pressed hard puts little more right: what is left is out of its reach - the
+		# first dabs are laid as lightly as the strokes, and what they hardly touched is covered by the hard ones after)
 		if gaps.is_empty() or round == GAP_ROUNDS or (round > 1 and bare_at[round] > bare_at[round - 1] * 0.9):
 			break
 		var origin: PackedInt32Array = prog.get("origin", PackedInt32Array())
 		var press := 1.0 if round == 0 else PRESS_HARD
 		for g in gaps:
 			var seen := int((g as Array)[1])
-			var planned_k := origin[seen] if seen >= 0 and seen < origin.size() else (origin[origin.size() - 1] if not origin.is_empty() else 0)
+			var planned_k := origin[seen] if seen >= 0 and seen < origin.size() \
+				else (origin[origin.size() - 1] if not origin.is_empty() else 0)
 			if not inserts.has(planned_k):
 				inserts[planned_k] = []
 			var gv: Vector2 = (g as Array)[0]
-			# ...aimed where a dab touches it, looked at before it is laid: at it, or off by as much as the hairs aimed nearest it touched off
-			# their aim ([method _gaps_in]) - a fill brush held low under a lip's bulge touches the bulge, so a dab is aimed off where it
-			# touched all round its aim
+			# ...aimed where a dab touches it, looked at before it is laid: at it, or off by as much as the hairs aimed nearest it
+			# touched off their aim ([method _gaps_in]) - a fill brush held low under a lip's bulge touches the bulge, so a dab is
+			# aimed off where it touched all round its aim
 			var off: Vector2 = (g as Array)[2]
 			var aim := gv
-			if off.length_squared() > 1e-6 and _dab_miss(si, tool, contact, gv, press, gv) > _dab_miss(si, tool, contact, gv - off, press, gv):
+			if off.length_squared() > 1e-6 and _dab_miss(si, tool, contact, gv, press, gv) \
+				> _dab_miss(si, tool, contact, gv - off, press, gv):
 				aim = gv - off
 			if not allowed.is_empty() and _spills(_dab_touch(si, tool, contact, aim, press), rect, allowed) >= SPILL_LEAST:
 				continue
@@ -1684,9 +1762,9 @@ func _brush_gaps(si: int, tr: Dictionary, tool: Dictionary, id: String, lay: Dic
 	made["touches"] = _painted_anyway(made.get("touches", []), last_look.get("islands", []))
 
 
-## An element's making [param made] ([method _made_for], kept between builds) back as it was planned, before a hand goes back over what it
-## missed ([method _cover_gaps], [method _brush_gaps]): what the last build put in, and what it found, left out, so a rework starts
-## from the planned presses and never adds to the last build's.
+## An element's making [param made] ([method _made_for], kept between builds) back as it was planned, before a hand goes back over
+## what it missed ([method _cover_gaps], [method _brush_gaps]): what the last build put in, and what it found, left out, so a
+## rework starts from the planned presses and never adds to the last build's.
 static func _as_planned(made: Dictionary) -> void:
 	if made.has("planned"):
 		made["program"] = made["planned"]
@@ -1694,11 +1772,11 @@ static func _as_planned(made: Dictionary) -> void:
 		made.erase(k)
 
 
-## What no tool reached, painted all the same: [param touches] ([method _stroke_touches]'s, each with its `aim`) with every point of
-## [param islands] (what the last look found bare) laid as the touch aimed nearest it is laid: when the press or stroke put in for it, or
-## the nearest, comes down there. Each such touch says `anyway`. And what one press alone reached, made whole: given [param firsts]
-## (each island point's first touch, its `st`; -1 none), a point a touch has reached is laid again by the touch aimed nearest it of those
-## after that one, so it is not left a single press's thin film.
+## What no tool reached, painted all the same: [param touches] ([method _stroke_touches]'s, each with its `aim`) with every point
+## of [param islands] (what the last look found bare) laid as the touch aimed nearest it is laid: when the press or stroke put in
+## for it, or the nearest, comes down there. Each such touch says `anyway`. And what one press alone reached, made whole: given
+## [param firsts] (each island point's first touch, its `st`; -1 none), a point a touch has reached is laid again by the touch
+## aimed nearest it of those after that one, so it is not left a single press's thin film.
 static func _painted_anyway(touches: Array, islands: Array, firsts: Array = []) -> Array:
 	if islands.is_empty() or touches.is_empty():
 		return touches
@@ -1742,7 +1820,8 @@ static func _painted_anyway(touches: Array, islands: Array, firsts: Array = []) 
 	var out := touches.duplicate()
 	for i in given:
 		var d: Dictionary = of[i]
-		out.append({"u": d["u"], "load": d.get("load", 1.0), "pts": given[i], "st": d.get("st", 0), "aim": d["aim"], "anyway": true})
+		out.append({"u": d["u"], "load": d.get("load", 1.0), "pts": given[i], "st": d.get("st", 0), "aim": d["aim"],
+			"anyway": true})
 	return out
 
 
@@ -1760,9 +1839,9 @@ static func covered_in(cov: Image) -> PackedByteArray:
 	return out
 
 
-## How far from (x, y) millimeters [param at] the nearest of what brush [param tool] held [param contact] touches dabbed at [param xy], pressed
-## [param press], on skin [param si] (millimeters; INF where it touches nothing) - its hairs bent as [method _stroke_touches] bends them at a
-## dab's bottom, standing still.
+## How far from (x, y) millimeters [param at] the nearest of what brush [param tool] held [param contact] touches dabbed at [param
+## xy], pressed [param press], on skin [param si] (millimeters; INF where it touches nothing) - its hairs bent as [method
+## _stroke_touches] bends them at a dab's bottom, standing still.
 func _dab_miss(si: int, tool: Dictionary, contact: String, xy: Vector2, press: float, at: Vector2) -> float:
 	var near := INF
 	for q in _dab_touch(si, tool, contact, xy, press):
@@ -1776,17 +1855,19 @@ func _dab_touch(si: int, tool: Dictionary, contact: String, xy: Vector2, press: 
 	var h := _skin_hold(si, xy, 0.0, press, 0.0, tool, contact, cl, cl, 0.0)
 	var axis: Vector3 = (h[1] as Vector3).normalized()
 	var n: Vector3 = h[7]
-	var tg := Bristles.target(Vector3.ZERO, press, float(tool["len"]), axis, -(axis - n * axis.dot(n)), float(tool.get("bends", 1.0)))
+	var tg := Bristles.target(Vector3.ZERO, press, float(tool["len"]), axis, -(axis - n * axis.dot(n)),
+		float(tool.get("bends", 1.0)))
 	var bend: Vector3 = _node_at(h, tool, tool["x0"]).basis.inverse() * _bend_to_surface(si, tool, h, tg[0] as Vector3)
 	return _touched(si, tool, h, bend, float(tg[1]))
 
 
 ## A brush keeps inside what it fills ([constant Skins.CUT_IN]): element [param ed]'s sweep looked at as it will be drawn ([method
-## _stroke_touches]) and each of its ways eased off where its hairs touch the face past its shape by more than [constant SPILL_MOST]
-## millimeters at [constant SPILL_LEAST] points or more (pressed half as hard, down to [constant SPILL_LIGHTEST]) and cut back where it
-## still does so lightly ([method _ease_off]); looked at again up to [constant SPILL_ROUNDS] times. What is left bare is for [method
-## _brush_gaps] to put right. The ways kept; `made`'s `spill` says how many moments ran past at each look.
-func _keep_inside(si: int, tr: Dictionary, tool: Dictionary, made: Dictionary, ed: Dictionary, manner: String, mm: float, cov1: Image,
+## _stroke_touches]) and each of its ways eased off where its hairs touch the face past its shape by more than [constant
+## SPILL_MOST] millimeters at [constant SPILL_LEAST] points or more (pressed half as hard, down to [constant SPILL_LIGHTEST]) and
+## cut back where it still does so lightly ([method _ease_off]); looked at again up to [constant SPILL_ROUNDS] times. What is left
+## bare is for [method _brush_gaps] to put right. The ways kept; `made`'s `spill` says how many moments ran past at each look.
+func _keep_inside(si: int, tr: Dictionary, tool: Dictionary, made: Dictionary, ed: Dictionary, manner: String, mm: float,
+	cov1: Image,
 		contact: String, allowed: PackedByteArray) -> Variant:
 	var sd: Dictionary = skins[si]
 	var rect: Rect2 = made["rect"]
@@ -1817,8 +1898,8 @@ func _keep_inside(si: int, tr: Dictionary, tool: Dictionary, made: Dictionary, e
 	return ways
 
 
-## How many of [param pts] (millimeters of skin) lie outside what [param allowed] holds over [param rect] at [constant BRUSH_PX] pixels a
-## millimeter (one a point, row by row) - or past its rect.
+## How many of [param pts] (millimeters of skin) lie outside what [param allowed] holds over [param rect] at [constant BRUSH_PX]
+## pixels a millimeter (one a point, row by row) - or past its rect.
 static func _spills(pts: PackedVector2Array, rect: Rect2, allowed: PackedByteArray) -> int:
 	var w := maxi(int(ceil(rect.size.x * BRUSH_PX)), 1)
 	var h := maxi(int(ceil(rect.size.y * BRUSH_PX)), 1)
@@ -1830,9 +1911,9 @@ static func _spills(pts: PackedVector2Array, rect: Rect2, allowed: PackedByteArr
 	return n
 
 
-## [param ways] (`{pts, press}`, millimeters) eased off where they ran past: each point within [param reach] of any of [param bad] pressed
-## half as hard, and one already as light as [constant SPILL_LIGHTEST] taken out, the way broken there into what is left - none shorter
-## than [constant Skins.CUT_LEAST].
+## [param ways] (`{pts, press}`, millimeters) eased off where they ran past: each point within [param reach] of any of [param bad]
+## pressed half as hard, and one already as light as [constant SPILL_LIGHTEST] taken out, the way broken there into what is left -
+## none shorter than [constant Skins.CUT_LEAST].
 static func _ease_off(ways: Array, bad: PackedVector2Array, reach: float) -> Array:
 	var out: Array = []
 	for w in ways:
@@ -1871,8 +1952,8 @@ static func _ease_off(ways: Array, bad: PackedVector2Array, reach: float) -> Arr
 	return out
 
 
-## What a brush may touch laying element [param ed] over [param rect] ([constant BRUSH_PX] pixels a millimeter, one a point, row by row):
-## its shape and [constant SPILL_MOST] millimeters round it.
+## What a brush may touch laying element [param ed] over [param rect] ([constant BRUSH_PX] pixels a millimeter, one a point, row
+## by row): its shape and [constant SPILL_MOST] millimeters round it.
 func _allowed(si: int, ed: Dictionary, rect: Rect2) -> PackedByteArray:
 	var sd: Dictionary = skins[si]
 	var cov := Skins.cover(ed, rect, BRUSH_PX, String(sd.get("outline", "")), sd["frame"])
@@ -1897,11 +1978,13 @@ func _allowed(si: int, ed: Dictionary, rect: Rect2) -> PackedByteArray:
 	return out
 
 
-## What none of [param touches] touched of what [param cov] covers over [param rect] ([param px] pixels a millimeter; each touch's `st`
-## the stroke it was laid by, `aim` where it was aimed): each gap of at least [constant GAP_LEAST] square millimeters as the places a
-## tool touching [param mm] across would dab it, with the stroke that last laid paint round it and how far the hairs aimed nearest it
-## touched off their aim - `{at: [[Vector2(x, y), stroke, Vector2 off]], bare: mm2, islands: [every point of each gap]}`.
-func _gaps_in(touches: Array, cov: Image, rect: Rect2, px: float, mm: float, reach_mm := INF, inside := PackedByteArray()) -> Dictionary:
+## What none of [param touches] touched of what [param cov] covers over [param rect] ([param px] pixels a millimeter; each touch's
+## `st` the stroke it was laid by, `aim` where it was aimed): each gap of at least [constant GAP_LEAST] square millimeters as the
+## places a tool touching [param mm] across would dab it, with the stroke that last laid paint round it and how far the hairs
+## aimed nearest it touched off their aim - `{at: [[Vector2(x, y), stroke, Vector2 off]], bare: mm2, islands: [every point of each
+## gap]}`.
+func _gaps_in(touches: Array, cov: Image, rect: Rect2, px: float, mm: float, reach_mm := INF,
+	inside := PackedByteArray()) -> Dictionary:
 	var aims := PackedVector2Array()
 	var offs := PackedVector2Array()
 	for tc in touches:
@@ -1973,7 +2056,8 @@ func _gaps_in(touches: Array, cov: Image, rect: Rect2, px: float, mm: float, rea
 		mid /= float(island.size())
 		var best := island[0]
 		for c in island:
-			if Vector2(float(c % w), float(c / w)).distance_squared_to(mid) < Vector2(float(best % w), float(best / w)).distance_squared_to(mid):
+			if Vector2(float(c % w), float(c / w)).distance_squared_to(mid) \
+				< Vector2(float(best % w), float(best / w)).distance_squared_to(mid):
 				best = c
 		var chosen := PackedInt32Array([best])
 		var many := clampi(ceili(mm2 / (PI * mm * mm * 0.25 * 0.6)), 1, 12)
@@ -1983,7 +2067,8 @@ func _gaps_in(touches: Array, cov: Image, rect: Rect2, px: float, mm: float, rea
 			for c in island:
 				var near := INF
 				for q in chosen:
-					near = minf(near, Vector2(float(c % w), float(c / w)).distance_squared_to(Vector2(float(q % w), float(q / w))))
+					near = minf(near,
+						Vector2(float(c % w), float(c / w)).distance_squared_to(Vector2(float(q % w), float(q / w))))
 				if near > far:
 					far = near
 					pick = c
@@ -2000,13 +2085,13 @@ func _gaps_in(touches: Array, cov: Image, rect: Rect2, px: float, mm: float, rea
 	return {"at": out, "bare": bare, "islands": islands}
 
 
-## What no press of program [param prog] touched, or one alone did, of what [param cov] covers over [param rect] (track [param tr]'s tool
-## [param tool] held at each as it will be drawn, [method _touched]; each point stamped as its reveal map stamps it, [constant
-## PRESS_SPOT]): each gap of at least [constant GAP_LEAST] square millimeters, as the places a tool touching [param mm] across would
-## press it (the point nearest its middle, then each the point furthest from those, as many as it is large), and the press after which a
-## hand would see it (the last to lay paint round it, -1 none) - `{at: [[Vector2(x, y), that press]], bare: mm2, aside: [how far off
-## its own place each press touched (millimeters)], touches: what each press touched ([method _stroke_touches]), islands: [every point
-## of each gap]}`.
+## What no press of program [param prog] touched, or one alone did, of what [param cov] covers over [param rect] (track [param
+## tr]'s tool [param tool] held at each as it will be drawn, [method _touched]; each point stamped as its reveal map stamps it,
+## [constant PRESS_SPOT]): each gap of at least [constant GAP_LEAST] square millimeters, as the places a tool touching [param mm]
+## across would press it (the point nearest its middle, then each the point furthest from those, as many as it is large), and the
+## press after which a hand would see it (the last to lay paint round it, -1 none) - `{at: [[Vector2(x, y), that press]], bare:
+## mm2, aside: [how far off its own place each press touched (millimeters)], touches: what each press touched ([method
+## _stroke_touches]), islands: [every point of each gap]}`.
 func _gaps_left(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary, cov: Image, rect: Rect2, mm: float,
 		inside := PackedByteArray()) -> Dictionary:
 	var w := cov.get_width()
@@ -2026,9 +2111,11 @@ func _gaps_left(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary, cov
 	last_hit.resize(w * h)
 	last_hit.fill(-1)
 	var si_k := -1
-	# (a press found before - the same place, as hard, held the same way - is what it touched before: only a press put in is looked at anew)
+	# (a press found before - the same place, as hard, held the same way - is what it touched before: only a press put in is
+	# looked at anew)
 	var contact := _contact_for(tool, String(prog.get("manner", "")))
-	var kept: Dictionary = ((skins[si] as Dictionary).get("held", {}) as Dictionary).get(_held_key(prog, String(tr.get("_ch", "")), contact), {})
+	var kept: Dictionary = ((skins[si] as Dictionary).get("held", {}) as Dictionary).get(_held_key(prog,
+		String(tr.get("_ch", "")), contact), {})
 	var kh: PackedVector4Array = kept.get("held", PackedVector4Array())
 	var kw: PackedByteArray = kept.get("ways", PackedByteArray())
 	var keys: Array = prog["keys"]
@@ -2045,7 +2132,8 @@ func _gaps_left(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary, cov
 		var kk := int(key_at.get(snappedf(ts[0], 0.0001), -1))
 		var gk := ""
 		if kk >= 0 and kk < kh.size():
-			gk = "%d|%s|%s|%s|%d|%s" % [si, aim, (keys[kk] as Array)[4], kh[kk], kw[kk] if kk < kw.size() else 0, tr.get("_ch", "")]
+			gk = "%d|%s|%s|%s|%d|%s" \
+				% [si, aim, (keys[kk] as Array)[4], kh[kk], kw[kk] if kk < kw.size() else 0, tr.get("_ch", "")]
 		var got: PackedVector2Array
 		if not gk.is_empty() and _touch_memo.has(gk):
 			got = _touch_memo[gk]
@@ -2058,9 +2146,9 @@ func _gaps_left(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary, cov
 		for p in got:
 			mid_t += p
 		aside.append(mid_t / float(got.size()) - aim if not got.is_empty() else Vector2.ZERO)
-		# ...each point it touched stamped as its reveal map stamps it, a point of the map as touched only where its middle lies within
-		# [constant PRESS_SPOT] ([method Skins.touch_map]): read as every point from a spot's lowest to its highest, the look would stamp
-		# up to nine where the map lays one to four
+		# ...each point it touched stamped as its reveal map stamps it, a point of the map as touched only where its middle lies
+		# within [constant PRESS_SPOT] ([method Skins.touch_map]): read as every point from a spot's lowest to its highest, the
+		# look would stamp up to nine where the map lays one to four
 		for p in got:
 			var pc := (p - rect.position) * Skins.WHEN_PX
 			for y in range(maxi(int(pc.y - PRESS_SPOT), 0), mini(int(pc.y + PRESS_SPOT) + 1, h)):
@@ -2083,10 +2171,10 @@ func _gaps_left(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary, cov
 		if hit[k] == 0 and times[k] >= 0.0:
 			hit[k] = 1
 			first[k] = int(times[k])
-	# ...and what is thin wants filling too, put right while the hand is there: a point one press alone reached is thin, however loaded
-	# the tool was (one dab leaves an uneven film of only most of its paint, skin_paint.gdshader's `FIRST`, `UNEVEN`; a second press
-	# fills it, `again`). Called thin only where the tool had run all but dry, specks of 1-3 mm stay in a base. A point the map closes
-	# round is laid whole ([method Skins.touch_map]), and is not thin.
+	# ...and what is thin wants filling too, put right while the hand is there: a point one press alone reached is thin, however
+	# loaded the tool was (one dab leaves an uneven film of only most of its paint, skin_paint.gdshader's `FIRST`, `UNEVEN`; a
+	# second press fills it, `again`). Called thin only where the tool had run all but dry, specks of 1-3 mm stay in a base. A
+	# point the map closes round is laid whole ([method Skins.touch_map]), and is not thin.
 	for k in w * h:
 		if hit[k] == 1 and times_hit[k] == 1:
 			hit[k] = 0
@@ -2126,7 +2214,8 @@ func _gaps_left(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary, cov
 		var where := PackedVector2Array()
 		var by := PackedInt32Array()
 		for c in island:
-			where.append(Vector2(rect.position.x + (float(c % w) + 0.5) / Skins.WHEN_PX, rect.position.y + (float(c / w) + 0.5) / Skins.WHEN_PX))
+			where.append(Vector2(rect.position.x + (float(c % w) + 0.5) / Skins.WHEN_PX, rect.position.y + (float(c / w) + 0.5)
+				/ Skins.WHEN_PX))
 			by.append(first[c])
 		islands.append(where)
 		firsts.append(by)
@@ -2136,7 +2225,8 @@ func _gaps_left(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary, cov
 		mid /= float(island.size())
 		var best := island[0]
 		for c in island:
-			if Vector2(float(c % w), float(c / w)).distance_squared_to(mid) < Vector2(float(best % w), float(best / w)).distance_squared_to(mid):
+			if Vector2(float(c % w), float(c / w)).distance_squared_to(mid) \
+				< Vector2(float(best % w), float(best / w)).distance_squared_to(mid):
 				best = c
 		var chosen := PackedInt32Array([best])
 		var many := clampi(ceili(mm2 / (PI * mm * mm * 0.25 * 0.6)), 1, 16)
@@ -2146,7 +2236,8 @@ func _gaps_left(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary, cov
 			for c in island:
 				var near := INF
 				for q in chosen:
-					near = minf(near, Vector2(float(c % w), float(c / w)).distance_squared_to(Vector2(float(q % w), float(q / w))))
+					near = minf(near,
+						Vector2(float(c % w), float(c / w)).distance_squared_to(Vector2(float(q % w), float(q / w))))
 				if near > far:
 					far = near
 					pick = c
@@ -2154,13 +2245,15 @@ func _gaps_left(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary, cov
 				break
 			chosen.append(pick)
 		for c in chosen:
-			out.append([Vector2(rect.position.x + (float(c % w) + 0.5) / Skins.WHEN_PX, rect.position.y + (float(c / w) + 0.5) / Skins.WHEN_PX), closed])
+			out.append([Vector2(rect.position.x + (float(c % w) + 0.5) / Skins.WHEN_PX, rect.position.y + (float(c / w) + 0.5)
+				/ Skins.WHEN_PX), closed])
 	return {"at": out, "bare": bare, "aside": aside, "touches": touches, "islands": islands, "firsts": firsts}
 
 
-## What a pressing tool touches is what it paints: each element a sponge stipples or a puff pats shown only where the tool, held as
-## it is drawn at each press ([method _surface_hold]), touches the face ([method _touched], [method Skins.touch_map]) - a reveal map
-## from the program alone would show every point the nearest press's, so a corner's touch would show a whole patch round it.
+## What a pressing tool touches is what it paints: each element a sponge stipples or a puff pats shown only where the tool, held
+## as it is drawn at each press ([method _surface_hold]), touches the face ([method _touched], [method Skins.touch_map]) - a
+## reveal map from the program alone would show every point the nearest press's, so a corner's touch would show a whole patch
+## round it.
 func _touch_all() -> void:
 	for a in work.acts:
 		for tr in (a as Dictionary)["tracks"]:
@@ -2187,7 +2280,8 @@ func _touch_all() -> void:
 				var prog: Dictionary = made["program"]
 				var natural := maxf(float(prog["natural"]), 1e-3)
 				# (a brush's last look at what it missed has them already, for this program - [method _brush_gaps])
-				var touches: Array = made["touches"] if made.has("touches") else _stroke_touches(si, prog, t, tool, String(lay["manner"]))
+				var touches: Array = made["touches"] if made.has("touches") \
+					else _stroke_touches(si, prog, t, tool, String(lay["manner"]))
 				var wm: Image
 				var foot: Array = []
 				if brush and String(lay["manner"]) == "line":
@@ -2195,12 +2289,17 @@ func _touch_all() -> void:
 					wm = Skins.band_map(prog, made["rect"], BRUSH_PX, foot)
 				elif brush:
 					# ...a brush lays its paint where its hairs touched, its element's shape or not - the shape is what its
-					# strokes keep to ([method _keep_inside]), never what cuts its paint off; a fill too fine for its brush cut to it still
-					wm = Skins.touch_map(touches, made["rect"], BRUSH_PX, BRUSH_SPOT, PackedByteArray(), 0.0, null if bool(made.get("too_fine", false)) else foot)
+					# strokes keep to ([method _keep_inside]), never what cuts its paint off; a fill too fine for its brush cut to
+					# it still
+					wm = Skins.touch_map(touches, made["rect"], BRUSH_PX, BRUSH_SPOT, PackedByteArray(), 0.0, null
+						if bool(made.get("too_fine", false)) else foot)
 				else:
-					# ...a press's, its edge's moment carried past the element's edge as far as its ragged edge reads ([method Skins.touch_map])
-					var cov := Skins.cover(element(si, String(id)), made["rect"], Skins.WHEN_PX, String((skins[si] as Dictionary).get("outline", "")), (skins[si] as Dictionary)["frame"])
-					wm = Skins.touch_map(touches, made["rect"], Skins.WHEN_PX, PRESS_SPOT / Skins.WHEN_PX, covered_in(cov) if cov != null else PackedByteArray(),
+					# ...a press's, its edge's moment carried past the element's edge as far as its ragged edge reads ([method
+					# Skins.touch_map])
+					var cov := Skins.cover(element(si, String(id)), made["rect"], Skins.WHEN_PX,
+						String((skins[si] as Dictionary).get("outline", "")), (skins[si] as Dictionary)["frame"])
+					wm = Skins.touch_map(touches, made["rect"], Skins.WHEN_PX, PRESS_SPOT / Skins.WHEN_PX, covered_in(cov) if cov
+						!= null else PackedByteArray(),
 						Skins.PRESS_RAGGED)
 				made["when"] = wm
 				made["when_tex"] = ImageTexture.create_from_image(wm)
@@ -2214,9 +2313,9 @@ func _touch_all() -> void:
 						(m as ShaderMaterial).set_shader_parameter("footed", true)
 
 
-## Where a blending brush goes over what was laid, and there alone, it is softened: each element a brush's act goes over and another
-## lays, its blend held as it is drawn ([method plan_of]'s blend, [method _stroke_touches]) and what its hairs touched mapped by when
-## ([method Skins.touch_map]) over the element's own picture - skin_paint.gdshader's `blend_map`.
+## Where a blending brush goes over what was laid, and there alone, it is softened: each element a brush's act goes over and
+## another lays, its blend held as it is drawn ([method plan_of]'s blend, [method _stroke_touches]) and what its hairs touched
+## mapped by when ([method Skins.touch_map]) over the element's own picture - skin_paint.gdshader's `blend_map`.
 func _blend_touches() -> void:
 	for a in work.acts:
 		for tr in (a as Dictionary)["tracks"]:
@@ -2245,11 +2344,12 @@ func _blend_touches() -> void:
 					(m as ShaderMaterial).set_shader_parameter("blend_touched", true)
 
 
-## A brush's hairs bent [param bend] (the table's space, [method Bristles.target]) held [param h] on skin [param si], made to keep their
-## tip on the face: what of the bend goes toward the face or away from it is as much as brings the tip back to it from where the hold put
-## it (a liner pressed lightly bows hardly at all), and what goes along the face, a drag aside, is kept. Never toward the face: what
-## touches only pushes hairs away. How far over the face the tip is, is read off the face's heights along the skin's part's depth, not
-## its normal; the least bend either way that brings it onto the face is looked for in growing steps and then halved ([constant TIP_STEP]).
+## A brush's hairs bent [param bend] (the table's space, [method Bristles.target]) held [param h] on skin [param si], made to keep
+## their tip on the face: what of the bend goes toward the face or away from it is as much as brings the tip back to it from where
+## the hold put it (a liner pressed lightly bows hardly at all), and what goes along the face, a drag aside, is kept. Never toward
+## the face: what touches only pushes hairs away. How far over the face the tip is, is read off the face's heights along the
+## skin's part's depth, not its normal; the least bend either way that brings it onto the face is looked for in growing steps and
+## then halved ([constant TIP_STEP]).
 func _bend_to_surface(si: int, tool: Dictionary, h: Array, bend: Vector3) -> Vector3:
 	if h.size() < 8 or (h[7] as Vector3).length_squared() < 0.5 or not tool.has("hair_root"):
 		return bend
@@ -2276,12 +2376,12 @@ func _bend_to_surface(si: int, tool: Dictionary, h: Array, bend: Vector3) -> Vec
 	# ...standing off it, not bent toward it: only the drag aside is kept
 	if o0 >= 0.0:
 		return kept
-	# ...no further than TIP_REACH times what would bring it there over a flat face (the part's depth it goes for each meter of bend):
-	# a brush held near upright, pressed into the crease between two lips, would otherwise slide its tip up the lower one
+	# ...no further than TIP_REACH times what would bring it there over a flat face (the part's depth it goes for each meter of
+	# bend): a brush held near upright, pressed into the crease between two lips, would otherwise slide its tip up the lower one
 	var mp := (g["to_part"] as Transform3D).basis * m
 	most = minf(most, TIP_REACH * absf(o0) / maxf(mp.z, 0.2 * mp.length()))
-	# ...away from the face where it is in it: the first step past the face, then halved - and none past it within reach, the bend of
-	# those that came nearest
+	# ...away from the face where it is in it: the first step past the face, then halved - and none past it within reach, the bend
+	# of those that came nearest
 	var way := 1.0
 	var lo := 0.0
 	var hi := NAN
@@ -2315,13 +2415,13 @@ func _bend_to_surface(si: int, tool: Dictionary, h: Array, bend: Vector3) -> Vec
 	return kept + m * way * hi
 
 
-## A brush's hairs held [param h] on a level surface - its paint in a pot, the water cup's floor, the towel - whose height is the hold's
-## `h[6]` and whose normal its `h[7]` ([method _laid_hold], [method _trip]): laid on it as far as their root is pushed down to it
-## ([method Bristles.laid]) - reaching it, bent away across the hairs until the tip is on it, never toward it; lower, a share of them
-## lying along it on their side, bowed away from the handle's lean. Out of its reach, bent [param bend] (the table's space) as they were.
-## Returns `[bend, lay (prop_common's `bristle_lay`: the share lying along it, the arc's angle)]`. Laid as it is drawn, where [param
-## drawn] says (its node in the table's space, as the solver carries it), else as the hold has it: a tool held short of its hand by what
-## is under it would otherwise curl its hairs in the water over the floor.
+## A brush's hairs held [param h] on a level surface - its paint in a pot, the water cup's floor, the towel - whose height is the
+## hold's `h[6]` and whose normal its `h[7]` ([method _laid_hold], [method _trip]): laid on it as far as their root is pushed down
+## to it ([method Bristles.laid]) - reaching it, bent away across the hairs until the tip is on it, never toward it; lower, a
+## share of them lying along it on their side, bowed away from the handle's lean. Out of its reach, bent [param bend] (the table's
+## space) as they were. Returns `[bend, lay (prop_common's `bristle_lay`: the share lying along it, the arc's angle)]`. Laid as it
+## is drawn, where [param drawn] says (its node in the table's space, as the solver carries it), else as the hold has it: a tool
+## held short of its hand by what is under it would otherwise curl its hairs in the water over the floor.
 func _lay_on_plane(tool: Dictionary, h: Array, bend: Vector3, drawn: Variant = null, goes := Vector3.ZERO) -> Array:
 	if h.size() < 8 or (h[7] as Vector3).length_squared() < 0.5 or not tool.has("hair_root") or is_nan(float(h[6])):
 		return [bend, Vector2.ZERO]
@@ -2330,15 +2430,16 @@ func _lay_on_plane(tool: Dictionary, h: Array, bend: Vector3, drawn: Variant = n
 	var d := (x.basis * (tool["hair_axis"] as Vector3)).normalized()
 	var root := x * (tool["hair_root"] as Vector3)
 	var hl := float(tool["len"])
-	# (away from the handle's lean along the surface, the way its hairs lean - held straight down onto it, the way its node's own x goes)
+	# (away from the handle's lean along the surface, the way its hairs lean - held straight down onto it, the way its node's own
+	# x goes)
 	var m := d - n * d.dot(n)
 	if m.length() < 0.05:
 		m = x.basis.x - n * x.basis.x.dot(n)
 	m = m.normalized()
-	# ...and behind the way it goes along it, [param goes] (m/s): swirled round a pot or the cup's floor they trail round after it,
-	# leaning against the way they lie half the time ([method Bristles.laid_leaning]); pulled across the towel, behind the pull - away
-	# from the lean, as they were. As far as it stands upright: leaning far over, landed on the towel still going sideways, the hairs
-	# would fold back under the handle
+	# ...and behind the way it goes along it, [param goes] (m/s): swirled round a pot or the cup's floor they trail round after
+	# it, leaning against the way they lie half the time ([method Bristles.laid_leaning]); pulled across the towel, behind the
+	# pull - away from the lean, as they were. As far as it stands upright: leaning far over, landed on the towel still going
+	# sideways, the hairs would fold back under the handle
 	var along := goes - n * goes.dot(n)
 	var lean_most := cos(deg_to_rad(TRAIL_LEAN_MOST))
 	var upright := clampf((-d.dot(n) - lean_most) / (1.0 - lean_most), 0.0, 1.0)
@@ -2346,13 +2447,15 @@ func _lay_on_plane(tool: Dictionary, h: Array, bend: Vector3, drawn: Variant = n
 	if w > 0.0:
 		var blend := m * (1.0 - w) - along.normalized() * w
 		m = blend.normalized() if blend.length() > 0.05 else -along.normalized()
-	# (...each hair an arc in the plane of its root's way and the way it is laid, the surface as low as "down" reaches in that plane)
+	# (...each hair an arc in the plane of its root's way and the way it is laid, the surface as low as "down" reaches in that
+	# plane)
 	var aside := m - d * m.dot(d)
 	aside = aside.normalized() if aside.length() > 1e-6 else m
 	var into := -d.dot(n)
 	var across := -aside.dot(n)
 	var reach := maxf(sqrt(into * into + across * across), 0.1)
-	var lay := Bristles.laid_leaning(((root - Vector3(root.x, float(h[6]), root.z)).dot(n) - LAY_CLEAR) / reach, atan2(-across, into), hl)
+	var lay := Bristles.laid_leaning(((root - Vector3(root.x, float(h[6]), root.z)).dot(n) - LAY_CLEAR) / reach,
+		atan2(-across, into), hl)
 	# (...a cotton tip, wound tight on its stick, only bends, a little - [constant Bristles.KINDS]' `bends`)
 	var bends := float(tool.get("bends", 1.0))
 	if bends < 1.0:
@@ -2362,9 +2465,9 @@ func _lay_on_plane(tool: Dictionary, h: Array, bend: Vector3, drawn: Variant = n
 	return [m * Bristles.laid_at(1.0, lay, hl).x, lay]
 
 
-## Where brush [param tool]'s tip is, its hairs bent [param bend] (its node's space) as [method _touched] bends them: an arc as long as
-## the hairs, from their root - or, laid on a surface ([param lay], [method _lay_on_plane]), as [method Bristles.laid_at] lays them,
-## bowed the way [param bend] goes.
+## Where brush [param tool]'s tip is, its hairs bent [param bend] (its node's space) as [method _touched] bends them: an arc as
+## long as the hairs, from their root - or, laid on a surface ([param lay], [method _lay_on_plane]), as [method Bristles.laid_at]
+## lays them, bowed the way [param bend] goes.
 static func _bent_tip(tool: Dictionary, bend: Vector3, lay := Vector2.ZERO) -> Vector3:
 	var root: Vector3 = tool["hair_root"]
 	var ax: Vector3 = tool["hair_axis"]
@@ -2381,10 +2484,10 @@ static func _bent_tip(tool: Dictionary, bend: Vector3, lay := Vector2.ZERO) -> V
 	return root + ax * rr * sin(th) + aside / side * rr * (1.0 - cos(th))
 
 
-## The face's height (along its part's depth) under point [param q] (the part's space) of obstacle grid [param g] ([method _obstacles]):
-## between its cells, as high as a cell stands where it meets the rim; -INF off it. Where it falls steeply it is read between too, not
-## as high as the wall stands as [method _touched] reads it: a tip put onto the steep underside of a lip would otherwise read as
-## lifted onto the lip.
+## The face's height (along its part's depth) under point [param q] (the part's space) of obstacle grid [param g] ([method
+## _obstacles]): between its cells, as high as a cell stands where it meets the rim; -INF off it. Where it falls steeply it is
+## read between too, not as high as the wall stands as [method _touched] reads it: a tip put onto the steep underside of a lip
+## would otherwise read as lifted onto the lip.
 static func _front_z(g: Dictionary, q: Vector3) -> float:
 	var at: Vector2 = g["at"]
 	var n: Vector2i = g["n"]
@@ -2408,9 +2511,10 @@ static func _front_z(g: Dictionary, q: Vector3) -> float:
 	return lerpf(lerpf(z00, z10, a), lerpf(z01, z11, a), fy - float(j))
 
 
-## What tool [param tool] touches through program [param prog] (laid in [param manner]) on skin [param si], held as track [param tr] holds it:
-## a press where it is pressed, a stroke every BRUSH_SAMPLE millimeters along it (a fill twice that), a brush's hairs bent as they are at
-## that moment - `[{u, load, pts, st}]` (when, 0-1 of the program; what was on it; the skin's millimeters it touched; which stroke).
+## What tool [param tool] touches through program [param prog] (laid in [param manner]) on skin [param si], held as track [param
+## tr] holds it: a press where it is pressed, a stroke every BRUSH_SAMPLE millimeters along it (a fill twice that), a brush's
+## hairs bent as they are at that moment - `[{u, load, pts, st}]` (when, 0-1 of the program; what was on it; the skin's
+## millimeters it touched; which stroke).
 func _stroke_touches(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary, manner: String) -> Array:
 	var t := tr
 	var touches: Array = []
@@ -2430,7 +2534,8 @@ func _stroke_touches(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary
 		var mk := hash([si, tool.get("ch", ""), manner, sp, rel, ld, s.get("press", PackedFloat32Array())])
 		if _stroke_memo.has(mk):
 			for e in _stroke_memo[mk]:
-				touches.append({"u": (ts[0] + float((e as Dictionary)["dt"])) / natural, "load": (e as Dictionary)["load"], "pts": (e as Dictionary)["pts"], "st": sk, "aim": (e as Dictionary)["aim"]})
+				touches.append({"u": (ts[0] + float((e as Dictionary)["dt"])) / natural, "load": (e as Dictionary)["load"],
+					"pts": (e as Dictionary)["pts"], "st": sk, "aim": (e as Dictionary)["aim"]})
 			continue
 		var found: Array = []
 		# ...a press where it is pressed; a stroke every BRUSH_SAMPLE millimeters along it
@@ -2453,15 +2558,17 @@ func _stroke_touches(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary
 			var bend := Vector3.ZERO
 			var splay := 0.0
 			if brush:
-				# (the hairs bent as they are at that moment: dragged back across themselves, folded the way the tip goes as pressed -
-				# how fast it goes read off the places either side along the stroke, or a moment either side of a press)
+				# (the hairs bent as they are at that moment: dragged back across themselves, folded the way the tip goes as
+				# pressed - how fast it goes read off the places either side along the stroke, or a moment either side of a press)
 				var h0: Array = holds[i - 1] if i > 0 else _hold_of(_surface_hold(si, prog, at_t[i] - 0.03, 0.0, t), tool)
-				var h1: Array = holds[i + 1] if i + 1 < at_t.size() else _hold_of(_surface_hold(si, prog, at_t[i] + 0.03, 0.0, t), tool)
+				var h1: Array = holds[i + 1] if i + 1 < at_t.size() \
+					else _hold_of(_surface_hold(si, prog, at_t[i] + 0.03, 0.0, t), tool)
 				var dt := (at_t[i + 1] if i + 1 < at_t.size() else at_t[i] + 0.03) - (at_t[i - 1] if i > 0 else at_t[i] - 0.03)
 				var axis: Vector3 = (h[1] as Vector3).normalized()
 				var n_h: Vector3 = h[7] if h.size() > 7 else Vector3.ZERO
 				var ahead := -(axis - n_h * axis.dot(n_h)) if n_h.length_squared() > 0.5 else Vector3.ZERO
-				var tg := Bristles.target(((h1[0] as Vector3) - (h0[0] as Vector3)) / maxf(dt, 1e-3), float(h[2]), float(tool["len"]), axis, ahead,
+				var tg := Bristles.target(((h1[0] as Vector3) - (h0[0] as Vector3)) / maxf(dt, 1e-3), float(h[2]),
+					float(tool["len"]), axis, ahead,
 					float(tool.get("bends", 1.0)))
 				bend = _node_at(h, tool, tool["x0"]).basis.inverse() * _bend_to_surface(si, tool, h, tg[0] as Vector3)
 				splay = float(tg[1])
@@ -2482,12 +2589,13 @@ static func _contact(tool: Dictionary, name: String) -> Dictionary:
 	return {"tip": tool.get("tip", Vector3.ZERO), "grip": tool.get("grip", Vector3.UP), "give": 0.0, "bend": 0.0, "reach": 0.01}
 
 
-## How tool [param tool] is held for what [param manner] lays, or for trip [param trip] (load, rinse, dry, pick): a sponge flat for
-## the manners that spread and onto a towel, by its corner for every other ([constant Skins.FLAT_MANNERS]), and into its paint by its
-## end's corner, along its length ([method tool_of]'s `end`).
+## How tool [param tool] is held for what [param manner] lays, or for trip [param trip] (load, rinse, dry, pick): a sponge flat
+## for the manners that spread and onto a towel, by its corner for every other ([constant Skins.FLAT_MANNERS]), and into its paint
+## by its end's corner, along its length ([method tool_of]'s `end`).
 static func _contact_for(tool: Dictionary, manner: String, trip := "") -> String:
 	if String(tool.get("kind", "")) != "sponge":
-		# ...a brush laying a fill or blending by the side of its hairs, held low ([constant HELD_LOW]) - its tip's own contact otherwise
+		# ...a brush laying a fill or blending by the side of its hairs, held low ([constant HELD_LOW]) - its tip's own contact
+		# otherwise
 		if String(tool.get("kind", "")) == "brush" and trip.is_empty() and manner in Skins.FLAT_MANNERS:
 			return "belly"
 		return String(tool.get("contact", "tip"))
@@ -2543,9 +2651,9 @@ func _surface_of(sd: Dictionary) -> Dictionary:
 			var n: Vector3 = (got["normal"] as Vector3).normalized()
 			nrm[k] = n if n.dot(front) >= 0.0 else -n
 			hit[k] = 1
-	# ...facing as its surface slopes, never as the one facet a ray happened to land on: the grid's rays fall on the face's own points,
-	# a vertex several facets share, and which of them answers is luck. From its neighbors either way, as far as they are on it; a
-	# place with none beside it keeps its facet's.
+	# ...facing as its surface slopes, never as the one facet a ray happened to land on: the grid's rays fall on the face's own
+	# points, a vertex several facets share, and which of them answers is luck. From its neighbors either way, as far as they are
+	# on it; a place with none beside it keeps its facet's.
 	var sloped := PackedVector3Array(nrm)
 	for j in ny:
 		for i in nx:
@@ -2561,9 +2669,9 @@ func _surface_of(sd: Dictionary) -> Dictionary:
 				c = c.normalized()
 				sloped[k] = c if c.dot(front) >= 0.0 else -c
 	nrm = sloped
-	# ...its edge, where it falls away sideways beside nothing, is past it too: a tool sent to a mask's rim would otherwise go to the
-	# foot of the shell's outer edge, under the face beside it
-	# ...and so is a lip at the foot of it (a shell's back, beside nothing, far under the face beside it)
+	# ...its edge, where it falls away sideways beside nothing, is past it too: a tool sent to a mask's rim would otherwise go to
+	# the foot of the shell's outer edge, under the face beside it ...and so is a lip at the foot of it (a shell's back, beside
+	# nothing, far under the face beside it)
 	var edge := PackedInt32Array()
 	for k in hit.size():
 		if hit[k] == 0:
@@ -2626,15 +2734,16 @@ func at_mm(si: int, xy: Vector2) -> Array:
 	var k := j * nx + i
 	var p := P[k].lerp(P[k + 1], a).lerp(P[k + nx].lerp(P[k + nx + 1], a), b)
 	var n := N[k].lerp(N[k + 1], a).lerp(N[k + nx].lerp(N[k + nx + 1], a), b)
-	# ...on the surface itself wherever there is one under it: the grid's corners only bound it and a face curves between them; by its
-	# edge (a corner of the cell off it) their blend would hang in front of a surface curving away, so its paint is laid all the same,
-	# projected straight in along its front. There it faces as it does.
+	# ...on the surface itself wherever there is one under it: the grid's corners only bound it and a face curves between them; by
+	# its edge (a corner of the cell off it) their blend would hang in front of a surface curving away, so its paint is laid all
+	# the same, projected straight in along its front. There it faces as it does.
 	var H: PackedByteArray = sf["hit"]
 	if sf.get("mesh") != null and (H[k] == 1 or H[k + 1] == 1 or H[k + nx] == 1 or H[k + nx + 1] == 1):
 		var sd: Dictionary = skins[si]
 		var box: AABB = sd["box"]
 		var front: Vector3 = sf["front"]
-		var from: Vector3 = (sd["xform"] as Transform3D) * Vector3(box.position.x + xy.x * 0.001, box.end.y - xy.y * 0.001, box.end.z + 0.02)
+		var from: Vector3 = (sd["xform"] as Transform3D) \
+			* Vector3(box.position.x + xy.x * 0.001, box.end.y - xy.y * 0.001, box.end.z + 0.02)
 		var got := Work._ray(sf["mesh"], from, -front)
 		if not got.is_empty():
 			p = got["position"]
@@ -2716,9 +2825,11 @@ func _canvas(si: int) -> void:
 		if made.is_empty() or made.get("cover") == null:
 			continue
 		var fin: Dictionary = Skins.FINISHES[String(ed["finish"])]
-		# (...a fill blended, softened no further than its own middle allows - [constant Skins.BLEND_SHARE]; a line feathered as it was)
+		# (...a fill blended, softened no further than its own middle allows - [constant Skins.BLEND_SHARE]; a line feathered as
+		# it was)
 		var reach := float(made.get("reach", INF)) if String(ed["kind"]) == "fill" else INF
-		var lods := Vector2(_lod(float(ed["soft"])), _lod(maxf(float(ed["soft"]), minf(Skins.BLEND_SOFT, reach * Skins.BLEND_SHARE))))
+		var lods := Vector2(_lod(float(ed["soft"])),
+			_lod(maxf(float(ed["soft"]), minf(Skins.BLEND_SOFT, reach * Skins.BLEND_SHARE))))
 		# (...a soft edge goes on crisp, and softens as its tool goes back over it - [constant SOFT_GONE_OVER])
 		if bool(lay.get("soft_over", false)):
 			lods.x = _lod(0.0)
@@ -2800,7 +2911,8 @@ func _stones_of(si: int, ed: Dictionary) -> void:
 	var lay: Dictionary = _layers.get("%d|%s" % [si, String(ed["id"]).to_lower()], {})
 	var made := _made_for(si, ed, "place", float(lay.get("mm", 4.0)))
 	var holder: Node3D = sd["holder"]
-	var m := Props.sanitize_material({"kind": "crystal", "color": String(ed["paint"]), "clarity": 0.55, "polish": 0.95, "play": "fire"}, String(ed["paint"]))
+	var m := Props.sanitize_material({"kind": "crystal", "color": String(ed["paint"]), "clarity": 0.55, "polish": 0.95,
+		"play": "fire"}, String(ed["paint"]))
 	for k in (ed["stones"] as Array).size():
 		var c: Array = ed["stones"][k]
 		var r := float(c[2]) * 0.001
@@ -2816,7 +2928,8 @@ func _stones_of(si: int, ed: Dictionary) -> void:
 		var on := at_mm(si, Vector2(float(c[0]), float(c[1])))
 		var n: Vector3 = on[1]
 		var b := Basis(Quaternion(Vector3.UP, n)) if n.dot(Vector3.UP) > -0.999 else Basis.IDENTITY
-		(sd["stones"] as Array).append({"node": mi, "el": String(ed["id"]).to_lower(), "k": k, "seat": Transform3D(b, (on[0] as Vector3) + n * r * STONE_OUT),
+		(sd["stones"] as Array).append({"node": mi, "el": String(ed["id"]).to_lower(), "k": k,
+			"seat": Transform3D(b, (on[0] as Vector3) + n * r * STONE_OUT),
 			"t": Vector2(INF, INF), "tool": ""})
 	sd["stones_made"] = made
 
@@ -2848,8 +2961,9 @@ func _skin_material(sd: Dictionary, color: Texture2D, finish: Texture2D) -> void
 # --- an act that paints -------------------------------------------------------------------------------
 
 ## The plan of paint track [param tr], [param d] seconds long: its phases in seconds from its start - `{phases: [{kind (fetch,
-## load, rinse, move, el, rest, back, still), a, b, ...}], natural, work}` - `work` the part of `natural` its elements take, the rest
-## its trips and moves. An element's phase carries its program and how much it is slowed (`k`); a load the paint it takes up and from where.
+## load, rinse, move, el, rest, back, still), a, b, ...}], natural, work}` - `work` the part of `natural` its elements take, the
+## rest its trips and moves. An element's phase carries its program and how much it is slowed (`k`); a load the paint it takes up
+## and from where.
 func plan_of(tr: Dictionary, d: float) -> Dictionary:
 	var si := int(tr.get("_skin", -1))
 	var ch := String(tr.get("_ch", ""))
@@ -2887,14 +3001,16 @@ func plan_of(tr: Dictionary, d: float) -> Dictionary:
 			loaded_as = ""
 		elif role == "paint" and not String(ed["kind"]) in ["stones", "smear", "mist"] \
 				and (pot != loaded or (not loaded_as.is_empty() and String(ed["paint"]) != loaded_as)):
-			# (...a thin one taken up on a brush wetted first - rinsed and not dried, or dipped clean - [constant THIN_WET]; never one still
-			# damp from the rinse that ended its last act)
-			var thin := float(ed["opacity"]) * float(lay.get("thick", 1.0)) < THIN_WET and not (loaded.is_empty() and bool(tr.get("_damp", false)))
+			# (...a thin one taken up on a brush wetted first - rinsed and not dried, or dipped clean - [constant THIN_WET]; never
+			# one still damp from the rinse that ended its last act)
+			var thin := float(ed["opacity"]) * float(lay.get("thick", 1.0)) < THIN_WET \
+				and not (loaded.is_empty() and bool(tr.get("_damp", false)))
 			if tr.has("rinse") and (not loaded.is_empty() or thin):
 				pre.append({"kind": "rinse", "len": _trip_len("rinse", tool), "out": loaded})
 				if tr.has("dry") and not thin:
 					pre.append({"kind": "dry", "len": _trip_len("dry", tool)})
-			pre.append({"kind": "load", "len": LOAD, "paint": pot, "from": String(tr.get("from", "")), "side": _side_after(prog, -1)})
+			pre.append({"kind": "load", "len": LOAD, "paint": pot, "from": String(tr.get("from", "")),
+				"side": _side_after(prog, -1)})
 			loaded = pot
 			loaded_as = String(ed["paint"])
 			if not prog.has("pot"):
@@ -2903,7 +3019,8 @@ func plan_of(tr: Dictionary, d: float) -> Dictionary:
 		# ...and a soft edge gone over again as soon as it is laid, nothing more taken up ([constant SOFT_GONE_OVER])
 		if mine and bool(lay.get("soft_over", false)):
 			var bm := Skins.blend_manner(String(tool["kind"]))
-			parts.append({"el": String(ed["id"]).to_lower(), "pre": [], "prog": _made_for(si, ed, bm, _width(tool, tr, bm))["program"], "role": "blend",
+			parts.append({"el": String(ed["id"]).to_lower(), "pre": [],
+				"prog": _made_for(si, ed, bm, _width(tool, tr, bm))["program"], "role": "blend",
 				"finish": String(ed["finish"])})
 	# ...and cleaned before it goes back, where there is water for it - unless its next act begins in the paint it holds
 	var clean: Array = []
@@ -2911,11 +3028,12 @@ func plan_of(tr: Dictionary, d: float) -> Dictionary:
 		clean.append({"kind": "rinse", "len": _trip_len("rinse", tool), "out": loaded})
 		if tr.has("dry"):
 			clean.append({"kind": "dry", "len": _trip_len("dry", tool)})
-	# ...nothing to lay or go over, nothing taken up: the tool stays where it rests ([method _one_coat] - an act whose coat is the one before's)
+	# ...nothing to lay or go over, nothing taken up: the tool stays where it rests ([method _one_coat] - an act whose coat is the
+	# one before's)
 	if parts.is_empty() and clean.is_empty():
 		return {"phases": [], "natural": 0.1, "work": 0.0, "d": d, "si": si}
-	# ...each way as long as its length needs: a move from one element to the next or a trip takes a hand's time ([constant MOVE], a
-	# trip's own), at most MOVE_PACE (m/s) between elements and TRIP_PACE out to a trip's place in the share its flight has
+	# ...each way as long as its length needs: a move from one element to the next or a trip takes a hand's time ([constant MOVE],
+	# a trip's own), at most MOVE_PACE (m/s) between elements and TRIP_PACE out to a trip's place in the share its flight has
 	# ([constant TRIP_GO_MOST]). A held tool's body is carried at about 0.58 m/s; a shorter time leaves it behind its hand.
 	_paced(si, tr, parts, clean)
 	var natural := FETCH + RETURN
@@ -2955,7 +3073,8 @@ func plan_of(tr: Dictionary, d: float) -> Dictionary:
 		for q in p["pre"]:
 			add.call(String((q as Dictionary)["kind"]), float((q as Dictionary)["len"]), q as Dictionary)
 		add.call("move", float(p.get("move", MOVE)), {"el": p["el"], "prog": p["prog"]})
-		add.call("el", float((p["prog"] as Dictionary)["natural"]) * k, {"el": p["el"], "prog": p["prog"], "role": p["role"], "finish": p["finish"]})
+		add.call("el", float((p["prog"] as Dictionary)["natural"]) * k,
+			{"el": p["el"], "prog": p["prog"], "role": p["role"], "finish": p["finish"]})
 		add.call("rest", rest, {"el": p["el"], "prog": p["prog"]})
 	for q in clean:
 		add.call(String((q as Dictionary)["kind"]), float((q as Dictionary)["len"]), q as Dictionary)
@@ -2967,9 +3086,9 @@ func plan_of(tr: Dictionary, d: float) -> Dictionary:
 	return {"phases": phases, "natural": natural, "work": work_len, "d": d, "si": si}
 
 
-## Each move and trip of an act as long as its way needs ([method plan_of]): [param parts]' `move` (seconds, from where the tool was to its
-## element's first key) and each trip's `len` in their `pre` and in [param clean] (from where the tool was to the trip's place), measured on
-## the table as it stands - never shorter than they were.
+## Each move and trip of an act as long as its way needs ([method plan_of]): [param parts]' `move` (seconds, from where the tool
+## was to its element's first key) and each trip's `len` in their `pre` and in [param clean] (from where the tool was to the
+## trip's place), measured on the table as it stands - never shorter than they were.
 func _paced(si: int, tr: Dictionary, parts: Array, clean: Array) -> void:
 	if not paced or si < 0 or si >= skins.size():
 		return
@@ -2977,7 +3096,8 @@ func _paced(si: int, tr: Dictionary, parts: Array, clean: Array) -> void:
 	var on := func(xy: Vector2) -> Vector3: return hw * (at_mm(si, xy)[0] as Vector3)
 	var place := func(q: Dictionary) -> Vector3:
 		var kind := String(q.get("kind", ""))
-		return _source_of(kind, String(tr.get(kind, "")) if kind in ["rinse", "dry"] else String(q.get("from", tr.get("from", ""))),
+		return _source_of(kind, String(tr.get(kind, "")) if kind in ["rinse", "dry"]
+			else String(q.get("from", tr.get("from", ""))),
 			String(q.get("paint", "")), 0.0)
 	var tool := tool_of(String(tr.get("_ch", "")), tr)
 	var trip := func(q: Dictionary, here: Vector3, here_lean: Vector3) -> Vector3:
@@ -2986,11 +3106,13 @@ func _paced(si: int, tr: Dictionary, parts: Array, clean: Array) -> void:
 			# (...its handle stood up into the pot from however it leaned - [method _way_length])
 			q["len"] = maxf(float(q["len"]), _way_length(here, to, here_lean, Vector3.UP, tool) / (TRIP_PACE * TRIP_GO_MOST))
 		return to
-	# (...and how a hand holds it there: its handle swung from one lean to the next sweeps further than its tip goes - [method _held_axis])
+	# (...and how a hand holds it there: its handle swung from one lean to the next sweeps further than its tip goes - [method
+	# _held_axis])
 	var lean := func(xy: Vector2, prog: Dictionary) -> Vector3:
 		if tool.is_empty():
 			return Vector3.UP
-		return _held_axis(si, xy, (at_mm(si, xy)[1] as Vector3).normalized(), tool, _contact_for(tool, String(prog.get("manner", ""))))
+		return _held_axis(si, xy, (at_mm(si, xy)[1] as Vector3).normalized(), tool,
+			_contact_for(tool, String(prog.get("manner", ""))))
 	var here := Vector3.INF
 	var here_lean := Vector3.ZERO
 	for p in parts:
@@ -3005,7 +3127,8 @@ func _paced(si: int, tr: Dictionary, parts: Array, clean: Array) -> void:
 		var start: Vector3 = on.call(xy0)
 		var start_lean: Vector3 = lean.call(xy0, pd["prog"])
 		if here != Vector3.INF:
-			pd["move"] = maxf(MOVE, _way_length(here, start, here_lean, start_lean, tool) / TableTune.value(work.tune, "move_pace"))
+			pd["move"] = maxf(MOVE, _way_length(here, start, here_lean, start_lean, tool)
+				/ TableTune.value(work.tune, "move_pace"))
 		var last: Array = keys[keys.size() - 1]
 		var xy1 := Vector2(float(last[1]), float(last[2]))
 		here = on.call(xy1)
@@ -3015,10 +3138,11 @@ func _paced(si: int, tr: Dictionary, parts: Array, clean: Array) -> void:
 		here_lean = Vector3.UP
 
 
-## Each way inside an element as long as its length needs: a body carried near what it paints goes no faster than about 0.58 m/s, so a
-## handle swinging from one lean to the other between two strokes falls behind its hand if the program gives it less time. Where a program
-## gives a way less than [constant KEY_PACE] needs ([method _key_ways]), its times and every reveal map of it are stretched there
-## ([method _warp_program], [method _warp_maps]), before any act's length is known. Never twice: a way given its time needs no more.
+## Each way inside an element as long as its length needs: a body carried near what it paints goes no faster than about 0.58 m/s,
+## so a handle swinging from one lean to the other between two strokes falls behind its hand if the program gives it less time.
+## Where a program gives a way less than [constant KEY_PACE] needs ([method _key_ways]), its times and every reveal map of it are
+## stretched there ([method _warp_program], [method _warp_maps]), before any act's length is known. Never twice: a way given its
+## time needs no more.
 func _pace_keys() -> void:
 	if not paced:
 		return
@@ -3054,7 +3178,8 @@ func _pace_keys() -> void:
 		var times := _warp_program(prog, (needs[id] as Array)[1])
 		if times.is_empty():
 			continue
-		# ...and what shows its paint, by its new times: every made thing laying it, and the materials of each element shown by one
+		# ...and what shows its paint, by its new times: every made thing laying it, and the materials of each element shown by
+		# one
 		var warped: Array = []
 		for made in _made.values():
 			if made is Dictionary and is_same((made as Dictionary).get("program"), prog):
@@ -3079,9 +3204,10 @@ func _pace_keys() -> void:
 						mat.set_shader_parameter("laid_when2", (made["built_when_tex"] as Array)[1])
 
 
-## The least time each way of program [param prog] needs, from each key to the next (seconds; none where its time is a trip's, a spray's
-## or no time at all): its tip's way over skin [param si], up and down and over its arc, and its handle swung from how it is held at the
-## one to how at the other ([param kept], [method _held_keys]; none found, as a hand holds it - [method _skin_hold]), at [constant KEY_PACE].
+## The least time each way of program [param prog] needs, from each key to the next (seconds; none where its time is a trip's, a
+## spray's or no time at all): its tip's way over skin [param si], up and down and over its arc, and its handle swung from how it
+## is held at the one to how at the other ([param kept], [method _held_keys]; none found, as a hand holds it - [method
+## _skin_hold]), at [constant KEY_PACE].
 func _key_ways(si: int, prog: Dictionary, tool: Dictionary, contact: String, kept: Dictionary) -> PackedFloat32Array:
 	var keys: Array = prog["keys"]
 	var out := PackedFloat32Array()
@@ -3116,13 +3242,15 @@ func _key_ways(si: int, prog: Dictionary, tool: Dictionary, contact: String, kep
 		var pa: Array = places[k]
 		var pb: Array = places[k + 1]
 		var arc := arcs[k] if k < arcs.size() else 0.0
-		out[k] = ((pa[0] as Vector3).distance_to(pb[0] as Vector3) + 2.0 * arc + (pa[1] as Vector3).angle_to(pb[1] as Vector3) * arm) / KEY_PACE
+		out[k] = ((pa[0] as Vector3).distance_to(pb[0] as Vector3) + 2.0 * arc + (pa[1] as Vector3).angle_to(pb[1] as Vector3)
+			* arm) / KEY_PACE
 	return out
 
 
-## Program [param prog]'s times stretched wherever a way from one key to the next has less than [param least] (seconds) - its keys, its
-## strokes' points, its pats, mists and stones, and its length, each new (a program laid again may share the old) - and
-## `[old moments, new moments, old length, new length]` (the start's, each key's and the end's), or none where every way had its time.
+## Program [param prog]'s times stretched wherever a way from one key to the next has less than [param least] (seconds) - its
+## keys, its strokes' points, its pats, mists and stones, and its length, each new (a program laid again may share the old) - and
+## `[old moments, new moments, old length, new length]` (the start's, each key's and the end's), or none where every way had its
+## time.
 static func _warp_program(prog: Dictionary, least: PackedFloat32Array) -> Array:
 	var keys: Array = prog["keys"]
 	var old_t := PackedFloat32Array([0.0])
@@ -3178,8 +3306,8 @@ static func _warp_program(prog: Dictionary, least: PackedFloat32Array) -> Array:
 	return [old_t, new_t, was, was + shift]
 
 
-## Moment [param t] of a program, by the times it was stretched from ([param old_t]) to ([param new_t]): straight between two of them,
-## and past either end as far past its new one.
+## Moment [param t] of a program, by the times it was stretched from ([param old_t]) to ([param new_t]): straight between two of
+## them, and past either end as far past its new one.
 static func _warp_t(t: float, old_t: PackedFloat32Array, new_t: PackedFloat32Array) -> float:
 	var n := old_t.size()
 	if t <= old_t[0]:
@@ -3192,8 +3320,8 @@ static func _warp_t(t: float, old_t: PackedFloat32Array, new_t: PackedFloat32Arr
 
 
 ## What showed a program's paint by its old times, by its new ([method _warp_program]'s [param times]): each moment in made thing
-## [param made]'s reveal maps (shares of the program's length - Skins.NEVER, and a touch map's "never again", left as they are) and its
-## touches. Each map a new image: a host's or a picture's may be another build's too.
+## [param made]'s reveal maps (shares of the program's length - Skins.NEVER, and a touch map's "never again", left as they are)
+## and its touches. Each map a new image: a host's or a picture's may be another build's too.
 func _warp_maps(made: Dictionary, times: Array) -> void:
 	var old_t: PackedFloat32Array = times[0]
 	var new_t: PackedFloat32Array = times[1]
@@ -3223,8 +3351,8 @@ func _warp_maps(made: Dictionary, times: Array) -> void:
 		made["touches"] = touches
 
 
-## Map [param img] with each moment in its channels [param chans] mapped through [param lut] (shares 0-1; just past 1, by [param share]
-## itself; anything else - never - left), as a new image in floats.
+## Map [param img] with each moment in its channels [param chans] mapped through [param lut] (shares 0-1; just past 1, by [param
+## share] itself; anything else - never - left), as a new image in floats.
 func _warped_map(img: Image, lut: PackedFloat32Array, chans: Array, share: Callable) -> Image:
 	var fmt := img.get_format()
 	var to: int = {Image.FORMAT_RH: Image.FORMAT_RF, Image.FORMAT_RGH: Image.FORMAT_RGF, Image.FORMAT_RGBH: Image.FORMAT_RGBF,
@@ -3255,10 +3383,10 @@ func _warped_map(img: Image, lut: PackedFloat32Array, chans: Array, share: Calla
 	return Image.create_from_data(im.get_width(), im.get_height(), im.has_mipmaps(), to, v.to_byte_array())
 
 
-## The water a tool is rinsed in, at [param tau] into paint track [param tr]'s act of [param d] seconds, from [param from] (as it was
-## as the act began), [param water_ml] of it: toward the color each rinse takes out of the tool and clouded by it, by how much paint
-## that is in that much water ([constant TINTS], [constant CLOUDS]), as it is swished there - a pure function of time. Its alpha is
-## how clear it is left (1 clean; prop_liquid.gdshaderinc's `murk` is the rest).
+## The water a tool is rinsed in, at [param tau] into paint track [param tr]'s act of [param d] seconds, from [param from] (as it
+## was as the act began), [param water_ml] of it: toward the color each rinse takes out of the tool and clouded by it, by how much
+## paint that is in that much water ([constant TINTS], [constant CLOUDS]), as it is swished there - a pure function of time. Its
+## alpha is how clear it is left (1 clean; prop_liquid.gdshaderinc's `murk` is the rest).
 func cloud_at(tr: Dictionary, from: Color, tau: float, d: float, water_ml := WATER_ML) -> Color:
 	var plan := plan_of(tr, d)
 	var share := rinsed_ml(tools.get(String(tr.get("_ch", "")), {})) / maxf(water_ml, 1.0)
@@ -3272,15 +3400,15 @@ func cloud_at(tr: Dictionary, from: Color, tau: float, d: float, water_ml := WAT
 	return c
 
 
-## Water [param c] (its alpha how clear it is) with [param share] of its volume of [param paint] rinsed into it, [param into] of the
-## way through the rinse: toward the paint's color, and clouded ([constant TINTS], [constant CLOUDS]).
+## Water [param c] (its alpha how clear it is) with [param share] of its volume of [param paint] rinsed into it, [param into] of
+## the way through the rinse: toward the paint's color, and clouded ([constant TINTS], [constant CLOUDS]).
 static func clouded(c: Color, paint: Color, share: float, into := 1.0) -> Color:
 	var rgb := Color(c.r, c.g, c.b).lerp(paint, (1.0 - exp(-TINTS * share)) * into)
 	return Color(rgb.r, rgb.g, rgb.b, c.a * exp(-CLOUDS * share * into))
 
 
-## The paint a rinse takes out of tool [param tool] ([method tool_of]), milliliters: a brush's belly ([constant RINSED_BELLY] of its
-## hairs' bulk), anything else's face ([constant RINSED_FILM] deep).
+## The paint a rinse takes out of tool [param tool] ([method tool_of]), milliliters: a brush's belly ([constant RINSED_BELLY] of
+## its hairs' bulk), anything else's face ([constant RINSED_FILM] deep).
 static func rinsed_ml(tool: Dictionary) -> float:
 	var w := float(tool.get("mm", 6.0)) / 1000.0
 	if String(tool.get("kind", "")) == "brush":
@@ -3288,7 +3416,8 @@ static func rinsed_ml(tool: Dictionary) -> float:
 	return w * w * RINSED_FILM * 1e6
 
 
-## Act [param act]'s track [param tr] at a hand's pace: [method plan_of]'s plan, its `natural` and the `work` of it its elements take.
+## Act [param act]'s track [param tr] at a hand's pace: [method plan_of]'s plan, its `natural` and the `work` of it its elements
+## take.
 func _unhurried(act: Dictionary, tr: Dictionary) -> Dictionary:
 	tr["_act"] = String(act["name"])
 	return plan_of(tr, 0.0)
@@ -3304,7 +3433,8 @@ func pose(e: Dictionary, tr: Dictionary, tau: float, d: float, T: float, from: T
 	return _kept_out(int(plan.get("si", -1)), tool, x, held, T)
 
 
-## A test's switch: off, an act's moves and trips take a hand's fixed times, however far they go ([method _paced]). Never set by the show.
+## A test's switch: off, an act's moves and trips take a hand's fixed times, however far they go ([method _paced]). Never set by
+## the show.
 var paced := true
 
 
@@ -3312,14 +3442,15 @@ var paced := true
 var keep_out := true
 
 
-## The drawn tool stands in nothing, whatever its plan: every pose a painting tool is drawn at (over its work, between two elements, on a
-## trip, fetched or put back) is looked at against what stands over the surface it paints ([method _obstacles]), its handle and ferrule
-## never in it, its hairs and a sponge no deeper than they give ([method _sunk_node]). One that is, is turned up about its tip, as
-## little as clears it (at most [constant KEEP_TURN_MOST]), else lifted out along the surface's front. The physics, which leaves a tool
-## painting a surface where its law puts it ([method TablePhysics._painted_by]), draws this pose. [param held]: the hold it was placed
-## from (an Array), or the node itself (fetched, put back, turned in the hand).
+## The drawn tool stands in nothing, whatever its plan: every pose a painting tool is drawn at (over its work, between two
+## elements, on a trip, fetched or put back) is looked at against what stands over the surface it paints ([method _obstacles]),
+## its handle and ferrule never in it, its hairs and a sponge no deeper than they give ([method _sunk_node]). One that is, is
+## turned up about its tip, as little as clears it (at most [constant KEEP_TURN_MOST]), else lifted out along the surface's front.
+## The physics, which leaves a tool painting a surface where its law puts it ([method TablePhysics._painted_by]), draws this pose.
+## [param held]: the hold it was placed from (an Array), or the node itself (fetched, put back, turned in the hand).
 func _kept_out(si: int, tool: Dictionary, x: Transform3D, held: Variant, T: float) -> Transform3D:
-	if not keep_out or si < 0 or si >= skins.size() or tool.is_empty() or (tool.get("points", PackedVector3Array()) as PackedVector3Array).is_empty():
+	if not keep_out or si < 0 or si >= skins.size() or tool.is_empty() \
+		or (tool.get("points", PackedVector3Array()) as PackedVector3Array).is_empty():
 		return x
 	var sd: Dictionary = skins[si]
 	if not sd.has("_rest"):
@@ -3367,22 +3498,23 @@ func _kept_out(si: int, tool: Dictionary, x: Transform3D, held: Variant, T: floa
 	return to_rest.affine_inverse() * xr
 
 
-## Where entry [param e]'s act puts its tool back: where it was as the act began ([param from]) - or, begun with it still in hand from the
-## act straight before (`_loaded`, [method _one_after_another]), where that act took it from. Put back where the act found it: a tool kept in
-## hand from one act into the next would otherwise be set down in the air where the first had left it.
+## Where entry [param e]'s act puts its tool back: where it was as the act began ([param from]) - or, begun with it still in hand
+## from the act straight before (`_loaded`, [method _one_after_another]), where that act took it from. Put back where the act
+## found it: a tool kept in hand from one act into the next would otherwise be set down in the air where the first had left it.
 func _home_of(e: Dictionary, from: Transform3D) -> Transform3D:
 	var tr: Dictionary = e["track"]
 	if not tr.has("_loaded"):
 		return from
-	# (...the entry before it on its channel, by when it begins - never by which copy of the entry this is: the physics holds a tool by a
-	# copy, its `from` where the body was ([method TablePhysics._held_pose]), and a copy matches no entry. Laid down in order, the last
-	# before it is also the one while this one's own end is still being worked out.)
+	# (...the entry before it on its channel, by when it begins - never by which copy of the entry this is: the physics holds a
+	# tool by a copy, its `from` where the body was ([method TablePhysics._held_pose]), and a copy matches no entry. Laid down in
+	# order, the last before it is also the one while this one's own end is still being worked out.)
 	var before: Dictionary = {}
 	for o in work._chan.get(String(tr.get("_ch", "")), []):
 		if float((o as Dictionary)["t0"]) >= float(e["t0"]) - 1e-6:
 			break
 		before = o
-	if before.is_empty() or not bool((before["track"] as Dictionary).get("_keep", false)) or not (before.get("from") is Transform3D):
+	if before.is_empty() or not bool((before["track"] as Dictionary).get("_keep", false)) \
+		or not (before.get("from") is Transform3D):
 		return from
 	return _home_of(before, before["from"])
 
@@ -3398,10 +3530,11 @@ func _plan_entry(e: Dictionary, tr: Dictionary, d: float) -> Dictionary:
 
 
 ## Where the tip is and which way the tool points at [param tau] into [param plan] - a hold, `[tip, axis, pressed (0-1), on the
-## surface, how far over a pot it comes in, the way it is held ([method _contact])]` (the table's space) - or, fetched, put back or
-## turned in the hand from one way of holding it to another, the node's own place (a Transform3D). [param home]: where it is put back
-## ([method _home_of]).
-func _held_at(plan: Dictionary, tr: Dictionary, tau: float, T: float, from: Transform3D, x0: Transform3D, home: Transform3D) -> Variant:
+## surface, how far over a pot it comes in, the way it is held ([method _contact])]` (the table's space) - or, fetched, put back
+## or turned in the hand from one way of holding it to another, the node's own place (a Transform3D). [param home]: where it is
+## put back ([method _home_of]).
+func _held_at(plan: Dictionary, tr: Dictionary, tau: float, T: float, from: Transform3D, x0: Transform3D,
+	home: Transform3D) -> Variant:
 	var phases: Array = plan["phases"]
 	if phases.is_empty():
 		return from
@@ -3431,7 +3564,8 @@ func _held_at(plan: Dictionary, tr: Dictionary, tau: float, T: float, from: Tran
 			var pa := a * tip_l
 			var pb := b * tip_l
 			var lin := Hands.timing(s)
-			var p := Hands.carried(pa, pb, Vector3.ZERO, Vector3.ZERO, maxf(FETCH_LIFT, _lift_over(pa, pb, seed, _reach_of(tool))), s, seed)
+			var p := Hands.carried(pa, pb, Vector3.ZERO, Vector3.ZERO,
+				maxf(FETCH_LIFT, _lift_over(pa, pb, seed, _reach_of(tool))), s, seed)
 			var rb := Basis(Quaternion(a.basis.orthonormalized()).slerp(Quaternion(b.basis.orthonormalized()), lin))
 			var basis := rb.scaled(a.basis.get_scale())
 			return Transform3D(basis, p - basis * tip_l)
@@ -3439,7 +3573,8 @@ func _held_at(plan: Dictionary, tr: Dictionary, tau: float, T: float, from: Tran
 			# To its paint, the water or the towel, from wherever it last was, and there - it leaves in what comes next
 			# (...a flat brush leaned across its broadside as it comes rolled from there - [method _laid_hold])
 			var came := _end_of(plan, tr, T, i - 1)
-			return _trip(came, _trip_hold(ph, T, tr, came), s, seed + i * 7919, String(ph["kind"]), tool, float(ph["b"]) - float(ph["a"]))
+			return _trip(came, _trip_hold(ph, T, tr, came), s, seed + i * 7919, String(ph["kind"]), tool, float(ph["b"])
+				- float(ph["a"]))
 		"move":
 			return _between(_end_of(plan, tr, T, i - 1), _hold_of(_surface_hold(si, ph["prog"], 0.0, T, tr), tool), s, seed, tool)
 		"rest":
@@ -3453,8 +3588,8 @@ func _held_at(plan: Dictionary, tr: Dictionary, tau: float, T: float, from: Tran
 	return from
 
 
-## Where phase [param i] of [param plan] leaves the tool: an element's end over the surface, over the pot, cup or towel a trip went
-## to, or - before anything - where the first phase after the fetch begins.
+## Where phase [param i] of [param plan] leaves the tool: an element's end over the surface, over the pot, cup or towel a trip
+## went to, or - before anything - where the first phase after the fetch begins.
 func _end_of(plan: Dictionary, tr: Dictionary, T: float, i: int) -> Array:
 	var phases: Array = plan["phases"]
 	var tool := _tool_or_none(tr)
@@ -3511,7 +3646,8 @@ static func _hold_of(v: Variant, tool: Dictionary) -> Array:
 		return v
 	var x: Transform3D = v
 	var c := _contact(tool, "")
-	return [x * (c["tip"] as Vector3), (x.basis * ((c["grip"] as Vector3) - (c["tip"] as Vector3))).normalized(), 0.0, false, TRIP_LIFT, ""]
+	return [x * (c["tip"] as Vector3), (x.basis * ((c["grip"] as Vector3) - (c["tip"] as Vector3))).normalized(), 0.0, false,
+		TRIP_LIFT, ""]
 
 
 ## Paint track [param tr]'s tool, or none (a puff of powder placed with no tool).
@@ -3526,13 +3662,15 @@ static func _way(tool: Dictionary, h: Array) -> String:
 	return n if not n.is_empty() else String(tool.get("contact", ""))
 
 
-## The hold over trip [param ph]'s pot, cup or towel - a load on the side its element's first dab is pressed with - coming from [param near].
+## The hold over trip [param ph]'s pot, cup or towel - a load on the side its element's first dab is pressed with - coming from
+## [param near].
 func _trip_hold(ph: Dictionary, T: float, tr: Dictionary, near: Array = []) -> Array:
-	return _pot_hold(String(ph["kind"]), String(ph.get("from", "")), String(ph.get("paint", "")), T, tr, String(ph.get("side", "")), near)
+	return _pot_hold(String(ph["kind"]), String(ph.get("from", "")), String(ph.get("paint", "")), T, tr,
+		String(ph.get("side", "")), near)
 
 
-## The side program [param prog]'s next dab after key [param k] is pressed with (`way_at`, by its place - a program laid from the picture,
-## [method _from_picture]), or "" - what a trip back to the pot loads.
+## The side program [param prog]'s next dab after key [param k] is pressed with (`way_at`, by its place - a program laid from the
+## picture, [method _from_picture]), or "" - what a trip back to the pot loads.
 static func _side_after(prog: Dictionary, k: int) -> String:
 	var at: Dictionary = prog.get("way_at", {})
 	if at.is_empty():
@@ -3546,21 +3684,24 @@ static func _side_after(prog: Dictionary, k: int) -> String:
 	return ""
 
 
-## A hold [param h] lifted clear over where it is (a trip's place, left upward - over its rim) - rolled as it was there, else as tool
-## [param tool] was at [param near] ([method _way_from]).
+## A hold [param h] lifted clear over where it is (a trip's place, left upward - over its rim) - rolled as it was there, else as
+## tool [param tool] was at [param near] ([method _way_from]).
 func _lifted(h: Array, near: Array = [], tool: Dictionary = {}) -> Array:
 	var rise := float(h[4]) if h.size() > 4 else TRIP_LIFT
-	# (...a hold that says its own way keeps it, turned end for end to the way it came from - a brush laid broadside, [method _laid_hold])
+	# (...a hold that says its own way keeps it, turned end for end to the way it came from - a brush laid broadside, [method
+	# _laid_hold])
 	if _says_way(h):
 		return _way_from([(h[0] as Vector3) + Vector3.UP * rise, h[1], 0.0, false, rise, _contact_of(h), NAN, Vector3.ZERO, h[8]],
 			near if near.size() > 8 else h, tool) as Array
-	return _way_from([(h[0] as Vector3) + Vector3.UP * rise, h[1], 0.0, false, rise, _contact_of(h)], h if h.size() > 8 else near, tool) as Array
+	return _way_from([(h[0] as Vector3) + Vector3.UP * rise, h[1], 0.0, false, rise, _contact_of(h)], h if h.size() > 8 else near,
+		tool) as Array
 
 
-## Hold [param h] rolled as tool [param tool] was at [param near] (`h[8]`, the table's space - [method _node_at]), so a flat brush on a
-## trip to its pot, the water or the towel and back stays rolled as it was: its broadside as it lay at [param near], tilted with the
-## handle as the hand turns it there, never twisted. With no tool, or none with a broadside, [param near]'s own way. Made as long as
-## [method _skin_hold] makes one where it is shorter (6 none, 7 no normal); a Transform3D, or a hold [param near] gives no way to, as it was.
+## Hold [param h] rolled as tool [param tool] was at [param near] (`h[8]`, the table's space - [method _node_at]), so a flat brush
+## on a trip to its pot, the water or the towel and back stays rolled as it was: its broadside as it lay at [param near], tilted
+## with the handle as the hand turns it there, never twisted. With no tool, or none with a broadside, [param near]'s own way. Made
+## as long as [method _skin_hold] makes one where it is shorter (6 none, 7 no normal); a Transform3D, or a hold [param near] gives
+## no way to, as it was.
 func _way_from(h: Variant, near: Array, tool: Dictionary = {}) -> Variant:
 	if not (h is Array) or near.size() <= 8 or not (near[8] is Vector3) or (near[8] as Vector3).length_squared() < 0.5:
 		return h
@@ -3570,8 +3711,10 @@ func _way_from(h: Variant, near: Array, tool: Dictionary = {}) -> Variant:
 		var an := (near[1] as Vector3).normalized()
 		var ah := ((h as Array)[1] as Vector3).normalized()
 		way = Basis(Quaternion(an, ah)) * across if an.dot(ah) > -0.999 else across
-	# (...laid on its belly there, broadside across the way it went, it stays broadside held by its tip: across that way - [method _node_at])
-	elif _contact_of(near) == "belly" and _contact_of(h as Array) != "belly" and near.size() > 7 and near[7] is Vector3 and (near[7] as Vector3).length_squared() > 0.5:
+	# (...laid on its belly there, broadside across the way it went, it stays broadside held by its tip: across that way - [method
+	# _node_at])
+	elif _contact_of(near) == "belly" and _contact_of(h as Array) != "belly" and near.size() > 7 and near[7] is Vector3 \
+		and (near[7] as Vector3).length_squared() > 0.5:
 		way = (near[7] as Vector3).cross(way)
 	var out: Array = (h as Array).duplicate()
 	while out.size() < 8:
@@ -3587,8 +3730,8 @@ func _way_from(h: Variant, near: Array, tool: Dictionary = {}) -> Variant:
 	if out.size() == 8:
 		out.append(way)
 	elif _says_way(out):
-		# (...a hold that says its own way keeps it - a brush laid broadside on its paint, [method _laid_hold] - turned end for end to the
-		# nearer of the two, so a flat brush is never rolled more than a quarter turn to it)
+		# (...a hold that says its own way keeps it - a brush laid broadside on its paint, [method _laid_hold] - turned end for
+		# end to the nearer of the two, so a flat brush is never rolled more than a quarter turn to it)
 		out[8] = (out[8] as Vector3) * (-1.0 if (out[8] as Vector3).dot(way) < 0.0 else 1.0)
 	else:
 		out[8] = way
@@ -3596,8 +3739,8 @@ func _way_from(h: Variant, near: Array, tool: Dictionary = {}) -> Variant:
 
 
 ## Where the tool is at [param tau] (seconds, a hand's own pace) into program [param prog] on skin [param si]: a hold (the table's
-## space), or - turned in the hand, on a trip to its paint or from its face to its corner - its node's place. [param making]: the holds
-## being found for it ([method _held_keys]), in place of its skin's.
+## space), or - turned in the hand, on a trip to its paint or from its face to its corner - its node's place. [param making]: the
+## holds being found for it ([method _held_keys]), in place of its skin's.
 func _surface_hold(si: int, prog: Dictionary, tau: float, T: float, tr: Dictionary, making: Dictionary = {}) -> Variant:
 	var keys: Array = prog["keys"]
 	if keys.is_empty():
@@ -3622,7 +3765,9 @@ func _surface_hold(si: int, prog: Dictionary, tau: float, T: float, tr: Dictiona
 	var at_a := int(a[5])
 	var at_b := int(b[5])
 	# How it is held at each key, clear of the surface ([method _held_keys]; none found, as a hand holds it)
-	var kept: Dictionary = making if not making.is_empty() else ((skins[si] as Dictionary).get("held", {}) as Dictionary).get(_held_key(prog, String(tr.get("_ch", "")), contact), {})
+	var kept: Dictionary = making if not making.is_empty() \
+		else ((skins[si] as Dictionary).get("held", {}) as Dictionary).get(_held_key(prog, String(tr.get("_ch", "")), contact),
+		{})
 	var held: PackedVector4Array = kept.get("held", PackedVector4Array())
 	var ways: PackedByteArray = kept.get("ways", PackedByteArray())
 	var ha := held[k] if k < held.size() else Vector4.ZERO
@@ -3643,10 +3788,12 @@ func _surface_hold(si: int, prog: Dictionary, tau: float, T: float, tr: Dictiona
 			trip_dirs[k] if k < trip_dirs.size() else Vector2.ZERO)
 		var next := _skin_hold(si, Vector2(float(b[1]), float(b[2])), float(b[3]), 0.0, T, tool, cb, hb, hb, 0.0,
 			trip_dirs[kb] if kb < trip_dirs.size() else Vector2.ZERO)
-		# ...to the paint it was loaded from: a track naming no `from` goes to the spot kept for none, not to the pot it began from
-		var pot := _pot_hold("load" if at_a == 1 else "pick", String(tr.get("from", "")), String(prog.get("pot", "")) if at_a == 1 else "", T, tr, _side_after(prog, k), near)
-		# (...its way back to the work as large a share of the trip as its length needs - its program's trip is the painter's, three and a
-		# half seconds wherever the pot stands - and its way out told how long it has, [method _trip])
+		# ...to the paint it was loaded from: a track naming no `from` goes to the spot kept for none, not to the pot it began
+		# from
+		var pot := _pot_hold("load" if at_a == 1 else "pick", String(tr.get("from", "")), String(prog.get("pot", "")) if at_a == 1
+			else "", T, tr, _side_after(prog, k), near)
+		# (...its way back to the work as large a share of the trip as its length needs - its program's trip is the painter's,
+		# three and a half seconds wherever the pot stands - and its way out told how long it has, [method _trip])
 		var trip_s := maxf(float(b[0]) - float(a[0]), 0.1)
 		var back := clampf((pot[0] as Vector3).distance_to(next[0] as Vector3) / (TRIP_PACE * trip_s), 0.3, 0.5)
 		var there := 1.0 - back
@@ -3662,24 +3809,27 @@ func _surface_hold(si: int, prog: Dictionary, tau: float, T: float, tr: Dictiona
 	var dirs: PackedVector2Array = kept.get("dirs", PackedVector2Array())
 	var dir := Vector2.ZERO
 	if k < dirs.size() and kb < dirs.size():
-		# (...never snapped over halfway between two keys: the ways are kept in sign along the program, a quarter turn apart at most)
+		# (...never snapped over halfway between two keys: the ways are kept in sign along the program, a quarter turn apart at
+		# most)
 		dir = dirs[k].lerp(dirs[kb], s)
 	if ca == cb:
 		return _skin_hold(si, xy, lift, press, T, tool, ca, ha, hb, e, dir)
-	# ...turned in the hand between two keys held two ways (its face, then its corner): from the one to the other where it is, eased
-	# off the surface as it turns
+	# ...turned in the hand between two keys held two ways (its face, then its corner): from the one to the other where it is,
+	# eased off the surface as it turns
 	var x0: Transform3D = tool["x0"]
 	var na := _node_at(_skin_hold(si, xy, lift, 0.0, T, tool, ca, ha, ha, 0.0), tool, x0)
 	var nb := _node_at(_skin_hold(si, xy, lift, 0.0, T, tool, cb, hb, hb, 0.0), tool, x0)
 	var w := Hands.smooth(s)
-	var turned := Basis(Quaternion(na.basis.orthonormalized()).slerp(Quaternion(nb.basis.orthonormalized()), w)).scaled(na.basis.get_scale())
+	var turned := Basis(Quaternion(na.basis.orthonormalized()).slerp(Quaternion(nb.basis.orthonormalized()),
+		w)).scaled(na.basis.get_scale())
 	return Transform3D(turned, na.origin.lerp(nb.origin, w))
 
 
-## The tool over (x, y) millimeters of skin [param si], lifted [param lift] millimeters, pressed [param press], held [param contact]:
-## pointing as it is held clear at the keys either side ([param ha], [param hb] - each its axis in the holder's space and how far it
-## must stand off, `e` of the way between), else as a hand holds it there ([method _held_axis]). A brush's hairs are pressed in
-## along the surface; a sponge is pushed in along the way it points, and gives back to the surface ([method _tick_tool]).
+## The tool over (x, y) millimeters of skin [param si], lifted [param lift] millimeters, pressed [param press], held [param
+## contact]: pointing as it is held clear at the keys either side ([param ha], [param hb] - each its axis in the holder's space
+## and how far it must stand off, `e` of the way between), else as a hand holds it there ([method _held_axis]). A brush's hairs
+## are pressed in along the surface; a sponge is pushed in along the way it points, and gives back to the surface ([method
+## _tick_tool]).
 func _skin_hold(si: int, xy: Vector2, lift: float, press: float, T: float, tool: Dictionary, contact: String, ha := Vector4.ZERO,
 		hb := Vector4.ZERO, e := 0.0, dir := Vector2.ZERO) -> Array:
 	var on := at_mm(si, xy)
@@ -3699,8 +3849,8 @@ func _skin_hold(si: int, xy: Vector2, lift: float, press: float, T: float, tool:
 	var axis := (hw.basis * axis_l).normalized()
 	var give := float(_contact(tool, contact).get("give", 0.0)) * press if not tool.is_empty() else 0.0
 	var into := n * give if String(tool.get("kind", "")) != "sponge" else axis * give
-	# (...and the way the surface faces there, after the floor a trip's hold has - [method _tick_tool] folds a brush's hairs along it - and the
-	# way the stroke goes along it, the table's space: [param dir] millimeters across and down the skin's front)
+	# (...and the way the surface faces there, after the floor a trip's hold has - [method _tick_tool] folds a brush's hairs along
+	# it - and the way the stroke goes along it, the table's space: [param dir] millimeters across and down the skin's front)
 	var goes := Vector3.ZERO
 	if dir.length_squared() > 1e-6:
 		var xf: Transform3D = (skins[si] as Dictionary)["xform"]
@@ -3710,10 +3860,10 @@ func _skin_hold(si: int, xy: Vector2, lift: float, press: float, T: float, tool:
 	return [p + n * (TOUCH + lift * 0.001) + axis * off - into, axis, press, true, TRIP_LIFT, contact, NAN, n, goes]
 
 
-## How a hand holds tool [param tool] by [param contact] at (x, y) millimeters of skin [param si], whose surface faces [param n] there
-## (the holder's space): a brush's handle out of the surface, up along it and out to the side its work is on - drawn along the surface
-## [param pull] (millimeters across and down the skin's front, unit), leaning the way it goes ([constant HELD_PULL]); a sponge's corner
-## nearer upright ([constant CORNER_HELD]); a face flat on it.
+## How a hand holds tool [param tool] by [param contact] at (x, y) millimeters of skin [param si], whose surface faces [param n]
+## there (the holder's space): a brush's handle out of the surface, up along it and out to the side its work is on - drawn along
+## the surface [param pull] (millimeters across and down the skin's front, unit), leaning the way it goes ([constant HELD_PULL]);
+## a sponge's corner nearer upright ([constant CORNER_HELD]); a face flat on it.
 func _held_axis(si: int, xy: Vector2, n: Vector3, tool: Dictionary, contact: String, pull := Vector2.ZERO) -> Vector3:
 	if contact == "face":
 		# ...flat on what is under all of it, never on the one point it is over (under a nose, the surface faces down)
@@ -3753,11 +3903,12 @@ func _held_axis(si: int, xy: Vector2, n: Vector3, tool: Dictionary, contact: Str
 
 # --- held clear -----------------------------------------------------------------------------------------
 
-## What stands over skin [param sd] seen from its front, found once: the highest surface of its whole thing (the surface and what holds
-## it, a mask's board) every [constant CLEAR_CELL], [constant CLEAR_BEYOND] past its frame all round, in its part's own frame (meters
-## along its front, -INF where nothing is; read across between cells, and over an edge the highest beside it - [method _sunk]):
-## `{at: its first cell (the part's x, y), n: cells across and up, z, to_part: the table's space as the skin rests into its part's, top:
-## the highest over each block of [constant CLEAR_BLOCK] cells and those beside it, bn: blocks across and up}`.
+## What stands over skin [param sd] seen from its front, found once: the highest surface of its whole thing (the surface and what
+## holds it, a mask's board) every [constant CLEAR_CELL], [constant CLEAR_BEYOND] past its frame all round, in its part's own
+## frame (meters along its front, -INF where nothing is; read across between cells, and over an edge the highest beside it -
+## [method _sunk]): `{at: its first cell (the part's x, y), n: cells across and up, z, to_part: the table's space as the skin
+## rests into its part's, top: the highest over each block of [constant CLEAR_BLOCK] cells and those beside it, bn: blocks across
+## and up}`.
 func _obstacles(sd: Dictionary) -> Dictionary:
 	var got: Dictionary = sd.get("clear", {})
 	if got.has("top"):
@@ -3773,7 +3924,8 @@ func _obstacles(sd: Dictionary) -> Dictionary:
 			faces.append(xf * v)
 	var box: AABB = sd["box"]
 	var at := Vector2(box.position.x, box.position.y) - Vector2.ONE * CLEAR_BEYOND
-	var n := Vector2i(ceili((box.size.x + CLEAR_BEYOND * 2.0) / CLEAR_CELL) + 1, ceili((box.size.y + CLEAR_BEYOND * 2.0) / CLEAR_CELL) + 1)
+	var n := Vector2i(ceili((box.size.x + CLEAR_BEYOND * 2.0) / CLEAR_CELL) + 1,
+		ceili((box.size.y + CLEAR_BEYOND * 2.0) / CLEAR_CELL) + 1)
 	var z := PackedFloat32Array()
 	z.resize(n.x * n.y)
 	z.fill(-INF)
@@ -3790,7 +3942,8 @@ func _obstacles(sd: Dictionary) -> Dictionary:
 		for j in n.y:
 			_breathe()
 			for i in n.x:
-				var hit := Work._ray(tm, Vector3(at.x + float(i) * CLEAR_CELL, at.y + float(j) * CLEAR_CELL, top + 0.01), Vector3(0.0, 0.0, -1.0))
+				var hit := Work._ray(tm, Vector3(at.x + float(i) * CLEAR_CELL, at.y + float(j) * CLEAR_CELL, top + 0.01),
+					Vector3(0.0, 0.0, -1.0))
 				if not hit.is_empty():
 					z[j * n.x + i] = (hit["position"] as Vector3).z
 	# ...and the highest of it over each block of cells and the cells beside it, for what stands well over it
@@ -3811,9 +3964,9 @@ func _obstacles(sd: Dictionary) -> Dictionary:
 	return out
 
 
-## How deep tool [param tool], held [param contact] with its tip at [param p] pointing along [param a] (the table's space, the skin as
-## it rests), stands in what stands over skin [param sd] ([method _obstacles] [param g]) past what that way of holding it lets it
-## (meters; clear, none over 0) - its hairs bend, a sponge gives. Past [param stop], looked at no further.
+## How deep tool [param tool], held [param contact] with its tip at [param p] pointing along [param a] (the table's space, the
+## skin as it rests), stands in what stands over skin [param sd] ([method _obstacles] [param g]) past what that way of holding it
+## lets it (meters; clear, none over 0) - its hairs bend, a sponge gives. Past [param stop], looked at no further.
 func _sunk(sd: Dictionary, g: Dictionary, tool: Dictionary, contact: String, p: Vector3, a: Vector3, stop := INF) -> float:
 	var c := _contact(tool, contact)
 	var tip_l: Vector3 = c["tip"]
@@ -3825,15 +3978,17 @@ func _sunk(sd: Dictionary, g: Dictionary, tool: Dictionary, contact: String, p: 
 
 
 ## How deep tool [param tool], its node at [param x] (the table's space, the skin as it rests), stands in what stands over skin
-## [param sd] ([method _obstacles] [param g]) past what holding it [param contact], pressed [param press], lets it ([method _sunk]).
-func _sunk_node(sd: Dictionary, g: Dictionary, tool: Dictionary, contact: String, x: Transform3D, press: float, stop := INF, margin := 0.0) -> float:
+## [param sd] ([method _obstacles] [param g]) past what holding it [param contact], pressed [param press], lets it ([method
+## _sunk]).
+func _sunk_node(sd: Dictionary, g: Dictionary, tool: Dictionary, contact: String, x: Transform3D, press: float, stop := INF,
+	margin := 0.0) -> float:
 	var c := _contact(tool, contact)
 	var tip_l: Vector3 = c["tip"]
 	var grip_l: Vector3 = c["grip"]
 	var M := (g["to_part"] as Transform3D) * x
-	# ...as deep as it gives back: each point as far as it is squashed from the tool's middle (the whole of a pressed face, a corner's
-	# tip most - [method _tick_tool]), and near its tip as far as its hairs bend and its surface is found no finer than its cells - all
-	# but a brush's handle and ferrule, its first `stiff` points ([method tool_of]), which neither bend nor give
+	# ...as deep as it gives back: each point as far as it is squashed from the tool's middle (the whole of a pressed face, a
+	# corner's tip most - [method _tick_tool]), and near its tip as far as its hairs bend and its surface is found no finer than
+	# its cells - all but a brush's handle and ferrule, its first `stiff` points ([method tool_of]), which neither bend nor give
 	var near := float(c["bend"]) + CLEAR_CELL
 	var stiff := int(tool.get("stiff", 0))
 	var give := float(c["give"]) * press
@@ -3888,10 +4043,12 @@ func _sunk_node(sd: Dictionary, g: Dictionary, tool: Dictionary, contact: String
 	return worst
 
 
-## How deep tool [param tool]'s node at [param x] stands in what stands over skin [param sd], as [method _sunk_node] measures it - but
-## each of its handle's and ferrule's points within [constant EXACT_BAND] of its cell's surface read off the surface itself, straight down
-## under it: between two cells a nose's ridge reads low, and across its slope shallower still. What a drawn pose is held to ([method _kept_out]).
-func _sunk_exact(sd: Dictionary, g: Dictionary, tool: Dictionary, contact: String, x: Transform3D, press: float, stop := INF) -> float:
+## How deep tool [param tool]'s node at [param x] stands in what stands over skin [param sd], as [method _sunk_node] measures it -
+## but each of its handle's and ferrule's points within [constant EXACT_BAND] of its cell's surface read off the surface itself,
+## straight down under it: between two cells a nose's ridge reads low, and across its slope shallower still. What a drawn pose is
+## held to ([method _kept_out]).
+func _sunk_exact(sd: Dictionary, g: Dictionary, tool: Dictionary, contact: String, x: Transform3D, press: float,
+	stop := INF) -> float:
 	var worst := _sunk_node(sd, g, tool, contact, x, press, stop)
 	var tm: Variant = g.get("mesh")
 	if worst > stop or not (tm is TriangleMesh):
@@ -3923,9 +4080,9 @@ func _sunk_exact(sd: Dictionary, g: Dictionary, tool: Dictionary, contact: Strin
 	return worst
 
 
-## The ways a tool is tried, held [param contact], nearest [param want] first: round each of [param about] (the surface's normal where it
-## touches, and the way the whole surface faces - at a mask's rim the one faces sideways, and a hand comes from the other), itself and
-## [constant CLEAR_ROUND] ways round it at each of [constant CLEAR_TILTS].
+## The ways a tool is tried, held [param contact], nearest [param want] first: round each of [param about] (the surface's normal
+## where it touches, and the way the whole surface faces - at a mask's rim the one faces sideways, and a hand comes from the
+## other), itself and [constant CLEAR_ROUND] ways round it at each of [constant CLEAR_TILTS].
 static func _ways_round(about: Array, want: Vector3, contact: String) -> Array:
 	var out: Array = []
 	for a in about:
@@ -3943,10 +4100,11 @@ static func _ways_round(about: Array, want: Vector3, contact: String) -> Array:
 	return out
 
 
-## How tool [param tool] is held at (x, y) millimeters of skin [param si] by [param contact], its tip on the surface, its own surface in
-## nothing: the way it points nearest how a hand holds it there ([method _held_axis]), each other way tried costing its turn ([constant
-## CLEAR_TURN]) and how far it must stand off the surface, back along itself, to be clear ([method _sunk]) - `Vector4(axis (the
-## holder's space), off (meters))`. Pressed in as far as it ever is; a brush drawn [param pull] leaning the way it goes.
+## How tool [param tool] is held at (x, y) millimeters of skin [param si] by [param contact], its tip on the surface, its own
+## surface in nothing: the way it points nearest how a hand holds it there ([method _held_axis]), each other way tried costing its
+## turn ([constant CLEAR_TURN]) and how far it must stand off the surface, back along itself, to be clear ([method _sunk]) -
+## `Vector4(axis (the holder's space), off (meters))`. Pressed in as far as it ever is; a brush drawn [param pull] leaning the way
+## it goes.
 func _cleared(si: int, xy: Vector2, tool: Dictionary, contact: String, pull := Vector2.ZERO) -> Vector4:
 	var sd: Dictionary = skins[si]
 	var g := _obstacles(sd)
@@ -3979,8 +4137,8 @@ func _cleared(si: int, xy: Vector2, tool: Dictionary, contact: String, pull := V
 		if turn + maxf(d, 0.0) / rate < cost:
 			cost = turn + maxf(d, 0.0) / rate
 			best = ax
-	# ...stood off back along itself until it is clear - a brush no further than its hairs give: past that it would paint in the air;
-	# its hairs bend against what it meets, as a painter's do
+	# ...stood off back along itself until it is clear - a brush no further than its hairs give: past that it would paint in the
+	# air; its hairs bend against what it meets, as a painter's do
 	var off := 0.0
 	for it in 6:
 		var d := float(sunk.call(best, off, INF))
@@ -3992,8 +4150,9 @@ func _cleared(si: int, xy: Vector2, tool: Dictionary, contact: String, pull := V
 	return Vector4(best.x, best.y, best.z, off)
 
 
-## How far from (x, y) millimeters [param xy] of skin [param si] the nearest of what tool [param tool] touches is, held [param way] clear as
-## [param held] says ([method _cleared]) and pressed [param press] there (millimeters; INF where it touches nothing).
+## How far from (x, y) millimeters [param xy] of skin [param si] the nearest of what tool [param tool] touches is, held [param
+## way] clear as [param held] says ([method _cleared]) and pressed [param press] there (millimeters; INF where it touches
+## nothing).
 func _press_miss(si: int, xy: Vector2, tool: Dictionary, way: String, held: Vector4, press: float) -> float:
 	var near := INF
 	for q in _touched(si, tool, _skin_hold(si, xy, 0.0, press, 0.0, tool, way, held, held, 0.0)):
@@ -4001,10 +4160,11 @@ func _press_miss(si: int, xy: Vector2, tool: Dictionary, way: String, held: Vect
 	return near
 
 
-## Each key of program [param prog] on skin [param si] held clear ([method _cleared]) by tool [param tool] held [param contact], in
-## order - a key where the one before it is, as that one; a spray's, none (it is held off the surface) - `{held: [Vector4 ...], ways:
-## [1 where it is held by its corner instead], arcs: [how high it is lifted on its way to the next (meters, at the middle)]}`. A sponge
-## spreading flat turns to its corner where its face would stand off the surface more than [constant FLAT_MOST] and its corner costs less.
+## Each key of program [param prog] on skin [param si] held clear ([method _cleared]) by tool [param tool] held [param contact],
+## in order - a key where the one before it is, as that one; a spray's, none (it is held off the surface) - `{held: [Vector4 ...],
+## ways: [1 where it is held by its corner instead], arcs: [how high it is lifted on its way to the next (meters, at the
+## middle)]}`. A sponge spreading flat turns to its corner where its face would stand off the surface more than [constant
+## FLAT_MOST] and its corner costs less.
 func _held_keys(si: int, prog: Dictionary, tool: Dictionary, contact: String) -> Dictionary:
 	var out := PackedVector4Array()
 	var ways := PackedByteArray()
@@ -4042,9 +4202,10 @@ func _held_keys(si: int, prog: Dictionary, tool: Dictionary, contact: String) ->
 				var sk := "%d|%s|%s|%s" % [si, tool.get("ch", ""), String(WAYS[chosen]), xy]
 				last = _side_held[sk] if _side_held.has(sk) else _cleared(si, xy, tool, String(WAYS[chosen]))
 				last_way = chosen
-				# (...a face that would stand off a ridge - a nose - further than [constant FLAT_MOST] by its corner, where that costs less, as
-				# a face held the tool's own way is below)
-				if String(WAYS[chosen]) == "face" and last.w > FLAT_MOST and (tool.get("contacts", {}) as Dictionary).has("corner"):
+				# (...a face that would stand off a ridge - a nose - further than [constant FLAT_MOST] by its corner, where that
+				# costs less, as a face held the tool's own way is below)
+				if String(WAYS[chosen]) == "face" and last.w > FLAT_MOST \
+					and (tool.get("contacts", {}) as Dictionary).has("corner"):
 					var by_corner := _cleared(si, xy, tool, "corner")
 					if _held_cost(si, xy, tool, "corner", by_corner) < _held_cost(si, xy, tool, "face", last):
 						last = by_corner
@@ -4053,18 +4214,20 @@ func _held_keys(si: int, prog: Dictionary, tool: Dictionary, contact: String) ->
 			else:
 				last = _cleared(si, xy, tool, contact, pull)
 				last_way = 0
-				if contact == "face" and (String(tool.get("kind", "")) == "sponge" or bool(tool.get("flat", false))) and last.w > FLAT_MOST:
+				if contact == "face" and (String(tool.get("kind", "")) == "sponge" or bool(tool.get("flat", false))) and last.w \
+					> FLAT_MOST:
 					var by_corner := _cleared(si, xy, tool, "corner")
 					if _held_cost(si, xy, tool, "corner", by_corner) < _held_cost(si, xy, tool, contact, last):
 						last = by_corner
 						last_way = 1
-				# ...a press put in where the first missed, held the way that reaches it, looked at before it is laid ([method _press_miss]):
-				# by its long end into the crease beside a nose, as a pencil is held; flat under a chin, where the corner, come at from above,
-				# meets the chin up its slope and stands off its underside
+				# ...a press put in where the first missed, held the way that reaches it, looked at before it is laid ([method
+				# _press_miss]): by its long end into the crease beside a nose, as a pencil is held; flat under a chin, where the
+				# corner, come at from above, meets the chin up its slope and stands off its underside
 				if hard_press and String(tool.get("kind", "")) != "brush":
 					var own: String = WAYS[last_way] if last_way > 0 else contact
 					var miss := _press_miss(si, xy, tool, own, last, hard)
-					# (only where its own way misses it: a puff's face that touches where it is aimed covers more of a gap than its corner)
+					# (only where its own way misses it: a puff's face that touches where it is aimed covers more of a gap than
+					# its corner)
 					for w in (range(1, WAYS.size()) if miss > AIM_MET else []):
 						var wn: String = WAYS[w]
 						if wn == own or not (tool.get("contacts", {}) as Dictionary).has(wn):
@@ -4080,9 +4243,9 @@ func _held_keys(si: int, prog: Dictionary, tool: Dictionary, contact: String) ->
 			last_pull = pull
 		out.append(last)
 		ways.append(last_way)
-	# ...and lifted on its way from one to the next where it would go into the surface between them, as a hand lifts a tool between
-	# presses: each stretch over the surface looked along ([constant ARC_STEP]) - a sponge's corner between two dabs either side of a
-	# nose, turned from the one way to the other, would otherwise go into it
+	# ...and lifted on its way from one to the next where it would go into the surface between them, as a hand lifts a tool
+	# between presses: each stretch over the surface looked along ([constant ARC_STEP]) - a sponge's corner between two dabs
+	# either side of a nose, turned from the one way to the other, would otherwise go into it
 	var keys: Array = prog["keys"]
 	var arcs := PackedFloat32Array()
 	arcs.resize(keys.size())
@@ -4100,17 +4263,19 @@ func _held_keys(si: int, prog: Dictionary, tool: Dictionary, contact: String) ->
 		_breathe()
 		if int(a[5]) != 0 or int(b[5]) != 0 or float(b[0]) - float(a[0]) < 1e-5:
 			continue
-		# (along a stroke, pressed the whole way - a line, a sweep's row - every pose is on the surface: lifted there it would paint in
-		# the air)
+		# (along a stroke, pressed the whole way - a line, a sweep's row - every pose is on the surface: lifted there it would
+		# paint in the air)
 		if float(a[4]) > PRESSED and float(b[4]) > PRESSED:
 			continue
 		var xa := Vector2(float(a[1]), float(a[2]))
 		var xb := Vector2(float(b[1]), float(b[2]))
 		var turn := Vector3(out[k].x, out[k].y, out[k].z).angle_to(Vector3(out[k + 1].x, out[k + 1].y, out[k + 1].z))
-		# (along a stroke, a step of a few millimeters and hardly turned: the keys either side are clear, and so is the way between)
+		# (along a stroke, a step of a few millimeters and hardly turned: the keys either side are clear, and so is the way
+		# between)
 		if xa.distance_to(xb) < ARC_STEP and turn < deg_to_rad(ARC_TURN) and ways[k] == ways[k + 1]:
 			continue
-		var ak := "%d|%s|%s|%s|%s|%s|%s|%s|%s|%d|%d|%s" % [si, xa, xb, a[3], b[3], a[4], b[4], out[k], out[k + 1], ways[k], ways[k + 1], tool.get("ch", "")]
+		var ak := "%d|%s|%s|%s|%s|%s|%s|%s|%s|%d|%d|%s" \
+			% [si, xa, xb, a[3], b[3], a[4], b[4], out[k], out[k + 1], ways[k], ways[k + 1], tool.get("ch", "")]
 		if _arc_memo.has(ak):
 			arcs[k] = float(_arc_memo[ak])
 			continue
@@ -4127,7 +4292,8 @@ func _held_keys(si: int, prog: Dictionary, tool: Dictionary, contact: String) ->
 			var x: Transform3D = v if v is Transform3D else _node_at(v as Array, tool, x0)
 			var way := _way(tool, v as Array) if v is Array else contact
 			var press := float((v as Array)[2]) if v is Array else 0.0
-			# ...and clear of it by a little, as a hand gives what it goes past room (read near a nose's steep side, its depth is a guess)
+			# ...and clear of it by a little, as a hand gives what it goes past room (read near a nose's steep side, its depth is
+			# a guess)
 			var d := _sunk_node(sd, g, tool, way, x, press, INF, ARC_CLEAR * (1.0 - press))
 			if d > 0.0:
 				var n_l := (at_mm(si, xa.lerp(xb, f))[1] as Vector3).normalized()
@@ -4137,10 +4303,10 @@ func _held_keys(si: int, prog: Dictionary, tool: Dictionary, contact: String) ->
 	return {"held": out, "ways": ways, "arcs": arcs, "dirs": _dirs_of(keys)}
 
 
-## The way program [param keys]' tool goes at each key across the skin (millimeters, unit; none where it is never drawn along), which
-## [method _node_at] turns a flat brush to (only a brush with an edge across reads it): the way its handle leans ([method _pulls_of]),
-## lifted the way it was last pressed and then the way it is next pressed, never the way it travels in the air, and kept in sign along the
-## program so a stroke drawn back the way the last came does not roll it over half a turn between two keys.
+## The way program [param keys]' tool goes at each key across the skin (millimeters, unit; none where it is never drawn along),
+## which [method _node_at] turns a flat brush to (only a brush with an edge across reads it): the way its handle leans ([method
+## _pulls_of]), lifted the way it was last pressed and then the way it is next pressed, never the way it travels in the air, and
+## kept in sign along the program so a stroke drawn back the way the last came does not roll it over half a turn between two keys.
 static func _dirs_of(keys: Array) -> PackedVector2Array:
 	var out := _pulls_of(keys)
 	# ...where it stands still, the way it last went, else the way it goes next
@@ -4157,19 +4323,20 @@ static func _dirs_of(keys: Array) -> PackedVector2Array:
 	return out
 
 
-## ...the way of a stretch of a stroke, never of one step of it: a traced line's keys a fraction of a millimeter apart wobble a few
-## degrees, and each key's way would swing the 16 cm handle with it. A key's way is its stroke's chord from [constant PULL_SPAN]
-## millimeters behind it to as far ahead, a corner sharper than [constant PULL_CORNER] degrees still turned at; the hand leans as it did
-## until the way is [constant PULL_HOLD] degrees from it, turned to it whole only where a stroke begins past it.
+## ...the way of a stretch of a stroke, never of one step of it: a traced line's keys a fraction of a millimeter apart wobble a
+## few degrees, and each key's way would swing the 16 cm handle with it. A key's way is its stroke's chord from [constant
+## PULL_SPAN] millimeters behind it to as far ahead, a corner sharper than [constant PULL_CORNER] degrees still turned at; the
+## hand leans as it did until the way is [constant PULL_HOLD] degrees from it, turned to it whole only where a stroke begins past
+## it.
 const PULL_SPAN := 5.0
 const PULL_CORNER := 60.0
 const PULL_HOLD := 20.0
 
 
-## The way a brush is drawn at each key of [param keys] across the skin (millimeters, unit), for its handle to lean ([constant HELD_PULL]):
-## pressed, the way its stroke goes there ([constant PULL_SPAN]; at a corner, between the two), held until it is [constant PULL_HOLD] off;
-## lifted where it was last pressed, the way it went there - else the way it next goes, so it comes down already turned to its stroke.
-## None for a dab, which goes nowhere.
+## The way a brush is drawn at each key of [param keys] across the skin (millimeters, unit), for its handle to lean ([constant
+## HELD_PULL]): pressed, the way its stroke goes there ([constant PULL_SPAN]; at a corner, between the two), held until it is
+## [constant PULL_HOLD] off; lifted where it was last pressed, the way it went there - else the way it next goes, so it comes down
+## already turned to its stroke. None for a dab, which goes nowhere.
 static func _pulls_of(keys: Array) -> PackedVector2Array:
 	var n := keys.size()
 	var xy := PackedVector2Array()
@@ -4180,8 +4347,8 @@ static func _pulls_of(keys: Array) -> PackedVector2Array:
 		var a: Array = keys[k]
 		pressed[k] = 1 if float(a[4]) > PRESSED and int(a[5]) == 0 else 0
 		xy[k] = Vector2(float(a[1]), float(a[2]))
-	# The legs: each pressed run, cut where one step turns from the last sharper than PULL_CORNER - that key the end of the one and the
-	# start of the next
+	# The legs: each pressed run, cut where one step turns from the last sharper than PULL_CORNER - that key the end of the one
+	# and the start of the next
 	var legs: Array = []
 	var corner := PackedByteArray()
 	corner.resize(n)
@@ -4227,8 +4394,10 @@ static func _pulls_of(keys: Array) -> PackedVector2Array:
 				jb += 1
 			while ja < m - 1 and s[ja + 1] < ta:
 				ja += 1
-			var pb := xy[leg[jb]].lerp(xy[leg[jb + 1]], (tb - s[jb]) / (s[jb + 1] - s[jb])) if jb < m - 1 and s[jb + 1] > s[jb] else xy[leg[jb]]
-			var pa := xy[leg[ja]].lerp(xy[leg[ja + 1]], (ta - s[ja]) / (s[ja + 1] - s[ja])) if ja < m - 1 and s[ja + 1] > s[ja] else xy[leg[ja]]
+			var pb := xy[leg[jb]].lerp(xy[leg[jb + 1]], (tb - s[jb]) / (s[jb + 1] - s[jb])) if jb < m - 1 and s[jb + 1] > s[jb] \
+				else xy[leg[jb]]
+			var pa := xy[leg[ja]].lerp(xy[leg[ja + 1]], (ta - s[ja]) / (s[ja + 1] - s[ja])) if ja < m - 1 and s[ja + 1] > s[ja] \
+				else xy[leg[ja]]
 			var w := (pa - pb).normalized() if pa.distance_to(pb) > 0.05 else Vector2.ZERO
 			var kk := leg[j]
 			if corner[kk] == 1:
@@ -4239,8 +4408,8 @@ static func _pulls_of(keys: Array) -> PackedVector2Array:
 				raw[kk] = w
 	for kk in out_of:
 		raw[kk] = raw[kk].normalized() if raw[kk].length() > 0.1 else (out_of[kk] as Vector2)
-	# ...and held: leaning as it did until the way is PULL_HOLD from it - along a stroke following it no nearer, where one begins (or a
-	# corner turns it) turned to it whole
+	# ...and held: leaning as it did until the way is PULL_HOLD from it - along a stroke following it no nearer, where one begins
+	# (or a corner turns it) turned to it whole
 	var out := PackedVector2Array()
 	out.resize(n)
 	var hold := deg_to_rad(PULL_HOLD)
@@ -4271,15 +4440,15 @@ static func _pulls_of(keys: Array) -> PackedVector2Array:
 	return out
 
 
-## What holding tool [param tool] by [param contact] as [param v] ([method _cleared]) at (x, y) of skin [param si] costs: how far it
-## stands off, and how far it is turned from how a hand holds it there ([constant CLEAR_TURN]).
+## What holding tool [param tool] by [param contact] as [param v] ([method _cleared]) at (x, y) of skin [param si] costs: how far
+## it stands off, and how far it is turned from how a hand holds it there ([constant CLEAR_TURN]).
 func _held_cost(si: int, xy: Vector2, tool: Dictionary, contact: String, v: Vector4) -> float:
 	var want := _held_axis(si, xy, (at_mm(si, xy)[1] as Vector3).normalized(), tool, contact)
 	return v.w + Vector3(v.x, v.y, v.z).angle_to(want) * CLEAR_TURN
 
 
-## A tool aimed at (x, y) millimeters of skin [param si] from [param off] meters away: out from the surface, to its right and a little up
-## along it - in the picture, never between the surface and the lens - pointed at the place, its tip toward it.
+## A tool aimed at (x, y) millimeters of skin [param si] from [param off] meters away: out from the surface, to its right and a
+## little up along it - in the picture, never between the surface and the lens - pointed at the place, its tip toward it.
 func _spray_hold(si: int, xy: Vector2, off: float, press: float, T: float) -> Array:
 	var on := at_mm(si, xy)
 	var hw := holder_world(si, T)
@@ -4293,8 +4462,9 @@ func _spray_hold(si: int, xy: Vector2, off: float, press: float, T: float) -> Ar
 
 
 ## Over its paint (a load: its pot; a rinse: the water; a pick: the stones' dish), pressed in: `[tip, axis, 1, false, how far over
-## it the tool comes in and leaves, the way it is held]` - a sponge by its corner (onto a towel, flat), its own surface inside the pot's
-## mouth ([method _pot_clear]), lifted where it cannot be - a brush laid on what is under it, coming from [param near] ([method _laid_hold]).
+## it the tool comes in and leaves, the way it is held]` - a sponge by its corner (onto a towel, flat), its own surface inside the
+## pot's mouth ([method _pot_clear]), lifted where it cannot be - a brush laid on what is under it, coming from [param near]
+## ([method _laid_hold]).
 func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictionary, side := "", near: Array = []) -> Array:
 	var name := String(tr.get(kind, "")) if kind in ["rinse", "dry"] else from
 	var p := _source_of(kind, name, paint, T)
@@ -4316,19 +4486,24 @@ func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictiona
 		mouth = work._mouth_of(name, T)
 		if not mouth.is_empty():
 			rise = maxf(rise, float((mouth["at"] as Vector3).y) + RIM_CLEAR - p.y)
-	# ...a brush laid on its paint, the cup's floor or the towel, a share of its hairs on their side along it ([method _laid_hold])
+	# ...a brush laid on its paint, the cup's floor or the towel, a share of its hairs on their side along it ([method
+	# _laid_hold])
 	if kind in ["load", "rinse", "dry"]:
 		var laid := _laid_hold(kind, name, tool, contact, p, rise, {} if kind == "dry" else mouth, T, near)
 		if not laid.is_empty():
 			return laid
-	# ...and its body inside the mouth as it is drawn, never through the wall - pressed flat on its paint, a load ([method _flat_lift])
+	# ...and its body inside the mouth as it is drawn, never through the wall - pressed flat on its paint, a load ([method
+	# _flat_lift])
 	var floor_y := p.y - 0.001 if kind == "load" and not tool.is_empty() and _pressed_into(tool, contact) > 0.0 \
 		and String(tool.get("kind", "")) != "brush" else NAN
-	# ...or, a face too broad for the mouth, laid over it flat: resting on the rim either side, its middle pushed down into the paint as it
-	# is pressed ([constant DRAPE_CLEAR], [method _drape_on]) - its hold's last, the mouth (`Vector4(x, rim, z, how wide inside its wall)`)
-	if kind == "load" and contact == "face" and not is_nan(floor_y) and not mouth.is_empty() and _wider_than(tool, contact, float(mouth["r"]) - POT_WALL):
+	# ...or, a face too broad for the mouth, laid over it flat: resting on the rim either side, its middle pushed down into the
+	# paint as it is pressed ([constant DRAPE_CLEAR], [method _drape_on]) - its hold's last, the mouth (`Vector4(x, rim, z, how
+	# wide inside its wall)`)
+	if kind == "load" and contact == "face" and not is_nan(floor_y) and not mouth.is_empty() \
+		and _wider_than(tool, contact, float(mouth["r"]) - POT_WALL):
 		var at: Vector3 = mouth["at"]
-		return [Vector3(p.x, at.y + DRAPE_CLEAR, p.z), Vector3.UP, 1.0, false, TRIP_LIFT, contact, floor_y, Vector3.ZERO, Vector3.ZERO,
+		return [Vector3(p.x, at.y + DRAPE_CLEAR, p.z), Vector3.UP, 1.0, false, TRIP_LIFT, contact, floor_y, Vector3.ZERO,
+			Vector3.ZERO,
 			Vector4(p.x, at.y, p.z, float(mouth["r"]) - POT_WALL)]
 	var lifted := 0.0
 	if not tool.is_empty() and not mouth.is_empty() and kind != "dry":
@@ -4337,27 +4512,31 @@ func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictiona
 		p += (cl["off"] as Vector3) + Vector3.UP * float(cl["lift"])
 		rise = maxf(rise - float(cl["lift"]), TRIP_LIFT)
 		lifted = float(cl["lift"])
-	# ...a brush on its paint or the towel, pressed onto it and kept on it ([method _lay_on_plane]): how high the surface is under it -
-	# the paint's own, under where it goes in, not its pot's box - and which way it faces; none where it had to be lifted clear of the
-	# pot's wall, which pressing it down would go through
+	# ...a brush on its paint or the towel, pressed onto it and kept on it ([method _lay_on_plane]): how high the surface is under
+	# it - the paint's own, under where it goes in, not its pot's box - and which way it faces; none where it had to be lifted
+	# clear of the pot's wall, which pressing it down would go through
 	if String(tool.get("kind", "")) == "brush" and kind in ["load", "dry"] and lifted <= 0.0:
-		var level := p.y if kind == "dry" else (work._surface_under(name, p, T) if not name.is_empty() and not name.contains(".") else NAN)
+		var level := p.y if kind == "dry" \
+			else (work._surface_under(name, p, T) if not name.is_empty() and not name.contains(".") else NAN)
 		if not is_nan(level):
 			return [p, axis, 1.0, false, rise, contact, level, Vector3.UP]
 	return [p, axis, 1.0, false, rise, contact, floor_y]
 
 
-## Brush [param tool] laid on its paint, the water cup's floor or the towel ([constant LAY_SHARE]): the hold for trip [param kind] to
-## [param name], its straight tip over [param p] (where its paint is taken, [method _source_of]), coming in [param rise] over that, held
-## [param contact] - pushed down until that share of its hairs lie along the surface, `[tip, axis, 1, false, how far over it the tool
-## comes in and leaves, the way it is held, the surface's height, its normal, the way a flat brush lies broadside]`. Leaned the first of
-## [constant LAY_LEANS] that keeps it inside [param mouth] (none: anywhere); none where nothing lies under it, nothing of that lean keeps
-## inside, or its hairs hardly bend (a cotton tip's, [constant Bristles.KINDS]' `bends`). A flat brush coming from [param near] keeps the
-## roll it had there ([method _way_from]) and is leaned across its broadside, so its flat lies on the surface.
-func _laid_hold(kind: String, name: String, tool: Dictionary, contact: String, p: Vector3, rise: float, mouth: Dictionary, T: float, near: Array = []) -> Array:
+## Brush [param tool] laid on its paint, the water cup's floor or the towel ([constant LAY_SHARE]): the hold for trip [param kind]
+## to [param name], its straight tip over [param p] (where its paint is taken, [method _source_of]), coming in [param rise] over
+## that, held [param contact] - pushed down until that share of its hairs lie along the surface, `[tip, axis, 1, false, how far
+## over it the tool comes in and leaves, the way it is held, the surface's height, its normal, the way a flat brush lies
+## broadside]`. Leaned the first of [constant LAY_LEANS] that keeps it inside [param mouth] (none: anywhere); none where nothing
+## lies under it, nothing of that lean keeps inside, or its hairs hardly bend (a cotton tip's, [constant Bristles.KINDS]'
+## `bends`). A flat brush coming from [param near] keeps the roll it had there ([method _way_from]) and is leaned across its
+## broadside, so its flat lies on the surface.
+func _laid_hold(kind: String, name: String, tool: Dictionary, contact: String, p: Vector3, rise: float, mouth: Dictionary,
+	T: float, near: Array = []) -> Array:
 	if String(tool.get("kind", "")) != "brush" or not tool.has("hair_root") or float(tool.get("bends", 1.0)) < 0.5:
 		return []
-	var level := p.y if kind == "dry" else (work._surface_under(name, p, T) if not name.is_empty() and not name.contains(".") else NAN)
+	var level := p.y if kind == "dry" \
+		else (work._surface_under(name, p, T) if not name.is_empty() and not name.contains(".") else NAN)
 	if is_nan(level):
 		return []
 	var rolled := tool.has("across") and near.size() > 8 and near[8] is Vector3 and (near[8] as Vector3).length_squared() > 0.5
@@ -4381,7 +4560,8 @@ func _laid_hold(kind: String, name: String, tool: Dictionary, contact: String, p
 		var lean_h := out_h
 		var goes := Vector3.UP.cross(out_h).normalized()
 		if rolled:
-			# (...its broadside as the handle carries it there, [method _way_from] - leaned square across that, out of the work's way)
+			# (...its broadside as the handle carries it there, [method _way_from] - leaned square across that, out of the work's
+			# way)
 			for _k in 3:
 				var ah := (Vector3.UP * cos(a) + lean_h * sin(a)).normalized()
 				goes = Basis(Quaternion(an, ah)) * across0 if an.dot(ah) > -0.999 else across0
@@ -4405,9 +4585,9 @@ func _laid_hold(kind: String, name: String, tool: Dictionary, contact: String, p
 	return found.duplicate()
 
 
-## Whether brush [param tool] held laid as [param h] ([method _laid_hold]) keeps inside [param mouth]: its own surface under the rim, and
-## its hairs' tip laid out along its paint, inside the wall - with room to be worked round in it ([constant LOAD_SWIRL]) and drawn toward
-## its handle as it comes up, half as far again ([method _load_swirl]).
+## Whether brush [param tool] held laid as [param h] ([method _laid_hold]) keeps inside [param mouth]: its own surface under the
+## rim, and its hairs' tip laid out along its paint, inside the wall - with room to be worked round in it ([constant LOAD_SWIRL])
+## and drawn toward its handle as it comes up, half as far again ([method _load_swirl]).
 func _laid_inside(h: Array, tool: Dictionary, mouth: Dictionary) -> bool:
 	var x := _node_at(h, tool, tool["x0"])
 	var at: Vector3 = mouth["at"]
@@ -4430,8 +4610,8 @@ const POT_OFF_ROUND := 8
 const POT_WALL := 0.002
 
 
-## Whether tool [param tool], held upright by [param contact] (its grip straight over its tip), stands further than [param r] (meters) out
-## from the line through its tip anywhere - a face too broad for a mouth that wide.
+## Whether tool [param tool], held upright by [param contact] (its grip straight over its tip), stands further than [param r]
+## (meters) out from the line through its tip anywhere - a face too broad for a mouth that wide.
 static func _wider_than(tool: Dictionary, contact: String, r: float) -> bool:
 	var c := _contact(tool, contact)
 	var tip_l: Vector3 = c["tip"]
@@ -4443,12 +4623,14 @@ static func _wider_than(tool: Dictionary, contact: String, r: float) -> bool:
 	return false
 
 
-## How tool [param tool] is held in a pot, held [param contact] with its tip at [param p] and pushed in its [method _pressed_into]: of
-## every part of it under the rim of [param mouth] as it is drawn (what would go under the paint's surface [param floor_y] (none: NAN)
-## pressed flat on it, [method _flat_lift]) none past its wall ([constant CLEAR_WALL]). The way nearest [param want] with its tip nearest
-## the mouth's middle that is ([constant POT_OFFS] across it), else the least past, lifted until what is past is over the rim -
-## `{axis (the table's space), off (its tip moved across the mouth), lift (meters)}`, found once ([member _pots]).
-func _pot_clear(name: String, tool: Dictionary, contact: String, p: Vector3, want: Vector3, mouth: Dictionary, floor_y := NAN) -> Dictionary:
+## How tool [param tool] is held in a pot, held [param contact] with its tip at [param p] and pushed in its [method
+## _pressed_into]: of every part of it under the rim of [param mouth] as it is drawn (what would go under the paint's surface
+## [param floor_y] (none: NAN) pressed flat on it, [method _flat_lift]) none past its wall ([constant CLEAR_WALL]). The way
+## nearest [param want] with its tip nearest the mouth's middle that is ([constant POT_OFFS] across it), else the least past,
+## lifted until what is past is over the rim - `{axis (the table's space), off (its tip moved across the mouth), lift (meters)}`,
+## found once ([member _pots]).
+func _pot_clear(name: String, tool: Dictionary, contact: String, p: Vector3, want: Vector3, mouth: Dictionary,
+	floor_y := NAN) -> Dictionary:
 	var key := "%s|%s|%s|%.4f" % [name, tool.get("ch", ""), contact, p.y]
 	if _pots.has(key):
 		return _pots[key]
@@ -4494,7 +4676,8 @@ func _pot_clear(name: String, tool: Dictionary, contact: String, p: Vector3, wan
 		var best_off := Vector3.ZERO
 		var least := INF
 		var found := false
-		# (held as near upright as it can be, and moved across the mouth for it - a hand moves a sponge aside before it lays it over)
+		# (held as near upright as it can be, and moved across the mouth for it - a hand moves a sponge aside before it lays it
+		# over)
 		var offs: Array = []
 		for share in POT_OFFS:
 			for k in (1 if float(share) == 0.0 else POT_OFF_ROUND):
@@ -4520,9 +4703,9 @@ func _pot_clear(name: String, tool: Dictionary, contact: String, p: Vector3, wan
 	return out
 
 
-## How far a point [param s] over the surface it is pressed onto (meters; under it, less than 0) is drawn lifted, the deepest of what
-## it is part of [param deep] past it: what would go under the surface drawn on it, the [constant FLAT_BAND] over it giving - squeezed
-## hardest nearest it, and as the foam was at the band's top. prop_common.gdshaderinc's `flat_on` draws it.
+## How far a point [param s] over the surface it is pressed onto (meters; under it, less than 0) is drawn lifted, the deepest of
+## what it is part of [param deep] past it: what would go under the surface drawn on it, the [constant FLAT_BAND] over it giving -
+## squeezed hardest nearest it, and as the foam was at the band's top. prop_common.gdshaderinc's `flat_on` draws it.
 static func _flat_lift(s: float, deep: float) -> float:
 	if deep <= 0.0 or s >= FLAT_BAND:
 		return 0.0
@@ -4531,20 +4714,20 @@ static func _flat_lift(s: float, deep: float) -> float:
 
 
 ## How high a bit of a pressed pad or sponge is drawn over the skin (meters; prop_common.gdshaderinc's `press_lands`, the same
-## arithmetic), standing [param fs] over it as it is held (along the skin's depth; in it, under 0), [param zf] up from its face toward
-## the hand, facing the hand [param back] (0 its face, 1 its back): its face sagged [param sag] into what hollow is near it and laid
-## softly on whatever it would go into ([constant PRESS_SOFT]); its back kept [constant PRESS_THIN] of its depth over it. Never lower for
-## standing higher, so nothing of it passes through the rest.
+## arithmetic), standing [param fs] over it as it is held (along the skin's depth; in it, under 0), [param zf] up from its face
+## toward the hand, facing the hand [param back] (0 its face, 1 its back): its face sagged [param sag] into what hollow is near it
+## and laid softly on whatever it would go into ([constant PRESS_SOFT]); its back kept [constant PRESS_THIN] of its depth over it.
+## Never lower for standing higher, so nothing of it passes through the rest.
 static func press_lands(fs: float, zf: float, back: float, sag: float) -> float:
 	var g := fs - sag * (1.0 - back) * (1.0 - smoothstep(0.0, PRESS_REACH, fs))
 	var h := PRESS_LIFT + PRESS_SOFT * log(1.0 + exp((g - PRESS_LIFT) / PRESS_SOFT)) if g - PRESS_LIFT < PRESS_SOFT * 20.0 else g
 	return maxf(h, PRESS_THIN * zf * back)
 
 
-## How tool [param tool] held [param h] is pressed onto a skin, its node's space into the skin's front's [param m]: `{tip, up}` (where
-## its way of holding it meets the skin and the way up from it toward the hand, the front's space), `up_own` (that way, its node's)
-## and `sag` (how far a pad's face sags into a hollow, pressed as it is - [constant PRESS_SAG] of what it gives). [method press_lands],
-## [method _press_on].
+## How tool [param tool] held [param h] is pressed onto a skin, its node's space into the skin's front's [param m]: `{tip, up}`
+## (where its way of holding it meets the skin and the way up from it toward the hand, the front's space), `up_own` (that way, its
+## node's) and `sag` (how far a pad's face sags into a hollow, pressed as it is - [constant PRESS_SAG] of what it gives). [method
+## press_lands], [method _press_on].
 static func _press_of(tool: Dictionary, h: Array, m: Transform3D) -> Dictionary:
 	var c := _contact(tool, _contact_of(h))
 	var tip_l: Vector3 = c["tip"]
@@ -4553,15 +4736,16 @@ static func _press_of(tool: Dictionary, h: Array, m: Transform3D) -> Dictionary:
 	return {"tip": m * tip_l, "up": (m.basis * up_own).normalized(), "up_own": up_own, "sag": sag}
 
 
-## How low a pressed bit that touches is drawn ([method press_lands]): as low as a bit standing [constant TOUCH_BAND] over the skin is.
+## How low a pressed bit that touches is drawn ([method press_lands]): as low as a bit standing [constant TOUCH_BAND] over the
+## skin is.
 static func _press_touches() -> float:
 	return press_lands(TOUCH_BAND, 0.0, 0.0, 0.0)
 
 
-## Where bit [param q] of a pressed pad or sponge is drawn (the skin's front's space, as it is held), facing [param n_own] (its node's
-## space), pressed as [param ps] says ([method _press_of]) onto what stands over the skin ([method _obstacles] [param g]): `Vector4(x,
-## y, z, how high over the skin)` - as high over the skin there as [method press_lands] says, along its depth; its height NAN off the
-## skin. prop_common.gdshaderinc, the same arithmetic.
+## Where bit [param q] of a pressed pad or sponge is drawn (the skin's front's space, as it is held), facing [param n_own] (its
+## node's space), pressed as [param ps] says ([method _press_of]) onto what stands over the skin ([method _obstacles] [param g]):
+## `Vector4(x, y, z, how high over the skin)` - as high over the skin there as [method press_lands] says, along its depth; its
+## height NAN off the skin. prop_common.gdshaderinc, the same arithmetic.
 static func _press_point(g: Dictionary, ps: Dictionary, q: Vector3, n_own: Vector3) -> Vector4:
 	var zs := _front_z(g, q)
 	if zs == -INF:
@@ -4575,8 +4759,8 @@ static func _press_point(g: Dictionary, ps: Dictionary, q: Vector3, n_own: Vecto
 	return Vector4(q.x, q.y, zs + hh, hh)
 
 
-## The paint on the table nearest [param paint]'s color ([member _creams]) - of its powders alone, its creams alone ([param powder] 1, 0),
-## or of either (-1) - or empty.
+## The paint on the table nearest [param paint]'s color ([member _creams]) - of its powders alone, its creams alone ([param
+## powder] 1, 0), or of either (-1) - or empty.
 func _cream_near(paint: String, powder := -1) -> Dictionary:
 	var best := INF
 	var got := {}
@@ -4602,8 +4786,8 @@ func _source_of(kind: String, from: String, paint: String, T: float) -> Vector3:
 		if not mouth.is_empty():
 			var at: Vector3 = mouth["at"]
 			var y := work._surface_under(from.get_slice("/", 0), at, T)
-			# ...a dry, or a thing with no inside (its "mouth" its top), at its surface: the millimeter over a vessel's floor would hold
-			# every dry that far over the towel
+			# ...a dry, or a thing with no inside (its "mouth" its top), at its surface: the millimeter over a vessel's floor
+			# would hold every dry that far over the towel
 			if not is_nan(y) and (kind == "dry" or (float(mouth["r"]) <= 0.0101 and at.y - y < 0.002)):
 				return Vector3(at.x, y, at.z)
 			return Vector3(at.x, (y + 0.001) if not is_nan(y) and y < at.y else at.y - (0.02 if kind == "rinse" else 0.006), at.z)
@@ -4618,7 +4802,8 @@ func _source_of(kind: String, from: String, paint: String, T: float) -> Vector3:
 	return spot + Vector3(0.12, 0.06, 0.05)
 
 
-## How long a trip [param kind] takes tool [param tool] (seconds): a sponge's rinse and dry as a hand gives them ([method _sponge_trip]).
+## How long a trip [param kind] takes tool [param tool] (seconds): a sponge's rinse and dry as a hand gives them ([method
+## _sponge_trip]).
 static func _trip_len(kind: String, tool: Dictionary) -> float:
 	var sponge := String(tool.get("kind", "")) == "sponge"
 	match kind:
@@ -4630,9 +4815,9 @@ static func _trip_len(kind: String, tool: Dictionary) -> float:
 
 
 ## A trip: from [param near] to [param pot], over [param s] of the way - there, then down into it and up: a load dips and turns
-## once, a rinse swishes round twice, a dry presses onto the cloth and wipes across it - a sponge or a puff pushed into its paint and
-## held there as it turns ([method _pressed_into]); a sponge rinsed and dried as a hand does it ([method _sponge_trip]). It ends lifted
-## over the place. A hold, or - turned in the hand on the way - its node's place.
+## once, a rinse swishes round twice, a dry presses onto the cloth and wipes across it - a sponge or a puff pushed into its paint
+## and held there as it turns ([method _pressed_into]); a sponge rinsed and dried as a hand does it ([method _sponge_trip]). It
+## ends lifted over the place. A hold, or - turned in the hand on the way - its node's place.
 func _trip(near: Array, pot: Array, s: float, seed: int, kind: String, tool: Dictionary, secs := 0.0) -> Variant:
 	if String(tool.get("kind", "")) == "sponge" and kind in ["rinse", "dry"]:
 		return _sponge_trip(near, pot, s, seed, kind, tool)
@@ -4645,7 +4830,8 @@ func _trip(near: Array, pot: Array, s: float, seed: int, kind: String, tool: Dic
 	var over: Vector3 = (pot[0] as Vector3) + Vector3.UP * rise
 	if s < go:
 		# (...going the way its last stroke went, there and back - [method _way_from])
-		return _way_from(_between(near, _way_from([over, pot[1], 0.0, false, rise, _contact_of(pot)], near, tool), s / go, seed, tool), near, tool)
+		return _way_from(_between(near, _way_from([over, pot[1], 0.0, false, rise, _contact_of(pot)], near, tool), s / go, seed,
+			tool), near, tool)
 	var w := (s - go) / (1.0 - go)
 	var deep := _pressed_into(tool, _contact_of(pot)) if kind == "load" else 0.0
 	# ...held down as it turns, where it takes up as much as it can
@@ -4670,13 +4856,14 @@ func _trip(near: Array, pot: Array, s: float, seed: int, kind: String, tool: Dic
 		into = (pot[1] as Vector3).normalized() * deep * press
 	elif String(tool.get("kind", "")) == "sponge" and not draped:
 		into = (pot[1] as Vector3).normalized() * float(_contact(tool, _contact_of(pot))["give"]) * dip
-	# ...a brush dried pressed onto the towel, as far as its hairs give, as a sponge is - wiped across it, they trail and fold along it
-	# ([method _lay_on_plane])
+	# ...a brush dried pressed onto the towel, as far as its hairs give, as a sponge is - wiped across it, they trail and fold
+	# along it ([method _lay_on_plane])
 	var on_towel := String(tool.get("kind", "")) == "brush" and kind == "dry" and pot.size() > 7 and not is_nan(float(pot[6]))
 	if on_towel:
 		into = (pot[1] as Vector3).normalized() * float(_contact(tool, _contact_of(pot))["give"]) * dip
 	# (and where its paint's surface is, which it is drawn pressed flat on - [method _tick_tool])
-	var out := [(pot[0] as Vector3) + Vector3.UP * (rise * (1.0 - dip)) + way - into, pot[1], press, false, rise, _contact_of(pot),
+	var out := [(pot[0] as Vector3) + Vector3.UP * (rise * (1.0 - dip)) + way - into, pot[1], press, false, rise,
+		_contact_of(pot),
 		float(pot[6]) if pot.size() > 6 and (pumped or on_towel) else NAN]
 	if on_towel:
 		out.append(pot[7])
@@ -4687,36 +4874,40 @@ func _trip(near: Array, pot: Array, s: float, seed: int, kind: String, tool: Dic
 	return _way_from(out, near, tool)
 
 
-## A brush worked into its paint: down onto it and pressed past its surface as far as its hairs give (at least
-## [constant BRUSH_DIP]), swirled round [constant LOAD_TURNS] times out to [constant LOAD_SWIRL] and back to its middle, its hairs
-## dragged through the paint ([method Bristles.target]), then drawn once across it as it comes up - from [param near] to [param pot]
-## over [param s] of the way. A hold, or its node's place on the way there.
+## A brush worked into its paint: down onto it and pressed past its surface as far as its hairs give (at least [constant
+## BRUSH_DIP]), swirled round [constant LOAD_TURNS] times out to [constant LOAD_SWIRL] and back to its middle, its hairs dragged
+## through the paint ([method Bristles.target]), then drawn once across it as it comes up - from [param near] to [param pot] over
+## [param s] of the way. A hold, or its node's place on the way there.
 func _brush_load(near: Array, pot: Array, s: float, seed: int, tool: Dictionary) -> Variant:
 	var go := 0.35
 	var rise := float(pot[4]) if pot.size() > 4 else TRIP_LIFT
 	var at: Vector3 = pot[0]
 	if s < go:
-		return _way_from(_between(near, _way_from([at + Vector3.UP * rise, pot[1], 0.0, false, rise, _contact_of(pot)], near, tool), s / go, seed, tool), near, tool)
+		return _way_from(_between(near,
+			_way_from([at + Vector3.UP * rise, pot[1], 0.0, false, rise, _contact_of(pot)], near, tool), s / go, seed, tool),
+			near, tool)
 	var w := (s - go) / (1.0 - go)
 	var down := Hands.smooth(clampf(w / 0.12, 0.0, 1.0)) * (1.0 - Hands.smooth(clampf((w - 0.88) / 0.12, 0.0, 1.0)))
 	var way := _load_swirl(w, seed, Vector3(1.0 if hash([seed, "turn"]) % 2 == 0 else -1.0, 0.0, 0.0))
 	# ...pressed onto its paint, not dipped through it: from the paint's own surface under where it goes in ([method _pot_hold]'s
-	# `h[6]`), its tip pushed as far past it as its hairs give - as on a face - and its hairs kept on it, folded along it away from the
-	# handle's lean ([method _lay_on_plane]). Dipped [constant BRUSH_DIP] from a millimeter over its pot's box, a 2 mm point would go
-	# into the cream straight and nothing would bend.
+	# `h[6]`), its tip pushed as far past it as its hairs give - as on a face - and its hairs kept on it, folded along it away
+	# from the handle's lean ([method _lay_on_plane]). Dipped [constant BRUSH_DIP] from a millimeter over its pot's box, a 2 mm
+	# point would go into the cream straight and nothing would bend.
 	var axis_n := (pot[1] as Vector3).normalized()
 	if pot.size() > 7 and not is_nan(float(pot[6])):
 		var give := maxf(float(_contact(tool, _contact_of(pot))["give"]), BRUSH_DIP)
 		# (...as deep as along the handle, but straight down, so it is still swirled round the middle it went in at)
 		var low := Vector3(at.x, float(pot[6]) - give * maxf(axis_n.y, 0.5), at.z)
-		return _way_from([low.lerp(at + Vector3.UP * rise, 1.0 - down) + way, pot[1], down, false, rise, _contact_of(pot), float(pot[6]), pot[7]], near, tool)
+		return _way_from([low.lerp(at + Vector3.UP * rise, 1.0 - down) + way, pot[1], down, false, rise, _contact_of(pot),
+			float(pot[6]), pot[7]], near, tool)
 	var into := axis_n * BRUSH_DIP * down
-	return _way_from([at + Vector3.UP * rise * (1.0 - down) + way - into, pot[1], down, false, rise, _contact_of(pot), NAN], near, tool)
+	return _way_from([at + Vector3.UP * rise * (1.0 - down) + way - into, pot[1], down, false, rise, _contact_of(pot), NAN], near,
+		tool)
 
 
-## The way a brush is worked round in its paint [param w] (0-1) of its time there ([method _brush_load]): swirled round [constant LOAD_TURNS]
-## times out to [constant LOAD_SWIRL] and back to its middle, the way round [param seed]'s, then drawn once along [param across] as it
-## comes up (meters, the table's space).
+## The way a brush is worked round in its paint [param w] (0-1) of its time there ([method _brush_load]): swirled round [constant
+## LOAD_TURNS] times out to [constant LOAD_SWIRL] and back to its middle, the way round [param seed]'s, then drawn once along
+## [param across] as it comes up (meters, the table's space).
 static func _load_swirl(w: float, seed: int, across: Vector3) -> Vector3:
 	var spun := (1.0 if hash([seed, "turn"]) % 2 == 0 else -1.0)
 	if w < 0.7:
@@ -4725,18 +4916,20 @@ static func _load_swirl(w: float, seed: int, across: Vector3) -> Vector3:
 	return across * LOAD_SWIRL * 1.5 * Hands.smooth(clampf((w - 0.7) / 0.25, 0.0, 1.0))
 
 
-## A brush laid on its paint, the water cup's floor or the towel ([method _laid_hold]): from [param near] (a flat brush leaned across
-## its broadside, the rest of a turn turned on the way, [method _roll_toward]) down onto it and pushed straight down until [constant
-## LAY_SHARE] of its hairs lie along it on their side ([method _lay_on_plane]); held there, a load worked round in its paint ([method
-## _load_swirl]) and drawn once toward its handle as it comes up, a rinse swished round twice on the cup's floor, a dry pulled across the
-## towel toward its handle, its hairs trailing - over [param s] of the way. It ends lifted over the place. A hold, or its node's place.
+## A brush laid on its paint, the water cup's floor or the towel ([method _laid_hold]): from [param near] (a flat brush leaned
+## across its broadside, the rest of a turn turned on the way, [method _roll_toward]) down onto it and pushed straight down until
+## [constant LAY_SHARE] of its hairs lie along it on their side ([method _lay_on_plane]); held there, a load worked round in its
+## paint ([method _load_swirl]) and drawn once toward its handle as it comes up, a rinse swished round twice on the cup's floor, a
+## dry pulled across the towel toward its handle, its hairs trailing - over [param s] of the way. It ends lifted over the place. A
+## hold, or its node's place.
 func _brush_laid(near: Array, pot: Array, s: float, seed: int, kind: String, tool: Dictionary, secs := 0.0) -> Variant:
 	var go := 0.35 if kind == "load" else 0.4
 	var rise := float(pot[4])
 	var at: Vector3 = pot[0]
-	var to: Array = _way_from([at + Vector3.UP * rise, pot[1], 0.0, false, rise, _contact_of(pot), NAN, Vector3.ZERO, pot[8]], near, tool)
-	# ...its way there as long as it takes a hand that the brush keeps up with, the trip [param secs] long: in a trip's fixed share
-	# a brush going to a far towel would lag its hand and arrive too late for its hairs to be laid on it
+	var to: Array = _way_from([at + Vector3.UP * rise, pot[1], 0.0, false, rise, _contact_of(pot), NAN, Vector3.ZERO, pot[8]],
+		near, tool)
+	# ...its way there as long as it takes a hand that the brush keeps up with, the trip [param secs] long: in a trip's fixed
+	# share a brush going to a far towel would lag its hand and arrive too late for its hairs to be laid on it
 	if secs > 0.0:
 		go = clampf(_way_length(near[0], to[0], near[1], to[1], tool) / (TRIP_PACE * secs), go, TRIP_GO_MOST)
 	if s < go:
@@ -4753,13 +4946,14 @@ func _brush_laid(near: Array, pot: Array, s: float, seed: int, kind: String, too
 			way = Vector3(cos(w * TAU * 2.0), 0.0, sin(w * TAU * 2.0)) * 0.004 * down
 		_:
 			way = _load_swirl(w, seed, back)
-	return _way_from([at + Vector3.UP * rise * (1.0 - down) + way, pot[1], down, false, rise, _contact_of(pot), float(pot[6]), pot[7], pot[8]],
+	return _way_from([at + Vector3.UP * rise * (1.0 - down) + way, pot[1], down, false, rise, _contact_of(pot), float(pot[6]),
+		pot[7], pot[8]],
 		near, tool)
 
 
-## Hold [param h] on its way from [param near] to [param to], a hold that says its own way (a brush laid broadside on its paint, [method
-## _laid_hold]): a flat brush rolled from as [method _way_from] carries it toward that way, [param k] (0-1) of the turn - turned in the hand
-## as it goes, never all at once at the end. Anything else as [method _way_from] has it.
+## Hold [param h] on its way from [param near] to [param to], a hold that says its own way (a brush laid broadside on its paint,
+## [method _laid_hold]): a flat brush rolled from as [method _way_from] carries it toward that way, [param k] (0-1) of the turn -
+## turned in the hand as it goes, never all at once at the end. Anything else as [method _way_from] has it.
 func _roll_toward(h: Variant, near: Array, to: Array, k: float, tool: Dictionary) -> Variant:
 	var out: Variant = _way_from(h, near, tool)
 	if not (out is Array) or not tool.has("across") or not _says_way(to):
@@ -4773,24 +4967,25 @@ func _roll_toward(h: Variant, near: Array, to: Array, k: float, tool: Dictionary
 	return o
 
 
-## Whether hold [param h] says its own way (`h[8]`, the broadside of a brush laid on its paint - [method _laid_hold]), which [method
-## _way_from] keeps.
+## Whether hold [param h] says its own way (`h[8]`, the broadside of a brush laid on its paint - [method _laid_hold]), which
+## [method _way_from] keeps.
 static func _says_way(h: Array) -> bool:
 	return h.size() > 8 and h[8] is Vector3 and (h[8] as Vector3).length_squared() > 0.5
 
 
-## A sponge rinsed and dried as a hand does it ([constant SPONGE_RINSE]), from [param near] to [param pot] over [param s] of the way. A
-## rinse: down into the water, onto the cup's floor, and squeezed there [constant SOAKS] times as it soaks, its paint let go; lifted over
-## the cup and wrung out hard [constant WRINGS] times. A dry: [constant BLOTS] firm presses onto the towel, each held a while and on a
-## fresh place, lifted a little between. Squeezed as hard as its hold's press says ([method _tick_tool]'s squash); it ends lifted over
-## the place.
+## A sponge rinsed and dried as a hand does it ([constant SPONGE_RINSE]), from [param near] to [param pot] over [param s] of the
+## way. A rinse: down into the water, onto the cup's floor, and squeezed there [constant SOAKS] times as it soaks, its paint let
+## go; lifted over the cup and wrung out hard [constant WRINGS] times. A dry: [constant BLOTS] firm presses onto the towel, each
+## held a while and on a fresh place, lifted a little between. Squeezed as hard as its hold's press says ([method _tick_tool]'s
+## squash); it ends lifted over the place.
 func _sponge_trip(near: Array, pot: Array, s: float, seed: int, kind: String, tool: Dictionary) -> Variant:
 	var rise := float(pot[4]) if pot.size() > 4 else TRIP_LIFT
 	var contact := _contact_of(pot)
 	var at: Vector3 = pot[0]
 	var into_n := (pot[1] as Vector3).normalized()
 	if s < SPONGE_GO:
-		return _way_from(_between(near, _way_from([at + Vector3.UP * rise, pot[1], 0.0, false, rise, contact], near, tool), s / SPONGE_GO, seed, tool), near, tool)
+		return _way_from(_between(near, _way_from([at + Vector3.UP * rise, pot[1], 0.0, false, rise, contact], near, tool), s
+			/ SPONGE_GO, seed, tool), near, tool)
 	var w := (s - SPONGE_GO) / (1.0 - SPONGE_GO)
 	var press := 0.0
 	var p := at
@@ -4822,8 +5017,8 @@ func _sponge_trip(near: Array, pot: Array, s: float, seed: int, kind: String, to
 	return _way_from([p, pot[1], press, false, rise, contact, NAN], near, tool)
 
 
-## How far tool [param tool], held [param contact], is pushed into its paint to take it up (meters): a sponge its [constant LOAD_PRESS],
-## squashed against it, a pad (a puff) [constant LOAD_PRESS_PAD], a brush's hairs [constant BRUSH_DIP].
+## How far tool [param tool], held [param contact], is pushed into its paint to take it up (meters): a sponge its [constant
+## LOAD_PRESS], squashed against it, a pad (a puff) [constant LOAD_PRESS_PAD], a brush's hairs [constant BRUSH_DIP].
 static func _pressed_into(tool: Dictionary, contact: String) -> float:
 	if String(tool.get("kind", "")) == "sponge":
 		return LOAD_PRESS
@@ -4834,20 +5029,22 @@ static func _pressed_into(tool: Dictionary, contact: String) -> float:
 	return 0.0
 
 
-## How far tool [param tool]'s body goes between a tip at [param pa] leaning [param la] and one at [param pb] leaning [param lb] (meters), as
-## [method _between] takes it: the tip's way, up over what stands between and down again, and its handle swung from the one lean to the
-## other. What a way is paced by.
+## How far tool [param tool]'s body goes between a tip at [param pa] leaning [param la] and one at [param pb] leaning [param lb]
+## (meters), as [method _between] takes it: the tip's way, up over what stands between and down again, and its handle swung from
+## the one lean to the other. What a way is paced by.
 func _way_length(pa: Vector3, pb: Vector3, la: Vector3, lb: Vector3, tool: Dictionary) -> float:
 	var reach := _reach_of(tool) if not tool.is_empty() else TOPS_BESIDE
 	var dist := pa.distance_to(pb)
 	var lift := maxf(clampf(dist * 0.25, 0.0, 0.06), _lift_over(pa, pb, 0, reach))
 	var arm := _arm_of(tool)
-	var swing := la.normalized().angle_to(lb.normalized()) * arm if la.length_squared() > 0.5 and lb.length_squared() > 0.5 else 0.0
+	var swing := la.normalized().angle_to(lb.normalized()) * arm if la.length_squared() > 0.5 and lb.length_squared() > 0.5 \
+		else 0.0
 	return dist + 2.0 * lift + swing
 
 
-## How far tool [param tool]'s body goes a radian it is turned about its tip (meters): twice its grip's way from its tip - a liner's 0.26 m,
-## where the solver's own measure ([method RigidParts._span]: its middle's way and its turn times its radius) is 0.21. None without a tool.
+## How far tool [param tool]'s body goes a radian it is turned about its tip (meters): twice its grip's way from its tip - a
+## liner's 0.26 m, where the solver's own measure ([method RigidParts._span]: its middle's way and its turn times its radius) is
+## 0.21. None without a tool.
 func _arm_of(tool: Dictionary) -> float:
 	if tool.is_empty():
 		return 0.0
@@ -4855,9 +5052,9 @@ func _arm_of(tool: Dictionary) -> float:
 	return ((c0["grip"] as Vector3) - (c0["tip"] as Vector3)).length() * 2.0
 
 
-## From hold [param a] to hold [param b], as a hand goes - lifted on its way between places apart, and over what stands between. From
-## one way of holding tool [param tool] to another (a sponge's corner out of its paint, its face onto the surface) it is turned in the
-## hand on the way: its node's place.
+## From hold [param a] to hold [param b], as a hand goes - lifted on its way between places apart, and over what stands between.
+## From one way of holding tool [param tool] to another (a sponge's corner out of its paint, its face onto the surface) it is
+## turned in the hand on the way: its node's place.
 func _between(a: Array, b: Array, s: float, seed: int, tool: Dictionary) -> Variant:
 	if not tool.is_empty() and _way(tool, a) != _way(tool, b):
 		var x0: Transform3D = tool["x0"]
@@ -4876,14 +5073,15 @@ func _between(a: Array, b: Array, s: float, seed: int, tool: Dictionary) -> Vari
 	var reach := _reach_of(tool) if not tool.is_empty() else TOPS_BESIDE
 	var lift := maxf(clampf(pa.distance_to(pb) * 0.25, 0.0, 0.06), _lift_over(pa, pb, seed, reach))
 	var p := Hands.carried(pa, pb, Vector3.ZERO, Vector3.ZERO, lift, s, seed)
-	var axis := (a[1] as Vector3).slerp((b[1] as Vector3).normalized(), Hands.timing(s)) if (a[1] as Vector3).dot(b[1] as Vector3) > -0.99 else (b[1] as Vector3)
+	var axis := (a[1] as Vector3).slerp((b[1] as Vector3).normalized(), Hands.timing(s)) \
+		if (a[1] as Vector3).dot(b[1] as Vector3) > -0.99 else (b[1] as Vector3)
 	return [p, axis, 0.0, false, TRIP_LIFT, _contact_of(b) if not _contact_of(b).is_empty() else _contact_of(a)]
 
 
 # --- when everything happens --------------------------------------------------------------------------
 
-## Each element's moments - laid, gone over, swept - its stones', the paint on each tool's tip, and the puffs a pat raises - from every
-## paint act where the schedule has put it.
+## Each element's moments - laid, gone over, swept - its stones', the paint on each tool's tip, and the puffs a pat raises - from
+## every paint act where the schedule has put it.
 func spans(entries: Array) -> void:
 	_dust = []
 	_loads = {}
@@ -4925,13 +5123,15 @@ func spans(entries: Array) -> void:
 							_dust.append({"t": a + float(pt) * k, "si": si, "prog": prog, "tau": float(pt), "look": "dust"})
 					for mm in prog.get("mists", []):
 						if _dust.size() < 400:
-							_dust.append({"t": a + float((mm as Array)[0]) * k, "si": si, "prog": prog, "tau": float((mm as Array)[0]), "look": "mist"})
+							_dust.append({"t": a + float((mm as Array)[0]) * k, "si": si, "prog": prog,
+								"tau": float((mm as Array)[0]), "look": "mist"})
 					# ...and each time it goes back to its paint for more, in the middle of it
 					if role == "paint":
 						var keys: Array = prog["keys"]
 						for q in range(1, keys.size()):
 							if int((keys[q] as Array)[5]) == 1 and int((keys[q - 1] as Array)[5]) == 1:
-								var paint_of: String = String((_layers.get("%d|%s" % [si, String(pd["el"])], {}) as Dictionary).get("pot", element(si, String(pd["el"])).get("paint", "")))
+								var paint_of: String = String((_layers.get("%d|%s" % [si, String(pd["el"])],
+									{}) as Dictionary).get("pot", element(si, String(pd["el"])).get("paint", "")))
 								if not paint_of.is_empty():
 									(_loads[ch] as Array).append([a + float((keys[q] as Array)[0]) * k, paint_of])
 					var stones: Array = prog.get("stones", [])
@@ -4992,9 +5192,10 @@ func dust(look := "dust") -> Array:
 
 # --- drawn --------------------------------------------------------------------------------------------
 
-## The paint at show time [param t] (its canvas draws every frame - two small 2D pictures: a frame that asked for one draw could be
-## followed by another, in a render or a probe, before the first was ever drawn): what is laid shows where its tool has been, its stones where they are, each tool's hairs
-## bent as they are pulled and pressed, its tip the color it was loaded with, a sponge given where it is pressed.
+## The paint at show time [param t] (its canvas draws every frame - two small 2D pictures: a frame that asked for one draw could
+## be followed by another, in a render or a probe, before the first was ever drawn): what is laid shows where its tool has been,
+## its stones where they are, each tool's hairs bent as they are pulled and pressed, its tip the color it was loaded with, a
+## sponge given where it is pressed.
 func tick(t: float, entries_of: Callable) -> void:
 	var jumped := is_nan(_drawn_t) or absf(t - _drawn_t) > 0.25
 	for s in skins:
@@ -5080,7 +5281,8 @@ func _tick_tool(ch: String, t: float, entries_of: Callable) -> void:
 	var plan := _plan_entry(e, tr, d)
 	var home := _home_of(e, e["from"])
 	var hold_at := func(tt: float) -> Array:
-		var held: Variant = _held_at(plan, tr, clampf(tt - t0, 0.0, d), tt, e["from"], work._rest.get(ch, Transform3D.IDENTITY), home)
+		var held: Variant = _held_at(plan, tr, clampf(tt - t0, 0.0, d), tt, e["from"], work._rest.get(ch, Transform3D.IDENTITY),
+			home)
 		return _hold_of(held, tool)
 	var node_w := work._world_of(tool["node"])
 	if not tool["tufts"].is_empty():
@@ -5096,10 +5298,10 @@ func _tick_tool(ch: String, t: float, entries_of: Callable) -> void:
 			var ahead := -(axis - n * axis.dot(n)) if n.length_squared() > 0.5 else Vector3.ZERO
 			return Bristles.target(v, press, len, axis, ahead, float(tool.get("bends", 1.0)))
 		var bent: Array = Bristles.response(target, t)
-		# ...bent no further than keeps its tip on the face it is pressed on ([method _bend_to_surface]) - and only while it is pressed (a
-		# lifted brush's hold still says it is over the face); on its paint, the cup's floor or the towel, laid on that as far as the brush as
-		# drawn reaches it, and straight where it does not ([method _lay_on_plane]: it either touches the bottom, so the curves make sense,
-		# or does not, and its hairs stay straight in the water)
+		# ...bent no further than keeps its tip on the face it is pressed on ([method _bend_to_surface]) - and only while it is
+		# pressed (a lifted brush's hold still says it is over the face); on its paint, the cup's floor or the towel, laid on that
+		# as far as the brush as drawn reaches it, and straight where it does not ([method _lay_on_plane]: it either touches the
+		# bottom, so the curves make sense, or does not, and its hairs stay straight in the water)
 		var h_now := hold_at.call(t) as Array
 		var lay := Vector2.ZERO
 		if bool(h_now[3]) and float(h_now[2]) > 0.0 and int(tr.get("_skin", -1)) >= 0:
@@ -5143,8 +5345,8 @@ func _tick_tool(ch: String, t: float, entries_of: Callable) -> void:
 			mat2.set_shader_parameter("squash_at", tool["center"])
 			mat2.set_shader_parameter("flat_by", Vector3.ZERO)
 			continue
-		# ...on a skin, taking its shape ([method _press_on]) - held over it, or turned in the hand between its face and its corner;
-		# never at its paint, its water or its towel (a trip's hold)
+		# ...on a skin, taking its shape ([method _press_on]) - held over it, or turned in the hand between its face and its
+		# corner; never at its paint, its water or its towel (a trip's hold)
 		var si_on := int(tr.get("_skin", -1))
 		if si_on >= 0 and (bool(h[3]) or h.size() <= 6):
 			_press_on(mat2, si_on, tool, h, (sp as Dictionary)["mesh"])
@@ -5155,15 +5357,18 @@ func _tick_tool(ch: String, t: float, entries_of: Callable) -> void:
 		mat2.set_shader_parameter("press_cells", Vector4.ZERO)
 		var into := -(h[1] as Vector3).normalized()
 		var dir_m := (node_w.basis.inverse() * into).normalized()
-		# ...giving back to the surface what it was pushed into it ([method _skin_hold]): squashed from its middle that much at its tip
+		# ...giving back to the surface what it was pushed into it ([method _skin_hold]): squashed from its middle that much at
+		# its tip
 		var way := _contact(tool, _contact_of(h))
 		# ...in its paint (a trip's hold, off the surface) pushed in deeper ([method _trip])
 		var pushed := _pressed_into(tool, _contact_of(h)) if not bool(h[3]) else float(way["give"])
 		var give := pushed * float(h[2]) / float(way["reach"])
-		# ...pressed into its paint, drawn flat on its surface ([method _flat_lift]) - in its own space, as far as the deepest of it went
+		# ...pressed into its paint, drawn flat on its surface ([method _flat_lift]) - in its own space, as far as the deepest of
+		# it went
 		var floor_y := float(h[6]) if h.size() > 6 else NAN
 		var flat := _flat_on(node_w, floor_y, tool) if not is_nan(floor_y) else []
-		mat2.set_shader_parameter("squash", Vector4(dir_m.x, dir_m.y, dir_m.z, minf(give, 0.5)) if flat.is_empty() else Vector4.ZERO)
+		mat2.set_shader_parameter("squash", Vector4(dir_m.x, dir_m.y, dir_m.z, minf(give, 0.5)) if flat.is_empty()
+			else Vector4.ZERO)
 		mat2.set_shader_parameter("squash_at", tool["center"])
 		mat2.set_shader_parameter("flat_by", Vector3.ZERO if flat.is_empty() else flat[1])
 		if not flat.is_empty():
@@ -5171,9 +5376,9 @@ func _tick_tool(ch: String, t: float, entries_of: Callable) -> void:
 			mat2.set_shader_parameter("flat_at", flat[2])
 
 
-## One coat of a paint, never two: of each design's fills over all of its surface, those in one pot are one application - the first, as
-## thick as they all come to together (its own `opacity` made that, so a table prepared again finds the same), the rest taken out of the
-## design; an act left nothing to lay takes nothing up ([method plan_of]).
+## One coat of a paint, never two: of each design's fills over all of its surface, those in one pot are one application - the
+## first, as thick as they all come to together (its own `opacity` made that, so a table prepared again finds the same), the rest
+## taken out of the design; an act left nothing to lay takes nothing up ([method plan_of]).
 func _one_coat() -> void:
 	for si in skins.size():
 		var sd: Dictionary = skins[si]
@@ -5202,7 +5407,8 @@ func _one_coat() -> void:
 		for pot in first_of:
 			var fd: Dictionary = first_of[pot]
 			var lay: Dictionary = _layers["%d|%s" % [si, String(fd["id"]).to_lower()]]
-			fd["opacity"] = clampf((1.0 - float(clear[pot])) / maxf(float(lay.get("thick", 1.0)), 1e-3), float(fd["opacity"]), 1.0)
+			fd["opacity"] = clampf((1.0 - float(clear[pot])) / maxf(float(lay.get("thick", 1.0)), 1e-3), float(fd["opacity"]),
+				1.0)
 		(sd["design"] as Dictionary)["elements"] = els.filter(func(e: Dictionary) -> bool: return not gone.has(String(e["id"]).to_lower()))
 
 
@@ -5247,8 +5453,8 @@ func _one_after_another() -> void:
 				nxt["_damp"] = true
 
 
-## Whether track [param tr] is a paint track with nothing of its design left to lay or go over (each element it names taken out - [method
-## _one_coat]): its act takes nothing up and its tool stays where it rests.
+## Whether track [param tr] is a paint track with nothing of its design left to lay or go over (each element it names taken out -
+## [method _one_coat]): its act takes nothing up and its tool stays where it rests.
 func _paints_nothing(tr: Dictionary) -> bool:
 	if String(tr.get("law", "")) != "paint" or int(tr.get("_skin", -1)) < 0:
 		return false
@@ -5258,14 +5464,16 @@ func _paints_nothing(tr: Dictionary) -> bool:
 	return true
 
 
-## The pots paint track [param tr] takes up, in the order its elements are laid ([method _pot_of]) - those it lays, never those it goes over.
+## The pots paint track [param tr] takes up, in the order its elements are laid ([method _pot_of]) - those it lays, never those it
+## goes over.
 func _pots_laid(tr: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var si := int(tr.get("_skin", -1))
 	for id in tr.get("paint", []):
 		var lay: Dictionary = _layers.get("%d|%s" % [si, String(id).to_lower()], {})
 		var ed := element(si, String(id))
-		if lay.is_empty() or ed.is_empty() or lay.get("act") != tr.get("_act") or String(ed["kind"]) in ["stones", "smear", "mist"]:
+		if lay.is_empty() or ed.is_empty() or lay.get("act") != tr.get("_act") \
+			or String(ed["kind"]) in ["stones", "smear", "mist"]:
 			continue
 		var pot := String(lay.get("pot", ed["paint"]))
 		if out.is_empty() or out[out.size() - 1] != pot:
@@ -5273,10 +5481,10 @@ func _pots_laid(tr: Dictionary) -> PackedStringArray:
 	return out
 
 
-## The paint element [param el] is laid in by paint track [param tr]: the paint in the pot its act takes from (`from`), or the pot its
-## design names (`plan.pot`), a cream or a powder, else the paint on the table nearest its color of its own kind (a powder's finish a
-## powder, any other a cream; either where the table has none of it) - as "#rrggbb" - or its own where it takes none (stones, a mist) or
-## the table has none.
+## The paint element [param el] is laid in by paint track [param tr]: the paint in the pot its act takes from (`from`), or the pot
+## its design names (`plan.pot`), a cream or a powder, else the paint on the table nearest its color of its own kind (a powder's
+## finish a powder, any other a cream; either where the table has none of it) - as "#rrggbb" - or its own where it takes none
+## (stones, a mist) or the table has none.
 func _pot_of(tr: Dictionary, el: Dictionary) -> String:
 	var own := String(el.get("paint", ""))
 	if String(el.get("kind", "")) in ["stones", "mist", "smear"] or _creams.is_empty() or own.is_empty():
@@ -5300,9 +5508,9 @@ func _pot_of(tr: Dictionary, el: Dictionary) -> String:
 	return "#" + Color(near["color"]).to_html(false) if not near.is_empty() else own
 
 
-## How thick a pot's paint [param pot] is laid for an element designed [param paint] (0-1, times its opacity): as thin as brings it over
-## a face [constant FACE_LIGHT] light to the design's lightness - a lighter plum a thinner plum - and whole where the design is as dark as
-## its pot or darker.
+## How thick a pot's paint [param pot] is laid for an element designed [param paint] (0-1, times its opacity): as thin as brings
+## it over a face [constant FACE_LIGHT] light to the design's lightness - a lighter plum a thinner plum - and whole where the
+## design is as dark as its pot or darker.
 static func _thickness(paint: Color, pot: Color) -> float:
 	var lp := pot.get_luminance()
 	var ld := paint.get_luminance()
@@ -5319,8 +5527,9 @@ static func _phase_kind(plan: Dictionary, tau: float) -> String:
 	return ""
 
 
-## A sponge squeezed in the hand as hard as [param press] (0-1): across its broad faces - its box's thinnest way, in its own space -
-## that much of [constant SQUEEZE_MOST] thinner, prop_common.gdshaderinc's `squeeze`. Squeezed on its wider edge, never lengthwise.
+## A sponge squeezed in the hand as hard as [param press] (0-1): across its broad faces - its box's thinnest way, in its own space
+## - that much of [constant SQUEEZE_MOST] thinner, prop_common.gdshaderinc's `squeeze`. Squeezed on its wider edge, never
+## lengthwise.
 static func _squeeze_of(tool: Dictionary, press: float) -> Vector4:
 	var box: AABB = tool.get("box", AABB())
 	var k := 0 if box.size.x <= box.size.y and box.size.x <= box.size.z else (1 if box.size.y <= box.size.z else 2)
@@ -5329,8 +5538,8 @@ static func _squeeze_of(tool: Dictionary, press: float) -> Vector4:
 	return Vector4(across.x, across.y, across.z, clampf(press, 0.0, 1.0) * SQUEEZE_MOST)
 
 
-## ...and where a finger and thumb pinch it: how far from its middle the press reaches (its own space), a share of half its narrower broad side
-## (prop_common.gdshaderinc's `squeeze_reach`).
+## ...and where a finger and thumb pinch it: how far from its middle the press reaches (its own space), a share of half its
+## narrower broad side (prop_common.gdshaderinc's `squeeze_reach`).
 static func _squeeze_reach(tool: Dictionary) -> float:
 	var box: AABB = tool.get("box", AABB())
 	var k := 0 if box.size.x <= box.size.y and box.size.x <= box.size.z else (1 if box.size.y <= box.size.z else 2)
@@ -5360,7 +5569,8 @@ func _press_field(sd: Dictionary) -> Dictionary:
 			faces.append(xf * v)
 	var box: AABB = sd["box"]
 	var at := Vector2(box.position.x, box.position.y) - Vector2.ONE * PRESS_BEYOND
-	var n := Vector2i(ceili((box.size.x + PRESS_BEYOND * 2.0) / PRESS_CELL) + 1, ceili((box.size.y + PRESS_BEYOND * 2.0) / PRESS_CELL) + 1)
+	var n := Vector2i(ceili((box.size.x + PRESS_BEYOND * 2.0) / PRESS_CELL) + 1,
+		ceili((box.size.y + PRESS_BEYOND * 2.0) / PRESS_CELL) + 1)
 	var z := PackedFloat32Array()
 	z.resize(n.x * n.y)
 	z.fill(-INF)
@@ -5372,7 +5582,8 @@ func _press_field(sd: Dictionary) -> Dictionary:
 		for j in n.y:
 			_breathe()
 			for i in n.x:
-				var hit := Work._ray(tm, Vector3(at.x + float(i) * PRESS_CELL, at.y + float(j) * PRESS_CELL, top + 0.01), Vector3(0.0, 0.0, -1.0))
+				var hit := Work._ray(tm, Vector3(at.x + float(i) * PRESS_CELL, at.y + float(j) * PRESS_CELL, top + 0.01),
+					Vector3(0.0, 0.0, -1.0))
 				if not hit.is_empty():
 					z[j * n.x + i] = (hit["position"] as Vector3).z
 	var zs := z.duplicate()
@@ -5387,7 +5598,8 @@ func _press_field(sd: Dictionary) -> Dictionary:
 
 ## A pad or a sponge's material [param mat] (on [param mesh]) told it is pressed onto skin [param si] held [param h]
 ## (prop_common.gdshaderinc's `press_`, [method press_lands]): what stands over the skin as a picture of its heights ([method
-## _press_field]), this mesh as it is drawn now into the skin's front as it stands now and back, and how it is pressed ([method _press_of]).
+## _press_field]), this mesh as it is drawn now into the skin's front as it stands now and back, and how it is pressed ([method
+## _press_of]).
 func _press_on(mat: ShaderMaterial, si: int, tool: Dictionary, h: Array, mesh: Node3D) -> void:
 	var sd: Dictionary = skins[si]
 	var g := _press_field(sd)
@@ -5406,9 +5618,9 @@ func _press_on(mat: ShaderMaterial, si: int, tool: Dictionary, h: Array, mesh: N
 	mat.set_shader_parameter("press_up_own", (to_mesh.basis * (ps["up_own"] as Vector3)).normalized())
 
 
-## Where vertex [param v] (facing [param n], its mesh's own space) of a pad or a sponge is drawn as its material [param mat] has it
-## pressed onto skin [param si] ([method _press_on]; itself where it is not): prop_common.gdshaderinc's own arithmetic, for a test to judge
-## what is drawn.
+## Where vertex [param v] (facing [param n], its mesh's own space) of a pad or a sponge is drawn as its material [param mat] has
+## it pressed onto skin [param si] ([method _press_on]; itself where it is not): prop_common.gdshaderinc's own arithmetic, for a
+## test to judge what is drawn.
 func pressed_drawn(mat: ShaderMaterial, si: int, v: Vector3, n: Vector3) -> Vector3:
 	var cells: Variant = mat.get_shader_parameter("press_cells")
 	if not cells is Vector4 or (cells as Vector4).z <= 0.0:
@@ -5422,10 +5634,10 @@ func pressed_drawn(mat: ShaderMaterial, si: int, v: Vector3, n: Vector3) -> Vect
 	return v if is_nan(lands.w) else p_out * Vector3(lands.x, lands.y, lands.z)
 
 
-## Tool [param tool], its node at [param node_w], pressed onto the level surface at [param floor_y] (the table's space): in its node's
-## space, `[Vector4(the surface's normal toward it, how far along that the surface is), Vector3(how far the deepest of it went past it,
-## the band over it that gives, how far it spreads - [constant FLAT_BAND], [constant FLAT_SPREAD]), the deepest of it]` - empty when
-## none of it is past the surface. prop_common.gdshaderinc's `flat_on`, `flat_by` and `flat_at`.
+## Tool [param tool], its node at [param node_w], pressed onto the level surface at [param floor_y] (the table's space): in its
+## node's space, `[Vector4(the surface's normal toward it, how far along that the surface is), Vector3(how far the deepest of it
+## went past it, the band over it that gives, how far it spreads - [constant FLAT_BAND], [constant FLAT_SPREAD]), the deepest of
+## it]` - empty when none of it is past the surface. prop_common.gdshaderinc's `flat_on`, `flat_by` and `flat_at`.
 static func _flat_on(node_w: Transform3D, floor_y: float, tool: Dictionary) -> Array:
 	# a point's height over it is its node's `row` (the world's up, in the node's space) - scaled as the node is
 	var row := Vector3(node_w.basis.x.y, node_w.basis.y.y, node_w.basis.z.y)
@@ -5447,11 +5659,12 @@ static func _flat_on(node_w: Transform3D, floor_y: float, tool: Dictionary) -> A
 	return [Vector4(n.x, n.y, n.z, w), Vector3(deep, FLAT_BAND / k, FLAT_SPREAD), at]
 
 
-## Tool [param tool], its node at [param node_w], laid over a pot's mouth [param drape] (`Vector4(x, rim, z, how wide inside its wall)`,
-## the table's space - [method _pot_hold]) and pressed [param press] (0-1) toward its paint's surface [param floor_y]: in its node's
-## space, the way up and how high its face is (`on`), the mouth's middle and width (`at`), how far its face's middle goes down, its back
-## further under the finger, how thick it is and how wide the finger presses (`by`) - prop_common.gdshaderinc's `drape_*` - and the
-## paint's surface its middle is drawn flat on (`flat_on`, `flat_by`, `flat_at`, as [method _flat_on]'s).
+## Tool [param tool], its node at [param node_w], laid over a pot's mouth [param drape] (`Vector4(x, rim, z, how wide inside its
+## wall)`, the table's space - [method _pot_hold]) and pressed [param press] (0-1) toward its paint's surface [param floor_y]: in
+## its node's space, the way up and how high its face is (`on`), the mouth's middle and width (`at`), how far its face's middle
+## goes down, its back further under the finger, how thick it is and how wide the finger presses (`by`) -
+## prop_common.gdshaderinc's `drape_*` - and the paint's surface its middle is drawn flat on (`flat_on`, `flat_by`, `flat_at`, as
+## [method _flat_on]'s).
 static func _drape_on(node_w: Transform3D, drape: Vector4, floor_y: float, press: float, tool: Dictionary) -> Dictionary:
 	var row := Vector3(node_w.basis.x.y, node_w.basis.y.y, node_w.basis.z.y)
 	var k := maxf(row.length(), 1e-6)
@@ -5487,18 +5700,24 @@ func report() -> PackedStringArray:
 		var nm := String(sd["name"]) + ("/" + String(sd["part"]) if not String(sd["part"]).is_empty() else "")
 		var els: Array = (sd["design"] as Dictionary).get("elements", [])
 		if els.is_empty():
-			out.append("- \"%s\" has a surface to paint (its front, %d x %d mm), and no design for it yet" % [nm, roundi((sd["frame"] as Vector2).x), roundi((sd["frame"] as Vector2).y)])
+			out.append("- \"%s\" has a surface to paint (its front, %d x %d mm), and no design for it yet"
+				% [nm, roundi((sd["frame"] as Vector2).x), roundi((sd["frame"] as Vector2).y)])
 			continue
 		out.append("- \"%s\" has a surface to paint (`paint` with `on`: \"%s\"), and its design, %d elements in the order they go on:" % [nm, nm, els.size()])
 		for e in els:
 			var ed: Dictionary = e
 			var r := Skins.bounds(ed, sd["frame"])
-			var line := "    \"%s\" (%s): a %s in %s, %s, %d x %d mm" % [ed["id"], ed["stage"] if not String(ed["stage"]).is_empty() else "-", ed["kind"],
+			var line := "    \"%s\" (%s): a %s in %s, %s, %d x %d mm" \
+				% [ed["id"], ed["stage"] if not String(ed["stage"]).is_empty() else "-", ed["kind"],
 				ed["paint"], ed["finish"], roundi(r.size.x), roundi(r.size.y)]
 			for m in ["brush", "sponge", "tool"]:
 				var manner := Skins.manner_of(ed, m)
-				var made := _made_for(si, ed, manner, 6.0 if m == "brush" else (Skins.width_for(m, 24.0, manner) if m == "sponge" else 20.0))
-				line += "; %s %ds" % [{"brush": "a 6 mm brush", "sponge": "a sponge", "tool": "a puff"}[m] if not manner in ["line", "dab", "place"] else manner, roundi(float((made["program"] as Dictionary)["natural"]))]
+				var made := _made_for(si, ed, manner, 6.0 if m == "brush"
+					else (Skins.width_for(m, 24.0, manner) if m == "sponge" else 20.0))
+				line += "; %s %ds" \
+					% [{"brush": "a 6 mm brush", "sponge": "a sponge", "tool": "a puff"}[m]
+					if not manner in ["line", "dab", "place"] else manner,
+					roundi(float((made["program"] as Dictionary)["natural"]))]
 				if manner in ["line", "dab", "place"]:
 					break
 			out.append(line)
@@ -5512,7 +5731,8 @@ func report() -> PackedStringArray:
 				var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 				if mat != null and mat.has_meta("tuft"):
 					var tf: Dictionary = mat.get_meta("tuft")
-					out.append("- %s is a %s brush, %.0f mm across: it paints" % [work._part_label(int(w)), String(tf["kind"]), float(tf["mm"])])
+					out.append("- %s is a %s brush, %.0f mm across: it paints"
+						% [work._part_label(int(w)), String(tf["kind"]), float(tf["mm"])])
 					tufted = true
 					break
 			if tufted:
@@ -5533,7 +5753,9 @@ func said(act: Dictionary, t0: float, t1: float) -> PackedStringArray:
 		for p in plan["phases"]:
 			var pd: Dictionary = p
 			if String(pd["kind"]) == "el":
-				bits.append("\"%s\" %s in %.0f s" % [pd["el"], {"paint": "laid", "blend": "blended", "sweep": "swept"}.get(String(pd["role"]), ""), float(pd["b"]) - float(pd["a"])])
+				bits.append("\"%s\" %s in %.0f s"
+					% [pd["el"], {"paint": "laid", "blend": "blended", "sweep": "swept"}.get(String(pd["role"]), ""),
+					float(pd["b"]) - float(pd["a"])])
 		var natural := float(plan["natural"])
 		out.append("it paints: %s - %.0f s at a hand's own pace%s" % [", ".join(bits), natural,
 			(" (hurried into %.0f s)" % (t1 - t0)) if t1 - t0 < natural * 0.95 else ""])

@@ -10,8 +10,8 @@ class_name FixedTable
 ## nor take them away; the table it hands in is given them, whatever it wrote ([method merge]); no agent reads the JSON itself -
 ## the brief they are told says in a line what stands there ([method strip]).
 ##
-## A fixed thing written with no `at` is placed by the set dresser ([method placed_by_dresser]): it starts built as written, and the
-## table it hands in keeps where it put it.
+## A fixed thing written with no `at` is placed by the set dresser ([method placed_by_dresser]): it starts built as written, and
+## the table it hands in keeps where it put it.
 
 ## The heading the block is under (a Markdown heading of any level).
 const HEADING := "^(#{1,6})\\s+(?i:the fixed table|fixed things)\\s*$"
@@ -62,7 +62,8 @@ static func strip(body: String) -> String:
 			names.append("\"%s\"" % String((t as Dictionary)["name"]))
 	var text := "\n".join(PackedStringArray(sec["lines"]))
 	var rx := RegEx.create_from_string("(?s)```(?:json)?\\s*\\n.*?\\n\\s*```")
-	var said := "(These stand on every episode's table exactly as they are written, built by the show itself: %s%s.)" % [", ".join(names),
+	var said := "(These stand on every episode's table exactly as they are written, built by the show itself: %s%s.)" \
+		% [", ".join(names),
 		", and the table's light and sound" if fixed.has("light") or fixed.has("sound") else ""]
 	text = rx.sub(text, said)
 	return String(sec["before"]) + String(sec["head"]) + "\n" + text + String(sec["after"])
@@ -86,8 +87,8 @@ static func placed_by_dresser(fixed: Dictionary) -> Array:
 	return out
 
 
-## [param table] (a set dresser's, as written) with the fixed things [param fixed] standing in it: each in place of one of its name,
-## or added - one written with no `at` where the set dresser put it and turned it, at its written size ([method
+## [param table] (a set dresser's, as written) with the fixed things [param fixed] standing in it: each in place of one of its
+## name, or added - one written with no `at` where the set dresser put it and turned it, at its written size ([method
 ## placed_by_dresser]); their materials over any of the same name; the light and sound the brief fixes, if it does.
 static func merge(table: Dictionary, fixed: Dictionary) -> Dictionary:
 	if fixed.is_empty():

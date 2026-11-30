@@ -2,8 +2,8 @@ extends RefCounted
 class_name StudioLook
 
 ## StudioLook - how a thing is lit when it is looked at alone: a dark room-toned background with a dim sky for metal to reflect, a
-## warm key from above, left and in front (its shadows short and sharp), a cool fill opposite and a rim from behind, so a dark thing
-## keeps its outline. A prop's picture ([PropStudio]) and its 3D view ([PropViewer]) are lit by it, so the two look alike.
+## warm key from above, left and in front (its shadows short and sharp), a cool fill opposite and a rim from behind, so a dark
+## thing keeps its outline. A prop's picture ([PropStudio]) and its 3D view ([PropViewer]) are lit by it, so the two look alike.
 
 ## The lens a studio shoots with (degrees, vertical).
 const FOV := 28.0

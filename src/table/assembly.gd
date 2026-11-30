@@ -3,102 +3,124 @@ class_name Assembly
 
 ## Assembly - a thing built of many small parts on a lattice (next/assembly.md): bricks on studs, from what the agents write.
 ##
-## This is the plan and the clock, never the motion. [method perform] walks the steps once for what can be said without touching a brick:
-## what fits where, what could not be done, what each act comes to in words, how many of each part a stock must hold. What the pieces
-## then do is real: [AssemblyBake] runs every step on real bodies in a second process ([AssemblyWorld]) and writes it down
-## ([AssemblyTrack]). Nothing here says where a piece is going.
+## This is the plan and the clock, never the motion. [method perform] walks the steps once for what can be said without touching a
+## brick: what fits where, what could not be done, what each act comes to in words, how many of each part a stock must hold. What
+## the pieces then do is real: [AssemblyBake] runs every step on real bodies in a second process ([AssemblyWorld]) and writes it
+## down ([AssemblyTrack]). Nothing here says where a piece is going.
 ##
 ## The lattice: a cell is taken or it is not, a stud holds or it does not, and what it refuses it refuses in words ([method fit]).
 ## Pressed home, a piece is part of the model; a solver has nothing to add to that.
 ##
-## The agent says what, the hand finds where: a step names a part and a stud; which piece of the tub it is, what is in the way, how
-## high it goes and how far it rises are found when it happens. There is always a piece of the part asked for: what the steps need
-## is added to the stock before anything lands ([method perform]'s dry pass).
+## The agent says what, the hand finds where: a step names a part and a stud; which piece of the tub it is, what is in the way,
+## how high it goes and how far it rises are found when it happens. There is always a piece of the part asked for: what the steps
+## need is added to the stock before anything lands ([method perform]'s dry pass).
 ##
 ## Slow by stopping, never by slowing ([method lay]): the record runs at a hand's pace on its own clock with stops in it, and a
 ## reader's words and silences say how long a stretch is. More time than a step needs goes into its stops. A fall always takes the
 ## time a fall takes.
 ##
-## What is built is designed first ([AssemblyModel]): a table's `model` is every part in the order it goes on, and the steps say how
-## someone gets there - how much at a time, what goes wrong, what comes off again. What comes off is owed again. A hand that leaves
-## anything undone has it done before its last act ([constant OPS] `finish`, [method with_finish]), so the last thing on the table is
-## always the whole of it.
+## What is built is designed first ([AssemblyModel]): a table's `model` is every part in the order it goes on, and the steps say
+## how someone gets there - how much at a time, what goes wrong, what comes off again. What comes off is owed again. A hand that
+## leaves anything undone has it done before its last act ([constant OPS] `finish`, [method with_finish]), so the last thing on
+## the table is always the whole of it.
 ##
-## A preview needs no bodies: a puppeteer's `act` and `model`, and the set dresser's table, see where things rest by this walk alone
-## ([method pose_of]).
+## A preview needs no bodies: a puppeteer's `act` and `model`, and the set dresser's table, see where things rest by this walk
+## alone ([method pose_of]).
 
 ## The lattice (meters): a stud's pitch, a plate's height, how high a stud stands, and how thick the baseplate is.
 const STUD := 0.008
 const PLATE := 0.0032
 const STUD_H := 0.0018
 const BASE_T := 0.0014
-## The kinds of part: `h` its height in plates, `studs` where it has them on top (all, none, or only along its back row), `sizes` the
-## ones made ([studs across, studs deep]), `share` how common it is in a mixed lot. A size written the other way round is the same
-## part turned ([method parse_part]).
+## The kinds of part: `h` its height in plates, `studs` where it has them on top (all, none, or only along its back row), `sizes`
+## the ones made ([studs across, studs deep]), `share` how common it is in a mixed lot. A size written the other way round is the
+## same part turned ([method parse_part]).
 const KINDS := {
-	"brick": {"label": "Brick", "blurb": "the plain block, three plates tall, studs all over its top", "h": 3, "studs": "all", "share": 46,
+	"brick": {"label": "Brick", "blurb": "the plain block, three plates tall, studs all over its top", "h": 3, "studs": "all",
+		"share": 46,
 		"sizes": [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [1, 8], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8]]},
-	"plate": {"label": "Plate", "blurb": "a third of a brick's height, studs on top: a floor, a layer, a roof laid flat", "h": 1, "studs": "all", "share": 30,
-		"sizes": [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [1, 8], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [4, 4], [4, 6], [4, 8], [6, 6], [6, 8], [8, 8]]},
-	"tile": {"label": "Tile", "blurb": "as thin as a plate and smooth on top: a clean surface, and nothing holds onto it", "h": 1, "studs": "none", "share": 6,
+	"plate": {"label": "Plate", "blurb": "a third of a brick's height, studs on top: a floor, a layer, a roof laid flat", "h": 1,
+		"studs": "all", "share": 30,
+		"sizes": [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [1, 8], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [4, 4], [4, 6], [4, 8],
+			[6, 6], [6, 8], [8, 8]]},
+	"tile": {"label": "Tile", "blurb": "as thin as a plate and smooth on top: a clean surface, and nothing holds onto it", "h": 1,
+		"studs": "none", "share": 6,
 		"sizes": [[1, 1], [1, 2], [1, 4], [2, 2], [2, 4]]},
 	"slope": {"label": "Slope", "blurb": "a brick's height at its back, falling at 45 degrees to its front, studs only along its back row: a roof, a shoulder, a hull", "h": 3, "studs": "back", "share": 10,
 		"sizes": [[1, 2], [1, 3], [2, 2], [2, 3], [3, 2], [4, 2]]},
 	"round": {"label": "Round", "blurb": "a round brick: a column, a post, a tower", "h": 3, "studs": "all", "share": 4,
 		"sizes": [[1, 1], [2, 2]]},
-	"arch": {"label": "Arch", "blurb": "two bricks tall and one stud wide, standing on its two ends, open between them: a doorway, a bridge, a window", "h": 6, "studs": "all", "share": 4,
+	"arch": {"label": "Arch",
+		"blurb": "two bricks tall and one stud wide, standing on its two ends, open between them: a doorway, a bridge, a window",
+		"h": 6, "studs": "all", "share": 4,
 		"sizes": [[1, 4], [1, 6]]},
 }
 ## The steps of a build, each what the hands do: `natural` seconds at an easy pace, `floor` hurried, its words an agent's.
 const OPS := {
 	"dig": {"label": "Dig", "natural": 7.0, "floor": 3.0,
 		"blurb": "the hands really go into a heap: fingers dragged through it, a handful flipped over and falling back with a clatter, the top of it pushed aside, with stops to look at what that turned up. It is half of what a person does at a tub, it is heard, and it is worth its time",
-		"fields": [["in", "the stock's name (left out: where the next piece comes from)"], ["for", "a part it is looking for, which it digs nearer as it goes on (left out: only looking)"],
+		"fields": [["in", "the stock's name (left out: where the next piece comes from)"],
+			["for", "a part it is looking for, which it digs nearer as it goes on (left out: only looking)"],
 			["seconds", "how long (left out: 7)"]]},
 	"put": {"label": "Put", "natural": 11.0, "floor": 5.0, "brisk": [5.0, 3.2], "model": "none",
 		"blurb": "a piece found in the stock, brought over, lined up over its place, lowered and pressed home with a click",
 		"fields": [["part", "what it is: \"brick 2x4 red\""], ["at", "[x, z] the stud its far left corner goes on, and it comes down on whatever is there; [x, z, level] to say how high (level 0 is on the plate, in plates: a brick is 3 tall), which is how a part hangs under another"],
 			["turn", "0, 90, 180 or 270 degrees about up: 0 keeps its front (a slope's low side) toward the reader, 90 to the reader's right. A size runs across, deep: \"2x4\" at 0 is 2 wide and 4 deep, at 90 is 4 wide and 2 deep"],
-			["from", "the stock it comes from (left out: the one with the most of its color)"], ["pace", "\"brisk\" when the hands are in a rhythm (left out: an easy pace)"],
-			["hover", "seconds it is held over its place, undecided, before it goes down"], ["first", "[[x, z], ...] other places it is held over first, being considered there"],
+			["from", "the stock it comes from (left out: the one with the most of its color)"],
+				["pace", "\"brisk\" when the hands are in a rhythm (left out: an easy pace)"],
+			["hover", "seconds it is held over its place, undecided, before it goes down"],
+				["first", "[[x, z], ...] other places it is held over first, being considered there"],
 			["look", "seconds it is held up and turned over first, near the lens"]]},
 	"try": {"label": "Try", "natural": 13.0, "floor": 7.0,
 		"blurb": "a piece brought over and tried in a place, then taken away again: not this one. It need not fit: over a taken place it only comes down to what is there",
-		"fields": [["part", "as `put`"], ["at", "as `put`"], ["turn", "as `put`"], ["from", "as `put`"], ["to", "where it goes after (left out: back where it came from; \"aside\": on the table beside the plate, for later)"],
+		"fields": [["part", "as `put`"], ["at", "as `put`"], ["turn", "as `put`"], ["from", "as `put`"],
+			["to",
+			"where it goes after (left out: back where it came from; \"aside\": on the table beside the plate, for later)"],
 			["press", "true: pressed on and pulled off again (only where it fits)"]]},
 	"look": {"label": "Look", "natural": 10.0, "floor": 5.0,
 		"blurb": "a piece picked up, held up near the lens and turned over slowly, then put back",
-		"fields": [["part", "as `put`"], ["from", "as `put`"], ["to", "as `try`"], ["seconds", "how long it is held (left out: 6)"]]},
+		"fields": [["part", "as `put`"], ["from", "as `put`"], ["to", "as `try`"],
+			["seconds", "how long it is held (left out: 6)"]]},
 	"pause": {"label": "Pause", "natural": 12.0, "floor": 4.0,
 		"blurb": "nothing moves: the build is being looked at. Most of building is this",
 		"fields": [["seconds", "how long (left out: 12)"]]},
 	"take": {"label": "Take", "natural": 7.0, "floor": 3.0,
 		"blurb": "a piece pulled off the model and put away; what only it held up comes away with it in one chunk",
-		"fields": [["at", "[x, z] the highest piece over that stud, or [x, z, level] the piece at that height"], ["to", "the stock it goes into, or \"aside\" (left out: where it came from)"]]},
+		"fields": [["at", "[x, z] the highest piece over that stud, or [x, z, level] the piece at that height"],
+			["to", "the stock it goes into, or \"aside\" (left out: where it came from)"]]},
 	"wreck": {"label": "Wreck", "natural": 6.0, "floor": 3.0,
 		"blurb": "a stretch of the model pulled apart from the top down, chunk by chunk, each chunk let fall into a stock where it comes apart with a clatter. Six seconds a chunk at an easy pace. Written with nothing else it takes the whole model and the plate is empty again",
-		"fields": [["from", "[x, z] one corner of what comes down (left out: all of it)"], ["to", "[x, z] the other corner"], ["above", "the level it comes down to: what stands below it stays (left out: all the way)"],
+		"fields": [["from", "[x, z] one corner of what comes down (left out: all of it)"], ["to", "[x, z] the other corner"],
+			["above", "the level it comes down to: what stands below it stays (left out: all the way)"],
 			["into", "the stock it goes into (left out: the biggest)"]]},
 	"turn": {"label": "Turn", "natural": 7.0, "floor": 4.0,
 		"blurb": "the whole plate turned on the table, to see another side of it. Studs keep their numbers: x and z are the plate's own, however it is turned",
 		"fields": [["by", "degrees (left out: 90)"]]},
 	"build": {"label": "Build", "natural": 5.0, "floor": 3.2, "model": "only",
 		"blurb": "the next parts of the model go on, in the order a hand would lay them: each found in the stock, brought over and pressed home, the hands in a rhythm with a hesitation here and there. About five seconds a piece. Anything that came off is laid again first",
-		"fields": [["parts", "how many, or \"rest\" for all that are left of what it is working on (left out: 10)"], ["section", "one of the model's sections to work on (left out: whatever comes next)"], ["pace", "\"easy\": about eleven seconds a piece, each considered (left out: the rhythm)"], ["from", "the stock they come from (left out: the one with most of their color)"]]},
+		"fields": [["parts", "how many, or \"rest\" for all that are left of what it is working on (left out: 10)"],
+			["section", "one of the model's sections to work on (left out: whatever comes next)"],
+			["pace", "\"easy\": about eleven seconds a piece, each considered (left out: the rhythm)"],
+			["from", "the stock they come from (left out: the one with most of their color)"]]},
 	"wrong": {"label": "Wrong", "natural": 9.0, "floor": 5.0, "model": "only",
 		"blurb": "the next parts go on wrong, in plain view: a stud off, turned the wrong way, or the wrong color, and they stay until they are noticed. `undo` takes them off; failing that, each comes off as soon as its proper place is wanted",
 		"fields": [["parts", "how many (left out: 1)"]]},
 	"undo": {"label": "Undo", "natural": 7.0, "floor": 3.0, "model": "only",
 		"blurb": "what went on last comes off again, the newest first, back into the stock: a mistake put right, or a stretch that was not good enough and will be done again. Whatever comes off is owed: the next `build` lays it first",
 		"fields": [["parts", "how many of the last to go on (left out: whatever is on it wrongly)"]]},
-	"finish": {"label": "Finish", "natural": 5.0, "floor": 3.2, "model": "unsaid", "blurb": "whatever of the model does not yet stand is built, and whatever is on it wrongly comes off", "fields": []},
+	"finish": {"label": "Finish", "natural": 5.0, "floor": 3.2, "model": "unsaid",
+		"blurb": "whatever of the model does not yet stand is built, and whatever is on it wrongly comes off", "fields": []},
 	"wall": {"label": "Wall", "natural": 5.0, "floor": 3.2, "model": "none",
 		"blurb": "a run of the same part along a straight line, course on course with its joints staggered, the hands in a rhythm: the shorter sizes of the same part close the ends. A long wall is many pieces and takes its time, at about five seconds each",
-		"fields": [["part", "the longest piece of it: \"brick 2x4 tan\""], ["from", "[x, z] the first stud of the line"], ["to", "[x, z] the last, straight along x or along z"], ["courses", "how many, one on another (left out: 1)"], ["level", "how high the first goes (left out: on what is there)"],
+		"fields": [["part", "the longest piece of it: \"brick 2x4 tan\""], ["from", "[x, z] the first stud of the line"],
+			["to", "[x, z] the last, straight along x or along z"], ["courses", "how many, one on another (left out: 1)"],
+			["level", "how high the first goes (left out: on what is there)"],
 			["stock", "the stock its pieces come from"]]},
 	"fill": {"label": "Fill", "natural": 5.0, "floor": 3.2, "model": "none",
 		"blurb": "a rectangle covered with one part, its rows staggered, the hands in a rhythm: a floor, a roof, a yard. At about five seconds a piece",
-		"fields": [["part", "the largest piece of it: \"plate 2x4 gray\""], ["from", "[x, z] one corner"], ["to", "[x, z] the other"], ["level", "how high (left out: on what is there)"], ["stock", "the stock its pieces come from"]]},
+		"fields": [["part", "the largest piece of it: \"plate 2x4 gray\""], ["from", "[x, z] one corner"],
+			["to", "[x, z] the other"], ["level", "how high (left out: on what is there)"],
+			["stock", "the stock its pieces come from"]]},
 }
 ## How often a part of the model is hesitated over, and held up and looked at first, as they go on ([method _lay_part]).
 const HESITATES := 0.1
@@ -124,9 +146,9 @@ const FILLERS_LEAST := 0.2
 ## How big a baseplate may be, in studs; how big it is unless written.
 const BASE_SIZES := Vector2i(8, 48)
 const BASE_SIZE := 32
-## Pieces it takes to cover a square meter of a heap, one deep (a mixed lot's mean footprint). For a container: pieces per cubic meter
-## lying as they fall (measured), and how deep a full one is filled, over a false floor ([method TableAssembly._heap_of]): deep enough
-## to be dug in.
+## Pieces it takes to cover a square meter of a heap, one deep (a mixed lot's mean footprint). For a container: pieces per cubic
+## meter lying as they fall (measured), and how deep a full one is filled, over a false floor ([method TableAssembly._heap_of]):
+## deep enough to be dug in.
 const PER_M2 := 1900.0
 const DEEP := 1.7
 const PER_M3 := 70000.0
@@ -134,11 +156,13 @@ const IN_DEEP := 0.075
 ## How much commoner a lot's small sizes are than its big: the power its pick along a kind's sizes is drawn at.
 const LOT_SMALL := 3.2
 ## The default colors of a mixed lot, when a table names none (a share each).
-const COLORS := {"red": "#b3261e", "blue": "#1f4f9c", "yellow": "#e8b512", "white": "#ece8dc", "black": "#23252a", "gray": "#8b8d8f", "green": "#2a7a41", "tan": "#c9b185"}
+const COLORS := {"red": "#b3261e", "blue": "#1f4f9c", "yellow": "#e8b512", "white": "#ece8dc", "black": "#23252a",
+	"gray": "#8b8d8f", "green": "#2a7a41", "tan": "#c9b185"}
 
 var spec := {}
 var seed_value := 0
-var world := {}                   # {base_at: Vector3, yaw: radians, heaps: {name: AssemblyHeap}, obstacles: [{box, name}], lens: Transform3D, fov: degrees}
+# {base_at: Vector3, yaw: radians, heaps: {name: AssemblyHeap}, obstacles: [{box, name}], lens: Transform3D, fov: degrees}
+var world := {}
 var pieces: Array = []            # each {id, kind, w, d, color, stock, rests: [[step, in_model, xf]]}
 var steps: Array = []             # each {act, do, natural, floor, and what [AssemblyBake] needs of it}
 var spans := {}                   # an act's name -> [first step, one past its last]
@@ -161,13 +185,15 @@ var _t1 := PackedFloat64Array()
 var _len := PackedFloat32Array()  # how many seconds of a step are moving
 var _stops: Array = []            # a step's stops: [[its offset, natural seconds, least, weight]...]
 var _stop_d: Array = []           # how long each of a step's stops lasts in the show
-var model := {}                   # what is being built ([AssemblyModel.make]): its parts in order, or {} where it was never designed
+# what is being built ([AssemblyModel.make]): its parts in order, or {} where it was never designed
+var model := {}
 var _part_index := {}             # where a part of the model goes -> which it is
 var _stand_of := {}               # a part of the model -> the piece standing as it
 var _part_of_piece := {}          # ...and back
 var _off_model := {}              # a piece on the plate that is no part of the model
 var _laid: Array = []             # what is on the plate, in the order it went on
-var _hand: Array = []             # what a step has in hand: {id, from, to, knots: [[its offset, room]...]} ([method AssemblyBake._in_hand]), or {}
+# what a step has in hand: {id, from, to, knots: [[its offset, room]...]} ([method AssemblyBake._in_hand]), or {}
+var _hand: Array = []
 var _tau0 := PackedFloat32Array() # where a step begins on the record: NAN until it is there
 
 
@@ -219,7 +245,8 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 	var out := {"colors": {}, "stock": []}
 	var colors: Dictionary = d.get("colors") if d.get("colors") is Dictionary else COLORS
 	# ...a model brings its own colors and its plate ([AssemblyModel]): the table's come after
-	var designed: Dictionary = d.get("model") if d.get("model") is Dictionary and not (d.get("model") as Dictionary).is_empty() else {}
+	var designed: Dictionary = d.get("model") if d.get("model") is Dictionary and not (d.get("model") as Dictionary).is_empty() \
+		else {}
 	if not designed.is_empty():
 		var both: Dictionary = (designed["colors"] as Dictionary).duplicate()
 		for k in colors:
@@ -244,8 +271,10 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 	if not designed.is_empty():
 		base["size"] = designed["size"]
 		base["color"] = designed["base_color"]
-	var size: Array = base.get("size") if base.get("size") is Array and (base.get("size") as Array).size() == 2 else [BASE_SIZE, BASE_SIZE]
-	var b := {"size": [clampi(int(_num(size[0], BASE_SIZE)), BASE_SIZES.x, BASE_SIZES.y), clampi(int(_num(size[1], BASE_SIZE)), BASE_SIZES.x, BASE_SIZES.y)],
+	var size: Array = base.get("size") if base.get("size") is Array and (base.get("size") as Array).size() == 2 \
+		else [BASE_SIZE, BASE_SIZE]
+	var b := {"size": [clampi(int(_num(size[0], BASE_SIZE)), BASE_SIZES.x, BASE_SIZES.y),
+		clampi(int(_num(size[1], BASE_SIZE)), BASE_SIZES.x, BASE_SIZES.y)],
 		"turn": _num(base.get("turn"), 0.0)}
 	var bc := String(base.get("color", "")).strip_edges().to_lower() if base.get("color") is String else ""
 	b["color"] = bc if names.has(bc) else ("gray" if names.has("gray") else String(names[0]))
@@ -266,7 +295,8 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 			notes.append("a stock needs a name of its own (\"%s\")" % nm)
 			continue
 		taken[nm] = true
-		var st := {"name": nm, "colors": _shares(sd.get("colors"), names, notes, "%s's colors" % nm), "kinds": _kinds_of(sd.get("kinds"), notes, nm)}
+		var st := {"name": nm, "colors": _shares(sd.get("colors"), names, notes, "%s's colors" % nm),
+			"kinds": _kinds_of(sd.get("kinds"), notes, nm)}
 		if sd.get("count") != null:
 			st["count"] = clampi(int(_num(sd.get("count"), 0.0)), 0, MOST_IN_SOURCE)
 		if sd.get("thing") is String and not String(sd["thing"]).strip_edges().is_empty():
@@ -320,8 +350,9 @@ static func _kinds_of(raw: Variant, notes: PackedStringArray, what: String) -> D
 	return out
 
 
-## A part as written, "brick 2x4 red": `{kind, w, d, color, swap}` (`swap`: written the other way round from how it is made, so it is
-## the same part turned 90 degrees) - `{}` with why in [param why] when it is no part. [param colors]: the table's colors by name.
+## A part as written, "brick 2x4 red": `{kind, w, d, color, swap}` (`swap`: written the other way round from how it is made, so it
+## is the same part turned 90 degrees) - `{}` with why in [param why] when it is no part. [param colors]: the table's colors by
+## name.
 static func parse_part(text: Variant, colors: Dictionary, why: Array = []) -> Dictionary:
 	if not (text is String):
 		why.append("a part is written \"brick 2x4 red\"")
@@ -334,12 +365,14 @@ static func parse_part(text: Variant, colors: Dictionary, why: Array = []) -> Di
 		var word := String(w)
 		if kind.is_empty() and KINDS.has(word):
 			kind = word
-		elif size == Vector2i.ZERO and word.contains("x") and word.get_slice("x", 0).is_valid_int() and word.get_slice("x", 1).is_valid_int():
+		elif size == Vector2i.ZERO and word.contains("x") and word.get_slice("x", 0).is_valid_int() \
+			and word.get_slice("x", 1).is_valid_int():
 			size = Vector2i(int(word.get_slice("x", 0)), int(word.get_slice("x", 1)))
 		else:
 			rest.append(word)
 	if kind.is_empty() or size == Vector2i.ZERO:
-		why.append("\"%s\" is not a part: write \"<kind> <across>x<deep> <color>\", the kinds %s" % [String(text), ", ".join(PackedStringArray(KINDS.keys()))])
+		why.append("\"%s\" is not a part: write \"<kind> <across>x<deep> <color>\", the kinds %s"
+			% [String(text), ", ".join(PackedStringArray(KINDS.keys()))])
 		return {}
 	var color := " ".join(rest)
 	if not colors.has(color):
@@ -376,8 +409,8 @@ static func sanitize_ops(raw: Variant, notes: PackedStringArray) -> Array:
 	return out
 
 
-## How long steps [param ops] take, about, before any is worked out: `Vector2(natural, floor)` seconds. What [method perform] finds
-## (how many pieces a `wall` comes to) is what is played; this is for what cannot stand a table.
+## How long steps [param ops] take, about, before any is worked out: `Vector2(natural, floor)` seconds. What [method perform]
+## finds (how many pieces a `wall` comes to) is what is played; this is for what cannot stand a table.
 static func timing(ops: Array) -> Vector2:
 	var out := Vector2.ZERO
 	for o in ops:
@@ -388,7 +421,8 @@ static func timing(ops: Array) -> Vector2:
 			"put":
 				if String(d.get("pace", "")) == "brisk":
 					n = Vector2(float((row["brisk"] as Array)[0]), float((row["brisk"] as Array)[1]))
-				var extra := _num(d.get("hover"), 0.0) + _num(d.get("look"), 0.0) + (float((d["first"] as Array).size()) * 2.0 if d.get("first") is Array else 0.0)
+				var extra := _num(d.get("hover"), 0.0) + _num(d.get("look"), 0.0) \
+					+ (float((d["first"] as Array).size()) * 2.0 if d.get("first") is Array else 0.0)
 				n += Vector2(extra, extra * 0.5)
 			"pause", "dig", "look":
 				var fallback := 6.0 if String(d["do"]) == "look" else float(row["natural"])
@@ -413,9 +447,9 @@ static func timing(ops: Array) -> Vector2:
 	return out
 
 
-## The acts of [param d] as an agent wrote them, with whatever a hand leaves undone ([constant OPS] `finish`) added as the first step
-## of the last act that builds, in reading order. It costs nothing where all of it stands.
-## Given the [param designed] model, it says how much is owed, so whoever times the words knows what the last act takes.
+## The acts of [param d] as an agent wrote them, with whatever a hand leaves undone ([constant OPS] `finish`) added as the first
+## step of the last act that builds, in reading order. It costs nothing where all of it stands. Given the [param designed] model,
+## it says how much is owed, so whoever times the words knows what the last act takes.
 static func with_finish(d: Dictionary, designed := {}) -> Dictionary:
 	var acts: Array = d.get("acts") if d.get("acts") is Array else []
 	var ranked: Array = []
@@ -460,12 +494,17 @@ static func with_finish(d: Dictionary, designed := {}) -> Dictionary:
 	return d
 
 
-## How many parts of the model [param designed] do not stand once [param script] is done: the plan's own walk over a stand-in for the table, for nothing of how it goes depends on where the table's things are.
+## How many parts of the model [param designed] do not stand once [param script] is done: the plan's own walk over a stand-in for
+## the table, for nothing of how it goes depends on where the table's things are.
 static func _owed_after(script: Array, designed: Dictionary) -> int:
 	var a := Assembly.new()
 	a.seed_value = 1
-	a.spec = {"colors": designed["colors"], "base": {"size": designed["size"], "color": String(designed["base_color"]), "turn": 0.0}, "stock": [{"name": "stock", "colors": {}, "kinds": {"brick": 1.0}, "count": 0}], "model": designed}
-	a.world = {"base_at": Vector3.ZERO, "yaw": 0.0, "heaps": {"stock": AssemblyHeap.pile("stock", Vector2(-0.5, 0.0), 0.1), "aside": AssemblyHeap.pile("aside", Vector2(0.5, 0.0), 0.05)}, "obstacles": []}
+	a.spec = {"colors": designed["colors"],
+		"base": {"size": designed["size"], "color": String(designed["base_color"]), "turn": 0.0},
+		"stock": [{"name": "stock", "colors": {}, "kinds": {"brick": 1.0}, "count": 0}], "model": designed}
+	a.world = {"base_at": Vector3.ZERO, "yaw": 0.0,
+		"heaps": {"stock": AssemblyHeap.pile("stock", Vector2(-0.5, 0.0), 0.1),
+		"aside": AssemblyHeap.pile("aside", Vector2(0.5, 0.0), 0.05)}, "obstacles": []}
 	a.perform(script)
 	return (designed["parts"] as Array).size() - a._stand_of.size()
 
@@ -473,13 +512,15 @@ static func _owed_after(script: Array, designed: Dictionary) -> int:
 static func _line_cells(d: Dictionary) -> int:
 	if not (d.get("from") is Array and d.get("to") is Array) or (d["from"] as Array).size() < 2 or (d["to"] as Array).size() < 2:
 		return 1
-	return absi(int(_num(d["to"][0], 0.0)) - int(_num(d["from"][0], 0.0))) + absi(int(_num(d["to"][1], 0.0)) - int(_num(d["from"][1], 0.0))) + 1
+	return absi(int(_num(d["to"][0], 0.0)) - int(_num(d["from"][0], 0.0))) \
+		+ absi(int(_num(d["to"][1], 0.0)) - int(_num(d["from"][1], 0.0))) + 1
 
 
 static func _area_cells(d: Dictionary) -> int:
 	if not (d.get("from") is Array and d.get("to") is Array) or (d["from"] as Array).size() < 2 or (d["to"] as Array).size() < 2:
 		return 1
-	return (absi(int(_num(d["to"][0], 0.0)) - int(_num(d["from"][0], 0.0))) + 1) * (absi(int(_num(d["to"][1], 0.0)) - int(_num(d["from"][1], 0.0))) + 1)
+	return (absi(int(_num(d["to"][0], 0.0)) - int(_num(d["from"][0], 0.0))) + 1) \
+		* (absi(int(_num(d["to"][1], 0.0)) - int(_num(d["from"][1], 0.0))) + 1)
 
 
 # --- the lattice -------------------------------------------------------------------------------------
@@ -548,7 +589,8 @@ func base_xf(yaw: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, yaw), world["base_at"] as Vector3)
 
 
-## How high a part of that size and turn would come down, at [param x], [param z]: on whatever is highest under it (0: on the plate).
+## How high a part of that size and turn would come down, at [param x], [param z]: on whatever is highest under it (0: on the
+## plate).
 func level_for(w: int, d: int, turn: int, x: int, z: int) -> int:
 	var size := turned_size(w, d, turn)
 	var most := 0
@@ -566,9 +608,9 @@ func level_for(w: int, d: int, turn: int, x: int, z: int) -> int:
 var _top_level := 0
 
 
-## Whether a part goes there, and how it holds: `{ok, why, studs}` - `why` says what is wrong, in words an agent can act on. A cell is
-## taken or it is not; a part holds by at least one stud, from below or from above (a part hangs from what is over it), and the
-## plate's own studs count only under the plate's own cells.
+## Whether a part goes there, and how it holds: `{ok, why, studs}` - `why` says what is wrong, in words an agent can act on. A
+## cell is taken or it is not; a part holds by at least one stud, from below or from above (a part hangs from what is over it),
+## and the plate's own studs count only under the plate's own cells.
 func fit(kind: String, w: int, d: int, turn: int, x: int, z: int, l: int) -> Dictionary:
 	if l < 0:
 		return {"ok": false, "why": "a part cannot go below the plate", "studs": 0}
@@ -576,7 +618,8 @@ func fit(kind: String, w: int, d: int, turn: int, x: int, z: int, l: int) -> Dic
 	for c in cells:
 		var other: Variant = _cells.get(_key(int(c[0]), int(c[1]), int(c[2])))
 		if other != null:
-			return {"ok": false, "why": "stud [%d, %d] at level %d is taken by %s" % [int(c[0]), int(c[1]), int(c[2]), _name_of(int(other))], "studs": 0}
+			return {"ok": false, "why": "stud [%d, %d] at level %d is taken by %s"
+				% [int(c[0]), int(c[1]), int(c[2]), _name_of(int(other))], "studs": 0}
 	var base: Array = (spec["base"] as Dictionary)["size"]
 	var h := int((KINDS[kind] as Dictionary)["h"])
 	var held := 0
@@ -710,18 +753,21 @@ func _unseat(id: int) -> void:
 
 # --- the walk ----------------------------------------------------------------------------------------
 
-## The build: acts [param acts] (`[{name, ops}]`, in the order they are done) walked twice. Once dry, to learn what the steps ask of
-## each stock that it does not hold, and once for real, the stock laid down first with what is asked for soonest on top. What fits,
-## what is said of it and how much of each part is wanted come out of this; time and motion do not ([method lay], [AssemblyBake]).
+## The build: acts [param acts] (`[{name, ops}]`, in the order they are done) walked twice. Once dry, to learn what the steps ask
+## of each stock that it does not hold, and once for real, the stock laid down first with what is asked for soonest on top. What
+## fits, what is said of it and how much of each part is wanted come out of this; time and motion do not ([method lay],
+## [AssemblyBake]).
 func perform(acts: Array) -> void:
 	model = spec.get("model", {}) if spec.get("model") is Dictionary else {}
 	_part_index = {}
 	for i in (model.get("parts", []) as Array).size():
 		var q: Dictionary = model["parts"][i]
-		_part_index[_where_key(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]), int(q["l"]), String(q["color"]))] = i
+		_part_index[_where_key(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]), int(q["l"]),
+			String(q["color"]))] = i
 	_make_fillers()
 	_dry_pass(acts)
-	# ...a stock holds what it holds, and what a model wants of it takes the place of a mixed lot's filling (a tub is never only what is wanted)
+	# ...a stock holds what it holds, and what a model wants of it takes the place of a mixed lot's filling (a tub is never only
+	# what is wanted)
 	if not model.is_empty():
 		var trimmed := false
 		for nm in _fillers:
@@ -795,7 +841,8 @@ func _walk(acts: Array) -> void:
 
 func _add_piece(p: Dictionary, stock: String) -> int:
 	var id := pieces.size()
-	pieces.append({"id": id, "kind": String(p["kind"]), "w": int(p["w"]), "d": int(p["d"]), "color": String(p["color"]), "stock": stock, "rests": []})
+	pieces.append({"id": id, "kind": String(p["kind"]), "w": int(p["w"]), "d": int(p["d"]), "color": String(p["color"]),
+		"stock": stock, "rests": []})
 	_file(id, stock)
 	return id
 
@@ -814,8 +861,8 @@ static func part_key(p: Dictionary) -> String:
 	return "%s %dx%d %s" % [String(p["kind"]), int(p["w"]), int(p["d"]), String(p["color"])]
 
 
-## What each stock holds to begin with: a lot as written, by its shares of colors and kinds, sized by the place it fills unless its
-## count is written.
+## What each stock holds to begin with: a lot as written, by its shares of colors and kinds, sized by the place it fills unless
+## its count is written.
 func _make_fillers() -> void:
 	_fillers = {}
 	for s in spec.get("stock", []):
@@ -842,8 +889,8 @@ func _make_fillers() -> void:
 			_fillers[nm] = (_fillers[nm] as Array).slice(0, int(float((_fillers[nm] as Array).size()) * keep))
 
 
-## How many pieces fill a place of [param area] square meters: a pile, about two deep; a container, as deep as can be dug in, up to the [param deep] meters
-## its walls let it hold: a shallow tin's are many fewer than a tub's.
+## How many pieces fill a place of [param area] square meters: a pile, about two deep; a container, as deep as can be dug in, up
+## to the [param deep] meters its walls let it hold: a shallow tin's are many fewer than a tub's.
 static func count_for(area: float, container: bool, deep: float) -> int:
 	return clampi(roundi(area * (PER_M3 * minf(IN_DEEP, deep) if container else PER_M2 * DEEP)), 12, MOST_IN_SOURCE)
 
@@ -903,7 +950,8 @@ func _stock_for(part: Dictionary, named: Variant) -> String:
 	if not nm.is_empty() and ((world.get("heaps", {}) as Dictionary).has(nm)):
 		return nm
 	if not nm.is_empty():
-		_problem("no stock is called \"%s\" (%s): it comes from another" % [nm, ", ".join(PackedStringArray((world.get("heaps", {}) as Dictionary).keys()))])
+		_problem("no stock is called \"%s\" (%s): it comes from another"
+			% [nm, ", ".join(PackedStringArray((world.get("heaps", {}) as Dictionary).keys()))])
 	var best := ""
 	var most := -1.0
 	for s in spec.get("stock", []):
@@ -994,8 +1042,8 @@ static func _turn_of(raw: Variant, part: Dictionary) -> int:
 
 # ...the piece itself
 
-## A piece of [param part] out of stock [param stock], for the plan: any will do, since which it really is is found when it happens
-## ([method AssemblyBake._fetch]). Short in the dry pass, it is written down to be there ([member _need]).
+## A piece of [param part] out of stock [param stock], for the plan: any will do, since which it really is is found when it
+## happens ([method AssemblyBake._fetch]). Short in the dry pass, it is written down to be there ([member _need]).
 func _piece_from(part: Dictionary, stock: String) -> int:
 	var key := part_key(part)
 	if not _by_key.has(stock):
@@ -1004,9 +1052,11 @@ func _piece_from(part: Dictionary, stock: String) -> int:
 	if ids.is_empty():
 		if not _dry:
 			return -1
-		(_need[stock] as Array).append({"kind": String(part["kind"]), "w": int(part["w"]), "d": int(part["d"]), "color": String(part["color"])})
+		(_need[stock] as Array).append({"kind": String(part["kind"]), "w": int(part["w"]), "d": int(part["d"]),
+			"color": String(part["color"])})
 		var made := pieces.size()
-		pieces.append({"id": made, "kind": String(part["kind"]), "w": int(part["w"]), "d": int(part["d"]), "color": String(part["color"]), "stock": stock, "rests": []})
+		pieces.append({"id": made, "kind": String(part["kind"]), "w": int(part["w"]), "d": int(part["d"]),
+			"color": String(part["color"]), "stock": stock, "rests": []})
 		_home[made] = stock
 		return made
 	var id: int = ids.pop_back()
@@ -1026,7 +1076,8 @@ func _into_stock(id: int, stock: String) -> void:
 	if heap == null:
 		return
 	var q: Dictionary = pieces[id]
-	(q["rests"] as Array).append([steps.size() - 1, false, heap.deposit(id, float(q["w"]) * STUD, float(q["d"]) * STUD, _tall(String(q["kind"])), _rng)])
+	(q["rests"] as Array).append([steps.size() - 1, false,
+		heap.deposit(id, float(q["w"]) * STUD, float(q["d"]) * STUD, _tall(String(q["kind"])), _rng)])
 
 
 ## Where a piece goes after it was not used: [param to] if that is a stock, else where it came from.
@@ -1077,7 +1128,8 @@ func _put(op: Dictionary, batch := false) -> bool:
 	for p in first:
 		if p is Array and (p as Array).size() >= 2 and _is_num(p[0]) and _is_num(p[1]):
 			elsewhere.append([int(p[0]), int(p[1]), level_for(w, d, turn, int(p[0]), int(p[1]))])
-	st.merge({"key": part_key(part), "stock": stock, "slot": id, "x": x, "z": z, "l": l, "turn": turn, "w": w, "d": d, "brisk": brisk, "hover": hover, "look": look, "first": elsewhere})
+	st.merge({"key": part_key(part), "stock": stock, "slot": id, "x": x, "z": z, "l": l, "turn": turn, "w": w, "d": d,
+		"brisk": brisk, "hover": hover, "look": look, "first": elsewhere})
 	_seat(id, kind, w, d, turn, x, z, l)
 	_counted("put")
 	if not _dry:
@@ -1112,7 +1164,8 @@ func _try(raw_op: Dictionary) -> void:
 		steps.pop_back()
 		return
 	var to := _back_stock(op.get("to"), stock)
-	st.merge({"key": part_key(part), "stock": stock, "to": to, "x": x, "z": z, "l": l, "turn": turn, "w": w, "d": d, "pressed": pressed})
+	st.merge({"key": part_key(part), "stock": stock, "to": to, "x": x, "z": z, "l": l, "turn": turn, "w": w, "d": d,
+		"pressed": pressed})
 	_counted("try")
 	_into_stock(id, to)
 
@@ -1234,7 +1287,8 @@ func _build(op: Dictionary) -> void:
 		_problem("%d parts of it have nothing to hold on to yet: what they stand on is not there" % stuck)
 
 
-## Part [param i] of the model goes on: with whatever is wrongly in its place off first, and now and then a moment's hesitation, the same each time for the same part.
+## Part [param i] of the model goes on: with whatever is wrongly in its place off first, and now and then a moment's hesitation,
+## the same each time for the same part.
 func _lay_part(i: int, op: Dictionary) -> bool:
 	var q: Dictionary = model["parts"][i]
 	var kind := String(q["kind"])
@@ -1265,7 +1319,8 @@ func _lay_part(i: int, op: Dictionary) -> bool:
 	return _put(put, String(op.get("pace", "")) != "easy")
 
 
-## The next parts go on wrong: whichever way fits, a stud off, turned, or the wrong color in the right place. They are no part of the model, and it says so.
+## The next parts go on wrong: whichever way fits, a stud off, turned, or the wrong color in the right place. They are no part of
+## the model, and it says so.
 func _wrong(op: Dictionary) -> void:
 	if model.is_empty():
 		_problem("there is no model to get wrong")
@@ -1331,7 +1386,8 @@ func _undo(op: Dictionary) -> void:
 	_counted("undo", n)
 
 
-## Whatever is wrong comes off, and whatever is owed goes on ([method with_finish]): the model stands whole after this, however the steps before it went.
+## Whatever is wrong comes off, and whatever is owed goes on ([method with_finish]): the model stands whole after this, however
+## the steps before it went.
 func _finish(op: Dictionary) -> void:
 	if model.is_empty():
 		return
@@ -1352,10 +1408,13 @@ func progress_text() -> String:
 		var sec := int((parts[int(i)] as Dictionary)["section"])
 		by[sec] = int(by.get(sec, 0)) + 1
 	var lines := PackedStringArray()
-	lines.append("The model now stands at %d of %d parts (%d still to go, about %d minutes at the rhythm):" % [_stand_of.size(), parts.size(), parts.size() - _stand_of.size(), roundi(float(parts.size() - _stand_of.size()) * float((OPS["build"] as Dictionary)["natural"]) / 60.0)])
+	lines.append("The model now stands at %d of %d parts (%d still to go, about %d minutes at the rhythm):"
+		% [_stand_of.size(), parts.size(), parts.size() - _stand_of.size(),
+		roundi(float(parts.size() - _stand_of.size()) * float((OPS["build"] as Dictionary)["natural"]) / 60.0)])
 	var secs: Array = model.get("sections", [])
 	for i in secs.size():
-		lines.append("  %s: %d of %d" % [String((secs[i] as Dictionary)["name"]), int(by.get(i, 0)), int((secs[i] as Dictionary)["parts"])])
+		lines.append("  %s: %d of %d"
+			% [String((secs[i] as Dictionary)["name"]), int(by.get(i, 0)), int((secs[i] as Dictionary)["parts"])])
 	if not _off_model.is_empty():
 		lines.append("  and %d on it wrongly, which must come off." % _off_model.size())
 	return "\n".join(lines)
@@ -1418,7 +1477,8 @@ func _bring_off(chunk: Array, into: Variant, what: String) -> void:
 func _wreck(op: Dictionary) -> void:
 	var region: Array = []
 	var above := int(op.get("above")) if _is_num(op.get("above")) else 0
-	var bounded: bool = op.get("from") is Array and op.get("to") is Array and (op["from"] as Array).size() >= 2 and (op["to"] as Array).size() >= 2
+	var bounded: bool = op.get("from") is Array and op.get("to") is Array and (op["from"] as Array).size() >= 2 \
+		and (op["to"] as Array).size() >= 2
 	var lo := Vector2i(int(op["from"][0]), int(op["from"][1])) if bounded else Vector2i.ZERO
 	var hi := Vector2i(int(op["to"][0]), int(op["to"][1])) if bounded else Vector2i.ZERO
 	if bounded:
@@ -1453,8 +1513,8 @@ func _wreck(op: Dictionary) -> void:
 			if l > high:
 				high = l
 				seed_id = int(id)
-		# ...the same handful in both passes: where each chunk goes is where its first piece came from, so the dry pass and the real one
-		# send pieces to the same stocks
+		# ...the same handful in both passes: where each chunk goes is where its first piece came from, so the dry pass and the
+		# real one send pieces to the same stocks
 		var want := CHUNK.x + hash([seed_value, steps.size(), "chunk"]) % (CHUNK.y - CHUNK.x + 1)
 		var chunk := [seed_id]
 		var open := [seed_id]
@@ -1474,8 +1534,8 @@ func _wreck(op: Dictionary) -> void:
 			region.erase(id)
 
 
-## What the plate would swing into, turned from [param y0] to [param y1] radians: a thing standing on the table or a pile, by name,
-## "" for nothing. A plate turned sweeps its corners out past its sides.
+## What the plate would swing into, turned from [param y0] to [param y1] radians: a thing standing on the table or a pile, by
+## name, "" for nothing. A plate turned sweeps its corners out past its sides.
 func _swept_into(y0: float, y1: float) -> String:
 	var b: Vector3 = world["base_at"]
 	var size: Array = (spec["base"] as Dictionary)["size"]
@@ -1484,11 +1544,13 @@ func _swept_into(y0: float, y1: float) -> String:
 		var yaw := lerpf(y0, y1, float(k) / float(SWEEP_LOOKS))
 		for e in SWEEP_EDGE + 1:
 			var u := float(e) / float(SWEEP_EDGE) * 2.0 - 1.0
-			for local in [Vector2(u * half.x, -half.y), Vector2(u * half.x, half.y), Vector2(-half.x, u * half.y), Vector2(half.x, u * half.y)]:
+			for local in [Vector2(u * half.x, -half.y), Vector2(u * half.x, half.y), Vector2(-half.x, u * half.y),
+				Vector2(half.x, u * half.y)]:
 				var p := Vector2(b.x + cos(yaw) * local.x + sin(yaw) * local.y, b.z - sin(yaw) * local.x + cos(yaw) * local.y)
 				for ob in world.get("obstacles", []):
 					var box: AABB = (ob as Dictionary)["box"]
-					if p.x >= box.position.x and p.x <= box.end.x and p.y >= box.position.z and p.y <= box.end.z and box.position.y < b.y + BASE_T:
+					if p.x >= box.position.x and p.x <= box.end.x and p.y >= box.position.z and p.y <= box.end.z \
+						and box.position.y < b.y + BASE_T:
 						return String((ob as Dictionary)["name"])
 				for nm in (world.get("heaps", {}) as Dictionary):
 					var heap: AssemblyHeap = (world["heaps"] as Dictionary)[nm]
@@ -1512,7 +1574,8 @@ func _turn(op: Dictionary) -> void:
 
 func _wall(op: Dictionary) -> void:
 	var part := _part_of(op.get("part"))
-	if part.is_empty() or not (op.get("from") is Array and op.get("to") is Array) or (op["from"] as Array).size() < 2 or (op["to"] as Array).size() < 2:
+	if part.is_empty() or not (op.get("from") is Array and op.get("to") is Array) or (op["from"] as Array).size() < 2 \
+		or (op["to"] as Array).size() < 2:
 		_problem("a wall is {part, from: [x, z], to: [x, z]}")
 		return
 	var a := Vector2i(int(op["from"][0]), int(op["from"][1]))
@@ -1591,7 +1654,8 @@ static func _nearest_length(lengths: Array, want: int) -> int:
 
 func _fill(op: Dictionary) -> void:
 	var part := _part_of(op.get("part"))
-	if part.is_empty() or not (op.get("from") is Array and op.get("to") is Array) or (op["from"] as Array).size() < 2 or (op["to"] as Array).size() < 2:
+	if part.is_empty() or not (op.get("from") is Array and op.get("to") is Array) or (op["from"] as Array).size() < 2 \
+		or (op["to"] as Array).size() < 2:
 		_problem("a fill is {part, from: [x, z], to: [x, z]}")
 		return
 	var x0 := mini(int(op["from"][0]), int(op["to"][0]))
@@ -1626,7 +1690,8 @@ func _fill(op: Dictionary) -> void:
 			var ln := _nearest_length(lengths, left)
 			if odd and x == x0:
 				ln = _nearest_length(lengths, mini(left, maxi(1, longest / 2)))
-			# ...an odd stud left, shorter than any piece this wide: closed one row at a time with what fits, never by running past the edge
+			# ...an odd stud left, shorter than any piece this wide: closed one row at a time with what fits, never by running
+			# past the edge
 			if ln > left or ln <= 0:
 				var narrow := _lengths_of(kind, 1, left)
 				if narrow.is_empty():
@@ -1634,7 +1699,8 @@ func _fill(op: Dictionary) -> void:
 					break
 				var fits := int(narrow[0])
 				for j in this_wide:
-					_put({"part": "%s 1x%d %s" % [kind, fits, String(part["color"])], "at": [x, z + j, level], "turn": 90 if fits > 1 else 0, "from": op.get("stock")}, true)
+					_put({"part": "%s 1x%d %s" % [kind, fits, String(part["color"])], "at": [x, z + j, level], "turn": 90 if fits
+						> 1 else 0, "from": op.get("stock")}, true)
 				x += fits
 				continue
 			var name_now := "%s %dx%d %s" % [kind, mini(this_wide, ln), maxi(this_wide, ln), String(part["color"])]
@@ -1663,12 +1729,14 @@ func model_text() -> String:
 			if not by_level.has(l):
 				by_level[l] = {}
 			var letter := String((pieces[int(id)] as Dictionary)["color"]).left(1)
-			(by_level[l] as Dictionary)[Vector2i(int(c[0]), int(c[1]))] = letter.to_upper() if int((KINDS[kind] as Dictionary)["h"]) > 1 else letter
+			(by_level[l] as Dictionary)[Vector2i(int(c[0]), int(c[1]))] = letter.to_upper() \
+				if int((KINDS[kind] as Dictionary)["h"]) > 1 else letter
 			box_lo = Vector2i(mini(box_lo.x, int(c[0])), mini(box_lo.y, int(c[1])))
 			box_hi = Vector2i(maxi(box_hi.x, int(c[0])), maxi(box_hi.y, int(c[1])))
 	var levels: Array = by_level.keys()
 	levels.sort()
-	lines.append("%d pieces, x %d to %d, z %d to %d (far to near), up to level %d:" % [_placed.size(), box_lo.x, box_hi.x, box_lo.y, box_hi.y, int(levels[levels.size() - 1])])
+	lines.append("%d pieces, x %d to %d, z %d to %d (far to near), up to level %d:"
+		% [_placed.size(), box_lo.x, box_hi.x, box_lo.y, box_hi.y, int(levels[levels.size() - 1])])
 	for l in levels:
 		lines.append("level %d:" % int(l))
 		var at: Dictionary = by_level[l]
@@ -1680,7 +1748,8 @@ func model_text() -> String:
 	return "\n".join(lines)
 
 
-## What act [param name] comes to: what its steps did, what they could not, how long at an easy pace, and the model as it leaves it.
+## What act [param name] comes to: what its steps did, what they could not, how long at an easy pace, and the model as it leaves
+## it.
 func report_of(name: String) -> PackedStringArray:
 	var lines := PackedStringArray()
 	if not spans.has(name):
@@ -1695,7 +1764,8 @@ func report_of(name: String) -> PackedStringArray:
 	var c: Dictionary = counts.get(name, {})
 	for k in c:
 		did.append("%s x%d" % [String(k), int(c[k])])
-	lines.append("It does: %s. %d steps; about %d s at an easy pace (%d s at the quickest it can go)." % [", ".join(did) if not did.is_empty() else "nothing", int(span[1]) - int(span[0]), roundi(natural), roundi(least)])
+	lines.append("It does: %s. %d steps; about %d s at an easy pace (%d s at the quickest it can go)."
+		% [", ".join(did) if not did.is_empty() else "nothing", int(span[1]) - int(span[0]), roundi(natural), roundi(least)])
 	for p in problems.get(name, []):
 		lines.append("COULD NOT: " + String(p))
 	lines.append(String(layers.get(name, "")))
@@ -1724,7 +1794,8 @@ func floor_of(name: String) -> float:
 const GAP_PAUSE := 4.0
 const GAP_OTHER := 1.0
 
-## What the plan knows of a step's time, before the record has it: how long its moves take at the least, and the rest one stop as it begins.
+## What the plan knows of a step's time, before the record has it: how long its moves take at the least, and the rest one stop as
+## it begins.
 func _plan_times() -> void:
 	var n := steps.size()
 	_t0 = PackedFloat64Array()
@@ -1758,7 +1829,8 @@ func _plan_times() -> void:
 		_stop_d[k] = PackedFloat32Array([0.0])
 
 
-## What the record says of step [param k] ([method AssemblyBake._share_stops]): it replaces what the plan guessed, and it is placed again.
+## What the record says of step [param k] ([method AssemblyBake._share_stops]): it replaces what the plan guessed, and it is
+## placed again.
 func take_record(k: int, st: Dictionary) -> void:
 	if k < 0 or k >= steps.size():
 		return
@@ -1783,19 +1855,21 @@ func lay(runs: Array, acts: Array, now: float) -> void:
 		if _t0[k] > now:
 			_t0[k] = INF
 			_t1[k] = INF
-	# ...in the order they were walked, whatever times they were handed: a piece can only go on from where the step before left it,
-	# and [method step_at] looks steps up by time
+	# ...in the order they were walked, whatever times they were handed: a piece can only go on from where the step before left
+	# it, and [method step_at] looks steps up by time
 	var ordered: Array = []
 	for r in runs:
 		var name := String((acts[int((r as Dictionary)["i"])] as Dictionary)["name"])
 		if spans.has(name):
-			ordered.append([int((spans[name] as Array)[0]), int((spans[name] as Array)[1]), float((r as Dictionary)["t0"]), float((r as Dictionary)["t1"])])
+			ordered.append([int((spans[name] as Array)[0]), int((spans[name] as Array)[1]), float((r as Dictionary)["t0"]),
+				float((r as Dictionary)["t1"])])
 	ordered.sort_custom(func(x: Array, y: Array) -> bool: return int(x[0]) < int(y[0]))
 	var last_end := -INF
 	for o in ordered:
 		var from := maxf(float(o[2]), last_end)
 		last_end = _lay_act(int(o[0]), int(o[1]), from, maxf(float(o[3]), from), now)
-	# ...and in order: a step passed over before one placed (an act nobody cued) takes no time, so what the lookups search stays sorted
+	# ...and in order: a step passed over before one placed (an act nobody cued) takes no time, so what the lookups search stays
+	# sorted
 	var after := INF
 	for k in range(steps.size() - 1, -1, -1):
 		if _t0[k] == INF and after != INF:
@@ -1887,10 +1961,10 @@ func tau_at(t: float) -> float:
 	return _tau0[k] + offset_in(k, t)
 
 
-## What is in hand at [param t], from the grip until it is seated or let go, stops and moves alike: `{id, h, left, room, back, free,
-## seed}` for [method Fingers.on] - how long it has been in hand and has to go, the room the hand has now, how far it has drawn back,
-## and how long of it all its fingers have had room - or `{}`. Only the record stops: a hand holding a thing is never still. Worked
-## out from the stops as they are laid, so it is the same however the show got to [param t].
+## What is in hand at [param t], from the grip until it is seated or let go, stops and moves alike: `{id, h, left, room, back,
+## free, seed}` for [method Fingers.on] - how long it has been in hand and has to go, the room the hand has now, how far it has
+## drawn back, and how long of it all its fingers have had room - or `{}`. Only the record stops: a hand holding a thing is never
+## still. Worked out from the stops as they are laid, so it is the same however the show got to [param t].
 func held_at(t: float) -> Dictionary:
 	var k := step_at(t)
 	if k < 0 or k >= _hand.size() or (_hand[k] as Dictionary).is_empty():
@@ -1918,7 +1992,8 @@ func held_at(t: float) -> Dictionary:
 	var free := 0.0
 	for i in range(1, knots.size()):
 		if float((knots[i - 1] as Array)[1]) >= 1.0 and float((knots[i] as Array)[1]) >= 1.0:
-			free += clampf(o, float((knots[i - 1] as Array)[0]), float((knots[i] as Array)[0])) - float((knots[i - 1] as Array)[0])
+			free += clampf(o, float((knots[i - 1] as Array)[0]), float((knots[i] as Array)[0])) \
+				- float((knots[i - 1] as Array)[0])
 	var rem := e
 	for i in stops.size():
 		var oi := float((stops[i] as Array)[0])
@@ -1938,7 +2013,8 @@ func held_at(t: float) -> Dictionary:
 		if s < d:
 			break
 		rem -= d
-	return {"id": int(hand["id"]), "h": e - shown_from, "left": shown_to - e, "room": room, "back": back, "free": free, "seed": hash([seed_value, k, "fingers"])}
+	return {"id": int(hand["id"]), "h": e - shown_from, "left": shown_to - e, "room": room, "back": back, "free": free,
+		"seed": hash([seed_value, k, "fingers"])}
 
 
 ## The room a hand has at offset [param o] of its step, between the [param knots] the record left.
@@ -1949,7 +2025,8 @@ static func room_at(knots: Array, o: float) -> float:
 	for kn in knots:
 		var a: Array = kn
 		if o <= float(a[0]):
-			return lerpf(float(last[1]), float(a[1]), Hands.smooth((o - float(last[0])) / maxf(float(a[0]) - float(last[0]), 1e-5)))
+			return lerpf(float(last[1]), float(a[1]),
+				Hands.smooth((o - float(last[0])) / maxf(float(a[0]) - float(last[0]), 1e-5)))
 		last = a
 	return float(last[1])
 
@@ -1966,8 +2043,8 @@ func yaw_at(t: float, k: int) -> float:
 	return y
 
 
-## Where the plan has piece [param id] at [param t], with no record to say: where it last came to rest. [param k], [param yaw]: the step at
-## [param t] and the plate's turn then, for what asks many pieces at one moment.
+## Where the plan has piece [param id] at [param t], with no record to say: where it last came to rest. [param k], [param yaw]:
+## the step at [param t] and the plate's turn then, for what asks many pieces at one moment.
 func pose_of(id: int, t: float, k := -2, yaw := NAN) -> Transform3D:
 	var kk := step_at(t) if k == -2 else k
 	var y := yaw_at(t, kk) if is_nan(yaw) else yaw
@@ -1982,8 +2059,8 @@ func pose_of(id: int, t: float, k := -2, yaw := NAN) -> Transform3D:
 	return base_xf(y) * (last[2] as Transform3D) if bool(last[1]) else last[2]
 
 
-## What a record depends on, step by step: one name for each step, made from every step up to it, so what is already written can be gone on from
-## and a change to an act redoes only what comes after it.
+## What a record depends on, step by step: one name for each step, made from every step up to it, so what is already written can
+## be gone on from and a change to an act redoes only what comes after it.
 func step_names(from: int) -> PackedInt64Array:
 	var out := PackedInt64Array()
 	out.resize(steps.size())

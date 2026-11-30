@@ -94,7 +94,8 @@ def main():
         look = "import os\nprint(os.path.exists(%r))\n" % str(readme)
         inside = sandboxed(base, look)["stdout"].strip()
         outside = plainly(base, look).strip()
-        check(inside == "False" and outside == "True", "the author's files are not there (README: %s; the control: %s)" % (inside, outside))
+        check(inside == "False" and outside == "True", "the author's files are not there (README: %s; the control: %s)" % (inside,
+            outside))
         target = base / "outside.txt"
         write = "try:\n    open(%r, 'w').write('x'); print('WROTE')\nexcept OSError as e:\n    print('NOT', e.strerror)\n" % str(target)
         inside = sandboxed(base, write)["stdout"].strip()
@@ -104,7 +105,8 @@ def main():
               "it writes nowhere but its folder (%s; the control: %s)" % (inside, outside))
         sandboxed(base, "open('saved.txt', 'w').write('kept')\n")
         again = sandboxed(base, "print(open('saved.txt').read())\n")
-        check(again["stdout"].strip() == "kept" and (base / "work" / "saved.txt").exists(), "a file it saves in its folder is there for the next run")
+        check(again["stdout"].strip() == "kept" and (base / "work" / "saved.txt").exists(),
+            "a file it saves in its folder is there for the next run")
 
         print("-- limits")
         slow = sandboxed(base, "while True:\n    pass\n", seconds=2)
@@ -117,7 +119,8 @@ def main():
 
         fill = "import time\nfor i in range(%d):\n    open('fill%%d.bin' %% i, 'wb').write(b'x' * (4 << 20)); time.sleep(0.4)\nprint('DONE')\n"
         full = sandboxed(base, fill % 8, work_mb=16)
-        some = sandboxed(base, "import os\nfor f in os.listdir('.'):\n    os.remove(f) if f.startswith('fill') else None\n" + fill % 2, work_mb=16)
+        some = sandboxed(base,
+            "import os\nfor f in os.listdir('.'):\n    os.remove(f) if f.startswith('fill') else None\n" + fill % 2, work_mb=16)
         check("folder grew past" in full["error"] and "DONE" not in full["stdout"] and some["stdout"].strip() == "DONE",
               "a run that fills its folder past its cap is stopped (the control, a little, is not)")
 
@@ -126,7 +129,8 @@ def main():
         check(nan["exit"] == 1 and "finite" in nan["stderr"] and nan["kept"] == {}, "keep refuses nan")
         forged = sandboxed(base, "import json, os\njson.dump({'ok': {'points': [[0, 1], [1, 2]]}, '1bad': {'points': [[0, 1]]}, "
                                  "'nans': {'points': [[0, 'x']]}, 'many': {'points': [[0, 1]] * 9000}}, open('.kept.json', 'w'))\nos._exit(0)\n")
-        check(set(forged["kept"]) == {"ok"}, "a forged kept file is checked again: only its good series stays (%s)" % sorted(forged["kept"]))
+        check(set(forged["kept"]) == {"ok"},
+            "a forged kept file is checked again: only its good series stays (%s)" % sorted(forged["kept"]))
 
         print("-- no sandbox, no run")
         none = sandboxed(base, "open('ran.txt', 'w').write('x')\n", bwrap="")

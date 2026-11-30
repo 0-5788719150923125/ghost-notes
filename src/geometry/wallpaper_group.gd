@@ -26,7 +26,8 @@ class_name WallpaperGroup
 ## guards against a mistyped generator spinning forever.
 const MAX_COSETS := 64
 
-## Cap on cells emitted by one [method cell_offsets] call: a badly sized lattice gets a truncated pattern rather than a frozen frame.
+## Cap on cells emitted by one [method cell_offsets] call: a badly sized lattice gets a truncated pattern rather than a frozen
+## frame.
 const MAX_CELLS := 1200
 
 ## sqrt(3)/2: the height of the hexagonal lattice's second basis vector.
@@ -101,8 +102,9 @@ static func unit_cell_area(gname: String, ratio := 1.0, angle_deg := 90.0) -> fl
 	return maxf(0.0001, absf(b[0].cross(b[1])))
 
 
-## Build a group at a concrete cell size. [param ratio] is the second basis vector's length relative to the first (rectangular
-## and oblique lattices only) and [param angle_deg] the angle between them (oblique only); both are ignored where the symmetry fixes them.
+## Build a group at a concrete cell size. [param ratio] is the second basis vector's length relative to the first (rectangular and
+## oblique lattices only) and [param angle_deg] the angle between them (oblique only); both are ignored where the symmetry fixes
+## them.
 static func make(gname: String, cell: float, ratio := 1.0, angle_deg := 90.0) -> WallpaperGroup:
 	var g := WallpaperGroup.new()
 	g.name = gname if GROUPS.has(gname) else "p1"
@@ -128,9 +130,9 @@ func lattice_vector(i: int, j: int) -> Vector2:
 
 
 ## Every cell origin that can put ink inside the rect [-half, half], as cartesian offsets. The lattice is walked in fractional
-## coordinates (exact for a sheared cell): the rect's corners mapped through A^-1 give a fractional bounding box, a strict superset
-## of what is visible for an oblique lattice, so each candidate is then tested against the rect (the caller pays one draw call
-## per cell).
+## coordinates (exact for a sheared cell): the rect's corners mapped through A^-1 give a fractional bounding box, a strict
+## superset of what is visible for an oblique lattice, so each candidate is then tested against the rect (the caller pays one draw
+## call per cell).
 ##
 ## [param margin] is how far the motif reaches past its own cell origin; include the glide excursion in it.
 func cell_offsets(half: Vector2, margin: float) -> PackedVector2Array:

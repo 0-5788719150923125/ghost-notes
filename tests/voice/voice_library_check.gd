@@ -82,8 +82,10 @@ func _kept() -> void:
 	for k in VoiceLibrary.ROOM:
 		_ok(not v.has(k), "the room's %s is kept" % k)
 	_ok(not v.has("kept"), "the name a row reads by is kept as part of the voice")
-	_ok(String(v["voice"]) == "kokoro" and int(v["speaker"]) == 3 and int(v["tone"]) == 2 and is_equal_approx(float(v["pace"]), 1.2)
-		and is_equal_approx(float(v["pause"]), 2.5) and String(v["ink"]) == "blue", "the voice's own fields changed as kept (%s)" % str(v))
+	_ok(String(v["voice"]) == "kokoro" and int(v["speaker"]) == 3 and int(v["tone"]) == 2
+		and is_equal_approx(float(v["pace"]), 1.2)
+		and is_equal_approx(float(v["pause"]), 2.5) and String(v["ink"]) == "blue", "the voice's own fields changed as kept (%s)"
+			% str(v))
 	_ok(String(e["name"]) == "Ada" and String(e["line"]) == "a low, even narrator", "its name and line are kept")
 	_ok(VoiceLibrary.entry_of(_row(), "  ").is_empty(), "a voice with no name was kept")
 	var none := _row()
@@ -107,10 +109,12 @@ func _singing() -> void:
 	_ok(VoiceLibrary.sound_of(swaying) == VoiceLibrary.sound_of(old), "...yet it sounds otherwise spoken")
 	var wild := VoiceLibrary.own_of({"voice": "kokoro", "vibrato": 9.0, "vibrato_rate": -2.0, "drift": NAN})
 	_ok(is_equal_approx(float(wild["vibrato"]), 1.0) and is_equal_approx(float(wild["vibrato_rate"]), 3.0)
-		and is_equal_approx(float(wild["drift"]), float(VoiceLibrary.DEFAULTS["drift"])), "how a voice sings is not kept bounded: %s" % str(wild))
+		and is_equal_approx(float(wild["drift"]), float(VoiceLibrary.DEFAULTS["drift"])),
+			"how a voice sings is not kept bounded: %s" % str(wild))
 	var spooky := Delivery.TONE_PRESETS.keys().find("Spooky")
 	_ok(is_equal_approx(float(Delivery.sung_params({"speaker": 13, "tone": spooky}).get("semis", 0.0)), -3.0)
-		and not Delivery.sung_params({"speaker": 13, "tone": 0}).has("semis"), "a Spooky voice is not sung three semitones larger, or a Neutral one is resized")
+		and not Delivery.sung_params({"speaker": 13, "tone": 0}).has("semis"),
+			"a Spooky voice is not sung three semitones larger, or a Neutral one is resized")
 	_ok(Delivery.sings_low({"speaker": 13}) and Delivery.sings_low({"blend": "mix: am_puck 1, bm_fable 1, af_heart 1"})
 		and not Delivery.sings_low({"speaker": 0}) and not Delivery.sings_low({"blend": "mix: af_heart 1, bf_emma 1, am_puck 1"}),
 		"a man's reader or a blend of mostly men does not sing low, or a woman's does")
@@ -136,8 +140,8 @@ func _hashes() -> void:
 	var toned := _row()
 	toned["tone"] = 5
 	_ok(VoiceLibrary.sound_of(toned) != VoiceLibrary.sound_of(_row()), "control: the tone changed sounds the same")
-	# the pauses at sentence and paragraph ends equal to the Pause at commas say nothing: the voice hashes as it did before they were
-	# apart (its own fields without them); one apart is another voice
+	# the pauses at sentence and paragraph ends equal to the Pause at commas say nothing: the voice hashes as it did before they
+	# were apart (its own fields without them); one apart is another voice
 	var paused := _row().merged({"pause_sentence": 2.5, "pause_paragraph": 2.5}, true)
 	var before := VoiceLibrary.own_of(paused)
 	for k in ["vibrato", "vibrato_rate", "drift", "pause_sentence", "pause_paragraph"]:
@@ -156,21 +160,27 @@ func _shelf(trashed: Array) -> void:
 	_ok(not got.is_empty() and String(got["name"]) == "Ada" and String(got["hash"]) == VoiceLibrary.hash_of(_row()),
 		"a voice kept is not read back by its name (%s)" % str(got))
 	_ok(_same(got.get("voice", {}), VoiceLibrary.own_of(_row())), "a voice read back is not the voice kept")
-	_ok(VoiceLibrary.names() == ["Ada"] and (VoiceLibrary.entries()[0] as Dictionary).has("voice"), "the shelf lists %s" % str(VoiceLibrary.names()))
-	_ok(VoiceLibrary.kept_as(VoiceLibrary.hash_of(_row())) == "Ada" and VoiceLibrary.kept_as("0000") == "", "a voice is not found as kept by its hash")
-	_ok(VoiceLibrary.keep(_row(1.3), "Ada", "a narrator").is_empty() and is_equal_approx(float(VoiceLibrary.read("Ada")["voice"]["pace"]), 1.3)
+	_ok(VoiceLibrary.names() == ["Ada"] and (VoiceLibrary.entries()[0] as Dictionary).has("voice"), "the shelf lists %s"
+		% str(VoiceLibrary.names()))
+	_ok(VoiceLibrary.kept_as(VoiceLibrary.hash_of(_row())) == "Ada" and VoiceLibrary.kept_as("0000") == "",
+		"a voice is not found as kept by its hash")
+	_ok(VoiceLibrary.keep(_row(1.3), "Ada", "a narrator").is_empty()
+		and is_equal_approx(float(VoiceLibrary.read("Ada")["voice"]["pace"]), 1.3)
 		and VoiceLibrary.names().size() == 1, "a voice kept again under its name did not replace it")
 	_ok(VoiceLibrary.keep(_row(), "Bea", "").is_empty(), "a second voice could not be kept")
 	_ok(not VoiceLibrary.rename("Ada", "Bea", "").is_empty(), "a voice was renamed over another's name")
 	_ok(VoiceLibrary.rename("Ada", "Ada Prime", "the narrator, renamed").is_empty(), "a voice could not be renamed")
 	var renamed := VoiceLibrary.read("Ada Prime")
-	_ok(String(renamed.get("line", "")) == "the narrator, renamed" and is_equal_approx(float(renamed["voice"]["pace"]), 1.3), "a voice renamed lost itself")
+	_ok(String(renamed.get("line", "")) == "the narrator, renamed" and is_equal_approx(float(renamed["voice"]["pace"]), 1.3),
+		"a voice renamed lost itself")
 	_ok(String(VoiceLibrary.read("Ada").get("name", "")) == "Ada Prime", "a voice renamed does not answer to its old name")
 	_ok(not FileAccess.file_exists(VoiceLibrary.dir().path_join("ada.json")), "the old name's file stayed")
-	_ok(VoiceLibrary.keep(_row(1.4), "Ada Prime", "").is_empty() and String(VoiceLibrary.read("Ada").get("name", "")) == "Ada Prime",
+	_ok(VoiceLibrary.keep(_row(1.4), "Ada Prime", "").is_empty() and String(VoiceLibrary.read("Ada").get("name", ""))
+		== "Ada Prime",
 		"a voice kept again forgot the old name it answers to")
 	_ok(VoiceLibrary.remove("Bea").is_empty() and VoiceLibrary.read("Bea").is_empty(), "a voice could not be removed")
-	_ok(trashed.size() == 1 and String(trashed[0]).ends_with("bea.json"), "a voice removed did not go to the trash seam (%s)" % str(trashed))
+	_ok(trashed.size() == 1 and String(trashed[0]).ends_with("bea.json"), "a voice removed did not go to the trash seam (%s)"
+		% str(trashed))
 	_ok(not VoiceLibrary.remove("Bea").is_empty(), "a voice not kept was removed")
 
 
@@ -198,11 +208,14 @@ func _bounded() -> void:
 	_ok(not name.is_empty(), "a wild file was refused: %s" % str(why))
 	var e := VoiceLibrary.read(name)
 	var v: Dictionary = e.get("voice", {})
-	_ok(String(e.get("file", "")).get_base_dir() == VoiceLibrary.dir() and not name.contains("\n") and name.length() <= VoiceLibrary.NAME_MOST,
+	_ok(String(e.get("file", "")).get_base_dir() == VoiceLibrary.dir() and not name.contains("\n") and name.length()
+		<= VoiceLibrary.NAME_MOST,
 		"a name with a path in it was kept outside the shelf or long (%s)" % String(e.get("file", "")))
-	_ok(String(e.get("line", "")).length() <= VoiceLibrary.LINE_MOST and not String(e.get("line", "")).contains("\n"), "the line came in unbounded")
+	_ok(String(e.get("line", "")).length() <= VoiceLibrary.LINE_MOST and not String(e.get("line", "")).contains("\n"),
+		"the line came in unbounded")
 	_ok(String(v.get("voice", "")) == "evil.onnx", "a path where the model goes came in as %s" % String(v.get("voice", "")))
-	_ok(int(v.get("speaker", -1)) == VoiceLibrary.SPEAKER_MOST and int(v.get("tone", -1)) == 0, "a huge reader or a low tone came in unbounded")
+	_ok(int(v.get("speaker", -1)) == VoiceLibrary.SPEAKER_MOST and int(v.get("tone", -1)) == 0,
+		"a huge reader or a low tone came in unbounded")
 	_ok(float(v.get("pace", 0.0)) <= VoiceLibrary.PACE_MOST and float(v.get("pace", 0.0)) >= VoiceLibrary.PACE_LEAST
 		and is_equal_approx(float(v.get("pause", -1.0)), 0.0) and is_equal_approx(float(v.get("dynamics", 0.0)), 0.5)
 		and is_equal_approx(float(v.get("arc", 0.0)), 1.0) and is_equal_approx(float(v.get("effort", 0.0)), 0.35),
@@ -210,20 +223,26 @@ func _bounded() -> void:
 	_ok(String(v.get("blend", "x")) == "" and String(v.get("ink", "x")) == "", "a path where a reader or an ink goes came in")
 	_ok(not v.has("echo") and not v.has("exec"), "the room or an unknown key came in")
 	var f: Dictionary = v.get("formant", {})
-	_ok((f.get("lineage", []) as Array).size() == VoiceLibrary.LINEAGE_MOST and (f.get("genome", {}) as Dictionary).size() == VoiceLibrary.MAP_MOST
+	_ok((f.get("lineage", []) as Array).size() == VoiceLibrary.LINEAGE_MOST and (f.get("genome", {}) as Dictionary).size()
+		== VoiceLibrary.MAP_MOST
 		and (f.get("bank", []) as Array).size() <= VoiceLibrary.BANK_MOST and (f.get("bank", []) as Array).size() % 3 == 0
-		and float((f.get("bank", [0.0]) as Array)[0]) <= VoiceLibrary.NUMBER_MOST and is_equal_approx(float((f.get("traits", {}) as Dictionary).get("pitch", 1.0)), 0.0),
+		and float((f.get("bank", [0.0]) as Array)[0]) <= VoiceLibrary.NUMBER_MOST
+			and is_equal_approx(float((f.get("traits", {}) as Dictionary).get("pitch", 1.0)), 0.0),
 		"the formant voice came in unbounded")
 	_write(dir.path_join("empty.voice.json"), JSON.stringify({"name": "nothing", "line": "no voice here"}))
 	why.clear()
-	_ok(VoiceLibrary.import_from(dir.path_join("empty.voice.json"), why).is_empty() and not why.is_empty(), "a file with no voice was kept")
-	_write(dir.path_join("huge.voice.json"), JSON.stringify({"name": "huge", "voice": {"voice": "kokoro"}, "line": "z".repeat(VoiceLibrary.FILE_MOST)}))
+	_ok(VoiceLibrary.import_from(dir.path_join("empty.voice.json"), why).is_empty() and not why.is_empty(),
+		"a file with no voice was kept")
+	_write(dir.path_join("huge.voice.json"),
+		JSON.stringify({"name": "huge", "voice": {"voice": "kokoro"}, "line": "z".repeat(VoiceLibrary.FILE_MOST)}))
 	why.clear()
 	_ok(VoiceLibrary.import_from(dir.path_join("huge.voice.json"), why).is_empty(), "a file too large to be a voice was kept")
 	# export and import: one coming in under a kept voice's name takes a free name; the same voice again is the one kept
-	_ok(VoiceLibrary.export_to("Ada Prime", dir.path_join("ada" + VoiceLibrary.EXPORT)).is_empty(), "a voice could not be exported")
+	_ok(VoiceLibrary.export_to("Ada Prime", dir.path_join("ada" + VoiceLibrary.EXPORT)).is_empty(),
+		"a voice could not be exported")
 	var handed: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("ada" + VoiceLibrary.EXPORT)))
-	_ok(handed is Dictionary and not (handed as Dictionary).has("was") and not (handed as Dictionary).has("file"), "an export carries the shelf's own fields")
+	_ok(handed is Dictionary and not (handed as Dictionary).has("was") and not (handed as Dictionary).has("file"),
+		"an export carries the shelf's own fields")
 	_ok(VoiceLibrary.import_from(dir.path_join("ada" + VoiceLibrary.EXPORT)) == "Ada Prime" and VoiceLibrary.names().size() == 2,
 		"control: the same voice imported again was kept twice (%s)" % str(VoiceLibrary.names()))
 	var changed: Dictionary = (handed as Dictionary).duplicate(true)
@@ -241,9 +260,11 @@ func _samples() -> void:
 	var asked: Array = []
 	VoiceLibrary.maker = func(n: String) -> void: asked.append(n)
 	var e := VoiceLibrary.read("Ada Prime")
-	_ok(VoiceLibrary.sample("Ada Prime") == "" and asked == ["Ada Prime"], "a voice with no sample did not ask for one (%s)" % str(asked))
+	_ok(VoiceLibrary.sample("Ada Prime") == "" and asked == ["Ada Prime"], "a voice with no sample did not ask for one (%s)"
+		% str(asked))
 	var at := VoiceLibrary.sample_path(e["voice"])
-	_ok(at.get_base_dir() == VoiceLibrary.dir() and at.get_file() == VoiceLibrary.sound_of(e["voice"]) + ".wav", "a sample is not kept beside its voice")
+	_ok(at.get_base_dir() == VoiceLibrary.dir() and at.get_file() == VoiceLibrary.sound_of(e["voice"]) + ".wav",
+		"a sample is not kept beside its voice")
 	_write(at, "RIFF")
 	_ok(VoiceLibrary.sample("Ada Prime") == at and asked.size() == 1, "a sample made is not found")
 	var inked: Dictionary = (e["voice"] as Dictionary).duplicate(true)
@@ -275,8 +296,10 @@ func _dex_shelf() -> void:
 		return got[0] if not got.is_empty() else {}
 	var t: Dictionary = tile.call()
 	var verbs := func(o: Dictionary) -> Array: return (o.get("verbs", []) as Array).map(func(v: Dictionary) -> String: return String(v["key"]))
-	_ok(String(t.get("shelf", "")) == "kept" and String(t.get("line", "")) == "a bright reader" and String(t.get("sound", "x")) == ""
-		and (verbs.call(t) as Array).has("say"), "a kept voice with no sample is not a tile with nothing to hear and Say it (%s)" % str(t))
+	_ok(String(t.get("shelf", "")) == "kept" and String(t.get("line", "")) == "a bright reader" and String(t.get("sound", "x"))
+		== ""
+		and (verbs.call(t) as Array).has("say"), "a kept voice with no sample is not a tile with nothing to hear and Say it (%s)"
+			% str(t))
 	_ok(sec.act("kept:Bea", "say").contains("Voice card"), "Say it with no Voice card to say it does not say so")
 	var was := sec.version()
 	var at := VoiceLibrary.sample_path(VoiceLibrary.read("Bea")["voice"])
@@ -285,7 +308,8 @@ func _dex_shelf() -> void:
 	t = tile.call()
 	_ok(sec.version() != was and String(t.get("sound", "")) == at and not (verbs.call(t) as Array).has("say"),
 		"a sample made does not move the shelf's version, or the tile is not heard from it (%s)" % str(t))
-	_ok(sec.act("kept:Bea", "forget").is_empty() and (tile.call() as Dictionary).is_empty(), "Remove does not take it off the shelf")
+	_ok(sec.act("kept:Bea", "forget").is_empty() and (tile.call() as Dictionary).is_empty(),
+		"Remove does not take it off the shelf")
 
 
 func _write(path: String, text: String) -> void:

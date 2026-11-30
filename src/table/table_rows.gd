@@ -17,28 +17,36 @@ const ACT := {
 	"beat": {"type": "text", "label": "Beat", "blurb": "The beat it plays in: intro, close, or a beat's number."},
 	"length": {"type": "float", "label": "Seconds", "blurb": "How long the act takes, unless it plays under the words.",
 		"default": 6.0, "min": 0.3, "max": 120.0},
-	"under": {"type": "bool", "label": "Under the words", "blurb": "It lasts as long as the words of its beat, rather than its own seconds.",
+	"under": {"type": "bool", "label": "Under the words",
+		"blurb": "It lasts as long as the words of its beat, rather than its own seconds.",
 		"default": false},
-	"tracks": {"type": "data", "label": "Tracks", "blurb": "What it does: each track a law on a thing (and a part of it), as the puppeteer wrote it."},
+	"tracks": {"type": "data", "label": "Tracks",
+		"blurb": "What it does: each track a law on a thing (and a part of it), as the puppeteer wrote it."},
 }
 
 ## A thing on the table (one of `table.json`'s `things`).
 const THING := {
 	"name": {"type": "text", "label": "Name", "blurb": "What the thing is called: how an act and the words find it."},
-	"at": {"type": "pair", "label": "Place (cm)", "blurb": "Where it stands: centimeters right and toward the reader from the middle of the reading."},
-	"turn": {"type": "float", "label": "Turn (°)", "blurb": "Which way its front faces, degrees about the upright.", "default": 0.0,
+	"at": {"type": "pair", "label": "Place (cm)",
+		"blurb": "Where it stands: centimeters right and toward the reader from the middle of the reading."},
+	"turn": {"type": "float", "label": "Turn (°)", "blurb": "Which way its front faces, degrees about the upright.",
+		"default": 0.0,
 		"min": -180.0, "max": 180.0},
-	"scale": {"type": "float", "label": "Size", "blurb": "How large it is against how it was made.", "default": 1.0, "min": 0.25, "max": 3.0},
-	"group": {"type": "text", "label": "Group", "blurb": "The things it belongs with: what stands together, kept apart from other groups."},
+	"scale": {"type": "float", "label": "Size", "blurb": "How large it is against how it was made.", "default": 1.0, "min": 0.25,
+		"max": 3.0},
+	"group": {"type": "text", "label": "Group",
+		"blurb": "The things it belongs with: what stands together, kept apart from other groups."},
 	"why": {"type": "text", "label": "Why", "blurb": "Why it is on the table, as the set dresser said it."},
-	"parts": {"type": "data", "label": "Parts", "blurb": "What it is made of: each part a shape, its size, its material and its place in the thing."},
+	"parts": {"type": "data", "label": "Parts",
+		"blurb": "What it is made of: each part a shape, its size, its material and its place in the thing."},
 }
 
 ## One part of a thing (a shape in its `parts`); a shape's own fields are shown as what their values are.
 const PART := {
 	"name": {"type": "text", "label": "Name", "blurb": "What the part is called: how a track works it (a jaw, a lid, a wick)."},
 	"shape": {"type": "enum", "label": "Shape", "blurb": "What kind of form it is.", "options": []},
-	"material": {"type": "ref", "of": "materials", "label": "Material", "blurb": "What it is made of: one of the table's materials."},
+	"material": {"type": "ref", "of": "materials", "label": "Material",
+		"blurb": "What it is made of: one of the table's materials."},
 	"size": {"type": "vec3", "label": "Size (cm)", "blurb": "Width, height and depth, centimeters."},
 	"at": {"type": "vec3", "label": "Place (cm)", "blurb": "Where it sits in the thing, centimeters from the thing's middle."},
 	"turn": {"type": "vec3", "label": "Turn (°)", "blurb": "How it is turned in the thing, degrees about each axis."},

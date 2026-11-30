@@ -19,7 +19,8 @@ extends SceneTree
 
 const CODEX_FIXTURE := {"models": [
 	{"slug": "m-small", "visibility": "list", "supported_reasoning_levels": [{"effort": "low"}, {"effort": "medium"}]},
-	{"slug": "m-big", "visibility": "list", "supported_reasoning_levels": [{"effort": "low"}, {"effort": "high"}, {"effort": "max"}]}]}
+	{"slug": "m-big", "visibility": "list",
+		"supported_reasoning_levels": [{"effort": "low"}, {"effort": "high"}, {"effort": "max"}]}]}
 
 var _fails := 0
 
@@ -43,7 +44,8 @@ func _run() -> void:
 	var scratch := ProjectSettings.globalize_path("user://agent_effort_check")
 	DirAccess.make_dir_recursive_absolute(scratch.path_join(".claude"))
 	DirAccess.make_dir_recursive_absolute(scratch.path_join("codex"))
-	_put(scratch.path_join(".claude/settings.json"), JSON.stringify({"modelSettings": {"claude-opus-9": {"effortLevel": "high"}}}))
+	_put(scratch.path_join(".claude/settings.json"),
+		JSON.stringify({"modelSettings": {"claude-opus-9": {"effortLevel": "high"}}}))
 	_put(scratch.path_join("codex/models_cache.json"), JSON.stringify(CODEX_FIXTURE))
 	_put(scratch.path_join("codex/config.toml"), "model = \"m-big\"\n")
 	OS.set_environment("HOME", scratch)
@@ -84,7 +86,8 @@ func _claude() -> bool:
 	_ok(at >= 0 and set[at + 1] == "xhigh", "Claude with a level chosen: --effort xhigh")
 	var list: Array = TextGen.Claude.efforts("")
 	_ok(_keys(list) == ["", "low", "medium", "high", "xhigh", "max"], "Claude offers its CLI's five levels")
-	_ok(String(list[0]["label"]) == "Default (High)", "its Default names the author's own setting for the model (%s)" % list[0]["label"])
+	_ok(String(list[0]["label"]) == "Default (High)", "its Default names the author's own setting for the model (%s)"
+		% list[0]["label"])
 	_ok(String(TextGen.Claude.efforts("sonnet")[0]["label"]) == "Default", "a model with no setting of its own: plain Default")
 	return true
 
@@ -107,23 +110,30 @@ func _codex() -> bool:
 		"a model the catalog does not list: every level any listed model takes")
 	#A withdrawn model is never asked for
 	var cat := ImageGen.Codex.catalog()
-	_ok(cat.size() == 2 and ImageGen.Codex.runnable("m-small", cat, "m-big") == "m-small" and ImageGen.Codex.runnable("", cat, "m-big") == "",
+	_ok(cat.size() == 2 and ImageGen.Codex.runnable("m-small", cat, "m-big") == "m-small"
+		and ImageGen.Codex.runnable("", cat, "m-big") == "",
 		"the control: a model the catalog holds, and the config's own, are asked for as chosen")
-	var ranked := [{"slug": "hidden-first", "visibility": "hide", "priority": 1}, {"slug": "later", "visibility": "list", "priority": 9},
+	var ranked := [{"slug": "hidden-first", "visibility": "hide", "priority": 1},
+		{"slug": "later", "visibility": "list", "priority": 9},
 		{"slug": "sooner", "visibility": "list", "priority": 5}]
-	_ok(ImageGen.Codex.runnable("gone-sol", ranked) == "sooner", "a withdrawn model runs as the catalog's first listed: %s" % ImageGen.Codex.runnable("gone-sol", ranked))
+	_ok(ImageGen.Codex.runnable("gone-sol", ranked) == "sooner", "a withdrawn model runs as the catalog's first listed: %s"
+		% ImageGen.Codex.runnable("gone-sol", ranked))
 	_ok(ImageGen.Codex.runnable("", ranked, "gone-sol") == "sooner", "...and a config's withdrawn default")
-	_ok(ImageGen.Codex.runnable("hidden-first", ranked) == "hidden-first", "the control: a hidden model the catalog holds is asked for")
-	_ok(ImageGen.Codex.runnable("gone-sol", [], "") == "gone-sol", "the control: with no catalog to ask, the choice is asked for as it is")
+	_ok(ImageGen.Codex.runnable("hidden-first", ranked) == "hidden-first",
+		"the control: a hidden model the catalog holds is asked for")
+	_ok(ImageGen.Codex.runnable("gone-sol", [], "") == "gone-sol",
+		"the control: with no catalog to ask, the choice is asked for as it is")
 	var gone := {"dir": "/tmp/x", "refs": [], "model": "gone-sol", "label": "a painting"}
 	ImageGen.Codex.run_offered(gone)
 	var gargs := ImageGen.Codex.argv(gone)
-	_ok(gargs.find("-m") >= 0 and gargs[gargs.find("-m") + 1] == "m-small", "a painter's job pinned to a withdrawn model asks for an offered one: %s" % " ".join(gargs))
+	_ok(gargs.find("-m") >= 0 and gargs[gargs.find("-m") + 1] == "m-small",
+		"a painter's job pinned to a withdrawn model asks for an offered one: %s" % " ".join(gargs))
 	var home := OS.get_environment("CODEX_HOME")
 	_put(home.path_join("config.toml"), "model = \"gone-sol\"\n")
 	var dflt := String(ImageGen.Codex.models()[0]["label"])
 	_put(home.path_join("config.toml"), "model = \"m-big\"\n")
-	_ok(dflt == "Default (m-small - gone-sol is not offered)" and String(ImageGen.Codex.models()[0]["label"]) == "Default (m-big)",
+	_ok(dflt == "Default (m-small - gone-sol is not offered)" and String(ImageGen.Codex.models()[0]["label"])
+		== "Default (m-big)",
 		"Default is labelled with the model that runs: %s" % dflt)
 	return true
 
@@ -135,11 +145,13 @@ func _nova() -> bool:
 	_ok(low.get("additionalModelRequestFields") == {"reasoningConfig": {"type": "enabled", "maxReasoningEffort": "low"}}
 		and low.has("inferenceConfig"), "Nova 2 with a level: its reasoningConfig")
 	var high: Dictionary = TextGen.Bedrock.request("us.amazon.nova-2-lite-v1:0", "sys", [{"text": "hi"}], 10000, false, "high")
-	_ok(not high.has("inferenceConfig") and high["additionalModelRequestFields"]["reasoningConfig"]["maxReasoningEffort"] == "high",
+	_ok(not high.has("inferenceConfig") and high["additionalModelRequestFields"]["reasoningConfig"]["maxReasoningEffort"]
+		== "high",
 		"at high, no output cap (Nova 2 refuses one)")
 	var lite: Dictionary = TextGen.Bedrock.request("us.amazon.nova-lite-v1:0", "sys", [{"text": "hi"}], 10000, false, "medium")
 	_ok(not lite.has("additionalModelRequestFields"), "a model that does not think is asked nothing")
-	_ok(_keys(TextGen.Bedrock.efforts("")) == ["", "low", "medium", "high"] and _keys(TextGen.Bedrock.efforts("amazon.nova-micro-v1:0")) == [""],
+	_ok(_keys(TextGen.Bedrock.efforts("")) == ["", "low", "medium", "high"]
+		and _keys(TextGen.Bedrock.efforts("amazon.nova-micro-v1:0")) == [""],
 		"Nova 2 offers three levels; the others none")
 	_ok(_keys(ImageGen.Bedrock.efforts("")) == [""], "Bedrock's painter takes no setting")
 	return true
@@ -170,7 +182,8 @@ func _panel() -> bool:
 		"the writer row has an Effort picker with the agent's levels")
 	pick.select(4)
 	pick.item_selected.emit(4)
-	_ok(ed._knobs["writer_effort"] == "xhigh" and ed._spec()["writer_effort"] == "xhigh", "a level chosen is the show's knob and the producer's")
+	_ok(ed._knobs["writer_effort"] == "xhigh" and ed._spec()["writer_effort"] == "xhigh",
+		"a level chosen is the show's knob and the producer's")
 	row.model = "sonnet"
 	row.fill_efforts()
 	_ok(String(pick.get_item_metadata(pick.selected)) == "xhigh", "another model keeps the chosen level")

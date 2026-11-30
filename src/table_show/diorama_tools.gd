@@ -63,18 +63,33 @@ func instructions() -> String:
 
 
 func list_tools() -> Array:
-	var thing := {"type": "object", "description": "a thing built of parts, as a prop is: `parts` [...], centimeters, its base on y = 0, its front toward +z"}
+	var thing := {"type": "object",
+		"description": "a thing built of parts, as a prop is: `parts` [...], centimeters, its base on y = 0, its front toward +z"}
 	var out: Array = []
 	if mode == "land":
 		out.append({"name": "land", "description": "The board's ground, whole: `ground` (\"land\" or \"floor\"), and each list you give replaces the one there (`hills`, `rivers`, `lakes`, `roads`, `woods`, `colors`); what you leave out stays as it was. Answered with the board as it stands.",
-			"inputSchema": {"type": "object", "properties": {"name": {"type": "string"}, "ground": {"type": "string", "enum": GameDiorama.GROUNDS}, "hills": {"type": "array"}, "rivers": {"type": "array"}, "lakes": {"type": "array"}, "roads": {"type": "array"}, "woods": {"type": "array"}, "colors": {"type": "object"}}}})
+			"inputSchema": {"type": "object",
+				"properties": {"name": {"type": "string"}, "ground": {"type": "string", "enum": GameDiorama.GROUNDS},
+				"hills": {"type": "array"}, "rivers": {"type": "array"}, "lakes": {"type": "array"}, "roads": {"type": "array"},
+				"woods": {"type": "array"}, "colors": {"type": "object"}}}})
 		out.append({"name": "place", "description": "Stand places on the board: each `{name, at [x, z], turn, line, thing}` - or `library` with a kept thing's name in place of `thing`. A place of a name already there is replaced. `materials`: the materials their parts use, added to the board's.",
-			"inputSchema": {"type": "object", "properties": {"places": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "at": {"type": "array", "items": {"type": "number"}}, "turn": {"type": "number"}, "line": {"type": "string"}, "thing": thing, "library": {"type": "string"}}, "required": ["name", "at"]}}, "materials": {"type": "object"}}, "required": ["places"]}})
+			"inputSchema": {"type": "object",
+				"properties": {"places": {"type": "array",
+				"items": {"type": "object",
+				"properties": {"name": {"type": "string"}, "at": {"type": "array", "items": {"type": "number"}},
+				"turn": {"type": "number"}, "line": {"type": "string"}, "thing": thing, "library": {"type": "string"}},
+				"required": ["name", "at"]}}, "materials": {"type": "object"}}, "required": ["places"]}})
 		out.append({"name": "plan", "description": "The board from straight above as it stands: its ground's heights shaded, water, roads, woods, each place a red dot, a line every 10 cm.", "inputSchema": {"type": "object", "properties": {}}})
 	else:
 		out.append({"name": "figure", "description": "Model figures: each `{name, thing}` - or `library` with a kept thing's name in place of `thing`. A figure of a name already there is replaced. `materials`: the materials their parts use.",
-			"inputSchema": {"type": "object", "properties": {"figures": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "thing": thing, "library": {"type": "string"}}, "required": ["name"]}}, "materials": {"type": "object"}}, "required": ["figures"]}})
-	out.append({"name": "remove", "description": "Take places or figures away, by name.", "inputSchema": {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"]}})
+			"inputSchema": {"type": "object",
+				"properties": {"figures": {"type": "array",
+				"items": {"type": "object",
+				"properties": {"name": {"type": "string"}, "thing": thing, "library": {"type": "string"}}, "required": ["name"]}},
+				"materials": {"type": "object"}}, "required": ["figures"]}})
+	out.append({"name": "remove", "description": "Take places or figures away, by name.",
+		"inputSchema": {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string"}}},
+		"required": ["names"]}})
 	out.append({"name": "library", "description": "Search the Library of things kept from earlier tables and nights: each proven, built and pictured already. Say what you need in a few words.", "inputSchema": {"type": "object", "properties": {"words": {"type": "string"}}, "required": ["words"]}})
 	out.append({"name": "look", "description": "Look at one place or figure close up: from its front, its side and above, on a centimeter grid. Your looks are few: look at what you are unsure of.", "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}})
 	out.append({"name": "submit", "description": "Hand in what you have made. Answered with what keeps it from being done, if anything; otherwise your work is done.", "inputSchema": {"type": "object", "properties": {}}})
@@ -133,15 +148,18 @@ func _put(list_key: String, raw: Variant, mats: Variant) -> Dictionary:
 		if not Props.word(d.get("library"), "").is_empty():
 			var e := ThingLibrary.read(String(d["library"]))
 			if e.is_empty():
-				return {"text": "Nothing called \"%s\" is kept in the Library: search it with `library`." % String(d["library"]), "error": true}
+				return {"text": "Nothing called \"%s\" is kept in the Library: search it with `library`." % String(d["library"]),
+					"error": true}
 			var placed := ThingLibrary.put_on({"things": [], "materials": materials}, e, null)
 			materials = placed["materials"]
 			d["thing"] = (placed["things"] as Array)[0]
 		if not (d.get("thing") is Dictionary):
 			return {"text": "%s has no `thing` and no `library`." % nm, "error": true}
-		# ...the thing keeps its own name, what it is (a kept model stands on other boards); the game's name is the place's or figure's
+		# ...the thing keeps its own name, what it is (a kept model stands on other boards); the game's name is the place's or
+		# figure's
 		if String((d["thing"] as Dictionary).get("name", "")).strip_edges().is_empty():
-			(d["thing"] as Dictionary)["name"] = Props.word(d.get("line"), "").strip_edges() if not Props.word(d.get("line"), "").strip_edges().is_empty() else nm
+			(d["thing"] as Dictionary)["name"] = Props.word(d.get("line"), "").strip_edges() \
+				if not Props.word(d.get("line"), "").strip_edges().is_empty() else nm
 		var safe := Props.sanitize({"things": [d["thing"]], "materials": materials}, [])
 		if (safe["things"] as Array).is_empty():
 			return {"text": "%s has nothing that can be built: give it parts." % nm, "error": true}
@@ -180,7 +198,9 @@ func told() -> String:
 			lines.append("- %s: %s" % [nm, "modeled" if figures.has(nm) else "NOT YET"])
 		return "The figures:\n" + "\n".join(lines)
 	var spec := _spec()
-	return GameDiorama.told(spec) + "\n(%d hills, %d rivers, %d roads, %d woods)" % [(spec["hills"] as Array).size(), (spec["rivers"] as Array).size(), (spec["roads"] as Array).size(), (spec["woods"] as Array).size()]
+	return GameDiorama.told(spec) + "\n(%d hills, %d rivers, %d roads, %d woods)" \
+		% [(spec["hills"] as Array).size(), (spec["rivers"] as Array).size(), (spec["roads"] as Array).size(),
+		(spec["woods"] as Array).size()]
 
 
 func _spec() -> Dictionary:
@@ -210,7 +230,8 @@ func _look(nm: String) -> Dictionary:
 	_looks += 1
 	var safe := Props.sanitize({"things": [th], "materials": materials}, [])
 	var t: Dictionary = (safe["things"] as Array)[0]
-	var paths: Array = await PropStudio.views(t, safe["materials"], ThingLibrary.hash_of(t, safe["materials"]), dir.path_join("look_%d" % _looks))
+	var paths: Array = await PropStudio.views(t, safe["materials"], ThingLibrary.hash_of(t, safe["materials"]),
+		dir.path_join("look_%d" % _looks))
 	var images: Array = []
 	for p in paths:
 		var img := Image.load_from_file(String(p))
@@ -269,7 +290,8 @@ func _submit() -> Dictionary:
 			if (p as Dictionary).get("thing") is Dictionary:
 				built += 1
 		if built < 2:
-			return {"text": "The board has %d places modeled: the adventure's places stand on it, each a thing." % built, "error": true}
+			return {"text": "The board has %d places modeled: the adventure's places stand on it, each a thing." % built,
+				"error": true}
 		out = spec
 	var path := dir.path_join(SUBMITTED)
 	if not Files.write_text(path, JSON.stringify(out)).is_empty():

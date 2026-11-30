@@ -4,13 +4,14 @@ class_name PenPace
 ## PenPace - when a pen writing by itself draws what the voice says (an episode at the desk, [EpisodeDesk]; next/desk.md),
 ## pure: one write's ink against its voice's words, in three steps.
 ##
-## 1. WHAT GOES WITH WHICH WORDS ([method align]): the write's labels - a drawing's `<text>`, a line's words, a formula's
-##    digits, letters and signs - matched to the words that say them all at once, in order: of every order-keeping match,
-##    the one worth most, a label's words said whole worth most, a digit or a letter least, and a later match costing a little
-##    more than an earlier one (a drawing is said as it is drawn: the first mention after the last is the one). The map it
-##    gives runs from how many of the write's words are said to how much of its ink is drawn: each part - from a matched label to the next, what comes before the first from the write's first word -
-##    drawn from its word over as many words as an easy pace takes ([constant PACE_EASY], at [constant WORD_GUESS] a word),
-##    and none more, so a part said quickly is not stretched over the talk that follows it.
+## 1. WHAT GOES WITH WHICH WORDS ([method align]): the write's labels - a drawing's `<text>`, a line's words, a formula's digits,
+##    letters and signs - matched to the words that say them all at once, in order: of every order-keeping match, the one worth
+##    most, a label's words said whole worth most, a digit or a letter least, and a later match costing a little more than an
+##    earlier one (a drawing is said as it is drawn: the first mention after the last is the one). The map it gives runs from how
+##    many of the write's words are said to how much of its ink is drawn: each part - from a matched label to the next, what comes
+##    before the first from the write's first word - drawn from its word over as many words as an easy pace takes ([constant
+##    PACE_EASY], at [constant WORD_GUESS] a word), and none more, so a part said quickly is not stretched over the talk that
+##    follows it.
 ## 2. WHEN ([method path]): on that map, the pen keeps at least [constant AHEAD_LEAST] and at most [constant AHEAD_MOST]
 ##    words ahead of the voice, taking the evenest way the band allows ([method taut]), never quicker than [constant
 ##    PACE_MOST] its hand's pace (a line of words [constant PACE_MOST_WORDS], read along as it is written): where the band asks
@@ -60,7 +61,8 @@ const SIGNS := {"plus": "+", "equal": "=", "minus": "−", "multiply": "×"}
 ## once ([method matches]); each part drawn from its word over the words its share of [param ink] (seconds at the hand's
 ## pace) takes at [constant PACE_EASY] - none more than to the next part's word - and then held; from `(0, 0)` to `(words,
 ## 1)`. Never falling. With no [param ink], straight between the matches.
-static func align(labels: PackedStringArray, starts: PackedFloat32Array, words: PackedStringArray, ink := 0.0) -> PackedVector2Array:
+static func align(labels: PackedStringArray, starts: PackedFloat32Array, words: PackedStringArray,
+	ink := 0.0) -> PackedVector2Array:
 	var n := float(words.size())
 	var parts := PackedVector2Array([Vector2.ZERO])
 	for h in matches(labels, starts, words):
@@ -186,7 +188,8 @@ static func label_words(tex: String) -> PackedStringArray:
 ## Is [param label] short - a number or a single letter or mark, once TeX's marks are out - and so said in many places it does
 ## not name?
 static func short(label: String) -> bool:
-	var bare := RegEx.create_from_string("[^A-Za-z0-9]").sub(RegEx.create_from_string("\\\\[A-Za-z]+").sub(label, "", true), "", true)
+	var bare := RegEx.create_from_string("[^A-Za-z0-9]").sub(RegEx.create_from_string("\\\\[A-Za-z]+").sub(label, "", true), "",
+		true)
 	return bare.length() <= 1 or bare.is_valid_int()
 
 
@@ -409,7 +412,8 @@ static func rests(writes: Array, spoken_n: int, ends: Array, quiet: Dictionary, 
 			for g in range(own[worst] - 1, -1, -1):
 				if g < own[0] - int(AHEAD_MOST) * 3:
 					break
-				if bool(ends[g]) and not spent.has(g) and float(given.get(g, 0.0)) + float(quiet.get(g + 1, 0.0)) < REST_MOST - 0.05:
+				if bool(ends[g]) and not spent.has(g) and float(given.get(g, 0.0)) + float(quiet.get(g + 1, 0.0)) < REST_MOST \
+					- 0.05:
 					stop = g
 					break
 			if stop < 0:
@@ -439,7 +443,8 @@ static func _planned(w: Dictionary, spoken_n: int, ends: Array, quiet: Dictionar
 	for b in int(AHEAD_MOST):
 		var g := own[0] - 1 - b
 		before.append(times[g] if g >= 0 else INF)
-	return [path(w["map"], said, before, float(w["ink"]), maxf(times[floor_word], free), 0.0, float(w.get("most", PACE_MOST))), said]
+	return [path(w["map"], said, before, float(w["ink"]), maxf(times[floor_word], free), 0.0, float(w.get("most", PACE_MOST))),
+		said]
 
 
 ## How long after write [param w]'s own word [param k] is said its pen has drawn what goes with it, on [param planned]
@@ -478,7 +483,8 @@ static func _times(n: int, ends: Array, quiet: Dictionary, given: Dictionary, wo
 ## `jumps` - how often its pace more than doubles or halves from one half second to the next while it draws; `crawl` - the
 ## seconds it draws at under a third of its hand's pace. A stop - a lift between parts - is no jump; a jump is its pace more
 ## than doubling or halving while it goes on drawing.
-static func audit(map: PackedVector2Array, said: Array, times: PackedFloat32Array, drawn: PackedFloat32Array, ink: float) -> Dictionary:
+static func audit(map: PackedVector2Array, said: Array, times: PackedFloat32Array, drawn: PackedFloat32Array,
+	ink: float) -> Dictionary:
 	var behind := -INF
 	for k in said.size():
 		var w: Vector2 = said[k]

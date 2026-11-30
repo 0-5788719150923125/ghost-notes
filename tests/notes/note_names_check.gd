@@ -32,10 +32,12 @@ func _run() -> void:
 	var dir := NoteStore.folder()
 	print("-- whether a name follows its title")
 	_ok(NoteStore.follows(dir.path_join("Plan.md"), "Plan"), "\"Plan.md\" follows \"Plan\"")
-	_ok(NoteStore.follows(dir.path_join("Plan 2.md"), "Plan"), "\"Plan 2.md\" follows \"Plan\" (a number another note made it take)")
+	_ok(NoteStore.follows(dir.path_join("Plan 2.md"), "Plan"),
+		"\"Plan 2.md\" follows \"Plan\" (a number another note made it take)")
 	_ok(NoteStore.follows(dir.path_join("Plan 2.md"), "Plan 2"), "\"Plan 2.md\" follows \"Plan 2\"")
 	_ok(not NoteStore.follows(dir.path_join("Plan two.md"), "Plan"), "THE CONTROL: \"Plan two.md\" does not follow \"Plan\"")
-	_ok(not NoteStore.follows(dir.path_join("43-secular-hazing.md"), "Secular Hazing"), "...nor a chapter's own file name its title")
+	_ok(not NoteStore.follows(dir.path_join("43-secular-hazing.md"), "Secular Hazing"),
+		"...nor a chapter's own file name its title")
 	_ok(NoteStore.follows(dir.path_join("What is it.md"), "What is it?"), "a title's \"?\" is left out of its name")
 	_ok(NoteStore.name_of(".hidden") == "hidden", "a title opening on a dot names no hidden file")
 
@@ -44,21 +46,25 @@ func _run() -> void:
 	var b := NoteStore.create("Untitled", "Bread.\n")
 	_ok(b.get_file() == "Untitled 2.md", "a second untitled note takes a number (%s)" % b.get_file())
 	var a2 := NoteStore.retitle(a, "Groceries")
-	_ok(a2.get_file() == "Groceries.md" and not FileAccess.file_exists(a) and FileAccess.get_file_as_string(a2).contains("Milk and eggs."),
+	_ok(a2.get_file() == "Groceries.md" and not FileAccess.file_exists(a)
+		and FileAccess.get_file_as_string(a2).contains("Milk and eggs."),
 		"retitled, it is renamed after its title, its words with it (%s)" % a2.get_file())
 	var b2 := NoteStore.retitle(b, "Groceries")
 	_ok(b2.get_file() == "Groceries 2.md", "a title another note has takes a number (%s)" % b2.get_file())
 	_ok(NoteStore.retitle(b2, "Groceries") == b2, "retitled to what it is, it stays where it is")
 	var b3 := NoteStore.retitle(b2, "Bread: a plan")
-	_ok(b3.get_file() == "Bread  a plan.md" or b3.get_file() == "Bread a plan.md", "a title's \":\" is left out of its name (%s)" % b3.get_file())
+	_ok(b3.get_file() == "Bread  a plan.md" or b3.get_file() == "Bread a plan.md", "a title's \":\" is left out of its name (%s)"
+		% b3.get_file())
 
 	print("-- a name of its own")
 	var own := dir.path_join("chapter-03.md")
 	FrontMatter.create(own, null, "Words.\n", "", FrontMatter.KEY, {"title": "The Long Night"})
-	_ok(NoteStore.retitle(own, "The Longest Night") == own and FileAccess.get_file_as_string(own).contains("title: The Longest Night"),
+	_ok(NoteStore.retitle(own, "The Longest Night") == own
+		and FileAccess.get_file_as_string(own).contains("title: The Longest Night"),
 		"THE CONTROL: a file under a name of its own keeps it, its title changed")
 	var emptied := NoteStore.retitle(a2, "")
-	_ok(emptied == a2 and not FileAccess.get_file_as_string(a2).contains("title:"), "a title emptied is taken out, and the file stays")
+	_ok(emptied == a2 and not FileAccess.get_file_as_string(a2).contains("title:"),
+		"a title emptied is taken out, and the file stays")
 
 	print("-- a new note left empty")
 	var blank := NoteStore.create()

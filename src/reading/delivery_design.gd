@@ -1,8 +1,8 @@
 extends DesignChat
 class_name DeliveryDesign
 
-## DeliveryDesign - one delivery a note says tuned with a designer (next/delivery.md): its spec as a text
-## ([method DeliveryBank.spec_of], JSON) the designer changes through its tools and HEARS ([DeliveryTools], [DeliveryHearing]), in a
+## DeliveryDesign - one delivery a note says tuned with a designer (next/delivery.md): its spec as a text ([method
+## DeliveryBank.spec_of], JSON) the designer changes through its tools and HEARS ([DeliveryTools], [DeliveryHearing]), in a
 ## conversation ([WriterChat], rules/voice/delivery.yaml) kept in the delivery's folder beside the note, with its versions
 ## ([DeliveryVersions]). Refine… in the delivery's Lab opens it ([DeliveryLab], [TextRefine]).
 ##
@@ -34,7 +34,8 @@ static func live(folder: String) -> DeliveryDesign:
 	return _live.get(ProjectSettings.globalize_path(folder))
 
 
-## The design kept in [param folder] for delivery [param delivery]: the one live there, else a new one on the conversation kept there.
+## The design kept in [param folder] for delivery [param delivery]: the one live there, else a new one on the conversation kept
+## there.
 static func at(folder: String, delivery: String) -> DeliveryDesign:
 	var key := ProjectSettings.globalize_path(folder)
 	if not _live.has(key):
@@ -97,12 +98,14 @@ func about() -> Dictionary:
 	for k in DeliveryBank.AXES:
 		var a: Dictionary = DeliveryBank.AXES[k]
 		axes.append({"key": k, "label": String(a["label"]), "blurb": String(a["blurb"]),
-			"range": "%s to %s%s" % [_num(a["lo"]), _num(a["hi"]), (" " + String(a["unit"])) if not String(a["unit"]).is_empty() else ""],
+			"range": "%s to %s%s"
+				% [_num(a["lo"]), _num(a["hi"]), (" " + String(a["unit"])) if not String(a["unit"]).is_empty() else ""],
 			"neutral": "1" if String(a["kind"]) == "mult" else "0"})
 	var acts: Array = []
 	for k in DeliveryBank.ACTS:
 		var c := DeliveryBank.contour_of(String(k))
-		acts.append({"key": k, "blurb": String(DeliveryBank.ACTS[k]["blurb"]), "contour": JSON.stringify(c) if not c.is_empty() else "none"})
+		acts.append({"key": k, "blurb": String(DeliveryBank.ACTS[k]["blurb"]), "contour": JSON.stringify(c) if not c.is_empty()
+			else "none"})
 	var shapes: Array = []
 	for k in DeliveryBank.SHAPES:
 		shapes.append({"key": k, "blurb": String(DeliveryBank.SHAPES[k]["blurb"])})
@@ -119,7 +122,8 @@ func hear(words: String) -> Dictionary:
 	if not hearer.is_valid():
 		return {"error": "The delivery's Lab is closed: the author has left it. Stop here."}
 	var w := words if not words.strip_edges().is_empty() else (String(words_of.call()) if words_of.is_valid() else "")
-	var lines := PackedStringArray(["It is: " + (DeliveryBank.line_of(got["spec"]) if not DeliveryBank.line_of(got["spec"]).is_empty() else "nothing moved")])
+	var lines := PackedStringArray(["It is: "
+		+ (DeliveryBank.line_of(got["spec"]) if not DeliveryBank.line_of(got["spec"]).is_empty() else "nothing moved")])
 	for k in (got["unknown"] as Array):
 		lines.append("Left out - not something a delivery takes: %s" % String(k))
 	doing = "hearing it"

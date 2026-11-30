@@ -143,10 +143,13 @@ func _ready() -> void:
 
 	# an export: a copy, nothing said again
 	var out: String = await _ed.export_take()
-	var copied: Variant = JSON.parse_string(FileAccess.get_file_as_string(out.get_basename() + ".json")) if not out.is_empty() else null
-	_ok(not out.is_empty() and out != wav and out.begins_with(root) and FileAccess.get_file_as_bytes(out) == FileAccess.get_file_as_bytes(wav)
+	var copied: Variant = JSON.parse_string(FileAccess.get_file_as_string(out.get_basename() + ".json")) if not out.is_empty() \
+		else null
+	_ok(not out.is_empty() and out != wav and out.begins_with(root) and FileAccess.get_file_as_bytes(out)
+		== FileAccess.get_file_as_bytes(wav)
 		and copied is Dictionary and ((copied as Dictionary).get("words", []) as Array).size() == words.size()
-		and (copied as Dictionary).get("book") is Dictionary, "an export is handed a copy of the take, its book written as it stands (%s)" % out)
+		and (copied as Dictionary).get("book") is Dictionary,
+			"an export is handed a copy of the take, its book written as it stands (%s)" % out)
 
 	Spectrum.stop()
 	Spectrum.release_conductor(_ed)

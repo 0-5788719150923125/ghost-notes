@@ -1,15 +1,15 @@
 extends Node
 
-## What is built, on a mounted table ([TableAssembly], next/assembly.md): a stock finds its inside on a real thing by rays, its pieces
-## lie inside the walls, a thing with no hollow holds none and says so, nothing else stands on the plate, the acts are scheduled under
-## the words and through their silences, and what `act` tells a puppeteer is true. A table on the stage begins a real record of it,
-## which the show waits for, plays from and hears (what bodies do is assembly_bake_check's). An hour of it costs next to nothing,
-## since what is in things is the bake's.
+## What is built, on a mounted table ([TableAssembly], next/assembly.md): a stock finds its inside on a real thing by rays, its
+## pieces lie inside the walls, a thing with no hollow holds none and says so, nothing else stands on the plate, the acts are
+## scheduled under the words and through their silences, and what `act` tells a puppeteer is true. A table on the stage begins a
+## real record of it, which the show waits for, plays from and hears (what bodies do is assembly_bake_check's). An hour of it
+## costs next to nothing, since what is in things is the bake's.
 ##
 ##   tests/run_boot_probe.sh tests/table/assembly_table_check.gd 500
 ##
-## Controls: a solid thing named as a stock's container holds nothing; a tub moved whole is refused; a passage far too short for what
-## it stands over gets a silence; a table with no `assembly` has none and an `assemble` track on it is refused.
+## Controls: a solid thing named as a stock's container holds nothing; a tub moved whole is refused; a passage far too short for
+## what it stands over gets a silence; a table with no `assembly` has none and an `assemble` track on it is refused.
 ##
 ## A boot probe (the format reaches the Director); no GPU - what is checked is where things are, never pixels.
 
@@ -69,19 +69,24 @@ func _build(table: Dictionary, acts: Dictionary, said: Dictionary) -> void:
 	var a := FileAccess.open(DIR.path_join("acts.json"), FileAccess.WRITE)
 	a.store_string(JSON.stringify(acts))
 	a.close()
-	var positions := [{"name": "one", "asks": "x", "work": "a wall"}, {"name": "two", "asks": "y", "work": "a floor"}, {"name": "three", "asks": "z", "work": "down"}]
-	var plan := {"look": {"candles": 0, "palette": ["#3a2a20", "#c8a060"]}, "spread": {"positions": positions}, "work_close": "", "staging": {"source": "none"}, "assembly": true}
+	var positions := [{"name": "one", "asks": "x", "work": "a wall"}, {"name": "two", "asks": "y", "work": "a floor"},
+		{"name": "three", "asks": "z", "work": "down"}]
+	var plan := {"look": {"candles": 0, "palette": ["#3a2a20", "#c8a060"]}, "spread": {"positions": positions}, "work_close": "",
+		"staging": {"source": "none"}, "assembly": true}
 	var passages: Array = []
 	for m in TableProducer.choreography(plan, []):
 		var say := String(m.get("say", ""))
-		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": String(said.get(say, "A few plain words said for a while at an easy pace."))})
+		passages.append({"kind": m["kind"], "card": m.get("card", 0),
+			"text": String(said.get(say, "A few plain words said for a while at an easy pace."))})
 	var script := CardReading.compose(passages)
 	subs.words = Look.timeline(CardReading.parse(script), Director.intro_hold)
-	subs.document = {"source": script, "title": "Bricks Check", "table": {"show": "assembly-table-check", "seed": 41, "dir": DIR, "plan": plan, "cards": []}}
+	subs.document = {"source": script, "title": "Bricks Check",
+		"table": {"show": "assembly-table-check", "seed": 41, "dir": DIR, "plan": plan, "cards": []}}
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 
 
@@ -101,7 +106,8 @@ func _stands() -> void:
 		return
 	var lg: Assembly = w.assembly.log
 	var heaps: Dictionary = lg.world["heaps"]
-	_ok(heaps.has("the tub") and heaps.has("the pile") and heaps.has("aside"), "its stocks stood, and an aside: %s" % str(heaps.keys()))
+	_ok(heaps.has("the tub") and heaps.has("the pile") and heaps.has("aside"), "its stocks stood, and an aside: %s"
+		% str(heaps.keys()))
 	var tub: AssemblyHeap = heaps["the tub"]
 	_ok(tub.thing == "toy tub", "the tub's stock knows its thing")
 	# the tub's inside is its inside: the walls left out
@@ -109,7 +115,8 @@ func _stands() -> void:
 	var box: AABB = w._world_rest_thing(ti) * ((w.things[ti] as Dictionary)["box"] as AABB)
 	var inner_x := box.size.x - 0.024
 	var cells := float(tub.area_cells()) * AssemblyHeap.CELL * AssemblyHeap.CELL
-	_ok(cells > 0.7 * inner_x * (box.size.z - 0.024) and cells < 1.05 * box.size.x * box.size.z, "the rays found the tub's inside: %.3f m2 of %.3f" % [cells, box.size.x * box.size.z])
+	_ok(cells > 0.7 * inner_x * (box.size.z - 0.024) and cells < 1.05 * box.size.x * box.size.z,
+		"the rays found the tub's inside: %.3f m2 of %.3f" % [cells, box.size.x * box.size.z])
 	_ok(not is_nan(tub.bed), "a deep tub is filled over a false floor: %.3f, its rim %.3f" % [tub.bed, tub.rim])
 	# every piece in it lies inside its walls, none over the rim by much
 	var out := 0
@@ -146,20 +153,26 @@ func _scheduled() -> void:
 		times[String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = [float(r["t0"]), float(r["t1"])]
 	_ok(times.size() == 4, "every act placed: %s" % str(times.keys()))
 	var words: Array = subs.words
-	# the video opens talking, whatever the reader wrote, and the hands are at work under it - once the table has been seen a settle
-	# after the intro ([constant Openings.SETTLE])
+	# the video opens talking, whatever the reader wrote, and the hands are at work under it - once the table has been seen a
+	# settle after the intro ([constant Openings.SETTLE])
 	var first_word := float((words[0] as Dictionary)["t0"])
-	_ok(absf(first_word - Director.intro_hold - Openings.SETTLE) < 1.0, "the first word is said as the video opens, its opening silence moved on: %.1f, the opening %.1f and its settle" % [first_word, Director.intro_hold])
-	_ok(float((times["first-look"] as Array)[0]) <= first_word + 0.5, "and the first act has begun by then: %.1f" % float((times["first-look"] as Array)[0]))
+	_ok(absf(first_word - Director.intro_hold - Openings.SETTLE) < 1.0,
+		"the first word is said as the video opens, its opening silence moved on: %.1f, the opening %.1f and its settle"
+		% [first_word, Director.intro_hold])
+	_ok(float((times["first-look"] as Array)[0]) <= first_word + 0.5, "and the first act has begun by then: %.1f"
+		% float((times["first-look"] as Array)[0]))
 	# ...and what was cued at a word waits for its word, in a silence or not
 	var si: int = (format._plan.parse["cues"] as Array).filter(func(c: Dictionary) -> bool: return String(c["name"]) == "start-wall")[0]["si"]
-	_ok(absf(float((times["start-wall"] as Array)[0]) - float((words[si] as Dictionary)["t0"])) < 0.6 or float((times["start-wall"] as Array)[0]) >= float((words[si] as Dictionary)["t0"]) - 0.1, "an act cued at a word begins at it")
+	_ok(absf(float((times["start-wall"] as Array)[0]) - float((words[si] as Dictionary)["t0"])) < 0.6
+		or float((times["start-wall"] as Array)[0]) >= float((words[si] as Dictionary)["t0"]) - 0.1,
+		"an act cued at a word begins at it")
 	# a beat's last silence is its own
 	var more_end := float((times["more"] as Array)[1])
 	# ...`more` is beat 2's, and beat 3's mark comes after the last word of beat 2's passage
 	var next_mark: int = int((format._plan.parse["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "work" and int(a["card"]) == 3)[0]["after"])
 	var ended_at := float((words[next_mark - 1] as Dictionary)["t1"])
-	_ok(more_end > ended_at + 4.0, "the work goes on through a silence its words end on: to %.1f, the last word %.1f" % [more_end, ended_at])
+	_ok(more_end > ended_at + 4.0, "the work goes on through a silence its words end on: to %.1f, the last word %.1f"
+		% [more_end, ended_at])
 	# the steps are in order, and each of an act within its time
 	var ordered := true
 	for k in range(1, lg.steps.size()):
@@ -174,7 +187,8 @@ func _scheduled() -> void:
 	_ok(slow == 0, "time left over falls between moves: %d moves stretched" % slow)
 	# a tub moved whole is refused: what is in it would be left in the air
 	var raw := Look._acts().duplicate(true)
-	(raw["acts"] as Array).append({"name": "shift-tub", "beat": 1, "about": "x", "length": 3, "tracks": [{"thing": "toy tub", "law": "carry", "to": [10, 0, 10]}]})
+	(raw["acts"] as Array).append({"name": "shift-tub", "beat": 1, "about": "x", "length": 3,
+		"tracks": [{"thing": "toy tub", "law": "carry", "to": [10, 0, 10]}]})
 	format.rework(raw)
 	_ok(Array(w.notes).any(func(n: String) -> bool: return n.contains("toy tub") and n.contains("stays")), "control: what holds a stock stays where it stands: %s" % str(w.notes))
 	_build(Look._table(), Look._acts(), SAID)
@@ -185,7 +199,8 @@ func _said() -> void:
 	if w.assembly == null:
 		return
 	var parts := w.parts_report()
-	_ok(parts.contains("THE ASSEMBLY") and parts.contains("the tub") and parts.contains("aside"), "`parts` says what is built here and where the pieces wait")
+	_ok(parts.contains("THE ASSEMBLY") and parts.contains("the tub") and parts.contains("aside"),
+		"`parts` says what is built here and where the pieces wait")
 	var times := w.rehearsed()
 	_ok(times.has("start-wall"), "the acts rehearse")
 	var nat: float = float((times["start-wall"] as Array)[1]) - float((times["start-wall"] as Array)[0])
@@ -194,31 +209,38 @@ func _said() -> void:
 	_ok(said.contains("put x") and said.contains("level 0:"), "`act` says what it does and shows the model: %s" % said.left(300))
 	_ok(not said.contains("Nothing in it moves"), "...and never that nothing moves")
 	var raw := Look._acts().duplicate(true)
-	((((raw["acts"] as Array)[1] as Dictionary)["tracks"] as Array)[0] as Dictionary)["ops"].append({"do": "put", "part": "brick 2x4 tan", "at": [40, 40]})
+	((((raw["acts"] as Array)[1] as Dictionary)["tracks"] as Array)[0] as Dictionary)["ops"].append({"do": "put",
+		"part": "brick 2x4 tan", "at": [40, 40]})
 	format.rework(raw)
 	w.rehearsed()
 	var refused := String(w.check("start-wall")["text"])
-	_ok(refused.contains("COULD NOT") and refused.contains("[40, 40]"), "control: `act` says what could not be done: %s" % refused.left(300))
+	_ok(refused.contains("COULD NOT") and refused.contains("[40, 40]"), "control: `act` says what could not be done: %s"
+		% refused.left(300))
 	_build(Look._table(), Look._acts(), SAID)
 
 
-## The build, recorded and heard: a table on the stage asks, the record is made in a process of its own, the pieces then stand where it
-## has them, and what is heard is what it holds: a dig and a press are heard, a stop is not, and nothing is louder than the rest of
-## the work is allowed to be.
+## The build, recorded and heard: a table on the stage asks, the record is made in a process of its own, the pieces then stand
+## where it has them, and what is heard is what it holds: a dig and a press are heard, a stop is not, and nothing is louder than
+## the rest of the work is allowed to be.
 func _heard() -> void:
-	var small := {"acts": [{"name": "a-dig", "beat": "intro", "about": "digging", "length": "under", "tracks": [{"law": "assemble", "ops": [
-		{"do": "dig", "in": "the pile", "seconds": 6.0}, {"do": "pause", "seconds": 4.0}, {"do": "put", "part": "brick 2x4 red", "at": [2, 2], "from": "the pile"}]}]}]}
+	var small := {"acts": [{"name": "a-dig", "beat": "intro", "about": "digging", "length": "under",
+		"tracks": [{"law": "assemble", "ops": [
+		{"do": "dig", "in": "the pile", "seconds": 6.0}, {"do": "pause", "seconds": 4.0},
+			{"do": "put", "part": "brick 2x4 red", "at": [2, 2], "from": "the pile"}]}]}]}
 	var table := Look._table().duplicate(true)
 	# ...a small lot, for a test does not need a tub's whole record
 	((table["assembly"] as Dictionary)["stock"] as Array)[0] = {"name": "the tub", "thing": "toy tub", "fill": 0.85, "count": 30}
-	((table["assembly"] as Dictionary)["stock"] as Array)[1] = {"name": "the pile", "at": [34, -8], "radius": 11, "count": 30, "colors": {"tan": 3, "white": 2, "red": 1}}
+	((table["assembly"] as Dictionary)["stock"] as Array)[1] = {"name": "the pile", "at": [34, -8], "radius": 11, "count": 30,
+		"colors": {"tan": 3, "white": 2, "red": 1}}
 	_build(table, small, {"say:intro": "<!-- act: a-dig --> So. A long day and nothing much to show for it."})
 	var w: TableWork = format._work
 	var at_stand := w.assembly.tick
 	var lg: Assembly = w.assembly.log
 	_ok(w.assembly.track == null, "standing, a table has made no record: a preview never does")
 	var waited := w.assembly.behind(0.0)
-	_ok(not waited and w.assembly.track != null and w.assembly.track.baked_to == lg.steps.size(), "a render waits for all of it: %s of %d" % [str(w.assembly.track.baked_to if w.assembly.track != null else -1), lg.steps.size()])
+	_ok(not waited and w.assembly.track != null and w.assembly.track.baked_to == lg.steps.size(),
+		"a render waits for all of it: %s of %d"
+		% [str(w.assembly.track.baked_to if w.assembly.track != null else -1), lg.steps.size()])
 	if w.assembly.track == null or not w.assembly.track.stock_ready:
 		return
 	at_stand.call(lg._t0[0])
@@ -235,7 +257,8 @@ func _heard() -> void:
 	var peak_pause := _rendered_peak(sounds, lg._t0[1] + 0.5, lg._t1[1] - 0.5)
 	_ok(peak_dig > 0.002, "a dig is heard: %.4f" % peak_dig)
 	_ok(peak_put > 0.004, "a press is heard: %.4f" % peak_put)
-	_ok(peak_dig <= WorkSounds.PEAK_MOST and peak_put <= WorkSounds.PEAK_MOST, "and neither over what the work may reach: %.4f, %.4f, the most %.3f" % [peak_dig, peak_put, WorkSounds.PEAK_MOST])
+	_ok(peak_dig <= WorkSounds.PEAK_MOST and peak_put <= WorkSounds.PEAK_MOST,
+		"and neither over what the work may reach: %.4f, %.4f, the most %.3f" % [peak_dig, peak_put, WorkSounds.PEAK_MOST])
 	_ok(peak_pause < 0.001, "control: a stop is silent: %.5f" % peak_pause)
 	sounds.stop()
 	_build(Look._table(), Look._acts(), SAID)
@@ -255,17 +278,22 @@ func _live() -> void:
 	TableAssembly.live_in_tests = true
 	var table := Look._table().duplicate(true)
 	((table["assembly"] as Dictionary)["stock"] as Array)[0] = {"name": "the tub", "thing": "toy tub", "fill": 0.85, "count": 30}
-	((table["assembly"] as Dictionary)["stock"] as Array)[1] = {"name": "the pile", "at": [34, -8], "radius": 11, "count": 30, "colors": {"tan": 3, "white": 2, "red": 1}}
+	((table["assembly"] as Dictionary)["stock"] as Array)[1] = {"name": "the pile", "at": [34, -8], "radius": 11, "count": 30,
+		"colors": {"tan": 3, "white": 2, "red": 1}}
 	var ops: Array = []
 	for i in 6:
 		ops.append({"do": "dig", "in": "the pile", "seconds": 3.0})
 		ops.append({"do": "put", "part": "brick 2x4 red", "at": [2 + i * 4, 2], "from": "the pile"})
-	_build(table, {"acts": [{"name": "a-long-one", "beat": "intro", "about": "x", "length": "under", "tracks": [{"law": "assemble", "ops": ops}]}]}, {"say:intro": "<!-- act: a-long-one --> So. A long day and nothing much to show for it."})
+	_build(table,
+		{"acts": [{"name": "a-long-one", "beat": "intro", "about": "x", "length": "under",
+		"tracks": [{"law": "assemble", "ops": ops}]}]},
+		{"say:intro": "<!-- act: a-long-one --> So. A long day and nothing much to show for it."})
 	var w: TableWork = format._work
 	var lg: Assembly = w.assembly.log
 	var first := w.assembly.behind(0.0)
 	_ok(first, "at first the show waits for the record it has just begun")
-	_ok(w.assembly.track != null and w.assembly.track.baked_to <= 0, "and nothing of it has landed: %d" % (w.assembly.track.baked_to if w.assembly.track != null else -1))
+	_ok(w.assembly.track != null and w.assembly.track.baked_to <= 0, "and nothing of it has landed: %d"
+		% (w.assembly.track.baked_to if w.assembly.track != null else -1))
 	var seen: Array = []
 	var waited := 0
 	var slowest := 0
@@ -279,8 +307,10 @@ func _live() -> void:
 		waited += 1
 		if waited > 4000:
 			break
-	print("assembly_table_check: landed in stretches at %s, waiting %d frames, the slowest frame %.1f ms" % [str(seen), waited, float(slowest) / 1000.0])
-	_ok(w.assembly.track.baked_to == lg.steps.size(), "all of it lands as the show goes on: %d of %d" % [w.assembly.track.baked_to, lg.steps.size()])
+	print("assembly_table_check: landed in stretches at %s, waiting %d frames, the slowest frame %.1f ms"
+		% [str(seen), waited, float(slowest) / 1000.0])
+	_ok(w.assembly.track.baked_to == lg.steps.size(), "all of it lands as the show goes on: %d of %d"
+		% [w.assembly.track.baked_to, lg.steps.size()])
 	_ok(seen.size() >= 2, "bit by bit: %s" % str(seen))
 	_ok(not w.assembly.behind(lg._t0[0] + 1.0), "and the show does not wait for what is there")
 	# ...its stops and moves are the record's now, and a moment of it is a pose of it
@@ -300,8 +330,8 @@ func _rendered_peak(sounds: WorkSounds, t0: float, t1: float) -> float:
 	return peak
 
 
-## An hour of it: nothing here is the bake's, so its frames come to nothing, and a frame of the assembly costs what moves. Measured by
-## the frames a bake keeps, never by a clock.
+## An hour of it: nothing here is the bake's, so its frames come to nothing, and a frame of the assembly costs what moves.
+## Measured by the frames a bake keeps, never by a clock.
 func _long_show() -> void:
 	var w: TableWork = format._work
 	if w.assembly == null or w.physics == null:
@@ -318,30 +348,42 @@ func _long_show() -> void:
 func _prompts() -> void:
 	var w: TableWork = format._work
 	Rules.clear()
-	var plan := {"look": {"candles": 0, "palette": ["#3a2a20"], "light": {"kind": "a lamp", "color": "#ffe2bd", "warmth": "warm"}, "surface": "oak", "setting": "a room"},
-		"spread": {"positions": [{"name": "one", "asks": "x", "work": "a wall"}]}, "staging": {"source": "none"}, "assembly": true, "quiet": 0.5,
+	var plan := {"look": {"candles": 0, "palette": ["#3a2a20"], "light": {"kind": "a lamp", "color": "#ffe2bd", "warmth": "warm"},
+		"surface": "oak", "setting": "a room"},
+		"spread": {"positions": [{"name": "one", "asks": "x", "work": "a wall"}]}, "staging": {"source": "none"},
+			"assembly": true, "quiet": 0.5,
 		"episode_title": "T", "premise": "p", "audience": "a", "topic": "t", "reader_mood": "m"}
 	var acts: Array = Motions.sanitize_acts(Look._acts(), 3)["acts"]
 	var pup := TablePrompts.puppeteer("Show", "a brief", plan, 3, [], w.parts_report() if w != null else "", 12)
-	_ok(String(pup["prompt"]).contains("assemble") and String(pup["prompt"]).contains("brick 2x4 red"), "the puppeteer is told what can be built, in the registry's words")
+	_ok(String(pup["prompt"]).contains("assemble") and String(pup["prompt"]).contains("brick 2x4 red"),
+		"the puppeteer is told what can be built, in the registry's words")
 	var plain := plan.duplicate(true)
 	plain["assembly"] = false
-	_ok(not String(TablePrompts.puppeteer("Show", "a brief", plain, 3, [], "", 12)["prompt"]).contains("brick"), "control: a show that builds nothing never hears of bricks")
-	# an episode opens talking: its reader is told, and given the words to do it with, however quiet the show and however little work is under it
-	var opening := TablePrompts.reader("Show", "a brief", plan, "intro", [], [], 1, false, [], [], [], true, false, [], Motions.of_beat(acts, "intro"))
+	_ok(not String(TablePrompts.puppeteer("Show", "a brief", plain, 3, [], "", 12)["prompt"]).contains("brick"),
+		"control: a show that builds nothing never hears of bricks")
+	# an episode opens talking: its reader is told, and given the words to do it with, however quiet the show and however little
+	# work is under it
+	var opening := TablePrompts.reader("Show", "a brief", plan, "intro", [], [], 1, false, [], [], [], true, false, [],
+		Motions.of_beat(acts, "intro"))
 	_ok(String(opening["prompt"]).contains("OPENS THE VIDEO"), "the opening passage's reader is told it opens talking")
 	var minute := "%d to %d" % [roundi(TablePrompts.QUIET_OPENING_WORDS * 0.8), roundi(TablePrompts.QUIET_OPENING_WORDS * 1.2)]
-	_ok(String(opening["prompt"]).contains(minute), "and is asked for a minute's words, %s: %s" % [minute, String(opening["prompt"]).right(400)])
-	var said := TablePrompts.reader("Show", "a brief", plan, "1", [], [], 1, false, [], [], [], true, false, [], Motions.of_beat(acts, "1"))
+	_ok(String(opening["prompt"]).contains(minute), "and is asked for a minute's words, %s: %s"
+		% [minute, String(opening["prompt"]).right(400)])
+	var said := TablePrompts.reader("Show", "a brief", plan, "1", [], [], 1, false, [], [], [], true, false, [],
+		Motions.of_beat(acts, "1"))
 	var prompt := String(said["prompt"])
 	_ok(not prompt.contains("OPENS THE VIDEO"), "control: no other passage's is")
-	_ok(prompt.contains("<!-- quiet:") and prompt.contains("NOBODY TALKS THROUGH ALL OF IT"), "a quiet show's reader is told to write its silences")
+	_ok(prompt.contains("<!-- quiet:") and prompt.contains("NOBODY TALKS THROUGH ALL OF IT"),
+		"a quiet show's reader is told to write its silences")
 	var natural := float((Motions.of_beat(acts, "1")[0] as Dictionary)["length"])
 	var budget := Manuscript._rx("Write (\\d+) to (\\d+) words").search(prompt)
-	_ok(budget != null and int(budget.get_string(2)) < natural / TablePrompts.SAID_WORD, "its words are fewer than its work's time would take: %s, for %.0f s" % [budget.get_string(0) if budget != null else "none", natural])
+	_ok(budget != null and int(budget.get_string(2)) < natural / TablePrompts.SAID_WORD,
+		"its words are fewer than its work's time would take: %s, for %.0f s"
+		% [budget.get_string(0) if budget != null else "none", natural])
 	var talky := plan.duplicate(true)
 	talky["quiet"] = 0.0
-	var loud := TablePrompts.reader("Show", "a brief", talky, "1", [], [], 1, false, [], [], [], true, false, [], Motions.of_beat(acts, "1"))
+	var loud := TablePrompts.reader("Show", "a brief", talky, "1", [], [], 1, false, [], [], [], true, false, [],
+		Motions.of_beat(acts, "1"))
 	_ok(not String(loud["prompt"]).contains("NOBODY TALKS"), "control: a show with no quiet is told nothing of it")
 	var set_p := TablePrompts.set_dresser("Show", "a brief", plan, 3, {}, [], false, 12)
 	_ok(String(set_p["prompt"]).contains("`assembly`"), "the set dresser is told how to say where the pieces wait")
@@ -355,20 +397,24 @@ func _silence_fits() -> void:
 	var words := "One thing happened. Another thing did after that. And then it stopped."
 	var fit := TableProducer.fit_silence(words, acts)
 	_ok(fit.contains("<!-- quiet:"), "a passage far too short for its work takes a silence: %s" % fit)
-	_ok(fit.begins_with("One thing happened. Another thing did after that. <!--"), "before its last sentence, so its last words are after it: %s" % fit)
+	_ok(fit.begins_with("One thing happened. Another thing did after that. <!--"),
+		"before its last sentence, so its last words are after it: %s" % fit)
 	var enough := TableProducer.fit_silence("One word. <!-- quiet: 200 --> Another.", acts)
-	_ok(not enough.contains("quiet: 20 ") and enough.count("quiet:") == 1, "control: one that already leaves room is left alone: %s" % enough)
+	_ok(not enough.contains("quiet: 20 ") and enough.count("quiet:") == 1,
+		"control: one that already leaves room is left alone: %s" % enough)
 	_ok(TableProducer.fit_silence(words, [{"name": "b"}]) == words, "control: work with no floor is no reason for silence")
 
 
 func _no_hollow() -> void:
 	var t := Look._table().duplicate(true)
-	(t["things"] as Array).append({"name": "solid block", "at": [35, -25], "parts": [{"shape": "box", "size": [12, 8, 12], "material": "oak"}]})
+	(t["things"] as Array).append({"name": "solid block", "at": [35, -25],
+		"parts": [{"shape": "box", "size": [12, 8, 12], "material": "oak"}]})
 	var a: Dictionary = t["assembly"]
 	(a["stock"] as Array).append({"name": "the block", "thing": "solid block"})
 	_build(t, Look._acts(), SAID)
 	var w: TableWork = format._work
-	_ok(w.assembly != null and not (w.assembly.log.world["heaps"] as Dictionary).has("the block"), "control: a solid thing holds nothing")
+	_ok(w.assembly != null and not (w.assembly.log.world["heaps"] as Dictionary).has("the block"),
+		"control: a solid thing holds nothing")
 	_ok(Array(w.notes).any(func(n: String) -> bool: return n.contains("the block")), "...and it is said: %s" % str(w.notes))
 	var named: Array = (w.assembly.spec["stock"] as Array).map(func(q: Dictionary) -> String: return String(q["name"]))
 	_ok(not named.has("the block"), "...and no step can ask it for a piece")

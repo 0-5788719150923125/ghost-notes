@@ -39,7 +39,8 @@ const LOC_WET := 0.55               # max bandpass blend, at full proximity
 const LOC_BP_GAIN := 1.8            # make up the bandpass's attenuation
 const LOC_Q := 0.4                  # SVF damping (lower = more resonant)
 const LOC_CARRIER := 0.02           # faint carrier-tone amplitude at close range
-const LOC_CEIL := 0.95              # soft ceiling on the reception path: tanh rounds the resonant boost's overshoot (a hard clamp clicks)
+# soft ceiling on the reception path: tanh rounds the resonant boost's overshoot (a hard clamp clicks)
+const LOC_CEIL := 0.95
 
 var words: Array = []               # main-thread copy of the words said so far
 var events: Array = []              # planned strike times [{t, kind, a}] - the bites

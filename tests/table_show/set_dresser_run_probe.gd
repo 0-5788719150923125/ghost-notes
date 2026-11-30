@@ -49,7 +49,8 @@ func _run() -> void:
 		return
 	AgentJobs.allow_for_tool()
 	var body := Manuscript.strip_frontmatter(raw)
-	var prod := TableProducer.new(ep, {"title": title, "brief": CardDeck.strip(body), "deck": CardDeck.of(body), "chooses": CardDeck.chooses(body),
+	var prod := TableProducer.new(ep,
+		{"title": title, "brief": CardDeck.strip(body), "deck": CardDeck.of(body), "chooses": CardDeck.chooses(body),
 		"writer": "claude", "writer_model": model})
 	print("set_dresser_run_probe: %s #%d (a copy, %s) with %s" % [show, seed, ep.dir, model])
 	var t0 := Time.get_ticks_msec()
@@ -66,7 +67,8 @@ func _run() -> void:
 				var d: Dictionary = e
 				print("  %6.1fs  %-7s%s %s%s" % [float(Time.get_ticks_msec() - t0) / 1000.0, String(d["tool"]),
 					" ERROR" if bool(d.get("error", false)) else "", String(d["text"]).get_slice("\n", 0).substr(0, 110),
-					("  [%s]" % ", ".join(PackedStringArray(d.get("images", [])))) if not (d.get("images", []) as Array).is_empty() else ""])
+					("  [%s]" % ", ".join(PackedStringArray(d.get("images", []))))
+						if not (d.get("images", []) as Array).is_empty() else ""])
 			seen += 1
 		await get_tree().process_frame
 	var table: Variant = ep.read_json("table")
@@ -87,7 +89,8 @@ static func _usage(path: String) -> void:
 			var u: Dictionary = (d as Dictionary).get("usage", {})
 			print("  %d turns, %.0f s, $%.3f; input %d + cache %d/%d, output %d" % [int(d.get("num_turns", 0)),
 				float(d.get("duration_ms", 0)) / 1000.0, float(d.get("total_cost_usd", 0.0)), int(u.get("input_tokens", 0)),
-				int(u.get("cache_creation_input_tokens", 0)), int(u.get("cache_read_input_tokens", 0)), int(u.get("output_tokens", 0))])
+				int(u.get("cache_creation_input_tokens", 0)), int(u.get("cache_read_input_tokens", 0)),
+					int(u.get("output_tokens", 0))])
 
 
 static func _arg(args: PackedStringArray, flag: String, dflt := "") -> String:

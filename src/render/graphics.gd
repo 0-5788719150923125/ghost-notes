@@ -159,7 +159,8 @@ static func value(key: String, t := "") -> Variant:
 	return v if values_of(key).has(v) else dflt
 
 
-## The settings' owner (an autoload), or null where there is none (a `--script` run's first compile). The main thread's alone ([member _read]).
+## The settings' owner (an autoload), or null where there is none (a `--script` run's first compile). The main thread's alone
+## ([member _read]).
 static func _settings() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	return tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
@@ -273,7 +274,8 @@ static func supersample_for(size: Vector2i, want: float) -> float:
 
 ## The positional shadows' filter at quality [param q], every shadow as wide as it was (see the header).
 static func _set_shadows(q: int) -> void:
-	var was := clampi(int(ProjectSettings.get_setting(ShadowFilter.QUALITY_SETTING, 2)), 0, ShadowFilter.QUALITY_RADIUS.size() - 1)
+	var was := clampi(int(ProjectSettings.get_setting(ShadowFilter.QUALITY_SETTING, 2)), 0, ShadowFilter.QUALITY_RADIUS.size()
+		- 1)
 	q = clampi(q, 0, ShadowFilter.QUALITY_RADIUS.size() - 1)
 	ProjectSettings.set_setting(ShadowFilter.QUALITY_SETTING, q)
 	RenderingServer.positional_soft_shadow_filter_set_quality(q as RenderingServer.ShadowQuality)

@@ -26,7 +26,8 @@ extends Node
 ## class_name), so a launch from a terminal never waits on the editor's class cache.
 
 const SCOPE := "https://www.googleapis.com/auth/youtube.upload"
-## What a playlist needs on top: `playlists.list` (mine) and `playlistItems.insert` take nothing narrower than managing the account.
+## What a playlist needs on top: `playlists.list` (mine) and `playlistItems.insert` take nothing narrower than managing the
+## account.
 const PLAYLIST_SCOPE := "https://www.googleapis.com/auth/youtube"
 ## What naming a sign-in's channel takes (`channels.list`, mine): the upload scope may not read it.
 const READ_SCOPE := "https://www.googleapis.com/auth/youtube.readonly"
@@ -49,7 +50,8 @@ const PRIVACIES := {"private": "Private", "unlisted": "Unlisted", "public": "Pub
 ## Applied only after the new upload joins its playlist; the new video's visibility stays as chosen.
 const MANAGEMENT_POLICIES := {
 	"none": {"label": "None", "blurb": "Leave every other video's visibility as it is."},
-	"unlist_others": {"label": "Unlist older videos", "blurb": ("After the new upload joins the selected playlist, make every other Public video owned by this channel "
+	"unlist_others": {"label": "Unlist older videos",
+		"blurb": ("After the new upload joins the selected playlist, make every other Public video owned by this channel "
 		+ "in that playlist Unlisted. Private videos and scheduled publication stay unchanged. "
 		+ "The new upload keeps the Visibility chosen above. Unlisted videos remain accessible by link and in a playlist viewers can access. "
 		+ "Visibility changes apply everywhere a video appears, including other playlists. Videos owned by other channels cannot be changed. "
@@ -1425,8 +1427,8 @@ static func _read_json(path: String) -> Dictionary:
 	return j.data if not raw.is_empty() and j.parse(raw) == OK and j.data is Dictionary else {}
 
 
-## [param text] kept at [param path] whole ([Files]), and with [param private] the owner's alone (its folder too, and [member root]
-## above a channel's) before a byte of it is written ([method Files.write_private]).
+## [param text] kept at [param path] whole ([Files]), and with [param private] the owner's alone (its folder too, and [member
+## root] above a channel's) before a byte of it is written ([method Files.write_private]).
 static func _write(path: String, text: String, private := false) -> String:
 	if not private:
 		return Files.write_text(path, text)

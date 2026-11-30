@@ -118,7 +118,8 @@ func _build_ui() -> void:
 					grid.add_child(_choice(key, t))
 				else:
 					# One column's alone: the other's cell says what it goes by instead
-					grid.add_child(_note(String(Registry.field(Graphics.SETTINGS, key, "other", "")), Registry.blurb(Graphics.SETTINGS, key)))
+					grid.add_child(_note(String(Registry.field(Graphics.SETTINGS, key, "other", "")),
+						Registry.blurb(Graphics.SETTINGS, key)))
 
 	col.add_child(HSeparator.new())
 	_cost = Label.new()
@@ -203,4 +204,5 @@ func _say_cost() -> void:
 		_cost.text = "The stage is drawn only as it changes: play the note to see what a frame costs."
 	else:
 		var px := Graphics.stage().size
-		_cost.text = "The stage's last frame, %d x %d: %.1f ms on the graphics card (the card alone could draw %d a second)." % [px.x, px.y, ms, int(1000.0 / ms)]
+		_cost.text = "The stage's last frame, %d x %d: %.1f ms on the graphics card (the card alone could draw %d a second)." \
+			% [px.x, px.y, ms, int(1000.0 / ms)]

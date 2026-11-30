@@ -59,13 +59,15 @@ func _initialize() -> void:
 		and absf(w.t_of(600.0) - under) < 0.001, "Ctrl zooms in about the pointer, the time under it kept (%.2f)" % w.t_of(600.0))
 	var at := w.view_start
 	var span := w.visible_span()
-	_ok(w.wheel(_notch(MOUSE_BUTTON_WHEEL_UP, false, 600.0)) and is_equal_approx(at - w.view_start, span * TimelineView.WHEEL_PAN),
+	_ok(w.wheel(_notch(MOUSE_BUTTON_WHEEL_UP, false, 600.0))
+		and is_equal_approx(at - w.view_start, span * TimelineView.WHEEL_PAN),
 		"a plain notch pans a tenth of the window")
 	at = w.view_start
 	_ok(not w.wheel(_notch(MOUSE_BUTTON_LEFT, false, 600.0)) and w.view_start == at, "a click is not the wheel's")
 
 	print("the clock")
-	_ok(Clock.text(0.0) == "0:00" and Clock.text(65.4) == "1:05" and Clock.text(3725.0) == "1:02:05" and Clock.text(-3.0) == "0:00",
+	_ok(Clock.text(0.0) == "0:00" and Clock.text(65.4) == "1:05" and Clock.text(3725.0) == "1:02:05" and Clock.text(-3.0)
+		== "0:00",
 		"m:ss, h:mm:ss past an hour, nothing below zero")
 
 	print("no copies")

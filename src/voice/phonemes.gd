@@ -561,9 +561,9 @@ static func said_as(body: String) -> Dictionary:
 static var _said_ipa := RegEx.create_from_string("/([^/]+)/")
 
 
-## [param word] as [param said] tells it where it is a told word with an `'s`, `s'` or `s` on it (Uthal's): the told word's phones,
-## the s voiced as a possessive or plural is ([method _attach_s]), its IPA left off (the voice spells the whole from the phones).
-## {} where it is not.
+## [param word] as [param said] tells it where it is a told word with an `'s`, `s'` or `s` on it (Uthal's): the told word's
+## phones, the s voiced as a possessive or plural is ([method _attach_s]), its IPA left off (the voice spells the whole from the
+## phones). {} where it is not.
 static func told_with_s(said: Dictionary, word: String) -> Dictionary:
 	for tail in ["'s", "s'", "s"]:
 		var stem := word.trim_suffix(tail)

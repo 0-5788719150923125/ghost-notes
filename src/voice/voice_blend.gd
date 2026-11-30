@@ -15,12 +15,12 @@ class_name VoiceBlend
 ##     max: am_santa 60/50/40/35/30, af_nicole 40/50/60/65/70; breath 0/0.1/0.2/0.4/0.5; noise wander 0.3 7
 ##     mix: bf_emma; breath 0.7
 ##
-## A method and an accent, then each reader by its pack's name, its weight and, for a method that gives voices
-## parts, its part. A weight is one number or points across a paragraph joined by "/" - the reader's share at the
-## paragraph's first word, its last, and evenly between ([method curve_at]); each word reads where it stands (a
-## sentence at a time where the host cannot make the graph that moves within one). Then the lanes (`breath`, `push`: points from -1 to 1 along directions measured off Kokoro's readers)
-## and the noise (`fixed` or `wander`, an amount, a seed). Fewer than two readers is no blend unless a lane or the
-## noise shapes the one - the tab's one reader (`speaker:`) reads alone. Only a voice whose backend says `blend` takes one
+## A method and an accent, then each reader by its pack's name, its weight and, for a method that gives voices parts, its part. A
+## weight is one number or points across a paragraph joined by "/" - the reader's share at the paragraph's first word, its last,
+## and evenly between ([method curve_at]); each word reads where it stands (a sentence at a time where the host cannot make the
+## graph that moves within one). Then the lanes (`breath`, `push`: points from -1 to 1 along directions measured off Kokoro's
+## readers) and the noise (`fixed` or `wander`, an amount, a seed). Fewer than two readers is no blend unless a lane or the noise
+## shapes the one - the tab's one reader (`speaker:`) reads alone. Only a voice whose backend says `blend` takes one
 ## (`ReadingCast.blend_of`); elsewhere it is ignored.
 
 ## How the readers are made one: what the host does for each (blend.py), said in the reader browser.

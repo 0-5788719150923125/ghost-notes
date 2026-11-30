@@ -148,7 +148,8 @@ func _check_handed() -> void:
 	_game._throw_from(0)
 	var cast_voice := FormantVoice.kept(_game._lineage, _game._traits, _game._working_genome, _game._working_loc,
 		_game._sustain_bank())
-	_ok(_tab.handed.size() == 1 and _tab.handed[0] == cast_voice, "a cast hands the tab its voice (%d handed)" % _tab.handed.size())
+	_ok(_tab.handed.size() == 1 and _tab.handed[0] == cast_voice, "a cast hands the tab its voice (%d handed)"
+		% _tab.handed.size())
 	_game._throw()
 	_ok(_tab.handed.size() == 2 and (_tab.handed[1]["lineage"] as Array) == _game._lineage,
 		"a throw hands the tab its voice (%d handed)" % _tab.handed.size())

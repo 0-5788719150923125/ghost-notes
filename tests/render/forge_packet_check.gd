@@ -25,7 +25,8 @@ extends SceneTree
 ## most builds finish between kicks.
 const FRAMES := 240
 const KICK_EVERY := 6
-## Roughly how long a build should take: long enough to straddle a frame, since a build that returns instantly never opens the window.
+## Roughly how long a build should take: long enough to straddle a frame, since a build that returns instantly never opens the
+## window.
 const WORK := 60000
 
 var _node: Node2D

@@ -1,8 +1,8 @@
 extends OptionButton
 class_name ActorPick
 
-## ActorPick - the picker at the head of a card that works on a person of the [Actors] library: the people of its kind, then "New…",
-## which asks a name and makes one ([ActorCard], [VoiceTrainingCard]).
+## ActorPick - the picker at the head of a card that works on a person of the [Actors] library: the people of its kind, then
+## "New…", which asks a name and makes one ([ActorCard], [VoiceTrainingCard]).
 
 ## A person picked from the list, or just made: their id.
 signal picked(id: String)
@@ -17,8 +17,8 @@ var _current := ""                # who the list was last filled with picked, an
 var _shown := false
 
 
-## Listing the people of [param kind] ([method Actors.list]) with [param words]: `{new, none, title, ask}` - the item that makes one,
-## what it says with no one picked, the asking window's title and its question.
+## Listing the people of [param kind] ([method Actors.list]) with [param words]: `{new, none, title, ask}` - the item that makes
+## one, what it says with no one picked, the asking window's title and its question.
 func _init(kind := "actor", words := {}) -> void:
 	_kind = kind
 	_words = words

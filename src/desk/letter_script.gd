@@ -1215,9 +1215,11 @@ static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAU
 				var room := DeskScript.PW - DeskScript.RIGHT - DeskScript.TEXT_X
 				var k := minf(1.0, room / w) if w > 0.0 else 1.0
 				var top := bottom + DeskScript.RULE * 0.5
-				# the lines kept with it: the first lands up to a rule and a half under it past the rule left empty, each next a rule on
+				# the lines kept with it: the first lands up to a rule and a half under it past the rule left empty, each next a
+				# rule on
 				var keep := int(act.get("keep", 0))
-				var kept := (float(keep) + 1.0 + UNDER_SKETCH) * DeskScript.RULE + Handwriting.descent_px(hand) if keep > 0 else 0.0
+				var kept := (float(keep) + 1.0 + UNDER_SKETCH) * DeskScript.RULE + Handwriting.descent_px(hand) if keep > 0 \
+					else 0.0
 				var fresh := FIRST_LINE - DeskScript.RULE * 0.5 + (h + d) * k + kept <= foot
 				if started and (bool(act.get("page_break", false)) or top + (h + d) * k > foot
 						or (fresh and top + (h + d) * k + kept > foot)):

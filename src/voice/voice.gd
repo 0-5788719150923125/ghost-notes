@@ -173,9 +173,14 @@ const TRAIT_KEYS := ["pitch", "lilt", "tract", "pace", "breath", "grit", "drawl"
 class Spec:
 	var seed_value := 0
 	var traits := {}                  # trait key -> [-1, 1]; {} = the curated default
-	var reading: Array = []           # the reading's lineage, a chain of seeds: [0] samples the prosody genome, each later seed perturbs it with decaying strength
-	var influences: Array = []        # toggled belt lineages (each an Array of seeds) blended into the walk; the population PRIOR joins automatically (the 1 of 1+N)
-	var adrenochrome := {}            # a frozen genome, annealed during the hook (see the editor's reel): replaces the lineage-derived walk genome; the seed's motifs, anchors and gates still flow from the lineage
+	# the reading's lineage, a chain of seeds: [0] samples the prosody genome, each later seed perturbs it with decaying strength
+	var reading: Array = []
+	# toggled belt lineages (each an Array of seeds) blended into the walk; the population PRIOR joins automatically (the 1 of
+	# 1+N)
+	var influences: Array = []
+	# a frozen genome, annealed during the hook (see the editor's reel): replaces the lineage-derived walk genome; the seed's
+	# motifs, anchors and gates still flow from the lineage
+	var adrenochrome := {}
 	var f0_base := 130.0              # speaking pitch floor (Hz)
 	var f0_accent := 2.8              # accent bump strength (semitones)
 	var f0_decl := 3.0                # declination span per sentence (semitones)

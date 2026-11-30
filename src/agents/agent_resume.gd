@@ -61,7 +61,8 @@ static func save(dir: String, toolset: Object, calls: int, images: int) -> Strin
 	var path := dir.path_join(CHECKPOINT)
 	var kept := {"version": VERSION, "script": toolset.get_script().resource_path,
 		"state": state_of(toolset), "calls": calls, "images": images,
-		"log_bytes": FileAccess.get_size(dir.path_join("tools.jsonl")) if FileAccess.file_exists(dir.path_join("tools.jsonl")) else 0}
+		"log_bytes": FileAccess.get_size(dir.path_join("tools.jsonl")) if FileAccess.file_exists(dir.path_join("tools.jsonl"))
+			else 0}
 	return Files.write_with(path, func(f: FileAccess) -> String:
 		f.store_var(kept, false)
 		return "" if f.get_error() == OK else "could not commit the work's checkpoint")
@@ -124,7 +125,8 @@ static func notes(dir: String) -> String:
 			for part in event["message"].get("content", []):
 				if part is Dictionary and part.get("type") == "text":
 					text += String(part.get("text", "")) + "\n"
-		elif event.get("type") == "item.completed" and event.get("item") is Dictionary and event["item"].get("type") == "agent_message":
+		elif event.get("type") == "item.completed" and event.get("item") is Dictionary and event["item"].get("type") \
+			== "agent_message":
 			text = String(event["item"].get("text", ""))
 		elif event.get("type") == "text" and event.get("data") is String:
 			text = event["data"]
@@ -169,7 +171,8 @@ static func archive(dir: String) -> String:
 	var to := dir.path_join("attempts/%03d" % n)
 	if DirAccess.make_dir_recursive_absolute(to) != OK:
 		return "could not keep the interrupted writer's files"
-	for name in ["prompt.txt", "system.txt", "input.jsonl", "reply.jsonl", "reply.txt", "stderr.log", "tools.jsonl", REQUEST, CHECKPOINT]:
+	for name in ["prompt.txt", "system.txt", "input.jsonl", "reply.jsonl", "reply.txt", "stderr.log", "tools.jsonl", REQUEST,
+		CHECKPOINT]:
 		var from := dir.path_join(name)
 		if FileAccess.file_exists(from) and not Files.copy(from, to.path_join(name)).is_empty():
 			return "could not keep " + name
@@ -187,5 +190,6 @@ static func continuation(toolset: Object, entries: Array, calls: int) -> String:
 		var used := int(toolset.call("looks_used"))
 		lines.insert(1, "Looks already used: %d of %d. Looks remaining: %d." % [used, most, maxi(0, most - used)])
 	for entry in entries.slice(maxi(0, entries.size() - 32)):
-		lines.append("%s %s\n%s" % [entry["tool"], JSON.stringify(entry["args"]).left(2000), String(entry.get("text", "")).left(4000)])
+		lines.append("%s %s\n%s"
+			% [entry["tool"], JSON.stringify(entry["args"]).left(2000), String(entry.get("text", "")).left(4000)])
 	return "\n\n".join(lines)

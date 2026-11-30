@@ -9,13 +9,16 @@ class_name TableTune
 ## said and left out.
 
 const ROWS := {
-	"slow_most": {"label": "Slowest stroke", "blurb": "How far an act's strokes may be slowed (a share of a hand's pace) before what is left is rests between them.",
+	"slow_most": {"label": "Slowest stroke",
+		"blurb": "How far an act's strokes may be slowed (a share of a hand's pace) before what is left is rests between them.",
 		"default": 2.5, "least": 1.0, "most": 5.0, "unit": "x", "laws": ["paint"]},
-	"rest_most": {"label": "Longest rest", "blurb": "The longest one rest between a painting act's elements may be, once its strokes are as slow as they go.",
+	"rest_most": {"label": "Longest rest",
+		"blurb": "The longest one rest between a painting act's elements may be, once its strokes are as slow as they go.",
 		"default": 6.0, "least": 0.5, "most": 20.0, "unit": "s", "laws": ["paint"]},
 	"move_pace": {"label": "Hand's pace", "blurb": "How fast a hand carries a tool from one element to the next, on average.",
 		"default": 0.25, "least": 0.05, "most": 1.0, "unit": "m/s", "laws": ["paint"]},
-	"laid_rest": {"label": "Laid rest", "blurb": "How long a thing set down lies before a hand takes it up again for its next move.",
+	"laid_rest": {"label": "Laid rest",
+		"blurb": "How long a thing set down lies before a hand takes it up again for its next move.",
 		"default": 1.2, "least": 0.0, "most": 6.0, "unit": "s", "laws": ["to", "path", "carry"]},
 }
 
@@ -38,7 +41,8 @@ static func sanitize(raw: Variant) -> Dictionary:
 			var row: Dictionary = ROWS[key]
 			var safe := clampf(float(v), float(row["least"]), float(row["most"]))
 			if safe != float(v):
-				notes.append("tune: %s %.2f is outside %.2f to %.2f %s - made %.2f" % [key, float(v), float(row["least"]), float(row["most"]), String(row["unit"]), safe])
+				notes.append("tune: %s %.2f is outside %.2f to %.2f %s - made %.2f"
+					% [key, float(v), float(row["least"]), float(row["most"]), String(row["unit"]), safe])
 			values[key] = safe
 	return {"values": values, "notes": notes}
 

@@ -13,8 +13,8 @@ class_name Actors
 ## and library of their mouths and eyes. The Actor card makes and manages one and puts them on the stage ([ActorCard],
 ## [LikenessFormat]).
 ##
-## Nothing builds on its own (a button is the only caller, since the survey costs hours of CPU and the audit quota); each
-## step's output records what it was made from, so a changed input marks it stale - flagged, and still used until it is made again.
+## Nothing builds on its own (a button is the only caller, since the survey costs hours of CPU and the audit quota); each step's
+## output records what it was made from, so a changed input marks it stale - flagged, and still used until it is made again.
 ##
 ## [method use_for_test] moves the root aside, so no test writes the author's actors.
 

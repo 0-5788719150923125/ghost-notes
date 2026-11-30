@@ -164,7 +164,8 @@ func _undrawn() -> void:
 	var t0 := Time.get_ticks_msec()
 	var over: bool = await _drive(ex, func() -> bool: return ex._state not in ["rendering", "transcoding"], 120.0)
 	_check(over, "the export ended")
-	_check(Time.get_ticks_msec() - t0 < 60000, "...at once, not after the whole render (%.0f s)" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	_check(Time.get_ticks_msec() - t0 < 60000, "...at once, not after the whole render (%.0f s)"
+		% ((Time.get_ticks_msec() - t0) / 1000.0))
 	_check(str(ex._status.text).begins_with("⚠  Render stopped") and str(ex._status.text).contains("stopped drawing"),
 		"it says why: %s" % ex._status.text)
 	_check(ex._state == "idle" and ex._status.visible, "...and keeps saying it until the next export")
@@ -179,7 +180,8 @@ func _short() -> void:
 	var tree: Dictionary = await _launch(ex, 300)    # writes 10
 	var over: bool = await _drive(ex, func() -> bool: return ex._state not in ["rendering", "transcoding"], 300.0)
 	_check(over, "the export ended")
-	_check(str(ex._status.text).begins_with("⚠  The video came out 0:10 long of the 1:40"), "not saved as the show: %s" % ex._status.text)
+	_check(str(ex._status.text).begins_with("⚠  The video came out 0:10 long of the 1:40"), "not saved as the show: %s"
+		% ex._status.text)
 	_check(FileAccess.file_exists(ex._out), "the file is kept to look at")
 	await _nothing_left(ex, tree)
 	ex.free()

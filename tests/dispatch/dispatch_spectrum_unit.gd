@@ -32,11 +32,13 @@ func _init() -> void:
 	var open := [crackle, surf, station]
 	# the filter
 	var idle := S.row_at(5.0, open, none, true)
-	_ok(_inside(idle) > _outside(idle) + 0.08, "idle, the filter's passband is brighter than past its edges (%.3f against %.3f)" % [_inside(idle), _outside(idle)])
+	_ok(_inside(idle) > _outside(idle) + 0.08, "idle, the filter's passband is brighter than past its edges (%.3f against %.3f)"
+		% [_inside(idle), _outside(idle)])
 	# Io-B's crackle over the bare hiss, and a pop that is heard is seen
 	var storm := S.row_at(15.0, open, none, true)
 	var bare := S.row_at(15.0, [], none, true)
-	_ok(_inside(storm) > _inside(bare) + 0.1, "a storm lifts the band over the bare hiss (%.3f against %.3f)" % [_inside(storm), _inside(bare)])
+	_ok(_inside(storm) > _inside(bare) + 0.1, "a storm lifts the band over the bare hiss (%.3f against %.3f)"
+		% [_inside(storm), _inside(bare)])
 	var with_pop := 0.0
 	var n_pop := 0
 	var without := 0.0
@@ -70,7 +72,8 @@ func _init() -> void:
 			trough = t
 	var up := S.row_at(crest, open, none, true)
 	var down := S.row_at(trough, open, none, true)
-	_ok(_inside(up) > _inside(down) + 0.05, "the surf is brighter at a swell's crest than in its trough (%.3f against %.3f)" % [_inside(up), _inside(down)])
+	_ok(_inside(up) > _inside(down) + 0.05, "the surf is brighter at a swell's crest than in its trough (%.3f against %.3f)"
+		% [_inside(up), _inside(down)])
 	# a voice on the receiver: the bands either side of the carrier through a word
 	var bands := PackedFloat32Array()
 	bands.resize(AudioFeatures.BAND_COUNT)
@@ -83,8 +86,10 @@ func _init() -> void:
 	var heard := S.row_at(61.5, open, bands, true)
 	var unheard := S.row_at(61.5, open, none, true)
 	_ok(heard[at] > unheard[at] + 0.15 and heard[2 * mid - at] > unheard[2 * mid - at] + 0.15,
-		"through a word the voice's bands show either side of the carrier (%.3f, %.3f against %.3f)" % [heard[at], heard[2 * mid - at], unheard[at]])
-	_ok(absf(heard[at] - heard[2 * mid - at]) < 0.05, "the two sidebands are alike (%.3f, %.3f)" % [heard[at], heard[2 * mid - at]])
+		"through a word the voice's bands show either side of the carrier (%.3f, %.3f against %.3f)"
+			% [heard[at], heard[2 * mid - at], unheard[at]])
+	_ok(absf(heard[at] - heard[2 * mid - at]) < 0.05, "the two sidebands are alike (%.3f, %.3f)"
+		% [heard[at], heard[2 * mid - at]])
 	var most := 0.0
 	for v in heard:
 		most = maxf(most, v)
@@ -104,7 +109,8 @@ func _init() -> void:
 	_ok(lit == 0.0 and dark.size() == S.COLS, "with the grid down the screen is dark")
 	_ok(S.row_at(61.5, open, bands, true) == heard, "a row is the same twice")
 	# the waterfall's ring
-	_ok(S.row_y(6) == posmod(S.row_y(5) - 1, S.ROWS) and S.row_y(S.ROWS) == S.row_y(0), "each row is laid one image row above the one before, round the ring")
+	_ok(S.row_y(6) == posmod(S.row_y(5) - 1, S.ROWS) and S.row_y(S.ROWS) == S.row_y(0),
+		"each row is laid one image row above the one before, round the ring")
 	var lut := S.palette()
 	var sp := S.new()
 	sp.tick(5.0 / S.ROW_RATE, open, none, 1.0)

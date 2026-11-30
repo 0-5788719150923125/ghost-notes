@@ -1,7 +1,7 @@
 extends Node
 
-## Not a test. Drives a real studio (the studio (data/formats/studio.json)) over a note with a steady voice ([method ActMarks.rehearsal]) and writes
-## PNGs to look at, and what the studio sounds like over the run to a WAV.
+## Not a test. Drives a real studio (the studio (data/formats/studio.json)) over a note with a steady voice ([method
+## ActMarks.rehearsal]) and writes PNGs to look at, and what the studio sounds like over the run to a WAV.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/studio/studio_probe.gd 900 \
 ##       --out <dir>/s --note <a note .md> --sounds <dir> [--times 3,8,20] [--every S] [--until S] [--wait 1] [--sound <wav>]
@@ -9,18 +9,19 @@ extends Node
 ##
 ## `--sounds` is where the act sounds are made and kept (a real disk: never the author's own folder). `--wait 1` holds the run
 ## until every act's sound is made, so the WAV and the meters hear them. `--sound` writes the studio's sound from 0 to the end.
-## `--eye/--aim` photographs from there instead of the chair (the set's space, m). `--prop ROLE=FILE` plays ROLE by the prop in FILE
-## (`{thing, materials}`, as the library keeps one) in place of its fixture. `--scene ROLE` writes the studio as an agent placing
-## that thing sees it ([SetScene]: its report printed, its pictures beside the probe's) and stops. The studio's things are the fixture props
-## (tests/fixtures/studio/), held in a library beside the pictures, and the head performs the fixture bank. It prints where each act falls and asserts only
-## that a frame is not uniform.
+## `--eye/--aim` photographs from there instead of the chair (the set's space, m). `--prop ROLE=FILE` plays ROLE by the prop in
+## FILE (`{thing, materials}`, as the library keeps one) in place of its fixture. `--scene ROLE` writes the studio as an agent
+## placing that thing sees it ([SetScene]: its report printed, its pictures beside the probe's) and stops. The studio's things are
+## the fixture props (tests/fixtures/studio/), held in a library beside the pictures, and the head performs the fixture bank. It
+## prints where each act falls and asserts only that a frame is not uniform.
 
 const W := 1280
 const H := 720
 const DT := 1.0 / 30.0
 
 var _out := "user://studio"
-var _props := {}                       # `--prop ROLE=FILE`: a prop file (`{thing, materials}`, as the library keeps one) playing ROLE
+# `--prop ROLE=FILE`: a prop file (`{thing, materials}`, as the library keeps one) playing ROLE
+var _props := {}
 var _scene_role := ""                  # `--scene ROLE`: the studio as an agent placing it sees it, written and printed, then done
 var _note := ""
 var _sounds := ""
@@ -69,7 +70,8 @@ func _run() -> void:
 					_times.append(float(s))
 	if not _scene_role.is_empty():
 		# the studio as an agent placing a thing sees it ([SetScene]): its report printed, its pictures beside the probe's
-		var seen: Dictionary = await SetScene.look("studio", _fixture_makes(), {}, _scene_role, ProjectSettings.globalize_path(_out.get_base_dir()))
+		var seen: Dictionary = await SetScene.look("studio", _fixture_makes(), {}, _scene_role,
+			ProjectSettings.globalize_path(_out.get_base_dir()))
 		print("studio_probe: scene report\n" + String(seen["report"]))
 		print("studio_probe: scene views %s" % str(seen["views"]))
 		get_tree().quit(0)
@@ -101,7 +103,8 @@ func _run() -> void:
 	var head := FrontMatter.read_block(source)
 	var title := String((head.data as Dictionary).get("title", "")) if head.ok and head.data is Dictionary else ""
 	subs.document = {"source": source, "title": title, "author": ""}
-	# the studio's things: the fixtures held in a library of the probe's own (a real disk beside its pictures), each playing its role
+	# the studio's things: the fixtures held in a library of the probe's own (a real disk beside its pictures), each playing its
+	# role
 	subs.document["format"] = {"makes": _fixture_makes()}
 	# ...and the head's phrases, the fixture bank's
 	subs.document["head"] = HeadBank.phrases_of(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/head_bank.json")))
@@ -110,7 +113,8 @@ func _run() -> void:
 	var end := minf(float((words.back() as Dictionary)["t1"]) + 6.0, _until)
 	for a in parsed["acts"]:
 		var at := float((words[mini(int(a["after"]), words.size() - 1)] as Dictionary)["t0"])
-		print("studio_probe: %-8s %-7s %-12s %5.1fs  before word %4d (~%6.1fs)%s" % [String(a["verb"]), String(a["thing"]), String(a["side"]),
+		print("studio_probe: %-8s %-7s %-12s %5.1fs  before word %4d (~%6.1fs)%s"
+			% [String(a["verb"]), String(a["thing"]), String(a["side"]),
 			float(a["secs"]), int(a["after"]), at, "  under" if bool(a["under"]) else ""])
 	print("studio_probe: %d words, %d acts, %.0fs" % [words.size(), (parsed["acts"] as Array).size(), end])
 	if _every > 0.0:
@@ -133,7 +137,9 @@ func _run() -> void:
 		if Time.get_ticks_msec() - began > 600000:
 			print("studio_probe: gave up waiting for the sounds")
 			break
-	print("studio_probe: set and acts ready in %.1fs%s" % [(Time.get_ticks_msec() - began) / 1000.0, ", every sound made" if (studio.part(HandsPart) as HandsPart)._sounds.ready() else ""])
+	print("studio_probe: set and acts ready in %.1fs%s"
+		% [(Time.get_ticks_msec() - began) / 1000.0, ", every sound made" if (studio.part(HandsPart) as HandsPart)._sounds.ready()
+		else ""])
 	var t := 0.0
 	var audio := PackedVector2Array()
 	for want in _times + ([end] if not _sound.is_empty() else []):
@@ -150,7 +156,8 @@ func _run() -> void:
 			if not _sound.is_empty():
 				var n := int(round(t * ContactSounds.RATE)) - audio.size()
 				if n > 0:
-					audio.append_array((studio.part(HandsPart) as HandsPart)._sounds.render(float(audio.size()) / ContactSounds.RATE, n))
+					audio.append_array((studio.part(HandsPart) as HandsPart)._sounds.render(float(audio.size())
+						/ ContactSounds.RATE, n))
 			if float(want) - t < 0.5:
 				await get_tree().process_frame
 		if not _times.has(want):

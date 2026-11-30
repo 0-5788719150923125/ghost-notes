@@ -7,17 +7,18 @@ class_name PuppetRig
 ##
 ## Read once and held ([method held]): the pictures are read and mipmapped on a worker ([method read_away]) or by whoever may wait
 ## ([method read_now]: a worker, a render, [method NestedShow.prepared]), each layer's mesh and bone weights packed there too
-## ([member meshes]); the app's thread only makes their textures and nodes. A rig's file changed on disk is read again at its next ask.
+## ([member meshes]); the app's thread only makes their textures and nodes. A rig's file changed on disk is read again at its next
+## ask.
 ##
 ## `rig.json`: `size` [w, h] of the cut, `top` and `ground` (rows of its highest pixel and of its feet), `faces` (front, left,
-## right), `bones` [{name, parent, head, tail, role, side}] parents first, `layers` [{name, image, points (flat x, y), tris (flat),
-## weights [[[bone index, weight], ...] per point]}] drawn in order, `cavity` {color, bone} (the mouth, painted into the body),
-## `eyes` [{name, bone, center, radius [rx, ry], lid}], `mouth` {hinge, open (degrees), drop (px)}, `poses` {name: {bone: deg}}.
-## A painted set may keep a GROUND LINE beside its picture (`NAME.ground.json`, [method ground_file]): {line: [[x, y], ...]} as
-## shares of the picture's width and height, left to right - where its characters' feet go across it (a hill's ridge), traced by
-## an agent that looked at it ([CartoonProducer]); read with the picture and held ([method ground]).
-## A puppet with a model sheet ([PuppetSheet]) keeps `sheet.json` and a folder of that shape per drawing; [member drawings] holds them,
-## and the puppet's own data is its front's.
+## right), `bones` [{name, parent, head, tail, role, side}] parents first, `layers` [{name, image, points (flat x, y), tris
+## (flat), weights [[[bone index, weight], ...] per point]}] drawn in order, `cavity` {color, bone} (the mouth, painted into the
+## body), `eyes` [{name, bone, center, radius [rx, ry], lid}], `mouth` {hinge, open (degrees), drop (px)}, `poses` {name: {bone:
+## deg}}. A painted set may keep a GROUND LINE beside its picture (`NAME.ground.json`, [method ground_file]): {line: [[x, y],
+## ...]} as shares of the picture's width and height, left to right - where its characters' feet go across it (a hill's ridge),
+## traced by an agent that looked at it ([CartoonProducer]); read with the picture and held ([method ground]). A puppet with a
+## model sheet ([PuppetSheet]) keeps `sheet.json` and a folder of that shape per drawing; [member drawings] holds them, and the
+## puppet's own data is its front's.
 
 const SHELF := "puppets"
 const FILE := "rig.json"
@@ -124,7 +125,8 @@ static func warm(board: Dictionary) -> void:
 					pictures.append(String(c.get("picture", "")))
 			var track: Variant = (e as Dictionary).get("track")
 			for sp in (track as Dictionary).get("spans", []) if track is Dictionary else []:
-				if sp is Dictionary and String((sp as Dictionary).get("action", "")) == "change" and (sp as Dictionary).get("args") is Dictionary:
+				if sp is Dictionary and String((sp as Dictionary).get("action", "")) == "change" \
+					and (sp as Dictionary).get("args") is Dictionary:
 					pictures.append(String(sp["args"].get("picture", "")))
 			for picture in pictures:
 				var file := set_file(String(picture))
@@ -146,8 +148,8 @@ static func reading(name: String) -> bool:
 	return task >= 0 and not WorkerThreadPool.is_task_completed(task)
 
 
-## The painted set [param name] - its file on the `sets` shelf (`.png` or `.jpg` after its name), or a picture's path - as a texture;
-## null while it is read on a worker (begun the first time it is asked for) or where there is none.
+## The painted set [param name] - its file on the `sets` shelf (`.png` or `.jpg` after its name), or a picture's path - as a
+## texture; null while it is read on a worker (begun the first time it is asked for) or where there is none.
 static func backdrop(name: String) -> Texture2D:
 	var file := set_file(name)
 	if file.is_empty():
@@ -195,7 +197,8 @@ static func ground_file(file: String) -> String:
 	return file.get_basename() + ".ground.json"
 
 
-## The ground line at [param file] (points as shares of the picture, left to right); empty where there is none or it will not read.
+## The ground line at [param file] (points as shares of the picture, left to right); empty where there is none or it will not
+## read.
 static func read_ground(file: String) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if not FileAccess.file_exists(file):
@@ -221,7 +224,8 @@ static func ground(name: String) -> PackedVector2Array:
 	return got.get("ground", PackedVector2Array())
 
 
-## The height of [param line] (a ground line) at [param x] (a share of the picture's width), as a share of its height; NAN for none.
+## The height of [param line] (a ground line) at [param x] (a share of the picture's width), as a share of its height; NAN for
+## none.
 static func ground_at(line: PackedVector2Array, x: float) -> float:
 	if line.size() < 2:
 		return NAN

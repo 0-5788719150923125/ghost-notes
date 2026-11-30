@@ -64,7 +64,8 @@ func _blocks() -> bool:
 		var d: Dictionary = got["data"]
 		_ok(String(d["a"]) == "one two three #not a comment\nfour", "folded: %s" % str(d["a"]))
 		_ok(String(d["b"]) == "x\n  y\n", "literal: %s" % str(d["b"]))
-		_ok(d["c"] is Array and (d["c"] as Array).size() == 2 and String(d["c"][0]) == "...and on", "a list of blocks: %s" % str(d["c"]))
+		_ok(d["c"] is Array and (d["c"] as Array).size() == 2 and String(d["c"][0]) == "...and on", "a list of blocks: %s"
+			% str(d["c"]))
 	_ok(not bool(MiniYaml.parse("a: |+\n  x\n")["ok"]), "a keep-chomping block was read")
 	_ok(not bool(MiniYaml.parse("a: 1\n...\n")["ok"]), "a document's end at the start of a line was read as text")
 	return true
@@ -84,7 +85,8 @@ func _marks() -> bool:
 	Rules.clear()
 	var items := [{"when": "on", "say": "yes"}, {"when": "!on", "say": "no"}, {"when": ["on", "!off"], "say": "both"},
 		{"each": "list", "say": "- {{x}}"}, "", {"insert": "name"}]
-	_ok(Rules._render(items, v, "t.p") == "yes\nboth\n- 1\n- 2\n\nMoth", "the items read %s" % Rules._render(items, v, "t.p").c_escape())
+	_ok(Rules._render(items, v, "t.p") == "yes\nboth\n- 1\n- 2\n\nMoth", "the items read %s"
+		% Rules._render(items, v, "t.p").c_escape())
 	return true
 
 
@@ -117,7 +119,8 @@ func _every_show() -> bool:
 			for hit in _kinds_named(got["data"]):
 				_ok(false, "%s names a kind of card: %s" % [f.trim_prefix("res://rules/"), hit])
 	# the control: a part that says it, in a flag and in its words
-	_ok(_kinds_named({"p": ["a line", {"when": "!tarot", "say": "a Rider-Waite deck"}]}).size() == 2, "a part naming tarot was not found")
+	_ok(_kinds_named({"p": ["a line", {"when": "!tarot", "say": "a Rider-Waite deck"}]}).size() == 2,
+		"a part naming tarot was not found")
 	# NOR A kind of work: every word of every file
 	for f in _rules_files("res://rules"):
 		var got := MiniYaml.parse(FileAccess.get_file_as_string(f))
@@ -198,16 +201,19 @@ func _rules_files(dir: String) -> PackedStringArray:
 ## Every prompt over a fixture plan: nothing left unfilled.
 func _prompts() -> bool:
 	Rules.clear()
-	var look := {"deck_name": "The Test Deck", "deck_style": "ink and wash", "palette": ["#112233", "#ddeeff"], "card_back": "a star",
+	var look := {"deck_name": "The Test Deck", "deck_style": "ink and wash", "palette": ["#112233", "#ddeeff"],
+		"card_back": "a star",
 		"surface": "linen", "setting": "a kitchen", "light": {"kind": "a lamp"}, "candles": 2, "page": "ledger"}
-	var plan := {"episode_title": "An Episode", "audience": "you", "topic": "a topic", "premise": "an angle", "reader_mood": "calm",
+	var plan := {"episode_title": "An Episode", "audience": "you", "topic": "a topic", "premise": "an angle",
+		"reader_mood": "calm",
 		"running_bit": "a bit", "look": look, "spread": {"name": "Three", "positions": [{"name": "past", "asks": "what was"},
 			{"name": "now", "asks": "what is", "comes": "swept"}, {"name": "next", "asks": "what comes", "comes": "swept"}]}}
 	var card := {"name": "The Moth", "group": "Night", "meaning": "a leap", "art": "a cliff", "reversed": true, "jumper": false,
 		"booklet": {"keywords": ["a", "b"], "upright": "up", "reversed": "down"}}
 	var texts: Array = []
 	for chooses in [false, true]:
-		texts.append(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, CardTable.FRAMES, [], FixtureDeck.cards().slice(0, 12), chooses)["prompt"])
+		texts.append(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, CardTable.FRAMES, [],
+			FixtureDeck.cards().slice(0, 12), chooses)["prompt"])
 	_ok(String(texts[0]).contains("`text` \"front\""), "the producer can choose details on the front")
 	for text in ["booklet", "back", "front"]:
 		texts.append(TablePrompts.designer("Show", "## Format\na show", look, card, true, [], text)["prompt"])
@@ -215,7 +221,8 @@ func _prompts() -> bool:
 	_ok(front_prompt.contains("PRINTED WITH THE ART ON ITS FRONT") and front_prompt.contains("shared artwork"),
 		"the designer is told how to write a card with front details and a shared back")
 	for looks in [0, 40]:
-		texts.append(TablePrompts.set_dresser("Show", "a brief", plan, 7, CardTable.headroom(7), ["a bell"], true, looks, ["fog"], "by me",
+		texts.append(TablePrompts.set_dresser("Show", "a brief", plan, 7, CardTable.headroom(7), ["a bell"], true, looks, ["fog"],
+			"by me",
 			["a table"], ["a light"], true, false)["prompt"])
 	# a prop refined (table/prop_refiner.yaml), the prop language shared with the set dresser
 	var refine_vars := {"name": "a cup", "line": "a clay cup", "spec": "{}", "direction": "taller", "props": Props.describe(),
@@ -223,7 +230,8 @@ func _prompts() -> bool:
 		"ornaments": [{"name": "fine scrolls", "words": "a running border of thin scrolls"}],
 		"textures": [{"name": "knapped flint", "words": "the scallops of a struck flint"}]}
 	texts.append(Rules.say("table/prop_refiner.system", refine_vars) + "\n" + Rules.say("table/prop_refiner.prompt", refine_vars))
-	_ok(texts.back().contains("\"fine scrolls\": a running border of thin scrolls"), "the prop refiner is told the ornaments kept in the library")
+	_ok(texts.back().contains("\"fine scrolls\": a running border of thin scrolls"),
+		"the prop refiner is told the ornaments kept in the library")
 	_ok(texts.back().contains("\"knapped flint\": the scallops of a struck flint") and texts.back().contains("`mottle`")
 		and texts.back().contains("chipped:"), "...and the textures kept, the surface's fields and the built-in textures")
 	# the table refined (table/table_refiner.yaml), the set dresser's table vocabulary with it
@@ -233,7 +241,8 @@ func _prompts() -> bool:
 		"the table refiner is told the table, its materials and the table's vocabulary")
 	for step in ["intro", "1", "2", "close"]:
 		var upto := 0 if step == "intro" else (3 if step == "close" else int(step))
-		texts.append(TablePrompts.reader("Show", "a brief", plan, step, ["hello"], [card, card, card].slice(0, upto), 3, true, [], [], ["Moth"])["prompt"])
+		texts.append(TablePrompts.reader("Show", "a brief", plan, step, ["hello"], [card, card, card].slice(0, upto), 3, true, [],
+			[], ["Moth"])["prompt"])
 	var front_plan := plan.duplicate(true)
 	front_plan["staging"] = {"source": "box", "text": "front"}
 	front_plan["inventory"] = {"count": 12, "printings": {"": 12}}
@@ -246,8 +255,10 @@ func _prompts() -> bool:
 	texts.append(TablePrompts.card_image(look, card, "a cliff", "/x.png", true, 2))
 	# ...a painting sent back, a designer shown the cards before it, the art director, a reader of a card
 	# read with the ones down whose painting falls short
-	texts.append(TablePrompts.card_image(look, card, "a cliff", "/x.png", true, 2, false, PackedStringArray(["the wing is missing"])))
-	texts.append(TablePrompts.designer("Show", "a brief", look, card, true, [], "booklet", [{"k": 1, "name": "The Owl", "art": "an owl"}])["prompt"])
+	texts.append(TablePrompts.card_image(look, card, "a cliff", "/x.png", true, 2, false,
+		PackedStringArray(["the wing is missing"])))
+	texts.append(TablePrompts.designer("Show", "a brief", look, card, true, [], "booklet",
+		[{"k": 1, "name": "The Owl", "art": "an owl"}])["prompt"])
 	for earlier in [0, 1, 2]:
 		texts.append(TablePrompts.art_director("Show", "a brief", look, card, earlier, "back")["prompt"])
 	texts.append(TablePrompts.reader("Show", "a brief", plan, "2", ["hello"], [card, card], 3, true, [], [], ["Moth"], true, true,
@@ -260,40 +271,52 @@ func _prompts() -> bool:
 	((worked["spread"] as Dictionary)["positions"][1] as Dictionary)["work"] = "a leaf is dropped into the cup"
 	var acts := [{"name": "drop-leaf", "about": "a leaf is dropped into the cup", "length": 4.0, "under": false},
 		{"name": "stir", "about": "the tea is stirred", "length": 12.0, "under": true}]
-	texts.append(TablePrompts.set_dresser("Show", "a brief", worked, 7, CardTable.headroom(7), ["a bell"], true, 40, ["fog"], "by me",
+	texts.append(TablePrompts.set_dresser("Show", "a brief", worked, 7, CardTable.headroom(7), ["a bell"], true, 40, ["fog"],
+		"by me",
 		["a table"], ["a light"], true, false)["prompt"])
 	_ok(String(texts[texts.size() - 1]).contains("THE WORK.") and not String(texts[5]).contains("THE WORK."),
 		"the set dresser is told the plan's work (and, the control, not when there is none)")
 	for looks in [0, 30]:
-		texts.append(TablePrompts.puppeteer("Show", "a brief", worked, 7, [card, card, card], "- \"a cup\": stands at [0, 0] cm", looks)["prompt"])
-	#What is built, designed first ([AssemblyModel]): the modeler told how a model is written and what this one is, and whoever comes after told what it is
+		texts.append(TablePrompts.puppeteer("Show", "a brief", worked, 7, [card, card, card], "- \"a cup\": stands at [0, 0] cm",
+			looks)["prompt"])
+	# What is built, designed first ([AssemblyModel]): the modeler told how a model is written and what this one is, and
+	# whoever comes after told what it is
 	var building := worked.duplicate(true)
 	building["assembly"] = true
 	building["build"] = "a tall thing with a door"
 	for looks in [0, 24]:
 		var words: String = TablePrompts.modeler("Show", "a brief", building, 7, ["a barn"] if looks > 0 else [], looks)["prompt"]
 		texts.append(words)
-		_ok(words.contains("a tall thing with a door") and words.contains("THE SHAPES") and words.contains("land:"), "the modeler is told what to design and how it is written")
+		_ok(words.contains("a tall thing with a door") and words.contains("THE SHAPES") and words.contains("land:"),
+			"the modeler is told what to design and how it is written")
 		_ok(words.contains("`shape`") == (looks > 0), "and its tools only if it has them")
-	_ok(String(texts[texts.size() - 1]).contains("a barn") and not String(texts[texts.size() - 2]).contains("a barn"), "and what earlier episodes built, where there are any")
+	_ok(String(texts[texts.size() - 1]).contains("a barn") and not String(texts[texts.size() - 2]).contains("a barn"),
+		"and what earlier episodes built, where there are any")
 	building["model_words"] = "THE MODEL: a tall thing. 500 parts."
-	var staged: String = TablePrompts.puppeteer("Show", "a brief", building, 7, [], "- \"a cup\": stands at [0, 0] cm", 30)["prompt"]
+	var staged: String = TablePrompts.puppeteer("Show", "a brief", building, 7, [], "- \"a cup\": stands at [0, 0] cm",
+		30)["prompt"]
 	texts.append(staged)
-	_ok(staged.contains("THE MODEL: a tall thing") and staged.contains("ALREADY DESIGNED") and staged.contains("- build (") and not staged.contains("- put ("), "a puppeteer with a model stages it, and is not asked to design it")
+	_ok(staged.contains("THE MODEL: a tall thing") and staged.contains("ALREADY DESIGNED") and staged.contains("- build (")
+		and not staged.contains("- put ("), "a puppeteer with a model stages it, and is not asked to design it")
 	building.erase("model_words")
-	var undesigned: String = TablePrompts.puppeteer("Show", "a brief", building, 7, [], "- \"a cup\": stands at [0, 0] cm", 30)["prompt"]
-	_ok(undesigned.contains("- put (") and not undesigned.contains("ALREADY DESIGNED"), "control: one with no model writes what goes where")
+	var undesigned: String = TablePrompts.puppeteer("Show", "a brief", building, 7, [], "- \"a cup\": stands at [0, 0] cm",
+		30)["prompt"]
+	_ok(undesigned.contains("- put (") and not undesigned.contains("ALREADY DESIGNED"),
+		"control: one with no model writes what goes where")
 	building["model_words"] = "THE MODEL: a tall thing. 500 parts."
-	var saying: String = TablePrompts.reader("Show", "a brief", building, "intro", [], [], 0, false, [], [], [], true, false, [], [])["prompt"]
+	var saying: String = TablePrompts.reader("Show", "a brief", building, "intro", [], [], 0, false, [], [], [], true, false, [],
+		[])["prompt"]
 	texts.append(saying)
 	_ok(saying.contains("THE MODEL: a tall thing"), "and the reader is told what the viewer is watching come together")
 	texts.append(TablePrompts.reader("Show", "a brief", worked, "work:2", ["hello"], [card, card], 3, false, [], [], ["Moth"],
 		true, false, [], acts)["prompt"])
 	var work_words := String(texts[texts.size() - 1])
-	_ok(work_words.contains("the work begins at the table") and work_words.contains("drop-leaf") and not work_words.contains("HOW EARLIER EPISODES MET"),
+	_ok(work_words.contains("the work begins at the table") and work_words.contains("drop-leaf")
+		and not work_words.contains("HOW EARLIER EPISODES MET"),
 		"a work passage is not told its acts as the work it talks through")
 	for step in ["intro", "close"]:
-		texts.append(TablePrompts.reader("Show", "a brief", worked, step, ["hello"], [card, card, card].slice(0, 0 if step == "intro" else 3), 3,
+		texts.append(TablePrompts.reader("Show", "a brief", worked, step, ["hello"],
+			[card, card, card].slice(0, 0 if step == "intro" else 3), 3,
 			false, [], [], ["Moth"], true, false, [], acts)["prompt"])
 	texts.append(TablePrompts.back_image(look, "/x.png", true, true))
 	#a symmetric back is never made by blending the picture with its half turn; the control is a back that is not
@@ -319,8 +342,10 @@ func _prompts() -> bool:
 		cut_look["frame"] = frame
 		return TablePrompts.back_image(cut_look, "/x.png", true)
 	var bare_tall: String = told.call("large", {"style": "borderless"})
-	_ok(bare_tall.contains("cuts 64 pixels (about 7%) off the canvas's left and right and nothing off its top and bottom") and bare_tall.contains("the middle 896 x 1536 is ever seen"),
-		"a borderless 70 x 120 back is told 64 pixels come off each side: %s" % str(CardFaces.back_cut({"card_size": "large", "frame": {"style": "borderless"}})))
+	_ok(bare_tall.contains("cuts 64 pixels (about 7%) off the canvas's left and right and nothing off its top and bottom")
+		and bare_tall.contains("the middle 896 x 1536 is ever seen"),
+		"a borderless 70 x 120 back is told 64 pixels come off each side: %s"
+			% str(CardFaces.back_cut({"card_size": "large", "frame": {"style": "borderless"}})))
 	var bare_short: String = told.call("trading", {"style": "borderless"})
 	_ok(bare_short.contains("cuts 51 pixels (about 4%) off the canvas's top and bottom and nothing off its left and right"),
 		"a borderless trading card's back is told 51 pixels come off each end, not its sides")
@@ -339,7 +364,8 @@ func _prompts() -> bool:
 	texts.append(TablePrompts.show_context("Show", "a brief"))
 	# what Grok is told beside them: a writer's pictures, the painter's system prompt and its references
 	var shown := "res://project.godot"
-	texts.append(TextGen.Grok.compose({"dir": "/x", "prompt": texts[6], "images": [{"path": shown, "label": "The card:"}]})["message"])
+	texts.append(TextGen.Grok.compose({"dir": "/x", "prompt": texts[6],
+		"images": [{"path": shown, "label": "The card:"}]})["message"])
 	texts.append(Rules.say("agents/grok.painter"))
 	texts.append(ImageGen.Grok.compose({"dir": "/x", "prompt": TablePrompts.card_image(look, card, "a cliff", "/x.png", true, 2),
 		"refs": [shown, shown]})["message"])
@@ -367,15 +393,19 @@ func _prompts() -> bool:
 	dd.words_of = func() -> String: return "The king laughed."
 	for tools in [true, false]:
 		texts.append(WriterChat.system_of(dd.about(), tools, "voice/delivery") + "\n"
-			+ WriterChat.first_message(dd.about(), DeliveryDesign.text_of(DeliveryBank.spec_of_name("excited")), "livelier", "", "", "voice/delivery"))
+			+ WriterChat.first_message(dd.about(), DeliveryDesign.text_of(DeliveryBank.spec_of_name("excited")), "livelier", "",
+				"", "voice/delivery"))
 	_ok(Rules.missing.is_empty(), "rendering every prompt left these unfilled: %s" % str(Rules.missing.slice(0, 6)))
 	for t in texts:
-		_ok(_kinds_named(t).is_empty(), "a prompt over a fixture naming no kind of card names one: %s" % ", ".join(_kinds_named(t)))
+		_ok(_kinds_named(t).is_empty(), "a prompt over a fixture naming no kind of card names one: %s"
+			% ", ".join(_kinds_named(t)))
 	for t in texts:
-		_ok(not String(t).contains("{{") and String(t).length() > 200, "a prompt with a mark left in it, or empty: %s" % String(t).left(120))
+		_ok(not String(t).contains("{{") and String(t).length() > 200, "a prompt with a mark left in it, or empty: %s"
+			% String(t).left(120))
 	# the control: a part asked for with a name nobody gives
 	Rules.clear()
 	Rules.say("table/set_dresser.box", {"box_x": 15, "box_z": 22})
-	_ok(Rules.missing.size() == 1 and Rules.missing[0].ends_with("box_y"), "a name nobody gave was not said: %s" % str(Rules.missing))
+	_ok(Rules.missing.size() == 1 and Rules.missing[0].ends_with("box_y"), "a name nobody gave was not said: %s"
+		% str(Rules.missing))
 	Rules.clear()
 	return true

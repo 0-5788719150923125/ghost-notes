@@ -64,13 +64,15 @@ func _run() -> void:
 	var drawn := (a["m"] as LikenessFormat)._plan.mouth(at).filter(func(e: Array) -> bool: return int(e[0]) >= 0)
 	_ok(not drawn.is_empty(), "no library mouth was drawn at a moment the voice speaks: %s" % first[1])
 	var pa := (a["m"] as LikenessFormat)._plan
-	_ok(pa.face(at).size() == 2 and pa.face(at) != pa.face(2.7), "their face's own motion was not read, or does not move: %s" % str(pa.face(at)))
+	_ok(pa.face(at).size() == 2 and pa.face(at) != pa.face(2.7), "their face's own motion was not read, or does not move: %s"
+		% str(pa.face(at)))
 	for med in [a, b, c]:
 		(med["m"] as LikenessFormat).release()
 		(med["vp"] as SubViewport).queue_free()
 	await process_frame
 	Actors._remove_tree(dir)
-	print("likeness_determinism_check: %s (%d checks, %d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
+	print("likeness_determinism_check: %s (%d checks, %d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
 

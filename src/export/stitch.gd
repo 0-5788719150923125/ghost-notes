@@ -29,7 +29,8 @@ static func span(t0: float, t1: float, length: float) -> Vector2:
 static func head_args(old: String, t0: float, fps: float, out: String) -> PackedStringArray:
 	if t0 <= 0.0:
 		return PackedStringArray()
-	return PackedStringArray(["-y", "-loglevel", "error", "-i", old, "-frames:v", str(roundi(t0 * fps)), "-map", "0:v", "-c", "copy", out])
+	return PackedStringArray(["-y", "-loglevel", "error", "-i", old, "-frames:v", str(roundi(t0 * fps)), "-map", "0:v", "-c",
+		"copy", out])
 
 
 ## The old video's pictures from [param t1] on, copied - [param t1] a keyframe, so the copy starts on it: [] at the end.
@@ -60,4 +61,6 @@ static func join_args(list: String, old: String, out: String) -> PackedStringArr
 
 ## Where the video a stitch replaces is kept: beside it, its name saying so.
 static func kept_name(path: String) -> String:
-	return "%s.before_%s.%s" % [path.get_basename(), Time.get_datetime_string_from_system(false, true).replace(":", "").replace(" ", "_"), path.get_extension()]
+	return "%s.before_%s.%s" \
+		% [path.get_basename(), Time.get_datetime_string_from_system(false, true).replace(":", "").replace(" ", "_"),
+		path.get_extension()]

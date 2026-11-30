@@ -5,20 +5,20 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script res://tests/table/creatures_check.gd
 ##
-## - Made safe: one creature written as an object is a list of one; an unknown call is left out with a note, and a creature with no
-##   call it can make chirps; past MAX_CREATURES the rest are left out; numbers are held to their ranges; made safe twice reads the
-##   same; the vocabulary names every call, the summary the creature.
-## - Sliced the same: a hatchlings' bed (two bodies purring, chirping and huffing) is the same rendered at once, in odd slices, and
-##   ahead on a worker - against another seed, which is not.
-## - Every call sounds, and none clips: each call alone, while it sounds, stands between -32 and -14 dB over the dial's level, peaks
-##   under the ceiling, and is never NaN.
-## - A purr breathes: over one long purr, its loudness by the quarter second rises and falls by 10 dB or more - against a steady bed
-##   (rain on leaves) measured the same way, which swings under 6.
-## - A body makes one call at a time: over ten minutes of three bodies purring, snoring and huffing, no body's calls overlap, across
-##   the plan's windows too - against the calls as drawn, before the rule, which do.
-## - What is seen is what is heard: at every huff [method Soundscape.seen_calls] gives, a huffing place is loud within a third of a
-##   second, on a soundscape started at the top and on one started part way, as a scrub starts one - against another seed's huffs,
-##   which fall where this place is quiet.
+## - Made safe: one creature written as an object is a list of one; an unknown call is left out with a note, and a creature with
+##   no call it can make chirps; past MAX_CREATURES the rest are left out; numbers are held to their ranges; made safe twice reads
+##   the same; the vocabulary names every call, the summary the creature.
+## - Sliced the same: a hatchlings' bed (two bodies purring, chirping and huffing) is the same rendered at once, in odd slices,
+##   and ahead on a worker - against another seed, which is not.
+## - Every call sounds, and none clips: each call alone, while it sounds, stands between -32 and -14 dB over the dial's level,
+##   peaks under the ceiling, and is never NaN.
+## - A purr breathes: over one long purr, its loudness by the quarter second rises and falls by 10 dB or more - against a steady
+##   bed (rain on leaves) measured the same way, which swings under 6.
+## - A body makes one call at a time: over ten minutes of three bodies purring, snoring and huffing, no body's calls overlap,
+##   across the plan's windows too - against the calls as drawn, before the rule, which do.
+## - What is seen is what is heard: at every huff [method Soundscape.seen_calls] gives, a huffing place is loud within a third of
+##   a second, on a soundscape started at the top and on one started part way, as a scrub starts one - against another seed's
+##   huffs, which fall where this place is quiet.
 ## - A creature added changes nothing else: a fire with a creature, less the creature alone, is the fire alone.
 ## - The control: a sound with no creatures (an empty list) is made safe to nothing, is not active, and renders silent - and the
 ##   same place with a creature in it is active and is not.
@@ -73,7 +73,8 @@ func _sanitize() -> bool:
 	if cs.size() == 1:
 		var c: Dictionary = cs[0]
 		_ok(c["calls"] == ["purr"], "an unknown call was kept, or a known one lost: %s" % str(c["calls"]))
-		_ok(float(c["size"]) == 1.0 and int(c["count"]) == Soundscape.MAX_BODIES, "the numbers were not held to their ranges: %s" % str(c))
+		_ok(float(c["size"]) == 1.0 and int(c["count"]) == Soundscape.MAX_BODIES, "the numbers were not held to their ranges: %s"
+			% str(c))
 	_ok(", ".join(notes).contains("meow"), "the unknown call was not said: %s" % str(notes))
 	var none := Soundscape.sanitize({"creatures": [{"calls": ["roar"]}]})
 	_ok((((none.get("creatures", [{}]) as Array)[0] as Dictionary).get("calls", []) as Array) == ["chirp"],
@@ -91,7 +92,8 @@ func _sanitize() -> bool:
 	var words := Soundscape.describe()
 	for k in Soundscape.CALLS:
 		_ok(words.contains("- %s:" % k), "the vocabulary does not name the call %s" % k)
-	_ok(words.contains("creatures") and Soundscape.summary(once).contains("hatchlings"), "no creatures in the vocabulary, or none in the summary")
+	_ok(words.contains("creatures") and Soundscape.summary(once).contains("hatchlings"),
+		"no creatures in the vocabulary, or none in the summary")
 	return true
 
 
@@ -126,7 +128,8 @@ func _every() -> bool:
 		var peak := 0.0
 		var nan := false
 		for seed in [7, 8]:
-			var sound := Soundscape.sanitize({"creatures": [{"calls": [kind], "rate": 40, "near": 0.7, "size": 0.3, "breath": 0.4, "awake": [0.5, 0.5]}]})
+			var sound := Soundscape.sanitize({"creatures": [{"calls": [kind], "rate": 40, "near": 0.7, "size": 0.3, "breath": 0.4,
+				"awake": [0.5, 0.5]}]})
 			var pcm := _make(sound, seed).render(SR * 30)
 			var c: Dictionary = (sound["creatures"] as Array)[0]
 			for w in 4:
@@ -170,7 +173,8 @@ static func _swing(db: PackedFloat32Array) -> float:
 
 
 func _breathes() -> bool:
-	var sound := Soundscape.sanitize({"creatures": [{"calls": ["purr"], "rate": 20, "near": 0.8, "size": 0.4, "breath": 0.5, "awake": [0.2, 0.2]}]})
+	var sound := Soundscape.sanitize({"creatures": [{"calls": ["purr"], "rate": 20, "near": 0.8, "size": 0.4, "breath": 0.5,
+		"awake": [0.2, 0.2]}]})
 	var c: Dictionary = (sound["creatures"] as Array)[0]
 	var purr := {}
 	for w in 12:
@@ -184,7 +188,8 @@ func _breathes() -> bool:
 	var end := t + float(purr["dur"])
 	var pcm := _make(sound, 11).render(int((end + 1.0) * SR))
 	var swing := _swing(_quarters(pcm, t + 0.6, end - 0.6))
-	_ok(swing >= 10.0, "a purr of %d breaths rises and falls by only %.1f dB - a steady drone" % [(purr["parts"] as PackedFloat32Array).size(), swing])
+	_ok(swing >= 10.0, "a purr of %d breaths rises and falls by only %.1f dB - a steady drone"
+		% [(purr["parts"] as PackedFloat32Array).size(), swing])
 	var bed := _make({"rain": {"on": "leaves", "strength": 0.5}}, 11).render(int((end + 1.0) * SR))
 	var flat := _swing(_quarters(bed, t + 0.6, end - 0.6))
 	_ok(flat < 6.0, "the control: a steady bed of rain swings by %.1f dB as well" % flat)
@@ -198,7 +203,8 @@ static func _overlaps(calls: Array) -> int:
 		for j in range(i + 1, calls.size()):
 			var a: Dictionary = calls[i]
 			var b: Dictionary = calls[j]
-			if int(a["body"]) == int(b["body"]) and float(a["t"]) < float(b["t"]) + float(b["dur"]) and float(b["t"]) < float(a["t"]) + float(a["dur"]):
+			if int(a["body"]) == int(b["body"]) and float(a["t"]) < float(b["t"]) + float(b["dur"]) and float(b["t"]) \
+				< float(a["t"]) + float(a["dur"]):
 				n += 1
 	return n
 
@@ -211,7 +217,8 @@ func _one_at_a_time() -> bool:
 	for k in 75:
 		kept.append_array(Soundscape._calls_in(c, 0, k, 21))
 		drawn.append_array(Soundscape._drawn_in(c, 0, k, 21))
-	_ok(kept.size() > 20 and _overlaps(kept) == 0, "of %d calls kept, %d pairs of one body's sound at once" % [kept.size(), _overlaps(kept)])
+	_ok(kept.size() > 20 and _overlaps(kept) == 0, "of %d calls kept, %d pairs of one body's sound at once"
+		% [kept.size(), _overlaps(kept)])
 	_ok(_overlaps(drawn) > 0, "the control: the calls as drawn never overlap either - the rule holds nothing")
 	return true
 
@@ -241,13 +248,16 @@ func _seen() -> bool:
 	_ok(seen.size() >= 3, "only %d huffs seen in a minute of a huffing place" % seen.size())
 	for s in seen:
 		var d: Dictionary = s
-		_ok(d.has("side") and d.has("near") and d.has("size") and String(d["call"]) == "huff", "a seen call is not {t, call, side, near, size}: %s" % str(d))
+		_ok(d.has("side") and d.has("near") and d.has("size") and String(d["call"]) == "huff",
+			"a seen call is not {t, call, side, near, size}: %s" % str(d))
 	var pcm := _make(sound, 5).render(SR * 60)
-	_ok(_heard_at(pcm, 0.0, seen) == seen.size(), "of %d huffs seen, only %d were heard where they were seen" % [seen.size(), _heard_at(pcm, 0.0, seen)])
+	_ok(_heard_at(pcm, 0.0, seen) == seen.size(), "of %d huffs seen, only %d were heard where they were seen"
+		% [seen.size(), _heard_at(pcm, 0.0, seen)])
 	# part way, as a scrub starts one: the huffs past its start, heard where they are seen
 	var later := Soundscape.seen_calls(sound, 5, 27.0, 60.0)
 	var part := _make(sound, 5, 0.5, 25.0).render(SR * 35)
-	_ok(not later.is_empty() and _heard_at(part, 25.0, later) == later.size(), "started part way, the huffs seen are not heard where they are")
+	_ok(not later.is_empty() and _heard_at(part, 25.0, later) == later.size(),
+		"started part way, the huffs seen are not heard where they are")
 	# the control: another seed's huffs, where none of this seed's is near, fall where this place is quiet
 	var quiet := 0
 	var elsewhere := 0
@@ -262,7 +272,8 @@ func _seen() -> bool:
 		var a := int(t * SR)
 		if linear_to_db(maxf(_rms(pcm, a, a + SR / 3), 1e-9)) < linear_to_db(maxf(_rms(pcm), 1e-9)) - 20.0:
 			quiet += 1
-	_ok(elsewhere > 0 and quiet == elsewhere, "the control: of %d huffs of another seed away from this one's, only %d fell where it is quiet" % [elsewhere, quiet])
+	_ok(elsewhere > 0 and quiet == elsewhere,
+		"the control: of %d huffs of another seed away from this one's, only %d fell where it is quiet" % [elsewhere, quiet])
 	return true
 
 

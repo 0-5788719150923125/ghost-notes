@@ -93,7 +93,8 @@ const REGISTRY := {
 	# a voice alone is Kokoro's: their sentences cut at Kokoro's rate in its own ids, and Kokoro taught them by a loop of
 	# our own (hosts/voice/train/kokoro_*.py)
 	"kokoro_utterances": {"label": "Utterances", "per": "actor", "needs": ["hear"], "runs": "python",
-		"env": ["ffmpeg", "voice_venv", "speech_venv", "voice_train_venv"], "outputs": ["kokoro/sentences.json", "kokoro/sentences"],
+		"env": ["ffmpeg", "voice_venv", "speech_venv", "voice_train_venv"],
+			"outputs": ["kokoro/sentences.json", "kokoro/sentences"],
 		"settings": [], "version": 2, "voice": true, "of": "voice",
 		"blurb": "Cuts their speech into the sentences Kokoro is taught on, at its 24 kHz and in the very ids the voice host sends it: each between pauses, cut in the quiet, spoken rather than whispered, all at one level, ONE VOICE of them (clean against how they record, paced as speech, their usual register, not breathy, one recording setup, each sentence once) - then HEARS EACH AGAIN, ALONE, with a careful ear, and keeps only the words its sound says: a sentence whose text and sound disagree teaches Kokoro to mumble. Holds a few back to listen by."},
 	"kokoro_voice": {"label": "Voice", "per": "actor", "needs": ["kokoro_utterances"], "runs": "train",

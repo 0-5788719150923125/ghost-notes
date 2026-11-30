@@ -22,10 +22,13 @@ const PLACES := {
 		"wind": {"from": "left", "strength": 0.35, "gusts": 0.5, "every": 20}},
 	"market_awning": {"sound": {"wind": {"through": "canvas"}},
 		"wind": {"from": "front left", "strength": 0.6, "gusts": 0.9, "every": 10}},
-	"storm_outside": {"sound": {"wind": {"through": "eaves", "strength": 0.8, "gusts": 0.9, "every": 9}, "rain": {"on": "window", "strength": 0.7}},
+	"storm_outside": {"sound": {"wind": {"through": "eaves", "strength": 0.8, "gusts": 0.9, "every": 9},
+		"rain": {"on": "window", "strength": 0.7}},
 		"wind": {}},
-	"hearth": {"sound": {"fire": {"size": 0.6, "from": "left", "distance": 0.3}, "rain": {"on": "roof", "strength": 0.3}}, "wind": {}},
-	"campfire_night": {"sound": {"fire": {"size": 0.8, "from": "front", "distance": 0.2}, "insects": {"kind": "crickets", "strength": 0.6},
+	"hearth": {"sound": {"fire": {"size": 0.6, "from": "left", "distance": 0.3}, "rain": {"on": "roof", "strength": 0.3}},
+		"wind": {}},
+	"campfire_night": {"sound": {"fire": {"size": 0.8, "from": "front", "distance": 0.2},
+		"insects": {"kind": "crickets", "strength": 0.6},
 		"wind": {"through": "trees", "level": 0.4}}, "wind": {"from": "right", "strength": 0.2, "gusts": 0.4, "every": 30}},
 	"rain_on_canvas": {"sound": {"rain": {"on": "canvas", "strength": 0.6}}, "wind": {}},
 	"brook": {"sound": {"stream": {"size": 0.5, "from": "right", "distance": 0.2}, "wind": {"through": "trees", "level": 0.5}},
@@ -75,7 +78,8 @@ func _init() -> void:
 			for i in range(k * win, (k + 1) * win):
 				e += pcm[i].x * pcm[i].x + pcm[i].y * pcm[i].y
 			lv.append(sqrt(e / float(win * 2)))
-			ws.append(Winds.speed_at(made["wind"], (float(k) + 0.5) * 0.25) if not (made["wind"] as Dictionary).is_empty() else 0.0)
+			ws.append(Winds.speed_at(made["wind"], (float(k) + 0.5) * 0.25) if not (made["wind"] as Dictionary).is_empty()
+				else 0.0)
 		var rms := sqrt(sum / float(pcm.size() * 2))
 		print("%-22s %5.1f%% of real time   rms %6.1f dBFS   peak %6.1f dBFS   level~wind r=%.2f" % [name, took / secs * 100.0,
 			linear_to_db(rms), linear_to_db(peak), _corr(lv, ws)])

@@ -32,7 +32,8 @@ func _run() -> void:
 	_ok(not section.shown(), "the control: its panel hidden, no section")
 	panel.visible = true
 	var rows: Array = section.rows()
-	_ok(rows.size() == 3 and rows[0].key == "all" and rows[1].label == "A harbor at dawn." and rows[2].label == "A storm over the bay.",
+	_ok(rows.size() == 3 and rows[0].key == "all" and rows[1].label == "A harbor at dawn." and rows[2].label
+		== "A storm over the bay.",
 		"a row a picture, its words its name, and all of them again first: %s" % str(rows.map(func(r: PipelineRow) -> String: return r.label)))
 	_ok(rows[0].asks.contains("2 pictures") and rows[0].asks.contains("kept") and rows[0].state == "none",
 		"all of them again asks, saying what it costs (%s)" % rows[0].asks)
@@ -44,7 +45,8 @@ func _run() -> void:
 	var second_key: String = rows[2].key
 	lib._queue.append({"key": first_key, "prompt": "A harbor at dawn.", "placement": "inline"})
 	lib._queue.append({"key": "of-another-chapter", "prompt": "Elsewhere.", "placement": "inline"})
-	_ok(section.busy() and section.rows()[1].state == "queued" and not section.rows()[1].open, "waiting its turn: busy, its ⟳ waits")
+	_ok(section.busy() and section.rows()[1].state == "queued" and not section.rows()[1].open,
+		"waiting its turn: busy, its ⟳ waits")
 	_ok(lib.status(second_key) == "missing", "control: the other is not waiting")
 	section.stop()
 	_ok(not section.busy() and lib.status(first_key) == "missing" and lib.status("of-another-chapter") == "queued",

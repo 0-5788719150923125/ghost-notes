@@ -4,12 +4,12 @@ class_name RefineDock
 ## RefineDock - where a Refine opens: docked INTO the window its button is in, never a window of its own - one window that widens,
 ## moves as one and has one ×. In a window of its own (the Body's editor, a 3D view, a lab, a picture shown whole, the Dex) the
 ## window widens by [constant WIDTH], its own content keeping its place on the left and the refine standing at its right; on the
-## app's own window the side panel holding the button widens instead (its `dock`, [SidePanel]), and the show is fitted beside it. A
-## side panel is known by its group ([constant Shell.PANELS]) and asked by name, never named as a class: its card names an autoload
-## a test with none lacks.
+## app's own window the side panel holding the button widens instead (its `dock`, [SidePanel]), and the show is fitted beside it.
+## A side panel is known by its group ([constant Shell.PANELS]) and asked by name, never named as a class: its card names an
+## autoload a test with none lacks.
 ##
-## Its button is a toggle ([method toggle]): pressed, the refine opens; pressed again, it folds away and the window narrows back. What
-## it holds is kept while folded (a conversation goes on, [WriterChat]), and it opens again as it was.
+## Its button is a toggle ([method toggle]): pressed, the refine opens; pressed again, it folds away and the window narrows back.
+## What it holds is kept while folded (a conversation goes on, [WriterChat]), and it opens again as it was.
 
 ## How wide a refine stands (px), and the room kept between a window and the screen's edge.
 const WIDTH := 460
@@ -23,7 +23,8 @@ const BUTTON := &"refine_dock_button"
 
 
 ## Where [param from] (the node a Refine button is on, or null) docks a refine: the nearest open window above it that is not the
-## app's own, else the side panel holding it - or, with no node, the window that has focus, else the app's open side panel. Null for none.
+## app's own, else the side panel holding it - or, with no node, the window that has focus, else the app's open side panel. Null
+## for none.
 static func host_of(from: Node) -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	if from == null:
@@ -52,8 +53,8 @@ static func is_open(panel: Control) -> bool:
 	return panel != null and is_instance_valid(panel) and panel.visible and panel.is_inside_tree()
 
 
-## The Refine button's toggle: [param panel] opened docked where [param from] is ([method host_of]), or folded away where it stands
-## open; [param button] shown pressed while it is open. Whether it is open now.
+## The Refine button's toggle: [param panel] opened docked where [param from] is ([method host_of]), or folded away where it
+## stands open; [param button] shown pressed while it is open. Whether it is open now.
 static func toggle(from: Node, panel: Control, button: BaseButton = null) -> bool:
 	if button != null and panel != null:
 		panel.set_meta(BUTTON, weakref(button))

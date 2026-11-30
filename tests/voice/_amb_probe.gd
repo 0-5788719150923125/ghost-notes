@@ -32,7 +32,8 @@ func _init() -> void:
 		var vr := 0.0
 		for i in dry.size():
 			vr += dry[i] * dry[i]
-		print("sev %.1f: ambience RMS %.4f peak %.3f  (voice RMS %.4f)" % [sev, sqrt(acc / buf.size()), peak, sqrt(vr / dry.size())])
+		print("sev %.1f: ambience RMS %.4f peak %.3f  (voice RMS %.4f)"
+			% [sev, sqrt(acc / buf.size()), peak, sqrt(vr / dry.size())])
 		var wav := AudioStreamWAV.new()
 		wav.format = AudioStreamWAV.FORMAT_16_BITS
 		wav.mix_rate = SR

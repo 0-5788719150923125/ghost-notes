@@ -190,7 +190,8 @@ func _window() -> void:
 
 	field.text = "Arrived."
 	await _settle()
-	_ok(field._edit.text == "Arrived." and said[0] == said_before + 1, "words arriving while it is open reach the window and say nothing")
+	_ok(field._edit.text == "Arrived." and said[0] == said_before + 1,
+		"words arriving while it is open reach the window and say nothing")
 
 	var done: Button = null
 	for b in field._window.find_children("*", "Button", true, false):

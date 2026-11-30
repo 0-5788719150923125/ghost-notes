@@ -1,9 +1,10 @@
 extends FormatPart
 class_name EpisodePart
 
-## EpisodePart - what a table show's episode brings to the format it is shown in, beside the note's (next/formats_as_data.md): its own
-## table's air and sound, handed to what is round the format's world ([method environment_inputs], [EnvironmentPart]) - read from the
-## episode the document carries (`table`: its `elements` where the walk handed them in, else its folder's table and plan).
+## EpisodePart - what a table show's episode brings to the format it is shown in, beside the note's (next/formats_as_data.md): its
+## own table's air and sound, handed to what is round the format's world ([method environment_inputs], [EnvironmentPart]) - read
+## from the episode the document carries (`table`: its `elements` where the walk handed them in, else its folder's table and
+## plan).
 ##
 ## Test: tests/table/environment_rig_check.gd (a show's own elements dressed beside the note's).
 

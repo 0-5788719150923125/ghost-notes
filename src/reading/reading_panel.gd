@@ -93,8 +93,8 @@ var _stream := ReadingStream.new(self)
 
 ## The audition ([ReadingAudition]): Test's voice heard on its own, with its own state.
 var _audition := ReadingAudition.new(self)
-## Host replies a part asked for itself (a delivery heard in its Lab, [DeliveryHearing]): request id -> `func(result: Dictionary)`,
-## handed `{error}` where the host failed.
+## Host replies a part asked for itself (a delivery heard in its Lab, [DeliveryHearing]): request id -> `func(result:
+## Dictionary)`, handed `{error}` where the host failed.
 var _asked := {}
 var _status: Label
 
@@ -201,8 +201,8 @@ func head_bank() -> Array:
 	return HeadBank.read(HeadBank.key_of(_blocks, note_path))
 
 
-## How gently the show's head is performed: the Camera card's head camera ([method HeadPlan.feel_of], the note's `camera` block), and
-## where it rests seen from the microphone where the note places it (its Format block's `places`).
+## How gently the show's head is performed: the Camera card's head camera ([method HeadPlan.feel_of], the note's `camera` block),
+## and where it rests seen from the microphone where the note places it (its Format block's `places`).
 func head_feel() -> Dictionary:
 	var cam: Dictionary = _blocks.get("camera", {}) if _blocks.get("camera") is Dictionary else {}
 	var med: Dictionary = _blocks.get("format", {}) if _blocks.get("format") is Dictionary else {}
@@ -211,12 +211,13 @@ func head_feel() -> Dictionary:
 		places.get("microphone", {}) if places.get("microphone") is Dictionary else {})
 
 
-## Whether the show's head is performed ([HeadBank], [HeadMarks]): its voice is heard from where the mouth is, never by the Lean and
-## Near dials.
+## Whether the show's head is performed ([HeadBank], [HeadMarks]): its voice is heard from where the mouth is, never by the Lean
+## and Near dials.
 var _head_placed := false
 
-## What is round the scene where a component's show makes it (`() -> PropSection`, null where it makes none): a table show hands its
-## episode's sound and air, which the Environment card lists in place of the note's own while the episode is shown at its table.
+## What is round the scene where a component's show makes it (`() -> PropSection`, null where it makes none): a table show hands
+## its episode's sound and air, which the Environment card lists in place of the note's own while the episode is shown at its
+## table.
 var environment := func() -> PropSection: return null
 
 ## The author changed the script by hand (never a document arriving): for a component that keeps count of what
@@ -667,7 +668,8 @@ func _build_source(box: VBoxContainer) -> void:
 	# (the panel builds its cards from its _ready, already in the tree: offered now)
 	if is_inside_tree():
 		_offer_marks()
-		# ...and what is kept of the note ([NoteKept]): its cache (the picked episode's folder, else its own) and every state to go back to
+		# ...and what is kept of the note ([NoteKept]): its cache (the picked episode's folder, else its own) and every state to
+		# go back to
 	var kept := NoteKept.new()
 	kept.doc = _doc
 	kept.cache_dir = func() -> String:
@@ -704,13 +706,15 @@ func open_marks() -> TimelineDock:
 	_marks_dock.closed.connect(close_marks)
 	_marks_dock.inspector = func(what: Dictionary, box: VBoxContainer) -> void:
 		var it: Dictionary = what.get("item", {}) if what.get("item") is Dictionary else {}
-		var key := String((it.get("text", "") as String)).trim_prefix("<!--").strip_edges().get_slice(":", 0).strip_edges().get_slice(" ", 0)
+		var key := String((it.get("text", "") as String)).trim_prefix("<!--").strip_edges().get_slice(":",
+			0).strip_edges().get_slice(" ", 0)
 		var head := Label.new()
 		head.text = String(it.get("text", ""))
 		head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(head)
 		var about := Label.new()
-		about.text = "%s\nAt %s as the reader says it." % [ScriptMarks.blurb(key) if ScriptMarks.REGISTRY.has(key) else "", Clock.text(float(it.get("at", 0.0)))]
+		about.text = "%s\nAt %s as the reader says it." \
+			% [ScriptMarks.blurb(key) if ScriptMarks.REGISTRY.has(key) else "", Clock.text(float(it.get("at", 0.0)))]
 		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		about.add_theme_font_size_override("font_size", 12)
 		about.modulate = Color(1, 1, 1, 0.7)
@@ -839,8 +843,9 @@ func touch() -> void:
 	_last_edit_ms = Time.get_ticks_msec()
 
 
-## A card's [param part] handed to the playing show at once, laid over the document's block [param key] (made where it has none, unless
-## [param only_present]): every card's one way to a show that plays ([method LiveDocument.publish]). Nothing where nothing plays.
+## A card's [param part] handed to the playing show at once, laid over the document's block [param key] (made where it has none,
+## unless [param only_present]): every card's one way to a show that plays ([method LiveDocument.publish]). Nothing where nothing
+## plays.
 func publish_live(key: String, part: Dictionary, only_present := false) -> void:
 	if subtitles != null and is_instance_valid(subtitles):
 		LiveDocument.publish(subtitles, key, part, only_present)
@@ -1042,7 +1047,8 @@ func book_document(body := "") -> Dictionary:
 		if not v.is_empty():
 			inks[who] = v
 	var d := publish.book({"source": src, "title": _doc_field(src, "title"), "book": _doc_field(src, "book"),
-		"author": _doc_field(src, "author"), "byline": _byline_of(src), "inks": inks, "night": Macros.written(Macros.tonight()), "start_words": _stream.start_words(),
+		"author": _doc_field(src, "author"), "byline": _byline_of(src), "inks": inks, "night": Macros.written(Macros.tonight()),
+			"start_words": _stream.start_words(),
 		"start_index": _stream.start_index(), "start_time": _stream.start_time()}, body)
 	# the head's phrases, where the show performs one ([HeadBank]): a format whose camera is the head moves by them
 	var bank := head_bank()
@@ -1053,10 +1059,11 @@ func book_document(body := "") -> Dictionary:
 	return d
 
 
-## The playing take's document ([member subtitles]'s, its sidecar's book as it was when the take was made) brought to the note as it
-## stands: every card's part now ([method book_document]: the format's places, makes and levels, the environment, the head's phrases,
-## the table) over it, the take's own kept - its words and the night they were filled for, where it starts, and the voice as the
-## microphone received it ([constant TAKE_OWN]). Without it a show stood again would stand as it did when the take was made.
+## The playing take's document ([member subtitles]'s, its sidecar's book as it was when the take was made) brought to the note as
+## it stands: every card's part now ([method book_document]: the format's places, makes and levels, the environment, the head's
+## phrases, the table) over it, the take's own kept - its words and the night they were filled for, where it starts, and the voice
+## as the microphone received it ([constant TAKE_OWN]). Without it a show stood again would stand as it did when the take was
+## made.
 func freshen_document() -> void:
 	if subtitles == null or not is_instance_valid(subtitles) or not (subtitles.get("document") is Dictionary):
 		return
@@ -1238,9 +1245,9 @@ func _gap_before(chunks: Array, idx: int, s: Dictionary) -> float:
 # --- a take a part asks for itself ------------------------------------------------------------------
 
 
-## Chunk [param chunk] said in voice settings [param s] into [param to], [param done] (`func(result)`) handed the host's reply - or at
-## once, a take kept when it was said before in this voice as it is now ([TakeCache]) - with `wav` where it landed, or `{error}`.
-## A take the host makes is kept, where this process may keep the author's things.
+## Chunk [param chunk] said in voice settings [param s] into [param to], [param done] (`func(result)`) handed the host's reply -
+## or at once, a take kept when it was said before in this voice as it is now ([TakeCache]) - with `wav` where it landed, or
+## `{error}`. A take the host makes is kept, where this process may keep the author's things.
 func hear_take(s: Dictionary, chunk: Dictionary, to: String, done: Callable) -> void:
 	var args: Dictionary = _request_args(s, chunk)
 	var key: String = take_key(s, args)
@@ -1270,8 +1277,8 @@ func hear_measured(wavs: Array, done: Callable) -> void:
 	_asked[_host.measure(wavs)] = done
 
 
-## Chunks [param chunks] (a plan's, [method ReadingPlan.make]) auditioned in voice [param name] as the Voice card's Test is - a test
-## playing stopped first - as a delivery's Lab plays what it tunes.
+## Chunks [param chunks] (a plan's, [method ReadingPlan.make]) auditioned in voice [param name] as the Voice card's Test is - a
+## test playing stopped first - as a delivery's Lab plays what it tunes.
 func audition_chunks(chunks: Array, name: String) -> void:
 	if _test_busy():
 		_stop_test()
@@ -1486,12 +1493,11 @@ func _kept_copy(kept: String, body: String) -> String:
 	return path
 
 
-## What a take of [param body] (the words to read, by default) is said from, as a digest: the words, every voice's
-## settings and the record of the voice each is said in, the bookend and the place under it - everything
-## [method _render_take] reads, the note's own `say:` marks among them. Written in every take's sidecar (`sig`): a take kept whose `sig` is this one is the
-## reading as it would be said now. A voice read by name counts as what it says (the kept voice's fields, [method
-## ReadingCast.follow_library]), never by its name: a kept voice changed changes it, one renamed or made a note's own
-## does not.
+## What a take of [param body] (the words to read, by default) is said from, as a digest: the words, every voice's settings and
+## the record of the voice each is said in, the bookend and the place under it - everything [method _render_take] reads, the
+## note's own `say:` marks among them. Written in every take's sidecar (`sig`): a take kept whose `sig` is this one is the reading
+## as it would be said now. A voice read by name counts as what it says (the kept voice's fields, [method
+## ReadingCast.follow_library]), never by its name: a kept voice changed changes it, one renamed or made a note's own does not.
 func take_sig(body := "") -> String:
 		# ...the words as they stand, never pulled: a pull reads the file and lays its blocks over every card, and a row
 		# asks this at every refresh (panel_fit_check)
@@ -1527,14 +1533,16 @@ func take_sig(body := "") -> String:
 		parts.append(bank)
 		# ...by the head that hears the mouth where it is (its front toward the chair), as gently as the Camera card's head camera
 		# has it performed
-		parts.append([VoiceFX.PLACE_SHARE, VoiceFX.EAR_HEAD, VoiceFX.EAR_BACK_DARK, VoiceFX.EAR_ALPHA_LEAST, "front: chair", HeadPlan.MOTION])
+		parts.append([VoiceFX.PLACE_SHARE, VoiceFX.EAR_HEAD, VoiceFX.EAR_BACK_DARK, VoiceFX.EAR_ALPHA_LEAST, "front: chair",
+			HeadPlan.MOTION])
 		if head_feel() != HeadPlan.FEEL:
 			parts.append(head_feel())
 	_sig_parts = parts.map(func(p: Variant) -> String: return JSON.stringify(p).sha256_text().left(10))
 	return JSON.stringify(parts).sha256_text()
 
 
-## The input gain of the take playing (its sidecar's `gain_db`; 0 for none, or for one made before takes had one), read once a take.
+## The input gain of the take playing (its sidecar's `gain_db`; 0 for none, or for one made before takes had one), read once a
+## take.
 func _take_gain() -> float:
 	var path := _stream.take_path if _stream != null else ""
 	if path != _gain_of:
@@ -1560,22 +1568,25 @@ func export_blocked() -> String:
 const MIC_VOICE := "mic_voice"
 ## ...and the take's input gain (dB), what a format brings what it records beside the voice up by.
 const MIC_GAIN := "mic_gain"
-## How loud a take's voice is brought, as a recorder's input gain brings it (dBFS, [method loudness_of]), and the least and most gain
-## that may take (dB). Set hot: a Level turns down what is too loud.
+## How loud a take's voice is brought, as a recorder's input gain brings it (dBFS, [method loudness_of]), and the least and most
+## gain that may take (dB). Set hot: a Level turns down what is too loud.
 const VOICE_LOUDNESS := -16.0
 const GAIN_LEAST := -12.0
 const GAIN_MOST := 18.0
 
-## Each part of the last [method take_sig] worked out, as a short digest - written in a take's sidecar (`sig_parts`) so a take found
-## changed can say which of them did ([method sig_changes]).
+## Each part of the last [method take_sig] worked out, as a short digest - written in a take's sidecar (`sig_parts`) so a take
+## found changed can say which of them did ([method sig_changes]).
 var _sig_parts: Array = []
 
-## Which parts of [param body]'s take signature differ from those a take kept at [param side_path] was made with: their names, for the log.
+## Which parts of [param body]'s take signature differ from those a take kept at [param side_path] was made with: their names, for
+## the log.
 func sig_changes(body: String, side_path: String) -> PackedStringArray:
-	var names := ["words", "voices", "voice records", "intro hold", "outro hold", "place", "place level", "said", "head phrases", "ears", "head feel"]
+	var names := ["words", "voices", "voice records", "intro hold", "outro hold", "place", "place level", "said", "head phrases",
+		"ears", "head feel"]
 	take_sig(body)
 	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(side_path)) if FileAccess.file_exists(side_path) else null
-	var was: Array = (side as Dictionary).get("sig_parts", []) if side is Dictionary and (side as Dictionary).get("sig_parts") is Array else []
+	var was: Array = (side as Dictionary).get("sig_parts", []) if side is Dictionary \
+		and (side as Dictionary).get("sig_parts") is Array else []
 	var out := PackedStringArray()
 	if was.is_empty():
 		out.append("(a take from before its parts were kept)")
@@ -1693,17 +1704,20 @@ func _render_take(stop: Dictionary = {}) -> String:
 		return _take_stopped(parts)
 	var box := {"at": 0, "mixing": false}
 	var job := {"chunks": chunks, "parts": parts, "cfgs": cfgs, "turn": turn, "head": head, "intro": intro, "outro": outro,
-		"fade": fade_len, "seed": hash(body), "env": env, "path": take_dir + "/take_%d.wav" % stamp, "sr": _sr, "body": body, "bank": head_bank(), "feel": head_feel()}
+		"fade": fade_len, "seed": hash(body), "env": env, "path": take_dir + "/take_%d.wav" % stamp, "sr": _sr, "body": body,
+			"bank": head_bank(), "feel": head_feel()}
 		# ...on a thread of its own, never the pool's: minutes of work in one of the pool's few low-priority places leave what the
 		# table and the reading queue there, and whatever waits on it, waiting as long
 	var thread := Thread.new()
 	_take_threads.append(thread)
 	thread.start(func() -> void: _join_take(job, box), Thread.PRIORITY_LOW)
 	while thread.is_alive():
-		# (the sentences are joined quickly; the voice placed and the room laid under it is the long part, told in the take's own time)
+		# (the sentences are joined quickly; the voice placed and the room laid under it is the long part, told in the take's own
+		# time)
 		var placed := float(box.get("placed", -1.0))
 		_set_status(("Mixing in the place's sound...") if bool(box["mixing"]) else
-			("Placing the voice: %s of %s…" % [Clock.text(placed), Clock.text(float(box.get("whole", 0.0)))]) if placed >= 0.0 else
+			("Placing the voice: %s of %s…" % [Clock.text(placed), Clock.text(float(box.get("whole", 0.0)))]) if placed
+				>= 0.0 else
 			"Joining the take: %d of %d…" % [mini(int(box["at"]) + 1, chunks.size()), chunks.size()])
 		await get_tree().process_frame
 	thread.wait_to_finish()
@@ -1734,13 +1748,15 @@ func _render_take(stop: Dictionary = {}) -> String:
 		book[MIC_VOICE] = String(box["meter"])
 	book[MIC_GAIN] = gain
 	Files.write_text(path.get_basename() + ".json", JSON.stringify({
-		"words": words, "phones": phones, "bookend": {"in": intro, "out": outro}, "sig": take_sig(body), "sig_parts": _sig_parts.duplicate(),
+		"words": words, "phones": phones, "bookend": {"in": intro, "out": outro}, "sig": take_sig(body),
+			"sig_parts": _sig_parts.duplicate(),
 		"opening": Director.opening_shown(), "book": book, "gain_db": gain, "take_db": gain + _cast.level_db()}))
 	_set_status("Rendered %.1fs for export (%.0fs intro, %.0fs outro)." % [spoken, intro, outro])
 	return abs_path
 
 
-## A take stopped part way ([method render_take]'s `stop`): the sentences said for it alone thrown away (the cached keep), said so. "".
+## A take stopped part way ([method render_take]'s `stop`): the sentences said for it alone thrown away (the cached keep), said
+## so. "".
 func _take_stopped(parts: Array) -> String:
 	for part in parts:
 		if bool((part as Dictionary).get("temp", false)) and not String((part as Dictionary).get("wav", "")).is_empty():
@@ -1765,8 +1781,9 @@ static func join_speakers(chunks: Array) -> Array:
 
 ## The take made from its chunks' voices ([method _render_take] gathered them): each decoded and joined ([ReadingJoin]), faded or
 ## padded, run through one effects chain dialed passage by passage, the place mixed under it, and written - ON A WORKER, from
-## [param job] alone (its speakers' settings read before, never the cast; static, so a panel freed meanwhile is never touched); [param box] says how far it is (`at`, `mixing`) and
-## takes what it made (`abs_path`, `words`, `phones`, `spoken`, `outro`), no `abs_path` for nothing said.
+## [param job] alone (its speakers' settings read before, never the cast; static, so a panel freed meanwhile is never touched);
+## [param box] says how far it is (`at`, `mixing`) and takes what it made (`abs_path`, `words`, `phones`, `spoken`, `outro`), no
+## `abs_path` for nothing said.
 static func _join_take(job: Dictionary, box: Dictionary) -> void:
 	var sr := int(job["sr"])
 	var chunks: Array = job["chunks"]
@@ -1826,7 +1843,8 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 		# each speaker in a dead room and cut the previous tail off. The first voice's mark is at 0: it owns the intro.
 	var marks: Array = join.marks
 	# where the show's head is performed, the voice is heard from where the mouth is ([HeadMarks]): on the take's own words
-	var head_plan := HeadMarks.plan(String(job.get("body", "")), join.words, job.get("bank", []) as Array, {}, job.get("feel", {}) as Dictionary)
+	var head_plan := HeadMarks.plan(String(job.get("body", "")), join.words, job.get("bank", []) as Array, {},
+		job.get("feel", {}) as Dictionary)
 		# Stereo only when somebody leans: a take where nobody moves is the same mono file, at half the size.
 	var leans := not head_plan.is_empty()
 	var wet := PackedVector2Array()
@@ -1853,8 +1871,8 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 			wet.append_array(fx.process_stereo(pcm.slice(a, b)))
 		box["whole"] = float(pcm.size()) / float(job["sr"])
 		box["placed"] = float(b) / float(job["sr"])
-	# the recorder's input gain: the voice brought to [constant VOICE_LOUDNESS] as a microphone's gain would bring it (what is laid
-	# under it after is not what it is set by)
+	# the recorder's input gain: the voice brought to [constant VOICE_LOUDNESS] as a microphone's gain would bring it (what is
+	# laid under it after is not what it is set by)
 	box["gain_db"] = clampf(VOICE_LOUDNESS - loudness_of(wet, int(job["sr"])), GAIN_LEAST, GAIN_MOST)
 	var env: SoundBed = job["env"]
 	if env != null:
@@ -1875,8 +1893,8 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 
 
 ## How loud [param frames] (at [param sr]) are over all, as a meter of programme loudness reads it: the mean power of its 400 ms
-## blocks, the silent ones and those far under the rest left out (an absolute gate at -70 dB, then one 10 dB under the mean) - dBFS.
-## Pure; a worker's.
+## blocks, the silent ones and those far under the rest left out (an absolute gate at -70 dB, then one 10 dB under the mean) -
+## dBFS. Pure; a worker's.
 static func loudness_of(frames: PackedVector2Array, sr: int) -> float:
 	var n := maxi(int(0.4 * float(sr)), 1)
 	var blocks := PackedFloat32Array()

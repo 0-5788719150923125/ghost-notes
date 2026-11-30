@@ -23,16 +23,19 @@ func _init() -> void:
 	TableEpisode.root = ROOT
 	_wipe(ProjectSettings.globalize_path(ROOT))
 	var ep := TableEpisode.open("rename-check", 5)
-	ep.write_json("plan", {"game": true, "episode_title": "The Mill", "premise": "Dell has prepared a mill", "staging": {"source": "none"},
+	ep.write_json("plan",
+		{"game": true, "episode_title": "The Mill", "premise": "Dell has prepared a mill", "staging": {"source": "none"},
 		"spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
-	ep.write_text("say:intro", "<!-- speaker: Narrator -->\nYou come to the mill, Bea. A beam of light.\n\n<!-- table: picture 1 -->\n\n"
+	ep.write_text("say:intro",
+		"<!-- speaker: Narrator -->\nYou come to the mill, Bea. A beam of light.\n\n<!-- table: picture 1 -->\n\n"
 		+ "<!-- table: roll 2 -->\n\n<!-- speaker: Bea -->\nSeven. Beatrix would have rolled better.")
 	ep.write_text("say:1", "<!-- speaker: Narrator -->\nThe wheel turns.\n\n<!-- table: picture 3 -->\n\nBea's lamp gutters.")
 	ep.write_text("say:close", "<!-- speaker: Bea -->\nMistakes were made.")
 	var e1: Array = [{"id": 1, "kind": "picture", "name": "The mill", "looks": "Bea at the mill door at dusk", "shows": ["Bea"]},
 		{"id": 2, "kind": "roll", "who": "Bea", "notation": "1d20", "why": "listening", "words": "7", "total": 7, "thrown": []}]
 	_events(ep, "say:intro", e1)
-	_events(ep, "say:1", e1 + [{"id": 3, "kind": "picture", "name": "The wheel", "looks": "the wheel turning, dark water", "shows": []}])
+	_events(ep, "say:1", e1
+		+ [{"id": 3, "kind": "picture", "name": "The wheel", "looks": "the wheel turning, dark water", "shows": []}])
 	for st in ["plan", "say:intro", "say:1", "say:close"]:
 		ep.note_made(st, "gate")
 	var p := TableProducer.new(ep, {"voices": ["Dell", "Bea"], "writer": "claude", "brief": "a game"})
@@ -55,7 +58,8 @@ func _init() -> void:
 	take.store_string("{\"words\": [{\"w\": \"Bea\"}]}")
 	take.close()
 	var other := TableEpisode.open("rename-check", 9)
-	other.write_json("plan", {"game": true, "episode_title": "The Ford", "staging": {"source": "none"}, "spread": {"positions": []}, "look": {}})
+	other.write_json("plan",
+		{"game": true, "episode_title": "The Ford", "staging": {"source": "none"}, "spread": {"positions": []}, "look": {}})
 	other.write_text("say:intro", "<!-- speaker: Bea -->\nThe ford again.")
 	other.note_made("plan", "gate")
 	other.note_made("say:intro", "gate")
@@ -70,14 +74,16 @@ func _init() -> void:
 	var brief := "Dell runs the game. Bea plays a bard; Beatrix is her sister."
 	_ok(eps.size() == 2, "every episode of the show is renamed: %d" % eps.size())
 	_ok(not EpisodeRename.refused(eps, "Bea", "Dell", brief).is_empty(), "a name someone already has was taken")
-	_ok(not EpisodeRename.refused(eps, "Bea", "B\"o", brief).is_empty() and not EpisodeRename.refused(eps, "Bea", "B|o", brief).is_empty(),
+	_ok(not EpisodeRename.refused(eps, "Bea", "B\"o", brief).is_empty()
+		and not EpisodeRename.refused(eps, "Bea", "B|o", brief).is_empty(),
 		"a name with a mark's characters was taken")
 	_ok(EpisodeRename.refused(eps, "Bea", "Bo", brief).is_empty(), "control: a new name was refused")
 	var walk := EpisodeWalk.new(func() -> TableEpisode: return ep)
 	var told := [0]
 	walk.renamed = func() -> void: told[0] += 1
 	_ok(walk.rename_read("Bea", "Bo").is_empty() and told[0] == 1, "the rename was done, and the card told")
-	_ok(walk.renamed_words(brief, "Bea", "Bo") == "Dell runs the game. Bo plays a bard; Beatrix is her sister.", "the brief's prose is renamed, whole words alone")
+	_ok(walk.renamed_words(brief, "Bea", "Bo") == "Dell runs the game. Bo plays a bard; Beatrix is her sister.",
+		"the brief's prose is renamed, whole words alone")
 
 	var none_left := true
 	for f in DirAccess.get_files_at(ep.dir):
@@ -86,11 +92,14 @@ func _init() -> void:
 			none_left = false
 			print("  still names Bea: " + String(f))
 	_ok(none_left, "every word file names the new name")
-	_ok(ep.script().contains("<!-- speaker: Bo -->") and ep.script().contains("A beam of light") and ep.script().contains("Beatrix would"),
+	_ok(ep.script().contains("<!-- speaker: Bo -->") and ep.script().contains("A beam of light")
+		and ep.script().contains("Beatrix would"),
 		"the script's cues are renamed, and a longer word beginning with the name stays")
-	_ok(String((ep.game()["pages"] as Array)[0]["looks"]) == "Bo at the mill door at dusk", "the session's picture names the new name")
+	_ok(String((ep.game()["pages"] as Array)[0]["looks"]) == "Bo at the mill door at dusk",
+		"the session's picture names the new name")
 	_ok(other.read_text("say:intro").contains("speaker: Bo"), "the show's other episode is renamed too")
-	_ok(FileAccess.get_file_as_string(ep.take_file().get_basename() + ".json").contains("Bea"), "the take's record is left to be said again")
+	_ok(FileAccess.get_file_as_string(ep.take_file().get_basename() + ".json").contains("Bea"),
+		"the take's record is left to be said again")
 	var same := true
 	for st in ep.steps():
 		if ep.stale(String(st)) != bool(stale_before[String(st)]):

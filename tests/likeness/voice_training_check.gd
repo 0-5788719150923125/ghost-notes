@@ -76,7 +76,8 @@ func _check() -> void:
 		var out := a.videos().values().map(func(v: Dictionary) -> String: return String(v["title"]))
 		out.sort()
 		return out
-	_ok(titles.call(voice) == ["A podcast", "A talk"], "a voice alone's folder lists its videos and sound files (%s)" % [titles.call(voice)])
+	_ok(titles.call(voice) == ["A podcast", "A talk"], "a voice alone's folder lists its videos and sound files (%s)"
+		% [titles.call(voice)])
 	_ok(titles.call(actor) == ["A talk"], "CONTROL: an actor's folder lists its videos alone (%s)" % [titles.call(actor)])
 	var first := ActorSources.add_file(voice, single)
 	var again := ActorSources.add_file(voice, single)
@@ -112,7 +113,8 @@ func _check() -> void:
 	card.apply({"id": voice.id})
 	var actor_card = load("res://src/likeness/actor_card.gd").for_note({})
 	actor_card.apply({"id": actor.id})
-	_ok(card._pick.ids().has(voice.id) and not card._pick.ids().has(actor.id) and card._voice != null and card._voice.id == voice.id,
+	_ok(card._pick.ids().has(voice.id) and not card._pick.ids().has(actor.id) and card._voice != null and card._voice.id
+		== voice.id,
 		"the card offers the voices alone, and opens the note's")
 	# The voice's steps are a section of the note's pipeline card, and an actor's are all of its own
 	var voice_rows: PipelineSection = card.pipeline()

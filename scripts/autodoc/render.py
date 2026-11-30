@@ -1,5 +1,5 @@
-"""Pages as data (scripts/autodoc/pages.json): each page a title, its one line and its sections, each section drawn the one way its
-kind says - a script's header, a registry's rows as a table, each row an entry, or a named source for what is no registry.
+"""Pages as data (scripts/autodoc/pages.json): each page a title, its one line and its sections, each section drawn the one way
+its kind says - a script's header, a registry's rows as a table, each row an entry, or a named source for what is no registry.
 
 A section is one of:
 
@@ -36,8 +36,8 @@ def pages() -> List[Dict[str, Any]]:
 
 
 def parts_of(doc: List[str]) -> Dict[str, Any]:
-    """A header read into its parts: `summary` (its first line, the name taken off), `body` (its other paragraphs) and each label's
-    words (`Use`, `Why`, `Traps`, `Gate`), a label's words running on to the next label or the end."""
+    """A header read into its parts: `summary` (its first line, the name taken off), `body` (its other paragraphs) and each
+    label's words (`Use`, `Why`, `Traps`, `Gate`), a label's words running on to the next label or the end."""
     out: Dict[str, Any] = {"summary": "", "body": []}
     plain: List[str] = []
     label = ""
@@ -69,8 +69,8 @@ def summary(doc: List[str]) -> str:
 
 
 def doc_blocks(sc: Script, level: int = 0, title: str = "") -> List[Block]:
-    """Script [param sc]'s header as a page shows it: what it is, its other paragraphs, how it is used and why, its traps, and where it
-    is - under a heading of [param level] where a title is given."""
+    """Script [param sc]'s header as a page shows it: what it is, its other paragraphs, how it is used and why, its traps, and
+    where it is - under a heading of [param level] where a title is given."""
     p = parts_of(sc.doc)
     out: List[Block] = ["#" * level + " " + title] if level and title else []
     lead = p["summary"][:1].upper() + p["summary"][1:]

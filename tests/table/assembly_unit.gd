@@ -1,9 +1,9 @@
 extends "res://tests/unit_case.gd"
 
-## assembly_unit: a thing built of many small parts ([Assembly], next/assembly.md), with no table under it and no bodies: a part goes
-## where the lattice lets it, what is said of a build is the same whenever it is played, an episode opens talking, and it stretches by
-## stopping, never by slowing. What the pieces really do is assembly_bake_check's. Controls: a part in a taken cell, a part resting on
-## nothing, a tile holding nothing up, a removal that would leave a part on air.
+## assembly_unit: a thing built of many small parts ([Assembly], next/assembly.md), with no table under it and no bodies: a part
+## goes where the lattice lets it, what is said of a build is the same whenever it is played, an episode opens talking, and it
+## stretches by stopping, never by slowing. What the pieces really do is assembly_bake_check's. Controls: a part in a taken cell,
+## a part resting on nothing, a tile holding nothing up, a removal that would leave a part on air.
 ##
 ## Run: a unit of tests/table/table_units_check.gd (`-- --only=assembly_unit`)
 
@@ -21,7 +21,8 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check in [_parts, _lattice, _heap, _digging, _log, _hanging, _time, _scrub, _runs, _start_over, _reading, _opens_talking, _whole_episode, _always_there, _fill_stays_in, _steps_in_order, _room_to_turn]:
+	for check in [_parts, _lattice, _heap, _digging, _log, _hanging, _time, _scrub, _runs, _start_over, _reading, _opens_talking,
+		_whole_episode, _always_there, _fill_stays_in, _steps_in_order, _room_to_turn]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("assembly_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -50,9 +51,11 @@ func _parts() -> bool:
 	var turned := Assembly.parse_part("brick 4x2 red", COLORS, why)
 	_ok(bool(turned.get("swap", false)) and int(turned["w"]) == 2, "a size written the other way round is the same part turned")
 	why = []
-	_ok(Assembly.parse_part("brick 3x7 red", COLORS, why).is_empty() and not why.is_empty(), "control: a size nobody makes is refused, and says why")
+	_ok(Assembly.parse_part("brick 3x7 red", COLORS, why).is_empty() and not why.is_empty(),
+		"control: a size nobody makes is refused, and says why")
 	why = []
-	_ok(Assembly.parse_part("brick 2x4 mauve", COLORS, why).is_empty() and String(why[0]).contains("mauve"), "control: a color the table lacks is refused, and says why")
+	_ok(Assembly.parse_part("brick 2x4 mauve", COLORS, why).is_empty() and String(why[0]).contains("mauve"),
+		"control: a color the table lacks is refused, and says why")
 	return true
 
 
@@ -143,11 +146,13 @@ func _digging() -> bool:
 	var a := _make(200)
 	a.perform([{"name": "dig-it", "ops": [{"do": "dig", "in": "left", "seconds": 8.0, "for": "brick 2x4 red"}]}])
 	var st: Dictionary = a.steps[0]
-	_ok(String(st["stock"]) == "left" and float(st["seconds"]) == 8.0 and String(st["part_key"]) == "brick 2x4 red", "a dig says where, how long and what for: %s" % str(st))
+	_ok(String(st["stock"]) == "left" and float(st["seconds"]) == 8.0 and String(st["part_key"]) == "brick 2x4 red",
+		"a dig says where, how long and what for: %s" % str(st))
 	# and whatever was asked for comes out, whatever lay on it
 	var b := _make(200)
 	b.perform([{"name": "n", "ops": [{"do": "put", "part": "brick 2x4 red", "at": [0, 0], "from": "left"}]}])
-	_ok((b.steps as Array).size() == 1 and (b.problems["n"] as Array).is_empty(), "a part is there when asked for: %s" % str(b.problems))
+	_ok((b.steps as Array).size() == 1 and (b.problems["n"] as Array).is_empty(), "a part is there when asked for: %s"
+		% str(b.problems))
 	# what is never asked of the lot is added: a part no filler is
 	var c := _make(5)
 	c.perform([{"name": "n", "ops": [{"do": "put", "part": "slope 2x3 gray", "at": [0, 0], "from": "left"}]}])
@@ -170,7 +175,8 @@ func _log() -> bool:
 	]
 	a.perform([{"name": "n", "ops": ops}])
 	var problems: Array = a.problems["n"]
-	_ok(problems.size() == 1 and String(problems[0]).contains("[40, 40]"), "only the piece with nothing under it is refused, and it says so: %s" % str(problems))
+	_ok(problems.size() == 1 and String(problems[0]).contains("[40, 40]"),
+		"only the piece with nothing under it is refused, and it says so: %s" % str(problems))
 	_ok(a.steps.size() == 7, "the refused step is no step: %d" % a.steps.size())
 	_ok(a.level_for(2, 2, 0, 0, 0) == 6, "two bricks stand, one on the other: level %d" % a.level_for(2, 2, 0, 0, 0))
 	_ok((a.counts["n"] as Dictionary).get("try") == 1, "the try is counted: %s" % str(a.counts["n"]))
@@ -186,7 +192,8 @@ func _log() -> bool:
 	for id in mini(a.pieces.size(), b.pieces.size()):
 		var ra: Array = (a.pieces[id] as Dictionary)["rests"]
 		var rb: Array = (b.pieces[id] as Dictionary)["rests"]
-		if ra.size() != rb.size() or not ((ra[ra.size() - 1] as Array)[2] as Transform3D).is_equal_approx((rb[rb.size() - 1] as Array)[2]):
+		if ra.size() != rb.size() \
+			or not ((ra[ra.size() - 1] as Array)[2] as Transform3D).is_equal_approx((rb[rb.size() - 1] as Array)[2]):
 			same = false
 	_ok(same, "the same steps and seed walk to the same places")
 	return true
@@ -210,7 +217,8 @@ func _hanging() -> bool:
 		{"do": "put", "part": "brick 1x1 gray", "at": [0, 0]},
 	]}])
 	var said: Array = swing.problems["n"]
-	_ok(said.size() == 1 and String(said[0]).contains("2x2") and String(said[0]).contains("single stud"), "a larger part on one stud holds, and it is said to; a part of one stud is not: %s" % str(said))
+	_ok(said.size() == 1 and String(said[0]).contains("2x2") and String(said[0]).contains("single stud"),
+		"a larger part on one stud holds, and it is said to; a part of one stud is not: %s" % str(said))
 	_ok(int((a._placed[a._cells[Assembly._key(1, 3, 3)]] as Dictionary)["l"]) == 3, "it hangs where it was written")
 	var b := _make()
 	b.perform([{"name": "n", "ops": [
@@ -219,7 +227,8 @@ func _hanging() -> bool:
 		{"do": "put", "part": "brick 2x2 gray", "at": [0, 0]},
 		{"do": "take", "at": [0, 0, 3], "to": "left"},
 	]}])
-	_ok(b._placed.size() == 1, "control: a piece taken out from under another brings it away, nothing is left on air: %d" % b._placed.size())
+	_ok(b._placed.size() == 1, "control: a piece taken out from under another brings it away, nothing is left on air: %d"
+		% b._placed.size())
 	return true
 
 
@@ -238,10 +247,13 @@ func _time() -> bool:
 	# given just enough, each step at its easy pace
 	a.lay([{"i": 0, "t0": 100.0, "t1": 100.0 + nat}], acts, -INF)
 	var put_d := a._t1[0] - a._t0[0]
-	_ok(absf(put_d - float((a.steps[0] as Dictionary)["natural"])) < 1e-3, "given its time, a piece takes its natural time: %.2f" % put_d)
-	# given far more, a move is no slower: its record runs at one speed or stands still, and the time goes into stops, most into the pause
+	_ok(absf(put_d - float((a.steps[0] as Dictionary)["natural"])) < 1e-3, "given its time, a piece takes its natural time: %.2f"
+		% put_d)
+	# given far more, a move is no slower: its record runs at one speed or stands still, and the time goes into stops, most into
+	# the pause
 	a.lay([{"i": 0, "t0": 100.0, "t1": 100.0 + nat * 4.0}], acts, -INF)
-	_ok((a._t1[1] - a._t0[1]) > float((a.steps[1] as Dictionary)["natural"]) * 2.0, "given more, a pause takes up the time: %.1f" % (a._t1[1] - a._t0[1]))
+	_ok((a._t1[1] - a._t0[1]) > float((a.steps[1] as Dictionary)["natural"]) * 2.0, "given more, a pause takes up the time: %.1f"
+		% (a._t1[1] - a._t0[1]))
 	_ok(a._t1[2] <= 100.0 + nat * 4.0 + 1e-3, "...and it is done by the end of its time")
 	# ...with the record's own stops in it, as many as it wrote and where
 	a.take_record(0, {"t0": 0.0, "t1": 4.0, "stops": [[0.0, 2.0, 0.0, 1.0], [2.5, 3.0, 0.0, 2.0], [4.0, 1.0, 0.0, 1.0]],
@@ -271,14 +283,21 @@ func _time() -> bool:
 	_ok(int(a.held_at(a._t0[0] + d0 + 1.8).get("id", -1)) == 7, "and while the record moves it, it is in hand too")
 	_ok(a.held_at(a._t0[0] + d0 + d1 + 3.6).is_empty(), "and once it has left the hand, it is not")
 	var a_little := a.held_at(in_stop + 0.1)
-	_ok(absf(float(a_little["h"]) - float(mid_stop["h"]) - 0.1) < 1e-3 and absf(float(mid_stop["left"]) - float(a_little["left"]) - 0.1) < 1e-3, "its time in hand runs on through a stop, where the record stands still")
-	_ok(absf(float(mid_stop["h"]) + float(mid_stop["left"]) - (2.5 + d1)) < 1e-3, "and it is in hand for its moves and the whole of the stop: %.2f" % (float(mid_stop["h"]) + float(mid_stop["left"])))
-	_ok(float(mid_stop["room"]) >= 1.0 and float(a.held_at(a._t0[0] + d0 + 1.2)["room"]) < 0.2, "it has room in the air and little near where it was picked up")
+	_ok(absf(float(a_little["h"]) - float(mid_stop["h"]) - 0.1) < 1e-3
+		and absf(float(mid_stop["left"]) - float(a_little["left"]) - 0.1) < 1e-3,
+		"its time in hand runs on through a stop, where the record stands still")
+	_ok(absf(float(mid_stop["h"]) + float(mid_stop["left"]) - (2.5 + d1)) < 1e-3,
+		"and it is in hand for its moves and the whole of the stop: %.2f" % (float(mid_stop["h"]) + float(mid_stop["left"])))
+	_ok(float(mid_stop["room"]) >= 1.0 and float(a.held_at(a._t0[0] + d0 + 1.2)["room"]) < 0.2,
+		"it has room in the air and little near where it was picked up")
 	var free_at := float(mid_stop["free"])
-	_ok(absf(free_at - (0.3 + d1 * 0.5)) < 1e-2, "its fingers have had all of the stop so far, and the moves while it was free: %.2f" % free_at)
+	_ok(absf(free_at - (0.3 + d1 * 0.5)) < 1e-2,
+		"its fingers have had all of the stop so far, and the moves while it was free: %.2f" % free_at)
 	_ok(absf(float(a_little["free"]) - free_at - 0.1) < 1e-3, "...and they go on having it")
 	var leaving := a.held_at(a._t0[0] + d0 + d1 + 3.0)
-	_ok(absf(float(leaving["free"]) - (0.4 + d1)) < 1e-2, "control: as room runs out their clock stops, so what they have done is undone along one path: %.2f" % float(leaving["free"]))
+	_ok(absf(float(leaving["free"]) - (0.4 + d1)) < 1e-2,
+		"control: as room runs out their clock stops, so what they have done is undone along one path: %.2f"
+		% float(leaving["free"]))
 	# ...a hand kept waiting over the model draws back, and only that
 	var waits := _make()
 	waits.perform([{"name": "n", "ops": ops}])
@@ -287,7 +306,8 @@ func _time() -> bool:
 	waits.lay([{"i": 0, "t0": 100.0, "t1": 100.0 + nat * 4.0}], acts, -INF)
 	var long_stop := float((waits._stop_d[0] as PackedFloat32Array)[0])
 	var over := waits.held_at(waits._t0[0] + 1.0 + long_stop * 0.5)
-	_ok(float(over["back"]) >= 0.999 and float(over["room"]) >= 0.999, "kept waiting over a place, it is drawn back and has room: %s" % str(over))
+	_ok(float(over["back"]) >= 0.999 and float(over["room"]) >= 0.999,
+		"kept waiting over a place, it is drawn back and has room: %s" % str(over))
 	_ok(float(over["free"]) > 0.0, "...and its fingers use it")
 	_ok(float(waits.held_at(waits._t0[0] + 1.0 + long_stop + 0.1)["back"]) == 0.0, "control: and it comes back before it goes on")
 	var pressed := _make()
@@ -297,12 +317,14 @@ func _time() -> bool:
 	pressed.lay([{"i": 0, "t0": 100.0, "t1": 100.0 + nat * 4.0}], acts, -INF)
 	var on_studs := pressed.held_at(pressed._t0[0] + 1.0 + float((pressed._stop_d[0] as PackedFloat32Array)[0]) * 0.5)
 	_ok(float(on_studs["back"]) == 0.0 and float(on_studs["room"]) == 0.0, "control: pressed home it does not draw back")
-	_ok(is_nan(a.tau_at(a._t0[1] + 0.01 if a._t0[1] != INF else 0.0)) or a.step_at(a._t0[1] + 0.01) == 0, "a step the record does not hold has no place on it")
+	_ok(is_nan(a.tau_at(a._t0[1] + 0.01 if a._t0[1] != INF else 0.0)) or a.step_at(a._t0[1] + 0.01) == 0,
+		"a step the record does not hold has no place on it")
 	# given too little: it takes what its moves take, and no less
 	a = _make()
 	a.perform([{"name": "n", "ops": ops}])
 	a.lay([{"i": 0, "t0": 100.0, "t1": 100.5}], acts, -INF)
-	_ok(absf((a._t1[2] - a._t0[0]) - flo) < 1e-3, "given too little, it takes its floor and overruns: %.2f, %.2f" % [a._t1[2] - a._t0[0], flo])
+	_ok(absf((a._t1[2] - a._t0[0]) - flo) < 1e-3, "given too little, it takes its floor and overruns: %.2f, %.2f"
+		% [a._t1[2] - a._t0[0], flo])
 	# what has begun stays where it is: a live reading places acts again every sentence, and a piece in the air must not jump
 	a.lay([{"i": 0, "t0": 100.0, "t1": 100.0 + nat}], acts, -INF)
 	var began := a._t0[0]
@@ -340,7 +362,8 @@ func _scrub() -> bool:
 		for id in [0, 5, 20]:
 			var one := a.pose_of(int(id), float(t))
 			a.pose_of(int(id), float(t) + 3.0)
-			_ok(a.pose_of(int(id), float(t)).is_equal_approx(one), "a piece at %.1f is where it was asked to be the first time" % float(t))
+			_ok(a.pose_of(int(id), float(t)).is_equal_approx(one), "a piece at %.1f is where it was asked to be the first time"
+				% float(t))
 	return true
 
 
@@ -380,7 +403,8 @@ func _runs() -> bool:
 	return true
 
 
-## Built, taken apart, built again: the plate is empty after, and every piece that was on it lies in a stock that can give it again.
+## Built, taken apart, built again: the plate is empty after, and every piece that was on it lies in a stock that can give it
+## again.
 func _start_over() -> bool:
 	var a := _make(40)
 	var ops := [
@@ -421,27 +445,33 @@ func _reading() -> bool:
 	_ok(holds.has(40.0) and holds.has(20.0), "it stays with the Hesitate box off: %s" % str(holds))
 	var cues: Array = p["cues"]
 	_ok(cues.size() == 2, "two cues: %s" % str(cues))
-	_ok(float((cues[0] as Dictionary).get("quiet", -1.0)) == 0.0, "a cue at a silence's start is timed from the word before: %s" % str(cues[0]))
+	_ok(float((cues[0] as Dictionary).get("quiet", -1.0)) == 0.0, "a cue at a silence's start is timed from the word before: %s"
+		% str(cues[0]))
 	_ok(float((cues[1] as Dictionary).get("quiet", -1.0)) == 40.0, "a cue inside it, as far in as is written: %s" % str(cues[1]))
 	_ok(int((cues[0] as Dictionary)["si"]) == n + 3, "its word is the one after the silence: %s" % str(cues[0]))
 	var actions: Array = p["actions"]
 	var work: Dictionary = actions[1]
 	_ok(float(work.get("tail", 0.0)) == 30.0, "a passage's last silence is its own: %s" % str(work))
 	_ok(float((actions[0] as Dictionary).get("tail", 0.0)) == 0.0, "control: words after its silence, a passage has no tail")
-	var opens := CardReading.parse("<!-- table: begin -->\n\n" + talk + "\n\n<!-- table: work 1 -->\n\n<!-- quiet: 25 --> Words <!-- quiet: 5 --> after.\n")
+	var opens := CardReading.parse("<!-- table: begin -->\n\n" + talk
+		+ "\n\n<!-- table: work 1 -->\n\n<!-- quiet: 25 --> Words <!-- quiet: 5 --> after.\n")
 	var opening: Dictionary = (opens["actions"] as Array)[1]
-	_ok(float(opening.get("lead", 0.0)) == 25.0, "a later passage's opening silence is known, and only that one: %s" % str(opening))
+	_ok(float(opening.get("lead", 0.0)) == 25.0, "a later passage's opening silence is known, and only that one: %s"
+		% str(opening))
 	var follow := ReadingFollower.new()
 	follow.reset(opens["spoken"])
 	var timed: Array = []
 	for i in n:
-		timed.append({"text": (opens["spoken"] as PackedStringArray)[i], "t0": float(i) * 0.4, "t1": float(i) * 0.4 + 0.3, "sentence": 0})
+		timed.append({"text": (opens["spoken"] as PackedStringArray)[i], "t0": float(i) * 0.4, "t1": float(i) * 0.4 + 0.3,
+			"sentence": 0})
 	var said_at := float(n) * 0.4 + 25.0
 	timed.append({"text": "Words", "t0": said_at, "t1": said_at + 0.4, "sentence": 1})
 	timed.append({"text": "after.", "t0": said_at + 6.0, "t1": said_at + 6.4, "sentence": 1})
 	follow.extend(timed)
 	var placed: Array = follow.place(opens["actions"], 1.0, 0.25, 0.2)
-	_ok(float((placed[1] as Dictionary)["t0"]) < said_at - 20.0, "a beat that opens in silence begins before it, never after: %.1f, its word at %.1f" % [float((placed[1] as Dictionary)["t0"]), said_at])
+	_ok(float((placed[1] as Dictionary)["t0"]) < said_at - 20.0,
+		"a beat that opens in silence begins before it, never after: %.1f, its word at %.1f"
+		% [float((placed[1] as Dictionary)["t0"]), said_at])
 	# a cue at a word is untouched
 	var plain := CardReading.parse("<!-- table: begin -->\n\nSome <!-- act: here --> words.\n")
 	_ok(not ((plain["cues"] as Array)[0] as Dictionary).has("quiet"), "control: a cue at a word has no silence")
@@ -455,9 +485,11 @@ func _reading() -> bool:
 	_ok(est[n + 2] - est[n + 1] >= 60.0, "an estimate of a reading has its silences in it: %s" % str(est.slice(n)))
 	_ok(est[n + 1] - est[n] < 1.0, "control: and only where they are")
 	var capped := CardReading.parse("<!-- table: begin -->\n\n" + talk + " Word. <!-- quiet: 9000 --> <!-- act: x --> Word.\n")
-	_ok(float(((capped["cues"] as Array)[0] as Dictionary)["quiet"]) == CardReading.QUIET_MOST, "a cue in a silence is as far in as the silence is long, and no further: %s" % str(capped["cues"]))
+	_ok(float(((capped["cues"] as Array)[0] as Dictionary)["quiet"]) == CardReading.QUIET_MOST,
+		"a cue in a silence is as far in as the silence is long, and no further: %s" % str(capped["cues"]))
 	var long := CardReading.parse("<!-- table: begin -->\n\n" + talk + " Word. <!-- quiet: 9000 --> Word.\n")
-	_ok(String(long["speakable"]).contains("action-hold: %s" % String.num(CardReading.QUIET_MOST, 2)), "control: a silence is held to the most")
+	_ok(String(long["speakable"]).contains("action-hold: %s" % String.num(CardReading.QUIET_MOST, 2)),
+		"control: a silence is held to the most")
 	return true
 
 
@@ -477,23 +509,27 @@ func _opens_talking() -> bool:
 	var quiets: Array = p["quiets"]
 	_ok(not quiets.is_empty(), "the silence is kept: %s" % str(quiets))
 	var first: Dictionary = quiets[0]
-	_ok(int(first["si"]) >= CardReading.OPEN_WORDS, "the first silence comes after the talking has begun: at word %d" % int(first["si"]))
+	_ok(int(first["si"]) >= CardReading.OPEN_WORDS, "the first silence comes after the talking has begun: at word %d"
+		% int(first["si"]))
 	_ok(float(first["s"]) <= CardReading.OPEN_HELD, "and is no longer than it may be: %.0f s" % float(first["s"]))
-	_ok(CardReading.opens_talking(wrote).contains("and I didn't.\n\n<!-- quiet: 30 -->"), "it falls at the end of a thought, never in one: %s" % CardReading.opens_talking(wrote).substr(300, 200))
+	_ok(CardReading.opens_talking(wrote).contains("and I didn't.\n\n<!-- quiet: 30 -->"),
+		"it falls at the end of a thought, never in one: %s" % CardReading.opens_talking(wrote).substr(300, 200))
 	var cues: Array = p["cues"]
-	_ok(String((cues[0] as Dictionary)["name"]) == "first-stir" and int((cues[0] as Dictionary)["si"]) == 0, "the hands are at work from the first word: %s" % str(cues[0]))
+	_ok(String((cues[0] as Dictionary)["name"]) == "first-stir" and int((cues[0] as Dictionary)["si"]) == 0,
+		"the hands are at work from the first word: %s" % str(cues[0]))
 	_ok(String(p["speakable"]).contains("action-hold: 37"), "a silence later in the show is left where it is")
 	# ...a breath stays; a show with nothing to move is what it was
 	var breath := "<!-- table: begin -->\n\nOne. <!-- quiet: 2 --> Two.\n"
 	_ok(CardReading.opens_talking(breath) == breath, "control: a breath stays")
 	var none := "<!-- table: begin -->\n\nOne. Two.\n\n<!-- table: work 1 -->\n\n<!-- quiet: 20 --> Three.\n"
-	_ok(CardReading.opens_talking(none) == none, "control: a later passage's silence is none of its business, however short the first")
+	_ok(CardReading.opens_talking(none) == none,
+		"control: a later passage's silence is none of its business, however short the first")
 	return true
 
 
-## A whole episode's worth (forty acts over a full tub, built, torn down, built again): it all still walks, in order, with every piece
-## where the steps left it. What it takes is printed, never held to (a test does not time the machine); the walk runs once for each
-## call a puppeteer makes.
+## A whole episode's worth (forty acts over a full tub, built, torn down, built again): it all still walks, in order, with every
+## piece where the steps left it. What it takes is printed, never held to (a test does not time the machine); the walk runs once
+## for each call a puppeteer makes.
 func _whole_episode() -> bool:
 	var a := _make(600)
 	var acts: Array = []
@@ -515,7 +551,8 @@ func _whole_episode() -> bool:
 	var natural := 0.0
 	for i in 40:
 		natural += a.natural_of("act-%d" % i)
-	print("assembly_unit: %d steps, %d pieces, %.0f minutes at an easy pace, walked in %.2f s" % [a.steps.size(), a.pieces.size(), natural / 60.0, took])
+	print("assembly_unit: %d steps, %d pieces, %.0f minutes at an easy pace, walked in %.2f s"
+		% [a.steps.size(), a.pieces.size(), natural / 60.0, took])
 	_ok(a.steps.size() > 400, "it comes to hundreds of steps: %d" % a.steps.size())
 	_ok(natural > 1200.0, "...and a long video: %.0f s" % natural)
 	var said := 0
@@ -541,9 +578,9 @@ func _whole_episode() -> bool:
 	return true
 
 
-## What is asked for is there, whatever went before it: the dry pass and the real one must come to the same stocks, or a part the dry
-## pass found is not added and the real one has none. A wreck's chunks are the trap: the two passes' dice differ, and with no stock
-## named each chunk goes to where its first piece came from.
+## What is asked for is there, whatever went before it: the dry pass and the real one must come to the same stocks, or a part the
+## dry pass found is not added and the real one has none. A wreck's chunks are the trap: the two passes' dice differ, and with no
+## stock named each chunk goes to where its first piece came from.
 func _always_there() -> bool:
 	var short := 0
 	var said := ""
@@ -576,7 +613,8 @@ func _fill_stays_in() -> bool:
 	var past := 0
 	for id in a._placed:
 		var p: Dictionary = a._placed[id]
-		for c in Assembly.cells_of(String(p["kind"]), int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]), int(p["l"])):
+		for c in Assembly.cells_of(String(p["kind"]), int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]),
+			int(p["l"])):
 			cells += 1
 			if int((c as Array)[0]) > 4 or int((c as Array)[1]) > 1:
 				past += 1
@@ -601,13 +639,14 @@ func _steps_in_order() -> bool:
 
 ## A plate turned sweeps its corners out past its sides: into what stands there it does not go, and it says why.
 func _room_to_turn() -> bool:
-	# 16 studs across is 6.4 cm each way from its middle, and 9 cm to its corner: a thing whose near side is 8 cm off is clear of its
-	# sides and in the way of its corners
+	# 16 studs across is 6.4 cm each way from its middle, and 9 cm to its corner: a thing whose near side is 8 cm off is clear of
+	# its sides and in the way of its corners
 	var a := _make()
 	a.world["obstacles"] = [{"name": "a mug", "box": AABB(Vector3(0.08, 0.0, -0.03), Vector3(0.06, 0.1, 0.06))}]
 	a.perform([{"name": "n", "ops": [{"do": "turn", "by": 45}]}])
 	_ok(a.steps.is_empty(), "control: a plate does not turn through what stands in its way")
-	_ok(String((a.problems["n"] as Array)[0] if not (a.problems["n"] as Array).is_empty() else "").contains("a mug"), "and it says what: %s" % str(a.problems["n"]))
+	_ok(String((a.problems["n"] as Array)[0] if not (a.problems["n"] as Array).is_empty() else "").contains("a mug"),
+		"and it says what: %s" % str(a.problems["n"]))
 	var b := _make()
 	b.world["obstacles"] = [{"name": "a mug", "box": AABB(Vector3(0.12, 0.0, -0.03), Vector3(0.06, 0.1, 0.06))}]
 	b.perform([{"name": "n", "ops": [{"do": "turn", "by": 90}]}])

@@ -5,14 +5,13 @@ class_name ReadingAudition
 ## selected tab - its tone, pace, pauses, delivery and room - and played straight out, with no stage, subtitles
 ## or Director.
 ##
-## Streamed, like a reading: sentences are asked of the host a few seconds ahead of what is heard ([method
-## _ask_ahead]), each with the voice's settings as they are when it is asked - and a sentence already said in this voice as it is
-## now lands at once, never asked again ([TakeCache], where every one the host says is kept). A change on the card that reaches
-## the host (a share, Push, Breath, the noise, the pace, a pause) asks again what is not yet joined ([method _ask_again]), so it
-## is heard once the few seconds already joined have played; one that only colors what is heard (the room, its echo, presence,
-## ambience) asks nothing again and reaches the next piece of the room ([method _said_with]). Each is joined onto the stream the moment it and everything
-## before it has arrived, and playback starts with the first sentence. A Stop cancels what is still asked ([method
-## stop]).
+## Streamed, like a reading: sentences are asked of the host a few seconds ahead of what is heard ([method _ask_ahead]), each with
+## the voice's settings as they are when it is asked - and a sentence already said in this voice as it is now lands at once, never
+## asked again ([TakeCache], where every one the host says is kept). A change on the card that reaches the host (a share, Push,
+## Breath, the noise, the pace, a pause) asks again what is not yet joined ([method _ask_again]), so it is heard once the few
+## seconds already joined have played; one that only colors what is heard (the room, its echo, presence, ambience) asks nothing
+## again and reaches the next piece of the room ([method _said_with]). Each is joined onto the stream the moment it and everything
+## before it has arrived, and playback starts with the first sentence. A Stop cancels what is still asked ([method stop]).
 ##
 ## A part of its panel (next/structure.md, step 19): its state is its own, and it asks the [ReadingPanel] it was
 ## made by for the host, a voice's settings and the request for a chunk. The sentences are joined by a
@@ -87,7 +86,8 @@ var _asked := 0                # the next sentence to ask the host for
 var lead := LEAD
 ## Seconds the room runs ahead of what is heard ([constant FX_AHEAD]); a test with no one listening widens it too.
 var fx_ahead := FX_AHEAD
-var _asked_with := 0           # what reaches the host of the voice's settings ([method _said_with]) the sentences not yet joined were asked with
+# what reaches the host of the voice's settings ([method _said_with]) the sentences not yet joined were asked with
+var _asked_with := 0
 var _round := 0                # how many times the sentences were asked again: a take's file is its round's
 var _join: ReadingJoin = null  # the dry take: seams, rests, where the reader moves
 var _dry := PackedFloat32Array()   # joined audio waiting for the room (see _pump_fx)

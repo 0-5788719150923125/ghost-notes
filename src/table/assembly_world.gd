@@ -1,30 +1,32 @@
 extends RefCounted
 class_name AssemblyWorld
 
-## AssemblyWorld - the bricks as real bodies: Godot's own Jolt, each piece a rigid body with its own shape and weight, falling, bouncing,
-## pushing and being pushed (next/assembly.md). Run only by [AssemblyBake], in a process of its own: the engine's physics
-## server cannot be stepped by hand, so a child Godot steps it under `--fixed-fps` as fast as the machine goes, and what happened is
-## written down.
+## AssemblyWorld - the bricks as real bodies: Godot's own Jolt, each piece a rigid body with its own shape and weight, falling,
+## bouncing, pushing and being pushed (next/assembly.md). Run only by [AssemblyBake], in a process of its own: the engine's
+## physics server cannot be stepped by hand, so a child Godot steps it under `--fixed-fps` as fast as the machine goes, and what
+## happened is written down.
 ##
-## At ten times its size ([constant SIM]): a stud is 8 mm, and Jolt's margins are made for things a meter across. Everything is scaled
-## going in and coming out, gravity too, so a fall still takes the time a fall takes.
+## At ten times its size ([constant SIM]): a stud is 8 mm, and Jolt's margins are made for things a meter across. Everything is
+## scaled going in and coming out, gravity too, so a fall still takes the time a fall takes.
 ##
 ## It must come to rest, or every stop is a lie and every moment of silence crackles: what bounces, bounces only past 25 cm/s
-## (project.godot's `bounce_velocity_threshold`; at 10x gravity a resting piece gains 0.8 m/s in a read); every piece weighs the same to the
-## solver ([constant MASS]); contacts have a millimeter's slop (`penetration_slop`); a piece rocking this little is at rest
-## ([constant REST_SPIN]).
+## (project.godot's `bounce_velocity_threshold`; at 10x gravity a resting piece gains 0.8 m/s in a read); every piece weighs the
+## same to the solver ([constant MASS]); contacts have a millimeter's slop (`penetration_slop`); a piece rocking this little is at
+## rest ([constant REST_SPIN]).
 ##
-## A heap at rest costs nothing ([method _thaw_and_freeze]): a piece that has stopped goes static, and is made a body again only when
-## something that moves comes near. Jolt wakes everything touching what is awake, and in a tub everything touches everything, so the cost of
-## a dig is what it disturbs, and nothing is left hanging when what held it goes.
+## A heap at rest costs nothing ([method _thaw_and_freeze]): a piece that has stopped goes static, and is made a body again only
+## when something that moves comes near. Jolt wakes everything touching what is awake, and in a tub everything touches everything,
+## so the cost of a dig is what it disturbs, and nothing is left hanging when what held it goes.
 ##
-## A wall holds, whatever is pushed at it ([method add_vessel], [method _wall_push]). A hand is kinematic, so what it shoves against a wall
-## is pushed by something that cannot give, and no solver satisfies both; a thin wall is two faces, each pushing out through itself. So what
-## is in a vessel stays in it as a rule of this world, kept every read and laid over the solver: its inside is measured from the thing's own
-## surface by rays, and a piece's corner past that, below the rim, moves the piece back. Over the rim is not through it.
+## A wall holds, whatever is pushed at it ([method add_vessel], [method _wall_push]). A hand is kinematic, so what it shoves
+## against a wall is pushed by something that cannot give, and no solver satisfies both; a thin wall is two faces, each pushing
+## out through itself. So what is in a vessel stays in it as a rule of this world, kept every read and laid over the solver: its
+## inside is measured from the thing's own surface by rays, and a piece's corner past that, below the rim, moves the piece back.
+## Over the rim is not through it.
 ##
 ## What happened is written as it happens: each moving piece's pose, kept only where a straight line between keys would miss it
-## ([method _record]), and each hit ([method _hits]) - how hard, what it hit, where - which is the only place a brick's sound comes from.
+## ([method _record]), and each hit ([method _hits]) - how hard, what it hit, where - which is the only place a brick's sound
+## comes from.
 
 ## How much bigger than the table the world is, and how often it steps.
 const SIM := 10.0
@@ -42,21 +44,24 @@ const KEY_TURN := 0.00004
 const FRICTION := 0.34
 const BOUNCE := 0.28
 const HOLLOW := 0.45
-## They all weigh the same to the solver, whatever they weigh to the ear ([method weight_of]): a heavy plate lying on a 1x1 keeps whatever is under
-## it trembling and a heap never comes to rest. A little turning is lost to the air, where a real piece's is lost to its grip.
+## They all weigh the same to the solver, whatever they weigh to the ear ([method weight_of]): a heavy plate lying on a 1x1 keeps
+## whatever is under it trembling and a heap never comes to rest. A little turning is lost to the air, where a real piece's is
+## lost to its grip.
 const MASS := 1.0
 const ANGULAR_DAMP := 3.0
-## Heard ([method _hits]): the least sudden change in a piece's speed that is a hit at all (m/s; a piece at rest is held up against
-## 0.08 of it every read), and how soon the same piece can be heard again (ticks).
+## Heard ([method _hits]): the least sudden change in a piece's speed that is a hit at all (m/s; a piece at rest is held up
+## against 0.08 of it every read), and how soon the same piece can be heard again (ticks).
 const HIT_LEAST := 0.1
 const HIT_AGAIN := 4
-## ...and that it was going at least this fast, one side of it or the other: a piece resting trembles by the gravity of a read, which is twice HIT_LEAST's jitter and no hit.
+## ...and that it was going at least this fast, one side of it or the other: a piece resting trembles by the gravity of a read,
+## which is twice HIT_LEAST's jitter and no hit.
 const HIT_GOING := 0.1
 ## ...how far round a piece that has hit something is looked at, for what it hit (the world's meters), and how many things.
 const ASK_MARGIN := 0.012
 const ASK_MOST := 8
-## A piece at rest: as slow as this (m/s, radians/s) for this long (seconds) goes static, unless something moving is this near (meters past
-## its own size); and what moves faster than this thaws what is round it, this far past its size. Looked at this many ticks apart.
+## A piece at rest: as slow as this (m/s, radians/s) for this long (seconds) goes static, unless something moving is this near
+## (meters past its own size); and what moves faster than this thaws what is round it, this far past its size. Looked at this many
+## ticks apart.
 const REST_SPEED := 0.04
 const REST_SPIN := 1.5
 const REST_FOR := 0.15
@@ -65,10 +70,13 @@ const STIR_SPEED := 0.09
 const THAW_NEAR := 0.016
 ## The grid frozen pieces are found in (meters).
 const CELL := 0.04
-## How long the world may take to come to rest before a stop, at most (seconds): a piece still creeping then is under anything seen.
+## How long the world may take to come to rest before a stop, at most (seconds): a piece still creeping then is under anything
+## seen.
 const SETTLE_MOST := 1.6
-## What is in a vessel stays in it ([method add_vessel]): how many ways round and how many heights its inside is measured at; how far past the wall a corner may stand (meters: a contact's own slop is 1 mm,
-## and a wall may be 3 mm through), where it is put back to, and past what depth it is no longer pressed into the wall but somewhere else; how far past the wall a middle is no longer in it; what a way out reads as.
+## What is in a vessel stays in it ([method add_vessel]): how many ways round and how many heights its inside is measured at; how
+## far past the wall a corner may stand (meters: a contact's own slop is 1 mm, and a wall may be 3 mm through), where it is put
+## back to, and past what depth it is no longer pressed into the wall but somewhere else; how far past the wall a middle is no
+## longer in it; what a way out reads as.
 const WALL_ANGLES := 96
 const WALL_BANDS := 16
 const WALL_SLOP := 0.0012
@@ -128,9 +136,9 @@ func _init(world_space: RID) -> void:
 
 # --- what the shapes are -----------------------------------------------------------------------------------------
 
-## The shapes of a part: `[[shape, local transform]...]`, scaled to the world's size, its origin the middle of its underside as the mesh's is
-## ([AssemblyMeshes]). As tall as its studs: a piece lies on another's studs, and that is what stops them going through each other. Its
-## hollow underside is left closed, and a stud that would have gone up into it stays out.
+## The shapes of a part: `[[shape, local transform]...]`, scaled to the world's size, its origin the middle of its underside as
+## the mesh's is ([AssemblyMeshes]). As tall as its studs: a piece lies on another's studs, and that is what stops them going
+## through each other. Its hollow underside is left closed, and a stud that would have gone up into it stays out.
 func shapes_of(kind: String, w: int, d: int) -> Array:
 	var key := "%s %dx%d" % [kind, w, d]
 	if _shapes.has(key):
@@ -147,7 +155,8 @@ func shapes_of(kind: String, w: int, d: int) -> Array:
 			var back := -hd + Assembly.STUD
 			var pts := PackedVector3Array()
 			for x in [-hw, hw]:
-				for p in [Vector3(x, 0.0, -hd), Vector3(x, 0.0, hd), Vector3(x, low, hd), Vector3(x, tall, back), Vector3(x, top, back), Vector3(x, top, -hd)]:
+				for p in [Vector3(x, 0.0, -hd), Vector3(x, 0.0, hd), Vector3(x, low, hd), Vector3(x, tall, back),
+					Vector3(x, top, back), Vector3(x, top, -hd)]:
 					pts.append((p as Vector3) * SIM)
 			var s := PhysicsServer3D.convex_polygon_shape_create()
 			PhysicsServer3D.shape_set_data(s, pts)
@@ -202,7 +211,8 @@ static func weight_of(kind: String, w: int, d: int) -> float:
 
 # --- what stands in it -------------------------------------------------------------------------------------------
 
-## What cannot move: [param faces] (meters, in threes) as a surface that sounds like [param sound], the outsides and insides of a thing.
+## What cannot move: [param faces] (meters, in threes) as a surface that sounds like [param sound], the outsides and insides of a
+## thing.
 func add_surface(faces: PackedVector3Array, sound: String) -> RID:
 	if faces.is_empty():
 		return RID()
@@ -223,8 +233,9 @@ func add_surface(faces: PackedVector3Array, sound: String) -> RID:
 	return b
 
 
-## What vessel [param faces] (meters) holds is kept in it, from here on: its inside measured from [param middle] (x, z) by rays, all round and at each height from [param low] up, as far out as its surface. A way
-## that finds nothing is open, and so is one that steps sharply in above the wall below it, which is a handle arching over and no wall.
+## What vessel [param faces] (meters) holds is kept in it, from here on: its inside measured from [param middle] (x, z) by rays,
+## all round and at each height from [param low] up, as far out as its surface. A way that finds nothing is open, and so is one
+## that steps sharply in above the wall below it, which is a handle arching over and no wall.
 func add_vessel(faces: PackedVector3Array, middle: Vector2, low: float) -> void:
 	var high := low
 	var big := PackedVector3Array()
@@ -247,7 +258,8 @@ func add_vessel(faces: PackedVector3Array, middle: Vector2, low: float) -> void:
 		var walled := 0
 		for i in WALL_ANGLES:
 			var a := TAU * float(i) / float(WALL_ANGLES)
-			var hit: Dictionary = tm.intersect_ray(Vector3(middle.x, y, middle.y) * TableWork.RAY_SCALE, Vector3(cos(a), 0.0, sin(a)))
+			var hit: Dictionary = tm.intersect_ray(Vector3(middle.x, y, middle.y) * TableWork.RAY_SCALE,
+				Vector3(cos(a), 0.0, sin(a)))
 			var rr := WALL_OPEN
 			if not hit.is_empty():
 				var at: Vector3 = hit["position"]
@@ -268,7 +280,8 @@ func add_vessel(faces: PackedVector3Array, middle: Vector2, low: float) -> void:
 	_vessels.append({"middle": middle, "low": low, "step": step, "r": r, "open": open, "least": least, "most": most})
 
 
-## How far from its middle a vessel's wall stands, the way [param a] round and at height [param y]: [constant WALL_OPEN] where there is none.
+## How far from its middle a vessel's wall stands, the way [param a] round and at height [param y]: [constant WALL_OPEN] where
+## there is none.
 static func _wall_at(v: Dictionary, a: float, y: float) -> float:
 	var r: PackedFloat32Array = v["r"]
 	var fa := fposmod(a, TAU) / TAU * float(WALL_ANGLES)
@@ -284,8 +297,9 @@ static func _wall_at(v: Dictionary, a: float, y: float) -> float:
 	return lerpf(lo, hi, ty)
 
 
-## How far piece [param id], its middle [param c] where [param at] has it, must move to be in its vessel again: nothing for what is in none, for what is clear, and for what is across the rim. It is in a
-## vessel from when its middle is, until that middle leaves over the rim: gone through the wall it is still in, and comes back.
+## How far piece [param id], its middle [param c] where [param at] has it, must move to be in its vessel again: nothing for what
+## is in none, for what is clear, and for what is across the rim. It is in a vessel from when its middle is, until that middle
+## leaves over the rim: gone through the wall it is still in, and comes back.
 func _wall_push(id: int, at: Transform3D, c: Vector3) -> Vector3:
 	var vi := _in[id]
 	if vi < 0:
@@ -295,7 +309,8 @@ func _wall_push(id: int, at: Transform3D, c: Vector3) -> Vector3:
 			var ox := c.x - om.x
 			var oz := c.z - om.y
 			var most := float(o["most"])
-			if ox * ox + oz * oz < most * most and sqrt(ox * ox + oz * oz) < _wall_at(o, atan2(oz, ox), minf(c.y, float(o["open"]))):
+			if ox * ox + oz * oz < most * most and sqrt(ox * ox + oz * oz) \
+				< _wall_at(o, atan2(oz, ox), minf(c.y, float(o["open"]))):
 				vi = k
 				_in[id] = k
 				break
@@ -338,7 +353,8 @@ func _wall_push(id: int, at: Transform3D, c: Vector3) -> Vector3:
 			var over := pd - rr
 			if over <= WALL_SLOP or over > WALL_DEEP or over <= deepest:
 				continue
-						# ...where the piece crosses the wall's place, on its way to that corner: over the rim is not through it, and a plate lying across a rim has corners far below it
+						# ...where the piece crosses the wall's place, on its way to that corner: over the rim is not through it,
+						# and a plate lying across a rim has corners far below it
 			var s := clampf((rr - cd) / maxf(pd - cd, 1e-6), 0.0, 1.0)
 			if lerpf(cc.y, w.y, s) >= open:
 				continue
@@ -366,7 +382,8 @@ func _corners_for(kind: String, w: int, d: int) -> PackedVector3Array:
 			var low := Assembly.PLATE * AssemblyMeshes.LOW_EDGE
 			var back := -hd + Assembly.STUD
 			for x in [-hw, hw]:
-				for p in [Vector3(x, 0.0, -hd), Vector3(x, 0.0, hd), Vector3(x, low, hd), Vector3(x, tall, back), Vector3(x, top, back), Vector3(x, top, -hd)]:
+				for p in [Vector3(x, 0.0, -hd), Vector3(x, 0.0, hd), Vector3(x, low, hd), Vector3(x, tall, back),
+					Vector3(x, top, back), Vector3(x, top, -hd)]:
 					out.append(p as Vector3)
 		"round":
 			for i in 10:
@@ -398,7 +415,8 @@ func add_slab(at: Transform3D, half: Vector3, sound: String) -> RID:
 	return b
 
 
-## A flat thing of any outline that cannot move: [param edge] (meters, x and z, going round it) from [param top] down [param deep]. What is convex holds as a whole.
+## A flat thing of any outline that cannot move: [param edge] (meters, x and z, going round it) from [param top] down [param
+## deep]. What is convex holds as a whole.
 func add_prism(edge: PackedVector2Array, top: float, deep: float, sound: String) -> RID:
 	var pts := PackedVector3Array()
 	for e in edge:
@@ -454,11 +472,13 @@ func make_pieces(list: Array) -> void:
 		PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_BOUNCE, BOUNCE)
 		PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_ANGULAR_DAMP, ANGULAR_DAMP)
 		PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_ANGULAR_DAMP_MODE, PhysicsServer3D.BODY_DAMP_MODE_REPLACE)
-				# ...a plate is thin and so is a tin wall: at a meter a second a plate goes nearly its own thickness in a step, and through a wall in two
+				# ...a plate is thin and so is a tin wall: at a meter a second a plate goes nearly its own thickness in a step,
+				# and through a wall in two
 		PhysicsServer3D.body_set_enable_continuous_collision_detection(b, true)
 		bodies[id] = b
 		_corners[id] = _corners_for(kind, w, d)
-		size[id] = Vector3(float(w) * Assembly.STUD, float((Assembly.KINDS[kind] as Dictionary)["h"]) * Assembly.PLATE, float(d) * Assembly.STUD).length() * 0.5
+		size[id] = Vector3(float(w) * Assembly.STUD, float((Assembly.KINDS[kind] as Dictionary)["h"]) * Assembly.PLATE, float(d)
+			* Assembly.STUD).length() * 0.5
 		xf[id] = Transform3D.IDENTITY
 		mid[id] = Vector3.ZERO
 
@@ -565,8 +585,8 @@ func let_go(id: int, v := Vector3.ZERO, w := Vector3.ZERO) -> void:
 	spin[id] = w
 
 
-## Piece [param id] pressed home at [param at] (the world's), [param local] of the plate: it is part of what stands there now, and goes
-## with the plate from here on.
+## Piece [param id] pressed home at [param at] (the world's), [param local] of the plate: it is part of what stands there now, and
+## goes with the plate from here on.
 func seat(id: int, at: Transform3D, local: Transform3D) -> void:
 	held.erase(id)
 	var b := bodies[id]
@@ -619,7 +639,8 @@ func after_step() -> void:
 					at.origin += push
 					c += push
 					PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, _big(at))
-										# ...and what it is moved toward can give: a neighbor gone static would have it lying in it for good
+										# ...and what it is moved toward can give: a neighbor gone static would have it lying in
+										# it for good
 					_pushed.append(id)
 					still[id] = 0.0
 					var out := -push.normalized()
@@ -629,7 +650,8 @@ func after_step() -> void:
 						PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, v * SIM)
 			xf[id] = at
 			mid[id] = c
-						# ...no sound of its own: what the wall took off its speed is no hit, and what struck the wall struck it before it was this far in
+						# ...no sound of its own: what the wall took off its speed is no hit, and what struck the wall struck it
+						# before it was this far in
 			if recording and not pushed:
 				_hits(id, b, at, v, w)
 			vel[id] = v
@@ -643,8 +665,9 @@ func after_step() -> void:
 		_thaw_and_freeze()
 
 
-## What was hit ([member events]): the one place a brick's sound comes from. A sudden change in a piece's speed past what gravity gives it,
-## and how far it was turned: a hand's slow push changes it a little a tick and is heard as nothing; a fall stopped dead, as all of it at once.
+## What was hit ([member events]): the one place a brick's sound comes from. A sudden change in a piece's speed past what gravity
+## gives it, and how far it was turned: a hand's slow push changes it a little a tick and is heard as nothing; a fall stopped
+## dead, as all of it at once.
 func _hits(id: int, b: RID, at: Transform3D, v: Vector3, w: Vector3) -> void:
 	if quiet[id] > tick:
 		return
@@ -656,12 +679,13 @@ func _hits(id: int, b: RID, at: Transform3D, v: Vector3, w: Vector3) -> void:
 		return
 	quiet[id] = tick + HIT_AGAIN
 	var q: Dictionary = pieces[id]
-	events.append([tau, at.origin.x, at.origin.y, at.origin.z, dv, size[id], weight_of(String(q["kind"]), int(q["w"]), int(q["d"])), "hit", _against(id, b)])
+	events.append([tau, at.origin.x, at.origin.y, at.origin.z, dv, size[id],
+		weight_of(String(q["kind"]), int(q["w"]), int(q["d"])), "hit", _against(id, b)])
 
 
-## What piece [param id] is against, for its sound: asked only when it has hit something (having every body report its contacts as they
-## happen was more than half of the record's time). A hand before what is made of something, and that before another piece: a piece among
-## others against a tin wall rings the wall.
+## What piece [param id] is against, for its sound: asked only when it has hit something (having every body report its contacts as
+## they happen was more than half of the record's time). A hand before what is made of something, and that before another piece: a
+## piece among others against a tin wall rings the wall.
 func _against(id: int, b: RID) -> String:
 	_ask.shape_rid = PhysicsServer3D.body_get_shape(b, 0)
 	_ask.transform = PhysicsServer3D.body_get_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM)
@@ -683,9 +707,9 @@ func say(kind: String, at: Vector3, strength: float, reach: float, weight := 1.0
 		events.append([tau, at.x, at.y, at.z, strength, reach, weight, kind, PLASTIC])
 
 
-## Kept only where a line between keys would miss it: the last sample is written when going straight from the last key to here would pass
-## it by more than a hair, so a piece at rest has no keys and a falling one only as many as it takes. A piece's first move starts from its
-## still pose, which is then written, and it holds there through whatever came before.
+## Kept only where a line between keys would miss it: the last sample is written when going straight from the last key to here
+## would pass it by more than a hair, so a piece at rest has no keys and a falling one only as many as it takes. A piece's first
+## move starts from its still pose, which is then written, and it holds there through whatever came before.
 func _record(id: int) -> void:
 	var at := xf[id]
 	var p := at.origin
@@ -700,7 +724,8 @@ func _record(id: int) -> void:
 		var u := (float(prev[0]) - float(last[0])) / maxf(tau - float(last[0]), 1e-6)
 		var line := (last[1] as Vector3).lerp(p, u)
 		var turn := (last[2] as Quaternion).slerp(q, u)
-		if line.distance_squared_to(prev[1] as Vector3) > KEY_NEAR * KEY_NEAR or 1.0 - absf(turn.dot(prev[2] as Quaternion)) > KEY_TURN:
+		if line.distance_squared_to(prev[1] as Vector3) > KEY_NEAR * KEY_NEAR or 1.0 - absf(turn.dot(prev[2] as Quaternion)) \
+			> KEY_TURN:
 			_write_key(id, float(prev[0]), prev[1] as Vector3, prev[2] as Quaternion)
 	_prev[id] = [tau, p, q]
 
@@ -754,8 +779,8 @@ func flush_all() -> void:
 		_flush_key(id, xf[id])
 
 
-## What moves thaws what is round it, and what has stopped goes static ([constant REST_FOR]). Thawed only near something moving, a heap
-## costs what is disturbed; and because anything that moves thaws what lies on it, nothing hangs when what held it goes.
+## What moves thaws what is round it, and what has stopped goes static ([constant REST_FOR]). Thawed only near something moving, a
+## heap costs what is disturbed; and because anything that moves thaws what lies on it, nothing hangs when what held it goes.
 func _thaw_and_freeze() -> void:
 	var dt := DT * float(THAW_EVERY)
 	var stirring: Array = sources.duplicate()

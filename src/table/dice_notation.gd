@@ -1,9 +1,9 @@
 extends RefCounted
 class_name DiceNotation
 
-## DiceNotation - what a roll is, as tabletop players write it, and rolling it (next/tabletop.md). A game's agents ask for dice in the
-## words every game's players already use, and what comes back is decided here, from the seed, never by them: an agent cannot fake a
-## number it did not roll (the work shown is the work done).
+## DiceNotation - what a roll is, as tabletop players write it, and rolling it (next/tabletop.md). A game's agents ask for dice in
+## the words every game's players already use, and what comes back is decided here, from the seed, never by them: an agent cannot
+## fake a number it did not roll (the work shown is the work done).
 ##
 ## No game is named here. It knows dice, and nothing of what any number means:
 ##
@@ -19,14 +19,14 @@ class_name DiceNotation
 ##
 ## and any number of those added and taken away: `2d6+1d4-1`.
 ##
-## A die on the table is a solid ([Dice]): what is rolled here says which solid and which of its faces (`thrown`), one entry a body, so
-## what is shown and what was rolled are one list. A rerolled or exploded die is thrown too.
+## A die on the table is a solid ([Dice]): what is rolled here says which solid and which of its faces (`thrown`), one entry a
+## body, so what is shown and what was rolled are one list. A rerolled or exploded die is thrown too.
 ##
 ## A function of its seed: the same notation and the same seed give the same dice, whoever asks and in what order.
 ## Test: tests/table/dice_notation_unit.gd.
 
-## The sides a die can have, which are the solids a table has ([constant Dice.SHAPES]), and the ones played on another's body: a percentile is
-## two tens, and a two and a three are sixes numbered over.
+## The sides a die can have, which are the solids a table has ([constant Dice.SHAPES]), and the ones played on another's body: a
+## percentile is two tens, and a two and a three are sixes numbered over.
 const SHAPES := [4, 6, 8, 10, 12, 20]
 const STAND_INS := {2: 6, 3: 6, 100: 10}
 ## The most dice one roll may throw: more is no longer dice, and a real table's bucket is about this.
@@ -38,12 +38,14 @@ const FUDGE := ["-1", "-1", "0", "0", "+1", "+1"]
 
 static func _rx() -> RegEx:
 	var r := RegEx.new()
-	# one term: a sign, then dice or a number (no `^`: it means the start of the text at any offset, and [method parse] holds a match to where it stands)
+	# one term: a sign, then dice or a number (no `^`: it means the start of the text at any offset, and [method parse] holds a
+	# match to where it stands)
 	r.compile("\\s*([+-])?\\s*(?:(\\d*)d(\\d+|[fF])(\\[[^\\]]*\\])?(?:(k[hl]|d[hl])(\\d+))?(?:r(\\d+))?(!)?(?:(>=|<=|>|<|=)(\\d+))?|(\\d+))\\s*")
 	return r
 
 
-## [param text] read, nothing rolled: `{ok, terms, error}`. A term is `{sign, count, sides, labels, keep, keep_n, reroll, explode, cmp, target}` or `{sign, flat}`.
+## [param text] read, nothing rolled: `{ok, terms, error}`. A term is `{sign, count, sides, labels, keep, keep_n, reroll, explode,
+## cmp, target}` or `{sign, flat}`.
 static func parse(text: String) -> Dictionary:
 	var src := text.strip_edges().to_lower().replace(" ", "")
 	if src.is_empty():
@@ -55,7 +57,9 @@ static func parse(text: String) -> Dictionary:
 	while at < src.length():
 		var m := rx.search(src, at)
 		if m == null or m.get_start() != at or m.get_end() == at:
-			return {"ok": false, "terms": [], "error": "could not read \"%s\" in \"%s\" - write dice as 2d6+3, 2d20kh1, 8d6>=4, 1d100, 4dF" % [src.substr(at), text]}
+			return {"ok": false, "terms": [],
+				"error": "could not read \"%s\" in \"%s\" - write dice as 2d6+3, 2d20kh1, 8d6>=4, 1d100, 4dF"
+				% [src.substr(at), text]}
 		var sign := -1 if m.get_string(1) == "-" else 1
 		if not terms.is_empty() and m.get_string(1).is_empty():
 			return {"ok": false, "terms": [], "error": "two terms with nothing between them in \"%s\"" % text}
@@ -77,7 +81,8 @@ static func parse(text: String) -> Dictionary:
 		if count < 1:
 			return {"ok": false, "terms": [], "error": "\"%s\" throws no dice" % m.get_string().strip_edges()}
 		if not SHAPES.has(sides) and not STAND_INS.has(sides):
-			return {"ok": false, "terms": [], "error": "no die has %d sides here: %s, or %s on another die" % [sides, str(SHAPES), str(STAND_INS.keys())]}
+			return {"ok": false, "terms": [], "error": "no die has %d sides here: %s, or %s on another die"
+				% [sides, str(SHAPES), str(STAND_INS.keys())]}
 		var keep := m.get_string(5)
 		var keep_n := int(m.get_string(6)) if not m.get_string(6).is_empty() else 0
 		if not keep.is_empty() and keep_n < 0:
@@ -94,7 +99,8 @@ static func parse(text: String) -> Dictionary:
 
 ## Roll [param text] from [param seed]: `{ok, error, notation, groups, flat, total, successes, labels, natural, thrown, words}`:
 ##
-## - `groups`: each dice term, `{count, sides, rolled, kept, sum, successes, labels}`; `rolled` every value in the order thrown, `kept` whether each one counted;
+## - `groups`: each dice term, `{count, sides, rolled, kept, sum, successes, labels}`; `rolled` every value in the order thrown,
+##   `kept` whether each one counted;
 ## - `flat`: the modifiers added up;
 ## - `total`: what it comes to, with `successes` counted instead of added wherever a target was named;
 ## - `natural`: the die's own face when one die alone was thrown, 0 otherwise;
@@ -127,7 +133,9 @@ static func roll(text: String, seed: int) -> Dictionary:
 		named.append_array(g["labels"])
 	total += flat
 	var natural := 0
-	if thrown.size() == 1 or (groups.size() == 1 and int((groups[0] as Dictionary)["sides"]) == 100 and int((groups[0] as Dictionary)["count"]) == 1):
+	if thrown.size() == 1 \
+		or (groups.size() == 1 and int((groups[0] as Dictionary)["sides"]) == 100 and int((groups[0] as Dictionary)["count"])
+		== 1):
 		natural = int(((groups[0] as Dictionary)["rolled"] as Array)[0]) if not groups.is_empty() else 0
 	var out := {"ok": true, "error": "", "notation": text.strip_edges(), "groups": groups, "flat": flat, "total": total,
 		"successes": successes, "counted": counted, "labels": named, "natural": natural, "thrown": thrown}
@@ -206,7 +214,8 @@ static func _hits(v: int, cmp: String, target: int) -> bool:
 	return false
 
 
-## One value, as bodies on the table: a percentile is two tens, its tens die showing 00 to 90 and its units 0 to 9, 00 and 0 being 100.
+## One value, as bodies on the table: a percentile is two tens, its tens die showing 00 to 90 and its units 0 to 9, 00 and 0 being
+## 100.
 static func _throw(thrown: Array, sides: int, v: int, labels: PackedStringArray) -> void:
 	if sides == 100:
 		var units := v % 10
@@ -228,7 +237,8 @@ static func _throw(thrown: Array, sides: int, v: int, labels: PackedStringArray)
 	thrown.append(body)
 
 
-## The roll as one line, as it is told to an agent: what came up and what it comes to. A die rolled and not counted is said as such.
+## The roll as one line, as it is told to an agent: what came up and what it comes to. A die rolled and not counted is said as
+## such.
 static func words_of(r: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for g in r["groups"]:

@@ -1,19 +1,23 @@
 extends PropSection
 class_name DeliverySection
 
-## DeliverySection - the deliveries a note says, listed on its Voice card as the Props card lists props (next/delivery.md, "Tuning a
-## delivery"; [PropsCard], [EntryCard]): every delivery and act its script says (`[words]{terms}`, `<!-- delivery: -->`), and those
-## put on the list by hand from the Dex ("+ Add a delivery", [DeliveryShelf]: the bank, the library, a new one). Each entry's Used
-## tick sets it aside (said, it moves nothing, and the agents writing the script are told never to say it), its Strength says it
-## stronger or weaker, Lab… opens it whole ([DeliveryLab]: heard, shaped, refined, kept), and its versions are picked here. What it
-## says lives in the cast ([member ReadingCast.deliveries]) and reaches the reading as it changes ([method ReadingCast.deliveries_changed]).
+## DeliverySection - the deliveries a note says, listed on its Voice card as the Props card lists props (next/delivery.md, "Tuning
+## a delivery"; [PropsCard], [EntryCard]): every delivery and act its script says (`[words]{terms}`, `<!-- delivery: -->`), and
+## those put on the list by hand from the Dex ("+ Add a delivery", [DeliveryShelf]: the bank, the library, a new one). Each
+## entry's Used tick sets it aside (said, it moves nothing, and the agents writing the script are told never to say it), its
+## Strength says it stronger or weaker, Lab… opens it whole ([DeliveryLab]: heard, shaped, refined, kept), and its versions are
+## picked here. What it says lives in the cast ([member ReadingCast.deliveries]) and reaches the reading as it changes ([method
+## ReadingCast.deliveries_changed]).
 ##
-## A delivery is said, in order: the note's own version where it is tuned, the library's where one is kept under its name, the bank's.
-## A name the script defines itself (`<!-- delivery: name = terms -->`) is the script's: it is listed, and changed where it is written.
+## A delivery is said, in order: the note's own version where it is tuned, the library's where one is kept under its name, the
+## bank's. A name the script defines itself (`<!-- delivery: name = terms -->`) is the script's: it is listed, and changed where
+## it is written.
 
 const GROUPS := [
-	{"key": "script", "label": "Said in the script", "tip": "Every delivery and act the note's script says, in `[words]{terms}` and `<!-- delivery: -->` marks."},
-	{"key": "listed", "label": "On the list", "tip": "Put here from the Dex: kept to tune before the script says them, or a delivery of the note's own."},
+	{"key": "script", "label": "Said in the script",
+		"tip": "Every delivery and act the note's script says, in `[words]{terms}` and `<!-- delivery: -->` marks."},
+	{"key": "listed", "label": "On the list",
+		"tip": "Put here from the Dex: kept to tune before the script says them, or a delivery of the note's own."},
 ]
 
 ## The cast whose deliveries these are.
@@ -81,7 +85,8 @@ func said() -> Dictionary:
 	return out
 
 
-## The names of the note's own deliveries on the list (none of the bank's or an act's), as [method DeliveryBank.names_in] takes them.
+## The names of the note's own deliveries on the list (none of the bank's or an act's), as [method DeliveryBank.names_in] takes
+## them.
 func _own_names() -> Dictionary:
 	var out := {}
 	if cast == null:
@@ -95,8 +100,8 @@ func _own_names() -> Dictionary:
 	return out
 
 
-## Delivery [param name] as the note says it now (its version, the library's, the bank's), and where that comes from: `{spec, from}`,
-## `from` "tuned", "kept", "bank" or "own" (a name of the note's own nothing has shaped yet).
+## Delivery [param name] as the note says it now (its version, the library's, the bank's), and where that comes from: `{spec,
+## from}`, `from` "tuned", "kept", "bank" or "own" (a name of the note's own nothing has shaped yet).
 func said_as(name: String) -> Dictionary:
 	var e: Dictionary = cast.deliveries.get(name, {}) if cast != null and cast.deliveries.get(name) is Dictionary else {}
 	if bool(e.get("tuned", false)):
@@ -134,8 +139,10 @@ func rows() -> Array:
 		var now := said_as(name)
 		var from := String(now["from"])
 		var line := DeliveryBank.line_of(now["spec"])
-		var whence := {"tuned": "tuned here", "kept": "kept in your library", "bank": "", "own": "nothing shaped yet"}[from] as String
-		var about := String(e.get("about", "")) if from == "own" or not DeliveryBank.is_named(name) else DeliveryBank.blurb_of(name)
+		var whence := {"tuned": "tuned here", "kept": "kept in your library", "bank": "",
+			"own": "nothing shaped yet"}[from] as String
+		var about := String(e.get("about", "")) if from == "own" or not DeliveryBank.is_named(name) \
+			else DeliveryBank.blurb_of(name)
 		row["line"] = whence if line.is_empty() else (line if whence.is_empty() else "%s  ·  %s" % [whence, line])
 		row["tip"] = about if not about.is_empty() else name
 		row["on"] = not bool(e.get("off", false))
@@ -150,7 +157,8 @@ func rows() -> Array:
 		if not vs.is_empty():
 			var choices: Array = []
 			if from != "tuned":
-				choices.append({"key": "", "label": "As it comes" if from == "bank" else ("As kept" if from == "kept" else "Nothing shaped")})
+				choices.append({"key": "", "label": "As it comes" if from == "bank"
+					else ("As kept" if from == "kept" else "Nothing shaped")})
 			for i in vs.size():
 				choices.append({"key": str(i), "label": DeliveryVersions.label_of(dir, i)})
 			verbs.append({"key": "version", "label": "Version", "choices": choices,
@@ -159,7 +167,8 @@ func rows() -> Array:
 		if from == "tuned" or from == "kept":
 			verbs.append({"key": "stock", "label": "As the bank says it" if DeliveryBank.is_named(name) else "Untuned",
 				"off": from == "kept" and not DeliveryBank.is_named(name),
-				"tip": "Said as it comes again: this note's tuning set by (its versions stay, to pick again)." if from == "tuned" else "Kept in your library under this name: remove it from the Dex to say it as the bank does."})
+				"tip": "Said as it comes again: this note's tuning set by (its versions stay, to pick again)." if from == "tuned"
+					else "Kept in your library under this name: remove it from the Dex to say it as the bank does."})
 		row["verbs"] = verbs
 		row["fields"] = {"strength": {"label": "Strength", "type": "float", "min": 0.0, "max": 2.0, "step": 0.05, "default": 1.0,
 			"blurb": "Said stronger or weaker everywhere the note says it: its degree times this."}}
@@ -281,7 +290,8 @@ func add(key: String) -> String:
 	return _shelf.add(key)
 
 
-## A delivery picked on the Dex put on the list ("" a new one of the note's own, named "new delivery" and a number), and its Lab opened.
+## A delivery picked on the Dex put on the list ("" a new one of the note's own, named "new delivery" and a number), and its Lab
+## opened.
 func _picked(name: String) -> void:
 	if cast == null:
 		return

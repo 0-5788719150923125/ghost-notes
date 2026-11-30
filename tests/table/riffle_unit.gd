@@ -7,11 +7,11 @@ extends "res://tests/unit_case.gd"
 ##
 ##   - A riffle is a riffle: every slot lands once, and each half keeps its own order;
 ##   - the cut is near the middle, not at it: it varies, and never lands past RIFFLE_CUT's reach;
-##   - the cards fall in clumps: runs from one half average two to four cards, under half of them are single cards, no run outgrows
-##     RIFFLE_CLUMP while the other half still holds cards, and one riffle is clumpier than the next. Two-sided: a riffle taking
-##     each half's cards in turn (kept here as the control) must fail the same measure;
-##   - a clump falls as one: its cards share their moment, the clumps fall in order, the first at the start of the drop and the last
-##     at its end;
+##   - the cards fall in clumps: runs from one half average two to four cards, under half of them are single cards, no run
+##     outgrows RIFFLE_CLUMP while the other half still holds cards, and one riffle is clumpier than the next. Two-sided: a riffle
+##     taking each half's cards in turn (kept here as the control) must fail the same measure;
+##   - a clump falls as one: its cards share their moment, the clumps fall in order, the first at the start of the drop and the
+##     last at its end;
 ##   - and the same seed is the same riffle, for every size of deck down to none.
 
 const N := 78
@@ -133,14 +133,16 @@ func _riffles() -> void:
 	means.sort()
 	_ok(float(means[means.size() - 1]) - float(means[0]) > 0.5,
 		"every riffle is as clumpy as the next (runs average %.2f to %.2f)" % [means[0], means[means.size() - 1]])
-	print("  a riffle of %d lets go %.1f times on average; the cut spans %d places" % [N, float(moments_sum) / float(SEEDS), cuts.size()])
+	print("  a riffle of %d lets go %.1f times on average; the cut spans %d places"
+		% [N, float(moments_sum) / float(SEEDS), cuts.size()])
 	# Two-sided: the riffle this replaced is a riffle, and the measure must call it unclumped
 	var old := _alternating(N)
 	var old_seen := {}
 	for i in N:
 		old_seen[old[i]] = true
 	_ok(old_seen.size() == N, "control: the old riffle is not a riffle")
-	_ok(not _clumpy(_runs(old, int(N * 0.5)), "control, the old riffle"), "control: the clump measure passes the old riffle, one card each in turn")
+	_ok(not _clumpy(_runs(old, int(N * 0.5)), "control, the old riffle"),
+		"control: the clump measure passes the old riffle, one card each in turn")
 
 
 func _small_decks() -> void:

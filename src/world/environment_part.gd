@@ -1,24 +1,25 @@
 extends FormatPart
 class_name EnvironmentPart
 
-## EnvironmentPart - what is round a format's world (next/environment.md), a part any format with a 3D world names in its definition
-## (next/formats_as_data.md): the Environment card's elements dressed into the world the format builds ([member Format.world_env],
-## [member Format.world_root]) by one [EnvironmentRig], told as this part's settings where its air keeps to, where its shafts come from
-## and fall onto, how far its fog is worked out and the camera its air is laid out for. Each lit thing ([member Format.world_rigs])
-## at its share of the light, by its role (`shares` names the role another stands for: both blocks are a "block").
+## EnvironmentPart - what is round a format's world (next/environment.md), a part any format with a 3D world names in its
+## definition (next/formats_as_data.md): the Environment card's elements dressed into the world the format builds ([member
+## Format.world_env], [member Format.world_root]) by one [EnvironmentRig], told as this part's settings where its air keeps to,
+## where its shafts come from and fall onto, how far its fog is worked out and the camera its air is laid out for. Each lit thing
+## ([member Format.world_rigs]) at its share of the light, by its role (`shares` names the role another stands for: both blocks
+## are a "block").
 ##
-## A FORMAT WITH A LOOK OF ITS OWN hands in what its look decides by answering `environment_inputs(doc)` (asked each time it is dressed,
-## with the document it is dressed from; any other part may answer it too): `elements` (more elements beside the note's: a show's own,
-## as its table's air and sound),
-## `ready` (false while it has no look yet), `offset` (added to every region and what the shafts fall onto: a desk's top), `own_preset`
-## (its own light where the block chooses none: its mood), `sun` (the way through its window to the light, [method
-## EnvironmentRig.toward_window], `rays_from` where it has none) or `toward` (the way to its own shafts' light) with `reach` (how far
-## they fall), `own_key` and `own_fog` (its own colors over the preset's), `camera` and `fov` (where its air is laid out for) -
-## and its own lights the block tunes by answering `environment_tune()` ([member EnvironmentRig.tune_own]: a lamp, candles). One whose
-## look changed says [method redress]. One whose own lights flicker hands each frame's levels by answering `environment_levels(t)`.
+## A FORMAT WITH A LOOK OF ITS OWN hands in what its look decides by answering `environment_inputs(doc)` (asked each time it is
+## dressed, with the document it is dressed from; any other part may answer it too): `elements` (more elements beside the note's:
+## a show's own, as its table's air and sound), `ready` (false while it has no look yet), `offset` (added to every region and what
+## the shafts fall onto: a desk's top), `own_preset` (its own light where the block chooses none: its mood), `sun` (the way
+## through its window to the light, [method EnvironmentRig.toward_window], `rays_from` where it has none) or `toward` (the way to
+## its own shafts' light) with `reach` (how far they fall), `own_key` and `own_fog` (its own colors over the preset's), `camera`
+## and `fov` (where its air is laid out for) - and its own lights the block tunes by answering `environment_tune()` ([member
+## EnvironmentRig.tune_own]: a lamp, candles). One whose look changed says [method redress]. One whose own lights flicker hands
+## each frame's levels by answering `environment_levels(t)`.
 ##
-## Applied as the reading's document changes ([LiveDocument], counted here, never compared), ticked each frame, let go as the format
-## leaves (a session's end only forgets the document, so the next one dresses it again with its own seed).
+## Applied as the reading's document changes ([LiveDocument], counted here, never compared), ticked each frame, let go as the
+## format leaves (a session's end only forgets the document, so the next one dresses it again with its own seed).
 ##
 ## Test: tests/table/environment_rig_check.gd (every format that dresses an environment, by script or by this part).
 
@@ -34,18 +35,27 @@ const FIELDS := {
 	"rays_onto": {"label": "Shafts onto", "type": "boxes", "default": [[-1.4, 0.0, -1.8, 2.8, 0.0, 2.2]],
 		"blurb": "What shafts fall onto, each box's top."},
 	"rays_reach": {"label": "Shafts' reach", "type": "num", "default": 2.2, "blurb": "How far shafts fall (meters)."},
-	"fog_length": {"label": "Fog length", "type": "num", "default": 6.0, "blurb": "How far from the eye the fog is worked out (meters)."},
+	"fog_length": {"label": "Fog length", "type": "num", "default": 6.0,
+		"blurb": "How far from the eye the fog is worked out (meters)."},
 	"eye": {"label": "Eye", "type": "vec3", "default": null,
 		"blurb": "Where the camera the air is laid out for stands (none: where the world's eye stands, [WorldPart])."},
-	"look": {"label": "Looks at", "type": "vec3", "default": null, "blurb": "What that camera looks at (none: what the world's eye looks at)."},
-	"fov": {"label": "Lens", "type": "num", "default": null, "blurb": "Its lens: degrees, the frame's short side (none: the world's eye's)."},
-	"around": {"label": "Turns round", "type": "bool", "default": true, "blurb": "Whether the camera turns round the scene (the air laid all round)."},
-	"air_salt": {"label": "Air's word", "type": "text", "default": "air", "blurb": "The word every draw of its air is salted with, with the session's seed."},
-	"shares": {"label": "Shares", "type": "map", "default": {}, "blurb": "A role another stands for in the light's shares (`{\"block_a\": \"block\"}`)."},
-	"near_more": {"label": "More near", "type": "num", "default": 1.0, "blurb": "How many more motes round the work than an element's own count."},
+	"look": {"label": "Looks at", "type": "vec3", "default": null,
+		"blurb": "What that camera looks at (none: what the world's eye looks at)."},
+	"fov": {"label": "Lens", "type": "num", "default": null,
+		"blurb": "Its lens: degrees, the frame's short side (none: the world's eye's)."},
+	"around": {"label": "Turns round", "type": "bool", "default": true,
+		"blurb": "Whether the camera turns round the scene (the air laid all round)."},
+	"air_salt": {"label": "Air's word", "type": "text", "default": "air",
+		"blurb": "The word every draw of its air is salted with, with the session's seed."},
+	"shares": {"label": "Shares", "type": "map", "default": {},
+		"blurb": "A role another stands for in the light's shares (`{\"block_a\": \"block\"}`)."},
+	"near_more": {"label": "More near", "type": "num", "default": 1.0,
+		"blurb": "How many more motes round the work than an element's own count."},
 	"exposure": {"label": "Exposure", "type": "num", "default": 1.0, "blurb": "The exposure the light's brightness multiplies."},
-	"fog_density": {"label": "Haze", "type": "num", "default": 0.0, "blurb": "Its own volumetric haze where no fog is chosen (0: none)."},
-	"fog_albedo": {"label": "Haze color", "type": "color", "default": null, "blurb": "Its haze's color, `[r, g, b]` (none: as the fog has it)."},
+	"fog_density": {"label": "Haze", "type": "num", "default": 0.0,
+		"blurb": "Its own volumetric haze where no fog is chosen (0: none)."},
+	"fog_albedo": {"label": "Haze color", "type": "color", "default": null,
+		"blurb": "Its haze's color, `[r, g, b]` (none: as the fog has it)."},
 	"reads_document": {"label": "Reads the document", "type": "bool", "default": true,
 		"blurb": "Whether it reads the note's environment off the document itself; a format that hands it in says [method dress]."},
 }
@@ -83,12 +93,13 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 	elif not bool(setting("reads_document")) and _seen == -2 and _handed != null:
 		apply({"environment": _handed})
 		_seen = 0
-	var now: float = _subs.now() if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") else maxf(format.feed.show_time(), 0.0)
+	var now: float = _subs.now() if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
+		else maxf(format.feed.show_time(), 0.0)
 	_rig.tick(now, format.call("environment_levels", now) if format.has_method("environment_levels") else {})
 
 
-## The environment [param environment] dressed now, as a format that hands it in says (the desk's, as its document or a test sets it);
-## dressed again with it as the format's look changes ([method redress]).
+## The environment [param environment] dressed now, as a format that hands it in says (the desk's, as its document or a test sets
+## it); dressed again with it as the format's look changes ([method redress]).
 func dress(environment: Variant) -> void:
 	_handed = environment
 	if _ensure_rig():
@@ -114,7 +125,8 @@ func _ensure_rig() -> bool:
 			return false
 		_rig = EnvironmentRig.new(format.world_env, format.world_root)
 		var off: Vector3 = _inputs().get("offset", Vector3.ZERO)
-		_rig.regions = {"near": _moved_by(box("near"), off), "far": _moved_by(box("far"), off), "room": _moved_by(box("room"), off)}
+		_rig.regions = {"near": _moved_by(box("near"), off), "far": _moved_by(box("far"), off),
+			"room": _moved_by(box("room"), off)}
 		var from := vec2("rays_from")
 		_rig.toward = Surroundings.toward(from.x, from.y)
 		_rig.onto = boxes("rays_onto").map(func(b: AABB) -> AABB: return _moved_by(b, off))
@@ -137,8 +149,8 @@ func _ensure_rig() -> bool:
 	return true
 
 
-## The note's environment in [param doc] dressed, with what the format's look hands in beside it ([method _inputs]: more elements, its
-## light, its camera); not before it has one.
+## The note's environment in [param doc] dressed, with what the format's look hands in beside it ([method _inputs]: more elements,
+## its light, its camera); not before it has one.
 func apply(doc: Variant) -> void:
 	if _rig == null or not (doc is Dictionary):
 		return

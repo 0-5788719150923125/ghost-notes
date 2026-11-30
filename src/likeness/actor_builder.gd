@@ -72,8 +72,8 @@ const KOKORO_BATCH := 6
 const KOKORO_SECONDS := 1.5
 ## Steps the body's splats are fitted to the still in.
 const FIT_STEPS := 3000
-## One head for every set (next/likeness.md): moments of each video the head is learned from
-## (hosts/avatar/head_frames.py), moments of a set its room and body are fitted to, steps a set is fitted in (hosts/avatar/bake.py).
+## One head for every set (next/likeness.md): moments of each video the head is learned from (hosts/avatar/head_frames.py),
+## moments of a set its room and body are fitted to, steps a set is fitted in (hosts/avatar/bake.py).
 const HEAD_FRAMES := 300
 const SET_FRAMES := 160
 const BAKE_STEPS := 4000
@@ -681,7 +681,8 @@ func _phase(run: Dictionary) -> String:
 			return _spawn(run, "user://voice_train_venv", "res://hosts/avatar/bake.py", ["--spec", spec],
 				"making the set's avatar from their head")
 		"fit":
-				# the body fitted to the still they are played from: its picture, matte and what stands before them (hosts/avatar/fit.py)
+				# the body fitted to the still they are played from: its picture, matte and what stands before them
+				# (hosts/avatar/fit.py)
 			var dir := out.path_join("avatar")
 			var still := actor.still_of(sid)
 			var st := out.path_join("stills")
@@ -825,7 +826,8 @@ func _end_run(run: Dictionary) -> void:
 	_release(run)
 
 
-## Has [param run]'s log stood still for [constant STALL_S]? (When it last grew is told by [FileWatch], [method _run_file_changed].)
+## Has [param run]'s log stood still for [constant STALL_S]? (When it last grew is told by [FileWatch], [method
+## _run_file_changed].)
 func _stalled(run: Dictionary) -> bool:
 	var now := Time.get_ticks_msec()
 	return now - int(run.get("log_at", now)) > STALL_S * 1000
@@ -913,7 +915,8 @@ func _kokoro_utterances(run: Dictionary, ff: String) -> String:
 					vids.append({"vid": v, "path": p, "words": actor.video_dir(String(v)).path_join("speech.json")})
 			var spec := kdir.path_join("utterances.spec.json")
 			var e := ActorFolder.write_file(spec, JSON.stringify({"videos": vids, "espeak": VOICE_ESPEAK, "engine": "kokoro",
-				"family": "kokoro", "british": false, "out": kdir.path_join("utterances"), "index": kdir.path_join("utterances.json")}))
+				"family": "kokoro", "british": false, "out": kdir.path_join("utterances"),
+					"index": kdir.path_join("utterances.json")}))
 			if not e.is_empty():
 				return e
 			return _spawn(run, "user://voice_venv", "res://hosts/voice/utterances.py", ["--ffmpeg", ff, "--spec", spec],
@@ -927,7 +930,8 @@ func _kokoro_utterances(run: Dictionary, ff: String) -> String:
 			return _spawn(run, "user://speech_venv", "res://hosts/speech/agree.py", ["--spec", spec],
 				"hearing each sentence again")
 	var spec := kdir.path_join("sentences.spec.json")
-	var e := ActorFolder.write_file(spec, JSON.stringify({"from": kdir.path_join("utterances"), "agreed": kdir.path_join("agreed.json"),
+	var e := ActorFolder.write_file(spec,
+		JSON.stringify({"from": kdir.path_join("utterances"), "agreed": kdir.path_join("agreed.json"),
 		"out": kdir.path_join("sentences"), "index": kdir.path_join("sentences.json"), "engine": "kokoro", "family": "kokoro",
 		"british": false}))
 	if not e.is_empty():
@@ -1163,7 +1167,8 @@ func _audit_next(run: Dictionary) -> String:
 	var todo: Array = []
 	for s in all:
 		var d: Dictionary = s
-		if float(d.get("usable", 0.0)) >= AUDIT_LEAST and not FileAccess.file_exists(_audit_parts().path_join(String(d["id"]) + ".json")):
+		if float(d.get("usable", 0.0)) >= AUDIT_LEAST \
+			and not FileAccess.file_exists(_audit_parts().path_join(String(d["id"]) + ".json")):
 			todo.append(d)
 	var count := 0
 	for s in all:
@@ -1340,8 +1345,8 @@ func videos_spec() -> Dictionary:
 	return out
 
 
-## The layers of set [param sid]'s still [param k] the trainers read, as `stills.json` names them: what stands before
-## them (`front`, "" when nothing does) and their picture under it (`picture`: filled from round the front, else the still itself).
+## The layers of set [param sid]'s still [param k] the trainers read, as `stills.json` names them: what stands before them
+## (`front`, "" when nothing does) and their picture under it (`picture`: filled from round the front, else the still itself).
 static func still_layers(a: ActorFolder, sid: String, k: int) -> Dictionary:
 	var st := a.set_dir(sid).path_join("stills")
 	var all := a.stills_of(sid)

@@ -1033,7 +1033,8 @@ class SheetJob:
 	var dr_p := PackedFloat32Array()
 	var dr_ax := PackedFloat32Array()
 	var dr_ay := PackedFloat32Array()
-	## The land's mean relief across one grid cell (see the scene's _measure_relief); the uplift's displacement is limited against it.
+	## The land's mean relief across one grid cell (see the scene's _measure_relief); the uplift's displacement is limited against
+	## it.
 	var relief := 0.01
 	var lo := 0.1
 	var step := 0.06

@@ -14,9 +14,9 @@ extends SceneTree
 ## - What is made is kept: the same mesh and fur hand back the same texture and strip, two texels a strand, a strip of
 ##   [method FurStrands.per_strand] vertices a strand whose box holds the part grown by the fur's reach.
 ## - Built on a prop, a furred part keeps its own material as the undercoat (no pass chained after it) and wears its strands as a
-##   one-instance MultiMesh, out of every MeshInstance3D scan, casting no shadow, parting at the part's top. Its rig is furred and a
-##   touch reaches the strands' material; a rig's copy is pressed on its own (the control: the original keeps its touch). A thing
-##   with no fur has a rig that is not furred.
+##   one-instance MultiMesh, out of every MeshInstance3D scan, casting no shadow, parting at the part's top. Its rig is furred and
+##   a touch reaches the strands' material; a rig's copy is pressed on its own (the control: the original keeps its touch). A
+##   thing with no fur has a rig that is not furred.
 
 var _fails := 0
 
@@ -53,7 +53,8 @@ func _ball(r: float) -> Array:
 func _fan() -> Array:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
-	var edge := [Vector3(1, 0, 0), Vector3(1, 0, 0.05), Vector3(1, 0, 0.2), Vector3(1, 0, 1), Vector3(0.9, 0, 1), Vector3(0.6, 0, 1),
+	var edge := [Vector3(1, 0, 0), Vector3(1, 0, 0.05), Vector3(1, 0, 0.2), Vector3(1, 0, 1), Vector3(0.9, 0, 1),
+		Vector3(0.6, 0, 1),
 		Vector3(0, 0, 1)]
 	for i in edge.size() - 1:
 		v.append_array([Vector3.ZERO, edge[i], edge[i + 1]])
@@ -82,11 +83,13 @@ func _run() -> void:
 	# --- how many
 	_ok(FurStrands.count_for(1e6, 40.0) == FurStrands.MOST, "a huge part is capped at the most strands")
 	_ok(FurStrands.count_for(0.0, 10.0) == 0 and FurStrands.count_for(-1.0, 10.0) == 0, "no area wears no strands")
-	_ok(FurStrands.count_for(0.01, 10.0) == 10000, "100 cm2 at ten a centimeter is ten thousand: %d" % FurStrands.count_for(0.01, 10.0))
+	_ok(FurStrands.count_for(0.01, 10.0) == 10000, "100 cm2 at ten a centimeter is ten thousand: %d"
+		% FurStrands.count_for(0.01, 10.0))
 	var ball := _ball(0.087)
 	var bv: PackedVector3Array = ball[0]
 	var bn: PackedVector3Array = ball[1]
-	_ok(FurStrands.count_for(FurStrands.area_of(bv), 10.0) == FurStrands.MOST, "a head-sized windscreen at ten a centimeter is capped")
+	_ok(FurStrands.count_for(FurStrands.area_of(bv), 10.0) == FurStrands.MOST,
+		"a head-sized windscreen at ten a centimeter is capped")
 
 	# --- a seeded draw, on the mesh
 	var r1 := FurStrands.roots(bv, bn, 6000, 11)
@@ -118,7 +121,8 @@ func _run() -> void:
 		var one := FurStrands.roots(fv.slice(t * 3, t * 3 + 3), fn.slice(t * 3, t * 3 + 3), 12800 / tris, 3 + t)
 		blind.append_array(one)
 	var blind_off := _uneven(blind)
-	_ok(blind_off > 0.5, "the control: a triangle's even share each leaves cells far off (worst %.0f%% off)" % (blind_off * 100.0))
+	_ok(blind_off > 0.5, "the control: a triangle's even share each leaves cells far off (worst %.0f%% off)"
+		% (blind_off * 100.0))
 
 	# --- kept
 	var f := {"length": 3.0, "density": 10.0}
@@ -138,8 +142,10 @@ func _run() -> void:
 	_ok(strip != null and strip.surface_get_primitive_type(0) == Mesh.PRIMITIVE_TRIANGLE_STRIP
 		and strip.surface_get_array_len(0) == count * FurStrands.per_strand(),
 		"a strip of %d vertices a strand" % FurStrands.per_strand())
-	_ok(strip != null and strip.get_aabb().grow(1e-4).encloses(want), "its box holds the part grown by the fur's reach: %s" % str(strip.get_aabb() if strip else null))
-	_ok(float(made.get("width", 0.0)) > 0.0 and float(made.get("width", 1.0)) < 0.001, "a strand is finer than a millimeter at its root")
+	_ok(strip != null and strip.get_aabb().grow(1e-4).encloses(want), "its box holds the part grown by the fur's reach: %s"
+		% str(strip.get_aabb() if strip else null))
+	_ok(float(made.get("width", 0.0)) > 0.0 and float(made.get("width", 1.0)) < 0.001,
+		"a strand is finer than a millimeter at its root")
 	_ok(FurStrands.made(PackedVector3Array(), PackedVector3Array(), f).is_empty(), "no mesh, no fur")
 
 	# --- on a prop
@@ -159,16 +165,20 @@ func _run() -> void:
 		"its part keeps its own material as the undercoat, nothing chained after it")
 	var in_scan := false
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
-		in_scan = in_scan or (mi as Node).has_meta("fur") or ((mi as MeshInstance3D).mesh != null and (mi as MeshInstance3D).mesh.surface_get_primitive_type(0) != Mesh.PRIMITIVE_TRIANGLES)
+		in_scan = in_scan or (mi as Node).has_meta("fur") \
+			or ((mi as MeshInstance3D).mesh != null and (mi as MeshInstance3D).mesh.surface_get_primitive_type(0)
+			!= Mesh.PRIMITIVE_TRIANGLES)
 	_ok(not in_scan, "no MeshInstance3D scan meets the strip")
 	var sm := hair.material_override as ShaderMaterial if hair != null else null
 	_ok(hair != null and hair.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and hair.multimesh.instance_count == 1,
 		"one instance, casting no shadow")
 	var crown: Variant = sm.get_shader_parameter("crown") if sm != null else null
 	var sbox := skin.mesh.get_aabb() if skin != null else AABB()
-	_ok(crown is Vector3 and absf((crown as Vector3).y - sbox.end.y) < 1e-4 and absf((crown as Vector3).x - sbox.get_center().x) < 1e-4,
+	_ok(crown is Vector3 and absf((crown as Vector3).y - sbox.end.y) < 1e-4 and absf((crown as Vector3).x - sbox.get_center().x)
+		< 1e-4,
 		"it parts at the part's top, middle of its width: %s" % str(crown))
-	_ok(sm != null and sm.get_shader_parameter("roots") is Texture2D and int(sm.get_shader_parameter("segments")) == FurStrands.SEGMENTS,
+	_ok(sm != null and sm.get_shader_parameter("roots") is Texture2D and int(sm.get_shader_parameter("segments"))
+		== FurStrands.SEGMENTS,
 		"the strands' material is handed its roots and segments")
 	var rig := PropRig.new(b)
 	_ok(rig.furred(), "its rig is furred")
@@ -176,7 +186,8 @@ func _run() -> void:
 	rig.touch(0, Vector3(0.1, 0.15, 0.0), 0.01, Vector3(0, 0, 0.02))
 	_ok(sm != null and _first(sm, "touches") == Vector4(0.1, 0.15, 0.0, 0.01) and _first(sm, "pushes") == Vector3(0, 0, 0.02)
 		and int(sm.get_shader_parameter("touch_n")) == 1, "a touch reaches the strands")
-	rig.touch_all([{"at": Vector3(0.1, 0.15, 0.0), "depth": 0.01}, {"at": Vector3(0.12, 0.15, 0.0), "depth": 0.008}, {"at": Vector3.ZERO, "depth": 0.0}])
+	rig.touch_all([{"at": Vector3(0.1, 0.15, 0.0), "depth": 0.01}, {"at": Vector3(0.12, 0.15, 0.0), "depth": 0.008},
+		{"at": Vector3.ZERO, "depth": 0.0}])
 	_ok(int(sm.get_shader_parameter("touch_n")) == 2, "fingertips press it together, one that does not press left out")
 	rig.touch(0, Vector3(0.1, 0.15, 0.0), 0.01, Vector3(0, 0, 0.02))
 	var dup_furs := dup.node.find_children("*", "MultiMeshInstance3D", true, false)
@@ -185,7 +196,8 @@ func _run() -> void:
 	_ok(dup_sm != null and dup_sm != sm and _first(dup_sm, "touches") == Vector4(-0.1, 0.1, 0.0, 0.02),
 		"a copy is pressed on its own")
 	_ok(sm != null and _first(sm, "touches") == Vector4(0.1, 0.15, 0.0, 0.01), "the control: the original keeps its touch")
-	var bare := Props.sanitize({"things": [{"name": "a ball", "parts": [{"shape": "ball", "size": [5, 5, 5], "material": "body"}]}],
+	var bare := Props.sanitize({"things": [{"name": "a ball",
+		"parts": [{"shape": "ball", "size": [5, 5, 5], "material": "body"}]}],
 		"materials": spec["materials"]}, [])
 	var bb := Props.build((bare["things"] as Array)[0], bare["materials"], 5)
 	_ok(not PropRig.new(bb).furred(), "a thing with no fur has a rig that is not furred")

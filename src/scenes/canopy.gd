@@ -231,8 +231,8 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 		ok = land_cl
 	var climate := String(ok[rng.randi() % ok.size()])
 	_terrain = Terrain.new()
-	# Relief, half-extent and camera move together. A tree is a small fraction of the relief, so the relief must be deep enough for that fraction to be a
-	# tree. Relief over a small extent is a wall of spikes (slope is relief/half), so the world stays
+	# Relief, half-extent and camera move together. A tree is a small fraction of the relief, so the relief must be deep enough
+	# for that fraction to be a tree. Relief over a small extent is a wall of spikes (slope is relief/half), so the world stays
 	# full size and the camera sits a handful of tree heights out.
 	_terrain.build(rng, ttype, 3.0, rng.randf_range(0.85, 1.35), null, climate)
 	# Each base sinks a little below the surface so the trunk rises from a ragged root line; scaled

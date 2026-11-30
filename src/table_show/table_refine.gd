@@ -3,8 +3,8 @@ class_name TableRefine
 
 ## TableRefine - an episode's table refined by an agent, as a person asks on its Props card row ([EpisodeProps], [TableProp]): its
 ## top and the cloths laid on it as written, changed where the words say and nowhere else (`rules/table/table_refiner.yaml`), and
-## written as a hand's version of `table.json` - kept, passed by Generate, the table before it a version back - the things on it as
-## they stand when the answer lands. It runs in the background whether or not its card or window stays ([PropRefining], under
+## written as a hand's version of `table.json` - kept, passed by Generate, the table before it a version back - the things on it
+## as they stand when the answer lands. It runs in the background whether or not its card or window stays ([PropRefining], under
 ## [method name_of]): the row says what the agent is doing, and the window, while it is open.
 
 static var _jobs := {}            # name -> its AgentJobs id, "" while starting
@@ -20,9 +20,9 @@ static func busy(dir: String) -> bool:
 	return PropRefining.busy(name_of(dir))
 
 
-## The table of the episode at [param dir] refined as [param direction] says, by who [param pick] chooses (`{agent, model, effort}`,
-## [AgentPick]), begun and left to run; [param win], while it stays open, hears what the agent is doing and how it ended. "" begun,
-## else why not.
+## The table of the episode at [param dir] refined as [param direction] says, by who [param pick] chooses (`{agent, model,
+## effort}`, [AgentPick]), begun and left to run; [param win], while it stays open, hears what the agent is doing and how it
+## ended. "" begun, else why not.
 static func start(dir: String, direction: String, pick: Dictionary, win: PropRefine = null) -> String:
 	if direction.strip_edges().is_empty():
 		return "say what to change first"
@@ -58,7 +58,8 @@ static func _run(ep: TableEpisode, direction: String, pick: Dictionary, win: Pro
 		"system": String(p["system"]), "prompt": String(p["prompt"]), "label": "table refine",
 		"model": String(pick.get("model", "")), "effort": String(pick.get("effort", ""))}
 	if ep.has("image:surface"):
-		spec["images"] = [{"path": ep.file_of("image:surface"), "label": "The episode's painting, which a top or cloth of \"painting\" shows:"}]
+		spec["images"] = [{"path": ep.file_of("image:surface"),
+			"label": "The episode's painting, which a top or cloth of \"painting\" shows:"}]
 	if not _jobs.has(name):
 		_end(name, {"error": "stopped"}, win)
 		return
@@ -81,7 +82,9 @@ static func _run(ep: TableEpisode, direction: String, pick: Dictionary, win: Pro
 	AgentJobs.forget(job)
 	_jobs.erase(name)
 	if not bool(res.get("ok", false)):
-		_end(name, {"error": String(res.get("error", "")) if not String(res.get("error", "")).is_empty() else "the agent gave no answer"}, win)
+		_end(name,
+			{"error": String(res.get("error", "")) if not String(res.get("error", "")).is_empty()
+			else "the agent gave no answer"}, win)
 		return
 	_end(name, land(ep, String(res.get("text", ""))), win)
 
@@ -113,8 +116,8 @@ static func prompt(table: Dictionary, plan: Dictionary, direction: String, paint
 	return {"system": Rules.say("table/table_refiner.system", vars), "prompt": Rules.say("table/table_refiner.prompt", vars)}
 
 
-## The agent's answer [param text] written into the episode [param ep]'s table as a hand's version: its `top` and `layers` where it
-## gives them, and the materials it names added - every thing on the table as it stands. `{}` written, or `{error}`.
+## The agent's answer [param text] written into the episode [param ep]'s table as a hand's version: its `top` and `layers` where
+## it gives them, and the materials it names added - every thing on the table as it stands. `{}` written, or `{error}`.
 static func land(ep: TableEpisode, text: String) -> Dictionary:
 	var got: Variant = TextGen.extract_json(text)
 	if not (got is Dictionary):

@@ -7,8 +7,9 @@ extends SceneTree
 ##   question (a step's state, a token); the steps' rows are worked out again by it alone;
 ## - an idle builder's tick does nothing, and a running one's keeps what the folder read while its run goes on (control: the run
 ##   landed, it is forgotten and read again);
-## - a running step's progress is its file as the watch last saw it: written again, the row says what it said until the watch looks,
-##   then the new share; a log that stood still past STALL_S is stalled, and grown, told by the watch, is not (the control);
+## - a running step's progress is its file as the watch last saw it: written again, the row says what it said until the watch
+##   looks, then the new share; a log that stood still past STALL_S is stalled, and grown, told by the watch, is not (the
+##   control);
 ## - the watch holds no builder: one dropped is freed and its files no longer watched (control: a lambda's capture holds it).
 ##
 ##   godot --headless --path . --script tests/likeness/actor_watch_check.gd

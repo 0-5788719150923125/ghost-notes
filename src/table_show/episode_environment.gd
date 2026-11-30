@@ -1,21 +1,23 @@
 extends EnvironmentSection
 class_name EpisodeEnvironment
 
-## EpisodeEnvironment - a table show's environment on the Environment card ([EnvironmentCard]): what the open episode's table is heard
-## with and what lasts in its air ([TableSurroundings]), each an entry as any note's element is - Test, Keep (into the library,
-## [EnvironmentLibrary]), its properties as the table has them, Used and its ×. A change is a hand's version of the episode's table (kept, passed by Generate,
-## [method EpisodeCard._hand_write]), heard and seen as soon as it is made; "+ Add to the environment" puts what is heard or drifts in the
-## air from the Dex on that table. Its light stays the set dresser's, and a burst or what the wind carries the set dresser's staging.
+## EpisodeEnvironment - a table show's environment on the Environment card ([EnvironmentCard]): what the open episode's table is
+## heard with and what lasts in its air ([TableSurroundings]), each an entry as any note's element is - Test, Keep (into the
+## library, [EnvironmentLibrary]), its properties as the table has them, Used and its ×. A change is a hand's version of the
+## episode's table (kept, passed by Generate, [method EpisodeCard._hand_write]), heard and seen as soon as it is made; "+ Add to
+## the environment" puts what is heard or drifts in the air from the Dex on that table. Its light stays the set dresser's, and a
+## burst or what the wind carries the set dresser's staging.
 ##
-## The episode card hands it to the panel ([member ReadingPanel.environment]) while its episode is shown at its table ([method owns]);
-## at the desk, where the table is a pad and a pen, the card lists the note's own environment.
+## The episode card hands it to the panel ([member ReadingPanel.environment]) while its episode is shown at its table ([method
+## owns]); at the desk, where the table is a pad and a pen, the card lists the note's own environment.
 ##
 ## A sound's Refine… and its versions are kept in the episode's folder ([method home]); it is heard as the table hears it, and a
 ## version made or picked is a hand's version of the table, as any change here is.
 
 const EPISODE_GROUPS := [
 	{"key": "here", "label": "This episode's", "tip": "What this episode's table is heard with and what lasts in its air. Change one and the table is yours: kept as your version, passed by Generate."},
-	{"key": "aside", "label": "Set aside", "tip": "Taken off this episode's environment and kept here: tick one to use it again."},
+	{"key": "aside", "label": "Set aside",
+		"tip": "Taken off this episode's environment and kept here: tick one to use it again."},
 ]
 
 var episode: EpisodeCard
@@ -81,10 +83,12 @@ func rows() -> Array:
 			verbs.append({"key": "test", "label": "Test ■" if testing(i) else "Test",
 				"tip": "Hear it alone, as the table hears it under the voice; it follows what you change. Press again to stop."})
 		verbs.append({"key": "keep", "label": "Kept" if not as_kept.is_empty() else "Keep", "off": not as_kept.is_empty(),
-			"tip": ("In your library as %s." % as_kept) if not as_kept.is_empty() else "Keep it in your library, to use on any note or table."})
+			"tip": ("In your library as %s." % as_kept) if not as_kept.is_empty()
+				else "Keep it in your library, to use on any note or table."})
 		if heard:
 			verbs.append_array(refine_verbs(_els, i))
-		out.append({"key": "el:%d" % i, "name": name_of(el), "line": refining_line(_els, i, Surroundings.line_of(el)), "group": "aside" if el.get("off") == true else "here",
+		out.append({"key": "el:%d" % i, "name": name_of(el), "line": refining_line(_els, i, Surroundings.line_of(el)),
+			"group": "aside" if el.get("off") == true else "here",
 			"tip": Registry.blurb(Surroundings.KINDS, kind), "picture": _picture(el, plain), "on": el.get("off") != true,
 			"on_tip": "Ticked, this episode's table has it; unticked, it is set aside and kept here.",
 			"remove_tip": "Take it off this episode's table for good: the table is then yours.",
@@ -103,7 +107,8 @@ func set_on(key: String, on: bool) -> String:
 		# one of a kind a scene has once: the one in use gives way to it
 		if bool((Surroundings.KINDS[String(el["kind"])] as Dictionary)["one"]):
 			for j in els.size():
-				if j != i and String((els[j] as Dictionary)["kind"]) == String(el["kind"]) and (els[j] as Dictionary).get("off") != true:
+				if j != i and String((els[j] as Dictionary)["kind"]) == String(el["kind"]) and (els[j] as Dictionary).get("off") \
+					!= true:
 					(els[j] as Dictionary)["off"] = true
 	else:
 		el["off"] = true
@@ -236,8 +241,8 @@ func testing(i: int) -> bool:
 	return tester.playing() and i >= 0 and i < _els.size() and int((_els[i] as Dictionary)["seed"]) == _test_seed
 
 
-## Element [param i] heard alone, as the table hears it (its wind and ride planned as the table's are), at the level it has under the voice,
-## following what is changed on it; pressed again, stopped. "" done, else why not.
+## Element [param i] heard alone, as the table hears it (its wind and ride planned as the table's are), at the level it has under
+## the voice, following what is changed on it; pressed again, stopped. "" done, else why not.
 func test(i: int) -> String:
 	if testing(i):
 		_stop_test()

@@ -1,13 +1,13 @@
 extends PropSection
 class_name WorldProps
 
-## WorldProps - the studio's things on a note's Props card ([WorldRows], next/studio.md): an entry for each
-## thing the studio works - the camera, its tripod, the ring light, the microphone, the blocks, the brush, the green screen - each a
-## role ([PropMakes]) whose makes an agent designs ([RoleDesign], from the Pipeline card's rows). Choose… opens the Dex on the makes
-## that can play it ([MakeShelf]: every prop kept or seen with what the studio works on it); its picture opens it in 3D, where it is
-## refined into versions the studio follows ([method refined]) and kept - or placed: a refine is handed the studio it stands in
-## ([method scene_of], [SetScene]) and may move, turn and size it there, which is no version. Its entry's fields move, turn and size
-## it by hand ([constant SetPart.PLACE_FIELDS]). The choice and the place are the note's, in its Format block (`makes`, `places`).
+## WorldProps - the studio's things on a note's Props card ([WorldRows], next/studio.md): an entry for each thing the studio works
+## - the camera, its tripod, the ring light, the microphone, the blocks, the brush, the green screen - each a role ([PropMakes])
+## whose makes an agent designs ([RoleDesign], from the Pipeline card's rows). Choose… opens the Dex on the makes that can play it
+## ([MakeShelf]: every prop kept or seen with what the studio works on it); its picture opens it in 3D, where it is refined into
+## versions the studio follows ([method refined]) and kept - or placed: a refine is handed the studio it stands in ([method
+## scene_of], [SetScene]) and may move, turn and size it there, which is no version. Its entry's fields move, turn and size it by
+## hand ([constant SetPart.PLACE_FIELDS]). The choice and the place are the note's, in its Format block (`makes`, `places`).
 
 
 ## Where kept and seen props, and every picture, come from.
@@ -47,12 +47,14 @@ func rows() -> Array:
 		var as_kept := String(kept.get(h, ""))
 		if not as_kept.is_empty():
 			line.append("in your library as %s" % as_kept)
-		out.append({"key": "role:" + String(role), "name": PropMakes.name_of(String(role), choice) if not h.is_empty() else String(row["label"]),
+		out.append({"key": "role:" + String(role), "name": PropMakes.name_of(String(role), choice) if not h.is_empty()
+			else String(row["label"]),
 			"line": " - ".join(line), "tip": String(row["blurb"]), "group": _rows._key,
 			"picture": library.pictures.of(h, sp[1], sp[2]) if not h.is_empty() else null,
 			"verbs": _verbs(String(role)),
 			"fields": SetPart.PLACE_FIELDS, "values": _rows.place_of(String(role)),
-			"remove_off": "%s works it: Choose… another to play it, or design another on the Pipeline card." % _rows.place_title()})
+			"remove_off": "%s works it: Choose… another to play it, or design another on the Pipeline card."
+				% _rows.place_title()})
 	return out
 
 
@@ -63,7 +65,8 @@ func _verbs(role: String) -> Array:
 	if _rows.can_undo_place(role):
 		out.append({"key": "undo", "label": "Undo move", "tip": "Its last move, turn or size taken back, one at a time."})
 	if not _rows.place_of(role).is_empty():
-		out.append({"key": "home", "label": "Its own place", "tip": "Back where %s stands it: its move, turn and size undone." % _rows.place()})
+		out.append({"key": "home", "label": "Its own place", "tip": "Back where %s stands it: its move, turn and size undone."
+			% _rows.place()})
 	return out
 
 
@@ -91,8 +94,9 @@ func set_field(key: String, field: String, value: Variant) -> String:
 	return _rows.set_place(role, place, "its %s set on the Props card" % field)
 
 
-## The studio a thing stands in, for a refine that may place it ([method PropSection.scene_of]): where it is, how to place it and the
-## studio's other things with it (by their roles), and how it looks now - measured and pictured from the note's makes and places.
+## The studio a thing stands in, for a refine that may place it ([method PropSection.scene_of]): where it is, how to place it and
+## the studio's other things with it (by their roles), and how it looks now - measured and pictured from the note's makes and
+## places.
 func scene_of(key: String) -> Dictionary:
 	var role := _role_of(key)
 	if role.is_empty() or _rows == null:
@@ -100,8 +104,10 @@ func scene_of(key: String) -> Dictionary:
 	var fmt := _rows
 	var roles: Array = []
 	for r in SetPart.roles_of(_rows._key):
-		roles.append({"role": String(r), "label": String((PropMakes.ROLES[r] as Dictionary)["label"]).to_lower(), "now": fmt.place_of(String(r))})
-	return {"role": role, "now": fmt.place_of(role), "fields": SetPart.PLACE_FIELDS, "roles": roles, "needs": RoleDesign.needs_text(role),
+		roles.append({"role": String(r), "label": String((PropMakes.ROLES[r] as Dictionary)["label"]).to_lower(),
+			"now": fmt.place_of(String(r))})
+	return {"role": role, "now": fmt.place_of(role), "fields": SetPart.PLACE_FIELDS, "roles": roles,
+		"needs": RoleDesign.needs_text(role),
 		"lacks": func(thing: Dictionary) -> PackedStringArray: return PropMakes.missing(role, thing, true),
 		"place": func(place: Dictionary) -> String: return fmt.set_place(role, place, "by a refine of the %s" % role),
 		"place_role": func(other: String, place: Dictionary) -> String: return fmt.set_place(other, place, "by a refine of the %s" % role),
@@ -141,8 +147,9 @@ func versions_of() -> PropVersions:
 	return library.versions_of()
 
 
-## A thing refined is played by the prop kept from it, every version of which the studio then follows - where the version used still
-## has what the studio works on it ([method PropMakes.choose_kept]); one that lacks it leaves the choice as it was, saying what.
+## A thing refined is played by the prop kept from it, every version of which the studio then follows - where the version used
+## still has what the studio works on it ([method PropMakes.choose_kept]); one that lacks it leaves the choice as it was, saying
+## what.
 func refined(key: String, name: String) -> String:
 	var role := _role_of(key)
 	if _rows == null or role.is_empty():
@@ -157,9 +164,9 @@ func pictures_from() -> Object:
 	return library.pictures
 
 
-## The studio's things whose make throws light - the ring light's, any other with a `light` - each tuned on the Environment card by its
-## role ([method Surroundings.share_of], the studio (data/formats/studio.json)). Worked out again only when the makes change (the Environment card asks every
-## second; a kept make carries its version, [method PropMakes.chosen]).
+## The studio's things whose make throws light - the ring light's, any other with a `light` - each tuned on the Environment card
+## by its role ([method Surroundings.share_of], the studio (data/formats/studio.json)). Worked out again only when the makes
+## change (the Environment card asks every second; a kept make carries its version, [method PropMakes.chosen]).
 func lit() -> Array:
 	if _rows == null:
 		return []
@@ -179,12 +186,6 @@ func lit() -> Array:
 ## The pictures being taken waited for: before what holds this section goes.
 func settle() -> void:
 	if library != null:
-		library.settle()
-
-
-func _notification(what: int) -> void:
-	# (its own methods cannot be called while it goes: what settle() does, done here by hand)
-	if what == NOTIFICATION_PREDELETE and library != null:
 		library.settle()
 
 

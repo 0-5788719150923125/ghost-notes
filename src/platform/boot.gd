@@ -177,6 +177,7 @@ static func lend_symbol_fonts() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
 		Subprocess.reap_all()
+		Workers.settle()
 
 
 func _hook_tooltip(n: Node) -> void:
@@ -184,8 +185,8 @@ func _hook_tooltip(n: Node) -> void:
 		fold_tooltip(n as Label)
 
 
-## [param label], where it is the label Godot shows a tooltip in, its text re-flowed ([method wrap_tip]) - as it enters the tree, before
-## the tooltip's panel takes its size from it. Any other label is left as it is.
+## [param label], where it is the label Godot shows a tooltip in, its text re-flowed ([method wrap_tip]) - as it enters the tree,
+## before the tooltip's panel takes its size from it. Any other label is left as it is.
 static func fold_tooltip(label: Label) -> void:
 	if label.theme_type_variation != TIP_LABEL or label.text.is_empty():
 		return

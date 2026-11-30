@@ -10,29 +10,29 @@ extends SceneTree
 ##
 ## - Made safe: nothing written is `{}`; a part that is not an object, an unknown part or kind is left out or falls back, with a
 ##   note; a sound made safe reads the same made safe again (an opening's `from` and a wind of its own included).
-## - The agent decides: a table whose light has a wind and whose sound says nothing of it is silent; a sound's wind on such a table
-##   is planned exactly as [TableFormat] plans it - the same gusts.
+## - The agent decides: a table whose light has a wind and whose sound says nothing of it is silent; a sound's wind on such a
+##   table is planned exactly as [TableFormat] plans it - the same gusts.
 ## - Never to nothing: a light breeze through eaves ebbs and flows - its quietest half second within the floor of its loud ones -
 ##   and still flows: its loud half seconds stand well above its quiet ones.
 ## - No churn: the breeze's loudness over 10 ms wobbles little round its own 0.6 s average (control: a rumble of near-subsonic
 ##   brown noise churns).
 ## - A gust comes in as a fade does: the place's loudness (over a second) never climbs faster than 8 dB a second (control: the
 ##   plan's own gusts heard raw climb far faster).
-## - A space: a sound at one point (a fire's crackles) comes back from round about - its ears less alike, and its tail lasting past
-##   each crackle (control: the same fire with no space, dry).
+## - A space: a sound at one point (a fire's crackles) comes back from round about - its ears less alike, and its tail lasting
+##   past each crackle (control: the same fire with no space, dry).
 ## - It follows the wind: with every strong gust of the table's wind the trees' sound rises, from just before it starts to just
 ##   after its height (control: the same place heard on another seed's wind).
-## - Where it is heard: a wind from the right is louder in the right ear, from the left in the left; heard through an opening on the
-##   right it is louder on the right whichever way it blows - and in both ears: no half second of a place set to one side is more
-##   than 8 dB from one ear to the other (nor less than 2 dB).
+## - Where it is heard: a wind from the right is louder in the right ear, from the left in the left; heard through an opening on
+##   the right it is louder on the right whichever way it blows - and in both ears: no half second of a place set to one side is
+##   more than 8 dB from one ear to the other (nor less than 2 dB).
 ## - Sliced the same: the samples are the same rendered at once, in odd slices, or ahead on a worker.
 ## - The dial: 0 is silence; louder as it rises; never past the ceiling alone; its first step is far under its middle (18 dB or
 ##   more; control: a third of the way up is not).
 ## - It steps back for the voice: under speech the place is quieter than in the gaps (control: the same place with no voice).
 ## - Cicadas are a chorus: their loudness over 2 ms wobbles little round its 50 ms average while they sing (control: one narrow
 ##   band a group, chopped deep at one rate, is rough).
-## - The insects' dials: how many (one cricket to a field), pitch and pace each move what is drawn; left out, they are drawn as they
-##   always were (the control).
+## - The insects' dials: how many (one cricket to a field), pitch and pace each move what is drawn; left out, they are drawn as
+##   they always were (the control).
 ## - (Nothing pulses at one rate is a test of its own, tests/table/soundscape_pulse_unit.gd.)
 ## - Every part sounds: each part and kind alone is heard at the dial's middle, in a sane range, and none is NaN.
 
@@ -51,7 +51,8 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check in [_sanitize, _table_wind, _floor, _churn, _entry, _space, _follows, _sides, _sliced, _dial, _duck, _every, _cicadas, _insect_dials]:
+	for check in [_sanitize, _table_wind, _floor, _churn, _entry, _space, _follows, _sides, _sliced, _dial, _duck, _every,
+		_cicadas, _insect_dials]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("soundscape_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -148,9 +149,12 @@ func _floor() -> bool:
 		var quiet := lv[0]
 		var loud := lv[int(lv.size() * 0.9)]
 		_ok(loud - quiet < 18.0, "at %.1f the breeze falls %.1f dB below its loud moments between gusts" % [d, loud - quiet])
-		_ok(loud - lv[int(lv.size() * 0.1)] > 4.0, "at %.1f the breeze does not ebb and flow (%.1f dB)" % [d, loud - lv[int(lv.size() * 0.1)]])
+		_ok(loud - lv[int(lv.size() * 0.1)] > 4.0, "at %.1f the breeze does not ebb and flow (%.1f dB)"
+			% [d, loud - lv[int(lv.size() * 0.1)]])
 		# over the dial's own level: what is held is the breeze, not where the dial is tuned
-		_ok(quiet - Soundscape.level_db(d) > -47.0, "at %.1f the breeze is near silence at its quietest (%.1f dB over the dial's level)" % [d, quiet - Soundscape.level_db(d)])
+		_ok(quiet - Soundscape.level_db(d) > -47.0,
+			"at %.1f the breeze is near silence at its quietest (%.1f dB over the dial's level)"
+			% [d, quiet - Soundscape.level_db(d)])
 	return true
 
 
@@ -249,12 +253,14 @@ func _insect_dials() -> bool:
 	var lone: Array = crickets.call({"amount": 0.0})
 	var field: Array = crickets.call({"amount": 1.0})
 	_ok(lone.size() == 1 and field.size() == Soundscape.CRICKETS_MOST and own.size() >= 3 and own.size() <= 5,
-		"how many: one cricket at 0, a field of %d at 1 (the control: left out, the 3-5 they always were - %d)" % [field.size(), own.size()])
+		"how many: one cricket at 0, a field of %d at 1 (the control: left out, the 3-5 they always were - %d)"
+			% [field.size(), own.size()])
 	var high := float(mean_of.call(crickets.call({"amount": 0.5, "pitch": 1.0}), "f"))
 	var low := float(mean_of.call(crickets.call({"amount": 0.5, "pitch": 0.0}), "f"))
 	var quick := float(mean_of.call(crickets.call({"amount": 0.5, "pace": 1.0}), "every"))
 	var slow := float(mean_of.call(crickets.call({"amount": 0.5, "pace": 0.0}), "every"))
-	_ok(high > low * 2.5 and slow > quick * 6.0, "pitch and pace: higher sung higher (%.0f Hz to %.0f), quicker chirped quicker (%.2f s to %.2f)"
+	_ok(high > low * 2.5 and slow > quick * 6.0,
+		"pitch and pace: higher sung higher (%.0f Hz to %.0f), quicker chirped quicker (%.2f s to %.2f)"
 		% [low, high, slow, quick])
 	_ok(own.all(func(c: Dictionary) -> bool: return float(c["f"]) >= 3900.0 and float(c["f"]) <= 5200.0)
 		and not Soundscape.sanitize({"insects": {"kind": "crickets"}})["insects"].has("amount"),
@@ -267,9 +273,10 @@ static func _louder_low(sc: Soundscape) -> Soundscape:
 	return sc
 
 
-## Every strong gust is heard as it is seen: from just before it starts to just after its height, the sound rises - the place holds a gust
-## and lets it go slowly, so its loudness no longer tracks the plan's speed sample for sample, but it comes up with every gust the leaves
-## and petals show. The steepest climb of [param db] (a loudness every 50 ms) once smoothed over a second, in dB/s.
+## Every strong gust is heard as it is seen: from just before it starts to just after its height, the sound rises - the place
+## holds a gust and lets it go slowly, so its loudness no longer tracks the plan's speed sample for sample, but it comes up with
+## every gust the leaves and petals show. The steepest climb of [param db] (a loudness every 50 ms) once smoothed over a second,
+## in dB/s.
 static func _steepest(db: PackedFloat32Array) -> float:
 	var most := 0.0
 	var prev := INF
@@ -372,8 +379,8 @@ func _sides() -> bool:
 	var w := _rms(win.render(SR * 15))
 	_ok(linear_to_db(w.y) - linear_to_db(w.x) > 3.0, "heard through an opening on the right, it is %.1f dB right of left" %
 		(linear_to_db(w.y) - linear_to_db(w.x)))
-	# ...and in both ears: no half second of a sound set wholly to one side, heard alone, leaves an ear far behind - each alone, since sounds
-	# on both sides together would balance and prove nothing
+	# ...and in both ears: no half second of a sound set wholly to one side, heard alone, leaves an ear far behind - each alone,
+	# since sounds on both sides together would balance and prove nothing
 	var wind := {"from": "right", "strength": 0.6, "gusts": 0.8, "every": 10}
 	for aside in [{"wind": {"through": "eaves", "from": "right"}}, {"water": {"kind": "hull", "from": "right"}},
 			{"fire": {"from": "left", "distance": 0.0}}, {"stream": {"from": "right"}}]:
@@ -389,7 +396,8 @@ func _sides() -> bool:
 
 
 func _sliced() -> bool:
-	var place := {"wind": {"through": "rigging"}, "water": {"kind": "hull", "size": 0.7}, "rain": {"on": "canvas", "strength": 0.5},
+	var place := {"wind": {"through": "rigging"}, "water": {"kind": "hull", "size": 0.7},
+		"rain": {"on": "canvas", "strength": 0.5},
 		"fire": {"size": 0.6}, "insects": {"kind": "crickets"}}
 	var wind := {"from": "right", "strength": 0.6, "gusts": 0.8, "every": 8}
 	var n := SR * 12
@@ -488,5 +496,6 @@ func _every() -> bool:
 			if is_nan(v.x) or is_nan(v.y):
 				nan = true
 				break
-		_ok(not nan and level > -35.0 and level < -9.0, "%s is %.1f dB over the dial's level%s" % [str(p[0]), level, " and NaN" if nan else ""])
+		_ok(not nan and level > -35.0 and level < -9.0, "%s is %.1f dB over the dial's level%s"
+			% [str(p[0]), level, " and NaN" if nan else ""])
 	return true

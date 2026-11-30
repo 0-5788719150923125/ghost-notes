@@ -5,16 +5,16 @@ class_name StickerPoses
 ## character's POSES, every one painted from the character's model on a flat green ground and cut off it, and the EFFECTS a page
 ## marks its beat with. Generic as a body is: no pose or effect names a story, a game or a kind of show.
 ##
-## A pose row: `label`, `blurb` (what the game master is told), `ask` (what the painter is told: the pose, never the hand, which is
-## the show's), `close` (head and shoulders filling the page, for a close shot, rather than the whole body), `tall` (how much of the
-## character's standing height its drawing spans: a crouch is lower, arms thrown up higher - so a pose is drawn at the size its
-## body is, whatever size the painter drew it), and `faces` ("side": turned to the right of the page, mirrored to face left;
+## A pose row: `label`, `blurb` (what the game master is told), `ask` (what the painter is told: the pose, never the hand, which
+## is the show's), `close` (head and shoulders filling the page, for a close shot, rather than the whole body), `tall` (how much
+## of the character's standing height its drawing spans: a crouch is lower, arms thrown up higher - so a pose is drawn at the size
+## its body is, whatever size the painter drew it), and `faces` ("side": turned to the right of the page, mirrored to face left;
 ## "front": never mirrored). A pose the game master says in its own words is painted from those words, standing height, turned.
 ##
 ## An effect row: `label`, `blurb`, and `lasts` (seconds from the page's first moment; 0 for the whole page).
 ##
-## An ANGLE row: one view of a set, `label`, `blurb` (what the game master is told) and `ask` (what the painter is told of it, beside
-## the set's first painting, which is its `wide`). A scene is covered from its set's angles as a film covers one.
+## An ANGLE row: one view of a set, `label`, `blurb` (what the game master is told) and `ask` (what the painter is told of it,
+## beside the set's first painting, which is its `wide`). A scene is covered from its set's angles as a film covers one.
 
 const POSES := {
 	"stand": {"label": "Standing", "close": false, "tall": 1.0, "faces": "side",
@@ -115,13 +115,17 @@ const POSES := {
 const EFFECTS := {
 	"flash": {"label": "Flash", "lasts": 0.32, "blurb": "the page comes up out of a white flash: a sudden thing"},
 	"shake": {"label": "Shake", "lasts": 0.5, "blurb": "the frame shakes as the page comes up: an impact, a crash"},
-	"lines": {"label": "Focus lines", "lasts": 0.0, "blurb": "lines rush in from the edges toward who or what the page is about: a big realization, a dramatic beat"},
-	"burst": {"label": "Burst", "lasts": 0.0, "blurb": "a jagged burst behind who or what the page is about: shock, impact, a roll's extreme"},
-	"dark": {"label": "Dark", "lasts": 0.0, "blurb": "the set goes dark behind the cast: a dread moment, someone alone with a thought"},
+	"lines": {"label": "Focus lines", "lasts": 0.0,
+		"blurb": "lines rush in from the edges toward who or what the page is about: a big realization, a dramatic beat"},
+	"burst": {"label": "Burst", "lasts": 0.0,
+		"blurb": "a jagged burst behind who or what the page is about: shock, impact, a roll's extreme"},
+	"dark": {"label": "Dark", "lasts": 0.0,
+		"blurb": "the set goes dark behind the cast: a dread moment, someone alone with a thought"},
 	"red": {"label": "Red", "lasts": 0.0, "blurb": "the whole page goes red: rage, danger, fire"},
 	"blue": {"label": "Blue", "lasts": 0.0, "blurb": "the whole page goes cold blue: gloom, a chill, embarrassment"},
 	"gold": {"label": "Gold", "lasts": 0.0, "blurb": "the whole page glows gold: glory, a triumph, something precious"},
-	"boom": {"label": "Explosion", "lasts": 0.9, "blurb": "an explosion where who or what the page is about is: a flash, a shake and a burst of smoke"},
+	"boom": {"label": "Explosion", "lasts": 0.9,
+		"blurb": "an explosion where who or what the page is about is: a flash, a shake and a burst of smoke"},
 	"glide": {"label": "Glide", "lasts": 0.0, "blurb": "the camera moves to this picture across the same view instead of cutting: following someone across the place, rarely"},
 	"still": {"label": "Still", "lasts": 0.0, "blurb": "the page is held dead still, never pushed in: a long awkward silence"},
 }
@@ -140,7 +144,8 @@ const ANGLES := {
 		"blurb": "one part of the place seen close, a wall or a corner or a bench filling the view: behind a close shot, or a few people in a tight spot"},
 }
 
-## A pose said in a game master's own words is at most this many words (a pose and what it does, whole); past it, only its first ones are kept.
+## A pose said in a game master's own words is at most this many words (a pose and what it does, whole); past it, only its first
+## ones are kept.
 const OWN_WORDS := 20
 ## The share of a standing figure an own-words pose spans, and how it faces.
 const OWN_TALL := 1.0

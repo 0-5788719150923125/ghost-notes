@@ -22,14 +22,16 @@ var _fails: Array = []
 func _initialize() -> void:
 	print("-- the rests")
 	var cases := [["shuffle", false, TableActions.SHUFFLE_LEAD], ["draw", false, TableActions.PUSH + TableActions.DRAW],
-		["draw", true, TableActions.LAY + TableActions.DRAW], ["jumper", false, TableActions.JUMP], ["jumper", true, TableActions.LAY + TableActions.JUMP],
+		["draw", true, TableActions.LAY + TableActions.DRAW], ["jumper", false, TableActions.JUMP],
+			["jumper", true, TableActions.LAY + TableActions.JUMP],
 		["spread", true, TableActions.LAY + TableActions.SETTLE], ["spread", false, TableActions.SETTLE]]
 	for c in cases:
 		var got := TableActions.rest_of(String(c[0]), bool(c[1]))
 		_ok(is_equal_approx(got, float(c[2])), "%s %s: %.2f s (was %.2f)" % [c[0],
 			"after a shown card" if c[1] else "with nothing shown", got, float(c[2])])
 	_ok(CardReading.rest_of("draw", true) == TableActions.rest_of("draw", true), "CardReading's rest is the registry's")
-	_ok(TableActions.lead_of("draw", true) == TableActions.PUSH and TableActions.lead_of("jumper", true) == 0.0 and TableActions.lead_of("draw", false) == TableActions.LAY,
+	_ok(TableActions.lead_of("draw", true) == TableActions.PUSH and TableActions.lead_of("jumper", true) == 0.0
+		and TableActions.lead_of("draw", false) == TableActions.LAY,
 		"a card's lead: the push for a first draw, none for a first jumper, the lay after a card")
 	print("-- the moments")
 	for k in TableActions.REGISTRY:
@@ -38,12 +40,17 @@ func _initialize() -> void:
 	for m in CardTable.MOMENTS:
 		_ok(TableActions.moments().has(m), "the air's '%s' is made by some verb" % m)
 	print("-- the marks")
-	_ok(TableActions.written() == ["shuffle", "open", "begin", "draw", "jumper", "spread", "deal", "fan", "show", "rummage", "linger", "tap", "untap", "flip", "work", "roll", "move", "place", "fall", "rise", "remove", "map", "reveal", "picture", "board", "turn"],
+	_ok(TableActions.written()
+		== ["shuffle", "open", "begin", "draw", "jumper", "spread", "deal", "fan", "show", "rummage", "linger", "tap", "untap",
+		"flip", "work", "roll", "move", "place", "fall", "rise", "remove", "map", "reveal", "picture", "board", "turn"],
 		"the written verbs include searching, a silent hold, a card's work, a show with no cards and what happens at a game's table (%s)" % str(TableActions.written()))
-	# A game's mark names what happened, neither a card nor a beat (next/tabletop.md): and every one of them is a thing the ledger says a viewer sees
+	# A game's mark names what happened, neither a card nor a beat (next/tabletop.md): and every one of them is a thing the ledger
+	# says a viewer sees
 	for k in GameLedger.KINDS:
-		_ok(bool((GameLedger.KINDS[k] as Dictionary)["table"]) == TableActions.names_event(k), "the ledger and the table agree whether a viewer sees '%s'" % k)
-	_ok(not TableActions.names_event("draw") and not TableActions.names_event("work"), "the control: a card's and a beat's marks are no events")
+		_ok(bool((GameLedger.KINDS[k] as Dictionary)["table"]) == TableActions.names_event(k),
+			"the ledger and the table agree whether a viewer sees '%s'" % k)
+	_ok(not TableActions.names_event("draw") and not TableActions.names_event("work"),
+		"the control: a card's and a beat's marks are no events")
 	_ok(CardReading.rest_of("linger", true) == TableActions.LINGER and
 		CardReading.rest_of("rummage", true) == TableActions.LAY + TableActions.RUMMAGE,
 		"a silent hold preserves the shown card, while a search puts it down first")
@@ -64,7 +71,8 @@ func _initialize() -> void:
 	print("-- a reader writes words, never the table's actions")
 	var reply := "Oh, look at this.\n<!-- table: draw 2 -->\n<!-- delivery: quicker -->\nThe second card. <!-- a note to myself -->\n<!-- speaker: Familiar -->\nHa."
 	var clean := TableProducer.clean_spoken(reply)
-	_ok(not clean.contains("table:") and not clean.contains("a note to myself"), "a table mark and a stray note in a reply are dropped")
+	_ok(not clean.contains("table:") and not clean.contains("a note to myself"),
+		"a table mark and a stray note in a reply are dropped")
 	_ok(clean.contains("<!-- delivery: quicker -->") and clean.contains("<!-- speaker: Familiar -->"),
 		"the voice's own marks stay")
 	_ok((CardReading.parse(CardReading.compose([{"kind": "shuffle", "text": clean}]))["actions"] as Array).size() == 1,

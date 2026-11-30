@@ -1,4 +1,5 @@
-"""The curated maps: the judgments a parser cannot make (the stack of src/, the top-level layout, the subsystems), each held against the code at every run."""
+"""The curated maps: the judgments a parser cannot make (the stack of src/, the top-level layout, the subsystems), each held
+against the code at every run."""
 
 from __future__ import annotations
 
@@ -327,18 +328,6 @@ TOP_LEVEL: List[Tuple[str, str]] = [
     ("feedback/", "Feedback console output: `NNNN.json` + `NNNN.png` per report (runtime, git-ignored)."),
     ("dist/", "Build artifacts and the tests' logs (runtime, git-ignored)."),
     ("audio/", "Drop a `song.wav` here to bundle one (runtime, git-ignored); or use `--audio`."),
-]
-
-# Standalone pages, documented outside the registry pages: (title, repo-relative path, one
-# line). One source for docs/index.md and the README's SUBSYSTEMS block.
-SUBSYSTEMS: List[Tuple[str, str, str]] = [
-    ("Design", "docs/design.md",
-     "the rules Ghost Notes is built by: each with why, the parts that own it and what holds it."),
-    ("The environment", "docs/environment.md",
-     "what Ghost Notes installs itself, and the few programs that stay the machine's."),
-    ("The structure", "docs/structure.md",
-     "`src/` as a stack of folders: what each is, what it names, and what still points up."),
-    ("CLI flags", "docs/cli.md", "every command-line flag."),
 ]
 
 CAPABILITY_WHERE = {"desktop": "the desktop", "checkout": "a checkout of the repository"}

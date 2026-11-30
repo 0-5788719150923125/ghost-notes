@@ -8,8 +8,8 @@ class_name EpisodeScript
 ##
 ## Save writes it back ([method TableProducer.write_script]): the words to their passages, each kept as the author's; a picture's
 ## new words painted again, and that page alone (its own picture, [method TableEpisode.page_key]); a picture added or moved. Every
-## other mark stands as it stood - what was thrown was thrown - and one changed is refused, said above the text. The mark under the
-## caret is said in full below it. The conversation is kept in the episode's folder.
+## other mark stands as it stood - what was thrown was thrown - and one changed is refused, said above the text. The mark under
+## the caret is said in full below it. The conversation is kept in the episode's folder.
 
 var episode: TableEpisode
 var producer: TableProducer
@@ -100,7 +100,8 @@ func _init() -> void:
 func open_on(ep: TableEpisode, p: TableProducer, over: Node) -> void:
 	episode = ep
 	producer = p
-	title = "Script - %s" % String((ep.read_json("plan") as Dictionary).get("episode_title", "")) if ep.read_json("plan") is Dictionary else "Script"
+	title = "Script - %s" % String((ep.read_json("plan") as Dictionary).get("episode_title", "")) \
+		if ep.read_json("plan") is Dictionary else "Script"
 	_text.text = p.readable_script()
 	_text.clear_undo_history()
 	_said.visible = false
@@ -145,7 +146,8 @@ func _chat_of() -> WriterChat:
 	_chat.apply = func(at: int, gone: int, put: String) -> void: TextRefine.splice(_text, at, gone, put)
 	_chat.about = func() -> Dictionary:
 		var plan: Variant = episode.read_json("plan")
-		return {"what": "one episode's script", "title": String((plan as Dictionary).get("episode_title", "")) if plan is Dictionary else "",
+		return {"what": "one episode's script", "title": String((plan as Dictionary).get("episode_title", ""))
+			if plan is Dictionary else "",
 			"episode": true, "marks": TextRefine.marks_of("table")}
 	return _chat
 

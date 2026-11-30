@@ -2,13 +2,14 @@ extends ShelfSection
 class_name OrnamentShelf
 
 ## OrnamentShelf - the ornaments and textures kept in the library on the Dex's shelves ([DexWindow], [OrnamentLibrary];
-## next/library.md), under Surfaces. A tile on each shelf makes a new one: Make… opens its Refine… window ([OrnamentDesign]), where
-## the author says what it is and a designer writes it, renders it and shows it. Each kept one shows its swatch ([method
-## OrnamentLibrary.swatch]), its words and which version is used; Refine… asks for a change, ‹ and › step through its versions (the one
-## shown is what every prop wearing it draws), its name is changed in place, Remove takes it to the trash. A prop wears an ornament
-## by its name ([Props] `ornament`), a material a texture ([Props] `texture`).
+## next/library.md), under Surfaces. A tile on each shelf makes a new one: Make… opens its Refine… window ([OrnamentDesign]),
+## where the author says what it is and a designer writes it, renders it and shows it. Each kept one shows its swatch ([method
+## OrnamentLibrary.swatch]), its words and which version is used; Refine… asks for a change, ‹ and › step through its versions
+## (the one shown is what every prop wearing it draws), its name is changed in place, Remove takes it to the trash. A prop wears
+## an ornament by its name ([Props] `ornament`), a material a texture ([Props] `texture`).
 
-const SHELVES := [{"key": "kept", "label": "Ornaments", "tip": "Ornament written by a designer, worn on any prop by its name: relief, and where a color is laid in it."},
+const SHELVES := [{"key": "kept", "label": "Ornaments",
+	"tip": "Ornament written by a designer, worn on any prop by its name: relief, and where a color is laid in it."},
 	{"key": "textures", "label": "Textures", "tip": "Texture written by a designer, worn by any material by its name: relief, roughness and its second color all over it."}]
 
 var pictures := PropPictures.new()
@@ -52,7 +53,8 @@ func offers() -> Array:
 		var texture := String(ed["kind"]) == OrnamentLibrary.TEXTURE
 		out.append({"key": "kept:" + name, "name": name, "named": true, "shelf": "textures" if texture else "kept", "line": line,
 			"tip": String(ed["words"]), "picture": _picture(String(ed["code"]), String(ed["kind"])),
-			"verbs": [{"key": "refine", "label": "Refine…", "tip": "Ask the designer for a change: a new version, kept beside the others.",
+			"verbs": [{"key": "refine", "label": "Refine…",
+				"tip": "Ask the designer for a change: a new version, kept beside the others.",
 				"pressed": OrnamentDesign.open_now(name)},
 				{"key": "older", "label": "‹", "tip": "Use the version before this one.", "off": used <= 0},
 				{"key": "newer", "label": "›", "tip": "Use the version after this one.", "off": used >= n - 1},

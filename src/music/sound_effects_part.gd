@@ -1,12 +1,12 @@
 extends VBoxContainer
 class_name SoundEffectsPart
 
-## SoundEffectsPart - the Sound card's sound effects (next/music.md): every sound the note's `<!-- sound: words -->` marks
-## ask for, an entry each ([EntryCard]) under the designer picked to make them ([AgentPick]). An entry says what its sound is now
-## (not made, its length and how it fades, the designer at work) and, opened, Test (heard alone), its versions (the one picked
-## plays), Refine… (a conversation with the designer, [TextRefine]), Make again, Keep (to the library's Sounds shelf) and From the
-## Dex… (a kept sound used as a new version). Each sound not yet made is a row of the Pipeline card's ([method rows]); Generate makes
-## them ([method make_missing]). Its × stands grayed: a sound is there because its mark is, and goes with it.
+## SoundEffectsPart - the Sound card's sound effects (next/music.md): every sound the note's `<!-- sound: words -->` marks ask
+## for, an entry each ([EntryCard]) under the designer picked to make them ([AgentPick]). An entry says what its sound is now (not
+## made, its length and how it fades, the designer at work) and, opened, Test (heard alone), its versions (the one picked plays),
+## Refine… (a conversation with the designer, [TextRefine]), Make again, Keep (to the library's Sounds shelf) and From the Dex… (a
+## kept sound used as a new version). Each sound not yet made is a row of the Pipeline card's ([method rows]); Generate makes them
+## ([method make_missing]). Its × stands grayed: a sound is there because its mark is, and goes with it.
 ##
 ## A part of the Sound card: the card hands it the note's words ([method refresh]) and keeps the designer picked in its block
 ## ([member chosen], `designer`).
@@ -109,7 +109,8 @@ func _draw_list() -> void:
 		var key := String((m as Dictionary)["key"])
 		var words := String((m as Dictionary)["words"])
 		var e := EntryCard.new(words.left(64) + ("…" if words.length() > 64 else ""), line_of(key), words)
-		e.set_remove(Callable(), "", "A sound is here because a sound mark in the script asks for it: take the mark out to take it away.")
+		e.set_remove(Callable(), "",
+			"A sound is here because a sound mark in the script asks for it: take the mark out to take it away.")
 		e.open = _open.has(key)
 		e.toggled.connect(func(o: bool) -> void:
 			if o:
@@ -151,7 +152,8 @@ func line_of(key: String) -> String:
 	var made := SoundEffects.made(key)
 	if made.is_empty():
 		return "Version %d is not made into sound yet: Make again." % (SoundEffects.used(key) + 1)
-	return "Version %d of %d  ·  %s" % [SoundEffects.used(key) + 1, vs.size(), heard_line(made.get("heard", {}), float(made["secs"]))]
+	return "Version %d of %d  ·  %s" \
+		% [SoundEffects.used(key) + 1, vs.size(), heard_line(made.get("heard", {}), float(made["secs"]))]
 
 
 ## What a sound sounds like, in a line: its length, the voice's wait, how it ends.
@@ -246,8 +248,8 @@ func _test(key: String) -> void:
 	_draw_list()
 
 
-## Its Refine… as a toggle: the conversation docked beside the card in its panel ([RefineDock]), or folded away where it stands open;
-## [param button] pressed while it is open.
+## Its Refine… as a toggle: the conversation docked beside the card in its panel ([RefineDock]), or folded away where it stands
+## open; [param button] pressed while it is open.
 func _refine(key: String, words: String, button: BaseButton = null) -> void:
 	var r: TextRefine = _refines.get(key)
 	if r == null or not is_instance_valid(r):
@@ -258,7 +260,8 @@ func _refine(key: String, words: String, button: BaseButton = null) -> void:
 
 
 func _keep(key: String, words: String) -> void:
-	var why := SoundLibrary.keep(SoundLibrary.name_for(words), words, SoundEffects.patch_of(key), String(SoundEffects.made(key).get("wav", "")))
+	var why := SoundLibrary.keep(SoundLibrary.name_for(words), words, SoundEffects.patch_of(key),
+		String(SoundEffects.made(key).get("wav", "")))
 	noted.emit("⚠  " + why if not why.is_empty() else "✓  Kept in your library: %s" % SoundLibrary.name_for(words))
 
 

@@ -1,13 +1,14 @@
 extends SceneTree
 
-## assembly_bake_check: the bricks are real bodies ([AssemblyBake], [AssemblyWorld], next/assembly.md). A real record from
-## a real second process over a real hollow tub: what falls falls at gravity, nothing is flung, nothing is left in the air through a
-## stop, no piece lies in another or goes through a wall, every hit is at something moving there and its loudness follows how hard it
-## was, a press goes exactly home, the same record comes out twice, and one goes on from what was written. What is pulled turns as it
-## comes up and goes straight on into the carry; what is in hand says for how long and with how much room.
+## assembly_bake_check: the bricks are real bodies ([AssemblyBake], [AssemblyWorld], next/assembly.md). A real record from a real
+## second process over a real hollow tub: what falls falls at gravity, nothing is flung, nothing is left in the air through a
+## stop, no piece lies in another or goes through a wall, every hit is at something moving there and its loudness follows how hard
+## it was, a press goes exactly home, the same record comes out twice, and one goes on from what was written. What is pulled turns
+## as it comes up and goes straight on into the carry; what is in hand says for how long and with how much room.
 ##
-## Controls: a straight lift and a stop reads as stopping; a fall at the wrong gravity reads as wrong; boxes laid into each other read
-## as overlapping; a moment with nothing moving has nothing to hear; another seed is another record; a changed step is a new name.
+## Controls: a straight lift and a stop reads as stopping; a fall at the wrong gravity reads as wrong; boxes laid into each other
+## read as overlapping; a moment with nothing moving has nothing to hear; another seed is another record; a changed step is a new
+## name.
 ##
 ## Run: timeout 600 godot --headless --path . --script tests/table/assembly_bake_check.gd
 
@@ -40,7 +41,8 @@ func _run() -> void:
 		return
 	var log: Assembly = whole["log"]
 	var track: AssemblyTrack = whole["track"]
-	_ok(track.stock_ready and track.baked_to == log.steps.size(), "the record reached every step: %d of %d" % [track.baked_to, log.steps.size()])
+	_ok(track.stock_ready and track.baked_to == log.steps.size(), "the record reached every step: %d of %d"
+		% [track.baked_to, log.steps.size()])
 	_stock(log, track)
 	_falls(log, track)
 	_nothing_flung(track)
@@ -64,7 +66,8 @@ static func _acts() -> Array:
 			{"do": "put", "part": "brick 2x4 tan", "at": [2, 2], "from": "the tub"},
 			{"do": "try", "part": "brick 2x2 gray", "at": [8, 8], "from": "the pile"},
 			{"do": "look", "part": "plate 2x2 tan", "from": "the tub", "seconds": 2.0}]},
-		{"name": "turned", "ops": [{"do": "turn", "by": 30}, {"do": "put", "part": "plate 2x4 gray", "at": [2, 2], "from": "the tub"}]},
+		{"name": "turned",
+			"ops": [{"do": "turn", "by": 30}, {"do": "put", "part": "plate 2x4 gray", "at": [2, 2], "from": "the tub"}]},
 		{"name": "down", "ops": [{"do": "wreck", "into": "the tub"}]},
 	]
 
@@ -76,7 +79,8 @@ func _make(seed_value: int) -> Assembly:
 	var all := {"red": 1.0, "tan": 1.0, "gray": 1.0}
 	a.spec = {"colors": COLORS, "base": {"size": [16, 16], "color": "gray", "turn": 0.0}, "stock": [
 		{"name": "the tub", "thing": "the tub", "fill": 0.8, "count": 90, "colors": all, "kinds": mix},
-		{"name": "the pile", "at": [PILE_AT.x * 100.0, PILE_AT.y * 100.0], "radius": 7.0, "count": 16, "colors": all, "kinds": mix}]}
+		{"name": "the pile", "at": [PILE_AT.x * 100.0, PILE_AT.y * 100.0], "radius": 7.0, "count": 16, "colors": all,
+			"kinds": mix}]}
 	a.seed_value = seed_value
 	var cell := AssemblyHeap.CELL
 	var n := int(ceil(TUB_R * 2.0 / cell)) + 2
@@ -90,8 +94,11 @@ func _make(seed_value: int) -> Assembly:
 	tub.thing = "the tub"
 	tub.deep = 0.06
 	var tub_box := AABB(Vector3(TUB_AT.x - TUB_R, 0.0, TUB_AT.y - TUB_R), Vector3(TUB_R * 2.0, TUB_H, TUB_R * 2.0))
-	a.world = {"base_at": Vector3.ZERO, "yaw": 0.0, "lens": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-30.0)), Vector3(0.0, 0.55, 0.55)), "fov": 40.0, "obstacles": [{"name": "the tub", "box": tub_box}],
-		"heaps": {"the tub": tub, "the pile": AssemblyHeap.pile("the pile", PILE_AT, 0.07), "aside": AssemblyHeap.pile("aside", Vector2(0.15, -0.08), 0.04)}}
+	a.world = {"base_at": Vector3.ZERO, "yaw": 0.0,
+		"lens": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-30.0)), Vector3(0.0, 0.55, 0.55)), "fov": 40.0,
+		"obstacles": [{"name": "the tub", "box": tub_box}],
+		"heaps": {"the tub": tub, "the pile": AssemblyHeap.pile("the pile", PILE_AT, 0.07),
+			"aside": AssemblyHeap.pile("aside", Vector2(0.15, -0.08), 0.04)}}
 	return a
 
 
@@ -109,7 +116,8 @@ static func _tub_faces() -> PackedVector3Array:
 			var up := Vector3(0.0, TUB_H, 0.0)
 			out.append_array(PackedVector3Array([p0, p1, p1 + up, p0, p1 + up, p0 + up]))
 		var floor_up := Vector3(0.0, 0.003, 0.0)
-		out.append_array(PackedVector3Array([c + floor_up, c + Vector3(cos(a1), 0.0, sin(a1)) * TUB_R + floor_up, c + Vector3(cos(a0), 0.0, sin(a0)) * TUB_R + floor_up]))
+		out.append_array(PackedVector3Array([c + floor_up, c + Vector3(cos(a1), 0.0, sin(a1)) * TUB_R + floor_up, c
+			+ Vector3(cos(a0), 0.0, sin(a0)) * TUB_R + floor_up]))
 	return out
 
 
@@ -129,7 +137,9 @@ func _bake(name: String, acts: Array, seed_value: int, keep := false) -> Diction
 	f.store_buffer(var_to_bytes(req))
 	f.close()
 	var out: Array = []
-	var code := OS.execute(OS.get_executable_path(), PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--log-file", dir.path_join("log.txt"),
+	var code := OS.execute(OS.get_executable_path(),
+		PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--log-file",
+		dir.path_join("log.txt"),
 		"--fixed-fps", str(AssemblyWorld.TICKS), "--script", "res://src/table/assembly_bake.gd", "--", path]), out, true)
 	if code != 0:
 		print(out)
@@ -189,8 +199,8 @@ func _stock(log: Assembly, track: AssemblyTrack) -> void:
 	_ok(tilted > in_tub / 4, "lying as things that fell lie, not stacked flat: %d of %d tilted" % [tilted, in_tub])
 
 
-## How fast what falls goes on getting faster, the middle of every long fall: gravity, from nothing but where things were. A fall is
-## a run of keys going down ever faster, past what any hand's move reaches, ended by a hit.
+## How fast what falls goes on getting faster, the middle of every long fall: gravity, from nothing but where things were. A fall
+## is a run of keys going down ever faster, past what any hand's move reaches, ended by a hit.
 static func _gravity_of(keys: Array) -> float:
 	var seen: Array = []
 	for k in keys:
@@ -229,7 +239,8 @@ func _falls(log: Assembly, track: AssemblyTrack) -> void:
 	for j in [1.0, 2.0]:
 		for i in 40:
 			var t := float(i) / 60.0
-			again.append_array(PackedFloat32Array([t + float(j) * 2.0, 0.0, 1.0 - 0.5 * t - 0.5 * 3.2 * t * t, 0.0, 0.0, 0.0, 0.0, 1.0]))
+			again.append_array(PackedFloat32Array([t + float(j) * 2.0, 0.0, 1.0 - 0.5 * t - 0.5 * 3.2 * t * t, 0.0, 0.0, 0.0, 0.0,
+				1.0]))
 	again.append_array(PackedFloat32Array([8.0, 0.0, 5.0, 0.0, 0.0, 0.0, 0.0, 1.0]))
 	_ok(absf(_gravity_of([again]) - 3.2) < 0.5, "control: low gravity reads as low gravity: %.2f" % _gravity_of([again]))
 
@@ -279,7 +290,9 @@ func _stops_at_rest(log: Assembly, track: AssemblyTrack) -> void:
 		for tau in [float(st["t0"]) + 0.8, float(st["t0"]) + 1.2]:
 			for id in track.moved_between(float(tau) - 0.04, float(tau)):
 				var plate := _plate_at(log, track, float(tau))
-				somewhere = maxf(somewhere, track.pose_of(int(id), float(tau), plate).origin.distance_to(track.pose_of(int(id), float(tau) - 0.033, plate).origin) / 0.033)
+				somewhere = maxf(somewhere,
+					track.pose_of(int(id), float(tau),
+					plate).origin.distance_to(track.pose_of(int(id), float(tau) - 0.033, plate).origin) / 0.033)
 	_ok(stops > 10, "the record stops: %d times" % stops)
 	_ok(worst < 0.2, "nothing is moving as it stops, so nothing hangs through one: at most %.3f m/s" % worst)
 	_ok(somewhere > 0.3, "control: between them things really do move: %.2f m/s" % somewhere)
@@ -328,8 +341,10 @@ func _no_overlap(log: Assembly, track: AssemblyTrack) -> void:
 				worst = maxf(worst, _sunk(bi[0], bi[1], bj[0], bj[1]))
 	_ok(worst < 0.002, "no piece lies in another at the end of it all: at most %.2f mm" % (worst * 1000.0))
 	var near := Transform3D(Basis.IDENTITY, Vector3(0.01, 0.0, 0.0))
-	_ok(_sunk(Transform3D.IDENTITY, Vector3.ONE * 0.01, near, Vector3.ONE * 0.01) > 0.005, "control: two boxes laid in each other read as that")
-	_ok(_sunk(Transform3D.IDENTITY, Vector3.ONE * 0.01, Transform3D(Basis.IDENTITY, Vector3(0.03, 0.0, 0.0)), Vector3.ONE * 0.01) == 0.0, "control: and apart, as apart")
+	_ok(_sunk(Transform3D.IDENTITY, Vector3.ONE * 0.01, near, Vector3.ONE * 0.01) > 0.005,
+		"control: two boxes laid in each other read as that")
+	_ok(_sunk(Transform3D.IDENTITY, Vector3.ONE * 0.01, Transform3D(Basis.IDENTITY, Vector3(0.03, 0.0, 0.0)), Vector3.ONE * 0.01)
+		== 0.0, "control: and apart, as apart")
 
 
 ## A wall is a wall: nothing crosses the tub's side below its rim, in or out.
@@ -381,8 +396,8 @@ func _pressed_home(log: Assembly, track: AssemblyTrack) -> void:
 	_ok(absf(turned - deg_to_rad(30.0)) < 1e-3, "the plate turned: %.3f" % turned)
 
 
-## What is heard is what happened: every hit where something was really moving at that moment; a stop has none; how hard is how loud;
-## a carry through clear air is silent; a press home clicks.
+## What is heard is what happened: every hit where something was really moving at that moment; a stop has none; how hard is how
+## loud; a carry through clear air is silent; a press home clicks.
 func _heard(log: Assembly, track: AssemblyTrack) -> void:
 	var hits := 0
 	var unexplained := 0
@@ -414,7 +429,9 @@ func _heard(log: Assembly, track: AssemblyTrack) -> void:
 	_ok(clicks == 3, "each press home clicks: %d" % clicks)
 	_ok(by_kind.has("hit/metal"), "a piece against the tin rings as tin: %s" % str(by_kind.keys()))
 	_ok(by_kind.has("hit/hand"), "a piece against the hand is a soft thing: %s" % str(by_kind.keys()))
-	_ok(WorkSounds.hit_level(1.0, 1.5, "plastic") > 8.0 * WorkSounds.hit_level(0.15, 1.5, "plastic"), "a hard hit is far louder than a gentle one: %.5f, %.5f" % [WorkSounds.hit_level(1.0, 1.5, "plastic"), WorkSounds.hit_level(0.15, 1.5, "plastic")])
+	_ok(WorkSounds.hit_level(1.0, 1.5, "plastic") > 8.0 * WorkSounds.hit_level(0.15, 1.5, "plastic"),
+		"a hard hit is far louder than a gentle one: %.5f, %.5f"
+		% [WorkSounds.hit_level(1.0, 1.5, "plastic"), WorkSounds.hit_level(0.15, 1.5, "plastic")])
 	_ok(WorkSounds.hit_level(1.0, 1.5, "hand") < WorkSounds.hit_level(1.0, 1.5, "plastic") * 0.5, "against a hand, softer")
 	# ...a stop is silent, the record holds nothing there: control, a moment of nothing has nothing
 	var quiet_at := -1.0
@@ -437,9 +454,9 @@ func _heard(log: Assembly, track: AssemblyTrack) -> void:
 	_ok(hits_after == 0, "a piece lowered into its place through clear air hits nothing: %d" % hits_after)
 
 
-## What is pulled is pulled, and what is in hand says so ([method AssemblyBake._pull], [Fingers]): every piece taken has a stretch in
-## hand with no room at either end and its record exact at both. A pull turns as it comes up and never comes to rest on its way to
-## the next move. Control: a straight lift and a stop is called one.
+## What is pulled is pulled, and what is in hand says so ([method AssemblyBake._pull], [Fingers]): every piece taken has a stretch
+## in hand with no room at either end and its record exact at both. A pull turns as it comes up and never comes to rest on its way
+## to the next move. Control: a straight lift and a stop is called one.
 func _in_hand(log: Assembly, track: AssemblyTrack) -> void:
 	var hands := 0
 	var well := true
@@ -455,7 +472,8 @@ func _in_hand(log: Assembly, track: AssemblyTrack) -> void:
 		var hand: Dictionary = st["hand"]
 		hands += 1
 		var knots: Array = hand["knots"]
-		well = well and float(hand["to"]) > float(hand["from"]) and float((knots[0] as Array)[1]) == 0.0 and float((knots[knots.size() - 1] as Array)[1]) == 0.0
+		well = well and float(hand["to"]) > float(hand["from"]) and float((knots[0] as Array)[1]) == 0.0 \
+			and float((knots[knots.size() - 1] as Array)[1]) == 0.0
 		for i in range(1, knots.size()):
 			well = well and float((knots[i] as Array)[0]) >= float((knots[i - 1] as Array)[0]) - 1e-4
 		var id := int(hand["id"])
@@ -471,11 +489,13 @@ func _in_hand(log: Assembly, track: AssemblyTrack) -> void:
 		slowest = minf(slowest, _least_speed(func(at: float) -> Vector3: return track.pose_of(id, at, _plate_at(log, track, at)).origin, run_from, run_to))
 	_ok(hands >= 4, "every piece taken has its time in hand: %d" % hands)
 	_ok(well, "with no room at either end of it, and its room in order")
-	_ok(turned_least > 2.0, "a pull turns a piece as it comes up, every one: %.0f to %.0f degrees in its first 0.3 s" % [turned_least, turned_most])
+	_ok(turned_least > 2.0, "a pull turns a piece as it comes up, every one: %.0f to %.0f degrees in its first 0.3 s"
+		% [turned_least, turned_most])
 	_ok(slowest > 0.015, "and it never stops on its way from the draw into the carry: %.3f m/s at the least" % slowest)
 	var up_then_go := func(at: float) -> Vector3:
 		return Vector3(0.0, 0.1 * Hands.smooth(at / 0.5), 0.0) + Vector3(0.2 * Hands.smooth((at - 0.5) / 1.0), 0.0, 0.0)
-	_ok(_least_speed(up_then_go, 0.1, 1.0) < 0.015, "control: up, stop and off, as it was, is called one: %.3f m/s" % _least_speed(up_then_go, 0.1, 1.0))
+	_ok(_least_speed(up_then_go, 0.1, 1.0) < 0.015, "control: up, stop and off, as it was, is called one: %.3f m/s"
+		% _least_speed(up_then_go, 0.1, 1.0))
 	# ...and what is held up is held somewhere of its own, off the middle of the frame and in it
 	var lens: Transform3D = log.world["lens"]
 	var fov := float(log.world["fov"])
@@ -554,9 +574,11 @@ func _goes_on() -> void:
 	var track: AssemblyTrack = two["track"]
 	_ok(track.baked_to == log.steps.size(), "it reaches the new end: %d of %d" % [track.baked_to, log.steps.size()])
 	var first_step := int((one["log"] as Assembly).steps.size())
-	_ok(String(FileAccess.get_file_as_string(dir.path_join("log.txt"))).contains("from step %d" % first_step), "and began where the last one had stopped, at step %d" % first_step)
+	_ok(String(FileAccess.get_file_as_string(dir.path_join("log.txt"))).contains("from step %d" % first_step),
+		"and began where the last one had stopped, at step %d" % first_step)
 	for f in times:
-		_ok(FileAccess.get_file_as_bytes(dir.path_join(String(f))).size() == int(times[f]), "what was written stays: %s" % String(f))
+		_ok(FileAccess.get_file_as_bytes(dir.path_join(String(f))).size() == int(times[f]), "what was written stays: %s"
+			% String(f))
 	# ...where it goes on, nothing jumps
 	var at := float((track.steps[first_step - 1] as Dictionary)["t1"])
 	var plate := log.base_xf(track.yaw_at(at, 0.0))
@@ -572,4 +594,5 @@ func _goes_on() -> void:
 	b.perform(edited)
 	var na := a.step_names(1)
 	var nb := b.step_names(1)
-	_ok(na[0] != nb[0] and na[na.size() - 1] != nb[nb.size() - 1], "control: a step changed is a new name, for it and all after it")
+	_ok(na[0] != nb[0] and na[na.size() - 1] != nb[nb.size() - 1],
+		"control: a step changed is a new name, for it and all after it")

@@ -2,22 +2,23 @@ extends Node
 
 ## Nothing in the box passes through anything:
 ##
-##   - Frame by frame through whole box shows (an open tin of loose cards, an open box of piles, a shoebox of loose cards, cards filed
-##     on edge in an open box and in a shoebox, and a tin with room for one pile), each with cards put back between later draws and a
-##     search, over several seeds: no card of the show, and no card a search looks at, passes through another card or lies in one, the
-##     box's own filed cards included. A card put back lies where no card still to be drawn waits under it ([method TableBox._pile_places]).
+##   - Frame by frame through whole box shows (an open tin of loose cards, an open box of piles, a shoebox of loose cards, cards
+##     filed on edge in an open box and in a shoebox, and a tin with room for one pile), each with cards put back between later
+##     draws and a search, over several seeds: no card of the show, and no card a search looks at, passes through another card or
+##     lies in one, the box's own filed cards included. A card put back lies where no card still to be drawn waits under it
+##     ([method TableBox._pile_places]).
 ##   - A tin with room for one pile, whose reading puts a card back before another is drawn, files its cards on edge
 ##     ([method TableBox.contents]), and the card put back goes back into its own place.
 ##   - A search stops on each card: its front is held to the eye for most of a second at least, lying or on edge
 ##     ([constant TableActions.RUMMAGE], [method TableCardPose.searched_xf]).
 ##
 ## What counts is what shows: in a box of cards filed on edge, a crossing below the tops of the filed cards is behind the cards in
-## front of it. A card drawn part of the way up out of a file and leaned back to the eye swings its foot into the cards in front of
-## it, as a real card rocks in its file - unseen, and not counted.
+## front of it. A card drawn part of the way up out of a file and leaned back to the eye swings its foot into the cards in front
+## of it, as a real card rocks in its file - unseen, and not counted.
 ##
 ## - A card filed in a box is inside its walls: a set dresser's chest with brass posts at its corners and a handle on its front,
-##   holding index cards on edge - no point of a filed card lies in its wood ([method TableBox.inside_of]: the box's inside from its
-##   own walls, never its bounds less a wall).
+##   holding index cards on edge - no point of a filed card lies in its wood ([method TableBox.inside_of]: the box's inside from
+##   its own walls, never its bounds less a wall).
 ##
 ## Two-sided: the card put back laid instead on the pile a later card is drawn from is passed through by that draw; a look half as
 ## long holds a front up too briefly; a filed card moved a centimeter toward the reader is in the chest's front wall.
@@ -27,18 +28,25 @@ extends Node
 ## A boot probe (the format reaches the Director); no GPU - poses are transforms.
 
 const SEEDS := [32533, 41, 9907]
-## The fixture's table: a tin (14 by 21 cm, 7 deep) holding two piles of baseball cards - a box made by no set dresser is smaller, and holds one.
+## The fixture's table: a tin (14 by 21 cm, 7 deep) holding two piles of baseball cards - a box made by no set dresser is smaller,
+## and holds one.
 const DIR := "user://box_clip_check"
 const TIN := {"things": [{"name": "the tin", "place": "by the deck", "holds_cards": true, "parts": [
 	{"shape": "extrude", "outline": "rect", "size": [14.0, 21.0], "height": 7.0, "wall": 0.25, "material": "tin"}]}],
 	"materials": {"tin": {"kind": "painted", "color": "#3f8a86", "color2": "#8a5434", "polish": 0.45, "wear": 0.35}}}
-## The chest, as a set dresser wrote it: 15 by 22 cm, 9 deep, walls of 1 cm, a brass post at each corner and a handle on its front.
+## The chest, as a set dresser wrote it: 15 by 22 cm, 9 deep, walls of 1 cm, a brass post at each corner and a handle on its
+## front.
 const CHEST := {"things": [{"name": "the surgeon's recipe chest", "group": "chest", "holds_cards": true, "parts": [
-	{"bevel": 0.2, "height": 9.0, "material": "mahogany", "outline": "rect", "shape": "extrude", "size": [15.0, 22.0], "wall": 1.0},
-	{"at": [-6.85, 0.0, -10.35], "copies": {"line": {"count": 2.0, "step": [13.7, 0.0, 0.0]}}, "material": "brass", "round": 0.2, "shape": "box", "size": [1.6, 9.2, 1.6]},
-	{"at": [-6.85, 0.0, 10.35], "copies": {"line": {"count": 2.0, "step": [13.7, 0.0, 0.0]}}, "material": "brass", "round": 0.2, "shape": "box", "size": [1.6, 9.2, 1.6]},
-	{"material": "brass", "path": [[-3.0, 6.6, 11.05], [-2.6, 4.9, 11.7], [2.6, 4.9, 11.7], [3.0, 6.6, 11.05]], "radius": 0.25, "shape": "tube"}]}],
-	"materials": {"mahogany": {"color": "#5c2c1a", "color2": "#36180e", "grain": 0.6, "kind": "wood", "pattern": 0.4, "polish": 0.6},
+	{"bevel": 0.2, "height": 9.0, "material": "mahogany", "outline": "rect", "shape": "extrude", "size": [15.0, 22.0],
+		"wall": 1.0},
+	{"at": [-6.85, 0.0, -10.35], "copies": {"line": {"count": 2.0, "step": [13.7, 0.0, 0.0]}}, "material": "brass", "round": 0.2,
+		"shape": "box", "size": [1.6, 9.2, 1.6]},
+	{"at": [-6.85, 0.0, 10.35], "copies": {"line": {"count": 2.0, "step": [13.7, 0.0, 0.0]}}, "material": "brass", "round": 0.2,
+		"shape": "box", "size": [1.6, 9.2, 1.6]},
+	{"material": "brass", "path": [[-3.0, 6.6, 11.05], [-2.6, 4.9, 11.7], [2.6, 4.9, 11.7], [3.0, 6.6, 11.05]], "radius": 0.25,
+		"shape": "tube"}]}],
+	"materials": {"mahogany": {"color": "#5c2c1a", "color2": "#36180e", "grain": 0.6, "kind": "wood", "pattern": 0.4,
+		"polish": 0.6},
 		"brass": {"color": "#b9903f", "color2": "#5e4a26", "kind": "metal", "polish": 0.7, "wear": 0.3}}}
 ## Frames a second the show is posed at.
 const FPS := 30.0
@@ -121,7 +129,8 @@ func _show(what: String, seed: int, staging: Dictionary, size: String, positions
 	var looks := _looks(tm)
 	if not looks.is_empty():
 		var least: float = looks.min()
-		_ok(least >= LOOK_LEAST, "each card a search looks at is held to the eye %.2f s at the least (%d looks)" % [least, looks.size()])
+		_ok(least >= LOOK_LEAST, "each card a search looks at is held to the eye %.2f s at the least (%d looks)"
+			% [least, looks.size()])
 
 
 ## A tin with room for one pile: filed on edge, and a card put back goes back into its own place.
@@ -160,12 +169,14 @@ func _control() -> void:
 	var c := _clips(_at(4, "arrive") - 0.2, _at(4, "arrive") + 3.0)
 	stood["return_at"] = kept
 	stood["return_turn"] = turn
-	_ok(int(c["hits"]) > 0, "control: put back on the pile the last card waits in, it is passed through by that draw (%d times)" % int(c["hits"]))
+	_ok(int(c["hits"]) > 0, "control: put back on the pile the last card waits in, it is passed through by that draw (%d times)"
+		% int(c["hits"]))
 	# and a look half as long holds a front up too briefly
 	_load(42, [{}, {"comes": "searched"}, {}], {"look": {"candles": 0, "card_size": "trading"},
 		"staging": {"source": "box", "text": "back", "box_style": "shoebox", "contents": "piles"}, "deck": _deck(24)})
 	var looks := _looks(format._times(), 0.5)
-	_ok(not looks.is_empty() and looks.min() < LOOK_LEAST, "control: a look half as long holds a front up %.2f s" % (looks.min() if not looks.is_empty() else 0.0))
+	_ok(not looks.is_empty() and looks.min() < LOOK_LEAST, "control: a look half as long holds a front up %.2f s"
+		% (looks.min() if not looks.is_empty() else 0.0))
 
 
 ## How many times, between [param t0] and [param t1], a card passes through another or lies in one: the
@@ -289,7 +300,8 @@ func _cards(positions: Array) -> Array:
 	var out: Array = []
 	for i in positions.size():
 		out.append({"key": "c%d" % i, "name": "Card %d" % (i + 1), "numeral": "", "reversed": false, "jumper": false,
-			"position": positions[i], "booklet": {"keywords": ["Shortstop", "Bats left"], "upright": "A kid with a glove."}, "art": ""})
+			"position": positions[i], "booklet": {"keywords": ["Shortstop", "Bats left"], "upright": "A kid with a glove."},
+				"art": ""})
 	return out
 
 
@@ -317,7 +329,8 @@ func _load(seed: int, positions: Array, plan: Dictionary, tin := false, table :=
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 
 
 ## A card filed in a box is inside its walls: the chest, index cards filed on edge.
@@ -326,7 +339,8 @@ func _chest() -> void:
 	_load(181083, [{}], {"look": {"candles": 0, "card_size": "index", "frame": {"style": "written"}},
 		"staging": {"source": "box", "text": "front", "box_style": "open", "contents": "file"}, "deck": _deck(22)}, false, CHEST)
 	var box: Dictionary = format._box_part.stood
-	_ok(format._box_part.filed_on_edge() and not (box.get("filed", []) as Array).is_empty(), "the chest files its index cards on edge (%d)" % (box.get("filed", []) as Array).size())
+	_ok(format._box_part.filed_on_edge() and not (box.get("filed", []) as Array).is_empty(),
+		"the chest files its index cards on edge (%d)" % (box.get("filed", []) as Array).size())
 	var faces := PackedVector3Array()
 	for mi in (box["node"] as Node).find_children("*", "MeshInstance3D", true, false):
 		if (mi as MeshInstance3D).mesh != null:
@@ -347,10 +361,12 @@ func _chest() -> void:
 			var n: int = inside.call(xf)
 			bad += 1 if n > 0 else 0
 			worst = maxi(worst, n)
-	_ok(bad == 0, "no filed card lies in the chest's wood (%d of %d cards, at most %d of a card's points)" % [bad, filed.size(), worst])
+	_ok(bad == 0, "no filed card lies in the chest's wood (%d of %d cards, at most %d of a card's points)"
+		% [bad, filed.size(), worst])
 	# the control: a filed card a centimeter toward the reader is in the front wall
 	var front: Transform3D = (box["filed"] as Array)[0]
-	_ok(int(inside.call(front.translated(Vector3(0.0, 0.0, 0.01)))) > 0, "control: a filed card moved a centimeter forward lies in the chest's front wall")
+	_ok(int(inside.call(front.translated(Vector3(0.0, 0.0, 0.01)))) > 0,
+		"control: a filed card moved a centimeter forward lies in the chest's front wall")
 
 
 ## When card [param k]'s event of kind [param kind] begins.

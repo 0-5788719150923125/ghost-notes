@@ -52,38 +52,50 @@ func _run() -> void:
 	var positions := [{"name": "the base", "work": "the ink is poured in"}, {"name": "the heart", "work": "the herbs are ground"}]
 	ep.write_json("plan", {"episode_title": "A Brew", "spread": {"name": "Two", "positions": positions},
 		"look": CardTable.sanitize_look({"deck_name": "The Test Deck", "candles": 1})})
-	ep.write_json("draw", {"seed": ep.seed, "cards": CardDeck.shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed, false).slice(0, 2)})
+	ep.write_json("draw",
+		{"seed": ep.seed, "cards": CardDeck.shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed, false).slice(0, 2)})
 	var table := Live._table()
 	ep.write_json("table", table)
 	var tools := PuppeteerTools.new(ep, ep.read_json("plan"), ep.job_dir("acts"), table)
 	# Parts
 	var parts: Dictionary = await tools.call_tool("parts", {})
 	var said := String(parts.get("text", ""))
-	_ok(said.contains("\"cauldron\"") and said.contains("part \"brew\"") and said.contains("mouth") and said.contains("free joint"),
+	_ok(said.contains("\"cauldron\"") and said.contains("part \"brew\"") and said.contains("mouth")
+		and said.contains("free joint"),
 		"parts does not name the bench's working parts and points:\n%s" % said)
 	# ACT: kept, nothing through anything; the control through the bowl's wall; a thing not there
 	var acts: Array = (Live._acts()["acts"] as Array).duplicate(true)
-	acts.append({"name": "smash", "beat": 2, "about": "x", "length": 3, "tracks": [{"thing": "pestle", "part": "pestle", "law": "aim",
+	acts.append({"name": "smash", "beat": 2, "about": "x", "length": 3,
+		"tracks": [{"thing": "pestle", "part": "pestle", "law": "aim",
 		"tip": {"point": "tip", "around": "mortar.floor", "lift": -4.0, "radius": 5.0, "period": 3.0},
 		"grip": {"point": "grip", "around": "mortar.floor", "lift": 9, "radius": 6, "period": 3.0}}]})
-	acts.append({"name": "ghost-jar", "beat": 1, "about": "x", "length": 2, "tracks": [{"thing": "a jar nobody built", "law": "carry", "to": [0, 0, 0]}]})
+	acts.append({"name": "ghost-jar", "beat": 1, "about": "x", "length": 2,
+		"tracks": [{"thing": "a jar nobody built", "law": "carry", "to": [0, 0, 0]}]})
 	var put: Dictionary = await tools.call_tool("act", {"acts": acts})
 	var answer := String(put.get("text", ""))
 	var grind_line := _block(answer, "grind")
 	var smash_line := _block(answer, "smash")
-	_ok(grind_line.contains("Nothing passes through anything"), "act says the grinding passes through something: %s\n%s" % [grind_line, answer])
-	_ok(smash_line.contains("PASSES THROUGH"), "the control: act does not catch the pestle driven through the bowl: %s" % smash_line)
-	_ok(answer.contains("a jar nobody built"), "act does not say an act naming a thing the table lacks was left out:\n%s" % answer)
+	_ok(grind_line.contains("Nothing passes through anything"), "act says the grinding passes through something: %s\n%s"
+		% [grind_line, answer])
+	_ok(smash_line.contains("PASSES THROUGH"), "the control: act does not catch the pestle driven through the bowl: %s"
+		% smash_line)
+	_ok(answer.contains("a jar nobody built"), "act does not say an act naming a thing the table lacks was left out:\n%s"
+		% answer)
 	await tools.call_tool("remove", {"names": ["smash", "ghost-jar"]})
 	# One table for the session, its bake going on (next/table_work.md): the grinding put again as it was is bound to the table
 	# the first call stood, and baked again only from where the draft changed - never from the start
 	var first_ph = tools._preview._format._work.physics
-	_ok(first_ph != null and first_ph._clear_at == 0.0, "the control: the first act call's table took up a bake, none made before it (at %s s)" % (str(first_ph._clear_at) if first_ph != null else "-"))
+	_ok(first_ph != null and first_ph._clear_at == 0.0,
+		"the control: the first act call's table took up a bake, none made before it (at %s s)"
+		% (str(first_ph._clear_at) if first_ph != null else "-"))
 	var again: Dictionary = await tools.call_tool("act", {"acts": [acts[2]]})
 	var next_ph = tools._preview._format._work.physics
 	_ok(next_ph != null and next_ph == first_ph, "the second act call stood the table again")
-	_ok(next_ph != null and float(next_ph.resumed_at) > 0.0, "the second act call baked its table from the start (taken up at %s s)" % (str(next_ph.resumed_at) if next_ph != null else "-"))
-	_ok(_block(String(again.get("text", "")), "grind").contains("Nothing passes through anything"), "put again as it was, the grinding's answer changed:\n%s" % String(again.get("text", "")))
+	_ok(next_ph != null and float(next_ph.resumed_at) > 0.0,
+		"the second act call baked its table from the start (taken up at %s s)"
+		% (str(next_ph.resumed_at) if next_ph != null else "-"))
+	_ok(_block(String(again.get("text", "")), "grind").contains("Nothing passes through anything"),
+		"put again as it was, the grinding's answer changed:\n%s" % String(again.get("text", "")))
 	# Watch: six frames of the grinding, each a picture, and they differ
 	var watched: Dictionary = await tools.call_tool("watch", {"name": "grind"})
 	var sheet: Image = (watched.get("images", []) as Array)[0] if not (watched.get("images", []) as Array).is_empty() else null
@@ -102,9 +114,11 @@ func _run() -> void:
 		_ok(same == 0.0, "the control: a frame differs from itself")
 	# Submit: asks once for what was never watched, then hands the work in
 	var first: Dictionary = await tools.call_tool("submit", {})
-	_ok(bool(first.get("error", false)) and String(first["text"]).contains("Not watched"), "submit does not ask for the acts never watched: %s" % String(first.get("text", "")))
+	_ok(bool(first.get("error", false)) and String(first["text"]).contains("Not watched"),
+		"submit does not ask for the acts never watched: %s" % String(first.get("text", "")))
 	var second: Dictionary = await tools.call_tool("submit", {})
-	_ok(not bool(second.get("error", false)) and tools.submitted, "submit did not hand the work in: %s" % String(second.get("text", "")))
+	_ok(not bool(second.get("error", false)) and tools.submitted, "submit did not hand the work in: %s"
+		% String(second.get("text", "")))
 	var prod := TableProducer.new(ep, {"title": "Brews", "brief": "A brief."})
 	var err := prod._land_acts(FileAccess.get_file_as_string(ep.job_dir("acts").path_join(PuppeteerTools.SUBMITTED)))
 	_ok(err.is_empty() and ep.has("acts"), "the handed-in acts did not land: %s" % err)
@@ -125,7 +139,8 @@ func _run() -> void:
 		await get_tree().process_frame
 		var m = tools._preview._format
 		var ph = m._work.physics if m != null and is_instance_valid(m) and m._work != null else null
-		if seen < 0 and ph != null and ph == was and int(ph._k) > int(float(ph.resumed_at) * TablePhysics.FPS) + TablePhysics.FPS \
+		if seen < 0 and ph != null and ph == was and int(ph._k) > int(float(ph.resumed_at) * TablePhysics.FPS) \
+			+ TablePhysics.FPS \
 				and float(ph.resumed_at) > float(was_at):
 			# ...how far the call bakes: through the end of the long act, the last of the rehearsal
 			var end := 0.0
@@ -135,7 +150,9 @@ func _run() -> void:
 			seen = int(ph._k)
 			tools.release()
 	_ok(seen > 0 and seen < full - TablePhysics.FPS, "the app's thread never saw the long act's bake part way through (at frame %d of %d) - it was baked on the app's own thread" % [seen, full])
-	_ok(String((box["got"] as Dictionary).get("text", "")).contains("closed while it was baked"), "closed part way through its bake, the call did not say it was given up:\n%s" % String((box["got"] as Dictionary).get("text", "")))
+	_ok(String((box["got"] as Dictionary).get("text", "")).contains("closed while it was baked"),
+		"closed part way through its bake, the call did not say it was given up:\n%s"
+		% String((box["got"] as Dictionary).get("text", "")))
 	tools.release()
 	_done()
 
@@ -181,5 +198,6 @@ static func _diff(a: Image, b: Image) -> float:
 
 func _done() -> void:
 	TableEpisode.root = TableEpisode.ROOT
-	print("puppeteer_tools_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
+	print("puppeteer_tools_check: %s (%d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	get_tree().quit(1 if _fails > 0 else 0)

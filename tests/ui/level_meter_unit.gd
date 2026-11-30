@@ -12,7 +12,8 @@ var _failed := 0
 func _init() -> void:
 	var r := LevelMeter.Reading.new()
 	r.feed(-6.0, -20.0, 0.016)
-	_ok(is_equal_approx(r.left, -6.0) and is_equal_approx(r.right, -20.0), "a peak shows at once (%.1f, %.1f)" % [r.left, r.right])
+	_ok(is_equal_approx(r.left, -6.0) and is_equal_approx(r.right, -20.0), "a peak shows at once (%.1f, %.1f)"
+		% [r.left, r.right])
 	for i in 50:
 		r.feed(-60.0, -60.0, 0.02)
 	_ok(absf(r.left - (-6.0 - LevelMeter.FALL * 1.0)) < 0.6, "it falls back at its rate (%.1f after 1 s)" % r.left)

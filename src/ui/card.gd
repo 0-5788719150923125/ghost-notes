@@ -114,7 +114,8 @@ func reveal() -> void:
 
 
 ## Asks for [param part], a control on it, to be brought into view whole once it is laid out, or its top where it is taller than
-## the room between the piles: the [PanelDeck] holding its bar answers. A card no deck holds is always in view, and nothing answers.
+## the room between the piles: the [PanelDeck] holding its bar answers. A card no deck holds is always in view, and nothing
+## answers.
 func reveal_part(part: Control) -> void:
 	part_asked.emit(part)
 
@@ -144,7 +145,8 @@ func _lay_out() -> void:
 		fit_child_in_rect(head, Rect2(0.0, 0.0, size.x, from))
 	var top := from + _box.get_margin(SIDE_TOP)
 	var left := _box.get_margin(SIDE_LEFT)
-	fit_child_in_rect(body, Rect2(left, top, size.x - left - _box.get_margin(SIDE_RIGHT), maxf(0.0, size.y - top - _box.get_margin(SIDE_BOTTOM))))
+	fit_child_in_rect(body,
+		Rect2(left, top, size.x - left - _box.get_margin(SIDE_RIGHT), maxf(0.0, size.y - top - _box.get_margin(SIDE_BOTTOM))))
 	queue_redraw()
 
 
@@ -224,9 +226,9 @@ static func family_color(f: StringName) -> Color:
 
 
 ## A toggle among others on a card (a section a part is used in, a channel uploads go to), told on and off at a glance: on, filled
-## in its card's [param family] color with bright words and a ✓; off, an outline with its words dimmed. Small, and as wide on as off
-## (the ✓'s room kept either way), so toggling one never moves the others. [param text] is its words without the ✓. Set without a
-## signal, it is set with [method put_toggle], so its ✓ follows.
+## in its card's [param family] color with bright words and a ✓; off, an outline with its words dimmed. Small, and as wide on as
+## off (the ✓'s room kept either way), so toggling one never moves the others. [param text] is its words without the ✓. Set
+## without a signal, it is set with [method put_toggle], so its ✓ follows.
 static func toggle_look(b: Button, family: StringName, text: String) -> void:
 	var col := family_color(family)
 	var on := StyleBoxFlat.new()

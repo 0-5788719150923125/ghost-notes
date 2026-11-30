@@ -134,7 +134,8 @@ def main(argv: list[str]) -> int:
     sc_slow = make("scrape_slow", rub(secs, [0.0, -0.05, 0.12], 0.04, 1.0, "scrape", "wood", "wood", block))
     sc_quick = make("scrape_quick", rub(secs, [0.0, -0.05, 0.12], 0.25, 1.0, "scrape", "wood", "wood", block))
     ok(centroid(mid(sc_quick, secs)) > centroid(mid(sc_slow, secs)) * 1.2,
-       "a block scraped quick is brighter than slow (%.0f against %.0f Hz)" % (centroid(mid(sc_quick, secs)), centroid(mid(sc_slow, secs))))
+       "a block scraped quick is brighter than slow (%.0f against %.0f Hz)" % (centroid(mid(sc_quick, secs)),
+           centroid(mid(sc_slow, secs))))
     ok(db(mid(sc_quick, secs)) > db(mid(sc_slow, secs)) + 3.0, "...and louder")
     # harder: louder
     soft = make("scrape_soft", rub(secs, [0.0, -0.05, 0.12], 0.12, 0.5, "scrape", "wood", "wood", block))
@@ -146,7 +147,8 @@ def main(argv: list[str]) -> int:
     lft = make("fur_left", rub(secs, left, 0.12, 1.0))
     rgt = make("fur_right", rub(secs, right, 0.12, 1.0))
     ml, mr = mid(lft, secs), mid(rgt, secs)
-    ok(db(ml[0:1]) > db(ml[1:2]) + 6.0, "a rub on the left is louder in the left ear (%.1f against %.1f dB)" % (db(ml[0:1]), db(ml[1:2])))
+    ok(db(ml[0:1]) > db(ml[1:2]) + 6.0, "a rub on the left is louder in the left ear (%.1f against %.1f dB)" % (db(ml[0:1]),
+        db(ml[1:2])))
     ok(db(mr[1:2]) > db(mr[0:1]) + 6.0, "...and one on the right in the right ear (the control)")
     tap_l = make("tap_left", {"secs": 0.6, "tail": 0.2, "seed": 1, "lane_rate": LR, "contacts": [],
                               "hits": [{"t": 0.1, "speed": 0.4, "on": "fur", "by": "skin", "at": left}]})
@@ -154,7 +156,8 @@ def main(argv: list[str]) -> int:
     bk = make("fur_back", rub(secs, front, 0.12, 1.0))
     fr = make("fur_front", rub(secs, back, 0.12, 1.0))
     ok(centroid(mid(bk, secs)) < centroid(mid(fr, secs)) * 0.95,
-       "behind (the camera's side) is darker than in front (the chair's: %.0f against %.0f Hz)" % (centroid(mid(bk, secs)), centroid(mid(fr, secs))))
+       "behind (the camera's side) is darker than in front (the chair's: %.0f against %.0f Hz)" % (centroid(mid(bk, secs)),
+           centroid(mid(fr, secs))))
 
     # near is louder, a fingertip darker than a nail
     shell = {"shape": "shell", "size": [0.13, 0.09, 0.08], "material": "plastic"}
@@ -167,7 +170,8 @@ def main(argv: list[str]) -> int:
        "(%.1f against %.1f dB)" % (db(near_tap), db(far_tap)))
     finger = make("tap_shell_finger", hit([0.0, 0.0, -0.2], "skin", shell))
     nail = make("tap_shell_nail", hit([0.0, 0.0, -0.2], "nail", shell))
-    ok(centroid(finger) < centroid(nail) * 0.8, "a fingertip's tap is darker than a nail's (%.0f against %.0f Hz)" % (centroid(finger), centroid(nail)))
+    ok(centroid(finger) < centroid(nail) * 0.8,
+        "a fingertip's tap is darker than a nail's (%.0f against %.0f Hz)" % (centroid(finger), centroid(nail)))
 
     # stick-slip: the creak's slips, periodic at speed / SLIP_STEP
     def periodic_at(x: np.ndarray, hz: float) -> float:
@@ -193,7 +197,8 @@ def main(argv: list[str]) -> int:
 
     # nothing clips, the edges never click
     loud = make("fur_hard", rub(secs, left, 0.6, 6.0))
-    ok(float(np.abs(loud).max()) <= contact.CEILING + 1e-6, "a hard, quick rub stays under the ceiling (%.3f)" % float(np.abs(loud).max()))
+    ok(float(np.abs(loud).max()) <= contact.CEILING + 1e-6,
+        "a hard, quick rub stays under the ceiling (%.3f)" % float(np.abs(loud).max()))
     ok(all(float(np.abs(x[:, :3]).max()) < 1e-3 and float(np.abs(x[:, -3:]).max()) < 1e-3 for x in made.values()),
        "every sound begins and ends at silence")
 
@@ -245,7 +250,8 @@ def main(argv: list[str]) -> int:
 
     # the levels, for the ear and the voice beside them (it speaks at about -24 dB)
     for name, x in made.items():
-        print("      %-18s rms %6.1f dB  peak %6.1f dB  bright %5.0f Hz" % (name, db(x), 20 * np.log10(np.abs(x).max() + 1e-12), centroid(x)))
+        print("      %-18s rms %6.1f dB  peak %6.1f dB  bright %5.0f Hz" % (name, db(x), 20 * np.log10(np.abs(x).max() + 1e-12),
+            centroid(x)))
     if demo:
         demo.mkdir(parents=True, exist_ok=True)
         for name, x in made.items():

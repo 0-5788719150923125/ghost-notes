@@ -171,12 +171,14 @@ func timeline_items() -> Array:
 				its.append(it)
 		its.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
 		for it in its:
-			out.append({"label": String((it as Dictionary).get("label", "")), "at": float(g["start"]) + float((it as Dictionary)["at"]),
+			out.append({"label": String((it as Dictionary).get("label", "")), "at": float(g["start"])
+				+ float((it as Dictionary)["at"]),
 				"kind": String((it as Dictionary)["kind"]), "group": gi, "item": it})
 	return out
 
 
-## Row [param i] of [method timeline_items] pressed: its entry picked and shown (the show goes there), a verb picked in the inspector.
+## Row [param i] of [method timeline_items] pressed: its entry picked and shown (the show goes there), a verb picked in the
+## inspector.
 func pick_item(i: int) -> void:
 	var all := timeline_items()
 	if i < 0 or i >= all.size():
@@ -456,7 +458,8 @@ func add_key(field: String, at: float, actor := "") -> void:
 		# (an actor's: what its cast entry sets, else what an actor is built with)
 		var param := field.trim_prefix("actor.")
 		for c in _resolved(_path(_sel)).get("cast", []):
-			if c is Dictionary and String((c as Dictionary).get("id", "")) == actor and typeof((c as Dictionary).get(param)) in [TYPE_INT, TYPE_FLOAT]:
+			if c is Dictionary and String((c as Dictionary).get("id", "")) == actor \
+				and typeof((c as Dictionary).get(param)) in [TYPE_INT, TYPE_FLOAT]:
 				now = float((c as Dictionary)[param])
 		if now == null:
 			now = {"scale": 0.3, "hue": 0.6, "fade": 1.0}[param]
@@ -712,7 +715,8 @@ func _process(_delta: float) -> void:
 ## picked in the inspector ([method pick_actor]). A click that names nothing goes on to whatever else wants it.
 func _unhandled_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
-	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT or _source_on or _root == null or not _root.is_visible_in_tree():
+	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT or _source_on or _root == null \
+		or not _root.is_visible_in_tree():
 		return
 	var hit := Director.pick(mb.position)
 	if hit.has("actor") and pick_actor(String(hit["actor"])):
@@ -845,7 +849,8 @@ func _show_all() -> void:
 		_lanes.selected = _sub_i if _sub == "span" else -1
 		_lanes.set_track(_cast_ids(_sel), _spans(_sel), _nominal(_sel))
 		var tr: Variant = _resolved(_path(_sel)).get("track", {})
-		_lanes.set_keys((tr as Dictionary).get("keys", []) if tr is Dictionary and (tr as Dictionary).get("keys") is Array else [])
+		_lanes.set_keys((tr as Dictionary).get("keys", []) if tr is Dictionary and (tr as Dictionary).get("keys") is Array
+			else [])
 	_show_inspector()
 	set_cursor(_play_entry, _play_elapsed)
 

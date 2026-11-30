@@ -46,7 +46,8 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 		light_count = 2
 	elif layout == "row":
 		light_count = number("row_lamps", rng)
-	# An arranged layout wants lamps of a common size (the same fixture seen several times); a scatter wants them unequal, which reads as depth.
+	# An arranged layout wants lamps of a common size (the same fixture seen several times); a scatter wants them unequal, which
+	# reads as depth.
 	var common: float = number("lamp_size", rng)
 	var row_y: float = number("row_height", rng)
 	var ring_r := Vector2(rng.randf_range(0.28, 0.48), rng.randf_range(0.16, 0.38))

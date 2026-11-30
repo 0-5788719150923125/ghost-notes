@@ -38,7 +38,8 @@ func _run() -> void:
 		quit(2)
 		return
 	var spec := Props.sanitize(j.data as Dictionary, ["#b48a43", "#3f6b4a", "#d9d6c7"])
-	print("props_look_probe: %d things, %d materials" % [(spec["things"] as Array).size(), (spec["materials"] as Dictionary).size()])
+	print("props_look_probe: %d things, %d materials"
+		% [(spec["things"] as Array).size(), (spec["materials"] as Dictionary).size()])
 	var vp := SubViewport.new()
 	vp.size = Vector2i(W, H)
 	vp.own_world_3d = true
@@ -83,7 +84,8 @@ func _run() -> void:
 		built.append([node, w, b])
 		x += w
 		tall = maxf(tall, size.size.y)
-		print("  %-46s %5.1f x %5.1f x %5.1f cm, %d meshes, foot %d pts, %d wicks" % [String((t as Dictionary)["name"]).substr(0, 46),
+		print("  %-46s %5.1f x %5.1f x %5.1f cm, %d meshes, foot %d pts, %d wicks"
+			% [String((t as Dictionary)["name"]).substr(0, 46),
 			size.size.x * 100.0, size.size.y * 100.0, size.size.z * 100.0, (b["meshes"] as Array).size(),
 			(b["foot"] as PackedVector2Array).size(), (b["wicks"] as Array).size()])
 	var at := -x * 0.5
@@ -142,7 +144,8 @@ func _run() -> void:
 		world.add_child(lamp)
 		lamp.position = Vector3(-maxf(x * 0.5, 0.5), 0.85, -0.2)
 		lamp.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
-		print("props_look_probe: lamp bias %.4f normal %.3f size %.3f" % [lamp.shadow_bias, lamp.shadow_normal_bias, lamp.light_size])
+		print("props_look_probe: lamp bias %.4f normal %.3f size %.3f"
+			% [lamp.shadow_bias, lamp.shadow_normal_bias, lamp.light_size])
 	var key := OmniLight3D.new()
 	key.visible = key_on
 	key.light_color = Color(1.0, 0.72, 0.45)

@@ -1,22 +1,24 @@
 extends FormatPart
 class_name WorldPart
 
-## WorldPart - the 3D world a format is seen in (next/formats_as_data.md), a part any format with one names first in its definition:
-## the node its world is built under ([member Format.world_root]), the environment it is seen through ([member Format.world_env]:
-## its background, the room's ambient light, the tonemapper at its exposure, the Graphics menu's quality) and the eye that sees it
-## ([member Format.world_camera]: its lens and how near and far it sees, standing at `eye` looking at `look` until a part or the
-## format moves it) - and the stage set as every 3D world sets it ([constant STAGE]), given back as the format leaves. Its cast is its
-## own: the Director's scenes stand in as a hidden placeholder.
+## WorldPart - the 3D world a format is seen in (next/formats_as_data.md), a part any format with one names first in its
+## definition: the node its world is built under ([member Format.world_root]), the environment it is seen through ([member
+## Format.world_env]: its background, the room's ambient light, the tonemapper at its exposure, the Graphics menu's quality) and
+## the eye that sees it ([member Format.world_camera]: its lens and how near and far it sees, standing at `eye` looking at `look`
+## until a part or the format moves it) - and the stage set as every 3D world sets it ([constant STAGE]), given back as the format
+## leaves. Its cast is its own: the Director's scenes stand in as a hidden placeholder.
 ##
 ## Built as the format is mounted, so the parts after it in the definition (a set, an environment) find the world standing.
 ##
 ## Test: tests/formats/format_parts_check.gd (a format made of parts alone stands a world and sees it).
 
 const FIELDS := {
-	"background": {"label": "Background", "type": "color", "default": [0.0, 0.0, 0.0], "blurb": "What is seen where nothing stands, `[r, g, b]`."},
+	"background": {"label": "Background", "type": "color", "default": [0.0, 0.0, 0.0],
+		"blurb": "What is seen where nothing stands, `[r, g, b]`."},
 	"ambient": {"label": "Ambient", "type": "color", "default": [0.05, 0.05, 0.06],
 		"blurb": "How little the room gives back where no light falls, `[r, g, b]` (its lights are its set's and the Environment's)."},
-	"ambient_energy": {"label": "Ambient strength", "type": "num", "default": 1.0, "blurb": "How strongly that ambient light shines."},
+	"ambient_energy": {"label": "Ambient strength", "type": "num", "default": 1.0,
+		"blurb": "How strongly that ambient light shines."},
 	"exposure": {"label": "Exposure", "type": "num", "default": 1.0,
 		"blurb": "The tonemapper's exposure ([Tonemaps]); none: the environment part sets it."},
 	"glow": {"label": "Glow", "type": "map", "default": {},
@@ -30,15 +32,16 @@ const FIELDS := {
 	"far": {"label": "Farthest", "type": "num", "default": 30.0, "blurb": "How far the eye sees (meters)."},
 	"room": {"label": "Room", "type": "text", "default": "",
 		"blurb": "The role of the thing that is the room round the set: cut away where the eye stands outside it (none: no room)."},
-	"room_wall": {"label": "Room's walls", "type": "num", "default": 0.3, "blurb": "How thick the room's walls, floor and ceiling are (meters)."},
+	"room_wall": {"label": "Room's walls", "type": "num", "default": 0.3,
+		"blurb": "How thick the room's walls, floor and ceiling are (meters)."},
 }
 
 ## The stage as every 3D world sets it: 4x MSAA; one big positional shadow atlas whose first two quadrants are each one slot (a
 ## lamp's or candle's shadow a slot of its own of a big atlas, debanded: the stage's own atlas shows a diagonal moire of a lamp's
 ## shadow map on a page) and the other two in fours for everything else cast (an omni light takes two). 8192 (128 MB): a candle's
-## slot is 2048 texels, its cube drawn at half that, and the normal bias a filter needs ([ShadowFilter]) is counted in texels, so at
-## 4096 every shadow is lifted twice as far off what cast it. Debanding: a candle's pool on something smooth and dark falls off over
-## a few levels of 8 bits, each a ring round the flame; dithered, they are gone.
+## slot is 2048 texels, its cube drawn at half that, and the normal bias a filter needs ([ShadowFilter]) is counted in texels, so
+## at 4096 every shadow is lifted twice as far off what cast it. Debanding: a candle's pool on something smooth and dark falls off
+## over a few levels of 8 bits, each a ring round the flame; dithered, they are gone.
 const STAGE := {"msaa_3d": Viewport.MSAA_4X, "use_debanding": true, "positional_shadow_atlas_size": 8192,
 	"positional_shadow_atlas_quad_0": Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1,
 	"positional_shadow_atlas_quad_1": Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1,

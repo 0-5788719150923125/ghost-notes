@@ -93,7 +93,9 @@ const DRIFT_VMAX := 1.0 / 180.0     # raw maximum odometer/sec - deliberately sl
 const DRIFT_ACCEL := (1.0 / 180.0 - 1.0 / 600.0) / 8.0    # ramp crawl -> raw max over ~8s of unbroken drift
 const WARP_CHARGE := 6.0            # seconds of unbroken DRIFT before the drive charges
 const WARP_VEL := 1.0 / 16.0        # warp odometer/sec - the streaks that "move faster than velocity allows"
-const REEL_DECAY := 0.45            # bare-line retrieval (no hook) = EXPONENTIAL decay of the odometer (scaled by VoiceParty.reel_power) - unwinds from ANY distance in log-time, since the odometer is unbounded
+# bare-line retrieval (no hook) = EXPONENTIAL decay of the odometer (scaled by VoiceParty.reel_power) - unwinds from ANY distance
+# in log-time, since the odometer is unbounded
+const REEL_DECAY := 0.45
 # The fight is fought on the line: reeling hauls the odometer itself home in log-time (each equal slice of the arc
 # closes an equal factor of the distance - warp-fast from lightyears out, honest up close), and a strong run
 # reverses the haul: real line pays back out and the distance caption climbs. Progress is how much of the

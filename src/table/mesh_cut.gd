@@ -1,15 +1,15 @@
 extends RefCounted
 class_name MeshCut
 
-## MeshCut - a piece of a thing cut: its mesh kept on the near side of each of the piece's cuts, and each cut closed by a face of its
-## own - the inside of the thing where the blade went through ([TablePhysics]'s pieces, cut by a blade in [Particles]).
+## MeshCut - a piece of a thing cut: its mesh kept on the near side of each of the piece's cuts, and each cut closed by a face of
+## its own - the inside of the thing where the blade went through ([TablePhysics]'s pieces, cut by a blade in [Particles]).
 ##
-## A piece is drawn as the thing it was cut from, so a slice of a carrot is a slice of that carrot: its skin where the skin was, its cut
-## faces lighter, as the inside of a root or a candle is.
+## A piece is drawn as the thing it was cut from, so a slice of a carrot is a slice of that carrot: its skin where the skin was,
+## its cut faces lighter, as the inside of a root or a candle is.
 ##
-## Each plane is cut in turn (Sutherland-Hodgman, every vertex's normal, uvs and copy data carried along an edge it cuts), and what a
-## plane cuts through is closed: the edges it leaves are walked into loops and each loop filled (its outline laid flat in the plane and
-## triangulated), so a piece cut again closes its first face as well as its second.
+## Each plane is cut in turn (Sutherland-Hodgman, every vertex's normal, uvs and copy data carried along an edge it cuts), and
+## what a plane cuts through is closed: the edges it leaves are walked into loops and each loop filled (its outline laid flat in
+## the plane and triangulated), so a piece cut again closes its first face as well as its second.
 
 ## How near two ends of cut edges must be to be one point (meters), and the most loops a cut closes.
 const JOIN := 0.0002
@@ -31,7 +31,8 @@ static func cut(mesh: Mesh, xf: Transform3D, planes: Array, mats: Array, inside:
 		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL] if a[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
 		var uv2: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2] if a[Mesh.ARRAY_TEX_UV2] != null else PackedVector2Array()
-		var cp: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0] if a[Mesh.ARRAY_CUSTOM0] is PackedFloat32Array else PackedFloat32Array()
+		var cp: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0] if a[Mesh.ARRAY_CUSTOM0] is PackedFloat32Array \
+			else PackedFloat32Array()
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 		var tris: Array = []
 		var count := idx.size() if not idx.is_empty() else v.size()
@@ -41,7 +42,8 @@ static func cut(mesh: Mesh, xf: Transform3D, planes: Array, mats: Array, inside:
 				var i := idx[k + j] if not idx.is_empty() else k + j
 				poly.append(_vert(xf * v[i], (nb * n[i]).normalized() if i < n.size() else Vector3.UP,
 					uv[i] if i < uv.size() else Vector2.ZERO, uv2[i] if i < uv2.size() else Vector2.ZERO,
-					Color(cp[i * 4], cp[i * 4 + 1], cp[i * 4 + 2], cp[i * 4 + 3]) if cp.size() >= (i + 1) * 4 else Color(0, 0, 0, 0)))
+					Color(cp[i * 4], cp[i * 4 + 1], cp[i * 4 + 2], cp[i * 4 + 3]) if cp.size() >= (i + 1) * 4
+						else Color(0, 0, 0, 0)))
 			tris.append(poly)
 		surfaces.append({"polys": tris, "custom": not cp.is_empty(), "mat": mats[s] if s < mats.size() else null})
 	var faces: Array = []          # the cut faces so far, as polygons
@@ -67,7 +69,8 @@ static func inside_of(skin: Material) -> Material:
 	var c: Variant = m.get_shader_parameter("color")
 	if c is Color:
 		var k: Color = c
-		m.set_shader_parameter("color", k.lerp(Color(0.96, 0.92, 0.82), INSIDE).lerp(Color(k.get_luminance(), k.get_luminance(), k.get_luminance()), 0.15))
+		m.set_shader_parameter("color",
+			k.lerp(Color(0.96, 0.92, 0.82), INSIDE).lerp(Color(k.get_luminance(), k.get_luminance(), k.get_luminance()), 0.15))
 	return m
 
 

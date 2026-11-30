@@ -38,7 +38,8 @@ func _run() -> void:
 	var head := String(FrontMatter.split(FileAccess.get_file_as_string(path))["head"])
 	ed.open(path)
 	await _frames(3)
-	_ok(ed.visible and ed.title_edit.text == "Shopping" and ed.body.text == "Milk.\n", "opened, the card holds the title and the words alone")
+	_ok(ed.visible and ed.title_edit.text == "Shopping" and ed.body.text == "Milk.\n",
+		"opened, the card holds the title and the words alone")
 
 	print("-- the card grows with its words")
 	var short := ed._card.size.y
@@ -47,7 +48,8 @@ func _run() -> void:
 	await _frames(3)
 	var tall := ed._card.size.y
 	_ok(tall > short + 100.0, "THE CONTROL: fourteen lines make it taller than a few (%.0f to %.0f)" % [short, tall])
-	_ok(absf(ed._card.size.x - NoteEditor.WIDE) < 1.0 and tall > ed._card.size.x * 0.5, "it is no longer a square's shape: %.0f by %.0f" % [ed._card.size.x, tall])
+	_ok(absf(ed._card.size.x - NoteEditor.WIDE) < 1.0 and tall > ed._card.size.x * 0.5,
+		"it is no longer a square's shape: %.0f by %.0f" % [ed._card.size.x, tall])
 	ed.body.text = "A line.\n".repeat(200)
 	ed.body.text_changed.emit()
 	await _frames(3)
@@ -61,8 +63,10 @@ func _run() -> void:
 	await _wait(NoteEditor.SAVE_MS + 300)
 	var raw := FileAccess.get_file_as_string(ed.path)
 	_ok(raw.contains("Milk, eggs, bread.") and raw.contains("title: Groceries"), "the words and the title reach the file")
-	_ok(String(FrontMatter.split(raw)["head"]).replace("title: Groceries", "title: Shopping") == head, "the frontmatter kept byte for byte, but its title")
-	_ok(ed.path.get_file() == "Groceries.md" and _moves.size() == 1 and _moves[0][0] == path, "the file is renamed after its title, and says so")
+	_ok(String(FrontMatter.split(raw)["head"]).replace("title: Groceries", "title: Shopping") == head,
+		"the frontmatter kept byte for byte, but its title")
+	_ok(ed.path.get_file() == "Groceries.md" and _moves.size() == 1 and _moves[0][0] == path,
+		"the file is renamed after its title, and says so")
 
 	print("-- closed")
 	var kept := ed.path
@@ -79,7 +83,8 @@ func _run() -> void:
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	ed._scrim.gui_input.emit(click)
-	_ok(not ed.visible and not FileAccess.file_exists(blank), "a click beside the card closes it, and a new note left empty is gone")
+	_ok(not ed.visible and not FileAccess.file_exists(blank),
+		"a click beside the card closes it, and a new note left empty is gone")
 	var worded := NoteStore.create()
 	ed.open(worded, true)
 	ed.body.text = "Call the plumber.\n"

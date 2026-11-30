@@ -8,24 +8,24 @@ extends SceneTree
 ##   motes in all); sizes stay in their look's range, colors are colors, and a look's own color stands in for none.
 ## - The vocabulary names every kind, look, place and moment, with each look's sizes.
 ## - A function of show time: a mote's place and brightness are the same whenever asked; a mote that is away is where it went (out
-##   of the picture); a firefly blinks; an ember rises through its region and round again; nothing sinks under the air's floor (the
-##   room's, not its region's).
+##   of the picture); a firefly blinks; an ember rises through its region and round again; nothing sinks under the air's floor
+##   (the room's, not its region's).
 ## - Bursts are born the same way from the same moments - within their moment, most at its start, at the emitter - and a moved
 ##   moment is born again (in time, or its emitter's path); one not moved is left alone. A burst marks every time its moment
 ##   happens, or only the first, the last or the times it names.
-## - A mote's home is seen: in the picture, in front of the stage's occluders and short of where the air ends. Two-sided: homes drawn
-##   from the region's volume alone are hidden behind the table often, and without the limit some lie past the room's picture. Away,
-##   a mote is out of the picture or off in the distance - some of each.
+## - A mote's home is seen: in the picture, in front of the stage's occluders and short of where the air ends. Two-sided: homes
+##   drawn from the region's volume alone are hidden behind the table often, and without the limit some lie past the room's
+##   picture. Away, a mote is out of the picture or off in the distance - some of each.
 ## - A fly flies like one: fast legs with sharp turns, hardly ever still and never for long (a hover is a fraction of a second),
-##   never faster than a fly; its planned flight loops without a jump; gone, it is out of the picture or off in the distance blurred
-##   past seeing, about as long as asked; it carries no light. Two-sided: pixies over the same cloth neither zip nor turn sharply,
-##   and a lens without blur keeps a distant fly whole.
+##   never faster than a fly; its planned flight loops without a jump; gone, it is out of the picture or off in the distance
+##   blurred past seeing, about as long as asked; it carries no light. Two-sided: pixies over the same cloth neither zip nor turn
+##   sharply, and a lens without blur keeps a distant fly whole.
 ## - Nothing flies through what stands: a mote over the table or a thing on it stays above its top - a lit one by LIT_CLEAR, where
 ##   its light at full glow burns no spot that blooms - and the floor lifting it over a thing never makes it jump. Two-sided: with
 ##   nothing under them motes go into the table.
-## - Built: a fog volume per fog, a sprite per mote, no more lights than the cap. Motes that only drift (dust) are posed on the GPU, as
-##   many as MAX_ADRIFT and outside the all-motes cap, at their homes with their ways of wandering; the control, dust on visits, is
-##   posed on the CPU and held to MAX_MOTES.
+## - Built: a fog volume per fog, a sprite per mote, no more lights than the cap. Motes that only drift (dust) are posed on the
+##   GPU, as many as MAX_ADRIFT and outside the all-motes cap, at their homes with their ways of wandering; the control, dust on
+##   visits, is posed on the CPU and held to MAX_MOTES.
 
 var _fails := 0
 
@@ -41,7 +41,8 @@ func _ok(cond: bool, what: String) -> void:
 
 
 ## A stage like the card table's: a camera looking down across a table, the air's regions round it, and its lens - sharp over the
-## table, blurring past it to the room's 1% of the frame at 3.2 m, the air ending short of the room (as TableFormat._air_stage reckons them).
+## table, blurring past it to the room's 1% of the frame at 3.2 m, the air ending short of the room (as TableFormat._air_stage
+## reckons them).
 func _stage() -> Dictionary:
 	var lay := CardTable.layout_of(1234)
 	var cam: Transform3D = lay["camera"]
@@ -101,7 +102,8 @@ func _sanitize() -> bool:
 	var kept := _clean(crowd)
 	for m in kept:
 		motes += int(m["count"])
-	_ok(kept.size() <= Effects.MAX_EFFECTS and motes <= Effects.MAX_MOTES_ALL, "%d effects with %d motes were kept" % [kept.size(), motes])
+	_ok(kept.size() <= Effects.MAX_EFFECTS and motes <= Effects.MAX_MOTES_ALL, "%d effects with %d motes were kept"
+		% [kept.size(), motes])
 	# motes that only drift are posed on the GPU: as many as MAX_ADRIFT in one population, none counted in all's cap
 	var dusty: Array = []
 	for i in 3:
@@ -110,13 +112,17 @@ func _sanitize() -> bool:
 	_ok(dust.size() == 3 and dust.all(func(m: Dictionary) -> bool: return int(m["count"]) == Effects.MAX_ADRIFT)
 		and Effects.drifts(Effects.MOTES["dust"], false) and not Effects.drifts(Effects.MOTES["ember"], false)
 		and not Effects.drifts(Effects.MOTES["dust"], true) and not Effects.drifts(Effects.MOTES["pixie"], false),
-		"dust drifts, %d to a population and outside all's cap - the controls: embers rise, a lit mote and a pixie do not drift" % Effects.MAX_ADRIFT)
-	var sized := _clean([{"kind": "motes", "look": "pixie", "where": "over the cloth", "size": 300, "glow": -2, "colors": ["red", "#ff00ff"]},
+		"dust drifts, %d to a population and outside all's cap - the controls: embers rise, a lit mote and a pixie do not drift"
+			% Effects.MAX_ADRIFT)
+	var sized := _clean([{"kind": "motes", "look": "pixie", "where": "over the cloth", "size": 300, "glow": -2,
+		"colors": ["red", "#ff00ff"]},
 		{"kind": "burst", "look": "smoke", "on": "jumper", "size": 0.01}])
 	var pix: Dictionary = sized[0]
-	_ok(float(pix["size"]) == (Effects.MOTES["pixie"]["sizes"] as Vector2).y and float(pix["glow"]) == 0.0 and pix["colors"] == ["#ff00ff"],
+	_ok(float(pix["size"]) == (Effects.MOTES["pixie"]["sizes"] as Vector2).y and float(pix["glow"]) == 0.0 and pix["colors"]
+		== ["#ff00ff"],
 		"a pixie's size, glow or colors were not kept within its range: %s" % str(pix))
-	_ok(float(sized[1]["size"]) == (Effects.BURSTS["smoke"]["sizes"] as Vector2).x and sized[1]["colors"] == [Effects.BURSTS["smoke"]["color"]],
+	_ok(float(sized[1]["size"]) == (Effects.BURSTS["smoke"]["sizes"] as Vector2).x and sized[1]["colors"]
+		== [Effects.BURSTS["smoke"]["color"]],
 		"a burst's size was not kept within its look's range, or its own color did not stand in: %s" % str(sized[1]))
 	return true
 
@@ -125,7 +131,8 @@ func _vocabulary() -> bool:
 	var text := Effects.describe({"here": "a place"}, {"now": "a moment"})
 	for k in Effects.KINDS.keys() + Effects.MOTES.keys() + Effects.BURSTS.keys():
 		_ok(text.contains("- %s:" % k), "the vocabulary does not name %s" % k)
-	_ok(text.contains("- \"here\": a place") and text.contains("- \"now\": a moment"), "the vocabulary does not name the host's places and moments")
+	_ok(text.contains("- \"here\": a place") and text.contains("- \"now\": a moment"),
+		"the vocabulary does not name the host's places and moments")
 	_ok(text.contains("pixie: ") and text.contains("(3 mm, 1.5 to 8)"), "the vocabulary does not give a pixie's sizes")
 	return true
 
@@ -133,8 +140,8 @@ func _vocabulary() -> bool:
 func _motes() -> bool:
 	var stage := _stage()
 	var root := Node3D.new()
-	# drifting dust, built: posed on the GPU, each at its home with its ways of wandering, nothing posed each frame - the control: dust
-	# that goes away on visits is posed on the CPU, no more of it than MAX_MOTES
+	# drifting dust, built: posed on the GPU, each at its home with its ways of wandering, nothing posed each frame - the control:
+	# dust that goes away on visits is posed on the CPU, no more of it than MAX_MOTES
 	var still := Effects.build(_clean([{"kind": "motes", "look": "dust", "where": "over the cloth", "count": 300, "away": 0.0},
 		{"kind": "motes", "look": "dust", "where": "over the cloth", "count": 300, "away": 0.4}]), stage, 5)
 	var gpu: Dictionary = still.motes[0]
@@ -151,11 +158,15 @@ func _motes() -> bool:
 		"the control: dust on visits is posed on the CPU, no more of it than %d" % Effects.MAX_MOTES)
 	# ...and the rest of its count drifts round them on the GPU: how many it asks for is how thick the air is
 	var more: Dictionary = still.motes[2] if still.motes.size() > 2 else {}
-	_ok(not more.is_empty() and bool(more["drifting"]) and ((more["layer"] as Dictionary)["mm"] as MultiMesh).instance_count == 300 - Effects.MAX_MOTES,
-		"dust on visits asking for more than the CPU affords has the rest drifting on the GPU (%d)" % (((more["layer"] as Dictionary)["mm"] as MultiMesh).instance_count if not more.is_empty() else 0))
+	_ok(not more.is_empty() and bool(more["drifting"]) and ((more["layer"] as Dictionary)["mm"] as MultiMesh).instance_count
+		== 300 - Effects.MAX_MOTES,
+		"dust on visits asking for more than the CPU affords has the rest drifting on the GPU (%d)"
+			% (((more["layer"] as Dictionary)["mm"] as MultiMesh).instance_count if not more.is_empty() else 0))
 	still.release()
-	var darting := Effects.build(_clean([{"kind": "motes", "look": "pixie", "where": "over the cloth", "count": 300, "away": 0.4}]), stage, 5)
-	_ok(darting.motes.size() == 1, "the control: motes that cannot only drift (pixies dart) keep to what the CPU affords, nothing more made")
+	var darting := Effects.build(_clean([{"kind": "motes", "look": "pixie", "where": "over the cloth", "count": 300,
+		"away": 0.4}]), stage, 5)
+	_ok(darting.motes.size() == 1,
+		"the control: motes that cannot only drift (pixies dart) keep to what the CPU affords, nothing more made")
 	darting.release()
 	var air := Effects.build(_clean([{"kind": "motes", "look": "pixie", "where": "beyond the table", "count": 12, "away": 0.5},
 		{"kind": "motes", "look": "firefly", "where": "over the cloth", "count": 6},
@@ -176,10 +187,13 @@ func _motes() -> bool:
 				var s: Variant = Effects._screen(stage, a["pos"])
 				var deep := _depth(stage, a["pos"]) > float(stage["deep"]) * 0.85
 				away_deep += 1 if deep else 0
-				away_out += 1 if deep or s == null or (s as Vector2).x < 0.0 or (s as Vector2).x > 1.0 or (s as Vector2).y < 0.0 or (s as Vector2).y > 1.0 else 0
+				away_out += 1 if deep or s == null or (s as Vector2).x < 0.0 or (s as Vector2).x > 1.0 or (s as Vector2).y < 0.0 \
+					or (s as Vector2).y > 1.0 else 0
 	_ok(same, "a mote is not the same whenever it is asked for at one time")
-	_ok(aways > 0 and away_out == aways, "a mote that is away is in the picture and not off in the distance (%d of %d)" % [aways - away_out, aways])
-	_ok(away_deep > 0 and away_deep < aways, "motes away were all off in the distance or none were (%d of %d)" % [away_deep, aways])
+	_ok(aways > 0 and away_out == aways, "a mote that is away is in the picture and not off in the distance (%d of %d)"
+		% [aways - away_out, aways])
+	_ok(away_deep > 0 and away_deep < aways, "motes away were all off in the distance or none were (%d of %d)"
+		% [away_deep, aways])
 	var ff: Dictionary = air.motes[1]
 	var lo := INF
 	var hi := -INF
@@ -196,13 +210,16 @@ func _motes() -> bool:
 	var rises := 0
 	for i in range(1, ys.size()):
 		rises += 1 if ys[i] > ys[i - 1] else 0
-	_ok(rises > ys.size() * 0.7 and ys[ys.size() - 1] <= box.end.y + 1e-3, "an ember does not rise through its region and round (%d of %d steps up)" % [rises, ys.size()])
+	_ok(rises > ys.size() * 0.7 and ys[ys.size() - 1] <= box.end.y + 1e-3,
+		"an ember does not rise through its region and round (%d of %d steps up)" % [rises, ys.size()])
 	var under := 0
 	for pop in air.motes:
 		for m in (pop as Dictionary)["each"]:
 			for i in 50:
-				under += 1 if (Effects.mote_at(pop, m, float(i) * 1.7)["pos"] as Vector3).y < float((pop as Dictionary)["floor"]) - 1e-4 else 0
-	_ok(under == 0 and float((air.motes[1] as Dictionary)["floor"]) < -0.5, "%d mote places were under the air's floor (the room's, %.2f)" % [under, float((air.motes[1] as Dictionary)["floor"])])
+				under += 1 if (Effects.mote_at(pop, m, float(i) * 1.7)["pos"] as Vector3).y \
+					< float((pop as Dictionary)["floor"]) - 1e-4 else 0
+	_ok(under == 0 and float((air.motes[1] as Dictionary)["floor"]) < -0.5,
+		"%d mote places were under the air's floor (the room's, %.2f)" % [under, float((air.motes[1] as Dictionary)["floor"])])
 	root.free()
 	return true
 
@@ -218,12 +235,15 @@ func _flies() -> bool:
 	root.add_child(air.root)
 	var fly := _flight(air.motes[0])
 	var pixie := _flight(air.motes[1])
-	print("  flies: up to %.2f m/s, %.2f sharp turns a second, still %.0f%% of half-seconds; pixies: %.2f m/s, %.2f turns, %.0f%%" % [
+	print("  flies: up to %.2f m/s, %.2f sharp turns a second, still %.0f%% of half-seconds; pixies: %.2f m/s, %.2f turns, %.0f%%"
+		% [
 		fly["top"], fly["turns"], fly["still"] * 100.0, pixie["top"], pixie["turns"], pixie["still"] * 100.0])
 	_ok(fly["top"] > 1.0 and fly["top"] < 5.0, "a fly's fastest is %.2f m/s (a fly zips, at a fly's speed)" % fly["top"])
 	_ok(fly["turns"] > 1.0, "a fly turns sharply only %.2f times a second" % fly["turns"])
-	_ok(fly["still"] > 0.01 and fly["still"] < 0.25, "a fly is still for %.0f%% of half-seconds (hardly ever, but now and then)" % (fly["still"] * 100.0))
-	_ok(pixie["top"] < 0.6 and pixie["turns"] < fly["turns"] * 0.2, "control: pixies zip (%.2f m/s) or turn sharply (%.2f a second) like flies" % [pixie["top"], pixie["turns"]])
+	_ok(fly["still"] > 0.01 and fly["still"] < 0.25, "a fly is still for %.0f%% of half-seconds (hardly ever, but now and then)"
+		% (fly["still"] * 100.0))
+	_ok(pixie["top"] < 0.6 and pixie["turns"] < fly["turns"] * 0.2,
+		"control: pixies zip (%.2f m/s) or turn sharply (%.2f a second) like flies" % [pixie["top"], pixie["turns"]])
 	# a hover is a fraction of a second, and the plan loops without a jump
 	var longest := 0.0
 	var loops := true
@@ -254,11 +274,14 @@ func _flies() -> bool:
 			if float(a["presence"]) == 0.0:
 				gone += 1
 				var sc: Variant = Effects._screen(stage, a["pos"])
-				var inside := sc != null and (sc as Vector2).x > 0.0 and (sc as Vector2).x < 1.0 and (sc as Vector2).y > 0.0 and (sc as Vector2).y < 1.0
+				var inside := sc != null and (sc as Vector2).x > 0.0 and (sc as Vector2).x < 1.0 and (sc as Vector2).y > 0.0 \
+					and (sc as Vector2).y < 1.0
 				deep_gone += 1 if inside else 0
 				seen_gone += 1 if inside and Effects.speck_ink(stage, a["pos"], body) > 0.1 else 0
-	_ok(absf(float(gone) / samples - 0.5) < 0.15, "flies asked to be away half the time were gone %.0f%% of it" % (100.0 * gone / samples))
-	_ok(seen_gone == 0 and deep_gone > 0, "%d times a fly that was gone could be seen (%d of them off in the distance)" % [seen_gone, deep_gone])
+	_ok(absf(float(gone) / samples - 0.5) < 0.15, "flies asked to be away half the time were gone %.0f%% of it"
+		% (100.0 * gone / samples))
+	_ok(seen_gone == 0 and deep_gone > 0, "%d times a fly that was gone could be seen (%d of them off in the distance)"
+		% [seen_gone, deep_gone])
 	# THE LENS: a speck over the table is whole; one off in the distance is blurred away - control, a lens
 	# with no blur keeps it whole there
 	var cam: Transform3D = stage["camera"]
@@ -272,13 +295,14 @@ func _flies() -> bool:
 		"a fly over the table shows %.2f of itself and one off in the distance %.2f (control, no blur: %.2f)" % [
 		Effects.speck_ink(stage, mid, body), Effects.speck_ink(stage, distant, body), Effects.speck_ink(open, distant, body)])
 	var m0: Dictionary = (air.motes[0] as Dictionary)["each"][0]
-	_ok(Effects.mote_at(air.motes[0], m0, 41.3)["pos"] == Effects.mote_at(air.motes[0], m0, 41.3)["pos"], "a fly is not where it was when asked again")
+	_ok(Effects.mote_at(air.motes[0], m0, 41.3)["pos"] == Effects.mote_at(air.motes[0], m0, 41.3)["pos"],
+		"a fly is not where it was when asked again")
 	root.free()
 	return true
 
 
-## How a population flies over a minute at 60 Hz: its top speed, its sharp turns a second (its heading swung past 60 degrees within
-## a twentieth of a second, at speed) and the share of half-seconds it went under 2 cm (still, its buzz aside).
+## How a population flies over a minute at 60 Hz: its top speed, its sharp turns a second (its heading swung past 60 degrees
+## within a twentieth of a second, at speed) and the share of half-seconds it went under 2 cm (still, its buzz aside).
 func _flight(pop: Dictionary) -> Dictionary:
 	var dt := 1.0 / 60.0
 	var top := 0.0
@@ -304,7 +328,8 @@ func _flight(pop: Dictionary) -> Dictionary:
 
 func _bursts() -> bool:
 	var fx: Dictionary = _clean([{"kind": "burst", "look": "sparks", "on": "jumper", "count": 80}])[0]
-	var path := [[10.0, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.05, 0.0))], [11.0, Transform3D(Basis.IDENTITY, Vector3(0.2, 0.05, 0.0))]]
+	var path := [[10.0, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.05, 0.0))],
+		[11.0, Transform3D(Basis.IDENTITY, Vector3(0.2, 0.05, 0.0))]]
 	var moments := [{"t": 10.0, "dur": 1.0, "from": "card", "path": path}]
 	var a := Effects.births(fx, moments, 7)
 	var b := Effects.births(fx, moments, 7)
@@ -319,7 +344,8 @@ func _bursts() -> bool:
 		var at := Effects._along(path, born)
 		near += 1 if ((p as Dictionary)["pos"] as Vector3).distance_to(at.origin) < 0.08 else 0
 	_ok(inside == a.size(), "%d of %d particles were born outside their moment" % [a.size() - inside, a.size()])
-	_ok(early > a.size() / 2, "a burst does not throw most of itself at its start (%d of %d in the first 30%%)" % [early, a.size()])
+	_ok(early > a.size() / 2, "a burst does not throw most of itself at its start (%d of %d in the first 30%%)"
+		% [early, a.size()])
 	_ok(near == a.size(), "%d of %d particles were born away from the emitter" % [a.size() - near, a.size()])
 	var moved := Effects.births(fx, [{"t": 12.0, "dur": 1.0, "from": "card", "path": path}], 7)
 	_ok(str(moved) != str(a), "a moved moment was born the same")
@@ -336,10 +362,11 @@ func _bursts() -> bool:
 	# a card's pose can move while its moment's time stands: born again from where its emitter now is
 	var shifted := [[10.0, (path[0][1] as Transform3D).translated(Vector3(0.0, 0.0, 0.1))], [11.0, path[1][1]]]
 	air.plan({"jumper": [{"t": 20.0, "dur": 1.0, "from": "card", "path": shifted}]})
-	_ok(int((air.bursts[0] as Dictionary)["plans"]) == 3, "a moment whose emitter moved (its time the same) was not planned again")
+	_ok(int((air.bursts[0] as Dictionary)["plans"]) == 3,
+		"a moment whose emitter moved (its time the same) was not planned again")
 	root.free()
-	# which times it marks: a moment that comes with every card is marked at every card only when asked - the first, the last, or the
-	# times named
+	# which times it marks: a moment that comes with every card is marked at every card only when asked - the first, the last, or
+	# the times named
 	var five: Array = []
 	for i in 5:
 		five.append({"t": 10.0 * float(i + 1), "dur": 0.3, "from": "card", "path": path})
@@ -347,11 +374,13 @@ func _bursts() -> bool:
 		and _marked(five, 3) == [30.0], "a burst does not mark the times of its moment it names")
 	_ok(_marked(five, null).size() == 5 and _marked(five, "whenever").size() == 5 and _marked(five, [0, -2]).size() == 5,
 		"control: a burst naming no time (or junk) does not mark every time")
-	var once := Effects.build(_clean([{"kind": "burst", "look": "stars", "on": "reveal", "which": "last", "count": 30}]), _stage(), 5)
+	var once := Effects.build(_clean([{"kind": "burst", "look": "stars", "on": "reveal", "which": "last", "count": 30}]),
+		_stage(), 5)
 	root = Node3D.new()
 	root.add_child(once.root)
 	once.plan({"reveal": five})
-	_ok(((once.bursts[0] as Dictionary)["layer"] as Dictionary)["mm"].instance_count == 30, "a burst on the last reveal is not born once")
+	_ok(((once.bursts[0] as Dictionary)["layer"] as Dictionary)["mm"].instance_count == 30,
+		"a burst on the last reveal is not born once")
 	root.free()
 	return true
 
@@ -366,7 +395,8 @@ func _homes() -> bool:
 	for i in 200:
 		var p := Effects._in_view(box, stage, rng)
 		var s: Variant = Effects._screen(stage, p)
-		seen += 1 if s != null and (s as Vector2).x >= 0.0 and (s as Vector2).x <= 1.0 and (s as Vector2).y >= 0.0 and (s as Vector2).y <= 1.0 else 0
+		seen += 1 if s != null and (s as Vector2).x >= 0.0 and (s as Vector2).x <= 1.0 and (s as Vector2).y >= 0.0 \
+			and (s as Vector2).y <= 1.0 else 0
 		hidden += 1 if Effects._hidden(stage, p) else 0
 	_ok(seen == 200 and hidden == 0, "mote homes were out of the picture (%d) or behind the table (%d)" % [200 - seen, hidden])
 	# none past where the air ends (the room's picture stands there): control - without the limit, some are
@@ -427,7 +457,8 @@ func _floors() -> bool:
 	_ok(into == 0 and low == 0, "motes went into what stands (%d) or a lit one flew low over it (%d)" % [into, low])
 	_ok(bare_into > 0, "control: with nothing under them motes never went into the table")
 	print("  a frame's longest step: %.1f cm with the floor, %.1f without" % [step * 100.0, bare_step * 100.0])
-	_ok(step < bare_step * 1.5, "the floor makes a mote jump: %.1f cm in a frame against %.1f without it" % [step * 100.0, bare_step * 100.0])
+	_ok(step < bare_step * 1.5, "the floor makes a mote jump: %.1f cm in a frame against %.1f without it"
+		% [step * 100.0, bare_step * 100.0])
 	# the light at its closest: at full glow, LIT_CLEAR off a pale surface, it burns no spot that blooms
 	var glare := 0.0
 	var fog := INF
@@ -439,7 +470,8 @@ func _floors() -> bool:
 			var fall := pow(maxf(1.0 - pow(d / light.omni_range, 4.0), 0.0), 2.0) * pow(d, -light.omni_attenuation)
 			glare = maxf(glare, light.light_energy * fall * 0.84 / PI)
 			fog = minf(fog, light.light_volumetric_fog_energy)
-	_ok(glare > 0.0 and glare < 1.0, "a mote's light %.0f mm off a pale surface lights it to %.2f (blooms past 1.25)" % [Effects.LIT_CLEAR * 1000.0, glare])
+	_ok(glare > 0.0 and glare < 1.0, "a mote's light %.0f mm off a pale surface lights it to %.2f (blooms past 1.25)"
+		% [Effects.LIT_CLEAR * 1000.0, glare])
 	_ok(fog >= 10.0, "a mote's light is not mostly the fog's (%.1f times a surface's)" % fog)
 	root.free()
 	return true
@@ -458,7 +490,8 @@ func _built() -> bool:
 		lights += 1 if c is OmniLight3D else 0
 	_ok(vols == 2 and air.has_fog(), "%d fog volumes were built for 2 fogs" % vols)
 	_ok(lights == Effects.MAX_LIGHTS, "%d mote lights were made, the cap being %d" % [lights, Effects.MAX_LIGHTS])
-	_ok(((air.motes[0] as Dictionary)["layer"]["mm"] as MultiMesh).instance_count == 30, "a mote population was not one sprite each")
+	_ok(((air.motes[0] as Dictionary)["layer"]["mm"] as MultiMesh).instance_count == 30,
+		"a mote population was not one sprite each")
 	air.tick(12.5)
 	root.free()
 	return true

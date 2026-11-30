@@ -3,10 +3,10 @@ class_name DesignWindow
 
 ## DesignWindow - a painted design's elements as rows (next/editing.md step 4): reorder, move to a beat, re-time, remove.
 ##
-## Each element of each design (`skin.json`, [Skins]) is a row: its id, the layer it lays, the tool and how, the pot, then what may
-## change - the beat it is laid in, the seconds it may take, its place among the rest (up, down), and remove. Apply hands the design
-## back to whoever opened it ([member take]), who writes it as a hand's version and makes the work again from it; the elements' own
-## programs (the host's) are untouched - only which run, when and for how long.
+## Each element of each design (`skin.json`, [Skins]) is a row: its id, the layer it lays, the tool and how, the pot, then what
+## may change - the beat it is laid in, the seconds it may take, its place among the rest (up, down), and remove. Apply hands the
+## design back to whoever opened it ([member take]), who writes it as a hand's version and makes the work again from it; the
+## elements' own programs (the host's) are untouched - only which run, when and for how long.
 
 ## (doc: Dictionary) -> String: the design written, "" when it was, else why not.
 var take: Callable = Callable()
@@ -89,7 +89,8 @@ func _build() -> void:
 		for ei in els.size():
 			var e: Dictionary = els[ei] if els[ei] is Dictionary else {}
 			var plan: Dictionary = e.get("plan", {}) if e.get("plan") is Dictionary else {}
-			for text in [String(e.get("id", "")), String(e.get("stage", "")), "%s, %s" % [String(plan.get("part", "")), String(plan.get("how", ""))],
+			for text in [String(e.get("id", "")), String(e.get("stage", "")), "%s, %s"
+				% [String(plan.get("part", "")), String(plan.get("how", ""))],
 					String(plan.get("pot", ""))]:
 				var l := Label.new()
 				l.text = text
@@ -113,7 +114,8 @@ func _build() -> void:
 				var b := Button.new()
 				b.text = glyph
 				b.flat = true
-				b.tooltip_text = {"↑": "Laid before the one above it", "↓": "Laid after the one below it", "✕": "Not laid at all"}[glyph]
+				b.tooltip_text = {"↑": "Laid before the one above it", "↓": "Laid after the one below it",
+					"✕": "Not laid at all"}[glyph]
 				b.pressed.connect(_press.bind(gi, ei, glyph))
 				_grid.add_child(b)
 

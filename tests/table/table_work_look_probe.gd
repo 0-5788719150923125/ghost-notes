@@ -42,8 +42,10 @@ func _run() -> void:
 		var h := FileAccess.open(DIR.path_join(String(f[0])), FileAccess.WRITE)
 		h.store_string(JSON.stringify(f[1]))
 		h.close()
-	var positions := [{"name": "the base", "asks": "x", "work": "the ink is poured in"}, {"name": "the heart", "asks": "y", "work": "the herbs are ground"}]
-	var plan := {"look": {"candles": 1, "palette": ["#3a2a20", "#c8a060"]}, "spread": {"positions": positions}, "work_close": "the brew glows"}
+	var positions := [{"name": "the base", "asks": "x", "work": "the ink is poured in"},
+		{"name": "the heart", "asks": "y", "work": "the herbs are ground"}]
+	var plan := {"look": {"candles": 1, "palette": ["#3a2a20", "#c8a060"]}, "spread": {"positions": positions},
+		"work_close": "the brew glows"}
 	var cards: Array = []
 	for i in 2:
 		cards.append({"key": "c%d" % i, "name": "Card %d" % i, "numeral": str(i), "reversed": false, "jumper": false,
@@ -53,7 +55,8 @@ func _run() -> void:
 		var text := "Some words said about it at an easy pace for a while, and then a few more words after that, slowly."
 		if String(m.get("say", "")) == "say:work:2":
 			text = "Into the mortar they go and now we <!-- act: grind --> grind them slowly round and round, a little more, until they are fine, and a little more."
-		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": text if not String(m.get("say", "")).is_empty() else ""})
+		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": text if not String(m.get("say", "")).is_empty()
+			else ""})
 	var script := CardReading.compose(passages)
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
@@ -67,7 +70,8 @@ func _run() -> void:
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.words = preload("res://tests/table/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
-	subs.document = {"source": script, "title": "Work Look", "table": {"show": "table-work-look", "seed": 4, "dir": DIR, "plan": plan, "cards": cards}}
+	subs.document = {"source": script, "title": "Work Look",
+		"table": {"show": "table-work-look", "seed": 4, "dir": DIR, "plan": plan, "cards": cards}}
 	add_child(subs)
 	format.bind_captions(subs)
 	var tm := format as TableFormat

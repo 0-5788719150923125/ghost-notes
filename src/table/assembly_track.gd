@@ -1,12 +1,13 @@
 extends RefCounted
 class_name AssemblyTrack
 
-## AssemblyTrack - what happened to the bricks, read back ([AssemblyBake] wrote it, stretch by stretch, on a clock of its own - the record's
-## tau - that stops whenever nothing is moving). A piece's pose at any moment of the record is a lookup, so a scrub lands exactly where the
-## same moment was and an hour costs a frame what a minute does: nothing here is worked out again. It knows nothing of the show's time,
-## which [method Assembly.lay] maps onto it.
+## AssemblyTrack - what happened to the bricks, read back ([AssemblyBake] wrote it, stretch by stretch, on a clock of its own -
+## the record's tau - that stops whenever nothing is moving). A piece's pose at any moment of the record is a lookup, so a scrub
+## lands exactly where the same moment was and an hour costs a frame what a minute does: nothing here is worked out again. It
+## knows nothing of the show's time, which [method Assembly.lay] maps onto it.
 
-## A record's tau is looked up by twentieths of a second, for what moved near it: a coarser step has a frame posing the whole heap in a dig.
+## A record's tau is looked up by twentieths of a second, for what moved near it: a coarser step has a frame posing the whole heap
+## in a dig.
 const BUCKET := 0.05
 
 var stock_ready := false
@@ -135,7 +136,8 @@ func _start_of(id: int) -> Transform3D:
 	if start.size() < (id + 1) * 7:
 		return Transform3D.IDENTITY
 	var i := id * 7
-	return Transform3D(Basis(Quaternion(start[i + 3], start[i + 4], start[i + 5], start[i + 6])), Vector3(start[i], start[i + 1], start[i + 2]))
+	return Transform3D(Basis(Quaternion(start[i + 3], start[i + 4], start[i + 5], start[i + 6])),
+		Vector3(start[i], start[i + 1], start[i + 2]))
 
 
 static func _key(k: PackedFloat32Array, i: int) -> Transform3D:

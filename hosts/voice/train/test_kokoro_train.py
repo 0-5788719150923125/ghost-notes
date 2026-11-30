@@ -114,7 +114,8 @@ def whole_frames():
 
     placed = [2.4, 2.45, 7.2, 9.9]
     got = whole(placed, 5, 12)
-    ok(int(got.sum()) == 12 and int(got.min()) >= 1 and len(got) == 5, "each id at least one frame, all of them 12 (%s)" % list(got))
+    ok(int(got.sum()) == 12 and int(got.min()) >= 1 and len(got) == 5,
+        "each id at least one frame, all of them 12 (%s)" % list(got))
     plain = np.diff(np.round(np.concatenate([[0.0], placed, [12.0]])))
     ok(int(plain.min()) == 0, "CONTROL: rounded alone, an id has none (%s)" % list(plain.astype(int)))
 
@@ -127,15 +128,18 @@ def a_lessons_batch():
     items = []
     for k, frames in enumerate(([3, 2, 4], [1, 5])):
         total = sum(frames)
-        items.append({"ids": np.arange(len(frames)) + 1, "frames": np.array(frames), "audio": np.arange(total * HOP, dtype=np.float32) + 1000 * k,
+        items.append({"ids": np.arange(len(frames)) + 1, "frames": np.array(frames), "audio": np.arange(total * HOP,
+            dtype=np.float32) + 1000 * k,
                       "f0": np.full(2 * total, 100.0 + k, np.float32), "n": np.full(2 * total, 1.0 + k, np.float32)})
     b = batch(items, "cpu", 4 * HOP / 24000.0)
     aln = b["aln"]
     ok(torch.equal(aln[0].sum(0), torch.ones(9)) and torch.equal(aln[1].sum(0)[:6], torch.ones(6))
        and float(aln[1].sum(0)[6:].sum()) == 0.0, "each frame of a sentence aligned to one id, none past its end")
-    ok(float(b["f0"][1, :12].min()) == 101.0 and float(b["f0"][1, 12:].abs().max()) == 0.0, "pitch at twice the frame rate, padded with none")
+    ok(float(b["f0"][1, :12].min()) == 101.0 and float(b["f0"][1, 12:].abs().max()) == 0.0,
+        "pitch at twice the frame rate, padded with none")
     c = int(b["crop"][0])
-    ok(torch.equal(b["audio"][0], torch.from_numpy(items[0]["audio"][c * HOP:(c + 4) * HOP])), "the stretch is cut where the batch says")
+    ok(torch.equal(b["audio"][0], torch.from_numpy(items[0]["audio"][c * HOP:(c + 4) * HOP])),
+        "the stretch is cut where the batch says")
     z = torch.arange(20.0).view(1, 1, 20).repeat(2, 1, 1)
     w = window(z, torch.tensor([3, 18]), 4)
     ok(torch.equal(w[0, 0], torch.tensor([3.0, 4.0, 5.0, 6.0])) and torch.equal(w[1, 0], torch.tensor([18.0, 19.0, 0.0, 0.0])),
@@ -236,7 +240,8 @@ def the_ear():
 
     kept = ear.resample(torch.from_numpy(np.sin(2 * np.pi * 1000.0 * t))[None])[0].numpy()
     high = ear.resample(torch.from_numpy(np.sin(2 * np.pi * 10000.0 * t))[None])[0].numpy()
-    ok(len(kept) == 16000 and abs(level(kept, 16000, 1000.0) - level(np.sin(2 * np.pi * 1000.0 * np.arange(16000) / 16000), 16000, 1000.0)) < 0.2,
+    ok(len(kept) == 16000 and abs(level(kept, 16000, 1000.0) - level(np.sin(2 * np.pi * 1000.0 * np.arange(16000) / 16000), 16000,
+        1000.0)) < 0.2,
        "24 kHz to 16: a 1 kHz tone kept at its level")
     ok(level(high, 16000, 6000.0) < level(kept, 16000, 1000.0) - 40.0, "a 10 kHz tone taken out (over 40 dB down)")
     naive = np.interp(np.arange(16000) / 16000, t, np.sin(2 * np.pi * 10000.0 * t))

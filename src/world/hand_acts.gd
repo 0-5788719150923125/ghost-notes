@@ -1,20 +1,21 @@
 extends RefCounted
 class_name HandActs
 
-## HandActs - what hands nobody sees do to the things of a format's world (next/studio.md; next/formats_as_data.md): the words
-## an act's mark may use, as rows, and each act made into its motion. WHAT THE HANDS WORK IS THE SET'S, never this engine's: the things,
-## which of them each verb takes and the tools a hand brings are its definition's [HandsPart], handed in with the set's `geo` (its
-## `hands`), and an act on a thing goes by that thing's KIND - a `ball`, a `body` or a `pair` - never by its name. An act is a pure function of its own time ([method make]): where each thing it moves is
-## ([member Gesture.RATE] a second), where the windscreen is pressed (`touches`), how the camera and the microphone shake from a
-## tap, and the CONTACT LANES its sound is made from (`sound`, hosts/music/contact.py's spec) - for each contact where it is round
-## the microphone, how fast it slides and how hard it presses, and each hit with its speed. The same motion is seen and heard.
+## HandActs - what hands nobody sees do to the things of a format's world (next/studio.md; next/formats_as_data.md): the words an
+## act's mark may use, as rows, and each act made into its motion. WHAT THE HANDS WORK IS THE SET'S, never this engine's: the
+## things, which of them each verb takes and the tools a hand brings are its definition's [HandsPart], handed in with the set's
+## `geo` (its `hands`), and an act on a thing goes by that thing's KIND - a `ball`, a `body` or a `pair` - never by its name. An
+## act is a pure function of its own time ([method make]): where each thing it moves is ([member Gesture.RATE] a second), where
+## the windscreen is pressed (`touches`), how the camera and the microphone shake from a tap, and the CONTACT LANES its sound is
+## made from (`sound`, hosts/music/contact.py's spec) - for each contact where it is round the microphone, how fast it slides and
+## how hard it presses, and each hit with its speed. The same motion is seen and heard.
 ##
-## Where the microphone is, how big its windscreen is and where the things rest are the set's ([method HandsPart.measure]'s `geo`), and
-## so is how big what the hands work is - MEASURED FROM THE MAKE USED, never assumed: the blocks stack, meet and are heard by the make's
-## box and face, carried the top of the stack first up and last down ([method _stacked]); the brush's hard parts are kept out of the
-## windscreen's fur and carried round it ([method _round_the_windscreen], [KeepOut]); a hand's sway is drawn from the thing's own name
-## ([method Gesture.held_of]). All of it in the motion its sound is made from. The listener is a head at the capsule, turned as the viewer
-## is (x to the viewer's right, y up, z toward the viewer).
+## Where the microphone is, how big its windscreen is and where the things rest are the set's ([method HandsPart.measure]'s
+## `geo`), and so is how big what the hands work is - MEASURED FROM THE MAKE USED, never assumed: the blocks stack, meet and are
+## heard by the make's box and face, carried the top of the stack first up and last down ([method _stacked]); the brush's hard
+## parts are kept out of the windscreen's fur and carried round it ([method _round_the_windscreen], [KeepOut]); a hand's sway is
+## drawn from the thing's own name ([method Gesture.held_of]). All of it in the motion its sound is made from. The listener is a
+## head at the capsule, turned as the viewer is (x to the viewer's right, y up, z toward the viewer).
 ##
 ## Test: tests/studio/studio_script_check.gd.
 
@@ -31,9 +32,11 @@ const VERBS := {
 		"tool": "nail", "secs": 8.0},
 	"scrape": {"label": "Scrape", "blurb": "One wooden block slid along the other: a rasp that rises with the speed, and a creak where it goes slow and presses hard.",
 		"tool": "wood", "secs": 12.0},
-	"knock": {"label": "Knock", "blurb": "The two wooden blocks struck together in rolls: a dry, quick knock, deep this close to the microphone.",
+	"knock": {"label": "Knock",
+		"blurb": "The two wooden blocks struck together in rolls: a dry, quick knock, deep this close to the microphone.",
 		"tool": "wood", "secs": 8.0},
-	"cup": {"label": "Cup", "blurb": "Both hands closed round the windscreen, squeezing and turning: a deep pressure rumble in both ears at once.",
+	"cup": {"label": "Cup",
+		"blurb": "Both hands closed round the windscreen, squeezing and turning: a deep pressure rumble in both ears at once.",
 		"tool": "skin", "secs": 12.0},
 }
 ## Where round the microphone, as the listener hears it: `at` a direction (x right, y up, z toward the viewer), or `sweep`
@@ -44,8 +47,10 @@ const SIDES := {
 	"front": {"label": "Front", "blurb": "The side toward the camera.", "at": Vector3(0.0, 0.0, -1.0)},
 	"back": {"label": "Back", "blurb": "The side toward you.", "at": Vector3(0.0, 0.0, 1.0)},
 	"top": {"label": "Top", "blurb": "Over the top.", "at": Vector3(0.0, 1.0, 0.0)},
-	"front-left": {"label": "Front left", "blurb": "Between the camera's side and the left.", "at": Vector3(-0.7071, 0.0, -0.7071)},
-	"front-right": {"label": "Front right", "blurb": "Between the camera's side and the right.", "at": Vector3(0.7071, 0.0, -0.7071)},
+	"front-left": {"label": "Front left", "blurb": "Between the camera's side and the left.",
+		"at": Vector3(-0.7071, 0.0, -0.7071)},
+	"front-right": {"label": "Front right", "blurb": "Between the camera's side and the right.",
+		"at": Vector3(0.7071, 0.0, -0.7071)},
 	"back-left": {"label": "Back left", "blurb": "Between your side and the left.", "at": Vector3(-0.7071, 0.0, 0.7071)},
 	"back-right": {"label": "Back right", "blurb": "Between your side and the right.", "at": Vector3(0.7071, 0.0, 0.7071)},
 	"around": {"label": "Around", "blurb": "Circling the microphone once over the act: from the left, round the front, to the right and back round your side.", "sweep": "around"},
@@ -76,8 +81,8 @@ const PATTERNS := {
 	"long": {"label": "Long strokes", "blurb": "Strokes nearly twice as long.", "reach": 1.8},
 	"short": {"label": "Short strokes", "blurb": "Short, quick strokes.", "reach": 0.5},
 }
-## What the sound host knows a thing to be made of (hosts/music/contact.py MATERIALS, held to it by test_contact.py): every contact's
-## and hit's `on` and `by` is one of these.
+## What the sound host knows a thing to be made of (hosts/music/contact.py MATERIALS, held to it by test_contact.py): every
+## contact's and hit's `on` and `by` is one of these.
 const SOUND_MATERIALS := ["wood", "plastic", "metal", "glass", "fur", "skin", "nail", "bristle"]
 ## The words of a mark that are not a thing, side, pace, press or pattern: `under` (the words after it said over it) and a tool.
 const TOOLS := {"nails": "nail", "fingertips": "skin", "fingers": "skin"}
@@ -87,8 +92,8 @@ const STROKES := {"rub": [1.5, 0.024, 1.1], "brush": [1.1, 0.03, 1.0], "scratch"
 	"scrape": [1.0, 0.035, 1.4]}
 ## A tap's own: taps a second in a roll, the most in a roll, the rest between rolls (s), its speed landing (m/s).
 const TAPS := {"rate": 6.5, "group": 4, "gap": 0.55, "speed": 0.38}
-## How long the blocks take to be brought and taken back (s: two hands, one after the other, [constant HANDS_APART] apart), and how
-## it eases ([method _carry]: brought, most of the way covered early and the last of it drifted in).
+## How long the blocks take to be brought and taken back (s: two hands, one after the other, [constant HANDS_APART] apart), and
+## how it eases ([method _carry]: brought, most of the way covered early and the last of it drifted in).
 const BLOCK_COME := 3.0
 const BLOCK_GO := 3.0
 const HANDS_APART := 0.8
@@ -97,13 +102,14 @@ const CARRY_EASE := 1.8
 const CARRY_LIFT := 0.04
 ## How far over a block coming down its first edge touches before it lies flat (m, [method _landing]).
 const LAND_EDGE := 0.004
-## How a held block takes a blow from the other ([method _bump_at]): how far it gives (m for each meter a second of the blow), how fast
-## it springs back (Hz), how soon that dies away (s), and how far it tips about its length as it gives (radians a meter).
+## How a held block takes a blow from the other ([method _bump_at]): how far it gives (m for each meter a second of the blow), how
+## fast it springs back (Hz), how soon that dies away (s), and how far it tips about its length as it gives (radians a meter).
 const BUMP_DEPTH := 0.008
 const BUMP_HZ := 7.0
 const BUMP_DIES := 0.09
 const BUMP_TIP := 2.5
-## How long a thing the hands bring takes to come and to go back (s: unhurried, as ASMR is), and the least an act's own work lasts (s).
+## How long a thing the hands bring takes to come and to go back (s: unhurried, as ASMR is), and the least an act's own work lasts
+## (s).
 const COME := 2.2
 ## An open act's pace and pressure ease over this long (s); one that circles goes round once in [constant AROUND] seconds, and one
 ## that crosses from ear to ear goes across in [constant OVER] and back.
@@ -124,9 +130,9 @@ const HELD_DRIFT := 0.005
 const HELD_TURN := 3.0
 const BRUSH_DRIFT := 0.0018
 const CONTACT := 0.0005
-## What keeps one block off the other while a hand carries either ([KeepOut]): worked out this many times a second, how far apart they
-## stay (m), and how fast its push rises or falls (m/s); and what keeps the brush round the windscreen: how far its hard parts stay
-## outside the fur's reach (m), worked out how many times a second, over how long either side (s) and how fast (m/s).
+## What keeps one block off the other while a hand carries either ([KeepOut]): worked out this many times a second, how far apart
+## they stay (m), and how fast its push rises or falls (m/s); and what keeps the brush round the windscreen: how far its hard
+## parts stay outside the fur's reach (m), worked out how many times a second, over how long either side (s) and how fast (m/s).
 const KEEP_RATE := 30.0
 const PUSH_SPEED := 0.3
 const BLOCK_CLEAR := 0.003
@@ -136,9 +142,9 @@ const BRUSH_WINDOW := 0.4
 const BRUSH_SPEED := 0.4
 
 
-## Every word an act's mark may use, as a reader is told them (rules/table/studio.yaml): each verb with what it sounds like and the
-## things it takes, then the things ([param hands], [method HandsPart.of]), sides, paces, pressures, patterns and tools - from these
-## rows, so what a reader is told is what the format reads.
+## Every word an act's mark may use, as a reader is told them (rules/table/studio.yaml): each verb with what it sounds like and
+## the things it takes, then the things ([param hands], [method HandsPart.of]), sides, paces, pressures, patterns and tools - from
+## these rows, so what a reader is told is what the format reads.
 static func vocabulary(hands: Dictionary) -> String:
 	var out := PackedStringArray()
 	var takes: Dictionary = hands.get("takes", {})
@@ -156,7 +162,8 @@ static func vocabulary(hands: Dictionary) -> String:
 		for k in rows:
 			out.append("- %s: %s" % [k, String(rows[k]["blurb"])])
 	out.append("Tools: %s (the verb's own when none is named)." % ", ".join(PackedStringArray(TOOLS.keys())))
-	out.append("Hands: %s - which hand does it (else the one on the side it works, else a free one; %s take both)." % [", ".join(PackedStringArray(HANDS.keys())), ", ".join(PackedStringArray(BOTH_HANDS))])
+	out.append("Hands: %s - which hand does it (else the one on the side it works, else a free one; %s take both)."
+		% [", ".join(PackedStringArray(HANDS.keys())), ", ".join(PackedStringArray(BOTH_HANDS))])
 	out.append("Seconds: a number, how long the act lasts (%d to %d) - else it goes on until its closing mark, until another act takes its hand, or to the end." % [1, int(LONGEST)])
 	out.append("alone: with its seconds, heard on its own - the voice waits it out.")
 	return "\n".join(out)
@@ -188,11 +195,12 @@ static func make(act_in: Dictionary, geo: Dictionary, horizon := -1.0) -> Dictio
 	act["_open"] = open
 	var secs := horizon if open else maxf(float(act.get("secs", VERBS[verb]["secs"])), 0.5)
 	var blocks := holds_pair(act, geo)
-	# (`held_until`: where, made whole, its own putting back begins - an act that takes the same things next takes them from there;
-	# `come_late` and `go_late`: a thing whose hand comes after the other's, bringing it and taking it back, by how long)
+	# (`held_until`: where, made whole, its own putting back begins - an act that takes the same things next takes them from
+	# there; `come_late` and `go_late`: a thing whose hand comes after the other's, bringing it and taking it back, by how long)
 	var out := {"secs": secs, "open": open, "come": BLOCK_COME if blocks else COME, "go": BLOCK_GO if blocks else GO,
 		"held_until": (secs - (BLOCK_GO if blocks else GO)) if not open else INF,
-		"come_late": {}, "go_late": {}, "tracks": {}, "touches": [], "shake": {}, "sound": {"secs": secs, "tail": 0.0 if open else TAIL,
+		"come_late": {}, "go_late": {}, "tracks": {}, "touches": [], "shake": {},
+			"sound": {"secs": secs, "tail": 0.0 if open else TAIL,
 		"lane_rate": Gesture.RATE, "contacts": [], "hits": []}}
 	match verb:
 		"tap":
@@ -239,8 +247,8 @@ static func kind_of(geo: Dictionary, thing: String) -> String:
 	return String(row_of(geo, thing).get("kind", "body"))
 
 
-## Whether thing [param thing] is the ball or sits in its reach (`in_ball`): what is struck there is carried to the capsule, and a brush
-## kept out of the fur round it.
+## Whether thing [param thing] is the ball or sits in its reach (`in_ball`): what is struck there is carried to the capsule, and a
+## brush kept out of the fur round it.
 static func in_ball(geo: Dictionary, thing: String) -> bool:
 	return kind_of(geo, thing) == "ball" or bool(row_of(geo, thing).get("in_ball", false))
 
@@ -300,7 +308,8 @@ static func stroke_opts(act: Dictionary, verb: String) -> Dictionary:
 	reach *= float((PATTERNS.get(pat, {}) as Dictionary).get("reach", 1.0))
 	return {"pace": pace * pace_k, "pace_to": pace * pace_k * to_k, "reach": reach, "arc": reach * 0.2, "press": press,
 		"press_to": press, "circles": pat == "circles", "breaks": 0.04, "open": bool(act.get("_open", false)), "ramp": RAMP} \
-		if bool(act.get("_open", false)) else {"pace": pace * pace_k, "pace_to": pace * pace_k * to_k, "reach": reach, "arc": reach * 0.2,
+		if bool(act.get("_open", false)) \
+			else {"pace": pace * pace_k, "pace_to": pace * pace_k * to_k, "reach": reach, "arc": reach * 0.2,
 		"press": press, "press_to": press, "circles": pat == "circles", "breaks": 0.04}
 
 
@@ -425,7 +434,8 @@ static func _cup(act: Dictionary, secs: float, geo: Dictionary, out: Dictionary)
 			tat[i] = on_fur(geo, dir * (r + fl * 0.5))
 			depth[i] = dep
 		out["touches"].append({"at": tat, "depth": depth, "push": _sweeps(tat, on, fl * 0.6)})
-		(out["sound"]["contacts"] as Array).append({"kind": "cup", "on": String(row_of(geo, String(act.get("thing", ""))).get("material", "fur")), "by": "skin",
+		(out["sound"]["contacts"] as Array).append({"kind": "cup",
+			"on": String(row_of(geo, String(act.get("thing", ""))).get("material", "fur")), "by": "skin",
 			"lanes": _lanes(here, Gesture.speeds3(here), press)})
 
 
@@ -482,9 +492,10 @@ static func _brush_on(act: Dictionary, thing: String, secs: float, geo: Dictiona
 			var a2 := nrm.cross(a1).normalized()
 			var lift := (1.0 - on[i]) * 0.02
 			p = (spot["at"] as Vector3) + (a1 * u[i] + a2 * w[i]) * fit + nrm * (lift - 0.002 * on[i])
-			# (on the lens it comes at the glass nearly face-on from the side of the hand holding it, so its bristles cover the glass -
-			# what the lens itself sees, and its screen - and the handle never hides them from the eye)
-			var side := (-1.0 if String(act.get("hand", "right")) == "left" else 1.0) * float(row_of(geo, thing).get("brush_aside", 0.0))
+			# (on the lens it comes at the glass nearly face-on from the side of the hand holding it, so its bristles cover the
+			# glass - what the lens itself sees, and its screen - and the handle never hides them from the eye)
+			var side := (-1.0 if String(act.get("hand", "right")) == "left" else 1.0) \
+				* float(row_of(geo, thing).get("brush_aside", 0.0))
 			away = (nrm + lis.basis.x * side + Vector3(0.0, float(row_of(geo, thing).get("brush_up", 0.5)), 0.0)).normalized()
 			nrms[i] = nrm
 			surface = String(row_of(geo, thing)["material"])
@@ -516,13 +527,15 @@ static func _brush_on(act: Dictionary, thing: String, secs: float, geo: Dictiona
 		bnorm.append(nrms[i])
 	if not bool(act["_open"]):
 		track.append_array(_carry(seed + 1, last, rest, secs - COME - work, Vector3(0.0, 0.04, 0.0), false))
-	# its hard parts kept outside the windscreen's fur all the while, and, carried to anything else, all of it kept round the windscreen
+	# its hard parts kept outside the windscreen's fur all the while, and, carried to anything else, all of it kept round the
+	# windscreen
 	track = _round_the_windscreen(track, geo, tip_v, in_ball(geo, thing))
 	# what is heard is where the tip is drawn: on the windscreen pressed as deep as the brush now reaches
 	for i in n:
 		var p: Vector3 = (track[lead + i] as Transform3D) * tip_v
 		if kind_of(geo, thing) == "ball":
-			var lifted := (p - tips[i]).dot((tips[i] - (geo["fur_c"] as Vector3)).normalized()) if geo.get("fur_c") is Vector3 else 0.0
+			var lifted := (p - tips[i]).dot((tips[i] - (geo["fur_c"] as Vector3)).normalized()) if geo.get("fur_c") is Vector3 \
+				else 0.0
 			depth[i] = maxf(depth[i] - maxf(lifted, 0.0), 0.0)
 		here[i] = lis.affine_inverse() * p
 	var sp := Gesture.speeds3(here)
@@ -530,7 +543,8 @@ static func _brush_on(act: Dictionary, thing: String, secs: float, geo: Dictiona
 	out["press"] = {held: bpress}
 	out["normals"] = {held: bnorm}
 	if kind_of(geo, thing) == "ball":
-		out["touches"].append({"at": _shift(tat, lead), "depth": _shift_f(depth, lead), "push": _sweeps(_shift(tat, lead), _shift_f(on, lead), fl * 0.8)})
+		out["touches"].append({"at": _shift(tat, lead), "depth": _shift_f(depth, lead),
+			"push": _sweeps(_shift(tat, lead), _shift_f(on, lead), fl * 0.8)})
 	var lanes := _lanes(_shift(here, lead), _shift_f(sp, lead), _shift_f(press, lead))
 	var c := {"kind": "brush", "on": surface, "by": "bristle", "lanes": lanes}
 	if row_of(geo, thing).has("body"):
@@ -538,10 +552,11 @@ static func _brush_on(act: Dictionary, thing: String, secs: float, geo: Dictiona
 	(out["sound"]["contacts"] as Array).append(c)
 
 
-## A brush's track [param xfs] ([constant Gesture.RATE] a second) kept round the windscreen ([KeepOut]): its hard parts (`brush_hard`,
-## [method HandsPart.hard_parts]) outside its fur's reach all the while and - where [param hard_only] is false, the brush carried to
-## something else - all of it, its tip [param tip_v] too, so it goes round the windscreen and never through it, pushed across the way
-## it is going. Pushed out from the windscreen's middle, eased; [param xfs] as it is where nothing comes near.
+## A brush's track [param xfs] ([constant Gesture.RATE] a second) kept round the windscreen ([KeepOut]): its hard parts
+## (`brush_hard`, [method HandsPart.hard_parts]) outside its fur's reach all the while and - where [param hard_only] is false, the
+## brush carried to something else - all of it, its tip [param tip_v] too, so it goes round the windscreen and never through it,
+## pushed across the way it is going. Pushed out from the windscreen's middle, eased; [param xfs] as it is where nothing comes
+## near.
 static func _round_the_windscreen(xfs: Array, geo: Dictionary, tip_v: Vector3, hard_only: bool) -> Array:
 	if not (geo.get("fur_c") is Vector3) or xfs.size() < 2:
 		return xfs
@@ -560,7 +575,8 @@ static func _round_the_windscreen(xfs: Array, geo: Dictionary, tip_v: Vector3, h
 		var xf: Transform3D = (pose.call(i) as Transform3D).translated(p)
 		var need := Vector3.ZERO
 		for h in hard:
-			var v := KeepOut.segment_ball(xf * ((h as Array)[0] as Vector3), xf * ((h as Array)[1] as Vector3), float((h as Array)[2]), c, big)
+			var v := KeepOut.segment_ball(xf * ((h as Array)[0] as Vector3), xf * ((h as Array)[1] as Vector3),
+				float((h as Array)[2]), c, big)
 			if v.length() > need.length():
 				need = v
 		if hard_only:
@@ -569,7 +585,8 @@ static func _round_the_windscreen(xfs: Array, geo: Dictionary, tip_v: Vector3, h
 		if whole.length() > need.length():
 			need = whole
 		# (across the way it is going: round the windscreen, never held back on its way)
-		var ahead: Vector3 = (pose.call(mini(i + 1, n - 1)) as Transform3D).origin - (pose.call(maxi(i - 1, 0)) as Transform3D).origin
+		var ahead: Vector3 = (pose.call(mini(i + 1, n - 1)) as Transform3D).origin \
+			- (pose.call(maxi(i - 1, 0)) as Transform3D).origin
 		if need.length() > 0.0 and ahead.length() > 1e-5:
 			var across := need - ahead.normalized() * need.dot(ahead.normalized())
 			var gain := across.normalized().dot(need.normalized()) if across.length() > 1e-6 else 0.0
@@ -614,7 +631,8 @@ static func _tap(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 		push.resize(n)
 		var e: Array = tangents(d)
 		for i in n:
-			var dir := (d * r + (e[0] as Vector3) * (tp["u"] as PackedFloat32Array)[i] + (e[1] as Vector3) * (tp["w"] as PackedFloat32Array)[i]).normalized()
+			var dir := (d * r + (e[0] as Vector3) * (tp["u"] as PackedFloat32Array)[i] + (e[1] as Vector3)
+				* (tp["w"] as PackedFloat32Array)[i]).normalized()
 			tat[i] = on_fur(geo, dir * (r + fl * 0.5))
 			depth[i] = fl * 0.7 * (1.0 - clampf(lift[i] / 0.006, 0.0, 1.0))
 		out["touches"].append({"at": tat, "depth": depth, "push": push})
@@ -624,7 +642,8 @@ static func _tap(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 		var box := _block_box(geo)
 		var on_top := _block_face(geo) + Vector3(minf(0.03, box.size.x * 0.3), 0.0, 0.0)
 		spot = {"body": _block_body(geo)}
-		# the top block of the stack brought up, held while it is tapped (each tap nudging it, the hand swaying it), and taken back
+		# the top block of the stack brought up, held while it is tapped (each tap nudging it, the hand swaying it), and taken
+		# back
 		var rest: Transform3D = (geo["rests"] as Dictionary)[String(pair_of(geo)[0])]
 		var track := _carry(seed, rest, b, BLOCK_COME, Vector3(0.0, 0.04, 0.0))
 		var held: Array = []
@@ -635,7 +654,8 @@ static func _tap(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 				var since := tt - float(h["t"])
 				if since > 0.0 and since < 0.4:
 					nudge += float(h["speed"]) * 0.004 * exp(-since / 0.06) * sin(TAU * 11.0 * since)
-			held.append(_swayed(String(pair_of(geo)[0]), seed, tt, Transform3D(b.basis, b.origin + b.basis.y * -nudge), box, _sway_in(tt, work, bool(act["_open"]))))
+			held.append(_swayed(String(pair_of(geo)[0]), seed, tt, Transform3D(b.basis, b.origin + b.basis.y * -nudge), box,
+				_sway_in(tt, work, bool(act["_open"]))))
 		track.append_array(held)
 		if not bool(act["_open"]):
 			track.append_array(_carry(seed + 1, held[held.size() - 1], rest, BLOCK_GO, Vector3(0.0, 0.04, 0.0), false))
@@ -652,7 +672,8 @@ static func _tap(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 	for h in hits:
 		var at_w: Vector3 = (spot["each"] as Callable).call(float(h["t"])) if spot.has("each") else spot["at"]
 		var at_l: Vector3 = lis.affine_inverse() * at_w
-		var hit := {"t": float(h["t"]) + start, "speed": float(h["speed"]), "on": material, "by": tool, "at": [at_l.x, at_l.y, at_l.z]}
+		var hit := {"t": float(h["t"]) + start, "speed": float(h["speed"]), "on": material, "by": tool,
+			"at": [at_l.x, at_l.y, at_l.z]}
 		# a strike on the microphone itself is carried through it to the capsule
 		if in_ball(geo, thing):
 			hit["handling"] = true
@@ -684,11 +705,11 @@ static func _knock(act: Dictionary, secs: float, geo: Dictionary, out: Dictionar
 	for i in lift.size():
 		var tt := float(i) / Gesture.RATE
 		var w := _sway_in(tt, work, open)
-		# the held block taking each blow: given a little the way it is struck, sprung back, tipped a touch, and swaying as the hand
-		# holding it does - and the striking block, while it is on it, going with it
+		# the held block taking each blow: given a little the way it is struck, sprung back, tipped a touch, and swaying as the
+		# hand holding it does - and the striking block, while it is on it, going with it
 		var held_b := _bump_at(hits, tt, b) * _swayed(String(pair_of(geo)[1]), seed, tt, b, box, w)
-		# (the striking block stood on the held one as it is now, so the gap between them is the lift and nothing more; off it, its own
-		# hand sways it, and none of that is left where it lands)
+		# (the striking block stood on the held one as it is now, so the gap between them is the lift and nothing more; off it,
+		# its own hand sways it, and none of that is left where it lands)
 		var landed := _landing(held_b * (b.affine_inverse() * a), held_b, lift[i], _edge_at(seed, tt), box)
 		var off := smoothstep(0.0, 0.02, lift[i]) * w
 		wa.append(_swayed(String(pair_of(geo)[0]), seed, tt, landed, box, off) if off > 0.0 else landed)
@@ -702,8 +723,10 @@ static func _knock(act: Dictionary, secs: float, geo: Dictionary, out: Dictionar
 	var face := _block_face(geo)
 	var body := _block_body(geo)
 	for h in tp["hits"]:
-		var at_l: Vector3 = lis.affine_inverse() * ((wb[clampi(int(float(h["t"]) * Gesture.RATE), 0, wb.size() - 1)] as Transform3D) * face)
-		(out["sound"]["hits"] as Array).append({"t": float(h["t"]) + BLOCK_COME, "speed": float(h["speed"]), "on": "wood", "by": "wood",
+		var at_l: Vector3 = lis.affine_inverse() \
+			* ((wb[clampi(int(float(h["t"]) * Gesture.RATE), 0, wb.size() - 1)] as Transform3D) * face)
+		(out["sound"]["hits"] as Array).append({"t": float(h["t"]) + BLOCK_COME, "speed": float(h["speed"]), "on": "wood",
+			"by": "wood",
 			"at": [at_l.x, at_l.y, at_l.z], "body": body, "body2": body})
 
 
@@ -749,8 +772,8 @@ static func _scrape(act: Dictionary, secs: float, geo: Dictionary, out: Dictiona
 		"lanes": _lanes(_shift(here, lead), _shift_f(Gesture.speeds(u, w), lead), _shift_f(g["press"], lead))})
 
 
-## A block's face rubbed or scratched by a hand nobody sees: the top block of the stack brought up, held (nudged by the strokes, swayed by
-## the hand holding it), taken back.
+## A block's face rubbed or scratched by a hand nobody sees: the top block of the stack brought up, held (nudged by the strokes,
+## swayed by the hand holding it), taken back.
 static func _on_block(act: Dictionary, verb: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
 	var lis: Transform3D = geo["listener"]
@@ -769,7 +792,8 @@ static func _on_block(act: Dictionary, verb: String, secs: float, geo: Dictionar
 	var tb := _carry(seed + 2, rest, b, BLOCK_COME, Vector3(0.0, 0.03, 0.0))
 	for i in n:
 		var tt := float(i) / Gesture.RATE
-		var held_b := _swayed(String(pair_of(geo)[0]), seed, tt, b.translated(b.basis.x * u[i] * 0.04), box, _sway_in(tt, work, open))
+		var held_b := _swayed(String(pair_of(geo)[0]), seed, tt, b.translated(b.basis.x * u[i] * 0.04), box,
+			_sway_in(tt, work, open))
 		tb.append(held_b)
 		here[i] = lis.affine_inverse() * (held_b * (face + Vector3(u[i], 0.0, w[i])))
 	if not open:
@@ -885,10 +909,11 @@ static func _sway_in(t: float, work: float, open: bool) -> float:
 	return w if open else w * smoothstep(0.0, 0.6, work - t)
 
 
-## The two blocks' tracks round their work ([param wa] the top one's, [param wb] the held one's, a sample each): THE TOP OF THE STACK
-## FIRST UP AND LAST DOWN - the top block brought first to above where the other is held and the other brought under it after
-## [constant HANDS_APART], and taken back the other way round, the held one first and the top one onto it - so neither passes the other
-## on the way; and the top one kept off the other wherever a hand carries either ([KeepOut]). `[track_a, track_b]`.
+## The two blocks' tracks round their work ([param wa] the top one's, [param wb] the held one's, a sample each): THE TOP OF THE
+## STACK FIRST UP AND LAST DOWN - the top block brought first to above where the other is held and the other brought under it
+## after [constant HANDS_APART], and taken back the other way round, the held one first and the top one onto it - so neither
+## passes the other on the way; and the top one kept off the other wherever a hand carries either ([KeepOut]). `[track_a,
+## track_b]`.
 static func _stacked(seed: int, geo: Dictionary, wa: Array, wb: Array, open: bool) -> Array:
 	var rests: Dictionary = geo["rests"]
 	var ta := _carry_early(seed, rests[String(pair_of(geo)[0])], wa[0], BLOCK_COME, HANDS_APART, Vector3(0.0, 0.05, 0.0))
@@ -897,13 +922,15 @@ static func _stacked(seed: int, geo: Dictionary, wa: Array, wb: Array, open: boo
 	ta.append_array(wa)
 	tb.append_array(wb)
 	if not open:
-		tb.append_array(_carry_early(seed + 3, wb[wb.size() - 1], rests[String(pair_of(geo)[1])], BLOCK_GO, HANDS_APART, Vector3(0.0, 0.03, 0.0), false))
-		ta.append_array(_carry_late(seed + 1, wa[wa.size() - 1], rests[String(pair_of(geo)[0])], BLOCK_GO, HANDS_APART, Vector3(0.0, 0.05, 0.0), false))
+		tb.append_array(_carry_early(seed + 3, wb[wb.size() - 1], rests[String(pair_of(geo)[1])], BLOCK_GO, HANDS_APART,
+			Vector3(0.0, 0.03, 0.0), false))
+		ta.append_array(_carry_late(seed + 1, wa[wa.size() - 1], rests[String(pair_of(geo)[0])], BLOCK_GO, HANDS_APART,
+			Vector3(0.0, 0.05, 0.0), false))
 	return [_kept_off(ta, tb, _block_box(geo), work), tb]
 
 
-## Track [param ta] kept [constant BLOCK_CLEAR] off [param tb] (both blocks, box [param box]) outside the samples [param work] (where they
-## meet by design), pushed up - over it ([KeepOut]); [param ta] as it is where they never come near.
+## Track [param ta] kept [constant BLOCK_CLEAR] off [param tb] (both blocks, box [param box]) outside the samples [param work]
+## (where they meet by design), pushed up - over it ([KeepOut]); [param ta] as it is where they never come near.
 static func _kept_off(ta: Array, tb: Array, box: AABB, work: Vector2i) -> Array:
 	var n := int(float(ta.size() - 1) / Gesture.RATE * KEEP_RATE) + 1
 	var at := func(track: Array, i: int) -> Transform3D:
@@ -921,9 +948,9 @@ static func _kept_off(ta: Array, tb: Array, box: AABB, work: Vector2i) -> Array:
 	return ta
 
 
-## Block [param a] coming down onto [param b] from [param lift] meters off it as a hand brings it, never quite level: tipped, the edge
-## of its underside at [param edge] (radians round its middle, [method _edge_at]) lowest - that edge touches once it is within
-## [constant LAND_EDGE] of [param b], and the rest settles flat as the last of the lift goes. [param box] the block's.
+## Block [param a] coming down onto [param b] from [param lift] meters off it as a hand brings it, never quite level: tipped, the
+## edge of its underside at [param edge] (radians round its middle, [method _edge_at]) lowest - that edge touches once it is
+## within [constant LAND_EDGE] of [param b], and the rest settles flat as the last of the lift goes. [param box] the block's.
 static func _landing(a: Transform3D, b: Transform3D, lift: float, edge: float, box: AABB) -> Transform3D:
 	if lift <= 0.0:
 		return a
@@ -946,9 +973,9 @@ static func _landing(a: Transform3D, b: Transform3D, lift: float, edge: float, b
 	return Transform3D(turn, pivot - turn * pivot) * a1
 
 
-## How a held block [param b] is moved at time [param t] by the blows [param hits] (each `{t, speed}`) it has taken: each pressing it
-## the way it was struck ([constant BUMP_DEPTH] a meter a second of the blow) and springing back, dying away ([constant BUMP_HZ],
-## [constant BUMP_DIES]), tipping it a little about its length - the identity where none is still felt.
+## How a held block [param b] is moved at time [param t] by the blows [param hits] (each `{t, speed}`) it has taken: each pressing
+## it the way it was struck ([constant BUMP_DEPTH] a meter a second of the blow) and springing back, dying away ([constant
+## BUMP_HZ], [constant BUMP_DIES]), tipping it a little about its length - the identity where none is still felt.
 static func _bump_at(hits: Array, t: float, b: Transform3D) -> Transform3D:
 	var give := 0.0
 	for h in hits:
@@ -960,11 +987,12 @@ static func _bump_at(hits: Array, t: float, b: Transform3D) -> Transform3D:
 	var down := -b.basis.y.normalized()
 	var length := b.basis.x.normalized()
 	var tip := Basis(length, give * BUMP_TIP)
-	return Transform3D(Basis.IDENTITY, b.origin + down * give) * Transform3D(tip, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -b.origin)
+	return Transform3D(Basis.IDENTITY, b.origin + down * give) * Transform3D(tip, Vector3.ZERO) \
+		* Transform3D(Basis.IDENTITY, -b.origin)
 
 
-## Which edge of a block coming down leads at time [param t] of an act with [param seed]: an angle round its underside, turning slowly
-## from one landing to the next.
+## Which edge of a block coming down leads at time [param t] of an act with [param seed]: an angle round its underside, turning
+## slowly from one landing to the next.
 static func _edge_at(seed: int, t: float) -> float:
 	return TAU * float(absi(hash([seed, "edge"])) % 1000) / 1000.0 + 2.2 * Gesture.wave(seed + 11, t, 5.0, 2.0)
 
@@ -990,7 +1018,8 @@ static func _carry(seed: int, from: Transform3D, to: Transform3D, secs: float, b
 
 
 ## [method _carry] beginning [param late] seconds in, standing at [param from] till then - the second hand coming after the first.
-static func _carry_late(seed: int, from: Transform3D, to: Transform3D, secs: float, late: float, bow: Vector3, arriving := true) -> Array:
+static func _carry_late(seed: int, from: Transform3D, to: Transform3D, secs: float, late: float, bow: Vector3,
+	arriving := true) -> Array:
 	var out: Array = []
 	for i in int(late * Gesture.RATE):
 		out.append(from)
@@ -998,9 +1027,10 @@ static func _carry_late(seed: int, from: Transform3D, to: Transform3D, secs: flo
 	return out
 
 
-## [method _carry] done [param early] seconds before [param secs] are up, standing at [param to] after - the first hand going before
-## the second.
-static func _carry_early(seed: int, from: Transform3D, to: Transform3D, secs: float, early: float, bow: Vector3, arriving := true) -> Array:
+## [method _carry] done [param early] seconds before [param secs] are up, standing at [param to] after - the first hand going
+## before the second.
+static func _carry_early(seed: int, from: Transform3D, to: Transform3D, secs: float, early: float, bow: Vector3,
+	arriving := true) -> Array:
 	var out := _carry(seed, from, to, secs - early, bow, arriving)
 	for i in int(early * Gesture.RATE):
 		out.append(to)

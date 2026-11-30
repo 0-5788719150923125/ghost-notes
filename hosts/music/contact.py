@@ -534,7 +534,8 @@ def ears(mono: np.ndarray, x: np.ndarray, y: np.ndarray, z: np.ndarray) -> np.nd
         d = np.sqrt(np.sum((p - ear[:, None]) ** 2, axis=0))
         cos_th = u[0] * side
         th = np.degrees(np.arccos(np.clip(cos_th, -1.0, 1.0)))
-        alpha = (1.0 + ALPHA_LEAST / 2.0) + (1.0 - ALPHA_LEAST / 2.0) * np.cos(np.radians(np.minimum(th, 180.0) * 180.0 / THETA_LEAST))
+        alpha = (1.0 + ALPHA_LEAST / 2.0) + (1.0 - ALPHA_LEAST / 2.0) * np.cos(np.radians(np.minimum(th,
+            180.0) * 180.0 / THETA_LEAST))
         alpha = np.where(th > THETA_LEAST, ALPHA_LEAST, alpha)
         # the path: straight where the ear is seen from the source, else to the tangent and round the head
         seen = cos_th * r >= HEAD

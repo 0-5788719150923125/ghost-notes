@@ -4,15 +4,16 @@ class_name EpisodeProps
 ## EpisodeProps - a table show's props on the Props card ([PropsCard]): the table itself, what the open episode's table uses, and
 ## what is set aside from it.
 ##
-##   The table  the table itself and each cloth laid on it ([TableProp]): its picture opens the table whole in 3D; its properties -
+##   The table the table itself and each cloth laid on it ([TableProp]): its picture opens the table whole in 3D; its properties -
 ##              size, shape, edge, base, what its top is made of and its finish; a cloth's fabric, pattern, colors, size and lie -
 ##              each change written into `table.json` as a hand's version, as unticking a thing is; Refine… has an agent rewrite
 ##              the top and cloths as a person says ([TableRefine]), in the background, its progress on the row. A cloth's ×
 ##              takes it off the table.
-##   Used       the things in `table.json`, each ticked: unticked, it moves to the table's `aside` list, which nothing stands and no
+##   Used the things in `table.json`, each ticked: unticked, it moves to the table's `aside` list, which nothing stands and no
 ##              agent reads - the table is a hand's version then (kept, passed by Generate) and the work blocked on it goes stale
-##              ([method EpisodeCard._hand_write]). Select picks it on the stage; Keep, in the 3D view its picture opens ([PropViewer],
-##              [method PropSection.keep_prop]), puts the thing in the library ([ThingLibrary]), and the row then says so.
+##              ([method EpisodeCard._hand_write]). Select picks it on the stage; Keep, in the 3D view its picture opens
+##              ([PropViewer], [method PropSection.keep_prop]), puts the thing in the library ([ThingLibrary]), and the row then
+##              says so.
 ##   Set aside  the `aside` list, each unticked: ticked, it is used again.
 ##
 ## An entry's × takes the thing off the table for good, from either list, as a hand's version too.
@@ -23,8 +24,8 @@ class_name EpisodeProps
 ##   The land   each place on the board (`diorama.json`)
 ##   Figures    each figure modeled for the night (`minis.json`)
 ##
-## The kept ornaments and textures its things wear ([OrnamentLibrary], next/library.md) stand under Surfaces worn, each with Refine…
-## and its versions ([OrnamentDesign]): every prop wearing one follows the version used.
+## The kept ornaments and textures its things wear ([OrnamentLibrary], next/library.md) stand under Surfaces worn, each with
+## Refine… and its versions ([OrnamentDesign]): every prop wearing one follows the version used.
 ##
 ## A game told in sticker pages (next/tabletop.md) adds two more, Keep alone on each, so a night's drawings are drawn the same on
 ## the next ([StickerLibrary]):
@@ -39,10 +40,13 @@ const GROUPS := [
 	{"key": "furniture", "label": "The table", "tip": "The table everything stands on and the cloths laid on it. Open one to change what it is made of, its size and shape, or have an agent refine it; open its picture to turn it in 3D."},
 	{"key": "table", "label": "Used", "tip": "What this episode's table uses. Untick one to set it aside: the table is then yours, and the work done on it is blocked again on Generate."},
 	{"key": "aside", "label": "Set aside", "tip": "Taken off this episode's table and kept here: tick one to use it again."},
-	{"key": "board", "label": "The land", "tip": "The places modeled on this game's board. Open one and Keep it to find it again on another night."},
-	{"key": "figures", "label": "Figures", "tip": "The figures modeled for this game. Open one and Keep it to find it again on another night."},
+	{"key": "board", "label": "The land",
+		"tip": "The places modeled on this game's board. Open one and Keep it to find it again on another night."},
+	{"key": "figures", "label": "Figures",
+		"tip": "The figures modeled for this game. Open one and Keep it to find it again on another night."},
 	{"key": "cast", "label": "Characters", "tip": "Who and what this episode's pictures drew, each painted once and stuck on every page they are in. Keep one to draw it the same on another night."},
-	{"key": "sets", "label": "Sets", "tip": "The places this episode's pictures stand in, each painted once. Keep one to use it again on another night."},
+	{"key": "sets", "label": "Sets",
+		"tip": "The places this episode's pictures stand in, each painted once. Keep one to use it again on another night."},
 	{"key": "ornaments", "label": "Surfaces worn", "tip": "The ornaments and textures from your library this episode's things wear. Refine one, or step through its versions: every prop wearing it follows."},
 ]
 ## What a row's tick says on hover.
@@ -54,7 +58,8 @@ var library := LibraryProps.new()
 
 var _table_key := ""              # the episode and its table's digest, as last read
 var _table := {}
-var _made := {}                   # the table as last read, made safe ([method CardTable.sanitize_table]): its top and cloths as built
+# the table as last read, made safe ([method CardTable.sanitize_table]): its top and cloths as built
+var _made := {}
 var _look := {}                   # the episode's look, as last read with it
 var _dresser_key := ""            # the set dresser's last table, made safe, while a hand's version of it stands
 var _dresser := {}
@@ -97,7 +102,8 @@ func rows() -> Array:
 			# kept from its 3D view (the picture opens it): the row says where it is
 			var verbs: Array = []
 			if list == "things":
-				verbs.append({"key": "select", "label": "Select", "tip": "Select it on the stage: its rows open in the timeline's inspector."})
+				verbs.append({"key": "select", "label": "Select",
+					"tip": "Select it on the stage: its rows open in the timeline's inspector."})
 			out.append({"key": ("thing:" if list == "things" else "aside:") + name, "name": name, "line": " - ".join(line),
 				"tip": String(thing.get("why", name)), "group": "table" if list == "things" else "aside",
 				"picture": pics.of(h, thing, mats), "on": list == "things", "on_tip": ON_TIP, "verbs": verbs,
@@ -109,8 +115,10 @@ func rows() -> Array:
 			var m: Dictionary = by[name]
 			var h := String(m["hash"])
 			var as_kept := String(kept.get(h, ""))
-			out.append({"key": "%s:%s" % [kind, name], "name": String(name), "line": "in your library" if not as_kept.is_empty() else "",
-				"tip": String(name), "group": "board" if kind == "place" else "figures", "picture": pics.of(h, m["thing"], m["materials"]),
+			out.append({"key": "%s:%s" % [kind, name], "name": String(name), "line": "in your library" if not as_kept.is_empty()
+				else "",
+				"tip": String(name), "group": "board" if kind == "place" else "figures",
+					"picture": pics.of(h, m["thing"], m["materials"]),
 				"verbs": [], "remove_off": "Model it again from its row on the Episode card."})
 	out.append_array(_sticker_rows())
 	out.append_array(_ornament_rows(t))
@@ -138,7 +146,8 @@ func _ornament_rows(t: Dictionary) -> Array:
 			"line": "%s  ·  version %d of %d" % [String(e["words"]).left(60), used + 1, n], "tip": String(e["words"]),
 			"picture": _swatch(String(e["code"]), String(e["kind"])),
 			"remove_off": "Take it off a thing by refining that thing; remove it from your library on the Dex.",
-			"verbs": [{"key": "refine", "label": "Refine…", "tip": "Ask its designer for a change: a new version, which every prop wearing it shows.",
+			"verbs": [{"key": "refine", "label": "Refine…",
+				"tip": "Ask its designer for a change: a new version, which every prop wearing it shows.",
 				"pressed": OrnamentDesign.open_now(String(e["name"]))},
 				{"key": "older", "label": "‹", "tip": "Use the version before this one.", "off": used <= 0},
 				{"key": "newer", "label": "›", "tip": "Use the version after this one.", "off": used >= n - 1}]})
@@ -156,8 +165,8 @@ static func _worn(parts: Variant, into: Dictionary) -> void:
 		_worn((p as Dictionary).get("parts", []), into)
 
 
-## The swatch of an ornament's or a texture's code ([param kind]) once taken ([method OrnamentLibrary.swatch]), asked for if not; null
-## until then.
+## The swatch of an ornament's or a texture's code ([param kind]) once taken ([method OrnamentLibrary.swatch]), asked for if not;
+## null until then.
 func _swatch(code: String, kind: String) -> Variant:
 	if code.is_empty():
 		return null
@@ -184,7 +193,8 @@ func _sticker_rows() -> Array:
 			var kept := StickerLibrary.kept_character(name, ep.file_of(st))
 			var n := 0
 			for j in poses.size():
-				if String((poses[j] as Dictionary).get("who", "")).to_lower() == name.to_lower() and ep.has("image:pose:%d" % (j + 1)):
+				if String((poses[j] as Dictionary).get("who", "")).to_lower() == name.to_lower() \
+					and ep.has("image:pose:%d" % (j + 1)):
 					n += 1
 			var line := PackedStringArray()
 			if kind == "model":
@@ -194,7 +204,8 @@ func _sticker_rows() -> Array:
 			out.append({"key": "%s:%s" % ["char" if kind == "model" else "stick", name], "name": name, "line": " - ".join(line),
 				"tip": String(e.get("looks", name)), "group": "cast", "picture": _thumbs.of(ep.file_of(st)),
 				"verbs": [{"key": "keep", "label": "Kept" if kept else "Keep", "off": kept,
-					"tip": "In your library: a later night that draws %s draws it this way." % name if kept else "Keep it in your library, with every pose drawn of it, to draw it the same on another night."}],
+					"tip": "In your library: a later night that draws %s draws it this way." % name if kept
+						else "Keep it in your library, with every pose drawn of it, to draw it the same on another night."}],
 				"remove_off": "Draw it again from its row on the Pipeline card."})
 	var sets: Array = g.get("sets", [])
 	for i in sets.size():
@@ -203,7 +214,8 @@ func _sticker_rows() -> Array:
 			continue
 		var name := String((sets[i] as Dictionary).get("name", ""))
 		var kept := StickerLibrary.kept_set(name, ep.file_of(st))
-		out.append({"key": "set:" + name, "name": name, "line": "in your library" if kept else "", "tip": String((sets[i] as Dictionary).get("looks", name)),
+		out.append({"key": "set:" + name, "name": name, "line": "in your library" if kept else "",
+			"tip": String((sets[i] as Dictionary).get("looks", name)),
 			"group": "sets", "picture": _thumbs.of(ep.file_of(st)),
 			"verbs": [{"key": "keep", "label": "Kept" if kept else "Keep", "off": kept,
 				"tip": "In your library." if kept else "Keep it in your library, to use again on another night."}],
@@ -211,7 +223,8 @@ func _sticker_rows() -> Array:
 	return out
 
 
-## Sticker row [param kind]:[param name] kept in the library: a character or thing with every pose drawn of it, or a set. "" done, else why not.
+## Sticker row [param kind]:[param name] kept in the library: a character or thing with every pose drawn of it, or a set. "" done,
+## else why not.
 func _keep_sticker(kind: String, name: String) -> String:
 	var ep := card._episode
 	if ep == null or not ep.composed():
@@ -221,7 +234,8 @@ func _keep_sticker(kind: String, name: String) -> String:
 		var sets: Array = g.get("sets", [])
 		for i in sets.size():
 			if String((sets[i] as Dictionary).get("name", "")) == name and ep.has("image:set:%d" % (i + 1)):
-				return StickerLibrary.keep_set(name, String((sets[i] as Dictionary).get("looks", "")), ep.file_of("image:set:%d" % (i + 1)))
+				return StickerLibrary.keep_set(name, String((sets[i] as Dictionary).get("looks", "")),
+					ep.file_of("image:set:%d" % (i + 1)))
 		return "%s is not painted yet" % name
 	var step_kind := "model" if kind == "char" else "thing"
 	var list: Array = g.get("cast" if kind == "char" else "things", [])
@@ -236,7 +250,8 @@ func _keep_sticker(kind: String, name: String) -> String:
 			var q: Dictionary = all[j]
 			if kind == "char" and String(q.get("who", "")).to_lower() == name.to_lower() and ep.has("image:pose:%d" % (j + 1)):
 				poses[String(q.get("pose", ""))] = ep.file_of("image:pose:%d" % (j + 1))
-		return StickerLibrary.keep_character(name, String(e.get("looks", "")), float(e.get("height", 170.0)), ep.file_of(st), ep.painted_of(st),
+		return StickerLibrary.keep_character(name, String(e.get("looks", "")), float(e.get("height", 170.0)), ep.file_of(st),
+			ep.painted_of(st),
 			poses, kind == "stick")
 	return "%s is not drawn yet" % name
 
@@ -246,7 +261,8 @@ func _read_models() -> Dictionary:
 	var ep := card._episode
 	if ep == null or not ep.wants_game():
 		return {}
-	var key := "%s|%s|%s" % [ep.dir, ep.digest("diorama") if ep.has("diorama") else "", ep.digest("minis") if ep.has("minis") else ""]
+	var key := "%s|%s|%s" \
+		% [ep.dir, ep.digest("diorama") if ep.has("diorama") else "", ep.digest("minis") if ep.has("minis") else ""]
 	if key == _models_key:
 		return _models
 	_models_key = key
@@ -256,14 +272,16 @@ func _read_models() -> Dictionary:
 		var mats: Dictionary = (d as Dictionary).get("materials", {}) if (d as Dictionary).get("materials") is Dictionary else {}
 		for p in ((d as Dictionary).get("places", []) as Array):
 			if p is Dictionary and (p as Dictionary).get("thing") is Dictionary:
-				(_models["place"] as Dictionary)[String(p["name"])] = {"thing": p["thing"], "materials": mats, "hash": ThingLibrary.hash_of(p["thing"], mats)}
+				(_models["place"] as Dictionary)[String(p["name"])] = {"thing": p["thing"], "materials": mats,
+					"hash": ThingLibrary.hash_of(p["thing"], mats)}
 	var m: Variant = ep.read_json("minis") if ep.has("minis") else null
 	if m is Dictionary and (m as Dictionary).get("figures") is Dictionary:
 		var mats: Dictionary = (m as Dictionary).get("materials", {}) if (m as Dictionary).get("materials") is Dictionary else {}
 		var figs: Dictionary = (m as Dictionary)["figures"]
 		for name in figs:
 			if figs[name] is Dictionary:
-				(_models["figure"] as Dictionary)[String(name)] = {"thing": figs[name], "materials": mats, "hash": ThingLibrary.hash_of(figs[name], mats)}
+				(_models["figure"] as Dictionary)[String(name)] = {"thing": figs[name], "materials": mats,
+					"hash": ThingLibrary.hash_of(figs[name], mats)}
 	return _models
 
 
@@ -302,7 +320,8 @@ func _furniture_rows() -> Array:
 	return out
 
 
-## What of [param now] a hand changed from [param was] (the set dresser's): those properties alone, so the rest stand dimmed at its.
+## What of [param now] a hand changed from [param was] (the set dresser's): those properties alone, so the rest stand dimmed at
+## its.
 static func _yours(now: Dictionary, was: Dictionary) -> Dictionary:
 	var out := {}
 	for k in now:
@@ -391,7 +410,8 @@ func _take_cloth(i: int) -> String:
 			return "the table is not readable"
 		ep.keep_dressed()
 		var t: Dictionary = (raw as Dictionary).duplicate(true)
-		var ls: Array = (t["layers"] as Array).duplicate(true) if t.get("layers") is Array else (_made.get("layers", []) as Array).duplicate(true)
+		var ls: Array = (t["layers"] as Array).duplicate(true) if t.get("layers") is Array \
+			else (_made.get("layers", []) as Array).duplicate(true)
 		if i < 0 or i >= ls.size():
 			return "that cloth is not on the table"
 		ls.remove_at(i)
@@ -467,8 +487,8 @@ func remove(key: String) -> String:
 	return err
 
 
-## Thing [param name] moved from the table's [param from] list to its [param to] list (none: off the table for good) ("things" stands, "aside" does not), as a hand
-## writes it. "" written, else why not.
+## Thing [param name] moved from the table's [param from] list to its [param to] list (none: off the table for good) ("things"
+## stands, "aside" does not), as a hand writes it. "" written, else why not.
 func move_thing(name: String, from: String, to: String) -> String:
 	var ep := card._episode
 	if ep == null or not ep.has("table"):
@@ -638,7 +658,8 @@ func replace_thing(name: String, kind: String, e: Dictionary) -> String:
 	for i in things.size():
 		if not (things[i] is Dictionary) or String((things[i] as Dictionary).get("name", "")) != name:
 			continue
-		var placed := ThingLibrary.put_on({"things": [], "materials": t.get("materials", {}) if t.get("materials") is Dictionary else {}}, e, null)
+		var placed := ThingLibrary.put_on({"things": [], "materials": t.get("materials", {}) if t.get("materials") is Dictionary
+			else {}}, e, null)
 		var made: Dictionary = (placed["things"] as Array)[0]
 		var th: Dictionary = (things[i] as Dictionary).duplicate(true)
 		th["parts"] = made["parts"]
@@ -727,7 +748,8 @@ func _read_table() -> Dictionary:
 		var raw: Variant = ep.read_json("table")
 		_table = raw if raw is Dictionary else {}
 		var plan: Variant = ep.read_json("plan")
-		_look = (plan as Dictionary).get("look", {}) if plan is Dictionary and (plan as Dictionary).get("look") is Dictionary else {}
+		_look = (plan as Dictionary).get("look", {}) if plan is Dictionary and (plan as Dictionary).get("look") is Dictionary \
+			else {}
 		_made = CardTable.sanitize_table(_table, _look) if not _table.is_empty() else {}
 		_hashes = {}
 		var mats: Dictionary = _table.get("materials", {}) if _table.get("materials") is Dictionary else {}

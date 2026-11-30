@@ -1,21 +1,25 @@
 extends FormatPart
 class_name ScreenPart
 
-## ScreenPart - a recording camera's flip screen in a format's world (next/formats_as_data.md), a part a format with a camera among its
-## things names: what the thing of role `role` sees from the point `point` of its make (a [FlipScreen]: mirrored, REC, the take's
-## running timecode, the two audio meters), shown on its make's face `face` - built with each set and wherever a stop let it go, held
-## until drawn ([ViewReady]: a render never records it blank), placed where the thing's sway has taken the point each frame (so it goes
-## after the parts that sway it). Its meters show what the microphone receives at the recorder's input gain: the voice as the take
-## measured it at the capsule (the document's `mic_voice`, [member VoiceFX.meter]: its direct voice alone) and the hands' sounds
-## ([method HandsPart.peak_at]) - two peaks added as they could meet at worst, so a peak is never missed.
+## ScreenPart - a recording camera's flip screen in a format's world (next/formats_as_data.md), a part a format with a camera
+## among its things names: what the thing of role `role` sees from the point `point` of its make (a [FlipScreen]: mirrored, REC,
+## the take's running timecode, the two audio meters), shown on its make's face `face` - built with each set and wherever a stop
+## let it go, held until drawn ([ViewReady]: a render never records it blank), placed where the thing's sway has taken the point
+## each frame (so it goes after the parts that sway it). Its meters show what the microphone receives at the recorder's input
+## gain: the voice as the take measured it at the capsule (the document's `mic_voice`, [member VoiceFX.meter]: its direct voice
+## alone) and the hands' sounds ([method HandsPart.peak_at]) - two peaks added as they could meet at worst, so a peak is never
+## missed.
 ##
 ## Test: tests/studio/studio_screen_check.gd (its pixels), studio_live_check (bound to the stage's world, drawing every frame).
 
 const FIELDS := {
 	"role": {"label": "Camera", "type": "text", "default": "camera", "blurb": "The role of the thing whose screen it is."},
-	"face": {"label": "Face", "type": "text", "default": "screen", "blurb": "The face of that thing's make the picture is shown on."},
-	"point": {"label": "Lens", "type": "text", "default": "lens", "blurb": "The point of that thing's make it sees from, facing the make's front."},
-	"hide_layer": {"label": "Its own layer", "type": "num", "default": 2, "blurb": "The render layer its own things are on: what it never sees."},
+	"face": {"label": "Face", "type": "text", "default": "screen",
+		"blurb": "The face of that thing's make the picture is shown on."},
+	"point": {"label": "Lens", "type": "text", "default": "lens",
+		"blurb": "The point of that thing's make it sees from, facing the make's front."},
+	"hide_layer": {"label": "Its own layer", "type": "num", "default": 2,
+		"blurb": "The render layer its own things are on: what it never sees."},
 }
 
 var _screen: FlipScreen = null
@@ -39,7 +43,8 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	if _screen == null:
 		return
 	_screen.place(_lens())
-	var t := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") else maxf(format.feed.show_time(), 0.0)
+	var t := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
+		else maxf(format.feed.show_time(), 0.0)
 	_screen.set_time(t)
 	var lv := _levels(t)
 	_screen.set_levels(lv.x, lv.y, delta)
@@ -107,7 +112,8 @@ func _levels(t: float) -> Vector2:
 	return Vector2(add.call(heard.x, voice.x), add.call(heard.y, voice.y))
 
 
-var _voice := PackedByteArray()        # the voice as the microphone received it, each ear a byte at a time ([member VoiceFX.meter])
+# the voice as the microphone received it, each ear a byte at a time ([member VoiceFX.meter])
+var _voice := PackedByteArray()
 var _voice_key := 0
 var _doc_v := -2
 

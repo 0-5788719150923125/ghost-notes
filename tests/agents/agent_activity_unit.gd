@@ -65,8 +65,11 @@ func _claude() -> bool:
 		{"type": "system", "subtype": "thinking_tokens", "estimated_tokens": 100, "estimated_tokens_delta": 50}])
 	var now: Dictionary = g.activity(job)
 	_ok(String(now["doing"]) == "thinking" and int(now["tokens"]) == 100, "thinking, its estimates summed (%s)" % str(now))
-	_add(path, [{"type": "stream_event", "event": {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}},
-		{"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "The lantern"}}}])
+	_add(path,
+		[{"type": "stream_event",
+		"event": {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}},
+		{"type": "stream_event",
+			"event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "The lantern"}}}])
 	now = g.activity(job)
 	_ok(String(now["doing"]) == "writing" and int(now["chars"]) == 11 and int(now["tokens"]) == 100,
 		"writing, its words counted as they come - and nothing read twice (%s)" % str(now))
@@ -145,7 +148,8 @@ func _bedrock() -> bool:
 	var waiting := String(g.activity({"step": "converse", "model": "amazon.nova-pro-v1:0"})["doing"])
 	_ok(waiting == "waiting for Nova Pro", "the call: waiting for its model, by its own name (%s)" % waiting)
 	var p := ImageGen.Bedrock.new()
-	_ok(String(p.activity({"step": "direct"})["doing"]) == "writing the picture's prompt" and String(p.activity({"step": "paint"})["doing"]) == "painting",
+	_ok(String(p.activity({"step": "direct"})["doing"]) == "writing the picture's prompt"
+		and String(p.activity({"step": "paint"})["doing"]) == "painting",
 		"the painter: its director, then its painting")
 	_ok(int(g.activity({"step": "converse"}).get("heard", 0)) == 0, "no stream, so never 'nothing new'")
 	return true
@@ -161,7 +165,8 @@ func _line() -> bool:
 		"three minutes silent: said (%s)" % TextGen.activity_line({"doing": "calling look"}, 3725, 200))
 	_ok(not TextGen.activity_line({"doing": "thinking"}, 300, 120).contains("nothing new"), "the control: two minutes is not")
 	_ok(TextGen.activity_line({"doing": "calling act", "tokens": 74495}, 1080) == "calling act · ~74K tokens thought · 18:00",
-		"what it has thought is said while it calls a tool (%s)" % TextGen.activity_line({"doing": "calling act", "tokens": 74495}, 1080))
+		"what it has thought is said while it calls a tool (%s)"
+			% TextGen.activity_line({"doing": "calling act", "tokens": 74495}, 1080))
 	var job := {"started": int(Time.get_unix_time_from_system()) - 400, "_now": {"doing": "finishing", "tokens": 0, "chars": 0,
 		"heard": int(Time.get_unix_time_from_system()) - 400}}
 	_ok(not TextGen.status_of(job).contains("nothing new"), "finishing is never 'nothing new' (%s)" % String(job["_status"]))
@@ -194,5 +199,6 @@ func _rows() -> bool:
 		var kind := String(key).get_slice(":", 0)
 		if not (kind in ["draw", "script", "beat"]) and not makers.has(kind):
 			missing.append(String(key))
-	_ok(not (ed.STEPS as Dictionary).is_empty() and missing.is_empty(), "every agent step a row covers has a maker to name (%s)" % ", ".join(missing))
+	_ok(not (ed.STEPS as Dictionary).is_empty() and missing.is_empty(), "every agent step a row covers has a maker to name (%s)"
+		% ", ".join(missing))
 	return true

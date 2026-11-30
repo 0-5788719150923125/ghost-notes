@@ -12,8 +12,8 @@ class_name Mesh3D
 const LIGHT := Vector3(0.35, -0.55, 0.75)   # upper-front key light (normalized below)
 const VIEW := Vector3(0.0, 0.0, 1.0)        # viewer direction, for specular highlights
 
-# The shared face batch (see TriBatch): every draw_through/draw_shaded call appends its faces (and edge lines) in
-# painter order and flushes once at the end, one canvas draw call per body instead of one per face. Every Scene3D funnels through here.
+# The shared face batch (see TriBatch): every draw_through/draw_shaded call appends its faces (and edge lines) in painter order
+# and flushes once at the end, one canvas draw call per body instead of one per face. Every Scene3D funnels through here.
 static var _tb := TriBatch.new()
 
 

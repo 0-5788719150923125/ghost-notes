@@ -259,7 +259,8 @@ func _card_costs() -> void:
 ## What the Actor card says of them, and what it hands a render.
 func _cards(_panel: ReadingPanel) -> void:
 	var ac := _find(_main, ActorCard) as ActorCard
-	print("actor card: %s; document %s" % [ac.likeness_status() if ac != null else "(no card)", ac.document() if ac != null else {}])
+	print("actor card: %s; document %s"
+		% [ac.likeness_status() if ac != null else "(no card)", ac.document() if ac != null else {}])
 
 
 func _find(n: Node, script: Script) -> Node:

@@ -19,12 +19,14 @@ class_name StageKeys
 ## unlike a verb, which latches as it plays. Which fields a key may name is [constant FIELDS].
 
 const FIELDS := {
-	"camera.fov": {"label": "Camera's field of view", "blurb": "How wide the lens sees, in degrees: smaller is closer.", "kind": "num"},
+	"camera.fov": {"label": "Camera's field of view", "blurb": "How wide the lens sees, in degrees: smaller is closer.",
+		"kind": "num"},
 	"camera.eye": {"label": "Camera's place", "blurb": "Where the lens stands, [x, y, z].", "kind": "vec3"},
 	"camera.look": {"label": "What the camera looks at", "blurb": "The point the lens is aimed at, [x, y, z].", "kind": "vec3"},
 	"actor.scale": {"label": "Size", "blurb": "An actor's size in the world (its `actor` names which). From its first key on, a verb's own change to it is overruled.", "kind": "num"},
 	"actor.hue": {"label": "Hue", "blurb": "An actor's color around the wheel, 0-1 (its `actor` names which).", "kind": "num"},
-	"actor.fade": {"label": "Shown", "blurb": "How far an actor is shown, 0 hidden to 1 (its `actor` names which).", "kind": "num"},
+	"actor.fade": {"label": "Shown", "blurb": "How far an actor is shown, 0 hidden to 1 (its `actor` names which).",
+		"kind": "num"},
 	"look": {"label": "The Look", "blurb": "A filter's dial over the whole picture, 0 off to 1 (its `filter` names which of the Look's filters). From its first key on, the Look card's own setting is overruled.", "kind": "num"},
 }
 const EASES := {
@@ -50,7 +52,8 @@ static func sanitize(raw: Variant) -> Dictionary:
 			continue
 		var to: Variant = _value(d.get("to"), String(FIELDS[field]["kind"]))
 		if to == null:
-			notes.append("keys[%d]: %s's `to` is not a %s - left out" % [i, field, "number" if String(FIELDS[field]["kind"]) == "num" else "[x, y, z]"])
+			notes.append("keys[%d]: %s's `to` is not a %s - left out"
+				% [i, field, "number" if String(FIELDS[field]["kind"]) == "num" else "[x, y, z]"])
 			continue
 	# (who a key moves: an actor's, or the Look's filter; kept as the key's `actor`, what tells its values apart)
 		var by := "filter" if field == "look" else "actor"
@@ -59,7 +62,8 @@ static func sanitize(raw: Variant) -> Dictionary:
 			notes.append("keys[%d]: %s names no `%s` - left out" % [i, field, by])
 			continue
 		var ease := String(d.get("ease", "ramp"))
-		keys.append({"field": field, "actor": who, "at": maxf(0.0, float(d.get("at", 0.0))), "to": to, "over": maxf(0.0, float(d.get("over", 0.0))),
+		keys.append({"field": field, "actor": who, "at": maxf(0.0, float(d.get("at", 0.0))), "to": to,
+			"over": maxf(0.0, float(d.get("over", 0.0))),
 			"ease": ease if EASES.has(ease) else "ramp", "index": i})
 	keys.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return start_of(a) < start_of(b))
 	return {"keys": keys, "notes": notes}

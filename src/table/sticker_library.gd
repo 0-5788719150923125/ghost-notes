@@ -2,20 +2,21 @@ extends RefCounted
 class_name StickerLibrary
 
 ## StickerLibrary - what a sticker book draws ([StickerBook], next/tabletop.md), kept in the library ([Library]) to be drawn the
-## same on any later night: a CHARACTER (or a thing, a character of one drawing) on the `cast` shelf, a folder by its name holding its
-## model (`model.png`, cut; `model_painted.png`, as painted on its ground, what its poses are painted beside), every pose kept with it
-## (`<pose>.png`) and `about.json` ({name, looks, height, thing}); a SET on the `sets` shelf the cartoon's sets hang on
+## same on any later night: a CHARACTER (or a thing, a character of one drawing) on the `cast` shelf, a folder by its name holding
+## its model (`model.png`, cut; `model_painted.png`, as painted on its ground, what its poses are painted beside), every pose kept
+## with it (`<pose>.png`) and `about.json` ({name, looks, height, thing}); a SET on the `sets` shelf the cartoon's sets hang on
 ## ([constant PuppetRig.SETS]: `NAME.png`, its words in `NAME.json`).
 ##
-## A sticker step finds what was kept before it paints ([method find], [method find_pose]): the same name, and the same looks or none
-## said now; a pose only of a character kept with the very model this night drew it from.
+## A sticker step finds what was kept before it paints ([method find], [method find_pose]): the same name, and the same looks or
+## none said now; a pose only of a character kept with the very model this night drew it from.
 
 const CAST := "cast"
 const ABOUT := "about.json"
 const MODEL := "model.png"
 const MODEL_PAINTED := "model_painted.png"
 
-static var _shas := {}           # a file -> [modified, size, sha256]: a card asks whether a drawing is kept several times a second
+# a file -> [modified, size, sha256]: a card asks whether a drawing is kept several times a second
+static var _shas := {}
 
 
 ## The folder character [param name] is kept in on the `cast` shelf, its name in any case ("" for a name that makes no folder).
@@ -68,14 +69,14 @@ static func set_about(name: String) -> Dictionary:
 	return got if got is Dictionary else {"name": name, "looks": ""}
 
 
-## Whether what was drawn before with the words [param had] is what is wanted now with [param wanted]: the same words, or none wanted (a
-## name said alone is the one drawn before).
+## Whether what was drawn before with the words [param had] is what is wanted now with [param wanted]: the same words, or none
+## wanted (a name said alone is the one drawn before).
 static func same_looks(had: String, wanted: String) -> bool:
 	return wanted.strip_edges().is_empty() or had.strip_edges() == wanted.strip_edges()
 
 
-## The kept [param kind] ("set", "model" for a character, "thing") named [param name] whose looks are [param looks]: {file, painted, by}
-## to copy in, {} for none.
+## The kept [param kind] ("set", "model" for a character, "thing") named [param name] whose looks are [param looks]: {file,
+## painted, by} to copy in, {} for none.
 static func find(kind: String, name: String, looks: String) -> Dictionary:
 	if kind == "set":
 		var s := set_about(name)
@@ -91,7 +92,8 @@ static func find(kind: String, name: String, looks: String) -> Dictionary:
 	return {"file": f.path_join(MODEL), "painted": f.path_join(MODEL_PAINTED), "by": "library"}
 
 
-## Pose [param pose] of character [param name], kept with the very model whose digest is [param model]: {file, painted, by}, {} for none.
+## Pose [param pose] of character [param name], kept with the very model whose digest is [param model]: {file, painted, by}, {}
+## for none.
 static func find_pose(name: String, pose: String, model: String) -> Dictionary:
 	var f := folder_of(name)
 	if f.is_empty() or not FileAccess.file_exists(f.path_join(MODEL)) or sha(f.path_join(MODEL)) != model:
@@ -100,10 +102,11 @@ static func find_pose(name: String, pose: String, model: String) -> Dictionary:
 	return {"file": p, "painted": "", "by": "library"} if FileAccess.file_exists(p) else {}
 
 
-## Character (or thing, [param thing]) [param name] kept: its words, its model ([param model], cut; [param painted], as painted) and
-## [param poses] (pose key -> its cut file). A character kept before is kept again whole, its poses joined to those it had where its
-## model is the same. "" done, else why not.
-static func keep_character(name: String, looks: String, height: float, model: String, painted: String, poses: Dictionary, thing := false) -> String:
+## Character (or thing, [param thing]) [param name] kept: its words, its model ([param model], cut; [param painted], as painted)
+## and [param poses] (pose key -> its cut file). A character kept before is kept again whole, its poses joined to those it had
+## where its model is the same. "" done, else why not.
+static func keep_character(name: String, looks: String, height: float, model: String, painted: String, poses: Dictionary,
+	thing := false) -> String:
 	if not Library.writable():
 		return "this session cannot write the library (read-only)"
 	var f := folder_of(name)
@@ -122,7 +125,8 @@ static func keep_character(name: String, looks: String, height: float, model: St
 	for k in poses:
 		if FileAccess.file_exists(String(poses[k])):
 			Files.copy(String(poses[k]), f.path_join(pose_file(String(k))))
-	if not Files.write_text(f.path_join(ABOUT), JSON.stringify({"name": name, "looks": looks, "height": height, "thing": thing}, "\t")).is_empty():
+	if not Files.write_text(f.path_join(ABOUT),
+		JSON.stringify({"name": name, "looks": looks, "height": height, "thing": thing}, "\t")).is_empty():
 		return "could not write %s's words into the library" % name
 	return ""
 
@@ -142,8 +146,8 @@ static func keep_set(name: String, looks: String, file: String) -> String:
 	return ""
 
 
-## Whether character or thing [param name] is kept with the model at [param model] (the same picture), and set [param name] with the
-## picture at [param file].
+## Whether character or thing [param name] is kept with the model at [param model] (the same picture), and set [param name] with
+## the picture at [param file].
 static func kept_character(name: String, model: String) -> bool:
 	var f := folder_of(name)
 	return not f.is_empty() and FileAccess.file_exists(f.path_join(MODEL)) and FileAccess.file_exists(model) \

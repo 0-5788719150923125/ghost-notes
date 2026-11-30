@@ -1,7 +1,7 @@
 extends SceneTree
 
-## platform_units_check - the units of tests/platform/ (each `*_unit.gd`, tests/unit_case.gd) run in this one process, so the scripts
-## they name are compiled once for all of them; each says `ok` or `FAIL` with its name and time (tests/run_units.gd).
+## platform_units_check - the units of tests/platform/ (each `*_unit.gd`, tests/unit_case.gd) run in this one process, so the
+## scripts they name are compiled once for all of them; each says `ok` or `FAIL` with its name and time (tests/run_units.gd).
 ##
 ##   godot --headless --path . --script tests/platform/platform_units_check.gd [-- --only=NAME_unit]
 

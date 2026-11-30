@@ -8,16 +8,16 @@ extends SceneTree
 ##   (the control: none again, as it was);
 ## - actions fit the voice's rests: each placed and done before the next word; two pings a hesitation apart stay apart;
 ## - phones: the one called is at the ear while its voice speaks, the previous one laid open, picked back up, all back at the end;
-##   on every desk, a phone held in the camera's frame at a close-up is drawn in toward the eye clear of the desk's things wherever
-##   its line has room (the control: held where it floats, some close-up has it in a thing);
+##   on every desk, a phone held in the camera's frame at a close-up is drawn in toward the eye clear of the desk's things
+##   wherever its line has room (the control: held where it floats, some close-up has it in a thing);
 ## - the desk is seen first: nothing happens and the camera stays home through the opening rest;
 ## - the terminal: dark until a block wakes it to its command line; a command typed there a key at a time and cleared as the
 ##   panel it opens comes up, the header at once and the body a line at a time; redacted words are one run on their row,
 ##   hidden over the frame by one box round them as the camera sees them, and covered whole from their first key; a typed
 ##   line is said behind its keys under the panel up; a strike removes it; after a block the camera stays on the glass while
 ##   the voice talks of it, however long, through to what comes next (control: a linger of 8 s goes home before it);
-## - the camera cut across a seek and eased out of a stall of the app's thread as far as the clock ran (the control: the same move in no
-##   time is a seek);
+## - the camera cut across a seek and eased out of a stall of the app's thread as far as the clock ran (the control: the same move
+##   in no time is a seek);
 ## - the black and the clock: fades down and up; in the black the camera is on the clock, its cards turned over to the time
 ##   given and running on a minute a minute, a later fade up turning from a minute before its own time (control: the clock as it
 ##   ran, before the black), and a reading started past the fade turns it where a whole reading does
@@ -82,12 +82,13 @@ extends SceneTree
 ##   desk nearer what stands there than it is thick (control: grown knowing nothing of what stands there, into it), nor under a
 ##   part held lower over it than its top (control: grown round each thing's base alone, a body past its base on one); each a
 ##   moderate reach across the top, some over the near edge and hanging down clear of the desk's front, some ending on it;
-## - the desk is its number's: the same number is the same desk, across numbers it is mirrored and packed differently; on
-##   forty desks no two things meet by their own meshes' outlines, nothing packed hides a label, dial, screen or the clock's
-##   cards from the chair and nothing hides one in its own close-up (controls: a mug just before the clock hides it; a switch
-##   at the radar's face meets it; the chart across the blotter's edge does not fit), the satellite's monitor is on its arm
-##   turned to the chair, held from behind (control: the elbow leaning to the chair goes through it), the handbook's spine faces the chair, the chart lies wholly off the blotter, the mug 25-40 cm in
-##   from the edge beside the keyboard; the keyboard's keys all on its case; an open phone laid on the desk faces the chair;
+## - the desk is its number's: the same number is the same desk, across numbers it is mirrored and packed differently; on forty
+##   desks no two things meet by their own meshes' outlines, nothing packed hides a label, dial, screen or the clock's cards from
+##   the chair and nothing hides one in its own close-up (controls: a mug just before the clock hides it; a switch at the radar's
+##   face meets it; the chart across the blotter's edge does not fit), the satellite's monitor is on its arm turned to the chair,
+##   held from behind (control: the elbow leaning to the chair goes through it), the handbook's spine faces the chair, the chart
+##   lies wholly off the blotter, the mug 25-40 cm in from the edge beside the keyboard; the keyboard's keys all on its case; an
+##   open phone laid on the desk faces the chair;
 ## - the mug is drunk from: upright, brought to the mouth and out of the picture for the sip, back in its ring;
 ## - the gain knob turns from three to nine a click a step with the camera on the radar: at three only the target is on the
 ##   scope, at nine the clutter round it and the chair's own on the desk (not at eight), each blip painted once the sweep
@@ -96,8 +97,9 @@ extends SceneTree
 ## - a seed changed while the note plays draws a new desk and keeps the reading's place (control: changed words load again);
 ## - built on a worker, as the app builds it: the show is held until it lands.
 ##
-## Run: timeout 600 godot --headless --path . --script tests/dispatch/dispatch_check.gd (about 4 min: each of its 40-odd desks bakes its paper)
-## Tier: scenario - a whole night played, desk after desk; run by `scripts/check.sh --scenario`, or by `--for` when its own folder changed.
+## Run: timeout 600 godot --headless --path . --script tests/dispatch/dispatch_check.gd (about 4 min: each of its 40-odd desks
+## bakes its paper) Tier: scenario - a whole night played, desk after desk; run by `scripts/check.sh --scenario`, or by `--for`
+## when its own folder changed.
 
 const FIXTURE := "res://tests/fixtures/dispatch_note.md"
 const BROWSING := "res://tests/fixtures/dispatch_browsing.md"
@@ -160,9 +162,11 @@ func _run() -> void:
 	var van: int = si_of.call("van", hello)
 	var eight: int = si_of.call("eight", van)
 	var door: int = si_of.call("door", eight)
-	_ok(md.phone_at("AISLE", at.call(hello)) == "ear", "the phone called is at the ear while its voice speaks (%s)" % md.phone_at("AISLE", at.call(hello)))
+	_ok(md.phone_at("AISLE", at.call(hello)) == "ear", "the phone called is at the ear while its voice speaks (%s)"
+		% md.phone_at("AISLE", at.call(hello)))
 	_ok(md.phone_at("AISLE", at.call(van)) == "desk" and md.phone_at("VAN", at.call(van)) == "ear",
-		"calling another lays the first down open on the desk (%s, %s)" % [md.phone_at("AISLE", at.call(van)), md.phone_at("VAN", at.call(van))])
+		"calling another lays the first down open on the desk (%s, %s)"
+			% [md.phone_at("AISLE", at.call(van)), md.phone_at("VAN", at.call(van))])
 	_ok(md.phone_at("AISLE", at.call(eight)) == "ear" and md.phone_at("VAN", at.call(door)) == "desk",
 		"a phone lying open is picked back up, the other laid down")
 	# a call's timer runs from when it began, lying open on the desk and picked back up (the control: from when it was laid down,
@@ -172,7 +176,8 @@ func _run() -> void:
 	for mv in md._phone_moves:
 		if String((mv as Dictionary)["label"]) == "AISLE" and String(mv["to"]) == "desk":
 			laid_at = minf(laid_at, float(mv["t0"]))
-	_ok(md._call_began("AISLE", at.call(van)) == aisle_began and md._call_began("AISLE", at.call(eight)) == aisle_began and laid_at > aisle_began + 1.0,
+	_ok(md._call_began("AISLE", at.call(van)) == aisle_began and md._call_began("AISLE", at.call(eight)) == aisle_began
+		and laid_at > aisle_began + 1.0,
 		"a call's timer runs from when it began, lying open on the desk and picked back up (began %.1f s; the control, laid down at %.1f s)" % [aisle_began, laid_at])
 	var end_t := float((words.back() as Dictionary)["t1"]) + 5.0
 	_ok(md.phone_at("AISLE", end_t) == "row" and md.phone_at("VAN", end_t) == "row" and md.phone_at("COUGH", end_t) == "row",
@@ -194,23 +199,30 @@ func _run() -> void:
 	var rec_t := s0 + float(opens[2]["t"])
 	var rec_head: PackedStringArray = md.terminal_at(rec_t + 0.01)["lines"]
 	var rec_some: PackedStringArray = md.terminal_at(rec_t + DispatchTerminal.LINE_EACH * 1.5)["lines"]
-	_ok(bool(md.terminal_at(s0 - 0.1)["asleep"]) and String(woke[DispatchTerminal.COMMAND_ROW]) == pad + DispatchTerminal.PROMPT and String(woke[0]).is_empty(),
+	_ok(bool(md.terminal_at(s0 - 0.1)["asleep"]) and String(woke[DispatchTerminal.COMMAND_ROW]) == pad + DispatchTerminal.PROMPT
+		and String(woke[0]).is_empty(),
 		"a block wakes the terminal to its bare command line (%s)" % str(woke))
 	_ok(String(typing[DispatchTerminal.COMMAND_ROW]) == pad + "> coun" and String(typing[0]).is_empty(),
-		"a command is typed on the command line a key at a time, nothing opened yet (%s)" % String(typing[DispatchTerminal.COMMAND_ROW]))
+		"a command is typed on the command line a key at a time, nothing opened yet (%s)"
+			% String(typing[DispatchTerminal.COMMAND_ROW]))
 	_ok(String(menu_up[0]).ends_with("MENU") and String(menu_up[DispatchTerminal.COMMAND_ROW]) == pad + DispatchTerminal.PROMPT,
 		"entered, the command line clears and the panel comes up (%s)" % String(menu_up[0]))
 	_ok(String(rec_head[0]).ends_with("RECORD") and String(rec_head[DispatchTerminal.BODY_TOP]).is_empty()
-		and String(rec_some[DispatchTerminal.BODY_TOP]).contains("NAME") and String(rec_some[DispatchTerminal.BODY_TOP + 2]).is_empty(),
+		and String(rec_some[DispatchTerminal.BODY_TOP]).contains("NAME")
+			and String(rec_some[DispatchTerminal.BODY_TOP + 2]).is_empty(),
 		"a panel's header at once, its body drawn down the glass a line at a time")
-	_ok(md.looking_at(s0 + keys[3]) == "terminal", "the camera is on the terminal through a block (%s)" % md.looking_at(s0 + keys[3]))
+	_ok(md.looking_at(s0 + keys[3]) == "terminal", "the camera is on the terminal through a block (%s)"
+		% md.looking_at(s0 + keys[3]))
 	var shown_t := s0 + float(actions[session_i]["rest"]) + 0.2
 	var shown := md.terminal_at(shown_t)
 	var shown_lines: PackedStringArray = shown["lines"]
 	var covers: Array = md._screens.redactions(shown_lines)
 	var plate_row := DispatchTerminal.BODY_TOP + 2
-	_ok(covers.size() == 1 and not "\n".join(shown_lines).contains("XKC") and String(DispatchScript.unredacted(shown_lines[plate_row])["text"]).ends_with("XKC 4417")
-		and absf((covers[0]["rect"] as Rect2).get_center().y - (DispatchScreens.TERM_MARGIN.y + DispatchScreens.TERM_LINE * float(plate_row) - float(DispatchScreens.TERM_FONT) * 0.32)) < 1.0,
+	_ok(covers.size() == 1 and not "\n".join(shown_lines).contains("XKC")
+		and String(DispatchScript.unredacted(shown_lines[plate_row])["text"]).ends_with("XKC 4417")
+		and absf((covers[0]["rect"] as Rect2).get_center().y
+			- (DispatchScreens.TERM_MARGIN.y + DispatchScreens.TERM_LINE * float(plate_row) - float(DispatchScreens.TERM_FONT)
+			* 0.32)) < 1.0,
 		"a panel's redacted words are one run on their row, and nowhere as written (%d runs)" % covers.size())
 	_ok(md._screens.redactions(PackedStringArray(["NAME ........ SUBJECT", "STATUS ...... CONTAINED"])).is_empty(),
 		"the control: plain lines have no runs")
@@ -221,10 +233,12 @@ func _run() -> void:
 	md._censor_at(shown_t)
 	var curve := float(md._glass("terminal", "screen")["curve"])
 	var plate_seen := DispatchCensor.seen(covers[0]["rect"], md._set.terminal_screen, curve, md._cam)
-	var glass_seen := DispatchCensor.seen(Rect2(Vector2.ZERO, Vector2(DispatchScreens.TERM_SIZE)), md._set.terminal_screen, curve, md._cam)
+	var glass_seen := DispatchCensor.seen(Rect2(Vector2.ZERO, Vector2(DispatchScreens.TERM_SIZE)), md._set.terminal_screen, curve,
+		md._cam)
 	var boxes: Array = md._censor.boxes
 	var box: Rect2 = boxes[0]["rect"] if boxes.size() == 1 else Rect2()
-	_ok(md.looking_at(shown_t) == "terminal" and boxes.size() == 1 and md._censor.visible and plate_seen.size.x > 0.0 and box.encloses(plate_seen)
+	_ok(md.looking_at(shown_t) == "terminal" and boxes.size() == 1 and md._censor.visible and plate_seen.size.x > 0.0
+		and box.encloses(plate_seen)
 		and glass_seen.encloses(box) and box.get_area() < glass_seen.get_area() * 0.1,
 		"the plate is hidden over the frame: one box round it as the camera sees it, a small part of the glass (%s round %s, glass %s)" % [box, plate_seen, glass_seen])
 	md._censor_at(0.5)
@@ -234,9 +248,12 @@ func _run() -> void:
 	var ha: Dictionary = hid["actions"][0]
 	var hcmd: Dictionary = (ha["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "command")[0]
 	var hkeys: PackedFloat32Array = hcmd["keys"]
-	var typed_j := String(DispatchScript.unredacted(String(DispatchTerminal.at(ha["glass"], ha["ops"], hkeys[7] + 0.001)["command"]))["text"])
-	var whole_j := String(DispatchScript.unredacted(String(DispatchTerminal.at(ha["glass"], ha["ops"], hkeys[7] + 0.001, true)["command"]))["text"])
-	var whole_before := String(DispatchScript.unredacted(String(DispatchTerminal.at(ha["glass"], ha["ops"], hkeys[6] + 0.001, true)["command"]))["text"])
+	var typed_j := String(DispatchScript.unredacted(String(DispatchTerminal.at(ha["glass"], ha["ops"], hkeys[7]
+		+ 0.001)["command"]))["text"])
+	var whole_j := String(DispatchScript.unredacted(String(DispatchTerminal.at(ha["glass"], ha["ops"], hkeys[7] + 0.001,
+		true)["command"]))["text"])
+	var whole_before := String(DispatchScript.unredacted(String(DispatchTerminal.at(ha["glass"], ha["ops"], hkeys[6] + 0.001,
+		true)["command"]))["text"])
 	_ok(typed_j == "search j" and whole_j == "search jane doe" and whole_before == "search ",
 		"a redacted run being typed is covered whole from its first key (%s / %s / %s)" % [typed_j, whole_j, whole_before])
 	var type_i := _first(actions, "type")
@@ -263,8 +280,10 @@ func _run() -> void:
 	var static_i := _first(actions, "static")
 	var ring_i := _first(actions, "ring")
 	var look_i := _first(actions, "look")
-	_ok(md.looking_at(at.call(mid)) == "terminal", "the camera is on the terminal while it types (%s)" % md.looking_at(at.call(mid)))
-	_ok(md.looking_at(t0[static_i] + 1.0) == "receiver", "the camera is on the receiver in a storm (%s)" % md.looking_at(t0[static_i] + 1.0))
+	_ok(md.looking_at(at.call(mid)) == "terminal", "the camera is on the terminal while it types (%s)"
+		% md.looking_at(at.call(mid)))
+	_ok(md.looking_at(t0[static_i] + 1.0) == "receiver", "the camera is on the receiver in a storm (%s)"
+		% md.looking_at(t0[static_i] + 1.0))
 	_ok(md.looking_at(t0[ring_i] + 0.5) == "phone", "the camera is on a ringing phone (%s)" % md.looking_at(t0[ring_i] + 0.5))
 	var keep: int = si_of.call("keep", 0)
 	_ok(md.looking_at(at.call(keep + 3)) == "radar" and md.looking_at(t0[look_i] - 0.5) != "radar",
@@ -284,9 +303,12 @@ func _run() -> void:
 		if ((tr as Dictionary)["at"] as Vector2).distance_to(last_at) > hall.distance_to(stair) * 0.6:
 			steps_ok = false
 		last_at = tr["at"]
-	_ok(hall.distance_to(stair) > 0.04, "the control: the hall and the stairwell are well apart on the scope (%.3f)" % hall.distance_to(stair))
-	_ok(String(going["blip"]["label"]) == "THE HALL" and mid_at.distance_to(hall) > 0.01 and mid_at.distance_to(stair) > 0.01 and steps_ok and trail.size() >= 1,
-		"on his way, under the voice, the sweep paints him a step at a time, never a jump (%s, %d paints)" % [going["blip"]["label"], trail.size() + 1])
+	_ok(hall.distance_to(stair) > 0.04, "the control: the hall and the stairwell are well apart on the scope (%.3f)"
+		% hall.distance_to(stair))
+	_ok(String(going["blip"]["label"]) == "THE HALL" and mid_at.distance_to(hall) > 0.01 and mid_at.distance_to(stair) > 0.01
+		and steps_ok and trail.size() >= 1,
+		"on his way, under the voice, the sweep paints him a step at a time, never a jump (%s, %d paints)"
+			% [going["blip"]["label"], trail.size() + 1])
 	_ok(String(arrived["blip"]["label"]) == "THE STAIRWELL" and (arrived["blip"]["at"] as Vector2).distance_to(stair) < 0.03,
 		"arrived, the stairwell is his place on the scope (%s)" % arrived["blip"]["label"])
 	# his coordinates written beside him and hidden over the frame, one box following them; the place in a readout that stays put
@@ -304,16 +326,20 @@ func _run() -> void:
 	for l in ro_there["lines"]:
 		ro_words.append(String(l["text"]))
 	var inside := true
-	for corner in [ro_box.position, ro_box.end, Vector2(ro_box.position.x, ro_box.end.y), Vector2(ro_box.end.x, ro_box.position.y)]:
+	for corner in [ro_box.position, ro_box.end, Vector2(ro_box.position.x, ro_box.end.y),
+		Vector2(ro_box.end.x, ro_box.position.y)]:
 		inside = inside and (corner as Vector2).distance_to(r_mid) < r_rad * 0.95
 	_ok(coords_there.size() == 2 and coords_going.size() == 2 and int(coords_there[0]["key"]) == int(coords_going[0]["key"])
 		and (coords_there[0]["rect"] as Rect2).position.distance_to((coords_going[0]["rect"] as Rect2).position) > 1.0
 		and DispatchScreens.coordinates(arrived["blip"]["at"]) != DispatchScreens.coordinates(going["blip"]["at"]),
-		"his coordinates are beside him and change as he moves, one run a line under the same keys (%s, %s)" % [DispatchScreens.coordinates(going["blip"]["at"]), DispatchScreens.coordinates(arrived["blip"]["at"])])
+		"his coordinates are beside him and change as he moves, one run a line under the same keys (%s, %s)"
+			% [DispatchScreens.coordinates(going["blip"]["at"]), DispatchScreens.coordinates(arrived["blip"]["at"])])
 	var foot := func(r: Rect2) -> Vector2: return Vector2(r.get_center().x, r.end.y)
-	_ok(foot.call(ro_going["rect"]).is_equal_approx(foot.call(ro_box)) and inside and " ".join(ro_words) == String(arrived["blip"]["label"]) and absf(ro_box.get_center().x - r_mid.x) < 0.5
+	_ok(foot.call(ro_going["rect"]).is_equal_approx(foot.call(ro_box)) and inside and " ".join(ro_words)
+		== String(arrived["blip"]["label"]) and absf(ro_box.get_center().x - r_mid.x) < 0.5
 		and ro_box.position.y > r_mid.y + r_rad * 0.4,
-		"the place is held in a readout centered at the scope's foot, inside its glass, wherever he is (%s: %s)" % [ro_words, ro_box])
+		"the place is held in a readout centered at the scope's foot, inside its glass, wherever he is (%s: %s)"
+			% [ro_words, ro_box])
 	# the censor's box round them (padded, wavered out) clears the blip's halo and the readout, wherever he is on his way
 	var halo := 11.0
 	var cleared := true
@@ -325,9 +351,11 @@ func _run() -> void:
 		var rr_pad := Vector2(DispatchCensor.PAD_X, DispatchCensor.HALF_H) * DispatchScreens.TAG_LINE
 		rr_box = rr_box.grow_individual(rr_pad.x, rr_pad.y, rr_pad.x, rr_pad.y).grow(rr_box.size.y * DispatchCensor.WAVER)
 		var rr_p := r_mid + rr_b_at * r_rad
-		var rr_gap := rr_p.distance_to(Vector2(clampf(rr_p.x, rr_box.position.x, rr_box.end.x), clampf(rr_p.y, rr_box.position.y, rr_box.end.y)))
+		var rr_gap := rr_p.distance_to(Vector2(clampf(rr_p.x, rr_box.position.x, rr_box.end.x),
+			clampf(rr_p.y, rr_box.position.y, rr_box.end.y)))
 		near = minf(near, rr_gap)
-		cleared = cleared and rr_gap > halo and not rr_box.intersects(md._screens._readout(String(rr_st["blip"]["label"]), r_mid, r_rad)["rect"])
+		cleared = cleared and rr_gap > halo \
+			and not rr_box.intersects(md._screens._readout(String(rr_st["blip"]["label"]), r_mid, r_rad)["rect"])
 	var old_gap := 12.0 - DispatchCensor.PAD_X * DispatchScreens.TAG_LINE
 	_ok(cleared and old_gap < halo, "the box round his coordinates clears the blip's halo and the readout (nearest %.1f px; the control: at the old gap, %.1f, it meets the halo)" % [near, old_gap])
 	md._now = arrived_t
@@ -336,13 +364,16 @@ func _run() -> void:
 	md._screens.show_radar(arrived)
 	md._censor_at(arrived_t)
 	var r_curve := float(md._glass("radar", "scope").get("curve", 0.0))
-	var coords_seen := DispatchCensor.seen((coords_there[0]["rect"] as Rect2).merge(coords_there[1]["rect"]), md._set.radar_screen, r_curve, md._cam,
+	var coords_seen := DispatchCensor.seen((coords_there[0]["rect"] as Rect2).merge(coords_there[1]["rect"]),
+		md._set.radar_screen, r_curve, md._cam,
 		Vector2(DispatchScreens.RADAR_SIZE))
-	var r_along := DispatchCensor.seen_along((coords_there[0]["rect"] as Rect2).merge(coords_there[1]["rect"]), md._set.radar_screen, r_curve, md._cam,
+	var r_along := DispatchCensor.seen_along((coords_there[0]["rect"] as Rect2).merge(coords_there[1]["rect"]),
+		md._set.radar_screen, r_curve, md._cam,
 		Vector2(DispatchScreens.RADAR_SIZE))
 	var r_covered := false
 	for bx in md._censor.boxes:
-		var held := not r_along.is_empty() and absf(angle_difference(float(bx["angle"]), float(r_along["angle"]))) < deg_to_rad(0.5)
+		var held := not r_along.is_empty() and absf(angle_difference(float(bx["angle"]), float(r_along["angle"]))) \
+			< deg_to_rad(0.5)
 		for rp in (r_along.get("points", PackedVector2Array()) as PackedVector2Array):
 			held = held and DispatchCensor.inside(bx, rp)
 		r_covered = r_covered or held
@@ -351,12 +382,14 @@ func _run() -> void:
 		% [coords_seen, rad_to_deg(float(r_along.get("angle", 0.0))), md._censor.boxes.size()])
 	md._screens.show_radar(md.radar_at(0.5))
 	_ok(md._screens.radar_redactions().is_empty(), "the control: before the first ping, no coordinates to hide")
-	_ok(md.looking_at(t0[moving_i] + 1.0) == "radar", "the radar's alarm as he sets off turns the camera to it (%s)" % md.looking_at(t0[moving_i] + 1.0))
+	_ok(md.looking_at(t0[moving_i] + 1.0) == "radar", "the radar's alarm as he sets off turns the camera to it (%s)"
+		% md.looking_at(t0[moving_i] + 1.0))
 	# a plane mark's aircraft comes in over the glass's edge as the mark is reached (any action's moment stands in for one)
 	var off_glass := (md._plane_of(moving_i, t0[moving_i]).get("at", Vector2.ZERO) as Vector2).length()
 	var on_glass := (md._plane_of(moving_i, t0[moving_i] + 8.0).get("at", Vector2.ONE * 9.0) as Vector2).length()
 	_ok(off_glass > 1.0 and off_glass < 1.03 and on_glass < 1.0,
-		"a plane mark's aircraft is just off the glass at the mark and on it a few seconds on (%.3f, %.3f)" % [off_glass, on_glass])
+		"a plane mark's aircraft is just off the glass at the mark and on it a few seconds on (%.3f, %.3f)"
+			% [off_glass, on_glass])
 	_ok(md._plane_of(moving_i, t0[moving_i] + DispatchFormat.PLANE_PASS + 1.0).is_empty(), "the control: once across, it is gone")
 	# the camera goes to the radar only at its sounds: every look at it begins as it pings or sounds its alarm (or a look mark
 	# asks) and none stays to watch it do nothing - a ping is held to its sentence's end at most, a walk to the ping where he
@@ -377,7 +410,8 @@ func _run() -> void:
 				into_next = true
 		# (a sound is watched as long as it is heard: the jet crosses the scope; a walk until he arrives)
 		if from.is_empty() or (from == "ping" and not into_next and (float(wd["t1"]) - float(wd["t0"])
-				> maxf(DispatchFormat.PING_HOLD_MOST, LOOK_LEAST) + 0.5 or float(wd.get("linger", HOME_AFTER)) > DispatchFormat.PING_LINGER + 0.01)):
+				> maxf(DispatchFormat.PING_HOLD_MOST, LOOK_LEAST) + 0.5 or float(wd.get("linger", HOME_AFTER))
+					> DispatchFormat.PING_LINGER + 0.01)):
 			at_sounds = false
 		if from == "moving":
 			var ends_at_ping := into_next
@@ -394,7 +428,8 @@ func _run() -> void:
 			var hold := md._ping_hold(i) - t0[i]
 			if hold < DispatchFormat.PING_HOLD - 0.01 or hold > DispatchFormat.PING_HOLD_MOST + 0.31:
 				pings_held = false
-	_ok(pings_held, "every ping holds the radar at least %.0f s, to the end of a sentence within %.0f s" % [DispatchFormat.PING_HOLD, DispatchFormat.PING_HOLD_MOST])
+	_ok(pings_held, "every ping holds the radar at least %.0f s, to the end of a sentence within %.0f s"
+		% [DispatchFormat.PING_HOLD, DispatchFormat.PING_HOLD_MOST])
 	_settling(md, radar_spot)
 	# the mug is drunk from: upright all the way, brought to the mouth and out of the picture, then home in its ring
 	var lift_i := _first(actions, "lift")
@@ -406,17 +441,20 @@ func _run() -> void:
 	var held: Transform3D = md._set.mug.global_transform
 	var at_mouth := held.origin.distance_to(md._cam.global_position) < 0.2 and held.basis.y.normalized().dot(Vector3.UP) > 0.999
 	var unseen := true
-	for q in [Vector3(0, 0.095, 0), Vector3(0, 0.095, -0.04), Vector3(0.04, 0.095, 0), Vector3(-0.04, 0.095, 0), Vector3(0, 0.05, -0.04)]:
+	for q in [Vector3(0, 0.095, 0), Vector3(0, 0.095, -0.04), Vector3(0.04, 0.095, 0), Vector3(-0.04, 0.095, 0),
+		Vector3(0, 0.05, -0.04)]:
 		# looked at whichever way: down at the desk, and level
 		for aim in [Vector3(0, -0.6, -1.0), Vector3(0, 0, -1.0)]:
 			var cam_xf := Transform3D(Basis.looking_at(aim, Vector3.UP), md._cam.global_position)
 			var mouth: Vector3 = cam_xf * DispatchFormat.MUG_MOUTH
 			var local: Vector3 = cam_xf.affine_inverse() * (mouth + (q as Vector3))
 			# inside the vertical half-angle of the widest lens the desk uses (27 degrees)?
-			if local.z < 0.0 and absf(atan2(local.y, -local.z)) < deg_to_rad(27.0) and absf(atan2(local.x, -local.z)) < deg_to_rad(45.0):
+			if local.z < 0.0 and absf(atan2(local.y, -local.z)) < deg_to_rad(27.0) and absf(atan2(local.x, -local.z)) \
+				< deg_to_rad(45.0):
 				unseen = false
 	md._pose_mug(t0[lift_i] - 0.5)
-	_ok(upright_on_way and at_mouth and unseen and md._set.mug.global_transform.origin.distance_to(md._set.mug_home.origin) < 0.001,
+	_ok(upright_on_way and at_mouth and unseen and md._set.mug.global_transform.origin.distance_to(md._set.mug_home.origin)
+		< 0.001,
 		"the mug is drunk from: upright all the way, at the mouth and out of the picture for the sip, in its ring before (%s %s %s)" % [upright_on_way, at_mouth, unseen])
 	# carried over what stands between it and the chair: a block 10 cm tall set just before the mug is never met, out or back
 	# (the control: its arc at its least lift, as if nothing stood there, goes through it); and never higher than the mouth
@@ -432,7 +470,8 @@ func _run() -> void:
 	var highest := -INF
 	var mouth_y := INF
 	for k in 41:
-		var tt := t0[lift_i] + (DispatchScript.LIFT_UP + DispatchScript.LIFT_HOLD + DispatchScript.LIFT_DOWN) * float(k) / 40.0 / md._sp[lift_i]
+		var tt := t0[lift_i] + (DispatchScript.LIFT_UP + DispatchScript.LIFT_HOLD + DispatchScript.LIFT_DOWN) * float(k) / 40.0 \
+			/ md._sp[lift_i]
 		md._pose_mug(tt)
 		var off: Vector3 = md._set.mug.global_transform.origin - mh.origin
 		met = met or AABB(mug_box.position + off, mug_box.size).grow(-0.002).intersects(block)
@@ -440,7 +479,8 @@ func _run() -> void:
 		highest = maxf(highest, md._set.mug.global_transform.origin.y)
 		mouth_y = minf(mouth_y, held_now.origin.y)
 		var u := (tt - t0[lift_i]) * md._sp[lift_i]
-		var kk := Hands.smooth(u / DispatchScript.LIFT_UP) if u < DispatchScript.LIFT_UP else (1.0 if u < DispatchScript.LIFT_UP + DispatchScript.LIFT_HOLD
+		var kk := Hands.smooth(u / DispatchScript.LIFT_UP) if u < DispatchScript.LIFT_UP \
+			else (1.0 if u < DispatchScript.LIFT_UP + DispatchScript.LIFT_HOLD
 			else 1.0 - Hands.smooth((u - DispatchScript.LIFT_UP - DispatchScript.LIFT_HOLD) / DispatchScript.LIFT_DOWN))
 		var old_off: Vector3 = DispatchFormat._mug_at(mh.origin, held_now.origin, DispatchFormat.MUG_LIFT.x, kk) - mh.origin
 		old_met = old_met or AABB(mug_box.position + old_off, mug_box.size).grow(-0.002).intersects(block)
@@ -448,7 +488,9 @@ func _run() -> void:
 	md._pose_mug(t0[lift_i] - 0.5)
 	_ok(not met and old_met, "the mug is carried over what stands between it and the chair, out and back (the control: its arc lifted only %.0f cm, as if nothing stood there, goes through)"
 		% (DispatchFormat.MUG_LIFT.x * 100.0))
-	_ok(highest <= mouth_y + 0.01, "it is never lifted higher than the mouth on its way - never over the head (%.2f m, the mouth %.2f m)" % [highest, mouth_y])
+	_ok(highest <= mouth_y + 0.01,
+		"it is never lifted higher than the mouth on its way - never over the head (%.2f m, the mouth %.2f m)"
+		% [highest, mouth_y])
 	# a real sip: at the mouth from the end of its rise to the end of its hold (at least 2.5 s), after a rise of at least 1.5 s,
 	# the voice silent until the sip is done (control: before its rise is over it is not there yet)
 	var sip0 := t0[lift_i] + DispatchScript.LIFT_UP / md._sp[lift_i]
@@ -461,11 +503,13 @@ func _run() -> void:
 	var said_after: bool = float(at.call(int(actions[lift_i]["after"]))) >= sip1
 	md._pose_mug(t0[lift_i] - 0.5)
 	_ok(rising and sipping and sip1 - sip0 >= 2.5 and sip0 - t0[lift_i] >= 1.5 and said_after,
-		"a real sip: brought up over %.1f s, held at the mouth %.1f s, the voice waiting for it (%s %s %s)" % [sip0 - t0[lift_i], sip1 - sip0, rising, sipping, said_after])
+		"a real sip: brought up over %.1f s, held at the mouth %.1f s, the voice waiting for it (%s %s %s)"
+			% [sip0 - t0[lift_i], sip1 - sip0, rising, sipping, said_after])
 	var heard := md.sound_plan()
 	var alarm := heard.filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "alarm" and absf(float(x["t"]) - t0[moving_i]) < 0.01).size()
 	var ticks := heard.filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "tick" and float(x["t"]) > t0[moving_i] and float(x["t"]) < t0[stair_i]).size()
-	_ok(alarm == 1 and ticks >= 1, "the radar sounds its alarm as he sets off, and ticks as the sweep passes him on his way (%d, %d)" % [alarm, ticks])
+	_ok(alarm == 1 and ticks >= 1,
+		"the radar sounds its alarm as he sets off, and ticks as the sweep passes him on his way (%d, %d)" % [alarm, ticks])
 	# passing through: a moving straight after a ping sounds no alarm and turns no camera
 	var pass_i := -1
 	for i in actions.size():
@@ -473,12 +517,14 @@ func _run() -> void:
 			pass_i = i
 	var pass_alarm := heard.filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "alarm" and absf(float(x["t"]) - t0[pass_i]) < 0.01).size()
 	var pass_look := md.attention().looks.filter(func(w: Dictionary) -> bool: return absf(float(w["t0"]) - t0[pass_i]) < 0.01 and w["spot"] == radar_spot).size()
-	_ok(pass_i >= 0 and pass_alarm == 0 and pass_look == 0, "passing through a place on the way, the radar sounds no alarm and the camera stays (%d, %d)" % [pass_alarm, pass_look])
+	_ok(pass_i >= 0 and pass_alarm == 0 and pass_look == 0,
+		"passing through a place on the way, the radar sounds no alarm and the camera stays (%d, %d)" % [pass_alarm, pass_look])
 	var stretch: Dictionary = {}
 	for o in md._open:
 		if float((o as Dictionary)["t"]) <= t0[static_i] + 1.0 and t0[static_i] + 1.0 < float(o["t1"]):
 			stretch = o
-	_ok(float(md.storm_at(t0[static_i] + 1.0).get("level", 0.0)) > 0.0 and not stretch.is_empty() and md.storm_at(float(stretch["t1"]) + 0.5).is_empty()
+	_ok(float(md.storm_at(t0[static_i] + 1.0).get("level", 0.0)) > 0.0 and not stretch.is_empty()
+		and md.storm_at(float(stretch["t1"]) + 0.5).is_empty()
 		and md.storm_at(t0[static_i] - 0.5).is_empty(), "the receiver is open only in its storm and under the voice it carries")
 	# a text is read on its phone: a chime, the phone up before the eye and open, the message on its screen, no caption
 	var text_i := _first(actions, "text")
@@ -487,12 +533,14 @@ func _run() -> void:
 	var shown_thread: Array = md._reading("AISLE", read_t)["thread"]
 	_ok(md.phone_at("AISLE", read_t) == "read" and not shown_thread.is_empty() and String(shown_thread[0][1]) == "He smiled at me"
 		and md.get("_caption") == null and md.looking_at(read_t) == "home",
-		"a text: the phone up before the eye, the message on its screen, never captioned (%s, %s)" % [md.phone_at("AISLE", read_t), str(shown_thread)])
+		"a text: the phone up before the eye, the message on its screen, never captioned (%s, %s)"
+			% [md.phone_at("AISLE", read_t), str(shown_thread)])
 	var keys_r: PackedFloat32Array = md._chars.get(reply_i, PackedFloat32Array())
 	var half_r := md._reading("AISLE", keys_r[int(keys_r.size() * 0.5)] + 0.01)["thread"] as Array
 	var sent_t := md._sent_at(reply_i)
 	var after_r := md._reading("AISLE", sent_t + 0.05)["thread"] as Array
-	_ok(half_r.size() == 2 and String(half_r[1][0]) == "out" and String(half_r[1][1]).length() < "Good. Let him wonder.".length() and not bool(half_r[1][2])
+	_ok(half_r.size() == 2 and String(half_r[1][0]) == "out" and String(half_r[1][1]).length() < "Good. Let him wonder.".length()
+		and not bool(half_r[1][2])
 		and String(after_r[1][1]) == "Good. Let him wonder." and bool(after_r[1][2]),
 		"the answer is typed, and sent once said (%s / %s)" % [str(half_r), str(after_r)])
 	# typed on the phone's keypad at a thumb's pace, all of it before it is said (the control: under its words as they are said,
@@ -511,16 +559,19 @@ func _run() -> void:
 	for g in gaps:
 		spread += (g - mean) * (g - mean) / float(gaps.size())
 	spread = sqrt(spread) / maxf(mean, 1e-6)
-	_ok(keyed >= float(keys_r.size() - 1) / DispatchScript.T9_RATE / md._sp[reply_i] * 0.85 and keys_r[keys_r.size() - 1] <= first_said
+	_ok(keyed >= float(keys_r.size() - 1) / DispatchScript.T9_RATE / md._sp[reply_i] * 0.85 and keys_r[keys_r.size() - 1]
+		<= first_said
 		and float(reply_text.length()) / said_for > DispatchScript.T9_RATE and spread > 0.2,
 		"a reply is typed on the phone's keys at %.1f a second on the whole, unevenly (each key %.0f%% off the mean - the control, even keys, 0), %.1f s for its %d characters, before it is said (said, it goes by at %.1f a second)"
 		% [DispatchScript.T9_RATE, spread * 100.0, keyed, reply_text.length(), float(reply_text.length()) / said_for])
-	_ok(md.phone_at("AISLE", sent_t + DispatchScript.READ_DOWN + 0.3) == "row", "then the phone goes home (%s)" % md.phone_at("AISLE", sent_t + DispatchScript.READ_DOWN + 0.3))
+	_ok(md.phone_at("AISLE", sent_t + DispatchScript.READ_DOWN + 0.3) == "row", "then the phone goes home (%s)"
+		% md.phone_at("AISLE", sent_t + DispatchScript.READ_DOWN + 0.3))
 	var plan_r := md.sound_plan()
 	var chimed := plan_r.filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "chime" and absf(float(x["t"]) - t0[text_i]) < 0.01).size()
 	var pads := plan_r.filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "pad" and float(x["t"]) > t0[reply_i] and float(x["t"]) < sent_t).size()
 	var sends := plan_r.filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "sent").size()
-	_ok(chimed == 1 and pads >= 10 and sends == 1, "it chimes as it comes, its keys tap as the answer is typed, and it is sent (%d, %d, %d)" % [chimed, pads, sends])
+	_ok(chimed == 1 and pads >= 10 and sends == 1,
+		"it chimes as it comes, its keys tap as the answer is typed, and it is sent (%d, %d, %d)" % [chimed, pads, sends])
 	# speed dial: up before the eye, 1 held, Send, then to the ear
 	var dial_mv: Dictionary = {}
 	for m in md._phone_moves:
@@ -548,7 +599,8 @@ func _run() -> void:
 	var early := md.sound_plan().filter(func(x: Dictionary) -> bool: return String(x.get("kind", "")) == "ringback")
 	dial_mv["answered"] = answered
 	md._build_sound()
-	_ok(answered < INF and rings_over == 0 and early.size() >= 1 and is_equal_approx(float((early[0] as Dictionary)["t1"]), ring_from + 1.0),
+	_ok(answered < INF and rings_over == 0 and early.size() >= 1
+		and is_equal_approx(float((early[0] as Dictionary)["t1"]), ring_from + 1.0),
 		"the far end rings until it answers, never on under its first word (the control: answered a second into its rings, they stop there)")
 	var bell_block := _first(actions, "bell") + 1
 	_gain_bell_lamp(md, actions, t0, plan_r, bell_block)
@@ -576,7 +628,8 @@ func _run() -> void:
 	_environment(md)
 	# captions
 	md._follower.extend(words)
-	_ok(not md._captioned(mid, mid, 0.0) and md._captioned(hello, hello, 0.0), "a typed word is captioned, or a spoken one is not")
+	_ok(not md._captioned(mid, mid, 0.0) and md._captioned(hello, hello, 0.0),
+		"a typed word is captioned, or a spoken one is not")
 	# a word read off the tablet's page as it lights there is not captioned (the control: the room's own words after it are)
 	var sp_all: PackedStringArray = md._parsed["spoken"]
 	var read_w := -1
@@ -616,7 +669,8 @@ func _run() -> void:
 	_reseed_live(live, body, words, end_t * 0.5)
 	# roots
 	_ok(md._roots.on_desk.size() >= 2 and DispatchRoots.grown(end_t + 2000.0, 0.5) > DispatchRoots.grown(0.0, 0.5),
-		"roots reach onto the desk, and grow through the night at a Growth of one half (%d on the desk)" % md._roots.on_desk.size())
+		"roots reach onto the desk, and grow through the night at a Growth of one half (%d on the desk)"
+			% md._roots.on_desk.size())
 	_ok(DispatchRoots.grown(0.0, 1.0) == 1.0 and DispatchRoots.grown(end_t + 2000.0, 0.0) == DispatchRoots.grown(0.0, 0.0)
 		and DispatchRoots.grown(0.0, 0.0) < 1.0, "a Growth of 1 is whole from the start, of 0 never grows past where it begins")
 	# built on a worker, as the app builds it: the show held, the desk put in as it lands
@@ -681,8 +735,10 @@ func _reseed_live(md: DispatchFormat, body: String, words: Array, at: float) -> 
 	var kept := not held.is_empty() and md._held == held and md._built_n == fed
 	for i in held:
 		kept = kept and absf(md.starts()[i] - starts[i]) < 0.001
-	_ok(md._seed == 11 and md._set != set_was and str(md._set.footprints) != feet_was and md._clutter == DispatchFormat.clutter_of(11)
-		and kept, "a new seed while the note plays draws a new desk and keeps the reading's place (%d begun actions)" % held.size())
+	_ok(md._seed == 11 and md._set != set_was and str(md._set.footprints) != feet_was and md._clutter
+		== DispatchFormat.clutter_of(11)
+		and kept, "a new seed while the note plays draws a new desk and keeps the reading's place (%d begun actions)"
+			% held.size())
 	subs.document["source"] = body + "\n\nOne more line."
 	md._ensure_doc()
 	_ok(md._held.is_empty() and md._built_n == -1, "control: the note's words changed load it again")
@@ -703,10 +759,13 @@ func _gain_bell_lamp(md: DispatchFormat, actions: Array, t0: PackedFloat32Array,
 	var knob_was := deg_to_rad((md._set.rigs["radar"] as PropRig).value("gain", "angle"))
 	_ok(is_equal_approx(md.gain_at(t0[up] - 0.1), 3.0) and is_equal_approx(md.gain_at(turned + 0.05), 9.0)
 		and md.gain_at(mid_turn) > 4.0 and md.gain_at(mid_turn) < 9.0
-		and is_equal_approx(knob_at, DispatchSet.gain_angle(9.0)) and is_equal_approx(knob_was, DispatchSet.gain_angle(3.0)) and knob_at < knob_was,
-		"the gain knob stands at three, and is turned steadily to nine, clockwise (%.1f, %.1f)" % [md.gain_at(mid_turn), rad_to_deg(knob_at)])
+		and is_equal_approx(knob_at, DispatchSet.gain_angle(9.0)) and is_equal_approx(knob_was, DispatchSet.gain_angle(3.0))
+			and knob_at < knob_was,
+		"the gain knob stands at three, and is turned steadily to nine, clockwise (%.1f, %.1f)"
+			% [md.gain_at(mid_turn), rad_to_deg(knob_at)])
 	var clicks := heard.filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "detent" and float(x["t"]) >= t0[up] and float(x["t"]) <= turned + 0.01).size()
-	_ok(clicks == 6 and md.looking_at(turned + 0.5) == "radar", "a click a step as it turns, the camera on the radar (%d clicks, %s)" % [clicks, md.looking_at(turned + 0.5)])
+	_ok(clicks == 6 and md.looking_at(turned + 0.5) == "radar",
+		"a click a step as it turns, the camera on the radar (%d clicks, %s)" % [clicks, md.looking_at(turned + 0.5)])
 	var before: Dictionary = md.radar_at(t0[up] - 0.1)
 	var full := md.clutter_at(turned + DispatchFormat.SWEEP * 1.05)
 	var early := md.clutter_at(turned + 0.01)
@@ -715,14 +774,19 @@ func _gain_bell_lamp(md: DispatchFormat, actions: Array, t0: PackedFloat32Array,
 	var chair := full.filter(func(c: Dictionary) -> bool: return c.has("chair"))
 	var near := true
 	for c in round_him:
-		if ((c as Dictionary)["at"] as Vector2).distance_to(him) > DispatchFormat.CLUTTER_BUILDING.length() + DispatchFormat.CLUTTER_DRIFT + 0.01 \
+		if ((c as Dictionary)["at"] as Vector2).distance_to(him) > DispatchFormat.CLUTTER_BUILDING.length() \
+			+ DispatchFormat.CLUTTER_DRIFT + 0.01 \
 				or (c as Dictionary).has("label"):
 			near = false
 	_ok(not before.has("clutter") and round_him.size() == DispatchFormat.clutter_n(9) and round_him.size() >= 20 and near,
-		"at three nothing on the scope but him (the control); at nine the clutter round him, unnamed (%d blips)" % round_him.size())
-	_ok(early.size() < full.size(), "each blip is painted only once the sweep has passed it since the knob reached it (the control: just turned, %d of %d)" % [early.size(), full.size()])
+		"at three nothing on the scope but him (the control); at nine the clutter round him, unnamed (%d blips)"
+			% round_him.size())
+	_ok(early.size() < full.size(),
+		"each blip is painted only once the sweep has passed it since the knob reached it (the control: just turned, %d of %d)"
+		% [early.size(), full.size()])
 	# the chair's own blip at nine; the control: the same night with the knob stopped at eight
-	var seated := chair.size() == 1 and ((chair[0] as Dictionary)["at"] as Vector2).distance_to(DispatchFormat.CHAIR_AT) <= DispatchFormat.CLUTTER_JITTER * 1.5 \
+	var seated := chair.size() == 1 and ((chair[0] as Dictionary)["at"] as Vector2).distance_to(DispatchFormat.CHAIR_AT) \
+		<= DispatchFormat.CLUTTER_JITTER * 1.5 \
 		and not (chair[0] as Dictionary).has("label") and Vector2(DispatchFormat.CHAIR_AT).length() < 0.1
 	var gain_up: Dictionary = md._actions[up]
 	gain_up["to"] = 8
@@ -753,7 +817,8 @@ func _gain_bell_lamp(md: DispatchFormat, actions: Array, t0: PackedFloat32Array,
 	var dark := md._set.lamp.light_energy == 0.0 and not md._set.lamp.visible
 	var clicked := heard.filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "lamp" and absf(float(x["t"]) - click) < 0.01).size()
 	var strength := float(((md._set.rigs["lamp"] as PropRig).built["lights"] as Array)[0]["energy"])
-	_ok(is_equal_approx(lit_before, strength) and md.lamp_at(click + DispatchFormat.LAMP_FADE * 0.3) < 1.0 and dark and clicked == 1
+	_ok(is_equal_approx(lit_before, strength) and md.lamp_at(click + DispatchFormat.LAMP_FADE * 0.3) < 1.0 and dark and clicked
+		== 1
 		and md.looking_at(click + 0.5) == "home",
 		"the lamp goes out at its click, dark in a moment, the camera on the whole desk (the control: lit before - %.2f, %s, %d, %s)" % [lit_before, dark, clicked, md.looking_at(click + 0.5)])
 	# the outro waits for the desk: what it does after the last word (lamp, hesitation, sleep) is seen before the fade
@@ -805,10 +870,12 @@ func _receiver(st: SubViewport, feed: ShowFeed) -> void:
 		"the receiver is open from the static straight on through the voice that comes in on it, and shut after its tail (shut at %.2f)" % shut)
 	var o: Dictionary = md._open[0]
 	var mid := (first0 + first1) * 0.5
-	var plain := DispatchSounds.storm_level(String(o["storm"]), mid - float(o["t"]), int(o["seed"]), float(o["t1"]) - float(o["t"]))
+	var plain := DispatchSounds.storm_level(String(o["storm"]), mid - float(o["t"]), int(o["seed"]), float(o["t1"])
+		- float(o["t"]))
 	var at_mid := md.storm_at(mid)
 	_ok(is_equal_approx(float(at_mid["level"]), plain * DispatchSounds.UNDER) and float(at_mid["voice"]) > 0.4,
-		"under the voice the storm is brought down and the needle swells in a word (%.3f of %.3f, voice %.2f)" % [float(at_mid["level"]), plain, float(at_mid["voice"])])
+		"under the voice the storm is brought down and the needle swells in a word (%.3f of %.3f, voice %.2f)"
+			% [float(at_mid["level"]), plain, float(at_mid["voice"])])
 	var stretches := md.sound_plan().filter(func(x: Dictionary) -> bool: return String(x.get("kind", "")) == "static")
 	_ok(stretches.size() == 1 and not (stretches[0]["under"] as Array).is_empty(),
 		"the static and the voice on it are one stretch of the receiver's sound (%d)" % stretches.size())
@@ -817,12 +884,12 @@ func _receiver(st: SubViewport, feed: ShowFeed) -> void:
 		"the control: the room's own typed line opens nothing on the receiver")
 
 
-## The grid down, the Environment switched and a film on the terminal, on a note of the test's own: the power whole until a beat into
-## its rest, then gone, every rig's lights out with it but the tablet's (the control: before the mark, whole); a film's terminal lit
-## all the same; the beams off until their mark and on after it, the shafts the other way (the control: an element no mark names is
-## not listed); the film up on the glass from a moment after its mark, as far into it as the show is past that, until its last frame
-## and a beat; its frames decoded from a video FFmpeg makes here, a later one not the first, a moment sought back to found again; its
-## sound heard while it plays.
+## The grid down, the Environment switched and a film on the terminal, on a note of the test's own: the power whole until a beat
+## into its rest, then gone, every rig's lights out with it but the tablet's (the control: before the mark, whole); a film's
+## terminal lit all the same; the beams off until their mark and on after it, the shafts the other way (the control: an element no
+## mark names is not listed); the film up on the glass from a moment after its mark, as far into it as the show is past that,
+## until its last frame and a beat; its frames decoded from a video FFmpeg makes here, a later one not the first, a moment sought
+## back to found again; its sound heard while it plays.
 func _grid_and_film(st: SubViewport, feed: ShowFeed) -> void:
 	var ffmpeg := Deps.resolve("ffmpeg")
 	if ffmpeg.is_empty():
@@ -834,9 +901,11 @@ func _grid_and_film(st: SubViewport, feed: ShowFeed) -> void:
 	var wav := dir.path_join("fixture.wav")
 	OS.execute(ffmpeg, ["-y", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=160x120:rate=10", "-t", "3",
 		"-c:v", "libx264", "-pix_fmt", "yuv420p", "-g", "10", video])
-	OS.execute(ffmpeg, ["-y", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100", "-t", "3",
+	OS.execute(ffmpeg,
+		["-y", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100", "-t", "3",
 		"-c:a", "pcm_s16le", wav])
-	var films := {"fixture.mp4": {"kind": "file", "ready": true, "video": video, "sound": wav, "secs": 3.0, "size": Vector2i(160, 120), "fps": 10.0}}
+	var films := {"fixture.mp4": {"kind": "file", "ready": true, "video": video, "sound": wav, "secs": 3.0,
+		"size": Vector2i(160, 120), "fps": 10.0}}
 	var body := ("---\ndesk:\n  phones: [VAN]\n---\n\n<!-- speaker: Control -->\n\nListen.\n\n<!-- power: off -->\n\n"
 		+ "<!-- play (terminal): fixture.mp4 -->\n\n<!-- hesitation: 1 -->\n\n<!-- environment: shafts off, beams on, 0 -->\n")
 	var md := DispatchFormat.new()
@@ -856,17 +925,20 @@ func _grid_and_film(st: SubViewport, feed: ShowFeed) -> void:
 	md._pose(gone)
 	var dark := (md._set.rigs["radar"] as PropRig).lights().all(func(l: Light3D) -> bool: return not l.visible)
 	var lamp_dark := (md._set.rigs["lamp"] as PropRig).lights().all(func(l: Light3D) -> bool: return not l.visible) if md._set.rigs.has("lamp") else true
-	_ok(is_equal_approx(md.power_at(t0[p_i] - 0.05), 1.0) and is_equal_approx(md.power_at(gone), 0.0) and lit_before and dark and lamp_dark,
+	_ok(is_equal_approx(md.power_at(t0[p_i] - 0.05), 1.0) and is_equal_approx(md.power_at(gone), 0.0) and lit_before and dark
+		and lamp_dark,
 		"the grid goes down a beat into its rest, the radar's and the lamp's lights with it (the control: before it, whole)")
 	md._surround = Surroundings.sanitize({"elements": [{"kind": "shafts"}, {"kind": "beams"}, {"kind": "dust"}]})
 	var before := md.env_levels(t0[e_i] - 0.05)
 	var after := md.env_levels(t0[e_i] + 0.05)
 	_ok(is_equal_approx(float(before.get(0, -1.0)), 1.0) and is_equal_approx(float(before.get(1, -1.0)), 0.0)
-		and is_equal_approx(float(after.get(0, -1.0)), 0.0) and is_equal_approx(float(after.get(1, -1.0)), 1.0) and not after.has(2),
+		and is_equal_approx(float(after.get(0, -1.0)), 0.0) and is_equal_approx(float(after.get(1, -1.0)), 1.0)
+			and not after.has(2),
 		"the beams are off until their mark and on after it, the shafts the other way (the control: the dust, never named, is not listed) (%s %s)" % [before, after])
 	var mid := t0[f_i] + DispatchFormat.FILM_WAKE + 1.5
 	var up := md.film_at("terminal", mid)
-	_ok(md.film_at("terminal", t0[f_i] - 0.05).is_empty() and absf(float(up.get("at", -1.0)) - 1.5) < 0.01 and bool(up.get("playing", false))
+	_ok(md.film_at("terminal", t0[f_i] - 0.05).is_empty() and absf(float(up.get("at", -1.0)) - 1.5) < 0.01
+		and bool(up.get("playing", false))
 		and md.film_at("terminal", t0[f_i] + DispatchFormat.FILM_WAKE * 2.0 + 3.0 + DispatchFormat.FILM_HOLD + 0.1).is_empty(),
 		"the film is up on the glass after its mark, as far into it as the show is past that, and gone after its last frame and a beat (%s)" % up)
 	var waking := md.film_at("terminal", t0[f_i] + DispatchFormat.FILM_WAKE * 0.5)
@@ -885,7 +957,8 @@ func _grid_and_film(st: SubViewport, feed: ShowFeed) -> void:
 	var a := sf.image_at(0.0, true)
 	var b := sf.image_at(2.0, true)
 	var c := sf.image_at(0.05, true)
-	_ok(a != null and b != null and c != null and a.get_size() == Vector2i(160, 120) and a.get_data() != b.get_data() and c.get_data() == a.get_data(),
+	_ok(a != null and b != null and c != null and a.get_size() == Vector2i(160, 120) and a.get_data() != b.get_data()
+		and c.get_data() == a.get_data(),
 		"the film's frames are decoded by its time: a later one not the first, a moment sought back to found again")
 	sf.stop()
 	md._exit_tree()
@@ -918,7 +991,8 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 	var forum: TabletPage = up.call(0)["page"]
 	var words_tap: Dictionary = face.call(float(times.call(1)["tap"]) + 0.05)
 	var left := md._reach_scroll(int(at[0]), int(at[1]))
-	_ok(words_tap.get("page") == forum and words_tap.has("tap") and left > view * 0.5 and is_equal_approx(float(words_tap["scroll"]), snappedf(left, 0.5)),
+	_ok(words_tap.get("page") == forum and words_tap.has("tap") and left > view * 0.5
+		and is_equal_approx(float(words_tap["scroll"]), snappedf(left, 0.5)),
 		"a link at the page's foot is brought into view and tapped there (scrolled %.0f px)" % left)
 	# a lone word said that is on the page moves nothing; a phrase read off one does (the control: the words page, read)
 	var lone: Array = md._page_follow(int(at[0]), view, 99999.0)["marks"]
@@ -933,48 +1007,65 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 			opens = k
 	var lit_si := (md._page_follow(int(at[1]), view, 99999.0)["lit"] as Array).map(func(p: Array) -> int: return int(p[1]))
 	_ok(opens >= 0 and lit_si.has(opens) and lit_si.has(opens + 3),
-		"a passage read off a page is lit from its first word, the short ones before the phrase it was found by (%s)" % str(lit_si.has(opens)))
+		"a passage read off a page is lit from its first word, the short ones before the phrase it was found by (%s)"
+			% str(lit_si.has(opens)))
 	_ok(on_page and lone.is_empty() and not read_marks.is_empty(),
-		"a lone word said that is on the page never moves it, a phrase read off a page does (%d, %d marks)" % [lone.size(), read_marks.size()])
+		"a lone word said that is on the page never moves it, a phrase read off a page does (%d, %d marks)"
+			% [lone.size(), read_marks.size()])
 	var back_tap: Dictionary = face.call(float(times.call(2)["tap"]) + 0.05)
 	var back_up: Dictionary = up.call(2)
-	_ok(back_tap.get("tap") == TabletChrome.back_at() and back_tap.get("page") == up.call(1)["page"] and bool(back_tap["can_back"])
-		and back_up.get("page") == forum and is_equal_approx(float(back_up["scroll"]), snappedf(left, 0.5)) and not bool(back_up["can_back"])
+	_ok(back_tap.get("tap") == TabletChrome.back_at() and back_tap.get("page") == up.call(1)["page"]
+		and bool(back_tap["can_back"])
+		and back_up.get("page") == forum and is_equal_approx(float(back_up["scroll"]), snappedf(left, 0.5))
+			and not bool(back_up["can_back"])
 		and float(up.call(0)["scroll"]) == 0.0,
 		"back is tapped on its arrow and the page before comes back scrolled where it was left (%.0f px; the control: a page come up is at its top)" % float(back_up["scroll"]))
 	var tell_tap: Dictionary = face.call(float(times.call(3)["tap"]) + 0.05)
-	_ok(String(acts[at[3]]["how"]) == "tap" and tell_tap.get("page") == forum and tell_tap.has("tap") and float(tell_tap["scroll"]) < left - view * 0.3
+	_ok(String(acts[at[3]]["how"]) == "tap" and tell_tap.get("page") == forum and tell_tap.has("tap")
+		and float(tell_tap["scroll"]) < left - view * 0.3
 		and String(up.call(3)["url"]) == "forum.board" and up.call(3)["page"] != forum,
-		"a link on the page come back to is brought into view and tapped, never its address typed (%.0f px from %.0f)" % [float(tell_tap["scroll"]), left])
+		"a link on the page come back to is brought into view and tapped, never its address typed (%.0f px from %.0f)"
+			% [float(tell_tap["scroll"]), left])
 	# a new tab, and an address typed into it
 	var plus: Dictionary = face.call(float(times.call(4)["tap"]) + 0.05)
 	var blank: Dictionary = face.call(float(times.call(4)["shown"]) + 0.4)
-	_ok(plus.get("tap") == TabletChrome.plus_rect(Vector2(DispatchScreens.TABLET_SIZE)).get_center() and (plus["tabs"] as Array).size() == 1
-		and blank.get("page") == null and blank["tabs"] == [up.call(3)["page"].title, "New Tab"] and int(blank["tab"]) == 1 and bool(blank["typing"])
+	_ok(plus.get("tap") == TabletChrome.plus_rect(Vector2(DispatchScreens.TABLET_SIZE)).get_center()
+		and (plus["tabs"] as Array).size() == 1
+		and blank.get("page") == null and blank["tabs"] == [up.call(3)["page"].title, "New Tab"] and int(blank["tab"]) == 1
+			and bool(blank["typing"])
 		and String(blank["typed"]).is_empty() and float(blank["kb"]) > 0.5 and not bool(blank["can_back"]),
-		"a new tab is opened by its plus: a blank tab beside the first, its bar ready and the keyboard up (%s)" % str(blank["tabs"]))
+		"a new tab is opened by its plus: a blank tab beside the first, its bar ready and the keyboard up (%s)"
+			% str(blank["tabs"]))
 	var ducks_keys: PackedFloat32Array = times.call(5)["keys"]
 	var ducks_typing: Dictionary = face.call(ducks_keys[4] + 0.01)
 	var ducks: TabletPage = up.call(5)["page"]
-	_ok(String(ducks_typing["typed"]) == "ducks" and bool(ducks_typing["typing"]) and float(ducks_typing["kb"]) == 1.0 and String(ducks_typing["key"]) == "s"
-		and ducks_typing.get("page") == null and ducks != null and float(up.call(5).get("kb", 0.0)) < 1.0 and up.call(5)["tabs"] == [up.call(3)["page"].title, ducks.title],
-		"an address is typed into the blank tab's bar a key at a time under the keyboard, and its page comes up in that tab (%s)" % String(ducks_typing["typed"]))
+	_ok(String(ducks_typing["typed"]) == "ducks" and bool(ducks_typing["typing"]) and float(ducks_typing["kb"]) == 1.0
+		and String(ducks_typing["key"]) == "s"
+		and ducks_typing.get("page") == null and ducks != null and float(up.call(5).get("kb", 0.0)) < 1.0 and up.call(5)["tabs"]
+			== [up.call(3)["page"].title, ducks.title],
+		"an address is typed into the blank tab's bar a key at a time under the keyboard, and its page comes up in that tab (%s)"
+			% String(ducks_typing["typed"]))
 	# a search in the engine's own box
 	var box_keys: PackedFloat32Array = times.call(6)["keys"]
 	var box_tap: Dictionary = face.call(float(times.call(6)["tap"]) + 0.05)
 	var box_typing: Dictionary = face.call(box_keys[7] + 0.01)
 	var results: Dictionary = up.call(6)
 	_ok(ducks.search_rect.size != Vector2.ZERO and box_tap.get("tap") == ducks.search_rect.get_center() + down.call(box_tap)
-		and String(box_typing.get("box", "")) == "how many" and not bool(box_typing.get("typing", false)) and box_typing.get("page") == ducks
-		and float(box_typing["kb"]) > 0.9 and ducks.search_rect.end.y + down.call(box_typing).y < float(DispatchScreens.TABLET_SIZE.y) * (1.0 - TabletChrome.KEYBOARD),
+		and String(box_typing.get("box", "")) == "how many" and not bool(box_typing.get("typing", false))
+			and box_typing.get("page") == ducks
+		and float(box_typing["kb"]) > 0.9 and ducks.search_rect.end.y + down.call(box_typing).y
+			< float(DispatchScreens.TABLET_SIZE.y) * (1.0 - TabletChrome.KEYBOARD),
 		"a search on a search engine's page is typed into the page's own box, tapped first, clear of the keyboard - never into the address bar (%s)" % String(box_typing.get("box", "")))
 	var lazy := (box_keys[box_keys.size() - 1] - box_keys[0]) / float(box_keys.size() - 1)
-	_ok(String(results["url"]) == "how many are there" and results["page"] != ducks and bool(results["can_back"]) and not results.has("box")
+	_ok(String(results["url"]) == "how many are there" and results["page"] != ducks and bool(results["can_back"])
+		and not results.has("box")
 		and lazy > DispatchScript.TABLET_KEY * 1.5,
-		"...at the tablet format's pace, and its results come up under what was searched for (%.2f s a key, the bar's %.2f)" % [lazy, DispatchScript.TABLET_KEY])
+		"...at the tablet format's pace, and its results come up under what was searched for (%.2f s a key, the bar's %.2f)"
+			% [lazy, DispatchScript.TABLET_KEY])
 	var bar_keys: PackedFloat32Array = times.call(8)["keys"]
 	var bar_typing: Dictionary = face.call(bar_keys[2] + 0.01)
-	_ok(String(bar_typing.get("typed", "")) == "who" and bool(bar_typing["typing"]) and not bar_typing.has("box") and float(times.call(8)["tap"]) == INF,
+	_ok(String(bar_typing.get("typed", "")) == "who" and bool(bar_typing["typing"]) and not bar_typing.has("box")
+		and float(times.call(8)["tap"]) == INF,
 		"the control: a search from an article is typed into the address bar")
 	_ok(up.call(11)["page"] == ducks and not bool(up.call(11)["can_back"]) and bool(up.call(10)["can_back"]),
 		"back three times over is the tab's first page again, nothing behind it")
@@ -985,14 +1076,17 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 	var posting: Dictionary = face.call(keyed[5] + 0.01)
 	var sent := md._sent_at(post_i)
 	var after: Dictionary = face.call(sent + 0.1)
-	_ok(chat.reply_rect.size != Vector2.ZERO and forum.reply_rect.size == Vector2.ZERO and String(posting.get("post", "")) == "Be pat"
-		and float(posting["kb"]) > 0.9 and chat.reply_rect.end.y + down.call(posting).y < float(DispatchScreens.TABLET_SIZE.y) * (1.0 - TabletChrome.KEYBOARD)
+	_ok(chat.reply_rect.size != Vector2.ZERO and forum.reply_rect.size == Vector2.ZERO and String(posting.get("post", ""))
+		== "Be pat"
+		and float(posting["kb"]) > 0.9 and chat.reply_rect.end.y + down.call(posting).y < float(DispatchScreens.TABLET_SIZE.y)
+			* (1.0 - TabletChrome.KEYBOARD)
 		and keyed[5] >= md._word_t0(int(acts[post_i]["from"])) and sent < INF and not after.has("post")
 		and after.get("tap") == chat.send_rect().get_center() + down.call(after),
 		"a reply is typed into the page's message box as it is said, clear of the keyboard, and sent (the control: a page that takes none has no box - %s)" % String(posting.get("post", "")))
 	var again: Dictionary = up.call(13)
 	_ok(again["page"] != chat and (again["page"] as TabletPage).reply_rect.size != Vector2.ZERO
-		and is_equal_approx(float(again["scroll"]), snappedf(minf(md._page_left(int(at[12])), maxf((again["page"] as TabletPage).height - view, 0.0)), 0.5)),
+		and is_equal_approx(float(again["scroll"]),
+			snappedf(minf(md._page_left(int(at[12])), maxf((again["page"] as TabletPage).height - view, 0.0)), 0.5)),
 		"the page loaded again comes up where it was left, its message box kept (%.0f px)" % float(again["scroll"]))
 	md.queue_free()
 
@@ -1038,7 +1132,8 @@ func _glass_hold(st: SubViewport, feed: ShowFeed) -> void:
 	# the control: the same two looks settled with a linger of 8 s, as the glass once had
 	var kept: Array = far.attention().looks
 	var fs := _first(far._actions, "session")
-	far.attention().looks = far.attention().settle([{"t0": far.starts()[fs], "t1": far._end_of(fs) + 1.5, "hold": far._glass_hold(fs, f_done), "linger": 8.0,
+	far.attention().looks = far.attention().settle([{"t0": far.starts()[fs], "t1": far._end_of(fs) + 1.5,
+		"hold": far._glass_hold(fs, f_done), "linger": 8.0,
 		"spot": far._spot("terminal")}, {"t0": f_look, "t1": INF, "spot": far._spot("radar"), "sticky": true}])
 	var lingered_home := far.looking_at(f_look - 3.0) == "home"
 	far.attention().looks = kept
@@ -1079,7 +1174,8 @@ func _clock_mid_way(md: DispatchFormat, body: String, parsed: Dictionary, words:
 	var far := mid._t0[up] + DispatchScript.FADE / mid._sp[up]
 	var counted := DispatchScript.clock_text(int(md._actions[up]["clock"]) + int(floor((turn + 61.0 - since - far) / 60.0)))
 	_ok(mid._follower.start_si == k and far < -1000.0 and whole == ["23:40", "23:41"] and part == whole and counted != "23:41",
-		"a reading started past the fade turns its clock where a whole one does (%s, %s; counted from the far past %s)" % [part, whole, counted])
+		"a reading started past the fade turns its clock where a whole one does (%s, %s; counted from the far past %s)"
+			% [part, whole, counted])
 	mid.queue_free()
 
 
@@ -1101,9 +1197,12 @@ func _black_tablet_clip(md: DispatchFormat, actions: Array, t0: PackedFloat32Arr
 	var turning: Dictionary = md.clock_at(turn + DispatchScript.CLOCK_TURN * 0.5)
 	var turned: Dictionary = md.clock_at(turn + DispatchScript.CLOCK_TURN + 0.1)
 	var minute: Dictionary = md.clock_at(turn + 60.0 + DispatchScript.CLOCK_TURN + 0.1)
-	_ok(String(before["to"]) == "23:39" and String(turning["from"]) == "23:39" and String(turning["to"]) == "23:40" and float(turning["u"]) > 0.0
-		and float(turning["u"]) < 1.0 and String(turned["to"]) == "23:40" and float(turned["u"]) == 1.0 and String(minute["to"]) == "23:41",
-		"coming up, the clock's cards turn over to the time given, and it runs on a minute a minute (%s, %s, %s)" % [before, turned, minute])
+	_ok(String(before["to"]) == "23:39" and String(turning["from"]) == "23:39" and String(turning["to"]) == "23:40"
+		and float(turning["u"]) > 0.0
+		and float(turning["u"]) < 1.0 and String(turned["to"]) == "23:40" and float(turned["u"]) == 1.0 and String(minute["to"])
+			== "23:41",
+		"coming up, the clock's cards turn over to the time given, and it runs on a minute a minute (%s, %s, %s)"
+			% [before, turned, minute])
 	var clock_at_desk := md._set.desk_at("clock")
 	var clicks := func(plan: Array, a: float, b: float) -> int:
 		return plan.filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "detent" and x.get("at") == clock_at_desk \
@@ -1124,8 +1223,10 @@ func _black_tablet_clip(md: DispatchFormat, actions: Array, t0: PackedFloat32Arr
 		"the clock clicks as its cards turn over each minute it runs (%d over two minutes) and is silent between (%d) - and past the show's end none (the control, %d)"
 		% [minute_on, between, past_end])
 	var held_t := t0[up] + float(actions[up]["rest"]) / md._sp[up]
-	_ok(md.looking_at(black0 + 0.5) == "clock" and md.looking_at(turn + 0.3) == "clock" and md.looking_at(held_t + 1.5) != "clock" and flips == 2,
-		"in the black the camera is on the clock, held while two cards turn and a beat, then eases away (%s, %s, %d flips)" % [md.looking_at(turn + 0.3), md.looking_at(held_t + 1.5), flips])
+	_ok(md.looking_at(black0 + 0.5) == "clock" and md.looking_at(turn + 0.3) == "clock" and md.looking_at(held_t + 1.5) != "clock"
+		and flips == 2,
+		"in the black the camera is on the clock, held while two cards turn and a beat, then eases away (%s, %s, %d flips)"
+			% [md.looking_at(turn + 0.3), md.looking_at(held_t + 1.5), flips])
 	# the camera is put across a seek, and eased out of a stall of the app's thread (a note coming up on a screen)
 	_ok(not DispatchFormat.jumped(1.6, 1.6) and DispatchFormat.jumped(30.0, 0.016) and DispatchFormat.jumped(-5.0, 0.016),
 		"a stall that moved the clock as far as the time it took is eased out of; a seek forward or back is cut across")
@@ -1151,17 +1252,22 @@ func _black_tablet_clip(md: DispatchFormat, actions: Array, t0: PackedFloat32Arr
 	var laid := md._end_of(tab_down)
 	md._pose(laid + 0.2)
 	var home := md._set.tablet.global_transform.origin.distance_to(md._set.tablet_home.origin) < 0.001
-	_ok(in_hand and home and float(md.tablet_at(t0[tab_up] - 0.1)["face"]["power"]) == 0.0 and md.looking_at(held + 2.0) == "tablet",
+	_ok(in_hand and home and float(md.tablet_at(t0[tab_up] - 0.1)["face"]["power"]) == 0.0 and md.looking_at(held + 2.0)
+		== "tablet",
 		"the tablet is picked up and held low over the desk, the camera on it, its screen woken, and laid back in its place")
 	# laid down, the camera leaves where it was held a second on: for the whole desk, or straight on to what begins within
 	# another second (the control: an ordinary look is held on through to what comes within its linger)
 	var tab_spot: Dictionary = md._spot("tablet")
 	var term_spot: Dictionary = md._spot("terminal")
 	var laid_look := {"t0": 0.0, "t1": 20.0, "spot": tab_spot, "kind": "tablet", "linger": 0.0, "leaves": true}
-	var left: Array = md.attention().settle([laid_look.duplicate(), {"t0": 25.0, "t1": 30.0, "spot": term_spot, "kind": "session"}])
-	var at_once: Array = md.attention().settle([laid_look.duplicate(), {"t0": 20.0 + LEAVE_BRIDGE * 0.5, "t1": 30.0, "spot": term_spot, "kind": "session"}])
-	var held_on: Array = md.attention().settle([{"t0": 0.0, "t1": 20.0, "spot": tab_spot, "kind": "tablet"}, {"t0": 25.0, "t1": 30.0, "spot": term_spot, "kind": "session"}])
-	_ok(float(left[0]["t1"]) == 20.0 and is_equal_approx(float(at_once[0]["t1"]), float(at_once[1]["t0"])) and float(held_on[0]["t1"]) == 25.0
+	var left: Array = md.attention().settle([laid_look.duplicate(),
+		{"t0": 25.0, "t1": 30.0, "spot": term_spot, "kind": "session"}])
+	var at_once: Array = md.attention().settle([laid_look.duplicate(),
+		{"t0": 20.0 + LEAVE_BRIDGE * 0.5, "t1": 30.0, "spot": term_spot, "kind": "session"}])
+	var held_on: Array = md.attention().settle([{"t0": 0.0, "t1": 20.0, "spot": tab_spot, "kind": "tablet"},
+		{"t0": 25.0, "t1": 30.0, "spot": term_spot, "kind": "session"}])
+	_ok(float(left[0]["t1"]) == 20.0 and is_equal_approx(float(at_once[0]["t1"]), float(at_once[1]["t0"]))
+		and float(held_on[0]["t1"]) == 25.0
 		and md.looking_at(t0[tab_down] + DispatchFormat.TABLET_LEAVE * 0.5) == "tablet" and md.looking_at(laid + 0.5) != "tablet",
 		"laid down, the camera leaves the tablet %.1f s on, for the whole desk or straight on to what begins at once - the control: an ordinary look held on to what comes (%.1f, %.1f, %.1f)"
 			% [DispatchFormat.TABLET_LEAVE, float(left[0]["t1"]), float(at_once[0]["t1"]), float(held_on[0]["t1"])])
@@ -1171,8 +1277,10 @@ func _black_tablet_clip(md: DispatchFormat, actions: Array, t0: PackedFloat32Arr
 	var lit_late := float(md.tablet_at(laid + lock - DispatchFormat.TABLET_DIM - 0.5)["face"]["power"])
 	var dimmed := float(md.tablet_at(laid + lock - 1.0)["face"]["power"])
 	var locked := float(md.tablet_at(laid + lock + DispatchFormat.TABLET_OFF + 0.1)["face"]["power"])
-	_ok(float(lain["power"]) == 1.0 and lain.get("page") != null and lit_late == 1.0 and dimmed > 0.0 and dimmed < 0.5 and locked == 0.0
-		and is_equal_approx(md._end_of(tab_down) - t0[tab_down], DispatchScript.TABLET_DOWN / md._sp[tab_down]) and DispatchScript.TABLET_DOWN >= 1.5,
+	_ok(float(lain["power"]) == 1.0 and lain.get("page") != null and lit_late == 1.0 and dimmed > 0.0 and dimmed < 0.5 and locked
+		== 0.0
+		and is_equal_approx(md._end_of(tab_down) - t0[tab_down], DispatchScript.TABLET_DOWN / md._sp[tab_down])
+			and DispatchScript.TABLET_DOWN >= 1.5,
 		"laid down unhurried, the tablet's screen stays lit on its page %.0f s, dimmed for the last of them, then locks dark (%.2f, %.2f, %.2f, %.2f)"
 			% [lock, float(lain["power"]), lit_late, dimmed, locked])
 	var pages: Array = []
@@ -1184,18 +1292,23 @@ func _black_tablet_clip(md: DispatchFormat, actions: Array, t0: PackedFloat32Arr
 	var pt1 := md._page_times(p1)
 	var typing: Dictionary = md.tablet_at((pt1["keys"] as PackedFloat32Array)[4] + 0.01)["face"]
 	var first_up: Dictionary = md.tablet_at(float(pt1["shown"]) + 0.1)["face"]
-	_ok(String(typing["typed"]) == "forum" and bool(typing.get("typing", false)) and first_up.get("page") != null and String(first_up["url"]) == "forum.board",
+	_ok(String(typing["typed"]) == "forum" and bool(typing.get("typing", false)) and first_up.get("page") != null
+		and String(first_up["url"]) == "forum.board",
 		"a page's address is typed into the bar a key at a time, then the page comes up (%s)" % String(typing.get("typed", "")))
 	var pt2 := md._page_times(p2)
 	var tapping: Dictionary = md.tablet_at(float(pt2["tap"]) + 0.1)["face"]
 	var second_up: Dictionary = md.tablet_at(float(pt2["shown"]) + 0.1)["face"]
-	_ok(String(md._actions[p2]["how"]) == "tap" and tapping.has("tap") and float(tapping["tap_u"]) >= 0.0 and tapping.get("page") == first_up.get("page")
-		and second_up.get("page") != first_up.get("page") and String(second_up["url"]) == "forum.board" and bool(second_up.get("can_back", false)),
+	_ok(String(md._actions[p2]["how"]) == "tap" and tapping.has("tap") and float(tapping["tap_u"]) >= 0.0 and tapping.get("page")
+		== first_up.get("page")
+		and second_up.get("page") != first_up.get("page") and String(second_up["url"]) == "forum.board"
+			and bool(second_up.get("can_back", false)),
 		"the next page is found on the one up and tapped, then it comes up")
 	var follow: Array = md._page_follow(p1, float(DispatchScreens.TABLET_SIZE.y) - TabletChrome.TOP, 99999.0)["marks"]
 	var drift0 := md._page_scroll(p2, float(pt2["shown"]) + DispatchScript.TABLET_LOOK + 0.5)
 	var drift1 := md._page_scroll(p2, md._page_end(p2) - 0.5)
-	_ok(not follow.is_empty() and drift1 > drift0, "a page follows the words said that are on it, and with none, eases down (%d words followed, %.0f to %.0f px)" % [follow.size(), drift0, drift1])
+	_ok(not follow.is_empty() and drift1 > drift0,
+		"a page follows the words said that are on it, and with none, eases down (%d words followed, %.0f to %.0f px)"
+		% [follow.size(), drift0, drift1])
 	# words read off a page, a run of them read on, are lit as they are said (the control: the next page, nothing read off it)
 	var read_si := -1
 	var sp: PackedStringArray = md._parsed["spoken"]
@@ -1205,8 +1318,10 @@ func _black_tablet_clip(md: DispatchFormat, actions: Array, t0: PackedFloat32Arr
 			break
 	var reading := md._page_lit(p1, md._word_t0(read_si) + 0.05) if read_si >= 0 else {}
 	var after_page := md._page_lit(p2, md._page_end(p2) - 0.5)
-	_ok(not reading.is_empty() and (reading["times"] as Dictionary).size() >= 3 and int(reading["cur"]) >= 0 and after_page.is_empty(),
-		"words read off a page are lit as they are said (the control: a page nothing is read off lights nothing - %s)" % str((reading.get("times", {}) as Dictionary).size()))
+	_ok(not reading.is_empty() and (reading["times"] as Dictionary).size() >= 3 and int(reading["cur"]) >= 0
+		and after_page.is_empty(),
+		"words read off a page are lit as they are said (the control: a page nothing is read off lights nothing - %s)"
+			% str((reading.get("times", {}) as Dictionary).size()))
 	var live_i := -1
 	for i in actions.size():
 		if String(actions[i]["kind"]) == "live" and String(actions[i]["screen"]) == "tablet":
@@ -1224,7 +1339,8 @@ func _black_tablet_clip(md: DispatchFormat, actions: Array, t0: PackedFloat32Arr
 	md._now = laid + lock + DispatchFormat.TABLET_OFF + 0.1
 	var stopped := md._page_tex(player) != md._live_vp.get_texture()
 	md._now = t0[live_i] + 0.5
-	_ok(t0[live_i] < t0[tab_down] and plays_on and stopped, "laid down, the tablet's player plays on until its screen locks (%s, %s)" % [plays_on, stopped])
+	_ok(t0[live_i] < t0[tab_down] and plays_on and stopped,
+		"laid down, the tablet's player plays on until its screen locks (%s, %s)" % [plays_on, stopped])
 	# a clip: the screen's static until one is imported, then its frames, looping
 	var clip_i := -1
 	for i in actions.size():
@@ -1254,12 +1370,14 @@ func _black_tablet_clip(md: DispatchFormat, actions: Array, t0: PackedFloat32Arr
 	DirAccess.remove_absolute(dir)
 	md._clips = {}
 	_ok(snowing and showing and frames == [0, 1, 2, 0],
-		"a clip not imported is the screen's static; imported, its frames play at its pace and loop (%s %s %s)" % [snowing, showing, str(frames)])
+		"a clip not imported is the screen's static; imported, its frames play at its pace and loop (%s %s %s)"
+			% [snowing, showing, str(frames)])
 	# a voice with no phone, said as a paragraph, comes in on the receiver
 	var said_i := _first(actions, "receiver")
 	var w0 := md._word_t0(int(actions[said_i]["from"]))
 	var w1 := md._word_t1(int(actions[said_i]["from"]))
-	_ok(float(md.storm_at((w0 + w1) * 0.5).get("voice", 0.0)) > 0.0, "a paragraph in a voice with no phone comes in on the receiver, the needle moving with it")
+	_ok(float(md.storm_at((w0 + w1) * 0.5).get("voice", 0.0)) > 0.0,
+		"a paragraph in a voice with no phone comes in on the receiver, the needle moving with it")
 
 
 
@@ -1300,7 +1418,8 @@ func _picture_after_block(md: DispatchFormat) -> void:
 	var picture := "<!-- image (full): a small town seen from the air before dawn -->\n\n"
 	var got := {}
 	for order in ["after", "before"]:
-		var body := "<!-- speaker: Control -->\n\nOne two three four.\n\n" + (block + picture if order == "after" else picture + block) \
+		var body := "<!-- speaker: Control -->\n\nOne two three four.\n\n" \
+			+ (block + picture if order == "after" else picture + block) \
 			+ "Five six seven eight.\n"
 		md.load_note(body, {"seed": 3})
 		md._now = 0.0
@@ -1313,7 +1432,8 @@ func _picture_after_block(md: DispatchFormat) -> void:
 		got[order] = [md._picture_in(sp), typed_by, md._word_t1(int(sp["from"]) - 1) + 0.1]
 	var a: Array = got["after"]
 	var b: Array = got["before"]
-	_ok(float(a[0]) < INF and float(a[0]) > float(a[1]) and float(b[0]) < float(b[1]) and is_equal_approx(float(b[0]), float(b[2])),
+	_ok(float(a[0]) < INF and float(a[0]) > float(a[1]) and float(b[0]) < float(b[1])
+		and is_equal_approx(float(b[0]), float(b[2])),
 		"a picture written after a block comes in once its typing is done (%.1f s, typed by %.1f s); the control: written before it, just after the word before (%.1f s, typed by %.1f s)"
 			% [float(a[0]), float(a[1]), float(b[0]), float(b[1])])
 
@@ -1379,7 +1499,8 @@ func _typing_cadence(md: DispatchFormat) -> void:
 	for k in n:
 		if keys.is_empty() or keys[c1.call(k) - 1] >= said.call(k):
 			behind += 1
-		if k + DispatchScript.AHEAD_MOST + 1 < n and not keys.is_empty() and keys[c0.call(k + DispatchScript.AHEAD_MOST + 1)] < said.call(k) - 0.001:
+		if k + DispatchScript.AHEAD_MOST + 1 < n and not keys.is_empty() and keys[c0.call(k + DispatchScript.AHEAD_MOST + 1)] \
+			< said.call(k) - 0.001:
 			too_far += 1
 	var paces := PackedFloat32Array()
 	var olds := PackedFloat32Array()
@@ -1417,7 +1538,8 @@ func _said_keys_typing(md: DispatchFormat) -> void:
 	var tail_done := keys[text_n - 1] if not keys.is_empty() else INF
 	var panel_up := md._t0[si] + float(md._actions[si]["rest"]) / md._sp[si]
 	var first_said := md._word_t0(int(a.get("from", 0)))
-	_ok(ti > si and late == 0 and not keys.is_empty() and keys[0] >= panel_up - 0.001 and tail_done < INF and tail_done > last_said
+	_ok(ti > si and late == 0 and not keys.is_empty() and keys[0] >= panel_up - 0.001 and tail_done < INF and tail_done
+		> last_said
 		and tail_done - first_said > 2.0,
 		"a key: line the paragraph after says is typed ahead of its words (%d late of %d), after the panel is up, its unsaid end on after the last (%.1f s after it); the control: its first word said %.1f s before the line is typed whole"
 			% [late, spans.size(), tail_done - last_said, tail_done - first_said])
@@ -1462,8 +1584,8 @@ func _call_across_black(md: DispatchFormat) -> void:
 			% [DispatchScreens.call_time(int(mid_secs)), DispatchScreens.call_time(int(secs)), raw_fade, began])
 
 
-## A call's timer after a reading started mid-way, past where the call began: counted from where the call fell on the reading, as a
-## whole reading counts it (the control: counted from the far past the call is placed in, it is hours).
+## A call's timer after a reading started mid-way, past where the call began: counted from where the call fell on the reading, as
+## a whole reading counts it (the control: counted from the far past the call is placed in, it is hours).
 func _timer_mid_way(md: DispatchFormat) -> void:
 	var body := ("<!-- speaker: Control -->\n\nOne two three four five six seven eight nine ten eleven twelve.\n\n<!-- call: AISLE -->\n\n"
 		+ "<!-- speaker: Aisle -->\n\nHello there this is aisle seven and I am standing by the coffee right now.\n\n"
@@ -1538,7 +1660,8 @@ func _opens_black(st: SubViewport) -> void:
 	var usual := ShowOpening.pull("title", op - 0.3, op, true) > 0.0
 	_ok(held and usual, "...its blur never lifts on the desk: held as it goes black, gone in the black (the control: a show's usual pull is lifting by then)")
 	var plain: DispatchFormat = made.call("none")
-	_ok(plain.fade_at(0.5) == 1.0 and plain.fade_at(plain._opening() - 2.0) == 1.0, "the control: with no title to open on, black from the start")
+	_ok(plain.fade_at(0.5) == 1.0 and plain.fade_at(plain._opening() - 2.0) == 1.0,
+		"the control: with no title to open on, black from the start")
 	titled.queue_free()
 	plain.queue_free()
 
@@ -1567,7 +1690,8 @@ func _bridge_live(st: SubViewport, feed: ShowFeed) -> void:
 	var radar: Array = made.call("<!-- look: radar -->")
 	var later: Array = made.call("<!-- look: radar -->", true)
 	var home: Array = made.call("<!-- look: home -->", true)
-	_ok(String(again[0]) == "session" and float(again[1]) == INF and float(radar[1]) == INF and float(later[1]) == INF and float(home[1]) < INF,
+	_ok(String(again[0]) == "session" and float(again[1]) == INF and float(radar[1]) == INF and float(later[1]) == INF
+		and float(home[1]) < INF,
 		"live, with the next look's words not heard yet, the camera holds on the glass for it, a long talk away too (the control: a look back to the whole desk is not held for - %s, %s, %s, %s)" % [str(again), str(radar), str(later), str(home)])
 
 
@@ -1638,7 +1762,8 @@ func _layout() -> void:
 			for local in [DispatchFormat.ear_local(), DispatchFormat.read_local()]:
 				var as_held := cam * (local as Transform3D)
 				var held := DispatchFormat.held_in(s, cam, local)
-				var nearest := cam * Transform3D((local as Transform3D).basis, (local as Transform3D).origin * DispatchFormat.HELD_NEAREST)
+				var nearest := cam \
+					* Transform3D((local as Transform3D).basis, (local as Transform3D).origin * DispatchFormat.HELD_NEAREST)
 				held_tries += 1
 				held_met += int(not s.held_clear(s.phone_box, as_held, DispatchFormat.HELD_GAP))
 				held_drawn += int(not held.is_equal_approx(as_held))
@@ -1677,12 +1802,14 @@ func _layout() -> void:
 		var inward := DispatchSet.NEAR - m.y
 		if inward < 0.24 or inward > 0.42 or absf(m.x) > 0.65:
 			mug_reach = false
-		if ((s.spots["mug"] as Dictionary)["aim"] as Vector3).distance_to(Vector3(m.x, ((s.spots["mug"] as Dictionary)["aim"] as Vector3).y, m.y)) > 0.001 \
+		if ((s.spots["mug"] as Dictionary)["aim"] as Vector3).distance_to(Vector3(m.x,
+			((s.spots["mug"] as Dictionary)["aim"] as Vector3).y, m.y)) > 0.001 \
 				or signf(((s.spots["radar"] as Dictionary)["aim"] as Vector3).x) != signf((s.at["radar"] as Vector2).x):
 			spots_follow = false
 		var ring := node.get_node_or_null("CoffeeRing") as MeshInstance3D
 		var mat := ring.material_override as StandardMaterial3D if ring != null else null
-		if mat == null or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or ring.mesh == null or ring.mesh.get_aabb().size.x > 0.11:
+		if mat == null or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or ring.mesh == null \
+			or ring.mesh.get_aabb().size.x > 0.11:
 			ring_ok = false
 		node.free()
 	# the keyboard: every key on its case, none past its edge, the rows across most of it
@@ -1692,23 +1819,27 @@ func _layout() -> void:
 	var case_box := _box_of(kb, ["beige"])
 	var keys_box := _box_of(kb, ["key", "key gray"])
 	var on_case := keys_box.has_volume() and keys_box.position.x >= case_box.position.x and keys_box.end.x <= case_box.end.x \
-		and keys_box.position.z >= case_box.position.z and keys_box.end.z <= case_box.end.z and keys_box.size.x > case_box.size.x * 0.85
+		and keys_box.position.z >= case_box.position.z and keys_box.end.z <= case_box.end.z and keys_box.size.x \
+			> case_box.size.x * 0.85
 	var old_floating := Rect2(Vector2(0.12, -0.074) - Vector2(0.008, 0.007), Vector2(0.081, 0.014))
 	_ok(on_case and not Rect2(case_box.position.x, case_box.position.z, case_box.size.x, case_box.size.z).encloses(old_floating),
-		"the keyboard's keys are all on its case, across most of it (the control: the old floating keys stood off it) - %s in %s" % [keys_box, case_box])
+		"the keyboard's keys are all on its case, across most of it (the control: the old floating keys stood off it) - %s in %s"
+			% [keys_box, case_box])
 	probe_node.free()
 	var again := DispatchSet.new()
 	var again_node := again.build(labels, 1, tex)
 	_ok(again.at == first, "the control: the same number is the same desk")
 	again_node.free()
-	_ok(flips.size() == 2 and mugs.size() >= 4, "across numbers the desk is mirrored both ways and its small things packed elsewhere (%d mug places)" % mugs.size())
+	_ok(flips.size() == 2 and mugs.size() >= 4,
+		"across numbers the desk is mirrored both ways and its small things packed elsewhere (%d mug places)" % mugs.size())
 	_ok(clear.is_empty(), "no two things on the desk meet, by their own meshes' outlines - the satellite's arm and panel and the printer's paper too (%s)" % clear)
 	_ok(seen.is_empty(), "nothing packed hides a label, dial, screen or the clock's cards from the chair, and nothing hides one in its own close-up (%s)" % seen)
 	_ok(arm.is_empty(), "the satellite's monitor is held on its arm, turned to the chair (%s)" % arm)
 	_ok(arm_through.is_empty() and arm_front > 0, "the satellite's arm holds its panel from behind, never through it (%s; the control: the elbow leaning to the chair, through it on %d of 40)"
 		% [arm_through, arm_front])
 	_ok(spine.is_empty(), "the handbook's spine faces the chair (%s)" % spine)
-	_ok(blotter_cross.is_empty(), "the chart is taped down wholly on the desk's own top, never across the blotter (%s)" % blotter_cross)
+	_ok(blotter_cross.is_empty(), "the chart is taped down wholly on the desk's own top, never across the blotter (%s)"
+		% blotter_cross)
 	_layout_controls(labels, tex)
 	_ok(mug_reach, "the mug is at arm's reach, 25 to 40 cm in from the edge, beside the keyboard")
 	_ok(carried >= 15 and carried_clear == carried and carried_low * 4 >= carried * 3,
@@ -1717,11 +1848,15 @@ func _layout() -> void:
 	_ok(tucked > 0 and slid_out * 10 >= tucked * 8,
 		"lying tucked under a thing's edge, it is slid out along the desk before it is lifted, on most such desks (%d of %d; the control: lifted straight up there, it meets the edge)"
 			% [slid_out, tucked])
-	_ok(straight_blocked > 0, "the control: carried straight and at its least height, something stands in the tablet's way on %d desks" % straight_blocked)
+	_ok(straight_blocked > 0,
+		"the control: carried straight and at its least height, something stands in the tablet's way on %d desks"
+		% straight_blocked)
 	_ok(held_bad.is_empty() and held_drawn > 0 and held_tries > 0,
 		"a phone held in the camera's frame is drawn in toward the eye clear of what the camera came close to, wherever its line has room (%d held, %d drawn in; %s)"
 			% [held_tries, held_drawn, held_bad])
-	_ok(held_met > 0, "the control: held where it floats, a phone in the camera's frame meets a thing on the desk at %d of %d close-ups" % [held_met, held_tries])
+	_ok(held_met > 0,
+		"the control: held where it floats, a phone in the camera's frame meets a thing on the desk at %d of %d close-ups"
+		% [held_met, held_tries])
 	_ok(spots_follow, "the camera turns to where each thing is")
 	_ok(ring_ok, "the old coffee ring is a thin opaque rim, never a clear disc")
 
@@ -1798,9 +1933,11 @@ func _layout_controls(labels: PackedStringArray, tex: Dictionary) -> void:
 	var on_blotter := 0.0
 	if chart != null:
 		var shape := DispatchSet._shape(chart)
-		on_blotter = s._misfit("chart", chart, shape, Transform3D(Basis.IDENTITY, Vector3(0.2, DispatchSet.DESK_Y, 0.3)), s.held_rect(),
+		on_blotter = s._misfit("chart", chart, shape, Transform3D(Basis.IDENTITY, Vector3(0.2, DispatchSet.DESK_Y, 0.3)),
+			s.held_rect(),
 			Rect2(-0.26, 0.26, 0.52, 0.2), [])
-	_ok(on_blotter >= 10000.0, "the control: the chart laid where it once was packed, across the blotter's edge, does not fit (%.0f)" % on_blotter)
+	_ok(on_blotter >= 10000.0,
+		"the control: the chart laid where it once was packed, across the blotter's edge, does not fit (%.0f)" % on_blotter)
 	_ok(share > DispatchSet.HIDE_MOST and meets and not typed.intersects(sw),
 		"the control: a mug just before the clock hides %.0f%% of its cards; a switch at the radar's face meets it, though the radar's old typed footprint called it clear" % [share * 100.0])
 	node.free()
@@ -1841,52 +1978,65 @@ func _settling(md: DispatchFormat, radar: Dictionary) -> void:
 		if on.call(cut, t) == radar:
 			never_back = false
 	var unyielding: Array = [{"t0": 0.0, "t1": 8.0, "spot": radar}, phone.duplicate()]
-	_ok(on.call(md.attention().settle([ping.duplicate()]), 7.5) == radar and on.call([ping.duplicate()], 7.5) == home and never_back
+	_ok(on.call(md.attention().settle([ping.duplicate()]), 7.5) == radar and on.call([ping.duplicate()], 7.5) == home
+		and never_back
 		and on.call(unyielding, 6.5) == radar,
 		"a ping holds the radar to its hold, and gives way to what begins next for good (the controls: gone at 7.5 s as it was; a hold that will not give way is gone back to)")
 	# the camera stays on the radar from a ping to the walk that follows it, never easing home between
 	var walk := [ping.duplicate(), {"t0": 9.0, "t1": 21.0, "spot": radar}]
 	walk[0]["hold"] = 0.0
-	_ok(always.call(md.attention().settle(walk.duplicate(true)), radar, 0.0, 21.0) and not always.call(walk.duplicate(true), radar, 0.0, 21.0),
+	_ok(always.call(md.attention().settle(walk.duplicate(true)), radar, 0.0, 21.0)
+		and not always.call(walk.duplicate(true), radar, 0.0, 21.0),
 		"the camera stays on the radar from a ping to the walk after it, never easing home between (the control: as it was, home and back)")
 	# no swerve toward a phone being hung up as the radar pings
 	var swerve := [{"t0": 0.0, "t1": 1.3, "spot": phones}, {"t0": 1.0, "t1": 6.0, "spot": radar}]
-	_ok(on.call(md.attention().settle(swerve.duplicate(true)), 0.5) != phones and on.call(md.attention().settle(swerve.duplicate(true)), 1.5) == radar
+	_ok(on.call(md.attention().settle(swerve.duplicate(true)), 0.5) != phones
+		and on.call(md.attention().settle(swerve.duplicate(true)), 1.5) == radar
 		and on.call(swerve.duplicate(true), 0.5) == phones,
 		"a look cut before the camera could get there is not taken (the control: as it was, it swerves to the phones)")
 	# no turn away to the receiver and straight back between two typed blocks - but never a typed block passed over
-	var exchange := [{"t0": 0.0, "t1": 10.0, "spot": term, "kind": "type"}, {"t0": 10.5, "t1": 14.0, "spot": recv, "kind": "static"},
+	var exchange := [{"t0": 0.0, "t1": 10.0, "spot": term, "kind": "type"},
+		{"t0": 10.5, "t1": 14.0, "spot": recv, "kind": "static"},
 		{"t0": 14.5, "t1": 30.0, "spot": term, "kind": "type"}]
 	var council := [{"t0": 0.0, "t1": 6.0, "spot": recv, "kind": "static"}, {"t0": 6.5, "t1": 10.0, "spot": term, "kind": "type"},
 		{"t0": 10.5, "t1": 14.0, "spot": recv, "kind": "static"}]
-	_ok(always.call(md.attention().settle(exchange.duplicate(true)), term, 0.0, 30.0) and on.call(exchange.duplicate(true), 12.0) == recv
+	_ok(always.call(md.attention().settle(exchange.duplicate(true)), term, 0.0, 30.0) and on.call(exchange.duplicate(true), 12.0)
+		== recv
 		and on.call(md.attention().settle(council.duplicate(true)), 8.5) == term,
 		"no turn away and straight back for a short look between two at the same thing, and never a typed block passed over (the control: as it was, to the receiver and back)")
 	# the camera goes home as it would when home is next: nothing is stretched into it
-	var to_home: Array = md.attention().settle([{"t0": 0.0, "t1": 5.0, "spot": radar, "linger": 1.0}, {"t0": 9.0, "t1": 15.0, "spot": home}])
-	_ok(float(to_home[0]["t1"]) < maxf(5.0, LOOK_LEAST) + 0.01, "a look before the whole desk is not stretched into it, past being seen (%.1f)" % float(to_home[0]["t1"]))
-	# the same thing looked at again, even a while later, is one look: held between (the control: two things that far apart are not)
-	var twice: Array = md.attention().settle([{"t0": 0.0, "t1": 6.0, "spot": term, "kind": "session"}, {"t0": 40.0, "t1": 50.0, "spot": term, "kind": "session"}])
-	var apart: Array = md.attention().settle([{"t0": 0.0, "t1": 6.0, "spot": term, "kind": "session"}, {"t0": 40.0, "t1": 50.0, "spot": radar}])
+	var to_home: Array = md.attention().settle([{"t0": 0.0, "t1": 5.0, "spot": radar, "linger": 1.0},
+		{"t0": 9.0, "t1": 15.0, "spot": home}])
+	_ok(float(to_home[0]["t1"]) < maxf(5.0, LOOK_LEAST) + 0.01,
+		"a look before the whole desk is not stretched into it, past being seen (%.1f)" % float(to_home[0]["t1"]))
+	# the same thing looked at again, even a while later, is one look: held between (the control: two things that far apart are
+	# not)
+	var twice: Array = md.attention().settle([{"t0": 0.0, "t1": 6.0, "spot": term, "kind": "session"},
+		{"t0": 40.0, "t1": 50.0, "spot": term, "kind": "session"}])
+	var apart: Array = md.attention().settle([{"t0": 0.0, "t1": 6.0, "spot": term, "kind": "session"},
+		{"t0": 40.0, "t1": 50.0, "spot": radar}])
 	_ok(always.call(twice, term, 0.0, 50.0) and on.call(apart, 30.0) == home,
 		"two looks at the same thing are bridged, held between them (the control: a look at something else that far off is not - home between)")
 	md.attention().looks = kept
 
 
-## The Environment's ([Surroundings]): with none chosen the hollow is its own; moonlight lights it in the moon's colors with its lamp
-## off, twice as bright doubles its exposure, shafts fall in the crack's place, pixies drift and the terminal shines at the share
-## asked; candlelight burns candles out of the shot; and with none again the hollow is as it was (the control).
+## The Environment's ([Surroundings]): with none chosen the hollow is its own; moonlight lights it in the moon's colors with its
+## lamp off, twice as bright doubles its exposure, shafts fall in the crack's place, pixies drift and the terminal shines at the
+## share asked; candlelight burns candles out of the shot; and with none again the hollow is as it was (the control).
 func _environment(md: DispatchFormat) -> void:
 	var exposure := md._env.tonemap_exposure
-	var own := md._env.ambient_light_color == DispatchFormat.AMBIENT and md._crack.visible and md._rays == null and is_equal_approx(md._lamp_share, 1.0)
+	var own := md._env.ambient_light_color == DispatchFormat.AMBIENT and md._crack.visible and md._rays == null \
+		and is_equal_approx(md._lamp_share, 1.0)
 	md._surround = Surroundings.sanitize({"elements": [{"kind": "light", "preset": "moonlight", "brightness": 2.0},
 		{"kind": "shafts", "count": 4, "inner": 0}, {"kind": "pixies"}], "lights": {"terminal": 0.5}})
 	md._dress_environment()
 	var moon: Dictionary = Surroundings.LIGHTS["moonlight"]
 	var term: PropRig = md._set.rigs.get("terminal")
-	_ok(own and md._env.ambient_light_color.is_equal_approx(Color.html(String(moon["ambient"]))) and is_zero_approx(md._lamp_share)
+	_ok(own and md._env.ambient_light_color.is_equal_approx(Color.html(String(moon["ambient"])))
+		and is_zero_approx(md._lamp_share)
 		and is_equal_approx(md._env.tonemap_exposure, exposure * 2.0) and not md._crack.visible and md._rays != null
-		and md._rays.get_child_count() == 4 and md._air != null and term != null and is_equal_approx(float(term.get("_light_scale")), 0.5)
+		and md._rays.get_child_count() == 4 and md._air != null and term != null
+			and is_equal_approx(float(term.get("_light_scale")), 0.5)
 		and not md._candles.visible,
 		"the hollow is its own with no environment; moonlit, its ambient the moon's and its lamp off, twice as bright (%.2f of %.2f), four shafts for the crack, pixies, the terminal at half"
 		% [md._env.tonemap_exposure, exposure])
@@ -1899,8 +2049,10 @@ func _environment(md: DispatchFormat) -> void:
 		for b in homes:
 			apart = maxf(apart, (a as Vector3).distance_to(b as Vector3))
 	# the control: placed from a camera put nowhere yet, as it is before the first frame, every mote is in its region's middle
-	var nowhere: Variant = Effects.build(Surroundings.effects_of(md._surround, DispatchFormat.FOG), {"regions": {"near": DispatchFormat.AIR_NEAR,
-		"far": DispatchFormat.AIR_FAR, "room": DispatchFormat.AIR_ROOM}, "camera": Transform3D.IDENTITY, "fov": 54.0, "aspect": 16.0 / 9.0}, 1)
+	var nowhere: Variant = Effects.build(Surroundings.effects_of(md._surround, DispatchFormat.FOG),
+		{"regions": {"near": DispatchFormat.AIR_NEAR,
+		"far": DispatchFormat.AIR_FAR, "room": DispatchFormat.AIR_ROOM}, "camera": Transform3D.IDENTITY, "fov": 54.0,
+			"aspect": 16.0 / 9.0}, 1)
 	var piled := 0.0
 	for pop in nowhere.motes:
 		for mo in (pop as Dictionary)["each"]:
@@ -1909,12 +2061,14 @@ func _environment(md: DispatchFormat) -> void:
 	_ok(apart > 0.3 and piled < 0.01, "the motes are spread over the desk as the chair sees it (%.2f m apart at most) - the control, placed from a camera put nowhere yet, all in their region's middle (%.3f off it)" % [apart, piled])
 	md._surround = Surroundings.sanitize({"elements": [{"kind": "light", "preset": "candlelight"}]})
 	md._dress_environment()
-	_ok(md._candles.visible and md._candles.light_energy > 0.0 and is_zero_approx(md._lamp_share) and md._rays == null and md._air == null,
+	_ok(md._candles.visible and md._candles.light_energy > 0.0 and is_zero_approx(md._lamp_share) and md._rays == null and md._air
+		== null,
 		"candlelit, candles burn out of the shot and the lamp is off")
 	md._surround = Surroundings.sanitize({})
 	md._dress_environment()
 	_ok(md._env.ambient_light_color == DispatchFormat.AMBIENT and md._crack.visible and md._rays == null and md._air == null
-		and not md._candles.visible and is_equal_approx(md._env.tonemap_exposure, exposure) and is_equal_approx(float(term.get("_light_scale")), 1.0),
+		and not md._candles.visible and is_equal_approx(md._env.tonemap_exposure, exposure)
+			and is_equal_approx(float(term.get("_light_scale")), 1.0),
 		"the control: with none again, the hollow as it was")
 
 
@@ -1942,7 +2096,8 @@ func _clock_skip(st: SubViewport, feed: ShowFeed) -> void:
 	var before := String(md.clock_at(turn - 0.2).get("to", ""))
 	var turning: Dictionary = md.clock_at(turn + DispatchScript.CLOCK_TURN * 0.5)
 	var earlier := String(md.clock_at(md.starts()[down] - 0.1).get("to", ""))
-	_ok(before == "00:05" and String(turning.get("from", "")) == "00:05" and String(turning.get("to", "")) == "00:06" and earlier.begins_with("22:4"),
+	_ok(before == "00:05" and String(turning.get("from", "")) == "00:05" and String(turning.get("to", "")) == "00:06"
+		and earlier.begins_with("22:4"),
 		"after the black the cards come up at 00:05 and turn to 00:06, never from where the clock had run to (%s, %s; the control, before the black, %s)"
 		% [before, str(turning), earlier])
 	# a live reading, its end not heard yet: the clock's turns are planned only a little past the last word heard, as the plan is
@@ -1963,18 +2118,18 @@ func _ok(cond: bool, what: String) -> void:
 	if not cond:
 		_fails.append(what)
 
-## No root lies where a phone is laid open, on eight desks: the held phones' whole footprint, lids included (control: the strip
-## round the bases leaves the lids out). No root goes through the printer's paper or its heap, anywhere along the line its tube is drawn on (control: the same roots grown
-## knowing nothing of them go through). No root lying on the desk comes nearer what stands there - the chart taped to it too -
-## than it is thick (control: grown knowing nothing of what stands there, into it); each reaches a moderate way across the top
-## and goes over the near edge, down clear of the desk's front, or ends on the top.
-## The chart lies a hair over the desk's top, never in its plane (control: its make seats its sheet on its own foot). The patch
+## Each control below is grown only until it has failed once (one desk is enough, and the desks are seeded). No root lies where
+## a phone is laid open, on eight desks: the held phones' whole footprint, lids included (control: the strip
+## round the bases leaves the lids out). No root goes through the printer's paper or its heap, anywhere along the line its tube is
+## drawn on (control: the same roots grown knowing nothing of them go through). No root lying on the desk comes nearer what stands
+## there - the chart taped to it too - than it is thick (control: grown knowing nothing of what stands there, into it); each
+## reaches a moderate way across the top and goes over the near edge, down clear of the desk's front, or ends on the top. The
+## chart lies a hair over the desk's top, never in its plane (control: its make seats its sheet on its own foot). The patch
 ## panel's cables end in a part of what they plug into or past the desk's edge, go over the roots on the desk (control: laid
-## blind) and round what stands on it, through none of it (control: laid straight from socket to port); each plugs into a side
-## of the part whose outline its end is in, neither its thing's front nor one the chair sees (controls: the side facing the panel,
-## as ports once were, is one of them; the end set just inside that part's front reads as its front);
-## where two cross on the desk one lies over the other, never through it, but where they bunch leaving the panel (control: pressed
-## flat onto the desk, they meet).
+## blind) and round what stands on it, through none of it (control: laid straight from socket to port); each plugs into a side of
+## the part whose outline its end is in, neither its thing's front nor one the chair sees (controls: the side facing the panel, as
+## ports once were, is one of them; the end set just inside that part's front reads as its front); where two cross on the desk one
+## lies over the other, never through it, but where they bunch leaving the panel (control: pressed flat onto the desk, they meet).
 func _roots_clear() -> void:
 	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	var t := ImageTexture.create_from_image(img)
@@ -2015,11 +2170,13 @@ func _roots_clear() -> void:
 		var rn := rr.build(sd, ds.footprints, held, ds.clear)
 		if _in_paper(rr, ds.clear):
 			paper_through.append(sd)
-		var blind := DispatchRoots.new()
-		var bn := blind.build(sd, ds.footprints, held)
-		if _in_paper(blind, ds.clear):
-			paper_blind += 1
-		bn.free()
+		# (each control is grown only until it has shown its failure once: it needs one desk, and the desks are seeded)
+		if paper_blind == 0:
+			var blind := DispatchRoots.new()
+			var bn := blind.build(sd, ds.footprints, held)
+			if _in_paper(blind, ds.clear):
+				paper_blind += 1
+			bn.free()
 		# the patch panel's cables: each ends in a thing it plugs into or out of sight past the desk's edge, never loose on the
 		# desk; draped over the roots lying there, none goes through one (the control: laid knowing nothing of the roots, they do)
 		ds.lay_cables(rr.lying, rr.hanging)
@@ -2094,18 +2251,20 @@ func _roots_clear() -> void:
 		var stood: Array = ds.footprints + [held]
 		if _roots_touch(rr, stood):
 			touching.append(sd)
-		var unseeing := DispatchRoots.new()
-		var un_node := unseeing.build(sd, [], Rect2(), ds.clear)
-		touching_blind += int(_roots_touch(unseeing, stood))
-		un_node.free()
-		# nothing rests on a root: none lies under a part held lower over it than its own top (the control: grown round each thing's
-		# base alone, a body standing out past its base sits on one)
+		if touching_blind == 0:
+			var unseeing := DispatchRoots.new()
+			var un_node := unseeing.build(sd, [], Rect2(), ds.clear)
+			touching_blind += int(_roots_touch(unseeing, stood))
+			un_node.free()
+		# nothing rests on a root: none lies under a part held lower over it than its own top (the control: grown round each
+		# thing's base alone, a body standing out past its base sits on one)
 		if _roots_under(ds, rr):
 			under.append(sd)
-		var based := DispatchRoots.new()
-		var based_node := based.build(sd, _bases(ds), held, ds.clear)
-		under_based += int(_roots_under(ds, based))
-		based_node.free()
+		if under_based == 0:
+			var based := DispatchRoots.new()
+			var based_node := based.build(sd, _bases(ds), held, ds.clear)
+			under_based += int(_roots_under(ds, based))
+			based_node.free()
 		for o in rr.on_desk:
 			reach_most = maxf(reach_most, float(o["reach"]))
 			over_edge += int(bool(o["leaves"]))
@@ -2134,13 +2293,15 @@ func _roots_clear() -> void:
 	_ok(under.is_empty() and under_based > 0,
 		"nothing on the desk rests on a root lying there (%s; the control: grown round each thing's base alone, under one on %d of 8)"
 		% [str(under), under_based])
-	_ok(reach_most <= DispatchRoots.DESK_REACH.y * DispatchRoots.REACH_OVER * 1.2 and over_edge > 0 and on_top > 0 and hang_wrong.is_empty(),
+	_ok(reach_most <= DispatchRoots.DESK_REACH.y * DispatchRoots.REACH_OVER * 1.2 and over_edge > 0 and on_top > 0
+		and hang_wrong.is_empty(),
 		"a root reaches a moderate way across the top (%.2f m at most), going over the near edge and down clear of the desk's front (%d) or ending on the top (%d) - wrong on %s"
 		% [reach_most, over_edge, on_top, str(hang_wrong)])
 	_ok(facing_least > 0.98 and was_most < 0.9,
-		"an open phone laid on the desk faces the chair (the least %.3f; the control, the turn it once had, at most %.3f)" % [facing_least, was_most])
+		"an open phone laid on the desk faces the chair (the least %.3f; the control, the turn it once had, at most %.3f)"
+			% [facing_least, was_most])
 	_ok(paper_through.is_empty() and paper_blind > 0,
-		"no root goes through the printer's paper or its heap (the control: grown knowing nothing of them, through on %d of 8; with them, on %s)" % [paper_blind, str(paper_through)])
+		"no root goes through the printer's paper or its heap (the control: grown knowing nothing of them, through on %d desk; with them, on %s)" % [paper_blind, str(paper_through)])
 	_ok(loose_ends.is_empty() and cable_through.is_empty() and cable_blind > 0,
 		"the patch panel's cables end in a part of what they plug into or past the desk's edge, never loose (%s), and go over the roots on the desk, through none (the control: laid knowing nothing of them, through on %d of 8; laid over them, on %s)"
 		% [str(loose_ends), cable_blind, str(cable_through)])
@@ -2170,8 +2331,8 @@ static func _xf_in(n: Node3D, top: Node3D) -> Transform3D:
 	return xf
 
 
-## Whether any of [param paths] (cables) passes through a thing standing on the desk of [param ds] while it lies on the desk's top -
-## inside a part's outline from above, between its foot and its top - short of the last [param spare] (m) of its way, where it
+## Whether any of [param paths] (cables) passes through a thing standing on the desk of [param ds] while it lies on the desk's top
+## - inside a part's outline from above, between its foot and its top - short of the last [param spare] (m) of its way, where it
 ## plugs in.
 static func _cables_in_things(ds: DispatchSet, paths: Array, spare: float) -> bool:
 	for path in paths:
@@ -2187,7 +2348,8 @@ static func _cables_in_things(ds: DispatchSet, paths: Array, spare: float) -> bo
 				for part in ds._parts[k]:
 					var pd: Dictionary = part
 					# (under a part raised on its feet is no way through it)
-					if float(pd["lo"]) > DispatchSet.DESK_Y + 0.05 or p.y > float(pd["hi"]) or p.y + DispatchSet.CABLE_R < float(pd["lo"]) \
+					if float(pd["lo"]) > DispatchSet.DESK_Y + 0.05 or p.y > float(pd["hi"]) or p.y + DispatchSet.CABLE_R \
+						< float(pd["lo"]) \
 							or (pd["outline"] as PackedVector2Array).size() < 3:
 						continue
 					if Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), pd["outline"]):
@@ -2195,9 +2357,9 @@ static func _cables_in_things(ds: DispatchSet, paths: Array, spare: float) -> bo
 	return false
 
 
-## Whether any two of [param paths] (cables) on desk [param ds] come closer on the desk than they are thick - one through the other;
-## with [param flat], each pressed flat onto the desk first. Where they leave the patch panel together (within 6 cm of it) and past
-## the desk's back edge they bunch, as a bundle does, out of sight.
+## Whether any two of [param paths] (cables) on desk [param ds] come closer on the desk than they are thick - one through the
+## other; with [param flat], each pressed flat onto the desk first. Where they leave the patch panel together (within 6 cm of it)
+## and past the desk's back edge they bunch, as a bundle does, out of sight.
 static func _cables_cross(ds: DispatchSet, paths: Array, flat: bool) -> bool:
 	var bundle: AABB = (ds._parts["patch"][0] as Dictionary)["box"]
 	bundle = bundle.grow(0.06)
@@ -2242,8 +2404,8 @@ static func _cables_cross(ds: DispatchSet, paths: Array, flat: bool) -> bool:
 
 ## The side of a part a cable ending at [param end] is plugged into on desk [param ds]: `{k, out, mid, hull}` - the thing, the way
 ## the side of its part nearest the end faces (x, z), the middle of that part's outline and the outline; {} where it ends in none.
-## The part is the one whose outline the end is in, the side nearest it of all of them: a part whose box takes in the end but whose
-## outline does not (a round scope over its base) is not what it plugs into.
+## The part is the one whose outline the end is in, the side nearest it of all of them: a part whose box takes in the end but
+## whose outline does not (a round scope over its base) is not what it plugs into.
 static func _plugged_side(ds: DispatchSet, end: Vector3) -> Dictionary:
 	var at := Vector2(end.x, end.z)
 	var found := {}
@@ -2279,8 +2441,8 @@ static func _plugged_side(ds: DispatchSet, end: Vector3) -> Dictionary:
 
 
 ## Where a cable plugged in at [param end] would end just inside the front of the part [param side] reads it in ([method
-## _plugged_side]) on desk [param ds]: from the part's middle out along the way its thing faces, within a millimeter of its outline, at
-## the end's height.
+## _plugged_side]) on desk [param ds]: from the part's middle out along the way its thing faces, within a millimeter of its
+## outline, at the end's height.
 static func _front_end(ds: DispatchSet, side: Dictionary, end: Vector3) -> Vector3:
 	var rig: PropRig = ds.rigs.get(side["k"])
 	if rig == null:
@@ -2323,18 +2485,20 @@ static func _panel_side(ds: DispatchSet, k: String, panel: Vector2) -> Dictionar
 	return {"out": out, "mid": mid}
 
 
-## Whether a side facing [param out] (x, z) of thing [param k] on desk [param ds], whose part's middle is [param mid], is its front
-## or faces the chair ([constant DispatchSet.PORT_FRONT]).
+## Whether a side facing [param out] (x, z) of thing [param k] on desk [param ds], whose part's middle is [param mid], is its
+## front or faces the chair ([constant DispatchSet.PORT_FRONT]).
 static func _faces_front(ds: DispatchSet, k: String, out: Vector2, mid: Vector2) -> bool:
 	var rig: PropRig = ds.rigs.get(k)
 	if rig == null:
 		return false
 	var z := rig.node.transform.basis.z
 	var seen := (Vector2(DispatchSet.EYE.x, DispatchSet.EYE.z) - mid).normalized()
-	return out.dot(Vector2(z.x, z.z).normalized()) > DispatchSet.PORT_FRONT + 0.01 or out.dot(seen) > DispatchSet.PORT_FRONT + 0.01
+	return out.dot(Vector2(z.x, z.z).normalized()) > DispatchSet.PORT_FRONT + 0.01 or out.dot(seen) > DispatchSet.PORT_FRONT \
+		+ 0.01
 
 
-## Whether any of [param paths] (cables) passes inside a root of [param lying] on the desk's top - within its radius of its middle.
+## Whether any of [param paths] (cables) passes inside a root of [param lying] on the desk's top - within its radius of its
+## middle.
 static func _cables_through(paths: Array, lying: Array) -> bool:
 	for path in paths:
 		for p in (path as PackedVector3Array):
@@ -2371,7 +2535,8 @@ static func _roots_touch(rr: DispatchRoots, stood: Array) -> bool:
 			var p := Vector2(pts[k].x, pts[k].z)
 			for f in stood:
 				var rect: Rect2 = f
-				var away := Vector2(maxf(maxf(rect.position.x - p.x, p.x - rect.end.x), 0.0), maxf(maxf(rect.position.y - p.y, p.y - rect.end.y), 0.0))
+				var away := Vector2(maxf(maxf(rect.position.x - p.x, p.x - rect.end.x), 0.0),
+					maxf(maxf(rect.position.y - p.y, p.y - rect.end.y), 0.0))
 				if away.length() < rad[k] - 0.001:
 					return true
 	return false

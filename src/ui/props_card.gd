@@ -1,17 +1,18 @@
 extends VBoxContainer
 class_name PropsCard
 
-## PropsCard - the panel's Props card: what the note's presentation sets down, one entry a prop ([EntryCard]) - its picture, its name
-## and size, and a × that takes it off - under the groups its sections give ([PropSection], handed by whatever shows props), and "+
-## Add a prop", which opens the Dex on the section's shelves ([DexWindow]). A click on an entry opens it: its Used tick, its verbs and
-## its properties ([PropSection]'s `fields`, [SchemaForm]), each change handed to its section. A click on a picture opens the prop
-## whole, in 3D, to be turned ([PropViewer]). Shown only while some section has a row or something to add. Looked at again every
-## second (what a section has follows what is shown and made), and drawn again only when that changed. The Environment card's list
-## is one of these.
+## PropsCard - the panel's Props card: what the note's presentation sets down, one entry a prop ([EntryCard]) - its picture, its
+## name and size, and a × that takes it off - under the groups its sections give ([PropSection], handed by whatever shows props),
+## and "+ Add a prop", which opens the Dex on the section's shelves ([DexWindow]). A click on an entry opens it: its Used tick,
+## its verbs and its properties ([PropSection]'s `fields`, [SchemaForm]), each change handed to its section. A click on a picture
+## opens the prop whole, in 3D, to be turned ([PropViewer]). Shown only while some section has a row or something to add. Looked
+## at again every second (what a section has follows what is shown and made), and drawn again only when that changed. The
+## Environment card's list is one of these.
 ##
-## A PROP AN AGENT IS REFINING SAYS SO ON ITS ROW ([PropRefining]): what the agent is doing, said again in place each look, then that a
-## new version is ready, or why not, until its 3D view has shown it - so the progress of every prop refined at once is read here. A
-## row refined by something other than its versions (a table show's table, [TableRefine]) names what it is refined as (`refining_as`).
+## A PROP AN AGENT IS REFINING SAYS SO ON ITS ROW ([PropRefining]): what the agent is doing, said again in place each look, then
+## that a new version is ready, or why not, until its 3D view has shown it - so the progress of every prop refined at once is read
+## here. A row refined by something other than its versions (a table show's table, [TableRefine]) names what it is refined as
+## (`refining_as`).
 
 ## What the card is for, on its title bar and its chip ([member Card.blurb]).
 const BLURB := "What the scene uses: untick a prop to set it aside, click a picture to turn it in 3D - to refine it, or Keep it to use again - and add props from your library."
@@ -93,8 +94,8 @@ func refresh(force := false) -> void:
 			e.line_label.visible = true
 
 
-## Row [param r] of [param sec] with how its prop's refining stands (`refining`: working, ready or failed, which draws it again as it
-## changes), what that says kept to be said in place ([member _refining]); the row as it is where nothing refines its prop.
+## Row [param r] of [param sec] with how its prop's refining stands (`refining`: working, ready or failed, which draws it again as
+## it changes), what that says kept to be said in place ([member _refining]); the row as it is where nothing refines its prop.
 func _with_refining(sec: PropSection, r: Dictionary) -> Dictionary:
 	var pv := sec.versions_of()
 	var name := String(r["refining_as"]) if r.get("refining_as") is String \
@@ -163,8 +164,8 @@ func _lay_out(drawn: Array) -> void:
 	_textures = live
 
 
-## One prop's entry ([EntryCard]): its picture, name and line and its × - and, opened, its tick, its verbs and its properties. A row
-## that is always open (`open`) has no ×; one with nothing to do never opens.
+## One prop's entry ([EntryCard]): its picture, name and line and its × - and, opened, its tick, its verbs and its properties. A
+## row that is always open (`open`) has no ×; one with nothing to do never opens.
 func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> Control:
 	var key := String(r["key"])
 	var id := "%d:%s" % [sec.get_instance_id(), key]
@@ -242,8 +243,8 @@ func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> Control:
 
 
 ## A verb that is a choice ([param vd]: `choices` `[{key, label}]`, `chosen` the key picked now): a picker beside the buttons, its
-## label before it, a pick done by the section as `<verb>:<choice>` ([method PropSection.act]). A choice keyed "" stands for how it
-## is now and picks nothing.
+## label before it, a pick done by the section as `<verb>:<choice>` ([method PropSection.act]). A choice keyed "" stands for how
+## it is now and picks nothing.
 func _choice(sec: PropSection, key: String, vd: Dictionary) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
@@ -300,7 +301,8 @@ func look_on_click(pic: Control, sec: PropSection, key: String, name: String) ->
 	if pic.tooltip_text.is_empty():
 		pic.tooltip_text = "Click to look at it whole, in 3D."
 	pic.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index \
+			== MOUSE_BUTTON_LEFT:
 			pic.accept_event()
 			look_at(sec, key, name))
 

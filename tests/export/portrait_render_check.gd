@@ -7,12 +7,12 @@ extends Node
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/export/portrait_render_check.gd 240
 ##
-## Movie Maker runs as the exporter runs it (`override.cfg` from [method Exporter.override_text], `--write-movie`, `--export` which
-## keeps the child's settings read-only) for a moment of a full-frame show on a fixture song. The AVI's header must say 1080x1920,
-## and the view the child laid the show out in (its `ghost export: view` line, in a log of its own) must be that same picture, and
-## it keeps its show audit ([RenderAudit], `--audit-file`). Two-sided: the same render with the old override (480x270 window, no
-## `aspect`) must lay out in a view the recording does not hold, or this proves nothing. Refused while an export is under way (its
-## override.cfg is in the project).
+## Movie Maker runs as the exporter runs it (`override.cfg` from [method Exporter.override_text], `--write-movie`, `--export`
+## which keeps the child's settings read-only) for a moment of a full-frame show on a fixture song. The AVI's header must say
+## 1080x1920, and the view the child laid the show out in (its `ghost export: view` line, in a log of its own) must be that same
+## picture, and it keeps its show audit ([RenderAudit], `--audit-file`). Two-sided: the same render with the old override (480x270
+## window, no `aspect`) must lay out in a view the recording does not hold, or this proves nothing. Refused while an export is
+## under way (its override.cfg is in the project).
 
 var _fails: Array = []
 
@@ -68,7 +68,8 @@ func _render(root: String, text: String, song: String) -> Dictionary:
 	var f := FileAccess.open(override, FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
-	var args := PackedStringArray(["--path", root, "--log-file", log, "--write-movie", avi, "--fixed-fps", "10", "--quit-after", "40",
+	var args := PackedStringArray(["--path", root, "--log-file", log, "--write-movie", avi, "--fixed-fps", "10", "--quit-after",
+		"40",
 		"--", "--export", "--audio", song, "--until", "0.5", "--format", "full", "--frame", "portrait", "--audit-file", audit])
 	var pid := OS.create_process(OS.get_executable_path(), args)
 	var t0 := Time.get_ticks_msec()

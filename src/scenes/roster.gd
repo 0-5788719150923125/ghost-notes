@@ -60,7 +60,8 @@ const SCENES := [
 	{"path": "res://src/scenes/petals.gd", "behavior": "drift"},
 	{"path": "res://src/scenes/bubbles.gd", "behavior": "drift"},
 	{"path": "res://src/scenes/motes.gd", "behavior": "drift"},
-	# Vapors - the field half of the atmosphere (see scenes/vapors.gd): a fragment program with a hard front and fiber, on both behaviors.
+	# Vapors - the field half of the atmosphere (see scenes/vapors.gd): a fragment program with a hard front and fiber, on both
+	# behaviors.
 	{"path": "res://src/scenes/vapors.gd", "behavior": "drift"},
 	{"path": "res://src/scenes/vapors.gd", "behavior": "static"},
 	# Worlds & projections - real 3D terrain, cities on it, latent geometry.
@@ -70,8 +71,9 @@ const SCENES := [
 	{"path": "res://src/scenes/terrain.gd", "behavior": "static"},
 	{"path": "res://src/scenes/terrain_city.gd", "behavior": "drift"},
 	{"path": "res://src/scenes/spires.gd", "behavior": "drift"},
-	# wallpaper.gd is not registered: an unchanging motif reads as a texture and a beat glide as the camera slipping. [WallpaperGroup] stays for a redesign.
-	# Simulation, structure and graphic work - each a language nothing else speaks: a running physical state, a symmetry group, a written script, a routed graph, a plant in depth, standing waves.
+	# wallpaper.gd is not registered: an unchanging motif reads as a texture and a beat glide as the camera slipping.
+	# [WallpaperGroup] stays for a redesign. Simulation, structure and graphic work - each a language nothing else speaks: a
+	# running physical state, a symmetry group, a written script, a routed graph, a plant in depth, standing waves.
 	{"path": "res://src/scenes/chladni.gd", "behavior": "static"},
 	{"path": "res://src/scenes/chladni.gd", "behavior": "drift"},
 	{"path": "res://src/scenes/glyphs.gd", "behavior": "drift"},
@@ -84,7 +86,8 @@ const SCENES := [
 	{"path": "res://src/scenes/tidepool.gd", "behavior": "drift"},
 	{"path": "res://src/scenes/tidepool.gd", "behavior": "static"},
 	{"path": "res://src/scenes/contour_map.gd", "behavior": "drift"},
-	# Long-form motion - `fractal_zoom` (detail at every scale, so the camera can move forward forever) and `tunnel_run` (a first-person ride); both on `drift`, the fractal also on `static`.
+	# Long-form motion - `fractal_zoom` (detail at every scale, so the camera can move forward forever) and `tunnel_run` (a
+	# first-person ride); both on `drift`, the fractal also on `static`.
 	{"path": "res://src/scenes/fractal_zoom.gd", "behavior": "drift"},
 	{"path": "res://src/scenes/fractal_zoom.gd", "behavior": "static"},
 	{"path": "res://src/scenes/tunnel_run.gd", "behavior": "drift"},
@@ -150,7 +153,8 @@ static func fields_of(name: String) -> Dictionary:
 		if String(row.get("type", "")) == "num":
 			var r: Array = row.get("range", [])
 			out[key] = {"label": row["label"], "type": "num", "default": r,
-				"blurb": String(row["blurb"]) + " A number or a narrower range (lo..hi); unset, the seed draws one from %s..%s." % [str(r[0]), str(r[1])]}
+				"blurb": String(row["blurb"]) + " A number or a narrower range (lo..hi); unset, the seed draws one from %s..%s."
+					% [str(r[0]), str(r[1])]}
 			continue
 		var names := GhostScene.table_of(script, String(row.get("names", "")))
 		var shown: Array = [""]

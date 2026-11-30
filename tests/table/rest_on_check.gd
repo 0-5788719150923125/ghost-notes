@@ -9,13 +9,13 @@ extends SceneTree
 ##   over an open tray, on its floor and never its rim; over a shut box, on its lid; a liquid's surface in the tray is no floor; a
 ##   mesh under a child node and a support turned and moved are read in the table's space; a face steeper than
 ##   [constant TableThings.REST_FLAT] is never rested on.
-## - [method TableThings.rest_points] draws a foot's corners in, so a foot as wide as the tray's floor rests on the floor (control:
-##   the corners themselves reach the rim, and rest on it).
+## - [method TableThings.rest_points] draws a foot's corners in, so a foot as wide as the tray's floor rests on the floor
+##   (control: the corners themselves reach the rim, and rest on it).
 ## - [method CardTable.rests]: `on` kept where it names another thing (in any case: written as that thing is named), dropped where
-##   it names the thing itself, nothing on the table, a strand laid along its path or the cards' box; a circle loses one link; in a
-##   stack higher than [constant CardTable.STACK_MOST] the first thing past the most stands on the table, and what was on it stays on
-##   it. Control: the test's own count of bad `on`s finds every one of them in the fixture before it is made safe, and none after.
-##   Through [method CardTable.sanitize_table] too.
+##   it names the thing itself, nothing on the table, a strand laid along its path or the cards' box; a circle loses one link; in
+##   a stack higher than [constant CardTable.STACK_MOST] the first thing past the most stands on the table, and what was on it
+##   stays on it. Control: the test's own count of bad `on`s finds every one of them in the fixture before it is made safe, and
+##   none after. Through [method CardTable.sanitize_table] too.
 ## - [method TableThings.resting_order]: what rests is stood after what it rests on, bottom first.
 
 var _fails := 0
@@ -72,7 +72,8 @@ static func _tray() -> MeshInstance3D:
 
 
 static func _square(half: float, at := Vector2.ZERO) -> PackedVector2Array:
-	return PackedVector2Array([at + Vector2(-half, -half), at + Vector2(half, -half), at + Vector2(half, half), at + Vector2(-half, half)])
+	return PackedVector2Array([at + Vector2(-half, -half), at + Vector2(half, -half), at + Vector2(half, half), at
+		+ Vector2(-half, half)])
 
 
 # --- what a foot rests on ----------------------------------------------------------------------
@@ -83,7 +84,8 @@ func _heights() -> bool:
 	root.add_child(book)
 	var faces := TableThings.faces_of(root, Transform3D.IDENTITY, [book])
 	_ok(is_equal_approx(TableThings.rest_height(faces, TableThings.rest_points(_square(0.02))), 0.05),
-		"a foot over a slab 5 cm tall rests at %s, not on its top" % TableThings.rest_height(faces, TableThings.rest_points(_square(0.02))))
+		"a foot over a slab 5 cm tall rests at %s, not on its top"
+			% TableThings.rest_height(faces, TableThings.rest_points(_square(0.02))))
 	_ok(is_inf(TableThings.rest_height(faces, TableThings.rest_points(_square(0.02, Vector2(0.4, 0.0))))),
 		"a foot beside the slab rests on something")
 	# the open tray: its floor, never its rim; a shut one, its lid
@@ -97,7 +99,8 @@ func _heights() -> bool:
 	_ok(is_equal_approx(on_wall, 0.06), "a point over the tray's wall rests at %s, not on its rim (6 cm)" % on_wall)
 	var lid := _mesh([[Vector3(-0.1, 0.06, -0.1), Vector3(0.1, 0.065, 0.1)]])
 	tray_root.add_child(lid)
-	var shut := TableThings.rest_height(TableThings.faces_of(tray_root, Transform3D.IDENTITY, [tray, lid]), TableThings.rest_points(_square(0.03)))
+	var shut := TableThings.rest_height(TableThings.faces_of(tray_root, Transform3D.IDENTITY, [tray, lid]),
+		TableThings.rest_points(_square(0.03)))
 	_ok(is_equal_approx(shut, 0.065), "a foot over a shut box rests at %s, not on its lid" % shut)
 	# a liquid's surface (its material the liquid's kind) is no floor
 	var liquid := _mesh([[Vector3(-0.09, 0.01, -0.09), Vector3(0.09, 0.04, 0.09)]])
@@ -106,10 +109,12 @@ func _heights() -> bool:
 	mat.shader.code = "shader_type spatial;\nuniform int kind = 0;\n"
 	mat.set_shader_parameter("kind", 13)
 	liquid.material_override = mat
-	var wet := TableThings.rest_height(TableThings.faces_of(tray_root, Transform3D.IDENTITY, [tray, liquid]), TableThings.rest_points(_square(0.03)))
+	var wet := TableThings.rest_height(TableThings.faces_of(tray_root, Transform3D.IDENTITY, [tray, liquid]),
+		TableThings.rest_points(_square(0.03)))
 	_ok(is_equal_approx(wet, 0.01), "a foot in a tray of liquid rests at %s - on the liquid, not the floor" % wet)
 	mat.set_shader_parameter("kind", 0)
-	var solid := TableThings.rest_height(TableThings.faces_of(tray_root, Transform3D.IDENTITY, [tray, liquid]), TableThings.rest_points(_square(0.03)))
+	var solid := TableThings.rest_height(TableThings.faces_of(tray_root, Transform3D.IDENTITY, [tray, liquid]),
+		TableThings.rest_points(_square(0.03)))
 	_ok(is_equal_approx(solid, 0.04), "the control: the same mesh of another kind is rested on (%s)" % solid)
 	# a mesh under a child node, its support turned 90 degrees and moved: read in the table's space
 	var turned := Node3D.new()
@@ -138,7 +143,8 @@ func _heights() -> bool:
 		st2.add_vertex(v)
 	var gentle := MeshInstance3D.new()
 	gentle.mesh = st2.commit()
-	_ok(TableThings.faces_of(Node3D.new(), Transform3D.IDENTITY, [gentle]).size() == 3, "the control: a face at 14 degrees is not taken to rest on")
+	_ok(TableThings.faces_of(Node3D.new(), Transform3D.IDENTITY, [gentle]).size() == 3,
+		"the control: a face at 14 degrees is not taken to rest on")
 	for n in [root, tray_root, turned, steep, gentle, liquid]:
 		(n as Node).free()
 	return true
@@ -162,8 +168,8 @@ func _points() -> bool:
 
 # --- `on` made safe ----------------------------------------------------------------------------
 
-## How many things of [param things] carry an `on` that is no rest: naming itself, nothing there, a strand or the cards' box, a link
-## of a circle, or a stack past the most.
+## How many things of [param things] carry an `on` that is no rest: naming itself, nothing there, a strand or the cards' box, a
+## link of a circle, or a stack past the most.
 static func _bad_on(things: Array) -> int:
 	var by := {}
 	for t in things:
@@ -218,14 +224,17 @@ func _rests() -> bool:
 	var by := {}
 	for t in things:
 		by[String((t as Dictionary)["name"])] = t
-	_ok(String((by["a pebble"] as Dictionary).get("on", "")) == "a tall book", "a pebble written on \"A TALL BOOK\" does not rest on \"a tall book\"")
+	_ok(String((by["a pebble"] as Dictionary).get("on", "")) == "a tall book",
+		"a pebble written on \"A TALL BOOK\" does not rest on \"a tall book\"")
 	for nm in ["a mirror", "a coin", "a bead", "a ring"]:
 		_ok(not (by[nm] as Dictionary).has("on"), "%s keeps an `on` that is no rest" % nm)
-	_ok(int((by["a"] as Dictionary).has("on")) + int((by["b"] as Dictionary).has("on")) == 1, "a circle of two keeps %s of its links, not one" %
+	_ok(int((by["a"] as Dictionary).has("on")) + int((by["b"] as Dictionary).has("on")) == 1,
+		"a circle of two keeps %s of its links, not one" %
 		(int((by["a"] as Dictionary).has("on")) + int((by["b"] as Dictionary).has("on"))))
 	for i in range(2, 7):
 		var want := i != CardTable.STACK_MOST + 1
-		_ok((by["s%d" % i] as Dictionary).has("on") == want, "s%d %s in a stack %d high at most" % [i, "stands on the table" if want else "still rests",
+		_ok((by["s%d" % i] as Dictionary).has("on") == want, "s%d %s in a stack %d high at most"
+			% [i, "stands on the table" if want else "still rests",
 			CardTable.STACK_MOST])
 	# ...and through the table's own sanitizing
 	var safe := CardTable.sanitize_table({"things": [_thing("a slate"), _thing("a shell", "a slate"), _thing("a key", "a key")],
@@ -233,7 +242,8 @@ func _rests() -> bool:
 	var got := {}
 	for t in safe["things"]:
 		got[String((t as Dictionary)["name"])] = t
-	_ok(got.has("a shell") and String((got["a shell"] as Dictionary).get("on", "")) == "a slate", "sanitize_table drops a good `on`")
+	_ok(got.has("a shell") and String((got["a shell"] as Dictionary).get("on", "")) == "a slate",
+		"sanitize_table drops a good `on`")
 	_ok(got.has("a key") and not (got["a key"] as Dictionary).has("on"), "sanitize_table keeps a thing resting on itself")
 	return true
 

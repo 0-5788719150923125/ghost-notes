@@ -38,7 +38,8 @@ func _run() -> void:
 	chat.apply = _put
 	chat.about = func() -> Dictionary:
 		return {"what": "the note's words", "title": "Probe", "script": true,
-			"marks": [{"label": "Speaker cue", "example": "<!-- speaker: Name -->", "blurb": "Hands the words after it to the named voice."}]}
+			"marks": [{"label": "Speaker cue", "example": "<!-- speaker: Name -->",
+				"blurb": "Hands the words after it to the named voice."}]}
 	var pick := {"agent": "claude", "model": model, "effort": ""}
 	for ask in ["Change 'sunny' to 'rainy'. Nothing else.", "Now hand the last line to a voice called Mo, with a speaker cue."]:
 		var why := chat.send(ask, pick)
@@ -61,5 +62,6 @@ func _run() -> void:
 		print("  text now: %s" % text.replace("\n", " | "))
 	var ok := text.contains("rainy") and text.contains("<!-- speaker: Mo -->") and chat.turns.size() == 2 \
 		and int(((chat.turns[1] as Dictionary)["usage"] as Dictionary).get("cached", 0)) > 0
-	print("writer_chat_claude_probe: %s" % ("both turns landed, the second read from the cache" if ok else "SOMETHING IS WRONG - see above"))
+	print("writer_chat_claude_probe: %s"
+		% ("both turns landed, the second read from the cache" if ok else "SOMETHING IS WRONG - see above"))
 	quit(0 if ok else 1)

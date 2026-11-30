@@ -1,20 +1,20 @@
 extends Node
 
-## The card table's own light ([Lights], `light` in a set dresser's `table.json`), in the format that draws it ([TableFormat]). On a
-## fixture of its own:
+## The card table's own light ([Lights], `light` in a set dresser's `table.json`), in the format that draws it ([TableFormat]). On
+## a fixture of its own:
 ##
 ##   - A table with no light is lit as every table was: the lamp, the fill, the room's out-of-shot candles, the room's picture as
 ##     painted - and a table rebuilt without its light goes back to that.
-##   - A table with one has none of those: its sky in the environment, its sun leading (every candle a fill), its screens' layer cast
-##     with by the sun alone - no candle, no lamp - and the room's picture casts no shadow (a low sun behind the table would throw it
-##     over the cards).
-##   - It moves with show time and nothing else: a cloud over the sun dims the sun and the room's picture, and the same moment twice is
-##     the same light.
+##   - A table with one has none of those: its sky in the environment, its sun leading (every candle a fill), its screens' layer
+##     cast with by the sun alone - no candle, no lamp - and the room's picture casts no shadow (a low sun behind the table would
+##     throw it over the cards).
+##   - It moves with show time and nothing else: a cloud over the sun dims the sun and the room's picture, and the same moment
+##     twice is the same light.
 ##   - Its exposure follows the cloth: on a pale cloth the sun is held lower than on a dark one.
 ##   - One draft leans every flame alike on the screen: candles at the table's two ends in one wind lean the same on the screen -
 ##     where each read across its own line of sight to the lens, they would not (the control).
-##   - The cards are never in the dark: with nothing in the light reaching them and no candle to lead, the lamp hangs over the table
-##     after all - against a torch, which needs none.
+##   - The cards are never in the dark: with nothing in the light reaching them and no candle to lead, the lamp hangs over the
+##     table after all - against a torch, which needs none.
 ##
 ##   tests/run_boot_probe.sh tests/table/table_light_check.gd 300
 ##
@@ -25,7 +25,8 @@ const DIR := "user://table_light_check"
 ## A small set table: a lit candle and a stone, at the back.
 const THINGS := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}, "slate": {"kind": "stone", "color": "#4a4a50"}},
 	"things": [
-		{"name": "a pillar", "place": "back left", "parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 8], [0, 8]], "material": "wax", "wick": true}]},
+		{"name": "a pillar", "place": "back left",
+			"parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 8], [0, 8]], "material": "wax", "wick": true}]},
 		{"name": "a stone", "place": "back right", "parts": [{"shape": "ball", "size": [5, 3, 4], "material": "slate"}]}]}
 
 ## A day: a sun through a window, clouds that cover half the sky, crows, a torch and a lantern.
@@ -34,9 +35,11 @@ const DAY := {"sky": {"color": "#b8c8d8", "strength": 0.6},
 	"through": [{"name": "the window", "kind": "window", "size": [120, 160], "panes": [2, 3]}],
 	"clouds": {"cover": 0.5, "size": 0.3, "speed": 0.8, "thickness": 0.9},
 	"birds": {"look": "crow", "every": 20},
-	"lamps": [{"name": "a torch", "look": "torch", "from": "left", "shadows": true}, {"name": "a lantern", "look": "lantern", "from": "right"}],
+	"lamps": [{"name": "a torch", "look": "torch", "from": "left", "shadows": true},
+		{"name": "a lantern", "look": "lantern", "from": "right"}],
 	"shadows": [{"name": "a beam", "parts": [{"shape": "box", "size": [300, 15, 15]}], "shadow": [0, -10], "height": 200},
-		{"name": "a rope", "parts": [{"shape": "tube", "path": [[0, 0, 0], [0, -120, 0]], "radius": 1.5}], "shadow": [-20, 0], "height": 140,
+		{"name": "a rope", "parts": [{"shape": "tube", "path": [[0, 0, 0], [0, -120, 0]], "radius": 1.5}], "shadow": [-20, 0],
+			"height": 140,
 			"move": {"kind": "swing", "amount": 0.6}}]}
 
 var _fails := 0
@@ -78,10 +81,12 @@ func _run() -> void:
 	var rig = format._light_part._rig
 	_ok(rig != null, "the light is built")
 	_ok(not format._lamp.visible and not format._fill.visible and format._light_part._glows.is_empty(),
-		"the lamp, the fill and the room's candles give way to it (%s, %s, %d)" % [format._lamp.visible, format._fill.visible, format._light_part._glows.size()])
+		"the lamp, the fill and the room's candles give way to it (%s, %s, %d)"
+			% [format._lamp.visible, format._fill.visible, format._light_part._glows.size()])
 	_ok(format._env.ambient_light_color.is_equal_approx(Color.html("#b8c8d8")) and format._env.ambient_light_energy > 0.0,
 		"its sky is the environment's ambient")
-	_ok(rig.leads() and format._light_part._key_flame == -1 and format._light_part.lead_name() == "the sun", "the sun leads, every candle a fill (%s)" % format._light_part.lead_name())
+	_ok(rig.leads() and format._light_part._key_flame == -1 and format._light_part.lead_name() == "the sun",
+		"the sun leads, every candle a fill (%s)" % format._light_part.lead_name())
 	var cast_screens := 0
 	for l in format._lights:
 		cast_screens += 1 if (((l as Dictionary)["light"] as OmniLight3D).shadow_caster_mask & Lights.SCREEN_MASK) != 0 else 0
@@ -92,8 +97,10 @@ func _run() -> void:
 	var shadow_casters := 0
 	for l in rig.lamps:
 		shadow_casters += 1 if (((l as Dictionary)["light"] as Light3D).shadow_caster_mask & Lights.CASTER_LAYER) != 0 else 0
-	_ok(rig.casters.size() == 2 and shadow_casters == rig.lamps.size() and (format._lamp.shadow_caster_mask & Lights.CASTER_LAYER) != 0,
-		"the shadows out of the shot are built and every lamp casts with them (%d built, %d of %d lamps)" % [rig.casters.size(), shadow_casters, rig.lamps.size()])
+	_ok(rig.casters.size() == 2 and shadow_casters == rig.lamps.size() and (format._lamp.shadow_caster_mask & Lights.CASTER_LAYER)
+		!= 0,
+		"the shadows out of the shot are built and every lamp casts with them (%d built, %d of %d lamps)"
+			% [rig.casters.size(), shadow_casters, rig.lamps.size()])
 	_ok(format._backdrop.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "the room's picture casts no shadow")
 	_ok(not format._light_part._seen.is_empty(), "the table the camera sees is sampled")
 
@@ -113,32 +120,40 @@ func _run() -> void:
 	format._light_part.tick(cloudy)
 	var sun_cloudy: float = rig.sun.light_energy
 	var room_cloudy := float(format._backdrop_mat.get_shader_parameter("shade"))
-	_ok(clear >= 0.0 and cloudy >= 0.0 and sun_cloudy < sun_clear * 0.3, "a cloud dims the sun (%.2f to %.2f)" % [sun_clear, sun_cloudy])
-	_ok(room_clear > 0.99 and room_cloudy < room_clear and room_cloudy > 0.3, "a cloud dims the room's picture, about a stop (%.2f to %.2f)" % [room_clear, room_cloudy])
+	_ok(clear >= 0.0 and cloudy >= 0.0 and sun_cloudy < sun_clear * 0.3, "a cloud dims the sun (%.2f to %.2f)"
+		% [sun_clear, sun_cloudy])
+	_ok(room_clear > 0.99 and room_cloudy < room_clear and room_cloudy > 0.3,
+		"a cloud dims the room's picture, about a stop (%.2f to %.2f)" % [room_clear, room_cloudy])
 	format._light_part.tick(77.7)
 	var a := _energies()
 	format._light_part.tick(12.0)
 	var swung := ((rig.casters[1] as Dictionary)["pivot"] as Node3D).basis
 	format._light_part.tick(77.7)
 	_ok(a == _energies(), "the same moment twice is the same light")
-	_ok(not swung.is_equal_approx(((rig.casters[1] as Dictionary)["pivot"] as Node3D).basis), "the rope hangs the same at 12 s and at 77.7 s - it does not swing")
+	_ok(not swung.is_equal_approx(((rig.casters[1] as Dictionary)["pivot"] as Node3D).basis),
+		"the rope hangs the same at 12 s and at 77.7 s - it does not swing")
 
 	print("its exposure follows the cloth")
 	var dark_sun: float = rig.sun_energy
 	var dark_hot := format._light_part._hot_lum()
 	_lay("pale", {"light": DAY})
 	var pale_sun: float = format._light_part._rig.sun_energy
-	_ok(format._light_part._hot_lum() > dark_hot and pale_sun < dark_sun, "on a pale cloth the sun is held lower (%.2f, against %.2f on a dark one)" % [pale_sun, dark_sun])
+	_ok(format._light_part._hot_lum() > dark_hot and pale_sun < dark_sun,
+		"on a pale cloth the sun is held lower (%.2f, against %.2f on a dark one)" % [pale_sun, dark_sun])
 
 	print("one draft leans every flame alike")
 	_wind_lean()
 
 	print("the cards are never in the dark")
 	_lay("dark", {"light": {"sky": {"color": "#10141c", "strength": 0.03}}}, {"materials": {}, "things": []})
-	_ok(format._lamp.visible and format._light_part._key_flame == -1, "nothing lights the cards and no candle leads: the lamp hangs over them (%s)" % format._light_part.lead_name())
-	_lay("dark", {"light": {"sky": {"color": "#10141c", "strength": 0.03}, "lamps": [{"name": "a torch", "look": "torch", "from": "left", "strength": 0.8}]}},
+	_ok(format._lamp.visible and format._light_part._key_flame == -1,
+		"nothing lights the cards and no candle leads: the lamp hangs over them (%s)" % format._light_part.lead_name())
+	_lay("dark",
+		{"light": {"sky": {"color": "#10141c", "strength": 0.03},
+		"lamps": [{"name": "a torch", "look": "torch", "from": "left", "strength": 0.8}]}},
 		{"materials": {}, "things": []})
-	_ok(not format._lamp.visible and format._light_part.lead_name() == "a torch", "control: a torch lights them, and no lamp is hung (%s)" % format._light_part.lead_name())
+	_ok(not format._lamp.visible and format._light_part.lead_name() == "a torch",
+		"control: a torch lights them, and no lamp is hung (%s)" % format._light_part.lead_name())
 
 	print("a table rebuilt without its light")
 	_lay("dark", {})
@@ -180,14 +195,18 @@ func _wind_lean() -> void:
 		var ax: Vector3 = w["axis"]
 		by_sight.append(ax.dot(across) / maxf(ax.y, 1e-3))
 	_ok(apart > 0.3 and absf(shown[0]) > 0.15, "the candles stand apart (%.2f m) and lean (%.2f)" % [apart, shown[0]])
-	_ok(absf(shown[0] - shown[1]) < 0.03, "the same draft leans two candles differently on the screen (%.2f and %.2f)" % [shown[0], shown[1]])
-	_ok(absf(by_sight[0] - by_sight[1]) > 0.15, "control: read across their own sight they would lean alike (%.2f and %.2f)" % [by_sight[0], by_sight[1]])
+	_ok(absf(shown[0] - shown[1]) < 0.03, "the same draft leans two candles differently on the screen (%.2f and %.2f)"
+		% [shown[0], shown[1]])
+	_ok(absf(by_sight[0] - by_sight[1]) > 0.15, "control: read across their own sight they would lean alike (%.2f and %.2f)"
+		% [by_sight[0], by_sight[1]])
 
 
 func _legacy() -> void:
 	_ok(format._light_part._rig == null and format._lamp.visible and format._fill.visible, "lit by the lamp and the fill")
-	_ok(format._light_part._glows.size() >= 2 and format._light_part._glows.size() <= 3, "the room's out-of-shot candles burn (%d)" % format._light_part._glows.size())
-	_ok(is_equal_approx(format._env.ambient_light_energy, 0.18), "the room's own ambient (%.2f)" % format._env.ambient_light_energy)
+	_ok(format._light_part._glows.size() >= 2 and format._light_part._glows.size() <= 3,
+		"the room's out-of-shot candles burn (%d)" % format._light_part._glows.size())
+	_ok(is_equal_approx(format._env.ambient_light_energy, 0.18), "the room's own ambient (%.2f)"
+		% format._env.ambient_light_energy)
 	var shade: Variant = format._backdrop_mat.get_shader_parameter("shade")
 	_ok(shade == null or is_equal_approx(float(shade), 1.0), "the room's picture as painted (%s)" % str(shade))
 

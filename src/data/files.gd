@@ -1,13 +1,14 @@
 extends RefCounted
 class_name Files
 
-## Files - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own
-## to this process and this write, then moved into place ([method write_text], [method write_json], [method write_bytes],
+## Files - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its
+## own to this process and this write, then moved into place ([method write_text], [method write_json], [method write_bytes],
 ## [method write_with], [method write_private], [method save_image], [method save_wav], [method save_config], [method copy];
-## [method put_in_place] for a part another program wrote), so a crash mid-write never leaves half a file where a whole one was, and two writers never share a part. What is written
-## as it goes - a log, a stream a program reads while it grows, a file appended to - is opened by [method stream], and a file
-## changed where it stands (a header written last) by [method patch]. `docs.py --check` fails a file opened for writing, a picture,
-## a sound or a config saved, a file copied, or a part moved into place anywhere else. A path may be `user://`, `res://` or absolute.
+## [method put_in_place] for a part another program wrote), so a crash mid-write never leaves half a file where a whole one was,
+## and two writers never share a part. What is written as it goes - a log, a stream a program reads while it grows, a file
+## appended to - is opened by [method stream], and a file changed where it stands (a header written last) by [method patch].
+## `docs.py --check` fails a file opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into
+## place anywhere else. A path may be `user://`, `res://` or absolute.
 ##
 ## Test: tests/data/files_check.gd.
 
@@ -19,8 +20,8 @@ static var _parts := 0
 static var _parts_lock := Mutex.new()
 
 
-## [param text] kept at [param path], its folder made where it is missing; [param read_back], read back and found as written before
-## it replaces what stood (a note's words). "" done, else why not.
+## [param text] kept at [param path], its folder made where it is missing; [param read_back], read back and found as written
+## before it replaces what stood (a note's words). "" done, else why not.
 static func write_text(path: String, text: String, read_back := false) -> String:
 	var fill := func(f: FileAccess) -> String:
 		f.store_string(text)
@@ -28,12 +29,13 @@ static func write_text(path: String, text: String, read_back := false) -> String
 	var check := Callable()
 	if read_back:
 		check = func(part: String) -> String:
-			return "" if FileAccess.get_file_as_string(part) == text else "%s did not read back as written: what stood is untouched" % path.get_file()
+			return "" if FileAccess.get_file_as_string(part) == text \
+				else "%s did not read back as written: what stood is untouched" % path.get_file()
 	return write_with(path, fill, check)
 
 
-## [param text] kept at [param path] for its owner alone (a credential): its folder and its part made the owner's before a byte of it
-## is written. "" done, else why not.
+## [param text] kept at [param path] for its owner alone (a credential): its folder and its part made the owner's before a byte of
+## it is written. "" done, else why not.
 static func write_private(path: String, text: String) -> String:
 	var full := _made_room(path)
 	if not DirAccess.dir_exists_absolute(full.get_base_dir()):
@@ -160,7 +162,8 @@ static func part_of(path: String) -> String:
 
 
 ## A file written as it goes, opened at [param path] (its folder made): a log, a stream another program reads while it grows, or,
-## [param append], one added to at its end. Never put in place: what reads it reads it as it stands. null where it cannot be opened.
+## [param append], one added to at its end. Never put in place: what reads it reads it as it stands. null where it cannot be
+## opened.
 static func stream(path: String, append := false) -> FileAccess:
 	var full := _made_room(path)
 	if append and FileAccess.file_exists(full):
@@ -189,8 +192,8 @@ static func size_of(path: String) -> int:
 	return n
 
 
-## Every `.json` file in [param dir] read by [param read] (`(path) -> Dictionary`, {} for one it cannot read), each with `file`, the
-## path it is kept at: sorted by `name`, as a library lists what it keeps. [] where the folder is missing.
+## Every `.json` file in [param dir] read by [param read] (`(path) -> Dictionary`, {} for one it cannot read), each with `file`,
+## the path it is kept at: sorted by `name`, as a library lists what it keeps. [] where the folder is missing.
 static func entries(dir: String, read: Callable) -> Array:
 	var out: Array = []
 	if not DirAccess.dir_exists_absolute(dir):

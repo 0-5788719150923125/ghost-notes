@@ -2,14 +2,15 @@ extends RefCounted
 class_name ViewReady
 
 ## ViewReady - a picture a scene shows from a second viewport (a camera's flip screen, a screen showing another camera's view) is
-## part of the frame: once one is bound or bound again, the show holds ([method ShowFeed.wait_for]) until it has drawn, so a render
-## never records the surface blank. A scene binds its views and says so ([method bound]); it lets go with the session ([method let_go]).
+## part of the frame: once one is bound or bound again, the show holds ([method ShowFeed.wait_for]) until it has drawn, so a
+## render never records the surface blank. A scene binds its views and says so ([method bound]); it lets go with the session
+## ([method let_go]).
 ##
 ## Test: tests/studio/studio_live_check.gd.
 
 ## How many frames a bound view is drawn before the show goes on: a view another view samples (a picture mirrored with marks over
-## it) takes a pass of its own. Counted as the main loop begins each frame, after the one before was drawn - so it holds alike under
-## a real renderer, headless and in a render.
+## it) takes a pass of its own. Counted as the main loop begins each frame, after the one before was drawn - so it holds alike
+## under a real renderer, headless and in a render.
 const FRAMES := 2
 
 var _feed: ShowFeed

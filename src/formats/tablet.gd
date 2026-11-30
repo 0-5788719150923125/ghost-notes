@@ -43,9 +43,8 @@ const WAKE_AT := 0.4
 const TOUCH_IN := 0.22
 const TOUCH_OUT := 0.6
 const PRESS_HOLD := 0.7
-## The camera: a long lens, as in the book, and how far it stands for the whole slab and for
-## the line being read, portrait -> landscape.
-const VFOV := 22.0
+## The camera: how far it stands for the whole slab and for the line being read, portrait -> landscape (its lens, a long one as
+## in the book, is its world part's: [method vfov]).
 const WIDE := Vector2(3.2, 2.4)
 const NEAR := Vector2(1.95, 1.55)
 const PITCH_WIDE := 66.0
@@ -145,7 +144,6 @@ var _cam: Camera3D
 var _env: Environment
 var _glow: OmniLight3D
 var _screen_mat: ShaderMaterial
-var _placeholder: GhostScene
 var _seed := 0
 var _hue0 := 0.0                 # where the rainbow starts, per session
 var _char0 := PackedInt32Array() # word -> its first letter's place in the running text
@@ -191,10 +189,6 @@ const NO_TIME := -1.0
 
 func mount(st: SubViewport) -> void:
 	super.mount(st)
-	_placeholder = GhostScene.new()
-	_placeholder.init_with_seed(1, "drift")
-	_placeholder.visible = false
-	add_child(_placeholder)
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(int(SW), int(SH))
 	_vp.disable_3d = true
@@ -211,24 +205,12 @@ func mount(st: SubViewport) -> void:
 	_build_world()
 
 
+## The tablet's world is its definition's world part (data/formats/tablet.json): the root, the environment and the eye; its lamp
+## stands in it here.
 func _build_world() -> void:
-	_root3 = Node3D.new()
-	add_child(_root3)
-	_env = Environment.new()
-	_env.background_mode = Environment.BG_COLOR
-	_env.background_color = Color(0.02, 0.018, 0.016)
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.55, 0.5, 0.45)
-	_env.ambient_light_energy = 0.3
-	# The tonemapper, as the Look has it ([Tonemaps]): Filmic unless a note picks another.
-	Tonemaps.dress(_env, 1.0)
-	_env.adjustment_enabled = true
-	_cam = Camera3D.new()
-	_cam.fov = VFOV
-	_cam.near = 0.05
-	_cam.far = 80.0
-	_cam.environment = _env
-	_root3.add_child(_cam)
+	_root3 = world_root
+	_env = world_env
+	_cam = world_camera
 	var lamp := SpotLight3D.new()
 	lamp.light_color = Color(1.0, 0.86, 0.68)
 	lamp.light_energy = 4.2
@@ -328,6 +310,7 @@ static func rounded_slab(size: Vector2, t: float, r: float) -> ArrayMesh:
 
 
 func begin_session() -> void:
+	super.begin_session()
 	_seed = feed.session_seed()
 	_hue0 = float(hash([_seed, "hue"]) & 0xFFFF) / 65535.0
 	_reset_reading()
@@ -335,6 +318,7 @@ func begin_session() -> void:
 
 
 func release() -> void:
+	super.release()
 	_subs = null
 	_reset_reading()
 
@@ -377,19 +361,12 @@ func _reset_reading() -> void:
 
 # --- the Format contract ---------------------------------------------------------------
 
-func owns_cast() -> bool:
-	return true
-
-
-func take_over(_outgoing: GhostScene) -> GhostScene:
-	return _placeholder
-
-
 func owns_bookend() -> bool:
 	return true
 
 
 func bind_captions(subs) -> bool:
+	super.bind_captions(subs)
 	_subs = subs
 	_source = ""
 	_doc = {}
@@ -403,6 +380,7 @@ func bind_captions(subs) -> bool:
 
 
 func advance(_features, delta: float, bookend: float) -> void:
+	super.advance(_features, delta, bookend)
 	var t := maxf(feed.show_time(), 0.0)
 	var slen := feed.show_length()
 	var b := bookend if slen > 0.0 and t > slen * 0.5 else clampf(t / 1.2, 0.0, 1.0)
@@ -434,7 +412,8 @@ func advance(_features, delta: float, bookend: float) -> void:
 # --- the document ----------------------------------------------------------------------
 
 func _ensure_doc() -> void:
-	if not _doc.is_empty() and _rev == Illustrations.revision and _subs != null and is_instance_valid(_subs) and not doc_changed(_subs):
+	if not _doc.is_empty() and _rev == Illustrations.revision and _subs != null and is_instance_valid(_subs) \
+		and not doc_changed(_subs):
 		return
 	var src := ""
 	var title := ""
@@ -1203,7 +1182,7 @@ static func near_of(turn: float, sev: float) -> float:
 ## shows more; tilt does not change it, since tilt is paid for in distance.
 static func close_view(o: int, sev: float) -> Vector2:
 	var d := near_of(float(o), sev) * (1.0 - 0.012 * sev)
-	var h := deg_to_rad(VFOV * 0.5)
+	var h := deg_to_rad(vfov() * 0.5)
 	var p := deg_to_rad(PITCH_NEAR)
 	var px := SH / SCREEN.y                 # logical pixels per world unit, either way round
 	return Vector2(d * sin(h) / sin(p - h), d * sin(h) / sin(p + h)) * px
@@ -1306,7 +1285,8 @@ func _draw_press(ci: CanvasItem, page: int, o: int) -> void:
 	while i < dw.size() and String((dw[i] as Dictionary)["link"]) == link \
 			and int((dw[i] as Dictionary)["page"]) == page and lp.word_rect.has(i):
 		var r: Rect2 = lp.word_rect[i]
-		ci.draw_style_box(TabletChrome.box(Color(lp.accent, 0.34 * k), 10), Rect2(r.position + Vector2(-4.0, dy), r.size + Vector2(8.0, 0.0)))
+		ci.draw_style_box(TabletChrome.box(Color(lp.accent, 0.34 * k), 10),
+			Rect2(r.position + Vector2(-4.0, dy), r.size + Vector2(8.0, 0.0)))
 		i += 1
 
 
@@ -1395,10 +1375,12 @@ func _draw_icon(ci: CanvasItem, r: Rect2, i: int, label: String, f: Font) -> voi
 			0: ci.draw_circle(c, s, w)
 			1: ci.draw_arc(c, s, 0.0, TAU, 32, w, 8.0, true)
 			2: ci.draw_rect(Rect2(c - Vector2(s, s) * 0.8, Vector2(s, s) * 1.6), w)
-			3: ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, s * 0.8), c + Vector2(-s, s * 0.8)]), w)
+			3: ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, s * 0.8), c
+				+ Vector2(-s, s * 0.8)]), w)
 			4:
 				for k in 3:
-					ci.draw_rect(Rect2(c.x - s + k * s * 0.75, c.y - s * (0.3 + 0.35 * k), s * 0.5, s * (0.3 + 0.35 * k) * 2.0), w)
+					ci.draw_rect(Rect2(c.x - s + k * s * 0.75, c.y - s * (0.3 + 0.35 * k), s * 0.5, s * (0.3 + 0.35 * k) * 2.0),
+						w)
 			5:
 				for k in 3:
 					ci.draw_circle(c + Vector2((k - 1) * s * 0.8, 0.0), s * 0.28, w)
@@ -1438,7 +1420,8 @@ func _draw_browser(ci: CanvasItem, o: int) -> void:
 		titles.append(TabletScript.host_of(hop) if i == int(_st["tab"]) and not hop.is_empty() else _tab_title(int(tabs[i])))
 	TabletChrome.draw_browser(ci, L, {"tabs": titles, "tab": int(_st["tab"]),
 		"can_back": not ((_st["hist"] as Dictionary).get(int(_st["tab"]), []) as Array).is_empty(), "url": _shown_url(page),
-		"editing": String(_st["editing"]) == "bar", "typed": String(_st["typed"]), "hop": hop, "load": float(_st["load"]), "now": _now})
+		"editing": String(_st["editing"]) == "bar", "typed": String(_st["typed"]), "hop": hop, "load": float(_st["load"]),
+			"now": _now})
 	# a search being typed shows in the page's box
 	if String(_st["editing"]) == "search" and page >= 0:
 		var sr := layout(page, o).search_rect
@@ -1556,7 +1539,8 @@ func _draw_keyboard(ci: CanvasItem, o: int) -> void:
 ## Debug line for probes.
 func debug_line() -> String:
 	return "cam d %.3f p %.2f yaw %.2f roll %.2f tilt %.2f aim %.3f,%.3f | " % [_c_dist, _c_pitch,
-		_c_wan, _c_roll, _c_tilt, _c_aim.x, _c_aim.z] + "app %s tab %s page %d orient %d turn %.2f scroll %.0f kb %.2f typed '%s' reading %s" % [
+		_c_wan, _c_roll, _c_tilt, _c_aim.x, _c_aim.z] \
+			+ "app %s tab %s page %d orient %d turn %.2f scroll %.0f kb %.2f typed '%s' reading %s" % [
 		_st.get("app", "?"), str(_st.get("tabs", [])), _current_page(), int(_st.get("orient", 0)),
 		float(_st.get("turn", 0.0)), scroll_of(_current_page(), _now, int(_st.get("orient", 0))), float(_st.get("kb", 0.0)),
 		String(_st.get("typed", "")), str(_reading())] + " battery %.1f%% (chapter t %.0f)" % [
@@ -1574,3 +1558,8 @@ class ScreenCanvas:
 	func _draw() -> void:
 		if tablet != null:
 			tablet.draw_screen(self, layer)
+
+
+## The eye's lens (degrees, the frame's short side): the tablet's world part's, as its definition writes it.
+static func vfov() -> float:
+	return float(Format.part_settings("tablet", "world")["fov"])

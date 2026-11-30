@@ -1,14 +1,16 @@
 extends RefCounted
 class_name PropStudio
 
-## PropStudio - a thing photographed alone, as it is built: every part at its real size on a ground ruled in centimeters (a brighter
-## line every five), lit as [StudioLook] lights it, its flames lit. The set dresser's close looks ([TablePreview]) and a prop's picture
-## on the Props card and its shelves ([method picture], [method cached]; one a scene builds by code, [method picture_made]) and the
-## pictures an agent refining one is shown ([method views]) are taken here; a prop built whole to be turned in the hand is [method model].
+## PropStudio - a thing photographed alone, as it is built: every part at its real size on a ground ruled in centimeters (a
+## brighter line every five), lit as [StudioLook] lights it, its flames lit. The set dresser's close looks ([TablePreview]) and a
+## prop's picture on the Props card and its shelves ([method picture], [method cached]; one a scene builds by code, [method
+## picture_made]) and the pictures an agent refining one is shown ([method views]) are taken here; a prop built whole to be turned
+## in the hand is [method model].
 ##
-## Rendered in this process, off screen: a SubViewport drawn only while a picture is being taken, then stopped ([method render]). A
-## process with no renderer (headless) takes none ([method can_see]). A prop's picture is kept on the library's `pictures` shelf by
-## the hash of what it is ([method ThingLibrary.hash_of]) with its size beside it, so a prop is pictured once wherever it stands.
+## Rendered in this process, off screen: a SubViewport drawn only while a picture is being taken, then stopped ([method render]).
+## A process with no renderer (headless) takes none ([method can_see]). A prop's picture is kept on the library's `pictures` shelf
+## by the hash of what it is ([method ThingLibrary.hash_of]) with its size beside it, so a prop is pictured once wherever it
+## stands.
 
 ## How wide the studio's lens is (degrees, vertical), and frames drawn before a picture is read back: its shadows settle in a few.
 const FOV := StudioLook.FOV
@@ -213,8 +215,8 @@ static func cached(h: String) -> Dictionary:
 
 
 ## Thing [param thing] built of [param materials], pictured from a little above its front and kept by [param h] ([method cached])
-## where [param store] (a session that may write the library): `{image, size}`, {} where no picture can be taken. Built on a worker;
-## pictures are taken one at a time.
+## where [param store] (a session that may write the library): `{image, size}`, {} where no picture can be taken. Built on a
+## worker; pictures are taken one at a time.
 static func picture(thing: Dictionary, materials: Dictionary, h: String, store := true) -> Dictionary:
 	var have := cached(h)
 	if not have.is_empty() or not can_see():
@@ -297,12 +299,13 @@ static func settle() -> void:
 	for task in _build_tasks.keys():
 		WorkerThreadPool.wait_for_task_completion(int(task))
 	_build_tasks.clear()
+	Workers.settle()
 
 
 ## Thing [param thing] built of [param materials] photographed from three sides for an agent to look at ([constant VIEWS]: from a
 ## little above its front, its right side and above, each [constant VIEW]), written into [param dir] as `prop_<side>.png`: their
-## paths, [] where no picture can be taken. Seeded by [param h] as its picture is; one studio, one picture at a time. Played as its
-## scene plays it at rest ([PropRig]: its lights lit), as a prop's card picture never is.
+## paths, [] where no picture can be taken. Seeded by [param h] as its picture is; one studio, one picture at a time. Played as
+## its scene plays it at rest ([PropRig]: its lights lit), as a prop's card picture never is.
 static func views(thing: Dictionary, materials: Dictionary, h: String, dir: String) -> Array:
 	if not can_see():
 		return []
@@ -333,8 +336,9 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 
 
 ## Thing [param thing] built of [param materials] whole, to be looked at and turned ([PropViewer]): `{node, box, size}` - its node
-## with its flames and its lights lit ([PropRig], as its scene plays it at rest), at its own scale, out of any tree; its bounds there; its size as [method size_text] says it. {} where nothing
-## can be built. Built on a worker, seeded by [param h] as its picture is.
+## with its flames and its lights lit ([PropRig], as its scene plays it at rest), at its own scale, out of any tree; its bounds
+## there; its size as [method size_text] says it. {} where nothing can be built. Built on a worker, seeded by [param h] as its
+## picture is.
 static func model(thing: Dictionary, materials: Dictionary, h: String) -> Dictionary:
 	var got := await _built(thing, materials, h)
 	if got.is_empty() or not ((got["built"] as Dictionary).get("node") is Node3D):
@@ -364,8 +368,8 @@ static func cm(m: float) -> String:
 
 ## [param vp] drawn [param frames] times and read back: its picture, null when it went. Drawn only while the picture is taken. A
 ## picture that waited for frames to be drawn waited until the window came back (measured in a virtual KWin, on X11 and on
-## Wayland: 435 frames run in 3 s, none drawn). So once [constant UNDRAWN] frames pass with nothing drawn, the picture draws its own
-## ([method draw_unseen]).
+## Wayland: 435 frames run in 3 s, none drawn). So once [constant UNDRAWN] frames pass with nothing drawn, the picture draws its
+## own ([method draw_unseen]).
 static func render(vp: SubViewport, frames: int) -> Image:
 	if vp == null or not is_instance_valid(vp):
 		return null

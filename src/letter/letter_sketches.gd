@@ -7,12 +7,13 @@ class_name LetterSketches
 ##
 ## Kept in the note's own folder (`user://letters/<note>-<hash>/`, as [NoteUpload] keeps a note's): a sketch is
 ## `sketches/<key>.json` (its SVG, the words it was drawn from and the fingerprint of what it was asked: its description and the
-## parts the letter points at) and the ink is `ink.json` (TeX's answer, with the fingerprint of the drawings it laid out). A sketch
-## whose words changed is stale and used as it is until drawn again; the ink is laid out again whenever the drawings are not the
-## ones it was made from.
+## parts the letter points at) and the ink is `ink.json` (TeX's answer, with the fingerprint of the drawings it laid out). A
+## sketch whose words changed is stale and used as it is until drawn again; the ink is laid out again whenever the drawings are
+## not the ones it was made from.
 ##
 ## A drawing is checked as it lands: an answer with no `<svg>`, or one missing an id a point needs, is sent back once with what it
-## lacks; one the ink step cannot read is sent back once with why, and then stands as it is (the pen leaves a refused drawing out).
+## lacks; one the ink step cannot read is sent back once with why, and then stands as it is (the pen leaves a refused drawing
+## out).
 ##
 ## Nothing runs on its own: [method generate] and [method redo] are the card's buttons.
 
@@ -50,8 +51,8 @@ static func folder_of(note: String) -> String:
 	return ProjectSettings.globalize_path(root.path_join("%s-%s" % [base, abs.md5_text().substr(0, 8)]))
 
 
-## A note moved takes its sketches with it ([signal DocSource.moved]): the folder of the note at [param from] renamed to the one at
-## [param to]'s, never over one already there, and the author's only where the caller [param may] write them (a test's own root
+## A note moved takes its sketches with it ([signal DocSource.moved]): the folder of the note at [param from] renamed to the one
+## at [param to]'s, never over one already there, and the author's only where the caller [param may] write them (a test's own root
 ## always). "" once moved or with nothing to move, else why not.
 static func carry(from: String, to: String, may: bool) -> String:
 	var was := folder_of(from)
@@ -93,8 +94,8 @@ func _read(path: String) -> Dictionary:
 	return c["data"]
 
 
-## "ready", "stale" (drawn from words since changed, still used), "running", "queued", "failed" or "missing", for [param sketch] (a
-## [method LetterScript.sketches] row).
+## "ready", "stale" (drawn from words since changed, still used), "running", "queued", "failed" or "missing", for [param sketch]
+## (a [method LetterScript.sketches] row).
 func state(sketch: Dictionary) -> String:
 	var key := String(sketch["key"])
 	if _jobs.has(key):
@@ -180,8 +181,8 @@ func _start(sketch: Dictionary, tries: int, missing: PackedStringArray, refused:
 	_jobs[key] = {"id": id, "sketch": sketch.duplicate(true), "tries": tries}
 
 
-## What the drawer is told for [param sketch]: `{system, prompt}`, with what its last drawing lacked ([param missing] ids) or why it
-## could not be read ([param refused]).
+## What the drawer is told for [param sketch]: `{system, prompt}`, with what its last drawing lacked ([param missing] ids) or why
+## it could not be read ([param refused]).
 static func prompt(sketch: Dictionary, missing := PackedStringArray(), refused := "") -> Dictionary:
 	var parts := PackedStringArray()
 	for p in sketch.get("parts", []):

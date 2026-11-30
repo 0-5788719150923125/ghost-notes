@@ -81,8 +81,8 @@ static func of_take(take: String, fallback: Dictionary) -> Dictionary:
 	return out
 
 
-## The outro from show time [param from], when the last thing is said or heard: 1 until a beat after it, then down to black exactly
-## as [param outro] runs out. INF holds it at 1 (the end not known yet).
+## The outro from show time [param from], when the last thing is said or heard: 1 until a beat after it, then down to black
+## exactly as [param outro] runs out. INF holds it at 1 (the end not known yet).
 static func fade_out(t: float, from: float, outro: float) -> float:
 	if from == INF:
 		return 1.0

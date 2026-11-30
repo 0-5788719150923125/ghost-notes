@@ -6,10 +6,10 @@ class_name FindBar
 ## ([method TextEdit.set_search_text]) and the current one selected. It stands beside the text in a holder
 ## ([method stack]), never inside it, so no key typed in its boxes reaches the words.
 ##
-## Keys, from anywhere in the window it stands in: Ctrl+F opens it on Find (a selection on one line becomes what is
-## found) and closes it again, as its button does; Ctrl+H opens it on Replace; Escape closes it. Enter in Find goes to the next match and Shift+Enter to the one before;
-## F3 and Shift+F3 do the same from anywhere. Enter in Replace replaces the current match and goes on to the next;
-## Ctrl+Enter replaces every match. Aa matches case. A replacement is one step Ctrl+Z takes back, Replace All too.
+## Keys, from anywhere in the window it stands in: Ctrl+F opens it on Find (a selection on one line becomes what is found) and
+## closes it again, as its button does; Ctrl+H opens it on Replace; Escape closes it. Enter in Find goes to the next match and
+## Shift+Enter to the one before; F3 and Shift+F3 do the same from anywhere. Enter in Replace replaces the current match and goes
+## on to the next; Ctrl+Enter replaces every match. Aa matches case. A replacement is one step Ctrl+Z takes back, Replace All too.
 ##
 ## A window that closes on Escape asks [member visible] first: its `window_input` comes before this bar's `_input`.
 ## Matches never span lines (the boxes take one line), so a replacement leaves every match before it where it was.

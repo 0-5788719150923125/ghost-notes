@@ -154,7 +154,8 @@ static func readjust(now: float, seed: int) -> Dictionary:
 	var u := smoothstep(0.0, 1.0, (now - _adjusts_at(k, seed)) / rng.randf_range(ADJUST_TAKES.x, ADJUST_TAKES.y))
 	var a := _hold(k - 1, seed)
 	var b := _hold(k, seed)
-	return {"yaw": lerpf(a[0], b[0], u), "tilt": lerpf(a[1], b[1], u), "nib": Vector3(lerpf(a[2], b[2], u), 0.0, lerpf(a[3], b[3], u))}
+	return {"yaw": lerpf(a[0], b[0], u), "tilt": lerpf(a[1], b[1], u),
+		"nib": Vector3(lerpf(a[2], b[2], u), 0.0, lerpf(a[3], b[3], u))}
 
 
 ## When the hand's [param k]th readjustment begins (seconds).

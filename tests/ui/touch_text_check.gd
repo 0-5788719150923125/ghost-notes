@@ -239,7 +239,8 @@ func _bar() -> bool:
 	var all: Button = t._buttons["Select all"]
 	_time(t, 1000)
 	_tap_at(t, all.get_global_rect().get_center())
-	_ok(t.get_selected_text() == t.text, "Select all, pressed, selected %d of %d characters" % [t.get_selected_text().length(), t.text.length()])
+	_ok(t.get_selected_text() == t.text, "Select all, pressed, selected %d of %d characters"
+		% [t.get_selected_text().length(), t.text.length()])
 	await process_frame
 	var cut: Button = t._buttons["Cut"]
 	_ok(cut.visible, "the bar offers no Cut over a selection")

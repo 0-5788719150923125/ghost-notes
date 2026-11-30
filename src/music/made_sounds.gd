@@ -1,17 +1,17 @@
 extends VBoxContainer
 class_name MadeSounds
 
-## MadeSounds - the sounds a show made for the note on its own, on the Sound card under its sound effects: each a show says it makes
-## ([ShowSounds]) an entry ([EntryCard]) - what it is, what it is now, and opened, Test (heard alone) and, where the show can change
-## it, Refine… (a conversation with a writer, [TextRefine], [method ShowSounds.chat_of]); where the show sets one, its Level and Muffle,
-## and the same for all of them at once, heard at once ([method ShowSounds.level_of]). Its × stands grayed: a show's
-## sound is there because the show makes it, and making it again is its row's on the Pipeline card. Read again each second while it
-## is shown, and rebuilt only when what it lists changed.
+## MadeSounds - the sounds a show made for the note on its own, on the Sound card under its sound effects: each a show says it
+## makes ([ShowSounds]) an entry ([EntryCard]) - what it is, what it is now, and opened, Test (heard alone) and, where the show
+## can change it, Refine… (a conversation with a writer, [TextRefine], [method ShowSounds.chat_of]); where the show sets one, its
+## Level and Muffle, and the same for all of them at once, heard at once ([method ShowSounds.level_of]). Its × stands grayed: a
+## show's sound is there because the show makes it, and making it again is its row's on the Pipeline card. Read again each second
+## while it is shown, and rebuilt only when what it lists changed.
 
 ## How often what it lists is read again (s).
 const EVERY := 1.0
-## A sound's Level, least and most (dB); its Muffle as the Test hears it - the low-pass's corner unmuffled and fully muffled (Hz, as
-## the show's own); and the Test's own bus.
+## A sound's Level, least and most (dB); its Muffle as the Test hears it - the low-pass's corner unmuffled and fully muffled (Hz,
+## as the show's own); and the Test's own bus.
 const LEVEL_LEAST := -30.0
 const LEVEL_MOST := 12.0
 const MUFFLE_FROM := 9000.0
@@ -69,7 +69,9 @@ func refresh() -> bool:
 			continue
 		groups.append({"heading": (s as ShowSounds).heading(), "sounds": list, "source": s})
 		for r in list:
-			parts.append("%s=%s=%s" % [String((r as Dictionary)["key"]), String((r as Dictionary).get("line", "")), String((r as Dictionary).get("path", ""))])
+			parts.append("%s=%s=%s"
+				% [String((r as Dictionary)["key"]), String((r as Dictionary).get("line", "")),
+				String((r as Dictionary).get("path", ""))])
 	var stamp := "|".join(parts)
 	if stamp != _stamp:
 		_stamp = stamp
@@ -102,8 +104,10 @@ func _build(groups: Array) -> void:
 			var key := String((r as Dictionary)["key"])
 			var path := String((r as Dictionary).get("path", ""))
 			_paths[key] = path
-			var chat: WriterChat = (g as Dictionary)["source"].chat_of(key) if (g as Dictionary).get("source") is ShowSounds else null
-			var e := EntryCard.new(String((r as Dictionary)["name"]), String((r as Dictionary).get("line", "")), String((r as Dictionary).get("tip", "")))
+			var chat: WriterChat = (g as Dictionary)["source"].chat_of(key) if (g as Dictionary).get("source") is ShowSounds \
+				else null
+			var e := EntryCard.new(String((r as Dictionary)["name"]), String((r as Dictionary).get("line", "")),
+				String((r as Dictionary).get("tip", "")))
 			e.set_remove(Callable(), "", "Made by the show, and kept. To make it again, use its row on the Pipeline card.")
 			e.open = _open.has(key)
 			e.toggled.connect(func(o: bool) -> void:
@@ -113,7 +117,8 @@ func _build(groups: Array) -> void:
 					_open.erase(key))
 			var test := Button.new()
 			test.text = "■ Stop" if _playing == key else "▶ Test"
-			test.tooltip_text = "Hear it alone, as it is made now." if not path.is_empty() else "It is not made yet: Generate on the Pipeline card makes it."
+			test.tooltip_text = "Hear it alone, as it is made now." if not path.is_empty() \
+				else "It is not made yet: Generate on the Pipeline card makes it."
 			test.disabled = path.is_empty() and _playing != key
 			test.focus_mode = Control.FOCUS_NONE
 			test.pressed.connect(test_sound.bind(key))
@@ -138,8 +143,8 @@ func _build(groups: Array) -> void:
 			_list.add_child(e)
 
 
-## The Level and Muffle of sound [param key] of [param src] (`""`: all of them), titled [param title] ("" for none): two sliders, each
-## heard at once and kept by the show; [param what] says what they change.
+## The Level and Muffle of sound [param key] of [param src] (`""`: all of them), titled [param title] ("" for none): two sliders,
+## each heard at once and kept by the show; [param what] says what they change.
 func _levels_row(src: ShowSounds, key: String, title: String, what: String) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
@@ -165,7 +170,8 @@ func _levels_row(src: ShowSounds, key: String, title: String, what: String) -> C
 
 
 ## A labeled slider in [param box], its value shown by [param shown].
-func _slider(box: Control, label: String, lo: float, hi: float, step: float, value: float, tip: String, shown: Callable) -> HSlider:
+func _slider(box: Control, label: String, lo: float, hi: float, step: float, value: float, tip: String,
+	shown: Callable) -> HSlider:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	var l := Label.new()
@@ -194,8 +200,8 @@ func _slider(box: Control, label: String, lo: float, hi: float, step: float, val
 	return sl
 
 
-## The Test player heard as sound [param key] is: its level and every sound's, through its muffle and every sound's (the Test's own
-## bus, [constant TEST_BUS], a low-pass on it).
+## The Test player heard as sound [param key] is: its level and every sound's, through its muffle and every sound's (the Test's
+## own bus, [constant TEST_BUS], a low-pass on it).
 func _tone_test(key: String) -> void:
 	var src: ShowSounds = _sources_of.get(key)
 	var own: Dictionary = src.level_of(key) if src != null else {}

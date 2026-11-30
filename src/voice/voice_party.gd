@@ -1,12 +1,11 @@
 extends RefCounted
 class_name VoiceParty
 
-## VoiceParty - the fishing game's party math ([VoiceFishing]): the belt (the Collection) of kept seeds and the candidate on the line, as
-## numbers. A seed as a vector in the shared trait and genome space, how much the belt accepts each
-## member, the party's acceptance-weighted center and blend, how well a candidate fits the party and how
-## hard it is to catch, the interference field the belt makes and where the candidate stands in it, the
-## trust region a fresh draw is tempered into, a throw's traits composed from several members, and the
-## sustain bank that composition sings with.
+## VoiceParty - the fishing game's party math ([VoiceFishing]): the belt (the Collection) of kept seeds and the candidate on the
+## line, as numbers. A seed as a vector in the shared trait and genome space, how much the belt accepts each member, the party's
+## acceptance-weighted center and blend, how well a candidate fits the party and how hard it is to catch, the interference field
+## the belt makes and where the candidate stands in it, the trust region a fresh draw is tempered into, a throw's traits composed
+## from several members, and the sustain bank that composition sings with.
 ##
 ## Pure: functions of what they are handed. A belt is an Array of entries (`{lineage, traits, genome,
 ## loc, m}`, the game's save). A candidate is `{traits, lineage, genome}`, the voice on the

@@ -2,16 +2,16 @@ extends Window
 class_name DexWindow
 
 ## DexWindow - the Dex: what the library keeps and what scenes build, a shelf at a time, a tile an entry. Its sections
-## ([ShelfSection]) are props, voices, what can be round a scene and what scenes build when it is opened on its own (the bottom-right
-## row's button), or the one section a card hands it ("+ Add a prop" on the Props card, a row's Choose…, "+ Add to the environment",
-## whose section adds what is picked: Use). Its shelves are listed down its left side under the kind of thing each holds (Props,
-## Voices, Environment: [method ShelfSection.category]), each with how many it has. Each tile
-## shows an entry's picture, its name (renamed in place where it can be), its line and its verbs - Use, Hear for a voice, Export… to
-## hand it on in a file, and what its section offers besides; Import… takes such a file in. A filter by words narrows the shelf,
-## opened with the words a section asks for ([method ShelfSection.find]). Pictures are asked for in view and near it first ([method
-## ShelfSection.want_pictures]), every other on the shelf behind them ([method ShelfSection.prepare_pictures]), and each is shown as
-## it arrives; a click on a prop's opens it whole, in 3D ([PropViewer]). It opens centered in the room beside the side panel, never
-## under it ([method Shell.center_beside]). Escape or the window's close hides it.
+## ([ShelfSection]) are props, voices, what can be round a scene and what scenes build when it is opened on its own (the
+## bottom-right row's button), or the one section a card hands it ("+ Add a prop" on the Props card, a row's Choose…, "+ Add to
+## the environment", whose section adds what is picked: Use). Its shelves are listed down its left side under the kind of thing
+## each holds (Props, Voices, Environment: [method ShelfSection.category]), each with how many it has. Each tile shows an entry's
+## picture, its name (renamed in place where it can be), its line and its verbs - Use, Hear for a voice, Export… to hand it on in
+## a file, and what its section offers besides; Import… takes such a file in. A filter by words narrows the shelf, opened with the
+## words a section asks for ([method ShelfSection.find]). Pictures are asked for in view and near it first ([method
+## ShelfSection.want_pictures]), every other on the shelf behind them ([method ShelfSection.prepare_pictures]), and each is shown
+## as it arrives; a click on a prop's opens it whole, in 3D ([PropViewer]). It opens centered in the room beside the side panel,
+## never under it ([method Shell.center_beside]). Escape or the window's close hides it.
 
 ## Its size, at most, against the room beside the panel.
 const MOST := Vector2(0.86, 0.86)
@@ -42,7 +42,8 @@ var _tiles := {}                   # offer key -> {pic: TextureRect, has: bool}
 var _look_t := 0.0
 var _fresh_t := 0.0
 var _count := -1                   # how many offers there were when the shelf was last filled
-var _version := -1                 # the sections' versions, summed, when the shelf was last filled ([method ShelfSection.version])
+# the sections' versions, summed, when the shelf was last filled ([method ShelfSection.version])
+var _version := -1
 var _viewer: PropViewer = null
 var _player: AudioStreamPlayer
 var _playing := ""                 # the file being heard
@@ -317,11 +318,13 @@ func _tile(sec: ShelfSection, o: Dictionary) -> Control:
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.tooltip_text = String(o.get("tip", ""))
 		if sec.turns():
-			pic.tooltip_text = (pic.tooltip_text + "\n" if not pic.tooltip_text.is_empty() else "") + "Click to look at it whole, in 3D."
+			pic.tooltip_text = (pic.tooltip_text + "\n" if not pic.tooltip_text.is_empty() else "") \
+				+ "Click to look at it whole, in 3D."
 			pic.mouse_filter = Control.MOUSE_FILTER_STOP
 			pic.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			pic.gui_input.connect(func(e: InputEvent) -> void:
-				if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+				if e is InputEventMouseButton and (e as InputEventMouseButton).pressed \
+					and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 					pic.accept_event()
 					look_at(sec, key, String(o.get("name", key))))
 		var has := o.get("picture") is Image and not (o["picture"] as Image).is_empty()
@@ -360,11 +363,13 @@ func _tile(sec: ShelfSection, o: Dictionary) -> Control:
 	if not adds.is_empty():
 		row.add_child(_button(String(adds.get("verb", "Use")), String(adds.get("tip", "")), false, func() -> void: _answer(sec.add(key), false)))
 	if o.has("sound"):
-		row.add_child(_button("Hear", "Hear it say a few lines." if not sound.is_empty() else "Nothing to hear yet: it is said once the voice is kept from its card.",
+		row.add_child(_button("Hear", "Hear it say a few lines." if not sound.is_empty()
+			else "Nothing to hear yet: it is said once the voice is kept from its card.",
 			sound.is_empty(), func() -> void: hear(sound)))
 	if sec.exportable(key):
 		var kind := sec.file_kind()
-		row.add_child(_button("Export…", "Write it to a file you can hand on (a %s): what it is, nothing else." % String(kind.get("ext", "")), false,
+		row.add_child(_button("Export…", "Write it to a file you can hand on (a %s): what it is, nothing else."
+			% String(kind.get("ext", "")), false,
 			func() -> void: _pick_file(FileDialog.FILE_MODE_SAVE_FILE, String(o.get("name", "entry")).validate_filename() + String(kind.get("ext", "")),
 				kind, func(path: String) -> void: _answer(sec.export_to(key, path), false))))
 	for v in (o.get("verbs", []) as Array):
@@ -452,7 +457,8 @@ func _show_pictures() -> void:
 	if sec == null:
 		return
 	var view := Rect2(Vector2(0, _scroll.scroll_vertical), _scroll.size)
-	var near := Rect2(view.position - Vector2(0, view.size.y * NEAR.x), Vector2(view.size.x, view.size.y * (1.0 + NEAR.x + NEAR.y)))
+	var near := Rect2(view.position - Vector2(0, view.size.y * NEAR.x),
+		Vector2(view.size.x, view.size.y * (1.0 + NEAR.x + NEAR.y)))
 	var want: Array = []                 # [how far, key]
 	for k in _tiles:
 		var t: Dictionary = _tiles[k]

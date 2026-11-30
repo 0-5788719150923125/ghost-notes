@@ -80,7 +80,8 @@ func _check_stop_ends_a_reading() -> void:
 	for name in ["_next_to_request", "_next_to_play", "_in_flight", "_pushed", "_read",
 			"_ring_capacity"]:
 		_ok(name in _ed._stream and int(_ed._stream.get(name)) == 0, "%s is zero (%s)" % [name, str(_ed._stream.get(name))])
-	_ok(_ed._stream._join.frames == 0 and _ed._stream._join.marks.is_empty() and _ed._stream._join.fade_at == -1, "the reading clock is back to zero, with no marks and no fade")
+	_ok(_ed._stream._join.frames == 0 and _ed._stream._join.marks.is_empty() and _ed._stream._join.fade_at == -1,
+		"the reading clock is back to zero, with no marks and no fade")
 	_ok(is_equal_approx(_ed._stream._lead_in, 0.0), "the intro silence is cleared")
 	_ok(_ed._stream._pending.is_empty(), "the resampler's pending buffer is empty")
 

@@ -62,7 +62,8 @@ func _tuned() -> Dictionary:
 	return {"source": "composed", "reference": {"path": "/music/a song.mp3"}, "place": {"1": 32, "3": 60},
 		"seed": 9858, "likeness": 0.8, "tempo": 0.0,
 		"parts": {"drums": {"seed": 1, "pattern": "four_floor", "instrument": "kit_band"},
-			"bass": {"seed": 2, "mute": false, "instrument": "sub_bass"}, "keys": {"seed": 2, "mute": false, "instrument": "marimba"},
+			"bass": {"seed": 2, "mute": false, "instrument": "sub_bass"},
+				"keys": {"seed": 2, "mute": false, "instrument": "marimba"},
 			"lead": {"seed": 1, "mute": true}, "vocal": {"seed": 13633, "vocoder": 1.0, "mute": false, "tune": 0.35},
 			"guitar": {"seed": 2, "level": -4.5}}}
 
@@ -104,7 +105,8 @@ func _round_trip() -> void:
 	for bad in ["", "1zzzz", code.substr(0, code.length() - 2), "hello"]:
 		var r := SongCode.applied(note, bad)
 		_ok(not String(r["why"]).is_empty() and r["block"] == note, "refused, nothing changed: '%s' (%s)" % [bad, r["why"]])
-	_ok(not String(SongCode.applied(note, BlockCode.encode([1, 2], SongCode.WORDS))["why"]).is_empty(), "a code of no song's settings is refused")
+	_ok(not String(SongCode.applied(note, BlockCode.encode([1, 2], SongCode.WORDS))["why"]).is_empty(),
+		"a code of no song's settings is refused")
 
 
 func _defaults() -> void:
@@ -112,10 +114,12 @@ func _defaults() -> void:
 	_ok(SongCode.of({"seed": 1, "tempo": 0.0, "key": "", "parts": {}, "source": "composed"}) == bare,
 		"a value at its default is left out: %s" % bare)
 	var like := SongCode.of({"likeness": 0.5})
-	_ok(like != bare and SongCode.applied({}, like)["block"].has("likeness"), "...but Likeness, which a roll draws where it is unset, is in at one half")
+	_ok(like != bare and SongCode.applied({}, like)["block"].has("likeness"),
+		"...but Likeness, which a roll draws where it is unset, is in at one half")
 	_ok(SongCode.of({"parts": {"drums": {"seed": 1, "mute": false}}}) == SongCode.of({"parts": {"drums": {}}}),
 		"...a part's too, the part kept")
-	_ok(SongCode.of({"seed": 2}) != bare and SongCode.of({"parts": {"drums": {}}}) != bare, "the control: one off its default is in")
+	_ok(SongCode.of({"seed": 2}) != bare and SongCode.of({"parts": {"drums": {}}}) != bare,
+		"the control: one off its default is in")
 	var roll := SongCode.of({"seed": SongCode.fresh()})
 	_ok(roll.length() <= 12, "a fresh roll is a short code: %s" % roll)
 	var tuned := _tuned()
@@ -127,7 +131,8 @@ func _defaults() -> void:
 		t[change[0]] = change[1]
 		if SongCode.of(t) != code:
 			moved.append(change[0])
-	for change in [["drums", "level", -2.0], ["bass", "pattern", "walking"], ["vocal", "singer", {"voice": "kokoro", "speaker": 0, "name": "af_heart"}],
+	for change in [["drums", "level", -2.0], ["bass", "pattern", "walking"],
+		["vocal", "singer", {"voice": "kokoro", "speaker": 0, "name": "af_heart"}],
 			["keys", "seed", 77], ["lead", "mute", false]]:
 		var t := _tuned()
 		t["parts"][change[0]][change[1]] = change[2]
@@ -142,10 +147,12 @@ func _defaults() -> void:
 
 func _voices() -> void:
 	var block := {"seed": 77, "parts": {"vocal": {"singer": {"kept": "Deep Ana", "name": "Deep Ana"}, "sections": [0, 1, 3]},
-		"vocal_2": {"sings": "harmony", "sections": [3, 4]}, "vocal_3": {"sings": "tune", "sections": [2], "singer": {"kept": "Ana"}}}}
+		"vocal_2": {"sings": "harmony", "sections": [3, 4]},
+			"vocal_3": {"sings": "tune", "sections": [2], "singer": {"kept": "Ana"}}}}
 	var code := SongCode.of(block)
 	var back := SongCode.applied({}, code)
-	_ok(String(back["why"]).is_empty() and JSON.stringify(SongCode.settings(back["block"])) == JSON.stringify(SongCode.settings(block)),
+	_ok(String(back["why"]).is_empty() and JSON.stringify(SongCode.settings(back["block"]))
+		== JSON.stringify(SongCode.settings(block)),
 		"a song's voices come back from its code - what each sings, where, and its kept singer (%d letters)" % code.length())
 
 
@@ -188,8 +195,10 @@ func _stable() -> void:
 			w_to_new += 1 if now == "g" else 0
 	# "a" weighs 4 among five of 1: it should win 4/9 of the draws
 	_ok(won > 1600 and won < 1950 and w_moved == w_to_new and w_moved > 0,
-		"weighted, a name four times as heavy wins %d of 4000 (about 1778), and a name added takes only what it wins (%d)" % [won, w_moved])
-	_ok(Roll.pick_weighted(names, {}, 7, "pattern") == Roll.pick(names, 7, "pattern"), "...and with no weights it is the plain pick")
+		"weighted, a name four times as heavy wins %d of 4000 (about 1778), and a name added takes only what it wins (%d)"
+			% [won, w_moved])
+	_ok(Roll.pick_weighted(names, {}, 7, "pattern") == Roll.pick(names, 7, "pattern"),
+		"...and with no weights it is the plain pick")
 	var same := 0
 	for seed in range(1, 51):
 		var c := Composer.choice_of("keys", {}, seed, {})
@@ -197,7 +206,8 @@ func _stable() -> void:
 		var pattern := String(Roll.pick(SongParts.patterns_for("keys"), pseed, "pattern"))
 		var rows := Instruments.for_part("keys")
 		var weights := Composer.style_weights(rows, Instruments.ROWS, Registry.field(SongParts.PATTERNS, pattern, "styles", []))
-		if String(c["pattern"]) == pattern and String(c["instrument"]) == String(Roll.pick_weighted(rows, weights, pseed, "instrument")):
+		if String(c["pattern"]) == pattern and String(c["instrument"]) \
+			== String(Roll.pick_weighted(rows, weights, pseed, "instrument")):
 			same += 1
 	_ok(same == 50, "the composer picks a part's pattern and sound so: %d of 50" % same)
 

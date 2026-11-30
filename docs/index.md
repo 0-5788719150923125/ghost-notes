@@ -6,24 +6,24 @@ Generated from the source of record (doc comments, registries, the scene roster)
 ## Feature registries
 
 - [Components](components.md) (18 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
-- [Scenes](scenes.md) (55) - the visualizer scenes in the rotation, each from its own doc comment.
-- [Formats](formats.md) (13) - what a note is shown in.
-- [Format parts](parts.md) (9) - what a format's definition is made of, by key, and each part's settings.
+- [Scene catalog](scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
+- [Formats](formats.md) () - what a note is shown in.
+- [Format parts](parts.md) (9 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Filters](filters.md) (9 filters) - the post-process over the whole picture.
 - [Layers](layers.md) (22 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
-- [Stage actors and verbs](stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
+- [Stage](stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
 - [Table](table.md) (17 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
 - [Props and the library](props.md) (22 shapes, 18 materials, 40 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [The Environment](surroundings.md) (20 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
-- [Masking effects](masking.md) (21) - the video effects editor: its model, its effects and its headless tools.
+- [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
 - [Writing a script](script.md) (95 marks) - every mark a script may carry - the script editor's palette.
 - [Delivery](delivery.md) (128 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 
 ## Subsystems
 
-- [Design](design.md) - the rules Ghost Notes is built by: each with why, the parts that own it and what holds it.
+- [Design](design.md) - the rules Ghost Notes is built by, each with why, the parts that own it and what holds it - a docs.py check or a test (`scripts/check.sh`); one nothing holds yet says so.
 - [The environment](environment.md) - what Ghost Notes installs itself, and the few programs that stay the machine's.
 - [The structure](structure.md) - `src/` as a stack of folders: what each is, what it names, and what still points up.
 - [CLI flags](cli.md) - every command-line flag.
@@ -86,6 +86,7 @@ The machine under Ghost Notes: the one owner of its settings file, the earliest 
 - [`settings.gd`](../src/platform/settings.gd) **settings** - the one owner of `user://ghost.cfg` (autoload)
 - [`subprocess.gd`](../src/platform/subprocess.gd) **Subprocess** - every external program ghost starts, in one place, with one promise
 - [`ui_scale.gd`](../src/platform/ui_scale.gd) **UiScale** - how large the interface is drawn on a person's screen
+- [`workers.gd`](../src/platform/workers.gd) **Workers** - A WORKER IS NEVER WAITED FOR AS ITS OWNER IS FREED: a task its owner lets go of is handed here instead (`release`) and waited for at a safe moment
 
 ### `audio/` - Audio & analysis
 

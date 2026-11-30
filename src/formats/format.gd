@@ -24,9 +24,10 @@ class_name Format
 ## A format is a Node2D mounted inside the stage SubViewport, so the stage governor stops the format
 ## and every panel viewport under it together.
 
-## The formats are DATA: one definition a format, `data/formats/KEY.json` ([member REGISTRY]; next/formats_as_data.md) - a `label`,
-## a `blurb` and the fields below. Adding a presentation is a definition there, never new control flow in the Director. Keys are what
-## `--format NAME`, `[director] format` in `user://ghost.cfg` and a note's `format: use:` take; `order` is the Format picker's.
+## The formats are DATA: one definition a format, `data/formats/KEY.json` ([member REGISTRY]; next/formats_as_data.md) - a
+## `label`, a `blurb` and the fields below. Adding a presentation is a definition there, never new control flow in the Director.
+## Keys are what `--format NAME`, `[director] format` in `user://ghost.cfg` and a note's `format: use:` take; `order` is the
+## Format picker's.
 ##
 ## Every row without a `mode` is a format of the Format card ([FormatCard]): its shared rows are
 ## shown by `uses` and its own by `card`.
@@ -64,15 +65,16 @@ class_name Format
 ##   mode    optional: the component it belongs to, which shows its readings in it (the table, the desk and the studio are
 ##           Table's, drawn from an episode Table produced). Never remembered as the setting ([method pickable]);
 ##           its component pins it for the session (see [member Director.format_override]). Its script may answer, for the
-##           agents who make an episode for it (asked by path, [TableProducer]): `voiced(text, doc)` (the voice's rests for its own
-##           work, [EpisodeWalk]), `own_table()` (the table its episodes are blocked on, where it sets its own), `reader_marks()`
-##           (a pattern of the marks a reader may write in its passages, kept there) and `reader_rules(told)` (what the reader is
-##           told of them; [param told] its passage's planned work, where the format has it written, `own_work`).
+##           agents who make an episode for it (asked by path, [TableProducer]): `voiced(text, doc)` (the voice's rests for its
+##           own work, [EpisodeWalk]), `own_table()` (the table its episodes are blocked on, where it sets its own),
+##           `reader_marks()` (a pattern of the marks a reader may write in its passages, kept there) and `reader_rules(told)`
+##           (what the reader is told of them; [param told] its passage's planned work, where the format has it written,
+##           `own_work`).
 ##   own_set optional: an episode shown in it is set by the format itself - no surface or room painted, nothing for a set dresser
 ##           to build; its table is the script's `own_table()` ([method TableEpisode.own_set]).
 ##   own_work optional (with own_set): its reader writes the work among its words, as the format's marks - no puppeteer blocks it
-##           and no table is set for it (the format sets out its own things), and each passage's reader is told its planned work to
-##           write ([method TableEpisode.own_work]).
+##           and no table is set for it (the format sets out its own things), and each passage's reader is told its planned work
+##           to write ([method TableEpisode.own_work]).
 ##   bare    optional: it takes no settings - the Format card shows nothing under the picker and picking
 ##           it resets the Director's dials to their defaults (Auto's definition).
 ##   blurb   one line, for the picker's tooltip and docs/media.md - one string literal, not a `+`
@@ -80,9 +82,9 @@ class_name Format
 ## Where the formats are kept: one definition each, `KEY.json` (next/formats_as_data.md).
 const DIR := "res://data/formats"
 
-## THE CODE A FORMAT NOT YET MADE OF PARTS STILL HAS, by its key (laid into its row as the definitions are read): its `script`, the
-## script it is built from with its parts under it, and `card`, its own rows on the Format card. Kept here so a definition holds no
-## path; a row goes as its format becomes parts alone (next/formats_as_data.md).
+## THE CODE A FORMAT NOT YET MADE OF PARTS STILL HAS, by its key (laid into its row as the definitions are read): its `script`,
+## the script it is built from with its parts under it, and `card`, its own rows on the Format card. Kept here so a definition
+## holds no path; a row goes as its format becomes parts alone (next/formats_as_data.md).
 const SCRIPTED := {
 	"book": {"script": "res://src/formats/book.gd"},
 	"comic": {"script": "res://src/formats/comic.gd"},
@@ -96,8 +98,8 @@ const SCRIPTED := {
 	"tablet": {"script": "res://src/formats/tablet.gd"},
 }
 
-## The formats by key, in their `order` (the Format picker's), each the definition kept at [constant DIR] - read once, as the class
-## is first named. A file there that is no format's definition is an error, said.
+## The formats by key, in their `order` (the Format picker's), each the definition kept at [constant DIR] - read once, as the
+## class is first named. A file there that is no format's definition is an error, said.
 static var REGISTRY: Dictionary = _read_all()
 
 
@@ -292,8 +294,8 @@ static func read_definition(path: String) -> Dictionary:
 
 
 ## One [Format] made of the parts [param definition] names (its `parts`: each `{part, settings}`, `part` a key of [constant
-## FormatPart.PARTS]), each told its settings over its rows' defaults (the part's `FIELDS`), in the order named. A key no part has,
-## and a setting no row of its part has, is an error, reported ([method told]) and left out - never a silent default.
+## FormatPart.PARTS]), each told its settings over its rows' defaults (the part's `FIELDS`), in the order named. A key no part
+## has, and a setting no row of its part has, is an error, reported ([method told]) and left out - never a silent default.
 static func assemble(definition: Dictionary, f: Format = null) -> Format:
 	if f == null:
 		f = Format.new()
@@ -309,7 +311,8 @@ static func assemble(definition: Dictionary, f: Format = null) -> Format:
 			continue
 		var part: FormatPart = made
 		var rows: Dictionary = script.get_script_constant_map().get("FIELDS", {})
-		var told: Dictionary = (entry as Dictionary).get("settings", {}) if (entry as Dictionary).get("settings") is Dictionary else {}
+		var told: Dictionary = (entry as Dictionary).get("settings", {}) if (entry as Dictionary).get("settings") is Dictionary \
+			else {}
 		for k in told:
 			if not rows.has(k):
 				_unknown("setting", "%s.%s" % [named, k])
@@ -354,7 +357,8 @@ static func answer(key: String, what: String, args: Array = []) -> Variant:
 	return null
 
 
-## The settings format [param key]'s definition gives its part [param part_key] ([constant FormatPart.PARTS]): {} where it names none.
+## The settings format [param key]'s definition gives its part [param part_key] ([constant FormatPart.PARTS]): {} where it names
+## none.
 static func part_settings(key: String, part_key: String) -> Dictionary:
 	for p in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
 		if p is Dictionary and String((p as Dictionary).get("part", "")) == part_key:
@@ -414,8 +418,8 @@ func mount(st: SubViewport) -> void:
 
 
 ## A format built from its script alone (a test's `LetterFormat.new()`) takes the parts its definition names as it is mounted: the
-## definition naming its script, or the nearest script it extends - so however a format is built, it is its definition. One made by
-## [method make] already has them.
+## definition naming its script, or the nearest script it extends - so however a format is built, it is its definition. One made
+## by [method make] already has them.
 func _assemble_own() -> void:
 	if _assembled:
 		return
@@ -513,15 +517,15 @@ func advance(features, delta: float, bookend: float) -> void:
 		p.after_advance(delta)
 
 
-## The words heard so far handed to every part (a test's way in; a playing show's come by [method _hand_words]). A format's own script
-## may answer it for itself.
+## The words heard so far handed to every part (a test's way in; a playing show's come by [method _hand_words]). A format's own
+## script may answer it for itself.
 func take_words(words: Array) -> void:
 	for p in parts:
 		p.take_words(words, false)
 
 
-## THE WORDS HEARD ARE HANDED ON BY THE FORMAT, ONCE: each part's `take_words(words, again)` as they grow, `again` where the show was
-## sought back (the part works its own out from none) - one count compared a frame, never the words themselves.
+## THE WORDS HEARD ARE HANDED ON BY THE FORMAT, ONCE: each part's `take_words(words, again)` as they grow, `again` where the show
+## was sought back (the part works its own out from none) - one count compared a frame, never the words themselves.
 func _hand_words() -> void:
 	if _words_of == null or not is_instance_valid(_words_of) or parts.is_empty():
 		return
@@ -543,8 +547,8 @@ var _words_n := -1
 var _words_at := -INF
 
 
-## Where the eye is over show time, as a part performs it (its `eye_plan()`: a [HeadPlan]), {} where none does: what keeps clear of it
-## asks here, never a part by name.
+## Where the eye is over show time, as a part performs it (its `eye_plan()`: a [HeadPlan]), {} where none does: what keeps clear
+## of it asks here, never a part by name.
 func eye_plan() -> Dictionary:
 	for p in parts:
 		if p.has_method("eye_plan"):
@@ -552,9 +556,9 @@ func eye_plan() -> Dictionary:
 	return {}
 
 
-## The words as the format (a script that follows its own) or a part follows them (its `followed()`: `{follower, spoken_n, midway, heard_n}` - the [ReadingFollower], how many words
-## the script says, whether the reading began part way, how many have been heard), {} where none does: when the first word came and the
-## last ends is asked here, never of a part by name.
+## The words as the format (a script that follows its own) or a part follows them (its `followed()`: `{follower, spoken_n, midway,
+## heard_n}` - the [ReadingFollower], how many words the script says, whether the reading began part way, how many have been
+## heard), {} where none does: when the first word came and the last ends is asked here, never of a part by name.
 func words_followed() -> Dictionary:
 	if has_method("followed"):
 		return call("followed")
@@ -572,8 +576,8 @@ func can_look() -> bool:
 	return false
 
 
-## The eye turned [param yaw] and tipped [param pitch] radians, drawn to [param reach] times as far ([method can_look]): every part that
-## turns it ([StageLook], [method Director.look_by]).
+## The eye turned [param yaw] and tipped [param pitch] radians, drawn to [param reach] times as far ([method can_look]): every
+## part that turns it ([StageLook], [method Director.look_by]).
 func look_over(yaw: float, pitch: float, reach := 1.0) -> void:
 	for p in parts:
 		if p.has_method("look_by"):
@@ -588,7 +592,8 @@ func on_stage_resized(size: Vector2) -> void:
 
 
 ## Whether the reading's document ([param subs]'s) changed since this format last asked ([LiveDocument]): a format works its
-## document out again only then, never by comparing the document itself each frame. A holder that does not count is always changed.
+## document out again only then, never by comparing the document itself each frame. A holder that does not count is always
+## changed.
 func doc_changed(subs: Object) -> bool:
 	var v := LiveDocument.version(subs)
 	if v < 0:

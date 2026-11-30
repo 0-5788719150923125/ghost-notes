@@ -1,15 +1,15 @@
 extends RefCounted
 class_name SurveyorTools
 
-## SurveyorTools - the surveyor's tools (next/cartoon.md, rules/cartoon/surveyor.yaml): a painted set's GROUND LINE, where its characters'
-## feet go across it (a hill's ridge), traced by an agent that looks. Served over ghost's MCP server ([AgentTools]) to a writer that
-## takes tools.
+## SurveyorTools - the surveyor's tools (next/cartoon.md, rules/cartoon/surveyor.yaml): a painted set's GROUND LINE, where its
+## characters' feet go across it (a hill's ridge), traced by an agent that looks. Served over ghost's MCP server ([AgentTools]) to
+## a writer that takes tools.
 ##
-## `trace` takes the agent's points (shares of the picture in percent, left to right) and answers with the picture on a numbered grid,
-## the line drawn over it in red: the points are joined along the edge the painting has there (the darkest, sharpest row in a narrow
-## band round the agent's line, a path kept smooth), so a rough line lands on the ink; `snap: false` keeps the points as written.
-## `submit` keeps the last line traced beside the set's picture ([method PuppetRig.ground_file]), where the stage reads it. The picture
-## is read and drawn on a worker; a tool waits for it frame by frame.
+## `trace` takes the agent's points (shares of the picture in percent, left to right) and answers with the picture on a numbered
+## grid, the line drawn over it in red: the points are joined along the edge the painting has there (the darkest, sharpest row in
+## a narrow band round the agent's line, a path kept smooth), so a rough line lands on the ink; `snap: false` keeps the points as
+## written. `submit` keeps the last line traced beside the set's picture ([method PuppetRig.ground_file]), where the stage reads
+## it. The picture is read and drawn on a worker; a tool waits for it frame by frame.
 
 ## The band round the agent's line the edge is looked for in (a share of the picture's height), and how much a path pays to step a
 ## row from one column to the next (against an edge's strength, 0-1).
@@ -71,7 +71,8 @@ func call_tool(name: String, args: Dictionary) -> Dictionary:
 			out = await _trace(args.get("line", []) if args.get("line") is Array else [], bool(args.get("snap", true)))
 		"submit":
 			if _line.size() < 2:
-				out = {"text": "Nothing is traced yet: `trace` the line, look, and hand it in when it lies where they walk.", "error": true}
+				out = {"text": "Nothing is traced yet: `trace` the line, look, and hand it in when it lies where they walk.",
+					"error": true}
 			else:
 				out = {"text": SurveyorTools.keep(target, _line)}
 				submitted = not String(out["text"]).begins_with("Could not")
@@ -163,9 +164,9 @@ static func work(job: Dictionary) -> void:
 	job["look"] = look(img, job["line"] if pts.size() >= 2 else PackedVector2Array(), pts)
 
 
-## The line through [param pts] (shares of [param img], left to right) laid along the painted edge near it: column by column across
-## the picture, the row in a band of [constant BAND] round the agent's line where the painting is darkest and changes most, a path
-## that pays [constant BEND_COST] a row it steps. Shares of the picture, a point every few columns.
+## The line through [param pts] (shares of [param img], left to right) laid along the painted edge near it: column by column
+## across the picture, the row in a band of [constant BAND] round the agent's line where the painting is darkest and changes most,
+## a path that pays [constant BEND_COST] a row it steps. Shares of the picture, a point every few columns.
 static func along_edge(img: Image, pts: PackedVector2Array) -> PackedVector2Array:
 	var w := img.get_width()
 	var h := img.get_height()
@@ -285,7 +286,8 @@ const DIGITS := ["111101101101111", "010110010010111", "111001111100111", "11100
 static func _number(img: Image, value: int, at: Vector2i) -> void:
 	var text := str(value)
 	var px := 3
-	var box := Rect2i(at, Vector2i(text.length() * 4 * px + px, 7 * px)).intersection(Rect2i(0, 0, img.get_width(), img.get_height()))
+	var box := Rect2i(at,
+		Vector2i(text.length() * 4 * px + px, 7 * px)).intersection(Rect2i(0, 0, img.get_width(), img.get_height()))
 	img.fill_rect(box, Color(0.05, 0.05, 0.05))
 	for i in text.length():
 		var bits: String = DIGITS[int(text[i])]

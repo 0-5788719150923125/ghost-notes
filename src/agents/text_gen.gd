@@ -319,13 +319,13 @@ class Backend:
 
 ## Claude through the Claude Code CLI, as a bare writer.
 ##
-## `--safe-mode` leaves out the author's CLAUDE.md, memory, skills, hooks, MCP servers, plugins and
-## output styles, and `--system-prompt-file` replaces Claude Code's own agent prompt, so the model sees
-## the two files and nothing else. `--tools ""` removes every tool. `--no-session-persistence`: nothing
-## is resumed - unless the job keeps a `session`, started under its id (`--session-id`) and resumed by it
-## (`--resume`); the CLI then holds the system prompt as first sent for every later turn. The message goes in as stream-json (one user message on stdin), the only input that
-## carries pictures; the reply is the stream's `result` event (`--verbose` is required with stream-json
-## output). `--bare` is not used: it reads only ANTHROPIC_API_KEY, never the subscription login.
+## `--safe-mode` leaves out the author's CLAUDE.md, memory, skills, hooks, MCP servers, plugins and output styles, and
+## `--system-prompt-file` replaces Claude Code's own agent prompt, so the model sees the two files and nothing else. `--tools ""`
+## removes every tool. `--no-session-persistence`: nothing is resumed - unless the job keeps a `session`, started under its id
+## (`--session-id`) and resumed by it (`--resume`); the CLI then holds the system prompt as first sent for every later turn. The
+## message goes in as stream-json (one user message on stdin), the only input that carries pictures; the reply is the stream's
+## `result` event (`--verbose` is required with stream-json output). `--bare` is not used: it reads only ANTHROPIC_API_KEY, never
+## the subscription login.
 class Claude:
 	extends Backend
 
@@ -389,7 +389,8 @@ class Claude:
 		if tools.is_empty() and not String(job.get("tools_url", "")).is_empty():
 			job["error"] = "could not write the tools' config into " + String(job["dir"])
 			return -1
-		var pid := Subprocess.start_redirected(binary(), Claude.argv(job, String(p["system"]), tools), {"cwd": TextGen.cwd_of(job),
+		var pid := Subprocess.start_redirected(binary(), Claude.argv(job, String(p["system"]), tools),
+			{"cwd": TextGen.cwd_of(job),
 			"stdin": String(p["input"]), "out": String(p["reply"]), "err": String(p["log"])},
 			"claude writer")
 		if pid <= 0:
@@ -404,7 +405,8 @@ class Claude:
 		var args := PackedStringArray(["-p", "--model", Claude.model_of(job)])
 		if not String(job.get("effort", "")).is_empty():
 			args.append_array(["--effort", String(job["effort"])])
-		args.append_array(PackedStringArray(["--setting-sources", ""]) if not tools.is_empty() else PackedStringArray(["--safe-mode"]))
+		args.append_array(PackedStringArray(["--setting-sources", ""]) if not tools.is_empty()
+			else PackedStringArray(["--safe-mode"]))
 		args.append_array(["--tools", "",
 			"--system-prompt-file", system_path,
 			"--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
@@ -541,13 +543,12 @@ class Claude:
 
 ## OpenAI through the Codex CLI.
 ##
-## `codex exec` has no system prompt to replace, so the system prompt leads the message, after
-## [constant ONLY_THIS]. Read-only, in the job's own folder, `--ephemeral` so no session is kept, and
-## `-o` names the file the final message is written to. A job keeping a `session` is not ephemeral: its first
-## run names the thread (`thread.started`), and each later one is `exec resume <thread>`, told only the new
-## message (the thread already holds what leads it), read-only by a config override since `resume` takes no `-s`. Pictures go as `--image` files, prepared as
-## Claude is sent them ([method TextGen.picture]) and saved beside the prompt; the message says which is
-## which. The tier is the reasoning effort; the model is the CLI's.
+## `codex exec` has no system prompt to replace, so the system prompt leads the message, after [constant ONLY_THIS]. Read-only, in
+## the job's own folder, `--ephemeral` so no session is kept, and `-o` names the file the final message is written to. A job
+## keeping a `session` is not ephemeral: its first run names the thread (`thread.started`), and each later one is `exec resume
+## <thread>`, told only the new message (the thread already holds what leads it), read-only by a config override since `resume`
+## takes no `-s`. Pictures go as `--image` files, prepared as Claude is sent them ([method TextGen.picture]) and saved beside the
+## prompt; the message says which is which. The tier is the reasoning effort; the model is the CLI's.
 ##
 ## Ghost's tools ([AgentTools]) are its server `ghost`, named in `-c mcp_servers.ghost.*` overrides: the
 ## bare endpoint in argv and the job's token in an environment variable set for this run alone
@@ -649,7 +650,8 @@ class Codex:
 			args.append("--ephemeral")
 		if resume.is_empty():
 			args.append_array(["-s", "read-only", "-C", TextGen.cwd_of(job)])
-		args.append_array(["-c", "model_reasoning_effort=" + (String(job["effort"]) if not String(job.get("effort", "")).is_empty()
+		args.append_array(["-c", "model_reasoning_effort="
+			+ (String(job["effort"]) if not String(job.get("effort", "")).is_empty()
 				else String(EFFORT.get(String(job.get("tier", "best")), "medium"))),
 			"-o", String(Backend.paths(job)["last"])])
 		if not String(job.get("model", "")).is_empty():
@@ -839,7 +841,8 @@ class Grok:
 		for id in cat:
 			var info: Dictionary = cat[id]
 			if not bool(info.get("hidden", false)):
-				out.append({"key": String(id), "label": Grok.field(info, "name") if not Grok.field(info, "name").is_empty() else String(id)})
+				out.append({"key": String(id), "label": Grok.field(info, "name") if not Grok.field(info, "name").is_empty()
+					else String(id)})
 		return out
 
 	## The efforts Grok offers [param model] (the default model's for ""), lightest first: the catalog's
@@ -878,7 +881,8 @@ class Grok:
 
 	static func efforts(model := "") -> Array:
 		var own := Grok.own_effort(model)
-		return TextGen.effort_list(Grok.levels(model), "Default (%slow for designs)" % ((own + ", ") if not own.is_empty() else ""))
+		return TextGen.effort_list(Grok.levels(model), "Default (%slow for designs)"
+			% ((own + ", ") if not own.is_empty() else ""))
 
 	## The agent file a run is started with: the frontmatter Grok reads it by, then [param body] - the
 	## system prompt. [param bare] takes away the tools Grok adds to every agent (the image tools among
@@ -1074,7 +1078,8 @@ class Grok:
 		if not TextGen.session_in(job).is_empty():
 			return 0                       # kept for the conversation's next turn
 		if String(job.get("step", "")) == "write":
-			job["sessions"] = Grok.sessions_of(String(job["dir"]), String(Grok.outcome(String(Backend.paths(job)["reply"]))["session"]))
+			job["sessions"] = Grok.sessions_of(String(job["dir"]),
+				String(Grok.outcome(String(Backend.paths(job)["reply"]))["session"]))
 		return Grok.forget(job, binary())
 
 	func sessions() -> bool:

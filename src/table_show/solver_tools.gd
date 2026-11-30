@@ -4,8 +4,8 @@ class_name SolverTools
 ## SolverTools - work a computer checks, for any show whose plan has a problem in it ([method TableEpisode.wants_solve]): the
 ## solver keeps a lab notebook, checks a Lean file with Lean, runs code, and submits what it finished. Served as tools
 ## ([AgentTools]) like the set dresser's, so any writer that takes tools works with them; every call is kept in the job's
-## `tools.jsonl` (next/desk.md). Nothing here names a kind of show: a lesson's theorem, a puzzle's answer, an alchemist's yield are
-## each a problem the plan fixes, and the brief says whether its episodes have one.
+## `tools.jsonl` (next/desk.md). Nothing here names a kind of show: a lesson's theorem, a puzzle's answer, an alchemist's yield
+## are each a problem the plan fixes, and the brief says whether its episodes have one.
 ##
 ## The work shown is the work done: what the solver writes, checks and runs here is the trace the puppeteer writes on a page and
 ## the reader teaches from, so nothing on screen claims a check that did not happen.
@@ -84,7 +84,8 @@ func instructions() -> String:
 	if kind_of(problem) == "computation":
 		return "Write up the worked solution with `notebook`, run Python with `run`, and hand in the result with `submit`."
 	return ("Write up the worked solution with `notebook`, check Lean files with `lean` (it is also a calculator: #eval)%s, and hand "
-		+ "in the finished proof with `submit`. The theorem is `main`, stated exactly as given.") % (", run Python with `run`" if can_run() else "")
+		+ "in the finished proof with `submit`. The theorem is `main`, stated exactly as given.") \
+			% (", run Python with `run`" if can_run() else "")
 
 
 func list_tools() -> Array:
@@ -98,12 +99,16 @@ func list_tools() -> Array:
 			"inputSchema": {"type": "object", "properties": {"code": {"type": "string"}}, "required": ["code"]}})
 	if can_run():
 		out.append({"name": "run", "description": ("Run a Python 3 program (numpy, scipy and sympy are installed, and the standard library) in a sandbox: no network, no files but its own folder, which is kept between your runs. Answers with its exit status, what it printed and its errors. keep(name, y) or keep(name, x, y) - a builtin - keeps a named series of numbers (y against x, or against 0, 1, 2, ...; about=\"what it is\" optional) that drawings on a page can plot. Fix the random seed of anything random. Default time limit %d s (seconds: up to %d); memory 4 GB.") % [int(RUN_SECONDS_DEFAULT), int(RUN_SECONDS)],
-			"inputSchema": {"type": "object", "properties": {"code": {"type": "string"}, "seconds": {"type": "number"}}, "required": ["code"]}})
+			"inputSchema": {"type": "object", "properties": {"code": {"type": "string"}, "seconds": {"type": "number"}},
+				"required": ["code"]}})
 	if computing:
 		out.append({"name": "submit", "description": "Hand in the result: what the computation found, in plain words with its numbers, and the numbers of the runs that show it - each one must have run to its end.",
-			"inputSchema": {"type": "object", "properties": {"result": {"type": "string"}, "runs": {"type": "array", "items": {"type": "integer"}}}, "required": ["result", "runs"]}})
+			"inputSchema": {"type": "object",
+				"properties": {"result": {"type": "string"}, "runs": {"type": "array", "items": {"type": "integer"}}},
+				"required": ["result", "runs"]}})
 	else:
-		out.append({"name": "submit", "description": "Hand in the finished Lean file. It is checked again, and accepted only when VERIFIED.",
+		out.append({"name": "submit",
+			"description": "Hand in the finished Lean file. It is checked again, and accepted only when VERIFIED.",
 			"inputSchema": {"type": "object", "properties": {"code": {"type": "string"}}, "required": ["code"]}})
 	return out
 
@@ -189,7 +194,8 @@ func _run(code: String, seconds: Variant) -> Dictionary:
 	if err.is_empty() and not kept.is_empty():
 		var data: Dictionary = episode.read_json("data") if episode.read_json("data") is Dictionary else {}
 		for k in kept:
-			data[k] = {"points": (kept[k] as Dictionary).get("points", []), "about": str((kept[k] as Dictionary).get("about", "")), "run": n}
+			data[k] = {"points": (kept[k] as Dictionary).get("points", []),
+				"about": str((kept[k] as Dictionary).get("about", "")), "run": n}
 		err = episode.write_json("data", data)
 	if not err.is_empty():
 		return {"text": "", "error": err}
@@ -210,7 +216,8 @@ static func run_report(entry: Dictionary, kept: Dictionary) -> String:
 		how = "%s - %s" % [how, str(entry["error"])]
 	lines.append("Run %d: %s." % [int(entry.get("n", 0)), how])
 	lines.append("Printed:")
-	lines.append(str(entry.get("stdout", "")).strip_edges() if not str(entry.get("stdout", "")).strip_edges().is_empty() else "(nothing)")
+	lines.append(str(entry.get("stdout", "")).strip_edges() if not str(entry.get("stdout", "")).strip_edges().is_empty()
+		else "(nothing)")
 	if not str(entry.get("stderr", "")).strip_edges().is_empty():
 		lines.append("Errors and warnings:")
 		lines.append(str(entry["stderr"]).strip_edges())
@@ -403,5 +410,6 @@ static func check_line(solve: Dictionary, problem: Dictionary) -> String:
 			+ "A computation shows what happens in the cases it ran; it is not a proof for every case.")
 	if solve.is_empty():
 		return ""
-	return ("The computation for this episode did not settle the question, and the video says so." if kind_of(problem) == "computation"
+	return ("The computation for this episode did not settle the question, and the video says so." if kind_of(problem)
+		== "computation"
 		else "The formal check in Lean did not finish for this episode, and the video says so.")

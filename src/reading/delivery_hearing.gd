@@ -1,19 +1,19 @@
 extends RefCounted
 class_name DeliveryHearing
 
-## DeliveryHearing - words said with a delivery and without it, heard as numbers (next/delivery.md): both
-## planned as the reading plans them ([method ReadingPlan.make], with the note's deliveries as they stand now), said in one voice
-## as its takes are ([method ReadingPanel.hear_take]: a take said before in this voice as it is now comes back at once), and measured
-## by the voice host ([method ReadingPanel.hear_measured], hosts/voice/measure.py): how long, how high, how wide, how loud, and
-## pitch and level across it in tenths. A delivery's Lab shows the numbers; its designer is told them ([DeliveryTools]). The takes
-## are the same ones its Test plays, so a hearing then a Test asks the host once.
+## DeliveryHearing - words said with a delivery and without it, heard as numbers (next/delivery.md): both planned as the reading
+## plans them ([method ReadingPlan.make], with the note's deliveries as they stand now), said in one voice as its takes are
+## ([method ReadingPanel.hear_take]: a take said before in this voice as it is now comes back at once), and measured by the voice
+## host ([method ReadingPanel.hear_measured], hosts/voice/measure.py): how long, how high, how wide, how loud, and pitch and level
+## across it in tenths. A delivery's Lab shows the numbers; its designer is told them ([DeliveryTools]). The takes are the same
+## ones its Test plays, so a hearing then a Test asks the host once.
 
 ## The longest a hearing waits on the host (seconds).
 const TIMEOUT := 240.0
 
-## The words a delivery is heard on where the script says it nowhere ([method words_for]): a line suited to each family of the bank's
-## ([constant DeliveryBank.FAMILIES]), a line for each act with the word it falls on in brackets (`%s` its name), and lines that suit
-## anything.
+## The words a delivery is heard on where the script says it nowhere ([method words_for]): a line suited to each family of the
+## bank's ([constant DeliveryBank.FAMILIES]), a line for each act with the word it falls on in brackets (`%s` its name), and lines
+## that suit anything.
 const FAMILY_WORDS := {
 	"axis": "The rain had not stopped. Since morning it had kept on, and the lamps along the river were already lit by four o'clock.",
 	"ramp": "First one bell rang, then another, then every bell in the town, and the whole square filled with people running for the harbor.",
@@ -95,9 +95,10 @@ static func plain_of(text: String) -> String:
 
 
 ## [param panel] is the note's [ReadingPanel], named by what it answers alone so this compiles without it (a designer's prompt is
-## rendered where no panel is). [param text] said in voice [param voice] of its cast, and its plain twin, heard and measured: `{plain, said, text,
-## wavs, plain_wavs}` (each measure `{seconds, voiced, pitch, ...}`, `text` the two compared in words) or `{error}`. [param draft]
-## (`{name: spec}`) is heard in place of what the note keeps of those deliveries: a designer's draft, before it is a version. Awaited.
+## rendered where no panel is). [param text] said in voice [param voice] of its cast, and its plain twin, heard and measured:
+## `{plain, said, text, wavs, plain_wavs}` (each measure `{seconds, voiced, pitch, ...}`, `text` the two compared in words) or
+## `{error}`. [param draft] (`{name: spec}`) is heard in place of what the note keeps of those deliveries: a designer's draft,
+## before it is a version. Awaited.
 func hear(panel: Object, voice: String, text: String, draft := {}) -> Dictionary:
 	if panel == null or not is_instance_valid(panel):
 		return {"error": "the note's reading is closed"}
@@ -176,8 +177,8 @@ static func _wait(done: Callable) -> bool:
 	return true
 
 
-## Plain [param plain] and said [param said] compared in words: each in seconds, pitch and level, the change between them, and pitch
-## and level across each in tenths.
+## Plain [param plain] and said [param said] compared in words: each in seconds, pitch and level, the change between them, and
+## pitch and level across each in tenths.
 static func text_of(plain: Dictionary, said: Dictionary) -> String:
 	var lines := PackedStringArray()
 	lines.append("Plain: %s" % _line(plain))

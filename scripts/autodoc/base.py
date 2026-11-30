@@ -1,4 +1,5 @@
-"""What every part of the docs tool shares: where the repository is, the warnings and stale files of a run, a check's control, and writing a file only when it changes."""
+"""What every part of the docs tool shares: where the repository is, the warnings and stale files of a run, a check's control, and
+writing a file only when it changes."""
 
 from __future__ import annotations
 

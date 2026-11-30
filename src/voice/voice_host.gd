@@ -49,7 +49,8 @@ var _said := ""                      # the last progress line, so each is emitte
 var _rx := ""                        # partial line buffer
 var _stderr: FileAccess              # the host's diagnostics
 var _erx := ""
-var _here: Array = []                # requests for [FormantVoice] waiting their turn: [{id, out, params}], a sung one with op, words, style
+# requests for [FormantVoice] waiting their turn: [{id, out, params}], a sung one with op, words, style
+var _here: Array = []
 var _making := {}                    # the one being made: {id, task, box}
 var _env := ENV                      # the environment the host runs from, picked at each start
 
@@ -184,7 +185,8 @@ func sing(words: Array, voice: String, out_path: String, params := {}, style := 
 
 
 ## What the takes at [param wavs] sound like as numbers (the host's `measure`, hosts/voice/measure.py): the reply on `synthesized`
-## carries `measured` - `{takes: [{seconds, voiced, pitch, pitch_low, pitch_high, spread, level, pitch_tenths, level_tenths}], all}`.
+## carries `measured` - `{takes: [{seconds, voiced, pitch, pitch_low, pitch_high, spread, level, pitch_tenths, level_tenths}],
+## all}`.
 func measure(wavs: Array) -> int:
 	var id := _next_id
 	_next_id += 1

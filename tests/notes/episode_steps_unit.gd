@@ -54,7 +54,8 @@ func wanted() -> bool:
 	steps.episode = func() -> Object: return shown[0]
 
 	# what is listed
-	_ok(steps.listed(feed) == [step] and steps.shown(), "a step wanted, for an episode kept somewhere, is listed, and the section shown")
+	_ok(steps.listed(feed) == [step] and steps.shown(),
+		"a step wanted, for an episode kept somewhere, is listed, and the section shown")
 	step.on = false
 	var unwanted: Array = steps.listed(feed)
 	var hid: bool = not steps.shown()
@@ -81,7 +82,8 @@ func wanted() -> bool:
 	steps.make()
 	steps.tick()
 	r = steps.rows()[0]
-	_ok(step.state(feed) == "failed" and r.state == "failed" and r.said.contains("prompt"), "Generate makes it - here refused, said on its row (%s)" % r.said)
+	_ok(step.state(feed) == "failed" and r.state == "failed" and r.said.contains("prompt"),
+		"Generate makes it - here refused, said on its row (%s)" % r.said)
 
 	# made from the words as they are
 	step._errors.clear()
@@ -92,7 +94,8 @@ func wanted() -> bool:
 	_ok(r.state == "made" and r.again == "Make it again" and r.open, "its row: made, and its ⟳ says it makes it again")
 	feed.said = "Words written again."
 	r = steps.rows()[0]
-	_ok(r.state == "stale" and r.said.contains("so does Generate"), "words written again: stale, saying what makes it (%s)" % r.said)
+	_ok(r.state == "stale" and r.said.contains("so does Generate"), "words written again: stale, saying what makes it (%s)"
+		% r.said)
 	feed.said = "Some words."
 	feed.by = "Generate, or an export that goes up"
 	feed.said = "Words written again."

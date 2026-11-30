@@ -22,7 +22,8 @@ const SHELF := "voices"
 ## The ending of a voice handed on as a file ([method export_to]).
 const EXPORT := ".voice.json"
 ## What a voice keeps when it is kept: who speaks and how. Every other field of a cast row is the room ([constant ROOM]).
-const OWN := ["voice", "speaker", "blend", "formant", "tone", "pace", "pause", "pause_sentence", "pause_paragraph", "dynamics", "arc", "effort", "ink",
+const OWN := ["voice", "speaker", "blend", "formant", "tone", "pace", "pause", "pause_sentence", "pause_paragraph", "dynamics",
+	"arc", "effort", "ink",
 	"vibrato", "vibrato_rate", "drift"]
 ## How a voice sings, and each dial's range. A voice's hash leaves one out while it is at its default (a voice kept
 ## before these were is the same voice), and its spoken sample never hears them.
@@ -30,7 +31,8 @@ const SINGING := {"vibrato": [0.0, 1.0], "vibrato_rate": [3.0, 8.0], "drift": [0
 ## Where a voice is heard: each note's own, never kept.
 const ROOM := ["echo", "room", "resonance", "presence", "ambience", "lean", "near", "seat"]
 ## A kept field's value where a file gives none (a voice names its model, or it is no voice).
-const DEFAULTS := {"voice": "", "speaker": 0, "blend": "", "formant": {}, "tone": 0, "pace": 1.0, "pause": 1.0, "pause_sentence": 1.0,
+const DEFAULTS := {"voice": "", "speaker": 0, "blend": "", "formant": {}, "tone": 0, "pace": 1.0, "pause": 1.0,
+	"pause_sentence": 1.0,
 	"pause_paragraph": 1.0,
 	"dynamics": 0.5, "arc": 0.4, "effort": 0.35, "ink": "", "vibrato": 0.15, "vibrato_rate": 5.4, "drift": 0.03}
 ## The Pace row's range.
@@ -93,8 +95,8 @@ static func hash_of(voice: Dictionary) -> String:
 	for k in SINGING:
 		if is_equal_approx(float(own[k]), float(DEFAULTS[k])):
 			own.erase(k)
-	# the pauses at sentence and paragraph ends say nothing while they are the Pause at commas: a voice kept before they were apart
-	# is the same voice
+	# the pauses at sentence and paragraph ends say nothing while they are the Pause at commas: a voice kept before they were
+	# apart is the same voice
 	for k in ["pause_sentence", "pause_paragraph"]:
 		if is_equal_approx(float(own[k]), float(own["pause"])):
 			own.erase(k)
@@ -230,7 +232,8 @@ static func export_to(name: String, path: String) -> String:
 	var e := read(name)
 	if e.is_empty():
 		return "%s is not in the library" % name
-	return Files.write_text(path, JSON.stringify({"name": e["name"], "line": e["line"], "hash": e["hash"], "voice": e["voice"]}, "\t", false, true))
+	return Files.write_text(path,
+		JSON.stringify({"name": e["name"], "line": e["line"], "hash": e["hash"], "voice": e["voice"]}, "\t", false, true))
 
 
 ## The voice in the file at [param path] kept, read through [method sanitized]: the name it was kept as, or "" with [param why]
@@ -427,7 +430,8 @@ static func _ink(v: Variant) -> String:
 	var s := _text(v, 24)
 	if s.is_empty():
 		return ""
-	if RegEx.create_from_string("^#?[0-9A-Fa-f]{3,8}$").search(s) != null or RegEx.create_from_string("^[A-Za-z][A-Za-z ]*$").search(s) != null:
+	if RegEx.create_from_string("^#?[0-9A-Fa-f]{3,8}$").search(s) != null \
+		or RegEx.create_from_string("^[A-Za-z][A-Za-z ]*$").search(s) != null:
 		return s
 	return ""
 

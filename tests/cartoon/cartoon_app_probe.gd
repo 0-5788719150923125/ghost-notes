@@ -1,17 +1,17 @@
 extends Node
 
-## cartoon_app_probe - a cartoon note as the app opens it (next/cartoon.md): opened on main the way a click opens it, its Cartoon card
-## and Pipeline rows built in the panel, its show timed by its silent track (as long as its storyboard), and the window photographed a
-## few seconds after Play. In roots of its own (notes, their folders); the puppets and sets are read from the library, never written.
-## For looking; nothing is held.
+## cartoon_app_probe - a cartoon note as the app opens it (next/cartoon.md): opened on main the way a click opens it, its Cartoon
+## card and Pipeline rows built in the panel, its show timed by its silent track (as long as its storyboard), and the window
+## photographed a few seconds after Play. In roots of its own (notes, their folders); the puppets and sets are read from the
+## library, never written. For looking; nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/cartoon/cartoon_app_probe.gd 120 --board=<storyboard.json> [--out=<dir>] [--at=S]
 ##       [--seek=S] [--after=S]
 ##
-## `--board` is a cartoon's storyboard (a note's `storyboard.json`), copied into the probe's note; its cast and sets must be on the
-## library's shelves. Writes `app.png` under the out folder, and what came up to the log; `--seek` then moves the playhead there, as a
-## scrub does, and writes `seek.png`; `--after` lets it play that many seconds more (past its end, a loop's seam), printing each
-## entry the show comes to, and writes `after.png`.
+## `--board` is a cartoon's storyboard (a note's `storyboard.json`), copied into the probe's note; its cast and sets must be on
+## the library's shelves. Writes `app.png` under the out folder, and what came up to the log; `--seek` then moves the playhead
+## there, as a scrub does, and writes `seek.png`; `--after` lets it play that many seconds more (past its end, a loop's seam),
+## printing each entry the show comes to, and writes `after.png`.
 
 const ROOT := "user://cartoon_app_probe"
 
@@ -56,7 +56,8 @@ func _run() -> void:
 	for s in sets:
 		set_rows.append({"name": s, "place": s})
 	var note := NoteStore.create("Cartoon probe", "A cartoon, opened as the app opens it.\n",
-		{"cartoon": {"cast": cast, "sets": set_rows, "seconds": 30, "silent": true}, "format": {"use": "full", "frame": "standard"}})
+		{"cartoon": {"cast": cast, "sets": set_rows, "seconds": 30, "silent": true},
+			"format": {"use": "full", "frame": "standard"}})
 	var folder := NoteUpload.folder_of(note)
 	DirAccess.make_dir_recursive_absolute(folder)
 	print("cartoon_app_probe: storyboard copied: %s" % ("ok" if NoteStoryboard.write(folder, board).is_empty() else "failed"))
@@ -70,7 +71,8 @@ func _run() -> void:
 	var panel: Node = main_node.get("_note_panel")
 	var cards: Dictionary = panel.get("_cards") if panel != null else {}
 	print("cartoon_app_probe: cards %s" % str(cards.keys()))
-	print("cartoon_app_probe: audio %s, %.1f s; Director attached %s" % [Spectrum.has_audio(), Spectrum.song_length(), Director.is_attached()])
+	print("cartoon_app_probe: audio %s, %.1f s; Director attached %s"
+		% [Spectrum.has_audio(), Spectrum.song_length(), Director.is_attached()])
 	var pipe: Object = panel.get("_pipeline") if panel != null else null
 	if pipe != null and pipe.has_method("names"):
 		print("cartoon_app_probe: pipeline rows %s" % str(pipe.call("names")))
@@ -81,7 +83,8 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(ProjectSettings.globalize_path(_out).path_join("app.png"))
-	print("cartoon_app_probe: show time %.1f s, wrote %s" % [Spectrum.current.time, ProjectSettings.globalize_path(_out).path_join("app.png")])
+	print("cartoon_app_probe: show time %.1f s, wrote %s"
+		% [Spectrum.current.time, ProjectSettings.globalize_path(_out).path_join("app.png")])
 	# a scrub: the playhead moved, and the written show goes where it is told to be
 	if _seek >= 0.0:
 		var before := int(Director.get("_manual_i"))
@@ -90,7 +93,8 @@ func _run() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(_out).path_join("seek.png"))
-		print("cartoon_app_probe: sought to %.1f s: show time %.1f s, entry %d -> %d" % [_seek, Spectrum.current.time, before, int(Director.get("_manual_i"))])
+		print("cartoon_app_probe: sought to %.1f s: show time %.1f s, entry %d -> %d"
+			% [_seek, Spectrum.current.time, before, int(Director.get("_manual_i"))])
 	# played on: each entry it comes to, at the show time it comes
 	if _after > 0.0:
 		var was := int(Director.get("_manual_i"))
@@ -103,7 +107,8 @@ func _run() -> void:
 				was = now
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(_out).path_join("after.png"))
-		print("cartoon_app_probe: %.1f s on: show time %.1f s, entry %d" % [_after, Spectrum.current.time, int(Director.get("_manual_i"))])
+		print("cartoon_app_probe: %.1f s on: show time %.1f s, entry %d"
+			% [_after, Spectrum.current.time, int(Director.get("_manual_i"))])
 	Spectrum.transport_stop()
 	for i in 10:
 		await get_tree().process_frame

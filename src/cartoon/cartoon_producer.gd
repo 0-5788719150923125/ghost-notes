@@ -1,20 +1,22 @@
 extends RefCounted
 class_name CartoonProducer
 
-## CartoonProducer - what agents make for a cartoon (next/cartoon.md), one note's: each character RIGGED from its drawing by the rigger
-## ([RiggerTools], rules/cartoon/rigger.yaml) onto the library's `puppets` shelf, each set PAINTED in the cast's own drawing style
-## (rules/cartoon/set_painter.yaml, the cast's drawings its references; a set row's `from` names a set it is painted from, the same place
-## changed) onto the `sets` shelf, a set's GROUND LINE (where its
-## characters walk across it, from its `ground` words) traced by the surveyor ([SurveyorTools], rules/cartoon/surveyor.yaml), and the STORYBOARD written by the director
-## (rules/cartoon/director.yaml) into the note's folder ([NoteStoryboard]), where the note's show plays it. Each is one agent job
-## ([AgentJobs]); [method pump] lands what ended. A storyboard that will not play is sent back once with what was wrong with it.
+## CartoonProducer - what agents make for a cartoon (next/cartoon.md), one note's: each character RIGGED from its drawing by the
+## rigger ([RiggerTools], rules/cartoon/rigger.yaml) onto the library's `puppets` shelf, each set PAINTED in the cast's own
+## drawing style (rules/cartoon/set_painter.yaml, the cast's drawings its references; a set row's `from` names a set it is painted
+## from, the same place changed) onto the `sets` shelf, a set's GROUND LINE (where its characters walk across it, from its
+## `ground` words) traced by the surveyor ([SurveyorTools], rules/cartoon/surveyor.yaml), and the STORYBOARD written by the
+## director (rules/cartoon/director.yaml) into the note's folder ([NoteStoryboard]), where the note's show plays it. Each is one
+## agent job ([AgentJobs]); [method pump] lands what ended. A storyboard that will not play is sent back once with what was wrong
+## with it.
 ##
-## What it works from is the note's `cartoon:` block: `cast` [{name, picture | describe, about, height, drawings, asks, rigid, looks, align}]
-## (`asks`: a drawing's own words in place of the sheet's; `rigid`: every drawing held whole, no rigger; `looks`: left or right, which
-## way a character seen from its side looks as drawn; `thing`: furniture or a prop, a piece of the scene placed in depth among the
-## characters, not one of them; `reaches`: left or right, a part that comes in from that edge of the frame - an arm - kept running off
-## it ([method framed]); `align: width`: drawings set to
-## one width rather than height - a bed someone sits up in), `sets` [{name, place, ground, from}], `seconds`, `silent` (no sound: talking is only seen) and `loops` (played round and round: it ends as it begins). Puppets and sets are named, so every note can use them (a Dex shelf each).
+## What it works from is the note's `cartoon:` block: `cast` [{name, picture | describe, about, height, drawings, asks, rigid,
+## looks, align}] (`asks`: a drawing's own words in place of the sheet's; `rigid`: every drawing held whole, no rigger; `looks`:
+## left or right, which way a character seen from its side looks as drawn; `thing`: furniture or a prop, a piece of the scene
+## placed in depth among the characters, not one of them; `reaches`: left or right, a part that comes in from that edge of the
+## frame - an arm - kept running off it ([method framed]); `align: width`: drawings set to one width rather than height - a bed
+## someone sits up in), `sets` [{name, place, ground, from}], `seconds`, `silent` (no sound: talking is only seen) and `loops`
+## (played round and round: it ends as it begins). Puppets and sets are named, so every note can use them (a Dex shelf each).
 
 ## How long an agent may take (s): a rigger looks at a dozen pictures; a surveyor at a few; a director writes one reply.
 const RIG_MOST := 2400
@@ -27,8 +29,8 @@ const WRITE_MOST := 900
 ## at is held whole, as `full`.
 const FRAMES := {"face": {"room": 1.35, "chin": 0.6, "fov": 40.0}, "chest": {"room": 2.2, "chin": 0.6, "tall": 0.9, "fov": 40.0},
 	"full": {"room": 1.15, "fov": 48.0}}
-## The frame's width over its height, for fitting several framed side by side; and the widest a note is shown at, which an arm that
-## reaches in from an edge is kept past.
+## The frame's width over its height, for fitting several framed side by side; and the widest a note is shown at, which an arm
+## that reaches in from an edge is kept past.
 const FRAME_ASPECT := 4.0 / 3.0
 const WIDEST := 16.0 / 9.0
 ## The slowest a character may go across on foot, in its own heights a second (a tiptoe, else a walk or a run): slower reads as a
@@ -66,10 +68,12 @@ var writer := {"agent": "claude", "model": "", "effort": ""}
 var painter := {"agent": "codex", "model": "", "effort": ""}
 
 var _work := {}                      # key ("rig:NAME", "set:NAME", "board", "paint:NAME:KEY", ...) -> {job, kind, ...}
-var _sheets := {}                    # a character's model sheet being made: name -> {picture, about, made: {key: step}, rigs: {view: ...}}
+# a character's model sheet being made: name -> {picture, about, made: {key: step}, rigs: {view: ...}}
+var _sheets := {}
 var _errors := {}                    # key -> the last failure, a sentence
 var _widths := {}                    # a rig's width over its height, read once
-var _faces := {}                     # a rig's face: where its eyes are, from its feet, in shares of its height (x across, y up), read once
+# a rig's face: where its eyes are, from its feet, in shares of its height (x across, y up), read once
+var _faces := {}
 
 
 func _init(path: String, note_folder: String, cartoon: Dictionary) -> void:
@@ -106,7 +110,8 @@ func error_of(key: String) -> String:
 func activity(key: String) -> String:
 	if key.begins_with("rig:") and _sheets.has(key.trim_prefix("rig:")):
 		return String((_sheets[key.trim_prefix("rig:")] as Dictionary).get("said", "making its model sheet"))
-	return AgentJobs.activity(String((_work[key] as Dictionary)["job"])) if _work.has(key) and (_work[key] as Dictionary).has("job") else ""
+	return AgentJobs.activity(String((_work[key] as Dictionary)["job"])) if _work.has(key) \
+		and (_work[key] as Dictionary).has("job") else ""
 
 
 # --- what is made ----------------------------------------------------------------------------------------------------------
@@ -135,7 +140,8 @@ static func grounded(s: Dictionary) -> bool:
 
 ## Whether the note keeps a storyboard.
 func boarded() -> bool:
-	return bool(NoteStoryboard.read(folder).get("ok", false)) and not (NoteStoryboard.read(folder).get("data", {}).get("sequence", []) as Array).is_empty()
+	return bool(NoteStoryboard.read(folder).get("ok", false)) \
+		and not (NoteStoryboard.read(folder).get("data", {}).get("sequence", []) as Array).is_empty()
 
 
 ## When the note's storyboard was last written (0 for never).
@@ -172,7 +178,8 @@ func silence() -> String:
 	return path
 
 
-## Everything not made yet begun: each character rigged, each set painted, and - once all are - the storyboard written. "" or why not.
+## Everything not made yet begun: each character rigged, each set painted, and - once all are - the storyboard written. "" or why
+## not.
 func make_missing() -> String:
 	var why := ""
 	for c in cast():
@@ -182,7 +189,8 @@ func make_missing() -> String:
 		var after := String(s.get("from", ""))
 		if not painted(String(s["name"])) and not busy("set:" + String(s["name"])) and (after.is_empty() or painted(after)):
 			why = paint(s)
-		elif painted(String(s["name"])) and grounded(s) and not traced(String(s["name"])) and not busy("ground:" + String(s["name"])):
+		elif painted(String(s["name"])) and grounded(s) and not traced(String(s["name"])) \
+			and not busy("ground:" + String(s["name"])):
 			why = trace(s)
 	if _work.is_empty() and not boarded():
 		why = direct()
@@ -210,13 +218,14 @@ func rig(c: Dictionary) -> String:
 	var about := String(c.get("about", ""))
 	var prompt := Rules.say("cartoon/rigger.prompt", {"name": name, "source": picture.get_file(), "looks": tools.looks,
 		"has_note": not about.is_empty(), "note": about})
-	return _submit("rig:" + name, {"kind": "text", "backend": String(writer["agent"]), "tier": "best", "dir": dir, "prompt": prompt,
+	return _submit("rig:" + name,
+		{"kind": "text", "backend": String(writer["agent"]), "tier": "best", "dir": dir, "prompt": prompt,
 		"tools_url": url, "label": "cartoon rig " + name, "timeout": RIG_MOST, "model": String(writer["model"]),
 		"effort": String(writer["effort"])}, {"tools": tools, "url": url, "name": name})
 
 
-## The character [param c] made a puppet: a model sheet ([method sheet]) unless its row or the block says `sheet: false`, then its one
-## drawing rigged as it is ([method rig]).
+## The character [param c] made a puppet: a model sheet ([method sheet]) unless its row or the block says `sheet: false`, then its
+## one drawing rigged as it is ([method rig]).
 func make(c: Dictionary) -> String:
 	return sheet(c) if bool(c.get("sheet", block.get("sheet", true))) else rig(c)
 
@@ -227,9 +236,9 @@ func make(c: Dictionary) -> String:
 const PAINTED := "painted.png"
 
 
-## The character [param c] made a model sheet ([PuppetSheet]): every drawing painted from the maker's (or from another of the sheet),
-## cut off its paper and set onto the drawing it was painted from; the front and the profile rigged by the rigger, their other mouths
-## built on their skeletons, the back and the moods held rigid. `sheet.json` lists what was made. "" or why not.
+## The character [param c] made a model sheet ([PuppetSheet]): every drawing painted from the maker's (or from another of the
+## sheet), cut off its paper and set onto the drawing it was painted from; the front and the profile rigged by the rigger, their
+## other mouths built on their skeletons, the back and the moods held rigid. `sheet.json` lists what was made. "" or why not.
 func sheet(c: Dictionary, again := false) -> String:
 	var name := String(c.get("name", ""))
 	var picture := _abs(String(c.get("picture", "")))
@@ -249,10 +258,12 @@ func sheet(c: Dictionary, again := false) -> String:
 			if FileAccess.file_exists(p) and style.size() < 3:
 				style.append(_as_png(p, where.path_join("refs")))
 	var original := style[0] if not style.is_empty() else ""
-	var wanted: Array = c.get("drawings", []) if c.get("drawings") is Array and not (c.get("drawings") as Array).is_empty() else PuppetSheet.order()
+	var wanted: Array = c.get("drawings", []) if c.get("drawings") is Array and not (c.get("drawings") as Array).is_empty() \
+		else PuppetSheet.order()
 	var made := {}
 	var asks: Dictionary = c.get("asks", {}) if c.get("asks") is Dictionary else {}
-	_sheets[name] = {"picture": picture, "original": original, "about": String(c.get("about", described)), "folder": where, "made": made,
+	_sheets[name] = {"picture": picture, "original": original, "about": String(c.get("about", described)), "folder": where,
+		"made": made,
 		"said": "painting its drawings", "rigid": bool(c.get("rigid", false)), "align": String(c.get("align", "height")),
 		"looks": String(c.get("looks", "front"))}
 	_errors.erase("rig:" + name)
@@ -267,7 +278,8 @@ func sheet(c: Dictionary, again := false) -> String:
 		if not again and FileAccess.file_exists(where.path_join(key).path_join(PuppetRig.FILE)):
 			made[key] = "done"
 			continue
-		# one painted whose cut or build stopped (its host not installed yet) is cut and built from its painting, not painted again
+		# one painted whose cut or build stopped (its host not installed yet) is cut and built from its painting, not painted
+		# again
 		if not again and FileAccess.file_exists(where.path_join(key).path_join(PAINTED)):
 			made[key] = "painting"
 			_cut_drawing.call_deferred(name, key)
@@ -279,11 +291,14 @@ func sheet(c: Dictionary, again := false) -> String:
 			refs = PackedStringArray([where.path_join(from).path_join(PAINTED)])
 			if not original.is_empty():
 				refs.append(original)
-		var prompt := Rules.say("cartoon/sheet.prompt", {"ask": String(asks.get(key, row["ask"])), "file": "image.png", "has_base": not from.is_empty(),
-			"described": from.is_empty() and not described.is_empty(), "describe": described, "thing": bool(c.get("thing", false))})
+		var prompt := Rules.say("cartoon/sheet.prompt",
+			{"ask": String(asks.get(key, row["ask"])), "file": "image.png", "has_base": not from.is_empty(),
+			"described": from.is_empty() and not described.is_empty(), "describe": described,
+				"thing": bool(c.get("thing", false))})
 		made[key] = "painting"
 		var err := _submit("paint:%s:%s" % [name, key], {"kind": "image", "backend": String(painter["agent"]),
-			"dir": where.path_join(key).path_join("paint"), "prompt": prompt, "refs": refs, "target": where.path_join(key).path_join(PAINTED),
+			"dir": where.path_join(key).path_join("paint"), "prompt": prompt, "refs": refs,
+				"target": where.path_join(key).path_join(PAINTED),
 			"lane": "sheet:" + name, "label": "cartoon %s %s" % [name, key], "model": String(painter["model"]),
 			"effort": String(painter["effort"])}, {"name": name, "key": key})
 		if not err.is_empty():
@@ -315,14 +330,15 @@ func _cut_drawing(name: String, key: String) -> void:
 			got = {"ok": false, "error": "the drawing it is painted from failed"}
 		else:
 			DirAccess.remove_absolute(dir.path_join("cut_raw.png"))
-			got = await RiggerTools.host("align", {"dir": dir, "base": String(s["folder"]).path_join(from), "by": String(s.get("align", "height"))},
+			got = await RiggerTools.host("align",
+				{"dir": dir, "base": String(s["folder"]).path_join(from), "by": String(s.get("align", "height"))},
 				dir.path_join("job"))
 	_drawing_done(name, key, "cut" if bool(got.get("ok", false)) else "failed", String(got.get("error", "")))
 
 
-## A drawing's step ended at [param state] (cut, done, failed), and what follows begun: once every drawing is painted and cut, the front
-## and the profile go to the rigger and the back and the moods are built rigid; once a view is rigged its other mouths are built on its
-## skeleton; once all are, the sheet is written.
+## A drawing's step ended at [param state] (cut, done, failed), and what follows begun: once every drawing is painted and cut, the
+## front and the profile go to the rigger and the back and the moods are built rigid; once a view is rigged its other mouths are
+## built on its skeleton; once all are, the sheet is written.
 func _drawing_done(name: String, key: String, state: String, why := "") -> void:
 	var s: Dictionary = _sheets.get(name, {})
 	if s.is_empty():
@@ -372,11 +388,15 @@ func _rig_drawing(name: String, key: String) -> void:
 	var about := String(s.get("about", ""))
 	var prompt := Rules.say("cartoon/rigger.prompt", {"name": name, "source": key + "/" + PAINTED, "looks": tools.looks,
 		"has_note": not about.is_empty(), "note": about, "has_role": true,
-		"role": "%s drawing (%s)" % [String((PuppetSheet.REGISTRY[key] as Dictionary)["label"]).to_lower(), String((PuppetSheet.REGISTRY[key] as Dictionary)["blurb"])],
+		"role": "%s drawing (%s)"
+			% [String((PuppetSheet.REGISTRY[key] as Dictionary)["label"]).to_lower(),
+			String((PuppetSheet.REGISTRY[key] as Dictionary)["blurb"])],
 		"talks": (s["made"] as Dictionary).has(key + "_open")})
 	var err := _submit("rigdraw:%s:%s" % [name, key], {"kind": "text", "backend": String(writer["agent"]), "tier": "best",
-		"dir": dir.path_join("job"), "prompt": prompt, "tools_url": url, "label": "cartoon rig %s %s" % [name, key], "timeout": RIG_MOST,
-		"model": String(writer["model"]), "effort": String(writer["effort"])}, {"tools": tools, "url": url, "name": name, "key": key})
+		"dir": dir.path_join("job"), "prompt": prompt, "tools_url": url, "label": "cartoon rig %s %s" % [name, key],
+			"timeout": RIG_MOST,
+		"model": String(writer["model"]), "effort": String(writer["effort"])},
+			{"tools": tools, "url": url, "name": name, "key": key})
 	if not err.is_empty():
 		_drawing_done(name, key, "failed", err)
 
@@ -406,13 +426,16 @@ func _finish_sheet(name: String) -> void:
 	var made: Dictionary = s["made"]
 	var drawn: Array = []
 	for k in PuppetSheet.order():
-		if String(made.get(k, "")) == "done" and FileAccess.file_exists(String(s["folder"]).path_join(k).path_join(PuppetRig.FILE)):
+		if String(made.get(k, "")) == "done" \
+			and FileAccess.file_exists(String(s["folder"]).path_join(k).path_join(PuppetRig.FILE)):
 			drawn.append(k)
 	_sheets.erase(name)
 	if not drawn.has("front"):
-		_fail("rig:" + name, "its front drawing could not be made: %s" % String(s.get("why_front", "the rigger handed nothing in")))
+		_fail("rig:" + name, "its front drawing could not be made: %s"
+			% String(s.get("why_front", "the rigger handed nothing in")))
 		return
-	Files.write_text(String(s["folder"]).path_join(PuppetSheet.FILE), JSON.stringify({"drawings": drawn, "from": String(s["picture"])}, "\t"))
+	Files.write_text(String(s["folder"]).path_join(PuppetSheet.FILE),
+		JSON.stringify({"drawings": drawn, "from": String(s["picture"])}, "\t"))
 	var lost := made.keys().filter(func(k: String) -> bool: return not drawn.has(k))
 	if not lost.is_empty():
 		_errors["rig:" + name] = "made without %s" % ", ".join(lost)
@@ -442,14 +465,16 @@ func paint(s: Dictionary) -> String:
 		refs.insert(0, from)
 	var prompt := Rules.say("cartoon/set_painter.prompt", {"place": String(s.get("place", name)), "file": "image.png",
 		"has_ground": not ground.is_empty(), "ground": ground, "has_from": not from.is_empty()})
-	return _submit("set:" + name, {"kind": "image", "backend": String(painter["agent"]), "dir": dir, "prompt": prompt, "refs": refs,
+	return _submit("set:" + name,
+		{"kind": "image", "backend": String(painter["agent"]), "dir": dir, "prompt": prompt, "refs": refs,
 		"target": target, "label": "cartoon set " + name, "model": String(painter["model"]), "effort": String(painter["effort"])},
 		{"name": name})
 
 
 # --- the surveyor ----------------------------------------------------------------------------------------------------------
 
-## The ground line of the set [param s] traced by the surveyor from its `ground` words: where its characters walk across it. "" or why not.
+## The ground line of the set [param s] traced by the surveyor from its `ground` words: where its characters walk across it. "" or
+## why not.
 func trace(s: Dictionary) -> String:
 	var name := String(s.get("name", ""))
 	var file := PuppetRig.set_file(name)
@@ -464,9 +489,11 @@ func trace(s: Dictionary) -> String:
 	var url := AgentTools.open(dir, tools)
 	if url.is_empty():
 		return _fail("ground:" + name, "the surveyor's tools would not start")
-	var prompt := Rules.say("cartoon/surveyor.prompt", {"place": String(s.get("place", name)), "ground": String(s["ground"]).strip_edges(),
+	var prompt := Rules.say("cartoon/surveyor.prompt",
+		{"place": String(s.get("place", name)), "ground": String(s["ground"]).strip_edges(),
 		"looks": tools.looks})
-	return _submit("ground:" + name, {"kind": "text", "backend": String(writer["agent"]), "tier": "best", "dir": dir, "prompt": prompt,
+	return _submit("ground:" + name,
+		{"kind": "text", "backend": String(writer["agent"]), "tier": "best", "dir": dir, "prompt": prompt,
 		"tools_url": url, "label": "cartoon ground " + name, "timeout": TRACE_MOST, "model": String(writer["model"]),
 		"effort": String(writer["effort"])}, {"surveyor": tools, "url": url, "name": name})
 
@@ -503,7 +530,8 @@ func direct(error := "") -> String:
 	var dir := folder.path_join("cartoon").path_join("director")
 	var prompt := Rules.say("cartoon/director.prompt", director_vars(raw, error))
 	return _submit("board", {"kind": "text", "backend": String(writer["agent"]), "tier": "best", "dir": dir, "prompt": prompt,
-		"label": "cartoon storyboard", "timeout": WRITE_MOST, "model": String(writer["model"]), "effort": String(writer["effort"])},
+		"label": "cartoon storyboard", "timeout": WRITE_MOST, "model": String(writer["model"]),
+			"effort": String(writer["effort"])},
 		{"tries": 0 if error.is_empty() else 1})
 
 
@@ -535,7 +563,8 @@ func director_vars(raw: String, error := "") -> Dictionary:
 		var looks := String(c.get("looks", "")).strip_edges()
 		cast_lines.append("- rig \"%s\": %s Usual height %.2f, and %.2f wide at that height. Bones: %s%s%s.%s" % [name,
 			String(r.data.get("about", c.get("about", c.get("describe", "")))).strip_edges(), tall, wide, ", ".join(parts),
-			("; drawn %s" % ", ".join(drawn)) if drawn.size() > 1 else ("; a jaw that talks" if r.data.get("mouth") is Dictionary else "; no mouth that moves"),
+			("; drawn %s" % ", ".join(drawn)) if drawn.size() > 1
+				else ("; a jaw that talks" if r.data.get("mouth") is Dictionary else "; no mouth that moves"),
 			("; its own poses: " + ", ".join(own)) if not own.is_empty() else "",
 			(" Seen from its side, it looks to the %s as drawn; `facing: %s` turns it round to look the other way." % [looks,
 				"left" if looks == "right" else "right"]) if looks in ["left", "right"] else ""])
@@ -548,7 +577,8 @@ func director_vars(raw: String, error := "") -> Dictionary:
 	for s in sets():
 		set_lines.append("- \"%s\": %s%s%s" % [String(s["name"]), String(s.get("place", "")),
 			(" Where they stand in it: %s" % String(s["ground"])) if not String(s.get("ground", "")).is_empty() else "",
-			" Its ground line is traced: a puppet given `on_ground: true` keeps its feet on it wherever it goes across." if traced(String(s["name"])) else ""])
+			" Its ground line is traced: a puppet given `on_ground: true` keeps its feet on it wherever it goes across."
+				if traced(String(s["name"])) else ""])
 	var verb_lines := PackedStringArray()
 	for v in VERBS:
 		var args: Dictionary = Actions.ARGS.get(v, {})
@@ -558,7 +588,8 @@ func director_vars(raw: String, error := "") -> Dictionary:
 		verb_lines.append("- %s: %s.%s" % [v, VERBS[v], (" Args: " + "; ".join(named)) if not named.is_empty() else ""])
 	var words := Manuscript.strip_frontmatter(raw).strip_edges()
 	var dir_text := Direction.text_of(NoteStore.blocks_of(note_path).get(Direction.KEY))
-	return {"title": FrontMatter.field_of(raw, "title").strip_edges(), "brief": words if not words.is_empty() else "(the note says nothing more)",
+	return {"title": FrontMatter.field_of(raw, "title").strip_edges(), "brief": words if not words.is_empty()
+		else "(the note says nothing more)",
 		"has_direction": not dir_text.is_empty(), "direction": dir_text, "seconds": int(round(seconds)),
 		"shots": maxi(3, int(round(seconds / 4.0))), "cast": "\n".join(cast_lines), "sets": "\n".join(set_lines),
 		"verbs": "\n".join(verb_lines), "poses": ", ".join(Actions.POSE_NAMES), "gaits": ", ".join(Actions.GAITS),
@@ -567,8 +598,8 @@ func director_vars(raw: String, error := "") -> Dictionary:
 		"has_error": not error.is_empty(), "error": error}
 
 
-## Whether the storyboard [param data] (as the director wrote it) plays with this note's cast and sets: "" if it does, else what is
-## wrong, a sentence the director can act on.
+## Whether the storyboard [param data] (as the director wrote it) plays with this note's cast and sets: "" if it does, else what
+## is wrong, a sentence the director can act on.
 func check(data: Variant) -> String:
 	if not (data is Dictionary):
 		return "the reply was not one JSON object."
@@ -598,10 +629,12 @@ func check(data: Variant) -> String:
 			match String(ad.get("kind", "")):
 				"puppet":
 					if not rigs.has(String(ad.get("rig", ""))):
-						return "%s: %s's rig \"%s\" is not one of the cast (%s)." % [where, id, ad.get("rig", ""), ", ".join(rigs)]
+						return "%s: %s's rig \"%s\" is not one of the cast (%s)." \
+							% [where, id, ad.get("rig", ""), ", ".join(rigs)]
 				"backdrop":
 					if not set_names.has(String(ad.get("picture", ""))):
-						return "%s: the backdrop \"%s\" is not one of the sets (%s)." % [where, ad.get("picture", ""), ", ".join(set_names)]
+						return "%s: the backdrop \"%s\" is not one of the sets (%s)." \
+							% [where, ad.get("picture", ""), ", ".join(set_names)]
 				_:
 					return "%s: %s is a %s; a cartoon's cast is puppets and a backdrop." % [where, id, ad.get("kind", "")]
 		var cam: Dictionary = e.get("camera", {}) if e.get("camera") is Dictionary else {}
@@ -641,14 +674,15 @@ func check(data: Variant) -> String:
 	return ""
 
 
-## A character of shot [param e] going across on foot slower than [constant SLOWEST] (a walk, a run or a tiptoe; one far off and small
-## goes as it likes): what it is, a sentence; "" where none crawls.
+## A character of shot [param e] going across on foot slower than [constant SLOWEST] (a walk, a run or a tiptoe; one far off and
+## small goes as it likes): what it is, a sentence; "" where none crawls.
 func _crawls(e: Dictionary) -> String:
 	var at := {}
 	var tall := {}
 	for a in e.get("cast", []):
 		var ad: Dictionary = a if a is Dictionary else {}
-		if String(ad.get("kind", "")) == "puppet" and ad.get("at") is Array and (ad["at"] as Array).size() == 3 and not ((ad["at"] as Array)[0] is Array):
+		if String(ad.get("kind", "")) == "puppet" and ad.get("at") is Array and (ad["at"] as Array).size() == 3 \
+			and not ((ad["at"] as Array)[0] is Array):
 			at[String(ad.get("id", ""))] = float(ad["at"][0])
 			tall[String(ad.get("id", ""))] = float(Storyboard.sample(ad.get("height", 1.0), RandomNumberGenerator.new()))
 	var track: Dictionary = e.get("track", {}) if e.get("track") is Dictionary else {}
@@ -658,7 +692,8 @@ func _crawls(e: Dictionary) -> String:
 		var sd: Dictionary = sp if sp is Dictionary else {}
 		var args: Dictionary = sd.get("args", {}) if sd.get("args") is Dictionary else {}
 		var who := String(sd.get("target", ""))
-		if not at.has(who) or not (args.get("to") is Array) or (args["to"] as Array).size() != 3 or (args["to"] as Array)[0] is Array:
+		if not at.has(who) or not (args.get("to") is Array) or (args["to"] as Array).size() != 3 \
+			or (args["to"] as Array)[0] is Array:
 			continue
 		var x1 := float(args["to"][0])
 		var dx := absf(x1 - float(at[who]))
@@ -676,8 +711,9 @@ func _crawls(e: Dictionary) -> String:
 
 
 ## Two puppets of shot [param e] that start standing on each other: places closer than half of their two widths at nearly the same
-## depth (a puppet's width is its rig's at its height). "" where none do. How wide each is comes from its rig, read once. A thing (a
-## cast row's `thing`) is placed among characters on purpose, and one that `emerge`s from another starts inside it: neither counts.
+## depth (a puppet's width is its rig's at its height). "" where none do. How wide each is comes from its rig, read once. A thing
+## (a cast row's `thing`) is placed among characters on purpose, and one that `emerge`s from another starts inside it: neither
+## counts.
 func _crowded(e: Dictionary) -> String:
 	var them: Array = []
 	var things := cast().filter(func(c: Dictionary) -> bool: return bool(c.get("thing", false))).map(func(c: Dictionary) -> String: return String(c["name"]))
@@ -696,7 +732,9 @@ func _crowded(e: Dictionary) -> String:
 		var at: Array = ad.get("at", [0, 0, 0]) if ad.get("at") is Array and (ad.get("at") as Array).size() == 3 else [0, 0, 0]
 		if at[0] is Array or at[2] is Array:
 			continue
-		them.append({"id": String(ad.get("id", "")), "x": float(at[0]), "z": float(at[2]), "w": _width_of(String(ad.get("rig", "")), float(Storyboard.sample(ad.get("height", 1.0), RandomNumberGenerator.new())))})
+		them.append({"id": String(ad.get("id", "")), "x": float(at[0]), "z": float(at[2]),
+			"w": _width_of(String(ad.get("rig", "")),
+			float(Storyboard.sample(ad.get("height", 1.0), RandomNumberGenerator.new())))})
 	for i in them.size():
 		for j in range(i + 1, them.size()):
 			var a: Dictionary = them[i]
@@ -708,7 +746,8 @@ func _crowded(e: Dictionary) -> String:
 	return ""
 
 
-## How wide the puppet [param rig] is at [param tall] (its front drawing's width over its height); a usual width where it is not read.
+## How wide the puppet [param rig] is at [param tall] (its front drawing's width over its height); a usual width where it is not
+## read.
 func _width_of(rig: String, tall: float) -> float:
 	if not _widths.has(rig):
 		var r := PuppetRig.read_now(rig) if rigged(rig) else null
@@ -717,8 +756,8 @@ func _width_of(rig: String, tall: float) -> float:
 
 
 ## [param data] with every camera that FRAMES someone (`camera: {frame: id or [ids], size: face | chest | full, fov}`) placed by
-## their places and heights in that shot and where each one's face is drawn ([constant FRAMES]): the eye straight in front of them,
-## as far off as the size asks. The framing is the director's; the numbers are the puppets'.
+## their places and heights in that shot and where each one's face is drawn ([constant FRAMES]): the eye straight in front of
+## them, as far off as the size asks. The framing is the director's; the numbers are the puppets'.
 func framed(data: Dictionary) -> Dictionary:
 	var out := data.duplicate(true)
 	for key in ["sequence", "tail"]:
@@ -734,10 +773,10 @@ func framed(data: Dictionary) -> Dictionary:
 	return carried(out)
 
 
-## Each arm of shot [param e] that reaches in from an edge (its cast row's `reaches`) kept running off that edge of the frame, at its
-## place and wherever it moves to: as near the middle as its width lets it come while that end stays out of the widest frame - and
-## drawn bigger where it is too short for its far end to reach where the farthest move sends it. It never turns round (its moves keep
-## `turn: false`, and a `face` aimed at it is dropped): an arm that pulls back still runs off its edge.
+## Each arm of shot [param e] that reaches in from an edge (its cast row's `reaches`) kept running off that edge of the frame, at
+## its place and wherever it moves to: as near the middle as its width lets it come while that end stays out of the widest frame -
+## and drawn bigger where it is too short for its far end to reach where the farthest move sends it. It never turns round (its
+## moves keep `turn: false`, and a `face` aimed at it is dropped): an arm that pulls back still runs off its edge.
 func _keep_reaching(e: Dictionary) -> void:
 	var cam: Dictionary = e.get("camera", {}) if e.get("camera") is Dictionary else {}
 	var eye: Array = cam.get("eye", [0, 0, 4]) if cam.get("eye") is Array else [0, 0, 4]
@@ -768,7 +807,8 @@ func _keep_reaching(e: Dictionary) -> void:
 		for sp in track0.get("spans", []):
 			var sd0: Dictionary = sp if sp is Dictionary else {}
 			var a0: Dictionary = sd0.get("args", {}) if sd0.get("args") is Dictionary else {}
-			if String(sd0.get("target", "")) == String(ad.get("id", "")) and a0.get("to") is Array and (a0["to"] as Array).size() == 3 \
+			if String(sd0.get("target", "")) == String(ad.get("id", "")) and a0.get("to") is Array \
+				and (a0["to"] as Array).size() == 3 \
 					and not ((a0["to"] as Array)[0] is Array):
 				far = maxf(far, float(a0["to"][0]) * sign + w * 0.5)
 		var need := far - (mid * sign - half_w)
@@ -783,7 +823,8 @@ func _keep_reaching(e: Dictionary) -> void:
 	var track: Dictionary = e.get("track", {}) if e.get("track") is Dictionary else {}
 	if track.get("spans") is Array:
 		track["spans"] = (track["spans"] as Array).filter(func(sp: Variant) -> bool:
-			return not (sp is Dictionary and limit.has(String((sp as Dictionary).get("target", ""))) and String((sp as Dictionary).get("action", "")) == "face"))
+			return not (sp is Dictionary and limit.has(String((sp as Dictionary).get("target", "")))
+				and String((sp as Dictionary).get("action", "")) == "face"))
 	for sp in track.get("spans", []):
 		var sd: Dictionary = sp if sp is Dictionary else {}
 		var args: Dictionary = sd.get("args", {}) if sd.get("args") is Dictionary else {}
@@ -791,14 +832,16 @@ func _keep_reaching(e: Dictionary) -> void:
 		if limit.has(who) and String(sd.get("action", "")) == "move":
 			args["turn"] = false
 			sd["args"] = args
-		if limit.has(who) and args.get("to") is Array and (args["to"] as Array).size() == 3 and not ((args["to"] as Array)[0] is Array):
+		if limit.has(who) and args.get("to") is Array and (args["to"] as Array).size() == 3 \
+			and not ((args["to"] as Array)[0] is Array):
 			var lim: Array = limit[who]
-			args["to"][0] = minf(float(args["to"][0]), float(lim[1])) if String(lim[0]) == "left" else maxf(float(args["to"][0]), float(lim[1]))
+			args["to"][0] = minf(float(args["to"][0]), float(lim[1])) if String(lim[0]) == "left" \
+				else maxf(float(args["to"][0]), float(lim[1]))
 
 
-## [param data] with each character's mood carried into its next shot, wherever it was last seen: one that left a shot terrified is
-## terrified when it is cut back to, though shots without it came between (a body carried straight on keeps its mood already). A
-## `feel` at the shot's start where the shot does not set one itself then.
+## [param data] with each character's mood carried into its next shot, wherever it was last seen: one that left a shot terrified
+## is terrified when it is cut back to, though shots without it came between (a body carried straight on keeps its mood already).
+## A `feel` at the shot's start where the shot does not set one itself then.
 static func carried(data: Dictionary) -> Dictionary:
 	var mood := {}
 	for key in ["sequence", "tail"]:
@@ -819,13 +862,15 @@ static func carried(data: Dictionary) -> Dictionary:
 			for f in feels:
 				var tg: Variant = f.get("target", "")
 				for t in (tg as Array if tg is Array else [tg]):
-					mood[String(t)] = String((f.get("args", {}) as Dictionary).get("mood", "")) if f.get("args") is Dictionary else ""
+					mood[String(t)] = String((f.get("args", {}) as Dictionary).get("mood", "")) if f.get("args") is Dictionary \
+						else ""
 			if not track.is_empty():
 				track["spans"] = spans
 	return data
 
 
-## The camera of shot [param e] that frames [param cam]'s `frame` at its `size`: {eye, look, fov}; {} where nobody framed is in it.
+## The camera of shot [param e] that frames [param cam]'s `frame` at its `size`: {eye, look, fov}; {} where nobody framed is in
+## it.
 func frame_camera(e: Dictionary, cam: Dictionary) -> Dictionary:
 	var fr: Variant = cam["frame"]
 	var who: Array = (fr as Array).map(func(x: Variant) -> String: return String(x)) if fr is Array else [String(fr)]
@@ -844,7 +889,8 @@ func frame_camera(e: Dictionary, cam: Dictionary) -> Dictionary:
 		var ad: Dictionary = a if a is Dictionary else {}
 		if not who.has(String(ad.get("id", ""))) or String(ad.get("kind", "")) != "puppet":
 			continue
-		var at: Array = ad.get("at", [0, -0.72, 0]) if ad.get("at") is Array and (ad.get("at") as Array).size() == 3 else [0, -0.72, 0]
+		var at: Array = ad.get("at", [0, -0.72, 0]) if ad.get("at") is Array and (ad.get("at") as Array).size() == 3 \
+			else [0, -0.72, 0]
 		if at[0] is Array or at[1] is Array or at[2] is Array:
 			continue
 		var h := float(Storyboard.sample(ad.get("height", 1.0), RandomNumberGenerator.new()))
@@ -886,14 +932,15 @@ func frame_camera(e: Dictionary, cam: Dictionary) -> Dictionary:
 		frame_h = maxf(frame_h, (hi.x - lo.x) * 1.15 / FRAME_ASPECT)
 		look.x = (lo.x + hi.x) * 0.5
 	var fov := float(cam.get("fov", row["fov"]))
-	var d := frame_h / tan(deg_to_rad(fov) * 0.5)          # the stage's frame is d * tan(fov / 2) tall (its lens scales by the short side)
+	# the stage's frame is d * tan(fov / 2) tall (its lens scales by the short side)
+	var d := frame_h / tan(deg_to_rad(fov) * 0.5)
 	return {"eye": [snappedf(look.x, 0.001), snappedf(look.y, 0.001), snappedf(z + d, 0.001)],
 		"look": [snappedf(look.x, 0.001), snappedf(look.y, 0.001), snappedf(z, 0.001)], "fov": fov}
 
 
-## Where the rig [param rig]'s face is drawn, from its feet in shares of its height (x across as drawn, y up): {x, y} the middle of
-## its eyes (else three quarters up its head bone), `neck` where its head bone joins (null for none), `ok` false where it has neither
-## eyes nor a head bone to say. Read once from its front drawing's file.
+## Where the rig [param rig]'s face is drawn, from its feet in shares of its height (x across as drawn, y up): {x, y} the middle
+## of its eyes (else three quarters up its head bone), `neck` where its head bone joins (null for none), `ok` false where it has
+## neither eyes nor a head bone to say. Read once from its front drawing's file.
 func _face_of(rig: String) -> Dictionary:
 	if _faces.has(rig):
 		return _faces[rig]
@@ -908,7 +955,8 @@ func _face_of(rig: String) -> Dictionary:
 		var bones: Array = d.get("bones", [])
 		var ground := float(d.get("ground", 1.0))
 		var tall := maxf(1.0, ground - float(d.get("top", 0.0)))
-		var ax := float((bones[0] as Dictionary)["head"][0]) if not bones.is_empty() else float((d.get("size", [0, 0]) as Array)[0]) * 0.5
+		var ax := float((bones[0] as Dictionary)["head"][0]) if not bones.is_empty() \
+			else float((d.get("size", [0, 0]) as Array)[0]) * 0.5
 		var p := Vector2.INF
 		for b in bones:
 			if String((b as Dictionary).get("role", "")) == "head":
@@ -931,10 +979,10 @@ func _face_of(rig: String) -> Dictionary:
 	return out
 
 
-## [param data] (a storyboard that plays) as a cartoon plays it: every stage shot framed still (`shot: centered`, `behavior: static`)
-## where it names nothing else, so the camera moves only where the director moved it on purpose, never drifting or pushing in; no
-## fade up from black or down to it at its ends (`bookend: false`): a screen may come on in the middle of it, and a loop's end meets
-## its start; and, where it [param loops], its last shot followed by its first (`loop`), else its last held.
+## [param data] (a storyboard that plays) as a cartoon plays it: every stage shot framed still (`shot: centered`, `behavior:
+## static`) where it names nothing else, so the camera moves only where the director moved it on purpose, never drifting or
+## pushing in; no fade up from black or down to it at its ends (`bookend: false`): a screen may come on in the middle of it, and a
+## loop's end meets its start; and, where it [param loops], its last shot followed by its first (`loop`), else its last held.
 static func settled(data: Dictionary, loops: bool) -> Dictionary:
 	var out := data.duplicate(true)
 	out["bookend"] = false
@@ -959,8 +1007,8 @@ static func parse_board(text: String) -> Variant:
 	return Storyboard.whole(got) if got != null else null
 
 
-## The director's reply [param text] landed: checked, its cameras framed ([method framed]) and written as the note's storyboard. "" when
-## it is; what keeps it from playing; or "!" and why it would not write.
+## The director's reply [param text] landed: checked, its cameras framed ([method framed]) and written as the note's storyboard.
+## "" when it is; what keeps it from playing; or "!" and why it would not write.
 func land(text: String) -> String:
 	var data: Variant = parse_board(text)
 	var why := check(data)
@@ -990,7 +1038,8 @@ func _fail(key: String, why: String) -> String:
 	return why
 
 
-## What ended, landed: a rig handed in (or not), a set painted, a storyboard checked and written - or sent back once. Call each frame.
+## What ended, landed: a rig handed in (or not), a set painted, a storyboard checked and written - or sent back once. Call each
+## frame.
 func pump() -> void:
 	AgentJobs.pump()
 	for key in _work.keys():
@@ -1011,17 +1060,20 @@ func pump() -> void:
 			if bool(res.get("ok", false)):
 				_cut_drawing(String(w["name"]), String(w["key"]))
 			else:
-				_drawing_done(String(w["name"]), String(w["key"]), "failed", "the painter made nothing: %s" % String(res.get("error", "")).left(160))
+				_drawing_done(String(w["name"]), String(w["key"]), "failed", "the painter made nothing: %s"
+					% String(res.get("error", "")).left(160))
 		elif String(key).begins_with("rigdraw:"):
 			var ok := (w["tools"] as RiggerTools).submitted
 			_drawing_done(String(w["name"]), String(w["key"]), "done" if ok else "failed",
 				"" if ok else "the rigger handed nothing in: %s" % String(res.get("error", res.get("text", ""))).left(160))
 		elif String(key).begins_with("rig:"):
 			if not (w["tools"] as RiggerTools).submitted:
-				_fail(key, "the rigger stopped without handing a puppet in: %s" % String(res.get("error", res.get("text", ""))).left(200))
+				_fail(key, "the rigger stopped without handing a puppet in: %s"
+					% String(res.get("error", res.get("text", ""))).left(200))
 		elif String(key).begins_with("ground:"):
 			if not (w["surveyor"] as SurveyorTools).submitted:
-				_fail(key, "the surveyor stopped without handing a line in: %s" % String(res.get("error", res.get("text", ""))).left(200))
+				_fail(key, "the surveyor stopped without handing a line in: %s"
+					% String(res.get("error", res.get("text", ""))).left(200))
 		elif String(key).begins_with("set:"):
 			if not bool(res.get("ok", false)):
 				_fail(key, "the painter made nothing: %s" % String(res.get("error", "")).left(200))

@@ -13,40 +13,50 @@ class_name DeskLook
 ## What is on the desk and its light may be chosen: handed `picks` ([method of]: the things, the mat among them, and the
 ## mood), the seed only places them, so ticking another moves nothing about how the rest look. A desk handed none draws them all.
 ##
-## Nothing here is painted: a top's grain, a stone's veins, a mat's weave and every thing are shapes and shader patterns. The card table's one surface an agent paints (a top or a layer that is the episode's
-## painting, and the reading cloth [method Tables.sanitize] lays when it is handed no layers) is never chosen, so a desk
-## needs no painter and no agent (proof_check holds it).
+## Nothing here is painted: a top's grain, a stone's veins, a mat's weave and every thing are shapes and shader patterns. The card
+## table's one surface an agent paints (a top or a layer that is the episode's painting, and the reading cloth [method
+## Tables.sanitize] lays when it is handed no layers) is never chosen, so a desk needs no painter and no agent (proof_check holds
+## it).
 ##
-## The desk is lit as a table is: each desk has a mood ([constant Surroundings.LIGHTS], the Environment card's light) - the lamp at
-## night, candles, a window's daylight, a low sun at dusk, the moon, none - and the light it writes is the card table's ([Lights]: the sky's fill, the sun or the moon
-## through a window, lamps out of the shot), drawn here as the set dresser would write it and built by [DeskLight]; the
-## candles it puts on the desk are things like any other ([Props], a wick on the wax), their flames the table's.
+## The desk is lit as a table is: each desk has a mood ([constant Surroundings.LIGHTS], the Environment card's light) - the lamp
+## at night, candles, a window's daylight, a low sun at dusk, the moon, none - and the light it writes is the card table's
+## ([Lights]: the sky's fill, the sun or the moon through a window, lamps out of the shot), drawn here as the set dresser would
+## write it and built by [DeskLight]; the candles it puts on the desk are things like any other ([Props], a wick on the wax),
+## their flames the table's.
 ##
 ## What is on the desk stays out of the pen's way and the pages': nothing on the pad or behind it (the turned pages lie
 ## there, [LegalPad]), nothing tall beside the pad's right edge, where the pen leans out as it writes and waits ([constant
 ## DeskFormat.PARK]), nothing tall in front of it, where the camera looks over it ([method _placed]), and nothing where
 ## the pen lies before a letter's writer picks it up ([method pen_rest]).
 
-## The things a desk may have. `tall`: kept back from the pad (it would stand in the pen's or the camera's way); `weight`:
-## how often it is chosen among the things lying about - none for a candle, which its desk's mood sets down ([constant
-## Surroundings.LIGHTS]), and none for what is only ever chosen ([method of]'s `picks`); `lit`: it burns; `layer`: it lies under the
-## pad, not on the desk ([method _desk]); `face`: the material of what must be seen of it, kept in the frame before the
-## rest ([method _pack]; a dog tag's bone, its chain may hang past the edge).
+## The things a desk may have. `tall`: kept back from the pad (it would stand in the pen's or the camera's way); `weight`: how
+## often it is chosen among the things lying about - none for a candle, which its desk's mood sets down ([constant
+## Surroundings.LIGHTS]), and none for what is only ever chosen ([method of]'s `picks`); `lit`: it burns; `layer`: it lies under
+## the pad, not on the desk ([method _desk]); `face`: the material of what must be seen of it, kept in the frame before the rest
+## ([method _pack]; a dog tag's bone, its chain may hang past the edge).
 const THINGS := {
-	"mug": {"label": "a mug", "blurb": "A glazed mug, often with coffee or tea in it, its handle any way round.", "tall": true, "weight": 3.0},
-	"pencil": {"label": "a pencil", "blurb": "A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end.", "tall": false, "weight": 3.0},
+	"mug": {"label": "a mug", "blurb": "A glazed mug, often with coffee or tea in it, its handle any way round.", "tall": true,
+		"weight": 3.0},
+	"pencil": {"label": "a pencil", "blurb": "A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end.",
+		"tall": false, "weight": 3.0},
 	"pencil_cup": {"label": "a cup of pencils", "blurb": "A cup holding a few pencils, leaning.", "tall": true, "weight": 1.5},
 	"eraser": {"label": "an eraser", "blurb": "A block eraser, its edges worn round.", "tall": false, "weight": 2.0},
-	"books": {"label": "books", "blurb": "One to three hardbacks lying in a stack, each a little askew.", "tall": false, "weight": 2.5},
+	"books": {"label": "books", "blurb": "One to three hardbacks lying in a stack, each a little askew.", "tall": false,
+		"weight": 2.5},
 	"clips": {"label": "paper clips", "blurb": "A few bent-wire clips lying loose.", "tall": false, "weight": 1.5},
 	"cards": {"label": "index cards", "blurb": "A stack of index cards or a pad of sticky notes.", "tall": false, "weight": 1.5},
 	"ruler": {"label": "a ruler", "blurb": "A straight ruler of wood or steel.", "tall": false, "weight": 1.0},
 	"cactus": {"label": "a cactus", "blurb": "A small ribbed cactus in a clay pot.", "tall": true, "weight": 1.0},
-	"taper": {"label": "a candle", "blurb": "A taper burning in a candlestick of brass, pewter, glazed clay or turned wood, its wax dripping.", "tall": true, "weight": 0.0, "lit": true},
-	"pillar": {"label": "a pillar candle", "blurb": "A thick candle burning on a small dish, one wick or a few.", "tall": true, "weight": 0.0, "lit": true},
-	"tealights": {"label": "tea lights", "blurb": "Two or three tea lights burning in their tins on a saucer.", "tall": false, "weight": 0.0, "lit": true},
+	"taper": {"label": "a candle",
+		"blurb": "A taper burning in a candlestick of brass, pewter, glazed clay or turned wood, its wax dripping.", "tall": true,
+		"weight": 0.0, "lit": true},
+	"pillar": {"label": "a pillar candle", "blurb": "A thick candle burning on a small dish, one wick or a few.", "tall": true,
+		"weight": 0.0, "lit": true},
+	"tealights": {"label": "tea lights", "blurb": "Two or three tea lights burning in their tins on a saucer.", "tall": false,
+		"weight": 0.0, "lit": true},
 	"dog_tag": {"label": "a dog tag", "blurb": "A flat, polished steel tag cut in the shape of a dog's bone, a V of two straight struts at the middle of its edge cast with it and a long fine chain through it - dropped beside it in a heap, its clasp along it.", "tall": false, "weight": 0.0, "face": "tag"},
-	"mat": {"label": "a desk mat", "blurb": "A mat of felt, wool, linen or cotton under the pad, now and then with a border.", "tall": false, "weight": 0.0, "layer": true},
+	"mat": {"label": "a desk mat", "blurb": "A mat of felt, wool, linen or cotton under the pad, now and then with a border.",
+		"tall": false, "weight": 0.0, "layer": true},
 }
 ## Where the desk's light comes from ([constant Lights.FROM]'s degrees: 270 the writer's left): the left, as for a right
 ## hand, whose shadow then falls away from the line.
@@ -137,11 +147,11 @@ const CARD_LIFT := 0.0006
 static var _card_fonts := {}     # a hand -> its font for a card ([method _card_font])
 
 
-## The look of the desk with seed [param seed]: `paper`, `rule`, `margin`, `ink`, `binding`, `board` (colors); `pen`
-## ({body, trim, rest - its nib and turn, [method pen_rest]}); `lamp` ({color, energy, at, share - of it on}); `fill` (a
-## color); `mood` ([constant Surroundings.LIGHTS]) and `light` (the room's, [method Lights.sanitize]d); `top` and `layers` ([Tables]'
-## spec, `materials` its materials) and `things` ([{kind, thing, materials}], not yet placed - [method dress] places them;
-## the candles first).
+## The look of the desk with seed [param seed]: `paper`, `rule`, `margin`, `ink`, `binding`, `board` (colors); `pen` ({body, trim,
+## rest - its nib and turn, [method pen_rest]}); `lamp` ({color, energy, at, share - of it on}); `fill` (a color); `mood`
+## ([constant Surroundings.LIGHTS]) and `light` (the room's, [method Lights.sanitize]d); `top` and `layers` ([Tables]' spec,
+## `materials` its materials) and `things` ([{kind, thing, materials}], not yet placed - [method dress] places them; the candles
+## first).
 ##
 ## [param picks] is what was chosen for it ([method picks_of]): `things` (the [constant THINGS] keys on it, the mat among
 ## them - each once, any order), `mood`, what is written on its index cards (`card_text`, in `hand`), and the props kept that
@@ -159,7 +169,8 @@ static func of(seed: int, picks := {}) -> Dictionary:
 		_:
 			out["paper"] = Color.from_hsv(r.randf(), r.randf_range(0.08, 0.18), r.randf_range(0.95, 1.0))
 	out["rule"] = Color.from_hsv(r.randf_range(0.55, 0.6), r.randf_range(0.3, 0.45), r.randf_range(0.8, 0.9), 0.85)
-	out["margin"] = Color.from_hsv(fposmod(r.randf_range(-0.02, 0.02), 1.0), r.randf_range(0.45, 0.6), r.randf_range(0.8, 0.9), 0.8)
+	out["margin"] = Color.from_hsv(fposmod(r.randf_range(-0.02, 0.02), 1.0), r.randf_range(0.45, 0.6), r.randf_range(0.8, 0.9),
+		0.8)
 	r = _rng(seed, "ink")
 	match _pick(r, [["blue-black", 4.0], ["black", 3.0], ["blue", 2.0], ["green", 0.7], ["brown", 0.7]]):
 		"blue-black":
@@ -175,7 +186,8 @@ static func of(seed: int, picks := {}) -> Dictionary:
 	r = _rng(seed, "binding")
 	match _pick(r, [["red", 5.0], ["black", 2.5], ["blue", 1.5], ["green", 0.8], ["brown", 0.8]]):
 		"red":
-			out["binding"] = Color.from_hsv(fposmod(r.randf_range(-0.03, 0.01), 1.0), r.randf_range(0.55, 0.75), r.randf_range(0.35, 0.6))
+			out["binding"] = Color.from_hsv(fposmod(r.randf_range(-0.03, 0.01), 1.0), r.randf_range(0.55, 0.75),
+				r.randf_range(0.35, 0.6))
 		"black":
 			out["binding"] = Color.from_hsv(r.randf(), r.randf_range(0.0, 0.1), r.randf_range(0.07, 0.14))
 		"blue":
@@ -194,7 +206,8 @@ static func of(seed: int, picks := {}) -> Dictionary:
 	# where it lies ([method pen_rest]), on a generator of its own, so nothing else on the desk moves for it
 	r = _rng(seed, "pen rest")
 	out["pen"]["seed"] = seed
-	out["pen"]["rest"] = {"nib": Vector2(LegalPad.W * 0.5 + r.randf_range(PEN_OFF.x, PEN_OFF.y), r.randf_range(PEN_AT.x, PEN_AT.y)),
+	out["pen"]["rest"] = {"nib": Vector2(LegalPad.W * 0.5 + r.randf_range(PEN_OFF.x, PEN_OFF.y),
+		r.randf_range(PEN_AT.x, PEN_AT.y)),
 		"turn": deg_to_rad(r.randf_range(PEN_TURN.x, PEN_TURN.y))}
 	r = _rng(seed, "lamp")
 	out["lamp"] = {"color": _kelvin(r.randf_range(2700.0, 4300.0)), "energy": r.randf_range(1.3, 1.7),
@@ -248,23 +261,24 @@ static func _played(things: Array, makes: Dictionary) -> Array:
 	return out
 
 
-## The props kept that play a document's desk things ([param cfg]'s `makes`), each a [constant THINGS] kind played by `{kept: name}`
-## with the version it was chosen at (`v`, [method PropMakes.chosen]); any other dropped.
+## The props kept that play a document's desk things ([param cfg]'s `makes`), each a [constant THINGS] kind played by `{kept:
+## name}` with the version it was chosen at (`v`, [method PropMakes.chosen]); any other dropped.
 static func makes_of(cfg: Dictionary) -> Dictionary:
 	var out := {}
 	var m: Dictionary = cfg["makes"] if cfg.get("makes") is Dictionary else {}
 	for k in m:
 		var c: Variant = m[k]
-		if THINGS.has(String(k)) and c is Dictionary and (c as Dictionary).get("kept") is String and not String(c["kept"]).strip_edges().is_empty():
+		if THINGS.has(String(k)) and c is Dictionary and (c as Dictionary).get("kept") is String \
+			and not String(c["kept"]).strip_edges().is_empty():
 			out[String(k)] = {"kept": String(c["kept"])}
 			if (c as Dictionary).get("v") is String:
 				out[String(k)]["v"] = String(c["v"])
 	return out
 
 
-## What a document's `letter` chose for its desk ([LetterRows]): `things` and `makes` where it carries them, what is written on its
-## index cards (`card_text`) with the hand it is written in, and its light (`mood`) where the document's [param environment] chooses
-## one ([constant Surroundings.LIGHTS], the Environment card's) - [method of]'s `picks`.
+## What a document's `letter` chose for its desk ([LetterRows]): `things` and `makes` where it carries them, what is written on
+## its index cards (`card_text`) with the hand it is written in, and its light (`mood`) where the document's [param environment]
+## chooses one ([constant Surroundings.LIGHTS], the Environment card's) - [method of]'s `picks`.
 static func picks_of(letter: Dictionary, environment: Variant = {}) -> Dictionary:
 	var out := {}
 	if letter.get("things") is Array:
@@ -305,26 +319,31 @@ static func _light(seed: int, mood: String) -> Dictionary:
 	var r := _rng(seed, "light")
 	var from := r.randf_range(FROM_LEFT.x, FROM_LEFT.y)
 	var window := {"name": "the window", "kind": String(_pick(r, [["window", 5.0], ["lattice", 1.0]])),
-		"at": [r.randf_range(-12.0, 12.0), r.randf_range(-15.0, 8.0)], "size": [r.randf_range(80.0, 130.0), r.randf_range(100.0, 150.0)],
+		"at": [r.randf_range(-12.0, 12.0), r.randf_range(-15.0, 8.0)],
+			"size": [r.randf_range(80.0, 130.0), r.randf_range(100.0, 150.0)],
 		"panes": [r.randi_range(1, 3), r.randi_range(2, 4)], "bars": r.randf_range(1.5, 3.0),
 		"pattern": String(_pick(r, [["grid", 2.0], ["diamonds", 1.0], ["hexes", 0.5]])), "cell": r.randf_range(9.0, 18.0)}
-	var night_sky := {"color": _hex(Color.from_hsv(r.randf_range(0.58, 0.68), r.randf_range(0.2, 0.45), r.randf_range(0.35, 0.6))),
+	var night_sky := {"color": _hex(Color.from_hsv(r.randf_range(0.58, 0.68), r.randf_range(0.2, 0.45),
+		r.randf_range(0.35, 0.6))),
 		"strength": r.randf_range(0.1, 0.25)}
 	var out := {}
 	match mood:
 		"daylight":
-			out["sky"] = {"color": _hex(Color.from_hsv(r.randf_range(0.56, 0.62), r.randf_range(0.08, 0.2), r.randf_range(0.82, 0.95))),
+			out["sky"] = {"color": _hex(Color.from_hsv(r.randf_range(0.56, 0.62), r.randf_range(0.08, 0.2),
+				r.randf_range(0.82, 0.95))),
 				"strength": r.randf_range(0.45, 0.8), "shadows": r.randf_range(0.3, 0.7)}
 			out["sun"] = {"look": "sun", "from": from, "height": r.randf_range(28.0, 55.0), "strength": r.randf_range(0.6, 0.9),
 				"softness": r.randf_range(0.1, 0.25)}
 			out["through"] = [window]
 			if r.randf() < 0.4:
-				out["clouds"] = {"cover": r.randf_range(0.2, 0.5), "size": r.randf_range(0.3, 0.7), "speed": r.randf_range(0.2, 0.5)}
+				out["clouds"] = {"cover": r.randf_range(0.2, 0.5), "size": r.randf_range(0.3, 0.7),
+					"speed": r.randf_range(0.2, 0.5)}
 			if r.randf() < 0.15:
 				out["birds"] = {"look": String(_pick(r, [["pigeon", 2.0], ["crow", 1.0], ["gull", 1.0], ["swallow", 1.0]])),
 					"every": r.randf_range(40.0, 120.0)}
 		"dusk":
-			out["sky"] = {"color": _hex(Color.from_hsv(r.randf_range(0.7, 0.8), r.randf_range(0.15, 0.35), r.randf_range(0.5, 0.75))),
+			out["sky"] = {"color": _hex(Color.from_hsv(r.randf_range(0.7, 0.8), r.randf_range(0.15, 0.35),
+				r.randf_range(0.5, 0.75))),
 				"strength": r.randf_range(0.2, 0.4)}
 			out["sun"] = {"look": "sun", "from": from, "height": r.randf_range(8.0, 18.0), "strength": r.randf_range(0.5, 0.8),
 				"color": _hex(_kelvin(r.randf_range(2200.0, 3000.0))), "softness": r.randf_range(0.15, 0.35)}
@@ -333,7 +352,8 @@ static func _light(seed: int, mood: String) -> Dictionary:
 			night_sky["strength"] = r.randf_range(0.1, 0.18)
 			out["sky"] = night_sky
 			out["sun"] = {"look": "moon", "from": from, "height": r.randf_range(30.0, 50.0), "strength": r.randf_range(0.5, 0.65),
-				"color": String((Surroundings.LIGHTS["moonlight"] as Dictionary)["key_color"]), "softness": r.randf_range(0.3, 0.5)}
+				"color": String((Surroundings.LIGHTS["moonlight"] as Dictionary)["key_color"]),
+					"softness": r.randf_range(0.3, 0.5)}
 			out["through"] = [window]
 		"darkness":
 			night_sky["strength"] = r.randf_range(0.03, 0.06)
@@ -342,12 +362,14 @@ static func _light(seed: int, mood: String) -> Dictionary:
 			night_sky["strength"] = r.randf_range(0.05, 0.14)
 			out["sky"] = night_sky
 			if r.randf() < 0.5:
-				out["lamps"] = [{"name": "the room's light", "look": String(_pick(r, [["fire", 1.5], ["candles", 1.5], ["lantern", 1.0]])),
+				out["lamps"] = [{"name": "the room's light",
+					"look": String(_pick(r, [["fire", 1.5], ["candles", 1.5], ["lantern", 1.0]])),
 					"from": r.randf_range(0.0, 360.0), "strength": r.randf_range(0.3, 0.7)}]
 		_:
 			out["sky"] = night_sky
 			if r.randf() < 0.6:
-				out["lamps"] = [{"name": "the room's light", "look": String(_pick(r, [["screen", 1.5], ["street lamp", 1.5], ["candles", 1.2],
+				out["lamps"] = [{"name": "the room's light",
+					"look": String(_pick(r, [["screen", 1.5], ["street lamp", 1.5], ["candles", 1.2],
 					["fire", 1.0], ["lantern", 0.6]])), "from": r.randf_range(0.0, 360.0), "strength": r.randf_range(0.3, 0.7)}]
 			if r.randf() < 0.35:
 				out["sun"] = {"look": "moon", "from": from, "height": r.randf_range(25.0, 50.0)}
@@ -375,7 +397,8 @@ static func _desk(seed: int, mat_chosen: Variant = null) -> Dictionary:
 	var r := _rng(seed, "top")
 	var kind := String(_pick(r, [["wood", 6.5], ["painted", 1.2], ["stone", 1.2], ["leather", 0.6], ["fabric", 0.5]]))
 	var mat := {"kind": kind}
-	var top := {"shape": "rect", "size": [r.randf_range(150.0, 200.0), r.randf_range(110.0, 140.0)], "thickness": r.randf_range(2.5, 4.5),
+	var top := {"shape": "rect", "size": [r.randf_range(150.0, 200.0), r.randf_range(110.0, 140.0)],
+		"thickness": r.randf_range(2.5, 4.5),
 		"edge": "eased", "material": "the desk"}
 	match kind:
 		"wood":
@@ -390,7 +413,8 @@ static func _desk(seed: int, mat_chosen: Variant = null) -> Dictionary:
 				top["boards"] = {"width": r.randf_range(9.0, 22.0), "turn": 0.0 if r.randf() < 0.75 else 90.0}
 		"stone":
 			var light := r.randf() < 0.5
-			var c := Color.from_hsv(r.randf(), r.randf_range(0.0, 0.1), r.randf_range(0.75, 0.92) if light else r.randf_range(0.12, 0.3))
+			var c := Color.from_hsv(r.randf(), r.randf_range(0.0, 0.1), r.randf_range(0.75, 0.92) if light
+				else r.randf_range(0.12, 0.3))
 			mat["color"] = _hex(c)
 			mat["color2"] = _hex(c.darkened(r.randf_range(0.3, 0.5)) if light else c.lightened(r.randf_range(0.15, 0.3)))
 			mat["polish"] = r.randf_range(0.2, 0.7)
@@ -404,18 +428,21 @@ static func _desk(seed: int, mat_chosen: Variant = null) -> Dictionary:
 				r.randf_range(0.4, 0.7), r.randf_range(0.1, 0.35)))
 			mat["wear"] = r.randf_range(0.1, 0.4)
 		_:
-			mat["color"] = _hex(Color.from_hsv(r.randf_range(0.28, 0.42) if r.randf() < 0.6 else r.randf(), r.randf_range(0.3, 0.6), r.randf_range(0.12, 0.35)))
+			mat["color"] = _hex(Color.from_hsv(r.randf_range(0.28, 0.42) if r.randf() < 0.6 else r.randf(),
+				r.randf_range(0.3, 0.6), r.randf_range(0.12, 0.35)))
 	var layers: Array = []
 	r = _rng(seed, "mat")
 	var drawn := r.randf() < 0.45
 	if bool(mat_chosen) if mat_chosen != null else drawn:
 		var mc := Color.from_hsv(r.randf(), r.randf_range(0.15, 0.6), r.randf_range(0.12, 0.45))
 		var lay := {"name": "the desk mat", "what": "a mat to write on", "outline": "rect",
-			"size": [r.randf_range(52.0, 75.0), r.randf_range(38.0, 55.0)], "at": [r.randf_range(-3.0, 3.0), r.randf_range(-2.0, 5.0)],
+			"size": [r.randf_range(52.0, 75.0), r.randf_range(38.0, 55.0)],
+				"at": [r.randf_range(-3.0, 3.0), r.randf_range(-2.0, 5.0)],
 			"turn": r.randf_range(-3.0, 3.0), "fabric": _pick(r, [["felt", 3.0], ["wool", 1.5], ["linen", 1.0], ["cotton", 0.8]]),
 			"pattern": {"kind": "plain", "colors": [_hex(mc)]}}
 		if r.randf() < 0.3:
-			lay["border"] = {"width": r.randf_range(0.6, 2.0), "inset": r.randf_range(0.5, 2.5), "color": _hex(mc.lightened(r.randf_range(0.2, 0.5)))}
+			lay["border"] = {"width": r.randf_range(0.6, 2.0), "inset": r.randf_range(0.5, 2.5),
+				"color": _hex(mc.lightened(r.randf_range(0.2, 0.5)))}
 		layers.append(lay)
 	var mats := {"the desk": Props.sanitize_material(mat, String(mat["color"]))}
 	return {"top": top, "layers": layers, "materials": mats}
@@ -482,9 +509,9 @@ static func spec_of(kind: String, seed: int) -> Dictionary:
 	return _shipped(kind, seed)
 
 
-## Thing [param kind]'s own make: its role's prop shipped in data/props ([constant PropMakes.ROLES] `own`), `{things, materials}` -
-## with the index cards' [param written] words on them (`writing`) and a dog tag's name, drawn from the desk's [param seed], engraved
-## where its prop says (`engraving`, [method tag_name]; never a name kept in the prop).
+## Thing [param kind]'s own make: its role's prop shipped in data/props ([constant PropMakes.ROLES] `own`), `{things, materials}`
+## - with the index cards' [param written] words on them (`writing`) and a dog tag's name, drawn from the desk's [param seed],
+## engraved where its prop says (`engraving`, [method tag_name]; never a name kept in the prop).
 static func _shipped(kind: String, seed: int, written := "") -> Dictionary:
 	var o := PropMakes.own_of(kind)
 	if o.is_empty():
@@ -498,7 +525,8 @@ static func _shipped(kind: String, seed: int, written := "") -> Dictionary:
 		var e := _engraving_of(kind)
 		if not e.is_empty():
 			var at: Array = e["at"]
-			out["engraving"] = {"text": name.to_upper(), "at": Vector3(float(at[0]), float(at[1]), float(at[2])), "cap": float(e["cap"]),
+			out["engraving"] = {"text": name.to_upper(), "at": Vector3(float(at[0]), float(at[1]), float(at[2])),
+				"cap": float(e["cap"]),
 				"wide": float(e["wide"])}
 	return out
 
@@ -521,13 +549,16 @@ static var _engravings := {}
 static var _engravings_lock := Mutex.new()
 
 
-## Where a name goes on thing [param kind]'s shipped prop (its file's `engraving`: `{at, cap, wide}`), {} where it takes none; read once.
+## Where a name goes on thing [param kind]'s shipped prop (its file's `engraving`: `{at, cap, wide}`), {} where it takes none;
+## read once.
 static func _engraving_of(kind: String) -> Dictionary:
 	_engravings_lock.lock()
 	if not _engravings.has(kind):
 		var path := String((PropMakes.ROLES.get(kind, {}) as Dictionary).get("own", ""))
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if not path.is_empty() and FileAccess.file_exists(path) else null
-		_engravings[kind] = (d as Dictionary).get("engraving", {}) if d is Dictionary and (d as Dictionary).get("engraving") is Dictionary else {}
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if not path.is_empty() \
+			and FileAccess.file_exists(path) else null
+		_engravings[kind] = (d as Dictionary).get("engraving", {}) if d is Dictionary \
+			and (d as Dictionary).get("engraving") is Dictionary else {}
 	var e: Dictionary = _engravings[kind]
 	_engravings_lock.unlock()
 	return e
@@ -648,9 +679,9 @@ static func _card_font(hand: String) -> Font:
 	return _card_fonts[key]
 
 
-## The desk as a set generator ([constant SetPart.GENERATORS] `desk`): [param inputs] `{look, seed, face}` dressed ([method dress]),
-## nothing left lying within [param told]'s `clear` (`[x, z]`, half the stretch round the pad's middle a book open on it covers):
-## `{root, things: [{key, role, made}], lit}`, each thing its kind's role. Touches no tree.
+## The desk as a set generator ([constant SetPart.GENERATORS] `desk`): [param inputs] `{look, seed, face}` dressed ([method
+## dress]), nothing left lying within [param told]'s `clear` (`[x, z]`, half the stretch round the pad's middle a book open on it
+## covers): `{root, things: [{key, role, made}], lit}`, each thing its kind's role. Touches no tree.
 static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 	var face := float(inputs.get("face", LegalPad.DESK_Y))
 	var dressed := dress(inputs["look"], int(inputs.get("seed", 1)), face)
@@ -679,7 +710,8 @@ static func dress(look: Dictionary, seed: int, face: float) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Desk"
 	# ...a top alone: what holds it up is never in the shot ([constant Tables.BASES] `none`)
-	var top: Dictionary = (look["top"] as Dictionary).duplicate() if look.get("top") is Dictionary else Tables.DEFAULT_TOP.duplicate()
+	var top: Dictionary = (look["top"] as Dictionary).duplicate() if look.get("top") is Dictionary \
+		else Tables.DEFAULT_TOP.duplicate()
 	top["base"] = "none"
 	var spec := Tables.sanitize(top, look["layers"], look["materials"], [])
 	var built := Tables.build(spec, seed)
@@ -702,7 +734,8 @@ static func dress(look: Dictionary, seed: int, face: float) -> Dictionary:
 		var near := bool((THINGS[String(t["kind"])] as Dictionary).get("lit", false))
 		var r := _rng(seed, "place %d" % i)
 		var right := near and _candle_right(seed, lit.size())
-		var at := _placed(r, rad, (tall and not near) or right, taken, (CANDLE_RIGHT if right else CANDLE_BAND) if near else REACH)
+		var at := _placed(r, rad, (tall and not near) or right, taken, (CANDLE_RIGHT if right else CANDLE_BAND) if near
+			else REACH)
 		if near and at.x == INF:
 			# a candle is the light: past the frame's edge, or anywhere it fits, before none at all
 			at = _placed(r, rad, right, taken, CANDLE_RIGHT_WIDER if right else CANDLE_WIDER)
@@ -736,7 +769,8 @@ static func dress(look: Dictionary, seed: int, face: float) -> Dictionary:
 ## where the pen taps the desk ([constant TAP_LANE]), or on the pens ([method pen_rest]), and nothing tall where the pen
 ## leans out and waits ([constant DeskFormat.PARK]). Each thing's tries are its own kind's ([method _rng]). Each is added
 ## under [param root], what burns to [param lit] and each thing to [param things_out] as [method dress] gives them.
-static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken: Array, mat: Rect2, lit: Array, things_out: Array) -> void:
+static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken: Array, mat: Rect2, lit: Array,
+	things_out: Array) -> void:
 	var things: Array = look["things"]
 	var made_all: Array = []
 	var rank: Array = []
@@ -797,7 +831,8 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken:
 			# as things are set down beside a page, and half any way round
 			var th := r.randf() * TAU
 			if long and r.randf() >= PACK_ASKEW:
-				th = (PI * 0.5 if half.x > half.y else 0.0) + r.randf_range(-PACK_SWAY, PACK_SWAY) + (PI if r.randf() < 0.5 else 0.0)
+				th = (PI * 0.5 if half.x > half.y else 0.0) + r.randf_range(-PACK_SWAY, PACK_SWAY) \
+					+ (PI if r.randf() < 0.5 else 0.0)
 			elif not long and r.randf() < 0.5:
 				th = PI * 0.5 * float(r.randi_range(0, 3)) + r.randf_range(-PACK_SWAY, PACK_SWAY)
 			var reach := Vector2.ZERO
@@ -936,10 +971,12 @@ static func _overlap(a: PackedVector2Array, b: PackedVector2Array) -> bool:
 ## How far [param foot] lies from the pad's edge (meters; it never lies on it) - on the right, from the lane past it where
 ## the pen taps the desk ([constant TAP_LANE]), so neither side is nearer.
 static func _gap(foot: PackedVector2Array) -> float:
-	var pad := Rect2(-LegalPad.W * 0.5, -LegalPad.H * 0.5 - LegalPad.BIND_W, LegalPad.W + TAP_LANE - PAD_ROOM, LegalPad.H + LegalPad.BIND_W)
+	var pad := Rect2(-LegalPad.W * 0.5, -LegalPad.H * 0.5 - LegalPad.BIND_W, LegalPad.W + TAP_LANE - PAD_ROOM, LegalPad.H
+		+ LegalPad.BIND_W)
 	var least := INF
 	for q in foot:
-		var d := Vector2(maxf(maxf(pad.position.x - q.x, q.x - pad.end.x), 0.0), maxf(maxf(pad.position.y - q.y, q.y - pad.end.y), 0.0))
+		var d := Vector2(maxf(maxf(pad.position.x - q.x, q.x - pad.end.x), 0.0),
+			maxf(maxf(pad.position.y - q.y, q.y - pad.end.y), 0.0))
 		least = minf(least, d.length())
 	return least
 
@@ -1010,7 +1047,8 @@ static func _placed(r: RandomNumberGenerator, rad: float, tall: bool, taken: Arr
 	var pad_foot := LegalPad.H * 0.5 + PAD_ROOM + rad
 	var area := within if within == REACH else within.grow(rad)
 	for _try in 80:
-		var p := Vector2(r.randf_range(area.position.x + rad, area.end.x - rad), r.randf_range(area.position.y + rad, area.end.y - rad))
+		var p := Vector2(r.randf_range(area.position.x + rad, area.end.x - rad),
+			r.randf_range(area.position.y + rad, area.end.y - rad))
 		if absf(p.x) < pad_x and p.y < pad_foot:
 			continue            # on the pad, or behind it where the turned pages lie
 		if tall and (p.x > -TALL_LEFT - rad and p.x < TALL_RIGHT + rad or p.y > pad_foot - 0.04):
@@ -1058,5 +1096,6 @@ static func _kelvin(k: float) -> Color:
 	var red := 1.0 if t <= 66.0 else clampf(329.698727446 * pow(t - 60.0, -0.1332047592) / 255.0, 0.0, 1.0)
 	var green := clampf((99.4708025861 * log(t) - 161.1195681661) / 255.0, 0.0, 1.0) if t <= 66.0 \
 		else clampf(288.1221695283 * pow(t - 60.0, -0.0755148492) / 255.0, 0.0, 1.0)
-	var blue := 1.0 if t >= 66.0 else (0.0 if t <= 19.0 else clampf((138.5177312231 * log(t - 10.0) - 305.0447927307) / 255.0, 0.0, 1.0))
+	var blue := 1.0 if t >= 66.0 \
+		else (0.0 if t <= 19.0 else clampf((138.5177312231 * log(t - 10.0) - 305.0447927307) / 255.0, 0.0, 1.0))
 	return Color(red, green, blue)

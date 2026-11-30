@@ -122,7 +122,8 @@ func _add_row(i: int, label: String, from: float, to: float, color: Color) -> vo
 			var a := float(m["off"])
 			retimed.emit(i, a, a + float(m["out"]) - float(m["in"])))
 	lane.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index \
+			== MOUSE_BUTTON_LEFT:
 			picked.emit(i))
 	_rows.append(row)
 	add_child(lane)

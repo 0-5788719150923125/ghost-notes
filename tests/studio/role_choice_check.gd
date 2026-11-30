@@ -1,7 +1,7 @@
 extends Node
 
-## role_choice_check - a prop refined and chosen again for the part it plays ([method PropMakes.choose_kept]), from the Studio's and
-## the Dispatch desk's Props cards ([WorldProps], [DispatchProps]), and the pictures every props section takes the one way
+## role_choice_check - a prop refined and chosen again for the part it plays ([method PropMakes.choose_kept]), from the Studio's
+## and the Dispatch desk's Props cards ([WorldProps], [DispatchProps]), and the pictures every props section takes the one way
 ## ([method ShelfSection.pictures_from], [method PropSection.pictured]), on a library of the test's own:
 ##
 ##   tests/run_boot_probe.sh tests/studio/role_choice_check.gd 120
@@ -17,7 +17,8 @@ extends Node
 
 const ROOT := "user://role_choice_check"
 const CAM := {"name": "boxy camera", "parts": [{"shape": "box", "size": [12, 8, 6], "material": "body",
-	"points": {"lens": [0, 4, 6], "body": [0, 8, 0]}}, {"shape": "face", "name": "screen", "size": [6, 4], "at": [9, 4, 3], "material": "glass"}]}
+	"points": {"lens": [0, 4, 6], "body": [0, 8, 0]}},
+		{"shape": "face", "name": "screen", "size": [6, 4], "at": [9, 4, 3], "material": "glass"}]}
 const CAM_MATS := {"body": {"kind": "plastic", "color": "#222222"}, "glass": {"kind": "glass", "color": "#88aacc"}}
 
 var _fails := 0
@@ -74,8 +75,10 @@ func _studio() -> void:
 	var vi := ThingLibrary.add_version(name, blind, CAM_MATS, "no lens", "the gate")
 	ThingLibrary.use_version(name, vi)
 	told = sp.refined("role:camera", name)
-	_ok(told.contains("point lens") and card.make_of("camera") == chosen and String(card.make_of("camera").get("v", "")) == first_v,
-		"a camera version with no lens point keeps the old choice and says what it lacks (%s, %s)" % [told, str(card.make_of("camera"))])
+	_ok(told.contains("point lens") and card.make_of("camera") == chosen and String(card.make_of("camera").get("v", ""))
+		== first_v,
+		"a camera version with no lens point keeps the old choice and says what it lacks (%s, %s)"
+			% [told, str(card.make_of("camera"))])
 	# the fitting version used again
 	ThingLibrary.use_version(name, 0)
 	told = sp.refined("role:camera", name)
@@ -107,7 +110,8 @@ func _dispatch() -> void:
 	ThingLibrary.use_version(name, vi)
 	told = dp.refined("role:terminal", name)
 	_ok(told.contains("face screen") and fmt.things().get("terminal") == chosen,
-		"a terminal version with no screen keeps the old choice and says what it lacks (%s, %s)" % [told, str(fmt.things().get("terminal"))])
+		"a terminal version with no screen keeps the old choice and says what it lacks (%s, %s)"
+			% [told, str(fmt.things().get("terminal"))])
 	ThingLibrary.use_version(name, 0)
 	_ok(dp.refined("role:terminal", name).is_empty() and fmt.things().get("terminal") == chosen,
 		"control: the fitting version used again is chosen (%s)" % str(fmt.things().get("terminal")))
@@ -118,7 +122,8 @@ func _dispatch() -> void:
 ## A thing played through no role: whatever a kept prop is, it plays it.
 func _desk_thing() -> void:
 	var r := PropMakes.choose_kept("", "boxy camera", {})
-	_ok(String(r["why"]).is_empty() and bool(r["changed"]) and String((r["choice"] as Dictionary).get("kept", "")) == "boxy camera",
+	_ok(String(r["why"]).is_empty() and bool(r["changed"]) and String((r["choice"] as Dictionary).get("kept", ""))
+		== "boxy camera",
 		"a thing played through no role takes any make (%s)" % str(r))
 	var gone := PropMakes.choose_kept("camera", "no such prop", {"kept": "boxy camera"})
 	_ok(String(gone["why"]).is_empty() and (gone["choice"] as Dictionary) == {"kept": "no such prop", "v": ""},
@@ -131,7 +136,8 @@ func _pictures() -> void:
 	var shelf := MakeShelf.new("mug", 3, lib, func(_c: Dictionary) -> String: return "", func() -> Dictionary: return {})
 	var desk_things := DeskThings.new()
 	var desk := DispatchProps.new()
-	var sections := {"the library": [lib, "kept:boxy camera"], "a part's makes": [shelf, "own"], "a desk's things": [desk_things, "desk:mug"],
+	var sections := {"the library": [lib, "kept:boxy camera"], "a part's makes": [shelf, "own"],
+		"a desk's things": [desk_things, "desk:mug"],
 		"the Dispatch desk's shelf": [desk, "role:mug"]}
 	for what in sections:
 		var sec: PropSection = sections[what][0]

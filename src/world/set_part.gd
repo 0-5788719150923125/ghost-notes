@@ -6,32 +6,34 @@ class_name SetPart
 ##
 ##   things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as}`:
 ##           `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed;
-##           `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the set's
-##           space) or another thing's anchor, `"camera.foot"` - with its own point `by` brought there (`by_else` where its make has
-##           no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg x, y, z]]`
-##           (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on (what a camera
-##           of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a note places it
-##           by (both blocks a "block").
+##           `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the
+##           set's space) or another thing's anchor, `"camera.foot"` - with its own point `by` brought there (`by_else` where its
+##           make has no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg
+##           x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on
+##           (what a camera of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a
+##           note places it by (both blocks a "block").
 ##   lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation,
 ##           shadow_blur, rotation}`, a color `[r, g, b]` or HTML.
 ##   generator  where the things are drawn and placed rather than written: a row of [constant GENERATORS] by its key, told its
 ##           `generated` settings and what the format hands it ([method generate]: a writing desk's look and number). Its script's
-##           static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree, each `made` a
-##           [method Props.build] result already placed under `root` (or the [PropRig] it made of one, `rig`); the rest of what it hands back is the stood set's `generated`
-##           (what burns, for the format's light). Its things are rigs, anchored, audited and published as any set's are.
+##           static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree,
+##           each `made` a [method Props.build] result already placed under `root` (or the [PropRig] it made of one, `rig`);
+##           the rest of what it hands back is the stood set's `generated` (what burns, for the format's light). Its things are
+##           rigs, anchored, audited and published as any set's are.
 ##
 ## Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) -
 ## before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place
 ## moves its own thing alone ([method moved], [constant PLACE_FIELDS]). Built off the tree (a worker builds it).
 ##
-## MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its `makes`
-## (each a make its role can take, [method makes_of]) and `places` - whenever they change (a generated set whenever its format hands
-## it other inputs), on a worker with the show held till it lands ([method ShowFeed.wait_for]; at once where pictures wait for what
-## is built, [method ShowFeed.render_waits]: a render or a test), and puts it in the format's
-## world in place of the one before ([member Format.world_root]): the format's [member Format.world_rigs] and [member Format.world_set]
-## are it, `geo` what the format or one of its parts works out of where its things stand (by answering `measure_set(rigs, places)`,
-## asked on the same worker: it touches no tree; [method HandsPart.measure_set]), and a format answering `set_stood(stood)` is told. Every set is stood with its `seed`, never the session's: what is
-## made for it (a sound on its windscreen) is the same on a card, in a render and in an agent's look.
+## MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its
+## `makes` (each a make its role can take, [method makes_of]) and `places` - whenever they change (a generated set whenever its
+## format hands it other inputs), on a worker with the show held till it lands ([method ShowFeed.wait_for]; at once where pictures
+## wait for what is built, [method ShowFeed.render_waits]: a render or a test), and puts it in the format's world in place of the
+## one before ([member Format.world_root]): the format's [member Format.world_rigs] and [member Format.world_set] are it, `geo`
+## what the format or one of its parts works out of where its things stand (by answering `measure_set(rigs, places)`, asked on the
+## same worker: it touches no tree; [method HandsPart.measure_set]), and a format answering `set_stood(stood)` is told. Every set
+## is stood with its `seed`, never the session's: what is made for it (a sound on its windscreen) is the same on a card, in a
+## render and in an agent's look.
 ##
 ## Test: tests/studio/studio_script_check.gd (the studio's set, from its definition), studio_live_check (stood again as a note
 ## chooses another make).
@@ -39,10 +41,12 @@ class_name SetPart
 const FIELDS := {
 	"things": {"label": "Things", "type": "list", "default": [], "blurb": "Its things, in the order they stand (above)."},
 	"lights": {"label": "Lights", "type": "list", "default": [], "blurb": "Its own lights (above)."},
-	"seed": {"label": "Seed", "type": "num", "default": 1, "blurb": "The number every make of the set is drawn with, wherever it is stood."},
+	"seed": {"label": "Seed", "type": "num", "default": 1,
+		"blurb": "The number every make of the set is drawn with, wherever it is stood."},
 	"generator": {"label": "Generator", "type": "text", "default": "",
 		"blurb": "What draws and places its things, by its key ([constant SetPart.GENERATORS]); none: its things stand where they are written."},
-	"generated": {"label": "Told its generator", "type": "map", "default": {}, "blurb": "The generator's own settings (each generator's rows say)."},
+	"generated": {"label": "Told its generator", "type": "map", "default": {},
+		"blurb": "The generator's own settings (each generator's rows say)."},
 }
 
 ## What may draw and place a set's things ([method generate]): each a script whose static `generate(inputs, told)` stands them.
@@ -69,8 +73,8 @@ var _want: Array = []                  # the set last asked for: [makes, places,
 var _waiting := false
 
 
-## The things the show audit samples ([RigSamples], [ShowAudit]): every thing of the set by its name - its node, its role (copies of
-## one role are one kind) and whether a hand holds it now; {} until the set stands.
+## The things the show audit samples ([RigSamples], [ShowAudit]): every thing of the set by its name - its node, its role (copies
+## of one role are one kind) and whether a hand holds it now; {} until the set stands.
 func audit_things() -> Dictionary:
 	var out := {}
 	var rigs: Dictionary = stood.get("rigs", {})
@@ -92,7 +96,8 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 	# (a generated set is stood as its format hands it inputs, [method generate])
 	if not String(setting("generator")).is_empty():
 		return
-	# (no note bound: the set its definition says, with no note's choices - a note bound later stands it again only where it chooses)
+	# (no note bound: the set its definition says, with no note's choices - a note bound later stands it again only where it
+	# chooses)
 	if (_subs == null or not is_instance_valid(_subs)) and _for.is_empty():
 		restand({}, {})
 	if _subs != null and is_instance_valid(_subs):
@@ -100,7 +105,8 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 		if v < 0 or v != _seen:
 			_seen = v
 			var d: Variant = _subs.get("document")
-			var block: Dictionary = (d as Dictionary).get("format", {}) if d is Dictionary and (d as Dictionary).get("format") is Dictionary else {}
+			var block: Dictionary = (d as Dictionary).get("format", {}) if d is Dictionary \
+				and (d as Dictionary).get("format") is Dictionary else {}
 			restand(makes_of(block), places_of(block, place_names(settings)))
 
 
@@ -114,15 +120,15 @@ func _exit_tree() -> void:
 	_wait()
 
 
-## A generated set ([constant GENERATORS]) stood as its format hands it [param inputs] - whatever its generator draws from (a desk's
-## look, its number and its top's height) - with the note's [param places]; again only where they changed.
+## A generated set ([constant GENERATORS]) stood as its format hands it [param inputs] - whatever its generator draws from (a
+## desk's look, its number and its top's height) - with the note's [param places]; again only where they changed.
 func generate(inputs: Dictionary, places := {}) -> void:
 	restand({}, places, inputs)
 
 
-## The set stood again with [param makes] and [param places] (a generated one with [param inputs]), unless that is the set standing or
-## being stood: on a worker, the show held till it lands, or at once where pictures wait for what is built. Asked while one is being
-## stood, it is stood once that one lands.
+## The set stood again with [param makes] and [param places] (a generated one with [param inputs]), unless that is the set
+## standing or being stood: on a worker, the show held till it lands, or at once where pictures wait for what is built. Asked
+## while one is being stood, it is stood once that one lands.
 func restand(makes: Dictionary, places := {}, inputs := {}) -> void:
 	var key := str([makes, places, inputs])
 	_want = [makes, places, inputs]
@@ -131,7 +137,8 @@ func restand(makes: Dictionary, places := {}, inputs := {}) -> void:
 	_for = key
 	_box = {}
 	var box := _box
-	var spec := {"things": setting("things"), "lights": setting("lights"), "generator": setting("generator"), "generated": setting("generated")}
+	var spec := {"things": setting("things"), "lights": setting("lights"), "generator": setting("generator"),
+		"generated": setting("generated")}
 	var seed := int(setting("seed"))
 	var by := Callable(format, "measure_set") if format.has_method("measure_set") else Callable()
 	if not by.is_valid():
@@ -155,8 +162,8 @@ func restand(makes: Dictionary, places := {}, inputs := {}) -> void:
 	_task = WorkerThreadPool.add_task(made, false, "a set")
 
 
-## The set, once the worker has stood it: put in the format's world in place of the one before, and the format told; then the set asked
-## for meanwhile, if another.
+## The set, once the worker has stood it: put in the format's world in place of the one before, and the format told; then the set
+## asked for meanwhile, if another.
 func _land() -> void:
 	if _task == -1 or (_task >= 0 and not WorkerThreadPool.is_task_completed(_task)):
 		return
@@ -204,7 +211,8 @@ static func makes_of(block: Dictionary) -> Dictionary:
 	return out
 
 
-## The places a Format block [param block] gives the things named [param names] ([method place_of] each), those placing nothing left out.
+## The places a Format block [param block] gives the things named [param names] ([method place_of] each), those placing nothing
+## left out.
 static func places_of(block: Dictionary, names: Array) -> Dictionary:
 	var out := {}
 	var src: Dictionary = block.get("places", {}) if block.get("places") is Dictionary else {}
@@ -226,23 +234,30 @@ static func place_names(spec: Dictionary) -> Array:
 			out.append(n)
 	return out
 
-## Where a thing is moved from where its set stands it, as a note places it (a thing's entry on the Props card, a refine that places
-## it): centimeters, degrees and a size, each its range and default - and what the agent placing it is told of each.
+## Where a thing is moved from where its set stands it, as a note places it (a thing's entry on the Props card, a refine that
+## places it): centimeters, degrees and a size, each its range and default - and what the agent placing it is told of each.
 const PLACE_FIELDS := {
-	"x": {"label": "Across", "blurb": "Centimeters toward the viewer's right (left, less than 0).", "type": "float", "min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
-	"y": {"label": "Up", "blurb": "Centimeters up (down, less than 0).", "type": "float", "min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
-	"z": {"label": "Toward you", "blurb": "Centimeters toward the viewer (away, toward the camera, less than 0).", "type": "float", "min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
-	"turn": {"label": "Turn", "blurb": "Degrees turned about its upright, to its own left (to its right, less than 0).", "type": "float", "min": -180.0, "max": 180.0, "step": 1.0, "default": 0.0},
-	"tilt": {"label": "Tip", "blurb": "Degrees tipped back (forward, less than 0).", "type": "float", "min": -90.0, "max": 90.0, "step": 1.0, "default": 0.0},
-	"roll": {"label": "Lean", "blurb": "Degrees leaned toward its own left (its right, less than 0).", "type": "float", "min": -90.0, "max": 90.0, "step": 1.0, "default": 0.0},
-	"scale": {"label": "Size", "blurb": "How much bigger it is made here (1 its own size).", "type": "float", "min": 0.25, "max": 4.0, "step": 0.01, "default": 1.0},
+	"x": {"label": "Across", "blurb": "Centimeters toward the viewer's right (left, less than 0).", "type": "float",
+		"min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
+	"y": {"label": "Up", "blurb": "Centimeters up (down, less than 0).", "type": "float", "min": -150.0, "max": 150.0,
+		"step": 0.5, "default": 0.0},
+	"z": {"label": "Toward you", "blurb": "Centimeters toward the viewer (away, toward the camera, less than 0).",
+		"type": "float", "min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
+	"turn": {"label": "Turn", "blurb": "Degrees turned about its upright, to its own left (to its right, less than 0).",
+		"type": "float", "min": -180.0, "max": 180.0, "step": 1.0, "default": 0.0},
+	"tilt": {"label": "Tip", "blurb": "Degrees tipped back (forward, less than 0).", "type": "float", "min": -90.0, "max": 90.0,
+		"step": 1.0, "default": 0.0},
+	"roll": {"label": "Lean", "blurb": "Degrees leaned toward its own left (its right, less than 0).", "type": "float",
+		"min": -90.0, "max": 90.0, "step": 1.0, "default": 0.0},
+	"scale": {"label": "Size", "blurb": "How much bigger it is made here (1 its own size).", "type": "float", "min": 0.25,
+		"max": 4.0, "step": 0.01, "default": 1.0},
 }
 
 
 ## The set [param spec] describes (its `things` and `lights`, above) stood off the tree with [param seed], the makes a note chose
-## ([param makes], `{role: choice}`) and its places ([param places], `{name: place}`): `{root, rigs: {key: PropRig}, anchors: {key:
-## {point: Vector3, "foot": Vector3}}}`. A role with no make stands nothing. Where it names a `generator`, that stands its things from
-## [param inputs] ([constant GENERATORS]), and what else it hands back is the set's `generated`. Touches no tree.
+## ([param makes], `{role: choice}`) and its places ([param places], `{name: place}`): `{root, rigs: {key: PropRig}, anchors:
+## {key: {point: Vector3, "foot": Vector3}}}`. A role with no make stands nothing. Where it names a `generator`, that stands its
+## things from [param inputs] ([constant GENERATORS]), and what else it hands back is the set's `generated`. Touches no tree.
 static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs := {}) -> Dictionary:
 	var gen := String(spec.get("generator", ""))
 	if not gen.is_empty():
@@ -256,7 +271,8 @@ static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs
 		var th: Dictionary = t
 		var key := String(th.get("key", th.get("role", "")))
 		var role := String(th.get("role", key))
-		var b := PropMakes.made(role, makes.get(role, {}) if makes.get(role) is Dictionary else {}, hash([seed, String(th.get("salt", key))]))
+		var b := PropMakes.made(role, makes.get(role, {}) if makes.get(role) is Dictionary else {},
+			hash([seed, String(th.get("salt", key))]))
 		if b.is_empty():
 			continue
 		var rig := PropRig.new(b)
@@ -286,8 +302,9 @@ static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs
 	return {"root": root, "rigs": rigs, "anchors": anchors, "roles": roles}
 
 
-## The set generator [param gen] stands from [param inputs] ([constant GENERATORS]; an unknown one is an error and stands nothing),
-## told its `generated`: its things made rigs, anchored where it placed them, then each moved by its place in [param places].
+## The set generator [param gen] stands from [param inputs] ([constant GENERATORS]; an unknown one is an error and stands
+## nothing), told its `generated`: its things made rigs, anchored where it placed them, then each moved by its place in [param
+## places].
 static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places: Dictionary) -> Dictionary:
 	var row: Dictionary = GENERATORS.get(gen, {})
 	var script: GDScript = load(String(row["script"])) as GDScript if row.has("script") else null
@@ -366,7 +383,8 @@ static func moved(rig: PropRig, place: Variant) -> void:
 		return
 	var xf := rig.node.transform
 	var k := float(p.get("scale", 1.0))
-	var turn := Basis.from_euler(Vector3(deg_to_rad(float(p.get("tilt", 0.0))), deg_to_rad(float(p.get("turn", 0.0))), deg_to_rad(float(p.get("roll", 0.0)))))
+	var turn := Basis.from_euler(Vector3(deg_to_rad(float(p.get("tilt", 0.0))), deg_to_rad(float(p.get("turn", 0.0))),
+		deg_to_rad(float(p.get("roll", 0.0)))))
 	xf.basis = turn * xf.basis.scaled(Vector3(k, k, k))
 	xf.origin += Vector3(float(p.get("x", 0.0)), float(p.get("y", 0.0)), float(p.get("z", 0.0))) * 0.01
 	rig.node.transform = xf
@@ -479,8 +497,8 @@ static func seed_of(key: String) -> int:
 	return int(Format.part_settings(key, "set").get("seed", 1))
 
 
-## Format [param key]'s set stood off the tree with the makes [param makes] and places [param places] and measured by whichever of its
-## parts measures it ([method Format.answer] `measure_of`): `{root, rigs, roles, geo}`. Touches no tree: a worker's.
+## Format [param key]'s set stood off the tree with the makes [param makes] and places [param places] and measured by whichever of
+## its parts measures it ([method Format.answer] `measure_of`): `{root, rigs, roles, geo}`. Touches no tree: a worker's.
 static func build_of(key: String, makes := {}, places := {}) -> Dictionary:
 	var stood := stand(Format.part_settings(key, "set"), seed_of(key), makes, places)
 	var geo: Variant = Format.answer(key, "measure_of", [stood["rigs"], places])

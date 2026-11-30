@@ -3,23 +3,23 @@ class_name PropMakes
 
 ## PropMakes - the parts a scene gives a prop to play (a role: the desk's mug, its terminal, a phone), and the make chosen to play
 ## one, built (next/library.md). What a role does is the scene's - a mug is lifted to the mouth, a terminal shows its program on
-## its screen - and any make of it is built in the role's frame so that holds: its foot on y = 0, centered, its front toward +z, its
-## height within the role's ([method made]). A scene works a make through its rig ([PropRig]: its faces, lights and named parts),
-## never by its shapes.
+## its screen - and any make of it is built in the role's frame so that holds: its foot on y = 0, centered, its front toward +z,
+## its height within the role's ([method made]). A scene works a make through its rig ([PropRig]: its faces, lights and named
+## parts), never by its shapes.
 ##
-## A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), or none (`designed`:
-## an agent designs each make, [RoleDesign]); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is `{}` (the role's
-## own), `{kept}` (a prop kept in the library by that name,
-## [ThingLibrary]) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own
-## make's). A make missing what the scene works (`faces`, `needs`: [method missing]) cannot play the role: the role's own plays it.
-## The Dex offers makes ([MakeShelf]); the scene keeps the choice in its note. A prop refined is chosen again through [method
-## choose_kept], the one operation every scene's Props card uses: the version used checked against the role, read once.
+## A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), or none
+## (`designed`: an agent designs each make, [RoleDesign]); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is
+## `{}` (the role's own), `{kept}` (a prop kept in the library by that name, [ThingLibrary]) or `{aside: true}` (taken off: a
+## scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works
+## (`faces`, `needs`: [method missing]) cannot play the role: the role's own plays it. The Dex offers makes ([MakeShelf]); the
+## scene keeps the choice in its note. A prop refined is chosen again through [method choose_kept], the one operation every
+## scene's Props card uses: the version used checked against the role, read once.
 
-## The roles: `own` the prop it is shipped as, or `designed` (none: each
-## make an agent's); `find` the words the Dex is first filtered by when one is chosen; `tall` its height (cm, least and most) - a make
-## outside it is scaled into it, so what the scene does with it still fits; `faces` what the scene shows on it, by name; `feeds` what
-## the scene feeds it, by name, its parts following each as their `runs` say ([Motions] `follow`); `needs` what else the scene works on
-## a make, each `face NAME`, `part NAME` or `point NAME` -> what it is (a designer is told it, [RoleDesign]).
+## The roles: `own` the prop it is shipped as, or `designed` (none: each make an agent's); `find` the words the Dex is first
+## filtered by when one is chosen; `tall` its height (cm, least and most) - a make outside it is scaled into it, so what the scene
+## does with it still fits; `faces` what the scene shows on it, by name; `feeds` what the scene feeds it, by name, its parts
+## following each as their `runs` say ([Motions] `follow`); `needs` what else the scene works on a make, each `face NAME`, `part
+## NAME` or `point NAME` -> what it is (a designer is told it, [RoleDesign]).
 const ROLES := {
 	"mug": {"label": "The mug", "blurb": "A mug drunk from: lifted to the mouth and set down again in its ring of old coffee.",
 		"own": "res://data/props/mug.prop.json", "find": "mug", "tall": [7.0, 13.0], "faces": [], "feeds": {}},
@@ -39,7 +39,8 @@ const ROLES := {
 		"own": "res://data/props/ruler.prop.json", "find": "ruler", "tall": [0.1, 2.0], "faces": [], "feeds": {}},
 	"cactus": {"label": "The cactus", "blurb": "A small ribbed cactus in a clay pot.",
 		"own": "res://data/props/cactus.prop.json", "find": "cactus", "tall": [5.0, 30.0], "faces": [], "feeds": {}},
-	"taper": {"label": "The candle", "blurb": "A taper burning in a candlestick of brass, pewter, glazed clay or turned wood, its wax dripping.",
+	"taper": {"label": "The candle",
+		"blurb": "A taper burning in a candlestick of brass, pewter, glazed clay or turned wood, its wax dripping.",
 		"own": "res://data/props/taper.prop.json", "find": "candle", "tall": [12.0, 45.0], "faces": [], "feeds": {}},
 	"pillar": {"label": "The pillar candle", "blurb": "A thick candle burning on a small dish, one wick or a few.",
 		"own": "res://data/props/pillar.prop.json", "find": "candle", "tall": [5.0, 22.0], "faces": [], "feeds": {}},
@@ -52,30 +53,35 @@ const ROLES := {
 		"feeds": {"lit": "how much of the screen is lit, 0 dark to 1 a panel full of text"}},
 	"keyboard": {"label": "The keyboard", "blurb": "The keyboard typed at, before the terminal, its cable coiled into the case.",
 		"own": "res://data/props/keyboard.prop.json", "find": "keyboard", "tall": [1.5, 6.0], "faces": [], "feeds": {}},
-	"phone": {"label": "A phone", "blurb": "Each of the desk's phones: lifted to the ear, opened, rung, read; its name on its tape.",
+	"phone": {"label": "A phone",
+		"blurb": "Each of the desk's phones: lifted to the ear, opened, rung, read; its name on its tape.",
 		"own": "res://data/props/phone.prop.json", "find": "phone", "tall": [1.5, 4.0], "faces": ["inner", "outer", "tape"],
 		"feeds": {"open": "how open its lid is, 0 shut to 1 open"}},
 	"radar": {"label": "The radar", "blurb": "The round scope its sweep and blips are drawn on, and its gain knob.",
 		"own": "res://data/props/radar.prop.json", "find": "radar", "tall": [18.0, 45.0], "faces": ["scope"],
 		"feeds": {"gain": "the gain the script turns it to, one to ten"}},
-	"receiver": {"label": "The receiver", "blurb": "The shortwave receiver: its dial at the frequency, the needle swinging with the static, the scope's trace.",
+	"receiver": {"label": "The receiver",
+		"blurb": "The shortwave receiver: its dial at the frequency, the needle swinging with the static, the scope's trace.",
 		"own": "res://data/props/receiver.prop.json", "find": "radio", "tall": [18.0, 45.0], "faces": ["dial", "scope"],
 		"feeds": {"signal": "how strong what it hears is, 0 to 1"}},
 	"sdr": {"label": "The SDR screen", "blurb": "The little modern screen standing on the receiver: the band's spectrum and waterfall, a voice coming in on it bright in the noise.",
 		"own": "res://data/props/sdr.prop.json", "find": "screen", "tall": [6.0, 16.0], "faces": ["screen"], "feeds": {}},
-	"printer": {"label": "The printer", "blurb": "The printer whose paper feeds off the desk's end, its head running across as it prints.",
+	"printer": {"label": "The printer",
+		"blurb": "The printer whose paper feeds off the desk's end, its head running across as it prints.",
 		"own": "res://data/props/printer.prop.json", "find": "printer", "tall": [8.0, 25.0], "faces": [],
 		"feeds": {"head": "where the head is across its rail, -0.5 to 0.5"}},
 	"feed": {"label": "The security monitor", "blurb": "The little monitor the security cameras' pictures play on.",
 		"own": "res://data/props/security_monitor.prop.json", "find": "monitor", "tall": [12.0, 35.0], "faces": ["screen"],
 		"feeds": {"glow": "how brightly its picture lights the desk"}},
-	"satellite": {"label": "The satellite's monitor", "blurb": "The flat monitor on its arm, the view straight down from orbit on it.",
+	"satellite": {"label": "The satellite's monitor",
+		"blurb": "The flat monitor on its arm, the view straight down from orbit on it.",
 		"own": "res://data/props/flat_monitor.prop.json", "find": "monitor", "tall": [12.0, 35.0], "faces": ["screen"],
 		"feeds": {"glow": "how brightly its picture lights the desk"}},
 	"tv": {"label": "The television", "blurb": "The small television: a live picture of the desk, a clip, static.",
 		"own": "res://data/props/tv.prop.json", "find": "television", "tall": [20.0, 58.0], "faces": ["screen"],
 		"feeds": {"glow": "how brightly its picture lights the desk"}},
-	"tv_stand": {"label": "The television's stand", "blurb": "What the television stands on, high enough to be seen over the radar.",
+	"tv_stand": {"label": "The television's stand",
+		"blurb": "What the television stands on, high enough to be seen over the radar.",
 		"own": "res://data/props/tv_stand.prop.json", "find": "crate", "tall": [15.0, 35.0], "faces": [], "feeds": {}},
 	"lamp": {"label": "The lamp", "blurb": "The desk lamp, its light on the keyboard, switched off by the script's lamp.",
 		"own": "res://data/props/lamp.prop.json", "find": "lamp", "tall": [30.0, 60.0], "faces": [],
@@ -107,16 +113,19 @@ const ROLES := {
 		"designed": true, "find": "light", "tall": [100.0, 200.0], "faces": [], "feeds": {},
 		"needs": {"point middle": "the middle of the ring, where the camera's lens looks through it",
 			"part ring": "the ring's face, glowing: a flat ring (a `ring` with a `width`) upright and facing its front (+z), its diffuser white and lit (`lit` 1, never hidden inside another part), with a `light` that shines toward its front"}},
-	"microphone": {"label": "The microphone", "blurb": "A big microphone in a fluffy windscreen, its fur pressed, rubbed and brushed, its body tapped.",
+	"microphone": {"label": "The microphone",
+		"blurb": "A big microphone in a fluffy windscreen, its fur pressed, rubbed and brushed, its body tapped.",
 		"designed": true, "find": "microphone", "tall": [20.0, 60.0], "faces": [], "feeds": {},
 		"needs": {"part windscreen": "a fluffy windscreen as big as a head over its whole head: one round part carrying `fur`",
-			"point capsule": "the top of the windscreen, over the capsule inside it", "point body": "the front of its metal body, where it is tapped"}},
+			"point capsule": "the top of the windscreen, over the capsule inside it",
+				"point body": "the front of its metal body, where it is tapped"}},
 	"block": {"label": "The wooden block", "blurb": "One of two blocks of hardwood, scraped and knocked together.",
 		"designed": true, "find": "block", "tall": [1.0, 10.0], "faces": [], "feeds": {},
 		"needs": {"point face": "the middle of its top face, the face scraped against the other block"}},
 	"brush": {"label": "The powder brush", "blurb": "A big, soft brush swept over the windscreen and the lens.",
 		"designed": true, "find": "brush", "tall": [10.0, 35.0], "faces": [], "feeds": {},
-		"needs": {"point tip": "the tip of its bristles (`tuft` parts, whose hairs bend as it sweeps), straight up its length", "point grip": "where a hand holds its handle"}},
+		"needs": {"point tip": "the tip of its bristles (`tuft` parts, whose hairs bend as it sweeps), straight up its length",
+			"point grip": "where a hand holds its handle"}},
 	"backdrop": {"label": "The green screen", "blurb": "A green cloth backdrop on its stands behind the viewer's chair: the camera's flip screen shows it behind nobody.",
 		"designed": true, "find": "backdrop", "tall": [180.0, 300.0], "faces": [], "feeds": {},
 		"needs": {"part cloth": "the cloth, chroma-key green and matte, hung wide (at least two meters across) and flat enough to key, facing its front (+z)"}},
@@ -190,8 +199,9 @@ static func spec(role: String, choice: Dictionary, seed: int) -> Dictionary:
 
 
 
-## [param sp] (`{thing, materials}`, as [method spec] answers) as its picture is asked for: `[hash, thing, materials]`, its hash ""
-## where there is no thing. [param sp] is plain data as a file has it: a thing [method Props.sanitize] made is not made safe again.
+## [param sp] (`{thing, materials}`, as [method spec] answers) as its picture is asked for: `[hash, thing, materials]`, its hash
+## "" where there is no thing. [param sp] is plain data as a file has it: a thing [method Props.sanitize] made is not made safe
+## again.
 static func written(sp: Dictionary) -> Array:
 	var thing: Dictionary = sp.get("thing", {}) if sp.get("thing") is Dictionary else {}
 	var mats: Dictionary = sp.get("materials", {}) if sp.get("materials") is Dictionary else {}
@@ -220,9 +230,9 @@ static func fits(role: String, thing: Dictionary) -> bool:
 
 
 ## What role [param role] works on a make that [param thing] (as written) lacks, each as a `needs` key names it: a face the scene
-## shows something on (`face screen`, its `faces`) and all else it `needs` (`point lens`); a `part` that must carry fur (its words say
-## `fur`) without it counts as missing - and, [param strict] (a make designed or refined for the role), one whose words name a `light`
-## with none in it, or say it glows with nothing in it lit.
+## shows something on (`face screen`, its `faces`) and all else it `needs` (`point lens`); a `part` that must carry fur (its words
+## say `fur`) without it counts as missing - and, [param strict] (a make designed or refined for the role), one whose words name a
+## `light` with none in it, or say it glows with nothing in it lit.
 static func missing(role: String, thing: Dictionary, strict := false) -> PackedStringArray:
 	var out := PackedStringArray()
 	var parts: Array = thing.get("parts", []) if thing.get("parts") is Array else []
@@ -338,8 +348,8 @@ static func valid_for(role: String, choice: Variant) -> bool:
 	return ROLES.has(role) and valid(choice)
 
 
-## [param choice] as a scene keeps it: a kept prop with its version used now (`v`, that version's hash), so another version used is
-## another choice and the scene stands again with it; any other as it is. A kept choice already naming its version (one [method
+## [param choice] as a scene keeps it: a kept prop with its version used now (`v`, that version's hash), so another version used
+## is another choice and the scene stands again with it; any other as it is. A kept choice already naming its version (one [method
 ## choose_kept] made, from the library as it read it) is kept as it is: the library is not read again.
 static func chosen(choice: Dictionary) -> Dictionary:
 	var c := choice.duplicate(true)
@@ -352,8 +362,8 @@ static func chosen(choice: Dictionary) -> Dictionary:
 ## Role [param role] played by the prop kept as [param name] - refined, or another of its versions used - where the choice now is
 ## [param current]: `{choice, changed, why}`. `choice` the kept prop with its version used (as [method chosen] keeps it), or
 ## [param current] where the version used lacks what the role works (`why` then names it, from [method missing]: "the version used
-## lacks face screen"); `changed` whether `choice` differs from [param current], so a scene keeps it only then. The library is read
-## once. A role of "" is a thing no scene works through a role: whatever it is fits.
+## lacks face screen"); `changed` whether `choice` differs from [param current], so a scene keeps it only then. The library is
+## read once. A role of "" is a thing no scene works through a role: whatever it is fits.
 static func choose_kept(role: String, name: String, current: Dictionary) -> Dictionary:
 	var e := ThingLibrary.read(name)
 	if not e.is_empty() and not role.is_empty():

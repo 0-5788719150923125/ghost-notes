@@ -1,9 +1,10 @@
 extends "res://tests/unit_case.gd"
 
 ## dice_unit - a die is a true solid, and it can show any number honestly (next/tabletop.md): every shape has its right faces, its
-## opposite numbers add up as real dice do, and for any two faces there is a rotation of the solid onto itself taking one to the other,
-## checked here by the vertices. So a die thrown by real physics can have its printing turned to show what was rolled, and no body
-## changes. Controls: a turn that is not a symmetry is told apart, and a body turned at random reads back the face it shows.
+## opposite numbers add up as real dice do, and for any two faces there is a rotation of the solid onto itself taking one to the
+## other, checked here by the vertices. So a die thrown by real physics can have its printing turned to show what was rolled, and
+## no body changes. Controls: a turn that is not a symmetry is told apart, and a body turned at random reads back the face it
+## shows.
 ##
 ##     a unit of tests/table/table_units_check.gd (`-- --only=dice_unit`)
 
@@ -35,7 +36,8 @@ func _faces() -> void:
 		_check(faces.size() == shape, "a %d has %d faces: %d" % [shape, shape, faces.size()])
 		for f in faces:
 			var d: Dictionary = f
-			_check((d["ring"] as Array).size() == int(corners[shape]), "a %d's face has %d corners: %d" % [shape, corners[shape], (d["ring"] as Array).size()])
+			_check((d["ring"] as Array).size() == int(corners[shape]), "a %d's face has %d corners: %d"
+				% [shape, corners[shape], (d["ring"] as Array).size()])
 			_check(absf((d["normal"] as Vector3).length() - 1.0) < 1e-3, "a normal is a unit")
 			_check((d["normal"] as Vector3).dot(d["center"]) > 0.0, "a normal looks out")
 
@@ -90,9 +92,11 @@ func _reading() -> void:
 			var q := Quaternion(n, target)
 			var body := Basis(q)
 			var read := Dice.landed(shape, body)
-			_check(int(read["face"]) == showing and float(read["dot"]) > 0.999, "a %d lying on face %d reads it" % [shape, showing])
+			_check(int(read["face"]) == showing and float(read["dot"]) > 0.999, "a %d lying on face %d reads it"
+				% [shape, showing])
 			var turn := Dice.turn_for(shape, want, showing)
-			# the printed face `want` sits at solid face printed[want] of the die's own printing: where does it go, on the body turned?
+			# the printed face `want` sits at solid face printed[want] of the die's own printing: where does it go, on the body
+			# turned?
 			var printed_at: Vector3 = (faces[int(printed[want])] as Dictionary)["normal"]
 			var world: Vector3 = body * (turn * printed_at)
 			_check(world.dot(target) > 0.999, "a %d shows the number rolled: %d on face %d" % [shape, want, showing])
@@ -115,7 +119,9 @@ func _labels() -> void:
 			for t in r["thrown"]:
 				var d: Dictionary = t
 				var labels := Dice.labels_of(int(d["shape"]), int(d["sides"]), d.get("labels", PackedStringArray()))
-				_check(labels[int(d["face"])] == String(d["label"]) or (int(d["sides"]) == 10 and labels[int(d["face"])] == "0" and String(d["label"]) == "10"), "%s: its face reads what was rolled, %s and %s" % [notation, labels[int(d["face"])], d["label"]])
+				_check(labels[int(d["face"])] == String(d["label"])
+					or (int(d["sides"]) == 10 and labels[int(d["face"])] == "0" and String(d["label"]) == "10"),
+					"%s: its face reads what was rolled, %s and %s" % [notation, labels[int(d["face"])], d["label"]])
 
 
 ## A mesh: its body and, where the machine shapes text, its print. Every shape, built from its own faces.
@@ -124,7 +130,8 @@ func _meshes() -> void:
 		var r := Dice.radius_of(shape)
 		var size := float((Dice.SHAPES[shape] as Dictionary)["size"])
 		_check(r > size * 0.3 and r < size * 1.2, "a %d's reach fits its size: %.4f of %.4f" % [shape, r, size])
-		_check(Dice.hull(shape, 1.0).size() == (Dice.solid(shape)["verts"] as PackedVector3Array).size(), "its hull is its corners")
+		_check(Dice.hull(shape, 1.0).size() == (Dice.solid(shape)["verts"] as PackedVector3Array).size(),
+			"its hull is its corners")
 		var body := Dice._body_arrays(Dice.solid(shape), r)
 		var pos: PackedVector3Array = body[Mesh.ARRAY_VERTEX]
 		_check(pos.size() >= shape * 3 and pos.size() % 3 == 0, "a %d's body is triangles" % shape)

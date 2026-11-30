@@ -630,7 +630,8 @@ class PrismActor extends Actor:
 				var pts := PackedVector2Array()
 				for i in 13:
 					var t := float(i) / 12.0
-					var quiver := sin(_t * (23.0 + 30.0 * tug) + ph0 + float(s) * 2.1 + t * 9.0) * far * (0.012 + 0.018 * tug) * strain
+					var quiver := sin(_t * (23.0 + 30.0 * tug) + ph0 + float(s) * 2.1 + t * 9.0) * far * (0.012 + 0.018 * tug) \
+						* strain
 					pts.append(a2.lerp(b2, t) + n * (sin(PI * t) * (bow + quiver)))
 				stage.draw_polyline(pts, col, width, true)
 		elif snap < 0.3:
@@ -834,8 +835,8 @@ class FocusSampler extends RefCounted:
 		return float(v)
 
 
-## A drawing made a puppet ([PuppetBody] on a [PuppetRig], next/cartoon.md): its own pictures bent on its own skeleton, its feet on
-## its place, drawn as a node over the stage in depth order with a soft shadow under it. Its rig is read on a worker the first
+## A drawing made a puppet ([PuppetBody] on a [PuppetRig], next/cartoon.md): its own pictures bent on its own skeleton, its feet
+## on its place, drawn as a node over the stage in depth order with a soft shadow under it. Its rig is read on a worker the first
 ## time it is named, and it shows once read. The verbs `move`, `pose`, `talk`, `face`, `strike`, `hit`, `hop`, `shake` and `fx`
 ## steer it; `blink`, `set` and `ramp` (`fade`, `scale` its height) reach it as they reach any actor.
 class PuppetActor extends Actor:
@@ -902,8 +903,8 @@ class PuppetActor extends Actor:
 				feet.y = on
 		pb.show_at(stage.view.matrix(stage.size) * Transform2D(0.0, Vector2(px, px), 0.0, feet))
 
-	## Carried into another shot: what that shot says of it (its height, its shade - its own colors where it gives none: a silhouette
-	## is the shot's look, not the body's - and its facing where it gives one) taken, and its node moved there.
+	## Carried into another shot: what that shot says of it (its height, its shade - its own colors where it gives none: a
+	## silhouette is the shot's look, not the body's - and its facing where it gives one) taken, and its node moved there.
 	func moved_to(stage) -> void:
 		scale = maxf(0.05, float(spec.get("height", scale)))
 		state["shade"] = clampf(float(spec.get("shade", 0.0)), 0.0, 1.0)
@@ -950,9 +951,9 @@ class BackdropActor extends Actor:
 	var width := 0.0
 	var _shown := ""                  # the picture last drawn: held while one changed to is still being read
 
-	## How wide a picture of [param aspect] (height over width) hung at [param at] must be to fill the frame through [param lens], whose
-	## half-extent is [param half] (unit fractions): wide enough to reach where each corner of the frame meets its plane, with room
-	## for the camera's small moves - wherever the camera looks.
+	## How wide a picture of [param aspect] (height over width) hung at [param at] must be to fill the frame through [param lens],
+	## whose half-extent is [param half] (unit fractions): wide enough to reach where each corner of the frame meets its plane,
+	## with room for the camera's small moves - wherever the camera looks.
 	static func cover(lens: Lens3D, half: Vector2, at: Vector3, aspect: float) -> float:
 		var reach := Vector2.ZERO
 		for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
@@ -990,8 +991,8 @@ class BackdropActor extends Actor:
 			if r.size.x > 0.0:
 				stage.draw_texture_rect(tex, r, false, Color(1, 1, 1, fade))}]
 
-	## Where its picture [param tex] is drawn on [param stage] now (the stage's units times its unit, as an actor's place projects);
-	## an empty rect behind the lens.
+	## Where its picture [param tex] is drawn on [param stage] now (the stage's units times its unit, as an actor's place
+	## projects); an empty rect behind the lens.
 	func rect(stage, tex: Texture2D) -> Rect2:
 		var lens: Lens3D = stage.lens
 		var u: float = stage.unit()
@@ -1006,8 +1007,8 @@ class BackdropActor extends Actor:
 		var sz := Vector2(w, w * aspect) * px
 		return Rect2(Vector2(pj.x, pj.y) * u - sz * 0.5, sz)
 
-	## The ground line of [param stage]'s backdrop under screen x [param sx] (as an actor's place projects): its height there, or NAN
-	## where no backdrop on the stage has a ground line.
+	## The ground line of [param stage]'s backdrop under screen x [param sx] (as an actor's place projects): its height there, or
+	## NAN where no backdrop on the stage has a ground line.
 	static func ground_under(stage, sx: float) -> float:
 		for a in stage.actors():
 			if not (a is BackdropActor) or (a as BackdropActor).fade <= 0.003:

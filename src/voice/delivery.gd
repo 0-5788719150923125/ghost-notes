@@ -1,11 +1,10 @@
 extends RefCounted
 class_name Delivery
 
-## Delivery - how one voice's settings become what the voice host is asked for and what its room is
-## dialed to: the tone presets, the pause curve and the rests at a seam and a handover, the stress a run
-## of italics gets, and the request for one chunk in one voice. How a script's delivery marks move the words
-## is [DeliveryBank]'s, carried on each token (`x`, `acts`). A slot is one voice's settings ([constant ReadingPanel.SLOT_DEFAULTS]);
-## everything here is a function of a slot and a chunk.
+## Delivery - how one voice's settings become what the voice host is asked for and what its room is dialed to: the tone presets,
+## the pause curve and the rests at a seam and a handover, the stress a run of italics gets, and the request for one chunk in one
+## voice. How a script's delivery marks move the words is [DeliveryBank]'s, carried on each token (`x`, `acts`). A slot is one
+## voice's settings ([constant ReadingPanel.SLOT_DEFAULTS]); everything here is a function of a slot and a chunk.
 ##
 ## One copy of every rule (next/structure.md): the live window, the audition and the export all read a
 ## voice through these pure functions, so the render is the performance that was auditioned.
@@ -322,8 +321,8 @@ static func gap_before(chunks: Array, idx: int, s: Dictionary, turn := 1.0) -> f
 		0.0, MAX_TURN_SCALE), TURN_CEILING)
 
 
-## What the delivery keeps from the voice host ([constant APP_RESTS]): the rests made here, after a sentence or a paragraph and at a
-## hesitation, which the host never reads - so a change to one asks no take again.
+## What the delivery keeps from the voice host ([constant APP_RESTS]): the rests made here, after a sentence or a paragraph and at
+## a hesitation, which the host never reads - so a change to one asks no take again.
 const APP_RESTS := ["ends", "paragraphs", "hesitations", "ends_s", "paragraphs_s", "hesitations_s"]
 
 
@@ -423,7 +422,8 @@ static func apply_fx(fx: VoiceFX, s: Dictionary) -> void:
 	fx.room.from_dial(float(s["room"]), float(s["resonance"]))
 
 
-## Which ear a voice is heard in, from where it sits (degrees round a table: 0 the far side, 90 its right, -90 its left, 180 at the viewer's elbow): -1 left to 1 right.
+## Which ear a voice is heard in, from where it sits (degrees round a table: 0 the far side, 90 its right, -90 its left, 180 at
+## the viewer's elbow): -1 left to 1 right.
 static func pan_of_seat(degrees: float) -> float:
 	return sin(deg_to_rad(degrees))
 

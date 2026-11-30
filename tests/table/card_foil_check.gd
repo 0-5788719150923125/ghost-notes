@@ -2,10 +2,10 @@ extends Node
 
 ## Test for the frame's foil: it lies on the frame's lines, never along their edges.
 ##
-## The foil shader ([constant TableFormat.FOIL_SHADER]) keys the frame's accent by its distance from the face's texel, and the face
-## is sampled linear (`source_color`), so the accent must go over in linear light: in sRGB a line's own color stands far from it
-## (accent #a8602a on #e6d9b4: 0.40) while an anti-aliased edge texel stands near (0.06), giving a bright fringe down each side.
-## The stock has the same fix ([method TableFormat._foil_stock]).
+## The foil shader ([constant TableFormat.FOIL_SHADER]) keys the frame's accent by its distance from the face's texel, and the
+## face is sampled linear (`source_color`), so the accent must go over in linear light: in sRGB a line's own color stands far from
+## it (accent #a8602a on #e6d9b4: 0.40) while an anti-aliased edge texel stands near (0.06), giving a bright fringe down each
+## side. The stock has the same fix ([method TableFormat._foil_stock]).
 ##
 ## Held, for several decks' colors, with the shader's own thresholds read off its source:
 ##

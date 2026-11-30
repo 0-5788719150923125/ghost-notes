@@ -58,7 +58,8 @@ func _plan() -> void:
 	var s0 := int(((chunks[0] as Dictionary)["words"] as Array)[0]["sentence"])
 	_check(int(((chunks[1] as Dictionary)["words"] as Array)[0]["sentence"]) == s0, "what comes in over a sentence shows with it")
 	_check(int(((chunks[5] as Dictionary)["words"] as Array)[0]["sentence"]) != s0, "and the next goes on as its own")
-	var none := ReadingPlan.make("<!-- speaker: Narrator -->\nOne thing.\n\n<!-- speaker: Bea -->\nAnother thing.", "", ASK)["chunks"] as Array
+	var none := ReadingPlan.make("<!-- speaker: Narrator -->\nOne thing.\n\n<!-- speaker: Bea -->\nAnother thing.", "",
+		ASK)["chunks"] as Array
 	_check(not ReadingJoin.overlaps(none[0]) and not ReadingJoin.overlaps(none[1]), "the control: no mark, no overlap")
 
 
@@ -75,7 +76,8 @@ func _spans(ch: Dictionary, seconds: float) -> Array:
 	var out: Array = []
 	for k in words.size():
 		var d: Dictionary = words[k]
-		out.append({"index": int(d["index"]), "t0": seconds * float(k) / float(words.size()), "t1": seconds * float(k + 1) / float(words.size())})
+		out.append({"index": int(d["index"]), "t0": seconds * float(k) / float(words.size()), "t1": seconds * float(k + 1)
+			/ float(words.size())})
 	return out
 
 
@@ -83,7 +85,9 @@ const SETTINGS := {"pause": 1.0, "pace": 1.0, "tone": 0}
 
 
 func _settings() -> Dictionary:
-	return {"voice": "x", "speaker": 0, "tone": 0, "pace": 1.0, "pause": 1.0, "dynamics": 0.5, "arc": 0.4, "effort": 0.35, "echo": 0.0, "room": 0.0, "resonance": 0.0, "presence": 1.0, "ambience": 0.0, "lean": 0.0, "near": 0.0, "seat": 0.0, "ink": ""}
+	return {"voice": "x", "speaker": 0, "tone": 0, "pace": 1.0, "pause": 1.0, "dynamics": 0.5, "arc": 0.4, "effort": 0.35,
+		"echo": 0.0, "room": 0.0, "resonance": 0.0, "presence": 1.0, "ambience": 0.0, "lean": 0.0, "near": 0.0, "seat": 0.0,
+		"ink": ""}
 
 
 func _join() -> void:
@@ -94,15 +98,18 @@ func _join() -> void:
 	var line := PackedFloat32Array()
 	for k in chunks.size():
 		line.append_array(j.add(chunks, k, _tone(lens[k], 220.0 + 40.0 * float(k)), _spans(chunks[k], lens[k]), s, 0.2))
-		_check(line.size() == j.frames, "the line holds as many frames as the join says, after %d: %d, %d" % [k, line.size(), j.frames])
+		_check(line.size() == j.frames, "the line holds as many frames as the join says, after %d: %d, %d"
+			% [k, line.size(), j.frames])
 	_check(j.side.size() == 3, "three turns on the side track: %d" % j.side.size())
 	var first_end := int(j.chunk_at[0]) + int(2.0 * float(SR))
 	var bea: Dictionary = j.side[0]
-	_check(int(bea["at"]) == first_end - int(0.6 * float(SR)), "Bea comes in 0.6 s before the first line ends: %d" % int(bea["at"]))
+	_check(int(bea["at"]) == first_end - int(0.6 * float(SR)), "Bea comes in 0.6 s before the first line ends: %d"
+		% int(bea["at"]))
 	_check(String(bea["speaker"]) == "Bea", "the side track says who")
 	var milo: Dictionary = j.side[1]
 	var after := float(int(milo["at"]) - int(j.chunk_at[0])) / float(SR)
-	_check(after >= ReadingJoin.TOGETHER_LEAST - 0.001 and after <= ReadingJoin.TOGETHER_MOST + 0.001, "Milo comes in with the line's start, a reaction apart: %.3f" % after)
+	_check(after >= ReadingJoin.TOGETHER_LEAST - 0.001 and after <= ReadingJoin.TOGETHER_MOST + 0.001,
+		"Milo comes in with the line's start, a reaction apart: %.3f" % after)
 	# the words: on the take's clock, overlapping
 	var by_who := {}
 	for w in j.words:
@@ -113,14 +120,16 @@ func _join() -> void:
 	_check(is_equal_approx(float(by_who["Bea"]), float(bea["at"]) / float(SR)), "Bea's words start where her voice does")
 	var dell_last := 0.0
 	for w in j.words:
-		if String((w as Dictionary)["speaker"]) == "Dell" and float((w as Dictionary)["sentence"]) == float((j.words[0] as Dictionary)["sentence"]):
+		if String((w as Dictionary)["speaker"]) == "Dell" and float((w as Dictionary)["sentence"]) \
+			== float((j.words[0] as Dictionary)["sentence"]):
 			dell_last = maxf(dell_last, float((w as Dictionary)["t1"]))
 	_check(float(by_who["Bea"]) < dell_last, "...before the first line's last word is done")
 	# what follows waits for what overlaps: the line is as long as the longest voice
 	var rosa: Dictionary = j.side[2]
 	var rosa_end := int(rosa["at"]) + (rosa["pcm"] as PackedFloat32Array).size()
 	_check(j.frames >= rosa_end, "the take runs as far as anyone said anything")
-	_check(int(j.chunk_at[4]) >= rosa_end, "the next on the line waits for what overlaps: %d, %d" % [int(j.chunk_at[4]), rosa_end])
+	_check(int(j.chunk_at[4]) >= rosa_end, "the next on the line waits for what overlaps: %d, %d"
+		% [int(j.chunk_at[4]), rosa_end])
 	# what is talked over is its words, never the take's own silence after them: over 0.8 s, a line whose words end 0.5 s before
 	# its audio does is come in on 0.8 s before its last word ends - and never before OVER_HEARD of it is said alone
 	var two := ReadingPlan.make("<!-- speaker: Narrator -->\nThe door opens slowly now.\n\n<!-- speaker: Bea -->\n<!-- over -->\nA bear.", "", ASK)["chunks"] as Array
@@ -131,13 +140,17 @@ func _join() -> void:
 	j4.add(two, 1, _tone(0.6, 300.0), _spans(two[1], 0.6), s, 0.2)
 	var said_end := int(j4.chunk_at[0]) + int(2.0 * float(SR))
 	_check(j4.side.size() == 1 and int((j4.side[0] as Dictionary)["at"]) == said_end - int(Manuscript.OVER_BARE * float(SR)),
-		"a bare over comes in OVER_BARE before the last word ends, not the take: %d, %d" % [int((j4.side[0] as Dictionary)["at"]) if not j4.side.is_empty() else -1, said_end - int(Manuscript.OVER_BARE * float(SR))])
-	var short := ReadingPlan.make("<!-- speaker: Narrator -->\nNo.\n\n<!-- speaker: Bea -->\n<!-- over: 3 -->\nYes.", "", ASK)["chunks"] as Array
+		"a bare over comes in OVER_BARE before the last word ends, not the take: %d, %d"
+			% [int((j4.side[0] as Dictionary)["at"]) if not j4.side.is_empty() else -1, said_end
+			- int(Manuscript.OVER_BARE * float(SR))])
+	var short := ReadingPlan.make("<!-- speaker: Narrator -->\nNo.\n\n<!-- speaker: Bea -->\n<!-- over: 3 -->\nYes.", "",
+		ASK)["chunks"] as Array
 	var j5 := ReadingJoin.new(SR, [])
 	j5.add(short, 0, _tone(0.5, 220.0), _spans(short[0], 0.5), s, 0.2)
 	j5.add(short, 1, _tone(0.5, 300.0), _spans(short[1], 0.5), s, 0.2)
 	var heard_at := int(j5.chunk_at[0]) + int(ReadingJoin.OVER_HEARD * 0.5 * float(SR))
-	_check(j5.side.size() == 1 and absi(int((j5.side[0] as Dictionary)["at"]) - heard_at) <= 1, "a long over on a short line still lets its start be heard alone")
+	_check(j5.side.size() == 1 and absi(int((j5.side[0] as Dictionary)["at"]) - heard_at) <= 1,
+		"a long over on a short line still lets its start be heard alone")
 	# the control: nothing to come in over at a take's opening
 	var alone := ReadingPlan.make("<!-- speaker: Bea -->\n<!-- over: 0.5 -->\nBea is first.", "", ASK)["chunks"] as Array
 	var j2 := ReadingJoin.new(SR, [])
@@ -198,7 +211,8 @@ func _heard() -> void:
 	for v in centered:
 		diff += absf(v.x - v.y)
 	_check(diff < 0.001, "the control: at the middle, with nobody over it, both ears hear the same")
-	_check(is_equal_approx(Delivery.pan_of_seat(90.0), 1.0) and is_equal_approx(Delivery.pan_of_seat(-90.0), -1.0) and absf(Delivery.pan_of_seat(0.0)) < 0.001, "a seat is an ear")
+	_check(is_equal_approx(Delivery.pan_of_seat(90.0), 1.0) and is_equal_approx(Delivery.pan_of_seat(-90.0), -1.0)
+		and absf(Delivery.pan_of_seat(0.0)) < 0.001, "a seat is an ear")
 
 
 func _silence(seconds: float) -> PackedFloat32Array:
@@ -218,7 +232,8 @@ func _card_reading() -> void:
 	var speak := String(p["speakable"])
 	var at := speak.find("Nineteen")
 	var head := speak.substr(0, at)
-	_check(head.rfind("<!-- speaker: Milo -->") > head.rfind("<!-- speaker: Narrator -->"), "after the dice, whoever was speaking still is")
+	_check(head.rfind("<!-- speaker: Milo -->") > head.rfind("<!-- speaker: Narrator -->"),
+		"after the dice, whoever was speaking still is")
 	var chunks := ReadingPlan.make(speak, "", ASK)["chunks"] as Array
 	var found := false
 	for c in chunks:
@@ -231,5 +246,6 @@ func _hold() -> void:
 	var chunks := _chunks()
 	_check(not ReadingJoin.overlaps_ready(chunks, 0, [{"index": 0}]), "the first line waits for what comes in over it")
 	_check(not ReadingJoin.overlaps_ready(chunks, 0, [{"index": 0}, {"index": 1}, {"index": 2}]), "...for all of it")
-	_check(ReadingJoin.overlaps_ready(chunks, 0, [{"index": 0}, {"index": 1}, {"index": 2}, {"index": 3}]), "...and goes once it is here")
+	_check(ReadingJoin.overlaps_ready(chunks, 0, [{"index": 0}, {"index": 1}, {"index": 2}, {"index": 3}]),
+		"...and goes once it is here")
 	_check(ReadingJoin.overlaps_ready(chunks, 4, [{"index": 4}]), "the control: what nothing overlaps does not wait")

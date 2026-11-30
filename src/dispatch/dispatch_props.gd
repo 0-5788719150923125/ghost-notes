@@ -3,20 +3,21 @@ class_name DispatchProps
 
 ## DispatchProps - the Dispatch desk's things as props ([DispatchSet], next/library.md): on a note's Props card, an entry for
 ## every thing the desk works - the terminal, the phones, the radar, the mug... - each a role any make can play ([PropMakes]):
-## Choose… opens the Dex on its makes ([MakeShelf]), Desk's own puts the desk's back, Keep puts the one on the desk in the library,
-## and its picture opens it in 3D, where it is refined into versions the desk follows ([method refined]). A spare thing's × takes it
-## off the desk ([constant DispatchSet.SPARE], unless the script works it); "+ Add a prop" opens the Dex on what was taken off, Use
-## setting it out again. Every other thing's × stands grayed: the desk works it. Opened with no note (the Dex on its own), it is a
-## shelf of them all as the first desk draws them, to look at in 3D and keep.
+## Choose… opens the Dex on its makes ([MakeShelf]), Desk's own puts the desk's back, Keep puts the one on the desk in the
+## library, and its picture opens it in 3D, where it is refined into versions the desk follows ([method refined]). A spare thing's
+## × takes it off the desk ([constant DispatchSet.SPARE], unless the script works it); "+ Add a prop" opens the Dex on what was
+## taken off, Use setting it out again. Every other thing's × stands grayed: the desk works it. Opened with no note (the Dex on
+## its own), it is a shelf of them all as the first desk draws them, to look at in 3D and keep.
 ##
-## Above them stand the desk itself ([DispatchDesk]) and the hollow's roots ([DispatchRoots]): each a prop of properties a person sets
-## or Roll draws from a number of its own, kept in the block's `desk` and `roots` (Desk's own: back to how the desk's number has it).
-## Each is pictured and turned in 3D as it is built - the roots grown round the note's own desk, which stands with them for scale -
-## and the desk's Choose… opens the Dex on desks drawn from many numbers ([DeskDraws]). The phones' entry carries their colors the
-## same way ([constant ROLE_PARTS], [constant DispatchSet.PHONE_FIELDS]): each its own from a palette, or all the make's; the
-## terminal's and the radar's carry the color their glass glows in, and the receiver's its oscilloscope's and its dial lamp's, any
-## color picked ([constant DispatchSet.TERMINAL_FIELDS], [constant DispatchSet.RADAR_FIELDS], [constant DispatchSet.RECEIVER_FIELDS]);
-## the security monitor's how much static shows over its picture ([constant DispatchSet.FEED_FIELDS]).
+## Above them stand the desk itself ([DispatchDesk]) and the hollow's roots ([DispatchRoots]): each a prop of properties a person
+## sets or Roll draws from a number of its own, kept in the block's `desk` and `roots` (Desk's own: back to how the desk's number
+## has it). Each is pictured and turned in 3D as it is built - the roots grown round the note's own desk, which stands with them
+## for scale - and the desk's Choose… opens the Dex on desks drawn from many numbers ([DeskDraws]). The phones' entry carries
+## their colors the same way ([constant ROLE_PARTS], [constant DispatchSet.PHONE_FIELDS]): each its own from a palette, or all the
+## make's; the terminal's and the radar's carry the color their glass glows in, and the receiver's its oscilloscope's and its dial
+## lamp's, any color picked ([constant DispatchSet.TERMINAL_FIELDS], [constant DispatchSet.RADAR_FIELDS], [constant
+## DispatchSet.RECEIVER_FIELDS]); the security monitor's how much static shows over its picture ([constant
+## DispatchSet.FEED_FIELDS]).
 ##
 ## A row's make is pictured from what it is written as ([PropPictures], [ThingLibrary.hash_of]), on a worker, as every prop is:
 ## its faces show their own materials and words, never the program the desk runs on them.
@@ -28,7 +29,8 @@ const GROUPS := [
 ## terminal's and the radar's glass, the receiver's glows, the security monitor's static.
 const ROLE_PARTS := {"phone": "phones", "terminal": "terminal_screen", "radar": "radar_screen", "receiver": "receiver_glow",
 	"feed": "feed_screen"}
-const SHELVES := [{"key": "dispatch", "label": "Dispatch desk", "tip": "What the Dispatch desk works, each as the first desk draws it."}]
+const SHELVES := [{"key": "dispatch", "label": "Dispatch desk",
+	"tip": "What the Dispatch desk works, each as the first desk draws it."}]
 const OFF_SHELF := [{"key": "taken_off", "label": "Taken off", "tip": "What was taken off this desk: Use sets it out again."}]
 
 ## Where the kept and seen props, and every picture, come from.
@@ -129,13 +131,15 @@ func offers() -> Array:
 				continue
 			var sp := _spec(String(role), {}, _desk_seed())
 			out.append({"key": "role:" + String(role), "name": String((PropMakes.ROLES[role] as Dictionary)["label"]),
-				"line": library.pictures.size_of(String(sp[0])), "shelf": "taken_off", "tip": String((PropMakes.ROLES[role] as Dictionary)["blurb"]),
+				"line": library.pictures.size_of(String(sp[0])), "shelf": "taken_off",
+					"tip": String((PropMakes.ROLES[role] as Dictionary)["blurb"]),
 				"picture": library.pictures.image(String(sp[0]))})
 		return out
 	for role in _roles():
 		var sp := _spec(String(role), {}, _desk_seed())
 		out.append({"key": "role:" + String(role), "name": String((PropMakes.ROLES[role] as Dictionary)["label"]),
-			"line": library.pictures.size_of(String(sp[0])), "shelf": "dispatch", "tip": String((PropMakes.ROLES[role] as Dictionary)["blurb"]),
+			"line": library.pictures.size_of(String(sp[0])), "shelf": "dispatch",
+				"tip": String((PropMakes.ROLES[role] as Dictionary)["blurb"]),
 			"picture": library.pictures.image(String(sp[0]))})
 	return out
 
@@ -259,8 +263,8 @@ func versions_of() -> PropVersions:
 
 
 ## A part refined is played by the prop kept from it, every version of which the desk then follows - where the version used still
-## has the faces the desk shows its pictures on and all else it works ([method PropMakes.choose_kept]); one that lacks them leaves the
-## choice as it was, saying what.
+## has the faces the desk shows its pictures on and all else it works ([method PropMakes.choose_kept]); one that lacks them leaves
+## the choice as it was, saying what.
 func refined(key: String, name: String) -> String:
 	var role := _role_of(key)
 	if _rows == null or role.is_empty():
@@ -281,10 +285,8 @@ func settle() -> void:
 		library.settle()
 
 
+## The desk grown for a role's picture freed as this goes; its library's workers are let go by the library ([Workers]).
 func _notification(what: int) -> void:
-	# (its own methods cannot be called while it goes: what settle() does, done here by hand)
-	if what == NOTIFICATION_PREDELETE and library != null:
-		library.settle()
 	if what == NOTIFICATION_PREDELETE and _grown != null and is_instance_valid(_grown):
 		_grown.free()
 
@@ -297,12 +299,14 @@ func _part_rows() -> Array:
 	var dv := DispatchDesk.values_of(desk)
 	var dseed := _part_seed(desk)
 	var h := part_hash(dv, dseed)
-	var desk_verbs: Array = [{"key": "choose", "label": "Choose…", "opens": true, "tip": "Pick another desk from many drawn, each pictured."},
+	var desk_verbs: Array = [{"key": "choose", "label": "Choose…", "opens": true,
+		"tip": "Pick another desk from many drawn, each pictured."},
 		{"key": "roll", "label": "Roll", "tip": "Another desk: every property you have not set drawn again."}]
 	var roots := _rows.part("roots")
 	var rv := DispatchRoots.values_of(roots)
 	var grow := [_rows.phones(), _desk_seed(), _rows.wants(), _makes()]
-	var root_verbs: Array = [{"key": "roll", "label": "Roll", "tip": "Other roots: grown anew, every property you have not set drawn again."}]
+	var root_verbs: Array = [{"key": "roll", "label": "Roll",
+		"tip": "Other roots: grown anew, every property you have not set drawn again."}]
 	if not desk.is_empty():
 		desk_verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the desk the hollow has always had."})
 	if not roots.is_empty():
@@ -376,14 +380,16 @@ func _makes() -> Dictionary:
 		"phones": _rows.part("phones")})
 
 
-## What the roots grown round a desk of [param grow] (`[labels, seed, wants, makes]`, [method roots_away]) are, as a short hash: their
-## picture's name.
+## What the roots grown round a desk of [param grow] (`[labels, seed, wants, makes]`, [method roots_away]) are, as a short hash:
+## their picture's name.
 static func roots_hash(grow: Array) -> String:
-	return ("dispatch roots " + JSON.stringify([Array(grow[0]), grow[1], (grow[2] as Dictionary).keys(), grow[3]], "", true)).sha256_text().left(16)
+	return ("dispatch roots "
+		+ JSON.stringify([Array(grow[0]), grow[1], (grow[2] as Dictionary).keys(), grow[3]], "", true)).sha256_text().left(16)
 
 
-## The roots of the desk built from [param labels] (the phones), [param seed], [param wants] and [param makes], grown on a worker as
-## the format grows them (round the set, which is then let go), the desk standing with them for scale: `{node, size}` (the roots' box).
+## The roots of the desk built from [param labels] (the phones), [param seed], [param wants] and [param makes], grown on a worker
+## as the format grows them (round the set, which is then let go), the desk standing with them for scale: `{node, size}` (the
+## roots' box).
 static func roots_away(labels: PackedStringArray, seed: int, wants: Dictionary, makes: Dictionary) -> Dictionary:
 	var out := [{}]
 	var task := WorkerThreadPool.add_task(func() -> void: out[0] = _roots_made(labels, seed, wants, makes), false, "the roots pictured")
@@ -427,8 +433,8 @@ static func _bounds(n: Node, xf: Transform3D, box: AABB) -> AABB:
 	return box
 
 
-## Desks drawn from many numbers, on the Dex ([DispatchDesk]): the desk's own first, then [constant DRAWS] others, each pictured as it
-## is built; Use keeps the one picked as the desk. The one in use says so.
+## Desks drawn from many numbers, on the Dex ([DispatchDesk]): the desk's own first, then [constant DRAWS] others, each pictured
+## as it is built; Use keeps the one picked as the desk. The one in use says so.
 class DeskDraws extends PropSection:
 	const DRAWS := 23
 	var owner: DispatchProps

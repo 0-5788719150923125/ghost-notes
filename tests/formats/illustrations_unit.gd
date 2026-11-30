@@ -191,7 +191,8 @@ func _init() -> void:
 		and I.ref_prompt("references", "sketch") == String(I.REF_PROMPT_DEFAULTS["references"]["sketch"]),
 		"an edited instruction did not land on its own kind alone")
 	_check(I.current_signature("image") != sig0, "an edited instruction did not change the look")
-	_check(I.current_signature("sketch") == I.look_signature("", []), "editing the pictures' instruction touched the sketches' look")
+	_check(I.current_signature("sketch") == I.look_signature("", []),
+		"editing the pictures' instruction touched the sketches' look")
 	var rp: String = I.build_prompt("x", "inline", "", 2, "/t.png", 1, I.ref_prompt("references", "image"),
 		I.ref_prompt("self_reference", "image"))
 	_check(rp.contains("REFERENCES (the first 2 attached images): Copy the palette only.")
@@ -235,7 +236,8 @@ func _init() -> void:
 
 	print("-- refining")
 	var ask := "the left hand is a left hand"
-	var rq: Dictionary = I.refine_request({"key": k1, "prompt": desc, "placement": "full"}, ask, {"agent": "grok", "model": "m", "effort": ""})
+	var rq: Dictionary = I.refine_request({"key": k1, "prompt": desc, "placement": "full"}, ask,
+		{"agent": "grok", "model": "m", "effort": ""})
 	var shown: String = I.path_for(k1)
 	if rq.has("error") and String(rq["error"]).ends_with("not installed"):
 		print("  (grok is not installed here: the request's shape is checked with the note's painter)")
@@ -251,14 +253,16 @@ func _init() -> void:
 	_check(askp.contains(ask) and askp.contains(desc) and askp.contains(String(rj["target"])) and not askp.contains("{{"),
 		"a refine's prompt holds the words, the description and the save path, whole")
 	var newp := String(I.job_of({"key": k1, "prompt": desc, "placement": "full"})["prompt"])
-	_check(newp.contains("THE PICTURE (") and not askp.contains("THE PICTURE ("), "...and not a new picture's prompt (control: that one is)")
+	_check(newp.contains("THE PICTURE (") and not askp.contains("THE PICTURE ("),
+		"...and not a new picture's prompt (control: that one is)")
 	if rq.has("painter"):
 		_check(String(rj["backend"]) == "grok" and String(rj["model"]) == "m", "a painter picked paints it this once")
 	var rn: int = I.versions(k1).size()
 	rj["target"] = files[0]
 	I._land(k1, rj)
 	var rv2: Dictionary = I.versions(k1)[I.current_index(k1)]
-	_check(I.versions(k1).size() == rn + 1 and String(rv2.get("refined", "")) == ask, "a refine lands as a new version, its words kept")
+	_check(I.versions(k1).size() == rn + 1 and String(rv2.get("refined", "")) == ask,
+		"a refine lands as a new version, its words kept")
 	_check(String(rv2.get("sig", "")) == String(rq["sig"]) and String(I.entry(k1)["prompt"]) == desc,
 		"...made under the look it came from, its description unchanged")
 	var ask2 := "the sky a shade darker"
@@ -362,7 +366,8 @@ func _init() -> void:
 	_flipped(I, fk)
 	var mirror: String = I.path_for(fk)
 	var seen := Image.load_from_file(mirror)
-	_check(I.is_flipped(fk) and mirror != plain and seen != null and seen.get_pixel(0, 0).b > 0.9 and seen.get_pixel(7, 0).r > 0.9,
+	_check(I.is_flipped(fk) and mirror != plain and seen != null and seen.get_pixel(0, 0).b > 0.9 and seen.get_pixel(7, 0).r
+		> 0.9,
 		"flipped, the picture served is mirrored left to right")
 	_check(FileAccess.get_file_as_bytes(plain) == plain_bytes and Image.load_from_file(plain).get_pixel(0, 0).r > 0.9,
 		"...and what was made is kept as it was (the control: its left is still red)")
@@ -371,11 +376,13 @@ func _init() -> void:
 	_check(I.versions(fk).size() == 2 and not I.is_flipped(fk), "a version is flipped by itself: the next one is as made")
 	I.select_version(fk, 0)
 	_check(I.is_flipped(fk) and I.path_for(fk) == mirror, "...and stepping back reaches the flipped one")
-	_check(I.set_flipped(fk, false) == "" and not I.is_flipped(fk) and I.path_for(fk) == plain and not FileAccess.file_exists(mirror),
+	_check(I.set_flipped(fk, false) == "" and not I.is_flipped(fk) and I.path_for(fk) == plain
+		and not FileAccess.file_exists(mirror),
 		"unflipped, it is served as made and the copy is gone")
 	I.set_flipped(fk, true)
 	_flipped(I, fk)
-	_check(I.is_flipped(fk) and I.delete_version(fk, 0) and not FileAccess.file_exists(mirror) and not FileAccess.file_exists(plain)
+	_check(I.is_flipped(fk) and I.delete_version(fk, 0) and not FileAccess.file_exists(mirror)
+		and not FileAccess.file_exists(plain)
 		and not I.is_flipped(fk), "deleting a flipped version takes its copy too")
 	# a clip: a painted loop whose every cell is red on the left
 	var ck := "flipclip"
@@ -391,7 +398,8 @@ func _init() -> void:
 	I.set_flipped(ck, true)
 	_flipped(I, ck)
 	var turned: Dictionary = I.clip_of(ck)
-	var every := int(turned.get("frames", 0)) == cells.x * cells.y and String(turned.get("dir", "")) != String(made.get("dir", ""))
+	var every := int(turned.get("frames", 0)) == cells.x * cells.y and String(turned.get("dir", "")) \
+		!= String(made.get("dir", ""))
 	for n in int(turned.get("frames", 0)):
 		var frame := Image.load_from_file(I.clip_frame(turned, n))
 		every = every and frame != null and frame.get_pixel(2, 2).b > 0.6 and frame.get_pixel(frame.get_width() - 3, 2).r > 0.6

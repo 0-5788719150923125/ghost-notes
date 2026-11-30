@@ -48,7 +48,8 @@ const ROOT := "user://kept_voice_check"
 const NARRATOR := Manuscript.NARRATOR
 const BODY := "The rain had not stopped. Since morning it had kept on.\n\n<!-- speaker: Ann -->\nShe said nothing at all.\n\n<!-- speaker: Cy -->\nNor did he, for a while."
 ## Where the voices are heard, on every row: never kept.
-const ROOM_A := {"echo": 0.3, "room": 0.2, "resonance": 0.1, "presence": 0.9, "ambience": 0.0, "lean": 0.0, "near": 0.1, "seat": 0.0}
+const ROOM_A := {"echo": 0.3, "room": 0.2, "resonance": 0.1, "presence": 0.9, "ambience": 0.0, "lean": 0.0, "near": 0.1,
+	"seat": 0.0}
 
 var _fails: Array = []
 var _ed: ReadingPanel
@@ -183,9 +184,12 @@ func _by_name() -> Dictionary:
 	_ok(VoiceLibrary.keep(_voice(), "Ada", "the narrator").is_empty(), "the voice could not be kept")
 	_apply({NARRATOR: _row(_stale(), "Ada"), "Ann": _row(_lessac()), "Cy": _row(_lessac())})
 	_ok(Array(_c._names) == [NARRATOR, "Ann", "Cy"], "the tabs are %s" % str(_c._names))
-	_ok(_own(NARRATOR) == VoiceLibrary.hash_of(_voice()), "a note reading a kept voice reads %s" % str(VoiceLibrary.own_of(_c.cfg_of(NARRATOR))))
-	_ok(DocSource.same_value(_room_of(NARRATOR), ROOM_A), "a note reading a kept voice lost its own room (%s)" % str(_room_of(NARRATOR)))
-	_ok(String(_c.cfg_of(NARRATOR).get("kept", "")) == "Ada" and _c.kept_shown() == "Ada", "the row no longer reads the voice by name")
+	_ok(_own(NARRATOR) == VoiceLibrary.hash_of(_voice()), "a note reading a kept voice reads %s"
+		% str(VoiceLibrary.own_of(_c.cfg_of(NARRATOR))))
+	_ok(DocSource.same_value(_room_of(NARRATOR), ROOM_A), "a note reading a kept voice lost its own room (%s)"
+		% str(_room_of(NARRATOR)))
+	_ok(String(_c.cfg_of(NARRATOR).get("kept", "")) == "Ada" and _c.kept_shown() == "Ada",
+		"the row no longer reads the voice by name")
 	var sig := _sig()
 	var said := _said()
 	var written: Dictionary = ((_c.capture()["voices"] as Dictionary)[NARRATOR] as Dictionary).duplicate(true)
@@ -234,18 +238,22 @@ func _changes() -> void:
 	var h := String(VoiceLibrary.read("Ada")["hash"])
 	_c._fx_echo.value = 0.6
 	_ok(_c.keep._edited_ms == 0, "control: a room dial moved is waiting to tell the library")
-	_ok(_c.keep.flush().is_empty() and String(VoiceLibrary.read("Ada")["hash"]) == h, "control: a room dial moved changed the kept voice")
+	_ok(_c.keep.flush().is_empty() and String(VoiceLibrary.read("Ada")["hash"]) == h,
+		"control: a room dial moved changed the kept voice")
 	_ok(is_equal_approx(float(_c.cfg_of(NARRATOR)["echo"]), 0.6), "the room dial did not reach the tab")
 	_c._dynamics.value = 0.7
 	_ok(_c.keep._edited_ms > 0, "a dial of who speaks moved is not waiting to tell the library")
 	_ok(_c.keep.flush().is_empty() and String(VoiceLibrary.read("Ada")["hash"]) != h
-		and is_equal_approx(float(VoiceLibrary.read("Ada")["voice"]["dynamics"]), 0.7), "a dial of who speaks moved did not reach the kept voice")
+		and is_equal_approx(float(VoiceLibrary.read("Ada")["voice"]["dynamics"]), 0.7),
+			"a dial of who speaks moved did not reach the kept voice")
 	_c.keep.tick()
-	_ok(is_equal_approx(float(_c.cfg_of("Ann")["dynamics"]), 0.7), "a kept voice changed on one tab did not reach another tab reading it")
+	_ok(is_equal_approx(float(_c.cfg_of("Ann")["dynamics"]), 0.7),
+		"a kept voice changed on one tab did not reach another tab reading it")
 	_ok(_own("Cy") == cy, "control: a kept voice changed on one tab reached a tab of its own")
 	_c._effort.value = 0.8
 	_c._select_tab(_c._names.find("Ann"))
-	_ok(is_equal_approx(float(VoiceLibrary.read("Ada")["voice"]["effort"]), 0.8), "a dial moved and the tab changed before the hand rested was lost")
+	_ok(is_equal_approx(float(VoiceLibrary.read("Ada")["voice"]["effort"]), 0.8),
+		"a dial moved and the tab changed before the hand rested was lost")
 	_c._select_tab(_c._names.find(NARRATOR))
 
 
@@ -254,22 +262,27 @@ func _picker() -> void:
 	var n := _c.voice_meta.size()
 	var kept := VoiceLibrary.names()
 	_ok(_c.voice_pick.item_count == n + 1 + kept.size() and _c.voice_pick.is_item_separator(n)
-		and _c.voice_pick.get_item_text(n + 1 + kept.find("Ada")) == "Ada", "the picker does not list the kept voices under the models")
-	_ok(_c.voice_pick.selected == n + 1 + kept.find("Ada"), "the picker does not show the tab's kept voice (%d)" % _c.voice_pick.selected)
+		and _c.voice_pick.get_item_text(n + 1 + kept.find("Ada")) == "Ada",
+			"the picker does not list the kept voices under the models")
+	_ok(_c.voice_pick.selected == n + 1 + kept.find("Ada"), "the picker does not show the tab's kept voice (%d)"
+		% _c.voice_pick.selected)
 	var room := _room_of(NARRATOR)
 	_pick(1)
-	_ok(_c.kept_shown() == "" and not _c.cfg_of(NARRATOR).has("kept") and String(_c.cfg_of(NARRATOR)["voice"]) == "en_US-lessac-medium",
+	_ok(_c.kept_shown() == "" and not _c.cfg_of(NARRATOR).has("kept") and String(_c.cfg_of(NARRATOR)["voice"])
+		== "en_US-lessac-medium",
 		"a model picked on a tab reading a kept voice did not make it the tab's own")
 	_ok(DocSource.same_value(_room_of(NARRATOR), room), "a model picked lost the tab's room")
 	_pick(n + 1 + kept.find("Ada"))
-	_ok(_c.kept_shown() == "Ada" and _own(NARRATOR) == String(VoiceLibrary.read("Ada")["hash"]) and DocSource.same_value(_room_of(NARRATOR), room),
+	_ok(_c.kept_shown() == "Ada" and _own(NARRATOR) == String(VoiceLibrary.read("Ada")["hash"])
+		and DocSource.same_value(_room_of(NARRATOR), room),
 		"the kept voice picked is not read by name, its room kept")
 
 
 func _own_and_rename() -> void:
 	var sig := _sig()
 	_c.make_own()
-	_ok(not _c.cfg_of(NARRATOR).has("kept") and _sig() == sig, "made this note's own, the voice sounds otherwise or still reads by name")
+	_ok(not _c.cfg_of(NARRATOR).has("kept") and _sig() == sig,
+		"made this note's own, the voice sounds otherwise or still reads by name")
 	VoiceLibrary.keep(_voice(1.5), "Ada", "the narrator")
 	_c.keep.tick()
 	_ok(not is_equal_approx(float(_c.cfg_of(NARRATOR)["pace"]), 1.5), "a voice made this note's own still follows the library")
@@ -290,7 +303,8 @@ func _own_and_rename() -> void:
 	var cy := _own("Cy")
 	_ok(_c.keep_name() == "Cy", "a tab of its own is offered to be kept as %s" % _c.keep_name())
 	_ok(_c.keep_shown("Bea", "a second voice").is_empty(), "a tab of its own could not be kept")
-	_ok(String(VoiceLibrary.read("Bea").get("hash", "")) == cy and _c.kept_shown() == "Bea" and String(_c.cfg_of("Cy").get("kept", "")) == "Bea",
+	_ok(String(VoiceLibrary.read("Bea").get("hash", "")) == cy and _c.kept_shown() == "Bea"
+		and String(_c.cfg_of("Cy").get("kept", "")) == "Bea",
 		"a voice kept from a tab is not what the tab had, read by name")
 	_ok(_c.keep_name() == "Bea 2", "a tab reading a kept voice is offered %s" % _c.keep_name())
 
@@ -326,7 +340,8 @@ func _sample() -> void:
 	VoiceLibrary.keep(far, "Far", "")
 	before = _host.asked.size()
 	k._start("Far")
-	_ok(_host.asked.size() == before and k._making.is_empty(), "control: a voice whose model is not listed had a sample asked in another")
+	_ok(_host.asked.size() == before and k._making.is_empty(),
+		"control: a voice whose model is not listed had a sample asked in another")
 
 
 ## The person picks item [param i] in the Voice picker.

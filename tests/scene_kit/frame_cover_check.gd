@@ -94,7 +94,8 @@ func _states() -> Array:
 	return out
 
 
-## A SceneView settled on one state. `snap()` puts the eased actuals onto the targets, as the pre-warm does and a held shot converges to.
+## A SceneView settled on one state. `snap()` puts the eased actuals onto the targets, as the pre-warm does and a held shot
+## converges to.
 func _view(st: Dictionary) -> SceneView:
 	var v := SceneView.new()
 	v.zoom = float(st.get("zoom", 1.0))

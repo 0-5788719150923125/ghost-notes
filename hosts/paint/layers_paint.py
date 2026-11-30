@@ -40,7 +40,8 @@ def load_step(path, ref):
 
 
 def changed(prev_lab, cur_lab, face, shift=1):
-    """How much each point changed, OKLab x100: the least difference between it and the step before at it or within `shift` pixels."""
+    """How much each point changed, OKLab x100: the least difference between it and the step before at it or within `shift`
+    pixels."""
     best = np.full(face.shape, np.inf)
     for dy in range(-shift, shift + 1):
         for dx in range(-shift, shift + 1):
@@ -68,7 +69,8 @@ SKIN_LIGHT = 12.0
 # mm from it is its picture redrawn, not its work.
 SOFT_NEAR = 15.0
 SOFT_PIECE = 0.1
-# A broad part is painted in at most this many paints (paints_for), and a layer's lines in at most LINE_PAINTS: every paint is a trip.
+# A broad part is painted in at most this many paints (paints_for), and a layer's lines in at most LINE_PAINTS: every paint is a
+# trip.
 BROAD_PAINTS = 3
 LINE_PAINTS = 2
 # ...each at least this far from the others (OKLab x100, hue weighed up).
@@ -85,16 +87,18 @@ OWN_BORDERS = True
 
 
 def skin_like(lab, skin):
-    """Where picture `lab` (OKLab x100) is still skin `skin` (the base layer's picture, softened) - [SKIN_CHROMA], [SKIN_LIGHT]."""
-    return (np.hypot(lab[..., 1] - skin[..., 1], lab[..., 2] - skin[..., 2]) < SKIN_CHROMA) & (np.abs(lab[..., 0] - skin[..., 0]) < SKIN_LIGHT)
+    """Where picture `lab` (OKLab x100) is still skin `skin` (the base layer's picture, softened) - [SKIN_CHROMA],
+    [SKIN_LIGHT]."""
+    return (np.hypot(lab[..., 1] - skin[..., 1], lab[..., 2] - skin[..., 2]) < SKIN_CHROMA) & (np.abs(lab[..., 0] - skin[...,
+        0]) < SKIN_LIGHT)
 
 
 def layer_alpha(d, face, floor=3.0, span=10.0, soft=False):
-    """A layer's alpha from its change `d`: the face's typical change (the redraw's drift) and `floor` under it none, full by `span` more.
-    A soft step (`soft` - shading, a haze, a step whose change is broad and gentle) is told from the redraw by its jitter alone - the
-    change's fine-scale wobble, never its size: measured against the typical change, shading round a closed eye would be thrown away
-    as drift. Nor under twice the face's median change: a step whose picture was redrawn a shade lighter all over would otherwise
-    take a quarter of the face for its own. Never the face's own edge ([RIM_OFF])."""
+    """A layer's alpha from its change `d`: the face's typical change (the redraw's drift) and `floor` under it none, full by
+    `span` more. A soft step (`soft` - shading, a haze, a step whose change is broad and gentle) is told from the redraw by its
+    jitter alone - the change's fine-scale wobble, never its size: measured against the typical change, shading round a closed eye
+    would be thrown away as drift. Nor under twice the face's median change: a step whose picture was redrawn a shade lighter all
+    over would otherwise take a quarter of the face for its own. Never the face's own edge ([RIM_OFF])."""
     rim = face & ~ndimage.binary_erosion(face, iterations=int(round(RIM_OFF * PX))) if RIM_OFF > 0 else np.zeros(face.shape, bool)
     if soft:
         jitter = float(np.median(np.abs(d - ndimage.gaussian_filter(d, PX * 2.0))[face]))
@@ -142,8 +146,8 @@ def clean(m, least=0.6):
 
 
 def shape_of(m):
-    """A part's shape: (its thickness - area-weighted, mm; how many pieces; how long its longest piece is for its width; how round its
-    pieces are, the area against the circle round their widest inside)."""
+    """A part's shape: (its thickness - area-weighted, mm; how many pieces; how long its longest piece is for its width; how round
+    its pieces are, the area against the circle round their widest inside)."""
     comps, n = ndimage.label(m)
     if n == 0:
         return 0.0, 0, 0.0, 0.0
@@ -179,11 +183,12 @@ def technique(m, alpha, face, lab=None):
 
 
 def laid_paints(p, m, prev, cur, alpha, most=3, apart=12.0, least=0.1):
-    """The paints a thin part was laid in, read from what each point became over what it was (`prev` -> `cur`, sRGB floats): the paint
-    whose coverage over the old color comes nearest the new one, point by point in linear light, weighed by how far the point moved -
-    up to `most`, each `apart` (OKLab x100, hue weighed up) from the others and `least` of the weight. -> ([names], label map: the index
-    of each point's paint, -1 none). A hairline's own color is the face's half over, so it is read as coverage, not as a color. Where a
-    darker paint laid thin and a paler one laid whole come to the same, the darker wins - as a liner lays a line, whole down its middle."""
+    """The paints a thin part was laid in, read from what each point became over what it was (`prev` -> `cur`, sRGB floats): the
+    paint whose coverage over the old color comes nearest the new one, point by point in linear light, weighed by how far the
+    point moved - up to `most`, each `apart` (OKLab x100, hue weighed up) from the others and `least` of the weight. -> ([names],
+    label map: the index of each point's paint, -1 none). A hairline's own color is the face's half over, so it is read as
+    coverage, not as a color. Where a darker paint laid thin and a paler one laid whole come to the same, the darker wins - as a
+    liner lays a line, whole down its middle."""
     sel = m & (alpha > 0.3)
     label = np.full(m.shape, -1, int)
     if sel.sum() < 4:
@@ -229,11 +234,12 @@ def edge_soft(e, alpha):
 
 
 def layer_plan(alpha, lab, face, soft_step=False):
-    """A LAYER AS ELEMENTS: soft all over - shaded whole, toward its step's picture; else its thin parts of a color of their own (lines,
-    outlines, lashes, cracks) traced on the step's own picture, never cleaned of their pieces - a crack's alpha breaks wherever its
-    antialiasing thins - and its broad parts taken whole: each separate piece one element - filled crisp and shaded inside toward the
-    step's colors where its edge is crisp, shaded out to a faded edge where its edge is soft, drawn as one stroke where long and narrow,
-    dotted where small and round. -> [(mask, how, soft_edge, color or None)] - broad first, lines on top."""
+    """A LAYER AS ELEMENTS: soft all over - shaded whole, toward its step's picture; else its thin parts of a color of their own
+    (lines, outlines, lashes, cracks) traced on the step's own picture, never cleaned of their pieces - a crack's alpha breaks
+    wherever its antialiasing thins - and its broad parts taken whole: each separate piece one element - filled crisp and shaded
+    inside toward the step's colors where its edge is crisp, shaded out to a faded edge where its edge is soft, drawn as one
+    stroke where long and narrow, dotted where small and round. -> [(mask, how, soft_edge, color or None)] - broad first, lines on
+    top."""
     # (...a soft step is one soft area, whatever its pieces: cut into parts, a shading's darker places would be drawn as lines)
     if soft_step:
         reg = (alpha > 0.05) & face
@@ -279,9 +285,9 @@ def layer_plan(alpha, lab, face, soft_step=False):
 
 
 def paints_for(p, cl, n):
-    """The paints a part is made of: its own colors `cl` (OKLab x100) gathered into up to `n` (hue weighed up, the starts spread), each
-    matched to the nearest paint or mix, each once, the lightest first - a bruise's violet, teal and indigo-black, never three steps of
-    lightness that lose the teal between them."""
+    """The paints a part is made of: its own colors `cl` (OKLab x100) gathered into up to `n` (hue weighed up, the starts spread),
+    each matched to the nearest paint or mix, each once, the lightest first - a bruise's violet, teal and indigo-black, never
+    three steps of lightness that lose the teal between them."""
     X = np.asarray(cl, float) * p.HUE
     if len(X) > 20000:
         X = X[np.random.default_rng(0).choice(len(X), 20000, replace=False)]
@@ -345,7 +351,8 @@ def by_numbers(p, ext, alpha, lab, st, soft_edge):
         own = near >= 0
         border[:, 1:] |= (near[:, 1:] != near[:, :-1]) & own[:, 1:] & own[:, :-1]
         border[1:, :] |= (near[1:, :] != near[:-1, :]) & own[1:, :] & own[:-1, :]
-        band = ndimage.binary_dilation(border & ext, iterations=int(reach * PX)) & ndimage.binary_erosion(ext, iterations=int(reach * PX))
+        band = ndimage.binary_dilation(border & ext, iterations=int(reach * PX)) & ndimage.binary_erosion(ext,
+            iterations=int(reach * PX))
     else:
         border[:, 1:] |= near[:, 1:] != near[:, :-1]
         border[1:, :] |= near[1:, :] != near[:-1, :]
@@ -357,9 +364,10 @@ def by_numbers(p, ext, alpha, lab, st, soft_edge):
     return out
 
 
-# A LAYER'S SPILL ([tidy]): a point this much further from its layer's picture than it was before the layer (OKLab x100), past where the
-# layer changes anything by this far (mm), in a patch at least this big (mm^2) - smaller is not seen. Blotted with a cotton swab if at most
-# this big (mm^2) or at most this strong, its print this wide (mm) and taking this much up; else painted back over.
+# A LAYER'S SPILL ([tidy]): a point this much further from its layer's picture than it was before the layer (OKLab x100), past
+# where the layer changes anything by this far (mm), in a patch at least this big (mm^2) - smaller is not seen. Blotted with a
+# cotton swab if at most this big (mm^2) or at most this strong, its print this wide (mm) and taking this much up; else painted
+# back over.
 SPILL_SEEN = 3.0
 SPILL_CLEAR = 1.5
 SPILL_LEAST = 1.5
@@ -370,13 +378,13 @@ SWAB_TAKE = 0.85
 
 
 def tidy(p, before, alpha, target, face):
-    """The layer's spills, cleaned up: where this layer left the canvas further from its own picture than it found it, away from where
-    the layer changes anything, each patch big enough to be seen is blotted off with a cotton swab - small, or faint - its fresh paint
-    taken up and what was under it showing again (marks.blot); a bigger, stronger one painted back over in the paint that was there,
-    by a brush that fits it. Never into the layer: painting back in the paint nearest the picture would leave patches that don't match
-    the ground, and a swab's print or a round brush's pull at the layer's edge would take its makeup off with the spill; so the hand
-    keeps every mark out of where the layer changes things (`keep_out`), and paints back what the canvas held before the layer.
-    `before`: the canvas as the layer began. -> what was done ("" nothing)."""
+    """The layer's spills, cleaned up: where this layer left the canvas further from its own picture than it found it, away from
+    where the layer changes anything, each patch big enough to be seen is blotted off with a cotton swab - small, or faint - its
+    fresh paint taken up and what was under it showing again (marks.blot); a bigger, stronger one painted back over in the paint
+    that was there, by a brush that fits it. Never into the layer: painting back in the paint nearest the picture would leave
+    patches that don't match the ground, and a swab's print or a round brush's pull at the layer's edge would take its makeup off
+    with the spill; so the hand keeps every mark out of where the layer changes things (`keep_out`), and paints back what the
+    canvas held before the layer. `before`: the canvas as the layer began. -> what was done ("" nothing)."""
     from canvas import PX
     worse = delta(p.cv.lab(), target) - delta(before.lab(), target)
     mine = ndimage.binary_dilation(alpha > 0.05, iterations=max(int(SPILL_CLEAR * PX), 1))
@@ -424,17 +432,18 @@ def _tidy_patches(p, before, was, worse, comps, target, face):
             med = np.median(was[blob], axis=0)
             j = int(np.argmin(np.linalg.norm((oklab(dec(p.opt_cols)) - med) * p.HUE, axis=1)))
             n0 = len(p.laid)
-            p._solid(ndimage.binary_dilation(blob, iterations=max(int(0.5 * PX), 1)) & face, p.opt_cols[j], p.opt_names[j], 1.0, None,
+            p._solid(ndimage.binary_dilation(blob, iterations=max(int(0.5 * PX), 1)) & face, p.opt_cols[j], p.opt_names[j], 1.0,
+                None,
                      passes=1)
             painted += len(p.laid) - n0
     return blotted, painted
 
 
 def paint_layers(ref, steps, pics, log=print, first=0, last=None, canvas=None):
-    """Every layer painted, in order: `ref` the surface (its frame, paints, bare color, face), `steps` the layers (`{name, soft, ...}`),
-    `pics` each layer's picture at the canvas's resolution (sRGB floats). -> (the painter, where each layer's marks begin in its
-    `laid`, the measures' reference). Or some of them again: layers `first` to `last` alone, over `canvas` ((pre, alp): the painting
-    as the layers before them left it, laid back from their elements' maps) - `starts` then the painted layers' alone."""
+    """Every layer painted, in order: `ref` the surface (its frame, paints, bare color, face), `steps` the layers (`{name, soft,
+    ...}`), `pics` each layer's picture at the canvas's resolution (sRGB floats). -> (the painter, where each layer's marks begin
+    in its `laid`, the measures' reference). Or some of them again: layers `first` to `last` alone, over `canvas` ((pre, alp): the
+    painting as the layers before them left it, laid back from their elements' maps) - `starts` then the painted layers' alone."""
     labs = [oklab(dec(p)) for p in pics]
     face = ref.face
     tools = [k for k, v in TOOLS.items()]
@@ -469,7 +478,8 @@ def paint_layers(ref, steps, pics, log=print, first=0, last=None, canvas=None):
         sheet_alpha.append((name, np.stack([alpha] * 3, -1)))
         # (...its parts what is makeup in it, never the skin redrawn - [SKIN_CHROMA])
         makeup = alpha * ~skin_like(labs[i], skin) if SKIN_CHROMA > 0 else alpha
-        # (...a soft layer works one place [SOFT_NEAR]: a piece of its change small and far from its largest is its picture redrawn)
+        # (...a soft layer works one place [SOFT_NEAR]: a piece of its change small and far from its largest is its picture
+        # redrawn)
         if st.get("soft") and SOFT_NEAR > 0:
             comps, nc = ndimage.label(makeup > 0.15)
             if nc > 1:
@@ -502,7 +512,8 @@ def paint_layers(ref, steps, pics, log=print, first=0, last=None, canvas=None):
                 if how not in ("numbers", "shade_to", "strokes", "fill"):
                     continue
                 fade = fade or soft_edge
-                reg = m if st.get("soft") else ((ndimage.binary_dilation(m, iterations=int(3 * PX)) & (makeup > 0.05)) if soft_edge else m)
+                reg = m if st.get("soft") else ((ndimage.binary_dilation(m,
+                    iterations=int(3 * PX)) & (makeup > 0.05)) if soft_edge else m)
                 names = paints_for(p, labs[i][reg & (makeup > 0.3)] if (reg & (makeup > 0.3)).any() else labs[i][reg],
                                    int(st.get("colors", BROAD_PAINTS)))
                 specs.append((reg, names, soft_edge))
@@ -528,7 +539,8 @@ def paint_layers(ref, steps, pics, log=print, first=0, last=None, canvas=None):
                 L["paint"] = p.opt_names[j]
             if how == "trace":
                 # (...the step's own lines inside where its part is, traced on its own picture - each paint they were laid in on
-                # its own, a line kept for the paint most of its new points were laid in: a line already drawn, redrawn aside, is no one's)
+                # its own, a line kept for the paint most of its new points were laid in: a line already drawn, redrawn aside, is
+                # no one's)
                 names, label = laid_paints(p, m, pics[i - 1], pics[i], alpha, most=LINE_PAINTS, apart=LINE_APART)
                 near = ndimage.grey_dilation(label, size=3)
                 for g, nm in enumerate(names):
@@ -538,11 +550,13 @@ def paint_layers(ref, steps, pics, log=print, first=0, last=None, canvas=None):
                         ij = np.clip(np.round(np.asarray(l["pts"]) * PX).astype(int), 0, [near.shape[1] - 1, near.shape[0] - 1])
                         at = near[ij[:, 1], ij[:, 0]]
                         counts = np.bincount(at[at >= 0], minlength=k)
-                        return int(np.argmax(counts)) == g and counts.sum() >= 0.3 * len(at) and broad[ij[:, 1], ij[:, 0]].mean() < 0.5
+                        return int(np.argmax(counts)) == g and counts.sum() >= 0.3 * len(at) and broad[ij[:, 1], ij[:,
+                            0]].mean() < 0.5
 
                     # (...found over all the layer's lines, each whole line its paint's - found inside each paint's own points,
                     # a line would be cut into pieces at every change between them)
-                    Lg = dict(L, how="lines", paint=nm, lines_from=pics[i], mask=(ndimage.binary_dilation(m, iterations=3) & face) if LINES_WHOLE else mine,
+                    Lg = dict(L, how="lines", paint=nm, lines_from=pics[i], mask=(ndimage.binary_dilation(m,
+                        iterations=3) & face) if LINES_WHOLE else mine,
                               all=True, keep=keep,
                               tool=st.get("tool", "liner"), line_smooth=float(st.get("line_smooth", 0.4)), quick=True)
                     p.layer_name = name
@@ -584,8 +598,8 @@ def paint_layers(ref, steps, pics, log=print, first=0, last=None, canvas=None):
                     hows.append("shade %s %d" % (nm.split(" ")[0], len(p.laid) - n0))
                 continue
             elif how == "shade_to":
-                # (...each paint the step's colors there are made of, lightest first, as much at each point as the step wants - a gradient,
-                # never patches)
+                # (...each paint the step's colors there are made of, lightest first, as much at each point as the step wants - a
+                # gradient, never patches)
                 cl = labs[i][m]
                 names = paints_for(p, cl, 4)
                 order = sorted(names, key=lambda nm: -oklab(dec(p._color(nm)))[0])
@@ -674,7 +688,8 @@ def main():
     canvas = p.stages[-1][1]
     _, ref_lines = lines_mod.find(final.srgb, PX, face)
     m_final = measure.measure(canvas, final, ref_lines)
-    measure.sheet(out / "compare.png", [("reference (face_ref)", face_ref), ("the steps' last", final.srgb), ("lab, from layers", canvas),
+    measure.sheet(out / "compare.png", [("reference (face_ref)", face_ref), ("the steps' last", final.srgb), ("lab, from layers",
+        canvas),
                                        ("error vs steps", measure.error_map(canvas, final))])
     measure.sheet(out / "steps.png", [("step %d %s" % (i + 1, s["name"]), pics[i]) for i, s in enumerate(steps)])
     measure.sheet(out / "alphas.png", sheet_alpha)

@@ -35,8 +35,8 @@ extends Node
 
 const WorkClock := preload("res://tests/work_clock.gd")
 const SEEDS := 12
-## The budgets, in milliseconds of the thread's processor ([WorkClock]): a wash's plan as an episode loads, one cut short while the reading
-## plays, and a step of rest inside a frame.
+## The budgets, in milliseconds of the thread's processor ([WorkClock]): a wash's plan as an episode loads, one cut short while
+## the reading plays, and a step of rest inside a frame.
 const PLAN_MS := 4000.0
 const CUT_MS := 400.0
 const STEP_MS := 150.0
@@ -94,8 +94,8 @@ func _run() -> void:
 		for k in m:
 			n[k] = float(n[k]) + float(m[k]) / float(SEEDS) if k in ["dur", "mix", "path", "sweep", "long", "reach", "knocked"] \
 				else int(n[k]) + int(m[k])
-	# The cost of the longest wash (see the header), and the control: made twice over it costs twice as much - the clock follows the work,
-	# whatever else the machine is doing
+	# The cost of the longest wash (see the header), and the control: made twice over it costs twice as much - the clock follows
+	# the work, whatever else the machine is doing
 	var longest := float(TableShuffle.RUNS["wash"]["dur"][1])
 	n["ms"] = WorkClock.cost_ms(func() -> void: format._shuffles._wash_plan(7777, longest), Callable(), 5)
 	n["twice"] = WorkClock.cost_ms(func() -> void:
@@ -123,7 +123,8 @@ func _run() -> void:
 	_ok(float(n["ms"]) < PLAN_MS, "a plan is cheap enough to make as an episode loads (%.0f ms of %.0f)" % [n["ms"], PLAN_MS])
 	var ratio := float(n["twice"]) / maxf(float(n["ms"]), 0.001)
 	# (no ceiling on it: what else the machine is doing only adds to a timing)
-	_ok(ratio > 1.3, "control: the same plan made twice over costs more, about twice (%.2f times) - the clock follows the work" % ratio)
+	_ok(ratio > 1.3, "control: the same plan made twice over costs more, about twice (%.2f times) - the clock follows the work"
+		% ratio)
 	_cut_short()
 	_jumper()
 	_looks()
@@ -138,8 +139,8 @@ func _run() -> void:
 	get_tree().quit(0 if _fails == 0 else 1)
 
 
-## A wash cut short by the first card: the same wash up to its own gather (every card where the whole one had it - nothing jumps at the
-## switch), gathered and squared by its end, and cheap, because it is made while the reading plays.
+## A wash cut short by the first card: the same wash up to its own gather (every card where the whole one had it - nothing jumps
+## at the switch), gathered and squared by its end, and cheap, because it is made while the reading plays.
 func _cut_short() -> void:
 	var full: Dictionary = format._shuffles._wash_plan(4242, 30.0)
 	var cut: Dictionary = format._shuffles._wash_plan(4242, 17.0, full)
@@ -161,7 +162,8 @@ func _cut_short() -> void:
 				worst = maxf(worst, Vector2(b[st].x - b[st - 1].x, b[st].z - b[st - 1].z).length())
 	var last: PackedVector4Array = (cut["tracks"] as Array)[0]
 	_ok(same, "a wash cut short is the same wash up to its gather")
-	_ok(worst <= TableShuffle.HAND_SPEED / TableShuffle.WASH_HZ, "and nothing jumps where it turns to gathering (%.1f mm a step at most)" % (worst * 1000.0))
+	_ok(worst <= TableShuffle.HAND_SPEED / TableShuffle.WASH_HZ,
+		"and nothing jumps where it turns to gathering (%.1f mm a step at most)" % (worst * 1000.0))
 	_ok(last.size() == int(ceil(17.0 * TableShuffle.WASH_HZ)) + 1, "it ends when the room does (%d steps)" % last.size())
 	_ok(ms < CUT_MS, "and is cheap to make mid-reading (%.0f ms of %.0f)" % [ms, CUT_MS])
 	# too little room for a wash at all: the deck stays squared rather than snapping a spread back
@@ -174,11 +176,12 @@ func _cut_short() -> void:
 	format._shuffles.shuffle_room = INF
 
 
-## A jumper springs out of a riffle: the shuffle is made to go quiet long before the jumper (one riffle, then nothing), so the deck is
-## squared and still when the jumper's action begins. At the spring the deck must be riffling, the card off the top of a half rather than
-## the resting deck, and the deck square again once it lands.
+## A jumper springs out of a riffle: the shuffle is made to go quiet long before the jumper (one riffle, then nothing), so the
+## deck is squared and still when the jumper's action begins. At the spring the deck must be riffling, the card off the top of a
+## half rather than the resting deck, and the deck square again once it lands.
 func _jumper() -> void:
-	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck, and talk a while about nothing much at all."},
+	var script := CardReading.compose([{"kind": "shuffle", "card": 0,
+		"text": "Shuffle the deck, and talk a while about nothing much at all."},
 		{"kind": "jumper", "card": 1, "text": "Oh, a jumper."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": false, "jumper": true,
 		"position": {}, "booklet": {}, "art": ""}]
@@ -187,7 +190,8 @@ func _jumper() -> void:
 	subs.document = {"source": script, "title": "Wash Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	format._shuffles.moves = [{"kind": "riffle", "t0": 0.15, "dur": 2.4, "pause": 1000.0, "seed": 1}]   # then quiet
 	var tm := format._times()
 	var first: Array = tm["first"]
@@ -213,19 +217,23 @@ func _jumper() -> void:
 	var card: Transform3D = (format._cards[0] as MeshInstance3D).transform
 	var lift := card.origin.distance_to(format._deck_top_xf(0).origin)
 	var after: int = moving.call(te + (TableFormat.JUMP_RIFFLE + 0.05) * sc)
-	_ok(before == 0, "control: the shuffle had gone quiet before the jumper (%d of %d cards moving)" % [before, format._plan.deck_n])
-	_ok(at_spring >= 10, "when the card springs, the deck is riffling (%d of %d cards in the riffle)" % [at_spring, format._plan.deck_n])
+	_ok(before == 0, "control: the shuffle had gone quiet before the jumper (%d of %d cards moving)"
+		% [before, format._plan.deck_n])
+	_ok(at_spring >= 10, "when the card springs, the deck is riffling (%d of %d cards in the riffle)"
+		% [at_spring, format._plan.deck_n])
 	_ok(lift > 0.02, "and it springs off a half in the air, not the resting deck (%.0f mm from it)" % (lift * 1000.0))
 	_ok(after == 0, "the riffle done, the deck is square again (%d moving)" % after)
 
 
-## Cards in a wash rest on one another: at the plan's steps of many washes - the deck spreading and the pile gathering as well as the mixing
-## - every card on the table passes through no card under it and not into the cloth (its plane at every corner and at every point where it
-## crosses a card under it, each card its own thickness), and lies as low as what is under it lets it - its middle exactly as high as the
-## lowest plane over all of those points, found here a second, independent way (the highest point any three of them, or two, or one, hold up
-## over the middle). Two-sided: the plan's flat layers sit above that, held up in the air. A card with a card lying on it is held down by it
-## ([method TableShuffle._held_down]): it rests on what is under it as every card does, and no corner rises more than [constant
-## TableShuffle.LEVER] past the highest of it (wash_deck_check holds that, two-sided).
+## Cards in a wash rest on one another: at the plan's steps of many washes - the deck spreading and the pile gathering as well as
+## the mixing
+## - every card on the table passes through no card under it and not into the cloth (its plane at every corner and at every point
+##   where it
+## crosses a card under it, each card its own thickness), and lies as low as what is under it lets it - its middle exactly as high
+## as the lowest plane over all of those points, found here a second, independent way (the highest point any three of them, or
+## two, or one, hold up over the middle). Two-sided: the plan's flat layers sit above that, held up in the air. A card with a card
+## lying on it is held down by it ([method TableShuffle._held_down]): it rests on what is under it as every card does, and no
+## corner rises more than [constant TableShuffle.LEVER] past the highest of it (wash_deck_check holds that, two-sided).
 func _resting() -> void:
 	var through := 0
 	var afloat := 0
@@ -243,14 +251,16 @@ func _resting() -> void:
 	var lever := 0.0
 	for s in range(1, 5):
 		var doc := {"show": "wash-check", "seed": s, "dir": "", "plan": {"look": {"candles": 2}}, "cards": []}
-		subs.document = {"source": CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]), "title": "Wash Check", "table": doc}
+		subs.document = {"source": CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]),
+			"title": "Wash Check", "table": doc}
 		format._ensure_doc()
 		var plan: Dictionary = format._shuffles._wash_plan(3000 + s, 30.0)
 		var tracks: Array = plan["tracks"]
 		var last := (tracks[0] as PackedVector4Array).size() - 1
 		for st in range(1, last, 7):
-			# As it plays, the step before made first: a calmed fan-out step reuses the bare rests round it (TableShuffle.CALM_HZ), and only a seek
-			# lands on none of them. Each timing starts from that same place, or the second timing would only measure the keeping.
+			# As it plays, the step before made first: a calmed fan-out step reuses the bare rests round it
+			# (TableShuffle.CALM_HZ), and only a seek lands on none of them. Each timing starts from that same place, or the
+			# second timing would only measure the keeping.
 			var as_it_plays := func() -> void:
 				format._shuffles._rest_steps = {}
 				format._shuffles._rest_lifts = {}
@@ -300,7 +310,8 @@ func _resting() -> void:
 					var mj := Vector2(qj.x, qj.z)
 					var rj: Vector3 = rest[j]
 					var sj := format._shuffles._wash_spread_at(plan, j, v)
-					var lift := lerpf(TableFormat.DECK_T, TableShuffle.WASH_T, sj) * 0.5 + TableShuffle.STACK_GAP * maxf(si, sj) + thi * 0.5
+					var lift := lerpf(TableFormat.DECK_T, TableShuffle.WASH_T, sj) * 0.5 + TableShuffle.STACK_GAP * maxf(si, sj) \
+						+ thi * 0.5
 					var cj := TableShuffle._card_corners(mj, qj.w)
 					var pieces := Geometry2D.intersect_polygons(corners, cj)
 					for piece in pieces:
@@ -351,20 +362,24 @@ func _resting() -> void:
 		% [cards, tipped, mean_new, mean_old, worst_ms])
 	_ok(through == 0, "no card in a wash passes through a card under it or into the cloth (%d points)" % through)
 	_ok(afloat == 0, "every card rests on something (%d of %d in the air)" % [afloat, cards])
-	_ok(judged > 200 and off_low == 0, "every card with none on it lies as low as the cards under it let it (%d of %d judged do not, by %.4f mm at most)" % [off_low, judged, off_most * 1000.0])
-	_ok(held_n > 200 and lever <= TableShuffle.LEVER + 1e-6, "every card with one on it is held down: no corner %.1f mm past the highest thing under it (%d cards, %.2f mm at most)"
+	_ok(judged > 200 and off_low == 0,
+		"every card with none on it lies as low as the cards under it let it (%d of %d judged do not, by %.4f mm at most)"
+		% [off_low, judged, off_most * 1000.0])
+	_ok(held_n > 200 and lever <= TableShuffle.LEVER + 1e-6,
+		"every card with one on it is held down: no corner %.1f mm past the highest thing under it (%d cards, %.2f mm at most)"
 		% [TableShuffle.LEVER * 1000.0, held_n, lever * 1000.0])
 	_ok(flat_high > judged / 3, "control: on the plan's flat layers %d of %d sit higher than that" % [flat_high, judged])
-	_ok(mean_new < mean_old, "corners over bare cloth come down toward it: %.2f mm up, against %.2f mm on flat layers" % [mean_new, mean_old])
+	_ok(mean_new < mean_old, "corners over bare cloth come down toward it: %.2f mm up, against %.2f mm on flat layers"
+		% [mean_new, mean_old])
 	_ok(tipped > cards / 10, "cards resting on others tip (%d of %d)" % [tipped, cards])
 	_ok(worst_ms < STEP_MS, "a step of rest is cheap enough to make as it plays (%.1f ms of %.0f)" % [worst_ms, STEP_MS])
 
 
-## As the camera sees it: washes posed frame by frame, as the table poses them, between the plan's steps. Wherever two cards lie over one
-## another their faces never cross, the upper never dips into the lower, and the pair never swaps which is on top from one frame to the
-## next; no card on the cloth dips into it. Mixing cards tip a few degrees at most and their tilt does not jump about; nor do the cards
-## fanning out under the palm - against the bare rest as the control, which does. Control: posed as two steps' rests blended, cards pass
-## through one another.
+## As the camera sees it: washes posed frame by frame, as the table poses them, between the plan's steps. Wherever two cards lie
+## over one another their faces never cross, the upper never dips into the lower, and the pair never swaps which is on top from
+## one frame to the next; no card on the cloth dips into it. Mixing cards tip a few degrees at most and their tilt does not jump
+## about; nor do the cards fanning out under the palm - against the bare rest as the control, which does. Control: posed as two
+## steps' rests blended, cards pass through one another.
 func _posed() -> void:
 	var fps := 15.0
 	var crossings := 0
@@ -379,7 +394,8 @@ func _posed() -> void:
 	var fan := {true: [0, 0], false: [0, 0]}
 	for s in range(1, 4):
 		var doc := {"show": "wash-check", "seed": s, "dir": "", "plan": {"look": {"candles": 2}}, "cards": []}
-		subs.document = {"source": CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]), "title": "Wash Check", "table": doc}
+		subs.document = {"source": CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]),
+			"title": "Wash Check", "table": doc}
 		format._ensure_doc()
 		format._shuffles.shuffle_room = INF
 		format._shuffles.jump_room = -1.0
@@ -387,7 +403,8 @@ func _posed() -> void:
 		var plan: Dictionary = format._shuffles._wash_plan(6000 + s, dur)
 		var m := {"kind": "wash", "t0": 0.0, "dur": dur, "pause": 0.0, "seed": 6000 + s, "plan": plan}
 		var mix: Vector2 = plan["mix"]
-		# The fan-out, at 30 frames a second: how often a card turns faster than 60 deg/s - calmed, and the bare rest as the control
+		# The fan-out, at 30 frames a second: how often a card turns faster than 60 deg/s - calmed, and the bare rest as the
+		# control
 		for calm in [true, false]:
 			format._shuffles.wash_calm = calm
 			var was: Array = []
@@ -397,7 +414,8 @@ func _posed() -> void:
 					now.append(format._shuffles.wash(i, float(f) / 30.0, m).basis.y.normalized())
 					if not was.is_empty():
 						(fan[calm] as Array)[0] += 1
-						(fan[calm] as Array)[1] += 1 if rad_to_deg(acos(clampf((now[i] as Vector3).dot(was[i]), -1.0, 1.0))) * 30.0 > 60.0 else 0
+						(fan[calm] as Array)[1] += 1 if rad_to_deg(acos(clampf((now[i] as Vector3).dot(was[i]), -1.0, 1.0))) \
+							* 30.0 > 60.0 else 0
 				was = now
 		format._shuffles.wash_calm = true
 		var prev: Array = []
@@ -449,12 +467,14 @@ func _posed() -> void:
 	var jerk_share := float(jerks) / maxf(float(mix_frames), 1.0)
 	print("            posed: %d faces crossing, %d dipping into a card, %d swaps, %d into the cloth; mixing tilt 99%% under %.1f deg, at most %.1f; %.2f%% of mixing frames turn faster than 60 deg/s"
 		% [crossings, sinks, swaps, cloth, p99, worst, jerk_share * 100.0])
-	_ok(crossings == 0 and sinks == 0, "no card passes through another, frame by frame (%d crossing, %d dipping in)" % [crossings, sinks])
+	_ok(crossings == 0 and sinks == 0, "no card passes through another, frame by frame (%d crossing, %d dipping in)"
+		% [crossings, sinks])
 	_ok(swaps == 0, "two cards touching never swap which is on top (%d)" % swaps)
 	_ok(cloth == 0, "no card on the cloth dips into it (%d)" % cloth)
 	_ok(blended > 0, "control: posed as two steps' rests blended, cards cross (%d)" % blended)
 	_ok(p99 < 4.0 and worst < 12.0, "mixing cards lie gently: 99%% tip under %.1f deg, the most %.1f" % [p99, worst])
-	_ok(jerk_share < 0.01, "and their tilt does not jump about (%.2f%% of frames turn faster than 60 deg/s)" % (jerk_share * 100.0))
+	_ok(jerk_share < 0.01, "and their tilt does not jump about (%.2f%% of frames turn faster than 60 deg/s)"
+		% (jerk_share * 100.0))
 
 
 ## Over cards posed at [param xfs]: wherever two lie over one another, whether their faces cross
@@ -531,7 +551,8 @@ static func _foot(xf: Transform3D) -> PackedVector2Array:
 ## The lowest point of a posed card.
 static func _lowest(xf: Transform3D) -> float:
 	var b := xf.basis
-	return xf.origin.y - absf(b.x.y) * TableFormat.CARD.x * 0.5 - absf(b.y.y) * TableFormat.DECK_T * 0.5 - absf(b.z.y) * TableFormat.CARD.y * 0.5
+	return xf.origin.y - absf(b.x.y) * TableFormat.CARD.x * 0.5 - absf(b.y.y) * TableFormat.DECK_T * 0.5 - absf(b.z.y) \
+		* TableFormat.CARD.y * 0.5
 
 
 ## Control: card [param i] posed as two steps' rests blended.
@@ -545,13 +566,14 @@ func _blended(plan: Dictionary, m: Dictionary, i: int, v: float) -> Transform3D:
 	var ra: Vector3 = (format._shuffles._wash_rest(plan, a) as Array)[i]
 	var rb: Vector3 = (format._shuffles._wash_rest(plan, b) as Array)[i]
 	var r := ra.lerp(rb, f - float(a))
-	return Transform3D(TableShuffle._tipped(q.w, Vector2(r.y, r.z)) * Basis.from_scale(Vector3(1.0, th / TableFormat.DECK_T, 1.0)),
+	return Transform3D(TableShuffle._tipped(q.w, Vector2(r.y, r.z))
+		* Basis.from_scale(Vector3(1.0, th / TableFormat.DECK_T, 1.0)),
 		format._cur_base + Vector3(q.x, r.x, q.z))
 
 
-## A meeting is a nudge: a card sliding into one lying still, struck at its middle, an edge or a corner, at the strongest the hands' feel
-## samples ([constant TableShuffle.WASH_KNOCK] x 1.25) - where they touch, the card run into never comes away faster than the one that
-## struck it, which goes on its way. Control: at half their speeds apart, it overtakes.
+## A meeting is a nudge: a card sliding into one lying still, struck at its middle, an edge or a corner, at the strongest the
+## hands' feel samples ([constant TableShuffle.WASH_KNOCK] x 1.25) - where they touch, the card run into never comes away faster
+## than the one that struck it, which goes on its way. Control: at half their speeds apart, it overtakes.
 func _nudge() -> void:
 	var bad := 0
 	var control := 0
@@ -581,8 +603,8 @@ func _nudge() -> void:
 	_ok(control > 0, "control: at half their speeds apart it does (%d of %d)" % [control, cases])
 
 
-## Thrown cards, over the washes [param plans] (their throws checked as each was planned, in [method _throw_facts]): now and then, never
-## more than the most.
+## Thrown cards, over the washes [param plans] (their throws checked as each was planned, in [method _throw_facts]): now and then,
+## never more than the most.
 func _throws(plans: Array) -> void:
 	var some := 0
 	var most := 0
@@ -591,11 +613,15 @@ func _throws(plans: Array) -> void:
 		some += 1 if k > 0 else 0
 		most = maxi(most, k)
 	print("            throws: %d of %d washes threw a card, at most %d in one; %d thrown in all - %d not struck hard, %d face up, %d late, %d off the cloth, %d out of the picture, %d through or onto what stands"
-		% [some, plans.size(), most, _thrown["n"], _thrown["soft"], _thrown["up"], _thrown["late"], _thrown["off"], _thrown["unseen"], _thrown["things"]])
-	_ok(some >= plans.size() / 6 and most <= TableShuffle.EJECT_MOST, "a hard blow throws a card now and then (%d of %d washes), never more than %d (%d)"
+		% [some, plans.size(), most, _thrown["n"], _thrown["soft"], _thrown["up"], _thrown["late"], _thrown["off"],
+			_thrown["unseen"], _thrown["things"]])
+	_ok(some >= plans.size() / 6 and most <= TableShuffle.EJECT_MOST,
+		"a hard blow throws a card now and then (%d of %d washes), never more than %d (%d)"
 		% [some, plans.size(), TableShuffle.EJECT_MOST, most])
-	_ok(int(_thrown["soft"]) == 0, "every card thrown was struck faster than %.2f m/s (%d were not)" % [TableShuffle.EJECT_SPEED, _thrown["soft"]])
-	_ok(int(_thrown["up"]) == 0 and int(_thrown["late"]) == 0, "thrown face down, and in the mixing - down before the gather (%d face up, %d late)"
+	_ok(int(_thrown["soft"]) == 0, "every card thrown was struck faster than %.2f m/s (%d were not)"
+		% [TableShuffle.EJECT_SPEED, _thrown["soft"]])
+	_ok(int(_thrown["up"]) == 0 and int(_thrown["late"]) == 0,
+		"thrown face down, and in the mixing - down before the gather (%d face up, %d late)"
 		% [_thrown["up"], _thrown["late"]])
 	_ok(int(_thrown["off"]) == 0 and int(_thrown["unseen"]) == 0 and int(_thrown["things"]) == 0,
 		"each lands on the cloth, wholly in the picture, its way and its place clear of what stands (%d, %d, %d)"
@@ -609,19 +635,22 @@ var _thrown := {"n": 0, "soft": 0, "up": 0, "late": 0, "off": 0, "unseen": 0, "t
 func _throw_facts(plan: Dictionary) -> void:
 	var mix: Vector2 = plan["mix"]
 	var off := Vector2(format._plan.mid.x, format._plan.mid.z)
-	var cloth := Rect2(-TableShuffle.CLOTH.x * 0.5, -0.02 - TableShuffle.CLOTH.y * 0.5, TableShuffle.CLOTH.x, TableShuffle.CLOTH.y)
+	var cloth := Rect2(-TableShuffle.CLOTH.x * 0.5, -0.02 - TableShuffle.CLOTH.y * 0.5, TableShuffle.CLOTH.x,
+		TableShuffle.CLOTH.y)
 	for f in plan["flights"]:
 		var fd: Dictionary = f
 		_thrown["n"] = int(_thrown["n"]) + 1
 		_thrown["soft"] = int(_thrown["soft"]) + (1 if float(fd.get("blow", 0.0)) < TableShuffle.EJECT_SPEED else 0)
 		_thrown["up"] = int(_thrown["up"]) + (1 if bool(fd["up"]) else 0)
-		_thrown["late"] = int(_thrown["late"]) + (1 if float(fd["t0"]) > mix.y - TableShuffle.EJECT_ROOM + 1e-4 or float(fd["t0"]) < mix.x else 0)
+		_thrown["late"] = int(_thrown["late"]) \
+			+ (1 if float(fd["t0"]) > mix.y - TableShuffle.EJECT_ROOM + 1e-4 or float(fd["t0"]) < mix.x else 0)
 		var card := TableShuffle._card_corners((fd["to"] as Vector2) + off, float(fd["lie"]))
 		var off_cloth := false
 		var unseen := false
 		for c: Vector2 in card:
 			off_cloth = off_cloth or not cloth.has_point(c)
-			var sc: Variant = CardTable.project(format._plan.cam_base, format._cam.fov, Vector3(c.x, TableShuffle.WASH_FLOOR, c.y))
+			var sc: Variant = CardTable.project(format._plan.cam_base, format._cam.fov,
+				Vector3(c.x, TableShuffle.WASH_FLOOR, c.y))
 			unseen = unseen or sc == null or not Rect2(0.0, 0.0, 1.0, 1.0).has_point(sc as Vector2)
 		_thrown["off"] = int(_thrown["off"]) + (1 if off_cloth else 0)
 		_thrown["unseen"] = int(_thrown["unseen"]) + (1 if unseen else 0)
@@ -631,10 +660,11 @@ func _throw_facts(plan: Dictionary) -> void:
 		_thrown["things"] = int(_thrown["things"]) + (1 if things else 0)
 
 
-## A jumper out of a wash: the first card is a jumper and the deck is being washed as its moment comes: a blow throws it - and only it - out
-## of the wash, over onto its face, the right way round for its draw, clear of every card; it lies there, no card sliding through or onto
-## it, until it is picked up and shown as a drawn card is; the deck is gathered one card short, squared, and pushed aside. An episode whose
-## jumper the wash is to throw holds its wash back for it, and one whose jumper flies from a riffle keeps the shuffle as it was.
+## A jumper out of a wash: the first card is a jumper and the deck is being washed as its moment comes: a blow throws it - and
+## only it - out of the wash, over onto its face, the right way round for its draw, clear of every card; it lies there, no card
+## sliding through or onto it, until it is picked up and shown as a drawn card is; the deck is gathered one card short, squared,
+## and pushed aside. An episode whose jumper the wash is to throw holds its wash back for it, and one whose jumper flies from a
+## riffle keeps the shuffle as it was.
 func _wash_jumper() -> void:
 	var words := "I'm just mixing the cards slowly, no rush at all, while we settle in. Nobody needs anything from you right now. Breathe out, and let the hour be whatever hour it is. There."
 	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": words},
@@ -642,12 +672,14 @@ func _wash_jumper() -> void:
 	for reversed in [false, true]:
 		var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": reversed, "jumper": true,
 			"position": {}, "booklet": {}, "art": ""}]
-		var doc := {"show": "wash-check", "seed": 78 if reversed else 77, "dir": "", "plan": {"look": {"candles": 2}}, "cards": cards}
+		var doc := {"show": "wash-check", "seed": 78 if reversed else 77, "dir": "", "plan": {"look": {"candles": 2}},
+			"cards": cards}
 		subs.words = load("res://tests/table/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
 		subs.document = {"source": script, "title": "Wash Check", "table": doc}
 		format._ensure_doc()
 		format._follow.extend(subs.words)
-		format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+		format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+			TableFormat.TAIL)
 		var tm := format._times()
 		var first: Array = tm["first"]
 		var ts := float(tm["shuffle"])
@@ -704,7 +736,8 @@ func _wash_jumper() -> void:
 		_ok(in_flight, "thrown, the drawn card flies in that card's place")
 		_ok(lies_up and lies_right, "it lies face up, its top %s the reader (%s, %s)" % ["toward" if reversed else "away from",
 			str(lies_up), str(lies_right)])
-		_ok(on_top and through == 0, "on top of whatever it came down on, nothing through it while it lies there (%s, %d)" % [str(on_top), through])
+		_ok(on_top and through == 0, "on top of whatever it came down on, nothing through it while it lies there (%s, %d)"
+			% [str(on_top), through])
 		# picked up and shown; the deck one card short, squared and pushed aside
 		var up_at := te + TableFormat.JUMP_RISE * sc
 		format._now = up_at + 0.1
@@ -718,10 +751,11 @@ func _wash_jumper() -> void:
 			visible += 1 if (format._deck[i] as MeshInstance3D).visible else 0
 		var at_side := format._cur_base.distance_to(format._plan.deck_base)
 		_ok(shown < 0.002, "then it is picked up and shown (%.1f mm from the shown place)" % (shown * 1000.0))
-		_ok(visible == format._plan.deck_n - 1 and at_side < 0.002, "the deck is gathered one card short and pushed aside (%d meshes, %.1f mm off its place)"
+		_ok(visible == format._plan.deck_n - 1 and at_side < 0.002,
+			"the deck is gathered one card short and pushed aside (%d meshes, %.1f mm off its place)"
 			% [visible, at_side * 1000.0])
-	# The shuffle makes room for it: a jumper's episode that washes into it holds its one wash back to begin before the jumper is reckoned to
-	# come and run past it; another keeps the shuffle as it was
+	# The shuffle makes room for it: a jumper's episode that washes into it holds its one wash back to begin before the jumper is
+	# reckoned to come and run past it; another keeps the shuffle as it was
 	var held := -1
 	var free := -1
 	var long_intro := " ".join(PackedStringArray([words, words, words, words]))
@@ -731,7 +765,8 @@ func _wash_jumper() -> void:
 		if held >= 0 and free >= 0:
 			break
 		var doc := {"show": "wash-check", "seed": sd, "dir": "", "plan": {"look": {"candles": 2}},
-			"cards": [{"key": "c0", "name": "Card", "numeral": "0", "reversed": false, "jumper": true, "position": {}, "booklet": {}, "art": ""}]}
+			"cards": [{"key": "c0", "name": "Card", "numeral": "0", "reversed": false, "jumper": true, "position": {},
+				"booklet": {}, "art": ""}]}
 		subs.document = {"source": long_script, "title": "Wash Check", "table": doc}
 		format._ensure_doc()
 		if format._plan.wash_held and held < 0:
@@ -739,22 +774,26 @@ func _wash_jumper() -> void:
 			var at := format._plan.wash_from + TableFormat.JUMPER_WASH_LEAD
 			var m := format._shuffles.move_at(at)
 			var covers := not m.is_empty() and String(m["kind"]) == "wash"
-			var mixing := covers and at - float(m["t0"]) >= float((format._shuffles._whole(m)["mix"] as Vector2).x) + TableShuffle.JUMP_MIX \
+			var mixing := covers and at - float(m["t0"]) >= float((format._shuffles._whole(m)["mix"] as Vector2).x) \
+				+ TableShuffle.JUMP_MIX \
 				and at - float(m["t0"]) <= float((format._shuffles._whole(m)["mix"] as Vector2).y)
 			var early := 0
 			for mv in format._shuffles.moves:
-				if String((mv as Dictionary)["kind"]) == "wash" and float((mv as Dictionary)["t0"]) < format._plan.wash_from - 6.0:
+				if String((mv as Dictionary)["kind"]) == "wash" and float((mv as Dictionary)["t0"]) < format._plan.wash_from \
+					- 6.0:
 					early += 1
-			_ok(mixing and early == 0, "a jumper's wash is held back for it: mixing when the jumper is reckoned to come (episode %d, %s)" % [sd, str(mixing)])
+			_ok(mixing and early == 0,
+				"a jumper's wash is held back for it: mixing when the jumper is reckoned to come (episode %d, %s)"
+				% [sd, str(mixing)])
 		elif not format._plan.wash_held and free < 0:
 			free = sd
 	_ok(held >= 0 and free >= 0, "some jumpers' episodes wash into them, some riffle (%d, %d)" % [held, free])
 
 
-## The lowest plane above every support [param hs] at [param pts] (about a card's middle), at the middle - found as the highest point any
-## three supports (or two, or one) hold up over the middle, the other way round from [method TableShuffle._rest_on], so the two cannot share
-## a mistake. In double precision ([method _cross]): a Vector2's own cross is single, and a thin triangle's weights can come out a few
-## millionths from summing to one.
+## The lowest plane above every support [param hs] at [param pts] (about a card's middle), at the middle - found as the highest
+## point any three supports (or two, or one) hold up over the middle, the other way round from [method TableShuffle._rest_on], so
+## the two cannot share a mistake. In double precision ([method _cross]): a Vector2's own cross is single, and a thin triangle's
+## weights can come out a few millionths from summing to one.
 func _held_up(pts: PackedVector2Array, hs: PackedFloat32Array) -> float:
 	var best := -INF
 	var n := pts.size()
@@ -786,10 +825,11 @@ static func _cross(a: Vector2, b: Vector2) -> float:
 	return float(a.x) * float(b.y) - float(a.y) * float(b.x)
 
 
-## The held card's looks at its back: the holds spread wide (two-sided: the retired range does not); some looks are pirouettes and most are
-## not; a pirouette turns over, holds its back, then turns one way on round to face on three whole turns from where it began; a plain look
-## comes back the way it went; and over long held stretches the card never jumps, a look's start and end included, and never turns as it
-## goes down. Most held cards are never turned, few more than once, pirouettes are rare and never twice on one card.
+## The held card's looks at its back: the holds spread wide (two-sided: the retired range does not); some looks are pirouettes and
+## most are not; a pirouette turns over, holds its back, then turns one way on round to face on three whole turns from where it
+## began; a plain look comes back the way it went; and over long held stretches the card never jumps, a look's start and end
+## included, and never turns as it goes down. Most held cards are never turned, few more than once, pirouettes are rare and never
+## twice on one card.
 func _looks() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
@@ -830,14 +870,16 @@ func _looks() -> void:
 		old.append(rng.randf_range(1.1, 1.8))
 	old.sort()
 	var old_spread := float(old[540]) / float(old[60])
-	_ok(spread >= 3.0, "a look's hold varies: the long ones %.1fx the short (%.1f-%.1f s)" % [spread, holds[int(holds.size() * 0.1)], holds[int(holds.size() * 0.9)]])
+	_ok(spread >= 3.0, "a look's hold varies: the long ones %.1fx the short (%.1f-%.1f s)"
+		% [spread, holds[int(holds.size() * 0.1)], holds[int(holds.size() * 0.9)]])
 	_ok(old_spread < 3.0, "control: the retired holds (1.1-1.8 s) vary %.1fx" % old_spread)
 	var share := float(spins) / float(draws)
 	_ok(share > 0.03 and share < 0.2, "a few looks are pirouettes, most are plain half turns (%.0f%%)" % (share * 100.0))
-	_ok(bad_spin == 0, "a pirouette holds its back, then turns one way to face on three whole turns round (%d did not)" % bad_spin)
+	_ok(bad_spin == 0, "a pirouette holds its back, then turns one way to face on three whole turns round (%d did not)"
+		% bad_spin)
 	_ok(bad_plain == 0, "a plain look holds its back and comes back the way it went (%d did not)" % bad_plain)
-	# Over long held stretches: never a jump (a pose a whole turn round is the same pose), the twirl seen turning, and nothing as the card goes
-	# down
+	# Over long held stretches: never a jump (a pose a whole turn round is the same pose), the twirl seen turning, and nothing as
+	# the card goes down
 	var worst := 0.0
 	var round_seen := 0
 	var going_down := 0
@@ -877,8 +919,8 @@ func _looks() -> void:
 	_ok(never > cards * 0.6, "most held cards are never turned (%d of %d)" % [never, cards])
 	_ok(many <= cards / 40, "hardly any card looks at its back more than twice (%d of %d)" % [many, cards])
 	_ok(twice_spun == 0, "no card pirouettes twice (%d did)" % twice_spun)
-	# A burst on the pirouette makes one happen: the card chosen twirls, smoothly, however short its hold - two-sided, the same cards unforced
-	# mostly do not
+	# A burst on the pirouette makes one happen: the card chosen twirls, smoothly, however short its hold - two-sided, the same
+	# cards unforced mostly do not
 	var forced_seen := 0
 	var free_seen := 0
 	for k in 40:
@@ -909,9 +951,10 @@ func _looks() -> void:
 	_ok(short > 3.0, "control: a twirl half a turn short is a snap of %.2f rad" % short)
 
 
-## What one wash's tracks do: through its mixing (the plan's own `mix` window, or between the spreading's end and the gathering for a plan
-## that does not say), how far each card goes and in what runs, how far from where the mixing found it, which lies over which whenever two
-## meet, whether two touching cards ever swap or share a height, and what a sweeping card does to the still cards it runs over.
+## What one wash's tracks do: through its mixing (the plan's own `mix` window, or between the spreading's end and the gathering
+## for a plan that does not say), how far each card goes and in what runs, how far from where the mixing found it, which lies over
+## which whenever two meet, whether two touching cards ever swap or share a height, and what a sweeping card does to the still
+## cards it runs over.
 func _measure(plan: Dictionary, dur: float) -> Dictionary:
 	var tracks: Array = plan["tracks"]
 	var nc := tracks.size()
@@ -945,7 +988,8 @@ func _measure(plan: Dictionary, dur: float) -> Dictionary:
 			var d := Vector2(p.x - q.x, p.z - q.z).length()
 			path[i] += d
 			speed[i] = d * TableShuffle.WASH_HZ
-			if d > TableShuffle.HAND_SPEED / TableShuffle.WASH_HZ and TableShuffle._flight_of(plan, i, float(st) / TableShuffle.WASH_HZ).is_empty() \
+			if d > TableShuffle.HAND_SPEED / TableShuffle.WASH_HZ \
+				and TableShuffle._flight_of(plan, i, float(st) / TableShuffle.WASH_HZ).is_empty() \
 					and TableShuffle._flight_of(plan, i, float(st - 1) / TableShuffle.WASH_HZ).is_empty():
 				jumps += 1
 			# a run ends where the card's way stops being straight - turning back, or round a bend
@@ -1018,8 +1062,8 @@ func _measure(plan: Dictionary, dur: float) -> Dictionary:
 		"knocked": float(knocked) / float(maxi(knocks.size(), 1)), "flips": flips, "clips": clips, "jumps": jumps}
 
 
-## The measure can tell circles from sweeps: the cards of a wash made to go round tiny circles (a 6 cm palm's loop, at the old hands' pace)
-## fail every check above, however long their path.
+## The measure can tell circles from sweeps: the cards of a wash made to go round tiny circles (a 6 cm palm's loop, at the old
+## hands' pace) fail every check above, however long their path.
 func _circles() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 99
@@ -1039,4 +1083,5 @@ func _circles() -> void:
 	var m := _measure({"tracks": tracks, "mix": Vector2(2.4, 22.0)}, 30.0)
 	_ok(float(m["path"]) >= 0.35 and float(m["sweep"]) < SWEEP and float(m["long"]) < 0.55 and float(m["reach"]) < 0.7
 		and float(m["knocked"]) < 0.35, "control: tiny circles have the path (%.2f m) and fail the rest (runs %.1f cm, %.0f%% long, %.0f%% reach, %.0f%% knocked)"
-		% [m["path"], float(m["sweep"]) * 100.0, float(m["long"]) * 100.0, float(m["reach"]) * 100.0, float(m["knocked"]) * 100.0])
+		% [m["path"], float(m["sweep"]) * 100.0, float(m["long"]) * 100.0, float(m["reach"]) * 100.0, float(m["knocked"])
+			* 100.0])

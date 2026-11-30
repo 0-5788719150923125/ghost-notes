@@ -1,15 +1,16 @@
 extends Node
 
-## CartoonTool - a cartoon's agents run from the command line (next/cartoon.md): the same [CartoonProducer] the Cartoon card runs, on
-## the note at a path, each step it is asked for waited for and said as it lands, then the app quits. It writes what the card would
-## (puppets and sets on the library's shelves, the storyboard in the note's folder), so it is a tool, never a test.
+## CartoonTool - a cartoon's agents run from the command line (next/cartoon.md): the same [CartoonProducer] the Cartoon card runs,
+## on the note at a path, each step it is asked for waited for and said as it lands, then the app quits. It writes what the card
+## would (puppets and sets on the library's shelves, the storyboard in the note's folder), so it is a tool, never a test.
 ##
 ##   godot --headless --path . -- --cartoon PATH [--make] [--rig NAME] [--again NAME] [--paint NAME] [--direct] [--python PY]
 ##       [--trace NAME] [--land FILE] [--writer claude|codex|grok] [--model M]
 ##
-## `--make` makes whatever is not made yet; `--rig` makes a character's sheet, painting only the drawings it lacks, and `--again` all of
-## them anew; `--land` lands a director's reply kept in FILE as a run's would be (checked, its cameras framed, written) - after the
-## code that frames them changed; `--trace` traces where a set's characters walk on it (its ground line); `--python` runs the puppet host on that interpreter (its environment elsewhere).
+## `--make` makes whatever is not made yet; `--rig` makes a character's sheet, painting only the drawings it lacks, and `--again`
+## all of them anew; `--land` lands a director's reply kept in FILE as a run's would be (checked, its cameras framed, written) -
+## after the code that frames them changed; `--trace` traces where a set's characters walk on it (its ground line); `--python`
+## runs the puppet host on that interpreter (its environment elsewhere).
 
 var _producer: CartoonProducer = null
 var _t0 := 0
@@ -90,6 +91,7 @@ func _process(_delta: float) -> void:
 		return
 	for key in _producer._errors:
 		print("cartoon_tool: %s failed - %s" % [key, _producer._errors[key]])
-	print("cartoon_tool: done in %d s; storyboard %s" % [(Time.get_ticks_msec() - _t0) / 1000, "written" if _producer.boarded() else "not written"])
+	print("cartoon_tool: done in %d s; storyboard %s"
+		% [(Time.get_ticks_msec() - _t0) / 1000, "written" if _producer.boarded() else "not written"])
 	set_process(false)
 	get_tree().quit(0 if _producer._errors.is_empty() else 1)

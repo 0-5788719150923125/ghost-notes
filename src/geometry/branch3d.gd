@@ -51,7 +51,8 @@ static func sample_species(rng: RandomNumberGenerator) -> Dictionary:
 		"angle_falloff": rng.randf_range(0.78, 1.12),
 		"roll": DIVERGENCE[rng.randi() % DIVERGENCE.size()],
 		"ratio": rng.randf_range(0.55, 0.82),
-		# The leader: child 0 of every whorl continues the parent's axis at this fraction of the fork angle and a little longer than its siblings.
+		# The leader: child 0 of every whorl continues the parent's axis at this fraction of the fork angle and a little longer
+		# than its siblings.
 		"leader": rng.randf_range(0.10, 0.45),
 		"leader_ratio": rng.randf_range(1.0, 1.35),
 		"taper": rng.randf_range(0.62, 0.78),
@@ -273,7 +274,8 @@ static func grow(sp: Dictionary, rng: RandomNumberGenerator, height: float,
 		"level_end": level_end}
 
 
-# One child axis: a heading built from the parent's own frame - `phi` around the parent axis (the divergence roll), `theta` away from it (the fork angle).
+# One child axis: a heading built from the parent's own frame - `phi` around the parent axis (the divergence roll), `theta` away
+# from it (the fork angle).
 static func _child_at(pos: Vector3, dir: Vector3, phi: float, theta: float,
 		clen: float, cw: float, roll: float, path: float) -> Dictionary:
 	var fx := dir.cross(UP)
@@ -387,7 +389,8 @@ static func loft_ribbon(faces: Array, lens: Lens3D, u: float, a: Vector3, b: Vec
 		ea = (ea / la) * min_px if la > 1e-6 else Vector2(min_px, 0.0)
 	if lb < min_px:
 		eb = (eb / lb) * min_px if lb > 1e-6 else Vector2(min_px, 0.0)
-	# A point just past the near plane projects to coordinates in the millions: the near-plane test above catches most, this the rest.
+	# A point just past the near plane projects to coordinates in the millions: the near-plane test above catches most, this the
+	# rest.
 	if not (is_finite(oa.x) and is_finite(oa.y) and is_finite(ob.x) and is_finite(ob.y)):
 		return
 	if maxf(absf(oa.x), absf(oa.y)) > 1.0e6 or maxf(absf(ob.x), absf(ob.y)) > 1.0e6:

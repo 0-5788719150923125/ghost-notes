@@ -3,11 +3,12 @@ class_name LibraryProps
 
 ## LibraryProps - the library's props on the Dex's shelves ([DexWindow]): the props kept ("Kept props", [ThingLibrary]) and every
 ## thing any episode's set dresser made, read where it stands ("Seen props", read on a worker, never copied until it is kept). A
-## kept prop is renamed in place, exported to a `.prop.json` to hand on, or removed to the trash; any is turned whole in 3D ([method
-## model_of]), where a seen one is kept (the view's Keep, [method PropSection.keep_prop]). A draft - a prop refined or chosen before it
-## was kept - is on no shelf and says nothing is kept ([method kept_by_hash]); kept, it is the same prop with its versions. A prop's picture is taken once and kept by its hash ([PropStudio], [PropPictures]): those near
-## the view first, then every other on the shelf shown. Opened on its own it adds nothing; a presentation's section adds what it
-## offers ([EpisodeProps]).
+## kept prop is renamed in place, exported to a `.prop.json` to hand on, or removed to the trash; any is turned whole in 3D
+## ([method model_of]), where a seen one is kept (the view's Keep, [method PropSection.keep_prop]). A draft - a prop refined or
+## chosen before it was kept - is on no shelf and says nothing is kept ([method kept_by_hash]); kept, it is the same prop with its
+## versions. A prop's picture is taken once and kept by its hash ([PropStudio], [PropPictures]): those near the view first, then
+## every other on the shelf shown. Opened on its own it adds nothing; a presentation's section adds what it offers
+## ([EpisodeProps]).
 
 const SHELVES := [
 	{"key": "kept", "label": "Kept props", "tip": "The props in your library, kept from any show."},
@@ -26,7 +27,7 @@ var _held_by := {}
 var _seen: Array = []             # every thing every episode stands: {key, name, line, tip, thing, materials, hash}
 var _seen_t := -INF
 var _seen_task := -1
-var _seen_out: Array = []
+var _seen_box := {}                # what the worker read of the episodes, under `out` ([Workers]: never this section)
 var _seen_at := {}                # offer key -> its index in _seen
 
 
@@ -53,7 +54,8 @@ func offers() -> Array:
 		var as_kept := String(kept.get(String(sd["hash"]), ""))
 		var line := String(sd["line"])
 		if not as_kept.is_empty():
-			line = ("in your library" if as_kept == String(sd["name"]) else "in your library as %s" % as_kept) + (" - " + line if not line.is_empty() else "")
+			line = ("in your library" if as_kept == String(sd["name"]) else "in your library as %s" % as_kept) \
+				+ (" - " + line if not line.is_empty() else "")
 		out.append({"key": String(sd["key"]), "name": String(sd["name"]), "line": line, "shelf": "seen",
 			"tip": String(sd["tip"]), "picture": pictures.image(String(sd["hash"]))})
 	return out
@@ -94,10 +96,12 @@ func rename(key: String, name: String) -> String:
 func prop_of(key: String) -> Dictionary:
 	if key.begins_with("kept:"):
 		var e := entry(key.substr(5))
-		return {} if e.is_empty() else {"name": String(e["name"]), "thing": e["thing"], "materials": e["materials"], "hash": String(e["hash"])}
+		return {} if e.is_empty() \
+			else {"name": String(e["name"]), "thing": e["thing"], "materials": e["materials"], "hash": String(e["hash"])}
 	if key.begins_with("seen:"):
 		var sd := seen_of(key)
-		return {} if sd.is_empty() else {"name": String(sd["name"]), "thing": sd["thing"], "materials": sd["materials"], "hash": String(sd["hash"])}
+		return {} if sd.is_empty() \
+			else {"name": String(sd["name"]), "thing": sd["thing"], "materials": sd["materials"], "hash": String(sd["hash"])}
 	return {}
 
 
@@ -130,8 +134,8 @@ func import_from(path: String) -> String:
 # --- the library -------------------------------------------------------------------------------------
 
 ## Thing [param thing] built of [param mats] kept in the library under its own name (or the next free one, "cup 2"), its picture
-## asked for - or held as a draft where [param draft] (its versions' home, kept by no one yet). One held as a draft already is kept
-## (a person's Keep), one kept already left as it is. "" done, else why not.
+## asked for - or held as a draft where [param draft] (its versions' home, kept by no one yet). One held as a draft already is
+## kept (a person's Keep), one kept already left as it is. "" done, else why not.
 func keep(thing: Dictionary, mats: Dictionary, line: String, draft := false) -> String:
 	if not Library.writable():
 		return "this session is read-only"
@@ -209,7 +213,9 @@ func seen_list() -> Array:
 	if _seen_task < 0 and Time.get_ticks_msec() * 0.001 - _seen_t > SEEN_FRESH:
 		var root := ProjectSettings.globalize_path(TableEpisode.root)
 		_seen_t = Time.get_ticks_msec() * 0.001
-		_seen_task = WorkerThreadPool.add_task(func() -> void: _seen_out = seen_in(root))
+		var box := {}
+		_seen_box = box
+		_seen_task = WorkerThreadPool.add_task(func() -> void: box["out"] = LibraryProps.seen_in(root))
 	return _seen
 
 
@@ -222,9 +228,15 @@ func settle() -> void:
 	pictures.settle()
 
 
+## The read of the episodes let go, never waited for, as this section goes ([Workers]).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		Workers.release(_seen_task)
+
+
 ## What the worker read of the episodes taken as the seen props.
 func _took_seen() -> void:
-	_seen = _seen_out
+	_seen = _seen_box.get("out", [])
 	_seen_at = {}
 	for i in _seen.size():
 		_seen_at[String((_seen[i] as Dictionary)["key"])] = i
@@ -236,7 +248,8 @@ func seen_of(key: String) -> Dictionary:
 
 
 ## Every thing the episodes under [param root] (absolute: `<show>/<seed>/table.json`) stand, once each by what it is ([method
-## ThingLibrary.hash_of]): `{key, name, line, tip, thing, materials, hash}`, newest episode first. Touches no tree: read on a worker.
+## ThingLibrary.hash_of]): `{key, name, line, tip, thing, materials, hash}`, newest episode first. Touches no tree: read on a
+## worker.
 static func seen_in(root: String) -> Array:
 	var tables: Array = []
 	if not DirAccess.dir_exists_absolute(root):
@@ -254,7 +267,8 @@ static func seen_in(root: String) -> Array:
 		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(tb[1])))
 		if not (raw is Dictionary):
 			continue
-		var mats: Dictionary = (raw as Dictionary).get("materials", {}) if (raw as Dictionary).get("materials") is Dictionary else {}
+		var mats: Dictionary = (raw as Dictionary).get("materials", {}) if (raw as Dictionary).get("materials") is Dictionary \
+			else {}
 		var things: Array = (raw as Dictionary).get("things", []) if (raw as Dictionary).get("things") is Array else []
 		for i in things.size():
 			if not (things[i] is Dictionary) or not ((things[i] as Dictionary).get("parts") is Array):

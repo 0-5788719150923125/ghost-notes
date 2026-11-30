@@ -255,5 +255,6 @@ func apply(block: Dictionary) -> void:
 		Director.set_subtitle_reveal(String(block["subtitles"]))
 	if block.get("tonemap") is String or block.get("tonemap_adjust") is Dictionary:
 		Director.set_tonemap_all(String(block.get("tonemap", Tonemaps.DEFAULT)), block.get("tonemap_adjust", {}))
-	if block.get("filters") is Dictionary or block.get("subtitles") is String or block.has("tonemap") or block.has("tonemap_adjust"):
+	if block.get("filters") is Dictionary or block.get("subtitles") is String or block.has("tonemap") \
+		or block.has("tonemap_adjust"):
 		sync_rows()

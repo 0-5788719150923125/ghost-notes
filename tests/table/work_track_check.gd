@@ -33,7 +33,8 @@ func _run() -> void:
 	var rec := Work.sampled(xfs)
 	var at_150: Transform3D = Work.track_at(rec, 0.5)
 	var between: Transform3D = Work.track_at(rec, 0.5 + 0.5 / 300.0)
-	_ok(at_150.origin.is_equal_approx((xfs[150] as Transform3D).origin) and at_150.basis.is_equal_approx((xfs[150] as Transform3D).basis)
+	_ok(at_150.origin.is_equal_approx((xfs[150] as Transform3D).origin)
+		and at_150.basis.is_equal_approx((xfs[150] as Transform3D).basis)
 		and between.origin.is_equal_approx(((xfs[150] as Transform3D).origin + (xfs[151] as Transform3D).origin) * 0.5)
 		and Work.track_at(rec, 9.0).origin.is_equal_approx((xfs[600] as Transform3D).origin)
 		and Work.track_at(rec, -1.0).origin.is_equal_approx((xfs[0] as Transform3D).origin),
@@ -56,9 +57,11 @@ func _run() -> void:
 	work.tick(t0 + 0.5)
 	var drawn := node.transform
 	var before: Transform3D = work.value("t0:pose", t0 - 0.5)
-	_ok(during.origin.is_equal_approx(at_150.origin) and during.basis.is_equal_approx(at_150.basis) and drawn.is_equal_approx(at_150),
+	_ok(during.origin.is_equal_approx(at_150.origin) and during.basis.is_equal_approx(at_150.basis)
+		and drawn.is_equal_approx(at_150),
 		"the act's thing is where its recording has it (%s), and the tick poses it there" % during.origin)
-	_ok(before.origin.is_equal_approx(Vector3(0.1, 0.0, 0.0)), "the control: before its act it stands where it was set (%s)" % before.origin)
+	_ok(before.origin.is_equal_approx(Vector3(0.1, 0.0, 0.0)), "the control: before its act it stands where it was set (%s)"
+		% before.origin)
 	root.queue_free()
 	print("work_track_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)

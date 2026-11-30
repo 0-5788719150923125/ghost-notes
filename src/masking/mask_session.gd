@@ -63,7 +63,8 @@ const VECTOR_FIELDS := [
 	"fx_lag",           # echo: how far back the lagged frame reaches, seconds
 	"fx_smooth",        # echo: 0 = discrete stutter, 1 = wide temporal blend (EMA-like)
 	"fx_stick",         # fur: 0 = free coat everywhere (default look), 1 = strands cling
-	                    #   to natural anchors (key-color concentration, tracked centroid, luminance) - see the shader's fur branch
+	                    #   to natural anchors (key-color concentration, tracked centroid, luminance) - see the shader's fur
+	                    #   branch
 	"fx_tint",          # Morph: rotates the EFFECT'S OWN palette hue (0 = natural colors).
 	                    #   Decoupled from hue_a: the picker says what to mask, this says what color the effect becomes.
 	# The region: where this layer acts at all, in the frame's own 0..1 UV (the same on any clip shape). Real fields, not
@@ -158,7 +159,8 @@ const MAX_LAYERS := 6
 ##             smoke below. Lead is a real look-ahead in seconds. Knobs: Stand, Lead, Lean, Narrow, Gaze, Wisp, Cling,
 ##             Depth; Coverage is Loom, Contrast is Roil, Velocity is the essence's climb, Resonance swells the loom
 ##             with the audio. The mass darkens rather than paints black, keeping the surface's hue and texture.
-const MASK_EFFECTS := ["erase", "fire", "freeze", "smoke", "restore", "whisp", "crystal", "echo", "clear", "snow", "fur", "oracle", "serpent", "chimera", "arealight", "meta", "clown", "umbra", "repaint", "rain", "audio"]
+const MASK_EFFECTS := ["erase", "fire", "freeze", "smoke", "restore", "whisp", "crystal", "echo", "clear", "snow", "fur",
+	"oracle", "serpent", "chimera", "arealight", "meta", "clown", "umbra", "repaint", "rain", "audio"]
 const EFFECT_RESTORE := 4
 const EFFECT_CRYSTAL := 6
 const EFFECT_CLEAR := 8
@@ -210,11 +212,16 @@ const EFFECT_CONTROLS := {
 	13: ["pattern"],              # chimera (scale=window, pan=graft offset, coverage=dominance, contrast=interleave sharpness)
 	14: ["pattern"],              # arealight (keyless; one Envelope/contrast dial)
 	15: [],                       # meta (mirrors the workspace; keyless, no pattern)
-	16: ["pattern", "clown"],     # clown (pan=layout nudge, scale=feature size, coverage=Wear, contrast=Smear, + its own Bleed/Settle/Hollow)
-	17: ["pattern", "umbra"],     # umbra (keyless; coverage=Loom, contrast=Roil, + its own Stand/Lead/Lean/Narrow/Gaze/Wisp/Cling/Depth)
-	18: ["repaint"],              # repaint (projection-based, no keying gates, no pattern: the paint color + its reach and edge smoothing)
-	19: ["pattern", "rain"],      # rain (keyless: coverage=Amount, velocity=fall speed, scale=streak length, pan=wind, contrast=Depth, + its own Squall)
-	20: ["audio"],                # audio (draws nothing: lag=Echo time, smooth=Echo mix, density=Ambience, scale=Room, contrast=Resonance, stick=Bass)
+	# clown (pan=layout nudge, scale=feature size, coverage=Wear, contrast=Smear, + its own Bleed/Settle/Hollow)
+	16: ["pattern", "clown"],
+	# umbra (keyless; coverage=Loom, contrast=Roil, + its own Stand/Lead/Lean/Narrow/Gaze/Wisp/Cling/Depth)
+	17: ["pattern", "umbra"],
+	# repaint (projection-based, no keying gates, no pattern: the paint color + its reach and edge smoothing)
+	18: ["repaint"],
+	# rain (keyless: coverage=Amount, velocity=fall speed, scale=streak length, pan=wind, contrast=Depth, + its own Squall)
+	19: ["pattern", "rain"],
+	# audio (draws nothing: lag=Echo time, smooth=Echo mix, density=Ambience, scale=Room, contrast=Resonance, stick=Bass)
+	20: ["audio"],
 }
 
 ## Second level of the same rule, inside the "pattern" group: which individual knobs an effect reads ("scale", "pan",

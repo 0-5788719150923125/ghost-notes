@@ -40,12 +40,14 @@ func _shot(screen: Vector2i, file: String) -> void:
 	TextField.pop_up(host, self, Vector2(0.82, 0.82))
 	var chat := WriterChat.at(TextRefine.folder_for("", "look_%d" % screen.x))
 	chat.turns = [
-		{"you": "Make the opening darker - the cat shouldn't just sit.", "agent": "claude", "model": "opus", "effort": "high", "events": [
+		{"you": "Make the opening darker - the cat shouldn't just sit.", "agent": "claude", "model": "opus", "effort": "high",
+			"events": [
 			{"said": "I'll give the cat something heavier to do, and leave the rest."},
 			{"tool": "edit", "old": "The cat sat on the mat.", "new": "The cat brooded on the mat.", "count": 1}],
 			"reply": "Changed **sat** to **brooded** in the first line. Nothing else moved.",
 			"usage": {"fresh": 6, "cached": 1976, "made": 2092, "out": 109, "usd": 0.0049}, "error": ""},
-		{"you": "Hand the last line to Mo, and make the weather worse.", "agent": "claude", "model": "opus", "effort": "high", "events": [
+		{"you": "Hand the last line to Mo, and make the weather worse.", "agent": "claude", "model": "opus", "effort": "high",
+			"events": [
 			{"tool": "edit", "old": "It was a sunny day.", "new": "It was a rainy day, and the window shook.", "count": 1},
 			{"tool": "edit", "old": "\nThe end.", "new": "\n<!-- speaker: Mo -->\nThe end.", "count": 1}],
 			"reply": "The day is rainy now, with the window shaking, and a `<!-- speaker: Mo -->` cue hands the last line to Mo.",

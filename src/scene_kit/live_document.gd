@@ -9,8 +9,8 @@ class_name LiveDocument
 ## Test: tests/show/document_publish_check.gd.
 
 
-## [param part]'s keys laid over [param holder]'s document block [param key] (made where it has none, unless [param only_present]),
-## the change counted. A copy of [param part] goes in: changing it after changes nothing.
+## [param part]'s keys laid over [param holder]'s document block [param key] (made where it has none, unless [param
+## only_present]), the change counted. A copy of [param part] goes in: changing it after changes nothing.
 static func publish(holder: Object, key: String, part: Dictionary, only_present := false) -> void:
 	var doc: Variant = holder.get("document") if holder != null else null
 	if not (doc is Dictionary):
@@ -32,7 +32,8 @@ static func publish_block(holder: Object, key: String, block: Dictionary) -> voi
 	_count(holder)
 
 
-## How many times [param holder]'s document has changed; -1 for a holder that does not count (a format then works it out each time).
+## How many times [param holder]'s document has changed; -1 for a holder that does not count (a format then works it out each
+## time).
 static func version(holder: Object) -> int:
 	var v: Variant = holder.get("doc_version") if holder != null and is_instance_valid(holder) else null
 	return int(v) if v is int else -1

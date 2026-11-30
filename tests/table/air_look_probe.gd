@@ -124,7 +124,8 @@ func _run() -> void:
 					var at: Dictionary = Effects.mote_at(pop, m, float(want))
 					var scr: Variant = Effects._screen(tm._air.stage, at["pos"])
 					print("air_look_probe:   mote at %s bright %.2f presence %.2f screen %s hidden %s" % [
-						str(at["pos"]), float(at["bright"]), float(at["presence"]), str(scr), str(Effects._hidden(tm._air.stage, at["pos"]))])
+						str(at["pos"]), float(at["bright"]), float(at["presence"]), str(scr),
+							str(Effects._hidden(tm._air.stage, at["pos"]))])
 		var path := "%s_t%05.1f.png" % [out, float(want)]
 		if clip.y > clip.x and float(want) >= clip.x and float(want) <= clip.y + 1e-4:
 			path = "%s_c%04d.png" % [out, frame]

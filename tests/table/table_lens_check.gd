@@ -13,9 +13,9 @@ extends SceneTree
 ##
 ## Two-sided: the shader without its depth test leaks the card into the glass.
 ##
-## A pane bends nothing: parallel flat faces turn no line of sight, and a pane told to bend reads the screen off to one side by its
-## tilt, where the wire frame it sits in is. The spectacles' lens and frame as the set dresser writes them, through
-## [method Props.build], turned to the camera over a bright wall:
+## A pane bends nothing: parallel flat faces turn no line of sight, and a pane told to bend reads the screen off to one side by
+## its tilt, where the wire frame it sits in is. The spectacles' lens and frame as the set dresser writes them, through [method
+## Props.build], turned to the camera over a bright wall:
 ##
 ##   - Only flat faces are panes: the spectacle lens, a drink's skin and a magnifying glass with a faint cone read the screen
 ##     straight; a ball, a domed reading glass and a thick prism still bend.
@@ -44,9 +44,10 @@ const GAP := 4
 const BAND := 24
 const LEAK_MOST := 0.25
 const SEEN_LEAST := 0.5
-## The spectacles' own numbers, and the camera near enough to read them. The lens's middle ([constant MIDDLE] of its radius, clear of the
-## frame's own edge) must have its darkest pixel at least [constant EVEN_LEAST] of its median.
-const PANE_MATERIALS := {"glass": {"kind": "glass", "clarity": 0.95, "color": "#e8f2f0"}, "wire": {"kind": "metal", "color": "#c8a24a"}}
+## The spectacles' own numbers, and the camera near enough to read them. The lens's middle ([constant MIDDLE] of its radius, clear
+## of the frame's own edge) must have its darkest pixel at least [constant EVEN_LEAST] of its median.
+const PANE_MATERIALS := {"glass": {"kind": "glass", "clarity": 0.95, "color": "#e8f2f0"},
+	"wire": {"kind": "metal", "color": "#c8a24a"}}
 const PANE_THING := {"name": "the round spectacles", "parts": [
 	{"at": [0.0, 2.55, 0.0], "material": "wire", "radius": 2.4, "shape": "ring", "thickness": 0.26, "turn": [90.0, 0.0, 0.0]},
 	{"at": [0.0, 2.55, 0.0], "material": "glass", "shape": "lathe", "turn": [90.0, 0.0, 0.0],
@@ -83,14 +84,19 @@ func _run() -> void:
 	var behind := await _shoot(lens, CARD_FAR)
 	var was := await _shoot(before, CARD_NEAR)
 	_ok(float(front["wall"]) < LEAK_MOST and float(front["band"]) < LEAK_MOST,
-		"a card in front of the glass is not bent into it: %.3f beside its edge (the wall %.3f)" % [float(front["band"]), float(front["wall"])])
+		"a card in front of the glass is not bent into it: %.3f beside its edge (the wall %.3f)"
+			% [float(front["band"]), float(front["wall"])])
 	_ok(float(behind["band"]) > SEEN_LEAST, "a card behind the glass is bent into it: %.3f" % float(behind["band"]))
-	_ok(float(was["band"]) > SEEN_LEAST, "the control (the bend without its depth test) leaks the card: %.3f" % float(was["band"]))
+	_ok(float(was["band"]) > SEEN_LEAST, "the control (the bend without its depth test) leaks the card: %.3f"
+		% float(was["band"]))
 	for row in [["a flat lens", {"shape": "lathe", "profile": [[0.0, 0.0], [2.32, 0.0], [2.32, 0.06], [0.0, 0.06]]}, true],
 			["a drink's flat skin", {"shape": "lathe", "profile": [[0.0, 0.0], [3.94, 0.0], [3.94, 0.05], [0.0, 0.05]]}, true],
-			["a magnifying glass, a faint cone", {"shape": "lathe", "profile": [[0.0, 0.0], [3.9, 0.0], [3.9, 0.35], [0.0, 0.5]]}, true],
+			["a magnifying glass, a faint cone", {"shape": "lathe", "profile": [[0.0, 0.0], [3.9, 0.0], [3.9, 0.35], [0.0, 0.5]]},
+				true],
 			["a ball", {"shape": "ball", "size": [7.4, 7.4, 7.4]}, false],
-			["a domed reading glass", {"shape": "lathe", "smooth": true, "profile": [[0.0, 0.0], [3.25, 0.0], [3.35, 0.16], [2.4, 0.42], [0.0, 0.52]]}, false],
+			["a domed reading glass",
+				{"shape": "lathe", "smooth": true, "profile": [[0.0, 0.0], [3.25, 0.0], [3.35, 0.16], [2.4, 0.42], [0.0, 0.52]]},
+				false],
 			["a thick prism", {"shape": "extrude", "outline": "rect", "size": [21.0, 6.0], "height": 3.8}, false]]:
 		var part: Dictionary = (row[1] as Dictionary).duplicate()
 		part["material"] = "glass"

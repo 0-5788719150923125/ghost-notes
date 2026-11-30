@@ -9,13 +9,12 @@ extends Node
 ##       [--picture <png>] [--seed N] [--hand kalam] [--things mug,dog_tag] [--light lamplight] [--shafts k=v,...] [--air a,b] [--card 'a\nb'] \
 ##       --times 3,8,20 [--every S] [--page 1] [--words W]
 ##
-## `--svgs` and `--ink` are what the Letter card would hand it (a sketch's drawing by its key, and hosts/math/typeset.py's
-## answer for them); `--picture` stands in for every picture the letter shows. `--every S` photographs every S seconds to
-## the end instead of `--times`; `--page 1` also writes the flat pad texture beside each frame. `--words W` reads at W
-## seconds a word (0.32 by default). `--things` is what the Props card chose for the desk; `--light`, `--bright`, `--shafts`, `--air` and
-## `--heard` the Environment card's (tests/table/environment_flags.gd; no light: the seed's); `--card` what is written on its index
-## cards (`\n` a new line).
-## It asserts only that a frame is not uniform.
+## `--svgs` and `--ink` are what the Letter card would hand it (a sketch's drawing by its key, and hosts/math/typeset.py's answer
+## for them); `--picture` stands in for every picture the letter shows. `--every S` photographs every S seconds to the end instead
+## of `--times`; `--page 1` also writes the flat pad texture beside each frame. `--words W` reads at W seconds a word (0.32 by
+## default). `--things` is what the Props card chose for the desk; `--light`, `--bright`, `--shafts`, `--air` and `--heard` the
+## Environment card's (tests/table/environment_flags.gd; no light: the seed's); `--card` what is written on its index cards (`\n`
+## a new line). It asserts only that a frame is not uniform.
 
 const W := 1280
 const H := 720
@@ -160,7 +159,8 @@ func _run() -> void:
 			var a: Dictionary = desk._actions[i]
 			if float(desk._plan[i]["start"]) <= desk._now and float(desk._plan[i]["end"]) > desk._now:
 				writing = String(a.get("text", a["kind"])).substr(0, 40)
-		print("letter_look_probe: t=%.1f (spread %.3f) %s - the desk at %.2f, the pen at %s - saying \"%s\", writing \"%s\"" % [want, st,
+		print("letter_look_probe: t=%.1f (spread %.3f) %s - the desk at %.2f, the pen at %s - saying \"%s\", writing \"%s\""
+			% [want, st,
 			path, desk._now, desk.pen_at()["p"], saying, writing])
 	print("letter_look_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0

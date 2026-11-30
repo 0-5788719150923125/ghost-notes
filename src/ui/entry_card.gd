@@ -2,11 +2,11 @@ extends PanelContainer
 class_name EntryCard
 
 ## EntryCard - one entry in a card's list (a prop on the Props card, an element on the Environment card, a picture on the Pictures
-## card), one look for every such list: a small card of its own inside the card it is on, framed in that card's color, its picture,
-## its name and a line, and a × in its top-right corner as the card's own has. The × takes the entry away, pressed twice (the first
-## arms it, [constant ARMED] seconds), or stands grayed saying why it cannot. A click on the entry opens it to show what can be done
-## with it ([member options]), and again closes it; one with nothing to show never opens, and a [member fixed] one is always open.
-## Opened by a click, it is brought into view whole ([method Card.reveal_part]).
+## card), one look for every such list: a small card of its own inside the card it is on, framed in that card's color, its
+## picture, its name and a line, and a × in its top-right corner as the card's own has. The × takes the entry away, pressed twice
+## (the first arms it, [constant ARMED] seconds), or stands grayed saying why it cannot. A click on the entry opens it to show
+## what can be done with it ([member options]), and again closes it; one with nothing to show never opens, and a [member fixed]
+## one is always open. Opened by a click, it is brought into view whole ([method Card.reveal_part]).
 ##
 ## Its list keeps which entries are open ([signal toggled]): a list drawn again opens them again.
 
@@ -140,7 +140,8 @@ func opens() -> bool:
 
 
 func _pressed(e: InputEvent) -> void:
-	if not (e is InputEventMouseButton) or not (e as InputEventMouseButton).pressed or (e as InputEventMouseButton).button_index != MOUSE_BUTTON_LEFT:
+	if not (e is InputEventMouseButton) or not (e as InputEventMouseButton).pressed or (e as InputEventMouseButton).button_index \
+		!= MOUSE_BUTTON_LEFT:
 		return
 	if not opens():
 		return
@@ -205,8 +206,8 @@ func _style() -> void:
 	add_theme_stylebox_override("panel", s)
 
 
-## Its line held to [param n] lines, always that tall whatever it says: a longer one cut short with "…" (whole on hover), a shorter
-## one leaving the room - so what it says never moves what is under it.
+## Its line held to [param n] lines, always that tall whatever it says: a longer one cut short with "…" (whole on hover), a
+## shorter one leaving the room - so what it says never moves what is under it.
 func hold_lines(n: int) -> void:
 	line_label.max_lines_visible = n
 	line_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

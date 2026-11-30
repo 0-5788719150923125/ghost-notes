@@ -6,24 +6,22 @@ extends Node
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table/table_look_probe.gd 300 \
 ##       --out /tmp/tarot/t --show truthful-tarot --seed 1 --times 2,9,30 [--every S] [--camera 1]
 ##
-## `--marks 1` photographs each action instead: the moment it starts, a beat in, and the card held up after it. `--things 1` prints
-## what stands on the table and every flame's light; `--dark 0,2` puts out those lights (a lit thing's one light; -1 the lamp);
-## `--dark-lamps 0,2` the set dresser's lamps out of the shot (`light.lamps`, in order; the sun is -1).
-## `--name N --byline B` set the title screen's name and byline; `--ink #rrggbb` prints the name in that color.
-## `--root user://somewhere` reads the episode from another root than the author's (a copy restaged to look at).
-## `--looks 1` prints when each held card looks at its back, and which looks are pirouettes - to aim a `--clip` at one.
-## `--fill 0` gives a held card no light from behind the lens ([method TableLight.held_fill]), to see it without; each photograph
-## says the fill each card near the lens was given.
-## `--size 2880x1600` renders at that resolution. To try a shadow without rebuilding the table: `--candle light_size=0,shadow_blur=1.5`
-## sets those properties on every candle's light (`--sun shadow_normal_bias=1.0` on every sun's), `--atlas 8192` the stage's shadow atlas, `--quality 4` the soft shadow filter's
-## quality (RenderingServer.ShadowQuality). Each photograph's line says what the stage's last frame took on the GPU; `--timing N`
-## plays N frames on past the last one and prints their median.
-## `--graphics export` draws at the Export column's defaults ([Graphics]; `live` the viewer's), and `--graphics supersample=2,anisotropy=4`
-## tells rows outright (laid over either); without it the stage is as Godot leaves it.
-## `--env tonemap_mode=4,ssil_enabled=true` sets those properties on the table's Environment (4 is AgX).
-## `--tonemap agx` shows the table through that tonemapper at its preset ([Tonemaps], as the Look card would).
-## `--wash W` makes the shuffle one wash (seed W, its longest) and `--clip A,B` writes every frame from A to B seconds into it
-## (`<out>_c0000.png`...) - motion is judged in motion:
+## `--marks 1` photographs each action instead: the moment it starts, a beat in, and the card held up after it. `--things 1`
+## prints what stands on the table and every flame's light; `--dark 0,2` puts out those lights (a lit thing's one light; -1 the
+## lamp); `--dark-lamps 0,2` the set dresser's lamps out of the shot (`light.lamps`, in order; the sun is -1). `--name N --byline
+## B` set the title screen's name and byline; `--ink #rrggbb` prints the name in that color. `--root user://somewhere` reads the
+## episode from another root than the author's (a copy restaged to look at). `--looks 1` prints when each held card looks at its
+## back, and which looks are pirouettes - to aim a `--clip` at one. `--fill 0` gives a held card no light from behind the lens
+## ([method TableLight.held_fill]), to see it without; each photograph says the fill each card near the lens was given. `--size
+## 2880x1600` renders at that resolution. To try a shadow without rebuilding the table: `--candle light_size=0,shadow_blur=1.5`
+## sets those properties on every candle's light (`--sun shadow_normal_bias=1.0` on every sun's), `--atlas 8192` the stage's
+## shadow atlas, `--quality 4` the soft shadow filter's quality (RenderingServer.ShadowQuality). Each photograph's line says what
+## the stage's last frame took on the GPU; `--timing N` plays N frames on past the last one and prints their median. `--graphics
+## export` draws at the Export column's defaults ([Graphics]; `live` the viewer's), and `--graphics supersample=2,anisotropy=4`
+## tells rows outright (laid over either); without it the stage is as Godot leaves it. `--env tonemap_mode=4,ssil_enabled=true`
+## sets those properties on the table's Environment (4 is AgX). `--tonemap agx` shows the table through that tonemapper at its
+## preset ([Tonemaps], as the Look card would). `--wash W` makes the shuffle one wash (seed W, its longest) and `--clip A,B`
+## writes every frame from A to B seconds into it (`<out>_c0000.png`...) - motion is judged in motion:
 ##   ffmpeg -framerate 30 -i <out>_c%04d.png -pix_fmt yuv420p wash.mp4
 ## Asserts only that a frame is not uniform.
 
@@ -268,13 +266,17 @@ func _run() -> void:
 			var tm := format as TableFormat
 			for th in tm._things_part.on_table:
 				var n3: Node3D = (th as Dictionary)["node"]
-				print("table_look_probe: thing %-44s group %-6s at (%.3f, %.3f) x%.2f, %d lit" % [String((th as Dictionary)["name"]).substr(0, 44),
-					String((th as Dictionary)["group"]), n3.position.x, n3.position.z, n3.scale.x, int((th as Dictionary)["lit"])])
+				print("table_look_probe: thing %-44s group %-6s at (%.3f, %.3f) x%.2f, %d lit"
+					% [String((th as Dictionary)["name"]).substr(0, 44),
+					String((th as Dictionary)["group"]), n3.position.x, n3.position.z, n3.scale.x,
+						int((th as Dictionary)["lit"])])
 			for f in tm._lights:
 				var l: OmniLight3D = (f as Dictionary)["light"]
 				print("table_look_probe: light of %d flame%s at (%.3f, %.3f, %.3f) energy %.3f (base %.3f) shadows %s" % [
-					((f as Dictionary)["flames"] as Array).size(), "" if ((f as Dictionary)["flames"] as Array).size() == 1 else "s",
-					l.position.x, l.position.y, l.position.z, l.light_energy, float((f as Dictionary)["energy"]), str(l.shadow_enabled)])
+					((f as Dictionary)["flames"] as Array).size(), "" if ((f as Dictionary)["flames"] as Array).size() == 1
+						else "s",
+					l.position.x, l.position.y, l.position.z, l.light_energy, float((f as Dictionary)["energy"]),
+						str(l.shadow_enabled)])
 			print("table_look_probe: lamp energy %.2f shadows %s" % [tm._lamp.light_energy, str(tm._lamp.shadow_enabled)])
 			var rig = tm._light_part._rig
 			if rig != null:
@@ -282,7 +284,8 @@ func _run() -> void:
 					var lm: Dictionary = (rig.lamps as Array)[li]
 					var ll: Light3D = lm["light"]
 					print("table_look_probe: set dresser's lamp %d \"%s\" at (%.3f, %.3f, %.3f) energy %.3f%s" % [li,
-						String((lm["spec"] as Dictionary).get("name", "")), ll.global_position.x, ll.global_position.y, ll.global_position.z,
+						String((lm["spec"] as Dictionary).get("name", "")), ll.global_position.x, ll.global_position.y,
+							ll.global_position.z,
 						ll.light_energy, " (moved out of the shot)" if bool(lm.get("moved", false)) else ""])
 		if want == _times[0] and _looks:
 			_print_looks(format as TableFormat)
@@ -293,7 +296,9 @@ func _run() -> void:
 			if "_slots" in table:
 				print("table_look_probe: slots ", table.get("_slots"))
 			for r in table._work.runs:
-				print("table_look_probe: act %s %.1f - %.1f" % [String((table._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]), float(r["t0"]), float(r["t1"])])
+				print("table_look_probe: act %s %.1f - %.1f"
+					% [String((table._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]), float(r["t0"]),
+					float(r["t1"])])
 		if want == _times[0]:
 			var tmed := format as TableFormat
 			var cur := stage.get_camera_3d()
@@ -395,7 +400,8 @@ func _print_looks(tm: TableFormat) -> void:
 		if float(d[0]) == INF:
 			continue
 		var s := maxf(float(d[1]), 0.05)
-		var up_at := float(d[0]) + (float(d[3]) + (TableFormat.JUMP_RISE if String(d[2]) == "jumper" else TableFormat.RISE_END)) * s
+		var up_at := float(d[0]) + (float(d[3]) + (TableFormat.JUMP_RISE if String(d[2]) == "jumper" else TableFormat.RISE_END)) \
+			* s
 		var until := float((lays[k] as Array)[0])
 		var from := -1.0
 		var most := 0.0
@@ -407,6 +413,7 @@ func _print_looks(tm: TableFormat) -> void:
 				most = 0.0
 			most = maxf(most, a)
 			if a <= 1e-4 and from >= 0.0:
-				print("table_look_probe: card %d looks at its back %.1f-%.1f s%s" % [k + 1, from, t, " - a PIROUETTE" if most > TAU else ""])
+				print("table_look_probe: card %d looks at its back %.1f-%.1f s%s"
+					% [k + 1, from, t, " - a PIROUETTE" if most > TAU else ""])
 				from = -1.0
 			t += 1.0 / 30.0

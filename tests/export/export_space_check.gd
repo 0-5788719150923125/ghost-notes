@@ -46,15 +46,19 @@ func _run() -> void:
 	var back := ExportSpace.need_before(hour, px_4k, px_4k, ExportSpace.PRIOR_BPP, true)
 	var whole := ExportSpace.need_before(hour, px_4k, px_4k, ExportSpace.PRIOR_BPP, false)
 	var control := ExportSpace.padded(ExportSpace.mp4_bytes(hour, px_4k, ExportSpace.PRIOR_BPP))
-	_ok(back > 25 * GB and back < 45 * GB, "an hour of 4K plans 25-45 GB with the scratch given back (%s)" % ExportSpace.size_text(back))
-	_ok(whole > back + 100 * GB, "the whole scratch adds over 100 GB where it is not given back (%s)" % ExportSpace.size_text(whole))
+	_ok(back > 25 * GB and back < 45 * GB, "an hour of 4K plans 25-45 GB with the scratch given back (%s)"
+		% ExportSpace.size_text(back))
+	_ok(whole > back + 100 * GB, "the whole scratch adds over 100 GB where it is not given back (%s)"
+		% ExportSpace.size_text(whole))
 	_ok(not (control > back + 100 * GB), "control: an estimate without the scratch misses it")
-	_ok(ExportSpace.need_before(30.0, px_4k, px_4k, 0.03, true) >= ExportSpace.FLOOR, "a short export still asks a gigabyte's headroom")
+	_ok(ExportSpace.need_before(30.0, px_4k, px_4k, 0.03, true) >= ExportSpace.FLOOR,
+		"a short export still asks a gigabyte's headroom")
 
 	# in flight: projected from the MP4 so far, nothing before it is warm
 	_ok(ExportSpace.need_more(hour, 5.0, 10 * GB, 0) == -1, "nothing projected before the first seconds are encoded")
 	var more := ExportSpace.need_more(hour, 600.0, 5 * GB, 0)
-	_ok(more > 25 * GB and more < 32 * GB, "5 GB in 10 minutes of an hour projects 25 GB more, padded (%s)" % ExportSpace.size_text(more))
+	_ok(more > 25 * GB and more < 32 * GB, "5 GB in 10 minutes of an hour projects 25 GB more, padded (%s)"
+		% ExportSpace.size_text(more))
 	_ok(ExportSpace.need_more(hour, 600.0, 5 * GB, 50 * GB) > more + 49 * GB, "the scratch still to grow is added")
 
 	# the free space read is the disk's

@@ -123,9 +123,12 @@ const EYES := {
 ## Mouths, about where the body puts one.
 const MOUTHS := {
 	"none": {"label": "None", "blurb": "No mouth.", "svg": ""},
-	"o": {"label": "O", "blurb": "A small round mouth, mid-boo.", "svg": "<ellipse cx=\"0\" cy=\"1\" rx=\"3.6\" ry=\"4.6\" fill=\"{ink}\"/>"},
-	"smile": {"label": "Smile", "blurb": "A curved line.", "svg": "<path d=\"M -6,0 Q 0,6.5 6,0\" fill=\"none\" stroke=\"{ink}\" stroke-width=\"3\" stroke-linecap=\"round\"/>"},
-	"grin": {"label": "Grin", "blurb": "Open wide.", "svg": "<path d=\"M -7,-1 Q 0,-2.5 7,-1 Q 5.5,9 0,9 Q -5.5,9 -7,-1 Z\" fill=\"{ink}\"/>"},
+	"o": {"label": "O", "blurb": "A small round mouth, mid-boo.",
+		"svg": "<ellipse cx=\"0\" cy=\"1\" rx=\"3.6\" ry=\"4.6\" fill=\"{ink}\"/>"},
+	"smile": {"label": "Smile", "blurb": "A curved line.",
+		"svg": "<path d=\"M -6,0 Q 0,6.5 6,0\" fill=\"none\" stroke=\"{ink}\" stroke-width=\"3\" stroke-linecap=\"round\"/>"},
+	"grin": {"label": "Grin", "blurb": "Open wide.",
+		"svg": "<path d=\"M -7,-1 Q 0,-2.5 7,-1 Q 5.5,9 0,9 Q -5.5,9 -7,-1 Z\" fill=\"{ink}\"/>"},
 }
 
 ## What floats beside it, in its own frame. `{paint}` is the outline in one pass and the fill in
@@ -155,34 +158,53 @@ const PROPS := {
 
 ## What the window's icon stands on. `{back}` and `{aura}` are gradients.
 const STYLES := {
-	"tile": {"label": "Tile", "blurb": "A rounded square, lit from the middle.", "svg": "<rect x=\"6\" y=\"6\" width=\"116\" height=\"116\" rx=\"28\" fill=\"{back}\"/>"},
-	"disc": {"label": "Disc", "blurb": "A circle, lit from the middle.", "svg": "<circle cx=\"64\" cy=\"64\" r=\"58\" fill=\"{back}\"/>"},
-	"aura": {"label": "Aura", "blurb": "No backdrop, only a glow round the ghost.", "svg": "<circle cx=\"64\" cy=\"64\" r=\"62\" fill=\"{aura}\"/>"},
+	"tile": {"label": "Tile", "blurb": "A rounded square, lit from the middle.",
+		"svg": "<rect x=\"6\" y=\"6\" width=\"116\" height=\"116\" rx=\"28\" fill=\"{back}\"/>"},
+	"disc": {"label": "Disc", "blurb": "A circle, lit from the middle.",
+		"svg": "<circle cx=\"64\" cy=\"64\" r=\"58\" fill=\"{back}\"/>"},
+	"aura": {"label": "Aura", "blurb": "No backdrop, only a glow round the ghost.",
+		"svg": "<circle cx=\"64\" cy=\"64\" r=\"62\" fill=\"{aura}\"/>"},
 }
 
 ## Ways to draw one design. `back`: the style's backdrop, `bleed` (the whole square, opaque) or
 ## none; `figure`: the ghost's scale about the frame's middle, 0 for none; `mono` draws it white
 ## with the face cut out.
 const LAYERS := {
-	"whole": {"label": "Whole", "blurb": "The window's icon: its style's backdrop and the ghost.", "back": "style", "figure": 1.0, "mono": false},
-	"square": {"label": "Square", "blurb": "Full bleed and opaque, for a platform that rounds the corners itself (iOS).", "back": "bleed", "figure": 0.8, "mono": false},
-	"backdrop": {"label": "Backdrop", "blurb": "The backdrop alone, full bleed (Android's adaptive background).", "back": "bleed", "figure": 0.0, "mono": false},
-	"figure": {"label": "Figure", "blurb": "The ghost and its prop alone, inside Android's safe circle (its adaptive foreground).", "back": "none", "figure": 0.49, "mono": false},
-	"mono": {"label": "Mono", "blurb": "The figure in white with its face cut out (Android 13's themed icon).", "back": "none", "figure": 0.49, "mono": true},
-	"figure_square": {"label": "Figure, square", "blurb": "The figure alone at the square's size (iOS's dark icon).", "back": "none", "figure": 0.8, "mono": false},
-	"mono_square": {"label": "Mono, square", "blurb": "The white figure at the square's size (iOS's tinted icon).", "back": "none", "figure": 0.8, "mono": true},
+	"whole": {"label": "Whole", "blurb": "The window's icon: its style's backdrop and the ghost.", "back": "style", "figure": 1.0,
+		"mono": false},
+	"square": {"label": "Square", "blurb": "Full bleed and opaque, for a platform that rounds the corners itself (iOS).",
+		"back": "bleed", "figure": 0.8, "mono": false},
+	"backdrop": {"label": "Backdrop", "blurb": "The backdrop alone, full bleed (Android's adaptive background).", "back": "bleed",
+		"figure": 0.0, "mono": false},
+	"figure": {"label": "Figure",
+		"blurb": "The ghost and its prop alone, inside Android's safe circle (its adaptive foreground).", "back": "none",
+		"figure": 0.49, "mono": false},
+	"mono": {"label": "Mono", "blurb": "The figure in white with its face cut out (Android 13's themed icon).", "back": "none",
+		"figure": 0.49, "mono": true},
+	"figure_square": {"label": "Figure, square", "blurb": "The figure alone at the square's size (iOS's dark icon).",
+		"back": "none", "figure": 0.8, "mono": false},
+	"mono_square": {"label": "Mono, square", "blurb": "The white figure at the square's size (iOS's tinted icon).",
+		"back": "none", "figure": 0.8, "mono": true},
 }
 
 ## The icons a package carries, each a layer at a size; the export presets name these files.
 const PACKAGED := {
-	"android_main": {"label": "Android", "blurb": "The launcher icon of a phone older than Android 8.", "file": "android_main_192.png", "layer": "whole", "size": 192},
-	"android_foreground": {"label": "Android foreground", "blurb": "The adaptive icon's foreground.", "file": "android_foreground_432.png", "layer": "figure", "size": 432},
-	"android_background": {"label": "Android background", "blurb": "The adaptive icon's background.", "file": "android_background_432.png", "layer": "backdrop", "size": 432},
-	"android_monochrome": {"label": "Android monochrome", "blurb": "The themed icon Android 13 tints.", "file": "android_monochrome_432.png", "layer": "mono", "size": 432},
-	"ios": {"label": "iOS", "blurb": "The base icon iOS makes every other size from.", "file": "ios_1024.png", "layer": "square", "size": 1024},
-	"ios_dark": {"label": "iOS dark", "blurb": "The figure on nothing; iOS puts its dark backdrop behind.", "file": "ios_1024_dark.png", "layer": "figure_square", "size": 1024},
-	"ios_tinted": {"label": "iOS tinted", "blurb": "The white figure iOS tints.", "file": "ios_1024_tinted.png", "layer": "mono_square", "size": 1024},
-	"macos": {"label": "macOS", "blurb": "The app bundle's icon in Finder; the exporter makes its .icns from it.", "file": "macos_1024.png", "layer": "whole", "size": 1024},
+	"android_main": {"label": "Android", "blurb": "The launcher icon of a phone older than Android 8.",
+		"file": "android_main_192.png", "layer": "whole", "size": 192},
+	"android_foreground": {"label": "Android foreground", "blurb": "The adaptive icon's foreground.",
+		"file": "android_foreground_432.png", "layer": "figure", "size": 432},
+	"android_background": {"label": "Android background", "blurb": "The adaptive icon's background.",
+		"file": "android_background_432.png", "layer": "backdrop", "size": 432},
+	"android_monochrome": {"label": "Android monochrome", "blurb": "The themed icon Android 13 tints.",
+		"file": "android_monochrome_432.png", "layer": "mono", "size": 432},
+	"ios": {"label": "iOS", "blurb": "The base icon iOS makes every other size from.", "file": "ios_1024.png", "layer": "square",
+		"size": 1024},
+	"ios_dark": {"label": "iOS dark", "blurb": "The figure on nothing; iOS puts its dark backdrop behind.",
+		"file": "ios_1024_dark.png", "layer": "figure_square", "size": 1024},
+	"ios_tinted": {"label": "iOS tinted", "blurb": "The white figure iOS tints.", "file": "ios_1024_tinted.png",
+		"layer": "mono_square", "size": 1024},
+	"macos": {"label": "macOS", "blurb": "The app bundle's icon in Finder; the exporter makes its .icns from it.",
+		"file": "macos_1024.png", "layer": "whole", "size": 1024},
 }
 
 
@@ -312,7 +334,8 @@ static func svg_of(design: Dictionary, layer := "whole") -> String:
 	if scale == 0.0:
 		ghost = ""
 	elif scale != 1.0:
-		ghost = "<g transform=\"translate(%s,%s) scale(%s) translate(%s,%s)\">%s</g>" % [_n(c), _n(c), _n(scale), _n(-c), _n(-c), ghost]
+		ghost = "<g transform=\"translate(%s,%s) scale(%s) translate(%s,%s)\">%s</g>" \
+			% [_n(c), _n(c), _n(scale), _n(-c), _n(-c), ghost]
 
 	var back := ""
 	match str(how["back"]):

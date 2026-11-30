@@ -128,18 +128,21 @@ def _figures():
     items = {it["id"]: it for it in answer["items"]}
     g = items["g"]
     check(g["ok"] and g.get("figure") and len(g["paths"]) > 5 and len(g["glyphs"]) > 5,
-          "a drawing is set: its paths and its labels' glyphs (%d paths, %d glyphs)" % (len(g.get("paths", [])), len(g["glyphs"])))
+          "a drawing is set: its paths and its labels' glyphs (%d paths, %d glyphs)" % (len(g.get("paths", [])),
+              len(g["glyphs"])))
     ys = [pt[1] for p in g["paths"] for pt in p["pts"]] + [gl["y"] + gl["dp"] for gl in g["glyphs"]]
     check(max(ys) <= 0.01 and g["d"] == 0.0 and abs(min(ys) + g["h"]) < 2.0,
           "measured down from a baseline at its foot (%.1f to %.1f, h %.1f)" % (min(ys), max(ys), g["h"]))
     check(not items["badlabel"]["ok"] and "Missing }" in items["badlabel"]["error"] and items["after"]["ok"],
           "a label TeX refuses fails its drawing alone, with TeX's words (%s)" % items["badlabel"]["error"][:60])
     kinds = [p["kind"] for p in g["paths"]]
-    check("dot" in kinds and "arrow" in kinds, "the axes have arrowheads and the point a dot (%s)" % ", ".join(sorted(set(kinds))))
+    check("dot" in kinds and "arrow" in kinds,
+        "the axes have arrowheads and the point a dot (%s)" % ", ".join(sorted(set(kinds))))
 
     # A part the pen can point at: an id names a drawing's part, \pin a formula's, each with its box
     an = g.get("anchors", {})
-    check(sorted(an) == ["P", "Plab", "curve", "mark"], "a drawing's named parts come back, axes' children and a group's too (%s)" % sorted(an))
+    check(sorted(an) == ["P", "Plab", "curve", "mark"],
+        "a drawing's named parts come back, axes' children and a group's too (%s)" % sorted(an))
     if "P" in an and "curve" in an and "Plab" in an:
         P, C, L = an["P"], an["curve"], an["Plab"]
         check(P[2] - P[0] < 8 and C[2] - C[0] > 200 and C[0] <= P[0] <= C[2] and C[1] <= P[1] <= C[3],
@@ -213,13 +216,15 @@ def _more():
           "a curve of t is traced whole: the unit circle closes on itself (%d run)" % len(unit))
     big = figure._traced(lambda t: 2 * math.cos(t), lambda t: 2 * math.sin(t), 0.0, math.tau, -1.5, 1.5, -1.5, 1.5)
     edges = all(abs(abs(p[0]) - 1.5) < 1e-9 or abs(abs(p[1]) - 1.5) < 1e-9 for r in big for p in (r[0], r[-1]))
-    check(len(big) >= 4 and edges, "the control: a circle too big for its box is cut where it leaves it, at the edges (%d runs)" % len(big))
+    check(len(big) >= 4 and edges,
+        "the control: a circle too big for its box is cut where it leaves it, at the edges (%d runs)" % len(big))
     fig = figure.compile_figure('<svg viewBox="0 0 360 200"><axes x="-2.5 2.5" y="-2 2" box="30 10 300 180">'
                                 '<plot r="1+cos(t)" t="0 2*pi" id="c"/></axes></svg>')
     xs = [pt[0] for p in fig["paths"] if p["kind"] == "line" and len(p["pts"]) > 50 for pt in p["pts"]]
     sc = figure.COLUMN_PT / figure.COLUMN
     check(xs and abs(max(xs) - (30 + 300 * (2 + 2.5) / 5) * sc) < 0.5 and abs(min(xs) - (30 + 300 * (2.5 - 0.25) / 5) * sc) < 0.5,
-          "a polar curve is a radius at its angle: the cardioid reaches x = 2 and back to x = -1/4 (%.1f..%.1f)" % (min(xs), max(xs)))
+          "a polar curve is a radius at its angle: the cardioid reaches x = 2 and back to x = -1/4 (%.1f..%.1f)" % (min(xs),
+              max(xs)))
     # TICKS IN PI
     trig = figure.compile_figure('<svg viewBox="0 0 360 160"><axes x="0 2*pi" y="-1.2 1.2" ticks="pi/2 1"><plot fn="sin(x)"/></axes></svg>')
     labels = [lab["tex"] for lab in trig["labels"]]
@@ -241,7 +246,8 @@ def _more():
     arc = ang["paths"][1]["pts"]
     end = (50 + 40 * math.cos(math.radians(35)), 100 - 40 * math.sin(math.radians(35)))
     corner = ang["paths"][2]["pts"]
-    check(abs(arc[0][0] - 90 * sc) < 0.01 and abs(arc[0][1] - 100 * sc) < 0.01 and math.dist(arc[-1], (end[0] * sc, end[1] * sc)) < 0.01
+    check(abs(arc[0][0] - 90 * sc) < 0.01 and abs(arc[0][1] - 100 * sc) < 0.01 and math.dist(arc[-1], (end[0] * sc,
+        end[1] * sc)) < 0.01
           and len(corner) == 3 and math.dist(corner[1], (288 * sc, 88 * sc)) < 0.01,
           "an angle's arc runs from one direction to the other, counterclockwise as seen, and a right angle is a corner")
     # A GRID: dotted lines at the ticks, under the rest
@@ -282,12 +288,14 @@ def _data(work):
     check(longest <= figure.PLOT_MOST + 1 + 2, "a long series is thinned for the pen (%d of 5000 points)" % longest)
     five = {"d": {"points": [[0.2, 1], [0.6, 2], [1.0, 3], [1.4, 2], [3.0, 1]]}}
     dots = figure.compile_figure(svg % '<dots data="d"/>', five)
-    check(sum(1 for p in dots["paths"] if p["kind"] == "dot") == 4, "a dot at each point inside the box (4 of 5: one is past x = 2)")
+    check(sum(1 for p in dots["paths"] if p["kind"] == "dot") == 4,
+        "a dot at each point inside the box (4 of 5: one is past x = 2)")
     bars = figure.compile_figure(svg % '<bars data="d" width="0.2" fill="black"/>', five)
     rects = [p for p in bars["paths"] if p["kind"] == "line" and len(p["pts"]) >= 4 and p["pts"][0] != p["pts"][1]]
     tall = [min(pt[1] for pt in r["pts"]) for r in rects[-4:]]
     want = [(10 + 180 * (1 - h / 4.0)) * sc for h in (1, 2, 3, 2)]
-    check(len(rects) >= 4 and all(abs(a - b) < 0.5 for a, b in zip(tall, want)) and any(p["kind"] == "hatch" for p in bars["paths"]),
+    check(len(rects) >= 4 and all(abs(a - b) < 0.5 for a, b in zip(tall,
+        want)) and any(p["kind"] == "hatch" for p in bars["paths"]),
           "a bar stands on the axis at each x, as tall as its y, shaded")
     try:
         figure.compile_figure(svg % '<dots data="n"/>', many)

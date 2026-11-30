@@ -2,19 +2,20 @@ extends Node
 
 ## What one still frame of an episode's table costs to draw (next/compute.md step 1, next/compute.md): the stage's own time on the
 ## graphics card and on the renderer's side of the processor - never the wall's - at the four sizes the Graphics menu's Resolution
-## offers, then at one of them (`--size`, by default the 1920 x 1080 the live stage is drawn at) with one thing taken out at a time,
-## and each viewport under the table by itself. A probe, for looking.
+## offers, then at one of them (`--size`, by default the 1920 x 1080 the live stage is drawn at) with one thing taken out at a
+## time, and each viewport under the table by itself. A probe, for looking.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table/table_render_probe.gd 300 --take=user://generative/take_N.json \
 ##       [--at=150] [--dir=<the episode's copy>] [--size=3840x2160] [--only-inner]
 ##
-## The episode is a copy, never the author's: `--dir`, by default the one `episode_bake_probe` leaves in `dist/episode_bake_probe/`
-## (run that first on the same take). The author's graphics rows are read as the app's stage reads them ([method Graphics.bind_stage]).
+## The episode is a copy, never the author's: `--dir`, by default the one `episode_bake_probe` leaves in
+## `dist/episode_bake_probe/` (run that first on the same take). The author's graphics rows are read as the app's stage reads them
+## ([method Graphics.bind_stage]).
 ##
 ## Two things falsify its figures: a training run or export beside it (every figure is both of them; `nvidia-smi` first, and what
 ## uses the card is said here as it starts), and a large window (a virtual display copies each frame off the card, at 3840 x 2160
-## five frames a second, and a card that idles between frames reads a pass at twice its cost). The window is made tiny here: the stage
-## is a viewport of its own size whatever the window's is, as it is in the app.
+## five frames a second, and a card that idles between frames reads a pass at twice its cost). The window is made tiny here: the
+## stage is a viewport of its own size whatever the window's is, as it is in the app.
 
 var format: TableFormat
 var stage: SubViewport
@@ -69,7 +70,8 @@ func _run() -> void:
 	# a window the virtual display copies in no time (see the header), and who else has the card
 	get_window().size = Vector2i(320, 180)
 	var smi: Array = []
-	if OS.execute("nvidia-smi", ["--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader"], smi) == 0 and not smi.is_empty():
+	if OS.execute("nvidia-smi", ["--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader"], smi) == 0 \
+		and not smi.is_empty():
 		print("render: the card as this starts (its use, its memory in use): %s" % String(smi[0]).strip_edges())
 
 	stage = SubViewport.new()
@@ -88,7 +90,8 @@ func _run() -> void:
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
 	format.bind_captions(subs)
-	Director.intro_hold = float((take.get("bookend", {}) as Dictionary).get("in", Director.intro_hold)) if take.get("bookend") is Dictionary else Director.intro_hold
+	Director.intro_hold = float((take.get("bookend", {}) as Dictionary).get("in", Director.intro_hold)) \
+		if take.get("bookend") is Dictionary else Director.intro_hold
 	subs.words = take.get("words", [])
 	subs.document = book
 	format._key = ""
@@ -102,8 +105,10 @@ func _run() -> void:
 	format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	print("render: stage msaa_3d %d, scaling %.2f, shadow atlas %d; rows: occlusion %s, bounce %s, subsurface %s, fog %s, shadows %s, supersample %s"
-		% [stage.msaa_3d, stage.scaling_3d_scale, stage.positional_shadow_atlas_size, str(Graphics.value("occlusion")), str(Graphics.value("bounce")),
-		str(Graphics.value("subsurface")), str(Graphics.value("fog")), str(Graphics.value("shadows")), str(Graphics.value("supersample"))])
+		% [stage.msaa_3d, stage.scaling_3d_scale, stage.positional_shadow_atlas_size, str(Graphics.value("occlusion")),
+			str(Graphics.value("bounce")),
+		str(Graphics.value("subsurface")), str(Graphics.value("fog")), str(Graphics.value("shadows")),
+			str(Graphics.value("supersample"))])
 
 	# What is drawn, counted
 	for _i in 30:
@@ -122,7 +127,8 @@ func _run() -> void:
 	for l in lights:
 		casting += 1 if (l as Light3D).shadow_enabled and (l as Light3D).visible else 0
 	print("render: %d lights, %d casting shadows; %d mesh instances; %d viewports under the format" % [lights.size(), casting,
-		format.find_children("*", "GeometryInstance3D", true, false).size(), format.find_children("*", "SubViewport", true, false).size()])
+		format.find_children("*", "GeometryInstance3D", true, false).size(),
+			format.find_children("*", "SubViewport", true, false).size()])
 
 	# The viewports under the table (a painted surface's canvases): each one's own cost a frame
 	stage.size = split
@@ -139,7 +145,8 @@ func _run() -> void:
 			await get_tree().process_frame
 			g += RS.viewport_get_measured_render_time_gpu(sv.get_viewport_rid())
 			c += RS.viewport_get_measured_render_time_cpu(sv.get_viewport_rid())
-		print("render: inner viewport '%s' %d x %d, update mode %d, %d children: GPU %.2f ms, CPU %.2f ms a frame" % [sv.name, sv.size.x, sv.size.y,
+		print("render: inner viewport '%s' %d x %d, update mode %d, %d children: GPU %.2f ms, CPU %.2f ms a frame"
+			% [sv.name, sv.size.x, sv.size.y,
 			sv.render_target_update_mode, sv.get_child_count(), g / 30.0, c / 30.0])
 	# The frame the stage is shown in: the stage's picture through the note's Look, at the window's own size, multisampled as the
 	# project's 2D is - what the app draws over and above the stage, every frame, whether the stage drew or not
@@ -207,7 +214,8 @@ func _run() -> void:
 		_say("  no screen-space reflections (it is %s)" % ("on" if was else "off"), await _measure())
 		env.ssr_enabled = was
 		var sd := env.sdfgi_enabled
-		print("render:   (sdfgi %s, tonemap %d, fog %s)" % ["on" if sd else "off", env.tonemap_mode, "on" if env.fog_enabled else "off"])
+		print("render:   (sdfgi %s, tonemap %d, fog %s)"
+			% ["on" if sd else "off", env.tonemap_mode, "on" if env.fog_enabled else "off"])
 	var had: Array = []
 	for l in lights:
 		had.append((l as Light3D).shadow_enabled)
@@ -245,7 +253,8 @@ func _run() -> void:
 		await get_tree().process_frame
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 		cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
-	print("render %d x %d, playing: GPU %.2f ms, renderer's CPU %.2f ms, our script %.2f ms a frame" % [split.x, split.y, gpu / 60.0, cpu / 60.0, script_us / 60000.0])
+	print("render %d x %d, playing: GPU %.2f ms, renderer's CPU %.2f ms, our script %.2f ms a frame"
+		% [split.x, split.y, gpu / 60.0, cpu / 60.0, script_us / 60000.0])
 	Spectrum.virtual_clock = -1.0
 	print("render: done")
 	get_tree().quit(0)

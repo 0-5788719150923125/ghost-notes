@@ -1,9 +1,9 @@
 extends RefCounted
 class_name HeadBank
 
-## HeadBank - the phrases a show's head performs (next/studio.md, [HeadPlan]): its own habits, designed by an agent for the show and
-## kept in the library, one file a show (`<library>/head/<show>.json`): `{phrases, line, versions}`, the banks before it kept a
-## version back (at most [constant VERSIONS]). Read once and held until the file changes. A show is named by its Table block's
+## HeadBank - the phrases a show's head performs (next/studio.md, [HeadPlan]): its own habits, designed by an agent for the show
+## and kept in the library, one file a show (`<library>/head/<show>.json`): `{phrases, line, versions}`, the banks before it kept
+## a version back (at most [constant VERSIONS]). Read once and held until the file changes. A show is named by its Table block's
 ## `show`, else by its note's file ([method key_of]). Gate: tests/motion/head_plan_check.gd.
 
 ## The library's shelf the banks are kept on, and how many banks before the one used are kept.
@@ -62,8 +62,8 @@ static func phrases_of(d: Variant) -> Array:
 	return out
 
 
-## Show [param key]'s bank written as [param phrases] (said by [param line]), the one before kept a version back. "" done, else why
-## not.
+## Show [param key]'s bank written as [param phrases] (said by [param line]), the one before kept a version back. "" done, else
+## why not.
 static func write(key: String, phrases: Array, line := "") -> String:
 	if key.is_empty():
 		return "the show has no name to keep its head's phrases by"
@@ -73,7 +73,8 @@ static func write(key: String, phrases: Array, line := "") -> String:
 	var path := path_of(key)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var was: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-	var versions: Array = (was as Dictionary).get("versions", []) if was is Dictionary and (was as Dictionary).get("versions") is Array else []
+	var versions: Array = (was as Dictionary).get("versions", []) if was is Dictionary \
+		and (was as Dictionary).get("versions") is Array else []
 	if was is Dictionary and (was as Dictionary).get("phrases") is Array:
 		versions.push_front({"phrases": (was as Dictionary)["phrases"], "line": String((was as Dictionary).get("line", ""))})
 	return Files.write_text(path, JSON.stringify({"phrases": safe, "line": line, "versions": versions.slice(0, VERSIONS)}, "\t"))

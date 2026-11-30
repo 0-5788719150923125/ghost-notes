@@ -4,7 +4,8 @@ extends Node
 ## stands. Over many seeds, on a fixture of its own:
 ##
 ##   tests/run_boot_probe.sh tests/table/table_place_check.gd 1800
-## Tier: scenario - tables stood and lit over many seeds; run by `scripts/check.sh --scenario`, or by `--for` when its own folder changed.
+## Tier: scenario - tables stood and lit over many seeds; run by `scripts/check.sh --scenario`, or by `--for` when its own folder
+## changed.
 ##
 ## (1800 s: every episode it loads plans its shuffle, a wash of the whole 78-card deck, some 2 s a plan.) A boot probe (the format
 ## reaches the Director); no GPU needed - placement is projection arithmetic and the cloth's lightness is read from its file.
@@ -16,11 +17,11 @@ extends Node
 ##   - every thing throws a shadow from every light but its own, and a lit thing is one light however many wicks it has;
 ##   - candles standing together light the cloth no hotter than it takes, all at once - against each at its own limit as the
 ##     control, which overheats it;
-##   - in a wash no card passes through anything standing, and every card still ends in the deck - against the same washes with the
-##     cards let through, which must cross;
-##   - no candle is brighter than the cloth allows ([constant TableFormat.HEAT]), the key is a candle only where its cloth can take
-##     [constant TableLight.KEY_MIN], and every candle and the lamp throw shadows. Two-sided: on a pale cloth the lamp must be the
-##     key, on a dark one a candle at [constant TableFormat.KEY_ENERGY];
+##   - in a wash no card passes through anything standing, and every card still ends in the deck - against the same washes with
+##     the cards let through, which must cross;
+##   - no candle is brighter than the cloth allows ([constant TableFormat.HEAT]), the key is a candle only where its cloth can
+##     take [constant TableLight.KEY_MIN], and every candle and the lamp throw shadows. Two-sided: on a pale cloth the lamp must
+##     be the key, on a dark one a candle at [constant TableFormat.KEY_ENERGY];
 ##   - no two flames keep time: each its own tempo, its drafts its own (control: one tempo for all); the room's out-of-shot
 ##     candles are out of shot, throw no shadows, and flicker too;
 ##   - the reader's eye: a tripod unless the Camera card's table camera has a Sway, when it turns about its lens and the eye stays
@@ -40,7 +41,8 @@ const SET_TABLE := {"materials": {"brass": {"kind": "metal", "color": "#b48a43"}
 	"leather": {"kind": "leather", "color": "#5a3a2a"}, "glass": {"kind": "glass", "color": "#cfe0e0"}},
 	"things": [
 		{"name": "a taper in a brass stick", "place": "back left", "group": "light", "parts": [
-			{"shape": "lathe", "profile": [[0, 0], [3.5, 0], [3.5, 0.6], [1, 1], [0.9, 4], [1.4, 4.4], [0, 4.4]], "material": "brass"},
+			{"shape": "lathe", "profile": [[0, 0], [3.5, 0], [3.5, 0.6], [1, 1], [0.9, 4], [1.4, 4.4], [0, 4.4]],
+				"material": "brass"},
 			{"shape": "lathe", "profile": [[0, 0], [1, 0], [1, 7], [0, 7]], "at": [0, 4.4, 0], "material": "wax", "wick": true}]},
 		{"name": "a quartz cluster", "place": "back left", "group": "light", "parts": [
 			{"shape": "cluster", "count": 7, "radius": 3, "length": [1.5, 4], "material": "quartz"}]},
@@ -48,7 +50,8 @@ const SET_TABLE := {"materials": {"brass": {"kind": "metal", "color": "#b48a43"}
 			{"shape": "lathe", "profile": [[0, 0], [2.2, 0], [2.2, 6], [0, 6]], "material": "wax", "wick": true,
 				"copies": {"line": {"count": 2, "step": [5, 0, 1]}}}]},
 		{"name": "a clay bowl", "place": "right", "parts": [
-			{"shape": "lathe", "profile": [[0, 0], [3, 0], [6, 3.5], [6.3, 3.7], [5.8, 3.5], [2.8, 0.5], [0, 0.5]], "material": "clay"}]},
+			{"shape": "lathe", "profile": [[0, 0], [3, 0], [6, 3.5], [6.3, 3.7], [5.8, 3.5], [2.8, 0.5], [0, 0.5]],
+				"material": "clay"}]},
 		{"name": "a leather book", "place": "left", "turn": 20, "parts": [
 			{"shape": "box", "size": [14, 3, 10], "round": 0.4, "material": "leather"}]},
 		{"name": "a crystal ball on a stand", "place": "back", "parts": [
@@ -60,9 +63,12 @@ const SET_TABLE := {"materials": {"brass": {"kind": "metal", "color": "#b48a43"}
 	]}
 ## Three candles in one group, where their pools overlap.
 const TOGETHER := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}}, "things": [
-	{"name": "a tall pillar", "place": "back left", "group": "c", "parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 9], [0, 9]], "material": "wax", "wick": true}]},
-	{"name": "a pillar", "place": "back left", "group": "c", "parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 7], [0, 7]], "material": "wax", "wick": true}]},
-	{"name": "a short pillar", "place": "back left", "group": "c", "parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 5], [0, 5]], "material": "wax", "wick": true}]},
+	{"name": "a tall pillar", "place": "back left", "group": "c",
+		"parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 9], [0, 9]], "material": "wax", "wick": true}]},
+	{"name": "a pillar", "place": "back left", "group": "c",
+		"parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 7], [0, 7]], "material": "wax", "wick": true}]},
+	{"name": "a short pillar", "place": "back left", "group": "c",
+		"parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 5], [0, 5]], "material": "wax", "wick": true}]},
 	]}
 
 var _fails := 0
@@ -107,7 +113,8 @@ func _run() -> void:
 	_ok(a["overlap"] == 0, "none in front of another (%d)" % a["overlap"])
 	print("where the candles stand (the most a look may ask for)")
 	var b := _sweep("half", CardTable.MAX_CANDLES)
-	_ok(b["candles"] == CardTable.MAX_CANDLES * SEEDS, "every candle stands (%d/%d)" % [b["candles"], CardTable.MAX_CANDLES * SEEDS])
+	_ok(b["candles"] == CardTable.MAX_CANDLES * SEEDS, "every candle stands (%d/%d)"
+		% [b["candles"], CardTable.MAX_CANDLES * SEEDS])
 	_ok(b["front"] == 0 and b["out"] == 0 and b["overlap"] == 0,
 		"none in front, out of frame or overlapping (%d, %d, %d)" % [b["front"], b["out"], b["overlap"]])
 
@@ -116,10 +123,13 @@ func _run() -> void:
 	var wanted := (SET_TABLE["things"] as Array).size() * SEEDS
 	_ok(set["things"] >= wanted * 0.9, "nearly every thing finds room (%d of %d)" % [set["things"], wanted])
 	_ok(set["flames"] == 3 * SEEDS, "every wick burns (%d of %d)" % [set["flames"], 3 * SEEDS])
-	_ok(set["candles"] == 2 * SEEDS, "each lit thing is one light, the pair of pillars too (%d of %d)" % [set["candles"], 2 * SEEDS])
-	_ok(set["off_cloth"] == 0 and set["on_cards"] == 0, "all on the cloth, none where the cards go (%d off, %d on)" % [set["off_cloth"], set["on_cards"]])
+	_ok(set["candles"] == 2 * SEEDS, "each lit thing is one light, the pair of pillars too (%d of %d)"
+		% [set["candles"], 2 * SEEDS])
+	_ok(set["off_cloth"] == 0 and set["on_cards"] == 0, "all on the cloth, none where the cards go (%d off, %d on)"
+		% [set["off_cloth"], set["on_cards"]])
 	_ok(set["touching"] == 0, "none standing in another (%d)" % set["touching"])
-	_ok(set["out"] == 0 and set["overlap"] == 0, "lit things wholly in the frame, the rest mostly, no group in front of another (%d, %d)" % [set["out"], set["overlap"]])
+	_ok(set["out"] == 0 and set["overlap"] == 0,
+		"lit things wholly in the frame, the rest mostly, no group in front of another (%d, %d)" % [set["out"], set["overlap"]])
 	# two-sided: a table pushed out to its sides runs off the frame now and then
 	_ok(set["cut"] > 0, "some things run off the frame's side (%d)" % set["cut"])
 	_ok(set["front"] == 0, "no lit thing in front of the middle (%d)" % set["front"])
@@ -129,8 +139,10 @@ func _run() -> void:
 	print("candles standing together")
 	var tg := _sweep("half", 0, TOGETHER)
 	_ok(tg["candles"] == 3 * SEEDS, "the three stand (%d of %d)" % [tg["candles"], 3 * SEEDS])
-	_ok(tg["over_joint"] == 0, "the cloth under all of them at once is never hotter than it takes (%d tables over)" % tg["over_joint"])
-	_ok(tg["alone_over"] > SEEDS / 2, "control: each at its own limit, candles together overheat it (%d of %d tables)" % [tg["alone_over"], SEEDS])
+	_ok(tg["over_joint"] == 0, "the cloth under all of them at once is never hotter than it takes (%d tables over)"
+		% tg["over_joint"])
+	_ok(tg["alone_over"] > SEEDS / 2, "control: each at its own limit, candles together overheat it (%d of %d tables)"
+		% [tg["alone_over"], SEEDS])
 
 	print("cards go round what stands")
 	var w := _cards_go_round(SET_TABLE)
@@ -146,21 +158,27 @@ func _run() -> void:
 		"two things on one spot overlap in the picture")
 
 	print("how bright a candle may be")
-	_ok(a["over_cap"] == 0 and b["over_cap"] == 0, "no candle brighter than its cloth allows (%d, %d)" % [a["over_cap"], b["over_cap"]])
-	_ok(a["bad_key"] == 0 and b["bad_key"] == 0, "the key stands where its cloth can take it (%d, %d)" % [a["bad_key"], b["bad_key"]])
-	_ok(a["casters"] == 0 and b["casters"] == 0, "every candle and the lamp throw shadows (%d, %d tables not)" % [a["casters"], b["casters"]])
+	_ok(a["over_cap"] == 0 and b["over_cap"] == 0, "no candle brighter than its cloth allows (%d, %d)"
+		% [a["over_cap"], b["over_cap"]])
+	_ok(a["bad_key"] == 0 and b["bad_key"] == 0, "the key stands where its cloth can take it (%d, %d)"
+		% [a["bad_key"], b["bad_key"]])
+	_ok(a["casters"] == 0 and b["casters"] == 0, "every candle and the lamp throw shadows (%d, %d tables not)"
+		% [a["casters"], b["casters"]])
 	_ok(b["own_shadow"] == 0, "no candle shadows its own base (%d)" % b["own_shadow"])
 	_ok(b["no_shadow"] == 0, "every candle stands in the other flames' light, shadow and all (%d left out)" % b["no_shadow"])
-	_ok(a["old_over"] > 0, "control: the retired key (nearest the middle, full light) breaks the cap here (%d seeds)" % a["old_over"])
+	_ok(a["old_over"] > 0, "control: the retired key (nearest the middle, full light) breaks the cap here (%d seeds)"
+		% a["old_over"])
 	var pale := _sweep("pale", 2)
 	_ok(pale["lamp_keys"] == SEEDS, "a pale cloth: the lamp is the key every time (%d/%d)" % [pale["lamp_keys"], SEEDS])
 	var dark := _sweep("dark", 2)
-	_ok(dark["full_keys"] == SEEDS, "a dark cloth: a candle is the key at full light every time (%d/%d)" % [dark["full_keys"], SEEDS])
+	_ok(dark["full_keys"] == SEEDS, "a dark cloth: a candle is the key at full light every time (%d/%d)"
+		% [dark["full_keys"], SEEDS])
 
 	print("a pale stripe behind the candles (the blanket that blew out)")
 	var st := _sweep("stripe", 2)
 	_ok(st["over_cap"] == 0, "no candle brighter than the stripe allows (%d)" % st["over_cap"])
-	_ok(st["heat_at"] < st["heat_aim"] * 0.8 and SEEDS - st["lamp_keys"] >= int(SEEDS * 0.75), "candles keep off the stripe: the cloth by them %.2f, at their zones' middles %.2f (a candle the key %d/%d)"
+	_ok(st["heat_at"] < st["heat_aim"] * 0.8 and SEEDS - st["lamp_keys"] >= int(SEEDS * 0.75),
+		"candles keep off the stripe: the cloth by them %.2f, at their zones' middles %.2f (a candle the key %d/%d)"
 		% [st["heat_at"], st["heat_aim"], SEEDS - st["lamp_keys"], SEEDS])
 	# the measure itself, at the stripe's near edge: the hottest spot of the cloth round a candle, not its average
 	var edge := Vector3(0.27, 0.0, (0.26 - 0.5) * TableShuffle.CLOTH.y + Tables.ORIGIN.y)
@@ -228,7 +246,8 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 				n["lit_things"] += 1
 				n["front"] += 1 if node.position.z > format._plan.mid.z + 0.001 else 0
 			for q in (t["outline"] as PackedVector2Array):
-				if absf(q.x) > TableShuffle.CLOTH.x * 0.5 or q.y < -0.02 - TableShuffle.CLOTH.y * 0.5 or q.y > -0.02 + TableShuffle.CLOTH.y * 0.5:
+				if absf(q.x) > TableShuffle.CLOTH.x * 0.5 or q.y < -0.02 - TableShuffle.CLOTH.y * 0.5 or q.y > -0.02 \
+					+ TableShuffle.CLOTH.y * 0.5:
 					n["off_cloth"] += 1
 					break
 			for k in format._things_part.off_limits():
@@ -266,8 +285,8 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			var aim := CardTable.zone_aim(String(t["place"]), format._plan.deck_base)
 			n["heat_at"] += format._light_part._heat(Vector3(p.x, 0.0, p.z), TableLight.HEAT_H)
 			n["heat_aim"] += format._light_part._heat(Vector3(aim.x, 0.0, aim.y), TableLight.HEAT_H)
-		# The cloth under all the flames at once, cell by cell - and, as the control, under each alone at its own limit: the key (nearest the
-		# middle of those whose cloth can take it) at full light, the rest at the fill, each capped by its own cloth
+		# The cloth under all the flames at once, cell by cell - and, as the control, under each alone at its own limit: the key
+		# (nearest the middle of those whose cloth can take it) at full light, the rest at the fill, each capped by its own cloth
 		var total := {}
 		var alone := {}
 		var fields: Array = []
@@ -336,9 +355,10 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 	return n
 
 
-## Nothing passes through what stands on the table: washes planned over [constant SEEDS] tables of [param table]'s things - every card at
-## every sample, its real turned rectangle against every thing's foot - none may cross one (a hair of tolerance), and every card still ends
-## in the deck. The control is the same washes with the cards let through: they must cross, or the fixture holds nothing.
+## Nothing passes through what stands on the table: washes planned over [constant SEEDS] tables of [param table]'s things - every
+## card at every sample, its real turned rectangle against every thing's foot - none may cross one (a hair of tolerance), and
+## every card still ends in the deck. The control is the same washes with the cards let through: they must cross, or the fixture
+## holds nothing.
 func _cards_go_round(table: Dictionary) -> Dictionary:
 	var dir := DIR.path_join("dark")
 	var tf := dir.path_join("table.json")
@@ -379,7 +399,8 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 				if collide:
 					out["cards"] += 1
 					var last: Vector4 = tr[tr.size() - 1]
-					var slot: Vector3 = format._plan.slot_jit[(plan["order"] as Array).find(i)] if (plan["order"] as Array).find(i) >= 0 else format._plan.slot_jit[i]
+					var slot: Vector3 = format._plan.slot_jit[(plan["order"] as Array).find(i)] \
+						if (plan["order"] as Array).find(i) >= 0 else format._plan.slot_jit[i]
 					out["home"] += 1 if Vector2(last.x, last.z).distance_to(Vector2(slot.x, slot.y)) < 0.002 else 0
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tf))
 	return out
@@ -401,9 +422,9 @@ func _sat_strict(a: PackedVector2Array, b: PackedVector2Array) -> bool:
 	return true
 
 
-## No two flames keep time: over a minute at 30 frames a second, on [constant SEEDS] tables of four candles, each flame's tempo (how often
-## its brightness crosses its own mean) must differ from the others', and their drafts must not come together more than chance would bring
-## them. The control is one tempo for all, which must fail.
+## No two flames keep time: over a minute at 30 frames a second, on [constant SEEDS] tables of four candles, each flame's tempo
+## (how often its brightness crosses its own mean) must differ from the others', and their drafts must not come together more than
+## chance would bring them. The control is one tempo for all, which must fail.
 func _flicker() -> void:
 	var dir := DIR.path_join("dark")
 	var ratios := PackedFloat32Array()
@@ -472,10 +493,12 @@ func _flicker() -> void:
 	_ok(med >= 1.3, "each flame has its own tempo: the fastest of a table's four against the slowest, median %.2fx" % med)
 	_ok(old_med < 1.15, "control: the retired flicker keeps one tempo (%.2fx)" % old_med)
 	var pairs := 12.0 * 6.0
-	_ok(drafted / pairs > 0.01 and drafted / pairs < 0.2, "a flame gutters now and then, not always (%.1f%% of the time)" % (drafted / pairs * 100.0))
+	_ok(drafted / pairs > 0.01 and drafted / pairs < 0.2, "a flame gutters now and then, not always (%.1f%% of the time)"
+		% (drafted / pairs * 100.0))
 	_ok(both <= expected * 2.0 + 0.002, "drafts come apart, as chance has them (together %.2f%% of the time, chance %.2f%%)"
 		% [both / pairs * 100.0, expected / pairs * 100.0])
-	_ok(glows >= 24 and glows_seen == 0, "two or three room candles a table, none in the shot (%d, %d seen)" % [glows, glows_seen])
+	_ok(glows >= 24 and glows_seen == 0, "two or three room candles a table, none in the shot (%d, %d seen)"
+		% [glows, glows_seen])
 	_ok(glow_shadows == 0, "the room's candles throw no shadows (%d do)" % glow_shadows)
 	_ok(glow_moves == glows, "the room's candles flicker (%d of %d)" % [glow_moves, glows])
 
@@ -496,11 +519,11 @@ func _mean_lum(at: Vector3, r: float) -> float:
 	return sum / maxf(1.0, float(n))
 
 
-## The outro, on a reading whose word times are known: the table's brightness from the end fade, and the title's from its own curve, sampled
-## across the whole reading. The room is seen from the reader's eye: a picture asked for level (`backdrop.json` beside it) stands on an
-## upright plane straight ahead of the camera, its middle at the eye's height and as wide as its lens saw; one asked for tilted down
-## ([method CardTable.backdrop_view]) stands square to that tilt, its middle on the tilted line from the eye - two-sided: with no view
-## beside it, the picture keeps its place, square to the tilted camera.
+## The outro, on a reading whose word times are known: the table's brightness from the end fade, and the title's from its own
+## curve, sampled across the whole reading. The room is seen from the reader's eye: a picture asked for level (`backdrop.json`
+## beside it) stands on an upright plane straight ahead of the camera, its middle at the eye's height and as wide as its lens saw;
+## one asked for tilted down ([method CardTable.backdrop_view]) stands square to that tilt, its middle on the tilted line from the
+## eye - two-sided: with no view beside it, the picture keeps its place, square to the tilted camera.
 func _backdrop() -> void:
 	var dir := DIR.path_join("dark")
 	var vf := dir.path_join("backdrop.json")
@@ -551,8 +574,8 @@ func _backdrop() -> void:
 	_ok(old == 8, "a picture made before keeps its place, square to the camera (%d of 8)" % old)
 
 
-## The reader's eye held by a hand ([method Cameras.swayed]): the table camera's Sway turns it about its lens, the eye where it was,
-## and none leaves the episode's own camera. (Which cameras a show registers is the episode card's: camera_card_check.)
+## The reader's eye held by a hand ([method Cameras.swayed]): the table camera's Sway turns it about its lens, the eye where it
+## was, and none leaves the episode's own camera. (Which cameras a show registers is the episode card's: camera_card_check.)
 func _held() -> void:
 	var was: Array = Director.cameras.duplicate(true)
 	Director.set_cameras([{"sort": "table", "sway": 0.0}])
@@ -584,7 +607,8 @@ func _outro() -> void:
 	subs.document = {"source": _script, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	var spoken: PackedStringArray = format._plan.parse["spoken"]
 	var last := format._follow.known_last()
 	_ok(last == spoken.size() - 1, "the last word's time is known (%d of %d)" % [last + 1, spoken.size()])
@@ -596,15 +620,16 @@ func _outro() -> void:
 	_ok(format._end_fade(end_t + 6.01) < 0.001, "black as the outro runs out (%.3f)" % format._end_fade(end_t + 6.01))
 	var ts := float(format._times()["shuffle"])
 	var ie: float = format._intro_end()
-	_ok(ts < INF and format._title_alpha(ie - 1.0) > 0.5, "the channel's name is up over the intro (%.2f)" % format._title_alpha(ie - 1.0))
+	_ok(ts < INF and format._title_alpha(ie - 1.0) > 0.5, "the channel's name is up over the intro (%.2f)"
+		% format._title_alpha(ie - 1.0))
 	var shown := 0
 	var t := ts + 1.0
 	while t < end_t + 9.0:
 		shown += 1 if format._title_alpha(t) > 0.001 else 0
 		t += 0.25
 	_ok(shown == 0, "and never again, the end included (%d moments)" % shown)
-	# The intro is a wash of color all the while the name is up - the title screen's moment with it - and lifts as the focus pulls, never
-	# widening again, off for the whole reading
+	# The intro is a wash of color all the while the name is up - the title screen's moment with it - and lifts as the focus
+	# pulls, never widening again, off for the whole reading
 	var wide := TitleCard.BLUR
 	var full := 0
 	var moments := 0
@@ -614,7 +639,8 @@ func _outro() -> void:
 		full += 1 if format._blur.visible and is_equal_approx(_blur_sigma(), wide) else 0
 		moments += 1
 		t1 += 0.25
-	_ok(moments > 0 and full == moments, "the table is thrown out of focus all the while the name is up (%d of %d moments)" % [full, moments])
+	_ok(moments > 0 and full == moments, "the table is thrown out of focus all the while the name is up (%d of %d moments)"
+		% [full, moments])
 	var thumb := Openings.title_moment(Director.intro_hold)
 	format._tick_focus(thumb)
 	_ok(format._title_alpha(thumb) > 0.999 and format._blur.visible and is_equal_approx(_blur_sigma(), wide),
@@ -628,16 +654,19 @@ func _outro() -> void:
 		widened += 1 if sg > was + 1e-6 else 0
 		was = sg
 		t1 += 0.05
-	_ok(widened == 0 and was == 0.0, "the blur lifts as the focus pulls, never widening (%d steps back; %.4f left)" % [widened, was])
-	# The table seen first: the voice rests a settle after the intro, and the name is gone and the table sharp through it, before the shuffle
-	# and the first word - the control: timed off the shuffle, the name is still up 2.5 s before the first word
+	_ok(widened == 0 and was == 0.0, "the blur lifts as the focus pulls, never widening (%d steps back; %.4f left)"
+		% [widened, was])
+	# The table seen first: the voice rests a settle after the intro, and the name is gone and the table sharp through it, before
+	# the shuffle and the first word - the control: timed off the shuffle, the name is still up 2.5 s before the first word
 	var first_w: float = format._follow.st0[0]
 	var sharp_at := ie + TableFormat.FOCUS_PULL.y
 	_ok(String(CardReading.parse(_script)["speakable"]).begins_with("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2)),
 		"the voice rests a settle after the intro, before anything is said or done")
 	_ok(format._title_alpha(first_w - 2.5) < 0.001 and first_w - sharp_at > 1.2 and ts - ie > 2.0,
-		"the name is gone %.1f s and the table sharp %.1f s before the first word, %.1f s before the shuffle" % [first_w - (ie + 0.3), first_w - sharp_at, ts - ie])
-	_ok(ShowOpening.title_alpha("title", first_w - 2.5, ts, true) > 0.5, "THE CONTROL: timed off the shuffle, the name is still up 2.5 s before the first word")
+		"the name is gone %.1f s and the table sharp %.1f s before the first word, %.1f s before the shuffle"
+			% [first_w - (ie + 0.3), first_w - sharp_at, ts - ie])
+	_ok(ShowOpening.title_alpha("title", first_w - 2.5, ts, true) > 0.5,
+		"THE CONTROL: timed off the shuffle, the name is still up 2.5 s before the first word")
 	var on := 0
 	t1 = ts + 0.2
 	while t1 < end_t:
@@ -653,7 +682,8 @@ func _outro() -> void:
 	subs.document = {"source": box, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	var tb := format._times()
 	var to := float(tb["opening"])
 	# control: a box reading has no shuffle, so the old timing had nothing to hold the name up by
@@ -661,7 +691,8 @@ func _outro() -> void:
 		"control: a box reading opens (%.2f s) with no shuffle (%s)" % [to, str(tb["shuffle"])])
 	format._tick_focus(thumb)
 	_ok(format._title_alpha(thumb) > 0.999 and format._blur.visible and is_equal_approx(_blur_sigma(), wide),
-		"a box's title screen (%.1f s) has the name fully up over the table out of focus (%.2f)" % [thumb, format._title_alpha(thumb)])
+		"a box's title screen (%.1f s) has the name fully up over the table out of focus (%.2f)"
+			% [thumb, format._title_alpha(thumb)])
 	format._tick_focus(to + TableFormat.FOCUS_PULL.y + 0.1)
 	_ok(format._title_alpha(to + 1.0) < 0.001 and not format._blur.visible,
 		"and the name is gone and the table sharp once the box is open")
@@ -722,9 +753,9 @@ func _inside(r: Rect2) -> bool:
 	return r.position.x >= 0.0 and r.position.y >= 0.0 and r.end.x <= 1.0 and r.end.y <= 1.0
 
 
-## Four cloths: half felt and half pale boards, all pale, all dark, and a near-black blanket with a cream stripe toward its far edge.
-## Painted landscape, as the painters make a cloth now, and laid out in the cloth's own fractions through [method CardTable.cloth_crop] (the
-## picture's top rows are not shown, since its pixels are kept square).
+## Four cloths: half felt and half pale boards, all pale, all dark, and a near-black blanket with a cream stripe toward its far
+## edge. Painted landscape, as the painters make a cloth now, and laid out in the cloth's own fractions through [method
+## CardTable.cloth_crop] (the picture's top rows are not shown, since its pixels are kept square).
 func _fixture() -> void:
 	_clear()
 	var felt := Color(0.36, 0.5, 0.14)     # the episode's felt: linear luminance 0.18

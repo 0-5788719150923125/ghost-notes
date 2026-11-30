@@ -72,7 +72,8 @@ func _face(rests: bool) -> LikenessFace:
 	var face := PackedVector2Array()
 	for i in LikenessFace.FACE:
 		var a := TAU * float(i) / float(oval)
-		var p := Vector2(500, 200) + (Vector2(cos(a) * 50.0, sin(a) * 65.0) if i < oval else Vector2(cos(a), sin(a)) * float(i % 40))
+		var p := Vector2(500, 200) \
+			+ (Vector2(cos(a) * 50.0, sin(a) * 65.0) if i < oval else Vector2(cos(a), sin(a)) * float(i % 40))
 		face.append(p)
 		pts.append([p.x / 1000.0, p.y / 800.0, 0.0])
 	f.layout = face
@@ -99,8 +100,10 @@ func _face(rests: bool) -> LikenessFace:
 	for i in oval:
 		(skin["head"] as Array)[i] = 0.5
 		(skin["torso"] as Array)[i] = 0.5
-	var arm := {"shoulder": [620.0, 400.0], "elbow": [640.0, 560.0], "wrist": [700.0, 700.0], "tip": [740.0, 720.0], "rests": rests}
-	var other := {"shoulder": [380.0, 400.0], "elbow": [360.0, 560.0], "wrist": [300.0, 700.0], "tip": [260.0, 720.0], "rests": rests}
+	var arm := {"shoulder": [620.0, 400.0], "elbow": [640.0, 560.0], "wrist": [700.0, 700.0], "tip": [740.0, 720.0],
+		"rests": rests}
+	var other := {"shoulder": [380.0, 400.0], "elbow": [360.0, 560.0], "wrist": [300.0, 700.0], "tip": [260.0, 720.0],
+		"rests": rests}
 	f._bodies = [{"body": body, "skin": skin, "triangles": [], "skeleton": {"neck": [500.0, 400.0], "hip": [500.0, 900.0],
 		"width": 240.0, "l": arm, "r": other}}]
 	f.set_still({"points": pts, "light": []}, 0)
@@ -129,7 +132,8 @@ func _skin() -> void:
 	_ok(torso_d > 3.0, "the torso did not move with its posture (%.2f px)" % torso_d)
 	_ok(hand_d < 0.01, "a resting hand moved with the body (%.2f px)" % hand_d)
 	var elbow_d := ((bn[5] as Transform2D) * Vector2(640, 560)).distance_to(Vector2(640, 560))
-	_ok(fore_d > 0.3 and fore_d < elbow_d, "the forearm did not bend between the resting hand and the elbow (%.2f px, the elbow %.2f)" % [fore_d, elbow_d])
+	_ok(fore_d > 0.3 and fore_d < elbow_d,
+		"the forearm did not bend between the resting hand and the elbow (%.2f px, the elbow %.2f)" % [fore_d, elbow_d])
 	_ok(room_d < 0.01, "the room moved (%.2f px)" % room_d)
 	# a hand that drifts goes where it drifts
 	var drift := f.bones(f.still_face, m, 1.0, Vector2.ZERO, PackedVector2Array([Vector2(0.01, 0.0), Vector2.ZERO]))
@@ -156,7 +160,8 @@ func _plan(seed_in: int) -> LikenessPlan:
 	var f := FileAccess.open(dir.path_join("motion.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify({"rate": 5.0, "axes": ["yaw", "pitch", "roll", "x", "y", "near", "tilt"],
 		"blinks_per_min": 20.0, "runs": [{"rows": rows}],
-		"posture": {"sd": [0.04, 0.03, 0.01, 1.4], "corr": [[1, -0.3, 0, 0], [-0.3, 1, 0, -0.3], [0, 0, 1, 0], [0, -0.3, 0, 1]], "tau": 5.0}}))
+		"posture": {"sd": [0.04, 0.03, 0.01, 1.4], "corr": [[1, -0.3, 0, 0], [-0.3, 1, 0, -0.3], [0, 0, 1, 0], [0, -0.3, 0, 1]],
+			"tau": 5.0}}))
 	f.close()
 	var p := LikenessPlan.new()
 	var err := p.setup(dir.path_join("motion.json"), null, seed_in)

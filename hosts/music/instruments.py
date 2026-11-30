@@ -185,7 +185,8 @@ def kit(part: dict, n: int, rng) -> np.ndarray:
         if key not in made:
             made[key] = _hit(name, params, vel, rng)
         sound, where = made[key]
-        lvl = float((params.get(str(note.get("hit")), {}) or {}).get("level", 1.0)) if isinstance(params.get(str(note.get("hit"))), dict) else 1.0
+        lvl = float((params.get(str(note.get("hit")), {}) or {}).get("level",
+            1.0)) if isinstance(params.get(str(note.get("hit"))), dict) else 1.0
         _place(out, int(float(note["t"]) * RATE), dsp.pan(sound * lvl, where * float(params.get("width", 1.0))))
     return out
 

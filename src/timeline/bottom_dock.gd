@@ -1,13 +1,13 @@
 extends RefCounted
 class_name BottomDock
 
-## BottomDock - where a dock along the bottom of the window stands: beside an open panel on the left and over the transport's rail,
-## the room it takes claimed under its own key, so the bottom-right row stands above it and the show is fitted into what is left
-## ([StoryboardEditor], [TimelineDock]).
+## BottomDock - where a dock along the bottom of the window stands: beside an open panel on the left and over the transport's
+## rail, the room it takes claimed under its own key, so the bottom-right row stands above it and the show is fitted into what is
+## left ([StoryboardEditor], [TimelineDock]).
 
 
-## [param root] (the frame of [param dock], a layer or a node in the tree) placed along the bottom, [param margin] from the window's
-## edges and at most [param height] tall (never more than about half the window), its room claimed as [param claim]
+## [param root] (the frame of [param dock], a layer or a node in the tree) placed along the bottom, [param margin] from the
+## window's edges and at most [param height] tall (never more than about half the window), its room claimed as [param claim]
 ## ([method Shell.claim_bottom], [method Shell.claim_stage]).
 static func place(dock: Node, root: Control, margin: float, height: float, claim: StringName) -> void:
 	if root == null or not dock.is_inside_tree():

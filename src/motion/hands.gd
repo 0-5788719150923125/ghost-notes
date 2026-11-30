@@ -1,18 +1,18 @@
 extends RefCounted
 class_name Hands
 
-## Hands - how a hand moves a thing (next/table_physics.md). Nobody is in the chair, but what moves moves as if held. Every
-## move [TableWork] plays is shaped here, from what the study of reaching has measured, each with a share of its own drawn from its
+## Hands - how a hand moves a thing (next/table_physics.md). Nobody is in the chair, but what moves moves as if held. Every move
+## [TableWork] plays is shaped here, from what the study of reaching has measured, each with a share of its own drawn from its
 ## act's seed - no two alike, every one a function of its act's time:
 ##
 ##   - minimum jerk in time (Flash and Hogan, 1985), skewed so a thing slows longer into a careful placing than it took to leave
 ##     (MacKenzie et al., 1987: the deceleration phase lengthens with the precision asked);
-##   - a path that bows a little to one side (point-to-point hand paths are gently curved - Morasso, 1981), and a lift that rises early
-##     and comes down late: lifted before it travels, lowered after it arrives;
-##   - a held thing lags its hand, tilted as a pendulum from the grip by the hand's acceleration - back as it sets off, forward as it
-##     stops (a carried liquid sloshes from the same acceleration);
-##   - a held thing is never still: a slow drift and a smaller quicker waver while it is off the table, none where it rests - so a move
-##     still begins and ends exactly where it was sent;
+##   - a path that bows a little to one side (point-to-point hand paths are gently curved - Morasso, 1981), and a lift that rises
+##     early and comes down late: lifted before it travels, lowered after it arrives;
+##   - a held thing lags its hand, tilted as a pendulum from the grip by the hand's acceleration - back as it sets off, forward as
+##     it stops (a carried liquid sloshes from the same acceleration);
+##   - a held thing is never still: a slow drift and a smaller quicker waver while it is off the table, none where it rests - so a
+##     move still begins and ends exactly where it was sent;
 ##   - a round is never the same twice: a stir's or a grind's pace, radius and middle wander a little.
 ##
 ## Pure functions of their arguments: [TableWork] and its checker, the physics' bake and a picture all get the same move.
@@ -42,8 +42,9 @@ const DRIFT := [
 	{"hz": Vector2(2.3, 3.4), "move": 0.00012, "turn": 0.0015},
 ]
 const DRIFT_UP := 0.5
-## A hand holding a thing up, waiting, sways this many times as much as one moving it with care: an arm held out sways millimeters, where
-## a stroke of a knife or a cork brought to a mouth is steady to a fraction of one - at that drift a held thing looks perfectly still.
+## A hand holding a thing up, waiting, sways this many times as much as one moving it with care: an arm held out sways
+## millimeters, where a stroke of a knife or a cork brought to a mouth is steady to a fraction of one - at that drift a held thing
+## looks perfectly still.
 const HOLD_SWAY := 3.0
 ## A round's wander ([method round_of]): how far its phase leads and lags (radians), how much its radius breathes (a
 ## share), and how far its middle wanders (meters), each over a few rounds.
@@ -82,13 +83,14 @@ static func share(seed: int, salt: int) -> float:
 	return float(hash([seed, salt, "hand"]) & 0xFFFFFF) / float(0x1000000)
 
 
-## Where a carried thing is at [param lin] of its move from [param a] to [param b] (meters), rising [param lift] meters on the way:
-## minimum jerk along the way, or - [param ma], [param mb] not both zero (a move going on through its places) -
-## the cubic through them with those slopes (meters, per the whole move); bowed to the side [param seed] draws; lifted early, lowered late.
-## Up clear first, down among them last ([param rise], meters): it goes across only once it has risen [code]rise.x[/code], and is across
-## before it comes down past [code]rise.y[/code] - a jar taken from among others comes up straight before it goes, and is let down
-## straight among those where it goes (else it knocks the next).
-static func carried(a: Vector3, b: Vector3, ma: Vector3, mb: Vector3, lift: float, lin: float, seed: int, rise := Vector2.ZERO) -> Vector3:
+## Where a carried thing is at [param lin] of its move from [param a] to [param b] (meters), rising [param lift] meters on the
+## way: minimum jerk along the way, or - [param ma], [param mb] not both zero (a move going on through its places) - the cubic
+## through them with those slopes (meters, per the whole move); bowed to the side [param seed] draws; lifted early, lowered late.
+## Up clear first, down among them last ([param rise], meters): it goes across only once it has risen [code]rise.x[/code], and is
+## across before it comes down past [code]rise.y[/code] - a jar taken from among others comes up straight before it goes, and is
+## let down straight among those where it goes (else it knocks the next).
+static func carried(a: Vector3, b: Vector3, ma: Vector3, mb: Vector3, lift: float, lin: float, seed: int,
+	rise := Vector2.ZERO) -> Vector3:
 	var x := clampf(lin, 0.0, 1.0)
 	var span := across(lift, rise)
 	var h := clampf((x - span.x) / maxf(span.y - span.x, 1e-6), 0.0, 1.0)
@@ -96,8 +98,8 @@ static func carried(a: Vector3, b: Vector3, ma: Vector3, mb: Vector3, lift: floa
 	return p + bow(a, b, h, seed) + Vector3(0.0, lift * lift_at(x), 0.0)
 
 
-## The stretch of a move ([param lift] meters at its highest) it goes across in: from when it has risen [code]rise.x[/code] to when
-## it comes back down to [code]rise.y[/code] - shares of the move ([method carried]).
+## The stretch of a move ([param lift] meters at its highest) it goes across in: from when it has risen [code]rise.x[/code] to
+## when it comes back down to [code]rise.y[/code] - shares of the move ([method carried]).
 static func across(lift: float, rise: Vector2) -> Vector2:
 	var top := LIFT_SHAPE.x / (LIFT_SHAPE.x + LIFT_SHAPE.y)
 	var out := Vector2(0.0, 1.0)
@@ -150,7 +152,8 @@ static func lean(where: Callable, lin: float, seconds: float) -> Basis:
 	var dl := 0.01
 	var x := clampf(lin, dl, 1.0 - dl)
 	var dt := dl * maxf(seconds, 0.05)
-	var acc: Vector3 = ((where.call(x + dl) as Vector3) - 2.0 * (where.call(x) as Vector3) + (where.call(x - dl) as Vector3)) / (dt * dt)
+	var acc: Vector3 = ((where.call(x + dl) as Vector3) - 2.0 * (where.call(x) as Vector3) + (where.call(x - dl) as Vector3)) \
+		/ (dt * dt)
 	# at its very ends the move is at rest: no lag, so it stands where it was set
 	acc *= smoothstep(0.0, 0.06, lin) * smoothstep(0.0, 0.06, 1.0 - lin)
 	var flat := Vector3(acc.x, 0.0, acc.z)
@@ -190,7 +193,8 @@ static func drift(T: float, seed: int, amount: float) -> Array:
 static func drift_most() -> float:
 	var most := 0.0
 	for w in DRIFT:
-		most += TAU * float(((w as Dictionary)["hz"] as Vector2).y) * float((w as Dictionary)["move"]) * sqrt(2.0 + DRIFT_UP * DRIFT_UP)
+		most += TAU * float(((w as Dictionary)["hz"] as Vector2).y) * float((w as Dictionary)["move"]) \
+			* sqrt(2.0 + DRIFT_UP * DRIFT_UP)
 	return most
 
 
@@ -198,16 +202,18 @@ static func drift_most() -> float:
 ## where round it is), radius (a factor), middle (meters, added)}` - for a stir or a grind, its two ends taking the same.
 static func round_of(t: float, period: float, seed: int) -> Dictionary:
 	var p := maxf(period, 0.1)
-	var phase := ROUND_PHASE * (0.65 * sin(TAU * t / (p * 2.7) + TAU * share(seed, 70)) + 0.35 * sin(TAU * t / (p * 1.3) + TAU * share(seed, 71)))
+	var phase := ROUND_PHASE \
+		* (0.65 * sin(TAU * t / (p * 2.7) + TAU * share(seed, 70)) + 0.35 * sin(TAU * t / (p * 1.3) + TAU * share(seed, 71)))
 	var radius := 1.0 + ROUND_RADIUS * sin(TAU * t / (p * 3.3) + TAU * share(seed, 72))
-	var middle := Vector3(sin(TAU * t / 7.1 + TAU * share(seed, 73)), 0.0, sin(TAU * t / 5.3 + TAU * share(seed, 74))) * ROUND_WANDER
+	var middle := Vector3(sin(TAU * t / 7.1 + TAU * share(seed, 73)), 0.0, sin(TAU * t / 5.3 + TAU * share(seed, 74))) \
+		* ROUND_WANDER
 	return {"phase": phase, "radius": radius, "middle": middle}
 
 
-## Through its places, never stopping at one: each place's slope, for values [param v] at times [param at] - Steffen's monotone cubic:
-## where a value goes on the same way it goes on through, where it holds or turns back it stops there, and it never passes beyond a
-## place (a move kept low never dips through what it is kept above). [param m0] and [param m1]: the slopes at the first and the last
-## (at rest, zero).
+## Through its places, never stopping at one: each place's slope, for values [param v] at times [param at] - Steffen's monotone
+## cubic: where a value goes on the same way it goes on through, where it holds or turns back it stops there, and it never passes
+## beyond a place (a move kept low never dips through what it is kept above). [param m0] and [param m1]: the slopes at the first
+## and the last (at rest, zero).
 static func slopes(at: PackedFloat32Array, v: PackedVector3Array, m0 := Vector3.ZERO, m1 := Vector3.ZERO) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	out.resize(v.size())

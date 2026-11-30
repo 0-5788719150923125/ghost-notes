@@ -190,8 +190,8 @@ func panel_point(i: int, uv: Vector2) -> Vector2:
 	return point_in(panels[i], uv)
 
 
-## A point [param uv] in panel [param p]'s own unit square (`{rect, cant}`; 0..1, y down) in the space its rect is in, cant included:
-## a page's box or a spread's ([ComicSpread]).
+## A point [param uv] in panel [param p]'s own unit square (`{rect, cant}`; 0..1, y down) in the space its rect is in, cant
+## included: a page's box or a spread's ([ComicSpread]).
 static func point_in(p: Dictionary, uv: Vector2) -> Vector2:
 	var r: Rect2 = p["rect"]
 	var c := r.position + r.size * 0.5

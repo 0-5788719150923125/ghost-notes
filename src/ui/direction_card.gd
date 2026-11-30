@@ -28,7 +28,8 @@ var _refine: TextRefine = null
 
 
 ## The card for a note's panel. From [param ctx]: `workspace` (what it reads the note's words from and tells of a change), `path`
-## (the note's file, where there is no workspace), `folder` (where its conversation is kept) and `blocks` (what the note is made of).
+## (the note's file, where there is no workspace), `folder` (where its conversation is kept) and `blocks` (what the note is made
+## of).
 static func for_note(ctx: Dictionary) -> DirectionCard:
 	var c := DirectionCard.new()
 	c._workspace = ctx.get("workspace")
@@ -99,7 +100,8 @@ func chat() -> WriterChat:
 
 ## What the writer is told it works on ([method WriterChat.system_of]).
 func about() -> Dictionary:
-	return {"what": "the note's Direction", "title": _note_title(), "direction": true, "parts": TextRefine.parts_of(_attached), "marks": []}
+	return {"what": "the note's Direction", "title": _note_title(), "direction": true, "parts": TextRefine.parts_of(_attached),
+		"marks": []}
 
 
 ## Refine…: the conversation, docked into the direction's window where it is open, else beside this card in its panel
@@ -135,7 +137,8 @@ func apply(block: Dictionary) -> void:
 	# who refined it, where a note kept that on the card: the conversation's first pick
 	var c := chat()
 	if c.pick.is_empty() and not String(block.get("writer", "")).is_empty():
-		c.pick = {"agent": String(block["writer"]), "model": String(block.get("writer_model", "")), "effort": String(block.get("writer_effort", ""))}
+		c.pick = {"agent": String(block["writer"]), "model": String(block.get("writer_model", "")),
+			"effort": String(block.get("writer_effort", ""))}
 
 
 ## The panel told of a change, so the note keeps it.

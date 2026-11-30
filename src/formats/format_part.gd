@@ -6,10 +6,10 @@ class_name FormatPart
 ## format hands each part the show (mount, the session, the words, every frame, the end) and asks them the Director's questions; a
 ## part answers only what it is for and leaves the rest as the defaults here.
 ##
-## A part is told its settings as rows (its own `const FIELDS`: a `label`, a `blurb`, a `default` and its own fields, as layers and
-## forces are told theirs; a part with none is told nothing): a definition naming a field no row has is an error, never a silent
-## default ([method Format.assemble]). It reads them from [member settings], filled from the rows' defaults where the definition
-## is silent. A part never names another part's class: what parts share goes through the format ([member format]).
+## A part is told its settings as rows (its own `const FIELDS`: a `label`, a `blurb`, a `default` and its own fields, as layers
+## and forces are told theirs; a part with none is told nothing): a definition naming a field no row has is an error, never a
+## silent default ([method Format.assemble]). It reads them from [member settings], filled from the rows' defaults where the
+## definition is silent. A part never names another part's class: what parts share goes through the format ([member format]).
 ##
 ## Test: tests/formats/format_parts_check.gd.
 

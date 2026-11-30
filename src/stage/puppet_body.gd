@@ -12,18 +12,20 @@ class_name PuppetBody
 ## and nods the head, heard by nobody (a show may be silent). A hit recoils, spins and squashes it on springs; a hop squashes,
 ## stretches and lands.
 ##
-## A puppet with a model sheet ([PuppetSheet]) is a drawing per view, mouth and mood, and SWAPS between them as a hand-drawn cartoon
-## does: its profile while it goes across (mirrored going left - a drawing facing us is never mirrored; a mood's drawing waits until it
-## stops), the latched [member view] otherwise; a profile with two legs or more WALKS ON ITS SKELETON, its limbs swinging all the
-## way, and one with fewer swaps in its stride drawing at every step; the mouth drawing its syllables call for, each held at least two frames at twelve a second; its [member mood]'s drawing
-## while it has one. A swap snaps a little squash. Every drawing shares the springs by bone name, so a pose carries across a swap.
-## A pose bends the jointed drawing's limbs all the way; one with a drawing of its own (a wind-up, a cower) is reached as a drawn move
-## is: the limbs bend toward it first and its drawing swaps in only once they are mostly there ([constant SWAP_AT]); going back, the
-## jointed drawing returns with its limbs where the pose had them and springs them home. A blow's reeling swaps at once.
+## A puppet with a model sheet ([PuppetSheet]) is a drawing per view, mouth and mood, and SWAPS between them as a hand-drawn
+## cartoon does: its profile while it goes across (mirrored going left - a drawing facing us is never mirrored; a mood's drawing
+## waits until it stops), the latched [member view] otherwise; a profile with two legs or more WALKS ON ITS SKELETON, its limbs
+## swinging all the way, and one with fewer swaps in its stride drawing at every step; the mouth drawing its syllables call for,
+## each held at least two frames at twelve a second; its [member mood]'s drawing while it has one. A swap snaps a little squash.
+## Every drawing shares the springs by bone name, so a pose carries across a swap. A pose bends the jointed drawing's limbs all
+## the way; one with a drawing of its own (a wind-up, a cower) is reached as a drawn move is: the limbs bend toward it first and
+## its drawing swaps in only once they are mostly there ([constant SWAP_AT]); going back, the jointed drawing returns with its
+## limbs where the pose had them and springs them home. A blow's reeling swaps at once.
 ##
 ## Drawn as a node under the stage, placed each frame where the stage's lens puts its feet: `node` (placed) -> its squash about
-## its feet (lean, spin, bob) -> a rig per drawing (its anchor at the origin, only the one shown visible) -> its skeleton and layers. The stage draws what is under it
-## (a backdrop, shadows); puppets go over in depth order ([method arrange]) and the stage's [CartoonFx] over them.
+## its feet (lean, spin, bob) -> a rig per drawing (its anchor at the origin, only the one shown visible) -> its skeleton and
+## layers. The stage draws what is under it (a backdrop, shadows); puppets go over in depth order ([method arrange]) and the
+## stage's [CartoonFx] over them.
 
 ## Springs, by a bone's role: [stiffness (rad/s), damping ratio]. A loose part trails and swings.
 const SPRING := {"": [15.0, 0.55], "head": [12.0, 0.5], "loose": [7.0, 0.28], "jaw": [30.0, 0.7], "eye": [16.0, 0.4],
@@ -286,7 +288,8 @@ func arm_toward(from_x: float, toward_x: float) -> String:
 	var want := "right" if (toward_x - from_x) * facing >= 0.0 else "left"
 	if not rig.bones_of("arm", want).is_empty():
 		return want
-	return "left" if want == "right" and not rig.bones_of("arm", "left").is_empty() else ("right" if not rig.bones_of("arm", "right").is_empty() else "")
+	return "left" if want == "right" and not rig.bones_of("arm", "left").is_empty() \
+		else ("right" if not rig.bones_of("arm", "right").is_empty() else "")
 
 
 ## A hit from the screen direction [param dir] (x across, y up), as hard as [param force] (0-1): it recoils away, spins, squashes
@@ -388,7 +391,8 @@ func _advance(dt: float) -> void:
 	var swing := 1.0 if _cel != null and _cel.walks else _bend
 	if gait == "float" or spooky > 0.0:
 		going = maxf(going, 0.0)
-	_phase += dt * float(g["steps"]) * clampf(0.6 + 0.4 * _speed / maxf(0.05, float(g["pace"])), 0.5, 1.8) * (1.0 if going > 0.02 else 0.0)
+	_phase += dt * float(g["steps"]) * clampf(0.6 + 0.4 * _speed / maxf(0.05, float(g["pace"])), 0.5, 1.8) \
+		* (1.0 if going > 0.02 else 0.0)
 	var cyc := sin(_phase * TAU)
 	# a pose bends the limbs all the way toward it, so a drawing of it swaps in where they have got to
 	var wish := _doing_drawn()
@@ -419,7 +423,8 @@ func _advance(dt: float) -> void:
 				targets[n] = float(targets[n]) + 7.0 * sin(_t * TAU * 0.8 + float(_ph[2]) + _order.find(n)) * (0.35 + going) \
 					- _heading * facing * going * trail
 			"head":
-				targets[n] = float(targets[n]) + 2.0 * sin(_t * TAU * 0.27 + float(_ph[3])) + _talk * 3.5 * sin(_t * TAU * 1.9 + float(_ph[4]))
+				targets[n] = float(targets[n]) + 2.0 * sin(_t * TAU * 0.27 + float(_ph[3])) + _talk * 3.5 \
+					* sin(_t * TAU * 1.9 + float(_ph[4]))
 	# talking: syllables in words, a word's pause between
 	_talk = lerpf(_talk, talking, 1.0 - exp(-dt / 0.08))
 	var syl := maxf(0.0, sin(_t * TAU * 4.6 + float(_ph[5])))
@@ -436,7 +441,8 @@ func _advance(dt: float) -> void:
 		var v := float(_vel[n])
 		var tgt := float(targets[n])
 		if role == "jaw":
-			tgt = _jaw * float((_cel.rig.data.get("mouth", {}) as Dictionary).get("open", 16.0)) if _cel.rig.data.get("mouth") is Dictionary and not _cel.talks else 0.0
+			tgt = _jaw * float((_cel.rig.data.get("mouth", {}) as Dictionary).get("open", 16.0)) \
+				if _cel.rig.data.get("mouth") is Dictionary and not _cel.talks else 0.0
 		v += (w * w * (tgt - a) - 2.0 * z * w * v) * dt
 		a += v * dt
 		_angle[n] = a
@@ -530,7 +536,8 @@ func _choose(going: float) -> void:
 	if not doing.is_empty() and not _swap_ready():
 		doing = ""
 	var side: Cel = _cels.get("side")
-	if doing.is_empty() and across and _cels.has("stride") and not (side != null and side.walks) and sin(_phase * TAU * 2.0) > 0.0:
+	if doing.is_empty() and across and _cels.has("stride") and not (side != null and side.walks) and sin(_phase * TAU * 2.0) \
+		> 0.0:
 		doing = "stride"
 	var key := PuppetSheet.pick(_cels, want_view, _mouth, "" if across else mood, doing)
 	if key.is_empty() or key == _cel.key:
@@ -566,8 +573,8 @@ func _swap_ready() -> bool:
 
 
 ## How a leg bone [param n] on side [param sd] (1 or -1, half a cycle apart) swings with the gait's cycle [param cyc]: a thigh the
-## whole cycle; a knee or foot (a leg bone under another) with it, bending back (clockwise as drawn) while its leg comes forward, so
-## the foot lifts off the ground and is set down.
+## whole cycle; a knee or foot (a leg bone under another) with it, bending back (clockwise as drawn) while its leg comes forward,
+## so the foot lifts off the ground and is set down.
 func _leg_wave(n: String, cyc: float, sd: float) -> float:
 	var parent := String(_cel.rig.bone(n).get("parent", "")) if _cel != null else ""
 	if not parent.is_empty() and String(_role.get(parent, "")) == "leg":

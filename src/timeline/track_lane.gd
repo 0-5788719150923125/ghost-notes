@@ -77,7 +77,8 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		# Ctrl+wheel zooms from any lane, about the pointer, as on the strip; a plain wheel is left to the list of lanes, which scrolls them
+		# Ctrl+wheel zooms from any lane, about the pointer, as on the strip; a plain wheel is left to the list of lanes, which
+		# scrolls them
 		if mb.ctrl_pressed and tview.wheel(mb):
 			accept_event()
 			return

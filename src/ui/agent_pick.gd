@@ -111,7 +111,8 @@ static func keep_for(job: String, pick: Dictionary) -> void:
 	var st := _settings()
 	if st == null or String(pick.get("agent", "")).is_empty():
 		return
-	st.call("write", KEPT, job, {"agent": String(pick["agent"]), "model": String(pick.get("model", "")), "effort": String(pick.get("effort", ""))})
+	st.call("write", KEPT, job,
+		{"agent": String(pick["agent"]), "model": String(pick.get("model", "")), "effort": String(pick.get("effort", ""))})
 
 
 ## The settings' owner, found by its node rather than named: this row compiles where no autoload is up (a test's first lines).
@@ -143,7 +144,8 @@ func mark_available() -> void:
 			continue
 		var here := _available(k)
 		# the CLI's own name in the row (its full label is in the tooltip): the row is shared with the model
-		agents.set_item_text(i, String(Registry.field(registry, k, "name", k.capitalize())) + ("" if here else "  (not installed)"))
+		agents.set_item_text(i, String(Registry.field(registry, k, "name", k.capitalize()))
+			+ ("" if here else "  (not installed)"))
 		agents.set_item_disabled(i, not here)
 
 

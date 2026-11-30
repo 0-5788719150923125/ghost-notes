@@ -42,7 +42,8 @@ EPOCH = 315532800  # 1980-01-01
 
 TARGETS = {
     "android": {"asset": "ghost-notes-android-arm64.apk", "files": {"ghost-notes-android.apk": None}},
-    "linux": {"asset": "ghost-notes-linux-x86_64.tar.gz", "update_asset": "ghost-notes-linux-x86_64.bin", "files": {"ghost-notes-linux.x86_64": "ghost-notes"}},
+    "linux": {"asset": "ghost-notes-linux-x86_64.tar.gz", "update_asset": "ghost-notes-linux-x86_64.bin",
+        "files": {"ghost-notes-linux.x86_64": "ghost-notes"}},
     "windows": {
         "asset": "ghost-notes-windows-x86_64.zip",
         "update_asset": "ghost-notes-windows-x86_64.exe",

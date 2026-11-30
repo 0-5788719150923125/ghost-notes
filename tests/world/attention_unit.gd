@@ -26,7 +26,8 @@ func _init() -> void:
 	_part.look_at(held, home)
 	var at_least := _part.at(least - 0.3) == radar
 	_part.look_at([{"t0": 0.0, "t1": 2.0, "spot": radar, "linger": 0.0}], home)
-	_ok(at_least and _part.at(least - 0.3) == home, "a look is held %.0f s, then let go of (control: as handed, gone at its end)" % least)
+	_ok(at_least and _part.at(least - 0.3) == home, "a look is held %.0f s, then let go of (control: as handed, gone at its end)"
+		% least)
 	var cut := _part.settle([{"t0": 0.0, "t1": 8.0, "spot": radar}, {"t0": 1.0, "t1": 9.0, "spot": phone}], home)
 	var read := _part.settle([{"t0": 0.0, "t1": 8.0, "spot": radar, "kind": "text"}, {"t0": 1.0, "t1": 9.0, "spot": phone}], home)
 	_ok(cut.size() == 1 and cut[0]["spot"] == phone and read.size() == 2,

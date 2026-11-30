@@ -1,10 +1,11 @@
 extends VBoxContainer
 class_name CartoonCard
 
-## CartoonCard - the Cartoon's card (next/cartoon.md): the characters a cartoon is made of, each from its maker's drawing; the places it
-## is set in, each a line saying what is there; and how long it runs. What is made of them is the Pipeline card's ([PipelineSection]):
-## each character rigged by the rigger, each set painted in the cast's own drawing style, and the storyboard the director writes from
-## the note's words, its direction and all of those ([CartoonProducer]). The note's show plays that storyboard in its Format, silent.
+## CartoonCard - the Cartoon's card (next/cartoon.md): the characters a cartoon is made of, each from its maker's drawing; the
+## places it is set in, each a line saying what is there; and how long it runs. What is made of them is the Pipeline card's
+## ([PipelineSection]): each character rigged by the rigger, each set painted in the cast's own drawing style, and the storyboard
+## the director writes from the note's words, its direction and all of those ([CartoonProducer]). The note's show plays that
+## storyboard in its Format, silent.
 ##
 ## It keeps the note's `cartoon:` block: `cast` [{name, picture, about, height}], `sets` [{name, place}], `seconds`, `silent`. A
 ## character's puppet and a set's picture are named on the library's shelves (`puppets`, `sets`), so any note can use them.
@@ -55,7 +56,8 @@ func _init() -> void:
 	add_char.tooltip_text = "A character from a drawing on plain paper: picked here, rigged by Generate."
 	add_char.pressed.connect(_pick_drawing)
 	add_child(add_char)
-	add_child(_heading("Sets", "Each is a painted backdrop, made in the characters' own drawing style: say what the place has in it."))
+	add_child(_heading("Sets",
+		"Each is a painted backdrop, made in the characters' own drawing style: say what the place has in it."))
 	_sets_box = VBoxContainer.new()
 	add_child(_sets_box)
 	var row := HBoxContainer.new()
@@ -110,7 +112,8 @@ func apply(block: Dictionary) -> void:
 		_block["silent"] = true
 	_seconds.set_value_no_signal(float(_block.get("seconds", CartoonProducer.SECONDS)))
 	producer().block = _block
-	# a cartoon starts on its first frame and ends on its last (it may loop, or play on a screen): no holds unless a Bookends card asks
+	# a cartoon starts on its first frame and ends on its last (it may loop, or play on a screen): no holds unless a Bookends card
+	# asks
 	if not _has_bookends:
 		Director.set_intro_hold(0.0)
 		Director.set_outro_hold(0.0)
@@ -264,7 +267,8 @@ func _touch() -> void:
 
 # --- what it hands the Pipeline card ---------------------------------------------------------------------------------------
 
-## The cartoon's rows: each character's rig, each set's painting (and its ground line, where it says where they walk), and the storyboard.
+## The cartoon's rows: each character's rig, each set's painting (and its ground line, where it says where they walk), and the
+## storyboard.
 class Section extends PipelineSection:
 	var card: CartoonCard = null
 
@@ -290,7 +294,8 @@ class Section extends PipelineSection:
 					"Trace where they walk across this set again, by looking.",
 					"Throws the set's ground line away and traces it again." if CartoonProducer.traced(name) else "",
 					func() -> void: p.trace(s)))
-		out.append(_row("board", "Storyboard written", p.boarded(), "Write the storyboard again from the note, its cast and its sets.",
+		out.append(_row("board", "Storyboard written", p.boarded(),
+			"Write the storyboard again from the note, its cast and its sets.",
 			"Writes over the storyboard (Restore… on its timeline brings it back)." if p.boarded() else "",
 			func() -> void: p.direct()))
 		return out

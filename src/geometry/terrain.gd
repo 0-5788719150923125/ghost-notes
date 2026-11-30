@@ -10,7 +10,8 @@ class_name Terrain
 
 const RES := 112                 # grid resolution (RES x RES vertices)
 const KNEE := 0.72               # height above which the ceiling turns soft
-# Water. Both are fractions of this map's deepest point (see `_wdepth`), not of the datum, so a shallow pond still reads as a full body of water.
+# Water. Both are fractions of this map's deepest point (see `_wdepth`), not of the datum, so a shallow pond still reads as a full
+# body of water.
 const WATER_OPAQUE := 0.45       # depth at which the bed stops showing through
 const WATER_SURF := 0.16         # width of the bright surf band just off the waterline
 
@@ -81,8 +82,8 @@ func build(rng: RandomNumberGenerator, type_: String, world_half := 3.0,
 		palette = pal if pal != null else Palette.named("earth", rng)
 		_water_col = palette.at(0.0)
 	var height := _recipe(rng)
-	# Regional relief: a very low-frequency field (well under 1, so a map spans two or three regions) that scales the heightfield's
-	# deviation from its own mid-line: whole districts sit low and rolling while others rise into massifs.
+	# Regional relief: a very low-frequency field (well under 1, so a map spans two or three regions) that scales the
+	# heightfield's deviation from its own mid-line: whole districts sit low and rolling while others rise into massifs.
 	var regions := Field.make("fbm", rng.randi(), rng.randf_range(0.35, 0.65), 2)
 	var region_depth := rng.randf_range(0.45, 0.85)
 	# Surface texture: a coarse mottle plus a fine grain and a rocky ridged striation, combined.
@@ -108,8 +109,8 @@ func build(rng: RandomNumberGenerator, type_: String, world_half := 3.0,
 			hgrid[gy * res + gx] = 0.5 + (h - 0.5) * amp
 	_smooth(1)        # a single pass: knock down grid-scale aliasing but KEEP the recipe's detail
 	# Micro-relief: fine geometric detail over the whole surface (a coarse roll, a ridged grain, a fine crinkle), tiled across the
-	# terrain and added after the smoothing pass so it survives. It becomes real height, so the slope shading and normals keep crisp
-	# bumps under a close camera.
+	# terrain and added after the smoothing pass so it survives. It becomes real height, so the slope shading and normals keep
+	# crisp bumps under a close camera.
 	var micro := Field.combine(
 		Field.combine(Field.make("fbm", rng.randi(), 9.0, 5), "add",
 			Field.make("ridged", rng.randi(), 19.0, 4), 0.7),
@@ -137,9 +138,9 @@ func build(rng: RandomNumberGenerator, type_: String, world_half := 3.0,
 			if _biome_on:
 				_vcol[i] = _biome(hgrid[i], slope, moist.at(p), tex)
 				continue
-			# Palette path (surreal climates): take the palette's interpolated color (smooth in RGB) and shade it by slope and surface
-			# detail. Rebuilding it via from_hsv(c.h, ...) flips the hue wherever the RGB lerp crosses gray. The detail field still
-			# shifts the band a little and grains the brightness.
+			# Palette path (surreal climates): take the palette's interpolated color (smooth in RGB) and shade it by slope and
+			# surface detail. Rebuilding it via from_hsv(c.h, ...) flips the hue wherever the RGB lerp crosses gray. The detail
+			# field still shifts the band a little and grains the brightness.
 			var c := palette.at(clampf(hgrid[i] + 0.18 * (tex - 0.5), 0.0, 1.0))
 			var contour := 0.94 + 0.06 * sin(hgrid[i] * PI * 9.0)
 			var shade := clampf((0.50 + 0.42 * slope + 0.40 * (tex - 0.5)) * contour, 0.14, 1.25)
@@ -237,7 +238,8 @@ func _biome(h: float, slope: float, moist: float, det: float) -> Color:
 	return Color(c.r * sh, c.g * sh, c.b * sh, 1.0)
 
 
-# A few box-blur passes over the height grid: removes high-frequency aliasing while peaks and valleys keep their large-scale shape.
+# A few box-blur passes over the height grid: removes high-frequency aliasing while peaks and valleys keep their large-scale
+# shape.
 func _smooth(passes: int) -> void:
 	var tmp := PackedFloat32Array()
 	tmp.resize(res * res)
@@ -446,8 +448,8 @@ func _cast_at(gx: int, gy: int) -> float:
 
 
 # Recompute `count` vertices' worth of the slow shading terms, starting at `from` and wrapping. Called from collect_surface (see
-# the note there). The vertex position used for the shadow tap is the clipped one (a submerged vertex is the water surface, at y = 0),
-# as the shading loop uses it, so a lake bed is not tested for shadow at its real depth.
+# the note there). The vertex position used for the shadow tap is the clipped one (a submerged vertex is the water surface, at y =
+# 0), as the shading loop uses it, so a lake bed is not tested for shadow at its real depth.
 func _refresh_slow(from: int, count: int, sxd: float, szd: float, shadow: ShadowField) -> void:
 	var n := res * res
 	var wet := _wsub.size() == n
@@ -465,20 +467,22 @@ func _refresh_slow(from: int, count: int, sxd: float, szd: float, shadow: Shadow
 
 
 ## Build the terrain's projected quads for this frame, unsorted, so a caller can merge them with its own geometry (buildings,
-## spires) and depth-sort everything together, letting the terrain occlude props embedded in it. Each quad is {d, poly, cols, uvs}.
+## spires) and depth-sort everything together, letting the terrain occlude props embedded in it. Each quad is {d, poly, cols,
+## uvs}.
 ##
 ## Water is part of this surface, not a sheet over it: a shoreline is an interpenetration that a painter's sort over whole quads
 ## cannot resolve. The visible surface is the heightfield clipped at the datum: a submerged vertex is lifted to y = 0 (the water
-## surface) and colored as water in proportion to its depth. The lift equals the depth, so it vanishes at the waterline and the mesh
-## never tears; the waterline is the land's own contour at full grid resolution; the color interpolates between vertices. No extra
-## quads, no separate untextured run (which cost ~894 extra batch cuts), and no alpha.
+## surface) and colored as water in proportion to its depth. The lift equals the depth, so it vanishes at the waterline and the
+## mesh never tears; the waterline is the land's own contour at full grid resolution; the color interpolates between vertices. No
+## extra quads, no separate untextured run (which cost ~894 extra batch cuts), and no alpha.
 func collect_surface(lens: Lens3D, u: float, lit: float, shimmer: float, shadow: ShadowField = null) -> Array:
 	var n := res * res
 	var sv := PackedVector2Array()
 	sv.resize(n)
 	var dep := PackedFloat32Array()
 	dep.resize(n)
-	# Drifting cloud shadows: soft bands moving across the land (per-vertex, so they follow the 3D surface), layered under the key light and cast shadows.
+	# Drifting cloud shadows: soft bands moving across the land (per-vertex, so they follow the 3D surface), layered under the key
+	# light and cast shadows.
 	var sxd := shimmer * 0.035
 	var szd := shimmer * 0.028
 	# The final lit color per vertex: base color x audio brightness x cloud shadow x key light (n.l) x mountain cast shadow, then
@@ -495,10 +499,10 @@ func collect_surface(lens: Lens3D, u: float, lit: float, shimmer: float, shadow:
 	var lx := _light_dir.x
 	var ly := _light_dir.y
 	var lz := _light_dir.z
-	# The sun's glitter path, placed rather than searched for: for a flat surface at y = 0, a directional light and a fixed eye, the
-	# sun's mirror image sits at exactly one point on the plane, so the highlight's center is a frame constant and its falloff a
-	# cheap function of distance from it (a single frame-constant half-vector would make n.h near-constant and h^32 vanish or white
-	# out the sea).
+	# The sun's glitter path, placed rather than searched for: for a flat surface at y = 0, a directional light and a fixed eye,
+	# the sun's mirror image sits at exactly one point on the plane, so the highlight's center is a frame constant and its falloff
+	# a cheap function of distance from it (a single frame-constant half-vector would make n.h near-constant and h^32 vanish or
+	# white out the sea).
 	var g_on := _light_dir.y > 0.05 and lens.eye.y > 0.0
 	var g_t := (lens.eye.y / _light_dir.y) if g_on else 0.0
 	var g_x := lens.eye.x + g_t * _light_dir.x
@@ -510,9 +514,9 @@ func collect_surface(lens: Lens3D, u: float, lit: float, shimmer: float, shadow:
 	var wcr := _water_col.r
 	var wcg := _water_col.g
 	var wcb := _water_col.b
-	# The slow terms, cached. The cloud shadow and the prop shadow-map tap are the most expensive per-vertex work (the tap alone is
-	# 23.6 ms of an 82 ms build at RES 112), and both depend on quantities that move a fraction of a world unit a second. Refreshing
-	# a quarter of the grid per frame is enough. The audio-driven part, `lit`, is not cached and applies per frame.
+	# The slow terms, cached. The cloud shadow and the prop shadow-map tap are the most expensive per-vertex work (the tap alone
+	# is 23.6 ms of an 82 ms build at RES 112), and both depend on quantities that move a fraction of a world unit a second.
+	# Refreshing a quarter of the grid per frame is enough. The audio-driven part, `lit`, is not cached and applies per frame.
 	if _cloud_c.size() != n:
 		_cloud_c.resize(n)
 		_occ_c.resize(n)
@@ -524,8 +528,8 @@ func collect_surface(lens: Lens3D, u: float, lit: float, shimmer: float, shadow:
 		_slow_cursor = (_slow_cursor + take) % n
 	for i in n:
 		var p: Vector3 = _world[i]
-		# Clip the surface at the water datum (see the note above): a submerged vertex is the water surface, at y = 0. The lift tests
-		# the true height, so the waterline is the land's own contour; the shading below reads the smoothed column.
+		# Clip the surface at the water datum (see the note above): a submerged vertex is the water surface, at y = 0. The lift
+		# tests the true height, so the waterline is the land's own contour; the shading below reads the smoothed column.
 		var sub := 0.0
 		if wet and hgrid[i] < water:
 			p.y = 0.0
@@ -541,10 +545,11 @@ func collect_surface(lens: Lens3D, u: float, lit: float, shimmer: float, shadow:
 		var ndotl := clampf(_vnorm[i].dot(_light_dir), 0.0, 1.0)
 		var key := 0.55 + 0.6 * ndotl                 # ambient floor + directional term
 		var col := _lit(_vcol[i], lit * cloud * key * _cast[i] * occ)
-		# Water, composited over the bed: shallow water shows the ground through it, deep water hides it. `sub` is 0 at the waterline,
-		# so the transition is the land's own contour and feathers instead of stepping. Two crossing swells give the surface a
-		# perturbed normal, which earns a diffuse term against the key light and a tight specular glint. The swells are functions of
-		# world position, never of the grid indices (a per-quad value flat-shades the sheet and pins the pattern to the lattice).
+		# Water, composited over the bed: shallow water shows the ground through it, deep water hides it. `sub` is 0 at the
+		# waterline, so the transition is the land's own contour and feathers instead of stepping. Two crossing swells give the
+		# surface a perturbed normal, which earns a diffuse term against the key light and a tight specular glint. The swells are
+		# functions of world position, never of the grid indices (a per-quad value flat-shades the sheet and pins the pattern to
+		# the lattice).
 		if sub > 0.0:
 			var wa := p.x * 2.7 + p.z * 1.1 + shimmer * 0.85
 			var wb := p.z * 3.3 - p.x * 0.9 - shimmer * 0.62
@@ -555,8 +560,8 @@ func collect_surface(lens: Lens3D, u: float, lit: float, shimmer: float, shadow:
 			# 1/|n| to first order: the slopes are under 0.2, where this is good to ~0.5% and saves a sqrt per submerged vertex.
 			var ninv := 1.0 - 0.5 * (nx * nx + nz * nz)
 			var wkey := 0.55 + 0.55 * clampf((nx * lx + ly + nz * lz) * ninv, 0.0, 1.0)
-			# Glint: the glitter path's falloff (a rational, not an exp: this is per vertex), broken up by whether the wave face is
-			# tilted toward the light, so crests flash and troughs stay dark.
+			# Glint: the glitter path's falloff (a rational, not an exp: this is per vertex), broken up by whether the wave face
+			# is tilted toward the light, so crests flash and troughs stay dark.
 			var gdx := p.x - g_x
 			var gdz := p.z - g_z
 			var sp := 0.0
@@ -579,7 +584,8 @@ func collect_surface(lens: Lens3D, u: float, lit: float, shimmer: float, shadow:
 			o = o * o * (3.0 - 2.0 * o)                     # smoothstep, so the shore feathers
 			col = Color(col.r + (wcol_r - col.r) * o, col.g + (wcol_g - col.g) * o,
 				col.b + (wcol_b - col.b) * o, 1.0)
-		# Valley fog: a thin drifting haze pooling in the deepest land hollows (never over water or on the ridges), thickest at the bottom.
+		# Valley fog: a thin drifting haze pooling in the deepest land hollows (never over water or on the ridges), thickest at
+		# the bottom.
 		if hgrid[i] > water and hgrid[i] < _fog_level:
 			var hw := (hgrid[i] - water) / maxf(0.02, _fog_level - water)   # 0 valley floor .. 1 fog line
 			var drift := 0.7 + 0.3 * sin(shimmer * 0.15 + p.x * 0.5 + p.z * 0.4)
@@ -605,8 +611,8 @@ func collect_surface(lens: Lens3D, u: float, lit: float, shimmer: float, shadow:
 
 
 ## Tint a prop's vertex color for the water it stands in (buildings, spire shafts, anything a scene embeds in the land). Returns
-## `c` unchanged above the waterline and on dry maps. The surface hides what is under it, but a wall face spanning the waterline is
-## one quad with one depth key, so this puts the water back on the submerged part of the prop.
+## `c` unchanged above the waterline and on dry maps. The surface hides what is under it, but a wall face spanning the waterline
+## is one quad with one depth key, so this puts the water back on the submerged part of the prop.
 func submerged(c: Color, world_y: float) -> Color:
 	if _wdepth <= 0.0 or world_y >= 0.0:
 		return c
@@ -623,8 +629,8 @@ func draw_surface(ci: CanvasItem, lens: Lens3D, u: float, lit: float, shimmer: f
 	quads = TriBatch.painter_sort(quads)   # native-key far-first sort (see TriBatch)
 	var tex := detail_texture()
 	# Batched: every surface quad is textured, so a frame is a single run. The run switch is set_run, the canvas-mode one that
-	# flushes to `ci`; mark_run is the worker-side switch whose chunks only take_chunks() drains, and using it here would drop every
-	# run but the last.
+	# flushes to `ci`; mark_run is the worker-side switch whose chunks only take_chunks() drains, and using it here would drop
+	# every run but the last.
 	var tb := TriBatch.new()
 	tb.set_run(ci, true, tex.get_rid() if tex != null else RID())
 	for q in quads:
@@ -639,7 +645,8 @@ func draw_surface(ci: CanvasItem, lens: Lens3D, u: float, lit: float, shimmer: f
 
 # Screen-space area of a quad (shoelace), computed relative to the first vertex. Near-zero means edge-on / collapsed / folded,
 # which makes draw_colored_polygon's triangulation fail, so those are skipped. Subtracting p[0] first matters: a quad projected
-# just past the near plane lands at coordinates in the millions, and the raw shoelace loses every significant digit to cancellation.
+# just past the near plane lands at coordinates in the millions, and the raw shoelace loses every significant digit to
+# cancellation.
 static func _quad_area(p: PackedVector2Array) -> float:
 	if p.size() < 3:
 		return 0.0
@@ -690,9 +697,9 @@ static func _lit(c: Color, k: float) -> Color:
 	return Color(c.r * k, c.g * k, c.b * k, c.a)
 
 
-## Draw a 4-point quad as its two Gouraud (per-vertex-colored) triangles, split on the 0-2 diagonal (a projected quad can fold into
-## a bowtie a single polygon cannot triangulate); degenerate ones are skipped. If `uvs` + `tex` are given, the vertex colors are
-## modulated by a tiling detail texture (world-space UVs): sub-vertex surface grain.
+## Draw a 4-point quad as its two Gouraud (per-vertex-colored) triangles, split on the 0-2 diagonal (a projected quad can fold
+## into a bowtie a single polygon cannot triangulate); degenerate ones are skipped. If `uvs` + `tex` are given, the vertex colors
+## are modulated by a tiling detail texture (world-space UVs): sub-vertex surface grain.
 static func draw_quad(ci: CanvasItem, poly: PackedVector2Array, cols: PackedColorArray,
 		uvs := PackedVector2Array(), tex: Texture2D = null) -> void:
 	if poly.size() < 4:

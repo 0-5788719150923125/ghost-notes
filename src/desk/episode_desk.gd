@@ -188,7 +188,8 @@ static func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int
 					if String(a["kind"]) == "draw":
 						parts = [_labels(String(a["tex"])), _part_starts(sched, true)]
 					elif bool(a.get("hand", false)):
-						parts = [PackedStringArray(String(a["tex"]).replace("\n", " ").split(" ", false)), _part_starts(sched, false)]
+						parts = [PackedStringArray(String(a["tex"]).replace("\n", " ").split(" ", false)),
+							_part_starts(sched, false)]
 					else:
 						parts = _text_parts(String(a["tex"])) if String(a["kind"]) == "pad-text" else _glyph_parts(sched)
 					a["own"] = own
@@ -227,7 +228,8 @@ static func _write_of(tr: Dictionary, records: Dictionary, strokes: Dictionary, 
 	var id := "w" + (hand + "|" + text).sha256_text().substr(0, 12)
 	if not strokes.has(id):
 		var room := (DeskScript.PW - DeskScript.RIGHT - DeskScript.TEXT_X) / DeskScript.PX_PER_PT
-		var got := SheetWriting.words(text, hand if not SheetWriting.stroke_hand(hand).is_empty() else "neat", seed, 1.0, room, false,
+		var got := SheetWriting.words(text, hand if not SheetWriting.stroke_hand(hand).is_empty() else "neat", seed, 1.0, room,
+			false,
 			DeskScript.RULE / DeskScript.PX_PER_PT)
 		# (from the block's top to its first baseline: the desk lays a line by its baseline)
 		var asc := float(got["ascent"])
@@ -326,7 +328,8 @@ static func _word_ends(text: String) -> Array:
 		pos = m.get_end()
 		var cue := speaker.search(m.get_string())
 		if cue != null:
-			turns.append([bare.length(), (cue.get_string(1) if not cue.get_string(1).is_empty() else cue.get_string(2)).to_lower()])
+			turns.append([bare.length(),
+				(cue.get_string(1) if not cue.get_string(1).is_empty() else cue.get_string(2)).to_lower()])
 		elif passage.search(m.get_string()) != null:
 			turns.append([bare.length(), Manuscript.NARRATOR.to_lower()])
 	bare += text.substr(pos)

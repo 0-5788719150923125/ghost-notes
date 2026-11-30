@@ -7,25 +7,29 @@ extends SceneTree
 ##   named by path; its pictures' look is a block of the note's (`illustrations:`) that comes with the Format.
 ## - what the drawer is told ([constant LetterSketches.RULES]): the prompt renders whole, names each id a point needs, and on a
 ##   second try says what the last drawing lacked or why it could not be read (control: a first try says neither).
-## - what lands: the SVG is taken out of an answer however wrapped (none from an answer with none, control); missing ids are found.
-## - what is kept (under a scratch root): a sketch not drawn is missing, one drawn from its words ready, the same sketch pointed at
-##   a new part stale; the ink is ready with nothing to lay out, missing before it is laid out, ready for its drawings, stale for others.
+## - what lands: the SVG is taken out of an answer however wrapped (none from an answer with none, control); missing ids are
+##   found.
+## - what is kept (under a scratch root): a sketch not drawn is missing, one drawn from its words ready, the same sketch pointed
+##   at a new part stale; the ink is ready with nothing to lay out, missing before it is laid out, ready for its drawings, stale
+##   for others.
 ## - what the rows hand the reading (on the first frame: they name the Director): built for a note shown as a letter (none for a
 ##   tablet or a letter on a song alone: controls); their block round trips without a hand (the hand is the Format card's
-##   Handwriting; Random is drawn from the note's number; an unknown one is Kalam: control); the Format card's one block holds the format,
-##   the hand and the rows' keys; the walk reads the letter as [method LetterScript.speakable] does, with no title announced.
-## - what is on the desk is chosen: with nothing chosen the desk is what its number drew, an entry on the Props card for each thing on
-##   it and the rest offered on the Dex ([DeskProps]); another number keeps them (control: that number's own desk is another) and is
-##   the desk's alone, the letter said the same at either (control: the hand seeded by the number otherwise); a thing added from the
-##   Dex and one taken off by its × are kept in the block, carried by the document
-##   and round trip through the frontmatter (an empty desk too; unknown things are dropped). Its light is no row of the Format card's: a
-##   `mood` in the block is dropped, the Environment card's. The index cards'
-##   text box shows with the cards ticked and hides without them (control), is kept in the block and carried to the desk.
-## - the steps the note's other cards add (the YouTube card's tags): the rows hand the reading how it goes out, so the Pipeline card
-##   lists them under the Ink in the YouTube section only while the box is ticked (control: clear, no row). Generate makes it once
-##   the sketches are drawn, here refused read-only and said on its row; a job landed gives ✓ and replaces the note's tags; Stop stops one.
-## - a note opened again keeps its format: the format is the Director's format, set from the block, and the old Format card leaving
-##   after the new one applied the note leaves it a letter (control: a reset without the block is full frame).
+##   Handwriting; Random is drawn from the note's number; an unknown one is Kalam: control); the Format card's one block holds the
+##   format, the hand and the rows' keys; the walk reads the letter as [method LetterScript.speakable] does, with no title
+##   announced.
+## - what is on the desk is chosen: with nothing chosen the desk is what its number drew, an entry on the Props card for each
+##   thing on it and the rest offered on the Dex ([DeskProps]); another number keeps them (control: that number's own desk is
+##   another) and is the desk's alone, the letter said the same at either (control: the hand seeded by the number otherwise); a
+##   thing added from the Dex and one taken off by its × are kept in the block, carried by the document and round trip through the
+##   frontmatter (an empty desk too; unknown things are dropped). Its light is no row of the Format card's: a `mood` in the block
+##   is dropped, the Environment card's. The index cards' text box shows with the cards ticked and hides without them (control),
+##   is kept in the block and carried to the desk.
+## - the steps the note's other cards add (the YouTube card's tags): the rows hand the reading how it goes out, so the Pipeline
+##   card lists them under the Ink in the YouTube section only while the box is ticked (control: clear, no row). Generate makes it
+##   once the sketches are drawn, here refused read-only and said on its row; a job landed gives ✓ and replaces the note's tags;
+##   Stop stops one.
+## - a note opened again keeps its format: the format is the Director's format, set from the block, and the old Format card
+##   leaving after the new one applied the note leaves it a letter (control: a reset without the block is full frame).
 ##
 ##   godot --headless --path . --script tests/letter/letter_rows_check.gd
 
@@ -69,7 +73,8 @@ func _row() -> void:
 	_check(Format.offered(["audio", "reading"]).has("letter") and not Format.offered(["audio"]).has("letter"),
 		"offered on a reading, not to a song alone (the control)")
 	# (not loaded here: the rows name the Director, and this runs before the autoloads are up)
-	_check(ResourceLoader.exists(String(Format.REGISTRY["letter"]["card"])) and String(Format.REGISTRY["letter"]["card"]).ends_with("letter_rows.gd"),
+	_check(ResourceLoader.exists(String(Format.REGISTRY["letter"]["card"]))
+		and String(Format.REGISTRY["letter"]["card"]).ends_with("letter_rows.gd"),
 		"its own rows are named by path")
 	_check(Components.blocks_of("format").has("illustrations")
 		and Components.with_parts(Components.attached_of({"voice": {}, "format": {"use": "letter"}})).has("illustrations"),
@@ -87,7 +92,8 @@ func _prompt() -> void:
 		"the prompt renders whole, with the id the point needs and what is said as it is drawn")
 	_check(not all.contains("had no element") and not all.contains("could not be read"), "a first try is told of no fault")
 	var again := LetterSketches.prompt(sketch, PackedStringArray(["the-dot"]), "a path could not be read")
-	_check(Rules.missing.is_empty() and String(again["prompt"]).contains("had no element with these ids, and each one must be there: the-dot")
+	_check(Rules.missing.is_empty()
+		and String(again["prompt"]).contains("had no element with these ids, and each one must be there: the-dot")
 		and String(again["prompt"]).contains("could not be read: a path could not be read"),
 		"a second try is told what the last drawing lacked and why it could not be read")
 
@@ -130,7 +136,8 @@ func _card() -> void:
 	print("-- what the rows hand the reading")
 	# (by path: the panels' card list names the UI, which compiles only once the autoloads are up)
 	_check((load("res://src/ui/note_cards.gd").get("KEYS") as Array).has("format")
-		and not (load("res://src/ui/note_cards.gd").get("KEYS") as Array).has("letter"), "every panel builds the Format card, and no Letter card")
+		and not (load("res://src/ui/note_cards.gd").get("KEYS") as Array).has("letter"),
+			"every panel builds the Format card, and no Letter card")
 	var director: Node = root.get_node("Director")
 	director.reset_show()
 	var format_card: GDScript = load("res://src/show/format_card.gd")
@@ -157,7 +164,8 @@ func _card() -> void:
 	_check(Handwriting.HANDS.has(drawn) and String((card.call("document") as Dictionary)["hand"]) == drawn,
 		"Random is drawn from the note's own number, the same each time (%s)" % drawn)
 	director.set("hand", "comic")
-	_check(String((card.call("document") as Dictionary)["hand"]) == Handwriting.DEFAULT, "a hand it does not know is Kalam (the control)")
+	_check(String((card.call("document") as Dictionary)["hand"]) == Handwriting.DEFAULT,
+		"a hand it does not know is Kalam (the control)")
 	director.set_hand("caveat")
 	director.set_format("letter")
 	as_letter.call("apply", {"use": "letter", "hand": "caveat", "seed": 7, "mood": "dusk"})
@@ -213,13 +221,15 @@ func _desk() -> void:
 		"another number keeps what was on the desk - the control, that number's own desk, is another (%s)"
 		% ", ".join(DeskLook.kinds(DeskLook.of(other))))
 	# the number is the desk's alone: the words written and said as they were
-	var long := LETTER + "\n" + "I keep the tag by the lamp, where I can see it while I write to you about the days we had. ".repeat(6) + "\n"
+	var long := LETTER + "\n" \
+		+ "I keep the tag by the lamp, where I can see it while I write to you about the days we had. ".repeat(6) + "\n"
 	var walk: TextWalk = load("res://src/letter/letter_walk.gd").new(card)
 	var at_other: String = walk.spoken(long, "")["body"]
 	(_rows(card).get("_seed_box") as SpinBox).value = 777
 	var doc_now: Dictionary = card.call("document")
 	_check(int(doc_now["desk"]) == 777 and int(doc_now["seed"]) == int(card.call("hand_seed"))
-		and String(walk.spoken(long, "")["body"]) == at_other and LetterScript.speakable(long, 777) != LetterScript.speakable(long, other),
+		and String(walk.spoken(long, "")["body"]) == at_other and LetterScript.speakable(long, 777)
+			!= LetterScript.speakable(long, other),
 		"the number is the desk's alone: the document's hand is the note's own, and the letter is said the same at either desk - the control, the hand seeded by the number, is said otherwise")
 	var gone := String(drawn[0])
 	props.remove(gone)
@@ -286,7 +296,8 @@ func _steps() -> void:
 	_check(up != null and ed.episode_feed() == up.feed(), "the note is its own episode")
 	_tick_steps(card, up, pipe)
 	_check(pipe.row(step.key).is_empty() and step.shown == null, "control: with the box clear, no row")
-	_check(not pipe.row("ink").is_empty() and not pipe.names().is_empty(), "the letter's own rows are on the Pipeline card: a sketch's, and the ink")
+	_check(not pipe.row("ink").is_empty() and not pipe.names().is_empty(),
+		"the letter's own rows are on the Pipeline card: a sketch's, and the ink")
 	ed._youtube._write_tags.button_pressed = true
 	_tick_steps(card, up, pipe)
 	var feed = up.feed()
@@ -316,7 +327,8 @@ func _steps() -> void:
 	_check(pipe.busy(), "while its job runs, Generate waits")
 	_tick_steps(card, up, pipe)
 	r = pipe.row(step.key)
-	_check((r["glyph"] as Label).text == "✓" and (r["text"] as Label).text == "3 tags: handwriting, a cross, a dot" and ed._doc.field("tags") == "handwriting, a cross, a dot",
+	_check((r["glyph"] as Label).text == "✓" and (r["text"] as Label).text == "3 tags: handwriting, a cross, a dot"
+		and ed._doc.field("tags") == "handwriting, a cross, a dot",
 		"landed: its ✓, and the note's tags replaced (%s)" % (r["text"] as Label).text)
 	# Stop stops a job writing them
 	step._jobs[feed.folder()] = {"id": "text-letter-card-check-2", "feed": feed, "stamp": feed.stamp()}

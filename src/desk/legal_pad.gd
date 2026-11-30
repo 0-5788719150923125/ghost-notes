@@ -419,8 +419,10 @@ static func sheet_mesh(left: PackedVector2Array, right: PackedVector2Array, colu
 		pts.append(row)
 	for i in n:
 		for c in columns:
-			var along: Vector3 = (pts[mini(i + 1, n - 1)] as PackedVector3Array)[c] - (pts[maxi(i - 1, 0)] as PackedVector3Array)[c]
-			var across: Vector3 = (pts[i] as PackedVector3Array)[mini(c + 1, columns - 1)] - (pts[i] as PackedVector3Array)[maxi(c - 1, 0)]
+			var along: Vector3 = (pts[mini(i + 1, n - 1)] as PackedVector3Array)[c] \
+				- (pts[maxi(i - 1, 0)] as PackedVector3Array)[c]
+			var across: Vector3 = (pts[i] as PackedVector3Array)[mini(c + 1, columns - 1)] \
+				- (pts[i] as PackedVector3Array)[maxi(c - 1, 0)]
 			var nrm := along.cross(across)
 			verts.append((pts[i] as PackedVector3Array)[c])
 			normals.append(nrm.normalized() if nrm.length() > 1e-9 else Vector3.UP)

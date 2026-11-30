@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Gate for the painter host's output (export.py): what the show plays is what the painter laid.
 
-Run it directly with the paint venv's python - no pytest, no GPU (a picture of thin lines only, so the optimizer is never imported):
+Run it directly with the paint venv's python - no pytest, no GPU (a picture of thin lines only, so the optimizer is never
+imported):
 
     ~/.local/share/godot/app_userdata/ghost/paint_venv/bin/python hosts/paint/test_export.py
 
 A small made surface - a white ground; a curved black line; then a gold one beside it, the black redrawn a pixel aside as an image
-model redraws what it was given - painted as an episode's layers are (layers_paint.paint_layers), exported as the show reads it, and held
-to three things:
+model redraws what it was given - painted as an episode's layers are (layers_paint.paint_layers), exported as the show reads it,
+and held to three things:
 
   1. THE MAPS COME TO THE CANVAS: each element's color laid over what is under it by its coverage, in order, is the painter's own canvas
      (skin_paint.gdshader lays them so). CONTROL: the same elements in the reverse order must not.
@@ -50,8 +51,8 @@ def check(ok, what):
 
 
 def made_surface():
-    """The surface and its three steps' pictures: 40 mm square, a disc of face; a white ground, a black arc, then a gold one beside it
-    with the black redrawn a little aside."""
+    """The surface and its three steps' pictures: 40 mm square, a disc of face; a white ground, a black arc, then a gold one
+    beside it with the black redrawn a little aside."""
     from run import FromSpec
     from canvas import PX
     px = 4.0
@@ -81,15 +82,16 @@ def made_surface():
 
 
 def recompose(els, root, shape, order):
-    """The elements' maps laid in `order` as the shader lays them (export.recompose, which a layer painted again alone is painted over)."""
+    """The elements' maps laid in `order` as the shader lays them (export.recompose, which a layer painted again alone is painted
+    over)."""
     from export import recompose as laid
     return laid(els, root, shape, order)
 
 
 def first_marks(p, starts, els, root):
-    """For every point two or more of an element's marks lay: how far what the show draws after its first mark (the element's first
-    staged coverage of its color over what was under it, pre-multiplied as the shader lays it) is from the painter's canvas after that
-    mark - and the same, the coverage shared out by how many marks touch the point ('s pale patches)."""
+    """For every point two or more of an element's marks lay: how far what the show draws after its first mark (the element's
+    first staged coverage of its color over what was under it, pre-multiplied as the shader lays it) is from the painter's canvas
+    after that mark - and the same, the coverage shared out by how many marks touch the point ('s pale patches)."""
     from export import groups
     pre = np.zeros((p.cv.h, p.cv.w, 3))
     alp = np.zeros((p.cv.h, p.cv.w))
@@ -143,10 +145,11 @@ def _pulls(prog):
 
 
 def hand_order():
-    """5. A HAND'S ORDER (export._hand_order): a flat's pulls laid as the optimizer leaves them - across and up and down the face by turns, every other
-    one the other way - and one with a tail. Exported, each pull runs within 90 degrees of the one before, the pulls are gathered by the
-    way they go, the tailed one keeps its way, the maps still come to the canvas, and a point laid twice shows after its first mark what
-    the canvas held after the first pull the program plays there. CONTROL: the order and ways they were laid in do none of it."""
+    """5. A HAND'S ORDER (export._hand_order): a flat's pulls laid as the optimizer leaves them - across and up and down the face
+    by turns, every other one the other way - and one with a tail. Exported, each pull runs within 90 degrees of the one before,
+    the pulls are gathered by the way they go, the tailed one keeps its way, the maps still come to the canvas, and a point laid
+    twice shows after its first mark what the canvas held after the first pull the program plays there. CONTROL: the order and
+    ways they were laid in do none of it."""
     import marks as mk
     from canvas import Canvas, PX
     from export import export, _hand_order
@@ -161,12 +164,13 @@ def hand_order():
                   "white paint", {"c": [20.0, 20.0], "r": 18.0})
     cv.lay(ground.sl, ground.pre, ground.alp, 0.0)
     laid = [(ground, 0.0, 0.0)]
-    # (...two across, then two up and down the face, by turns, every other one the other way - the optimizer's own; then a pull with a
-    # tail, drawn down the face)
+    # (...two across, then two up and down the face, by turns, every other one the other way - the optimizer's own; then a pull
+    # with a tail, drawn down the face)
     ways = [((10, 12), (30, 12)), ((30, 16), (10, 16)), ((12, 30), (12, 10)), ((16, 10), (16, 30)), ((10, 20), (30, 20)),
             ((30, 24), (10, 24)), ((20, 30), (20, 10)), ((24, 10), (24, 30))]
     for a, b in ways:
-        m = mk.brush_stroke(cv, np.linspace(a, b, 21), 1.6, slate, "slate cream", 0.6, 1.0, "sweep", "flat", tail=0.0, load_mm=1e9, seed=3)
+        m = mk.brush_stroke(cv, np.linspace(a, b, 21), 1.6, slate, "slate cream", 0.6, 1.0, "sweep", "flat", tail=0.0,
+            load_mm=1e9, seed=3)
         cv.lay(m.sl, m.pre, m.alp, 0.0)
         laid.append((m, 0.0, 0.0))
     tailed = mk.brush_stroke(cv, np.linspace((28, 8), (28, 30), 21), 1.6, slate, "slate cream", 0.6, 1.0, "sweep", "flat", seed=5)
@@ -185,14 +189,17 @@ def hand_order():
         gathered = lambda vs: sum(1 for u, v in zip(vs[:-1], vs[1:-1]) if abs(float(np.dot(u, v))) < 0.5)
         free_made, free_laid = made[:-1], as_laid[:-1]
         check(len(made) == len(ways) + 1 and turned(free_made) == 0,
-              "each pull runs within 90 degrees of the one before (%d of %d turned past it)" % (turned(free_made), len(free_made) - 1))
-        check(turned(free_laid) >= 3, "CONTROL: as they were laid, %d of %d turned past it" % (turned(free_laid), len(free_laid) - 1))
+              "each pull runs within 90 degrees of the one before (%d of %d turned past it)" % (turned(free_made),
+                  len(free_made) - 1))
+        check(turned(free_laid) >= 3, "CONTROL: as they were laid, %d of %d turned past it" % (turned(free_laid),
+            len(free_laid) - 1))
         check(gathered(made) <= 1, "the pulls are gathered by the way they go (%d changes of way)" % gathered(made))
         check(gathered(as_laid) >= 3, "CONTROL: as they were laid, %d changes of way" % gathered(as_laid))
         check(float(np.dot(made[-1], np.array([0.0, 1.0]))) > 0.99, "the pull with a tail keeps its way, down the face")
         pre, alp = recompose(els, root, (n, n), range(len(els)))
         off = np.abs(pre - cv.pre).max(-1)[face]
-        check(float(np.percentile(off, 99.5)) < 0.03, "the maps still come to the canvas (99.5th percentile off %.4f)" % np.percentile(off, 99.5))
+        check(float(np.percentile(off, 99.5)) < 0.03,
+            "the maps still come to the canvas (99.5th percentile off %.4f)" % np.percentile(off, 99.5))
         # (...staged from the order the program plays: the canvas after each point's first pull, in that order)
         hm = _hand_order([m for m, _, _ in laid[1:]], ground.pre, ground.alp, slate, 40.0)
         played = _Made(cv, [laid[0]] + [(m, 0.0, 0.0) for m in hm], p._colors)
@@ -206,9 +213,9 @@ def hand_order():
 
 
 def loads():
-    """6. A LOAD ONLY RUNS OUT (export.LOAD_HEAVIER): six pulls of a flat in one paint across the face, at the
-    strengths the optimizer finds them - strong and faint by turns. Exported, no pull lays more than the one before it by LOAD_HEAVIER
-    without a trip to the pot between them, and the maps still come to the canvas. CONTROL: with no such trip, as the program was, one
+    """6. A LOAD ONLY RUNS OUT (export.LOAD_HEAVIER): six pulls of a flat in one paint across the face, at the strengths the
+    optimizer finds them - strong and faint by turns. Exported, no pull lays more than the one before it by LOAD_HEAVIER without a
+    trip to the pot between them, and the maps still come to the canvas. CONTROL: with no such trip, as the program was, one
     does."""
     import export as ex
     import marks as mk
@@ -226,7 +233,8 @@ def loads():
     strengths = [0.85, 0.3, 0.8, 0.25, 0.75, 0.7]
     for k, th in enumerate(strengths):
         x = 10.0 + 4.0 * k
-        m = mk.brush_stroke(cv, np.linspace((x, 30.0), (x, 12.0), 21), 1.4, amber, "amber cream", th, 1.0, "sweep", "flat", tail=0.0,
+        m = mk.brush_stroke(cv, np.linspace((x, 30.0), (x, 12.0), 21), 1.4, amber, "amber cream", th, 1.0, "sweep", "flat",
+            tail=0.0,
                             load_mm=1e9, seed=7 + k)
         cv.lay(m.sl, m.pre, m.alp, 0.0)
         laid.append((m, 0.0, 0.0))
@@ -250,9 +258,11 @@ def loads():
         el = [e for e in els if e["layer"] == 1][0]
         pre, alp = recompose(els, root, (n, n), range(len(els)))
         off = np.abs(pre - cv.pre).max(-1)[face]
-        check(len(el["program"]["strokes"]) == len(strengths) and unloaded(el["program"]) == 0 and float(np.percentile(off, 99.5)) < 0.03,
+        check(len(el["program"]["strokes"]) == len(strengths) and unloaded(el["program"]) == 0 and float(np.percentile(off,
+            99.5)) < 0.03,
               "no pull lays markedly more than the one before without a trip to the pot (%d did; %d trips), the maps still the canvas "
-              "(99.5th percentile off %.4f)" % (unloaded(el["program"]), sum(1 for k in el["program"]["keys"] if int(k[5]) == 1) // 2,
+              "(99.5th percentile off %.4f)" % (unloaded(el["program"]),
+                  sum(1 for k in el["program"]["keys"] if int(k[5]) == 1) // 2,
                                                 np.percentile(off, 99.5)))
     saved = ex.LOAD_HEAVIER
     ex.LOAD_HEAVIER = 1e9
@@ -266,9 +276,9 @@ def loads():
 
 
 def check_one_layer(ref, pics, steps, els, root, shape):
-    """8. ONE LAYER PAINTED AGAIN (next/editing.md step 4): the second layer alone, over the canvas the first left (its elements' maps),
-    merged among the rest - the others' elements as they were, ids and maps; the new ones past every kept id; and the canvas they
-    all leave near the whole painting's. CONTROL: the layer left out, the canvas far from it."""
+    """8. ONE LAYER PAINTED AGAIN (next/editing.md step 4): the second layer alone, over the canvas the first left (its elements'
+    maps), merged among the rest - the others' elements as they were, ids and maps; the new ones past every kept id; and the
+    canvas they all leave near the whole painting's. CONTROL: the layer left out, the canvas far from it."""
     from layers_paint import paint_layers
     from export import export, recompose, merge_layer
     whole, _ = recompose(els, root, shape)
@@ -289,12 +299,14 @@ def check_one_layer(ref, pics, steps, els, root, shape):
         check(same, "the other layers' elements are as they were, ids and maps")
         top = max(int(i.split("_")[-1]) for i in [e["id"] for e in els])
         new = [e for e in merged if int(e["layer"]) == 1]
-        check(bool(new) and all(int(e["id"].split("_")[-1]) > top for e in new), "the layer's new elements take ids past every kept one")
+        check(bool(new) and all(int(e["id"].split("_")[-1]) > top for e in new),
+            "the layer's new elements take ids past every kept one")
         again, _ = recompose(merged, t2 / "out", shape)
         near = float(np.abs(again - whole).max(-1)[face].mean())
         gone, _ = recompose([e for e in merged if int(e["layer"]) != 1], t2 / "out", shape)
         far = float(np.abs(gone - whole).max(-1)[face].mean())
-        check(near < 0.02 and far > near * 2, "the canvas they leave is near the whole painting's (%.4f); CONTROL: the layer left out, far (%.4f)" % (near, far))
+        check(near < 0.02 and far > near * 2,
+            "the canvas they leave is near the whole painting's (%.4f); CONTROL: the layer left out, far (%.4f)" % (near, far))
 
 
 def main():
@@ -345,7 +357,8 @@ def main():
 
         # 3. the gold step laid in gold, the black redrawn aside no one's
         gold_paints = [e["paint"] for e in els if e["layer"] == 2]
-        check(bool(gold_paints) and all("gold" in nm for nm in gold_paints), "the gold step is laid in gold alone (%s)" % ", ".join(gold_paints))
+        check(bool(gold_paints) and all("gold" in nm for nm in gold_paints),
+            "the gold step is laid in gold alone (%s)" % ", ".join(gold_paints))
         import layers_paint as LP
         from color import dec, oklab
         labs = [oklab(dec(x)) for x in pics]

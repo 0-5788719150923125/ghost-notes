@@ -4,11 +4,12 @@ class_name CardFaces
 ## CardFaces - a card's face, its back and its booklet page, composed in 2D for the table.
 ##
 ## The painter paints pictures; the deck prints cards. A generated picture is the card's illustration and nothing else (see
-## [TablePrompts.card_image]); the stock, the frame, the numeral and the name are printed around it here from the episode's look, so every
-## card of a deck shares one frame and every name is spelled right. The back is the same: the painted design inside the deck's frame.
+## [TablePrompts.card_image]); the stock, the frame, the numeral and the name are printed around it here from the episode's look,
+## so every card of a deck shares one frame and every name is spelled right. The back is the same: the painted design inside the
+## deck's frame.
 ##
-## Each is a stopped subviewport, the comic's trick: drawn once (UPDATE_ONCE), then held as a texture in VRAM, and drawn again only when
-## something it shows changes (a picture landing mid-reading). Never read back to the CPU.
+## Each is a stopped subviewport, the comic's trick: drawn once (UPDATE_ONCE), then held as a texture in VRAM, and drawn again
+## only when something it shows changes (a picture landing mid-reading). Never read back to the CPU.
 
 ## A tarot card's proportions: 70 x 120 mm.
 const ASPECT := 70.0 / 120.0
@@ -122,11 +123,11 @@ const STAND_IN_SHARE := Vector2(0.34, 0.5)
 const STAND_IN_TINT := 0.22
 
 
-## A painting nobody painted, for a card nobody drew ([member Face.part]): a part of one of the deck's own paintings - `{crop, mirror,
-## tint}`, [constant STAND_IN_SHARE] of it somewhere in it, mirrored or not, tinted toward one of [param palette]'s colors - seeded by
-## [param seed], so the card always shows the same one. Painting a card costs a painter's run, and a card only glanced at in its box is
-## never painted: enlarged, mirrored and tinted, a corner of another card's picture is the deck's hand and colors and no picture the
-## viewer has seen.
+## A painting nobody painted, for a card nobody drew ([member Face.part]): a part of one of the deck's own paintings - `{crop,
+## mirror, tint}`, [constant STAND_IN_SHARE] of it somewhere in it, mirrored or not, tinted toward one of [param palette]'s colors
+## - seeded by [param seed], so the card always shows the same one. Painting a card costs a painter's run, and a card only glanced
+## at in its box is never painted: enlarged, mirrored and tinted, a corner of another card's picture is the deck's hand and colors
+## and no picture the viewer has seen.
 static func stand_in(palette: Array, seed: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -135,7 +136,8 @@ static func stand_in(palette: Array, seed: int) -> Dictionary:
 	var mirror := rng.randf() < 0.5
 	var tint := Color.WHITE
 	if not palette.is_empty():
-		tint = Color.WHITE.lerp(Colors.color(String(palette[rng.randi_range(0, palette.size() - 1)])).lightened(0.5), STAND_IN_TINT)
+		tint = Color.WHITE.lerp(Colors.color(String(palette[rng.randi_range(0, palette.size() - 1)])).lightened(0.5),
+			STAND_IN_TINT)
 	return {"crop": Rect2(at, Vector2(share, share)), "mirror": mirror, "tint": tint}
 
 
@@ -146,8 +148,9 @@ static func _placeholder(ci: CanvasItem, r: Rect2, palette: Array, seed: int, ho
 		ci.draw_colored_polygon(piece[0], piece[1])
 
 
-## [method _placeholder]'s field as `[[polygon, color], ...]`: the window filled, then soft discs cut to it. Only what can be drawn: a
-## disc grazing a curved window (an oval) leaves a sliver of three points all but in a line, which the renderer cannot triangulate.
+## [method _placeholder]'s field as `[[polygon, color], ...]`: the window filled, then soft discs cut to it. Only what can be
+## drawn: a disc grazing a curved window (an oval) leaves a sliver of three points all but in a line, which the renderer cannot
+## triangulate.
 static func placeholder_pieces(r: Rect2, palette: Array, seed: int, hole := PackedVector2Array()) -> Array:
 	if palette.is_empty():
 		palette = CardTable.FALLBACK_PALETTE
@@ -251,10 +254,12 @@ static func ornament(ci: CanvasItem, look: Dictionary, ink: Color, accent: Color
 				var half := float(m[3]) * 0.8
 				if i % 12 == 0:
 					# a diamond down its back
-					ci.draw_colored_polygon(PackedVector2Array([c - t * half * 1.1, c + nn * half * 0.7, c + t * half * 1.1, c - nn * half * 0.7]),
+					ci.draw_colored_polygon(PackedVector2Array([c - t * half * 1.1, c + nn * half * 0.7, c + t * half * 1.1, c
+						- nn * half * 0.7]),
 						ink.lerp(accent, 0.35))
 				else:
-					ci.draw_polyline(PackedVector2Array([c + nn * half - t * half * 0.5, c + t * half * 0.5, c - nn * half - t * half * 0.5]),
+					ci.draw_polyline(PackedVector2Array([c + nn * half - t * half * 0.5, c + t * half * 0.5, c - nn * half - t
+						* half * 0.5]),
 						ink.lerp(accent, 0.5), 0.8 * u, true)
 			var at0 := walked(w, head * 0.25)
 			var hc: Vector2 = at0[0]
@@ -350,9 +355,10 @@ static func window(back := false, look: Dictionary = {}) -> Rect2:
 
 
 ## The arch round a back's design. A back's painting runs to the edges and keeps its own marks inside the middle four sixths
-## ([code]cards/painter.back[/code]), its ornate rectangle among them, so the arch is fitted to that: its foot stands [constant BACK_PAD]
-## under the painting's last sixth, and its springing line [constant BACK_PAD] above the first, the dome a shallower arch between there and
-## [param win]'s top rather than a half circle that would cut the rectangle's corners. The painting keeps the scale it has in [param win]
+## ([code]cards/painter.back[/code]), its ornate rectangle among them, so the arch is fitted to that: its foot stands [constant
+## BACK_PAD] under the painting's last sixth, and its springing line [constant BACK_PAD] above the first, the dome a shallower
+## arch between there and [param win]'s top rather than a half circle that would cut the rectangle's corners. The painting keeps
+## the scale it has in [param win]
 ## - only the frame and the cut move. Returns `{win, dome}`: the arch's box, and its dome's height for [method outline].
 static func back_arch(look: Dictionary, win: Rect2) -> Dictionary:
 	var sz := Vector2(face_px(look))
@@ -384,11 +390,11 @@ const WRITTEN_MARGIN := 0.06
 const PITCH := Vector2(0.115, 0.05)
 
 
-## A written card's writing laid out ([member Face.writing]): its title [param title] on the head line, and
-## [param lines] each on a rule of its own, wrapped onto the next one, indented, where it runs long, across the whole
-## card (it has no picture: [constant CardTable.FRAMES] `written`). As large as fits every line, from [constant PITCH]'s largest down; past its
-## smallest, what does not fit is left off with an ellipsis. `{pitch, size, head, rules: [y], title: {at, size},
-## rows: [{text, at}]}` - pixels, in [param font] at its hand's [param scale] ([constant CardTable.HANDS]).
+## A written card's writing laid out ([member Face.writing]): its title [param title] on the head line, and [param lines] each on
+## a rule of its own, wrapped onto the next one, indented, where it runs long, across the whole card (it has no picture: [constant
+## CardTable.FRAMES] `written`). As large as fits every line, from [constant PITCH]'s largest down; past its smallest, what does
+## not fit is left off with an ellipsis. `{pitch, size, head, rules: [y], title: {at, size}, rows: [{text, at}]}` - pixels, in
+## [param font] at its hand's [param scale] ([constant CardTable.HANDS]).
 static func written_layout(look: Dictionary, title: String, lines: PackedStringArray, font: Font, scale := 1.0) -> Dictionary:
 	var sz := Vector2(face_px(look))
 	var short := minf(sz.x, sz.y)
@@ -396,7 +402,8 @@ static func written_layout(look: Dictionary, title: String, lines: PackedStringA
 	var head := m + short * 0.17
 	var title_w := sz.x - 2.0 * m
 	var ts := mini(int(short * 0.1), _fit(font, title, int(short * 0.1), title_w))
-	var out := {"head": head, "title": {"at": Vector2(m, head - font.get_descent(ts) - short * 0.012), "size": ts, "width": title_w}}
+	var out := {"head": head,
+		"title": {"at": Vector2(m, head - font.get_descent(ts) - short * 0.012), "size": ts, "width": title_w}}
 	var bottom := sz.y - m * 0.7
 	var px := short * PITCH.x
 	while true:
@@ -467,10 +474,10 @@ const VEIL_FADE := 0.07
 const KEYLINE := 0.1
 
 
-## A borderless card's type, set on its painting (pixels): `numeral`, a band at the top; `name`, a band at the foot; `panel`, its details
-## over the lower half when the front prints them. Under each, a veil of the stock ([method CardTable.veil_alpha]) runs from the card's
-## nearer edge to [constant VEIL_PAD] past the type at full strength, then fades into the painting over [constant VEIL_FADE] - the
-## painting's own foot gone pale or dark, never a plate - and the type is fit to the width the veil runs.
+## A borderless card's type, set on its painting (pixels): `numeral`, a band at the top; `name`, a band at the foot; `panel`, its
+## details over the lower half when the front prints them. Under each, a veil of the stock ([method CardTable.veil_alpha]) runs
+## from the card's nearer edge to [constant VEIL_PAD] past the type at full strength, then fades into the painting over [constant
+## VEIL_FADE] - the painting's own foot gone pale or dark, never a plate - and the type is fit to the width the veil runs.
 static func type_boxes(look: Dictionary) -> Dictionary:
 	var sz := Vector2(face_px(look))
 	var x := sz.x * TYPE_INSET
@@ -499,9 +506,9 @@ static func keyline(size: int) -> int:
 	return maxi(2, roundi(float(size) * KEYLINE))
 
 
-## The painting no type is set over (pixels): where the foil may key its highlights - the window, or on a borderless card what lies clear
-## of its veils at their full strength ([method type_boxes]); a light ink's letters keyed with the painting's highlights would glow.
-## [param numbered]: a numeral is printed; [param named]: a name is.
+## The painting no type is set over (pixels): where the foil may key its highlights - the window, or on a borderless card what
+## lies clear of its veils at their full strength ([method type_boxes]); a light ink's letters keyed with the painting's
+## highlights would glow. [param numbered]: a numeral is printed; [param named]: a name is.
 static func bare(look: Dictionary, details := false, numbered := false, named := true) -> Rect2:
 	var win := front_window(look, details)
 	if not borderless(look):
@@ -604,7 +611,8 @@ static func outline(shape: String, r: Rect2, g := 0.0, dome := 1.0) -> PackedVec
 			pts.append_array(_arc(Vector2(x0, y1), n, TAU, 1.5 * PI, 8))
 		"octagon":
 			var c := w * 0.08 + g * 0.414
-			pts.append_array(PackedVector2Array([Vector2(x0, y0 + c), Vector2(x0 + c, y0), Vector2(x1 - c, y0), Vector2(x1, y0 + c),
+			pts.append_array(PackedVector2Array([Vector2(x0, y0 + c), Vector2(x0 + c, y0), Vector2(x1 - c, y0),
+				Vector2(x1, y0 + c),
 				Vector2(x1, y1 - c), Vector2(x1 - c, y1), Vector2(x0 + c, y1), Vector2(x0, y1 - c)]))
 		_:
 			pts.append_array(PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)]))
@@ -758,7 +766,8 @@ class Face:
 		var layout := {}
 		if written:
 			var wr := _writing_of()
-			layout = CardFaces.written_layout(look, String(wr["title"]), wr["lines"], _hand(), float(_hand_row().get("scale", 1.0)))
+			layout = CardFaces.written_layout(look, String(wr["title"]), wr["lines"], _hand(),
+				float(_hand_row().get("scale", 1.0)))
 			_ruling(layout, sz, accent)
 		var win := CardFaces.window(true, look) if back else CardFaces.front_window(look, details)
 		var shape := CardFaces.window_of(look)
@@ -804,7 +813,8 @@ class Face:
 		var lines := PackedStringArray(DataPath.strings(w.get("lines", [])))
 		if lines.is_empty() and card.get("booklet") is Dictionary:
 			lines = String((card["booklet"] as Dictionary).get("upright", "")).split("\n", false)
-		return {"title": String(w.get("title", card.get("name", ""))) if not anonymous else "", "lines": lines if not anonymous else PackedStringArray()}
+		return {"title": String(w.get("title", card.get("name", ""))) if not anonymous else "", "lines": lines if not anonymous
+			else PackedStringArray()}
 
 	## The hand a written card is written in ([constant CardTable.HANDS]), its row and its font.
 	func _hand_row() -> Dictionary:
@@ -864,9 +874,11 @@ class Face:
 			for i in mini(rules.size(), rng.randi_range(3, maxi(3, rules.size()))):
 				scrawl.call(m, sz.x * rng.randf_range(0.35, 0.85), float(rules[i]) - px * 0.2, px * 0.12)
 			return
-		draw_string(hand, t["at"], String(_writing_of()["title"]), HORIZONTAL_ALIGNMENT_LEFT, float(t["width"]), int(t["size"]), ink)
+		draw_string(hand, t["at"], String(_writing_of()["title"]), HORIZONTAL_ALIGNMENT_LEFT, float(t["width"]), int(t["size"]),
+			ink)
 		for r in layout["rows"]:
-			draw_string(hand, (r as Dictionary)["at"], String((r as Dictionary)["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(layout["size"]), ink)
+			draw_string(hand, (r as Dictionary)["at"], String((r as Dictionary)["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+				int(layout["size"]), ink)
 
 	## The painting no type is set over on this front ([method CardFaces.bare]) - where foil may key it.
 	func bare() -> Rect2:
@@ -940,8 +952,8 @@ class Face:
 	## facts (the booklet's keywords) and its text, set to fill the panel.
 	func _printed_back(win: Rect2, stock: Color, ink: Color, accent: Color) -> void:
 		var panel := win.grow(-win.size.x * 0.07)
-				# The reverse's printing replaces its artwork with paper: a dark design under a translucent panel makes long entries
-				# nearly invisible in candlelight, especially on dark stock.
+				# The reverse's printing replaces its artwork with paper: a dark design under a translucent panel makes long
+				# entries nearly invisible in candlelight, especially on dark stock.
 		var paper := stock.lightened(0.8)
 		CardFaces._box(self, panel, paper, win.size.x * 0.03)
 		CardFaces._box(self, panel.grow(-6.0), accent, win.size.x * 0.025, false, 3.0)
@@ -1316,7 +1328,9 @@ class Page:
 		var yy := y + book.get_ascent(size)
 		for l in lines:
 			var row := PackedStringArray()
-			while i < words.size() and book.get_string_size(" ".join(row + PackedStringArray([words[i]])), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= w - cw:
+			while i < words.size() \
+				and book.get_string_size(" ".join(row + PackedStringArray([words[i]])), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x \
+				<= w - cw:
 				row.append(words[i])
 				i += 1
 			draw_string(book, Vector2(x + cw, yy), " ".join(row), HORIZONTAL_ALIGNMENT_LEFT, w - cw, size, ink)

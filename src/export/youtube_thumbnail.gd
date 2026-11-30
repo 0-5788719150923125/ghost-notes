@@ -231,7 +231,8 @@ static func refining(v: Dictionary, direction: String, portrait: bool) -> String
 ## The base name of the next painting's files in [param folder]: the first number neither names.
 static func _next_in(folder: String) -> String:
 	var n := 1
-	while FileAccess.file_exists(folder.path_join(FILES % n + ".png")) or FileAccess.file_exists(folder.path_join(FILES % n + ".jpg")):
+	while FileAccess.file_exists(folder.path_join(FILES % n + ".png")) \
+		or FileAccess.file_exists(folder.path_join(FILES % n + ".jpg")):
 		n += 1
 	return FILES % n
 
@@ -274,7 +275,8 @@ static func prompt(show: String, title: String, description: String, words: Stri
 	var made: Array = []
 	for v in earlier:
 		made.append({"n": made.size() + 1, "brief": String((v as Dictionary).get("picture", "")).strip_edges(),
-			"said": String((v as Dictionary).get("words", "")).strip_edges(), "look": String((v as Dictionary).get("lettering", "")).strip_edges()})
+			"said": String((v as Dictionary).get("words", "")).strip_edges(),
+				"look": String((v as Dictionary).get("lettering", "")).strip_edges()})
 	return {"system": Rules.say("youtube/thumbnail.system", {}),
 		"prompt": Rules.say("youtube/thumbnail.prompt", {"show": show.strip_edges(), "title": title.strip_edges(),
 			"description": description.strip_edges(), "words": words.strip_edges(), "pictures": pictures.size(),
@@ -296,7 +298,8 @@ static func land(d: Variant, pictures: PackedStringArray) -> Variant:
 	if pic.is_empty():
 		return "the answer said nothing for the painter to paint"
 	var words := String((d as Dictionary).get("words", "")).strip_edges().trim_prefix("\"").trim_suffix("\"").strip_edges()
-	var lettering := String((d as Dictionary).get("lettering", "")).strip_edges().left(LETTERING_MOST) if not words.is_empty() else ""
+	var lettering := String((d as Dictionary).get("lettering", "")).strip_edges().left(LETTERING_MOST) if not words.is_empty() \
+		else ""
 	var after: Array = []
 	var raw: Variant = (d as Dictionary).get("after", [])
 	for n in (raw if raw is Array else []):
@@ -326,7 +329,8 @@ func _after(got: Dictionary, feed: EpisodeFeed) -> Dictionary:
 ## [param portrait] video turned. Static and pure for the test.
 static func painting(got: Dictionary, portrait: bool) -> String:
 	return Rules.say("youtube/thumbnail.painter", {"picture": String(got.get("picture", "")),
-		"words": String(got.get("words", "")), "lettering": String(got.get("lettering", "")) if not String(got.get("words", "")).is_empty() else "",
+		"words": String(got.get("words", "")), "lettering": String(got.get("lettering", ""))
+			if not String(got.get("words", "")).is_empty() else "",
 		"refs": not (got.get("after", []) as Array).is_empty(),
 		"portrait": portrait})
 

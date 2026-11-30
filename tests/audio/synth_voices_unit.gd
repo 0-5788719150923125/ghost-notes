@@ -77,12 +77,14 @@ func _golden() -> void:
 		var want: Array = GOLDEN[key]
 		var got := _hash(buf)
 		var near := absf(_rms(buf) - float(want[1])) < 1e-8 and absf(_peak(buf) - float(want[2])) < 1e-8
-		_ok(got == String(want[0]), "%s hashes to %s, not %s (RMS %.9f, peak %.9f: %s)" % [key, got, String(want[0]), _rms(buf), _peak(buf),
+		_ok(got == String(want[0]), "%s hashes to %s, not %s (RMS %.9f, peak %.9f: %s)"
+			% [key, got, String(want[0]), _rms(buf), _peak(buf),
 			"the same level - this build's float math?" if near else "another sound"])
 	# ...the controls: the crowded inputs rung with the other renderer's caps, the scrape with another seed
 	var ws := WorkSounds.new(null)
 	ws._kit = SynthVoices.new(WorkSounds.RATE, DispatchSounds.VOICES, DispatchSounds.BURSTS, WorkSounds.SEED, _table_ears)
-	_ok(_hash(_work_crowded(ws)) != String(GOLDEN["work_crowded"][0]), "the control: the table's crowded input rung with the desk's caps hashes alike")
+	_ok(_hash(_work_crowded(ws)) != String(GOLDEN["work_crowded"][0]),
+		"the control: the table's crowded input rung with the desk's caps hashes alike")
 	ws = WorkSounds.new(null)
 	ws._kit = SynthVoices.new(WorkSounds.RATE, WorkSounds.VOICES, WorkSounds.BURSTS, WorkSounds.SEED + 1, _table_ears)
 	_ok(_hash(_work_scrape(ws)) != String(GOLDEN["work_scrape"][0]), "the control: the scrape with another seed hashes alike")
@@ -174,7 +176,8 @@ static func _work_crowded(ws: WorkSounds) -> PackedVector2Array:
 	return _work_render(ws, 11025, spawns)
 
 
-## [param plan] played from [param from] for [param secs] - rung with [param voices] and [param bursts] at most where they are given.
+## [param plan] played from [param from] for [param secs] - rung with [param voices] and [param bursts] at most where they are
+## given.
 static func _desk(plan: Array, secs: float, from := 0.0, voices := -1, bursts := -1) -> PackedVector2Array:
 	var p := Plan.new()
 	p.plan = plan
@@ -193,7 +196,8 @@ static func _desk_shots() -> Array:
 	var plan: Array = []
 	var k := 0.1
 	var i := 0
-	for what in ["flip", "snap", "lay", "key", "space", "enter", "dtmf", "chime", "pad", "sent", "ping", "echo", "tick", "alarm", "alarm_hi",
+	for what in ["flip", "snap", "lay", "key", "space", "enter", "dtmf", "chime", "pad", "sent", "ping", "echo", "tick", "alarm",
+		"alarm_hi",
 			"toggle", "thud", "lift", "crt", "breaker", "power_on", "click", "detent", "lamp", "tear", "key", "key"]:
 		plan.append({"t": k, "what": what, "digit": i % 10, "at": Vector3(-0.6 + 0.1 * float(i % 12), 0.76, 0.0)})
 		k += 0.12
@@ -232,7 +236,8 @@ func _caps() -> void:
 		for k in 2:
 			kit.burst(1000.0 * (k + 1), 1.0, 0.5, 0.1, Vector2(0.7, 0.7))
 		kept[caps] = Vector2i(kit.nv, kit.nb)
-	_ok(kept[Vector2i(2, 1)] == Vector2i(2, 1), "under caps of 2 sines and 1 burst, %s are sounding (3 sines and 2 bursts begun)" % str(kept[Vector2i(2, 1)]))
+	_ok(kept[Vector2i(2, 1)] == Vector2i(2, 1), "under caps of 2 sines and 1 burst, %s are sounding (3 sines and 2 bursts begun)"
+		% str(kept[Vector2i(2, 1)]))
 	_ok(kept[Vector2i(3, 2)] == Vector2i(3, 2), "the control: under caps of 3 and 2, %s are sounding" % str(kept[Vector2i(3, 2)]))
 
 
@@ -262,7 +267,8 @@ func _seeded() -> void:
 	kit.reset()
 	kit.mix()
 	fresh.noise()
-	_ok(kit.nv == 0 and kit.nb == 0 and kit.left == 0.0 and kit.noise() == fresh.noise(), "reset left something sounding, or moved the noise")
+	_ok(kit.nv == 0 and kit.nb == 0 and kit.left == 0.0 and kit.noise() == fresh.noise(),
+		"reset left something sounding, or moved the noise")
 
 
 func _panned() -> void:
@@ -271,7 +277,8 @@ func _panned() -> void:
 	var mid := SynthVoices.equal_power(0.0, 1.0, 0.7)
 	var right := SynthVoices.equal_power(5.0, 1.0, 0.7)
 	var left := SynthVoices.equal_power(-0.5, 1.0, 0.7)
-	_ok(is_equal_approx(mid.x, mid.y) and is_equal_approx(mid.length(), 1.0), "the middle is not heard evenly at equal power: %s" % str(mid))
+	_ok(is_equal_approx(mid.x, mid.y) and is_equal_approx(mid.length(), 1.0), "the middle is not heard evenly at equal power: %s"
+		% str(mid))
 	_ok(right.y > right.x and right.is_equal_approx(Vector2(cos(1.7 * PI * 0.25), sin(1.7 * PI * 0.25))),
 		"far to the right is not heard 0.7 of the way right: %s" % str(right))
 	_ok(left.x > left.y, "the control: to the left is heard louder on the right: %s" % str(left))

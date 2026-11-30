@@ -57,7 +57,8 @@ func _init() -> void:
 	var near := DispatchSounds.JET_CLOSEST
 	var ends := maxf(_rms(jet, 0.2, 1.2), _rms(jet, waits - 1.2, waits - 0.2))
 	var over := _rms(jet, near - 0.6, near + 0.6)
-	_ok(over > ends * 2.0 and _peak(jet) < DispatchSounds.LOUD_MOST * 2.0, "the jet is loudest overhead, and never too loud (%.4f against %.4f, peak %.3f)" % [over, ends, _peak(jet)])
+	_ok(over > ends * 2.0 and _peak(jet) < DispatchSounds.LOUD_MOST * 2.0,
+		"the jet is loudest overhead, and never too loud (%.4f against %.4f, peak %.3f)" % [over, ends, _peak(jet)])
 	# it goes away slowly: quieter second by second through its tail, its last second all but gone (the control: as the voice
 	# comes back it is still well heard - the tail is not a cut)
 	var going := true
@@ -69,9 +70,10 @@ func _init() -> void:
 	var at_words := _rms(jet, waits - 1.0, waits)
 	var gone := _rms(jet, span - 1.0, span)
 	_ok(going and gone < over * 0.02 and at_words > over * 0.2,
-		"the jet fades slowly away under the words after it (%.4f as they come, %.4f at its end, %.4f overhead)" % [at_words, gone, over])
-	# a sound made from its words: its frames heard where the plan puts it, at what the voice waits for (the control: its frames not
-	# read yet, nothing but the hiss)
+		"the jet fades slowly away under the words after it (%.4f as they come, %.4f at its end, %.4f overhead)"
+			% [at_words, gone, over])
+	# a sound made from its words: its frames heard where the plan puts it, at what the voice waits for (the control: its frames
+	# not read yet, nothing but the hiss)
 	var frames := PackedVector2Array()
 	frames.resize(RATE)
 	for i in frames.size():
@@ -85,7 +87,8 @@ func _init() -> void:
 		"a made sound's level is heard: at half its gain, half as loud (the control: at its own, as made)")
 	var level := _rms(clip_heard, 0.6, 1.4)
 	_ok(level > 0.04 and _rms(clip_heard, 0.05, 0.45) < level * 0.1 and _rms(clip_heard, 1.6, 1.95) < level * 0.1
-		and absf(_peak(clip_heard) - DispatchSounds.LOUD_MOST) < DispatchSounds.LOUD_MOST * 0.2 and _rms(unread, 0.6, 1.4) < level * 0.1,
+		and absf(_peak(clip_heard) - DispatchSounds.LOUD_MOST) < DispatchSounds.LOUD_MOST * 0.2 and _rms(unread, 0.6, 1.4) < level
+			* 0.1,
 		"a made sound is heard where the plan puts it, its peak at what the voice waits for, and nothing before its frames are read (%.4f, peak %.4f, unread %.4f)"
 			% [level, _peak(clip_heard), _rms(unread, 0.6, 1.4)])
 	# storms
@@ -94,10 +97,12 @@ func _init() -> void:
 	var quiet := _render([], 5.0)
 	var crest_pop := _peak(pop) / maxf(_rms(pop, 0.5, 4.5), 1e-6)
 	var crest_surf := _peak(surf) / maxf(_rms(surf, 0.5, 4.5), 1e-6)
-	_ok(crest_pop > crest_surf * 1.3, "Io-B's pops are spikier than Io-A's surf (crest %.1f against %.1f)" % [crest_pop, crest_surf])
+	_ok(crest_pop > crest_surf * 1.3, "Io-B's pops are spikier than Io-A's surf (crest %.1f against %.1f)"
+		% [crest_pop, crest_surf])
 	_ok(_rms(pop, 0.5, 4.5) > _rms(quiet, 0.5, 4.5) * 3.0 and _rms(surf, 0.5, 4.5) > _rms(quiet, 0.5, 4.5) * 3.0,
 		"both storms are heard over the hiss")
-	_ok(_peak(pop) < DispatchSounds.LOUD_MOST * 2.0 and _peak(surf) < DispatchSounds.LOUD_MOST * 2.0, "the storms are never too loud")
+	_ok(_peak(pop) < DispatchSounds.LOUD_MOST * 2.0 and _peak(surf) < DispatchSounds.LOUD_MOST * 2.0,
+		"the storms are never too loud")
 	# a voice over the receiver
 	var bare := {"t": 0.0, "t1": 10.0, "kind": "static", "storm": "surf", "seed": 11}
 	var under := bare.duplicate()
@@ -105,18 +110,21 @@ func _init() -> void:
 	under["words"] = [[3.3, 3.8], [4.2, 4.6]]
 	var plain := DispatchSounds.storm_level("surf", 4.5, 11, 10.0)
 	var lowered := DispatchSounds.receiver_level(under, 4.5)
-	_ok(is_equal_approx(DispatchSounds.receiver_level(bare, 4.5), plain) and is_equal_approx(lowered, plain * DispatchSounds.UNDER)
+	_ok(is_equal_approx(DispatchSounds.receiver_level(bare, 4.5), plain)
+		and is_equal_approx(lowered, plain * DispatchSounds.UNDER)
 		and is_equal_approx(DispatchSounds.receiver_level(under, 8.0), DispatchSounds.storm_level("surf", 8.0, 11, 10.0)),
 		"a voice brings the storm down under it, and it is whole past it (the control: with no voice it is its storm - %.3f, %.3f under, of %.3f)"
 		% [DispatchSounds.receiver_level(bare, 4.5), lowered, plain])
 	var over_voice := _render([under], 10.0)
 	var no_voice := _render([bare], 10.0)
 	_ok(_rms(over_voice, 3.5, 5.5) < _rms(no_voice, 3.5, 5.5) * 0.85 and _rms(over_voice, 3.5, 5.5) > _rms(quiet, 0.5, 4.5) * 2.0,
-		"under a voice the storm is quieter, and still heard over the hiss (%.4f against %.4f)" % [_rms(over_voice, 3.5, 5.5), _rms(no_voice, 3.5, 5.5)])
-	_ok(DispatchSounds.voice_level(under, 3.55) > 0.5 and DispatchSounds.voice_level(under, 4.0) == 0.0 and DispatchSounds.voice_level(bare, 3.55) == 0.0,
+		"under a voice the storm is quieter, and still heard over the hiss (%.4f against %.4f)"
+			% [_rms(over_voice, 3.5, 5.5), _rms(no_voice, 3.5, 5.5)])
+	_ok(DispatchSounds.voice_level(under, 3.55) > 0.5 and DispatchSounds.voice_level(under, 4.0) == 0.0
+		and DispatchSounds.voice_level(bare, 3.55) == 0.0,
 		"the needle swells within a word, is still between two, and never without a voice")
-	# Io-B's clusters ease into each other: over a minute, never more than a small step in 10 ms, busy and quiet both - the control,
-	# the same clusters switched a quarter second at a time (as a test on the hiss), jumps
+	# Io-B's clusters ease into each other: over a minute, never more than a small step in 10 ms, busy and quiet both - the
+	# control, the same clusters switched a quarter second at a time (as a test on the hiss), jumps
 	var most_step := 0.0
 	var switched := 0.0
 	var busiest := 0.0
@@ -136,7 +144,8 @@ func _init() -> void:
 	_ok(most_step < 0.03 and busiest > 0.75 and quietest < 0.3 and switched > 0.25,
 		"Io-B's clusters ease into each other: at most %.3f in 10 ms, from %.2f to %.2f (the control: switched, they jump %.2f)"
 		% [most_step, quietest, busiest, switched])
-	# the receiver as loud as the Environment says: turned to 0, neither its hiss nor its storm is heard; the control, as made, both are
+	# the receiver as loud as the Environment says: turned to 0, neither its hiss nor its storm is heard; the control, as made,
+	# both are
 	var muted := _render([{"t": 0.0, "t1": 5.0, "kind": "static", "storm": "popcorn", "seed": 11}], 5.0, 0.0)
 	_ok(_peak(muted) < 1e-6 and _rms(pop, 0.5, 4.5) > _rms(quiet, 0.5, 4.5) * 2.0,
 		"the receiver turned to 0 is silent, its hiss and storm (peak %.6f); as made, its storm is heard (%.4f over %.4f)"

@@ -107,7 +107,8 @@ func _init(card: YouTubeCard) -> void:
 	_aigc = _check("AI-generated", ("TikTok labels the post \"Creator labeled as AI-generated\": the voice is synthesized, "
 		+ "and the pictures may be painted by a model."), marks)
 	_aigc.set_pressed_no_signal(true)
-	_brand_own = _check("Your brand", "The post promotes yourself or your own business: TikTok labels it Promotional content.", marks)
+	_brand_own = _check("Your brand", "The post promotes yourself or your own business: TikTok labels it Promotional content.",
+		marks)
 	_brand_paid = _check("Branded content", ("The post promotes another brand or a third party in return for something: "
 		+ "TikTok labels it Paid partnership, and it cannot be Only me."), marks)
 	_terms = LinkButton.new()
@@ -294,7 +295,8 @@ func _fill_privacy(creator: Dictionary) -> void:
 
 ## What the account allows a post, asked once it may post and when last asked long ago: nothing is said unless it fails.
 func _ask_quietly(tt: Node) -> void:
-	if tt == null or not tt.is_inside_tree() or _asking or not is_visible_in_tree() or mode() != "post" or not TikTok.granted(TikTok.POST_SCOPE):
+	if tt == null or not tt.is_inside_tree() or _asking or not is_visible_in_tree() or mode() != "post" \
+		or not TikTok.granted(TikTok.POST_SCOPE):
 		return
 	var c: Dictionary = tt.creator
 	if not c.is_empty() and TikTok._now() - float(c.get("at", 0.0)) < CREATOR_FRESH:

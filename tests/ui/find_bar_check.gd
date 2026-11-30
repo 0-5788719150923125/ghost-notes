@@ -115,7 +115,8 @@ func _replace() -> bool:
 	bar._replace.grab_focus()
 	_key(KEY_ENTER)
 	_ok(t.text == TEXT.replace("Ghost notes", "spirit notes"), "Enter in Replace replaces the current match:\n%s" % t.text)
-	_ok(bar._hits.size() == 4 and _sel(bar) == Vector2i(1, 0), "and the next is selected (%d, %s)" % [bar._hits.size(), _sel(bar)])
+	_ok(bar._hits.size() == 4 and _sel(bar) == Vector2i(1, 0), "and the next is selected (%d, %s)"
+		% [bar._hits.size(), _sel(bar)])
 	await process_frame
 	_ok(f.text == t.text and told[0] >= 1, "the field is told, as of a hand's edit")
 	_key(KEY_ENTER, true)

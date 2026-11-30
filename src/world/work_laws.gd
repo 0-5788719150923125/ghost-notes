@@ -1,13 +1,13 @@
 extends RefCounted
 class_name WorkLaws
 
-## WorkLaws - the laws an act's tracks follow, worked (next/formats_as_data.md): each a closed form of time, so
-## the same moment gives the same value and a render, a scrub and a tool's picture agree. A law is a Dictionary already made safe by
-## whoever wrote it down (the table's [Motions] rows and sanitizers today); here it is only evaluated - a channel's number ([method
-## scalar]), a color ([method tint]), a point ([method point_at]) and a held hand's unsteadiness ([method jitter_of]) - with the
-## curves they ride ([Hands]: minimum jerk, eases by name, a monotone path through places). Nothing here knows a table, a format or
-## a clock: time is handed in (`t` into the act, `d` its length, `T` the show), places in meters in the set's own space, and any
-## number may be a formula ([Formula]).
+## WorkLaws - the laws an act's tracks follow, worked (next/formats_as_data.md): each a closed form of time, so the same moment
+## gives the same value and a render, a scrub and a tool's picture agree. A law is a Dictionary already made safe by whoever wrote
+## it down (the table's [Motions] rows and sanitizers today); here it is only evaluated - a channel's number ([method scalar]), a
+## color ([method tint]), a point ([method point_at]) and a held hand's unsteadiness ([method jitter_of]) - with the curves they
+## ride ([Hands]: minimum jerk, eases by name, a monotone path through places). Nothing here knows a table, a format or a clock:
+## time is handed in (`t` into the act, `d` its length, `T` the show), places in meters in the set's own space, and any number may
+## be a formula ([Formula]).
 
 ## The names a formula in a law may use ([Formula]): seconds into the act, how far through it (0-1), its length, show time, whole
 ## periods done.
@@ -15,7 +15,8 @@ const VARS := ["t", "u", "d", "T", "n"]
 ## ...and a `follow` law's: the time, and what it is fed.
 const FOLLOW_VARS := ["T", "v"]
 ## A clock's hands, each its degrees a second (the hour hand a turn in twelve hours) and the steps a turn ticks in.
-const CLOCK_HANDS := {"hour": {"rate": 1.0 / 120.0, "tick": 0}, "minute": {"rate": 0.1, "tick": 0}, "second": {"rate": 6.0, "tick": 60}}
+const CLOCK_HANDS := {"hour": {"rate": 1.0 / 120.0, "tick": 0}, "minute": {"rate": 0.1, "tick": 0},
+	"second": {"rate": 6.0, "tick": 60}}
 
 
 ## A number a law took (a value, or a formula `{f, lo, hi}` clamped to its bounds) worked out with [param vars].

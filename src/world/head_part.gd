@@ -1,15 +1,15 @@
 extends FormatPart
 class_name HeadPart
 
-## HeadPart - the world's eye as a person's head, performed over the words (next/studio.md; next/formats_as_data.md), a part any format
-## with a world and a set names: the show's own phrases ([HeadBank], the document's `head`) and the phrases its script calls
-## ([HeadMarks]) made into one plan ([method ActPlan.head_of], [HeadPlan]) round the set's listener (its `geo`), a move's look at the
-## lens or the flip screen aimed where they stand; each frame the world's eye ([member Format.world_camera]) put where the plan has the
-## eyes, aimed where the Camera card's row `camera` rests them (its Tilt and Pan) and turned as a person looking a paused show over turns
-## it ([FreeLook], [method look_by]; never in a render). How gently it is performed is that row's (Reach, Turns, Pace,
-## [method HeadPlan.feel_of]), its home the chair wherever the note places the role it performs `around`. With no phrases the eye sits
-## where the world part stands it. The plan is the format's [method Format.eye_plan] (the hands keep what they hold clear of it), and
-## each part answering `eye_moved()` is told when it changes.
+## HeadPart - the world's eye as a person's head, performed over the words (next/studio.md; next/formats_as_data.md), a part any
+## format with a world and a set names: the show's own phrases ([HeadBank], the document's `head`) and the phrases its script
+## calls ([HeadMarks]) made into one plan ([method ActPlan.head_of], [HeadPlan]) round the set's listener (its `geo`), a move's
+## look at the lens or the flip screen aimed where they stand; each frame the world's eye ([member Format.world_camera]) put where
+## the plan has the eyes, aimed where the Camera card's row `camera` rests them (its Tilt and Pan) and turned as a person looking
+## a paused show over turns it ([FreeLook], [method look_by]; never in a render). How gently it is performed is that row's (Reach,
+## Turns, Pace, [method HeadPlan.feel_of]), its home the chair wherever the note places the role it performs `around`. With no
+## phrases the eye sits where the world part stands it. The plan is the format's [method Format.eye_plan] (the hands keep what
+## they hold clear of it), and each part answering `eye_moved()` is told when it changes.
 ##
 ## Test: tests/studio/studio_script_check.gd (the head performed on the studio's words).
 
@@ -20,7 +20,8 @@ const FIELDS := {
 		"blurb": "The role the head performs round: where the note places it, the head's home stays the chair."},
 }
 
-var _head := {}                         # the head's performance ([HeadPlan]), {} where the show has no phrases: the eye sits in the chair
+# the head's performance ([HeadPlan]), {} where the show has no phrases: the eye sits in the chair
+var _head := {}
 var _head_feel := {}                    # the Reach, Turns and Pace it was performed with
 var _feel_now := {}
 var _cams_seen: Variant = null
@@ -42,8 +43,8 @@ func eye_plan() -> Dictionary:
 	return _head
 
 
-## The eye turned [param yaw] and tipped [param pitch] radians about what it looks at, drawn to [param reach] times as far, while the show
-## is paused ([StageLook], [method Format.look_over]); it eases back once the show plays ([FreeLook]). Never in a render.
+## The eye turned [param yaw] and tipped [param pitch] radians about what it looks at, drawn to [param reach] times as far, while
+## the show is paused ([StageLook], [method Format.look_over]); it eases back once the show plays ([FreeLook]). Never in a render.
 func look_by(yaw: float, pitch: float, reach := 1.0) -> void:
 	if not _rendering:
 		_look.look_by(yaw, pitch, reach)
@@ -68,8 +69,8 @@ func take_words(words: Array, again: bool) -> void:
 
 func advance(_features, delta: float, _bookend: float) -> void:
 	_read_document()
-	# the head performed again on a set stood anew (its looks aimed where its things now are), and where the Camera card's Reach, Turns
-	# or Pace changed
+	# the head performed again on a set stood anew (its looks aimed where its things now are), and where the Camera card's Reach,
+	# Turns or Pace changed
 	if format.world_set != _stood:
 		_stood = format.world_set
 		_place(_words)
@@ -79,7 +80,8 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	if cam == null:
 		return
 	var w := format.part(WorldPart) as WorldPart
-	var eye := Transform3D(Basis.looking_at(w.vec3("look") - w.vec3("eye"), Vector3.UP), w.vec3("eye")) if w != null else cam.transform
+	var eye := Transform3D(Basis.looking_at(w.vec3("look") - w.vec3("eye"), Vector3.UP), w.vec3("eye")) if w != null \
+		else cam.transform
 	var stood: Dictionary = format.world_set
 	# the eye is the head where the script places it ([HeadMarks]): the same plan the voice is placed by
 	if not _head.is_empty() and not stood.is_empty():
@@ -88,7 +90,8 @@ func advance(_features, delta: float, _bookend: float) -> void:
 		var look: Vector3 = lis.basis * (hp["look"] as Vector3)
 		# (the head's own up: a lean ear toward shoulder rolls the picture)
 		var up: Vector3 = lis.basis * (hp["up"] as Vector3)
-		eye = Transform3D(Basis.looking_at(look, up if absf(look.normalized().dot(up.normalized())) < 0.97 else Vector3.UP), lis * (hp["eyes"] as Vector3))
+		eye = Transform3D(Basis.looking_at(look, up if absf(look.normalized().dot(up.normalized())) < 0.97 else Vector3.UP), lis
+			* (hp["eyes"] as Vector3))
 	# ...aimed where the Camera card's row rests its eyes (its Tilt and Pan, under every move: the eyes alone, never the voice)
 	var aim := _aim()
 	if not aim.is_zero_approx():
@@ -99,11 +102,12 @@ func advance(_features, delta: float, _bookend: float) -> void:
 
 ## The reading's clock this frame.
 func _now() -> float:
-	return float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") else maxf(format.feed.show_time(), 0.0)
+	return float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
+		else maxf(format.feed.show_time(), 0.0)
 
 
-## The document taken in where it changed ([LiveDocument], counted): the script (the phrases it calls), the show's own phrases and the
-## Format block (where the note places what the head performs round) - the head performed again where any changed.
+## The document taken in where it changed ([LiveDocument], counted): the script (the phrases it calls), the show's own phrases and
+## the Format block (where the note places what the head performs round) - the head performed again where any changed.
 func _read_document() -> void:
 	if _subs == null or not is_instance_valid(_subs):
 		return
@@ -124,8 +128,8 @@ func _read_document() -> void:
 	_place(_words)
 
 
-## The head performed on [param words] from the show's phrases and the phrases the script calls, a move's look at the lens or the flip
-## screen aimed where they are on this set - every part that keeps clear of the eye told where it changed.
+## The head performed on [param words] from the show's phrases and the phrases the script calls, a move's look at the lens or the
+## flip screen aimed where they are on this set - every part that keeps clear of the eye told where it changed.
 func _place(words: Array) -> void:
 	_head_feel = _feel()
 	var head := ActPlan.head_of(_source, words, _bank, format.world_set.get("geo", {}), _head_feel)

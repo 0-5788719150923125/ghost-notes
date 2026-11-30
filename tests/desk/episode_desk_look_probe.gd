@@ -7,20 +7,20 @@ extends Node
 ##       --out <dir>/d [--episode <an episode's folder>] [--seed N] [--things mug,taper] [--light candlelight] \
 ##       --times 3,8,20 [--every S] [--page 1] [--words W] [--plan 1] [--take <a take's .json>] [--live S] [--audit 1]
 ##
-## The episode's `acts.json` and `script.md` are read, and its `ink.json` - laid out here with TeX where it has none (the
-## ink step's own call, [method TableInk.typeset]). With no `--episode` it plays a lesson of its own: a page and more of
-## words, formulas and a drawing, a point and a strike, written to a scratch folder. `--every S` photographs every S
-## seconds to the end instead of `--times`; `--page 1` also writes the flat pad texture beside each frame. `--words W` reads
-## at W seconds a word (0.32 by default). `--things` is what the Props card chose for the desk and `--light` the Environment card's light ([method
+## The episode's `acts.json` and `script.md` are read, and its `ink.json` - laid out here with TeX where it has none (the ink
+## step's own call, [method TableInk.typeset]). With no `--episode` it plays a lesson of its own: a page and more of words,
+## formulas and a drawing, a point and a strike, written to a scratch folder. `--every S` photographs every S seconds to the end
+## instead of `--times`; `--page 1` also writes the flat pad texture beside each frame. `--words W` reads at W seconds a word
+## (0.32 by default). `--things` is what the Props card chose for the desk and `--light` the Environment card's light ([method
 ## DeskLook.picks_of]; none: the seed's). `--audit 1` renders nothing: every write's pen against its voice ([method
-## PenPace.audit]) - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls -
-## for voices of 0.35, 0.45 and 0.55 s a word reading the desk's rests (and `--take`'s, as it was recorded), each with every
-## word's time known and handed live a sentence at a time (a second ahead, and as it begins); and the rests the voice takes.
-## `--live S` hands the desk each sentence's words only S seconds before it begins, as a
-## live reading's arrive. `--take` reads a kept take's word times (`generative/take_N.json`) in place of the
-## synthetic voice. `--plan 1` prints each pen action's words against when the pen begins and ends it, how far it runs past
-## them, and for a write the most its pen is behind a word as it is said and ahead of the voice in words ([method
-## PenPace.audit], on its map), and renders nothing. It asserts only that a frame is not uniform.
+## PenPace.audit]) - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for
+## voices of 0.35, 0.45 and 0.55 s a word reading the desk's rests (and `--take`'s, as it was recorded), each with every word's
+## time known and handed live a sentence at a time (a second ahead, and as it begins); and the rests the voice takes. `--live S`
+## hands the desk each sentence's words only S seconds before it begins, as a live reading's arrive. `--take` reads a kept take's
+## word times (`generative/take_N.json`) in place of the synthetic voice. `--plan 1` prints each pen action's words against when
+## the pen begins and ends it, how far it runs past them, and for a write the most its pen is behind a word as it is said and
+## ahead of the voice in words ([method PenPace.audit], on its map), and renders nothing. It asserts only that a frame is not
+## uniform.
 
 const W := 1280
 const H := 720
@@ -77,7 +77,8 @@ func _run() -> void:
 		return
 	if not FileAccess.file_exists(dir.path_join("ink.json")):
 		var acts: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("acts.json")))
-		var answer: Dictionary = await TableInk.typeset(TableInk.items_of(acts), {}, ProjectSettings.globalize_path("user://episode_desk_probe_tex"))
+		var answer: Dictionary = await TableInk.typeset(TableInk.items_of(acts), {},
+			ProjectSettings.globalize_path("user://episode_desk_probe_tex"))
 		if answer.has("error"):
 			print("episode_desk_look_probe: TeX did not lay the writing out (%s)" % String(answer["error"]))
 		else:
@@ -85,7 +86,8 @@ func _run() -> void:
 			f.store_string(JSON.stringify(answer))
 			f.close()
 	# ...with the episode's plan where it has one: its beats say which of its acts are played
-	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("plan.json"))) if FileAccess.file_exists(dir.path_join("plan.json")) else {}
+	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("plan.json"))) \
+		if FileAccess.file_exists(dir.path_join("plan.json")) else {}
 	var pay := {"dir": ProjectSettings.globalize_path(dir), "seed": _seed, "plan": plan if plan is Dictionary else {}}
 	# the voice reads the script with the desk's rests in it, as the reading's walk hands it ([method EpisodeDesk.voiced])
 	var parsed := CardReading.parse(EpisodeDesk.voiced(source, pay))
@@ -111,7 +113,9 @@ func _run() -> void:
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	var opens := _sentence_starts(words)
 	subs.words = words if _live < 0.0 else _arrived(words, opens, 0.0)
-	subs.document = {"source": source, "table": pay, "format": rows, "environment": {"elements": [{"kind": "light", "preset": _light}] if not _light.is_empty() else []}, "title": "Theorem-Grooving", "byline": "with Pen & Ink"}
+	subs.document = {"source": source, "table": pay, "format": rows,
+		"environment": {"elements": [{"kind": "light", "preset": _light}] if not _light.is_empty() else []},
+		"title": "Theorem-Grooving", "byline": "with Pen & Ink"}
 	add_child(subs)
 	if format.bind_captions(subs):
 		subs.overlay_hidden = true
@@ -120,9 +124,11 @@ func _run() -> void:
 	desk.advance(Spectrum.current, DT, 1.0)
 	for i in desk._actions.size():
 		var a: Dictionary = desk._actions[i]
-		print("episode_desk_look_probe: %-9s page %d at %6.1fs  %s" % [String(a["kind"]) + ("+turn" if bool(a.get("turn", false)) else ""),
+		print("episode_desk_look_probe: %-9s page %d at %6.1fs  %s"
+			% [String(a["kind"]) + ("+turn" if bool(a.get("turn", false)) else ""),
 			int(a.get("page", 0)), _at(words, int(a.get("after", 0))), String(a.get("tex", a.get("target", ""))).substr(0, 50)])
-	print("episode_desk_look_probe: %d synthetic words, %d pen actions, %.0fs; notes: %s" % [words.size(), desk._actions.size(), end,
+	print("episode_desk_look_probe: %d synthetic words, %d pen actions, %.0fs; notes: %s"
+		% [words.size(), desk._actions.size(), end,
 		", ".join(desk.notes)])
 	if _plan_only:
 		_print_plan(desk, words)
@@ -186,12 +192,14 @@ func _sample() -> String:
 		["title", "text", "Adding one, in ones and zeros", "Today we ask one question, and write it at the top of the page."],
 		["six", "tex", "6 = 4 + 2 = 110_2", "Six is four plus two, so in ones and zeros it is one, one, zero."],
 		["seven", "tex", "7 = 4 + 2 + 1 = 111_2", "Seven adds a one at the end, so it is one, one, one."],
-		["rule", "text", "Flip trailing ones to zeros, then the first zero to a one.", "Here is the rule a careful hand follows."],
+		["rule", "text", "Flip trailing ones to zeros, then the first zero to a one.",
+			"Here is the rule a careful hand follows."],
 		["tape", "draw", "<svg viewBox=\"0 0 240 60\"><rect x=\"10\" y=\"15\" width=\"40\" height=\"30\"/><rect x=\"50\" y=\"15\" width=\"40\" height=\"30\"/><rect x=\"90\" y=\"15\" width=\"40\" height=\"30\"/><rect x=\"130\" y=\"15\" width=\"40\" height=\"30\"/><text x=\"30\" y=\"36\">1</text><text x=\"70\" y=\"36\">0</text><text x=\"110\" y=\"36\">1</text><text x=\"150\" y=\"36\">1</text><path id=\"head\" d=\"M 150 58 L 150 48\"/></svg>", "We draw the tape, square by square, with the head under the last square."],
 		["wrong", "strike", "rule", "That rule was too loose, so we cross it out and say it exactly."],
 		["sum", "tex", "\\sum_{k=0}^{n-1} 2^k = 2^n - 1", "All ones in n places add up to two to the n, minus one."],
 		["plus", "tex", "(2^n - 1) + 1 = 2^n", "Add one, and every one becomes a zero with a new one in front."],
-		["check", "text", "Checked by Lean: the machine adds one to every number.", "Lean checked that the machine does this for every number."],
+		["check", "text", "Checked by Lean: the machine adds one to every number.",
+			"Lean checked that the machine does this for every number."],
 		["eleven", "tex", "11 = 1011_2", "Eleven is one, zero, one, one."],
 		["twelve", "tex", "12 = 1100_2", "Twelve is one, one, zero, zero."],
 		["thirteen", "tex", "13 = 1101_2", "Thirteen is one, one, zero, one."],
@@ -200,9 +208,11 @@ func _sample() -> String:
 		["sixteen", "tex", "16 = 10000_2", "And sixteen is a one with four zeros behind it."],
 		["end", "text", "Every number has a next one, and the machine finds it.", "So every number has a next one."],
 		["more", "text", "Over the page: the machine's rule table.", "Now the page is full, so we turn to a fresh one."],
-		["table1", "tex", "(q_0, 1) \\to (q_0, 0, \\leftarrow)", "In the first state, a one becomes a zero, and the head moves left."],
+		["table1", "tex", "(q_0, 1) \\to (q_0, 0, \\leftarrow)",
+			"In the first state, a one becomes a zero, and the head moves left."],
 		["table2", "tex", "(q_0, 0) \\to (q_1, 1, \\rightarrow)", "A zero becomes a one, and the machine moves on to stop."],
-		["table3", "tex", "(q_0, \\sqcup) \\to (q_1, 1, \\rightarrow)", "A blank becomes a one too, for a number that was all ones."],
+		["table3", "tex", "(q_0, \\sqcup) \\to (q_1, 1, \\rightarrow)",
+			"A blank becomes a one too, for a number that was all ones."],
 	]
 	for l in lines:
 		var tr := {"law": "write", "thing": "legal pad", "part": "sheet 1", "with": "pen"}
@@ -214,7 +224,8 @@ func _sample() -> String:
 		script.append("<!-- act: %s --> %s" % [String(l[0]), String(l[3])])
 		script.append("")
 		if String(l[0]) == "seven":
-			acts.append({"name": "look", "beat": "intro", "tracks": [{"law": "point", "thing": "pen", "on": "legal pad", "at": "six"}]})
+			acts.append({"name": "look", "beat": "intro",
+				"tracks": [{"law": "point", "thing": "pen", "on": "legal pad", "at": "six"}]})
 			script.append("Look at <!-- act: look --> six again: it ends in a zero, so adding one only changes the last place.")
 			script.append("")
 	var put := func(name: String, text: String) -> void:
@@ -259,9 +270,11 @@ static func _print_plan(desk: EpisodeDesk, words: Array) -> void:
 		var w1 := float((words[mini(after + span - 1, words.size() - 1)] as Dictionary)["t1"])
 		var p: Dictionary = desk._plan[i]
 		var kept := _kept(desk, words, i) if a.has("map") else {}
-		print("episode_desk_look_probe: %-9s %7.1f - %7.1f  %7.1f - %7.1f  %+6.1f  %5.1f  %6s  %5s  %s" % [String(a["kind"]), w0, w1,
+		print("episode_desk_look_probe: %-9s %7.1f - %7.1f  %7.1f - %7.1f  %+6.1f  %5.1f  %6s  %5s  %s"
+			% [String(a["kind"]), w0, w1,
 			float(p["start"]), float(p["end"]), float(p["end"]) - w1, float(a.get("write", 0.0)),
-			"%.1f" % float(kept["behind"]) if not kept.is_empty() else "-", "%.1f" % float(kept["ahead"]) if not kept.is_empty() else "-",
+			"%.1f" % float(kept["behind"]) if not kept.is_empty() else "-", "%.1f" % float(kept["ahead"]) if not kept.is_empty()
+				else "-",
 			String(a.get("tex", a.get("target", ""))).substr(0, 40).replace("\n", " ")])
 
 
@@ -298,7 +311,8 @@ static func _sentence_starts(words: Array) -> PackedFloat32Array:
 		was = int(w.get("sentence", was))
 		out.append(begun)
 		var text := String(w["text"])
-		fresh = not (w as Dictionary).has("sentence") and (text.ends_with(".") or text.ends_with("?") or text.ends_with("!") or text.ends_with(":"))
+		fresh = not (w as Dictionary).has("sentence") \
+			and (text.ends_with(".") or text.ends_with("?") or text.ends_with("!") or text.ends_with(":"))
 	return out
 
 
@@ -322,7 +336,8 @@ func _audit_all(source: String, pay: Dictionary) -> void:
 	var heard := EpisodeDesk.voiced(source, pay)
 	var parsed := CardReading.parse(heard)
 	var added := _rests_added(source, heard)
-	print("episode_desk_look_probe: audit - the voice's rests for the pens: %d, %.1f s in all, the longest %.1f s" % [added.size(),
+	print("episode_desk_look_probe: audit - the voice's rests for the pens: %d, %.1f s in all, the longest %.1f s"
+		% [added.size(),
 		_sum(added), _most(added)])
 	var voices: Array = []
 	if not _take.is_empty():

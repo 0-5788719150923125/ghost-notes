@@ -58,7 +58,8 @@ func _run() -> void:
 	dock.get_parent().remove_child(dock)
 	add_child(dock)
 	await get_tree().process_frame
-	_ok(dock != null and dock.inspector.is_valid() and dock.undo.is_valid(), "the episode's timeline docks with an inspector and an Undo")
+	_ok(dock != null and dock.inspector.is_valid() and dock.undo.is_valid(),
+		"the episode's timeline docks with an inspector and an Undo")
 
 	# An act
 	dock.inspect({"item": {"source": ["acts", 0], "label": "base", "kind": "span"}, "group": 1})
@@ -67,42 +68,50 @@ func _run() -> void:
 	if not forms.is_empty():
 		(forms[0] as SchemaForm).edited.emit("length", 9.0)
 	var acts: Dictionary = ep.read_json("acts")
-	_ok(is_equal_approx(float(acts["acts"][0]["length"]), 9.0) and ep.kept("acts"), "a field set is written into acts.json, kept (%s)" % dock._said.text)
+	_ok(is_equal_approx(float(acts["acts"][0]["length"]), 9.0) and ep.kept("acts"),
+		"a field set is written into acts.json, kept (%s)" % dock._said.text)
 	_ok(_show._take_back().is_empty() and is_equal_approx(float((ep.read_json("acts") as Dictionary)["acts"][0]["length"]), 5.0),
 		"Undo puts back what it was")
 	var refused: String = _show.set_act_field(0, "tracks", [{"law": "levitate", "thing": "mask"}])
 	_ok(refused.contains("levitate") and String((ep.read_json("acts") as Dictionary)["acts"][0]["tracks"][0]["law"]) == "to",
 		"the control: a track with no such law is refused, said, the acts unchanged (%s)" % refused)
 
-	# What is kept of the note, on its body card ([NoteKept]): Cache and Restore…, Restore listing the episode's step versions beside the
-	# note's saves; a version put back is the step as it stood - the control: a read-only session puts nothing back
+	# What is kept of the note, on its body card ([NoteKept]): Cache and Restore…, Restore listing the episode's step versions
+	# beside the note's saves; a version put back is the step as it stood - the control: a read-only session puts nothing back
 	var kept: NoteKept = _ed.get("_kept")
 	var names: Array = kept.find_children("*", "Button", true, false).map(func(b: Node) -> String: return (b as Button).text) if kept != null else []
 	var listed: Array = kept.entries().filter(func(e: Dictionary) -> bool:
-		return String(e["where"]) == "The episode" and String((e["key"] as Array)[0]) == "acts" and String(e["said"]).contains("yours")) if kept != null else []
+		return String(e["where"]) == "The episode" and String((e["key"] as Array)[0]) == "acts" \
+			and String(e["said"]).contains("yours")) if kept != null else []
 	_ok(names.has("Cache") and names.has("Restore…") and not listed.is_empty(),
-		"the Body card keeps Cache and Restore…, Restore listing the episode's step versions (%d: %s)" % [listed.size(), String(listed[0]["said"]) if not listed.is_empty() else ""])
+		"the Body card keeps Cache and Restore…, Restore listing the episode's step versions (%d: %s)"
+			% [listed.size(), String(listed[0]["said"]) if not listed.is_empty() else ""])
 	var length_now := float((ep.read_json("acts") as Dictionary)["acts"][0]["length"])
 	_ok(not listed.is_empty() and not kept.put_back(listed[0]).is_empty(), "the control: a read-only session puts nothing back")
 	var put: String = _ed.episode_feed().put_back(listed[0]["key"]) if not listed.is_empty() else "none listed"
 	_ok(put.is_empty() and float((ep.read_json("acts") as Dictionary)["acts"][0]["length"]) != length_now,
-		"a version put back is the step as it stood (%s -> %s)" % [length_now, (ep.read_json("acts") as Dictionary)["acts"][0]["length"]])
+		"a version put back is the step as it stood (%s -> %s)"
+			% [length_now, (ep.read_json("acts") as Dictionary)["acts"][0]["length"]])
 	_show._take_back()
 
 	# A track: its law's rows, the puppeteer's own sentences - the control an unknown law has only what every track names
 	var rows := TableRows.law_fields("turn")
 	var said_rate := String((Motions.LAWS["turn"]["fields"] as Array)[0][1])
-	_ok(rows.has("rate") and String(rows["rate"]["blurb"]) == said_rate and rows.has("tick"), "a law's fields are rows, each the sentence the puppeteer reads")
-	_ok(TableRows.law_fields("levitate").keys() == ["law", "thing", "part"], "the control: an unknown law has only what every track names")
+	_ok(rows.has("rate") and String(rows["rate"]["blurb"]) == said_rate and rows.has("tick"),
+		"a law's fields are rows, each the sentence the puppeteer reads")
+	_ok(TableRows.law_fields("levitate").keys() == ["law", "thing", "part"],
+		"the control: an unknown law has only what every track names")
 	dock.inspect({"item": {"source": ["acts", 0], "label": "base", "kind": "span"}, "track": 0})
 	forms = dock._inspector.find_children("*", "SchemaForm", true, false)
 	if not forms.is_empty():
 		(forms[0] as SchemaForm).edited.emit("value", 0.5)
 	var track: Dictionary = (ep.read_json("acts") as Dictionary)["acts"][0]["tracks"][0]
-	_ok(forms.size() == 1 and float(track.get("value", -1.0)) == 0.5, "a track picked is its law's rows, a field written where it lives (%s)" % str(track))
+	_ok(forms.size() == 1 and float(track.get("value", -1.0)) == 0.5,
+		"a track picked is its law's rows, a field written where it lives (%s)" % str(track))
 	if not forms.is_empty():
 		(forms[0] as SchemaForm).edited.emit("law", "levitate")
-	_ok(String((ep.read_json("acts") as Dictionary)["acts"][0]["tracks"][0]["law"]) == "to" and dock._said.text.contains("levitate"),
+	_ok(String((ep.read_json("acts") as Dictionary)["acts"][0]["tracks"][0]["law"]) == "to"
+		and dock._said.text.contains("levitate"),
 		"the control: a law that is none is refused, and said (%s)" % dock._said.text)
 	_show._take_back()
 
@@ -110,9 +119,11 @@ func _run() -> void:
 	dock.inspect({"thing": "mask", "part": "face"})
 	forms = dock._inspector.find_children("*", "SchemaForm", true, false)
 	var presses := dock._inspector.find_children("*", "Button", true, false).filter(func(b: Node) -> bool:
-		return (b as Button).toggle_mode and not (b is OptionButton) and not (b is CheckBox) and not (b is MenuButton) and not (b is CheckButton))
+		return (b as Button).toggle_mode and not (b is OptionButton) and not (b is CheckBox) and not (b is MenuButton) \
+			and not (b is CheckButton))
 	_ok(forms.size() == 2 and presses.size() == 2 and (presses[1] as Button).button_pressed,
-		"a thing picked is its rows, its parts each a press, the part picked as its own rows (%d forms, %d parts)" % [forms.size(), presses.size()])
+		"a thing picked is its rows, its parts each a press, the part picked as its own rows (%d forms, %d parts)"
+			% [forms.size(), presses.size()])
 	if forms.size() == 2:
 		(forms[0] as SchemaForm).edited.emit("turn", 30.0)
 		dock.inspect({"thing": "mask", "part": "face"})
@@ -133,7 +144,8 @@ func _run() -> void:
 	if not newb.is_empty():
 		(newb[0] as Button).pressed.emit()
 	var after: Dictionary = ep.read_json("table")
-	_ok(((after["things"][0] as Dictionary)["parts"] as Array).size() == 3 and String((after["things"][0] as Dictionary)["parts"][2]["shape"]) == String(Props.SHAPES.keys()[1])
+	_ok(((after["things"][0] as Dictionary)["parts"] as Array).size() == 3
+		and String((after["things"][0] as Dictionary)["parts"][2]["shape"]) == String(Props.SHAPES.keys()[1])
 		and TableRows.thing_index(after, "new thing") >= 0 and dock.inspected.get("thing", "") == "new thing",
 		"a part of a shape there is, and a new thing of its own, each put on and picked")
 	dock.inspect({"thing": "candle"})
@@ -167,7 +179,8 @@ func _run() -> void:
 	plan._gui_input(mm)
 	plan._gui_input(_press(to, false))
 	var want := TablePlanView.at_cm(Vector2(0.02, 0.0))
-	_ok(picked == ["mask"] and moved.size() == 1 and String(moved[0][0]) == "mask" and (moved[0][1] as Vector2).distance_to(want) < 0.2,
+	_ok(picked == ["mask"] and moved.size() == 1 and String(moved[0][0]) == "mask" and (moved[0][1] as Vector2).distance_to(want)
+		< 0.2,
 		"a thing's foot picked by a click, and a drag hands back where it would stand (%s, want %s)" % [str(moved), want])
 	plan.free()
 

@@ -72,7 +72,8 @@ def score(bpm: float, out: Path, lead: bool = True) -> dict:
             for e in range(2):
                 drums.append({"t": t + e * beat / 2, "hit": "hat", "vel": 0.6})
         for e in range(8):
-            bass.append({"t": (bar * 4 + e / 2) * beat, "len": beat * 0.45, "midi": 36 + root % 12 - (12 if root % 12 > 7 else 0), "vel": 0.85})
+            bass.append({"t": (bar * 4 + e / 2) * beat, "len": beat * 0.45, "midi": 36 + root % 12 - (12 if root % 12 > 7 else 0),
+                "vel": 0.85})
         for m in tri:
             pad.append({"t": bar * 4 * beat, "len": 4 * beat - 0.05, "midi": m + 12, "vel": 0.6})
         if lead and bar >= 4:
@@ -82,11 +83,13 @@ def score(bpm: float, out: Path, lead: bool = True) -> dict:
                 if e % 2 == 1 and (bar * 7 + e) % 3 == 0:
                     continue
                 held = 0.9 if e % 2 == 1 or (bar * 5 + e) % 4 else 0.45
-                keys.append({"t": (bar * 4 + e / 2) * beat, "len": beat * held, "midi": m, "vel": 0.65 + 0.3 * ((bar + e) % 3) / 2,
+                keys.append({"t": (bar * 4 + e / 2) * beat, "len": beat * held, "midi": m,
+                    "vel": 0.65 + 0.3 * ((bar + e) % 3) / 2,
                              "vowel": "aioeu"[(bar * 3 + e) % 5]})
     parts = [
         {"key": "drums", "instrument": {"method": "kit"}, "notes": drums, "level": -3.0, "pan": 0.0, "fx": {}},
-        {"key": "bass", "instrument": {"method": "subtractive", "cutoff": 400.0}, "notes": bass, "level": -4.0, "pan": 0.0, "fx": {}},
+        {"key": "bass", "instrument": {"method": "subtractive", "cutoff": 400.0}, "notes": bass, "level": -4.0, "pan": 0.0,
+            "fx": {}},
         {"key": "pad", "instrument": {"method": "subtractive", "unison": 3, "spread": 18.0, "width": 0.9, "cutoff": 1200.0,
                                       "amp": {"a": 0.3, "d": 0.5, "s": 0.8, "r": 0.5}}, "notes": pad, "level": -12.0, "pan": 0.0,
          "fx": {"chorus": 0.5}},
@@ -194,7 +197,8 @@ def main() -> int:
         print("-- render")
         a = work / "a"
         done = run("render", score(100.0, a), a)
-        ok(done.get("ok") and Path(done["mix"]).exists() and len(done["stems"]) == 9, "the mix and a stem a part: %s" % done.get("error", ""))
+        ok(done.get("ok") and Path(done["mix"]).exists() and len(done["stems"]) == 9,
+            "the mix and a stem a part: %s" % done.get("error", ""))
         made = {k: Path(p).stat().st_mtime_ns for k, p in done.get("stems", {}).items()}
         again = run("render", score(100.0, a), a)
         ok(again.get("ok") and all(Path(p).stat().st_mtime_ns == made[k] for k, p in again["stems"].items()),
@@ -227,9 +231,11 @@ def main() -> int:
         fresh = joins(windows(cold, spec["length"]), whole)
         ok(fresh["envelope"] > 0.98 and abs(fresh["level"]) < 1.5,
            "from nothing kept the windows sound as the whole: envelope %.3f, %+.2f dB" % (fresh["envelope"], fresh["level"]))
-        ok(fresh["step"] < 1.5 * fresh["off"], "a join is no step: %.1fx the steps near it, %.1fx off the joins" % (fresh["step"], fresh["off"]))
+        ok(fresh["step"] < 1.5 * fresh["off"], "a join is no step: %.1fx the steps near it, %.1fx off the joins" % (fresh["step"],
+            fresh["off"]))
         raw = joins(windows(cold, spec["length"], xfade=0.0), whole)
-        ok(raw["step"] > 2.0 * raw["off"], "the control, windows not faded together, steps at a join: %.1fx against %.1fx" % (raw["step"], raw["off"]))
+        ok(raw["step"] > 2.0 * raw["off"],
+            "the control, windows not faded together, steps at a join: %.1fx against %.1fx" % (raw["step"], raw["off"]))
         import stream
         taken = dict(spec, vocals=[{"key": "vocal", "level": 0.0, "pan": 0.0, "fx": {}, "takes": [
             {"wav": str(fake_take(work / "take.wav")), "at": 2.0}, {"wav": str(work / "gone.wav"), "at": 6.0}]}])
@@ -242,7 +248,8 @@ def main() -> int:
         chorus = dict(spec, vocals=[{"key": "vocal", "level": 0.0, "pan": 0.0, "fx": {}, "takes": []},
                                     {"key": "chorus_1", "level": 0.0, "pan": -0.8, "fx": {}, "takes": []}])
         sung = stream.Song(chorus)
-        sung.set_takes([{"wav": str(work / "take.wav"), "at": 2.0, "voice": "chorus_1"}, {"wav": str(work / "take.wav"), "at": 8.0}])
+        sung.set_takes([{"wav": str(work / "take.wav"), "at": 2.0, "voice": "chorus_1"}, {"wav": str(work / "take.wav"),
+            "at": 8.0}])
         routed = [t["at"] for t in sung.voices[1]["takes"]] == [2.0] and [t["at"] for t in sung.voices[0]["takes"]] == [8.0]
         side = sung._voice(sung.voices[1], 2.0, 44100)
         middle = sung._voice(sung.voices[0], 8.0, 44100)

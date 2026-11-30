@@ -10,10 +10,10 @@ class_name FormantVoice
 ## names it, its traits, the genome it froze with, the reception it was caught at and the bank it sings with. An empty
 ## one is the synthesizer's default speaker.
 ##
-## A request is the host's: the reading's tokens in, a WAV at the host's rate and every token's span out ([method
-## say]), at every voice's level ([method gain_of]: one gain a voice, never a take, as the host levels a neural one). Of the tab's rows it takes the Tone's pace and pitch, the Pace and the Pause ([method tuned]); the room is
-## the reading's, after it. The game plays the voice through the same [method tuned], so what the Lab plays is what
-## the reading reads.
+## A request is the host's: the reading's tokens in, a WAV at the host's rate and every token's span out ([method say]), at every
+## voice's level ([method gain_of]: one gain a voice, never a take, as the host levels a neural one). Of the tab's rows it takes
+## the Tone's pace and pitch, the Pace and the Pause ([method tuned]); the room is the reading's, after it. The game plays the
+## voice through the same [method tuned], so what the Lab plays is what the reading reads.
 
 ## The id the voice list and a tab's row name it by.
 const ID := "formant"
@@ -263,7 +263,8 @@ static func word_index(tokens: Array, text: String) -> Dictionary:
 
 
 ## Each token's span in the take, from the phones the synthesizer timed and the token each word is ([param at], [method
-## word_index]): its first sound to its last, and the rest after it - the middle of the silence before the next word, where a hesitation is cut in ([method Splice.chunk]).
+## word_index]): its first sound to its last, and the rest after it - the middle of the silence before the next word, where a
+## hesitation is cut in ([method Splice.chunk]).
 static func spans_of(at: Dictionary, phones: Array) -> Array:
 	var span := {}
 	for p in phones:
@@ -311,4 +312,5 @@ static func line(voice: Dictionary) -> String:
 		var x := float(traits.get(key, 0.0))
 		if absf(x) >= SAID_FROM:
 			leans.append("%s %+.1f" % [key, x])
-	return "%s  ·  %s" % [name_of(voice["lineage"] as Array), ", ".join(leans) if not leans.is_empty() else "near the default speaker"]
+	return "%s  ·  %s" \
+		% [name_of(voice["lineage"] as Array), ", ".join(leans) if not leans.is_empty() else "near the default speaker"]

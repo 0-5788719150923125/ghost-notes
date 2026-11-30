@@ -10,13 +10,13 @@ class_name BookFormat
 ## No scenes: the Director still keeps its schedule, but a cut hands over to the hidden placeholder its world part
 ## stands ([WorldPart]), so nothing is built and nothing draws.
 ##
-## Real 3D: the stage SubViewport has a world of its own, the definition's [WorldPart] (its root, environment and eye, the
-## lens long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like
-## italics toward the frame's edges), so the book is geometry in it: a lamp, a desk, a cloth cover, two page stacks and three leaves (the left page, the right page, and the
-## one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and, while
-## turning, rolled over the spine with a curl. Each visible page is a SubViewport drawn by
-## [BookFormat.PageCanvas], redrawn only when what is printed or lit on it changes. Four page targets
-## cover the worst case, a turn (old left, old right, new left and new right all in shot).
+## Real 3D: the stage SubViewport has a world of its own, the definition's [WorldPart] (its root, environment and eye, the lens
+## long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like italics toward
+## the frame's edges), so the book is geometry in it: a lamp, a desk, a cloth cover, two page stacks and three leaves (the left
+## page, the right page, and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and,
+## while turning, rolled over the spine with a curl. Each visible page is a SubViewport drawn by [BookFormat.PageCanvas], redrawn
+## only when what is printed or lit on it changes. Four page targets cover the worst case, a turn (old left, old right, new left
+## and new right all in shot).
 ##
 ## A cover painted for the chapter (`<!-- image (cover): -->`, [member BookLayout.cover]) is laid on the front board, its
 ## title, subtitle and author set over it by [method draw_cover] - never painted - in place of the gilt on cloth.
@@ -249,8 +249,8 @@ func mount(st: SubViewport) -> void:
 	(_cover_plate.material_override as StandardMaterial3D).albedo_texture = _cover_vp.get_texture()
 
 
-## The book's world is its definition's [WorldPart]: the root, the environment and the eye; the book, its lamp and fill stand in it
-## here.
+## The book's world is its definition's [WorldPart]: the root, the environment and the eye; the book, its lamp and fill stand in
+## it here.
 func _build_world() -> void:
 	_root3 = world_root
 	_env = world_env
@@ -777,10 +777,10 @@ func _tick_turn(delta: float) -> void:
 		_spread = clampi(want, 0, maxi(0, _layout.spreads() - 1))
 
 
-## The book starts closed and opens to the first spread: 0 closed, 1 open. A pure function of show time,
-## so a render opens as the live session did. A format that closes the book again at the end, or times the opening
-## by the words, overrides it; the leaves, the cover and the camera all follow it. It fades in over [constant FADE_IN], sits closed until
-## [constant OPEN_DELAY] so the cover is seen, then opens over [constant OPEN_TIME].
+## The book starts closed and opens to the first spread: 0 closed, 1 open. A pure function of show time, so a render opens as the
+## live session did. A format that closes the book again at the end, or times the opening by the words, overrides it; the leaves,
+## the cover and the camera all follow it. It fades in over [constant FADE_IN], sits closed until [constant OPEN_DELAY] so the
+## cover is seen, then opens over [constant OPEN_TIME].
 const FADE_IN := 1.5
 const OPEN_DELAY := 3.5
 const OPEN_TIME := 5.0

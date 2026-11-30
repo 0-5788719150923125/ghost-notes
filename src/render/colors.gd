@@ -1,8 +1,8 @@
 extends RefCounted
 class_name Colors
 
-## Colors - a color as data says it and how two stand apart: `#rrggbb` read (anything else its fallback), and WCAG's contrast ratio
-## and relative luminance - what a title's shade, a card's text and a set dresser's palette are held to.
+## Colors - a color as data says it and how two stand apart: `#rrggbb` read (anything else its fallback), and WCAG's contrast
+## ratio and relative luminance - what a title's shade, a card's text and a set dresser's palette are held to.
 
 static var _HEX := RegEx.create_from_string("^#[0-9a-fA-F]{6}$")
 

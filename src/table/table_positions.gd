@@ -140,9 +140,11 @@ static func staged(cards: Array, rng: RandomNumberGenerator, lay: Dictionary, bo
 			var at := Vector2.ZERO
 			match String(pile["kind"]):
 				"stack":
-					at = Vector2(0.0, -(0.004 if String(_position(cards[i]).get("destination", "")) == "stack" else STACK_STEP) * float(j))
+					at = Vector2(0.0, -(0.004 if String(_position(cards[i]).get("destination", "")) == "stack" else STACK_STEP)
+						* float(j))
 				"sweep":
-					at = Vector2(SWEEP_STEP * float(j), (absf(float(j) - float((pile["cards"] as Array).size() - 1) * 0.5) * 0.006) if arc else 0.0)
+					at = Vector2(SWEEP_STEP * float(j),
+						(absf(float(j) - float((pile["cards"] as Array).size() - 1) * 0.5) * 0.006) if arc else 0.0)
 					if arc:
 						yaw += -SWEEP_TURN * (float(j) - float((pile["cards"] as Array).size() - 1) * 0.5)
 			offs.append({"at": at, "yaw": yaw,
@@ -340,7 +342,8 @@ static func _piles_laid(piles: Array, shapes: Array, hand: Array, rows: int, n: 
 				var i := int(((piles[q] as Dictionary)["cards"] as Array)[j])
 				var at: Vector2 = (offs[j] as Dictionary)["at"]
 				var h: Array = hand[i]
-				out[i] = {"pos": Vector3(cx + at.x, float(j) * 0.00085 if bool((offs[j] as Dictionary).get("stacked", false)) else 0.0, z + at.y) + (h[0] as Vector3),
+				out[i] = {"pos": Vector3(cx + at.x, float(j) * 0.00085 if bool((offs[j] as Dictionary).get("stacked", false))
+					else 0.0, z + at.y) + (h[0] as Vector3),
 					"yaw": float((offs[j] as Dictionary)["yaw"]) + float(h[1]), "face": "up"}
 			x += sz.x + PILE_GAP
 		back += depth + PILE_GAP

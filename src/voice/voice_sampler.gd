@@ -10,11 +10,11 @@ class_name VoiceSampler
 ## the rest from its prior, as for a frozen adrenochrome genome). The voice stays synthetic - the seed
 ## sits where the living voice sits: pitch, tempo, breathiness, pausing, melodic spread.
 ##
-## Recording is the stock Godot microphone pattern: an [AudioStreamMicrophone] played onto a muted bus
-## carrying an [AudioEffectRecord], heard through the system's default microphone (no device is asked for:
-## the sound goes on playing where ghost plays it, and the input is the one the system already uses). The Master bus is pulled down while the mic is open, so the take
-## cannot bleed into the measurement. Analysis runs on a [WorkerThreadPool] thread; `seed_ready` fires
-## back on the main thread.
+## Recording is the stock Godot microphone pattern: an [AudioStreamMicrophone] played onto a muted bus carrying an
+## [AudioEffectRecord], heard through the system's default microphone (no device is asked for: the sound goes on playing where
+## ghost plays it, and the input is the one the system already uses). The Master bus is pulled down while the mic is open, so the
+## take cannot bleed into the measurement. Analysis runs on a [WorkerThreadPool] thread; `seed_ready` fires back on the main
+## thread.
 
 signal seed_ready(traits: Dictionary, genome: Dictionary, report: String)
 

@@ -67,7 +67,8 @@ static func make(document: Dictionary, table_json: Variant, intro_hold: float) -
 	p.parse = CardReading.parse(src) if not src.is_empty() else {}
 	var plan: Dictionary = p.pay.get("plan", {}) if p.pay.get("plan") is Dictionary else {}
 	p.staging = CardTable.staging_of(plan)
-	p.look = CardTable.dealt_look(CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}), p.staging)
+	p.look = CardTable.dealt_look(CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}),
+		p.staging)
 	p.seed_value = int(p.pay.get("seed", 0))
 	p.foil = float(p.look.get("foil", 0.6))
 	p.cards_from = String(p.parse.get("source", p.staging["source"])) if not p.parse.is_empty() else String(p.staging["source"])
@@ -104,7 +105,8 @@ static func make(document: Dictionary, table_json: Variant, intro_hold: float) -
 	var pal: Array = p.look.get("palette", CardTable.FALLBACK_PALETTE)
 	var dark := Colors.color(String(pal[0]))
 	p.background = dark.darkened(0.6)
-	# ...a game's table is seen from every side, and a room is painted for one side only: it stands in the dark, and none is painted
+	# ...a game's table is seen from every side, and a room is painted for one side only: it stands in the dark, and none is
+	# painted
 	if CardTable.game_of(p.pay.get("plan", {}) if p.pay.get("plan") is Dictionary else {}):
 		p.background = GAME_DARK
 		p.dark_room = true
@@ -230,7 +232,8 @@ func box_center() -> Vector3:
 			if bool((t as Dictionary).get("holds_cards", false)) and (t as Dictionary).has("at"):
 				var at: Array = t["at"]
 				return Vector3(Tables.ORIGIN.x + float(at[0]) * 0.01, 0.0, Tables.ORIGIN.y + float(at[1]) * 0.01)
-	return TablePositions.SHOEBOX_AT if cards_from == "box" and String(staging.get("box_style", "open")) == "shoebox" else Vector3.ZERO
+	return TablePositions.SHOEBOX_AT if cards_from == "box" and String(staging.get("box_style", "open")) == "shoebox" \
+		else Vector3.ZERO
 
 
 ## Where the work is done: the spot a thing is brought to while it is worked - the middle of the
@@ -263,7 +266,8 @@ func work_spot(top_o: Dictionary, feet: Array = []) -> Vector3:
 				var free := true
 				for r in keep:
 					var b: Rect2 = r
-					if Vector2(maxf(0.0, maxf(b.position.x - p.x, p.x - b.end.x)), maxf(0.0, maxf(b.position.y - p.y, p.y - b.end.y))).length() < float(clear):
+					if Vector2(maxf(0.0, maxf(b.position.x - p.x, p.x - b.end.x)),
+						maxf(0.0, maxf(b.position.y - p.y, p.y - b.end.y))).length() < float(clear):
 						free = false
 						break
 				if free and p.distance_to(goal) < best_d:
@@ -316,7 +320,8 @@ func put_aside(top: Dictionary) -> void:
 			if not TablePositions._frame_trouble(r, lay).is_empty():
 				continue
 			if not (Tables.inside(top, r.position, Tables.EDGE) and Tables.inside(top, r.end, Tables.EDGE)
-					and Tables.inside(top, Vector2(r.position.x, r.end.y), Tables.EDGE) and Tables.inside(top, Vector2(r.end.x, r.position.y), Tables.EDGE)):
+					and Tables.inside(top, Vector2(r.position.x, r.end.y), Tables.EDGE)
+						and Tables.inside(top, Vector2(r.end.x, r.position.y), Tables.EDGE)):
 				continue
 			var near := INF
 			for f in feet:

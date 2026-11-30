@@ -72,7 +72,8 @@ func _stood() -> bool:
 	if scenes.is_empty():
 		return false
 	for n in scenes.size():
-		if not ((scenes[n] as Dictionary).get("brief", []) as Array).is_empty() and not PopupDesign.layered(PopupDesign.scene_of(design, n)):
+		if not ((scenes[n] as Dictionary).get("brief", []) as Array).is_empty() \
+			and not PopupDesign.layered(PopupDesign.scene_of(design, n)):
 			return false
 	return true
 
@@ -92,8 +93,10 @@ func _engineer() -> void:
 func _step_rows() -> Array:
 	var row := PipelineRow.new("popup:design", "The spreads made in layers")
 	var note := _note()
-	row.state = "running" if PopupEngineer.busy(note) else ("error" if PopupEngineer.failed(note) else ("ready" if _stood() else "missing"))
-	row.said = PopupEngineer.line(note) if not PopupEngineer.line(note).is_empty() else ("every spread made" if row.state == "ready" else "")
+	row.state = "running" if PopupEngineer.busy(note) \
+		else ("error" if PopupEngineer.failed(note) else ("ready" if _stood() else "missing"))
+	row.said = PopupEngineer.line(note) if not PopupEngineer.line(note).is_empty() \
+		else ("every spread made" if row.state == "ready" else "")
 	row.wraps = true
 	row.again = "Have the paper engineer make every spread again from the script's briefs, in layers it paints, looks at and refines."
 	row.asks = "The layers it made are kept in the library, but the spreads are made again."
@@ -102,7 +105,8 @@ func _step_rows() -> Array:
 	var rows: Array = [row]
 	for im in _layer_pictures():
 		var d: Dictionary = im
-		var r := PipelineRow.new("popup:" + String(d["key"]), "Scene %d, %s" % [int(d["scene"]) + 1, String(d["layer"])], "Layers")
+		var r := PipelineRow.new("popup:" + String(d["key"]), "Scene %d, %s" % [int(d["scene"]) + 1, String(d["layer"])],
+			"Layers")
 		var st := Illustrations.status(String(d["key"]))
 		r.state = st if st in ["missing", "queued", "running", "ready", "error"] else "missing"
 		r.said = Illustrations.activity(String(d["key"])) if st in ["queued", "running"] else String(d["prompt"]).left(90)

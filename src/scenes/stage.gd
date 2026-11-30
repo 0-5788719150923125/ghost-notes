@@ -140,7 +140,8 @@ func update(f: AudioFeatures, delta: float) -> void:
 		_t += delta * _clock_rate(f, delta)
 		if _track != null:
 			_track.advance(_t, phase_span(_nominal), self, f, delta)
-		# The track's flags ([StageKeys]): its keys at the entry's own time, in the track's nominal seconds - a pure function of it
+		# The track's flags ([StageKeys]): its keys at the entry's own time, in the track's nominal seconds - a pure function of
+		# it
 		if not _keys.is_empty():
 			var nt := _t * _nominal / maxf(0.05, phase_span(_nominal))
 			lens.eye = StageKeys.value_at(_cam0["camera.eye"], _keys, "camera.eye", nt)
@@ -151,7 +152,8 @@ func update(f: AudioFeatures, delta: float) -> void:
 				for param in _actor0[who]:
 					var field := "actor." + String(param)
 					if nt >= StageKeys.first_start(_keys, field, String(who)):
-						(_actors[who] as Cast.Actor).set_param(String(param), float(StageKeys.value_at(float(_actor0[who][param]), _keys, field, nt, String(who))))
+						(_actors[who] as Cast.Actor).set_param(String(param),
+							float(StageKeys.value_at(float(_actor0[who][param]), _keys, field, nt, String(who))))
 			# ...and the Look's dials, from each one's first key on.
 			var dials := {}
 			for k in _keys:
@@ -209,7 +211,8 @@ func _draw() -> void:
 		var col: Color = fl.col
 		var glow := _glow_texture()
 		var r: float = pr.px * (0.3 + 0.9 * fl.k)
-		draw_texture_rect(glow, Rect2(pr.center - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(col.r, col.g, col.b, 0.8 * fl.k))
+		draw_texture_rect(glow, Rect2(pr.center - Vector2(r, r), Vector2(r, r) * 2.0), false,
+			Color(col.r, col.g, col.b, 0.8 * fl.k))
 		var rc: float = pr.px * (0.12 + 0.14 * fl.k)
 		draw_texture_rect(glow, Rect2(pr.center - Vector2(rc, rc), Vector2(rc, rc) * 2.0), false, Color(1, 1, 1, 0.85 * fl.k))
 	for tf in _ties:

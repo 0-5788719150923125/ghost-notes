@@ -1,21 +1,25 @@
 extends "res://tests/unit_case.gd"
 
-## show_audit_unit - what must always hold of things a show moves ([ShowAudit]), each rule on streams of frames made here. It holds:
+## show_audit_unit - what must always hold of things a show moves ([ShowAudit]), each rule on streams of frames made here. It
+## holds:
 ##
-## - a clean show - two blocks held and drifting each its own way, a brush, a table under them - breaks no rule, at 30 frames a second
-##   and at 60, and its report says so;
-## - `through`: a block driven into another is found (control: two things inside each other from the first frame are as built, said
-##   apart and not found - until they go deeper than they were built); a block in the corner of a ball's box is outside the ball (control:
-##   inside it, found); two soft parts give to each other, and hairs that bend to anything (control: a soft part in a hard one is found);
+## - a clean show - two blocks held and drifting each its own way, a brush, a table under them - breaks no rule, at 30 frames a
+##   second and at 60, and its report says so;
+## - `through`: a block driven into another is found (control: two things inside each other from the first frame are as built,
+##   said apart and not found - until they go deeper than they were built); a block in the corner of a ball's box is outside the
+##   ball (control: inside it, found); two soft parts give to each other, and hairs that bend to anything (control: a soft part in
+##   a hard one is found);
 ## - `eye`: a thing in front of the eye nearer than the clearance is found (control: as near, behind the eye, not);
-## - `speed`: a thing in view at 3 m/s is found (control: as fast out of view, not); a move eased over [method ShowAudit.least_secs] is
-##   never found (control: the same way in 4/5 of that time is);
+## - `speed`: a thing in view at 3 m/s is found (control: as fast out of view, not); a move eased over [method
+##   ShowAudit.least_secs] is never found (control: the same way in 4/5 of that time is);
 ## - `accel`: a step from still to 1.4 m/s is found at both rates (control: the same speed reached over a second, not);
 ## - `reverse`: a thing swung 10 cm back and forth at 0.8 m/s is found (control: a knock's 1.5 cm, not);
-## - `pop`: a thing hidden and shown again in view is found, and one that jumps 30 cm in a frame (control: hidden and shown behind the
-##   eye, not);
-## - `still`: a held thing perfectly still for 3 s is found (controls: one drifting a millimeter, and one still but not held, not);
-## - `unison`: two blocks moving as one are found (controls: each its own way, and two things of different kinds moving as one, not).
+## - `pop`: a thing hidden and shown again in view is found, and one that jumps 30 cm in a frame (control: hidden and shown behind
+##   the eye, not);
+## - `still`: a held thing perfectly still for 3 s is found (controls: one drifting a millimeter, and one still but not held,
+##   not);
+## - `unison`: two blocks moving as one are found (controls: each its own way, and two things of different kinds moving as one,
+##   not).
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=show_audit_unit`)
 
@@ -37,13 +41,16 @@ func _init() -> void:
 	var into := ShowAudit.run(_stream(6.0, 30.0, func(t: float) -> Dictionary:
 		var d := clampf((t - 2.0) / 1.0, 0.0, 1.0) * 0.17
 		return {"block_b": {"xf": _at(Vector3(0.12 - d, 0.0, -1.0) + _drift(1, t))}}))
-	_ok(_worst(into, "through") > 1.5, "a block driven into another is found (%.1f cm)%s" % [_worst(into, "through"), _said(into)])
+	_ok(_worst(into, "through") > 1.5, "a block driven into another is found (%.1f cm)%s"
+		% [_worst(into, "through"), _said(into)])
 	# ...as built: in each other from the first frame, not found and said apart; deeper than built, found
 	var still_in := func(t: float) -> Dictionary:
-		return {"block_b": {"xf": _at(Vector3(-0.12 + 0.14, 0.0, -1.0) + _drift(5, t))}, "block_a": {"xf": _at(Vector3(-0.12, 0.0, -1.0) + _drift(5, t))}}
+		return {"block_b": {"xf": _at(Vector3(-0.12 + 0.14, 0.0, -1.0) + _drift(5, t))},
+			"block_a": {"xf": _at(Vector3(-0.12, 0.0, -1.0) + _drift(5, t))}}
 	var built := ShowAudit.run(_stream(6.0, 30.0, still_in))
 	_ok(built.of("through").is_empty() and built.built().size() == 1 and built.report().contains("as built"),
-		"control: two things in each other as built are said apart, not found (%s)%s" % [str(built.built()), _said(built, "through")])
+		"control: two things in each other as built are said apart, not found (%s)%s"
+			% [str(built.built()), _said(built, "through")])
 	var deeper := ShowAudit.run(_stream(6.0, 30.0, func(t: float) -> Dictionary:
 		var d: Dictionary = still_in.call(t)
 		if t > 3.0:
@@ -74,7 +81,8 @@ func _init() -> void:
 	var behind := ShowAudit.run(_stream(6.0, 30.0, func(t: float) -> Dictionary:
 		return {"brush": {"xf": _at(Vector3(0.0, 0.0, 0.06) if t > 2.0 and t < 3.0 else Vector3(0.2, -0.1, -0.8))}}))
 	_ok(at_eye.of("eye").size() == 1 and behind.of("eye").is_empty(),
-		"a thing in front of the eye nearer than its clearance is found (%.1f cm inside it); behind the eye, not%s" % [_worst(at_eye, "eye"), _said(behind, "eye")])
+		"a thing in front of the eye nearer than its clearance is found (%.1f cm inside it); behind the eye, not%s"
+			% [_worst(at_eye, "eye"), _said(behind, "eye")])
 
 	# speed: in view, and out of it
 	var fast := ShowAudit.run(_stream(6.0, 30.0, func(t: float) -> Dictionary:
@@ -93,13 +101,15 @@ func _init() -> void:
 	var rushed := ShowAudit.run(_stream(5.0, 60.0, planned.call(ShowAudit.least_secs(way) * 0.8)))
 	_ok(paced.of("speed").is_empty() and not rushed.of("speed").is_empty(),
 		"a %.1f m move eased over least_secs (%.2f s) is never too fast (%.2f m/s at most); the control, in 4/5 of it, is (%.2f m/s)"
-			% [way, ShowAudit.least_secs(way), float((paced.peaks().get("speed", {}) as Dictionary).get("value", 0.0)), _worst(rushed, "speed")])
+			% [way, ShowAudit.least_secs(way), float((paced.peaks().get("speed", {}) as Dictionary).get("value", 0.0)),
+				_worst(rushed, "speed")])
 
 	# accel: a step in speed at either rate; the same speed reached smoothly, not
 	for rate in [30.0, 60.0]:
 		var step := ShowAudit.run(_stream(5.0, rate, func(t: float) -> Dictionary:
 			return {"brush": {"xf": _at(Vector3(-0.6 + maxf(t - 2.0, 0.0) * 1.4, 0.0, -2.0))}}))
-		_ok(step.of("accel").size() >= 1 and step.of("speed").is_empty(), "a step from still to 1.4 m/s is found at %d frames a second (%.1f m/s²)" % [int(rate), _worst(step, "accel")])
+		_ok(step.of("accel").size() >= 1 and step.of("speed").is_empty(),
+			"a step from still to 1.4 m/s is found at %d frames a second (%.1f m/s²)" % [int(rate), _worst(step, "accel")])
 	var smooth := ShowAudit.run(_stream(6.0, 60.0, func(t: float) -> Dictionary:
 		var s := clampf(t - 2.0, 0.0, 1.0)
 		var x := 1.4 * (s * s * s * (1.0 - 0.5 * s)) if s < 1.0 else 0.7 + 1.4 * (t - 3.0)
@@ -123,9 +133,11 @@ func _init() -> void:
 		return {"brush": {"xf": _at(Vector3(0.2 if t < 2.0 else -0.1, 0.0, -1.0))}}))
 	var hid_behind := ShowAudit.run(_stream(6.0, 30.0, func(t: float) -> Dictionary:
 		return {"brush": {"xf": _at(Vector3(0.2, 0.0, 1.0)), "shown": t < 2.0 or t > 2.5}}))
-	_ok(popped.of("pop").size() == 1 and _said_has(popped, "vanishes") and jumped.of("pop").size() == 1 and _worst(jumped, "pop") > 29.0
+	_ok(popped.of("pop").size() == 1 and _said_has(popped, "vanishes") and jumped.of("pop").size() == 1 and _worst(jumped, "pop")
+		> 29.0
 		and jumped.of("speed").is_empty() and hid_behind.of("pop").is_empty(),
-		"a thing hidden and shown in view is found, and one that jumps 30 cm (%.1f cm, never a speed too); behind the eye, not" % _worst(jumped, "pop"))
+		"a thing hidden and shown in view is found, and one that jumps 30 cm (%.1f cm, never a speed too); behind the eye, not"
+			% _worst(jumped, "pop"))
 
 	# still: held and perfectly still; drifting, or not held, not
 	var frozen := ShowAudit.run(_stream(6.0, 30.0, func(t: float) -> Dictionary:
@@ -133,8 +145,10 @@ func _init() -> void:
 	var drifting := ShowAudit.run(_stream(6.0, 30.0, func(t: float) -> Dictionary:
 		return {"block_a": {"xf": _at(Vector3(-0.12, 0.0, -1.0) + _drift(1, 2.0) + Vector3(0.001 * sin(t * 2.0), 0.0, 0.0))}}))
 	var laid := ShowAudit.run(_stream(6.0, 30.0, func(t: float) -> Dictionary:
-		return {"block_a": {"xf": _at(Vector3(-0.12, 0.0, -1.0) + (_drift(1, t) if t < 2.0 or t > 5.0 else _drift(1, 2.0))), "held": t < 2.0 or t > 5.0}}))
-	_ok(frozen.of("still").size() == 1 and _worst(frozen, "still") > 2.5 and drifting.of("still").is_empty() and laid.of("still").is_empty(),
+		return {"block_a": {"xf": _at(Vector3(-0.12, 0.0, -1.0) + (_drift(1, t) if t < 2.0 or t > 5.0 else _drift(1, 2.0))),
+			"held": t < 2.0 or t > 5.0}}))
+	_ok(frozen.of("still").size() == 1 and _worst(frozen, "still") > 2.5 and drifting.of("still").is_empty()
+		and laid.of("still").is_empty(),
 		"a held thing still for 3 s is found (%.1f s); drifting a millimeter, or laid down, not" % _worst(frozen, "still"))
 
 	# unison: two blocks as one; each its own way, or two kinds as one, not
@@ -143,11 +157,13 @@ func _init() -> void:
 	var two_kinds := ShowAudit.run(_stream(6.0, 30.0, func(t: float) -> Dictionary:
 		return {"block_b": {"kind": "brush", "xf": _at(Vector3(0.12, 0.0, -1.0) + _drift(1, t))}}))
 	_ok(as_one.of("unison").size() == 1 and _worst(as_one, "unison") > 0.99 and two_kinds.of("unison").is_empty(),
-		"two blocks moving as one are found (%.3f); two kinds moving as one, not (each its own way: the clean show)" % _worst(as_one, "unison"))
+		"two blocks moving as one are found (%.3f); two kinds moving as one, not (each its own way: the clean show)"
+			% _worst(as_one, "unison"))
 
 	# the report names each wrong and when
 	var rep := into.report()
-	_ok(rep.contains("through") and rep.contains("block_a, block_b") and rep.contains("cm at"), "the report names the rule, the things and the worst:\n" + rep)
+	_ok(rep.contains("through") and rep.contains("block_a, block_b") and rep.contains("cm at"),
+		"the report names the rule, the things and the worst:\n" + rep)
 	print("show_audit_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
@@ -155,8 +171,8 @@ func _init() -> void:
 # --- streams -----------------------------------------------------------------------------------------------------------
 
 ## A show [param secs] long at [param rate] frames a second, seen from an eye at the origin looking down -z: two blocks held, each
-## drifting its own way, a brush beside them and a table under them - each frame's things changed as [param change] says for its time
-## (`{key: fields}`, laid over the clean ones; a key of its own adds a thing).
+## drifting its own way, a brush beside them and a table under them - each frame's things changed as [param change] says for its
+## time (`{key: fields}`, laid over the clean ones; a key of its own adds a thing).
 func _stream(secs: float, rate: float, change: Callable) -> Array:
 	var out: Array = []
 	var n := int(secs * rate)
@@ -173,12 +189,13 @@ func _stream(secs: float, rate: float, change: Callable) -> Array:
 			if not things.has(k):
 				things[k] = {"kind": String(k), "box": BLOCK, "held": false}
 			(things[k] as Dictionary).merge(over[k], true)
-		out.append({"t": t, "eye": {"xf": Transform3D.IDENTITY, "near": 0.02, "fov": 40.0, "aspect": 16.0 / 9.0}, "things": things})
+		out.append({"t": t, "eye": {"xf": Transform3D.IDENTITY, "near": 0.02, "fov": 40.0, "aspect": 16.0 / 9.0},
+			"things": things})
 	return out
 
 
-## Two things alone, 2 s at 30 frames a second: [param a] at [param pa], and [param b] set down at [param pb] a second in, from well
-## clear of it (each `{kind, box, held, parts}`).
+## Two things alone, 2 s at 30 frames a second: [param a] at [param pa], and [param b] set down at [param pb] a second in, from
+## well clear of it (each `{kind, box, held, parts}`).
 func _pair(a: Dictionary, pa: Vector3, b: Dictionary, pb: Vector3) -> Array:
 	var out: Array = []
 	for i in 61:

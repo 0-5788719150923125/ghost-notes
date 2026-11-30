@@ -140,7 +140,8 @@ func _clears_transport(ch: Chrome, vp: Vector2) -> void:
 	print("-- the transport's rail")
 	var zone_top := vp.y - Transport.PAD - Transport.HIT
 	var rest := (_shown(ch)[0] as Control).get_global_rect().end.y
-	_ok(rest > zone_top, "control: on the margin alone the row's bottom edge (%.0f) is inside the rail's zone (%.0f)" % [rest, zone_top])
+	_ok(rest > zone_top, "control: on the margin alone the row's bottom edge (%.0f) is inside the rail's zone (%.0f)"
+		% [rest, zone_top])
 	Spectrum.conduct(self, {"stale": Callable()})   # a hook that is not there: timed, and nothing plays
 	await _frames(4)
 	var lifted := true
@@ -234,7 +235,8 @@ func _alone(ch: Chrome) -> void:
 	_ok(ch.furniture_alpha() == 1.0, "the panel hidden, it is still up before IDLE_AFTER")
 	_step(ch, 0.5 + Shell.FADE_OUT + 0.25)
 	_ok(_alphas(ch, panel) == [0.0, 0.0, 0.0] and ch._hid_pointer,
-		"after IDLE_AFTER the row, the corner and the transport fade out and the pointer is hidden (%s)" % str(_alphas(ch, panel)))
+		"after IDLE_AFTER the row, the corner and the transport fade out and the pointer is hidden (%s)"
+			% str(_alphas(ch, panel)))
 	var faded_rest := (_shown(ch)[0] as Control).get_global_rect().end.y
 	_ok(absf(faded_rest - rest) < 0.5 and ch.transport._root.visible and ch.transport._claimed,
 		"faded, nothing moves: the transport keeps its claim and the row its place (%.0f, %.0f)" % [rest, faded_rest])

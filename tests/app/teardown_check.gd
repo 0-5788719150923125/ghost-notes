@@ -171,7 +171,8 @@ func _open_timeline(cycle: int) -> void:
 	card.open_editor()
 	var ch: Chrome = _main._chrome
 	_ok(card.editor() != null and ch._bottom_claims.has(StoryboardEditor.CLAIM) and ch._stage_claims.has(StoryboardEditor.CLAIM),
-		"story #%d: its editor is docked, and has claimed its room (%s, %s)" % [cycle + 1, ch._bottom_claims.keys(), ch._stage_claims.keys()])
+		"story #%d: its editor is docked, and has claimed its room (%s, %s)"
+			% [cycle + 1, ch._bottom_claims.keys(), ch._stage_claims.keys()])
 
 
 ## Back on the list after leaving [param mode]: everything the list began with, nothing a mode left.
@@ -190,7 +191,8 @@ func _check_home(mode: String, cycle: int, m: Dictionary, home: Dictionary) -> v
 		% [tag, m["manual"], m["override"]])
 	_ok(m["procs"] == home["procs"], "%s: no background program left running (%d, home %d)" % [tag, m["procs"], home["procs"]])
 	_ok(m["modes"] == 0, "%s: no mode's node is left in the tree (%d)" % [tag, m["modes"]])
-	_ok(not m["stage"] and not m["format"], "%s: the stage is wiped (shown %s, a format mounted %s)" % [tag, m["stage"], m["format"]])
+	_ok(not m["stage"] and not m["format"], "%s: the stage is wiped (shown %s, a format mounted %s)"
+		% [tag, m["stage"], m["format"]])
 
 
 ## Two-sided: while an export makes the take, the ⌂ grays with the reason and leaving is refused -

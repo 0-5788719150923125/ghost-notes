@@ -71,7 +71,8 @@ func _initialize() -> void:
 	if hooks.is_empty():
 		_finish()
 		return
-	_ok(is_equal_approx(float(hooks["length"].call()), ed.session.duration), "its length is the clip's (%.2f)" % float(hooks["length"].call()))
+	_ok(is_equal_approx(float(hooks["length"].call()), ed.session.duration), "its length is the clip's (%.2f)"
+		% float(hooks["length"].call()))
 	hooks["seek"].call(2.5)
 	await _frames(4)
 	_ok(absf(ed.playhead() - 2.5) < 0.1 and absf(float(hooks["position"].call()) - ed.playhead()) < 0.001,
@@ -87,10 +88,13 @@ func _initialize() -> void:
 	print("the timeline stands above the rail")
 	_ok(is_equal_approx(ed.bottom_lift(), ROOM), "lifted by the room the transport takes (%.0f)" % ed.bottom_lift())
 	_ok(is_equal_approx(ed._timeline.offset_bottom, -90.0 - ROOM), "the marker strip over it (%.0f)" % ed._timeline.offset_bottom)
-	_ok(is_equal_approx(ed._lanes_col.offset_bottom, -90.0 - ROOM), "the lanes over the strip (%.0f)" % ed._lanes_col.offset_bottom)
+	_ok(is_equal_approx(ed._lanes_col.offset_bottom, -90.0 - ROOM), "the lanes over the strip (%.0f)"
+		% ed._lanes_col.offset_bottom)
 	stand.room = 0.0
 	await _frames(2)
-	_ok(is_equal_approx(ed._lanes_col.offset_bottom, -90.0) and is_equal_approx(ed._video_area.offset_bottom, -90.0 - float(ed._tracks.get_script().get_script_constant_map()["_LANE_H"])),
+	_ok(is_equal_approx(ed._lanes_col.offset_bottom, -90.0)
+		and is_equal_approx(ed._video_area.offset_bottom, -90.0
+		- float(ed._tracks.get_script().get_script_constant_map()["_LANE_H"])),
 		"the control: under a shell with no transport they stand where they always did (%.0f, %.0f)"
 		% [ed._lanes_col.offset_bottom, ed._video_area.offset_bottom])
 
@@ -102,11 +106,13 @@ func _initialize() -> void:
 	ed._tracks.build_view(0)
 	ed._tracks.refresh_lanes()
 	await _frames(2)
-	_ok(ed._lanes_col.get_child_count() == 2 and ed._tracks.runtime.size() == 1, "a track: its own lane and players (%d lanes)" % ed._lanes_col.get_child_count())
+	_ok(ed._lanes_col.get_child_count() == 2 and ed._tracks.runtime.size() == 1, "a track: its own lane and players (%d lanes)"
+		% ed._lanes_col.get_child_count())
 	ed._on_scrub(0.5)
 	await _frames(4)
 	ed._tracks._split_track(0)
-	_ok(ed.session.tracks.size() == 1, "the control: a playhead before the track's span splits nothing (%d tracks)" % ed.session.tracks.size())
+	_ok(ed.session.tracks.size() == 1, "the control: a playhead before the track's span splits nothing (%d tracks)"
+		% ed.session.tracks.size())
 	ed._on_scrub(2.0)
 	await _frames(4)
 	var at: float = ed.playhead()
@@ -119,7 +125,8 @@ func _initialize() -> void:
 	_ok(ed.session.tracks.size() == 2 and not right.is_empty() and absf(left_end - float(right["offset"])) < 0.001
 		and absf(float(right["clip_in"]) - (at - 1.0)) < 0.001 and is_equal_approx(float(right["clip_out"]), 2.5),
 		"a track split at the playhead (%.2f): two halves edge to edge, the right one from its place in the source" % at)
-	_ok(ed._lanes_col.get_child_count() == 3 and ed._tracks.runtime.size() == 2, "...each a lane, each with players (%d lanes, %d)"
+	_ok(ed._lanes_col.get_child_count() == 3 and ed._tracks.runtime.size() == 2,
+		"...each a lane, each with players (%d lanes, %d)"
 		% [ed._lanes_col.get_child_count(), ed._tracks.runtime.size()])
 	ed._on_scrub(3.0)
 	await _frames(4)
@@ -128,7 +135,8 @@ func _initialize() -> void:
 	await _frames(2)
 	var tail: Dictionary = (ed.session.tracks as Array)[-1]
 	_ok(ed.session.tracks.size() == 3 and absf(ed.session.clip_out - at) < 0.001 and absf(float(tail["offset"]) - at) < 0.001
-		and absf(float(tail["clip_in"]) - at) < 0.001, "the main clip split at the playhead (%.2f) ends there; its tail picks up as a track" % at)
+		and absf(float(tail["clip_in"]) - at) < 0.001,
+			"the main clip split at the playhead (%.2f) ends there; its tail picks up as a track" % at)
 	ed._tracks._delete_track(1)
 	await _frames(2)
 	_ok(ed.session.tracks.size() == 2 and ed._tracks.runtime.size() == 2 and ed._lanes_col.get_child_count() == 3,
@@ -159,7 +167,8 @@ func _initialize() -> void:
 		await process_frame
 		waited += 1
 	await _frames(3)
-	_ok(threaded and bool(held._playing), "it starts once the sound lands (loaded on the worker: %s, playing: %s)" % [threaded, held._playing])
+	_ok(threaded and bool(held._playing), "it starts once the sound lands (loaded on the worker: %s, playing: %s)"
+		% [threaded, held._playing])
 	_finish(held)
 
 

@@ -8,8 +8,9 @@ class_name TextRefine
 ## bar and the line the writer reports while it works, and the box the author writes in.
 ##
 ## It is docked INTO the window it was opened from ([RefineDock]: that window widens to hold it at its right, or the side panel
-## holding the card does), so each change is seen landing in the text as the writer makes it; its Refine button opens and folds it.
-## Folded, the conversation goes on: its owner polls it ([method WriterChat.poll]) and this shows what it missed when opened again.
+## holding the card does), so each change is seen landing in the text as the writer makes it; its Refine button opens and folds
+## it. Folded, the conversation goes on: its owner polls it ([method WriterChat.poll]) and this shows what it missed when opened
+## again.
 
 ## The kind of job the writer picked last is kept for between sessions ([method AgentPick.last_for]), so a new conversation starts
 ## where the last one left off.
@@ -133,8 +134,8 @@ func _init(conversation: WriterChat, what: String) -> void:
 
 
 ## Opened docked where [param from] is (the window the text is written in, or the card the Refine button is on: [method
-## RefineDock.host_of]), or folded away where it stands open - the Refine button's toggle, [param button] shown pressed while it is
-## open. Whether it is open now.
+## RefineDock.host_of]), or folded away where it stands open - the Refine button's toggle, [param button] shown pressed while it
+## is open. Whether it is open now.
 func toggle(from: Node, button: BaseButton = null) -> bool:
 	var open := RefineDock.toggle(from, self, button)
 	if open:
@@ -277,7 +278,8 @@ static func folder_for(note_folder: String, key: String) -> String:
 static func marks_of(mode: String) -> Array:
 	var out: Array = []
 	for k in ScriptMarks.for_mode(mode):
-		out.append({"label": String(ScriptMarks.REGISTRY[k]["label"]), "example": ScriptMarks.example(k), "blurb": ScriptMarks.blurb(k, mode)})
+		out.append({"label": String(ScriptMarks.REGISTRY[k]["label"]), "example": ScriptMarks.example(k),
+			"blurb": ScriptMarks.blurb(k, mode)})
 	return out
 
 
@@ -325,7 +327,9 @@ static func turn_bbcode(turn: Dictionary) -> String:
 	if not String(turn.get("effort", "")).is_empty():
 		how.append(TextGen.effort_label(String(turn["effort"])))
 	var tail := " · ".join(how)
-	out.append("[color=#%s][b]%s[/b]%s[/color]" % [COL_WRITER.to_html(false), who, (" [color=#%s]%s[/color]" % [COL_DIM.to_html(true), tail]) if not tail.is_empty() else ""])
+	out.append("[color=#%s][b]%s[/b]%s[/color]"
+		% [COL_WRITER.to_html(false), who, (" [color=#%s]%s[/color]" % [COL_DIM.to_html(true), tail]) if not tail.is_empty()
+		else ""])
 	for e in turn.get("events", []):
 		var d: Dictionary = e
 		if d.has("said"):
@@ -343,7 +347,8 @@ static func turn_bbcode(turn: Dictionary) -> String:
 		out.append("[font_size=11][color=#%s]%s[/color][/font_size]" % [COL_DIM.to_html(true), cost])
 	var err := String(turn.get("error", ""))
 	if not err.is_empty():
-		out.append("[color=#%s]%s[/color]" % [COL_ERROR.to_html(false), "Stopped." if err == "stopped" else "Stopped: " + escaped(err)])
+		out.append("[color=#%s]%s[/color]"
+			% [COL_ERROR.to_html(false), "Stopped." if err == "stopped" else "Stopped: " + escaped(err)])
 	return "\n".join(out)
 
 

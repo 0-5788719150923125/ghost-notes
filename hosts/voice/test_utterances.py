@@ -189,10 +189,13 @@ def _voice_at(f0: float, noise: float, seed: int = 1):
 def its_signature():
     sig = U.signature(_voice_at(125.0, 1e-4), "a sentence of thirty letters")
     ok(abs(sig["f0"] - 125.0) < 6.0, "the made voice's pitch reads %.1f Hz (125)" % sig["f0"])
-    ok(sig["hnr"] > U.BREATHY and sig["clean"] > U.CLEAN, "its harmonics %.1f dB, its speech %.1f dB over its pauses" % (sig["hnr"], sig["clean"]))
-    ok(sig["spectrum"].shape == (U.BANDS,) and abs(float(sig["spectrum"].mean())) < 1e-6, "its spectrum is its bands less their level")
+    ok(sig["hnr"] > U.BREATHY and sig["clean"] > U.CLEAN,
+        "its harmonics %.1f dB, its speech %.1f dB over its pauses" % (sig["hnr"], sig["clean"]))
+    ok(sig["spectrum"].shape == (U.BANDS,) and abs(float(sig["spectrum"].mean())) < 1e-6,
+        "its spectrum is its bands less their level")
     noisy = U.signature(_voice_at(125.0, 0.05), "a sentence of thirty letters")
-    ok(noisy["clean"] < U.CLEAN and noisy["hnr"] < sig["hnr"], "under a noise floor it reads %.1f dB over its pauses, its harmonics %.1f dB" % (noisy["clean"], noisy["hnr"]))
+    ok(noisy["clean"] < U.CLEAN and noisy["hnr"] < sig["hnr"],
+        "under a noise floor it reads %.1f dB over its pauses, its harmonics %.1f dB" % (noisy["clean"], noisy["hnr"]))
     hiss = U.signature(0.2 * np.random.default_rng(2).standard_normal(U.SR), "hiss")
     ok(hiss["f0"] == 0.0, "CONTROL: noise alone has no pitch (%.1f Hz)" % hiss["f0"])
     high = U.signature(_voice_at(280.0, 1e-4), "a sentence of thirty letters")
@@ -201,7 +204,8 @@ def its_signature():
     for i in range(1, len(rumble)):  # a one-pole low pass: its correlation falls as 0.995 a sample
         rumble[i] += 0.995 * rumble[i - 1]
     pause = np.zeros(int(0.3 * U.SR))
-    rumble = np.concatenate([pause, 0.3 * rumble / np.abs(rumble).max(), pause]) + 1e-4 * np.random.default_rng(4).standard_normal(U.SR + 2 * len(pause))
+    rumble = np.concatenate([pause, 0.3 * rumble / np.abs(rumble).max(),
+        pause]) + 1e-4 * np.random.default_rng(4).standard_normal(U.SR + 2 * len(pause))
     ok(U.signature(rumble, "a sentence of thirty letters")["f0"] == 0.0, "a rumble reads no pitch (%.1f Hz)"
        % U.signature(rumble, "a sentence of thirty letters")["f0"])
     fr = rumble[len(pause) + 2048: len(pause) + 2048 + 1024]
@@ -236,9 +240,11 @@ def one_voice():
     kept, found = U.choose(c)
     why = found["why"]
     ok(all(len(why.get(r, [])) == 1 for r in reasons), "each odd one is left out for its own reason: %s" % why)
-    ok(len(why.get("another recording", [])) == 10, "the video of another recording is left out (%d of 10)" % len(why.get("another recording", [])))
+    ok(len(why.get("another recording", [])) == 10,
+        "the video of another recording is left out (%d of 10)" % len(why.get("another recording", [])))
     ok(len(kept) == 30 and abs(found["register"] - 127.0) < 6.0 and found["recording"] == "a",
-       "the rest kept (%d of 30), their register %.1f Hz, the typical recording %s" % (len(kept), found["register"], found["recording"]))
+       "the rest kept (%d of 30), their register %.1f Hz, the typical recording %s" % (len(kept), found["register"],
+           found["recording"]))
     was = U.RECORDING
     try:
         U.RECORDING = 99.0

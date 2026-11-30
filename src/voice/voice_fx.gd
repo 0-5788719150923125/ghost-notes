@@ -26,11 +26,14 @@ class_name VoiceFX
 # `<!-- heard: radio -->`. A shortwave receiver has no squelch: its voice is inside the signal, and the
 # signal fades (`fade`, below).
 const HEARD := {
-	"phone": {"label": "Through a phone", "blurb": "Held to the ear: the telephone's band, close, with a little grit and the line's faint hiss.",
+	"phone": {"label": "Through a phone",
+		"blurb": "Held to the ear: the telephone's band, close, with a little grit and the line's faint hiss.",
 		"low": 300.0, "high": 3400.0, "drive": 2.0, "gain": 0.95, "hiss": 0.004, "crackle": 0.0, "squelch": false, "fade": 0.0},
-	"desk": {"label": "From a phone on the desk", "blurb": "A phone lying open on the desk, on hold: the same band and line, smaller and further off.",
+	"desk": {"label": "From a phone on the desk",
+		"blurb": "A phone lying open on the desk, on hold: the same band and line, smaller and further off.",
 		"low": 420.0, "high": 3000.0, "drive": 1.5, "gain": 0.42, "hiss": 0.004, "crackle": 0.0, "squelch": false, "fade": 0.0},
-	"far": {"label": "Through somebody else's phone", "blurb": "A voice in the caller's room, heard through the caller's phone: narrower still, and faint.",
+	"far": {"label": "Through somebody else's phone",
+		"blurb": "A voice in the caller's room, heard through the caller's phone: narrower still, and faint.",
 		"low": 500.0, "high": 2600.0, "drive": 1.2, "gain": 0.3, "hiss": 0.004, "crackle": 0.0, "squelch": false, "fade": 0.0},
 	"radio": {"label": "Over a radio", "blurb": "A two-way radio or a scanner: a narrow, hard-driven band under static that crackles, the squelch bursting as the voice keys up and hissing off after it.",
 		"low": 350.0, "high": 2700.0, "drive": 3.0, "gain": 0.85, "hiss": 0.03, "crackle": 4.0, "squelch": true, "fade": 0.0},
@@ -75,7 +78,8 @@ const CRACKLE_KICK := 6.0        # how much louder than the hiss a pop is, at mo
 # tap keeps even the long setting from being a single hard image.
 const ECHO_DELAY := 0.17       # the longest tap, and the delay line's size
 const ECHO_NEAR := 0.028       # the shortest: inside the ~50 ms fusion window
-const ECHO_TAP2 := 0.61        # second tap as a fraction of the first, not a simple ratio (a 1/2 or 1/3 tap re-lands on the first's repeats)
+# second tap as a fraction of the first, not a simple ratio (a 1/2 or 1/3 tap re-lands on the first's repeats)
+const ECHO_TAP2 := 0.61
 const ECHO_TAP2_MIX := 0.30
 const ECHO_LP := 1400.0        # every repeat comes back darker...
 const ECHO_LP_NEAR := 650.0    # ...and a small dark room is darker still
@@ -231,8 +235,9 @@ const METER_FLOOR := -60.0
 ## hears a mouth at one ear far more in it than a reader leaning on a stage (about 19 dB apart at the limit).
 const PLACE_SHARE := 0.9
 ## The head that hears a mouth placed round the capsule ([member ears_at]), as the act sounds' (contact.py: SOUND_SPEED, HEAD,
-## EAR_NEAREST, ALPHA_LEAST, THETA_LEAST, BACK_DARK, BACK_HZ): its radius (m), the nearest an ear is taken to be (m), the far ear's
-## least highs and the angle it reaches them at (degrees), how much of the highs a sound wholly behind loses and above what (Hz).
+## EAR_NEAREST, ALPHA_LEAST, THETA_LEAST, BACK_DARK, BACK_HZ): its radius (m), the nearest an ear is taken to be (m), the far
+## ear's least highs and the angle it reaches them at (degrees), how much of the highs a sound wholly behind loses and above what
+## (Hz).
 const EAR_HEAD := 0.0875
 const EAR_NEAREST := 0.035
 const EAR_ALPHA_LEAST := 0.1
@@ -244,8 +249,8 @@ const SOUND_SPEED := 343.0
 const EAR_LINE := 64
 ## How many frames apart a [member place] lane's points are.
 const PLACE_STEP := 256
-## A mouth turned away from the microphone: its direct voice dulled above this (Hz), by this share of it at the most, and quieter by
-## this share (speech beams forward: off its axis the highs fall first).
+## A mouth turned away from the microphone: its direct voice dulled above this (Hz), by this share of it at the most, and quieter
+## by this share (speech beams forward: off its axis the highs fall first).
 const MUFFLE_HZ := 1500.0
 const MUFFLE_DEPTH := 0.85
 const MUFFLE_LEVEL := 0.35
@@ -329,33 +334,35 @@ var pad_seed := 0              # same text, same music
 var pad_level := 0.022
 var pad_duck := PAD_DUCK       # how far the bed steps back under speech
 var lean := 0.0                # 0..1 how often the reader leans to one side (see LEAN_SHARE)
-## Where the voice is heard from over the next buffer, in place of the lean's walk and the near plan's targets: `(pan, near, muffle)`
-## every [constant PLACE_STEP] frames from its start (pan -1 the left ear to 1 the right, near -1 backed off to 1 fully in, muffle 0
-## the mouth facing the microphone to 1 turned away: its highs and some of its level gone), eased between. Handed for one buffer and
-## used once, as [member side] is; empty, the lean and the near are the dials' own. The head's ([HeadMarks]).
+## Where the voice is heard from over the next buffer, in place of the lean's walk and the near plan's targets: `(pan, near,
+## muffle)` every [constant PLACE_STEP] frames from its start (pan -1 the left ear to 1 the right, near -1 backed off to 1 fully
+## in, muffle 0 the mouth facing the microphone to 1 turned away: its highs and some of its level gone), eased between. Handed for
+## one buffer and used once, as [member side] is; empty, the lean and the near are the dials' own. The head's ([HeadMarks]).
 var place := PackedVector3Array()
 var _ear_line := PackedFloat32Array()   # the direct voice's last frames, each ear reading its own delay back ([member ears_at])
 var _ear_w := 0
 var _ear_lo := Vector2.ZERO             # each ear's head-shadow low, and its highs' low for the darkening from behind
 var _ear_back := Vector2.ZERO
 var _ear_back2 := Vector2.ZERO
-## Where the mouth is round the capsule over the next buffer (listener frame, m: x toward the viewer's right, y up, +z toward the chair)
-## every [constant PLACE_STEP] frames, eased between: the direct voice heard by a head at the capsule, its left and right the viewer's
-## and its front toward the chair, as the Studio's act sounds are (hosts/music/contact.py `ears`) - each ear's own path and the far
-## one's head shadow, darker from behind (the camera's side) - all the way round, in place of [member place]'s pan. Handed for one
-## buffer and used once.
+## Where the mouth is round the capsule over the next buffer (listener frame, m: x toward the viewer's right, y up, +z toward the
+## chair) every [constant PLACE_STEP] frames, eased between: the direct voice heard by a head at the capsule, its left and right
+## the viewer's and its front toward the chair, as the Studio's act sounds are (hosts/music/contact.py `ears`) - each ear's own
+## path and the far one's head shadow, darker from behind (the camera's side) - all the way round, in place of [member place]'s
+## pan. Handed for one buffer and used once.
 var ears_at := PackedVector3Array()
-## Where it is metered ([member metering]): what a microphone receives of the voice - the direct voice as each ear of the head at the
-## capsule has it, never the echo, the room or the bed laid after - each ear's peak [constant METER_RATE] times a second, a byte
-## each ([method meter_byte], [method meter_at]), past full scale where it is over; a take keeps it in its sidecar for the camera's
-## meters.
+## Where it is metered ([member metering]): what a microphone receives of the voice - the direct voice as each ear of the head at
+## the capsule has it, never the echo, the room or the bed laid after - each ear's peak [constant METER_RATE] times a second, a
+## byte each ([method meter_byte], [method meter_at]), past full scale where it is over; a take keeps it in its sidecar for the
+## camera's meters.
 var metering := false
 var meter := PackedByteArray()
 var _meter_peak := Vector2.ZERO
 var _meter_n := 0
-## Where this voice sits: -1 the left ear to 1 the right ([method Delivery.pan_of_seat]). A lean moves from here. Heard only in the direct voice, as a lean is.
+## Where this voice sits: -1 the left ear to 1 the right ([method Delivery.pan_of_seat]). A lean moves from here. Heard only in
+## the direct voice, as a lean is.
 var seat := 0.0
-## The voices over this one, for the buffer about to be run ([method ReadingJoin.side_between]): left and right, already where they sit. Taken once.
+## The voices over this one, for the buffer about to be run ([method ReadingJoin.side_between]): left and right, already where
+## they sit. Taken once.
 var side := PackedVector2Array()
 
 var _echo := PackedFloat32Array()
@@ -903,12 +910,14 @@ func _run(buf: PackedFloat32Array, stereo: bool) -> Array:
 			_ear_w = (_ear_w + 1) % EAR_LINE
 			mic = ear
 			var base := wet - direct
-			out[i] = Vector2(clampf(base + ear.x + sv.x * (1.0 - SIDE_ROOM), -1.0, 1.0), clampf(base + ear.y + sv.y * (1.0 - SIDE_ROOM), -1.0, 1.0))
+			out[i] = Vector2(clampf(base + ear.x + sv.x * (1.0 - SIDE_ROOM), -1.0, 1.0),
+				clampf(base + ear.y + sv.y * (1.0 - SIDE_ROOM), -1.0, 1.0))
 		# --- lean: the direct voice, moved between the ears ---
 		elif stereo:
 			var p := pl.x if has_place else _tick_lean()
 			if p == 0.0 and seat == 0.0:
-				out[i] = Vector2(clampf(wet + sv.x * (1.0 - SIDE_ROOM), -1.0, 1.0), clampf(wet + sv.y * (1.0 - SIDE_ROOM), -1.0, 1.0))
+				out[i] = Vector2(clampf(wet + sv.x * (1.0 - SIDE_ROOM), -1.0, 1.0),
+					clampf(wet + sv.y * (1.0 - SIDE_ROOM), -1.0, 1.0))
 			else:
 				var c := _near_b.x
 				# (the head's pan is the mouth's own angle round the microphone: all of it)
@@ -1171,8 +1180,8 @@ static func near_plan(ks: PackedFloat32Array, who: PackedStringArray, seed: int)
 	return out
 
 
-## What each ear makes of a mouth at [param q] (listener frame, m), as the act sounds' head does: `[gain L, delay L, alpha L, gain R,
-## delay R, alpha R, behind]` - each ear's level against the capsule's (its own distance; the level the near sets stays the
+## What each ear makes of a mouth at [param q] (listener frame, m), as the act sounds' head does: `[gain L, delay L, alpha L, gain
+## R, delay R, alpha R, behind]` - each ear's level against the capsule's (its own distance; the level the near sets stays the
 ## voice's), its delay in frames past the nearer ear's (straight where it sees the mouth, else round the head), its highs' share
 ## by the angle (Brown and Duda's shadow), and how much of the highs a mouth behind loses.
 func _ear_point(q: Vector3) -> PackedFloat32Array:
@@ -1188,7 +1197,8 @@ func _ear_point(q: Vector3) -> PackedFloat32Array:
 		var d := p.distance_to(ear)
 		var cos_th := clampf(u.x * side_s, -1.0, 1.0)
 		var th := rad_to_deg(acos(cos_th))
-		alphas[e] = EAR_ALPHA_LEAST if th > EAR_THETA_LEAST else (1.0 + EAR_ALPHA_LEAST / 2.0) + (1.0 - EAR_ALPHA_LEAST / 2.0) * cos(deg_to_rad(th * 180.0 / EAR_THETA_LEAST))
+		alphas[e] = EAR_ALPHA_LEAST if th > EAR_THETA_LEAST else (1.0 + EAR_ALPHA_LEAST / 2.0) + (1.0 - EAR_ALPHA_LEAST / 2.0) \
+			* cos(deg_to_rad(th * 180.0 / EAR_THETA_LEAST))
 		var path := d
 		if cos_th * r < EAR_HEAD:
 			var tangent := sqrt(maxf(r * r - EAR_HEAD * EAR_HEAD, 0.0))

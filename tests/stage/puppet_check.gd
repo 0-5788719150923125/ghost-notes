@@ -1,34 +1,36 @@
 extends Node
 
-## puppet_check - a drawing made a puppet, as the stage plays it ([PuppetRig], [PuppetBody], the puppet verbs in [Actions]) and as the
-## cartoon's producer checks what its director writes ([CartoonProducer]; next/cartoon.md).
+## puppet_check - a drawing made a puppet, as the stage plays it ([PuppetRig], [PuppetBody], the puppet verbs in [Actions]) and as
+## the cartoon's producer checks what its director writes ([CartoonProducer]; next/cartoon.md).
 ##
 ##   tests/run_boot_probe.sh tests/stage/puppet_check.gd 120
 ##
 ## What it holds, on a rig made here (a body and a jaw on six bones) and a stage made here that steps as the real one does:
 ##   - the rig reads whole: its bones parents first, its layers' pictures, its anchor (the root over its feet) and height;
 ##   - its node skins: every vertex of every layer weighs 1 across its bones as the [Polygon2D] holds them (a packed array filled
-##     through a dictionary is a copy, and would leave every weight 0 - the control: a layer built that way is found); a puppet of a
-##     model sheet builds only the drawing it shows, and another when it swaps to it (the control);
+##     through a dictionary is a copy, and would leave every weight 0 - the control: a layer built that way is found); a puppet of
+##     a model sheet builds only the drawing it shows, and another when it swaps to it (the control);
 ##   - a pose turns an arm toward where it points, never past [constant PuppetBody.REACH]; `rest` takes it back;
-##   - `move` carries a puppet to its place along the window; `strike` lands its blow at the swing's end and not before (the victim
-##     recoils only then); `hop` is off the ground mid-way and down at the end; `talk` opens the jaw and closing it shuts it;
+##   - `move` carries a puppet to its place along the window; `strike` lands its blow at the swing's end and not before (the
+##     victim recoils only then); `hop` is off the ground mid-way and down at the end; `talk` opens the jaw and closing it shuts
+##     it;
 ##   - the producer's check passes a storyboard that plays, and names each fault in one that does not: a rig not in the cast, a
 ##     backdrop not among the sets, a span aimed at someone not in the shot, a verb there is none of, a length far off (controls);
-##   - a director's reply is read through words and fences round its JSON; a board written for a cartoon that loops loops, one that
-##     does not holds its last shot (the control);
+##   - a director's reply is read through words and fences round its JSON; a board written for a cartoon that loops loops, one
+##     that does not holds its last shot (the control);
 ##   - a pose bends the limbs all the way, and its own drawing swaps in only once they have bent most of the way (the control: not
-##     on the step it is asked for), a blow's reeling at once; a drawing facing us is mirrored only where the sheet has no profile;
+##     on the step it is asked for), a blow's reeling at once; a drawing facing us is mirrored only where the sheet has no
+##     profile;
 ##   - a camera that frames someone is placed by their place, height and face (its eye straight in front, as far as the size asks;
 ##     a two-shot holds both), and the producer's check names a camera framing someone not in the shot (the control);
-##   - a mood is carried into a character's next shot past shots without it (the control: a shot that sets its own keeps it); a walk
-##     that crawls is sent back (the control: a brisk one passes); an arm that reaches in from an edge is kept off it;
-##   - `emerge` starts small and faint at the other's middle and ends clear and risen; `move`'s arc bows its path; `change` swaps a
-##     backdrop's picture; a profile with two legs walks on them;
-##   - a set's ground line reads sorted and is followed between its points; the surveyor's line laid along a painted edge lands on it
-##     from points a little off it (the control: `snap: false` keeps them where they were written);
-##   - a model sheet ([PuppetSheet]): each drawing is painted after the one it is painted from, and the drawing shown is the mood's,
-##     else the view's with that mouth (wide falling back to open, open to closed), else the front.
+##   - a mood is carried into a character's next shot past shots without it (the control: a shot that sets its own keeps it); a
+##     walk that crawls is sent back (the control: a brisk one passes); an arm that reaches in from an edge is kept off it;
+##   - `emerge` starts small and faint at the other's middle and ends clear and risen; `move`'s arc bows its path; `change` swaps
+##     a backdrop's picture; a profile with two legs walks on them;
+##   - a set's ground line reads sorted and is followed between its points; the surveyor's line laid along a painted edge lands on
+##     it from points a little off it (the control: `snap: false` keeps them where they were written);
+##   - a model sheet ([PuppetSheet]): each drawing is painted after the one it is painted from, and the drawing shown is the
+##     mood's, else the view's with that mouth (wide falling back to open, open to closed), else the front.
 
 var _fails := 0
 var _dir := ""
@@ -71,7 +73,8 @@ func _run() -> void:
 	_ok(r.ok(), "the rig reads whole (%s)" % r.error)
 	_ok((r.data["bones"] as Array).size() == 7 and String(r.data["bones"][0]["name"]) == "root", "its bones read, root first")
 	_ok(r.images.has("body") and r.images.has("jaw"), "its layers' pictures read")
-	_ok(r.anchor().is_equal_approx(Vector2(32, 60)) and is_equal_approx(r.height(), 56.0), "its anchor is the root over its feet, its height top to feet")
+	_ok(r.anchor().is_equal_approx(Vector2(32, 60)) and is_equal_approx(r.height(), 56.0),
+		"its anchor is the root over its feet, its height top to feet")
 	_skins(r)
 	_poses(r)
 	_verbs()
@@ -139,7 +142,8 @@ func _poses(r: PuppetRig) -> void:
 	var pb := PuppetBody.new(r, 1, 1.0)
 	var up := pb.pose_angles("arms_up")
 	# arm_l points left (180 on the screen); arms_up points it up and left (-125): a turn of 55 degrees clockwise
-	_ok(is_equal_approx(float(up.get("arm_l", 0.0)), 55.0), "arms_up turns the left arm toward up and left (%s)" % up.get("arm_l"))
+	_ok(is_equal_approx(float(up.get("arm_l", 0.0)), 55.0), "arms_up turns the left arm toward up and left (%s)"
+		% up.get("arm_l"))
 	var far := pb.pose_angles("rest", 10.0, "left")
 	_ok(absf(float(far.get("arm_l", 0.0))) <= PuppetBody.REACH + 0.01, "an arm never turns past its reach")
 	_ok(pb.pose_angles("rest").is_empty(), "rest holds nothing")
@@ -228,10 +232,13 @@ func _checks() -> void:
 	_ok(p.check(bad).contains("should run about"), "control: a length far off is named")
 	var said := "Here it is:\n```json\n" + JSON.stringify(good) + "\n```\nThat is the storyboard."
 	var got: Variant = CartoonProducer.parse_board(said)
-	_ok(got is Dictionary and (got as Dictionary).get("sequence", []).size() == 2, "a reply's JSON is read through the words and fences round it")
-	_ok(is_equal_approx(Storyboard.silent_length(Storyboard.from_data(good, "test")), 10.0), "a silent note runs as long as its storyboard's holds")
+	_ok(got is Dictionary and (got as Dictionary).get("sequence", []).size() == 2,
+		"a reply's JSON is read through the words and fences round it")
+	_ok(is_equal_approx(Storyboard.silent_length(Storyboard.from_data(good, "test")), 10.0),
+		"a silent note runs as long as its storyboard's holds")
 	var round_and_round := CartoonProducer.settled(good, true)
-	_ok(bool(round_and_round["loop"]) and not bool(round_and_round["bookend"]), "a cartoon that loops is written to follow its last shot with its first, no fade at its ends")
+	_ok(bool(round_and_round["loop"]) and not bool(round_and_round["bookend"]),
+		"a cartoon that loops is written to follow its last shot with its first, no fade at its ends")
 	_ok(not bool(CartoonProducer.settled(good, false)["loop"]), "the control: one that does not loop holds its last shot")
 
 
@@ -266,7 +273,8 @@ func _swaps(r: PuppetRig) -> void:
 	for i in 60:
 		pb.step(1.0 / 60.0, Vector3.ZERO)
 	var want := float(pb.pose.get("arm_l", 0.0))
-	_ok(absf(float(pb._angle["arm_l"]) - want) < 0.1 * absf(want), "a pose bends the arm all the way (%.1f of %.1f)" % [pb._angle["arm_l"], want])
+	_ok(absf(float(pb._angle["arm_l"]) - want) < 0.1 * absf(want), "a pose bends the arm all the way (%.1f of %.1f)"
+		% [pb._angle["arm_l"], want])
 	var hit := PuppetBody.new(r, 2, 1.0)
 	hit.react("windup", 0.5)
 	hit.step(1.0 / 60.0, Vector3.ZERO)
@@ -282,22 +290,25 @@ func _framing() -> void:
 		{"id": "a", "kind": "puppet", "rig": _dir, "height": 1.0, "at": [0.5, -0.72, 0]},
 		{"id": "b", "kind": "puppet", "rig": _dir, "height": 1.0, "at": [-0.5, -0.72, 0]}]}
 	var cam := p.frame_camera(shot, {"frame": "a", "size": "face"})
-	# the fixture's face: three quarters up its head bone (16 px down a 56 px figure on row 60); its head from its top to its neck,
-	# where the head bone joins (row 40)
+	# the fixture's face: three quarters up its head bone (16 px down a 56 px figure on row 60); its head from its top to its
+	# neck, where the head bone joins (row 40)
 	var head_lo := -0.72 + (60.0 - 40.0) / 56.0
 	var frame_h := (0.28 - head_lo) * 1.35
 	var look: Array = cam.get("look", [0, 0, 0])
 	var eye: Array = cam.get("eye", [0, 0, 0])
-	_ok(absf(float(look[0]) - 0.5) < 0.01 and absf(float(look[1]) - (0.28 + head_lo) * 0.5) < 0.01, "a face shot looks at the middle of the head (%s)" % [look])
+	_ok(absf(float(look[0]) - 0.5) < 0.01 and absf(float(look[1]) - (0.28 + head_lo) * 0.5) < 0.01,
+		"a face shot looks at the middle of the head (%s)" % [look])
 	_ok(absf(float(eye[2]) - frame_h / tan(deg_to_rad(20.0))) < 0.01 and is_equal_approx(float(eye[0]), float(look[0])),
 		"its eye stands straight in front, as far as the head fills the frame")
 	p._faces["faceless"] = {"x": 0.0, "y": 0.8, "neck": null, "ok": false}
 	shot["cast"][2]["rig"] = "faceless"
 	var whole := p.frame_camera(shot, {"frame": "b", "size": "face"})
-	_ok(absf(float(whole["look"][1]) - (-0.72 + 0.5)) < 0.01 and float(whole["fov"]) == 48.0, "one drawn with no face to aim at is held whole")
+	_ok(absf(float(whole["look"][1]) - (-0.72 + 0.5)) < 0.01 and float(whole["fov"]) == 48.0,
+		"one drawn with no face to aim at is held whole")
 	shot["cast"][2]["rig"] = _dir
 	var two := p.frame_camera(shot, {"frame": ["a", "b"], "size": "chest"})
-	_ok(absf(float(two["look"][0])) < 0.01 and float(two["eye"][2]) > float(eye[2]), "a two-shot is centered between them and farther off")
+	_ok(absf(float(two["look"][0])) < 0.01 and float(two["eye"][2]) > float(eye[2]),
+		"a two-shot is centered between them and farther off")
 	_ok(p.frame_camera(shot, {"frame": "nobody"}).is_empty(), "framing nobody in the shot places nothing")
 	var board := _board()
 	board["sequence"][0]["camera"] = {"frame": "nobody", "size": "face"}
@@ -316,15 +327,18 @@ func _story() -> void:
 	var third: Array = got["sequence"][2]["track"]["spans"]
 	_ok(third.size() == 1 and String(third[0]["args"]["mood"]) == "scared" and is_zero_approx(float(third[0]["at"])),
 		"a mood is carried into the next shot it is in, past a shot without it")
-	_ok((got["sequence"][3]["track"]["spans"] as Array).size() == 1, "control: a shot that sets its own mood at its start keeps it alone")
+	_ok((got["sequence"][3]["track"]["spans"] as Array).size() == 1,
+		"control: a shot that sets its own mood at its start keeps it alone")
 	_ok((got["sequence"][1]["track"]["spans"] as Array).is_empty(), "nobody absent is given a mood")
 	var p := CartoonProducer.new("", "", {"seconds": 10, "cast": [{"name": "x", "picture": ""}, {"name": "y", "picture": ""},
 		{"name": "arm", "picture": "", "reaches": "left"}], "sets": [{"name": "room", "place": "a room"}]})
 	var slow := _board()
-	slow["sequence"][0]["track"]["spans"].append({"action": "move", "target": "x", "from": 0.0, "to": 4.0, "args": {"to": [1.5, -0.72, 0]}})
+	slow["sequence"][0]["track"]["spans"].append({"action": "move", "target": "x", "from": 0.0, "to": 4.0,
+		"args": {"to": [1.5, -0.72, 0]}})
 	_ok(p.check(slow).contains("a crawl"), "a walk that crawls is sent back")
 	var brisk := _board()
-	brisk["sequence"][0]["track"]["spans"].append({"action": "move", "target": "x", "from": 0.0, "to": 0.8, "args": {"to": [-1.5, -0.72, 0]}})
+	brisk["sequence"][0]["track"]["spans"].append({"action": "move", "target": "x", "from": 0.0, "to": 0.8,
+		"args": {"to": [-1.5, -0.72, 0]}})
 	_ok(p.check(brisk).is_empty(), "control: a brisk walk passes (%s)" % p.check(brisk))
 	var insert := {"camera": {"eye": [0, 0, 4], "look": [0, 0, 0], "fov": 48},
 		"cast": [{"id": "hand", "kind": "puppet", "rig": "arm", "height": 1.0, "at": [0.2, 0, 0]}],
@@ -337,8 +351,10 @@ func _story() -> void:
 	var w := 0.8 * h
 	var x := float(insert["cast"][0]["at"][0])
 	var to := float(insert["track"]["spans"][0]["args"]["to"][0])
-	_ok(absf(x - w * 0.5 + half_w) < 0.01 and absf(to - x) < 0.01, "an arm reaching in from the left keeps its end at the frame's edge (%.2f)" % (x - w * 0.5))
-	_ok(h > 1.0 and absf(to + w * 0.5 - 0.9) < 0.01, "and is drawn bigger, so its far end gets where its move sends it (%.2f tall)" % h)
+	_ok(absf(x - w * 0.5 + half_w) < 0.01 and absf(to - x) < 0.01,
+		"an arm reaching in from the left keeps its end at the frame's edge (%.2f)" % (x - w * 0.5))
+	_ok(h > 1.0 and absf(to + w * 0.5 - 0.9) < 0.01,
+		"and is drawn bigger, so its far end gets where its move sends it (%.2f tall)" % h)
 	var spans: Array = insert["track"]["spans"]
 	_ok(spans.size() == 2 and spans.all(func(sp: Dictionary) -> bool: return String(sp["action"]) == "move" and not bool(sp["args"]["turn"])),
 		"it never turns round: its moves keep their way and a turn aimed at it is dropped")
@@ -346,8 +362,10 @@ func _story() -> void:
 	var stage := FakeStage.new()
 	add_child(stage)
 	var rng := RandomNumberGenerator.new()
-	var body: Cast.Actor = Cast.make("puppet", rng, {"id": "body", "kind": "puppet", "rig": _dir, "height": 1.0, "at": [0.0, -0.7, 0]})
-	var soul: Cast.Actor = Cast.make("puppet", rng, {"id": "soul", "kind": "puppet", "rig": _dir, "height": 0.5, "at": [0.0, 0.0, 0], "hidden": true})
+	var body: Cast.Actor = Cast.make("puppet", rng,
+		{"id": "body", "kind": "puppet", "rig": _dir, "height": 1.0, "at": [0.0, -0.7, 0]})
+	var soul: Cast.Actor = Cast.make("puppet", rng,
+		{"id": "soul", "kind": "puppet", "rig": _dir, "height": 0.5, "at": [0.0, 0.0, 0], "hidden": true})
 	var set_a: Cast.Actor = Cast.make("backdrop", rng, {"id": "set", "kind": "backdrop", "picture": "room", "at": [0, 0, -3]})
 	stage.cast = {"body": body, "soul": soul, "set": set_a}
 	var f := AudioFeatures.new()
@@ -355,10 +373,12 @@ func _story() -> void:
 	em.begin(stage, [soul])
 	em.apply(stage, [soul], 0.0, f, 0.03)
 	var mid := -0.7 + 0.45
-	_ok(soul.fade < 0.01 and soul.scale < 0.15 and absf(soul.pos.y + soul.scale * 0.5 - mid) < 0.01, "emerge starts faint and small at the other's middle")
+	_ok(soul.fade < 0.01 and soul.scale < 0.15 and absf(soul.pos.y + soul.scale * 0.5 - mid) < 0.01,
+		"emerge starts faint and small at the other's middle")
 	em.apply(stage, [soul], 1.0, f, 0.03)
 	em.finish(stage, [soul])
-	_ok(is_equal_approx(soul.fade, 1.0) and is_equal_approx(soul.scale, 0.5) and soul.pos.y > mid, "and ends clear, full size and risen")
+	_ok(is_equal_approx(soul.fade, 1.0) and is_equal_approx(soul.scale, 0.5) and soul.pos.y > mid,
+		"and ends clear, full size and risen")
 	var mv := Actions.make("move", {"to": [1.0, 0.0, 0.0], "arc": 0.4, "gait": "float"}, rng)
 	soul.pos = Vector3(-1.0, 0.0, 0.0)
 	mv.begin(stage, [soul])
@@ -420,8 +440,8 @@ func _board() -> Dictionary:
 		shot.call(5.0, [{"from": 1.0, "to": 2.0, "action": "strike", "target": "x", "args": {"at": "y"}}])]}
 
 
-## A rig as rig.py writes one: a 64 x 64 body on a root, a head, an arm and a hand to the left, two legs, and a jaw over a square of
-## mouth on the head.
+## A rig as rig.py writes one: a 64 x 64 body on a root, a head, an arm and a hand to the left, two legs, and a jaw over a square
+## of mouth on the head.
 func _make_rig(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	for name in ["skin", "jaw"]:

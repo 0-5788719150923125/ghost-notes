@@ -2,14 +2,16 @@ extends SceneTree
 
 ## render_audit_check - an export audits what it records ([RenderAudit]). It holds:
 ##
-## - a format that answers the audit, a thing of it in front of the eye, sampled frame by frame as the render samples it: a steady show
-##   leaves `{audited: true}`, no findings, and a clean line;
+## - a format that answers the audit, a thing of it in front of the eye, sampled frame by frame as the render samples it: a steady
+##   show leaves `{audited: true}`, no findings, and a clean line;
 ## - the same thing whipped across the frame: the file holds the finding before the render ends (the progress line reads it as it
-##   goes) and whole after, and the line names the rule, the thing, when and how much (control: the steady show's line names nothing);
+##   goes) and whole after, and the line names the rule, the thing, when and how much (control: the steady show's line names
+##   nothing);
 ## - findings ranked by how far past what each rule allows: the worst named first;
 ## - a format that answers no audit leaves `{audited: false}` and no line (the control).
 ##
-## The render samples on `RenderingServer.frame_pre_draw`, which a headless run never emits: the test hands in each frame as that does.
+## The render samples on `RenderingServer.frame_pre_draw`, which a headless run never emits: the test hands in each frame as that
+## does.
 ##
 ##   godot --headless --path . --script tests/export/render_audit_check.gd
 
@@ -58,7 +60,8 @@ func _run() -> void:
 	vp.add_child(fmt)
 	# steady: the box drifts a little a meter in front of the eye
 	var steady := _render(fmt, DIR.path_join("steady.json"), func(t: float) -> Vector3: return Vector3(0.02 * sin(t), 0.0, -1.0), false)
-	_ok(bool(steady["after"].get("audited", false)) and (steady["after"]["findings"] as Array).is_empty() and int(steady["after"]["frames"]) > 100
+	_ok(bool(steady["after"].get("audited", false)) and (steady["after"]["findings"] as Array).is_empty()
+		and int(steady["after"]["frames"]) > 100
 		and RenderAudit.line(steady["after"]).begins_with("Show audit: clean"),
 		"a steady show: audited, nothing found, said clean (%s)" % RenderAudit.line(steady["after"]))
 	# whipped: across the frame at 4 m/s, a second in
@@ -93,8 +96,9 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-## Four seconds of [param fmt] rendered at 30 frames a second, its box where [param at] says at each moment, audited into
-## [param path]: `{during, after}` - the file read at 3.3 s, once a finding a second in has closed (when [param mid] asks) and after the render ends.
+## Four seconds of [param fmt] rendered at 30 frames a second, its box where [param at] says at each moment, audited into [param
+## path]: `{during, after}` - the file read at 3.3 s, once a finding a second in has closed (when [param mid] asks) and after the
+## render ends.
 func _render(fmt: Boxed, path: String, at: Callable, mid: bool) -> Dictionary:
 	var audit := RenderAudit.new(fmt, path, func() -> float: return _t)
 	audit.watch()

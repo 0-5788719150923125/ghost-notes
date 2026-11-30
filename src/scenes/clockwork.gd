@@ -570,7 +570,8 @@ func _draw_gear(g: Dictionary, u: float) -> void:
 				Layer.soft_blob(self, rp, float(sp.r) * sc, wc, 5)
 
 	# Hub and bore.
-	draw_circle(center, float(g.hub_r) * sc, Color.from_hsv(_hue, _sat, clampf(0.30 * db + 0.18 + 0.30 * _glow, 0.0, 1.0), 0.95 * af))
+	draw_circle(center, float(g.hub_r) * sc,
+		Color.from_hsv(_hue, _sat, clampf(0.30 * db + 0.18 + 0.30 * _glow, 0.0, 1.0), 0.95 * af))
 	draw_circle(center, float(g.bore_r) * sc, Color(0.015, 0.02, 0.03, af))
 
 	# Hub glow, flaring on the beat.

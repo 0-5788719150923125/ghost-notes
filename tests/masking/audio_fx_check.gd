@@ -109,7 +109,8 @@ func _check_bed_under_voice() -> void:
 		e_all += bed[i] * bed[i]
 		e_hi += hp[i] * hp[i]
 	var share := e_hi / maxf(e_all, 1e-12)
-	_expect(share < 0.15, "the ambience bed sits in the reader's register: %.0f%% of its energy above 180 Hz under a 220 Hz voice" % (share * 100.0))
+	_expect(share < 0.15, "the ambience bed sits in the reader's register: %.0f%% of its energy above 180 Hz under a 220 Hz voice"
+		% (share * 100.0))
 	# 2) the pumping: the bed in the gaps against the bed during words
 	var in_word := 0.0
 	var in_gap := 0.0

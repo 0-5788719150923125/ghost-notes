@@ -114,15 +114,18 @@ func _initialize() -> void:
 	_ok(said == "max: af_heart 60, bf_emma 40", "a share that never moves is one number - and Max weighs it: %s" % said)
 	said = VoiceBlend.compose("mix", "", [{"reader": "bf_emma", "weight": 1.0}], {"breath": [0.7, 0.7, 0.7, 0.7, 0.7],
 		"push": [0, 0, 0, 0, 0], "noise": {"kind": "wander", "amount": 0.0, "seed": 3}})
-	_ok(said == "mix: bf_emma; breath 0.7", "one reader shaped is a line; a lane of nothing and noise of nothing unsaid: %s" % said)
-	_ok(VoiceBlend.compose("mix", "", [{"reader": "af_heart", "weight": 1.0}]) == "", "CONTROL: one reader unshaped writes nothing")
+	_ok(said == "mix: bf_emma; breath 0.7", "one reader shaped is a line; a lane of nothing and noise of nothing unsaid: %s"
+		% said)
+	_ok(VoiceBlend.compose("mix", "", [{"reader": "af_heart", "weight": 1.0}]) == "",
+		"CONTROL: one reader unshaped writes nothing")
 	_ok(VoiceBlend.compose("mix", "", []) == "", "CONTROL: nobody writes nothing")
 	_ok(VoiceBlend.readers("mix: af_heart 2, bf_emma") == PackedStringArray(["af_heart", "bf_emma"]),
 		"its readers, in its order")
 	_ok(VoiceBlend.wanders("mix: bf_emma; noise wander 0.2") and not VoiceBlend.wanders("mix: bf_emma; noise fixed 0.2"),
 		"whether its noise wanders")
 	_ok(VoiceBlend.moves("mix: af_heart 60/40, bf_emma") and VoiceBlend.moves("mix: bf_emma; breath 0/0.5")
-		and VoiceBlend.moves("mix: bf_emma; noise wander 0.2"), "a curve that moves, or noise that wanders, moves within a paragraph")
+		and VoiceBlend.moves("mix: bf_emma; noise wander 0.2"),
+			"a curve that moves, or noise that wanders, moves within a paragraph")
 	_ok(not VoiceBlend.moves("mix: af_heart 2, bf_emma") and not VoiceBlend.moves("mix: bf_emma; breath 0.5/0.5")
 		and not VoiceBlend.moves("mix: bf_emma; noise fixed 0.2") and not VoiceBlend.moves(""),
 		"CONTROL: one weight, a flat lane, fixed noise and nothing do not")
@@ -181,7 +184,8 @@ func _initialize() -> void:
 		_ok(not Registry.label(VoiceBlend.SHAPES, k).is_empty() and not Registry.blurb(VoiceBlend.SHAPES, k).is_empty()
 			and (row["mix"] as Array).size() == VoiceBlend.POINTS and (row["breath"] as Array).size() == VoiceBlend.POINTS
 			and (row["push"] as Array).size() == VoiceBlend.POINTS, "Shape '%s' has a label, a blurb and its points" % k)
-	_ok(host.contains("WEIGHT_MAX = %d.0" % int(VoiceBlend.WEIGHT_MAX)) and host.contains("POINTS_MOST = %d" % VoiceBlend.POINTS_MOST),
+	_ok(host.contains("WEIGHT_MAX = %d.0" % int(VoiceBlend.WEIGHT_MAX))
+		and host.contains("POINTS_MOST = %d" % VoiceBlend.POINTS_MOST),
 		"a weight's most and a curve's most points are blend.py's")
 
 	print("voice_blend_unit: ", "ALL OK" if _fail == 0 else "%d FAILED" % _fail)

@@ -26,7 +26,8 @@ var _busy := false
 var _pending_builder := Callable()
 var _pending_snapshot := {}
 var _has_pending := false            # a job-pattern snapshot is {}, so emptiness never means "no work"
-var _pending_retain: RefCounted = null   # a Callable holds only an object ID and does not keep a RefCounted job alive, so the forge retains it until its build has run
+# a Callable holds only an object ID and does not keep a RefCounted job alive, so the forge retains it until its build has run
+var _pending_retain: RefCounted = null
 ## The job that built the packet now in `_packet`, swapped with it in one assignment (see [method packet_source]).
 var _packet_src: RefCounted = null
 var _fails := 0                          # consecutive builds that returned no packet

@@ -411,7 +411,8 @@ def main(argv=None) -> int:
 
     say("%s%s: %d sentences (%.1f minutes), %d held out: %d steps of %d, %.1f s stretches" % (
         {"kept": "Kokoro's delivery kept", "pitch": "its pitch and energy taught", "taught": "its delivery taught"}[delivery],
-        ", WavLM listening" if ear is not None else "", len(train), sum(int(x["frames"].sum()) for x in train) * HOP / SR / 60.0, len(held), steps, size, seconds))
+        ", WavLM listening" if ear is not None else "", len(train), sum(int(x["frames"].sum()) for x in train) * HOP / SR / 60.0,
+            len(held), steps, size, seconds))
     if step == 0 and held:
         listen()
     model.decoder.train()

@@ -25,16 +25,19 @@ const CEILING := 0.89
 const SOURCES := {
 	"noise": {"label": "Noise", "blurb": "Hiss: `color` white (bright), pink (even) or brown (deep rumble). The start of wind, rain, roar, breath, static, a crowd."},
 	"sine": {"label": "Sine", "blurb": "A pure tone on `pitch` (Hz): a whistle, a hum, a beep, a whine."},
-	"saw": {"label": "Saw", "blurb": "A buzzing tone on `pitch`, every harmonic: engines, motors, a drone; dark through a low-pass."},
+	"saw": {"label": "Saw",
+		"blurb": "A buzzing tone on `pitch`, every harmonic: engines, motors, a drone; dark through a low-pass."},
 	"pulse": {"label": "Pulse", "blurb": "A hollow, reedy tone on `pitch`: a buzzer, an alarm, an old machine."},
 	"triangle": {"label": "Triangle", "blurb": "A soft tone on `pitch`, few harmonics: a mellow hum or chime."},
 	"modal": {"label": "Struck thing", "blurb": "A struck object: `modes` [[Hz, seconds to die away, level], ...] rung at each time in `hits`. Metal rings long with uneven partials, wood is short and low, glass high and bright; a can a few short high modes."},
-	"pluck": {"label": "Plucked string", "blurb": "A string at `pitch` struck at each time in `hits`, ringing `decay` seconds, `bright` 0 (dull) to 1 (bright)."},
+	"pluck": {"label": "Plucked string",
+		"blurb": "A string at `pitch` struck at each time in `hits`, ringing `decay` seconds, `bright` 0 (dull) to 1 (bright)."},
 	"crackle": {"label": "Crackle", "blurb": "Random clicks, `rate` a second, each `decay` seconds long: fire, rain on a roof, gravel, static pops, a Geiger counter."},
 }
 ## What a layer can be told (sound.py's layer fields), and the patch's own: each a row the designer is told.
 const FIELDS := {
-	"secs": {"label": "Seconds the voice waits", "blurb": "A patch's own: how long the voice waits for the sound before it speaks again."},
+	"secs": {"label": "Seconds the voice waits",
+		"blurb": "A patch's own: how long the voice waits for the sound before it speaks again."},
 	"tail": {"label": "Tail", "blurb": "A patch's own: seconds the sound goes on after the voice comes back, under its words (0 for none). The sound is secs + tail long."},
 	"gain": {"label": "Gain", "blurb": "dB. A patch's: 0 or less, the whole sound's loudness (0 its loudest sample at full level; -12 a distant or small sound). A layer's: its share in the mix."},
 	"room": {"label": "Room", "blurb": "A patch's own: {\"seconds\", \"damp\" 0 bright to 1 dark, \"mix\" 0 dry to 1 all room} - a reverb round the whole sound: a hall, a stairwell, outdoors (short or none)."},
@@ -199,14 +202,15 @@ static func made(key: String) -> Dictionary:
 	return {"wav": wav, "secs": float(p.get("secs", 0.0)), "tail": float(p.get("tail", 0.0)), "heard": heard_of(key)}
 
 
-## The sounds made for the marks in [param text]: `{key: {wav, secs, tail, level}}`, each mark with its version used made into sound
-## (what a desk plays, at its level in dB, and the voice waits for).
+## The sounds made for the marks in [param text]: `{key: {wav, secs, tail, level}}`, each mark with its version used made into
+## sound (what a desk plays, at its level in dB, and the voice waits for).
 static func made_in(text: String) -> Dictionary:
 	var out := {}
 	for m in marks_in(text):
 		var got := made(String((m as Dictionary)["key"]))
 		if not got.is_empty():
-			out[String(m["key"])] = {"wav": got["wav"], "secs": got["secs"], "tail": got["tail"], "level": level_of(String(m["key"]))}
+			out[String(m["key"])] = {"wav": got["wav"], "secs": got["secs"], "tail": got["tail"],
+				"level": level_of(String(m["key"]))}
 	return out
 
 
@@ -308,7 +312,8 @@ static func heard_text(h: Dictionary, lines := 90) -> String:
 	if h.is_empty():
 		return "(not made yet)"
 	var out := PackedStringArray()
-	out.append("length %.2f s; peak %.1f dB, loudest %.1f s in" % [float(h.get("seconds", 0.0)), float(h.get("peak_db", 0.0)), float(h.get("loudest_at", 0.0))])
+	out.append("length %.2f s; peak %.1f dB, loudest %.1f s in"
+		% [float(h.get("seconds", 0.0)), float(h.get("peak_db", 0.0)), float(h.get("loudest_at", 0.0))])
 	var onsets: Array = h.get("onsets", [])
 	out.append("onsets (s): %s" % (", ".join(PackedStringArray(onsets.map(func(o: Variant) -> String: return "%.2f" % float(o)))) if not onsets.is_empty() else "none"))
 	var fade: Variant = h.get("fade")
@@ -321,5 +326,6 @@ static func heard_text(h: Dictionary, lines := 90) -> String:
 	for i in range(0, frames.size(), step):
 		var fr: Dictionary = frames[i]
 		out.append("%.1f: %.0f dB, %s, %s" % [float(fr.get("t", 0.0)), float(fr.get("db", -120.0)),
-			"-" if fr.get("bright") == null else "%d Hz" % int(fr["bright"]), "-" if fr.get("pitch") == null else "%d Hz" % int(fr["pitch"])])
+			"-" if fr.get("bright") == null else "%d Hz" % int(fr["bright"]), "-" if fr.get("pitch") == null else "%d Hz"
+				% int(fr["pitch"])])
 	return "\n".join(out)

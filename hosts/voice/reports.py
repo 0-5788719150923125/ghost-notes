@@ -1,6 +1,6 @@
-"""What a voice host tells the app as it works, for the inference host and the training scripts alike (hosts/voice/train/): a line it
-says, prefixed with what is speaking, and how far along it is - a number written to a file the app reads, written whole (a temporary
-file renamed over it) so the app never reads half a number. Standard library only: every environment imports it."""
+"""What a voice host tells the app as it works, for the inference host and the training scripts alike (hosts/voice/train/): a line
+it says, prefixed with what is speaking, and how far along it is - a number written to a file the app reads, written whole (a
+temporary file renamed over it) so the app never reads half a number. Standard library only: every environment imports it."""
 
 import os
 

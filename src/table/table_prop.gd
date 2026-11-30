@@ -3,21 +3,23 @@ class_name TableProp
 
 ## TableProp - the table itself as a prop: its top, what holds it up and the cloths laid on it, as a person tunes them on a table
 ## show's Props card ([EpisodeProps]) and an agent refines them ([TableRefine]). Each property reads the table as it is made safe
-## ([Tables]) and writes what the set dresser wrote (`table.json`'s `top` and `layers`), so the table stands as it did but for what
-## was changed: its size, shape, corners, edge and thickness, what holds it up, what its top is made of and its finish; a cloth's
-## fabric, pattern, colors, size and lie.
+## ([Tables]) and writes what the set dresser wrote (`table.json`'s `top` and `layers`), so the table stands as it did but for
+## what was changed: its size, shape, corners, edge and thickness, what holds it up, what its top is made of and its finish; a
+## cloth's fabric, pattern, colors, size and lie.
 ##
 ## Built alone for its picture and its 3D view ([method made]): the table whole on its base, the painting laid where it takes it.
 
 ## What a top can be told. Each row's `default` is replaced by what the table is now when it is shown ([method shown]).
 const FIELDS := {
-	"width": {"label": "Width (cm)", "blurb": "How wide the top is, side to side. A top too small to hold the cards is made larger.",
+	"width": {"label": "Width (cm)",
+		"blurb": "How wide the top is, side to side. A top too small to hold the cards is made larger.",
 		"type": "float", "min": 60.0, "max": 360.0, "step": 1.0, "default": 190.0},
 	"depth": {"label": "Depth (cm)", "blurb": "How deep the top is, front to back.", "type": "float", "min": 50.0, "max": 260.0,
 		"step": 1.0, "default": 85.0},
 	"shape": {"label": "Shape", "blurb": "The top's outline.", "type": "enum", "options": ["rect", "round", "oval", "polygon"],
 		"labels": {"rect": "Rectangle", "round": "Round", "oval": "Oval", "polygon": "Many-sided"}, "default": "rect"},
-	"corner": {"label": "Corners (cm)", "blurb": "How far a rectangle's corners are rounded.", "type": "float", "min": 0.0, "max": 60.0,
+	"corner": {"label": "Corners (cm)", "blurb": "How far a rectangle's corners are rounded.", "type": "float", "min": 0.0,
+		"max": 60.0,
 		"step": 0.5, "default": 0.0},
 	"edge": {"label": "Edge", "blurb": "The profile its edge is cut to.", "type": "enum",
 		"options": ["square", "eased", "bevel", "bullnose", "ogee", "bead"], "default": "eased"},
@@ -25,13 +27,15 @@ const FIELDS := {
 		"default": 4.0},
 	"base": {"label": "Base", "blurb": "What holds it up.", "type": "enum", "options": ["legs", "pedestal", "trestle", "none"],
 		"labels": {"legs": "Four legs", "pedestal": "A pedestal", "trestle": "Trestles", "none": "None seen"}, "default": "legs"},
-	"made": {"label": "Made of", "blurb": "What the top is made of: a material of its own, or the episode's painting.", "type": "enum",
+	"made": {"label": "Made of", "blurb": "What the top is made of: a material of its own, or the episode's painting.",
+		"type": "enum",
 		"options": ["wood", "stone", "metal", "ceramic", "leather", "fabric", "painted", "painting"],
 		"labels": {"fabric": "Baize", "painted": "Lacquer", "painting": "The painting"}, "default": "wood"},
 	"color": {"label": "Color", "blurb": "The top's color.", "type": "color", "default": "#5c3821"},
 	"polish": {"label": "Polish", "blurb": "How much the top shines.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
 		"default": 0.45},
-	"wear": {"label": "Wear", "blurb": "How worn the top is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.0},
+	"wear": {"label": "Wear", "blurb": "How worn the top is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+		"default": 0.0},
 	"boards": {"label": "Boards (cm)", "blurb": "How wide a wooden top's boards are; 0 one slab.", "type": "float", "min": 0.0,
 		"max": 60.0, "step": 1.0, "default": 0.0},
 }
@@ -44,7 +48,8 @@ const CLOTH_FIELDS := {
 		"labels": {"painting": "The painting"}, "default": "plain"},
 	"color": {"label": "Color", "blurb": "Its first color: a plain cloth's only one.", "type": "color", "default": "#e8dcc0"},
 	"color2": {"label": "Second color", "blurb": "The pattern's second color.", "type": "color", "default": "#3a2a20"},
-	"scale": {"label": "Pattern size (cm)", "blurb": "How big the pattern is.", "type": "float", "min": 0.3, "max": 120.0, "step": 0.5,
+	"scale": {"label": "Pattern size (cm)", "blurb": "How big the pattern is.", "type": "float", "min": 0.3, "max": 120.0,
+		"step": 0.5,
 		"default": 8.0},
 	"width": {"label": "Width (cm)", "blurb": "How wide it is, before it is turned.", "type": "float", "min": 10.0, "max": 320.0,
 		"step": 1.0, "default": 120.0},
@@ -67,7 +72,8 @@ static func top_values(top: Dictionary) -> Dictionary:
 	var kind := String(look.get("kind", "wood"))
 	var boards: Dictionary = top.get("boards", {}) if top.get("boards") is Dictionary else {}
 	return {"width": float(size[0]), "depth": float(size[1]), "shape": String(top.get("shape", "rect")),
-		"corner": float(top.get("corner", 0.0)), "edge": String(top.get("edge", "eased")), "thickness": float(top.get("thickness", 4.0)),
+		"corner": float(top.get("corner", 0.0)), "edge": String(top.get("edge", "eased")),
+			"thickness": float(top.get("thickness", 4.0)),
 		"base": String(top.get("base", "legs")),
 		"made": "painting" if painting else (kind if (FIELDS["made"]["options"] as Array).has(kind) else "painted"),
 		"color": String(look.get("color", FIELDS["color"]["default"])), "polish": float(look.get("polish", 0.45)),
@@ -82,7 +88,8 @@ static func cloth_values(layer: Dictionary) -> Dictionary:
 	return {"fabric": String(layer.get("fabric", "cotton")), "pattern": String(p.get("kind", "plain")),
 		"color": String(colors[0]) if colors.size() > 0 else String(CLOTH_FIELDS["color"]["default"]),
 		"color2": String(colors[1]) if colors.size() > 1 else String(CLOTH_FIELDS["color2"]["default"]),
-		"scale": float(p.get("scale", 8.0)), "width": float(size[0]), "depth": float(size[1]), "turn": float(layer.get("turn", 0.0)),
+		"scale": float(p.get("scale", 8.0)), "width": float(size[0]), "depth": float(size[1]),
+			"turn": float(layer.get("turn", 0.0)),
 		"fringe": float(layer.get("fringe", 0.0)), "sheen": float(layer.get("sheen", 0.5))}
 
 
@@ -215,9 +222,11 @@ static func line_of(top: Dictionary) -> String:
 	var size := "%d cm" % roundi(float(now["width"])) if String(now["shape"]) == "round" \
 		else "%d x %d cm" % [roundi(float(now["width"])), roundi(float(now["depth"]))]
 	var made := String(now["made"])
-	var of := "the painting" if made == "painting" else String((FIELDS["made"]["labels"] as Dictionary).get(made, made)).to_lower()
+	var of := "the painting" if made == "painting" \
+		else String((FIELDS["made"]["labels"] as Dictionary).get(made, made)).to_lower()
 	var base := String((FIELDS["base"]["labels"] as Dictionary).get(String(now["base"]), now["base"])).to_lower()
-	return "a %s %s of %s, on %s" % [size, shape, of, base] if String(now["base"]) != "none" else "a %s %s of %s" % [size, shape, of]
+	return "a %s %s of %s, on %s" % [size, shape, of, base] if String(now["base"]) != "none" else "a %s %s of %s" \
+		% [size, shape, of]
 
 
 ## What made-safe cloth [param layer] is, in a line: what the set dresser said it is, or its fabric and pattern.
@@ -251,7 +260,8 @@ static func made(spec: Dictionary, seed: int, painting := "") -> Dictionary:
 ## What a table made safe as [param spec] drawn from [param seed], with the painting whose digest is [param painting], is - as a
 ## short hash: its picture's name.
 static func hash_of(spec: Dictionary, seed: int, painting := "") -> String:
-	return ("table prop " + JSON.stringify([spec.get("top", {}), spec.get("layers", []), seed, painting], "", true)).sha256_text().left(16)
+	return ("table prop "
+		+ JSON.stringify([spec.get("top", {}), spec.get("layers", []), seed, painting], "", true)).sha256_text().left(16)
 
 
 ## The table [param spec] built on a worker ([method made]), waited for: `{node, size}`.

@@ -1,8 +1,9 @@
 extends Node
 
-## NOT a test. The painted surface photographed ([TablePaint], next/painted_surface.md): a mask on its cradle and an artist's station
-## ([code]paint_check[/code]'s, or the fixed table of a brief), a design that uses every finish and manner, and acts that lay it all on
-## with the station's own tools, read with a synthetic voice; a frame written part way through every act, or at the times asked for.
+## NOT a test. The painted surface photographed ([TablePaint], next/painted_surface.md): a mask on its cradle and an artist's
+## station ([code]paint_check[/code]'s, or the fixed table of a brief), a design that uses every finish and manner, and acts that
+## lay it all on with the station's own tools, read with a synthetic voice; a frame written part way through every act, or at the
+## times asked for.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table/paint_look_probe.gd 900 [--brief <a brief.md>] [--design <skin.json>]
 ##       [--times 12,30] [--loads N] [--out <dir>/paint] [--clip A,B]
@@ -28,14 +29,20 @@ static func design() -> Dictionary:
 		{"id": "set", "stage": "base", "paint": "#ffffff", "finish": "powder", "fill": "all"},
 		{"id": "brow left", "stage": "lines", "paint": "#141416", "line": "M 30 76 Q 46 56 64 70", "width": 1.8},
 		{"id": "brow right", "stage": "lines", "paint": "#141416", "line": "M 120 76 Q 104 56 86 70", "width": 1.8},
-		{"id": "diamond", "stage": "color", "paint": "#2d4a9a", "finish": "satin", "fill": "M 102 68 L 117 97 L 102 126 L 87 97 Z"},
-		{"id": "diamond edge", "stage": "lines", "paint": "#141416", "line": "M 102 68 L 117 97 L 102 126 L 87 97 Z", "width": 1.0},
-		{"id": "mouth", "stage": "color", "paint": "#b3122a", "finish": "gloss", "fill": "M 55 152 Q 66 143 75 147 Q 84 143 95 152 Q 85 164 75 163 Q 65 164 55 152 Z"},
-		{"id": "blush", "stage": "depth", "paint": "#e58aa0", "opacity": 0.55, "soft": 3, "fill": "M 18 125 A 12 12 0 1 1 42 125 A 12 12 0 1 1 18 125 Z"},
+		{"id": "diamond", "stage": "color", "paint": "#2d4a9a", "finish": "satin",
+			"fill": "M 102 68 L 117 97 L 102 126 L 87 97 Z"},
+		{"id": "diamond edge", "stage": "lines", "paint": "#141416", "line": "M 102 68 L 117 97 L 102 126 L 87 97 Z",
+			"width": 1.0},
+		{"id": "mouth", "stage": "color", "paint": "#b3122a", "finish": "gloss",
+			"fill": "M 55 152 Q 66 143 75 147 Q 84 143 95 152 Q 85 164 75 163 Q 65 164 55 152 Z"},
+		{"id": "blush", "stage": "depth", "paint": "#e58aa0", "opacity": 0.55, "soft": 3,
+			"fill": "M 18 125 A 12 12 0 1 1 42 125 A 12 12 0 1 1 18 125 Z"},
 		{"id": "tear", "stage": "detail", "paint": "#141416", "fill": "M 48 104 Q 53 115 48 119 Q 43 115 48 104 Z"},
 		{"id": "smudge", "stage": "detail", "smear": "tear", "line": "M 48 117 Q 47 128 50 140", "width": 4},
-		{"id": "crown dots", "stage": "detail", "paint": "#d8b25a", "finish": "metal", "dots": [[58, 42, 1.6], [66, 36, 1.8], [75, 33, 2.2], [84, 36, 1.8], [92, 42, 1.6]]},
-		{"id": "star", "stage": "finish", "paint": "#d9c8ff", "finish": "glitter", "fill": "M 36 146 L 38.5 152 L 45 152 L 40 156 L 42 162 L 36 158.5 L 30 162 L 32 156 L 27 152 L 33.5 152 Z"},
+		{"id": "crown dots", "stage": "detail", "paint": "#d8b25a", "finish": "metal",
+			"dots": [[58, 42, 1.6], [66, 36, 1.8], [75, 33, 2.2], [84, 36, 1.8], [92, 42, 1.6]]},
+		{"id": "star", "stage": "finish", "paint": "#d9c8ff", "finish": "glitter",
+			"fill": "M 36 146 L 38.5 152 L 45 152 L 40 156 L 42 162 L 36 158.5 L 30 162 L 32 156 L 27 152 L 33.5 152 Z"},
 		{"id": "stones", "stage": "finish", "paint": "#eef4ff", "stones": [[102, 132, 1.6], [95, 129, 1.2], [109, 129, 1.2]]},
 		{"id": "spray", "stage": "finish", "mist": "all"},
 	]}]}
@@ -46,18 +53,21 @@ static func acts() -> Dictionary:
 	var a := func(nm: String, beat: int, thing: String, part: String, paint: Array, extra := {}) -> Dictionary:
 		var tr := {"thing": thing, "part": part, "law": "paint", "on": "mask", "paint": paint}
 		tr.merge(extra)
-		return {"name": nm, "beat": beat, "length": "under", "about": "%s laid on" % ", ".join(PackedStringArray(paint)), "tracks": [tr]}
+		return {"name": nm, "beat": beat, "length": "under", "about": "%s laid on" % ", ".join(PackedStringArray(paint)),
+			"tracks": [tr]}
 	return {"acts": [
 		a.call("base", 1, "sponge dish", "sponge", ["base"], {"from": "white pot"}),
 		a.call("set", 1, "powder pot", "puff", ["set"], {"from": "powder pot"}),
 		a.call("set again", 1, "powder pot", "puff", ["set"]),
 		a.call("brows", 2, "brush tray", "liner brush", ["brow left", "brow right"], {"from": "black pot"}),
-		a.call("diamond", 3, "brush tray", "round brush", ["diamond"], {"from": "blue pot", "rinse": "water cup", "dry": "towel"}),
+		a.call("diamond", 3, "brush tray", "round brush", ["diamond"],
+			{"from": "blue pot", "rinse": "water cup", "dry": "towel"}),
 		a.call("diamond edge", 3, "brush tray", "liner brush", ["diamond edge"], {"from": "black pot"}),
 		a.call("mouth", 3, "brush tray", "flat brush", ["mouth"], {"from": "red pot", "rinse": "water cup", "dry": "towel"}),
 		a.call("blush", 4, "brush tray", "blending brush", ["blush"], {"from": "pink pot"}),
 		a.call("soften", 4, "sponge dish", "sponge", ["blush"], {"manner": "blend"}),
-		a.call("tear", 5, "brush tray", "round brush", ["tear", "crown dots"], {"from": "black pot", "rinse": "water cup", "dry": "towel"}),
+		a.call("tear", 5, "brush tray", "round brush", ["tear", "crown dots"],
+			{"from": "black pot", "rinse": "water cup", "dry": "towel"}),
 		a.call("smudge", 5, "sponge dish", "sponge", ["smudge"]),
 		a.call("star", 6, "brush tray", "round brush", ["star"], {"from": "pink pot"}),
 		a.call("stones", 6, "stone dish", "tweezers", ["stones"], {"from": "stone dish"}),
@@ -122,7 +132,8 @@ func _run() -> void:
 	var positions: Array = []
 	for k in beats:
 		positions.append({"name": "stage %d" % (k + 1), "asks": "x", "work": "a stage of the face"})
-	var plan := {"look": {"candles": 1, "palette": ["#2e2119", "#ece6da"]}, "spread": {"positions": positions}, "staging": {"source": "none"}}
+	var plan := {"look": {"candles": 1, "palette": ["#2e2119", "#ece6da"]}, "spread": {"positions": positions},
+		"staging": {"source": "none"}}
 	var cards: Array = []
 	var passages: Array = []
 	var natural := {}
@@ -153,7 +164,8 @@ func _run() -> void:
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.words = preload("res://tests/table/table_look_probe.gd").timeline(CardReading.parse(script), WORD, Director.intro_hold)
-	subs.document = {"source": script, "title": "Paint Look", "table": {"show": "paint-look", "seed": 731905, "dir": DIR, "plan": plan, "cards": cards}}
+	subs.document = {"source": script, "title": "Paint Look",
+		"table": {"show": "paint-look", "seed": 731905, "dir": DIR, "plan": plan, "cards": cards}}
 	add_child(subs)
 	format.bind_captions(subs)
 	var tm := format as TableFormat
@@ -195,7 +207,8 @@ func _run() -> void:
 			var busy := minf(float(r["t1"]) - float(r["t0"]), float(a.get("_natural", 1e9)) * TablePaint.SLOW_MOST)
 			for u in [0.4, 0.75, 1.0]:
 				times.append(float(r["t0"]) + busy * u)
-			print("paint_look_probe: %-12s %6.1f s to %6.1f s (natural %.0f s)" % [String(a["name"]), float(r["t0"]), float(r["t1"]), float(a.get("_natural", 0.0))])
+			print("paint_look_probe: %-12s %6.1f s to %6.1f s (natural %.0f s)"
+				% [String(a["name"]), float(r["t0"]), float(r["t1"]), float(a.get("_natural", 0.0))])
 	if clip.y > clip.x:
 		var tc := clip.x
 		while tc <= clip.y:

@@ -3,11 +3,11 @@ extends SceneTree
 ## What the sun's screens draw is what [Lights] reckons: the set dresser is told how much of the table the sun reaches through a
 ## window, leaves, a lattice, an awning or a parasol from the CPU's own reckoning ([method Lights.sunlit]), and the shader
 ## (shaders/light_screen.gdshader, on the GPU's noise in shaders/light_noise.gdshaderinc) is what the viewer sees. Each screen is
-## built by [method Lights.build] over a white ground lit by its sun alone, photographed from straight above, and read at a grid of
-## points away from the pattern's edges (where the shadow filter blurs it): lit where the CPU says lit, dark where it says shaded.
-## Two-sided: the same pictures read against the pattern on another salt (another noise) disagree; and a screen moving in time is
-## read at a time that is not 0. A soft screen's copy (its shade grown or shrunk) in a gust is read too, both forced on the shader
-## and the reckoning alike.
+## built by [method Lights.build] over a white ground lit by its sun alone, photographed from straight above, and read at a grid
+## of points away from the pattern's edges (where the shadow filter blurs it): lit where the CPU says lit, dark where it says
+## shaded. Two-sided: the same pictures read against the pattern on another salt (another noise) disagree; and a screen moving in
+## time is read at a time that is not 0. A soft screen's copy (its shade grown or shrunk) in a gust is read too, both forced on
+## the shader and the reckoning alike.
 ##
 ##   tests/run_quiet.sh light_screen_check
 ##
@@ -38,10 +38,15 @@ func _run() -> void:
 		["leaves, stirring", {"name": "l", "kind": "leaves", "cover": 0.5, "size": 10, "sway": 0.5, "soft": 0}, 7.3],
 		["fronds", {"name": "f", "kind": "fronds", "cover": 0.5, "size": 8, "sway": 0.3, "soft": 0}, 2.1],
 		# a soft copy's shade grown, in a gust: what each of a soft screen's suns casts, stirred harder
-		["leaves, grown, in a gust", {"name": "l", "kind": "leaves", "cover": 0.5, "size": 10, "sway": 0.5, "soft": 0}, 7.3, {"grow": 0.05, "gust": 0.8}],
-		["blinds, shrunk, in a gust", {"name": "b", "kind": "blinds", "size": [200, 200], "slats": 14, "open": 0.5, "turn": 20, "sway": 0.4}, 3.0, {"grow": -0.15, "gust": 1.0}],
-		["a lattice of stars", {"name": "x", "kind": "lattice", "size": [200, 200], "pattern": "stars", "cell": 12, "bars": 2}, 0.0],
-		["a lattice of hexes", {"name": "x", "kind": "lattice", "size": [200, 200], "pattern": "hexes", "cell": 16, "bars": 4}, 0.0],
+		["leaves, grown, in a gust", {"name": "l", "kind": "leaves", "cover": 0.5, "size": 10, "sway": 0.5, "soft": 0}, 7.3,
+			{"grow": 0.05, "gust": 0.8}],
+		["blinds, shrunk, in a gust",
+			{"name": "b", "kind": "blinds", "size": [200, 200], "slats": 14, "open": 0.5, "turn": 20, "sway": 0.4}, 3.0,
+			{"grow": -0.15, "gust": 1.0}],
+		["a lattice of stars", {"name": "x", "kind": "lattice", "size": [200, 200], "pattern": "stars", "cell": 12, "bars": 2},
+			0.0],
+		["a lattice of hexes", {"name": "x", "kind": "lattice", "size": [200, 200], "pattern": "hexes", "cell": 16, "bars": 4},
+			0.0],
 		["blinds", {"name": "b", "kind": "blinds", "size": [200, 200], "slats": 14, "open": 0.5, "turn": 20, "sway": 0.4}, 3.0],
 		["a scalloped awning", {"name": "a", "kind": "awning", "cover": 0.5, "edge": "scalloped", "sway": 0.6}, 4.0],
 		["a parasol", {"name": "p", "kind": "parasol", "at": [-10, -10], "size": 110, "ribs": 8}, 0.0],
@@ -72,7 +77,8 @@ func _case(what: String, sun: Dictionary, screen: Dictionary, t: float, force: D
 	cam.far = 10.0
 	cam.environment = env
 	world.add_child(cam)
-	cam.transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3(0.0, 0.0, -1.0)), Vector3(RECT.get_center().x, 3.0, RECT.get_center().y))
+	cam.transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3(0.0, 0.0, -1.0)),
+		Vector3(RECT.get_center().x, 3.0, RECT.get_center().y))
 	var ground := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(6.0, 6.0)
@@ -88,7 +94,8 @@ func _case(what: String, sun: Dictionary, screen: Dictionary, t: float, force: D
 	var seen := PackedVector3Array()
 	for gy in 18:
 		for gx in 24:
-			seen.append(Vector3(RECT.position.x + (gx + 0.5) * RECT.size.x / 24.0, 0.0, RECT.position.y + (gy + 0.5) * RECT.size.y / 18.0))
+			seen.append(Vector3(RECT.position.x + (gx + 0.5) * RECT.size.x / 24.0, 0.0, RECT.position.y + (gy + 0.5) * RECT.size.y
+				/ 18.0))
 	var rig := Lights.build(light, {"middle": Vector3(0.0, 0.0, -0.02), "bounds": bounds, "seen": seen, "env": env,
 		"room": null, "in_shot": Callable()}, 21)
 	world.add_child(rig.root)
@@ -125,7 +132,8 @@ func _case(what: String, sun: Dictionary, screen: Dictionary, t: float, force: D
 	var bright := 0.0
 	for gy in 60:
 		for gx in 80:
-			var p := Vector3(RECT.position.x + (gx + 0.5) * RECT.size.x / 80.0, 0.0, RECT.position.y + (gy + 0.5) * RECT.size.y / 60.0)
+			var p := Vector3(RECT.position.x + (gx + 0.5) * RECT.size.x / 80.0, 0.0, RECT.position.y + (gy + 0.5) * RECT.size.y
+				/ 60.0)
 			var cpu := Lights.sunlit(geom, s, p, t)
 			# away from the pattern's edges: the same answer a centimeter round it
 			var clean := true
@@ -146,7 +154,8 @@ func _case(what: String, sun: Dictionary, screen: Dictionary, t: float, force: D
 	_ok(bright > 0.5 and n > 1000 and lit_n > n / 20 and lit_n < n * 19 / 20,
 		"%s: the instrument - %d clean points, %d lit, the brightest %.2f" % [what, n, lit_n, bright])
 	_ok(share > 0.97, "%s: the shader and the reckoning agree at %.1f%% of the points" % [what, share * 100.0])
-	_ok(share_other < share - 0.05, "%s: control - against another noise and place they agree at %.1f%%" % [what, share_other * 100.0])
+	_ok(share_other < share - 0.05, "%s: control - against another noise and place they agree at %.1f%%"
+		% [what, share_other * 100.0])
 	rig.release()
 	vp.queue_free()
 	await RenderingServer.frame_post_draw

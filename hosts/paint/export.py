@@ -20,7 +20,8 @@ from canvas import PX
 from color import enc
 from tools import TOOLS
 
-# --- Skins' pace, line for line (src/table/skins.gd) -------------------------------------------------------------------------------
+# --- Skins' pace, line for line (src/table/skins.gd)
+# -------------------------------------------------------------------------------
 LINE_SPEED = 7.0
 SWEEP_SPEED = 14.0
 BLEND_SPEED = 16.0
@@ -48,7 +49,8 @@ STROKES = {"sweep": SWEEP_SPEED, "glaze": SWEEP_SPEED, "shade": SWEEP_SPEED, "li
 PRESSES = ("pat", "stipple", "dab", "dot", "spatter", "sponge_blend", "blot")
 # how the show names what an element does (Skins.PAINTER_HOWS' keys)
 HOW = {"line": "line", "pencil": "line", "crack": "line", "flick": "line", "dab": "dab", "dot": "dab", "pat": "sponge",
-       "stipple": "sponge", "spatter": "sponge", "sponge_blend": "sponge", "feather": "blend", "wet_blend": "blend", "smudge": "blend",
+       "stipple": "sponge", "spatter": "sponge", "sponge_blend": "sponge", "feather": "blend", "wet_blend": "blend",
+           "smudge": "blend",
        "lift": "blend", "soften": "blend", "blot": "dab"}
 
 
@@ -95,9 +97,9 @@ class Program:
         self.last_strength = None
 
     def stroke(self, pts, speed, r, press, reload_mm, clean, strength=None):
-        """A pull along `pts` at `speed`, pressed `press` a point, laying `strength` (its paint's, 0-1; None unknown): its points' times.
-        Back to the pot first when its load would have run out by then - by the way it has gone, or by laying more than the last pull
-        could have left on it (LOAD_HEAVIER)."""
+        """A pull along `pts` at `speed`, pressed `press` a point, laying `strength` (its paint's, 0-1; None unknown): its points'
+        times. Back to the pot first when its load would have run out by then - by the way it has gone, or by laying more than the
+        last pull could have left on it (LOAD_HEAVIER)."""
         pts = np.asarray(pts, float)
         length = float(np.linalg.norm(np.diff(pts, axis=0), axis=1).sum())
         heavier = strength is not None and self.last_strength is not None and strength > self.last_strength + LOAD_HEAVIER
@@ -144,7 +146,8 @@ class Program:
         self.t += DAB[0]
         self.key(c, 0.0, press)
         t_down = self.t
-        self.strokes.append({"pts": [c.tolist()], "t": [round(t_down, 4)], "r": float(r), "load": [1.0], "press": [float(press)], "side": side})
+        self.strokes.append({"pts": [c.tolist()], "t": [round(t_down, 4)], "r": float(r), "load": [1.0], "press": [float(press)],
+            "side": side})
         self.t += DAB[1]
         self.key(c, 0.0, press)
         self.t += DAB[2]
@@ -179,7 +182,8 @@ def _press_of(hw, r):
     return np.clip((np.asarray(hw, float) / max(r, 1e-3) - PRESS_NARROW) / (1.0 - PRESS_NARROW), 0.0, 1.0)
 
 
-# --- the hand's order ----------------------------------------------------------------------------------------------------------------
+# --- the hand's order
+# ----------------------------------------------------------------------------------------------------------------
 
 # A pull turned the other way, and pulls gathered by the way they go: the optimizer's pulls run whichever way it
 # found them (the next pull of a brush often ran the other way to the last, 89 degrees between pulls on average)
@@ -191,16 +195,16 @@ def _press_of(hw, r):
 # whose ends differ (a tail, a load running out: ENDS_ALIKE) keeps its own way and place.
 HEADING_SAME = 0.5
 HEADING_BIN = 45.0
-# ...each place swept so before the next (pulls whose middles lie within PLACE_MM of one another, one to the next, are a place), the
-# places in the order the hand comes to them from the first.
+# ...each place swept so before the next (pulls whose middles lie within PLACE_MM of one another, one to the next, are a place),
+# the places in the order the hand comes to them from the first.
 PLACE_MM = 12.0
 ENDS_ALIKE = 0.85
 RECOVER_MOST = 0.01
 
 
 def _places(mids, near):
-    """Points `mids` (mm) gathered into places - each point within `near` of another of its place, one to the next - the places toured
-    from the first point's, the next always the one nearest the last's middle: `[[indices]]`."""
+    """Points `mids` (mm) gathered into places - each point within `near` of another of its place, one to the next - the places
+    toured from the first point's, the next always the one nearest the last's middle: `[[indices]]`."""
     n = len(mids)
     if n == 0:
         return []
@@ -228,11 +232,12 @@ def _places(mids, near):
 
 
 def _hand_order(marks, pre, alp, col, width_mm):
-    """AN ELEMENT'S MARKS AS A HAND LAYS THEM (above): each pull drawn the way that turns least from the last, and runs of pulls gathered
-    by the way they go - laid again in that order over the canvas before the element (`pre`, `alp`), each its own coverage of `col`
-    recovered from the painter's canvas before and after it (`Canvas.over`), so the maps are staged from the order the program plays.
-    The marks as they were where any of them is not paint `col` laid over (a clean brush, a blend), or their own coverage cannot be
-    recovered to RECOVER_MOST. -> the marks (new ones where changed; the painter's own are never touched)."""
+    """AN ELEMENT'S MARKS AS A HAND LAYS THEM (above): each pull drawn the way that turns least from the last, and runs of pulls
+    gathered by the way they go - laid again in that order over the canvas before the element (`pre`, `alp`), each its own
+    coverage of `col` recovered from the painter's canvas before and after it (`Canvas.over`), so the maps are staged from the
+    order the program plays. The marks as they were where any of them is not paint `col` laid over (a clean brush, a blend), or
+    their own coverage cannot be recovered to RECOVER_MOST. -> the marks (new ones where changed; the painter's own are never
+    touched)."""
     import dataclasses
     from marks import path_field, resample
     if col is None or len(marks) < 2:
@@ -247,7 +252,8 @@ def _hand_order(marks, pre, alp, col, width_mm):
     for m in marks:
         loc = (slice(m.sl[0].start - y0, m.sl[0].stop - y0), slice(m.sl[1].start - x0, m.sl[1].stop - x0))
         b_pre, b_alp = wp[loc], wa[loc]
-        # (...its own coverage: by how much nearer whole it made the canvas, else - over paint already whole - how far toward `col`)
+        # (...its own coverage: by how much nearer whole it made the canvas, else - over paint already whole - how far toward
+        # `col`)
         to = col - b_pre
         tt = (to * to).sum(-1)
         by_col = np.where(tt > 1e-4, ((m.pre - b_pre) * to).sum(-1) / np.maximum(tt, 1e-4), 0.0)
@@ -257,7 +263,8 @@ def _hand_order(marks, pre, alp, col, width_mm):
         if max(float(np.abs(r_pre - m.pre).max()), float(np.abs(r_alp - m.alp).max())) > RECOVER_MOST:
             return marks
         own.append(a)
-        # (...a pull, laid alike at both ends: as much of it in its first quarter as in its last, along its middle - and pressed alike)
+        # (...a pull, laid alike at both ends: as much of it in its first quarter as in its last, along its middle - and pressed
+        # alike)
         ok = False
         rec = m.rec
         if m.kind not in PRESSES and "pts" in rec and len(rec["pts"]) >= 2:
@@ -279,7 +286,8 @@ def _hand_order(marks, pre, alp, col, width_mm):
     heads = []
     for m in marks:
         pts = np.asarray(m.rec.get("pts", [[0.0, 0.0]]), float)
-        heads.append(float(np.degrees(np.arctan2(pts[-1, 1] - pts[0, 1], pts[-1, 0] - pts[0, 0]))) % 180.0 if len(pts) >= 2 else 0.0)
+        heads.append(float(np.degrees(np.arctan2(pts[-1, 1] - pts[0, 1], pts[-1, 0] - pts[0,
+            0]))) % 180.0 if len(pts) >= 2 else 0.0)
     order = []
     i = 0
     while i < len(marks):
@@ -359,8 +367,9 @@ def _pixel_times(m, sl, ts_pts, pts):
 
 
 def recompose(els, root, shape, order=None):
-    """The elements' maps laid in `order` (all of them, as listed, by default) as the shader lays them: color over what is under it by
-    coverage (pre-multiplied). -> (pre, alp): the canvas they leave - what a layer painted again alone is painted over (run.py)."""
+    """The elements' maps laid in `order` (all of them, as listed, by default) as the shader lays them: color over what is under
+    it by coverage (pre-multiplied). -> (pre, alp): the canvas they leave - what a layer painted again alone is painted over
+    (run.py)."""
     pre = np.zeros(tuple(shape) + (3,))
     alp = np.zeros(tuple(shape))
     for i in (range(len(els)) if order is None else order):
@@ -377,10 +386,11 @@ def recompose(els, root, shape, order=None):
 
 
 def merge_layer(kept, kept_root, fresh, fresh_root, layer, out):
-    """One layer painted again, put among the rest (next/editing.md step 4: "The painter host solves one layer and replaces only that
-    layer's elements"): `kept` the elements as they stood (their maps under `kept_root`), `fresh` the layer's new ones (under
-    `fresh_root`); the kept layer's own go, the new take their place between the layers before and after it, each new one an id past
-    every kept one (and its maps renamed with it), every kept one's maps copied as they were. Writes `out/elements.json`. -> the list."""
+    """One layer painted again, put among the rest (next/editing.md step 4: "The painter host solves one layer and replaces only
+    that layer's elements"): `kept` the elements as they stood (their maps under `kept_root`), `fresh` the layer's new ones (under
+    `fresh_root`); the kept layer's own go, the new take their place between the layers before and after it, each new one an id
+    past every kept one (and its maps renamed with it), every kept one's maps copied as they were. Writes `out/elements.json`. ->
+    the list."""
     import shutil
     out = Path(out)
     (out / "maps").mkdir(parents=True, exist_ok=True)
@@ -408,8 +418,9 @@ def merge_layer(kept, kept_root, fresh, fresh_root, layer, out):
 
 
 def export(p, starts, steps, out, log=print, canvas=None, base_layer=0):
-    """THE ELEMENTS, written to `out`: `elements.json` and each one's maps (`maps/`), replaying the painter's marks on a fresh canvas -
-    or on `canvas` ((pre, alp)), where only some of the layers were painted again over the ones before them (layers_paint.paint_layers)."""
+    """THE ELEMENTS, written to `out`: `elements.json` and each one's maps (`maps/`), replaying the painter's marks on a fresh
+    canvas - or on `canvas` ((pre, alp)), where only some of the layers were painted again over the ones before them
+    (layers_paint.paint_layers)."""
     out = Path(out)
     (out / "maps").mkdir(parents=True, exist_ok=True)
     H, W = p.cv.h, p.cv.w
@@ -434,13 +445,15 @@ def export(p, starts, steps, out, log=print, canvas=None, base_layer=0):
                 c = rec.get("c", m.pts[0] if len(m.pts) else (0.0, 0.0))
                 rr = float(rec.get("r", r))
                 per = 26 if tool == "sponge" else RELOAD_DABS
-                # (...by the side it was pressed with, which the show holds it by - a face print patted flat, never tipped onto a corner)
+                # (...by the side it was pressed with, which the show holds it by - a face print patted flat, never tipped onto a
+                # corner)
                 side = "corner" if rec.get("corner") else "face"
                 times.append(("press", prog.press(c, rr, float(rec.get("press", 1.0)), per, clean, side)))
             else:
                 pts = np.asarray(rec["pts"], float)
                 hw = rec.get("half_w", r)
-                hw = np.broadcast_to(np.asarray(hw, float), (len(pts),)) if np.ndim(hw) == 0 or len(np.ravel(hw)) != len(pts) else np.asarray(hw)
+                hw = np.broadcast_to(np.asarray(hw, float), (len(pts),
+                    )) if np.ndim(hw) == 0 or len(np.ravel(hw)) != len(pts) else np.asarray(hw)
                 speed = STROKES.get(m.kind, SWEEP_SPEED)
                 reload_mm = RELOAD_LINE if speed in (LINE_SPEED, CRACK_SPEED) else RELOAD_SWEEP
                 # (...as strong as the painter laid it: its paint's thickness, times what was on the brush - LOAD_HEAVIER)

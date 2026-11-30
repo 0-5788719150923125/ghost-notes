@@ -1,7 +1,8 @@
 extends RefCounted
 class_name GamePrepTools
 
-## GamePrepTools - what the game master has alone, before anyone sits down (next/tabletop.md): real dice for what the game's rules roll when a character is made, and handing the preparation in. Nothing thrown here is on any table.
+## GamePrepTools - what the game master has alone, before anyone sits down (next/tabletop.md): real dice for what the game's rules
+## roll when a character is made, and handing the preparation in. Nothing thrown here is on any table.
 
 const SUBMITTED := "submitted.json"
 
@@ -35,7 +36,8 @@ func instructions() -> String:
 func list_tools() -> Array:
 	return [
 		{"name": "roll", "description": "Real dice, now. Written as players write them: 4d6dl1, 1d20+5, 2d6. What comes up stands. Say what it is for.",
-			"inputSchema": {"type": "object", "properties": {"dice": {"type": "string"}, "why": {"type": "string"}}, "required": ["dice"]}},
+			"inputSchema": {"type": "object", "properties": {"dice": {"type": "string"}, "why": {"type": "string"}},
+				"required": ["dice"]}},
 		{"name": "submit_prep", "description": "Hand in the whole preparation, in the shape you were shown. Answered with what is missing, if anything.",
 			"inputSchema": {"type": "object", "properties": {"prep": {"type": "object"}}, "required": ["prep"]}},
 	]

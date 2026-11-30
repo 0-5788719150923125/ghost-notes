@@ -126,7 +126,8 @@ func _drop(at: Vector2, r: float, ang: float, a: float) -> void:
 
 func _alarm(at: Vector2, h: float, a: float) -> void:
 	var w := h * 0.28
-	var bar := PackedVector2Array([at + Vector2(-w * 0.6, -h * 0.5), at + Vector2(w * 0.6, -h * 0.5), at + Vector2(w * 0.25, h * 0.18),
+	var bar := PackedVector2Array([at + Vector2(-w * 0.6, -h * 0.5), at + Vector2(w * 0.6, -h * 0.5), at
+		+ Vector2(w * 0.25, h * 0.18),
 		at + Vector2(-w * 0.25, h * 0.18)])
 	draw_colored_polygon(bar, Color(0.95, 0.1, 0.2, a))
 	var loop := bar.duplicate()

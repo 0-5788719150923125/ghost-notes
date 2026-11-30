@@ -11,11 +11,11 @@ class_name DispatchScope
 ## Drawn one of two ways ([member mode], the receiver's `trace` property): a SWEEP, the output over time, triggered on a rising
 ## edge so a held vowel stands still and noise runs ([method swept]); or a FIGURE, the scope in XY ([method figured]): the output
 ## against two copies of itself - one delayed, one delayed and read at another rate, its pitch and tempo morphed - three channels
-## tracing a shape in three dimensions (the signal's phase portrait), shown turning in depth as a slowly turning mix of two of them
-## on the X input shows it, through a low tone so its loops are smooth. A held vowel draws a knot of loops, a rate near one sets it precessing, another rate ties it into a
-## Lissajous knot; noise draws a fuzzy ball and a pop a ring that dies away. The delays, the rate and the turn drift with show time
-## from the desk's number ([method params]). The beam glows brightest where it moves slowest, and nearest; the figures before it
-## fade on the phosphor.
+## tracing a shape in three dimensions (the signal's phase portrait), shown turning in depth as a slowly turning mix of two of
+## them on the X input shows it, through a low tone so its loops are smooth. A held vowel draws a knot of loops, a rate near one
+## sets it precessing, another rate ties it into a Lissajous knot; noise draws a fuzzy ball and a pop a ring that dies away. The
+## delays, the rate and the turn drift with show time from the desk's number ([method params]). The beam glows brightest where it
+## moves slowest, and nearest; the figures before it fade on the phosphor.
 ##
 ## Worked out on a worker ([method tick]), a frame behind what is heard; in a render waited for, so each frame draws its own.
 
@@ -43,7 +43,8 @@ const HISTORY := 0.05
 ## The tone the figure is drawn through (Hz, a low pass, as the receiver's tone control turned down): its loops are the output's
 ## lowest partials, smooth, rather than every harmonic's scribble.
 const FIGURE_TONE := 800.0
-## The most gain the AGC gives a figure: its tone takes most of an idle hiss away, and what is left is still drawn as a small ball.
+## The most gain the AGC gives a figure: its tone takes most of an idle hiss away, and what is left is still drawn as a small
+## ball.
 const FIGURE_GAIN_MOST := 480.0
 ## Its copies: the first's delay and the morphed one's, each wandering between these (s) over [constant DRIFT] seconds; the rates
 ## the morphed one is read at, one drawn and held for [constant RATE_HOLD] seconds and eased into over [constant RATE_EASE] (near
@@ -58,8 +59,8 @@ const RATE_EASE := 1.5
 const TURN := 0.3
 const TILT := 0.45
 const TILT_GIVE := 0.25
-## The beam: a step this long (on the glass's scale) glows fully, a longer one dimmer down to the least; how much brighter the near
-## side is than the far; and how brightly each figure before it still glows, newest first.
+## The beam: a step this long (on the glass's scale) glows fully, a longer one dimmer down to the least; how much brighter the
+## near side is than the far; and how brightly each figure before it still glows, newest first.
 const BEAM := 0.03
 const BEAM_LEAST := 0.1
 const DEPTH := 0.45
@@ -107,9 +108,10 @@ func shown() -> Dictionary:
 	return {"trace": trace, "was": was}
 
 
+## The worker let go, never waited for, as this goes: it writes only into its box ([Workers]).
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+	if what == NOTIFICATION_PREDELETE:
+		Workers.release(_task)
 
 
 ## The worker's drawing taken in, where it is done (or waited for, [param wait]).
@@ -167,12 +169,14 @@ static func worked(t: float, open: Array, features: AudioFeatures, powered: bool
 
 ## The receiver's output over the [param span] seconds up to [param t] at [constant RATE]: its own static, and the heard voice
 ## where one comes in on it, eased in and out with its words.
-static func output(t: float, open: Array, features: AudioFeatures, powered: bool, share: float, span := WINDOW) -> PackedFloat32Array:
+static func output(t: float, open: Array, features: AudioFeatures, powered: bool, share: float,
+	span := WINDOW) -> PackedFloat32Array:
 	var n := int(span * float(RATE))
 	var s := DispatchSounds.receiver_wave(open, t, n, RATE, share, powered)
 	if not powered or features == null:
 		return s
-	var g := [DispatchSpectrum.heard_at(t - span, open), DispatchSpectrum.heard_at(t - span * 0.5, open), DispatchSpectrum.heard_at(t, open)]
+	var g := [DispatchSpectrum.heard_at(t - span, open), DispatchSpectrum.heard_at(t - span * 0.5, open),
+		DispatchSpectrum.heard_at(t, open)]
 	if float(g[0]) + float(g[1]) + float(g[2]) <= 0.0:
 		return s
 	var wave := features.wave()
@@ -300,7 +304,8 @@ static func _at(s: PackedFloat32Array, x: float) -> float:
 	var p1 := s[clampi(i, 0, n - 1)]
 	var p2 := s[clampi(i + 1, 0, n - 1)]
 	var p3 := s[clampi(i + 2, 0, n - 1)]
-	return 0.5 * (2.0 * p1 + (p2 - p0) * f + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * f * f + (3.0 * p1 - p0 - 3.0 * p2 + p3) * f * f * f)
+	return 0.5 \
+		* (2.0 * p1 + (p2 - p0) * f + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * f * f + (3.0 * p1 - p0 - 3.0 * p2 + p3) * f * f * f)
 
 
 ## A value wandering smoothly in [0, 1] with [param t], a new one every [param every] seconds, eased between: the same every time

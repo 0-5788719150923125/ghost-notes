@@ -1,13 +1,14 @@
 extends RefCounted
 class_name AssemblyMeshes
 
-## AssemblyMeshes - what an assembly's parts look like ([Assembly]'s kinds), as meshes: one for each kind and size, its origin the middle of
-## its underside, across along x, deep along z. Studs carry no maker's mark. Built by hand, as [Props] builds a thing, so each costs what is
-## seen: a heap of a thousand of them is drawn at every shadow it casts, and a tub's pieces lie studs up, studs down and on their sides, so
-## the underside is real too - the walls and the tubes the studs grip.
+## AssemblyMeshes - what an assembly's parts look like ([Assembly]'s kinds), as meshes: one for each kind and size, its origin the
+## middle of its underside, across along x, deep along z. Studs carry no maker's mark. Built by hand, as [Props] builds a thing,
+## so each costs what is seen: a heap of a thousand of them is drawn at every shadow it casts, and a tub's pieces lie studs up,
+## studs down and on their sides, so the underside is real too - the walls and the tubes the studs grip.
 ##
-## Small edges catch the light: a molded brick's edges and its studs' tops are broken a fraction of a millimeter, and that thin highlight
-## is most of what makes one read as a brick and not a box. Each part stands a hair inside its cell, so a wall's joints are seen.
+## Small edges catch the light: a molded brick's edges and its studs' tops are broken a fraction of a millimeter, and that thin
+## highlight is most of what makes one read as a brick and not a box. Each part stands a hair inside its cell, so a wall's joints
+## are seen.
 
 const STUD := Assembly.STUD
 const PLATE := Assembly.PLATE
@@ -110,7 +111,8 @@ static func _under(b: Build, w: int, d: int, tall: float) -> void:
 	if w >= 2 and d >= 2:
 		for j in d - 1:
 			for i in w - 1:
-				b.tube(Vector3((float(i) + 1.0 - float(w) * 0.5) * STUD, 0.0, (float(j) + 1.0 - float(d) * 0.5) * STUD), TUBE_R, top)
+				b.tube(Vector3((float(i) + 1.0 - float(w) * 0.5) * STUD, 0.0, (float(j) + 1.0 - float(d) * 0.5) * STUD), TUBE_R,
+					top)
 	elif d >= 2:
 		for j in d - 1:
 			b.tube(Vector3(0.0, 0.0, (float(j) + 1.0 - float(d) * 0.5) * STUD), BAR_R, top)
@@ -126,7 +128,8 @@ static func _slope(b: Build, w: int, d: int) -> void:
 	var tall := PLATE * 3.0
 	var low := PLATE * LOW_EDGE
 	var back_z := -hd + STUD - INSET
-	var outline := PackedVector2Array([Vector2(-hd, 0.0), Vector2(hd, 0.0), Vector2(hd, low), Vector2(back_z, tall), Vector2(-hd, tall)])
+	var outline := PackedVector2Array([Vector2(-hd, 0.0), Vector2(hd, 0.0), Vector2(hd, low), Vector2(back_z, tall),
+		Vector2(-hd, tall)])
 	b.extrude_x(outline, -hw, hw)
 	_studs(b, w, d, tall, func(j: int) -> bool: return j == 0)
 
@@ -177,12 +180,14 @@ class Build:
 	## A plain block from [param lo] to [param hi], its top edges broken by [param e].
 	func box(lo: Vector3, hi: Vector3, e: float) -> void:
 		var t := hi.y
-		quad(Vector3(lo.x + e, t, lo.z + e), Vector3(lo.x + e, t, hi.z - e), Vector3(hi.x - e, t, hi.z - e), Vector3(hi.x - e, t, lo.z + e), Vector3.UP)
+		quad(Vector3(lo.x + e, t, lo.z + e), Vector3(lo.x + e, t, hi.z - e), Vector3(hi.x - e, t, hi.z - e),
+			Vector3(hi.x - e, t, lo.z + e), Vector3.UP)
 		_side(Vector3(lo.x, lo.y, hi.z), Vector3(hi.x, lo.y, hi.z), t, e, Vector3.BACK)
 		_side(Vector3(hi.x, lo.y, lo.z), Vector3(lo.x, lo.y, lo.z), t, e, Vector3.FORWARD)
 		_side(Vector3(hi.x, lo.y, hi.z), Vector3(hi.x, lo.y, lo.z), t, e, Vector3.RIGHT)
 		_side(Vector3(lo.x, lo.y, lo.z), Vector3(lo.x, lo.y, hi.z), t, e, Vector3.LEFT)
-		quad(Vector3(lo.x, lo.y, hi.z), Vector3(lo.x, lo.y, lo.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, lo.y, hi.z), Vector3.DOWN)
+		quad(Vector3(lo.x, lo.y, hi.z), Vector3(lo.x, lo.y, lo.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, lo.y, hi.z),
+			Vector3.DOWN)
 
 	## One side, from [param a] to [param b] along its foot, up to [param t], its top broken inward by [param e].
 	func _side(a: Vector3, b: Vector3, t: float, e: float, normal: Vector3) -> void:
@@ -200,7 +205,8 @@ class Build:
 
 	func box_open(hw: float, hd: float, tall: float) -> void:
 		var e := EDGE
-		quad(Vector3(-hw + e, tall, -hd + e), Vector3(-hw + e, tall, hd - e), Vector3(hw - e, tall, hd - e), Vector3(hw - e, tall, -hd + e), Vector3.UP)
+		quad(Vector3(-hw + e, tall, -hd + e), Vector3(-hw + e, tall, hd - e), Vector3(hw - e, tall, hd - e),
+			Vector3(hw - e, tall, -hd + e), Vector3.UP)
 		_side(Vector3(-hw, 0.0, hd), Vector3(hw, 0.0, hd), tall, e, Vector3.BACK)
 		_side(Vector3(hw, 0.0, -hd), Vector3(-hw, 0.0, -hd), tall, e, Vector3.FORWARD)
 		_side(Vector3(hw, 0.0, hd), Vector3(hw, 0.0, -hd), tall, e, Vector3.RIGHT)

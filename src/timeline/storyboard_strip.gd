@@ -197,7 +197,8 @@ func _draw_ruler(font: Font) -> void:
 	for t in view.ticks(step):
 		var x := view.x_of(t)
 		draw_line(Vector2(x, RULER_H - 5.0), Vector2(x, RULER_H), Color(1, 1, 1, 0.45))
-		draw_string(font, Vector2(x + 3.0, RULER_H - 5.0), TimelineView.tick_label(t, step), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 1, 1, 0.55))
+		draw_string(font, Vector2(x + 3.0, RULER_H - 5.0), TimelineView.tick_label(t, step), HORIZONTAL_ALIGNMENT_LEFT, -1, 10,
+			Color(1, 1, 1, 0.55))
 	draw_line(Vector2(0, RULER_H), Vector2(size.x, RULER_H), Color(1, 1, 1, 0.2))
 
 

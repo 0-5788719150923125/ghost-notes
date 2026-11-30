@@ -1,12 +1,12 @@
 """The tools and the hand's time, in the painting lab (TEST_PLAN.md).
 
 THE TABLE'S TOOLS (joker-motivation's brush tray and sponge dish, their sizes as the table builds them) and THE LAB'S OWN - a
-lipstick, a pencil, a brush handle, a cotton bud, a fingertip - which no table has yet: the lab tries them all, so we learn which are
-worth adding (`table: False`).
+lipstick, a pencil, a brush handle, a cotton bud, a fingertip - which no table has yet: the lab tries them all, so we learn which
+are worth adding (`table: False`).
 
-THE HAND'S TIME is the show's (Skins: a careful 7 mm/s line, 14 mm/s sweeps, a dab's 0.42 s, 3.4 s back to the pot, 60 mm/s between
-marks), so the painting's minutes here are the video's minutes there. Each behavior: how fast it moves, how long it takes to come down
-and lift, and how far a load lasts.
+THE HAND'S TIME is the show's (Skins: a careful 7 mm/s line, 14 mm/s sweeps, a dab's 0.42 s, 3.4 s back to the pot, 60 mm/s
+between marks), so the painting's minutes here are the video's minutes there. Each behavior: how fast it moves, how long it takes
+to come down and lift, and how far a load lasts.
 """
 import numpy as np
 
@@ -27,8 +27,10 @@ TOOLS = {
 # Each behavior: speed along the surface (mm/s), coming down and lifting (s), a press's hold (s), how far a load lasts - in mm of
 # path, or presses - and what it is for (the painter chooses by what a region of the picture shows - solve.py).
 BEHAVIORS = {
-    "pat":          {"speed": 0, "down": 0.16, "up": 0.16, "hold": 0.1, "load_presses": 26, "for": "even coverage, the foundation"},
-    "stipple":      {"speed": 0, "down": 0.12, "up": 0.12, "hold": 0.06, "load_presses": 40, "for": "speckle, soft texture, haze"},
+    "pat":          {"speed": 0, "down": 0.16, "up": 0.16, "hold": 0.1, "load_presses": 26,
+        "for": "even coverage, the foundation"},
+    "stipple":      {"speed": 0, "down": 0.12, "up": 0.12, "hold": 0.06, "load_presses": 40,
+        "for": "speckle, soft texture, haze"},
     "sweep":        {"speed": 14, "down": 0.22, "up": 0.2, "load_mm": 260, "for": "shapes and areas"},
     "glaze":        {"speed": 16, "down": 0.22, "up": 0.2, "load_mm": 320, "for": "thin tints and shading"},
     "double_load":  {"speed": 12, "down": 0.25, "up": 0.2, "load_mm": 200, "for": "a gradient in one pass"},
@@ -38,17 +40,21 @@ BEHAVIORS = {
     "flick":        {"speed": 18, "down": 0.15, "up": 0.1, "load_mm": 150, "for": "tapered lines: lashes, branches, drips"},
     "pencil":       {"speed": 10, "down": 0.2, "up": 0.15, "load_mm": 1e9, "for": "grainy lines: brows, lash lines, outlines"},
     "dab":          {"speed": 0, "down": 0.16, "up": 0.16, "hold": 0.1, "load_presses": 14, "for": "soft dots, highlights"},
-    "dot":          {"speed": 0, "down": 0.2, "up": 0.2, "hold": 0.1, "load_presses": 6, "for": "round crisp dots: jewels, studs"},
+    "dot":          {"speed": 0, "down": 0.2, "up": 0.2, "hold": 0.1, "load_presses": 6,
+        "for": "round crisp dots: jewels, studs"},
     "dry_brush":    {"speed": 25, "down": 0.15, "up": 0.15, "load_mm": 180, "for": "streaks: scratches, rust, grain"},
     "scumble":      {"speed": 20, "down": 0.2, "up": 0.2, "load_mm": 200, "for": "a broken veil, weathering"},
-    "spatter":      {"speed": 0, "down": 0.35, "up": 0.35, "hold": 0.1, "load_presses": 4, "for": "speckles, flecks, noise round an edge"},
+    "spatter":      {"speed": 0, "down": 0.35, "up": 0.35, "hold": 0.1, "load_presses": 4,
+        "for": "speckles, flecks, noise round an edge"},
     "feather":      {"speed": 16, "down": 0.22, "up": 0.2, "for": "an edge made a gradient"},
     "wet_blend":    {"speed": 14, "down": 0.22, "up": 0.2, "for": "two wet paints run together"},
-    "shade":        {"speed": 15, "down": 0.22, "up": 0.2, "load_mm": 300, "for": "a touch of a paint worked in, heavier where wanted"},
+    "shade":        {"speed": 15, "down": 0.22, "up": 0.2, "load_mm": 300,
+        "for": "a touch of a paint worked in, heavier where wanted"},
     "sponge_blend": {"speed": 0, "down": 0.12, "up": 0.12, "hold": 0.06, "for": "an edge softened in stipple"},
     "smudge":       {"speed": 10, "down": 0.3, "up": 0.25, "for": "a soft smear"},
     "lift":         {"speed": 10, "down": 0.25, "up": 0.2, "for": "paint taken off: a highlight, a correction"},
-    "blot":         {"speed": 0, "down": 0.2, "up": 0.2, "hold": 0.3, "for": "a small or faint spill blotted off with a cotton swab"},
+    "blot":         {"speed": 0, "down": 0.2, "up": 0.2, "hold": 0.3,
+        "for": "a small or faint spill blotted off with a cotton swab"},
 }
 
 TRAVEL = 60.0         # mm/s between marks, never quicker than TRAVEL_LEAST
@@ -109,8 +115,8 @@ class Hand:
         self.tool, self.paint, self.load = tool, None, 0.0
 
     def top_up(self, enough):
-        """BACK TO THE POT BEFORE A MARK THE LOAD WILL NOT LAST (`enough`, the share of a load it takes): 732687's right brow, 53 mm,
-        begun on three tenths of a liner's load, ran dry after 33 and was laid as scraps ."""
+        """BACK TO THE POT BEFORE A MARK THE LOAD WILL NOT LAST (`enough`, the share of a load it takes): 732687's right brow, 53
+        mm, begun on three tenths of a liner's load, ran dry after 33 and was laid as scraps ."""
         if self.paint and self.tool not in CLEAN_TOOLS and self.load < min(enough, 1.0):
             self._spend("loading", RELOAD)
             self.reloads += 1
@@ -129,8 +135,8 @@ class Hand:
         self.paint, self.load = paint, 1.0 if paint else 0.0
 
     def mark(self, kind, start, length=0.0, presses=0, use=None):
-        """A mark of behavior `kind` begun at `start` (mm): the way there, coming down, the stroke or presses, lifting, a look now and
-        then; and what it used of the load, back to the pot when it runs out. Its start and end on the clock."""
+        """A mark of behavior `kind` begun at `start` (mm): the way there, coming down, the stroke or presses, lifting, a look now
+        and then; and what it used of the load, back to the pot when it runs out. Its start and end on the clock."""
         b = BEHAVIORS[kind]
         if self.at is not None:
             self._spend("between marks", max(float(np.linalg.norm(np.asarray(start) - self.at)) / TRAVEL, TRAVEL_LEAST))
@@ -151,7 +157,8 @@ class Hand:
         if self.paint:
             self.load -= use
             # (...a sponge stippling goes on until nearly dry - a texture wants its fading presses; a brush filling, not)
-            if self.load <= (0.2 if TOOLS[self.tool]["kind"] == "sponge" else RELOAD_AT) and self.tool not in ("lipstick", "pencil"):
+            if self.load <= (0.2 if TOOLS[self.tool]["kind"] == "sponge" else RELOAD_AT) and self.tool not in ("lipstick",
+                    "pencil"):
                 self._spend("loading", RELOAD)
                 self.reloads += 1
                 self.load = 1.0

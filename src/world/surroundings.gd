@@ -2,78 +2,98 @@ extends RefCounted
 class_name Surroundings
 
 ## Surroundings - what is round a scene (next/environment.md; [EnvironmentCard]): a list of elements, each a kind of thing
-## ([constant KINDS]) - the light the scene is in, shafts of light through its haze, something drifting in its air, something heard
-## round it, fog lying low or filling the air - with a number of its own and the properties a person set on it. A property never set is drawn from the element's number
-## inside its field's bounds ([Roll]), so a new number is another variant of the same thing. The Dex offers every kind, each light
-## preset and a few looks of shafts, beams and fog ([method offers]), and what a person keeps ([EnvironmentLibrary]).
+## ([constant KINDS]) - the light the scene is in, shafts of light through its haze, something drifting in its air, something
+## heard round it, fog lying low or filling the air - with a number of its own and the properties a person set on it. A property
+## never set is drawn from the element's number inside its field's bounds ([Roll]), so a new number is another variant of the same
+## thing. The Dex offers every kind, each light preset and a few looks of shafts, beams and fog ([method offers]), and what a
+## person keeps ([EnvironmentLibrary]).
 ##
-## The note's `environment:` block: `elements` (each `{kind, seed, name, off, own, <its fields>}` - `name` where it was kept under one,
-## `off` while it is set aside, `own` the words of the host it came from, a table's [TableSurroundings]), `lights` (how strongly each thing in the scene that throws light throws it, by the name its scene
-## gives it: a share) and `heard` (how loud each thing that makes a sound of its own is). [method sanitize] makes it safe; a host reads
-## it through [method light_of], [method brightness], [method rays], [method effects_of], [method sound_of] and [method fog_for]. A
-## scene with no element of a kind keeps its own (its own light, its own shaft, no air, silence).
+## The note's `environment:` block: `elements` (each `{kind, seed, name, off, own, <its fields>}` - `name` where it was kept under
+## one, `off` while it is set aside, `own` the words of the host it came from, a table's [TableSurroundings]), `lights` (how
+## strongly each thing in the scene that throws light throws it, by the name its scene gives it: a share) and `heard` (how loud
+## each thing that makes a sound of its own is). [method sanitize] makes it safe; a host reads it through [method light_of],
+## [method brightness], [method rays], [method effects_of], [method sound_of] and [method fog_for]. A scene with no element of a
+## kind keeps its own (its own light, its own shaft, no air, silence).
 ##
-## Every light preset is a row of numbers each host reads as it can: a desk its lamp, candles and the room's light through a window
-## ([DeskLook]); the Dispatch desk its hollow's ambient, the shaft that falls through its ceiling and its lamp ([DispatchFormat]). A
-## row with no `weight` is only ever chosen: a desk drawing its own light from its number never draws it.
+## Every light preset is a row of numbers each host reads as it can: a desk its lamp, candles and the room's light through a
+## window ([DeskLook]); the Dispatch desk its hollow's ambient, the shaft that falls through its ceiling and its lamp
+## ([DispatchFormat]). A row with no `weight` is only ever chosen: a desk drawing its own light from its number never draws it.
 
 ## The kinds of element: `group` the Dex's shelf it stands on ([constant GROUPS]); `one` whether a scene has at most one (another
 ## added takes its place); for what drifts, the [Effects] effect it is (`effect`, over a region every host names - `far` past the
-## work, `near` round it, `room` everywhere, faint - `count` at Amount 1); for what is heard, the [Soundscape] part it is (`part`) and
-## its words there (`spec`).
+## work, `near` round it, `room` everywhere, faint - `count` at Amount 1); for what is heard, the [Soundscape] part it is (`part`)
+## and its words there (`spec`).
 const KINDS := {
-	"light": {"label": "Light", "blurb": "The light the scene is in - lamplight, candlelight, daylight, dusk, moonlight or none - and how bright.",
+	"light": {"label": "Light",
+		"blurb": "The light the scene is in - lamplight, candlelight, daylight, dusk, moonlight or none - and how bright.",
 		"group": "light", "one": true},
 	"shafts": {"label": "Light shafts", "blurb": "Shafts of light through the haze - through a window, a crack, the leaves: each a column as wide as the gap it came through, landing in a bright patch its own size.",
 		"group": "light", "one": false},
 	"beams": {"label": "Colored beams", "blurb": "Beams of colored light from fixtures hung high over the scene, as a stage's or a club's: some hold still and some sweep, each keeps a color a while and moves on to another, some strobe.",
 		"group": "light", "one": false},
-	"haze": {"label": "Haze", "blurb": "A bank of haze far off, out of focus behind the work: the room's depth, and what light shafts fall through.",
-		"group": "air", "one": false, "effect": {"kind": "fog", "where": "far", "density": 0.45, "rolls": 0.4, "drift": 0.15, "height": 60.0, "grain": 40.0}},
+	"haze": {"label": "Haze",
+		"blurb": "A bank of haze far off, out of focus behind the work: the room's depth, and what light shafts fall through.",
+		"group": "air", "one": false,
+			"effect": {"kind": "fog", "where": "far", "density": 0.45, "rolls": 0.4, "drift": 0.15, "height": 60.0,
+			"grain": 40.0}},
 	"fog": {"label": "Fog", "blurb": "Fog through the scene - lying low on the ground or filling the air, one even sheet or patches with clear air between, still, carried on a wind or swaying to and fro.",
-		"group": "air", "one": false, "effect": {"kind": "fog", "where": "room", "density": 0.5, "rolls": 0.35, "drift": 0.0, "height": 40.0, "grain": 30.0}},
+		"group": "air", "one": false,
+			"effect": {"kind": "fog", "where": "room", "density": 0.5, "rolls": 0.35, "drift": 0.0, "height": 40.0,
+			"grain": 30.0}},
 	"dust": {"label": "Dust", "blurb": "Motes of dust drifting through the light, barely there.",
-		"group": "air", "one": false, "effect": {"kind": "motes", "look": "dust", "where": "near", "count": 160, "glow": 0.8, "speed": 0.3, "size": 2.2}},
-	"pixies": {"label": "Pixies", "blurb": "Tiny bright points of colored light that dart and drift, alone or in twos and threes: magic in the air.",
-		"group": "air", "one": false, "effect": {"kind": "motes", "look": "pixie", "where": "near", "count": 7, "glow": 0.7, "speed": 0.6}},
+		"group": "air", "one": false,
+			"effect": {"kind": "motes", "look": "dust", "where": "near", "count": 160, "glow": 0.8, "speed": 0.3, "size": 2.2}},
+	"pixies": {"label": "Pixies",
+		"blurb": "Tiny bright points of colored light that dart and drift, alone or in twos and threes: magic in the air.",
+		"group": "air", "one": false,
+			"effect": {"kind": "motes", "look": "pixie", "where": "near", "count": 7, "glow": 0.7, "speed": 0.6}},
 	"fireflies": {"label": "Fireflies", "blurb": "Slow, low sparks that blink on for a moment and off for longer.",
-		"group": "air", "one": false, "effect": {"kind": "motes", "look": "firefly", "where": "far", "count": 10, "glow": 0.7, "speed": 0.4}},
+		"group": "air", "one": false,
+			"effect": {"kind": "motes", "look": "firefly", "where": "far", "count": 10, "glow": 0.7, "speed": 0.4}},
 	"wisps": {"label": "Wisps", "blurb": "Large, faint, slow glows that hang and drift in the distance.",
-		"group": "air", "one": false, "effect": {"kind": "motes", "look": "wisp", "where": "far", "count": 4, "glow": 0.5, "speed": 0.3}},
+		"group": "air", "one": false,
+			"effect": {"kind": "motes", "look": "wisp", "where": "far", "count": 4, "glow": 0.5, "speed": 0.3}},
 	"embers": {"label": "Embers", "blurb": "Sparks rising from somewhere below, flickering, winking out.",
-		"group": "air", "one": false, "effect": {"kind": "motes", "look": "ember", "where": "far", "count": 10, "glow": 0.7, "speed": 0.5}},
+		"group": "air", "one": false,
+			"effect": {"kind": "motes", "look": "ember", "where": "far", "count": 10, "glow": 0.7, "speed": 0.5}},
 	"snow": {"label": "Snow", "blurb": "Flakes falling slowly, drifting as they fall - snow, ash, pollen.",
-		"group": "air", "one": false, "effect": {"kind": "motes", "look": "snow", "where": "room", "count": 22, "glow": 0.4, "speed": 0.35}},
+		"group": "air", "one": false,
+			"effect": {"kind": "motes", "look": "snow", "where": "room", "count": 22, "glow": 0.4, "speed": 0.35}},
 	"rain": {"label": "Rain", "blurb": "Rain falling outside, or on what is over the scene.", "group": "sound", "one": true,
 		"part": "rain", "spec": {"on": "window", "strength": 0.45}},
 	"wind": {"label": "Wind", "blurb": "A wind outside, moaning round the eaves in a gust.", "group": "sound", "one": true,
 		"part": "wind", "spec": {"through": "eaves", "level": 0.6}},
 	"fire": {"label": "Fire", "blurb": "A fire burning nearby, crackling - a hearth, a stove.", "group": "sound", "one": true,
 		"part": "fire", "spec": {"size": 0.45, "distance": 0.5}},
-	"insects": {"label": "Insects", "blurb": "Crickets in the grass, chirp after chirp, or cicadas swelling in the trees.", "group": "sound", "one": true,
+	"insects": {"label": "Insects", "blurb": "Crickets in the grass, chirp after chirp, or cicadas swelling in the trees.",
+		"group": "sound", "one": true,
 		"part": "insects", "spec": {"kind": "crickets", "strength": 0.4}},
-	"stream": {"label": "Stream", "blurb": "Running water - a brook, a fountain, a gutter after rain.", "group": "sound", "one": true,
+	"stream": {"label": "Stream", "blurb": "Running water - a brook, a fountain, a gutter after rain.", "group": "sound",
+		"one": true,
 		"part": "stream", "spec": {"size": 0.35, "distance": 0.6}},
-	"sea": {"label": "Sea", "blurb": "Waves on a shore some way off, against a hull, round a dock.", "group": "sound", "one": true,
+	"sea": {"label": "Sea", "blurb": "Waves on a shore some way off, against a hull, round a dock.", "group": "sound",
+		"one": true,
 		"part": "water", "spec": {"kind": "shore", "size": 0.35, "distance": 0.6}},
 	"creature": {"label": "A creature", "blurb": "An animal heard and never seen, made of numbers rather than a kind: how big, how breathy, the calls it makes, how many and how lively.",
 		"group": "sound", "one": false, "part": "creatures", "spec": {"calls": ["chirp"], "awake": [0.5, 0.5]}},
 	"ride": {"label": "The ride", "blurb": "What the scene is aboard, heard - a train's rumble and its wheels knocking, a cart jolting: heard only where the scene moves.",
 		"group": "sound", "one": true, "part": "ride", "spec": {"level": 0.6}},
 	"flies": {"label": "Flies", "blurb": "Dark specks that zip about in zig-zags, hover a moment and fly off - flies, gnats.",
-		"group": "air", "one": false, "effect": {"kind": "motes", "look": "fly", "where": "near", "count": 6, "glow": 0.9, "speed": 1.0}},
+		"group": "air", "one": false,
+			"effect": {"kind": "motes", "look": "fly", "where": "near", "count": 6, "glow": 0.9, "speed": 1.0}},
 }
-## What of a host's own words an element keeps beside its properties, by kind (its `own`): where a sound is heard from, a wind's own
-## gusts, a creature's name and calls, where motes fly and fog lies at a table and what else its effect said. An element with `own`
-## is a host's as written: a property it does not set is its host's own default, never drawn ([method values_of]), so Roll leaves
-## it as it is.
+## What of a host's own words an element keeps beside its properties, by kind (its `own`): where a sound is heard from, a wind's
+## own gusts, a creature's name and calls, where motes fly and fog lies at a table and what else its effect said. An element with
+## `own` is a host's as written: a property it does not set is its host's own default, never drawn ([method values_of]), so Roll
+## leaves it as it is.
 const OWN := {
 	"wind": ["from", "strength", "gusts", "every"],
 	"sea": ["from"],
 	"fire": ["from"],
 	"stream": ["from"],
 	"creature": ["name", "calls", "awake", "over"],
-	"haze": ["name", "where", "height", "grain", "glow", "color", "shape", "settle", "patches", "patch", "chaos", "wind", "turn", "gusts",
+	"haze": ["name", "where", "height", "grain", "glow", "color", "shape", "settle", "patches", "patch", "chaos", "wind", "turn",
+		"gusts",
 		"stretch", "sway", "pace", "breathe", "sight"],
 	"motes": ["name", "where", "count", "colors", "away", "light"],
 }
@@ -87,33 +107,39 @@ const GROUPS := {
 	"sound": {"label": "Heard", "blurb": "What is heard round the scene, under the voice."},
 }
 ## The light presets: `weight` how often a desk's number draws it (0: only chosen); `lamp` the share of a working lamp that is on;
-## `candles` how many burn on a desk ([least, most]) and whether one lights the page (`leads`); `ambient` the room's own light (its
-## color, and `ambient_energy`, a share of the scene's own); `key` what the light comes from where it comes through something - "sun",
-## "moon", or "" (a shaft through a crack, a lamp's) - its color (`key_color`) and strength (`key_strength`, a share of the scene's
-## own); `fog` the haze's color in it.
+## `candles` how many burn on a desk ([least, most]) and whether one lights the page (`leads`); `ambient` the room's own light
+## (its color, and `ambient_energy`, a share of the scene's own); `key` what the light comes from where it comes through something
+## - "sun", "moon", or "" (a shaft through a crack, a lamp's) - its color (`key_color`) and strength (`key_strength`, a share of
+## the scene's own); `fog` the haze's color in it.
 const LIGHTS := {
 	"lamplight": {"label": "Lamplight", "blurb": "Night: a lamp lights the work, the room dark round it - a screen's glow, a street lamp, a fire, the moon in a window.",
 		"weight": 4.0, "lamp": 1.0, "candles": [0, 1], "leads": false, "ambient": "#2e3340", "ambient_energy": 1.0, "key": "",
 		"key_color": "#9eb0d0", "key_strength": 1.0, "fog": "#1c1f26"},
-	"candlelight": {"label": "Candlelight", "blurb": "Night with the lamp off: candles light the work, their shadows moving with their flames.",
+	"candlelight": {"label": "Candlelight",
+		"blurb": "Night with the lamp off: candles light the work, their shadows moving with their flames.",
 		"weight": 2.5, "lamp": 0.0, "candles": [1, 2], "leads": true, "ambient": "#3a2a1e", "ambient_energy": 0.75, "key": "",
 		"key_color": "#ffb066", "key_strength": 0.45, "fog": "#241a12"},
-	"daylight": {"label": "Daylight", "blurb": "Day: the sun falls through a window across the work, the bars' shadows over it, the sky filling the room.",
+	"daylight": {"label": "Daylight",
+		"blurb": "Day: the sun falls through a window across the work, the bars' shadows over it, the sky filling the room.",
 		"weight": 2.0, "lamp": 0.0, "candles": [0, 0], "leads": false, "ambient": "#8c96a6", "ambient_energy": 2.4, "key": "sun",
 		"key_color": "#fff1dc", "key_strength": 1.8, "fog": "#9aa3ad"},
 	"dusk": {"label": "Dusk", "blurb": "Evening: a low gold sun through the window, long shadows, and the lamp on.",
 		"weight": 1.5, "lamp": 0.6, "candles": [0, 1], "leads": false, "ambient": "#5a4a5e", "ambient_energy": 1.5, "key": "sun",
 		"key_color": "#ffb070", "key_strength": 1.4, "fog": "#4a3a40"},
-	"moonlight": {"label": "Moonlight", "blurb": "Night with every lamp off: the moon through a window, white and cold, bright enough to see by.",
+	"moonlight": {"label": "Moonlight",
+		"blurb": "Night with every lamp off: the moon through a window, white and cold, bright enough to see by.",
 		"weight": 0.0, "lamp": 0.0, "candles": [0, 0], "leads": false, "ambient": "#28324a", "ambient_energy": 0.9, "key": "moon",
 		"key_color": "#e4ebff", "key_strength": 1.3, "fog": "#232a38"},
-	"darkness": {"label": "No light", "blurb": "Nearly dark: no lamp, no candle, only the faint light of the room - the work's own glow, if it has any.",
+	"darkness": {"label": "No light",
+		"blurb": "Nearly dark: no lamp, no candle, only the faint light of the room - the work's own glow, if it has any.",
 		"weight": 0.0, "lamp": 0.0, "candles": [0, 0], "leads": false, "ambient": "#15171c", "ambient_energy": 0.4, "key": "",
 		"key_color": "#7d8aa6", "key_strength": 0.3, "fog": "#101216"},
 }
-## Looks of light shafts the Dex offers beside the kind as it rolls: each with some of its properties set ([constant SHAFT_FIELDS]).
+## Looks of light shafts the Dex offers beside the kind as it rolls: each with some of its properties set ([constant
+## SHAFT_FIELDS]).
 const SHAFT_LOOKS := {
-	"leaves": {"label": "Through leaves", "blurb": "Many thin shafts through a canopy, of every width, shimmering as the leaves move.",
+	"leaves": {"label": "Through leaves",
+		"blurb": "Many thin shafts through a canopy, of every width, shimmering as the leaves move.",
 		"set": {"count": 18, "width": 0.22, "inner": 0, "variety": -0.8, "flicker": 0.45, "spread": 6.0}},
 	"window": {"label": "Through a window", "blurb": "Two broad, still beams, a few narrower shafts bright inside each.",
 		"set": {"count": 2, "width": 0.65, "inner": 3, "variety": 0.25, "flicker": 0.0, "spread": 0.0}},
@@ -121,76 +147,101 @@ const SHAFT_LOOKS := {
 		"set": {"count": 1, "width": 0.18, "inner": 1, "variety": 0.0, "flicker": 0.0, "spread": 0.0}},
 }
 
-## What a light can be told ([Roll]'s rows): its preset ("own" the scene's own), how bright the whole scene is, and whether the lamp at
-## the work is on ([method lamp_of]) - never drawn: as its light has it until it is set.
+## What a light can be told ([Roll]'s rows): its preset ("own" the scene's own), how bright the whole scene is, and whether the
+## lamp at the work is on ([method lamp_of]) - never drawn: as its light has it until it is set.
 const LIGHT_FIELDS := {
 	"preset": {"label": "Light", "blurb": "The light the scene is in; its own, as the scene lights itself.", "type": "enum",
 		"options": ["own", "lamplight", "candlelight", "daylight", "dusk", "moonlight", "darkness"], "default": "own",
 		"roll": ["lamplight", "candlelight", "daylight", "dusk", "moonlight"]},
-	"brightness": {"label": "Brightness", "blurb": "How bright the whole scene is, over its light's own: 1 as the light is.", "type": "float",
+	"brightness": {"label": "Brightness", "blurb": "How bright the whole scene is, over its light's own: 1 as the light is.",
+		"type": "float",
 		"min": 0.25, "max": 2.5, "step": 0.05, "default": 1.0, "roll": [0.85, 1.25]},
 	"lamp": {"label": "Lamp", "blurb": "Whether the lamp at the work is on: as the light has it (moonlight, daylight and candlelight put it out), or switched on or off whatever the light.",
-		"type": "enum", "options": ["light", "on", "off"], "labels": {"light": "As the light has it", "on": "On", "off": "Off"}, "default": "light"},
+		"type": "enum", "options": ["light", "on", "off"], "labels": {"light": "As the light has it", "on": "On", "off": "Off"},
+			"default": "light"},
 }
 ## Looks of colored beams the Dex offers beside the kind as it rolls ([constant BEAM_FIELDS]).
 const BEAM_LOOKS := {
-	"disco": {"label": "Disco", "blurb": "A dozen beams in the club's colors, most of them sweeping, changing color every second or two, a few strobing.",
-		"set": {"count": 12, "palette": "club", "moving": 0.75, "sweep": 32.0, "speed": 0.45, "hold": 1.6, "variety": 0.7, "strobe": 0.25, "width": 0.3}},
+	"disco": {"label": "Disco",
+		"blurb": "A dozen beams in the club's colors, most of them sweeping, changing color every second or two, a few strobing.",
+		"set": {"count": 12, "palette": "club", "moving": 0.75, "sweep": 32.0, "speed": 0.45, "hold": 1.6, "variety": 0.7,
+			"strobe": 0.25, "width": 0.3}},
 	"stage": {"label": "Stage", "blurb": "Six broad, still beams, each holding its warm color a long while.",
-		"set": {"count": 6, "palette": "warm", "moving": 0.0, "hold": 9.0, "variety": 0.5, "strobe": 0.0, "width": 0.7, "spread": 9.0, "blend": 0.6}},
+		"set": {"count": 6, "palette": "warm", "moving": 0.0, "hold": 9.0, "variety": 0.5, "strobe": 0.0, "width": 0.7,
+			"spread": 9.0, "blend": 0.6}},
 	"lasers": {"label": "Lasers", "blurb": "Many thin beams that barely open, sweeping quickly, in every hue.",
-		"set": {"count": 20, "palette": "rainbow", "moving": 0.9, "sweep": 40.0, "speed": 0.75, "hold": 1.0, "variety": 0.4, "strobe": 0.1, "width": 0.0, "spread": 0.5, "blend": 0.0}},
+		"set": {"count": 20, "palette": "rainbow", "moving": 0.9, "sweep": 40.0, "speed": 0.75, "hold": 1.0, "variety": 0.4,
+			"strobe": 0.1, "width": 0.0, "spread": 0.5, "blend": 0.0}},
 }
 
-## What colored beams can be told ([StageBeams]): how many, how wide at the lens and how much each opens, the colors they draw from (or
-## one color), how many sweep and how far and fast, how long each keeps a color and how much their holds differ, how quickly a color
-## changes, how many strobe and how fast, how strong, and where round the scene their fixtures hang.
+## What colored beams can be told ([StageBeams]): how many, how wide at the lens and how much each opens, the colors they draw
+## from (or one color), how many sweep and how far and fast, how long each keeps a color and how much their holds differ, how
+## quickly a color changes, how many strobe and how fast, how strong, and where round the scene their fixtures hang.
 const BEAM_FIELDS := {
-	"count": {"label": "Beams", "blurb": "How many beams there are.", "type": "int", "min": 1, "max": 24, "step": 1, "default": 8, "roll": [5, 14]},
-	"width": {"label": "Width", "blurb": "How wide each beam is at its lens, from a laser's to a floodlight's.", "type": "float", "min": 0.0,
+	"count": {"label": "Beams", "blurb": "How many beams there are.", "type": "int", "min": 1, "max": 24, "step": 1, "default": 8,
+		"roll": [5, 14]},
+	"width": {"label": "Width", "blurb": "How wide each beam is at its lens, from a laser's to a floodlight's.", "type": "float",
+		"min": 0.0,
 		"max": 1.0, "step": 0.01, "default": 0.3, "roll": [0.15, 0.5]},
-	"spread": {"label": "Spread", "blurb": "How much each beam opens as it goes (degrees): 0 a column, more a cone.", "type": "float",
+	"spread": {"label": "Spread", "blurb": "How much each beam opens as it goes (degrees): 0 a column, more a cone.",
+		"type": "float",
 		"min": 0.0, "max": 15.0, "step": 0.5, "default": 4.0, "roll": [1.5, 7.0]},
 	"palette": {"label": "Colors", "blurb": "The colors the beams draw from.", "type": "enum",
-		"options": ["club", "rainbow", "warm", "cool", "ice", "one"], "default": "club", "roll": ["club", "rainbow", "warm", "cool"]},
+		"options": ["club", "rainbow", "warm", "cool", "ice", "one"], "default": "club",
+			"roll": ["club", "rainbow", "warm", "cool"]},
 	"color": {"label": "Color", "blurb": "One color for every beam; unset, the palette's.", "type": "color", "default": ""},
-	"moving": {"label": "Moving", "blurb": "How many of the beams sweep: 0 all hold still, 1 all move.", "type": "float", "min": 0.0,
+	"moving": {"label": "Moving", "blurb": "How many of the beams sweep: 0 all hold still, 1 all move.", "type": "float",
+		"min": 0.0,
 		"max": 1.0, "step": 0.05, "default": 0.6, "roll": [0.35, 0.85]},
-	"sweep": {"label": "Sweep", "blurb": "How far a moving beam swings (degrees).", "type": "float", "min": 0.0, "max": 70.0, "step": 1.0,
+	"sweep": {"label": "Sweep", "blurb": "How far a moving beam swings (degrees).", "type": "float", "min": 0.0, "max": 70.0,
+		"step": 1.0,
 		"default": 28.0, "roll": [14.0, 45.0]},
-	"speed": {"label": "Speed", "blurb": "How fast the moving beams swing: a slow sway to a quick sweep.", "type": "float", "min": 0.0,
+	"speed": {"label": "Speed", "blurb": "How fast the moving beams swing: a slow sway to a quick sweep.", "type": "float",
+		"min": 0.0,
 		"max": 1.0, "step": 0.05, "default": 0.35, "roll": [0.2, 0.6]},
 	"hold": {"label": "Hold", "blurb": "How long a beam keeps a color before it changes (seconds).", "type": "float", "min": 0.2,
 		"max": 20.0, "step": 0.1, "default": 2.5, "roll": [1.2, 5.0]},
 	"variety": {"label": "Variety", "blurb": "How much the beams' holds differ: 0 all change together; 1 some keep theirs four times as long, some change four times as often.",
 		"type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.6, "roll": [0.3, 0.9]},
-	"blend": {"label": "Blend", "blurb": "How a color gives way to the next: 0 at once, 1 eased over the whole hold.", "type": "float",
+	"blend": {"label": "Blend", "blurb": "How a color gives way to the next: 0 at once, 1 eased over the whole hold.",
+		"type": "float",
 		"min": 0.0, "max": 1.0, "step": 0.05, "default": 0.15, "roll": [0.0, 0.4]},
-	"strobe": {"label": "Strobe", "blurb": "How many of the beams strobe, in bursts.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+	"strobe": {"label": "Strobe", "blurb": "How many of the beams strobe, in bursts.", "type": "float", "min": 0.0, "max": 1.0,
+		"step": 0.05,
 		"default": 0.15, "roll": [0.0, 0.3]},
-	"rate": {"label": "Strobe rate", "blurb": "How many times a second a strobing beam flashes.", "type": "float", "min": 1.0, "max": 15.0,
+	"rate": {"label": "Strobe rate", "blurb": "How many times a second a strobing beam flashes.", "type": "float", "min": 1.0,
+		"max": 15.0,
 		"step": 0.5, "default": 5.0, "roll": [3.0, 8.0]},
-	"strength": {"label": "Strength", "blurb": "How strongly they light the haze, and the patches where they land.", "type": "float",
+	"strength": {"label": "Strength", "blurb": "How strongly they light the haze, and the patches where they land.",
+		"type": "float",
 		"min": 0.0, "max": 1.0, "step": 0.05, "default": 0.6, "roll": [0.45, 0.8]},
-	"turn": {"label": "Direction", "blurb": "Where round the scene their fixtures hang, turned from where its own light comes from (degrees).",
+	"turn": {"label": "Direction",
+		"blurb": "Where round the scene their fixtures hang, turned from where its own light comes from (degrees).",
 		"type": "float", "min": -180.0, "max": 180.0, "step": 1.0, "default": 0.0, "roll": [-40.0, 40.0]},
 }
-## What light shafts can be told: how many beams, how wide (a share of what the scene allows: a pencil's width to a window's, [constant
-## LightShafts.WIDTH]), how many narrower shafts inside each, which way they come from and how steeply (turned from the scene's own
-## light), how far each beam's way strays from the rest, how strong, how much they differ, how much they shimmer, their color.
+## What light shafts can be told: how many beams, how wide (a share of what the scene allows: a pencil's width to a window's,
+## [constant LightShafts.WIDTH]), how many narrower shafts inside each, which way they come from and how steeply (turned from the
+## scene's own light), how far each beam's way strays from the rest, how strong, how much they differ, how much they shimmer,
+## their color.
 const SHAFT_FIELDS := {
-	"count": {"label": "Beams", "blurb": "How many beams fall.", "type": "int", "min": 1, "max": 30, "step": 1, "default": 4, "roll": [3, 14]},
-	"width": {"label": "Width", "blurb": "How wide each beam is, from a pencil's width to a window's.", "type": "float", "min": 0.0, "max": 1.0,
+	"count": {"label": "Beams", "blurb": "How many beams fall.", "type": "int", "min": 1, "max": 30, "step": 1, "default": 4,
+		"roll": [3, 14]},
+	"width": {"label": "Width", "blurb": "How wide each beam is, from a pencil's width to a window's.", "type": "float",
+		"min": 0.0, "max": 1.0,
 		"step": 0.01, "default": 0.3, "roll": [0.1, 0.55]},
-	"inner": {"label": "Inner shafts", "blurb": "How many narrower shafts fall inside each beam, twice as bright where they cross it.", "type": "int",
+	"inner": {"label": "Inner shafts",
+		"blurb": "How many narrower shafts fall inside each beam, twice as bright where they cross it.", "type": "int",
 		"min": 0, "max": 3, "step": 1, "default": 1, "roll": [0, 2]},
-	"turn": {"label": "Direction", "blurb": "Which way they come from, turned round from the scene's own light (degrees).", "type": "float",
+	"turn": {"label": "Direction", "blurb": "Which way they come from, turned round from the scene's own light (degrees).",
+		"type": "float",
 		"min": -180.0, "max": 180.0, "step": 1.0, "default": 0.0, "roll": [-60.0, 60.0]},
-	"steep": {"label": "Steepness", "blurb": "How steeply they fall, over the scene's own light: below 0 lower, as a sun near setting (degrees).",
+	"steep": {"label": "Steepness",
+		"blurb": "How steeply they fall, over the scene's own light: below 0 lower, as a sun near setting (degrees).",
 		"type": "float", "min": -40.0, "max": 30.0, "step": 1.0, "default": 0.0, "roll": [-20.0, 12.0]},
 	"spread": {"label": "Spread", "blurb": "How far each beam's way strays from the others' (degrees): 0 all parallel, as through one window; more, as through leaves.",
 		"type": "float", "min": 0.0, "max": 25.0, "step": 0.5, "default": 0.0, "roll": [0.0, 9.0]},
-	"strength": {"label": "Strength", "blurb": "How strongly they light the haze, and the patches where they land.", "type": "float",
+	"strength": {"label": "Strength", "blurb": "How strongly they light the haze, and the patches where they land.",
+		"type": "float",
 		"min": 0.0, "max": 1.0, "step": 0.05, "default": 0.5, "roll": [0.3, 0.7]},
 	"variety": {"label": "Variety", "blurb": "How the beams' widths stray from the Width: 0 all alike; above 0 some much fatter, below 0 some much skinnier; and how much they differ in brightness.",
 		"type": "float", "min": -1.0, "max": 1.0, "step": 0.05, "default": 0.0, "roll": [-0.6, 0.6]},
@@ -198,10 +249,11 @@ const SHAFT_FIELDS := {
 		"min": 0.0, "max": 1.0, "step": 0.05, "default": 0.0, "roll": [0.0, 0.3]},
 	"color": {"label": "Color", "blurb": "Their color; unset, the light's own.", "type": "color", "default": ""},
 }
-## What drifting motes can be told; a kind's own size (its effect's, else its look's), glow, speed and color are its defaults, drawn
-## near them ([method fields_of]).
+## What drifting motes can be told; a kind's own size (its effect's, else its look's), glow, speed and color are its defaults,
+## drawn near them ([method fields_of]).
 const MOTE_FIELDS := {
-	"count": {"label": "How many", "blurb": "How many of them there are: a few, to a cloud of them.", "type": "int", "min": 1, "max": 600,
+	"count": {"label": "How many", "blurb": "How many of them there are: a few, to a cloud of them.", "type": "int", "min": 1,
+		"max": 600,
 		"step": 1, "default": 16, "log": true},
 	"size": {"label": "Size", "blurb": "How big each is (mm).", "type": "float", "step": 0.1},
 	"glow": {"label": "Glow", "blurb": "How brightly each glows.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05},
@@ -210,51 +262,67 @@ const MOTE_FIELDS := {
 }
 ## What haze can be told: how thick, how much it rolls, which way and how fast it drifts.
 const HAZE_FIELDS := {
-	"density": {"label": "Density", "blurb": "How thick the haze is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.45,
+	"density": {"label": "Density", "blurb": "How thick the haze is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+		"default": 0.45,
 		"roll": [0.3, 0.6]},
-	"rolls": {"label": "Rolls", "blurb": "How much it rolls and billows.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.4,
+	"rolls": {"label": "Rolls", "blurb": "How much it rolls and billows.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+		"default": 0.4,
 		"roll": [0.2, 0.6]},
-	"drift": {"label": "Drift", "blurb": "Which way it drifts, and how fast.", "type": "float", "min": -1.0, "max": 1.0, "step": 0.05, "default": 0.15,
+	"drift": {"label": "Drift", "blurb": "Which way it drifts, and how fast.", "type": "float", "min": -1.0, "max": 1.0,
+		"step": 0.05, "default": 0.15,
 		"roll": [-0.3, 0.3]},
 }
-## What fog can be told ([method Effects.fog_run], `effect_fog.gdshader`): how thick and how high, how much it lies low (full to its
-## top, or thick on the ground and thin above), one sheet or patches, its swirls and the curve that turns them into fog and clear air
-## (`activation`, [constant Effects.FOG_SHAPES]), how irregular it all is (`chaos`), the wind that carries it and its gusts, a slow sway
-## to and fro along the wind's way and a slower breathing, its own glow and its color.
+## What fog can be told ([method Effects.fog_run], `effect_fog.gdshader`): how thick and how high, how much it lies low (full to
+## its top, or thick on the ground and thin above), one sheet or patches, its swirls and the curve that turns them into fog and
+## clear air (`activation`, [constant Effects.FOG_SHAPES]), how irregular it all is (`chaos`), the wind that carries it and its
+## gusts, a slow sway to and fro along the wind's way and a slower breathing, its own glow and its color.
 const FOG_FIELDS := {
-	"density": {"label": "Density", "blurb": "How thick it is: a whisper of mist to fog nothing is seen through.", "type": "float", "min": 0.0,
+	"density": {"label": "Density", "blurb": "How thick it is: a whisper of mist to fog nothing is seen through.",
+		"type": "float", "min": 0.0,
 		"max": 1.0, "step": 0.05, "default": 0.5, "roll": [0.35, 0.7]},
-	"height": {"label": "Height", "blurb": "How high it reaches above the ground (cm).", "type": "float", "min": 5.0, "max": 300.0, "step": 5.0,
+	"height": {"label": "Height", "blurb": "How high it reaches above the ground (cm).", "type": "float", "min": 5.0,
+		"max": 300.0, "step": 5.0,
 		"default": 40.0, "roll": [20.0, 90.0]},
 	"settle": {"label": "Low lying", "blurb": "How it lies: 0 as thick at its top as on the ground, filling all it reaches; 1 thick on the ground and thinning fast above it.",
 		"type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.8, "roll": [0.55, 0.95]},
-	"patches": {"label": "Patches", "blurb": "0 one even sheet; toward 1 patches of fog with clear air between them.", "type": "float", "min": 0.0,
+	"patches": {"label": "Patches", "blurb": "0 one even sheet; toward 1 patches of fog with clear air between them.",
+		"type": "float", "min": 0.0,
 		"max": 1.0, "step": 0.05, "default": 0.3, "roll": [0.0, 0.6]},
-	"patch": {"label": "Patch size", "blurb": "How big each patch is (m).", "type": "float", "min": 0.2, "max": 8.0, "step": 0.1, "default": 1.5,
+	"patch": {"label": "Patch size", "blurb": "How big each patch is (m).", "type": "float", "min": 0.2, "max": 8.0, "step": 0.1,
+		"default": 1.5,
 		"roll": [0.8, 3.0]},
-	"grain": {"label": "Swirls", "blurb": "How big its swirls and billows are (cm).", "type": "float", "min": 3.0, "max": 200.0, "step": 1.0,
+	"grain": {"label": "Swirls", "blurb": "How big its swirls and billows are (cm).", "type": "float", "min": 3.0, "max": 200.0,
+		"step": 1.0,
 		"default": 30.0, "roll": [15.0, 60.0]},
 	"activation": {"label": "Activation", "blurb": "The curve that turns its swirls into fog and clear air: smooth, billows with gaps, thin wisps, sharp-edged clumps, or folds like poured smoke.",
 		"type": "enum", "default": "smooth", "roll": ["smooth", "billows", "wisps"]},
 	"chaos": {"label": "Chaos", "blurb": "How irregular it all is: 0 even - its sway and gusts regular, its swirls as drawn; 1 wild - swings and gusts of every length, swirls folded into themselves, thick and thin from place to place.",
 		"type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.25, "roll": [0.1, 0.45]},
-	"rolls": {"label": "Rolls", "blurb": "How much it rolls and turns over as it goes.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+	"rolls": {"label": "Rolls", "blurb": "How much it rolls and turns over as it goes.", "type": "float", "min": 0.0, "max": 1.0,
+		"step": 0.05,
 		"default": 0.35, "roll": [0.15, 0.6]},
-	"wind": {"label": "Wind", "blurb": "How fast a wind carries it: 0 still air, 1 a stiff breeze.", "type": "float", "min": 0.0, "max": 1.0,
+	"wind": {"label": "Wind", "blurb": "How fast a wind carries it: 0 still air, 1 a stiff breeze.", "type": "float", "min": 0.0,
+		"max": 1.0,
 		"step": 0.05, "default": 0.2, "roll": [0.05, 0.35]},
 	"turn": {"label": "Wind direction", "blurb": "Which way it blows (degrees): 0 left to right as the scene is first seen, 90 toward the viewer, -90 away, 180 right to left.",
 		"type": "float", "min": -180.0, "max": 180.0, "step": 5.0, "default": 0.0, "roll": [-60.0, 60.0]},
-	"gusts": {"label": "Gusts", "blurb": "How much the wind comes and goes: 0 steady; 1 from a lull to gusts twice as strong.", "type": "float",
+	"gusts": {"label": "Gusts", "blurb": "How much the wind comes and goes: 0 steady; 1 from a lull to gusts twice as strong.",
+		"type": "float",
 		"min": 0.0, "max": 1.0, "step": 0.05, "default": 0.3, "roll": [0.1, 0.5]},
-	"stretch": {"label": "Streaks", "blurb": "How far its swirls are drawn out along the wind: 0 round, 1 long streaks.", "type": "float",
+	"stretch": {"label": "Streaks", "blurb": "How far its swirls are drawn out along the wind: 0 round, 1 long streaks.",
+		"type": "float",
 		"min": 0.0, "max": 1.0, "step": 0.05, "default": 0.3, "roll": [0.1, 0.6]},
-	"sway": {"label": "Sway", "blurb": "How far it swings back and forth along the wind's way, in slow waves passing through it.", "type": "float",
+	"sway": {"label": "Sway", "blurb": "How far it swings back and forth along the wind's way, in slow waves passing through it.",
+		"type": "float",
 		"min": 0.0, "max": 1.0, "step": 0.05, "default": 0.2, "roll": [0.0, 0.4]},
-	"pace": {"label": "Sway pace", "blurb": "How long one swing takes (seconds); it breathes a little slower.", "type": "float", "min": 2.0,
+	"pace": {"label": "Sway pace", "blurb": "How long one swing takes (seconds); it breathes a little slower.", "type": "float",
+		"min": 2.0,
 		"max": 60.0, "step": 0.5, "default": 14.0, "roll": [9.0, 22.0]},
-	"breathe": {"label": "Breathe", "blurb": "How much it rises and sinks, thinning as it rises and thickening as it sinks.", "type": "float",
+	"breathe": {"label": "Breathe", "blurb": "How much it rises and sinks, thinning as it rises and thickening as it sinks.",
+		"type": "float",
 		"min": 0.0, "max": 1.0, "step": 0.05, "default": 0.15, "roll": [0.0, 0.35]},
-	"glow": {"label": "Glow", "blurb": "Light of its own, so it shows where no light falls on it.", "type": "float", "min": 0.0, "max": 1.0,
+	"glow": {"label": "Glow", "blurb": "Light of its own, so it shows where no light falls on it.", "type": "float", "min": 0.0,
+		"max": 1.0,
 		"step": 0.05, "default": 0.1, "roll": [0.0, 0.2]},
 	"color": {"label": "Color", "blurb": "Its color; unset, the light's fog.", "type": "color", "default": ""},
 }
@@ -263,62 +331,85 @@ const FOG_PALE := Color(0.82, 0.84, 0.87)
 const FOG_TINT := 0.3
 ## Looks of fog the Dex offers beside the kind as it rolls ([constant FOG_FIELDS]).
 const FOG_LOOKS := {
-	"ground": {"label": "Ground fog", "blurb": "A low layer lying on the ground, thinning fast above it, carried gently on a breeze and swaying slowly.",
+	"ground": {"label": "Ground fog",
+		"blurb": "A low layer lying on the ground, thinning fast above it, carried gently on a breeze and swaying slowly.",
 		"set": {"density": 0.6, "height": 35.0, "settle": 0.9, "patches": 0.3, "patch": 2.0, "activation": "smooth", "wind": 0.15,
 			"gusts": 0.3, "stretch": 0.5, "sway": 0.25, "pace": 16.0, "breathe": 0.3, "chaos": 0.25}},
 	"thick": {"label": "Thick fog", "blurb": "Fog filling all the air, as thick high up as on the ground, barely moving.",
 		"set": {"density": 0.7, "height": 300.0, "settle": 0.1, "patches": 0.0, "activation": "smooth", "wind": 0.05, "sway": 0.0,
 			"breathe": 0.0, "chaos": 0.1}},
 	"patchy": {"label": "Patchy mist", "blurb": "Islands of mist with clear air between them, drifting slowly.",
-		"set": {"density": 0.55, "height": 80.0, "settle": 0.6, "patches": 0.75, "patch": 1.6, "activation": "billows", "wind": 0.12,
+		"set": {"density": 0.55, "height": 80.0, "settle": 0.6, "patches": 0.75, "patch": 1.6, "activation": "billows",
+			"wind": 0.12,
 			"sway": 0.1, "chaos": 0.35}},
-	"rolling": {"label": "Rolling bank", "blurb": "A bank rolling in on a gusting wind, billowing and turning over, drawn out in streaks.",
-		"set": {"density": 0.65, "height": 120.0, "settle": 0.5, "patches": 0.2, "activation": "billows", "rolls": 0.8, "wind": 0.5,
+	"rolling": {"label": "Rolling bank",
+		"blurb": "A bank rolling in on a gusting wind, billowing and turning over, drawn out in streaks.",
+		"set": {"density": 0.65, "height": 120.0, "settle": 0.5, "patches": 0.2, "activation": "billows", "rolls": 0.8,
+			"wind": 0.5,
 			"gusts": 0.6, "stretch": 0.6, "chaos": 0.5}},
 }
-## What each sound can be told, by its [Soundscape] part: how loud it is, and what it is like (a choice's options are the part's own,
-## [method fields_of]).
+## What each sound can be told, by its [Soundscape] part: how loud it is, and what it is like (a choice's options are the part's
+## own, [method fields_of]).
 const SOUND_FIELDS := {
-	"rain": {"strength": {"label": "Strength", "blurb": "How hard it rains.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.3, 0.6]},
+	"rain": {"strength": {"label": "Strength", "blurb": "How hard it rains.", "type": "float", "min": 0.0, "max": 1.0,
+		"step": 0.05, "roll": [0.3, 0.6]},
 		"on": {"label": "On", "blurb": "What it falls on.", "type": "enum", "roll": ["window", "roof", "leaves"]}},
-	"wind": {"level": {"label": "Level", "blurb": "How loud the wind is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.4, 0.75]},
+	"wind": {"level": {"label": "Level", "blurb": "How loud the wind is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+		"roll": [0.4, 0.75]},
 		"through": {"label": "Through", "blurb": "What it blows through.", "type": "enum", "roll": ["eaves", "trees", "open"]}},
-	"fire": {"size": {"label": "Size", "blurb": "How big the fire is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.3, 0.6]},
-		"distance": {"label": "Distance", "blurb": "How far off it burns.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.3, 0.7]}},
-	"insects": {"strength": {"label": "Strength", "blurb": "How loud they are.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.25, 0.55]},
+	"fire": {"size": {"label": "Size", "blurb": "How big the fire is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+		"roll": [0.3, 0.6]},
+		"distance": {"label": "Distance", "blurb": "How far off it burns.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+			"roll": [0.3, 0.7]}},
+	"insects": {"strength": {"label": "Strength", "blurb": "How loud they are.", "type": "float", "min": 0.0, "max": 1.0,
+		"step": 0.05, "roll": [0.25, 0.55]},
 		"sort": {"label": "Kind", "blurb": "Which insects sing.", "type": "enum", "roll": ["crickets", "cicadas"]},
-		"amount": {"label": "How many", "blurb": "A lone cricket to a whole field of them; a few cicadas to a chorus.", "type": "float",
+		"amount": {"label": "How many", "blurb": "A lone cricket to a whole field of them; a few cicadas to a chorus.",
+			"type": "float",
 			"min": 0.0, "max": 1.0, "step": 0.05, "default": 0.25, "roll": [0.1, 0.5]},
-		"pitch": {"label": "Pitch", "blurb": "How high they sing.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.5,
+		"pitch": {"label": "Pitch", "blurb": "How high they sing.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+			"default": 0.5,
 			"roll": [0.3, 0.7]},
-		"pace": {"label": "Pace", "blurb": "How quickly each chirps, or the chorus swells and fades.", "type": "float", "min": 0.0, "max": 1.0,
+		"pace": {"label": "Pace", "blurb": "How quickly each chirps, or the chorus swells and fades.", "type": "float",
+			"min": 0.0, "max": 1.0,
 			"step": 0.05, "default": 0.5, "roll": [0.3, 0.7]}},
-	"stream": {"size": {"label": "Size", "blurb": "How much water runs.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.25, 0.5]},
-		"distance": {"label": "Distance", "blurb": "How far off it runs.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.4, 0.8]}},
-	"water": {"size": {"label": "Size", "blurb": "How big the waves are.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.25, 0.5]},
-		"distance": {"label": "Distance", "blurb": "How far off the water is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.4, 0.8]},
+	"stream": {"size": {"label": "Size", "blurb": "How much water runs.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+		"roll": [0.25, 0.5]},
+		"distance": {"label": "Distance", "blurb": "How far off it runs.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+			"roll": [0.4, 0.8]}},
+	"water": {"size": {"label": "Size", "blurb": "How big the waves are.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+		"roll": [0.25, 0.5]},
+		"distance": {"label": "Distance", "blurb": "How far off the water is.", "type": "float", "min": 0.0, "max": 1.0,
+			"step": 0.05, "roll": [0.4, 0.8]},
 		"sort": {"label": "Kind", "blurb": "What the water is.", "type": "enum", "roll": ["shore", "dock"]}},
-	"creatures": {"size": {"label": "Size", "blurb": "From small, quick and high to large, slow and deep.", "type": "float", "min": 0.0, "max": 1.0,
+	"creatures": {"size": {"label": "Size", "blurb": "From small, quick and high to large, slow and deep.", "type": "float",
+		"min": 0.0, "max": 1.0,
 			"step": 0.05, "default": 0.3, "roll": [0.1, 0.7]},
-		"breath": {"label": "Breath", "blurb": "From a clear voice to a breathy one.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
+		"breath": {"label": "Breath", "blurb": "From a clear voice to a breathy one.", "type": "float", "min": 0.0, "max": 1.0,
+			"step": 0.05,
 			"default": 0.4, "roll": [0.2, 0.7]},
 		"count": {"label": "How many", "blurb": "How many of them there are, each a voice of its own.", "type": "int", "min": 1,
 			"max": Soundscape.MAX_BODIES, "step": 1, "default": 1, "roll": [1, 3]},
-		"rate": {"label": "Calls", "blurb": "About how many calls a minute when lively, fewer when drowsy.", "type": "float", "min": 0.2,
+		"rate": {"label": "Calls", "blurb": "About how many calls a minute when lively, fewer when drowsy.", "type": "float",
+			"min": 0.2,
 			"max": 40.0, "step": 0.2, "default": 6.0, "roll": [2.0, 10.0]},
-		"side": {"label": "Side", "blurb": "Where they are: the far left to the far right.", "type": "float", "min": -1.0, "max": 1.0,
+		"side": {"label": "Side", "blurb": "Where they are: the far left to the far right.", "type": "float", "min": -1.0,
+			"max": 1.0,
 			"step": 0.05, "default": 0.0, "roll": [-0.7, 0.7]},
-		"near": {"label": "Near", "blurb": "How close: far off, quieter and duller, to close by.", "type": "float", "min": 0.0, "max": 1.0,
+		"near": {"label": "Near", "blurb": "How close: far off, quieter and duller, to close by.", "type": "float", "min": 0.0,
+			"max": 1.0,
 			"step": 0.05, "default": 0.5, "roll": [0.3, 0.7]}},
 	"ride": {"level": {"label": "Level", "blurb": "How loud the ride is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
 		"default": 0.6, "roll": [0.4, 0.75]}},
 }
 ## How loud a sound is over how it is made (dB), every sound's: never drawn, 0 until set ([constant Soundscape.VOLUME]).
-const VOLUME_FIELD := {"label": "Volume", "blurb": "How loud it is, over how it is made (dB): 0 as it is, below quieter, above louder.",
+const VOLUME_FIELD := {"label": "Volume",
+	"blurb": "How loud it is, over how it is made (dB): 0 as it is, below quieter, above louder.",
 	"type": "float", "min": -30.0, "max": 30.0, "step": 1.0, "default": 0.0}
-## How dark or bright a sound is over how it is made, every sound's: every filter, ring and resonance of it moved down or up together
-## ([constant Soundscape.TONE_OCTAVES] at either end); never drawn, 0 until set.
-const TONE_FIELD := {"label": "Tone", "blurb": "How dark or bright it is, over how it is made: below 0 duller and deeper, above 0 brighter and thinner.",
+## How dark or bright a sound is over how it is made, every sound's: every filter, ring and resonance of it moved down or up
+## together ([constant Soundscape.TONE_OCTAVES] at either end); never drawn, 0 until set.
+const TONE_FIELD := {"label": "Tone",
+	"blurb": "How dark or bright it is, over how it is made: below 0 duller and deeper, above 0 brighter and thinner.",
 	"type": "float", "min": -1.0, "max": 1.0, "step": 0.05, "default": 0.0}
 ## What a sound's own words beside its properties say ([constant OWN]), as its designer is told them ([EnvironmentSoundDesign]).
 const HEARD_WORDS := {
@@ -329,7 +420,8 @@ const HEARD_WORDS := {
 	"name": {"label": "Name", "blurb": "What the creature is called, in a few words."},
 	"calls": {"label": "Calls", "blurb": "The sounds the creature makes: a list of its calls, each one of those listed."},
 	"awake": {"label": "Awake", "blurb": "How lively it is at the start and at the end, [start, end]: 0 fast asleep (snores and purrs) to 1 wide awake (chirps and squeaks)."},
-	"over": {"label": "Over", "blurb": "How many seconds it takes to go from how lively it starts to how lively it ends, 30 to 7200."},
+	"over": {"label": "Over",
+		"blurb": "How many seconds it takes to go from how lively it starts to how lively it ends, 30 to 7200."},
 }
 ## The block's keys and what each is when it says nothing.
 const KNOBS := {"elements": [], "lights": {}, "heard": {}}
@@ -344,15 +436,16 @@ const BED_LEVEL := 0.5
 ## The Environment's own Level over everything heard round the scene, least and most (dB).
 const LEVEL_LEAST := -30.0
 const LEVEL_MOST := 12.0
-## An element's picture, on its row and the Dex (pixels); a fog's picture is a room this many centimeters tall, drawn in blocks this
-## many pixels square.
+## An element's picture, on its row and the Dex (pixels); a fog's picture is a room this many centimeters tall, drawn in blocks
+## this many pixels square.
 const PICTURE := Vector2i(176, 132)
 const PICTURE_ROOM := 200.0
 const PICTURE_BLOCK := 4
 
 
-## The block [param raw] made safe: its elements each a kind it knows with a number and the properties its fields allow, a kind there
-## may be one of kept once (the first), at most [constant MOST]; a lit or heard thing's share kept by its name, held to its range.
+## The block [param raw] made safe: its elements each a kind it knows with a number and the properties its fields allow, a kind
+## there may be one of kept once (the first), at most [constant MOST]; a lit or heard thing's share kept by its name, held to its
+## range.
 static func sanitize(raw: Variant) -> Dictionary:
 	var d: Dictionary = raw if raw is Dictionary else {}
 	var out := {"elements": [], "lights": _shares(d.get("lights"), LIGHT_SHARE), "heard": _shares(d.get("heard"), HEARD_SHARE)}
@@ -395,15 +488,16 @@ static func element(raw: Variant) -> Dictionary:
 	var fields := fields_of(kind)
 	if fields.has("count") and not d.has("count") and typeof(d.get("amount")) in [TYPE_INT, TYPE_FLOAT]:
 		var own: Dictionary = out.get("own", {})
-		var was := float(own["count"]) if typeof(own.get("count")) in [TYPE_INT, TYPE_FLOAT] else float((fields["count"] as Dictionary)["default"])
+		var was := float(own["count"]) if typeof(own.get("count")) in [TYPE_INT, TYPE_FLOAT] \
+			else float((fields["count"] as Dictionary)["default"])
 		d = d.duplicate()
 		d["count"] = maxi(1, roundi(was * float(d["amount"])))
 	out.merge(Roll.clean(fields, d))
 	return out
 
 
-## What of [param raw] a [param kind] keeps as its host's own words ([constant OWN]): plain numbers, words, flags and short lists of
-## them, each bounded; its host makes them safe as it reads them.
+## What of [param raw] a [param kind] keeps as its host's own words ([constant OWN]): plain numbers, words, flags and short lists
+## of them, each bounded; its host makes them safe as it reads them.
 static func _own(kind: String, raw: Dictionary) -> Dictionary:
 	var out := {}
 	for k in own_keys(kind):
@@ -440,9 +534,9 @@ static func set_of(el: Dictionary) -> Dictionary:
 	return out
 
 
-## The fields a kind [param kind] can be told ([Roll]'s rows): a light's, shafts', haze's, fog's, motes' (their own size, glow, speed and
-## color its defaults), or a sound's (its part's own choices). A shaft's or a fog's color unset is [param color] ("" where it follows the
-## scene's).
+## The fields a kind [param kind] can be told ([Roll]'s rows): a light's, shafts', haze's, fog's, motes' (their own size, glow,
+## speed and color its defaults), or a sound's (its part's own choices). A shaft's or a fog's color unset is [param color] (""
+## where it follows the scene's).
 static func fields_of(kind: String, color := "") -> Dictionary:
 	var row: Dictionary = KINDS.get(kind, {})
 	if kind == "light":
@@ -479,8 +573,8 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 			return HAZE_FIELDS.duplicate(true)
 		var base: Dictionary = Effects.MOTES[String(fx["look"])]
 		var out := MOTE_FIELDS.duplicate(true)
-		# how many: the kind's own, up to as many as it can lay (one that only drifts is posed on the GPU, hundreds; one that lights
-		# or visits is the CPU's, a few dozen)
+		# how many: the kind's own, up to as many as it can lay (one that only drifts is posed on the GPU, hundreds; one that
+		# lights or visits is the CPU's, a few dozen)
 		var many := int(fx.get("count", 16))
 		var most := Effects.MAX_ADRIFT if Effects.drifts(base, bool(base["light"])) else Effects.MAX_MOTES
 		out["count"].merge({"default": mini(many, most), "max": most,
@@ -511,8 +605,8 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 	return {}
 
 
-## The [Soundscape] table a sound part [param part]'s choice [param field] picks from: rain's `on`, the wind's `through`, the insects'
-## or the water's `sort`; {} for a field that is no choice.
+## The [Soundscape] table a sound part [param part]'s choice [param field] picks from: rain's `on`, the wind's `through`, the
+## insects' or the water's `sort`; {} for a field that is no choice.
 static func _heard_table(part: String, field: String) -> Dictionary:
 	match field:
 		"on":
@@ -534,8 +628,8 @@ static func heard_choices(kind: String, field: String) -> Dictionary:
 	return out
 
 
-## Every property of element [param el]: what it sets, the rest drawn by its number ([method Roll.values]) - or, for a host's as written
-## (its `own`), the rest its field's default ([method Roll.own_or_drawn]). A shaft's color unset is "" (the scene's).
+## Every property of element [param el]: what it sets, the rest drawn by its number ([method Roll.values]) - or, for a host's as
+## written (its `own`), the rest its field's default ([method Roll.own_or_drawn]). A shaft's color unset is "" (the scene's).
 static func values_of(el: Dictionary) -> Dictionary:
 	var fields := fields_of(String(el.get("kind", "")))
 	if el.has("own"):
@@ -543,8 +637,8 @@ static func values_of(el: Dictionary) -> Dictionary:
 	return Roll.values(fields, set_of(el), int(el.get("seed", 0)))
 
 
-## The fields of element [param el] as its entry shows them ([method Roll.shown], [method Roll.shown_for] for a host's as written),
-## a shaft's or a fog's color unset [param color].
+## The fields of element [param el] as its entry shows them ([method Roll.shown], [method Roll.shown_for] for a host's as
+## written), a shaft's or a fog's color unset [param color].
 static func shown_of(el: Dictionary, color := "") -> Dictionary:
 	var fields := fields_of(String(el.get("kind", "")), color)
 	if el.has("own"):
@@ -552,8 +646,8 @@ static func shown_of(el: Dictionary, color := "") -> Dictionary:
 	return Roll.shown(fields, set_of(el), int(el.get("seed", 0)))
 
 
-## How many motes element [param el] (a kind that drifts) is at its Amount ([param v], its values): its kind's own count, or its host's
-## as written (`own`'s `count`), times its Amount.
+## How many motes element [param el] (a kind that drifts) is at its Amount ([param v], its values): its kind's own count, or its
+## host's as written (`own`'s `count`), times its Amount.
 static func mote_count(el: Dictionary, v: Dictionary) -> int:
 	if typeof(v.get("count")) in [TYPE_INT, TYPE_FLOAT]:
 		return maxi(1, int(v["count"]))
@@ -594,7 +688,8 @@ static func preset_of(spec: Variant) -> String:
 	return p if LIGHTS.has(p) else ""
 
 
-## The preset row of the light [param spec] chooses, or the row a scene's own light is nearest to ([param own]) where it chooses none.
+## The preset row of the light [param spec] chooses, or the row a scene's own light is nearest to ([param own]) where it chooses
+## none.
 static func light_of(spec: Dictionary, own := "lamplight") -> Dictionary:
 	var k := preset_of(spec)
 	return LIGHTS[k] if LIGHTS.has(k) else LIGHTS.get(own, LIGHTS["lamplight"])
@@ -627,10 +722,10 @@ static func has_shafts(spec: Dictionary) -> bool:
 	return in_use(spec, "light").any(func(el: Dictionary) -> bool: return String(el["kind"]) == "shafts")
 
 
-## Every shafts and beams element in use in [param spec], built under one node ([method LightShafts.build], [method StageBeams.build]):
-## falling [param reach] (m) from [param toward] (the way to their light) onto [param over] (boxes in the host's space, each's top where
-## they land), a shaft [param color] where its own is unset. Its meta `levels`: each element's place in the spec's `elements` -> its
-## materials and strength, which [method tick_rays] scales. Null where there are none.
+## Every shafts and beams element in use in [param spec], built under one node ([method LightShafts.build], [method
+## StageBeams.build]): falling [param reach] (m) from [param toward] (the way to their light) onto [param over] (boxes in the
+## host's space, each's top where they land), a shaft [param color] where its own is unset. Its meta `levels`: each element's
+## place in the spec's `elements` -> its materials and strength, which [method tick_rays] scales. Null where there are none.
 static func rays(spec: Dictionary, color: Color, toward: Vector3, over: Array, reach: float) -> Node3D:
 	var shafts: Array = []
 	var beams: Array = []
@@ -651,8 +746,8 @@ static func rays(spec: Dictionary, color: Color, toward: Vector3, over: Array, r
 	return root
 
 
-## The shafts and beams [param rays_root] ([method rays]) as they are at show time [param t]: each element at its share of itself in
-## [param levels] (its place in the spec's `elements` -> 0 to 1; one not there is whole), and hidden at none.
+## The shafts and beams [param rays_root] ([method rays]) as they are at show time [param t]: each element at its share of itself
+## in [param levels] (its place in the spec's `elements` -> 0 to 1; one not there is whole), and hidden at none.
 static func tick_rays(rays_root: Node3D, t: float, levels := {}) -> void:
 	if rays_root == null:
 		return
@@ -684,13 +779,13 @@ static func named(spec: Dictionary, name: String) -> PackedInt32Array:
 	return out
 
 
-## What drifts in the air ([param spec]'s air elements) as [Effects] effects over a host's regions `far`, `near` and `room`, each as
-## many as its Amount says (those round the work [param near] times as many, for a host whose region round it is larger), its fog the
-## color of [param fog] (a fog's own Color where it has one): made safe by [method Effects.sanitize]. A mote never goes away on a visit:
-## its exit is out of the picture the air was built for, and a host's camera moves on to another, where the motes leaving and waiting
-## there would stand in a line. Each element's number places its own motes and its own fog's gusts. A fog lies on the floor of the room
-## round the scene, as thick as its Density says looked down through it (`sight`: its height and a half again, a line of sight's slant),
-## pale where its Color is unset ([method fog_albedo]).
+## What drifts in the air ([param spec]'s air elements) as [Effects] effects over a host's regions `far`, `near` and `room`, each
+## as many as its Amount says (those round the work [param near] times as many, for a host whose region round it is larger), its
+## fog the color of [param fog] (a fog's own Color where it has one): made safe by [method Effects.sanitize]. A mote never goes
+## away on a visit: its exit is out of the picture the air was built for, and a host's camera moves on to another, where the motes
+## leaving and waiting there would stand in a line. Each element's number places its own motes and its own fog's gusts. A fog lies
+## on the floor of the room round the scene, as thick as its Density says looked down through it (`sight`: its height and a half
+## again, a line of sight's slant), pale where its Color is unset ([method fog_albedo]).
 static func effects_of(spec: Dictionary, fog: Color, near := 1.0) -> Array:
 	var raw: Array = []
 	for e in in_use(spec, "air"):
@@ -713,7 +808,8 @@ static func effects_of(spec: Dictionary, fog: Color, near := 1.0) -> Array:
 			fx["colors"] = own_colors(own, String(v["color"]))
 			fx["away"] = float(own.get("away", 0.0))
 		elif String(el["kind"]) == "fog":
-			for k in ["density", "rolls", "height", "grain", "settle", "patches", "patch", "chaos", "wind", "turn", "gusts", "stretch",
+			for k in ["density", "rolls", "height", "grain", "settle", "patches", "patch", "chaos", "wind", "turn", "gusts",
+				"stretch",
 					"sway", "pace", "breathe", "glow"]:
 				fx[k] = v[k]
 			fx["shape"] = v["activation"]
@@ -729,18 +825,19 @@ static func effects_of(spec: Dictionary, fog: Color, near := 1.0) -> Array:
 	return Effects.sanitize(raw, ["#" + fog.to_html(false)], ["far", "near", "room"], [])
 
 
-## The colors motes of color [param color] take, given their host's own words [param own]: its own list where it led with that color
-## (each mote takes one), else that color alone.
+## The colors motes of color [param color] take, given their host's own words [param own]: its own list where it led with that
+## color (each mote takes one), else that color alone.
 static func own_colors(own: Dictionary, color: String) -> Array:
 	var had: Array = own.get("colors", []) if own.get("colors") is Array else []
-	if not had.is_empty() and Color.html_is_valid(String(had[0])) and Color.html(String(had[0])).is_equal_approx(Color.html(color)):
+	if not had.is_empty() and Color.html_is_valid(String(had[0])) \
+		and Color.html(String(had[0])).is_equal_approx(Color.html(color)):
 		return had.duplicate()
 	return [color]
 
 
-## What is heard ([param spec]'s sound elements) as a [Soundscape]'s `sound`, made safe; {} for silence. A creature each is one of its
-## `creatures`; a host's as written (its `own`) is its words with what it sets over them, its host's own default where it sets nothing.
-## What had to change to make it safe is said in [param notes] ([method Soundscape.sanitize]).
+## What is heard ([param spec]'s sound elements) as a [Soundscape]'s `sound`, made safe; {} for silence. A creature each is one of
+## its `creatures`; a host's as written (its `own`) is its words with what it sets over them, its host's own default where it sets
+## nothing. What had to change to make it safe is said in [param notes] ([method Soundscape.sanitize]).
 static func sound_of(spec: Dictionary, notes: PackedStringArray = PackedStringArray()) -> Dictionary:
 	var raw := {}
 	for e in in_use(spec, "sound"):
@@ -760,19 +857,20 @@ static func sound_of(spec: Dictionary, notes: PackedStringArray = PackedStringAr
 	return Soundscape.sanitize(raw, notes) if not raw.is_empty() else {}
 
 
-## A sound's field [param k] as [Soundscape] names it: its `sort` is the soundscape's `kind` (an element's own `kind` is what it is).
+## A sound's field [param k] as [Soundscape] names it: its `sort` is the soundscape's `kind` (an element's own `kind` is what it
+## is).
 static func _heard_key(k: String) -> String:
 	return "kind" if k == "sort" else k
 
 
-## A fog's color where its own is unset: pale, as fog is (the light on it is what colors it), tinted by the light's fog [param fog] -
-## never that color itself, the dark a scene fades into far off, which a fog of would only darken the room.
+## A fog's color where its own is unset: pale, as fog is (the light on it is what colors it), tinted by the light's fog [param
+## fog] - never that color itself, the dark a scene fades into far off, which a fog of would only darken the room.
 static func fog_albedo(fog: Color) -> Color:
 	return FOG_PALE.lerp(fog, FOG_TINT)
 
 
-## How much of the lamp at the work is on in what [param spec] chooses: [param share] as its light has it (a preset's `lamp`, or the
-## scene's own), unless its light switches the lamp on or off ([constant LIGHT_FIELDS] `lamp`).
+## How much of the lamp at the work is on in what [param spec] chooses: [param share] as its light has it (a preset's `lamp`, or
+## the scene's own), unless its light switches the lamp on or off ([constant LIGHT_FIELDS] `lamp`).
 static func lamp_of(spec: Dictionary, share: float) -> float:
 	var el := light_element(spec)
 	if el.is_empty():
@@ -791,8 +889,9 @@ static func hazy(spec: Dictionary) -> bool:
 		return String(((KINDS[String(el["kind"])] as Dictionary)["effect"] as Dictionary)["kind"]) == "fog")
 
 
-## The volumetric fog a scene's environment [param env] wants for what [param spec] chooses: on where a bank of haze or a fog lies (a
-## fog volume needs it), at the scene's own density [param own] (0 a scene with none, whose fog is then off), colored as the light's fog.
+## The volumetric fog a scene's environment [param env] wants for what [param spec] chooses: on where a bank of haze or a fog lies
+## (a fog volume needs it), at the scene's own density [param own] (0 a scene with none, whose fog is then off), colored as the
+## light's fog.
 static func fog_for(env: Environment, spec: Dictionary, own: float) -> void:
 	var row := light_of(spec)
 	env.volumetric_fog_enabled = own > 0.0 or hazy(spec)
@@ -810,10 +909,10 @@ static func toward(from: float, height: float) -> Vector3:
 
 # --- what the Dex offers -------------------------------------------------------------------------------------------------
 
-## Every element offered built in, by its key on the Dex: each light preset (`preset:<key>`), light shafts, colored beams and fog as
-## they roll (`kind:shafts`, `kind:beams`, `kind:fog`) and in each of their looks (`look:<key>`, on their kind's shelf), and every other
-## kind (`kind:<key>`) - each `{label, blurb, group, element}`, its element with a fixed number (a new one is drawn when it is added).
-## The ride is never offered: it is heard only from a moving table's own plan.
+## Every element offered built in, by its key on the Dex: each light preset (`preset:<key>`), light shafts, colored beams and fog
+## as they roll (`kind:shafts`, `kind:beams`, `kind:fog`) and in each of their looks (`look:<key>`, on their kind's shelf), and
+## every other kind (`kind:<key>`) - each `{label, blurb, group, element}`, its element with a fixed number (a new one is drawn
+## when it is added). The ride is never offered: it is heard only from a moving table's own plan.
 static func offers() -> Dictionary:
 	var out := {}
 	for k in LIGHTS:
@@ -822,7 +921,8 @@ static func offers() -> Dictionary:
 	for k in KINDS:
 		if k == "light" or k == "ride":
 			continue
-		out["kind:" + k] = {"label": Registry.label(KINDS, k), "blurb": Registry.blurb(KINDS, k), "group": String((KINDS[k] as Dictionary)["group"]),
+		out["kind:" + k] = {"label": Registry.label(KINDS, k), "blurb": Registry.blurb(KINDS, k),
+			"group": String((KINDS[k] as Dictionary)["group"]),
 			"element": {"kind": k, "seed": absi(hash(k)) % 1000000}}
 		var looks: Dictionary = {"shafts": SHAFT_LOOKS, "beams": BEAM_LOOKS, "fog": FOG_LOOKS}.get(k, {})
 		for look in looks:
@@ -851,7 +951,8 @@ static func line_of(el: Dictionary) -> String:
 		"beams":
 			var parts := PackedStringArray(["%d beam%s" % [int(v["count"]), "" if int(v["count"]) == 1 else "s"]])
 			var colors := String(v["color"])
-			parts.append("one color" if Color.html_is_valid(colors) and not colors.is_empty() else Registry.label(StageBeams.PALETTES, String(v["palette"])).to_lower())
+			parts.append("one color" if Color.html_is_valid(colors) and not colors.is_empty()
+				else Registry.label(StageBeams.PALETTES, String(v["palette"])).to_lower())
 			parts.append("%d%% moving" % roundi(float(v["moving"]) * 100.0))
 			parts.append("a color %ss" % str(snappedf(float(v["hold"]), 0.1)))
 			if float(v["strobe"]) >= 0.05:
@@ -884,15 +985,16 @@ static func line_of(el: Dictionary) -> String:
 	return _heard_line(String(el.get("kind", "")), v)
 
 
-## What sound [param kind] is, in a line, from its values [param v]: what it is like, how far off, and its volume where it is turned
-## up or down.
+## What sound [param kind] is, in a line, from its values [param v]: what it is like, how far off, and its volume where it is
+## turned up or down.
 static func _heard_line(kind: String, v: Dictionary) -> String:
 	var how := func(x: float, words: Array) -> String: return String(words[clampi(int(x * float(words.size())), 0, words.size() - 1)])
 	var off := func(d: float) -> String: return how.call(d, ["close by", "some way off", "far off"])
 	var parts := PackedStringArray()
 	match kind:
 		"wind":
-			parts.append("through the %s" % String(v.get("through", "")) if String(v.get("through", "")) != "open" else "in the open")
+			parts.append("through the %s" % String(v.get("through", "")) if String(v.get("through", "")) != "open"
+				else "in the open")
 			parts.append(how.call(float(v.get("level", 0.5)), ["faint", "soft", "steady", "strong"]))
 		"rain":
 			parts.append("on the %s" % String(v.get("on", "")))
@@ -918,8 +1020,8 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 	return ", ".join(parts)
 
 
-## How a sound of values [param v] is turned from how it is made, in a few words: its volume and its tone where they are moved ("" for
-## neither).
+## How a sound of values [param v] is turned from how it is made, in a few words: its volume and its tone where they are moved (""
+## for neither).
 static func _turned(v: Dictionary) -> String:
 	var parts := PackedStringArray()
 	var vol := float(v.get("volume", 0.0))
@@ -927,15 +1029,16 @@ static func _turned(v: Dictionary) -> String:
 		parts.append("%+d dB" % roundi(vol))
 	var tone := float(v.get("tone", 0.0))
 	if absf(tone) >= 0.05:
-		parts.append(("brighter" if tone > 0.0 else "darker") if absf(tone) < 0.5 else ("much brighter" if tone > 0.0 else "much darker"))
+		parts.append(("brighter" if tone > 0.0 else "darker") if absf(tone) < 0.5
+			else ("much brighter" if tone > 0.0 else "much darker"))
 	return ", ".join(parts)
 
 
 # --- an element's picture ------------------------------------------------------------------------------------------------
 
-## Element [param el] drawn small, as it would be under the light [param spec] chooses: a light its sky over its room, shafts their
-## beams over the dark (narrower ones bright inside each, their patches where they land), what drifts as its motes or its haze, what
-## is heard as its sound's shape. Drawn in boxes alone, so it is quick on any thread.
+## Element [param el] drawn small, as it would be under the light [param spec] chooses: a light its sky over its room, shafts
+## their beams over the dark (narrower ones bright inside each, their patches where they land), what drifts as its motes or its
+## haze, what is heard as its sound's shape. Drawn in boxes alone, so it is quick on any thread.
 static func picture(el: Dictionary, spec: Dictionary, size := PICTURE) -> Image:
 	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
 	var kind := String(el.get("kind", ""))
@@ -952,16 +1055,19 @@ static func picture(el: Dictionary, spec: Dictionary, size := PICTURE) -> Image:
 			elif kind == "beams":
 				_fixtures(img, v, r)
 			else:
-				_beams(img, v, Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"])) else Color.html(String(row["key_color"])), r)
+				_beams(img, v, Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"]))
+					else Color.html(String(row["key_color"])), r)
 		"air":
 			var fx: Dictionary = (KINDS[kind] as Dictionary)["effect"]
 			if kind == "fog":
-				var own := Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"])) else fog_albedo(Color.html(String(row["fog"])))
+				var own := Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"])) \
+					else fog_albedo(Color.html(String(row["fog"])))
 				_fog_picture(img, v, dark, own, r)
 			elif String(fx["kind"]) == "fog":
 				var fog := Color.html(String(row["fog"])).lerp(Color(0.75, 0.76, 0.8), 0.5)
 				for y in size.y:
-					var a := float(v["density"]) * (0.25 + 0.75 * float(y) / float(size.y)) * (0.85 + 0.15 * sin(float(y) * 0.21 + r.randf()))
+					var a := float(v["density"]) * (0.25 + 0.75 * float(y) / float(size.y)) \
+						* (0.85 + 0.15 * sin(float(y) * 0.21 + r.randf()))
 					img.fill_rect(Rect2i(0, y, size.x, 1), dark.lerp(fog, clampf(a, 0.0, 1.0)))
 			else:
 				var c := Color.html(String(v["color"]))
@@ -969,7 +1075,8 @@ static func picture(el: Dictionary, spec: Dictionary, size := PICTURE) -> Image:
 				var px := clampi(roundi(float(v["size"]) * 1.2), 1, 7)
 				for i in n:
 					var at := Vector2i(r.randi_range(2, size.x - px - 2), r.randi_range(2, size.y - px - 2))
-					img.fill_rect(Rect2i(at, Vector2i(px, px)), dark.lerp(c, clampf(0.35 + float(v["glow"]) * r.randf_range(0.5, 1.0), 0.0, 1.0)))
+					img.fill_rect(Rect2i(at, Vector2i(px, px)),
+						dark.lerp(c, clampf(0.35 + float(v["glow"]) * r.randf_range(0.5, 1.0), 0.0, 1.0)))
 		"sound":
 			_sound_shape(img, kind, v, r)
 	return img
@@ -1014,8 +1121,8 @@ static func _beams(img: Image, v: Dictionary, color: Color, r: RandomNumberGener
 		img.fill_rect(Rect2i(x, floor, 1, h - floor), base.lightened(0.08).lerp(color, clampf(l * s * 1.4, 0.0, 1.0)))
 
 
-## Colored beams' picture: each a line of its color fanning down from a lens along the top, wider as it opens, a still one straight,
-## a moving one leaning as far as it sweeps.
+## Colored beams' picture: each a line of its color fanning down from a lens along the top, wider as it opens, a still one
+## straight, a moving one leaning as far as it sweeps.
 static func _fixtures(img: Image, v: Dictionary, r: RandomNumberGenerator) -> void:
 	var w := img.get_width()
 	var h := img.get_height()
@@ -1046,8 +1153,8 @@ static func _fixtures(img: Image, v: Dictionary, r: RandomNumberGenerator) -> vo
 		img.fill_rect(Rect2i(roundi((float(i) + 0.5) / float(n) * float(w)) - 2, 0, 4, 3), base.lightened(0.5))
 
 
-## A fog's picture: the ground along its bottom, the fog over it as high as its Height says of a room [constant PICTURE_ROOM] cm tall,
-## as low lying as it is, broken into patches and swirls shaped by its Activation, drawn out by its Streaks - in blocks of
+## A fog's picture: the ground along its bottom, the fog over it as high as its Height says of a room [constant PICTURE_ROOM] cm
+## tall, as low lying as it is, broken into patches and swirls shaped by its Activation, drawn out by its Streaks - in blocks of
 ## [constant PICTURE_BLOCK] pixels.
 static func _fog_picture(img: Image, v: Dictionary, dark: Color, fog: Color, r: RandomNumberGenerator) -> void:
 	var w := img.get_width()
@@ -1087,9 +1194,11 @@ static func _band(light: PackedFloat32Array, mid: float, rad: float, bright: flo
 			light[x] += bright * sqrt(1.0 - d * d)
 
 
-## A sound's picture: bars in its shape - rain many and quick, wind a slow swell, fire crackling, insects in pulses, water in waves.
+## A sound's picture: bars in its shape - rain many and quick, wind a slow swell, fire crackling, insects in pulses, water in
+## waves.
 static func _sound_shape(img: Image, kind: String, v: Dictionary, r: RandomNumberGenerator) -> void:
-	var colors := {"rain": "#8fa8c8", "wind": "#c8d0d8", "fire": "#ff9a4a", "insects": "#a8d878", "stream": "#78c8c0", "sea": "#6898d8",
+	var colors := {"rain": "#8fa8c8", "wind": "#c8d0d8", "fire": "#ff9a4a", "insects": "#a8d878", "stream": "#78c8c0",
+		"sea": "#6898d8",
 		"creature": "#d8b888", "ride": "#a89888"}
 	var c := Color.html(String(colors.get(kind, "#cccccc")))
 	var w := img.get_width()

@@ -1,6 +1,7 @@
 extends Node
 
-## console_check - the in-app console ([ConsoleView]) follows the newest lines only from the bottom. Holds, each against a control:
+## console_check - the in-app console ([ConsoleView]) follows the newest lines only from the bottom. Holds, each against a
+## control:
 ##
 ## - At the bottom, what the log says next moves the view to it (the control for what follows).
 ## - Scrolled up to read or copy, what the log says next is appended and the view stays where it was.
@@ -27,10 +28,12 @@ func _ready() -> void:
 
 
 func _say(lines: int, from: int, ending := "\n") -> void:
-	var f := FileAccess.open(_log, FileAccess.READ_WRITE) if FileAccess.file_exists(_log) else FileAccess.open(_log, FileAccess.WRITE)
+	var f := FileAccess.open(_log, FileAccess.READ_WRITE) if FileAccess.file_exists(_log) \
+		else FileAccess.open(_log, FileAccess.WRITE)
 	f.seek_end()
 	for i in lines:
-		f.store_string("line %d of the log, long enough to wrap now and then in a narrow console%s" % [from + i, ending if i == lines - 1 else "\n"])
+		f.store_string("line %d of the log, long enough to wrap now and then in a narrow console%s"
+			% [from + i, ending if i == lines - 1 else "\n"])
 	f.close()
 
 
@@ -57,7 +60,8 @@ func _run() -> void:
 	_con._on_toggle()
 	await _refresh()
 	await get_tree().process_frame
-	_ok(_con._at_bottom() and _bar().max_value > _bar().page, "opened, the console is at the bottom of a log longer than it shows")
+	_ok(_con._at_bottom() and _bar().max_value > _bar().page,
+		"opened, the console is at the bottom of a log longer than it shows")
 	_say(20, 200)
 	await _refresh()
 	_ok(_con._at_bottom(), "control: at the bottom, what is said next moves the view to it")
@@ -66,7 +70,8 @@ func _run() -> void:
 	_say(20, 220)
 	await _refresh()
 	_ok(_bar().value < 1.0, "scrolled up, what is said next leaves the view where it was: %.1f" % _bar().value)
-	_ok(_con._text.get_parsed_text().contains("line 239 of") and _con._text.get_parsed_text().count("line 205 of ") == 1, "only what is new is added, once")
+	_ok(_con._text.get_parsed_text().contains("line 239 of") and _con._text.get_parsed_text().count("line 205 of ") == 1,
+		"only what is new is added, once")
 	_say(1, 240, "")
 	await _refresh()
 	_ok(not _con._text.get_parsed_text().contains("line 240 of"), "a line still being written waits for its end")

@@ -31,14 +31,14 @@ class_name DeskFormat
 ## front, wide over the intro and a page turn, closer while the pen writes, slowly by the follow every flown camera has
 ## ([CameraFollow]), with a wander over minutes.
 ##
-## The pen has no hand, and is the table's ([Pen]): it leans to the top right of the frame from its nib, swaying slowly,
-## turning a little with where the nib is on the page, its top trailing the nib's travel; off the paper the nib drifts a
-## few millimeters, never while it writes. It points at what is spoken of ([DeskScript]'s `point`): the nib comes down
-## close over the named thing, sweeping along under a wide one, and stays beside its right end so the body leans over
-## clean paper. When it does each thing is the desk's, on the voice's words. An idle pen waits beside where it stopped, and
-## through a long wait the hand settles there on the paper ([method _settled]); before a page turns it drifts off the pad's
-## top right ([constant PARK]), and comes back as its next action begins ([method _waiting]). Every move between actions is continuous and as long as its way ([method _reach]); the plan leaves
-## that time ([method _way]).
+## The pen has no hand, and is the table's ([Pen]): it leans to the top right of the frame from its nib, swaying slowly, turning a
+## little with where the nib is on the page, its top trailing the nib's travel; off the paper the nib drifts a few millimeters,
+## never while it writes. It points at what is spoken of ([DeskScript]'s `point`): the nib comes down close over the named thing,
+## sweeping along under a wide one, and stays beside its right end so the body leans over clean paper. When it does each thing is
+## the desk's, on the voice's words. An idle pen waits beside where it stopped, and through a long wait the hand settles there on
+## the paper ([method _settled]); before a page turns it drifts off the pad's top right ([constant PARK]), and comes back as its
+## next action begins ([method _waiting]). Every move between actions is continuous and as long as its way ([method _reach]); the
+## plan leaves that time ([method _way]).
 
 ## The page's canvas (an 8.5 x 11 sheet) and the sheet in the world, in meters.
 const PW := DeskScript.PW
@@ -186,11 +186,11 @@ var _desk: Node3D:
 ## The desk's light beyond its lamp: the room's and the candles' ([DeskLight]).
 var _light := DeskLight.new()
 ## What is round the desk, as the document's Environment chooses it ([Surroundings], made safe; [method set_environment]): how
-## bright, how strongly its lamp and each kind of candle shine, shafts of light through the haze, what drifts in the air. Its light
-## preset is the desk's mood ([method DeskLook.picks_of]).
+## bright, how strongly its lamp and each kind of candle shine, shafts of light through the haze, what drifts in the air. Its
+## light preset is the desk's mood ([method DeskLook.picks_of]).
 var environment := Surroundings.sanitize({})
-## What the Environment dresses round the desk is its definition's [EnvironmentPart] (its exposure, the lamp's and candles' shares,
-## shafts of light, fog and what drifts in the air): its shafts and air as a test reads them.
+## What the Environment dresses round the desk is its definition's [EnvironmentPart] (its exposure, the lamp's and candles'
+## shares, shafts of light, fog and what drifts in the air): its shafts and air as a test reads them.
 var _rays: Node3D:
 	get: return _env_rig().rays if _env_rig() != null else null
 var _air: Effects.Air:
@@ -302,7 +302,8 @@ func mount(st: SubViewport) -> void:
 	_vp_turn = _page_viewport(["all"])
 	_canvas_turn = _vp_turn.get_child(0) as PadCanvas
 	_build_world()
-	# the name in the pad's own ink: the card table's light name is cream on cream over the paper; dark, its shade turns light round it
+	# the name in the pad's own ink: the card table's light name is cream on cream over the paper; dark, its shade turns light
+	# round it
 	_tint_title()
 	_dress()
 
@@ -325,8 +326,8 @@ func _page_viewport(parts: Array) -> SubViewport:
 
 # --- what is round the desk ---------------------------------------------------------------------------------------------
 
-## Where a desk with no window's light takes its shafts from is its EnvironmentPart's `rays_from` (data/formats/): high on the writer's
-## left, as its lamp is.
+## Where a desk with no window's light takes its shafts from is its EnvironmentPart's `rays_from` (data/formats/): high on the
+## writer's left, as its lamp is.
 
 ## The rig its EnvironmentPart dresses with (null before the desk's world stands, or for a desk built with no definition).
 func _env_rig() -> EnvironmentRig:
@@ -334,9 +335,9 @@ func _env_rig() -> EnvironmentRig:
 	return p.rig() if p != null else null
 
 
-## What the desk's look hands its EnvironmentPart ([method EnvironmentPart._inputs]): the desk's top the air and the shafts are over, its
-## mood's light, the way through its window to the light, the wide framing its air is laid out for and its lens - none of the look's
-## before it has one.
+## What the desk's look hands its EnvironmentPart ([method EnvironmentPart._inputs]): the desk's top the air and the shafts are
+## over, its mood's light, the way through its window to the light, the wide framing its air is laid out for and its lens - none
+## of the look's before it has one.
 func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
 	var out := {"offset": Vector3(0.0, LegalPad.DESK_Y, 0.0), "ready": not look.is_empty(), "fov": VFOV}
 	if not look.is_empty():
@@ -351,8 +352,8 @@ func environment_tune() -> void:
 	_shine_lamp()
 
 
-## The document's environment ([param env], made safe): the desk lit and dressed again as it says where it changed. Its light preset
-## reaches the desk as its mood, through the picks ([method DeskLook.picks_of]).
+## The document's environment ([param env], made safe): the desk lit and dressed again as it says where it changed. Its light
+## preset reaches the desk as its mood, through the picks ([method DeskLook.picks_of]).
 func set_environment(env: Dictionary) -> void:
 	if env == environment:
 		return
@@ -378,16 +379,16 @@ static func shine_lamp(lamp: SpotLight3D, candles: DeskLight, look: Dictionary, 
 
 
 ## What is round the desk as [member environment] says ([EnvironmentRig]): its motes spread over the desk as the wide framing sees
-## it, never over wherever the camera happens to be (on first dressing it is placed nowhere yet, and every mote would be put in the
-## middle of its region).
+## it, never over wherever the camera happens to be (on first dressing it is placed nowhere yet, and every mote would be put in
+## the middle of its region).
 func _dress_environment() -> void:
 	var p := part(EnvironmentPart) as EnvironmentPart
 	if p != null:
 		p.dress(environment)
 
 
-## The desk's world is its definition's [WorldPart] (data/formats/): the root, the environment and the eye; its lamp and fill stand in it
-## here.
+## The desk's world is its definition's [WorldPart] (data/formats/): the root, the environment and the eye; its lamp and fill
+## stand in it here.
 func _build_world() -> void:
 	_root3 = world_root
 	_env = world_env
@@ -443,7 +444,8 @@ func _dress() -> void:
 	_env.ambient_light_color = AMBIENT
 	_env.ambient_light_energy = AMBIENT_ENERGY
 	_dress_environment()
-	# the top and the things on it: the desk's set ([SetPart], its generator [DeskLook]), stood off the app's thread; lit as it lands
+	# the top and the things on it: the desk's set ([SetPart], its generator [DeskLook]), stood off the app's thread; lit as it
+	# lands
 	var sp := part(SetPart) as SetPart
 	if sp != null:
 		sp.generate({"look": look, "seed": _seed, "face": LegalPad.DESK_Y})
@@ -455,8 +457,8 @@ func _dress() -> void:
 		(c as PadCanvas).forget()
 
 
-## The desk's set has stood ([SetPart]): the room's light and the candles that burn on it ([DeskLight]), the old flat fill only where
-## the look writes no room, each candle at its share, and what casts a candle's shadow cut fine enough for its paraboloids
+## The desk's set has stood ([SetPart]): the room's light and the candles that burn on it ([DeskLight]), the old flat fill only
+## where the look writes no room, each candle at its share, and what casts a candle's shadow cut fine enough for its paraboloids
 ## ([ShadowCasters], [method TableLight.candle_shadow]).
 func set_stood(stood: Dictionary) -> void:
 	_light.build(look, (stood.get("generated", {}) as Dictionary).get("lit", []), _seed)
@@ -1755,8 +1757,8 @@ func _camera_pace() -> float:
 	return 1.0
 
 
-## How long the page lies blank after the intro before anything is done on it (seconds): the settle the voice rests on at
-## the desk ([constant Openings.SETTLE], [method DeskScript.parse]) - the desk seen sharp, its name gone, before the teacher speaks.
+## How long the page lies blank after the intro before anything is done on it (seconds): the settle the voice rests on at the desk
+## ([constant Openings.SETTLE], [method DeskScript.parse]) - the desk seen sharp, its name gone, before the teacher speaks.
 func _blank() -> float:
 	return Openings.SETTLE
 

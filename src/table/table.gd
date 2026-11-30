@@ -273,7 +273,8 @@ var _backdrop_mat: ShaderMaterial
 var _props: Node3D
 var _probe: ReflectionProbe
 var _probe_nudge := 1.0
-var _lights: Array = []             # a light per lit thing: {light, base, light_base, energy, flames: [{mesh, base, flicker, glow}]}
+# a light per lit thing: {light, base, light_base, energy, flames: [{mesh, base, flicker, glow}]}
+var _lights: Array = []
 var _lum := PackedFloat32Array()      # the table's linear luminance where candles may stand (LUM_RECT); empty: not yet built
 var _deck_gone := 0                   # deck meshes gone from the deck (a jumper thrown out of a wash)
 var _table_mt := -2                   # the table file's time when it was last built (-1: none)
@@ -306,7 +307,8 @@ var _laps_for: Array = []
 var _noise := FastNoiseLite.new()
 var _mtimes := {}
 var _textures := {}
-var _pics_dirty := true            # an episode file the table reads changed ([FileWatch], [method _landed]): look again at the next frame
+# an episode file the table reads changed ([FileWatch], [method _landed]): look again at the next frame
+var _pics_dirty := true
 var _watching := {}                # path -> true: the episode's files watched ([method _watch_files])
 var _loading := {}                 # path -> {task, mt, img, key, small}: a picture read on a worker ([method _picture])
 var _air = null                     # the set dresser's effects, built (Effects.Air), or null
@@ -316,11 +318,11 @@ var _spin_key := ""                 # ...the schedule it was chosen on
 var _spin_k := -1                   # ...and the card
 ## Built aside, on a worker thread ([method TablePreview._stand]): its long loops then [method _breathe]
 var aside := false
-## Photographed for the agents who make it ([TablePreview]) rather than shown: seen in the frame it is dressed for, whatever frame the
-## show is in ([method aspect]).
+## Photographed for the agents who make it ([TablePreview]) rather than shown: seen in the frame it is dressed for, whatever frame
+## the show is in ([method aspect]).
 var previewed := false
-## Whether what stands out of the shot for nobody is hidden ([method hide_idle]): on a table played, never on a preview, whose acts
-## are still being written ([TablePreview]).
+## Whether what stands out of the shot for nobody is hidden ([method hide_idle]): on a table played, never on a preview, whose
+## acts are still being written ([TablePreview]).
 var hides_idle := true
 var _acts_raw: Variant = null       # the acts the work was last bound to, as written
 var _idle: Array = []               # the things hidden out of the shot for nobody ([method hide_idle])
@@ -340,7 +342,8 @@ var _away_at := -1
 var _resized_away := false
 var _wind := {}                     # the table's wind (Winds.plan): its light's, or still air - shared by the light and the air
 var _ride := {}                     # what the table is aboard (Rides.plan), or {} for a table standing still
-var _movers: Array = []             # what moves with the ride and the wind: [{node, r, pivot, into, kind, at, contact}] (_tick_ride)
+# what moves with the ride and the wind: [{node, r, pivot, into, kind, at, contact}] (_tick_ride)
+var _movers: Array = []
 
 
 ## The shuffle is a part of its own ([TableShuffle]): every move the deck makes between readings, where each card is
@@ -383,8 +386,10 @@ var _box_part := TableBox.new()
 ## by themselves - a clock's hands, steam off a brew - and the puppeteer's acts, run when the reading cues them.
 var _work := TableWork.new()
 var _sounds: WorkSounds = null        # the work heard ([method advance])
-var _built_spec := {}                 # the table as it was last built from ([method _build_table]), to tell a change of its air alone
-var _rebuild_wanted := false          # what it stands on changed live: built again on a worker, never on this thread ([method advance])
+# the table as it was last built from ([method _build_table]), to tell a change of its air alone
+var _built_spec := {}
+# what it stands on changed live: built again on a worker, never on this thread ([method advance])
+var _rebuild_wanted := false
 var _acts_mt := -2                    # the acts file's time when the work was last built (-1: none)
 var _ink_mt := -2                     # ...and TeX's layout of what it writes ([TableInk]), likewise
 var _skin_mt := -2                    # ...and the designs painted on it ([TablePaint], `skin.json`)
@@ -658,11 +663,13 @@ func work_report() -> Array:
 	return _work.drawn_report(_now) if _work != null and _build_task < 0 else []
 
 
-## Which episode is playing, and where (a report from the feedback console; next/editing.md step 9): its folder, show and seed, and the episode's own time now.
+## Which episode is playing, and where (a report from the feedback console; next/editing.md step 9): its folder, show and seed,
+## and the episode's own time now.
 func episode_report() -> Dictionary:
 	if _plan == null:
 		return {}
-	return {"dir": String(_plan.pay.get("dir", "")), "show": String(_plan.pay.get("show", "")), "seed": int(_plan.pay.get("seed", 0)), "at": snappedf(_now, 0.01)}
+	return {"dir": String(_plan.pay.get("dir", "")), "show": String(_plan.pay.get("show", "")),
+		"seed": int(_plan.pay.get("seed", 0)), "at": snappedf(_now, 0.01)}
 
 
 func advance(_features, delta: float, _bookend: float) -> void:
@@ -683,8 +690,9 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	if _pics_dirty:
 		_pics_dirty = false
 		_poll_pictures()
-		# what it stands on changed while it plays (a hand's edit, the set dresser landing): the episode made again on a worker, the
-		# show held as for any build - built here, a table of twenty things held this thread half a minute while the sound played on
+		# what it stands on changed while it plays (a hand's edit, the set dresser landing): the episode made again on a worker,
+		# the show held as for any build - built here, a table of twenty things held this thread half a minute while the sound
+		# played on
 		if _rebuild_wanted:
 			_rebuild_wanted = false
 			if not aside and is_inside_tree() and _subs != null and is_instance_valid(_subs) \
@@ -775,7 +783,8 @@ func _ensure_doc() -> void:
 		_make_episode(d, pay, src, feed.intro_hold)
 
 
-## The episode [param d] (its `table` [param pay], its script [param src]) made and built, the show's intro held [param hold] - where it stands, or on a worker ([method _build_away]).
+## The episode [param d] (its `table` [param pay], its script [param src]) made and built, the show's intro held [param hold] -
+## where it stands, or on a worker ([method _build_away]).
 func _make_episode(d: Dictionary, pay: Dictionary, src: String, hold: float) -> void:
 	# A new episode is a new plan ([method TablePlan.make]): a function of the document, the set dresser's table as its
 	# file says now and the show's intro hold, and nothing of the last one's survives into it. The format builds from it
@@ -785,14 +794,16 @@ func _make_episode(d: Dictionary, pay: Dictionary, src: String, hold: float) -> 
 	var spoken: PackedStringArray = _plan.parse.get("spoken", PackedStringArray()) if not _plan.parse.is_empty() \
 		else PackedStringArray()
 	_est = _word_times(spoken)
-	# ...a mid-way start's past just before 0 ([member ReadingFollower.near_past]): what its acts did is baked before the first frame
+	# ...a mid-way start's past just before 0 ([member ReadingFollower.near_past]): what its acts did is baked before the first
+	# frame
 	_follow.near_past = true
 	_follow.reset(spoken, _plan.start_si, _est)
 	_built_n = -1
 	_sched = []
 	var t0 := Time.get_ticks_msec()
 	_build_episode()
-	print("ghost: card table - %s #%d, %d cards, %d actions, %d things (built in %d ms%s)" % [String(pay.get("show", "?")), _plan.seed_value,
+	print("ghost: card table - %s #%d, %d cards, %d actions, %d things (built in %d ms%s)"
+		% [String(pay.get("show", "?")), _plan.seed_value,
 		(pay.get("cards", []) as Array).size(), (_plan.parse.get("actions", []) as Array).size(), _things_part.on_table.size(),
 		Time.get_ticks_msec() - t0, ", on a worker" if live_build else ""])
 
@@ -844,7 +855,8 @@ func _settle_away() -> void:
 func _as_built(pay: Dictionary) -> bool:
 	var dir := String(pay.get("dir", ""))
 	var mt := func(f: String) -> int: return FileAccess.get_modified_time(dir.path_join(f)) if FileAccess.file_exists(dir.path_join(f)) else -1
-	return int(mt.call("table.json")) == _table_mt and int(mt.call("acts.json")) == _acts_mt and int(mt.call("skin.json")) == _skin_mt \
+	return int(mt.call("table.json")) == _table_mt and int(mt.call("acts.json")) == _acts_mt and int(mt.call("skin.json")) \
+		== _skin_mt \
 		and int(mt.call(TableInk.FILE)) == _ink_mt
 
 
@@ -875,8 +887,9 @@ func _seek_to(d: Dictionary) -> void:
 	_follow.seek(si, at, _est)
 	_built_n = -1
 	_work._last_now = -INF
-	# ...and what lies ahead of it has not begun, in this reading: each is placed again by its words as they come - the
-	# same place, where the voice says them as it did; and a stretch only guessed at before, now heard, moves them where it should ([method TableWork.schedule])
+	# ...and what lies ahead of it has not begun, in this reading: each is placed again by its words as they come - the same
+	# place, where the voice says them as it did; and a stretch only guessed at before, now heard, moves them where it should
+	# ([method TableWork.schedule])
 	for nm in _work._begun.keys():
 		if float((_work._begun[nm] as Array)[0]) >= at:
 			_work._begun.erase(nm)
@@ -885,14 +898,16 @@ func _seek_to(d: Dictionary) -> void:
 		si, at, _work.physics.baked_to() if _work.physics != null else 0.0])
 
 
-## Each spoken word's time as the table plans on it: a kept take's, where the episode has one made from its script (`take`, the document's - [method TablePlan.take_times]), else the estimate ([method TablePlan.estimated_times]).
+## Each spoken word's time as the table plans on it: a kept take's, where the episode has one made from its script (`take`, the
+## document's - [method TablePlan.take_times]), else the estimate ([method TablePlan.estimated_times]).
 func _word_times(spoken: PackedStringArray) -> PackedFloat32Array:
 	var est := _plan.estimated_times(spoken.size())
 	var take := String(_plan.pay.get("take", ""))
 	if take.is_empty() or not FileAccess.file_exists(take.get_basename() + ".json"):
 		return est
 	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(take.get_basename() + ".json"))
-	var words: Array = (side as Dictionary).get("words", []) if side is Dictionary and (side as Dictionary).get("words") is Array else []
+	var words: Array = (side as Dictionary).get("words", []) if side is Dictionary \
+		and (side as Dictionary).get("words") is Array else []
 	return TablePlan.take_times(spoken, est, words)
 
 
@@ -915,7 +930,8 @@ func _restart() -> void:
 		_plan.hold, _work.physics.baked_to() if _work.physics != null else 0.0])
 
 
-## The episode built from what its plan decided ([member _plan]): the camera, the light, the cards and their faces, the deck, the table and its things, the room.
+## The episode built from what its plan decided ([member _plan]): the camera, the light, the cards and their faces, the deck, the
+## table and its things, the room.
 func _build_episode() -> void:
 	# The channel's name only: the episode's title is the video's, on the platform, not on the table
 	_title.channel = String(_subs.document.get("title", "")) if _subs != null else ""
@@ -1004,7 +1020,8 @@ func _build_episode() -> void:
 	_show_searched(0)
 	_rummage_card.set_surface_override_material(2, _edge_mat)
 	_back_mat.set_shader_parameter("window", Vector4(0.0, 0.0, 1.0, 1.0))
-	_edge_mat.albedo_color = Colors.color(String((_plan.look.get("frame", {}) as Dictionary).get("stock", "#efe6d2"))).darkened(0.08)
+	_edge_mat.albedo_color = Colors.color(String((_plan.look.get("frame", {}) as Dictionary).get("stock",
+		"#efe6d2"))).darkened(0.08)
 	_page_canvas.look = _plan.look
 	_page_canvas.seed = _plan.seed_value
 	_page_for = -1
@@ -1025,7 +1042,9 @@ func _build_episode() -> void:
 				CardFaces.redraw((unseen as Dictionary)["vp"])
 
 
-## The backs: the deck's own ([member _back_vp]), and one more per printing the drawn cards (and the box, when the producer chose it) are printed in ([method CardTable.look_of]) - and with each, what the cards nobody drew are printed as: their fronts (`fronts`, [method _unseen_fronts]) and, when the text is on the back, their backs (`blank`, [method _blank_backs]).
+## The backs: the deck's own ([member _back_vp]), and one more per printing the drawn cards (and the box, when the producer chose
+## it) are printed in ([method CardTable.look_of]) - and with each, what the cards nobody drew are printed as: their fronts
+## (`fronts`, [method _unseen_fronts]) and, when the text is on the back, their backs (`blank`, [method _blank_backs]).
 func _build_backs(cards: Array) -> void:
 	for key in _backs:
 		for side in ["blank", "fronts"]:
@@ -1110,7 +1129,8 @@ func _unseen_fronts(name: String, cards: Array) -> Array:
 		var mat := _foil_material(vp.get_texture())
 		mat.set_shader_parameter("window", _face_window(canvas))
 		_foil_stock(mat, canvas.look)
-		out.append({"vp": vp, "canvas": canvas, "mat": mat, "from": int(own[absi(pick) % own.size()]) if not own.is_empty() else -1})
+		out.append({"vp": vp, "canvas": canvas, "mat": mat, "from": int(own[absi(pick) % own.size()]) if not own.is_empty()
+			else -1})
 	return out
 
 
@@ -1339,10 +1359,9 @@ func _poll_pictures(force := false) -> void:
 	if _painting_tex != _light_part._lit_cloth:
 		_light_part.light_the_table()
 		_reflect()
-	# The table, set while a reading can already be playing (live, the set dresser works beside the painter): built
-	# again when it lands, and the shuffle's chain with it - a wash goes round whatever stands
-	# A change of its air alone (the Environment card: what drifts and what is heard) is drawn at once, the things left standing; the
-	# reading hears its sound again itself
+	# The table, set while a reading can already be playing (live, the set dresser works beside the painter): built again when it
+	# lands, and the shuffle's chain with it - a wash goes round whatever stands A change of its air alone (the Environment card:
+	# what drifts and what is heard) is drawn at once, the things left standing; the reading hears its sound again itself
 	var tpath := dir.path_join("table.json")
 	if (FileAccess.get_modified_time(tpath) if FileAccess.file_exists(tpath) else -1) != _table_mt:
 		table_changed()
@@ -1379,7 +1398,8 @@ func _apply_painting() -> void:
 	var fit_path := String(_plan.pay.get("dir", "")).path_join("height.json")
 	if _height_tex != null and FileAccess.file_exists(fit_path):
 		var fit: Variant = JSON.parse_string(FileAccess.get_file_as_string(fit_path))
-		if fit is Dictionary and (fit as Dictionary).get("shift") is Array and ((fit as Dictionary)["shift"] as Array).size() == 2:
+		if fit is Dictionary and (fit as Dictionary).get("shift") is Array and ((fit as Dictionary)["shift"] as Array).size() \
+			== 2:
 			shift = Vector2(float(fit["shift"][0]), float(fit["shift"][1]))
 	Tables.apply_painting(_furniture, _painting_tex, _height_tex, shift)
 
@@ -1424,7 +1444,8 @@ func _cloth_fallback() -> Color:
 ## The episode files the table reads as they land ([method _poll_pictures]) watched in [param dir]: a change to any looks again
 ## ([FileWatch], once a second for every watcher together), never a look of the table's own each second.
 func _watch_files(dir: String) -> void:
-	var paths := PackedStringArray(["surface.png", "height.png", "height.json", "table.json", "acts.json", "skin.json", TableInk.FILE,
+	var paths := PackedStringArray(["surface.png", "height.png", "height.json", "table.json", "acts.json", "skin.json",
+		TableInk.FILE,
 		"backdrop.png", "backdrop.json", "back.png"])
 	for i in _cards.size():
 		paths.append("card_%d.png" % (i + 1))
@@ -1493,9 +1514,9 @@ func _land_picture(path: String, got: Dictionary) -> Texture2D:
 	return tex
 
 
-## The picture at [param path] read whole, off the tree: `{img (mipmapped), key, small}` - {} where it cannot be read. Its foil key is
-## the 90th and 98th percentile of its own luminance, so a dark painting's stars glow and a pale one's highlights do; `small` is it at
-## 96 x 64 in linear light ([method _painting_small]).
+## The picture at [param path] read whole, off the tree: `{img (mipmapped), key, small}` - {} where it cannot be read. Its foil
+## key is the 90th and 98th percentile of its own luminance, so a dark painting's stars glow and a pale one's highlights do;
+## `small` is it at 96 x 64 in linear light ([method _painting_small]).
 static func _read_picture(path: String) -> Dictionary:
 	var img := Image.load_from_file(path)
 	if img == null or img.is_empty():
@@ -1621,7 +1642,8 @@ func _backdrop_view() -> Dictionary:
 func _slot_xf(i: int, quarter := 0, over := false) -> Transform3D:
 	var cards: Array = _plan.pay.get("cards", [])
 	if _box_part.filed_on_edge() and i < cards.size() and cards[i] is Dictionary:
-		var p: Dictionary = (cards[i] as Dictionary).get("position", {}) if (cards[i] as Dictionary).get("position") is Dictionary else {}
+		var p: Dictionary = (cards[i] as Dictionary).get("position", {}) \
+			if (cards[i] as Dictionary).get("position") is Dictionary else {}
 		if String(p.get("destination", "")) == "box" and i < (_box_part.stood["at_k"] as Array).size():
 			var placed: Transform3D = (_box_part.stood["at_k"] as Array)[i]
 			if _box_part.stood.has("return_at"):
@@ -1674,13 +1696,13 @@ static func _face_up() -> Basis:
 	return Basis(Vector3(0, 0, 1), PI)
 
 
-## The table's things: what the set dresser described for this episode (`table.json` in its folder, made safe by
-## [method CardTable.sanitize_table]), or the look's candles alone until it has - each built ([Props]), stood where
-## [method TableThings.place] finds it room, its wicks lit - on the table itself, built first ([Tables]): its top and
-## the layers laid on it, the painting on whatever takes it. [param spec]: the table made safe, when it was just read.
-## The episode's table read again as it stands now - told at once by what changed it (the Environment card), or seen at the next look
-## ([method _poll_pictures]; a file's time is whole seconds, so a change a moment after another may wait for a later one): a change of its
-## air and sound alone drawn at once, the things standing; any other built again on a worker ([member _rebuild_wanted]).
+## The table's things: what the set dresser described for this episode (`table.json` in its folder, made safe by [method
+## CardTable.sanitize_table]), or the look's candles alone until it has - each built ([Props]), stood where [method
+## TableThings.place] finds it room, its wicks lit - on the table itself, built first ([Tables]): its top and the layers laid on
+## it, the painting on whatever takes it. [param spec]: the table made safe, when it was just read. The episode's table read again
+## as it stands now - told at once by what changed it (the Environment card), or seen at the next look ([method _poll_pictures]; a
+## file's time is whole seconds, so a change a moment after another may wait for a later one): a change of its air and sound alone
+## drawn at once, the things standing; any other built again on a worker ([member _rebuild_wanted]).
 func table_changed() -> void:
 	if _plan == null or _build_task >= 0 or String(_plan.pay.get("dir", "")).is_empty():
 		return
@@ -1692,8 +1714,8 @@ func table_changed() -> void:
 		_rebuild_wanted = true
 
 
-## Table [param spec] without its air and what is heard (`effects`, `sound`, what of the environment is set aside), as text: two tables
-## the same but for those are one table to build ([method _poll_pictures]).
+## Table [param spec] without its air and what is heard (`effects`, `sound`, what of the environment is set aside), as text: two
+## tables the same but for those are one table to build ([method _poll_pictures]).
 static func _bare(spec: Dictionary) -> String:
 	var t := spec.duplicate(true)
 	for k in ["effects", "sound", TableSurroundings.ASIDE]:
@@ -1756,7 +1778,8 @@ func _build_table(spec: Dictionary = {}) -> void:
 	_build_work(spec)
 
 
-## The work, built over the things as they stand ([TableWork]): the episode's `acts.json` (read from the file, as the table is, so a render stands what the live table stood) - and planned again on the schedule.
+## The work, built over the things as they stand ([TableWork]): the episode's `acts.json` (read from the file, as the table is, so
+## a render stands what the live table stood) - and planned again on the schedule.
 func _build_work(spec: Dictionary) -> void:
 	var path := String(_plan.pay.get("dir", "")).path_join("acts.json")
 	_acts_mt = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else -1
@@ -1766,7 +1789,8 @@ func _build_work(spec: Dictionary) -> void:
 		if j.parse(FileAccess.get_file_as_string(path)) == OK:
 			raw = j.data
 	# a beat a card's, or one of a show's that draws none (CardTable.beats)
-	var beats := maxi(CardTable.beats(_plan.pay.get("plan", {}) if _plan.pay.get("plan") is Dictionary else {}), (_plan.pay.get("cards", []) as Array).size())
+	var beats := maxi(CardTable.beats(_plan.pay.get("plan", {}) if _plan.pay.get("plan") is Dictionary else {}),
+		(_plan.pay.get("cards", []) as Array).size())
 	_work.since = _plan.since
 	_work.skin_doc = _skin_json()
 	_ink_json()
@@ -1781,10 +1805,10 @@ func _build_work(spec: Dictionary) -> void:
 	hide_idle(spec)
 
 
-## What stands out of the shot for nobody hidden ([ShotReach]): a thing wholly out of the frame that no act names, with no flame of
-## its own, whose shadow falls nowhere in the frame and that sends nothing up into it. Hidden, it costs no draw and no shadow, and it
-## is still there - the physics holds it as it stands. Never on a preview ([member hides_idle]) nor where a game moves the camera;
-## the free look shows it ([method free_look]).
+## What stands out of the shot for nobody hidden ([ShotReach]): a thing wholly out of the frame that no act names, with no flame
+## of its own, whose shadow falls nowhere in the frame and that sends nothing up into it. Hidden, it costs no draw and no shadow,
+## and it is still there - the physics holds it as it stands. Never on a preview ([member hides_idle]) nor where a game moves the
+## camera; the free look shows it ([method free_look]).
 func hide_idle(spec: Dictionary) -> void:
 	for n in _idle:
 		if is_instance_valid(n):
@@ -1804,13 +1828,15 @@ func hide_idle(spec: Dictionary) -> void:
 	for th in _things_part.on_table:
 		var d: Dictionary = th
 		var node := d.get("node") as Node3D
-		if node == null or not (d.get("rect") is Rect2) or not (d.get("box") is AABB) or ShotReach.shown(d["rect"]) >= ShotReach.OUT:
+		if node == null or not (d.get("rect") is Rect2) or not (d.get("box") is AABB) or ShotReach.shown(d["rect"]) \
+			>= ShotReach.OUT:
 			continue
 		var name := String(d.get("name", ""))
 		if ShotReach.named_in(_acts_raw, name) or holds.has(name):
 			continue
 		var lit := not (d.get("lights", []) as Array).is_empty()
-		if not ShotReach.gives(by_name.get(name, {}), Transform3D.IDENTITY, d["box"], lit, _root3, _plan.cam_base, _cam.fov).is_empty():
+		if not ShotReach.gives(by_name.get(name, {}), Transform3D.IDENTITY, d["box"], lit, _root3, _plan.cam_base,
+			_cam.fov).is_empty():
 			continue
 		node.visible = _free
 		_idle.append(node)
@@ -1833,7 +1859,8 @@ func rework(raw: Variant) -> void:
 		return
 	var path := String(_plan.pay.get("dir", "")).path_join("acts.json")
 	_acts_mt = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else -1
-	var beats := maxi(CardTable.beats(_plan.pay.get("plan", {}) if _plan.pay.get("plan") is Dictionary else {}), (_plan.pay.get("cards", []) as Array).size())
+	var beats := maxi(CardTable.beats(_plan.pay.get("plan", {}) if _plan.pay.get("plan") is Dictionary else {}),
+		(_plan.pay.get("cards", []) as Array).size())
 	_work.skin_doc = _skin_json()
 	_ink_json()
 	_work.tune = TableTune.sanitize(_plan.pay.get("tune", {}))["values"]
@@ -1864,12 +1891,15 @@ func _skin_json() -> Dictionary:
 	if _skin_mt >= 0:
 		var j := JSON.new()
 		if j.parse(FileAccess.get_file_as_string(path)) == OK and j.data is Dictionary:
-			# (never the face painted first that it was copied from: the paint is the tools', the painting only the decorator's guide, skin_paint.gdshader)
+			# (never the face painted first that it was copied from: the paint is the tools', the painting only the decorator's
+			# guide, skin_paint.gdshader)
 			return j.data
 	return {}
 
 
-## The picture the designs were made from ([member TableWork.skin_ref]): the episode's `face_ref.png` and the surface `face.json` says it is of, read from the files as the design is. It says where each operation's paint is still wanted; every mark is still a tool's.
+## The picture the designs were made from ([member TableWork.skin_ref]): the episode's `face_ref.png` and the surface `face.json`
+## says it is of, read from the files as the design is. It says where each operation's paint is still wanted; every mark is still
+## a tool's.
 func _skin_picture() -> void:
 	var dir := String(_plan.pay.get("dir", ""))
 	var path := dir.path_join("face_ref.png")
@@ -1947,9 +1977,9 @@ func _breathe() -> void:
 
 # --- the camera ----------------------------------------------------------------------------------------
 
-## The sorts of camera a table sees through beyond its own, its answer for an episode ([param game]: one that plays a game): a game's
-## cuts; a reading none. What registers them with the show ([method ShowFeed.see_cameras]) is the card that opens the episode, as it
-## opens it and as its plan is made ([method EpisodeCard._see_cameras]) - never the table as it plays.
+## The sorts of camera a table sees through beyond its own, its answer for an episode ([param game]: one that plays a game): a
+## game's cuts; a reading none. What registers them with the show ([method ShowFeed.see_cameras]) is the card that opens the
+## episode, as it opens it and as its plan is made ([method EpisodeCard._see_cameras]) - never the table as it plays.
 static func cameras_seen(game: bool) -> PackedStringArray:
 	return PackedStringArray(Cameras.of("table")) if game else PackedStringArray()
 
@@ -1965,8 +1995,8 @@ func lens() -> Vector2:
 	return Cameras.lens(_cam.fov, aspect())
 
 
-## The reader's eye: still - or held by a hand, as the Camera card's table camera has it, or on a table that rides ([Rides]), given
-## what its mount gives.
+## The reader's eye: still - or held by a hand, as the Camera card's table camera has it, or on a table that rides ([Rides]),
+## given what its mount gives.
 func _tick_camera(t: float) -> void:
 	# ...its lens the frame's short side, so a portrait frame sees the table turned on end ([method CardTable.keep])
 	_cam.keep_aspect = Cameras.keep(aspect())
@@ -2014,7 +2044,8 @@ func look_by(yaw: float, pitch: float, reach := 1.0) -> void:
 	_free_reach = clampf(_free_reach * reach, 0.25, 4.0)
 
 
-## The eye [param base] turned about [param pivot]: [param yaw] round the upright, [param pitch] over it, [param reach] times as far - kept above the table, looking at the pivot.
+## The eye [param base] turned about [param pivot]: [param yaw] round the upright, [param pitch] over it, [param reach] times as
+## far - kept above the table, looking at the pivot.
 static func free_eye(base: Transform3D, pivot: Vector3, yaw: float, pitch: float, reach: float) -> Transform3D:
 	var off := (base.origin - pivot).rotated(Vector3.UP, yaw)
 	var side := off.cross(Vector3.UP)
@@ -2025,7 +2056,9 @@ static func free_eye(base: Transform3D, pivot: Vector3, yaw: float, pitch: float
 	return Transform3D(Basis(), pivot + off).looking_at(pivot, Vector3.UP)
 
 
-## The table standing, from above ([method TableThings.blueprint], as [TableBlueprint] draws it): its top, its cards, where nothing may stand and each thing as it stood - for a plan a person moves things on (next/editing.md step 7). {} before one stands.
+## The table standing, from above ([method TableThings.blueprint], as [TableBlueprint] draws it): its top, its cards, where
+## nothing may stand and each thing as it stood - for a plan a person moves things on (next/editing.md step 7). {} before one
+## stands.
 func blueprint() -> Dictionary:
 	if _built_key.is_empty() or _cam == null:
 		return {}
@@ -2037,14 +2070,17 @@ func standing_dir() -> String:
 	return String(episode_report().get("dir", ""))
 
 
-## What is at [param at] (pixels of the view the table is seen in): `{thing, part}` for the nearest thing standing there, {} for none (next/editing.md step 7). The reader's eye as it is now ([method ray_pick] over what stands, [member TableThings.on_table]).
+## What is at [param at] (pixels of the view the table is seen in): `{thing, part}` for the nearest thing standing there, {} for
+## none (next/editing.md step 7). The reader's eye as it is now ([method ray_pick] over what stands, [member
+## TableThings.on_table]).
 func pick(at: Vector2) -> Dictionary:
 	if _cam == null or not _cam.is_inside_tree():
 		return {}
 	return ray_pick(_cam.project_ray_origin(at), _cam.project_ray_normal(at), _things_part.on_table)
 
 
-## The thing a ray from [param from] along [param dir] meets first among [param things] (`on_table`'s shape: `{name, meshes}`): each mesh's box where it stands now, the nearest met naming the thing and the part (its mesh's name). {} for none met.
+## The thing a ray from [param from] along [param dir] meets first among [param things] (`on_table`'s shape: `{name, meshes}`):
+## each mesh's box where it stands now, the nearest met naming the thing and the part (its mesh's name). {} for none met.
 static func ray_pick(from: Vector3, dir: Vector3, things: Array) -> Dictionary:
 	var best := {}
 	var best_d := INF
@@ -2137,14 +2173,16 @@ func _lens(pull: float) -> void:
 
 # --- the air ---------------------------------------------------------------------------------------------
 
-## The air: the set dresser's effects (its table's `effects`, [Effects]) - fog, motes and bursts - built for this camera, with the stage's volumetric fog on only while there is fog to draw.
+## The air: the set dresser's effects (its table's `effects`, [Effects]) - fog, motes and bursts - built for this camera, with the
+## stage's volumetric fog on only while there is fog to draw.
 func _build_air(spec: Dictionary) -> void:
 	if _air != null:
 		_air.release()
 		_air = null
 	var fx: Array = spec.get("effects", []) if spec.get("effects") is Array else []
 	_spin_wanted = fx.any(func(e: Variant) -> bool:
-		return e is Dictionary and String((e as Dictionary).get("kind", "")) == "burst" and String((e as Dictionary).get("on", "")) == "pirouette")
+		return e is Dictionary and String((e as Dictionary).get("kind", "")) == "burst" \
+			and String((e as Dictionary).get("on", "")) == "pirouette")
 	_spin_key = ""
 	if not fx.is_empty():
 		_air = Effects.build(fx, _air_stage(), hash([_plan.seed_value, "air"]))
@@ -2226,7 +2264,8 @@ static func _under_card(xf: Transform3D, p: Vector2, r: float) -> bool:
 	return absf(l.x) <= CARD.x * 0.5 + r and absf(l.z) <= CARD.y * 0.5 + r
 
 
-## The air at show time [param t] - its bursts planned again whenever the schedule moved (and only then: tracing every card's path is not free).
+## The air at show time [param t] - its bursts planned again whenever the schedule moved (and only then: tracing every card's path
+## is not free).
 func _tick_air(t: float) -> void:
 	if _air == null:
 		return
@@ -2268,7 +2307,8 @@ func _air_moments() -> Dictionary:
 			var off := float(e["off"])
 			var kind := String(e["k"])
 			var how := String(e.get("how", ""))
-			var tl := float((ev[i + 1] as Dictionary)["t0"]) if i + 1 < ev.size() and String((ev[i + 1] as Dictionary)["k"]) == "lay" else INF
+			var tl := float((ev[i + 1] as Dictionary)["t0"]) if i + 1 < ev.size() and String((ev[i + 1] as Dictionary)["k"]) \
+				== "lay" else INF
 			var up_at := INF
 			if kind == "arrive" and how in ["draw", "jumper"]:
 				up_at = td + (off + (JUMP_RISE if how == "jumper" else RISE_END)) * s
@@ -2444,7 +2484,8 @@ func _deck_at(t: float, tm: Dictionary, wj := {}) -> Vector3:
 	if _plan.cards_from == "box":
 		# In the box: a tin's deck lies flat on its floor (a box's cards are filed, the deck unseen)
 		var inner: AABB = _box_part.stood.get("inner", AABB(_plan.deck_base, Vector3.ZERO))
-		return Vector3(inner.get_center().x, inner.position.y, inner.get_center().z) if not _box_part.stood.is_empty() else _plan.deck_base
+		return Vector3(inner.get_center().x, inner.position.y, inner.get_center().z) if not _box_part.stood.is_empty() \
+			else _plan.deck_base
 	var first: Array = tm["first"]
 	if first.is_empty():
 		return _plan.mid
@@ -2493,7 +2534,8 @@ func _pose_box(t: float, tm: Dictionary) -> void:
 		(f as Node3D).transform = contents_move
 	_box_part.stood["move"] = contents_move
 	for i in _box_part.objects.size():
-		(_box_part.objects[i] as Node3D).transform = contents_move * ((_box_part.stood["objects_rest"] as Array)[i] as Transform3D)
+		(_box_part.objects[i] as Node3D).transform = contents_move \
+			* ((_box_part.stood["objects_rest"] as Array)[i] as Transform3D)
 	var shade: Decal = _box_part.stood["shadow"]
 	var moved: AABB = node.transform * (_box_part.stood["local_bounds"] as AABB)
 	shade.position = Vector3(moved.get_center().x, 0.0, moved.get_center().z)
@@ -2624,7 +2666,8 @@ func _pose(t: float) -> void:
 			continue
 		m.transform = pose["xf"]
 		if _box_part.stood.has("lid") and float(tm["opening"]) < INF and t < float(tm["opening"]) + 2.7:
-			m.transform = (_box_part.stood["node"] as Node3D).transform * (_box_part.stood["rest"] as Transform3D).affine_inverse() * m.transform
+			m.transform = (_box_part.stood["node"] as Node3D).transform \
+				* (_box_part.stood["rest"] as Transform3D).affine_inverse() * m.transform
 		# near the lens, its face is given what it lacks of the table's light, from behind the camera
 		var fill := snappedf(_light_part.held_fill(m.transform), 0.001)
 		if not is_equal_approx(fill, float(m.get_meta("fill", 0.0))):
@@ -2744,7 +2787,8 @@ func _taken_before(k: int) -> int:
 	return n
 
 
-## The card twirled for a burst on the pirouette ([constant SPIN_ROOM]), or -1 when no burst marks one - chosen again whenever the schedule moves.
+## The card twirled for a burst on the pirouette ([constant SPIN_ROOM]), or -1 when no burst marks one - chosen again whenever the
+## schedule moves.
 func _spin_card() -> int:
 	if not _spin_wanted:
 		return -1

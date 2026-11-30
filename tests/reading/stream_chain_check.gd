@@ -182,13 +182,15 @@ func _check_the_room_is_a_workers() -> void:
 	_ok(s._pushed == 0 and s._wet.is_empty(), "the frame that finds the voice hands the ring nothing (%d pushed)" % s._pushed)
 	_ok(not s._fx_task.is_empty() and int(s._fx_task.get("n", 0)) > 0 and int(s._fx_task.get("n", 0)) <= piece_most,
 		"...and a worker a piece of at most %d frames (%d)" % [piece_most, int(s._fx_task.get("n", 0))])
-	_ok(is_equal_approx(s._buffered_seconds(), SECONDS), "the window counts what is in the room: %.2f s of %.2f" % [s._buffered_seconds(), SECONDS])
+	_ok(is_equal_approx(s._buffered_seconds(), SECONDS), "the window counts what is in the room: %.2f s of %.2f"
+		% [s._buffered_seconds(), SECONDS])
 	# a dial moved now is the worker's chain's to wait for
 	var echo_was := tap.echo_wet
 	var turned := (_ed._cast.slot_cfg(0) as Dictionary).duplicate(true)
 	turned["echo"] = 0.6
 	s.dial(turned)
-	_ok(is_equal_approx(tap.echo_wet, echo_was) and not s._dial.is_empty(), "a dial moved while a piece is on the worker waits for it")
+	_ok(is_equal_approx(tap.echo_wet, echo_was) and not s._dial.is_empty(),
+		"a dial moved while a piece is on the worker waits for it")
 	var frames := 0
 	var dialed := -1.0
 	while (s._pushed < dry.size() or not s._fx_task.is_empty()) and frames < 3000:
@@ -198,7 +200,8 @@ func _check_the_room_is_a_workers() -> void:
 		if dialed < 0.0 and s._dial.is_empty():
 			dialed = tap.echo_wet
 	_ok(is_equal_approx(dialed, 0.6), "...and is dialed in when it is back (echo %.2f)" % dialed)
-	_ok(s._pushed == dry.size() and s._through == dry.size(), "every frame went through the room and into the ring (%d and %d of %d)"
+	_ok(s._pushed == dry.size() and s._through == dry.size(),
+		"every frame went through the room and into the ring (%d and %d of %d)"
 		% [s._through, s._pushed, dry.size()])
 	var main := OS.get_main_thread_id()
 	_ok(not tap.threads.is_empty() and not tap.threads.has(main), "no piece ran on this thread (%d pieces)" % tap.threads.size())
@@ -241,7 +244,8 @@ func _check_the_room_is_a_workers() -> void:
 	_ok(not s._fx_task.is_empty(), "a piece is on the worker again")
 	s._reset_playback()
 	_ok(s._fx_task.is_empty() and tap.inside == 0, "Stop leaves no worker in the chain")
-	_ok(s._wet.is_empty() and s._through == 0 and s._pending.is_empty() and s._dial.is_empty(), "...and nothing of the reading behind")
+	_ok(s._wet.is_empty() and s._through == 0 and s._pending.is_empty() and s._dial.is_empty(),
+		"...and nothing of the reading behind")
 
 
 func _check_a_take_lands_on_a_worker() -> void:
@@ -265,7 +269,8 @@ func _check_a_take_lands_on_a_worker() -> void:
 	var lead := s._pending.size()
 	_ed._sr = RATE
 	s._land(wav, 0, [], [], "stream-chain-check", {"sample_rate": RATE, "wav": wav})
-	_ok(s._landing.size() == 1 and s._ready_takes.is_empty() and s._pending.size() == lead, "asked to land, nothing is decoded in the call")
+	_ok(s._landing.size() == 1 and s._ready_takes.is_empty() and s._pending.size() == lead,
+		"asked to land, nothing is decoded in the call")
 	var waited := 0
 	while not s._landing.is_empty() and waited < 3000:
 		await get_tree().process_frame
@@ -274,7 +279,8 @@ func _check_a_take_lands_on_a_worker() -> void:
 	_ok(s._landing.is_empty() and s._join.chunk_at.has(0), "landed, it is joined to the reading")
 	var decoded := Splice.read_wav(wav)
 	var at := int(s._join.chunk_at.get(0, 0))
-	_ok(decoded.size() == said.size() and s._pending.size() >= at + decoded.size() and s._pending.slice(at, at + decoded.size()) == decoded,
+	_ok(decoded.size() == said.size() and s._pending.size() >= at + decoded.size() and s._pending.slice(at, at + decoded.size())
+		== decoded,
 		"...and the queue holds the file's samples (%d)" % decoded.size())
 	_ok(not TakeCache.find("stream-chain-check").is_empty(), "...kept under its key by the worker")
 	TakeCache.root = cache_was
@@ -320,7 +326,8 @@ func _check_a_long_plan_is_a_workers() -> void:
 	_ok(walk.words.length() < ReadingPanel.PLAN_AWAY, "a short script (%d characters)" % walk.words.length())
 	s.play()
 	_ok(not s.planning() and s.chunks.size() == 3 and _host.asked.size() == ReadingStream.LOOKAHEAD,
-		"control: a short script is planned in the call, and the host asked (%d chunks, %d asked)" % [s.chunks.size(), _host.asked.size()])
+		"control: a short script is planned in the call, and the host asked (%d chunks, %d asked)"
+			% [s.chunks.size(), _host.asked.size()])
 	s.stop()
 
 	# a long one
@@ -340,8 +347,10 @@ func _check_a_long_plan_is_a_workers() -> void:
 		await get_tree().process_frame
 		_ed._plan_landed()
 		frames += 1
-	_ok(not s.planning() and s.chunks.size() == 60 and s.has_reading(), "the plan lands and Play carries on (%d chunks)" % s.chunks.size())
-	_ok(_host.asked.size() == ReadingStream.LOOKAHEAD, "...asking the host for the window's first sentences (%d)" % _host.asked.size())
+	_ok(not s.planning() and s.chunks.size() == 60 and s.has_reading(), "the plan lands and Play carries on (%d chunks)"
+		% s.chunks.size())
+	_ok(_host.asked.size() == ReadingStream.LOOKAHEAD, "...asking the host for the window's first sentences (%d)"
+		% _host.asked.size())
 	var here: Dictionary = ReadingPlan.make(of[0], of[1], of[2])
 	_ok(_ed._plan_for == of and _ed._plan_kept["chunks"] == here["chunks"] and _ed._plan_kept["fade"] == here["fade"],
 		"the worker's plan is the one made here")
@@ -350,7 +359,8 @@ func _check_a_long_plan_is_a_workers() -> void:
 	var kept: Dictionary = _ed._plan_kept
 	s.speak_from(20)
 	_ok(is_same(_ed._plan_kept, kept), "a seek plans nothing: the plan kept is the same one")
-	_ok(s.chunks.size() == 60 and is_same((s.chunks[20] as Dictionary)["words"], ((kept["chunks"] as Array)[20] as Dictionary)["words"]),
+	_ok(s.chunks.size() == 60
+		and is_same((s.chunks[20] as Dictionary)["words"], ((kept["chunks"] as Array)[20] as Dictionary)["words"]),
 		"...and the reading's words are the kept plan's own")
 	var mine: Array = _ed._build_chunks(walk.words)
 	(mine[20] as Dictionary)["near"] = {"c": 9.0}
@@ -358,7 +368,8 @@ func _check_a_long_plan_is_a_workers() -> void:
 		and not ((kept["chunks"] as Array)[20] as Dictionary).has("near"),
 		"each asker's chunks are its own: a mark written on one is on no other")
 	_ed._build_chunks(walk.words + " One more thing is said.")
-	_ok(not is_same(_ed._plan_kept, kept) and (_ed._plan_kept["chunks"] as Array).size() == 61, "control: other words are planned anew")
+	_ok(not is_same(_ed._plan_kept, kept) and (_ed._plan_kept["chunks"] as Array).size() == 61,
+		"control: other words are planned anew")
 	s.stop()
 
 	# Stop while the plan is made
@@ -379,7 +390,8 @@ func _check_a_long_plan_is_a_workers() -> void:
 
 	# a seek after the words were written on: a worker plans them, the reading on the stream left as it is meanwhile
 	s.play()
-	_ok(not s.planning() and s.chunks.size() == 70, "control: the kept plan is taken where Play is pressed (%d chunks)" % s.chunks.size())
+	_ok(not s.planning() and s.chunks.size() == 70, "control: the kept plan is taken where Play is pressed (%d chunks)"
+		% s.chunks.size())
 	walk.words = _script(71)
 	_host.asked.clear()
 	var on_stream: Array = s.chunks
@@ -394,6 +406,7 @@ func _check_a_long_plan_is_a_workers() -> void:
 		frames += 1
 	_ok(not s.planning() and s.chunks.size() == 71 and s._start_chunk == 30 and s._next_to_request == 30 + ReadingStream.LOOKAHEAD
 			and _host.asked.size() == ReadingStream.LOOKAHEAD,
-		"the plan lands and the reading starts at the sentence sought (%d chunks, from %d, %d asked)" % [s.chunks.size(), s._start_chunk, _host.asked.size()])
+		"the plan lands and the reading starts at the sentence sought (%d chunks, from %d, %d asked)"
+			% [s.chunks.size(), s._start_chunk, _host.asked.size()])
 	s.stop()
 	TakeCache.root = cache_was

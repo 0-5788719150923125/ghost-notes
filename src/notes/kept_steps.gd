@@ -325,7 +325,8 @@ func restore(step: String, i: int) -> String:
 			return "could not put %s back" % String(f)
 	var all := records().duplicate(true)
 	var r: Dictionary = all.get(step, {}) if all.get(step) is Dictionary else {}
-	r.merge({"by": String(v.get("by", "")), "at": int(v.get("at", 0)), "digest": digest(step), "from": v.get("from", {}), "kept": true}, true)
+	r.merge({"by": String(v.get("by", "")), "at": int(v.get("at", 0)), "digest": digest(step), "from": v.get("from", {}),
+		"kept": true}, true)
 	all[step] = r
 	_changed()
 	return _write_records(all)

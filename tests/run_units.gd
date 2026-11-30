@@ -3,8 +3,8 @@ extends RefCounted
 ## run_units - every unit of a folder (`*_unit.gd`, tests/unit_case.gd) run in one process, one after another, each told apart in
 ## what is printed: `ok` or `FAIL` with its name and its time, and at the end how many failed.
 ##
-## Use: a folder's runner (`tests/<folder>/<folder>_units_check.gd`, a test scripts/check.sh runs) calls [method run] with its tree
-## and its folder; `-- --only=NAME[,NAME]` runs those units alone.
+## Use: a folder's runner (`tests/<folder>/<folder>_units_check.gd`, a test scripts/check.sh runs) calls [method run] with its
+## tree and its folder; `-- --only=NAME[,NAME]` runs those units alone.
 
 ## The longest a unit may take, in frames, before it is said to hang.
 const MOST_FRAMES := 36000

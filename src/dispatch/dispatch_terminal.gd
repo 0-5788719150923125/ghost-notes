@@ -50,10 +50,10 @@ class_name DispatchTerminal
 ##     anything else              a body line as written; `{2}` in it stops the drawing there for two seconds, and a run
 ##                                of dots just before it fills over those seconds as a progress bar ([method _filled])
 ##
-## After a panel is drawn the operator reads it before the next step ([method read_of]: a new one by its words, one come back
-## to a glance), unless a `wait:` says how long; lines drawn onto a panel already up are read the same way, silently, at a
-## reader's pace ([constant READ_DRAWN]) - an answer is taken in before it is answered. The voice waits for a block's steps and comes back at its end, the last
-## panel still being read.
+## After a panel is drawn the operator reads it before the next step ([method read_of]: a new one by its words, one come back to a
+## glance), unless a `wait:` says how long; lines drawn onto a panel already up are read the same way, silently, at a reader's
+## pace ([constant READ_DRAWN]) - an answer is taken in before it is answered. The voice waits for a block's steps and comes back
+## at its end, the last panel still being read.
 ##
 ## The glass is simulated through the whole note as it is parsed ([method compile], [method typed], [method struck]), so each
 ## action at the terminal carries the glass it starts from, and the format draws a moment by playing that action's own steps
@@ -208,7 +208,8 @@ static func split(text: String) -> Array:
 			var voice := m.get_string(2).strip_edges()
 			var theirs := m.get_string(1) == "read"
 			var prev: Dictionary = out.back() if joins else {}
-			if not prev.is_empty() and String(prev["voice"]) == voice and bool(prev["theirs"]) == theirs and option_label(said).is_empty() \
+			if not prev.is_empty() and String(prev["voice"]) == voice and bool(prev["theirs"]) == theirs \
+				and option_label(said).is_empty() \
 					and option_label((prev["lines"] as PackedStringArray)[0]).is_empty():
 				var joined: PackedStringArray = prev["lines"]
 				joined.append(said)
@@ -228,15 +229,18 @@ static func split(text: String) -> Array:
 		if bare != null and bare.get_string(1) != "clear":
 			_end_run(out, run)
 			var whole: Dictionary = out.back() if not out.is_empty() else {}
-			if bare.get_string(1) == "strike" and String(whole.get("kind", "")) == "type" and (whole["lines"] as PackedStringArray).size() > 1:
+			if bare.get_string(1) == "strike" and String(whole.get("kind", "")) == "type" \
+				and (whole["lines"] as PackedStringArray).size() > 1:
 				var lines: PackedStringArray = whole["lines"]
 				var last := lines[lines.size() - 1]
 				lines.remove_at(lines.size() - 1)
 				whole["lines"] = lines
 				whole["text"] = "\n".join(lines)
-				out.append({"kind": "type", "text": last, "voice": whole["voice"], "theirs": whole["theirs"], "lines": PackedStringArray([last])})
+				out.append({"kind": "type", "text": last, "voice": whole["voice"], "theirs": whole["theirs"],
+					"lines": PackedStringArray([last])})
 			var arg := bare.get_string(2).strip_edges()
-			out.append({"kind": "line", "text": "<!-- %s%s -->" % [bare.get_string(1), (": " + arg) if not arg.is_empty() else ""]})
+			out.append({"kind": "line", "text": "<!-- %s%s -->"
+				% [bare.get_string(1), (": " + arg) if not arg.is_empty() else ""]})
 			continue
 		if _rx("^\\s*<!--[\\s\\S]*-->\\s*$").search(s) != null and _rx(DispatchScript.REDACT).search(s) == null:
 			_end_run(out, run)
@@ -323,7 +327,8 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 				var said := String(DispatchScript.unredacted(typed)["text"])
 				var to := _resolve(said, g, cfg)
 				if to.is_empty() or not (g["kept"] as Dictionary).has(to):
-					warnings.append("terminal: > %s opens nothing%s" % [said, (" (%s is no kept panel)" % to) if not to.is_empty() else ""])
+					warnings.append("terminal: > %s opens nothing%s"
+						% [said, (" (%s is no kept panel)" % to) if not to.is_empty() else ""])
 					_step(g, ops, {"op": "alert", "t": t, "lines": PackedStringArray([INVALID])}, t)
 					t += ALERT_LEAST
 					continue
@@ -386,7 +391,8 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 				var p := up(g)
 				var row := find_row(p.get("body", PackedStringArray()), label_of(line))
 				if row < 0:
-					warnings.append("terminal: set: no row begins %s on %s" % [label_of(line), String(p.get("name", "the glass"))])
+					warnings.append("terminal: set: no row begins %s on %s"
+						% [label_of(line), String(p.get("name", "the glass"))])
 					continue
 				var old := String((p["body"] as PackedStringArray)[row])
 				var lead := old.length() - old.lstrip(" ").length()
@@ -408,7 +414,8 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 				else:
 					t = _set_row(g, ops, row, old, line, t, k)
 				if line.length() > width:
-					warnings.append("terminal: a line wider than the panel (%d > %d): %s" % [line.length(), width, line.strip_edges()])
+					warnings.append("terminal: a line wider than the panel (%d > %d): %s"
+						% [line.length(), width, line.strip_edges()])
 			"select":
 				var label := m.get_string(3).strip_edges()
 				var body: PackedStringArray = up(g).get("body", PackedStringArray())
@@ -448,7 +455,8 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 			"crash":
 				reading = -1.0
 				drawn = 0
-				t = _step(g, ops, {"op": "crash", "t": t, "text": DispatchScript.redacted(m.get_string(3).strip_edges())}, t) + CRASH_HOLD
+				t = _step(g, ops, {"op": "crash", "t": t, "text": DispatchScript.redacted(m.get_string(3).strip_edges())}, t) \
+					+ CRASH_HOLD
 			"clear":
 				_step(g, ops, {"op": "clear", "t": t}, t)
 			_:
@@ -812,7 +820,8 @@ static func item_of(body: PackedStringArray, items: Array, label: String) -> int
 	for i in items.size():
 		var it: Vector3i = items[i]
 		var cell := String(body[it.x]).substr(it.y, it.z - it.y)
-		if not label.is_empty() and cell.begins_with(label) and (cell.length() == label.length() or cell[label.length()] in [" ", "."]):
+		if not label.is_empty() and cell.begins_with(label) \
+			and (cell.length() == label.length() or cell[label.length()] in [" ", "."]):
 			return i
 	return -1
 
@@ -870,7 +879,8 @@ static func read_of(p: Dictionary, cfg: Dictionary) -> float:
 
 ## The words on panel [param p]: its header and body (a run of dots is no word).
 static func words_on(p: Dictionary, cfg: Dictionary) -> int:
-	var text := " ".join([String(cfg.get("title", "")), String(p.get("name", "")), String(p.get("left", "")), String(p.get("right", ""))])
+	var text := " ".join([String(cfg.get("title", "")), String(p.get("name", "")), String(p.get("left", "")),
+		String(p.get("right", ""))])
 	return _words(text + " " + " ".join(p.get("body", PackedStringArray())))
 
 

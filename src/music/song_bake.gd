@@ -111,7 +111,8 @@ func bake(score: Dictionary, folder: String) -> void:
 		var meta := out.get_basename() + ".json"
 		var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(meta)) if FileAccess.file_exists(meta) else null
 		if FileAccess.file_exists(out) and kept is Dictionary:
-			_takes.append({"wav": out, "at": float(p["at"]) + float((kept as Dictionary).get("start", 0.0)), "voice": line["key"]})
+			_takes.append({"wav": out, "at": float(p["at"]) + float((kept as Dictionary).get("start", 0.0)),
+				"voice": line["key"]})
 		else:
 			_takes.append(null)
 			_queue.append({"l": l, "out": out, "meta": meta})
@@ -268,7 +269,8 @@ func _sing_next() -> void:
 		if t == null:
 			left += 1
 	var who := String((line["voice"] as Dictionary).get("role", ""))
-	_say("singing: \"%s\"%s (%d left)" % [String((line["phrase"] as Dictionary)["text"]), (" (%s)" % who) if not who.is_empty() else "", left])
+	_say("singing: \"%s\"%s (%d left)"
+		% [String((line["phrase"] as Dictionary)["text"]), (" (%s)" % who) if not who.is_empty() else "", left])
 	var singer := singer_of((line["voice"] as Dictionary).get("singer", {}))
 	_asking = _host.sing((line["phrase"] as Dictionary)["words"], String(singer.get("voice", "kokoro")), String(q["out"]),
 		params_of(singer), (line["voice"] as Dictionary).get("style", {}))
@@ -278,7 +280,8 @@ func _on_sung(id: int, msg: Dictionary) -> void:
 	if id == _listing:
 		_listing = -1
 		for v in msg.get("voices", []):
-			if v is Dictionary and String((v as Dictionary).get("backend", "")) == "kokoro" and (v as Dictionary).get("readers") is Array:
+			if v is Dictionary and String((v as Dictionary).get("backend", "")) == "kokoro" \
+				and (v as Dictionary).get("readers") is Array:
 				VoiceReaders.offer(String(v["id"]), v["readers"], String(v.get("readers_about", "")))
 		if _listed.is_valid():
 			_listed.call()
@@ -287,9 +290,11 @@ func _on_sung(id: int, msg: Dictionary) -> void:
 	if id != _asking or _job != "sing":
 		return
 	var q: Dictionary = _queue.pop_front()
-	Files.write_text(String(q["meta"]), JSON.stringify({"start": float(msg.get("start", 0.0)), "duration": float(msg.get("duration", 0.0))}))
+	Files.write_text(String(q["meta"]),
+		JSON.stringify({"start": float(msg.get("start", 0.0)), "duration": float(msg.get("duration", 0.0))}))
 	var line: Dictionary = _lines[int(q["l"])]
-	_takes[int(q["l"])] = {"wav": String(q["out"]), "at": float((line["phrase"] as Dictionary)["at"]) + float(msg.get("start", 0.0)),
+	_takes[int(q["l"])] = {"wav": String(q["out"]), "at": float((line["phrase"] as Dictionary)["at"])
+		+ float(msg.get("start", 0.0)),
 		"voice": line["key"]}
 	_asking = -1
 	take_sung.emit(String(q["out"]), float(msg.get("start", 0.0)))
@@ -498,7 +503,8 @@ static func singer_of(singer: Variant) -> Dictionary:
 			if absf(semis) > 0.001:
 				out["semis"] = semis
 			return out
-	return {"voice": String(s.get("voice", Composer.SINGER["voice"])), "speaker": int(s.get("speaker", Composer.SINGER["speaker"])),
+	return {"voice": String(s.get("voice", Composer.SINGER["voice"])),
+		"speaker": int(s.get("speaker", Composer.SINGER["speaker"])),
 		"blend": String(s.get("blend", ""))}
 
 

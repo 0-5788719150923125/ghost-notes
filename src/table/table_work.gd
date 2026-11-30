@@ -38,7 +38,8 @@ var tune := {}
 ## never laid itself, every mark a tool's (next/painted_surface.md).
 var skin_ref: Image = null
 var skin_ref_on := ""
-## The episode's folder, where the painter at the table kept what it laid (`paint/elements.json` - TablePaint._from_host); "" none.
+## The episode's folder, where the painter at the table kept what it laid (`paint/elements.json` - TablePaint._from_host); ""
+## none.
 var skin_dir := ""
 ## A game played on this table ([TableGame]; null where there is none), what it was handed and where its pictures are.
 var game: TableGame
@@ -50,7 +51,8 @@ var game_seed := 0
 var ink_doc := {}
 var ink_seed := 0
 
-## How far over what is under it a thing a move leaves may be before `act` says it is left in the air (meters, [method _aloft_said]).
+## How far over what is under it a thing a move leaves may be before `act` says it is left in the air (meters, [method
+## _aloft_said]).
 const ALOFT_GAP := 0.02
 ## A liquid boils, and is heard to, past this much `boil` ([method boiling]).
 const BOIL_HEARD := 0.02
@@ -88,7 +90,8 @@ const PRESS_INTO := 0.006
 ## A pour's body keeps this far clear of the mouth's rim (meters, [method _pour_clear], [method _dip_plan]).
 const POUR_GAP := 0.005
 const DRINK_LEAST := 6.0
-## What rises from what is at the lens is not seen (a cup at the mouth: its steam would cross the whole picture): from how near it fades, and to how near it is gone (meters).
+## What rises from what is at the lens is not seen (a cup at the mouth: its steam would cross the whole picture): from how near it
+## fades, and to how near it is gone (meters).
 const PLUME_LENS := Vector2(0.55, 0.3)
 ## ...and cooler steam rises slower, lives less and is smaller, at the least by these shares of its own ([method _tick_plume]).
 const STEAM_COOL_RISE := 0.55
@@ -135,7 +138,8 @@ const POUR_LIFT := 0.03
 const POUR_HANDLE := 0.02
 
 var _plumes: Array = []
-var _writing := {}            # work -> what is written on it ([method _order_writing]): one write's words, or a page of them, and once drawn their skin
+# work -> what is written on it ([method _order_writing]): one write's words, or a page of them, and once drawn their skin
+var _writing := {}
 var _drunk := {}              # a liquid's work -> how full the drinks so far leave it ([method _drunk_from])
 var _aloft_of := {}           # a channel and where a move left it -> whether it touches nothing there ([method _held_up])
 ## What posing found in the last plan ([method _timelines]): an entry's name ([method _found_key]) ->
@@ -310,7 +314,8 @@ func _order_writing() -> void:
 					var target := (named[wi] as Array).find(String((tr as Dictionary)["strike"]))
 					if target < 0 or target >= items.size():
 						notes.append("%s: nothing written on it before is called \"%s\", so nothing is crossed out (its writes: %s)" % [
-							String((works[wi] as Dictionary)["name"]), String((tr as Dictionary)["strike"]), ", ".join(PackedStringArray(named[wi]))])
+							String((works[wi] as Dictionary)["name"]), String((tr as Dictionary)["strike"]),
+								", ".join(PackedStringArray(named[wi]))])
 					items.append({"strike": target if target >= 0 and target < items.size() else -1})
 					continue
 				var it := TableInk.item_of_track(tr as Dictionary)
@@ -324,18 +329,21 @@ func _order_writing() -> void:
 				else:
 					items.append({"rec": rec})
 			var sheet: Dictionary = ((works[wi] as Dictionary)["w"] as Dictionary)["sheet"]
-			wr["page"] = SheetWriting.page(items, SheetWriting.room_of(sheet), ink_seed, ink_doc.get("fonts", {}) if ink_doc.get("fonts") is Dictionary else {})
+			wr["page"] = SheetWriting.page(items, SheetWriting.room_of(sheet), ink_seed, ink_doc.get("fonts", {})
+				if ink_doc.get("fonts") is Dictionary else {})
 			var name := String((works[wi] as Dictionary)["name"])
 			# (...none laid out at all is the ink step still to come, which is no fault: only what TeX refused is said)
 			if unset > 0 and not ink_doc.is_empty():
-				notes.append("%s: TeX could not set %d of its %d writes, so they are left blank - write them so they set" % [name, unset, n])
+				notes.append("%s: TeX could not set %d of its %d writes, so they are left blank - write them so they set"
+					% [name, unset, n])
 			if bool((wr["page"] as Dictionary)["shrunk"]):
 				notes.append("%s: its %d writes run off the sheet, so they are written smaller to fit - write the rest on another sheet" % [name, n])
 			var laid: Array = ((wr["page"] as Dictionary)["layout"] as Dictionary)["items"]
 			for k in mini(laid.size(), (named[wi] as Array).size()):
 				(laid[k] as Dictionary)["act"] = String(named[wi][k])
 		_writing[wi] = wr
-	# What each point points at, found on its page now the pages are laid ([method _point_nib]) - or said, while it can be put right
+	# What each point points at, found on its page now the pages are laid ([method _point_nib]) - or said, while it can be put
+	# right
 	for pair in points:
 		if (pair[1] as Dictionary).has("_ch") and not (pair[1] as Dictionary).has("_tip"):
 			_tool_ends(pair[1] as Dictionary)
@@ -416,7 +424,8 @@ func _find_pointed(tr: Dictionary) -> String:
 			if String(d["act"]).to_lower() == at.to_lower():
 				tr["_pointed"] = {"sheet": wi, "box": Rect2(float(d["x"]), float(d["y"]), float(d["w"]), float(d["h"]))}
 				return ""
-	return "nothing written on \"%s\" is called \"%s\" (what can be pointed at there: %s)" % [on, at, ", ".join(names) if not names.is_empty() else "nothing yet"]
+	return "nothing written on \"%s\" is called \"%s\" (what can be pointed at there: %s)" \
+		% [on, at, ", ".join(names) if not names.is_empty() else "nothing yet"]
 
 
 ## Where a pen's nib is at show time [param T] as it writes ([param tr], a write's pen, [method
@@ -448,8 +457,8 @@ func _pen_nib(tr: Dictionary, T: float) -> Dictionary:
 	return {"sheet": wi, "at": (last["at"] as Vector2).lerp(Pen.rest_near(last["at"]), s), "lift": lerpf(0.0, Pen.REST_LIFT, s)}
 
 
-## Where the hand's nib is [param t] seconds into item [param it]'s writing ([method SheetWriting.page]'s layout): `{at (the page's TeX
-## points), lift}` - on its strokes as [method Pen.on_strokes] has it, and along a line of words in a hand.
+## Where the hand's nib is [param t] seconds into item [param it]'s writing ([method SheetWriting.page]'s layout): `{at (the
+## page's TeX points), lift}` - on its strokes as [method Pen.on_strokes] has it, and along a line of words in a hand.
 static func _stroke_point(it: Dictionary, t: float) -> Dictionary:
 	var strokes: Array = it.get("strokes", [])
 	if strokes.is_empty():
@@ -457,10 +466,12 @@ static func _stroke_point(it: Dictionary, t: float) -> Dictionary:
 		var lines := maxi(int(it.get("lines", 1)), 1)
 		var f := clampf(t / maxf(float(it["seconds"]), 1e-6), 0.0, 0.999) * float(lines)
 		var li := floori(f)
-		return {"at": Vector2(float(it["x"]) + (f - float(li)) * float(it["w"]), float(it["y"]) + (float(li) + 0.78) * float(it["h"]) / float(lines)),
+		return {"at": Vector2(float(it["x"]) + (f - float(li)) * float(it["w"]), float(it["y"]) + (float(li) + 0.78)
+			* float(it["h"]) / float(lines)),
 			"lift": 0.0}
 	var nib := Pen.on_strokes(strokes, t)
-	return {"at": Vector2(float(it.get("ox", 0.0)), float(it.get("oy", 0.0))) + (nib["at"] as Vector2), "lift": float(nib["lift"])}
+	return {"at": Vector2(float(it.get("ox", 0.0)), float(it.get("oy", 0.0))) + (nib["at"] as Vector2),
+		"lift": float(nib["lift"])}
 
 
 ## Where a point holds the nib [param tau] of [param d] seconds into its act: along [method Pen.point_path] of what it
@@ -583,7 +594,8 @@ func _cloud_of(tr: Dictionary) -> Dictionary:
 		for m in wk["mats"]:
 			var kd: Variant = (m as ShaderMaterial).get_shader_parameter("kind")
 			if kd != null and int(kd) == liquid:
-				var track := {"thing": String((things[ti] as Dictionary)["name"]), "part": nm, "state": "tint", "law": "cloud", "_with": tr}
+				var track := {"thing": String((things[ti] as Dictionary)["name"]), "part": nm, "state": "tint", "law": "cloud",
+					"_with": tr}
 				return track if _resolve(track).is_empty() else {}
 	return {}
 
@@ -613,10 +625,12 @@ func _drunk_from(act: Dictionary, tr: Dictionary, tracks: Array) -> void:
 		found = true
 		var now: float = float(_drunk.get(wi, float((w_d.get("start", {}) as Dictionary).get("fill", 1.0))))
 		_drunk[wi] = now * (1.0 - float(tr["sip"]))
-		tracks.append({"thing": tr["thing"], "part": String(w_d["name"]), "law": "to", "state": "fill", "value": float(_drunk[wi]), "ease": "both",
+		tracks.append({"thing": tr["thing"], "part": String(w_d["name"]), "law": "to", "state": "fill",
+			"value": float(_drunk[wi]), "ease": "both",
 			"between": Vector2(lerpf(w.x, w.y, DRINK_UP + 0.03), lerpf(w.x, w.y, 1.0 - DRINK_UP - 0.03))})
 	if not found:
-		notes.append("%s: \"%s\" has no liquid with a `name` in it: it is drunk from, and nothing goes down" % [String(act["name"]), String(tr.get("thing", ""))])
+		notes.append("%s: \"%s\" has no liquid with a `name` in it: it is drunk from, and nothing goes down"
+			% [String(act["name"]), String(tr.get("thing", ""))])
 
 
 ## The bursts the acts' cues throw, and the creatures' huffs as they are heard ([member _sound]) - a rebind's made again.
@@ -686,7 +700,8 @@ func _resolve(track: Dictionary) -> String:
 	if ti < 0:
 		return "no thing in the set is called \"%s\"" % String(track["thing"])
 	var part := String(track.get("part", ""))
-	var pose := law in ["circle", "aim", "carry", "pour", "dip", "drink", "paint", "pen", "point"] or (law == "path" and _path_moves(track))
+	var pose := law in ["circle", "aim", "carry", "pour", "dip", "drink", "paint", "pen", "point"] \
+		or (law == "path" and _path_moves(track))
 	if pose and part.is_empty() and assembly != null and assembly.holds_stock(String((things[ti] as Dictionary)["name"])):
 		return "\"%s\" holds the assembly's pieces, which are not its parts: it stays where it stands" % String(track["thing"])
 	var state := String(track.get("state", ""))
@@ -703,14 +718,16 @@ func _resolve(track: Dictionary) -> String:
 	var wi := int(found["wi"])
 	var gi := int(found["gi"])
 	if wi < 0:
-		return "\"%s\" has no part called \"%s\" that works (its working parts: %s)" % [String(track["thing"]), part, _part_names(ti)]
+		return "\"%s\" has no part called \"%s\" that works (its working parts: %s)" \
+			% [String(track["thing"]), part, _part_names(ti)]
 	var kind := String((works[wi] as Dictionary)["kind"])
 	track["_wi"] = wi
 	if gi >= 0:
 		track["_copies"] = ((groups[gi] as Dictionary)["members"] as Array).slice(1)
 	if law == "write" and not ((works[wi] as Dictionary)["w"] as Dictionary).has("sheet"):
 		track.erase("_copies")
-		return "\"%s\" of \"%s\" is not a sheet: only a sheet (a slip, a label, a page) is written on" % [part, String(track["thing"])]
+		return "\"%s\" of \"%s\" is not a sheet: only a sheet (a slip, a label, a page) is written on" \
+			% [part, String(track["thing"])]
 	# A loose thing's size is its own: ground, it breaks, never shrinks with `grow` while the pestle goes round over it
 	if state == "grow" and bool(((works[wi] as Dictionary)["w"] as Dictionary).get("loose", false)):
 		track.erase("_copies")
@@ -737,7 +754,8 @@ func _resolve(track: Dictionary) -> String:
 		"slide":
 			track["_ch"] = "w%d:offset" % wi
 		_:
-			return "\"%s\" of \"%s\" has no hinge or slide for a %s to turn, and the track names no `state`" % [part, String(track["thing"]), law]
+			return "\"%s\" of \"%s\" has no hinge or slide for a %s to turn, and the track names no `state`" \
+				% [part, String(track["thing"]), law]
 	return ""
 
 
@@ -780,8 +798,8 @@ func _outran_ch(chans: Array, t: float) -> bool:
 # --- where things are ---------------------------------------------------------------------------------
 
 
-## Why place [param s] ([method place_of]: a spot, or a point by name) names nothing on the table: its thing, its part or its point
-## missing - "" where it names one.
+## Why place [param s] ([method place_of]: a spot, or a point by name) names nothing on the table: its thing, its part or its
+## point missing - "" where it names one.
 func _place_why(s: String) -> String:
 	if spot(s.strip_edges().to_lower()) != null:
 		return ""
@@ -885,8 +903,8 @@ func _pose_own(e: Dictionary, tau: float, d: float, T: float, from: Transform3D,
 	return from
 
 
-## How high a thing brought to the mouth must go over what the table has built ([method Work._over_built]): the bricks are in another
-## world from what an act moves, and a cup taken up late in the show would go through the model.
+## How high a thing brought to the mouth must go over what the table has built ([method Work._over_built]): the bricks are in
+## another world from what an act moves, and a cup taken up late in the show would go through the model.
 func _over_built(tr: Dictionary, p_from: Vector3, mouth: Vector3, seed: int, q0: Vector3, x0: Transform3D) -> float:
 	if assembly != null and assembly.log != null:
 		return lift_over(p_from, mouth, seed, assembly.built_reach(), q0.y - _lowest_under(tr, x0))
@@ -948,9 +966,9 @@ func _took_own(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first: int) 
 
 
 ## Before the acts are taken ([method Work._build_first]): the work's own node, the set as Work takes it (its space, where its
-## centimeters are measured from, the eye, the seed), every free part and loose thing out of what it was built in before anything is
-## measured from where it stands ([method TablePhysics.lay_loose]), what is built stood over the things ([TableAssembly]), the game,
-## and the designs painted.
+## centimeters are measured from, the eye, the seed), every free part and loose thing out of what it was built in before anything
+## is measured from where it stands ([method TablePhysics.lay_loose]), what is built stood over the things ([TableAssembly]), the
+## game, and the designs painted.
 func _build_first(sound: Dictionary) -> void:
 	_root = Node3D.new()
 	_root.name = "Work"
@@ -1068,8 +1086,8 @@ func _restless_own(wi: int) -> bool:
 	return _writing.has(wi)
 
 
-## The table's own, each frame ([method Work._tick_before]): what is built and the game; then ([param solver]) the physics drawn as
-## far as this moment.
+## The table's own, each frame ([method Work._tick_before]): what is built and the game; then ([param solver]) the physics drawn
+## as far as this moment.
 func _tick_before(t: float, solver: bool) -> void:
 	if not solver:
 		if assembly != null:
@@ -1085,7 +1103,8 @@ func _solver_moves(key: int) -> bool:
 	return physics != null and physics._rigid_of.has(key)
 
 
-## Where the bake has thing [param ti] at [param t] - a rigid body - while the acts are not being checked and the bake is not behind.
+## Where the bake has thing [param ti] at [param t] - a rigid body - while the acts are not being checked and the bake is not
+## behind.
 func _solved_thing(ti: int, t: float) -> Variant:
 	return physics.thing_pose_of(ti, t) if physics != null and not _planned and not _outran_ch(["t%d:pose" % ti], t) else null
 
@@ -1100,16 +1119,17 @@ func _solved_fill(wi: int, t: float) -> float:
 	return physics.liquid_volume(wi, t) if physics != null else -1.0
 
 
-## Where the bake has free part [param wi] at [param t], held or let go (a loose thing, or a part the work picks up), null where the
-## work's own pose stands.
+## Where the bake has free part [param wi] at [param t], held or let go (a loose thing, or a part the work picks up), null where
+## the work's own pose stands.
 func _solved_part(wi: int, t: float) -> Variant:
 	var w: Dictionary = (works[wi] as Dictionary)["w"]
-	return physics.pose_of(wi, t) if physics != null and not _outran(wi, t) and not (_planned and not bool(w.get("loose", false))) else null
+	return physics.pose_of(wi, t) if physics != null and not _outran(wi, t) \
+		and not (_planned and not bool(w.get("loose", false))) else null
 
 
 ## The table's own on part [param wi] as it is posed ([method Work._pose_work_own]): what is written on it, a sheet as it is bent
-## ([SheetBend]: as a hand or the acts' own pose has it, straight), a loose thing ground to pieces drawn as its pieces, and what the
-## physics had it as, for the next frame to ask whether anything of it changed ([method _settled]).
+## ([SheetBend]: as a hand or the acts' own pose has it, straight), a loose thing ground to pieces drawn as its pieces, and what
+## the physics had it as, for the next frame to ask whether anything of it changed ([method _settled]).
 func _pose_work_own(wi: int, t: float, kept: float) -> void:
 	var wk: Dictionary = works[wi]
 	var w: Dictionary = wk["w"]
@@ -1227,7 +1247,9 @@ func _aloft(ch: String, x: Transform3D, T: float) -> bool:
 		var d: Dictionary = sd
 		if not d.has("field") or not (int(d["thing"]) == own_t or (own_w >= 0 and _within(int(d["wi"]), own_w) == 1)):
 			continue
-		var pose: Transform3D = moved * (_thing_world(int(d["oi"]), NAN) if String(d["owner"]) == "t" else _work_world(int(d["oi"]), NAN)) * (d["local"] as Transform3D)
+		var pose: Transform3D = moved \
+			* (_thing_world(int(d["oi"]), NAN) if String(d["owner"]) == "t" else _work_world(int(d["oi"]), NAN)) \
+			* (d["local"] as Transform3D)
 		for q in (d["field"] as ShapeField).surface_points():
 			var p := pose * (q as Vector3)
 			if p.y < TOUCHING:
@@ -1240,7 +1262,8 @@ func _aloft(ch: String, x: Transform3D, T: float) -> bool:
 		var d: Dictionary = sd
 		if int(d["thing"]) == own_t or (own_w >= 0 and _within(int(d["wi"]), own_w) != 0) or not d.has("field"):
 			continue
-		var pose: Transform3D = (_thing_world(int(d["oi"]), T) if String(d["owner"]) == "t" else _work_world(int(d["oi"]), T)) * (d["local"] as Transform3D)
+		var pose: Transform3D = (_thing_world(int(d["oi"]), T) if String(d["owner"]) == "t" else _work_world(int(d["oi"]), T)) \
+			* (d["local"] as Transform3D)
 		if not (pose * (d["box"] as AABB)).grow(TOUCHING).intersects(span):
 			continue
 		var inv := pose.affine_inverse()
@@ -1259,7 +1282,8 @@ func _aloft(ch: String, x: Transform3D, T: float) -> bool:
 ## rising as it comes back (the last [constant POUR_BACK]). Turned about its lip, the lip stays where it
 ## was put, and what flows leaves there, over the mouth: a hand pours so. The physics says what flows,
 ## and how much.
-func _pour_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: Transform3D, x0: Transform3D, q0: Vector3) -> Transform3D:
+func _pour_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: Transform3D, x0: Transform3D,
+	q0: Vector3) -> Transform3D:
 	var w: Vector2 = tr["between"]
 	var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
 	var rel := from * x0.affine_inverse()
@@ -1283,7 +1307,8 @@ func _pour_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from:
 		var s := lin / (POUR_BRING * POUR_OVER)
 		var p_at := above - r_level * lip
 		if not e.has("_clear"):
-			e["_clear"] = _clearance(tr, p_from, p_at, Vector3.ZERO, Vector3.ZERO, r_from, r_level, q0, x0, seed, float(e["t0"]) + w.x * d)
+			e["_clear"] = _clearance(tr, p_from, p_at, Vector3.ZERO, Vector3.ZERO, r_from, r_level, q0, x0, seed, float(e["t0"])
+				+ w.x * d)
 		var lift := maxf(float(e["_clear"]), POUR_LIFT)
 		var p := Hands.carried(p_from, p_at, Vector3.ZERO, Vector3.ZERO, lift, s, seed)
 		var r := Basis(Quaternion(r_from).slerp(Quaternion(r_level), Hands.timing(_turn_share(s))))
@@ -1303,8 +1328,8 @@ func _pour_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from:
 	var brink: PackedFloat32Array = plan["brink"]
 	var wet_end := maxf(pre, brink[POUR_SHARES])
 	var most := maxf(wet_end, float(plan.get("tip", brink[POUR_SHARES])))
-	# ...the tipping's time shared by the turn each part makes: the brink's as much of it as its turn is of the whole (a full jug's
-	# most of it; a dry dish's, whose brink ends 26 degrees over, a little)
+	# ...the tipping's time shared by the turn each part makes: the brink's as much of it as its turn is of the whole (a full
+	# jug's most of it; a dry dish's, whose brink ends 26 degrees over, a little)
 	var wet := clampf((wet_end - pre) / maxf(most - pre, 1e-6), POUR_WET.x, POUR_WET.y) if most > wet_end + 1e-4 else 1.0
 	if s2 < back * wet:
 		# ...along its brink, share by share as the stretch goes - a little eased in and out - and never less than it came in at
@@ -1337,7 +1362,8 @@ func _pour_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: 
 	var best := -1.0
 	for L in _liquids_ref:
 		var sd: Dictionary = _solids_ref[int((L as Dictionary)["solid"])]
-		var mine := (tr.has("_ti") and int(sd["thing"]) == int(tr["_ti"])) or (tr.has("_wi") and _within(int(sd["wi"]), int(tr["_wi"])) == 1)
+		var mine := (tr.has("_ti") and int(sd["thing"]) == int(tr["_ti"])) \
+			or (tr.has("_wi") and _within(int(sd["wi"]), int(tr["_wi"])) == 1)
 		if mine and float((L as Dictionary)["full_v"]) > best:
 			best = float((L as Dictionary)["full_v"])
 			vs_sd = sd
@@ -1392,14 +1418,16 @@ func _pour_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: 
 	# sideways as it falls, sqrt(4/3 head fall) - then high enough that the vessel's body clears the rim
 	# beside it as it tips from where it comes in to its most ([method _pour_clear])
 	var mr := float(mouth["r"])
-	var over := float(tr.get("over", -1.0)) * 0.01 if float(tr.get("over", -1.0)) >= 0.0 else clampf(mr * POUR_OVER_R, POUR_OVER_LEAST, POUR_OVER_MOST)
+	var over := float(tr.get("over", -1.0)) * 0.01 if float(tr.get("over", -1.0)) >= 0.0 \
+		else clampf(mr * POUR_OVER_R, POUR_OVER_LEAST, POUR_OVER_MOST)
 	var throw := sqrt(4.0 / 3.0 * POUR_HEAD * over)
 	var at := m + Vector3.UP * over - dir * minf(throw, mr * 0.8)
 	# ...its body clear of the mouth's rim beside it, all of it ([method _pour_clear]): tipped from where it comes in to its most,
 	# held there - and on the way down onto it, tipping as it comes, from as high as it was brought level
 	var own: Array = []
 	for sd in _solids_ref:
-		if (tr.has("_ti") and int((sd as Dictionary)["thing"]) == int(tr["_ti"])) or (tr.has("_wi") and _within(int((sd as Dictionary)["wi"]), int(tr["_wi"])) == 1):
+		if (tr.has("_ti") and int((sd as Dictionary)["thing"]) == int(tr["_ti"])) \
+			or (tr.has("_wi") and _within(int((sd as Dictionary)["wi"]), int(tr["_wi"])) == 1):
 			own.append(sd)
 	# ...tipped as it comes in only as far as its body needs to swing clear of the mouth: a tall jug well,
 	# a shallow ladle hardly - and held a little higher rather than tipped early: past its brink as it
@@ -1423,7 +1451,8 @@ func _pour_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: 
 		var sk := float(k) / 4.0
 		var r := Basis(axis, pre * sk) * r_level
 		rise = maxf(rise, _pour_clear(own, r, at - r * lip, q0, m, mr) / (1.0 - sk))
-	return {"level": r_level, "lip": lip, "at": at, "axis": axis, "pre": pre, "rise": rise, "mouth": m, "brink": brink, "tip": tip}
+	return {"level": r_level, "lip": lip, "at": at, "axis": axis, "pre": pre, "rise": rise, "mouth": m, "brink": brink,
+		"tip": tip}
 
 
 ## How much higher a vessel (the solids [param own] of what moves it) turned [param r] with its pivot at [param p] must be for
@@ -1449,7 +1478,8 @@ func _pour_clear(own: Array, r: Basis, p: Vector3, q0: Vector3, m: Vector3, mr: 
 ## handle needs to clear the rim ([method _dip_plan]); lowered straight in until it is near the floor,
 ## held while it fills, drawn up slowly at that tip - so what it cannot hold falls back in - and brought
 ## level once it is out.
-func _dip_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: Transform3D, x0: Transform3D, q0: Vector3) -> Transform3D:
+func _dip_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: Transform3D, x0: Transform3D,
+	q0: Vector3) -> Transform3D:
 	var w: Vector2 = tr["between"]
 	var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
 	var rel := from * x0.affine_inverse()
@@ -1472,7 +1502,8 @@ func _dip_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: 
 		var s := lin / DIP_PHASES.x
 		var p_at := top - r_down * mid
 		if not e.has("_clear"):
-			e["_clear"] = _clearance(tr, p_from, p_at, Vector3.ZERO, Vector3.ZERO, r_from, r_down, q0, x0, seed, float(e["t0"]) + w.x * d)
+			e["_clear"] = _clearance(tr, p_from, p_at, Vector3.ZERO, Vector3.ZERO, r_from, r_down, q0, x0, seed, float(e["t0"])
+				+ w.x * d)
 		var p := Hands.carried(p_from, p_at, Vector3.ZERO, Vector3.ZERO, maxf(float(e["_clear"]), POUR_LIFT), s, seed)
 		var rb := Basis(Quaternion(r_from).slerp(Quaternion(r_down), Hands.timing(_turn_share(s))))
 		var dr: Array = Hands.drift(T, seed, Hands.held(s))
@@ -1506,7 +1537,8 @@ func _dip_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: f
 	var best := -1.0
 	var own: Array = []
 	for sd in _solids_ref:
-		if (tr.has("_ti") and int((sd as Dictionary)["thing"]) == int(tr["_ti"])) or (tr.has("_wi") and _within(int((sd as Dictionary)["wi"]), int(tr["_wi"])) == 1):
+		if (tr.has("_ti") and int((sd as Dictionary)["thing"]) == int(tr["_ti"])) \
+			or (tr.has("_wi") and _within(int((sd as Dictionary)["wi"]), int(tr["_wi"])) == 1):
 			own.append(sd)
 	for L in _liquids_ref:
 		var sd: Dictionary = _solids_ref[int((L as Dictionary)["solid"])]
@@ -1533,7 +1565,8 @@ func _dip_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: f
 	handle.y = 0.0
 	var out := p_from + r_level * mid - m
 	out.y = 0.0
-	var hdir := handle.normalized() if handle.length() > POUR_HANDLE else (out.normalized() if out.length() > 0.005 else Vector3.RIGHT)
+	var hdir := handle.normalized() if handle.length() > POUR_HANDLE \
+		else (out.normalized() if out.length() > 0.005 else Vector3.RIGHT)
 	var tip_axis := hdir.cross(Vector3.UP).normalized()
 	var pts := PackedVector3Array()
 	for sd in own:
@@ -1589,7 +1622,9 @@ func _dip_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: f
 			continue
 		# ...the deepest, and of those alike the least tipped where it leaves the liquid
 		var deep := hs[hs.size() - 1]
-		if pick.is_empty() or deep < float(pick["deep"]) - 0.003 or (absf(deep - float(pick["deep"])) <= 0.003 and tips[tips.size() / 2] < (pick["tips"] as PackedFloat32Array)[(pick["tips"] as PackedFloat32Array).size() / 2]):
+		if pick.is_empty() or deep < float(pick["deep"]) - 0.003 \
+			or (absf(deep - float(pick["deep"])) <= 0.003 and tips[tips.size() / 2]
+			< (pick["tips"] as PackedFloat32Array)[(pick["tips"] as PackedFloat32Array).size() / 2]):
 			pick = {"xz": xz, "hs": hs, "tips": tips, "deep": deep}
 	if pick.is_empty():
 		return {}
@@ -1629,7 +1664,8 @@ func _vessel_into(into: String, T: float) -> Dictionary:
 			continue
 		best = rank
 		var vs: Vessel = (L as Dictionary)["vessel"]
-		var xf: Transform3D = (_thing_world(int(sd["oi"]), T) if String(sd["owner"]) == "t" else _work_world(int(sd["oi"]), T)) * (sd["local"] as Transform3D)
+		var xf: Transform3D = (_thing_world(int(sd["oi"]), T) if String(sd["owner"]) == "t" else _work_world(int(sd["oi"]), T)) \
+			* (sd["local"] as Transform3D)
 		var mid := Vector3.ZERO
 		var rim := INF
 		for q in vs.rim:
@@ -1679,7 +1715,8 @@ func _mouth_of(into: String, T: float) -> Dictionary:
 			continue
 		best = float((L as Dictionary)["full_v"])
 		var vs: Vessel = (L as Dictionary)["vessel"]
-		var xf: Transform3D = (_thing_world(int(sd["oi"]), T) if String(sd["owner"]) == "t" else _work_world(int(sd["oi"]), T)) * (sd["local"] as Transform3D)
+		var xf: Transform3D = (_thing_world(int(sd["oi"]), T) if String(sd["owner"]) == "t" else _work_world(int(sd["oi"]), T)) \
+			* (sd["local"] as Transform3D)
 		var mid := Vector3.ZERO
 		var top := -INF
 		for q in vs.rim:
@@ -1692,7 +1729,8 @@ func _mouth_of(into: String, T: float) -> Dictionary:
 			rad = maxf(rad, Vector2((xf * q).x - mid.x, (xf * q).z - mid.z).length())
 		out = {"at": Vector3(mid.x, top, mid.z), "r": rad}
 	if out.is_empty():
-		var p := place_of((String((things[ti] as Dictionary)["name"]) if ti >= 0 else String((things[int((works[wi] as Dictionary)["thing"])] as Dictionary)["name"])) + ".top", Vector3.INF, T)
+		var p := place_of((String((things[ti] as Dictionary)["name"]) if ti >= 0
+			else String((things[int((works[wi] as Dictionary)["thing"])] as Dictionary)["name"])) + ".top", Vector3.INF, T)
 		return {"at": p, "r": 0.01} if p != Vector3.INF else {}
 	return out
 
@@ -1718,20 +1756,22 @@ func drawn_report(t: float) -> Array:
 		var acting := false
 		for e in _chan.get(ch, []):
 			acting = acting or (float((e as Dictionary)["s0"]) <= t and float((e as Dictionary)["s1"]) >= t)
-		var r := {"part": String(wk["name"]), "thing": String((things[int(wk["thing"])] as Dictionary)["name"]), "kind": String(wk["kind"]),
+		var r := {"part": String(wk["name"]), "thing": String((things[int(wk["thing"])] as Dictionary)["name"]),
+			"kind": String(wk["kind"]),
 			"moved_cm": snappedf(d * 100.0, 0.1), "turned_deg": snappedf(turn, 0.1), "act_now": acting, "outran": _outran(wi, t),
 			"planned": _planned, "now": snappedf(t, 0.01)}
 		if physics != null:
 			r["baked_to"] = physics.baked_to()
 			if physics._rigid_of.has(wi):
 				var bi := int(physics._rigid_of[wi])
-				# ...the body itself only where the bake runs on this thread: a live bake's own is being written as this reads it, and
-				# its frame says what a picture can - how far it was off its hand, and what held it back
+				# ...the body itself only where the bake runs on this thread: a live bake's own is being written as this reads it,
+				# and its frame says what a picture can - how far it was off its hand, and what held it back
 				if physics._sync:
 					var b: Dictionary = physics.rigid.bodies[bi]
 					var hs := int(b["host"])
 					var tc := int(b["touch"])
-					r["body"] = {"held": b["held"] != null, "asleep": bool(b["asleep"]), "host": physics._solid_label(hs) if hs >= 0 else str(hs),
+					r["body"] = {"held": b["held"] != null, "asleep": bool(b["asleep"]), "host": physics._solid_label(hs) if hs
+						>= 0 else str(hs),
 						"touch": physics._solid_label(tc) if tc >= 0 else str(tc)}
 				else:
 					var fr: Variant = physics.frame_at(t)
@@ -1753,8 +1793,11 @@ func drawn_report(t: float) -> Array:
 			var lq0: PackedFloat32Array = (began as Dictionary)["liq"]
 			for li in physics.liquids.size():
 				if li * 16 + 8 < lq.size() and li * 16 < lq0.size() and absf(lq[li * 16] - lq0[li * 16]) > 1e-6:
-					out.append({"liquid": physics._liquid_label(li), "ml": snappedf(lq[li * 16] * 1e6, 0.1), "began_ml": snappedf(lq0[li * 16] * 1e6, 0.1),
-						"surface_cm": snappedf(lq[li * 16 + 5] * 100.0, 0.01), "pouring_ml_s": snappedf(lq[li * 16 + 8] * 1e6, 0.1), "baked_to": physics.baked_to(), "now": snappedf(t, 0.01)})
+					out.append({"liquid": physics._liquid_label(li), "ml": snappedf(lq[li * 16] * 1e6, 0.1),
+						"began_ml": snappedf(lq0[li * 16] * 1e6, 0.1),
+						"surface_cm": snappedf(lq[li * 16 + 5] * 100.0, 0.01),
+							"pouring_ml_s": snappedf(lq[li * 16 + 8] * 1e6, 0.1), "baked_to": physics.baked_to(),
+							"now": snappedf(t, 0.01)})
 	return out
 
 
@@ -1876,12 +1919,14 @@ func _written(wi: int, t: float) -> void:
 		if wr.has("page"):
 			wr["node"] = SheetWriting.page_node((wk["w"] as Dictionary)["sheet"], wr["page"], Color.html(String(wr["ink"])))
 		else:
-			wr["node"] = SheetWriting.node((wk["w"] as Dictionary)["sheet"], String(wr["text"]), String(wr["hand"]), Color.html(String(wr["ink"])),
+			wr["node"] = SheetWriting.node((wk["w"] as Dictionary)["sheet"], String(wr["text"]), String(wr["hand"]),
+				Color.html(String(wr["ink"])),
 				ink_seed + wi)
 		(wk["node"] as Node3D).add_child(wr["node"])
 		if physics != null and physics.bends(wi):
 			var skin: Dictionary = physics.loose[int(physics._loose_of[wi])]["surface"]
-			SheetWriting.conform(wr["node"], (wk["w"] as Dictionary)["sheet"], skin["vertices"], skin["triangles"], physics.loose_built(wi).affine_inverse())
+			SheetWriting.conform(wr["node"], (wk["w"] as Dictionary)["sheet"], skin["vertices"], skin["triangles"],
+				physics.loose_built(wi).affine_inverse())
 		# Ink made after the sheet first appeared follows the same baked bend as its paper.
 		if physics != null and physics.bends(wi) and _sheet_bends.has(wi):
 			var built := physics.loose_built(wi) * _world_of(wk["node"]).affine_inverse()
@@ -1950,15 +1995,19 @@ func _plume(wi: int, e: Dictionary) -> Dictionary:
 	var at := String(e.get("at", ""))
 	var box_w: AABB = (works[wi] as Dictionary)["w"]["box"]
 	var salt := hash(["plume", wi, String((works[wi] as Dictionary).get("name", ""))])
-	return {"wi": wi, "e": e, "look": look, "layer": layer, "rate": rate, "thick": thick, "life": life, "n": n, "slots": slots, "lives": lives,
+	return {"wi": wi, "e": e, "look": look, "layer": layer, "rate": rate, "thick": thick, "life": life, "n": n, "slots": slots,
+		"lives": lives,
 		"salt": salt, "phase": _hash01(0, 1, salt),
 		"across": maxf(box_w.size.x, box_w.size.z), "kin": _works_of_thing_with(wi),
-		"point": _point_local(wi, at) if not at.is_empty() else Vector3(((works[wi] as Dictionary)["w"]["box"] as AABB).get_center().x,
-			((works[wi] as Dictionary)["w"]["box"] as AABB).end.y, ((works[wi] as Dictionary)["w"]["box"] as AABB).get_center().z),
+		"point": _point_local(wi, at) if not at.is_empty()
+			else Vector3(((works[wi] as Dictionary)["w"]["box"] as AABB).get_center().x,
+			((works[wi] as Dictionary)["w"]["box"] as AABB).end.y,
+				((works[wi] as Dictionary)["w"]["box"] as AABB).get_center().z),
 		"color": Color.html(String(e["color"])).srgb_to_linear()}
 
 
-## How much of its steam a plume gives at [param t], by how hot what it rises from is ([method Motions.temperature]): all of it while that boils, and all of what does not cool.
+## How much of its steam a plume gives at [param t], by how hot what it rises from is ([method Motions.temperature]): all of it
+## while that boils, and all of what does not cool.
 func _plume_heat(p: Dictionary, t: float) -> float:
 	if not bool((p["look"] as Dictionary).get("cools", false)):
 		return 1.0
@@ -2007,8 +2056,10 @@ func _tick_plume(p: Dictionary, t: float) -> void:
 			continue
 		var born := (float(k) + phase) / rate
 		var side := Vector3(_hash01(k, 2, salt) - 0.5, 0.0, _hash01(k, 3, salt) - 0.5) * 0.02
-		var vel := Vector3(side.x, float(look["rise"]) * lerpf(0.7, 1.25, _hash01(k, 4, salt)) * lerpf(STEAM_COOL_RISE, 1.0, heat), side.z)
-		var particle := {"born": born, "pos": from + Vector3(_hash01(k, 5, salt) - 0.5, 0.0, _hash01(k, 6, salt) - 0.5) * 0.01, "vel": vel}
+		var vel := Vector3(side.x, float(look["rise"]) * lerpf(0.7, 1.25, _hash01(k, 4, salt))
+			* lerpf(STEAM_COOL_RISE, 1.0, heat), side.z)
+		var particle := {"born": born, "pos": from + Vector3(_hash01(k, 5, salt) - 0.5, 0.0, _hash01(k, 6, salt) - 0.5) * 0.01,
+			"vel": vel}
 		mm.set_instance_transform(slot, Effects.particle_xform(particle, wind))
 		# as thick as it smokes when it is born: the sprite fades by its color's alpha
 		var c: Color = p["color"]
@@ -2085,7 +2136,8 @@ func parts_report() -> String:
 		var box: AABB = _world_rest_thing(ti) * (th["box"] as AABB)
 		var mid := box.get_center()
 		lines.append("- \"%s\": stands at [%.0f, %.0f] cm, %.0f x %.0f x %.0f cm%s" % [String(th["name"]),
-			(mid.x - Tables.ORIGIN.x) * 100.0, (mid.z - Tables.ORIGIN.y) * 100.0, box.size.x * 100.0, box.size.y * 100.0, box.size.z * 100.0,
+			(mid.x - Tables.ORIGIN.x) * 100.0, (mid.z - Tables.ORIGIN.y) * 100.0, box.size.x * 100.0, box.size.y * 100.0,
+				box.size.z * 100.0,
 			" - it holds a flame and is never moved whole" if bool(th["lit"]) else ""])
 		if not _grippable(ti):
 			lines.append("    COLLECTION, with no fixed carrier: name the individual part you need in each move. A whole-collection move takes one trip per part, in sequence.")
@@ -2103,9 +2155,12 @@ func parts_report() -> String:
 				var at := PackedStringArray()
 				for k in mini(members.size(), 8):
 					var mk: Dictionary = works[int(members[k])]
-					var c := _work_world(int(members[k]), NAN) * (((mk["w"] as Dictionary).get("box", AABB()) as AABB).get_center())
-					at.append("%d [%.1f, %.1f, %.1f]" % [k + 1, (c.x - Tables.ORIGIN.x) * 100.0, c.y * 100.0, (c.z - Tables.ORIGIN.y) * 100.0])
-				bits.append("%d copies - \"%s\" works them all as one, \"%s 1\" to \"%s %d\" one alone; each copy's middle: %s%s" % [members.size(), nm0, nm0, nm0, members.size(),
+					var c := _work_world(int(members[k]), NAN) \
+						* (((mk["w"] as Dictionary).get("box", AABB()) as AABB).get_center())
+					at.append("%d [%.1f, %.1f, %.1f]"
+						% [k + 1, (c.x - Tables.ORIGIN.x) * 100.0, c.y * 100.0, (c.z - Tables.ORIGIN.y) * 100.0])
+				bits.append("%d copies - \"%s\" works them all as one, \"%s 1\" to \"%s %d\" one alone; each copy's middle: %s%s"
+					% [members.size(), nm0, nm0, nm0, members.size(),
 					", ".join(at), ", ..." if members.size() > 8 else ""])
 			if not String(wk["kind"]).is_empty():
 				var jt: Dictionary = w["joint"]
@@ -2115,7 +2170,8 @@ func parts_report() -> String:
 				var names := PackedStringArray()
 				for k in pts:
 					var pw := _work_world(int(wi), NAN) * (pts[k] as Vector3)
-					names.append("%s [%.1f, %.1f, %.1f]" % [String(k), (pw.x - Tables.ORIGIN.x) * 100.0, pw.y * 100.0, (pw.z - Tables.ORIGIN.y) * 100.0])
+					names.append("%s [%.1f, %.1f, %.1f]"
+						% [String(k), (pw.x - Tables.ORIGIN.x) * 100.0, pw.y * 100.0, (pw.z - Tables.ORIGIN.y) * 100.0])
 				bits.append(("points (of copy 1) " if gi >= 0 else "points ") + ", ".join(names))
 			if w.has("start"):
 				bits.append("starts " + JSON.stringify(w["start"]))
@@ -2138,12 +2194,15 @@ func parts_report() -> String:
 			if String(wk["kind"]) == "free" and _rest.has("w%d:pose" % wi) \
 					and (_rest["w%d:pose" % wi] as Transform3D).basis.y.normalized().angle_to(Vector3.UP) > deg_to_rad(45.0):
 				# a carry's `turn` is from as it was built: the one that brings its own up to the world's
-				var up := Basis(Quaternion((_rest["w%d:pose" % wi] as Transform3D).basis.y.normalized(), Vector3.UP)).get_euler() * (180.0 / PI)
+				var up := Basis(Quaternion((_rest["w%d:pose" % wi] as Transform3D).basis.y.normalized(),
+					Vector3.UP)).get_euler() * (180.0 / PI)
 				bits.append("lies on its side as built: a carry's `turn` [%.0f, %.0f, %.0f] stands it upright, as it was made to stand" % [up.x, up.y, up.z])
 			if bool(w.get("loose", false)):
 				bits.insert(0, "LOOSE")
 			var nm := String(wk["name"])
-			lines.append("    - %s: %s" % [("part \"%s\"" % nm) if not nm.is_empty() else "an unnamed part", "; ".join(bits) if not bits.is_empty() else "it only changes (fill, grow, tint, glow, shown)"])
+			lines.append("    - %s: %s"
+				% [("part \"%s\"" % nm) if not nm.is_empty() else "an unnamed part", "; ".join(bits) if not bits.is_empty()
+				else "it only changes (fill, grow, tint, glow, shown)"])
 		# ...and what is in it, as the physics has it
 		if physics != null:
 			for c in physics.contents_of(ti):
@@ -2164,7 +2223,8 @@ func check(name: String) -> Dictionary:
 	_planned = true
 	if not times.has(name):
 		_planned = false
-		return {"text": "no act called \"%s\" could be played (%s)" % [name, "; ".join(notes) if not notes.is_empty() else "none was kept"], "through": 0}
+		return {"text": "no act called \"%s\" could be played (%s)"
+			% [name, "; ".join(notes) if not notes.is_empty() else "none was kept"], "through": 0}
 	var span: Array = times[name]
 	var t0 := float(span[0])
 	var t1 := float(span[1])
@@ -2180,7 +2240,8 @@ func check(name: String) -> Dictionary:
 			continue
 		if ch.begins_with("t"):
 			var ti := int((tr as Dictionary)["_ti"])
-			movers.append({"nodes": [(things[ti] as Dictionary)["node"]], "label": String((things[ti] as Dictionary)["name"]), "rest": _world_rest_thing(ti),
+			movers.append({"nodes": [(things[ti] as Dictionary)["node"]], "label": String((things[ti] as Dictionary)["name"]),
+				"rest": _world_rest_thing(ti),
 				"slot": _world_rest_thing(ti) * ((things[ti] as Dictionary)["box"] as AABB)})
 			continue
 		var wi := int((tr as Dictionary)["_wi"])
@@ -2191,15 +2252,19 @@ func check(name: String) -> Dictionary:
 			var slot := AABB()
 			for k in (g["members"] as Array).size():
 				var mk := int((g["members"] as Array)[k])
-				var b: AABB = (_rest["w%d:pose" % mk] as Transform3D) * (((works[mk] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
+				var b: AABB = (_rest["w%d:pose" % mk] as Transform3D) \
+					* (((works[mk] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
 				slot = b if k == 0 else slot.merge(b)
 			movers.append({"nodes": nodes, "label": "%s's %s (all %d, as one)" % [of, String(g["name"]), nodes.size()],
 				"rest": _rest["w%d:pose" % int((g["members"] as Array)[0])], "slot": slot})
 		else:
-			movers.append({"nodes": [(works[wi] as Dictionary)["node"]], "label": "%s's %s" % [of, _part_label(wi)], "rest": _rest["w%d:pose" % wi],
-				"slot": (_rest["w%d:pose" % wi] as Transform3D) * (((works[wi] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)})
+			movers.append({"nodes": [(works[wi] as Dictionary)["node"]], "label": "%s's %s" % [of, _part_label(wi)],
+				"rest": _rest["w%d:pose" % wi],
+				"slot": (_rest["w%d:pose" % wi] as Transform3D)
+					* (((works[wi] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)})
 	var lines := PackedStringArray()
-	lines.append("\"%s\" (beat %s) runs %.1f s%s." % [name, String(act["beat"]), t1 - t0, " here (\"under\": as long as its words leave it)" if bool(act["under"]) else ""])
+	lines.append("\"%s\" (beat %s) runs %.1f s%s."
+		% [name, String(act["beat"]), t1 - t0, " here (\"under\": as long as its words leave it)" if bool(act["under"]) else ""])
 	# ...and what it paints, and what no act paints yet ([TablePaint])
 	if paint != null:
 		lines.append_array(paint.said(act, t0, t1))
@@ -2213,8 +2278,10 @@ func check(name: String) -> Dictionary:
 			var td: Dictionary = tr
 			if String(td.get("law", "")) != "pour" or not (td.has("_ti") or td.has("_wi")):
 				continue
-			pours.append({"label": String((things[int(td["_ti"])] as Dictionary)["name"]) if td.has("_ti") else _part_label(int(td["_wi"])),
-				"from": physics.solids_of_mover(int(td.get("_ti", -1)), int(td.get("_wi", -1))), "into": String(td.get("into", ""))})
+			pours.append({"label": String((things[int(td["_ti"])] as Dictionary)["name"]) if td.has("_ti")
+				else _part_label(int(td["_wi"])),
+				"from": physics.solids_of_mover(int(td.get("_ti", -1)), int(td.get("_wi", -1))),
+					"into": String(td.get("into", ""))})
 	var physics_said := physics.report(t0, t1, pours) if physics != null else PackedStringArray()
 	if movers.is_empty():
 		if assembly != null and TableAssembly._has_ops(act):
@@ -2299,8 +2366,8 @@ func check(name: String) -> Dictionary:
 		# A tool pressed onto a thing meets it, never passes through it: a pestle's head ground round a mortar's
 		# floor touches its sloping wall as it goes
 		var pressed := _pressed_by(act, mv)
-		# ...and what a painting tool goes into, it is never looked for inside at all ([method TablePaint.touches]): measured by the
-		# solids' fields, a palette's cream and the cradle under a face's rim still read points "passing through" where the
+		# ...and what a painting tool goes into, it is never looked for inside at all ([method TablePaint.touches]): measured by
+		# the solids' fields, a palette's cream and the cradle under a face's rim still read points "passing through" where the
 		# triangles had it inside and the field did not
 		var still_of := still
 		var has_faces := not faces.is_empty()
@@ -2351,12 +2418,15 @@ func check(name: String) -> Dictionary:
 				elif in_thing:
 					hits += 1
 					if first_hit.is_empty():
-						first_hit = "inside something else %.1f s in, at [%.1f, %.1f, %.1f] cm" % [t - t0, (p.x - Tables.ORIGIN.x) * 100.0, p.y * 100.0, (p.z - Tables.ORIGIN.y) * 100.0]
+						first_hit = "inside something else %.1f s in, at [%.1f, %.1f, %.1f] cm" \
+							% [t - t0, (p.x - Tables.ORIGIN.x) * 100.0, p.y * 100.0, (p.z - Tables.ORIGIN.y) * 100.0]
 		through += hits + below
-		lines.append("- %s travels %.0f cm, at most %.0f cm a second. %s%s" % [String(mv["label"]), travel * 100.0, fastest * 100.0,
+		lines.append("- %s travels %.0f cm, at most %.0f cm a second. %s%s"
+			% [String(mv["label"]), travel * 100.0, fastest * 100.0,
 			("PASSES THROUGH: %d of its points at the moments looked at - first %s. Fix it: move it clear, `press` it onto the surface, or lift it." % [hits + below, first_hit])
 				if hits + below > 0 else "Nothing passes through anything.",
-			(" It starts seated in something (%d of its points, as it was built or left): coming out of it is not counted." % seated_n) if seated_n > 0 else ""])
+			(" It starts seated in something (%d of its points, as it was built or left): coming out of it is not counted."
+				% seated_n) if seated_n > 0 else ""])
 	lines.append_array(_sprinkles_said(act, t0, t1))
 	lines.append_array(_aloft_said(act))
 	lines.append_array(physics_said)
@@ -2392,7 +2462,8 @@ func _aloft_said(act: Dictionary) -> PackedStringArray:
 		var T := float(e["s1"])
 		var ti := int(tr.get("_ti", -1))
 		var wi := int(tr.get("_wi", -1))
-		var box: AABB = (things[ti] as Dictionary)["box"] if ti >= 0 else (((works[wi] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB) if wi >= 0 else AABB()
+		var box: AABB = (things[ti] as Dictionary)["box"] if ti >= 0 \
+			else (((works[wi] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB) if wi >= 0 else AABB()
 		if box.size == Vector3.ZERO:
 			continue
 		var pl := _probes_of(end, box)
@@ -2450,13 +2521,16 @@ func _sprinkles_said(act: Dictionary, t0: float, t1: float) -> PackedStringArray
 					continue
 				var q: Vector3 = (moved * (sdd["rest"] as Transform3D)).affine_inverse() * at
 				var b: AABB = sdd["box"]
-				off = minf(off, Vector3(maxf(maxf(b.position.x - q.x, q.x - b.end.x), 0.0), maxf(maxf(b.position.y - q.y, q.y - b.end.y), 0.0),
+				off = minf(off,
+					Vector3(maxf(maxf(b.position.x - q.x, q.x - b.end.x), 0.0),
+					maxf(maxf(b.position.y - q.y, q.y - b.end.y), 0.0),
 					maxf(maxf(b.position.z - q.z, q.z - b.end.z), 0.0)).length())
 		if not moved_any or off == INF:
 			continue
 		if off > PINCH_NEAR:
 			out.append("- THE SPRINKLE OF %s falls from [%.1f, %.1f, %.1f] cm, %.0f cm from \"%s\" as this act holds it then: what falls out of a thing falls from it. Bring \"%s\" over where it should go and tip it there - what is in it pours by itself - or let the pinch fall from a point of it." % [
-				String(d.get("material", "grains")), (at.x - Tables.ORIGIN.x) * 100.0, at.y * 100.0, (at.z - Tables.ORIGIN.y) * 100.0, off * 100.0,
+				String(d.get("material", "grains")), (at.x - Tables.ORIGIN.x) * 100.0, at.y * 100.0, (at.z - Tables.ORIGIN.y)
+					* 100.0, off * 100.0,
 				String(d["thing"]), String(d["thing"])])
 	return out
 
@@ -2491,9 +2565,9 @@ func _pressed_by(act: Dictionary, mv: Dictionary) -> Dictionary:
 					(parts[ti] as Array).append(int(found["wi"]))
 				else:
 					whole[ti] = true
-		# ...a painting tool, what it paints and the pots, water and towel it goes to ([method TablePaint.touches]) - at any depth:
-		# where it goes is the paint law's, which the puppeteer cannot move clear; the law's own test holds it to the surface
-		# (tests/table/paint_check.gd)
+		# ...a painting tool, what it paints and the pots, water and towel it goes to ([method TablePaint.touches]) - at any
+		# depth: where it goes is the paint law's, which the puppeteer cannot move clear; the law's own test holds it to the
+		# surface (tests/table/paint_check.gd)
 		if String(tr.get("law", "")) == "paint" and paint != null:
 			for ti in paint.touches(tr):
 				if not tis.has(ti):
@@ -2515,13 +2589,15 @@ func _pressed_into(pressed: Dictionary, p: Vector3, t: float) -> bool:
 	var parts: Dictionary = pressed.get("parts", {})
 	for sd in _solids_ref:
 		var d: Dictionary = sd
-		if not (pressed["tis"] as Array).has(int(d["thing"])) or (pressed["own"] as Array).has(int(d["wi"])) or not d.has("field"):
+		if not (pressed["tis"] as Array).has(int(d["thing"])) or (pressed["own"] as Array).has(int(d["wi"])) \
+			or not d.has("field"):
 			continue
 		# ...of a thing pressed by a part of it, that part alone
 		if parts.has(int(d["thing"])) and not (pressed.get("free", []) as Array).has(int(d["thing"])) \
 				and not (parts[int(d["thing"])] as Array).any(func(pw: int) -> bool: return _of_part(int(d["wi"]), pw)):
 			continue
-		var pose: Transform3D = (_thing_world(int(d["oi"]), t) if String(d["owner"]) == "t" else _work_world(int(d["oi"]), t)) * (d["local"] as Transform3D)
+		var pose: Transform3D = (_thing_world(int(d["oi"]), t) if String(d["owner"]) == "t" else _work_world(int(d["oi"]), t)) \
+			* (d["local"] as Transform3D)
 		if not (pose * (d["box"] as AABB)).grow(PRESS_INTO).has_point(p):
 			continue
 		var f := (d["field"] as ShapeField).sample(pose.affine_inverse() * p).x

@@ -1,9 +1,9 @@
 extends Control
 class_name LevelMeter
 
-## LevelMeter - a meter of what is heard, as a recorder's or a mixer's reads: each ear's peak, green, then amber past
-## [constant AMBER], red past [constant RED]; each ear's highest held a moment ([constant HOLD]); and a scale. Where speech belongs is
-## the amber's edge: its peaks around -12 to -6, red too loud.
+## LevelMeter - a meter of what is heard, as a recorder's or a mixer's reads: each ear's peak, green, then amber past [constant
+## AMBER], red past [constant RED]; each ear's highest held a moment ([constant HOLD]); and a scale. Where speech belongs is the
+## amber's edge: its peaks around -12 to -6, red too loud.
 ##
 ## Placed on a panel it reads a bus as the engine measures it ([member bus], the Master by default: everything heard, the ambience
 ## and the bed included, after every effect). Another meter drawn its own way feeds a [LevelMeter.Reading] and draws it with
@@ -86,7 +86,8 @@ static func draw_meter(ci: CanvasItem, rect: Rect2, r: Reading, font: Font, scal
 			var b: float = minf(at.call(float(s[1])), lit)
 			if b > a:
 				ci.draw_rect(Rect2(a, y, b - a, bar_h), s[2])
-		ci.draw_string(font, Vector2(x0 - letter_px - 2.0, y + bar_h * 0.95), "L" if k == 0 else "R", HORIZONTAL_ALIGNMENT_LEFT, -1, letter_px,
+		ci.draw_string(font, Vector2(x0 - letter_px - 2.0, y + bar_h * 0.95), "L" if k == 0 else "R", HORIZONTAL_ALIGNMENT_LEFT,
+			-1, letter_px,
 			Color(1, 1, 1, 0.8))
 		var hd := float(r.held[k])
 		if hd > FLOOR + 0.5:
@@ -96,6 +97,7 @@ static func draw_meter(ci: CanvasItem, rect: Rect2, r: Reading, font: Font, scal
 	for db in TICKS:
 		var tx: float = at.call(float(db))
 		ci.draw_rect(Rect2(tx - 1.0, sy, 2.0, bar_h * 0.35), Color(1, 1, 1, 0.7))
-		ci.draw_string(font, Vector2(tx - scale_px, sy + bar_h * 0.35 + scale_px), str(int(db)), HORIZONTAL_ALIGNMENT_CENTER, scale_px * 2,
+		ci.draw_string(font, Vector2(tx - scale_px, sy + bar_h * 0.35 + scale_px), str(int(db)), HORIZONTAL_ALIGNMENT_CENTER,
+			scale_px * 2,
 			scale_px, Color(1, 1, 1, 0.7))
 

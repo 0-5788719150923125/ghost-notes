@@ -199,13 +199,18 @@ func _check_fits(name: String, panel: SidePanel_) -> void:
 		_ok(head != null, "%s: no title row is pinned over the body" % name)
 		if head != null:
 			var hr: Rect2 = head.get_global_rect()
-			_ok(hr.position.y >= panel.get_global_rect().position.y - 1.0 and hr.end.y <= view.position.y + 1.0 and head.is_visible_in_tree(),
-				"%s at window %d: scrolled down, the title row is at %.0f..%.0f, not over the body at %.0f" % [name, h, hr.position.y, hr.end.y, view.position.y])
+			_ok(hr.position.y >= panel.get_global_rect().position.y - 1.0 and hr.end.y <= view.position.y + 1.0
+				and head.is_visible_in_tree(),
+				"%s at window %d: scrolled down, the title row is at %.0f..%.0f, not over the body at %.0f"
+					% [name, h, hr.position.y, hr.end.y, view.position.y])
 			_ok(head.find_children("*", "Button", true, false).any(func(b: Node) -> bool: return (b as Button).text == "?"),
 				"%s: the pinned row has no \"?\"" % name)
-		# by all there was to scroll, not out of view: a panel only a little too tall has its first row still showing at the bottom
+		# by all there was to scroll, not out of view: a panel only a little too tall has its first row still showing at the
+		# bottom
 		var top_row: Control = panel.body.get_child(0)
-		_ok(absf(first_was - top_row.global_position.y - hidden) < 2.0, "control: %s at window %d: scrolled to the bottom, the body's first row moved %.0f px of the %.0f there were" % [name, h, first_was - top_row.global_position.y, hidden])
+		_ok(absf(first_was - top_row.global_position.y - hidden) < 2.0,
+			"control: %s at window %d: scrolled to the bottom, the body's first row moved %.0f px of the %.0f there were"
+			% [name, h, first_was - top_row.global_position.y, hidden])
 		var bar_rect: Rect2 = bar.get_global_rect()
 		var content: Rect2 = panel.body.get_global_rect()
 		_ok(bar.visible, "the control is wrong - the bar is not showing, so there is nothing "
@@ -258,8 +263,10 @@ func _check_refine_docks() -> void:
 	_ok(refine.toggle(row, row), "a Refine on one of the panel's cards opens docked")
 	await _settle()
 	var vp := get_viewport().get_visible_rect().size
-	_ok(refine.get_parent() != panel.body and panel.is_ancestor_of(refine) and refine.global_position.x >= panel.body.global_position.x + panel.body.size.x - 1.0,
-		"it stands beside the cards, inside the panel (refine at %s, cards end at %.0f)" % [refine.global_position, panel.body.global_position.x + panel.body.size.x])
+	_ok(refine.get_parent() != panel.body and panel.is_ancestor_of(refine) and refine.global_position.x
+		>= panel.body.global_position.x + panel.body.size.x - 1.0,
+		"it stands beside the cards, inside the panel (refine at %s, cards end at %.0f)"
+			% [refine.global_position, panel.body.global_position.x + panel.body.size.x])
 	_ok(absf(panel.size.x - (short.x + RefineDock.WIDTH + 10.0)) < 2.0 and panel.size.y > vp.y * 0.8,
 		"the panel widens by it and stands the window's height (%s, was %s)" % [panel.size, short])
 	_ok(not refine.toggle(row, row), "pressed again it folds away")
@@ -281,7 +288,8 @@ func _check_the_old_arrangement_overflows() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	old.add_child(box)
-	# The same number of rows the Generative panel carries, at a representative height - the rows inside its cards counted as rows.
+	# The same number of rows the Generative panel carries, at a representative height - the rows inside its cards counted as
+	# rows.
 	var rows := 0
 	for c in _ed._panel.body.get_children():
 		rows += _rows_in((c as Card).body) if c is Card else 1
@@ -393,15 +401,18 @@ func _check_rows_named() -> void:
 	var got: Array = titles.call()
 	_ok(got.has("Ingredient 1") and got.has("Ingredient 2") and got.has("Draw") and not got.has("Card 1") and not got.has("Work"),
 		"a plan's word names its beats' rows, and no work has no Work row: %s" % str(got))
-	_ok(String(text_of.call("Ingredient 1")).begins_with("The Last-Light Base"), "a beat's row shows its name: %s" % text_of.call("Ingredient 1"))
+	_ok(String(text_of.call("Ingredient 1")).begins_with("The Last-Light Base"), "a beat's row shows its name: %s"
+		% text_of.call("Ingredient 1"))
 	await _check_width("Cards (rows named by the plan)", _cards._panel)
 	ep.write_json("plan", {"episode_title": "Painted", "staging": {"source": "none"},
 		"spread": {"positions": [{"name": "The Base Coat", "work": "the white goes on"}]}})
 	got = titles.call()
-	_ok(got.has("Beat 1") and got.has("Work") and not got.has("Draw"), "a show with no cards has no Draw row, and its work a Work row: %s" % str(got))
+	_ok(got.has("Beat 1") and got.has("Work") and not got.has("Draw"),
+		"a show with no cards has no Draw row, and its work a Work row: %s" % str(got))
 	ep.write_json("plan", {"episode_title": "Read", "spread": {"positions": [{"name": "Past"}]}})
 	got = titles.call()
-	_ok(got.has("Card 1") and not got.has("Ingredient 1") and not got.has("Beat 1"), "the control: a plan of cards naming no word has Card rows: %s" % str(got))
+	_ok(got.has("Card 1") and not got.has("Ingredient 1") and not got.has("Beat 1"),
+		"the control: a plan of cards naming no word has Card rows: %s" % str(got))
 	DirAccess.remove_absolute(ep.file_of("plan"))
 	_show._knobs["seed"] = 11
 	_show._open_episode()

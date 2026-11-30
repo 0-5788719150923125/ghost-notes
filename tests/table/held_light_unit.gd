@@ -64,12 +64,14 @@ func _light_on() -> void:
 	var lamp := _posed(spot, Vector3(0, 1, 0), Vector3.ZERO)
 	var axis := TableLight.light_on(Vector3.ZERO, Vector3.UP, [lamp], 0.0)
 	var outside := TableLight.light_on(Vector3(1.0, 0, 0), Vector3.UP, [lamp], 0.0)
-	_ok(axis > 0.5 and is_zero_approx(outside), "a lamp's cone is bright on its axis (%s) and dark outside it (%s)" % [axis, outside])
+	_ok(axis > 0.5 and is_zero_approx(outside), "a lamp's cone is bright on its axis (%s) and dark outside it (%s)"
+		% [axis, outside])
 	_ok(is_equal_approx(TableLight.light_on(Vector3.ZERO, Vector3.RIGHT, [], 0.3), 0.3), "the ambient lights any face")
 	var dark := OmniLight3D.new()
 	dark.light_negative = true
 	dark.omni_range = 2.0
-	_ok(TableLight.light_on(Vector3.ZERO, Vector3.UP, [_posed(dark, Vector3(0, 0.5, 0), Vector3(0, 0.5, 0))], 0.0) < 0.0, "a negative light takes away")
+	_ok(TableLight.light_on(Vector3.ZERO, Vector3.UP, [_posed(dark, Vector3(0, 0.5, 0), Vector3(0, 0.5, 0))], 0.0) < 0.0,
+		"a negative light takes away")
 
 
 func _fill() -> void:
@@ -83,8 +85,10 @@ func _fill() -> void:
 	var toward_lens := Vector3(0, 0.2, 1).normalized()
 	var face := TableLight.light_on(held_at, toward_lens, [candle], 0.05)
 	var f := TableLight.fill_for(face, lying)
-	_ok(face < lying * 0.3, "the control's ground: a held face with the candle behind it is in the dark (%s of %s)" % [face, lying])
-	_ok(is_equal_approx(f, TableLight.FILL_SHARE * lying - face), "it is given what it lacks of the share a lying card has (%s)" % f)
+	_ok(face < lying * 0.3, "the control's ground: a held face with the candle behind it is in the dark (%s of %s)"
+		% [face, lying])
+	_ok(is_equal_approx(f, TableLight.FILL_SHARE * lying - face), "it is given what it lacks of the share a lying card has (%s)"
+		% f)
 	# a lamp behind the camera lights the held face from the front
 	var front := OmniLight3D.new()
 	front.light_energy = 1.5
@@ -94,7 +98,8 @@ func _fill() -> void:
 	var lit_lying := TableLight.light_on(Vector3.ZERO, Vector3.UP, [candle, from_lens], 0.05)
 	_ok(lit_face >= TableLight.FILL_SHARE * lit_lying and is_zero_approx(TableLight.fill_for(lit_face, lit_lying)),
 		"the control: a held face lit from the front is given nothing (%s of %s)" % [lit_face, lit_lying])
-	_ok(is_equal_approx(TableLight.fill_for(0.0, 2.0), TableLight.FILL_SHARE * 2.0) and is_zero_approx(TableLight.fill_for(-1.0, 0.0)),
+	_ok(is_equal_approx(TableLight.fill_for(0.0, 2.0), TableLight.FILL_SHARE * 2.0)
+		and is_zero_approx(TableLight.fill_for(-1.0, 0.0)),
 		"never more than the share, never below none")
 
 

@@ -181,7 +181,8 @@ func busy() -> bool:
 	return false
 
 
-## Why an export may not be made yet: each section's reason ([method PipelineSection.export_blocked]), "" where none holds it back.
+## Why an export may not be made yet: each section's reason ([method PipelineSection.export_blocked]), "" where none holds it
+## back.
 func export_blocked() -> String:
 	for s in sections():
 		var why := (s as PipelineSection).export_blocked()
@@ -356,7 +357,8 @@ func refresh() -> void:
 		plan.append((s as PipelineSection).title)
 		for r in rows:
 			var it := r as PipelineRow
-			plan.append("%s|%s|%s|%s|%s|%s|%s" % [it.key, it.group, it.label, not it.again.is_empty(), not it.go.is_empty(), it.lockable,
+			plan.append("%s|%s|%s|%s|%s|%s|%s"
+				% [it.key, it.group, it.label, not it.again.is_empty(), not it.go.is_empty(), it.lockable,
 				not it.edit_tip.is_empty()])
 	var key := "\n".join(plan)
 	if key != _built:
@@ -534,7 +536,8 @@ func _add_row(section: PipelineSection, it: PipelineRow) -> Label:
 		redo.disabled = true
 		redo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(redo)
-	_rows[at] = {"section": section, "row": it, "glyph": glyph, "name": name_l, "text": text, "redo": redo, "make": make, "line": row, "lock": lock_b,
+	_rows[at] = {"section": section, "row": it, "glyph": glyph, "name": name_l, "text": text, "redo": redo, "make": make,
+		"line": row, "lock": lock_b,
 		"edit": edit_b}
 	return name_l
 
@@ -597,7 +600,8 @@ func _show_row(section: PipelineSection, it: PipelineRow, walking_now: bool) -> 
 	# at work only as it starts, not each word of its progress)
 	var at := String(Registry.field(PipelineRow.STATES, it.state, "label", it.state))
 	var busy := it.state == "running" or it.state == "queued"
-	StatusLog.say("pipeline: %s / %s" % [section.title, it.label], at if busy or it.said.is_empty() else "%s - %s" % [at, it.said])
+	StatusLog.say("pipeline: %s / %s" % [section.title, it.label], at if busy or it.said.is_empty() else "%s - %s"
+		% [at, it.said])
 	(r["glyph"] as Label).text = PipelineRow.glyph(it.state)
 	(r["glyph"] as Label).tooltip_text = String(Registry.field(PipelineRow.STATES, it.state, "label", ""))
 	var text: Label = r["text"]
@@ -762,8 +766,8 @@ func _toggle(at: String) -> void:
 	_apply_folds()
 
 
-## The settings the folds are kept in, asked by path ([Settings] named as a class would compile the app into every test that builds
-## this card); null where there are none.
+## The settings the folds are kept in, asked by path ([Settings] named as a class would compile the app into every test that
+## builds this card); null where there are none.
 static func _settings() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	return tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null

@@ -130,10 +130,12 @@ func _scenes(words: String) -> Array:
 		var brief: Array = sc.get("brief", [])
 		var marks: Array = []
 		for b in sc["art"]:
-			marks.append({"role": "floor" if String(b.get("placement", "")) == "floor" else "scenery", "prompt": String(b["prompt"])})
+			marks.append({"role": "floor" if String(b.get("placement", "")) == "floor" else "scenery",
+				"prompt": String(b["prompt"])})
 		for b in sc["pops"]:
 			marks.append({"role": "cut-out", "prompt": String(b["prompt"])})
-		out.append({"index": i, "words": " ".join(said), "brief": String((brief[0] as Dictionary)["prompt"]) if not brief.is_empty() else "",
+		out.append({"index": i, "words": " ".join(said), "brief": String((brief[0] as Dictionary)["prompt"])
+			if not brief.is_empty() else "",
 			"marks": marks})
 		i += 1
 	return out
@@ -200,7 +202,8 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 		var key := String(l["key"])
 		var st := String(state.call(key)) if state.is_valid() else "missing"
 		if st == "missing" or st == "error":
-			var why := String(paint.call({"key": key, "prompt": l["prompt"], "placement": l["placement"]})) if paint.is_valid() else "nothing paints here"
+			var why := String(paint.call({"key": key, "prompt": l["prompt"], "placement": l["placement"]})) if paint.is_valid() \
+				else "nothing paints here"
 			if why.is_empty():
 				asked += 1
 			else:
@@ -210,8 +213,10 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 			continue
 		var shape := _shape_of(key)
 		var p: Dictionary = l["piece"]
-		var aspect := maxf(float(p.get("aspect", PopupFormat.SCENERY["aspect"])), 0.3) if String(l["role"]) == "back" else (shape if shape > 0.0 else 0.8)
-		said.append("Layer %s: %s" % [String(l["layer"]), _stood(p, aspect, words_z, shape <= 0.0 and String(l["role"]) != "back")])
+		var aspect := maxf(float(p.get("aspect", PopupFormat.SCENERY["aspect"])), 0.3) if String(l["role"]) == "back" \
+			else (shape if shape > 0.0 else 0.8)
+		said.append("Layer %s: %s"
+			% [String(l["layer"]), _stood(p, aspect, words_z, shape <= 0.0 and String(l["role"]) != "back")])
 	var head := "Scene %d stands so (kept)" % n
 	if asked > 0:
 		head += "; %d new picture%s being painted - wait, then look" % [asked, "" if asked == 1 else "s"]
@@ -300,7 +305,8 @@ func _refine(words: String, args: Dictionary) -> Dictionary:
 	var ask := String(args.get("ask", "")).strip_edges()
 	if ask.is_empty():
 		return {"error": "Say what to change."}
-	var why := String(redo.call({"key": found["key"], "prompt": found["prompt"], "placement": found["placement"]}, ask)) if redo.is_valid() else "nothing paints here"
+	var why := String(redo.call({"key": found["key"], "prompt": found["prompt"], "placement": found["placement"]}, ask)) \
+		if redo.is_valid() else "nothing paints here"
 	if not why.is_empty():
 		return {"error": why}
 	return {"text": "Layer %s is being painted again with that changed - wait, then look." % which}

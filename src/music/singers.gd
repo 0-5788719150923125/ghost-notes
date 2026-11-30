@@ -43,7 +43,8 @@ static func kept() -> Dictionary:
 ## formant voice's `formant`.
 static func summary(v: Dictionary) -> Dictionary:
 	var semis := Delivery.tone_semis(int(v.get("tone", 0)))
-	var out := {"voice": String(v.get("voice", "kokoro")), "speaker": int(v.get("speaker", 0)), "blend": String(v.get("blend", "")),
+	var out := {"voice": String(v.get("voice", "kokoro")), "speaker": int(v.get("speaker", 0)),
+		"blend": String(v.get("blend", "")),
 		"tone": int(v.get("tone", 0)), "semis": semis,
 		"center": (M_CENTER if Delivery.sings_low(v) else F_CENTER) + int(roundf(semis))}
 	if String(out["voice"]) == FormantVoice.ID:

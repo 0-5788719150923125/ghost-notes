@@ -4,14 +4,13 @@ class_name IllustrationPanel
 ## IllustrationPanel - the note's pictures, listed and made: what the Pictures card ([PicturesCard]) holds,
 ## whatever the note is shown in ([Illustrations] is the library that paints and keeps them).
 ##
-## Top to bottom: which painter, its model and effort ([AgentPick]); the style every picture shares; the
-## reference images that show that style; Generate all (every picture with none yet); and the note's pictures,
-## an entry each ([EntryCard]): what exists, and a × deleting the picture shown; opened, its versions, buttons to make
-## or remake it or import a file instead (Import…), Refine…, which has the painter change only what the author says in the
-## picture shown ([PropRefine], [method Illustrations.refine]), and Flip, which shows it mirrored ([method Illustrations.set_flipped]). The same
-## pictures are rows of the note's Pipeline card ([Section]). A picture that stands for a clip (its
-## row has `clip`, the video the script names) is painted as a short loop (Generate) or imported from a video (Import…),
-## owed like any picture until it has one.
+## Top to bottom: which painter, its model and effort ([AgentPick]); the style every picture shares; the reference images that
+## show that style; Generate all (every picture with none yet); and the note's pictures, an entry each ([EntryCard]): what exists,
+## and a × deleting the picture shown; opened, its versions, buttons to make or remake it or import a file instead (Import…),
+## Refine…, which has the painter change only what the author says in the picture shown ([PropRefine], [method
+## Illustrations.refine]), and Flip, which shows it mirrored ([method Illustrations.set_flipped]). The same pictures are rows of
+## the note's Pipeline card ([Section]). A picture that stands for a clip (its row has `clip`, the video the script names) is
+## painted as a short loop (Generate) or imported from a video (Import…), owed like any picture until it has one.
 ##
 ## The list follows the text, not the library: [method set_pictures] is handed the pictures the note's words
 ## call for whenever they are read (which marks those are is the presentation's to say, [method Format.pictures_of]),
@@ -270,8 +269,9 @@ func _show_kinds() -> void:
 	_kind_pick.visible = any or set or _style_kind == "sketch"
 
 
-## One picture's entry ([EntryCard]): its thumbnail (a click opens it full size), what it shows and its status, and a × that deletes
-## the picture shown (its file too: the one before it is shown instead, or none). Opened, its versions, Regenerate, Import… and Flip.
+## One picture's entry ([EntryCard]): its thumbnail (a click opens it full size), what it shows and its status, and a × that
+## deletes the picture shown (its file too: the one before it is shown instead, or none). Opened, its versions, Regenerate,
+## Import… and Flip.
 func _row(im: Dictionary) -> Control:
 	var key := String(im["key"])
 	var st := Illustrations.status(key)
@@ -501,7 +501,8 @@ func _refine_button(im: Dictionary, has_one: bool) -> Button:
 ## The Refine button's toggle: the words docked into the picture's window for [param im] ([method _open_refine]), or folded away
 ## where they stand open on it; [param b] pressed while open.
 func _toggle_refine(im: Dictionary, b: BaseButton) -> void:
-	if _refine != null and is_instance_valid(_refine) and RefineDock.is_open(_refine) and String(_refine_im.get("key", "")) == String(im["key"]):
+	if _refine != null and is_instance_valid(_refine) and RefineDock.is_open(_refine) and String(_refine_im.get("key", "")) \
+		== String(im["key"]):
 		_refine.fold()
 	else:
 		_open_refine(im)
@@ -559,13 +560,15 @@ func _follow_refine() -> void:
 	var key := _refining
 	if Illustrations.status(key) in ["queued", "running"]:
 		var doing := Illustrations.activity(key)
-		_refine.say((doing.capitalize() if doing == "waiting its turn" else "Painter: " + doing) + "…" if not doing.is_empty() else "Working…")
+		_refine.say((doing.capitalize() if doing == "waiting its turn" else "Painter: " + doing) + "…" if not doing.is_empty()
+			else "Working…")
 		return
 	_refining = ""
 	_refine.working(false)
 	var n := Illustrations.versions(key).size()
 	if n > _refine_n:
-		_refine.say("Made version %d from version %d. It is shown now; ‹ previous steps back to the one before." % [n, _refine_at + 1])
+		_refine.say("Made version %d from version %d. It is shown now; ‹ previous steps back to the one before."
+			% [n, _refine_at + 1])
 		if _preview != null and is_instance_valid(_preview) and _preview.visible and String(_refine_im.get("key", "")) == key:
 			_open_preview(_refine_im)
 	else:
@@ -620,7 +623,8 @@ static func _paintable(im: Dictionary) -> bool:
 static func _loop_tip(has_one: bool) -> String:
 	return ("Paint a short looping animation for this clip: one sheet of %d cells in the note's look, each a step of one "
 		+ "movement, cut into frames and played at %d fps under the screen's static.%s") % [Illustrations.LOOP_CELLS.x
-		* Illustrations.LOOP_CELLS.y, Illustrations.LOOP_FPS, " The current clip is kept as an earlier version." if has_one else ""]
+		* Illustrations.LOOP_CELLS.y, Illustrations.LOOP_FPS, " The current clip is kept as an earlier version." if has_one
+			else ""]
 
 
 ## How a clip's row says what it is: "clip, 12 fps, 8.0 s" for a video, "painted loop, 6 frames at 8 fps" for a loop,
@@ -731,7 +735,8 @@ func _step_rows() -> Array:
 			# a clip is painted as a loop, or a video imported for it on the Pictures card
 			if st in ["ready", "missing"]:
 				r.said = _clip_label(im) + ((" - " + r.said) if not r.said.is_empty() else "")
-			r.tip = "%s\n\nA clip: painted as a short loop, or a video imported for it on the Pictures card (Import…)." % String(im["prompt"])
+			r.tip = "%s\n\nA clip: painted as a short loop, or a video imported for it on the Pictures card (Import…)." \
+				% String(im["prompt"])
 			r.again = _loop_tip(has_one)
 		elif captured:
 			r.again = "Capture this page from the web as it is now (headless Chromium, via Playwright). Any current capture is kept as an earlier version."

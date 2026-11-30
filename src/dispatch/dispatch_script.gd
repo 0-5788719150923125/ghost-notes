@@ -54,16 +54,16 @@ class_name DispatchScript
 ##                                     come back up on the page it was left on. Each ```page fence
 ##                                     while it is up is a page, in the tablet format's own markdown ([TabletScript]), its
 ##                                     first line `url: address` or `search: words`, then any `nav: A | B` (the site's menu);
-##                                     set with no placeholders ([member TabletPage.placeholders]). It is browsed as the tablet format
-##                                     browses ([method browsing]): a page the one up links to is tapped, any other address
-##                                     typed into the bar; a search is typed into the box of a search engine's page (a page
-##                                     that is little but its name), else into the bar; the address of the page up again
-##                                     is that page reloaded. Shown and never said; it follows the room's words, scrolling
-##                                     what is read off it into view (a sentence read whole off it lit as it is said), else easing slowly down to where its writing ends. `<!-- player -->` on a page is a
-##                                     video player. `<!-- said: words -->` on a line of a page, over a picture or a
-##                                     paragraph: the page is brought there as the room says those words, and stays;
-##                                     a page with one goes only where they say, its top until the first (what is said
-##                                     over it is narration, never read off it).
+##                                     set with no placeholders ([member TabletPage.placeholders]). It is browsed as the tablet
+##                                     format browses ([method browsing]): a page the one up links to is tapped, any other address
+##                                     typed into the bar; a search is typed into the box of a search engine's page (a page that
+##                                     is little but its name), else into the bar; the address of the page up again is that page
+##                                     reloaded. Shown and never said; it follows the room's words, scrolling what is read off it
+##                                     into view (a sentence read whole off it lit as it is said), else easing slowly down to
+##                                     where its writing ends. `<!-- player -->` on a page is a video player. `<!-- said: words
+##                                     -->` on a line of a page, over a picture or a paragraph: the page is brought there as the
+##                                     room says those words, and stays; a page with one goes only where they say, its top until
+##                                     the first (what is said over it is narration, never read off it).
 ##     <!-- back -->                   the tablet's back arrow is tapped: the page before in this tab, scrolled where it
 ##                                     was left (with none behind it, warned of).
 ##     <!-- new tab -->                a blank tab is opened on the tablet; the next page is typed into its bar.
@@ -112,21 +112,21 @@ class_name DispatchScript
 ##                                     black. A said line opening on a time (`22:54.`) more than five minutes off the
 ##                                     clock, by a steady voice's estimate, is warned of.
 ##
-## The terminal is one program on a fixed screen, worked through ```terminal blocks ([DispatchTerminal] says every line
-## kind): commands typed on the command line, panels kept by id that come back as they last stood, lines typed into
-## them, rows changed in place, waits and alerts, the desk's marks at their points. A block is silent and the voice waits
-## for it, except a `type:` line, typed and said behind the keys as the room's words; `type (Name):` says it in that voice.
-## A block's last `key:` lines that the paragraph straight after it opens by saying are typed ahead of its words the same
-## way ([method said_keys]): the typing is never all done before the voice that reads it begins. A `read:` line is typed
-## by the other side of the glass (the target, live on the mirror) and read aloud by the room the same way; it is not the room's typing, so a print or a strike passes it over. Said lines of one kind one straight after
-## another in one voice are one passage: the keys run on over each line's end, one to three words ahead of the voice at an
-## even pace ([constant AHEAD_MOST]), and the voice reads it through as a page is read, never stopping for a line.
-## The glass is simulated through the whole note, so each action at the terminal carries the glass it starts from.
+## The terminal is one program on a fixed screen, worked through ```terminal blocks ([DispatchTerminal] says every line kind):
+## commands typed on the command line, panels kept by id that come back as they last stood, lines typed into them, rows changed in
+## place, waits and alerts, the desk's marks at their points. A block is silent and the voice waits for it, except a `type:` line,
+## typed and said behind the keys as the room's words; `type (Name):` says it in that voice. A block's last `key:` lines that the
+## paragraph straight after it opens by saying are typed ahead of its words the same way ([method said_keys]): the typing is never
+## all done before the voice that reads it begins. A `read:` line is typed by the other side of the glass (the target, live on the
+## mirror) and read aloud by the room the same way; it is not the room's typing, so a print or a strike passes it over. Said lines
+## of one kind one straight after another in one voice are one passage: the keys run on over each line's end, one to three words
+## ahead of the voice at an even pace ([constant AHEAD_MOST]), and the voice reads it through as a page is read, never stopping
+## for a line. The glass is simulated through the whole note, so each action at the terminal carries the glass it starts from.
 ##
-## A voice with no phone on the desk comes in on the receiver ([constant RECEIVER]): its paragraphs (unless a phone is at
-## the ear: then it is somebody in the caller's room) and the lines typed in its name are heard through it, the receiver opening under them on the storm it last opened on (Io-B's crackle when it
-## has not). `<!-- heard: tablet -->` on the line after a cue says what that turn is heard through, over what the desk
-## works out from its phones.
+## A voice with no phone on the desk comes in on the receiver ([constant RECEIVER]): its paragraphs (unless a phone is at the ear:
+## then it is somebody in the caller's room) and the lines typed in its name are heard through it, the receiver opening under them
+## on the storm it last opened on (Io-B's crackle when it has not). `<!-- heard: tablet -->` on the line after a cue says what
+## that turn is heard through, over what the desk works out from its phones.
 ##
 ## Redacted words, on any line of a terminal block but a said one: `NAME ........ <!-- redact: DOE, JANE -->`. The words are
 ## put up as any others and hidden over the camera's finished picture ([DispatchCensor]), never replaced by a word. A
@@ -154,15 +154,16 @@ const MARK := "^\\s*<!--\\s*(call|/\\s*call|ring|text|reply|ping|moving|plane|so
 const VIDEO := "^\\s*<!--\\s*video\\s*\\(\\s*([a-z]+(?:\\s*,\\s*[a-z]+)*)\\s*\\)\\s*:\\s*([^|]*?)\\s*\\|\\s*((?:(?!-->)[\\s\\S])*?)\\s*-->\\s*$"
 ## A film on a screen: group 1 its screen and what it is told ([method _pinned]), 2 what plays - a note's title, or a video file.
 const PLAY := "^\\s*<!--\\s*play\\s*\\(\\s*([a-z]+(?:\\s*,\\s*[a-z]+)*)\\s*\\)\\s*:\\s*((?:(?!-->)[\\s\\S])*?)\\s*-->\\s*$"
-## What a film is told, after its screen and a comma (`play (terminal, mono)`): shown in the screen's own phosphor, not its colors.
+## What a film is told, after its screen and a comma (`play (terminal, mono)`): shown in the screen's own phosphor, not its
+## colors.
 const MONO := "mono"
 ## A picture: group 1 where (full, feed, satellite, tv; none is full) and what it is told ([method _pinned]), 2 its words.
 const IMAGE := "^\\s*<!--\\s*image\\s*(?:\\(\\s*([a-z]+(?:\\s*,\\s*[a-z]+)*)\\s*\\))?\\s*:\\s*((?:(?!-->)[\\s\\S])*?)\\s*-->\\s*$"
 ## What a picture pinned to a screen is told, after the screen and a comma (`image (feed, unwatched)`): it lands with the
 ## camera left on what it was on.
 const UNWATCHED := "unwatched"
-## ...and a film told `loop` (`play (tv, loop)`): round and round under what follows, the voice never waiting, until its screen is put
-## to something else; watched as a `look:` holds, having no end to let the camera go at.
+## ...and a film told `loop` (`play (tv, loop)`): round and round under what follows, the voice never waiting, until its screen is
+## put to something else; watched as a `look:` holds, having no end to let the camera go at.
 const LOOP := "loop"
 ## In a page fence, on a line of its own: the room's words the page is brought to that place for. Group 1 the words.
 const SAID := "(?m)^[ \\t]*<!--\\s*said\\s*:\\s*([^>]*?)\\s*-->[ \\t]*$"
@@ -251,8 +252,8 @@ const READ_DOWN := 1.8
 const TEXT_AGAIN := 9.0
 ## A reply, typed into the phone in hand on its keypad before it is said: a beat before its first key, its keys at a practiced
 ## thumb's pace on a phone's keys (characters a second, on the whole: each letter takes as long as its presses, and a hand's
-## unevenness, [method key_times]), at most this long in all, and its sending once it is typed and said. An answer to it comes back no sooner than the other end could have read it,
-## thought a moment and typed it back at the same pace (at most this long).
+## unevenness, [method key_times]), at most this long in all, and its sending once it is typed and said. An answer to it comes
+## back no sooner than the other end could have read it, thought a moment and typed it back at the same pace (at most this long).
 const REPLY_LEAD := 0.4
 const REPLY_SEND := 0.7
 const T9_RATE := 3.5
@@ -390,8 +391,8 @@ static func speakable(body: String, films := {}, sounds := {}) -> String:
 	return String(parse(body, films, sounds)["speakable"])
 
 
-## How long each thing played runs, as [param films] has them (`what` -> [method ScreenPlays.record_of]): what the voice waits for,
-## 0 for one whose length is not known.
+## How long each thing played runs, as [param films] has them (`what` -> [method ScreenPlays.record_of]): what the voice waits
+## for, 0 for one whose length is not known.
 static func lengths_of(films: Dictionary) -> Dictionary:
 	var out := {}
 	for k in films:
@@ -725,7 +726,8 @@ static func said_keys(lines: PackedStringArray, all: Array, bi: int, width: int)
 		tokens.append(TabletScript.norm(shown.substr(int(sp["c0"]), int(sp["c1"]) - int(sp["c0"])).strip_edges()))
 	var words := words_of(String((all[j] as Dictionary)["text"]))
 	var q := j + 1
-	while q < all.size() and words.size() < tokens.size() * 2 + SAID_GAP * 2 and String((all[q] as Dictionary)["kind"]) in ["voice", "para"]:
+	while q < all.size() and words.size() < tokens.size() * 2 + SAID_GAP * 2 \
+		and String((all[q] as Dictionary)["kind"]) in ["voice", "para"]:
 		if String((all[q] as Dictionary)["kind"]) == "para":
 			words.append_array(words_of(String((all[q] as Dictionary)["text"])))
 		q += 1
@@ -873,15 +875,14 @@ static func label_of(s: String) -> String:
 ## tablet's fences), tablet (those pages as the tablet format reads them, [method browsing]), dark (it opens in the black),
 ## rings, heard (each run of words heard through something: `{band, from, to}` in spoken words)}`.
 ##
-## `actions`, in order, are each `{kind, after, rest, len, fwd, back, ...}`: `after` the spoken word it comes before (its
-## count of words before it), `rest` what the voice waits for it, `len` how long it moves, and where it falls in its
-## silence - `fwd` the seconds written into the silence before it (hesitations and the rests of the actions before it),
-## `back` after it. A said line is an action too (its `rest` the lead before its words), with `from` and `to` its
-## spoken words and `spans` where each is on the screen ([method typed_spans]); every action at the terminal carries the
-## `glass` it starts from. `spans` are the pictures over the whole
-## screen: `{key, prompt, from, to, blend, fwd, back}` in spoken words, `fwd` and `back` as an action's. [param sounds]: the sounds
-## made from their marks' words (`{key: {secs, tail}}`, [method SoundEffects.made_in]) - a `sound:` mark with one waits its `secs`
-## and runs on its `tail`, its action carrying `made` (the key).
+## `actions`, in order, are each `{kind, after, rest, len, fwd, back, ...}`: `after` the spoken word it comes before (its count of
+## words before it), `rest` what the voice waits for it, `len` how long it moves, and where it falls in its silence - `fwd` the
+## seconds written into the silence before it (hesitations and the rests of the actions before it), `back` after it. A said line
+## is an action too (its `rest` the lead before its words), with `from` and `to` its spoken words and `spans` where each is on the
+## screen ([method typed_spans]); every action at the terminal carries the `glass` it starts from. `spans` are the pictures over
+## the whole screen: `{key, prompt, from, to, blend, fwd, back}` in spoken words, `fwd` and `back` as an action's. [param sounds]:
+## the sounds made from their marks' words (`{key: {secs, tail}}`, [method SoundEffects.made_in]) - a `sound:` mark with one waits
+## its `secs` and runs on its `tail`, its action carrying `made` (the key).
 static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 	var phones := phones_of(body)
 	var spoken := PackedStringArray()
@@ -955,7 +956,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				var prompt := String(blk["prompt"])
 				if where == "full":
 					for w in blk["told"]:
-						warnings.append("image (full, %s): only a picture on a screen of the desk (%s) is told anything" % [w, ", ".join(PackedStringArray(SCREENS))])
+						warnings.append("image (full, %s): only a picture on a screen of the desk (%s) is told anything"
+							% [w, ", ".join(PackedStringArray(SCREENS))])
 					var blend := open_image >= 0
 					if open_image >= 0:
 						(spans[open_image] as Dictionary)["to"] = spoken.size()
@@ -965,20 +967,24 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 					open_image = spans.size() - 1
 				else:
 					_act(actions, gap, pending, spoken.size(), _tell({"kind": "picture", "screen": where,
-						"key": Manuscript.image_key(prompt), "prompt": prompt}, blk["told"], "image (%s" % where, warnings), PICTURE, PICTURE)
+						"key": Manuscript.image_key(prompt), "prompt": prompt}, blk["told"], "image (%s" % where, warnings),
+							PICTURE, PICTURE)
 			"video":
 				var where := String(blk["where"])
 				if not where in SCREENS:
-					warnings.append("video (%s): a clip plays on a screen of the desk (%s)" % [where, ", ".join(PackedStringArray(SCREENS))])
+					warnings.append("video (%s): a clip plays on a screen of the desk (%s)"
+						% [where, ", ".join(PackedStringArray(SCREENS))])
 					continue
 				var prompt := String(blk["prompt"])
-				_act(actions, gap, pending, spoken.size(), _tell({"kind": "picture", "screen": where, "key": Manuscript.image_key(prompt),
+				_act(actions, gap, pending, spoken.size(),
+					_tell({"kind": "picture", "screen": where, "key": Manuscript.image_key(prompt),
 					"prompt": prompt, "clip": String(blk["file"])}, blk["told"], "video (%s" % where, warnings), PICTURE, PICTURE)
 			"play":
 				var where := String(blk["where"])
 				var what := String(blk["what"])
 				if not where in FILM_SCREENS:
-					warnings.append("play (%s): a film plays on a screen of the desk (%s)" % [where, ", ".join(PackedStringArray(FILM_SCREENS))])
+					warnings.append("play (%s): a film plays on a screen of the desk (%s)"
+						% [where, ", ".join(PackedStringArray(FILM_SCREENS))])
 					continue
 				if what.is_empty():
 					warnings.append("play (%s): a note's title or a video file to play" % where)
@@ -987,7 +993,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				var secs := float(film.get("secs", 0.0))
 				if not bool(film.get("ready", false)):
 					var why := String(film.get("why", ""))
-					warnings.append("play (%s): %s - %s%s" % [where, what, why if not why.is_empty() else "nothing found by that name",
+					warnings.append("play (%s): %s - %s%s"
+						% [where, what, why if not why.is_empty() else "nothing found by that name",
 						"" if secs > 0.0 else ", so the voice does not wait for it"])
 				var playing := {"kind": "play", "screen": where, "what": what, "secs": secs}
 				for w in blk["told"]:
@@ -998,8 +1005,10 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 					elif String(w) == LOOP:
 						playing[LOOP] = true
 					else:
-						warnings.append("play (%s, %s): a film is told %s, %s or %s, or nothing" % [where, w, MONO, UNWATCHED, LOOP])
-				_act(actions, gap, pending, spoken.size(), playing, PLAY_LEAD, PLAY_LEAD if bool(playing.get(LOOP, false)) else maxf(secs, PLAY_LEAD))
+						warnings.append("play (%s, %s): a film is told %s, %s or %s, or nothing"
+							% [where, w, MONO, UNWATCHED, LOOP])
+				_act(actions, gap, pending, spoken.size(), playing, PLAY_LEAD, PLAY_LEAD if bool(playing.get(LOOP, false))
+					else maxf(secs, PLAY_LEAD))
 			"page":
 				var pg := page_of(String(blk["text"]))
 				if String(pg["url"]).is_empty():
@@ -1009,7 +1018,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 					warnings.append("page: %s with the tablet down (<!-- tablet --> picks it up)" % String(pg["url"]))
 				var step: Dictionary = blk.get("step", {})
 				var p := int(step.get("page", pages.size()))
-				pg["url"] = String(((tablet["pages"] as Array)[p] as Dictionary)["url"]) if p < (tablet["pages"] as Array).size() else String(pg["url"])
+				pg["url"] = String(((tablet["pages"] as Array)[p] as Dictionary)["url"]) if p \
+					< (tablet["pages"] as Array).size() else String(pg["url"])
 				var how := "type"
 				var entered := String(pg["url"])
 				match String(step.get("kind", "")):
@@ -1026,7 +1036,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				while tabs.size() <= tab:
 					tabs.append(-1)
 				tabs[tab] = p
-				shown_by[p] = _act(actions, gap, pending, spoken.size(), {"kind": "page", "page": p, "url": String(pg["url"]), "how": how,
+				shown_by[p] = _act(actions, gap, pending, spoken.size(),
+					{"kind": "page", "page": p, "url": String(pg["url"]), "how": how,
 					"text": entered, "bar": bar, "tab": tab, "tabs": tabs.duplicate(), "behind": int(step.get("behind", 0)),
 					"said": blk.get("said", [])}, rest, rest)
 				on_page = p
@@ -1041,9 +1052,11 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				if not (run["ops"] as Array).is_empty():
 					# a line typed straight after it is typed once the panel is read: the voice waits for the read too, and for a
 					# while longer where that line chooses one of the panel's options - it is thought over
-					var then_typed := not keys.is_empty() or (bi + 1 < all.size() and String((all[bi + 1] as Dictionary).get("kind", "")) == "type")
+					var then_typed := not keys.is_empty() \
+						or (bi + 1 < all.size() and String((all[bi + 1] as Dictionary).get("kind", "")) == "type")
 					var waits := float(run["len"]) if then_typed else float(run["rest"])
-					if keys.is_empty() and then_typed and DispatchTerminal.choice_row(run["glass"], shown_of(String((all[bi + 1] as Dictionary)["text"]))) >= 0:
+					if keys.is_empty() and then_typed \
+						and DispatchTerminal.choice_row(run["glass"], shown_of(String((all[bi + 1] as Dictionary)["text"]))) >= 0:
 						waits += DispatchTerminal.CHOICE_THINK
 					_act(actions, gap, pending, spoken.size(), {"kind": "session", "ops": run["ops"], "glass": glass}, waits,
 						maxf(float(run["len"]), waits))
@@ -1057,7 +1070,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 						(sp as Dictionary)["word"] = from + int((sp as Dictionary)["word"])
 					var lead_c := int((kspans[mini(AHEAD_WORDS, kspans.size()) - 1] as Dictionary)["c1"])
 					var lead := TYPE_LEAD + DispatchTerminal.KEY_EACH * float(lead_c)
-					_act(actions, gap, pending, from, {"kind": "type", "text": shown, "from": from, "to": from + int(keys["said"]),
+					_act(actions, gap, pending, from,
+						{"kind": "type", "text": shown, "from": from, "to": from + int(keys["said"]),
 						"spans": kspans, "glass": glass, "theirs": true}, lead, lead)
 					glass = _typed_theirs(glass, shown)
 					ringing = ""
@@ -1106,10 +1120,12 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				var words := words_of(voice_text)
 				var keyed := typed_spans(shown)
 				var from := spoken.size()
-				var ahead := TYPE_LEAD + DispatchTerminal.KEY_EACH * float(int((keyed[mini(AHEAD_WORDS, keyed.size()) - 1] as Dictionary)["c1"])) \
+				var ahead := TYPE_LEAD + DispatchTerminal.KEY_EACH \
+					* float(int((keyed[mini(AHEAD_WORDS, keyed.size()) - 1] as Dictionary)["c1"])) \
 					if not keyed.is_empty() else TYPE_LEAD
 				var theirs := bool(blk.get("theirs", false))
-				var typed_as := {"kind": "type", "text": shown, "from": from, "to": from + words.size(), "spans": keyed, "glass": glass,
+				var typed_as := {"kind": "type", "text": shown, "from": from, "to": from + words.size(), "spans": keyed,
+					"glass": glass,
 					"theirs": theirs}
 				if heard == RECEIVER:
 					typed_as["heard"] = RECEIVER
@@ -1141,7 +1157,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				if heard.is_empty():
 					# a voice with no phone of its own: somebody in the caller's room while a phone is at the ear, else the
 					# receiver
-					heard = RECEIVER if on_receiver(who, room, phones) and in_hand.is_empty() else _heard(who, room, in_hand, held)
+					heard = RECEIVER if on_receiver(who, room, phones) and in_hand.is_empty() \
+						else _heard(who, room, in_hand, held)
 				if who != room and heard.is_empty():
 					warnings.append("%s speaks with no phone open: heard in the room" % who)
 				if heard == RECEIVER:
@@ -1156,7 +1173,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				if posting:
 					var shown := " ".join(text.split("\n", false))
 					var wn := words_of(text).size()
-					_act(actions, gap, pending, spoken.size(), {"kind": "post", "page": on_page, "text": shown, "from": spoken.size(),
+					_act(actions, gap, pending, spoken.size(),
+						{"kind": "post", "page": on_page, "text": shown, "from": spoken.size(),
 						"to": spoken.size() + wn, "spans": typed_spans(shown)}, TABLET_POST, TABLET_POST)
 					posted[TabletScript.url_key(String((pages[on_page] as Dictionary)["url"]))] = true
 					reply_to = ""
@@ -1164,7 +1182,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 					var shown := " ".join(text.split("\n", false))
 					var wn := words_of(text).size()
 					var typing := reply_typing(shown)
-					_act(actions, gap, pending, spoken.size(), {"kind": "reply", "label": reply_to, "text": shown, "from": spoken.size(),
+					_act(actions, gap, pending, spoken.size(),
+						{"kind": "reply", "label": reply_to, "text": shown, "from": spoken.size(),
 						"to": spoken.size() + wn, "spans": typed_spans(shown)}, REPLY_LEAD + typing, REPLY_LEAD + typing)
 					replied[reply_to] = true
 					reply_to = ""
@@ -1274,21 +1293,25 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 						if float(stop["travel"]) > 0.0:
 							warnings.append("ping: %s - seconds are not read; mark where he sets off with <!-- moving -->" % arg)
 						if bool(stop.get("bad", false)):
-							warnings.append("ping: %s - after the bar, a bearing in degrees and a range in rings: | 110, 2.9" % arg)
+							warnings.append("ping: %s - after the bar, a bearing in degrees and a range in rings: | 110, 2.9"
+								% arg)
 						var key := String(stop["place"]).to_lower()
 						if float(stop["range"]) < INF:
 							placed[key] = true
 						elif not placed.has(key) and not placed.has(key.get_slice(",", 0).strip_edges()):
-							warnings.append("ping: %s has no bearing and range (| 110, 2.9): laid out from its words" % String(stop["place"]))
+							warnings.append("ping: %s has no bearing and range (| 110, 2.9): laid out from its words"
+								% String(stop["place"]))
 							placed[key] = true
-						_act(actions, gap, pending, at, {"kind": "ping", "place": String(stop["place"]), "bearing": float(stop["bearing"]),
+						_act(actions, gap, pending, at,
+							{"kind": "ping", "place": String(stop["place"]), "bearing": float(stop["bearing"]),
 							"range": float(stop["range"]), "jump": jump}, PING, PING_LEN)
 						jump = false
 					"moving":
 						# straight after a ping, in the same silence: he passes through it and goes on - no alarm, no wait
 						var passing := not gap.is_empty() and int((gap.back() as Array)[1]) >= 0 \
 							and String((actions[int((gap.back() as Array)[1])] as Dictionary)["kind"]) == "ping"
-						_act(actions, gap, pending, at, {"kind": "moving", "passing": passing}, 0.0 if passing else MOVING, MOVING_LEN)
+						_act(actions, gap, pending, at, {"kind": "moving", "passing": passing}, 0.0 if passing else MOVING,
+							MOVING_LEN)
 					"plane":
 						_act(actions, gap, pending, at, {"kind": "plane"}, 0.0, 0.0)
 					"sound":
@@ -1363,7 +1386,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 							warnings.append("gain: %s is no number from %d to %d" % [arg, GAIN_LEAST, GAIN_MOST])
 							continue
 						var turned := GAIN_REACH + gain_turn(gain, to)
-						_act(actions, gap, pending, at, {"kind": "gain", "from": gain, "to": to}, turned + GAIN_BEAT, turned + GAIN_BEAT)
+						_act(actions, gap, pending, at, {"kind": "gain", "from": gain, "to": to}, turned + GAIN_BEAT, turned
+							+ GAIN_BEAT)
 						gain = to
 					"bell":
 						_act(actions, gap, pending, at, {"kind": "bell"}, BELL, BELL)
@@ -1397,13 +1421,16 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 							var p := int(step["page"])
 							tabs[tab] = p
 							var resume := int(shown_by.get(p, -1))
-							shown_by[p] = _act(actions, gap, pending, at, {"kind": "page", "page": p, "url": String((pages[p] as Dictionary)["url"]),
-								"how": "back", "text": "", "bar": false, "tab": tab, "tabs": tabs.duplicate(), "behind": int(step.get("behind", 0)),
+							shown_by[p] = _act(actions, gap, pending, at,
+								{"kind": "page", "page": p, "url": String((pages[p] as Dictionary)["url"]),
+								"how": "back", "text": "", "bar": false, "tab": tab, "tabs": tabs.duplicate(),
+									"behind": int(step.get("behind", 0)),
 								"resume": resume}, TABLET_AGAIN, TABLET_AGAIN)
 							on_page = p
 						else:
 							tabs[tab] = -1
-							_act(actions, gap, pending, at, {"kind": "page", "page": -1, "url": "", "how": "tab", "text": "", "bar": true,
+							_act(actions, gap, pending, at,
+								{"kind": "page", "page": -1, "url": "", "how": "tab", "text": "", "bar": true,
 								"tab": tab, "tabs": tabs.duplicate(), "behind": 0}, TABLET_TAB, TABLET_TAB)
 							on_page = -1
 					"replay":
@@ -1411,12 +1438,14 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 						var said := arg.get_slice("|", 1).strip_edges() if arg.contains("|") else ""
 						var words := words_of(said)
 						if not where in REPLAY_THROUGH or words.is_empty():
-							warnings.append("replay: %s - what plays them (%s) and the words: replay: tablet | words" % [arg, ", ".join(PackedStringArray(REPLAY_THROUGH))])
+							warnings.append("replay: %s - what plays them (%s) and the words: replay: tablet | words"
+								% [arg, ", ".join(PackedStringArray(REPLAY_THROUGH))])
 							continue
 						if TabletScript.find_run(spoken, words) < 0:
 							warnings.append("replay: \"%s\" was not said before it" % said)
 						var who := room if not room.is_empty() else speaker
-						_act(actions, gap, pending, at, {"kind": "replay", "from": spoken.size(), "to": spoken.size() + words.size()}, 0.0, 0.0)
+						_act(actions, gap, pending, at,
+							{"kind": "replay", "from": spoken.size(), "to": spoken.size() + words.size()}, 0.0, 0.0)
 						_hold_films(actions, gap, pending)
 						_flush(speak, pending, who, where, said_as, heard_as)
 						said_as = who
@@ -1440,7 +1469,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 						var turned := CLOCK_TURN + CLOCK_BEAT if int(f["clock"]) >= 0 else 0.0
 						if down and int(f["clock"]) >= 0:
 							warnings.append("fade: %s - the clock is shown coming up from black" % arg)
-						_act(actions, gap, pending, at, {"kind": "fade", "to": down, "secs": secs, "clock": int(f["clock"]) if not down else -1},
+						_act(actions, gap, pending, at,
+							{"kind": "fade", "to": down, "secs": secs, "clock": int(f["clock"]) if not down else -1},
 							secs + (0.0 if down else turned), secs + (0.0 if down else turned))
 						dark = down
 						jump = jump or not down
@@ -1464,7 +1494,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 							continue
 						for bad in env["bad"]:
 							warnings.append("environment: %s - an element's kind or name, then on or off" % bad)
-						_act(actions, gap, pending, at, {"kind": "environment", "set": env["set"], "secs": env["secs"]}, ENVIRONMENT,
+						_act(actions, gap, pending, at, {"kind": "environment", "set": env["set"], "secs": env["secs"]},
+							ENVIRONMENT,
 							maxf(ENVIRONMENT, float(env["secs"])))
 					"/image":
 						if open_image >= 0:
@@ -1480,7 +1511,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 	if open_image >= 0:
 		(spans[open_image] as Dictionary)["to"] = spoken.size()
 	if in_hand != "" or not held.is_empty():
-		warnings.append("left open at the end: %s" % ", ".join(PackedStringArray(([in_hand] if not in_hand.is_empty() else []) + held)))
+		warnings.append("left open at the end: %s"
+			% ", ".join(PackedStringArray(([in_hand] if not in_hand.is_empty() else []) + held)))
 	_hold_films(actions, gap, pending)
 	if not pending.is_empty():
 		if speak.is_empty() or not said_any:
@@ -1497,7 +1529,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 			(pg as Dictionary)["reply"] = true
 	var rings: Variant = desk_of(body).get("rings", SCOPE_RINGS)
 	return {"speakable": "\n\n".join(speak), "spoken": spoken, "actions": actions, "spans": spans,
-		"phones": phones, "room": room, "warnings": warnings, "terminal": term, "pages": pages, "tablet": tablet, "dark": _opens_dark(all), "heard": heard_runs,
+		"phones": phones, "room": room, "warnings": warnings, "terminal": term, "pages": pages, "tablet": tablet,
+			"dark": _opens_dark(all), "heard": heard_runs,
 		"rings": maxf(float(rings), 1.0) if str(rings).is_valid_float() else float(SCOPE_RINGS)}
 
 
@@ -1619,7 +1652,8 @@ static func browsing(all: Array) -> Dictionary:
 				text = _rx("<!--\\s*player\\s*-->").sub(text, "<!-- image: %s -->" % PLAYER, true)
 				blk["said"] = said_in(text)
 				text = _rx(SAID).sub(text, "", true)
-				src.append("<!-- search: %s -->" % pg["search"] if not String(pg["search"]).is_empty() else "<!-- url: %s -->" % pg["url"])
+				src.append("<!-- search: %s -->" % pg["search"] if not String(pg["search"]).is_empty() else "<!-- url: %s -->"
+					% pg["url"])
 				if not String(pg["nav"]).is_empty():
 					src.append("<!-- nav: %s -->" % pg["nav"])
 				src.append("")
@@ -1809,7 +1843,8 @@ static func _clock_check(actions: Array, words: int) -> PackedStringArray:
 			var clock := set_to + int((at[int(act["from"])] - set_at) / 60.0)
 			var off := posmod(said - clock + 720, 1440) - 720
 			if absi(off) > CLOCK_OFF:
-				out.append("clock: %s is typed about %s on the clock (%+d minutes, by a steady voice)" % [m.get_string(), clock_text(clock), off])
+				out.append("clock: %s is typed about %s on the clock (%+d minutes, by a steady voice)"
+					% [m.get_string(), clock_text(clock), off])
 	return out
 
 
@@ -1844,7 +1879,8 @@ static func on_receiver(speaker: String, room: String, phones: PackedStringArray
 
 ## An action before spoken word [param at]: added, its rest written into the voice's text, its place in its silence
 ## noted. Returns its index.
-static func _act(actions: Array, gap: Array, pending: PackedStringArray, at: int, a: Dictionary, rest: float, length: float) -> int:
+static func _act(actions: Array, gap: Array, pending: PackedStringArray, at: int, a: Dictionary, rest: float,
+	length: float) -> int:
 	a["after"] = at
 	a["rest"] = rest
 	a["len"] = maxf(length, rest)
@@ -1897,8 +1933,9 @@ static func _hold_films(actions: Array, gap: Array, pending: PackedStringArray) 
 			pending.append("<!-- action-hold: %s -->" % String.num(left, 2))
 
 
-## An `environment:` mark's words: `{set: {name: on}, secs, bad}` - each part `NAME on` or `NAME off` (an element's kind or the name
-## it was kept under, lowered), a bare number the seconds it takes (else [constant ENVIRONMENT_FADE]), and the parts that are neither.
+## An `environment:` mark's words: `{set: {name: on}, secs, bad}` - each part `NAME on` or `NAME off` (an element's kind or the
+## name it was kept under, lowered), a bare number the seconds it takes (else [constant ENVIRONMENT_FADE]), and the parts that are
+## neither.
 static func environment_of(arg: String) -> Dictionary:
 	var set := {}
 	var bad := PackedStringArray()

@@ -312,7 +312,8 @@ func _live(blocks: Array, view: float) -> void:
 					_y = r.end.y + 34.0
 				items.append({"kind": "live", "rect": Rect2(r.position + Vector2(18.0, 18.0), Vector2(104.0, 42.0))})
 				if sound_rect.size == Vector2.ZERO:
-					sound_rect = Rect2(Vector2(r.position.x + 18.0, r.end.y - 18.0 - SOUND_BUTTON), Vector2(SOUND_BUTTON, SOUND_BUTTON))
+					sound_rect = Rect2(Vector2(r.position.x + 18.0, r.end.y - 18.0 - SOUND_BUTTON),
+						Vector2(SOUND_BUTTON, SOUND_BUTTON))
 					items.append({"kind": "sound", "rect": sound_rect})
 				_y -= 14.0
 			"rule":
@@ -323,7 +324,8 @@ func _live(blocks: Array, view: float) -> void:
 	var paid := Rect2(_x0, _y, _col, PAID_H * PAID_SLOTS + PAID_GAP * (PAID_SLOTS - 1))
 	var stream_top := paid.end.y + 16.0
 	items.append({"kind": "chat", "rect": Rect2(_x0, stream_top, _col, maxf(foot - 14.0 - stream_top, CHAT_LINE)), "chat": chat})
-	items.append({"kind": "paid", "rect": paid, "chat": chat, "cover": Rect2(0.0, paid.position.y - 6.0, width, stream_top - paid.position.y + 6.0)})
+	items.append({"kind": "paid", "rect": paid, "chat": chat,
+		"cover": Rect2(0.0, paid.position.y - 6.0, width, stream_top - paid.position.y + 6.0)})
 	items.append({"kind": "cover", "rect": Rect2(0.0, foot - 14.0, width, view - foot + 14.0)})
 	reply_rect = Rect2(_x0, foot, _col, 76.0)
 	items.append({"kind": "reply", "rect": reply_rect})
@@ -482,11 +484,13 @@ func _draw_paid(ci: CanvasItem, r: Rect2, cover: Rect2, chat: Dictionary, now: f
 	for s in sent:
 		var at := float((s as Dictionary)["at"])
 		if at <= now:
-			cards.push_front({"amount": tip if not tip.is_empty() else "$5", "name": String(chat.get("me", "")) if not String(chat.get("me", "")).is_empty() else "you",
+			cards.push_front({"amount": tip if not tip.is_empty() else "$5", "name": String(chat.get("me", ""))
+				if not String(chat.get("me", "")).is_empty() else "you",
 				"text": String((s as Dictionary)["text"]), "at": at, "mine": true})
 	if cards.is_empty():
 		var f := _face(false, 0)
-		ci.draw_string(f, Vector2(r.position.x, r.get_center().y + 9.0), "No paid messages yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 24,
+		ci.draw_string(f, Vector2(r.position.x, r.get_center().y + 9.0), "No paid messages yet", HORIZONTAL_ALIGNMENT_LEFT, -1,
+			24,
 			ink.lerp(bg, 0.6))
 		return
 	var step := PAID_H + PAID_GAP
@@ -538,8 +542,10 @@ func _paid_card(ci: CanvasItem, r: Rect2, c: Dictionary, now: float, alpha: floa
 	var x := r.position.x + 22.0
 	ci.draw_string(fb, Vector2(x, r.position.y + 31.0), String(c["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, text_col)
 	var nw := fb.get_string_size(String(c["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	ci.draw_string(fb, Vector2(x + nw + 16.0, r.position.y + 31.0), String(c["amount"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, text_col)
-	ci.draw_string(f, Vector2(x, r.position.y + 63.0), _fit(String(c["text"]), f, 24, r.size.x - 44.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 24,
+	ci.draw_string(fb, Vector2(x + nw + 16.0, r.position.y + 31.0), String(c["amount"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 24,
+		text_col)
+	ci.draw_string(f, Vector2(x, r.position.y + 63.0), _fit(String(c["text"]), f, 24, r.size.x - 44.0), HORIZONTAL_ALIGNMENT_LEFT,
+		-1, 24,
 		text_col)
 
 
@@ -693,7 +699,8 @@ func _post_end() -> void:
 	var fb := _face(false, 2)
 	var side_x := _x0
 	var cy := top + POST_HEAD + POST_PAD
-	over.append({"kind": "avatar", "rect": Rect2(side_x + (POST_SIDE - AVATAR) * 0.5, cy, AVATAR, AVATAR), "seed": hash(String(p["who"]))})
+	over.append({"kind": "avatar", "rect": Rect2(side_x + (POST_SIDE - AVATAR) * 0.5, cy, AVATAR, AVATAR),
+		"seed": hash(String(p["who"]))})
 	cy += AVATAR + 14.0
 	var lines: Array = [[String(p["who"]), fb, 26, accent]]
 	for m in String(p["meta"]).split("·", false):
@@ -702,22 +709,27 @@ func _post_end() -> void:
 	for ln in lines:
 		var text := _fit(String(ln[0]), ln[1], int(ln[2]), POST_SIDE - 16.0)
 		var tw := (ln[1] as Font).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(ln[2])).x
-		over.append({"kind": "label", "pos": Vector2(side_x + (POST_SIDE - tw) * 0.5, cy + float(ln[2])), "text": text, "fs": int(ln[2]),
+		over.append({"kind": "label", "pos": Vector2(side_x + (POST_SIDE - tw) * 0.5, cy + float(ln[2])), "text": text,
+			"fs": int(ln[2]),
 			"col": ln[3], "bold": ln[1] == fb})
 		cy += float(ln[2]) * 1.45
 	var foot := maxf(_y, cy) + 8.0
 	for k in 2:
 		var label: String = ["Quote", "Reply"][k]
 		var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		over.append({"kind": "label", "pos": Vector2(_x0 + _col - POST_PAD - lw - (0.0 if k == 1 else 110.0), foot + 26.0), "text": label,
+		over.append({"kind": "label", "pos": Vector2(_x0 + _col - POST_PAD - lw - (0.0 if k == 1 else 110.0), foot + 26.0),
+			"text": label,
 			"fs": 22, "col": ink.lerp(bg, 0.5)})
 	var bottom := foot + 26.0 + POST_PAD
 	under.append({"kind": "card", "rect": Rect2(_x0, top, _col, bottom - top)})
-	under.append({"kind": "band", "rect": Rect2(_x0, top + POST_HEAD, POST_SIDE, bottom - top - POST_HEAD), "col": accent.lerp(bg, 0.94)})
+	under.append({"kind": "band", "rect": Rect2(_x0, top + POST_HEAD, POST_SIDE, bottom - top - POST_HEAD),
+		"col": accent.lerp(bg, 0.94)})
 	under.append({"kind": "band", "rect": Rect2(_x0, top, _col, POST_HEAD), "col": accent.lerp(bg, 0.84)})
-	over.append({"kind": "label", "pos": Vector2(_x0 + POST_PAD, top + 34.0), "text": String(p["when"]), "fs": 22, "col": ink.lerp(bg, 0.3)})
+	over.append({"kind": "label", "pos": Vector2(_x0 + POST_PAD, top + 34.0), "text": String(p["when"]), "fs": 22,
+		"col": ink.lerp(bg, 0.3)})
 	var num := "#%d" % int(p["n"])
-	over.append({"kind": "label", "pos": Vector2(_x0 + _col - POST_PAD - fb.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, top + 34.0),
+	over.append({"kind": "label",
+		"pos": Vector2(_x0 + _col - POST_PAD - fb.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, top + 34.0),
 		"text": num, "fs": 22, "col": ink.lerp(bg, 0.3), "bold": true})
 	var at := int(p["at"])
 	for k in under.size():
@@ -976,7 +988,8 @@ func _site_nav() -> PackedStringArray:
 		return here["nav"]
 	for k in range(index - 1, -1, -1):
 		var pg: Dictionary = script_doc["pages"][k]
-		if String(pg["host"]) == String(here["host"]) and not (pg.get("nav", PackedStringArray()) as PackedStringArray).is_empty():
+		if String(pg["host"]) == String(here["host"]) \
+			and not (pg.get("nav", PackedStringArray()) as PackedStringArray).is_empty():
 			return pg["nav"]
 	return PackedStringArray()
 
@@ -1128,7 +1141,8 @@ func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: fl
 					for l in labels:
 						if lx > width - MARGIN - 40.0:
 							break
-						ci.draw_string(_face(false, 0), Vector2(lx, rr.get_center().y + 9.0), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 25,
+						ci.draw_string(_face(false, 0), Vector2(lx, rr.get_center().y + 9.0), l, HORIZONTAL_ALIGNMENT_LEFT, -1,
+							25,
 							Color(1, 1, 1, 0.88))
 						lx += _face(false, 0).get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 44.0
 					continue
@@ -1144,7 +1158,8 @@ func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: fl
 			"rule":
 				ci.draw_rect(rr, ink.lerp(bg, 0.86))
 			"label":
-				ci.draw_string(_face(serif, 2) if bool(d.get("bold", false)) else _face(false, 0), d["pos"] + Vector2(0.0, dy), String(d["text"]),
+				ci.draw_string(_face(serif, 2) if bool(d.get("bold", false)) else _face(false, 0), d["pos"] + Vector2(0.0, dy),
+					String(d["text"]),
 					HORIZONTAL_ALIGNMENT_LEFT, -1, int(d["fs"]), d["col"])
 			"image":
 				_draw_image(ci, rr, d, textures)
@@ -1163,7 +1178,8 @@ func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: fl
 				_draw_sound(ci, rr, bool(state.get("sound", false)))
 			"live":
 				_pill(ci, rr, Color(0.86, 0.1, 0.1), Color(0.86, 0.1, 0.1))
-				ci.draw_string(_face(false, 2), Vector2(rr.position.x, rr.get_center().y + 9.0), "LIVE", HORIZONTAL_ALIGNMENT_CENTER,
+				ci.draw_string(_face(false, 2), Vector2(rr.position.x, rr.get_center().y + 9.0), "LIVE",
+					HORIZONTAL_ALIGNMENT_CENTER,
 					rr.size.x, 24, Color.WHITE)
 			"dot":
 				ci.draw_circle(rr.get_center(), rr.size.x * 0.5, d["col"], true, -1.0, true)
@@ -1185,7 +1201,8 @@ func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: fl
 						HORIZONTAL_ALIGNMENT_CENTER, width, 34, ink.lerp(bg, 0.4))
 					ci.draw_string(f, c + Vector2(-width * 0.5, 56.0), String(d["url"]),
 						HORIZONTAL_ALIGNMENT_CENTER, width, 26, accent)
-					ci.draw_string(f, c + Vector2(-width * 0.5, 110.0), "Capture it, or import a screenshot, on the Pictures card.",
+					ci.draw_string(f, c + Vector2(-width * 0.5, 110.0),
+						"Capture it, or import a screenshot, on the Pictures card.",
 						HORIZONTAL_ALIGNMENT_CENTER, width, 22, ink.lerp(bg, 0.55))
 			"foot":
 				if not placeholders:

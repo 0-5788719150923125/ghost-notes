@@ -14,12 +14,12 @@ compared with every weight of the stock graph (`mapping`), and each match says h
 taught parameters. 477 of the graph's 556 weights are found so; the rest are constants (shapes, the STFT's bases).
 Every taught tensor reaches the graph but the AdaIN norms' own scale and shift, which are held (kokoro_train.py).
 
-The voice folder: `model.onnx`, `tokenizer.json` (copied beside the graph it came with), `voices/<pack>.bin` - their
-taught timbre (the style's first 128) in every row of a [510, 1, 256] pack and, where Kokoro's delivery was kept (the
-run's `delivery` "kept" or "pitch" - a pitch run's taught pitch and energy only taught its decoder, and are left behind
-with Kokoro's own predictor: played with them its words smeared, kokoro_train.py), the base pack's own prosody row by
-row, as the base voice reads a sentence of each length; else the taught style whole in every row - and `voice.json` ({name, chain, license, british}). THE EXPORT IS
-CHECKED before it is kept: a sentence through the graph plans the frames PyTorch plans, and sounds as it sounds.
+The voice folder: `model.onnx`, `tokenizer.json` (copied beside the graph it came with), `voices/<pack>.bin` - their taught timbre
+(the style's first 128) in every row of a [510, 1, 256] pack and, where Kokoro's delivery was kept (the run's `delivery` "kept" or
+"pitch" - a pitch run's taught pitch and energy only taught its decoder, and are left behind with Kokoro's own predictor: played
+with them its words smeared, kokoro_train.py), the base pack's own prosody row by row, as the base voice reads a sentence of each
+length; else the taught style whole in every row - and `voice.json` ({name, chain, license, british}). THE EXPORT IS CHECKED
+before it is kept: a sentence through the graph plans the frames PyTorch plans, and sounds as it sounds.
 """
 
 from __future__ import annotations

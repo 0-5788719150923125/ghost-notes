@@ -3,9 +3,9 @@ class_name DeliveryTools
 
 ## DeliveryTools - what a designer tuning a delivery can do while it works on it with the author ([DeliveryDesign], [WriterChat]):
 ## read the delivery as JSON, change a part of it, write it whole (the text's own tools, [TextTools]) and HEAR it - the words said
-## with the delivery as the text stands and without it, in the voice the author tests it in, told back as numbers ([DeliveryHearing]:
-## how long, how high, how wide, how loud, pitch and level across it). The designer hears what it made before it says it is done.
-## Served as tools ([AgentTools]).
+## with the delivery as the text stands and without it, in the voice the author tests it in, told back as numbers
+## ([DeliveryHearing]: how long, how high, how wide, how loud, pitch and level across it). The designer hears what it made before
+## it says it is done. Served as tools ([AgentTools]).
 
 ## The text's own tools: read, edit, write.
 var text: TextTools
@@ -15,7 +15,8 @@ var hear: Callable
 
 
 func instructions() -> String:
-	return (text.instructions() + " hear says words with the delivery as its text stands and without it, and tells you how the two "
+	return (text.instructions()
+		+ " hear says words with the delivery as its text stands and without it, and tells you how the two "
 		+ "differ as numbers; hear it before you change it, and again after each change, and compare.")
 
 

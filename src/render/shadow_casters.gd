@@ -14,8 +14,8 @@ class_name ShadowCasters
 ## neighbours may cut a shared edge into different numbers of pieces, each too short for the difference to reach a
 ## texel. [method cut_under] gives every caster under a node that needs it a twin that casts its shadow in its place.
 
-## The longest edge a caster keeps (meters): a centimeter and a half subtends a twentieth of a radian from a flame 30 cm off, and drawn
-## straight in a paraboloid strays a third of a texel.
+## The longest edge a caster keeps (meters): a centimeter and a half subtends a twentieth of a radian from a flame 30 cm off, and
+## drawn straight in a paraboloid strays a third of a texel.
 const MOST := 0.015
 ## The most pieces an edge is cut into (a table's top a meter and a half across stays some tens of thousands of triangles).
 const MOST_CUTS := 96
@@ -31,8 +31,10 @@ static func cut_under(root: Node, most := MOST) -> void:
 	var done := {}
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		# (one whose mesh is given a new shape as the show plays - a sheet turning or bending - says so with `shadow_own`, and casts itself)
-		if mi.mesh == null or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or mi.has_meta("shadow_twin") or mi.has_meta("shadow_of") \
+		# (one whose mesh is given a new shape as the show plays - a sheet turning or bending - says so with `shadow_own`, and
+		# casts itself)
+		if mi.mesh == null or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or mi.has_meta("shadow_twin") \
+			or mi.has_meta("shadow_of") \
 				or mi.has_meta("shadow_own"):
 			continue
 		var key := mi.mesh.get_instance_id()
@@ -67,7 +69,8 @@ static func cut(mesh: Mesh, most := MOST) -> Mesh:
 	var m2 := most * most
 	var longer := false
 	for i in range(0, f.size() - 2, 3):
-		if f[i].distance_squared_to(f[i + 1]) > m2 or f[i + 1].distance_squared_to(f[i + 2]) > m2 or f[i + 2].distance_squared_to(f[i]) > m2:
+		if f[i].distance_squared_to(f[i + 1]) > m2 or f[i + 1].distance_squared_to(f[i + 2]) > m2 \
+			or f[i + 2].distance_squared_to(f[i]) > m2:
 			longer = true
 			break
 	if not longer:
@@ -78,7 +81,8 @@ static func cut(mesh: Mesh, most := MOST) -> Mesh:
 		var p0 := f[t]
 		var p1 := f[t + 1]
 		var p2 := f[t + 2]
-		var n := clampi(ceili(sqrt(maxf(maxf(p0.distance_squared_to(p1), p1.distance_squared_to(p2)), p2.distance_squared_to(p0))) / most), 1, MOST_CUTS)
+		var n := clampi(ceili(sqrt(maxf(maxf(p0.distance_squared_to(p1), p1.distance_squared_to(p2)), p2.distance_squared_to(p0)))
+			/ most), 1, MOST_CUTS)
 		if n == 1:
 			var b := pts.size()
 			pts.append(p0)

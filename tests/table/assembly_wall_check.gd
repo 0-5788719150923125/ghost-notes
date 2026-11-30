@@ -5,21 +5,23 @@ extends SceneTree
 ## goes, and an 8x8 plate standing 2.5 mm into a 3 mm wall has its origin well inside: this one looks at its corners.
 ##
 ## - A vessel's inside is measured: by rays, from its own surface, against what the profile says.
-## - A shove holds: an 8x8 plate on edge against the short wall of a warped tub, shoved by a hand that cannot give, stays at the wall's
-##   face. Control: without the rule the same shove has it past the outer face.
-## - The rule is only that: what is clear, what lies across the rim, what is outside and what has left over the rim are left alone;
-##   what went through comes back; a hand drawing one out takes it past the wall. Control: a corner past the wall below the rim is
-##   moved, by what it is past.
+## - A shove holds: an 8x8 plate on edge against the short wall of a warped tub, shoved by a hand that cannot give, stays at the
+##   wall's face. Control: without the rule the same shove has it past the outer face.
+## - The rule is only that: what is clear, what lies across the rim, what is outside and what has left over the rim are left
+##   alone; what went through comes back; a hand drawing one out takes it past the wall. Control: a corner past the wall below the
+##   rim is moved, by what it is past.
 ## - The table has an edge: what goes past it falls to the floor. Control: on a slab as wide as anything, it rests on air.
-## - What fell is used, in a real record from a second process: a brick that rolled in under the table, a brick off its edge, and a
-##   plate lying on the plate exactly where the first part goes. The first two come up beside the table and never through it, the
-##   third is moved off first, and all three end up pressed home. Controls: the first starts under the table, the third starts in the way.
+## - What fell is used, in a real record from a second process: a brick that rolled in under the table, a brick off its edge, and
+##   a plate lying on the plate exactly where the first part goes. The first two come up beside the table and never through it,
+##   the third is moved off first, and all three end up pressed home. Controls: the first starts under the table, the third starts
+##   in the way.
 ##
 ## Run: timeout 300 godot --headless --path . --script tests/table/assembly_wall_check.gd
 
 const DIR := "res://dist/assembly_bakes/wall_check"
 const WARP := 0.63
-const PROFILE := [[0.0, 0.0], [0.125, 0.0], [0.131, 0.006], [0.147, 0.082], [0.151, 0.087], [0.153, 0.092], [0.148, 0.094], [0.1425, 0.088], [0.127, 0.0095], [0.122, 0.007], [0.0, 0.007]]
+const PROFILE := [[0.0, 0.0], [0.125, 0.0], [0.131, 0.006], [0.147, 0.082], [0.151, 0.087], [0.153, 0.092], [0.148, 0.094],
+	[0.1425, 0.088], [0.127, 0.0095], [0.122, 0.007], [0.0, 0.007]]
 const COLORS := {"red": "#b3261e", "tan": "#c9b185", "gray": "#8b8d8f"}
 const FLOOR_Y := -0.72
 
@@ -102,11 +104,13 @@ func _measured() -> void:
 		for y in [0.02, 0.04, 0.06, 0.08]:
 			off = maxf(off, absf(AssemblyWorld._wall_at(v, float(a), float(y)) - _inner(float(a), float(y))))
 	_ok(off < 0.0015, "its inside is where its profile puts it, at worst %.2f mm off" % (off * 1000.0))
-	_ok(float(v["open"]) > 0.08 and float(v["open"]) < 0.094, "its wall is held up to %.1f cm, under its rim of 9.4" % (float(v["open"]) * 100.0))
+	_ok(float(v["open"]) > 0.08 and float(v["open"]) < 0.094, "its wall is held up to %.1f cm, under its rim of 9.4"
+		% (float(v["open"]) * 100.0))
 	w.free_all()
 
 
-## The plate shoved; the deepest any corner of it stood past the inner face and past the outer, and past the inner where it came to rest.
+## The plate shoved; the deepest any corner of it stood past the inner face and past the outer, and past the inner where it came
+## to rest.
 func _shove(keep: bool) -> Array:
 	var w := _world(keep, [{"kind": "plate", "w": 8, "d": 8, "color": "tan"}])
 	var turned := Basis(Vector3.BACK, PI * 0.5)
@@ -162,14 +166,20 @@ func _past(w: AssemblyWorld, id: int) -> Array:
 func _shoved() -> void:
 	var loose_walls: Array = await _shove(false)
 	var kept: Array = await _shove(true)
-	_ok(float(loose_walls[0]) > 0.004, "the control: with no rule the shove has it %.1f mm past the inner face, %.1f mm past the outer" % [float(loose_walls[0]) * 1000.0, float(loose_walls[1]) * 1000.0])
-	_ok(float(kept[0]) < 0.0025, "held, a shove that cannot give has it at most %.1f mm into a wall %.1f mm through" % [float(kept[0]) * 1000.0, (_outer(PI, 0.05) - _inner(PI, 0.05)) * 1000.0])
+	_ok(float(loose_walls[0]) > 0.004,
+		"the control: with no rule the shove has it %.1f mm past the inner face, %.1f mm past the outer"
+		% [float(loose_walls[0]) * 1000.0, float(loose_walls[1]) * 1000.0])
+	_ok(float(kept[0]) < 0.0025, "held, a shove that cannot give has it at most %.1f mm into a wall %.1f mm through"
+		% [float(kept[0]) * 1000.0, (_outer(PI, 0.05) - _inner(PI, 0.05)) * 1000.0])
 	_ok(float(kept[1]) <= 0.0, "nothing of it comes out of the far side")
-	_ok(float(kept[2]) < AssemblyWorld.WALL_SLOP + 0.0002, "where it comes to rest it is %.1f mm into the wall" % (float(kept[2]) * 1000.0))
+	_ok(float(kept[2]) < AssemblyWorld.WALL_SLOP + 0.0002, "where it comes to rest it is %.1f mm into the wall"
+		% (float(kept[2]) * 1000.0))
 
 
 func _only_that() -> void:
-	var w := _world(true, [{"kind": "plate", "w": 1, "d": 8, "color": "tan"}, {"kind": "plate", "w": 1, "d": 8, "color": "tan"}, {"kind": "brick", "w": 1, "d": 1, "color": "tan"}])
+	var w := _world(true,
+		[{"kind": "plate", "w": 1, "d": 8, "color": "tan"}, {"kind": "plate", "w": 1, "d": 8, "color": "tan"},
+		{"kind": "brick", "w": 1, "d": 1, "color": "tan"}])
 	var long_x := Basis(Vector3.UP, PI * 0.5)    # its length along x, toward the short wall
 	var half := 8.0 * Assembly.STUD * 0.5
 	var wall := _inner(PI, 0.05)
@@ -177,8 +187,10 @@ func _only_that() -> void:
 	var push_at := func(id: int, x: Transform3D) -> Vector3: return w._wall_push(id, x, w._middle(id, x))
 	_ok((push_at.call(0, at_y.call(0.0, 0.05)) as Vector3) == Vector3.ZERO, "in the middle it is clear")
 	var pressed: Vector3 = push_at.call(0, at_y.call(-wall + half - 0.003, 0.05))
-	_ok(pressed.x > 0.0015 and pressed.x < 0.0034 and absf(pressed.z) < 1e-3, "the control: 3 mm past the wall below the rim it is moved back, %.1f mm" % (pressed.x * 1000.0))
-	_ok((push_at.call(0, at_y.call(-wall + half - 0.0005, 0.05)) as Vector3) == Vector3.ZERO, "half a millimeter is a contact's own")
+	_ok(pressed.x > 0.0015 and pressed.x < 0.0034 and absf(pressed.z) < 1e-3,
+		"the control: 3 mm past the wall below the rim it is moved back, %.1f mm" % (pressed.x * 1000.0))
+	_ok((push_at.call(0, at_y.call(-wall + half - 0.0005, 0.05)) as Vector3) == Vector3.ZERO,
+		"half a millimeter is a contact's own")
 	var across := Transform3D(long_x, Vector3(-wall + half * 0.5, 0.095, 0.0))
 	_ok((push_at.call(1, across) as Vector3) == Vector3.ZERO, "lying across the rim it is left alone")
 	w._in[1] = -1
@@ -195,7 +207,8 @@ func _only_that() -> void:
 	_ok(whole_through.x > 0.004, "its middle gone through the wall, it comes back: %.1f mm" % (whole_through.x * 1000.0))
 	push_at.call(1, Transform3D(long_x, Vector3(-wall - 0.03, 0.12, 0.0)))
 	_ok(w._in[1] == -1, "its middle out over the rim, it has left")
-	_ok((push_at.call(1, at_y.call(-wall - 0.2 + half, 0.05)) as Vector3) == Vector3.ZERO, "and after that it is free to be anywhere")
+	_ok((push_at.call(1, at_y.call(-wall - 0.2 + half, 0.05)) as Vector3) == Vector3.ZERO,
+		"and after that it is free to be anywhere")
 	# ...in hand
 	w.place_frozen(0, at_y.call(-wall + half + 0.001, 0.02))
 	w._in[0] = -1
@@ -203,7 +216,8 @@ func _only_that() -> void:
 	w.take_up(0)
 	var sent: Transform3D = at_y.call(-wall + half - 0.004, 0.05)
 	w.carry_to(0, sent)
-	_ok(w.xf[0].origin.x > sent.origin.x + 0.002, "a hand drawing one out takes it past the wall, not through it: %.1f mm" % ((w.xf[0].origin.x - sent.origin.x) * 1000.0))
+	_ok(w.xf[0].origin.x > sent.origin.x + 0.002, "a hand drawing one out takes it past the wall, not through it: %.1f mm"
+		% ((w.xf[0].origin.x - sent.origin.x) * 1000.0))
 	var over: Transform3D = Transform3D(long_x, Vector3(-wall, 0.14, 0.0))
 	w.carry_to(0, over)
 	_ok(w.xf[0].origin.distance_to(over.origin) < 1e-5, "over the rim it goes where it is sent")
@@ -236,8 +250,10 @@ func _edge() -> void:
 		res[how] = [w.xf[0].origin.y, w.xf[1].origin.y]
 		w.free_all()
 	_ok(absf(float(res["edge"][0])) < 0.003, "on the top it rests on the top: %.1f cm" % (float(res["edge"][0]) * 100.0))
-	_ok(absf(float(res["edge"][1]) - FLOOR_Y) < 0.005, "past its edge it falls to the floor: %.1f cm" % (float(res["edge"][1]) * 100.0))
-	_ok(absf(float(res["slab"][1])) < 0.003, "the control: on a slab as wide as anything it rests on air: %.1f cm" % (float(res["slab"][1]) * 100.0))
+	_ok(absf(float(res["edge"][1]) - FLOOR_Y) < 0.005, "past its edge it falls to the floor: %.1f cm"
+		% (float(res["edge"][1]) * 100.0))
+	_ok(absf(float(res["slab"][1])) < 0.003, "the control: on a slab as wide as anything it rests on air: %.1f cm"
+		% (float(res["slab"][1]) * 100.0))
 
 
 static func _key_at(a: PackedFloat32Array, t: float) -> Vector3:
@@ -254,8 +270,10 @@ func _fallen_used() -> void:
 	a.spec = {"colors": COLORS, "base": {"size": [16, 16], "color": "gray", "turn": 0.0}, "stock": [
 		{"name": "the pile", "at": [15.0, -14.0], "radius": 5.0, "count": 5, "colors": {"tan": 1.0}, "kinds": {"brick": 1.0}}]}
 	a.seed_value = 11
-	a.world = {"base_at": Vector3.ZERO, "yaw": 0.0, "lens": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-40.0)), Vector3(0.0, 0.6, 0.6)), "fov": 40.0, "obstacles": [],
-		"heaps": {"the pile": AssemblyHeap.pile("the pile", Vector2(0.15, -0.16), 0.05), "aside": AssemblyHeap.pile("aside", Vector2(0.15, 0.12), 0.04)}}
+	a.world = {"base_at": Vector3.ZERO, "yaw": 0.0,
+		"lens": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-40.0)), Vector3(0.0, 0.6, 0.6)), "fov": 40.0, "obstacles": [],
+		"heaps": {"the pile": AssemblyHeap.pile("the pile", Vector2(0.15, -0.16), 0.05),
+			"aside": AssemblyHeap.pile("aside", Vector2(0.15, 0.12), 0.04)}}
 	var parts := ["brick 2x4 red", "brick 2x2 gray", "plate 2x2 gray"]
 	a.perform([{"name": "building", "ops": [
 		{"do": "put", "part": parts[0], "at": [6, 6], "from": "the pile"},
@@ -289,7 +307,8 @@ func _fallen_used() -> void:
 		elif key == parts[2] and not ids.has("stray"):
 			ids["stray"] = id
 			# ...flat on the plate, in what the first part fills
-			at = Vector3(-0.0, Assembly.BASE_T + Assembly.STUD_H + 0.0005, -0.004) + (a.place_xf(6, 6, 0, 2, 4, 0).origin * Vector3(1.0, 0.0, 1.0))
+			at = Vector3(-0.0, Assembly.BASE_T + Assembly.STUD_H + 0.0005, -0.004) \
+				+ (a.place_xf(6, 6, 0, 2, 4, 0).origin * Vector3(1.0, 0.0, 1.0))
 		else:
 			spare += 1
 		var i := id * 7
@@ -299,7 +318,8 @@ func _fallen_used() -> void:
 		poses[i + 6] = 1.0
 		states[id] = AssemblyWorld.FROZEN
 	_ok(ids.size() == 3, "the three are among the pieces: %s" % str(ids))
-	var rest := {"poses": poses, "state": states, "seated": {}, "stock_of": req["stock_of"], "yaw": 0.0, "slots": {}, "tick": 0, "model_top": 0.0, "at_of": {}}
+	var rest := {"poses": poses, "state": states, "seated": {}, "stock_of": req["stock_of"], "yaw": 0.0, "slots": {}, "tick": 0,
+		"model_top": 0.0, "at_of": {}}
 	var sf := FileAccess.open(dir.path_join("stock.seg"), FileAccess.WRITE)
 	sf.store_buffer(var_to_bytes({"rest": rest}))
 	sf.close()
@@ -309,11 +329,13 @@ func _fallen_used() -> void:
 	f.close()
 	var out: Array = []
 	var log_path := dir.path_join("log.txt")
-	var code := OS.execute(OS.get_executable_path(), PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--log-file", log_path,
+	var code := OS.execute(OS.get_executable_path(),
+		PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--log-file", log_path,
 		"--fixed-fps", str(AssemblyWorld.TICKS), "--script", "res://src/table/assembly_bake.gd", "--", path]), out, true)
 	_ok(code == 0, "the record is made")
 	var log_text := FileAccess.get_file_as_string(log_path)
-	_ok(not log_text.contains("for step") and not log_text.contains("SCRIPT ERROR"), "every part was found, and nothing went wrong")
+	_ok(not log_text.contains("for step") and not log_text.contains("SCRIPT ERROR"),
+		"every part was found, and nothing went wrong")
 	var keys := {}
 	var last: Dictionary = {}
 	var seated_at := {}
@@ -334,7 +356,8 @@ func _fallen_used() -> void:
 		_ok(false, "no record to read")
 		return
 	for nm in ids:
-		_ok(int((last["state"] as PackedByteArray)[int(ids[nm])]) == AssemblyWorld.SEATED, "the one %s is pressed home" % String(nm))
+		_ok(int((last["state"] as PackedByteArray)[int(ids[nm])]) == AssemblyWorld.SEATED, "the one %s is pressed home"
+			% String(nm))
 	# never through the table
 	_ok(Tables.sdf(top, Vector2(0.05, 0.03)) < 0.0, "the control: the first lay under the table")
 	for nm in ["under", "past"]:
@@ -348,15 +371,20 @@ func _fallen_used() -> void:
 			if Tables.sdf(top, Vector2(p.x, p.z)) < 0.0 and p.y > -0.45 and p.y < -0.002:
 				through += 1
 			i += 8
-		_ok(path_keys.size() > 0 and through == 0 and highest > 0.0, "the one %s comes up beside the table and over it, never through it: %d keys in it, up to %.1f cm" % [String(nm), through, highest * 100.0])
+		_ok(path_keys.size() > 0 and through == 0 and highest > 0.0,
+			"the one %s comes up beside the table and over it, never through it: %d keys in it, up to %.1f cm"
+			% [String(nm), through, highest * 100.0])
 	# moved off first
 	var stray := int(ids["stray"])
 	var first_seat := float(seated_at.get(int(ids["under"]), -1.0))
 	var seat := a.place_xf(6, 6, 0, 2, 4, 0)
 	var in_way := func(p: Vector3) -> bool:
 		var l: Vector3 = seat.affine_inverse() * p
-		return absf(l.x) < 2.0 * Assembly.STUD * 0.5 + 2.0 * Assembly.STUD * 0.5 and absf(l.z) < 4.0 * Assembly.STUD * 0.5 + 2.0 * Assembly.STUD * 0.5
-	_ok(in_way.call(Vector3(poses[stray * 7], poses[stray * 7 + 1], poses[stray * 7 + 2])), "the control: the stray lay in the first part's way")
+		return absf(l.x) < 2.0 * Assembly.STUD * 0.5 + 2.0 * Assembly.STUD * 0.5 and absf(l.z) < 4.0 * Assembly.STUD * 0.5 + 2.0 \
+			* Assembly.STUD * 0.5
+	_ok(in_way.call(Vector3(poses[stray * 7], poses[stray * 7 + 1], poses[stray * 7 + 2])),
+		"the control: the stray lay in the first part's way")
 	var when_seated := _key_at(keys.get(stray, PackedFloat32Array()), first_seat)
-	_ok(first_seat > 0.0 and not in_way.call(when_seated), "as the first part went home the stray was out of its way, at %s" % str(when_seated))
+	_ok(first_seat > 0.0 and not in_way.call(when_seated), "as the first part went home the stray was out of its way, at %s"
+		% str(when_seated))
 	_ok(float(seated_at.get(stray, -1.0)) > first_seat, "and it was still there to be used, after that")

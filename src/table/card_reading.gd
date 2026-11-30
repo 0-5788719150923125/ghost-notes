@@ -12,25 +12,26 @@ class_name CardReading
 ##                                held up as a drawn card is
 ##     <!-- table: spread -->     the last card goes down; the whole spread lies on the table
 ##
-## and the rest of [TableActions]' written verbs - `open` (the cards come out of a box), `deal 2`, `fan 3-5` (a run of cards in one
-## waterfall), `show 4`, `tap 2`, `untap 2`, `flip 2`, and `work 2` (the card goes down and the work of its beat begins - [TableWork]).
-## A reading with no cards opens with `begin` and each of its beats with `work K` (K a beat, never a card) and closes with `spread`; each
-## beat is a chapter of the video.
+## and the rest of [TableActions]' written verbs - `open` (the cards come out of a box), `deal 2`, `fan 3-5` (a run of cards in
+## one waterfall), `show 4`, `tap 2`, `untap 2`, `flip 2`, and `work 2` (the card goes down and the work of its beat begins -
+## [TableWork]). A reading with no cards opens with `begin` and each of its beats with `work K` (K a beat, never a card) and
+## closes with `spread`; each beat is a chapter of the video.
 ##
-## `<!-- act: grind -->` inside speech starts the episode's act `grind` as the word after it is said (next/table_work.md); [method parse]
-## lists each (`cues`, `{name, si}`: the spoken word it starts at). `<!-- chapter: its name -->`, written by the reader, starts a chapter
-## at the word after it; before a passage's first word it names the chapter the passage's own mark begins ([method chapters]). The take's
-## word timings place every chapter. The voice never hears these marks.
+## `<!-- act: grind -->` inside speech starts the episode's act `grind` as the word after it is said (next/table_work.md); [method
+## parse] lists each (`cues`, `{name, si}`: the spoken word it starts at). `<!-- chapter: its name -->`, written by the reader,
+## starts a chapter at the word after it; before a passage's first word it names the chapter the passage's own mark begins
+## ([method chapters]). The take's word timings place every chapter. The voice never hears these marks.
 ##
-## The reading is written for the table by [TableProducer], one passage per mark: the intro after `shuffle`, one passage per card after
-## its `draw`, the close after `spread`. A hand-written one works the same way. A passage may hand a second voice a line with an own-line
-## `<!-- speaker: Familiar -->` and take it back with `<!-- speaker: Narrator -->` (the Generative panel's own cues); every passage opens
-## in the reader's voice.
+## The reading is written for the table by [TableProducer], one passage per mark: the intro after `shuffle`, one passage per card
+## after its `draw`, the close after `spread`. A hand-written one works the same way. A passage may hand a second voice a line
+## with an own-line `<!-- speaker: Familiar -->` and take it back with `<!-- speaker: Narrator -->` (the Generative panel's own
+## cues); every passage opens in the reader's voice.
 ##
-## One walk, two readers, as in [TabletScript]: [method parse] produces both the spoken words the table follows the voice by and the text
-## the voice reads ([member speakable]), in which every mark is a rest long enough to perform it (`<!-- action-hold: S -->`, spliced by the
-## voice like a hesitation). The rest and the table's schedule come from the same [method rest_of], so the voice waits exactly as long as
-## the cards move. The shuffle is the exception: readers talk while they shuffle, so its rest is only the moment it takes to begin.
+## One walk, two readers, as in [TabletScript]: [method parse] produces both the spoken words the table follows the voice by and
+## the text the voice reads ([member speakable]), in which every mark is a rest long enough to perform it (`<!-- action-hold: S
+## -->`, spliced by the voice like a hesitation). The rest and the table's schedule come from the same [method rest_of], so the
+## voice waits exactly as long as the cards move. The shuffle is the exception: readers talk while they shuffle, so its rest is
+## only the moment it takes to begin.
 
 ## The timing of the table, in seconds, is the action registry's ([TableActions], step 9): one table of verbs, each with its rest.
 ## These names are its, kept here for the code and gates that ask CardReading.
@@ -46,14 +47,14 @@ const SETTLE := TableActions.SETTLE
 const ACT_MARK := "<!--\\s*act\\s*:\\s*([\\w-]+)\\s*-->"
 ## A chapter of the video, named by the reader where its words begin one: group 1 its name.
 const CHAPTER_MARK := "<!--\\s*chapter\\s*:\\s*([\\s\\S]*?)\\s*-->"
-## A silence, written where the reader stops talking and the work goes on: group 1 its seconds. It is a rest as a table's move is, never a
-## hesitation, so it stays with the Hesitate box off and is as long as it says up to QUIET_MOST; a passage's words may end on one, and it
-## is still its beat's ([method TableWork.schedule], an action's `tail`). An act cued inside one begins as much into it as is written
-## before its mark.
+## A silence, written where the reader stops talking and the work goes on: group 1 its seconds. It is a rest as a table's move is,
+## never a hesitation, so it stays with the Hesitate box off and is as long as it says up to QUIET_MOST; a passage's words may end
+## on one, and it is still its beat's ([method TableWork.schedule], an action's `tail`). An act cued inside one begins as much
+## into it as is written before its mark.
 const QUIET_MARK := "<!--\\s*quiet\\s*:\\s*([0-9]*\\.?[0-9]+)\\s*-->"
 const QUIET_MOST := 240.0
-## An episode opens talking ([method opens_talking]): how many words come before any silence, what is only a breath (seconds), and the
-## most that is kept of what was written before them.
+## An episode opens talking ([method opens_talking]): how many words come before any silence, what is only a breath (seconds), and
+## the most that is kept of what was written before them.
 const OPEN_WORDS := 60
 const OPEN_BREATH := 3.0
 const OPEN_HELD := 30.0
@@ -68,7 +69,8 @@ static func _rx(pattern: String) -> RegEx:
 ## An own-line mark, for the verbs the registry says are written: group 1 is the verb, 2 the card's
 ## place in the reading (1-based), 3 the last card of a run (`fan 3-5`).
 static func mark_pattern() -> String:
-	return "^\\s*<!--\\s*table\\s*:\\s*(%s)\\s*(\\d+)?(?:\\s*-\\s*(\\d+))?\\s*-->\\s*$" % "|".join(PackedStringArray(TableActions.written()))
+	return "^\\s*<!--\\s*table\\s*:\\s*(%s)\\s*(\\d+)?(?:\\s*-\\s*(\\d+))?\\s*-->\\s*$" \
+		% "|".join(PackedStringArray(TableActions.written()))
 
 
 ## What makes a document a card reading: a mark naming one of the written verbs.
@@ -131,7 +133,8 @@ static func parse(body: String) -> Dictionary:
 	var chapter_rx := _rx(CHAPTER_MARK)
 	var spoken := PackedStringArray()
 	var speak := PackedStringArray()
-		# the table seen first: the voice rests a settle after the intro before anything is said or done ([constant Openings.SETTLE])
+		# the table seen first: the voice rests a settle after the intro before anything is said or done ([constant
+		# Openings.SETTLE])
 	speak.append("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2))
 	var showing := false
 	var cards := 0
@@ -147,7 +150,8 @@ static func parse(body: String) -> Dictionary:
 		var voiced := _voice_marks(text)
 		# An act at a word: the spoken words before its mark, counted as the table counts them
 		for m in act_rx.search_all(text):
-			var cue := {"name": m.get_string(1).strip_edges().to_lower(), "si": spoken.size() + _words_before(text, m.get_start())}
+			var cue := {"name": m.get_string(1).strip_edges().to_lower(), "si": spoken.size()
+				+ _words_before(text, m.get_start())}
 			# ...in a silence, no word comes at it: it is timed from the word before, and how far into the silence it stands
 			var into := quiet_around(text, m.get_start(), m.get_end())
 			if into >= 0.0:
@@ -155,7 +159,8 @@ static func parse(body: String) -> Dictionary:
 			cues.append(cue)
 		# A silence: the word it comes before, for what estimates a reading's time ([method TablePlan.estimated_times])
 		for m in quiet_rx.search_all(text):
-			quiets.append({"si": spoken.size() + _words_before(text, m.get_start()), "s": minf(float(m.get_string(1)), QUIET_MOST)})
+			quiets.append({"si": spoken.size() + _words_before(text, m.get_start()),
+				"s": minf(float(m.get_string(1)), QUIET_MOST)})
 		# A chapter at a word, and whether it opens its passage - then it names the chapter of the passage's
 		# own mark (`action`, the index that mark's action is about to take; -1 for words before any mark)
 		for m in chapter_rx.search_all(text):
@@ -176,7 +181,8 @@ static func parse(body: String) -> Dictionary:
 			var takes := TableActions.takes_from_source(kind)
 			var dur := TableActions.rest_of(kind, showing, takes and not moved,
 				bool((TableActions.SOURCES[source] as Dictionary)["pushes"]), last - card + 1)
-			actions.append({"kind": kind, "card": card, "last": last, "after": spoken.size(), "dur": dur, "tail": tail_quiet, "lead": lead_quiet})
+			actions.append({"kind": kind, "card": card, "last": last, "after": spoken.size(), "dur": dur, "tail": tail_quiet,
+				"lead": lead_quiet})
 			speak.append("<!-- action-hold: %s -->" % String.num(dur, 2))
 			moved = moved or takes
 			if TableActions.shows(kind):
@@ -196,7 +202,8 @@ static func parse(body: String) -> Dictionary:
 					spoken.append(n)
 		if not text.is_empty():
 			# after the rest, so the rest stays on a word of the voice that spoke last
-			if who != Manuscript.NARRATOR and Manuscript.speaker_of_line(voiced.get_slice("\n", 0)).is_empty() and not TableActions.names_event(kind):
+			if who != Manuscript.NARRATOR and Manuscript.speaker_of_line(voiced.get_slice("\n", 0)).is_empty() \
+				and not TableActions.names_event(kind):
 				speak.append("<!-- speaker: %s -->" % Manuscript.NARRATOR)
 			speak.append(voiced)
 			who = Manuscript.NARRATOR
@@ -209,11 +216,11 @@ static func parse(body: String) -> Dictionary:
 		"settle": Openings.SETTLE}
 
 
-## How far into a silence a mark from [param from] to [param to] in [param text] stands: the seconds of the quiet marks between the word
-## before it and it, if there is any quiet between the word before it and the word after it; -1 when it is at a word.
-## An episode opens talking: whatever was written, a silence before the first [constant OPEN_WORDS] words comes out, and as much as
-## [constant OPEN_HELD] of what came out falls at the next paragraph's end instead. A breath stays. The work goes on under the talk, and
-## its stops take what the silence would have given it.
+## How far into a silence a mark from [param from] to [param to] in [param text] stands: the seconds of the quiet marks between
+## the word before it and it, if there is any quiet between the word before it and the word after it; -1 when it is at a word. An
+## episode opens talking: whatever was written, a silence before the first [constant OPEN_WORDS] words comes out, and as much as
+## [constant OPEN_HELD] of what came out falls at the next paragraph's end instead. A breath stays. The work goes on under the
+## talk, and its stops take what the silence would have given it.
 static func opens_talking(src: String) -> String:
 	var words := 0
 	var cuts: Array = []
@@ -288,8 +295,8 @@ static func quiet_around(text: String, from: int, to: int) -> float:
 	return before if some else -1.0
 
 
-## The silence [param text] opens on: the seconds of the quiet marks before its first word. The move of a mark is made before it, not
-## after ([method ReadingFollower.place], `lead`): a beat that opens in silence opens as the silence does.
+## The silence [param text] opens on: the seconds of the quiet marks before its first word. The move of a mark is made before it,
+## not after ([method ReadingFollower.place], `lead`): a beat that opens in silence opens as the silence does.
 static func quiet_at_start(text: String) -> float:
 	var q := _rx(QUIET_MARK)
 	var at := 0
@@ -353,19 +360,21 @@ static func _voice_marks(text: String) -> String:
 		if q != null:
 			# a table's rest, as a move's is ([constant QUIET_MARK])
 			out += "<!-- action-hold: %s -->" % String.num(minf(float(q.get_string(1)), QUIET_MOST), 2)
-		elif lean.search(m.get_string()) != null or lean_end.search(m.get_string()) != null or hes.search(m.get_string()) != null or over.search(m.get_string()) != null or together.search(m.get_string()) != null:
+		elif lean.search(m.get_string()) != null or lean_end.search(m.get_string()) != null or hes.search(m.get_string()) \
+			!= null or over.search(m.get_string()) != null or together.search(m.get_string()) != null:
 			out += m.get_string()
 		elif cue.search(m.get_string()) != null:
 			out = out.rstrip(" \t") + "\n" + m.get_string().strip_edges() + "\n"
 	return (out + text.substr(at)).strip_edges()
 
 
-## The video's chapters, from a rendered take: when the intro, each card and the close begin, and each chapter the reader named, found by
-## following the take's own word timings ([param words], a sidecar's) through the reading exactly as the table does - so a chapter starts
-## where the cards move, or at the word its mark is before. `[{t, kind, card, name}]` in time order, the first the intro at 0; `name` is
-## the reader's (a passage's opening mark names its own action's chapter, the opening verb's the intro's, and makes a chapter of an
-## action that is none of itself - a card's work), "" where it named none, for the caller to label. A reading with no cards
-## ([constant TableActions.SOURCES] `none`) has a chapter at each beat: its `work` marks. A mark inside a passage is `kind` "named".
+## The video's chapters, from a rendered take: when the intro, each card and the close begin, and each chapter the reader named,
+## found by following the take's own word timings ([param words], a sidecar's) through the reading exactly as the table does - so
+## a chapter starts where the cards move, or at the word its mark is before. `[{t, kind, card, name}]` in time order, the first
+## the intro at 0; `name` is the reader's (a passage's opening mark names its own action's chapter, the opening verb's the
+## intro's, and makes a chapter of an action that is none of itself - a card's work), "" where it named none, for the caller to
+## label. A reading with no cards ([constant TableActions.SOURCES] `none`) has a chapter at each beat: its `work` marks. A mark
+## inside a passage is `kind` "named".
 static func chapters(body: String, words: Array) -> Array:
 	var p := parse(body)
 	var f := ReadingFollower.new()
@@ -404,11 +413,10 @@ static func chapters(body: String, words: Array) -> Array:
 	return [out[0]] + rest
 
 
-## A reading, written out: [param passages] are `{kind, card, text}` in order (the shape [method parse] returns), each its mark and
-## then its words.
-## What [method compose] joined, split again (next/editing.md, design point 3: the script is one text, edited whole and written back to
-## its passages): `[{kind, card, last, text}]`, the first the words before any mark (kind ""), each after it a mark's verb and the words
-## up to the next. `split(compose(p))` gives back `p`'s marks and words, each stripped.
+## A reading, written out: [param passages] are `{kind, card, text}` in order (the shape [method parse] returns), each its mark
+## and then its words. What [method compose] joined, split again (next/editing.md, design point 3: the script is one text, edited
+## whole and written back to its passages): `[{kind, card, last, text}]`, the first the words before any mark (kind ""), each
+## after it a mark's verb and the words up to the next. `split(compose(p))` gives back `p`'s marks and words, each stripped.
 static func split(script: String) -> Array:
 	var mark := _rx(mark_pattern())
 	var out: Array = []

@@ -75,7 +75,8 @@ func _run() -> void:
 	var early := ticks.filter(func(x: Dictionary) -> bool: return float(x["t"]) < 0.0).size()
 	var own := md.passes(0.0, t_ping).size()
 	var every := md.passes(began, t_ping).size() if began < INF else 0
-	_ok(md._follower.start_si == k and set_off >= 0 and int(md._actions[set_off]["after"]) < k and t_ping > 2.0 * DispatchFormat.SWEEP
+	_ok(md._follower.start_si == k and set_off >= 0 and int(md._actions[set_off]["after"]) < k and t_ping > 2.0
+		* DispatchFormat.SWEEP
 			and t_ping < INF and began < -1000.0,
 		"the reading starts inside the walk: he set off before it, far in the past, and arrives in it (leg from %.0f s, ping at %.1f s)" % [began, t_ping])
 	_ok(early == 0 and ticks.size() == own and own >= 1 and every > 1000,

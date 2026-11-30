@@ -78,7 +78,8 @@ func _heavy() -> void:
 	var g := StageGovernor.new()
 	var r := _play(g, 20.0, _flat(111.0), _flat(1.0))
 	var top := StageGovernor.PERIODS.size() - 1
-	_ok(g.level == top and r["changes"] == top, "111 ms a frame climbs to one frame in %d and is held there (level %d, %d changes)"
+	_ok(g.level == top and r["changes"] == top,
+		"111 ms a frame climbs to one frame in %d and is held there (level %d, %d changes)"
 		% [int(StageGovernor.PERIODS[top]), g.level, r["changes"]])
 	_ok(not g.slow_elsewhere, "and is not called slow for anything but the thread")
 	var held := _play(g, 10.0, _flat(111.0), _flat(1.0))
@@ -86,10 +87,12 @@ func _heavy() -> void:
 		"there the stage runs one frame in six (%d of %d)" % [held["active"], held["frames"]])
 	# it lets go a level at a time, once the scene is light
 	var freed := _play(g, 12.0, _flat(5.0), _flat(1.0))
-	_ok(g.level == 0 and freed["changes"] == top, "light again, it comes down a level at a time (%d changes, to level %d)" % [freed["changes"], g.level])
+	_ok(g.level == 0 and freed["changes"] == top, "light again, it comes down a level at a time (%d changes, to level %d)"
+		% [freed["changes"], g.level])
 	# ...and at once on a cut
 	_play(g, 10.0, _flat(111.0), _flat(1.0))
-	_ok(g.level == top and g.cut() and g.level == 0 and g.active and g.cost == 0.0, "a scene cut lets go at once, and the next scene is measured afresh")
+	_ok(g.level == top and g.cut() and g.level == 0 and g.active and g.cost == 0.0,
+		"a scene cut lets go at once, and the next scene is measured afresh")
 	_ok(not g.cut(), "a cut with nothing held changes nothing")
 
 
@@ -110,7 +113,8 @@ func _one_long_frame() -> void:
 	var r := _play(g, 8.0, func(_level: int) -> float:
 		n[0] += 1
 		return 300.0 if n[0] == 160 else 5.0, _flat(1.0))
-	_ok(r["most"] == 1 and g.level == 0 and r["changes"] == 2, "a 300 ms frame costs one level, and it is given back (most %d, %d changes)" % [r["most"], r["changes"]])
+	_ok(r["most"] == 1 and g.level == 0 and r["changes"] == 2,
+		"a 300 ms frame costs one level, and it is given back (most %d, %d changes)" % [r["most"], r["changes"]])
 
 
 func _card_bound() -> void:
@@ -118,13 +122,16 @@ func _card_bound() -> void:
 	# 25 ms a frame of which the thread spends 4, as long as the stage is drawn every frame...
 	var g := StageGovernor.new()
 	var r := _play(g, 60.0, _flat(4.0), _flat(21.0))
-	_ok(r["changes"] == 0 and r["most"] == 0, "frames 25 ms apart, 4 of them the thread's: the level never changes (%d changes in a minute)" % r["changes"])
+	_ok(r["changes"] == 0 and r["most"] == 0,
+		"frames 25 ms apart, 4 of them the thread's: the level never changes (%d changes in a minute)" % r["changes"])
 	_ok(g.slow_elsewhere and g.whole > StageGovernor.HEAVY_MS and g.cost < StageGovernor.GOOD_MS,
 		"and it is said: slow, and not for the thread's sake (%.0f ms a frame, %.0f of them its own)" % [g.whole, g.cost])
-	# the control: the same governor handed the whole frame, where the card's work is waited for in the frames between once the stage is drawn every other one
+	# the control: the same governor handed the whole frame, where the card's work is waited for in the frames between once the
+	# stage is drawn every other one
 	var was := StageGovernor.new()
 	var hunted := _play(was, 60.0, _flat(4.0), func(level: int) -> float: return 21.0 if level == 0 else 5.0, true)
-	_ok(hunted["changes"] >= 20 and hunted["most"] >= 1, "CONTROL: handed the whole frame's time it hunts (%d changes in a minute, to level %d)"
+	_ok(hunted["changes"] >= 20 and hunted["most"] >= 1,
+		"CONTROL: handed the whole frame's time it hunts (%d changes in a minute, to level %d)"
 		% [hunted["changes"], hunted["most"]])
 	# ...and a frame slow on the thread itself is the thread's
 	var own := StageGovernor.new()

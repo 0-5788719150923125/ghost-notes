@@ -140,7 +140,8 @@ static func describe() -> String:
 		return ""
 	var pct := roundi(stretch(Vector2(win.size)) * win.content_scale_factor * 100.0)
 	var z := zoom()
-	var whose := "this screen's own size" if is_equal_approx(z, 1.0) else "zoomed to %d%% of this screen's size" % roundi(z * 100.0)
+	var whose := "this screen's own size" if is_equal_approx(z, 1.0) else "zoomed to %d%% of this screen's size" \
+		% roundi(z * 100.0)
 	if win.content_scale_factor >= most(Vector2(win.size)) - 0.001 and z > 1.0:
 		whose = "the largest this window holds"
 	return "Interface %d%% - %s" % [pct, whose]

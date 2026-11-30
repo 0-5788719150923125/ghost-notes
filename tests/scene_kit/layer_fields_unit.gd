@@ -36,7 +36,8 @@ func _initialize() -> void:
 		if stated.z() != "front":
 			_fails.append("%s: told its stated defaults, its depth band is %s" % [key, stated.z()])
 		if _frame(plain) != _frame(stated):
-			_fails.append("%s: a layer told its stated defaults is not the layer told nothing - a row's default is not the code's" % key)
+			_fails.append("%s: a layer told its stated defaults is not the layer told nothing - a row's default is not the code's"
+				% key)
 	# the controls
 	if Layer.fields_of("no-such-layer").keys() != Layer.Base.COMMON.keys():
 		_fails.append("control: a key no layer has did not get the shared rows alone")

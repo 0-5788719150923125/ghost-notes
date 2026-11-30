@@ -143,8 +143,8 @@ def table(rows):
 
 
 def texture_energy(lab, px=PX, fine=0.5, over=2.0):
-    """How much fine texture a picture has round each point: its lightness's departure from itself softened by `fine` mm, that departure's
-    size averaged over `over` mm - a rust patch's grain, a haze's speckle; a flat coat none."""
+    """How much fine texture a picture has round each point: its lightness's departure from itself softened by `fine` mm, that
+    departure's size averaged over `over` mm - a rust patch's grain, a haze's speckle; a flat coat none."""
     L = lab[..., 0]
     hp = np.abs(L - ndimage.gaussian_filter(L, px * fine))
     return ndimage.gaussian_filter(hp, px * over)
@@ -167,6 +167,7 @@ def focus_boxes(score, face, px=PX, size=24.0, n=6):
         if s[k] <= 0:
             break
         y, x = k
-        out.append((max(x - g // 2, 0) / px, max(y - g // 2, 0) / px, min(x + g // 2, face.shape[1]) / px, min(y + g // 2, face.shape[0]) / px))
+        out.append((max(x - g // 2, 0) / px, max(y - g // 2, 0) / px, min(x + g // 2, face.shape[1]) / px, min(y + g // 2,
+            face.shape[0]) / px))
         s[max(y - g, 0):y + g, max(x - g, 0):x + g] = 0
     return out

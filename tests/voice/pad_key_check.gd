@@ -1,8 +1,8 @@
 extends SceneTree
 
-## Test for the bed in the voice's own key, and the bass under it ([constant VoiceFX.KEY_HEARD],
-## [constant VoiceFX.PAD_REGISTER], [constant VoiceFX.BASS_UNDER]; on Puck, the key taken from the reading's first, high, window was C where he speaks at A#, and the bass's
-## partials sat in his own register, the second a whole step over him):
+## Test for the bed in the voice's own key, and the bass under it ([constant VoiceFX.KEY_HEARD], [constant VoiceFX.PAD_REGISTER],
+## [constant VoiceFX.BASS_UNDER]; on Puck, the key taken from the reading's first, high, window was C where he speaks at A#, and
+## the bass's partials sat in his own register, the second a whole step over him):
 ##
 ## - the key's root is two octaves under the MIDDLE of the voice's pitch as far as it is known when the key is set -
 ##   the voiced windows of [constant VoiceFX.PAD_PRIME] primed, the first KEY_HEARD live - where the first voiced

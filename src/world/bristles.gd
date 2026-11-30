@@ -3,22 +3,22 @@ class_name Bristles
 
 ## Bristles - a brush's hairs (next/painted_surface.md): a `tuft` shape of [Props], and how its hairs move.
 ##
-## A tuft is hairs, not a cone: a few dozen thin tapered hairs from a root at y = 0 up to their tips, gathered as its kind gathers them (to
-## a point, a chisel edge, a fan, a dome), round a softer core that keeps it reading as one body from the table's distance. Every vertex
-## carries how far up its hair it is (UV2's x, 0 at the root and 1 at the tip), which is all the shader needs to bend it ([member Props]
-## sets the root, the axis and the length on its material; prop_common.gdshaderinc).
+## A tuft is hairs, not a cone: a few dozen thin tapered hairs from a root at y = 0 up to their tips, gathered as its kind gathers
+## them (to a point, a chisel edge, a fan, a dome), round a softer core that keeps it reading as one body from the table's
+## distance. Every vertex carries how far up its hair it is (UV2's x, 0 at the root and 1 at the tip), which is all the shader
+## needs to bend it ([member Props] sets the root, the axis and the length on its material; prop_common.gdshaderinc).
 ##
-## How it moves is a pure function of time: the hairs trail behind as the brush is dragged on the surface, splay as it is pressed straight
-## down and bend over as it is pressed leaning ([method target]), and follow that as a stiff spring does, a moment behind it and hardly
-## past it ([method response]: the target over the last moment, weighed by a damped spring's own response). No step is kept. Moved
-## through the air they stay straight.
+## How it moves is a pure function of time: the hairs trail behind as the brush is dragged on the surface, splay as it is pressed
+## straight down and bend over as it is pressed leaning ([method target]), and follow that as a stiff spring does, a moment behind
+## it and hardly past it ([method response]: the target over the last moment, weighed by a damped spring's own response). No step
+## is kept. Moved through the air they stay straight.
 
-## The kinds of tuft, each how its hairs gather: `point` how far toward the middle the tips gather (1 all the way), `spread` how far out
-## across they fan, `dome` how much shorter the outer hairs are, `bulge` how far out the middle of each hair bows, `flat` how thin it is
-## across its width when no `thick` is written, and its hairs - and `bends`, the share of a brush's bend and splay its hairs take
-## ([method target]): a brush's all of it; a cotton tip's, wound tight on its stick, a little.
-## A cotton swab's tip is a tuft too: short, dense and rounded, barely bending - a tool that lays no paint of its own and lifts what is
-## fresh ([method TableProducer._table_tool] gives it only the painter's swab).
+## The kinds of tuft, each how its hairs gather: `point` how far toward the middle the tips gather (1 all the way), `spread` how
+## far out across they fan, `dome` how much shorter the outer hairs are, `bulge` how far out the middle of each hair bows, `flat`
+## how thin it is across its width when no `thick` is written, and its hairs - and `bends`, the share of a brush's bend and splay
+## its hairs take ([method target]): a brush's all of it; a cotton tip's, wound tight on its stick, a little. A cotton swab's tip
+## is a tuft too: short, dense and rounded, barely bending - a tool that lays no paint of its own and lifts what is fresh ([method
+## TableProducer._table_tool] gives it only the painter's swab).
 const KINDS := {
 	"round": {"label": "Round", "blurb": "gathered to a soft point - a round brush, for dots, details and filling small shapes",
 		"point": 0.8, "spread": 1.0, "dome": 0.12, "bulge": 0.12, "flat": 1.0, "hairs": 46, "bends": 1.0},
@@ -28,7 +28,8 @@ const KINDS := {
 		"point": 0.0, "spread": 1.0, "dome": 0.02, "bulge": 0.04, "flat": 0.3, "hairs": 64, "bends": 1.0},
 	"fan": {"label": "Fan", "blurb": "thin hairs spread wide in a fan - for sweeping powder away and laying soft texture",
 		"point": 0.0, "spread": 2.6, "dome": 0.18, "bulge": 0.0, "flat": 0.2, "hairs": 48, "bends": 1.0},
-	"dome": {"label": "Dome", "blurb": "full and soft, its top rounded - a blending, powder or kabuki brush, for softening edges and dusting",
+	"dome": {"label": "Dome",
+		"blurb": "full and soft, its top rounded - a blending, powder or kabuki brush, for softening edges and dusting",
 		"point": -0.25, "spread": 1.0, "dome": 0.38, "bulge": 0.28, "flat": 1.0, "hairs": 90, "bends": 1.0},
 	"bud": {"label": "Bud", "blurb": "a cotton swab's tip - short, dense and rounded, barely bending - for lifting a small or faint spill of fresh paint",
 		"point": 0.55, "spread": 1.0, "dome": 0.3, "bulge": 0.6, "flat": 1.0, "hairs": 140, "bends": 0.15},
@@ -41,43 +42,44 @@ const HAIR_STEPS := 5
 const CORE := 0.78
 const CORE_STEPS := 8
 const CORE_SIDES := 12
-## The core stands for the hairs inside the bundle, and pressed they are pushed back into it as the outer ones splay: as far as they splay
-## it draws in by [constant CORE_IN] of that and down by [constant CORE_DOWN], under the hairs (a core splayed like a hair would stand over
-## their tips as a lump of paint); it takes this share of the paint they carry ([constant CORE_WET]); and it is told from a hair by its
-## UV's x ([constant CORE_MARK], a hair's own number is 0-1). As prop_common.gdshaderinc draws it ([method core_at]).
+## The core stands for the hairs inside the bundle, and pressed they are pushed back into it as the outer ones splay: as far as
+## they splay it draws in by [constant CORE_IN] of that and down by [constant CORE_DOWN], under the hairs (a core splayed like a
+## hair would stand over their tips as a lump of paint); it takes this share of the paint they carry ([constant CORE_WET]); and it
+## is told from a hair by its UV's x ([constant CORE_MARK], a hair's own number is 0-1). As prop_common.gdshaderinc draws it
+## ([method core_at]).
 const CORE_IN := 1.0
 const CORE_DOWN := 1.0
 const CORE_WET := 0.45
 const CORE_MARK := 2.0
 
-## The spring the hairs follow ([method response]): how fast they swing back (Hz), how damped (1 never overshoots), and the moment it is
-## judged over (seconds, in steps). Hairs are stiff: a spring that overshoots (3.6 Hz damped 0.38 swung past straight by a quarter of
-## the bend) makes a brush floppy at the end of every stroke.
+## The spring the hairs follow ([method response]): how fast they swing back (Hz), how damped (1 never overshoots), and the moment
+## it is judged over (seconds, in steps). Hairs are stiff: a spring that overshoots (3.6 Hz damped 0.38 swung past straight by a
+## quarter of the bend) makes a brush floppy at the end of every stroke.
 const SPRING_HZ := 9.0
 const SPRING_DAMPING := 0.75
 const SPRING_STEP := 0.025
 const SPRING_STEPS := 18
-## How far they bend (shares of the hairs' length): trailing a drag on the surface at full speed, and how fast that is (meters a second) -
-## the surface's pull on them, as hard as they are pressed: in the air nothing pulls them; how far they fold aside when pressed with no
-## drag; how far they splay when pressed.
+## How far they bend (shares of the hairs' length): trailing a drag on the surface at full speed, and how fast that is (meters a
+## second) - the surface's pull on them, as hard as they are pressed: in the air nothing pulls them; how far they fold aside when
+## pressed with no drag; how far they splay when pressed.
 const DRAG_BEND := 0.2
 const DRAG_FULL := 0.06
 const PRESS_BEND := 0.22
 const PRESS_SPLAY := 0.35
 ## ...a handle leaning this far off the surface's normal (the sine) folds them as far as they fold ([method target]).
 const LEAN_FULL := 0.3
-## A brush pressed straight down splays; leaned, its hairs bend over instead: leaning this far off the normal (the sine, about 30 degrees)
-## it splays only this share of what it splays upright - the bend that keeps its tip on the face takes up the rest
+## A brush pressed straight down splays; leaned, its hairs bend over instead: leaning this far off the normal (the sine, about 30
+## degrees) it splays only this share of what it splays upright - the bend that keeps its tip on the face takes up the rest
 ## ([method TablePaint._bend_to_surface]).
 const SPLAY_LEAN := 0.5
 const SPLAY_LEANED := 0.25
-## A hair bent aside keeps its length: it is bent as an arc of a circle ([method bent_at]), its tip at most this share of its length
-## aside - about as far as an arc can take it (the most is 0.72, half way round and more).
+## A hair bent aside keeps its length: it is bent as an arc of a circle ([method bent_at]), its tip at most this share of its
+## length aside - about as far as an arc can take it (the most is 0.72, half way round and more).
 const ASIDE_MOST := 0.7
-## A brush pressed down onto a level surface lays its hairs on it, on their side: each hair bows down from its root as an arc of a circle
-## until it runs along the surface, and the rest of it lies there straight ([method laid], [method laid_at]) - as prop_common.gdshaderinc
-## draws it (`bristle_lay`). Bent only until its tip touches, a brush pushed onto its paint would have only a millimeter of its point on
-## it. At most this share of a hair lies on the surface.
+## A brush pressed down onto a level surface lays its hairs on it, on their side: each hair bows down from its root as an arc of a
+## circle until it runs along the surface, and the rest of it lies there straight ([method laid], [method laid_at]) - as
+## prop_common.gdshaderinc draws it (`bristle_lay`). Bent only until its tip touches, a brush pushed onto its paint would have
+## only a millimeter of its point on it. At most this share of a hair lies on the surface.
 const LAID_MOST := 0.6
 
 
@@ -124,7 +126,8 @@ static func build(p: Dictionary, rng: RandomNumberGenerator) -> Props.Tris:
 
 
 ## Where a hair rooted at [param root] (a share [param rr] of the way out) ends.
-static func _tip_of(root: Vector3, rr: float, hw: float, hd: float, L: float, row: Dictionary, rng: RandomNumberGenerator) -> Vector3:
+static func _tip_of(root: Vector3, rr: float, hw: float, hd: float, L: float, row: Dictionary,
+	rng: RandomNumberGenerator) -> Vector3:
 	var gather := 1.0 - float(row["point"])
 	var spread := float(row["spread"])
 	var tip := Vector3(root.x * gather * spread, 0.0, root.z * gather)
@@ -142,7 +145,8 @@ static func _hair(g: Props.Tris, root: Vector3, tip: Vector3, bow: Vector3, r0: 
 		var c := root.lerp(tip, s) + bow * 4.0 * s * (1.0 - s)
 		var nxt := root.lerp(tip, minf(s + 0.05, 1.0)) + bow * 4.0 * minf(s + 0.05, 1.0) * (1.0 - minf(s + 0.05, 1.0))
 		var up := (nxt - c).normalized() if (nxt - c).length() > 1e-7 else Vector3.UP
-		var side := up.cross(Vector3.FORWARD).normalized() if absf(up.dot(Vector3.FORWARD)) < 0.95 else up.cross(Vector3.RIGHT).normalized()
+		var side := up.cross(Vector3.FORWARD).normalized() if absf(up.dot(Vector3.FORWARD)) < 0.95 \
+			else up.cross(Vector3.RIGHT).normalized()
 		var side2 := up.cross(side).normalized()
 		var r := r0 * lerpf(1.0, 0.22, s)
 		var ring: Array = []
@@ -163,9 +167,9 @@ static func _hair(g: Props.Tris, root: Vector3, tip: Vector3, bow: Vector3, r0: 
 				Vector2(a[2], 0.0), Vector2(c[2], 0.0), Vector2(d[2], 0.0))
 
 
-## The core: the hairs' room, a little smaller, as one smooth body - so the tuft reads whole from across the table - and no taller than its
-## outer hairs (a dome's are 38% shorter than its middle's); taller, it would stand as a solid band of paint over the ends of the hairs
-## round it ([constant CORE_IN]).
+## The core: the hairs' room, a little smaller, as one smooth body - so the tuft reads whole from across the table - and no taller
+## than its outer hairs (a dome's are 38% shorter than its middle's); taller, it would stand as a solid band of paint over the
+## ends of the hairs round it ([constant CORE_IN]).
 static func _core(g: Props.Tris, hw: float, hd: float, L: float, row: Dictionary) -> void:
 	var gather := 1.0 - float(row["point"])
 	var spread := float(row["spread"])
@@ -187,9 +191,11 @@ static func _core(g: Props.Tris, hw: float, hd: float, L: float, row: Dictionary
 			var b: Array = rings[i][(k + 1) % CORE_SIDES]
 			var c: Array = rings[i + 1][(k + 1) % CORE_SIDES]
 			var d: Array = rings[i + 1][k]
-			g.tri(a[0], b[0], c[0], a[1], b[1], c[1], Vector2(CORE_MARK, a[2]), Vector2(CORE_MARK, b[2]), Vector2(CORE_MARK, c[2]),
+			g.tri(a[0], b[0], c[0], a[1], b[1], c[1], Vector2(CORE_MARK, a[2]), Vector2(CORE_MARK, b[2]),
+				Vector2(CORE_MARK, c[2]),
 				Vector2(a[2], 0.0), Vector2(b[2], 0.0), Vector2(c[2], 0.0))
-			g.tri(a[0], c[0], d[0], a[1], c[1], d[1], Vector2(CORE_MARK, a[2]), Vector2(CORE_MARK, c[2]), Vector2(CORE_MARK, d[2]),
+			g.tri(a[0], c[0], d[0], a[1], c[1], d[1], Vector2(CORE_MARK, a[2]), Vector2(CORE_MARK, c[2]),
+				Vector2(CORE_MARK, d[2]),
 				Vector2(a[2], 0.0), Vector2(c[2], 0.0), Vector2(d[2], 0.0))
 	# its top closed
 	var top: Array = rings[CORE_STEPS]
@@ -200,21 +206,22 @@ static func _core(g: Props.Tris, hw: float, hd: float, L: float, row: Dictionary
 	for k in CORE_SIDES:
 		var a: Array = top[k]
 		var b: Array = top[(k + 1) % CORE_SIDES]
-		g.tri(a[0], b[0], mid, Vector3.UP, Vector3.UP, Vector3.UP, Vector2(CORE_MARK, 0.93), Vector2(CORE_MARK, 0.93), Vector2(CORE_MARK, 1.0),
+		g.tri(a[0], b[0], mid, Vector3.UP, Vector3.UP, Vector3.UP, Vector2(CORE_MARK, 0.93), Vector2(CORE_MARK, 0.93),
+			Vector2(CORE_MARK, 1.0),
 			Vector2(0.93, 0.0), Vector2(0.93, 0.0), Vector2(1.0, 0.0))
 
 
-## Where the hairs want their tips at one moment (meters, the table's space): leaning back against [param velocity] (the brush's tip,
-## meters a second), and folded aside and splayed as hard as it is [param pressed] (0-1) - a brush [param length] meters long whose
-## hairs run back to the handle along [param axis] (unit, the table's space), its tip going [param ahead] along the surface as it is
-## pressed (the way from where the handle leans over it to the tip; none for a brush held upright, or off a surface), its hairs taking
-## [param bends] of a brush's bend and splay ([constant KINDS]' `bends`). Returns [bend, splay].
+## Where the hairs want their tips at one moment (meters, the table's space): leaning back against [param velocity] (the brush's
+## tip, meters a second), and folded aside and splayed as hard as it is [param pressed] (0-1) - a brush [param length] meters long
+## whose hairs run back to the handle along [param axis] (unit, the table's space), its tip going [param ahead] along the surface
+## as it is pressed (the way from where the handle leans over it to the tip; none for a brush held upright, or off a surface), its
+## hairs taking [param bends] of a brush's bend and splay ([constant KINDS]' `bends`). Returns [bend, splay].
 ##
 ## Splayed as far as it is upright ([constant SPLAY_LEAN]): pressed straight down it mushrooms, leaned it bends.
 ##
-## A bend is always aside, across the hairs, never along them: hairs keep one length. A fold along the handle's own way out of the surface
-## would draw the hairs up into it and off the face. Only what goes across the hairs drags them; pressed, they fold the way the tip goes
-## along the surface, and bent either way they keep their length ([method bent_at]).
+## A bend is always aside, across the hairs, never along them: hairs keep one length. A fold along the handle's own way out of the
+## surface would draw the hairs up into it and off the face. Only what goes across the hairs drags them; pressed, they fold the
+## way the tip goes along the surface, and bent either way they keep their length ([method bent_at]).
 static func target(velocity: Vector3, pressed: float, length: float, axis: Vector3, ahead := Vector3.ZERO, bends := 1.0) -> Array:
 	# (...as far as its kind's hairs bend at all - [constant KINDS]' `bends`: a cotton tip a little)
 	pressed *= bends
@@ -231,18 +238,18 @@ static func target(velocity: Vector3, pressed: float, length: float, axis: Vecto
 	return [bend, PRESS_SPLAY * pressed * lerpf(1.0, SPLAY_LEANED, clampf(ahead.length() / SPLAY_LEAN, 0.0, 1.0))]
 
 
-## A point of the core pressed so its hairs splay [param splay]: `[how far up its hairs it stands now (of [param s]), how far down its
-## height along them is drawn (a share of it), how far out from the middle it goes (a share of how far out it is)]` - a hair's own
-## point is `[s, 0, splay * s * 1.2]`, out as they splay ([method target]).
+## A point of the core pressed so its hairs splay [param splay]: `[how far up its hairs it stands now (of [param s]), how far down
+## its height along them is drawn (a share of it), how far out from the middle it goes (a share of how far out it is)]` - a hair's
+## own point is `[s, 0, splay * s * 1.2]`, out as they splay ([method target]).
 static func core_at(s: float, splay: float) -> Vector3:
 	var down := CORE_DOWN * splay
 	var s2 := s * (1.0 - down)
 	return Vector3(s2, down, -CORE_IN * splay * s2)
 
 
-## A point [param s] (0-1) up a hair [param length] long bent [param bend] aside (meters, across it): (how far aside, how far along it
-## from its root) - as prop_common.gdshaderinc draws it (`bristle_bend`, the same arithmetic): an arc of a circle through the root, as
-## long as the hair, its tip [param bend] aside.
+## A point [param s] (0-1) up a hair [param length] long bent [param bend] aside (meters, across it): (how far aside, how far
+## along it from its root) - as prop_common.gdshaderinc draws it (`bristle_bend`, the same arithmetic): an arc of a circle through
+## the root, as long as the hair, its tip [param bend] aside.
 static func bent_at(s: float, bend: float, length: float) -> Vector2:
 	var th := arc_angle(minf(bend / maxf(length, 1e-6), ASIDE_MOST))
 	if th < 1e-4:
@@ -251,16 +258,18 @@ static func bent_at(s: float, bend: float, length: float) -> Vector2:
 	return Vector2(r * (1.0 - cos(th * s)), r * sin(th * s))
 
 
-## How a hair [param length] meters long lies on a level surface its root is [param over] meters over, pointing [param down] into it (the
-## cosine of its angle off straight down at it): `Vector2(the share of it lying along the surface, the angle (radians) its arc turns
-## through)`. Out of its reach, none. Reaching it, bent only as far as brings its tip onto it - the arc turning further the lower its
-## root, until its tip runs along the surface; pushed down further than that, more of it lies there ([constant LAID_MOST] at most).
+## How a hair [param length] meters long lies on a level surface its root is [param over] meters over, pointing [param down] into
+## it (the cosine of its angle off straight down at it): `Vector2(the share of it lying along the surface, the angle (radians) its
+## arc turns through)`. Out of its reach, none. Reaching it, bent only as far as brings its tip onto it - the arc turning further
+## the lower its root, until its tip runs along the surface; pushed down further than that, more of it lies there ([constant
+## LAID_MOST] at most).
 static func laid(over: float, down: float, length: float) -> Vector2:
 	return laid_leaning(over, acos(clampf(down, 0.0, 1.0)), length)
 
 
-## ...its root leaning [param lean] radians off straight down toward the way it is bent - against it, less than none: a hair trailed behind
-## a brush swirled round a pot leans against the way it is laid half the time, and its arc turns through that much more.
+## ...its root leaning [param lean] radians off straight down toward the way it is bent - against it, less than none: a hair
+## trailed behind a brush swirled round a pot leans against the way it is laid half the time, and its arc turns through that much
+## more.
 static func laid_leaning(over: float, lean: float, length: float) -> Vector2:
 	var a := clampf(lean, -PI * 0.5 + 1e-3, PI * 0.5)
 	var c := cos(a)
@@ -292,9 +301,9 @@ static func lay_over(down: float, length: float, share: float) -> float:
 	return length * (1.0 - clampf(share, 0.0, LAID_MOST)) * (1.0 - sin(a)) / maxf(PI * 0.5 - a, 1e-3)
 
 
-## A point [param s] (0-1) up a hair [param length] long laid as [param lay] says ([method laid]): (how far aside, how far along it from
-## its root) - as prop_common.gdshaderinc draws it (`bristle_lay`, the same arithmetic): an arc of a circle from the root over the share
-## that does not lie on the surface, turning through `lay.y`, and the rest straight on from its end.
+## A point [param s] (0-1) up a hair [param length] long laid as [param lay] says ([method laid]): (how far aside, how far along
+## it from its root) - as prop_common.gdshaderinc draws it (`bristle_lay`, the same arithmetic): an arc of a circle from the root
+## over the share that does not lie on the surface, turning through `lay.y`, and the rest straight on from its end.
 static func laid_at(s: float, lay: Vector2, length: float) -> Vector2:
 	var th := lay.y
 	if th < 1e-4:
@@ -306,8 +315,8 @@ static func laid_at(s: float, lay: Vector2, length: float) -> Vector2:
 	return Vector2(r * (1.0 - cos(th * u)) + past * sin(th), r * sin(th * u) + past * cos(th))
 
 
-## The angle an arc turns through (radians) whose end is [param q] of its length aside of where it began: (1 - cos th) / th = q, by
-## Newton's way from twice it (the small arc's own).
+## The angle an arc turns through (radians) whose end is [param q] of its length aside of where it began: (1 - cos th) / th = q,
+## by Newton's way from twice it (the small arc's own).
 static func arc_angle(q: float) -> float:
 	var th := 2.0 * q
 	for _i in 4:
@@ -318,8 +327,8 @@ static func arc_angle(q: float) -> float:
 
 
 ## The spring's weights over the last [constant SPRING_STEPS] steps (newest first), summing to 1: a damped spring's own response -
-## [param hz] and [param damping] its own, by default [constant SPRING_HZ], [constant SPRING_DAMPING] - so the hairs follow a moment
-## behind and come back when the pull stops.
+## [param hz] and [param damping] its own, by default [constant SPRING_HZ], [constant SPRING_DAMPING] - so the hairs follow a
+## moment behind and come back when the pull stops.
 static func weights(hz := SPRING_HZ, damping := SPRING_DAMPING) -> PackedFloat32Array:
 	var w := PackedFloat32Array()
 	var wn := TAU * hz

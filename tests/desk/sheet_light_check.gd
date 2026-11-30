@@ -52,7 +52,8 @@ func _run() -> void:
 	var back_lit := _split(await _shoot(now, -1.0, -1.0))
 	var back_lit_was := _split(await _shoot(was, -1.0, -1.0))
 	var face_lit := _split(await _shoot(now, -1.0, 1.0))
-	_ok(back_lit < SAME_MOST, "lit from behind, a sheet's back shows none of the writing on its face: %.3f between its halves" % back_lit)
+	_ok(back_lit < SAME_MOST, "lit from behind, a sheet's back shows none of the writing on its face: %.3f between its halves"
+		% back_lit)
 	_ok(back_lit_was > SHOWN_LEAST, "the control (Godot's own backlight term) shows it there: %.3f" % back_lit_was)
 	_ok(face_lit > THROUGH_LEAST, "lit on its face, its back shows the writing through it: %.3f" % face_lit)
 	var a := await _shoot(now, 1.0, 1.0)

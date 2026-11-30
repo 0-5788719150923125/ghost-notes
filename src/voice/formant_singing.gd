@@ -254,7 +254,8 @@ static func matched(n: int, notes: Array) -> Array:
 ## The pitch a singer gives [param midi] (a value each [param step] seconds; [param held] how long the note at each step has
 ## been held): a damped glide into each change of note, vibrato on a note held long, a slow drift - all taken out by
 ## `style.tune` toward 1, a hard-tuned step (singing.py's `ornament`).
-static func ornament(midi: PackedFloat32Array, step: float, held: PackedFloat32Array, style: Dictionary, seed: int) -> PackedFloat32Array:
+static func ornament(midi: PackedFloat32Array, step: float, held: PackedFloat32Array, style: Dictionary,
+	seed: int) -> PackedFloat32Array:
 	var tune := clampf(float(style.get("tune", 0.0)), 0.0, 1.0)
 	var n := midi.size()
 	var out := midi.duplicate()

@@ -1,8 +1,8 @@
 extends SceneTree
 
-## NOT a test. The painting laid in layers ([PaintLayers]; next/painted_surface.md) on an episode's own
-## painted face: its `face_ref.png` painted again with its table's creams (a powder or a gloss is a finish, not a color of it) and the
-## station's tools, widest first - each pass's canvas, the last, and the picture side by side, and how far each stands from it.
+## NOT a test. The painting laid in layers ([PaintLayers]; next/painted_surface.md) on an episode's own painted face: its
+## `face_ref.png` painted again with its table's creams (a powder or a gloss is a finish, not a color of it) and the station's
+## tools, widest first - each pass's canvas, the last, and the picture side by side, and how far each stands from it.
 ##
 ##   godot --headless --path . --log-file <scratch>/x.log --script res://tests/table/paint_layers_probe.gd -- \
 ##       --dir=<user://table/<show>/<seed> as a path> --out=<dir> [--bare=#c89e80]
@@ -57,9 +57,11 @@ func _init() -> void:
 	for p in res["passes"]:
 		var pd: Dictionary = p
 		var bt: Dictionary = by_tool.get(String(pd["tool"]), {"layers": 0, "strokes": 0, "paints": {}})
-		print("  after the %-12s off %.1f on average - %d layers, %d strokes: %s" % [pd["tool"], float(pd["off"]), int(bt["layers"]), int(bt["strokes"]),
+		print("  after the %-12s off %.1f on average - %d layers, %d strokes: %s"
+			% [pd["tool"], float(pd["off"]), int(bt["layers"]), int(bt["strokes"]),
 			", ".join(PackedStringArray((bt["paints"] as Dictionary).keys()))])
-	print("  the canvas against the picture itself: off %.1f on average, %.1f%% of the surface still over %.0f off" % [float(res["off"]),
+	print("  the canvas against the picture itself: off %.1f on average, %.1f%% of the surface still over %.0f off"
+		% [float(res["off"]),
 		float(res["left"]) * 100.0, PaintLayers.NEED])
 	DirAccess.make_dir_recursive_absolute(out)
 	var canvas: Image = res["canvas"]

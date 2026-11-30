@@ -69,7 +69,8 @@ const ENTRY := {
 		"blurb": "What is on screen. Stage is the one made of data: its actors and what they do are written in the entry itself."},
 	"behavior": {"label": "Motion", "type": "enum", "options": ["static", "drift", "fluid"], "default": "drift",
 		"blurb": "How the scene moves: held still, drifting as one, or every part moving on its own."},
-	"shot": {"label": "Shot", "type": "enum", "options": ["", "centered", "offset", "push_in", "pull_back", "pan", "canted"], "default": "",
+	"shot": {"label": "Shot", "type": "enum", "options": ["", "centered", "offset", "push_in", "pull_back", "pan", "canted"],
+		"default": "",
 		"blurb": "How the camera frames it. Left unset, one that suits the scene is drawn from the entry's seed."},
 	"seed": {"label": "Seed", "type": "int", "default": null,
 		"blurb": "Pins everything the scene rolls - its colors, its shapes, each sampled range. Unset, it comes from the song and the entry's place in the list."},
@@ -129,7 +130,8 @@ const SPAN := {
 	"action": {"label": "Does", "type": "enum", "default": "set",
 		"options": ["look", "blink", "arrive", "sprout", "split", "crystallize", "tremble", "burst", "lock",
 			"desync", "hold_still", "sway", "counterflow", "specialize", "form", "leave", "gather", "fly", "helix_split",
-			"lane_jump", "set", "ramp", "pulse", "flash", "move", "pose", "talk", "face", "strike", "hit", "hop", "shake", "fx", "feel",
+			"lane_jump", "set", "ramp", "pulse", "flash", "move", "pose", "talk", "face", "strike", "hit", "hop", "shake", "fx",
+				"feel",
 			"emerge", "change"],
 		"blurb": "What happens."},
 	"target": {"label": "Who", "type": "targets", "default": null,
@@ -278,8 +280,8 @@ static func schedule(sequence: Array, sensitivity: float, unauthored: float) -> 
 	return {"starts": starts, "lengths": lengths, "end": acc}
 
 
-## How long the storyboard [param board] (its loaded form) plays with no sound (a silent note, next/cartoon.md): its entries' holds
-## end to end, one timed by the music counted as [method schedule] counts it.
+## How long the storyboard [param board] (its loaded form) plays with no sound (a silent note, next/cartoon.md): its entries'
+## holds end to end, one timed by the music counted as [method schedule] counts it.
 static func silent_length(board: Dictionary) -> float:
 	var sens := float(board.get("sensitivity", -1.0))
 	return float(schedule(board.get("sequence", []), sens if sens > 0.0 else 1.0, 8.0)["end"])
@@ -293,7 +295,8 @@ static func silent_length(board: Dictionary) -> float:
 ## `source` is its span's path in [param data].
 static func timeline(data: Dictionary, unauthored := 8.0) -> Dictionary:
 	var tree: Variant = expanded(data, data.get("defs", {}))
-	var seq: Array = (tree as Dictionary).get("sequence", []) if tree is Dictionary and (tree as Dictionary).get("sequence") is Array else []
+	var seq: Array = (tree as Dictionary).get("sequence", []) if tree is Dictionary \
+		and (tree as Dictionary).get("sequence") is Array else []
 	var sched := schedule(seq, float((tree as Dictionary).get("sensitivity", 1.0)) if tree is Dictionary else 1.0, unauthored)
 	var groups: Array = []
 	for i in seq.size():
@@ -304,7 +307,8 @@ static func timeline(data: Dictionary, unauthored := 8.0) -> Dictionary:
 		if String(e.get("scene", "")) == "stage":
 			for c in e.get("cast", []) if e.get("cast") is Array else []:
 				if c is Dictionary:
-					g["lanes"].append({"id": String((c as Dictionary).get("id", "")), "label": String((c as Dictionary).get("id", "")), "items": []})
+					g["lanes"].append({"id": String((c as Dictionary).get("id", "")),
+						"label": String((c as Dictionary).get("id", "")), "items": []})
 			var track: Dictionary = e.get("track", {}) if e.get("track") is Dictionary else {}
 			var scale := length / maxf(0.05, float(track.get("nominal", 8.0)))
 			var spans: Array = track.get("spans", []) if track.get("spans") is Array else []
@@ -325,7 +329,8 @@ static func timeline(data: Dictionary, unauthored := 8.0) -> Dictionary:
 				flag["ease"] = String(kd["ease"])
 				flag["over"] = float(kd["over"]) * scale
 				# (an actor's in its own lane, beside its verbs)
-				var lane := "look" if String(kd["field"]) == "look" else (String(kd.get("actor", "")) if not String(kd.get("actor", "")).is_empty() else "camera")
+				var lane := "look" if String(kd["field"]) == "look" \
+					else (String(kd.get("actor", "")) if not String(kd.get("actor", "")).is_empty() else "camera")
 				Timeline.add(g, lane, lane, flag)
 		groups.append(g)
 	return Timeline.make("song", groups)

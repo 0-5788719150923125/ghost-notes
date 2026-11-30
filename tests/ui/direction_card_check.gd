@@ -71,8 +71,10 @@ func _keeps() -> bool:
 	var said := "# A Turing machine\n\nExplain what a \"Turing machine\" is: a tape, a head, rules.\n- Keep it under 20 minutes."
 	card.apply({"text": said, "writer": "codex", "writer_model": "", "writer_effort": "high"})
 	var got := card.capture()
-	_ok(String(got["text"]) == said and not got.has("writer"), "what is applied is what is captured, and no writer is kept on the card (%s)" % str(got))
-	_ok(card.chat().pick == {"agent": "codex", "model": "", "effort": "high"}, "who refined it becomes the conversation's first pick (%s)" % str(card.chat().pick))
+	_ok(String(got["text"]) == said and not got.has("writer"),
+		"what is applied is what is captured, and no writer is kept on the card (%s)" % str(got))
+	_ok(card.chat().pick == {"agent": "codex", "model": "", "effort": "high"},
+		"who refined it becomes the conversation's first pick (%s)" % str(card.chat().pick))
 	var doc := MiniYaml.emit({"ghost": {Direction.KEY: got}})
 	var back: Variant = MiniYaml.parse(doc).get("data")
 	var block: Variant = (back as Dictionary).get("ghost", {}).get(Direction.KEY) if back is Dictionary else null
@@ -94,10 +96,12 @@ func _refine() -> bool:
 	card.apply({"text": "Explain a Turing machine"})
 	var about := card.about()
 	var parts: Array = (about["parts"] as Array).map(func(p: Dictionary) -> String: return String(p["label"]))
-	_ok(bool(about["direction"]) and String(about["title"]) == "Theorem-Grooving" and parts.has("Direction") and parts.has("Voice"),
+	_ok(bool(about["direction"]) and String(about["title"]) == "Theorem-Grooving" and parts.has("Direction")
+		and parts.has("Voice"),
 		"the writer is told it works on a Direction, the note's title and what the note is made of (%s)" % str(about))
 	var chat := card.chat()
-	_ok(String(chat.read_note.call()).strip_edges() == "A desk under a lamp, a legal pad, a pen." and String(chat.read_text.call()) == "Explain a Turing machine",
+	_ok(String(chat.read_note.call()).strip_edges() == "A desk under a lamp, a legal pad, a pen."
+		and String(chat.read_text.call()) == "Explain a Turing machine",
 		"it can read the note (control: the card's own text is not the note)")
 	var sys := WriterChat.system_of(about, true)
 	_ok(sys.contains("Theorem-Grooving") and sys.contains("The note is not yours"), "its system prompt says so")
@@ -114,7 +118,8 @@ func _in_window() -> bool:
 	var heads := card._field.get_children().filter(func(c: Node) -> bool: return c is Label and (c as Label).visible and (c as Label).text == "Prompt")
 	_ok(heads.is_empty() and not (card._field.get_child(0) as Label).visible, "no heading over the direction")
 	card._field.window()
-	_ok(card._refine_btn.get_parent() == card._field._foot and card._field._window.title == "Direction", "and the window has it, and is called Direction")
+	_ok(card._refine_btn.get_parent() == card._field._foot and card._field._window.title == "Direction",
+		"and the window has it, and is called Direction")
 	card.apply({"text": "Explain a Turing machine"})
 	var told := [0]
 	card._field.text_changed.connect(func() -> void: told[0] += 1)

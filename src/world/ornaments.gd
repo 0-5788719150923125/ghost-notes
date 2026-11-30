@@ -3,26 +3,28 @@ class_name Ornaments
 
 ## Ornaments - a surface written by an agent (next/library.md): the body of one shader function in
 ## `shaders/prop_common.gdshaderinc`, one of [constant HOOKS] - an ORNAMENT ([Props] `ornament` of its own: a surface's relief and
-## where its paint or inlay goes at each point of a cell laid out round a part) or a TEXTURE (a material's `texture` of its own: its
-## relief, roughness and second color all over it, in the thing's own space). Checked before it is compiled ([method check]), then
-## compiled into a variant of the shader the material uses ([method shader_for]), kept once a process by what it is. What it may call
-## is [constant HELPERS] and GLSL's own math.
+## where its paint or inlay goes at each point of a cell laid out round a part) or a TEXTURE (a material's `texture` of its own:
+## its relief, roughness and second color all over it, in the thing's own space). Checked before it is compiled ([method check]),
+## then compiled into a variant of the shader the material uses ([method shader_for]), kept once a process by what it is. What it
+## may call is [constant HELPERS] and GLSL's own math.
 ##
 ## Never `TIME` (a render and a scrub agree), never the screen or a texture, no loop past [constant LOOP_MOST] turns, at most
 ## [constant LOOPS] loops, nothing longer than [constant LONGEST]: a surface is drawn on every pixel of every frame. What compiles
 ## and what does not is the renderer's to say ([method compile_errors], told back to the agent line by line in its own code).
 
-## What an agent writes the body of: each the function (its `label`), what it is (`blurb`), what its body takes the place of in the
-## shader (`mark`), the names it reads (`reads`), how it ends (`ends`) and what it is called where it is told of (`noun`).
+## What an agent writes the body of: each the function (its `label`), what it is (`blurb`), what its body takes the place of in
+## the shader (`mark`), the names it reads (`reads`), how it ends (`ends`) and what it is called where it is told of (`noun`).
 const ORNAMENT := "ornament"
 const TEXTURE := "texture"
 const HOOKS := {
 	"ornament": {"label": "vec2 own_ornament(vec2 p, vec2 cell, vec2 uv, float s)",
 		"blurb": "an ornament: relief, and where its color is laid, cell by cell round a part",
-		"mark": "return vec2(0.0); // OWN ORNAMENT", "reads": "p, cell, uv and s", "ends": "return vec2(relief, paint);", "noun": "an ornament"},
+		"mark": "return vec2(0.0); // OWN ORNAMENT", "reads": "p, cell, uv and s", "ends": "return vec2(relief, paint);",
+			"noun": "an ornament"},
 	"texture": {"label": "vec3 own_texture(vec3 p, vec3 n, float s)",
 		"blurb": "a texture: relief, roughness and a second color all over a material, in the thing's own space",
-		"mark": "return vec3(0.5, 0.0, 0.0); // OWN TEXTURE", "reads": "p, n and s", "ends": "return vec3(relief, rough, tint);", "noun": "a texture"},
+		"mark": "return vec3(0.5, 0.0, 0.0); // OWN TEXTURE", "reads": "p, n and s", "ends": "return vec3(relief, rough, tint);",
+			"noun": "a texture"},
 }
 ## An ornament's function and its mark: [constant HOOKS] `ornament`'s.
 const SIGNATURE := "vec2 own_ornament(vec2 p, vec2 cell, vec2 uv, float s)"
@@ -35,17 +37,21 @@ const LOOPS := 2
 const LOOP_MOST := 16
 ## Words a body may not hold: what loops without end, reads the screen, a texture or the clock, declares what a shader declares,
 ## or reaches past its own value.
-const BANNED := ["while", "do", "discard", "uniform", "varying", "texture", "textureLod", "texelFetch", "textureSize", "shader_type",
+const BANNED := ["while", "do", "discard", "uniform", "varying", "texture", "textureLod", "texelFetch", "textureSize",
+	"shader_type",
 	"render_mode", "void", "TIME", "out", "inout"]
 ## The capitals a body may name: the constants GLSL has.
 const CAPS := ["PI", "TAU", "E"]
-## What a body may call beside GLSL's own math (`sin`, `mix`, `smoothstep`, `abs`, `fract`, `atan`, `length`...): each its call and
-## what it gives.
+## What a body may call beside GLSL's own math (`sin`, `mix`, `smoothstep`, `abs`, `fract`, `atan`, `length`...): each its call
+## and what it gives.
 const HELPERS := {
-	"sd_circle": {"label": "sd_circle(p, r)", "blurb": "the distance from p to a circle of radius r round the middle, negative inside"},
-	"sd_box": {"label": "sd_box(p, half_size)", "blurb": "the distance from p to a box round the middle, half_size its half width and half height, negative inside"},
+	"sd_circle": {"label": "sd_circle(p, r)",
+		"blurb": "the distance from p to a circle of radius r round the middle, negative inside"},
+	"sd_box": {"label": "sd_box(p, half_size)",
+		"blurb": "the distance from p to a box round the middle, half_size its half width and half height, negative inside"},
 	"sd_segment": {"label": "sd_segment(p, a, b)", "blurb": "the distance from p to the straight line from a to b"},
-	"sd_spiral": {"label": "sd_spiral(p, gap, turns)", "blurb": "the distance from p to a spiral winding out from the middle, its arms gap apart, turns round at most"},
+	"sd_spiral": {"label": "sd_spiral(p, gap, turns)",
+		"blurb": "the distance from p to a spiral winding out from the middle, its arms gap apart, turns round at most"},
 	"star5": {"label": "star5(p, r, inner)", "blurb": "the distance from p to a five-pointed star, r its points' reach and inner its waist's (a share of r), negative inside"},
 	"rot": {"label": "rot(p, a)", "blurb": "p turned a radians about the middle"},
 	"stroke": {"label": "stroke(d, w)", "blurb": "a line w wide along distance d, 1 on it and fading to 0 at its edge"},
@@ -63,8 +69,8 @@ static var _shaders := {}
 static var _lock := Mutex.new()
 
 
-## Why [param code] cannot be the body of [param of] (one of [constant HOOKS]), "" when it can be compiled: empty, too long, a word it
-## may not hold, a loop it may not run, its braces unbalanced, or no `return`.
+## Why [param code] cannot be the body of [param of] (one of [constant HOOKS]), "" when it can be compiled: empty, too long, a
+## word it may not hold, a loop it may not run, its braces unbalanced, or no `return`.
 static func check(code: String, of := ORNAMENT) -> String:
 	var noun := String(Registry.field(HOOKS, of, "noun", "an ornament"))
 	var body := _bare(code)
@@ -79,7 +85,8 @@ static func check(code: String, of := ORNAMENT) -> String:
 			return "it uses `%s`, which %s may not" % [w, noun]
 	for m in RegEx.create_from_string("\\b[A-Z][A-Z0-9_]{1,}\\b").search_all(body):
 		if not m.get_string() in CAPS:
-			return "it names `%s`: %s reads only its own %s" % [m.get_string(), noun, String(Registry.field(HOOKS, of, "reads", ""))]
+			return "it names `%s`: %s reads only its own %s" \
+				% [m.get_string(), noun, String(Registry.field(HOOKS, of, "reads", ""))]
 	var loops := RegEx.create_from_string("\\bfor\\b").search_all(body).size()
 	if loops > LOOPS:
 		return "it has %d loops; %s has at most %d" % [loops, noun, LOOPS]
@@ -137,9 +144,9 @@ static func shader_for(base: Shader, code: String, texture := "") -> Shader:
 	return sh
 
 
-## What the renderer says is wrong with [param code] compiled into the opaque prop shader as the body of [param of] (one of [constant
-## HOOKS]), each error at its line in the code: "" for nothing wrong - or for nothing the renderer can say, where there is none (a
-## headless process). [method check]'s answer first.
+## What the renderer says is wrong with [param code] compiled into the opaque prop shader as the body of [param of] (one of
+## [constant HOOKS]), each error at its line in the code: "" for nothing wrong - or for nothing the renderer can say, where there
+## is none (a headless process). [method check]'s answer first.
 static func compile_errors(code: String, of := ORNAMENT) -> String:
 	var why := check(code, of)
 	if not why.is_empty():
@@ -192,16 +199,18 @@ class Listen extends Logger:
 			_lock.unlock()
 
 
-## The language of [param of] (one of [constant HOOKS]) as an agent reads it: the function, what it is handed and gives, what it may
-## call and what it may not.
+## The language of [param of] (one of [constant HOOKS]) as an agent reads it: the function, what it is handed and gives, what it
+## may call and what it may not.
 static func describe(of := ORNAMENT) -> String:
 	var lines := PackedStringArray()
 	if of == TEXTURE:
-		lines.append("A TEXTURE OF ITS OWN is the body of one shader function, %s, in the shading language of Godot 4 (GLSL)." % Registry.label(HOOKS, TEXTURE))
+		lines.append("A TEXTURE OF ITS OWN is the body of one shader function, %s, in the shading language of Godot 4 (GLSL)."
+			% Registry.label(HOOKS, TEXTURE))
 		lines.append("It covers a material all over, as stone, wood, plaster or leather is textured: `p` is where the point is in the thing's own space, in units of the texture's size (the material's `texture_size`, centimeters; one unit is one feature - a grain, a pit, a brick), y up; `n` the way the surface faces there, in the same space, unit length (for laying a pattern on the face it lies nearest, as bricks are); `s` the part's own number, 0 to 1. Nothing tiles or seams: noise read at `p` is the same where faces meet.")
 		lines.append("It returns vec3(relief, rough, tint): relief 0 to 1 how high the surface stands there (0 its deepest hollow; how deep the whole is, the material's `bumps` says), rough -1 to 1 how much rougher (above 0) or glossier (below 0) than its material it is there - a polished peak, a dull hollow, a patch of grime - and tint 0 to 1 how much of the material's second color (`color2`) shows there: mortar, dirt in pits, moss in cracks, a darker grain. Its hollows come out a little darker of themselves. A feature much finer than its size fades into roughness where the camera is far.")
 	else:
-		lines.append("AN ORNAMENT OF ITS OWN is the body of one shader function, %s, in the shading language of Godot 4 (GLSL)." % SIGNATURE)
+		lines.append("AN ORNAMENT OF ITS OWN is the body of one shader function, %s, in the shading language of Godot 4 (GLSL)."
+			% SIGNATURE)
 		lines.append("It is laid out in cells round the part, as wide round it as they are tall: `p` is where the point is in its cell, x and y from -0.5 to 0.5, (0, 0) the middle, y up the part; `cell` which cell (its column round the part, its row up it, whole numbers); `uv` where it is round the part and up the ornament's band, 0 to 1 each; `s` the part's own number, 0 to 1.")
 		lines.append("It returns vec2(relief, paint): relief 0 to 1 how far the surface stands out there (0 the plain surface), paint 0 to 1 where an ornament's color is laid (paint or inlay; with no color the relief alone shows). Keep shapes inside the cell where they should join their neighbors, so the pattern runs on unbroken.")
 	lines.append("Beside GLSL's math (sin, cos, atan, length, abs, fract, floor, mod, mix, clamp, smoothstep, step, min, max, pow, sqrt, dot) it may call:")

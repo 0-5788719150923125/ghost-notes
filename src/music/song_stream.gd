@@ -9,12 +9,12 @@ class_name SongStream
 ## paused, it keeps making and singing, so a song left paused a while plays through without a stop (what is made is held
 ## in memory: about 85 MB a four-minute song).
 ##
-## IT BUFFERS FOR ITS VOICES: no line is left out. A line of any voice not yet sung holds the windows back at the bar line
-## before its take could begin (TAKE_LEAD); once what is made ahead of the ear runs out, the player pauses itself there (`buffering`, said on the
-## status line) until the takes come and BUFFER_FULL seconds are made again, then plays on - the rail and the subtitles
-## held while it waits. Only a line no voice can sing (the voice host gone, or the line refused) goes without, its words
-## off the subtitles. Stopped, the lines ahead of where it would start are sung once the voice host is up, and a take a
-## bake sings is heard as soon as it lands.
+## IT BUFFERS FOR ITS VOICES: no line is left out. A line of any voice not yet sung holds the windows back at the bar line before
+## its take could begin (TAKE_LEAD); once what is made ahead of the ear runs out, the player pauses itself there (`buffering`,
+## said on the status line) until the takes come and BUFFER_FULL seconds are made again, then plays on - the rail and the
+## subtitles held while it waits. Only a line no voice can sing (the voice host gone, or the line refused) goes without, its words
+## off the subtitles. Stopped, the lines ahead of where it would start are sung once the voice host is up, and a take a bake sings
+## is heard as soon as it lands.
 ##
 ## It conducts the transport ([method Spectrum.conduct]): Play, pause, Stop, the rail's position and length, what is made
 ## ahead (drawn buffered on the rail; while it buffers, Play still shows playing), and a seek -
@@ -443,13 +443,14 @@ func _process(_delta: float) -> void:
 	Spectrum.known_origin = Spectrum.current.time - heard
 	if _subtitles != null and is_instance_valid(_subtitles):
 		_subtitles.set("time_base", Spectrum.current.time - heard)
-	if heard >= float(_score.get("length", 0.0)) - 0.05 and _queue.is_empty() and _asked + _from >= float(_score.get("length", 0.0)):
+	if heard >= float(_score.get("length", 0.0)) - 0.05 and _queue.is_empty() and _asked + _from \
+		>= float(_score.get("length", 0.0)):
 		stop_song()
 
 
-## Windows asked of the host, on to the song's end, each ending on a bar. A line of any
-## voice not yet sung holds them back at the bar line before its take could begin until its take comes - what is made then runs out and the
-## player buffers ([method _buffer]); a line no voice can sing goes without.
+## Windows asked of the host, on to the song's end, each ending on a bar. A line of any voice not yet sung holds them back at the
+## bar line before its take could begin until its take comes - what is made then runs out and the player buffers ([method
+## _buffer]); a line no voice can sing goes without.
 func _ask() -> void:
 	if _ready_load != _epoch or _host != "up":
 		return
@@ -593,7 +594,8 @@ func _read_takes() -> void:
 		if FileAccess.file_exists(wav) and FileAccess.file_exists(meta):
 			var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(meta))
 			if got is Dictionary:
-				_takes[line["id"]] = {"wav": wav, "at": float(p["at"]) + float((got as Dictionary).get("start", 0.0)), "voice": line["key"]}
+				_takes[line["id"]] = {"wav": wav, "at": float(p["at"]) + float((got as Dictionary).get("start", 0.0)),
+					"voice": line["key"]}
 
 
 ## The takes folder changed under it (a bake sang lines): what is kept there is read again and the host told.
@@ -667,7 +669,8 @@ func _sing() -> void:
 	lines.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var ta := float(a["phrase"]["at"])
 		var tb := float(b["phrase"]["at"])
-		return ta < tb if not is_equal_approx(ta, tb) else bool(a["phrase"].get("lead", false)) and not bool(b["phrase"].get("lead", false)))
+		return ta < tb if not is_equal_approx(ta, tb) else bool(a["phrase"].get("lead", false)) \
+			and not bool(b["phrase"].get("lead", false)))
 	for line in lines:
 		var p: Dictionary = line["phrase"]
 		var at := float(p["at"])
@@ -724,5 +727,6 @@ func _on_sung(id: int, msg: Dictionary) -> void:
 	_sing_id = -1
 	if not bool(msg.get("ok", true)) or not FileAccess.file_exists(wav):
 		return
-	Files.write_text(wav.get_basename() + ".json", JSON.stringify({"start": float(msg.get("start", 0.0)), "duration": float(msg.get("duration", 0.0))}))
+	Files.write_text(wav.get_basename() + ".json",
+		JSON.stringify({"start": float(msg.get("start", 0.0)), "duration": float(msg.get("duration", 0.0))}))
 	_serve(wav, float(msg.get("start", 0.0)))

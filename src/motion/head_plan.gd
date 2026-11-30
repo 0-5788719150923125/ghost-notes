@@ -1,31 +1,34 @@
 extends RefCounted
 class_name HeadPlan
 
-## HeadPlan - a speaker's head performed over show time (next/studio.md): where the mouth is round a microphone, how the head is turned,
-## tipped and leaned, where the eyes are and which way they look. One plan moves a camera that is the head (the Studio's) and places
-## the voice ([method lane_at]: its pan, its nearness and how muffled it is, turned away), so what is seen and what is heard agree.
+## HeadPlan - a speaker's head performed over show time (next/studio.md): where the mouth is round a microphone, how the head is
+## turned, tipped and leaned, where the eyes are and which way they look. One plan moves a camera that is the head (the Studio's)
+## and places the voice ([method lane_at]: its pan, its nearness and how muffled it is, turned away), so what is seen and what is
+## heard agree.
 ##
-## IT IS A PERFORMANCE OF PHRASES ([HeadBank]: a show's own, designed by an agent): each phrase a short choreography written in ranges
-## ([method sanitize_phrase], [constant PHRASE_FIELDS]) and drawn afresh every time it is performed - its places, its turn, tip and lean,
-## how long each move takes, how many times it runs through. A phrase the script calls (`<!-- head: NAME -->`, [HeadMarks]) begins at
-## its word; between calls the performer picks one from the bank by its weight, a short settle between, so the head is never parked.
-## A move's arrival lands on a stressed word or a sentence's end where the phrase says (head motion follows speech), and the head keeps
-## near home through the opening and the close ([method calm]). Home is the chair: where the microphone is moved, the head still rests
-## there, so the voice is heard from where it really is ([method feel_of] `home`). The close is calmed only once the last word is
-## known, so a plan made as the words arrive performs what the plan of all of them does.
+## IT IS A PERFORMANCE OF PHRASES ([HeadBank]: a show's own, designed by an agent): each phrase a short choreography written in
+## ranges ([method sanitize_phrase], [constant PHRASE_FIELDS]) and drawn afresh every time it is performed - its places, its turn,
+## tip and lean, how long each move takes, how many times it runs through. A phrase the script calls (`<!-- head: NAME -->`,
+## [HeadMarks]) begins at its word; between calls the performer picks one from the bank by its weight, a short settle between, so
+## the head is never parked. A move's arrival lands on a stressed word or a sentence's end where the phrase says (head motion
+## follows speech), and the head keeps near home through the opening and the close ([method calm]). Home is the chair: where the
+## microphone is moved, the head still rests there, so the voice is heard from where it really is ([method feel_of] `home`). The
+## close is calmed only once the last word is known, so a plan made as the words arrive performs what the plan of all of them
+## does.
 ##
 ## How a head moves, kept: a move is minimum-jerk along a bowed path, never faster than the Pace allows ([constant MOVE_SPEED],
-## [constant TURN_SPEED]); the turn leads it and the lean lags it, each on its own clock, with a swing of its own on the way; a held
-## head drifts and breathes ([method Gesture.idle]), its eyes wavering with it even while they are held on the lens or the screen. Space is the microphone's listener frame, in
-## meters: the capsule at the origin, x toward the viewer's right, y up, +z toward the chair; the mouth stays where a seated head can be
-## ([method bounded]). A pure function of its calls, words, bank and number: no tree, no clock. Gate: tests/motion/head_plan_check.gd.
+## [constant TURN_SPEED]); the turn leads it and the lean lags it, each on its own clock, with a swing of its own on the way; a
+## held head drifts and breathes ([method Gesture.idle]), its eyes wavering with it even while they are held on the lens or the
+## screen. Space is the microphone's listener frame, in meters: the capsule at the origin, x toward the viewer's right, y up, +z
+## toward the chair; the mouth stays where a seated head can be ([method bounded]). A pure function of its calls, words, bank and
+## number: no tree, no clock. Gate: tests/motion/head_plan_check.gd.
 ##
-## HOW GENTLY IT IS PERFORMED is the head camera's on the Camera card ([method feel_of], [constant FEEL]): how far each move goes round
-## the microphone, how far the head turns, tips and leans, and how often it moves (each phrase played longer) - shaping the eye and
-## the voice alike, as one performance.
+## HOW GENTLY IT IS PERFORMED is the head camera's on the Camera card ([method feel_of], [constant FEEL]): how far each move goes
+## round the microphone, how far the head turns, tips and leans, and how often it moves (each phrase played longer) - shaping the
+## eye and the voice alike, as one performance.
 
-## What a phrase is written as, field by field - each range a [lo, hi] drawn afresh each time (a number is both), as its designer is
-## told ([method fields_told]).
+## What a phrase is written as, field by field - each range a [lo, hi] drawn afresh each time (a number is both), as its designer
+## is told ([method fields_told]).
 const PHRASE_FIELDS := {
 	"name": "a few plain words for what the head does",
 	"line": "a sentence saying what it does, and what it does to the voice",
@@ -45,9 +48,9 @@ const PHRASE_FIELDS := {
 	"weight": "how often it is picked when the script calls nothing (1 the usual)",
 	"calm": "true for a phrase that keeps near home, the one the opening and the close favor",
 }
-## How gently it is performed, each 1 as the show's own ([method feel_of]): `reach` (how far a move goes from home), `turns` (how far
-## the head turns, tips and leans), `pace` (how often it moves: each phrase lasts 1 / pace as long) and `sway` (how much a held head
-## drifts, breathes and wavers between moves: 0 still).
+## How gently it is performed, each 1 as the show's own ([method feel_of]): `reach` (how far a move goes from home), `turns` (how
+## far the head turns, tips and leans), `pace` (how often it moves: each phrase lasts 1 / pace as long) and `sway` (how much a
+## held head drifts, breathes and wavers between moves: 0 still).
 const FEEL := {"reach": 1.0, "turns": 1.0, "pace": 1.0, "sway": 1.0}
 
 ## The nearest the mouth comes to the capsule (m); the highest over it a seated head reaches; the furthest out past it toward the
@@ -91,7 +94,8 @@ static func sanitize_phrase(d: Variant) -> Dictionary:
 		if not (m is Dictionary):
 			continue
 		var mm: Dictionary = m
-		moves.append({"side": _range(mm.get("side"), 0.0, -135.0, 135.0), "distance": _range(mm.get("distance"), 0.3, NEAREST, 0.85),
+		moves.append({"side": _range(mm.get("side"), 0.0, -135.0, 135.0),
+			"distance": _range(mm.get("distance"), 0.3, NEAREST, 0.85),
 			"rise": _range(mm.get("rise"), 0.04, -0.1, HIGHEST), "turn": _range(mm.get("turn"), 0.0, -110.0, 110.0),
 			"tilt": _range(mm.get("tilt"), 0.0, -40.0, 40.0), "roll": _range(mm.get("roll"), 0.0, -30.0, 30.0),
 			"look": String(mm.get("look", "")) if String(mm.get("look", "")) in ["screen", "lens"] else "",
@@ -101,9 +105,11 @@ static func sanitize_phrase(d: Variant) -> Dictionary:
 			break
 	if moves.is_empty():
 		return {}
-	return {"name": String(src.get("name", "")).strip_edges().to_lower().left(40), "line": String(src.get("line", "")).strip_edges().left(300),
+	return {"name": String(src.get("name", "")).strip_edges().to_lower().left(40),
+		"line": String(src.get("line", "")).strip_edges().left(300),
 		"moves": moves, "repeat": _range(src.get("repeat"), 1.0, 1.0, 6.0), "length": _range(src.get("length"), 4.0, 0.8, 30.0),
-		"weight": clampf(float(src.get("weight", 1.0)) if (src.get("weight") is float or src.get("weight") is int) else 1.0, 0.0, 10.0),
+		"weight": clampf(float(src.get("weight", 1.0)) if (src.get("weight") is float or src.get("weight") is int) else 1.0, 0.0,
+			10.0),
 		"calm": src.get("calm") == true}
 
 
@@ -114,7 +120,8 @@ static func _range(v: Variant, fallback: float, lo: float, hi: float) -> Array:
 	if v is float or v is int:
 		a = float(v)
 		b = float(v)
-	elif v is Array and (v as Array).size() == 2 and ((v as Array)[0] is float or (v as Array)[0] is int) and ((v as Array)[1] is float or (v as Array)[1] is int):
+	elif v is Array and (v as Array).size() == 2 and ((v as Array)[0] is float or (v as Array)[0] is int) \
+		and ((v as Array)[1] is float or (v as Array)[1] is int):
 		a = float((v as Array)[0])
 		b = float((v as Array)[1])
 	return [clampf(minf(a, b), lo, hi), clampf(maxf(a, b), lo, hi)]
@@ -133,12 +140,13 @@ static func fields_told() -> String:
 	return "\n".join(out)
 
 
-## The head performed: the phrases [param calls] (each `{at, name}`: the time of the word it was called at) from [param bank] (sanitized
-## phrases), the rest of the time phrases the performer picks, on [param words] (a take's: `{t0, t1, emph, sentence}`) with
-## [param seed]; [param targets] where `look` looks (`screen`, `lens`: listener-frame points); [param until] where it stops (s; past
-## the close where it is less than 0). A plan: `{keys, targets, first, last, seed}`, each key `{t, mouth, turn, tilt, roll, look,
-## swing}` - the pose it reaches at `t`.
-static func make(calls: Array, words: Array, bank: Array, seed: int, targets := {}, until := -1.0, feel := {}, whole := true) -> Dictionary:
+## The head performed: the phrases [param calls] (each `{at, name}`: the time of the word it was called at) from [param bank]
+## (sanitized phrases), the rest of the time phrases the performer picks, on [param words] (a take's: `{t0, t1, emph, sentence}`)
+## with [param seed]; [param targets] where `look` looks (`screen`, `lens`: listener-frame points); [param until] where it stops
+## (s; past the close where it is less than 0). A plan: `{keys, targets, first, last, seed}`, each key `{t, mouth, turn, tilt,
+## roll, look, swing}` - the pose it reaches at `t`.
+static func make(calls: Array, words: Array, bank: Array, seed: int, targets := {}, until := -1.0, feel := {},
+	whole := true) -> Dictionary:
 	var how := FEEL.merged(feel, true)
 	var home: Vector3 = how["home"] if how.get("home") is Vector3 else HOME
 	var by_name := {}
@@ -153,16 +161,19 @@ static func make(calls: Array, words: Array, bank: Array, seed: int, targets := 
 		var w: Dictionary = words[i]
 		if int(w.get("emph", 0)) > 0:
 			stresses.append(float(w["t0"]))
-		var next_sentence := i + 1 >= words.size() or int((words[i + 1] as Dictionary).get("sentence", 0)) != int(w.get("sentence", 0))
+		var next_sentence := i + 1 >= words.size() or int((words[i + 1] as Dictionary).get("sentence", 0)) \
+			!= int(w.get("sentence", 0))
 		if next_sentence or String(w.get("text", "")).strip_edges().right(1) in [".", "?", "!"]:
 			ends.append(float(w["t1"]))
 	var sorted := calls.filter(func(c: Variant) -> bool: return c is Dictionary and by_name.has(String((c as Dictionary).get("name", ""))))
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
 	# (the close is calmed only once the last word is known: words still arriving would calm wherever the reading has reached)
-	var plan := {"keys": [], "targets": targets, "first": first, "last": last if whole else INF, "seed": seed, "feel": how, "home": home}
+	var plan := {"keys": [], "targets": targets, "first": first, "last": last if whole else INF, "seed": seed, "feel": how,
+		"home": home}
 	var keys: Array = plan["keys"]
 	keys.append(_key(0.0, home, 0.0, 0.0, 0.0, "", 0.0))
-	var end_t := until if until >= 0.0 else maxf(last, float((sorted[sorted.size() - 1] as Dictionary)["at"]) if not sorted.is_empty() else 0.0) + CLOSING
+	var end_t := until if until >= 0.0 \
+		else maxf(last, float((sorted[sorted.size() - 1] as Dictionary)["at"]) if not sorted.is_empty() else 0.0) + CLOSING
 	var t := 0.0
 	var ci := 0
 	var slot := 0
@@ -213,8 +224,8 @@ static func make(calls: Array, words: Array, bank: Array, seed: int, targets := 
 
 
 ## How gently the head is performed, from a show's camera list [param cameras] (its studio head camera's Reach, Turns and Pace,
-## [Cameras] `creator`): [constant FEEL]'s fields - and, where the microphone is moved from where the studio stands it ([param mic]:
-## its place, `x`, `y`, `z` cm), `home`: the chair where the head rests, as seen from the capsule where it is now.
+## [Cameras] `creator`): [constant FEEL]'s fields - and, where the microphone is moved from where the studio stands it ([param
+## mic]: its place, `x`, `y`, `z` cm), `home`: the chair where the head rests, as seen from the capsule where it is now.
 static func feel_of(cameras: Array, mic := {}) -> Dictionary:
 	var e := Cameras.entry_of(Cameras.sanitize(cameras, true, "studio"), "creator")
 	var out := {"reach": Cameras.value(e, "reach"), "turns": Cameras.value(e, "turns"), "pace": Cameras.value(e, "pace"),
@@ -233,7 +244,8 @@ static func _key(t: float, mouth: Vector3, turn: float, tilt: float, roll: float
 ## Home, a little off where it was last time.
 static func _home_of(plan: Dictionary, rng: RandomNumberGenerator) -> Vector3:
 	var sway := clampf(float((plan.get("feel", FEEL) as Dictionary).get("sway", 1.0)), 0.0, 3.0)
-	return bounded((plan.get("home", HOME) as Vector3) + Vector3(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.015, 0.015), rng.randf_range(-0.04, 0.04)) * sway)
+	return bounded((plan.get("home", HOME) as Vector3)
+		+ Vector3(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.015, 0.015), rng.randf_range(-0.04, 0.04)) * sway)
 
 
 ## A phrase picked from [param bank] by its weight, the calm ones favored as [param calm_k] (0..1) is high.
@@ -241,7 +253,8 @@ static func _pick(bank: Array, calm_k: float, rng: RandomNumberGenerator) -> Dic
 	var total := 0.0
 	var ws := PackedFloat32Array()
 	for p in bank:
-		var w := float((p as Dictionary)["weight"]) * (lerpf(0.6, 4.0, calm_k) if bool((p as Dictionary)["calm"]) else lerpf(1.0, 0.25, calm_k))
+		var w := float((p as Dictionary)["weight"]) \
+			* (lerpf(0.6, 4.0, calm_k) if bool((p as Dictionary)["calm"]) else lerpf(1.0, 0.25, calm_k))
 		ws.append(w)
 		total += w
 	if total <= 0.0:
@@ -254,9 +267,11 @@ static func _pick(bank: Array, calm_k: float, rng: RandomNumberGenerator) -> Dic
 	return bank[bank.size() - 1]
 
 
-## [param phrase] performed from [param start] for [param dur] seconds with [param rng]: its keys appended to [param plan]. Its moves keep
-## the timing of its own [param length] (stretched where [param dur] is longer); cut short, it does only the moves that fit.
-static func _perform(plan: Dictionary, phrase: Dictionary, start: float, dur: float, rng: RandomNumberGenerator, stresses: PackedFloat32Array,
+## [param phrase] performed from [param start] for [param dur] seconds with [param rng]: its keys appended to [param plan]. Its
+## moves keep the timing of its own [param length] (stretched where [param dur] is longer); cut short, it does only the moves that
+## fit.
+static func _perform(plan: Dictionary, phrase: Dictionary, start: float, dur: float, rng: RandomNumberGenerator,
+	stresses: PackedFloat32Array,
 		ends: PackedFloat32Array, length := -1.0) -> void:
 	var keys: Array = plan["keys"]
 	var moves: Array = []
@@ -268,7 +283,8 @@ static func _perform(plan: Dictionary, phrase: Dictionary, start: float, dur: fl
 		var tk := _draw((m as Dictionary)["take"], rng)
 		takes.append(tk)
 		total += tk
-	# its moves at its own length (stretched to a sentence's end where it was called to one); cut short, it does the moves that fit
+	# its moves at its own length (stretched to a sentence's end where it was called to one); cut short, it does the moves that
+	# fit
 	var span := maxf(dur, length) if length > 0.0 else dur
 	var at := start
 	for i in moves.size():
@@ -282,7 +298,8 @@ static func _perform(plan: Dictionary, phrase: Dictionary, start: float, dur: fl
 		# where it comes to rest, on a word where the phrase says (never past the phrase's end, never too soon after it set off)
 		var land := String(m["land"])
 		if land != "free":
-			reach = clampf(_nearest(stresses if land == "stress" else ends, reach, mdur * LAND_REACH), at + mdur * 0.4, start + dur)
+			reach = clampf(_nearest(stresses if land == "stress" else ends, reach, mdur * LAND_REACH), at + mdur * 0.4, start
+				+ dur)
 			arrive = maxf(arrive, reach)
 		var calm_k := calm(plan, reach)
 		# how much of each move is kept: less near the opening and the close, and as the camera's Reach and Turns say
@@ -300,7 +317,8 @@ static func _perform(plan: Dictionary, phrase: Dictionary, start: float, dur: fl
 		var turn := _draw(m["turn"], rng) * spin
 		var tilt := _draw(m["tilt"], rng) * spin
 		var roll := _draw(m["roll"], rng) * spin
-		# never there sooner than a head goes that far at this pace: the way round the microphone and the turn each take their time
+		# never there sooner than a head goes that far at this pace: the way round the microphone and the turn each take their
+		# time
 		var prev: Dictionary = keys[keys.size() - 1]
 		var pace := clampf(float(feel["pace"]), 0.05, 4.0)
 		var least := maxf((prev["mouth"] as Vector3).distance_to(mouth) / (MOVE_SPEED * pace),
@@ -347,8 +365,8 @@ static func calm(plan: Dictionary, t: float) -> float:
 	return clampf(maxf(opening, closing), 0.0, 1.0)
 
 
-## [param p] kept where a seated head can be: never nearer the capsule than [constant NEAREST], higher over it than [constant HIGHEST],
-## further out past it than [constant PAST] or further to a side than [constant SIDEWAYS].
+## [param p] kept where a seated head can be: never nearer the capsule than [constant NEAREST], higher over it than [constant
+## HIGHEST], further out past it than [constant PAST] or further to a side than [constant SIDEWAYS].
 static func bounded(p: Vector3) -> Vector3:
 	var q := Vector3(clampf(p.x, -SIDEWAYS, SIDEWAYS), minf(p.y, HIGHEST), maxf(p.z, -PAST))
 	var d := q.length()
@@ -365,10 +383,12 @@ static func pose_at(plan: Dictionary, t: float) -> Dictionary:
 	var j := keys.bsearch_custom(t, func(k: Variant, x: Variant) -> bool: return float((k as Dictionary)["t"]) < float(x))
 	if j <= 0:
 		var k0: Dictionary = keys[0]
-		return _posed(k0["mouth"], float(k0["turn"]), float(k0["tilt"]), float(k0["roll"]), String(k0["look"]), String(k0["look"]), 0.0, seed, t, plan)
+		return _posed(k0["mouth"], float(k0["turn"]), float(k0["tilt"]), float(k0["roll"]), String(k0["look"]),
+			String(k0["look"]), 0.0, seed, t, plan)
 	if j >= keys.size():
 		var kl: Dictionary = keys[keys.size() - 1]
-		return _posed(kl["mouth"], float(kl["turn"]), float(kl["tilt"]), float(kl["roll"]), String(kl["look"]), String(kl["look"]), 0.0, seed, t, plan)
+		return _posed(kl["mouth"], float(kl["turn"]), float(kl["tilt"]), float(kl["roll"]), String(kl["look"]),
+			String(kl["look"]), 0.0, seed, t, plan)
 	var a: Dictionary = keys[j - 1]
 	var b: Dictionary = keys[j]
 	var span := maxf(float(b["t"]) - float(a["t"]), 1e-4)
@@ -389,9 +409,11 @@ static func pose_at(plan: Dictionary, t: float) -> Dictionary:
 	return _posed(mouth, turn, tilt, roll, String(a["look"]), String(b["look"]), s_turn, seed, t, plan)
 
 
-## The pose from where the mouth is and how the head is turned, drifting and breathing: the eyes, the way they look and the head's up.
-## The eyes look [param k] of the way from [param look_from] to [param look_to] (each a target's name, "" where the head faces).
-static func _posed(mouth_in: Vector3, turn_in: float, tilt_in: float, roll_in: float, look_from: String, look_to: String, k: float,
+## The pose from where the mouth is and how the head is turned, drifting and breathing: the eyes, the way they look and the head's
+## up. The eyes look [param k] of the way from [param look_from] to [param look_to] (each a target's name, "" where the head
+## faces).
+static func _posed(mouth_in: Vector3, turn_in: float, tilt_in: float, roll_in: float, look_from: String, look_to: String,
+	k: float,
 		seed: int, t: float, plan: Dictionary) -> Dictionary:
 	var feel: Dictionary = plan.get("feel", FEEL)
 	var sway := clampf(float(feel.get("sway", 1.0)), 0.0, 3.0)
@@ -404,7 +426,8 @@ static func _posed(mouth_in: Vector3, turn_in: float, tilt_in: float, roll_in: f
 	var roll := roll_in + 1.2 * spin * Gesture.wave(seed + 13, t, 8.0, 3.0)
 	var facing := -mouth.normalized() if mouth.length() > 0.001 else Vector3.FORWARD
 	var face := Basis.looking_at(facing, Vector3.UP)
-	var head := face * Basis(Vector3.UP, -deg_to_rad(turn)) * Basis(Vector3.RIGHT, deg_to_rad(tilt)) * Basis(Vector3.BACK, -deg_to_rad(roll))
+	var head := face * Basis(Vector3.UP, -deg_to_rad(turn)) * Basis(Vector3.RIGHT, deg_to_rad(tilt)) \
+		* Basis(Vector3.BACK, -deg_to_rad(roll))
 	var look := head * Vector3.FORWARD
 	var up := head * Vector3.UP
 	var eyes := mouth + face * EYES
@@ -412,10 +435,12 @@ static func _posed(mouth_in: Vector3, turn_in: float, tilt_in: float, roll_in: f
 	var ahead := look.normalized()
 	# (eyes held on a target still waver as the held head does: never locked still)
 	var waver := Basis(Vector3.UP, -deg_to_rad(waver_turn)) * Basis(Vector3.RIGHT, deg_to_rad(waver_tilt))
-	var from := _wavered(((targets[look_from] as Vector3) - eyes).normalized(), waver) if targets.get(look_from) is Vector3 else ahead
+	var from := _wavered(((targets[look_from] as Vector3) - eyes).normalized(), waver) if targets.get(look_from) is Vector3 \
+		else ahead
 	var to := _wavered(((targets[look_to] as Vector3) - eyes).normalized(), waver) if targets.get(look_to) is Vector3 else ahead
 	look = from.slerp(to, clampf(k, 0.0, 1.0)) if from.dot(to) > -0.999 else to
-	return {"mouth": mouth, "eyes": eyes, "look": look.normalized(), "up": up.normalized(), "facing": (head * Vector3.FORWARD).normalized(),
+	return {"mouth": mouth, "eyes": eyes, "look": look.normalized(), "up": up.normalized(),
+		"facing": (head * Vector3.FORWARD).normalized(),
 		"turn": turn, "tilt": tilt, "roll": roll}
 
 
@@ -426,9 +451,9 @@ static func _wavered(dir: Vector3, waver: Basis) -> Vector3:
 	return (Basis.looking_at(dir, Vector3.UP) * waver * Vector3.FORWARD).normalized()
 
 
-## What the voice does at time [param t] of [param plan], heard at the microphone: `x` its pan (-1 the left ear to 1 the right, from
-## the mouth's angle round it), `y` its nearness (-1 backed off to 1 fully in, home 0) and `z` how muffled it is (0 the mouth facing
-## the microphone, 1 turned away).
+## What the voice does at time [param t] of [param plan], heard at the microphone: `x` its pan (-1 the left ear to 1 the right,
+## from the mouth's angle round it), `y` its nearness (-1 backed off to 1 fully in, home 0) and `z` how muffled it is (0 the mouth
+## facing the microphone, 1 turned away).
 static func lane_at(plan: Dictionary, t: float) -> Vector3:
 	var pose := pose_at(plan, t)
 	var m: Vector3 = pose["mouth"]
@@ -441,11 +466,13 @@ static func lane_at(plan: Dictionary, t: float) -> Vector3:
 	return Vector3(pan, clampf(near, -1.0, 1.0), muffle)
 
 
-## [param phrase] performed alone, measured as its designer is told it ([HeadBank], next/studio.md): over [param tries] performances, how
-## many times the voice crosses from ear to ear, its pan's range, how near and how far it comes, how muffled it gets, how long it
-## lasts, and how much two performances differ. `{crossings, pan_lo, pan_hi, nearest, farthest, muffled, seconds, differ}`.
+## [param phrase] performed alone, measured as its designer is told it ([HeadBank], next/studio.md): over [param tries]
+## performances, how many times the voice crosses from ear to ear, its pan's range, how near and how far it comes, how muffled it
+## gets, how long it lasts, and how much two performances differ. `{crossings, pan_lo, pan_hi, nearest, farthest, muffled,
+## seconds, differ}`.
 static func measure(phrase: Dictionary, tries := 3) -> Dictionary:
-	var out := {"crossings": 0.0, "pan_lo": 1.0, "pan_hi": -1.0, "nearest": 9.0, "farthest": 0.0, "muffled": 0.0, "seconds": 0.0, "differ": 0.0}
+	var out := {"crossings": 0.0, "pan_lo": 1.0, "pan_hi": -1.0, "nearest": 9.0, "farthest": 0.0, "muffled": 0.0, "seconds": 0.0,
+		"differ": 0.0}
 	var first: Array = []
 	for k in tries:
 		# the phrase called at the start and nothing after it

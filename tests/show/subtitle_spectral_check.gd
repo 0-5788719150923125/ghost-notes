@@ -105,7 +105,8 @@ func _stirs_and_settles() -> void:
 			_check(far < 0.02, "letters 70 behind the eye stood %.3f off their rest - the sea never settles" % far)
 			_check(vivid < 0.6, "a said letter behind the flare reached saturation %.2f - too intense" % vivid)
 		else:
-			_check(off < 0.002 and moved < 0.002, "silence stirred the letters just behind the eye %.3f and moved them %.3f - the measure cannot fail"
+			_check(off < 0.002 and moved < 0.002,
+				"silence stirred the letters just behind the eye %.3f and moved them %.3f - the measure cannot fail"
 				% [off, moved])
 
 
@@ -128,7 +129,8 @@ func _runs_back() -> void:
 			front = p
 		top = maxf(top, y)
 	var want := 100.0 - SubtitleSea.SPEED * (t - 0.5)
-	_check(front >= 0 and absf(float(front) - want) < 5.0, "the wave raised at letter 100 had come back to letter %d, not %.0f (the eye is at %.0f now)"
+	_check(front >= 0 and absf(float(front) - want) < 5.0,
+		"the wave raised at letter 100 had come back to letter %d, not %.0f (the eye is at %.0f now)"
 		% [front, want, 100.0 + 20.0 * (t - 0.6)])
 	_check(top > 0.05, "the wave had all but gone after 1.4 s (%.3f)" % top)
 
@@ -148,7 +150,8 @@ func _own_hues() -> void:
 			sum += line[p * SubtitleSea.STRIDE + 1]
 		pulls[key] = sum / 20.0
 	_check(float(pulls.fundamental) < -0.01 and float(pulls.sibilance) > 0.01,
-		"the fundamental's crests pulled the hue %.3f and sibilance's %.3f - each harmonic should crest in its own" % [pulls.fundamental, pulls.sibilance])
+		"the fundamental's crests pulled the hue %.3f and sibilance's %.3f - each harmonic should crest in its own"
+			% [pulls.fundamental, pulls.sibilance])
 
 
 func _pause_and_seek() -> void:
@@ -173,7 +176,8 @@ func _letters() -> void:
 	var subs := Subtitles.new()
 	var words: Array = [{"text": "ab", "t0": 0.0, "t1": 0.2, "sentence": 0}, {"text": "cde", "t0": 0.2, "t1": 0.5, "sentence": 0}]
 	subs.words = words
-	_check(subs.letter_of(0) == 0 and subs.letter_of(1) == 3 and subs.letter_of(2) == 7, "a word's first letter is not counted through the reading, a gap one")
+	_check(subs.letter_of(0) == 0 and subs.letter_of(1) == 3 and subs.letter_of(2) == 7,
+		"a word's first letter is not counted through the reading, a gap one")
 	words.append({"text": "fghi", "t0": 0.5, "t1": 0.9, "sentence": 1})
 	_check(subs.letter_of(3) == 12, "the letters were not read on as the words grew")
 	words.clear()

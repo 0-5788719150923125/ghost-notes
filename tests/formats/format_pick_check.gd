@@ -1,11 +1,11 @@
 extends Node
 
-## Smoke test for the picture settings in the Generative panel - the Format card's Format picker, the film controls
-## and the Look filters: builds the whole panel and reads the controls back. A table show's Format card offers Table's
-## formats alone and keeps its pick in its block, never the remembered format (the control: a reading's offers neither); at the
-## desk the Desk's own rows stand and keep its things in the block, its light the Environment's (the control: at its table, none), and a pick
-## from one to the other opens the note again around its rows. Restores the setting it found and
-## flushes that restore to disk (the debounce would not land before the check quits).
+## Smoke test for the picture settings in the Generative panel - the Format card's Format picker, the film controls and the Look
+## filters: builds the whole panel and reads the controls back. A table show's Format card offers Table's formats alone and keeps
+## its pick in its block, never the remembered format (the control: a reading's offers neither); at the desk the Desk's own rows
+## stand and keep its things in the block, its light the Environment's (the control: at its table, none), and a pick from one to
+## the other opens the note again around its rows. Restores the setting it found and flushes that restore to disk (the debounce
+## would not land before the check quits).
 ##
 ## Run: tests/run_boot_probe.sh tests/formats/format_pick_check.gd 90
 
@@ -126,13 +126,16 @@ func _run() -> void:
 	# remembered format; a block naming another format kept as it was until one of Table's is picked. The control: a reading's
 	# card offers none of Table's.
 	var reading_keys := Format.offered(["audio", "reading"])
-	if Format.offered(["audio", "reading", "episode"]) != ["table", "desk", "studio"] or reading_keys.has("table") or reading_keys.has("desk") or reading_keys.has("studio"):
-		print("vpick: FAILED - a table show is offered %s, a reading %s" % [str(Format.offered(["audio", "reading", "episode"])), str(reading_keys)])
+	if Format.offered(["audio", "reading", "episode"]) != ["table", "desk", "studio"] or reading_keys.has("table") \
+		or reading_keys.has("desk") or reading_keys.has("studio"):
+		print("vpick: FAILED - a table show is offered %s, a reading %s"
+			% [str(Format.offered(["audio", "reading", "episode"])), str(reading_keys)])
 		fails += 1
 	var remembered := Director.format
 	var at_table := FormatCard.new({"reading": true, "provides": ["text", "audio", "reading", "episode"], "blocks": {}})
 	at_table._pick(at_table._keys.find("desk"))
-	if at_table._keys != ["table", "desk", "studio"] or String(at_table.capture().get("use", "")) != "desk" or Director.format != remembered:
+	if at_table._keys != ["table", "desk", "studio"] or String(at_table.capture().get("use", "")) != "desk" or Director.format \
+		!= remembered:
 		print("vpick: FAILED - a table show's pick: keys %s, block %s, remembered '%s' (was '%s')"
 			% [str(at_table._keys), str(at_table.capture()), Director.format, remembered])
 		fails += 1
@@ -169,8 +172,8 @@ func _run() -> void:
 		print("vpick: at the desk, its own rows keep its things in the block (its light is the Environment's: a mood there is dropped); at the table none; a pick opens the note again")
 	at_desk.free()
 	at_its_table.free()
-	# A table show in portrait (TikTok, next/cards.md): its table takes the frame, its block keeps it and gives it back; a landscape
-	# one writes none, so every other table show's block stays as it was. The control: the desk has no portrait frame.
+	# A table show in portrait (TikTok, next/cards.md): its table takes the frame, its block keeps it and gives it back; a
+	# landscape one writes none, so every other table show's block stays as it was. The control: the desk has no portrait frame.
 	var frame_was := Director.frame
 	var tall := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": {"use": "table"}}})
 	tall.apply({"use": "table", "frame": "portrait"})
@@ -180,7 +183,8 @@ func _run() -> void:
 	var flat_block := tall.capture()
 	if took != "portrait" or String(tall_block.get("frame", "")) != "portrait" or flat_block.has("frame") \
 			or not Format.supports("table", "portrait") or Format.supports("desk", "portrait"):
-		print("vpick: FAILED - a table show in portrait: took '%s', block %s; in landscape %s" % [took, str(tall_block), str(flat_block)])
+		print("vpick: FAILED - a table show in portrait: took '%s', block %s; in landscape %s"
+			% [took, str(tall_block), str(flat_block)])
 		fails += 1
 	else:
 		print("vpick: a table show takes portrait from its block and keeps it there; landscape writes no frame")

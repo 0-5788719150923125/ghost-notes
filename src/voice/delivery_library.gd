@@ -1,12 +1,12 @@
 extends RefCounted
 class_name DeliveryLibrary
 
-## DeliveryLibrary - deliveries kept to say any note's words with (next/delivery.md): the library's `deliveries`
-## shelf ([Library]), one delivery a pair of files - `<slug>.json` (`{name, about, spec}`, the spec as its Lab or its designer left
-## it, [method DeliveryBank.spec_of]) and `<slug>.wav` (its last test, to hear on the Dex). Kept by a person's Keep, never
-## automatically. A delivery kept under a bank row's name or an act's ("excited", "drawn") is said that way in every note that says
-## it, unless a note tunes its own; one under a new name is a word every note's script may say. Read once and held: [member version]
-## moves on every write, and the shelf is read again then.
+## DeliveryLibrary - deliveries kept to say any note's words with (next/delivery.md): the library's `deliveries` shelf
+## ([Library]), one delivery a pair of files - `<slug>.json` (`{name, about, spec}`, the spec as its Lab or its designer left it,
+## [method DeliveryBank.spec_of]) and `<slug>.wav` (its last test, to hear on the Dex). Kept by a person's Keep, never
+## automatically. A delivery kept under a bank row's name or an act's ("excited", "drawn") is said that way in every note that
+## says it, unless a note tunes its own; one under a new name is a word every note's script may say. Read once and held: [member
+## version] moves on every write, and the shelf is read again then.
 
 const SHELF := "deliveries"
 
@@ -84,8 +84,8 @@ static func clean_name(name: String) -> String:
 	return n.left(40)
 
 
-## [param spec] kept as [param name], what it is said by [param about], its last test [param wav] beside it ("" for none). One kept
-## under that name is written over. "" kept, else why not.
+## [param spec] kept as [param name], what it is said by [param about], its last test [param wav] beside it ("" for none). One
+## kept under that name is written over. "" kept, else why not.
 static func keep(name: String, spec: Dictionary, about_ := "", wav := "") -> String:
 	if not Library.writable():
 		return "this session is read-only"

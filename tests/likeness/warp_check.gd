@@ -52,7 +52,8 @@ func _run() -> void:
 	# The layout coordinate as a float: the mouths read through it come back as themselves
 	var read := await _render(base, mouths, pts, pts, pts, "mouth")
 	var dm := _diff(read, mouths)
-	_ok(dm <= 2.0 / 255.0 + 1e-4, "the mouths read through the vertex color came back %.4f off - the coordinate is not a float" % dm)
+	_ok(dm <= 2.0 / 255.0 + 1e-4, "the mouths read through the vertex color came back %.4f off - the coordinate is not a float"
+		% dm)
 	var eyes := await _render(base, mouths, pts, pts, pts, "eyes")
 	var de := _diff(eyes, mouths)
 	_ok(de <= 2.0 / 255.0 + 1e-4, "the library read through the eyes' mask came back %.4f off" % de)
@@ -61,8 +62,10 @@ func _run() -> void:
 	for i in coarse.size():
 		coarse[i] = (coarse[i] / Vector2(SIZE) * 255.0).round() / 255.0 * Vector2(SIZE) + Vector2(0.7, 0.4)
 	var miss := await _render(base, mouths, pts, pts, coarse, "mouth")
-	_ok(_diff(miss, mouths) > 8.0 / 255.0, "coordinates off by a part of a texel read the same mouths (%.4f)" % _diff(miss, mouths))
-	print("warp_check: %s (%d checks, %d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
+	_ok(_diff(miss, mouths) > 8.0 / 255.0, "coordinates off by a part of a texel read the same mouths (%.4f)"
+		% _diff(miss, mouths))
+	print("warp_check: %s (%d checks, %d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
 

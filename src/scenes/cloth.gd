@@ -604,7 +604,8 @@ func _integrate(dt: float) -> void:
 	var wind := _wind / _mass
 	var inv_w := float(maxi(1, _gw - 1)) / maxf(0.0001, _gx1 - _gx0)
 	var inv_h := float(maxi(1, _gh - 1)) / maxf(0.0001, _gy1 - _gy0)
-	# Gusts are flattened out of their dictionaries before the node loop (dictionary lookups per node per gust outweigh the arithmetic).
+	# Gusts are flattened out of their dictionaries before the node loop (dictionary lookups per node per gust outweigh the
+	# arithmetic).
 	var ng := _gusts.size()
 	var gx_a := PackedFloat32Array()
 	var gy_a := PackedFloat32Array()

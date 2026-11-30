@@ -3,13 +3,12 @@ class_name FormatCard
 
 ## FormatCard - what the note is shown in, one card. Its block in a document is `format:`.
 ##
-## The format is what the show is carried on: a row of [member Format.REGISTRY] that no component
-## owns (the seeded show, full frame, a comic, a novel, a notebook, a tablet, a letter, a dispatch desk).
-## Under it stand the shared rows (the frame, scene hold and flourishes, the handwriting, the films), each
-## shown only where the format `uses` it (how its camera moves is the Camera card's, [CameraCard]), and under those the format's own rows (a row's
-## `card`: the Letter's desk and sketch writer, the Desk's desk, the Dispatch desk's number), built from the script the
-## row names. One block holds them all, only what the format uses: switching a Letter to a Tablet drops
-## the desk. The note's pictures stay the Pictures card's ([PicturesCard]).
+## The format is what the show is carried on: a row of [member Format.REGISTRY] that no component owns (the seeded show, full
+## frame, a comic, a novel, a notebook, a tablet, a letter, a dispatch desk). Under it stand the shared rows (the frame, scene
+## hold and flourishes, the handwriting, the films), each shown only where the format `uses` it (how its camera moves is the
+## Camera card's, [CameraCard]), and under those the format's own rows (a row's `card`: the Letter's desk and sketch writer, the
+## Desk's desk, the Dispatch desk's number), built from the script the row names. One block holds them all, only what the format
+## uses: switching a Letter to a Tablet drops the desk. The note's pictures stay the Pictures card's ([PicturesCard]).
 ##
 ## A format with rows of its own hands the reading what it reads (its `walk`, its `publish`), so the
 ## panel is built around it: picking or leaving one writes the block and opens the note again ([member
@@ -83,7 +82,8 @@ func _init(ctx := {"reading": true}) -> void:
 	_reading = bool(ctx.get("reading", false))
 	_reshape = ctx.get("reshape", Callable())
 	var blocks: Dictionary = ctx.get("blocks", {}) if ctx.get("blocks") is Dictionary else {}
-	_episodic = (ctx.get("provides", []) as Array).has("episode") or Components.provided(Components.attached_of(blocks)).has("episode")
+	_episodic = (ctx.get("provides", []) as Array).has("episode") \
+		or Components.provided(Components.attached_of(blocks)).has("episode")
 	_keys = Format.offered(["audio", "reading", "episode"] if _episodic else (["audio", "reading"] if _reading else ["audio"]))
 	if _episodic:
 		var named := String((blocks.get(KEY, {}) as Dictionary).get("use", "")) if blocks.get(KEY) is Dictionary else ""
@@ -345,7 +345,8 @@ func _pick(i: int) -> void:
 	if _episodic:
 		_fmt = k
 		_kept = {}
-		var said := "Format: %s - the next episode is made for it; each is shown in the one it was made for." % Registry.label(Format.REGISTRY, k)
+		var said := "Format: %s - the next episode is made for it; each is shown in the one it was made for." \
+			% Registry.label(Format.REGISTRY, k)
 		if _card_of(k) != _own_card and _reshape.is_valid():
 			noted.emit(said + " The note opens again with its settings.")
 			_reshape.call_deferred()

@@ -1,8 +1,8 @@
 extends Node
 
-## episode_environment_check - a table show's environment on the Environment card ([EpisodeEnvironment], [EnvironmentCard]): what the
-## open episode's table is heard with and what lasts in its air, listed, tuned, set aside, kept and added to, on an episode and a
-## library of its own.
+## episode_environment_check - a table show's environment on the Environment card ([EpisodeEnvironment], [EnvironmentCard]): what
+## the open episode's table is heard with and what lasts in its air, listed, tuned, set aside, kept and added to, on an episode
+## and a library of its own.
 ##
 ##   tests/run_boot_probe.sh tests/table_show/episode_environment_check.gd 90
 ##
@@ -12,8 +12,8 @@ extends Node
 ## - A property changed is the table's, as a hand's version, kept; the burst stays (the control: before, the level is the set
 ##   dresser's).
 ## - Unticked, an element is set aside and the table plays it no more; ticked, it plays again. Its × takes it off for good.
-## - Keep puts it in the library and its row says Kept. Added from the Dex, rain is heard on the table and fireflies drift over it;
-##   a light is refused (the table's light is its set dresser's). The Dex's shelves for a table hold no light.
+## - Keep puts it in the library and its row says Kept. Added from the Dex, rain is heard on the table and fireflies drift over
+##   it; a light is refused (the table's light is its set dresser's). The Dex's shelves for a table hold no light.
 ## - Test plays a sound alone and stops when pressed again (the control: the haze has none).
 ## - At the desk, where the episode has no table, the reading hears the Environment card's sound; at the table, the episode's.
 
@@ -57,7 +57,8 @@ func _run() -> void:
 	ep.write_json("plan", {"episode_title": "Weather", "staging": {"source": "deck"}, "spread": {"positions": [{"name": "One"}]},
 		"look": CardTable.sanitize_look({})})
 	ep.write_json("table", {"things": [], "materials": {},
-		"sound": {"why": "a porch in a storm", "wind": {"through": "trees", "level": 0.5}, "insects": {"kind": "crickets", "strength": 0.4}},
+		"sound": {"why": "a porch in a storm", "wind": {"through": "trees", "level": 0.5},
+			"insects": {"kind": "crickets", "strength": 0.4}},
 		"effects": [{"name": "mist", "kind": "fog", "where": "beyond the table", "density": 0.3},
 			{"name": "pop", "kind": "burst", "look": "sparks", "on": "close"}]})
 	var sec: EpisodeEnvironment = show._environment
@@ -86,7 +87,8 @@ func _run() -> void:
 	_ok(_effects(ep).any(func(f: Dictionary) -> bool: return String(f["kind"]) == "burst"), "the burst stays")
 
 	# Set aside, used again, taken off
-	_ok(sec.set_on(key_of.call("Insects"), false).is_empty() and not _sound(ep).has("insects"), "unticked, the table plays the insects no more")
+	_ok(sec.set_on(key_of.call("Insects"), false).is_empty() and not _sound(ep).has("insects"),
+		"unticked, the table plays the insects no more")
 	var aside: Array = sec.rows().filter(func(x: Dictionary) -> bool: return String(x["group"]) == "aside")
 	_ok(aside.size() == 1 and aside[0]["on"] == false, "its row is under Set aside, unticked")
 	_ok(sec.set_on(String(aside[0]["key"]), true).is_empty() and _sound(ep).has("insects"), "ticked again, it plays again")
@@ -94,7 +96,8 @@ func _run() -> void:
 		"its × takes the haze off the table")
 
 	# Keep, and from the Dex
-	_ok(sec.act(key_of.call("Wind"), "keep").is_empty() and EnvironmentLibrary.entries().size() == 1, "Keep puts the wind in the library")
+	_ok(sec.act(key_of.call("Wind"), "keep").is_empty() and EnvironmentLibrary.entries().size() == 1,
+		"Keep puts the wind in the library")
 	var wind_row: Array = sec.rows().filter(func(x: Dictionary) -> bool: return String(x["name"]) == "Wind")
 	_ok(not wind_row.is_empty() and ((wind_row[0]["verbs"] as Array).filter(func(v: Dictionary) -> bool: return String(v["key"]) == "keep")[0] as Dictionary)["label"] == "Kept",
 		"and its row says Kept")
@@ -118,9 +121,11 @@ func _run() -> void:
 	plan["staging"] = {"source": "none"}
 	ep.write_json("plan", plan)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ep.file_of("table")))
-	_ok(ed.environment.call() == null and env_card.sections() == [env_card.section], "the control: at the desk the card lists the note's own")
+	_ok(ed.environment.call() == null and env_card.sections() == [env_card.section],
+		"the control: at the desk the card lists the note's own")
 	var at_desk: Dictionary = ed.bed.of()
-	_ok(at_desk.has("make") and String(at_desk.get("key", "")).contains("rain"), "at the desk the reading hears the Environment card's (%s)" % str(at_desk.get("key", "")))
+	_ok(at_desk.has("make") and String(at_desk.get("key", "")).contains("rain"),
+		"at the desk the reading hears the Environment card's (%s)" % str(at_desk.get("key", "")))
 	_ok(is_equal_approx(ed.bed.level(), EnvironmentCard.Bed.new(env_card).level()), "at its level")
 	_finish(ed, was_root, was_library)
 

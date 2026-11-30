@@ -124,15 +124,16 @@ var _kept_name := ""
 var _pick_kept: Array = []
 ## Keep… and "Make it this note's own", and the samples ([VoiceKeep]): built with the Voice row.
 var keep: VoiceKeep
-## GPU on the Voice row: every voice made on the graphics card ([method VoiceHost.set_gpu]), a setting of the machine's, not the note's.
+## GPU on the Voice row: every voice made on the graphics card ([method VoiceHost.set_gpu]), a setting of the machine's, not the
+## note's.
 var _gpu: Button
 const GPU_TIP := ("Make the voices on the graphics card (NVIDIA, CUDA) in place of the processor: Kokoro about ten times faster, the "
 	+ "same voice. The first time, its environment is installed (about 1.5 GB) while the voice goes on reading on the processor. "
 	+ "A setting of this machine's, for every note. Switching stops what is playing.")
-## The deliveries the note says its own way (next/delivery.md; the Voice card's list, [DeliverySection]), by
-## name: `{off, strength, tuned, added, about}` - set aside, said stronger or weaker, said as its Lab's version used (kept in its
-## folder, [method delivery_folder]), put on the list by hand (a script that never says it keeps it), and what a name of the note's
-## own is. Kept in the voice block's `deliveries`.
+## The deliveries the note says its own way (next/delivery.md; the Voice card's list, [DeliverySection]), by name: `{off,
+## strength, tuned, added, about}` - set aside, said stronger or weaker, said as its Lab's version used (kept in its folder,
+## [method delivery_folder]), put on the list by hand (a script that never says it keeps it), and what a name of the note's own
+## is. Kept in the voice block's `deliveries`.
 var deliveries := {}
 
 
@@ -472,8 +473,10 @@ func _build_sound(box: VBoxContainer) -> void:
 		+ "already-generated audio keeps its pauses.")
 	box.add_child(ReaderBrowser._heading("Pause"))
 	_pause = _pause_row(box, "Commas", "How long to rest at a comma, a semicolon or a colon." + how)
-	_pause_sentence = _pause_row(box, "Sentences", "How long to rest at the end of a sentence - a full stop, a question or an exclamation." + how)
-	_pause_paragraph = _pause_row(box, "Paragraphs", "How long to rest at the end of a paragraph, where the text leaves a blank line." + how)
+	_pause_sentence = _pause_row(box, "Sentences",
+		"How long to rest at the end of a sentence - a full stop, a question or an exclamation." + how)
+	_pause_paragraph = _pause_row(box, "Paragraphs",
+		"How long to rest at the end of a paragraph, where the text leaves a blank line." + how)
 	box.add_child(ReaderBrowser._heading("Space"))
 	_fx_echo = _fx_slider(box, "Echo", 0.0,
 		"The room the voice is in. Low settings are a small close room - the repeat is short enough "
@@ -789,7 +792,8 @@ func delivery_tuning() -> Dictionary:
 	return {"tuned": tuned, "strength": strength, "off": off, "about": about}
 
 
-## The deliveries changed (a tick, a strength, a version, one added or taken off): kept in the block, and the reading planned again.
+## The deliveries changed (a tick, a strength, a version, one added or taken off): kept in the block, and the reading planned
+## again.
 func deliveries_changed() -> void:
 	panel.touch()
 	panel.mark_stale()
@@ -1118,7 +1122,8 @@ func ask_rename(i: int) -> void:
 	var edit := LineEdit.new()
 	edit.text = old
 	edit.max_length = 80
-	edit.tooltip_text = "Every cue in the words that hands a line to %s will name this instead; the voice keeps its settings." % old
+	edit.tooltip_text = "Every cue in the words that hands a line to %s will name this instead; the voice keeps its settings." \
+		% old
 	col.add_child(edit)
 	var why := Label.new()
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1137,7 +1142,8 @@ func ask_rename(i: int) -> void:
 	dlg.confirmed.connect(func() -> void:
 		var err := rename_voice(old, edit.text)
 		var own := panel.walk == null or panel.walk.reads_source()
-		panel.status(("Renamed %s to %s, %s." % [old, edit.text.strip_edges(), "in every cue" if own else "in the brief and every episode"])
+		panel.status(("Renamed %s to %s, %s."
+			% [old, edit.text.strip_edges(), "in every cue" if own else "in the brief and every episode"])
 			if err.is_empty() else "Not renamed: " + err)
 		dlg.queue_free())
 	dlg.canceled.connect(dlg.queue_free)
@@ -1157,7 +1163,8 @@ func slot_cfg(i: int) -> Dictionary:
 	return _merge(_slots[clampi(i, 0, _slots.size() - 1)] as Dictionary)
 
 
-## Which ear [param who] is heard in ([method Delivery.pan_of_seat]): what a voice over the line is placed by ([method ReadingJoin.side_between]).
+## Which ear [param who] is heard in ([method Delivery.pan_of_seat]): what a voice over the line is placed by ([method
+## ReadingJoin.side_between]).
 func pan_of(who: String) -> float:
 	return Delivery.pan_of_seat(float(cfg_of(who).get("seat", 0.0)))
 
@@ -1350,7 +1357,8 @@ func _rebuild_tabs() -> void:
 		var at := i
 		b.pressed.connect(func() -> void: _on_tab_selected(at))
 		b.gui_input.connect(func(e: InputEvent) -> void:
-			if e is InputEventMouseButton and (e as InputEventMouseButton).double_click and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			if e is InputEventMouseButton and (e as InputEventMouseButton).double_click \
+				and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 				ask_rename(at))
 		_tabs.add_child(b)
 	_refresh_tab_labels()

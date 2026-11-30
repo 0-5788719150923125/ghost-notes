@@ -6,15 +6,16 @@ class_name DeskRows
 ## [DeskProps]), and how it is lit is the Environment card's ([EnvironmentCard]).
 ##
 ## What is on the desk is chosen: a tick per [constant DeskLook.THINGS] row (the block's `things`, [method set_thing]); the number
-## only places them and draws how they look (paper, ink, top), never how a word is written. Until they are chosen they are what the
-## number drew, and the first change of anything on the desk, the number included, keeps them ([method _hold]). A number of 0 is the
-## owner's own desk ([member own_seed]).
+## only places them and draws how they look (paper, ink, top), never how a word is written. Until they are chosen they are what
+## the number drew, and the first change of anything on the desk, the number included, keeps them ([method _hold]). A number of 0
+## is the owner's own desk ([member own_seed]).
 ##
 ## Its owner keeps what it holds in the Format card's block ([method capture], [method apply]), hands it to what draws the desk
 ## ([method picks]), touches the note on [signal changed] and dresses a playing desk again on [signal redress].
 
-## Its keys in the Format card's block: the desk's number (0: the owner's own), what is written on the index cards, and, once chosen, `things` ([constant DeskLook.THINGS] keys; none written: the number's) and `makes` (a thing
-## played by a prop kept in the library, `{kind: {kept: name}}` - a desk thing refined, [method set_make]).
+## Its keys in the Format card's block: the desk's number (0: the owner's own), what is written on the index cards, and, once
+## chosen, `things` ([constant DeskLook.THINGS] keys; none written: the number's) and `makes` (a thing played by a prop kept in
+## the library, `{kind: {kept: name}}` - a desk thing refined, [method set_make]).
 const KNOBS := {"seed": 0, "card_text": ""}
 ## How long the index cards' words rest unchanged before a playing desk is dressed again with them (seconds).
 const CARD_SETTLE := 0.6
@@ -88,7 +89,8 @@ func card_text() -> String:
 	return String(_knobs["card_text"])
 
 
-## The props kept in the library that play the desk's things, `{kind: {kept: name, v}}` ([method set_make], [method PropMakes.chosen]).
+## The props kept in the library that play the desk's things, `{kind: {kept: name, v}}` ([method set_make], [method
+## PropMakes.chosen]).
 func desk_makes() -> Dictionary:
 	return (_knobs.get("makes", {}) as Dictionary).duplicate(true)
 
@@ -136,7 +138,8 @@ func _build(own_said: String) -> void:
 	again.pressed.connect(func() -> void: _seed_box.value = randi_range(1, 99999))
 	srow.add_child(again)
 
-	# What is written on the index cards (shown while they are on the desk), the right way up from the writer's seat ([method DeskLook._write])
+	# What is written on the index cards (shown while they are on the desk), the right way up from the writer's seat ([method
+	# DeskLook._write])
 	_card_box = TextField.new("On the index cards", "Nothing - the cards are blank",
 		"Written on the top index card or sticky note in the writer's hand and the desk's ink, line "
 		+ "for line as typed here - smaller where it needs the room, wrapped to the card's width. Nothing on the desk moves "
@@ -199,8 +202,8 @@ func set_thing(kind: String, on: bool) -> void:
 	redress.emit()
 
 
-## Thing [param kind] played by [param choice] as the Dex's Choose… hands it ([MakeShelf]): "" done, else why not. A thing is taken
-## off the desk by [method set_thing], never by a choice.
+## Thing [param kind] played by [param choice] as the Dex's Choose… hands it ([MakeShelf]): "" done, else why not. A thing is
+## taken off the desk by [method set_thing], never by a choice.
 func choose(kind: String, choice: Dictionary) -> String:
 	if not DeskLook.THINGS.has(kind) or not PropMakes.ROLES.has(kind):
 		return "a desk sets out no such thing"

@@ -4,38 +4,43 @@ class_name DispatchRoots
 ## DispatchRoots - the roots of the hollow (next/dispatch.md): large roots crawling down from the ceiling like neurons,
 ## some past the desk, some onto it and across it toward the chair.
 ##
-## Grown from the seed: each root is a walk from the ceiling, drawn down and wandering, splitting now and then into
-## thinner roots (a swelling at each split), thinning to its tip; at the floor it crawls a little way and ends. The
-## hanging ones stand behind the desk and at its ends, never over it or in front of the terminal; some come down past its
-## edge to the floor. Systems of their own stand beside the desk on both sides, coming down to the floor and crawling a
-## long way along it; at each end one clings under the desk's edge, runs down its front corner and out across the floor
-## toward the chair. The ones on the desk come down behind it, over its far edge or its ends where there is a gap, and
-## crawl across its top toward the chair through the open room between the things standing on it ([member
-## DispatchSet.footprints]), meandering, each as thick as its way lets it be, and after a moderate reach go over the near edge
-## and hang down the desk's front ([method _desk_root]); how much of each is grown is a pure function of show time
-## and its Growth ([method grow]: all of it from the start unless told otherwise), its tip a taper moving on along it. No root goes through
-## what fills the air beside the desk ([member DispatchSet.clear]: the printer's paper and its heap): it goes round ([method
-## _cleared]).
+## Grown from the seed: each root is a walk from the ceiling, drawn down and wandering, splitting now and then into thinner roots
+## (a swelling at each split), thinning to its tip; at the floor it crawls a little way and ends. The hanging ones stand behind
+## the desk and at its ends, never over it or in front of the terminal; some come down past its edge to the floor. Systems of
+## their own stand beside the desk on both sides, coming down to the floor and crawling a long way along it; at each end one
+## clings under the desk's edge, runs down its front corner and out across the floor toward the chair. The ones on the desk come
+## down behind it, over its far edge or its ends where there is a gap, and crawl across its top toward the chair through the open
+## room between the things standing on it ([member DispatchSet.footprints]), meandering, each as thick as its way lets it be, and
+## after a moderate reach go over the near edge and hang down the desk's front ([method _desk_root]); how much of each is grown is
+## a pure function of show time and its Growth ([method grow]: all of it from the start unless told otherwise), its tip a taper
+## moving on along it. No root goes through what fills the air beside the desk ([member DispatchSet.clear]: the printer's paper
+## and its heap): it goes round ([method _cleared]).
 ##
-## A prop on the Dispatch desk's Props card ([DispatchProps]): how many hang, cross the desk and stand beside it, how thick they are,
-## how much they wander, how often they split and how fast the desk's grow are its properties ([constant FIELDS]), each set by a person or drawn by its own
-## number ([Roll]); kept unrolled, they are the hollow's own, grown from the desk's number.
+## A prop on the Dispatch desk's Props card ([DispatchProps]): how many hang, cross the desk and stand beside it, how thick they
+## are, how much they wander, how often they split and how fast the desk's grow are its properties ([constant FIELDS]), each set
+## by a person or drawn by its own number ([Roll]); kept unrolled, they are the hollow's own, grown from the desk's number.
 
 ## What the roots can be told: how many hang from the ceiling, cross the desk and stand beside it on each side, how thick they are
 ## (over their own), how much they wander, how often they split, and how fast the ones on the desk grow to their full length.
 ## Their defaults are the hollow's own; Growth is never rolled.
 const FIELDS := {
-	"hanging": {"label": "Hanging", "blurb": "How many systems of roots hang from the ceiling.", "type": "int", "min": 0, "max": 48, "step": 1,
+	"hanging": {"label": "Hanging", "blurb": "How many systems of roots hang from the ceiling.", "type": "int", "min": 0,
+		"max": 48, "step": 1,
 		"default": 24, "roll": [12, 36]},
-	"on_desk": {"label": "On the desk", "blurb": "How many crawl across the desk toward the chair.", "type": "int", "min": 0, "max": 8,
+	"on_desk": {"label": "On the desk", "blurb": "How many crawl across the desk toward the chair.", "type": "int", "min": 0,
+		"max": 8,
 		"step": 1, "default": 4, "roll": [2, 6]},
-	"beside": {"label": "Beside", "blurb": "How many stand beside the desk on each side.", "type": "int", "min": 0, "max": 16, "step": 1,
+	"beside": {"label": "Beside", "blurb": "How many stand beside the desk on each side.", "type": "int", "min": 0, "max": 16,
+		"step": 1,
 		"default": 8, "roll": [4, 12]},
-	"thick": {"label": "Thickness", "blurb": "How thick they are, over the hollow's own.", "type": "float", "min": 0.4, "max": 2.0,
+	"thick": {"label": "Thickness", "blurb": "How thick they are, over the hollow's own.", "type": "float", "min": 0.4,
+		"max": 2.0,
 		"step": 0.05, "default": 1.0, "roll": [0.7, 1.35]},
-	"wander": {"label": "Wander", "blurb": "How much they wander as they come down.", "type": "float", "min": 0.05, "max": 0.9, "step": 0.01,
+	"wander": {"label": "Wander", "blurb": "How much they wander as they come down.", "type": "float", "min": 0.05, "max": 0.9,
+		"step": 0.01,
 		"default": 0.42, "roll": [0.26, 0.6]},
-	"split": {"label": "Splits", "blurb": "How often they split into thinner roots.", "type": "float", "min": 0.0, "max": 0.15, "step": 0.005,
+	"split": {"label": "Splits", "blurb": "How often they split into thinner roots.", "type": "float", "min": 0.0, "max": 0.15,
+		"step": 0.005,
 		"default": 0.05, "roll": [0.025, 0.085]},
 	"growth": {"label": "Growth", "blurb": "How fast the roots on the desk reach their full length: 1 there from the start, 0 never past where they begin, faster the higher between.",
 		"type": "float", "min": 0.0, "max": 1.0, "step": 0.01, "default": 1.0},
@@ -55,10 +60,10 @@ const DESK_THICK := Vector2(0.018, 0.03)
 ## goes only where there is room for a root this thick and more, never squeezed between two things.
 const CELL := 0.02
 const GRID_MARGIN := 0.04
-## A root on the desk (m): the least and most it reaches across the top before it goes over the near edge; a way to the edge
-## up to this much longer than its reach is still taken, a longer one left for an end on the top; a way shorter than the least
-## of all is no root on the desk. How far down the desk's front
-## it hangs once over. How thick it is where it comes over the far edge (over its own), and how much of that goes over the near one.
+## A root on the desk (m): the least and most it reaches across the top before it goes over the near edge; a way to the edge up to
+## this much longer than its reach is still taken, a longer one left for an end on the top; a way shorter than the least of all is
+## no root on the desk. How far down the desk's front it hangs once over. How thick it is where it comes over the far edge (over
+## its own), and how much of that goes over the near one.
 const DESK_REACH := Vector2(0.45, 0.85)
 const REACH_OVER := 1.25
 const REACH_LEAST := 0.2
@@ -157,11 +162,13 @@ func build(seed: int, footprints: Array, held := Rect2(), clear: Array = [], spe
 	while paths.size() < hanging_n * 3 and tries < hanging_n * 6:
 		tries += 1
 		var near := r.randf() < 0.6
-		var at := Vector3(r.randf_range(-2.4, 2.4), DispatchSet.CEILING, r.randf_range(-1.5, -0.62) if near else r.randf_range(-2.4, 0.6))
+		var at := Vector3(r.randf_range(-2.4, 2.4), DispatchSet.CEILING, r.randf_range(-1.5, -0.62) if near
+			else r.randf_range(-2.4, 0.6))
 		if _kept_out(at):
 			continue
 		var made: Array = []
-		_walk(r, at, Vector3(r.randf_range(-0.4, 0.4), -1.0, r.randf_range(-0.3, 0.3)).normalized(), r.randf_range(thick.x, thick.y),
+		_walk(r, at, Vector3(r.randf_range(-0.4, 0.4), -1.0, r.randf_range(-0.3, 0.3)).normalized(),
+			r.randf_range(thick.x, thick.y),
 			r.randf_range(2.6, 5.0), 0, made)
 		paths.append_array(made)
 		if paths.size() >= hanging_n * 3:
@@ -171,9 +178,11 @@ func build(seed: int, footprints: Array, held := Rect2(), clear: Array = [], spe
 		var tries_side := 0
 		while n < beside_n and tries_side < beside_n * 4:
 			tries_side += 1
-			var at := Vector3(side * r.randf_range(BESIDE_OUT, DispatchSet.ROOM.x - 0.3), DispatchSet.CEILING, r.randf_range(-1.8, 0.7))
+			var at := Vector3(side * r.randf_range(BESIDE_OUT, DispatchSet.ROOM.x - 0.3), DispatchSet.CEILING,
+				r.randf_range(-1.8, 0.7))
 			var made: Array = []
-			_walk(r, at, Vector3(r.randf_range(-0.3, 0.3), -1.0, r.randf_range(-0.3, 0.3)).normalized(), r.randf_range(thick.x, thick.y * 0.85),
+			_walk(r, at, Vector3(r.randf_range(-0.3, 0.3), -1.0, r.randf_range(-0.3, 0.3)).normalized(),
+				r.randf_range(thick.x, thick.y * 0.85),
 				r.randf_range(3.2, 5.6), 1, made, 0.55, BESIDE_OUT * side)
 			paths.append_array(made)
 			n += 1
@@ -200,9 +209,9 @@ func build(seed: int, footprints: Array, held := Rect2(), clear: Array = [], spe
 	return root
 
 
-## How much of the desk's roots is grown at show time [param t] at Growth [param growth]: all of it at 1; [constant GROWN_AT_START]
-## for ever at 0; between, from that at the start to all of it, easing out, after [constant GROWN_BY] seconds at one half (sooner
-## the higher).
+## How much of the desk's roots is grown at show time [param t] at Growth [param growth]: all of it at 1; [constant
+## GROWN_AT_START] for ever at 0; between, from that at the start to all of it, easing out, after [constant GROWN_BY] seconds at
+## one half (sooner the higher).
 static func grown(t: float, growth: float) -> float:
 	if growth >= 1.0:
 		return 1.0
@@ -243,7 +252,8 @@ func _walk(r: RandomNumberGenerator, at: Vector3, dir: Vector3, r0: float, budge
 	var gone := 0.0
 	var on_floor := 0.0
 	while gone < budget:
-		d = (d + Vector3(r.randf_range(-1, 1), r.randf_range(-0.6, 0.6), r.randf_range(-1, 1)) * float(_v["wander"]) + Vector3.DOWN * DOWN).normalized()
+		d = (d + Vector3(r.randf_range(-1, 1), r.randf_range(-0.6, 0.6), r.randf_range(-1, 1)) * float(_v["wander"])
+			+ Vector3.DOWN * DOWN).normalized()
 		var next := p + d * STEP
 		if _kept_out(next):
 			var away := _away(next)
@@ -295,8 +305,8 @@ static func _merged(boxes: Array) -> Array:
 
 
 ## [param pts] (each [param rad] thick) kept out of what no root goes through ([member _clear]) - the first [param upto] of them,
-## all for -1: each run of points inside one box pushed out together through the side (x or z, never up or down) that moves the run
-## least in all - so a root passing through goes round the box's side, one only grazing it out by the face it touched -
+## all for -1: each run of points inside one box pushed out together through the side (x or z, never up or down) that moves the
+## run least in all - so a root passing through goes round the box's side, one only grazing it out by the face it touched -
 ## [constant CLEAR_GAP] off.
 func _cleared(pts: PackedVector3Array, rad: PackedFloat32Array, upto := -1) -> PackedVector3Array:
 	if _clear.is_empty():
@@ -345,8 +355,8 @@ static func _to_face(p: Vector3, g: AABB, face: int) -> Vector3:
 	return p
 
 
-## [param path] (`{points, radii}`) with each step longer than [constant DENSE_STEP] filled in along a smooth curve through its own
-## points (Catmull-Rom; its radii between): the line its tube is drawn along ([method _mesh]), so what is kept clear ([method
+## [param path] (`{points, radii}`) with each step longer than [constant DENSE_STEP] filled in along a smooth curve through its
+## own points (Catmull-Rom; its radii between): the line its tube is drawn along ([method _mesh]), so what is kept clear ([method
 ## _cleared]) is what is drawn - a long step's chord never cuts through what its ends go round.
 static func _dense(path: Dictionary) -> Dictionary:
 	var pts: PackedVector3Array = path["points"]
@@ -367,7 +377,8 @@ static func _dense(path: Dictionary) -> Dictionary:
 		for k in range(1, steps):
 			var u := float(k) / float(steps)
 			var u2 := u * u
-			out_p.append(0.5 * (2.0 * b + (c - a) * u + (2.0 * a - 5.0 * b + 4.0 * c - d) * u2 + (3.0 * b - a - 3.0 * c + d) * u2 * u))
+			out_p.append(0.5
+				* (2.0 * b + (c - a) * u + (2.0 * a - 5.0 * b + 4.0 * c - d) * u2 + (3.0 * b - a - 3.0 * c + d) * u2 * u))
 			out_r.append(lerpf(rad[i], rad[i + 1], u))
 	out_p.append(pts[n - 1])
 	out_r.append(rad[n - 1])
@@ -378,8 +389,8 @@ static func _dense(path: Dictionary) -> Dictionary:
 
 
 ## [param pts] kept out of what no root goes through ([method _cleared]) as it will be drawn: cleared, smoothed as its tube is
-## ([method _smoothed]) and cleared again, [constant CLEAR_PASSES] times - so where a run of it was moved out to a face, the stretch
-## between that and the rest is drawn outside too. The first [param upto] of them, all for -1.
+## ([method _smoothed]) and cleared again, [constant CLEAR_PASSES] times - so where a run of it was moved out to a face, the
+## stretch between that and the rest is drawn outside too. The first [param upto] of them, all for -1.
 func _kept_clear(pts: PackedVector3Array, rad: PackedFloat32Array, upto := -1) -> PackedVector3Array:
 	var out := _cleared(pts, rad, upto)
 	if _clear.is_empty():
@@ -389,9 +400,9 @@ func _kept_clear(pts: PackedVector3Array, rad: PackedFloat32Array, upto := -1) -
 	return out
 
 
-## Hanging root [param path] (`{points, radii}`) as it is drawn, kept out of what no root goes through ([member _clear]): filled in
-## ([method _dense]), cleared, then [constant CLEAR_PASSES] times filled in where clearing left a jump, smoothed and cleared again,
-## and filled in and cleared a last time - kept `drawn`, so its tube is drawn on just these points ([method _mesh]).
+## Hanging root [param path] (`{points, radii}`) as it is drawn, kept out of what no root goes through ([member _clear]): filled
+## in ([method _dense]), cleared, then [constant CLEAR_PASSES] times filled in where clearing left a jump, smoothed and cleared
+## again, and filled in and cleared a last time - kept `drawn`, so its tube is drawn on just these points ([method _mesh]).
 func _drawn_clear(path: Dictionary) -> Dictionary:
 	var out := _dense(path)
 	if _clear.is_empty():
@@ -406,8 +417,8 @@ func _drawn_clear(path: Dictionary) -> Dictionary:
 	return out
 
 
-## [param pts] smoothed once as a root's tube is drawn ([method _mesh]): each point a quarter of the way to its neighbours' middle, its
-## ends kept; the first [param upto] of them, all for -1.
+## [param pts] smoothed once as a root's tube is drawn ([method _mesh]): each point a quarter of the way to its neighbours'
+## middle, its ends kept; the first [param upto] of them, all for -1.
 static func _smoothed(pts: PackedVector3Array, upto := -1) -> PackedVector3Array:
 	var n := pts.size()
 	var m := n if upto < 0 else mini(upto, n)
@@ -579,7 +590,8 @@ func _desk_root(r: RandomNumberGenerator, k: int, grid: AStarGrid2D, out: Array,
 		var at := r.randi_range(int(flat.size() * 0.25), maxi(int(flat.size() * 0.8), int(flat.size() * 0.25) + 1))
 		at = clampi(at, 1, flat.size() - 2)
 		var grow_from := clampf((lens_all[edge + at] - lens_all[edge]) / grown_len, 0.0, 1.0)
-		var dir := (flat[at + 1] - flat[at - 1]).normalized().rotated(r.randf_range(0.7, 1.3) * (1.0 if r.randf() < 0.5 else -1.0))
+		var dir := (flat[at + 1] - flat[at - 1]).normalized().rotated(r.randf_range(0.7, 1.3)
+			* (1.0 if r.randf() < 0.5 else -1.0))
 		var tp := PackedVector3Array()
 		var p := flat[at]
 		var tr := maxf(flat_r[at] * 0.45, TIP)
@@ -587,7 +599,8 @@ func _desk_root(r: RandomNumberGenerator, k: int, grid: AStarGrid2D, out: Array,
 			tp.append(Vector3(p.x, y + tr * 0.8, p.y))
 			dir = dir.rotated(r.randf_range(-0.45, 0.45))
 			var next := p + dir * 0.012
-			if _blocked(next, tr + 0.008) or absf(next.x) > DispatchSet.DESK_W * 0.5 - 0.02 or next.y > DispatchSet.NEAR - 0.02 or next.y < DispatchSet.FAR + 0.01:
+			if _blocked(next, tr + 0.008) or absf(next.x) > DispatchSet.DESK_W * 0.5 - 0.02 or next.y > DispatchSet.NEAR - 0.02 \
+				or next.y < DispatchSet.FAR + 0.01:
 				break
 			p = next
 		if tp.size() >= 5:
@@ -627,7 +640,8 @@ func room_at(p: Vector2) -> float:
 	var least := INF
 	for f in _feet:
 		var rect: Rect2 = f
-		var d := Vector2(maxf(maxf(rect.position.x - p.x, p.x - rect.end.x), 0.0), maxf(maxf(rect.position.y - p.y, p.y - rect.end.y), 0.0)).length()
+		var d := Vector2(maxf(maxf(rect.position.x - p.x, p.x - rect.end.x), 0.0),
+			maxf(maxf(rect.position.y - p.y, p.y - rect.end.y), 0.0)).length()
 		least = minf(least, d)
 	return least
 
@@ -793,7 +807,8 @@ func _eased(r: RandomNumberGenerator, way: PackedVector2Array) -> PackedVector2A
 		var side := (pts[i + 1] - pts[i - 1]).normalized().orthogonal()
 		var spare := maxf(room_at(pts[i]) - GRID_MARGIN, 0.0) * 0.5
 		var ends := minf(smoothstep(0.0, SWAY_EASE, along), smoothstep(0.0, SWAY_EASE, total - along))
-		var by := minf(SWAY, spare) * ends * (0.65 * sin(along * TAU / SWAY_WAVES.x + ph.x) + 0.35 * sin(along * TAU / SWAY_WAVES.y + ph.y))
+		var by := minf(SWAY, spare) * ends \
+			* (0.65 * sin(along * TAU / SWAY_WAVES.x + ph.x) + 0.35 * sin(along * TAU / SWAY_WAVES.y + ph.y))
 		var q := pts[i] + side * by
 		q.x = clampf(q.x, -half.x, half.x)
 		q.y = clampf(q.y, DispatchSet.FAR + SWAY_IN, DispatchSet.NEAR)
@@ -848,7 +863,8 @@ func _gaps() -> Array:
 	var x := -DispatchSet.DESK_W * 0.5 + 0.06
 	while x < DispatchSet.DESK_W * 0.5 - 0.06:
 		var p := Vector2(x, DispatchSet.FAR + 0.015)
-		if not _blocked(p, GRID_MARGIN) and not _blocked(p + Vector2(0, 0.06), GRID_MARGIN) and not _drops_through(p + Vector2(0, -0.08)):
+		if not _blocked(p, GRID_MARGIN) and not _blocked(p + Vector2(0, 0.06), GRID_MARGIN) \
+			and not _drops_through(p + Vector2(0, -0.08)):
 			out.append(p)
 			x += 0.16
 		x += 0.02
@@ -863,8 +879,8 @@ func _gaps() -> Array:
 	return out
 
 
-## Whether a root coming down at [param p] (x, z) would come down through what it must not go through ([member _clear]), as thick as
-## a root on the desk at its thickest, and far enough round for its drop's wander.
+## Whether a root coming down at [param p] (x, z) would come down through what it must not go through ([member _clear]), as thick
+## as a root on the desk at its thickest, and far enough round for its drop's wander.
 func _drops_through(p: Vector2) -> bool:
 	for b in _clear:
 		var box: AABB = b

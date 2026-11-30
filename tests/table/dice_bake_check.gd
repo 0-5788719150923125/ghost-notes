@@ -1,9 +1,10 @@
 extends SceneTree
 
-## dice_bake_check - every throw lands and can be read, in real bodies (next/tabletop.md): [DiceBake] run for real, in a process of
-## its own, from a request a table would write: each person's dice from where they sit, a figure in the way. It holds that every die
-## came to rest flat on the table in the picture, that a throw took a throw's time, came from the side it was thrown from, was heard
-## only where a die was really moving, and is the same twice. Control: gravity is measured, and low gravity would read as low.
+## dice_bake_check - every throw lands and can be read, in real bodies (next/tabletop.md): [DiceBake] run for real, in a process
+## of its own, from a request a table would write: each person's dice from where they sit, a figure in the way. It holds that
+## every die came to rest flat on the table in the picture, that a throw took a throw's time, came from the side it was thrown
+## from, was heard only where a die was really moving, and is the same twice. Control: gravity is measured, and low gravity would
+## read as low.
 ##
 ##     timeout 300 godot --headless --path . --script tests/table/dice_bake_check.gd
 
@@ -41,7 +42,8 @@ static func _request(out: String) -> Dictionary:
 	return {"out": out, "seed": 9, "solids": [], "rolls": [
 		{"id": 1, "seat": 105.0, "dice": dice.call([20], "plastic"), "figures": []},
 		{"id": 2, "seat": -105.0, "dice": dice.call([20, 20], "metal"), "figures": []},
-		{"id": 3, "seat": 50.0, "dice": dice.call([6, 6, 6, 6, 6, 6, 6, 6], "plastic"), "figures": [{"at": Vector2(0.0, -0.03), "w": 0.03, "down": false}]},
+		{"id": 3, "seat": 50.0, "dice": dice.call([6, 6, 6, 6, 6, 6, 6, 6], "plastic"),
+			"figures": [{"at": Vector2(0.0, -0.03), "w": 0.03, "down": false}]},
 		{"id": 4, "seat": -50.0, "dice": dice.call([4, 8, 10, 12], "stone"), "figures": []},
 		{"id": 5, "seat": 0.0, "dice": dice.call([20], "wood", 1.6), "figures": []},
 		{"id": 6, "seat": 180.0, "dice": dice.call([10, 10], "glass"), "figures": []},
@@ -55,7 +57,9 @@ func _bake(out: String) -> Dictionary:
 	f.close()
 	DirAccess.remove_absolute(out)
 	var output: Array = []
-	var pid := OS.create_process(OS.get_executable_path(), PackedStringArray(["--path", ProjectSettings.globalize_path("res://"), "--log-file", out + ".log", "--headless", "--fixed-fps", str(DiceBake.TICKS), "--script", "res://src/table/dice_bake.gd", "--", req]))
+	var pid := OS.create_process(OS.get_executable_path(),
+		PackedStringArray(["--path", ProjectSettings.globalize_path("res://"), "--log-file", out + ".log", "--headless",
+		"--fixed-fps", str(DiceBake.TICKS), "--script", "res://src/table/dice_bake.gd", "--", req]))
 	if pid <= 0:
 		return {}
 	while OS.is_process_running(pid):
@@ -79,7 +83,8 @@ func _read(rec: Dictionary) -> void:
 		var got: Dictionary = rolls[id]
 		var dice: Array = got["dice"]
 		_check(dice.size() == (rd["dice"] as Array).size(), "throw %d has its dice" % id)
-		_check(float(got["dur"]) > 0.2 and float(got["dur"]) < DiceBake.WATCH_MOST, "throw %d took a throw's time: %.2f" % [id, float(got["dur"])])
+		_check(float(got["dur"]) > 0.2 and float(got["dur"]) < DiceBake.WATCH_MOST, "throw %d took a throw's time: %.2f"
+			% [id, float(got["dur"])])
 		for k in dice.size():
 			var d: Dictionary = dice[k]
 			var keys: PackedFloat32Array = d["keys"]
@@ -92,12 +97,15 @@ func _read(rec: Dictionary) -> void:
 			_check(float(read["dot"]) >= Dice.flat_enough(shape), "throw %d die %d lies flat: %.3f" % [id, k, float(read["dot"])])
 			_check(int(read["face"]) == int(d["face"]), "throw %d die %d says what it shows" % [id, k])
 			_check(GameBoard.lands(Vector2(last.x, last.z)), "throw %d die %d is in the picture: %s" % [id, k, str(last)])
-			_check(last.y > 0.0 and last.y < 0.05 * float((rd["dice"] as Array)[k]["size"]), "throw %d die %d lies on the table: %.3f" % [id, k, last.y])
+			_check(last.y > 0.0 and last.y < 0.05 * float((rd["dice"] as Array)[k]["size"]),
+				"throw %d die %d lies on the table: %.3f" % [id, k, last.y])
 			# from where they sit: the first key is on their side of the table
 			var first := Vector3(keys[1], keys[2], keys[3])
 			var from := GameBoard.at_seat(float(rd["seat"]), GameBoard.HAND)
-			_check(Vector2(first.x, first.z).distance_to(from) < 0.25, "throw %d die %d comes from its person's side: %s, %s" % [id, k, str(first), str(from)])
-			_check(Vector2(last.x, last.z).distance_to(from) > Vector2(first.x, first.z).distance_to(from), "...and goes across the table")
+			_check(Vector2(first.x, first.z).distance_to(from) < 0.25, "throw %d die %d comes from its person's side: %s, %s"
+				% [id, k, str(first), str(from)])
+			_check(Vector2(last.x, last.z).distance_to(from) > Vector2(first.x, first.z).distance_to(from),
+				"...and goes across the table")
 		# heard: only ever a die really moving there
 		var hits: PackedFloat32Array = got["hits"]
 		_check(hits.size() >= 6, "throw %d is heard" % id)
@@ -110,7 +118,8 @@ func _read(rec: Dictionary) -> void:
 	var keys: PackedFloat32Array = d0["keys"]
 	var y := func(i: int) -> float: return keys[i * 8 + 2]
 	var t := func(i: int) -> float: return keys[i * 8]
-	var g := -(float(y.call(4)) - 2.0 * float(y.call(2)) + float(y.call(0))) / pow((float(t.call(4)) - float(t.call(0))) * 0.5, 2.0)
+	var g := -(float(y.call(4)) - 2.0 * float(y.call(2)) + float(y.call(0))) \
+		/ pow((float(t.call(4)) - float(t.call(0))) * 0.5, 2.0)
 	_check(g > 8.0 and g < 11.5, "gravity reads as gravity: %.2f (0.5 would be a die on the moon)" % g)
 
 

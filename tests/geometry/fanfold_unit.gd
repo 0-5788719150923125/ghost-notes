@@ -54,14 +54,17 @@ func _init() -> void:
 	_check(bool(baked["laid"]) and float(baked["gap"]) < 0.002,
 		"each crease lands on the heap at its edge and the fold's end meets its beginning (gap %.4f m)" % float(baked["gap"]))
 	_check(not bool(control["laid"]) or float(control["gap"]) >= 0.002,
-		"control: a sheet with no creases does not fold onto the heap (laid %s, gap %.4f m)" % [str(control["laid"]), float(control["gap"])])
+		"control: a sheet with no creases does not fold onto the heap (laid %s, gap %.4f m)"
+			% [str(control["laid"]), float(control["gap"])])
 	var ours := _creased(baked, scene)
 	var theirs := _creased(control, flat)
-	_check(ours >= CREASE_TIMES, "what hangs free bends at its creases (a crease turns %.1f times as far as a point of a panel)" % ours)
+	_check(ours >= CREASE_TIMES, "what hangs free bends at its creases (a crease turns %.1f times as far as a point of a panel)"
+		% ours)
 	_check(theirs < CREASE_TIMES, "control: a sheet with no creases bends in an arc (%.1f times)" % theirs)
 	var run := _runs_on(baked, scene)
 	var run_control := _runs_on(control, flat)
-	_check(run.is_empty(), "it never runs past the heap or under it, and what hangs varies by at most %.1f panels (%s)" % [HANGS_PANELS, run])
+	_check(run.is_empty(), "it never runs past the heap or under it, and what hangs varies by at most %.1f panels (%s)"
+		% [HANGS_PANELS, run])
 	_check(not run_control.is_empty(), "control: a sheet with no creases runs on (%s)" % run_control)
 	var shape := Fold.profile(baked, 0.13)
 	var front := Fold.arrays(shape, 0.38, 1.0)
@@ -75,11 +78,15 @@ func _init() -> void:
 	var none := PackedByteArray()
 	none.resize((shape["crease"] as PackedByteArray).size())
 	plain["crease"] = none
-	_check(creases > 0 and _seams(front) == creases, "the strip parts at each of its %d creases and nowhere else (%d seams)" % [creases, _seams(front)])
-	_check(_seams(Fold.arrays(plain, 0.38, 1.0)) == 0, "control: the same shape with no creases marked is one surface (%d seams)" % _seams(Fold.arrays(plain, 0.38, 1.0)))
+	_check(creases > 0 and _seams(front) == creases, "the strip parts at each of its %d creases and nowhere else (%d seams)"
+		% [creases, _seams(front)])
+	_check(_seams(Fold.arrays(plain, 0.38, 1.0)) == 0, "control: the same shape with no creases marked is one surface (%d seams)"
+		% _seams(Fold.arrays(plain, 0.38, 1.0)))
 	_check(_face_off(front) <= FACE_OFF and _face_off(back) <= FACE_OFF,
-		"each normal agrees with the faces round it, front and back (front %.1f, back %.1f degrees)" % [_face_off(front), _face_off(back)])
-	_check(_face_off(wrong) > 90.0, "control: the back drawn with the front's normals disagrees with its faces (%.1f degrees)" % _face_off(wrong))
+		"each normal agrees with the faces round it, front and back (front %.1f, back %.1f degrees)"
+			% [_face_off(front), _face_off(back)])
+	_check(_face_off(wrong) > 90.0, "control: the back drawn with the front's normals disagrees with its faces (%.1f degrees)"
+		% _face_off(wrong))
 	if _fails.is_empty():
 		print("fanfold_unit: ALL OK")
 		quit(0)

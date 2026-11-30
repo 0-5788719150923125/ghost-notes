@@ -12,11 +12,11 @@ extends Node
 ##     stretches a frame.)
 ##   - given back mid-build, the stage being built is dropped, never swapped in; and the preview stands a
 ##     table again afterward.
-##   - a table played is built on a worker too: on a stage in the tree it leaves the tree to be built and comes back to its stage, the
-##     app drawing all the while (several frames, none as long as the build), its table stood, its bake on a thread of its own, its
-##     camera filming the stage.
-##   - a hidden window draws nothing: with the render loop off, as a minimized window leaves it, a picture still comes, the same pixel
-##     for pixel as one taken while the app draws ([method PropStudio.render]) - the control, in that state not one frame is
+##   - a table played is built on a worker too: on a stage in the tree it leaves the tree to be built and comes back to its stage,
+##     the app drawing all the while (several frames, none as long as the build), its table stood, its bake on a thread of its
+##     own, its camera filming the stage.
+##   - a hidden window draws nothing: with the render loop off, as a minimized window leaves it, a picture still comes, the same
+##     pixel for pixel as one taken while the app draws ([method PropStudio.render]) - the control, in that state not one frame is
 ##     drawn of itself.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table_show/table_thread_check.gd 300
@@ -30,7 +30,8 @@ const TABLE := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}, "slate
 	"top": {"shape": "round", "size": [120, 120], "material": "oak"},
 	"layers": [{"name": "a cloth", "outline": "rect", "size": [90, 70], "fabric": "linen"}],
 	"things": [
-		{"name": "a pillar", "place": "back left", "parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 8], [0, 8]], "material": "wax", "wick": true}]},
+		{"name": "a pillar", "place": "back left",
+			"parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 8], [0, 8]], "material": "wax", "wick": true}]},
 		{"name": "a stone", "place": "back right", "parts": [{"shape": "ball", "size": [5, 3, 4], "material": "slate"}]}]}
 
 ## ...and a light of its own: a sun from the back left, and a lamp.
@@ -105,9 +106,11 @@ func _run() -> void:
 			ref.position = (prev._format._lamp as SpotLight3D).position
 			ref.look_at(Vector3(0.0, 0.0, -0.1), Vector3.UP)
 			_ok(((prev._format._lamp as SpotLight3D).transform as Transform3D).is_equal_approx(ref.transform),
-				"the lamp is not aimed as look_at aims it: %s against %s" % [(prev._format._lamp as SpotLight3D).transform, ref.transform])
+				"the lamp is not aimed as look_at aims it: %s against %s"
+					% [(prev._format._lamp as SpotLight3D).transform, ref.transform])
 			ref.free()
-			# The control: the same table built where the app draws - the frame it is built in timed from the frame before to the frame after
+			# The control: the same table built where the app draws - the frame it is built in timed from the frame before to the
+			# frame after
 		var vp := SubViewport.new()
 		vp.own_world_3d = true
 		vp.size = TablePreview.SHEET
@@ -132,15 +135,20 @@ func _run() -> void:
 		var b: Dictionary = await _picture(prev, raw)
 		print("  %s: built on a worker in %d ms (%d frames, the longest %d ms); on the main thread in %d ms (a frame of %d ms)" %
 			[tag, worker_ms, worker_frames, worker_frame, main_ms, main_frame])
-		_ok(main_frame >= main_ms, "the control: the main-thread build was not one frame as long as the build (%d ms, built in %d)" % [main_frame, main_ms])
+		_ok(main_frame >= main_ms,
+			"the control: the main-thread build was not one frame as long as the build (%d ms, built in %d)"
+			% [main_frame, main_ms])
 		_ok(worker_frames >= 3 and worker_frame < main_ms,
-			"the app stopped drawing while the table %s was built on a worker: %d frames, the longest %d ms, the build %d ms" % [tag, worker_frames, worker_frame, main_ms])
+			"the app stopped drawing while the table %s was built on a worker: %d frames, the longest %d ms, the build %d ms"
+				% [tag, worker_frames, worker_frame, main_ms])
 		for k in ["stood", "left_off", "key", "held_down", "cards", "deck"]:
-			_ok(str(a[k]) == str(b[k]), "the table %s built on a worker differs in %s: %s against %s" % [tag, k, str(a[k]), str(b[k])])
+			_ok(str(a[k]) == str(b[k]), "the table %s built on a worker differs in %s: %s against %s"
+				% [tag, k, str(a[k]), str(b[k])])
 		_ok(not (a["stood"] as Array).is_empty(), "nothing stood on the table %s (the comparison proves nothing)" % tag)
 		var diff := _differ(a["image"], b["image"])
 		_ok(diff == 0, "the table %s built on a worker photographs differently: %d sampled pixels (-1: no picture)" % [tag, diff])
-		# A table played is built on a worker too: on a stage in the tree, as the show's is, it leaves the tree to be built and comes back
+		# A table played is built on a worker too: on a stage in the tree, as the show's is, it leaves the tree to be built and
+		# comes back
 		# - the app drawing all the while, its bake on a thread of its own, its camera the stage's
 	TableFormat.away_in_tests = true
 	TablePhysics.threaded = true
@@ -157,7 +165,9 @@ func _run() -> void:
 	_time(true)
 	var l0 := Time.get_ticks_msec()
 	lm.advance(null, 1.0 / 60.0, 1.0)
-	_ok(lm._build_task >= 0 and not lm.is_inside_tree(), "a table played is not built on a worker, out of the tree: task %d, in the tree %s" % [lm._build_task, lm.is_inside_tree()])
+	_ok(lm._build_task >= 0 and not lm.is_inside_tree(),
+		"a table played is not built on a worker, out of the tree: task %d, in the tree %s"
+		% [lm._build_task, lm.is_inside_tree()])
 	while lm._build_task >= 0 and Time.get_ticks_msec() - l0 < 120000:
 		await get_tree().process_frame
 		lm.advance(null, 1.0 / 60.0, 1.0)
@@ -167,9 +177,12 @@ func _run() -> void:
 	print("  a table played: built on a worker in %d ms (%d frames, the longest %d ms)" % [live_ms, live_frames, live_frame])
 	_ok(lm.is_inside_tree() and lm.get_parent() == stage, "the table built on a worker is not back on its stage")
 	_ok(lm._work != null and not lm._things_part.on_table.is_empty(), "nothing stood on the table played, built on a worker")
-	_ok(lm._work != null and lm._work.physics != null and not lm._work.physics._sync, "the table played bakes on the app's thread")
+	_ok(lm._work != null and lm._work.physics != null and not lm._work.physics._sync,
+		"the table played bakes on the app's thread")
 	_ok(stage.get_camera_3d() == lm._cam, "the table played, back on its stage, does not film it: %s" % stage.get_camera_3d())
-	_ok(live_frames >= 3 and live_frame < live_ms, "the app stopped drawing while a table played was built: %d frames, the longest %d ms, the build %d ms" % [live_frames, live_frame, live_ms])
+	_ok(live_frames >= 3 and live_frame < live_ms,
+		"the app stopped drawing while a table played was built: %d frames, the longest %d ms, the build %d ms"
+		% [live_frames, live_frame, live_ms])
 	TableFormat.away_in_tests = false
 	TablePhysics.threaded = false
 	lm.release()
@@ -195,7 +208,9 @@ func _run() -> void:
 	var hidden: Dictionary = box[0] if box[0] is Dictionary else {}
 	_ok(hidden.get("image") != null, "no picture came in 30 s while nothing was drawn")
 	var unseen := _differ(shown.get("image"), hidden.get("image"))
-	_ok(unseen == 0, "a picture taken while nothing is drawn differs from one taken while the app draws: %d sampled pixels (-1: no picture)" % unseen)
+	_ok(unseen == 0,
+		"a picture taken while nothing is drawn differs from one taken while the app draws: %d sampled pixels (-1: no picture)"
+		% unseen)
 	# Given back mid-build
 	var gone := func() -> void:
 		await get_tree().process_frame
@@ -206,7 +221,8 @@ func _run() -> void:
 	_ok(String(late.get("error", "")).contains("given back") and prev._table == null,
 		"a stage given back while it was built was swapped in: %s, %s" % [late.get("error", "-"), prev._table])
 	var again: Dictionary = await prev.table(TABLE)
-	_ok(not again.has("error") and again.get("image") != null, "the preview does not stand a table after it was given back: %s" % again.get("error", "-"))
+	_ok(not again.has("error") and again.get("image") != null, "the preview does not stand a table after it was given back: %s"
+		% again.get("error", "-"))
 	prev.release()
 	_done()
 
@@ -251,7 +267,8 @@ func _fixture() -> TableEpisode:
 		DirAccess.remove_absolute(ep.dir.path_join(f))
 	ep.write_json("plan", {"episode_title": "A Table Built Aside", "spread": {"name": "Three", "positions": [{"name": "One"},
 		{"name": "Two"}, {"name": "Three"}]}, "look": CardTable.sanitize_look({"deck_name": "The Test Deck", "candles": 1})})
-	ep.write_json("draw", {"seed": ep.seed, "cards": CardDeck.shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed, true).slice(0, 3)})
+	ep.write_json("draw",
+		{"seed": ep.seed, "cards": CardDeck.shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed, true).slice(0, 3)})
 	var surf := Image.create(192, 128, false, Image.FORMAT_RGB8)
 	surf.fill(Color(0.2, 0.12, 0.1))
 	surf.save_png(ep.file_of("image:surface"))

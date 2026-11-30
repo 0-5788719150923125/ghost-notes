@@ -8,7 +8,8 @@ extends Node
 ##   tests/run_boot_probe.sh tests/table_show/lay_layer_probe.gd 3600 --dir=$HOME/scratch_ghost/lay_layer/<show>/<seed> --layer=13
 ##
 ## Says: how long the host took, every other layer's elements in `paint/elements.json` and the design (`skin.json`) as they were,
-## the layer's own elements new, and the maps that stood kept one back (`versions/_paint_prev/`). A probe: it looks, it tests nothing.
+## the layer's own elements new, and the maps that stood kept one back (`versions/_paint_prev/`). A probe: it looks, it tests
+## nothing.
 
 var _producer: TableProducer
 var _ep: TableEpisode
@@ -81,7 +82,8 @@ func _report(secs: float) -> void:
 	print("  other layers' elements as they were: %s (%d)" % [DataPath.same(others_old, others_now), others_now.size()])
 	print("  this layer's elements: %d before, %d now; ids %s -> %s" % [mine_old.size(), mine_now.size(),
 		str(mine_old.map(func(e: Dictionary) -> String: return String(e["id"]))), str(mine_now.map(func(e: Dictionary) -> String: return String(e["id"])))])
-	print("  the design's other layers as they were: %s (%d elements)" % [DataPath.same(keep_skin.call(_old_skin), keep_skin.call(skin_now)), skin_now.size()])
+	print("  the design's other layers as they were: %s (%d elements)"
+		% [DataPath.same(keep_skin.call(_old_skin), keep_skin.call(skin_now)), skin_now.size()])
 	print("  the maps that stood kept one back: %s" % DirAccess.dir_exists_absolute(_ep.dir.path_join("versions/_paint_prev")))
 	get_tree().quit(0)
 

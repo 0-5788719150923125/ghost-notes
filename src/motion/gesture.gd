@@ -103,7 +103,8 @@ static func held_of(key: String, seed: int, t: float, middle := Vector3.ZERO, dr
 	var s := hash([key, seed]) & 0x3fffffff
 	var rot := Basis.IDENTITY
 	if turn > 0.0:
-		rot = Basis.from_euler(Vector3(wave(s + 1, t, 7.0, 3.0), wave(s + 2, t, 8.0, 3.5), wave(s + 3, t, 6.5, 2.8)) * deg_to_rad(turn))
+		rot = Basis.from_euler(Vector3(wave(s + 1, t, 7.0, 3.0), wave(s + 2, t, 8.0, 3.5), wave(s + 3, t, 6.5, 2.8))
+			* deg_to_rad(turn))
 	return Transform3D(rot, middle + idle(s, t, drift) - rot * middle)
 
 
@@ -221,7 +222,8 @@ static func strokes(seed: int, secs: float, o := {}) -> Dictionary:
 			var sort_o: String = ["hesitate", "regrip", "hurry"][er.randi() % 3]
 			var dur_o := er.randf_range(HESITATE.x, HESITATE.y) if sort_o == "hesitate" else er.randf_range(REGRIP.x, REGRIP.y)
 			var shift_o := Vector2(er.randf_range(-1.0, 1.0), er.randf_range(-1.0, 1.0)).normalized() * REGRIP_SHIFT
-			events.append({"sort": sort_o, "t": maxf(float(blk) * BLOCK + er.randf_range(0.0, BLOCK - dur_o), lead + 1.0), "dur": dur_o, "shift": shift_o})
+			events.append({"sort": sort_o, "t": maxf(float(blk) * BLOCK + er.randf_range(0.0, BLOCK - dur_o), lead + 1.0),
+				"dur": dur_o, "shift": shift_o})
 	var count := 0 if open else int(floor(breaks * secs + rng.randf()))
 	for k in count:
 		var sort: String = ["hesitate", "regrip", "hurry"][rng.randi() % 3]

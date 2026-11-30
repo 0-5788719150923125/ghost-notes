@@ -36,7 +36,8 @@ func call_tool(name: String, args: Dictionary) -> Dictionary:
 	var patch: Variant = JSON.parse_string(String(raw))
 	if not (patch is Dictionary):
 		return {"error": "The patch is not valid JSON: read it and fix it before rendering."}
-	var res: Dictionary = await SoundEffects.render(patch, SoundEffects.seed_of(key), SoundEffects.folder(key).path_join("draft.wav"))
+	var res: Dictionary = await SoundEffects.render(patch, SoundEffects.seed_of(key),
+		SoundEffects.folder(key).path_join("draft.wav"))
 	if not bool(res.get("ok", false)):
 		return {"error": String(res.get("error", "the sound could not be made"))}
 	var heard: Dictionary = res.get("heard", {})

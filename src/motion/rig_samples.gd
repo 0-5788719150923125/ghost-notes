@@ -1,25 +1,28 @@
 extends RefCounted
 class_name RigSamples
 
-## RigSamples - a mounted format's things as the show audit reads them ([ShowAudit]). A format that answers `audit_things()` (`{key:
-## {node, kind, held}}`: every thing it works, by the node its [PropRig] places, its role, and whether a hand holds it now) is sampled:
-## each thing where it stands in the world, its parts as [method Props.build] made them - each mesh in its own part's frame, a `ball`
-## round, a fur's strands soft and a brush's tuft bending - and whether it is shown; the camera its stage sees through is the eye.
+## RigSamples - a mounted format's things as the show audit reads them ([ShowAudit]). A format that answers `audit_things()`
+## (`{key: {node, kind, held}}`: every thing it works, by the node its [PropRig] places, its role, and whether a hand holds it
+## now) is sampled: each thing where it stands in the world, its parts as [method Props.build] made them - each mesh in its own
+## part's frame, a `ball` round, a fur's strands soft and a brush's tuft bending - and whether it is shown; the camera its stage
+## sees through is the eye.
 ##
-## Reads nodes only, never moves or makes one: a probe advances the format and asks [method frame] once a frame after. A part's own box
-## is worked out once, from its mesh; a frame reads where things stand, and hands back the same parts while a thing's parts stand as
-## they did, so what has not moved is never measured again.
+## Reads nodes only, never moves or makes one: a probe advances the format and asks [method frame] once a frame after. A part's
+## own box is worked out once, from its mesh; a frame reads where things stand, and hands back the same parts while a thing's
+## parts stand as they did, so what has not moved is never measured again.
 
 ## The most pieces a mesh is measured as, each on its own; past it, one (a tuft's hairs).
 const PIECES_MOST := 16
-## A piece's box cut in two ([method _split]) while the halves' boxes hold less than this share of it, down to this long (m), at most
-## this many cuts deep.
+## A piece's box cut in two ([method _split]) while the halves' boxes hold less than this share of it, down to this long (m), at
+## most this many cuts deep.
 const SPLIT_GAIN := 0.6
 const SPLIT_LEAST := 0.08
 const SPLIT_DEPTH := 5
 
-var _own := {}                   # a mesh's instance id -> {pieces, round, soft, bends}: its pieces' own frames and boxes, worked out once
-var _kept := {}                  # a thing's node's instance id -> {at, parts}: where each part stood in it last, and the parts handed
+# a mesh's instance id -> {pieces, round, soft, bends}: its pieces' own frames and boxes, worked out once
+var _own := {}
+# a thing's node's instance id -> {at, parts}: where each part stood in it last, and the parts handed
+var _kept := {}
 
 
 ## Whether [param format] can be sampled: it answers `audit_things()`, or a part of it does (a format made of parts: its `parts`).
@@ -50,8 +53,8 @@ static func _parts(format: Object) -> Array:
 	return p if p is Array else []
 
 
-## Format [param format]'s things and eye at show time [param t], as a [ShowAudit] frame: `{t, eye, things}`; {} where it answers no
-## audit.
+## Format [param format]'s things and eye at show time [param t], as a [ShowAudit] frame: `{t, eye, things}`; {} where it answers
+## no audit.
 func frame(format: Node, t: float) -> Dictionary:
 	if not answers(format):
 		return {}
@@ -74,12 +77,14 @@ func frame(format: Node, t: float) -> Dictionary:
 			var p: Dictionary = parts[i]
 			var b: AABB = (p["xf"] as Transform3D) * (p["box"] as AABB)
 			box = b if i == 0 else box.merge(b)
-		(out["things"] as Dictionary)[String(key)] = {"kind": String(d.get("kind", key)), "xf": _world(node), "box": box, "parts": parts,
+		(out["things"] as Dictionary)[String(key)] = {"kind": String(d.get("kind", key)), "xf": _world(node), "box": box,
+			"parts": parts,
 			"held": bool(d.get("held", false)), "shown": node.is_visible_in_tree() if node.is_inside_tree() else node.visible}
 	return out
 
 
-## The camera [param format]'s stage sees through, as a [ShowAudit] eye: `{xf, near, fov (vertical degrees), aspect}`; {} for none.
+## The camera [param format]'s stage sees through, as a [ShowAudit] eye: `{xf, near, fov (vertical degrees), aspect}`; {} for
+## none.
 static func eye_of(format: Node) -> Dictionary:
 	var vp := format.get_viewport() if format.is_inside_tree() else null
 	var cam := vp.get_camera_3d() if vp != null else null
@@ -93,8 +98,8 @@ static func eye_of(format: Node) -> Dictionary:
 	return {"xf": cam.global_transform, "near": cam.near, "fov": fov, "aspect": aspect}
 
 
-## Node [param n]'s shown meshes as parts: each `{xf (in n's space), box (in the part's own frame), round, soft, bends}` - the same Array as
-## last time where every part stands where it stood.
+## Node [param n]'s shown meshes as parts: each `{xf (in n's space), box (in the part's own frame), round, soft, bends}` - the
+## same Array as last time where every part stands where it stood.
 func _parts_of(n: Node3D) -> Array:
 	var at: Array = []
 	var seen: Array = []
@@ -116,17 +121,18 @@ func _parts_of(n: Node3D) -> Array:
 	for i in seen.size():
 		var own := _own_of(seen[i] as VisualInstance3D)
 		for piece in own["pieces"]:
-			parts.append({"xf": (at[i] as Transform3D) * ((piece as Dictionary)["frame"] as Transform3D), "box": (piece as Dictionary)["box"],
+			parts.append({"xf": (at[i] as Transform3D) * ((piece as Dictionary)["frame"] as Transform3D),
+				"box": (piece as Dictionary)["box"],
 				"round": own["round"], "soft": own["soft"], "bends": own["bends"]})
 	_kept[n.get_instance_id()] = {"seen": seen, "at": at, "parts": parts}
 	return parts
 
 
-## Mesh [param vi]'s part: each piece of it apart from the rest (a copy of its part: a stand's legs, made as one mesh) with the frame
-## its box is tightest in - the mesh's own, the frame its part was made in ([method Props.build]'s `xform`), or its points' own axes (a
-## slanted leg's length) - and its box there, cut in two along its length while that leaves much less inside the boxes (a cable lying
-## in curves, [method _split]); whether it is a ball, and whether it gives: a fur's strands to what is soft, a brush's hairs bending to
-## anything. `{pieces: [{frame, box}], round, soft, bends}`.
+## Mesh [param vi]'s part: each piece of it apart from the rest (a copy of its part: a stand's legs, made as one mesh) with the
+## frame its box is tightest in - the mesh's own, the frame its part was made in ([method Props.build]'s `xform`), or its points'
+## own axes (a slanted leg's length) - and its box there, cut in two along its length while that leaves much less inside the boxes
+## (a cable lying in curves, [method _split]); whether it is a ball, and whether it gives: a fur's strands to what is soft, a
+## brush's hairs bending to anything. `{pieces: [{frame, box}], round, soft, bends}`.
 func _own_of(vi: VisualInstance3D) -> Dictionary:
 	var id := vi.get_instance_id()
 	if _own.has(id):
@@ -149,14 +155,15 @@ func _own_of(vi: VisualInstance3D) -> Dictionary:
 	var shape := String(vi.get_meta("shape", ""))
 	if vi.has_meta("fur") and vi.get_parent() != null:
 		shape = String(vi.get_parent().get_meta("shape", ""))
-	var out := {"pieces": pieces, "round": shape == "ball", "soft": shape == "tuft" or vi.has_meta("fur"), "bends": shape == "tuft"}
+	var out := {"pieces": pieces, "round": shape == "ball", "soft": shape == "tuft" or vi.has_meta("fur"), "bends": shape
+		== "tuft"}
 	_own[id] = out
 	return out
 
 
-## Mesh [param vi]'s points in its own space, a set for each piece of it that touches no other (joined where a triangle joins them, its
-## corners known by where they are, to a tenth of a millimeter); all of them as one where there are more than [constant PIECES_MOST]
-## (a tuft's hairs); none for a multimesh.
+## Mesh [param vi]'s points in its own space, a set for each piece of it that touches no other (joined where a triangle joins
+## them, its corners known by where they are, to a tenth of a millimeter); all of them as one where there are more than [constant
+## PIECES_MOST] (a tuft's hairs); none for a multimesh.
 static func _pieces(vi: VisualInstance3D) -> Array:
 	if not (vi is MeshInstance3D) or (vi as MeshInstance3D).mesh == null:
 		return []
@@ -170,7 +177,8 @@ static func _pieces(vi: VisualInstance3D) -> Array:
 		var base := pts.size()
 		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		pts.append_array(v)
-		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array \
+			else PackedInt32Array()
 		if idx.is_empty():
 			for i in v.size():
 				tris.append(base + i)
@@ -207,9 +215,9 @@ static func _pieces(vi: VisualInstance3D) -> Array:
 	return by.values().map(func(piece: Array) -> PackedVector3Array: return PackedVector3Array(piece))
 
 
-## Points [param pts] (boxed by [param box] in [param frame]) as boxes in that frame: the box cut in two across its longest side while
-## the two halves' boxes - each still reaching the cut, so a solid stays whole - hold much less than it does ([constant SPLIT_GAIN]), down
-## to [constant SPLIT_LEAST] long or [constant SPLIT_DEPTH] cuts. Each `{frame, box}`.
+## Points [param pts] (boxed by [param box] in [param frame]) as boxes in that frame: the box cut in two across its longest side
+## while the two halves' boxes - each still reaching the cut, so a solid stays whole - hold much less than it does ([constant
+## SPLIT_GAIN]), down to [constant SPLIT_LEAST] long or [constant SPLIT_DEPTH] cuts. Each `{frame, box}`.
 static func _split(pts: PackedVector3Array, frame: Transform3D, box: AABB, depth: int) -> Array:
 	var axis := box.get_longest_axis_index()
 	if depth >= SPLIT_DEPTH or box.size[axis] < SPLIT_LEAST or box.get_volume() <= 1e-12:
@@ -286,7 +294,8 @@ static func _axes_of(pts: PackedVector3Array) -> Transform3D:
 			j[q][p] = -sin(th)
 			a = _mul(_mul(_t(j), a), j)
 			v = _mul(v, j)
-	return Transform3D(Basis(Vector3(v[0][0], v[1][0], v[2][0]), Vector3(v[0][1], v[1][1], v[2][1]), Vector3(v[0][2], v[1][2], v[2][2])), Vector3.ZERO)
+	return Transform3D(Basis(Vector3(v[0][0], v[1][0], v[2][0]), Vector3(v[0][1], v[1][1], v[2][1]),
+		Vector3(v[0][2], v[1][2], v[2][2])), Vector3.ZERO)
 
 
 static func _mul(x: Array, y: Array) -> Array:

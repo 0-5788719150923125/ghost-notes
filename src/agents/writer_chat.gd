@@ -1,10 +1,10 @@
 extends RefCounted
 class_name WriterChat
 
-## WriterChat - a conversation with a writer about one text (the Body's and the Direction's Refine…, [TextRefine]; next/refine.md):
-## the author says what to change, the writer changes it with its tools ([TextTools]) where the author sees each change land, and
-## says what it did; turn after turn, kept beside the note (`chat.json` in [member dir], each turn's run in `turns/<id>/`) and
-## read again when the note opens.
+## WriterChat - a conversation with a writer about one text (the Body's and the Direction's Refine…, [TextRefine];
+## next/refine.md): the author says what to change, the writer changes it with its tools ([TextTools]) where the author sees each
+## change land, and says what it did; turn after turn, kept beside the note (`chat.json` in [member dir], each turn's run in
+## `turns/<id>/`) and read again when the note opens.
 ##
 ## THE CLI'S OWN SESSION CARRIES THE CONVERSATION: a writer that keeps sessions ([method TextGen.Backend.sessions]) is resumed
 ## turn after turn, so what it was told before is read from the provider's prompt cache and only the new turn is sent; its
@@ -111,7 +111,8 @@ func load() -> void:
 	if dir.is_empty() or not FileAccess.file_exists(p):
 		return
 	var j := JSON.new()
-	if j.parse(FileAccess.get_file_as_string(p)) != OK or not (j.data is Dictionary) or int((j.data as Dictionary).get("version", 0)) != VERSION:
+	if j.parse(FileAccess.get_file_as_string(p)) != OK or not (j.data is Dictionary) \
+		or int((j.data as Dictionary).get("version", 0)) != VERSION:
 		return
 	var d: Dictionary = j.data
 	turns = d.get("turns", []) if d.get("turns") is Array else []
@@ -166,7 +167,8 @@ func send(message: String, chosen: Dictionary) -> String:
 	_resumed = gen.sessions() and String(session.get("agent", "")) == agent and not String(session.get("id", "")).is_empty()
 	var prompt := turn_message(seen, text, said, rules) if _resumed else \
 		first_message(info, text, said, replay(earlier), String(read_note.call()) if read_note.is_valid() else "", rules)
-	var turn := {"you": said, "agent": agent, "model": pick["model"], "effort": pick["effort"], "at": int(Time.get_unix_time_from_system()),
+	var turn := {"you": said, "agent": agent, "model": pick["model"], "effort": pick["effort"],
+		"at": int(Time.get_unix_time_from_system()),
 		"events": [], "reply": "", "usage": {}, "error": "", "running": true}
 	var run := dir.path_join("turns").path_join("%d_%d" % [int(Time.get_unix_time_from_system()), turns.size() + 1])
 	var spec := {"kind": "text", "backend": agent, "tier": "best", "dir": ProjectSettings.globalize_path(run),
@@ -275,7 +277,8 @@ func _land(res: Dictionary) -> void:
 					apply.call(0, now.length(), String(parts["text"]))
 					events.append({"tool": "write", "words": String(parts["text"]).split(" ", false).size()})
 			reply = String(parts["said"])
-		if not events.is_empty() and (events.back() as Dictionary).has("said") and String((events.back() as Dictionary)["said"]).strip_edges() == reply:
+		if not events.is_empty() and (events.back() as Dictionary).has("said") \
+			and String((events.back() as Dictionary)["said"]).strip_edges() == reply:
 			events.pop_back()
 		turn["reply"] = reply
 		turn["usage"] = res.get("usage", {}) if res.get("usage") is Dictionary else {}
@@ -328,7 +331,8 @@ func _close_tools() -> void:
 ## The system prompt, fixed for the conversation: [param info] is [member about]'s, [param tools] whether the writer edits
 ## with tools or answers with the text, [param from] the rules ([member rules]).
 static func system_of(info: Dictionary, tools: bool, from := "agents/refine") -> String:
-	var vars := {"what": "the note's words", "title": "", "direction": false, "brief": false, "script": false, "episode": false, "parts": [],
+	var vars := {"what": "the note's words", "title": "", "direction": false, "brief": false, "script": false, "episode": false,
+		"parts": [],
 		"marks": [], "tools": tools}
 	vars.merge(info, true)
 	vars["has_parts"] = not (vars["parts"] as Array).is_empty()
@@ -339,16 +343,19 @@ static func system_of(info: Dictionary, tools: bool, from := "agents/refine") ->
 
 ## A first turn's message: the note a Direction stands beside ([param note]), the conversation so far for a session started
 ## again ([param earlier], [method replay]'s), the text whole, and the author's words.
-static func first_message(info: Dictionary, text: String, message: String, earlier := "", note := "", from := "agents/refine") -> String:
+static func first_message(info: Dictionary, text: String, message: String, earlier := "", note := "",
+	from := "agents/refine") -> String:
 	return Rules.say(from + ".first", {"title": String(info.get("title", "")), "has_note": not note.strip_edges().is_empty(),
-		"note": note.strip_edges(), "has_replay": not earlier.is_empty(), "replay": earlier, "has_text": not text.strip_edges().is_empty(),
+		"note": note.strip_edges(), "has_replay": not earlier.is_empty(), "replay": earlier,
+			"has_text": not text.strip_edges().is_empty(),
 		"text": text, "message": message})
 
 
 ## A resumed turn's message: what a hand changed since the writer saw [param was] ([method changed_part]), and the author's words.
 static func turn_message(was: String, now: String, message: String, from := "agents/refine") -> String:
 	var ch := changed_part(was, now)
-	return Rules.say(from + ".turn", {"has_change": ch.has("was"), "was": String(ch.get("was", "")), "now": String(ch.get("now", "")),
+	return Rules.say(from + ".turn",
+		{"has_change": ch.has("was"), "was": String(ch.get("was", "")), "now": String(ch.get("now", "")),
 		"rewritten": ch.has("text"), "text": String(ch.get("text", "")), "message": message})
 
 
@@ -388,7 +395,8 @@ static func replay(earlier: Array) -> String:
 			if (e as Dictionary).has("tool"):
 				did.append(String((e as Dictionary)["tool"]))
 		var reply := String(d.get("reply", "")) if String(d.get("error", "")).is_empty() else "(stopped: %s)" % String(d["error"])
-		out.append("YOU%s: %s" % [(" (%d change%s to the text)" % [did.size(), "" if did.size() == 1 else "s"]) if not did.is_empty() else "",
+		out.append("YOU%s: %s"
+			% [(" (%d change%s to the text)" % [did.size(), "" if did.size() == 1 else "s"]) if not did.is_empty() else "",
 			reply.left(REPLAY_CHARS)])
 	return "\n\n".join(out)
 

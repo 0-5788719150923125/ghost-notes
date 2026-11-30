@@ -73,7 +73,8 @@ func _run() -> void:
 		var e := _key(key)
 		get_window().push_input(e)
 		await _frames(3)
-		_ok(get_tree().get_first_node_in_group(KeysWindow.GROUP) == null, "%s in the window puts it away" % OS.get_keycode_string(key))
+		_ok(get_tree().get_first_node_in_group(KeysWindow.GROUP) == null, "%s in the window puts it away"
+			% OS.get_keycode_string(key))
 		if key == KEY_ESCAPE:
 			_ok(not _esc_reached, "...and the Esc stops there")
 	# the control: with nothing open, an Esc reaches the window behind

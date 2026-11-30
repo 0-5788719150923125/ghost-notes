@@ -59,7 +59,8 @@ func _run() -> void:
 func _take(text: String, cast: Dictionary, voice: String, dir: String, path: String) -> void:
 	var plan := ReadingPlan.make(text, "", {"reader": voice, "hesitate": true, "bare": 1.2, "outro": 0.0})
 	var chunks: Array = plan["chunks"]
-	print("\n== %s: %d chunks%s" % [path.get_file(), chunks.size(), ("  (" + String(plan["note"]) + ")") if not String(plan["note"]).is_empty() else ""])
+	print("\n== %s: %d chunks%s"
+		% [path.get_file(), chunks.size(), ("  (" + String(plan["note"]) + ")") if not String(plan["note"]).is_empty() else ""])
 	var began := Time.get_ticks_msec()
 	var join := ReadingJoin.new(22050, [])
 	var line := PackedFloat32Array()
@@ -93,7 +94,8 @@ func _take(text: String, cast: Dictionary, voice: String, dir: String, path: Str
 	Delivery.apply_fx(fx, cast[voice])
 	var wet := fx.process_stereo(line)
 	Splice.write_wav(path, wet, 2, join.sr)
-	print("   -> %s, %.1f s of take, made in %d s" % [path, float(line.size()) / float(join.sr), (Time.get_ticks_msec() - began) / 1000])
+	print("   -> %s, %.1f s of take, made in %d s"
+		% [path, float(line.size()) / float(join.sr), (Time.get_ticks_msec() - began) / 1000])
 
 
 ## The voices a note names, by hand: name -> settings, as its block has them. [MiniYaml] reads a block, and the slots'

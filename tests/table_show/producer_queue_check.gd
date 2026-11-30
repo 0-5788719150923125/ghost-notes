@@ -120,13 +120,15 @@ func _follows() -> void:
 	p.start(["table"], true, "", -1, true)
 	_ok(p.only.is_empty() and p.started == ["table"], "a redo that follows starts with its own step")
 	p.complete("table", "followed set")
-	_ok(p.started == ["table", "acts"] and p.inputs["acts"]["table"] == ep.digest("table"), "and then makes what is made from it, from what it made")
+	_ok(p.started == ["table", "acts"] and p.inputs["acts"]["table"] == ep.digest("table"),
+		"and then makes what is made from it, from what it made")
 	p.complete("acts", "followed work")
 	p.stop()
 	# ...what a cascade will remake, known before it starts: made from Set, but not past a 🔒
 	var ahead := _episode(22)
 	ahead.set_kept("acts", false)
-	_ok(ahead.remade_with(["table"]).has("acts") and not ahead.remade_with(["table"]).has("table"), "a cascade's steps are known at once: what is made from its step")
+	_ok(ahead.remade_with(["table"]).has("acts") and not ahead.remade_with(["table"]).has("table"),
+		"a cascade's steps are known at once: what is made from its step")
 	_ok(not _episode(23).remade_with(["table"]).has("acts"), "control: a locked step is not among them")
 	var locked := _episode(21)
 	var q := HeldProducer.new(locked)
@@ -218,7 +220,8 @@ func _stale_generation() -> void:
 	p.start()
 	_ok(not p.running and not ep.stale("script") and not p.needs_work()
 		and ep.read_text("script").contains("The revised intro.") and ep.read_text("script").contains("The revised close.")
-		and not ep.versions("script").is_empty(), "Generate rebuilds only Script locally from the latest passages, preserving its previous version")
+		and not ep.versions("script").is_empty(),
+			"Generate rebuilds only Script locally from the latest passages, preserving its previous version")
 	ep.set_kept("script", true)
 	p.start(["say:close"], true)
 	p.complete("say:close", "The close, said once more.")

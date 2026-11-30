@@ -138,7 +138,8 @@ func _run() -> void:
 	_spin(b)
 	_actor.forget()
 	_ok(_actor.state_of("survey", v0) == "made" and _actor.state_of("shots", v0) == "stale",
-		"the survey made again did not make its shots stale (survey %s, shots %s)" % [_actor.state_of("survey", v0), _actor.state_of("shots", v0)])
+		"the survey made again did not make its shots stale (survey %s, shots %s)"
+			% [_actor.state_of("survey", v0), _actor.state_of("shots", v0)])
 	# Generate makes what is stale, in order, and nothing that is not
 	_made = []
 	b.start()
@@ -181,7 +182,8 @@ func _run() -> void:
 		and not _actor.moot("head_frames", "v:" + String(_actor.ticked()[0])),
 		"a video with no shot was not moot, or one with a shot was")
 	_ok(_actor.playable("", "gaussian"), "a head of splats made does not play")
-	_ok(ActorSteps.serves("motion", "gaussian") and ActorSteps.serves("motion", "2d") and not ActorSteps.serves("library", "gaussian")
+	_ok(ActorSteps.serves("motion", "gaussian") and ActorSteps.serves("motion", "2d")
+		and not ActorSteps.serves("library", "gaussian")
 		and not ActorSteps.serves("avatar", "2d"), "a step serves the wrong renderer")
 	# A row from the states a worker works out (`states_of`, on a folder of its own) is the row worked out here
 	var worked := ActorBuilder.states_of(ActorFolder.open(_actor.id))
@@ -196,7 +198,8 @@ func _run() -> void:
 	_write(stills_at, JSON.stringify({"stills": [{}, {}, {}, {}]}))
 	_ok(_actor.still_of(sid) == 0, "with nothing at rest and nothing picked the still is %d" % _actor.still_of(sid))
 	_write(_actor.set_dir(sid).path_join("rest.json"), JSON.stringify({"rest": [3, 9, 1]}))
-	_ok(_actor.still_of(sid) == 3 and _actor.rest_of(sid) == [3, 1], "the still most at rest was not drawn on (%d, at rest %s)" % [
+	_ok(_actor.still_of(sid) == 3 and _actor.rest_of(sid) == [3, 1], "the still most at rest was not drawn on (%d, at rest %s)"
+		% [
 		_actor.still_of(sid), str(_actor.rest_of(sid))])
 	# A still with nothing before them: no front for the trainers, and its own picture (THE CONTROL: one with a front)
 	_write(stills_at, JSON.stringify({"stills": [{"file": "still_0.jpg"}, {"file": "still_1.jpg", "front": "front_1.png",
@@ -266,7 +269,8 @@ func _run() -> void:
 	_actor.forget()
 	_ok(added == 0 and _actor.videos().size() == count and String(_actor.video(mv)["path"]) == more.path_join(old_path.get_file())
 		and _actor.state_of("survey", "v:" + mv) == before_move and before_move == "made",
-		"a moved video was not the same one (%d added, its survey %s, before %s)" % [added, _actor.state_of("survey", "v:" + mv), before_move])
+		"a moved video was not the same one (%d added, its survey %s, before %s)"
+			% [added, _actor.state_of("survey", "v:" + mv), before_move])
 	# THE CONTROL: a copy beside the file, which is still there, is a video of its own
 	var copy_from := String(_actor.video(String(vids[1]))["path"])
 	DirAccess.copy_absolute(copy_from, more.path_join(copy_from.get_file()))
@@ -281,7 +285,8 @@ func _run() -> void:
 	_ok(_actor.copy_of(copy_id) == String(vids[1]) and not _actor.ticked().has(copy_id),
 		"a copy of the same title and length was taken for another video")
 	_actor.video(copy_id)["duration"] = 75.0
-	_ok(_actor.copy_of(copy_id).is_empty() and _actor.ticked().has(copy_id), "CONTROL: a video of another length was taken for a copy")
+	_ok(_actor.copy_of(copy_id).is_empty() and _actor.ticked().has(copy_id),
+		"CONTROL: a video of another length was taken for a copy")
 	# every step a program makes is landed by its main file (a step without one would be "done" and never stamped); control: a
 	# step that runs no program needs none
 	var unlanded: Array = []
@@ -300,7 +305,8 @@ func _run() -> void:
 	_actor.forget()
 	_actor.drop("probe", scope)
 	var back := sdir.path_join(ActorFolder.VERSIONS).path_join("probe")
-	_ok(not FileAccess.file_exists(sdir.path_join("probe.json")) and FileAccess.get_file_as_string(back.path_join("probe.json")) == "first"
+	_ok(not FileAccess.file_exists(sdir.path_join("probe.json")) and FileAccess.get_file_as_string(back.path_join("probe.json"))
+		== "first"
 		and _actor.kept_back("probe", scope), "a step made again keeps what it made one back")
 	_write(sdir.path_join("probe.json"), "second")
 	ActorFolder.write_file(sdir.path_join(ActorFolder.STAMPS), JSON.stringify({"probe": {"v": 2}}))
@@ -308,9 +314,11 @@ func _run() -> void:
 	var put := _actor.put_back("probe", scope)
 	var stamps: Variant = JSON.parse_string(FileAccess.get_file_as_string(sdir.path_join(ActorFolder.STAMPS)))
 	_ok(put.is_empty() and FileAccess.get_file_as_string(sdir.path_join("probe.json")) == "first"
-		and FileAccess.get_file_as_string(back.path_join("probe.json")) == "second" and int(((stamps as Dictionary)["probe"] as Dictionary)["v"]) == 1,
+		and FileAccess.get_file_as_string(back.path_join("probe.json")) == "second"
+			and int(((stamps as Dictionary)["probe"] as Dictionary)["v"]) == 1,
 		"put back, what stood and what was kept swap, its stamp with it (%s)" % put)
-	_ok(not _actor.kept_back("survey", scope) and not _actor.put_back("survey", scope).is_empty(), "the control: a step never made again has nothing to put back")
+	_ok(not _actor.kept_back("survey", scope) and not _actor.put_back("survey", scope).is_empty(),
+		"the control: a step never made again has nothing to put back")
 	# THE LIBRARY: listed by name, opened by id
 	var listed := Actors.list()
 	_ok(listed.size() == 1 and String(listed[0]["name"]) == "A Person", "the library lists %s" % str(listed))
@@ -324,7 +332,8 @@ func _run() -> void:
 			changed.append(p)
 	_ok(changed.is_empty(), "the author's library changed: %s" % ", ".join(PackedStringArray(changed.slice(0, 3))))
 	Actors._remove_tree(ProjectSettings.globalize_path(ROOT))
-	print("actors_check: %s (%d checks, %d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
+	print("actors_check: %s (%d checks, %d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
 

@@ -154,13 +154,15 @@ func _parsers_agree() -> void:
 				var seen := ReadingPlan.make("<!-- speaker: Narrator -->\nOne thing said.\n\n<!-- speaker: Bea -->\n%s\nAnother thing said." % ex, "", {"reader": "Dell", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
 				_ok(seen.size() == 2 and ReadingJoin.overlaps(seen[1]), "%s does not bring its turn in over the last" % k)
 				if k == "over" and seen.size() == 2:
-					_ok(is_equal_approx(float((seen[1] as Dictionary)["over"]), float(fill)), "an over's seconds are not the ones it says")
+					_ok(is_equal_approx(float((seen[1] as Dictionary)["over"]), float(fill)),
+						"an over's seconds are not the ones it says")
 			"head":
 				# the parser of record names its phrase at the word after it, timed there in a take (the control: the same words
 				# with no mark place nothing); performing a phrase is head_lane_unit's. Its words are never spoken or printed
 				var text := "Hush now, %s come closer." % ex
 				var d := HeadMarks.read(text)
-				_ok((d["marks"] as Array).size() == 1 and int(d["marks"][0]["after"]) == 2 and String(d["marks"][0]["words"]) == fill,
+				_ok((d["marks"] as Array).size() == 1 and int(d["marks"][0]["after"]) == 2 and String(d["marks"][0]["words"])
+					== fill,
 					"a head mark is not read at the word after it, naming %s (%s)" % [fill, str(d["marks"])])
 				var take: Array = []
 				for i in 4:
@@ -168,10 +170,12 @@ func _parsers_agree() -> void:
 				var timed := HeadMarks.timed(text, take)
 				_ok(timed.size() == 1 and is_equal_approx(float(timed[0]["at"]), 1.8) and String(timed[0]["name"]) == fill,
 					"a head mark is not timed at the word after it (%s)" % str(timed))
-				_ok(not HeadMarks.has_marks("Hush now, come closer.") and HeadMarks.timed("Hush now, come closer.", take).is_empty(),
+				_ok(not HeadMarks.has_marks("Hush now, come closer.")
+					and HeadMarks.timed("Hush now, come closer.", take).is_empty(),
 					"the control: words with no head mark place the head")
 				var said := _words(Manuscript.unspoken(text))
-				var made := ReadingPlan.make(text + "\n", "", {"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
+				var made := ReadingPlan.make(text + "\n", "",
+					{"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
 				var shown := ""
 				for c in made:
 					for w in (c as Dictionary)["words"]:
@@ -192,7 +196,8 @@ func _parsers_agree() -> void:
 				# nothing (the control), spaced or not, and no sentinel is spoken or shown
 				for form in [ex, ex.replace("-->A", "--> A").replace("?<!", "? <!"), ex.replace(": none", ": rise")]:
 					var kind := "rise" if form.contains("rise") else "none"
-					var made := ReadingPlan.make("They left. %s Then what?\n" % form, "", {"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
+					var made := ReadingPlan.make("They left. %s Then what?\n" % form, "",
+						{"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
 					var got := _acts_of(made)
 					var shown := ""
 					for c in made:
@@ -210,7 +215,8 @@ func _parsers_agree() -> void:
 				# comments alone is still a note (the control)
 				var own := "<!-- speaker: Van -->\n\n%s\n\n<!-- speaker: Control -->\n\nGo home.\n" % ex
 				var desk := DispatchScript.speakable("<!-- call: VAN -->\n\n" + own)
-				var desk_made := ReadingPlan.make(desk, "", {"reader": "Control", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
+				var desk_made := ReadingPlan.make(desk, "",
+					{"reader": "Control", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
 				var desk_said := _acts_of(desk_made)
 				_ok(desk_said.get("fired", "") == "none" and desk_said.get("go", "x") == "",
 					"a dispatch desk drops the words an inflection mark wraps on a line of its own (%s)" % str(desk_said))
@@ -225,7 +231,8 @@ func _parsers_agree() -> void:
 				# the bracketed words carry the act to the voice and the words round them nothing (the control); the brackets
 				# and braces are never spoken, captioned or printed - on a page, in a letter, at the dispatch desk or in a table
 				# reader's passage
-				var made := ReadingPlan.make("A frog, %s five arrows.\n" % ex, "", {"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
+				var made := ReadingPlan.make("A frog, %s five arrows.\n" % ex, "",
+					{"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
 				var got := _acts_of(made)
 				_ok(String(got.get("and", "")).contains("drawn") and String(got.get("and", "")).contains("held")
 						and got.get("five", "x") == "" and got.get("frog", "x") == "",
@@ -240,14 +247,18 @@ func _parsers_agree() -> void:
 				for blk in Manuscript.blocks("A frog, %s five arrows.\n" % ex):
 					page += String((blk as Dictionary).get("text", ""))
 				_ok(page == "A frog, and five arrows.", "%s reached the page as written (%s)" % [ex, page])
-				_ok(Manuscript.unspoken("A frog, %s five." % ex) == "A frog, and five.", "%s survives into a reading of no marks" % ex)
+				_ok(Manuscript.unspoken("A frog, %s five." % ex) == "A frog, and five.", "%s survives into a reading of no marks"
+					% ex)
 				var letter := ""
 				for blk in LetterScript.blocks("A frog, %s five arrows.\n" % ex):
 					if String((blk as Dictionary)["kind"]) == "para":
 						letter += String((blk as Dictionary)["text"])
-				_ok(not letter.contains("{") and Manuscript.unspoken(letter).contains("and five"), "a letter writes %s as written (%s)" % [ex, letter])
-				var desk := DispatchScript.speakable("<!-- call: VAN -->\n\n<!-- speaker: Van -->\n\n" + Manuscript.delivered_as_marks("A frog, %s five arrows.\n" % ex))
-				var desk_acts := _acts_of(ReadingPlan.make(desk, "", {"reader": "Control", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array)
+				_ok(not letter.contains("{") and Manuscript.unspoken(letter).contains("and five"),
+					"a letter writes %s as written (%s)" % [ex, letter])
+				var desk := DispatchScript.speakable("<!-- call: VAN -->\n\n<!-- speaker: Van -->\n\n"
+					+ Manuscript.delivered_as_marks("A frog, %s five arrows.\n" % ex))
+				var desk_acts := _acts_of(ReadingPlan.make(desk, "",
+					{"reader": "Control", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array)
 				_ok(String(desk_acts.get("and", "")).contains("drawn"), "a dispatch desk drops %s (%s)" % [ex, str(desk_acts)])
 				var passage := TableProducer.clean_spoken("A frog, %s five arrows." % ex)
 				_ok(passage.contains("delivery") and passage.contains("and") and not passage.contains("{"),
@@ -277,7 +288,8 @@ func _parsers_agree() -> void:
 				_ok(_kinds(d).has("search") and String((d["pages"] as Array).back()["query"]) == fill,
 					"a search mark does not search for '%s'" % fill)
 			"new_tab":
-				_ok(_kinds(TabletScript.parse("<!-- url: a.test -->\n\nText.\n\n%s\n<!-- url: b.test -->\n\nMore.\n" % ex)).has("tab"),
+				_ok(_kinds(TabletScript.parse("<!-- url: a.test -->\n\nText.\n\n%s\n<!-- url: b.test -->\n\nMore.\n"
+					% ex)).has("tab"),
 					"a new tab mark opens no tab")
 				var desk := DispatchScript.parse("<!-- speaker: Control -->\n\n<!-- tablet -->\n\n```page\nurl: a.test\n```\n\n%s\n\n```page\nurl: b.test\n```\n\n<!-- /tablet -->\n\nDone.\n" % ex)
 				_ok(_hows(desk) == ["type", "tab", "type"] and (desk["warnings"] as PackedStringArray).is_empty(),
@@ -372,7 +384,8 @@ func _parsers_agree() -> void:
 				var told := ReadingPlan.said_in(ex)
 				var ws: Array = Phonemes.parse("Three columns, Io-A here.", told)[0]
 				var io: Dictionary = ws[2] if ws.size() > 2 else {}
-				_ok(bool(io.get("literal", false)) and (io.get("phones", []) as Array) == ["AY", "OW", "EY"] and String(io.get("display", "")) == "Io-A",
+				_ok(bool(io.get("literal", false)) and (io.get("phones", []) as Array) == ["AY", "OW", "EY"]
+					and String(io.get("display", "")) == "Io-A",
 					"a say mark does not have its word said as it spells it and shown as written (%s)" % str(io))
 			"letter":
 				var ws: Array = Phonemes.parse("Take %s to be two." % ex)[0]
@@ -390,7 +403,8 @@ func _parsers_agree() -> void:
 				var late := {"year": 2026, "month": 11, "day": 21, "hour": 1}
 				_ok(Macros.dated("Tonight is %s." % ex, {}, late) == "Tonight is 11/20/2026.",
 					"a date mark is not filled as the night it is made on")
-				_ok(Macros.dated("Tonight is %s." % ex, {}, {"year": 2026, "month": 11, "day": 21, "hour": 13}) == "Tonight is 11/21/2026.",
+				_ok(Macros.dated("Tonight is %s." % ex, {}, {"year": 2026, "month": 11, "day": 21, "hour": 13})
+					== "Tonight is 11/21/2026.",
 					"control: after noon, the date mark is not today's")
 			"deck", "suit", "card":
 				var body := "A show.\n\n%s\n\n%s\n%s\n\n## The host\n\n- quick with a joke\n" % [
@@ -406,7 +420,8 @@ func _parsers_agree() -> void:
 			"section":
 				var secs := Lyrics.parse("%s\nError me found\n\n<!-- verse -->\nWelcome random user\n\n%s\n" % [ex, ex])
 				_ok(secs.size() == 3 and String(secs[0]["kind"]) == "chorus" and String(secs[1]["kind"]) == "verse"
-						and String(secs[2]["kind"]) == "chorus" and (secs[2]["lines"] as Array).size() == (secs[0]["lines"] as Array).size(),
+						and String(secs[2]["kind"]) == "chorus" and (secs[2]["lines"] as Array).size()
+							== (secs[0]["lines"] as Array).size(),
 					"a song's section mark does not begin its section, or one with no lines under it is not the last of its kind again: %s" % str(secs))
 				var named := Lyrics.parse("<!-- pre-chorus -->\nHere it comes\n<!-- hook -->\nError me found\n")
 				_ok(named.size() == 2 and String(named[0]["kind"]) == "bridge" and String(named[0]["label"]) == "Pre-chorus"
@@ -416,9 +431,11 @@ func _parsers_agree() -> void:
 				var secs := Lyrics.parse("<!-- intro: 2 -->\n<!-- verse -->\nWelcome\n%s\n<!-- chorus -->\nError me found\n<!-- ending -->\n" % ex)
 				var before: Array = secs[1].get("before", []) if secs.size() == 2 else []
 				var after: Array = secs[1].get("after", []) if secs.size() == 2 else []
-				_ok(secs.size() == 2 and (secs[0].get("before", []) as Array).size() == 1 and int(secs[0]["before"][0]["bars"]) == 2
+				_ok(secs.size() == 2 and (secs[0].get("before", []) as Array).size() == 1 and int(secs[0]["before"][0]["bars"])
+					== 2
 						and before.size() == 1 and String(before[0]["kind"]) == "break" and int(before[0]["bars"]) == 8
-						and after.size() == 1 and String(after[0]["kind"]) == "outro" and int(after[0]["bars"]) == Lyrics.INSTRUMENTAL_BARS,
+						and after.size() == 1 and String(after[0]["kind"]) == "outro" and int(after[0]["bars"])
+							== Lyrics.INSTRUMENTAL_BARS,
 					"an instrumental section's mark is not a section of its bars where it is written: %s" % str(secs))
 			"repeat":
 				var secs := Lyrics.parse("<!-- chorus -->\nError me found\n%s\n" % ex)
@@ -449,12 +466,14 @@ func _parsers_agree() -> void:
 				var sp := String(TextWalk.new().spoken(src, "")["body"])
 				_ok(sp.contains("Read this") and not sp.contains("Not this"), "an unread line does not stop the reading")
 				_ok(not sp.contains("Leavitt") and sp.contains("this."), "a citation is read aloud, or its sentence lost")
-				_ok(String(TextWalk.new().spoken("Read this (Leavitt et al., 2015).\n\nAnd this.\n", "")["body"]).contains("And this"),
+				_ok(String(TextWalk.new().spoken("Read this (Leavitt et al., 2015).\n\nAnd this.\n",
+					"")["body"]).contains("And this"),
 					"a note with no unread line is cut")
 				var printed := ""
 				for blk in Manuscript.blocks(Manuscript.unread_part(src)):
 					printed += String((blk as Dictionary).get("text", ""))
-				_ok(printed.contains("Not this") and not printed.contains("unread"), "the unread part is not what follows the line")
+				_ok(printed.contains("Not this") and not printed.contains("unread"),
+					"the unread part is not what follows the line")
 			"rule":
 				var b := Manuscript.blocks("One.\n\n%s\n\nTwo.\n" % ex)
 				_ok(b.size() == 3 and String(b[1]["kind"]) == "rule", "a scene break is not a rule")
@@ -507,14 +526,16 @@ func _cards_brief() -> void:
 	_ok(CardDeck.strip(body).contains("check the count") and CardDeck.strip(body).contains("${TEAMS"),
 		"the control is wrong - the unprepared brief carries no note or macro")
 	_ok(not brief.contains("check the count"), "a note to self reaches the agents")
-	_ok(brief.contains("twelve teams") and not brief.contains("${"), "a macro does not reach the agents as its default: %s" % brief)
+	_ok(brief.contains("twelve teams") and not brief.contains("${"), "a macro does not reach the agents as its default: %s"
+		% brief)
 	_ok(Manuscript.speakers(body).has("Rink Announcer") and brief.contains("<!-- speaker: Rink Announcer -->"),
 		"a speaker cue in a brief is not a voice of the show")
 	_ok(brief.contains("<!-- hesitation -->") and brief.contains("<!-- hesitation: 2 -->")
 			and brief.contains("<!-- delivery: hushed -->") and brief.contains("*stick*"),
 		"a dictated line's marks do not reach the agents: %s" % brief)
 	# ...the reader is told to keep them, and its passage does
-	_ok(Rules.say("table/reader.spoken").contains("WORD FOR WORD") and Rules.say("table/reader.spoken").contains("its marks included"),
+	_ok(Rules.say("table/reader.spoken").contains("WORD FOR WORD")
+		and Rules.say("table/reader.spoken").contains("its marks included"),
 		"the reader is not told to keep a dictated line's marks")
 	var said := TableProducer.clean_spoken("<!-- delivery: hushed -->\nWelcome back to the box. <!-- hesitation: 2 -->\n\n"
 		+ "Keep your *stick* <!-- hesitation --> on the ice. <!-- table: draw 2 -->")
@@ -553,7 +574,8 @@ func _cards_brief() -> void:
 	_ok(l1.has(0) and (l1[0]["color"] as Color).is_equal_approx(plain), "a list outside the deck is colored as cards: %s" % l1)
 	for i in [3, 4, 5]:
 		var l := hl.get_line_syntax_highlighting(i)
-		_ok(l.has(0) and (l[0]["color"] as Color).is_equal_approx(deck), "line %d of the deck is not colored as the deck: %s" % [i, l])
+		_ok(l.has(0) and (l[0]["color"] as Color).is_equal_approx(deck), "line %d of the deck is not colored as the deck: %s"
+			% [i, l])
 	var l6 := hl.get_line_syntax_highlighting(6)
 	_ok(l6.has(0) and (l6[0]["color"] as Color).is_equal_approx(ScriptMarks.color_of("note")),
 		"a picture mark in a brief is colored as a working one: %s" % l6)
@@ -566,7 +588,8 @@ func _cards_brief() -> void:
 ## control, the same words with no mark, sing the word as ghost reads it.
 func _song_marks() -> void:
 	var offered := ScriptMarks.for_mode("song")
-	_ok(offered.has("section") and offered.has("repeat") and offered.has("instrumental") and offered.has("say") and offered.has("heading") and offered.has("note")
+	_ok(offered.has("section") and offered.has("repeat") and offered.has("instrumental") and offered.has("say")
+		and offered.has("heading") and offered.has("note")
 		and not offered.has("speaker"), "a song's editor does not offer a song's marks: %s" % str(offered))
 	var secs := Lyrics.parse("# A title\n\n<!-- verse -->\n<!-- a note -->\nWelcome random user\n<!-- a note that\nruns over lines -->\nTo my soliloquy\n")
 	var sung := PackedStringArray()
@@ -576,7 +599,8 @@ func _song_marks() -> void:
 		"a heading or a note to self is sung in a song: %s" % str(sung))
 	var said := Lyrics.parse("<!-- say: soliloquy = S AH0 L IH1 L AH0 K W IY0 -->\n<!-- verse -->\nTo my soliloquy\n")
 	var word: Dictionary = said[0]["lines"][0]["words"][2] if not said.is_empty() else {}
-	_ok((word.get("arpa", []) as Array) == ["S", "AH0", "L", "IH1", "L", "AH0", "K", "W", "IY0"] and int(word.get("syllables", 0)) == 4,
+	_ok((word.get("arpa", []) as Array) == ["S", "AH0", "L", "IH1", "L", "AH0", "K", "W", "IY0"] and int(word.get("syllables", 0))
+		== 4,
 		"a say mark does not have its word sung as it spells it: %s" % str(word))
 	var plain := Lyrics.parse("<!-- verse -->\nTo my soliloquy\n")
 	_ok(not (plain[0]["lines"][0]["words"][2] as Dictionary).has("arpa"), "the control: a word no mark spells carries a spelling")
@@ -684,51 +708,65 @@ func _dispatch_mark(k: String, ex: String) -> void:
 		"call", "hang_up":
 			var call := ex if k == "call" else "<!-- call: AISLE -->"
 			var end := ex if k == "hang_up" else "<!-- /call -->"
-			var d := DispatchScript.parse(head + call + "\n\n<!-- speaker: Aisle -->\n\nHello?\n\n<!-- speaker: Control -->\n\nGo.\n\n" + end + tail)
+			var d := DispatchScript.parse(head + call
+				+ "\n\n<!-- speaker: Aisle -->\n\nHello?\n\n<!-- speaker: Control -->\n\nGo.\n\n" + end + tail)
 			var kinds: Array = []
 			for a in d["actions"]:
 				kinds.append(String(a["kind"]))
 			var sp := String(d["speakable"])
-			_ok(kinds == ["call", "hang_up"] and String(d["actions"][0]["how"]) == "dial" and (d["warnings"] as PackedStringArray).is_empty()
-				and sp.contains("<!-- heard: phone -->\n\n<!-- action-hold") and not (d["spoken"] as PackedStringArray).has("aisle"),
-				"%s: a call is not dialed, its voice not heard through it, or a phone is left open (%s, %s)" % [k, str(kinds), str(d["warnings"])])
+			_ok(kinds == ["call", "hang_up"] and String(d["actions"][0]["how"]) == "dial"
+				and (d["warnings"] as PackedStringArray).is_empty()
+				and sp.contains("<!-- heard: phone -->\n\n<!-- action-hold")
+					and not (d["spoken"] as PackedStringArray).has("aisle"),
+				"%s: a call is not dialed, its voice not heard through it, or a phone is left open (%s, %s)"
+					% [k, str(kinds), str(d["warnings"])])
 		"ring":
-			var d := DispatchScript.parse(head + ex + "\n\n<!-- call: LIGHTS -->\n\n<!-- speaker: Lights -->\n\nGot him.\n\n<!-- /call -->" + tail)
+			var d := DispatchScript.parse(head + ex
+				+ "\n\n<!-- call: LIGHTS -->\n\n<!-- speaker: Lights -->\n\nGot him.\n\n<!-- /call -->" + tail)
 			_ok(String(d["actions"][0]["kind"]) == "ring" and String(d["actions"][1]["how"]) == "answer",
 				"a call straight after a ring does not answer it")
 		"text_msg":
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
 			_ok(String(a["kind"]) == "text" and String(a["label"]) == "AISLE" and String(a["words"]) == "He looked at me"
-				and not (d["spoken"] as PackedStringArray).has("looked") and float(a["rest"]) > 1.0, "a text is said, or not shown on its phone")
+				and not (d["spoken"] as PackedStringArray).has("looked") and float(a["rest"]) > 1.0,
+					"a text is said, or not shown on its phone")
 		"reply":
-			var d := DispatchScript.parse(head + "<!-- text: AISLE | He looked at me -->\n\n" + ex + "\n\nGood. Let him wonder." + tail)
+			var d := DispatchScript.parse(head + "<!-- text: AISLE | He looked at me -->\n\n" + ex + "\n\nGood. Let him wonder."
+				+ tail)
 			var kinds: Array = (d["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
-			_ok(kinds == ["text", "reply"] and String(d["actions"][1]["label"]) == "AISLE" and String(d["actions"][1]["text"]) == "Good. Let him wonder."
-				and (d["spoken"] as PackedStringArray).has("wonder"), "a reply is not typed into the phone that texted, or not said (%s)" % str(kinds))
+			_ok(kinds == ["text", "reply"] and String(d["actions"][1]["label"]) == "AISLE" and String(d["actions"][1]["text"])
+				== "Good. Let him wonder."
+				and (d["spoken"] as PackedStringArray).has("wonder"),
+					"a reply is not typed into the phone that texted, or not said (%s)" % str(kinds))
 			var on_page := DispatchScript.parse(head + "<!-- tablet -->\n\n```page\nurl: chat.test\n\n# Chat\n```\n\n<!-- reply: tablet -->\n\nHello there.\n\n<!-- /tablet -->" + tail)
 			var page_kinds: Array = (on_page["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
-			_ok(page_kinds == ["tablet", "page", "post", "sent", "tablet"] and String(on_page["actions"][2]["text"]) == "Hello there."
-				and (on_page["spoken"] as PackedStringArray).has("hello") and (on_page["warnings"] as PackedStringArray).is_empty()
+			_ok(page_kinds == ["tablet", "page", "post", "sent", "tablet"] and String(on_page["actions"][2]["text"])
+				== "Hello there."
+				and (on_page["spoken"] as PackedStringArray).has("hello")
+					and (on_page["warnings"] as PackedStringArray).is_empty()
 				and bool((((on_page["tablet"] as Dictionary)["pages"] as Array)[0] as Dictionary).get("reply", false)),
 				"reply: tablet is not typed into the page's message box, or not said (%s)" % str(page_kinds))
 		"ping":
 			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
-			_ok(String(a["kind"]) == "ping" and String(a["place"]) == "the stairwell" and is_equal_approx(float(a["rest"]), DispatchScript.PING)
+			_ok(String(a["kind"]) == "ping" and String(a["place"]) == "the stairwell"
+				and is_equal_approx(float(a["rest"]), DispatchScript.PING)
 				and is_equal_approx(float(a["bearing"]), 210.0) and is_equal_approx(float(a["range"]), 0.7),
 				"a ping does not carry its place, bearing and range, or holds the voice past its beat")
 		"moving":
 			var d := DispatchScript.parse(head + ex + "\n\nHe is walking.\n\n<!-- ping: the stairwell | 210, 0.7 -->" + tail)
 			var kinds: Array = (d["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
 			_ok(kinds == ["moving", "ping"] and is_equal_approx(float(d["actions"][0]["rest"]), DispatchScript.MOVING)
-				and (d["spoken"] as PackedStringArray).has("walking"), "a moving mark does not set him off under the words before the ping (%s)" % str(kinds))
+				and (d["spoken"] as PackedStringArray).has("walking"),
+					"a moving mark does not set him off under the words before the ping (%s)" % str(kinds))
 		"plane":
 			var acts: Array = DispatchScript.parse(head + ex + tail)["actions"]
 			_ok(acts.size() == 1 and String(acts[0]["kind"]) == "plane" and is_equal_approx(float(acts[0]["rest"]), 0.0),
 				"a plane mark is not an aircraft the voice never waits for")
 		"desk_sound":
 			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
-			_ok(String(a["kind"]) == "sound" and String(a["sound"]) == "jet" and is_equal_approx(float(a["rest"]), float(DispatchSounds.SOUNDS["jet"]["secs"])),
+			_ok(String(a["kind"]) == "sound" and String(a["sound"]) == "jet"
+				and is_equal_approx(float(a["rest"]), float(DispatchSounds.SOUNDS["jet"]["secs"])),
 				"a sound's words do not find its sound")
 		"static":
 			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
@@ -741,22 +779,28 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			_ok(String(a["kind"]) == "print" and Array(a["lines"]).has("LOGGED."), "a print does not print what was typed")
 		"sleep", "screen_off", "look", "lift", "switch", "live":
 			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
-			var want := String({"sleep": "sleep", "screen_off": "off", "look": "look", "lift": "lift", "switch": "switch", "live": "live"}[k])
+			var want := String({"sleep": "sleep", "screen_off": "off", "look": "look", "lift": "lift", "switch": "switch",
+				"live": "live"}[k])
 			var arg := String(a.get("screen", a.get("at", a.get("thing", a.get("side", "")))))
-			_ok(String(a["kind"]) == want and (k == "sleep" or arg in ["tv", "radar", "mug", "BAD"]), "%s: the desk does not do it (%s)" % [k, str(a)])
+			_ok(String(a["kind"]) == want and (k == "sleep" or arg in ["tv", "radar", "mug", "BAD"]),
+				"%s: the desk does not do it (%s)" % [k, str(a)])
 		"image_screen":
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
-			_ok(String(a["kind"]) == "picture" and String(a["screen"]) == "feed" and Manuscript.images(DispatchScript.pictures_only(ex)).size() == 1
-				and not (d["spoken"] as PackedStringArray).has("picture"), "a picture on a screen is not pinned there, or not painted")
+			_ok(String(a["kind"]) == "picture" and String(a["screen"]) == "feed"
+				and Manuscript.images(DispatchScript.pictures_only(ex)).size() == 1
+				and not (d["spoken"] as PackedStringArray).has("picture"),
+					"a picture on a screen is not pinned there, or not painted")
 			# told `unwatched`, it is the same mark to the editor and the same picture to the painter
 			var aside := ex.replace("(feed)", "(feed, unwatched)")
 			var told: Dictionary = DispatchScript.parse(head + aside + tail)["actions"][0]
 			var row := RegEx.new()
 			row.compile(String(ScriptMarks.REGISTRY[k]["pattern"]))
 			var found := row.search(aside)
-			_ok(aside != ex and found != null and found.get_string() == aside.strip_edges() and bool(told.get("unwatched", false)) and String(told["screen"]) == "feed"
-				and String(told["key"]) == String(a["key"]) and Manuscript.images(DispatchScript.pictures_only(aside)).size() == 1,
+			_ok(aside != ex and found != null and found.get_string() == aside.strip_edges() and bool(told.get("unwatched", false))
+				and String(told["screen"]) == "feed"
+				and String(told["key"]) == String(a["key"]) and Manuscript.images(DispatchScript.pictures_only(aside)).size()
+					== 1,
 				"a picture told unwatched is not its row's mark, or not the same picture")
 		"video_screen":
 			var d := DispatchScript.parse(head + ex + tail)
@@ -765,33 +809,43 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			for im in DispatchFormat.pictures_in(ex):
 				if (im as Dictionary).has("clip"):
 					clips += 1
-			_ok(String(a["kind"]) == "picture" and String(a["screen"]) == "tv" and String(a.get("clip", "")) == "dog.webm" and clips == 1
-				and not (d["spoken"] as PackedStringArray).has("dog"), "a clip on a screen is not pinned there as a clip, or is said")
+			_ok(String(a["kind"]) == "picture" and String(a["screen"]) == "tv" and String(a.get("clip", "")) == "dog.webm"
+				and clips == 1
+				and not (d["spoken"] as PackedStringArray).has("dog"),
+					"a clip on a screen is not pinned there as a clip, or is said")
 		"terminal":
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
 			var g := DispatchTerminal.at(a["glass"], a["ops"], INF)
-			_ok(String(a["kind"]) == "session" and String(g["up"]) == "assets" and Array(DispatchTerminal.up(g)["body"]) == ["AISLE ...... AISLE SEVEN"]
-				and String(d["actions"][1]["kind"]) == "type" and (d["spoken"] as PackedStringArray).has("watcher") and not (d["spoken"] as PackedStringArray).has("assets")
+			_ok(String(a["kind"]) == "session" and String(g["up"]) == "assets" and Array(DispatchTerminal.up(g)["body"])
+				== ["AISLE ...... AISLE SEVEN"]
+				and String(d["actions"][1]["kind"]) == "type" and (d["spoken"] as PackedStringArray).has("watcher")
+					and not (d["spoken"] as PackedStringArray).has("assets")
 				and float(a["rest"]) > 1.0 and (d["warnings"] as PackedStringArray).is_empty(),
-				"a terminal block does not open its panel silently with the voice waiting, then type and say its type: line (%s)" % str(d["warnings"]))
+				"a terminal block does not open its panel silently with the voice waiting, then type and say its type: line (%s)"
+					% str(d["warnings"]))
 		"fade":
 			var d := DispatchScript.parse(head + "<!-- fade: to-black -->\n\n" + ex + tail)
 			var a: Dictionary = d["actions"][1]
-			_ok(String(a["kind"]) == "fade" and not bool(a["to"]) and int(a["clock"]) == 74 and float(a["rest"]) > DispatchScript.FADE
-				and (d["warnings"] as PackedStringArray).is_empty(), "a fade up does not come back on the clock's time (%s)" % str(a))
+			_ok(String(a["kind"]) == "fade" and not bool(a["to"]) and int(a["clock"]) == 74 and float(a["rest"])
+				> DispatchScript.FADE
+				and (d["warnings"] as PackedStringArray).is_empty(), "a fade up does not come back on the clock's time (%s)"
+					% str(a))
 		"tablet", "tablet_end", "page":
 			var page := ex if k == "page" else "```page\nurl: eyeball.vid/@pen-and-ink\n\n# Pen & Ink\n```"
-			var body := (ex if k == "tablet" else "<!-- tablet -->") + "\n\n" + page + "\n\n" + (ex if k == "tablet_end" else "<!-- /tablet -->")
+			var body := (ex if k == "tablet" else "<!-- tablet -->") + "\n\n" + page + "\n\n" \
+				+ (ex if k == "tablet_end" else "<!-- /tablet -->")
 			var d := DispatchScript.parse(head + body + tail)
 			var kinds: Array = []
 			for x in d["actions"]:
 				kinds.append(String((x as Dictionary)["kind"]))
-			_ok(kinds == ["tablet", "page", "tablet"] and (d["warnings"] as PackedStringArray).is_empty() and (d["pages"] as Array).size() == 1
+			_ok(kinds == ["tablet", "page", "tablet"] and (d["warnings"] as PackedStringArray).is_empty()
+				and (d["pages"] as Array).size() == 1
 				and not (d["spoken"] as PackedStringArray).has("pen") and not (d["spoken"] as PackedStringArray).has("forum"),
 				"%s: the tablet is not picked up, its page shown and never said, and put down (%s)" % [k, str(kinds)])
 		"player":
-			var d := DispatchScript.parse(head + "<!-- tablet -->\n\n```page\nurl: a.vid/watch\n\n" + ex + "\n```\n\n<!-- live: tablet -->\n\n<!-- /tablet -->" + tail)
+			var d := DispatchScript.parse(head + "<!-- tablet -->\n\n```page\nurl: a.vid/watch\n\n" + ex
+				+ "\n```\n\n<!-- live: tablet -->\n\n<!-- /tablet -->" + tail)
 			var blocks: Array = (((d["tablet"] as Dictionary)["pages"] as Array)[0] as Dictionary)["blocks"]
 			var players := blocks.filter(func(b: Dictionary) -> bool:
 				return String(b["kind"]) == "image" and String(b.get("key", "")) == Manuscript.image_key(DispatchScript.PLAYER))
@@ -799,18 +853,23 @@ func _dispatch_mark(k: String, ex: String) -> void:
 				and DispatchFormat.pictures_in(head + ex + tail).is_empty(), "a player is not on the page, or is painted")
 		"replay":
 			var d := DispatchScript.parse(head + "<!-- tablet -->\n\n" + ex + "\n\n<!-- /tablet -->" + tail)
-			_ok(String(d["speakable"]).contains("<!-- heard: tablet -->") and (d["spoken"] as PackedStringArray).count("begins") == 2
-				and (d["warnings"] as PackedStringArray).is_empty(), "a replay does not say the earlier words again through the tablet (%s)" % str(d["warnings"]))
+			_ok(String(d["speakable"]).contains("<!-- heard: tablet -->") and (d["spoken"] as PackedStringArray).count("begins")
+				== 2
+				and (d["warnings"] as PackedStringArray).is_empty(),
+					"a replay does not say the earlier words again through the tablet (%s)" % str(d["warnings"]))
 		"gain":
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
-			_ok(String(a["kind"]) == "gain" and int(a["from"]) == DispatchScript.GAIN_REST and int(a["to"]) == 9 and float(a["rest"]) > DispatchScript.GAIN_BEAT
-				and not (d["spoken"] as PackedStringArray).has("gain"), "a gain does not turn the knob from three to its number (%s)" % str(a))
+			_ok(String(a["kind"]) == "gain" and int(a["from"]) == DispatchScript.GAIN_REST and int(a["to"]) == 9
+				and float(a["rest"]) > DispatchScript.GAIN_BEAT
+				and not (d["spoken"] as PackedStringArray).has("gain"),
+					"a gain does not turn the knob from three to its number (%s)" % str(a))
 		"bell":
 			var d := DispatchScript.parse(head + ex + "\n\n```terminal\nalert: INVALID OPTION\n```" + tail)
 			var kinds: Array = (d["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
 			_ok(kinds == ["bell", "session"] and is_equal_approx(float(d["actions"][0]["rest"]), DispatchScript.BELL)
-				and not String(d["speakable"]).contains("bell"), "a bell is not rung before the block after it, or is said (%s)" % str(kinds))
+				and not String(d["speakable"]).contains("bell"), "a bell is not rung before the block after it, or is said (%s)"
+					% str(kinds))
 		"lamp":
 			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
 			_ok(String(a["kind"]) == "lamp" and not bool(a["on"]), "a lamp mark does not switch the lamp off (%s)" % str(a))
@@ -824,7 +883,8 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
 			_ok(String(a["kind"]) == "environment" and (a["set"] as Dictionary) == {"shafts": false, "beams": true}
-				and is_equal_approx(float(a["secs"]), DispatchScript.ENVIRONMENT_FADE) and not String(d["speakable"]).contains("beams")
+				and is_equal_approx(float(a["secs"]), DispatchScript.ENVIRONMENT_FADE)
+					and not String(d["speakable"]).contains("beams")
 				and (d["warnings"] as PackedStringArray).is_empty(),
 				"an environment mark does not switch each element it names, or is said (%s)" % str(a))
 		"play_screen":
@@ -838,13 +898,17 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			_ok(String(a["kind"]) == "play" and String(a["screen"]) == "terminal" and String(a["what"]) == fill
 				and is_equal_approx(float(a["secs"]), 30.0) and sp.contains("action-hold: %s" % String.num(left, 2))
 				and not (d["spoken"] as PackedStringArray).has("error") and (d["warnings"] as PackedStringArray).is_empty(),
-				"a play mark does not put its film on the terminal with the voice waiting for it, or is said (%s; %s)" % [str(a), str(d["warnings"])])
+				"a play mark does not put its film on the terminal with the voice waiting for it, or is said (%s; %s)"
+					% [str(a), str(d["warnings"])])
 		"redact":
 			var d := DispatchScript.parse(head + "```terminal\nNAME ........ " + ex + "\n```" + tail)
-			var line := String((DispatchTerminal.up(DispatchTerminal.at(d["actions"][0]["glass"], d["actions"][0]["ops"], INF))["body"] as PackedStringArray)[0])
+			var line := String((DispatchTerminal.up(DispatchTerminal.at(d["actions"][0]["glass"], d["actions"][0]["ops"],
+				INF))["body"] as PackedStringArray)[0])
 			var drawn := DispatchScript.unredacted(line)
-			_ok(String(drawn["text"]) == "NAME ........ DOE, JANE" and drawn["spans"] == [Vector2i(14, 23)] and not line.contains("DOE")
-				and not (d["spoken"] as PackedStringArray).has("doe"), "redacted words are not on the screen as themselves, hidden (%s)" % str(drawn))
+			_ok(String(drawn["text"]) == "NAME ........ DOE, JANE" and drawn["spans"] == [Vector2i(14, 23)]
+				and not line.contains("DOE")
+				and not (d["spoken"] as PackedStringArray).has("doe"),
+					"redacted words are not on the screen as themselves, hidden (%s)" % str(drawn))
 
 
 ## A LETTER'S MARK ([LetterScript]), read by the letter's own parser: what each does to what the pen
@@ -893,7 +957,8 @@ func _letter_mark(k: String, ex: String) -> void:
 			_ok(String(line["text"]) == "Dear Ink," and int(line["span"]) == 0
 				and not String(d["speakable"]).contains("Dear"), "an unspoken line is said, or not written")
 			var inline := LetterScript.parse("I said %s goodbye.\n" % ex)
-			_ok(String(inline["actions"][0]["text"]) == "I said Dear Ink, goodbye." and not String(inline["speakable"]).contains("Dear")
+			_ok(String(inline["actions"][0]["text"]) == "I said Dear Ink, goodbye."
+				and not String(inline["speakable"]).contains("Dear")
 				and String(inline["speakable"]).contains("goodbye"), "unspoken words inside a line are said, or not written")
 		"sketch_timed":
 			# its time told, its key its words' (the drawing made untimed is kept), seen by a page and painted by nobody

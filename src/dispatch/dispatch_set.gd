@@ -69,9 +69,9 @@ const PRINTER_AT := Vector2(-0.96, -0.36)
 const FEED_AT := Vector2(-0.53, -0.42)
 const TV_AT := Vector2(0.66, -0.47)
 const LAMP_AT := Vector2(-0.32, -0.26)
-## The satellite's monitor on its arm ([method _satellite]): the panel where its make gives none, the most its two segments reach, the step
-## its clamp's place along the back edge is looked for at, and where it may hold the panel's middle - how far out from the
-## desk's middle, how far back (+z the chair's edge) and how high over the desk's top (m), all on the phones' side.
+## The satellite's monitor on its arm ([method _satellite]): the panel where its make gives none, the most its two segments reach,
+## the step its clamp's place along the back edge is looked for at, and where it may hold the panel's middle - how far out from
+## the desk's middle, how far back (+z the chair's edge) and how high over the desk's top (m), all on the phones' side.
 const SAT_PANEL := Vector3(0.36, 0.235, 0.025)
 const ARM_LEN := 0.30
 const ARM_CLAMP_STEP := 0.02
@@ -79,8 +79,8 @@ const ARM_CLAMP_STEP := 0.02
 ## close behind the panel, before a long one).
 const ARM_DROP := 0.10
 const ARM_REACH_COST := 1.5
-## How far past the panel's outline, and behind its back, the arm keeps wherever it crosses it (m): it holds the panel from behind.
-## How far behind the desk's back edge its elbow may lean (m): no further than that from where the roots hang.
+## How far past the panel's outline, and behind its back, the arm keeps wherever it crosses it (m): it holds the panel from
+## behind. How far behind the desk's back edge its elbow may lean (m): no further than that from where the roots hang.
 const ARM_CLEAR := 0.025
 const ARM_BEHIND := 0.08
 ## How far the elbow leans sideways off its upward bend, in the order tried ([method _arm_fold]): away from the chair, more and
@@ -108,23 +108,29 @@ const JITTER_TURN := 5.0
 ## How far over the desk's top a flat thing lies (m): a make is seated on its lowest point, so a sheet would be in the top's
 ## own plane, and the two would fight for every pixel as the camera moves.
 const FLAT_LIFT := 0.0015
-## The small things, packed in this order ([method _pack]), each by the box its own meshes fill turned as it stands
-## ([method bounds]): where it may go - `side` the radio's things', the phones', or either; `x` how far across from the
-## middle, `z` how far back (+z the chair's edge) - and how it turns about up: `turn` drawn between (degrees), or `face`
-## its local direction turned to the chair, give or take `give`. `flat`: a sheet, laid [constant FLAT_LIFT] over the desk,
-## nothing stands on it, roots go round it, and it lies wholly off the blotter ([constant BLOTTER]); `low`: it
-## may lie in the chair's reach before the keyboard and over the desk's near edge a little ([constant LOW_OVER]);
-## `want`: built only where the script uses it; `anywhere`: tried anywhere on the desk once half its tries found no room in
-## its region; `spare`: left off a desk with no room for it. What the camera reads is packed first. The mug stays at arm's reach beside the keyboard, 25 to 40 cm in from the edge.
+## The small things, packed in this order ([method _pack]), each by the box its own meshes fill turned as it stands ([method
+## bounds]): where it may go - `side` the radio's things', the phones', or either; `x` how far across from the middle, `z` how far
+## back (+z the chair's edge) - and how it turns about up: `turn` drawn between (degrees), or `face` its local direction turned to
+## the chair, give or take `give`. `flat`: a sheet, laid [constant FLAT_LIFT] over the desk, nothing stands on it, roots go round
+## it, and it lies wholly off the blotter ([constant BLOTTER]); `low`: it may lie in the chair's reach before the keyboard and
+## over the desk's near edge a little ([constant LOW_OVER]); `want`: built only where the script uses it; `anywhere`: tried
+## anywhere on the desk once half its tries found no room in its region; `spare`: left off a desk with no room for it. What the
+## camera reads is packed first. The mug stays at arm's reach beside the keyboard, 25 to 40 cm in from the edge.
 const PACK := {
 	"handbook": {"side": "radio", "x": Vector2(0.72, 1.0), "z": Vector2(-0.02, 0.22), "face": Vector2(-1.0, 0.0), "give": 8.0},
-	"clock": {"side": "phones", "x": Vector2(0.20, 0.52), "z": Vector2(-0.14, 0.12), "face": Vector2(0.0, 1.0), "give": 6.0, "want": true, "anywhere": true},
-	"chart": {"side": "either", "x": Vector2(0.43, 0.95), "z": Vector2(0.10, 0.32), "turn": Vector2(-3.0, 3.0), "flat": true, "anywhere": true},
-	"tablet": {"side": "radio", "x": Vector2(0.20, 0.85), "z": Vector2(0.04, 0.32), "turn": Vector2(-7.2, 7.2), "want": true, "anywhere": true, "low": true},
+	"clock": {"side": "phones", "x": Vector2(0.20, 0.52), "z": Vector2(-0.14, 0.12), "face": Vector2(0.0, 1.0), "give": 6.0,
+		"want": true, "anywhere": true},
+	"chart": {"side": "either", "x": Vector2(0.43, 0.95), "z": Vector2(0.10, 0.32), "turn": Vector2(-3.0, 3.0), "flat": true,
+		"anywhere": true},
+	"tablet": {"side": "radio", "x": Vector2(0.20, 0.85), "z": Vector2(0.04, 0.32), "turn": Vector2(-7.2, 7.2), "want": true,
+		"anywhere": true, "low": true},
 	"mug": {"side": "either", "x": Vector2(0.20, 0.62), "z": Vector2(-0.02, 0.15), "turn": Vector2(-156.0, -84.0)},
-	"switch": {"side": "either", "x": Vector2(0.18, 0.50), "z": Vector2(-0.02, 0.30), "turn": Vector2(-12.0, 12.0), "anywhere": true},
-	"tracker": {"side": "either", "x": Vector2(0.2, 0.95), "z": Vector2(-0.12, 0.33), "turn": Vector2(18.0, 42.0), "anywhere": true},
-	"cup": {"side": "either", "x": Vector2(0.24, 0.40), "z": Vector2(-0.30, -0.06), "turn": Vector2(-120.0, 120.0), "spare": true},
+	"switch": {"side": "either", "x": Vector2(0.18, 0.50), "z": Vector2(-0.02, 0.30), "turn": Vector2(-12.0, 12.0),
+		"anywhere": true},
+	"tracker": {"side": "either", "x": Vector2(0.2, 0.95), "z": Vector2(-0.12, 0.33), "turn": Vector2(18.0, 42.0),
+		"anywhere": true},
+	"cup": {"side": "either", "x": Vector2(0.24, 0.40), "z": Vector2(-0.30, -0.06), "turn": Vector2(-120.0, 120.0),
+		"spare": true},
 	"stamp": {"side": "either", "x": Vector2(0.05, 1.0), "z": Vector2(0.22, 0.33), "turn": Vector2(-12.0, 12.0), "spare": true},
 }
 ## Room left round each small thing (m), and how many places each is tried at; where none is clear, the least bad tried
@@ -149,45 +155,57 @@ const MAKE_SALTS := {"mug": "mug", "pencil_cup": "cup", "terminal": "terminal", 
 	"tv_stand": "tv_stand", "lamp": "lamp", "switch": "switch", "handbook": "handbook", "stamp": "stamp", "tracker": "tracker",
 	"chart": "chart", "clock": "clock", "tablet": "tablet", "sdr": "sdr"}
 ## What of each thing the camera reads, by its make's faces ([member _faces]): what is packed is kept from hiding them.
-const READ := {"terminal": ["screen"], "radar": ["scope", "scale"], "receiver": ["dial", "meter", "scope"], "sdr": ["screen"], "feed": ["screen"],
-	"satellite": ["screen"], "tv": ["screen"], "switch": ["good", "bad"], "handbook": ["spine"], "chart": ["chart"], "clock": ["cards"]}
+const READ := {"terminal": ["screen"], "radar": ["scope", "scale"], "receiver": ["dial", "meter", "scope"], "sdr": ["screen"],
+	"feed": ["screen"],
+	"satellite": ["screen"], "tv": ["screen"], "switch": ["good", "bad"], "handbook": ["spine"], "chart": ["chart"],
+		"clock": ["cards"]}
 ## The material each phone's make wears in a color of its own, drawn phone by phone from its palette ([constant PHONE_FIELDS]).
 const PHONE_TINT := "body"
-## The phones' properties ([Roll]; kept in the block's `phones`, [DispatchProps]): each a color of its own from a palette, or all the
-## make's own; and the palettes, each a few colors a phone is drawn in.
+## The phones' properties ([Roll]; kept in the block's `phones`, [DispatchProps]): each a color of its own from a palette, or all
+## the make's own; and the palettes, each a few colors a phone is drawn in.
 const PHONE_FIELDS := {
-	"colors": {"label": "Colors", "blurb": "Each phone a color of its own, drawn from the palette, or every one in its make's own.",
-		"type": "enum", "options": ["mixed", "own"], "labels": {"mixed": "Each its own", "own": "All the make's"}, "default": "mixed"},
+	"colors": {"label": "Colors",
+		"blurb": "Each phone a color of its own, drawn from the palette, or every one in its make's own.",
+		"type": "enum", "options": ["mixed", "own"], "labels": {"mixed": "Each its own", "own": "All the make's"},
+			"default": "mixed"},
 	"palette": {"label": "Palette", "blurb": "The colors the phones are drawn in.", "type": "enum",
 		"options": ["office", "bright", "metal", "pastel"],
 		"labels": {"office": "Office (dark plastics)", "bright": "Bright", "metal": "Metal", "pastel": "Pastel"},
 		"default": "office", "roll": ["office", "office", "bright", "metal", "pastel"]},
 }
 const PHONE_PALETTES := {
-	"office": [Color(0.08, 0.08, 0.09), Color(0.42, 0.43, 0.46), Color(0.07, 0.10, 0.18), Color(0.18, 0.18, 0.2), Color(0.30, 0.06, 0.06)],
-	"bright": [Color(0.62, 0.07, 0.06), Color(0.06, 0.22, 0.58), Color(0.78, 0.6, 0.06), Color(0.08, 0.42, 0.18), Color(0.85, 0.36, 0.05)],
-	"metal": [Color(0.62, 0.63, 0.66), Color(0.27, 0.28, 0.3), Color(0.66, 0.57, 0.42), Color(0.16, 0.16, 0.17), Color(0.45, 0.47, 0.5)],
-	"pastel": [Color(0.86, 0.6, 0.66), Color(0.58, 0.8, 0.7), Color(0.58, 0.72, 0.88), Color(0.72, 0.64, 0.86), Color(0.9, 0.86, 0.68)],
+	"office": [Color(0.08, 0.08, 0.09), Color(0.42, 0.43, 0.46), Color(0.07, 0.10, 0.18), Color(0.18, 0.18, 0.2),
+		Color(0.30, 0.06, 0.06)],
+	"bright": [Color(0.62, 0.07, 0.06), Color(0.06, 0.22, 0.58), Color(0.78, 0.6, 0.06), Color(0.08, 0.42, 0.18),
+		Color(0.85, 0.36, 0.05)],
+	"metal": [Color(0.62, 0.63, 0.66), Color(0.27, 0.28, 0.3), Color(0.66, 0.57, 0.42), Color(0.16, 0.16, 0.17),
+		Color(0.45, 0.47, 0.5)],
+	"pastel": [Color(0.86, 0.6, 0.66), Color(0.58, 0.8, 0.7), Color(0.58, 0.72, 0.88), Color(0.72, 0.64, 0.86),
+		Color(0.9, 0.86, 0.68)],
 }
-## The terminal's and the radar's glass colors ([Roll]; kept in the block's `terminal_screen` and `radar_screen`, [DispatchProps]): any
-## color picked, green until then, a roll drawing among a few phosphors. Each default is [constant DispatchScreens.PHOSPHOR] and
-## [constant DispatchScreens.RADAR_GLOW] to 8 bits.
+## The terminal's and the radar's glass colors ([Roll]; kept in the block's `terminal_screen` and `radar_screen`,
+## [DispatchProps]): any color picked, green until then, a roll drawing among a few phosphors. Each default is [constant
+## DispatchScreens.PHOSPHOR] and [constant DispatchScreens.RADAR_GLOW] to 8 bits.
 const TERMINAL_FIELDS := {
-	"text": {"label": "Text color", "blurb": "The color the screen's text glows in. The light the screen throws and the power light take its hue.",
+	"text": {"label": "Text color",
+		"blurb": "The color the screen's text glows in. The light the screen throws and the power light take its hue.",
 		"type": "color", "default": "#6eff81", "roll": ["#6eff81", "#ffb000", "#e8eef2"]},
 }
 const RADAR_FIELDS := {
-	"glow": {"label": "Glow color", "blurb": "The color the scope's sweep, rings and blips glow in. The light the radar throws takes its hue.",
+	"glow": {"label": "Glow color",
+		"blurb": "The color the scope's sweep, rings and blips glow in. The light the radar throws takes its hue.",
 		"type": "color", "default": "#45ff5b", "roll": ["#45ff5b", "#ffa31a", "#d9ff4d"]},
 }
-## The receiver's properties ([Roll]; kept in the block's `receiver_glow`): its oscilloscope's trace, the lamp behind its dial and the dial's face, any
-## color picked, the scope's default [constant DispatchScreens.SCOPE_GLOW] to 8 bits; and how its scope draws ([DispatchScope]).
+## The receiver's properties ([Roll]; kept in the block's `receiver_glow`): its oscilloscope's trace, the lamp behind its dial and
+## the dial's face, any color picked, the scope's default [constant DispatchScreens.SCOPE_GLOW] to 8 bits; and how its scope draws
+## ([DispatchScope]).
 const RECEIVER_FIELDS := {
 	"scope": {"label": "Scope color", "blurb": "The color the oscilloscope's grid and trace glow in.",
 		"type": "color", "default": "#49ff60", "roll": ["#49ff60", "#ffb000", "#7fd4ff"]},
 	"dial": {"label": "Dial light", "blurb": "The color of the lamp lighting the tuning dial and the needle meter from behind.",
 		"type": "color", "default": "#ffd98c", "roll": ["#ffd98c", "#ffc070", "#b8ffc8"]},
-	"paper": {"label": "Dial face", "blurb": "The color of the tuning dial's face, behind its markings, and of the needle meter's.",
+	"paper": {"label": "Dial face",
+		"blurb": "The color of the tuning dial's face, behind its markings, and of the needle meter's.",
 		"type": "color", "default": "#c7a86b", "roll": ["#c7a86b", "#d9d2bf", "#b8c9b0"]},
 	"trace": {"label": "Scope", "blurb": "How the scope draws what the receiver plays: a figure (it against morphed copies of itself, turning in depth) or a sweep (it over time).",
 		"type": "enum", "options": ["figure", "sweep"], "default": "figure", "roll": ["figure", "sweep"]},
@@ -195,7 +213,8 @@ const RECEIVER_FIELDS := {
 ## The security monitor's properties ([Roll]; kept in the block's `feed_screen`, [DispatchProps]): how much snow shows over its
 ## picture. With nothing on it, it is all snow whatever this says.
 const FEED_FIELDS := {
-	"static": {"label": "Static", "blurb": "How much snow shows over the monitor's picture: 0 a clean picture, 1 nothing but snow.",
+	"static": {"label": "Static",
+		"blurb": "How much snow shows over the monitor's picture: 0 a clean picture, 1 nothing but snow.",
 		"type": "float", "min": 0.0, "max": 1.0, "step": 0.01, "default": 0.12, "roll": [0.04, 0.2]},
 }
 ## The material a terminal make's lamps wear (its power light, its case's light), which take the hue of its text.
@@ -234,7 +253,8 @@ var scope_screen: MeshInstance3D
 var spectrum_screen: MeshInstance3D   # the SDR's screen ([method _sdr]; null where it is taken off)
 var dial: MeshInstance3D
 var meter: MeshInstance3D           # the receiver's needle meter's card, lit as the dial is
-var paper: MeshInstance3D         # the paper coming up out of the printer, over its rest and down to the heap ([method feed_paper])
+# the paper coming up out of the printer, over its rest and down to the heap ([method feed_paper])
+var paper: MeshInstance3D
 var paper_print: Material         # what its printed side wears (the format's picture of it); its back is the heap's paper
 var paper_from := 0.0             # how much of it this desk begins with fed (m): where along a fold it starts
 var heap: Node3D                  # the printed paper's heap on the floor
@@ -244,7 +264,8 @@ var mug: Node3D
 var mug_home := Transform3D()
 var mug_radius := 0.04
 var _cable_nodes: Array = []      # the patch panel's cables as laid ([method lay_cables])
-var cable_paths: Array = []       # ...and their paths (the set's space)            # how far the mug reaches out from its middle (m), for what it must clear when carried
+# ...and their paths (the set's space) # how far the mug reaches out from its middle (m), for what it must clear when carried
+var cable_paths: Array = []
 var lamp: Light3D                 # the lamp's light (its make's `lamp`), lit by the format's feed
 var chair: Node3D
 var clock_face: MeshInstance3D    # the flip clock's cards (null without a clock)
@@ -252,7 +273,9 @@ var tablet: Node3D                # the tablet, posed by the format (null withou
 var tablet_screen: MeshInstance3D
 var tablet_home := Transform3D()
 var tablet_box := AABB()            # the tablet's own box, in its own space: what is carried ([method slab_clear])
-var footprints: Array = []        # Rect2s of what is on the desk (x, z), for the roots to go round - the chart too, which a root lying on the desk would pass through
+# Rect2s of what is on the desk (x, z), for the roots to go round - the chart too, which a root lying on the desk would pass
+# through
+var footprints: Array = []
 ## How high over the desk's top a part's underside must be (m) for it to stay out of its thing's footprint ([member footprints]):
 ## anything lower would rest on a root lying under it, as a body standing out past its own base does.
 const ROOT_HEADROOM := 0.12
@@ -279,7 +302,8 @@ var _labels: PackedStringArray
 var _seed := 1
 var _faces := {}                  # a thing the camera turns to -> what of it must be seen ([method _sights]): Node3Ds
 var _parts := {}                  # a thing -> its parts as it stands ([method _parts_of]): what is packed keeps clear of them
-var _solid := {}                  # a cube of the set's space (Vector3i) -> points of the surfaces of the things in it ([method held_clear])
+# a cube of the set's space (Vector3i) -> points of the surfaces of the things in it ([method held_clear])
+var _solid := {}
 var phone_box := AABB()           # a phone opened, in its own space: what is held in the camera's frame ([method held_clear])
 var _blocks := {}                 # a thing -> each of its meshes' boxes as it stands: what a line to a face may pass through
 var _wants := {}                  # the things built only where the script uses them: clock, tablet
@@ -336,10 +360,11 @@ func build(labels: PackedStringArray, seed: int, tex: Dictionary, wants := {}) -
 	return root
 
 
-## The Dispatch desk as a set generator ([constant SetPart.GENERATORS] `dispatch`): [param inputs] `{labels, seed, tex, wants, makes}`
-## built off the tree - the desk and its things ([method build]), the roots round it ([DispatchRoots]) with the patch panel's cables
-## laid again over those lying on the desk, and the tablet's way off it ([method DispatchFormat.tablet_drawn]): `{root, things: [{key,
-## role, rig}], desk, roots, tablet_drawn, tablet_route, tablet_secs}`, each thing its role's rig. Touches no tree.
+## The Dispatch desk as a set generator ([constant SetPart.GENERATORS] `dispatch`): [param inputs] `{labels, seed, tex, wants,
+## makes}` built off the tree - the desk and its things ([method build]), the roots round it ([DispatchRoots]) with the patch
+## panel's cables laid again over those lying on the desk, and the tablet's way off it ([method DispatchFormat.tablet_drawn]):
+## `{root, things: [{key, role, rig}], desk, roots, tablet_drawn, tablet_route, tablet_secs}`, each thing its role's rig. Touches
+## no tree.
 static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 	var makes: Dictionary = inputs.get("makes", {})
 	var seed := int(inputs.get("seed", 1))
@@ -400,7 +425,8 @@ func _lay_out() -> void:
 				shift = shifts[g]
 		var placed := Vector2(p.x * flip, p.y)
 		at[k] = placed + Vector2(signf(placed.x) * shift.x, shift.y)
-		turn[k] = float(b[1]) * flip + (r.randf_range(-JITTER_TURN, JITTER_TURN) if k not in ["printer", "phones", "held"] else 0.0)
+		turn[k] = float(b[1]) * flip \
+			+ (r.randf_range(-JITTER_TURN, JITTER_TURN) if k not in ["printer", "phones", "held"] else 0.0)
 	turn["printer"] = 90.0 * flip
 
 
@@ -840,8 +866,8 @@ func held_rect() -> Rect2:
 
 # --- materials --------------------------------------------------------------------------------------------------------
 
-## What the desk's own is made of: the cables, the arm, the chair, the heap's paper and the hollow's earth (the desk is its own prop's,
-## [DispatchDesk]).
+## What the desk's own is made of: the cables, the arm, the chair, the heap's paper and the hollow's earth (the desk is its own
+## prop's, [DispatchDesk]).
 func _materials() -> void:
 	_mats["beige_dark"] = _std(Color(0.62, 0.58, 0.49), 0.6)
 	_mats["black"] = _std(Color(0.035, 0.035, 0.04), 0.4)
@@ -1119,8 +1145,8 @@ static func own_seed(k: String, seed: int) -> int:
 
 # --- the terminal -----------------------------------------------------------------------------------------------------
 
-## The terminal's text color as [param spec] keeps it (`{seed, <its fields set>}`, [constant TERMINAL_FIELDS]): its own until set or
-## rolled.
+## The terminal's text color as [param spec] keeps it (`{seed, <its fields set>}`, [constant TERMINAL_FIELDS]): its own until set
+## or rolled.
 static func terminal_ink(spec: Dictionary) -> Color:
 	return Color.html(String(Roll.own_or_drawn(TERMINAL_FIELDS, spec)["text"]))
 
@@ -1130,10 +1156,12 @@ static func radar_ink(spec: Dictionary) -> Color:
 	return Color.html(String(Roll.own_or_drawn(RADAR_FIELDS, spec)["glow"]))
 
 
-## The receiver's oscilloscope's color and its dial's lamp ([constant RECEIVER_FIELDS]) as [param spec] keeps them, and the dial's face: `{scope, dial, paper}`.
+## The receiver's oscilloscope's color and its dial's lamp ([constant RECEIVER_FIELDS]) as [param spec] keeps them, and the dial's
+## face: `{scope, dial, paper}`.
 static func receiver_inks(spec: Dictionary) -> Dictionary:
 	var v := Roll.own_or_drawn(RECEIVER_FIELDS, spec)
-	return {"scope": Color.html(String(v["scope"])), "dial": Color.html(String(v["dial"])), "paper": Color.html(String(v["paper"]))}
+	return {"scope": Color.html(String(v["scope"])), "dial": Color.html(String(v["dial"])),
+		"paper": Color.html(String(v["paper"]))}
 
 
 ## How much snow shows over the security monitor's picture ([constant FEED_FIELDS] `static`) as [param spec] keeps it.
@@ -1146,8 +1174,9 @@ static func scope_trace(spec: Dictionary) -> String:
 	return String(Roll.own_or_drawn(RECEIVER_FIELDS, spec)["trace"])
 
 
-## [param rig]'s lights, and its parts of material [param lamp] ("" for none), made to go with [param ink] in place of [param own],
-## the glass color its make was made with ([method DispatchScreens.tinted]): a screen's light and a power light take the hue picked.
+## [param rig]'s lights, and its parts of material [param lamp] ("" for none), made to go with [param ink] in place of [param
+## own], the glass color its make was made with ([method DispatchScreens.tinted]): a screen's light and a power light take the hue
+## picked.
 func _tint(rig: PropRig, lamp: String, own: Color, ink: Color) -> void:
 	for l in rig.lights():
 		(l as Light3D).light_color = DispatchScreens.tinted((l as Light3D).light_color, own, ink)
@@ -1289,8 +1318,8 @@ func _keypad_mat() -> Material:
 # --- the radar --------------------------------------------------------------------------------------------------------
 
 ## The radar's make ([PropMakes] `radar`) where the desk keeps it, turned to the chair: its glass ([member radar_screen]) the
-## format's, its gain knob turned as the format feeds it (`gain`), and the scale printed round the knob on its `scale` face; its light
-## takes the hue of its glow ([method _tint]).
+## format's, its gain knob turned as the format feeds it (`gain`), and the scale printed round the knob on its `scale` face; its
+## light takes the hue of its glow ([method _tint]).
 func _radar() -> void:
 	var t := _place("radar", desk_at("radar"), turn["radar"])
 	radar_screen = t.face("scope")
@@ -1323,8 +1352,8 @@ const DIAL_GLOW := 0.22
 
 ## The receiver's make ([PropMakes] `receiver`): its `dial` face printed with the frequency ([DispatchScreens]' dial, lit from
 ## behind by a lamp of the color its properties pick, [constant RECEIVER_FIELDS]), its `meter`'s card the same paper under the
-## same lamp, its needle swinging as the format feeds it (`signal`), its oscilloscope's trace ([member scope_screen]) the format's; and two wires run up from its `antenna` points into
-## the dark.
+## same lamp, its needle swinging as the format feeds it (`signal`), its oscilloscope's trace ([member scope_screen]) the
+## format's; and two wires run up from its `antenna` points into the dark.
 func _receiver() -> void:
 	var t := _place("receiver", desk_at("receiver"), turn["receiver"])
 	dial = t.face("dial")
@@ -1494,10 +1523,12 @@ func _printer() -> void:
 	var layers := int(HEAP_H / HEAP_LAYER)
 	for k in layers:
 		var y := float(k) * HEAP_LAYER
-		var m := put(heap, box(Vector3(SHEET.x, HEAP_LAYER, SHEET.y)), _mats["paper"], Vector3(r.randf_range(-0.015, 0.015), y + HEAP_LAYER * 0.5, r.randf_range(-0.012, 0.012)),
+		var m := put(heap, box(Vector3(SHEET.x, HEAP_LAYER, SHEET.y)), _mats["paper"],
+			Vector3(r.randf_range(-0.015, 0.015), y + HEAP_LAYER * 0.5, r.randf_range(-0.012, 0.012)),
 			Vector3(0, 90 + r.randf_range(-4.0, 4.0), 0))
 		m.name = "Layer %d" % k
-	heap_top = put(heap, box(Vector3(SHEET.x, HEAP_LAYER, SHEET.y)), _mats["paper"], Vector3(0, HEAP_H + HEAP_LAYER * 0.5, 0), Vector3(0, 90, 0))
+	heap_top = put(heap, box(Vector3(SHEET.x, HEAP_LAYER, SHEET.y)), _mats["paper"], Vector3(0, HEAP_H + HEAP_LAYER * 0.5, 0),
+		Vector3(0, 90, 0))
 	_body("printer", t.node)
 	# everywhere the paper goes as it feeds is the printer's too: over the desk a part of it (high over the desk, so a cable
 	# goes under it), what hangs past the desk's end and drapes over it another ([constant PAPER_DRAPE]), and with the heap what
@@ -1544,8 +1575,8 @@ static func paper_length() -> float:
 	return float(DispatchScreens.PAPER_SIZE.y) / (DispatchScreens.PAPER_LINE * float(DispatchScreens.PAPER_FOLD)) * SHEET.y
 
 
-## The printer's paper's scene ([method Fanfold.bake]) in its own plane (x out behind the slot, toward the desk's end; y up from it):
-## make [param node] with its `slot` at [param slot] (its own space), standing with the slot [param high] over the floor and
+## The printer's paper's scene ([method Fanfold.bake]) in its own plane (x out behind the slot, toward the desk's end; y up from
+## it): make [param node] with its `slot` at [param slot] (its own space), standing with the slot [param high] over the floor and
 ## [param end] short of the desk's end (m), the paper leaving it [param lean] degrees back from straight up - what of the make it
 ## lies on, the desk, the heap past the desk's end and the floor.
 static func paper_scene(node: Node3D, slot: Vector3, high: float, end: float, lean: float) -> Dictionary:
@@ -1553,7 +1584,8 @@ static func paper_scene(node: Node3D, slot: Vector3, high: float, end: float, le
 	_side_outlines(node, Transform3D.IDENTITY, slot, solids)
 	var floor_y := snappedf(-high, 0.001)
 	var desk_y := snappedf(DESK_Y - high, 0.001)
-	solids.append(PackedVector2Array([Vector2(-2.0, floor_y), Vector2(end, floor_y), Vector2(end, desk_y), Vector2(-2.0, desk_y)]))
+	solids.append(PackedVector2Array([Vector2(-2.0, floor_y), Vector2(end, floor_y), Vector2(end, desk_y),
+		Vector2(-2.0, desk_y)]))
 	var top := snappedf(HEAP_H + HEAP_LAYER - high, 0.001)
 	var exit := Vector2(sin(deg_to_rad(lean)), cos(deg_to_rad(lean))).snappedf(0.0001)
 	return {"exit": exit, "solids": solids, "heap": Vector2(end + HEAP_GAP, top), "floor": floor_y, "panel": SHEET.y,
@@ -1656,7 +1688,8 @@ func _satellite() -> void:
 		for z in ARM_Z:
 			for h in ARM_H:
 				var c := Vector3(side * float(x), DESK_Y + float(h), float(z))
-				var b := Basis.looking_at(c - EYE, Vector3.UP).rotated(Vector3.UP, deg_to_rad(r.randf_range(-JITTER_TURN, JITTER_TURN)))
+				var b := Basis.looking_at(c - EYE, Vector3.UP).rotated(Vector3.UP,
+					deg_to_rad(r.randf_range(-JITTER_TURN, JITTER_TURN)))
 				var xf := Transform3D(b, c)
 				var head := xf * Vector3(0, 0, -_sat_panel.z * 0.5 - 0.05)
 				var clamp := best_clamp
@@ -1705,7 +1738,8 @@ func _arm(parent: Node3D, joints: Array, clamp: Vector2, xf: Transform3D) -> voi
 	put(parent, cyl(0.017, 0.017, top.y - DESK_Y - 0.03, 16), metal, Vector3(foot.x, (top.y + DESK_Y + 0.03) * 0.5, foot.z))
 	put(parent, cyl(0.022, 0.022, 0.03, 16), black, top)
 	_rod(parent, top, elbow, black, Vector2(0.034, 0.026))
-	_rod(parent, top.lerp(elbow, 0.15) + Vector3(0, -0.02, 0), top.lerp(elbow, 0.8) + Vector3(0, -0.02, 0), metal, Vector2(0.01, 0.01))
+	_rod(parent, top.lerp(elbow, 0.15) + Vector3(0, -0.02, 0), top.lerp(elbow, 0.8) + Vector3(0, -0.02, 0), metal,
+		Vector2(0.01, 0.01))
 	put(parent, cyl(0.022, 0.022, 0.045, 16), black, elbow)
 	_rod(parent, elbow, head, black, Vector2(0.028, 0.022))
 	put(parent, cyl(0.016, 0.016, 0.04, 12), black, head)
@@ -1747,7 +1781,8 @@ func _arm_in(joints: Array) -> int:
 			if p.z < FAR - ARM_BEHIND or absf(p.x) > DESK_W * 0.5:
 				n += 1
 				continue
-			var sq := PackedVector2Array([Vector2(p.x - 0.02, p.z - 0.02), Vector2(p.x + 0.02, p.z - 0.02), Vector2(p.x + 0.02, p.z + 0.02),
+			var sq := PackedVector2Array([Vector2(p.x - 0.02, p.z - 0.02), Vector2(p.x + 0.02, p.z - 0.02),
+				Vector2(p.x + 0.02, p.z + 0.02),
 				Vector2(p.x - 0.02, p.z + 0.02)])
 			for o in bodies:
 				if (bodies[o] as AABB).grow(0.02).has_point(p) and _meets(sq, p.y - 0.02, p.y + 0.02, _parts[o]):
@@ -1781,9 +1816,9 @@ func _clamp_in(clamp: Vector2) -> bool:
 	return false
 
 
-## The arm's joints for a panel standing as [param xf]: the elbow leaning each way of [constant ARM_LEANS] in turn, the first clear
-## of what stands there and of the panel itself ([method _arm_in], [method _arm_through]) - with none, the one that meets least;
-## [] where it does not reach.
+## The arm's joints for a panel standing as [param xf]: the elbow leaning each way of [constant ARM_LEANS] in turn, the first
+## clear of what stands there and of the panel itself ([method _arm_in], [method _arm_through]) - with none, the one that meets
+## least; [] where it does not reach.
 func _arm_fold(xf: Transform3D, clamp: Vector2) -> Array:
 	var best: Array = []
 	var least := 1 << 30
@@ -1902,7 +1937,8 @@ func _things_back() -> void:
 			var aim := (w.basis * Vector3.FORWARD).normalized()
 			ln.get_parent().remove_child(ln)
 			root.add_child(ln)
-			ln.transform = Transform3D(Basis.looking_at(aim, Vector3.UP if absf(aim.dot(Vector3.UP)) < 0.98 else Vector3.BACK), w.origin)
+			ln.transform = Transform3D(Basis.looking_at(aim, Vector3.UP if absf(aim.dot(Vector3.UP)) < 0.98 else Vector3.BACK),
+				w.origin)
 	_body("lamp", lt.node)
 	var pa := at_of("patch")
 	var pp := _desk_pos(pa)
@@ -1910,14 +1946,14 @@ func _things_back() -> void:
 	_body("patch", panel)
 
 
-## The patch panel's cables ([method lay_cables]): each a soft cord ([Rope]) from one of its sockets, laid first as a hand would lay
-## it - round everything standing on the desk ([method _desk_grid]), along its back where it can, beside the cables laid before it -
-## wandering a little where it has room ([method _roomy]), then let fall and settled: draped over the roots lying in its way and those beside the desk ([param lying], [param
-## hanging]: [member DispatchRoots.lying], [member DispatchRoots.hanging]) and over the cables laid before it where it crosses them,
-## resting on the desk, never through what stands there. It
-## runs to a thing that takes a cable ([constant CABLED]), plugged into the part it stands on, on the side that faces the panel
-## ([method ports_of]); the sockets go to the things in order from the left. The rest are laid round the panel to the desk's far edge
-## and fall over it, down out of sight. Laid again whenever the roots are known.
+## The patch panel's cables ([method lay_cables]): each a soft cord ([Rope]) from one of its sockets, laid first as a hand would
+## lay it - round everything standing on the desk ([method _desk_grid]), along its back where it can, beside the cables laid
+## before it - wandering a little where it has room ([method _roomy]), then let fall and settled: draped over the roots lying in
+## its way and those beside the desk ([param lying], [param hanging]: [member DispatchRoots.lying], [member
+## DispatchRoots.hanging]) and over the cables laid before it where it crosses them, resting on the desk, never through what
+## stands there. It runs to a thing that takes a cable ([constant CABLED]), plugged into the part it stands on, on the side that
+## faces the panel ([method ports_of]); the sockets go to the things in order from the left. The rest are laid round the panel to
+## the desk's far edge and fall over it, down out of sight. Laid again whenever the roots are known.
 func lay_cables(lying: Array = [], hanging: Array = []) -> void:
 	for n in _cable_nodes:
 		if is_instance_valid(n):
@@ -1959,7 +1995,8 @@ func lay_cables(lying: Array = [], hanging: Array = []) -> void:
 			var near := Vector3(at.x, low, at.z) + out * 0.03
 			if _in_capsules(at + out * CABLE_PLUG, caps, CABLE_R) or _in_capsules(near, caps, CABLE_R):
 				continue                    # (a root pressed against that side)
-			var way := _lay(grid, from, Vector2(near.x, near.z), maxf(maxf(near.z, from.y), float(port.get("front", near.z)) + CABLE_ROOM) + CABLE_AHEAD, true)
+			var way := _lay(grid, from, Vector2(near.x, near.z),
+				maxf(maxf(near.z, from.y), float(port.get("front", near.z)) + CABLE_ROOM) + CABLE_AHEAD, true)
 			if way.is_empty():
 				continue
 			for q in way:
@@ -1995,24 +2032,27 @@ func lay_cables(lying: Array = [], hanging: Array = []) -> void:
 			pts.append(Vector3(x, low + 0.003, FAR - 0.004))
 			pts.append(Vector3(x, DESK_Y - 0.02, FAR - 0.014))
 			pts.append(Vector3(x + r.randf_range(-0.03, 0.03), DESK_Y - 0.34, FAR - 0.03))
-		# a rope laid along that way, as long as it and a little over it, let fall and settled on what is under it ([Rope])
-		# (along the way as laid - a curve drawn through its corners can overshoot into a loop the rope would keep - each corner on
-		# the desk's top turned on an arc of the rope's least bend and set out from what it turns round so the arc clears it
-		# ([method _stood_off]), the rest - over an edge, up to a plug - rounded off; no longer than its way, or what lies flat on
-		# the desk takes the extra in ripples)
+		# a rope laid along that way, as long as it and a little over it, let fall and settled on what is under it ([Rope]) (along
+		# the way as laid - a curve drawn through its corners can overshoot into a loop the rope would keep - each corner on the
+		# desk's top turned on an arc of the rope's least bend and set out from what it turns round so the arc clears it ([method
+		# _stood_off]), the rest - over an edge, up to a plug - rounded off; no longer than its way, or what lies flat on the desk
+		# takes the extra in ripples)
 		var way := _floored(PackedVector3Array(_stood_off(pts, low, 2)), low)
-		var rope := Rope.resampled(Rope.rounded(Rope.filleted(way, _bend(), 2, CABLE_FILLET_STEP, _flat_corners(way, low)), CABLE_ROUND,
+		var rope := Rope.resampled(Rope.rounded(Rope.filleted(way, _bend(), 2, CABLE_FILLET_STEP, _flat_corners(way, low)),
+			CABLE_ROUND,
 			2, 2), CABLE_LINK)
 		var laid_rope := rope
-		rope = _roomy(Rope.meandered(rope, CABLE_MEANDER.x, CABLE_MEANDER.y, r.randf_range(0.0, TAU), CABLE_PLUG + CABLE_LINK * 2.0),
+		rope = _roomy(Rope.meandered(rope, CABLE_MEANDER.x, CABLE_MEANDER.y, r.randf_range(0.0, TAU), CABLE_PLUG + CABLE_LINK
+			* 2.0),
 			laid_rope, grid)
-		# (never wandered off the desk: what was laid on its top stays on it, back from its edges - a point laid nearer an edge than
-		# that never pulled back from it, which would hook the cable where it goes over)
+		# (never wandered off the desk: what was laid on its top stays on it, back from its edges - a point laid nearer an edge
+		# than that never pulled back from it, which would hook the cable where it goes over)
 		for i in rope.size():
 			var was := laid_rope[i]
 			if was.y <= low + 0.01 and _on_desk(was):
 				rope[i].z = clampf(rope[i].z, minf(was.z, FAR + CABLE_EDGE_KEEP), maxf(was.z, NEAR - CABLE_EDGE_KEEP))
-				rope[i].x = clampf(rope[i].x, minf(was.x, -DESK_W * 0.5 + CABLE_EDGE_KEEP), maxf(was.x, DESK_W * 0.5 - CABLE_EDGE_KEEP))
+				rope[i].x = clampf(rope[i].x, minf(was.x, -DESK_W * 0.5 + CABLE_EDGE_KEEP),
+					maxf(was.x, DESK_W * 0.5 - CABLE_EDGE_KEEP))
 		for i in range(1, rope.size() - 1):
 			rope[i].y += CABLE_DROP
 		rope = Rope.lifted_over(rope, caps, CABLE_R)
@@ -2021,8 +2061,9 @@ func lay_cables(lying: Array = [], hanging: Array = []) -> void:
 		if laid:
 			var n := rope.size()
 			rope[n - 2] = rope[n - 1] + plug_out * rope[n - 1].distance_to(rope[n - 2])
-		# held at its socket, and at its port where it is plugged in, straight for a link out of each as a plug holds it; one fallen
-		# over the edge held where it crosses it and where it hangs down out of sight, so its weight never pulls the rest taut
+		# held at its socket, and at its port where it is plugged in, straight for a link out of each as a plug holds it; one
+		# fallen over the edge held where it crosses it and where it hangs down out of sight, so its weight never pulls the rest
+		# taut
 		var pins := [0, 1, rope.size() - 2, rope.size() - 1] if laid else [0, 1, rope.size() - 1]
 		if not laid:
 			# and where it goes over the edge, so what hangs never drags what lies on the desk
@@ -2030,7 +2071,8 @@ func lay_cables(lying: Array = [], hanging: Array = []) -> void:
 				if rope[i].z < FAR:
 					pins.append(i)
 					break
-		var settled := Rope.settle(rope, pins, CABLE_R, CABLE_STIFF, solids, caps + stubs.slice(0, k) + stubs.slice(k + 1), 0.0, 0.0,
+		var settled := Rope.settle(rope, pins, CABLE_R, CABLE_STIFF, solids, caps + stubs.slice(0, k) + stubs.slice(k + 1), 0.0,
+			0.0,
 			CABLE_GAP)
 		# what the next cables lie on: this one, where it crosses their way
 		for i in settled.size() - 1:
@@ -2041,8 +2083,8 @@ func lay_cables(lying: Array = [], hanging: Array = []) -> void:
 		_cable_nodes.append(put(root, tube(path, CABLE_R, 6), mat, Vector3.ZERO))
 
 
-## Whether the way along the desk's far edge from [param x0] to [param x1] passes a root of [param roots] ([constant CABLE_EDGE_CLEAR]),
-## or the cable falling over the edge at [param x1] would.
+## Whether the way along the desk's far edge from [param x0] to [param x1] passes a root of [param roots] ([constant
+## CABLE_EDGE_CLEAR]), or the cable falling over the edge at [param x1] would.
 static func _edge_crosses_root(x0: float, x1: float, roots: Array) -> bool:
 	var n := maxi(1, ceili(absf(x1 - x0) / 0.01))
 	for i in n + 1:
@@ -2064,15 +2106,16 @@ static func _in_capsules(p: Vector3, caps: Array, radius: float) -> bool:
 	return false
 
 
-## What a cable lies on and keeps out of ([Rope]): the desk's top, every part on it by its own outline from its foot to its top, and
-## what fills the air beside it (the printer's paper and its heap).
+## What a cable lies on and keeps out of ([Rope]): the desk's top, every part on it by its own outline from its foot to its top,
+## and what fills the air beside it (the printer's paper and its heap).
 func _cable_solids() -> Array:
 	# (the desk as a deep block: a cable pulled hard into its top always comes out on top, never through)
 	var out: Array = [AABB(Vector3(-DESK_W * 0.5, DESK_Y - 0.5, FAR), Vector3(DESK_W, 0.5, NEAR - FAR))]
 	for k in _parts:
 		for part in _parts[k]:
 			var pd: Dictionary = part
-			# (what stands on the desk reaches down into it, so a cable caught under its foot leaves by its side, never between them)
+			# (what stands on the desk reaches down into it, so a cable caught under its foot leaves by its side, never between
+			# them)
 			var lo := float(pd["lo"])
 			if lo <= DESK_Y + 0.003:
 				lo = DESK_Y - 0.5
@@ -2165,8 +2208,8 @@ static func _run_clear(a: Vector3, b: Vector3, near: Array) -> bool:
 	return true
 
 
-## The roots of [param paths] ([member DispatchRoots.lying], [member DispatchRoots.hanging]) down at the desk - on its top, or just
-## past its far edge where a cable falls over it - as capsules a cable lies over ([Rope]): each `[from, to, radius]`.
+## The roots of [param paths] ([member DispatchRoots.lying], [member DispatchRoots.hanging]) down at the desk - on its top, or
+## just past its far edge where a cable falls over it - as capsules a cable lies over ([Rope]): each `[from, to, radius]`.
 func _cable_capsules(paths: Array) -> Array:
 	var near := AABB(Vector3(-DESK_W * 0.5 - 0.05, DESK_Y - 0.4, FAR - 0.12), Vector3(DESK_W + 0.1, 0.55, NEAR - FAR + 0.12))
 	var out: Array = []
@@ -2180,8 +2223,8 @@ func _cable_capsules(paths: Array) -> Array:
 
 
 ## The desk's top as a grid a cable is laid over ([constant CABLE_CELL] a cell): every cell under something standing on the desk
-## (a part whose foot is on it, a little round it) closed, and each cell dearer the nearer the desk's front it is, so a cable keeps
-## to the back where it can.
+## (a part whose foot is on it, a little round it) closed, and each cell dearer the nearer the desk's front it is, so a cable
+## keeps to the back where it can.
 func _desk_grid() -> AStarGrid2D:
 	var g := AStarGrid2D.new()
 	var cols := ceili(DESK_W / CABLE_CELL)
@@ -2248,9 +2291,10 @@ func _over_roots_dear(grid: AStarGrid2D, caps: Array) -> void:
 
 
 ## A cable laid over [param grid] from [param from] to [param to] (on the desk, x and z): the way round what stands there, its
-## corners cut where nothing is in the way, ending at [param to] - and the cells it lies on made dearer, so the next lies beside it.
-## [] where there is no way, or where the way comes further forward than [param ahead] (z): a cable is never laid round the front
-## of what stands before it; or, [param exact], where [param to] itself is closed (a side of a thing that faces into another).
+## corners cut where nothing is in the way, ending at [param to] - and the cells it lies on made dearer, so the next lies beside
+## it. [] where there is no way, or where the way comes further forward than [param ahead] (z): a cable is never laid round the
+## front of what stands before it; or, [param exact], where [param to] itself is closed (a side of a thing that faces into
+## another).
 func _lay(grid: AStarGrid2D, from: Vector2, to: Vector2, ahead := INF, exact := false) -> Array:
 	if exact and (not grid.region.has_point(_cell(to)) or grid.is_point_solid(_cell(to))):
 		return []
@@ -2333,10 +2377,10 @@ static func _at_cell(c: Vector2i) -> Vector2:
 ## Where a cable may plug into thing [param k] ([constant CABLED]), the likeliest first ([] where the desk has none): each `{at,
 ## out}` - on the part it stands on (of its parts on the desk, one whose foot is lowest and which reaches nearest the panel at
 ## [param panel]: the case of a terminal, the base of a lamp), on stretches of that part's outline facing other ways: its own back
-## first (the way its make faces turned about), then its sides, never its front nor a side the chair sees ([constant PORT_FRONT]) -
-## a cable goes round to the back of what it plugs into, as one does; of two alike, the one facing the panel and a long one first. A
-## little way along it ([param r]), half its height up (at most 3 cm) and just inside it; `out` the way that stretch faces, along the
-## desk; `front` how far toward the chair that part comes (z), which a cable may go round it as far as.
+## first (the way its make faces turned about), then its sides, never its front nor a side the chair sees ([constant PORT_FRONT])
+## - a cable goes round to the back of what it plugs into, as one does; of two alike, the one facing the panel and a long one
+## first. A little way along it ([param r]), half its height up (at most 3 cm) and just inside it; `out` the way that stretch
+## faces, along the desk; `front` how far toward the chair that part comes (z), which a cable may go round it as far as.
 func ports_of(k: String, panel: Vector2, r: RandomNumberGenerator) -> Array:
 	var parts: Array = (_parts.get(k, []) as Array).filter(func(p: Dictionary) -> bool: return float(p["lo"]) >= DESK_Y - 0.02)
 	if parts.is_empty():
@@ -2348,7 +2392,8 @@ func ports_of(k: String, panel: Vector2, r: RandomNumberGenerator) -> Array:
 	var nearest := INF
 	for part in parts:
 		var pd: Dictionary = part
-		if float(pd["lo"]) > lowest + 0.02 or float(pd["hi"]) - float(pd["lo"]) < 0.006 or (pd["outline"] as PackedVector2Array).size() < 3:
+		if float(pd["lo"]) > lowest + 0.02 or float(pd["hi"]) - float(pd["lo"]) < 0.006 \
+			or (pd["outline"] as PackedVector2Array).size() < 3:
 			continue
 		var b: AABB = pd["box"]
 		var d := Vector2(clampf(panel.x, b.position.x, b.end.x), clampf(panel.y, b.position.z, b.end.z)).distance_to(panel)
@@ -2393,7 +2438,8 @@ func ports_of(k: String, panel: Vector2, r: RandomNumberGenerator) -> Array:
 			continue
 		tried.append(facing)
 		var at: Vector2 = (e[1] as Vector2).lerp(e[2], r.randf_range(0.3, 0.7)) - facing * 0.004
-		out_ports.append({"at": Vector3(at.x, y, at.y), "out": Vector3(facing.x, 0.0, facing.y), "front": (best["box"] as AABB).end.z})
+		out_ports.append({"at": Vector3(at.x, y, at.y), "out": Vector3(facing.x, 0.0, facing.y),
+			"front": (best["box"] as AABB).end.z})
 	return out_ports
 
 
@@ -2413,7 +2459,9 @@ static func curve(pts: Array, per := 6) -> PackedVector3Array:
 			var t := float(j) / float(per)
 			var t2 := t * t
 			var t3 := t2 * t
-			out.append(0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3))
+			out.append(0.5
+				* ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3)
+				* t3))
 	out.append(pts[pts.size() - 1])
 	return out
 
@@ -2518,7 +2566,8 @@ static func _coffee_ring(seed: int) -> ArrayMesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed
 	var gap_at := r.randf() * TAU
-	var arcs := [[Vector2.ZERO, 0.0375, 0.0, TAU, 1.0], [Vector2(r.randf_range(-0.014, 0.014), r.randf_range(-0.014, 0.014)), 0.0365,
+	var arcs := [[Vector2.ZERO, 0.0375, 0.0, TAU, 1.0],
+		[Vector2(r.randf_range(-0.014, 0.014), r.randf_range(-0.014, 0.014)), 0.0365,
 		r.randf() * TAU, r.randf_range(1.6, 2.6), 0.6]]
 	var ph := r.randf() * TAU
 	for arc in arcs:
@@ -2569,7 +2618,8 @@ func _chair() -> void:
 	put(chair, cyl(0.025, 0.025, 0.36, 12), _mats["metal"], Vector3(0, 0.25, 0))
 	for k in 5:
 		var a := TAU * float(k) / 5.0
-		put(chair, box(Vector3(0.03, 0.03, 0.30)), _mats["dark"], Vector3(sin(a) * 0.15, 0.06, cos(a) * 0.15), Vector3(0, rad_to_deg(a), 0))
+		put(chair, box(Vector3(0.03, 0.03, 0.30)), _mats["dark"], Vector3(sin(a) * 0.15, 0.06, cos(a) * 0.15),
+			Vector3(0, rad_to_deg(a), 0))
 	for side in [-1.0, 1.0]:
 		put(chair, box(Vector3(0.04, 0.03, 0.30)), _mats["dark"], Vector3(side * 0.26, 0.66, 0.02))
 		put(chair, box(Vector3(0.025, 0.18, 0.025)), _mats["dark"], Vector3(side * 0.26, 0.56, 0.06))
@@ -2580,7 +2630,8 @@ func _chair() -> void:
 ## The tablet held to be read: low over the desk's near edge ([constant TABLET_HELD]), its screen tipped toward the chair
 ## ([constant TABLET_TILT]).
 func tablet_held_xf() -> Transform3D:
-	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TABLET_TILT)), Vector3(TABLET_HELD.x, DESK_Y + TABLET_HELD.y, TABLET_HELD.z))
+	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TABLET_TILT)),
+		Vector3(TABLET_HELD.x, DESK_Y + TABLET_HELD.y, TABLET_HELD.z))
 
 
 # --- what is held in the camera's frame -------------------------------------------------------------------------------
@@ -2712,8 +2763,8 @@ func mug_tall() -> float:
 	return (rig.built["size"] as AABB).size.y if rig != null and rig.built.get("size") is AABB else 0.1
 
 
-## The patch panel's cables ([method lay_cables]): how many, how thick (radius, m), and the things on the desk they run to the back
-## of; each a rope ([Rope]) of links this long (m), this stiff, let fall from this far over the way it is laid (m).
+## The patch panel's cables ([method lay_cables]): how many, how thick (radius, m), and the things on the desk they run to the
+## back of; each a rope ([Rope]) of links this long (m), this stiff, let fall from this far over the way it is laid (m).
 const CABLES := 12
 const CABLE_R := 0.0024
 const CABLE_LINK := 0.015
@@ -2734,12 +2785,12 @@ const CABLE_ROUND := 0.025
 const CABLE_CORNER_STEP := 0.003
 const CABLE_CORNER_STEPS := 8
 const CABLE_CORNER_SPARE := 0.001
-## How far a cable laid along the desk wanders to either side of its way, and how long a wander is (m): it lies in curves; and over
-## how many links its wander fades out round a place it has no room to wander into ([method _roomy]).
+## How far a cable laid along the desk wanders to either side of its way, and how long a wander is (m): it lies in curves; and
+## over how many links its wander fades out round a place it has no room to wander into ([method _roomy]).
 const CABLE_MEANDER := Vector2(0.012, 0.28)
 const CABLE_MEANDER_FADE := 4
-## How far back from the desk's edges a cable laid on it is kept as it wanders (m), and how far from a root a cable falling over its
-## far edge falls (m).
+## How far back from the desk's edges a cable laid on it is kept as it wanders (m), and how far from a root a cable falling over
+## its far edge falls (m).
 const CABLE_EDGE_KEEP := 0.008
 ## How far in from the desk's back edge and its ends a cable is laid along them (m).
 const CABLE_EDGE_ROOM := 0.02
@@ -2751,12 +2802,12 @@ const CABLE_CELL := 0.01
 const CABLE_ROOM := 0.0065
 const CABLE_FRONT := 2.0
 const CABLE_BESIDE := 1.5
-## How far forward of where it comes at its port, or of the front of what it plugs into, a cable may be laid (m): no further, or it
-## would go round the front of something else;
-## and how many of a thing's sides a cable tries, its back first.
+## How far forward of where it comes at its port, or of the front of what it plugs into, a cable may be laid (m): no further, or
+## it would go round the front of something else; and how many of a thing's sides a cable tries, its back first.
 const CABLE_AHEAD := 0.06
 const PORT_TRIES := 3
-## How nearly a side may face the way its thing faces and still take a cable (the cosine): its front and the corners beside it never.
+## How nearly a side may face the way its thing faces and still take a cable (the cosine): its front and the corners beside it
+## never.
 const PORT_FRONT := 0.5
 ## How far apart the ways the sides a cable tries face (radians): a round foot offers three ways, not three of one.
 const PORT_APART := 0.7
@@ -2778,7 +2829,8 @@ func spot_of(k: String) -> Dictionary:
 			return home_spot()
 		"terminal":
 			# square on its glass, wherever its make has it
-			var glass := bounds_xf(terminal_screen).origin if terminal_screen != null else Vector3(0.0, y + 0.35, CASE_AT.y + 0.18)
+			var glass := bounds_xf(terminal_screen).origin if terminal_screen != null \
+				else Vector3(0.0, y + 0.35, CASE_AT.y + 0.18)
 			return {"aim": glass, "eye": Vector3(glass.x, glass.y + 0.07, 0.44), "fov": 33.0}
 		"keyboard":
 			return {"aim": Vector3(0.0, y + 0.03, KEYBOARD_AT.y), "eye": EYE + Vector3(0, -0.05, -0.15), "fov": 36.0}
@@ -2788,16 +2840,20 @@ func spot_of(k: String) -> Dictionary:
 		"radar":
 			# a little under its glass, wherever its make has it: the scope and the knobs under it, the gain's scale whole
 			var ra := at_of("radar")
-			var scope := bounds_xf(radar_screen).origin if radar_screen != null else Vector3(ra.x - 0.02 * flip, y + 0.18, ra.y + 0.13)
-			return {"aim": scope - Vector3(0.0, RADAR_LOOK_LOW, 0.0), "eye": EYE + Vector3(0.18 * flip, -0.04, -0.12), "fov": 34.0}
+			var scope := bounds_xf(radar_screen).origin if radar_screen != null \
+				else Vector3(ra.x - 0.02 * flip, y + 0.18, ra.y + 0.13)
+			return {"aim": scope - Vector3(0.0, RADAR_LOOK_LOW, 0.0), "eye": EYE + Vector3(0.18 * flip, -0.04, -0.12),
+				"fov": 34.0}
 		"receiver", "sdr":
 			# a little higher where the SDR screen stands on it, so the two screens are seen one over the other
 			var rc := at_of("receiver")
 			var lift := 0.19 if spectrum_screen != null else 0.14
-			return {"aim": Vector3(rc.x - 0.02 * flip, y + lift, rc.y), "eye": EYE + Vector3(0.42 * flip, 0.02, -0.10), "fov": 30.0}
+			return {"aim": Vector3(rc.x - 0.02 * flip, y + lift, rc.y), "eye": EYE + Vector3(0.42 * flip, 0.02, -0.10),
+				"fov": 30.0}
 		"printer":
 			var pr := at_of("printer")
-			return {"aim": Vector3(pr.x - 0.29 * flip, y - 0.18, pr.y + 0.14), "eye": EYE + Vector3(-0.42 * flip, 0.06, -0.02), "fov": 54.0}
+			return {"aim": Vector3(pr.x - 0.29 * flip, y - 0.18, pr.y + 0.14), "eye": EYE + Vector3(-0.42 * flip, 0.06, -0.02),
+				"fov": 54.0}
 		"chart":
 			return _chart_spot()
 		"handbook", "switch", "mug":
@@ -2807,7 +2863,8 @@ func spot_of(k: String) -> Dictionary:
 				"mug": [0.08, 0.10, -0.04, -0.12, 34.0]}[k]
 			var p := at_of(k)
 			var side := signf(p.x) if absf(p.x) > 0.05 else 1.0
-			return {"aim": Vector3(p.x, y + float(lean[0]), p.y), "eye": EYE + Vector3(absf(float(lean[1])) * side, float(lean[2]), float(lean[3])),
+			return {"aim": Vector3(p.x, y + float(lean[0]), p.y), "eye": EYE
+				+ Vector3(absf(float(lean[1])) * side, float(lean[2]), float(lean[3])),
 				"fov": float(lean[4])}
 		"clock":
 			if clock_face == null:
@@ -2860,4 +2917,5 @@ func held_xf(k: int) -> Transform3D:
 	var h := at_of("held")
 	var spot := h + Vector2(flip * float(k) * HELD_STEP, 0.0)
 	var toward := atan2(EYE.x - spot.x, EYE.z - spot.y)
-	return Transform3D(Basis(Vector3.UP, toward + deg_to_rad((float(k) - 1.0) * HELD_FAN * flip)), Vector3(spot.x, DESK_Y, spot.y))
+	return Transform3D(Basis(Vector3.UP, toward + deg_to_rad((float(k) - 1.0) * HELD_FAN * flip)),
+		Vector3(spot.x, DESK_Y, spot.y))

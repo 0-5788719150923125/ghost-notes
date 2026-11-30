@@ -1,9 +1,9 @@
 extends Node
 class_name SoundTest
 
-## SoundTest - a sound heard alone while a person tunes it, as a voice's Test is: a card hands it what it plays (a key and a maker,
-## [method play]), and it plays that [SoundBed] at the level it is heard at under the voice until stopped, made again from where it
-## is whenever the key changes - so a property changed is heard at once. Rendered ahead on the bed's own worker ([method
+## SoundTest - a sound heard alone while a person tunes it, as a voice's Test is: a card hands it what it plays (a key and a
+## maker, [method play]), and it plays that [SoundBed] at the level it is heard at under the voice until stopped, made again from
+## where it is whenever the key changes - so a property changed is heard at once. Rendered ahead on the bed's own worker ([method
 ## SoundBed.prefetch]); one sound at a time per test.
 
 ## Its sample rate, and how much is queued ahead (s).
@@ -27,8 +27,8 @@ func key() -> String:
 	return _key if _bed != null else ""
 
 
-## Play the sound [param make] makes (`(rate, t0) -> SoundBed`), kept as [param key], at [param level]: begun where the last left off
-## when the key is another, left as it is when it is the same.
+## Play the sound [param make] makes (`(rate, t0) -> SoundBed`), kept as [param key], at [param level]: begun where the last left
+## off when the key is another, left as it is when it is the same.
 func play(key: String, make: Callable, level: float) -> void:
 	if _bed != null and key == _key:
 		return

@@ -39,7 +39,8 @@ func _ok(ok: bool, text: String) -> void:
 
 func _episode(seed: int) -> TableEpisode:
 	var ep := TableEpisode.open("resume", seed)
-	ep.write_json("plan", {"episode_title": "Saved", "spread": {"positions": [{"name": "One", "work": "lift a cup"}]}, "look": {}})
+	ep.write_json("plan",
+		{"episode_title": "Saved", "spread": {"positions": [{"name": "One", "work": "lift a cup"}]}, "look": {}})
 	ep.write_json("draw", {"cards": [{"key": "cup", "name": "Cup"}]})
 	ep.write_json("table", {"things": [{"name": "cup", "parts": [{"shape": "box", "size": [3, 3, 3], "material": "wood"}]}]})
 	return ep
@@ -70,8 +71,11 @@ func _saved(ep: TableEpisode) -> void:
 	tools._warned_unseen = true
 	tools._laid = {"formula": {"id": "formula", "ok": true}}
 	tools._fonts = {"roman": "kept"}
-	AgentTools.log_call(dir, {"at": int(Time.get_unix_time_from_system()), "tool": "act", "args": {"acts": tools._acts}, "text": "the expensive check is already done", "images": [], "error": false})
-	AgentTools.log_call(dir, {"tool": "watch", "args": {"name": "lift"}, "text": "one look left", "images": ["look_29.jpg"], "error": false})
+	AgentTools.log_call(dir,
+		{"at": int(Time.get_unix_time_from_system()), "tool": "act", "args": {"acts": tools._acts},
+		"text": "the expensive check is already done", "images": [], "error": false})
+	AgentTools.log_call(dir,
+		{"tool": "watch", "args": {"name": "lift"}, "text": "one look left", "images": ["look_29.jpg"], "error": false})
 	var pic := Image.create(8, 8, false, Image.FORMAT_RGB8)
 	pic.fill(Color.BLUE)
 	pic.save_jpg(dir.path_join("look_29.jpg"))
@@ -82,7 +86,9 @@ func _saved(ep: TableEpisode) -> void:
 	p._from["acts"] = ep.made_from("acts")
 	p._submit_text("acts", {"system": "original system", "prompt": "original task"}, "best")
 	Files.write_text(dir.path_join("prompt.txt"), "original task")
-	Files.write_text(dir.path_join("reply.jsonl"), JSON.stringify({"type": "assistant", "message": {"content": [{"type": "text", "text": "The lift is correct; fix the lowering."}]}}) + "\n")
+	Files.write_text(dir.path_join("reply.jsonl"),
+		JSON.stringify({"type": "assistant",
+		"message": {"content": [{"type": "text", "text": "The lift is correct; fix the lowering."}]}}) + "\n")
 	p.stop()
 
 
@@ -93,7 +99,8 @@ func _restart() -> bool:
 	_ok(p.can_resume("acts"), "a fresh producer discovers interrupted Work on disk")
 	var dir := ep.job_dir("acts")
 	# The journal may reach disk just before the checkpoint, or end in a torn line.
-	AgentTools.log_call(dir, {"tool": "remove", "args": {"names": ["lift"]}, "text": "uncommitted tail", "images": [], "error": false})
+	AgentTools.log_call(dir,
+		{"tool": "remove", "args": {"names": ["lift"]}, "text": "uncommitted tail", "images": [], "error": false})
 	var f := FileAccess.open(dir.path_join("tools.jsonl"), FileAccess.READ_WRITE)
 	f.seek_end()
 	f.store_string("{torn")
@@ -107,7 +114,8 @@ func _restart() -> bool:
 	var job: Dictionary = _queued.back()
 	_ok(job["system"] == "original system" and String(job["prompt"]).contains("original task")
 		and String(job["prompt"]).contains("The lift is correct") and not String(job["prompt"]).contains("uncommitted tail")
-		and (job["images"] as Array).size() == 1, "writer receives its original task, saved notes and picture, without an uncommitted call")
+		and (job["images"] as Array).size() == 1,
+			"writer receives its original task, saved notes and picture, without an uncommitted call")
 	_ok(FileAccess.file_exists(dir.path_join("attempts/001/reply.jsonl")) and AgentResume.history(dir).size() == 2,
 		"old writer stream is archived and only committed calls remain in the journal")
 	_ok(not p.can_resume("acts"), "a live job cannot be resumed a second time")
@@ -215,7 +223,8 @@ func _other_tools() -> bool:
 		DirAccess.make_dir_recursive_absolute(dir)
 		AgentResume.save(dir, tool, 12, 6)
 		var restored := _producer(ep)._resume_tools(step, SPEC)
-		_ok(AgentResume.restore(restored, AgentResume.read_checkpoint(dir)) and AgentResume.state_of(restored) == AgentResume.state_of(tool),
+		_ok(AgentResume.restore(restored, AgentResume.read_checkpoint(dir)) and AgentResume.state_of(restored)
+			== AgentResume.state_of(tool),
 			"%s restores its full data, including typed arrays and integer dictionary keys" % step)
 		restored.call("release")
 		tool.call("release")

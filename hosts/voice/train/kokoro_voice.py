@@ -93,7 +93,8 @@ def main(argv=None) -> int:
 
         graph = work / "stock" / "model.onnx"
         graph.parent.mkdir(parents=True, exist_ok=True)
-        for name, url in (("model.onnx", spec["graph_url"] + "/onnx/model.onnx"), ("tokenizer.json", spec["graph_url"] + "/tokenizer.json")):
+        for name, url in (("model.onnx", spec["graph_url"] + "/onnx/model.onnx"), ("tokenizer.json",
+                spec["graph_url"] + "/tokenizer.json")):
             if not (graph.parent / name).exists():
                 say("fetching Kokoro's graph (%s)" % name)
                 urllib.request.urlretrieve(url, graph.parent / (name + ".part"))

@@ -33,10 +33,10 @@ extends SceneTree
 ## Format it is lit); so is YouTube, which needs a picture and a sound. What "+" offers is derived: every component
 ## that is attached by itself.
 ##
-## A note's components are read off its blocks; a storyboard is none of them (a note shown in a format keeps its own
-## in its folder), and an old `scenes:` block attaches nothing. A note with only a song is not offered the media that show a reading; a
-## format's own rows are a card's script, and only the formats that cut scenes use Scene hold and Flourishes (the
-## control: never a tablet).
+## A note's components are read off its blocks; a storyboard is none of them (a note shown in a format keeps its own in its
+## folder), and an old `scenes:` block attaches nothing. A note with only a song is not offered the media that show a reading; a
+## format's own rows are a card's script, and only the formats that cut scenes use Scene hold and Flourishes (the control: never a
+## tablet).
 
 ## The programs every agent resolves - the same list splash_agents_check hides.
 const AGENT_PROGRAMS := ["claude", "codex", "grok", "aws"]
@@ -74,7 +74,8 @@ func _run() -> void:
 ## shows none of (an Actor) is still refused, saying why.
 func _hosted() -> void:
 	var table := ["text", "table", "voice", "format"]
-	_ok(Components.host_note("sound", table).is_empty(), "a Table note can take a Sound card: %s" % Components.host_note("sound", table))
+	_ok(Components.host_note("sound", table).is_empty(), "a Table note can take a Sound card: %s"
+		% Components.host_note("sound", table))
 	_ok(not Components.host_note("actor", table).is_empty(), "control: one the Table panel shows none of is refused, saying why")
 
 
@@ -193,7 +194,8 @@ func _composition() -> void:
 		var ws := Components.workspace_of(Components.attached_of(c[0]))
 		_ok(ws == String(c[1]), "%s runs in the '%s' workspace (%s)" % [c[2], c[1], ws])
 	# two-sided: it is Cards that takes the voice's note from the reading, not the voice's absence
-	_ok(Components.workspace_of(["text", "voice"]) == "reading" and Components.workspace_of(["text", "voice", "table"]) == "table",
+	_ok(Components.workspace_of(["text", "voice"]) == "reading" and Components.workspace_of(["text", "voice", "table"])
+		== "table",
 		"the same voice is a reading alone, and a show's with the Cards that bring it")
 	for w in Components.WORKSPACES:
 		if w == "note":
@@ -208,7 +210,8 @@ func _composition() -> void:
 	_ok(Components.attached_of({"scenes": {"sequence": []}}) == ["text"], "...and an old scenes: block attaches nothing")
 	_ok(String((Components.attach_blocks("format")["format"] as Dictionary).get("use", "")) == "auto",
 		"a Format starts as the seeded show: the Auto format")
-	_ok(Components.attach_blocks("format").get("illustrations") == {} and not Components.attach_blocks("look").has("illustrations"),
+	_ok(Components.attach_blocks("format").get("illustrations") == {}
+		and not Components.attach_blocks("look").has("illustrations"),
 		"...and its pictures with a look of their own, never the last note's (control: a Look writes none)")
 	# every attachable component is seen once its blocks are in the note
 	for k in Components.REGISTRY:
@@ -220,12 +223,14 @@ func _composition() -> void:
 func _slots() -> void:
 	print("-- one clock, one presentation")
 	_ok(Components.holder("clock", ["text", "voice"]) == "voice" and Components.holder("clock", ["text", "sound"]).is_empty()
-		and Components.holder("clock", ["text"]).is_empty(), "a voice holds the clock; a Sound holds none; a plain note's is free")
+		and Components.holder("clock", ["text"]).is_empty(),
+			"a voice holds the clock; a Sound holds none; a plain note's is free")
 	var why := Components.slot_note("cartoon", ["text", "voice"])
 	_ok(why.contains("clock") and why.contains("Voice") and why.contains("detach"),
 		"a Cartoon on a note a Voice reads is refused, naming what is in the way (%s)" % why)
 	_ok(Components.slot_note("cartoon", ["text"]).is_empty(), "...and has room on a note with no clock")
-	_ok(Components.slot_note("sound", ["text", "voice"]).is_empty() and Components.slot_note("voice", ["text", "sound"]).is_empty(),
+	_ok(Components.slot_note("sound", ["text", "voice"]).is_empty()
+		and Components.slot_note("voice", ["text", "sound"]).is_empty(),
 		"a Sound and a Voice have room beside each other: the Sound then holds the sound effects alone")
 	_ok(Components.slot_note("clip", ["text", "voice"]).contains("Voice"), "a clip is a clock too")
 	_ok(Components.attached_of({"voice": {}}, "Hi.\n\n<!-- sound: a door slams -->\n").has("sound")
@@ -235,10 +240,13 @@ func _slots() -> void:
 	_ok(Components.with_required(["table"]).has("format") and Components.slot_note("format", ["text", "table"]).is_empty(),
 		"a show at a table brings its Format (its formats are Table's), so it is never refused one")
 	_ok(Components.slot_note("table", ["text", "voice"]).is_empty(), "Table on a reading with no Format has room")
-	_ok(Components.slot_note("table", ["text", "voice", "format"]).is_empty(), "...and on one with a Format: it brings the one the note has")
+	_ok(Components.slot_note("table", ["text", "voice", "format"]).is_empty(),
+		"...and on one with a Format: it brings the one the note has")
 	why = Components.slot_note("table", ["text", "voice", "actor"])
-	_ok(why.contains("presentation") and why.contains("Actor"), "CONTROL: ...but not beside an Actor, whose room its Format would take (%s)" % why)
-	_ok(Components.slot_note("table", ["text", "cartoon"]).contains("Cartoon"), "Table brings a voice, so a cartoon's clock is in its way too")
+	_ok(why.contains("presentation") and why.contains("Actor"),
+		"CONTROL: ...but not beside an Actor, whose room its Format would take (%s)" % why)
+	_ok(Components.slot_note("table", ["text", "cartoon"]).contains("Cartoon"),
+		"Table brings a voice, so a cartoon's clock is in its way too")
 	_ok(Components.slot_note("look", ["text", "sound", "voice"]).is_empty(), "a component with no slot is never refused for one")
 
 
@@ -252,7 +260,8 @@ func _detach() -> void:
 		_ok(add.all(func(b: String) -> bool: return mine.has(b)), "%s: detaching removes what attaching wrote (%s)" % [k, str(mine)])
 		_ok(Components.detach_blocker(k, ["text", k]).is_empty(), "%s: alone on a note, it can be detached" % k)
 	_ok(Components.blocks_of("format").has("illustrations"), "a Format takes the illustrations that only come with it")
-	_ok(not Components.REGISTRY.has("letter") and not Components.REGISTRY.has("dispatch") and not Components.REGISTRY.has("picture"),
+	_ok(not Components.REGISTRY.has("letter") and not Components.REGISTRY.has("dispatch")
+		and not Components.REGISTRY.has("picture"),
 		"the Letter and the Dispatch desk are the Format card's formats, and the Picture is the Format: no component of their own")
 	# chapter 40's shape, a voice and the look, and no `format:` - it still has its pictures
 	_ok(Components.attached_of({"voice": {}, "illustrations": {}}).has("format"),
@@ -275,7 +284,8 @@ func _detach() -> void:
 ## block each become the one `format:` where the first stood, the format named; a note with none, or with `format:`
 ## already, is itself (the controls).
 func _adopted() -> void:
-	var pic := Components.adopted_format({"voice": {"tab": "Narrator"}, "picture": {"format": "tablet", "camera": 0.1}, "illustrations": {}})
+	var pic := Components.adopted_format({"voice": {"tab": "Narrator"}, "picture": {"format": "tablet", "camera": 0.1},
+		"illustrations": {}})
 	_ok(pic.keys() == ["voice", "format", "illustrations"] and pic["format"] == {"use": "tablet", "camera": 0.1},
 		"a Picture's block becomes the Format card's, where it stood, its format the format (%s)" % str(pic))
 	var letter := Components.adopted_format({"voice": {}, "letter": {"seed": 4, "hand": "caveat"}, "youtube": {}})
@@ -317,7 +327,8 @@ func _android() -> void:
 			_ok(why.is_empty(), "the text is possible: a phone keeps notes")
 		else:
 			_ok(not why.is_empty(), "%s is impossible, with a reason (%s)" % [k, why])
-	_ok(Components.offered(["text"]).is_empty(), "\"+\" offers nothing: a note is its text (%s)" % str(Components.offered(["text"])))
+	_ok(Components.offered(["text"]).is_empty(), "\"+\" offers nothing: a note is its text (%s)"
+		% str(Components.offered(["text"])))
 	_ok(Subprocess.start("ffmpeg", PackedStringArray(["-version"])) <= 0, "Subprocess starts nothing")
 	_ok(Deps.execute("ffmpeg", ["-version"]) == -1, "and Deps.execute runs nothing")
 	Deps.platform_override = ""
@@ -331,7 +342,8 @@ func _menu() -> void:
 	var keep := Deps._resolved.duplicate()
 	for prog in AGENT_PROGRAMS:
 		Deps._resolved[prog] = ""
-	_ok(not Capabilities.not_ready("agent:writer").is_empty(), "the control: with %s gone, no writer is ready" % str(AGENT_PROGRAMS))
+	_ok(not Capabilities.not_ready("agent:writer").is_empty(), "the control: with %s gone, no writer is ready"
+		% str(AGENT_PROGRAMS))
 	Components.attach_menu(menu, ["text"])
 	var cards := _item(menu, "table")
 	_ok(cards >= 0 and menu.is_item_disabled(cards), "with no writer, Cards is offered GRAYED")
@@ -346,7 +358,8 @@ func _menu() -> void:
 	_ok(_item(menu, "voice_lab") < 0, "...and no voice lab: the formant voice is one the Voice card picks")
 	var look := _item(menu, "look")
 	_ok(look >= 0 and menu.is_item_disabled(look) and menu.get_item_tooltip(look).contains("Format"),
-		"a Look on a note with no format is grayed, and says to attach a Format (%s)" % (menu.get_item_tooltip(look).get_slice("\n\n", 1) if look >= 0 else ""))
+		"a Look on a note with no format is grayed, and says to attach a Format (%s)"
+			% (menu.get_item_tooltip(look).get_slice("\n\n", 1) if look >= 0 else ""))
 	var song := _item(menu, "sound")
 	_ok(song >= 0 and not menu.is_item_disabled(song), "a Sound is lit on a plain note")
 	Components.attach_menu(menu, ["text", "sound", "format"])
@@ -364,7 +377,8 @@ func _menu() -> void:
 	Components.attach_menu(menu, ["text", "sound"])
 	yt = _item(menu, "youtube")
 	_ok(yt >= 0 and menu.is_item_disabled(yt) and menu.get_item_tooltip(yt).contains("Format"),
-		"...and YouTube grayed on a song with none, saying to attach a Format (%s)" % (menu.get_item_tooltip(yt).get_slice("\n\n", 1) if yt >= 0 else ""))
+		"...and YouTube grayed on a song with none, saying to attach a Format (%s)"
+			% (menu.get_item_tooltip(yt).get_slice("\n\n", 1) if yt >= 0 else ""))
 	# a reading takes a Format and a Look, as a song does: the pairing is nobody's feature
 	Components.attach_menu(menu, ["text", "voice", "format"])
 	look = _item(menu, "look")

@@ -63,7 +63,8 @@ static func _keep(dir: String, text: String, ext: String, said: Callable, kept: 
 	var file := "%d.%s" % [n, ext]
 	if not Files.write_text(dir.path_join(file), text).is_empty():
 		return "could not keep the note's state in " + dir
-	list.append({"at": at, "file": file, "said": String(said.call(before, text)) if not list.is_empty() else "as it was first kept"})
+	list.append({"at": at, "file": file, "said": String(said.call(before, text)) if not list.is_empty()
+		else "as it was first kept"})
 	while list.size() > kept:
 		DirAccess.remove_absolute(dir.path_join(String((list.pop_front() as Dictionary)["file"])))
 	if not Files.write_text(dir.path_join(INDEX), JSON.stringify(list, "\t")).is_empty():
@@ -94,7 +95,8 @@ static func summary(before: String, after: String) -> String:
 	var wa := _words(String(FrontMatter.split(before).body))
 	var wb := _words(String(FrontMatter.split(after).body))
 	if String(FrontMatter.split(before).body).strip_edges() != String(FrontMatter.split(after).body).strip_edges():
-		changes.append("the words" + (", %d more" % (wb - wa) if wb > wa else (", %d fewer" % (wa - wb) if wa > wb else " changed")))
+		changes.append("the words"
+			+ (", %d more" % (wb - wa) if wb > wa else (", %d fewer" % (wa - wb) if wa > wb else " changed")))
 	if changes.is_empty():
 		return "nothing a reader sees"
 	var shown := ", ".join(changes.slice(0, 3))

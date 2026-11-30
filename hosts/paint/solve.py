@@ -1,17 +1,17 @@
 """THE PAINTER of the painting lab (TEST_PLAN.md, "The painter"): every mark chosen by code, in stages, broad to fine.
 
 1. FOUNDATION - the ground paint patted on with the sponge's face, row by row, then a press wherever it is still thin.
-2. BROAD COLOR, BROAD TO FINE (Hertzmann, SIGGRAPH 1998): for each brush from the widest, the picture blurred to its scale; on a grid
-   as wide as the brush, wherever the canvas is still far from it, a stroke begun at the worst point - in the paint or mix nearest the
-   picture there, of the few the layer mixes (each a trip to rinse and load), curving along the picture's contours, pressed to the
-   width of what wants it, ending where the canvas is already nearer than the stroke would be.
+2. BROAD COLOR, BROAD TO FINE (Hertzmann, SIGGRAPH 1998): for each brush from the widest, the picture blurred to its scale; on a
+   grid as wide as the brush, wherever the canvas is still far from it, a stroke begun at the worst point - in the paint or mix
+   nearest the picture there, of the few the layer mixes (each a trip to rinse and load), curving along the picture's contours,
+   pressed to the width of what wants it, ending where the canvas is already nearer than the stroke would be.
 3. LINES AND SMALL MARKS - the picture's own lines (lines.find), each drawn with the tool whose mark is nearest it for its time.
-4. TEXTURE - where the picture is speckled or streaked and the canvas is not: stippling, dry brushing, spattering - whichever helps
-   most for its time.
+4. TEXTURE - where the picture is speckled or streaked and the canvas is not: stippling, dry brushing, spattering - whichever
+   helps most for its time.
 5. MOVING AND LIFTING - feathering across edges sharper on the canvas than in the picture, lifting where the canvas is darker.
 
-EVERY MARK IS WEIGHED BEFORE IT IS LAID (`_gain`): how much nearer the picture it brings what it touches, a point made worse counting
-WORSE times; laid only if that clears the stage's least. What it made worse is kept, the miss rate.
+EVERY MARK IS WEIGHED BEFORE IT IS LAID (`_gain`): how much nearer the picture it brings what it touches, a point made worse
+counting WORSE times; laid only if that clears the stage's least. What it made worse is kept, the miss rate.
 """
 import numpy as np
 from scipy import ndimage
@@ -54,8 +54,8 @@ class Painter:
         labs = [oklab(dec(c)) for c in cols]
         for i in range(len(names)):
             for j in range(i + 1, len(names)):
-                # (...Never two colors from across the wheel: a painter does not mix red into teal - it makes mud, and a teal picked as
-                # the nearest to a dull teal had come out a grey-brown bruise)
+                # (...Never two colors from across the wheel: a painter does not mix red into teal - it makes mud, and a teal
+                # picked as the nearest to a dull teal had come out a grey-brown bruise)
                 ci, cj = np.hypot(*labs[i][1:]), np.hypot(*labs[j][1:])
                 if ci > 4.0 and cj > 4.0:
                     ang = abs(np.arctan2(labs[i][2], labs[i][1]) - np.arctan2(labs[j][2], labs[j][1]))
@@ -76,8 +76,9 @@ class Painter:
         return oklab(Canvas.shown_of(p2, np.broadcast_to(a2, p2.shape[:2]), self.cv.bare_lin))
 
     def choose_colors(self, rows, cols, target, most=6, thicks=THICKS):
-        """THE FEW MIXES A LAYER MAKES: for points (rows, cols) wanting colors `target` (n, 3 OKLab), up to `most` options (paint or
-        mix, thickness) chosen greedily to serve them all best; each point's own of those. -> (chosen [(opt, th)], each point's index)."""
+        """THE FEW MIXES A LAYER MAKES: for points (rows, cols) wanting colors `target` (n, 3 OKLab), up to `most` options (paint
+        or mix, thickness) chosen greedily to serve them all best; each point's own of those. -> (chosen [(opt, th)], each point's
+        index)."""
         costs = []
         keys = []
         for th in thicks:
@@ -108,11 +109,12 @@ class Painter:
         return float(np.where(d > 0, d, d * WORSE).sum()) / (PX * PX), worse / (PX * PX), float(changed.sum()) / (PX * PX)
 
     def _gain_soft(self, m, target, sigma):
-        """`_gain`, the canvas and `target` both softened by `sigma` pixels: a line a fraction of a pixel off its place in the picture is
-        still on it to an eye, never a miss twice over."""
+        """`_gain`, the canvas and `target` both softened by `sigma` pixels: a line a fraction of a pixel off its place in the
+        picture is still on it to an eye, never a miss twice over."""
         sl = m.sl
         pad = int(3 * sigma) + 1
-        big = (slice(max(sl[0].start - pad, 0), min(sl[0].stop + pad, self.cv.h)), slice(max(sl[1].start - pad, 0), min(sl[1].stop + pad, self.cv.w)))
+        big = (slice(max(sl[0].start - pad, 0), min(sl[0].stop + pad, self.cv.h)), slice(max(sl[1].start - pad, 0),
+            min(sl[1].stop + pad, self.cv.w)))
         oy, ox = sl[0].start - big[0].start, sl[1].start - big[1].start
         pre_b, alp_b = self.cv.pre[big].copy(), self.cv.alp[big].copy()
         before = self.cv.shown(big)
@@ -125,11 +127,12 @@ class Painter:
         return float(np.where(d > 0, d, d * WORSE).sum()) / (PX * PX)
 
     def try_lay(self, m, target, least, start=None, paint=None, soft=0.0):
-        """Mark `m` weighed against `target` and laid if it brings it at least `least` (mm^2 x OKLab) nearer; the hand's time spent."""
+        """Mark `m` weighed against `target` and laid if it brings it at least `least` (mm^2 x OKLab) nearer; the hand's time
+        spent."""
         if m is None:
             return False
-        # What the hand keeps its marks out of (`keep_out`, a mask of the canvas, while set): a careful edge, cut in - the mark's paint
-        # stops at it
+        # What the hand keeps its marks out of (`keep_out`, a mask of the canvas, while set): a careful edge, cut in - the mark's
+        # paint stops at it
         keep = getattr(self, "keep_out", None)
         if keep is not None and keep[m.sl].any():
             k = keep[m.sl]
@@ -144,8 +147,8 @@ class Painter:
             g = self._gain_soft(m, target, soft)
         if g < least:
             return False
-        # (...its misses judged against the picture itself, whatever the stage aimed at - its fine lines left out, which are drawn last
-        # over whatever is under them)
+        # (...its misses judged against the picture itself, whatever the stage aimed at - its fine lines left out, which are drawn
+        # last over whatever is under them)
         _, worse_ref, _ = self._gain(m, self.miss_target)
         t0, t1 = self.hand.mark(m.kind, start if start is not None else m.pts[0], m.length, m.presses)
         # (...and time spent on a mark that brought the picture no nearer kept as wasted - judged softly, as an eye judges a line)
@@ -174,8 +177,8 @@ class Painter:
     def foundation(self):
         """THE GROUND: the paint nearest the whole picture, patted on row by row, then pressed again wherever it is still thin."""
         face = self.ref.face
-        # (...The ground is the face's largest area's paint, never the paint nearest it all on average: on a white face half rusted that
-        # had been the rust, the whole face brown)
+        # (...The ground is the face's largest area's paint, never the paint nearest it all on average: on a white face half
+        # rusted that had been the rust, the whole face brown)
         if not hasattr(self, "labels"):
             self.plan_regions()
         vals, counts = np.unique(self.labels[self.labels >= 0], return_counts=True)
@@ -202,8 +205,8 @@ class Painter:
                 self._force(m, c)
         # (...pressed again wherever it is still thin - the corner for a small gap)
         for _ in range(4):
-            # (...judged over a millimeter and a half, as an eye does: a sponge's pores are its texture, not gaps to press again; and
-            # cell by cell - the gaps between presses join into one net, whose middle is one place)
+            # (...judged over a millimeter and a half, as an eye does: a sponge's pores are its texture, not gaps to press again;
+            # and cell by cell - the gaps between presses join into one net, whose middle is one place)
             thin = face & (ndimage.gaussian_filter(self.cv.alp, PX * 0.75) < self.THIN)
             g = int(r * PX)
             cents, sizes = [], []
@@ -263,7 +266,8 @@ class Painter:
     # --- 2. broad color ---------------------------------------------------------------------------------------------------------
 
     # Each pass: its scale (mm: the picture blurred to it, the grid of places it works), how far off a place must be to be worked,
-    # the most of the painting's time it may take (seconds), and the marks it may try there - (behavior, tool, half width or radius mm)
+    # the most of the painting's time it may take (seconds), and the marks it may try there - (behavior, tool, half width or
+    # radius mm)
     PASSES = (
         (6.0, 7.0, 260.0, (("sweep", "flat", 5.0), ("glaze", "flat", 5.0), ("stipple", "sponge", 15.0))),
         (3.0, 8.0, 260.0, (("sweep", "round", 3.0), ("glaze", "round", 3.0), ("stipple", "sponge", 10.0), ("dab", "round", 3.0))),
@@ -300,9 +304,9 @@ class Painter:
         return [keys[j] for j in np.argsort(c)[:n]]
 
     def _pass(self, R, off, secs, tries):
-        """ONE PASS, BROAD TO FINE (Hertzmann's layer, each mark measured): the place furthest off the picture blurred to `R` - the next
-        near the last - and there each mark of `tries` in each of the few paints nearest it; the one that brings it nearest for its time
-        (a swap, a rinse and a load counted) laid. Until nothing is `off` enough, or its `secs` are spent."""
+        """ONE PASS, BROAD TO FINE (Hertzmann's layer, each mark measured): the place furthest off the picture blurred to `R` -
+        the next near the last - and there each mark of `tries` in each of the few paints nearest it; the one that brings it
+        nearest for its time (a swap, a rinse and a load counted) laid. Until nothing is `off` enough, or its `secs` are spent."""
         target = self._blurred(R)
         gy = ndimage.sobel(target[..., 0], 0)
         gx = ndimage.sobel(target[..., 0], 1)
@@ -362,7 +366,8 @@ class Painter:
                                             belly=0.75 if kind == "glaze" else mk.BELLY, seed=seed)
                         secs_m = 0.45 + m.length / (14.0 if kind == "sweep" else 16.0) if m else 1.0
                     elif kind == "stipple":
-                        m = mk.sponge_print(self.cv, p0, size / 0.38, col, name, min(load, 0.6) * (th / 1.0), 0.5, True, seed, "stipple")
+                        m = mk.sponge_print(self.cv, p0, size / 0.38, col, name, min(load, 0.6) * (th / 1.0), 0.5, True, seed,
+                            "stipple")
                         secs_m = 0.3
                     else:
                         m = mk.dab(self.cv, p0, size, col, name, 0.7, th, tool, seed)
@@ -383,7 +388,8 @@ class Painter:
             sl = m.sl
             D[sl] = delta(self.cv.lab(sl), target[sl]) * face[sl]
             recell(sl[0].start, sl[0].stop, sl[1].start, sl[1].stop)
-            tried[max(sl[0].start // g, 0):min((sl[0].stop - 1) // g + 1, ch), max(sl[1].start // g, 0):min((sl[1].stop - 1) // g + 1, cw)] = False
+            tried[max(sl[0].start // g, 0):min((sl[0].stop - 1) // g + 1, ch), max(sl[1].start // g,
+                0):min((sl[1].stop - 1) // g + 1, cw)] = False
 
     def _path(self, p0, col_lab, R, target, gx, gy):
         pts = [p0]
@@ -415,8 +421,9 @@ class Painter:
         return np.array(pts)
 
     def _widths(self, path, col, th, R, half_most, target):
-        """PRESSED TO THE WIDTH OF WHAT WANTS IT: at each point of `path`, as far across it as the stroke's color would bring the picture
-        nearer than the canvas is - the nearer side twice over where it lies off center - no wider than the brush, no narrower than its tip."""
+        """PRESSED TO THE WIDTH OF WHAT WANTS IT: at each point of `path`, as far across it as the stroke's color would bring the
+        picture nearer than the canvas is - the nearer side twice over where it lies off center - no wider than the brush, no
+        narrower than its tip."""
         col_lab = oklab(dec(col))
         out = []
         for i, p in enumerate(path):
@@ -445,7 +452,8 @@ class Painter:
     # --- 2b. regions: the picture as a painter reads it - areas of one paint, each filled inside its own edge -------------------
 
     COLORS = 24              # the areas' colors before each is matched to a paint or mix (fewer, fewer trips to rinse and load)
-    HUE = np.array([1.0, 3.0, 3.0])   # hue weighed against lightness when the picture is cut into colors (lightness had swamped a lip)
+    HUE = np.array([1.0, 3.0,
+        3.0])   # hue weighed against lightness when the picture is cut into colors (lightness had swamped a lip)
     AREA_LEAST = 1.0         # mm^2: an area smaller is left to the lines and the touch-ups
     SPECK = 6.0              # mm^2: an area smaller is given to what is round it
     RIM = 2.5                # mm: the picture's own rim, given what lies inside it
@@ -455,8 +463,9 @@ class Painter:
     SPONGE_AREAS = False     # ...when areas may be (its corner's presses spilled past small ones - the blend softens instead)
 
     def plan_regions(self, k=None):
-        """THE PICTURE CUT INTO AREAS OF ONE COLOR: its fine lines left out (they are drawn last), its colors clustered - hue weighed
-        up, the starts spread (k-means++) - each matched to the paint or mix nearest it, and areas of one paint taken as one."""
+        """THE PICTURE CUT INTO AREAS OF ONE COLOR: its fine lines left out (they are drawn last), its colors clustered - hue
+        weighed up, the starts spread (k-means++) - each matched to the paint or mix nearest it, and areas of one paint taken as
+        one."""
         k = k or self.COLORS
         ref = self.ref
         _, sk = lines_mod.find(ref.srgb, PX, ref.face)
@@ -480,16 +489,16 @@ class Painter:
         snap = np.argmin(((((C / self.HUE)[:, None, :] - opt_lab[None]) * self.HUE) ** 2).sum(-1), axis=1)
         labels = np.full(ref.face.shape, -1)
         labels[ref.face] = snap[lb]
-        # (...smoothed by the most common label round each point - a median of labels invents ones that are not there - and its rim
-        # given what lies inside it: the picture's own rim is drawn dark, an edge no painter paints)
+        # (...smoothed by the most common label round each point - a median of labels invents ones that are not there - and its
+        # rim given what lies inside it: the picture's own rim is drawn dark, an edge no painter paints)
         inner = ndimage.binary_erosion(ref.face, iterations=int(PX * self.RIM))
         labels[~inner] = -1
         lab2 = _majority(labels, 5, inner)
         _, (iy, ix) = ndimage.distance_transform_edt(lab2 < 0, return_indices=True)
         lab2 = lab2[iy, ix]
         lab2[~ref.face] = -1
-        # (...and every speck smaller than a brush's touch given to what is round it: a fleck of the picture is a line's or a texture's,
-        # never an area of its own)
+        # (...and every speck smaller than a brush's touch given to what is round it: a fleck of the picture is a line's or a
+        # texture's, never an area of its own)
         for _ in range(3):
             small = np.zeros(lab2.shape, bool)
             for v in np.unique(lab2):
@@ -510,9 +519,9 @@ class Painter:
         self.labels = lab2
 
     def regions(self):
-        """EACH AREA FILLED INSIDE ITS OWN EDGE, the lightest paint first - a thin area with one stroke along its middle pressed to its
-        width, a broad one with strokes side by side along its long way, pressed narrower where its edge comes near; the brush chosen
-        by how thick the area is; then a press of the tip wherever it is still thin."""
+        """EACH AREA FILLED INSIDE ITS OWN EDGE, the lightest paint first - a thin area with one stroke along its middle pressed
+        to its width, a broad one with strokes side by side along its long way, pressed narrower where its edge comes near; the
+        brush chosen by how thick the area is; then a press of the tip wherever it is still thin."""
         if not hasattr(self, "labels"):
             self.plan_regions()
         ground_lab = oklab(dec(self.paints[self.ground])) if hasattr(self, "ground") else None
@@ -535,16 +544,17 @@ class Painter:
                 M = comps[bx] == i + 1
                 if M.sum() < self.AREA_LEAST * PX * PX:
                     continue
-                # (...Laid under what is darker inside it: an area takes in the darker areas it encloses, painted over it after - a
-                # gradient laid as a painter lays it, each darker tone over a smaller area, never as rings filled one by one)
+                # (...Laid under what is darker inside it: an area takes in the darker areas it encloses, painted over it after -
+                # a gradient laid as a painter lays it, each darker tone over a smaller area, never as rings filled one by one)
                 inner = ndimage.binary_fill_holes(M) & ~M
                 lab_in = self.labels[bx]
                 M = M | (inner & (lab_in >= 0) & darker[np.maximum(lab_in, 0)])
                 cy = (bx[0].start + bx[0].stop) / 2 / PX
                 cx = (bx[1].start + bx[1].stop) / 2 / PX
                 jobs.append((np.array([cx, cy]), bx, M))
-            # (...each area with the brush as thick as it is, a paint's areas taken brush by brush, the broadest first: one brush for
-            # all of them had filled a broad one with the liner, and a brush changed area by area had cost more than the painting)
+            # (...each area with the brush as thick as it is, a paint's areas taken brush by brush, the broadest first: one brush
+            # for all of them had filled a broad one with the liner, and a brush changed area by area had cost more than the
+            # painting)
             def brush(M):
                 th = ndimage.distance_transform_edt(np.pad(M, 1)).max() / PX
                 b = "liner" if th <= 1.2 else ("round" if th <= 4.5 else "flat")
@@ -590,7 +600,8 @@ class Painter:
             yy, xx = np.nonzero(M)
             pts = [np.array([xx.mean() + ox, yy.mean() + oy]) / PX]
         for i in self._tour(pts):
-            m = mk.sponge_print(self.cv, pts[i], r, col, name, self.hand.load, 0.8, True, int(self.rng.integers(1 << 30)), kind="stipple")
+            m = mk.sponge_print(self.cv, pts[i], r, col, name, self.hand.load, 0.8, True, int(self.rng.integers(1 << 30)),
+                kind="stipple")
             self.try_lay(m, target, -1e9, pts[i])
 
     def _fill(self, M, bx, col, name, target, tool, again=2):
@@ -600,8 +611,8 @@ class Painter:
         self.hand.take(tool)
         self.hand.need(name)
         oy, ox = bx[0].start, bx[1].start
-        # (...Along its contours, from just inside its edge inward, as a painter cuts in an edge and works in - one long axis had cut a
-        # ring or a band across into dashes; a blob's middle line branched out to its ragged edge)
+        # (...Along its contours, from just inside its edge inward, as a painter cuts in an edge and works in - one long axis had
+        # cut a ring or a band across into dashes; a blob's middle line branched out to its ragged edge)
         dtp = dt * PX
         first = min(hw * 0.85, thick * 0.5)
         levels = [first]
@@ -624,8 +635,8 @@ class Painter:
                     m = mk.brush_stroke(self.cv, pts, max(half, hw * mk.TIP_LEAST), col, name, 1.0, self.hand.load, "sweep", tool,
                                         seed=int(self.rng.integers(1 << 30)))
                     self.try_lay(m, target, -1e9)
-        # (...and whatever of it is still bare filled again the same way, until it is covered: a contour too short to follow had left
-        # an area's middle bare)
+        # (...and whatever of it is still bare filled again the same way, until it is covered: a contour too short to follow had
+        # left an area's middle bare)
         if again > 0:
             sl = np.s_[bx[0], bx[1]]
             bare = M & (delta(self.cv.lab(sl), oklab(dec(col))[None, None, :]) > 8)
@@ -653,8 +664,8 @@ class Painter:
     BLEND_REACH = 1.2        # mm: how far a feathering pull moves the paint each way
 
     def blend(self, half=4.0, soft=0.8):
-        """A BLENDING BRUSH PULLED ALONG EVERY EDGE BETWEEN AREAS THAT THE PICTURE SHOWS SOFT (the picture changing there less sharply
-        than the paint does): what lies either side taken up and laid across, kept wherever it helps."""
+        """A BLENDING BRUSH PULLED ALONG EVERY EDGE BETWEEN AREAS THAT THE PICTURE SHOWS SOFT (the picture changing there less
+        sharply than the paint does): what lies either side taken up and laid across, kept wherever it helps."""
         if not hasattr(self, "labels"):
             self.stage_done("blending")
             return
@@ -734,11 +745,12 @@ class Painter:
     # --- 4. texture -------------------------------------------------------------------------------------------------------------
 
     def texture(self, cell=4.0, least_detail=4.0):
-        """WHERE THE PICTURE IS SPECKLED OR STREAKED AND THE CANVAS IS NOT: each behavior that makes texture tried there, the one that
-        helps most for its time laid."""
+        """WHERE THE PICTURE IS SPECKLED OR STREAKED AND THE CANVAS IS NOT: each behavior that makes texture tried there, the one
+        that helps most for its time laid."""
         target = self.ref.lab
         detail = ndimage.gaussian_filter(np.abs(target[..., 0] - ndimage.gaussian_filter(target[..., 0], PX * 0.6)), PX * 1.0)
-        mine = ndimage.gaussian_filter(np.abs(self.cv.lab()[..., 0] - ndimage.gaussian_filter(self.cv.lab()[..., 0], PX * 0.6)), PX * 1.0)
+        mine = ndimage.gaussian_filter(np.abs(self.cv.lab()[..., 0] - ndimage.gaussian_filter(self.cv.lab()[..., 0], PX * 0.6)),
+            PX * 1.0)
         want = (detail - mine) * self.ref.face
         g = int(cell * PX)
         cells = []
@@ -773,14 +785,16 @@ class Painter:
                         continue
                     seed = int(self.rng.integers(1 << 30))
                     if kind == "stipple":
-                        m = mk.sponge_print(self.cv, c, TOOLS["sponge"]["mm"] * 0.5, col, name, 0.5, 0.6, True, seed, kind="stipple")
+                        m = mk.sponge_print(self.cv, c, TOOLS["sponge"]["mm"] * 0.5, col, name, 0.5, 0.6, True, seed,
+                            kind="stipple")
                         secs = 0.5
                     elif kind == "dry_brush":
                         gy = ndimage.sobel(target[..., 0], 0)[rows[i], cols[i]]
                         gx = ndimage.sobel(target[..., 0], 1)[rows[i], cols[i]]
                         d = np.array([-gy, gx]) if abs(gx) + abs(gy) > 1e-3 else np.array([1.0, 0.0])
                         d = d / np.linalg.norm(d)
-                        m = mk.dry_brush(self.cv, np.array([c - d * cell, c + d * cell]), TOOLS["flat"]["mm"] * 0.4, col, name, 0.5, th,
+                        m = mk.dry_brush(self.cv, np.array([c - d * cell, c + d * cell]), TOOLS["flat"]["mm"] * 0.4, col, name,
+                            0.5, th,
                                          "flat", seed)
                         secs = 1.0
                     else:
@@ -800,8 +814,8 @@ class Painter:
     # --- 5. moving and lifting --------------------------------------------------------------------------------------------------
 
     def moves(self, edge=6.0, tries=400):
-        """EDGES SHARPER ON THE CANVAS THAN IN THE PICTURE feathered (or smudged, whichever helps more); WHERE THE CANVAS IS DARKER THAN
-        THE PICTURE, paint lifted off."""
+        """EDGES SHARPER ON THE CANVAS THAN IN THE PICTURE feathered (or smudged, whichever helps more); WHERE THE CANVAS IS
+        DARKER THAN THE PICTURE, paint lifted off."""
         target = self.ref.lab
         face = self.ref.face
 
@@ -833,7 +847,8 @@ class Painter:
                 continue
             d = d / np.linalg.norm(d)
             best = None
-            for kind, fn in (("feather", lambda p: mk.feather(self.cv, p, 1.2, tool)), ("smudge", lambda p: mk.smudge(self.cv, p, 2.0, "finger"))):
+            for kind, fn in (("feather", lambda p: mk.feather(self.cv, p, 1.2, tool)), ("smudge", lambda p: mk.smudge(self.cv, p,
+                    2.0, "finger"))):
                 if kind == "smudge" and "finger" not in self.tools:
                     continue
                 for sgn in (1, -1):

@@ -89,7 +89,8 @@ def kept_only_where_it_is_said():
             return [types.SimpleNamespace(words=words)], None
 
     got = A.agree(Model(["already", "had", "him", "sign", "waivers"]), y, sr, tokens, passes=1)
-    ok(got is not None and got[2] == tokens and 0.4 <= got[0] <= 0.5, "cut past the word the text lacks, its words and mark kept (%s)" % (got,))
+    ok(got is not None and got[2] == tokens and 0.4 <= got[0] <= 0.5,
+        "cut past the word the text lacks, its words and mark kept (%s)" % (got,))
     bad = A.agree(Model(["already", "had", "him", "sign"]), y, sr, tokens, passes=1)
     ok(bad is None, "CONTROL: a cut whose last hearing is not its text is not kept")
 

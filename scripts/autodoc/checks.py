@@ -1,4 +1,5 @@
-"""The repository's checks, each run after its control: the pattern rules, the stack, the boot budgets, the fields, the user folder and the framework contract."""
+"""The repository's checks, each run after its control: the pattern rules, the stack, the boot budgets, the fields, the user
+folder and the framework contract."""
 
 from __future__ import annotations
 
@@ -62,8 +63,11 @@ RULES: List[Rule] = [
          "a click from a window. In a window of its own, or on no card, add it to this rule's skip",
          (("a.gd", "\tvar box := TextEdit.new()", 1), ("a.gd", "\tvar list := ScrollContainer.new()", 1),
           ("a.gd", "\tvar t := SceneTree.new()\n\tvar f := TextField.new()", 0)),
-         skip=("side_panel.gd", "text_field.gd", "script_writer.gd", "reading_cast.gd", "reader_browser.gd", "voice_fishing.gd", "mask_editor.gd",
-               "storyboard_editor.gd", "timeline_dock.gd", "source_window.gd", "episode_script.gd", "design_window.gd", "note_kept.gd", "note_grid.gd", "assistant.gd", "dex_window.gd", "prop_refine.gd", "text_refine.gd", "delivery_lab.gd")),
+         skip=("side_panel.gd", "text_field.gd", "script_writer.gd", "reading_cast.gd", "reader_browser.gd", "voice_fishing.gd",
+             "mask_editor.gd",
+               "storyboard_editor.gd", "timeline_dock.gd", "source_window.gd", "episode_script.gd", "design_window.gd",
+                   "note_kept.gd", "note_grid.gd", "assistant.gd", "dex_window.gd", "prop_refine.gd", "text_refine.gd",
+                       "delivery_lab.gd")),
     # `Films.pump()` is called from main's `_process`: a window cut is an ffmpeg child, and something with a
     # frame must notice it exit and promote its output out of the `.part` name. A probe replaces the main scene,
     # so no test sees this.
@@ -92,7 +96,8 @@ RULES: List[Rule] = [
          (("a.gd", 'load("res://src/platform/no_such_script.gd")', 1),
           ("a.gd", "src/platform/settings.gd and res://src/show/director.gd", 0)),
          kinds=(".gd", ".tscn", ".godot", ".cfg", ".py", ".sh", ".md", ".yaml", ".yml", ".gdshader", ".gdshaderinc"),
-         skip=("*__pycache__*", "scripts/test_cache.py", "scripts/autodoc/*"), comments=True, when=lambda m, _code: not (ROOT / m.group(1)).exists()),
+         skip=("*__pycache__*", "scripts/test_cache.py", "scripts/autodoc/*"), comments=True, when=lambda m,
+             _code: not (ROOT / m.group(1)).exists()),
     # A file is named by its `res://` path, never a `uid://`. The `.uid` files are gitignored (each checkout mints
     # its own), so a `uid://` naming another file resolves only in the checkout that wrote it. The editor
     # writes one when a file is dropped into the script editor (unless UID_OVERRIDE is kept) and when it saves
@@ -569,7 +574,8 @@ def _live_writes(rel: str, text: str) -> List[str]:
     for name, line, body in _funcs(text):
         holders = set()
         for code in body:
-            m = re.match(r"var (\w+)(?:\s*:\s*\w+)?\s*:?=\s*.*(?:get\(\"document\"\)|\b(?:subs|_subs|subtitles)\.document\b)", code)
+            m = re.match(r"var (\w+)(?:\s*:\s*\w+)?\s*:?=\s*.*(?:get\(\"document\"\)|\b(?:subs|_subs|subtitles)\.document\b)",
+                code)
             if m:
                 holders.add(m.group(1))
         for code in body:
@@ -596,16 +602,17 @@ def _ungated_docs(rel: str, text: str) -> List[str]:
 def check_framework() -> None:
     """The framework contract, held where it can be read off the scripts (docs/design.md).
 
-    - No copies: a function body of COPY_LEAST lines or more in two scripts is one helper, in the lowest folder both can name.
+        - No copies: a function body of COPY_LEAST lines or more in two scripts is one helper, in the lowest folder both can name.
     - One environment: only EnvironmentRig dresses the Environment into a scene (ENVIRONMENT_CALLS).
     - One picture loop: a shelf asks for its pictures through ShelfSection (`pictured`), never a loop of its own (`_asked`).
     - One way to a playing show: a card hands the live document its part through LiveDocument (`publish_live`), never by
       writing into it.
     - Nothing worked out again per frame: a function the frame runs never serializes or asks the disk (FRAME_WORK), and a
       format's `_ensure_doc` asks `doc_changed` before it reads the document.
-    - The show is audited: a format whose things are props answers the show audit (`audit_things`), unless OWN_AUDIT names how it is.
-    - Files kept whole: a file is opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into place
-      in FILES_OWNER alone (`Files`: whole through a part, or a stream); a move of a whole file or folder is anyone's.
+    - The show is audited: a format whose things are props answers the show audit (`audit_things`), unless OWN_AUDIT names how it
+      is.
+    - Files kept whole: a file is opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into
+      place in FILES_OWNER alone (`Files`: whole through a part, or a stream); a move of a whole file or folder is anyone's.
 
     Each rule's control, run first: a planted case must be caught and its clean twin must not.
     """
@@ -617,7 +624,8 @@ def check_framework() -> None:
             and not _live_writes("x", 'func f():\n\tvar d: Dictionary = _subs.document\n\tvar m = d.get("format")\n'))
     control("check_framework frame work", bool(_frame_work("x", "func _process(d):\n\tvar k := JSON.stringify(a)\n"))
             and not _frame_work("x", "func _ready():\n\tvar k := JSON.stringify(a)\n"))
-    control("check_framework audited", _unaudited({"src/x/x.gd": "class_name XFormat\nextends Format\n", "src/x/y.gd": "var r: PropRig\n"})
+    control("check_framework audited", _unaudited({"src/x/x.gd": "class_name XFormat\nextends Format\n",
+        "src/x/y.gd": "var r: PropRig\n"})
             == ["src/x/x.gd"] and not _unaudited({"src/x/x.gd": "class_name XFormat\nextends Format\nfunc audit_things():\n\tpass\n",
                                                   "src/x/y.gd": "var r: PropRig\n"}))
     control("check_framework files kept whole",
@@ -643,8 +651,8 @@ def check_framework() -> None:
             warn(f"{where}: serializes or asks the disk on every frame: work it out when it changes (a version, FileWatch)")
         for where in _ungated_docs(rel, text):
             warn(f"{where}: _ensure_doc reads the document without asking doc_changed first: it is worked out every frame")
-    # a format's script that has parts hands them the show: each contract method it overrides calls its own `super` (else its parts never
-    # mount, never see a frame, never let go)
+    # a format's script that has parts hands them the show: each contract method it overrides calls its own `super` (else its
+    # parts never mount, never see a frame, never let go)
     for key, row in format_definitions().items():
         rel = str(row.get("script", "")).replace("res://", "", 1)
         if not rel or not row.get("parts"):
@@ -659,7 +667,8 @@ def check_framework() -> None:
             chain.append(nxt)
             base = re.search(r"^extends (\w+)", scripts.get(nxt, ""), re.M)
         for r in chain:
-            for m in re.finditer(r"^func (mount|advance|bind_captions|begin_session|release|on_stage_resized)\(", scripts.get(r, ""), re.M):
+            for m in re.finditer(r"^func (mount|advance|bind_captions|begin_session|release|on_stage_resized)\(", scripts.get(r,
+                    ""), re.M):
                 body = scripts[r][m.end():]
                 nxt_def = re.search(r"^(?:static )?func |^var |^const |^class ", body, re.M)
                 body = body[:nxt_def.start()] if nxt_def else body
@@ -669,7 +678,8 @@ def check_framework() -> None:
     answered = set()
     for key, row in format_definitions().items():
         names = [str(p.get("part", "")) for p in row.get("parts", []) if isinstance(p, dict)]
-        if any(re.search(r"^func audit_things\(", scripts.get(str(format_parts().get(n, {}).get("script", "")).replace("res://", "", 1), ""),
+        if any(re.search(r"^func audit_things\(", scripts.get(str(format_parts().get(n, {}).get("script", "")).replace("res://",
+                "", 1), ""),
                          re.M) for n in names):
             answered.add(str(row.get("script", "")).replace("res://", "", 1))
     for rel in _unaudited(scripts):
@@ -746,9 +756,10 @@ def _unaudited(scripts: Dict[str, str]) -> List[str]:
 
 
 def check_registries() -> None:
-    """What a registry's rows must agree with outside them, checked as the pages draw the rows: each Look filter's uniform declared
-    by the shader that renders it and every uniform there driven by a filter (an unknown name is a silent no-op in
-    `set_shader_parameter`); every script mark labeled, grouped and said; an act's longest as long as `Motions.MAX_LENGTH` keeps it.
+    """What a registry's rows must agree with outside them, checked as the pages draw the rows: each Look filter's uniform
+    declared by the shader that renders it and every uniform there driven by a filter (an unknown name is a silent no-op in
+    `set_shader_parameter`); every script mark labeled, grouped and said; an act's longest as long as `Motions.MAX_LENGTH` keeps
+    it.
 
     Each one's control, run first: a planted wrong must be caught and its clean twin must not.
     """
@@ -788,12 +799,15 @@ def check_design() -> None:
     """The design page's rules name only what is there (scripts/autodoc/design.json): each owner a class, each thing that holds a
     rule a check or reader of this tool, one of its pattern rules (`rule:NAME`), or a test in the repository.
 
-    The control, run first: an owner no script declares and a check that is not here must be caught, and their clean twins must not.
+    The control, run first: an owner no script declares and a check that is not here must be caught, and their clean twins must
+    not.
     """
     here = {n for n, v in globals().items() if callable(v)} | {"format_definitions"}
     rules = {r.name for r in RULES}
-    control("check_design", len(_design_wrongs({"r": [{"rule": "x", "owners": ["Gone"], "held": ["check_gone"]}]}, {"Shell"}, here, rules)) == 2
-            and not _design_wrongs({"r": [{"rule": "x", "owners": ["Shell"], "held": ["check_framework", "rule:paths"]}]}, {"Shell"}, here, rules))
+    control("check_design", len(_design_wrongs({"r": [{"rule": "x", "owners": ["Gone"], "held": ["check_gone"]}]}, {"Shell"},
+        here, rules)) == 2
+            and not _design_wrongs({"r": [{"rule": "x", "owners": ["Shell"], "held": ["check_framework", "rule:paths"]}]},
+                {"Shell"}, here, rules))
     path = ROOT / "scripts" / "autodoc" / "design.json"
     from autodoc.gd import class_index
     for w in _design_wrongs(json.loads(path.read_text()), set(class_index()), here, rules):
@@ -815,11 +829,11 @@ def _design_wrongs(d: Dict[str, Any], classes: set, here: set, rules: set) -> Li
 
 
 def check_headers() -> None:
-    """Every script under src/ opens with its header, and the header with its summary line: `## Name - what it is` (the name at most
-    48 characters, no colon), the line a list of scripts shows (docs/index.md).
+    """Every script under src/ opens with its header, and the header with its summary line: `## Name - what it is` (the name at
+    most 48 characters, no colon), the line a list of scripts shows (docs/index.md).
 
-    The control, run first: a header that opens with a sentence, one that opens `Name:` and a script with none must each be caught,
-    and a header that opens `Name - ` must not.
+    The control, run first: a header that opens with a sentence, one that opens `Name:` and a script with none must each be
+    caught, and a header that opens `Name - ` must not.
     """
     control("check_headers", all(_header_wrong(t) for t in ("## Repaints a picture.", "## Props: things", ""))
             and not _header_wrong("## Props - things built from a description."))
@@ -837,4 +851,3 @@ def _header_wrong(first: str) -> str:
     if not re.match(r"^## [^:]{1,48}? - \S", first):
         return f"its header opens \"{first[:60]}\": a header opens `## Name - what it is`"
     return ""
-

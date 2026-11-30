@@ -88,7 +88,8 @@ func _draw() -> void:
 		_label(font, Geo.centroid(deck), "deck", SMALL, PAPER, FAINT)
 	var shuffle: Rect2 = data.get("shuffle", Rect2())
 	if shuffle.has_area():
-		late.append([_to_px(v, Vector2(shuffle.get_center().x, shuffle.position.y)) + Vector2(0.0, -5.0), "the cards' room", INK, true])
+		late.append([_to_px(v, Vector2(shuffle.get_center().x, shuffle.position.y)) + Vector2(0.0, -5.0), "the cards' room", INK,
+			true])
 	# the work's spot, where the show has work: a cross, named
 	if data.get("work") is Vector2:
 		var c := _to_px(v, data["work"])
@@ -102,7 +103,8 @@ func _draw() -> void:
 		for piece in Geometry2D.intersect_polygons(wp, room_poly):
 			_line(piece, INK, 1.0, room_poly, 2.0, true)
 			var b := Geo.bounds(piece)
-			_label(font, Vector2(b.get_center().x, minf(b.end.y - 10.0, b.position.y + 22.0)), "the reader's hands", SMALL, INK, PAPER)
+			_label(font, Vector2(b.get_center().x, minf(b.end.y - 10.0, b.position.y + 22.0)), "the reader's hands", SMALL, INK,
+				PAPER)
 	var area: Rect2 = v["area"]
 	var flames := float(data.get("flames_behind", 0.0))
 	if flames > area.position.y and flames < area.end.y:
@@ -117,7 +119,8 @@ func _draw() -> void:
 		var inside: Array = Geometry2D.intersect_polygons(lp, room_poly)
 		if not inside.is_empty() and not String((l as Dictionary)["name"]).is_empty():
 			var lb := Geo.bounds(inside[0])
-			_label(font, Vector2(lb.position.x + 6.0, lb.position.y + 14.0), String((l as Dictionary)["name"]), SMALL, FAINT, PAPER, false)
+			_label(font, Vector2(lb.position.x + 6.0, lb.position.y + 14.0), String((l as Dictionary)["name"]), SMALL, FAINT,
+				PAPER, false)
 	_line(top_px, INK, 3.0, room_poly, 0.0, true)
 	# where a foot must stay inside the top ([constant Tables.THING_EDGE])
 	var inset: Dictionary = (data["top"] as Dictionary).duplicate()
@@ -233,7 +236,8 @@ func _rulers(v: Dictionary, font: Font) -> void:
 				draw_line(Vector2(room.position.x, y), Vector2(room.position.x - (9.0 if long else 4.0), y), INK, 1.0)
 				if long:
 					var w := font.get_string_size(str(cm), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL).x
-					draw_string(font, Vector2(room.position.x - 13.0 - w, y + 4.5), str(cm), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL, INK)
+					draw_string(font, Vector2(room.position.x - 13.0 - w, y + 4.5), str(cm), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL,
+						INK)
 	# the middle of the reading: where `at` is counted from
 	var o := _to_px(v, Tables.ORIGIN)
 	if room.has_point(o):

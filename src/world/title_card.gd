@@ -12,11 +12,11 @@ class_name TitleCard
 const BAND := 0.32
 const HALO := [Vector2(0.24, 0.06), Vector2(0.16, 0.08), Vector2(0.1, 0.12), Vector2(0.06, 0.18), Vector2(0.03, 0.3)]
 
-## The title screen: the show's name over the table thrown out of focus, which is also the video's thumbnail. The name is as large as a
-## line of it fits across WIDTH of the frame (a margin of an eighth each side), and no larger than SIZE of its height; a name
-## that would come out under TWO_LINES of that on one line is set on two. The byline is BYLINE of the name's size, and the
-## whole block, byline and all, is centered MIDDLE down the frame: as much space above it as below, the name a little above the
-## middle since the byline hangs under it. Any higher and the name, the block's weight, reads as high.
+## The title screen: the show's name over the table thrown out of focus, which is also the video's thumbnail. The name is as large
+## as a line of it fits across WIDTH of the frame (a margin of an eighth each side), and no larger than SIZE of its height; a name
+## that would come out under TWO_LINES of that on one line is set on two. The byline is BYLINE of the name's size, and the whole
+## block, byline and all, is centered MIDDLE down the frame: as much space above it as below, the name a little above the middle
+## since the byline hangs under it. Any higher and the name, the block's weight, reads as high.
 const SIZE := 0.15
 const WIDTH := 0.74
 const TWO_LINES := 0.7
@@ -30,9 +30,9 @@ const PITCH := 1.05
 ## set yet), and how far the shade round it goes toward black or white ([method shade]).
 const INK := "#fff7e6"
 const SHADE := 0.85
-## The table behind the name, thrown far out of focus so nothing is visible but the colors: a Gaussian whose sigma is this share of the
-## frame's height ([TableFormat], `shaders/table_intro.gdshader`). The lens's softest bokeh (a sigma of 6.2 px, 0.0086 of a 720 frame)
-## shows too much table detail. tests/table/intro_blur_check.gd holds it.
+## The table behind the name, thrown far out of focus so nothing is visible but the colors: a Gaussian whose sigma is this share
+## of the frame's height ([TableFormat], `shaders/table_intro.gdshader`). The lens's softest bokeh (a sigma of 6.2 px, 0.0086 of a
+## 720 frame) shows too much table detail. tests/table/intro_blur_check.gd holds it.
 const BLUR := 0.04125
 
 var channel := ""
@@ -99,7 +99,8 @@ func _band(r: Rect2, shade: Color) -> void:
 		var a1 := Color(shade, BAND * alpha * (0.5 - 0.5 * cos(TAU * u1)))
 		var y0 := r.position.y + r.size.y * u0
 		var y1 := r.position.y + r.size.y * u1
-		draw_polygon(PackedVector2Array([Vector2(r.position.x, y0), Vector2(r.end.x, y0), Vector2(r.end.x, y1), Vector2(r.position.x, y1)]),
+		draw_polygon(PackedVector2Array([Vector2(r.position.x, y0), Vector2(r.end.x, y0), Vector2(r.end.x, y1),
+			Vector2(r.position.x, y1)]),
 			PackedColorArray([a0, a0, a1, a1]))
 
 

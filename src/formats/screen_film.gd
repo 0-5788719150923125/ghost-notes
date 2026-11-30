@@ -1,23 +1,23 @@
 extends RefCounted
 class_name ScreenFilm
 
-## ScreenFilm - a film played on a screen in a scene (a Dispatch desk's terminal, its little monitors): its picture a texture of the
-## frame at a moment of the film, its sound heard in step. A pure function of the film's time: a scrub lands on the frame there, and a
-## render shows the frame a live show showed.
+## ScreenFilm - a film played on a screen in a scene (a Dispatch desk's terminal, its little monitors): its picture a texture of
+## the frame at a moment of the film, its sound heard in step. A pure function of the film's time: a scrub lands on the frame
+## there, and a render shows the frame a live show showed.
 ##
-## The picture is decoded by FFmpeg, piped as raw frames into a thread of its own from the moment asked for ([constant AHEAD] frames
-## ahead of it at most); the app's thread only puts the frame due into the texture. A moment behind what is decoded, or far past it,
-## starts the decoder again there. A render ([param wait] in [method frame_at]) waits for the frame due; live, the last frame stays up
-## until it comes.
+## The picture is decoded by FFmpeg, piped as raw frames into a thread of its own from the moment asked for ([constant AHEAD]
+## frames ahead of it at most); the app's thread only puts the frame due into the texture. A moment behind what is decoded, or far
+## past it, starts the decoder again there. A render ([param wait] in [method frame_at]) waits for the frame due; live, the last
+## frame stays up until it comes.
 ##
-## The sound is a WAV beside the film, loaded on a worker, played by a player of its own under the node its scene hands it ([method
-## hear]), sought where it strays from the film's time by more than [constant DRIFT].
+## The sound is a WAV beside the film, loaded on a worker, played by a player of its own under the node its scene hands it
+## ([method hear]), sought where it strays from the film's time by more than [constant DRIFT].
 ##
-## A film is `{video, sound, secs, size, fps}` (absolute paths, seconds, pixels, frames a second) - what [NoteFilm] makes of a note or
-## reads of a video file.
+## A film is `{video, sound, secs, size, fps}` (absolute paths, seconds, pixels, frames a second) - what [NoteFilm] makes of a
+## note or reads of a video file.
 
-## Frames decoded ahead of the one due, at most; how far past what is decoded a moment may be before the decoder starts again there
-## (frames); how long a render waits for a frame (ms).
+## Frames decoded ahead of the one due, at most; how far past what is decoded a moment may be before the decoder starts again
+## there (frames); how long a render waits for a frame (ms).
 const AHEAD := 30
 const JUMP := 45
 const WAIT_MOST := 8000
@@ -57,7 +57,9 @@ func _init(film: Dictionary) -> void:
 	secs = float(film.get("secs", 0.0))
 	fps = maxf(float(film.get("fps", 30.0)), 1.0)
 	var s: Variant = film.get("size", Vector2i(640, 480))
-	var want := Vector2i(s) if s is Vector2i else (Vector2i(int((s as Array)[0]), int((s as Array)[1])) if s is Array and (s as Array).size() >= 2 else Vector2i(640, 480))
+	var want := Vector2i(s) if s is Vector2i \
+		else (Vector2i(int((s as Array)[0]), int((s as Array)[1])) if s is Array and (s as Array).size() >= 2
+		else Vector2i(640, 480))
 	var k := minf(1.0, minf(float(LARGEST.x) / float(maxi(want.x, 1)), float(LARGEST.y) / float(maxi(want.y, 1))))
 	size = Vector2i(maxi(2, int(want.x * k) / 2 * 2), maxi(2, int(want.y * k) / 2 * 2))
 
@@ -72,8 +74,8 @@ func frames() -> int:
 	return maxi(1, int(ceil(secs * fps)))
 
 
-## The frame at [param t] seconds into the film (its first before it, its last after it), as a texture - the one up until the frame
-## due is decoded, unless [param wait] (a render: the frame due, waited for). Null before any frame is decoded.
+## The frame at [param t] seconds into the film (its first before it, its last after it), as a texture - the one up until the
+## frame due is decoded, unless [param wait] (a render: the frame due, waited for). Null before any frame is decoded.
 func frame_at(t: float, wait := false) -> Texture2D:
 	if not playable():
 		return null
@@ -96,8 +98,8 @@ func index_at(t: float) -> int:
 	return clampi(int(floor(maxf(t, 0.0) * fps)), 0, frames() - 1)
 
 
-## The frame at [param t] seconds into the film as decoded ([method frame_at]'s), null where it is not decoded yet (waited for where
-## [param wait]).
+## The frame at [param t] seconds into the film as decoded ([method frame_at]'s), null where it is not decoded yet (waited for
+## where [param wait]).
 func image_at(t: float, wait := false) -> Image:
 	if not playable():
 		return null
@@ -143,8 +145,8 @@ func hear(t: float, host: Node, on: bool, paused := false, wait := false) -> voi
 	if not _player.playing:
 		_player.play(t)
 		return
-	# a Movie Maker render mixes one frame of sound a frame: the wall clock since the last mix means nothing there, and only a jump
-	# (a loop round) is sought
+	# a Movie Maker render mixes one frame of sound a frame: the wall clock since the last mix means nothing there, and only a
+	# jump (a loop round) is sought
 	var movie := not Engine.get_write_movie_path().is_empty()
 	var at := _player.get_playback_position() + (0.0 if movie else AudioServer.get_time_since_last_mix())
 	if absf(at - t) > (MOVIE_JUMP if movie else DRIFT):
@@ -191,8 +193,8 @@ static func args_for(path: String, from: float, rate: float, px: Vector2i) -> Pa
 		"-vf", "fps=%s,scale=%d:%d:flags=bilinear" % [str(rate), px.x, px.y], "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1"])
 
 
-## The decoder's thread: each frame read whole off [param pipe] from frame [param i] on, kept as an Image, no further than [constant
-## AHEAD] past the one due; done at the pipe's end or when told to quit.
+## The decoder's thread: each frame read whole off [param pipe] from frame [param i] on, kept as an Image, no further than
+## [constant AHEAD] past the one due; done at the pipe's end or when told to quit.
 func _decode(pipe: FileAccess, i: int) -> void:
 	var need := size.x * size.y * 4
 	var buf := PackedByteArray()

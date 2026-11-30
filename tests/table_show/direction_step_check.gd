@@ -5,12 +5,13 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script res://tests/table_show/direction_step_check.gd
 ##
-## - a new episode takes the direction up: Generate on an episode with no plan writes the card's words into it as its first step, the
-##   author's, and the plan is made from it. The control: given none, an episode has no such step, and nothing waits on one.
-## - every agent behind it is told it, above the brief: the system prompt of every text job carries the episode's direction and the
-##   words that put it first (the control: an episode with none is told nothing more).
-## - a made episode keeps its own: the card changed for the next episode leaves a planned one's as it was. Taken up again (its row's
-##   ⟳), the new words stand and the plan made from the old goes stale; an episode made before there were directions never does.
+## - a new episode takes the direction up: Generate on an episode with no plan writes the card's words into it as its first step,
+##   the author's, and the plan is made from it. The control: given none, an episode has no such step, and nothing waits on one.
+## - every agent behind it is told it, above the brief: the system prompt of every text job carries the episode's direction and
+##   the words that put it first (the control: an episode with none is told nothing more).
+## - a made episode keeps its own: the card changed for the next episode leaves a planned one's as it was. Taken up again (its
+##   row's ⟳), the new words stand and the plan made from the old goes stale; an episode made before there were directions never
+##   does.
 
 var _fails := 0
 const ROOT := "user://direction_step_check"
@@ -98,5 +99,6 @@ func _kept() -> bool:
 	var old := _episode(6)
 	old.write_json("plan", {"episode_title": "Made Before"})
 	old.note_made("plan", "producer", old.made_from("plan"))
-	_ok(not old.stale("plan") and not old.has("direction"), "an episode made before there were directions never goes stale for one")
+	_ok(not old.stale("plan") and not old.has("direction"),
+		"an episode made before there were directions never goes stale for one")
 	return true

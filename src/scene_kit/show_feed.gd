@@ -143,9 +143,10 @@ func wait_for(_who: String, _on: bool) -> void:
 	pass
 
 
-## Whether this process's pictures wait for what is built for them, never drawn ahead of it: a render (an export's Movie Maker, its
-## `--export`) or a test - read off the command line as [method Settings.is_probe_launch] reads it, since a test run with `--script`
-## compiles this before the autoloads are up. Where it is true a part builds what it draws on the caller's thread, at once.
+## Whether this process's pictures wait for what is built for them, never drawn ahead of it: a render (an export's Movie Maker,
+## its `--export`) or a test - read off the command line as [method Settings.is_probe_launch] reads it, since a test run with
+## `--script` compiles this before the autoloads are up. Where it is true a part builds what it draws on the caller's thread, at
+## once.
 static func render_waits() -> bool:
 	if not Engine.get_write_movie_path().is_empty() or OS.get_cmdline_user_args().has("--export"):
 		return true

@@ -83,11 +83,13 @@ func entries() -> Array:
 	var dir := String(history_dir.call()) if history_dir.is_valid() else ""
 	if not dir.is_empty():
 		for e in NoteHistory.entries(dir):
-			out.append({"at": float((e as Dictionary)["at"]), "where": "The note", "said": String((e as Dictionary)["said"]), "note": e})
+			out.append({"at": float((e as Dictionary)["at"]), "where": "The note", "said": String((e as Dictionary)["said"]),
+				"note": e})
 	var bdir := String(board_history.call()) if board_history.is_valid() else ""
 	if not bdir.is_empty():
 		for e in NoteHistory.entries(bdir):
-			out.append({"at": float((e as Dictionary)["at"]), "where": "The storyboard", "said": String((e as Dictionary)["said"]),
+			out.append({"at": float((e as Dictionary)["at"]), "where": "The storyboard",
+				"said": String((e as Dictionary)["said"]),
 				"board": e})
 	var f: EpisodeFeed = feed.call() if feed.is_valid() else null
 	if f != null:

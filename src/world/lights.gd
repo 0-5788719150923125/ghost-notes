@@ -1,36 +1,40 @@
 extends RefCounted
 class_name Lights
 
-## Lights - what lights a scene, and how that light moves: the sky, a sun (or the moon) that throws shadows, what the sun falls through
-## (a window, blinds, leaves, a pergola, an awning), the weather between it and the table (clouds, birds), lamps out of the shot (candles,
-## a fire, a lantern, tubes, neon, a screen's glow, headlights, lightning), and shadows of things out of the shot (a beam, a swinging rope,
-## a chandelier). An agent describes it as data (the registries' words, [method describe]); [method sanitize] makes it buildable and
-## [method build] makes the nodes. Generic: a host gives its stage ([method build]: camera, the middle of its set, what stands there, what
-## is in the shot, its room's picture); the card table is the first host ([TableFormat]); the set dresser writes it as `light`.
+## Lights - what lights a scene, and how that light moves: the sky, a sun (or the moon) that throws shadows, what the sun falls
+## through (a window, blinds, leaves, a pergola, an awning), the weather between it and the table (clouds, birds), lamps out of
+## the shot (candles, a fire, a lantern, tubes, neon, a screen's glow, headlights, lightning), and shadows of things out of the
+## shot (a beam, a swinging rope, a chandelier). An agent describes it as data (the registries' words, [method describe]); [method
+## sanitize] makes it buildable and [method build] makes the nodes. Generic: a host gives its stage ([method build]: camera, the
+## middle of its set, what stands there, what is in the shot, its room's picture); the card table is the first host
+## ([TableFormat]); the set dresser writes it as `light`.
 ##
-## Everything is a function of show time ([method Rig.tick]): a cloud's passing, a bird's crossing, a leaf's stir and a flame's flicker are
-## computed from the time and the seed, never stepped, so a render and a scrub see the same light.
+## Everything is a function of show time ([method Rig.tick]): a cloud's passing, a bird's crossing, a leaf's stir and a flame's
+## flicker are computed from the time and the seed, never stepped, so a render and a scrub see the same light.
 ##
-## How it is made (Godot 4.7). The sun is a DirectionalLight3D. What it falls through is shadow-only geometry standing up its ray from the
-## table, on a render layer of its own ([constant SCREEN_LAYER]): a wall with its window cut out, a canopy of leaves - holes cut by `discard`
-## in a shader posed from show time (shaders/light_screen.gdshader), so the shade falls on everything on the table and through any fog; a
-## bird is one too (shaders/light_bird.gdshader). A light's projector cannot be a ViewportTexture, a DirectionalLight3D ignores a projector,
-## and a dithered cloud caster reads as mottle, so a cloud dims the sun over everything at once, as a real one does at a table's scale
-## (its edge is tens of meters wide and passes in seconds). The room's picture dims with it.
+## How it is made (Godot 4.7). The sun is a DirectionalLight3D. What it falls through is shadow-only geometry standing up its ray
+## from the table, on a render layer of its own ([constant SCREEN_LAYER]): a wall with its window cut out, a canopy of leaves -
+## holes cut by `discard` in a shader posed from show time (shaders/light_screen.gdshader), so the shade falls on everything on
+## the table and through any fog; a bird is one too (shaders/light_bird.gdshader). A light's projector cannot be a
+## ViewportTexture, a DirectionalLight3D ignores a projector, and a dithered cloud caster reads as mottle, so a cloud dims the sun
+## over everything at once, as a real one does at a table's scale (its edge is tens of meters wide and passes in seconds). The
+## room's picture dims with it.
 ##
-## Shade of two qualities: the sun's is crisp, a canopy's dapples soft - the sun cast [constant SOFT_SUNS] times from one place, a soft
-## screen's shade grown on one copy and shrunk on another, so its edge falls in steps blurred into a gradient while every near thing's
-## shadow stays sharp. The sky's own shadow is diffuse: a big soft light is the fill's ambient occlusion, dark at a thing's foot. The wind
-## ([Winds], `wind`) stirs the screens, swings what hangs, snaps what flutters and leans a lamp's open flame ([method flame_in_wind]).
+## Shade of two qualities: the sun's is crisp, a canopy's dapples soft - the sun cast [constant SOFT_SUNS] times from one place, a
+## soft screen's shade grown on one copy and shrunk on another, so its edge falls in steps blurred into a gradient while every
+## near thing's shadow stays sharp. The sky's own shadow is diffuse: a big soft light is the fill's ambient occlusion, dark at a
+## thing's foot. The wind ([Winds], `wind`) stirs the screens, swings what hangs, snaps what flutters and leans a lamp's open
+## flame ([method flame_in_wind]).
 ##
-## The CPU knows what is drawn: every screen's pattern is [method _pattern], line for line the shader's, on noise both reckon alike
-## ([method noise], shaders/light_noise.gdshaderinc), so the set dresser is told how much of the table the sun reaches.
+## The CPU knows what is drawn: every screen's pattern is [method _pattern], line for line the shader's, on noise both reckon
+## alike ([method noise], shaders/light_noise.gdshaderinc), so the set dresser is told how much of the table the sun reaches.
 ##
-## A shadow out of the shot (`shadows`) is built of silhouettes ([constant CASTER_SHAPES]: blocks, posts, balls, hoops, tubes, sheets,
-## grilles, grouped and copied round or along), shadow-only on [constant CASTER_LAYER], which every light that casts casts with. It is
-## aimed by where its shadow falls and placed up its light's ray to throw it there ([method caster_place]), out of the shot and clear of
-## the table. It stands still, swings (a pendulum pushed by gusts: [method swing_at]), spins, or ripples (shaders/light_caster.gdshader).
-## Not [Props]: those are a thing's surfaces, drawn and lit; these are silhouettes that run to meters, never seen.
+## A shadow out of the shot (`shadows`) is built of silhouettes ([constant CASTER_SHAPES]: blocks, posts, balls, hoops, tubes,
+## sheets, grilles, grouped and copied round or along), shadow-only on [constant CASTER_LAYER], which every light that casts casts
+## with. It is aimed by where its shadow falls and placed up its light's ray to throw it there ([method caster_place]), out of the
+## shot and clear of the table. It stands still, swings (a pendulum pushed by gusts: [method swing_at]), spins, or ripples
+## (shaders/light_caster.gdshader). Not [Props]: those are a thing's surfaces, drawn and lit; these are silhouettes that run to
+## meters, never seen.
 
 const SCREEN_SHADER := preload("res://shaders/light_screen.gdshader")
 const BIRD_SHADER := preload("res://shaders/light_bird.gdshader")
@@ -39,21 +43,22 @@ const CASTER_SHADER := preload("res://shaders/light_caster.gdshader")
 ## The render layer the sun's screens and the birds are on: the sun casts with them, no other light
 ## does, and nothing draws them.
 const SCREEN_LAYER := 1 << 18
-## A soft shade: the sun is cast by [constant SOFT_SUNS] lights from the one place, each with a third of its light and a layer of its own
-## here (the first is [constant SCREEN_LAYER]); a soft screen is drawn once on each, its shade grown by a step on one and shrunk by one on
-## another ([method grow_of]) - so where its edge falls the table gets none, a third, two thirds or all of the sun, blurred into a
-## gradient. A shadow-only caster can only hold the sun back or not (a dithered one mottles), and a sun's PCSS loses a stone's shadow to
-## a far caster; three shadow maps of one direction keep every near thing's shadow crisp and still let a canopy's dapples go soft.
+## A soft shade: the sun is cast by [constant SOFT_SUNS] lights from the one place, each with a third of its light and a layer of
+## its own here (the first is [constant SCREEN_LAYER]); a soft screen is drawn once on each, its shade grown by a step on one and
+## shrunk by one on another ([method grow_of]) - so where its edge falls the table gets none, a third, two thirds or all of the
+## sun, blurred into a gradient. A shadow-only caster can only hold the sun back or not (a dithered one mottles), and a sun's PCSS
+## loses a stone's shadow to a far caster; three shadow maps of one direction keep every near thing's shadow crisp and still let a
+## canopy's dapples go soft.
 const SCREEN_LAYERS := [1 << 18, 1 << 19, 1 << 16]
 const SCREEN_MASK := (1 << 18) | (1 << 19) | (1 << 16)
 const SOFT_SUNS := 3
 ## The render layer of the shadows out of the shot: every light that casts casts with them - the sun, a
 ## lamp of the light's own, the old lamp - and nothing draws them.
 const CASTER_LAYER := 1 << 17
-## How soft a candle's or a lamp's shadow is: its filter's radius in texels of its shadow map ([ShadowFilter]), never a light's size (a
-## sized light grazing the table prints rings round itself on a card's back). On the table's atlas (2048 texels a side for an omni
-## light) 3 is about 3 mm at 1 m; wider, the normal bias it needs takes a real shadow off a card's face - half of it at 4.5, nearly all
-## at 6 (measured).
+## How soft a candle's or a lamp's shadow is: its filter's radius in texels of its shadow map ([ShadowFilter]), never a light's
+## size (a sized light grazing the table prints rings round itself on a card's back). On the table's atlas (2048 texels a side for
+## an omni light) 3 is about 3 mm at 1 m; wider, the normal bias it needs takes a real shadow off a card's face - half of it at
+## 4.5, nearly all at 6 (measured).
 const SHADOW_TEXELS := 3.0
 
 ## Where a light comes from, by name: degrees round the table seen from above, clockwise from the
@@ -79,7 +84,8 @@ const SCREENS := {
 	"leaves": {"about": "a tree's leaves overhead: dapples of sun that shift as the leaves stir", "wall": false, "code": 3},
 	"fronds": {"about": "palm fronds, reeds or long grasses overhead: long blades of shade that sway", "wall": false, "code": 4},
 	"branches": {"about": "bare branches overhead: a thin tangle of shadow", "wall": false, "code": 5},
-	"slats": {"about": "a pergola's beams, a reed or palm-thatch shade, a slatted roof overhead: the sun falls through in bars", "wall": false, "code": 6},
+	"slats": {"about": "a pergola's beams, a reed or palm-thatch shade, a slatted roof overhead: the sun falls through in bars",
+		"wall": false, "code": 6},
 	"awning": {"about": "a canvas awning or a roof's edge overhead: part or all of the table in its shade, the line of its edge across it, the bright day beyond", "wall": false, "code": 7},
 	"parasol": {"about": "a parasol or a market umbrella over the table: a round shade", "wall": false, "code": 8},
 }
@@ -117,13 +123,14 @@ const BIRDS := {
 		"beat": 6.0, "glide": 0.3, "shape": 0, "flock": [8, 16], "path": "straight"},
 }
 
-## A lamp out of the shot: a point of light (`omni`) or one aimed at the table (`spot`), its color and strength when none is given, how it
-## flickers ([method flicker]), whether it casts by default (its shadows as soft as a candle's, [constant SHADOW_TEXELS]), where it
-## stands when not told (cm from the table's middle, and above it), how often it comes when it comes and goes (`every`, seconds), and,
-## for an electric light, how it fails when the set dresser says it is failing (`fails` - [method _failing]).
+## A lamp out of the shot: a point of light (`omni`) or one aimed at the table (`spot`), its color and strength when none is
+## given, how it flickers ([method flicker]), whether it casts by default (its shadows as soft as a candle's, [constant
+## SHADOW_TEXELS]), where it stands when not told (cm from the table's middle, and above it), how often it comes when it comes and
+## goes (`every`, seconds), and, for an electric light, how it fails when the set dresser says it is failing (`fails` - [method
+## _failing]).
 ##
-## An electric light is steady: a tube or a sign does not stutter by its look alone. A light fails only when it is written `failing`,
-## and then as a brown-out with partial failure, not a complete loss of light.
+## An electric light is steady: a tube or a sign does not stutter by its look alone. A light fails only when it is written
+## `failing`, and then as a brown-out with partial failure, not a complete loss of light.
 const LAMPS := {
 	"candles": {"about": "a few candles burning somewhere in the room - a warm, gently shifting fill", "kind": "omni",
 		"color": "#ffb066", "strength": 0.25, "flicker": "candle", "shadows": false, "distance": 120.0, "height": 30.0},
@@ -134,21 +141,30 @@ const LAMPS := {
 	"lantern": {"about": "an oil lantern - warm and nearly steady", "kind": "omni", "color": "#ffbf73", "strength": 0.45,
 		"flicker": "lantern", "shadows": false, "distance": 110.0, "height": 60.0},
 	"lamp": {"about": "an electric lamp with a shade - steady and warm, its light falling across the table", "kind": "spot",
-		"color": "#ffd6a0", "strength": 0.5, "flicker": "steady", "shadows": true, "distance": 110.0, "height": 70.0, "fails": "bulb"},
+		"color": "#ffd6a0", "strength": 0.5, "flicker": "steady", "shadows": true, "distance": 110.0, "height": 70.0,
+			"fails": "bulb"},
 	"hanging lamp": {"about": "a shaded lamp hanging over the table, out of the frame - a steady pool of light", "kind": "spot",
-		"color": "#ffdcb0", "strength": 0.7, "flicker": "steady", "shadows": true, "distance": 45.0, "height": 85.0, "fails": "bulb"},
+		"color": "#ffdcb0", "strength": 0.7, "flicker": "steady", "shadows": true, "distance": 45.0, "height": 85.0,
+			"fails": "bulb"},
 	"fluorescent": {"about": "fluorescent tubes overhead - cool, flat and steady", "kind": "omni",
-		"color": "#e8f0ff", "strength": 0.5, "flicker": "steady", "shadows": false, "distance": 80.0, "height": 160.0, "fails": "tube"},
+		"color": "#e8f0ff", "strength": 0.5, "flicker": "steady", "shadows": false, "distance": 80.0, "height": 160.0,
+			"fails": "tube"},
 	"neon": {"about": "a neon sign in the room or outside a window - one saturated color, steady",
-		"kind": "omni", "color": "#ff3d7f", "strength": 0.4, "flicker": "steady", "shadows": false, "distance": 180.0, "height": 70.0, "fails": "sign"},
-	"screen": {"about": "a television's or a monitor's glow - cool, its brightness and color changing with each cut", "kind": "spot",
+		"kind": "omni", "color": "#ff3d7f", "strength": 0.4, "flicker": "steady", "shadows": false, "distance": 180.0,
+			"height": 70.0, "fails": "sign"},
+	"screen": {"about": "a television's or a monitor's glow - cool, its brightness and color changing with each cut",
+		"kind": "spot",
 		"color": "#b8d0ff", "strength": 0.35, "flicker": "screen", "shadows": false, "distance": 200.0, "height": 40.0},
 	"street lamp": {"about": "a street lamp outside - sodium orange or cold white, steady, from high up", "kind": "spot",
-		"color": "#ffa040", "strength": 0.5, "flicker": "steady", "shadows": true, "distance": 300.0, "height": 250.0, "fails": "bulb"},
-	"headlights": {"about": "a car's headlights passing outside now and then, their light sweeping across the table", "kind": "spot",
-		"color": "#f4f4ff", "strength": 0.6, "flicker": "pass", "shadows": true, "distance": 350.0, "height": 40.0, "every": 40.0},
+		"color": "#ffa040", "strength": 0.5, "flicker": "steady", "shadows": true, "distance": 300.0, "height": 250.0,
+			"fails": "bulb"},
+	"headlights": {"about": "a car's headlights passing outside now and then, their light sweeping across the table",
+		"kind": "spot",
+		"color": "#f4f4ff", "strength": 0.6, "flicker": "pass", "shadows": true, "distance": 350.0, "height": 40.0,
+			"every": 40.0},
 	"lighthouse": {"about": "a lighthouse's beam sweeping round, crossing the table every few seconds", "kind": "spot",
-		"color": "#fff6e0", "strength": 0.6, "flicker": "beam", "shadows": false, "distance": 600.0, "height": 120.0, "every": 10.0},
+		"color": "#fff6e0", "strength": 0.6, "flicker": "beam", "shadows": false, "distance": 600.0, "height": 120.0,
+			"every": 10.0},
 	"lightning": {"about": "a storm's lightning - now and then a blue-white flash: a strike's hard flickers, or the clouds glowing and flickering a moment, near and bright or far and faint, the room lit by it",
 		"kind": "omni", "color": "#dfe8ff", "strength": 1.0, "flicker": "lightning", "shadows": false, "distance": 500.0,
 		"height": 400.0, "every": 25.0},
@@ -215,21 +231,22 @@ const SUN_BIAS_MOST := 4.0
 const SOFT := {"leaves": 0.5, "fronds": 0.4, "branches": 0.35}
 const GROW := {"edge": 0.03, "noise": 0.07, "gap": 0.22}
 ## The sky's own shadow (`sky.shadows`): the diffuse shade of a big soft light - an overcast sky, a big window on a gray day - is
-## ambient occlusion: at full shadows only [constant SKY_TOP_SHADOWED] of the sky falls from above, the rest fills from everywhere, and
-## the stage's SSAO darkens that fill where a thing meets the cloth and in its folds, reaching [constant SKY_REACH] meters out at its
-## strongest [constant SKY_AO]. (A PCSS shadow from the light above, a source 28 degrees wide, leaves no pool round anything - a high
-## light's shade lies under the thing - and prints a faint moire across the cloth.) The light from above comes from [constant SKY_UP]
-## degrees up when no side is said.
+## ambient occlusion: at full shadows only [constant SKY_TOP_SHADOWED] of the sky falls from above, the rest fills from
+## everywhere, and the stage's SSAO darkens that fill where a thing meets the cloth and in its folds, reaching [constant
+## SKY_REACH] meters out at its strongest [constant SKY_AO]. (A PCSS shadow from the light above, a source 28 degrees wide, leaves
+## no pool round anything - a high light's shade lies under the thing - and prints a faint moire across the cloth.) The light from
+## above comes from [constant SKY_UP] degrees up when no side is said.
 const SKY_UP := 80.0
 const SKY_TOP_SHADOWED := 0.15
 const SKY_REACH := 0.25
 const SKY_AO := 8.0
 
 ## The light's strength, in the engine's terms (calibrated by eye on the card table): the sun's energy at strength 1; the sky's at
-## strength 1, and the share of it that comes from above (a light with no shadow, so things are modeled from the top as an open sky
-## models them) - a clear day's sun lights a table four or five times as much as its sky; the exposure: the most the palest thing in the
-## light may take, its lightness times the sun and the sky on it (as [constant TableFormat.HEAT] holds a candle's pool) - both brought
-## down together past it, so the day keeps its contrast; a lamp's light at the table's middle at strength 1, and its cap.
+## strength 1, and the share of it that comes from above (a light with no shadow, so things are modeled from the top as an open
+## sky models them) - a clear day's sun lights a table four or five times as much as its sky; the exposure: the most the palest
+## thing in the light may take, its lightness times the sun and the sky on it (as [constant TableFormat.HEAT] holds a candle's
+## pool) - both brought down together past it, so the day keeps its contrast; a lamp's light at the table's middle at strength 1,
+## and its cap.
 const SUN_MAX := 2.6
 const SKY_MAX := 0.6
 const SKY_TOP := 0.35
@@ -266,11 +283,11 @@ const LIGHTNING_SHEET := 0.3
 const FLASH_SHUTTER := 1.0 / 60.0
 const FLASH_LONGEST := 3.0
 const FLASH_STRIDE := 7
-## A failing light ([method _failing]): steady for minutes, then a bad spell of a few seconds - about `every` apart (FAIL_EVERY when none
-## is written, and its least and most), each spell's length (seconds: its median, how widely they vary, the least and the most) - in
-## which the supply sags again and again, unevenly: the waits between sags (seconds, median; their spread - wide, so they bunch), each
-## sag's length (median and spread, the least and the most), how deep it sags (the share of the voltage lost, least and most - mostly
-## shallow), and how often a spell holds one moment of the light all but out, and how long.
+## A failing light ([method _failing]): steady for minutes, then a bad spell of a few seconds - about `every` apart (FAIL_EVERY
+## when none is written, and its least and most), each spell's length (seconds: its median, how widely they vary, the least and
+## the most) - in which the supply sags again and again, unevenly: the waits between sags (seconds, median; their spread - wide,
+## so they bunch), each sag's length (median and spread, the least and the most), how deep it sags (the share of the voltage lost,
+## least and most - mostly shallow), and how often a spell holds one moment of the light all but out, and how long.
 const FAIL_EVERY := Vector3(240.0, 60.0, 900.0)
 const SPELL := Vector4(3.0, 0.5, 1.2, 10.0)
 const SAG_GAP := Vector2(0.22, 0.9)
@@ -306,7 +323,8 @@ static func describe() -> String:
 	for k in SUNS:
 		lines.append("  - %s: %s" % [k, String((SUNS[k] as Dictionary)["about"])])
 	lines.append("  from: where it is - front (behind the reader, over their shoulder), front right, right, back right, back (across the table, toward the camera: the shadows fall toward the viewer), back left, left, front left; or degrees round the table from front (0) through right (90). height: degrees above the horizon - 5, the first or last light, golden, every shadow long, to 85, noon in the tropics, the shadows short. softness: 0 crisp (clear dry air) to 1 soft (haze).")
-	lines.append("- through: [what the sun falls through on its way to the table - at most %d], each {\"name\", \"kind\", ...}:" % MAX_SCREENS)
+	lines.append("- through: [what the sun falls through on its way to the table - at most %d], each {\"name\", \"kind\", ...}:"
+		% MAX_SCREENS)
 	for k in SCREENS:
 		lines.append("  - %s: %s" % [k, String((SCREENS[k] as Dictionary)["about"])])
 	lines.append("  A window, blinds or a lattice: {\"at\": [x, z] (cm from the middle of the reading - where the middle of its patch of sun lands), \"size\": [width, height] (cm, the opening), and for a window \"panes\": [across, up] and \"bars\" (cm); for blinds \"slats\" (cm apart), \"open\" 0-1 and \"turn\" (0 slats across, 90 upright); for a lattice \"pattern\" (%s), \"cell\" (cm) and \"bars\" (cm)}. Its wall stands on the sun's side: a low sun throws a long patch, a high one a short one; a sun through a wall stands no higher than %d." % [", ".join(PackedStringArray(LATTICES.keys())), int(WALL_SUN)])
@@ -349,8 +367,10 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		return {}
 	var out := {"why": Props._text(d.get("why", ""), 200)}
 	var sky: Dictionary = d.get("sky", {}) if d.get("sky") is Dictionary else {}
-	out["sky"] = {"color": Props._color(sky.get("color", ""), "#8f9bb0"), "strength": Props._num(sky.get("strength"), 0.3, 0.0, 1.0),
-		"shadows": Props._num(sky.get("shadows"), 0.0, 0.0, 1.0), "from": _from(sky.get("from"), -1.0, "the sky", notes) if sky.get("from") != null else -1.0,
+	out["sky"] = {"color": Props._color(sky.get("color", ""), "#8f9bb0"),
+		"strength": Props._num(sky.get("strength"), 0.3, 0.0, 1.0),
+		"shadows": Props._num(sky.get("shadows"), 0.0, 0.0, 1.0), "from": _from(sky.get("from"), -1.0, "the sky", notes)
+			if sky.get("from") != null else -1.0,
 		"height": Props._num(sky.get("height"), SKY_UP, 10.0, 90.0)}
 	if d.has("sky") and not (d.get("sky") is Dictionary) and d.get("sky") != null:
 		notes.append("the sky was not an object {color, strength} - a dim gray one stands in")
@@ -366,7 +386,8 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 			notes.append("something the sun falls through was not an object {name, kind, ...} - left out")
 			continue
 		if through.size() >= MAX_SCREENS:
-			notes.append("past %d screens the sun falls through: \"%s\" and the rest left out" % [MAX_SCREENS, str((e as Dictionary).get("name", ""))])
+			notes.append("past %d screens the sun falls through: \"%s\" and the rest left out"
+				% [MAX_SCREENS, str((e as Dictionary).get("name", ""))])
 			break
 		var sc := _screen(e as Dictionary, notes)
 		if sc.is_empty():
@@ -378,7 +399,8 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		through.append(sc)
 	out["through"] = through
 	if walls and float((out["sun"] as Dictionary)["height"]) > WALL_SUN:
-		notes.append("a sun through a wall stands no higher than %d degrees: lowered from %d" % [int(WALL_SUN), roundi(float((out["sun"] as Dictionary)["height"]))])
+		notes.append("a sun through a wall stands no higher than %d degrees: lowered from %d"
+			% [int(WALL_SUN), roundi(float((out["sun"] as Dictionary)["height"]))])
 		(out["sun"] as Dictionary)["height"] = WALL_SUN
 	out["wind"] = Winds.sanitize(d.get("wind"), notes)
 	out["clouds"] = {}
@@ -467,7 +489,8 @@ static func _screen(e: Dictionary, notes: PackedStringArray) -> Dictionary:
 			else:
 				var pat := String(e.get("pattern", "grid")).strip_edges().to_lower() if e.get("pattern") is String else "grid"
 				if not LATTICES.has(pat):
-					notes.append("\"%s\": \"%s\" is not a lattice's pattern: %s - grid" % [String(s["name"]), pat, ", ".join(PackedStringArray(LATTICES.keys()))])
+					notes.append("\"%s\": \"%s\" is not a lattice's pattern: %s - grid"
+						% [String(s["name"]), pat, ", ".join(PackedStringArray(LATTICES.keys()))])
 					pat = "grid"
 				s["pattern"] = pat
 				s["cell"] = Props._num(e.get("cell"), 10.0, 2.0, 60.0)
@@ -548,11 +571,13 @@ static func _caster(e: Dictionary, light: Dictionary, notes: PackedStringArray) 
 	var move: Dictionary = mv if mv is Dictionary else ({"kind": mv} if mv is String else {})
 	var kind := String(move.get("kind", "still")).strip_edges().to_lower() if move.get("kind") is String else "still"
 	if not CASTER_MOVES.has(kind):
-		notes.append("\"%s\": \"%s\" is not a way to move (%s) - still" % [name, kind, ", ".join(PackedStringArray(CASTER_MOVES.keys()))])
+		notes.append("\"%s\": \"%s\" is not a way to move (%s) - still"
+			% [name, kind, ", ".join(PackedStringArray(CASTER_MOVES.keys()))])
 		kind = "still"
 	var c := {"name": name, "what": Props._text(e.get("what", ""), 160), "parts": parts, "shadow": _at(e.get("shadow")),
 		"height": Props._num(e.get("height"), 160.0, 10.0, CASTER_SIZE), "turn": Props._num(e.get("turn"), 0.0, -180.0, 180.0),
-		"move": {"kind": kind, "amount": Props._num(move.get("amount"), 0.3, 0.0, 1.0), "speed": Props._num(move.get("speed"), 0.3, 0.0, 1.0)},
+		"move": {"kind": kind, "amount": Props._num(move.get("amount"), 0.3, 0.0, 1.0),
+			"speed": Props._num(move.get("speed"), 0.3, 0.0, 1.0)},
 		"by": "", "around": ""}
 	var around := _lamp_named(light, e.get("around"))
 	if not around.is_empty():
@@ -569,7 +594,8 @@ static func _caster(e: Dictionary, light: Dictionary, notes: PackedStringArray) 
 		if not l.is_empty() and bool(l["shadows"]):
 			c["by"] = String(l["name"])
 			return c
-		notes.append("\"%s\": \"%s\" is not a lamp that casts - %s throws its shadow" % [name, by, "the sun" if not sun.is_empty() else "another light"])
+		notes.append("\"%s\": \"%s\" is not a lamp that casts - %s throws its shadow"
+			% [name, by, "the sun" if not sun.is_empty() else "another light"])
 	if not sun.is_empty():
 		c["by"] = "sun"
 		return c
@@ -616,7 +642,8 @@ static func _caster_parts(raw: Variant, depth: int, budget: Array, name: String,
 			continue
 		var shape := String(d.get("shape", "")).strip_edges().to_lower() if d.get("shape") is String else ""
 		if not CASTER_SHAPES.has(shape):
-			notes.append("\"%s\": \"%s\" is not a shape a shadow is made of (%s) - left out" % [name, shape, ", ".join(PackedStringArray(CASTER_SHAPES.keys()))])
+			notes.append("\"%s\": \"%s\" is not a shape a shadow is made of (%s) - left out"
+				% [name, shape, ", ".join(PackedStringArray(CASTER_SHAPES.keys()))])
 			continue
 		part["shape"] = shape
 		match shape:
@@ -688,12 +715,14 @@ static func _from(v: Variant, fallback: float, what: String, notes: PackedString
 ## [x, z] centimeters on the table, within reach of the reading.
 static func _at(v: Variant) -> Array:
 	var a: Array = v if v is Array else []
-	return [Props._num(a[0] if a.size() > 0 else 0.0, 0.0, -90.0, 90.0), Props._num(a[1] if a.size() > 1 else 0.0, 0.0, -60.0, 60.0)]
+	return [Props._num(a[0] if a.size() > 0 else 0.0, 0.0, -90.0, 90.0),
+		Props._num(a[1] if a.size() > 1 else 0.0, 0.0, -60.0, 60.0)]
 
 
 static func _pair(v: Variant, fallback: Vector2, lo: Vector2, hi: Vector2) -> Array:
 	var a: Array = v if v is Array else []
-	return [Props._num(a[0] if a.size() > 0 else null, fallback.x, lo.x, hi.x), Props._num(a[1] if a.size() > 1 else null, fallback.y, lo.y, hi.y)]
+	return [Props._num(a[0] if a.size() > 0 else null, fallback.x, lo.x, hi.x),
+		Props._num(a[1] if a.size() > 1 else null, fallback.y, lo.y, hi.y)]
 
 
 ## A direction's name for [param deg] - the nearest of [constant FROM].
@@ -717,9 +746,13 @@ static func summary(light: Dictionary) -> String:
 	if not sun.is_empty():
 		var through := PackedStringArray()
 		for s in light.get("through", []):
-			through.append("%s (%s%s)" % [String((s as Dictionary)["name"]), String((s as Dictionary)["kind"]), ", soft" if float((s as Dictionary).get("soft", 0.0)) >= 0.3 else ""])
-		parts.append("the %s from the %s, %d degrees up%s%s" % [String(sun["look"]), from_name(float(sun["from"])), roundi(float(sun["height"])),
-			", soft" if float(sun["softness"]) > 0.55 else "", (" through " + ", ".join(through)) if not through.is_empty() else ""])
+			through.append("%s (%s%s)"
+				% [String((s as Dictionary)["name"]), String((s as Dictionary)["kind"]), ", soft"
+				if float((s as Dictionary).get("soft", 0.0)) >= 0.3 else ""])
+		parts.append("the %s from the %s, %d degrees up%s%s"
+			% [String(sun["look"]), from_name(float(sun["from"])), roundi(float(sun["height"])),
+			", soft" if float(sun["softness"]) > 0.55 else "", (" through " + ", ".join(through)) if not through.is_empty()
+				else ""])
 	else:
 		parts.append("no sun")
 	var sky: Dictionary = light.get("sky", {})
@@ -729,7 +762,8 @@ static func summary(light: Dictionary) -> String:
 	var wind: Dictionary = light.get("wind", {})
 	if not wind.is_empty():
 		var ws := float(wind["strength"])
-		parts.append("%s from the %s%s" % ["still air" if ws < 0.05 else ("a breath of wind" if ws < 0.3 else ("a breeze" if ws < 0.7 else "a strong wind")),
+		parts.append("%s from the %s%s"
+			% ["still air" if ws < 0.05 else ("a breath of wind" if ws < 0.3 else ("a breeze" if ws < 0.7 else "a strong wind")),
 			from_name(float(wind["from"])), ", gusting" if float(wind["gusts"]) >= 0.4 else ""])
 	var clouds: Dictionary = light.get("clouds", {})
 	if not clouds.is_empty():
@@ -739,13 +773,16 @@ static func summary(light: Dictionary) -> String:
 		parts.append("%s every %d s or so" % [String(birds["look"]), roundi(float(birds["every"]))])
 	for l in light.get("lamps", []):
 		var d: Dictionary = l
-		parts.append("%s (%s, %s%s%s)" % [String(d["name"]), String(d["look"]), from_name(float(d["from"])), ", casting" if bool(d["shadows"]) else "",
+		parts.append("%s (%s, %s%s%s)"
+			% [String(d["name"]), String(d["look"]), from_name(float(d["from"])), ", casting" if bool(d["shadows"]) else "",
 			", failing" if bool(d.get("failing", false)) else ""])
 	for c in light.get("shadows", []):
 		var d: Dictionary = c
 		var kind := String((d["move"] as Dictionary)["kind"])
-		parts.append("the shadow of %s (%s%s)" % [String(d["name"]), {"still": "still", "swing": "swinging", "spin": "turning", "flutter": "rippling"}[kind],
-			(", round " + String(d["around"])) if not String(d["around"]).is_empty() else ((", by " + String(d["by"])) if String(d["by"]) != "sun" else "")])
+		parts.append("the shadow of %s (%s%s)"
+			% [String(d["name"]), {"still": "still", "swing": "swinging", "spin": "turning", "flutter": "rippling"}[kind],
+			(", round " + String(d["around"])) if not String(d["around"]).is_empty()
+				else ((", by " + String(d["by"])) if String(d["by"]) != "sun" else "")])
 	return "; ".join(parts)
 
 
@@ -1051,7 +1088,8 @@ static func noise(p: Vector2, salt: int) -> float:
 	var u := f * f * (Vector2(3.0, 3.0) - f * 2.0)
 	var x := int(i.x)
 	var y := int(i.y)
-	return lerpf(lerpf(_cell(x, y, salt), _cell(x + 1, y, salt), u.x), lerpf(_cell(x, y + 1, salt), _cell(x + 1, y + 1, salt), u.x), u.y)
+	return lerpf(lerpf(_cell(x, y, salt), _cell(x + 1, y, salt), u.x),
+		lerpf(_cell(x, y + 1, salt), _cell(x + 1, y + 1, salt), u.x), u.y)
 
 
 ## Four octaves of it - `lfbm` - or fewer, for a smoother field.
@@ -1224,11 +1262,13 @@ static func _shape_meshes(d: Dictionary) -> Array:
 			for i in nx + 1:
 				var up := BoxMesh.new()
 				up.size = Vector3(bar, sz.y, bar)
-				out.append({"mesh": up, "xform": Transform3D(Basis.IDENTITY, Vector3(-sz.x * 0.5 + sz.x * float(i) / float(nx), 0.0, 0.0))})
+				out.append({"mesh": up,
+					"xform": Transform3D(Basis.IDENTITY, Vector3(-sz.x * 0.5 + sz.x * float(i) / float(nx), 0.0, 0.0))})
 			for j in ny + 1:
 				var across := BoxMesh.new()
 				across.size = Vector3(sz.x, bar, bar)
-				out.append({"mesh": across, "xform": Transform3D(Basis.IDENTITY, Vector3(0.0, -sz.y * 0.5 + sz.y * float(j) / float(ny), 0.0))})
+				out.append({"mesh": across,
+					"xform": Transform3D(Basis.IDENTITY, Vector3(0.0, -sz.y * 0.5 + sz.y * float(j) / float(ny), 0.0))})
 			return out
 	return []
 
@@ -1322,7 +1362,8 @@ static func caster_outlines(meshes: Array, xf: Transform3D, s: Vector3, from: Va
 				var a1 := TAU * float(k + 1) / 24.0
 				var p0 := Vector3(cos(a0), 0.0, sin(a0)) * mid_r
 				var p1 := Vector3(cos(a1), 0.0, sin(a1)) * mid_r
-				boxes.append(to_world * AABB(p0.min(p1) - Vector3(half, half, half), (p1 - p0).abs() + Vector3(half, half, half) * 2.0))
+				boxes.append(to_world
+					* AABB(p0.min(p1) - Vector3(half, half, half), (p1 - p0).abs() + Vector3(half, half, half) * 2.0))
 		else:
 			boxes.append(to_world * mesh.get_aabb())
 		for b in boxes:
@@ -1369,11 +1410,11 @@ static func swing_of(length: float, amount: float, salt: int, wind: Dictionary =
 		"theta": Vector2.ZERO, "omega": Vector2.ZERO, "t": 0.0, "steps": 0, "kept": PackedVector2Array([Vector2.ZERO])}
 
 
-## The swing's angles at show time [param t] (radians: toward +x, toward +z). A pendulum: the sine of its angle pulls it back, so a wide
-## swing is slower than a narrow one - nonlinear, as a rope or a chandelier really swings - lightly damped, and pushed by the wind's
-## lean, its slow turns and its gusts, which build the swing up and let it die back. Stepped from show time 0 at a fixed step and kept
-## every [constant SWING_KEEP] steps, extended only as far as it has been asked: any time is the same swing, whatever order the times
-## are asked in - a render, a scrub and a picture see the same rope.
+## The swing's angles at show time [param t] (radians: toward +x, toward +z). A pendulum: the sine of its angle pulls it back, so
+## a wide swing is slower than a narrow one - nonlinear, as a rope or a chandelier really swings - lightly damped, and pushed by
+## the wind's lean, its slow turns and its gusts, which build the swing up and let it die back. Stepped from show time 0 at a
+## fixed step and kept every [constant SWING_KEEP] steps, extended only as far as it has been asked: any time is the same swing,
+## whatever order the times are asked in - a render, a scrub and a picture see the same rope.
 static func swing_at(sw: Dictionary, t: float) -> Vector2:
 	var kept: PackedVector2Array = sw["kept"]
 	var dt_keep := SWING_STEP * float(SWING_KEEP)
@@ -1426,9 +1467,9 @@ static func _wind(sw: Dictionary, t: float) -> Vector2:
 
 # --- the weather ---------------------------------------------------------------------------------------
 
-## The clouds made into numbers for [param clouds] (made safe) on [param seed]: the field's scale and wind (noise units a second), the
-## level above which it is cloud, how soft a cloud's edge is, and how much of the sun a cloud holds back. Empty for a clear sky. The field
-## is two octaves of the noise, not four: finer ones cross the sun as flickers a second long, which no cloud is.
+## The clouds made into numbers for [param clouds] (made safe) on [param seed]: the field's scale and wind (noise units a second),
+## the level above which it is cloud, how soft a cloud's edge is, and how much of the sun a cloud holds back. Empty for a clear
+## sky. The field is two octaves of the noise, not four: finer ones cross the sun as flickers a second long, which no cloud is.
 static func cloud_field(clouds: Dictionary, seed: int) -> Dictionary:
 	if clouds.is_empty():
 		return {}
@@ -1439,7 +1480,8 @@ static func cloud_field(clouds: Dictionary, seed: int) -> Dictionary:
 	var size_m := 150.0 * pow(18.0, float(clouds["size"]))
 	var speed := 2.0 * pow(10.0, float(clouds["speed"]))
 	var ang := r.randf() * TAU
-	return {"wind": Vector2(cos(ang), sin(ang)) * speed / size_m, "start": Vector2(r.randf_range(-300.0, 300.0), r.randf_range(-300.0, 300.0)),
+	return {"wind": Vector2(cos(ang), sin(ang)) * speed / size_m,
+		"start": Vector2(r.randf_range(-300.0, 300.0), r.randf_range(-300.0, 300.0)),
 		"thr": threshold("clouds", float(clouds["cover"])), "edge": 0.05, "opacity": 0.3 + 0.55 * float(clouds["thickness"]),
 		"thin": 1.0 - float(clouds["thickness"]), "salt": r.randi() & 0x7FFFFFFF}
 
@@ -1495,7 +1537,8 @@ static func crossings(birds: Dictionary, seed: int) -> Array:
 		var spread := float(look["span"]) * (6.0 if n > 6 else 2.5)
 		for k in n:
 			var off := Vector2.ZERO if k == 0 else Vector2(r.randf_range(-1.0, 1.0), r.randf_range(-1.5, 0.3)) * spread
-			(c["members"] as Array).append({"off": off, "phase": r.randf() * TAU, "flap": float(look["beat"]) * r.randf_range(0.85, 1.15),
+			(c["members"] as Array).append({"off": off, "phase": r.randf() * TAU, "flap": float(look["beat"])
+				* r.randf_range(0.85, 1.15),
 				"glide": r.randf()})
 		if path == "circle":
 			# a hawk's visit: wheeling round a center some way off, its circle passing over the table
@@ -1646,12 +1689,15 @@ static func flicker(look: String, fk: Dictionary, t: float) -> Dictionary:
 		"candle":
 			out["bright"] = 1.0 + 0.08 * n.get_noise_2d(t * 0.8, s) + 0.04 * n.get_noise_2d(t * 7.0, s + 31.0)
 		"torch":
-			out["bright"] = 1.0 + 0.22 * n.get_noise_2d(t * 1.6, s) + 0.12 * n.get_noise_2d(t * 6.0, s + 13.0) + 0.06 * n.get_noise_2d(t * 13.0, s + 29.0)
-			out["jitter"] = Vector3(n.get_noise_2d(t * 2.0, s + 3.0), n.get_noise_2d(t * 2.5, s + 9.0) * 0.7, n.get_noise_2d(t * 2.2, s + 17.0)) * 0.02
+			out["bright"] = 1.0 + 0.22 * n.get_noise_2d(t * 1.6, s) + 0.12 * n.get_noise_2d(t * 6.0, s + 13.0) + 0.06 \
+				* n.get_noise_2d(t * 13.0, s + 29.0)
+			out["jitter"] = Vector3(n.get_noise_2d(t * 2.0, s + 3.0), n.get_noise_2d(t * 2.5, s + 9.0) * 0.7,
+				n.get_noise_2d(t * 2.2, s + 17.0)) * 0.02
 		"fire":
 			var crackle := pow(maxf(n.get_noise_2d(t * 9.0, s + 41.0), 0.0), 3.0) * 0.6
 			out["bright"] = 0.92 + 0.2 * n.get_noise_2d(t * 0.7, s) + 0.1 * n.get_noise_2d(t * 3.0, s + 5.0) + crackle
-			out["jitter"] = Vector3(n.get_noise_2d(t * 1.1, s + 3.0), n.get_noise_2d(t * 1.4, s + 9.0) * 0.5, n.get_noise_2d(t * 1.2, s + 17.0)) * 0.035
+			out["jitter"] = Vector3(n.get_noise_2d(t * 1.1, s + 3.0), n.get_noise_2d(t * 1.4, s + 9.0) * 0.5,
+				n.get_noise_2d(t * 1.2, s + 17.0)) * 0.035
 		"lantern":
 			out["bright"] = 1.0 + 0.03 * n.get_noise_2d(t * 1.5, s) + 0.015 * n.get_noise_2d(t * 9.0, s + 7.0)
 		"screen":
@@ -1750,7 +1796,8 @@ static func flicker_of(l: Dictionary, salt: int) -> Dictionary:
 		out["spells"] = spells
 		out["spell_lens"] = lens
 		out["fails"] = fails
-		out["parts"] = f.randi_range(TUBES.x, TUBES.y) if fails == "tube" else (f.randi_range(SEGMENTS.x, SEGMENTS.y) if fails == "sign" else 1)
+		out["parts"] = f.randi_range(TUBES.x, TUBES.y) if fails == "tube" \
+			else (f.randi_range(SEGMENTS.x, SEGMENTS.y) if fails == "sign" else 1)
 	return out
 
 
@@ -1769,14 +1816,16 @@ static func _event(starts: PackedFloat32Array, t: float, dur: float) -> float:
 	return (t - starts[i]) / dur
 
 
-## A failing light at [param t] ([method flicker_of]'s `spells`): `Vector2(bright, warmth)` - 1 and 1 but in a bad spell. In one the
-## supply sags again and again ([method _sags]), and what that does is the light's:
-##   - A bulb's filament follows the voltage only as fast as it cools and heats ([constant FILAMENT]): a sag dims it over a tenth of a
-##     second and warms its color (`warmth`, the color temperature's share), and it comes back a little quicker - a brown-out, never a
-##     blink. Walked from the spell's start exactly, one exponential a step, so any time asked is the same light.
-##   - A tube's bank has one bad tube that drops out in a sag (and restrikes): the table loses its share of the bank; a sign, one stroke
-##     of its several, in short sputters ([constant SPUTTER]). These switch, so they are taken as a camera takes them - the share of the
-##     [constant FLASH_SHUTTER] before [param t] that was lit, as lightning is - and a frame never lands on a blink by chance.
+## A failing light at [param t] ([method flicker_of]'s `spells`): `Vector2(bright, warmth)` - 1 and 1 but in a bad spell. In one
+## the supply sags again and again ([method _sags]), and what that does is the light's:
+##   - A bulb's filament follows the voltage only as fast as it cools and heats ([constant FILAMENT]): a sag dims it over a tenth
+##     of a second and warms its color (`warmth`, the color temperature's share), and it comes back a little quicker - a
+##     brown-out, never a blink. Walked from the spell's start exactly, one exponential a step, so any time asked is the same
+##     light.
+##   - A tube's bank has one bad tube that drops out in a sag (and restrikes): the table loses its share of the bank; a sign, one
+##     stroke of its several, in short sputters ([constant SPUTTER]). These switch, so they are taken as a camera takes them - the
+##     share of the [constant FLASH_SHUTTER] before [param t] that was lit, as lightning is - and a frame never lands on a blink
+##     by chance.
 ##   - Very rarely ([constant DROPOUT]) one sag is the whole light all but out for a moment.
 static func _failing(fk: Dictionary, t: float) -> Vector2:
 	var starts: PackedFloat32Array = fk["spells"]
@@ -1869,16 +1918,18 @@ static func _flash(fk: Dictionary, t: float) -> float:
 	return minf((_flash_light(pulses, u) - _flash_light(pulses, u - FLASH_SHUTTER)) / FLASH_SHUTTER, 1.25)
 
 
-## Flash [param i] of a lamp salted [param salt], as pulses of light from its start: each `at` (seconds in), `peak`, `rise` and `decay`
-## (seconds), and a continuing glow under it - how long it `holds` and at what share of its peak (`level`) - wavering by `wob`
-## (FLASH_STRIDE floats a pulse). Lightning comes and goes, flickering with different levels of intensity and persistence, rather than
-## fading; as storms are seen from a room:
+## Flash [param i] of a lamp salted [param salt], as pulses of light from its start: each `at` (seconds in), `peak`, `rise` and
+## `decay` (seconds), and a continuing glow under it - how long it `holds` and at what share of its peak (`level`) - wavering by
+## `wob` (FLASH_STRIDE floats a pulse). Lightning comes and goes, flickering with different levels of intensity and persistence,
+## rather than fading; as storms are seen from a room:
 ##
-##   A strike (to the ground): one to seven strokes down the same channel, a few hundredths of a second apart (lognormal, about 60 ms),
-##       each a hard flash gone in a frame or two (8 to 25 ms, its light as the eye keeps it) - the room dark between them - the first
-##       the brightest, the rest anywhere from a third of it to as bright; and in about a third of strikes one stroke holds, its channel
-##       glowing on at a share of its peak for a tenth of a second to nearly half, wavering, before it goes out.
-##   A sheet (the cloud lit from within): four to a dozen quick swells over a quarter of a second to a second and more, overlapping and
+##   A strike (to the ground): one to seven strokes down the same channel, a few hundredths of a second apart (lognormal, about 60
+##   ms),
+##       each a hard flash gone in a frame or two (8 to 25 ms, its light as the eye keeps it) - the room dark between them - the
+##       first the brightest, the rest anywhere from a third of it to as bright; and in about a third of strikes one stroke holds,
+##       its channel glowing on at a share of its peak for a tenth of a second to nearly half, wavering, before it goes out.
+##   A sheet (the cloud lit from within): four to a dozen quick swells over a quarter of a second to a second and more,
+##   overlapping and
 ##       uneven - a flickering glow, fainter - now and then with one sharp stroke inside it.
 ##
 ## Near or far: a strike's brightest stroke is 0.35 to 1 (a close one rare), a sheet's 0.2 to 0.6.
@@ -2154,11 +2205,11 @@ static func build(light: Dictionary, stage: Dictionary, seed: int) -> Rig:
 		if String(info["flicker"]) == "lightning":
 			# a flash lights the whole room: as bright as it is far
 			energy = LAMP_IRR * 2.5 * float(l["strength"]) * dist
-				# a far lamp is never seen: its energy grows with its distance to light the cloth as asked, and a polished edge (a desk's rim)
-				# mirrors that energy as a hot spot that blooms - the lamp itself, in the picture. So what it gives the specular is what it
-				# takes to light the cloth, inversely.
-				# A lamp moved out of the shot is not where its light comes from, so it lights from about there and mirrors nothing (else it
-				# hangs a hot spot in the middle of the scene that dances with the flicker).
+				# a far lamp is never seen: its energy grows with its distance to light the cloth as asked, and a polished edge (a
+				# desk's rim) mirrors that energy as a hot spot that blooms - the lamp itself, in the picture. So what it gives
+				# the specular is what it takes to light the cloth, inversely. A lamp moved out of the shot is not where its light
+				# comes from, so it lights from about there and mirrors nothing (else it hangs a hot spot in the middle of the
+				# scene that dances with the flicker).
 		node.light_specular = 0.0 if bool(place["moved"]) else clampf(LAMP_GLINT / maxf(energy, 0.01), 0.02, 0.5)
 		rig.lamps.append({"spec": l, "light": node, "base": at, "energy": energy, "asked": energy, "moved": place["moved"],
 			"fk": flicker_of(l, hash([seed, i, String(l["name"]), "lamp"])), "dist": dist, "slant": slant})
@@ -2226,7 +2277,8 @@ class Rig:
 	var top: DirectionalLight3D
 	var sun: DirectionalLight3D = null  # the first of the suns
 	var suns: Array = []                # the sun cast once, or SOFT_SUNS times for a soft screen - each a share of its light
-	var sky_top := Lights.SKY_TOP       # the share of the sky that falls from above ([constant Lights.SKY_TOP_SHADOWED] when it shadows)
+	# the share of the sky that falls from above ([constant Lights.SKY_TOP_SHADOWED] when it shadows)
+	var sky_top := Lights.SKY_TOP
 	var occludes := false               # the sky's shadow turned the stage's SSAO on: off again at release
 	var wind := {}                      # the wind ([method Winds.plan]) when the light wrote one, else {}
 	var sun_vec := Vector3.UP
@@ -2243,7 +2295,8 @@ class Rig:
 	var flights: Array = []             # the birds' crossings ([method Lights.crossings])
 	var bird_nodes: Array = []
 	var lamps: Array = []               # [{spec, light, base, energy, asked, moved, fk, dist, slant}]
-	var casters: Array = []             # the shadows out of the shot: [{spec, pivot, kind, mats, moved, swing, spin, turn, meshes, xform}]
+	# the shadows out of the shot: [{spec, pivot, kind, mats, moved, swing, spin, turn, meshes, xform}]
+	var casters: Array = []
 	var flash := 0.0                    # lightning, this frame
 
 	## The sky in the environment: its ambient, and the light from above - and, now, a flash of lightning
@@ -2293,7 +2346,8 @@ class Rig:
 			best = sun_energy * sin(deg_to_rad(sun_height))
 		for l in lamps:
 			var d: Dictionary = l
-			if String((Lights.LAMPS[String((d["spec"] as Dictionary)["look"])] as Dictionary)["flicker"]) in ["pass", "beam", "lightning"]:
+			if String((Lights.LAMPS[String((d["spec"] as Dictionary)["look"])] as Dictionary)["flicker"]) in ["pass", "beam",
+				"lightning"]:
 				continue
 			best = maxf(best, float(d["energy"]) * float(d["slant"]) / float(d["dist"]))
 		return best
@@ -2308,7 +2362,9 @@ class Rig:
 		for l in lamps:
 			var d: Dictionary = l
 			var v := float(d["energy"]) * float(d["slant"]) / float(d["dist"])
-			if v > best and not String((Lights.LAMPS[String((d["spec"] as Dictionary)["look"])] as Dictionary)["flicker"]) in ["pass", "beam", "lightning"]:
+			if v > best \
+				and not String((Lights.LAMPS[String((d["spec"] as Dictionary)["look"])] as Dictionary)["flicker"]) in ["pass",
+				"beam", "lightning"]:
 				best = v
 				name = String((d["spec"] as Dictionary)["name"])
 		return name

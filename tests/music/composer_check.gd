@@ -122,7 +122,8 @@ func _theory() -> void:
 	_ok(MusicTheory.scale_of(0, "major") == [0, 2, 4, 5, 7, 9, 11], "C major's pitch classes")
 	var ii := MusicTheory.diatonic(0, "major", 1)
 	var vii := MusicTheory.diatonic(0, "major", 6)
-	_ok(int(ii["root"]) == 2 and String(ii["quality"]) == "m" and String(vii["quality"]) == "dim", "ii is D minor, vii B diminished")
+	_ok(int(ii["root"]) == 2 and String(ii["quality"]) == "m" and String(vii["quality"]) == "dim",
+		"ii is D minor, vii B diminished")
 	var c := MusicTheory.voice_lead([], [0, 4, 7], 3, 55, 76)
 	var f := MusicTheory.voice_lead(c, [5, 9, 0], 3, 55, 76)
 	var most := 0
@@ -134,7 +135,8 @@ func _theory() -> void:
 
 func _block() -> Dictionary:
 	return {"seed": 7, "tempo": 100.0, "key": "C major",
-		"parts": {"drums": {"seed": 1}, "bass": {"seed": 1}, "pad": {"seed": 1}, "keys": {"seed": 1}, "vocal": {"pattern": "composed"}}}
+		"parts": {"drums": {"seed": 1}, "bass": {"seed": 1}, "pad": {"seed": 1}, "keys": {"seed": 1},
+			"vocal": {"pattern": "composed"}}}
 
 
 func _pure() -> void:
@@ -159,13 +161,15 @@ func _pure() -> void:
 		sounds["%s/%s" % [_part(sc, "drums")["pattern"], _part(sc, "drums")["instrument_key"]]] = true
 		bass_kept = bass_kept and _part(sc, "bass")["instrument_key"] == _part(a, "bass")["instrument_key"] \
 			and _part(sc, "bass")["pattern"] == _part(a, "bass")["pattern"]
-	_ok(sounds.size() >= 4 and bass_kept, "a part's roll draws its own pattern and sound (%d of them in 24 rolls), the bass's kept" % sounds.size())
+	_ok(sounds.size() >= 4 and bass_kept,
+		"a part's roll draws its own pattern and sound (%d of them in 24 rolls), the bass's kept" % sounds.size())
 	var singers := {}
 	for n in range(2, 26):
 		var r := _block()
 		r["parts"]["vocal"]["seed"] = n
 		singers[String(Composer.voice_of(Composer.score(r, {"lyrics": lyrics}))["singer"]["name"])] = true
-	_ok(singers.size() == Composer.SINGERS.size(), "...the voice's its singer (%d of %d)" % [singers.size(), Composer.SINGERS.size()])
+	_ok(singers.size() == Composer.SINGERS.size(), "...the voice's its singer (%d of %d)"
+		% [singers.size(), Composer.SINGERS.size()])
 	var song_rolled := _block()
 	song_rolled["seed"] = 8
 	var d := Composer.score(song_rolled, {"lyrics": lyrics})
@@ -174,7 +178,8 @@ func _pure() -> void:
 		moved += 1 if JSON.stringify(_part(a, k)["notes"]) != JSON.stringify(_part(d, k)["notes"]) \
 			or JSON.stringify(_part(a, k)["instrument"]) != JSON.stringify(_part(d, k)["instrument"]) else 0
 	_ok(moved == 4, "rolling the song moves every part (%d of 4)" % moved)
-	_ok(not (_part(a, "bass")["notes"] as Array).is_empty() and String((_part(a, "drums")["instrument"] as Dictionary)["method"]) == "kit",
+	_ok(not (_part(a, "bass")["notes"] as Array).is_empty() and String((_part(a, "drums")["instrument"] as Dictionary)["method"])
+		== "kit",
 		"the bass plays, and the drums are a kit")
 
 
@@ -199,15 +204,18 @@ func _placement() -> void:
 	for sec in s["sections"]:
 		kinds.append(String(sec["kind"]))
 		at[String(sec["kind"])] = int(sec["bar"])
-	_ok(kinds == ["intro", "verse", "break", "chorus", "outro"], "an intro, the verse, a break, the chorus, an outro: %s" % str(kinds))
-	_ok(int(at.get("verse", -1)) == 8 and int(at.get("chorus", -1)) == 24, "the verse lands on bar 8, the chorus on 24: %s" % str(at))
+	_ok(kinds == ["intro", "verse", "break", "chorus", "outro"], "an intro, the verse, a break, the chorus, an outro: %s"
+		% str(kinds))
+	_ok(int(at.get("verse", -1)) == 8 and int(at.get("chorus", -1)) == 24, "the verse lands on bar 8, the chorus on 24: %s"
+		% str(at))
 	var moved := Composer.score({"seed": 1, "likeness": 1.0}, {"lyrics": words, "reference": _reference([[4, 12], [20, 28]])})
 	var v := -1
 	for sec in moved["sections"]:
 		if String(sec["kind"]) == "verse":
 			v = int(sec["bar"])
 	_ok(v == 4, "the control: a reference singing from bar 4 moves the verse there (%d)" % v)
-	_ok(absf(float(s["start"]) - 0.2) < 1e-6 and absf(float(s["tempo"]) - 100.0) < 1e-6, "the reference's grid: its tempo and first downbeat")
+	_ok(absf(float(s["start"]) - 0.2) < 1e-6 and absf(float(s["tempo"]) - 100.0) < 1e-6,
+		"the reference's grid: its tempo and first downbeat")
 
 
 func _voice() -> void:
@@ -252,11 +260,13 @@ func _voice() -> void:
 	all.sort()
 	var median := int(all[all.size() / 2]) if not all.is_empty() else 0
 	var center := Singers.center_of(v["singer"], {})
-	_ok(absi(median - center) <= 6, "the melody sits in the singer's range: median %d, %s's center %d" % [median, String(v["singer"]["name"]), center])
+	_ok(absi(median - center) <= 6, "the melody sits in the singer's range: median %d, %s's center %d"
+		% [median, String(v["singer"]["name"]), center])
 	var spec := Composer.render_spec(s, [{"wav": "/x/take.wav", "at": 1.0}], "/x", "mix.wav")
 	var back: Variant = JSON.parse_string(JSON.stringify(spec))
 	_ok(back is Dictionary and ((back as Dictionary)["parts"] as Array).size() == (s["parts"] as Array).size()
-		and ((back as Dictionary)["vocals"] as Array).size() == 1, "the music host's spec carries every part and the sung takes, through JSON")
+		and ((back as Dictionary)["vocals"] as Array).size() == 1,
+			"the music host's spec carries every part and the sung takes, through JSON")
 
 
 func _band() -> void:
@@ -269,7 +279,8 @@ func _band() -> void:
 		return out
 	_ok(roots.call({}) == [0, 5], "the reference's chords as read, in its own key: %s" % str(roots.call({})))
 	_ok(roots.call({"key": "D major"}) == [2, 7] and roots.call({"key": "B major"}) == [11, 4],
-		"a Key over a reference moves its chords: D up two %s, B down one %s" % [str(roots.call({"key": "D major"})), str(roots.call({"key": "B major"}))])
+		"a Key over a reference moves its chords: D up two %s, B down one %s"
+			% [str(roots.call({"key": "D major"})), str(roots.call({"key": "B major"}))])
 	var drawn := func(seed: int) -> String:
 		var out := PackedStringArray()
 		for k in ["keys", "pad", "guitar", "lead", "bells", "bass"]:
@@ -283,7 +294,8 @@ func _band() -> void:
 	var set := Composer.choice_of("keys", {"instrument": "organ", "pattern": "block"}, 5, {})
 	_ok(String(set["instrument"]) == "organ" and String(set["pattern"]) == "block", "a part the author set stays as set")
 	var heard := {"parts": ["drums", "pad"], "drums": {"A": {}}, "voice": {"0": {}}}
-	_ok(Composer.default_parts(heard, true) == ["drums", "pad", "vocal"] and Composer.default_parts(heard, false) == ["drums", "pad"],
+	_ok(Composer.default_parts(heard, true) == ["drums", "pad", "vocal"] and Composer.default_parts(heard, false)
+		== ["drums", "pad"],
 		"a reference's heard parts are the song's, the voice where there are words")
 	_ok(String(Composer.choice_of("drums", {}, 1, heard)["pattern"]) == "reference", "...its drums play its own pattern")
 	var s := Composer.score({"seed": 2, "parts": {"vocal": {"pattern": "composed", "vocoder": 1.0}}}, {"lyrics": words})
@@ -341,7 +353,8 @@ func _roll() -> void:
 	var with_form := 0
 	for seed in range(1, 17):
 		with_form += 1 if bool(of.call(seed, 0.5)["roll"]["form"]) else 0
-	_ok(with_form > 0 and with_form < 16, "at one half, some rolls keep the reference's form and some do not (%d of 16)" % with_form)
+	_ok(with_form > 0 and with_form < 16, "at one half, some rolls keep the reference's form and some do not (%d of 16)"
+		% with_form)
 	var pinned := 0
 	for seed in range(1, 7):
 		var sc: Dictionary = of.call(seed, 0.0, {"parts": {"drums": {"pattern": "reference"}, "vocal": {}}})
@@ -354,7 +367,8 @@ func _roll() -> void:
 	var swung_at := -1.0
 	var straight_at := -1.0
 	for seed in range(1, 40):
-		var sc: Dictionary = Composer.score({"seed": seed, "tempo": 100.0, "parts": {"drums": {"pattern": "backbeat"}}}, {"lyrics": []})
+		var sc: Dictionary = Composer.score({"seed": seed, "tempo": 100.0, "parts": {"drums": {"pattern": "backbeat"}}},
+			{"lyrics": []})
 		var sw := float(sc["roll"]["swing"])
 		var off := _offbeat_hat(sc)
 		if sw > 0.5 and swung_at < 0.0:
@@ -362,7 +376,8 @@ func _roll() -> void:
 		elif sw <= 0.5 and straight_at < 0.0:
 			straight_at = absf(off - 0.5)
 	_ok(swung_at >= 0.0 and swung_at < 0.02 and straight_at >= 0.0 and straight_at < 0.02,
-		"a swung score's offbeat hats land at its swing (off by %.3f), a straight one's on the half beat (%.3f)" % [swung_at, straight_at])
+		"a swung score's offbeat hats land at its swing (off by %.3f), a straight one's on the half beat (%.3f)"
+			% [swung_at, straight_at])
 
 
 func _rolled() -> void:
@@ -383,15 +398,18 @@ func _rolled() -> void:
 	var levels := {}
 	var vocoded := 0
 	for seed in range(1, 25):
-		var sc := Composer.score({"seed": seed, "parts": {"drums": {}, "bass": {}, "vocal": {}}}, {"lyrics": words, "reference": ref})
+		var sc := Composer.score({"seed": seed, "parts": {"drums": {}, "bass": {}, "vocal": {}}},
+			{"lyrics": words, "reference": ref})
 		likes[float(sc["roll"]["likeness"])] = true
 		levels[float(_part(sc, "bass")["level"])] = true
 		vocoded += 1 if float(Composer.voice_of(sc)["vocoder"]) > 0.0 else 0
 	_ok(likes.size() >= 8 and levels.size() >= 6 and vocoded > 0 and vocoded < 24,
-		"rolls draw Likeness (%d values in 24), each part's level (%d), the vocoder on some voices (%d of 24)" % [likes.size(), levels.size(), vocoded])
+		"rolls draw Likeness (%d values in 24), each part's level (%d), the vocoder on some voices (%d of 24)"
+			% [likes.size(), levels.size(), vocoded])
 	var set := Composer.score({"seed": 3, "likeness": 0.8, "parts": {"bass": {"level": -7.0}, "vocal": {"vocoder": 0.0}}},
 		{"lyrics": words, "reference": ref})
-	_ok(float(set["roll"]["likeness"]) == 0.8 and float(_part(set, "bass")["level"]) == -7.0 and float(Composer.voice_of(set)["vocoder"]) == 0.0,
+	_ok(float(set["roll"]["likeness"]) == 0.8 and float(_part(set, "bass")["level"]) == -7.0
+		and float(Composer.voice_of(set)["vocoder"]) == 0.0,
 		"...the control: each set, stays set")
 
 
@@ -416,9 +434,11 @@ func _bank() -> void:
 	var methods := py.substr(at, py.find("}", at) - at) if at >= 0 else ""
 	var unmade: Array = []
 	for key in Instruments.ROWS:
-		if not methods.contains("\"%s\"" % String(Instruments.ROWS[key]["method"])) or (Instruments.ROWS[key]["parts"] as Array).is_empty():
+		if not methods.contains("\"%s\"" % String(Instruments.ROWS[key]["method"])) \
+			or (Instruments.ROWS[key]["parts"] as Array).is_empty():
 			unmade.append(key)
-	_ok(not methods.is_empty() and unmade.is_empty(), "every sound is made by a method the music host has (not: %s)" % str(unmade))
+	_ok(not methods.is_empty() and unmade.is_empty(), "every sound is made by a method the music host has (not: %s)"
+		% str(unmade))
 	var bare: Array = Composer.MODES.filter(func(m: String) -> bool: return SongParts.progressions_for(m).is_empty())
 	_ok(bare.is_empty(), "every mode a key is drawn in has progressions (none for %s)" % str(bare))
 	var fast := true
@@ -445,10 +465,12 @@ func _bank() -> void:
 	var trap: float = share.call("trap")
 	var shuffle: float = share.call("shuffle")
 	_ok(trap > 0.3 and trap > shuffle * 3.0,
-		"the band follows the groove: under trap drums %d%% of the basses are hip hop's, under a shuffle %d%%" % [int(trap * 100), int(shuffle * 100)])
+		"the band follows the groove: under trap drums %d%% of the basses are hip hop's, under a shuffle %d%%"
+			% [int(trap * 100), int(shuffle * 100)])
 	var blues := 0
 	for seed in range(1, 41):
-		var sc := Composer.score({"seed": seed, "key": "E major", "tempo": 100.0, "parts": {"drums": {"pattern": "shuffle"}, "bass": {}}},
+		var sc := Composer.score({"seed": seed, "key": "E major", "tempo": 100.0,
+			"parts": {"drums": {"pattern": "shuffle"}, "bass": {}}},
 			{"lyrics": words})
 		for ch in sc["chords"]:
 			if int(ch["root"]) == 4 and String(ch["quality"]) == "7":
@@ -517,11 +539,14 @@ func _voices() -> void:
 						counted += 1
 						if k == "vocal_3":
 							roots += 1 if posmod(int(n["midi"]), 12) == int(ch["root"]) else 0
-						harmony += 1 if k == "vocal_3" or (pcs.has(posmod(int(n["midi"]), 12)) and posmod(int(n["midi"]), 12) != posmod(int(m["midi"]), 12)) else 0
+						harmony += 1 if k == "vocal_3" \
+							or (pcs.has(posmod(int(n["midi"]), 12)) and posmod(int(n["midi"]), 12)
+							!= posmod(int(m["midi"]), 12)) else 0
 	_ok(same and not there.is_empty(), "two harmony voices in the second chorus and last verse sing the tune's lines there, the same words at the same times (%d lines)" % there.size())
 	_ok(near, "...each near where its singer sits")
 	_ok(counted > 0 and harmony >= counted * 0.8 and roots * 2 >= counted / 2,
-		"...a chord tone the tune leaves at %d of %d words' first notes, the low singer on the root (%d)" % [harmony, counted, roots])
+		"...a chord tone the tune leaves at %d of %d words' first notes, the low singer on the root (%d)"
+			% [harmony, counted, roots])
 	var fourth := Composer.voice_of(sc, "vocal_4")
 	var verse2: Array = (fourth["phrases"] as Array).filter(func(p: Dictionary) -> bool: return int(p["lyric"]) == 2)
 	var last4: Array = (fourth["phrases"] as Array).filter(func(p: Dictionary) -> bool: return int(p["lyric"]) == 4)
@@ -530,7 +555,8 @@ func _voices() -> void:
 	for pi in mini(last4.size(), first4.size()):
 		for wi in (last4[pi]["words"] as Array).size():
 			for ni in (last4[pi]["words"][wi]["notes"] as Array).size():
-				gang = gang and posmod(int(last4[pi]["words"][wi]["notes"][ni]["midi"]), 12) == posmod(int(first4[pi]["words"][wi]["notes"][ni]["midi"]), 12)
+				gang = gang and posmod(int(last4[pi]["words"][wi]["notes"][ni]["midi"]), 12) \
+					== posmod(int(first4[pi]["words"][wi]["notes"][ni]["midi"]), 12)
 	var words_said: Array = SongBake.words_of(sc)
 	var leads_verse2 := not verse2.is_empty() and verse2.all(func(p: Dictionary) -> bool: return bool(p["lead"]))
 	var says_verse2 := words_said.any(func(w: Dictionary) -> bool: return String(w["line"]).begins_with("vocal_4:") and String(w["text"]) == "Wish")
@@ -558,8 +584,11 @@ func _voices() -> void:
 				sung[String(v["sings"])] = true
 				drawn_ok = drawn_ok and (v["sections"] as Array).has(3)
 		drawn_ok = drawn_ok and names.size() == 3 and (Composer.voice_of(d)["sections"] as Array).size() == kinds.size()
-	_ok(drawn_ok and sung.size() == 2, "a voice after the first draws its sections (the last chorus always), the tune or a harmony (%s), a singer of its own" % str(sung.keys()))
-	var as_lead := Composer.score({"seed": 5, "tempo": 100.0, "key": "C major", "parts": {"vocal": {"pattern": "composed", "singer": {"kept": "Deep Ana"}}}},
+	_ok(drawn_ok and sung.size() == 2,
+		"a voice after the first draws its sections (the last chorus always), the tune or a harmony (%s), a singer of its own"
+		% str(sung.keys()))
+	var as_lead := Composer.score({"seed": 5, "tempo": 100.0, "key": "C major",
+		"parts": {"vocal": {"pattern": "composed", "singer": {"kept": "Deep Ana"}}}},
 		{"lyrics": words, "voices": kept})
 	var all: Array = []
 	for p in Composer.voice_of(as_lead)["phrases"]:
@@ -569,25 +598,31 @@ func _voices() -> void:
 	all.sort()
 	_ok(is_equal_approx(float(Composer.voice_of(as_lead)["style"]["vibrato"]), 0.42) and absi(int(all[all.size() / 2]) - 50) <= 6,
 		"a kept voice as the first sings with its own vibrato, the tune where it sits (median %d)" % int(all[all.size() / 2]))
-	var spec := Composer.render_spec(sc, [{"wav": "/x/a.wav", "at": 1.0}, {"wav": "/x/b.wav", "at": 2.0, "voice": "vocal_2"}], "/x", "mix.wav")
+	var spec := Composer.render_spec(sc, [{"wav": "/x/a.wav", "at": 1.0}, {"wav": "/x/b.wav", "at": 2.0, "voice": "vocal_2"}],
+		"/x", "mix.wav")
 	var vocals: Array = spec["vocals"]
 	_ok(vocals.size() == 4 and (vocals[0]["takes"] as Array).size() == 1 and (vocals[1]["takes"] as Array).size() == 1
 		and String(vocals[1]["takes"][0]["wav"]) == "/x/b.wav" and (vocals[2]["takes"] as Array).is_empty()
-		and float(vocals[1]["pan"]) != float(vocals[2]["pan"]), "the spec carries each voice with its own takes and its own place")
+		and float(vocals[1]["pan"]) != float(vocals[2]["pan"]),
+			"the spec carries each voice with its own takes and its own place")
 	var n_lines := 0
 	for v in sc["voices"]:
 		n_lines += (v["phrases"] as Array).size()
 	var quiet := block.duplicate(true)
 	quiet["parts"]["vocal_2"]["mute"] = true
-	_ok(SongBake.lines_of(sc).size() == n_lines and SongBake.lines_of(Composer.score(quiet, {"lyrics": words, "voices": kept})).size()
-		== n_lines - (Composer.voice_of(sc, "vocal_2")["phrases"] as Array).size(), "every voice's lines are sung (%d); a muted voice sings none" % n_lines)
+	_ok(SongBake.lines_of(sc).size() == n_lines
+		and SongBake.lines_of(Composer.score(quiet, {"lyrics": words, "voices": kept})).size()
+		== n_lines - (Composer.voice_of(sc, "vocal_2")["phrases"] as Array).size(),
+			"every voice's lines are sung (%d); a muted voice sings none" % n_lines)
 	var r := Composer.rolled({"parts": {"vocal_2": {"sections": [3], "sings": "tune", "mute": true, "singer": bella}}}, 9)
-	_ok(JSON.stringify(r["parts"]["vocal_2"]) == JSON.stringify({"mute": true}), "a roll keeps only a voice's mute: what it sings, where and who drawn again")
+	_ok(JSON.stringify(r["parts"]["vocal_2"]) == JSON.stringify({"mute": true}),
+		"a roll keeps only a voice's mute: what it sings, where and who drawn again")
 
 
 func _used() -> void:
 	var words := Lyrics.parse(CHORUS_SONG)
-	var block := {"seed": 5, "tempo": 100.0, "parts": {"drums": {"sections": ["intro", 1]}, "bass": {"sections": []}, "keys": {}, "vocal": {}}}
+	var block := {"seed": 5, "tempo": 100.0,
+		"parts": {"drums": {"sections": ["intro", 1]}, "bass": {"sections": []}, "keys": {}, "vocal": {}}}
 	var sc := Composer.score(block, {"lyrics": words})
 	var keys: Array = (sc["sections"] as Array).map(func(x: Dictionary) -> Variant: return x.get("key"))
 	var drums_in: Array = []
@@ -604,7 +639,8 @@ func _used() -> void:
 		var t := float(n["t"])
 		var ok := false
 		for sec in sc["sections"]:
-			if sec["key"] in ["intro", 1] and t >= float(sec["start"]) - 0.05 and t < float(sec["start"]) + float(sec["length"]) + 0.05:
+			if sec["key"] in ["intro", 1] and t >= float(sec["start"]) - 0.05 and t < float(sec["start"]) + float(sec["length"]) \
+				+ 0.05:
 				ok = true
 		inside = inside and ok
 	_ok(keys.has("intro") and keys.has(0) and keys.has(4) and keys.has("outro"), "every section has its key: %s" % str(keys))
@@ -621,7 +657,9 @@ func _used() -> void:
 
 
 func _instrumentals() -> void:
-	var written := Lyrics.parse("<!-- intro: 2 -->\n" + CHORUS_SONG.replace("<!-- chorus -->\n\n<!-- verse -->", "<!-- chorus -->\n<!-- solo: 8 -->\n<!-- verse -->") + "<!-- ending: 2 -->\n")
+	var written := Lyrics.parse("<!-- intro: 2 -->\n"
+		+ CHORUS_SONG.replace("<!-- chorus -->\n\n<!-- verse -->", "<!-- chorus -->\n<!-- solo: 8 -->\n<!-- verse -->")
+		+ "<!-- ending: 2 -->\n")
 	var sc := Composer.score({"seed": 5, "tempo": 100.0, "parts": {"drums": {}, "vocal": {}}}, {"lyrics": written})
 	var shape: Array = (sc["sections"] as Array).map(func(x: Dictionary) -> String: return "%s:%d" % [x["label"], int(x["bars"])])
 	var kinds: Array = (sc["sections"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
@@ -635,21 +673,24 @@ func _instrumentals() -> void:
 	var solo := shape.find("Solo:8")
 	_ok(solo > 0 and String(sc["sections"][solo - 1]["kind"]) == "chorus" and String(sc["sections"][solo + 1]["kind"]) == "verse",
 		"...the solo between the second chorus and the last verse")
-	var plain := Composer.score({"seed": 5, "tempo": 100.0, "parts": {"drums": {}, "vocal": {}}}, {"lyrics": Lyrics.parse(CHORUS_SONG)})
+	var plain := Composer.score({"seed": 5, "tempo": 100.0, "parts": {"drums": {}, "vocal": {}}},
+		{"lyrics": Lyrics.parse(CHORUS_SONG)})
 	_ok(String(plain["sections"][0]["kind"]) == "intro" and String((plain["sections"] as Array).back()["kind"]) == "outro"
 		and String(plain["sections"][0]["label"]) == "Intro", "the control: with none written, an intro and an outro are drawn")
 	# over a reference's form, what the words write after the last sung section ends the song in place of the reference's last
 	# bars, running past its end - its chords going round there, the last bar home (the control: none written, its own outro)
 	var two := "<!-- verse -->\none\ntwo\nthree\nfour\nfive\nsix\nseven\neight\n<!-- chorus -->\na\nb\nc\nd\ne\nf\ng\nh\n"
 	var ref := _reference([[8, 16], [24, 32]])
-	var ended := Composer.score({"seed": 1, "likeness": 1.0}, {"lyrics": Lyrics.parse(two + "<!-- break: 12 -->\n"), "reference": ref})
+	var ended := Composer.score({"seed": 1, "likeness": 1.0},
+		{"lyrics": Lyrics.parse(two + "<!-- break: 12 -->\n"), "reference": ref})
 	var bare := Composer.score({"seed": 1, "likeness": 1.0}, {"lyrics": Lyrics.parse(two), "reference": ref})
 	var last: Dictionary = (ended["sections"] as Array).back()
 	var chords: Array = ended["chords"]
 	var past := chords.filter(func(c: Dictionary) -> bool: return int(c["bar"]) >= 40)
 	_ok(String(last["label"]) == "Break" and int(last["bar"]) == 32 and int(last["bars"]) == 12 and int(ended["bars"]) == 44
 		and not (ended["sections"] as Array).any(func(x: Dictionary) -> bool: return String(x["kind"]) == "outro")
-		and past.size() >= 2 and int((chords.back() as Dictionary)["bar"]) == 43 and int((chords.back() as Dictionary)["root"]) == 0,
+		and past.size() >= 2 and int((chords.back() as Dictionary)["bar"]) == 43 and int((chords.back() as Dictionary)["root"])
+			== 0,
 		"over a reference, a break written after the last sung section ends the song, past the reference's end, its last bar home (%s)"
 			% str((ended["sections"] as Array).map(func(x: Dictionary) -> String: return "%s@%d+%d" % [x["label"], int(x["bar"]), int(x["bars"])])))
 	_ok(String(((bare["sections"] as Array).back() as Dictionary)["kind"]) == "outro" and int(bare["bars"]) == 40,
@@ -659,20 +700,27 @@ func _instrumentals() -> void:
 ## A part's copies: a second guitar is a part of its own, named and ordered after the first, drawn by its own number, playing
 ## in the sections set for it alone (the control: none set, it plays where the guitar does); a fifth of a kind is not offered.
 func _copies() -> void:
-	_ok(SongParts.kind_of("guitar_2") == "guitar" and SongParts.kind_of("vocal_3") == "vocal" and SongParts.kind_of("keys") == "keys"
-		and SongParts.label_of("guitar_2") == "Guitar 2" and SongParts.label_of("vocal_2") == "Voice 2" and SongParts.label_of("drums") == "Drums"
-		and SongParts.next_key("guitar", ["guitar"]) == "guitar_2" and SongParts.next_key("guitar", SongParts.keys_of("guitar")).is_empty()
-		and SongParts.ordered(["keys_2", "drums", "keys", "drums_3", "drums_2"]) == ["drums", "drums_2", "drums_3", "keys", "keys_2"],
+	_ok(SongParts.kind_of("guitar_2") == "guitar" and SongParts.kind_of("vocal_3") == "vocal" and SongParts.kind_of("keys")
+		== "keys"
+		and SongParts.label_of("guitar_2") == "Guitar 2" and SongParts.label_of("vocal_2") == "Voice 2"
+			and SongParts.label_of("drums") == "Drums"
+		and SongParts.next_key("guitar", ["guitar"]) == "guitar_2"
+			and SongParts.next_key("guitar", SongParts.keys_of("guitar")).is_empty()
+		and SongParts.ordered(["keys_2", "drums", "keys", "drums_3", "drums_2"])
+			== ["drums", "drums_2", "drums_3", "keys", "keys_2"],
 		"a copy's kind, name and place: guitar_2 is Guitar 2 after the guitar, and a fifth of a kind is not offered")
 	var words := Lyrics.parse(CHORUS_SONG)
-	var set := Composer.score({"seed": 5, "tempo": 100.0, "parts": {"guitar": {}, "guitar_2": {"sections": ["intro"]}, "vocal": {}}}, {"lyrics": words})
-	var free := Composer.score({"seed": 5, "tempo": 100.0, "parts": {"guitar": {}, "guitar_2": {}, "vocal": {}}}, {"lyrics": words})
+	var set := Composer.score({"seed": 5, "tempo": 100.0,
+		"parts": {"guitar": {}, "guitar_2": {"sections": ["intro"]}, "vocal": {}}}, {"lyrics": words})
+	var free := Composer.score({"seed": 5, "tempo": 100.0, "parts": {"guitar": {}, "guitar_2": {}, "vocal": {}}},
+		{"lyrics": words})
 	var g2 := _part(set, "guitar_2")
 	var intro: Dictionary = (set["sections"] as Array)[0]
 	var intro_end := float(intro["start"]) + float(intro["length"])
 	var outside := (g2.get("notes", []) as Array).filter(func(n: Dictionary) -> bool: return float(n["t"]) >= intro_end - 0.01)
 	_ok(not g2.is_empty() and not (g2["notes"] as Array).is_empty() and outside.is_empty() and String(intro["kind"]) == "intro",
-		"a second guitar plays in the sections set for it alone (%d notes, %d past the intro)" % [(g2.get("notes", []) as Array).size(), outside.size()])
+		"a second guitar plays in the sections set for it alone (%d notes, %d past the intro)"
+			% [(g2.get("notes", []) as Array).size(), outside.size()])
 	var plays := func(sc: Dictionary, k: String) -> Array:
 		return (sc["sections"] as Array).filter(func(x: Dictionary) -> bool: return (x["parts"] as Array).has(k)).map(func(x: Dictionary) -> Variant: return x["key"])
 	_ok(plays.call(free, "guitar_2") == plays.call(free, "guitar") and not (plays.call(free, "guitar") as Array).is_empty(),

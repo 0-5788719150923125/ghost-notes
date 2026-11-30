@@ -1,15 +1,16 @@
 extends RefCounted
 class_name KeepOut
 
-## KeepOut - a sampled track kept out of what it must not pass into: at each sample, how far and which way the track must move to stand
-## clear of every volume it keeps out of (a ball, a capsule or a box, each moving over time), and that push made smooth - the most
-## needed a window either side taken, its rise and fall held to a speed, then averaged over the window - so what moves eases aside
-## before it would meet a thing and back after, never jumping, and never less than any sample needs.
+## KeepOut - a sampled track kept out of what it must not pass into: at each sample, how far and which way the track must move to
+## stand clear of every volume it keeps out of (a ball, a capsule or a box, each moving over time), and that push made smooth -
+## the most needed a window either side taken, its rise and fall held to a speed, then averaged over the window - so what moves
+## eases aside before it would meet a thing and back after, never jumping, and never less than any sample needs.
 ##
-## The caller says what is needed ([method track]'s `need`: a sample and the push already found -> the push still needed there, zero
-## where none), so a thing's own shape (a box's nearest corner, a brush's hard parts) is its own to measure; the measures most needs
-## take are here ([method box_point], [method box_ball], [method segment_ball], [method box_box]). A need that keeps one way (a push
-## out in front) is never less than asked; one that turns (out of a ball) is worked out again until nothing is left ([constant PASSES]).
+## The caller says what is needed ([method track]'s `need`: a sample and the push already found -> the push still needed there,
+## zero where none), so a thing's own shape (a box's nearest corner, a brush's hard parts) is its own to measure; the measures
+## most needs take are here ([method box_point], [method box_ball], [method segment_ball], [method box_box]). A need that keeps
+## one way (a push out in front) is never less than asked; one that turns (out of a ball) is worked out again until nothing is
+## left ([constant PASSES]).
 ##
 ## Pure: samples in, a push a sample out. Gate: tests/motion/keep_out_unit.gd.
 
@@ -19,9 +20,9 @@ const PASSES := 3
 const LEAST := 0.0001
 
 
-## The push for each of [param n] samples taken [param rate] a second: what [param need] (`func(i: int, push: Vector3) -> Vector3`, the
-## push still needed at sample i with [param push] already laid on) asks, made smooth over [param window] seconds either side and
-## never rising or falling faster than [param speed] (m/s).
+## The push for each of [param n] samples taken [param rate] a second: what [param need] (`func(i: int, push: Vector3) ->
+## Vector3`, the push still needed at sample i with [param push] already laid on) asks, made smooth over [param window] seconds
+## either side and never rising or falling faster than [param speed] (m/s).
 static func track(n: int, rate: float, need: Callable, window := 0.5, speed := 0.5) -> PackedVector3Array:
 	var push := PackedVector3Array()
 	push.resize(n)
@@ -42,9 +43,9 @@ static func track(n: int, rate: float, need: Callable, window := 0.5, speed := 0
 	return push
 
 
-## [param raw] (a push a sample, [param rate] a second) made smooth: on each axis, each way, the most a window [param window] seconds
-## either side asks, its rise and fall held to [param speed] m/s, then averaged over the same window (twice, half of it each time) - so
-## no sample is pushed less than it asked, and the push is still at both ends of a stretch.
+## [param raw] (a push a sample, [param rate] a second) made smooth: on each axis, each way, the most a window [param window]
+## seconds either side asks, its rise and fall held to [param speed] m/s, then averaged over the same window (twice, half of it
+## each time) - so no sample is pushed less than it asked, and the push is still at both ends of a stretch.
 static func smooth(raw: PackedVector3Array, rate: float, window: float, speed: float) -> PackedVector3Array:
 	var n := raw.size()
 	var out := PackedVector3Array()
@@ -89,13 +90,14 @@ static func moves(push: PackedVector3Array) -> bool:
 
 # --- what a need measures --------------------------------------------------------------------------------------------------
 
-## The point of box [param box] (in its own frame) placed at [param xf] nearest point [param p] (world): [param p] itself inside it.
+## The point of box [param box] (in its own frame) placed at [param xf] nearest point [param p] (world): [param p] itself inside
+## it.
 static func box_point(xf: Transform3D, box: AABB, p: Vector3) -> Vector3:
 	return xf * (xf.affine_inverse() * p).clamp(box.position, box.end)
 
 
-## How box [param box] at [param xf] must move to stand [param r] from point [param c] (a ball's middle), out from it: zero where it
-## already does. Inside, it is pushed out the way its middle lies.
+## How box [param box] at [param xf] must move to stand [param r] from point [param c] (a ball's middle), out from it: zero where
+## it already does. Inside, it is pushed out the way its middle lies.
 static func box_ball(xf: Transform3D, box: AABB, c: Vector3, r: float) -> Vector3:
 	var q := box_point(xf, box, c)
 	var d := q - c
@@ -133,8 +135,8 @@ static func segment_ball(a: Vector3, b: Vector3, r: float, c: Vector3, big: floa
 	return way * (reach - d.length())
 
 
-## How box [param box_a] at [param xa] must move along [param way] (a unit direction) to stand [param clear] from box [param box_b] at
-## [param xb]: zero where they already stand that far apart, by the axes that could part them.
+## How box [param box_a] at [param xa] must move along [param way] (a unit direction) to stand [param clear] from box [param
+## box_b] at [param xb]: zero where they already stand that far apart, by the axes that could part them.
 static func box_box(xa: Transform3D, box_a: AABB, xb: Transform3D, box_b: AABB, way: Vector3, clear := 0.0) -> Vector3:
 	var ax: Array = [xa.basis[0].normalized(), xa.basis[1].normalized(), xa.basis[2].normalized()]
 	var bx: Array = [xb.basis[0].normalized(), xb.basis[1].normalized(), xb.basis[2].normalized()]
@@ -150,8 +152,10 @@ static func box_box(xa: Transform3D, box_a: AABB, xb: Transform3D, box_b: AABB, 
 	var least := INF
 	for l in axes:
 		var axis: Vector3 = l
-		var ra := absf((ax[0] as Vector3).dot(axis)) * ha.x + absf((ax[1] as Vector3).dot(axis)) * ha.y + absf((ax[2] as Vector3).dot(axis)) * ha.z
-		var rb := absf((bx[0] as Vector3).dot(axis)) * hb.x + absf((bx[1] as Vector3).dot(axis)) * hb.y + absf((bx[2] as Vector3).dot(axis)) * hb.z
+		var ra := absf((ax[0] as Vector3).dot(axis)) * ha.x + absf((ax[1] as Vector3).dot(axis)) * ha.y \
+			+ absf((ax[2] as Vector3).dot(axis)) * ha.z
+		var rb := absf((bx[0] as Vector3).dot(axis)) * hb.x + absf((bx[1] as Vector3).dot(axis)) * hb.y \
+			+ absf((bx[2] as Vector3).dot(axis)) * hb.z
 		var reach := ra + rb + clear
 		var s := rel.dot(axis)
 		if absf(s) >= reach:

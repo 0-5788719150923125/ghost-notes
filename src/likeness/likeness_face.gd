@@ -90,7 +90,8 @@ func load_set(rig_path: String, library_path: String, need_library := true) -> S
 	var d: Dictionary = r
 	if not d.has("eye_weights"):
 		return "the rig is from the first build: Generate makes it again"
-	if not (d.get("stills") is Array) or (d["stills"] as Array).is_empty() or not ((d["stills"] as Array)[0] as Dictionary).has("skin"):
+	if not (d.get("stills") is Array) or (d["stills"] as Array).is_empty() \
+		or not ((d["stills"] as Array)[0] as Dictionary).has("skin"):
 		return "the rig is from before their body had bones: Generate makes it again"
 	size = Vector2(float(d["size"][0]), float(d["size"][1]))
 	layout = _vecs(d["layout"])

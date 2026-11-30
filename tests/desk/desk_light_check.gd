@@ -2,9 +2,9 @@ extends SceneTree
 
 ## Is a desk lit as the card table is ([DeskLook]'s moods and light, [DeskLight])?
 ##
-## - Every mood a number draws comes up across 400 desks, each what it says: lamplight's lamp on, no sun but the moon; candlelight's lamp
-##   off and a candle burning on the desk, no sun; daylight's sun through a window, the lamp off; dusk's sun low, the lamp
-##   part on. The same seed is the same light, another seed another.
+## - Every mood a number draws comes up across 400 desks, each what it says: lamplight's lamp on, no sun but the moon;
+##   candlelight's lamp off and a candle burning on the desk, no sun; daylight's sun through a window, the lamp off; dusk's sun
+##   low, the lamp part on. The same seed is the same light, another seed another.
 ## - Every candle is set down, and most in their bands: on 60 candlelit desks each candle the mood asks for is placed (a
 ##   candle with no room in its band goes past it), most beside the pad's left or past the pen's stretch on its right
 ##   ([constant DeskLook.CANDLE_BAND], [constant DeskLook.CANDLE_RIGHT]). About half are on the right, and every desk of two
@@ -22,10 +22,11 @@ extends SceneTree
 ##   debanding) and gives it back as it leaves; the control, the stage's own atlas, is not the table's.
 ## - The Environment's ([Surroundings]): moonlight and no light are never drawn by a desk's number, and chosen each is as it says.
 ##   A mounted desk takes its brightness as its exposure, its share of the lamp, shafts of light and what drifts in the air, its
-##   motes spread over the desk as its wide framing sees it; a lamp at 0 is dark; and with no environment it is as it was (the control).
-## - THE DESK'S THINGS ARE ITS SET'S ([SetPart], its generator [DeskLook]): a mounted desk stands each thing its look draws as a rig by
-##   its role, under the set's root, and its candles burn from what that set hands back. Stood off the app's thread, the show is held
-##   till the set lands and let go as it does; the control, the set before it, stands meanwhile.
+##   motes spread over the desk as its wide framing sees it; a lamp at 0 is dark; and with no environment it is as it was (the
+##   control).
+## - THE DESK'S THINGS ARE ITS SET'S ([SetPart], its generator [DeskLook]): a mounted desk stands each thing its look draws as a
+##   rig by its role, under the set's root, and its candles burn from what that set hands back. Stood off the app's thread, the
+##   show is held till the set lands and let go as it does; the control, the set before it, stands meanwhile.
 ##
 ##   godot --headless --path . --script tests/desk/desk_light_check.gd
 
@@ -99,7 +100,8 @@ func _moods() -> void:
 	for k in Surroundings.LIGHTS:
 		drawn += int(float((Surroundings.LIGHTS[k] as Dictionary)["weight"]) > 0.0)
 	_check(seen.size() == drawn and right and not seen.has("moonlight") and not seen.has("darkness"),
-		"every mood a number draws comes up across 400 desks (%s), each lit as it says, and never one only chosen%s" % [str(seen), "" if right else ": not " + why])
+		"every mood a number draws comes up across 400 desks (%s), each lit as it says, and never one only chosen%s"
+			% [str(seen), "" if right else ": not " + why])
 	# the lights only ever chosen, each as it says
 	var moon := DeskLook.of(9, {"mood": "moonlight"})
 	var msun: Dictionary = (moon["light"] as Dictionary).get("sun", {})
@@ -109,10 +111,13 @@ func _moods() -> void:
 		for t in (l as Dictionary)["things"]:
 			burning += int(bool((DeskLook.THINGS[String((t as Dictionary)["kind"])] as Dictionary).get("lit", false)))
 	_check(String(msun.get("look", "")) == "moon" and Color.html(String(msun["color"])).s < 0.15
-		and not ((moon["light"] as Dictionary)["through"] as Array).is_empty() and float((moon["lamp"] as Dictionary)["share"]) == 0.0
-		and ((dark["light"] as Dictionary).get("sun", {}) as Dictionary).is_empty() and float((dark["lamp"] as Dictionary)["share"]) == 0.0 and burning == 0,
+		and not ((moon["light"] as Dictionary)["through"] as Array).is_empty() and float((moon["lamp"] as Dictionary)["share"])
+			== 0.0
+		and ((dark["light"] as Dictionary).get("sun", {}) as Dictionary).is_empty()
+			and float((dark["lamp"] as Dictionary)["share"]) == 0.0 and burning == 0,
 		"chosen, moonlight is the moon through a window, nearly white, no lamp; no light has no sun and no lamp; neither burns a candle")
-	_check(str(DeskLook.of(9)["light"]) == str(DeskLook.of(9)["light"]) and str(DeskLook.of(9)["light"]) != str(DeskLook.of(10)["light"]),
+	_check(str(DeskLook.of(9)["light"]) == str(DeskLook.of(9)["light"]) and str(DeskLook.of(9)["light"])
+		!= str(DeskLook.of(10)["light"]),
 		"the same seed is the same light, another seed another")
 	# every candle set down, most in the band
 	var asked := 0
@@ -135,7 +140,8 @@ func _moods() -> void:
 		for t in dressed["lit"]:
 			placed += 1
 			var at := ((t as Dictionary)["node"] as Node3D).position
-			banded += int(DeskLook.CANDLE_BAND.has_point(Vector2(at.x, at.z)) or DeskLook.CANDLE_RIGHT.has_point(Vector2(at.x, at.z)))
+			banded += int(DeskLook.CANDLE_BAND.has_point(Vector2(at.x, at.z))
+				or DeskLook.CANDLE_RIGHT.has_point(Vector2(at.x, at.z)))
 			sides += Vector2i(int(at.x < 0.0), int(at.x > 0.0))
 			# The control: the band beside the left alone, as candles had stood
 			lefts_only += int(DeskLook.CANDLE_BAND.has_point(Vector2(at.x, at.z)))
@@ -198,7 +204,8 @@ func _candles() -> void:
 		filtered = filtered and l.shadow_enabled and l.light_size == 0.0 \
 			and is_equal_approx(l.shadow_normal_bias, ShadowFilter.normal_bias(l, Lights.SHADOW_TEXELS))
 	_check(seed >= 0 and lit.size() >= 2 and flames == wicks and light.candles() == lit.size() and filtered,
-		"desk %d: %d candles, a flame on each of %d wicks and a light each, their shadows filtered, never sized" % [seed, lit.size(), wicks])
+		"desk %d: %d candles, a flame on each of %d wicks and a light each, their shadows filtered, never sized"
+			% [seed, lit.size(), wicks])
 	# the key: the candle that lights the page most, brighter than the fills
 	var e := light.energies()
 	var key := -1
@@ -233,7 +240,8 @@ func _candles() -> void:
 	var across := (m._cam.basis.x * Vector3(1, 0, 1)).normalized()
 	var upright := across.cross(Vector3.UP).dot(cz)
 	_check(facing > 0.99 and absf(upright) < 0.25,
-		"looked down on, a flame faces the lens (%.3f), where the table's upright quad faces it at %.2f (the control)" % [facing, absf(upright)])
+		"looked down on, a flame faces the lens (%.3f), where the table's upright quad faces it at %.2f (the control)"
+			% [facing, absf(upright)])
 	light.release()
 	m._root3.free()
 	m.free()
@@ -307,7 +315,8 @@ func _environment() -> void:
 	m.load_lesson("", {"seed": seed})
 	var base := m._env.tonemap_exposure
 	var lamp := m._lamp.light_energy
-	m.set_environment(Surroundings.sanitize({"elements": [{"kind": "light", "preset": "own", "brightness": 2.0}, {"kind": "shafts", "count": 3, "inner": 0},
+	m.set_environment(Surroundings.sanitize({"elements": [{"kind": "light", "preset": "own", "brightness": 2.0},
+		{"kind": "shafts", "count": 3, "inner": 0},
 		{"kind": "pixies"}, {"kind": "haze"}], "lights": {"lamp": 0.5}}))
 	_check(is_equal_approx(m._env.tonemap_exposure, base * 2.0) and is_equal_approx(m._lamp.light_energy, lamp * 0.5)
 		and m._rays != null and m._rays.get_child_count() == 3 and m._env.volumetric_fog_enabled and m._air != null,
@@ -353,8 +362,10 @@ func _set_stood() -> void:
 	var under := m._desk != null and m._desk.get_parent() == m.world_root
 	for k in m.world_rigs:
 		under = under and (m.world_rigs[k] as PropRig).node.get_parent() == m._desk
-	_check(sp != null and String(sp.setting("generator")) == "desk" and rigs == kinds and under and lit.size() >= 2 and m._light.candles() == lit.size(),
-		"a mounted desk stands its things as its set's rigs by role (%s), under the set's root, and its %d candles burn from them" % [", ".join(rigs), lit.size()])
+	_check(sp != null and String(sp.setting("generator")) == "desk" and rigs == kinds and under and lit.size() >= 2
+		and m._light.candles() == lit.size(),
+		"a mounted desk stands its things as its set's rigs by role (%s), under the set's root, and its %d candles burn from them"
+			% [", ".join(rigs), lit.size()])
 	# stood on a worker: the show held till it lands
 	SetPart.away_in_tests = true
 	var before := m.world_set
@@ -374,7 +385,8 @@ func _set_stood() -> void:
 	now.sort()
 	var want := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "mat")
 	want.sort()
-	_check(held_now and same_now and not bool(feed.held.get(SetPart.WAIT_FOR, true)) and not is_same(m.world_set, before) and now == want,
+	_check(held_now and same_now and not bool(feed.held.get(SetPart.WAIT_FOR, true)) and not is_same(m.world_set, before) and now
+		== want,
 		"stood on a worker, the show is held till the set lands (%s) and let go as it does - the control, the set before, stood meanwhile (%s)"
 		% [", ".join(now), same_now])
 	vp.remove_child(m)

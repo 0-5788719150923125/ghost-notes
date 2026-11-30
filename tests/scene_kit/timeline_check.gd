@@ -41,8 +41,10 @@ func _contract() -> void:
 	Timeline.add(g, "x", "X", Timeline.item("one", "One", 1.0, 2.0, ["acts", 0]))
 	Timeline.add(g, "x", "X", Timeline.item("cue", "Cue", 3.0, 0.0, ["say", "cue", 0], "verb"))
 	var tl := Timeline.make("voice", [g])
-	_ok(Timeline.check(tl).is_empty() and float(tl["length"]) == 4.0, "a timeline made by the contract has no problems: %s" % ", ".join(Timeline.check(tl)))
-	_ok(((g["lanes"] as Array)[0]["items"] as Array).size() == 2 and (g["lanes"] as Array).size() == 1, "two items in one lane, named once")
+	_ok(Timeline.check(tl).is_empty() and float(tl["length"]) == 4.0, "a timeline made by the contract has no problems: %s"
+		% ", ".join(Timeline.check(tl)))
+	_ok(((g["lanes"] as Array)[0]["items"] as Array).size() == 2 and (g["lanes"] as Array).size() == 1,
+		"two items in one lane, named once")
 	var bad := {"clock": "tides", "groups": [{"id": "b", "start": 0.0, "length": 1.0, "engine": "dream",
 		"lanes": [{"id": "", "items": [{"id": "z", "kind": "blob", "at": 5.0, "length": 0.0}]}]}]}
 	var said := " ".join(Timeline.check(bad))
@@ -56,7 +58,8 @@ func _storyboard() -> void:
 	var seq: Array = raw["sequence"]
 	var sched := Storyboard.schedule(Storyboard.expanded(seq, raw.get("defs", {})), float(raw.get("sensitivity", 1.0)), 8.0)
 	var groups: Array = tl["groups"]
-	_ok(String(tl["clock"]) == "song" and groups.size() == seq.size(), "a group per entry, on the song's clock (%d of %d)" % [groups.size(), seq.size()])
+	_ok(String(tl["clock"]) == "song" and groups.size() == seq.size(), "a group per entry, on the song's clock (%d of %d)"
+		% [groups.size(), seq.size()])
 	var starts_ok := true
 	for i in groups.size():
 		starts_ok = starts_ok and is_equal_approx(float(groups[i]["start"]), float(sched["starts"][i]))
@@ -78,8 +81,10 @@ func _storyboard() -> void:
 	var t0 := float(written.get("from", written.get("at", -1.0)))
 	var t1 := float(written.get("to", t0))
 	_ok(not written.is_empty() and String(arrive.get("kind", "")) == "span" and t1 > t0
-		and is_equal_approx(float(arrive.get("at", -1.0)), t0 * scale) and is_equal_approx(float(arrive.get("length", -1.0)), (t1 - t0) * scale),
-		"the first entry's blue prism is a lane, its arrive a span in the entry's seconds: %s (written %s)" % [str(arrive), str(written)])
+		and is_equal_approx(float(arrive.get("at", -1.0)), t0 * scale)
+			and is_equal_approx(float(arrive.get("length", -1.0)), (t1 - t0) * scale),
+		"the first entry's blue prism is a lane, its arrive a span in the entry's seconds: %s (written %s)"
+			% [str(arrive), str(written)])
 	var sources_ok := true
 	var all_verbs := true
 	var flags_seek := true
@@ -93,7 +98,8 @@ func _storyboard() -> void:
 					flags_seek = flags_seek and written_at is Dictionary and Timeline.seekable(g, it)
 					continue
 				spans += 1
-				sources_ok = sources_ok and written_at is Dictionary and String((written_at as Dictionary).get("action", "")) == String(it["label"])
+				sources_ok = sources_ok and written_at is Dictionary and String((written_at as Dictionary).get("action", "")) \
+					== String(it["label"])
 				all_verbs = all_verbs and not Timeline.seekable(g, it)
 	_ok(spans > 0 and sources_ok, "every span's source is the span it was read from (%d spans)" % spans)
 	_ok(flags_seek, "...and every flag's the key it was read from, seekable")
@@ -125,14 +131,16 @@ func _episode() -> void:
 			sponge = (l["items"] as Array)[0]
 		if String(l["id"]) == "words":
 			words = (l["items"] as Array)[0]
-	_ok(String(sponge.get("label", "")) == "base" and Timeline.seekable(beat1, sponge) and DataPath.same(sponge["source"], ["acts", 0]),
+	_ok(String(sponge.get("label", "")) == "base" and Timeline.seekable(beat1, sponge)
+		and DataPath.same(sponge["source"], ["acts", 0]),
 		"an act is a seekable span in its thing's lane, its source its place in acts.json: %s" % str(sponge))
 	var under := Timeline.at_time(tl, float(beat1["start"]) + 4.0)
 	_ok(under.any(func(h: Dictionary) -> bool: return String((h["item"] as Dictionary)["label"]) == "base"), "an act is found under way at a moment inside it")
 	_ok(String(words.get("kind", "")) == "flag" and is_equal_approx(float(words.get("at", -1.0)), 3.0 * TablePrompts.SAID_WORD),
 		"a cue is a flag at the word it stands before: %s" % str(words))
 	_ok(is_equal_approx(float(groups[2]["length"]), 5.0), "a beat with acts and no words is as long as its acts")
-	_ok(Timeline.check(tl).is_empty() and (tl["problems"] as PackedStringArray).is_empty(), "the episode's timeline has no problems: %s" % ", ".join(Timeline.check(tl)))
+	_ok(Timeline.check(tl).is_empty() and (tl["problems"] as PackedStringArray).is_empty(),
+		"the episode's timeline has no problems: %s" % ", ".join(Timeline.check(tl)))
 	_ok(ep.problems().is_empty(), "the episode's problems, as --episode-check prints them: none (%s)" % ", ".join(ep.problems()))
 	ep.write_text("say:2", "And then <!-- act: gone --> more.")
 	var said := " ".join(ep.timeline()["problems"])
@@ -142,18 +150,21 @@ func _episode() -> void:
 	f.store_string("{ broken")
 	f.close()
 	_ok(" ".join(ep.problems()).contains("table.json does not parse"), "a step's data that does not parse is a problem said")
-	# The take kept (next/editing.md step 3): kept with the script it was said from, it matches until the script changes
-	# (the control), and the table's words take its times, aligned as a render's follower aligns them, a word it does not place keeping its guess
+	# The take kept (next/editing.md step 3): kept with the script it was said from, it matches until the script changes (the
+	# control), and the table's words take its times, aligned as a render's follower aligns them, a word it does not place keeping
+	# its guess
 	ep.write_text("script", "<!-- table: work 1 -->\n\nOne two three.\n")
 	var scratch := ProjectSettings.globalize_path(ROOT).path_join("rendered.wav")
 	var wf := FileAccess.open(scratch, FileAccess.WRITE)
 	wf.store_string("RIFF")
 	wf.close()
 	var sf := FileAccess.open(scratch.get_basename() + ".json", FileAccess.WRITE)
-	sf.store_string(JSON.stringify({"words": [{"text": "One", "t0": 4.0, "t1": 4.3}, {"text": "two", "t0": 4.4, "t1": 4.7}], "bookend": {"in": 3.0, "out": 1.0},
+	sf.store_string(JSON.stringify({"words": [{"text": "One", "t0": 4.0, "t1": 4.3}, {"text": "two", "t0": 4.4, "t1": 4.7}],
+		"bookend": {"in": 3.0, "out": 1.0},
 		"sig": "as-said"}))
 	sf.close()
-	_ok(ep.keep_take(scratch).is_empty() and ep.take_matches() and is_equal_approx(ep.take_length(), 5.7), "a take kept matches the script it was said from (%.1f s)" % ep.take_length())
+	_ok(ep.keep_take(scratch).is_empty() and ep.take_matches() and is_equal_approx(ep.take_length(), 5.7),
+		"a take kept matches the script it was said from (%.1f s)" % ep.take_length())
 	_ok(ep.take_matches("as-said") and not ep.take_matches("other-voices"),
 		"it matches the voices it was said in (ReadingPanel.take_sig) - the control: said in others, it does not")
 	ep.write_text("script", "<!-- table: work 1 -->\n\nOne two three, again.\n")
@@ -162,7 +173,8 @@ func _episode() -> void:
 		[{"text": "One", "t0": 4.0, "t1": 4.3}, {"text": "two", "t0": 4.4, "t1": 4.7}])
 	_ok(is_equal_approx(times[0], 4.0) and is_equal_approx(times[1], 4.4) and times[2] > 4.4,
 		"the table's words take the take's times; a word it does not place is spaced after them: %s" % str(times))
-	_ok(TablePlan.take_times(PackedStringArray(["one"]), PackedFloat32Array([1.0]), []) == PackedFloat32Array([1.0]), "no take, the guess")
+	_ok(TablePlan.take_times(PackedStringArray(["one"]), PackedFloat32Array([1.0]), []) == PackedFloat32Array([1.0]),
+		"no take, the guess")
 	_rmrf(ProjectSettings.globalize_path(ROOT))
 
 

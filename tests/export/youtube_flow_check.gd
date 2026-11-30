@@ -9,24 +9,24 @@ extends SceneTree
 ## - sign-in: the "browser" (YouTube.open_url) reads the consent URL and answers at its redirect: first a favicon and a stale tab
 ##   with the wrong state (turned away, the wait goes on), then the code. The stand-in trades the code only for the right client,
 ##   the same redirect and a verifier whose S256 is the challenge; the channel is kept under its handle, owner-only.
-## - upload: six chunks against a stand-in that drops one (503), keeps half of another and refuses a stale token (401): YouTube ends
-##   up with exactly the file's bytes (a chunk not starting where the last stopped is rejected), the metadata is private / not
-##   for kids / synthetic / no paid promotion / People & Blogs, the session names exactly the parts it sets, the result is
+## - upload: six chunks against a stand-in that drops one (503), keeps half of another and refuses a stale token (401): YouTube
+##   ends up with exactly the file's bytes (a chunk not starting where the last stopped is rejected), the metadata is private /
+##   not for kids / synthetic / no paid promotion / People & Blogs, the session names exactly the parts it sets, the result is
 ##   recorded and nothing is left pending.
 ## - resume: an upload stopped after two chunks waits in pending.json and a fresh node finishes it from where the stand-in says it
 ##   stopped; a session YouTube has forgotten (404) starts over in a new one.
 ## - a lapsed sign-in: a revoked refresh token is forgotten and read as signed out; its channel stays. Declined: `access_denied`
 ##   ends the sign-in, saying so. Sign-out: the token is revoked at Google and the channel forgotten here; the client file stays.
 ## - two channels: a second signs in beside the first, each upload goes up as its own channel, each sign-in renews through the
-##   client it was made with; control: a channel whose client Google does not know is signed out, kept on the list, and that client
-##   forgotten, unless what is kept under its id has another secret.
+##   client it was made with; control: a channel whose client Google does not know is signed out, kept on the list, and that
+##   client forgotten, unless what is kept under its id has another secret.
 ## - two clients, two projects: each project has its own test users and a refresh token is its client's alone. Channels signed in
 ##   through each stay signed in, renew and upload side by side; a lapsed one signs in again through its own client; control: sent
 ##   through the last imported, it meets Google's dead end. On the card: the sign-in goes through the client shown, another pick
 ##   moves a signed-in channel only on Sign in again (a cancel leaves it), "+" goes through the pick, and an export's check never
 ##   opens a browser for a channel still signed in.
-## - the thumbnail: ffmpeg takes a 1280x720 frame of a real video at the moment asked; queued with an upload it is set once the video
-##   is up; a channel that may not set one (403) still has its video, and is told why.
+## - the thumbnail: ffmpeg takes a 1280x720 frame of a real video at the moment asked; queued with an upload it is set once the
+##   video is up; a channel that may not set one (403) still has its video, and is told why.
 ## - playlists: a sign-in that may only upload is not asked for them; one granted the scope lists every page; an upload queued for
 ##   a playlist joins it once up, and one whose playlist is refused is still up, and says why.
 ## - playlist management: None sends no policy requests; every page is read and every distinct owned older public video
@@ -35,10 +35,10 @@ extends SceneTree
 ## - the YouTube card's sign-in: ticking "Upload after export" with no client asks for its file (a cancel leaves the box clear);
 ##   with one and no sign-in it opens the browser and a dialog at once; Google's dead-end block leaves the dialog waiting and
 ##   naming it; "Open the page again" finishes the same sign-in and the box ticks; closing the dialog cancels; a refusal shows the
-##   hint and "Try again"; a newer sign-in replaces one still waiting; ↻ on the playlist signs in again for the wider scope. A note
-##   with no channel takes the one its tick signs in to; "+" signs in to another, which becomes the note's and clears the playlist;
-##   a toggle switches back; a sign-in meant for one channel that lands on another fails, saying so. A note opened on a renamed
-##   playlist shows and keeps YouTube's title with no ↻ (control: a sign-in that may only upload keeps the block's).
+##   hint and "Try again"; a newer sign-in replaces one still waiting; ↻ on the playlist signs in again for the wider scope. A
+##   note with no channel takes the one its tick signs in to; "+" signs in to another, which becomes the note's and clears the
+##   playlist; a toggle switches back; a sign-in meant for one channel that lands on another fails, saying so. A note opened on a
+##   renamed playlist shows and keeps YouTube's title with no ↻ (control: a sign-in that may only upload keeps the block's).
 
 const YouTube := preload("res://src/export/youtube.gd")
 const ROOT := "user://youtube_flow_check"
@@ -234,7 +234,8 @@ func _sign_in() -> bool:
 		and _saw.get("access_type") == "offline" and _saw.get("prompt") == "select_account consent"
 		and str(_saw.get("redirect_uri", "")).begins_with("http://127.0.0.1:"),
 		"the consent URL asks for uploads and the channel's name only, with PKCE, offline, the account chooser shown, at a loopback redirect")
-	_ok(_fake.exchanged == 1 and _fake.named == 1, "the code was traded once - for the right client, redirect and verifier - and the channel asked")
+	_ok(_fake.exchanged == 1 and _fake.named == 1,
+		"the code was traded once - for the right client, redirect and verifier - and the channel asked")
 	_ok(YouTube.signed_in("UC-arc") and YouTube.channels().map(func(c: Dictionary) -> String: return c["name"]) == ["@the-arc"]
 		and YouTube.channel("UC-arc").get("title") == "The Arc", "the sign-in is kept under its channel, named by its handle")
 	var kept := YouTube._channel_path("UC-arc")
@@ -264,7 +265,8 @@ func _upload() -> bool:
 	_ok(_fake.refreshes > refreshes, "the stale token was renewed part way")
 	var meta: Dictionary = s.get("meta", {})
 	_ok(meta.get("status") == {"privacyStatus": "private", "selfDeclaredMadeForKids": false, "containsSyntheticMedia": true}
-		and meta["snippet"]["categoryId"] == "22" and meta.get("paidProductPlacementDetails") == {"hasPaidProductPlacement": false},
+		and meta["snippet"]["categoryId"] == "22" and meta.get("paidProductPlacementDetails")
+			== {"hasPaidProductPlacement": false},
 		"it went up private, not for kids, synthetic, no paid promotion, People & Blogs")
 	var named := Array(str(s.get("parts", "")).split(","))
 	named.sort()
@@ -381,7 +383,8 @@ func _playlists() -> bool:
 	_ok(got.has("scope") and _fake.listed == asked, "it is not asked for playlists - nothing is sent (%s)" % got.get("error", ""))
 	signed = await _yt.sign_in([YouTube.SCOPE, YouTube.PLAYLIST_SCOPE])
 	_ok(not signed.has("error") and _saw.get("scope") == " ".join([YouTube.SCOPE, YouTube.PLAYLIST_SCOPE, YouTube.READ_SCOPE])
-		and YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-arc"), "a sign-in for both asks for both, and keeps both (%s)" % _saw.get("scope"))
+		and YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-arc"), "a sign-in for both asks for both, and keeps both (%s)"
+			% _saw.get("scope"))
 	got = await _yt.playlists("UC-arc")
 	var titles: Array = (got.get("playlists", []) as Array).map(func(p: Dictionary) -> String: return p["title"])
 	_ok(titles == ["Readings", "Shorts", "Drafts"] and _fake.listed - asked == 2,
@@ -391,7 +394,8 @@ func _playlists() -> bool:
 	var res: Dictionary = await _yt.resume()
 	_ok(not res.has("error") and res.get("playlist") == "PL-2" and str(res.get("playlist_error", "x")).is_empty()
 		and _fake.items.get("PL-2", []) == [res.get("id")] and res.get("privacy") == "unlisted",
-		"an upload queued for a playlist joins it once it is up, as unlisted as asked (%s)" % res.get("playlist_error", res.get("error", "")))
+		"an upload queued for a playlist joins it once it is up, as unlisted as asked (%s)"
+			% res.get("playlist_error", res.get("error", "")))
 	var file2 := _video("seven.mp4", CHUNK + 6)
 	YouTube.queue(file2, YouTube.video_body({"title": "Lost Playlist"}), "UC-arc", "", "", "PL-gone")
 	var res2: Dictionary = await _yt.resume()
@@ -450,7 +454,8 @@ func _management() -> bool:
 	_ok(not no_list.has("management") and _fake.management_requests == requests, "without a playlist no older videos change")
 	YouTube.queue(file, YouTube.video_body({}), "UC-arc", "", "", "PL-gone", "unlist_others")
 	var refused: Dictionary = await _yt.resume()
-	_ok(not refused.has("management") and _fake.management_requests == requests and not str(refused.get("playlist_error", "")).is_empty(),
+	_ok(not refused.has("management") and _fake.management_requests == requests
+		and not str(refused.get("playlist_error", "")).is_empty(),
 		"a refused playlist insertion prevents all management requests")
 	_fake.items["PL-1"] = ["old-public", "old-private"]
 	for id in ["old-public", "old-private"]:
@@ -523,9 +528,11 @@ func _two_channels() -> bool:
 	_ok(not got.has("error") and (got.get("channel", {}) as Dictionary).get("id") == "UC-ink"
 		and YouTube.channels().map(func(c: Dictionary) -> String: return c["name"]) == ["@the-arc", "@the-ink"],
 		"a second channel signs in beside the first, listed after it (%s)" % got.get("error", ""))
-	var res: Dictionary = await _yt.upload(_video("ink.mp4", CHUNK + 3), YouTube.video_body({"title": "To The Ink"}), "UC-ink", "")
+	var res: Dictionary = await _yt.upload(_video("ink.mp4", CHUNK + 3), YouTube.video_body({"title": "To The Ink"}), "UC-ink",
+		"")
 	_ok(not res.has("error") and res.get("channel_id") == "UC-ink" and res.get("channel") == "The Ink"
-		and _fake.last().get("account") == "UC-ink", "an upload to the second channel goes up as that channel (%s)" % res.get("error", ""))
+		and _fake.last().get("account") == "UC-ink", "an upload to the second channel goes up as that channel (%s)"
+			% res.get("error", ""))
 	res = await _yt.upload(_video("arc.mp4", CHUNK + 4), YouTube.video_body({"title": "To The Arc"}), "UC-arc", "")
 	_ok(not res.has("error") and res.get("channel") == "The Arc" and _fake.last().get("account") == "UC-arc",
 		"and one to the first as the first: the two sign-ins kept apart")
@@ -539,7 +546,8 @@ func _two_channels() -> bool:
 	var refreshes := _fake.refreshes
 	var tok: Dictionary = await _yt.access_token("UC-ink")
 	_ok(tok.has("token") and _fake.refreshes == refreshes + 1,
-		"a channel's sign-in is renewed through the client it signed in with, not the one imported since (%s)" % tok.get("error", ""))
+		"a channel's sign-in is renewed through the client it signed in with, not the one imported since (%s)"
+			% tok.get("error", ""))
 	# the control: a channel whose client Google does not know
 	var t: Dictionary = YouTube._token("UC-ink")
 	(t["client"] as Dictionary)["client_id"] = "stranger.apps.googleusercontent.com"
@@ -550,7 +558,8 @@ func _two_channels() -> bool:
 	_ok(tok.has("bad_client") and tok.has("signed_out") and not YouTube.signed_in("UC-ink")
 		and YouTube.channel("UC-ink").get("name") == "@the-ink" and YouTube.signed_in("UC-arc"),
 		"control: a client Google does not know signs that channel out and keeps it listed (%s)" % tok.get("error", ""))
-	_ok(YouTube.client(YouTube.client_key("stranger.apps.googleusercontent.com")).has("error") and YouTube.channel_client("UC-ink") == ""
+	_ok(YouTube.client(YouTube.client_key("stranger.apps.googleusercontent.com")).has("error")
+		and YouTube.channel_client("UC-ink") == ""
 		and YouTube.client_for("", "UC-ink").get("client_id") == _fake.client_id,
 		"that client comes off the list, and the channel's next sign-in goes through another")
 	# a secret changed: what is kept under the id is not what Google refused
@@ -582,29 +591,38 @@ func _two_clients() -> bool:
 	YouTube.import_client(_client_path)
 	_fake.account = "UC-ink"
 	var got: Dictionary = await _yt.sign_in()
-	_ok((got.get("channel", {}) as Dictionary).get("id") == "UC-ink" and _saw.get("client_id") == first, "@the-ink signs in through the first project (%s)" % got.get("error", ""))
+	_ok((got.get("channel", {}) as Dictionary).get("id") == "UC-ink" and _saw.get("client_id") == first,
+		"@the-ink signs in through the first project (%s)" % got.get("error", ""))
 	YouTube.import_client(_second_path)
 	_fake.account = "UC-arc"
 	got = await _yt.sign_in()
-	_ok((got.get("channel", {}) as Dictionary).get("id") == "UC-arc" and _saw.get("client_id") == second, "@the-arc through the second, imported since (%s)" % got.get("error", ""))
-	_ok(YouTube.signed_in("UC-ink") and YouTube.signed_in("UC-arc") and YouTube.channel_client("UC-ink") == YouTube.client_key(first)
+	_ok((got.get("channel", {}) as Dictionary).get("id") == "UC-arc" and _saw.get("client_id") == second,
+		"@the-arc through the second, imported since (%s)" % got.get("error", ""))
+	_ok(YouTube.signed_in("UC-ink") and YouTube.signed_in("UC-arc") and YouTube.channel_client("UC-ink")
+		== YouTube.client_key(first)
 		and YouTube.channel_client("UC-arc") == YouTube.client_key(second), "signed in at once, each through its own client")
 	YouTube._expire("UC-ink")
 	YouTube._expire("UC-arc")
 	var refreshes := _fake.refreshes
 	var ink: Dictionary = await _yt.access_token("UC-ink")
 	var arc: Dictionary = await _yt.access_token("UC-arc")
-	_ok(ink.has("token") and arc.has("token") and _fake.refreshes == refreshes + 2, "each renews through its own, where a token is its client's alone")
-	var res: Dictionary = await _yt.upload(_video("ink2.mp4", CHUNK + 3), YouTube.video_body({"title": "To The Ink"}), "UC-ink", "")
-	_ok(not res.has("error") and _fake.last().get("account") == "UC-ink", "an upload goes up as @the-ink (%s)" % res.get("error", ""))
+	_ok(ink.has("token") and arc.has("token") and _fake.refreshes == refreshes + 2,
+		"each renews through its own, where a token is its client's alone")
+	var res: Dictionary = await _yt.upload(_video("ink2.mp4", CHUNK + 3), YouTube.video_body({"title": "To The Ink"}), "UC-ink",
+		"")
+	_ok(not res.has("error") and _fake.last().get("account") == "UC-ink", "an upload goes up as @the-ink (%s)"
+		% res.get("error", ""))
 	res = await _yt.upload(_video("arc2.mp4", CHUNK + 4), YouTube.video_body({"title": "To The Arc"}), "UC-arc", "")
-	_ok(not res.has("error") and _fake.last().get("account") == "UC-arc", "and one as @the-arc, with no sign-in between (%s)" % res.get("error", ""))
+	_ok(not res.has("error") and _fake.last().get("account") == "UC-arc", "and one as @the-arc, with no sign-in between (%s)"
+		% res.get("error", ""))
 	# the report
 	YouTube._drop_sign_in("UC-ink")
 	_fake.account = "UC-ink"
 	got = await _yt.sign_in([YouTube.SCOPE], "", "UC-ink")
-	_ok((got.get("channel", {}) as Dictionary).get("id") == "UC-ink" and _saw.get("client_id") == first and YouTube.channel_client("UC-ink") == YouTube.client_key(first),
-		"THE REPORT: a lapsed channel signs in again through its own project, whatever was imported since (%s)" % got.get("error", ""))
+	_ok((got.get("channel", {}) as Dictionary).get("id") == "UC-ink" and _saw.get("client_id") == first
+		and YouTube.channel_client("UC-ink") == YouTube.client_key(first),
+		"THE REPORT: a lapsed channel signs in again through its own project, whatever was imported since (%s)"
+			% got.get("error", ""))
 	_page = 0
 	_yt.sign_in()
 	await _frames(5)
@@ -639,7 +657,8 @@ func _card_clients() -> bool:
 	card.apply({"channel": "UC-ink", "channel_name": "@the-ink"})
 	card._seen = []
 	card._refresh_account()
-	_ok(String(card._clients.get_item_metadata(card._clients.selected)) == YouTube.client_key(first) and card._account.text.contains("flow-check"),
+	_ok(String(card._clients.get_item_metadata(card._clients.selected)) == YouTube.client_key(first)
+		and card._account.text.contains("flow-check"),
 		"a lapsed channel's card shows the client it signed in with (%s)" % card._account.text)
 	_fake.account = "UC-ink"
 	card._on_sign()
@@ -653,14 +672,18 @@ func _card_clients() -> bool:
 		"picked, nothing opens and nothing changes")
 	card._on_sign()
 	await _frames(5)
-	_ok(ex._sign == "signing_in" and _saw.get("client_id") == second and _opens == opens + 1, "Sign in again goes through the pick, though the channel is signed in")
-	_ok(ex._sign_dialog.dialog_text.contains("@the-ink through second-project") and ex._sign_dialog.dialog_text.contains("project second-project")
+	_ok(ex._sign == "signing_in" and _saw.get("client_id") == second and _opens == opens + 1,
+		"Sign in again goes through the pick, though the channel is signed in")
+	_ok(ex._sign_dialog.dialog_text.contains("@the-ink through second-project")
+		and ex._sign_dialog.dialog_text.contains("project second-project")
 		and ex._sign_dialog.dialog_text.contains("test user"),
-		"at Google's dead end the dialog names the project whose test users are asked after (%s)" % ex._sign_dialog.dialog_text.left(60))
+		"at Google's dead end the dialog names the project whose test users are asked after (%s)"
+			% ex._sign_dialog.dialog_text.left(60))
 	ex._sign_dialog.hide()
 	ex._on_sign_close()
 	await _frames(5)
-	_ok(YouTube.signed_in("UC-ink") and YouTube.channel_client("UC-ink") == YouTube.client_key(first), "cancelled, its sign-in stands as it was")
+	_ok(YouTube.signed_in("UC-ink") and YouTube.channel_client("UC-ink") == YouTube.client_key(first),
+		"cancelled, its sign-in stands as it was")
 	(_fake.testers[second] as Array).append("UC-ink")
 	card._on_sign()
 	_ok(await _until(func() -> bool: return ex._sign == "ok") and YouTube.channel_client("UC-ink") == YouTube.client_key(second),
@@ -769,14 +792,16 @@ func _card_sign_in() -> bool:
 	card._on_playlist(2)
 	_ok(card.capture()["playlist"] == "PL-2" and card.capture()["playlist_title"] == "Shorts", "a playlist picked is the block's")
 	var m: Dictionary = card.meta({"tags": []})
-	_ok(m.get("playlist") == "PL-2" and m.get("channel") == "UC-arc" and ex.scopes_for(m) == [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE],
+	_ok(m.get("playlist") == "PL-2" and m.get("channel") == "UC-arc" and ex.scopes_for(m)
+		== [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE],
 		"and the upload asks for it, with the scope it needs, on the note's channel")
 
 	# "+": another channel, which becomes the note's
 	_fake.account = "UC-ink"
 	card._on_add()
 	_ok(await _until(func() -> bool: return card.capture()["channel"] == "UC-ink"), "+ signs in to another channel, and it becomes the note's")
-	_ok(card.capture()["channel_name"] == "@the-ink" and card.capture()["playlist"] == "" and card.meta({"tags": []}).get("channel") == "UC-ink",
+	_ok(card.capture()["channel_name"] == "@the-ink" and card.capture()["playlist"] == ""
+		and card.meta({"tags": []}).get("channel") == "UC-ink",
 		"named by its handle; the playlist, the other channel's, is cleared, and uploads go to it")
 	card._seen = []
 	card._refresh_account()
@@ -820,7 +845,8 @@ func _card_sign_in() -> bool:
 	card._on_sign()
 	_ok(await _until(func() -> bool: return ex._sign == "failed"), "a sign-in meant for @the-arc that lands on @the-ink fails")
 	_ok(ex._sign_why.contains("@the-ink") and ex._sign_why.contains("@the-arc") and ex._sign_dialog.visible
-		and ex._sign_dialog.dialog_text.contains("@the-arc") and card.capture()["channel"] == "UC-arc" and not YouTube.signed_in("UC-arc"),
+		and ex._sign_dialog.dialog_text.contains("@the-arc") and card.capture()["channel"] == "UC-arc"
+			and not YouTube.signed_in("UC-arc"),
 		"saying where it landed and which to choose; the note's channel stays (%s)" % ex._sign_why)
 	_fake.account = "UC-arc"
 	ex._on_sign_action("again")
@@ -851,7 +877,8 @@ func _thumbnail() -> bool:
 	var id := str(res.get("id", ""))
 	_ok(not res.has("error") and res.get("thumbnail") == true and str(res.get("thumbnail_error", "x")).is_empty(),
 		"a queued thumbnail is set once the video is up (%s)" % res.get("thumbnail_error", res.get("error", "")))
-	_ok(_fake.thumbs.get(id, PackedByteArray()) == FileAccess.get_file_as_bytes(jpg), "YouTube got exactly the image, for that video")
+	_ok(_fake.thumbs.get(id, PackedByteArray()) == FileAccess.get_file_as_bytes(jpg),
+		"YouTube got exactly the image, for that video")
 	var file2 := _video("five.mp4", CHUNK + 7)
 	_fake.thumb_forbidden = true
 	YouTube.queue(file2, YouTube.video_body({"title": "No Thumbnail Allowed"}), "UC-arc", "", jpg)
@@ -870,7 +897,8 @@ func _frame() -> bool:
 		return true
 	var mp4 := ProjectSettings.globalize_path(ROOT + "_files/clip.mp4")
 	var out: Array = []
-	OS.execute(Deps.resolve("ffmpeg"), ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=duration=4:size=640x360:rate=25",
+	OS.execute(Deps.resolve("ffmpeg"),
+		["-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=duration=4:size=640x360:rate=25",
 		"-pix_fmt", "yuv420p", mp4], out)
 	var ex = load("res://src/export/exporter.gd").new()
 	ex._build_ui()
@@ -904,7 +932,8 @@ class FakeGoogle extends Node:
 	const CHANNELS := {"UC-arc": {"handle": "@the-arc", "title": "The Arc"}, "UC-ink": {"handle": "@the-ink", "title": "The Ink"}}
 	var named := 0             # times a sign-in's channel was asked
 	var listed := 0            # pages of playlists asked for
-	var playlists := {"UC-arc": [{"id": "PL-1", "title": "Readings"}, {"id": "PL-2", "title": "Shorts"}, {"id": "PL-3", "title": "Drafts"}],
+	var playlists := {"UC-arc": [{"id": "PL-1", "title": "Readings"}, {"id": "PL-2", "title": "Shorts"},
+		{"id": "PL-3", "title": "Drafts"}],
 		"UC-ink": [{"id": "PL-9", "title": "Ink Drafts"}]}
 	var items := {}            # playlist id -> the video ids added to it
 	var videos := {}           # video resources, including those not uploaded by this app
@@ -979,16 +1008,20 @@ class FakeGoogle extends Node:
 			if j.parse(body.get_string_from_utf8()) != OK:
 				return _json(400, {"error": {"code": 400, "message": "bad metadata"}})
 			var id := "vid-%d" % (sessions.size() + 1)
-			sessions[id] = {"id": id, "meta": j.data, "parts": str(q.get("part", "")), "declared": int(str(headers.get("x-upload-content-length", "0"))),
+			sessions[id] = {"id": id, "meta": j.data, "parts": str(q.get("part", "")),
+				"declared": int(str(headers.get("x-upload-content-length", "0"))),
 				"type": str(headers.get("x-upload-content-type", "")), "data": PackedByteArray(), "account": who["account"]}
 			order.append(id)
 			return {"status": 200, "headers": {"Location": "http://127.0.0.1:%d/session/%s" % [port, id]}}
 		if method == "POST" and path.begins_with("/thumbnails/set?"):
 			var tq := YouTube.query_of(path)
 			if thumb_forbidden:
-				return _json(403, {"error": {"code": 403, "message": "The authenticated user doesn't have permissions to upload and set custom video thumbnails.",
+				return _json(403,
+					{"error": {"code": 403,
+					"message": "The authenticated user doesn't have permissions to upload and set custom video thumbnails.",
 					"errors": [{"reason": "forbidden"}]}})
-			if tq.get("uploadType") != "media" or not str(headers.get("content-type", "")).begins_with("image/") or body.is_empty():
+			if tq.get("uploadType") != "media" or not str(headers.get("content-type", "")).begins_with("image/") \
+				or body.is_empty():
 				return _json(400, {"error": {"code": 400, "message": "bad thumbnail request"}})
 			thumbs[str(tq.get("videoId", ""))] = body
 			return _json(200, {"kind": "youtube#thumbnailSetResponse", "items": [{"default": {"url": "x"}}]})
@@ -1013,7 +1046,8 @@ class FakeGoogle extends Node:
 			var snip: Dictionary = (j.data as Dictionary).get("snippet", {})
 			var list := str(snip.get("playlistId", ""))
 			if not (playlists[who["account"]] as Array).any(func(p: Dictionary) -> bool: return p["id"] == list):
-				return _json(404, {"error": {"code": 404, "message": "Playlist not found.", "errors": [{"reason": "playlistNotFound"}]}})
+				return _json(404,
+					{"error": {"code": 404, "message": "Playlist not found.", "errors": [{"reason": "playlistNotFound"}]}})
 			var vids: Array = items.get(list, [])
 			vids.append(str((snip.get("resourceId", {}) as Dictionary).get("videoId", "")))
 			items[list] = vids
@@ -1043,7 +1077,8 @@ class FakeGoogle extends Node:
 				if held.is_empty() or not refresh_ok or held.get("client") != f.get("client_id"):
 					return _json(400, {"error": "invalid_grant", "error_description": "Token has been expired or revoked."})
 				refreshes += 1
-				return _json(200, {"access_token": _issue(held), "expires_in": 3599, "scope": held["scope"], "token_type": "Bearer"})
+				return _json(200,
+					{"access_token": _issue(held), "expires_in": 3599, "scope": held["scope"], "token_type": "Bearer"})
 		return _json(400, {"error": "unsupported_grant_type"})
 
 	func _chunk(id: String, range_text: String, body: PackedByteArray) -> Dictionary:
@@ -1120,7 +1155,8 @@ class FakeGoogle extends Node:
 			return _json(400, {"error": {"message": "bad video update request"}})
 		var status: Dictionary = data["status"]
 		for key in status:
-			if key not in ["privacyStatus", "embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids", "containsSyntheticMedia"]:
+			if key not in ["privacyStatus", "embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+				"containsSyntheticMedia"]:
 				return _json(400, {"error": {"message": "invalid status field"}})
 		videos[id]["status"] = status
 		managed.append(id)

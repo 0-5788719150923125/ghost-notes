@@ -100,7 +100,8 @@ func _run() -> void:
 	var runs := _screens.redactions(lines)
 	# the boxes are the frame's
 	var groups := DispatchCensor.groups(runs)
-	_ok(runs.size() == 5 and groups.size() == 3, "runs on lines next to each other are one box, a line apart two (%d runs, %d boxes)" % [runs.size(), groups.size()])
+	_ok(runs.size() == 5 and groups.size() == 3,
+		"runs on lines next to each other are one box, a line apart two (%d runs, %d boxes)" % [runs.size(), groups.size()])
 	_ok(_screens.redactions(plain).is_empty(), "the control: plain lines have no runs")
 	var censored := await _frame(lines, true, 3.0)
 	var bare := await _frame(lines, false, 3.0)
@@ -175,7 +176,8 @@ func _run() -> void:
 	var same := true
 	for y in range(0, SIZE.y, 2):
 		for x in range(0, SIZE.x, 2):
-			if not _inside(boxes, Vector2(x, y) + Vector2(0.5, 0.5), 1.5) and not censored.get_pixel(x, y).is_equal_approx(bare.get_pixel(x, y)):
+			if not _inside(boxes, Vector2(x, y) + Vector2(0.5, 0.5), 1.5) \
+				and not censored.get_pixel(x, y).is_equal_approx(bare.get_pixel(x, y)):
 				same = false
 	_ok(same, "a pixel outside the boxes changed")
 	# the tracker: never short of the words, a beat behind a sudden move, wavering at rest, a function of show time
@@ -207,7 +209,8 @@ func _run() -> void:
 		tr.cover(runs, _glass, CURVE, _cam, 11.0 + float(f) / 60.0)
 		held_all = held_all and _holds(tr, groups)
 	_ok(jump >= 20.0 and w_jump >= w_rest + jump * 0.5,
-		"a sudden move: the box trails a beat behind (%.1f px wide at rest, %.1f just after a %.1f px move)" % [w_rest, w_jump, jump])
+		"a sudden move: the box trails a beat behind (%.1f px wide at rest, %.1f just after a %.1f px move)"
+			% [w_rest, w_jump, jump])
 	_ok(_within(tr.boxes[0], groups[0]["rect"]), "half a second after the move, the box is back round the words")
 	_ok(held_all, "a box was short of its words while the camera moved")
 	# turned to the words: the glass turned about its own face, the box turns with their baseline
@@ -220,15 +223,19 @@ func _run() -> void:
 	var b_t: Dictionary = tilted.boxes[0]
 	var oriented := (b_t["half"] as Vector2).x * (b_t["half"] as Vector2).y * 4.0
 	var upright := DispatchCensor.seen(groups[0]["rect"], _glass, CURVE, _cam)
-	_ok(absf(angle_difference(float(b_t["angle"]), float(along["angle"]))) < deg_to_rad(0.5) and absf(float(b_t["angle"])) > deg_to_rad(8.0)
+	_ok(absf(angle_difference(float(b_t["angle"]), float(along["angle"]))) < deg_to_rad(0.5) and absf(float(b_t["angle"]))
+		> deg_to_rad(8.0)
 		and _holds_words(b_t, groups[0]["rect"], 0.01) and _within(b_t, groups[0]["rect"]),
-		"the glass turned, the box turns with the words' baseline and still holds them (%.1f degrees)" % rad_to_deg(float(b_t["angle"])))
-	_ok(upright.get_area() > oriented * 1.3, "the control: an upright box round the same words is far larger (%.0f against %.0f px)" % [upright.get_area(), oriented])
+		"the glass turned, the box turns with the words' baseline and still holds them (%.1f degrees)"
+			% rad_to_deg(float(b_t["angle"])))
+	_ok(upright.get_area() > oriented * 1.3,
+		"the control: an upright box round the same words is far larger (%.0f against %.0f px)" % [upright.get_area(), oriented])
 	_glass.rotate_object_local(Vector3.BACK, -turn)
 	tilted.free()
 	tr.free()
 	again.free()
-	print("dispatch_redact_check: %s (%d checks, %d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
+	print("dispatch_redact_check: %s (%d checks, %d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
 
@@ -302,7 +309,8 @@ func _shards(b: Dictionary) -> Dictionary:
 				out[id] = {"all": [], "inner": []}
 			(out[id]["all"] as Array).append(Vector2i(x, y))
 			var interior := own.grow(-1.5).has_point(l)
-			for d in [Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.5), Vector2(0, -1.5), Vector2(1.1, 1.1), Vector2(-1.1, -1.1), Vector2(1.1, -1.1), Vector2(-1.1, 1.1)]:
+			for d in [Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.5), Vector2(0, -1.5), Vector2(1.1, 1.1),
+				Vector2(-1.1, -1.1), Vector2(1.1, -1.1), Vector2(-1.1, 1.1)]:
 				interior = interior and DispatchCensor.shard(lines, (l + d) * scale) == id
 			if interior:
 				(out[id]["inner"] as Array).append(Vector2i(x, y))

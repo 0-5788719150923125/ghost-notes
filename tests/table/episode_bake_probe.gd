@@ -1,9 +1,9 @@
 extends Node
 
 ## An episode baked as its export baked it (next/table_physics.md): the episode a take's sidecar names, stood from a copy of its
-## folder, its acts scheduled on the take's own word times, and what is in things baked through the whole show on this thread - then
-## the parts asked for followed frame by frame, and the liquids, streams and holds said. The bake is what the picture draws, so
-## causes are found here, not by rendering.
+## folder, its acts scheduled on the take's own word times, and what is in things baked through the whole show on this thread -
+## then the parts asked for followed frame by frame, and the liquids, streams and holds said. The bake is what the picture draws,
+## so causes are found here, not by rendering.
 ##
 ##   tests/run_boot_probe.sh tests/table/episode_bake_probe.gd 3600 --take=<user://generative/take_N.json> \
 ##       [--watch=ladle,feather,cork] [--from=0] [--to=end] [--every=0.5] [--acts] [--acts-file=<acts.json>]
@@ -12,55 +12,57 @@ extends Node
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table/episode_bake_probe.gd 3600 --take=... --shots=29,228.5 [--out=<dir>]
 ##
 ## `--take=<the episode's folder>/take.json` (the "Voice" row's take, next/editing.md) works too: its words are the times the live
-## table and the export plan on (`TablePlan.take_times`). A take whose book names `start_words`, `start_index` and `start_time` is a
-## reading started mid-way (a scrub): its words from there, timed from 0, and what was done before them baked first
-## ([member TablePhysics._t0]).
+## table and the export plan on (`TablePlan.take_times`). A take whose book names `start_words`, `start_index` and `start_time` is
+## a reading started mid-way (a scrub): its words from there, timed from 0, and what was done before them baked first ([member
+## TablePhysics._t0]).
 ##
 ## - `--placed`: each thing the table moved from where it was written, how far and why, and each it could not stand.
-## - `--watch`: parts or things whose names hold any of these words: place (cm), tilt and turn (degrees), whether a hand has it and
-##   how far off its hand, and what last held it back.
+## - `--watch`: parts or things whose names hold any of these words: place (cm), tilt and turn (degrees), whether a hand has it
+##   and how far off its hand, and what last held it back.
 ## - `--acts`: when each act runs, as the schedule placed it. `--acts-file`: the copy's `acts.json` replaced by this one.
-## - `--shots`: on a real renderer, the picture at each of these moments (seconds) as the export drew it, 1280x720, written to `--out`
-##   (default the copy's folder) as `shot_<t>.png`.
-## - `--live`: played as the app plays it - the table built on a worker, the words a sentence at a time `--ahead` seconds before they
-##   are said, the bake on a thread of its own, the wall's clock (held only while the show waits for its bake) - and each frame that
-##   held this thread over 50 ms said, with what took it. Its first frames: the format mounted, the table put back in the tree, and
-##   the 20 frames that first draw it (the camera is never placed, so they draw all of it, a cost the app never pays).
-## - `--script`: the episode's `script.md` as it stands now, its words timed from the plan's estimate (`--pace=1`); a take carries the
-##   script it was exported from.
+## - `--shots`: on a real renderer, the picture at each of these moments (seconds) as the export drew it, 1280x720, written to
+##   `--out` (default the copy's folder) as `shot_<t>.png`.
+## - `--live`: played as the app plays it - the table built on a worker, the words a sentence at a time `--ahead` seconds before
+##   they are said, the bake on a thread of its own, the wall's clock (held only while the show waits for its bake) - and each
+##   frame that held this thread over 50 ms said, with what took it. Its first frames: the format mounted, the table put back in
+##   the tree, and the 20 frames that first draw it (the camera is never placed, so they draw all of it, a cost the app never
+##   pays).
+## - `--script`: the episode's `script.md` as it stands now, its words timed from the plan's estimate (`--pace=1`); a take carries
+##   the script it was exported from.
 ## - `--trace=T0,T1,step`: baked to each moment on this thread, each watched body's state there (held, asleep, host, last touched,
-##   what held it back) - a loose thing's middle where the frame draws it and where the solver has it, and what holds it: the solids
-##   its spheres sleep on, rest on and are carried in, the inside its middle is in, or what it lies on again ([method _loose_state]);
-##   with `--spheres`, each of its spheres too.
-## - `--seek=T,wK:after,...` (with `--live`): played to `--to`, then scrubbed as the reading scrubs - started again from the sentence
-##   holding T, or from spoken word K, timed from 0 - and played `after` seconds (`--after`): whether the table and its bake stood,
-##   how long the show waited, and how far each watched part is drawn from where the first pass drew it.
+##   what held it back) - a loose thing's middle where the frame draws it and where the solver has it, and what holds it: the
+##   solids its spheres sleep on, rest on and are carried in, the inside its middle is in, or what it lies on again ([method
+##   _loose_state]); with `--spheres`, each of its spheres too.
+## - `--seek=T,wK:after,...` (with `--live`): played to `--to`, then scrubbed as the reading scrubs - started again from the
+##   sentence holding T, or from spoken word K, timed from 0 - and played `after` seconds (`--after`): whether the table and its
+##   bake stood, how long the show waited, and how far each watched part is drawn from where the first pass drew it.
 ## - `--stalls=T0,T1`: the stretch baked first, then every frame of it played - each over 50 ms said, with what took it.
 ## - `--held`: each painting program's held keys: how many a tool is stood off its surface at, how far, where, and how far it is
 ##   lifted between them. With `--audit`, a painting tool off what it paints while the law has it pressing is said too
 ##   (`GHOST_AUDIT_WHY=1`: whether the law's own place or the drawn one is off).
-## - `--profile=T`: bake through T+2, then measure 60 frames of playback there: the work's CPU cost, the format's CPU cost and wall
-##   time per frame (GHOST_PROBE_GPU=1 for rendering).
-## - `--audit`: baked whole and every frame looked at against what must always hold: liquid neither made nor lost; a body in nothing
-##   solid, nor through the table (a part riding a body, a stopper, posed with it; what the table was built with said apart, "as built");
-##   no jump between frames; a hand's thing not held far off its hand; nothing let go hanging in the
-##   air; a loose thing inside its vessel's walls; a surface moving smoothly; a painting tool's own surface in nothing but what gives,
-##   to a millimeter (a pot's wall is three). Each said once, with when and how much.
-## - `--contacts`: after baking, each frame from `--from` through `--to` checks the drawn sheets against thin tools' full capsules,
-##   with 0.2 mm tolerance. Unlike the general audit's slower geometry sampling, it checks at the bake's 60 frames a second.
+## - `--profile=T`: bake through T+2, then measure 60 frames of playback there: the work's CPU cost, the format's CPU cost and
+##   wall time per frame (GHOST_PROBE_GPU=1 for rendering).
+## - `--audit`: baked whole and every frame looked at against what must always hold: liquid neither made nor lost; a body in
+##   nothing solid, nor through the table (a part riding a body, a stopper, posed with it; what the table was built with said
+##   apart, "as built"); no jump between frames; a hand's thing not held far off its hand; nothing let go hanging in the air; a
+##   loose thing inside its vessel's walls; a surface moving smoothly; a painting tool's own surface in nothing but what gives, to
+##   a millimeter (a pot's wall is three). Each said once, with when and how much.
+## - `--contacts`: after baking, each frame from `--from` through `--to` checks the drawn sheets against thin tools' full
+##   capsules, with 0.2 mm tolerance. Unlike the general audit's slower geometry sampling, it checks at the bake's 60 frames a
+##   second.
 ## - `--no-keep-out`: the drawn tools left as their plans place them (TablePaint.keep_out off).
-## - `--plan-only` (with `--heard`): the live plans alone, nothing baked - each act's time and every stretch over 8 s the painting hand
-##   stands idle. `--to` stops it there.
-## - `--heard[=LEAD]`: the show as a live plan comes to know it, on this thread: words a sentence at a time, `--ahead` seconds before
-##   they are said, the bake LEAD seconds (12) past the clock, each new plan taken as the app takes it - and whatever follows
-##   (`--audit`, `--series`) reads that bake. No wall clock.
-## - `--series=<file>`, `--against=<file>`: every body and liquid sampled five times a second into a file, and said where it parts from
-##   another's (`--series=whole.bin` on the whole plan, then `--heard --series=heard.bin --against=whole.bin`: what a live show does
-##   that the whole plan does not). `--compare=a,b`: just that, of two files.
+## - `--plan-only` (with `--heard`): the live plans alone, nothing baked - each act's time and every stretch over 8 s the painting
+##   hand stands idle. `--to` stops it there.
+## - `--heard[=LEAD]`: the show as a live plan comes to know it, on this thread: words a sentence at a time, `--ahead` seconds
+##   before they are said, the bake LEAD seconds (12) past the clock, each new plan taken as the app takes it - and whatever
+##   follows (`--audit`, `--series`) reads that bake. No wall clock.
+## - `--series=<file>`, `--against=<file>`: every body and liquid sampled five times a second into a file, and said where it parts
+##   from another's (`--series=whole.bin` on the whole plan, then `--heard --series=heard.bin --against=whole.bin`: what a live
+##   show does that the whole plan does not). `--compare=a,b`: just that, of two files.
 ## - always: each liquid whose volume changed, at every sample; the streams in the air; each act's held back.
 ##
-## Read-only: the episode is copied to a scratch folder on the real disk (`--copy=<dir>`, by default the project's `dist/episode_bake_probe/`,
-## which Godot never imports), and nothing is written but the copy.
+## Read-only: the episode is copied to a scratch folder on the real disk (`--copy=<dir>`, by default the project's
+## `dist/episode_bake_probe/`, which Godot never imports), and nothing is written but the copy.
 
 var format: TableFormat
 var subs: Subtitles
@@ -137,24 +139,26 @@ func _run() -> void:
 	add_child(subs)
 	format.bind_captions(subs)
 	# ...its intro held as the take's bookend held it: the plan is made from it
-	var held_in := float((take.get("bookend", {}) as Dictionary).get("in", Director.intro_hold)) if take.get("bookend") is Dictionary else Director.intro_hold
+	var held_in := float((take.get("bookend", {}) as Dictionary).get("in", Director.intro_hold)) \
+		if take.get("bookend") is Dictionary else Director.intro_hold
 	Director.intro_hold = held_in
 	subs.words = take.get("words", [])
-	# ...or the episode's script as it stands now (`--script`), its words timed from the plan's own estimate (a take carries the script it
-	# was exported from)
+	# ...or the episode's script as it stands now (`--script`), its words timed from the plan's own estimate (a take carries the
+	# script it was exported from)
 	var from_script := _arg(args, "script", "") != ""
 	if from_script:
 		book["source"] = FileAccess.get_file_as_string(src_dir.path_join("script.md"))
 		for key in ["start_words", "start_index", "start_time"]:
 			book.erase(key)
 		subs.words = []
-	# ...or, played live, a sentence at a time, its words arriving `--ahead` seconds before its first is said, and the bake on a thread
-	# of its own, as the app has it
+	# ...or, played live, a sentence at a time, its words arriving `--ahead` seconds before its first is said, and the bake on a
+	# thread of its own, as the app has it
 	var live := _arg(args, "live", "") != ""
 	var ahead := _arg(args, "ahead", "4").to_float()
 	var all_words: Array = subs.words
 	var heard := _arg(args, "heard", "") != ""
-	# (`--plan-only`, with `--heard`: the plans alone, nothing baked - each act's time and every stretch the painting hand stands idle)
+	# (`--plan-only`, with `--heard`: the plans alone, nothing baked - each act's time and every stretch the painting hand stands
+	# idle)
 	var plan_only := _arg(args, "plan-only", "") != ""
 	if live:
 		TablePhysics.threaded = true
@@ -187,8 +191,8 @@ func _run() -> void:
 				settled_us = Time.get_ticks_usec() - s0
 		print("episode_bake_probe: the table built on a worker in %d ms - %d frames drawn meanwhile, %d over 50 ms, the longest %d ms" % [
 			Time.get_ticks_msec() - clock, drawn, over, longest])
-		# ...and what is still on this thread: the format mounted, the first frame after it, the table put back in the tree, and the
-		# frames that first draw it (materials' pipelines, shadow maps)
+		# ...and what is still on this thread: the format mounted, the first frame after it, the table put back in the tree, and
+		# the frames that first draw it (materials' pipelines, shadow maps)
 		var after := PackedStringArray()
 		format._work.profiling = true
 		format._work.profile = {}
@@ -203,7 +207,8 @@ func _run() -> void:
 					print("episode_bake_probe: the first frame back, the table's work: %s" % ", ".join(spent))
 			after.append(str(Time.get_ticks_msec() - last))
 			last = Time.get_ticks_msec()
-		# (the Director held, the table's camera is never placed: these first frames draw it from where a camera starts, all of it)
+		# (the Director held, the table's camera is never placed: these first frames draw it from where a camera starts, all of
+		# it)
 		print("episode_bake_probe: mounted in %.1f ms, the first frame after %d ms; put back in the tree in %.1f ms; the 20 frames after: %s ms" % [
 			mounted_us / 1000.0, first, settled_us / 1000.0, ", ".join(after)])
 	TableFormat.away_in_tests = false
@@ -211,11 +216,13 @@ func _run() -> void:
 		all_words = _words_of_plan(_arg(args, "pace", "1").to_float())
 		subs.words = _arrived(all_words, ahead, 0.0) if live or heard else all_words
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 	var w: TableWork = format._work
 	var ph: TablePhysics = w.physics
-	# (`--phases=ACT`: that act's plan as the painter lays it - each phase's kind, element and seconds into the act - against its run)
+	# (`--phases=ACT`: that act's plan as the painter lays it - each phase's kind, element and seconds into the act - against its
+	# run)
 	if _arg(args, "phases", "") != "" and w.paint != null:
 		var want := _arg(args, "phases", "")
 		for r in w.runs:
@@ -229,21 +236,28 @@ func _run() -> void:
 				print("  phases of %s (%.2f - %.2f):" % [want, float(r["t0"]), float(r["t1"])])
 				for phz in pl["phases"]:
 					var pd: Dictionary = phz
-					print("    %-6s %-8s %8.2f - %8.2f  (show %8.2f - %8.2f)" % [String(pd["kind"]), String(pd.get("el", "")), float(pd["a"]), float(pd["b"]), float(r["t0"]) + float(pd["a"]), float(r["t0"]) + float(pd["b"])])
-	# (`--no-keep-out`: a drawn painting tool left as its plan places it, [method TablePaint._kept_out] off - what the guard changes)
+					print("    %-6s %-8s %8.2f - %8.2f  (show %8.2f - %8.2f)"
+						% [String(pd["kind"]), String(pd.get("el", "")), float(pd["a"]), float(pd["b"]), float(r["t0"])
+						+ float(pd["a"]), float(r["t0"]) + float(pd["b"])])
+	# (`--no-keep-out`: a drawn painting tool left as its plan places it, [method TablePaint._kept_out] off - what the guard
+	# changes)
 	if _arg(args, "no-keep-out", "") != "" and w.paint != null:
 		w.paint.keep_out = false
-	print("episode_bake_probe: %s - %d things, %d works, %d acts, stood in %d ms" % [copy, w.things.size(), w.works.size(), w.acts.size(), Time.get_ticks_msec() - clock])
+	print("episode_bake_probe: %s - %d things, %d works, %d acts, stood in %d ms"
+		% [copy, w.things.size(), w.works.size(), w.acts.size(), Time.get_ticks_msec() - clock])
 	# ...each thing the table moved from where it was written, how far and why (`--placed`: [method TableThings.blueprint])
 	if _arg(args, "placed", "") != "":
 		var bp := format.blueprint()
 		for th in bp.get("things", []):
 			var d: Dictionary = th
 			if float(d.get("moved", 0.0)) > 0.0005:
-				print("  placed: %s moved %.1f cm - %s" % [String(d["name"]), float(d["moved"]) * 100.0, String(d.get("why", ""))])
+				print("  placed: %s moved %.1f cm - %s"
+					% [String(d["name"]), float(d["moved"]) * 100.0, String(d.get("why", ""))])
 		for u in bp.get("unstood", []):
-			print("  placed: %s not stood - %s" % [String((u as Dictionary).get("name", "")), String((u as Dictionary).get("why", ""))])
-	# ...how far each painting tool is held off its surface (`--held`): each program's held keys' stand-off, where the surface is under it
+			print("  placed: %s not stood - %s"
+				% [String((u as Dictionary).get("name", "")), String((u as Dictionary).get("why", ""))])
+	# ...how far each painting tool is held off its surface (`--held`): each program's held keys' stand-off, where the surface is
+	# under it
 	if _arg(args, "held", "") != "" and w.paint != null:
 		for si in w.paint.skins.size():
 			var sd: Dictionary = w.paint.skins[si]
@@ -274,7 +288,8 @@ func _run() -> void:
 					if hs[k].w > 0.004 and said < 6:
 						said += 1
 						var kk: Array = prog_keys[k]
-						print("      key %d at (%.1f, %.1f) mm, pressed %.1f, stood off %.1f mm, held %s" % [k, float(kk[1]), float(kk[2]), float(kk[4]), hs[k].w * 1000.0,
+						print("      key %d at (%.1f, %.1f) mm, pressed %.1f, stood off %.1f mm, held %s"
+							% [k, float(kk[1]), float(kk[2]), float(kk[4]), hs[k].w * 1000.0,
 							Vector3(hs[k].x, hs[k].y, hs[k].z)])
 	for n in w.notes:
 		print("  note: " + n)
@@ -290,7 +305,8 @@ func _run() -> void:
 	if _arg(args, "acts", "") != "":
 		for r in w.runs:
 			var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
-			print("  act %-22s %7.2f - %7.2f  %s" % [a["name"], float(r["t0"]), float(r["t1"]), String(a.get("about", "")).left(80)])
+			print("  act %-22s %7.2f - %7.2f  %s"
+				% [a["name"], float(r["t0"]), float(r["t1"]), String(a.get("about", "")).left(80)])
 	# ...the watched: each work or thing whose name holds a word asked for
 	var picks: Array = []   # [{label, wi (a work), ti (a thing)}]
 	for wi in w.works.size():
@@ -307,7 +323,9 @@ func _run() -> void:
 				break
 	for p in picks:
 		var key := int((p as Dictionary)["wi"]) if int((p as Dictionary)["wi"]) >= 0 else -1 - int((p as Dictionary)["ti"])
-		print("  watching %s (%s)" % [(p as Dictionary)["label"], "a rigid body" if ph._rigid_of.has(key) else ("loose" if ph._loose_of.has(key) else "posed by the work")])
+		print("  watching %s (%s)"
+			% [(p as Dictionary)["label"], "a rigid body" if ph._rigid_of.has(key)
+			else ("loose" if ph._loose_of.has(key) else "posed by the work")])
 	# ...or as a live plan comes to know it (`--heard`): new words, a new plan, the bake already past where it changes
 	if heard:
 		var lead := _arg(args, "heard", "12").to_float()
@@ -334,7 +352,8 @@ func _run() -> void:
 				ph.bake_until(s_at + lead)
 			if s_at - said_at >= 60.0:
 				said_at = s_at
-				print("  heard to %6.1f s, %d plans, in %6.1f s, baked to %.1f" % [s_at, plans, float(Time.get_ticks_msec() - clock) / 1000.0, ph.baked_to()])
+				print("  heard to %6.1f s, %d plans, in %6.1f s, baked to %.1f"
+					% [s_at, plans, float(Time.get_ticks_msec() - clock) / 1000.0, ph.baked_to()])
 			s_at += 0.25
 		end = 0.0
 		for r in w.runs:
@@ -353,8 +372,8 @@ func _run() -> void:
 				if hand_end > -INF and float(r["t0"]) - hand_end > 8.0:
 					print("    IDLE %.1f s (%.1f - %.1f)" % [float(r["t0"]) - hand_end, hand_end, float(r["t0"])])
 					gaps += 1
-				# ...and the hand put down inside its act: an act longer than its work puts its tool back and stands still to its end
-				# ([method TablePaint.plan_of]'s `still`)
+				# ...and the hand put down inside its act: an act longer than its work puts its tool back and stands still to its
+				# end ([method TablePaint.plan_of]'s `still`)
 				var done := float(r["t1"])
 				for tr in a["tracks"]:
 					if String((tr as Dictionary)["law"]) != "paint":
@@ -393,7 +412,8 @@ func _run() -> void:
 					format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 				cpu_us += Time.get_ticks_usec() - before
 				await get_tree().process_frame
-			print("  profile %s at %.1f: CPU %.2f ms, wall %.2f ms/frame" % [mode, at, cpu_us / 60000.0, (Time.get_ticks_usec() - started) / 60000.0])
+			print("  profile %s at %.1f: CPU %.2f ms, wall %.2f ms/frame"
+				% [mode, at, cpu_us / 60000.0, (Time.get_ticks_usec() - started) / 60000.0])
 			if mode == "work" and not w.profile.is_empty():
 				var parts := PackedStringArray()
 				for key in w.profile:
@@ -419,8 +439,8 @@ func _run() -> void:
 		print(" ".join(line))
 		get_tree().quit(0)
 		return
-	# each watched body as the bake has it (`--trace=T0,T1,step`): baked up to each moment on this thread - held, asleep, what it rests on
-	# and last touched, what held it back
+	# each watched body as the bake has it (`--trace=T0,T1,step`): baked up to each moment on this thread - held, asleep, what it
+	# rests on and last touched, what held it back
 	if _arg(args, "trace", "") != "":
 		var tr_at := _arg(args, "trace", "").split(",")
 		var ts := String(tr_at[0]).to_float()
@@ -437,8 +457,10 @@ func _run() -> void:
 				var pd: Dictionary = p
 				var key := int(pd["wi"]) if int(pd["wi"]) >= 0 else -1 - int(pd["ti"])
 				if ph._loose_of.has(key):
-					print("%7.2f [%s] %-34s %s" % [ts, ",".join(acting), String(pd["label"]).left(34), _loose_state(w, ph, key, ts)])
-					# ...and with `--spheres`, each of its spheres: where, how far into the solid nearest it, what it rests on and rides in
+					print("%7.2f [%s] %-34s %s"
+						% [ts, ",".join(acting), String(pd["label"]).left(34), _loose_state(w, ph, key, ts)])
+					# ...and with `--spheres`, each of its spheres: where, how far into the solid nearest it, what it rests on and
+					# rides in
 					if args.has("--spheres") and int((ph.loose[int(ph._loose_of[key])] as Dictionary)["body"]) >= 0:
 						for i in ((ph.sim.bodies[int((ph.loose[int(ph._loose_of[key])] as Dictionary)["body"])] as Dictionary)["ids"] as PackedInt32Array):
 							if ph.sim.alive[i] != 1:
@@ -456,7 +478,8 @@ func _run() -> void:
 							print("          sphere %d at (%.2f, %.2f, %.2f) cm, r %.1f mm, %s from %s, touch %s, ride %s, host %s, v %.3f m/s" % [i,
 								ph.sim.x[i].x * 100.0, ph.sim.x[i].y * 100.0, ph.sim.x[i].z * 100.0, ph.sim.r[i] * 1000.0,
 								("%.1f mm" % (nd * 1000.0)) if near >= 0 else "far", ph._solid_label(near) if near >= 0 else "-",
-								str(ph.sim.touch[i]), str(ph.sim._ride[i]) if i < ph.sim._ride.size() else "-", str(ph.sim.host[i]), ph.sim.v[i].length()])
+								str(ph.sim.touch[i]), str(ph.sim._ride[i]) if i < ph.sim._ride.size() else "-",
+									str(ph.sim.host[i]), ph.sim.v[i].length()])
 					continue
 				if not ph._rigid_of.has(key):
 					continue
@@ -469,7 +492,8 @@ func _run() -> void:
 				var bm: Vector3 = b["c"]
 				print("%7.2f [%s] %-34s at (%.1f, %.1f, %.1f) cm, its middle (%.1f, %.1f, %.1f), tilt %3.0f, %s%s, host %s, touch %s%s" % [ts, ",".join(acting), String(pd["label"]).left(34), at.x * 100.0, at.y * 100.0, at.z * 100.0,
 					bm.x * 100.0, bm.y * 100.0, bm.z * 100.0, tilt,
-					"DORMANT " if bool(b.get("dormant", false)) else "", "held" if b["held"] != null else ("asleep" if bool(b["asleep"]) else "awake"),
+					"DORMANT " if bool(b.get("dormant", false)) else "", "held" if b["held"] != null
+						else ("asleep" if bool(b["asleep"]) else "awake"),
 					ph._solid_label(hs) if hs >= 0 else str(hs), ph._solid_label(tc) if tc >= 0 else str(tc),
 					(", held back by " + ph._solid_label(int(b.get("by", -1)))) if int(b.get("by", -1)) != -1 else ""])
 			# ...what is awake, by what it belongs to: what the solver is spending its substeps on
@@ -492,13 +516,14 @@ func _run() -> void:
 				tr_v[li] = v
 				var under := ph._displacers(li)
 				print("%7.2f %-40s %.1f ml, surface %.2f cm, tilt (%.2f, %.2f), pouring %.0f ml/s, %.1f ml stands in it (%.1f as built)" % [ts, ph._liquid_label(li).left(40), v,
-					(S["c"] as Vector3).y * 100.0, (S["d"] as Vector2).x, (S["d"] as Vector2).y, float(S["q"]) * 1e6, TablePhysics._under(under, (S["c"] as Vector3).y) * 1e6,
+					(S["c"] as Vector3).y * 100.0, (S["d"] as Vector2).x, (S["d"] as Vector2).y, float(S["q"]) * 1e6,
+						TablePhysics._under(under, (S["c"] as Vector3).y) * 1e6,
 					float((ph.liquids[li] as Dictionary).get("d0", 0.0)) * 1e6])
 			ts += step
 		get_tree().quit(0)
 		return
-	# what one act's moves cost to work out (`--carry-cost=<act>`): each entry posed afresh at its end and at its middle (where it lifts
-	# over what is in its way), on this thread, by what took the time
+	# what one act's moves cost to work out (`--carry-cost=<act>`): each entry posed afresh at its end and at its middle (where it
+	# lifts over what is in its way), on this thread, by what took the time
 	if _arg(args, "carry-cost", "") != "":
 		var act_name := _arg(args, "carry-cost", "")
 		w.profiling = true
@@ -516,24 +541,27 @@ func _run() -> void:
 					var parts := PackedStringArray()
 					for key in w.profile:
 						parts.append("%s %.0f ms" % [key, int(w.profile[key]) / 1000.0])
-					print("  %s %s (%s) at its %s: %.0f ms  [%s]" % [act_name, ch, String((ed["track"] as Dictionary).get("law", "")), at[0],
+					print("  %s %s (%s) at its %s: %.0f ms  [%s]"
+						% [act_name, ch, String((ed["track"] as Dictionary).get("law", "")), at[0],
 						(Time.get_ticks_usec() - c0) / 1000.0, ", ".join(parts)])
 		get_tree().quit(0)
 		return
-	# played live, from `--from` to `--to`: the clock the wall's, as the voice's player keeps it (held only while the show waits for its
-	# bake) - every frame's cost on this thread, each over 50 ms said with what took it and how far the bake was ahead
+	# played live, from `--from` to `--to`: the clock the wall's, as the voice's player keeps it (held only while the show waits
+	# for its bake) - every frame's cost on this thread, each over 50 ms said with what took it and how far the bake was ahead
 	if live:
 		var seen := {}    # a tenth of a second of the episode's clock -> each watched part's place as drawn then
 		var first: Dictionary = await _play(all_words, ahead, t_from, t_to, picks, seen, false)
 		_said_played(first)
 		_streams_said(format._work.physics)
-		# ...and scrubbed back (`--seek=T`): the reading started again from the sentence holding T, its words timed from 0 - and how long
-		# until the show plays, whether the table and its bake stood, and where the watched parts are drawn against the first pass
+		# ...and scrubbed back (`--seek=T`): the reading started again from the sentence holding T, its words timed from 0 - and
+		# how long until the show plays, whether the table and its bake stood, and where the watched parts are drawn against the
+		# first pass
 		var seek_arg := _arg(args, "seek", "")
 		for step in (seek_arg.split(",", false) if seek_arg != "" else PackedStringArray()):
 			# ...T[:after], or wK[:after]: spoken word K, the script's words being the spoken words one for one
 			var what := String(step).get_slice(":", 0)
-			var after := String(step).get_slice(":", 1).to_float() if String(step).contains(":") else _arg(args, "after", "20").to_float()
+			var after := String(step).get_slice(":", 1).to_float() if String(step).contains(":") \
+				else _arg(args, "after", "20").to_float()
 			var fi := 0
 			if what.begins_with("w"):
 				fi = what.substr(1).to_int()
@@ -571,7 +599,8 @@ func _run() -> void:
 			var second: Dictionary = await _play(again, ahead, 0.0, after, picks, seen, true)
 			_said_played(second)
 			print("episode_bake_probe: after the scrub - the same table %s, %.1f s waited, %d ms in all; drawn against the first pass: %s" % [
-				"STOOD" if format._work == was_work else "was BUILT AGAIN", float(second["waited"]), Time.get_ticks_msec() - started, str(second["against"])])
+				"STOOD" if format._work == was_work else "was BUILT AGAIN", float(second["waited"]), Time.get_ticks_msec()
+					- started, str(second["against"])])
 			if _arg(args, "acts", "") != "":
 				for r in format._work.runs:
 					var a: Dictionary = format._work.acts[int((r as Dictionary)["i"])]
@@ -579,8 +608,8 @@ func _run() -> void:
 		Spectrum.virtual_clock = -1.0
 		get_tree().quit(0)
 		return
-	# The frames that stall a live show, from T0 to T1: the stretch baked first, then every frame of it played at 60 a second as the app's
-	# thread plays it, each over 50 ms said with what it spent it on.
+	# The frames that stall a live show, from T0 to T1: the stretch baked first, then every frame of it played at 60 a second as
+	# the app's thread plays it, each over 50 ms said with what it spent it on.
 	if _arg(args, "stalls", "") != "":
 		var span := _arg(args, "stalls", "0,%f" % end).split(",")
 		var s0 := String(span[0]).to_float()
@@ -618,12 +647,13 @@ func _run() -> void:
 				print("  STALL at %7.2f s: %6.0f ms  [%s]  (%s)" % [s, ms, ", ".join(parts), ", ".join(acting)])
 			await get_tree().process_frame
 			s += 1.0 / 60.0
-		print("episode_bake_probe: %d frames from %.1f to %.1f s, %.2f ms a frame, the worst %.0f ms" % [n, s0, s1, spent / maxf(n, 1), worst])
+		print("episode_bake_probe: %d frames from %.1f to %.1f s, %.2f ms a frame, the worst %.0f ms"
+			% [n, s0, s1, spent / maxf(n, 1), worst])
 		Spectrum.virtual_clock = -1.0
 		get_tree().quit(0)
 		return
-	# the gaps asked for, as drawn: every watched part's drawn surface against what is drawn under it - a ray down from over each vertex
-	# onto everything else (the table's top too): the least is how far it floats (or, under 0, sinks)
+	# the gaps asked for, as drawn: every watched part's drawn surface against what is drawn under it - a ray down from over each
+	# vertex onto everything else (the table's top too): the least is how far it floats (or, under 0, sinks)
 	var gaps := _arg(args, "gaps", "").split(",", false)
 	if not gaps.is_empty():
 		for sh in gaps:
@@ -674,7 +704,8 @@ func _run() -> void:
 		for k in range(maxi(k0, 1), mini(ph._k, ph.frames.size())):
 			if not is_same(ph.frames[k], ph.frames[k - 1]):
 				stepped += 1
-		print("  baked to %6.1f s in %6.1f s (this chunk %5.1f s, %d of %d frames stepped)" % [t, float(Time.get_ticks_msec() - clock) / 1000.0,
+		print("  baked to %6.1f s in %6.1f s (this chunk %5.1f s, %d of %d frames stepped)"
+			% [t, float(Time.get_ticks_msec() - clock) / 1000.0,
 			float(Time.get_ticks_msec() - c0) / 1000.0, stepped, ph._k - k0])
 		# ...and with --profile-bake, what the chunk's stepped frames spent their time on, and why each was stepped
 		if ph.profiling and not ph.profile.is_empty():
@@ -683,7 +714,8 @@ func _run() -> void:
 			var parts := PackedStringArray()
 			for key in keys:
 				var v := int(ph.profile[key])
-				parts.append(("%s %d" % [key, v]) if String(key).begins_with("why") or String(key) == "frames asked" else ("%s %.2f s" % [key, v / 1e6]))
+				parts.append(("%s %d" % [key, v]) if String(key).begins_with("why") or String(key) == "frames asked"
+					else ("%s %.2f s" % [key, v / 1e6]))
 			print("    " + ", ".join(parts))
 			ph.profile = {}
 	if _arg(args, "series", "") != "":
@@ -691,12 +723,14 @@ func _run() -> void:
 		var f := FileAccess.open(_arg(args, "series", ""), FileAccess.WRITE)
 		f.store_var(mine)
 		f.close()
-		print("episode_bake_probe: %d samples of %d things written" % [(mine["t"] as PackedFloat32Array).size(), (mine["items"] as Dictionary).size()])
+		print("episode_bake_probe: %d samples of %d things written"
+			% [(mine["t"] as PackedFloat32Array).size(), (mine["items"] as Dictionary).size()])
 		if _arg(args, "against", "") != "":
 			if FileAccess.file_exists(_arg(args, "against", "")):
 				_series_against(mine, _series_read(_arg(args, "against", "")))
 			else:
-				print("episode_bake_probe: no %s to compare with yet (--compare=a,b, once it is written)" % _arg(args, "against", ""))
+				print("episode_bake_probe: no %s to compare with yet (--compare=a,b, once it is written)"
+					% _arg(args, "against", ""))
 	if args.has("--contacts"):
 		_contact_audit(w, ph, t_from, t_to)
 		print("episode_bake_probe: done")
@@ -730,7 +764,8 @@ func _run() -> void:
 				var v := liq[li * 16] * 1e6
 				var q := liq[li * 16 + 8] * 1e6
 				if absf(v - float(last_v.get(li, -1.0))) > 0.05 or q > 0.0:
-					line.append("%s %.1f ml, its surface %.2f cm up%s" % [ph._liquid_label(li), v, liq[li * 16 + 5] * 100.0, (" pouring %.1f ml/s" % q) if q > 0.0 else ""])
+					line.append("%s %.1f ml, its surface %.2f cm up%s"
+						% [ph._liquid_label(li), v, liq[li * 16 + 5] * 100.0, (" pouring %.1f ml/s" % q) if q > 0.0 else ""])
 					last_v[li] = v
 			var streams: Array = (f as Dictionary).get("streams", [])
 			if not streams.is_empty():
@@ -744,11 +779,13 @@ func _run() -> void:
 	# each pour's plan, as the bake made it: where its lip was held, against the mouth it poured into
 	for k in ph._held:
 		var h: Variant = ph._held[k]
-		if h is Dictionary and (h as Dictionary).get("_pour") is Dictionary and not ((h as Dictionary)["_pour"] as Dictionary).is_empty():
+		if h is Dictionary and (h as Dictionary).get("_pour") is Dictionary \
+			and not ((h as Dictionary)["_pour"] as Dictionary).is_empty():
 			var pl: Dictionary = (h as Dictionary)["_pour"]
 			var tr: Dictionary = (h as Dictionary)["track"]
 			print("  pour %s into %s: lip held at %s cm over the mouth found at %s cm, pre-tilt %.0f, rise %.1f cm; the mouth now %s" % [k, tr.get("into"),
-				(pl["at"] as Vector3) * 100.0, (pl["mouth"] as Vector3) * 100.0, rad_to_deg(float(pl["pre"])), float(pl["rise"]) * 100.0,
+				(pl["at"] as Vector3) * 100.0, (pl["mouth"] as Vector3) * 100.0, rad_to_deg(float(pl["pre"])), float(pl["rise"])
+					* 100.0,
 				ph.twin._mouth_of(String(tr.get("into")), float((h as Dictionary)["t0"]))])
 	# each act's report, as the puppeteer would be told it
 	for r in w.runs:
@@ -760,10 +797,13 @@ func _run() -> void:
 		for tr in a["tracks"]:
 			var td: Dictionary = tr
 			if String(td.get("law", "")) == "pour" and (td.has("_ti") or td.has("_wi")):
-				pours.append({"label": String(td.get("thing", "")), "from": ph.solids_of_mover(int(td.get("_ti", -1)), int(td.get("_wi", -1))), "into": String(td.get("into", ""))})
+				pours.append({"label": String(td.get("thing", "")),
+					"from": ph.solids_of_mover(int(td.get("_ti", -1)), int(td.get("_wi", -1))),
+					"into": String(td.get("into", ""))})
 		var rep := ph.report(float(r["t0"]), float(r["t1"]), pours)
 		for l in rep:
-			if l.contains("HELD BACK") or l.contains("let go") or l.contains("came to rest") or l.contains("poured") or l.contains("POUR") \
+			if l.contains("HELD BACK") or l.contains("let go") or l.contains("came to rest") or l.contains("poured") \
+				or l.contains("POUR") \
 					or l.contains("roken into") or l.contains("ENDS IN THE AIR") or l.contains(" now "):
 				print("  report %s: %s" % [a["name"], l])
 	print("episode_bake_probe: done")
@@ -798,12 +838,14 @@ func _pose_line(w: TableWork, ph: TablePhysics, p: Dictionary, s: float) -> Stri
 			var mid: Vector3 = ((w.works[wi] as Dictionary)["w"] as Dictionary).get("middle", Vector3.ZERO)
 			var hx := w._work_world(wi, s) * mid
 			var bx := xf * mid
-			extra += " | middle (%.1f, %.1f, %.1f) hand (%.1f, %.1f, %.1f)" % [bx.x * 100.0, bx.y * 100.0, bx.z * 100.0, hx.x * 100.0, hx.y * 100.0, hx.z * 100.0]
-	return "%s (%.1f, %.1f, %.1f) tilt %.0f turn %.0f%s" % [p["label"], xf.origin.x * 100.0, xf.origin.y * 100.0, xf.origin.z * 100.0, tilt, yaw, extra]
+			extra += " | middle (%.1f, %.1f, %.1f) hand (%.1f, %.1f, %.1f)" \
+				% [bx.x * 100.0, bx.y * 100.0, bx.z * 100.0, hx.x * 100.0, hx.y * 100.0, hx.z * 100.0]
+	return "%s (%.1f, %.1f, %.1f) tilt %.0f turn %.0f%s" \
+		% [p["label"], xf.origin.x * 100.0, xf.origin.y * 100.0, xf.origin.z * 100.0, tilt, yaw, extra]
 
 
-## Picked part [param p]'s drawn surface against everything solid drawn under it, as posed now (no liquid's surface): the least drop
-## from any vertex to what is under it (mm; a vertex as much as [constant SINK] into it reads under 0), where, and onto what.
+## Picked part [param p]'s drawn surface against everything solid drawn under it, as posed now (no liquid's surface): the least
+## drop from any vertex to what is under it (mm; a vertex as much as [constant SINK] into it reads under 0), where, and onto what.
 func _drawn_gap(w: TableWork, p: Dictionary) -> String:
 	var wi := int(p["wi"])
 	var own_root: Node3D = (w.works[wi] as Dictionary)["node"] if wi >= 0 else (w.things[int(p["ti"])] as Dictionary)["node"]
@@ -821,7 +863,8 @@ func _drawn_gap(w: TableWork, p: Dictionary) -> String:
 			if w._is_soft(mi):
 				continue
 			var xf := w._world_of(mi)
-			names.append([others.size() / 3, String((th as Dictionary)["name"]) + "/" + String(mi.get_parent().name) + "/" + String(mi.name)])
+			names.append([others.size() / 3, String((th as Dictionary)["name"]) + "/" + String(mi.get_parent().name) + "/"
+				+ String(mi.name)])
 			for q in mi.mesh.get_faces():
 				others.append(xf * q)
 	if own.is_empty():
@@ -855,17 +898,18 @@ func _drawn_gap(w: TableWork, p: Dictionary) -> String:
 				least = drop
 				at = v
 				onto = what
-	return "%s: %.2f mm over %s at (%.1f, %.1f, %.1f) cm" % [p["label"], least * 1000.0, onto, at.x * 100.0, at.y * 100.0, at.z * 100.0]
+	return "%s: %.2f mm over %s at (%.1f, %.1f, %.1f) cm" \
+		% [p["label"], least * 1000.0, onto, at.x * 100.0, at.y * 100.0, at.z * 100.0]
 
 
 ## How far into what is under it a vertex may be and still be seen by [method _drawn_gap] (meters).
 const SINK := 0.003
 
 
-## A live reading played from [param s0] to [param s1] of its own clock, [param words] arriving a sentence at a time [param ahead] of
-## being said: each frame's cost on this thread, the stalls and the watched parts' jumps said as they happen. Where each watched part
-## was drawn is kept in [param seen] by the tenth of a second of the episode's clock ([member TableFormat._now]); with [param against],
-## how far it is drawn now from there (the worst, per part).
+## A live reading played from [param s0] to [param s1] of its own clock, [param words] arriving a sentence at a time [param ahead]
+## of being said: each frame's cost on this thread, the stalls and the watched parts' jumps said as they happen. Where each
+## watched part was drawn is kept in [param seen] by the tenth of a second of the episode's clock ([member TableFormat._now]);
+## with [param against], how far it is drawn now from there (the worst, per part).
 func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen: Dictionary, against: bool) -> Dictionary:
 	var w: TableWork = format._work
 	var ph: TablePhysics = w.physics
@@ -905,7 +949,8 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 			for r in w.runs:
 				if format._now >= float((r as Dictionary)["t0"]) - 0.5 and format._now < float((r as Dictionary)["t1"]) + 0.5:
 					acting.append(String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]))
-			print("  STALL at %7.2f s: %6.0f ms, baked to %7.2f s%s  [%s]  (%s)" % [format._now, ms, ph.baked_to(), "  (waiting)" if Spectrum.waiting() else "",
+			print("  STALL at %7.2f s: %6.0f ms, baked to %7.2f s%s  [%s]  (%s)"
+				% [format._now, ms, ph.baked_to(), "  (waiting)" if Spectrum.waiting() else "",
 				", ".join(parts), ", ".join(acting)])
 		var bin := int(round(format._now * 10.0))
 		# ...each liquid as the frame drawn has it, each half second one has changed: what a report of a level would read
@@ -924,7 +969,8 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 					print("  LIQ %7.2f s (baked to %.2f): %s" % [format._now, ph.baked_to(), line])
 		for p in picks:
 			var pd: Dictionary = p
-			var node: Node3D = (w.works[int(pd["wi"])] as Dictionary)["node"] if int(pd["wi"]) >= 0 else (w.things[int(pd["ti"])] as Dictionary)["node"]
+			var node: Node3D = (w.works[int(pd["wi"])] as Dictionary)["node"] if int(pd["wi"]) >= 0 \
+				else (w.things[int(pd["ti"])] as Dictionary)["node"]
 			var xf := node.global_transform
 			var vis := node.is_visible_in_tree()
 			var was: Variant = drawn_was.get(pd["label"])
@@ -932,11 +978,15 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 				var d := (xf.origin - ((was as Array)[0] as Transform3D).origin).length()
 				var turn := rad_to_deg(Quaternion(xf.basis.orthonormalized()).angle_to(Quaternion(((was as Array)[0] as Transform3D).basis.orthonormalized())))
 				if d > 0.03 or turn > 15.0 or vis != bool((was as Array)[1]):
-					print("  JUMP %s at %7.2f s: %.1f cm, %.0f deg%s - now at %s, baked to %.2f%s%s" % [pd["label"], format._now, d * 100.0, turn,
-						(", shown" if vis else ", HIDDEN") if vis != bool((was as Array)[1]) else "", str(xf.origin.snapped(Vector3.ONE * 0.001)),
-						ph.baked_to(), "  (waiting)" if Spectrum.waiting() else "", "  (outran)" if (int(pd["wi"]) >= 0 and w._outran(int(pd["wi"]), format._now)) else ""])
+					print("  JUMP %s at %7.2f s: %.1f cm, %.0f deg%s - now at %s, baked to %.2f%s%s"
+						% [pd["label"], format._now, d * 100.0, turn,
+						(", shown" if vis else ", HIDDEN") if vis != bool((was as Array)[1]) else "",
+							str(xf.origin.snapped(Vector3.ONE * 0.001)),
+						ph.baked_to(), "  (waiting)" if Spectrum.waiting() else "", "  (outran)"
+							if (int(pd["wi"]) >= 0 and w._outran(int(pd["wi"]), format._now)) else ""])
 			drawn_was[pd["label"]] = [xf, vis]
-			# ...and drawn where the bake has it? - a part is a child of its thing's node, posed against it each frame it can change
+			# ...and drawn where the bake has it? - a part is a child of its thing's node, posed against it each frame it can
+			# change
 			var key2 := int(pd["wi"]) if int(pd["wi"]) >= 0 else -1 - int(pd["ti"])
 			if ph._rigid_of.has(key2):
 				var baked: Variant = ph.pose_of(key2, format._now)
@@ -945,11 +995,13 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 					var off := there.origin.distance_to((baked as Transform3D).origin)
 					if off > 0.003 and format._now - float(off_said.get(pd["label"], -INF)) > 0.1:
 						off_said[pd["label"]] = format._now
-						print("  OFF  %s at %7.2f s: drawn %.1f cm from where the bake has it (settled %s, full %s)" % [pd["label"], format._now, off * 100.0,
+						print("  OFF  %s at %7.2f s: drawn %.1f cm from where the bake has it (settled %s, full %s)"
+							% [pd["label"], format._now, off * 100.0,
 							str(w._settled(int(pd["wi"]), format._now)) if int(pd["wi"]) >= 0 else "-", str(w._full)])
 			if against and (seen.get(bin, {}) as Dictionary).has(pd["label"]):
 				var off := xf.origin.distance_to((seen[bin] as Dictionary)[pd["label"]] as Vector3)
-				(out["against"] as Dictionary)[pd["label"]] = snappedf(maxf(float((out["against"] as Dictionary).get(pd["label"], 0.0)), off * 100.0), 0.1)
+				(out["against"] as Dictionary)[pd["label"]] = snappedf(maxf(float((out["against"] as Dictionary).get(pd["label"],
+					0.0)), off * 100.0), 0.1)
 			elif not against:
 				if not seen.has(bin):
 					seen[bin] = {}
@@ -958,8 +1010,8 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 		var now := Time.get_ticks_usec()
 		var real := (now - last) / 1e6
 		last = now
-		# ...and the whole frame, the picture drawn too (on a real renderer, GHOST_PROBE_GPU=1): a frame held past 200 ms with this thread's
-		# work quick was the drawing (a shader made, a buffer allocated)
+		# ...and the whole frame, the picture drawn too (on a real renderer, GHOST_PROBE_GPU=1): a frame held past 200 ms with
+		# this thread's work quick was the drawing (a shader made, a buffer allocated)
 		if real > 0.2:
 			print("  FRAME at %7.2f s: %6.0f ms in all, %6.0f ms of it the table's work" % [format._now, real * 1000.0, ms])
 		if Spectrum.waiting():
@@ -975,8 +1027,8 @@ const SERIES_DEG := 6.0
 const SERIES_ML := 1.0
 
 
-## Every body and liquid sampled to [param t_to] (`--series`): `{t, items: {label: PackedFloat32Array}}`, a body's seven numbers a sample
-## (its place in cm, its turn), a liquid's one (ml). Named by label, copies told by number.
+## Every body and liquid sampled to [param t_to] (`--series`): `{t, items: {label: PackedFloat32Array}}`, a body's seven numbers a
+## sample (its place in cm, its turn), a liquid's one (ml). Named by label, copies told by number.
 func _series(w: TableWork, ph: TablePhysics, t_to: float) -> Dictionary:
 	var ts := PackedFloat32Array()
 	var items := {}
@@ -1026,8 +1078,8 @@ func _series_read(path: String) -> Dictionary:
 	return d
 
 
-## Where [param mine] parts from [param other]: each stretch a body stands over [constant SERIES_CM] cm or [constant SERIES_DEG] degrees from the
-## other's, or a liquid holds over [constant SERIES_ML] ml other than the other's, once, with its worst.
+## Where [param mine] parts from [param other]: each stretch a body stands over [constant SERIES_CM] cm or [constant SERIES_DEG]
+## degrees from the other's, or a liquid holds over [constant SERIES_ML] ml other than the other's, once, with its worst.
 func _series_against(mine: Dictionary, other: Dictionary) -> void:
 	var ta: PackedFloat32Array = mine["t"]
 	var n := mini(ta.size(), (other["t"] as PackedFloat32Array).size())
@@ -1052,7 +1104,8 @@ func _series_against(mine: Dictionary, other: Dictionary) -> void:
 					off = absf(a[k] - b[k])
 				else:
 					off = Vector3(a[k * 7] - b[k * 7], a[k * 7 + 1] - b[k * 7 + 1], a[k * 7 + 2] - b[k * 7 + 2]).length()
-					var dot := absf(a[k * 7 + 3] * b[k * 7 + 3] + a[k * 7 + 4] * b[k * 7 + 4] + a[k * 7 + 5] * b[k * 7 + 5] + a[k * 7 + 6] * b[k * 7 + 6])
+					var dot := absf(a[k * 7 + 3] * b[k * 7 + 3] + a[k * 7 + 4] * b[k * 7 + 4] + a[k * 7 + 5] * b[k * 7 + 5]
+						+ a[k * 7 + 6] * b[k * 7 + 6])
 					turn = rad_to_deg(2.0 * acos(clampf(dot, 0.0, 1.0)))
 			var apart := off > (SERIES_ML if stride == 1 else SERIES_CM) or turn > SERIES_DEG
 			if apart:
@@ -1067,21 +1120,25 @@ func _series_against(mine: Dictionary, other: Dictionary) -> void:
 				worst_turn = maxf(worst_turn, turn)
 			elif began >= 0:
 				if stride == 1:
-					print("  APART %7.1f - %7.1f s  %s: %.1f ml off at %.1f s (%.1f against %.1f)" % [ta[began], ta[k - 1], label, worst, ta[worst_k], a[worst_k], b[worst_k]])
+					print("  APART %7.1f - %7.1f s  %s: %.1f ml off at %.1f s (%.1f against %.1f)"
+						% [ta[began], ta[k - 1], label, worst, ta[worst_k], a[worst_k], b[worst_k]])
 				else:
-					print("  APART %7.1f - %7.1f s  %s: %.1f cm, %.0f deg off, the most at %.1f s" % [ta[began], ta[k - 1], label, worst, worst_turn, ta[worst_k]])
+					print("  APART %7.1f - %7.1f s  %s: %.1f cm, %.0f deg off, the most at %.1f s"
+						% [ta[began], ta[k - 1], label, worst, worst_turn, ta[worst_k]])
 				said += 1
 				began = -1
 	print("episode_bake_probe: %d stretch(es) apart over %d samples, %.1f s" % [said, n, ta[n - 1] if n > 0 else 0.0])
 
 
-## Where each stream went, by the liquid it left and what caught it: how much, over what stretch, and where the first and last of it
-## fell from and to.
+## Where each stream went, by the liquid it left and what caught it: how much, over what stretch, and where the first and last of
+## it fell from and to.
 func _streams_said(ph: TablePhysics) -> void:
 	var by := {}
 	for p in ph.parcels:
 		var pd: Dictionary = p
-		var key := "%s -> %s" % [ph._liquid_label(int(pd["from"])).get_slice("'s ", 1), ph._liquid_label(int(pd["into"])).get_slice("'s ", 1) if int(pd["into"]) >= 0 else str(pd["into"])]
+		var key := "%s -> %s" \
+			% [ph._liquid_label(int(pd["from"])).get_slice("'s ", 1), ph._liquid_label(int(pd["into"])).get_slice("'s ", 1)
+			if int(pd["into"]) >= 0 else str(pd["into"])]
 		if not by.has(key):
 			by[key] = {"vol": 0.0, "t0": float(pd["t0"]), "t1": float(pd["t0"]), "p0": pd["p"], "p1": pd["p"]}
 		var b: Dictionary = by[key]
@@ -1090,7 +1147,10 @@ func _streams_said(ph: TablePhysics) -> void:
 		b["p1"] = pd["p"]
 	for key in by:
 		var b: Dictionary = by[key]
-		print("  STREAM %s: %.1f ml from %.2f to %.2f s, left from %s to %s" % [key, float(b["vol"]) * 1e6, float(b["t0"]), float(b["t1"]), str(((b["p0"] as Vector3) * 100.0).snapped(Vector3.ONE * 0.1)), str(((b["p1"] as Vector3) * 100.0).snapped(Vector3.ONE * 0.1))])
+		print("  STREAM %s: %.1f ml from %.2f to %.2f s, left from %s to %s"
+			% [key, float(b["vol"]) * 1e6, float(b["t0"]), float(b["t1"]),
+			str(((b["p0"] as Vector3) * 100.0).snapped(Vector3.ONE * 0.1)),
+			str(((b["p1"] as Vector3) * 100.0).snapped(Vector3.ONE * 0.1))])
 	# ...and where what nothing caught stopped: on what, how far down
 	var lost := 0
 	for p in ph.parcels:
@@ -1099,17 +1159,21 @@ func _streams_said(ph: TablePhysics) -> void:
 			lost += 1
 			if lost % 12 == 1:
 				var end_at := TablePhysics._parcel_at(pd, float(pd["t1"]) - float(pd["t0"]))
-				print("  LOST left %.2f s from %s, stopped %.2f s at %s, on %s" % [float(pd["t0"]), str(((pd["p"] as Vector3) * 100.0).snapped(Vector3.ONE * 0.1)), float(pd["t1"]),
+				print("  LOST left %.2f s from %s, stopped %.2f s at %s, on %s"
+					% [float(pd["t0"]), str(((pd["p"] as Vector3) * 100.0).snapped(Vector3.ONE * 0.1)), float(pd["t1"]),
 					str((end_at * 100.0).snapped(Vector3.ONE * 0.1)), str(pd["into"])])
 	for li in ph.liquids.size():
 		if ph._liquid_label(li).contains("vial 1"):
 			var sd: Dictionary = ph.solids[int((ph.liquids[li] as Dictionary)["solid"])]
-			print("  VESSEL %s stands at %s cm by its solid, moved %s, owner %s" % [ph._liquid_label(li), str(((sd["xf"] as Transform3D).origin * 100.0).snapped(Vector3.ONE * 0.1)), str(sd.get("moving", false)), str(sd.get("owner", ""))])
+			print("  VESSEL %s stands at %s cm by its solid, moved %s, owner %s"
+				% [ph._liquid_label(li), str(((sd["xf"] as Transform3D).origin * 100.0).snapped(Vector3.ONE * 0.1)),
+				str(sd.get("moving", false)), str(sd.get("owner", ""))])
 
 
 func _said_played(r: Dictionary) -> void:
 	print("episode_bake_probe: played live from %.1f to %.1f s - %d frames, %.2f ms a frame on this thread, the worst %.0f ms, %d over 50 ms, %d over 100; %.1f s waited for the bake" % [
-		float(r["from"]), float(r["to"]), int(r["n"]), float(r["spent"]) / maxf(int(r["n"]), 1), float(r["worst"]), int((r["over"] as Array)[0]),
+		float(r["from"]), float(r["to"]), int(r["n"]), float(r["spent"]) / maxf(int(r["n"]), 1), float(r["worst"]),
+			int((r["over"] as Array)[0]),
 		int((r["over"] as Array)[1]), float(r["waited"])])
 
 
@@ -1147,8 +1211,8 @@ static func _copy_dir(from: String, to: String) -> void:
 		_copy_dir(from.path_join(d), to.path_join(d))
 
 
-## How deep a body may stand in what it meets before the audit says so, a jump in a frame, how far off its hand a held thing may be and
-## for how long, how far over what is under it what has come to rest may lie (meters, seconds).
+## How deep a body may stand in what it meets before the audit says so, a jump in a frame, how far off its hand a held thing may
+## be and for how long, how far over what is under it what has come to rest may lie (meters, seconds).
 const AUDIT_DEEP := 0.004
 const AUDIT_JUMP := 0.05
 const AUDIT_OFF := 0.03
@@ -1160,7 +1224,8 @@ const AUDIT_THROUGH := 0.0005
 const AUDIT_STRETCHED := 0.05
 
 
-## The show against what must always hold (`--audit`): each kind of thing wrong, said once a stretch, with its worst. Only reads frames of a finished bake.
+## The show against what must always hold (`--audit`): each kind of thing wrong, said once a stretch, with its worst. Only reads
+## frames of a finished bake.
 func _audit(w: TableWork, ph: TablePhysics, t_to: float) -> void:
 	var found := {}       # what -> {t0, t1, worst}
 	var note := func(what: String, t: float, how: float) -> void:
@@ -1171,7 +1236,8 @@ func _audit(w: TableWork, ph: TablePhysics, t_to: float) -> void:
 		if how > float(d["worst"]):
 			d["worst"] = how
 			d["at"] = t
-	# ...liquid: what is in every vessel, in the air and spilled is what there was, but for what the work fills by hand; and each surface moves smoothly
+	# ...liquid: what is in every vessel, in the air and spilled is what there was, but for what the work fills by hand; and each
+	# surface moves smoothly
 	var filled := false
 	for li in ph.liquids.size():
 		filled = filled or w._chan.has("w%d:fill" % int((ph.liquids[li] as Dictionary)["wi"]))
@@ -1192,7 +1258,8 @@ func _audit(w: TableWork, ph: TablePhysics, t_to: float) -> void:
 			if lq[li * 16] > 1e-6 and not liq_sd.has("body"):
 				var y := lq[li * 16 + 5]
 				if last_level.has(li) and absf(y - float(last_level[li])) > 0.004:
-					note.call("the surface of %s jumps a frame" % ph._liquid_label(li), t, absf(y - float(last_level[li])) * 100.0)
+					note.call("the surface of %s jumps a frame" % ph._liquid_label(li), t, absf(y - float(last_level[li]))
+						* 100.0)
 				last_level[li] = y
 		for pd in ph.parcels:
 			var pp: Dictionary = pd
@@ -1236,7 +1303,8 @@ func _audit(w: TableWork, ph: TablePhysics, t_to: float) -> void:
 				off_for[key] = float(off_for.get(key, 0.0)) + dt
 				if float(off_for[key]) > AUDIT_OFF_FOR:
 					var by := ph.held_by(f, bi)
-					note.call("%s kept off its hand by %s (cm)" % [label.call(key), ph._solid_label(by) if by >= 0 else "nothing said"], t, off * 100.0)
+					note.call("%s kept off its hand by %s (cm)"
+						% [label.call(key), ph._solid_label(by) if by >= 0 else "nothing said"], t, off * 100.0)
 			else:
 				off_for[key] = 0.0
 		t += dt
@@ -1263,8 +1331,10 @@ func _audit(w: TableWork, ph: TablePhysics, t_to: float) -> void:
 		var as_built := {}
 		if what.is_empty():
 			for si in worlds:
-				var with: Transform3D = (worlds[si] as Transform3D) * ((ph.solids[int(si)] as Dictionary)["rest"] as Transform3D).affine_inverse()
-				if with.origin.distance_to(m.origin) < 0.001 and Quaternion(with.basis.orthonormalized()).angle_to(Quaternion(m.basis.orthonormalized())) < 0.02:
+				var with: Transform3D = (worlds[si] as Transform3D) \
+					* ((ph.solids[int(si)] as Dictionary)["rest"] as Transform3D).affine_inverse()
+				if with.origin.distance_to(m.origin) < 0.001 \
+					and Quaternion(with.basis.orthonormalized()).angle_to(Quaternion(m.basis.orthonormalized())) < 0.02:
 					as_built[int(si)] = true
 		for k in range(0, pts.size(), maxi(pts.size() / 120, 1)):
 			var p: Vector3 = m * pts[k]
@@ -1348,7 +1418,8 @@ func _audit(w: TableWork, ph: TablePhysics, t_to: float) -> void:
 			for vi in ph.liquids.size():
 				var sv: Dictionary = ph.solids[int((ph.liquids[vi] as Dictionary)["solid"])]
 				var vx: Transform3D = worlds[int((ph.liquids[vi] as Dictionary)["solid"])]
-				if ((ph.liquids[vi] as Dictionary)["vessel"] as Vessel).contains(vx.affine_inverse() * mid) and not (sv.has("body") and int(sv["body"]) == int(L["body"])):
+				if ((ph.liquids[vi] as Dictionary)["vessel"] as Vessel).contains(vx.affine_inverse() * mid) \
+					and not (sv.has("body") and int(sv["body"]) == int(L["body"])):
 					vs_i = vi
 					break
 			# ...a sheet that bends as it is drawn, its bend and all
@@ -1359,12 +1430,14 @@ func _audit(w: TableWork, ph: TablePhysics, t_to: float) -> void:
 				if vs_i < 0:
 					continue
 				var vs: Vessel = (ph.liquids[vs_i] as Dictionary)["vessel"]
-				var local: Vector3 = (worlds[int((ph.liquids[vs_i] as Dictionary)["solid"])] as Transform3D).affine_inverse() * w_p
+				var local: Vector3 = (worlds[int((ph.liquids[vs_i] as Dictionary)["solid"])] as Transform3D).affine_inverse() \
+					* w_p
 				# ...out of the far side of the wall, what is seen from outside: in the wall itself it is hidden
 				if local.y < vs.top_y and not vs.contains(local):
 					var past := float(((ph.solids[int((ph.liquids[vs_i] as Dictionary)["solid"])] as Dictionary)["field"] as ShapeField).sample(local).x)
 					if past > AUDIT_THROUGH:
-						note.call("%s out through the wall of %s (mm)" % [String(L["name"]), ph._liquid_label(vs_i)], t, past * 1000.0)
+						note.call("%s out through the wall of %s (mm)" % [String(L["name"]), ph._liquid_label(vs_i)], t, past
+							* 1000.0)
 		t += AUDIT_STEP
 	# ...what came of what each move left: how far it went on after its hand was done, by itself - fell, slid, tipped
 	for key in keys:
@@ -1384,10 +1457,13 @@ func _audit(w: TableWork, ph: TablePhysics, t_to: float) -> void:
 			var off_d := (pv as Transform3D).origin.distance_to((left as Transform3D).origin)
 			var off_t := rad_to_deg(Quaternion((pv as Transform3D).basis.orthonormalized()).angle_to(Quaternion((left as Transform3D).basis.orthonormalized())))
 			if off_d > 0.015 or off_t > 10.0:
-				note.call("%s after %s goes on %.1f cm, %.0f deg by itself" % [label.call(key), String(e.get("act", "?")), off_d * 100.0, off_t], after, off_d * 100.0)
+				note.call("%s after %s goes on %.1f cm, %.0f deg by itself"
+					% [label.call(key), String(e.get("act", "?")), off_d * 100.0, off_t], after, off_d * 100.0)
 			# ...and where it came to, over nothing: its lowest points with nothing solid within AUDIT_FLOAT under them
 			# ...(a stopper in its neck is held by its sides)
-			var gap := _audit_float(w, ph, keys, int(key), after) if ((ph.rigid.bodies[int(ph._rigid_of[key])] as Dictionary).get("seat", PackedInt32Array()) as PackedInt32Array).is_empty() else 0.0
+			var gap := _audit_float(w, ph, keys, int(key), after) \
+				if ((ph.rigid.bodies[int(ph._rigid_of[key])] as Dictionary).get("seat",
+				PackedInt32Array()) as PackedInt32Array).is_empty() else 0.0
 			if gap > AUDIT_FLOAT:
 				note.call("%s after %s hangs in the air (cm)" % [label.call(key), String(e.get("act", "?"))], after, gap * 100.0)
 	# ...and what has come to rest: over what is under it, by how much, and how it lies
@@ -1409,16 +1485,17 @@ func _audit(w: TableWork, ph: TablePhysics, t_to: float) -> void:
 	said.sort_custom(func(a: String, b: String) -> bool: return float((found[a] as Dictionary)["t0"]) < float((found[b] as Dictionary)["t0"]))
 	for what in said:
 		var d: Dictionary = found[what]
-		print("  AUDIT %7.2f - %7.2f  %s: %.1f at %.2f" % [float(d["t0"]), float(d["t1"]), what, float(d["worst"]), float(d["at"])])
+		print("  AUDIT %7.2f - %7.2f  %s: %.1f at %.2f"
+			% [float(d["t0"]), float(d["t1"]), what, float(d["worst"]), float(d["at"])])
 	for tool in _through_n:
 		print("  AUDIT %s stood through a sheet at %d of the moments looked at" % [tool, int(_through_n[tool])])
 	print("  AUDIT %d kind(s) of thing said" % said.size())
 
 
-## A painting tool, looked at closer than a body is: its own mesh's points every [constant AUDIT_PAINT_STEP] of each act it paints in, against
-## every solid that does not give ([constant AUDIT_GIVES]: the paint in a pot, water, powder, a towel) - deeper than [constant AUDIT_PAINT_DEEP],
-## or than [constant AUDIT_PAINT_PRESS] in the surface it paints, where it is pressed ([constant AUDIT_DEEP] would miss a sponge through a
-## pot's 3 mm tin wall).
+## A painting tool, looked at closer than a body is: its own mesh's points every [constant AUDIT_PAINT_STEP] of each act it paints
+## in, against every solid that does not give ([constant AUDIT_GIVES]: the paint in a pot, water, powder, a towel) - deeper than
+## [constant AUDIT_PAINT_DEEP], or than [constant AUDIT_PAINT_PRESS] in the surface it paints, where it is pressed ([constant
+## AUDIT_DEEP] would miss a sponge through a pot's 3 mm tin wall).
 const AUDIT_PAINT_STEP := 0.05
 const AUDIT_PAINT_DEEP := 0.0008
 const AUDIT_PAINT_PRESS := 0.0035
@@ -1444,9 +1521,9 @@ func _audit_paint(w: TableWork, ph: TablePhysics, t_to: float, note: Callable) -
 		var own := AABB(pts[0], Vector3.ZERO)
 		for q in pts:
 			own = own.expand(q)
-		# ...and on what it paints while it paints: each moment the law has it pressing on the surface, its tip as the bake has it no further
-		# off the surface than AUDIT_PAINT_OFF (measured on the skin's own meshes along the tool, as the picture draws it; its field is
-		# coarse at a rim)
+		# ...and on what it paints while it paints: each moment the law has it pressing on the surface, its tip as the bake has it
+		# no further off the surface than AUDIT_PAINT_OFF (measured on the skin's own meshes along the tool, as the picture draws
+		# it; its field is coarse at a rim)
 		var skin_tm: TriangleMesh = null
 		for sd in w.paint.skins:
 			var faces := PackedVector3Array()
@@ -1478,32 +1555,37 @@ func _audit_paint(w: TableWork, ph: TablePhysics, t_to: float, note: Callable) -
 					if bool(h[3]) and float(h[2]) > 0.5:
 						var c := TablePaint._contact(tool, TablePaint._contact_of(h))
 						var tip_w := x * (c["tip"] as Vector3)
-						# (straight in along the face's front, and how far off it that is along the surface's own normal there - along the tool,
-						# a brush meeting a steep rim at a graze reads a small gap as a long one)
+						# (straight in along the face's front, and how far off it that is along the surface's own normal there -
+						# along the tool, a brush meeting a steep rim at a graze reads a small gap as a long one)
 						var skin_w := w.paint.holder_world(0, tt)
-						var along: Vector3 = (skin_w.basis * ((w.paint.skins[0] as Dictionary)["surface"] as Dictionary)["front"]).normalized()
+						var along: Vector3 = (skin_w.basis
+							* ((w.paint.skins[0] as Dictionary)["surface"] as Dictionary)["front"]).normalized()
 						var hit := Work._ray(skin_tm, tip_w + along * 0.05, -along)
 						var hn: Vector3 = (hit["normal"] as Vector3).normalized() if not hit.is_empty() else along
 						hn = hn if hn.dot(along) > 0.0 else -hn
 						var off := 0.0 if hit.is_empty() else (tip_w - (hit["position"] as Vector3)).dot(hn)
 						if hit.is_empty():
-							note.call("%s past the edge of what it paints, pressing on it (mm along it)" % w._part_label(wi), tt, 30.0)
+							note.call("%s past the edge of what it paints, pressing on it (mm along it)" % w._part_label(wi), tt,
+								30.0)
 						elif off > AUDIT_PAINT_OFF:
 							note.call("%s off what it paints, pressing on it (mm)" % w._part_label(wi), tt, off * 1000.0)
-							if OS.get_environment("GHOST_AUDIT_WHY") != "" and off > 0.004 and _why_said < 16 and String(tool.get("kind", "")) == "brush":
+							if OS.get_environment("GHOST_AUDIT_WHY") != "" and off > 0.004 and _why_said < 16 \
+								and String(tool.get("kind", "")) == "brush":
 								_why_said += 1
 								var want: Vector3 = h[0]
 								var hit2 := Work._ray(skin_tm, want + along * 0.05, -along)
 								var want_off := (want - (hit2["position"] as Vector3)).dot(hn) if not hit2.is_empty() else 99.0
 								print("  WHY %.2f %s: drawn tip %.1f mm off, the law's own tip %.1f mm off, drawn tip %.1f mm from the law's; contact %s, axis %s, press %.2f" % [
-									tt, w._part_label(wi), off * 1000.0, want_off * 1000.0, tip_w.distance_to(want) * 1000.0, TablePaint._contact_of(h), h[1], float(h[2])])
+									tt, w._part_label(wi), off * 1000.0, want_off * 1000.0, tip_w.distance_to(want) * 1000.0,
+										TablePaint._contact_of(h), h[1], float(h[2])])
 				var reach := x * own
 				for si in ph.solids.size():
 					var sd: Dictionary = ph.solids[si]
 					if int(sd["wi"]) == wi or not sd.has("field"):
 						continue
 					var part: Dictionary = sd["part"]
-					if AUDIT_GIVES.has(String((w.materials.get(String(part.get("material", "")), {}) as Dictionary).get("kind", ""))):
+					if AUDIT_GIVES.has(String((w.materials.get(String(part.get("material", "")), {}) as Dictionary).get("kind",
+						""))):
 						continue
 					var xf: Transform3D = sd["rest"]
 					var wb: AABB = xf * (sd["box"] as AABB)
@@ -1517,7 +1599,8 @@ func _audit_paint(w: TableWork, ph: TablePhysics, t_to: float, note: Callable) -
 						if wb.grow(0.001).has_point(q):
 							worst = maxf(worst, -float((sd["field"] as ShapeField).sample(inv * q).x))
 					if worst > allow:
-						note.call("%s in %s, painting (mm)" % [w._part_label(wi), ph._solid_label(si)], t - AUDIT_PAINT_STEP, worst * 1000.0)
+						note.call("%s in %s, painting (mm)" % [w._part_label(wi), ph._solid_label(si)], t - AUDIT_PAINT_STEP,
+							worst * 1000.0)
 
 
 ## [param node]'s own meshes' points in its own space, at most [param most].
@@ -1545,8 +1628,8 @@ static func _audit_mesh_points(node: Node3D, w: TableWork, most: int) -> PackedV
 
 
 ## Loose work [param wi] at [param t], as `--trace` says it: its middle where the frame draws it (cm) and where the solver has it
-## now, and what holds it - a body (how many of its spheres sleep, the solids they sleep on and rest on), lying again where it came
-## to rest (on what, which carries it), or lying as built.
+## now, and what holds it - a body (how many of its spheres sleep, the solids they sleep on and rest on), lying again where it
+## came to rest (on what, which carries it), or lying as built.
 func _loose_state(w: TableWork, ph: TablePhysics, wi: int, t: float) -> String:
 	var L: Dictionary = ph.loose[int(ph._loose_of[wi])]
 	var spheres: PackedVector3Array = L["spheres"]
@@ -1556,7 +1639,8 @@ func _loose_state(w: TableWork, ph: TablePhysics, wi: int, t: float) -> String:
 	mid0 /= float(maxi(spheres.size(), 1))
 	var pv: Variant = ph.pose_of(wi, t)
 	var drawn: Vector3 = ((pv as Transform3D) * (L["built"] as Transform3D).affine_inverse()) * mid0 if pv != null else mid0
-	var out := "drawn at (%.1f, %.1f, %.1f) cm, %s" % [drawn.x * 100.0, drawn.y * 100.0, drawn.z * 100.0, "held" if ph._held_at(wi, t) else "let go"]
+	var out := "drawn at (%.1f, %.1f, %.1f) cm, %s" \
+		% [drawn.x * 100.0, drawn.y * 100.0, drawn.z * 100.0, "held" if ph._held_at(wi, t) else "let go"]
 	var name_of := func(si: int) -> String:
 		return "the table" if si == -1 or si == Particles.TABLE else (ph._solid_label(si) if si >= 0 else str(si))
 	var lb := int(L["body"])
@@ -1580,7 +1664,8 @@ func _loose_state(w: TableWork, ph: TablePhysics, wi: int, t: float) -> String:
 				riding[name_of.call(ph.sim._ride[i])] = true
 		var c: Vector3 = b["c"]
 		var in_at := ph.sim._inside_at(c)
-		return "%s; a body, its middle at (%.1f, %.1f, %.1f) cm%s, %d of %d spheres asleep%s%s%s" % [out, c.x * 100.0, c.y * 100.0, c.z * 100.0,
+		return "%s; a body, its middle at (%.1f, %.1f, %.1f) cm%s, %d of %d spheres asleep%s%s%s" \
+			% [out, c.x * 100.0, c.y * 100.0, c.z * 100.0,
 			(" in the inside of " + name_of.call(in_at)) if in_at >= 0 else "", asleep, n,
 			(" on " + ", ".join(PackedStringArray(on.keys()))) if not on.is_empty() else "",
 			(", resting on " + ", ".join(PackedStringArray(touching.keys()))) if not touching.is_empty() else "",
@@ -1590,7 +1675,8 @@ func _loose_state(w: TableWork, ph: TablePhysics, wi: int, t: float) -> String:
 	return "%s; lying as built" % out
 
 
-## The rigid body solid [param si] goes with, having none of its own: the nearest work up its tree that is one, or its thing's; -1 none.
+## The rigid body solid [param si] goes with, having none of its own: the nearest work up its tree that is one, or its thing's; -1
+## none.
 func _ridden_body(w: TableWork, ph: TablePhysics, si: int) -> int:
 	var sd: Dictionary = ph.solids[si]
 	var c := int(sd["wi"])
@@ -1602,7 +1688,8 @@ func _ridden_body(w: TableWork, ph: TablePhysics, si: int) -> int:
 	return int(ph._rigid_of[key]) if ph._rigid_of.has(key) else -1
 
 
-## Each loose thing's drawn surface as it lies as built, in the table's space, a couple of hundred points at most: {loose index: points}.
+## Each loose thing's drawn surface as it lies as built, in the table's space, a couple of hundred points at most: {loose index:
+## points}.
 func _audit_loose_points(w: TableWork, ph: TablePhysics) -> Dictionary:
 	var out := {}
 	for li in ph.loose.size():
@@ -1626,7 +1713,8 @@ func _audit_loose_points(w: TableWork, ph: TablePhysics) -> Dictionary:
 	return out
 
 
-## How far over what is under it body [param key] stands at [param t] (meters): its dozen lowest points, each looked under, the least - or 0 where one touches.
+## How far over what is under it body [param key] stands at [param t] (meters): its dozen lowest points, each looked under, the
+## least - or 0 where one touches.
 func _audit_float(w: TableWork, ph: TablePhysics, keys: Array, key: int, t: float) -> float:
 	var f: Variant = ph.frame_at(t)
 	var bi := int(ph._rigid_of[key])
@@ -1660,7 +1748,8 @@ func _audit_float(w: TableWork, ph: TablePhysics, keys: Array, key: int, t: floa
 					var xf: Transform3D = sd["rest"]
 					if sd.has("body") and worlds.has(int(sd["body"])):
 						xf = (worlds[int(sd["body"])] as Transform3D) * xf
-					if (xf * (sd["box"] as AABB)).grow(0.001).has_point(q) and float((sd["field"] as ShapeField).sample(xf.affine_inverse() * q).x) < 0.0:
+					if (xf * (sd["box"] as AABB)).grow(0.001).has_point(q) \
+						and float((sd["field"] as ShapeField).sample(xf.affine_inverse() * q).x) < 0.0:
 						hit = true
 						break
 			if hit:
@@ -1699,11 +1788,13 @@ func _contact_audit(w: TableWork, ph: TablePhysics, t_from: float, t_to: float) 
 	print("  CONTACT AUDIT: %d penetrations across %d frames (%.2f - %.2f s)" % [int(tally["hits"]), frames, t_from, t_to])
 
 
-## SHEET [param L] at [param t], each thin tool's finite capsules against what is drawn of it, allowing 0.2 mm - said through [param note].
+## SHEET [param L] at [param t], each thin tool's finite capsules against what is drawn of it, allowing 0.2 mm - said through
+## [param note].
 func _audit_through(w: TableWork, ph: TablePhysics, L: Dictionary, t: float, worlds: Dictionary, note: Callable) -> void:
 	var wi := int(L["wi"])
 	var motion := (ph.pose_of(wi, t) as Transform3D) * (L["built"] as Transform3D).affine_inverse()
-	var box: AABB = motion * (L["box_built"] as AABB) if L.has("box_built") else AABB(motion * ph.sheet_points(wi)[0], Vector3.ZERO).grow(0.2)
+	var box: AABB = motion * (L["box_built"] as AABB) if L.has("box_built") \
+		else AABB(motion * ph.sheet_points(wi)[0], Vector3.ZERO).grow(0.2)
 	var segs: Array = []
 	for si in ph.solids.size():
 		var sd: Dictionary = ph.solids[si]
@@ -1741,12 +1832,14 @@ func _audit_through(w: TableWork, ph: TablePhysics, L: Dictionary, t: float, wor
 					continue
 				var pair := Particles._capsule_triangle(a, b, ta, tb, tc)
 				if pair[0].distance_to(pair[1]) < float((sg as Array)[3]) - 0.0002:
-					note.call("%s stands through %s/%s (mm)" % [String((sg as Array)[2]), String(L["name"]), mi.name], t, (float((sg as Array)[3]) - pair[0].distance_to(pair[1])) * 1000.0)
+					note.call("%s stands through %s/%s (mm)" % [String((sg as Array)[2]), String(L["name"]), mi.name], t,
+						(float((sg as Array)[3]) - pair[0].distance_to(pair[1])) * 1000.0)
 					_through_n[String((sg as Array)[2])] = int(_through_n.get(String((sg as Array)[2]), 0)) + 1
 					break
 
 
-## `--soft-trace`, with `--audit`: sheet [param L] at [param t] - where its middle is, how far its points spread, what the deepest of them is doing against the vessel holding it.
+## `--soft-trace`, with `--audit`: sheet [param L] at [param t] - where its middle is, how far its points spread, what the deepest
+## of them is doing against the vessel holding it.
 func _audit_soft_line(ph: TablePhysics, L: Dictionary, t: float, worlds: Dictionary) -> void:
 	var wi := int(L["wi"])
 	var motion := (ph.pose_of(wi, t) as Transform3D) * (L["built"] as Transform3D).affine_inverse()
@@ -1782,7 +1875,8 @@ func _audit_soft_line(ph: TablePhysics, L: Dictionary, t: float, worlds: Diction
 					out += 1
 		if inn + inwall + out > 0:
 			bits.append("%s %d in, %d in its wall, %d out" % [ph._liquid_label(vi).get_slice("'s ", 1), inn, inwall, out])
-	print("  SOFT %7.2f %s mid (%.1f, %.1f, %.1f) bent %.1f mm: %s" % [t, String(L["name"]).left(16), mid.x * 100.0, mid.y * 100.0, mid.z * 100.0, most * 1000.0, ", ".join(bits)])
+	print("  SOFT %7.2f %s mid (%.1f, %.1f, %.1f) bent %.1f mm: %s"
+		% [t, String(L["name"]).left(16), mid.x * 100.0, mid.y * 100.0, mid.z * 100.0, most * 1000.0, ", ".join(bits)])
 
 
 ## What sheet [param L] draws at [param t] (the table's space): a couple of hundred of its mesh's points, as the work poses it.

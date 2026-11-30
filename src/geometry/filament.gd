@@ -70,7 +70,8 @@ func _build(p: Vector2, ang: float, seg_len: float, width: float, depth: int,
 	for s in steps:
 		if segs.size() >= MAX_SEGS:
 			return
-		# Turn toward the flow (nonlinear follow), then a gentle pull toward the variant's bias heading, then wobble and the occasional kink.
+		# Turn toward the flow (nonlinear follow), then a gentle pull toward the variant's bias heading, then wobble and the
+		# occasional kink.
 		var fdir := flow.angle_at(p, ang)
 		ang = lerp_angle(ang, fdir, float(cfg.flow_follow))
 		if float(cfg.bias_amt) > 0.0:
@@ -100,7 +101,8 @@ func _build(p: Vector2, ang: float, seg_len: float, width: float, depth: int,
 			_build(p, ang + side * float(cfg.spread), child_len, w * 0.7,
 				depth + 1, child_steps, cfg, flow, rng, born + gap)
 
-			# Tiny tendril: a brief hair-thin offshoot at a sharp angle that does not keep growing (the fine fuzz lightning frays into).
+			# Tiny tendril: a brief hair-thin offshoot at a sharp angle that does not keep growing (the fine fuzz lightning frays
+			# into).
 			if float(cfg.get("tendril", 0.0)) > 0.0 and rng.randf() < float(cfg.tendril):
 				var tside := 1.0 if rng.randf() < 0.5 else -1.0
 				_stub(p, ang + tside * float(cfg.spread) * 1.7, seg_len * 0.5, w * 0.5,
@@ -130,8 +132,8 @@ func _stub(p: Vector2, ang: float, seg_len: float, width: float, born: float,
 ## Draw the filament revealed up to growth front [param grown] (0..1). `u` is the pixel unit. `color_for` is a Callable(depth:int)
 ## -> Color so the scene owns the palette. A bud glows at the live tip while it grows.
 ##
-## `jitter` (unit-fraction) + `t` (time) give a timelapse twitch: the trunk is steady while young tips tremble, and segments at the
-## advancing front shake hardest.
+## `jitter` (unit-fraction) + `t` (time) give a timelapse twitch: the trunk is steady while young tips tremble, and segments at
+## the advancing front shake hardest.
 func draw_growing(ci: CanvasItem, u: float, grown: float, color_for: Callable,
 		tip: Color = Color(1, 1, 1, 0.9), jitter := 0.0, t := 0.0) -> void:
 	var maxd := float(maxi(1, _max_depth))

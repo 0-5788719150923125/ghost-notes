@@ -1,10 +1,10 @@
 extends RefCounted
 class_name ShowSounds
 
-## ShowSounds - the sounds a show makes for the note on its own, as the Sound card lists them beside the sound effects the words ask
-## for ([MadeSounds]): a show hands one to the panel it stands on (the reading's `sound_sections`) and says its sounds here, so the
-## card names no show. Making one again is its row's, on the Pipeline card (docs.py "one pipeline"). It is only ever a show's own
-## subclass: one that does not say its sounds ([method sounds]) is reported.
+## ShowSounds - the sounds a show makes for the note on its own, as the Sound card lists them beside the sound effects the words
+## ask for ([MadeSounds]): a show hands one to the panel it stands on (the reading's `sound_sections`) and says its sounds here,
+## so the card names no show. Making one again is its row's, on the Pipeline card (docs.py "one pipeline"). It is only ever a
+## show's own subclass: one that does not say its sounds ([method sounds]) is reported.
 
 static var _told := {}           # the scripts reported for not saying their sounds, once each
 
@@ -32,8 +32,8 @@ func chat_of(_key: String) -> WriterChat:
 	return null
 
 
-## How loud and how muffled sound [param key] is heard (`""`: all of them): `{db, muffle}` - `db` its level (0 as made), `muffle` 0
-## (as made) to 1 (through thick cloth); {} where the show sets no level.
+## How loud and how muffled sound [param key] is heard (`""`: all of them): `{db, muffle}` - `db` its level (0 as made), `muffle`
+## 0 (as made) to 1 (through thick cloth); {} where the show sets no level.
 func level_of(_key: String) -> Dictionary:
 	return {}
 

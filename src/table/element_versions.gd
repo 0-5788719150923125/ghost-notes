@@ -1,14 +1,14 @@
 extends RefCounted
 class_name ElementVersions
 
-## ElementVersions - the versions of one element of an environment, kept in the folder of its Refine… beside the note or the episode
-## it is round ([EnvironmentSoundDesign]): `versions.json`, `{versions: [{element, note, by, at}], used}` - each version the element
-## as it was then (never its name or whether it is set aside: [method EnvironmentLibrary.what]), the words that asked for it, who made
-## it ("" a hand) and when. A version is kept, never deleted; which one the element is now is [method of] (an element changed by hand
-## since is none of them), and making one the element again is the section's ([EnvironmentSection]).
+## ElementVersions - the versions of one element of an environment, kept in the folder of its Refine… beside the note or the
+## episode it is round ([EnvironmentSoundDesign]): `versions.json`, `{versions: [{element, note, by, at}], used}` - each version
+## the element as it was then (never its name or whether it is set aside: [method EnvironmentLibrary.what]), the words that asked
+## for it, who made it ("" a hand) and when. A version is kept, never deleted; which one the element is now is [method of] (an
+## element changed by hand since is none of them), and making one the element again is the section's ([EnvironmentSection]).
 ##
-## Read once and held ([method entry]); written whole by rename. The author's folders are written only from a session that may write
-## the author's things; a test's own folder ([member root_aside]) from any.
+## Read once and held ([method entry]); written whole by rename. The author's folders are written only from a session that may
+## write the author's things; a test's own folder ([member root_aside]) from any.
 
 const FILE := "versions.json"
 ## A test's own folder: what is kept under it is written whatever the session.
@@ -86,8 +86,8 @@ static func add(dir: String, el: Dictionary, note: String, by: String) -> int:
 	return vs.size() - 1 if _write(dir, e) else -1
 
 
-## Version [param i] of [param dir] the one used from now: its element (no name, never set aside), {} where there is no such version
-## or it cannot be written.
+## Version [param i] of [param dir] the one used from now: its element (no name, never set aside), {} where there is no such
+## version or it cannot be written.
 static func use(dir: String, i: int) -> Dictionary:
 	var vs := versions(dir)
 	if i < 0 or i >= vs.size() or not writable(dir):

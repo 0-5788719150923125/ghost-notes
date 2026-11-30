@@ -61,9 +61,9 @@ const NUDGE_STEP := 0.005
 const WRITTEN_GAP := 0.003
 ## How far a card sliding across the cloth keeps from a thing's foot (meters).
 const FOOT_MARGIN := 0.004
-## What a thing set on another rests on ([method faces_of]): its faces that lie flatter than this (the share of their normal that is
-## up or down - 0.5 is a 60 degree slope), and how far in toward its middle a foot is sampled ([method rest_points]), so the rim of an
-## open thing beside the foot is not taken for what is under it.
+## What a thing set on another rests on ([method faces_of]): its faces that lie flatter than this (the share of their normal that
+## is up or down - 0.5 is a 60 degree slope), and how far in toward its middle a foot is sampled ([method rest_points]), so the
+## rim of an open thing beside the foot is not taken for what is under it.
 const REST_FLAT := 0.5
 const REST_IN := 0.85
 
@@ -72,7 +72,8 @@ var standing_c := PackedVector2Array()   # ...their middles
 var standing_r := PackedFloat32Array()   # ...and how far they reach from them
 var _habit := {}                     # how this episode's reader sets out their things (_habit_of)
 var _layer_os: Array = []             # the layers' outlines (Tables.layer_outline), for a foot across a hem
-var on_table: Array = []               # what stood: [{name, group, place, node, outline, bb, rect, foot, lit, flames, meshes, written, moved, why, on, base}]
+# what stood: [{name, group, place, node, outline, bb, rect, foot, lit, flames, meshes, written, moved, why, on, base}]
+var on_table: Array = []
 var unstood: Array = []              # things written where they stand that found no room near it: [{name, written, why}]
 
 
@@ -102,7 +103,8 @@ func place(things: Array, built: Array, rng: RandomNumberGenerator) -> void:
 	var keep_out := off_limits()
 	_group_strands = {}
 	_habit = _habit_of(format._plan.seed_value)
-	# The draped first: where they lie is written, and the rest stand clear of them - each moved as its group's written thing will be
+	# The draped first: where they lie is written, and the rest stand clear of them - each moved as its group's written thing will
+	# be
 	var shift := _strand_moves(things, built, keep_out)
 	for i in things.size():
 		if Props.draped(things[i]):
@@ -113,7 +115,8 @@ func place(things: Array, built: Array, rng: RandomNumberGenerator) -> void:
 			continue
 		var g := String((things[i] as Dictionary).get("group", ""))
 		if not stand_at(things[i], built[i], g if not g.is_empty() else "#%d" % i, keep_out):
-			print("ghost: card table - no room for %s near where it was written" % String((things[i] as Dictionary).get("name", "a thing")))
+			print("ghost: card table - no room for %s near where it was written"
+				% String((things[i] as Dictionary).get("name", "a thing")))
 			((built[i] as Dictionary)["node"] as Node).free()
 	var groups := {}
 	for i in things.size():
@@ -243,10 +246,10 @@ func grounded(t: Dictionary) -> Dictionary:
 	return out
 
 
-## A strand draped across the table ([param t], built as [param b] in the table's own space): laid where
-## it was written, moved by [param by] (as its group's written thing will be moved, [method _strand_moves]) where that runs nowhere the
-## cards go - unless it runs where the cards go ([param keep_out]) as written too, when it is left off - and the stretches of the table it
-## covers kept out for the things that stand after it.
+## A strand draped across the table ([param t], built as [param b] in the table's own space): laid where it was written, moved by
+## [param by] (as its group's written thing will be moved, [method _strand_moves]) where that runs nowhere the cards go - unless
+## it runs where the cards go ([param keep_out]) as written too, when it is left off - and the stretches of the table it covers
+## kept out for the things that stand after it.
 func _drape(t: Dictionary, b: Dictionary, keep_out: Array, by := Vector2.ZERO) -> void:
 	var node: Node3D = b["node"]
 	var line := PackedVector2Array()
@@ -303,7 +306,8 @@ func off_limits() -> Array:
 	if format._plan.cards_from == "none":
 		return out
 	for sl in format._plan.slots:
-		out.append(CardTable.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), CardTable.card_size(format._plan.look)).grow(0.03))
+		out.append(CardTable.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
+			CardTable.card_size(format._plan.look)).grow(0.03))
 	out.append(Rect2(format._plan.deck_base.x - 0.08, format._plan.deck_base.z - 0.1, 0.16, 0.2))
 	if format._plan.aside_card >= 0:
 		out.append(Rect2(format._plan.deck_far.x - 0.08, format._plan.deck_far.z - 0.1, 0.16, 0.2))
@@ -332,7 +336,8 @@ func shuffle_rect() -> Rect2:
 	if format._plan.cards_from == "box":
 		var r := Rect2()
 		for sl in format._plan.slots:
-			var f := CardTable.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), CardTable.card_size(format._plan.look))
+			var f := CardTable.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
+				CardTable.card_size(format._plan.look))
 			r = f if r.size == Vector2.ZERO else r.merge(f)
 		return r.grow(0.03)
 	return Rect2(format._plan.mid.x - 0.22, format._plan.mid.z - 0.14, 0.44, 0.28)
@@ -359,7 +364,8 @@ func blueprint() -> Dictionary:
 		var d: Dictionary = th
 		var node: Node3D = d["node"]
 		var front := node.transform.basis * Vector3(0.0, 0.0, 1.0)
-		things.append({"name": String(d["name"]), "foot": d["outline"], "bb": d["bb"], "at": Vector2(node.position.x, node.position.z),
+		things.append({"name": String(d["name"]), "foot": d["outline"], "bb": d["bb"],
+			"at": Vector2(node.position.x, node.position.z),
 			"front": Vector2(front.x, front.z).normalized(), "height": (d["box"] as AABB).end.y, "lit": int(d["lit"]),
 			"written": d.get("written"), "moved": float(d.get("moved", 0.0)), "why": String(d.get("why", "")),
 			"rect": d["rect"], "box": String(d["group"]) == "#the box", "on": String(d.get("on", ""))})
@@ -432,7 +438,8 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 				var bb := Rect2(lo + at, hi - lo)
 				# The actual top, including its side margins, is available. Its outline below keeps
 				# every foot safely in from the rim; the picture test decides what the viewer sees.
-				if Tables.sdf(format._top_o, bb.position) > -Tables.THING_EDGE or Tables.sdf(format._top_o, bb.end) > -Tables.THING_EDGE \
+				if Tables.sdf(format._top_o, bb.position) > -Tables.THING_EDGE or Tables.sdf(format._top_o, bb.end) \
+					> -Tables.THING_EDGE \
 						or Tables.sdf(format._top_o, Vector2(bb.position.x, bb.end.y)) > -Tables.THING_EDGE \
 						or Tables.sdf(format._top_o, Vector2(bb.end.x, bb.position.y)) > -Tables.THING_EDGE:
 					continue
@@ -491,7 +498,8 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 							clear = false
 							break
 					elif other.intersects(seen):
-						hidden = maxf(hidden, other.intersection(seen).get_area() / maxf(minf(other.get_area(), seen.get_area()), 1e-6))
+						hidden = maxf(hidden, other.intersection(seen).get_area()
+							/ maxf(minf(other.get_area(), seen.get_area()), 1e-6))
 				if not clear or hidden > 0.3:
 					continue
 				var score := -hidden * 2.0
@@ -505,14 +513,17 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 						score += clampf((at.y - ap.y) * 4.0, -0.2, 0.2)
 				if lit:
 					# by dark cloth, where it can burn as the key: by pale, its light is held down
-					score -= 0.8 * maxf(0.0, format._light_part.heat_cell(Vector3(at.x, 0.0, at.y)) * TableFormat.KEY_ENERGY / TableFormat.HEAT - 1.0)
+					score -= 0.8 \
+						* maxf(0.0, format._light_part.heat_cell(Vector3(at.x, 0.0, at.y)) * TableFormat.KEY_ENERGY
+						/ TableFormat.HEAT - 1.0)
 				score -= _straddle(bb)
 				if bb.intersects(workspace):
 					score -= WORKSPACE
 				score += rng.randf() * 0.05
 				if score > best_score:
 					best_score = score
-					best = {"at": at, "rect": rect, "bb": bb, "outline": placed if not placed.is_empty() else Geo.moved(shape, at)}
+					best = {"at": at, "rect": rect, "bb": bb, "outline": placed if not placed.is_empty()
+						else Geo.moved(shape, at)}
 			z += 0.02
 		if not best.is_empty():
 			put(t, b, best, basis, group)
@@ -553,8 +564,9 @@ func stand_at(t: Dictionary, b: Dictionary, group: String, keep_out: Array) -> b
 	return true
 
 
-## Where written thing [param t] (its foot [param shape], turned and sized; [param lit] where it burns) may stand nearest where it is
-## written: `{want, spot, why}` - `spot` INF where nowhere within reach, `why` what stopped it where it was written ("" for nothing).
+## Where written thing [param t] (its foot [param shape], turned and sized; [param lit] where it burns) may stand nearest where it
+## is written: `{want, spot, why}` - `spot` INF where nowhere within reach, `why` what stopped it where it was written ("" for
+## nothing).
 func _nearest_spot(t: Dictionary, shape: PackedVector2Array, lit: bool, keep_out: Array, group := "") -> Dictionary:
 	var cm: Array = t["at"]
 	var want := Tables.ORIGIN + Vector2(float(cm[0]), float(cm[1])) * 0.01
@@ -580,9 +592,10 @@ func _nearest_spot(t: Dictionary, shape: PackedVector2Array, lit: bool, keep_out
 var _group_strands := {}
 
 
-## How far each group's draped strands are moved before they are laid: as far as the group's first written thing will be moved off where
-## it is written - asked while nothing stands yet, so only the cards, the table's edge and a flame's place move it - so a strand written
-## beside a thing of its group (a thread off its spool) stays on it. `{group: Vector2}`, a group whose thing stands where written left out.
+## How far each group's draped strands are moved before they are laid: as far as the group's first written thing will be moved off
+## where it is written - asked while nothing stands yet, so only the cards, the table's edge and a flame's place move it - so a
+## strand written beside a thing of its group (a thread off its spool) stays on it. `{group: Vector2}`, a group whose thing stands
+## where written left out.
 func _strand_moves(things: Array, built: Array, keep_out: Array) -> Dictionary:
 	var want := {}
 	for i in things.size():
@@ -628,10 +641,10 @@ func _spot_trouble(placed: PackedVector2Array, lit: bool, at: Vector2, keep_out:
 	return ""
 
 
-## Thing [param t] (built as [param b]) set on or in [param sup] (what stood under its `on`, [member on_table]): at its `at` where it
-## is written, else over the middle of [param sup], turned by its `turn` and sized by its `scale`, resting on the highest face of
-## [param sup] under its foot ([method rest_height]). A spot where it may not rest ([method _rest_trouble]) moves it to the nearest
-## where it may, as [method stand_at] moves a thing; false, and kept in [member unstood], when none is within reach.
+## Thing [param t] (built as [param b]) set on or in [param sup] (what stood under its `on`, [member on_table]): at its `at` where
+## it is written, else over the middle of [param sup], turned by its `turn` and sized by its `scale`, resting on the highest face
+## of [param sup] under its foot ([method rest_height]). A spot where it may not rest ([method _rest_trouble]) moves it to the
+## nearest where it may, as [method stand_at] moves a thing; false, and kept in [member unstood], when none is within reach.
 func rest_on(t: Dictionary, b: Dictionary, sup: Dictionary, group: String, keep_out: Array) -> bool:
 	var box: AABB = b["size"]
 	var lit := not (b["wicks"] as Array).is_empty()
@@ -688,10 +701,11 @@ func rest_on(t: Dictionary, b: Dictionary, sup: Dictionary, group: String, keep_
 	return true
 
 
-## Why a thing may not rest at [param at] on [param sup], `{why, base}` - `why` "" where it may, `base` the height it rests at: its
-## foot ([param pts], [method rest_points]) not wholly over [param sup], nothing of [param sup] under it ([param faces]), a flame in
-## front of the middle, over where the cards go, or in a thing it does not rest on ([param below]: the names under it).
-func _rest_trouble(placed: PackedVector2Array, pts: PackedVector2Array, lit: bool, at: Vector2, sup: Dictionary, below: Dictionary,
+## Why a thing may not rest at [param at] on [param sup], `{why, base}` - `why` "" where it may, `base` the height it rests at:
+## its foot ([param pts], [method rest_points]) not wholly over [param sup], nothing of [param sup] under it ([param faces]), a
+## flame in front of the middle, over where the cards go, or in a thing it does not rest on ([param below]: the names under it).
+func _rest_trouble(placed: PackedVector2Array, pts: PackedVector2Array, lit: bool, at: Vector2, sup: Dictionary,
+	below: Dictionary,
 		faces: PackedVector3Array, keep_out: Array) -> Dictionary:
 	var name := String(sup["name"])
 	if lit and at.y > format._plan.mid.z:
@@ -716,9 +730,10 @@ func _rest_trouble(placed: PackedVector2Array, pts: PackedVector2Array, lit: boo
 	return {"why": "", "base": maxf(h, 0.0)}
 
 
-## The faces of [param meshes] (each a MeshInstance3D at or under [param root], which stands at [param xf] in the table's space) that
-## something set on it can rest on: those flatter than [constant REST_FLAT], either way up (a mesh may be built either way round, and
-## the highest face over a point is always what is on top), as triangles in the table's space. A liquid's surface is never one.
+## The faces of [param meshes] (each a MeshInstance3D at or under [param root], which stands at [param xf] in the table's space)
+## that something set on it can rest on: those flatter than [constant REST_FLAT], either way up (a mesh may be built either way
+## round, and the highest face over a point is always what is on top), as triangles in the table's space. A liquid's surface is
+## never one.
 static func faces_of(root: Node3D, xf: Transform3D, meshes: Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for m in meshes:
@@ -751,8 +766,8 @@ static func faces_of(root: Node3D, xf: Transform3D, meshes: Array) -> PackedVect
 	return out
 
 
-## Where a foot [param foot] (convex, x by z) is looked under: its corners drawn in toward its middle by [constant REST_IN], and its
-## middle.
+## Where a foot [param foot] (convex, x by z) is looked under: its corners drawn in toward its middle by [constant REST_IN], and
+## its middle.
 static func rest_points(foot: PackedVector2Array) -> PackedVector2Array:
 	var c := Geo.centroid(foot) if foot.size() >= 3 else Vector2.ZERO
 	var out := PackedVector2Array([c])
@@ -761,8 +776,8 @@ static func rest_points(foot: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
-## The height of the highest of [param faces] (triangles in the table's space, [method faces_of]) over any of [param points] (x, z in
-## the table's space): what a foot over those points rests on. -INF where none is over any of them.
+## The height of the highest of [param faces] (triangles in the table's space, [method faces_of]) over any of [param points] (x, z
+## in the table's space): what a foot over those points rests on. -INF where none is over any of them.
 static func rest_height(faces: PackedVector3Array, points: PackedVector2Array) -> float:
 	var top := -INF
 	var lo := Vector2(INF, INF)
@@ -828,7 +843,8 @@ func put(t: Dictionary, b: Dictionary, spot: Dictionary, basis: Basis, group: St
 		# A moving shoebox gets its own moving soft shade. A fixed decal projects onto
 		# its walls as it passes, and a fixed shadow slab leaves a ghost at its destination.
 		if not (group == "#the box" and String(format._plan.staging.get("box_style", "open")) == "shoebox"):
-			# the soft shade is the cloth's alone (its decal falls on the cloth's layer): nothing resting on a thing presses into it
+			# the soft shade is the cloth's alone (its decal falls on the cloth's layer): nothing resting on a thing presses into
+			# it
 			if not rests:
 				shades.append(format._light_part.contact_shadow(foot))
 			var slab := format._light_part.foot_shadow(foot, own, base)

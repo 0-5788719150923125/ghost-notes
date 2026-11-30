@@ -85,16 +85,19 @@ func _problem() -> bool:
 	var got := SolverTools.land_problem(PROOF, true)
 	_ok(not got.has("error") and String(got["lean"]) == "theorem main (n : ℕ) : ∃ p, n ≤ p ∧ Nat.Prime p",
 		"a proof keeps its statement and loses its proof (%s)" % str(got.get("lean", got.get("error", ""))))
-	_ok(got.get("forbidden") == ["Nat.exists_infinite_primes"], "a forbidden name with a space in it is dropped (%s)" % str(got.get("forbidden")))
+	_ok(got.get("forbidden") == ["Nat.exists_infinite_primes"], "a forbidden name with a space in it is dropped (%s)"
+		% str(got.get("forbidden")))
 	var other := PROOF.duplicate()
 	other["lean"] = "theorem euclid (n : ℕ) : ∃ p, n ≤ p ∧ Nat.Prime p"
 	_ok(SolverTools.land_problem(other, true).has("error"), "CONTROL: a proof that does not state theorem main is refused")
-	var comp := {"statement": "How far a ball rolls.", "latex": "d", "check": "computation", "computation": "simulate it, dt halved to check"}
+	var comp := {"statement": "How far a ball rolls.", "latex": "d", "check": "computation",
+		"computation": "simulate it, dt halved to check"}
 	_ok(not SolverTools.land_problem(comp, true).has("error") and String(SolverTools.land_problem(comp, true)["lean"]).is_empty(),
 		"a computation that says what it computes lands, with no Lean statement")
 	var silent := comp.duplicate()
 	silent.erase("computation")
-	_ok(SolverTools.land_problem(silent, true).has("error"), "CONTROL: a computation that does not say what it computes is refused")
+	_ok(SolverTools.land_problem(silent, true).has("error"),
+		"CONTROL: a computation that does not say what it computes is refused")
 	_ok(SolverTools.land_problem(comp, false).has("error"), "a computation where no code can run is refused")
 	_ok(SolverTools.land_problem({}, true).is_empty() and SolverTools.land_problem(null, true).is_empty(), "no problem is none")
 	_ok(SolverTools.land_problem({"latex": "x"}, true).has("error"), "a problem with no statement is refused")
@@ -110,7 +113,8 @@ func _steps() -> bool:
 	_ok(ep.needs("acts").has("solve"), "the acts wait for the work (%s)" % str(ep.needs("acts")))
 	_ok(ep.needs("say:intro").has("solve"), "the intro waits for the work (%s)" % str(ep.needs("say:intro")))
 	var bare := _episode(2)
-	_ok(not bare.wants_solve() and not bare.steps().has("solve") and not bare.needs("acts").has("solve") and not bare.needs("say:intro").has("solve"),
+	_ok(not bare.wants_solve() and not bare.steps().has("solve") and not bare.needs("acts").has("solve")
+		and not bare.needs("say:intro").has("solve"),
 		"CONTROL: a plan with no problem has no solve, and nothing waits on one")
 	return true
 
@@ -139,14 +143,17 @@ func _tools() -> bool:
 	ep.write_json("runs", [{"n": 1, "code": "print(2)", "exit": 0, "timed_out": false, "stdout": "2"},
 		{"n": 2, "code": "1/0", "exit": 1, "timed_out": false, "stdout": ""}])
 	_ok(String(comp._submit_result("it is two", []).get("error", "")) != "", "CONTROL: a result naming no runs is refused")
-	_ok(String(comp._submit_result("it is two", [2]).get("error", "")) != "", "CONTROL: a result naming a run that failed is refused")
-	_ok(String(comp._submit_result("it is two", [9]).get("error", "")) != "", "CONTROL: a result naming a run that is not there is refused")
+	_ok(String(comp._submit_result("it is two", [2]).get("error", "")) != "",
+		"CONTROL: a result naming a run that failed is refused")
+	_ok(String(comp._submit_result("it is two", [9]).get("error", "")) != "",
+		"CONTROL: a result naming a run that is not there is refused")
 	var took := comp._submit_result("it is two", [1])
 	var handed: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(SolverTools.SUBMITTED)))
 	_ok(not took.has("error") and comp.submitted and handed is Dictionary and bool((handed as Dictionary).get("computed", false)),
 		"a result with a run that ran to its end is handed in (%s)" % str(took))
 	comp.release()
-	_ok(bool((await comp.call_tool("notebook", {"text": "late"})).get("error", false)), "nothing is taken once the work is handed in")
+	_ok(bool((await comp.call_tool("notebook", {"text": "late"})).get("error", false)),
+		"nothing is taken once the work is handed in")
 	return true
 
 
@@ -154,7 +161,8 @@ func _lands() -> bool:
 	var ep := _episode(4, SolverTools.land_problem(PROOF, true))
 	var prod := TableProducer.new(ep, {"title": "Primes", "brief": "a channel of proofs"})
 	prod._tries["solve"] = 1
-	var err := prod._land_solve(JSON.stringify({"code": "theorem main ... := by exact foo", "checks": 3, "axioms": {"main": ["propext"]}}), {"ok": true}, 3)
+	var err := prod._land_solve(JSON.stringify({"code": "theorem main ... := by exact foo", "checks": 3,
+		"axioms": {"main": ["propext"]}}), {"ok": true}, 3)
 	_ok(err.is_empty() and bool(ep.solved().get("verified", false)) and ep.read_text("proof").contains("exact foo"),
 		"a proof handed in lands verified, its file kept (%s)" % err)
 	var ep2 := _episode(5, SolverTools.land_problem({"statement": "s", "check": "computation", "computation": "c"}, true))
@@ -166,12 +174,15 @@ func _lands() -> bool:
 	var ep3 := _episode(6, SolverTools.land_problem(PROOF, true))
 	var prod3 := TableProducer.new(ep3, {})
 	prod3._tries["solve"] = 1
-	_ok(not prod3._land_solve("", {"ok": true}, 2).is_empty() and not ep3.has("solve"), "a run that handed in nothing is tried again")
+	_ok(not prod3._land_solve("", {"ok": true}, 2).is_empty() and not ep3.has("solve"),
+		"a run that handed in nothing is tried again")
 	prod3._tries["solve"] = TableProducer.SOLVE_RETRIES + 1
-	_ok(not prod3._land_solve("", {"ok": true}, 2).is_empty() and not ep3.has("solve"), "CONTROL: out of tries with no notebook, it fails")
+	_ok(not prod3._land_solve("", {"ok": true}, 2).is_empty() and not ep3.has("solve"),
+		"CONTROL: out of tries with no notebook, it fails")
 	ep3.write_text("notebook", "## What was tried\nInduction, which did not close.\n")
 	err = prod3._land_solve("", {"ok": true}, 2)
-	_ok(err.is_empty() and ep3.has("solve") and not bool(ep3.solved().get("verified", true)) and not bool(ep3.solved().get("computed", true)),
+	_ok(err.is_empty() and ep3.has("solve") and not bool(ep3.solved().get("verified", true))
+		and not bool(ep3.solved().get("computed", true)),
 		"out of tries with a notebook, it goes on honestly unchecked (%s)" % err)
 	return true
 
@@ -186,25 +197,34 @@ func _told() -> bool:
 	_ok(yes.contains("accepted") and not yes.contains("did NOT"), "a verified proof is told as accepted")
 	_ok(no.contains("did NOT finish") and not no.contains("accepted"), "CONTROL: an unfinished check is never told as accepted")
 	_ok(yes.contains("n! + 1"), "the roles after the solver are handed its notebook")
-	_ok(TablePrompts.worked_vars({}).get("worked") == false and TablePrompts.worked_vars({"problem": problem}).get("worked") == false,
+	_ok(TablePrompts.worked_vars({}).get("worked") == false and TablePrompts.worked_vars({"problem": problem}).get("worked")
+		== false,
 		"with no solve made, nothing is told of the work")
-	var prompt := TablePrompts.solver("Primes", "a channel", {"episode_title": "Why Primes Go On", "premise": "p"}, problem, false)
-	_ok(String(prompt.get("prompt", "")).contains("theorem main") and String(prompt.get("prompt", "")).contains("Forbidden facts") \
-		and not String(prompt.get("prompt", "")).contains("- run:"), "the solver is told the statement, the forbidden facts, and no runs where none can run")
+	var prompt := TablePrompts.solver("Primes", "a channel", {"episode_title": "Why Primes Go On", "premise": "p"}, problem,
+		false)
+	_ok(String(prompt.get("prompt", "")).contains("theorem main")
+		and String(prompt.get("prompt", "")).contains("Forbidden facts") \
+		and not String(prompt.get("prompt", "")).contains("- run:"),
+			"the solver is told the statement, the forbidden facts, and no runs where none can run")
 	var ep := _episode(7, problem)
 	ep.write_json("solve", {"verified": true, "lean": "4.35.0", "mathlib": "v4.35.0"})
 	var up := String(ep.upload_notes()["description"])
-	_ok(up.contains("We prove there is no largest prime.") and up.contains("checked by the Lean theorem prover (Lean 4.35.0, Mathlib v4.35.0)"),
+	_ok(up.contains("We prove there is no largest prime.")
+		and up.contains("checked by the Lean theorem prover (Lean 4.35.0, Mathlib v4.35.0)"),
 		"the upload says what checked it (%s)" % up)
 	var bare := _episode(8)
-	_ok(not String(bare.upload_notes()["description"]).contains("Lean"), "CONTROL: an episode with no solve says nothing of a check")
+	_ok(not String(bare.upload_notes()["description"]).contains("Lean"),
+		"CONTROL: an episode with no solve says nothing of a check")
 	return true
 
 
 func _spoken() -> bool:
-	_ok(not TableProducer.notation_in("Add up the first n odd numbers, and you get $n^2$.").is_empty(), "a passage with TeX in its words is caught")
-	_ok(TableProducer.notation_in("<!-- act: write_sum --> The sum is [n] squared.").is_empty(), "a mark's underscore is no notation")
+	_ok(not TableProducer.notation_in("Add up the first n odd numbers, and you get $n^2$.").is_empty(),
+		"a passage with TeX in its words is caught")
+	_ok(TableProducer.notation_in("<!-- act: write_sum --> The sum is [n] squared.").is_empty(),
+		"a mark's underscore is no notation")
 	_ok(TableProducer.notation_in("The sum is n squared.").is_empty(), "CONTROL: plain words are not caught")
 	var said := TableProducer.clean_spoken("[laughs] The side [a] is three.")
-	_ok(said.contains("[a]") and not said.contains("laughs"), "a letter in brackets stays to be said, a direction goes (%s)" % said)
+	_ok(said.contains("[a]") and not said.contains("laughs"), "a letter in brackets stays to be said, a direction goes (%s)"
+		% said)
 	return true

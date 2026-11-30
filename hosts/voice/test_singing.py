@@ -125,7 +125,8 @@ def main() -> int:
             told = np.full((1, ids.shape[1]), 3.0, np.float32)
             got = sess.run(None, {"input_ids": ids, "style": np.zeros((1, 256), np.float32), "speed": np.ones(1, np.float32),
                                   "dur_scale": np.zeros((1, ids.shape[1]), np.float32), "rest_floor": told})
-            ok(got[0].size == 2 * int(told.sum()), "its F0 is two steps a told frame (%d for %d frames)" % (got[0].size, int(told.sum())))
+            ok(got[0].size == 2 * int(told.sum()), "its F0 is two steps a told frame (%d for %d frames)" % (got[0].size,
+                int(told.sum())))
     print("test_singing: %s" % ("ALL OK" if FAILS == 0 else "%d FAILED" % FAILS))
     return 1 if FAILS else 0
 
@@ -188,7 +189,8 @@ def sized() -> None:
         own_len, own_pitch = _pitch(own)
         r = 2.0 ** (-3.0 / 12.0)
         ok(abs(float(told["midi"]) - 63.0) < 1e-6 and abs(float(told["len"]) - 1.5 * r) < 1e-6,
-           "three semitones larger, the singer is told the phrase three higher and quicker (%.1f, %.3f s)" % (told["midi"], told["len"]))
+           "three semitones larger, the singer is told the phrase three higher and quicker (%.1f, %.3f s)" % (told["midi"],
+               told["len"]))
         ends = float(got["start"]) + length
         ok(abs(pitch - 60.0) < 0.1 and abs(ends - (1.5 + host.TAIL_RELEASE / r)) < 0.01,
            "...and what comes back is at the written pitch, ending where it was written: %.2f for 60, at %.3f s" % (pitch, ends))
@@ -250,13 +252,15 @@ def whole() -> None:
         from backends import REGISTRY
         kokoro = REGISTRY["kokoro"]()
         line = [{"text": t, "notes": [{"t": a, "len": n, "midi": m}]}
-                for t, a, n, m in (("On", 0.0, 0.6, 64.0), ("an", 0.63, 0.29, 64.0), ("artist's", 0.95, 0.6, 62.0), ("page", 1.58, 0.28, 60.0))]
+                for t, a, n, m in (("On", 0.0, 0.6, 64.0), ("an", 0.63, 0.29, 64.0), ("artist's", 0.95, 0.6, 62.0), ("page", 1.58,
+                        0.28, 60.0))]
         sung = str(Path(d) / "sung.wav")
         bare = str(Path(d) / "bare.wav")
         a = host._sung_whole(kokoro, "kokoro", line, sung, {"speaker": 0}, {"tune": 0.2})
         b = kokoro.sing(voice="kokoro", words=line, out_path=bare, params={"speaker": 0}, style={"tune": 0.2})
         def last_under(path, got):
-            others = float(np.median([_level(path, float(got["start"]), w["notes"][0]["t"], w["notes"][0]["t"] + w["notes"][0]["len"]) for w in line[:-1]]))
+            others = float(np.median([_level(path, float(got["start"]), w["notes"][0]["t"],
+                w["notes"][0]["t"] + w["notes"][0]["len"]) for w in line[:-1]]))
             return others - _level(path, float(got["start"]), 1.58, 1.86)
         whole_under, bare_under = last_under(sung, a), last_under(bare, b)
         ok(whole_under < 6.0, "where Kokoro sings, the last word sung on past is %.1f dB under the line's others" % whole_under)

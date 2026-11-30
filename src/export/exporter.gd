@@ -53,7 +53,8 @@ const DEFAULT_QUALITY := 1
 ## The portrait presets, the landscape ones turned (next/notes.md step 10). No 4K portrait: Shorts stop at 1080p and
 ## Instagram at 1920 pixels wide.
 const PORTRAIT_QUALITIES := [
-	{"label": "720 x 1280 · 30 fps  (portrait: Shorts, Reels, TikTok)", "w": 720, "h": 1280, "fps": 30, "tag": "720p-portrait", "ss": 1.5},
+	{"label": "720 x 1280 · 30 fps  (portrait: Shorts, Reels, TikTok)", "w": 720, "h": 1280, "fps": 30, "tag": "720p-portrait",
+		"ss": 1.5},
 	{"label": "1080 x 1920 · 60 fps  (portrait, Full HD)", "w": 1080, "h": 1920, "fps": 60, "tag": "1080p-portrait", "ss": 1.5},
 ]
 ## The standard (4:3) presets, an old screen's shape: a terminal's, a television's.
@@ -550,7 +551,8 @@ func _tick_transcode(dt: float) -> void:
 		_remember_rate()
 		_state = "done"
 		_done_t = 30.0
-		_set_status("✓  Saved  %s%s%s" % [_out, _shorts_note(), ("\n" + _audit_said) if not _audit_said.is_empty() and not _audit_found() else ""],
+		_set_status("✓  Saved  %s%s%s"
+			% [_out, _shorts_note(), ("\n" + _audit_said) if not _audit_said.is_empty() and not _audit_found() else ""],
 			SAID_DONE)
 		print("ghost: exported -> ", _out)
 		if _upload_this:
@@ -649,7 +651,8 @@ func _on_stretch() -> void:
 	_on_path(old.get_basename() + ".stretch.mp4")
 
 
-## The stretch put back ([Stitch]): the earlier export's head and tail copied, the stretch's pictures, joined under its whole sound.
+## The stretch put back ([Stitch]): the earlier export's head and tail copied, the stretch's pictures, joined under its whole
+## sound.
 func _start_stitch() -> void:
 	var old := String(_stretch["old"])
 	var sp: Vector2 = _stretch.get("span", Vector2.ZERO)
@@ -694,7 +697,8 @@ func _tick_stitch() -> void:
 	var parts_dir := old.get_basename() + ".stitch"
 	var whole := parts_dir.path_join("whole.mp4")
 	if not FileAccess.file_exists(whole) or _file_size(whole) < 4096:
-		_fail("⚠  The stretch could not be put back (see the console); %s is as it was, the stretch at %s" % [old.get_file(), _out])
+		_fail("⚠  The stretch could not be put back (see the console); %s is as it was, the stretch at %s"
+			% [old.get_file(), _out])
 		_stretch = {}
 		return
 	var kept := Stitch.kept_name(old)
@@ -709,7 +713,8 @@ func _tick_stitch() -> void:
 	var sp: Vector2 = _stretch.get("span", Vector2.ZERO)
 	_state = "done"
 	_done_t = 30.0
-	_set_status("✓  %s - %s put back into %s (the earlier one kept as %s)" % [Clock.text(sp.x), Clock.text(sp.y), old.get_file(), kept.get_file()],
+	_set_status("✓  %s - %s put back into %s (the earlier one kept as %s)"
+		% [Clock.text(sp.x), Clock.text(sp.y), old.get_file(), kept.get_file()],
 		SAID_DONE)
 	print("ghost: a stretch %.1f-%.1fs put back into %s; the earlier kept as %s" % [sp.x, sp.y, old, kept])
 	_stretch = {}
@@ -1190,15 +1195,15 @@ func _start_render() -> void:
 ## children, so Godot gets a pact with the shell, and Xvfb ends [constant XVFB_LINGER] seconds after its last client leaves
 ## (the delay covers a connection a client opens and closes before its own).
 ##
-## NEVER ON THE AUTHOR'S SCREEN: inside the virtual display Godot's X11 driver must start, or Godot falls back to Wayland, and with the
-## session's WAYLAND_DISPLAY that is a window on the desktop (the author, 2026-11-23, an Intel laptop under Plasma: "it's opening a render
-## window, hijacking my screen"). Mesa's Vulkan cannot present to Xvfb, which has no DRI3: [constant VIRTUAL_ENV] has it present by a
-## copy, the rendering still on the GPU (NVIDIA ignores it), and names a Wayland display that does not exist, so a display that fails
-## anyway fails there. Unsetting WAYLAND_DISPLAY is not enough: libwayland then tries `wayland-0`, the usual name of the session's own
-## (this laptop's happens to be wayland-1). WAYLAND_SOCKET, an inherited connection, goes too.
+## NEVER ON THE AUTHOR'S SCREEN: inside the virtual display Godot's X11 driver must start, or Godot falls back to Wayland, and
+## with the session's WAYLAND_DISPLAY that is a window on the desktop (the author, 2026-11-23, an Intel laptop under Plasma: "it's
+## opening a render window, hijacking my screen"). Mesa's Vulkan cannot present to Xvfb, which has no DRI3: [constant VIRTUAL_ENV]
+## has it present by a copy, the rendering still on the GPU (NVIDIA ignores it), and names a Wayland display that does not exist,
+## so a display that fails anyway fails there. Unsetting WAYLAND_DISPLAY is not enough: libwayland then tries `wayland-0`, the
+## usual name of the session's own (this laptop's happens to be wayland-1). WAYLAND_SOCKET, an inherited connection, goes too.
 ##
-## A render on it is also told so (`--virtual-display`), and stops itself if it came up on anything but X11; [method display_check]
-## asks the same question ahead of a render, for Setup.
+## A render on it is also told so (`--virtual-display`), and stops itself if it came up on anything but X11; [method
+## display_check] asks the same question ahead of a render, for Setup.
 static func virtual_display(exe: String, args: PackedStringArray, screen := Vector2i(960, 540)) -> PackedStringArray:
 	var xvfb := Deps.resolve("xvfb-run")
 	if xvfb.is_empty():
@@ -1258,7 +1263,8 @@ static func display_check() -> Dictionary:
 		io.close()
 		err.close()
 	var r := read_display_check(said.get_string_from_utf8(), code)
-	print("ghost export: display check - %s" % (("draws on X11 | " + String(r["adapter"])) if bool(r["ok"]) else String(r["why"])))
+	print("ghost export: display check - %s"
+		% (("draws on X11 | " + String(r["adapter"])) if bool(r["ok"]) else String(r["why"])))
 	_display_lock.lock()
 	_display = r
 	_display_lock.unlock()
@@ -1335,7 +1341,8 @@ func _start_transcode(follow := false) -> void:
 	# `setparams` is required: the bare -color_primaries/-color_trc output options are silently ignored by ffmpeg 8.x;
 	# setparams stamps the frames, which the encoder reads. The matrix stays bt470bg because that is what Godot's writer
 	# used. Do not use ffmpeg's `colorspace` filter to force limited range: it clamps instead of scaling.
-	var gop := int(_quality.fps * Stitch.GOP_S)   # a keyframe every 2 s - YouTube's guidance (x264 defaults to 250), and where a stretch is cut ([Stitch])
+	# a keyframe every 2 s - YouTube's guidance (x264 defaults to 250), and where a stretch is cut ([Stitch])
+	var gop := int(_quality.fps * Stitch.GOP_S)
 	# The downscale is the antialiasing resolve (see QUALITIES). lanczos rather than bicubic, which lands ~18% below ground
 	# truth in near-Nyquist energy (slightly soft). It must come before setparams, which stamps the outgoing frames.
 	var vf := "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt470bg:range=pc"
@@ -1759,7 +1766,8 @@ func _label_qualities() -> void:
 		var have := i < list.size()
 		_quality_menu.set_item_text(at, String(list[i].label) if have else String(QUALITIES[i].label) + "  - landscape only")
 		_quality_menu.set_item_disabled(at, not have)
-		_quality_menu.set_item_tooltip(at, "" if have else ("No 4K portrait: Shorts stop at 1080p and Instagram at 1920 pixels wide."
+		_quality_menu.set_item_tooltip(at, "" if have
+			else ("No 4K portrait: Shorts stop at 1080p and Instagram at 1920 pixels wide."
 			if Director.resolved_frame() == "portrait" else "No 4K in 4:3: an old screen's shape stops at 1080 lines."))
 
 
@@ -1771,7 +1779,8 @@ static func override_text(w: int, h: int) -> String:
 	var wide := w * 9 == h * 16
 	var win := Vector2i(480, 270)
 	if not wide:
-		win = Vector2i(270, _even(270.0 * float(h) / float(maxi(w, 1)))) if h > w else Vector2i(_even(270.0 * float(w) / float(maxi(h, 1))), 270)
+		win = Vector2i(270, _even(270.0 * float(h) / float(maxi(w, 1)))) if h > w \
+			else Vector2i(_even(270.0 * float(w) / float(maxi(h, 1))), 270)
 	var t := "[display]\n\nwindow/size/viewport_width=%d\nwindow/size/viewport_height=%d\nwindow/size/window_width_override=%d\nwindow/size/window_height_override=%d\nwindow/stretch/mode=\"viewport\"\n" % [w, h, win.x, win.y]
 	if not wide:
 		t += "window/stretch/aspect=\"keep\"\n"
@@ -1910,7 +1919,8 @@ func youtube() -> Node:
 ## needed and none is kept. A browser goes through the client [param through] names, "" for the channel's own ([method
 ## YouTube.client_for]); [param move] opens it even for a channel still signed in, which keeps that sign-in unless this one
 ## lands. [param then] runs once signed in, handed the channel's id; nothing runs on a cancel or a failure.
-func youtube_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channel := "", named := "", through := "", move := false) -> void:
+func youtube_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channel := "", named := "", through := "",
+	move := false) -> void:
 	_check_sign_in(then, scopes, channel, named, through, move)
 
 
@@ -1942,7 +1952,8 @@ func youtube_last_export() -> String:
 ## thumbnail and playlist, worked out as an export's own upload is - queued and sent as one is: a new video beside the one before.
 ## "" begun, else why not.
 func youtube_upload_again() -> String:
-	if _prepping or _state in ["baking", "rendering", "transcoding", "stitching", "preparing", "upload_wait", "uploading", "tiktok"]:
+	if _prepping \
+		or _state in ["baking", "rendering", "transcoding", "stitching", "preparing", "upload_wait", "uploading", "tiktok"]:
 		return "an export or an upload is under way"
 	var file := youtube_last_export()
 	if file.is_empty():
@@ -1978,7 +1989,8 @@ func tiktok() -> Node:
 
 ## Send the TikTok upload that waits (an earlier export's, from any note), unless an export or upload is under way.
 func tiktok_resume() -> void:
-	if _prepping or _state in ["baking", "rendering", "transcoding", "stitching", "preparing", "upload_wait", "uploading", "tiktok"]:
+	if _prepping \
+		or _state in ["baking", "rendering", "transcoding", "stitching", "preparing", "upload_wait", "uploading", "tiktok"]:
 		return
 	if TikTok.pending().is_empty():
 		return
@@ -1995,7 +2007,8 @@ func tiktok_resume() -> void:
 ## that one and fails this, saying so. A newer check replaces one still waiting. [param then] runs once signed in, handed
 ## the channel; the export's own check runs nothing (its upload waits on [member _sign]). [param through] and [param move]:
 ## see [method youtube_sign_in]. Only the person's own press moves a channel.
-func _check_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channel := "", named := "", through := "", move := false) -> void:
+func _check_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channel := "", named := "", through := "",
+	move := false) -> void:
 	_sign_attempt += 1
 	var mine := _sign_attempt
 	_sign_then = then

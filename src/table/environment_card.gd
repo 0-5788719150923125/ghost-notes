@@ -2,10 +2,11 @@ extends VBoxContainer
 class_name EnvironmentCard
 
 ## EnvironmentCard - the Environment: what is round the scene a note is shown in, as a list (next/environment.md; [Surroundings]).
-## Each element is a row of the card's list ([EnvironmentSection], drawn as the Props card draws props, [PropsCard]): the light, shafts
-## of light, what drifts in the air, what is heard - each with its properties, Roll for another of it, Keep, Remove, and Used to set
-## it aside. "+ Add to the environment" opens the Dex on what can be round a scene. Below them, a row for each thing on the Props card
-## that throws light or makes a sound of its own ([method PropSection.lit], [method PropSection.heard]), its share tuned.
+## Each element is a row of the card's list ([EnvironmentSection], drawn as the Props card draws props, [PropsCard]): the light,
+## shafts of light, what drifts in the air, what is heard - each with its properties, Roll for another of it, Keep, Remove, and
+## Used to set it aside. "+ Add to the environment" opens the Dex on what can be round a scene. Below them, a row for each thing
+## on the Props card that throws light or makes a sound of its own ([method PropSection.lit], [method PropSection.heard]), its
+## share tuned.
 ##
 ## Its block in a document is `environment:` ([constant Surroundings.KNOBS]). It hands the reading its part of the document a
 ## format is drawn from ([member ReadingPanel.document_parts]: `environment`), and the sound it chose as the bed under the voice
@@ -17,9 +18,9 @@ class_name EnvironmentCard
 ## [EpisodeEnvironment]), the list is that show's, in place of the note's own.
 ##
 ## Each element that is heard has a Test: it alone, at the level it has under the voice, following what is changed on it until
-## pressed again ([method test], [SoundTest]); and Refine…, a conversation with a designer who hears it and changes it, each change a
-## version kept in the note's folder ([EnvironmentSoundDesign], [ElementVersions]). A note's scene hears its sounds as a table with no
-## wind of its own does ([method heard]): a wind is planned for what is heard, or a wind element would be silent.
+## pressed again ([method test], [SoundTest]); and Refine…, a conversation with a designer who hears it and changes it, each
+## change a version kept in the note's folder ([EnvironmentSoundDesign], [ElementVersions]). A note's scene hears its sounds as a
+## table with no wind of its own does ([method heard]): a wind is planned for what is heard, or a wind element would be silent.
 
 ## The block this card keeps under a document's `ghost:` key.
 const KEY := "environment"
@@ -88,8 +89,8 @@ func apply(block: Dictionary) -> void:
 
 # --- its Level ---------------------------------------------------------------------------------------------------------
 
-## The Level row: everything heard round the scene turned up or down (dB), kept in the block. The sound is part of the voice's take,
-## so a change makes the take again.
+## The Level row: everything heard round the scene turned up or down (dB), kept in the block. The sound is part of the voice's
+## take, so a change makes the take again.
 func _make_level_row() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -189,7 +190,8 @@ func test(i: int) -> String:
 		tester.stop()
 		return ""
 	var els: Array = _spec["elements"]
-	if i < 0 or i >= els.size() or String((Surroundings.KINDS.get(String((els[i] as Dictionary)["kind"]), {}) as Dictionary).get("group", "")) != "sound":
+	if i < 0 or i >= els.size() \
+		or String((Surroundings.KINDS.get(String((els[i] as Dictionary)["kind"]), {}) as Dictionary).get("group", "")) != "sound":
 		return "it makes no sound to hear"
 	_test_i = i
 	_keep_testing()
@@ -213,9 +215,9 @@ func _keep_testing() -> void:
 	tester.play(String(made["key"]), func(rate: int, t0: float) -> SoundBed: return made_bed(made, rate, t0), Surroundings.BED_LEVEL)
 
 
-## What the elements of [param spec] in use are heard as round a note's scene: `{sound, wind, ride, seed, key}` - the sound, a wind
-## planned for it as a table with no wind of its own plans one (its own, or a breath: [method Soundscape.of_table]), its seed the
-## sound's own, and `key` the sound as one value to tell a change by.
+## What the elements of [param spec] in use are heard as round a note's scene: `{sound, wind, ride, seed, key}` - the sound, a
+## wind planned for it as a table with no wind of its own plans one (its own, or a breath: [method Soundscape.of_table]), its seed
+## the sound's own, and `key` the sound as one value to tell a change by.
 static func heard(spec: Dictionary) -> Dictionary:
 	var sound := Surroundings.sound_of(spec)
 	var key := JSON.stringify(sound)

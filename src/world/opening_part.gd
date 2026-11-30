@@ -2,20 +2,23 @@ extends FormatPart
 class_name OpeningPart
 
 ## OpeningPart - how a format with a world of its own opens and closes (next/formats_as_data.md; the Intro & outro card's opening,
-## [Openings], drawn as [ShowOpening] says): the show's name over the world thrown out of focus ([TitleCard], [IntroBlur], the eye's
-## focus pulled in as the first word comes), the picture brought up over `fade_up` seconds and down to black over the outro from the end
-## of the last word ([method Openings.fade_out]) - so it owns the whole-show fade. When the words come is the part's that follows them
-## (the format's [method Format.words_followed]); the name and byline are the document's `title` and `byline`. A format whose opening
-## and close are its own says so by answering `opening_at()` (where the settle before it begins), `close_from()` (where the close
-## begins), `pull_at(t, opening, pull)` (the focus pull as it has it) and `brightness_scale(t)` (its own blacks over the fades).
+## [Openings], drawn as [ShowOpening] says): the show's name over the world thrown out of focus ([TitleCard], [IntroBlur], the
+## eye's focus pulled in as the first word comes), the picture brought up over `fade_up` seconds and down to black over the outro
+## from the end of the last word ([method Openings.fade_out]) - so it owns the whole-show fade. When the words come is the part's
+## that follows them (the format's [method Format.words_followed]); the name and byline are the document's `title` and `byline`. A
+## format whose opening and close are its own says so by answering `opening_at()` (where the settle before it begins),
+## `close_from()` (where the close begins), `pull_at(t, opening, pull)` (the focus pull as it has it) and `brightness_scale(t)`
+## (its own blacks over the fades).
 ##
 ## Test: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
 
 const FIELDS := {
 	"face": {"label": "Face", "type": "text", "default": "roman", "blurb": "The face the name is set in, by its key ([Fonts])."},
-	"italic": {"label": "Byline face", "type": "text", "default": "book_italic", "blurb": "The face the byline is set in, by its key."},
+	"italic": {"label": "Byline face", "type": "text", "default": "book_italic",
+		"blurb": "The face the byline is set in, by its key."},
 	"ink": {"label": "Ink", "type": "color", "default": [0.93, 0.9, 0.86], "blurb": "The name's color, `[r, g, b]`."},
-	"fade_up": {"label": "Fade up", "type": "num", "default": 1.2, "blurb": "How long the picture takes to come up from black (s)."},
+	"fade_up": {"label": "Fade up", "type": "num", "default": 1.2,
+		"blurb": "How long the picture takes to come up from black (s)."},
 }
 
 var _blur: IntroBlur = null
@@ -37,7 +40,8 @@ func mount(_st: SubViewport) -> void:
 	format.add_child(_title)
 
 
-## The name it shows ([TitleCard]) and the blur it throws the world out of focus with ([IntroBlur]): what a format tints or looks at.
+## The name it shows ([TitleCard]) and the blur it throws the world out of focus with ([IntroBlur]): what a format tints or looks
+## at.
 func title() -> TitleCard:
 	return _title
 
@@ -81,7 +85,8 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 			* Openings.fade_out(now, close, format.feed.tail()) * format.feed.live_fade * own, 0.0, 1.0)
 	var opening := float(format.call("opening_at")) if format.has_method("opening_at") else opening()
 	var style := ShowOpening.style_of(format.feed.opening, bool(w.get("midway", false)))
-	var attrs: CameraAttributesPractical = format.world_camera.attributes as CameraAttributesPractical if format.world_camera != null else null
+	var attrs: CameraAttributesPractical = format.world_camera.attributes as CameraAttributesPractical if format.world_camera \
+		!= null else null
 	var pull := ShowOpening.pull(style, now, opening, int(w.get("heard_n", 0)) > 0)
 	if format.has_method("pull_at"):
 		pull = float(format.call("pull_at", now, opening, pull))

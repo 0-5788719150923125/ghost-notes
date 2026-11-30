@@ -3,11 +3,11 @@ class_name SoundMeasure
 
 ## SoundMeasure - what a stretch of sound is like, as numbers an agent reads instead of listening ([EnvironmentSoundTools]): its
 ## loudness over time and how much it swings, how bright it is, how its power is shared between the low, the middle and the high,
-## which side it leans to, and how many sudden rises it has (a drop, a crackle, a chirp, a slap). Pure and plain arithmetic over the
-## samples, one pass, so a worker runs it ([method measure]); [method text] says it in lines.
+## which side it leans to, and how many sudden rises it has (a drop, a crackle, a chirp, a slap). Pure and plain arithmetic over
+## the samples, one pass, so a worker runs it ([method measure]); [method text] says it in lines.
 ##
-## Brightness is the power-weighted typical frequency of a frame, read from how fast the wave moves against how big it is (a sine's
-## own pitch exactly; white noise a quarter of the rate): a darker sound reads lower, a hissing one higher.
+## Brightness is the power-weighted typical frequency of a frame, read from how fast the wave moves against how big it is (a
+## sine's own pitch exactly; white noise a quarter of the rate): a darker sound reads lower, a hissing one higher.
 
 ## The frames loudness, brightness and events are told by (seconds).
 const FRAME := 0.5
@@ -110,7 +110,8 @@ static func measure(x: PackedVector2Array, rate: int, from := 0.0) -> Dictionary
 		"quiet_db": float(loud[int(floor(0.1 * float(loud.size() - 1)))]) if not loud.is_empty() else SILENT,
 		"loud_db": float(loud[int(ceil(0.9 * float(loud.size() - 1)))]) if not loud.is_empty() else SILENT,
 		"bright": float(lit[lit.size() / 2]) if not lit.is_empty() else 0.0,
-		"low": snappedf(pow_low / total, 0.01) if total > 0.0 else 0.0, "mid": snappedf(pow_mid / total, 0.01) if total > 0.0 else 0.0,
+		"low": snappedf(pow_low / total, 0.01) if total > 0.0 else 0.0, "mid": snappedf(pow_mid / total, 0.01) if total > 0.0
+			else 0.0,
 		"high": snappedf(pow_high / total, 0.01) if total > 0.0 else 0.0,
 		"balance": snappedf(_db(sum_r / float(n)) - _db(sum_l / float(n)), 0.1) if sum_l > 0.0 and sum_r > 0.0 else 0.0,
 		"events": snappedf(float(events) / secs, 0.1), "frames": frames}
@@ -125,17 +126,20 @@ static func text(m: Dictionary, lines := 60) -> String:
 	out.append("loudness %.1f dB on the whole, from %.1f (its quietest tenth) to %.1f (its loudest tenth): it swings %.1f dB"
 		% [float(m["db"]), float(m["quiet_db"]), float(m["loud_db"]), float(m["loud_db"]) - float(m["quiet_db"])])
 	out.append("brightness about %d Hz (the typical frequency of its power: higher is brighter, lower darker)" % int(m["bright"]))
-	out.append("its power: %d%% low (under %d Hz), %d%% middle, %d%% high (over %d Hz)" % [roundi(float(m["low"]) * 100.0), int(LOW),
+	out.append("its power: %d%% low (under %d Hz), %d%% middle, %d%% high (over %d Hz)"
+		% [roundi(float(m["low"]) * 100.0), int(LOW),
 		roundi(float(m["mid"]) * 100.0), roundi(float(m["high"]) * 100.0), int(HIGH)])
 	var b := float(m["balance"])
-	out.append("balance: %s" % ("even" if absf(b) < 0.5 else "%.1f dB louder on the %s" % [absf(b), "right" if b > 0.0 else "left"]))
+	out.append("balance: %s"
+		% ("even" if absf(b) < 0.5 else "%.1f dB louder on the %s" % [absf(b), "right" if b > 0.0 else "left"]))
 	out.append("sudden rises (a drop, a crackle, a chirp, a slap): %.1f a second" % float(m["events"]))
 	var frames: Array = m.get("frames", [])
 	var step := maxi(1, ceili(float(frames.size()) / float(maxi(1, lines))))
 	out.append("over time (s: loudness dB, brightness Hz, sudden rises):")
 	for i in range(0, frames.size(), step):
 		var f: Dictionary = frames[i]
-		out.append("%.1f: %.0f dB, %s, %d" % [float(f["t"]), float(f["db"]), "-" if float(f["bright"]) <= 0.0 else "%d Hz" % int(f["bright"]),
+		out.append("%.1f: %.0f dB, %s, %d"
+			% [float(f["t"]), float(f["db"]), "-" if float(f["bright"]) <= 0.0 else "%d Hz" % int(f["bright"]),
 			int(f["events"])])
 	return "\n".join(out)
 

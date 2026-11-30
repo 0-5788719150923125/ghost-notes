@@ -5,8 +5,8 @@ Run it with any python that has numpy, scipy and Pillow (the puppet or the paint
 
     ~/.local/share/godot/app_userdata/ghost/paint_venv/bin/python hosts/puppet/test_sticker.py
 
-On a made painting - a flat magenta ground, a kraft-brown figure outlined in black with a ring for an arm (magenta inside the ring), a
-pink patch inside the figure, a speck of ink off on its own:
+On a made painting - a flat magenta ground, a kraft-brown figure outlined in black with a ring for an arm (magenta inside the
+ring), a pink patch inside the figure, a speck of ink off on its own:
 
   1. THE GROUND GOES: every corner and the magenta inside the ring is clear. CONTROL: the figure's middle and its outline are opaque.
   2. WHAT IS INSIDE THE DRAWING STAYS, HOWEVER NEAR THE GROUND'S COLOR: the pink patch deep inside is opaque.
@@ -80,7 +80,8 @@ def run():
     check(0 < e[3] < 255 and abs(int(e[0]) - INK[0]) < 40 and abs(int(e[2]) - INK[2]) < 40,
           "a soft edge is the ink's color, not magenta: %s" % list(e))
     # 4
-    check(x0 > 40 and s.shape[0] < 470 and s.shape[1] < 240, "the speck went and the sticker is cropped to the figure: %s at %s" % (s.shape, got["crop"]))
+    check(x0 > 40 and s.shape[0] < 470 and s.shape[1] < 240,
+        "the speck went and the sticker is cropped to the figure: %s at %s" % (s.shape, got["crop"]))
     # 5
     noisy = tmp / "noisy.png"
     painting(flat=False).save(noisy)
@@ -107,8 +108,10 @@ def run():
     got = rig.sticker({"src": str(tmp / "close.png"), "out": str(tmp / "c.png"), "dir": str(tmp)})
     c = np.asarray(Image.open(tmp / "c.png").convert("RGBA")).astype(int)
     x0, y0 = got["crop"]
-    check(c[5 - y0 if 5 >= y0 else 0, 5 - x0 if 5 >= x0 else 0, 3] == 0 or (x0 > 5 and y0 > 5), "a close drawing's ground above it is clear")
-    check(c[-1, c.shape[1] // 2, 3] == 255 and y0 + c.shape[0] == 600, "and its shoulders run to the page's bottom: %s at %s" % (c.shape, got["crop"]))
+    check(c[5 - y0 if 5 >= y0 else 0, 5 - x0 if 5 >= x0 else 0, 3] == 0 or (x0 > 5 and y0 > 5),
+        "a close drawing's ground above it is clear")
+    check(c[-1, c.shape[1] // 2, 3] == 255 and y0 + c.shape[0] == 600,
+        "and its shoulders run to the page's bottom: %s at %s" % (c.shape, got["crop"]))
     print("test_sticker:", "ok" if fails == 0 else "%d failed" % fails)
     return 1 if fails else 0
 

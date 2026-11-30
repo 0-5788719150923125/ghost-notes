@@ -1,12 +1,12 @@
 extends VBoxContainer
 class_name EpisodeDeskRows
 
-## EpisodeDeskRows - the Desk's own rows on the Format card: a table show's episodes at the desk ([EpisodeDesk]; next/desk.md). They
-## are the Letter's desk rows ([DeskRows]): which desk by number, its light, what is on it (ticked on the Props card, [DeskProps])
-## and the index cards' words, kept in the
-## note's `format:` block, which the reading's document carries to the desk ([method EpisodeCard.book]). Every episode shown at
-## the desk is dressed so; a number of 0 is each episode's own, the desk up now placed from the episode's number ([method
-## EpisodeFeed.seed]). Changed while an episode plays, the desk is dressed again at once.
+## EpisodeDeskRows - the Desk's own rows on the Format card: a table show's episodes at the desk ([EpisodeDesk]; next/desk.md).
+## They are the Letter's desk rows ([DeskRows]): which desk by number, its light, what is on it (ticked on the Props card,
+## [DeskProps]) and the index cards' words, kept in the note's `format:` block, which the reading's document carries to the desk
+## ([method EpisodeCard.book]). Every episode shown at the desk is dressed so; a number of 0 is each episode's own, the desk up
+## now placed from the episode's number ([method EpisodeFeed.seed]). Changed while an episode plays, the desk is dressed again at
+## once.
 
 ## How often the rows look at which episode is up (seconds): the desk they show is its own while the number is 0.
 const LOOK_EVERY := 0.5
@@ -20,7 +20,8 @@ var _look_t := 0.0
 static func for_note(ctx: Dictionary) -> EpisodeDeskRows:
 	var card := EpisodeDeskRows.new()
 	card._panel = ctx.get("workspace") as ReadingPanel
-	card._desk = DeskRows.new(card._episode_seed, "each episode's own desk: what is chosen below, placed from the episode's number")
+	card._desk = DeskRows.new(card._episode_seed,
+		"each episode's own desk: what is chosen below, placed from the episode's number")
 	card._desk.changed.connect(card._touch)
 	card._desk.redress.connect(card._redress_live)
 	card.add_child(card._desk)

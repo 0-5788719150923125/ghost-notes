@@ -1,19 +1,19 @@
 extends RefCounted
 class_name PuppetSheet
 
-## PuppetSheet - the drawings a puppet is made of (next/cartoon.md), as a cartoon's model sheet is: the character
-## facing us with its mouth closed, open and wide, in profile, from behind, and in a few moods - each painted by an image model from
-## the maker's drawing (or from another drawing of the sheet), cut off its paper, set to the others' size and feet, and rigged. The
-## puppet SWAPS between them as a hand-drawn cartoon does (its view as it turns or runs, its mouth as it talks, its mood), and bends
-## each only for the small life between ([PuppetBody]).
+## PuppetSheet - the drawings a puppet is made of (next/cartoon.md), as a cartoon's model sheet is: the character facing us with
+## its mouth closed, open and wide, in profile, from behind, and in a few moods - each painted by an image model from the maker's
+## drawing (or from another drawing of the sheet), cut off its paper, set to the others' size and feet, and rigged. The puppet
+## SWAPS between them as a hand-drawn cartoon does (its view as it turns or runs, its mouth as it talks, its mood), and bends each
+## only for the small life between ([PuppetBody]).
 ##
-## A row: `view` (front, side, back), `mouth` (closed, open, wide; "" for a drawing that is only itself), `mood` ("" for none), `action`
-## ("" for none: a stride swapped with the profile as it goes, a wind-up and a reeling a verb swaps in for its moment), `from`
-## (the drawing it is painted from, "" the maker's own), `ask` (what the painter is asked for - the drawing, never its style, which is
-## the maker's), and `blurb`. A side drawing faces right; facing left is it mirrored.
+## A row: `view` (front, side, back), `mouth` (closed, open, wide; "" for a drawing that is only itself), `mood` ("" for none),
+## `action` ("" for none: a stride swapped with the profile as it goes, a wind-up and a reeling a verb swaps in for its moment),
+## `from` (the drawing it is painted from, "" the maker's own), `ask` (what the painter is asked for - the drawing, never its
+## style, which is the maker's), and `blurb`. A side drawing faces right; facing left is it mirrored.
 ##
-## A puppet's folder holds `sheet.json` ({drawings: [keys]}) and a folder per drawing with its rig; a folder with only a `rig.json` is
-## a puppet of one drawing, its front.
+## A puppet's folder holds `sheet.json` ({drawings: [keys]}) and a folder per drawing with its rig; a folder with only a
+## `rig.json` is a puppet of one drawing, its front.
 
 const FILE := "sheet.json"
 const VIEWS := ["front", "side", "back"]
@@ -64,8 +64,9 @@ const REGISTRY := {
 }
 
 
-## The drawing of those a puppet [param have] (key -> anything) best for its [param view], [param mouth], [param mood] and [param action]:
-## the action's own where it has one, the mood's next, else the view's with that mouth (wide falling back to open, open to closed), else its front; "" for none.
+## The drawing of those a puppet [param have] (key -> anything) best for its [param view], [param mouth], [param mood] and [param
+## action]: the action's own where it has one, the mood's next, else the view's with that mouth (wide falling back to open, open
+## to closed), else its front; "" for none.
 static func pick(have: Dictionary, view: String, mouth: String, mood: String, action := "") -> String:
 	if not action.is_empty() and have.has(action):
 		return action

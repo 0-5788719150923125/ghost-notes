@@ -66,7 +66,8 @@ func _filmic() -> void:
 			"'%s' has a label, a blurb and a mode" % key)
 	for name in Tonemaps.ADJUSTMENTS:
 		var a: Dictionary = Tonemaps.ADJUSTMENTS[name]
-		_ok(float(a["min"]) <= float(a["default"]) and float(a["default"]) <= float(a["max"]), "'%s' is neutral inside its range" % name)
+		_ok(float(a["min"]) <= float(a["default"]) and float(a["default"]) <= float(a["max"]), "'%s' is neutral inside its range"
+			% name)
 
 
 func _choose() -> void:
@@ -103,7 +104,8 @@ func _kept() -> void:
 	_ok(not Director.tonemap_adjust.has("agx"), "put back at its preset, it is forgotten")
 	Director.set_tonemap_adjust("exposure", 0.5)
 	Director.reset_show()
-	_ok(Director.tonemap == "filmic" and Director.tonemap_adjust.is_empty(), "a note starts from nothing: Filmic, nothing adjusted")
+	_ok(Director.tonemap == "filmic" and Director.tonemap_adjust.is_empty(),
+		"a note starts from nothing: Filmic, nothing adjusted")
 	Director.set_tonemap("bogus")
 	_ok(Director.tonemap == "filmic", "an unknown tonemapper is Filmic")
 
@@ -138,7 +140,8 @@ func _card() -> void:
 	_ok(card._filter_summary.text.begins_with("AgX"), "the summary leads with AgX (%s)" % card._filter_summary.text)
 	card._tonemap.select(0)
 	card._tonemap.item_selected.emit(0)
-	_ok(is_equal_approx((card._adjust_rows["saturation"]["slider"] as HSlider).value, 1.0), "Filmic's dials show its own, neutral")
+	_ok(is_equal_approx((card._adjust_rows["saturation"]["slider"] as HSlider).value, 1.0),
+		"Filmic's dials show its own, neutral")
 	_ok(not card._filter_summary.text.begins_with("Filmic") and not card._filter_summary.text.begins_with("AgX"),
 		"and at Filmic it names no tonemapper (%s)" % card._filter_summary.text)
 	card.queue_free()

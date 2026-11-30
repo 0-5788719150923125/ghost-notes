@@ -186,7 +186,8 @@ def test_sets():
     # the control: the same two, compared by their brightness rather than their edges, split
     by_color = float(np.abs(sun1["bg"] - sun2["bg"]).mean())
     by_color_rooms = float(np.abs(a["bg"] - sun1["bg"]).mean())
-    check(by_color > 0.5 * by_color_rooms, "compared by color the moved sun would split the room (%.1f against %.1f)" % (by_color, by_color_rooms))
+    check(by_color > 0.5 * by_color_rooms, "compared by color the moved sun would split the room (%.1f against %.1f)" % (by_color,
+        by_color_rooms))
     groups = actor.cluster(3, [[0, actor.shot_distance(a, b), actor.shot_distance(a, sun1)],
                                [actor.shot_distance(a, b), 0, actor.shot_distance(b, sun1)],
                                [actor.shot_distance(a, sun1), actor.shot_distance(b, sun1), 0]], t)
@@ -255,7 +256,8 @@ def test_motion():
     drift = t * 0.2
     X = np.stack([drift + nod] + [np.zeros(n)] * 5, axis=1)
     hp = actor.high_pass(X, 21)[30:-30, 0]
-    check(np.abs(hp - nod[30:-30]).mean() < 0.15, "the quick part kept the drift or lost the nod (%.3f off)" % np.abs(hp - nod[30:-30]).mean())
+    check(np.abs(hp - nod[30:-30]).mean() < 0.15,
+        "the quick part kept the drift or lost the nod (%.3f off)" % np.abs(hp - nod[30:-30]).mean())
     check(np.abs(X[30:-30, 0] - nod[30:-30]).mean() > 2.0, "the made drift is too small to show (the check can fail)")
     # runs: one shot, a gap at 20 s, a turn away at 40 s, a short stretch at the end
     keep = np.ones(n, dtype=bool)
@@ -321,7 +323,8 @@ def test_hands():
     pose[:, 15, 1] = 0.95
     pose[30:, 15, 1] = 0.7             # raised, as a gesture at the chest
     cost = actor.hands_up(pose.reshape(40, -1))
-    check(cost[:30].max() < 1e-9 and cost[30:].min() > 1.0, "a raised hand costs %.2f, one at rest %.2f" % (cost[30:].min(), cost[:30].max()))
+    check(cost[:30].max() < 1e-9 and cost[30:].min() > 1.0, "a raised hand costs %.2f, one at rest %.2f" % (cost[30:].min(),
+        cost[:30].max()))
     # the control: their median place as rest costs a hand at rest when most hands seen are raised
     pose[5:, 15, 1] = 0.7
     cost = actor.hands_up(pose.reshape(40, -1))
@@ -390,7 +393,8 @@ def test_rig(tmp):
     lip = px[actor.LIPS_OUTER].mean(axis=0)
     eye = px[actor.EYE_RIGHT].mean(axis=0)
     nose = px[actor.NOSE_TIP]
-    check(at(mouth, lip) > 200 and at(eyes, eye) > 200, "the masks do not hold the lips (%d) and the eyes (%d)" % (at(mouth, lip), at(eyes, eye)))
+    check(at(mouth, lip) > 200 and at(eyes, eye) > 200, "the masks do not hold the lips (%d) and the eyes (%d)" % (at(mouth, lip),
+        at(eyes, eye)))
     check(at(mouth, eye) < 10 and at(mouth, nose) < 10 and at(eyes, lip) < 10 and at(eyes, nose) < 10,
           "a mask reaches where it should not: mouth at the eye %d, at the nose %d; eyes at the lips %d, at the nose %d" % (
               at(mouth, eye), at(mouth, nose), at(eyes, lip), at(eyes, nose)))
@@ -398,7 +402,8 @@ def test_rig(tmp):
     mw = np.array(rig["weights"])
     check(ew[actor.EYE_RIGHT].min() == 1.0 and ew[actor.BROWS].max() == 0.0 and ew[actor.LIPS_OUTER].max() == 0.0,
           "the lids do not move with the eyes, or the brows or lips do")
-    check(mw[actor.LIPS_OUTER].min() == 1.0 and mw[actor.EYE_RIGHT].max() == 0.0, "the lips do not move with the mouth, or the eyes do")
+    check(mw[actor.LIPS_OUTER].min() == 1.0 and mw[actor.EYE_RIGHT].max() == 0.0,
+        "the lips do not move with the mouth, or the eyes do")
     # its body: a weight for every bone and every vertex past the near ring, the frame's edge on none
     body = rig["stills"][0]
     rest = len(actor.OVAL) + len(body["body"]) + len(rig["anchors"])
@@ -480,7 +485,8 @@ def test_front():
     m, room, fr, body = actor.still_room(still, matte, plate, seen, {"still": steady, "front": front}, there)
     check(fr is not None and fr[60, 100] > 0.9 and fr[60, 70] == 0.0, "the microphone is not drawn before them, or they are")
     check(m[60, 100] > 0.9, "their matte has a hole the microphone's shape (%.2f): it would move with them" % m[60, 100])
-    check(m[60, 146] < 0.1 and m[60, 120] > 0.9, "the wall stayed in their matte (%.2f), or they left it (%.2f)" % (m[60, 146], m[60, 120]))
+    check(m[60, 146] < 0.1 and m[60, 120] > 0.9, "the wall stayed in their matte (%.2f), or they left it (%.2f)" % (m[60, 146],
+        m[60, 120]))
     check(np.abs(body[60, 100].astype(int) - 10).max() > 20, "their picture under the microphone is the microphone")
     check(fr[100, 65] == 0.0 and m[66, 74] > 0.9, "a fleck of them was drawn before them, or cut out of them")
     m2, _, fr2, body2 = actor.still_room(still, matte, plate, seen, {"still": np.zeros((H, W)), "front": np.zeros((H, W))}, there)
@@ -579,7 +585,8 @@ def test_soft_edge():
     head[:40] = True
     _, room, _, _ = actor.still_room(still, matte, plate, trusted, judged, np.zeros((H, W)), head)
     check(abs(int(room[80, 95, 0]) - 40) <= 3, "under their soft edge the room is %d, not the still's own" % room[80, 95, 0])
-    check(int(room[20, 95, 0]) > 100, "round the head the room under their edge is the still's, hair and all (%d)" % room[20, 95, 0])
+    check(int(room[20, 95, 0]) > 100, "round the head the room under their edge is the still's, hair and all (%d)" % room[20, 95,
+        0])
 
 
 def test_trust():
@@ -621,7 +628,8 @@ def test_posture():
     check(abs(slow["sd"][0] - want) < 0.35 * want, "the posture's spread across is %.3f, not near %.3f" % (slow["sd"][0], want))
     check(7.0 <= slow["tau"] <= 20.0, "a posture that wanders over 10 s holds %.1f s" % slow["tau"])
     fast, _ = made(1.5, 2)
-    check(fast["tau"] < slow["tau"] * 0.6, "a quicker posture holds %.1f s against %.1f: the measure cannot tell" % (fast["tau"], slow["tau"]))
+    check(fast["tau"] < slow["tau"] * 0.6, "a quicker posture holds %.1f s against %.1f: the measure cannot tell" % (fast["tau"],
+        slow["tau"]))
 
 
 def test_learn():
@@ -649,7 +657,8 @@ def test_learn():
         return np.where(now_open & ~soon, 1.0, 0.0)
 
     X = actor.contexts(line, "v", times, classes)
-    Y = np.stack([truth(times)] + [rng.normal(0, 0.05, times.size) for _ in range(2)], axis=1) + rng.normal(0, 0.05, (times.size, 3))
+    Y = np.stack([truth(times)] + [rng.normal(0, 0.05, times.size) for _ in range(2)], axis=1) + rng.normal(0, 0.05, (times.size,
+        3))
     split = int(times.size * 0.7)
     weights = np.array([1.0, 0.01, 0.01])
     members = [actor.train_member(X[:split], Y[:split], seed=k, epochs=15, hidden=16) for k in range(3)]

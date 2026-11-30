@@ -37,8 +37,8 @@ extends Node
 ##   words sung, each line a sentence (`SongBake.write_sidecar`).
 ## - A section of the words pinned (`place`) is where the score lays it, with a reference made for the test.
 ## - Words typed reach the card: a break written at their end is a section every part's Used in offers (the control: before,
-##   none); a section a part is used in reads ✓ and is drawn otherwise, as wide on as off. A card the sound marks brought writes no block until a
-##   setting changes.
+##   none); a section a part is used in reads ✓ and is drawn otherwise, as wide on as off. A card the sound marks brought writes
+##   no block until a setting changes.
 ## - With a reference its Likeness shows (the control, none, hides it), and the card says what the roll drew and kept of
 ##   it - at likeness 1 its tempo, key, form and chords, at 0 nothing; a part's pattern picked stays, and Auto lets
 ##   the roll draw it again.
@@ -48,14 +48,14 @@ extends Node
 ##   file loaded takes ([method Spectrum.begin]) - the control, a file with no sidecar, has no grid and its own
 ##   fingerprint. The show's beat rises on the grid's beats through Spectrum's own frames - the control, no grid and
 ##   nothing heard, never rises - and Stop lets the grid go.
-## - IT BUFFERS FOR ITS VOICES (the stream's choices driven by hand, nothing heard): its windows end at the bar line
-##   before a line not yet sung could begin and ask nothing more however often asked, a harmony voice's line holding them as the lead's does;
-##   playing with nothing made left to hear, the player pauses itself, the line's words kept, the transport still
-##   showing it playing; its takes come, the windows go on past it and, enough made, it plays on, the rail showing what
-##   is made ahead - the control, paused by the author, shows paused. A line no voice is left to sing goes without, its words off the
-##   subtitles - the control, every take there, is never waited for, and the song is made on to its end, nothing capping
-##   how far ahead. A roll reaches the stream once the dials settle, and while the song streams its unmade mix is
-##   on demand, left out of the Pipeline's tally (an export makes it).
+## - IT BUFFERS FOR ITS VOICES (the stream's choices driven by hand, nothing heard): its windows end at the bar line before a line
+##   not yet sung could begin and ask nothing more however often asked, a harmony voice's line holding them as the lead's does;
+##   playing with nothing made left to hear, the player pauses itself, the line's words kept, the transport still showing it
+##   playing; its takes come, the windows go on past it and, enough made, it plays on, the rail showing what is made ahead - the
+##   control, paused by the author, shows paused. A line no voice is left to sing goes without, its words off the subtitles - the
+##   control, every take there, is never waited for, and the song is made on to its end, nothing capping how far ahead. A roll
+##   reaches the stream once the dials settle, and while the song streams its unmade mix is on demand, left out of the Pipeline's
+##   tally (an export makes it).
 ## - Where the music environment is installed, the music host streams a short song: the first sound is heard once its
 ##   preroll is made, a roll is taken while it plays, a seek starts it again there, Stop ends it.
 
@@ -113,10 +113,12 @@ func _typed(note: String, folder: String) -> void:
 	var unused: Array = toggles.filter(func(b: Button) -> bool: return b.toggle_mode and not b.button_pressed)
 	var names: Array = toggles.map(func(b: Button) -> String: return b.text)
 	_ok(before == 0 and after == 1 and names.any(func(n: String) -> bool: return n.contains("Break")),
-		"a break typed at the words' end is a section the parts' Used in offers (%d before, %d after; %s)" % [before, after, str(names)])
+		"a break typed at the words' end is a section the parts' Used in offers (%d before, %d after; %s)"
+			% [before, after, str(names)])
 	var drawn_apart := not used.is_empty() and not unused.is_empty() and String((used[0] as Button).text).begins_with("✓") \
 		and not String((unused[0] as Button).text).begins_with("✓") \
-		and ((used[0] as Button).get_theme_stylebox("pressed") as StyleBoxFlat).bg_color != ((unused[0] as Button).get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+		and ((used[0] as Button).get_theme_stylebox("pressed") as StyleBoxFlat).bg_color \
+			!= ((unused[0] as Button).get_theme_stylebox("normal") as StyleBoxFlat).bg_color
 	_ok(drawn_apart, "a section a part is used in reads ✓ and is drawn otherwise than one it is not")
 	var probe := Button.new()
 	probe.toggle_mode = true
@@ -126,7 +128,8 @@ func _typed(note: String, folder: String) -> void:
 	probe.button_pressed = true
 	var on_w := probe.get_combined_minimum_size().x
 	_ok(is_equal_approx(off_w, on_w) and probe.text.begins_with("✓") and off_w > 0.0,
-		"a toggle is as wide on as off, so pressing one never moves the others (%.0f, %.0f px); the control: its ✓ shows" % [off_w, on_w])
+		"a toggle is as wide on as off, so pressing one never moves the others (%.0f, %.0f px); the control: its ✓ shows"
+			% [off_w, on_w])
 	probe.queue_free()
 	c.queue_free()
 	var with_guitar := _card({"sound": {"source": "composed", "parts": {"guitar": {}}}}, note, folder)
@@ -134,7 +137,8 @@ func _typed(note: String, folder: String) -> void:
 	var pop := with_guitar._add.get_popup()
 	for i in pop.item_count:
 		offered.append(pop.get_item_text(i))
-	var four := _card({"sound": {"source": "composed", "parts": {"guitar": {}, "guitar_2": {}, "guitar_3": {}, "guitar_4": {}}}}, note, folder)
+	var four := _card({"sound": {"source": "composed", "parts": {"guitar": {}, "guitar_2": {}, "guitar_3": {}, "guitar_4": {}}}},
+		note, folder)
 	var offered4: Array = []
 	for i in four._add.get_popup().item_count:
 		offered4.append(four._add.get_popup().get_item_text(i))
@@ -199,7 +203,8 @@ func _keeps(note: String, folder: String) -> void:
 	c.apply({"source": "file", "path": ""})
 	_ok(not c._composed_box.visible and c._file_box.visible, "apply of a file block shows the file source")
 	c.apply(block)
-	_ok(c._composed_box.visible and String(c._key.get_item_metadata(c._key.selected)) == "D dorian", "...and of the composed one, its key")
+	_ok(c._composed_box.visible and String(c._key.get_item_metadata(c._key.selected)) == "D dorian",
+		"...and of the composed one, its key")
 	var parts: Dictionary = c.capture()["parts"]
 	parts.erase("bass")
 	c._block["parts"] = parts
@@ -223,14 +228,16 @@ func _code(note: String, folder: String) -> void:
 	var after: Dictionary = c.capture()
 	_ok(c._code.text != kept and int(after["seed"]) != 4, "Roll is a new song, a new code")
 	_ok(not after.has("key") and not after.has("tempo") and not (after["parts"]["drums"] as Dictionary).has("seed")
-		and JSON.stringify(after["parts"]["bass"]) == JSON.stringify({"mute": true}) and (after["parts"] as Dictionary).size() == 3,
+		and JSON.stringify(after["parts"]["bass"]) == JSON.stringify({"mute": true}) and (after["parts"] as Dictionary).size()
+			== 3,
 		"...every setting drawn again (the key and tempo set gone, the bass's pattern), the parts and the bass's mute kept")
 	_ok(c._tempo.get_parent().modulate.a < 1.0 and int(c._tempo.value) == int(roundf(float(c.score()["tempo"]))),
 		"...the tempo it drew shows dimmed: %d BPM" % int(c._tempo.value))
 	var song_code := c._code.text
 	c.roll_part("bass")
 	var rolled: Dictionary = c.capture()["parts"]
-	_ok(rolled["bass"].has("seed") and bool(rolled["bass"]["mute"]) and not rolled["drums"].has("seed") and not rolled["vocal"].has("seed")
+	_ok(rolled["bass"].has("seed") and bool(rolled["bass"]["mute"]) and not rolled["drums"].has("seed")
+		and not rolled["vocal"].has("seed")
 		and c._code.text != song_code, "a part's Roll draws it alone, its mute kept, and moves the code")
 	var part_code := c._code.text
 	var why := c.enter_code(kept)
@@ -258,7 +265,8 @@ func _code(note: String, folder: String) -> void:
 	c._code.text = "1zzzzz"
 	c._code.text_changed.emit("1zzzzz")
 	c._code.release_focus()
-	_ok(SongCode.of(c.capture()) == rolled_code and c._code.text == rolled_code, "typed into and let go, a bad code is refused and the code shown again")
+	_ok(SongCode.of(c.capture()) == rolled_code and c._code.text == rolled_code,
+		"typed into and let go, a bad code is refused and the code shown again")
 	c._code.grab_focus()
 	var on := InputEventMouseButton.new()
 	on.button_index = MOUSE_BUTTON_LEFT
@@ -303,10 +311,12 @@ func _voices(note: String, folder: String) -> void:
 		for i in (p as OptionButton).item_count:
 			if (p as OptionButton).get_item_text(i) == "♥ Deep Ana":
 				singer = p
-	_ok(voice != null and not labels.call(voice).has("Vibrato") and labels.call(voice).has("Tune") and labels.call(voice).has("Vocoder")
+	_ok(voice != null and not labels.call(voice).has("Vibrato") and labels.call(voice).has("Tune")
+		and labels.call(voice).has("Vocoder")
 		and labels.call(voice).has("Melody") and singer != null and singer.get_item_text(1) == "♥ Deep Ana",
 		"the Voice entry has its Melody, Tune and Vocoder but no Vibrato of its own, and lists the kept voices first")
-	_ok(second != null and labels.call(second).has("Sings") and labels.call(second).has("Used in") and not labels.call(second).has("Melody"),
+	_ok(second != null and labels.call(second).has("Sings") and labels.call(second).has("Used in")
+		and not labels.call(second).has("Melody"),
 		"a second voice is an entry of its own - what it sings and where - singing the first's melody")
 	var toggles: Array = []
 	if second != null:
@@ -339,7 +349,8 @@ func _voices(note: String, folder: String) -> void:
 				if b is Button and (b as Button).toggle_mode:
 					used.append(b)
 	var names: Array = used.map(func(b: Button) -> String: return b.text.trim_prefix("✓ "))
-	_ok(names.size() == (d.score()["sections"] as Array).size() and names.has("Intro") and names.has("Verse 1") and names.has("Outro"),
+	_ok(names.size() == (d.score()["sections"] as Array).size() and names.has("Intro") and names.has("Verse 1")
+		and names.has("Outro"),
 		"an instrument is used in the sections of the song, a toggle each - its intro and outro too: %s" % str(names))
 	var off: Button = null
 	for b in used:
@@ -373,9 +384,11 @@ func _pipeline(note: String, folder: String) -> void:
 	var c := _card({"sound": {"source": "composed", "parts": {"bass": {}, "vocal": {"pattern": "composed"}}}}, note, folder)
 	await get_tree().process_frame
 	var rows := _rows(c)
-	_ok(rows.has("mix") and String(rows["mix"]) == "missing" and rows.has("takes"), "composed and unmade: the mix is missing, the sung lines listed")
+	_ok(rows.has("mix") and String(rows["mix"]) == "missing" and rows.has("takes"),
+		"composed and unmade: the mix is missing, the sung lines listed")
 	_ok(c._save.visible and c._save.disabled and c._save.text == "⤓", "its ⤓ stands grayed while there is no song to export")
-	var with_video := SoundCard.for_note({"blocks": {"sound": {"source": "composed"}}, "path": note, "folder": folder, "video": true})
+	var with_video := SoundCard.for_note({"blocks": {"sound": {"source": "composed"}}, "path": note, "folder": folder,
+		"video": true})
 	_ok(not with_video._save.visible, "a note with a Format has no ⤓ of the song's own: its video's carries it")
 	with_video.free()
 	var offer := Transport.offered()
@@ -401,8 +414,10 @@ func _pipeline(note: String, folder: String) -> void:
 	_ok(handed == mix and side is Dictionary and (side as Dictionary).get("grid") is Dictionary,
 		"a video's export is handed the mix made from this score, its sidecar written with the grid (%s)" % handed.get_file())
 	var file := SoundCard.for_note({"blocks": {"sound": {"source": "file", "path": mix}}, "path": note, "folder": folder})
-	var missing := SoundCard.for_note({"blocks": {"sound": {"source": "file", "path": "/nowhere.wav"}}, "path": note, "folder": folder})
-	_ok(String(await file.export_song()) == mix and String(await missing.export_song()).is_empty() and not missing.can_export_song(),
+	var missing := SoundCard.for_note({"blocks": {"sound": {"source": "file", "path": "/nowhere.wav"}}, "path": note,
+		"folder": folder})
+	_ok(String(await file.export_song()) == mix and String(await missing.export_song()).is_empty()
+		and not missing.can_export_song(),
 		"a file source hands its file; the control, a file missing, none")
 	file.free()
 	missing.free()
@@ -439,15 +454,18 @@ func _export(note: String, folder: String) -> void:
 			"its %s export ends \"Saved\" on the row's line, the file written (%s)" % [ext.to_upper(), c._line.said()])
 		c._line.clear()
 		DirAccess.remove_absolute(dest)
-	var score := {"voices": [{"key": "vocal", "phrases": [{"at": 2.0, "lead": true, "words": [{"text": "one", "notes": [{"t": 0.0, "len": 0.5, "midi": 60}]},
+	var score := {"voices": [{"key": "vocal",
+		"phrases": [{"at": 2.0, "lead": true, "words": [{"text": "one", "notes": [{"t": 0.0, "len": 0.5, "midi": 60}]},
 		{"text": "two", "notes": [{"t": 0.5, "len": 0.25, "midi": 62}, {"t": 0.75, "len": 0.25, "midi": 64}]}]},
 		{"at": 5.0, "lead": true, "words": [{"text": "three", "notes": [{"t": 0.0, "len": 1.0, "midi": 60}]}]}]},
-		{"key": "vocal_2", "phrases": [{"at": 2.0, "lead": false, "words": [{"text": "one", "notes": [{"t": 0.0, "len": 0.5, "midi": 64}]}]}]}]}
+		{"key": "vocal_2",
+			"phrases": [{"at": 2.0, "lead": false, "words": [{"text": "one", "notes": [{"t": 0.0, "len": 0.5, "midi": 64}]}]}]}]}
 	SongBake.write_sidecar(score, mix)
 	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(Subtitles.sidecar_for(mix)))
 	var words: Array = (side as Dictionary).get("words", []) if side is Dictionary else []
 	_ok(words.size() == 3 and is_equal_approx(float(words[1]["t0"]), 2.5) and is_equal_approx(float(words[1]["t1"]), 3.0)
-		and int(words[2]["sentence"]) == 1, "the subtitles beside a mix: its words when sung, each line a sentence, a voice that does not lead left out")
+		and int(words[2]["sentence"]) == 1,
+			"the subtitles beside a mix: its words when sung, each line a sentence, a voice that does not lead left out")
 	for f in [mix, mix.get_basename() + ".json"]:
 		DirAccess.remove_absolute(f)
 	c.queue_free()
@@ -504,7 +522,8 @@ func _placed(note: String, folder: String) -> void:
 		"with a reference its Likeness shows, and the card says what the roll kept: %s" % c._roll_info.text.replace("\n", " / "))
 	c._block["likeness"] = 0.0
 	c._changed()
-	_ok(c._roll_info.text.contains("From the reference: nothing"), "at likeness 0 it keeps nothing: %s" % c._roll_info.text.replace("\n", " / "))
+	_ok(c._roll_info.text.contains("From the reference: nothing"), "at likeness 0 it keeps nothing: %s"
+		% c._roll_info.text.replace("\n", " / "))
 	c._set_part("drums", "pattern", "half_time")
 	var set := String((c._parts()["drums"] as Dictionary).get("pattern", ""))
 	c._set_part("drums", "pattern", "")
@@ -632,7 +651,8 @@ class FakeSubtitles extends Node:
 ## The stream's choices while a voice's lines are not sung yet, driven by hand: what it asks of a host that never answers.
 func _buffers(note: String, folder: String) -> void:
 	var block := {"sound": {"source": "composed", "tempo": 120.0, "key": "C major", "seed": 3,
-		"parts": {"drums": {}, "bass": {}, "vocal": {"pattern": "composed"}, "vocal_2": {"sings": "harmony", "sections": [0, 1]}}}}
+		"parts": {"drums": {}, "bass": {}, "vocal": {"pattern": "composed"},
+			"vocal_2": {"sings": "harmony", "sections": [0, 1]}}}}
 	var score := SoundCard.for_note({"blocks": block, "path": note, "folder": folder}).score()
 	var lines := SongBake.lines_of(score)
 	var first: Dictionary = Composer.voice_of(score)["phrases"][0]
@@ -713,7 +733,8 @@ func _buffers(note: String, folder: String) -> void:
 	var far := 0.0
 	for _k in 200:
 		far = maxf(far, float(reach.call(asked.call(ready))))
-	_ok(absf(far - float(score["length"])) < 0.01, "...and it makes the song on to its end, however far ahead: %.1f of %.1f s" % [far, float(score["length"])])
+	_ok(absf(far - float(score["length"])) < 0.01, "...and it makes the song on to its end, however far ahead: %.1f of %.1f s"
+		% [far, float(score["length"])])
 	ready.free()
 	Spectrum.set_stream_paused(was)
 

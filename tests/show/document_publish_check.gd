@@ -1,7 +1,8 @@
 extends Node
 
-## document_publish_check - a card hands a playing show what changed through [LiveDocument], and the change is counted on the reading's
-## subtitles ([member Subtitles.doc_version]), so a format works its document out again only where the count moved. It holds:
+## document_publish_check - a card hands a playing show what changed through [LiveDocument], and the change is counted on the
+## reading's subtitles ([member Subtitles.doc_version]), so a format works its document out again only where the count moved. It
+## holds:
 ##
 ## - a document handed whole counts once; a part published counts once and lays its keys over the block, the block's other keys
 ##   kept; a block published where there is none is made, unless only a present one is asked for (then nothing changes, nothing
@@ -39,7 +40,8 @@ func _run() -> void:
 
 	var v2 := subs.doc_version
 	LiveDocument.publish(subs, "letter", {"seed": 3}, true)
-	_ok(not subs.document.has("letter") and subs.doc_version == v2, "only a present block was asked for, yet one was made or counted")
+	_ok(not subs.document.has("letter") and subs.doc_version == v2,
+		"only a present block was asked for, yet one was made or counted")
 	LiveDocument.publish(subs, "letter", {"seed": 3})
 	_ok(int((subs.document["letter"] as Dictionary)["seed"]) == 3 and subs.doc_version == v2 + 1, "a missing block was not made")
 

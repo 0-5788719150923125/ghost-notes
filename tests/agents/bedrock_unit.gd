@@ -77,17 +77,23 @@ func _profile(id: String, status := "ACTIVE") -> Dictionary:
 func _docs() -> Array:
 	var home := {"modelSummaries": [
 		_model("amazon.nova-pro-v1:0", "Nova Pro", "Amazon", ["TEXT", "IMAGE", "VIDEO"], ["TEXT"], true, ["INFERENCE_PROFILE"]),
-		_model("amazon.nova-2-lite-v1:0", "Nova 2 Lite", "Amazon", ["TEXT", "IMAGE", "VIDEO"], ["TEXT"], true, ["INFERENCE_PROFILE"]),
-		_model("amazon.titan-embed-text-v2:0", "Titan Text Embeddings V2", "Amazon", ["TEXT"], ["EMBEDDING"], false, ["ON_DEMAND"]),
-		_model("amazon.nova-lite-v1:0", "Nova Lite", "Amazon", ["TEXT", "IMAGE", "VIDEO"], ["TEXT"], true, ["ON_DEMAND", "INFERENCE_PROFILE"]),
+		_model("amazon.nova-2-lite-v1:0", "Nova 2 Lite", "Amazon", ["TEXT", "IMAGE", "VIDEO"], ["TEXT"], true,
+			["INFERENCE_PROFILE"]),
+		_model("amazon.titan-embed-text-v2:0", "Titan Text Embeddings V2", "Amazon", ["TEXT"], ["EMBEDDING"], false,
+			["ON_DEMAND"]),
+		_model("amazon.nova-lite-v1:0", "Nova Lite", "Amazon", ["TEXT", "IMAGE", "VIDEO"], ["TEXT"], true,
+			["ON_DEMAND", "INFERENCE_PROFILE"]),
 		_model("amazon.nova-micro-v1:0", "Nova Micro", "Amazon", ["TEXT"], ["TEXT"], true, ["INFERENCE_PROFILE"]),
 		_model("amazon.nova-lite-v1:0:300k", "Nova Lite", "Amazon", ["TEXT", "IMAGE"], ["TEXT"], true, ["PROVISIONED"]),
 		_model("amazon.rerank-v1:0", "Rerank 1.0", "Amazon", ["TEXT"], ["TEXT"], false, ["ON_DEMAND"]),
 		_model("amazon.nova-2-sonic-v1:0", "Nova 2 Sonic", "Amazon", ["SPEECH"], ["SPEECH", "TEXT"], true, ["ON_DEMAND"]),
 		_model("amazon.nova-old-v1:0", "Nova Old", "Amazon", ["TEXT"], ["TEXT"], true, ["ON_DEMAND"], "LEGACY"),
-		_model("meta.llama3-3-70b-instruct-v1:0", "Llama 3.3 70B Instruct", "Meta", ["TEXT"], ["TEXT"], true, ["INFERENCE_PROFILE"]),
-		_model("stability.stable-image-style-guide-v1:0", "Stable Image Style Guide", "Stability AI", ["TEXT", "IMAGE"], ["IMAGE"], false, ["INFERENCE_PROFILE"]),
-		_model("stability.stable-fast-upscale-v1:0", "Stable Fast Upscale", "Stability AI", ["IMAGE"], ["IMAGE"], false, ["INFERENCE_PROFILE"]),
+		_model("meta.llama3-3-70b-instruct-v1:0", "Llama 3.3 70B Instruct", "Meta", ["TEXT"], ["TEXT"], true,
+			["INFERENCE_PROFILE"]),
+		_model("stability.stable-image-style-guide-v1:0", "Stable Image Style Guide", "Stability AI", ["TEXT", "IMAGE"],
+			["IMAGE"], false, ["INFERENCE_PROFILE"]),
+		_model("stability.stable-fast-upscale-v1:0", "Stable Fast Upscale", "Stability AI", ["IMAGE"], ["IMAGE"], false,
+			["INFERENCE_PROFILE"]),
 	]}
 	var profiles := {"inferenceProfileSummaries": [
 		_profile("us.amazon.nova-premier-v1:0"),
@@ -102,9 +108,12 @@ func _docs() -> Array:
 	]}
 	var west := {"modelSummaries": [
 		_model("amazon.nova-pro-v1:0", "Nova Pro", "Amazon", ["TEXT", "IMAGE"], ["TEXT"], true, ["INFERENCE_PROFILE"]),
-		_model("stability.sd3-5-large-v1:0", "Stable Diffusion 3.5 Large", "Stability AI", ["TEXT", "IMAGE"], ["IMAGE"], false, ["ON_DEMAND"]),
-		_model("stability.stable-image-core-v1:1", "Stable Image Core", "Stability AI", ["TEXT"], ["IMAGE"], false, ["ON_DEMAND"]),
-		_model("stability.stable-image-ultra-v1:1", "Stable Image Ultra", "Stability AI", ["TEXT"], ["IMAGE"], false, ["ON_DEMAND"]),
+		_model("stability.sd3-5-large-v1:0", "Stable Diffusion 3.5 Large", "Stability AI", ["TEXT", "IMAGE"], ["IMAGE"], false,
+			["ON_DEMAND"]),
+		_model("stability.stable-image-core-v1:1", "Stable Image Core", "Stability AI", ["TEXT"], ["IMAGE"], false,
+			["ON_DEMAND"]),
+		_model("stability.stable-image-ultra-v1:1", "Stable Image Ultra", "Stability AI", ["TEXT"], ["IMAGE"], false,
+			["ON_DEMAND"]),
 		_model("mistral.mistral-large-2407-v1:0", "Mistral Large (24.07)", "Mistral AI", ["TEXT"], ["TEXT"], true, ["ON_DEMAND"]),
 		_model("luma.ray-v2:0", "Ray v2", "Luma AI", ["TEXT", "IMAGE"], ["VIDEO"], false, ["ON_DEMAND"]),
 	]}
@@ -135,7 +144,8 @@ func _catalog() -> bool:
 		"mistral.mistral-large-2407-v1:0"]
 	_ok(ids == want, "chat and text-to-image models, and nothing else: %s" % [ids])
 	var e := func(id: String) -> Dictionary: return Catalog.entry(cat, id)
-	_ok(String(e.call("amazon.nova-2-lite-v1:0")["route"]) == "us.amazon.nova-2-lite-v1:0", "the geographic profile beats the global one")
+	_ok(String(e.call("amazon.nova-2-lite-v1:0")["route"]) == "us.amazon.nova-2-lite-v1:0",
+		"the geographic profile beats the global one")
 	_ok(String(e.call("amazon.nova-lite-v1:0")["route"]) == "amazon.nova-lite-v1:0"
 		and String(e.call("amazon.nova-lite-v1:0")["region"]) == "us-east-2",
 		"an inactive profile is no route: the home region's on-demand base id is")
@@ -157,7 +167,8 @@ func _catalog() -> bool:
 	_ok(Catalog.lookups("us-west-2").size() == 3 and Catalog.lookups("eu-west-1").size() == 4,
 		"the other regions are read, never the home region twice")
 	var argv := Catalog.lookup_argv({"region": "us-west-2", "what": "models"})
-	_ok(argv.slice(0, 2) == PackedStringArray(["bedrock", "list-foundation-models"]) and argv[argv.find("--region") + 1] == "us-west-2",
+	_ok(argv.slice(0, 2) == PackedStringArray(["bedrock", "list-foundation-models"]) and argv[argv.find("--region") + 1]
+		== "us-west-2",
 		"a lookup names its region")
 	_ok(Catalog.lookup_argv({"region": "", "what": "profiles"}).find("--region") < 0,
 		"an unknown home region is left to the CLI")
@@ -180,7 +191,8 @@ func _catalog() -> bool:
 		_ok(pl == ["", "stability.sd3-5-large-v1:0", "stability.stable-image-core-v1:1",
 			"stability.stable-image-style-guide-v1:0", "stability.stable-image-ultra-v1:1"],
 			"the painter picker: the default, then every family it can ask: %s" % [pl]))
-	_ok(String((TextGen.Bedrock.models()[0] as Dictionary)["key"]) == "" and String((ImageGen.Bedrock.models()[0] as Dictionary)["key"]) == "",
+	_ok(String((TextGen.Bedrock.models()[0] as Dictionary)["key"]) == ""
+		and String((ImageGen.Bedrock.models()[0] as Dictionary)["key"]) == "",
 		"both pickers open on the default")
 	return true
 
@@ -220,7 +232,8 @@ func _writer() -> bool:
 		"the label, the picture, then the prompt")
 	var pic: Dictionary = (content[1] as Dictionary)["image"]
 	var back := Image.new()
-	_ok(String(pic["format"]) == "jpeg" and back.load_jpg_from_buffer(Marshalls.base64_to_raw(String((pic["source"] as Dictionary)["bytes"]))) == OK
+	_ok(String(pic["format"]) == "jpeg"
+		and back.load_jpg_from_buffer(Marshalls.base64_to_raw(String((pic["source"] as Dictionary)["bytes"]))) == OK
 		and maxi(back.get_width(), back.get_height()) == TextGen.PICTURE_EDGE,
 		"the picture is a base64 JPEG at %d px on its long edge" % TextGen.PICTURE_EDGE)
 	var top := back.get_pixel(back.get_width() / 2, 10)
@@ -229,7 +242,8 @@ func _writer() -> bool:
 	_ok(not String(TextGen.Bedrock.compose({"prompt": "x", "images": [{"path": path + ".missing"}]})["error"]).is_empty(),
 		"an unreadable picture stops the run")
 	var req := TextGen.Bedrock.request("us.amazon.nova-pro-v1:0", "SYSTEM-SECRET", [{"text": "PROMPT-SECRET"}], 4096)
-	_ok(String(req["modelId"]) == "us.amazon.nova-pro-v1:0" and String(((req["system"] as Array)[0] as Dictionary)["text"]) == "SYSTEM-SECRET"
+	_ok(String(req["modelId"]) == "us.amazon.nova-pro-v1:0" and String(((req["system"] as Array)[0] as Dictionary)["text"])
+		== "SYSTEM-SECRET"
 		and int((req["inferenceConfig"] as Dictionary)["maxTokens"]) == 4096, "the request: route, system block, output cap")
 	_ok(not TextGen.Bedrock.request("m", "  ", []).has("system"), "an empty system prompt sends no system block")
 	var argv := TextGen.Bedrock.argv("/tmp/job/input.jsonl", "us-west-2")
@@ -246,13 +260,17 @@ func _writer() -> bool:
 		{"reasoningContent": {"reasoningText": {"text": "thinking aloud"}}}, {"text": "The Tower. "}, {"text": "It falls."}]}},
 		"stopReason": "end_turn", "usage": {"inputTokens": 12, "outputTokens": 5}}))
 	_ok(gen.resolve(job) == "The Tower. It falls.", "the reply is its text blocks, joined, the thinking left out")
-	Files.write_text(String(p["reply"]), JSON.stringify({"output": {"message": {"content": [{"text": "The Tow"}]}}, "stopReason": "max_tokens"}))
-	_ok(gen.resolve(job).is_empty() and gen.failure(job).contains("cut off"), "a reply cut off at the limit is a failure: %s" % gen.failure(job))
+	Files.write_text(String(p["reply"]),
+		JSON.stringify({"output": {"message": {"content": [{"text": "The Tow"}]}}, "stopReason": "max_tokens"}))
+	_ok(gen.resolve(job).is_empty() and gen.failure(job).contains("cut off"), "a reply cut off at the limit is a failure: %s"
+		% gen.failure(job))
 	DirAccess.remove_absolute(String(p["reply"]))
-	Files.write_text(String(p["log"]), "\nAn error occurred (AccessDeniedException) when calling the Converse operation: no access\n")
+	Files.write_text(String(p["log"]),
+		"\nAn error occurred (AccessDeniedException) when calling the Converse operation: no access\n")
 	_ok(gen.failure(job).begins_with("An error occurred (AccessDeniedException)"), "the CLI's own complaint is reported")
 	_ok(gen.resolve({"dir": _scratch(), "step": "lookup"}).is_empty(), "a job still looking its route up has no reply")
-	var tjob := {"dir": _scratch(), "prompt": "x", "model": "amazon.nova-micro-v1:0", "images": [{"path": path, "label": "Card 1:"}]}
+	var tjob := {"dir": _scratch(), "prompt": "x", "model": "amazon.nova-micro-v1:0",
+		"images": [{"path": path, "label": "Card 1:"}]}
 	_ok(gen.start(tjob) <= 0 and String(tjob.get("error", "")).contains("text only") and not tjob.has("step"),
 		"a text-only model refuses a job with pictures, and starts nothing: %s" % tjob.get("error", ""))
 	return true
@@ -267,12 +285,14 @@ func _writer_retries() -> bool:
 		"...once")
 	var folded := TextGen.Bedrock.request("m", "Be brief.", [{"text": "Hi"}], 10000, true)
 	var blocks: Array = ((folded["messages"] as Array)[0] as Dictionary)["content"]
-	_ok(not folded.has("system") and String((blocks[0] as Dictionary)["text"]) == "Be brief." and String((blocks[1] as Dictionary)["text"]) == "Hi",
+	_ok(not folded.has("system") and String((blocks[0] as Dictionary)["text"]) == "Be brief."
+		and String((blocks[1] as Dictionary)["text"]) == "Hi",
 		"folded: the system prompt leads the message")
 	var refusal := "An error occurred (ValidationException) when calling the Converse operation: Malformed input request: #/max_tokens: 10000 is not less or equal to 4096, please reformat your input and try again."
 	_ok(TextGen.Bedrock.retry_of(job, refusal) == "cap" and TextGen.Bedrock.output_cap(refusal, 10000) == 4096,
 		"a lower output limit is read off the refusal (%d)" % TextGen.Bedrock.output_cap(refusal, 10000))
-	_ok(TextGen.Bedrock.output_cap("The maximum tokens you requested exceeds the model limit of 8192 for a context of 128000", 10000) == 8192,
+	_ok(TextGen.Bedrock.output_cap("The maximum tokens you requested exceeds the model limit of 8192 for a context of 128000",
+		10000) == 8192,
 		"the limit, not the context size")
 	_ok(TextGen.Bedrock.output_cap(refusal, 4096) == 0, "...and asked inside it, never again")
 	_ok(TextGen.Bedrock.retry_of(job, "An error occurred (ThrottlingException): Too many requests, wait 60 seconds") == "",
@@ -286,7 +306,8 @@ func _painter() -> bool:
 	var card := _picture("card1.png")
 	var m := ImageGen.Bedrock.brief_content({"prompt": "THE FIRST ATTACHED IMAGE is the BACK.", "refs": [back, card]})
 	var content: Array = m["content"]
-	_ok(content.size() == 5 and String((content[0] as Dictionary)["text"]) == "Attached image 1:" and (content[1] as Dictionary).has("image")
+	_ok(content.size() == 5 and String((content[0] as Dictionary)["text"]) == "Attached image 1:"
+		and (content[1] as Dictionary).has("image")
 		and String((content[2] as Dictionary)["text"]) == "Attached image 2:"
 		and String((content[4] as Dictionary)["text"]).begins_with("THE REQUEST:\nTHE FIRST ATTACHED IMAGE"),
 		"the director sees each reference by the name the request gives it, then the request")
@@ -296,16 +317,21 @@ func _painter() -> bool:
 	var job := {"dir": _scratch(), "prompt": "FORMAT: PORTRAIT 2:3 (1024x1536). Paint it."}
 	var paths := ImageGen.Bedrock.paths(job)
 	var reply := func(text: String) -> void:
-		Files.write_text(String(paths["brief"]), JSON.stringify({"output": {"message": {"content": [{"text": text}]}}, "stopReason": "end_turn"}))
-	reply.call("```json\n{\"prompt\": \"%s\", \"negative_prompt\": \"text, borders\", \"aspect_ratio\": \"2:3\"}\n```" % "x".repeat(3000))
+		Files.write_text(String(paths["brief"]),
+			JSON.stringify({"output": {"message": {"content": [{"text": text}]}}, "stopReason": "end_turn"}))
+	reply.call("```json\n{\"prompt\": \"%s\", \"negative_prompt\": \"text, borders\", \"aspect_ratio\": \"2:3\"}\n```"
+		% "x".repeat(3000))
 	var brief := ImageGen.Bedrock.read_brief(job)
 	_ok(String(brief["aspect_ratio"]) == "2:3" and String(brief["prompt"]).length() == ImageGen.Bedrock.PROMPT_MAX
-		and String(brief["negative_prompt"]) == "text, borders", "a fenced reply is read, the prompt clipped to %d" % ImageGen.Bedrock.PROMPT_MAX)
+		and String(brief["negative_prompt"]) == "text, borders", "a fenced reply is read, the prompt clipped to %d"
+			% ImageGen.Bedrock.PROMPT_MAX)
 	reply.call("{\"prompt\": \"a tower\", \"aspect_ratio\": \"1024x1536\"}")
-	_ok(String(ImageGen.Bedrock.read_brief(job)["aspect_ratio"]) == "2:3", "a ratio the model does not take is read off the request instead")
+	_ok(String(ImageGen.Bedrock.read_brief(job)["aspect_ratio"]) == "2:3",
+		"a ratio the model does not take is read off the request instead")
 	reply.call("I cannot help with that.")
 	_ok(ImageGen.Bedrock.read_brief(job).is_empty(), "a reply with no prompt is no brief")
-	_ok(ImageGen.Bedrock.ratio_in("FORMAT: LANDSCAPE 3:2 (1536x1024)") == "3:2" and ImageGen.Bedrock.ratio_in("no format") == "1:1",
+	_ok(ImageGen.Bedrock.ratio_in("FORMAT: LANDSCAPE 3:2 (1536x1024)") == "3:2" and ImageGen.Bedrock.ratio_in("no format")
+		== "1:1",
 		"the request's ratio, else square")
 	# the body per family
 	var b := {"prompt": "a tower", "negative_prompt": "text", "aspect_ratio": "2:3"}
@@ -317,20 +343,23 @@ func _painter() -> bool:
 	_ok(sb.has("image") and style.load_png_from_buffer(Marshalls.base64_to_raw(String(sb["image"]))) == OK
 		and float(sb["fidelity"]) == ImageGen.Bedrock.FIDELITY, "a style model is also handed the first reference")
 	_ok(ImageGen.Bedrock.body("style", b, back + ".missing").is_empty(), "an unreadable style reference stops the run")
-	_ok(ImageGen.Bedrock.schema_of("stability.stable-image-core-v1:1") == "text" and ImageGen.Bedrock.schema_of("stability.stable-image-style-guide-v1:0") == "style"
+	_ok(ImageGen.Bedrock.schema_of("stability.stable-image-core-v1:1") == "text"
+		and ImageGen.Bedrock.schema_of("stability.stable-image-style-guide-v1:0") == "style"
 		and ImageGen.Bedrock.schema_of("stability.stable-fast-upscale-v1:0") == "", "the families it can ask, and one it cannot")
 	var gen := ImageGen.Bedrock.new()
 	var bad := {"dir": _scratch(), "prompt": "x", "model": "stability.stable-fast-upscale-v1:0"}
 	_ok(gen.start(bad) <= 0 and String(bad.get("error", "")).contains("does not know how to ask") and not bad.has("step"),
 		"a family it cannot ask is refused before anything starts")
 	var argv := ImageGen.Bedrock.argv("stability.sd3-5-large-v1:0", "us-west-2", "/tmp/job/body.json", "/tmp/job/out.json")
-	_ok(argv.slice(0, 2) == PackedStringArray(["bedrock-runtime", "invoke-model"]) and argv[argv.find("--model-id") + 1] == "stability.sd3-5-large-v1:0"
+	_ok(argv.slice(0, 2) == PackedStringArray(["bedrock-runtime", "invoke-model"]) and argv[argv.find("--model-id") + 1]
+		== "stability.sd3-5-large-v1:0"
 		and argv[argv.find("--body") + 1] == "fileb:///tmp/job/body.json" and argv[argv.find("--region") + 1] == "us-west-2"
 		and argv[argv.size() - 1] == "/tmp/job/out.json", "the call: the body from its file, the region, the picture to its file")
 	# the response
 	var target := _scratch().path_join("painted.png")
 	DirAccess.remove_absolute(target)
-	var pj := {"dir": _scratch(), "step": "paint", "target": target, "painter_model": "stability.stable-image-core-v1:1", "brief": b}
+	var pj := {"dir": _scratch(), "step": "paint", "target": target, "painter_model": "stability.stable-image-core-v1:1",
+		"brief": b}
 	var small := Image.create(64, 96, false, Image.FORMAT_RGB8)
 	small.fill(Color(0.2, 0.6, 0.3))
 	Files.write_text(String(ImageGen.Bedrock.paths(pj)["painted"]), JSON.stringify({"seeds": [7], "finish_reasons": [null],
@@ -381,7 +410,8 @@ func _steps() -> bool:
 	Illustrations._jobs = {"k": {"key": "k", "pid": 900000, "gen": t, "started": int(Time.get_unix_time_from_system())}}
 	for i in 3:
 		Illustrations._advance_jobs()
-	_ok(t.steps == 3 and not Illustrations._jobs.has("k") and String(Illustrations._errors.get("k", "")) == "no picture after 3 steps",
+	_ok(t.steps == 3 and not Illustrations._jobs.has("k") and String(Illustrations._errors.get("k", ""))
+		== "no picture after 3 steps",
 		"the illustrations' pump runs a painter's steps, then lands it (%d steps)" % t.steps)
 	Illustrations._errors.erase("k")
 	return true

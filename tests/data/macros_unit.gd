@@ -53,17 +53,21 @@ func _line() -> void:
 	_ok(Macros.line("%title%: %episode%", v) == "Truthful Tarot: The Tower", "the default title")
 	_ok(Macros.line("%title%: %episode%", {"title": "A Note"}) == "A Note", "no episode leaves nothing dangling")
 	_ok(Macros.line("%title%: %episode%", {"episode": "Bare"}) == "Bare", "no title neither")
-	_ok(Macros.line("with Pen & Ink - %episode%", {"title": "T"}) == "with Pen & Ink", "a byline with no episode is the words alone")
-	_ok(Macros.line("with Pen & Ink - %episode%", {"episode": "The Tower"}) == "with Pen & Ink - The Tower", "...and with one, both")
+	_ok(Macros.line("with Pen & Ink - %episode%", {"title": "T"}) == "with Pen & Ink",
+		"a byline with no episode is the words alone")
+	_ok(Macros.line("with Pen & Ink - %episode%", {"episode": "The Tower"}) == "with Pen & Ink - The Tower",
+		"...and with one, both")
 	_ok(Macros.line("%title%: %episode%", {"title": "Truthful Tarot", "episode": "truthful tarot: Named"})
 		== "truthful tarot: Named", "a name is never said twice")
 	var gap := Macros.line("%title% - %episode% - %date%", {"title": "T", "date": "D"})
 	_ok(gap == "T - D", "a gap in the middle closes up (%s)" % gap)
-	_ok(Macros.line("%title% #%seed% %what%", {"title": "T", "seed": "7"}) == "T #7 %what%", "an unknown macro is left as written")
+	_ok(Macros.line("%title% #%seed% %what%", {"title": "T", "seed": "7"}) == "T #7 %what%",
+		"an unknown macro is left as written")
 	_ok(Macros.line("Part -- %episode%:", {"episode": "One"}) == "Part -- One:",
 		"control: every value filled, the line's own separators stand as written")
 	_ok(Macros.line("  - a line: -- ", {"title": "T"}) == "- a line: --", "a line naming none is as written")
-	_ok(Macros.line("  - a line: -- %episode%", {"title": "T"}) == "a line", "control: the same line naming an empty one is tidied")
+	_ok(Macros.line("  - a line: -- %episode%", {"title": "T"}) == "a line",
+		"control: the same line naming an empty one is tidied")
 	_ok(Macros.line("%date%", {}) == Time.get_date_string_from_system(), "the date is today's unless told")
 
 
@@ -78,7 +82,8 @@ func _fill() -> void:
 
 
 func _claims() -> void:
-	_ok(Array(Macros.named_in("%episode% | %title% #%seed%")) == ["title", "episode", "seed"], "what a line names, in the rows' order")
+	_ok(Array(Macros.named_in("%episode% | %title% #%seed%")) == ["title", "episode", "seed"],
+		"what a line names, in the rows' order")
 	_ok(Macros.unfilled("%title%: %episode% (%date%)", {"title": "", "episode": ""}).is_empty()
 		and Array(Macros.unfilled("%title% #%seed% %what%", {"title": "T"})) == ["seed"],
 		"a value filled empty is filled, the date always is, and an unknown macro is no claim")
@@ -101,7 +106,8 @@ func _dates() -> void:
 	_ok(Macros.dated("%date%", {}, late) == "2026-11-21", "the date is the calendar's, past midnight too")
 	_ok(Macros.dated("%tonight MM/DD/YYYY%, %tonight MON DD%, %date YY%", {}, late) == "11/20/2026, NOV 20, 26",
 		"a form writes the date")
-	_ok(Macros.dated("%tonight MON DD%", {}, _at(1, 3, 12)) == "NOV 30" and Macros.dated("%tonight MM/DD/YYYY%", {}, _at(1, 2, 1, 2027))
+	_ok(Macros.dated("%tonight MON DD%", {}, _at(1, 3, 12)) == "NOV 30"
+		and Macros.dated("%tonight MM/DD/YYYY%", {}, _at(1, 2, 1, 2027))
 		== "12/31/2026", "tonight before noon crosses a month's and a year's end")
 	var night := "NIGHT %nights since 2019-11-20%"
 	_ok(Macros.dated(night, {}, _at(20, 23)) == "NIGHT 2,557" and Macros.dated(night, {}, late) == "NIGHT 2,557",
@@ -111,7 +117,8 @@ func _dates() -> void:
 	_ok(Macros.dated("%days since 2026-11-25%", {}, late) == "-4" and Macros.counted(1234567) == "1,234,567",
 		"a count before its date is negative, and a long one has its commas")
 	_ok(Macros.dated("%date MM/DD%", {"date": "[date]"}, late) == "[date]", "a told date stands in any form")
-	_ok(Macros.dated("%nights since 2019-11% %date mm/dd% 50% of %what%", {}, late) == "%nights since 2019-11% %date mm/dd% 50% of %what%",
+	_ok(Macros.dated("%nights since 2019-11% %date mm/dd% 50% of %what%", {}, late)
+		== "%nights since 2019-11% %date mm/dd% 50% of %what%",
 		"a malformed date, a percent sign and an unknown macro are words")
 	_ok(Macros.line("%title% - %tonight MON DD%", {"title": "T"}, late) == "T - NOV 20"
 		and Macros.fill("- %title%: %nights since 2019-11-20% nights", {"title": "T"}, late) == "- T: 2,557 nights",

@@ -15,7 +15,8 @@ const RESTS := ["pause", "rest", "hold"]
 
 
 ## [param body] (the words as the voice reads them, marks in) on the voice's clock, each word [param said_word] seconds. Every
-## item's `source` is `["body", "mark", <the mark's place in the text>]`, its `text` the mark as written. {} for words with no marks.
+## item's `source` is `["body", "mark", <the mark's place in the text>]`, its `text` the mark as written. {} for words with no
+## marks.
 static func of(body: String, said_word: float) -> Dictionary:
 	var rx := RegEx.create_from_string(MARK)
 	var words := RegEx.create_from_string("[\\p{L}\\p{N}][\\p{L}\\p{N}'’-]*")
@@ -33,7 +34,8 @@ static func of(body: String, said_word: float) -> Dictionary:
 			if not (g["lanes"] as Array).is_empty() or t > float(g["start"]):
 				g["length"] = maxf(t - float(g["start"]), 0.05)
 				groups.append(g)
-			g = Timeline.group("h%d" % groups.size(), ln.strip_edges().trim_prefix("#").strip_edges().lstrip("#").strip_edges(), t, 0.0, "time")
+			g = Timeline.group("h%d" % groups.size(), ln.strip_edges().trim_prefix("#").strip_edges().lstrip("#").strip_edges(),
+				t, 0.0, "time")
 		var from := 0
 		for m in rx.search_all(ln):
 			t += float(words.search_all(ln.substr(from, m.get_start() - from)).size()) * said_word

@@ -141,7 +141,8 @@ def cut() -> None:
     from backends.piper import _cut_off
 
     audio, edges, group = _take()
-    said = [{"p": "t", "t0": 0.6, "t1": 0.7, "w": 1}, {"p": "u", "t0": 0.7, "t1": 0.8, "w": 1}, {"p": "z", "t0": 0.8, "t1": 1.0, "w": 1}]
+    said = [{"p": "t", "t0": 0.6, "t1": 0.7, "w": 1}, {"p": "u", "t0": 0.7, "t1": 0.8, "w": 1}, {"p": "z", "t0": 0.8, "t1": 1.0,
+        "w": 1}]
     check(_cut_off(audio, said, group, SR) is audio, "a take with no word cut off is left alone (control)")
     group[1]["acts"] = [["cut off", 1.0]]
     out = _cut_off(audio, said, group, SR)
@@ -167,10 +168,12 @@ def contours() -> None:
 
     q = inflection.RULES["question"]["fields"]
     marks, _ = inflection.delivered([{"text": "so", "acts": [["rise-fall", 1.0]]}], q)
-    check(marks[0].shapes() == [inflection._contour("rise-fall", 1.0, q).pitch], "an act with no contour of its own draws its own row's (control)")
+    check(marks[0].shapes() == [inflection._contour("rise-fall", 1.0, q).pitch],
+        "an act with no contour of its own draws its own row's (control)")
     own = [["stress<", 0.0], [1.0, 5.0]]
     marks, _ = inflection.delivered([{"text": "so", "acts": [["rise-fall", 2.0, own]]}], q)
-    check(marks[0].shapes() == [[("stress<", 0.0), (1.0, 10.0)]], "an act's own contour is drawn in place of the row's, times its degree")
+    check(marks[0].shapes() == [[("stress<", 0.0), (1.0, 10.0)]],
+        "an act's own contour is drawn in place of the row's, times its degree")
     marks, _ = inflection.delivered([{"text": "so", "acts": [["drawn", 4.0, [[0.0, 0.0], [0.5, 2.0]]]]}], q)
     check(marks[0].shapes() == [[(0.0, 0.0), (0.5, 4.0)]] and marks[0].drawn > 1.0,
           "a drawn word's own hill is drawn, times the square root of its degree, and the word still held")

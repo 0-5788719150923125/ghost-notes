@@ -106,7 +106,8 @@ func extract(h: PackedFloat32Array, nx: int, ny: int,
 			if k1 < k0:
 				continue
 			var fx := float(x)
-			# Edge ids: a horizontal or vertical edge is keyed by the cell it starts in, so the two cells either side derive the same id.
+			# Edge ids: a horizontal or vertical edge is keyed by the cell it starts in, so the two cells either side derive the
+			# same id.
 			eid[0] = (r0 + x) * 2                # top,    between corners 0 and 1
 			eid[1] = (r0 + x + 1) * 2 + 1        # right,  between corners 1 and 2
 			eid[2] = (r1 + x) * 2                # bottom, between corners 3 and 2
@@ -345,7 +346,8 @@ static func fill_below(tb: TriBatch, h: PackedFloat32Array, nx: int, ny: int,
 			var e2 := c3.lerp(c2, _cut(v3, v2, level))
 			var e3 := c0.lerp(c3, _cut(v0, v3, level))
 			if below == 2 and b0 == b2 and b1 == b3:
-				# Saddle: two opposite corners under water, connected only through the cell's middle, which is deliberately not joined.
+				# Saddle: two opposite corners under water, connected only through the cell's middle, which is deliberately not
+				# joined.
 				if b0:
 					tb.tri(e3, c0, e0, col)
 					tb.tri(e1, c2, e2, col)
@@ -471,7 +473,8 @@ static func _refine(h: PackedFloat32Array, nx: int, ny: int, base: Vector2, d: V
 
 static func _rule(tb: TriBatch, a: Vector2, b: Vector2, col: Color, width: float,
 		org: Vector2, cell: Vector2) -> void:
-	# Hatching is the most numerous mark and a printed rule is crisp, so it goes down hard-edged: one quad a stroke instead of [TriBatch]'s three.
+	# Hatching is the most numerous mark and a printed rule is crisp, so it goes down hard-edged: one quad a stroke instead of
+	# [TriBatch]'s three.
 	tb.line(org + Vector2(a.x * cell.x, a.y * cell.y),
 		org + Vector2(b.x * cell.x, b.y * cell.y), col, width, false)
 

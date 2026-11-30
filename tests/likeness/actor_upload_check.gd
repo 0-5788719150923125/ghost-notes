@@ -68,9 +68,12 @@ func _check() -> void:
 		ev.button_index = button
 		ev.pressed = down
 		return ev
-	_ok(card_script.clicked(press.call(MOUSE_BUTTON_LEFT, true)) and not card_script.clicked(press.call(MOUSE_BUTTON_WHEEL_DOWN, true))
-		and not card_script.clicked(press.call(MOUSE_BUTTON_WHEEL_UP, true)) and not card_script.clicked(press.call(MOUSE_BUTTON_LEFT, false))
-		and not card_script.clicked(press.call(MOUSE_BUTTON_RIGHT, true)) and not card_script.clicked(InputEventMouseMotion.new()),
+	_ok(card_script.clicked(press.call(MOUSE_BUTTON_LEFT, true))
+		and not card_script.clicked(press.call(MOUSE_BUTTON_WHEEL_DOWN, true))
+		and not card_script.clicked(press.call(MOUSE_BUTTON_WHEEL_UP, true))
+			and not card_script.clicked(press.call(MOUSE_BUTTON_LEFT, false))
+		and not card_script.clicked(press.call(MOUSE_BUTTON_RIGHT, true))
+			and not card_script.clicked(InputEventMouseMotion.new()),
 		"a picture is clicked by the left button's press alone, never by the wheel")
 	# an actor with two videos (a few bytes is a video to the library, which reads only their names)
 	var footage := ProjectSettings.globalize_path(ROOT).path_join("footage_in")
@@ -171,12 +174,14 @@ func _check() -> void:
 
 	# a job landed: its ✓, and the note's tags replaced
 	step._errors.clear()
-	AgentJobs._ended["text-actor-upload-check"] = {"ok": true, "text": "{\"tags\": [\"quick brown fox\", \"lazy dog\", \"fable\"]}"}
+	AgentJobs._ended["text-actor-upload-check"] = {"ok": true,
+		"text": "{\"tags\": [\"quick brown fox\", \"lazy dog\", \"fable\"]}"}
 	step._jobs[feed.folder()] = {"id": "text-actor-upload-check", "feed": feed, "stamp": feed.stamp()}
 	_ok(pipe.busy() and step.busy(feed), "while its job runs, it is being made")
 	_tick(card, up, pipe)
 	r = pipe.row(step.key)
-	_ok((r["glyph"] as Label).text == "✓" and (r["text"] as Label).text == "3 tags: quick brown fox, lazy dog, fable" and not (r["redo"] as Button).disabled
+	_ok((r["glyph"] as Label).text == "✓" and (r["text"] as Label).text == "3 tags: quick brown fox, lazy dog, fable"
+		and not (r["redo"] as Button).disabled
 		and ed._doc.field("tags") == "quick brown fox, lazy dog, fable",
 		"landed: its ✓, and the note's tags replaced (%s)" % (r["text"] as Label).text)
 

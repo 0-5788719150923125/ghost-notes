@@ -1,21 +1,23 @@
 extends RefCounted
 class_name Dice
 
-## Dice - a die as a solid (next/tabletop.md): each shape's faces from its vertices, the numbers printed on them as real dice print
-## them, how to read one at rest, and the one trick that makes a die thrown by real physics come up as the seed says.
+## Dice - a die as a solid (next/tabletop.md): each shape's faces from its vertices, the numbers printed on them as real dice
+## print them, how to read one at rest, and the one trick that makes a die thrown by real physics come up as the seed says.
 ##
-## The trick: a body is thrown ([DiceBake]) and lands on whatever face it lands on, and the die's printing is then turned by one of the
-## solid's own rotations ([method rotation_between]) so the number rolled is printed on that face. The solid does not change, so every
-## bounce and every rest is what physics did, and the printing it comes to rest in is a real die's, opposite faces summing as they do.
-## Which number came up was decided by [DiceNotation]. Every shape here is face-transitive, so for any two faces the rotation exists,
-## which tests/table/dice_unit.gd holds by the vertices.
+## The trick: a body is thrown ([DiceBake]) and lands on whatever face it lands on, and the die's printing is then turned by one
+## of the solid's own rotations ([method rotation_between]) so the number rolled is printed on that face. The solid does not
+## change, so every bounce and every rest is what physics did, and the printing it comes to rest in is a real die's, opposite
+## faces summing as they do. Which number came up was decided by [DiceNotation]. Every shape here is face-transitive, so for any
+## two faces the rotation exists, which tests/table/dice_unit.gd holds by the vertices.
 ##
-## A D4 is read at its top point: it rests on a face, and the number is the one printed at the point that face is opposite. So its face
-## counts as the one it lies on ([method landed]), and each of its faces shows the three numbers of the three points it has.
+## A D4 is read at its top point: it rests on a face, and the number is the one printed at the point that face is opposite. So its
+## face counts as the one it lies on ([method landed]), and each of its faces shows the three numbers of the three points it has.
 ##
 ## Nothing here needs a server or a scene, but [method mesh_of]: the bake and a test ask for the shapes alone.
 
-## The solids, by how many faces. `flat`: how far from the solid's middle its face is, as a share of its size, so a table can stand it at rest; `size` a real die's across, in meters, flats or points as a player would measure it; `read` how big its print is on a face, as a share of the face's own radius.
+## The solids, by how many faces. `flat`: how far from the solid's middle its face is, as a share of its size, so a table can
+## stand it at rest; `size` a real die's across, in meters, flats or points as a player would measure it; `read` how big its print
+## is on a face, as a share of the face's own radius.
 const SHAPES := {
 	4: {"label": "Four", "blurb": "a tetrahedron: read at its top point", "size": 0.024, "read": 0.34},
 	6: {"label": "Six", "blurb": "a cube", "size": 0.019, "read": 0.82},
@@ -24,16 +26,23 @@ const SHAPES := {
 	12: {"label": "Twelve", "blurb": "a dodecahedron", "size": 0.025, "read": 0.72},
 	20: {"label": "Twenty", "blurb": "an icosahedron", "size": 0.026, "read": 0.56},
 }
-## What a set of dice is made of: how it looks, how it bounces (real dice are near enough one mass; a metal die is what you hear coming), and what [WorkSounds] rings as.
+## What a set of dice is made of: how it looks, how it bounces (real dice are near enough one mass; a metal die is what you hear
+## coming), and what [WorkSounds] rings as.
 const MATERIALS := {
-	"plastic": {"label": "Plastic", "blurb": "the usual kind: light, bright and rattling", "friction": 0.42, "bounce": 0.42, "mass": 1.0, "sound": "plastic", "metal": 0.0, "rough": 0.28},
-	"metal": {"label": "Metal", "blurb": "heavy, bites the table, and is heard across the room", "friction": 0.32, "bounce": 0.28, "mass": 3.2, "sound": "metal", "metal": 0.9, "rough": 0.34},
-	"wood": {"label": "Wood", "blurb": "soft-edged and quiet, soon at rest", "friction": 0.55, "bounce": 0.3, "mass": 0.6, "sound": "wood", "metal": 0.0, "rough": 0.72},
-	"stone": {"label": "Stone", "blurb": "polished, cold and clacking", "friction": 0.36, "bounce": 0.36, "mass": 2.2, "sound": "stone", "metal": 0.0, "rough": 0.18},
-	"glass": {"label": "Glass", "blurb": "clear, ringing and a little alarming", "friction": 0.3, "bounce": 0.4, "mass": 1.3, "sound": "glass", "metal": 0.0, "rough": 0.06},
+	"plastic": {"label": "Plastic", "blurb": "the usual kind: light, bright and rattling", "friction": 0.42, "bounce": 0.42,
+		"mass": 1.0, "sound": "plastic", "metal": 0.0, "rough": 0.28},
+	"metal": {"label": "Metal", "blurb": "heavy, bites the table, and is heard across the room", "friction": 0.32, "bounce": 0.28,
+		"mass": 3.2, "sound": "metal", "metal": 0.9, "rough": 0.34},
+	"wood": {"label": "Wood", "blurb": "soft-edged and quiet, soon at rest", "friction": 0.55, "bounce": 0.3, "mass": 0.6,
+		"sound": "wood", "metal": 0.0, "rough": 0.72},
+	"stone": {"label": "Stone", "blurb": "polished, cold and clacking", "friction": 0.36, "bounce": 0.36, "mass": 2.2,
+		"sound": "stone", "metal": 0.0, "rough": 0.18},
+	"glass": {"label": "Glass", "blurb": "clear, ringing and a little alarming", "friction": 0.3, "bounce": 0.4, "mass": 1.3,
+		"sound": "glass", "metal": 0.0, "rough": 0.06},
 }
 const FONT := "res://fonts/cards/EBGaramond-Variable.ttf"
-## How much of a face is taken back to round its edges, and how far apart a printed number stands off it (shares of the die's size).
+## How much of a face is taken back to round its edges, and how far apart a printed number stands off it (shares of the die's
+## size).
 const BEVEL := 0.12
 const PRINT_LIFT := 0.004
 
@@ -42,7 +51,8 @@ static var _meshes := {}          # a shape + print -> ArrayMesh
 static var _lock := Mutex.new()
 
 
-## The solid: `{verts, faces}` at a radius of 1 from its middle, a face `{normal, center, ring}`, `ring` its corners in order, counterclockwise from outside; `printed`, a printed face's index -> the solid's face that has it.
+## The solid: `{verts, faces}` at a radius of 1 from its middle, a face `{normal, center, ring}`, `ring` its corners in order,
+## counterclockwise from outside; `printed`, a printed face's index -> the solid's face that has it.
 static func solid(shape: int) -> Dictionary:
 	_lock.lock()
 	if not _solids.has(shape):
@@ -67,10 +77,12 @@ static func _vertices(shape: int) -> PackedVector3Array:
 					for z in [-1.0, 1.0]:
 						v.append(Vector3(x, y, z))
 		8:
-			v = PackedVector3Array([Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)])
+			v = PackedVector3Array([Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1),
+				Vector3(0, 0, -1)])
 		10:
-						# a pentagonal trapezohedron: two points and a zigzag ring, as high as lays each kite flat. In the kite's plane the point, the ring's near corner and its far corner must lie on one line,
-						# so point / ring = (1 + cos 36) / (1 - cos 36) (9.47)
+						# a pentagonal trapezohedron: two points and a zigzag ring, as high as lays each kite flat. In the kite's
+						# plane the point, the ring's near corner and its far corner must lie on one line, so point / ring = (1 +
+						# cos 36) / (1 - cos 36) (9.47)
 			var c := cos(deg_to_rad(36.0))
 			var ring := (1.0 - c) / (1.0 + c)
 			v.append(Vector3(0, 1, 0))
@@ -102,7 +114,8 @@ static func _vertices(shape: int) -> PackedVector3Array:
 	return v
 
 
-## Its faces, from its vertices: every plane through three of them with all the rest on one side, the corners of each found once, in order round its middle.
+## Its faces, from its vertices: every plane through three of them with all the rest on one side, the corners of each found once,
+## in order round its middle.
 static func _faces_of(v: PackedVector3Array) -> Array:
 	var seen := {}
 	var faces: Array = []
@@ -152,7 +165,8 @@ static func _face(v: PackedVector3Array, on: Array, n: Vector3) -> Dictionary:
 	return {"normal": n, "center": center, "ring": ring}
 
 
-## Where each number is printed, as real dice have them: a number and its opposite add up alike, taken up the die in turn. (Which face a real maker gives which pair varies from maker to maker.) A four has no opposites.
+## Where each number is printed, as real dice have them: a number and its opposite add up alike, taken up the die in turn. (Which
+## face a real maker gives which pair varies from maker to maker.) A four has no opposites.
 static func _printing(faces: Array, shape: int) -> Array:
 	var n := faces.size()
 	var printed: Array = []
@@ -165,7 +179,8 @@ static func _printing(faces: Array, shape: int) -> Array:
 			continue
 		var opposite := -1
 		for j in n:
-			if j != i and not used.has(j) and ((faces[i] as Dictionary)["normal"] as Vector3).dot((faces[j] as Dictionary)["normal"]) < -0.999:
+			if j != i and not used.has(j) \
+				and ((faces[i] as Dictionary)["normal"] as Vector3).dot((faces[j] as Dictionary)["normal"]) < -0.999:
 				opposite = j
 				break
 		printed[low] = i
@@ -186,7 +201,8 @@ static func _printing(faces: Array, shape: int) -> Array:
 	return printed
 
 
-## What landed: the solid's face showing, for a body turned by [param basis]: the one looking up (`dot` how squarely, 1 flat), or, on a four, the one it lies on.
+## What landed: the solid's face showing, for a body turned by [param basis]: the one looking up (`dot` how squarely, 1 flat), or,
+## on a four, the one it lies on.
 static func landed(shape: int, basis: Basis) -> Dictionary:
 	var sd := solid(shape)
 	var up := Vector3.UP
@@ -202,19 +218,22 @@ static func landed(shape: int, basis: Basis) -> Dictionary:
 	return {"face": best, "dot": most}
 
 
-## How squarely a body lies at rest when it is really lying flat, face to the table: a cocked die fails this and is thrown again ([DiceBake]). The cone a face must be within, as a dot.
+## How squarely a body lies at rest when it is really lying flat, face to the table: a cocked die fails this and is thrown again
+## ([DiceBake]). The cone a face must be within, as a dot.
 static func flat_enough(shape: int) -> float:
 	# (a twenty's next face is only 42 degrees off, and it lies truly flat or not at all)
 	return 0.997 if shape == 20 or shape == 12 else 0.995
 
 
-## The turn that prints face [param printed_face] on solid face [param solid_face]: a rotation of the solid onto itself, in the body's own coordinates. The body is drawn as `body_transform * turn`.
+## The turn that prints face [param printed_face] on solid face [param solid_face]: a rotation of the solid onto itself, in the
+## body's own coordinates. The body is drawn as `body_transform * turn`.
 static func turn_for(shape: int, printed_face: int, solid_face: int) -> Basis:
 	var printed: Array = solid(shape)["printed"]
 	return rotation_between(shape, int(printed[clampi(printed_face, 0, printed.size() - 1)]), solid_face)
 
 
-## A rotation of the solid taking its face [param from] onto its face [param to]: found by trying each corner of the far face for one near corner, and kept when every vertex lands on a vertex.
+## A rotation of the solid taking its face [param from] onto its face [param to]: found by trying each corner of the far face for
+## one near corner, and kept when every vertex lands on a vertex.
 static func rotation_between(shape: int, from: int, to: int) -> Basis:
 	if from == to:
 		return Basis.IDENTITY
@@ -253,7 +272,8 @@ static func _is_symmetry(verts: PackedVector3Array, r: Basis) -> bool:
 	return true
 
 
-## What is printed on each face: a thrown die's `sides` and any names of its own ([DiceNotation] `labels`), one text per printed face: 00 to 90 on a percentile's tens, 0 to 9 on a ten, a two and a three on a six numbered over.
+## What is printed on each face: a thrown die's `sides` and any names of its own ([DiceNotation] `labels`), one text per printed
+## face: 00 to 90 on a percentile's tens, 0 to 9 on a ten, a two and a three on a six numbered over.
 static func labels_of(shape: int, sides: int, names: PackedStringArray = PackedStringArray()) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not names.is_empty():
@@ -290,12 +310,14 @@ static func hull(shape: int, scale: float) -> PackedVector3Array:
 static func radius_of(shape: int) -> float:
 	var sd := solid(shape)
 	# ...measured as a player measures: across its flats or its points, as [constant SHAPES] says
-	return float((SHAPES[shape] as Dictionary)["size"]) * 0.5 / ((sd["faces"] as Array)[0]["center"] as Vector3).length() if shape != 4 else float((SHAPES[shape] as Dictionary)["size"]) * 0.75
+	return float((SHAPES[shape] as Dictionary)["size"]) * 0.5 / ((sd["faces"] as Array)[0]["center"] as Vector3).length() \
+		if shape != 4 else float((SHAPES[shape] as Dictionary)["size"]) * 0.75
 
 
-# --- drawn --------------------------------------------------------------------------------------------------------------------------------------------
+# --- drawn ----------------------------------------------------------------------------------------------------------------------
 
-## The die's mesh: two surfaces, its body (edges rounded back: each face drawn in from its corners, a strip across each edge and a little fan over each corner, normals running between) and its print. One per shape and printing, kept.
+## The die's mesh: two surfaces, its body (edges rounded back: each face drawn in from its corners, a strip across each edge and a
+## little fan over each corner, normals running between) and its print. One per shape and printing, kept.
 static func mesh_of(shape: int, labels: PackedStringArray) -> ArrayMesh:
 	var key := "%d:%s" % [shape, ",".join(labels)]
 	_lock.lock()
@@ -381,7 +403,8 @@ static func _body_arrays(sd: Dictionary, r: float) -> Array:
 
 
 ## One triangle, wound so its first normal looks out of the side it was made for.
-static func _tri(pos: PackedVector3Array, nor: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3) -> void:
+static func _tri(pos: PackedVector3Array, nor: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3,
+	nc: Vector3) -> void:
 	if (b - a).cross(c - a).dot(na + nb + nc) > 0.0:
 		# (Godot's front face winds clockwise, seen from outside)
 		pos.append_array([a, c, b])
@@ -391,7 +414,8 @@ static func _tri(pos: PackedVector3Array, nor: PackedVector3Array, a: Vector3, b
 		nor.append_array([na, nb, nc])
 
 
-## Its print: each number laid on its face, from [TextMesh], as a surface of its own (a face has its number in its middle; a four's has three, one at each corner, for the point it stands by).
+## Its print: each number laid on its face, from [TextMesh], as a surface of its own (a face has its number in its middle; a
+## four's has three, one at each corner, for the point it stands by).
 static func _print_arrays(sd: Dictionary, shape: int, labels: PackedStringArray, r: float) -> Array:
 	var pos := PackedVector3Array()
 	var nor := PackedVector3Array()
@@ -445,7 +469,8 @@ static func _as_arrays(pos: PackedVector3Array, nor: PackedVector3Array, idx: Pa
 	return arrays
 
 
-static func _lay(pos: PackedVector3Array, nor: PackedVector3Array, idx: PackedInt32Array, font: Font, text: String, at: Vector3, n: Vector3, up: Vector3, height: float, r: float) -> void:
+static func _lay(pos: PackedVector3Array, nor: PackedVector3Array, idx: PackedInt32Array, font: Font, text: String, at: Vector3,
+	n: Vector3, up: Vector3, height: float, r: float) -> void:
 	if text.is_empty():
 		return
 	var tm := TextMesh.new()

@@ -2,8 +2,8 @@ extends PropSection
 class_name DeskThings
 
 ## DeskThings - the things a desk sets out ([constant DeskLook.THINGS]) on the Dex's shelf: each its role's own prop, shipped in
-## data/props ([PropMakes]), to look at in 3D and keep in the library, where a set dresser and any scene can use it. A desk's mat lies
-## under its pad, never on its own, and is not offered.
+## data/props ([PropMakes]), to look at in 3D and keep in the library, where a set dresser and any scene can use it. A desk's mat
+## lies under its pad, never on its own, and is not offered.
 
 const SHELVES := [{"key": "desk_things", "label": "Desk things", "tip": "What a desk sets out - mugs, pencils, books, candles - each as the desk comes with it. Open one and Keep it to use it anywhere."}]
 
@@ -33,7 +33,8 @@ func offers() -> Array:
 
 ## A desk's thing is said, kept, to be what the desk's row says it is.
 func keep_line(key: String) -> String:
-	return String((DeskLook.THINGS[key.substr(5)] as Dictionary)["blurb"]) if key.begins_with("desk:") and DeskLook.THINGS.has(key.substr(5)) else ""
+	return String((DeskLook.THINGS[key.substr(5)] as Dictionary)["blurb"]) if key.begins_with("desk:") \
+		and DeskLook.THINGS.has(key.substr(5)) else ""
 
 
 func prop_of(key: String) -> Dictionary:

@@ -52,9 +52,9 @@ const PROFILES := {
 	"ribbed": {"a1": [0.05, 0.10], "n1": [4, 5], "a2": [0.06, 0.12], "n2": [9, 14]},
 }
 
-## Track characters. Curvature amplitudes are radians per unit of arclength: 0.2 held over a
-## quarter wavelength is most of a loop, so `coaster` always turns right over. They say how hard a track turns, not which way: after
-## roll, a yaw about the tilted up axis is world pitch.
+## Track characters. Curvature amplitudes are radians per unit of arclength: 0.2 held over a quarter wavelength is most of a loop,
+## so `coaster` always turns right over. They say how hard a track turns, not which way: after roll, a yaw about the tilted up
+## axis is world pitch.
 const TRACKS := {
 	"glide": {"yaw": [0.03, 0.09], "pitch": [0.02, 0.06], "roll": [0.02, 0.10], "wave": [55.0, 110.0]},
 	"weave": {"yaw": [0.10, 0.19], "pitch": [0.05, 0.12], "roll": [0.06, 0.18], "wave": [30.0, 60.0]},

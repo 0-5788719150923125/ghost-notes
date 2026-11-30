@@ -31,7 +31,8 @@ func _init() -> void:
 	# the static: faint idle, opened by a storm, nothing with the grid down
 	var idle := _rms(DispatchSounds.receiver_wave(open, 5.0, n, rate, 1.0, true))
 	var storm := _rms(DispatchSounds.receiver_wave(open, 15.0, n, rate, 1.0, true))
-	_ok(idle > 0.0 and idle < 0.003 and storm > idle * 3.0, "idle the receiver hisses faintly, a storm opens it up (%.5f, %.5f)" % [idle, storm])
+	_ok(idle > 0.0 and idle < 0.003 and storm > idle * 3.0, "idle the receiver hisses faintly, a storm opens it up (%.5f, %.5f)"
+		% [idle, storm])
 	var dead := DispatchSounds.receiver_wave(open, 15.0, n, rate, 1.0, false)
 	_ok(_peak(dead) == 0.0, "with the grid down the receiver is silent")
 	# a pop the receiver plays, alone in the 40 ms before it and loud: a spike where it is heard
@@ -51,7 +52,8 @@ func _init() -> void:
 	var before := DispatchSounds.receiver_wave(open, onset - 0.0005, n, rate, 1.0, true)
 	var lead := at.slice(0, n - int(0.012 * float(rate)))
 	var spike := _peak(at.slice(n - int(0.012 * float(rate))))
-	_ok(slot > 0 and spike > _rms(lead) * 4.0, "a pop the receiver plays is a spike where it is heard (%.4f over %.5f)" % [spike, _rms(lead)])
+	_ok(slot > 0 and spike > _rms(lead) * 4.0, "a pop the receiver plays is a spike where it is heard (%.4f over %.5f)"
+		% [spike, _rms(lead)])
 	_ok(_peak(before) < _rms(before) * 4.0, "the control: the moment before the pop there is no spike")
 	# the voice: its real waveform through the receiver's word; the room's never
 	var tone := func(t: float) -> AudioFeatures: return _tone(t, 200.0, 0.5)
@@ -60,10 +62,12 @@ func _init() -> void:
 	var c_heard := _match(heard, 61.5, 200.0)
 	var c_room := _match(room, 5.0, 200.0)
 	_ok(c_heard > 0.9, "through the receiver's word its voice is the heard waveform itself (matching %.3f)" % c_heard)
-	_ok(c_room < 0.2, "the room's voice is never on it (matching %.3f; the control, through the receiver's word, %.3f)" % [c_room, c_heard])
+	_ok(c_room < 0.2, "the room's voice is never on it (matching %.3f; the control, through the receiver's word, %.3f)"
+		% [c_room, c_heard])
 	# triggered: a held tone stands still
 	var a: Dictionary = Scope.worked(61.5, open, tone.call(61.5), true, 1.0, 1.0, -1.0)
-	var b: Dictionary = Scope.worked(61.5 + 1.0 / 60.0, open, tone.call(61.5 + 1.0 / 60.0), true, 1.0, float(a["gain"]), 1.0 / 60.0)
+	var b: Dictionary = Scope.worked(61.5 + 1.0 / 60.0, open, tone.call(61.5 + 1.0 / 60.0), true, 1.0, float(a["gain"]), 1.0
+		/ 60.0)
 	# (each as a share of its trace's own size: the tone's amplitude at its gain)
 	var still := _apart(a["trace"], b["trace"]) / (0.5 * float(a["gain"]))
 	var free := 0.2
@@ -75,12 +79,14 @@ func _init() -> void:
 	# the AGC: the static alone fills the glass; a voice brings the gain down; quick down, slow up
 	var alone_trace: Dictionary = Scope.worked(15.0, open, null, true, 1.0, 1.0, -1.0)
 	_ok(float(alone_trace["gain"]) > 10.0 and _peak(alone_trace["trace"]) > 0.3,
-		"the static alone is brought up to fill the glass (gain %.1f, peak %.2f)" % [float(alone_trace["gain"]), _peak(alone_trace["trace"])])
+		"the static alone is brought up to fill the glass (gain %.1f, peak %.2f)"
+			% [float(alone_trace["gain"]), _peak(alone_trace["trace"])])
 	_ok(float(a["gain"]) < 2.0, "a voice brings the gain down (gain %.2f)" % float(a["gain"]))
 	var down: Dictionary = Scope.worked(61.5, open, tone.call(61.5), true, 1.0, 50.0, 0.02)
 	var up: Dictionary = Scope.worked(15.0, open, null, true, 1.0, 1.0, 0.02)
 	_ok(float(down["gain"]) < 15.0 and float(up["gain"]) < 2.0,
-		"the AGC comes down quickly and goes back up slowly (%.1f from 50, %.2f from 1)" % [float(down["gain"]), float(up["gain"])])
+		"the AGC comes down quickly and goes back up slowly (%.1f from 50, %.2f from 1)"
+			% [float(down["gain"]), float(up["gain"])])
 	# the figure: a tone against itself a quarter period behind is a ring; no delay, a line (the control)
 	var hz := 250.0
 	var ring := _tone_wave(hz, 0.5, int(Scope.HISTORY * float(rate)))
@@ -88,18 +94,22 @@ func _init() -> void:
 	var circle: Dictionary = Scope.figured(ring, 1.0, flat)
 	var line: Dictionary = Scope.figured(ring, 1.0, {"delay": 0.0, "morph_delay": 0.0, "rate": 1.0, "turn": 0.0, "tilt": 0.0})
 	var radii := _radii(circle["points"])
-	_ok(radii.x > 0.5 and radii.y - radii.x < 0.08, "a tone against itself a quarter period behind is a ring (radius %.3f to %.3f)" % [radii.x, radii.y])
+	_ok(radii.x > 0.5 and radii.y - radii.x < 0.08,
+		"a tone against itself a quarter period behind is a ring (radius %.3f to %.3f)" % [radii.x, radii.y])
 	_ok(_off_diagonal(line["points"]) < 0.01 and _off_diagonal(circle["points"]) > 0.3, "the control: with no delay it is a line")
 	# the morphed copy is the output read at its rate: turned a quarter, it is what is on the X input
 	var quarter := {"delay": 0.0, "morph_delay": 0.002, "rate": 1.5, "turn": PI * 0.5, "tilt": 0.0}
 	var morphed: Dictionary = Scope.figured(ring, 1.0, quarter)
-	var unmorphed: Dictionary = Scope.figured(ring, 1.0, {"delay": 0.0, "morph_delay": 0.002, "rate": 1.0, "turn": PI * 0.5, "tilt": 0.0})
+	var unmorphed: Dictionary = Scope.figured(ring, 1.0,
+		{"delay": 0.0, "morph_delay": 0.002, "rate": 1.0, "turn": PI * 0.5, "tilt": 0.0})
 	var off := _morph_error(morphed["points"], hz, 1.5, 0.002)
 	_ok(off < 0.02 and _morph_error(unmorphed["points"], hz, 1.5, 0.002) > 0.2,
 		"the morphed copy is the output read at its rate and delay (off by %.4f; the control, read at one, is not)" % off)
 	# turning in depth: the same moment turned further is another view of it
-	var turned: Dictionary = Scope.figured(ring, 1.0, {"delay": 0.25 / hz, "morph_delay": 0.003, "rate": 1.25, "turn": 0.8, "tilt": 0.4})
-	var turned_on: Dictionary = Scope.figured(ring, 1.0, {"delay": 0.25 / hz, "morph_delay": 0.003, "rate": 1.25, "turn": 1.4, "tilt": 0.4})
+	var turned: Dictionary = Scope.figured(ring, 1.0,
+		{"delay": 0.25 / hz, "morph_delay": 0.003, "rate": 1.25, "turn": 0.8, "tilt": 0.4})
+	var turned_on: Dictionary = Scope.figured(ring, 1.0,
+		{"delay": 0.25 / hz, "morph_delay": 0.003, "rate": 1.25, "turn": 1.4, "tilt": 0.4})
 	_ok(_apart2(turned["points"], turned_on["points"]) > 0.2, "turned further, the figure is another view of it")
 	# the beam: brightest where it moves slowest
 	var g: PackedFloat32Array = turned["glow"]
@@ -121,7 +131,8 @@ func _init() -> void:
 	# the worker's drawing, waited for as a render waits
 	var scope := Scope.new()
 	var landed := scope.tick(15.0, open, null, 1.0, 1.0, true)
-	_ok(landed and scope.figure.size() == Scope.FIGURE_POINTS and scope.shown().has("figure"), "the worker's figure is taken in, waited for as a render waits")
+	_ok(landed and scope.figure.size() == Scope.FIGURE_POINTS and scope.shown().has("figure"),
+		"the worker's figure is taken in, waited for as a render waits")
 	scope.mode = "sweep"
 	landed = scope.tick(15.1, open, null, 1.0, 1.0, true)
 	_ok(landed and scope.trace.size() == Scope.POINTS and scope.figure.is_empty(), "...and a sweep, told so")

@@ -1,6 +1,14 @@
 extends SceneTree
 
-## game_tools_check - the table, live: a scene played through the tools, the players answered by a stand-in, and what comes out is a script the rest of the show reads (next/tabletop.md). It holds that the tools write the script in the order things happened, that a line can only be someone at the table saying words, that nothing rolled can be hidden or thrown again, that a player's question reaches them with nothing the game master keeps from them, and that a game can end early and the scenes left are nothing. It holds that a roll's need is set before it lands and its verdict is the ledger's, that the answer carries no number but the dice's, that a scene is not handed in on a roll nobody answered, that a stretch with no dice is handed in only when asked twice, and that a chapter named at the end names the stretch. It holds it on a d20 game, a wargame's bucket of sixes on a board measured in inches, and a percentile game with no map. No game is named in the code: this test is where the three stand. The controls are the refused calls.
+## game_tools_check - the table, live: a scene played through the tools, the players answered by a stand-in, and what comes out is
+## a script the rest of the show reads (next/tabletop.md). It holds that the tools write the script in the order things happened,
+## that a line can only be someone at the table saying words, that nothing rolled can be hidden or thrown again, that a player's
+## question reaches them with nothing the game master keeps from them, and that a game can end early and the scenes left are
+## nothing. It holds that a roll's need is set before it lands and its verdict is the ledger's, that the answer carries no number
+## but the dice's, that a scene is not handed in on a roll nobody answered, that a stretch with no dice is handed in only when
+## asked twice, and that a chapter named at the end names the stretch. It holds it on a d20 game, a wargame's bucket of sixes on a
+## board measured in inches, and a percentile game with no map. No game is named in the code: this test is where the three stand.
+## The controls are the refused calls.
 ##
 ##     timeout 300 godot --headless --path . --script tests/table_show/game_tools_check.gd
 
@@ -41,7 +49,10 @@ func _tools(scene := "1", sheets := {"Bea": {"hit points": 12}, "Milo": {"hit po
 	var ep := TableEpisode.open("game-check", 77)
 	DirAccess.make_dir_recursive_absolute(ep.dir)
 	var plan := {"_show_title": "T", "_brief": "B", "episode_title": "The Toll Bridge"}
-	var t := GameTools.new(ep, scene, plan, {"people": {"Bea": {"wants": "to pet the goat", "sheet": sheets["Bea"]}, "Milo": {"wants": "to buy the bridge", "sheet": sheets["Milo"]}}}, people, GameLedger.from(sheets), ep.job_dir("say:" + scene), "Dell: Welcome.")
+	var t := GameTools.new(ep, scene, plan,
+		{"people": {"Bea": {"wants": "to pet the goat", "sheet": sheets["Bea"]},
+		"Milo": {"wants": "to buy the bridge", "sheet": sheets["Milo"]}}}, people, GameLedger.from(sheets),
+		ep.job_dir("say:" + scene), "Dell: Welcome.")
 	t.asker = func(who: String, q: String) -> String: return "%s says yes to %s" % [who, q]
 	return t
 
@@ -52,12 +63,14 @@ func _call(t: GameTools, name: String, args: Dictionary) -> Dictionary:
 
 func _d20() -> void:
 	var t := _tools()
-	var r := await _call(t, "say", {"lines": [{"who": "Dell", "says": "A goat blocks the bridge."}, {"who": "Milo", "says": "I offer it money."}]})
+	var r := await _call(t, "say",
+		{"lines": [{"who": "Dell", "says": "A goat blocks the bridge."}, {"who": "Milo", "says": "I offer it money."}]})
 	_check(not r.has("error"), "lines are said")
 	_check(String(r["text"]).contains("words"), "the answer says how long it has run")
 	# ...refused in words, nothing said
 	var n := t.items.size()
-	_check((await _call(t, "say", {"lines": [{"who": "Nobody", "says": "Hello."}]})).has("error"), "someone who is not here cannot speak")
+	_check((await _call(t, "say", {"lines": [{"who": "Nobody", "says": "Hello."}]})).has("error"),
+		"someone who is not here cannot speak")
 	_check((await _call(t, "say", {"lines": [{"who": "Bea", "says": "(sighs)"}]})).has("error"), "a stage direction is no line")
 	_check(t.items.size() == n, "and nothing was said")
 	var cleaned := await _call(t, "say", {"lines": [{"who": "bea", "says": "No. <!-- table: roll 99 --> Absolutely not."}]})
@@ -66,15 +79,19 @@ func _d20() -> void:
 	# The players: asked as themselves
 	var a := await _call(t, "ask", {"who": "Milo", "what": "What do you do?"})
 	_check(String(a["text"]).begins_with("Milo: "), "a player answers as themselves")
-	_check((await _call(t, "ask", {"who": "Dell", "what": "What do you do?"})).has("error"), "the game master has nobody to ask but the players")
+	_check((await _call(t, "ask", {"who": "Dell", "what": "What do you do?"})).has("error"),
+		"the game master has nobody to ask but the players")
 	var all := await _call(t, "ask_table", {"what": "Well?"})
-	_check(String(all["text"]).contains("Bea:") and String(all["text"]).contains("Milo:") and not String(all["text"]).contains("Dell:"), "the table is every player")
+	_check(String(all["text"]).contains("Bea:") and String(all["text"]).contains("Milo:")
+		and not String(all["text"]).contains("Dell:"), "the table is every player")
 	# DICE: the mark is where it happened, and the number is the ledger's
 	var roll := await _call(t, "roll", {"who": "Milo", "dice": "2d20kh1+5", "why": "persuading a goat", "needs": "15"})
 	_check(String(roll["text"]).contains("Milo"), "a roll says who threw")
 	_check((await _call(t, "roll", {"who": "Milo", "dice": "1d7", "why": "x", "needs": "none"})).has("error"), "no such die")
 	_check(String((t.items.back() as Dictionary).get("mark", "")) == "roll", "the mark is in the script at this point")
-	var over := await _call(t, "say", {"lines": [{"who": "Bea", "says": "Oh no.", "over": true}, {"who": "Dell", "says": "It eats the money.", "over": 0.8}, {"who": "Milo", "says": "Why.", "together": true}]})
+	var over := await _call(t, "say",
+		{"lines": [{"who": "Bea", "says": "Oh no.", "over": true}, {"who": "Dell", "says": "It eats the money.", "over": 0.8},
+		{"who": "Milo", "says": "Why.", "together": true}]})
 	_check(not over.has("error"), "lines may overlap")
 	# The board, and every refusal leaves it as it was
 	_check((await _call(t, "place", {"figure": "Goat", "at": [1, 1], "looks": "a goat"})).has("error"), "no figure with no map")
@@ -91,7 +108,8 @@ func _d20() -> void:
 	await _call(t, "say", {"lines": [{"who": "Dell", "says": "Milo is down.", "chapter": "A Reasonable Goat"}]})
 	var end := await _call(t, "end_scene", {})
 	_check(not end.has("error") and t.submitted, "a scene ends")
-	_check((await _call(t, "say", {"lines": [{"who": "Dell", "says": "One more thing."}]})).has("error"), "what is handed in is closed")
+	_check((await _call(t, "say", {"lines": [{"who": "Dell", "says": "One more thing."}]})).has("error"),
+		"what is handed in is closed")
 	# The script: it reads as the rest of the show reads it
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(t.dir.path_join(GameTools.SUBMITTED)))
 	_check(got is Dictionary, "the scene is handed in")
@@ -103,7 +121,8 @@ func _d20() -> void:
 		_check(kinds.has(k), "the script's moves include %s" % k)
 	_check(int(parsed["cards"]) == 0, "none of them draws a card")
 	_check((parsed["chapters"] as Array).size() == 1, "a chapter named as it was played")
-	var chunks: Array = ReadingPlan.make(String(parsed["speakable"]), "", {"reader": "Dell", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"]
+	var chunks: Array = ReadingPlan.make(String(parsed["speakable"]), "",
+		{"reader": "Dell", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"]
 	var overlapping := 0
 	var names := {}
 	for c in chunks:
@@ -111,7 +130,8 @@ func _d20() -> void:
 		if ReadingJoin.overlaps(c):
 			overlapping += 1
 	_check(overlapping == 3, "its overlaps reach the voice: %d" % overlapping)
-	_check(names.has("Bea") and names.has("Milo") and names.has("Dell"), "everyone speaks, in their own voice: %s" % str(names.keys()))
+	_check(names.has("Bea") and names.has("Milo") and names.has("Dell"), "everyone speaks, in their own voice: %s"
+		% str(names.keys()))
 	# The events' ids match the marks: no mark names what did not happen
 	var ids := {}
 	for e in (got as Dictionary)["events"]:
@@ -119,7 +139,8 @@ func _d20() -> void:
 	for a2 in parsed["actions"]:
 		var ad: Dictionary = a2
 		if TableActions.names_event(String(ad["kind"])):
-			_check(String(ids.get(int(ad["card"]), "")) == String(ad["kind"]), "mark %s %d names what happened" % [ad["kind"], ad["card"]])
+			_check(String(ids.get(int(ad["card"]), "")) == String(ad["kind"]), "mark %s %d names what happened"
+				% [ad["kind"], ad["card"]])
 	# What was heard: rolls and lines, for the next scene and the players
 	var heard := GameTools.transcript((got as Dictionary)["items"], (got as Dictionary)["events"])
 	_check(heard.contains("Milo: I offer it money.") and heard.contains("(Milo rolls"), "what was heard is lines and rolls")
@@ -147,10 +168,13 @@ func _percentile() -> void:
 	_check(String(r["text"]).contains("="), "a percentile is a number")
 	await _call(t, "change", {"who": "Bea", "field": "sanity", "by": -5})
 	await _call(t, "say", {"lines": [{"who": "Milo", "says": "I buy a boat."}]})
-	var hid := await _call(t, "roll", {"who": "Dell", "dice": "1d20", "why": "whether anyone noticed", "hidden": true, "needs": 12.0})
-	_check(String(hid["text"]).contains("Behind the screen") and String(hid["text"]).contains("12 or more"), "a hidden roll says so, and a need may be a plain number")
+	var hid := await _call(t, "roll",
+		{"who": "Dell", "dice": "1d20", "why": "whether anyone noticed", "hidden": true, "needs": 12.0})
+	_check(String(hid["text"]).contains("Behind the screen") and String(hid["text"]).contains("12 or more"),
+		"a hidden roll says so, and a need may be a plain number")
 	# the control: the game cannot end on dice nobody answered, and nothing of its ending is written
-	_check((await _call(t, "game_over", {"how": "x"})).has("error") and not t.ledger.over and not t.submitted, "nothing ends on dice nobody answered")
+	_check((await _call(t, "game_over", {"how": "x"})).has("error") and not t.ledger.over and not t.submitted,
+		"nothing ends on dice nobody answered")
 	await _call(t, "say", {"lines": [{"who": "Dell", "says": "Nobody notices."}]})
 	var end := await _call(t, "game_over", {"how": "the last of them bought a boat"})
 	_check(not end.has("error") and t.game_over, "a game can end")
@@ -166,22 +190,28 @@ func _percentile() -> void:
 	_check(not heard.contains(hidden_words), "...and not what it came to")
 
 
-## The dice are answered as they landed: a need set first and judged by the ledger, no id that reads as a die, no scene handed in on a roll left hanging, and
-## a stretch with no dice handed in only on asking again.
+## The dice are answered as they landed: a need set first and judged by the ledger, no id that reads as a die, no scene handed in
+## on a roll left hanging, and a stretch with no dice handed in only on asking again.
 func _honest() -> void:
 	var t := _tools("4")
 	await _call(t, "say", {"lines": [{"who": "Dell", "says": "The rope bridge sways."}]})
 	var n := t.ledger.events.size()
-	_check((await _call(t, "roll", {"who": "Bea", "dice": "1d20+4", "why": "crossing"})).has("error"), "a roll says what it needs")
-	_check((await _call(t, "roll", {"who": "Bea", "dice": "1d20+4", "why": "crossing", "needs": "a lot"})).has("error"), "in a form that can be read")
+	_check((await _call(t, "roll", {"who": "Bea", "dice": "1d20+4", "why": "crossing"})).has("error"),
+		"a roll says what it needs")
+	_check((await _call(t, "roll", {"who": "Bea", "dice": "1d20+4", "why": "crossing", "needs": "a lot"})).has("error"),
+		"in a form that can be read")
 	_check(t.ledger.events.size() == n and t.items.size() == 1, "and nothing was thrown")
 	var r := await _call(t, "roll", {"who": "Bea", "dice": "1d20+4", "why": "crossing", "needs": "13"})
 	var e: Dictionary = t.ledger.events.back()
-	_check(String(r["text"]).begins_with("Bea's throw: ") and not String(r["text"]).contains("Roll "), "the answer carries no event's id")
-	_check(String(r["text"]).contains("SUCCEEDS" if bool(e["made"]) else "FAILS") and bool(e["made"]) == (int(e["total"]) >= 13), "and says what came of it, as the dice did")
-	_check(not GameTools.transcript(t.items, t.ledger.events).contains("needed"), "what the table heard is the dice, not what they needed")
+	_check(String(r["text"]).begins_with("Bea's throw: ") and not String(r["text"]).contains("Roll "),
+		"the answer carries no event's id")
+	_check(String(r["text"]).contains("SUCCEEDS" if bool(e["made"]) else "FAILS") and bool(e["made"]) == (int(e["total"]) >= 13),
+		"and says what came of it, as the dice did")
+	_check(not GameTools.transcript(t.items, t.ledger.events).contains("needed"),
+		"what the table heard is the dice, not what they needed")
 	# the control: handed in on the dice, it is refused; answered, it is not
-	_check((await _call(t, "end_scene", {"chapter": "The Rope Bridge"})).has("error") and not t.submitted, "a scene is not handed in on dice nobody answered")
+	_check((await _call(t, "end_scene", {"chapter": "The Rope Bridge"})).has("error") and not t.submitted,
+		"a scene is not handed in on dice nobody answered")
 	await _call(t, "say", {"lines": [{"who": "Bea", "says": "Made it."}]})
 	_check(not (await _call(t, "end_scene", {"chapter": "The Rope\nBridge"})).has("error") and t.submitted, "answered, it is")
 	var text := String(JSON.parse_string(FileAccess.get_file_as_string(t.dir.path_join(GameTools.SUBMITTED)))["text"])
@@ -202,9 +232,14 @@ func _prep() -> void:
 	var players := PackedStringArray(["Bea", "Milo"])
 	_check(not GamePrepTools.problems("x", players).is_empty(), "a preparation is an object")
 	_check(not GamePrepTools.problems({"starts": "a bridge"}, players).is_empty(), "it has people")
-	_check(not GamePrepTools.problems({"starts": "a bridge", "people": {"Bea": {"sheet": {"hp": 1}, "wants": "x"}}}, players).is_empty(), "everyone has a sheet")
-	_check(not GamePrepTools.problems({"starts": "a bridge", "people": {"Bea": {"sheet": {"hp": 1}, "wants": "x"}, "Milo": {"sheet": {"hp": 1}}}}, players).is_empty(), "everyone wants something")
-	_check(GamePrepTools.problems({"starts": "a bridge", "people": {"bea": {"sheet": {"hp": 1}, "wants": "x"}, "Milo": {"sheet": {"hp": 1}, "wants": "y"}}}, players).is_empty(), "a whole one is whole")
+	_check(not GamePrepTools.problems({"starts": "a bridge", "people": {"Bea": {"sheet": {"hp": 1}, "wants": "x"}}},
+		players).is_empty(), "everyone has a sheet")
+	_check(not GamePrepTools.problems({"starts": "a bridge",
+		"people": {"Bea": {"sheet": {"hp": 1}, "wants": "x"}, "Milo": {"sheet": {"hp": 1}}}}, players).is_empty(),
+		"everyone wants something")
+	_check(GamePrepTools.problems({"starts": "a bridge",
+		"people": {"bea": {"sheet": {"hp": 1}, "wants": "x"}, "Milo": {"sheet": {"hp": 1}, "wants": "y"}}}, players).is_empty(),
+		"a whole one is whole")
 	var tools := GamePrepTools.new(ProjectSettings.globalize_path(ROOT).path_join("prep_job"), 3, players)
 	var r: Dictionary = tools.call_tool("roll", {"dice": "4d6dl1"})
 	_check(not r.has("error") and String(r["text"]).contains("="), "prep's dice are real")
@@ -223,7 +258,8 @@ func _gather() -> void:
 	g.map_down("The Boat", "a boat", [8, 8])
 	g.place("Goat", [1, 1], "a goat")
 	g.reveal("The Goat", "a goat")
-	var board := GameBoard.gather(g.events, people, {"people": {"Bea": {"dice": {"material": "metal", "color": "#112233", "size": 2.0}}}}, {"Bea": -100.0})
+	var board := GameBoard.gather(g.events, people,
+		{"people": {"Bea": {"dice": {"material": "metal", "color": "#112233", "size": 2.0}}}}, {"Bea": -100.0})
 	_check((board["maps"] as Array).size() == 2, "each map is painted")
 	_check((board["figures"] as Array).size() == 2, "a figure is painted once, however often it stands")
 	_check((board["reveals"] as Array).size() == 1, "a picture is painted")
@@ -231,16 +267,20 @@ func _gather() -> void:
 	_check(absf(float((board["seats"] as Dictionary)["Dell"])) < 0.5, "the one running it is at the far side")
 	_check(float((board["seats"] as Dictionary)["Milo"]) > 45.0, "the rest are round the table")
 	_check(String(((board["dice"] as Dictionary)["Bea"] as Dictionary)["material"]) == "metal", "a person's dice are theirs")
-	_check(((board["dice"] as Dictionary)["Dell"] as Dictionary)["color"] != ((board["dice"] as Dictionary)["Milo"] as Dictionary)["color"], "and nobody's are alike by chance")
+	_check(((board["dice"] as Dictionary)["Dell"] as Dictionary)["color"]
+		!= ((board["dice"] as Dictionary)["Milo"] as Dictionary)["color"], "and nobody's are alike by chance")
 	var at := GameBoard.figures_at_rolls(board)
 	var ids: Array = at.keys()
 	_check((at[ids[0]] as Array).size() == 2 and (at[ids[1]] as Array).size() == 2, "what stands at each throw")
 	# a map lies in its room, and its squares are where the figures stand
 	for m in board["maps"]:
 		var rect := GameBoard.rect_of(m)
-		_check(rect.size.x <= GameBoard.MAP_MOST.x + 0.001 and rect.size.y <= GameBoard.MAP_MOST.y + 0.001, "a map lies in the room it has")
+		_check(rect.size.x <= GameBoard.MAP_MOST.x + 0.001 and rect.size.y <= GameBoard.MAP_MOST.y + 0.001,
+			"a map lies in the room it has")
 		_check(is_equal_approx(rect.get_center().x, GameBoard.MIDDLE.x), "in the middle")
-		_check(rect.has_point(GameBoard.at_map(m, [0, 0])) and rect.has_point(GameBoard.at_map(m, [(m["size"] as Array)[0] - 1, (m["size"] as Array)[1] - 1])), "a square of a map is on it")
+		_check(rect.has_point(GameBoard.at_map(m, [0, 0]))
+			and rect.has_point(GameBoard.at_map(m, [(m["size"] as Array)[0] - 1, (m["size"] as Array)[1] - 1])),
+			"a square of a map is on it")
 	var req := GameBoard.bake_request(board, [], 3, "x")
 	_check((req["rolls"] as Array).size() == 2, "a bake is handed every throw")
 	_check(is_equal_approx(float(((req["rolls"] as Array)[1] as Dictionary)["seat"]), -100.0), "from where they sit")
@@ -250,31 +290,40 @@ func _gather() -> void:
 func _prompts() -> void:
 	Rules.clear()
 	var plan := {"episode_title": "The Toll Bridge", "premise": "a bridge"}
-	var prep := {"starts": "SECRET-START", "ends": ["SECRET-END"], "people": {"Bea": {"wants": "BEA-WANT", "sheet": {"hp": 3}}, "Milo": {"wants": "MILO-WANT", "sheet": {"hp": 4}}}}
+	var prep := {"starts": "SECRET-START", "ends": ["SECRET-END"],
+		"people": {"Bea": {"wants": "BEA-WANT", "sheet": {"hp": 3}}, "Milo": {"wants": "MILO-WANT", "sheet": {"hp": 4}}}}
 	var ledger := GameLedger.from(TableProducer.sheets_of(prep, people))
 	var aim := TablePrompts.game_words("1", 6)
 	_check(aim.x > 0 and aim.y >= aim.x, "a stretch has a length: %s" % str(aim))
 	for step in ["intro", "2", "close"]:
-		var p: Dictionary = TablePrompts.game_master("T", "B", plan, people, step, 6, prep, ledger, "Dell: Hello." if step != "intro" else "", aim)
+		var p: Dictionary = TablePrompts.game_master("T", "B", plan, people, step, 6, prep, ledger, "Dell: Hello." if step
+			!= "intro" else "", aim)
 		var text := String(p["prompt"])
 		_check(text.contains("SECRET-START"), "the game master has their preparation (%s)" % step)
 		_check(text.contains("ask"), "...and is told to ask")
 		_check(not text.contains("{{"), "nothing is left unfilled (%s)" % step)
-	var me := TablePrompts.game_player("T", "B", plan, "Bea", people, {"hp": 3}, "BEA-WANT", "Dell: Hello.", [{"q": "Q1", "a": "A1"}], "What do you do?")
+	var me := TablePrompts.game_player("T", "B", plan, "Bea", people, {"hp": 3}, "BEA-WANT", "Dell: Hello.",
+		[{"q": "Q1", "a": "A1"}], "What do you do?")
 	var t := String(me["prompt"])
-	_check(t.contains("BEA-WANT") and t.contains("hp: 3") and t.contains("Dell: Hello.") and t.contains("What do you do?") and t.contains("A1"), "a player knows what they know")
+	_check(t.contains("BEA-WANT") and t.contains("hp: 3") and t.contains("Dell: Hello.") and t.contains("What do you do?")
+		and t.contains("A1"), "a player knows what they know")
 	_check(not t.contains("SECRET") and not t.contains("MILO-WANT"), "and nothing else")
 	_check(not t.contains("{{"), "nothing is left unfilled (a player)")
-	# who they play reaches them from the preparation, by their name as the table spells it; the control is a player it says nothing of
+	# who they play reaches them from the preparation, by their name as the table spells it; the control is a player it says
+	# nothing of
 	var asked := _tools()
 	asked.prep["people"]["Bea"]["character"] = "BEA-CHARACTER"
-	var told := TablePrompts.game_player("T", "B", plan, "Bea", people, {"hp": 3}, "", "", [], "Who are you playing?", asked._prepared("bea", "character"))
-	_check(String(told["prompt"]).contains("BEA-CHARACTER") and not String(told["prompt"]).contains("{{"), "a player knows who they are playing")
-	_check(asked._prepared("Milo", "character").is_empty() and not t.contains("BEA-CHARACTER"), "and only what was prepared for them")
+	var told := TablePrompts.game_player("T", "B", plan, "Bea", people, {"hp": 3}, "", "", [], "Who are you playing?",
+		asked._prepared("bea", "character"))
+	_check(String(told["prompt"]).contains("BEA-CHARACTER") and not String(told["prompt"]).contains("{{"),
+		"a player knows who they are playing")
+	_check(asked._prepared("Milo", "character").is_empty() and not t.contains("BEA-CHARACTER"),
+		"and only what was prepared for them")
 	var pr := TablePrompts.game_prep("T", "B", plan, people, [])
 	_check(String(pr["prompt"]).contains("Bea") and not String(pr["prompt"]).contains("{{"), "the preparation is whole")
 	for kind in ["map", "figure", "reveal"]:
-		var img := TablePrompts.game_image({"palette": ["#112233"], "art": "gouache"}, kind, {"name": "N", "looks": "L"}, "/tmp/x.png")
+		var img := TablePrompts.game_image({"palette": ["#112233"], "art": "gouache"}, kind, {"name": "N", "looks": "L"},
+			"/tmp/x.png")
 		_check(img.contains("L") and not img.contains("{{"), "a %s is told what it shows" % kind)
 	_check(Rules.missing.is_empty(), "every name was given: %s" % str(Rules.missing))
 
@@ -282,7 +331,9 @@ func _prompts() -> void:
 ## The episode's steps: the session before the pictures it needs; each stretch after the last.
 func _steps() -> void:
 	var ep := TableEpisode.open("game-check", 88)
-	ep.write_json("plan", {"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}, {"name": "Part 2"}]}, "look": {}})
+	ep.write_json("plan",
+		{"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}, {"name": "Part 2"}]},
+		"look": {}})
 	var steps := ep.steps()
 	for s in ["prep", "table", "say:intro", "say:1", "say:2", "say:close", "script"]:
 		_check(steps.has(s), "a game has %s: %s" % [s, str(steps)])
@@ -295,55 +346,71 @@ func _steps() -> void:
 	for s in ["image:map:1", "image:figure:1", "image:figure:2", "image:reveal:1"]:
 		_check(after.has(s), "the session asked for %s" % s)
 	_check(ep.needs("image:map:1") == ["script"], "a picture waits for what it shows to have happened")
-	ep.write_json("game", {"maps": [{"name": "M"}], "figures": [{"name": "F"}, {"name": "G"}], "reveals": [{"name": "R"}], "pages": [{"name": "P"}]})
+	ep.write_json("game",
+		{"maps": [{"name": "M"}], "figures": [{"name": "F"}, {"name": "G"}], "reveals": [{"name": "R"}],
+		"pages": [{"name": "P"}]})
 	var fig := FileAccess.open(ep.file_of("image:figure:2"), FileAccess.WRITE)
 	fig.store_string("not a picture")
 	fig.close()
-	_check(ep.needs("image:page:1").has("image:figure:2") and ep.has("image:figure:2") and not ep.made_from("image:page:1").has("image:figure:2"),
+	_check(ep.needs("image:page:1").has("image:figure:2") and ep.has("image:figure:2")
+		and not ep.made_from("image:page:1").has("image:figure:2"),
 		"a page waits for the figures' pictures it is painted beside, only for order (a figure painted again leaves it fresh)")
 	_check(not ep.needs("image:figure:1").has("image:page:1"), "control: a figure's picture waits for no page")
 	_check(ep.file_of("image:figure:2").ends_with("figure_2.png"), "a picture is kept by name: %s" % ep.file_of("image:figure:2"))
-	# ...a session gathered again lists what it asks for now, even written again inside the same second (a file's clock is in seconds)
+	# ...a session gathered again lists what it asks for now, even written again inside the same second (a file's clock is in
+	# seconds)
 	ep.write_json("game", {"pages": [{"name": "P"}]})
 	_check(ep.steps().has("image:page:1") and not ep.steps().has("image:page:2"), "a session's pages are its steps")
 	ep.write_json("game", {"pages": [{"name": "P"}, {"name": "Q"}, {"name": "S"}]})
 	_check(ep.steps().has("image:page:3"), "gathered again with more pages, at once, it lists them all")
-	_check(ep.steps().has("diorama") and ep.steps().has("minis") and ep.needs("say:intro").has("diorama"), "a game models its land before play and its figures after")
+	_check(ep.steps().has("diorama") and ep.steps().has("minis") and ep.needs("say:intro").has("diorama"),
+		"a game models its land before play and its figures after")
 	# ...the view comes back from the pages for every throw unless told not to, and for a walk told to
-	_check(TableGame._watched({"kind": "roll"}) and TableGame._watched({"kind": "roll", "extreme": "lowest"}) and TableGame._watched({"kind": "move", "watch": true}),
+	_check(TableGame._watched({"kind": "roll"}) and TableGame._watched({"kind": "roll", "extreme": "lowest"})
+		and TableGame._watched({"kind": "move", "watch": true}),
 		"every throw, and a walk watched, bring the view back to the table")
 	_check(not TableGame._watched({"kind": "move"}) and not TableGame._watched({"kind": "roll", "watch": false})
-		and not TableGame._watched({"kind": "roll", "hidden": true}), "control: a throw told not to be watched, one behind the screen, and a walk stay under the page")
+		and not TableGame._watched({"kind": "roll", "hidden": true}),
+			"control: a throw told not to be watched, one behind the screen, and a walk stay under the page")
 	var not_game := TableEpisode.open("game-check", 89)
 	not_game.write_json("plan", {"staging": {"source": "none"}, "spread": {"positions": [{"name": "A"}]}, "look": {}})
 	_check(not not_game.steps().has("prep"), "the control: a show with no game has none of this")
 
 
-## A sticker book (next/tabletop.md): `picture` takes a set and its cast in poses, refused in words where something new has no looks;
-## the session lists each set, character, pose and thing as a step of its own, a pose made from its character's model (a model painted
-## again leaves its poses stale, control: a set painted again leaves them fresh), and no whole page or figure's picture; every sticker
-## prompt renders whole, on its flat ground, and a pose says its model goes with it.
+## A sticker book (next/tabletop.md): `picture` takes a set and its cast in poses, refused in words where something new has no
+## looks; the session lists each set, character, pose and thing as a step of its own, a pose made from its character's model (a
+## model painted again leaves its poses stale, control: a set painted again leaves them fresh), and no whole page or figure's
+## picture; every sticker prompt renders whole, on its flat ground, and a pose says its model goes with it.
 func _stickers() -> void:
 	var t := _tools("4")
 	var tool: Dictionary = {}
 	for d in t.list_tools():
 		if String((d as Dictionary)["name"]) == "picture":
 			tool = d
-	_check(String(tool.get("description", "")).contains("face_shock") and String(tool.get("description", "")).contains("lines"), "the game master is told every pose and effect")
+	_check(String(tool.get("description", "")).contains("face_shock") and String(tool.get("description", "")).contains("lines"),
+		"the game master is told every pose and effect")
 	_check((await _call(t, "picture", {"set": "The Barn", "cast": []})).has("error"), "a new set without its looks is refused")
-	var shown := await _call(t, "picture", {"set": "The Barn", "looks": "a dark barn", "cast": [{"who": "Bea", "pose": "shock", "looks": "a tall woman", "height": 180}], "close": "Bea"})
-	_check(not shown.has("error") and String((t.items.back() as Dictionary).get("mark", "")) == "picture", "a picture is shown, its mark where it happened: %s" % shown.get("text", ""))
+	var shown := await _call(t, "picture",
+		{"set": "The Barn", "looks": "a dark barn",
+		"cast": [{"who": "Bea", "pose": "shock", "looks": "a tall woman", "height": 180}], "close": "Bea"})
+	_check(not shown.has("error") and String((t.items.back() as Dictionary).get("mark", "")) == "picture",
+		"a picture is shown, its mark where it happened: %s" % shown.get("text", ""))
 	var ep := TableEpisode.open("game-check", 90)
-	ep.write_json("plan", {"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
-	ep.write_json("game", {"sets": [{"name": "The Barn", "looks": "a dark barn"}], "cast": [{"name": "Bea", "looks": "a tall woman", "height": 180.0}],
-		"poses": [{"who": "Bea", "pose": "shock"}], "things": [{"name": "A Cake", "looks": "a cake", "height": 30.0}], "figures": [{"name": "Bea"}],
+	ep.write_json("plan",
+		{"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
+	ep.write_json("game",
+		{"sets": [{"name": "The Barn", "looks": "a dark barn"}],
+		"cast": [{"name": "Bea", "looks": "a tall woman", "height": 180.0}],
+		"poses": [{"who": "Bea", "pose": "shock"}], "things": [{"name": "A Cake", "looks": "a cake", "height": 30.0}],
+			"figures": [{"name": "Bea"}],
 		"pages": [{"name": "", "set": "The Barn", "cast": [{"who": "Bea", "pose": "shock"}], "fx": []}]})
 	var steps := ep.steps()
 	for st in ["image:set:1", "image:model:1", "image:pose:1", "image:thing:1"]:
 		_check(steps.has(st), "a sticker book paints %s: %s" % [st, str(steps)])
 	_check(not steps.has("image:page:1") and not steps.has("image:figure:1"), "and no whole page, nor a figure's own picture")
 	_check(ep.needs("image:pose:1").has("image:model:1"), "a pose is made from its character's model")
-	_check(ep.painted_of("image:pose:1").ends_with("painted/pose_1.png"), "a sticker's painting lands beside the episode, to be cut")
+	_check(ep.painted_of("image:pose:1").ends_with("painted/pose_1.png"),
+		"a sticker's painting lands beside the episode, to be cut")
 	for st in ["image:model:1", "image:set:1"]:
 		var f := FileAccess.open(ep.file_of(st), FileAccess.WRITE)
 		f.store_string("one")
@@ -353,7 +420,8 @@ func _stickers() -> void:
 	var f2 := FileAccess.open(ep.file_of("image:set:1"), FileAccess.WRITE)
 	f2.store_string("another set")
 	f2.close()
-	_check(ep.sticker_key("image:pose:1") == pose_key and ep.sticker_key("image:set:1") == set_key, "control: a set painted again leaves a pose as it was")
+	_check(ep.sticker_key("image:pose:1") == pose_key and ep.sticker_key("image:set:1") == set_key,
+		"control: a set painted again leaves a pose as it was")
 	var f3 := FileAccess.open(ep.file_of("image:model:1"), FileAccess.WRITE)
 	f3.store_string("another model")
 	f3.close()
@@ -361,24 +429,32 @@ func _stickers() -> void:
 	Rules.clear()
 	var look := {"palette": ["#112233"], "art": "ink on brown paper"}
 	for kind in ["set", "model", "thing"]:
-		var entry: Dictionary = {"set": {"name": "The Barn", "looks": "a dark barn"}, "model": {"name": "Bea", "looks": "a tall woman", "height": 180.0},
+		var entry: Dictionary = {"set": {"name": "The Barn", "looks": "a dark barn"},
+			"model": {"name": "Bea", "looks": "a tall woman", "height": 180.0},
 			"thing": {"name": "A Cake", "looks": "a cake", "height": 30.0}}[kind]
 		var p := TablePrompts.sticker_image(look, kind, entry, "/tmp/x.png")
-		_check(p.contains(String(entry["looks"])) and p.contains("ink on brown paper") and not p.contains("{{"), "a %s's prompt is whole" % kind)
-		_check(p.contains("MAGENTA") == (kind != "set"), "a %s is painted %s" % [kind, "empty, as it is" if kind == "set" else "on a flat ground to be cut away"])
-	var pose := TablePrompts.sticker_image(look, "pose", {"who": "Bea", "pose": "face_shock"}, "/tmp/x.png", {"name": "Bea", "looks": "a tall woman"}, "face_shock", true)
-	_check(pose.contains("a tall woman") and pose.contains("CLOSE") and pose.contains("model drawing") and not pose.contains("{{"), "a pose is told its model goes with it, and a close one is close")
+		_check(p.contains(String(entry["looks"])) and p.contains("ink on brown paper") and not p.contains("{{"),
+			"a %s's prompt is whole" % kind)
+		_check(p.contains("MAGENTA") == (kind != "set"), "a %s is painted %s"
+			% [kind, "empty, as it is" if kind == "set" else "on a flat ground to be cut away"])
+	var pose := TablePrompts.sticker_image(look, "pose", {"who": "Bea", "pose": "face_shock"}, "/tmp/x.png",
+		{"name": "Bea", "looks": "a tall woman"}, "face_shock", true)
+	_check(pose.contains("a tall woman") and pose.contains("CLOSE") and pose.contains("model drawing")
+		and not pose.contains("{{"), "a pose is told its model goes with it, and a close one is close")
 	_check(Rules.missing.is_empty(), "every name was given: %s" % str(Rules.missing))
 	_reuse()
 
 
-## Drawn the same next time: a character this show drew on an earlier night, by its name and looks (or by name alone), is copied in
-## rather than painted, and its pose with it where the model is the very same; control: other looks are painted afresh.
+## Drawn the same next time: a character this show drew on an earlier night, by its name and looks (or by name alone), is copied
+## in rather than painted, and its pose with it where the model is the very same; control: other looks are painted afresh.
 func _reuse() -> void:
 	var before := TableEpisode.open("sticker-reuse", 1)
 	DirAccess.make_dir_recursive_absolute(before.dir)
-	before.write_json("plan", {"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
-	before.write_json("game", {"sets": [{"name": "The Barn", "looks": "a dark barn"}], "cast": [{"name": "Bea", "looks": "a tall woman", "height": 180.0}],
+	before.write_json("plan",
+		{"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
+	before.write_json("game",
+		{"sets": [{"name": "The Barn", "looks": "a dark barn"}],
+		"cast": [{"name": "Bea", "looks": "a tall woman", "height": 180.0}],
 		"poses": [{"who": "Bea", "pose": "shock"}], "things": [], "pages": []})
 	for st in ["image:model:1", "image:pose:1"]:
 		var f := FileAccess.open(before.file_of(st), FileAccess.WRITE)
@@ -386,28 +462,38 @@ func _reuse() -> void:
 		f.close()
 	var now := TableEpisode.open("sticker-reuse", 2)
 	DirAccess.make_dir_recursive_absolute(now.dir)
-	now.write_json("plan", {"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
-	now.write_json("game", {"sets": [{"name": "The Yard", "looks": "a yard"}], "cast": [{"name": "bea", "looks": ""}, {"name": "Milo", "looks": "a short man"}],
+	now.write_json("plan",
+		{"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
+	now.write_json("game",
+		{"sets": [{"name": "The Yard", "looks": "a yard"}],
+		"cast": [{"name": "bea", "looks": ""}, {"name": "Milo", "looks": "a short man"}],
 		"poses": [{"who": "Bea", "pose": "shock"}], "things": [], "pages": []})
 	var prod := TableProducer.new(now, {"title": "S", "brief": "B"})
-	_check(prod._reused("image:model:1", "model", now.picture_entry("image:model:1")) == "earlier night" and now.has("image:model:1"),
+	_check(prod._reused("image:model:1", "model", now.picture_entry("image:model:1")) == "earlier night"
+		and now.has("image:model:1"),
 		"a character drawn on an earlier night is copied in, by name alone")
 	_check(prod._reused("image:pose:1", "pose", now.picture_entry("image:pose:1")) == "earlier night" and now.has("image:pose:1"),
 		"and its pose, from the very same model")
-	_check(prod._reused("image:model:2", "model", now.picture_entry("image:model:2")).is_empty(), "control: someone never drawn is painted")
+	_check(prod._reused("image:model:2", "model", now.picture_entry("image:model:2")).is_empty(),
+		"control: someone never drawn is painted")
 	var other := TableEpisode.open("sticker-reuse", 3)
 	DirAccess.make_dir_recursive_absolute(other.dir)
-	other.write_json("plan", {"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
-	other.write_json("game", {"sets": [{"name": "The Yard", "looks": "a yard"}], "cast": [{"name": "Bea", "looks": "Bea, now a cow"}], "poses": [], "things": [], "pages": []})
+	other.write_json("plan",
+		{"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
+	other.write_json("game",
+		{"sets": [{"name": "The Yard", "looks": "a yard"}], "cast": [{"name": "Bea", "looks": "Bea, now a cow"}], "poses": [],
+		"things": [], "pages": []})
 	var p3 := TableProducer.new(other, {"title": "S", "brief": "B"})
-	_check(p3._reused("image:model:1", "model", other.picture_entry("image:model:1")).is_empty(), "control: the same name with other looks is drawn afresh")
+	_check(p3._reused("image:model:1", "model", other.picture_entry("image:model:1")).is_empty(),
+		"control: the same name with other looks is drawn afresh")
 	# ...a painting never cut is cut, not painted again, only for the entry it was painted for
 	var painted := other.painted_of("image:model:1")
 	DirAccess.make_dir_recursive_absolute(painted.get_base_dir())
 	var pf := FileAccess.open(painted, FileAccess.WRITE)
 	pf.store_string("a painting")
 	pf.close()
-	_check(p3._painted_fits("image:model:1"), "a painting made since the session was gathered, with nothing beside it, is cut as it is")
+	_check(p3._painted_fits("image:model:1"),
+		"a painting made since the session was gathered, with nothing beside it, is cut as it is")
 	Files.write_text(painted + TableProducer.KEY_SIDE, other.sticker_key("image:model:1"))
 	_check(p3._painted_fits("image:model:1"), "and one whose key beside it is its entry's")
 	Files.write_text(painted + TableProducer.KEY_SIDE, "another entry")
@@ -422,88 +508,127 @@ func _clean() -> void:
 ## A page of the book: painted beside the latest earlier pages that share something with it, never every page before it, each
 ## attachment told what it is for, and told the story said round it (the author, 2026-11-23: a bloody spear where no fight was).
 func _pages() -> void:
-	var pages := [{"name": "A", "shows": ["Tanner", "the tannery"]}, {"name": "B", "shows": ["Bea"]}, {"name": "C", "shows": ["the Tannery", "Milo"]},
+	var pages := [{"name": "A", "shows": ["Tanner", "the tannery"]}, {"name": "B", "shows": ["Bea"]},
+		{"name": "C", "shows": ["the Tannery", "Milo"]},
 		{"name": "D", "shows": ["tanner", "milo"]}, {"name": "E"}, {"name": "F", "shows": ["the river"]}]
 	_check(TableEpisode.window_of(pages, 1).is_empty(), "the first page has nothing before it")
-	_check(TableEpisode.window_of(pages, 3) == [1], "a page has the latest page it shares something with, by name whatever its case: %s" % str(TableEpisode.window_of(pages, 3)))
-	_check(TableEpisode.window_of(pages, 4) == [3, 1], "...nearest first, at most PAGE_WINDOW: %s" % str(TableEpisode.window_of(pages, 4)))
-	_check(not TableEpisode.window_of(pages, 3).has(2), "...and never one it shares nothing with (the control: B shows Bea alone)")
+	_check(TableEpisode.window_of(pages, 3) == [1],
+		"a page has the latest page it shares something with, by name whatever its case: %s"
+		% str(TableEpisode.window_of(pages, 3)))
+	_check(TableEpisode.window_of(pages, 4) == [3, 1], "...nearest first, at most PAGE_WINDOW: %s"
+		% str(TableEpisode.window_of(pages, 4)))
+	_check(not TableEpisode.window_of(pages, 3).has(2),
+		"...and never one it shares nothing with (the control: B shows Bea alone)")
 	_check(TableEpisode.window_of(pages, 5) == [4], "a page that names nothing has the page just before it")
 	_check(TableEpisode.window_of(pages, 6).is_empty(), "a page somewhere else in the story has none, and paints at once")
 	var far := [{"name": "A", "shows": ["X"]}, {}, {}, {}, {}, {"name": "F", "shows": ["X"]}]
-	_check(TableEpisode.window_of(far, 6).is_empty(), "nor one further back than PAGE_LOOK_BACK (the control: the same names, near)")
+	_check(TableEpisode.window_of(far, 6).is_empty(),
+		"nor one further back than PAGE_LOOK_BACK (the control: the same names, near)")
 	_check(TableEpisode.window_of([{"shows": ["X"]}, {"shows": ["X"]}], 2) == [1], "...which it has")
 	var ep := TableEpisode.open("game-check", 99)
-	ep.write_json("plan", {"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
+	ep.write_json("plan",
+		{"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
 	ep.write_json("game", {"figures": [], "pages": pages})
-	_check(ep.needs("image:page:4").has("image:page:3") and ep.needs("image:page:4").has("image:page:1") and not ep.needs("image:page:4").has("image:page:2"),
+	_check(ep.needs("image:page:4").has("image:page:3") and ep.needs("image:page:4").has("image:page:1")
+		and not ep.needs("image:page:4").has("image:page:2"),
 		"a page waits for the pages of its window: %s" % str(ep.needs("image:page:4")))
 	_check(not ep.needs("image:page:6").has("image:page:5"), "...and for no other (the control)")
 	_check(not ep.made_from("image:page:4").has("image:page:3"), "...only for order: a page painted again leaves the next fresh")
 	# the story round a page, from the script: what was said before, what is said over it, up to the next page or the table
 	var script := "<!-- speaker: Narrator -->\nThe door creaks open.\n\n<!-- speaker: Bea -->\nI go in first.\n\n<!-- table: picture 12 -->\n\nBea: still here\n\n<!-- speaker: Milo -->\n<!-- over -->\nWait for me.\n\n<!-- speaker: Narrator -->\nInside, a vat steams.\n\n<!-- table: picture 13 -->\n\n<!-- speaker: Milo -->\nNEXT PAGE WORDS"
 	var story := TableProducer.page_story(script, 12, people)
-	_check(String(story.get("before", "")).contains("Dell: The door creaks open.") and String(story["before"]).contains("Bea: I go in first."),
+	_check(String(story.get("before", "")).contains("Dell: The door creaks open.")
+		and String(story["before"]).contains("Bea: I go in first."),
 		"the painter hears what was said before the page, the game master by name: %s" % str(story))
-	_check(String(story.get("over", "")).contains("Milo: Wait for me.") and String(story["over"]).contains("Dell: Inside, a vat steams."), "...and what is said over it")
-	_check(String(story["over"]).begins_with("Bea: Bea: still here"), "...a line before any new cue said by whoever spoke last: %s" % String(story["over"]))
-	_check(not String(story["over"]).contains("NEXT PAGE") and not String(story["over"]).contains("<!--"), "...up to the next page, and no marks")
-	_check(TableProducer.page_story(script, 99, people).is_empty() and TableProducer.page_story(script, -1, people).is_empty(), "a page with no mark has no story (the control)")
-	# what the painter is told: each attachment by what it is for, who in an earlier page is not in this one, and the story as context
+	_check(String(story.get("over", "")).contains("Milo: Wait for me.")
+		and String(story["over"]).contains("Dell: Inside, a vat steams."), "...and what is said over it")
+	_check(String(story["over"]).begins_with("Bea: Bea: still here"),
+		"...a line before any new cue said by whoever spoke last: %s" % String(story["over"]))
+	_check(not String(story["over"]).contains("NEXT PAGE") and not String(story["over"]).contains("<!--"),
+		"...up to the next page, and no marks")
+	_check(TableProducer.page_story(script, 99, people).is_empty() and TableProducer.page_story(script, -1, people).is_empty(),
+		"a page with no mark has no story (the control)")
+	# what the painter is told: each attachment by what it is for, who in an earlier page is not in this one, and the story as
+	# context
 	Rules.clear()
 	var attached := [{"file": "f.png", "figure": true, "page": false, "name": "Tanner", "looks": "a big man", "n": 1},
-		{"file": "p.png", "figure": false, "page": true, "name": "The yard", "looks": "a yard", "shared": "the tannery", "others": "Mike", "has_shared": true, "has_others": true, "just_before": true, "n": 2}]
-	var img := TablePrompts.game_image({"palette": ["#112233"], "art": "ink"}, "page", {"name": "The vat", "looks": "Tanner stirs a vat", "shows": ["Tanner", "the tannery"]},
+		{"file": "p.png", "figure": false, "page": true, "name": "The yard", "looks": "a yard", "shared": "the tannery",
+			"others": "Mike", "has_shared": true, "has_others": true, "just_before": true, "n": 2}]
+	var img := TablePrompts.game_image({"palette": ["#112233"], "art": "ink"}, "page",
+		{"name": "The vat", "looks": "Tanner stirs a vat", "shows": ["Tanner", "the tannery"]},
 		"/tmp/x.png", true, attached, {"before": "Dell: BEFORE-WORDS", "over": "Bea: OVER-WORDS"})
-	_check(img.contains("Image 1 is the figure of Tanner") and img.contains("Image 2 is the page just before this one") and img.contains("which this page keeps exactly: the tannery."),
+	_check(img.contains("Image 1 is the figure of Tanner") and img.contains("Image 2 is the page just before this one")
+		and img.contains("which this page keeps exactly: the tannery."),
 		"each attachment is told what it is for")
 	_check(img.contains("NOT in this page, so left out of it: Mike."), "...and who in an earlier page is not in this one")
-	_check(img.contains("BEFORE-WORDS") and img.contains("OVER-WORDS") and img.contains("context only"), "the painter is told the story, as context")
+	_check(img.contains("BEFORE-WORDS") and img.contains("OVER-WORDS") and img.contains("context only"),
+		"the painter is told the story, as context")
 	_check(img.contains("ONLY WHAT IS DESCRIBED"), "...and to paint only what is described")
 	_check(not img.contains("{{") and Rules.missing.is_empty(), "nothing is left unfilled (a page): %s" % str(Rules.missing))
 	var bare := TablePrompts.game_image({"palette": ["#112233"], "art": "ink"}, "page", {"name": "N", "looks": "L"}, "/tmp/x.png")
-	_check(not bare.contains("ATTACHED") and not bare.contains("THE STORY ROUND"), "a page with nothing beside it and no story is told of neither (the control)")
-	# A portrait show's pages (TikTok, next/cards.md): painted tall and composed for a phone held upright; a landscape page painted
-	# before goes stale in portrait, and Generate paints it again. The control: in landscape a page's key is the one it always had.
-	var tall := TablePrompts.game_image({"palette": ["#112233"], "art": "ink"}, "page", {"name": "N", "looks": "L"}, "/tmp/x.png", false, [], {}, true)
-	_check(tall.contains("FORMAT: PORTRAIT 2:3") and tall.contains("TALL page") and not tall.contains("LANDSCAPE"), "a portrait show's page is painted tall")
-	_check(bare.contains("FORMAT: LANDSCAPE 3:2") and bare.contains("its bottom trimmed") and not bare.contains("PORTRAIT"), "...a landscape one's wide (the control)")
-	_check(not tall.contains("{{") and Rules.missing.is_empty(), "nothing is left unfilled (a tall page): %s" % str(Rules.missing))
+	_check(not bare.contains("ATTACHED") and not bare.contains("THE STORY ROUND"),
+		"a page with nothing beside it and no story is told of neither (the control)")
+	# A portrait show's pages (TikTok, next/cards.md): painted tall and composed for a phone held upright; a landscape page
+	# painted before goes stale in portrait, and Generate paints it again. The control: in landscape a page's key is the one it
+	# always had.
+	var tall := TablePrompts.game_image({"palette": ["#112233"], "art": "ink"}, "page", {"name": "N", "looks": "L"}, "/tmp/x.png",
+		false, [], {}, true)
+	_check(tall.contains("FORMAT: PORTRAIT 2:3") and tall.contains("TALL page") and not tall.contains("LANDSCAPE"),
+		"a portrait show's page is painted tall")
+	_check(bare.contains("FORMAT: LANDSCAPE 3:2") and bare.contains("its bottom trimmed") and not bare.contains("PORTRAIT"),
+		"...a landscape one's wide (the control)")
+	_check(not tall.contains("{{") and Rules.missing.is_empty(), "nothing is left unfilled (a tall page): %s"
+		% str(Rules.missing))
 	var flat_key := ep.page_key("image:page:2")
-	_check(flat_key == JSON.stringify(pages[1], "", true).sha256_text().left(16), "a landscape page's key is the one it always had (the control)")
+	_check(flat_key == JSON.stringify(pages[1], "", true).sha256_text().left(16),
+		"a landscape page's key is the one it always had (the control)")
 	ep.frame = "portrait"
-	_check(ep.tall() and ep.page_key("image:page:2") != flat_key, "in a portrait frame a page is painted tall, from another key: a landscape one goes stale")
+	_check(ep.tall() and ep.page_key("image:page:2") != flat_key,
+		"in a portrait frame a page is painted tall, from another key: a landscape one goes stale")
 	ep.frame = "standard"
 	_check(not ep.tall() and ep.page_key("image:page:2") == flat_key, "...a 4:3 frame shows a landscape page")
 	ep.frame = "landscape"
 
 
-## A game's length is its plan's, where the plan gives one: a short show's stretches are short. And its pictures change as often as it says.
+## A game's length is its plan's, where the plan gives one: a short show's stretches are short. And its pictures change as often
+## as it says.
 func _budget() -> void:
 	var long_intro := TablePrompts.game_words("intro", 3)
-	_check(long_intro == TablePrompts.GAME_END_WORDS, "a plan with no minutes keeps the old opening (the control): %s" % str(long_intro))
+	_check(long_intro == TablePrompts.GAME_END_WORDS, "a plan with no minutes keeps the old opening (the control): %s"
+		% str(long_intro))
 	var plan := {"minutes": [3, 5]}
 	var intro := TablePrompts.game_words("intro", 1, plan)
 	var one := TablePrompts.game_words("1", 1, plan)
 	var close := TablePrompts.game_words("close", 1, plan)
 	var said := float(intro.y + one.y + close.y) * TablePrompts.SAID_WORD / 60.0
-	_check(said <= 5.0 and said >= 3.0, "a three-to-five-minute night says about five minutes at most: %.1f min (%s %s %s)" % [said, str(intro), str(one), str(close)])
-	_check(intro.x <= intro.y and one.x <= one.y and intro.x >= TablePrompts.GAME_WORDS_LEAST, "each stretch has a length, and the least")
+	_check(said <= 5.0 and said >= 3.0, "a three-to-five-minute night says about five minutes at most: %.1f min (%s %s %s)"
+		% [said, str(intro), str(one), str(close)])
+	_check(intro.x <= intro.y and one.x <= one.y and intro.x >= TablePrompts.GAME_WORDS_LEAST,
+		"each stretch has a length, and the least")
 	var two := TablePrompts.game_words("1", 2, plan)
 	_check(two.y < one.y, "two stretches share what one had: %s against %s" % [str(two), str(one)])
 	var huge := TablePrompts.game_words("intro", 3, {"minutes": [120, 240]})
 	_check(huge.y <= TablePrompts.GAME_END_WORDS.y, "never past what a plan with none is given: %s" % str(huge))
-	_check(TablePrompts.picture_words({}) == GameTools.PICTURE_EVERY and TablePrompts.picture_words({"picture_seconds": "often"}) == GameTools.PICTURE_EVERY,
+	_check(TablePrompts.picture_words({}) == GameTools.PICTURE_EVERY and TablePrompts.picture_words({"picture_seconds": "often"})
+		== GameTools.PICTURE_EVERY,
 		"a plan with no pace keeps the old one (the control)")
-	_check(TablePrompts.picture_words({"picture_seconds": 10}) == roundi(10.0 / TablePrompts.SAID_WORD), "a page held ten seconds at most is a new one every %d words" % roundi(10.0 / TablePrompts.SAID_WORD))
+	_check(TablePrompts.picture_words({"picture_seconds": 10}) == roundi(10.0 / TablePrompts.SAID_WORD),
+		"a page held ten seconds at most is a new one every %d words" % roundi(10.0 / TablePrompts.SAID_WORD))
 	var t := _tools()
 	t.picture_every = 10
 	await _call(t, "say", {"lines": [{"who": "Dell", "says": "one two three four five six seven eight nine ten eleven twelve"}]})
 	var r := await _call(t, "say", {"lines": [{"who": "Bea", "says": "Yes."}]})
-	_check(String(r.get("text", "")).contains("call `picture` now"), "the game master is told to show something at the plan's pace: %s" % String(r.get("text", "")))
-	var p: Dictionary = TablePrompts.game_master("T", "B", {"picture_seconds": 8, "previously": "THE-RECAP"}, people, "intro", 1, {}, GameLedger.from({}), "", intro)
-	_check(String(p["prompt"]).contains("THE-RECAP") and String(p["prompt"]).contains("TONIGHT'S PACE"), "the opening is told what came before, and the pace")
+	_check(String(r.get("text", "")).contains("call `picture` now"),
+		"the game master is told to show something at the plan's pace: %s" % String(r.get("text", "")))
+	var p: Dictionary = TablePrompts.game_master("T", "B", {"picture_seconds": 8, "previously": "THE-RECAP"}, people, "intro", 1,
+		{}, GameLedger.from({}), "", intro)
+	_check(String(p["prompt"]).contains("THE-RECAP") and String(p["prompt"]).contains("TONIGHT'S PACE"),
+		"the opening is told what came before, and the pace")
 	var q: Dictionary = TablePrompts.game_master("T", "B", {}, people, "intro", 1, {}, GameLedger.from({}), "", intro)
-	_check(not String(q["prompt"]).contains("WHAT CAME BEFORE") and not String(q["prompt"]).contains("TONIGHT'S PACE"), "...and a plan with neither is told of neither (the control)")
-	var tall: Dictionary = TablePrompts.game_master("T", "B", {}, people, "intro", 1, {}, GameLedger.from({}), "", intro, {}, true)
-	_check(String(tall["prompt"]).contains("TONIGHT'S PICTURES ARE TALL") and not String(q["prompt"]).contains("PICTURES ARE TALL"), "a portrait show's game master keeps each picture to one or two, close; a landscape one is not told so (the control)")
+	_check(not String(q["prompt"]).contains("WHAT CAME BEFORE") and not String(q["prompt"]).contains("TONIGHT'S PACE"),
+		"...and a plan with neither is told of neither (the control)")
+	var tall: Dictionary = TablePrompts.game_master("T", "B", {}, people, "intro", 1, {}, GameLedger.from({}), "", intro, {},
+		true)
+	_check(String(tall["prompt"]).contains("TONIGHT'S PICTURES ARE TALL")
+		and not String(q["prompt"]).contains("PICTURES ARE TALL"),
+		"a portrait show's game master keeps each picture to one or two, close; a landscape one is not told so (the control)")

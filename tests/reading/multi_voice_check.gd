@@ -33,7 +33,8 @@ func _ready() -> void:
 		_ed._doc._sync = false
 	# The panel conducts the clock from its _ready (next/notes.md step 3), which this test skips.
 	Spectrum.conduct(_ed, _ed.transport_hooks())
-	# The panel must be in the tree: Range emits value_changed only for an owner inside one, so outside it every slider callback is dead.
+	# The panel must be in the tree: Range emits value_changed only for an owner inside one, so outside it every slider callback
+	# is dead.
 	_ed.remove_child(_ed._panel)
 	add_child(_ed._panel)
 	_ed.remove_child(_ed._cast._repace_timer)
@@ -130,7 +131,8 @@ func _rests(segs: Array) -> Array:
 func _check_note_starts_fresh() -> void:
 	var was: Variant = Settings.read(_ed.section(), "cast", {})
 	var was_path := _ed.note_path
-	Settings.write(_ed.section(), "cast", {"Control": {"voice": "kokoro", "speaker": 2}, "Aisle": {"voice": "kokoro", "speaker": 13}})
+	Settings.write(_ed.section(), "cast",
+		{"Control": {"voice": "kokoro", "speaker": 2}, "Aisle": {"voice": "kokoro", "speaker": 13}})
 	_ed.note_path = "/nowhere/a new note.md"
 	_ed._cast.load_stored()
 	var fresh := _ed._cast.cast_dict()
@@ -183,7 +185,8 @@ func _check_cues() -> void:
 		"a chapter opening on a cue grew an empty narrator tab")
 
 
-## The outro mark: what follows it fades, only as much as the fade can carry is synthesized, the mark is never spoken, and a chapter without one is untouched.
+## The outro mark: what follows it fades, only as much as the fade can carry is synthesized, the mark is never spoken, and a
+## chapter without one is untouched.
 func _check_outro_mark() -> void:
 	_slots(1)
 	var tail := ""
@@ -237,8 +240,10 @@ func _check_scrub() -> void:
 	var ordered := bar.size() == n + 1
 	for i in n:
 		ordered = ordered and bar[i + 1] > bar[i]
-	_ok(ordered and is_equal_approx(_ed._stream.length(), bar[n] + _ed._stream._bar_outro), "the bar runs sentence by sentence, first to last")
-	_ok(is_equal_approx(bar[0], maxf(0.0, Director.intro_hold)) and is_equal_approx(_ed._stream._bar_outro, maxf(0.0, Director.outro_hold)),
+	_ok(ordered and is_equal_approx(_ed._stream.length(), bar[n] + _ed._stream._bar_outro),
+		"the bar runs sentence by sentence, first to last")
+	_ok(is_equal_approx(bar[0], maxf(0.0, Director.intro_hold))
+		and is_equal_approx(_ed._stream._bar_outro, maxf(0.0, Director.outro_hold)),
 		"...the intro hold before the first and the outro hold after the last")
 	# a sentence joined spans what it was, and the voice's sentences not yet made are scaled by what it measured
 	var est5: float = _ed._stream._est[5]
@@ -279,7 +284,8 @@ func _check_scrub() -> void:
 		if TabletScript.find_run(norms, _ed._stream.start_words()) < 0:
 			lost.append(c)
 	_ok(_ed._stream.chunks.size() >= 6 and lost.is_empty(),
-		"every restart point of a tablet chapter is found by the tablet (lost: %s of %d)" % [str(lost), _ed._stream.chunks.size()])
+		"every restart point of a tablet chapter is found by the tablet (lost: %s of %d)"
+			% [str(lost), _ed._stream.chunks.size()])
 	_ed._stream._reset_playback()
 	_ok(not Spectrum.seekable(), "a stopped reading is no longer scrubbable")
 
@@ -298,7 +304,8 @@ func _check_comments_never_spoken() -> void:
 	_ok(said.to_lower().contains("diddy"), "the text after a note went missing: %s" % said)
 
 
-## Every chunk knows its voice, and sentence numbering does not restart at a speaker change ([Subtitles] windows the overlay by that index).
+## Every chunk knows its voice, and sentence numbering does not restart at a speaker change ([Subtitles] windows the overlay by
+## that index).
 func _check_chunks_carry_their_voice() -> void:
 	_slots(2)
 	var chunks: Array = _ed._build_chunks(
@@ -348,7 +355,8 @@ func _check_settings_reach_the_request() -> void:
 	# ...and the seam between sentences is the incoming voice's own rest, at its Pause at sentence ends
 	_ok(Delivery.seam_gap_of(_ed._cast.slot_cfg(1)) > Delivery.seam_gap_of(_ed._cast.slot_cfg(0)),
 		"the seam did not follow the tab")
-	_ok(is_equal_approx(float(b.get("sentence_scale", float(b["pause_scale"]))), 3.0), "the Pause at sentence ends did not follow the tab")
+	_ok(is_equal_approx(float(b.get("sentence_scale", float(b["pause_scale"]))), 3.0),
+		"the Pause at sentence ends did not follow the tab")
 
 
 ## The room is per voice, applied by dialing one shared chain: the same chain must answer two slots differently.
@@ -521,35 +529,43 @@ func _check_reader_is_first() -> void:
 	_ed._text.text = "Just prose, no cues at all."
 	_ed._cast.apply({"voices": {"Ryan": {"pace": 0.6}}})
 	var cast: Dictionary = _ed._cast.capture()
-	_ok(_ed._cast._names == PackedStringArray(["Ryan"]), "an uncued script is not read by the cast's own first voice: %s" % [_ed._cast._names])
-	_ok((cast["voices"] as Dictionary).keys() == ["Ryan"], "a voice was written in beside the reader: %s" % [(cast["voices"] as Dictionary).keys()])
+	_ok(_ed._cast._names == PackedStringArray(["Ryan"]), "an uncued script is not read by the cast's own first voice: %s"
+		% [_ed._cast._names])
+	_ok((cast["voices"] as Dictionary).keys() == ["Ryan"], "a voice was written in beside the reader: %s"
+		% [(cast["voices"] as Dictionary).keys()])
 	_ok(not cast.has("tab"), "the voice on screen was written into the document (tab: %s)" % [cast.get("tab")])
-	_ok(absf(float(_ed._cast.cfg_of(Manuscript.NARRATOR)["pace"]) - 0.6) < 0.001, "a cue for the reader did not reach Ryan's voice")
+	_ok(absf(float(_ed._cast.cfg_of(Manuscript.NARRATOR)["pace"]) - 0.6) < 0.001,
+		"a cue for the reader did not reach Ryan's voice")
 	# a cast with the old Narrator copy: the copy goes, the reader stays first
 	_ed._cast.apply({"voices": {"Ryan": {"pace": 0.6}, "Narrator": {"pace": 1.4}}})
 	_ok(_ed._cast.cast_dict().keys() == ["Ryan"], "the reader's old copy stayed in the cast: %s" % [_ed._cast.cast_dict().keys()])
 	# a table reading: a familiar's line, then the reader cued back by the reader's cue
 	_ed._text.text = "Opening.\n\n<!-- speaker: Mo -->\n\nBoo.\n\n<!-- speaker: Narrator -->\n\nBack."
 	_ed._cast.apply({"voices": {"Ryan": {"pace": 0.6}, "Mo": {"pace": 1.2}}})
-	_ok(_ed._cast._names == PackedStringArray(["Ryan", "Mo"]), "the reader's cue is not the first voice's tab: %s" % [_ed._cast._names])
+	_ok(_ed._cast._names == PackedStringArray(["Ryan", "Mo"]), "the reader's cue is not the first voice's tab: %s"
+		% [_ed._cast._names])
 	# ...and with the familiar written out, it keeps its place after the reader
 	_ed._text.text = "Only the reader now."
 	_ed._cast.refresh(_ed._cast_text())
-	_ok(_ed._cast.cast_dict().keys() == ["Ryan", "Mo"], "a hidden voice went before the reader: %s" % [_ed._cast.cast_dict().keys()])
+	_ok(_ed._cast.cast_dict().keys() == ["Ryan", "Mo"], "a hidden voice went before the reader: %s"
+		% [_ed._cast.cast_dict().keys()])
 	# the control: Narrator listed first is the reader, and Ryan a voice of its own
 	_ed._text.text = "Opening.\n\n<!-- speaker: Ryan -->\n\nHi."
 	_ed._cast.apply({"voices": {"Narrator": {"pace": 0.9}, "Ryan": {"pace": 0.6}}})
-	_ok(_ed._cast._names == PackedStringArray(["Narrator", "Ryan"]) and absf(float(_ed._cast.cfg_of("Ryan")["pace"]) - 0.6) < 0.001
+	_ok(_ed._cast._names == PackedStringArray(["Narrator", "Ryan"]) and absf(float(_ed._cast.cfg_of("Ryan")["pace"]) - 0.6)
+		< 0.001
 			and absf(float(_ed._cast.cfg_of(Manuscript.NARRATOR)["pace"]) - 0.9) < 0.001,
 		"control: a cast that lists Narrator first did not keep it as its reader: %s" % [_ed._cast._names])
 	# nothing written yet is not a cast of one: an empty script keeps every voice the note has as a tab,
 	# where words with no cue are the reader's alone
 	_ed._text.text = ""
 	_ed._cast.apply({"voices": {"Ryan": {"pace": 0.6}, "Mo": {"pace": 1.2}}})
-	_ok(_ed._cast._names == PackedStringArray(["Ryan", "Mo"]), "an empty script hid a voice the note keeps: %s" % [_ed._cast._names])
+	_ok(_ed._cast._names == PackedStringArray(["Ryan", "Mo"]), "an empty script hid a voice the note keeps: %s"
+		% [_ed._cast._names])
 	_ed._text.text = "Only the reader now."
 	_ed._cast.refresh(_ed._cast_text())
-	_ok(_ed._cast._names == PackedStringArray(["Ryan"]), "control: words with no cue are not the reader's alone: %s" % [_ed._cast._names])
+	_ok(_ed._cast._names == PackedStringArray(["Ryan"]), "control: words with no cue are not the reader's alone: %s"
+		% [_ed._cast._names])
 	_ed._text.text = ""
 
 
@@ -570,7 +586,8 @@ func _check_rename() -> void:
 		"the cues were not renamed in their own forms, or prose changed: %s" % t)
 	_ed._cast.refresh(_ed._cast_text())
 	var cast := _ed._cast.cast_dict()
-	_ok(_ed._cast._names == PackedStringArray(["Ryan", "Emma", "Judge"]) and absf(float(_ed._cast.cfg_of("Emma")["pace"]) - 1.3) < 0.001
+	_ok(_ed._cast._names == PackedStringArray(["Ryan", "Emma", "Judge"]) and absf(float(_ed._cast.cfg_of("Emma")["pace"]) - 1.3)
+		< 0.001
 			and not cast.has("Emily") and cast.keys().find("Emma") == 1,
 		"the voice lost its settings or its place, or the old name stayed: %s %s" % [_ed._cast._names, cast.keys()])
 	_ok(_ed._cast.rename_voice("Ryan", "Ada").is_empty() and _ed._cast.reader() == "Ada" and _ed._text.text == t
@@ -581,7 +598,8 @@ func _check_rename() -> void:
 	_ok(not _ed._cast.rename_refused("Emma", "  ").is_empty(), "an empty name was taken")
 	_ok(not _ed._cast.rename_refused("Emma", "a] b").is_empty() and not _ed._cast.rename_refused("Emma", "x --> y").is_empty(),
 		"a name with a cue's marks was taken")
-	_ok(not _ed._cast.rename_refused("Emma", Manuscript.NARRATOR).is_empty(), "Narrator was taken by a voice that is not the reader")
+	_ok(not _ed._cast.rename_refused("Emma", Manuscript.NARRATOR).is_empty(),
+		"Narrator was taken by a voice that is not the reader")
 	var walk := _ed.walk
 	_ed.walk = Elsewhere.new()
 	_ok(not _ed._cast.rename_refused("Emma", "Em").is_empty(), "a rename of an episode's speaker was taken")
@@ -678,7 +696,8 @@ func _check_cards_familiar() -> void:
 	_cast([Manuscript.NARRATOR, "Familiar"])
 	var script := CardReading.compose([
 		{"kind": "shuffle", "card": 0, "text": "Hello, my loves.\n<!-- speaker: Familiar -->\nHere we go again.\n<!-- speaker: Narrator -->\nShush. Let's shuffle."},
-		{"kind": "draw", "card": 1, "text": "The Tower. Big changes for you.\n<!-- speaker: Familiar -->\nThere is always a tower."},
+		{"kind": "draw", "card": 1,
+			"text": "The Tower. Big changes for you.\n<!-- speaker: Familiar -->\nThere is always a tower."},
 		{"kind": "draw", "card": 2, "text": "The Star. Hope, my loves."},
 		{"kind": "spread", "card": 0, "text": "That is the reading. Go and do the thing."}])
 	var segs: Array = _ed._split_speakers(CardReading.speakable(script))
@@ -689,7 +708,8 @@ func _check_cards_familiar() -> void:
 		if String((sg as Dictionary)["text"]).contains("Star"):
 			star = String((sg as Dictionary)["speaker"])
 	_ok(star == n, "the card after the familiar's quip is read by '%s'" % star)
-	_ok(_rests(segs).size() == 5, "%d of the table's 5 rests (its settle and 4 actions) survived the voices" % _rests(segs).size())
+	_ok(_rests(segs).size() == 5, "%d of the table's 5 rests (its settle and 4 actions) survived the voices"
+		% _rests(segs).size())
 
 
 ## Each voice in colors of its own: a word carries who says it to the subtitles, voices take places by when
@@ -798,7 +818,8 @@ func _check_macros() -> void:
 	_ok(_ed._plan_note.contains("WORD_COUNT_IN_WORDS"),
 		"the plan did not name the macro with no default: %s" % _ed._plan_note)
 
-	# A paragraph-length default survives the speaker split and paragraph placement, which read the raw passage text before TextNorm expands it.
+	# A paragraph-length default survives the speaker split and paragraph placement, which read the raw passage text before
+	# TextNorm expands it.
 	_slots(1)
 	var long_chunks: Array = _ed._build_chunks(
 		"Before it.\n\n${BODY:First line of it.\n\nA whole second paragraph, at length.}\n\nAfter it.")
@@ -1042,8 +1063,8 @@ func _check_hum_falls(fill: PackedFloat32Array, sr: int) -> void:
 	_ok(tail < 0.15 * head, "the held hum stops at %.2f of its level instead of dying away" % (tail / maxf(head, 1e-9)))
 
 
-## A held hum is smooth on a hum shaped like a rendered one (gliding pitch, harmonics, a loud fry stretch
-## an octave down): no step in the fill larger than the hum's own, no loudness flutter, and the fill at the hum's pitch rather than the fry's.
+## A held hum is smooth on a hum shaped like a rendered one (gliding pitch, harmonics, a loud fry stretch an octave down): no step
+## in the fill larger than the hum's own, no loudness flutter, and the fill at the hum's pitch rather than the fry's.
 func _check_hum_is_smooth() -> void:
 	var sr := 22050
 	_ed._sr = sr

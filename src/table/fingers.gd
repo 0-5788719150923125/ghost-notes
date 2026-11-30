@@ -3,28 +3,36 @@ class_name Fingers
 
 ## Fingers - what a hand does with what it holds, for as long as it holds it: a held thing is never perfectly still.
 ##
-## Laid over the record, not in it: a stop lasts as long as the reading wants ([method Assembly.lay]), so the record ([AssemblyTrack])
-## cannot hold motion for a time it does not know the length of. So this is a pure function of how long the piece has been in hand: a
-## scrub lands on the same pose, an export draws what the show drew, and it touches nothing in the world - it is given only as much room
-## as the hand has there ([method AssemblyBake._room]), so it never comes to touch anything either, and it has no sound.
+## Laid over the record, not in it: a stop lasts as long as the reading wants ([method Assembly.lay]), so the record
+## ([AssemblyTrack]) cannot hold motion for a time it does not know the length of. So this is a pure function of how long the
+## piece has been in hand: a scrub lands on the same pose, an export draws what the show drew, and it touches nothing in the world
+## - it is given only as much room as the hand has there ([method AssemblyBake._room]), so it never comes to touch anything
+## either, and it has no sound.
 ##
 ## Three things, one over another, each as much as the room allows:
 ##   - the arm sways ([method Hands.drift]), never stopping;
-##   - the hand shifts ([method _shift]) in short moves with rests between them, each to somewhere of its own: a hand corrects itself in
-##     submovements (Milner, 1992), and the same amount of motion as smooth waves reads as something floating under water;
-##   - the fingers turn it over ([method turned]) in beats ([constant BEATS]), each from where the last left it, with no room to do so
-##     unless it is clear of everything: their clock runs only then ([param free]), so a turned brick is righted, as room runs out, along
-##     one path and with no jump.
+##   - the hand shifts ([method _shift]) in short moves with rests between them, each to somewhere of its own: a hand corrects
+##     itself in submovements (Milner, 1992), and the same amount of motion as smooth waves reads as something floating under
+##     water;
+##   - the fingers turn it over ([method turned]) in beats ([constant BEATS]), each from where the last left it, with no room to
+##     do so unless it is clear of everything: their clock runs only then ([param free]), so a turned brick is righted, as room
+##     runs out, along one path and with no jump.
 
-## What fingers do to a thing they hold, how often (`share`), about which of its axes, how far either way and how long it takes: each from where the last left it.
+## What fingers do to a thing they hold, how often (`share`), about which of its axes, how far either way and how long it takes:
+## each from where the last left it.
 const BEATS := {
-	"tilt": {"label": "Tilt", "blurb": "tipped a little, to see it from another side", "share": 0.34, "about": "any", "degrees": Vector2(18.0, 42.0), "takes": Vector2(0.4, 0.8)},
-	"roll": {"label": "Roll", "blurb": "rolled along its length between a thumb and a finger", "share": 0.26, "about": "long", "degrees": Vector2(70.0, 125.0), "takes": Vector2(0.38, 0.75)},
+	"tilt": {"label": "Tilt", "blurb": "tipped a little, to see it from another side", "share": 0.34, "about": "any",
+		"degrees": Vector2(18.0, 42.0), "takes": Vector2(0.4, 0.8)},
+	"roll": {"label": "Roll", "blurb": "rolled along its length between a thumb and a finger", "share": 0.26, "about": "long",
+		"degrees": Vector2(70.0, 125.0), "takes": Vector2(0.38, 0.75)},
 	"flip": {"label": "Flip", "blurb": "turned right over along its length, in two goes with a regrip between them: fingers do not roll anything half a turn at once", "share": 0.2, "about": "long", "degrees": Vector2(165.0, 195.0), "takes": Vector2(0.75, 1.25), "regrip": true},
-	"end": {"label": "End over end", "blurb": "turned end over end", "share": 0.1, "about": "short", "degrees": Vector2(110.0, 185.0), "takes": Vector2(0.55, 0.95)},
-	"spin": {"label": "Spin", "blurb": "spun flat under a finger, a quarter turn or so", "share": 0.1, "about": "up", "degrees": Vector2(55.0, 120.0), "takes": Vector2(0.35, 0.7)},
+	"end": {"label": "End over end", "blurb": "turned end over end", "share": 0.1, "about": "short",
+		"degrees": Vector2(110.0, 185.0), "takes": Vector2(0.55, 0.95)},
+	"spin": {"label": "Spin", "blurb": "spun flat under a finger, a quarter turn or so", "share": 0.1, "about": "up",
+		"degrees": Vector2(55.0, 120.0), "takes": Vector2(0.35, 0.7)},
 }
-## How long before fingers begin on a thing, and between beats (seconds): most of the time a hand's worth of waiting, and one time in four straight on into another.
+## How long before fingers begin on a thing, and between beats (seconds): most of the time a hand's worth of waiting, and one time
+## in four straight on into another.
 const FIRST_BEAT := Vector2(0.25, 0.9)
 const BETWEEN_BEATS := Vector2(0.5, 3.2)
 const FLURRY := 0.25
@@ -34,8 +42,8 @@ const REGRIP := Vector2(0.42, 0.58)
 ## The most beats a look at a hold walks through: over ten minutes of fidgeting, and it costs a frame nothing to get there.
 const BEATS_MOST := 240
 
-## Room: how far from anything it could touch a thing in hand is, as a share of all it does: free in the air (1), carried over things, waiting a little over where it
-## goes, sitting on the studs being tried. Pressed home (0) it does not move.
+## Room: how far from anything it could touch a thing in hand is, as a share of all it does: free in the air (1), carried over
+## things, waiting a little over where it goes, sitting on the studs being tried. Pressed home (0) it does not move.
 const ROOM_FREE := 1.0
 const ROOM_CARRY := 0.35
 const ROOM_DRAWN := 0.2
@@ -43,7 +51,8 @@ const ROOM_HOVER := 0.15
 const ROOM_TRIED := 0.04
 ## Fingers begin to have room for a turn from here: under it, a turned thing has been righted.
 const TURN_FROM := 0.2
-## Under this much room what shifts goes up and never down, and what tilts is lifted by as much as its low end would dip: it has something under it.
+## Under this much room what shifts goes up and never down, and what tilts is lifted by as much as its low end would dip: it has
+## something under it.
 const OVER_THINGS := Vector2(0.35, 0.9)
 
 ## A shift at full room: how far it may go each way (meters), and how far it may turn (radians).
@@ -55,12 +64,14 @@ const SHIFT_WAITS := 0.45
 const SHIFT_TAKES := Vector2(0.35, 0.8)
 ## Each one's size, as a share of the most: some barely anything, so it does not read as a beat.
 const SHIFT_SIZE := Vector2(0.25, 1.0)
-## How long after a grip what it does comes on, and how long before it lets go what it does has gone (seconds): the record's pose at both.
+## How long after a grip what it does comes on, and how long before it lets go what it does has gone (seconds): the record's pose
+## at both.
 const GRIP_IN := 0.3
 const GRIP_OUT := 0.22
 
-## A hand kept waiting over things draws back: a stop over a place this long (seconds) and it rises by as much as this (meters), takes a look and comes down again. It is
-## all the way back, with room for fingers, from [constant BACK_WHOLE]. What is on the studs, or under [constant BACK_FROM] of room, never does it.
+## A hand kept waiting over things draws back: a stop over a place this long (seconds) and it rises by as much as this (meters),
+## takes a look and comes down again. It is all the way back, with room for fingers, from [constant BACK_WHOLE]. What is on the
+## studs, or under [constant BACK_FROM] of room, never does it.
 const BACK_AFTER := 2.2
 const BACK_WHOLE := 3.24
 const BACK_RISE := 0.055
@@ -72,21 +83,23 @@ const BACK_EARLY := 0.15
 const BACK_FROM := 0.1
 
 
-## Piece [param piece], whose record has it at [param x], as the hand has it: [param held] is what [method Assembly.held_at] says of this moment. It turns about its own
-## middle, for a hand holds a thing by the sides and not by what it stands on.
+## Piece [param piece], whose record has it at [param x], as the hand has it: [param held] is what [method Assembly.held_at] says
+## of this moment. It turns about its own middle, for a hand holds a thing by the sides and not by what it stands on.
 static func on(x: Transform3D, held: Dictionary, piece: Dictionary) -> Transform3D:
 	var w := int(piece["w"])
 	var d := int(piece["d"])
 	var up := Vector3(0.0, float((Assembly.KINDS[String(piece["kind"])] as Dictionary)["h"]) * Assembly.PLATE * 0.5, 0.0)
-	var off := at(float(held["h"]), float(held["left"]), float(held["room"]), float(held["free"]), float(held["back"]), int(held["seed"]),
+	var off := at(float(held["h"]), float(held["left"]), float(held["room"]), float(held["free"]), float(held["back"]),
+		int(held["seed"]),
 		Vector3.RIGHT if w >= d else Vector3.BACK, float(maxi(w, d)) * Assembly.STUD * 0.5)
 	var b := x.basis * Basis(off[1] as Quaternion)
 	return Transform3D(b, x * up + (off[0] as Vector3) - b * up)
 
 
-## What the hand has done to it: `[move (meters, the world's), turn (of its own axes)]`, [param h] seconds after the grip with [param left] to go, with [param room] now, the fingers
-## having had [param free] seconds of room in all, drawn back by [param back] of [constant BACK_RISE], [param seed] the hold's. [param long] its long axis and [param half]
-## how far it reaches along that, for how far a tilt dips.
+## What the hand has done to it: `[move (meters, the world's), turn (of its own axes)]`, [param h] seconds after the grip with
+## [param left] to go, with [param room] now, the fingers having had [param free] seconds of room in all, drawn back by [param
+## back] of [constant BACK_RISE], [param seed] the hold's. [param long] its long axis and [param half] how far it reaches along
+## that, for how far a tilt dips.
 static func at(h: float, left: float, room: float, free: float, back: float, seed: int, long: Vector3, half: float) -> Array:
 	var fade := Hands.smooth(h / GRIP_IN) * Hands.smooth(left / GRIP_OUT)
 	if fade <= 0.0 or room <= 0.0:
@@ -104,7 +117,8 @@ static func at(h: float, left: float, room: float, free: float, back: float, see
 	return [mv + (sway[0] as Vector3) + Vector3.UP * BACK_RISE * back, (q * fingers).normalized()]
 
 
-## The shift at [param h]: where the hand has gone from its way, `[move, turn]` each -1..1 of the most. Goes straight to the moment asked, whatever the hold's length.
+## The shift at [param h]: where the hand has gone from its way, `[move, turn]` each -1..1 of the most. Goes straight to the
+## moment asked, whatever the hold's length.
 static func _shift(h: float, seed: int) -> Array:
 	var every := lerpf(SHIFT_EVERY.x, SHIFT_EVERY.y, Hands.share(seed, 300))
 	var n := floori(h / every)
@@ -140,7 +154,8 @@ static func turned(free: float, seed: int, long: Vector3) -> Quaternion:
 		var axis: Vector3 = b["axis"]
 		if free < begins + takes:
 			var u := (free - begins) / takes
-			return (q * Quaternion(axis, float(b["angle"]) * (_regripped(u) if bool(b["regrip"]) else Hands.timing(u)))).normalized()
+			return (q
+				* Quaternion(axis, float(b["angle"]) * (_regripped(u) if bool(b["regrip"]) else Hands.timing(u)))).normalized()
 		q = (q * Quaternion(axis, float(b["angle"]))).normalized()
 		clock = begins + takes
 	return q
@@ -178,8 +193,10 @@ static func _beat(seed: int, n: int, long: Vector3) -> Dictionary:
 	var gap := lerpf(FIRST_BEAT.x, FIRST_BEAT.y, Hands.share(s, 5))
 	if n > 0:
 		var into := Hands.share(s, 6)
-		gap = lerpf(FLURRY_GAP.x, FLURRY_GAP.y, into / FLURRY) if into < FLURRY else lerpf(BETWEEN_BEATS.x, BETWEEN_BEATS.y, pow((into - FLURRY) / (1.0 - FLURRY), 1.5))
-	return {"axis": axis, "angle": deg_to_rad(lerpf(degrees.x, degrees.y, Hands.share(s, 7))) * (-1.0 if Hands.share(s, 8) < 0.5 else 1.0),
+		gap = lerpf(FLURRY_GAP.x, FLURRY_GAP.y, into / FLURRY) if into < FLURRY \
+			else lerpf(BETWEEN_BEATS.x, BETWEEN_BEATS.y, pow((into - FLURRY) / (1.0 - FLURRY), 1.5))
+	return {"axis": axis, "angle": deg_to_rad(lerpf(degrees.x, degrees.y, Hands.share(s, 7)))
+		* (-1.0 if Hands.share(s, 8) < 0.5 else 1.0),
 		"takes": lerpf(takes.x, takes.y, Hands.share(s, 9)), "gap": gap, "regrip": bool(row.get("regrip", false))}
 
 
@@ -191,7 +208,8 @@ static func drawn_back(s: float, d: float) -> float:
 	return most * Hands.smooth((s - BACK_DELAY) / BACK_UP) * Hands.smooth((d - s - BACK_EARLY) / BACK_DOWN)
 
 
-## How long of the first [param s] seconds of a stop of [param d] a hand drawn back has been all the way back, with room for its fingers.
+## How long of the first [param s] seconds of a stop of [param d] a hand drawn back has been all the way back, with room for its
+## fingers.
 static func free_in(s: float, d: float) -> float:
 	if d < BACK_WHOLE:
 		return 0.0

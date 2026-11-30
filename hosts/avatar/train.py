@@ -4,10 +4,10 @@ from one set's frames (next/likeness.md, "A head of splats", "The whole of them"
 
     <voice_train_venv python> train.py --spec <spec.json> [--progress <file>]
 
-The spec: {"frames", "rig", "front", "out", "steps", "preview", "span"} - the folder frames.py wrote (whole
-frames), the rig rig.py wrote, what stands before them (whole frames; "" when nothing does), where the avatar goes, how many steps, a
-folder for pictures of it against held-out frames, and the stretch of the video [t0, t1] it learns from (one
-camera placement: a set's shots can stand a little apart).
+The spec: {"frames", "rig", "front", "out", "steps", "preview", "span"} - the folder frames.py wrote (whole frames), the rig
+rig.py wrote, what stands before them (whole frames; "" when nothing does), where the avatar goes, how many steps, a folder for
+pictures of it against held-out frames, and the stretch of the video [t0, t1] it learns from (one camera placement: a set's shots
+can stand a little apart).
 
 Every splat is bound to a frame of its own that they carry (GaussianAvatars' binding): a triangle of the face -
 its centre, its edge and normal for axes, its mean edge for a unit; the head itself (hair, ears, the top of
@@ -960,11 +960,11 @@ TEXEL_WIDTH = 4096
 
 
 def export(npz: str, order, extra=None) -> None:
-    """THE AVATAR AS GODOT READS IT (src/likeness/splat_head.gd): <npz minus .npz>.json, its header - the counts
-    (splats, triangles, the face's points, the scores, the bones), the crop, the head's unit, the expression's
-    components, each array's [byte offset, count, type] and whatever [param extra] adds - .bin, the arrays end to end, little-endian, and
-    .plate.png, the room. The splats are written in [param order] - back to front as a frame of theirs stands -
-    so a renderer that draws them in order composites them as learned.
+    """THE AVATAR AS GODOT READS IT (src/likeness/splat_head.gd): <npz minus .npz>.json, its header - the counts (splats,
+    triangles, the face's points, the scores, the bones), the crop, the head's unit, the expression's components, each array's
+    [byte offset, count, type] and whatever [param extra] adds - .bin, the arrays end to end, little-endian, and .plate.png, the
+    room. The splats are written in [param order] - back to front as a frame of theirs stands - so a renderer that draws them in
+    order composites them as learned.
 
     `texels` IS THE SHADER'S DATA TEXTURE, byte for byte (RGBA floats, TEXEL_WIDTH wide): per splat, in order,
     its place and binding, its log-scale and cover, its turn (w, x, y, z), its colour's logit and its second

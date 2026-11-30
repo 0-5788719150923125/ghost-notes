@@ -132,8 +132,10 @@ func _one_place() -> void:
 	await process_frame
 	await process_frame
 	_ok(card.find_children("*", "ScrollContainer", true, false).is_empty(), "a long list has no scroll of its own")
-	_ok(card._list.get_combined_minimum_size().y > root.get_visible_rect().size.y and panel._scroll.get_v_scroll_bar().max_value > panel._scroll.size.y,
-		"the control: the list is longer than the window, and the panel's one scroll takes it (%d px)" % int(card._list.get_combined_minimum_size().y))
+	_ok(card._list.get_combined_minimum_size().y > root.get_visible_rect().size.y and panel._scroll.get_v_scroll_bar().max_value
+		> panel._scroll.size.y,
+		"the control: the list is longer than the window, and the panel's one scroll takes it (%d px)"
+			% int(card._list.get_combined_minimum_size().y))
 	var bar: ScrollBar = panel._scroll.get_v_scroll_bar()
 	bar.value = 100.0
 	await process_frame
@@ -154,8 +156,10 @@ func _one_place() -> void:
 	await process_frame
 	await process_frame
 	var foot: Control = card.row("r239")["line"]
-	_ok(bar.value > was and bar.value >= bar.max_value - bar.page - 1.0 and foot.get_global_rect().end.y <= panel._scroll.global_position.y + panel._scroll.size.y + 1.0,
-		"at the end, new steps in the list: it stays at the end, the last of them in sight (%d to %d)" % [int(was), int(bar.value)])
+	_ok(bar.value > was and bar.value >= bar.max_value - bar.page - 1.0 and foot.get_global_rect().end.y
+		<= panel._scroll.global_position.y + panel._scroll.size.y + 1.0,
+		"at the end, new steps in the list: it stays at the end, the last of them in sight (%d to %d)"
+			% [int(was), int(bar.value)])
 	s.listed = []
 	card.refresh()
 	_ok(not card.card.visible, "nothing left to list: gone again")
@@ -253,7 +257,8 @@ func _one_generate() -> void:
 	first.has_missing = false          # ...which was all it was missing
 	first.is_busy = false
 	card.refresh()
-	_ok(second.made == 1 and third.made == 0, "the first done, the second is started: asked at its turn, it has something to make now")
+	_ok(second.made == 1 and third.made == 0,
+		"the first done, the second is started: asked at its turn, it has something to make now")
 	second.is_busy = false
 	second.has_missing = false         # all it was missing is made
 	first.has_missing = false
@@ -275,7 +280,8 @@ func _one_generate() -> void:
 	card.refresh()
 	_ok(first.made == 0 and second.made == 0, "...and nothing is started after it")
 	(card._heads[second]["go"] as Button).pressed.emit()
-	_ok(second.made == 1 and first.made == 0, "the ▶ on a heading makes that section alone (the control: the other is not started)")
+	_ok(second.made == 1 and first.made == 0,
+		"the ▶ on a heading makes that section alone (the control: the other is not started)")
 	second.is_busy = false
 	card.free()
 
@@ -430,7 +436,8 @@ func _groups_and_rebuilds() -> void:
 	card.refresh()
 	var at: String = card._groups.keys()[0]
 	var head: Button = card._groups[at]["head"]
-	_ok(head.text.contains("Card 3") and head.text.contains("✗") and head.text.contains("▾"), "a group is named, says how its rows stand (%s)" % head.text)
+	_ok(head.text.contains("Card 3") and head.text.contains("✗") and head.text.contains("▾"),
+		"a group is named, says how its rows stand (%s)" % head.text)
 	var line: Control = card.row("one")["line"]
 	head.pressed.emit()
 	_ok(not line.visible and head.text.contains("▸"), "folded, its rows are hidden")
@@ -469,7 +476,8 @@ func _gone_with_its_card() -> void:
 	var was: bool = not card.row("a").is_empty()
 	held.free()
 	card.refresh()
-	_ok(was and card.row("a").is_empty() and card.sections().is_empty(), "a card freed takes its section along (control: listed while it was up)")
+	_ok(was and card.row("a").is_empty() and card.sections().is_empty(),
+		"a card freed takes its section along (control: listed while it was up)")
 	card.free()
 
 

@@ -662,7 +662,8 @@ func _learn(path: String, library: LikenessFace) -> void:
 		return
 	var m: Dictionary = d
 	var sc: Dictionary = m.get("scores", {}) if m.get("scores") is Dictionary else {}
-	if float(sc.get("ensemble", 0.0)) < LEARNED_LEAST or float(sc.get("ensemble", 0.0)) < float(sc.get("each_sound_mean", 0.0)) + LEARNED_BEYOND:
+	if float(sc.get("ensemble", 0.0)) < LEARNED_LEAST or float(sc.get("ensemble", 0.0)) < float(sc.get("each_sound_mean", 0.0)) \
+		+ LEARNED_BEYOND:
 		return
 	_classes = m.get("classes", [])
 	_offsets = PackedFloat32Array(m.get("offsets", []))

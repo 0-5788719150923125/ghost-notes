@@ -58,7 +58,8 @@ func _run() -> void:
 	var wrote := Director.show_values().duplicate(true)
 	_ok(wrote.keys() == plain.keys(), "the show settings' keys change with their values")
 	for key in wrote:
-		_ok(str(wrote[key]) != str(plain[key]), "the check never moves %s off its default (%s), so its reading back is untested" % [key, str(plain[key])])
+		_ok(str(wrote[key]) != str(plain[key]), "the check never moves %s off its default (%s), so its reading back is untested"
+			% [key, str(plain[key])])
 	_ok(Director.write_show_settings(path) == OK, "the show settings could not be written")
 	# another note opened since: everything changed again
 	Director.reset_show()
@@ -83,7 +84,8 @@ func _run() -> void:
 	Director.set_subtitle_reveal("word")
 	_ok(Director.subtitle_reveal == "word", "control: the word reveal was not taken")
 	Director.reset_show()
-	_ok(Director.subtitle_reveal == "karaoke", "a note opened after one with the word reveal keeps it (%s)" % Director.subtitle_reveal)
+	_ok(Director.subtitle_reveal == "karaoke", "a note opened after one with the word reveal keeps it (%s)"
+		% Director.subtitle_reveal)
 	_unreadable()
 	_apply(was)
 	DirAccess.remove_absolute(path)
@@ -93,4 +95,5 @@ func _run() -> void:
 
 ## A path handed that cannot be read: the load says so (one script error, counted in the header) and falls back.
 func _unreadable() -> void:
-	_ok(Director.show_file(ProjectSettings.globalize_path("res://dist/no_such_show_settings.cfg")) == null, "a missing file reads as show settings")
+	_ok(Director.show_file(ProjectSettings.globalize_path("res://dist/no_such_show_settings.cfg")) == null,
+		"a missing file reads as show settings")

@@ -8,8 +8,8 @@ extends SceneTree
 ##   meanings; none is built in (a brief that lists none leaves it to the producer).
 ## - The shuffle is a pure function of the seed; how many cards come up is the producer's - its spread's positions, cut to
 ##   [constant TableProducer.SPREAD_MOST] and to a listed deck (the control: no spread lands none).
-## - One walk, two readers: the voice's text and the table's actions come from the same parse, and the rest the voice takes for each
-##   action is the one the table performs it in. The schedule puts every action in the rest the voice left for it.
+## - One walk, two readers: the voice's text and the table's actions come from the same parse, and the rest the voice takes for
+##   each action is the one the table performs it in. The schedule puts every action in the rest the voice left for it.
 ## - No cheating: the reader's prompt for card K names cards 1..K and no card after it, on an episode written to disk the way the
 ##   producer writes one. Two-sided: the same check run on a prompt handed every card fails.
 ## - A redo deletes the step and exactly what was made from it; a part asked for is the part made, never the whole episode.
@@ -21,32 +21,35 @@ extends SceneTree
 ## - Replies of the wrong shape are reshaped as they land; a step that writes nothing fails.
 ## - A scrub into a reading that repeats itself finds the repeat nearest where it was asked for.
 ## - The spread lies clear of the deck. Deleting an episode takes its whole folder and nothing else.
-## - The reader sees the painting: a card's passage waits for its picture and is sent it (upside down when reversed) when it is one
-##   of the few the reader may stop on, the close is sent them all, and nothing is sent a picture not yet drawn. No passage is asked
-##   to announce a move.
+## - The reader sees the painting: a card's passage waits for its picture and is sent it (upside down when reversed) when it is
+##   one of the few the reader may stop on, the close is sent them all, and nothing is sent a picture not yet drawn. No passage is
+##   asked to announce a move.
 ## - The table is its own step, set from the plan while looking at the cloth: a new cloth keeps it, a new plan takes it, no card
-##   reaches the set dresser, and its prompt names every shape, material, ornament and zone the builder knows, with the headroom of
-##   each zone - a shape a scene fills (a face, `Props.SCENE_SHAPES`) told only as words written on a thing (`Props.FACE_WORDS`).
-## - What is built is safe whatever was written: junk is dropped or clamped, flames are capped, a thing stands on y = 0 with a foot
-##   to go round (every shape, lofts, coils and warps among them), and a candle's flame is lit at its wax's top.
+##   reaches the set dresser, and its prompt names every shape, material, ornament and zone the builder knows, with the headroom
+##   of each zone - a shape a scene fills (a face, `Props.SCENE_SHAPES`) told only as words written on a thing
+##   (`Props.FACE_WORDS`).
+## - What is built is safe whatever was written: junk is dropped or clamped, flames are capped, a thing stands on y = 0 with a
+##   foot to go round (every shape, lofts, coils and warps among them), and a candle's flame is lit at its wax's top.
 ## - Candles of every form: wicks set round a top or placed by hand, a candelabra written once as a group copied round, groups
-##   nested only so deep, extruded outlines standing sound - and a table lights no more things, and no thing more flames, than it may.
-## - Stones: scattered copies never touch, heaped ones pile up without passing through each other or the floor, and stay in the dish
-##   they lie in - a smooth lathe's sloped one too (the control: heaped blind, some coals lie in its iron), a list of materials goes
-##   to the copies in turn, a geode keeps its crystals inside it, and a play of light is kept only when the shader knows it.
+##   nested only so deep, extruded outlines standing sound - and a table lights no more things, and no thing more flames, than it
+##   may.
+## - Stones: scattered copies never touch, heaped ones pile up without passing through each other or the floor, and stay in the
+##   dish they lie in - a smooth lathe's sloped one too (the control: heaped blind, some coals lie in its iron), a list of
+##   materials goes to the copies in turn, a geode keeps its crystals inside it, and a play of light is kept only when the shader
+##   knows it.
 ## - The card stock is the producer's choice, shown earlier decks' stocks; the card's name reads on any stock, and the booklet is
 ##   printed in the card's colors.
 ## - What the show has already made reaches each agent in the part it decides (the producer names the show's habits), never the
 ##   episode being made, and never a card name through a reader's record.
-## - The card's frame keeps a border in every bordered style, and every card's name fits the stock below its picture, in every face.
-##   A picture still to come is drawn in every window shape with nothing the renderer cannot triangulate.
+## - The card's frame keeps a border in every bordered style, and every card's name fits the stock below its picture, in every
+##   face. A picture still to come is drawn in every window shape with nothing the renderer cannot triangulate.
 ## - A borderless card is its painting, its type fit to its bands and set on a veil that reads over any painting, every deck's
 ##   planned to the least, no heavier than allowed, light ink kept light; the foil keys none of its type.
 ## - The episode's title is written for the line it goes up in: the producer is shown that line with its own part marked and asked
 ##   for title case; one written in capitals alone lands in sentence case (the control: one with small letters of its own lands as
 ##   written). With no line, none is spoken of.
-## - The title screen: the name as large as the frame's width allows (two lines for a long one), in proportion at any frame size; the
-##   set dresser's color kept and junk dropped for the default; a shade round the name that its color always reads against.
+## - The title screen: the name as large as the frame's width allows (two lines for a long one), in proportion at any frame size;
+##   the set dresser's color kept and junk dropped for the default; a shade round the name that its color always reads against.
 
 const FixtureDeck := preload("res://tests/fixture_deck.gd")
 
@@ -54,9 +57,11 @@ var _fails := 0
 
 
 func _init() -> void:
-		# every check must reach its end: a script error inside one stops it part way and returns nothing, so the test would read all OK
+		# every check must reach its end: a script error inside one stops it part way and returns nothing, so the test would read
+		# all OK
 	for check in [_deck, _shuffle, _script, _schedule, _no_cheating, _redo, _helpers, _landing, _printing_inventory,
-			_lanes, _rerun_clears, _scrub_near, _clear_of_deck, _trash_episode, _pictures, _only_what_was_asked, _no_objects, _moves_after_words,
+			_lanes, _rerun_clears, _scrub_near, _clear_of_deck, _trash_episode, _pictures, _only_what_was_asked, _no_objects,
+				_moves_after_words,
 			_few_remarks, _cards_meet, _art_director, _designed_in_order, _burst_moments, _ways_up,
 			_table_step, _things_built, _stones, _card_stock, _candles, _room_prompt, _cloth_prompt, _familiar, _archive,
 			_title_screen, _card_frame, _borderless, _episode_title]:
@@ -173,7 +178,8 @@ func _shuffle() -> bool:
 		_ok(t >= 1 and t <= 999999, "a true seed out of range: %d" % t)
 		seeds[t] = true
 	_ok(seeds.size() >= 18, "twenty true seeds were %d distinct" % seeds.size())
-		# how many cards is the producer's: as many as its spread has positions, cut to the most an episode draws and to what the show's own deck holds
+		# how many cards is the producer's: as many as its spread has positions, cut to the most an episode draws and to what the
+		# show's own deck holds
 	TableEpisode.root = "user://cards_check"
 	var counted := TableEpisode.open("check-count", 31)
 	var spread_of := func(prod: TableProducer, n: int) -> int:
@@ -181,11 +187,14 @@ func _shuffle() -> bool:
 		var named: Array = []
 		for i in n:
 			named.append({"name": "Position %d" % (i + 1), "asks": "what it asks"})
-		var err := prod._land_plan(JSON.stringify({"episode_title": "T", "spread": {"name": "S", "positions": named}, "look": {}}))
+		var err := prod._land_plan(JSON.stringify({"episode_title": "T", "spread": {"name": "S", "positions": named},
+			"look": {}}))
 		return CardTable.beats(counted.read_json("plan")) if err.is_empty() else -1
 	var listed := TableProducer.new(counted, {"deck": deck})
-	_ok(spread_of.call(listed, 7) == 7 and spread_of.call(listed, 1) == 1, "a spread of the producer's own count did not land as planned")
-	_ok(spread_of.call(listed, TableProducer.SPREAD_MOST + 4) == TableProducer.SPREAD_MOST, "a spread past the most an episode draws was not cut to it")
+	_ok(spread_of.call(listed, 7) == 7 and spread_of.call(listed, 1) == 1,
+		"a spread of the producer's own count did not land as planned")
+	_ok(spread_of.call(listed, TableProducer.SPREAD_MOST + 4) == TableProducer.SPREAD_MOST,
+		"a spread past the most an episode draws was not cut to it")
 	_ok(spread_of.call(TableProducer.new(counted, {"deck": small}), 5) == 3, "a spread of 5 landed for a deck of 3")
 	_ok(spread_of.call(listed, 0) == -1, "the control: a plan of no spread and no beats landed")
 	counted.invalidate("plan")
@@ -234,7 +243,8 @@ func _script() -> bool:
 					words.append(n)
 	_ok(words == p["spoken"], "the table's words are not the voice's words")
 	# seven words of intro, five of the jumper's passage
-	_ok(int((actions[2] as Dictionary)["after"]) == 12, "the draw is anchored after word %d, not 12" % int((actions[2] as Dictionary)["after"]))
+	_ok(int((actions[2] as Dictionary)["after"]) == 12, "the draw is anchored after word %d, not 12"
+		% int((actions[2] as Dictionary)["after"]))
 	_ok(not speak.contains("table:"), "a table mark survives into what the voice reads")
 	# The reader's delivery marks reach the voice, and no comment is ever a word the table follows
 	var marked := CardReading.parse(CardReading.compose([{"kind": "shuffle",
@@ -284,9 +294,11 @@ func _schedule() -> bool:
 		var n := int(a["after"])
 		var end := float(e["t0"]) + float(a["dur"]) * float(e["s"])
 		if n < words.size():
-			_ok(end <= float((words[n] as Dictionary)["t0"]) - 0.19, "%s ends %.2fs, after its next word at %.2fs" % [a["kind"], end, (words[n] as Dictionary)["t0"]])
+			_ok(end <= float((words[n] as Dictionary)["t0"]) - 0.19, "%s ends %.2fs, after its next word at %.2fs"
+				% [a["kind"], end, (words[n] as Dictionary)["t0"]])
 		if n > 0:
-			_ok(float(e["t0"]) >= float((words[n - 1] as Dictionary)["t1"]), "%s starts before the word ahead of it ends" % a["kind"])
+			_ok(float(e["t0"]) >= float((words[n - 1] as Dictionary)["t1"]), "%s starts before the word ahead of it ends"
+				% a["kind"])
 	# A voice that spells a word its own way costs that word, never the pointer
 	var g := ReadingFollower.new()
 	g.reset(PackedStringArray(["the", "7", "cards", "fell"]))
@@ -391,7 +403,8 @@ func _no_cheating() -> bool:
 			want = ["card_%d.png" % upto]
 		_ok(sent == want, "the reader's prompt for %s is sent the paintings %s, not %s" % [step, str(sent), str(want)])
 		_ok(want.is_empty() == not (text.contains("painting above") or text.contains("paintings above")),
-			"the reader's prompt for %s %s the paintings it is sent" % [step, "is not told about" if not want.is_empty() else "speaks of"])
+			"the reader's prompt for %s %s the paintings it is sent"
+				% [step, "is not told about" if not want.is_empty() else "speaks of"])
 		# A card read with the cards already down: exactly the ones the seed picks ([method TablePrompts.links])
 		var linked := step.is_valid_int() and bool(TablePrompts.links(ep.seed, n)[upto - 1])
 		_ok(linked == text.contains("READ WITH THE CARDS ALREADY ON THE TABLE"),
@@ -419,8 +432,9 @@ func _redo() -> bool:
 		_ok(ep.has(s), "redoing design 2 took %s with it" % s)
 	ep.invalidate("image:back")
 	_ok(not ep.has("image:back") and ep.has("image:card:3"), "redoing the back took a card's picture with it")
-	# A step is kept, never deleted (next/editing.md step 1): made, it is recorded from what it was made from; that changed, it is stale
-	# and still there; kept, Generate passes it by; what is written over or thrown away is a version back, and comes back, kept
+	# A step is kept, never deleted (next/editing.md step 1): made, it is recorded from what it was made from; that changed, it is
+	# stale and still there; kept, Generate passes it by; what is written over or thrown away is a version back, and comes back,
+	# kept
 	ep.write_text("say:2", "Two.")
 	ep.write_text("say:intro", "Hello.")
 	ep.note_made("say:intro", "reader")
@@ -433,15 +447,18 @@ func _redo() -> bool:
 	_ok(not ep.stale("design:1"), "the control: a step not made from it went stale")
 	_ok(ep.versions("say:intro").size() == back + 1, "the passage written over was not kept a version back")
 	_ok(not ep.kept("say:1") and ep.set_kept("say:1", true).is_empty() and ep.kept("say:1"), "a step was not kept")
-	_ok(ep.set_kept("say:1", false).is_empty() and not ep.kept("say:1"), "the control: a step given back to Generate is still kept")
+	_ok(ep.set_kept("say:1", false).is_empty() and not ep.kept("say:1"),
+		"the control: a step given back to Generate is still kept")
 	var hand := FileAccess.open(ep.file_of("say:2"), FileAccess.WRITE)
 	hand.store_string("Changed by hand.")
 	hand.close()
 	_ok(ep.kept("say:2") and ep.changed_by_hand("say:2"), "a step changed by hand is not kept")
-	_ok(ep.restore("say:intro", ep.versions("say:intro").size() - 1).is_empty() and ep.read_text("say:intro") == "Hello." and ep.kept("say:intro"),
+	_ok(ep.restore("say:intro", ep.versions("say:intro").size() - 1).is_empty() and ep.read_text("say:intro") == "Hello."
+		and ep.kept("say:intro"),
 		"a version did not come back, kept: %s" % ep.read_text("say:intro"))
 	var moved := ep.invalidate("say:intro")
-	_ok(not ep.has("say:intro") and not ep.has("say:1") and not ep.versions("say:intro").is_empty() and not ep.versions("say:1").is_empty(),
+	_ok(not ep.has("say:intro") and not ep.has("say:1") and not ep.versions("say:intro").is_empty()
+		and not ep.versions("say:1").is_empty(),
 		"a step thrown away was deleted, not kept a version back: %s" % str(moved))
 	ep.write_text("say:intro", "Hello.")
 	ep.write_text("say:1", "One.")
@@ -456,7 +473,8 @@ func _redo() -> bool:
 
 func _helpers() -> bool:
 	_ok(TextGen.extract_json("```json\n{\"a\": 1}\n```") is Dictionary, "a fenced JSON reply is not read")
-	_ok(TextGen.extract_json("Sure! {\"a\": {\"b\": 2}} Hope that helps.") is Dictionary, "a JSON reply with words around it is not read")
+	_ok(TextGen.extract_json("Sure! {\"a\": {\"b\": 2}} Hope that helps.") is Dictionary,
+		"a JSON reply with words around it is not read")
 	_ok(TextGen.extract_json("no json here") == null, "a reply with no JSON reads as JSON")
 	var c := TableProducer.clean_spoken("\"# Intro\n*shuffles the deck*\nHello, my loves \u2014 welcome.\n[pause]\n**Truly.**\"")
 	_ok(not c.contains("#") and not c.contains("shuffles") and not c.contains("[") and not c.contains("\u2014"),
@@ -515,7 +533,8 @@ func _landing() -> bool:
 	var pos: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array
 	_ok(pos.size() == 3 and pos[0] is Dictionary and String((pos[0] as Dictionary)["name"]) == "Past"
 		and String((pos[2] as Dictionary)["name"]) == "7", "positions were not reshaped: %s" % str(pos))
-	_ok(plan.get("tags") is Array and plan.get("tags") == ["one", "two"], "tags as one string were not split: %s" % str(plan.get("tags")))
+	_ok(plan.get("tags") is Array and plan.get("tags") == ["one", "two"], "tags as one string were not split: %s"
+		% str(plan.get("tags")))
 	var d_err := prod._land_design("design:1", JSON.stringify({"art": "a gate", "booklet": {
 		"keywords": "love, union", "upright": "together"}}))
 	var design: Variant = ep.read_json("design:1")
@@ -756,13 +775,15 @@ func _no_objects() -> bool:
 	ep.write_json("plan", plan)
 	var objects := ep.steps().filter(func(st: Variant) -> bool: return String(st).contains("object"))
 	_ok(objects.is_empty(), "a plan naming objects still makes steps for them: %s" % str(objects))
-	_ok(ep.steps().has("image:card:3") and ep.steps().has("image:surface"), "the plan's other steps went too: %s" % str(ep.steps()))
+	_ok(ep.steps().has("image:card:3") and ep.steps().has("image:surface"), "the plan's other steps went too: %s"
+		% str(ep.steps()))
 	var p := TablePrompts.producer("T", "B", 7, Fonts.FACES, CardTable.FRAMES, [], FixtureDeck.cards())
 	_ok(p.has("prompt") and not String(p["prompt"]).contains("\"objects\""), "the planner is still asked for objects")
 	return true
 
 
-## The cards move after the words: every reader prompt says the table acts only between passages, and none is told to end on a move.
+## The cards move after the words: every reader prompt says the table acts only between passages, and none is told to end on a
+## move.
 func _moves_after_words() -> bool:
 	var n := 3
 	var ep := _episode(n)
@@ -805,7 +826,8 @@ func _few_remarks() -> bool:
 	_ok(free.contains("MAY stop on its picture") and not free.contains("you do not describe it"),
 		"control: a card inside the share is not told it may stop on its picture")
 	for step in ["intro", "1", "2", "close"]:
-		var text := String(TablePrompts.reader("T", "B", plan, step, prod._said(0 if step == "intro" else 1), prod._drawn(1 if step == "intro" else 2), n)["prompt"])
+		var text := String(TablePrompts.reader("T", "B", plan, step, prod._said(0 if step == "intro" else 1),
+			prod._drawn(1 if step == "intro" else 2), n)["prompt"])
 		_ok(not text.contains("lead into"), "the %s prompt asks the reader to lead into a move" % step)
 	return true
 
@@ -827,15 +849,19 @@ func _cards_meet() -> bool:
 	var mean := float(total) / 400.0
 	_ok(mean > 1.5 and mean < 3.5, "of five cards after the first, %.2f on average are read with the ones down" % mean)
 	_ok(all == 0, "%d readings of six read every card after the first with the ones down" % all)
-	_ok(TablePrompts.links(9, 1) == [false] and TablePrompts.links(9, 2) == [false, true], "a reading of one or two cards links wrongly")
+	_ok(TablePrompts.links(9, 1) == [false] and TablePrompts.links(9, 2) == [false, true],
+		"a reading of one or two cards links wrongly")
 	var n := 3
 	var ep := _episode(n)
 	var prod := TableProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	var plan: Dictionary = ep.read_json("plan")
 	var drawn := prod._drawn(2)
-	var told := String(TablePrompts.reader("T", "B", plan, "2", prod._said(1), drawn, n, false, [], [], [], false, true)["prompt"])
-	var not_told := String(TablePrompts.reader("T", "B", plan, "2", prod._said(1), drawn, n, false, [], [], [], false, false)["prompt"])
-	_ok(told.contains("READ WITH THE CARDS ALREADY ON THE TABLE"), "a card in the share is not told to read it with the cards down")
+	var told := String(TablePrompts.reader("T", "B", plan, "2", prod._said(1), drawn, n, false, [], [], [], false,
+		true)["prompt"])
+	var not_told := String(TablePrompts.reader("T", "B", plan, "2", prod._said(1), drawn, n, false, [], [], [], false,
+		false)["prompt"])
+	_ok(told.contains("READ WITH THE CARDS ALREADY ON THE TABLE"),
+		"a card in the share is not told to read it with the cards down")
 	_ok(not not_told.contains("READ WITH THE CARDS ALREADY ON THE TABLE"), "control: a card outside the share is told to as well")
 	var down := PackedStringArray()
 	for line in told.split("\n"):
@@ -846,8 +872,10 @@ func _cards_meet() -> bool:
 		"the card already down does not reach the reader with its keywords:\n" + listed)
 	_ok(not listed.contains("kw2"), "the card just turned is listed as down, keywords and all")
 	_ok(not told.contains("kw3"), "a card not yet drawn reached the reader by its keywords")
-	var first := String(TablePrompts.reader("T", "B", plan, "1", prod._said(0), prod._drawn(1), n, false, [], [], [], false, true)["prompt"])
-	_ok(not first.contains("READ WITH THE CARDS ALREADY ON THE TABLE"), "the first card, with nothing down, is told to read it with the cards down")
+	var first := String(TablePrompts.reader("T", "B", plan, "1", prod._said(0), prod._drawn(1), n, false, [], [], [], false,
+		true)["prompt"])
+	_ok(not first.contains("READ WITH THE CARDS ALREADY ON THE TABLE"),
+		"the first card, with nothing down, is told to read it with the cards down")
 	return true
 
 
@@ -896,7 +924,8 @@ func _art_director() -> bool:
 	for r in range(1, TableProducer.REPAINTS):
 		ep.write_text("image:card:3", "png")
 		prod._land_check("check:3", '{"verdict": "repaint", "faults": ["round %d"]}' % r)
-	_ok(ep.sent_back(3).size() == TableProducer.REPAINTS, "sent back %d times, not %d" % [ep.sent_back(3).size(), TableProducer.REPAINTS])
+	_ok(ep.sent_back(3).size() == TableProducer.REPAINTS, "sent back %d times, not %d"
+		% [ep.sent_back(3).size(), TableProducer.REPAINTS])
 	ep.write_text("image:card:3", "png")
 	_ok(prod._land_check("check:3", '{"verdict": "repaint", "faults": ["still two right hands"]}').is_empty()
 		and ep.has("check:3") and ep.has("image:card:3"), "past its send-backs, the last painting does not stand")
@@ -931,7 +960,8 @@ func _art_director() -> bool:
 ## never their entries - and a redesign keeps the cards after it. Two-sided: the first card's designer is shown none.
 func _designed_in_order() -> bool:
 	var ep := _episode(3)
-	_ok(ep.needs("design:2").has("design:1") and not ep.needs("design:1").has("design:0"), "designs are not made in drawing order")
+	_ok(ep.needs("design:2").has("design:1") and not ep.needs("design:1").has("design:0"),
+		"designs are not made in drawing order")
 	var prod := TableProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	var look: Dictionary = CardTable.look_of(prod._look(), prod._card(2))
 	var sib := [{"k": 1, "name": String(prod._card(1)["name"]), "art": String(prod._card(1)["art"])}]
@@ -953,11 +983,14 @@ func _burst_moments() -> bool:
 	var ep := _episode(3)
 	var plan: Dictionary = ep.read_json("plan")
 	var head := CardTable.headroom(ep.seed)
-	var without := String(TablePrompts.set_dresser("T", "B", plan, ep.seed, head, [], true, 0, [], "", [], [], false, false)["prompt"])
-	var with := String(TablePrompts.set_dresser("T", "B", plan, ep.seed, head, [], true, 0, [], "", [], [], false, true)["prompt"])
+	var without := String(TablePrompts.set_dresser("T", "B", plan, ep.seed, head, [], true, 0, [], "", [], [], false,
+		false)["prompt"])
+	var with := String(TablePrompts.set_dresser("T", "B", plan, ep.seed, head, [], true, 0, [], "", [], [], false,
+		true)["prompt"])
 	_ok(not without.contains("- \"jumper\":") and without.contains("no card leaps out of the deck"),
 		"a reading with no jumper is offered a burst on one")
-	_ok(with.contains("- \"jumper\":") and with.contains("the first card leaps out"), "control: a reading with a jumper is not offered its moment")
+	_ok(with.contains("- \"jumper\":") and with.contains("the first card leaps out"),
+		"control: a reading with a jumper is not offered its moment")
 	_ok(with.contains("\"which\""), "the set dresser is not told a burst can pick which time it marks")
 	# A card jumps only where the plan lets one (`staging.jumpers`, the producer's), and out of no box
 	var lets := plan.duplicate(true)
@@ -970,7 +1003,8 @@ func _burst_moments() -> bool:
 		jumped += 1 if j else 0
 		_ok(not TableProducer.jumps(seed, plan), "a plan that lets no card jump jumps")
 		_ok(not TableProducer.jumps(seed, boxed), "a card jumps out of a box")
-	_ok(jumped > 30 and jumped < 90, "about %d%% of readings jump, not %d of 200" % [roundi(TableProducer.JUMPER_CHANCE * 100.0), jumped])
+	_ok(jumped > 30 and jumped < 90, "about %d%% of readings jump, not %d of 200"
+		% [roundi(TableProducer.JUMPER_CHANCE * 100.0), jumped])
 	return true
 
 
@@ -980,12 +1014,17 @@ func _burst_moments() -> bool:
 ## and a plan of none turns none. The producer is told every choice; a reader is told its card was righted, and only that reader.
 func _ways_up() -> bool:
 	var bare := CardTable.staging_of({})
-	_ok(String(bare["reversals"]) == "none" and not bool(bare["jumpers"]), "a plan that says nothing reads reversals or lets a card jump")
+	_ok(String(bare["reversals"]) == "none" and not bool(bare["jumpers"]),
+		"a plan that says nothing reads reversals or lets a card jump")
 	_ok(String(CardTable.staging_of({"staging": {"reversals": "sideways"}})["reversals"]) == "none", "a junk reversals was kept")
-	_ok(String(CardTable.staging_of({"staging": {"reversals": "Righted"}})["reversals"]) == "righted", "control: a righted plan was not kept")
-	_ok(bool(CardTable.staging_of({"staging": {"jumpers": true}})["jumpers"]), "control: a deck's plan that lets a card jump was refused")
-	_ok(not bool(CardTable.staging_of({"staging": {"source": "box", "jumpers": true}})["jumpers"]), "a card may jump out of a box")
-	_ok(not bool(CardTable.staging_of({"staging": {"jumpers": "yes"}})["jumpers"]), "a jumpers that is not true or false was taken")
+	_ok(String(CardTable.staging_of({"staging": {"reversals": "Righted"}})["reversals"]) == "righted",
+		"control: a righted plan was not kept")
+	_ok(bool(CardTable.staging_of({"staging": {"jumpers": true}})["jumpers"]),
+		"control: a deck's plan that lets a card jump was refused")
+	_ok(not bool(CardTable.staging_of({"staging": {"source": "box", "jumpers": true}})["jumpers"]),
+		"a card may jump out of a box")
+	_ok(not bool(CardTable.staging_of({"staging": {"jumpers": "yes"}})["jumpers"]),
+		"a jumpers that is not true or false was taken")
 	TableEpisode.root = "user://cards_check"
 	var ep := TableEpisode.open("check-show", 4243)
 	var turned := {}
@@ -1015,11 +1054,13 @@ func _ways_up() -> bool:
 			prompts = {"righted": String(prod.say_prompt(str(right[0])).get("prompt", "")),
 				"plain": String(prod.say_prompt(str(plain)).get("prompt", ""))}
 	ep.invalidate("plan")
-	_ok((turned["none"][0] as Array).is_empty() and (turned["none"][1] as Array).is_empty(), "a plan of no reversals drew a card upside down")
+	_ok((turned["none"][0] as Array).is_empty() and (turned["none"][1] as Array).is_empty(),
+		"a plan of no reversals drew a card upside down")
 	_ok(not (turned["read"][0] as Array).is_empty() and (turned["read"][1] as Array).is_empty(),
 		"a plan that reads reversals drew none reversed, or righted one: %s" % str(turned["read"]))
 	_ok((turned["righted"][0] as Array).is_empty() and turned["righted"][1] == turned["read"][0],
-		"a righted plan did not right the cards the seed turns (%s, reversed %s)" % [str(turned["righted"][1]), str(turned["read"][0])])
+		"a righted plan did not right the cards the seed turns (%s, reversed %s)"
+			% [str(turned["righted"][1]), str(turned["read"][0])])
 	var said := "you turned it the right way up"
 	_ok(String(prompts.get("righted", "")).contains(said) and not String(prompts.get("plain", "x")).contains(said),
 		"the reader of a righted card was not told so, or the reader of another was")
@@ -1044,7 +1085,8 @@ func _only_what_was_asked() -> bool:
 			DirAccess.remove_absolute(ep.dir.path_join(f))
 	var prod := TableProducer.new(ep, {"title": "T", "brief": "B", "deck": FixtureDeck.cards()})
 	# designs are made in drawing order (each shown the ones before it): card 2's waits for card 1's
-	ep.write_json("design:1", {"art": "art for card 1", "booklet": {"keywords": ["kw1"], "upright": "booklet text number 1 upright"}})
+	ep.write_json("design:1",
+		{"art": "art for card 1", "booklet": {"keywords": ["kw1"], "upright": "booklet text number 1 upright"}})
 	prod.start(["design:2"])
 	_ok(prod._tries.keys() == ["design:2"], "asked for design 2, the producer tried %s" % str(prod._tries.keys()))
 	_ok(ep.has("draw"), "the shuffle a design needs, which costs nothing, was not made on the way")
@@ -1070,12 +1112,14 @@ func _table_step() -> bool:
 	var n := 3
 	var ep := _episode(n)
 	var steps := ep.steps()
-	_ok(steps.has("table") and steps.find("table") > steps.find("image:backdrop") and steps.find("table") < steps.find("say:intro"),
+	_ok(steps.has("table") and steps.find("table") > steps.find("image:backdrop") and steps.find("table")
+		< steps.find("say:intro"),
 		"the table is not a step between the room and the reading: %s" % str(steps))
 	_ok(ep.needs("table") == ["plan", "image:surface", "image:backdrop"], "the table is made from %s" % str(ep.needs("table")))
 	for s in ["image:back", "image:surface", "image:backdrop"]:
 		ep.write_text(s, "png")
-	ep.write_json("table", {"things": [{"name": "a cup", "parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 5], [0, 5]]}]}]})
+	ep.write_json("table",
+		{"things": [{"name": "a cup", "parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 5], [0, 5]]}]}]})
 	ep.invalidate("image:surface")
 	_ok(ep.has("table"), "painting a new cloth took the table with it")
 	ep.write_text("image:surface", "png")
@@ -1083,7 +1127,8 @@ func _table_step() -> bool:
 	_ok(ep.has("table"), "painting a new room took the table with it")
 	ep.write_text("image:backdrop", "png")
 	ep.invalidate("table")
-	_ok(not ep.has("table") and ep.has("say:intro") and ep.has("image:surface"), "setting the table again took more than the table")
+	_ok(not ep.has("table") and ep.has("say:intro") and ep.has("image:surface"),
+		"setting the table again took more than the table")
 	ep.write_json("table", {"things": []})
 	ep.invalidate("plan")
 	_ok(not ep.has("table"), "a new plan kept the old plan's table")
@@ -1101,11 +1146,13 @@ func _table_step() -> bool:
 	for nm in names:
 		leaks += 1 if text.contains(String(nm)) else 0
 	_ok(leaks == 0, "%d drawn card(s) reached the set dresser" % leaks)
-	var cheat := TablePrompts.set_dresser("Test Tarot", "A brief. " + " ".join(PackedStringArray(names)), ep.read_json("plan"), ep.seed, head, [], true)
+	var cheat := TablePrompts.set_dresser("Test Tarot", "A brief. " + " ".join(PackedStringArray(names)), ep.read_json("plan"),
+		ep.seed, head, [], true)
 	var seen := 0
 	for nm in names:
 		seen += 1 if (String(cheat["system"]) + String(cheat["prompt"])).contains(String(nm)) else 0
-	_ok(seen == names.size(), "the set dresser's leak check is blind (%d of %d seen in a prompt that holds them)" % [seen, names.size()])
+	_ok(seen == names.size(), "the set dresser's leak check is blind (%d of %d seen in a prompt that holds them)"
+		% [seen, names.size()])
 	# ...and what it is told: every word the builder knows, the zones with their headroom, the
 	# candles, what earlier tables held
 	for k in Props.SHAPES:
@@ -1128,7 +1175,8 @@ func _table_step() -> bool:
 		# no bodies: balls and rods may not be written as a creature's body
 	_ok(text.contains("cannot make a BODY") and text.contains("it has no body"),
 		"the set dresser is not told that the parts cannot make a body")
-	_ok(int(head["back"]) < int(head["left"]) and int(head["back"]) > 3, "the back holds less height than the sides: %s" % str(head))
+	_ok(int(head["back"]) < int(head["left"]) and int(head["back"]) > 3, "the back holds less height than the sides: %s"
+		% str(head))
 	# The example is buildable, and the format it shows is the format read
 	var ex: Variant = TextGen.extract_json(TablePrompts.set_example())
 	_ok(ex is Dictionary and (CardTable.sanitize_table(ex as Dictionary, {})["things"] as Array).size() == 1,
@@ -1168,10 +1216,12 @@ func _things_built() -> bool:
 				{"shape": "sheet", "points": [[0, 0], [4, 0], [5, 3], [1, 4]]},
 				{"shape": "bloom", "petals": 7, "layers": 3, "radius": 3, "cup": 0.6},
 				{"shape": "geode", "radius": 5, "at": [0, 0, -12]},
-				{"shape": "ball", "size": [2, 1.2, 1.6], "lumpy": 0.5, "material": ["crystal", "stone", {"kind": "metal", "play": "rainbow"}],
+				{"shape": "ball", "size": [2, 1.2, 1.6], "lumpy": 0.5,
+					"material": ["crystal", "stone", {"kind": "metal", "play": "rainbow"}],
 					"copies": {"heap": {"count": 9, "radius": 1.5}, "jitter": 0.8}, "at": [0, 0, 12]},
 				{"shape": "lathe", "profile": [[0, 0], [3, 0], [3.5, 5], [0, 5]], "sides": 6, "lobes": 5, "twist": 90,
-					"ornament": {"kind": "stars", "count": 6, "color": "#ffcc00"}, "copies": {"scatter": {"count": 4, "radius": 5}, "jitter": 1}}]},
+					"ornament": {"kind": "stars", "count": 6, "color": "#ffcc00"},
+						"copies": {"scatter": {"count": 4, "radius": 5}, "jitter": 1}}]},
 			{"name": "every new shape", "parts": [
 				{"shape": "loft", "path": [[0, 0, 0], [2, 4, 0, 1], [3, 8, 1]], "wall": 0.2,
 					"sections": [{"size": 2}, {"outline": "lens", "size": [3, 1], "turn": 30}, {"size": 0}]},
@@ -1199,7 +1249,8 @@ func _things_built() -> bool:
 	for i in things.size():
 		var b := Props.build(things[i], mats, 7 + i)
 		var box: AABB = b["size"]
-		_ok(absf(box.position.y) < 0.0005, "%s does not stand on the cloth (its lowest point at %.4f)" % [(things[i] as Dictionary)["name"], box.position.y])
+		_ok(absf(box.position.y) < 0.0005, "%s does not stand on the cloth (its lowest point at %.4f)"
+			% [(things[i] as Dictionary)["name"], box.position.y])
 		_ok(maxf(box.size.x, maxf(box.size.y, box.size.z)) <= Props.MAX_SIZE * 0.01 + 0.0005,
 			"%s is bigger than anything may be (%s)" % [(things[i] as Dictionary)["name"], str(box.size)])
 		_ok((b["foot"] as PackedVector2Array).size() >= 3 and (b["outline"] as PackedVector2Array).size() >= 3,
@@ -1260,10 +1311,12 @@ func _stones() -> bool:
 		{"shape": "ring", "radius": 3.5, "thickness": 0.8, "line": {"count": 4, "step": [0, 0.7, 0]},
 			"copies": {"line": {"count": 2, "step": [0, 0.7, 0]}}}]}]}, ["#112233"])
 	var bp: Array = (beside["things"][0] as Dictionary)["parts"]
-	_ok(String(((bp[0] as Dictionary)["copies"] as Dictionary).get("kind", "")) == "line" and int(((bp[0] as Dictionary)["copies"] as Dictionary).get("count", 0)) == 4
+	_ok(String(((bp[0] as Dictionary)["copies"] as Dictionary).get("kind", "")) == "line"
+		and int(((bp[0] as Dictionary)["copies"] as Dictionary).get("count", 0)) == 4
 		and float(((bp[0] as Dictionary)["copies"] as Dictionary).get("jitter", 0.0)) == 0.3,
 		"a repeat written beside the part was not read as its copies: %s" % str((bp[0] as Dictionary)["copies"]))
-	_ok(int(((bp[1] as Dictionary)["copies"] as Dictionary).get("count", 0)) == 2, "a repeat beside the part overrode the one under `copies`")
+	_ok(int(((bp[1] as Dictionary)["copies"] as Dictionary).get("count", 0)) == 2,
+		"a repeat beside the part overrode the one under `copies`")
 	var mats: Dictionary = spec["materials"]
 	_ok(String((mats["agate"] as Dictionary).get("play", "")) == "flash" and (mats["agate"] as Dictionary)["rings"] == true,
 		"a known play or rings was not kept: %s" % str(mats["agate"]))
@@ -1283,7 +1336,8 @@ func _stones() -> bool:
 		var bounds := Props._bounds(geos, Transform3D.IDENTITY)
 		var reach := float(bounds["reach"])
 		var tall := float(bounds["high"])
-		_ok(xforms.size() == int((part["copies"] as Dictionary)["count"]), "%s laid out %d copies, not %d" % [t["name"], xforms.size(), part["copies"]["count"]])
+		_ok(xforms.size() == int((part["copies"] as Dictionary)["count"]), "%s laid out %d copies, not %d"
+			% [t["name"], xforms.size(), part["copies"]["count"]])
 		var touching := 0
 		var through := 0
 		var stacked := 0
@@ -1310,9 +1364,9 @@ func _stones() -> bool:
 			_ok(stacked > 0, "a heap of %d in a 1.5 cm circle did not pile up (none above the floor)" % xforms.size())
 			_ok(through == 0, "%d pairs of heaped copies pass through each other" % through)
 		_ok(below == 0, "%d copies of %s sink below the floor" % [below, t["name"]])
-		# no lump balanced on another: every heaped lump off the floor lies in a pocket - three or more lumps touching it from below, its
-		# middle inside them - unless it is flat. Over handfuls of every crowding; two-sided against the earlier rule (a lump may rest
-		# over one lump's middle), which stacks columns on the same handfuls.
+		# no lump balanced on another: every heaped lump off the floor lies in a pocket - three or more lumps touching it from
+		# below, its middle inside them - unless it is flat. Over handfuls of every crowding; two-sided against the earlier rule
+		# (a lump may rest over one lump's middle), which stacks columns on the same handfuls.
 	var perched := 0
 	var piled := 0
 	var crossed := 0
@@ -1321,7 +1375,8 @@ func _stones() -> bool:
 	for c in [[18, 1.5, [2, 1.2, 1.6], 0.6], [7, 2.6, [1.8, 1.4, 2.2], 0.5], [12, 3.0, [2.2, 1.6, 2.0], 0.3],
 			[24, 2.0, [1.4, 1.0, 1.6], 1.0], [16, 5.5, [2.2, 1.2, 2.4], 0.6]]:
 		var hp: Dictionary = (Props.sanitize({"things": [{"name": "h", "parts": [{"shape": "ball", "size": c[2], "lumpy": 0.4,
-			"copies": {"heap": {"count": c[0], "radius": c[1]}, "jitter": c[3]}}]}]}, ["#112233"])["things"][0] as Dictionary)["parts"][0]
+			"copies": {"heap": {"count": c[0], "radius": c[1]}, "jitter": c[3]}}]}]},
+				["#112233"])["things"][0] as Dictionary)["parts"][0]
 		for sd in 5:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = sd
@@ -1372,8 +1427,8 @@ func _stones() -> bool:
 	_ok(blind_through > 0, "control: a heap laid with no wall to know of stayed inside the dish anyway")
 	var open := Props._walls(Props._assemble([dparts[1]], 1, []), 0, Vector3(0.0, 0.0035, 0.0))
 	_ok(open.is_empty(), "a heap on the open cloth found a wall: %s" % str(open))
-		# a heap in a smooth dish stays in it (a lathe's sloped wall is many short faces, none reaching from the floor past the cut): no
-		# coal's side or foot lies in the dish's iron. Two-sided: heaped with no wall to know of, some do.
+		# a heap in a smooth dish stays in it (a lathe's sloped wall is many short faces, none reaching from the floor past the
+		# cut): no coal's side or foot lies in the dish's iron. Two-sided: heaped with no wall to know of, some do.
 	var brazier := Props.sanitize({"things": [{"name": "a brazier", "parts": [
 		{"shape": "lathe", "smooth": true, "profile": [[0.0, 0.0], [8.0, 0.0], [8.3, 0.5, 0.2], [10.8, 2.6], [11.2, 3.0, 0.0],
 			[10.6, 3.0, 0.0], [10.2, 2.5], [7.8, 0.8], [0.0, 0.7]]},
@@ -1397,7 +1452,8 @@ func _stones() -> bool:
 		var blind := RandomNumberGenerator.new()
 		blind.seed = sd
 		blind_iron += _in_solid(_lumps(Props._placements(bparts[1], blind, Props._geometry(bparts[1], blind)), bounds), iron)
-	_ok(not bwalls.is_empty() and in_iron == 0, "%d heaped coals lie in the iron of the smooth dish they lie in (its wall %s)" % [in_iron, str(bwalls)])
+	_ok(not bwalls.is_empty() and in_iron == 0, "%d heaped coals lie in the iron of the smooth dish they lie in (its wall %s)"
+		% [in_iron, str(bwalls)])
 	_ok(blind_iron > 0, "control: coals heaped with no wall to know of stayed out of the dish's iron anyway")
 	print("  a smooth dish: its wall %.1f cm out, %.1f cm high; %d coals in its iron when heaped blind" % [
 		float(bwalls.get("radius", 0.0)) * 100.0, float(bwalls.get("top", 0.0)) * 100.0, blind_iron])
@@ -1411,7 +1467,8 @@ func _stones() -> bool:
 		var col := str((mi.material_override as ShaderMaterial).get_shader_parameter("color"))
 		var arr := (mi.mesh as ArrayMesh).surface_get_arrays(0)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var c: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0] if arr[Mesh.ARRAY_CUSTOM0] is PackedFloat32Array else PackedFloat32Array()
+		var c: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0] if arr[Mesh.ARRAY_CUSTOM0] is PackedFloat32Array \
+			else PackedFloat32Array()
 		colors[col] = int(colors.get(col, 0)) + v.size()
 		if c.size() != v.size() * 4:
 			stray += v.size()
@@ -1421,8 +1478,10 @@ func _stones() -> bool:
 			if Vector3(c[i * 4], c[i * 4 + 1], c[i * 4 + 2]).distance_to(v[i]) > 0.02:
 				stray += 1
 	var counts: Array = colors.values()
-	_ok((heap["meshes"] as Array).size() == 18 and colors.size() == 3, "a loose heap of 18 in 3 materials built %d meshes in %d colors" % [(heap["meshes"] as Array).size(), colors.size()])
-	_ok(counts.size() == 3 and counts[0] == counts[1] and counts[1] == counts[2], "18 copies in 3 materials did not go 6 to each: %s vertices" % str(counts))
+	_ok((heap["meshes"] as Array).size() == 18 and colors.size() == 3,
+		"a loose heap of 18 in 3 materials built %d meshes in %d colors" % [(heap["meshes"] as Array).size(), colors.size()])
+	_ok(counts.size() == 3 and counts[0] == counts[1] and counts[1] == counts[2],
+		"18 copies in 3 materials did not go 6 to each: %s vertices" % str(counts))
 	_ok(stray == 0, "%d vertices do not know their copy's middle" % stray)
 	(heap["node"] as Node).free()
 	var fixed_thing: Dictionary = (things[1] as Dictionary).duplicate(true)
@@ -1430,7 +1489,9 @@ func _stones() -> bool:
 		if (fp as Dictionary).get("work") is Dictionary and bool(((fp as Dictionary)["work"] as Dictionary).get("loose", false)):
 			(fp as Dictionary).erase("work")
 	var fixed := Props.build(fixed_thing, mats, 3)
-	_ok((fixed["meshes"] as Array).size() == 3, "the control: a heap of 18 in 3 materials, not loose, built %d meshes, not one a material" % (fixed["meshes"] as Array).size())
+	_ok((fixed["meshes"] as Array).size() == 3,
+		"the control: a heap of 18 in 3 materials, not loose, built %d meshes, not one a material"
+		% (fixed["meshes"] as Array).size())
 	(fixed["node"] as Node).free()
 	# The geode: its lining in the part's material, its rock in plain stone, the crystals inside
 	var geo := Props.build(things[2], mats, 5)
@@ -1445,9 +1506,11 @@ func _stones() -> bool:
 				top[k] = maxf(top[k], q.y)
 				wide[k] = maxf(wide[k], Vector2(q.x, q.z).length())
 		var rock_kind := int(((meshes[1] as MeshInstance3D).material_override as ShaderMaterial).get_shader_parameter("kind"))
-		_ok(rock_kind == int((Props.MATERIALS["stone"] as Dictionary)["code"]), "a geode's rock is not plain stone (kind %d)" % rock_kind)
+		_ok(rock_kind == int((Props.MATERIALS["stone"] as Dictionary)["code"]), "a geode's rock is not plain stone (kind %d)"
+			% rock_kind)
 		_ok(float(top[0]) <= float(top[1]) + 0.002 and float(wide[0]) < float(wide[1]),
-			"a geode's crystals stand out of it (lining to %.3f m high, %.3f wide; rock %.3f, %.3f)" % [top[0], wide[0], top[1], wide[1]])
+			"a geode's crystals stand out of it (lining to %.3f m high, %.3f wide; rock %.3f, %.3f)"
+				% [top[0], wide[0], top[1], wide[1]])
 	_ok(absf((geo["size"] as AABB).position.y) < 0.0005, "a geode does not rest on the cloth")
 	(geo["node"] as Node).free()
 	return true
@@ -1499,7 +1562,8 @@ func _through_wall(lumps: Array, floor: float, walls: Dictionary) -> int:
 	var n := 0
 	for l in lumps:
 		var p: Vector3 = l[0]
-		if p.y - floor - float(l[2]) < float(walls["top"]) and Vector2(p.x, p.z).length() + float(l[1]) > float(walls["radius"]) + 0.001:
+		if p.y - floor - float(l[2]) < float(walls["top"]) and Vector2(p.x, p.z).length() + float(l[1]) > float(walls["radius"]) \
+			+ 0.001:
 			n += 1
 	return n
 
@@ -1578,7 +1642,8 @@ func _episode_title() -> bool:
 	var told := String(TablePrompts.producer("Test Tarot", "B", 7, Fonts.FACES, CardTable.FRAMES, [],
 		FixtureDeck.cards(), false, line)["prompt"])
 	_ok(told.contains("The video goes up as \"%s\"" % line), "the producer is not shown the line its title goes up in")
-	_ok(told.contains("its own part of the line the video goes up as"), "the reply's title is not said to be one part of that line")
+	_ok(told.contains("its own part of the line the video goes up as"),
+		"the reply's title is not said to be one part of that line")
 	_ok(told.contains("THE TITLE, `episode_title`, is set in title case"), "the producer is not asked for title case")
 	_ok(not told.contains("as it appears on YouTube"), "the reply's title is still called the whole of the video's")
 	var bare := String(TablePrompts.producer("Test Tarot", "B", 7, Fonts.FACES, CardTable.FRAMES, [],
@@ -1594,22 +1659,27 @@ func _episode_title() -> bool:
 	var err := prod._land_plan(JSON.stringify({"episode_title": " ask as Many times as it takes ",
 		"spread": {"name": "S", "positions": ["a", "b", "c"]}, "look": {"deck_name": "D"}}))
 	var plan: Variant = ep.read_json("plan")
-	_ok(err.is_empty() and plan is Dictionary and String((plan as Dictionary).get("episode_title", "")) == "ask as Many times as it takes",
-		"a title did not land as written: %s %s" % [err, str((plan as Dictionary).get("episode_title", "") if plan is Dictionary else plan)])
+	_ok(err.is_empty() and plan is Dictionary and String((plan as Dictionary).get("episode_title", ""))
+		== "ask as Many times as it takes",
+		"a title did not land as written: %s %s"
+			% [err, str((plan as Dictionary).get("episode_title", "") if plan is Dictionary else plan)])
 		# ...but never shouted: one with no small letter lands in sentence case
 	ep.invalidate("plan")
 	err = prod._land_plan(JSON.stringify({"episode_title": "THEY SAID I'D DRIFT, AND I DID",
 		"spread": {"name": "S", "positions": ["a", "b", "c"]}, "look": {"deck_name": "D"}}))
 	plan = ep.read_json("plan")
-	_ok(err.is_empty() and plan is Dictionary and String((plan as Dictionary).get("episode_title", "")) == "They said I'd drift, and I did",
-		"a title in capitals was kept shouted: %s" % str((plan as Dictionary).get("episode_title", "") if plan is Dictionary else plan))
-	_ok(TableProducer.not_shouted("Get Ready With Me: NASA Edition") == "Get Ready With Me: NASA Edition" and TableProducer.not_shouted("OK") == "OK",
+	_ok(err.is_empty() and plan is Dictionary and String((plan as Dictionary).get("episode_title", ""))
+		== "They said I'd drift, and I did",
+		"a title in capitals was kept shouted: %s"
+			% str((plan as Dictionary).get("episode_title", "") if plan is Dictionary else plan))
+	_ok(TableProducer.not_shouted("Get Ready With Me: NASA Edition") == "Get Ready With Me: NASA Edition"
+		and TableProducer.not_shouted("OK") == "OK",
 		"control: a title with its own small letters, or too short to be shouting, was recased")
 	return true
 
 
-## The card stock is the producer's choice: it is told what the stock is and shown the stocks earlier decks used; the name reads on
-## any stock; and the booklet is printed in the card's colors.
+## The card stock is the producer's choice: it is told what the stock is and shown the stocks earlier decks used; the name reads
+## on any stock; and the booklet is printed in the card's colors.
 func _card_stock() -> bool:
 	# shown an earlier deck's stock - two-sided: with no history that color is nowhere in the prompt
 	var past := [{"seed": 5, "plan": {"episode_title": "E", "look": {"frame": {"stock": "#2b1d3c"}}}}]
@@ -1655,15 +1725,16 @@ func _card_stock() -> bool:
 ## window leaves a band above it and below it, and every name of the fixture deck's 78 fits the band below at a readable size in
 ## every face.
 func _card_frame() -> bool:
-	_ok(not CardTable.FRAMES.has("bleed"), "the old `bleed` style, which set the name on a plate too narrow for it, is offered again")
+	_ok(not CardTable.FRAMES.has("bleed"),
+		"the old `bleed` style, which set the name on a plate too narrow for it, is offered again")
 	_ok(String((CardTable.sanitize_look({"frame": {"style": "bleed"}})["frame"] as Dictionary)["style"]) == "line",
 		"a look naming the old `bleed` style is not drawn with a border")
 	var sz := Vector2(CardFaces.FACE_PX)
 	var win := CardFaces.window()
 	_ok(win.position.x > 0.0 and win.end.x < sz.x and win.position.y >= sz.y * 0.075 and sz.y - win.end.y >= sz.y * 0.105,
 		"the picture's window leaves no border or no band for the numeral and the name: %s" % str(win))
-		# the ornament's room: with every frame style, the window leaves the ornament's line, its own band and the frame's outermost rule -
-		# the picture's rules never touch the ornament
+		# the ornament's room: with every frame style, the window leaves the ornament's line, its own band and the frame's
+		# outermost rule - the picture's rules never touch the ornament
 	for style in CardTable.FRAMES:
 		if style in ["borderless", "written"]:
 			continue  # no border to keep: _borderless, and written_card_check
@@ -1671,8 +1742,10 @@ func _card_frame() -> bool:
 		var ow := CardFaces.window(false, orn)
 		var need := sz.x * (CardFaces.ORNAMENT_INSET + CardFaces.ORNAMENT_BAND + CardFaces.frame_reach(orn))
 		_ok(ow.position.x >= need - 0.01 and sz.x - ow.end.x >= need - 0.01,
-			"%s: the window keeps %.1f px from the card's edge, the ornament and its rules need %.1f" % [style, ow.position.x, need])
-		_ok(ow.position.x > CardFaces.window().position.x, "%s: an ornament leaves the window no narrower than a plain border" % style)
+			"%s: the window keeps %.1f px from the card's edge, the ornament and its rules need %.1f"
+				% [style, ow.position.x, need])
+		_ok(ow.position.x > CardFaces.window().position.x, "%s: an ornament leaves the window no narrower than a plain border"
+			% style)
 	_ok(CardFaces.window(false, {"frame": {"style": "deco", "ornament": "beads"}}).position.x
 		> CardFaces.window(false, {"frame": {"style": "line", "ornament": "beads"}}).position.x,
 		"control: a wider frame keeps no more room than a thin one")
@@ -1688,15 +1761,18 @@ func _card_frame() -> bool:
 			var size := CardFaces._fit(face, name, int(sz.y * 0.052), room)
 			if size < int(worst["size"]):
 				worst = {"size": size, "name": name, "face": f}
-			_ok(face.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room, "%s in %s runs past the band" % [name, f])
-	_ok(int(worst["size"]) >= int(sz.y * 0.035), "%s in %s is set at %d px on a %d px card - too small to read" % [worst["name"], worst["face"], worst["size"], int(sz.y)])
+			_ok(face.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room, "%s in %s runs past the band"
+				% [name, f])
+	_ok(int(worst["size"]) >= int(sz.y * 0.035), "%s in %s is set at %d px on a %d px card - too small to read"
+		% [worst["name"], worst["face"], worst["size"], int(sz.y)])
 		# a picture still to come, in every window: nothing the renderer cannot triangulate
 		# the control: a disc that grazes an oval window leaves a sliver no renderer can fill, and it is refused
 	var oval_r := Rect2(56, 128, 448, 675.2)
 	var oval := CardFaces.outline("oval", oval_r)
 	var disc := PackedVector2Array()
 	for j in 24:
-		disc.append(Vector2(497.28116, 634.99677) + Vector2.from_angle(TAU * float(j) / 24.0) * 69.68580055236816 * (1.0 - 4.0 * 0.17))
+		disc.append(Vector2(497.28116, 634.99677) + Vector2.from_angle(TAU * float(j) / 24.0) * 69.68580055236816
+			* (1.0 - 4.0 * 0.17))
 	var slivers := Geometry2D.intersect_polygons(disc, oval).filter(func(q: PackedVector2Array) -> bool:
 		return Geometry2D.triangulate_polygon(q).is_empty())
 	_ok(not slivers.is_empty(), "the control: the grazing disc no longer leaves a sliver - find another")
@@ -1704,7 +1780,8 @@ func _card_frame() -> bool:
 		_ok(not CardFaces.drawable(q), "the sliver an oval window left is called drawable")
 	_ok(CardFaces.placeholder_pieces(oval_r, [], 253, oval).all(func(e: Array) -> bool: return CardFaces.drawable(e[0])),
 		"the picture still to come on that oval draws the sliver")
-	_ok(CardFaces.drawable(PackedVector2Array([Vector2.ZERO, Vector2(10, 0), Vector2(0, 10)])), "a plain triangle is not drawable")
+	_ok(CardFaces.drawable(PackedVector2Array([Vector2.ZERO, Vector2(10, 0), Vector2(0, 10)])),
+		"a plain triangle is not drawable")
 	var undrawable := 0
 	for shape in CardTable.WINDOWS:
 		var look := CardTable.sanitize_look({"window": shape})
@@ -1714,28 +1791,33 @@ func _card_frame() -> bool:
 				for piece in CardFaces.placeholder_pieces(r, [], seed, CardFaces.outline(String(shape), r)):
 					undrawable += 0 if CardFaces.drawable(piece[0]) else 1
 	_ok(undrawable == 0, "%d pieces of a picture still to come cannot be drawn" % undrawable)
-	print("cards_check: card frame - a border round every bordered style; the smallest name %s in %s at %d px" % [worst["name"], worst["face"], worst["size"]])
+	print("cards_check: card frame - a border round every bordered style; the smallest name %s in %s at %d px"
+		% [worst["name"], worst["face"], worst["size"]])
 	return true
 
 
-## A borderless card: offered to the producer; its painting the whole card, face and back, with no window shape or ornament left on
-## it; its name and numeral fit the bands they are set in, in every face, at a size that reads; its type reads over any painting -
-## the veil's bound holds against paintings of every color, and every deck's veil, planned on its own stock and ink, reaches the
-## contrast at no more than the veil allowed, a light ink kept light and a dark one dark; and the foil keys none of its type.
-## Two-sided: a veil a little lighter than planned fails the bound, the stock and ink as they were need a band all but opaque (a
-## border again), and the bound is broken by a painting of the ink's own color under no veil at all. The pixels are
+## A borderless card: offered to the producer; its painting the whole card, face and back, with no window shape or ornament left
+## on it; its name and numeral fit the bands they are set in, in every face, at a size that reads; its type reads over any
+## painting - the veil's bound holds against paintings of every color, and every deck's veil, planned on its own stock and ink,
+## reaches the contrast at no more than the veil allowed, a light ink kept light and a dark one dark; and the foil keys none of
+## its type. Two-sided: a veil a little lighter than planned fails the bound, the stock and ink as they were need a band all but
+## opaque (a border again), and the bound is broken by a painting of the ink's own color under no veil at all. The pixels are
 ## tests/table/card_veil_check.gd's.
 func _borderless() -> bool:
 	_ok(CardTable.FRAMES.has("borderless"), "the producer is not offered a borderless card")
-	var look := CardTable.sanitize_look({"frame": {"style": "borderless", "window": "gothic", "ornament": "serpent", "corners": "round"}})
+	var look := CardTable.sanitize_look({"frame": {"style": "borderless", "window": "gothic", "ornament": "serpent",
+		"corners": "round"}})
 	var f: Dictionary = look["frame"]
-	_ok(String(f["style"]) == "borderless" and String(f["window"]) == "rect" and String(f["ornament"]) == "none" and String(f["corners"]) == "round",
+	_ok(String(f["style"]) == "borderless" and String(f["window"]) == "rect" and String(f["ornament"]) == "none"
+		and String(f["corners"]) == "round",
 		"a borderless look keeps a window shape or an ornament, or loses its corners: %s" % str(f))
 	var sz := Vector2(CardFaces.face_px(look))
 	for back in [false, true]:
-		_ok(CardFaces.window(back, look) == Rect2(Vector2.ZERO, sz), "a borderless %s's painting is not the whole card" % ("back" if back else "face"))
+		_ok(CardFaces.window(back, look) == Rect2(Vector2.ZERO, sz), "a borderless %s's painting is not the whole card"
+			% ("back" if back else "face"))
 	_ok(CardFaces.front_window(look, true) == Rect2(Vector2.ZERO, sz), "a borderless card with details cuts its painting short")
-	_ok(CardFaces.front_window({}, true).size.y < CardFaces.window().size.y, "control: a bordered card with details keeps its painting whole")
+	_ok(CardFaces.front_window({}, true).size.y < CardFaces.window().size.y,
+		"control: a bordered card with details keeps its painting whole")
 	# The type fits its bands, every name in every face: set as the card sets it, keyline and all
 	var boxes := CardFaces.type_boxes(look)
 	var band: Rect2 = boxes["name"]
@@ -1751,8 +1833,10 @@ func _borderless() -> bool:
 				worst = {"size": size, "name": name, "face": fk}
 			var ring := CardFaces.keyline(size)
 			_ok(face.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + ring <= band.size.x
-				and face.get_ascent(size) + face.get_descent(size) + ring <= band.size.y, "%s in %s runs out of its band" % [name, fk])
-	_ok(int(worst["size"]) >= int(sz.y * 0.035), "%s in %s is set at %d px on a %d px card - too small to read" % [worst["name"], worst["face"], worst["size"], int(sz.y)])
+				and face.get_ascent(size) + face.get_descent(size) + ring <= band.size.y, "%s in %s runs out of its band"
+					% [name, fk])
+	_ok(int(worst["size"]) >= int(sz.y * 0.035), "%s in %s is set at %d px on a %d px card - too small to read"
+		% [worst["name"], worst["face"], worst["size"], int(sz.y)])
 	_ok(band.position.x > 0.0 and band.end.x < sz.x and band.end.y < sz.y and (boxes["numeral"] as Rect2).position.y > 0.0,
 		"a band of type runs to the card's edge: %s" % str(boxes))
 	# The veil's bound: over paintings of every color the type stands at least as far from its ground as
@@ -1770,7 +1854,8 @@ func _borderless() -> bool:
 			if Colors.contrast(ink, paint.lerp(stock, a)) < bound - 1e-4:
 				under += 1
 	_ok(under == 0, "%d paintings left the type less contrast than the veil's bound" % under)
-	_ok(CardTable.veil_contrast(Color("#e8dcc0"), Color("#2f5d62"), 0.0) == 1.0 and Colors.contrast(Color("#e8dcc0"), Color("#e8dcc0").lerp(Color("#2f5d62"), 0.0)) < 1.01,
+	_ok(CardTable.veil_contrast(Color("#e8dcc0"), Color("#2f5d62"), 0.0) == 1.0
+		and Colors.contrast(Color("#e8dcc0"), Color("#e8dcc0").lerp(Color("#2f5d62"), 0.0)) < 1.01,
 		"control: with no veil, a painting the ink's own color does not hide the type")
 	# Every deck's veil: random decks, printed as sanitize_look leaves them (the ink readable on the stock)
 	var heavy := 0
@@ -1778,7 +1863,8 @@ func _borderless() -> bool:
 	var turned := 0
 	var stock_only := 0
 	for i in 300:
-		var d := CardTable.sanitize_look({"frame": {"style": "borderless", "stock": "#" + Color(rng.randf(), rng.randf(), rng.randf()).to_html(false),
+		var d := CardTable.sanitize_look({"frame": {"style": "borderless", "stock": "#"
+			+ Color(rng.randf(), rng.randf(), rng.randf()).to_html(false),
 			"ink": "#" + Color(rng.randf(), rng.randf(), rng.randf()).to_html(false)}})
 		var stock := Colors.color(String(d["frame"]["stock"]))
 		var ink := Colors.color(String(d["frame"]["ink"]))
@@ -1795,24 +1881,28 @@ func _borderless() -> bool:
 	_ok(heavy == 0, "%d decks' veils are heavier than allowed" % heavy)
 	_ok(weak == 0, "%d decks' veils are not planned to the least that reads over every painting" % weak)
 	_ok(turned == 0, "%d decks' type was turned light for dark or dark for light" % turned)
-	_ok(stock_only > 100, "control: planned on the stock and ink as they were, only %d of 600 veils needed more than allowed" % stock_only)
+	_ok(stock_only > 100, "control: planned on the stock and ink as they were, only %d of 600 veils needed more than allowed"
+		% stock_only)
 	var teal := CardTable.veil_alpha(Color("#e8dcc0"), Color("#2f5d62"), CardTable.TEXT_CONTRAST)
 	_ok(teal > 0.9, "control: cream on teal, planned on its stock alone, no longer needs a band all but opaque (%.2f)" % teal)
 	# The foil keys none of the type: the painting clear of the veils' full strength
 	var named := CardFaces.bare(look, false, true, true)
 	_ok(named.position.y >= (boxes["numeral"] as Rect2).end.y and named.end.y <= band.position.y,
 		"the foil may key a borderless card's name or numeral: %s" % str(named))
-	_ok(CardFaces.bare(look, true, false, true).end.y <= (boxes["panel"] as Rect2).position.y, "the foil may key a borderless card's details")
-	_ok(CardFaces.bare(look, false, false, false) == Rect2(Vector2.ZERO, sz), "a borderless card with no type keeps no foil off its painting")
+	_ok(CardFaces.bare(look, true, false, true).end.y <= (boxes["panel"] as Rect2).position.y,
+		"the foil may key a borderless card's details")
+	_ok(CardFaces.bare(look, false, false, false) == Rect2(Vector2.ZERO, sz),
+		"a borderless card with no type keeps no foil off its painting")
 	_ok(CardFaces.bare({}, false, true, true) == CardFaces.front_window({}), "control: a bordered card's foil is not its window")
-	print("cards_check: borderless - smallest name %s in %s at %d px; %d of 600 stock-only veils too heavy" % [worst["name"], worst["face"], worst["size"], stock_only])
+	print("cards_check: borderless - smallest name %s in %s at %d px; %d of 600 stock-only veils too heavy"
+		% [worst["name"], worst["face"], worst["size"], stock_only])
 	return true
 
 
-## The title screen: the name as large as fits the frame's width, up to its cap, on two lines where one would set it small, and the
-## byline under it, smaller; the same layout at any frame size, in proportion; the set dresser's color kept as written and anything
-## else read as the default; and a shade round the name - dark round a light one, light round a dark one - that every color reads
-## against.
+## The title screen: the name as large as fits the frame's width, up to its cap, on two lines where one would set it small, and
+## the byline under it, smaller; the same layout at any frame size, in proportion; the set dresser's color kept as written and
+## anything else read as the default; and a shade round the name - dark round a light one, light round a dark one - that every
+## color reads against.
 func _title_screen() -> bool:
 	var face := Fonts.face("roman")
 	var italic := Fonts.face(Fonts.BOOK_ITALIC)
@@ -1832,10 +1922,12 @@ func _title_screen() -> bool:
 		"the name runs wider than the frame allows")
 	_ok(size == cap or face.get_string_size("Trustworthy Tarot", HORIZONTAL_ALIGNMENT_LEFT, -1, size + 1).x > room,
 		"the name is set smaller than fits (%d px)" % size)
-	_ok(int(lines[1]["size"]) < size and float(lines[1]["y"]) > float(lines[0]["y"]), "the byline is not smaller and under the name")
+	_ok(int(lines[1]["size"]) < size and float(lines[1]["y"]) > float(lines[0]["y"]),
+		"the byline is not smaller and under the name")
 	_ok(absf((lay["box"] as Rect2).get_center().y - hd.y * TitleCard.MIDDLE) < 1.0, "the title is not centered where it is set")
 	var small: Array = TitleCard.layout(face, italic, "Trustworthy Tarot", "with Pen & Ink", Vector2(1280, 720))["lines"]
-	_ok(absf(float(small[0]["size"]) - size * 720.0 / 1080.0) <= 2.0, "the name is not set in proportion on a 720 frame: %d against %d" % [int(small[0]["size"]), size])
+	_ok(absf(float(small[0]["size"]) - size * 720.0 / 1080.0) <= 2.0,
+		"the name is not set in proportion on a 720 frame: %d against %d" % [int(small[0]["size"]), size])
 	var short: Array = TitleCard.layout(face, italic, "Tarot", "", hd)["lines"]
 	_ok(short.size() == 1 and int(short[0]["size"]) == cap, "a short name is not set at the cap: %s" % str(short))
 	# A long name goes on two lines, larger than one line would set it - two-sided: on one, it is small
@@ -1843,20 +1935,24 @@ func _title_screen() -> bool:
 	var one := TitleCard.fit_rows(face, PackedStringArray([long_name]), cap, room)
 	_ok(one < cap * TitleCard.TWO_LINES, "control: the long name sets large enough on one line (%d px)" % one)
 	var two: Array = TitleCard.layout(face, italic, long_name, "", hd)["lines"]
-	_ok(two.size() == 2 and int(two[0]["size"]) > one, "a long name was not set on two lines, larger than one would: %s" % str(two))
+	_ok(two.size() == 2 and int(two[0]["size"]) > one, "a long name was not set on two lines, larger than one would: %s"
+		% str(two))
 	if two.size() == 2:
 		_ok(String(two[0]["text"]) + " " + String(two[1]["text"]) == long_name, "the two lines are not the name")
 		for l in two:
-			_ok(face.get_string_size(String(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(l["size"])).x <= room, "a line of the long name runs wider than the frame allows")
+			_ok(face.get_string_size(String(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(l["size"])).x <= room,
+				"a line of the long name runs wider than the frame allows")
 	# The color is the set dresser's, kept as written; anything else reads as the default
 	var spec := CardTable.sanitize_table({"things": [], "title": {"color": "#1d2f5c", "why": "deep ink on pale straw"}}, {})
-	_ok(CardTable.title_ink(spec).to_html(false) == "1d2f5c" and String((spec["title"] as Dictionary)["why"]) == "deep ink on pale straw",
+	_ok(CardTable.title_ink(spec).to_html(false) == "1d2f5c" and String((spec["title"] as Dictionary)["why"])
+		== "deep ink on pale straw",
 		"the set dresser's color was not kept: %s" % str(spec["title"]))
 	var cream := Colors.color(TitleCard.INK)
 	for junk in [{"color": "red"}, {"color": "#12345"}, {"color": 7}, {"colour": "#1d2f5c"}, "#1d2f5c", null]:
 		var j := CardTable.sanitize_table({"title": junk}, {})
 		_ok((j["title"] as Dictionary).is_empty() and CardTable.title_ink(j) == cream, "a title of %s was kept" % str(junk))
-	_ok(CardTable.title_ink(CardTable.default_table({"candles": 1}, 3)) == cream, "a table with no title is not printed in the default")
+	_ok(CardTable.title_ink(CardTable.default_table({"candles": 1}, 3)) == cream,
+		"a table with no title is not printed in the default")
 	# The shade: every color reads against its own - two-sided, the ink itself as its shade reads against nothing
 	var worst := INF
 	for h in 12:
@@ -1884,22 +1980,33 @@ func _candles() -> bool:
 		"brass": {"kind": "metal", "color": "#b48a43"}, "slate": {"kind": "stone", "color": "#444a50"}}
 	var arm := {"parts": [
 		{"shape": "tube", "path": [[0, 12, 0], [5, 13, 0], [8, 15, 0]], "radius": 0.4, "material": "brass"},
-		{"shape": "lathe", "profile": [[0, 0], [1.4, 0.2], [1.6, 1.2], [1.4, 1.2], [1.2, 0.4], [0, 0.4]], "at": [8, 15, 0], "material": "brass"},
+		{"shape": "lathe", "profile": [[0, 0], [1.4, 0.2], [1.6, 1.2], [1.4, 1.2], [1.2, 0.4], [0, 0.4]], "at": [8, 15, 0],
+			"material": "brass"},
 		{"shape": "lathe", "profile": [[0, 0], [0.9, 0], [0.9, 9], [0, 9]], "at": [8, 15.4, 0], "material": "wax", "wick": true}],
 		"copies": {"ring": {"count": 5, "radius": 0}}}
 	var spec := CardTable.sanitize_table({"materials": mats, "things": [
-		{"name": "a three-wick pillar", "parts": [{"shape": "lathe", "profile": [[0, 0], [5, 0], [5, 6], [0, 6]], "material": "wax", "wicks": 3}]},
-		{"name": "two wicks by hand", "parts": [{"shape": "lathe", "profile": [[0, 0], [4, 0], [4, 5], [0, 5]], "material": "wax", "wicks": [[-2, 0], [2, 0]]}]},
+		{"name": "a three-wick pillar",
+			"parts": [{"shape": "lathe", "profile": [[0, 0], [5, 0], [5, 6], [0, 6]], "material": "wax", "wicks": 3}]},
+		{"name": "two wicks by hand",
+			"parts": [{"shape": "lathe", "profile": [[0, 0], [4, 0], [4, 5], [0, 5]], "material": "wax",
+			"wicks": [[-2, 0], [2, 0]]}]},
 		{"name": "a tea light", "parts": [
 			{"shape": "lathe", "profile": [[0, 0], [1.9, 0], [1.9, 1.6], [1.8, 1.6], [1.8, 0.1], [0, 0.1]], "material": "tin"},
-			{"shape": "lathe", "profile": [[0, 0], [1.8, 0], [1.8, 1.3], [0, 1.3]], "at": [0, 0.1, 0], "material": "wax", "wick": true}]},
+			{"shape": "lathe", "profile": [[0, 0], [1.8, 0], [1.8, 1.3], [0, 1.3]], "at": [0, 0.1, 0], "material": "wax",
+				"wick": true}]},
 		{"name": "a candelabra", "parts": [
 			{"shape": "lathe", "profile": [[0, 0], [5, 0], [4, 1], [1, 2], [0.8, 14], [0, 14]], "material": "brass"}, arm]},
-		{"name": "a hexagonal candle", "parts": [{"shape": "extrude", "outline": "polygon", "sides": 6, "size": [6, 6], "height": 8,
+		{"name": "a hexagonal candle",
+			"parts": [{"shape": "extrude", "outline": "polygon", "sides": 6, "size": [6, 6], "height": 8,
 			"taper": 0.1, "material": "wax", "wicks": 2}]},
-		{"name": "a star tray", "parts": [{"shape": "extrude", "outline": "star", "sides": 5, "size": [12, 12], "height": 1.5, "wall": 0.4, "material": "brass"}]},
-		{"name": "a slate heart", "parts": [{"shape": "extrude", "outline": "heart", "size": [8, 7], "height": 1, "bevel": 0.3, "material": "slate"}]},
-		{"name": "an outline of its own", "parts": [{"shape": "extrude", "points": [[0, 0], [6, 0], [6, 4], [3, 1.5], [0, 4]], "height": 2, "material": "slate"}]},
+		{"name": "a star tray",
+			"parts": [{"shape": "extrude", "outline": "star", "sides": 5, "size": [12, 12], "height": 1.5, "wall": 0.4,
+			"material": "brass"}]},
+		{"name": "a slate heart",
+			"parts": [{"shape": "extrude", "outline": "heart", "size": [8, 7], "height": 1, "bevel": 0.3, "material": "slate"}]},
+		{"name": "an outline of its own",
+			"parts": [{"shape": "extrude", "points": [[0, 0], [6, 0], [6, 4], [3, 1.5], [0, 4]], "height": 2,
+			"material": "slate"}]},
 		]}, {})
 	var things: Array = spec["things"]
 	_ok(things.size() == 8, "%d of 8 candles and extrudes survived sanitizing" % things.size())
@@ -1935,7 +2042,8 @@ func _candles() -> bool:
 		for j in range(i + 1, w3.size()):
 			apart = minf(apart, a.distance_to(w3[j]))
 	_ok(w3.size() == 3 and apart > 0.03 and out < 0.045 and low > 0.054 and high <= 0.0601,
-		"a pillar's three wicks do not stand apart on its pool: %d, %.3f apart, %.3f out, %.4f-%.4f high" % [w3.size(), apart, out, low, high])
+		"a pillar's three wicks do not stand apart on its pool: %d, %.3f apart, %.3f out, %.4f-%.4f high"
+			% [w3.size(), apart, out, low, high])
 	var w2: Array = (built[1] as Dictionary)["wicks"]
 	_ok(w2.size() == 2 and absf(absf((w2[0] as Vector3).x) - 0.02) < 0.001 and absf((w2[0] as Vector3).z) < 0.001
 		and (w2[0] as Vector3).x * (w2[1] as Vector3).x < 0.0, "wicks placed by hand are not where they were put: %s" % str(w2))
@@ -1949,12 +2057,15 @@ func _candles() -> bool:
 	for w in w5:
 		var q: Vector3 = w
 		placed += 1 if absf(Vector2(q.x, q.z).distance_to(axis) - 0.08) < 0.006 and absf(q.y - 0.244) < 0.006 else 0
-	_ok(w5.size() == 5 and placed == 5, "a candelabra written once does not hold a flame in each of its 5 cups (%d flames, %d in place)" % [w5.size(), placed])
+	_ok(w5.size() == 5 and placed == 5,
+		"a candelabra written once does not hold a flame in each of its 5 cups (%d flames, %d in place)" % [w5.size(), placed])
 	# The table's caps: four lit things at most - the hexagonal candle, the fifth, stands unlit - and
 	# a part past the flames one thing may have is put out, alone
-	_ok(Props.flames_of((things[4] as Dictionary)["parts"][0]) == 0, "a fifth lit thing was left burning (the table allows %d)" % CardTable.MAX_CANDLES)
+	_ok(Props.flames_of((things[4] as Dictionary)["parts"][0]) == 0, "a fifth lit thing was left burning (the table allows %d)"
+		% CardTable.MAX_CANDLES)
 	var crowd := CardTable.sanitize_table({"materials": mats, "things": [{"name": "a wall of candles", "parts": [
-		{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 6], [0, 6]], "material": "wax", "wicks": 3, "copies": {"ring": {"count": 6, "radius": 6}}},
+		{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 6], [0, 6]], "material": "wax", "wicks": 3,
+			"copies": {"ring": {"count": 6, "radius": 6}}},
 		{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 6], [0, 6]], "material": "wax", "wick": true}]}]}, {})
 	var wall_parts: Array = (crowd["things"][0] as Dictionary)["parts"]
 	_ok(Props.flames_of(wall_parts[0]) == 0 and Props.flames_of(wall_parts[1]) == 1,
@@ -1968,7 +2079,8 @@ func _candles() -> bool:
 	for k in Props.MAX_PARTS + 4:
 		many.append({"shape": "ball", "radius": 1, "at": [k % 30, 0, k / 30]})
 	var deep := Props.sanitize({"things": [{"name": "nested", "parts": [nest]}, {"name": "crowded", "parts": [{"parts": many}]},
-		{"name": "repeated", "parts": [{"parts": [{"shape": "ball", "radius": 0.5, "copies": {"line": {"count": 24, "step": [1, 0, 0]}}}],
+		{"name": "repeated",
+			"parts": [{"parts": [{"shape": "ball", "radius": 0.5, "copies": {"line": {"count": 24, "step": [1, 0, 0]}}}],
 			"copies": {"ring": {"count": 24, "radius": 20}}}]}]}, ["#112233"])
 	var leaves := func(parts: Array, f: Callable) -> int:
 		var c := 0
@@ -1977,15 +2089,18 @@ func _candles() -> bool:
 		return c
 	var nested := int(leaves.call((deep["things"][0] as Dictionary)["parts"], leaves))
 	_ok(nested == 3, "groups nested past %d deep were kept (%d parts)" % [Props.MAX_DEPTH, nested])
-	_ok(int(leaves.call((deep["things"][1] as Dictionary)["parts"], leaves)) == Props.MAX_PARTS, "a group's parts did not count toward the %d" % Props.MAX_PARTS)
+	_ok(int(leaves.call((deep["things"][1] as Dictionary)["parts"], leaves)) == Props.MAX_PARTS,
+		"a group's parts did not count toward the %d" % Props.MAX_PARTS)
 	var rep := Props.build(deep["things"][2], deep["materials"], 5)
-	var one := Props.build(Props.sanitize({"things": [{"name": "one", "parts": [{"shape": "ball", "radius": 0.5}]}]}, ["#112233"])["things"][0],
+	var one := Props.build(Props.sanitize({"things": [{"name": "one", "parts": [{"shape": "ball", "radius": 0.5}]}]},
+		["#112233"])["things"][0],
 		deep["materials"], 5)
 	var per := ((one["meshes"][0] as MeshInstance3D).mesh as ArrayMesh).surface_get_array_len(0)
 	var total := 0
 	for m in rep["meshes"]:
 		total += ((m as MeshInstance3D).mesh as ArrayMesh).surface_get_array_len(0)
-	_ok(total > 0 and total <= per * Props.MAX_INSTANCES, "24 copies of 24 copies made %d balls (a thing makes %d at most)" % [total / maxi(per, 1), Props.MAX_INSTANCES])
+	_ok(total > 0 and total <= per * Props.MAX_INSTANCES, "24 copies of 24 copies made %d balls (a thing makes %d at most)"
+		% [total / maxi(per, 1), Props.MAX_INSTANCES])
 	for b in built + [rep, one]:
 		((b as Dictionary)["node"] as Node).free()
 	# the set dresser is told all of it
@@ -2007,32 +2122,38 @@ func _room_prompt() -> bool:
 		var a0 := CardTable.backdrop_share(v, float(b[0]))
 		var a1 := CardTable.backdrop_share(v, float(b[1]))
 		if not (float(b[0]) < float(b[1]) and float(v["tilt"]) >= float(b[0]) - 0.5 and float(v["tilt"]) <= float(b[1]) + 0.5
-				and a0 > 0.35 and a1 < 0.65 and CardTable.backdrop_share(v, 0.0) < a0 and int(v["eye_cm"]) > 95 and int(v["eye_cm"]) < 125):
+				and a0 > 0.35 and a1 < 0.65 and CardTable.backdrop_share(v, 0.0) < a0 and int(v["eye_cm"]) > 95
+					and int(v["eye_cm"]) < 125):
 			lying = false
 			print("  view of %d: %s, band %.2f-%.2f" % [seed, v, a0, a1])
 	_ok(lying, "the band the camera sees past the table does not lie across the room picture's middle")
 	var view := CardTable.backdrop_view(1234)
 	var level := view.duplicate()
 	level["tilt"] = 0.0
-	_ok(CardTable.backdrop_share(level, float((view["band"] as Array)[0])) > 0.7, "control: a level picture's band is not in its bottom part")
+	_ok(CardTable.backdrop_share(level, float((view["band"] as Array)[0])) > 0.7,
+		"control: a level picture's band is not in its bottom part")
 	var band: Array = view["band"]
 	var from := roundi(CardTable.backdrop_share(view, float(band[0])) * 100.0)
 	var to := roundi(CardTable.backdrop_share(view, float(band[1])) * 100.0)
 	var p := TablePrompts.backdrop_image({"setting": "a quiet room", "palette": ["#112233"]}, "/tmp/x.png", view)
-	_ok(p.contains("TILTED DOWN %d degrees" % roundi(float(view["tilt"]))) and p.contains("%d mm lens" % int(CardTable.BACKDROP_LENS))
+	_ok(p.contains("TILTED DOWN %d degrees" % roundi(float(view["tilt"])))
+		and p.contains("%d mm lens" % int(CardTable.BACKDROP_LENS))
 		and p.contains("%d cm above the floor" % int(view["eye_cm"])) and p.contains("below about %d%%" % to)
 		and p.contains("cuts it at about %d%%" % from) and p.contains("ONLY A BAND"),
 		"the room's picture is not asked for tilted to the band the camera sees, through the table's lens, the band said where it falls")
 	return true
 
 
-## The cloth is a texture: asked for dry, bare and flat-lit at its true scale, landscape - and laid on the cloth with its pixels square.
+## The cloth is a texture: asked for dry, bare and flat-lit at its true scale, landscape - and laid on the cloth with its pixels
+## square.
 func _cloth_prompt() -> bool:
-	var p := TablePrompts.surface_image({"surface": "a wet steel table beaded with seawater", "palette": ["#112233"]}, "/tmp/x.png")
+	var p := TablePrompts.surface_image({"surface": "a wet steel table beaded with seawater", "palette": ["#112233"]},
+		"/tmp/x.png")
 	_ok(p.contains("DRY AND BARE, whatever the description says") and p.contains("IT IS A TEXTURE")
 		and p.contains("no reflections") and p.contains("LANDSCAPE 3:2"),
 		"the cloth's picture is not asked for dry, bare, flat-lit and landscape")
-	_ok(p.contains("%d cm of the surface from side to side" % int(CardTable.CLOTH_PICTURE.x)), "the cloth's picture is not told its scale")
+	_ok(p.contains("%d cm of the surface from side to side" % int(CardTable.CLOTH_PICTURE.x)),
+		"the cloth's picture is not told its scale")
 	var plan := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, CardTable.FRAMES, [], FixtureDeck.cards())["prompt"])
 	_ok(plan.contains("the bare material, dry"), "the producer is not told the surface is the bare material, dry")
 	var cloth := Vector2(1.2, 0.72)
@@ -2042,7 +2163,8 @@ func _cloth_prompt() -> bool:
 		var across: float = cloth.x / (crop.size.x * pic.x)
 		var down: float = cloth.y / (crop.size.y * pic.y)
 		_ok(absf(across / down - 1.0) < 0.001 and crop.position.x >= 0.0 and crop.position.y >= 0.0
-			and crop.end.x <= 1.0001 and crop.end.y <= 1.0001, "a %s picture is laid on the cloth unevenly: %s" % [str(pic), str(crop)])
+			and crop.end.x <= 1.0001 and crop.end.y <= 1.0001, "a %s picture is laid on the cloth unevenly: %s"
+				% [str(pic), str(crop)])
 	var stretched := (cloth.x / 1024.0) / (cloth.y / 1024.0)
 	_ok(absf(stretched - 1.0) > 0.5, "control: a square picture stretched over the cloth is already even")
 	var wide := CardTable.cloth_crop(Vector2(CardTable.CLOTH_PICTURE.x, CardTable.CLOTH_PICTURE.y), cloth)
@@ -2051,36 +2173,43 @@ func _cloth_prompt() -> bool:
 
 
 ## More than one voice: the reader is told the show's other voices and how to hand one a line - and a show with one voice is told
-## nothing of it (two-sided); the cues a writer sends are held to the show's own names (any spelling of one; anyone else's cue taken
-## out, its words kept); and the script keeps them for the voice, on lines of their own, never as words the table follows, every
-## passage opening in the reader's voice - two-sided against the passages simply joined.
+## nothing of it (two-sided); the cues a writer sends are held to the show's own names (any spelling of one; anyone else's cue
+## taken out, its words kept); and the script keeps them for the voice, on lines of their own, never as words the table follows,
+## every passage opening in the reader's voice - two-sided against the passages simply joined.
 func _familiar() -> bool:
 	var ep := _episode(2)
-	var prod := TableProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards(), "voices": ["Narrator", "Familiar"]})
+	var prod := TableProducer.new(ep,
+		{"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards(), "voices": ["Narrator", "Familiar"]})
 	var told := String(prod.say_prompt("1")["prompt"])
 	_ok(told.contains("OTHER VOICES: Familiar.") and told.contains("<!-- speaker: Familiar -->")
 		and told.contains("<!-- speaker: %s -->" % Manuscript.NARRATOR) and told.contains("write every word of it - your own"),
 		"the reader is not told the show's other voice and how to hand it a line")
-	var alone := TableProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards(), "voices": ["Narrator"]})
-	_ok(not String(alone.say_prompt("1")["prompt"]).contains("speaker:"), "control: a show with one voice is told about speaker cues")
+	var alone := TableProducer.new(ep,
+		{"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards(), "voices": ["Narrator"]})
+	_ok(not String(alone.say_prompt("1")["prompt"]).contains("speaker:"),
+		"control: a show with one voice is told about speaker cues")
 	# Landing: the show's own spelling, and no voice the show does not have
 	var landed := TableProducer.own_voices("Hello.\n<!-- speaker: familiar -->\nOh no.\n<!-- speaker: Spirit -->\nBoo. <!-- speaker: NARRATOR --> Hush.", ["Familiar"])
 	_ok(landed.contains("<!-- speaker: Familiar -->") and landed.contains("<!-- speaker: %s -->" % Manuscript.NARRATOR)
 		and not landed.contains("Spirit") and landed.contains("Boo.") and landed.contains("Oh no."),
 		"a writer's cues are not held to the show's voices: %s" % landed.c_escape())
-		# the reader is the show's first voice, whatever its name: a show reading as "Ryan" is told of its familiar alone, and a cue naming Ryan hands the line back to the reader
-	var ryan := TableProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards(), "voices": ["Ryan", "Familiar"]})
+		# the reader is the show's first voice, whatever its name: a show reading as "Ryan" is told of its familiar alone, and a
+		# cue naming Ryan hands the line back to the reader
+	var ryan := TableProducer.new(ep,
+		{"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards(), "voices": ["Ryan", "Familiar"]})
 	var told_ryan := String(ryan.say_prompt("1")["prompt"])
 	_ok(told_ryan.contains("OTHER VOICES: Familiar.") and not told_ryan.contains("<!-- speaker: Ryan -->"),
 		"a show whose reader is named Ryan is told Ryan is another voice")
-	var back := TableProducer.own_voices("Hi.\n<!-- speaker: Familiar -->\nBoo.\n<!-- speaker: ryan -->\nBack.", ["Familiar"], "Ryan")
+	var back := TableProducer.own_voices("Hi.\n<!-- speaker: Familiar -->\nBoo.\n<!-- speaker: ryan -->\nBack.", ["Familiar"],
+		"Ryan")
 	_ok(back.contains("<!-- speaker: %s -->" % Manuscript.NARRATOR) and not back.contains("ryan") and back.contains("Back."),
 		"a cue naming the reader by its own name did not hand the line back to the reader: %s" % back.c_escape())
 	# The script: a card ends on the familiar's quip (written inline, as a writer may); the next opens in the reader's
 	var texts := ["Hello, my loves. Welcome back.\n<!-- speaker: Familiar -->\nHere we go again.\n<!-- speaker: Narrator -->\nShush. Let's shuffle.",
 		"The Tower. Big changes for you. <!-- speaker: Familiar --> There is always a tower.",
 		"The Star. Hope, my loves, hope.", "That is the reading. Go and do the thing."]
-	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": texts[0]}, {"kind": "draw", "card": 1, "text": texts[1]},
+	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": texts[0]},
+		{"kind": "draw", "card": 1, "text": texts[1]},
 		{"kind": "draw", "card": 2, "text": texts[2]}, {"kind": "spread", "card": 0, "text": texts[3]}])
 	var p := CardReading.parse(script)
 	var who: Array = []
@@ -2097,12 +2226,14 @@ func _familiar() -> bool:
 		"a cue's words are among the words the table follows")
 	_ok(String(p["speakable"]).count("action-hold") == 5, "a table's rest was lost among the cues (its settle and 4 actions)")
 	var naive := ""
-	for q in Manuscript.passages("\n\n".join(PackedStringArray(texts)).replace(" <!-- speaker: Familiar --> ", "\n<!-- speaker: Familiar -->\n")):
+	for q in Manuscript.passages("\n\n".join(PackedStringArray(texts)).replace(" <!-- speaker: Familiar --> ",
+		"\n<!-- speaker: Familiar -->\n")):
 		if String((q as Dictionary)["text"]).contains("The Star"):
 			naive = String((q as Dictionary)["speaker"])
 	_ok(naive == "Familiar", "control: passages simply joined still gave the next card to the reader (%s)" % naive)
 	# What earlier episodes said keeps who said it
-	_ok(TablePrompts.heard("Hi.\n<!-- speaker: Familiar -->\nNo.").contains("(Familiar:) No."), "an earlier episode's quip is not marked as the familiar's")
+	_ok(TablePrompts.heard("Hi.\n<!-- speaker: Familiar -->\nNo.").contains("(Familiar:) No."),
+		"an earlier episode's quip is not marked as the familiar's")
 	return true
 
 
@@ -2155,7 +2286,8 @@ func _archive() -> bool:
 		"a producer with no earlier episodes is shown some, or asked for their habits")
 	_ok(not (designer.call(1) as String).contains("EARLIER DECKS"), "a designer with no earlier decks is shown one")
 	for who in ["intro", "1", "close"]:
-		_ok(not String(prod.say_prompt(who)["prompt"]).contains("HOW EARLIER"), "a reader alone in its show is told what earlier ones said (%s)" % who)
+		_ok(not String(prod.say_prompt(who)["prompt"]).contains("HOW EARLIER"),
+			"a reader alone in its show is told what earlier ones said (%s)" % who)
 	# An earlier episode beside it
 	var old := TableEpisode.open(show, 1111)
 	old.write_json("plan", {"episode_title": "OLD-TITLE", "audience": "OLD-AUDIENCE", "topic": "OLD-TOPIC",
@@ -2163,7 +2295,8 @@ func _archive() -> bool:
 		"spread": {"name": "OLD-SPREAD", "positions": []},
 		"look": {"deck_name": "Old Deck", "deck_style": "OLD-STYLE", "frame": {"stock": "#123456"},
 			"surface": "OLD-CLOTH", "setting": "OLD-ROOM", "light": {"kind": "OLD-LIGHT"}}})
-	old.write_json("draw", {"seed": 1111, "cards": [{"name": "The Tower"}, {"name": "The Fool", "jumper": true}, {"name": "The Sun"}]})
+	old.write_json("draw",
+		{"seed": 1111, "cards": [{"name": "The Tower"}, {"name": "The Fool", "jumper": true}, {"name": "The Sun"}]})
 	for k in range(1, 4):
 		old.write_json("design:%d" % k, {"art": "OLD-ART-%d of the old deck" % k, "booklet": {"upright": "u"}})
 	old.write_text("say:intro", "Hello, my loves. OLD-OPENING, welcome.")
@@ -2174,17 +2307,21 @@ func _archive() -> bool:
 	old.write_json("table", {"things": [{"name": "OLD-THING"}], "light": {"sun": {"look": "sun", "from": "left", "height": 20},
 		"through": [{"name": "OLD-BLINDS", "kind": "blinds"}]}})
 	var past := TableEpisode.archive(show, 4242)
-	_ok(past.size() == 1 and int((past[0] as Dictionary)["seed"]) == 1111, "the archive is not the other episode alone: %s" % str(past))
+	_ok(past.size() == 1 and int((past[0] as Dictionary)["seed"]) == 1111, "the archive is not the other episode alone: %s"
+		% str(past))
 	_ok(((past[0] as Dictionary)["things"] as Array) == ["OLD-THING"], "the archive does not hold the earlier table's things")
-	_ok(String((past[0] as Dictionary)["light"]).contains("OLD-BLINDS") and String((past[0] as Dictionary)["light"]).contains("from the left"),
+	_ok(String((past[0] as Dictionary)["light"]).contains("OLD-BLINDS")
+		and String((past[0] as Dictionary)["light"]).contains("from the left"),
 		"the archive does not hold the earlier table's light: %s" % String((past[0] as Dictionary)["light"]))
 	ep.write_json("table", {"things": [{"name": "THIS-THING"}]})
-	_ok(String((TableEpisode.archive(show, 1111)[0] as Dictionary)["light"]).is_empty(), "a table with no light of its own is archived with one")
+	_ok(String((TableEpisode.archive(show, 1111)[0] as Dictionary)["light"]).is_empty(),
+		"a table with no light of its own is archived with one")
 	_ok(TableEpisode.archive(show, 1111).size() == 1 and int((TableEpisode.archive(show, 1111)[0] as Dictionary)["seed"]) == 4242,
 		"an episode is its own history")
 	# The producer: every choice the earlier one made, and the habits asked for
 	var pp := producer.call() as String
-	for mark in ["OLD-TITLE", "OLD-PREMISE", "OLD-MOOD", "OLD-BIT", "OLD-STYLE", "OLD-ART-1", "OLD-ART-3", "#123456", "OLD-CLOTH", "OLD-ROOM", "OLD-LIGHT", "OLD-SPREAD"]:
+	for mark in ["OLD-TITLE", "OLD-PREMISE", "OLD-MOOD", "OLD-BIT", "OLD-STYLE", "OLD-ART-1", "OLD-ART-3", "#123456", "OLD-CLOTH",
+		"OLD-ROOM", "OLD-LIGHT", "OLD-SPREAD"]:
 		_ok(pp.contains(mark), "the producer is not shown the earlier episode's %s" % mark)
 	_ok(pp.contains("\"habits\"") and pp.contains("THE SHOW'S HABITS"), "the producer is not asked to name the show's habits")
 	_ok(not pp.contains("THIS-TITLE") and not pp.contains("THIS-PREMISE"), "the producer is shown the episode it is planning")
@@ -2197,30 +2334,37 @@ func _archive() -> bool:
 	# The reader, through the producer itself: what was heard at the same point, the brief's own words
 	# left out, card names masked
 	var intro := String(prod.say_prompt("intro")["prompt"])
-	_ok(intro.contains("HOW EARLIER EPISODES OPENED") and intro.contains("OLD-OPENING"), "the intro is not shown how earlier episodes opened")
+	_ok(intro.contains("HOW EARLIER EPISODES OPENED") and intro.contains("OLD-OPENING"),
+		"the intro is not shown how earlier episodes opened")
 	_ok(not intro.contains("Hello, my loves"), "the intro's record keeps the greeting the brief gives every episode")
 	var one := String(prod.say_prompt("1")["prompt"])
-	_ok(one.contains("HOW EARLIER EPISODES MET A CARD") and one.contains("OLD-REACTION"), "a card's passage is not shown how earlier ones met a card")
+	_ok(one.contains("HOW EARLIER EPISODES MET A CARD") and one.contains("OLD-REACTION"),
+		"a card's passage is not shown how earlier ones met a card")
 	_ok(not one.contains("OLD-JUMPER"), "a card's passage is shown how a jumper was met")
 	_ok(not one.contains("The Moon") and not one.contains("the Moon") and one.contains("[card]"),
 		"a later card reached a reader through an earlier episode's words")
 	_ok(one.contains("Your running bit: THIS-BIT"), "the reader is not told the episode's running bit")
 	var close := String(prod.say_prompt("close")["prompt"])
-	_ok(close.contains("HOW EARLIER EPISODES CLOSED") and close.contains("OLD-CLOSING"), "the close is not shown how earlier episodes closed")
+	_ok(close.contains("HOW EARLIER EPISODES CLOSED") and close.contains("OLD-CLOSING"),
+		"the close is not shown how earlier episodes closed")
 	_ok(close.contains("- \"So overall, OLD-CLOSING.\"\n") and not close.contains("Go and do the thing"),
 		"the close's record keeps the sign-off the brief gives every episode, or a mark")
 	var jumper: Dictionary = (drawn[0] as Dictionary).duplicate()
 	jumper["jumper"] = true
-	var jp := String(TablePrompts.reader("Test Tarot", brief, plan, "1", prod._said(0), [jumper], 3, false, past, names)["prompt"])
+	var jp := String(TablePrompts.reader("Test Tarot", brief, plan, "1", prod._said(0), [jumper], 3, false, past,
+		names)["prompt"])
 	_ok(jp.contains("HOW EARLIER EPISODES MET A JUMPER") and jp.contains("OLD-JUMPER") and not jp.contains("OLD-REACTION"),
 		"a jumper's passage is not shown how earlier jumpers were met, and only that")
 	# Controls: unmasked, the later card is there; with no brief, the greeting stays
-	var bare := String(TablePrompts.reader("Test Tarot", brief, plan, "1", prod._said(0), prod._drawn(1), 3, false, past, [])["prompt"])
+	var bare := String(TablePrompts.reader("Test Tarot", brief, plan, "1", prod._said(0), prod._drawn(1), 3, false, past,
+		[])["prompt"])
 	_ok(bare.contains("the Moon"), "control: the mask check is blind - unmasked, the earlier reader's Moon is not there")
 	_ok(TablePrompts.unfixed("Hello, my loves. Okay.", "").contains("Hello, my loves"),
 		"control: a greeting the brief does not give is dropped")
-	_ok(TablePrompts.mask_cards("Oh. The Tower, and the Ace of Cups.", ["The Tower", "Ace of Cups", "Ace"]) == "Oh. [card], and [card].",
-		"card names are not masked whole: %s" % TablePrompts.mask_cards("Oh. The Tower, and the Ace of Cups.", ["The Tower", "Ace of Cups", "Ace"]))
+	_ok(TablePrompts.mask_cards("Oh. The Tower, and the Ace of Cups.", ["The Tower", "Ace of Cups", "Ace"])
+		== "Oh. [card], and [card].",
+		"card names are not masked whole: %s"
+			% TablePrompts.mask_cards("Oh. The Tower, and the Ace of Cups.", ["The Tower", "Ace of Cups", "Ace"]))
 	# A plan lands with its habits and its running bit in the shape their readers expect
 	var fresh := TableEpisode.open(show, 2222)
 	var lp := TableProducer.new(fresh, {"title": "T", "brief": brief, "deck": FixtureDeck.cards()})

@@ -59,8 +59,8 @@ def check(ok, what):
 
 
 def surface(more=None):
-    """A 60 mm square, a disc of face; the picture a white ground with a plum disc 14 mm across at its middle; `more` paints on the table
-    beside the white and the plum. -> (painter, disc mask, white, plum)."""
+    """A 60 mm square, a disc of face; the picture a white ground with a plum disc 14 mm across at its middle; `more` paints on
+    the table beside the white and the plum. -> (painter, disc mask, white, plum)."""
     from run import FromSpec
     from canvas import PX
     from plan import PlanPainter
@@ -74,15 +74,16 @@ def surface(more=None):
     pic[..., :3] = white
     pic[..., 3] = face
     pic[((xx - 30) ** 2 + (yy - 30) ** 2 < 7 ** 2) & face, :3] = plum
-    spec = {"paints": {"white paint": "#f6f3ec", "plum cream": "#4a2a3e", **(more or {})}, "bare": "#c89e80", "px": px, "size": [n, n]}
+    spec = {"paints": {"white paint": "#f6f3ec", "plum cream": "#4a2a3e", **(more or {})}, "bare": "#c89e80", "px": px,
+        "size": [n, n]}
     ref = FromSpec(spec, pic)
     p = PlanPainter(ref, list(TOOLS), 1)
     p.layer_name = "test"
     h, w = ref.h, ref.w
     Y, X = (np.mgrid[0:h, 0:w] + 0.5) / PX
     disc = ((X - 30) ** 2 + (Y - 30) ** 2 < 7 ** 2) & ref.face
-    # (...the ground and the disc laid straight onto the canvas, its paint pre-multiplied sRGB as the canvas keeps it: what is under the
-    # hand, not what it is tested on)
+    # (...the ground and the disc laid straight onto the canvas, its paint pre-multiplied sRGB as the canvas keeps it: what is
+    # under the hand, not what it is tested on)
     a = ref.face * 1.0
     p.cv.pre[...] = white[None, None, :] * a[..., None]
     p.cv.alp[...] = a
@@ -91,8 +92,8 @@ def surface(more=None):
 
 
 def base_surface(paints, color, mm):
-    """A bare square `mm` across, a disc of face nearly as wide, its picture all `color` (sRGB), the table's `paints` - nothing laid yet.
-    -> the painter."""
+    """A bare square `mm` across, a disc of face nearly as wide, its picture all `color` (sRGB), the table's `paints` - nothing
+    laid yet. -> the painter."""
     from run import FromSpec
     from plan import PlanPainter
     from tools import TOOLS
@@ -127,7 +128,8 @@ def main():
     off = np.abs(p.cv.pre - before.pre).max(-1)[past]
     tool = p.hand.tool
     check(len(p.laid) > n0 and float(off.max()) < 0.01,
-          "the fat brush's blend stays inside the disc: %d pulls with the %s, most off past it %.4f" % (len(p.laid) - n0, tool, off.max()))
+          "the fat brush's blend stays inside the disc: %d pulls with the %s, most off past it %.4f" % (len(p.laid) - n0, tool,
+              off.max()))
     from tools import TOOLS
     half = TOOLS[tool]["mm"] * 0.3
     dt = ndimage.distance_transform_edt(disc)
@@ -139,7 +141,8 @@ def main():
     path = np.stack([(xs[o] + 0.5) / PX, (ys[o] + 0.5) / PX], 1)[::4]
     m = mk.soften(before, path, half, 1.5, 0.9, "wet_blend", tool)
     reach_past = np.abs(m.pre - before.pre[m.sl]).max(-1)[past[m.sl]]
-    check(float(reach_past.max()) > 0.03, "CONTROL: six tenths of a touch in from the edge, it reaches past it (most off %.3f)" % reach_past.max())
+    check(float(reach_past.max()) > 0.03,
+        "CONTROL: six tenths of a touch in from the edge, it reaches past it (most off %.3f)" % reach_past.max())
 
     # 2. a mark that changes nothing is never made
     p, disc, white, plum = surface()
@@ -157,7 +160,8 @@ def main():
         m = mk.soften(p.cv, pull, 3.0, 0.8, 0.9, "wet_blend", "flat", drag=drag)
         d = delta(oklab(p.cv.shown_of(m.pre, m.alp, p.cv.bare_lin)), p.cv.lab(m.sl))[far[m.sl]]
         if want:
-            check(float(d.max()) > 2.0, "a pull from the disc out over the white leaves a hint of plum 11-15 mm out (%.1f)" % d.max())
+            check(float(d.max()) > 2.0,
+                "a pull from the disc out over the white leaves a hint of plum 11-15 mm out (%.1f)" % d.max())
         else:
             check(float(d.max()) < 0.5, "CONTROL: with no drag, the white there is untouched (%.2f)" % d.max())
 
@@ -195,15 +199,18 @@ def main():
     err1_small = float(delta(p.cv.lab(), target)[small].mean())
     err1_big = float(delta(p.cv.lab(), target)[big].mean())
     check(kinds.count("blot") > 0 and tools == {"bud"} and err1_small < err0_small * 0.4,
-          "the small spill is blotted with the cotton swab (%d blots): %.1f -> %.1f off the picture" % (kinds.count("blot"), err0_small, err1_small))
+          "the small spill is blotted with the cotton swab (%d blots): %.1f -> %.1f off the picture" % (kinds.count("blot"),
+              err0_small, err1_small))
     check(any(k != "blot" for k in kinds) and err1_big < err0_big * 0.5,
-          "the big spill is painted back over (%d marks): %.1f -> %.1f off the picture (%s)" % (sum(k != "blot" for k in kinds), err0_big, err1_big, said))
+          "the big spill is painted back over (%d marks): %.1f -> %.1f off the picture (%s)" % (sum(k != "blot" for k in kinds),
+              err0_big, err1_big, said))
     p2, disc2, _, _ = surface()
     before2 = p2.cv.copy()
     p2.cv.pre[big] = plum
     n0 = len(p2.laid)
     tidy(p2, before2, np.maximum(disc2 * 1.0, big * 1.0), p2.ref.lab, p2.ref.face)
-    check(len(p2.laid) == n0, "CONTROL: a patch inside where the layer changes things is its own, and left (%d marks)" % (len(p2.laid) - n0))
+    check(len(p2.laid) == n0,
+        "CONTROL: a patch inside where the layer changes things is its own, and left (%d marks)" % (len(p2.laid) - n0))
 
     # 7. a cleanup paints back what was there, and stays out of the layer
     p, disc, white, plum = surface({"amber cream": "#c89a2f"})
@@ -229,9 +236,11 @@ def main():
         shown = p.cv.lab()
         to_cream = float(delta(shown[out], oklab(np.broadcast_to(dec(cream), shown[out].shape).copy())).mean())
         to_white = float(delta(shown[out], oklab(np.broadcast_to(dec(white), shown[out].shape).copy())).mean())
-        check(float(np.abs(p.cv.pre[disc] - held).max()) < 0.01, "the disc's own paint is untouched by its cleanup (most off %.4f)"
+        check(float(np.abs(p.cv.pre[disc] - held).max()) < 0.01,
+            "the disc's own paint is untouched by its cleanup (most off %.4f)"
               % np.abs(p.cv.pre[disc] - held).max())
-        check(to_cream < to_white, "the big spill is painted back nearer the cream ground (%.1f) than the white (%.1f)" % (to_cream, to_white))
+        check(to_cream < to_white,
+            "the big spill is painted back nearer the cream ground (%.1f) than the white (%.1f)" % (to_cream, to_white))
         med = np.median(p.ref.lab[big], axis=0)
         old = p.opt_names[int(np.argmin(np.linalg.norm((oklab(dec(p.opt_cols)) - med) * p.HUE, axis=1)))]
         check(old == "white paint", "CONTROL: the paint nearest the picture there, as the cleanup had used, is %s" % old)
@@ -256,7 +265,8 @@ def main():
     LP.SOFT_DRIFT = 0.0
     a0 = LP.layer_alpha(d, face, soft=True)
     LP.SOFT_DRIFT = saved
-    check(float((a0[face & ~shade] > 0.15).mean()) > 0.15, "CONTROL: with the floor it had, the redraw is %.0f%% its own" % (100 * (a0[face & ~shade] > 0.15).mean()))
+    check(float((a0[face & ~shade] > 0.15).mean()) > 0.15,
+        "CONTROL: with the floor it had, the redraw is %.0f%% its own" % (100 * (a0[face & ~shade] > 0.15).mean()))
 
     # 7. a base is one pot's paint
     import plan as plan_mod
@@ -268,13 +278,14 @@ def main():
     p._base({"name": "base", "how": "base", "paint": "auto"})
     laid = {lm[0].paint for lm in p.laid}
     check(p.ground in paints and laid == {p.ground},
-          "a base over a grey-green between white and olive is laid in one pot's paint: %s, its presses in %s" % (p.ground, sorted(laid)))
+          "a base over a grey-green between white and olive is laid in one pot's paint: %s, its presses in %s" % (p.ground,
+              sorted(laid)))
     check("+" in any_name, "CONTROL: of every paint and mix, the nearest is a mix (%s)" % any_name)
 
     # 8. a base's pats are a hand's, never a lattice
     def lattice(p):
-        """How regular the base's thin places are: the strongest peak of their autocorrelation 6-30 mm off its middle, over the middle
-        90 mm of the face (1 at its center)."""
+        """How regular the base's thin places are: the strongest peak of their autocorrelation 6-30 mm off its middle, over the
+        middle 90 mm of the face (1 at its center)."""
         n = int(30 * PX), int(120 * PX)
         a = p.cv.alp[n[0]:n[1], n[0]:n[1]]
         thin = (a < np.percentile(a, 10)).astype(float)
@@ -298,8 +309,10 @@ def main():
     plan_mod.PAT_WANDER = saved
     on_lattice, presses0 = lattice(p0), len(p0.laid)
     check(scattered < 0.3 and presses <= presses0 * 1.1,
-          "a base's thin places lie where its presses fell, no layout to them: %.2f regular, in %d presses" % (scattered, presses))
-    check(on_lattice > 0.45, "CONTROL: pressed on the sweep's lattice, its holes repeat (%.2f regular, %d presses)" % (on_lattice, presses0))
+          "a base's thin places lie where its presses fell, no layout to them: %.2f regular, in %d presses" % (scattered,
+              presses))
+    check(on_lattice > 0.45, "CONTROL: pressed on the sweep's lattice, its holes repeat (%.2f regular, %d presses)" % (on_lattice,
+        presses0))
 
     # 9. a base is even before the sponge is put down
     from scipy import ndimage as ndi
@@ -313,7 +326,9 @@ def main():
     p1._base({"name": "base", "how": "base", "paint": "white paint"})
     plan_mod.BASE_EVEN, plan_mod.BASE_PASSES = saved
     patchy = thin_share(p1)
-    check(even < 0.005, "a base is even before the sponge is put down: %.2f%% of the face under nine tenths, in %d presses" % (100 * even, presses))
+    check(even < 0.005,
+        "a base is even before the sponge is put down: %.2f%% of the face under nine tenths, in %d presses" % (100 * even,
+            presses))
     check(patchy > even * 2 and patchy > 0.005,
           "CONTROL: gone back over twice where under 0.8, as it was, %.2f%% is (%d presses)" % (100 * patchy, len(p1.laid)))
 
@@ -339,9 +354,11 @@ def main():
         return float(np.mean(oklab(dec(col))[:, 0]) - oklab(dec(plum[None]))[0, 0]), words
     kept, words = numbered(True)
     worked, words_was = numbered(False)
-    check(kept < NUMBERED_LIGHTER, "a part painted by numbers keeps its edge: the plum just inside a disc's edge %.1f lighter (OKLab x100) after %s"
+    check(kept < NUMBERED_LIGHTER,
+        "a part painted by numbers keeps its edge: the plum just inside a disc's edge %.1f lighter (OKLab x100) after %s"
           % (kept, ", ".join(words)))
-    check(worked > NUMBERED_LIGHTER * 2, "CONTROL: its edge against the white worked as a border, as it was, it is %.1f lighter (%s)"
+    check(worked > NUMBERED_LIGHTER * 2,
+        "CONTROL: its edge against the white worked as a border, as it was, it is %.1f lighter (%s)"
           % (worked, ", ".join(words_was)))
 
     # 11. no layer changes the face's own edge
@@ -350,8 +367,8 @@ def main():
     h, w = face.shape
     Y, X = (np.mgrid[0:h, 0:w] + 0.5) / PX
     r = np.sqrt((X - 30) ** 2 + (Y - 30) ** 2)
-    # (...two pictures of the same white face on black, the second's silhouette drawn two pixels inside the first's and blended into the
-    # black past it, as the image model redraws it - and a real step in it, a dark spot on the cheek)
+    # (...two pictures of the same white face on black, the second's silhouette drawn two pixels inside the first's and blended
+    # into the black past it, as the image model redraws it - and a real step in it, a dark spot on the cheek)
     before_pic = np.where((r < 28.0)[..., None], white, 0.0)
     edge = np.clip((27.5 - r) * PX * 0.5 + 0.5, 0.0, 1.0)[..., None]
     after_pic = white * edge
@@ -383,7 +400,8 @@ def main():
         q.keep_out = q.ref.face & ~ndimage.binary_dilation(disc, iterations=int(LP.FADE_PAST * PX))
         q.untaken = q.ref.face & ~disc
         try:
-            q._smudge({"name": "test", "how": "smudge", "mask": disc & (r < 4.0), "band": 5.0, "size": 5.0, "strength": 0.55, "inside": 0.25})
+            q._smudge({"name": "test", "how": "smudge", "mask": disc & (r < 4.0), "band": 5.0, "size": 5.0, "strength": 0.55,
+                "inside": 0.25})
         finally:
             q.keep_out = None
             q.untaken = None
@@ -393,8 +411,10 @@ def main():
         return float(np.mean(oklab(dec(col))[:, 0]) - oklab(dec(plum[None]))[0, 0])
     inside_only = faded(True)
     took_white = faded(False)
-    check(inside_only < NUMBERED_LIGHTER, "a fade kept inside a disc takes nothing from past it: the plum by its edge %.1f lighter" % inside_only)
-    check(took_white > NUMBERED_LIGHTER * 2, "CONTROL: taking up the white past the edge, as it did, it is %.1f lighter" % took_white)
+    check(inside_only < NUMBERED_LIGHTER,
+        "a fade kept inside a disc takes nothing from past it: the plum by its edge %.1f lighter" % inside_only)
+    check(took_white > NUMBERED_LIGHTER * 2,
+        "CONTROL: taking up the white past the edge, as it did, it is %.1f lighter" % took_white)
 
     print("FAILED: %d" % len(FAILS) if FAILS else "all passed")
     sys.exit(1 if FAILS else 0)

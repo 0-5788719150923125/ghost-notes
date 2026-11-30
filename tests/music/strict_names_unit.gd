@@ -49,26 +49,31 @@ func _cameras() -> void:
 		"a field its sort does not declare reads 0 and is reported, though the entry sets it")
 	_ok(Cameras.value({"sort": "dice"}, "sway") == 0.0 and Cameras.told("dice", "sway"),
 		"a field read from the wrong sort (the dice have no Sway) reads 0 and is reported")
-	_ok(Cameras.value({"sort": "nope"}, "lens") == 0.0 and Cameras.told("nope", "lens"), "an entry of no known sort reads 0 and is reported")
+	_ok(Cameras.value({"sort": "nope"}, "lens") == 0.0 and Cameras.told("nope", "lens"),
+		"an entry of no known sort reads 0 and is reported")
 	_ok(Cameras.sway_at(4.2, {"sort": "dice"}) == Vector3.ZERO and not Cameras.told("dice", ""),
 		"control: a sort with no Sway does not move, unreported")
 	_ok(Cameras.sway_at(4.2, {"sort": "creator", "sway": 2.0}) == Vector3.ZERO and Cameras.told("creator", "sway"),
 		"the creator's head, whose Sway is its own performance, does not move by Cameras.sway_at and is reported")
-	_ok(Cameras.sway_at(4.2, {"sort": "chair"}) != Vector3.ZERO and not Cameras.told("chair", "sway_speed"), "the chair, held by a hand, sways")
+	_ok(Cameras.sway_at(4.2, {"sort": "chair"}) != Vector3.ZERO and not Cameras.told("chair", "sway_speed"),
+		"the chair, held by a hand, sways")
 	var bad: Array = []
 	for k in Cameras.REGISTRY:
 		var fields: Dictionary = Registry.field(Cameras.REGISTRY, k, "fields", {})
 		var whole := Cameras.HELD.all(func(f: String) -> bool: return fields.has(f))
 		if bool(Registry.field(Cameras.REGISTRY, k, "held", false)) != whole:
 			bad.append(k)
-	_ok(bad.is_empty() and not Cameras.HELD.is_empty(), "a sort is held exactly where it declares the whole of HELD (not: %s)" % str(bad))
+	_ok(bad.is_empty() and not Cameras.HELD.is_empty(), "a sort is held exactly where it declares the whole of HELD (not: %s)"
+		% str(bad))
 
 
 func _media() -> void:
 	_ok(Format.uses("book", "camera") and not Format.uses("full", "camera") and not Format.told("format", "book")
 		and not Format.told("feature", "camera"), "control: a known format and group answer as its row says, unreported")
-	_ok(Format.uses("no_such_format", "camera") and Format.told("format", "no_such_format"), "an unknown format answers true and is reported")
-	_ok(Format.uses("full", "flourish") and Format.told("feature", "flourish"), "an unknown feature group answers true and is reported")
+	_ok(Format.uses("no_such_format", "camera") and Format.told("format", "no_such_format"),
+		"an unknown format answers true and is reported")
+	_ok(Format.uses("full", "flourish") and Format.told("feature", "flourish"),
+		"an unknown feature group answers true and is reported")
 	var bad: Array = []
 	for k in Format.REGISTRY:
 		for f in Registry.field(Format.REGISTRY, k, "uses", []):
@@ -79,6 +84,8 @@ func _media() -> void:
 
 func _show_sounds() -> void:
 	var says := Says.new()
-	_ok(says.sounds().size() == 1 and not ShowSounds.told(says.get_script()), "control: a show that says its sounds is not reported")
+	_ok(says.sounds().size() == 1 and not ShowSounds.told(says.get_script()),
+		"control: a show that says its sounds is not reported")
 	var silent := Silent.new()
-	_ok(silent.sounds().is_empty() and ShowSounds.told(silent.get_script()), "a show that does not say its sounds lists none and is reported")
+	_ok(silent.sounds().is_empty() and ShowSounds.told(silent.get_script()),
+		"a show that does not say its sounds lists none and is reported")

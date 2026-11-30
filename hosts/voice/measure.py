@@ -89,7 +89,8 @@ def of_samples(a, sr: int) -> dict:
     if ok.sum() >= 3:
         st = 12.0 * np.log2(f0[ok] / 100.0)
         lo_, med, hi_ = (float(np.percentile(st, q)) for q in (10, 50, 90))
-        out.update({"pitch": round(med, 2), "pitch_low": round(lo_, 2), "pitch_high": round(hi_, 2), "spread": round(hi_ - lo_, 2)})
+        out.update({"pitch": round(med, 2), "pitch_low": round(lo_, 2), "pitch_high": round(hi_, 2), "spread": round(hi_ - lo_,
+            2)})
     n = f0.size
     for k in range(TENTHS):
         a0, a1 = n * k // TENTHS, max(n * (k + 1) // TENTHS, n * k // TENTHS + 1)

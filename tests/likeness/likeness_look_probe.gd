@@ -189,7 +189,8 @@ func _crop_of(face: PackedVector2Array) -> Rect2i:
 	for p in face:
 		r = r.expand(p)
 	var s := maxf(r.size.x, r.size.y) * 1.6
-	return Rect2i(Vector2i(r.get_center() - Vector2(s, s) * 0.5), Vector2i(int(s), int(s))).intersection(Rect2i(Vector2i.ZERO, Vector2i(1920, 1080)))
+	return Rect2i(Vector2i(r.get_center() - Vector2(s, s) * 0.5),
+		Vector2i(int(s), int(s))).intersection(Rect2i(Vector2i.ZERO, Vector2i(1920, 1080)))
 
 
 ## Round the lips of [param face].

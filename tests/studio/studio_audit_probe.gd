@@ -1,26 +1,26 @@
 extends Node
 
-## Not a test. A real studio (the studio (data/formats/studio.json)) driven over show time headless, no GPU, and what it moves audited ([ShowAudit], sampled by
-## [RigSamples]): each wrong said once for every stretch it goes on for, with when and its worst. At every moment sampled the acts'
-## motions that reach it are waited for first; their sounds are never made or read, and the show's holds for them are passed by (the
-## probe drives the clock).
+## Not a test. A real studio (the studio (data/formats/studio.json)) driven over show time headless, no GPU, and what it moves
+## audited ([ShowAudit], sampled by [RigSamples]): each wrong said once for every stretch it goes on for, with when and its worst.
+## At every moment sampled the acts' motions that reach it are waited for first; their sounds are never made or read, and the
+## show's holds for them are passed by (the probe drives the clock).
 ##
 ##   tests/run_boot_probe.sh tests/studio/studio_audit_probe.gd 1800 [--rate 30] [--from 0] [--to S] [--acts]
 ##   tests/run_boot_probe.sh tests/studio/studio_audit_probe.gd 3600 --note <note .md> --episode <a copy of its episode folder> \
 ##       [--rate 30] [--from 0] [--to S] [--acts] [--at T,T] [--out <dir>]
 ##
 ## With no note, the fixture show: [constant FIXTURE] read at a steady voice ([method ActMarks.rehearsal]), its things the fixture
-## props (tests/fixtures/studio/), the head the fixture bank. With `--note` and `--episode`, a real episode as its last take played it:
-## the take's document and word times (the copy's `take.json`: `book`, `words`, `bookend`), its table read from the copy, the note's
-## Format block (makes, places, marks, takes, levels) and its Camera card's cameras.
+## props (tests/fixtures/studio/), the head the fixture bank. With `--note` and `--episode`, a real episode as its last take
+## played it: the take's document and word times (the copy's `take.json`: `book`, `words`, `bookend`), its table read from the
+## copy, the note's Format block (makes, places, marks, takes, levels) and its Camera card's cameras.
 ##
-## Read-only: the note and the copy are only read. The makes the note keeps are copied out of the library into the probe's own (`--out`,
-## by default the project's dist/show_audit/, which carries a .gdignore) and read from there, as the fixture props are kept there:
-## nothing is written but under it. `--acts` says where each act runs; `--at` each thing at those moments - its middle, its box in the
-## world, whether it is held and in view - and how deep each two are in each other.
+## Read-only: the note and the copy are only read. The makes the note keeps are copied out of the library into the probe's own
+## (`--out`, by default the project's dist/show_audit/, which carries a .gdignore) and read from there, as the fixture props are
+## kept there: nothing is written but under it. `--acts` says where each act runs; `--at` each thing at those moments - its
+## middle, its box in the world, whether it is held and in view - and how deep each two are in each other.
 
-## The fixture show's words: the blocks brought up, knocked and scraped, the brush over the windscreen and the lens, the fur rubbed and a
-## tap on the camera on its own.
+## The fixture show's words: the blocks brought up, knocked and scraped, the brush over the windscreen and the lens, the fur
+## rubbed and a tap on the camera on its own.
 const FIXTURE := """Hello there. A quiet one tonight, just the sounds and me.
 
 <!-- rub: fur, left, 8 -->
@@ -63,7 +63,8 @@ func _ready() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	var opt := {"rate": "30", "from": "0", "to": "", "note": "", "episode": "", "at": "", "out": ProjectSettings.globalize_path("res://dist/show_audit")}
+	var opt := {"rate": "30", "from": "0", "to": "", "note": "", "episode": "", "at": "",
+		"out": ProjectSettings.globalize_path("res://dist/show_audit")}
 	var acts := false
 	for i in args.size():
 		var a := String(args[i]).trim_prefix("--")
@@ -96,8 +97,10 @@ func _run() -> void:
 	if acts:
 		for i in (studio.part(HandsPart) as HandsPart)._acts.size():
 			var a: Dictionary = (studio.part(HandsPart) as HandsPart)._acts[i]
-			print("studio_audit_probe: act %2d %-8s %-7s %-12s %8.2f - %8.2f%s" % [i, String(a["verb"]), String(a["thing"]), String(a["side"]),
-				(studio.part(HandsPart) as HandsPart)._t0[i], (studio.part(HandsPart) as HandsPart)._t1[i], "  alone" if bool(a["alone"]) else ""])
+			print("studio_audit_probe: act %2d %-8s %-7s %-12s %8.2f - %8.2f%s"
+				% [i, String(a["verb"]), String(a["thing"]), String(a["side"]),
+				(studio.part(HandsPart) as HandsPart)._t0[i], (studio.part(HandsPart) as HandsPart)._t1[i], "  alone"
+					if bool(a["alone"]) else ""])
 	var rate := float(opt["rate"])
 	var t_from := float(opt["from"])
 	var t_to := float(opt["to"]) if not String(opt["to"]).is_empty() else end_of(st)
@@ -111,7 +114,8 @@ func _run() -> void:
 		if not looks.is_empty() and t + 0.5 / rate >= float(looks[0]):
 			looks.pop_front()
 			print(said(f)))
-	print("studio_audit_probe: %.1f s to %.1f s at %d a second, in %.0f s%s" % [t_from, t_to, int(rate), (Time.get_ticks_msec() - began) / 1000.0,
+	print("studio_audit_probe: %.1f s to %.1f s at %d a second, in %.0f s%s"
+		% [t_from, t_to, int(rate), (Time.get_ticks_msec() - began) / 1000.0,
 		"" if ok else " (gave up waiting for a motion)"])
 	print(audit.report())
 	release(st)
@@ -128,7 +132,8 @@ static func fixture_show(library: String) -> Dictionary:
 	Library.root = library
 	var makes := {}
 	for role in FIXTURE_PROPS:
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/%s.prop.json" % FIXTURE_PROPS[role]))
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/%s.prop.json"
+			% FIXTURE_PROPS[role]))
 		if not (d is Dictionary):
 			continue
 		var thing: Dictionary = (d as Dictionary)["thing"]
@@ -141,8 +146,8 @@ static func fixture_show(library: String) -> Dictionary:
 
 
 ## A real episode as its last take played it: the take's document and words from the copy [param episode] (its `take.json`), its
-## table read from the copy, note [param note]'s Format block and cameras - the makes it keeps copied into a library at [param library]
-## and read from there. `{doc, words, cameras, intro, outro}`, or `{error}`.
+## table read from the copy, note [param note]'s Format block and cameras - the makes it keeps copied into a library at [param
+## library] and read from there. `{doc, words, cameras, intro, outro}`, or `{error}`.
 static func episode_show(note: String, episode: String, library: String) -> Dictionary:
 	if not episode.is_absolute_path():
 		episode = ProjectSettings.globalize_path("res://" + episode)
@@ -162,7 +167,8 @@ static func episode_show(note: String, episode: String, library: String) -> Dict
 	var from := ThingLibrary.dir()
 	Library.root = library
 	DirAccess.make_dir_recursive_absolute(ThingLibrary.dir())
-	var makes: Dictionary = (doc.get("format", {}) as Dictionary).get("makes", {}) if (doc.get("format", {}) as Dictionary).get("makes") is Dictionary else {}
+	var makes: Dictionary = (doc.get("format", {}) as Dictionary).get("makes", {}) \
+		if (doc.get("format", {}) as Dictionary).get("makes") is Dictionary else {}
 	for role in makes:
 		var name := String((makes[role] as Dictionary).get("kept", "")) if makes[role] is Dictionary else ""
 		var file := Manuscript.slug(name) + ".json"
@@ -180,8 +186,8 @@ static func episode_show(note: String, episode: String, library: String) -> Dict
 
 # --- driving it --------------------------------------------------------------------------------------------------------
 
-## Show [param show] played by a studio on a stage of its own under [param host] (small: nothing is drawn), its clock the probe's, its
-## sounds never made or read. `{studio, subs, feed, stage}`.
+## Show [param show] played by a studio on a stage of its own under [param host] (small: nothing is drawn), its clock the probe's,
+## its sounds never made or read. `{studio, subs, feed, stage}`.
 static func mount(host: Node, show: Dictionary) -> Dictionary:
 	var stage := SubViewport.new()
 	stage.size = Vector2i(320, 180)
@@ -206,21 +212,23 @@ static func mount(host: Node, show: Dictionary) -> Dictionary:
 	return {"studio": studio, "subs": subs, "feed": feed, "stage": stage}
 
 
-## The studio stood: advanced at the show's start until its set stands and every act is placed and its first motion made. False where
-## that never comes.
+## The studio stood: advanced at the show's start until its set stands and every act is placed and its first motion made. False
+## where that never comes.
 static func stand(st: Dictionary, tree: SceneTree) -> bool:
 	var studio: Format = st["studio"]
 	var began := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - began < MOTION_WAIT:
 		studio.advance(null, 0.0, 1.0)
-		if not studio.world_set.is_empty() and ((studio.part(HandsPart) as HandsPart)._acts.is_empty() or (not (studio.part(HandsPart) as HandsPart)._made.is_empty() and motion_ready(studio))):
+		if not studio.world_set.is_empty() \
+			and ((studio.part(HandsPart) as HandsPart)._acts.is_empty()
+			or (not (studio.part(HandsPart) as HandsPart)._made.is_empty() and motion_ready(studio))):
 			return true
 		await tree.process_frame
 	return false
 
 
-## Every moment from [param t0] to [param t1], [param rate] a second: the studio advanced to it and held there until the acts' motions
-## that reach it are made, then [param each] called with its time. False where a motion never came.
+## Every moment from [param t0] to [param t1], [param rate] a second: the studio advanced to it and held there until the acts'
+## motions that reach it are made, then [param each] called with its time. False where a motion never came.
 static func drive(st: Dictionary, t0: float, t1: float, rate: float, tree: SceneTree, each: Callable) -> bool:
 	var studio: Format = st["studio"]
 	var feed: DrivenFeed = st["feed"]
@@ -245,24 +253,29 @@ static func drive(st: Dictionary, t0: float, t1: float, rate: float, tree: Scene
 	return true
 
 
-## Whether every act going on at the studio's moment has its motion made that far, no motion is being made and what keeps the blocks
-## clear is worked out for it ([method HandsPart.clear_ready]): what the show would otherwise hold for ([method
+## Whether every act going on at the studio's moment has its motion made that far, no motion is being made and what keeps the
+## blocks clear is worked out for it ([method HandsPart.clear_ready]): what the show would otherwise hold for ([method
 ## HandsPart.hold_for_sounds]'s motion half).
 static func motion_ready(studio: Format) -> bool:
-	if studio.world_set.is_empty() or (studio.part(HandsPart) as HandsPart)._make_task >= 0 or not (studio.part(HandsPart) as HandsPart).clear_ready():
+	if studio.world_set.is_empty() or (studio.part(HandsPart) as HandsPart)._make_task >= 0 \
+		or not (studio.part(HandsPart) as HandsPart).clear_ready():
 		return false
 	for i in (studio.part(HandsPart) as HandsPart)._t0.size():
-		if (studio.part(HandsPart) as HandsPart)._t0[i] == INF or studio.part(HandsPart)._now < (studio.part(HandsPart) as HandsPart)._t0[i] - HandsPart.WAIT_AHEAD or studio.part(HandsPart)._now > (studio.part(HandsPart) as HandsPart)._t1[i]:
+		if (studio.part(HandsPart) as HandsPart)._t0[i] == INF or studio.part(HandsPart)._now \
+			< (studio.part(HandsPart) as HandsPart)._t0[i] - HandsPart.WAIT_AHEAD or studio.part(HandsPart)._now \
+			> (studio.part(HandsPart) as HandsPart)._t1[i]:
 			continue
 		if i >= (studio.part(HandsPart) as HandsPart)._made.size() or (studio.part(HandsPart) as HandsPart)._made[i] == null:
 			return false
-		if not bool(((studio.part(HandsPart) as HandsPart)._acts[i] as Dictionary)["timed"]) and studio.part(HandsPart)._now - (studio.part(HandsPart) as HandsPart)._t0[i] > float(((studio.part(HandsPart) as HandsPart)._made[i] as Dictionary)["secs"]) - 1.0:
+		if not bool(((studio.part(HandsPart) as HandsPart)._acts[i] as Dictionary)["timed"]) and studio.part(HandsPart)._now \
+			- (studio.part(HandsPart) as HandsPart)._t0[i] \
+			> float(((studio.part(HandsPart) as HandsPart)._made[i] as Dictionary)["secs"]) - 1.0:
 			return false
 	return true
 
 
-## Frame [param f] ([RigSamples]) in words: each thing's middle, its box in the world, whether it is held and in view, and how deep
-## each two are in each other where they are (cm).
+## Frame [param f] ([RigSamples]) in words: each thing's middle, its box in the world, whether it is held and in view, and how
+## deep each two are in each other where they are (cm).
 static func said(f: Dictionary) -> String:
 	var lines := PackedStringArray(["studio_audit_probe: at %.2f s, the eye at %s" % [float(f["t"]),
 		str(((f.get("eye", {}) as Dictionary).get("xf", Transform3D()) as Transform3D).origin)]])
@@ -272,8 +285,10 @@ static func said(f: Dictionary) -> String:
 	for k in things:
 		var d: Dictionary = things[k]
 		var w: AABB = (d["xf"] as Transform3D) * (d["box"] as AABB)
-		lines.append("  %-11s middle %s  box %s .. %s%s%s" % [k, str(((d["xf"] as Transform3D) * (d["box"] as AABB).get_center()).snappedf(0.001)),
-			str(w.position.snappedf(0.001)), str(w.end.snappedf(0.001)), "  held" if bool(d["held"]) else "", "" if bool(d["shown"]) else "  hidden"])
+		lines.append("  %-11s middle %s  box %s .. %s%s%s"
+			% [k, str(((d["xf"] as Transform3D) * (d["box"] as AABB).get_center()).snappedf(0.001)),
+			str(w.position.snappedf(0.001)), str(w.end.snappedf(0.001)), "  held" if bool(d["held"]) else "", ""
+				if bool(d["shown"]) else "  hidden"])
 	for key in one._depth:
 		if float(one._depth[key]) > 0.0:
 			lines.append("  %s %.1f cm into each other" % [String(key).replace("|", " and "), float(one._depth[key]) * 100.0])

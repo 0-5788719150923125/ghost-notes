@@ -69,8 +69,10 @@ func _splice() -> bool:
 	var before := te.text
 	var at := before.find("dog sat")
 	TextRefine.splice(te, at, "dog sat".length(), "dog slept\nand dreamed")
-	_ok(te.text == "The cat sat.\nThe dog slept\nand dreamed.\nThe end." and te.text != before, "a change lands where it was named (%s)" % te.text)
-	_ok(te.get_caret_line() == 3 and te.get_caret_column() == 3, "the caret stays with the words it was in (%d:%d)" % [te.get_caret_line(), te.get_caret_column()])
+	_ok(te.text == "The cat sat.\nThe dog slept\nand dreamed.\nThe end." and te.text != before,
+		"a change lands where it was named (%s)" % te.text)
+	_ok(te.get_caret_line() == 3 and te.get_caret_column() == 3, "the caret stays with the words it was in (%d:%d)"
+		% [te.get_caret_line(), te.get_caret_column()])
 	te.undo()
 	_ok(te.text == before, "one step the undo takes back (%s)" % te.text)
 	te.queue_free()
@@ -79,18 +81,22 @@ func _splice() -> bool:
 
 func _reads() -> bool:
 	var turn := {"you": "Make [b]this[/b] darker.", "agent": "claude", "model": "opus", "effort": "high", "events": [
-		{"said": "I'll darken the **first** line."}, {"tool": "edit", "old": "The cat sat.", "new": "The cat brooded.", "count": 1}],
+		{"said": "I'll darken the **first** line."},
+			{"tool": "edit", "old": "The cat sat.", "new": "The cat brooded.", "count": 1}],
 		"reply": "Darkened it.", "usage": {"fresh": 900, "cached": 12000, "out": 80, "usd": 0.012}, "error": ""}
 	var b := TextRefine.turn_bbcode(turn)
-	_ok(b.contains("Make [lb]b]this[lb]/b] darker.") and not b.contains("Make [b]"), "CONTROL: a bracket in the author's words is no tag")
+	_ok(b.contains("Make [lb]b]this[lb]/b] darker.") and not b.contains("Make [b]"),
+		"CONTROL: a bracket in the author's words is no tag")
 	_ok(b.contains("[s]The cat sat.[/s]") and b.contains("+ The cat brooded.") and b.contains("[b]first[/b]"),
 		"a change as the lines taken out struck and the lines put in, the writer's words drawn")
-	_ok(b.contains("12K from the cache") and b.contains("$0.012") and b.contains("Darkened it."), "what it cost, and what came from the cache (%s)" % b)
+	_ok(b.contains("12K from the cache") and b.contains("$0.012") and b.contains("Darkened it."),
+		"what it cost, and what came from the cache (%s)" % b)
 	_ok(TextRefine.usage_line({}) == "", "CONTROL: a turn that says nothing of its cost shows none")
 	var added := TextRefine.edit_bbcode("\nThe end.", "\n<!-- speaker: Mo -->\nThe end.")
 	_ok(added.contains("+ <!-- speaker: Mo -->") and not added.contains("The end.") and not added.contains("[s]"),
 		"a line added shows alone (control: the line kept beside it is not shown as taken out and put back: %s)" % added)
-	_ok(TextRefine.turn_bbcode({"you": "x", "error": "stopped"}).contains("Stopped.") and not TextRefine.turn_bbcode({"you": "x", "error": "stopped"}).contains("Stopped: stopped"),
+	_ok(TextRefine.turn_bbcode({"you": "x", "error": "stopped"}).contains("Stopped.")
+		and not TextRefine.turn_bbcode({"you": "x", "error": "stopped"}).contains("Stopped: stopped"),
 		"a turn stopped says so once")
 	return true
 
@@ -150,19 +156,23 @@ func _beside() -> bool:
 	await process_frame
 	_ok(w.get_parent() == host and host.size.x == was.x + RefineDock.WIDTH and host.size.y == was.y,
 		"docked into its window, which widens by it (host %s, was %s)" % [host.size, was])
-	_ok(absf(content.size.x - content_w) < 1.0 and absf(w.position.x - content_w) < 1.0 and absf(w.size.y - float(host.size.y)) < 1.0,
-		"its own content keeps its width at the left, the refine at its right as tall as the window (content %.0f, refine %s+%s)" % [content.size.x, w.position, w.size])
+	_ok(absf(content.size.x - content_w) < 1.0 and absf(w.position.x - content_w) < 1.0 and absf(w.size.y - float(host.size.y))
+		< 1.0,
+		"its own content keeps its width at the left, the refine at its right as tall as the window (content %.0f, refine %s+%s)"
+			% [content.size.x, w.position, w.size])
 	_ok(button.toggle_mode and button.button_pressed, "the button shows it open")
 	_ok(not w.toggle(host, button), "pressed again it folds away")
 	await process_frame
 	_ok(not w.visible and host.size == was and absf(content.size.x - float(was.x)) < 1.0 and not button.button_pressed,
-		"the window narrows back to what it was, the content its whole width again (host %s, content %.0f)" % [host.size, content.size.x])
+		"the window narrows back to what it was, the content its whole width again (host %s, content %.0f)"
+			% [host.size, content.size.x])
 	host.size = Vector2i(int(screen.x * 0.9), host.size.y)
 	host.position = Vector2i(int(screen.x * 0.05), host.position.y)
 	w.toggle(host, button)
 	await process_frame
 	_ok(host.position.x >= 0 and host.position.x + host.size.x <= screen.x,
-		"on a window too wide to widen, it widens to the screen and stays on it (host %s+%s, screen %s)" % [host.position, host.size, screen])
+		"on a window too wide to widen, it widens to the screen and stays on it (host %s+%s, screen %s)"
+			% [host.position, host.size, screen])
 	w.fold()
 	w.queue_free()
 	host.queue_free()
@@ -179,10 +189,12 @@ func _body() -> bool:
 		if (b as Button).text == "Refine…":
 			foot = (b as Button).get_parent()
 	var names: Array = foot.get_children().map(func(c: Node) -> String: return (c as Button).text if c is Button else "") if foot != null else []
-	_ok(names.has("Refine…") and names.find("Refine…") == names.find("Done") - 1, "the editor has Refine… before Done (%s)" % str(names))
+	_ok(names.has("Refine…") and names.find("Refine…") == names.find("Done") - 1, "the editor has Refine… before Done (%s)"
+		% str(names))
 	var about: Dictionary = table.about()
 	var marks: Array = (about["marks"] as Array).map(func(m: Dictionary) -> String: return String(m["label"]))
-	_ok(bool(about["brief"]) and not bool(about["script"]) and marks.has("The deck"), "a show's brief, with its own marks (%s)" % str(marks))
+	_ok(bool(about["brief"]) and not bool(about["script"]) and marks.has("The deck"), "a show's brief, with its own marks (%s)"
+		% str(marks))
 	var reading = load("res://src/ui/script_writer.gd").new()
 	reading.setup("text_refine_check", PackedStringArray(), "generative")
 	reading.doc._sync = false
@@ -190,11 +202,13 @@ func _body() -> bool:
 	reading.refine_parts = func() -> Array: return ["voice"]
 	var r: Dictionary = reading.about()
 	_ok(bool(r["script"]) and (r["marks"] as Array).any(func(m: Dictionary) -> bool: return String(m["example"]).begins_with("<!-- speaker:"))
-		and (r["parts"] as Array).size() == 1, "CONTROL: a reading's words are a script, a speaker cue among its marks, and its parts named")
+		and (r["parts"] as Array).size() == 1,
+			"CONTROL: a reading's words are a script, a speaker cue among its marks, and its parts named")
 	var chat: WriterChat = reading.chat()
 	reading.text_edit.text = "Once."
 	chat.apply.call(4, 0, " upon a time")
-	_ok(reading.text_edit.text == "Once upon a time." and String(chat.read_text.call()) == "Once upon a time.", "the writer's change lands in the editor")
+	_ok(reading.text_edit.text == "Once upon a time." and String(chat.read_text.call()) == "Once upon a time.",
+		"the writer's change lands in the editor")
 	# a panel built again mid-turn takes up the conversation live for its words
 	reading.refine_folder = func() -> String: return ROOT.path_join("note")
 	reading._chat = null
@@ -209,7 +223,8 @@ func _body() -> bool:
 	other.doc._sync = false
 	other.refine_folder = func() -> String: return ROOT.path_join("another")
 	root.add_child(other)
-	_ok(again._chat == live and live.read_text == Callable(again, "_words"), "a panel built again takes up the conversation live for its words")
+	_ok(again._chat == live and live.read_text == Callable(again, "_words"),
+		"a panel built again takes up the conversation live for its words")
 	_ok(other._chat == null, "CONTROL: one with none live reads nothing")
 	table.queue_free()
 	reading.queue_free()

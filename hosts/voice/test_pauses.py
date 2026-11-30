@@ -314,7 +314,8 @@ def test_table_and_scale():
         _pause_for(",", {"pause_scale": 1.0}),
         "...and a comma is left to the Pause at commas",
     )
-    eq(_gap_for(".", {"pause_scale": 2.0}), _gap_for(".", {"pause_scale": 2.0, "sentence_scale": None}), "control: no sentence_scale, the old rule")
+    eq(_gap_for(".", {"pause_scale": 2.0}), _gap_for(".", {"pause_scale": 2.0, "sentence_scale": None}),
+        "control: no sentence_scale, the old rule")
 
 
 # -- 2. splice maths -------------------------------------------------------

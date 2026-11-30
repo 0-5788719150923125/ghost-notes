@@ -48,11 +48,13 @@ func _init() -> void:
 		"words said are logged, a line each, under where they were said (%s)" % str(once))
 	_ok(changed.size() == 3 and changed[2] == "ghost: format: 1 problem",
 		"the same words again are not logged again, and words that change are (%s)" % str(changed))
-	_ok(again.size() == 4 and again[3] == "ghost: format: 1 problem", "after saying nothing, the same words are logged again (%s)" % str(again))
+	_ok(again.size() == 4 and again[3] == "ghost: format: 1 problem", "after saying nothing, the same words are logged again (%s)"
+		% str(again))
 	_ok(other.size() == 5 and other[4] == "ghost: pipeline: Pictures / the dog: Failed - could not read dog.webm",
 		"each place is its own (%s)" % str(other))
 	_ok(progress.size() == 6 and progress[5] == "ghost: format: Chunk 169 of 811 - 781s of audio ready." and done.size() == 7,
-		"words changing only in their numbers are progress, logged once as it starts (the control: new words are logged - %s)" % str(done.slice(5)))
+		"words changing only in their numbers are progress, logged once as it starts (the control: new words are logged - %s)"
+			% str(done.slice(5)))
 	if _fails.is_empty():
 		print("status_log_unit: ALL OK")
 		quit(0)

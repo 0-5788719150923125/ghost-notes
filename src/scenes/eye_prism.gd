@@ -188,7 +188,8 @@ func _draw() -> void:
 	var pc := Vector2(pj.x, pj.y) * u
 	var pscale := _eye_rad * lens._focal / maxf(0.1, pj.z) * u * 1.15   # ~eye footprint, a touch larger
 
-	# The surviving left eye, trembling: high-frequency jitter on its world position and gaze, with a soft light building as the riser peaks.
+	# The surviving left eye, trembling: high-frequency jitter on its world position and gaze, with a soft light building as the
+	# riser peaks.
 	var epos := Vector3(-_off, 0, 0)
 	if _tremble > 0.001:
 		var jx := (sin(_t * 61.0) + 0.6 * sin(_t * 97.0 + 1.3)) * 0.5

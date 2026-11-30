@@ -73,9 +73,9 @@ model makes after them (`_before_ids`, `_cut_before`). The sentence is told its 
 what they change is how it comes in - its first words' pitch and level, softer than the start of a call - never its
 pace. Where the model reads on into the sentence (after a word or two it does not rest), it is read without them.
 
-Not here: `noise_scale` and `noise_w` (the Tone's `noise` columns do nothing on these voices), F0 as an
-input save the request's `inflect` (inflection.py, through the sung graph; the arc and the Tone resample), Kokoro's own dwell at a mark (the pause figures are Piper's
-measurements), the vowel probe.
+Not here: `noise_scale` and `noise_w` (the Tone's `noise` columns do nothing on these voices), F0 as an input save the request's
+`inflect` (inflection.py, through the sung graph; the arc and the Tone resample), Kokoro's own dwell at a mark (the pause figures
+are Piper's measurements), the vowel probe.
 
 The rate: rendered at 24 kHz and handed back at 22,050 (`OUT_RATE`) through the band-limited resampler,
 since a reading joins its takes at one rate and a cast may mix Kokoro and Piper voices.

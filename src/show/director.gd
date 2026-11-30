@@ -876,7 +876,8 @@ func detach() -> void:
 	_current = null
 	_next = null
 	_host = null
-	# The format is owned by main (mounted on main's stage, outliving a reading's restarts); detach drops the reference and tells it to release what it held for this session.
+	# The format is owned by main (mounted on main's stage, outliving a reading's restarts); detach drops the reference and tells
+	# it to release what it held for this session.
 	if _format != null and is_instance_valid(_format):
 		_format.release()
 	_format = null
@@ -1053,8 +1054,8 @@ func seek_show(t: float) -> void:
 	goto_entry(i, t - float(_sched_starts[i]))
 
 
-## The playhead moved to [param t] ([signal Spectrum.sought]): a written storyboard goes there at the next frame (a drag's many seeks
-## make one walk a frame).
+## The playhead moved to [param t] ([signal Spectrum.sought]): a written storyboard goes there at the next frame (a drag's many
+## seeks make one walk a frame).
 func _on_sought(t: float) -> void:
 	if is_manual():
 		_sought = t
@@ -2027,8 +2028,8 @@ func _make_scene() -> GhostScene:
 	scene.spec = entry.get("spec", {})           # BEFORE init_with_seed: build_params reads it
 	scene.init_with_seed(seed, String(entry["behavior"]))
 	scene.scene_name = String(script.resource_path).get_file().get_basename()
-	# Telemetry only: the live harmonic bucket at the cut, not folded into the scene seed ([HarmonicSignature]). Stamped with the song position, so a finished render's cut list can
-	# answer "what was on screen at 8:23?".
+	# Telemetry only: the live harmonic bucket at the cut, not folded into the scene seed ([HarmonicSignature]). Stamped with the
+	# song position, so a finished render's cut list can answer "what was on screen at 8:23?".
 	var _t := maxf(_song().current.time, 0.0)
 	print("ghost: cut -> %s  at %d:%05.2f  harmonic bucket %d"
 		% [scene.scene_name, int(_t / 60.0), fmod(_t, 60.0), _song().harmonic_bucket(12)])

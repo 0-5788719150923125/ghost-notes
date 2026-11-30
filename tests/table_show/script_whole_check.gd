@@ -38,9 +38,11 @@ func _initialize() -> void:
 	var edited := script.replace("The first beat's words.", "The first beat, said again by hand.")
 	var before := ep.versions("say:1").size()
 	_ok(prod.write_script(edited).is_empty(), "the script edited whole is taken")
-	_ok(ep.read_text("say:1") == "The first beat, said again by hand." and ep.kept("say:1") and ep.versions("say:1").size() == before + 1,
+	_ok(ep.read_text("say:1") == "The first beat, said again by hand." and ep.kept("say:1") and ep.versions("say:1").size()
+		== before + 1,
 		"one passage's words are written to it alone, kept, what stood a version back: %s" % ep.read_text("say:1"))
-	_ok(ep.read_text("say:2") == "The second beat's words." and not ep.kept("say:2"), "the passages not edited are left as they were")
+	_ok(ep.read_text("say:2") == "The second beat's words." and not ep.kept("say:2"),
+		"the passages not edited are left as they were")
 	_ok(ep.read_text("script") == edited, "the script put together again is the text as edited")
 	# The controls
 	var marks := RegEx.create_from_string("(?m)^<!-- table: work 2 -->\\n")
@@ -58,10 +60,12 @@ func _initialize() -> void:
 	# Generate passes them by; the control a ⟳ asking for one, which it does not
 	var hand := TableEpisode.open("whole-show", 6)
 	var fixed := {"things": [{"name": "the mask", "shapes": []}]}
-	_ok(hand.begin_by_hand(2, fixed).is_empty() and hand.has("plan") and hand.has("say:2") and hand.has("script") and hand.cardless(),
+	_ok(hand.begin_by_hand(2, fixed).is_empty() and hand.has("plan") and hand.has("say:2") and hand.has("script")
+		and hand.cardless(),
 		"an episode begun by hand: a plan of two beats drawing no cards, its passages and its script")
 	_ok(((hand.read_json("table") as Dictionary)["things"] as Array).size() == 1, "its table stands the brief's fixed things")
-	_ok(hand.by_hand("say:1") and hand.kept("say:1") and String(hand.record("say:1")["by"]) == "hand" and not hand.by_hand("script"),
+	_ok(hand.by_hand("say:1") and hand.kept("say:1") and String(hand.record("say:1")["by"]) == "hand"
+		and not hand.by_hand("script"),
 		"each part made by a hand, kept; the script put together, not a hand's")
 	var hp := TableProducer.new(hand, {})
 	_ok(not hand.has("image:surface") and hand.by_hand("image:surface") and hp.passes_by("image:surface"),
@@ -69,12 +73,14 @@ func _initialize() -> void:
 	hp.again = ["image:surface"]
 	_ok(not hp.passes_by("image:surface"), "the control: a ⟳ asking for it is not passed by")
 	_ok(not hand.begin_by_hand().is_empty(), "an episode begun is not begun again")
-	# The way back, where keep a copy was (the Body card's Restore): a passage changed is listed among the episode's step versions,
-	# and put back is the words as they were, kept, what changed since a version back - the control: a version not there is refused
+	# The way back, where keep a copy was (the Body card's Restore): a passage changed is listed among the episode's step
+	# versions, and put back is the words as they were, kept, what changed since a version back - the control: a version not there
+	# is refused
 	ep.write_text("say:2", "Changed after the first words.")
 	var listed := ep.step_versions().filter(func(v: Dictionary) -> bool: return String((v["key"] as Array)[0]) == "say:2")
 	var back := ep.versions("say:2").size()
-	_ok(not listed.is_empty() and float(listed[0]["at"]) > 0.0, "a passage changed is listed among the episode's step versions (%d)" % listed.size())
+	_ok(not listed.is_empty() and float(listed[0]["at"]) > 0.0,
+		"a passage changed is listed among the episode's step versions (%d)" % listed.size())
 	_ok(not listed.is_empty() and ep.restore("say:2", int((listed[0]["key"] as Array)[1])).is_empty()
 		and ep.read_text("say:2") == "The second beat's words." and ep.kept("say:2") and ep.versions("say:2").size() == back + 1,
 		"put back: the words as they were, kept, what changed since a version back")
@@ -88,9 +94,12 @@ func _initialize() -> void:
 		m.close()
 		_ok(prod.swap_paint(fresh).is_empty(), "the host's maps put in place (pass %d)" % pass_n)
 	var prev := ep.dir.path_join("versions/_paint_prev/elements.json")
-	_ok(FileAccess.get_file_as_string(ep.dir.path_join("paint/elements.json")).contains("3") and FileAccess.get_file_as_string(prev).contains("2")
-		and not DirAccess.dir_exists_absolute(ep.dir.path_join(TableProducer.PAINT_NEXT)), "the new maps stand, the last kept one back, the one before that gone")
-	# One layer laid again (TableProducer.lay_layer): refused where there is no such layer; the control a start without one lays the whole
+	_ok(FileAccess.get_file_as_string(ep.dir.path_join("paint/elements.json")).contains("3")
+		and FileAccess.get_file_as_string(prev).contains("2")
+		and not DirAccess.dir_exists_absolute(ep.dir.path_join(TableProducer.PAINT_NEXT)),
+			"the new maps stand, the last kept one back, the one before that gone")
+	# One layer laid again (TableProducer.lay_layer): refused where there is no such layer; the control a start without one lays
+	# the whole
 	_ok(not prod.lay_layer(1).is_empty() and prod.skin_layer == -1, "a layer the episode has not got is not laid again")
 	# (the agents' queue read-only here, as a test's must be: the start lands nothing and starts no agent - bedrock_unit's seam)
 	AgentJobs.allow_for_tool(false)
@@ -99,10 +108,12 @@ func _initialize() -> void:
 	prod.stop()
 	AgentJobs.allow_for_tool(false)
 	_ok(prod.skin_layer == -1, "the control: any other start lays the whole painting, never a layer left over")
-	# ...and the design after it (TableProducer.merged_layer): the other layers as they stood, a hand's edits kept, this one's anew
+	# ...and the design after it (TableProducer.merged_layer): the other layers as they stood, a hand's edits kept, this one's
+	# anew
 	var stood := {"designs": [{"elements": [{"id": "a", "stage": "base"}, {"id": "b2", "stage": "rust", "plan": {"seconds": 3.0}},
 		{"id": "c", "stage": "lines"}]}]}
-	var fresh := [{"id": "a", "stage": "base"}, {"id": "n1", "stage": "rust"}, {"id": "n2", "stage": "rust"}, {"id": "c", "stage": "lines"},
+	var fresh := [{"id": "a", "stage": "base"}, {"id": "n1", "stage": "rust"}, {"id": "n2", "stage": "rust"},
+		{"id": "c", "stage": "lines"},
 		{"id": "x", "stage": "lines"}]
 	var merged := TableProducer.merged_layer(stood, fresh, [{"name": "base"}, {"name": "rust"}, {"name": "lines"}], 1)
 	_ok(merged.map(func(e: Dictionary) -> String: return String(e["id"])) == ["a", "n1", "n2", "c"],

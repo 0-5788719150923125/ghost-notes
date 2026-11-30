@@ -11,13 +11,14 @@ class_name LetterRows
 ## its passage over the desk.
 ##
 ## Rows on the reading's Format card: built by [FormatCard] from the `letter` row's `card` while the Letter is the format, they
-## hand the reading what is read ([LetterWalk]: the letter as the voice says it, the pen's rests in it, no title announced) and how
-## it goes out ([LetterRows.Publish]: the document a render draws the letter from). What they keep is part of the Format card's one block.
+## hand the reading what is read ([LetterWalk]: the letter as the voice says it, the pen's rests in it, no title announced) and
+## how it goes out ([LetterRows.Publish]: the document a render draws the letter from). What they keep is part of the Format
+## card's one block.
 ##
 ## The desk and the hand are the note's: the desk's seed is the note's own file's unless the rows are given one ([method
-## DeskRows.desk_seed]); how each word wavers (and so where the lines break and the rests the voice takes) is always the note's own
-## ([method hand_seed]), so the same letter is written the same way at any desk; the hand is one of the journal's ([Handwriting],
-## the Notebook's): the Format card's Handwriting ([method hand]).
+## DeskRows.desk_seed]); how each word wavers (and so where the lines break and the rests the voice takes) is always the note's
+## own ([method hand_seed]), so the same letter is written the same way at any desk; the hand is one of the journal's
+## ([Handwriting], the Notebook's): the Format card's Handwriting ([method hand]).
 ##
 ## Which desk, its light, what is on it and the index cards' words are the desk's rows ([DeskRows], the Desk format's too), 0 the
 ## note's own desk. Changed while the letter plays, the desk is dressed again at once ([method _redress_live]); the hand waits for
@@ -28,8 +29,8 @@ class_name LetterRows
 
 ## Its format's key in [member Format.REGISTRY].
 const KEY := "letter"
-## Its keys in the Format card's block: who draws the sketches; the desk's are its rows' ([constant DeskRows.KNOBS]). The hand is the
-## Format card's own row (`hand`).
+## Its keys in the Format card's block: who draws the sketches; the desk's are its rows' ([constant DeskRows.KNOBS]). The hand is
+## the Format card's own row (`hand`).
 const KNOBS := {"writer": "claude", "writer_model": "", "writer_effort": ""}
 
 signal noted(text: String)
@@ -130,8 +131,8 @@ func hand_seed() -> int:
 	return 1 if path.is_empty() else 1 + absi(hash(path)) % 99999
 
 
-## The hand it is written in: the Format card's Handwriting ([member Director.hand], the Notebook's hands); Random is drawn from the
-## note's own number ([method hand_seed]).
+## The hand it is written in: the Format card's Handwriting ([member Director.hand], the Notebook's hands); Random is drawn from
+## the note's own number ([method hand_seed]).
 func hand() -> String:
 	var h := String(Director.hand)
 	if h == "random":
@@ -142,8 +143,8 @@ func hand() -> String:
 
 
 ## The document's `letter`: the hand's seed (`seed`) and the desk's (`desk`), the hand, each sketch's laid-out drawing, the ink,
-## each picture's file, and what is on the desk, its light and the index cards' words; what [LetterFormat] and [LetterWalk] read, so
-## the voice's rests and the pen are sized alike.
+## each picture's file, and what is on the desk, its light and the index cards' words; what [LetterFormat] and [LetterWalk] read,
+## so the voice's rests and the pen are sized alike.
 func document() -> Dictionary:
 	var body := _body()
 	var ink := _sketches.ink()
@@ -163,8 +164,8 @@ func document() -> Dictionary:
 	return out
 
 
-## The desk dressed again while the letter plays: its number, what is on it, its light and the cards' words, handed to the reading's
-## live document ([LetterFormat] dresses the desk again when they change).
+## The desk dressed again while the letter plays: its number, what is on it, its light and the cards' words, handed to the
+## reading's live document ([LetterFormat] dresses the desk again when they change).
 func _redress_live() -> void:
 	if _panel != null and is_instance_valid(_panel):
 		_panel.publish_live("letter", _desk.picks(), true)
@@ -256,8 +257,8 @@ func _to_draw() -> bool:
 	return _sketches.ink_state(items) != "ready"
 
 
-## Once the drawings are in, the ink: laid out by TeX when they are not the ones it was laid out from, after Generate or a ⟳, never
-## on open, and not again on drawings it just failed on.
+## Once the drawings are in, the ink: laid out by TeX when they are not the ones it was laid out from, after Generate or a ⟳,
+## never on open, and not again on drawings it just failed on.
 func _lay_out_when_drawn() -> void:
 	if not _asked or _sketches.busy():
 		return

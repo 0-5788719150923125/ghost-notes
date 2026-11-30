@@ -164,7 +164,8 @@ sequence:
 		# a JSON file's whole numbers are read as ints, as YAML types them (Storyboard.whole)
 		check("yaml == json normalized", deep_eq(sy.sequence, sj.sequence),
 			JSON.stringify(sy.sequence) + " vs " + JSON.stringify(sj.sequence))
-		check("...a whole number an int in both", typeof(sj.sequence[0].hold) == TYPE_INT and typeof(sy.sequence[0].hold) == TYPE_INT)
+		check("...a whole number an int in both", typeof(sj.sequence[0].hold) == TYPE_INT and typeof(sy.sequence[0].hold)
+			== TYPE_INT)
 
 	# --- Storyboard: defs/use + validation + sampling ------------------------
 	var ypath := "/tmp/ghost_check_board.yaml"

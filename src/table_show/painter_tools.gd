@@ -2,15 +2,16 @@ extends RefCounted
 class_name PainterTools
 
 ## PainterTools - the painter's tools (next/painted_surface.md): where a face was painted first (`face_ref.png`), it is painted
-## again at the table, an operation at a time, by a writer that sees each land. Served over ghost's MCP server ([AgentTools]) in the
-## `skin` step ([TableProducer]).
+## again at the table, an operation at a time, by a writer that sees each land. Served over ghost's MCP server ([AgentTools]) in
+## the `skin` step ([TableProducer]).
 ##
-## An operation is a tool of the table's, a paint of its pots, how it is laid (a sponge's dabs, a brush's dots, sweeps or fine lines) and
-## where (a closed path, or the whole surface), as strong as asked and no longer than asked, in one of the episode's beats - its intro, a
-## stage, its close. [PaintLayers] lays it as the show will ([method PaintLayers.lay]: toward the painting itself, each mark by what it
-## really lays) on a canvas that is the show's own, and the writer looks: the painting, the canvas and where it is still wrong side by side.
-## What it hands in is the design ([method designs]: `skin.json`, an element per operation, its `plan` saying with what and when) from
-## which the acts are made, a beat's operations in order, a tool's run an act ([method TableProducer._acts_from_painting]).
+## An operation is a tool of the table's, a paint of its pots, how it is laid (a sponge's dabs, a brush's dots, sweeps or fine
+## lines) and where (a closed path, or the whole surface), as strong as asked and no longer than asked, in one of the episode's
+## beats - its intro, a stage, its close. [PaintLayers] lays it as the show will ([method PaintLayers.lay]: toward the painting
+## itself, each mark by what it really lays) on a canvas that is the show's own, and the writer looks: the painting, the canvas
+## and where it is still wrong side by side. What it hands in is the design ([method designs]: `skin.json`, an element per
+## operation, its `plan` saying with what and when) from which the acts are made, a beat's operations in order, a tool's run an
+## act ([method TableProducer._acts_from_painting]).
 
 const SUBMITTED := "submitted.json"
 const LOOKS := 60
@@ -27,12 +28,12 @@ const LOOK_PX := 3.0
 const GRID := 10.0
 ## A paint this polished, or that plays (a glitter), is a finish: never the painting's ground.
 const FINISH_POLISH := 0.9
-## A sponge is laid on the canvas as a dab this share of its width across (it presses its real sides, its broad face most; sized as a
-## corner's touch, a foundation took 3,636 dabs); a foundation's is half again as wide.
+## A sponge is laid on the canvas as a dab this share of its width across (it presses its real sides, its broad face most; sized
+## as a corner's touch, a foundation took 3,636 dabs); a foundation's is half again as wide.
 const SPONGE_DAB := 0.35
 const SPONGE_GROUND := 0.5
-## How each way of laying is named to the writer, and what [PaintLayers] lays it as (a blend has no paint of its own: a clean brush moves
-## the paint already on).
+## How each way of laying is named to the writer, and what [PaintLayers] lays it as (a blend has no paint of its own: a clean
+## brush moves the paint already on).
 const HOWS := {"sponge": "stipple", "dab": "dab", "sweep": "sweep", "line": "line", "blend": "blend"}
 ## A brush whose tip is a cotton swab's bud ([constant Bristles.KINDS]) lays no paint of its own: it lifts, or blends.
 const SWAB_TIP := "bud"
@@ -87,16 +88,17 @@ func _init(job_dir: String, table_doc: Dictionary, plan_doc: Dictionary, referen
 	var skin: Dictionary = skins[0]
 	_frame = skin["frame"]
 	_outline = String(skin.get("outline", ""))
-	_bare = Color.html(String(skin.get("color", "#c89e80"))) if Color.html_is_valid(String(skin.get("color", ""))) else Color("#c89e80")
+	_bare = Color.html(String(skin.get("color", "#c89e80"))) if Color.html_is_valid(String(skin.get("color", ""))) \
+		else Color("#c89e80")
 	_creams = []
 	for p in _paints:
 		if not bool((p as Dictionary)["powder"]):
 			_creams.append((p as Dictionary)["color"])
 
 
-## The canvas begun, on the first call (a worker's - a few seconds of the engine's, never the app's thread): the picture balanced to its
-## ground, the plain paint most of it stands nearest (a gloss or a glitter is a finish, never a ground) until the first operation over
-## the whole surface says what the ground is.
+## The canvas begun, on the first call (a worker's - a few seconds of the engine's, never the app's thread): the picture balanced
+## to its ground, the plain paint most of it stands nearest (a gloss or a glitter is a finish, never a ground) until the first
+## operation over the whole surface says what the ground is.
 func _begin() -> void:
 	if _pl != null or _creams.is_empty() or _ref == null:
 		return
@@ -144,9 +146,11 @@ func list_tools() -> Array:
 			"inputSchema": {"type": "object", "properties": {
 				"id": {"type": "string"}, "beat": {"type": "string"}, "tool": {"type": "string"}, "paint": {"type": "string"},
 				"mix": {"type": "array", "items": {"type": "string"}},
-				"how": {"type": "string"}, "where": {"type": "string"}, "strength": {"type": "number"}, "seconds": {"type": "number"}},
+				"how": {"type": "string"}, "where": {"type": "string"}, "strength": {"type": "number"},
+					"seconds": {"type": "number"}},
 				"required": ["beat", "tool", "how", "where"]}},
-		{"name": "undo", "description": "Take back the last operation laid, the canvas as it was before it.", "inputSchema": {"type": "object", "properties": {}}},
+		{"name": "undo", "description": "Take back the last operation laid, the canvas as it was before it.",
+			"inputSchema": {"type": "object", "properties": {}}},
 		{"name": "submit", "description": "Hand the painting in as it now stands: `name` it in a few plain words. Answers with what keeps it from being handed in, if anything; otherwise the painting is done, and so is your work.",
 			"inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}}},
 	]
@@ -184,17 +188,18 @@ func _call(name: String, args: Dictionary) -> Dictionary:
 	return {"text": "There is no tool called \"%s\": look, paint, undo and submit are the tools." % name, "error": true}
 
 
-# --- the table: its tools, its paints, the episode's beats -------------------------------------------------------------------------
+# --- the table: its tools, its paints, the episode's beats ----------------------------------------------------------------------
 
-## The table's tools and paints as the painter is given them ([method _find_tools]), for a step that paints without one (the painter
-## run as a host, TableProducer._land_skin_host): `{tools: [{name, thing, part, kind, mm, tip}], paints: [{name, color, pot, powder, finish}]}`.
+## The table's tools and paints as the painter is given them ([method _find_tools]), for a step that paints without one (the
+## painter run as a host, TableProducer._land_skin_host): `{tools: [{name, thing, part, kind, mm, tip}], paints: [{name, color,
+## pot, powder, finish}]}`.
 static func scan(table_doc: Dictionary) -> Dictionary:
 	var pt := PainterTools.new("", table_doc, {}, "", true)
 	return {"tools": pt._tools, "paints": pt._paints}
 
 
-## The tools that paint on the table: each movable part a brush (its hairs) or a sponge (its foam) - or a puff, for a powder - named as a
-## track names it (`thing/part`), its kind and how wide it lays (millimeters, [method Skins.width_for]).
+## The tools that paint on the table: each movable part a brush (its hairs) or a sponge (its foam) - or a puff, for a powder -
+## named as a track names it (`thing/part`), its kind and how wide it lays (millimeters, [method Skins.width_for]).
 func _find_tools() -> void:
 	_tools = []
 	_paints = []
@@ -209,7 +214,8 @@ func _find_tools() -> void:
 			var m: Dictionary = mats.get(mn, {})
 			if String(m.get("kind", "")) in ["cream", "powder"] and Props._is_color(m.get("color")):
 				_paints.append({"name": mn, "color": Color.html(Props._color(m["color"], "#808080")), "pot": String(td["name"]),
-					"powder": String(m.get("kind", "")) == "powder", "finish": float(m.get("polish", 0.0)) >= FINISH_POLISH or m.has("play")})
+					"powder": String(m.get("kind", "")) == "powder", "finish": float(m.get("polish", 0.0)) >= FINISH_POLISH
+						or m.has("play")})
 
 
 func _tools_in(parts: Array, thing: String, mats: Dictionary) -> void:
@@ -221,7 +227,8 @@ func _tools_in(parts: Array, thing: String, mats: Dictionary) -> void:
 			var kind := String(got[0]) if not got.is_empty() else ""
 			if kind in ["brush", "sponge"] or (kind == "tool" and _soft(pd, mats)):
 				# a brush's tip, its tuft's kind: a cotton swab's bud lays no paint ([constant Bristles.KINDS])
-				_tools.append({"name": "%s/%s" % [thing, named], "thing": thing, "part": named, "kind": kind if kind != "tool" else "puff",
+				_tools.append({"name": "%s/%s" % [thing, named], "thing": thing, "part": named, "kind": kind if kind != "tool"
+					else "puff",
 					"mm": float(got[1]), "tip": String(got[2]) if got.size() > 2 else ""})
 				continue
 		if pd.get("parts") is Array:
@@ -249,7 +256,8 @@ static func _leaf_parts(parts: Array) -> Array:
 	return out
 
 
-## The episode's beats, as its readers speak over them: its intro, each stage of its plan, its close - what each was planned to paint.
+## The episode's beats, as its readers speak over them: its intro, each stage of its plan, its close - what each was planned to
+## paint.
 func _find_beats() -> void:
 	_beats = [{"key": "intro", "name": "intro", "work": String(plan.get("work_intro", ""))}]
 	var spread: Dictionary = plan.get("spread", {}) if plan.get("spread") is Dictionary else {}
@@ -282,12 +290,13 @@ func _paint_of(v: Variant) -> Dictionary:
 	var s := str(v).strip_edges().to_lower()
 	for p in _paints:
 		var pd: Dictionary = p
-		if s == String(pd["name"]).to_lower() or s == String(pd["pot"]).to_lower() or s == "#" + (pd["color"] as Color).to_html(false):
+		if s == String(pd["name"]).to_lower() or s == String(pd["pot"]).to_lower() or s == "#" \
+			+ (pd["color"] as Color).to_html(false):
 			return pd
 	return {}
 
 
-# --- laying an operation ------------------------------------------------------------------------------------------------------------
+# --- laying an operation --------------------------------------------------------------------------------------------------------
 
 func _paint(args: Dictionary) -> Dictionary:
 	if _ops.size() >= PAINTS_MOST:
@@ -323,7 +332,8 @@ func _paint(args: Dictionary) -> Dictionary:
 		wrong.append("`how` is one of %s" % ", ".join(PackedStringArray(HOWS.keys() + FINISHES.keys())))
 	elif not tool.is_empty():
 		var kind := String(tool["kind"])
-		if (how == "sponge" and kind != "sponge") or (how in ["dab", "sweep", "line", "blend"] and kind != "brush") or (how == "pat" and kind != "puff"):
+		if (how == "sponge" and kind != "sponge") or (how in ["dab", "sweep", "line", "blend"] and kind != "brush") \
+			or (how == "pat" and kind != "puff"):
 			wrong.append("a %s does not lay `%s`" % [kind, how])
 		elif String(tool.get("tip", "")) == SWAB_TIP and how != "blend":
 			wrong.append("a cotton swab lays no paint: it only blends")
@@ -333,7 +343,8 @@ func _paint(args: Dictionary) -> Dictionary:
 		where = "all"
 	else:
 		var path := Skins._path_text(where)
-		var cov := Skins.cover({"kind": "fill", "d": path}, Rect2(Vector2.ZERO, _frame), PaintLayers.PX, _outline, _frame) if not path.is_empty() else null
+		var cov := Skins.cover({"kind": "fill", "d": path}, Rect2(Vector2.ZERO, _frame), PaintLayers.PX, _outline, _frame) \
+			if not path.is_empty() else null
 		if cov == null:
 			wrong.append("`where` is \"all\" or a closed SVG path (M, L, C, Q, A, Z ...) in millimeters")
 		else:
@@ -347,8 +358,10 @@ func _paint(args: Dictionary) -> Dictionary:
 		id = "%s %d" % [how, _ops.size() + 1]
 	var strength := clampf(float(args.get("strength", 1.0)), 0.1, 1.0)
 	var seconds := clampf(float(args.get("seconds", SECONDS_GUESS)), 5.0, SECONDS_MOST)
-	var op := {"id": id, "beat": String(beat["key"]), "tool": tool["name"], "thing": tool["thing"], "part": tool["part"], "kind": tool["kind"],
-		"how": how, "paint": paint["name"], "pot": paint["pot"], "color": "#" + (paint["color"] as Color).to_html(false), "where": where,
+	var op := {"id": id, "beat": String(beat["key"]), "tool": tool["name"], "thing": tool["thing"], "part": tool["part"],
+		"kind": tool["kind"],
+		"how": how, "paint": paint["name"], "pot": paint["pot"], "color": "#" + (paint["color"] as Color).to_html(false),
+			"where": where,
 		"strength": strength, "seconds": seconds, "marks": 0, "took": 0.0,
 		"mix": mixes.map(func(m: Dictionary) -> String: return String(m["name"])), "mix_colors": mixes.map(func(m: Dictionary) -> String: return "#" + (m["color"] as Color).to_html(false))}
 	var before := _pl.off()
@@ -361,7 +374,8 @@ func _paint(args: Dictionary) -> Dictionary:
 	else:
 		var manner: String = HOWS[how]
 		var base := where == "all" and not _based and manner in ["stipple", "sweep"]
-		# the painting's ground is the first whole-surface operation's paint; the canvas is begun again on it where nothing is laid yet
+		# the painting's ground is the first whole-surface operation's paint; the canvas is begun again on it where nothing is
+		# laid yet
 		if base and _ops.is_empty() and (paint["color"] as Color) != _ground:
 			_ground = paint["color"]
 			_pl = PaintLayers.begin(_ref, _frame, _bare, _creams, _ground, _surface)
@@ -369,7 +383,8 @@ func _paint(args: Dictionary) -> Dictionary:
 		var mm := float(tool["mm"]) * ((SPONGE_GROUND if base else SPONGE_DAB) if manner == "stipple" else 0.5)
 		var res := _pl.lay({"id": id, "manner": manner, "paint": paint["color"], "opacity": strength,
 			"r": mm, "region": region if where != "all" else PackedByteArray(),
-			"base": base, "rect": Rect2(Vector2.ZERO, _frame), "frame": _frame, "seed": hash([id, manner]), "budget": seconds, "grow": TablePaint.PAINTER_GROW,
+			"base": base, "rect": Rect2(Vector2.ZERO, _frame), "frame": _frame, "seed": hash([id, manner]), "budget": seconds,
+				"grow": TablePaint.PAINTER_GROW,
 			"mix": mixes.map(func(m: Dictionary) -> Color: return m["color"]), "no_maps": true})
 		op["marks"] = int(res["marks"])
 		op["took"] = float((res["program"] as Dictionary).get("natural", 0.0))
@@ -381,12 +396,15 @@ func _paint(args: Dictionary) -> Dictionary:
 			op["base"] = true
 	_ops.append(op)
 	var after := _pl.off()
-	var said := "Laid \"%s\" in %s: %d marks in %.0f s; the canvas %.1f off the painting on average, from %.1f.%s" % [id, beat["name"], int(op["marks"]),
-		float(op["took"]), after, before, " It laid nothing: the painting asks for none of that paint there, with that tool." if int(op["marks"]) == 0 and not FINISHES.has(how) else ""]
+	var said := "Laid \"%s\" in %s: %d marks in %.0f s; the canvas %.1f off the painting on average, from %.1f.%s" \
+		% [id, beat["name"], int(op["marks"]),
+		float(op["took"]), after, before, " It laid nothing: the painting asks for none of that paint there, with that tool."
+			if int(op["marks"]) == 0 and not FINISHES.has(how) else ""]
 	# a line's lines found in the painting: how many it drew, and how long the rest would take (a whole crackle needs the time)
 	var tr: Dictionary = op.get("traced", {})
 	if int(tr.get("lines", 0)) > 0:
-		said += " It found %d lines of that paint in the painting there (%.0f mm in all) and drew %d of them%s." % [int(tr["lines"]),
+		said += " It found %d lines of that paint in the painting there (%.0f mm in all) and drew %d of them%s." \
+			% [int(tr["lines"]),
 			float(tr["mm"]), int(tr["drawn"]), "" if int(tr["drawn"]) >= int(tr["lines"]) else
 			"; about %.0f s more would draw the rest" % float(tr["left_seconds"])]
 	var look := _look()
@@ -395,12 +413,14 @@ func _paint(args: Dictionary) -> Dictionary:
 
 
 func _snapshot() -> Dictionary:
-	return {"pre": _pl.pre.duplicate(), "alp": _pl.alp.duplicate(), "lin": _pl.lin.duplicate(), "labs": _pl.labs.duplicate(), "based": _based}
+	return {"pre": _pl.pre.duplicate(), "alp": _pl.alp.duplicate(), "lin": _pl.lin.duplicate(), "labs": _pl.labs.duplicate(),
+		"based": _based}
 
 
 func _undo() -> Dictionary:
 	if _ops.is_empty() or _snaps.is_empty():
-		return {"text": "Nothing to take back%s." % (" (only the last %d can be)" % UNDO_KEEP if not _ops.is_empty() else ""), "error": true}
+		return {"text": "Nothing to take back%s." % (" (only the last %d can be)" % UNDO_KEEP if not _ops.is_empty() else ""),
+			"error": true}
 	var sn: Dictionary = _snaps.pop_back()
 	_pl.pre = sn["pre"]
 	_pl.alp = sn["alp"]
@@ -414,7 +434,7 @@ func _undo() -> Dictionary:
 	return look
 
 
-# --- looking ----------------------------------------------------------------------------------------------------------------------
+# --- looking --------------------------------------------------------------------------------------------------------------------
 
 func _look() -> Dictionary:
 	if _looks >= LOOKS:
@@ -466,8 +486,8 @@ func _picture() -> Image:
 	return out
 
 
-## What `look` says: the time used and left, the beats and what each was planned to paint with the operations laid in it, the tools and
-## the paints.
+## What `look` says: the time used and left, the beats and what each was planned to paint with the operations laid in it, the
+## tools and the paints.
 func _said() -> String:
 	var lines := PackedStringArray()
 	var used := 0.0
@@ -479,36 +499,42 @@ func _said() -> String:
 	for b in _beats:
 		var bd: Dictionary = b
 		var laid := _ops.filter(func(o: Dictionary) -> bool: return String(o["beat"]) == String(bd["key"]))
-		lines.append("- \"%s\" (%s): %s" % [bd["key"], bd["name"], String(bd["work"]).left(400) if not String(bd["work"]).is_empty() else "-"])
+		lines.append("- \"%s\" (%s): %s"
+			% [bd["key"], bd["name"], String(bd["work"]).left(400) if not String(bd["work"]).is_empty() else "-"])
 		for o in laid:
 			var od: Dictionary = o
 			var mixed := "" if (od.get("mix", []) as Array).is_empty() else " mixed with " + ", ".join(od["mix"])
-			lines.append("    \"%s\": %s, %s%s with the %s in %s, strength %.2f - %d marks, %.0f s" % [od["id"], od["how"], od["paint"], mixed, od["tool"],
-				"the whole surface" if String(od["where"]) == "all" else "a region", float(od["strength"]), int(od["marks"]), float(od["took"])])
+			lines.append("    \"%s\": %s, %s%s with the %s in %s, strength %.2f - %d marks, %.0f s"
+				% [od["id"], od["how"], od["paint"], mixed, od["tool"],
+				"the whole surface" if String(od["where"]) == "all" else "a region", float(od["strength"]), int(od["marks"]),
+					float(od["took"])])
 	lines.append("THE TOOLS: " + ", ".join(_tools.map(func(t: Dictionary) -> String: return "\"%s\" (a %s, %.0f mm)" % [t["name"],
-		"cotton swab, which lays no paint and only blends" if String(t.get("tip", "")) == SWAB_TIP else t["kind"], float(t["mm"])])))
+		"cotton swab, which lays no paint and only blends" if String(t.get("tip", "")) == SWAB_TIP else t["kind"],
+			float(t["mm"])])))
 	lines.append("THE PAINTS: " + ", ".join(_paints.map(func(p: Dictionary) -> String: return "\"%s\" %s%s" % [p["name"], "#" + (p["color"] as Color).to_html(false), " (a powder)" if bool(p["powder"]) else ""])))
 	lines.append("Looks left: %d. Operations left: %d." % [LOOKS - _looks, PAINTS_MOST - _ops.size()])
 	return "\n".join(lines)
 
 
-# --- handing it in ------------------------------------------------------------------------------------------------------------------
+# --- handing it in --------------------------------------------------------------------------------------------------------------
 
 ## Each operation's marks as the canvas laid them, by its id: `{kind, marks: [{m, th, salt}], color}` ([method PaintLayers.lay]).
 func laid() -> Dictionary:
 	return _laid
 
 
-## The painting as a design ([TablePaint] reads `skin.json`): an element per operation, in the order laid - its region a fill, its paint
-## its pot's, its strength its opacity - and its `plan`: the tool, how, the beat, and the seconds it took.
+## The painting as a design ([TablePaint] reads `skin.json`): an element per operation, in the order laid - its region a fill, its
+## paint its pot's, its strength its opacity - and its `plan`: the tool, how, the beat, and the seconds it took.
 func designs() -> Dictionary:
 	var skin: Dictionary = skins[0]
 	var elements: Array = []
 	for o in _ops:
 		var od: Dictionary = o
-		var e := {"id": od["id"], "stage": String((_beat_of(od["beat"]) as Dictionary).get("name", od["beat"])), "paint": od["color"],
+		var e := {"id": od["id"], "stage": String((_beat_of(od["beat"]) as Dictionary).get("name", od["beat"])),
+			"paint": od["color"],
 			"opacity": od["strength"], "finish": FINISHES.get(String(od["how"]), "matte"),
-			"plan": {"thing": od["thing"], "part": od["part"], "how": od["how"], "beat": od["beat"], "seconds": float(od["took"]), "pot": od["pot"]}}
+			"plan": {"thing": od["thing"], "part": od["part"], "how": od["how"], "beat": od["beat"], "seconds": float(od["took"]),
+				"pot": od["pot"]}}
 		if not (od.get("mix_colors", []) as Array).is_empty():
 			(e["plan"] as Dictionary)["mix"] = od["mix_colors"]
 		e["fill"] = od["where"]

@@ -1,35 +1,37 @@
 extends FormatPart
 class_name HandsPart
 
-## HandsPart - what hands nobody sees can work in a format's world (next/formats_as_data.md): the things they work, as rows, and which
-## things each of [HandActs]' verbs takes - a format's definition names it with its set. The verbs themselves are the engine's
-## ([constant HandActs.VERBS]: rub, brush, scratch, tap, scrape, knock, cup), the same everywhere; what they are done to is the set's.
+## HandsPart - what hands nobody sees can work in a format's world (next/formats_as_data.md): the things they work, as rows, and
+## which things each of [HandActs]' verbs takes - a format's definition names it with its set. The verbs themselves are the
+## engine's ([constant HandActs.VERBS]: rub, brush, scratch, tap, scrape, knock, cup), the same everywhere; what they are done to
+## is the set's.
 ##
-## A THING IS ITS SURFACE'S KIND, never its name: `ball` (a soft round thing stroked and pressed - a fur windscreen, measured as a ball
-## and its fur), `body` (a hard thing in its place: worked at a point the set measures, `at`, out of it along `normal` - a measured
-## direction or an axis of the listener, `x`, `y` or `z` - its strokes along `along`, swaying the thing `shakes` names as a tap sways it,
-## `shake`: how fast it sways (Hz), how soon it settles (s) and how far a tap at 1 m/s turns it (radians)), `pair` (two
-## things brought up in both hands, `holds` their roles, worked against each other) - each with its `material` (contact.py's), its
-## ringing `body` where it rings, the other words a mark may call it by (`also`) and `both` where it is held in both hands. A body may
-## say how much of a stroke fits on it (`fit`), how the brush comes at it (`brush_aside` from the hand's side, `brush_up`), how its rig
-## rolls as it sways (`roll`, of its tip), that it sits
-## in the ball's reach (`in_ball`: the brush's hard parts kept out of the fur round it) and what taps it (`tapped_by`).
+## A THING IS ITS SURFACE'S KIND, never its name: `ball` (a soft round thing stroked and pressed - a fur windscreen, measured as a
+## ball and its fur), `body` (a hard thing in its place: worked at a point the set measures, `at`, out of it along `normal` - a
+## measured direction or an axis of the listener, `x`, `y` or `z` - its strokes along `along`, swaying the thing `shakes` names as
+## a tap sways it, `shake`: how fast it sways (Hz), how soon it settles (s) and how far a tap at 1 m/s turns it (radians)), `pair`
+## (two things brought up in both hands, `holds` their roles, worked against each other) - each with its `material`
+## (contact.py's), its ringing `body` where it rings, the other words a mark may call it by (`also`) and `both` where it is held
+## in both hands. A body may say how much of a stroke fits on it (`fit`), how the brush comes at it (`brush_aside` from the hand's
+## side, `brush_up`), how its rig rolls as it sways (`roll`, of its tip), that it sits in the ball's reach (`in_ball`: the brush's
+## hard parts kept out of the fur round it) and what taps it (`tapped_by`).
 ##
-## WHAT THE HANDS WORK IS MEASURED FROM THE MAKES USED, never assumed ([method measure], the set's `geo`): the listener (`listener`);
-## a ball, its rig's part `part` (its radius, middle, how long its fur is and how far out it reaches - `radius` and `fur` where none
-## stands); a body, its role `of`'s point `point` (`else` where its make has none, `missing` from where the role stands where it has no
-## make); a pair, its box and face as its make is fitted and placed (`box` where none, `placed_as` its place); each tool's tip
-## (`tool_tips`); the places a gaze aims at (`looks`); and where each thing that lies until used rests (the set's `lies`, the pair's top
-## one stacked on the other).
+## WHAT THE HANDS WORK IS MEASURED FROM THE MAKES USED, never assumed ([method measure], the set's `geo`): the listener
+## (`listener`); a ball, its rig's part `part` (its radius, middle, how long its fur is and how far out it reaches - `radius` and
+## `fur` where none stands); a body, its role `of`'s point `point` (`else` where its make has none, `missing` from where the role
+## stands where it has no make); a pair, its box and face as its make is fitted and placed (`box` where none, `placed_as` its
+## place); each tool's tip (`tool_tips`); the places a gaze aims at (`looks`); and where each thing that lies until used rests
+## (the set's `lies`, the pair's top one stacked on the other).
 ##
 ## Test: tests/studio/studio_script_check.gd (the studio's hands, from its definition).
 
-## HANDS AT WORK, PLAYED: mounted in a format with a set, the part reads the note's act marks ([ActMarks], with these rows), places
-## each on the voice's words ([ActPlan]), makes its motion on a worker ([HandActs]), keeps what is held clear of the eye (the format's
-## `eye_plan()`: a [HeadPlan], {} for the chair) and of the ball's fur, and hears it ([ContactSounds]) - the words heard handed in by
-## the format ([method take_words]), its own clock the reading's. WHAT KEEPS A HELD THING CLEAR IS ONE TRACK, SEEN AND HEARD: the push
-## is worked out ahead on a worker over show time ([method keep_clear], [method ActPlan.cleared]) and each act's sound windows are made
-## from it ([method ActPlan.heard]), so what is seen moved is heard there; then everything is a pure function of show time ([method _pose]).
+## HANDS AT WORK, PLAYED: mounted in a format with a set, the part reads the note's act marks ([ActMarks], with these rows),
+## places each on the voice's words ([ActPlan]), makes its motion on a worker ([HandActs]), keeps what is held clear of the eye
+## (the format's `eye_plan()`: a [HeadPlan], {} for the chair) and of the ball's fur, and hears it ([ContactSounds]) - the words
+## heard handed in by the format ([method take_words]), its own clock the reading's. WHAT KEEPS A HELD THING CLEAR IS ONE TRACK,
+## SEEN AND HEARD: the push is worked out ahead on a worker over show time ([method keep_clear], [method ActPlan.cleared]) and
+## each act's sound windows are made from it ([method ActPlan.heard]), so what is seen moved is heard there; then everything is a
+## pure function of show time ([method _pose]).
 
 const FIELDS := {
 	"things": {"label": "Things", "type": "map", "default": {}, "blurb": "What the hands work, by name: each a row (above)."},
@@ -73,7 +75,8 @@ var _reader: ActMarks = null
 ## The reading's clock as it was this frame, the words it is following, and where each act takes each thing up from.
 var _now := 0.0
 var _follower := ReadingFollower.new()
-var _from := {}                         # "act|thing" -> where that act takes the thing up from ([method ActPlan.thing_in]); cleared as acts move
+# "act|thing" -> where that act takes the thing up from ([method ActPlan.thing_in]); cleared as acts move
+var _from := {}
 var _subs: Object = null
 var _placed_n := -1
 
@@ -84,7 +87,8 @@ func bind_captions(subs) -> bool:
 
 
 func advance(_features, _delta: float, _bookend: float) -> void:
-	_now = float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") else maxf(format.feed.show_time(), 0.0)
+	_now = float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
+		else maxf(format.feed.show_time(), 0.0)
 	# (a set stood anew: every act's motion made again for it)
 	if format.world_set != _made_on:
 		_made_on = format.world_set
@@ -144,8 +148,9 @@ var _bases := {}
 var _stood: Dictionary = {}
 
 
-## The reading's document taken in where it changed ([LiveDocument], counted): the script, the Format block's takes, the words its acts
-## were changed to and their levels, and the recorder's input gain the take was brought up by (the hands' sounds come up with it).
+## The reading's document taken in where it changed ([LiveDocument], counted): the script, the Format block's takes, the words its
+## acts were changed to and their levels, and the recorder's input gain the take was brought up by (the hands' sounds come up with
+## it).
 func _read_document() -> void:
 	if _subs == null or not is_instance_valid(_subs):
 		return
@@ -155,7 +160,8 @@ func _read_document() -> void:
 	_doc_v = v
 	var d: Dictionary = _subs.get("document") if _subs.get("document") is Dictionary else {}
 	var src := String(d.get("source", ""))
-	var start: PackedStringArray = d.get("start_words", PackedStringArray()) if d.get("start_words") is PackedStringArray else PackedStringArray()
+	var start: PackedStringArray = d.get("start_words", PackedStringArray()) if d.get("start_words") is PackedStringArray \
+		else PackedStringArray()
 	var block: Dictionary = d.get("format", {}) if d.get("format") is Dictionary else {}
 	var takes: Dictionary = block.get("takes", {}) if block.get("takes") is Dictionary else {}
 	var marks := marks_of(block)
@@ -177,8 +183,8 @@ func _read_document() -> void:
 	load_script(src, start, int(d.get("start_index", -1)))
 
 
-## Where the close begins (show time, s): the end of the last word - INF until it is heard. Nothing the hands do holds it: they go on
-## under the outro and fade with it ([method ActPlan.end_of]).
+## Where the close begins (show time, s): the end of the last word - INF until it is heard. Nothing the hands do holds it: they go
+## on under the outro and fade with it ([method ActPlan.end_of]).
 func last_sound() -> float:
 	var last := _follower.known_last()
 	if _spoken_n == 0 or last < _spoken_n - 1:
@@ -206,9 +212,10 @@ func scene() -> Dictionary:
 	return {"made": _made, "t0": _t0, "t1": _t1, "acts": _acts, "geo": format.world_set.get("geo", {}), "from": _from}
 
 
-## Everything the hands hold at show time [param t]: each thing where its act (or its rest) has it - the act's motion as it was made,
-## handed on and swaying ([method ActPlan.thing_in]) and pushed clear as was worked out ahead ([method clear_at]) - the ball's fur
-## pressed where it is touched, each rig a stroke or a tap sways swayed about where it stood ([member _bases]), a tool's bristles bent.
+## Everything the hands hold at show time [param t]: each thing where its act (or its rest) has it - the act's motion as it was
+## made, handed on and swaying ([method ActPlan.thing_in]) and pushed clear as was worked out ahead ([method clear_at]) - the
+## ball's fur pressed where it is touched, each rig a stroke or a tap sways swayed about where it stood ([member _bases]), a
+## tool's bristles bent.
 func _pose(t: float) -> void:
 	var stood: Dictionary = format.world_set
 	if stood.is_empty():
@@ -240,7 +247,8 @@ func _pose(t: float) -> void:
 		var end := _t1[i]
 		var timed := bool((_acts[i] as Dictionary)["timed"])
 		var whole := timed and end >= _t0[i] + float(m["secs"]) - 0.05
-		if u < 0.0 or t > end + float(m.get("go", HandActs.GO)) + ActPlan.latest(m, "go_late") + 0.3 or (whole and u > float(m["secs"]) + 0.3):
+		if u < 0.0 or t > end + float(m.get("go", HandActs.GO)) + ActPlan.latest(m, "go_late") + 0.3 \
+			or (whole and u > float(m["secs"]) + 0.3):
 			continue
 		# where it ends the hand lifts and what it brought is carried back - unless the act, made whole, does that itself
 		var lifted := 0.0 if end == INF else clampf((t - end) / ContactSounds.RELEASE, 0.0, 1.0)
@@ -258,7 +266,8 @@ func _pose(t: float) -> void:
 				touches[slot] = {"track": tc, "u": minf(held_u, float(m["secs"])), "fade": 1.0 - lifted}
 			slot += 1
 		for k in (m["shake"] as Dictionary):
-			shake[k] = float(shake.get(k, 0.0)) + Gesture.at((m["shake"] as Dictionary)[k], minf(held_u, float(m["secs"]))) * (1.0 - lifted)
+			shake[k] = float(shake.get(k, 0.0)) + Gesture.at((m["shake"] as Dictionary)[k], minf(held_u, float(m["secs"]))) \
+				* (1.0 - lifted)
 	# what is held as clear as was worked out ahead for it ([method keep_clear])
 	for k in posed:
 		var clear := clear_at(String(k), t)
@@ -274,7 +283,8 @@ func _pose(t: float) -> void:
 			if posed.has(k):
 				var xf: Transform3D = posed[k]
 				var s := float(scales.get(k, 1.0))
-				(rigs[k] as PropRig).node.transform = Transform3D(xf.basis.scaled(Vector3(s, s, s)), xf.origin) if not is_equal_approx(s, 1.0) else xf
+				(rigs[k] as PropRig).node.transform = Transform3D(xf.basis.scaled(Vector3(s, s, s)), xf.origin) \
+					if not is_equal_approx(s, 1.0) else xf
 			else:
 				(rigs[k] as PropRig).node.transform = rests.get(k, Transform3D())
 	if rigs.has(tool):
@@ -282,7 +292,8 @@ func _pose(t: float) -> void:
 	# each rig swayed by what struck it, rolled as its row says
 	for role in _bases:
 		var a := float(shake.get(role, 0.0))
-		(rigs[role] as PropRig).node.transform = (_bases[role] as Transform3D) * Transform3D(Basis.from_euler(Vector3(a, 0.0, a * _roll_of(things, role))), Vector3.ZERO)
+		(rigs[role] as PropRig).node.transform = (_bases[role] as Transform3D) \
+			* Transform3D(Basis.from_euler(Vector3(a, 0.0, a * _roll_of(things, role))), Vector3.ZERO)
 	# the ball's fur pressed where the fingertips touch it
 	var lis: Transform3D = geo["listener"]
 	for k in things:
@@ -322,8 +333,8 @@ func eye_moved() -> void:
 	moved()
 
 
-## A hand's fingertips on the windscreen: how far apart (m), and where each was a moment ago - how long ago (s) and how much of its
-## press is left there.
+## A hand's fingertips on the windscreen: how far apart (m), and where each was a moment ago - how long ago (s) and how much of
+## its press is left there.
 const FINGER := 0.016
 const TRAIL := [[0.0, 1.0], [0.1, 0.55], [0.2, 0.3]]
 const WAIT_AHEAD := 0.3
@@ -338,7 +349,8 @@ var _starts: Array = []                 # ...and where each window begins in the
 var _specs := {}                        # every window handed to the sounds
 var _made_n := 0                        # how many motions have been taken: each numbered as it is ([member _made_id])
 var _made_id := {}                      # an act -> the number of the motion it has now
-var _heard := {}                        # an act -> what its windows were made from ([method _heard_sig]): its motion, place and push
+# an act -> what its windows were made from ([method _heard_sig]): its motion, place and push
+var _heard := {}
 var _heard_need := {}                   # ...and what they are to be made from as the acts and the head stand now
 var _horizon := {}                      # an act that goes on -> how long its motion is made (s), or being made
 var _t0 := PackedFloat32Array()         # each act's start (INF until placed)
@@ -350,7 +362,8 @@ var _make_task := -1
 var _make_box := {}
 var _make_for := ""                     # the source and takes the acts being made are of
 var _making_key := ""                   # ...and what they are made of now ([method load_script])
-var _clear := []                        # what keeps the held things clear, worked out ahead ([method keep_clear]): a stretch each, `{sig, track}`
+# what keeps the held things clear, worked out ahead ([method keep_clear]): a stretch each, `{sig, track}`
+var _clear := []
 var _clear_sigs := {}                   # the stretches the acts make now, by what each is of ([method ActPlan.stretches])
 var _clear_v := -1                      # ...as of which change to the acts' places, motions or the head
 var _clear_task := -1
@@ -359,7 +372,8 @@ var _place_v := 0                       # how many times the acts' places, their
 var _marks := {}                        # each act's words as a Refine changed them ([method marks_of])
 var _takes := {}                        # each act made again: its own number -> its take ([method ActMarks.with_takes])
 var _levels := {}                       # how loud and how muffled each act's sound is heard ([method levels_of])
-var _mic_gain := 0.0                    # the recorder's input gain (dB): the take's, which the hands' sounds are brought up by too
+# the recorder's input gain (dB): the take's, which the hands' sounds are brought up by too
+var _mic_gain := 0.0
 var _sounds := ContactSounds.new()
 var _waiting := false                   # the show held for an act's sound
 var _tufts: Array = []                  # the brush's tufts of hairs ([method _tufts_of]), and the make they are of
@@ -377,8 +391,9 @@ static func marks_of(block: Dictionary) -> Dictionary:
 	return out
 
 
-## How loud and how muffled a Format block [param block] has the acts' sounds heard: `{own number or "all": {db, muffle}}` - `db` a
-## level (0 as made), `muffle` 0 (as made) to 1 (through thick cloth, [method ContactSounds.muffled]); "all" every act's, under its own.
+## How loud and how muffled a Format block [param block] has the acts' sounds heard: `{own number or "all": {db, muffle}}` - `db`
+## a level (0 as made), `muffle` 0 (as made) to 1 (through thick cloth, [method ContactSounds.muffled]); "all" every act's, under
+## its own.
 static func levels_of(block: Dictionary) -> Dictionary:
 	var out := {}
 	var m: Dictionary = block.get("levels", {}) if block.get("levels") is Dictionary else {}
@@ -386,15 +401,16 @@ static func levels_of(block: Dictionary) -> Dictionary:
 		if not (m[k] is Dictionary) or not (String(k).is_valid_int() or String(k) == "all"):
 			continue
 		var d: Dictionary = m[k]
-		var db := clampf(float(d.get("db", 0.0)) if (d.get("db") is float or d.get("db") is int) else 0.0, MadeSounds.LEVEL_LEAST, MadeSounds.LEVEL_MOST)
+		var db := clampf(float(d.get("db", 0.0)) if (d.get("db") is float or d.get("db") is int) else 0.0, MadeSounds.LEVEL_LEAST,
+			MadeSounds.LEVEL_MOST)
 		var mu := clampf(float(d.get("muffle", 0.0)) if (d.get("muffle") is float or d.get("muffle") is int) else 0.0, 0.0, 1.0)
 		if absf(db) > 0.001 or mu > 0.001:
 			out[String(k)] = {"db": db, "muffle": mu}
 	return out
 
 
-## What act [param act] is heard as, from [param levels] ([method levels_of]): `{gain, muffle}` - its own level over every act's and
-## its mark's (`-6 dB`, [ActMarks]), and its own muffle with every act's and its mark's.
+## What act [param act] is heard as, from [param levels] ([method levels_of]): `{gain, muffle}` - its own level over every act's
+## and its mark's (`-6 dB`, [ActMarks]), and its own muffle with every act's and its mark's.
 static func tone_of(levels: Dictionary, act: Dictionary) -> Dictionary:
 	var own: Dictionary = levels.get(str(int(act.get("own", act.get("seed", 0)))), {})
 	var all: Dictionary = levels.get("all", {})
@@ -433,10 +449,10 @@ func load_script(source: String, start := PackedStringArray(), near := -1) -> vo
 		_heard_need = {}
 
 
-## The acts' motions, made on a worker once the set stands ([method ContactSounds.motions], as the card makes them, [ActPlan]); taken
-## when done, their sounds' windows made from them as they are heard ([method keep_clear]). An act that goes on is made a stretch ahead
-## of the show and made longer as the show comes to the end of it (the same where they overlap, so the windows already made stay made);
-## only the acts that want it are made again.
+## The acts' motions, made on a worker once the set stands ([method ContactSounds.motions], as the card makes them, [ActPlan]);
+## taken when done, their sounds' windows made from them as they are heard ([method keep_clear]). An act that goes on is made a
+## stretch ahead of the show and made longer as the show comes to the end of it (the same where they overlap, so the windows
+## already made stay made); only the acts that want it are made again.
 func take_made() -> void:
 	if format.world_set.is_empty() or _acts.is_empty():
 		return
@@ -492,9 +508,10 @@ func take_made() -> void:
 		box["for"] = of)
 
 
-## Each hand on the windscreen ([param hands]: per hand `{track, u, fade}` or null) as the fingertips that press it: three across the
-## stroke, each with where it was a moment ago pressing less ([constant TRAIL]), so the fur is combed along the stroke and springs
-## back behind it. [param lis] is the listener; [param middle] the windscreen's own middle, what the fingertips spread round.
+## Each hand on the windscreen ([param hands]: per hand `{track, u, fade}` or null) as the fingertips that press it: three across
+## the stroke, each with where it was a moment ago pressing less ([constant TRAIL]), so the fur is combed along the stroke and
+## springs back behind it. [param lis] is the listener; [param middle] the windscreen's own middle, what the fingertips spread
+## round.
 static func fingers(hands: Array, lis: Transform3D, middle: Vector3) -> Array:
 	var out: Array = []
 	for h in hands:
@@ -523,10 +540,11 @@ static func fingers(hands: Array, lis: Transform3D, middle: Vector3) -> Array:
 
 
 ## Each act where it begins and ends: under the words, as the word after its mark begins, until the word it ends at begins (its
-## closing mark's, or where another act takes its hand), its seconds, or past the last word; one said `alone` in the rest the voice
-## left for it. One begun is kept where it began.
+## closing mark's, or where another act takes its hand), its seconds, or past the last word; one said `alone` in the rest the
+## voice left for it. One begun is kept where it began.
 func place_acts() -> void:
-	var p := ActPlan.placed(_acts, _follower, _spoken_n, format.feed.intro_hold if format.feed != null else 0.0, format.feed.tail() if format.feed != null else 0.0, _held)
+	var p := ActPlan.placed(_acts, _follower, _spoken_n, format.feed.intro_hold if format.feed != null else 0.0,
+		format.feed.tail() if format.feed != null else 0.0, _held)
 	_t0 = p["t0"]
 	_t1 = p["t1"]
 	for i in _t0.size():
@@ -536,16 +554,17 @@ func place_acts() -> void:
 	place_sounds()
 
 
-## The show held while an act about to begin, or going on, has no sound for now yet - its motion not made this far, its windows not
-## made from where what it holds is drawn now ([method keep_clear]), or the window sounding now not read (made on the host a few at a
-## time, and quickly): it waits rather than play what an export would hear and the live show would not. A sound that cannot be made
-## holds nothing.
+## The show held while an act about to begin, or going on, has no sound for now yet - its motion not made this far, its windows
+## not made from where what it holds is drawn now ([method keep_clear]), or the window sounding now not read (made on the host a
+## few at a time, and quickly): it waits rather than play what an export would hear and the live show would not. A sound that
+## cannot be made holds nothing.
 func hold_for_sounds() -> void:
 	var want := false
 	for i in _t0.size():
 		if _t0[i] == INF or _now < _t0[i] - WAIT_AHEAD or _now > _t1[i]:
 			continue
-		if i >= _made.size() or _made[i] == null or (not bool((_acts[i] as Dictionary)["timed"]) and _now - _t0[i] > float((_made[i] as Dictionary)["secs"]) - 1.0):
+		if i >= _made.size() or _made[i] == null \
+			or (not bool((_acts[i] as Dictionary)["timed"]) and _now - _t0[i] > float((_made[i] as Dictionary)["secs"]) - 1.0):
 			want = true
 			break
 		if i >= _keys.size() or _keys[i] == null or String(_heard.get(i, "")) != String(_heard_need.get(i, "-")):
@@ -578,7 +597,8 @@ func place_sounds() -> void:
 			var w0 := _t0[i] + st[j]
 			if w0 > _t1[i] + ContactSounds.RELEASE:
 				break
-			placed.append({"key": ks[j], "t0": w0, "end": _t1[i], "gain": float(tone["gain"]) * db_to_linear(_mic_gain), "muffle": tone["muffle"]})
+			placed.append({"key": ks[j], "t0": w0, "end": _t1[i], "gain": float(tone["gain"]) * db_to_linear(_mic_gain),
+				"muffle": tone["muffle"]})
 	_sounds.place(placed)
 
 
@@ -592,11 +612,11 @@ func moved() -> void:
 
 
 ## What keeps the held things clear, worked out ahead on a worker ([method ActPlan.cleared], [ThingTrack], [KeepOut]) wherever the
-## acts' places, motions or the head changed - each group as the acts have it over each stretch a hand holds it in, pushed clear of the
-## eye's path, the windscreen's fur and the other block, the blocks by one push - and, on the same worker from the same push, each act's
-## sound's windows made where what it holds is drawn ([method ActPlan.heard_all]). A stretch whose acts and head are as they were
-## keeps what was worked out for it, and an act whose motion, place and stretch are as they were keeps its windows ([method _heard_sig]);
-## [method _pose] lays the push on, a lookup.
+## acts' places, motions or the head changed - each group as the acts have it over each stretch a hand holds it in, pushed clear
+## of the eye's path, the windscreen's fur and the other block, the blocks by one push - and, on the same worker from the same
+## push, each act's sound's windows made where what it holds is drawn ([method ActPlan.heard_all]). A stretch whose acts and head
+## are as they were keeps what was worked out for it, and an act whose motion, place and stretch are as they were keeps its
+## windows ([method _heard_sig]); [method _pose] lays the push on, a lookup.
 func keep_clear() -> void:
 	if _clear_task >= 0:
 		if not WorkerThreadPool.is_task_completed(_clear_task):
@@ -655,8 +675,8 @@ func keep_clear() -> void:
 		box["for"] = of)
 
 
-## What act [param i]'s sound windows are made from as it stands: its motion, and - where it holds a thing kept clear and is placed -
-## where it begins and the stretch whose push moves what it holds ([param of_act]: an act -> its stretch's `sig`, [method
+## What act [param i]'s sound windows are made from as it stands: its motion, and - where it holds a thing kept clear and is
+## placed - where it begins and the stretch whose push moves what it holds ([param of_act]: an act -> its stretch's `sig`, [method
 ## ActPlan.stretches]). Its windows are made again only where this changes.
 func _heard_sig(i: int, of_act: Dictionary) -> String:
 	var id := str(int(_made_id.get(i, 0)))
@@ -692,20 +712,21 @@ func _take_heard(got: Dictionary) -> void:
 	place_sounds()
 
 
-## Whether what keeps the held things clear, and the sounds made from it, are worked out for the acts as they stand now. Public for a
-## probe.
+## Whether what keeps the held things clear, and the sounds made from it, are worked out for the acts as they stand now. Public
+## for a probe.
 func clear_ready() -> bool:
 	return _clear_task < 0 and _clear_v == _place_v and _make_task < 0
 
 
-## How far thing [param k] is pushed clear at show time [param t] ([method ActPlan.push_of]): zero where no stretch worked out holds it.
+## How far thing [param k] is pushed clear at show time [param t] ([method ActPlan.push_of]): zero where no stretch worked out
+## holds it.
 func clear_at(k: String, t: float) -> Vector3:
 	return ActPlan.push_of(_clear, k, t)
 
 
-## The brush's hairs at show time [param t] ([Bristles], as a brush laying paint bends them): trailing as it is dragged across what it
-## sweeps and bent over as it is pressed leaning, a moment behind as a stiff spring follows; straight in the air. [param at] the act
-## holding it now (-1 none).
+## The brush's hairs at show time [param t] ([Bristles], as a brush laying paint bends them): trailing as it is dragged across
+## what it sweeps and bent over as it is pressed leaning, a moment behind as a stiff spring follows; straight in the air. [param
+## at] the act holding it now (-1 none).
 func bend_bristles(rig: PropRig, t: float, at: int) -> void:
 	var tufts := _tufts_of(rig)
 	if tufts.is_empty():
@@ -719,7 +740,8 @@ func bend_bristles(rig: PropRig, t: float, at: int) -> void:
 		var t0 := _t0[at]
 		var end := _t1[at]
 		var secs := float(m["secs"])
-		var tip_v: Vector3 = (format.world_set["geo"] as Dictionary).get("brush_tip_v", Vector3(0.0, float((format.world_set["geo"] as Dictionary)["brush_tip"]), 0.0))
+		var tip_v: Vector3 = (format.world_set["geo"] as Dictionary).get("brush_tip_v",
+			Vector3(0.0, float((format.world_set["geo"] as Dictionary)["brush_tip"]), 0.0))
 		var first: Dictionary = tufts[0]
 		var target := func(tt: float) -> Array:
 			var u := tt - t0
@@ -740,13 +762,14 @@ func bend_bristles(rig: PropRig, t: float, at: int) -> void:
 			return
 		var mi: MeshInstance3D = (tf as Dictionary)["mesh"]
 		var mat: ShaderMaterial = (tf as Dictionary)["mat"]
-		mat.set_shader_parameter("bristle_bend", mi.global_basis.inverse() * (bent[0] as Vector3) if mi.is_inside_tree() else Vector3.ZERO)
+		mat.set_shader_parameter("bristle_bend", mi.global_basis.inverse() * (bent[0] as Vector3) if mi.is_inside_tree()
+			else Vector3.ZERO)
 		mat.set_shader_parameter("bristle_splay", float(bent[1]))
 		mat.set_shader_parameter("bristle_lay", Vector2.ZERO)
 
 
-## [param rig]'s tufts of hairs (a brush's: [Bristles]), each `{mesh, mat, axis, len, bends}` - its hairs' way out from their root in
-## the rig's own space, and how long they are (m); gathered once a make.
+## [param rig]'s tufts of hairs (a brush's: [Bristles]), each `{mesh, mat, axis, len, bends}` - its hairs' way out from their root
+## in the rig's own space, and how long they are (m); gathered once a make.
 func _tufts_of(rig: PropRig) -> Array:
 	if _tufts_for == rig:
 		return _tufts
@@ -763,15 +786,16 @@ func _tufts_of(rig: PropRig) -> Array:
 		var tuft: Dictionary = mat.get_meta("tuft")
 		var rel := inv * (mi as MeshInstance3D).global_transform
 		_tufts.append({"mesh": mi, "mat": mat, "axis": (rel.basis * (tuft["axis"] as Vector3)).normalized(),
-			"len": float(tuft["len"]) * (mi as MeshInstance3D).global_basis.get_scale().y / maxf(rig.node.global_basis.get_scale().y, 1e-4),
+			"len": float(tuft["len"]) * (mi as MeshInstance3D).global_basis.get_scale().y
+				/ maxf(rig.node.global_basis.get_scale().y, 1e-4),
 			"bends": Bristles.bends_of(String(tuft.get("kind", "round")))})
 	return _tufts
 
 
-# --- for the agents who make an episode for it ([method Format.answer]: each with the format's key first) ---------------------------
+# --- for the agents who make an episode for it ([method Format.answer]: each with the format's key first) -----------------------
 
-## [param text] (an episode's script) as its voice reads it in format [param key]: the voice talks over the hands, save an act said
-## `alone` - a quiet rest as long as it, where it is written ([constant CardReading.QUIET_MARK]).
+## [param text] (an episode's script) as its voice reads it in format [param key]: the voice talks over the hands, save an act
+## said `alone` - a quiet rest as long as it, where it is written ([constant CardReading.QUIET_MARK]).
 static func voiced(key: String, text: String, _doc: Dictionary = {}) -> String:
 	var reader := ActMarks.new(of(key))
 	var mark := RegEx.create_from_string(ActMarks.MARK)
@@ -786,8 +810,8 @@ static func voiced(key: String, text: String, _doc: Dictionary = {}) -> String:
 	return out + text.substr(at)
 
 
-## The marks a reader may write in its passages in format [param key]: the hands' acts and where they end ([constant ActMarks.EITHER]),
-## and, where it performs a head ([HeadPart]), the head's phrases it calls ([constant HeadMarks.MARK]).
+## The marks a reader may write in its passages in format [param key]: the hands' acts and where they end ([constant
+## ActMarks.EITHER]), and, where it performs a head ([HeadPart]), the head's phrases it calls ([constant HeadMarks.MARK]).
 static func reader_marks(key: String) -> String:
 	return "(?:%s)|(?:%s)" % [ActMarks.EITHER, HeadMarks.MARK] if _has_head(key) else ActMarks.EITHER
 
@@ -805,9 +829,9 @@ static func reader_rules(key: String, told: Dictionary = {}) -> String:
 		"seconds": sound_seconds(key, told), "phrases": phrases, "has_phrases": not phrases.is_empty()})
 
 
-## What is wrong with the marks in passage [param text] ([param told] as [method reader_rules] has it), "" for nothing: a word a mark
-## does not know, a closing mark that ends nothing, and far less of the hands' sound than the passage was asked for (an act that goes
-## on counted for as long as a steady voice takes to reach where it ends) - the reader is asked once more, told this.
+## What is wrong with the marks in passage [param text] ([param told] as [method reader_rules] has it), "" for nothing: a word a
+## mark does not know, a closing mark that ends nothing, and far less of the hands' sound than the passage was asked for (an act
+## that goes on counted for as long as a steady voice takes to reach where it ends) - the reader is asked once more, told this.
 static func reader_check(key: String, text: String, told: Dictionary = {}) -> String:
 	var faults := PackedStringArray()
 	var d := ActMarks.new(of(key)).parse(text)
@@ -833,8 +857,8 @@ static func reader_check(key: String, text: String, told: Dictionary = {}) -> St
 	return "; ".join(faults)
 
 
-## About how many seconds of the hands' sound a passage's marks take in format [param key] ([param told] as [method reader_rules] has
-## it): its `sound`'s intro and close their own; a beat's `under` of its talk (the hands go on under the words), and what the
+## About how many seconds of the hands' sound a passage's marks take in format [param key] ([param told] as [method reader_rules]
+## has it): its `sound`'s intro and close their own; a beat's `under` of its talk (the hands go on under the words), and what the
 ## episode's share with no words (past `share`.x, the plan's `quiet`) gives beside it where the plan asks for quiet.
 static func sound_seconds(key: String, told: Dictionary) -> int:
 	var sd: Dictionary = of(key).get("sound", {})
@@ -861,7 +885,8 @@ static func _phrases_told(show: String) -> String:
 
 ## Whether format [param key] performs a head ([HeadPart]): its definition names one.
 static func _has_head(key: String) -> bool:
-	return not Format.part_settings(key, "head").is_empty() or ((Format.REGISTRY.get(key, {}) as Dictionary).get("parts", []) as Array).any(
+	return not Format.part_settings(key, "head").is_empty() \
+		or ((Format.REGISTRY.get(key, {}) as Dictionary).get("parts", []) as Array).any(
 		func(p: Variant) -> bool: return p is Dictionary and String((p as Dictionary).get("part", "")) == "head")
 
 
@@ -873,17 +898,19 @@ func measure_set(rigs: Dictionary, places: Dictionary) -> Dictionary:
 	return measure(rigs, places, spec_of(format.key))
 
 
-## What [method measure] is told of format [param key]: its hands ([method of]), its world's eye and what it looks at, its set's things.
+## What [method measure] is told of format [param key]: its hands ([method of]), its world's eye and what it looks at, its set's
+## things.
 static func spec_of(key: String) -> Dictionary:
 	var world := Format.part_settings(key, "world")
 	var w_fields: Dictionary = WorldPart.FIELDS
 	return {"hands": of(key), "eye": FormatPart.as_vec3(world.get("eye", w_fields["eye"]["default"])),
-		"look": FormatPart.as_vec3(world.get("look", w_fields["look"]["default"])), "things": Format.part_settings(key, "set").get("things", [])}
+		"look": FormatPart.as_vec3(world.get("look", w_fields["look"]["default"])),
+			"things": Format.part_settings(key, "set").get("things", [])}
 
 
-## The set's geometry worked out from where its things really stand ([method SetPart.stand] stood them by their relations and moved
-## each where the note places it, [param places]), as [param spec] says (see the header): `{listener, eye, rests, scales, hands, ...}`
-## and each thing's measures by the keys its rows name.
+## The set's geometry worked out from where its things really stand ([method SetPart.stand] stood them by their relations and
+## moved each where the note places it, [param places]), as [param spec] says (see the header): `{listener, eye, rests, scales,
+## hands, ...}` and each thing's measures by the keys its rows name.
 static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> Dictionary:
 	var hands: Dictionary = spec.get("hands", {})
 	var things: Dictionary = hands.get("things", {})
@@ -919,7 +946,8 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 		var key := String(t.get("key", ""))
 		var l: Array = t["lies"]
 		var deg: Vector3 = FormatPart.as_vec3(l[1])
-		var rest := Transform3D(Basis.from_euler(Vector3(deg_to_rad(deg.x), deg_to_rad(deg.y), deg_to_rad(deg.z))), FormatPart.as_vec3(l[0]))
+		var rest := Transform3D(Basis.from_euler(Vector3(deg_to_rad(deg.x), deg_to_rad(deg.y), deg_to_rad(deg.z))),
+			FormatPart.as_vec3(l[0]))
 		if rigs.has(key):
 			rest = (rigs[key] as PropRig).node.transform
 			(geo["scales"] as Dictionary)[key] = rest.basis.get_scale().x
@@ -937,7 +965,8 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 				# (in its own space as a hand holds it: an act's track places it by that)
 				geo["%s_tip_v" % verb] = (tip as Vector3) * kt
 				geo["%s_tip" % verb] = (geo["%s_tip_v" % verb] as Vector3).length()
-			geo["%s_hard" % verb] = hard_parts(rig, geo.get("%s_tip_v" % verb, Vector3(0.0, float(geo["%s_tip" % verb]), 0.0)), kt)
+			geo["%s_hard" % verb] = hard_parts(rig, geo.get("%s_tip_v" % verb, Vector3(0.0, float(geo["%s_tip" % verb]), 0.0)),
+				kt)
 			geo["%s_box" % verb] = hard_box(rig, kt)
 	# the pair: its box and face as its make is fitted and placed, the top one lying on the other
 	for k in things:
@@ -973,7 +1002,8 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 	return geo
 
 
-## A ball's measures ([param row]'s rig `rig`, its part `part`): its radius, middle, how long its fur is and how far out it reaches.
+## A ball's measures ([param row]'s rig `rig`, its part `part`): its radius, middle, how long its fur is and how far out it
+## reaches.
 static func _ball(geo: Dictionary, rigs: Dictionary, row: Dictionary) -> void:
 	geo["fur_r"] = float(row.get("radius", 0.088))
 	geo["fur_len"] = float(row.get("fur", 0.024))
@@ -998,7 +1028,8 @@ static func _ball(geo: Dictionary, rigs: Dictionary, row: Dictionary) -> void:
 			var mat := (hair as GeometryInstance3D).material_override as ShaderMaterial
 			if mat != null and mat.get_shader_parameter("fur_len") != null:
 				geo["fur_len"] = float(mat.get_shader_parameter("fur_len")) * hx.basis.get_scale().x
-			# (the strip's own box: its strands' placeholders stand at the corners of all they may reach, [method FurStrands.strip])
+			# (the strip's own box: its strands' placeholders stand at the corners of all they may reach, [method
+			# FurStrands.strip])
 			var mm := (hair as MultiMeshInstance3D).multimesh
 			if mm != null and mm.mesh != null:
 				var reach := mm.mesh.get_aabb().size * 0.5 * hx.basis.get_scale()
@@ -1007,8 +1038,8 @@ static func _ball(geo: Dictionary, rigs: Dictionary, row: Dictionary) -> void:
 		break
 
 
-## Where role [param row]'s `of` has its point `point` (its make's, else `else` in its own space), in the world - or, where the role has
-## no make, where the set stands it plus [param missing].
+## Where role [param row]'s `of` has its point `point` (its make's, else `else` in its own space), in the world - or, where the
+## role has no make, where the set stands it plus [param missing].
 static func _point(rigs: Dictionary, row: Dictionary, spec: Dictionary, missing: Vector3) -> Vector3:
 	var role := String(row.get("of", ""))
 	var rig: PropRig = rigs.get(role)
@@ -1041,11 +1072,12 @@ static func _each_thing(things: Array) -> Array:
 	return out
 
 
-## Thing [param over] laid on thing [param under] (both with box [param box], in their own space): where it stands across, turned as
-## it is, its underside on the other's top ([constant STACK_GAP] over it).
+## Thing [param over] laid on thing [param under] (both with box [param box], in their own space): where it stands across, turned
+## as it is, its underside on the other's top ([constant STACK_GAP] over it).
 static func stacked(under: Transform3D, over: Transform3D, box: AABB) -> Transform3D:
 	var up := under.basis.y.normalized()
-	return Transform3D(over.basis, Vector3(over.origin.x, under.origin.y, over.origin.z) + up * (box.end.y - box.position.y + STACK_GAP))
+	return Transform3D(over.basis, Vector3(over.origin.x, under.origin.y, over.origin.z) + up
+		* (box.end.y - box.position.y + STACK_GAP))
 
 
 ## The hair between two stacked things' faces (m): touching, never in one plane.
@@ -1062,8 +1094,8 @@ static func chain(n: Node, root: Node) -> Transform3D:
 	return xf
 
 
-## [param rig]'s hard parts (every mesh but a tuft's hairs, [Bristles]) as one box in its own space as a hand holds it ([param k] times as
-## big as built).
+## [param rig]'s hard parts (every mesh but a tuft's hairs, [Bristles]) as one box in its own space as a hand holds it ([param k]
+## times as big as built).
 static func hard_box(rig: PropRig, k: float) -> AABB:
 	var out := AABB()
 	var any := false
@@ -1078,9 +1110,9 @@ static func hard_box(rig: PropRig, k: float) -> AABB:
 	return out
 
 
-## [param rig]'s hard parts (every mesh but a tuft's hairs, [Bristles]) as capsules along the way to its tip [param tip_v], in its own
-## space as a hand holds it ([param k] times as big as built): each `[from, to, radius]` - as far along it and as far round it as each
-## part's box reaches, so a capsule holds its part whole.
+## [param rig]'s hard parts (every mesh but a tuft's hairs, [Bristles]) as capsules along the way to its tip [param tip_v], in its
+## own space as a hand holds it ([param k] times as big as built): each `[from, to, radius]` - as far along it and as far round it
+## as each part's box reaches, so a capsule holds its part whole.
 static func hard_parts(rig: PropRig, tip_v: Vector3, k: float) -> Array:
 	var out: Array = []
 	var axis := tip_v.normalized() if tip_v.length() > 1e-6 else Vector3.UP
@@ -1104,7 +1136,8 @@ static func hard_parts(rig: PropRig, tip_v: Vector3, k: float) -> Array:
 	return out
 
 
-## What format [param key]'s hands measure of set [param rigs] ([method measure] with [method spec_of]): a [method Format.answer]'s.
+## What format [param key]'s hands measure of set [param rigs] ([method measure] with [method spec_of]): a [method
+## Format.answer]'s.
 static func measure_of(key: String, rigs: Dictionary, places: Dictionary) -> Dictionary:
 	return measure(rigs, places, spec_of(key))
 

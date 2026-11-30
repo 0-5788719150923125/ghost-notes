@@ -35,7 +35,8 @@ func list_tools() -> Array:
 			"inputSchema": {"type": "object", "properties": {
 				"old": {"type": "string"}, "new": {"type": "string"}, "every": {"type": "boolean"}},
 				"required": ["old", "new"]}},
-		{"name": "write", "description": "Replace the whole text with `text`. Only for a change to most of it: a change to a part is an edit.",
+		{"name": "write",
+			"description": "Replace the whole text with `text`. Only for a change to most of it: a change to a part is an edit.",
 			"inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
 	]
 	if read_note.is_valid():

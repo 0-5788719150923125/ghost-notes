@@ -8,14 +8,16 @@ extends Node
 ##   - A card is one card's height wherever it lies: the deck keeps its height as the palm comes down on it, and the gathered pile
 ##     stands as high as the cards landed in it, card by card.
 ##   - A card swept in goes under the pile: of two cards gathered in different sweeps, the later lies lower in the deck gathered.
-##   - Cards left alone lie still: a card no palm is near and no moving card touches, once any slide it had has run out, does not move.
+##   - Cards left alone lie still: a card no palm is near and no moving card touches, once any slide it had has run out, does not
+##     move.
 ##   - A heap is no taller than its cards, and stays low as it is mixed: no card lies 10 mm over the cloth, and 99 in 100 under
 ##     6 mm, while a card is not left alone as it topples off a heap ([constant TableShuffle.SPLAY_DEPTH]).
 ##
-## The controls: the gather laying each card on top ([member TableShuffle._sweep_under] off) is caught going the other way; a track
-## made to creep (12 mm/s) is caught; the pile posed as meshes that swell as they land stands off its cards' height; cards rested
-## without the cards on them holding them down tower over the cloth ([member TableShuffle._hold]); a wash with no card splaying
-## ([member TableShuffle._splay]) and a big deck spread no wider ([member TableShuffle._roomy]) lies on heaps 15 mm and more tall.
+## The controls: the gather laying each card on top ([member TableShuffle._sweep_under] off) is caught going the other way; a
+## track made to creep (12 mm/s) is caught; the pile posed as meshes that swell as they land stands off its cards' height; cards
+## rested without the cards on them holding them down tower over the cloth ([member TableShuffle._hold]); a wash with no card
+## splaying ([member TableShuffle._splay]) and a big deck spread no wider ([member TableShuffle._roomy]) lies on heaps 15 mm and
+## more tall.
 ##
 ##   tests/run_boot_probe.sh tests/table/wash_deck_check.gd 1200
 ##
@@ -116,11 +118,13 @@ func _counts() -> void:
 		var want := int(c[2])
 		var top := format._rest_xf(format._plan.deck_n - 1).origin.y - format._cur_base.y + TableFormat.DECK_T * 0.5
 		_ok(format._plan.deck_n == want and format._deck.size() == want and absf(top - float(want) * TableFormat.DECK_T) < 1e-6,
-			"the deck is %s: %d cards, %d meshes, %.1f mm high (want %d)" % [c[0], format._plan.deck_n, format._deck.size(), top * 1000.0, want])
+			"the deck is %s: %d cards, %d meshes, %.1f mm high (want %d)"
+				% [c[0], format._plan.deck_n, format._deck.size(), top * 1000.0, want])
 	_episode({"deck_n": 22}, 120)
 	var plan: Dictionary = format._shuffles._wash_plan(9, 12.0)
 	_ok((plan["tracks"] as Array).size() == 22, "a wash of a deck of 22 spreads all 22 (%d)" % (plan["tracks"] as Array).size())
-	_ok(is_equal_approx(TableShuffle.WASH_LAYER, TableFormat.DECK_T), "a card spread on the cloth stands as high as one in the deck (%.2f mm, %.2f mm)"
+	_ok(is_equal_approx(TableShuffle.WASH_LAYER, TableFormat.DECK_T),
+		"a card spread on the cloth stands as high as one in the deck (%.2f mm, %.2f mm)"
 		% [TableShuffle.WASH_LAYER * 1000.0, TableFormat.DECK_T * 1000.0])
 
 
@@ -152,8 +156,8 @@ func _stack(m: Dictionary, v: float) -> Array:
 	return [top, cover, landed, strays]
 
 
-## A card is one card's height: the deck under the palm, and the pile as it is gathered - against the old deck's pile, every card swelling
-## to three as it landed (the control).
+## A card is one card's height: the deck under the palm, and the pile as it is gathered - against the old deck's pile, every card
+## swelling to three as it landed (the control).
 func _heights(plans: Array) -> void:
 	var drop := 0.0
 	var off := 0.0
@@ -174,10 +178,10 @@ func _heights(plans: Array) -> void:
 			if int(st[1]) == n:
 				drop = maxf(drop, top0 - float(st[0]))
 			v += 1.0 / 60.0
-		# the pile as it is gathered: wherever only cards landed in it lie in its place, it stands as high as those cards - as the old deck's did
-		# not (each of its cards swelling from a card and a hair to three cards' height over 0.6 s from landing). Cards are swept in under it,
-		# often a few lying one on another together: its edge rides up on them a moment, and it lies tipped on the last of them until they are
-		# squared in
+		# the pile as it is gathered: wherever only cards landed in it lie in its place, it stands as high as those cards - as the
+		# old deck's did not (each of its cards swelling from a card and a hair to three cards' height over 0.6 s from landing).
+		# Cards are swept in under it, often a few lying one on another together: its edge rides up on them a moment, and it lies
+		# tipped on the last of them until they are squared in
 		var k := 0
 		var g0 := float(plan["gather"])
 		while g0 + float(k) / 30.0 <= WASH_S:
@@ -203,7 +207,8 @@ func _heights(plans: Array) -> void:
 	_ok(drop < 0.0005, "the deck keeps its height as the palm comes down on it (%.2f mm lower)" % (drop * 1000.0))
 	_ok(judged > 100 and off < 0.004, "the gathered pile stands as high as the cards landed in it, card by card - within a few cards, tipped on what was swept in under its edge (%.2f mm off at most)" % (off * 1000.0))
 	_ok(lifted < 0.012, "cards swept in under its edge tip it up a moment by their own height (%.1f mm)" % (lifted * 1000.0))
-	_ok(off_old > 0.005, "control: the old deck's pile, each card swelling to three as it landed, is not (%.1f mm off)" % (off_old * 1000.0))
+	_ok(off_old > 0.005, "control: the old deck's pile, each card swelling to three as it landed, is not (%.1f mm off)"
+		% (off_old * 1000.0))
 	_ok(end_off < 0.0002, "gathered and squared, it stands the deck's own height (%.2f mm off)" % (end_off * 1000.0))
 
 
@@ -240,12 +245,13 @@ func _swept(plans: Array) -> void:
 	var share_c := float(c.x) / maxf(float(c.y), 1.0)
 	print("  of %d pairs gathered in different sweeps, %.0f%% lie the later under the earlier (laid on top instead: %.0f%%)"
 		% [pairs, share * 100.0, share_c * 100.0])
-	_ok(pairs > 1000 and share > 0.85, "a card swept in goes under the pile: the later of two gathered lies lower (%.0f%%)" % (share * 100.0))
+	_ok(pairs > 1000 and share > 0.85, "a card swept in goes under the pile: the later of two gathered lies lower (%.0f%%)"
+		% (share * 100.0))
 	_ok(share_c < 0.3, "control: laid on top instead, the later lies higher (%.0f%% lower)" % (share_c * 100.0))
 
 
-## Every card-step of [param plan]'s mixing that its card was left alone - no palm pressing near it, no card that moved touching it, for
-## COAST steps - and how far it went: `[card, step, meters]`. [param tracks] are the plan's, or made ones.
+## Every card-step of [param plan]'s mixing that its card was left alone - no palm pressing near it, no card that moved touching
+## it, for COAST steps - and how far it went: `[card, step, meters]`. [param tracks] are the plan's, or made ones.
 func _alone(plan: Dictionary, tracks: Array) -> Array:
 	var out: Array = []
 	var n := tracks.size()
@@ -275,7 +281,8 @@ func _alone(plan: Dictionary, tracks: Array) -> Array:
 		for i in n:
 			var q: Vector4 = (tracks[i] as PackedVector4Array)[st]
 			var mid := Vector2(q.x, q.z)
-			var free := not TableShuffle._off_cloth(plan, i, t) and not TableShuffle._off_cloth(plan, i, t - 1.0 / TableShuffle.WASH_HZ)
+			var free := not TableShuffle._off_cloth(plan, i, t) \
+				and not TableShuffle._off_cloth(plan, i, t - 1.0 / TableShuffle.WASH_HZ)
 			for p: Vector2 in palms:
 				if free and p.distance_to(mid) < PALM_REACH:
 					free = false
@@ -286,7 +293,8 @@ func _alone(plan: Dictionary, tracks: Array) -> Array:
 					continue
 				var qj: Vector4 = (tracks[j] as PackedVector4Array)[st]
 				var qj0: Vector4 = (tracks[j] as PackedVector4Array)[st - 1]
-				if TableShuffle._cards_overlap(mid, q.w, Vector2(qj.x, qj.z), qj.w) or TableShuffle._cards_overlap(mid, q.w, Vector2(qj0.x, qj0.z), qj0.w):
+				if TableShuffle._cards_overlap(mid, q.w, Vector2(qj.x, qj.z), qj.w) \
+					or TableShuffle._cards_overlap(mid, q.w, Vector2(qj0.x, qj0.z), qj0.w):
 					free = false
 			# ...nor while its heap has lately risen past SPLAY_DEPTH under it: it topples
 			if free and _perched(tracks[i] as PackedVector4Array, st):
@@ -348,15 +356,17 @@ func _still(plans: Array) -> void:
 			for e: Array in _alone(plan, made):
 				if int(e[0]) == c and float(e[2]) > STILL:
 					control += 1
-	print("  %d card-steps left alone over %d washes: %d slid (the most %.2f mm in a step)" % [steps, plans.size(), slid, most * 1000.0])
+	print("  %d card-steps left alone over %d washes: %d slid (the most %.2f mm in a step)"
+		% [steps, plans.size(), slid, most * 1000.0])
 	_ok(steps > 500, "the washes leave cards alone a while (%d card-steps)" % steps)
-	_ok(slid == 0, "a card left alone lies still: no palm near and no moving card touching, it does not move (%d steps slid)" % slid)
+	_ok(slid == 0, "a card left alone lies still: no palm near and no moving card touching, it does not move (%d steps slid)"
+		% slid)
 	_ok(control > 10, "control: a card made to creep off as a slumping heap's did is caught (%d steps)" % control)
 
 
-## A heap is no taller than its cards - and rested without the cards on them holding them down (the control), cards tower over the cloth.
-## And a heap stays low as it is mixed: its cards splay - against the same wash with none splaying (the control), where cards stood on
-## chains of cards 30 deep.
+## A heap is no taller than its cards - and rested without the cards on them holding them down (the control), cards tower over the
+## cloth. And a heap stays low as it is mixed: its cards splay - against the same wash with none splaying (the control), where
+## cards stood on chains of cards 30 deep.
 func _heaps(plans: Array) -> void:
 	var tallest := 0.0
 	var steepest := 0.0
@@ -386,9 +396,12 @@ func _heaps(plans: Array) -> void:
 	format._shuffles._rest_lifts = {}
 	print("  the deck stands %.1f mm; in its washes the tallest card's middle %.1f mm, the steepest tilt %.1f deg; not held down, %.0f mm"
 		% [deck * 1000.0, tallest * 1000.0, rad_to_deg(atan(steepest)), towering * 1000.0])
-	_ok(tallest < deck + TOWER, "no card in a wash stands far over the deck's own height (%.1f mm, the deck %.1f)" % [tallest * 1000.0, deck * 1000.0])
-	_ok(towering > deck + 0.05, "control: rested without the cards on them holding them down, cards tower over it (%.0f mm)" % (towering * 1000.0))
-	# As it is mixed: how high the cards lie over the cloth, against the wash with no card splaying and the deck spread no wider for being big
+	_ok(tallest < deck + TOWER, "no card in a wash stands far over the deck's own height (%.1f mm, the deck %.1f)"
+		% [tallest * 1000.0, deck * 1000.0])
+	_ok(towering > deck + 0.05, "control: rested without the cards on them holding them down, cards tower over it (%.0f mm)"
+		% (towering * 1000.0))
+	# As it is mixed: how high the cards lie over the cloth, against the wash with no card splaying and the deck spread no wider
+	# for being big
 	format._shuffles._splay = false
 	format._shuffles._roomy = false
 	var piled := _mixed_heights(format._shuffles._wash_plan(600 + int(SEEDS[0]), WASH_S))
@@ -402,7 +415,8 @@ func _heaps(plans: Array) -> void:
 	var p99 := mixed[mixed.size() * 99 / 100]
 	print("  as the washes mix, the cards lie %.1f mm over the cloth at most, 99%% under %.1f mm (the wash as it was: %.1f mm, 99%% under %.1f)"
 		% [most * 1000.0, p99 * 1000.0, piled[piled.size() - 1] * 1000.0, piled[piled.size() * 99 / 100] * 1000.0])
-	_ok(most < MIXED_MOST and p99 < MIXED_MOST * 0.6, "a heap stays low as it is mixed: no card %.0f mm over the cloth (%.1f mm), 99%% under %.0f mm (%.1f mm)"
+	_ok(most < MIXED_MOST and p99 < MIXED_MOST * 0.6,
+		"a heap stays low as it is mixed: no card %.0f mm over the cloth (%.1f mm), 99%% under %.0f mm (%.1f mm)"
 		% [MIXED_MOST * 1000.0, most * 1000.0, MIXED_MOST * 600.0, p99 * 1000.0])
 	_ok(piled[piled.size() - 1] > MIXED_MOST * 1.5 and piled[piled.size() * 99 / 100] > MIXED_MOST,
 		"control: the wash as it was, no card splaying and the deck spread no wider, lies on heaps far taller (%.1f mm, 99%% under %.1f)"

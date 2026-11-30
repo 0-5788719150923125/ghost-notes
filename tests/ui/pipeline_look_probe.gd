@@ -44,11 +44,14 @@ func _ready() -> void:
 	show._knobs["seed"] = 7
 	show._open_episode()
 	_ep = show._episode
-	_ep.write_json("plan", {"episode_title": "Lighting a New Furnace", "spread": {"positions": [{"name": "What Was Lit"}, {"name": "What Burns Now"},
+	_ep.write_json("plan",
+		{"episode_title": "Lighting a New Furnace", "spread": {"positions": [{"name": "What Was Lit"}, {"name": "What Burns Now"},
 		{"name": "What Is Left"}, {"name": "What Comes After"}]}})
-	_ep.write_json("draw", {"cards": [{"name": "The Tower", "key": "tower"}, {"name": "The Moon", "key": "moon", "reversed": true},
+	_ep.write_json("draw",
+		{"cards": [{"name": "The Tower", "key": "tower"}, {"name": "The Moon", "key": "moon", "reversed": true},
 		{"name": "The Star", "key": "star"}, {"name": "Death", "key": "death"}], "deck_n": 78})
-	for st in ["design:1", "design:2", "design:3", "design:4", "image:back", "image:surface", "image:backdrop", "table", "image:card:1", "check:1", "say:intro", "say:1"]:
+	for st in ["design:1", "design:2", "design:3", "design:4", "image:back", "image:surface", "image:backdrop", "table",
+		"image:card:1", "check:1", "say:intro", "say:1"]:
 		_touch(st)
 	# a painting under way and a reading that failed, as the card shows them
 	show._producer._jobs["image:card:2"] = "text-look-probe"
@@ -65,8 +68,10 @@ func _ready() -> void:
 	get_tree().root.size = Vector2i(1280, 720)
 	await _shot("small")
 	print("pipeline_look_probe: rows %s" % str(_pipe.names()))
-	print("pipeline_look_probe: panel %d wide, %d tall; list %d; peek %d; Generate on its bar %s" % [int(_ed._panel.size.x), int(_ed._panel.size.y),
-		int(_pipe._list.get_combined_minimum_size().y), int(_ed._panel._deck.peek()), _pipe.card.head.is_ancestor_of(_pipe._generate)])
+	print("pipeline_look_probe: panel %d wide, %d tall; list %d; peek %d; Generate on its bar %s"
+		% [int(_ed._panel.size.x), int(_ed._panel.size.y),
+		int(_pipe._list.get_combined_minimum_size().y), int(_ed._panel._deck.peek()),
+			_pipe.card.head.is_ancestor_of(_pipe._generate)])
 	show._producer._jobs.clear()
 	TableEpisode.root = was
 	NoteStore.root = was_notes

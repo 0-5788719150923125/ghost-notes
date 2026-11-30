@@ -159,7 +159,8 @@ static func vid_of_file(path: String, size: int) -> String:
 static func vid_of_link(entry: String) -> String:
 	var safe := ""
 	for c in entry:
-		safe += c if (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == "-" or c == "_" else "_"
+		safe += c if (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == "-" or c == "_" \
+			else "_"
 	return "yt-" + safe
 
 
@@ -334,7 +335,8 @@ func put_stamp(step: String, scope: String, summary := "") -> String:
 	if step == "stills" and scope.begins_with("s:"):
 		forget_still(scope.substr(2))
 	var all := _stamps(scope)
-	all[step] = {"inputs": inputs_of(step, scope), "token": ("%d|%d|%s" % [Time.get_ticks_usec(), randi(), step]).sha1_text().substr(0, 12),
+	all[step] = {"inputs": inputs_of(step, scope),
+		"token": ("%d|%d|%s" % [Time.get_ticks_usec(), randi(), step]).sha1_text().substr(0, 12),
 		"at": int(Time.get_unix_time_from_system()), "summary": summary}
 	forget()
 	return write_file(scope_dir(scope).path_join(STAMPS), JSON.stringify(all, "\t"))

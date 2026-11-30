@@ -16,22 +16,23 @@ extends SceneTree
 ## - the sign-in's parts: PKCE against RFC 7636's example, the consent URL (upload scope only, S256, offline, account chooser,
 ##   consent screen, loopback redirect, all encoded), the redirect's query decoded. The wire: the next offset from a 308's
 ##   `Range`, headers in any case, Google's error shapes in words.
-## - what a video says: `<`/`>` made safe, title one line of at most 100 characters cut at a word, description at most 5000
-##   bytes, tags split, deduplicated, counted as YouTube counts them and fitted to 500, the count a card says (how many go up, of 500, how many left out); private, not for kids, synthetic, no paid
-##   promotion and People & Blogs unless asked otherwise (unknown privacy or category falls back); the playlist is named and
-##   linked between the description and the chapters (control: no playlist, no line).
+## - what a video says: `<`/`>` made safe, title one line of at most 100 characters cut at a word, description at most 5000 bytes,
+##   tags split, deduplicated, counted as YouTube counts them and fitted to 500, the count a card says (how many go up, of 500,
+##   how many left out); private, not for kids, synthetic, no paid promotion and People & Blogs unless asked otherwise (unknown
+##   privacy or category falls back); the playlist is named and linked between the description and the chapters (control: no
+##   playlist, no line).
 ## - records: an upload recorded and read back; a queued upload pending with its channel, owner-only; a missing file refused; one
 ##   queued with no channel is aimed at the channel its sign-in lands on, one that names a channel keeps it.
-## - the table episode: upload notes from the plan with a chapter per card timed from a take's word timings (an hour on, `h:mm:ss`),
-##   the close "The close", and `upload.md` with the show's tags first. `fit_chapters`: the first at 0 and never dropped, each at
-##   least ten seconds to the next one kept, the last ten from the video's end (control: far-apart chapters are kept whole). The
-##   reader's chapters: a passage opening on `<!-- chapter: name -->` names its own chapter, a mark inside a passage starts one at
-##   its word's time, one under ten seconds gives way to the next.
+## - the table episode: upload notes from the plan with a chapter per card timed from a take's word timings (an hour on,
+##   `h:mm:ss`), the close "The close", and `upload.md` with the show's tags first. `fit_chapters`: the first at 0 and never
+##   dropped, each at least ten seconds to the next one kept, the last ten from the video's end (control: far-apart chapters are
+##   kept whole). The reader's chapters: a passage opening on `<!-- chapter: name -->` names its own chapter, a mark inside a
+##   passage starts one at its word's time, one under ten seconds gives way to the next.
 ## - the export menu says nothing of YouTube; an upload whose title cannot be made is refused at the click, saying why.
 ## - the note's names are its Script card's: a card no panel bound fills nothing and nothing goes up (control); bound, it shows
 ##   Title, Episode, Author and Book and reads them; an empty Episode leaves the Title alone; an export's values are laid over the
-##   note's. The tooltip names only the macros the note fills, `%seed%` on a note with no episodes is refused (control: a panel that
-##   adds the seed fills it), and the tooltip stays wrapped across the card's refresh (control: changed values re-make it).
+##   note's. The tooltip names only the macros the note fills, `%seed%` on a note with no episodes is refused (control: a panel
+##   that adds the seed fills it), and the tooltip stays wrapped across the card's refresh (control: changed values re-make it).
 ## - the YouTube card: a new one goes up nothing and privately; its block round-trips; unticked it describes no upload, ticked it
 ##   lays its title, privacy, category, playlist and channel over the panel's part. Channel toggles per channel kept, the note's
 ##   pressed; a channel not kept here shows dimmed with its name kept; another's toggle clears the playlist; a resume goes to its
@@ -39,9 +40,9 @@ extends SceneTree
 ## - management policy: None on new/older/unknown blocks, round-trips and reaches upload metadata, with a playlist hint.
 ## - the tag field (tag_field.gd): chips, comma/Enter/paste splitting, × and Backspace removal, each tag once, fixed tags first,
 ##   dimmed chip with a reason, read-only has no ×, a long tag cannot widen the field.
-## - the table panel's fields are the show's global values (description, tags, title, byline); a new episode shows them at once; an
-##   upload is described from them once the note has a YouTube card with its box ticked; a note read as it is written shows its own
-##   description box once it has a YouTube card (control: not before).
+## - the table panel's fields are the show's global values (description, tags, title, byline); a new episode shows them at once;
+##   an upload is described from them once the note has a YouTube card with its box ticked; a note read as it is written shows its
+##   own description box once it has a YouTube card (control: not before).
 ## - each episode's tags ([YouTubeTags], an [EpisodeStep]): the writer's answer is cleaned and deduplicated, a bare list taken, no
 ##   JSON or too few tags not kept; a tag whose every word is in the show's name, title or description is left out and said on
 ##   the row (control: one with a word of its own is kept). The prompt renders whole. The step exists only while the card's box
@@ -55,22 +56,22 @@ extends SceneTree
 ##   description and no record per episode, the rest of the file is untouched, and a panel opening it fills a new episode from it.
 ## - the thumbnail is the card's choice: a new card's is YouTube's, its block keeps the choice and the painter's picks; the title
 ##   screen's frame is taken at its moment where the take opened on its title, not where it opened on nothing (control); a painted
-##   one goes up once painted for the episode. The painted step ([YouTubeThumbnail]): wanted only while Painted; the writer is told
-##   the episode and shown its numbered pictures (control: none where it has none); its answer is kept with the words and the
-##   pictures it named, each once and only those that exist; the painter is told the words exactly (or no text), the pictures' look
-##   and the frame's shape; the painting is cut to 1280x720 (720x1280 portrait), kept with the words' fingerprint, and goes up.
-##   Matching: ticked, writer and painter are given pictures to follow; cleared, none (control). Every painting is kept as a
-##   version: painted again, the writer is shown the earlier briefs (control: none the first time); the card steps between versions;
-##   ✕ asks, then deletes the shown one; nothing paints over a choice (with none left, they paint one: control); the full-size
-##   window holds the chosen version. Refine: the shown one's painting handed to a painter with only the author's ask (control:
-##   no ask, or no such version, is refused, saying why); it lands as a new version, chosen, with its source's brief and words'
-##   fingerprint and what was asked; a refine that fails is tried as itself, then said apart, leaving the step as it was.
+##   one goes up once painted for the episode. The painted step ([YouTubeThumbnail]): wanted only while Painted; the writer is
+##   told the episode and shown its numbered pictures (control: none where it has none); its answer is kept with the words and the
+##   pictures it named, each once and only those that exist; the painter is told the words exactly (or no text), the pictures'
+##   look and the frame's shape; the painting is cut to 1280x720 (720x1280 portrait), kept with the words' fingerprint, and goes
+##   up. Matching: ticked, writer and painter are given pictures to follow; cleared, none (control). Every painting is kept as a
+##   version: painted again, the writer is shown the earlier briefs (control: none the first time); the card steps between
+##   versions; ✕ asks, then deletes the shown one; nothing paints over a choice (with none left, they paint one: control); the
+##   full-size window holds the chosen version. Refine: the shown one's painting handed to a painter with only the author's ask
+##   (control: no ask, or no such version, is refused, saying why); it lands as a new version, chosen, with its source's brief and
+##   words' fingerprint and what was asked; a refine that fails is tried as itself, then said apart, leaving the step as it was.
 ## - the title screen's moment and ffmpeg's arguments for taking a frame: one frame, cut about its middle to 16:9.
-## - the Title screen thumbnail's preview (title_screen.gd): a Play from the top catches the stage once, at the title screen's moment,
-##   and again on the next Play from the top (controls: a Play started part way, a seek away, a note with no title screen catch
-##   nothing); what comes back is written whole at the thumbnail's size (control: pixels of the wrong size write nothing); the card
-##   shows it and says when it was caught, a click opens it full size with Show in folder and nothing to step through (controls: an
-##   episode with none caught asks for a Play from the top; YouTube's choice shows nothing).
+## - the Title screen thumbnail's preview (title_screen.gd): a Play from the top catches the stage once, at the title screen's
+##   moment, and again on the next Play from the top (controls: a Play started part way, a seek away, a note with no title screen
+##   catch nothing); what comes back is written whole at the thumbnail's size (control: pixels of the wrong size write nothing);
+##   the card shows it and says when it was caught, a click opens it full size with Show in folder and nothing to step through
+##   (controls: an episode with none caught asks for a Play from the top; YouTube's choice shows nothing).
 
 ## By path, not by class name: a new class is unknown to `--script` runs until the editor rescans.
 const YouTube := preload("res://src/export/youtube.gd")
@@ -173,7 +174,8 @@ func _client() -> bool:
 	var lookalike: Dictionary = YouTube.parse_client(_client_json("x", "installed",
 		{"token_uri": "https://oauth2.googleapis.com.evil.example/token"}))
 	_ok(lookalike.has("error"), "a host that only begins like Google's is refused")
-	var plain: Dictionary = YouTube.parse_client(_client_json("x", "installed", {"token_uri": "http://oauth2.googleapis.com/token"}))
+	var plain: Dictionary = YouTube.parse_client(_client_json("x", "installed",
+		{"token_uri": "http://oauth2.googleapis.com/token"}))
 	_ok(plain.has("error"), "Google over plain http is refused")
 	var local: Dictionary = YouTube.parse_client(_client_json("x", "installed", {"token_uri": "http://127.0.0.1:9/token"}))
 	_ok(not local.has("error"), "this machine over http is allowed (a test standing in for Google)")
@@ -200,7 +202,8 @@ func _import() -> bool:
 	_ok(not FileAccess.get_file_as_string(kept).contains("redirect_uris"), "only what the flow needs is kept")
 	# a channel keeps the client it signed in with
 	YouTube._keep({"id": "UC-a", "handle": "@a", "title": "A"}, YouTube.client(), {"refresh_token": "rt"}, YouTube.SCOPE)
-	_ok(YouTube.import_client(good) == "" and YouTube.signed_in("UC-a"), "re-importing the same client keeps the channel's sign-in")
+	_ok(YouTube.import_client(good) == "" and YouTube.signed_in("UC-a"),
+		"re-importing the same client keeps the channel's sign-in")
 	_ok(YouTube.import_client(_file("web.json", _client_json("x", "web"))) != ""
 		and YouTube.client()["client_id"] == "123-abc.apps.googleusercontent.com" and YouTube.signed_in("UC-a"),
 		"a bad file leaves the kept client and sign-in alone")
@@ -237,9 +240,11 @@ func _clients() -> bool:
 	var id_of := func(d: Dictionary) -> String: return str(d.get("client_id", ""))
 	_ok(YouTube.clients().is_empty() and YouTube.client_for("", "").has("error"), "no client kept: none to go through")
 	var file_a := _file("a.json", _client_json(a, "installed", {"project_id": "project-a"}))
-	_ok(YouTube.import_client(file_a) == "" and YouTube.import_client(_file("b.json", _client_json(b, "installed", {"project_id": "project-b"}))) == "",
+	_ok(YouTube.import_client(file_a) == ""
+		and YouTube.import_client(_file("b.json", _client_json(b, "installed", {"project_id": "project-b"}))) == "",
 		"two clients import")
-	_ok(names.call() == ["project-a", "project-b"], "both are kept, named by their projects, the one imported last at the end (%s)" % str(names.call()))
+	_ok(names.call() == ["project-a", "project-b"],
+		"both are kept, named by their projects, the one imported last at the end (%s)" % str(names.call()))
 	_ok(id_of.call(YouTube.client()) == b and id_of.call(YouTube.client(ka)) == a and YouTube.client("gone").has("error"),
 		"with nothing to go on the last imported is read, and a key reads its own")
 	_ok(ka != a and YouTube.client_key("") == "" and FileAccess.file_exists(YouTube._client_path(ka)),
@@ -247,9 +252,12 @@ func _clients() -> bool:
 	_ok((MiniYaml.parse(MiniYaml.emit({"client": "123e45678901"}))["data"] as Dictionary).get("client") == "123e45678901",
 		"a key that reads as a number comes back from a note's YAML as it went in")
 	# the report: @the-ink signed in through one project, a client imported since for @the-arc, and @the-ink lapsed
-	YouTube._keep({"id": "UC-ink", "handle": "@the-ink", "title": "Ink"}, YouTube.client(ka), {"refresh_token": "rt"}, YouTube.SCOPE)
-	YouTube._keep({"id": "UC-arc", "handle": "@the-arc", "title": "Arc"}, YouTube.client(kb), {"refresh_token": "rt2"}, YouTube.SCOPE)
-	_ok(YouTube.signed_in("UC-ink") and YouTube.signed_in("UC-arc") and YouTube.channel_client("UC-ink") == ka and YouTube.channel_client("UC-arc") == kb,
+	YouTube._keep({"id": "UC-ink", "handle": "@the-ink", "title": "Ink"}, YouTube.client(ka), {"refresh_token": "rt"},
+		YouTube.SCOPE)
+	YouTube._keep({"id": "UC-arc", "handle": "@the-arc", "title": "Arc"}, YouTube.client(kb), {"refresh_token": "rt2"},
+		YouTube.SCOPE)
+	_ok(YouTube.signed_in("UC-ink") and YouTube.signed_in("UC-arc") and YouTube.channel_client("UC-ink") == ka
+		and YouTube.channel_client("UC-arc") == kb,
 		"two channels signed in at once, each through its own client")
 	YouTube._drop_sign_in("UC-ink")
 	_ok(id_of.call(YouTube.client()) == b and id_of.call(YouTube.client_for("", "UC-ink")) == a,
@@ -259,7 +267,8 @@ func _clients() -> bool:
 	_ok(id_of.call(YouTube.client_for("", "UC-new")) == b and id_of.call(YouTube.client_for("", "")) == b,
 		"the control: with no channel's own to go by, the last imported")
 	var listed: Array = YouTube.clients().map(func(d: Dictionary) -> Array: return d["channels"])
-	_ok(listed == [["@the-ink"], ["@the-arc"]], "each lists the channels that signed in through it, a lapsed one too (%s)" % str(listed))
+	_ok(listed == [["@the-ink"], ["@the-arc"]], "each lists the channels that signed in through it, a lapsed one too (%s)"
+		% str(listed))
 	_ok(YouTube.import_client(file_a) == "" and YouTube.clients().size() == 2 and id_of.call(YouTube.client()) == a,
 		"a file imported again replaces its own, and is the last imported")
 	YouTube.import_client(_file("c.json", _client_json(c, "installed", {"project_id": "project-a"})))
@@ -274,7 +283,8 @@ func _clients() -> bool:
 	var old := "1048-gu0.apps.googleusercontent.com"
 	_wipe(ROOT)
 	YouTube._write(YouTube._path(YouTube.OLD_CLIENT), _client_json(b, "installed", {"project_id": "annular"}), true)
-	YouTube._write(YouTube._channel_path("UC-ink"), JSON.stringify({"channel": {"id": "UC-ink", "handle": "@the-ink", "title": "Ink"}, "added": 5.0,
+	YouTube._write(YouTube._channel_path("UC-ink"),
+		JSON.stringify({"channel": {"id": "UC-ink", "handle": "@the-ink", "title": "Ink"}, "added": 5.0,
 		"client": {"client_id": old, "client_secret": "s", "token_uri": YouTube.TOKEN_URI}}), true)
 	var files := func() -> Array:
 		var out: Array = []
@@ -284,16 +294,19 @@ func _clients() -> bool:
 					out.append("%s/%s@%d" % [dir, f, FileAccess.get_modified_time(YouTube._path(dir).path_join(f))])
 		return out
 	var before: Array = files.call()
-	_ok(names.call() == ["project 1048", "annular"], "they are listed where they lie, a copy with no project by its number (%s)" % str(names.call()))
+	_ok(names.call() == ["project 1048", "annular"], "they are listed where they lie, a copy with no project by its number (%s)"
+		% str(names.call()))
 	_ok(id_of.call(YouTube.client()) == b and id_of.call(YouTube.client_for("", "UC-ink")) == old
 		and YouTube.client_for("", "UC-ink")["auth_uri"] == YouTube.AUTH_URI,
 		"the old slot is the last imported, the channel's copy takes it to Google's own consent page")
-	_ok(files.call() == before and not DirAccess.dir_exists_absolute(YouTube._path(YouTube.CLIENTS)), "reading them writes nothing")
+	_ok(files.call() == before and not DirAccess.dir_exists_absolute(YouTube._path(YouTube.CLIENTS)),
+		"reading them writes nothing")
 	_ok(YouTube.import_client(_file("old.json", _client_json(old, "installed", {"project_id": "ghost-notes"}))) == ""
 		and names.call().has("ghost-notes") and not names.call().has("project 1048"),
 		"its file imported names the project")
 	YouTube.forget_client(kb)
-	_ok(not FileAccess.file_exists(YouTube._path(YouTube.OLD_CLIENT)) and YouTube.client(kb).has("error"), "the old slot can be forgotten")
+	_ok(not FileAccess.file_exists(YouTube._path(YouTube.OLD_CLIENT)) and YouTube.client(kb).has("error"),
+		"the old slot can be forgotten")
 	YouTube.forget_channel("UC-ink")
 	_no_clients()
 	return true
@@ -308,7 +321,8 @@ func _channels() -> bool:
 	YouTube._keep({"id": "UC-arc", "handle": "", "title": "The Arc"}, c, {"refresh_token": "r2"},
 		YouTube.SCOPE + " " + YouTube.PLAYLIST_SCOPE)
 	var names := func() -> Array: return YouTube.channels().map(func(ch: Dictionary) -> String: return ch["name"])
-	_ok(names.call() == ["@the-ink", "The Arc"], "in the order signed in to, named by the handle, else the title (%s)" % str(names.call()))
+	_ok(names.call() == ["@the-ink", "The Arc"], "in the order signed in to, named by the handle, else the title (%s)"
+		% str(names.call()))
 	_ok(YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-arc") and not YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-ink")
 		and YouTube.granted(YouTube.SCOPE, "UC-ink") and YouTube.missing_scopes([YouTube.SCOPE, YouTube.PLAYLIST_SCOPE], "UC-ink")
 		== [YouTube.PLAYLIST_SCOPE], "each channel's sign-in may do what it was granted, and only that")
@@ -377,12 +391,15 @@ func _wire() -> bool:
 	_ok(YouTube.next_offset(PackedStringArray(["Content-Length: 0"])) == 0, "no Range: nothing is held yet")
 	_ok(YouTube.header(PackedStringArray(["LOCATION: https://x/y?upload_id=1"]), "location") == "https://x/y?upload_id=1",
 		"a header is found whatever its case")
-	var quota := JSON.stringify({"error": {"code": 403, "message": "The request cannot be completed because you have exceeded your quota.",
+	var quota := JSON.stringify({"error": {"code": 403,
+		"message": "The request cannot be completed because you have exceeded your quota.",
 		"errors": [{"reason": "quotaExceeded", "domain": "youtube.quota"}]}}).to_utf8_buffer()
 	_ok(String(YouTube.error_text(403, quota)).contains("quota is used up"), "a spent quota is said plainly")
 	var odd := JSON.stringify({"error": {"code": 400, "message": "Bad thing", "errors": [{"reason": "weird"}]}}).to_utf8_buffer()
-	_ok(YouTube.error_text(400, odd) == "YouTube said: Bad thing (HTTP 400, weird)", "any other API error keeps its message and reason")
-	var oauth := JSON.stringify({"error": "invalid_grant", "error_description": "Token has been expired or revoked."}).to_utf8_buffer()
+	_ok(YouTube.error_text(400, odd) == "YouTube said: Bad thing (HTTP 400, weird)",
+		"any other API error keeps its message and reason")
+	var oauth := JSON.stringify({"error": "invalid_grant",
+		"error_description": "Token has been expired or revoked."}).to_utf8_buffer()
 	_ok(YouTube.error_text(400, oauth) == "Google said: invalid_grant - Token has been expired or revoked."
 		and YouTube.oauth_error(oauth) == "invalid_grant", "the token endpoint's errors are read")
 	_ok(YouTube.error_text(502, "<html>".to_utf8_buffer()) == "YouTube answered HTTP 502" and YouTube.oauth_error(quota) == "",
@@ -394,36 +411,46 @@ func _fit() -> bool:
 	var chaptered := func(c: Array, end := -1.0) -> String:
 		return ", ".join(PackedStringArray(YouTube.fit_chapters(c, end).map(func(d: Dictionary) -> String:
 			return "%s@%d" % [String(d["label"]), int(d["t"])])))
-	_ok(chaptered.call([{"t": 0.0, "label": "A"}, {"t": 30.0, "label": "B"}, {"t": 60.0, "label": "C"}], 100.0) == "A@0, B@30, C@60",
+	_ok(chaptered.call([{"t": 0.0, "label": "A"}, {"t": 30.0, "label": "B"}, {"t": 60.0, "label": "C"}], 100.0)
+		== "A@0, B@30, C@60",
 		"the control: chapters ten seconds apart and from the end are kept whole")
-	_ok(chaptered.call([{"t": 0.0, "label": "A"}, {"t": 50.0, "label": "B"}, {"t": 55.0, "label": "C"}, {"t": 100.0, "label": "D"}], 200.0)
+	_ok(chaptered.call([{"t": 0.0, "label": "A"}, {"t": 50.0, "label": "B"}, {"t": 55.0, "label": "C"},
+		{"t": 100.0, "label": "D"}], 200.0)
 		== "A@0, C@55, D@100", "a chapter under ten seconds gives way to the one after it")
 	_ok(chaptered.call([{"t": 0.0, "label": "A"}, {"t": 5.0, "label": "B"}, {"t": 30.0, "label": "C"}]) == "A@0, C@30",
 		"the first is never dropped: what begins too soon after it goes")
 	_ok(chaptered.call([{"t": 3.0, "label": "A"}, {"t": 40.0, "label": "B"}]) == "A@0, B@40", "the first chapter starts at 0")
 	_ok(chaptered.call([{"t": 0.0, "label": "A"}, {"t": 50.0, "label": "B"}, {"t": 95.0, "label": "C"}], 100.0) == "A@0, B@50",
 		"a last chapter under ten seconds from the end goes")
-	_ok(chaptered.call([{"t": 40.0, "label": "B"}, {"t": 0.0, "label": "A\nsplit"}, {"t": 20.0, "label": " "}]) == "A split@0, B@40",
+	_ok(chaptered.call([{"t": 40.0, "label": "B"}, {"t": 0.0, "label": "A\nsplit"}, {"t": 20.0, "label": " "}])
+		== "A split@0, B@40",
 		"in time order, a label one line, an empty one dropped")
-	_ok(YouTube.clean("a <b> c\u0007\r\n\td") == "a ‹b› c\n\td", "< and > are made safe; control characters but breaks and tabs go")
+	_ok(YouTube.clean("a <b> c\u0007\r\n\td") == "a ‹b› c\n\td",
+		"< and > are made safe; control characters but breaks and tabs go")
 	_ok(YouTube.fit_title("  Why <you> keep\nwaking   up  ") == "Why ‹you› keep waking up", "a title is one clean line")
 	var words := "word ".repeat(30)
 	var t: String = YouTube.fit_title(words)
-	_ok(t.length() <= 100 and t.ends_with("word") and not t.ends_with(" "), "a long title is cut at a word, within 100 (%d)" % t.length())
+	_ok(t.length() <= 100 and t.ends_with("word") and not t.ends_with(" "), "a long title is cut at a word, within 100 (%d)"
+		% t.length())
 	var unbroken := "x".repeat(150)
 	_ok(YouTube.fit_title(unbroken).length() == 100, "a title with no space is cut at 100")
 	_ok(YouTube.fit_title("Ünïcödé · 🜁 tarot") == "Ünïcödé · 🜁 tarot", "a title keeps what it says")
 	var para := ("é".repeat(40) + "\n").repeat(80)
 	var d: String = YouTube.fit_description(para)
-	_ok(d.to_utf8_buffer().size() <= 5000 and d.ends_with("é") and para.begins_with(d), "a long description fits 5000 bytes, cut at a line (%d bytes)" % d.to_utf8_buffer().size())
+	_ok(d.to_utf8_buffer().size() <= 5000 and d.ends_with("é") and para.begins_with(d),
+		"a long description fits 5000 bytes, cut at a line (%d bytes)" % d.to_utf8_buffer().size())
 	_ok(YouTube.fit_description("short\n\n0:00 Intro") == "short\n\n0:00 Intro", "a short description is untouched")
-	_ok(Array(YouTube.split_tags("\"Oregon, Nexpo, Down the Rabbit Hole, Hilbert's hotel\"")) == ["Oregon", "Nexpo", "Down the Rabbit Hole", "Hilbert's hotel"],
+	_ok(Array(YouTube.split_tags("\"Oregon, Nexpo, Down the Rabbit Hole, Hilbert's hotel\""))
+		== ["Oregon", "Nexpo", "Down the Rabbit Hole", "Hilbert's hotel"],
 		"tags split as a document's tags: line holds them")
-	_ok(Array(YouTube.split_tags("[tarot, 'pick a card', \"\", ]")) == ["tarot", "pick a card"], "a YAML list too; empties dropped")
+	_ok(Array(YouTube.split_tags("[tarot, 'pick a card', \"\", ]")) == ["tarot", "pick a card"],
+		"a YAML list too; empties dropped")
 	_ok(YouTube.split_tags("").is_empty(), "no tags from nothing")
-	_ok(YouTube.tags_length(PackedStringArray(["ab", "c d"])) == 2 + 1 + 3 + 2, "length counts the commas and the quotes round a spaced tag")
+	_ok(YouTube.tags_length(PackedStringArray(["ab", "c d"])) == 2 + 1 + 3 + 2,
+		"length counts the commas and the quotes round a spaced tag")
 	var fitted: PackedStringArray = YouTube.fit_tags(["Tarot", "tarot", " pick   a card ", "a, b", "say \"hi\"", "<3", ""])
-	_ok(Array(fitted) == ["Tarot", "pick a card", "a b", "say hi", "‹3"], "tags are cleaned, each once whatever its case (%s)" % str(fitted))
+	_ok(Array(fitted) == ["Tarot", "pick a card", "a b", "say hi", "‹3"], "tags are cleaned, each once whatever its case (%s)"
+		% str(fitted))
 	var many: Array = []
 	for i in 60:
 		many.append("tag number %02d" % i)
@@ -467,9 +494,11 @@ func _body() -> bool:
 		"chapters": PackedStringArray(["0:00 Intro", "0:40 The Tower"])})["snippet"]["description"]
 	_ok(listed == "Hello\n\nPlaylist: Truthful ‹Tarot›\nhttps://www.youtube.com/playlist?list=PL-1\n\n0:00 Intro\n0:40 The Tower",
 		"the playlist is named and linked between the description and the chapters (%s)" % listed)
-	_ok(YouTube.video_body({"description": "Hello", "chapters": ["0:00 Intro"]})["snippet"]["description"] == "Hello\n\n0:00 Intro",
+	_ok(YouTube.video_body({"description": "Hello", "chapters": ["0:00 Intro"]})["snippet"]["description"]
+		== "Hello\n\n0:00 Intro",
 		"no playlist, no line")
-	_ok(YouTube.video_body({"playlist": "PL-1"})["snippet"]["description"] == "Playlist: https://www.youtube.com/playlist?list=PL-1",
+	_ok(YouTube.video_body({"playlist": "PL-1"})["snippet"]["description"]
+		== "Playlist: https://www.youtube.com/playlist?list=PL-1",
 		"a video with nothing else to say still links its playlist, by its link alone while its title is unknown")
 	return true
 
@@ -505,7 +534,9 @@ func _records() -> bool:
 func _named_chapters() -> bool:
 	var ep := TableEpisode.open("youtube-check", 8)
 	DirAccess.make_dir_recursive_absolute(ep.dir)
-	ep.write_json("plan", {"episode_title": "A Brew", "description": "", "spread": {"name": "One", "positions": [{"name": "The Card", "asks": ""}]}})
+	ep.write_json("plan",
+		{"episode_title": "A Brew", "description": "",
+		"spread": {"name": "One", "positions": [{"name": "The Card", "asks": ""}]}})
 	ep.write_json("draw", {"cards": [{"name": "The Tower", "reversed": false}]})
 	ep.write_text("script", "<!-- table: open -->\n\nHello my loves welcome back.\n\n<!-- table: draw 1 -->\n\n"
 		+ "<!-- chapter: The recipe -->\nThe Tower is here.\n\n<!-- table: work 1 -->\n\n<!-- chapter: First the resin -->\n"
@@ -528,7 +559,8 @@ func _named_chapters() -> bool:
 	var labels := Array(ch).map(func(c: String) -> String: return c.substr(c.find(" ") + 1))
 	_ok(labels == ["Intro", "The recipe", "First the resin", "Then the stir", "Bottling it"],
 		"each passage's opening mark names its chapter, a card's work one, a mark inside one at its word; one too short gives way (%s)" % str(ch))
-	_ok(ch.size() == 5 and ch[3] == "3:24 Then the stir" and ch[2].begins_with("1:5"), "a chapter starts where its words do (%s)" % str(ch))
+	_ok(ch.size() == 5 and ch[3] == "3:24 Then the stir" and ch[2].begins_with("1:5"), "a chapter starts where its words do (%s)"
+		% str(ch))
 	return true
 
 
@@ -571,10 +603,13 @@ func _episode_notes() -> bool:
 	var ch: PackedStringArray = n["chapters"]
 	_ok(ch.size() == 4 and ch[0] == "0:00 Intro", "a chapter per card and the spread, from 0:00 (%s)" % str(ch))
 	if ch.size() == 4:
-		_ok(ch[1].ends_with(" Past - The Tower (reversed)") and ch[1].begins_with("1:0"), "a card's chapter names its position and how it fell (%s)" % ch[1])
+		_ok(ch[1].ends_with(" Past - The Tower (reversed)") and ch[1].begins_with("1:0"),
+			"a card's chapter names its position and how it fell (%s)" % ch[1])
 		_ok(ch[2].ends_with(" Future - The Star") and ch[2].begins_with("2:0"), "in the order drawn (%s)" % ch[2])
-		_ok(RegEx.create_from_string("^1:0\\d:\\d\\d The close$").search(ch[3]) != null, "an hour on it reads h:mm:ss, the close by no card word (%s)" % ch[3])
-	_ok((ep.upload_notes(cut)["chapters"] as PackedStringArray).size() == 3, "a close under ten seconds from the take's end goes (%s)"
+		_ok(RegEx.create_from_string("^1:0\\d:\\d\\d The close$").search(ch[3]) != null,
+			"an hour on it reads h:mm:ss, the close by no card word (%s)" % ch[3])
+	_ok((ep.upload_notes(cut)["chapters"] as PackedStringArray).size() == 3,
+		"a close under ten seconds from the take's end goes (%s)"
 		% str(ep.upload_notes(cut)["chapters"]))
 	_ok(_named_chapters(), "the reader's chapters")
 	_ok(TableEpisode.chapter_clock(0) == "0:00" and TableEpisode.chapter_clock(65) == "1:05"
@@ -586,7 +621,8 @@ func _episode_notes() -> bool:
 		"spread": {"name": "Two", "positions": [{"name": "Past", "asks": ""}, {"name": "Future", "asks": ""}]}})
 	_ok(ep.write_upload_notes(take, PackedStringArray(["Truthful Tarot", "satire"])) == "", "upload.md is written")
 	var md := ep.read_text("upload")
-	_ok(md.begins_with("# Why You Keep Waking Up At 4AM\n\nHello.\n\nChapters\n0:00 Intro\n"), "upload.md: title, description, chapters")
+	_ok(md.begins_with("# Why You Keep Waking Up At 4AM\n\nHello.\n\nChapters\n0:00 Intro\n"),
+		"upload.md: title, description, chapters")
 	_ok(md.contains("\nTags: Truthful Tarot, satire\n"), "its tags are the show's, as they go up")
 	_ok(ep.write_upload_notes(ProjectSettings.globalize_path(ROOT + "_files/no_take.wav")) != "", "no take's sidecar, no notes")
 	_ok(ep.uploads().is_empty(), "an episode never uploaded has no uploads")
@@ -611,7 +647,8 @@ func _menu() -> bool:
 		ex.upload_provider = func(_take: String) -> Dictionary: return {"refused": "The title names %seed%."}
 		ex._on_export()
 		_ok(ex._status.text.begins_with("⚠  The title names %seed%.") and not ex._quality_menu.visible and not ex._dialog.visible,
-			"an upload whose title cannot be made is refused at the click, saying why, before anything is asked (%s)" % ex._status.text)
+			"an upload whose title cannot be made is refused at the click, saying why, before anything is asked (%s)"
+				% ex._status.text)
 	ex.free()
 	return true
 
@@ -622,7 +659,9 @@ func _card() -> bool:
 	var card = load("res://src/export/youtube_card.gd").new()
 	card.exporter = ex
 	var cap: Dictionary = card.capture()
-	_ok(cap == {"upload": false, "targets": ["youtube"], "title": "%title%: %episode%", "privacy": "private", "category": "22", "playlist": "",
+	_ok(cap
+		== {"upload": false, "targets": ["youtube"], "title": "%title%: %episode%", "privacy": "private", "category": "22",
+		"playlist": "",
 		"playlist_title": "", "channel": "", "channel_name": "", "client": "", "write_tags": false, "description": "",
 		"management_policy": "none",
 		"thumbnail": "youtube", "thumbnail_writer": "claude", "thumbnail_writer_model": "", "thumbnail_writer_effort": "",
@@ -632,19 +671,23 @@ func _card() -> bool:
 		"a new card uploads nothing, privately, as People & Blogs, titled by the template, to no channel yet, with YouTube's thumbnail - matched to the video's pictures once painted (%s)" % str(cap))
 	var names = _names({"title": "Truthful Tarot", "episode": "The Tower", "author": "Pen", "book": "Major Arcana"})
 	_ok(not names.shows_field("title") and not names.shows_field("episode") and not names.shows_field("author")
-		and not names.shows_field("book"), "a Script card in a mode no field stands in shows no Title, Episode, Author or Book of its own")
+		and not names.shows_field("book"),
+			"a Script card in a mode no field stands in shows no Title, Episode, Author or Book of its own")
 	card.name_from(names)
 	_ok(names.shows_field("title") and names.shows_field("episode") and names.shows_field("author") and names.shows_field("book")
 		and card.values_now() == {"title": "Truthful Tarot", "episode": "The Tower", "author": "Pen", "book": "Major Arcana"},
 		"bound, the card shows all four on it and reads the note's names from there (%s)" % str(card.values_now()))
 	_ok(card.meta({"tags": ["a"]}).is_empty(), "unticked, it describes no upload whatever the panel has")
-	var block := {"upload": true, "targets": ["youtube"], "title": "%title% - %episode% (%date%)", "privacy": "unlisted", "category": "27",
+	var block := {"upload": true, "targets": ["youtube"], "title": "%title% - %episode% (%date%)", "privacy": "unlisted",
+		"category": "27",
 		"management_policy": "unlist_others",
-		"playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x", "client": "a1b2c3d4e5f6", "write_tags": true,
+		"playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x", "client": "a1b2c3d4e5f6",
+			"write_tags": true,
 		"description": "Line one.\n\nLine two.", "thumbnail": "painted", "thumbnail_writer": "claude",
 		"thumbnail_writer_model": "m1", "thumbnail_writer_effort": "high", "thumbnail_painter": "grok",
 		"thumbnail_painter_model": "", "thumbnail_painter_effort": "", "thumbnail_match": false,
-		"tiktok_mode": "post", "tiktok_privacy": "SELF_ONLY", "tiktok_comments": true, "tiktok_duet": false, "tiktok_stitch": true,
+		"tiktok_mode": "post", "tiktok_privacy": "SELF_ONLY", "tiktok_comments": true, "tiktok_duet": false,
+			"tiktok_stitch": true,
 		"tiktok_aigc": false, "tiktok_brand_own": true, "tiktok_brand_paid": false}
 	card.apply(block)
 	_ok(card.capture() == block, "its block round-trips, the description's lines and all (%s)" % str(card.capture()))
@@ -658,17 +701,21 @@ func _card() -> bool:
 	card.apply({"management_policy": "unlist_others"})
 	_ok(card._management_note.text.contains("Choose a playlist"), "a policy without a playlist says how to activate it")
 	card.apply(block.merged({"thumbnail": "youtube"}, true))
-	_ok(not card._desc.visible and card.description().is_empty() and card.meta({"tags": [], "description": "Theirs."}).get("description") == "Theirs.",
+	_ok(not card._desc.visible and card.description().is_empty()
+		and card.meta({"tags": [], "description": "Theirs."}).get("description") == "Theirs.",
 		"control: its description box is hidden until the panel shows it, and then nothing of it goes up")
 	card.describe()
-	_ok(card._desc.visible and card.meta({"tags": [], "description": "Theirs."}).get("description") == "Line one.\n\nLine two.\n\nTheirs."
+	_ok(card._desc.visible and card.meta({"tags": [], "description": "Theirs."}).get("description")
+		== "Line one.\n\nLine two.\n\nTheirs."
 		and card.meta({"tags": []}).get("description") == "Line one.\n\nLine two.",
-		"shown, what is written there goes up first, then the panel's (%s)" % str(card.meta({"tags": [], "description": "Theirs."}).get("description")))
+		"shown, what is written there goes up first, then the panel's (%s)"
+			% str(card.meta({"tags": [], "description": "Theirs."}).get("description")))
 	card.apply({"upload": true, "title": "%title% - %episode% (%date%)", "privacy": "unlisted", "category": "27",
 		"playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x", "write_tags": true})
 	var m: Dictionary = card.meta({"tags": ["a"], "record": "r.json"})
 	_ok(m.get("management_policy") == "none", "an older block defaults to leaving other videos alone")
-	_ok(m.get("title") == "Truthful Tarot - The Tower (%s)" % Time.get_date_string_from_system() and m.get("privacy") == "unlisted"
+	_ok(m.get("title") == "Truthful Tarot - The Tower (%s)" % Time.get_date_string_from_system() and m.get("privacy")
+		== "unlisted"
 		and m.get("category") == "27" and YouTube.video_body(m)["snippet"]["categoryId"] == "27"
 		and m.get("playlist") == "PL1" and m.get("playlist_title") == "Readings" and m.get("tags") == ["a"]
 		and m.get("channel") == "UC-x" and m.get("channel_name") == "@x" and m.get("record") == "r.json",
@@ -709,7 +756,8 @@ func _card() -> bool:
 		"folded on hover, the title's tooltip stays folded through the card's refresh (%d lines)" % folded.count("\n"))
 	card.values = func() -> Dictionary: return {"seed": "7"}
 	card.refresh()
-	_ok(card.why_not().is_empty() and card.meta({"tags": []}).get("title") == "Truthful Tarot #7" and card._title.tooltip_text.contains("%seed%")
+	_ok(card.why_not().is_empty() and card.meta({"tags": []}).get("title") == "Truthful Tarot #7"
+		and card._title.tooltip_text.contains("%seed%")
 		and card._title.tooltip_text != folded,
 		"control: a panel that adds the seed fills it, the same title goes up, and the tooltip is made again")
 	card.values = Callable()
@@ -721,17 +769,21 @@ func _card() -> bool:
 	_ok(unbound.values_now().is_empty() and unbound.meta({"tags": []}).has("refused") and unbound._preview.text.begins_with("⚠"),
 		"control: a card no panel bound fills nothing, says so, and nothing goes up")
 	unbound.free()
-	_ok(card._playlist.get_item_text(card._playlist.selected) == "Readings", "the block's playlist is shown before the list is loaded")
+	_ok(card._playlist.get_item_text(card._playlist.selected) == "Readings",
+		"the block's playlist is shown before the list is loaded")
 	card.apply({"privacy": "everyone"})
 	_ok(card.capture()["privacy"] == "private", "a privacy YouTube does not know reads as private")
 	_ok(card.capture()["category"] == "22", "and a block that names no category is People & Blogs, as every upload was")
 	card.apply({"category": "30"})
 	_ok(card.capture()["category"] == "22", "the control: a category an upload cannot take (Movies) reads as People & Blogs")
 	# the line an episode's title goes up in, shown to whoever names the episode
-	_ok(YouTube.title_shape("%title%: %episode%", {"title": "Truthful Tarot"}, "[x]") == "Truthful Tarot: [x]", "the default template's line")
+	_ok(YouTube.title_shape("%title%: %episode%", {"title": "Truthful Tarot"}, "[x]") == "Truthful Tarot: [x]",
+		"the default template's line")
 	_ok(YouTube.title_shape("%episode% | %title% #%seed% (%date%)", {"title": "T", "seed": "7"}, "[x]") == "[x] | T #7 ([date])",
-		"every macro in its place, the date marked (%s)" % YouTube.title_shape("%episode% | %title% #%seed% (%date%)", {"title": "T", "seed": "7"}, "[x]"))
-	_ok(YouTube.title_shape("%title%: %episode%", {}, "[x]") == "" and YouTube.title_shape("%title% #%seed%", {"title": "T", "seed": "7"}, "[x]") == "",
+		"every macro in its place, the date marked (%s)"
+			% YouTube.title_shape("%episode% | %title% #%seed% (%date%)", {"title": "T", "seed": "7"}, "[x]"))
+	_ok(YouTube.title_shape("%title%: %episode%", {}, "[x]") == ""
+		and YouTube.title_shape("%title% #%seed%", {"title": "T", "seed": "7"}, "[x]") == "",
 		"control: no line when the episode's title stands alone, or is left out")
 	# the channel and the account rows
 	_no_clients()
@@ -741,7 +793,8 @@ func _card() -> bool:
 	_ok(card._client.text == "Import client…" and not card._sign.visible and not card._remove.visible
 		and card.capture()["channel"] == "" and _chips(card).is_empty() and card._add.get_parent() == card._chips,
 		"with no client and no channel, it offers to import a client, and + alone")
-	_ok(card._clients.disabled and card._clients.get_item_text(0) == "None yet" and not card._client_del.visible, "the list has nothing to pick")
+	_ok(card._clients.disabled and card._clients.get_item_text(0) == "None yet" and not card._client_del.visible,
+		"the list has nothing to pick")
 	YouTube.import_client(_file("card_client.json", _client_json()))
 	YouTube._keep({"id": "UC-arc", "handle": "@the-arc", "title": "The Arc"}, YouTube.client(), {"refresh_token": "rt"},
 		YouTube.SCOPE + " " + YouTube.READ_SCOPE)
@@ -764,11 +817,14 @@ func _card() -> bool:
 	Card.put_toggle(card._to_tt, true)
 	_ok(card._to_tt.text == "✓ TikTok" and card._to_tt.button_pressed, "a target set without a signal shows its ✓")
 	Card.put_toggle(card._to_tt, tt_was)
-	_ok(card._client.text == "Import another…" and card._account.text.contains("through ghost-check") and card._account.text.contains("@the-arc") and card._account.text.contains("uploads only")
-		and card._remove.visible and not card._sign.visible, "signed in, it says where uploads go and what the sign-in may do (%s)" % card._account.text)
+	_ok(card._client.text == "Import another…" and card._account.text.contains("through ghost-check")
+		and card._account.text.contains("@the-arc") and card._account.text.contains("uploads only")
+		and card._remove.visible and not card._sign.visible,
+			"signed in, it says where uploads go and what the sign-in may do (%s)" % card._account.text)
 	var ink: Button = _chips(card)[1]
 	ink.pressed.emit()
-	_ok(card.capture()["channel"] == "UC-ink" and card.capture()["channel_name"] == "@the-ink" and card.capture()["playlist"] == ""
+	_ok(card.capture()["channel"] == "UC-ink" and card.capture()["channel_name"] == "@the-ink" and card.capture()["playlist"]
+		== ""
 		and card.meta({"tags": []}).get("channel") == "UC-ink",
 		"another channel's toggle makes it the note's, and clears the playlist - the other channel's")
 	card._seen = []
@@ -794,10 +850,13 @@ func _card() -> bool:
 		"it shows the channel's own, though another was imported since; the block picks nothing, and one a channel holds cannot be forgotten")
 	card._clients.select(1)
 	card._on_client_picked(1)
-	_ok(card.capture()["client"] == other_key and not str(card.capture()).contains(other_id) and card.meta({"tags": []}).get("client") == other_key,
+	_ok(card.capture()["client"] == other_key and not str(card.capture()).contains(other_id)
+		and card.meta({"tags": []}).get("client") == other_key,
 		"another picked is kept in the block by its key, never its id, and an upload's sign-in would go through it")
-	_ok(YouTube.signed_in("UC-ink") and YouTube.channel_client("UC-ink") == own_key and card._sign.visible and card._sign.text == "Sign in again"
-		and card._account.text.contains("through ghost-check") and card._account.text.contains("moves it to other-project") and card._client_del.visible,
+	_ok(YouTube.signed_in("UC-ink") and YouTube.channel_client("UC-ink") == own_key and card._sign.visible and card._sign.text
+		== "Sign in again"
+		and card._account.text.contains("through ghost-check") and card._account.text.contains("moves it to other-project")
+			and card._client_del.visible,
 		"the channel stays signed in as it was, and the card offers to sign in again (%s)" % card._account.text)
 	card.apply(card.capture())
 	card._seen = []
@@ -816,35 +875,41 @@ func _card() -> bool:
 	card.apply({"upload": true, "channel": "UC-ink", "client": "not-here"})
 	card._seen = []
 	card._refresh_account()
-	_ok(card._clients.selected == 0 and card.capture()["client"] == "not-here" and card.meta({"tags": []}).get("client") == own_key and not card._sign.visible,
+	_ok(card._clients.selected == 0 and card.capture()["client"] == "not-here" and card.meta({"tags": []}).get("client")
+		== own_key and not card._sign.visible,
 		"a pick not kept here shows the channel's own, and the block keeps it for the machine that has it")
 	card.apply({"channel": "UC-ink", "client": other_key})
 	card._seen = []
 	card._refresh_account()
 	card._forget_client()
-	_ok(YouTube.client(other_key).has("error") and card.capture()["client"] == "" and card._clients.item_count == 1 and card._clients.selected == 0,
+	_ok(YouTube.client(other_key).has("error") and card.capture()["client"] == "" and card._clients.item_count == 1
+		and card._clients.selected == 0,
 		"✕ forgets the client shown, and the row goes back to the channel's own")
 	# a channel not signed in here: a note from another machine, or one whose channel was removed
 	card.apply({"channel": "UC-gone", "channel_name": "@gone"})
 	card._seen = []
 	card._refresh_account()
 	var gone: Button = _chips(card).back() if not _chips(card).is_empty() else null
-	_ok(gone != null and Card.toggle_words(gone) == "@gone" and gone.button_pressed and gone.modulate.a < 1.0 and _chips(card).size() == 3
+	_ok(gone != null and Card.toggle_words(gone) == "@gone" and gone.button_pressed and gone.modulate.a < 1.0
+		and _chips(card).size() == 3
 		and card.capture()["channel"] == "UC-gone" and card.capture()["channel_name"] == "@gone",
 		"the block's channel, not signed in here, shows dimmed and pressed, its name kept")
-	_ok(card._sign.visible and card._sign.text == "Sign in" and not card._remove.visible and card._account.text.contains("not signed in here"),
+	_ok(card._sign.visible and card._sign.text == "Sign in" and not card._remove.visible
+		and card._account.text.contains("not signed in here"),
 		"it offers to sign in, and nothing to remove (%s)" % card._account.text)
 	YouTube._drop_sign_in("UC-arc")
 	card.apply({"channel": "UC-arc"})
 	card._seen = []
 	card._refresh_account()
-	_ok(card._account.text.contains("lapsed") and card._sign.visible and card._remove.visible and _chips(card)[0].modulate.a < 1.0,
+	_ok(card._account.text.contains("lapsed") and card._sign.visible and card._remove.visible and _chips(card)[0].modulate.a
+		< 1.0,
 		"a lapsed sign-in keeps its channel: dimmed, to sign in again or remove (%s)" % card._account.text)
 	var video := _file("card.mp4", "abc")
 	YouTube.queue(video, {}, "UC-ink")
 	card._seen = []
 	card._refresh_account()
-	_ok(card._resume.visible and card._resume.text.ends_with("card.mp4 to @the-ink"), "a waiting upload can be resumed, to its channel (%s)" % card._resume.text)
+	_ok(card._resume.visible and card._resume.text.ends_with("card.mp4 to @the-ink"),
+		"a waiting upload can be resumed, to its channel (%s)" % card._resume.text)
 	DirAccess.remove_absolute(video)
 	card._seen = []
 	card._refresh_account()
@@ -883,10 +948,13 @@ func _note_steps() -> bool:
 	var m: Dictionary = ed.upload_meta("")
 	_ok(m.get("description") == "What this video is.\n\nA second paragraph.\n\nA likeness of Someone, said."
 		and m.get("tags") == ["readings", "voice", "theirs"] and m.get("title") == "A Reading",
-		"the upload goes with the description written there, then the component's, and the note's tags with its own (%s)" % str(m))
-	_ok(ed.export_name() == "A Reading", "its export is named after the note's Title (%s), never the exporter's own" % ed.export_name())
+		"the upload goes with the description written there, then the component's, and the note's tags with its own (%s)"
+			% str(m))
+	_ok(ed.export_name() == "A Reading", "its export is named after the note's Title (%s), never the exporter's own"
+		% ed.export_name())
 	ed._doc._fields["episode"] = "Part One"
-	_ok(ed.upload_meta("").get("title") == "A Reading: Part One", "its Episode, on the Script card, is the %episode% it goes up with")
+	_ok(ed.upload_meta("").get("title") == "A Reading: Part One",
+		"its Episode, on the Script card, is the %episode% it goes up with")
 	_ok(ed.export_name() == "Part One", "...and names the export, as a show's episode does (%s)" % ed.export_name())
 	ed._doc._fields.erase("episode")
 	ed._doc._fields.erase("title")
@@ -915,7 +983,8 @@ func _note_steps() -> bool:
 	pipe.refresh()
 	var folder: String = up._feed.folder()
 	_ok(step.shown == up._feed and not pipe.row(step.key, "Upload").is_empty()
-		and folder.begins_with(ProjectSettings.globalize_path(ROOT + "_readings")) and folder.get_file().begins_with("a-reading-"),
+		and folder.begins_with(ProjectSettings.globalize_path(ROOT + "_readings"))
+			and folder.get_file().begins_with("a-reading-"),
 		"ticked, it is on the Pipeline card, the note its episode, kept in the note's own folder (%s)" % folder.get_file())
 	_ok(up._feed.words() == "The quick brown fox  jumps over the lazy dog." and up._feed.episode_title() == "A Reading"
 		and up._feed.description().begins_with("What this video is.") and Array(up._feed.tags()) == ["readings", "voice"]
@@ -935,15 +1004,18 @@ func _note_steps() -> bool:
 	_ok(step.state(up._feed) == "failed" and not up._steps.busy_on(up._feed) and (r["text"] as Label).text.contains("read-only"),
 		"one that goes up starts it - here refused, read-only, and said on its row (%s)" % (r["text"] as Label).text)
 	step._errors.clear()
-	AgentJobs._ended["text-youtube-check-note"] = {"ok": true, "text": "{\"tags\": [\"quick brown fox\", \"lazy dog\", \"fable\"]}"}
+	AgentJobs._ended["text-youtube-check-note"] = {"ok": true,
+		"text": "{\"tags\": [\"quick brown fox\", \"lazy dog\", \"fable\"]}"}
 	step._jobs[folder] = {"id": "text-youtube-check-note", "feed": up._feed, "stamp": up._feed.stamp()}
 	_ok(up._steps.busy_on(up._feed), "while its job runs, an export waits for it")
 	up.refresh()
 	pipe.refresh()
 	r = pipe.row(step.key)
-	_ok(not up._steps.busy_on(up._feed) and (r["glyph"] as Label).text == "✓" and (r["text"] as Label).text == "3 tags: quick brown fox, lazy dog, fable" and not (r["redo"] as Button).disabled,
+	_ok(not up._steps.busy_on(up._feed) and (r["glyph"] as Label).text == "✓" and (r["text"] as Label).text
+		== "3 tags: quick brown fox, lazy dog, fable" and not (r["redo"] as Button).disabled,
 		"landed: its ✓, its tags, its ⟳ (%s)" % (r["text"] as Label).text)
-	_ok(ed._doc.field("tags") == "quick brown fox, lazy dog, fable" and Array(up._tags_field.get_tags()) == ["quick brown fox", "lazy dog", "fable"]
+	_ok(ed._doc.field("tags") == "quick brown fox, lazy dog, fable" and Array(up._tags_field.get_tags())
+		== ["quick brown fox", "lazy dog", "fable"]
 		and ed.upload_meta("").get("tags") == ["quick brown fox", "lazy dog", "fable", "theirs"],
 		"they replace the note's tags: on the card, and going up (%s)" % ed._doc.field("tags"))
 	ed._text.text = "Words written again."
@@ -955,13 +1027,16 @@ func _note_steps() -> bool:
 	var painted := _file("pictures/harbor.png", "")
 	Image.create(8, 8, false, Image.FORMAT_RGB8).save_png(painted)
 	ed._text.text = "Words. <!-- image: A harbor at dawn. --> More. <!-- image: A storm not yet painted. --> <!-- image: A harbor at dawn. -->"
-	Illustrations.use_for_test({"index": {Manuscript.image_key("A harbor at dawn."): {"versions": [{"file": painted, "sig": ""}], "current": 0}}}, true)
+	Illustrations.use_for_test({"index": {Manuscript.image_key("A harbor at dawn."): {"versions": [{"file": painted, "sig": ""}],
+		"current": 0}}}, true)
 	# as its presentation shows them (the Pictures card's list, Format.pictures_of): a novel prints them
 	var pin := RefCounted.new()
 	root.get_node("Director").pin_format("book", pin)
-	_ok(Array(up._feed.pictures()) == [painted], "the note hands the step its painted pictures, each once - one not painted, none (%s)" % str(up._feed.pictures()))
+	_ok(Array(up._feed.pictures()) == [painted],
+		"the note hands the step its painted pictures, each once - one not painted, none (%s)" % str(up._feed.pictures()))
 	root.get_node("Director").pin_format("full", pin)
-	_ok(up._feed.pictures().is_empty(), "the control: shown in a format that shows no pictures, the video has none to hand (%s)" % str(up._feed.pictures()))
+	_ok(up._feed.pictures().is_empty(), "the control: shown in a format that shows no pictures, the video has none to hand (%s)"
+		% str(up._feed.pictures()))
 	root.get_node("Director").unpin_format(pin)
 	ed.free()
 	_wipe(ROOT + "_readings")
@@ -1069,7 +1144,8 @@ func _panel_fields() -> bool:
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			lit.append(key)
 	_ok(at >= 0 and lit == ["direction", "voice_training", "youtube"],
-		"its \"+\" offers YouTube, Voice training and a Direction, and nothing that takes the show's clock or presentation (%s)" % str(lit))
+		"its \"+\" offers YouTube, Voice training and a Direction, and nothing that takes the show's clock or presentation (%s)"
+			% str(lit))
 	_ok(ed._block_cards.has("environment"), "the Environment is on the show already, brought by Table")
 	if at >= 0:
 		pop.id_pressed.emit(pop.get_item_id(at))
@@ -1083,7 +1159,8 @@ func _panel_fields() -> bool:
 		twice = twice or key == "youtube"
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			left.append(key)
-	_ok(not twice and left == ["direction", "voice_training"], "and \"+\" does not offer it twice - Voice training and a Direction are all it can be given now (%s)" % str(left))
+	_ok(not twice and left == ["direction", "voice_training"],
+		"and \"+\" does not offer it twice - Voice training and a Direction are all it can be given now (%s)" % str(left))
 	ed._youtube._upload.set_pressed_no_signal(true)
 	# not the author's show: a panel comes up synced to whatever document the person running this has open, and
 	# DocSource.set_field writes a synced document at once
@@ -1099,7 +1176,8 @@ func _panel_fields() -> bool:
 	ed._writer._refresh_handed()
 	_ok(ed._writer.shows_field("episode") and episode.text == "The Producer's Title" and episode.editable,
 		"the Script card's Episode is the picked episode's title")
-	_ok(show._yt_desc.text.is_empty() and show._yt_tags.get_tags().is_empty(), "a show with no description or tags shows none yet")
+	_ok(show._yt_desc.text.is_empty() and show._yt_tags.get_tags().is_empty(),
+		"a show with no description or tags shows none yet")
 	show._seed_from_plan()
 	_ok(show._yt_desc.text == "The producer's words." and Array(show._yt_tags.get_tags()) == ["tarot", "4am"]
 		and ed._doc.field("tags") == "tarot, 4am", "...and takes the picked episode's once, as the show's own")
@@ -1146,11 +1224,14 @@ func _panel_fields() -> bool:
 	show._flush_upload_fields(true)
 	_ok(ed.upload_meta("").get("description") == "Mine.", "control: a description naming none goes up as written")
 	show._refresh_upload_note()
-	_ok(ed._youtube._preview.text.begins_with("Goes up as \"Truthful Tarot: My Own Title\""), "the card shows the title as it goes up")
+	_ok(ed._youtube._preview.text.begins_with("Goes up as \"Truthful Tarot: My Own Title\""),
+		"the card shows the title as it goes up")
 	# the producer is shown that line before it names the next episode
-	_ok(show._spec().get("uploads_as") == "Truthful Tarot: [episode_title]", "the producer is not handed the line a title goes up in (%s)" % str(show._spec().get("uploads_as")))
+	_ok(show._spec().get("uploads_as") == "Truthful Tarot: [episode_title]",
+		"the producer is not handed the line a title goes up in (%s)" % str(show._spec().get("uploads_as")))
 	ed._youtube._title.text = "%episode% | %title% #%seed%"
-	_ok(show._spec().get("uploads_as") == "[episode_title] | Truthful Tarot #21", "the line is not the card's own template (%s)" % str(show._spec().get("uploads_as")))
+	_ok(show._spec().get("uploads_as") == "[episode_title] | Truthful Tarot #21", "the line is not the card's own template (%s)"
+		% str(show._spec().get("uploads_as")))
 	ed._youtube._title.text = "%title% #%seed%"
 	_ok(show._spec().get("uploads_as") == "", "control: a template without the episode's title still made a line")
 	ed._youtube._title.text = YouTube.TITLE_TEMPLATE
@@ -1180,9 +1261,11 @@ func _panel_fields() -> bool:
 		"it is the show's `byline:`, handed to the title screen")
 	(card._field_edits["byline"] as LineEdit).text = "with Pen & Ink - %episode%"
 	card._commit_field("byline")
-	_ok(ed._doc.field("byline") == "with Pen & Ink - %episode%" and ed.book_document()["byline"] == "with Pen & Ink - My Own Title"
+	_ok(ed._doc.field("byline") == "with Pen & Ink - %episode%" and ed.book_document()["byline"]
+		== "with Pen & Ink - My Own Title"
 		and String(show._spec().get("byline")) == "with Pen & Ink - %episode%"
-		and (show._spec().get("names") as Dictionary).get("title") == "" and String(card.FIELDS["byline"]["tip"]).contains("%episode%"),
+		and (show._spec().get("names") as Dictionary).get("title") == ""
+			and String(card.FIELDS["byline"]["tip"]).contains("%episode%"),
 		"the byline takes the macros: kept as written, the title screen's filled for the picked episode (%s), the producer handed both"
 		% ed.book_document()["byline"])
 	show._knobs["seed"] = 24
@@ -1229,10 +1312,12 @@ func _panel_fields() -> bool:
 		"ticked, its row stands under the Close, in the YouTube section, never the Episode's: %s" % str(listed))
 	_ok(tags_step.shown == show._feed and tags_step.shown.folder() == show._episode.dir,
 		"the step is told which episode is shown")
-	_ok((row["glyph"] as Label).text == "·" and (row["text"] as Label).text == tags_step.waits and (row["redo"] as Button).disabled
+	_ok((row["glyph"] as Label).text == "·" and (row["text"] as Label).text == tags_step.waits
+		and (row["redo"] as Button).disabled
 		and youtube_rows.missing(), "before the reading is written the row waits, its ⟳ too")
 	show._episode.write_text("script", "<!-- table: draw 1 -->\nThe first card is the moon.")
-	_ok(show._feed.words() == "The first card is the moon.", "the step reads the reading as it is said, its marks out (%s)" % show._feed.words())
+	_ok(show._feed.words() == "The first card is the moon.", "the step reads the reading as it is said, its marks out (%s)"
+		% show._feed.words())
 	youtube_rows.make()
 	pipe.refresh()
 	row = pipe.row(tags_step.key)
@@ -1242,17 +1327,20 @@ func _panel_fields() -> bool:
 	tags_step._errors.clear()
 	_ok(_tag_fields(ed._youtube) == 1 and ed.upload_meta("").get("tags") == ["tarot", "satire"],
 		"the YouTube card shows one list of tags, and it is what goes up")
-	AgentJobs._ended["text-youtube-check-cards"] = {"ok": true, "text": "{\"tags\": [\"lunar omens\", \"nocturne\", \"divination\"]}"}
+	AgentJobs._ended["text-youtube-check-cards"] = {"ok": true,
+		"text": "{\"tags\": [\"lunar omens\", \"nocturne\", \"divination\"]}"}
 	tags_step._jobs[show._feed.folder()] = {"id": "text-youtube-check-cards", "feed": show._feed, "stamp": show._feed.stamp()}
 	pipe.refresh()
 	row = pipe.row(tags_step.key)
 	_ok((row["glyph"] as Label).text == "✓" and (row["text"] as Label).text == "3 tags: lunar omens, nocturne, divination"
 		and not (row["redo"] as Button).disabled and (row["redo"] as Button).tooltip_text == tags_step.again
 		and not youtube_rows.missing(), "made: its ✓, its tags and its ⟳ to write them again")
-	_ok(ed._doc.field("tags") == "lunar omens, nocturne, divination" and Array(show._yt_tags.get_tags()) == ["lunar omens", "nocturne", "divination"]
+	_ok(ed._doc.field("tags") == "lunar omens, nocturne, divination" and Array(show._yt_tags.get_tags())
+		== ["lunar omens", "nocturne", "divination"]
 		and _tag_fields(ed._youtube) == 1 and ed.upload_meta("").get("tags") == ["lunar omens", "nocturne", "divination"],
 		"landed, they replace the show's tags: still one list on the card, and what goes up (%s)" % ed._doc.field("tags"))
-	_ok(ed.upload_meta(take).get("tags") == ["lunar omens", "nocturne", "divination"], "an export of another episode goes up with the same list")
+	_ok(ed.upload_meta(take).get("tags") == ["lunar omens", "nocturne", "divination"],
+		"an export of another episode goes up with the same list")
 	ed._youtube._write_tags.button_pressed = false
 	pipe.refresh()
 	_ok(pipe.row(tags_step.key).is_empty() and ed.upload_meta("").get("tags") == ["lunar omens", "nocturne", "divination"],
@@ -1275,12 +1363,14 @@ func _episode_tags() -> bool:
 	_ok(got is Dictionary and (got as Dictionary)["tags"] == ["Readings", "the tower", "a b"],
 		"an answer's tags are cleaned - no hashtag sign, no comma inside - each kept once whatever its case (%s)" % str(got))
 	_ok(Tags.land(["one", "two", "three"]) is Dictionary, "a bare list is an answer too")
-	_ok(Tags.land(null) is String and Tags.land({"tags": "one, two, three"}) is String and Tags.land({"tags": ["one", "#", "two"]}) is String,
+	_ok(Tags.land(null) is String and Tags.land({"tags": "one, two, three"}) is String
+		and Tags.land({"tags": ["one", "#", "two"]}) is String,
 		"the controls: no JSON, no list, and too few usable tags are not kept")
 	var already := "The Show\nThe Tower Falls\nA reading of three cards, and what they say."
 	var trimmed: Variant = Tags.land({"tags": ["The Tower Falls", "falls tower", "the show", "three cards", "tower card",
 		"tarot spread", "fortune telling", "major arcana"]}, already)
-	_ok(trimmed is Dictionary and (trimmed as Dictionary)["tags"] == ["tower card", "tarot spread", "fortune telling", "major arcana"]
+	_ok(trimmed is Dictionary and (trimmed as Dictionary)["tags"]
+		== ["tower card", "tarot spread", "fortune telling", "major arcana"]
 		and (trimmed as Dictionary)["said"] == ["The Tower Falls", "falls tower", "the show", "three cards"]
 		and Tags.new().summary(trimmed).ends_with("left out, as the title or description says them: The Tower Falls, falls tower, the show, three cards"),
 		"a tag whose every word the show's name, the title or the description says is left out, and said; one with a word of its own is kept (%s)" % str(trimmed))
@@ -1290,7 +1380,8 @@ func _episode_tags() -> bool:
 		"left with too few, the answer is refused saying why - and with nothing said already, all three are tags (%s)" % str(few))
 	# what the writer is told
 	Rules.clear()
-	var p: Dictionary = Tags.prompt("The Show", "The Tower Falls", "A reading of three.", PackedStringArray(["readings", "cards"]),
+	var p: Dictionary = Tags.prompt("The Show", "The Tower Falls", "A reading of three.",
+		PackedStringArray(["readings", "cards"]),
 		"The first card is the tower.")
 	var text := String(p["prompt"])
 	_ok(Rules.missing.is_empty() and not text.contains("{{") and not String(p["system"]).is_empty()
@@ -1300,7 +1391,8 @@ func _episode_tags() -> bool:
 		and text.contains("YouTube searches them already"),
 		"the writer is told the show, the episode's title, description and words, the note's tags (which its answer replaces), YouTube's limit and to leave out what they say already (%s)" % str(Rules.missing))
 	var bare := String(Tags.prompt("", "", "", PackedStringArray(), "Words.")["prompt"])
-	_ok(not bare.contains("THE SHOW:") and not bare.contains("TAGS NOW") and not bare.contains("DESCRIPTION") and bare.contains("Words."),
+	_ok(not bare.contains("THE SHOW:") and not bare.contains("TAGS NOW") and not bare.contains("DESCRIPTION")
+		and bare.contains("Words."),
 		"the control: what an episode does not have is not said")
 	# the step
 	var on := [false]
@@ -1310,7 +1402,8 @@ func _episode_tags() -> bool:
 	feed.note_tags = PackedStringArray(["the note's"])
 	_ok(not step.wanted() and EpisodeStep.listed_of([step]).is_empty(), "with the box clear, the step is not one")
 	on[0] = true
-	_ok(step.wanted() and EpisodeStep.listed_of([step, "not a step"]) == [step], "ticked, it is listed (and nothing that is not a step)")
+	_ok(step.wanted() and EpisodeStep.listed_of([step, "not a step"]) == [step],
+		"ticked, it is listed (and nothing that is not a step)")
 	_ok(step.state(feed) == "missing" and step.said(feed) == step.waits and not step.generate(feed) and not step.redo(feed),
 		"before the episode's words are written it waits for them, and neither Generate nor ⟳ starts it")
 	feed.said = "The first card is the tower."
@@ -1329,16 +1422,20 @@ func _episode_tags() -> bool:
 	step._errors.clear()
 	step._tries.clear()
 	feed.refuse = ""
-	AgentJobs._ended["text-youtube-check-1"] = {"ok": true, "text": "{\"tags\": [\"the tower\", \"tarot\", \"cards\", \"readings\", \"fortune\"]}"}
+	AgentJobs._ended["text-youtube-check-1"] = {"ok": true,
+		"text": "{\"tags\": [\"the tower\", \"tarot\", \"cards\", \"readings\", \"fortune\"]}"}
 	step._jobs[feed.folder()] = {"id": "text-youtube-check-1", "feed": feed, "stamp": feed.stamp()}
 	_ok(step.busy(feed) and step.state(feed) == "queued", "while its job is out, it is being made")
 	step.tick()
 	_ok(step.state(feed) == "ready" and step.fresh(feed) and Array(feed.note_tags) == ["tarot", "cards", "readings", "fortune"]
-		and step.said(feed) == "4 tags: tarot, cards, readings, fortune - left out, as the title or description says them: the tower"
+		and step.said(feed)
+			== "4 tags: tarot, cards, readings, fortune - left out, as the title or description says them: the tower"
 		and not step.busy(feed),
-		"a job that ended replaces the note's tags - less the one its title says already - and the step is made (%s)" % step.said(feed))
+		"a job that ended replaces the note's tags - less the one its title says already - and the step is made (%s)"
+			% step.said(feed))
 	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(feed.folder().path_join("youtube_tags.json")))
-	_ok(kept is Dictionary and (kept as Dictionary).get("from") == feed.stamp(), "kept in the episode's folder, with the fingerprint of the words it was sent")
+	_ok(kept is Dictionary and (kept as Dictionary).get("from") == feed.stamp(),
+		"kept in the episode's folder, with the fingerprint of the words it was sent")
 	feed.note_tags = PackedStringArray(["edited by hand"])
 	AgentJobs._ended["text-youtube-check-2"] = {"ok": false, "error": "the quota ran out"}
 	step._jobs[feed.folder()] = {"id": "text-youtube-check-2", "feed": feed, "stamp": feed.stamp()}
@@ -1361,7 +1458,8 @@ func _episode_tags() -> bool:
 	card.name_from(names)
 	card.apply({"upload": true})
 	var mine = card.episode_steps()[0] if card.episode_steps().size() == 2 else null
-	_ok(mine != null and not mine.wanted() and not card.capture()["write_tags"], "the card offers its step, not wanted while the box is clear")
+	_ok(mine != null and not mine.wanted() and not card.capture()["write_tags"],
+		"the card offers its step, not wanted while the box is clear")
 	var base := {"tags": ["the note's"]}
 	_ok(card.meta(base).get("tags") == ["the note's"], "box clear: the panel's tags go up")
 	card._write_tags.button_pressed = true
@@ -1418,14 +1516,17 @@ func _thumbnails() -> bool:
 		"a thumbnail it does not know is YouTube's, and a block naming no painter has the card's own")
 	# the title screen, asked of the take
 	card._select(card._thumbnail, "title")
-	var titled := _file("takes/titled.json", JSON.stringify({"bookend": {"in": 9.0, "out": 6.0}, "opening": "title"})).get_basename() + ".wav"
-	var bare := _file("takes/bare.json", JSON.stringify({"bookend": {"in": 9.0, "out": 6.0}, "opening": "none"})).get_basename() + ".wav"
+	var titled := _file("takes/titled.json",
+		JSON.stringify({"bookend": {"in": 9.0, "out": 6.0}, "opening": "title"})).get_basename() + ".wav"
+	var bare := _file("takes/bare.json", JSON.stringify({"bookend": {"in": 9.0, "out": 6.0}, "opening": "none"})).get_basename() \
+		+ ".wav"
 	var mt: Dictionary = card.meta({"tags": []}, titled)
 	_ok(is_equal_approx(float(mt.get("thumbnail_at", -1.0)), Openings.title_moment(9.0)) and not mt.has("thumbnail_why"),
 		"Title screen: a frame of a take that opened on its title, at its moment (%.1f s)" % float(mt.get("thumbnail_at", -1.0)))
 	var mb: Dictionary = card.meta({"tags": []}, bare)
 	_ok(not mb.has("thumbnail_at") and String(mb.get("thumbnail_why", "")).contains("does not open on its title"),
-		"the control: a take that opened on nothing has no title screen, and the upload says so (%s)" % mb.get("thumbnail_why", ""))
+		"the control: a take that opened on nothing has no title screen, and the upload says so (%s)"
+			% mb.get("thumbnail_why", ""))
 	# painted, asked of the episode's folder
 	card._select(card._thumbnail, "painted")
 	var step = card.episode_steps()[1]
@@ -1460,11 +1561,13 @@ func _thumbnails() -> bool:
 		"the writer is told the episode and shown its pictures, numbered (%s)" % str(Rules.missing))
 	var none: Dictionary = Thumb.prompt("", "", "", "Words.", PackedStringArray())
 	_ok(not String(none["prompt"]).contains("attached") and not String(none["prompt"]).contains("\"after\"")
-		and not String(none["prompt"]).contains("THE SHOW:") and (none["images"] as Array).is_empty() and Rules.missing.is_empty(),
+		and not String(none["prompt"]).contains("THE SHOW:") and (none["images"] as Array).is_empty()
+			and Rules.missing.is_empty(),
 		"the control: an episode with no pictures and no name is told of neither")
 	# what the painter is told
 	var said: String = Thumb.painting(got, false)
-	_ok(Rules.missing.is_empty() and said.contains("A lantern on a dark table.") and said.contains("exactly these and no others, every letter spelled as given: \"THE LAST CARD\"")
+	_ok(Rules.missing.is_empty() and said.contains("A lantern on a dark table.")
+		and said.contains("exactly these and no others, every letter spelled as given: \"THE LAST CARD\"")
 		and said.contains("Letter them so: Cut from old paper, upper left.") and said.contains("clear of the lower right corner")
 		and said.contains("frames of the video itself") and ImageGen.Bedrock.ratio_in(said) == "16:9",
 		"the painter is told what to paint, the words exactly, lettered as the writer designed, clear of the length's corner, the pictures' look, and 16:9 first")
@@ -1472,7 +1575,8 @@ func _thumbnails() -> bool:
 	_ok(unlettered.contains("never plain white block capitals") and not unlettered.contains("Letter them so:"),
 		"the control: words with no lettering designed are lettered with character all the same, never plain block capitals")
 	var plain: String = Thumb.painting({"picture": "A lantern.", "words": "", "after": []}, true)
-	_ok(plain.contains("No text, letters or numbers") and not plain.contains("frames of the video") and ImageGen.Bedrock.ratio_in(plain) == "9:16",
+	_ok(plain.contains("No text, letters or numbers") and not plain.contains("frames of the video")
+		and ImageGen.Bedrock.ratio_in(plain) == "9:16",
 		"the control: no words is no text at all, no pictures no look to follow, and a portrait video's is 9:16")
 	# the painting, cut
 	var src := files.path_join("painted.png")
@@ -1484,8 +1588,10 @@ func _thumbnails() -> bool:
 	var jpg := files.path_join("cut.jpg")
 	var err: String = Thumb.fit(src, jpg, false)
 	var cut := Image.load_from_file(jpg) if err.is_empty() else null
-	_ok(cut != null and cut.get_size() == Vector2i(1280, 720) and cut.get_pixel(640, 2).g > 0.8 and cut.get_pixel(640, 717).g > 0.8
-		and cut.get_pixel(640, 2).r < 0.3, "a 3:2 painting is cut about its middle to 1280x720, what was painted past 16:9 gone (%s)" % err)
+	_ok(cut != null and cut.get_size() == Vector2i(1280, 720) and cut.get_pixel(640, 2).g > 0.8 and cut.get_pixel(640, 717).g
+		> 0.8
+		and cut.get_pixel(640, 2).r < 0.3,
+			"a 3:2 painting is cut about its middle to 1280x720, what was painted past 16:9 gone (%s)" % err)
 	_ok(Thumb.fit(src, jpg, true).is_empty() and Image.load_from_file(jpg).get_size() == Vector2i(720, 1280),
 		"a portrait video's, to 720x1280")
 	_ok(not Thumb.fit(src + ".none", jpg, false).is_empty(), "the control: no painting, no thumbnail, and why")
@@ -1496,7 +1602,8 @@ func _thumbnails() -> bool:
 	feed.pics = pics
 	_ok(step._writer(feed) == card._thumb_writer.choice(), "its writer is the card's")
 	var job: Dictionary = step._after({"picture": "A lantern.", "words": "", "after": ["/p/one.png"]}, feed)
-	_ok(job.get("kind") == "image" and job.get("backend") == card._thumb_painter.choice()["agent"] and job.get("refs") == ["/p/one.png"]
+	_ok(job.get("kind") == "image" and job.get("backend") == card._thumb_painter.choice()["agent"] and job.get("refs")
+		== ["/p/one.png"]
 		and job.get("target") == dir.path_join("youtube_thumbnail_1.png") and String(job.get("prompt")).contains("A lantern."),
 		"the writer's answer is the card's painter's job, into the episode's folder")
 	# matched to the video's pictures
@@ -1506,7 +1613,8 @@ func _thumbnails() -> bool:
 	var told: Dictionary = step._prompt(feed)
 	var free: Dictionary = step._after({"picture": "A lantern.", "words": "", "after": []}, feed)
 	_ok(step.matching() and (told["images"] as Array).size() == 3
-		and String(told["prompt"]).contains("look like one more of them") and String(told["prompt"]).contains("in the pictures' own colors")
+		and String(told["prompt"]).contains("look like one more of them")
+			and String(told["prompt"]).contains("in the pictures' own colors")
 		and not String(told["prompt"]).contains("colors that stand apart") and free.get("refs") == Array(pics)
 		and String(free.get("prompt")).contains("frames of the video itself"),
 		"matching, the writer is told to design one more of the video's pictures, and the painter handed some of them though none were named")
@@ -1524,7 +1632,8 @@ func _thumbnails() -> bool:
 	_ok(card._thumb_match.visible and card._thumb_note.text.contains("no pictures of its own yet"),
 		"with none to match, the card says so (%s)" % card._thumb_note.text)
 	feed.pics = pics
-	AgentJobs._ended["text-youtube-check-thumb"] = {"ok": true, "text": "{\"picture\": \"A lantern.\", \"words\": \"\", \"after\": [1]}"}
+	AgentJobs._ended["text-youtube-check-thumb"] = {"ok": true,
+		"text": "{\"picture\": \"A lantern.\", \"words\": \"\", \"after\": [1]}"}
 	step._jobs[dir] = {"id": "text-youtube-check-thumb", "feed": feed, "stamp": feed.stamp(), "who": "writer"}
 	step._tries[dir] = 2
 	step.tick()
@@ -1541,13 +1650,15 @@ func _thumbnails() -> bool:
 	var made: String = Thumb.image_in(dir)
 	var want := Vector2i(720, 1280) if Thumb._portrait() else Vector2i(1280, 720)
 	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("youtube_thumbnail.json")))
-	_ok(step.state(feed) == "ready" and made == dir.path_join("youtube_thumbnail_1.jpg") and Image.load_from_file(made).get_size() == want
+	_ok(step.state(feed) == "ready" and made == dir.path_join("youtube_thumbnail_1.jpg") and Image.load_from_file(made).get_size()
+		== want
 		and step.said(feed).begins_with("painted with \"THE LAST CARD\": A lantern.") and kept is Dictionary
 		and ((kept as Dictionary).get("versions", []) as Array).size() == 1 and step.made(feed).get("from") == feed.stamp(),
 		"the painting landed is cut beside it and the step made, with the fingerprint of the words (%s)" % step.said(feed))
 	step.listed(feed)
 	card._refresh_thumbnail()
-	_ok(card._thumb_note.text.contains("goes up with it") and card._thumb_note.text.contains("in the Pipeline") and card._thumb_view.visible,
+	_ok(card._thumb_note.text.contains("goes up with it") and card._thumb_note.text.contains("in the Pipeline")
+		and card._thumb_view.visible,
 		"the card shows it, and says it goes up (%s)" % card._thumb_note.text)
 	_ok(card.meta({"tags": [], "folder": dir}, titled).get("thumbnail") == made, "and it goes up")
 	feed.said = "Other words."
@@ -1561,14 +1672,16 @@ func _thumbnails() -> bool:
 		and not card._thumb_note.text.contains("an export") and not card._thumb_note.text.contains("making the episode"),
 		"...and Generate, or an export that goes up, paints none over it - only its ⟳ paints another (%s)" % step.said(feed))
 	var video := files.path_join("v.mp4")
-	_ok(Ex._beside(made, video) == files.path_join("v.thumbnail.jpg") and FileAccess.file_exists(files.path_join("v.thumbnail.jpg")),
+	_ok(Ex._beside(made, video) == files.path_join("v.thumbnail.jpg")
+		and FileAccess.file_exists(files.path_join("v.thumbnail.jpg")),
 		"the exporter puts a painted thumbnail beside the video it goes up with")
 	# another, kept beside it
 	feed.said = "The first card is the tower."
 	var again: String = step._prompt(feed)["prompt"]
 	_ok(Rules.missing.is_empty() and again.contains("ALREADY PAINTED") and again.contains("1. A lantern.")
 		and again.contains("Its words: \"THE LAST CARD\"") and not again.contains("{{"),
-		"painted again, the writer is shown the thumbnail kept - its brief and its words - and told to make another (%s)" % str(Rules.missing))
+		"painted again, the writer is shown the thumbnail kept - its brief and its words - and told to make another (%s)"
+			% str(Rules.missing))
 	_ok(not text.contains("ALREADY PAINTED"), "the control: the first time, it is shown none")
 	var job2: Dictionary = step._after({"picture": "A tower.", "words": "", "after": []}, feed)
 	var painted2 := String(job2.get("target", ""))
@@ -1585,7 +1698,8 @@ func _thumbnails() -> bool:
 		"the one painted after it is kept beside the first, and goes up (%s)" % step.said(feed))
 	card._refresh_thumbnail()
 	_ok(card._thumb_steps.visible and card._thumb_at.text == "v2/2" and not card._thumb_back.disabled and card._thumb_on.disabled
-		and card._thumb_note.text.contains("2 painted"), "the card steps between them, the latest shown (%s)" % card._thumb_note.text)
+		and card._thumb_note.text.contains("2 painted"), "the card steps between them, the latest shown (%s)"
+			% card._thumb_note.text)
 	_refined(step, card, feed, dir, img)
 	card._fill_thumb_window()
 	var big: Array = card._thumb_window.find_children("*", "TextureRect", true, false)
@@ -1600,7 +1714,8 @@ func _thumbnails() -> bool:
 		and step.said(feed).contains("THE LAST CARD"), "‹ there chooses the first: it goes up again, and the step says so")
 	card._fill_thumb_window()
 	said_big = " ".join(card._thumb_window.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
-	_ok(said_big.contains("Its words: \"THE LAST CARD\"") and said_big.contains("version 1 of 2"), "and the window shows it (%s)" % said_big)
+	_ok(said_big.contains("Its words: \"THE LAST CARD\"") and said_big.contains("version 1 of 2"), "and the window shows it (%s)"
+		% said_big)
 	card._choose_thumb(-1)
 	_ok(step.chosen(feed) == 0, "the control: there is nothing before the first")
 	card._thumb_del.pressed.emit()
@@ -1620,8 +1735,10 @@ func _thumbnails() -> bool:
 	f.store_string(JSON.stringify({"picture": "Kept before.", "words": "", "after": [], "from": feed.stamp(),
 		"image": "youtube_thumbnail.jpg"}))
 	f.close()
-	_ok(step.versions(feed).size() == 1 and step.state(feed) == "ready" and Thumb.image_in(dir) == dir.path_join("youtube_thumbnail.jpg")
-		and Thumb._next_in(dir) == "youtube_thumbnail_1", "a record kept before there were versions is one, its files named in it")
+	_ok(step.versions(feed).size() == 1 and step.state(feed) == "ready" and Thumb.image_in(dir)
+		== dir.path_join("youtube_thumbnail.jpg")
+		and Thumb._next_in(dir) == "youtube_thumbnail_1",
+			"a record kept before there were versions is one, its files named in it")
 	card.free()
 	names.free()
 	ex.free()
@@ -1671,10 +1788,12 @@ func _title_preview() -> bool:
 	px.fill(Color(0.2, 0.3, 0.6))
 	var to := dir.path_join(Screen.FILE)
 	var wrote: String = Screen.write(px.get_data(), Vector2i(1280, 720), to)
-	_ok(wrote == to and Image.load_from_file(to).get_size() == Vector2i(1280, 720) and not FileAccess.file_exists(to + ".part.jpg"),
+	_ok(wrote == to and Image.load_from_file(to).get_size() == Vector2i(1280, 720)
+		and not FileAccess.file_exists(to + ".part.jpg"),
 		"what comes back is written whole, at the thumbnail's size (%s)" % wrote)
 	var short := dir.path_join("short.jpg")
-	_ok(String(Screen.write(px.get_data().slice(0, 100), Vector2i(1280, 720), short)).is_empty() and not FileAccess.file_exists(short),
+	_ok(String(Screen.write(px.get_data().slice(0, 100), Vector2i(1280, 720), short)).is_empty()
+		and not FileAccess.file_exists(short),
 		"the control: pixels that are not the size asked write nothing")
 	# on the card
 	var ex = load("res://src/export/exporter.gd").new()
@@ -1698,9 +1817,11 @@ func _title_preview() -> bool:
 	var big: Array = card._thumb_window.find_children("*", "TextureRect", true, false)
 	var said := " ".join(card._thumb_window.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
 	var buttons: Array = card._thumb_window.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
-	_ok(big.size() == 1 and (big[0] as TextureRect).texture != null and Vector2i((big[0] as TextureRect).texture.get_size()) == Vector2i(1280, 720)
+	_ok(big.size() == 1 and (big[0] as TextureRect).texture != null and Vector2i((big[0] as TextureRect).texture.get_size())
+		== Vector2i(1280, 720)
 		and said.contains("into the last Play from the top") and buttons.has("Show in folder") and not buttons.has("‹ previous")
-		and not said.contains("version"), "a click opens it full size, with Show in folder and nothing to step through (%s; %s)" % [said, buttons])
+		and not said.contains("version"), "a click opens it full size, with Show in folder and nothing to step through (%s; %s)"
+			% [said, buttons])
 	var empty := dir.path_join("none_yet")
 	DirAccess.make_dir_recursive_absolute(empty)
 	feed.dir = empty
@@ -1737,9 +1858,12 @@ func _refined(step: Variant, card: Variant, feed: Variant, dir: String, img: Ima
 	_ok(String(step.refine_job(feed, 1, "  ", pick).get("error", "")).contains("say what")
 		and String(step.refine_job(feed, 5, "x", pick).get("error", "")).contains("no such"),
 		"the control: no ask, or no such version, is refused and says why")
-	var later: String = Thumb.refining({"picture": "A lantern.", "words": "", "refined": "Make the moon green.", "refined_from": 1}, "Bigger.", false)
-	_ok(later.contains("Bigger.") and not later.contains("moon green"), "refined again, the painter is told this ask alone, never the one before it")
-	var worded: String = Thumb.refining({"picture": "A lantern.", "words": "THE LAST CARD", "lettering": "Cut from paper."}, "Bigger.", false)
+	var later: String = Thumb.refining({"picture": "A lantern.", "words": "", "refined": "Make the moon green.",
+		"refined_from": 1}, "Bigger.", false)
+	_ok(later.contains("Bigger.") and not later.contains("moon green"),
+		"refined again, the painter is told this ask alone, never the one before it")
+	var worded: String = Thumb.refining({"picture": "A lantern.", "words": "THE LAST CARD", "lettering": "Cut from paper."},
+		"Bigger.", false)
 	_ok(worded.contains("\"THE LAST CARD\"") and worded.contains("Cut from paper.") and worded.contains("Keep them exactly")
 		and worded.contains("LANDSCAPE 16:9") and not worded.contains("{{") and Rules.missing.is_empty(),
 		"a thumbnail with words is told to keep them as they are unless asked (%s)" % str(Rules.missing))
@@ -1749,12 +1873,15 @@ func _refined(step: Variant, card: Variant, feed: Variant, dir: String, img: Ima
 	AgentJobs._ended["image-youtube-check-refine"] = {"ok": true, "path": target}
 	var from: String = step.versions(feed)[1].get("from", "")
 	step._jobs[dir] = {"id": "image-youtube-check-refine", "feed": feed, "stamp": from, "who": "painter", "alone": job,
-		"got": {"picture": "A tower.", "words": "", "lettering": "", "after": [], "refined": "Make the tower red.", "refined_from": 2}}
+		"got": {"picture": "A tower.", "words": "", "lettering": "", "after": [], "refined": "Make the tower red.",
+			"refined_from": 2}}
 	step.tick()
 	var v: Dictionary = step.made(feed)
-	_ok(step.versions(feed).size() == 3 and step.chosen(feed) == 2 and Thumb.image_in(dir) == dir.path_join("youtube_thumbnail_3.jpg")
+	_ok(step.versions(feed).size() == 3 and step.chosen(feed) == 2 and Thumb.image_in(dir)
+		== dir.path_join("youtube_thumbnail_3.jpg")
 		and v.get("refined") == "Make the tower red." and int(v.get("refined_from", 0)) == 2 and v.get("picture") == "A tower."
-		and v.get("from") == from, "the refined painting lands as a new version that goes up, its brief and words' fingerprint its source's")
+		and v.get("from") == from,
+			"the refined painting lands as a new version that goes up, its brief and words' fingerprint its source's")
 	card._fill_thumb_window()
 	var said := " ".join(card._thumb_window.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
 	var buttons: Array = card._thumb_window.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
@@ -1763,7 +1890,8 @@ func _refined(step: Variant, card: Variant, feed: Variant, dir: String, img: Ima
 	# a refine that fails: tried again as itself, then said apart, the step as it was
 	AgentJobs._ended["image-youtube-check-refine-x"] = {"ok": false, "error": "the painter fell over"}
 	step._tries[dir] = 2
-	step._jobs[dir] = {"id": "image-youtube-check-refine-x", "feed": feed, "stamp": from, "who": "painter", "alone": job, "got": {}}
+	step._jobs[dir] = {"id": "image-youtube-check-refine-x", "feed": feed, "stamp": from, "who": "painter", "alone": job,
+		"got": {}}
 	step.tick()
 	_ok(step.lost(feed).contains("the painter fell over") and step.state(feed) != "failed" and step.versions(feed).size() == 3
 		and not step.busy(feed), "a refine out of tries is said apart and the step stays as it was (%s)" % step.lost(feed))
@@ -1872,8 +2000,10 @@ func _doc_file() -> bool:
 	again._doc._on_picked(path)
 	again_show._knobs["seed"] = 99
 	again_show._open_episode()
-	_ok(again._writer.field_value("episode").is_empty() and again_show._yt_desc.text == "First paragraph.\n\nSecond: with a colon."
-		and Array(again_show._yt_tags.get_tags()) == ["tarot", "pick a card"] and again._writer._field_edits["byline"].text == "with Pen & Ink",
+	_ok(again._writer.field_value("episode").is_empty() and again_show._yt_desc.text
+		== "First paragraph.\n\nSecond: with a colon."
+		and Array(again_show._yt_tags.get_tags()) == ["tarot", "pick a card"] and again._writer._field_edits["byline"].text
+			== "with Pen & Ink",
 		"a new episode is filled from the file at once: description, tags, byline - its Episode its own plan's")
 	again.free()
 	return true

@@ -16,7 +16,8 @@ class_name TableAssembly
 ## filled over a false floor, deep enough to be dug in ([constant Assembly.IN_DEEP]), so the pieces never run to a
 ## body each for a dozen unseen layers.
 
-## The most a stock's inside looks like, in cells a side, and what a surface must be under its thing's rim to be inside it (meters).
+## The most a stock's inside looks like, in cells a side, and what a surface must be under its thing's rim to be inside it
+## (meters).
 const INSIDE_MOST := 170
 const UNDER_RIM := 0.008
 ## How many cells make an inside at all: fewer, and what was named has no hollow in it.
@@ -27,12 +28,13 @@ const BED_DARK := 0.22
 const ASIDE_R := 0.05
 ## A camera's distance, for the instances' bounds: they are never culled while anything stands on the table.
 const BOUNDS := Vector3(4.0, 3.0, 4.0)
-## A record's name changes when this does: what the world does is the same given the same of everything else ([method _world_key]).
+## A record's name changes when this does: what the world does is the same given the same of everything else ([method
+## _world_key]).
 const BAKE_VERSION := 1
 ## How many records are kept, the oldest gone first ([method _start_bake]).
 const BAKES_KEPT := 24
-## How far ahead of the show the record must be, for it not to wait (seconds), and for it to go on once it has waited; and how long between looks at
-## what has landed (ms).
+## How far ahead of the show the record must be, for it not to wait (seconds), and for it to go on once it has waited; and how
+## long between looks at what has landed (ms).
 const WAIT_UNDER := 1.0
 const WAIT_AHEAD := 6.0
 const LOOK_EVERY := 250
@@ -43,7 +45,8 @@ const PROBE_BAKES := "res://dist/assembly_bakes"
 static var bake_root := ""
 ## A test's way to a show that plays while its record is made: everything else that runs from tests/ waits for all of it.
 static var live_in_tests := false
-## A probe's way to where the plan has things, with no record made at all, as a preview sees them: for what is built as it stands, in moments.
+## A probe's way to where the plan has things, with no record made at all, as a preview sees them: for what is built as it stands,
+## in moments.
 static var plan_only := false
 
 var work: TableWork
@@ -116,7 +119,8 @@ static func base_center_under(table_spec: Dictionary, cam: Transform3D) -> Vecto
 	return Vector2(aim.x, aim.z + TablePlan.WORK_AHEAD)
 
 
-## How far the top of the model rises past what the lens sees whole, where the plate stands (meters; 0 or less: all of it is seen), part by part: a tower at the far end of a plate is cut where the same tower at its near end is not.
+## How far the top of the model rises past what the lens sees whole, where the plate stands (meters; 0 or less: all of it is
+## seen), part by part: a tower at the far end of a plate is cut where the same tower at its near end is not.
 static func model_cut_by(table_spec: Dictionary, cam: Transform3D, fov: float) -> float:
 	var m: Dictionary = table_spec.get("model", {}) if table_spec.get("model") is Dictionary else {}
 	if m.is_empty():
@@ -127,7 +131,8 @@ static func model_cut_by(table_spec: Dictionary, cam: Transform3D, fov: float) -
 	var most := -INF
 	for p in m["parts"]:
 		var q: Dictionary = p
-		var l := Vector3((float(q["x"]) - float(size[0]) * 0.5) * Assembly.STUD, 0.0, (float(q["z"]) - float(size[1]) * 0.5) * Assembly.STUD)
+		var l := Vector3((float(q["x"]) - float(size[0]) * 0.5) * Assembly.STUD, 0.0, (float(q["z"]) - float(size[1]) * 0.5)
+			* Assembly.STUD)
 		var w := Basis(Vector3.UP, yaw) * l
 		var top := float(int(q["l"]) + int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"])) * Assembly.PLATE
 		most = maxf(most, top - CardTable.headroom_at(cam, fov, at + Vector2(w.x, w.z)))
@@ -158,7 +163,8 @@ func stand() -> void:
 		var sd: Dictionary = s
 		var heap: AssemblyHeap = _heap_of(sd)
 		if heap == null:
-			work.notes.append("the stock \"%s\": %s has no open inside to hold pieces" % [String(sd["name"]), String(sd.get("thing", "its place"))])
+			work.notes.append("the stock \"%s\": %s has no open inside to hold pieces"
+				% [String(sd["name"]), String(sd.get("thing", "its place"))])
 			continue
 		heaps[String(sd["name"])] = heap
 		kept.append(sd)
@@ -170,7 +176,8 @@ func stand() -> void:
 		var box: AABB = work._world_rest_thing(ti) * (th["box"] as AABB)
 		obstacles.append({"box": box, "name": String(th["name"])})
 	heaps["aside"] = _aside_heap(at, size, yaw, obstacles, heaps)
-	var w := {"base_at": Vector3(at.x, 0.0, at.y), "yaw": yaw, "heaps": heaps, "obstacles": obstacles, "lens": plan.cam_base, "fov": plan.fov}
+	var w := {"base_at": Vector3(at.x, 0.0, at.y), "yaw": yaw, "heaps": heaps, "obstacles": obstacles, "lens": plan.cam_base,
+		"fov": plan.fov}
 	log = Assembly.new()
 	log.spec = spec
 	log.seed_value = hash([plan.seed_value, "assembly"])
@@ -197,7 +204,8 @@ static func _plate_material(c: Color) -> StandardMaterial3D:
 	return m
 
 
-## The stock [param sd]'s place: a pile as written, or what is inside its thing as rays straight down find it - null when it has none.
+## The stock [param sd]'s place: a pile as written, or what is inside its thing as rays straight down find it - null when it has
+## none.
 func _heap_of(sd: Dictionary) -> AssemblyHeap:
 	var name := String(sd["name"])
 	if sd.has("at"):
@@ -292,7 +300,8 @@ func _aside_heap(at: Vector2, size: Array, yaw: float, obstacles: Array, heaps: 
 	var half := Vector2(float(size[0]), float(size[1])) * Assembly.STUD * 0.5
 	var across := absf(cos(yaw)) * half.x + absf(sin(yaw)) * half.y + ASIDE_R + 0.015
 	var deep := absf(sin(yaw)) * half.x + absf(cos(yaw)) * half.y + ASIDE_R + 0.015
-	var places: Array[Vector2] = [at + Vector2(across, 0.02), at + Vector2(-across, 0.02), at + Vector2(0.0, deep), at + Vector2(across, deep), at + Vector2(-across, deep)]
+	var places: Array[Vector2] = [at + Vector2(across, 0.02), at + Vector2(-across, 0.02), at + Vector2(0.0, deep), at
+		+ Vector2(across, deep), at + Vector2(-across, deep)]
 	for c in places:
 		var clear := true
 		for ob in obstacles:
@@ -367,8 +376,8 @@ func _mean_color() -> Color:
 	return Color(sum.r / float(maxi(n, 1)), sum.g / float(maxi(n, 1)), sum.b / float(maxi(n, 1)))
 
 
-## The build: acts [param acts] walked ([method Assembly.perform]) and every piece they come to drawn where it begins. Each act gets
-## what it was found to come to, so the schedule knows what it asks.
+## The build: acts [param acts] walked ([method Assembly.perform]) and every piece they come to drawn where it begins. Each act
+## gets what it was found to come to, so the schedule knows what it asks.
 func perform(acts: Array) -> void:
 	if log == null:
 		return
@@ -474,7 +483,8 @@ func _draw_pieces() -> void:
 			var shade := lerpf(0.94, 1.05, Hands.share(hs, 2))
 			mm.set_instance_color(i, Color(c.r * shade, c.g * shade, c.b * shade, 1.0))
 			mm.set_instance_custom_data(i, Color(worn, 0.0, 0.0, 0.0))
-			mm.set_instance_transform(i, ((q["rests"] as Array)[0] as Array)[2] if not (q["rests"] as Array).is_empty() else Transform3D.IDENTITY)
+			mm.set_instance_transform(i, ((q["rests"] as Array)[0] as Array)[2] if not (q["rests"] as Array).is_empty()
+				else Transform3D.IDENTITY)
 	_built = true
 
 
@@ -490,8 +500,8 @@ func lay(runs: Array, acts: Array, now: float) -> void:
 
 # --- the record -----------------------------------------------------------------------------------------------------
 
-## Whether the show must wait for the bricks at [param t]: asking starts the record. In a render it is waited for here, whole: a render's frames
-## must be the show's. Called only by a table on the stage, so a preview never starts one.
+## Whether the show must wait for the bricks at [param t]: asking starts the record. In a render it is waited for here, whole: a
+## render's frames must be the show's. Called only by a table on the stage, so a preview never starts one.
 func behind(t: float) -> bool:
 	if plan_only or log == null or not _built or log.pieces.is_empty():
 		return false
@@ -526,9 +536,11 @@ func _sync() -> bool:
 	return work.format == null or not work.format.is_inside_tree() or ShowFeed.render_waits()
 
 
-## What the record is called: everything it depends on, the table it stands on, the pieces it has, the seed - and what it does, the code.
+## What the record is called: everything it depends on, the table it stands on, the pieces it has, the seed - and what it does,
+## the code.
 func _world_key() -> int:
-	var parts: Array = [BAKE_VERSION, log.seed_value, var_to_str(spec), var_to_str(log.world["base_at"]), var_to_str(log.world["yaw"]), var_to_str(log.world["lens"]), var_to_str(log.world["fov"])]
+	var parts: Array = [BAKE_VERSION, log.seed_value, var_to_str(spec), var_to_str(log.world["base_at"]),
+		var_to_str(log.world["yaw"]), var_to_str(log.world["lens"]), var_to_str(log.world["fov"])]
 	for path in ["res://src/table/assembly_bake.gd", "res://src/table/assembly_world.gd"]:
 		var sc := load(path) as Script
 		parts.append(sc.source_code.hash() if sc != null else 0)
@@ -552,7 +564,8 @@ static func _root_of_bakes() -> String:
 	return ProjectSettings.globalize_path(PROBE_BAKES if probe else "user://assembly_bakes")
 
 
-## The record begun, or gone on from: a process of its own, handed the table's shapes and every step. What is already there is simply read.
+## The record begun, or gone on from: a process of its own, handed the table's shapes and every step. What is already there is
+## simply read.
 func _start_bake() -> void:
 	_bake_started = true
 	_bake_failed = false
@@ -576,7 +589,8 @@ func _start_bake() -> void:
 		push_warning("assembly: cannot write %s" % req_path)
 		_bake_failed = true
 		return
-	var args: PackedStringArray = Subprocess.own_log("assembly_bake") + _project_args() + PackedStringArray(["--headless", "--fixed-fps", str(AssemblyWorld.TICKS),
+	var args: PackedStringArray = Subprocess.own_log("assembly_bake") + _project_args() \
+		+ PackedStringArray(["--headless", "--fixed-fps", str(AssemblyWorld.TICKS),
 		"--script", "res://src/table/assembly_bake.gd", "--", req_path])
 	_pid = Subprocess.start(OS.get_executable_path(), args, "bricks")
 	if _pid <= 0:
@@ -584,9 +598,11 @@ func _start_bake() -> void:
 		_bake_failed = true
 
 
-## Where a second ghost finds this project: as [method Boot.project_args] says, in a script a test may compile before that autoload stands.
+## Where a second ghost finds this project: as [method Boot.project_args] says, in a script a test may compile before that
+## autoload stands.
 static func _project_args() -> PackedStringArray:
-	return PackedStringArray(["--path", ProjectSettings.globalize_path("res://")]) if OS.has_feature("editor") else PackedStringArray()
+	return PackedStringArray(["--path", ProjectSettings.globalize_path("res://")]) if OS.has_feature("editor") \
+		else PackedStringArray()
 
 
 ## Only so many records stay: each a show's whole hour of motion.
@@ -605,7 +621,8 @@ static func _prune(root_dir: String) -> void:
 		DirAccess.remove_absolute(old)
 
 
-## What the record needs, all of it plain data: no node crosses to the other process. [param solids] each `{faces (meters), sound}`, what stands on the table.
+## What the record needs, all of it plain data: no node crosses to the other process. [param solids] each `{faces (meters),
+## sound}`, what stands on the table.
 static func request_of(log: Assembly, table_spec: Dictionary, solids: Array, dir: String, names: PackedInt64Array) -> Dictionary:
 	var pieces: Array = []
 	var stock_of := PackedStringArray()
@@ -623,7 +640,8 @@ static func request_of(log: Assembly, table_spec: Dictionary, solids: Array, dir
 		for v in heap.ground:
 			if not is_nan(v):
 				low = minf(low, v)
-		var sd := {"middle": heap.middle, "thing": heap.thing, "radius": sqrt(area / PI) if inside else heap.reach, "floor": low if low < INF else 0.0,
+		var sd := {"middle": heap.middle, "thing": heap.thing, "radius": sqrt(area / PI) if inside else heap.reach, "floor": low
+			if low < INF else 0.0,
 			"origin": heap.origin, "nx": heap.nx, "nz": heap.nz, "ground": heap.ground}
 		if not is_nan(heap.bed):
 			sd["bed_faces"] = _bed_faces(heap)
@@ -631,8 +649,10 @@ static func request_of(log: Assembly, table_spec: Dictionary, solids: Array, dir
 	var obstacles: Array = []
 	for ob in log.world.get("obstacles", []):
 		obstacles.append((ob as Dictionary)["box"])
-	return {"dir": dir, "seed": log.seed_value, "base_at": log.world["base_at"], "yaw": log.world["yaw"], "base_size": (table_spec["base"] as Dictionary)["size"], "lens": log.world["lens"], "fov": log.world["fov"],
-		"pieces": pieces, "stock_of": stock_of, "stocks": stocks, "solids": solids, "obstacles": obstacles, "steps": log.steps, "keys": names}
+	return {"dir": dir, "seed": log.seed_value, "base_at": log.world["base_at"], "yaw": log.world["yaw"],
+		"base_size": (table_spec["base"] as Dictionary)["size"], "lens": log.world["lens"], "fov": log.world["fov"],
+		"pieces": pieces, "stock_of": stock_of, "stocks": stocks, "solids": solids, "obstacles": obstacles, "steps": log.steps,
+			"keys": names}
 
 
 func _request() -> Dictionary:
@@ -651,8 +671,9 @@ func _request() -> Dictionary:
 	return out
 
 
-## Where what is built here ever stands: the middle of the plate (x, z), how far round it the plate reaches however it is turned, and how high anything on it comes (meters). A thing an act moves is [TablePhysics]'s
-## and the bricks are not, so this is all such a thing can know of them.
+## Where what is built here ever stands: the middle of the plate (x, z), how far round it the plate reaches however it is turned,
+## and how high anything on it comes (meters). A thing an act moves is [TablePhysics]'s and the bricks are not, so this is all
+## such a thing can know of them.
 func built_reach() -> Dictionary:
 	var size: Array = (spec["base"] as Dictionary)["size"]
 	var at: Vector3 = log.world["base_at"]
@@ -660,8 +681,10 @@ func built_reach() -> Dictionary:
 	for st in log.steps:
 		var q: Dictionary = st
 		if String(q["do"]) == "put":
-			most = maxf(most, float(int(q["l"]) + int((Assembly.KINDS[String(q["key"]).get_slice(" ", 0)] as Dictionary)["h"])) * Assembly.PLATE)
-	return {"at": Vector2(at.x, at.z), "reach": Vector2(float(size[0]), float(size[1])).length() * Assembly.STUD * 0.5, "top": Assembly.BASE_T + most + Assembly.STUD_H}
+			most = maxf(most, float(int(q["l"]) + int((Assembly.KINDS[String(q["key"]).get_slice(" ", 0)] as Dictionary)["h"]))
+				* Assembly.PLATE)
+	return {"at": Vector2(at.x, at.z), "reach": Vector2(float(size[0]), float(size[1])).length() * Assembly.STUD * 0.5,
+		"top": Assembly.BASE_T + most + Assembly.STUD_H}
 
 
 ## What thing [param ti] sounds like when something hits it: what it is made of ([constant Props.MATERIALS]).
@@ -676,8 +699,8 @@ func _sound_of(ti: int) -> String:
 	return "painted"
 
 
-## The next stretch there is, read and added: false when there is none. [param now]: on this thread, as a record is first opened and in a render;
-## otherwise on a worker ([method _pump]), and a frame only pays for adding it.
+## The next stretch there is, read and added: false when there is none. [param now]: on this thread, as a record is first opened
+## and in a render; otherwise on a worker ([method _pump]), and a frame only pays for adding it.
 func _land_next(now: bool) -> bool:
 	if not track.stock_ready:
 		var f := _dir.path_join("stock.seg")
@@ -696,7 +719,8 @@ func _land_next(now: bool) -> bool:
 	return true
 
 
-## Where the next stretch is, if it is there. A stretch is named by the step it reached, so the steps after the last are looked at in turn.
+## Where the next stretch is, if it is there. A stretch is named by the step it reached, so the steps after the last are looked at
+## in turn.
 func _next_file() -> String:
 	if _next >= _names.size():
 		return ""
@@ -759,7 +783,8 @@ func _pump() -> void:
 		if track.stock_ready and _next >= log.steps.size():
 			_bake_whole = true
 		else:
-			push_warning("assembly: the record stopped at step %d of %d (user://logs/assembly_bake.log)" % [_next, log.steps.size()])
+			push_warning("assembly: the record stopped at step %d of %d (user://logs/assembly_bake.log)"
+				% [_next, log.steps.size()])
 			_bake_failed = true
 
 
@@ -809,8 +834,8 @@ func clear() -> void:
 
 # --- a frame --------------------------------------------------------------------------------------------------------
 
-## The frame at [param t]: what the record has moved since the last frame, every piece after a jump in time, and while the plate turns, what is on it. With
-## no record (a preview), where the plan has things at rest.
+## The frame at [param t]: what the record has moved since the last frame, every piece after a jump in time, and while the plate
+## turns, what is on it. With no record (a preview), where the plan has things at rest.
 func tick(t: float) -> void:
 	if log == null or not _built or log.steps.is_empty():
 		_pump_only()
@@ -898,13 +923,17 @@ func report() -> String:
 		var n := (log._fillers.get(String(k), []) as Array).size()
 		if String(k) == "aside":
 			continue
-		lines.append("- \"%s\": %s, %d pieces to begin with" % [String(k), ("in " + heap.thing) if not heap.thing.is_empty() else ("a pile at [%.0f, %.0f] cm" % [(heap.middle.x - Tables.ORIGIN.x) * 100.0, (heap.middle.y - Tables.ORIGIN.y) * 100.0]), n])
+		lines.append("- \"%s\": %s, %d pieces to begin with"
+			% [String(k), ("in " + heap.thing) if not heap.thing.is_empty()
+			else ("a pile at [%.0f, %.0f] cm"
+			% [(heap.middle.x - Tables.ORIGIN.x) * 100.0, (heap.middle.y - Tables.ORIGIN.y) * 100.0]), n])
 	lines.append("Any part you ask for will be there: a stock is never short of one.")
 	return "\n".join(lines)
 
 
-## What is heard between [param t0] and [param t1]: what really happened then, on the record - `[{t, kind, against, at, size, strength, weight}]`. A stop has
-## no record, so a stop has no sound. The hardest few of a crowded moment: past that nobody hears another.
+## What is heard between [param t0] and [param t1]: what really happened then, on the record - `[{t, kind, against, at, size,
+## strength, weight}]`. A stop has no record, so a stop has no sound. The hardest few of a crowded moment: past that nobody hears
+## another.
 func sounds_in(t0: float, t1: float) -> Array:
 	if log == null or not _built or track == null or not track.stock_ready:
 		return []
@@ -918,7 +947,8 @@ func sounds_in(t0: float, t1: float) -> Array:
 	for i in picked:
 		var j := i * 6
 		var words := track.ev_kind[i].split("/")
-		out.append({"t": t0 + (track.ev_t[i] - a), "kind": words[0], "against": words[1], "at": Vector3(track.ev[j], track.ev[j + 1], track.ev[j + 2]),
+		out.append({"t": t0 + (track.ev_t[i] - a), "kind": words[0], "against": words[1],
+			"at": Vector3(track.ev[j], track.ev[j + 1], track.ev[j + 2]),
 			"strength": track.ev[j + 3], "size": track.ev[j + 4], "weight": track.ev[j + 5]})
 	if out.size() > HITS_AT_ONCE:
 		out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["strength"]) > float(y["strength"]))

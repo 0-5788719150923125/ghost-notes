@@ -2,13 +2,13 @@ extends RefCounted
 class_name PropRig
 
 ## PropRig - a built prop's working parts, played by what its scene feeds it (next/library.md). A scene works a prop only through
-## this: its faces, lights and jointed or changing parts found by their `name` ([Props], [Motions]), each part's `runs` worked out at a
-## moment of the show with the scene's feeds (the `follow` law), its points where they are as it stands - never by the shapes it was
-## handed, so any make of a role (its own, one kept, one refined) is worked the same way.
+## this: its faces, lights and jointed or changing parts found by their `name` ([Props], [Motions]), each part's `runs` worked out
+## at a moment of the show with the scene's feeds (the `follow` law), its points where they are as it stands - never by the shapes
+## it was handed, so any make of a role (its own, one kept, one refined) is worked the same way.
 ##
-## Made off the tree from what [method Props.build] handed back (a worker builds it); [method pose] touches only the prop's own nodes.
-## Its lights come on as it is made (a host that makes no rig never shows them). A part a make lacks is no error: asked for, it is
-## null, and fed, nothing moves.
+## Made off the tree from what [method Props.build] handed back (a worker builds it); [method pose] touches only the prop's own
+## nodes. Its lights come on as it is made (a host that makes no rig never shows them). A part a make lacks is no error: asked
+## for, it is null, and fed, nothing moves.
 
 ## The built thing's node (what a scene places), and the rest of what [method Props.build] handed back.
 var node: Node3D
@@ -20,7 +20,8 @@ var _faces := {}                 # a face's name -> its record ([method Props.bu
 var _lights: Array = []          # each {name, node, energy}
 var _now := {}                   # "<work index>:<channel>" -> its value as last posed
 var _light_scale := 1.0          # how strongly its lights throw their light, over what its parts say ([method set_light_scale])
-var _power := 1.0                # how much of its power it has: its lights and its glowing parts at that share ([method set_power])
+# how much of its power it has: its lights and its glowing parts at that share ([method set_power])
+var _power := 1.0
 var _glows := {}                 # a glowing material no part works -> its glow as built, found the first time the power changes
 var _furs: Array = []            # every fur's strands' material ([method Props._fur]), what a touch is told
 var _touched: Array = []         # each slot's touch as [method touch] was last told it
@@ -46,7 +47,8 @@ func _init(b: Dictionary) -> void:
 			if wn.is_ancestor_of((l as Dictionary)["node"]):
 				mine.append(l)
 				lit_by[l] = true
-		_works.append({"name": String(w.get("name", "")), "node": wn, "w": w, "kind": String((w.get("joint", {}) as Dictionary).get("kind", "")),
+		_works.append({"name": String(w.get("name", "")), "node": wn, "w": w,
+			"kind": String((w.get("joint", {}) as Dictionary).get("kind", "")),
 			"mats": mats, "lights": mine, "rest": _in_holder(wn)})
 	for f in (b.get("faces", []) if b.get("faces") is Array else []):
 		var nm := String((f as Dictionary).get("name", ""))
@@ -54,7 +56,8 @@ func _init(b: Dictionary) -> void:
 			_faces[nm] = f
 	# as it starts: each part's own state, and every light that answers to no part lit as written
 	for wi in _works.size():
-		var start: Dictionary = ((_works[wi] as Dictionary)["w"] as Dictionary).get("start", {}) if ((_works[wi] as Dictionary)["w"] as Dictionary).get("start") is Dictionary else {}
+		var start: Dictionary = ((_works[wi] as Dictionary)["w"] as Dictionary).get("start", {}) \
+			if ((_works[wi] as Dictionary)["w"] as Dictionary).get("start") is Dictionary else {}
 		for ch in ["glow", "shown", "light"]:
 			if start.has(ch) or (ch == "light" and not ((_works[wi] as Dictionary)["lights"] as Array).is_empty()):
 				_apply(wi, ch, float(start.get(ch, 1.0)))
@@ -102,9 +105,9 @@ func set_light_scale(k: float) -> void:
 			ln.visible = _light_scale * _power > 0.001
 
 
-## This make with [param k] of its power (0 off, 1 on): every light it has and every part that glows of itself (a power light, a lit
-## face its scene hands nothing) at that share of what its parts and its build say - a thing unplugged, or the grid gone down. Kept
-## through every pose after.
+## This make with [param k] of its power (0 off, 1 on): every light it has and every part that glows of itself (a power light, a
+## lit face its scene hands nothing) at that share of what its parts and its build say - a thing unplugged, or the grid gone down.
+## Kept through every pose after.
 func set_power(k: float) -> void:
 	k = clampf(k, 0.0, 1.0)
 	if is_equal_approx(k, _power):
@@ -135,16 +138,17 @@ func furred() -> bool:
 	return not _furs.is_empty()
 
 
-## Its fur touched: touch [param slot] (0 or 1: two hands) at [param at] (a world point), pressed [param depth] meters into the fur
-## and swept by [param push] (world, meters) - the strands there pressed flat and laid over, round it parted. A depth of 0 lets go.
+## Its fur touched: touch [param slot] (0 or 1: two hands) at [param at] (a world point), pressed [param depth] meters into the
+## fur and swept by [param push] (world, meters) - the strands there pressed flat and laid over, round it parted. A depth of 0
+## lets go.
 func touch(slot: int, at: Vector3, depth: float, push := Vector3.ZERO) -> void:
 	_touched.resize(maxi(_touched.size(), slot + 1))
 	_touched[slot] = {"at": at, "depth": depth, "push": push}
 	touch_all(_touched.filter(func(x: Variant) -> bool: return x is Dictionary))
 
 
-## Every fur pressed by [param points] at once (`[{at (world), depth (m), push (world, m)}]`, at most [constant Props.TOUCH_MOST]):
-## the fingers on it, and where each just was. None, and it springs back.
+## Every fur pressed by [param points] at once (`[{at (world), depth (m), push (world, m)}]`, at most [constant
+## Props.TOUCH_MOST]): the fingers on it, and where each just was. None, and it springs back.
 func touch_all(points: Array) -> void:
 	var tv := PackedVector4Array()
 	var pv := PackedVector3Array()
@@ -176,7 +180,8 @@ func face(name: String) -> MeshInstance3D:
 	return (_faces[name] as Dictionary)["node"] if _faces.has(name) else null
 
 
-## Face [param name] as written ([constant Props.SHAPES] `face`: its size, outline, `lit`, `glass`, words...); {} where it has none.
+## Face [param name] as written ([constant Props.SHAPES] `face`: its size, outline, `lit`, `glass`, words...); {} where it has
+## none.
 func face_part(name: String) -> Dictionary:
 	return (_faces[name] as Dictionary)["part"] if _faces.has(name) else {}
 
@@ -190,8 +195,8 @@ func face_size(name: String) -> Vector2:
 	return Vector2(s.x * xf.basis.x.length(), s.y * xf.basis.y.length()) * 0.01
 
 
-## Where face [param name]'s middle is and which way it faces, in the thing's node ([member node]): its x across, y up and z out of
-## it, scaled as the thing is. Identity where it has none.
+## Where face [param name]'s middle is and which way it faces, in the thing's node ([member node]): its x across, y up and z out
+## of it, scaled as the thing is. Identity where it has none.
 func face_xf(name: String) -> Transform3D:
 	if not _faces.has(name):
 		return Transform3D.IDENTITY
@@ -199,8 +204,8 @@ func face_xf(name: String) -> Transform3D:
 	return _in_node(f["node"]) * (f["xform"] as Transform3D)
 
 
-## Face [param name] saying [param text] where it has words of its own ([constant Props.SHAPES] `face`'s `text`) - or made to, in its
-## hand and ink, where it has none.
+## Face [param name] saying [param text] where it has words of its own ([constant Props.SHAPES] `face`'s `text`) - or made to, in
+## its hand and ink, where it has none.
 func say(name: String, text: String) -> void:
 	if not _faces.has(name):
 		return
@@ -234,7 +239,8 @@ func lights() -> Array:
 	return _lights.map(func(l: Dictionary) -> Light3D: return l["node"])
 
 
-## Part [param name]'s channel [param ch] (`angle`, `offset`, `glow`, `shown`, `light`, `fill`, `grow`) as last posed - or as built.
+## Part [param name]'s channel [param ch] (`angle`, `offset`, `glow`, `shown`, `light`, `fill`, `grow`) as last posed - or as
+## built.
 func value(name: String, ch: String) -> float:
 	var wi := _named(name)
 	if wi < 0:
@@ -243,8 +249,8 @@ func value(name: String, ch: String) -> float:
 
 
 ## Point [param name] of any working part (its `points`), where it is now in the thing's node (meters); null where there is none.
-## Read in its part's node's frame, as the table's work reads it ([TableWork]) and the shipped makes are written (a part standing off
-## the origin carries its points with it); a make written in the thing's own space is read by [method point_in_thing].
+## Read in its part's node's frame, as the table's work reads it ([TableWork]) and the shipped makes are written (a part standing
+## off the origin carries its points with it); a make written in the thing's own space is read by [method point_in_thing].
 func point(name: String) -> Variant:
 	for wk in _works:
 		var pts: Dictionary = ((wk as Dictionary)["w"] as Dictionary).get("points", {})
@@ -254,10 +260,10 @@ func point(name: String) -> Variant:
 	return null
 
 
-## Point [param name] as the prop language writes it ([method Motions.describe_parts]): in the thing's own space whatever part it is
-## on - as built it is where it is written, shifted and sized as the build stood the whole thing on its foot (its holder), and it moves
-## as its part has moved since. Where it is now in the thing's node (meters); null where there is none. What an agent designs for a
-## role is read so ([RoleDesign]).
+## Point [param name] as the prop language writes it ([method Motions.describe_parts]): in the thing's own space whatever part it
+## is on - as built it is where it is written, shifted and sized as the build stood the whole thing on its foot (its holder), and
+## it moves as its part has moved since. Where it is now in the thing's node (meters); null where there is none. What an agent
+## designs for a role is read so ([RoleDesign]).
 func point_in_thing(name: String) -> Variant:
 	for wk in _works:
 		var pts: Dictionary = ((wk as Dictionary)["w"] as Dictionary).get("points", {})
@@ -341,7 +347,8 @@ func _channel(wi: int, law: Dictionary) -> String:
 
 ## Channel [param ch] of part [param wi] with nothing acting on it: as its `start` says, else as built.
 func _rest(wi: int, ch: String) -> float:
-	var start: Dictionary = ((_works[wi] as Dictionary)["w"] as Dictionary).get("start", {}) if ((_works[wi] as Dictionary)["w"] as Dictionary).get("start") is Dictionary else {}
+	var start: Dictionary = ((_works[wi] as Dictionary)["w"] as Dictionary).get("start", {}) \
+		if ((_works[wi] as Dictionary)["w"] as Dictionary).get("start") is Dictionary else {}
 	if start.has(ch) and (start[ch] is float or start[ch] is int):
 		return float(start[ch])
 	return 0.0 if ch in ["angle", "offset", "glow"] else 1.0
@@ -367,8 +374,8 @@ func _apply(wi: int, ch: String, v: float) -> void:
 				ln.visible = v * _light_scale * _power > 0.001
 
 
-## Part [param wi]'s joint as it is posed now ([method Motions]: a hinge turned about its pivot, a slide moved along its axis, each
-## held to its range): where its node stands in the node it hangs in.
+## Part [param wi]'s joint as it is posed now ([method Motions]: a hinge turned about its pivot, a slide moved along its axis,
+## each held to its range): where its node stands in the node it hangs in.
 func _joint(wi: int) -> Transform3D:
 	var wk: Dictionary = _works[wi]
 	var jt: Dictionary = (wk["w"] as Dictionary).get("joint", {}) if (wk["w"] as Dictionary).get("joint") is Dictionary else {}
@@ -400,9 +407,9 @@ func _scale(wi: int) -> Transform3D:
 	return Transform3D(Basis.from_scale(Vector3(k, k * maxf(fill, 0.0005), k)), base) * Transform3D(Basis.IDENTITY, -base)
 
 
-## Where [param n] stands in the thing's node ([member node]), through every node between.
-## Where [param n] is under the thing's holder (the node [method Props.build] shifts onto its foot and sizes): its place as the thing
-## is written, before that shift - what a point written in the thing's own space is undone by ([method point_in_thing]).
+## Where [param n] stands in the thing's node ([member node]), through every node between. Where [param n] is under the thing's
+## holder (the node [method Props.build] shifts onto its foot and sizes): its place as the thing is written, before that shift -
+## what a point written in the thing's own space is undone by ([method point_in_thing]).
 func _in_holder(n: Node3D) -> Transform3D:
 	var xf := Transform3D.IDENTITY
 	var at: Node = n

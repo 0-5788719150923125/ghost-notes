@@ -205,7 +205,8 @@ func _rim() -> void:
 				s -= l
 			var inner := field.mid2 + (q - field.mid2) * field.k_in
 			rim.append(_warped(Vector3(inner.x, top_y, inner.y)))
-			lip.append(_warped(Vector3(q.x, top_y, q.y) + Vector3(q.x - field.mid2.x, 0.0, q.y - field.mid2.y).normalized() * 0.0005))
+			lip.append(_warped(Vector3(q.x, top_y, q.y) + Vector3(q.x - field.mid2.x, 0.0, q.y - field.mid2.y).normalized()
+				* 0.0005))
 	_arc = 0.0
 	for k in rim.size():
 		_arc += rim[k].distance_to(rim[(k + 1) % rim.size()])

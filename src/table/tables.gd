@@ -1,16 +1,15 @@
 extends RefCounted
 class_name Tables
 
-## Tables - the table itself, built from a description. Its top: an outline (a rectangle, round, an
-## oval, a many-sided polygon, its rim scalloped if it likes), a thickness, the profile its edge is cut
-## to (bevel, bullnose, ogee...), and what it is made of - boards of a wood, a slab of stone, metal,
-## lacquer, leather, tiles, a baize, or the episode's own painting - with a pattern inlaid in it and a
-## band along its edge if it has them; and what holds it up to the floor ([constant BASES]). Over it, its layers from the bottom up: a tablecloth, a runner, a
-## square laid as a diamond, a mat under the cards - each a fabric woven in a pattern (stripes, checks, a
-## plaid, diamonds, dots, a medallion, dyed clouds, ikat, or the painting), with a border along its hem
-## and a fringe on its ends if it has them. Every surface has a relief - its threads or grain, its
-## figures raised or sunk, quilting, tufting, the painting's own detail - a height field the shaders see
-## by slope, parallax and shade (`shaders/table_common.gdshaderinc`).
+## Tables - the table itself, built from a description. Its top: an outline (a rectangle, round, an oval, a many-sided polygon,
+## its rim scalloped if it likes), a thickness, the profile its edge is cut to (bevel, bullnose, ogee...), and what it is made of
+## - boards of a wood, a slab of stone, metal, lacquer, leather, tiles, a baize, or the episode's own painting - with a pattern
+## inlaid in it and a band along its edge if it has them; and what holds it up to the floor ([constant BASES]). Over it, its
+## layers from the bottom up: a tablecloth, a runner, a square laid as a diamond, a mat under the cards - each a fabric woven in a
+## pattern (stripes, checks, a plaid, diamonds, dots, a medallion, dyed clouds, ikat, or the painting), with a border along its
+## hem and a fringe on its ends if it has them. Every surface has a relief - its threads or grain, its figures raised or sunk,
+## quilting, tufting, the painting's own detail - a height field the shaders see by slope, parallax and shade
+## (`shaders/table_common.gdshaderinc`).
 ##
 ## Like [Props] and [Effects], a registry whose words are what the agent reads ([method describe]),
 ## with [method sanitize] (whatever it wrote, buildable) and [method build]. The set dresser writes `top`
@@ -55,8 +54,8 @@ const LAYER_GAP := 0.00012
 const LAYERS_UNDER := 0.0006
 ## The most a cloth hangs below the top (meters): it reaches the floor.
 const DROP_MOST := 0.7
-## How high the top stands over the floor (meters, a dining table's): the reader's eye stands this much higher than the camera over
-## the top, and a base reaches the floor from here.
+## How high the top stands over the floor (meters, a dining table's): the reader's eye stands this much higher than the camera
+## over the top, and a base reaches the floor from here.
 const HIGH := 0.75
 ## How finely a top's face and a layer are cut into triangles (meters), and how many rays find an
 ## outline's edge.
@@ -107,9 +106,11 @@ const FABRICS := {
 	"cotton": {"code": 2, "depth": 0.15, "about": "cotton: fine and plain"},
 	"wool": {"code": 3, "depth": 0.35, "about": "woolen cloth, a little fuzzy: a blanket, a kilim, a tartan"},
 	"felt": {"code": 4, "depth": 0.12, "about": "felt or baize: no weave, a soft fuzz"},
-	"velvet": {"code": 5, "depth": 0.1, "about": "velvet: deep, darker seen straight on, its pile catching the light at the edges"},
+	"velvet": {"code": 5, "depth": 0.1,
+		"about": "velvet: deep, darker seen straight on, its pile catching the light at the edges"},
 	"silk": {"code": 6, "depth": 0.03, "about": "silk or satin: smooth, its light drawn out along the threads"},
-	"brocade": {"code": 7, "depth": 0.2, "about": "brocade: the pattern's figures woven in lustrous metallic thread on a satin ground"},
+	"brocade": {"code": 7, "depth": 0.2,
+		"about": "brocade: the pattern's figures woven in lustrous metallic thread on a satin ground"},
 	"lace": {"code": 8, "depth": 0.2, "about": "lace: a net of holes the layer under it shows through, whole along its hem"},
 	"burlap": {"code": 9, "depth": 0.8, "about": "burlap or jute: coarse, open, rough"},
 }
@@ -132,7 +133,8 @@ const PATTERNS := {
 const RELIEFS := {
 	"none": {"code": 0, "about": "flat"},
 	"natural": {"code": 1, "about": "the material's own alone - a weave's threads, a wood's grain, a leather's pebble, the seams between boards and tiles; `depth` sets how deep (every surface has it unless none)"},
-	"raised": {"code": 2, "about": "the pattern's figures and the border stand proud: brocade, embroidery, an embossed or carved design"},
+	"raised": {"code": 2,
+		"about": "the pattern's figures and the border stand proud: brocade, embroidery, an embossed or carved design"},
 	"sunk": {"code": 3, "about": "the figures and the border cut in: engraving, tooling, an incised or carved design"},
 	"quilted": {"code": 4, "about": "stitched along a diamond lattice `scale` cm across, puffed between the stitches"},
 	"tufted": {"code": 5, "about": "a button pulled down into a dimple every `scale` cm, puffed round it"},
@@ -165,9 +167,11 @@ static func describe() -> String:
 		lines.append("  - %s: %s" % [k, SHAPES[k]])
 	lines.append("  `scallops` 12-48 cuts a round, oval or polygonal rim into that many scallops - a piecrust table.")
 	lines.append("- size: %d to %d cm across, %d to %d deep. The cards need a stretch about %d x %d cm in the middle: a top too small to hold it is made larger, its proportions kept (a round table comes out at least %d cm across)." % [
-		int(TOP_MIN.x), int(TOP_MAX.x), int(TOP_MIN.y), int(TOP_MAX.y), roundi(HOLDS.size.x * 100.0) + 4, roundi(HOLDS.size.y * 100.0) + 4,
+		int(TOP_MIN.x), int(TOP_MAX.x), int(TOP_MIN.y), int(TOP_MAX.y), roundi(HOLDS.size.x * 100.0) + 4,
+			roundi(HOLDS.size.y * 100.0) + 4,
 		roundi(_least_round() * 100.0)])
-	lines.append("- thickness: %d to %d cm. edge, the profile it is cut to (what the camera sees of the table's side):" % [int(THICK.x), int(THICK.y)])
+	lines.append("- thickness: %d to %d cm. edge, the profile it is cut to (what the camera sees of the table's side):"
+		% [int(THICK.x), int(THICK.y)])
 	for k in EDGES:
 		lines.append("  - %s: %s" % [k, EDGES[k]])
 	lines.append("- material: the name of one of `materials` (wood, stone, metal, ceramic, leather, fabric for a baize, or painted lacquer - its color, color2, polish, wear, pattern and grain as for a thing), a material written out the same way ({\"kind\", \"color\", ...}), or \"painting\": the painting itself is the top, as boards or a slab it shows.")
@@ -229,7 +233,8 @@ static func sanitize(top: Variant, layers: Variant, materials: Dictionary, palet
 				notes.append("a layer that was not an object {name, outline, ...} was left out")
 				continue
 			if ls.size() >= MAX_LAYERS:
-				notes.append("only %d layers are laid: \"%s\" and any after it were left out" % [MAX_LAYERS, Props._text((l as Dictionary).get("name", ""), 60)])
+				notes.append("only %d layers are laid: \"%s\" and any after it were left out"
+					% [MAX_LAYERS, Props._text((l as Dictionary).get("name", ""), 60)])
 				break
 			ls.append(_sanitize_layer(l as Dictionary, ls.size(), pal, notes))
 	else:
@@ -252,7 +257,8 @@ static func _sanitize_top(t: Dictionary, materials: Dictionary, pal: Array, note
 	if shape in ["octagon", "hexagon"]:
 		shape = "polygon"
 	if not SHAPES.has(shape):
-		notes.append("the top's shape \"%s\" is not one of %s: it is a rect" % [str(t.get("shape", "")), ", ".join(SHAPES.keys())])
+		notes.append("the top's shape \"%s\" is not one of %s: it is a rect"
+			% [str(t.get("shape", "")), ", ".join(SHAPES.keys())])
 		shape = "rect"
 	var size := _size2(t.get("size"), Vector2(190.0, 85.0))
 	if shape == "round":
@@ -333,10 +339,12 @@ static func _sanitize_layer(l: Dictionary, index: int, pal: Array, notes: Packed
 		"fringe": Props._num(l.get("fringe"), 0.0, 0.0, 15.0) if outline == "rect" else 0.0,
 		"sheen": Props._num(l.get("sheen"), 0.5, 0.0, 1.0)}
 	var painted := String((out["pattern"] as Dictionary)["kind"]) == "painting"
-	out["relief"] = _sanitize_relief(l.get("relief"), "painting" if painted else "natural", float((FABRICS[fabric] as Dictionary)["depth"]))
+	out["relief"] = _sanitize_relief(l.get("relief"), "painting" if painted else "natural",
+		float((FABRICS[fabric] as Dictionary)["depth"]))
 	if l.has("pattern") and String((out["pattern"] as Dictionary)["kind"]) == "plain" and l.get("pattern") is Dictionary \
 			and not String((l["pattern"] as Dictionary).get("kind", "plain")).strip_edges().to_lower() in ["plain", ""]:
-		notes.append("%s: the pattern \"%s\" is not one of %s - it is plain" % [name, str((l["pattern"] as Dictionary).get("kind", "")), ", ".join(PATTERNS.keys())])
+		notes.append("%s: the pattern \"%s\" is not one of %s - it is plain"
+			% [name, str((l["pattern"] as Dictionary).get("kind", "")), ", ".join(PATTERNS.keys())])
 	return out
 
 
@@ -594,9 +602,11 @@ static func build(spec: Dictionary, seed: int) -> Dictionary:
 	mi.material_override = top_mat
 	root.add_child(mi)
 	var half: Vector2 = o["half"]
-	if String(top.get("material", "")) == "painting" or String((top.get("pattern", {}) as Dictionary).get("kind", "")) == "painting":
+	if String(top.get("material", "")) == "painting" or String((top.get("pattern", {}) as Dictionary).get("kind", "")) \
+		== "painting":
 		painted.append({"mat": top_mat, "size": half * 2.0})
-	var bounds := AABB(Vector3((o["center"] as Vector2).x - half.x, -th, (o["center"] as Vector2).y - half.y), Vector3(half.x * 2.0, th, half.y * 2.0))
+	var bounds := AABB(Vector3((o["center"] as Vector2).x - half.x, -th, (o["center"] as Vector2).y - half.y),
+		Vector3(half.x * 2.0, th, half.y * 2.0))
 	var layer_mats: Array = []
 	var layers: Array = spec.get("layers", [])
 	for i in layers.size():
@@ -753,7 +763,8 @@ const EVEN_BLOCK := 8
 ## would be read: a layer or a top that IS the painting, its relief its own (natural) or the painting's.
 static func wants_height(spec: Dictionary) -> bool:
 	var top: Dictionary = spec.get("top", {})
-	if String(top.get("material", "")) == "painting" and String((top.get("relief", {}) as Dictionary).get("kind", "")) in ["natural", "painting"]:
+	if String(top.get("material", "")) == "painting" \
+		and String((top.get("relief", {}) as Dictionary).get("kind", "")) in ["natural", "painting"]:
 		return true
 	for l in spec.get("layers", []):
 		var d: Dictionary = l
@@ -951,7 +962,8 @@ static func _top_mesh(o: Dictionary, edge: String, th: float) -> ArrayMesh:
 		var b := vs[idx[k + 1]]
 		var c := vs[idx[k + 2]]
 		g.tri(Vector3(a.x, 0.0, a.y), Vector3(b.x, 0.0, b.y), Vector3(c.x, 0.0, c.y), up, up, up, a * 100.0, b * 100.0, c * 100.0,
-			Vector2(-sdf_local(o, a) * 100.0, 0.0), Vector2(-sdf_local(o, b) * 100.0, 0.0), Vector2(-sdf_local(o, c) * 100.0, 0.0))
+			Vector2(-sdf_local(o, a) * 100.0, 0.0), Vector2(-sdf_local(o, b) * 100.0, 0.0),
+				Vector2(-sdf_local(o, c) * 100.0, 0.0))
 	# The edge, ring under ring down the profile
 	var rings: Array = []
 	var norms: Array = []
@@ -1049,7 +1061,8 @@ static func _sheet(ring: PackedVector2Array, dist: Callable, step: float, extra 
 ## One layer: its flat sheet - and its fringe - laid on the table at [param y], every point past the
 ## top's edge hung over it ([method _drape]). UV is the layer's own flat space, centimeters from its
 ## middle; UV2 is (how far in from its hem, cm; how far out along its fringe, cm). `{mesh, bounds}`.
-static func _layer_mesh(l: Dictionary, lo: Dictionary, top_o: Dictionary, bend: float, y: float, index: int, seed: int) -> Dictionary:
+static func _layer_mesh(l: Dictionary, lo: Dictionary, top_o: Dictionary, bend: float, y: float, index: int,
+	seed: int) -> Dictionary:
 	var ring := edge_points(lo)
 	var gap := 0.0015 + 0.0015 * float(index)
 	# Where it rolls over the edge it is cut finer: rows of points along the top's outline, from where
@@ -1195,7 +1208,8 @@ static func _top_material(top: Dictionary, seed: int) -> ShaderMaterial:
 	mat.set_shader_parameter("grout", Color.html(String(ti.get("grout", "#5a5550"))))
 	mat.set_shader_parameter("seed", float(seed & 0xFFF) / 64.0)
 	var o := top_outline(top)
-	_surface(mat, top.get("pattern", {}), top.get("inlay", {}), top.get("relief", {}), (o["half"] as Vector2) * 100.0, seed, "none")
+	_surface(mat, top.get("pattern", {}), top.get("inlay", {}), top.get("relief", {}), (o["half"] as Vector2) * 100.0, seed,
+		"none")
 	return mat
 
 
@@ -1214,7 +1228,8 @@ static func _layer_material(l: Dictionary, lo: Dictionary, seed: int) -> ShaderM
 
 ## What the top's and a layer's shaders share (`table_common.gdshaderinc`): the pattern, the band
 ## along the hem, the relief, and the extent the painting spans.
-static func _surface(mat: ShaderMaterial, pattern: Dictionary, band: Dictionary, relief: Dictionary, half_cm: Vector2, seed: int, none: String) -> void:
+static func _surface(mat: ShaderMaterial, pattern: Dictionary, band: Dictionary, relief: Dictionary, half_cm: Vector2, seed: int,
+	none: String) -> void:
 	var kind := String(pattern.get("kind", none))
 	mat.set_shader_parameter("pattern", int((PATTERNS[kind] as Dictionary)["code"]) if PATTERNS.has(kind) else 0)
 	var cols: Array = pattern.get("colors", [])
@@ -1238,7 +1253,8 @@ static func _surface(mat: ShaderMaterial, pattern: Dictionary, band: Dictionary,
 	mat.set_shader_parameter("relief", int((RELIEFS[rk] as Dictionary)["code"]) if RELIEFS.has(rk) else 1)
 	var depth := float(relief.get("depth", 0.5))
 	mat.set_shader_parameter("relief_depth", depth if rk != "natural" else 0.0)
-	mat.set_shader_parameter("natural_depth", 0.0 if rk == "none" else (depth if rk == "natural" else float(relief.get("natural", 0.2))))
+	mat.set_shader_parameter("natural_depth", 0.0 if rk == "none"
+		else (depth if rk == "natural" else float(relief.get("natural", 0.2))))
 	mat.set_shader_parameter("relief_scale", float(relief.get("scale", 6.0)))
 	mat.set_shader_parameter("relief_invert", 1.0 if bool(relief.get("invert", false)) else 0.0)
 
@@ -1267,7 +1283,8 @@ static func surface_lum(spec: Dictionary, painting: Image, rect: Rect2, grid: Ve
 			for i in range(layers.size() - 1, -1, -1):
 				var lo: Dictionary = outlines[i]
 				if sdf(lo, p) <= 0.0 and sdf(o, p) <= 0.0:
-					v = _lum_of(layers[i]["pattern"], painting, to_local(lo, p), (lo["half"] as Vector2) + Vector2.ONE * float(lo.get("grow", 0.0)), fallback)
+					v = _lum_of(layers[i]["pattern"], painting, to_local(lo, p), (lo["half"] as Vector2) + Vector2.ONE
+						* float(lo.get("grow", 0.0)), fallback)
 					found = true
 					break
 			if not found and sdf(o, p) <= 0.0:
@@ -1275,7 +1292,8 @@ static func surface_lum(spec: Dictionary, painting: Image, rect: Rect2, grid: Ve
 				if String(top.get("material", "")) == "painting":
 					v = _lum_of({"kind": "painting"}, painting, to_local(o, p), o["half"], fallback)
 				elif String((top.get("pattern", {}) as Dictionary).get("kind", "none")) in ["none", ""]:
-					v = (_lin(Color.html(String(look.get("color", "#5c3821")))) * 2.0 + _lin(Color.html(String(look.get("color2", "#3a2213"))))) / 3.0
+					v = (_lin(Color.html(String(look.get("color", "#5c3821")))) * 2.0
+						+ _lin(Color.html(String(look.get("color2", "#3a2213"))))) / 3.0
 				else:
 					v = _lum_of(top["pattern"], painting, to_local(o, p), o["half"], fallback)
 			out.append(v)
@@ -1318,7 +1336,8 @@ static func summary(spec: Dictionary) -> String:
 	var parts := PackedStringArray()
 	var mat := String(top.get("material", ""))
 	var look: Dictionary = top.get("look", {})
-	var made := "the painting" if mat == "painting" else ("%s (%s)" % [mat, String(look.get("kind", ""))] if not mat.is_empty() and mat != TOP_OWN
+	var made := "the painting" if mat == "painting" \
+		else ("%s (%s)" % [mat, String(look.get("kind", ""))] if not mat.is_empty() and mat != TOP_OWN
 		else String(look.get("kind", "wood")))
 	var dims := ("%d cm across" % roundi(float(size[0]))) if String(top.get("shape", "")) == "round" else \
 		("%d x %d cm" % [roundi(float(size[0])), roundi(float(size[1]))])
@@ -1337,8 +1356,10 @@ static func summary(spec: Dictionary) -> String:
 	if int(top.get("scallops", 0)) > 0:
 		extra.append("a scalloped rim")
 	if String(top.get("base", "none")) != "none":
-		extra.append("on %s" % {"legs": "legs", "pedestal": "a pedestal", "trestle": "trestles"}.get(String(top["base"]), String(top["base"])))
-	parts.append("%s %s top of %s, %s, %s edge%s" % ["an" if shape.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a", shape, made, dims, String(top.get("edge", "eased")),
+		extra.append("on %s"
+			% {"legs": "legs", "pedestal": "a pedestal", "trestle": "trestles"}.get(String(top["base"]), String(top["base"])))
+	parts.append("%s %s top of %s, %s, %s edge%s"
+		% ["an" if shape.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a", shape, made, dims, String(top.get("edge", "eased")),
 		(" - " + ", ".join(extra)) if not extra.is_empty() else ""])
 	for l in spec.get("layers", []):
 		var d: Dictionary = l
@@ -1346,6 +1367,8 @@ static func summary(spec: Dictionary) -> String:
 		var turn := float(d.get("turn", 0.0))
 		parts.append("%s: %s %s in %s%s" % [String(d.get("name", "")), String(d.get("fabric", "")),
 			("hanging %d cm over the edge" % roundi(float(d.get("drop", 0.0)))) if String(d.get("outline", "")) == "top"
-				else "%s %d x %d cm" % [String(d.get("outline", "")), roundi(float((d["size"] as Array)[0])), roundi(float((d["size"] as Array)[1]))],
+				else "%s %d x %d cm"
+					% [String(d.get("outline", "")), roundi(float((d["size"] as Array)[0])),
+					roundi(float((d["size"] as Array)[1]))],
 			pat, (", turned %d degrees" % roundi(turn)) if absf(turn) > 1.0 else ""])
 	return "; ".join(parts)

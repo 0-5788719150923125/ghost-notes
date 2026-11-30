@@ -66,7 +66,8 @@ func _init() -> void:
 	var caught := Heard.of_caught(chunks, mix)
 	var ok_caught := _error(caught, func(tt: float) -> float: return 0.6 * sin(TAU * 300.0 * tt), last)
 	var wrong := _error(Heard.of_caught(chunks, 44100.0), func(tt: float) -> float: return 0.6 * sin(TAU * 300.0 * tt), last)
-	_ok(caught.size() == n and ok_caught < 0.01, "what a bus caught is read back, its last frame the moment (off by %.4f)" % ok_caught)
+	_ok(caught.size() == n and ok_caught < 0.01, "what a bus caught is read back, its last frame the moment (off by %.4f)"
+		% ok_caught)
 	_ok(wrong > 0.2, "the control: told the wrong rate, it is not (off by %.3f)" % wrong)
 	# read once, when first asked
 	var f: AudioFeatures = Features.new()
@@ -78,7 +79,8 @@ func _init() -> void:
 		return PackedFloat32Array([0.25, -0.25]))
 	var once := g.wave()
 	var twice := g.wave()
-	_ok(once == twice and once.size() == 2 and int(calls[0]) == 1, "a frame's waveform is read once, when first asked (%d reads)" % int(calls[0]))
+	_ok(once == twice and once.size() == 2 and int(calls[0]) == 1, "a frame's waveform is read once, when first asked (%d reads)"
+		% int(calls[0]))
 	for p in [mono, wide, narrow]:
 		DirAccess.remove_absolute(p)
 	DirAccess.remove_absolute(_scratch)

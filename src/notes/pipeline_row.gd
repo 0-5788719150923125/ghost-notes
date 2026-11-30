@@ -1,7 +1,8 @@
 extends RefCounted
 class_name PipelineRow
 
-## PipelineRow - one thing made for a note, as one line of its Pipeline card ([PipelineSection], [PipelineCard]): its name, where it stands, what it says, and what its ⟳ does.
+## PipelineRow - one thing made for a note, as one line of its Pipeline card ([PipelineSection], [PipelineCard]): its name, where
+## it stands, what it says, and what its ⟳ does.
 ##
 ## One row, one action: a thing with two ways to be made again is two rows, so there is no menu to fill in.
 ##
@@ -17,7 +18,8 @@ const STATES := {
 	"stale": {"label": "Stale", "glyph": "⚠", "blurb": "Made, from something that has changed since."},
 	"missing": {"label": "Not made", "glyph": "·", "blurb": "Nothing made yet."},
 	"none": {"label": "Nothing to make", "glyph": "–", "blurb": "This note has nothing here to make: left out of the count."},
-	"on_demand": {"label": "On demand", "glyph": "○", "blurb": "Made when it is wanted (an export makes it), nothing waiting on it now: left out of the count."},
+	"on_demand": {"label": "On demand", "glyph": "○",
+		"blurb": "Made when it is wanted (an export makes it), nothing waiting on it now: left out of the count."},
 }
 
 ## Its name in its section: what a test and a press find it by, unchanged while it is the same thing.

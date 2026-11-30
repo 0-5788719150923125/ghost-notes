@@ -2,12 +2,13 @@ extends RefCounted
 class_name DeliveryVersions
 
 ## DeliveryVersions - the versions of one delivery a note tunes, kept in the folder of its Lab beside the note (next/delivery.md,
-## "Tuning a delivery"): `versions.json`, `{versions: [{spec, note, by, at}], used}` - each version the delivery's spec as it was then
-## ([method DeliveryBank.spec_of]), the words that asked for it, who made it ("" a hand, its Lab's controls) and when. A version is kept,
-## never deleted; the one used is the delivery as the note says it, while the note's list says it is tuned ([DeliverySection]).
+## "Tuning a delivery"): `versions.json`, `{versions: [{spec, note, by, at}], used}` - each version the delivery's spec as it was
+## then ([method DeliveryBank.spec_of]), the words that asked for it, who made it ("" a hand, its Lab's controls) and when. A
+## version is kept, never deleted; the one used is the delivery as the note says it, while the note's list says it is tuned
+## ([DeliverySection]).
 ##
-## Read once and held ([method entry]); written whole by rename. The author's folders are written only from a session that may write
-## the author's things; a test's own folder ([member root_aside]) from any.
+## Read once and held ([method entry]); written whole by rename. The author's folders are written only from a session that may
+## write the author's things; a test's own folder ([member root_aside]) from any.
 
 const FILE := "versions.json"
 ## A test's own folder: what is kept under it is written whatever the session.
@@ -82,8 +83,8 @@ static func of(dir: String, spec_: Dictionary) -> int:
 	return -1
 
 
-## [param spec_] kept as a new version in [param dir], asked for by [param note] and made by [param by] ("" a hand), and the one used
-## from now: its index (one it is already is chosen again, not kept twice), -1 where it cannot be written.
+## [param spec_] kept as a new version in [param dir], asked for by [param note] and made by [param by] ("" a hand), and the one
+## used from now: its index (one it is already is chosen again, not kept twice), -1 where it cannot be written.
 static func add(dir: String, spec_: Dictionary, note: String, by: String) -> int:
 	if not writable(dir) or spec_.is_empty():
 		return -1
@@ -93,7 +94,8 @@ static func add(dir: String, spec_: Dictionary, note: String, by: String) -> int
 	if was >= 0:
 		e["used"] = was
 		return was if _write(dir, e) else -1
-	vs.append({"spec": spec_.duplicate(true), "note": note.strip_edges().left(240), "by": by, "at": int(Time.get_unix_time_from_system())})
+	vs.append({"spec": spec_.duplicate(true), "note": note.strip_edges().left(240), "by": by,
+		"at": int(Time.get_unix_time_from_system())})
 	e["versions"] = vs
 	e["used"] = vs.size() - 1
 	return vs.size() - 1 if _write(dir, e) else -1

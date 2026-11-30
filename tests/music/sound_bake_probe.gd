@@ -64,7 +64,8 @@ func _compose_and_bake() -> void:
 	var ref := SongBake.reference_of(_out) if _block.has("reference") else {}
 	var score := Composer.score(_block, {"lyrics": Lyrics.parse(_words), "reference": ref})
 	print("sound_bake_probe: %.1f BPM, %s, %d bars, %.1f s" % [float(score["tempo"]),
-		MusicTheory.key_name(int(score["key"]["tonic"]), String(score["key"]["scale"])), int(score["bars"]), float(score["length"])])
+		MusicTheory.key_name(int(score["key"]["tonic"]), String(score["key"]["scale"])), int(score["bars"]),
+			float(score["length"])])
 	for s in score["sections"]:
 		print("  %-8s bars %3d-%3d" % [String(s["label"]), int(s["bar"]), int(s["bar"]) + int(s["bars"]) - 1])
 	var phrases: Array = Composer.voice_of(score).get("phrases", [])

@@ -22,8 +22,8 @@ class_name LetterFormat
 ##
 ## The camera's arc over a page is the book's and the tablet's ([method _arc]): the whole pad as a page opens, closer as the
 ## writing gets under way, let go before the turn, between [constant LETTER_WIDE] and [constant LETTER_LOCAL], slowly (its
-## format's own follow, [CameraFollow]). Only a point at the camera ([constant CAMERA_K]) and a still change how close it is; a thought,
-## a point and a tap move where it looks only.
+## format's own follow, [CameraFollow]). Only a point at the camera ([constant CAMERA_K]) and a still change how close it is; a
+## thought, a point and a tap move where it looks only.
 ##
 ## A picture (`<!-- image (full): -->` ... `<!-- /image -->`) fades up over the desk as its passage begins, moves slowly
 ## ([constant MOVES]: a pan its length guessed from the script, never from the voice's times) and fades back as it ends;
@@ -35,12 +35,11 @@ class_name LetterFormat
 ## wander stopped, the pen off the pad. The subtitles caption only what cannot be read on the page ([method _captioned]).
 ## The letter ends when the pen does: an unspoken line after the last word is written before the camera stands back.
 
-## The camera ([method _arc]): close on the writing, nearer than the desk's, which frames a formula (at this the camera
-## sees about three fifths of the page's height and all its width); wide, the whole pad with a little desk round it, for
-## the opening, each turn and the close. Its springs are the tablet's (the Letter's `follow` row). A page closes in over ARC_IN from
-## ARRIVE after it has come up (the first from the intro's end, over the blank page, [constant LetterScript.BLANK_PAGE])
-## and lets go over ARC_OUT, done OUT_BEFORE its turn: the springs run about twice their time behind, so the turn is seen
-## from nearly the whole pad.
+## The camera ([method _arc]): close on the writing, nearer than the desk's, which frames a formula (at this the camera sees about
+## three fifths of the page's height and all its width); wide, the whole pad with a little desk round it, for the opening, each
+## turn and the close. Its springs are the tablet's (the Letter's `follow` row). A page closes in over ARC_IN from ARRIVE after it
+## has come up (the first from the intro's end, over the blank page, [constant LetterScript.BLANK_PAGE]) and lets go over ARC_OUT,
+## done OUT_BEFORE its turn: the springs run about twice their time behind, so the turn is seen from nearly the whole pad.
 const LETTER_LOCAL := {"dist": 0.47, "pitch": 80.0}
 const LETTER_WIDE := {"dist": 0.85, "pitch": 77.0}
 const ARRIVE := 1.0

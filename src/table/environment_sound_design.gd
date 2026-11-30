@@ -7,12 +7,13 @@ class_name EnvironmentSoundDesign
 ## versions ([ElementVersions]). Refine… on the sound's entry opens it ([TextRefine], [EnvironmentSection]).
 ##
 ## A turn starts from the element as it stands. One that leaves it changed is a new version, put in its place at once (so its Test
-## and the scene hear it); the element as it stood before is kept as a version first where it was none, so a hand's change is never
-## lost. Only what the designer changed lands, over whatever a hand changed meanwhile ([method landed]); a property it left alone and
-## never set stays drawn by the element's number. One design a folder ([method at]), live across a panel built again: the section
-## binds the element it stands for each time it lists it ([member element_of], [member heard_by], [member put]).
+## and the scene hear it); the element as it stood before is kept as a version first where it was none, so a hand's change is
+## never lost. Only what the designer changed lands, over whatever a hand changed meanwhile ([method landed]); a property it left
+## alone and never set stays drawn by the element's number. One design a folder ([method at]), live across a panel built again:
+## the section binds the element it stands for each time it lists it ([member element_of], [member heard_by], [member put]).
 
-## The rate a sound is heard at for its numbers, and how much of its start is passed over (its fade in, [constant Soundscape.FADE]).
+## The rate a sound is heard at for its numbers, and how much of its start is passed over (its fade in, [constant
+## Soundscape.FADE]).
 const RATE := 44100
 const FADED := 2.0
 
@@ -107,18 +108,23 @@ func about() -> Dictionary:
 	var fs := Surroundings.fields_of(kind)
 	for k in fs:
 		var f: Dictionary = fs[k]
-		fields.append({"key": k, "label": String(f.get("label", k)), "blurb": String(f.get("blurb", "")), "range": range_of(kind, k, f)})
+		fields.append({"key": k, "label": String(f.get("label", k)), "blurb": String(f.get("blurb", "")),
+			"range": range_of(kind, k, f)})
 	var words: Array = []
 	for k in Surroundings.own_keys(kind):
 		if Surroundings.HEARD_WORDS.has(k):
-			words.append({"key": k, "label": Registry.label(Surroundings.HEARD_WORDS, k), "blurb": Registry.blurb(Surroundings.HEARD_WORDS, k)})
+			words.append({"key": k, "label": Registry.label(Surroundings.HEARD_WORDS, k),
+				"blurb": Registry.blurb(Surroundings.HEARD_WORDS, k)})
 	var calls: Array = []
 	if kind == "creature":
 		for k in Soundscape.CALLS:
 			calls.append({"key": k, "about": String((Soundscape.CALLS[k] as Dictionary)["about"])})
-	return {"what": "a sound round the scene", "title": title, "kind": Registry.label(Surroundings.KINDS, kind) if Surroundings.KINDS.has(kind) else kind,
-		"about": Registry.blurb(Surroundings.KINDS, kind) if Surroundings.KINDS.has(kind) else "", "fields": fields, "words": words,
-		"has_words": not words.is_empty(), "calls": calls, "has_calls": not calls.is_empty(), "seconds": "%d" % int(EnvironmentSoundTools.HEARD)}
+	return {"what": "a sound round the scene", "title": title, "kind": Registry.label(Surroundings.KINDS, kind)
+		if Surroundings.KINDS.has(kind) else kind,
+		"about": Registry.blurb(Surroundings.KINDS, kind) if Surroundings.KINDS.has(kind) else "", "fields": fields,
+			"words": words,
+		"has_words": not words.is_empty(), "calls": calls, "has_calls": not calls.is_empty(), "seconds": "%d"
+			% int(EnvironmentSoundTools.HEARD)}
 
 
 ## The draft heard for [param seconds], as the element would be with it ([EnvironmentSoundTools]' `hear`): `{text}` or `{error}`.
@@ -171,8 +177,8 @@ static func measure(made: Dictionary, seconds: float) -> Dictionary:
 
 # --- the text, pure for the test -----------------------------------------------------------------------------------------
 
-## Element [param el] as the designer reads it: every property of its kind as it is now (set or drawn), then the words of its own it
-## has ([constant Surroundings.OWN]), as JSON.
+## Element [param el] as the designer reads it: every property of its kind as it is now (set or drawn), then the words of its own
+## it has ([constant Surroundings.OWN]), as JSON.
 static func text_of(el: Dictionary) -> String:
 	var kind := String(el.get("kind", ""))
 	var v := Surroundings.values_of(el)
@@ -188,8 +194,8 @@ static func text_of(el: Dictionary) -> String:
 
 ## The text [param text] the designer left, landed on element [param now] where it changed what the element was when it was shown
 ## it ([param from]): `{element, unknown, held}` - the element made safe, the keys it does not know, and each value held to its
-## bounds - or `{error}` where the text is no JSON object. A property left as it was shown stays as [param now] has it (set by a hand
-## meanwhile, or drawn by its number); a word of its own taken out is gone.
+## bounds - or `{error}` where the text is no JSON object. A property left as it was shown stays as [param now] has it (set by a
+## hand meanwhile, or drawn by its number); a word of its own taken out is gone.
 static func landed(from: Dictionary, now: Dictionary, text: String) -> Dictionary:
 	var j := JSON.new()
 	if text.strip_edges().is_empty() or j.parse(text) != OK or not (j.data is Dictionary):
@@ -234,8 +240,8 @@ static func _same(a: Variant, b: Variant) -> bool:
 	return JSON.stringify(a) == JSON.stringify(b)
 
 
-## Property [param k] of kind [param kind] (its row [param f]) as the designer is told what it takes: a choice's options and what each
-## sounds like, a number's bounds.
+## Property [param k] of kind [param kind] (its row [param f]) as the designer is told what it takes: a choice's options and what
+## each sounds like, a number's bounds.
 static func range_of(kind: String, k: String, f: Dictionary) -> String:
 	if String(f.get("type", "")) == "enum":
 		var about := Surroundings.heard_choices(kind, k)

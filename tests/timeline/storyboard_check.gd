@@ -130,9 +130,11 @@ func _blocks() -> void:
 	var unparsed := Storyboard.from_yaml("sequence: [unclosed\n")
 	_ok(not bool(unparsed["ok"]), "the control: text that is not YAML is refused (%s)" % String(unparsed["error"]))
 	var no_def := Storyboard.from_data({"sequence": [{"scene": "stage", "camera": {"use": "nope"}}]}, Storyboard.IN_NOTE)
-	_ok(not bool(no_def["ok"]) and String(no_def["error"]).contains("nope"), "the control: a use of a def that is not there is refused")
+	_ok(not bool(no_def["ok"]) and String(no_def["error"]).contains("nope"),
+		"the control: a use of a def that is not there is refused")
 	_ok(bool(Storyboard.from_yaml("sequence: []\n")["ok"]), "an empty storyboard is allowed: nothing is written in it yet")
-	_ok(not bool(Storyboard.from_data({"sequence": []}, Storyboard.IN_NOTE)["ok"]), "...but it loads as no storyboard, so the seeded show plays")
+	_ok(not bool(Storyboard.from_data({"sequence": []}, Storyboard.IN_NOTE)["ok"]),
+		"...but it loads as no storyboard, so the seeded show plays")
 
 
 func _library() -> void:
@@ -171,8 +173,10 @@ func _schedule() -> void:
 	var want_len := [3.0, 1.5, 4.0, 2.0, 0.5]
 	var want_start := [0.0, 3.0, 4.5, 8.5, 10.5]
 	for i in seq.size():
-		_ok(is_equal_approx(float(s["lengths"][i]), float(want_len[i])) and is_equal_approx(float(s["starts"][i]), float(want_start[i])),
-			"entry %d: starts at %.1f and holds %.1f (got %.2f, %.2f)" % [i, want_start[i], want_len[i], s["starts"][i], s["lengths"][i]])
+		_ok(is_equal_approx(float(s["lengths"][i]), float(want_len[i]))
+			and is_equal_approx(float(s["starts"][i]), float(want_start[i])),
+			"entry %d: starts at %.1f and holds %.1f (got %.2f, %.2f)"
+				% [i, want_start[i], want_len[i], s["starts"][i], s["lengths"][i]])
 	_ok(is_equal_approx(float(s["end"]), 11.0), "the sequence ends at 11.0 (%.2f)" % float(s["end"]))
 	_ok(is_equal_approx(float(Storyboard.schedule([], 1.0, 8.0)["end"]), 0.0), "an empty sequence has no length")
 
@@ -188,7 +192,8 @@ func _timing() -> void:
 		"timed on a cue: the hold is dropped, a cue is named, and nothing else is touched (%s)" % str(cue))
 	_ok(e.has("hold"), "...and the entry it was made from is as it was")
 	var held := Storyboard.with_timing({"scene": "a", "exit": "beat", "min_hold": 2, "max_hold": 9}, "own")
-	_ok(not held.has("exit") and held.has("min_hold") and held.has("max_hold"), "the scene's own keeps the bounds it shares with a cue")
+	_ok(not held.has("exit") and held.has("min_hold") and held.has("max_hold"),
+		"the scene's own keeps the bounds it shares with a cue")
 	var fixed := Storyboard.with_timing(held, "hold")
 	_ok(fixed.has("hold") and not fixed.has("min_hold") and not fixed.has("max_hold"), "a fixed time drops them")
 	var stage := Storyboard.new_entry("stage")

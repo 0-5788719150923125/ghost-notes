@@ -3,9 +3,9 @@ class_name DispatchScreens
 
 ## DispatchScreens - what the desk's screens show, drawn in 2D (next/dispatch.md): the terminal's text on black, the radar's sweep
 ## and blip, the oscilloscope's trace (each green unless the Props card picks its color, [method set_inks]), the receiver's SDR
-## screen (its spectrum and waterfall, [DispatchSpectrum]), a phone's two little screens, the printer's paper; and, drawn once, the chart
-## of the council's hours, the receiver's dial at 20.1, the radar's gain scale and a phone's keypad. Words printed on a thing (a
-## phone's tape, GOOD and BAD, the handbook's spine) are its make's own ([constant Props.SHAPES] `face`'s `text`).
+## screen (its spectrum and waterfall, [DispatchSpectrum]), a phone's two little screens, the printer's paper; and, drawn once,
+## the chart of the council's hours, the receiver's dial at 20.1, the radar's gain scale and a phone's keypad. Words printed on a
+## thing (a phone's tape, GOOD and BAD, the handbook's spine) are its make's own ([constant Props.SHAPES] `face`'s `text`).
 ##
 ## Each is a viewport of its own, drawn only as what it shows changes ([method DeskFormat]'s rule): the radar's sweep and
 ## the scope's trace move every frame, the terminal only as a key is struck. The format hands each a state ([method
@@ -79,16 +79,17 @@ const MONO := "res://fonts/cards/CourierPrime-Bold.ttf"
 const TERM_FONT := 22
 const TERM_LINE := 33.0
 const TERM_MARGIN := Vector2(78.0, 70.0)
-## The terminal's own phosphor and its dark, the radar's own glow and its glass, and the receiver's oscilloscope's: what is drawn is
-## what the glass shows (its tint white), so a color picked ([method set_inks]) is seen at its own hue.
+## The terminal's own phosphor and its dark, the radar's own glow and its glass, and the receiver's oscilloscope's: what is drawn
+## is what the glass shows (its tint white), so a color picked ([method set_inks]) is seen at its own hue.
 const PHOSPHOR := Color(0.4315, 1.0, 0.5059)
 const SCREEN_DARK := Color(0.0056, 0.016, 0.0074)
 const RADAR_GLOW := Color(0.2706, 1.0, 0.3569)
 const RADAR_GLASS := Color(0.0085, 0.05, 0.017)
 ## The radar's writing (px): its letters and lines (the readout's; the coordinates' smaller, held clear of the blip's halo by
-## their gap, so the censor's box round them never meets the blip); how many degrees of the coordinates beside the blip the scope's radius spans
-## from 0, 0 at its middle (hidden, never a real place: they only move as he moves); and the place's readout - its widest line,
-## its margin, and how far below the scope's middle its foot is (a share of the radius, inside the bearing ticks); it is centered.
+## their gap, so the censor's box round them never meets the blip); how many degrees of the coordinates beside the blip the
+## scope's radius spans from 0, 0 at its middle (hidden, never a real place: they only move as he moves); and the place's readout
+## - its widest line, its margin, and how far below the scope's middle its foot is (a share of the radius, inside the bearing
+## ticks); it is centered.
 const RADAR_FONT := 15
 const RADAR_LINE := 17.0
 const TAG_FONT := 11
@@ -125,7 +126,8 @@ var _clock: Face
 var _tablet: Face
 var _faces: Array = []
 var _mono: Font
-var _print: Font                 # the chart's type and the pen's hand: held, as a font let go after a draw takes its glyphs with it
+# the chart's type and the pen's hand: held, as a font let go after a draw takes its glyphs with it
+var _print: Font
 var _pen: Font
 var _term_ink := PHOSPHOR        # the terminal's text and its dark, the radar's glow and its glass ([method set_inks])
 var _term_dark := SCREEN_DARK
@@ -219,8 +221,8 @@ func set_night(written: String) -> void:
 		(chart.get_child(0) as CanvasItem).queue_redraw()
 		chart.render_target_update_mode = SubViewport.UPDATE_ONCE
 
-## The terminal's text drawn in [param term], the radar in [param glow] and the receiver's oscilloscope in [param trace] from here,
-## each dark going with it ([method tinted]): a screen drawn again where its color changed.
+## The terminal's text drawn in [param term], the radar in [param glow] and the receiver's oscilloscope in [param trace] from
+## here, each dark going with it ([method tinted]): a screen drawn again where its color changed.
 func set_inks(term: Color, glow: Color, trace: Color) -> void:
 	if term != _term_ink:
 		_term_ink = term
@@ -271,7 +273,8 @@ func redactions(lines: PackedStringArray) -> Array:
 			var run: Vector2i = sp
 			var x0 := TERM_MARGIN.x + _advance(text.substr(0, run.x))
 			var x1 := TERM_MARGIN.x + _advance(text.substr(0, run.y))
-			out.append({"rect": Rect2(x0, mid - TERM_LINE * 0.5, x1 - x0, TERM_LINE), "key": hash([text.substr(run.x, run.y - run.x), run.x])})
+			out.append({"rect": Rect2(x0, mid - TERM_LINE * 0.5, x1 - x0, TERM_LINE),
+				"key": hash([text.substr(run.x, run.y - run.x), run.x])})
 	return out
 
 
@@ -372,7 +375,8 @@ func _readout(place: String, mid: Vector2, rad: float) -> Dictionary:
 	var box := Rect2(mid + Vector2(-size.x * 0.5, READOUT_FOOT * rad - size.y), size)
 	var out: Array = []
 	for k in lines.size():
-		out.append({"text": lines[k], "base": Vector2(mid.x - widths[k] * 0.5, box.position.y + READOUT_PAD + RADAR_LINE * (float(k) + 0.78))})
+		out.append({"text": lines[k],
+			"base": Vector2(mid.x - widths[k] * 0.5, box.position.y + READOUT_PAD + RADAR_LINE * (float(k) + 0.78))})
 	return {"rect": box, "lines": out}
 
 
@@ -476,9 +480,11 @@ func _draw_terminal(c: CanvasItem, st: Dictionary) -> void:
 		return
 	var crash := String(st.get("crash", ""))
 	if not crash.is_empty():
-		c.draw_rect(Rect2(Vector2.ZERO, size), Color(_term_ink.r * CRASH_GROUND, _term_ink.g * CRASH_GROUND, _term_ink.b * CRASH_GROUND))
+		c.draw_rect(Rect2(Vector2.ZERO, size),
+			Color(_term_ink.r * CRASH_GROUND, _term_ink.g * CRASH_GROUND, _term_ink.b * CRASH_GROUND))
 		var big := TERM_FONT * CRASH_FONT
-		var parts := DispatchTerminal.wrapped(String(DispatchScript.unredacted(crash)["text"]), DispatchTerminal.COLUMNS / CRASH_FONT - 6)
+		var parts := DispatchTerminal.wrapped(String(DispatchScript.unredacted(crash)["text"]), DispatchTerminal.COLUMNS
+			/ CRASH_FONT - 6)
 		var step := TERM_LINE * float(CRASH_FONT)
 		var top := size.y * 0.5 - step * (float(parts.size()) * 0.5 - 0.75)
 		for k in parts.size():
@@ -492,7 +498,8 @@ func _draw_terminal(c: CanvasItem, st: Dictionary) -> void:
 	for k in lines.size():
 		var y := TERM_MARGIN.y + TERM_LINE * float(k)
 		var text := String(DispatchScript.unredacted(String(lines[k]))["text"])
-		var span := Vector2i(bar.x, bar.y) if k == 0 and bar.x >= 0 else (Vector2i(pick.y, pick.z) if k == pick.x else Vector2i(-1, -1))
+		var span := Vector2i(bar.x, bar.y) if k == 0 and bar.x >= 0 \
+			else (Vector2i(pick.y, pick.z) if k == pick.x else Vector2i(-1, -1))
 		if span.x < 0:
 			c.draw_string(_mono, Vector2(TERM_MARGIN.x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, TERM_FONT, _term_ink)
 			continue
@@ -511,7 +518,8 @@ func _draw_terminal(c: CanvasItem, st: Dictionary) -> void:
 	if bool(st.get("cursor", false)):
 		var at: Vector2i = st.get("cursor_at", Vector2i(0, maxi(lines.size() - 1, 0)))
 		var cy := TERM_MARGIN.y + TERM_LINE * float(at.y)
-		c.draw_rect(Rect2(TERM_MARGIN.x + cw * float(at.x) + 2.0, cy - float(TERM_FONT) * 0.78, cw * 0.9, float(TERM_FONT) * 0.95), _term_ink)
+		c.draw_rect(Rect2(TERM_MARGIN.x + cw * float(at.x) + 2.0, cy - float(TERM_FONT) * 0.78, cw * 0.9, float(TERM_FONT)
+			* 0.95), _term_ink)
 	var alert: PackedStringArray = st.get("alert", PackedStringArray())
 	if not alert.is_empty():
 		var wide := 0
@@ -528,7 +536,8 @@ func _draw_terminal(c: CanvasItem, st: Dictionary) -> void:
 		for k in alert.size():
 			var l := String(alert[k])
 			var x := TERM_MARGIN.x + cw * (mid_col - float(l.length()) * 0.5)
-			c.draw_string(_mono, Vector2(x, TERM_MARGIN.y + TERM_LINE * (top_row + 1.0 + float(k))), l, HORIZONTAL_ALIGNMENT_LEFT, -1, TERM_FONT, _term_ink)
+			c.draw_string(_mono, Vector2(x, TERM_MARGIN.y + TERM_LINE * (top_row + 1.0 + float(k))), l, HORIZONTAL_ALIGNMENT_LEFT,
+				-1, TERM_FONT, _term_ink)
 
 
 ## The radar: dark green glass, its range rings and cross, the sweep going round with its glow fading behind it, the desk
@@ -549,7 +558,8 @@ func _draw_radar(c: CanvasItem, st: Dictionary) -> void:
 		var a0 := sweep - float(k + 1) * 0.035
 		var a1 := sweep - float(k) * 0.035
 		var al := 0.32 * pow(1.0 - float(k) / 48.0, 2.0)
-		c.draw_colored_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(a0) * rad, mid + Vector2.from_angle(a1) * rad]), Color(_radar_ink, al))
+		c.draw_colored_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(a0) * rad, mid + Vector2.from_angle(a1) * rad]),
+			Color(_radar_ink, al))
 	var rings := clampi(int(st.get("rings", DispatchScript.SCOPE_RINGS)), 1, 12)
 	for k in rings:
 		c.draw_arc(mid, rad * float(k + 1) / float(rings), 0.0, TAU, 96, Color(_radar_ink, 0.28), 1.6, true)
@@ -566,7 +576,8 @@ func _draw_radar(c: CanvasItem, st: Dictionary) -> void:
 		var at := mid + (pd["at"] as Vector2) * rad
 		var hd := Vector2.from_angle(float(pd.get("heading", 0.0)))
 		var lit := _lit(at - mid, sweep)
-		c.draw_colored_polygon(PackedVector2Array([at + hd * 7.0, at - hd * 5.0 + hd.orthogonal() * 4.5, at - hd * 2.5, at - hd * 5.0 - hd.orthogonal() * 4.5]),
+		c.draw_colored_polygon(PackedVector2Array([at + hd * 7.0, at - hd * 5.0 + hd.orthogonal() * 4.5, at - hd * 2.5, at - hd
+			* 5.0 - hd.orthogonal() * 4.5]),
 			Color(_radar_ink, 0.35 + 0.6 * lit))
 	for cl in st.get("clutter", []):
 		var cd: Dictionary = cl
@@ -599,7 +610,8 @@ func _draw_radar(c: CanvasItem, st: Dictionary) -> void:
 			c.draw_rect(ro["rect"], Color(_radar_glass, 0.92))
 			c.draw_rect(ro["rect"], Color(_radar_ink, 0.35), false, 1.2)
 			for l in ro["lines"]:
-				c.draw_string(_mono, l["base"], String(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, RADAR_FONT, Color(_radar_ink, 0.7 + 0.3 * fresh))
+				c.draw_string(_mono, l["base"], String(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, RADAR_FONT,
+					Color(_radar_ink, 0.7 + 0.3 * fresh))
 	# the black round the glass goes on last, out to the corners: a mark past the glass's edge (a plane coming in or going,
 	# clutter, a ping's ring, the coordinates) is never seen over it
 	var far := mid.length() + 2.0
@@ -715,7 +727,8 @@ func _draw_spectrum(c: CanvasItem, st: Dictionary) -> void:
 		var label := "%.3f" % ((DispatchSpectrum.FREQ + float(hz)) / 1e6)
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		c.draw_line(Vector2(x, scale_y), Vector2(x, scale_y + 3), SDR_LABEL, 1.0)
-		c.draw_string(font, Vector2(clampf(x - w * 0.5, 2.0, size.x - w - 2.0), scale_y + 13), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11,
+		c.draw_string(font, Vector2(clampf(x - w * 0.5, 2.0, size.x - w - 2.0), scale_y + 13), label, HORIZONTAL_ALIGNMENT_LEFT,
+			-1, 11,
 			SDR_CENTER if is_zero_approx(float(hz)) else SDR_LABEL)
 	# the waterfall, newest at the top: the ring from its newest row to its end, then on from its start
 	var tex: Texture2D = st.get("tex")
@@ -802,7 +815,8 @@ func _draw_phone(c: CanvasItem, st: Dictionary) -> void:
 			_draw_thread(c, st, w, ink)
 		"text":
 			c.draw_string(_mono, Vector2(10, 70), label, HORIZONTAL_ALIGNMENT_LEFT, w - 20, 26, ink)
-			c.draw_multiline_string(_mono, Vector2(10, 108), String(st.get("words", "")), HORIZONTAL_ALIGNMENT_LEFT, w - 20, 24, 4, ink)
+			c.draw_multiline_string(_mono, Vector2(10, 108), String(st.get("words", "")), HORIZONTAL_ALIGNMENT_LEFT, w - 20, 24,
+				4, ink)
 		"ring":
 			c.draw_string(_mono, Vector2(0, 100), label, HORIZONTAL_ALIGNMENT_CENTER, w, 30, ink)
 			c.draw_string(_mono, Vector2(0, 150), "CALLING", HORIZONTAL_ALIGNMENT_CENTER, w, 24, ink)
@@ -870,7 +884,8 @@ func _draw_keypad(c: CanvasItem) -> void:
 	var ink := Color(0.08, 0.08, 0.09)
 	var top := size.y * 0.24
 	var side := Vector2(size.x * 0.27, top * 0.62)
-	for pair in [[Vector2(size.x * 0.03, top * 0.2), Color(0.16, 0.62, 0.28), false], [Vector2(size.x * 0.70, top * 0.2), Color(0.78, 0.18, 0.15), true]]:
+	for pair in [[Vector2(size.x * 0.03, top * 0.2), Color(0.16, 0.62, 0.28), false],
+		[Vector2(size.x * 0.70, top * 0.2), Color(0.78, 0.18, 0.15), true]]:
 		var at: Vector2 = pair[0]
 		c.draw_rect(Rect2(at, side), key)
 		_draw_handset(c, at + side * 0.5, side.y * 0.34, pair[1], bool(pair[2]))
@@ -880,7 +895,8 @@ func _draw_keypad(c: CanvasItem) -> void:
 	for a in 4:
 		var d := Vector2.UP.rotated(float(a) * PI * 0.5)
 		var tip := mid + d * top * 0.34
-		c.draw_colored_polygon(PackedVector2Array([tip, tip - d * 8.0 + d.orthogonal() * 6.0, tip - d * 8.0 - d.orthogonal() * 6.0]), ink)
+		c.draw_colored_polygon(PackedVector2Array([tip, tip - d * 8.0 + d.orthogonal() * 6.0, tip - d * 8.0 - d.orthogonal()
+			* 6.0]), ink)
 	var keys := [["1", ""], ["2", "ABC"], ["3", "DEF"], ["4", "GHI"], ["5", "JKL"], ["6", "MNO"], ["7", "PQRS"], ["8", "TUV"],
 		["9", "WXYZ"], ["*", ""], ["0", "+"], ["#", ""]]
 	var cell := Vector2(size.x / 3.0, (size.y - top) / 4.0)
@@ -889,9 +905,11 @@ func _draw_keypad(c: CanvasItem) -> void:
 		var r := Rect2(at + Vector2(5, 4), cell - Vector2(10, 8))
 		c.draw_rect(r, key)
 		var kv: Array = keys[i]
-		c.draw_string(_mono, Vector2(r.position.x, r.position.y + r.size.y * 0.58), String(kv[0]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 40, ink)
+		c.draw_string(_mono, Vector2(r.position.x, r.position.y + r.size.y * 0.58), String(kv[0]), HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, 40, ink)
 		if not String(kv[1]).is_empty():
-			c.draw_string(_mono, Vector2(r.position.x, r.position.y + r.size.y * 0.9), String(kv[1]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 15, ink)
+			c.draw_string(_mono, Vector2(r.position.x, r.position.y + r.size.y * 0.9), String(kv[1]), HORIZONTAL_ALIGNMENT_CENTER,
+				r.size.x, 15, ink)
 
 
 ## A handset's mark at [param at], [param r] across: lifted (Send) or laid down (End).
@@ -945,7 +963,8 @@ func _draw_chart(c: CanvasItem) -> void:
 			var lw := pr.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			c.draw_string(pr, Vector2(pt.call(f, 0.0)) + Vector2(-lw * 0.5, 18), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
 			c.draw_string(pr, Vector2(pt.call(0.0, f)) + Vector2(-lw - 6, 5), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
-	c.draw_string(pr, o + Vector2(CHART_SIDE * 0.5 - 118, 40), "CENTRAL MERIDIAN (SYS III)", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
+	c.draw_string(pr, o + Vector2(CHART_SIDE * 0.5 - 118, 40), "CENTRAL MERIDIAN (SYS III)", HORIZONTAL_ALIGNMENT_LEFT, -1, 15,
+		ink)
 	at.call(-PI * 0.5, CHART_PLOT + Vector2(-44, CHART_SIDE * 0.5 + 40))
 	c.draw_string(pr, Vector2.ZERO, "PHASE OF Io", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
 	at.call(0.0, Vector2.ZERO)
@@ -984,7 +1003,8 @@ func _draw_chart(c: CanvasItem) -> void:
 		var head: bool = i == 0 or String(lines[i]).begins_with("SOURCE")
 		c.draw_string(_mono if head else pr, Vector2(530, 128 + 22.0 * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
 	var printed := Macros.shifted(tonight, -CHART_PRINTED)
-	c.draw_string(pr, Vector2(36, 584), Macros.written(printed, "MM/DD/YYYY") + "  11:52 PM", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, footer)
+	c.draw_string(pr, Vector2(36, 584), Macros.written(printed, "MM/DD/YYYY") + "  11:52 PM", HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+		footer)
 	c.draw_string(pr, Vector2(720, 584), "Page 1 of 1", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, footer)
 	# the pen: a dot a night, oldest first and faded, most of them in a box
 	var r := RandomNumberGenerator.new()
@@ -1008,7 +1028,8 @@ func _draw_chart(c: CanvasItem) -> void:
 			cml = r.randf_range(sc.x, sc.y)
 			phase = r.randf_range(sp.x, sp.y)
 		var age := float(i) / float(CHART_DOTS)
-		c.draw_circle(pt.call(cml, phase) + Vector2(r.randf_range(-1, 1), r.randf_range(-1, 1)), r.randf_range(1.2, 2.0), old_ink.lerp(pen, age * age))
+		c.draw_circle(pt.call(cml, phase) + Vector2(r.randf_range(-1, 1), r.randf_range(-1, 1)), r.randf_range(1.2, 2.0),
+			old_ink.lerp(pen, age * age))
 	# tonight: one more in Io-B, ringed, and his word beside the box
 	var tr := RandomNumberGenerator.new()
 	tr.seed = ("chart-" + Macros.written(tonight)).hash()
@@ -1041,7 +1062,8 @@ func _draw_gain(c: CanvasItem) -> void:
 		c.draw_line(mid + d * (knob + 4.0), mid + d * (knob + 12.0), ink, 3.0, true)
 		var label := "%d" % n
 		var w := _mono.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 24)
-		c.draw_string(_mono, mid + d * (knob + 30.0) + Vector2(-w.x * 0.5, w.y * 0.3), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, ink)
+		c.draw_string(_mono, mid + d * (knob + 30.0) + Vector2(-w.x * 0.5, w.y * 0.3), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 24,
+			ink)
 
 
 ## The receiver's dial: a white face (the prop tints it, [constant DispatchSet.RECEIVER_FIELDS] `paper`) with the band's
@@ -1079,7 +1101,8 @@ func _draw_digits(c: CanvasItem) -> void:
 		var x := float(DIGIT_CELL.x * d)
 		var fs := int(DIGIT_CELL.y * 0.86)
 		var w := _mono.get_string_size(str(d), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		c.draw_string(_mono, Vector2(x + (float(DIGIT_CELL.x) - w) * 0.5, float(DIGIT_CELL.y) * 0.80), str(d), HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+		c.draw_string(_mono, Vector2(x + (float(DIGIT_CELL.x) - w) * 0.5, float(DIGIT_CELL.y) * 0.80), str(d),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 			Color(0.93, 0.92, 0.88))
 
 
@@ -1132,7 +1155,8 @@ func _card_half(c: CanvasItem, tex: Texture2D, dest: Rect2, digit: String, upper
 	if digit.is_empty():
 		return
 	var d := int(digit)
-	var src := Rect2(float(DIGIT_CELL.x * d), 0.0 if upper else float(DIGIT_CELL.y) * 0.5, float(DIGIT_CELL.x), float(DIGIT_CELL.y) * 0.5)
+	var src := Rect2(float(DIGIT_CELL.x * d), 0.0 if upper else float(DIGIT_CELL.y) * 0.5, float(DIGIT_CELL.x),
+		float(DIGIT_CELL.y) * 0.5)
 	c.draw_texture_rect_region(tex, dest, src)
 
 
@@ -1158,12 +1182,15 @@ func _draw_tablet(c: CanvasItem, st: Dictionary) -> void:
 		if st.has("box"):
 			TabletChrome.draw_typed(c, Rect2(page.search_rect.position + down, page.search_rect.size), String(st["box"]))
 		if st.has("post"):
-			TabletChrome.draw_typed(c, Rect2(page.reply_rect.position + down, page.reply_rect.size - Vector2(160.0, 0.0)), String(st["post"]), 28.0)
+			TabletChrome.draw_typed(c, Rect2(page.reply_rect.position + down, page.reply_rect.size - Vector2(160.0, 0.0)),
+				String(st["post"]), 28.0)
 	else:
 		TabletChrome.draw_start(c, size, int(st.get("seed", 0)))
 	var typing := bool(st.get("typing", false))
-	TabletChrome.draw_browser(c, size, {"tabs": st.get("tabs", [""]), "tab": int(st.get("tab", 0)), "can_back": bool(st.get("can_back", false)),
-		"url": String(st.get("url", "")), "editing": typing, "typed": String(st.get("typed", "")), "load": float(st.get("load", -1.0)),
+	TabletChrome.draw_browser(c, size,
+		{"tabs": st.get("tabs", [""]), "tab": int(st.get("tab", 0)), "can_back": bool(st.get("can_back", false)),
+		"url": String(st.get("url", "")), "editing": typing, "typed": String(st.get("typed", "")),
+			"load": float(st.get("load", -1.0)),
 		"now": float(st.get("now", 0.0))})
 	TabletChrome.draw_status(c, size, true, int(st.get("minutes", 0)), float(st.get("battery", 70.0)))
 	TabletChrome.draw_keyboard(c, size, float(st.get("kb", 0.0)), String(st.get("key", "")), float(st.get("key_k", 0.0)))

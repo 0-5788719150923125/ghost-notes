@@ -19,16 +19,14 @@ extends Node
 ##   lit exactly when the machine has both roles.
 ## - A note goes when asked: the list's × asks first ([DeleteDialog]) - canceled, the note stays; confirmed,
 ##   it goes to the trash (the test's seam, `NoteStore.discard`) and out of the list.
-## - The round trip: New, then "+" Sound (a Sound card, composed with nothing made yet, and the Pipeline card it
-##   makes on; its song heard as it is made, so the transport is up but no stage until Play, a Format no longer
-##   grayed), "+" Format (Auto: the seeded show); choosing a
-##   song file writes it into the note as the Sound's file and opens it
-##   again loaded and waiting at its start; it plays through the transport; a note with a Format holds its
-##   storyboard with nothing attached, and the seed chooses until something is written. A Voice is offered beside a Sound (which takes no
-##   clock), and a component comes off again: the Sound card's ×, once asked, takes the
-##   `sound:` block out and leaves the other blocks and words. The ⌂ leaves it; New then "+" Voice reopens a
-##   plain note as a reading; back on the list nothing is left behind (claims, row, conductor, stage,
-##   background programs, mode node).
+## - The round trip: New, then "+" Sound (a Sound card, composed with nothing made yet, and the Pipeline card it makes on; its
+##   song heard as it is made, so the transport is up but no stage until Play, a Format no longer grayed), "+" Format (Auto: the
+##   seeded show); choosing a song file writes it into the note as the Sound's file and opens it again loaded and waiting at its
+##   start; it plays through the transport; a note with a Format holds its storyboard with nothing attached, and the seed chooses
+##   until something is written. A Voice is offered beside a Sound (which takes no clock), and a component comes off again: the
+##   Sound card's ×, once asked, takes the `sound:` block out and leaves the other blocks and words. The ⌂ leaves it; New then "+"
+##   Voice reopens a plain note as a reading; back on the list nothing is left behind (claims, row, conductor, stage, background
+##   programs, mode node).
 ## - A show of cards starts with a brief: attaching Cards to a note with no words fills it with the bundled
 ##   starter, and the Cards workspace opens showing it.
 ## - Save… takes the note with it: the Script card has Save… and a [SaveMark], the editor window has no such
@@ -99,7 +97,8 @@ func _check_title_renames() -> void:
 	var body: Array = panel._panel.cards().filter(func(c: Card) -> bool: return c.key.ends_with(".body"))
 	_ok(body.size() == 1 and (body[0] as Card).title == "Body", "its words are on a card called Body")
 	panel._writer._refresh()        # (recounted 0.4 s after the words change, as the card does)
-	_ok(panel._writer._preview.text.begins_with("Words for the plan."), "which shows their first lines (%s)" % JSON.stringify(panel._writer._preview.text))
+	_ok(panel._writer._preview.text.begins_with("Words for the plan."), "which shows their first lines (%s)"
+		% JSON.stringify(panel._writer._preview.text))
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
@@ -337,7 +336,8 @@ func _check_round_trip() -> void:
 		return
 	_ok(Spectrum.timed() and not _stage_up(), "...its song heard as it is made: the transport is up, and no stage until Play")
 	_ok(_offer(panel, "voice") == "lit",
-		"a Voice is offered beside a Sound: the Sound takes no clock, and beside a Voice holds the sound effects alone (%s)" % _offer(panel, "voice"))
+		"a Voice is offered beside a Sound: the Sound takes no clock, and beside a Voice holds the sound effects alone (%s)"
+			% _offer(panel, "voice"))
 	_ok(_offer(panel, "sound") == "", "what is attached is not offered again")
 	panel = await _attach(panel, "format")
 	_ok(panel != null and panel._format != null and Director.format == "auto",
@@ -381,7 +381,8 @@ func _check_round_trip() -> void:
 			for d in panel.find_children("*", "ConfirmationDialog", true, false):
 				if (d as ConfirmationDialog).title.begins_with("Detach"):
 					ask = d
-			_ok(ask != null and NoteStore.blocks_of(note).has("sound"), "the × asks first, and nothing is detached until it is answered")
+			_ok(ask != null and NoteStore.blocks_of(note).has("sound"),
+				"the × asks first, and nothing is detached until it is answered")
 			if ask != null:
 				ask.confirmed.emit()
 		await _frames(20)
@@ -389,7 +390,8 @@ func _check_round_trip() -> void:
 		var left := NoteStore.blocks_of(note)
 		var others := before.duplicate(true)
 		others.erase("sound")
-		_ok(before.has("sound") and not left.has("sound") and left.has("format") and JSON.stringify(left) == JSON.stringify(others),
+		_ok(before.has("sound") and not left.has("sound") and left.has("format") and JSON.stringify(left)
+			== JSON.stringify(others),
 			"detaching the Sound takes its block out and leaves the others as they were (%s)" % str(left.keys()))
 		_ok(String(FrontMatter.split(FileAccess.get_file_as_string(note)).body) == words, "...and the note's words as they were")
 		_ok(panel != null and panel._sound == null and not Spectrum.timed() and not _stage_up(),
@@ -422,11 +424,13 @@ func _check_round_trip() -> void:
 				"...and the note reopened as a reading of itself")
 			if reading != null:
 				var titles: Array = (reading._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
-				_ok(titles == ["Body", "Voice"], "a voice alone: its words and its voice, and no picture until one is attached (%s)" % str(titles))
+				_ok(titles == ["Body", "Voice"],
+					"a voice alone: its words and its voice, and no picture until one is attached (%s)" % str(titles))
 				_ok(not bool(reading.show_plan()["picture"]), "...so its reading puts no stage up")
 				# The real way in: a panel built in the tree, which the panel tests' are not
 				var pipe: PipelineCard = reading._pipeline
-				_ok(pipe.card != null and pipe.card.head.is_ancestor_of(pipe._generate) and not pipe.card.body.is_ancestor_of(pipe._generate),
+				_ok(pipe.card != null and pipe.card.head.is_ancestor_of(pipe._generate)
+					and not pipe.card.body.is_ancestor_of(pipe._generate),
 					"opened for real, the Pipeline's Generate stands on its title bar, not in its list")
 			ch._home_button.pressed.emit()
 			await _frames(12)
@@ -508,7 +512,8 @@ func _check_new_card_starter() -> void:
 	panel._attach("table")
 	await _frames(20)
 	var starter := FileAccess.get_file_as_string("res://rules/table/starter.md")
-	_ok(_main._note == path and NoteStore.blocks_of(path).get("table") is Dictionary, "+ Table writes the table block into the note")
+	_ok(_main._note == path and NoteStore.blocks_of(path).get("table") is Dictionary,
+		"+ Table writes the table block into the note")
 	_ok(FileAccess.get_file_as_string(path).contains(starter), "...and the full starter brief, since the note had no words")
 	var editor := _main._generative as ReadingPanel
 	_ok(editor != null and editor._text.text == starter,
@@ -585,12 +590,14 @@ func _check_save_moves_the_note() -> void:
 	_ok(not FileAccess.file_exists(old), "the one Ghost Notes was keeping for it is gone")
 	_ok(FileAccess.file_exists(LetterSketches.folder_of(now).path_join("sketches").path_join("a.json"))
 		and FileAccess.file_exists(NoteUpload.folder_of(now).path_join("youtube_tags.json"))
-		and not DirAccess.dir_exists_absolute(LetterSketches.folder_of(old)) and not DirAccess.dir_exists_absolute(NoteUpload.folder_of(old)),
+		and not DirAccess.dir_exists_absolute(LetterSketches.folder_of(old))
+			and not DirAccess.dir_exists_absolute(NoteUpload.folder_of(old)),
 		"what was made for it went with it: its sketches and its steps' work are in the new file's folders")
 	_ok(editor._writer._name.text == "penalty-box.md" and mark.writes > writes and mark.flashing(),
 		"the card names the new file and its mark ticked (%s)" % editor._writer._name.text)
 	_ok(editor._writer._note.visible and editor._writer._note.text.contains("penalty-box.md")
-		and editor._writer._note.text.contains(old.get_file()), "...and says where the old one went: %s" % editor._writer._note.text)
+		and editor._writer._note.text.contains(old.get_file()), "...and says where the old one went: %s"
+			% editor._writer._note.text)
 	var raw := FileAccess.get_file_as_string(now)
 	_ok(raw.contains("An open-top box.") and NoteStore.blocks_of(now).get("table") is Dictionary,
 		"the file holds the brief as it was on screen, and the show's block")
@@ -655,7 +662,8 @@ func _check_open_from_disk(dir: String, from: String) -> void:
 	await _frames(14)
 	editor = _main._generative as ReadingPanel
 	_ok(_main._note == on_disk and editor != null and editor._doc.doc_path() == on_disk
-		and editor._text.text.contains("A brief that was on disk.") and String(editor._block_cards["table"]._knobs["show"]) == "from-disk",
+		and editor._text.text.contains("A brief that was on disk.") and String(editor._block_cards["table"]._knobs["show"])
+			== "from-disk",
 		"the file chosen is the note: its own text and its own settings (%s)" % _main._note.get_file())
 	_ok(FileAccess.get_file_as_string(on_disk) == before, "...and opening it wrote nothing into it")
 	_ok(FileAccess.get_file_as_string(from).contains("Typed a moment before opening.") and NoteStore.is_added(from),

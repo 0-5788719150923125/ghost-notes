@@ -1271,7 +1271,8 @@ def test_a_whispered_word_is_told_no_pitch():
     first, last = int(starts[at]) - lead, int(starts[at + len("nˈɛvəɹ")]) - lead
     ok(keep.size == int(starts[-1]) and zero.size and np.all(np.diff(zero) == 1)
        and zero[0] == first and last <= zero[-1] + 1 <= int(starts[at + len("nˈɛvəɹ") + 1]) - lead,
-       "told no pitch over the word's own sounds, PLAN_LEAD early", "steps %d-%d, the word %d-%d" % (zero[0], zero[-1] + 1, first, last))
+       "told no pitch over the word's own sounds, PLAN_LEAD early", "steps %d-%d, the word %d-%d" % (zero[0], zero[-1] + 1, first,
+           last))
     ok(float(keep[:first].min()) == 1.0 and float(keep[zero[-1] + 1:].min()) == 1.0, "...and the words round it keep theirs")
     eq(sung.sung[0].get("breath", np.zeros(1)).tolist(), [1.0], "its source fed its breath")
     sess, sung = read(UNVOICED * 0.6)

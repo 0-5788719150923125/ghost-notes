@@ -7,8 +7,8 @@ placed on it - what the stage's puppet reads ([PuppetRig]).
     rig.py align <spec.json>   a drawing set onto another's canvas (grown where it reaches past it): its cut.png, as tall as the other's, its feet on theirs
     rig.py sticker <spec.json> a drawing on a flat ground (next/tabletop.md) keyed off it: the sticker, its soft edge kept, cropped to it
 
-A spec is JSON, never argv. Every coordinate is a pixel of `cut.png` (x right, y down). Each step writes `done.json` beside what it
-made: `{ok, ...}` or `{ok: false, error}` - errors are sentences for the agent that wrote the spec.
+A spec is JSON, never argv. Every coordinate is a pixel of `cut.png` (x right, y down). Each step writes `done.json` beside what
+it made: `{ok, ...}` or `{ok: false, error}` - errors are sentences for the agent that wrote the spec.
 
 CUT  {"src": the drawing, "dir": the folder, "holes": [ids] | null, "keep": [ids],
       "erase": [[[x, y], ...] | {outline: [[x, y], ...], color: "#rrggbb", tolerance?}, ...]}
@@ -64,8 +64,8 @@ from scipy.spatial import Delaunay
 MAX_SIDE = 1400
 ## How far a pixel's color may be from the paper's (0-255, per channel at most) and still be paper.
 PAPER_TOL = 48
-## Enclosed paper larger than this share of the figure is a gap, unless kept; one larger than SMALL_GAP is a gap too where nothing is
-## drawn inside it (a page has its writing, an eye its pupil - a gap between limbs has nothing).
+## Enclosed paper larger than this share of the figure is a gap, unless kept; one larger than SMALL_GAP is a gap too where nothing
+## is drawn inside it (a page has its writing, an eye its pupil - a gap between limbs has nothing).
 HOLE_SHARE = 0.02
 SMALL_GAP = 0.003
 ## The margin round the figure in cut.png (px).
@@ -92,10 +92,10 @@ PALETTE = [(230, 25, 75), (60, 180, 75), (255, 205, 25), (0, 130, 200), (245, 13
            (128, 0, 0), (120, 255, 200), (128, 128, 0), (255, 215, 180), (0, 0, 128), (128, 128, 128)]
 
 
-## A sticker's ground and its drawing (an RGB distance, 0-441): as near the ground's color as KEY_NEAR is ground, as far as KEY_FAR
-## drawing; between, along the drawing's edge (KEY_BAND px of the ground), that much of each. How much of the painting's edge must be
-## its flat ground (a close drawing fills the bottom and the sides); the least share of the painting the drawing is; specks smaller than SPECK of the largest piece; the margin kept
-## round it (px); the largest side it is worked at (px).
+## A sticker's ground and its drawing (an RGB distance, 0-441): as near the ground's color as KEY_NEAR is ground, as far as
+## KEY_FAR drawing; between, along the drawing's edge (KEY_BAND px of the ground), that much of each. How much of the painting's
+## edge must be its flat ground (a close drawing fills the bottom and the sides); the least share of the painting the drawing is;
+## specks smaller than SPECK of the largest piece; the margin kept round it (px); the largest side it is worked at (px).
 KEY_NEAR = 70.0
 KEY_FAR = 160.0
 KEY_BAND = 3
@@ -209,7 +209,8 @@ def cut(spec):
     Image.fromarray(rgba).save(out / "cut.png")
     for r in regions:
         del r["label"]
-    info = {"size": [int(x1 - x0), int(y1 - y0)], "crop": [int(x0), int(y0)], "source": str(src), "paper": [int(c) for c in paper_rgb],
+    info = {"size": [int(x1 - x0), int(y1 - y0)], "crop": [int(x0), int(y0)], "source": str(src),
+        "paper": [int(c) for c in paper_rgb],
             "regions": regions}
     (out / "cut.json").write_text(json.dumps(info, indent=1))
     _cut_look(rgba, regions, out / "cut_look.png")
@@ -242,7 +243,8 @@ def sticker(spec):
     bare = d < KEY_NEAR
     band = (ndi.distance_transform_edt(~bare) <= KEY_BAND) & ~bare
     a = np.where(bare, 0.0, 1.0)
-    # an edge pixel is the drawing nearest it laid over the ground, as much of it as its color goes from the ground toward the drawing's
+    # an edge pixel is the drawing nearest it laid over the ground, as much of it as its color goes from the ground toward the
+    # drawing's
     inner = ~bare & ~band
     if inner.any() and band.any():
         _, (iy, ix) = ndi.distance_transform_edt(~inner, return_indices=True)
@@ -341,7 +343,8 @@ def align(spec):
     canvas = Image.new("RGBA", (b.width + pad[0] + grow[0], b.height + pad[1] + grow[1]), (0, 0, 0, 0))
     canvas.paste(vs, (ox + pad[0], oy + pad[1]), vs)
     canvas.save(out / "cut.png")
-    return {"cut": str(out / "cut.png"), "scale": round(k, 4), "offset": [ox + pad[0], oy + pad[1]], "size": list(canvas.size), "pad": pad}
+    return {"cut": str(out / "cut.png"), "scale": round(k, 4), "offset": [ox + pad[0], oy + pad[1]], "size": list(canvas.size),
+        "pad": pad}
 
 
 def _bbox(mask):
@@ -368,7 +371,8 @@ def build(spec):
         # a drawing held whole (a back, a mood): one bone up its middle, from its feet to its top
         xs = np.nonzero(solid.any(axis=0))[0]
         cx = float(xs.min() + xs.max()) / 2.0
-        spec = dict(spec, bones=[{"name": "root", "parent": "", "head": [cx, float(bottom)], "tail": [cx, float(top)], "role": "body"}])
+        spec = dict(spec, bones=[{"name": "root", "parent": "", "head": [cx, float(bottom)], "tail": [cx, float(top)],
+            "role": "body"}])
     bones = _bones(spec, w, h)
     names = [b["name"] for b in bones]
     # the jaw: a layer of its own, cut out of the body, on a bone at its hinge
@@ -433,7 +437,8 @@ def build(spec):
             sizes = ndi.sum(own, lab, range(1, n + 1))
             own = np.isin(lab, 1 + np.nonzero(sizes > 0.01 * solid.sum())[0])
         if own.sum() < 50:
-            raise SpecError("behind[%d]: almost nothing of the figure is %s - pick the color from the drawing" % (i, part.get("color")))
+            raise SpecError("behind[%d]: almost nothing of the figure is %s - pick the color from the drawing" % (i,
+                part.get("color")))
         bone = str(part.get("bone") or names[0])
         if bone not in names:
             raise SpecError("behind[%d].bone '%s' is not a bone" % (i, bone))
@@ -448,8 +453,8 @@ def build(spec):
         front = rest & ndi.binary_dilation(core, iterations=3)
         own = own | (rest & ~front)
         grown = ndi.binary_dilation(own, iterations=3) & (alpha > 0.02)
-        # what it stands behind, filled: its extent closed (a part open at one side still reaches behind what it rings), never past
-        # the figure's own outline, nor out where a limb reaches beyond it
+        # what it stands behind, filled: its extent closed (a part open at one side still reaches behind what it rings), never
+        # past the figure's own outline, nor out where a limb reaches beyond it
         hull = ndi.binary_fill_holes(ndi.binary_closing(grown, iterations=25, border_value=0))
         region = hull & ndi.binary_fill_holes(grown | solid)
         pix = rgba.copy()
@@ -502,8 +507,8 @@ def build(spec):
         layers.append({"name": "jaw", "image": "jaw.png", "points": _flat(jm[0]), "tris": jm[1].ravel().tolist(),
                        "weights": [[[index["jaw"], 1.0]] for _ in range(len(jm[0]))]})
         Image.fromarray(np.dstack([rgba[..., :3], (jaw_a * 255).astype(np.uint8)])).save(out / "jaw.png")
-        # the hole the jaw leaves is the mouth: painted dark into the body itself, inside a ring of the drawing that the closed jaw
-        # covers, so it is never seen at rest and moves as the face round it does
+        # the hole the jaw leaves is the mouth: painted dark into the body itself, inside a ring of the drawing that the closed
+        # jaw covers, so it is never seen at rest and moves as the face round it does
         cav = _hex(jaw.get("cavity") or CAVITY, "jaw.cavity")
         inner = ndi.binary_erosion(jaw_mask, iterations=2)
         skin[jaw_mask, :3] = rgba[jaw_mask, :3]
@@ -609,9 +614,9 @@ def _ring_color(rgba, c, rx, ry):
 
 
 def _fields(mask, bones, eyes, jaw_mask, carried=()):
-    """Each bone's distance from every pixel of the figure, through the figure: shortest paths on a grid of it worked at FIELD_SIDE.
-    -> (fields [bone, y, x] in full pixels, the grid's scale). The jaw's own bone has none (its layer is all its own); an eye's is
-    ringed round its center."""
+    """Each bone's distance from every pixel of the figure, through the figure: shortest paths on a grid of it worked at
+    FIELD_SIDE. -> (fields [bone, y, x] in full pixels, the grid's scale). The jaw's own bone has none (its layer is all its own);
+    an eye's is ringed round its center."""
     h, w = mask.shape
     s = min(1.0, FIELD_SIDE / max(h, w))
     sh, sw = max(2, round(h * s)), max(2, round(w * s))
@@ -703,8 +708,8 @@ def _grid_mesh(a, g):
 
 
 def _weights(pts, fields, scale, bones, eyes, height, mouth=None):
-    """Each vertex's bones: those within BLEND of the nearest through the figure, falling off over it, the MOST_BONES strongest kept;
-    an eye's bone takes what lies inside it, all of it at its middle. -> [[[bone index, weight], ...] per vertex]."""
+    """Each vertex's bones: those within BLEND of the nearest through the figure, falling off over it, the MOST_BONES strongest
+    kept; an eye's bone takes what lies inside it, all of it at its middle. -> [[[bone index, weight], ...] per vertex]."""
     nb, fh, fw = fields.shape
     gx = np.clip(np.round(pts[:, 0] * scale).astype(int), 0, fw - 1)
     gy = np.clip(np.round(pts[:, 1] * scale).astype(int), 0, fh - 1)
@@ -746,7 +751,8 @@ def _weights(pts, fields, scale, bones, eyes, height, mouth=None):
 
 
 def _outline_of(mask):
-    """A polygon round [mask]'s largest piece: its boundary pixels walked in angle about its middle (a jaw's hole is a simple blob)."""
+    """A polygon round [mask]'s largest piece: its boundary pixels walked in angle about its middle (a jaw's hole is a simple
+    blob)."""
     m = _largest(mask)
     ys, xs = np.nonzero(m & ~ndi.binary_erosion(m))
     cy, cx = ys.mean(), xs.mean()
@@ -764,8 +770,9 @@ def _flat(pts):
 # --- the looks ---------------------------------------------------------------------------------------------------------
 
 def _build_look(rgba, rig, fields, scale, path):
-    """Three panels side by side: the skeleton on the drawing over a pixel grid; what each bone moves (each pixel in its bone's color);
-    and the puppet bent - every bone turned TEST_TURN degrees, the jaw open, each eye swollen - so a bad weight shows as a tear."""
+    """Three panels side by side: the skeleton on the drawing over a pixel grid; what each bone moves (each pixel in its bone's
+    color); and the puppet bent - every bone turned TEST_TURN degrees, the jaw open, each eye swollen - so a bad weight shows as a
+    tear."""
     h, w = rgba.shape[:2]
     bones = rig["bones"]
     a = _over_checker(rgba)
@@ -927,7 +934,8 @@ def _grid(d, size):
 
 
 def _font(size):
-    for name in ("DejaVuSans-Bold.ttf", "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"):
+    for name in ("DejaVuSans-Bold.ttf", "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"):
         try:
             return ImageFont.truetype(name, size)
         except OSError:

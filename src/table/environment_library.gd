@@ -2,9 +2,10 @@ extends RefCounted
 class_name EnvironmentLibrary
 
 ## EnvironmentLibrary - elements of an environment kept to use on any note (next/environment.md; [Surroundings]): the library's
-## `environment` shelf ([Library]), one file per element, `<slug>.json`: `{name, element}` - the element as a note keeps it, its kind,
-## its number and what it sets, so it is the same variant wherever it is used. Kept by a person's choice, never automatically; used, it
-## is copied into the note. A file read from the shelf is made safe as a note's is ([method Surroundings.element]).
+## `environment` shelf ([Library]), one file per element, `<slug>.json`: `{name, element}` - the element as a note keeps it, its
+## kind, its number and what it sets, so it is the same variant wherever it is used. Kept by a person's choice, never
+## automatically; used, it is copied into the note. A file read from the shelf is made safe as a note's is ([method
+## Surroundings.element]).
 
 const SHELF := "environment"
 
@@ -89,7 +90,8 @@ static func rename(name: String, new_name: String) -> String:
 	return err
 
 
-## What an element is, as one value to tell two apart by: its kind, number and properties, never its name or whether it is set aside.
+## What an element is, as one value to tell two apart by: its kind, number and properties, never its name or whether it is set
+## aside.
 static func what(el: Dictionary) -> String:
 	var safe := Surroundings.element(el)
 	safe.erase("name")

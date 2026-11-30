@@ -4,19 +4,20 @@ class_name GameLedger
 ## GameLedger - what is so at a game's table, kept by no one who could fudge it (next/tabletop.md): every sheet, where each figure
 ## stands, which map lies on the table, every die rolled. An agent forgets it took seven damage, and a viewer does not.
 ##
-## No game is named here: a sheet's fields are whatever the agents call them, numbers or lists, and what any of them means is the brief's.
-## The board is squares or a free measure in any unit, and a move says how far it went and leaves whether that was allowed to the one
-## running the game.
+## No game is named here: a sheet's fields are whatever the agents call them, numbers or lists, and what any of them means is the
+## brief's. The board is squares or a free measure in any unit, and a move says how far it went and leaves whether that was
+## allowed to the one running the game.
 ##
-## It is its events: the state at any moment is the sheets it began with and [method apply] over what happened, one by one, so a scene
-## made again drops its own events and whatever came after it stands from what came before it. An event is plain data (`{id, kind, ...}`),
-## written into the episode ([TableEpisode] `say`), and the table reads the same list ([TableGame]) to stand each figure where it is when.
+## It is its events: the state at any moment is the sheets it began with and [method apply] over what happened, one by one, so a
+## scene made again drops its own events and whatever came after it stands from what came before it. An event is plain data (`{id,
+## kind, ...}`), written into the episode ([TableEpisode] `say`), and the table reads the same list ([TableGame]) to stand each
+## figure where it is when.
 ##
 ## A refusal is words ([method move] on a square off the map): the agent is told what is so, in the call that got it wrong.
 ## Test: tests/table/game_ledger_unit.gd.
 
-## What can happen at the table, as rows: `table` says a viewer sees it happen, so it has a mark in the script ([constant TableActions.REGISTRY], the same verb), and
-## `about` is what the agent is told. `change` and `note` are only so.
+## What can happen at the table, as rows: `table` says a viewer sees it happen, so it has a mark in the script ([constant
+## TableActions.REGISTRY], the same verb), and `about` is what the agent is told. `change` and `note` are only so.
 const KINDS := {
 	"roll": {"table": true, "label": "Roll", "blurb": "dice thrown from where a person sits, and what came up"},
 	"move": {"table": true, "label": "Move", "blurb": "a figure taken to another place on the map"},
@@ -27,8 +28,10 @@ const KINDS := {
 	"map": {"table": true, "label": "Map", "blurb": "another map laid down: whatever stood on the last comes off"},
 	"reveal": {"table": true, "label": "Reveal", "blurb": "a picture held up for the table to see"},
 	"picture": {"table": true, "label": "Picture", "blurb": "a page of the night's book: what the viewer sees now - a set with its cast stuck on it in poses - over the table"},
-	"board": {"table": true, "label": "Board", "blurb": "the view comes back from the pictures to the table, to watch what happens on it"},
-	"turn": {"table": true, "label": "Turn", "blurb": "the turn passes to a person at the table, and the view goes round to where they sit"},
+	"board": {"table": true, "label": "Board",
+		"blurb": "the view comes back from the pictures to the table, to watch what happens on it"},
+	"turn": {"table": true, "label": "Turn",
+		"blurb": "the turn passes to a person at the table, and the view goes round to where they sit"},
 	"change": {"table": false, "label": "Change", "blurb": "something written on a sheet"},
 	"over": {"table": false, "label": "Over", "blurb": "the game ends here"},
 }
@@ -78,7 +81,8 @@ func next_id() -> int:
 	return (int((events.back() as Dictionary).get("id", 0)) + 1) if not events.is_empty() else 1
 
 
-## What the event makes so. Never fails: an event only reaches here having passed what made it, and an old one read again must not change what follows.
+## What the event makes so. Never fails: an event only reaches here having passed what made it, and an old one read again must not
+## change what follows.
 func apply(e: Dictionary) -> void:
 	var what := String(e.get("kind", ""))
 	match what:
@@ -113,7 +117,8 @@ func apply(e: Dictionary) -> void:
 					var m: Dictionary = c
 					var nm := String(m.get("who", m.get("thing", "")))
 					if not drawn.has(nm.to_lower()):
-						drawn[nm.to_lower()] = {"name": nm, "looks": String(m.get("looks", "")), "height": float(m.get("height", 0.0)), "thing": m.has("thing")}
+						drawn[nm.to_lower()] = {"name": nm, "looks": String(m.get("looks", "")),
+							"height": float(m.get("height", 0.0)), "thing": m.has("thing")}
 		"turn":
 			turn = String(e.get("who", ""))
 		"over":
@@ -128,11 +133,12 @@ func _set_field(who: String, field: String, to: Variant) -> void:
 	(sheets[who] as Dictionary)[field] = to
 
 
-# --- what an agent asks for: each answers `{ok, event, words}`, and only an answer that is `ok` has happened -----------------------------------------------
+# --- what an agent asks for: each answers `{ok, event, words}`, and only an answer that is `ok` has happened --------------------
 
-## Roll [param notation] for [param who], the [param n]th thing to happen in an episode of [param seed]. `hidden`: thrown behind a screen, so no number reaches anyone at the table but the one who threw it.
-## [param needs]: what it must come to, fixed before it lands ([method needs_of]); then the ledger, never the one who asked, says whether it did (`made`). The event's
-## `words` are the dice alone, as the table saw them land; the answer's add what came of it, for the one running the game.
+## Roll [param notation] for [param who], the [param n]th thing to happen in an episode of [param seed]. `hidden`: thrown behind a
+## screen, so no number reaches anyone at the table but the one who threw it. [param needs]: what it must come to, fixed before it
+## lands ([method needs_of]); then the ledger, never the one who asked, says whether it did (`made`). The event's `words` are the
+## dice alone, as the table saw them land; the answer's add what came of it, for the one running the game.
 func roll(who: String, notation: String, why: String, seed: int, hidden := false, needs := "") -> Dictionary:
 	var need := needs_of(needs)
 	if not bool(need["ok"]):
@@ -151,7 +157,8 @@ func roll(who: String, notation: String, why: String, seed: int, hidden := false
 		var made := DiceNotation._hits(came, cmp, int(need["target"]))
 		e["needs"] = "%s%d" % [cmp, int(need["target"])]
 		e["made"] = made
-		said += ". It needed %s%s, and came to %d: it %s" % [_needs_words(cmp, int(need["target"])), " successes" if counted else "", came, "SUCCEEDS" if made else "FAILS"]
+		said += ". It needed %s%s, and came to %d: it %s" \
+			% [_needs_words(cmp, int(need["target"])), " successes" if counted else "", came, "SUCCEEDS" if made else "FAILS"]
 	var face := _one_kept(got)
 	if face.x > 0 and (face.x == face.y or face.x == 1):
 		e["extreme"] = "highest" if face.x == face.y else "lowest"
@@ -160,8 +167,8 @@ func roll(who: String, notation: String, why: String, seed: int, hidden := false
 	return {"ok": true, "event": e, "words": said}
 
 
-## What a roll must come to, as it is written before it lands: a number, meaning that or more (`15`, `15+`), or a comparison and a number (`<=40`, `>3`);
-## `none` for a roll with nothing to reach. `{ok, cmp, target, error}`, `cmp` empty for none.
+## What a roll must come to, as it is written before it lands: a number, meaning that or more (`15`, `15+`), or a comparison and a
+## number (`<=40`, `>3`); `none` for a roll with nothing to reach. `{ok, cmp, target, error}`, `cmp` empty for none.
 static func needs_of(text: String) -> Dictionary:
 	var s := text.strip_edges().to_lower().replace(" ", "")
 	if s.is_empty() or s == "none":
@@ -170,7 +177,8 @@ static func needs_of(text: String) -> Dictionary:
 	if m == null or (not m.get_string(1).is_empty() and not m.get_string(3).is_empty()):
 		return {"ok": false, "cmp": "", "target": 0,
 			"error": "could not read what it needs, \"%s\": write a number it must reach (15), a comparison (<=40, >3), or none. Nothing was thrown." % text}
-	return {"ok": true, "cmp": m.get_string(1) if not m.get_string(1).is_empty() else ">=", "target": int(m.get_string(2)), "error": ""}
+	return {"ok": true, "cmp": m.get_string(1) if not m.get_string(1).is_empty() else ">=", "target": int(m.get_string(2)),
+		"error": ""}
 
 
 static func _needs_words(cmp: String, target: int) -> String:
@@ -202,7 +210,8 @@ static func _one_kept(got: Dictionary) -> Vector2i:
 	return found
 
 
-## A field of a sheet, by a number (`by`, added), to a value (`to`), or a list's `add` or `remove`. Nothing about a field is checked but that the change makes sense for what is there.
+## A field of a sheet, by a number (`by`, added), to a value (`to`), or a list's `add` or `remove`. Nothing about a field is
+## checked but that the change makes sense for what is there.
 func change(who: String, field: String, ask: Dictionary, why := "") -> Dictionary:
 	if who.is_empty() or field.is_empty():
 		return {"ok": false, "words": "a change names who and which field"}
@@ -268,7 +277,8 @@ func place(figure: String, at: Array, looks: String, owner := "") -> Dictionary:
 ## A figure taken somewhere else: answered with how far, which is the one running the game's to judge.
 func move(figure: String, to: Array) -> Dictionary:
 	if not figures.has(figure):
-		return {"ok": false, "words": "no figure called \"%s\" is on the map: %s" % [figure, ", ".join(PackedStringArray(figures.keys()))]}
+		return {"ok": false, "words": "no figure called \"%s\" is on the map: %s"
+			% [figure, ", ".join(PackedStringArray(figures.keys()))]}
 	var f: Dictionary = figures[figure]
 	var bad := _off_map(to)
 	if not bad.is_empty():
@@ -278,7 +288,8 @@ func move(figure: String, to: Array) -> Dictionary:
 	var e := {"id": next_id(), "kind": "move", "figure": figure, "from": from.duplicate(), "to": _clean_at(to), "far": far}
 	var shared := _standing_at(to, figure)
 	apply(e)
-	var said := "%s goes %s %ss, %s to %s" % [figure, String.num(far, 1), String((maps.back() as Dictionary)["unit"]), _at(from), _at(to)]
+	var said := "%s goes %s %ss, %s to %s" \
+		% [figure, String.num(far, 1), String((maps.back() as Dictionary)["unit"]), _at(from), _at(to)]
 	if not shared.is_empty():
 		said += ", onto the same spot as %s" % shared
 	return {"ok": true, "event": e, "words": said}
@@ -287,7 +298,8 @@ func move(figure: String, to: Array) -> Dictionary:
 ## A figure down, up or off.
 func figure_state(kind: String, figure: String) -> Dictionary:
 	if not figures.has(figure):
-		return {"ok": false, "words": "no figure called \"%s\" is on the map: %s" % [figure, ", ".join(PackedStringArray(figures.keys()))]}
+		return {"ok": false, "words": "no figure called \"%s\" is on the map: %s"
+			% [figure, ", ".join(PackedStringArray(figures.keys()))]}
 	var down := bool((figures[figure] as Dictionary)["down"])
 	if kind == "fall" and down:
 		return {"ok": false, "words": "%s is down already" % figure}
@@ -332,12 +344,11 @@ const DEPTHS := ["near", "far"]
 
 
 ## A page of the night's book laid out of what is painted once and stuck on again (next/tabletop.md): a SET, the place painted
-## empty ([param p] `set`, its `looks` the first time it is named), the ANGLE it is seen from ([constant StickerPoses.ANGLES], its wide
-## where unsaid), where in it (`where`: left, middle, right), its CAST left to
-## right - each `{who, pose}` for a character in a pose ([StickerPoses]) or `{thing}` for an object that matters, either with
-## `looks` and `height` (centimeters) the first time it is drawn, `facing` (left, right) and `depth` (near, far) where it matters -
-## who or what the camera is CLOSE on, and its EFFECTS. Named again, a set, character or thing is drawn as it was. A refusal
-## says what is wrong, and nothing happened.
+## empty ([param p] `set`, its `looks` the first time it is named), the ANGLE it is seen from ([constant StickerPoses.ANGLES], its
+## wide where unsaid), where in it (`where`: left, middle, right), its CAST left to right - each `{who, pose}` for a character in
+## a pose ([StickerPoses]) or `{thing}` for an object that matters, either with `looks` and `height` (centimeters) the first time
+## it is drawn, `facing` (left, right) and `depth` (near, far) where it matters - who or what the camera is CLOSE on, and its
+## EFFECTS. Named again, a set, character or thing is drawn as it was. A refusal says what is wrong, and nothing happened.
 func page(p: Dictionary) -> Dictionary:
 	var where := String(p.get("set", "")).strip_edges()
 	if where.is_empty():
@@ -348,7 +359,8 @@ func page(p: Dictionary) -> Dictionary:
 		return {"ok": false, "words": "%s is a new set: `looks` says what the place itself looks like, empty, for the painter (sets so far: %s). Nothing was shown." % [where, _names(sets)]}
 	var raw: Array = p.get("cast", []) if p.get("cast") is Array else []
 	if raw.size() > PAGE_CAST_MOST:
-		return {"ok": false, "words": "%d in one picture is a crowd: at most %d, the rest are off it. Nothing was shown." % [raw.size(), PAGE_CAST_MOST]}
+		return {"ok": false, "words": "%d in one picture is a crowd: at most %d, the rest are off it. Nothing was shown."
+			% [raw.size(), PAGE_CAST_MOST]}
 	var cast: Array = []
 	var said := PackedStringArray()
 	var fresh := PackedStringArray()
@@ -371,7 +383,8 @@ func page(p: Dictionary) -> Dictionary:
 		if not looks.is_empty() and not drawn.has(nm.to_lower()):
 			m["looks"] = looks
 			var h: Variant = d.get("height")
-			m["height"] = clampf(float(h), 3.0, 3000.0) if (h is float or h is int) and float(h) > 0.0 else (THING_DEFAULT if thing else HEIGHT_DEFAULT)
+			m["height"] = clampf(float(h), 3.0, 3000.0) if (h is float or h is int) and float(h) > 0.0 \
+				else (THING_DEFAULT if thing else HEIGHT_DEFAULT)
 			fresh.append(nm)
 		if not thing:
 			m["pose"] = StickerPoses.key_of(String(d.get("pose", "")))
@@ -384,7 +397,9 @@ func page(p: Dictionary) -> Dictionary:
 		cast.append(m)
 	var close := String(p.get("close", "")).strip_edges()
 	if not close.is_empty() and not said.has(close.to_lower()):
-		return {"ok": false, "words": "the camera is close on someone or something in the picture: %s is not in its cast. Nothing was shown." % close}
+		return {"ok": false,
+			"words": "the camera is close on someone or something in the picture: %s is not in its cast. Nothing was shown."
+			% close}
 	var e := {"id": next_id(), "kind": "picture", "name": String(p.get("name", "")).strip_edges(), "set": where, "cast": cast,
 		"fx": StickerPoses.effects_of(p.get("fx", []))}
 	var angle := StickerPoses.angle_of(p.get("angle"))
@@ -446,9 +461,10 @@ func end_game(how: String) -> Dictionary:
 	return {"ok": true, "event": e, "words": "the game is over"}
 
 
-# --- reading it -------------------------------------------------------------------------------------------------------------------------------------
+# --- reading it -----------------------------------------------------------------------------------------------------------------
 
-## How far from [param a] to [param b]: on squares, as most games count them, a diagonal one square; with a free measure, a straight line.
+## How far from [param a] to [param b]: on squares, as most games count them, a diagonal one square; with a free measure, a
+## straight line.
 func distance(a: Array, b: Array) -> float:
 	var grid := maps.is_empty() or bool((maps.back() as Dictionary).get("grid", true))
 	var dx := absf(float(a[0]) - float(b[0]))
@@ -470,10 +486,13 @@ func describe() -> String:
 		out.append("NO MAP on the table yet")
 	else:
 		var m: Dictionary = maps.back()
-		out.append("THE MAP: %s, %s x %s %ss, (0, 0) at its far left and x to the right, y toward the viewer" % [String(m["name"]), str((m["size"] as Array)[0]), str((m["size"] as Array)[1]), String(m["unit"])])
+		out.append("THE MAP: %s, %s x %s %ss, (0, 0) at its far left and x to the right, y toward the viewer"
+			% [String(m["name"]), str((m["size"] as Array)[0]), str((m["size"] as Array)[1]), String(m["unit"])])
 		for name in figures:
 			var f: Dictionary = figures[name]
-			out.append("- %s at %s%s%s" % [name, _at(f["at"]), " (down)" if bool(f["down"]) else "", " (%s's)" % String(f["owner"]) if not String(f["owner"]).is_empty() else ""])
+			out.append("- %s at %s%s%s"
+				% [name, _at(f["at"]), " (down)" if bool(f["down"]) else "", " (%s's)" % String(f["owner"])
+				if not String(f["owner"]).is_empty() else ""])
 	if not sets.is_empty():
 		out.append("SETS DRAWN SO FAR: %s" % _names(sets))
 	if not drawn.is_empty():

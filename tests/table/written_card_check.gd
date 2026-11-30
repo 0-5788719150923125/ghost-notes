@@ -1,22 +1,22 @@
 extends SceneTree
 
-## A written card ([constant CardTable.FRAMES] `written`; for a box of recipe cards), with no renderer: what is laid out, measured in
-## the fonts it is set in.
+## A written card ([constant CardTable.FRAMES] `written`; for a box of recipe cards), with no renderer: what is laid out, measured
+## in the fonts it is set in.
 ##
 ##   godot --headless --path . --script res://tests/table/written_card_check.gd
 ##
 ## - Held sideways: an index card is wider than it is tall, its face as many pixels across its height as a written card's short
 ##   side; a tall card's face is unchanged.
-## - The look keeps what it is written in: a written card's hand and ruling, each one the table knows, unknown ones the defaults, and
-##   no ornament; and its text is its front, whatever the staging said.
+## - The look keeps what it is written in: a written card's hand and ruling, each one the table knows, unknown ones the defaults,
+##   and no ornament; and its text is its front, whatever the staging said.
 ## - The writing fits its card: every line of a recipe is on the card, in order, each row on a rule, inside the card; a long line
-##   wraps onto the next rule, indented. The control: a card given far more than it holds says so with an ellipsis, at the smallest
-##   pitch.
+##   wraps onto the next rule, indented. The control: a card given far more than it holds says so with an ellipsis, at the
+##   smallest pitch.
 ## - No picture on it: its title runs the card's width, nothing is painted for it and nothing waits for a painting - an episode of
 ##   written cards has no painting or check of a card, its passages wait on its designs alone; the control: a printed card's
 ##   episode paints and checks every card, and its passages wait for them.
-## - The designer writes it: asked for a written card, the designer is asked for its `writing`, never a booklet entry nor a picture
-##   (control: a card that is not written is asked for its booklet entry and its illustration).
+## - The designer writes it: asked for a written card, the designer is asked for its `writing`, never a booklet entry nor a
+##   picture (control: a card that is not written is asked for its booklet entry and its illustration).
 
 const RECIPE := ["2 pinches dried sage, crumbled", "1 black peppercorn per traveler", "a thumb of lodestone, rubbed",
 	"1 chip of clear quartz", "Warm the base till it steams.", "Grind the sage and add it first.",
@@ -84,12 +84,15 @@ func _layout() -> void:
 	var sz := Vector2(CardFaces.face_px(look))
 	var m := minf(sz.x, sz.y) * CardFaces.WRITTEN_MARGIN
 	var lay := CardFaces.written_layout(look, "Brew for Finding Your Way Home", PackedStringArray(RECIPE), hand)
-	_ok(absf(float((lay["title"] as Dictionary)["width"]) - (sz.x - 2.0 * m)) < 0.5, "a written card's title does not run its width: %s" % lay["title"])
-	_ok(CardFaces.window(false, look) == Rect2(Vector2.ZERO, sz), "a written card keeps a picture's window: %s" % CardFaces.window(false, look))
+	_ok(absf(float((lay["title"] as Dictionary)["width"]) - (sz.x - 2.0 * m)) < 0.5,
+		"a written card's title does not run its width: %s" % lay["title"])
+	_ok(CardFaces.window(false, look) == Rect2(Vector2.ZERO, sz), "a written card keeps a picture's window: %s"
+		% CardFaces.window(false, look))
 	var rows: Array = lay["rows"]
 	var fs := int(lay["size"])
 	var px := float(lay["pitch"])
-	_ok(not String((rows[rows.size() - 1] as Dictionary)["text"]).ends_with("..."), "nine lines of a recipe do not fit an index card")
+	_ok(not String((rows[rows.size() - 1] as Dictionary)["text"]).ends_with("..."),
+		"nine lines of a recipe do not fit an index card")
 	var said := PackedStringArray()
 	var rules: Array = lay["rules"]
 	for r in rows:
@@ -98,18 +101,21 @@ func _layout() -> void:
 		said.append(String((r as Dictionary)["text"]))
 		_ok(at.x + w <= sz.x - m * 0.5 + 0.5 and at.y <= sz.y, "a row runs off the card: %s" % (r as Dictionary)["text"])
 		_ok(rules.any(func(y: float) -> bool: return absf(y - at.y - px * 0.16) < 0.5), "a row is not on a rule: %s" % (r as Dictionary)["text"])
-	_ok(" ".join(said).replace("  ", " ") == " ".join(PackedStringArray(RECIPE)), "the rows are not the recipe's words in order:\n%s" % "\n".join(said))
+	_ok(" ".join(said).replace("  ", " ") == " ".join(PackedStringArray(RECIPE)),
+		"the rows are not the recipe's words in order:\n%s" % "\n".join(said))
 	# a long line wraps, its run indented
 	var long := CardFaces.written_layout(look, "Notes", PackedStringArray(["Keep the fire low and stir the pot slowly, sunwise, until the brew turns from olive to a deep sea green and the steam thins."]), hand)
 	var lr: Array = long["rows"]
-	_ok(lr.size() >= 2 and ((lr[1] as Dictionary)["at"] as Vector2).x > ((lr[0] as Dictionary)["at"] as Vector2).x, "a long line did not wrap onto an indented row: %s" % str(lr))
+	_ok(lr.size() >= 2 and ((lr[1] as Dictionary)["at"] as Vector2).x > ((lr[0] as Dictionary)["at"] as Vector2).x,
+		"a long line did not wrap onto an indented row: %s" % str(lr))
 	# the control: far more than a card holds is cut short, and says so
 	var many := PackedStringArray()
 	for i in 40:
 		many.append("line %d of a great deal more writing than any card holds" % i)
 	var over := CardFaces.written_layout(look, "Too Much", many, hand)
 	var or_rows: Array = over["rows"]
-	_ok(String((or_rows[or_rows.size() - 1] as Dictionary)["text"]).ends_with("...") and float(over["pitch"]) <= minf(sz.x, sz.y) * CardFaces.PITCH.y + 0.01,
+	_ok(String((or_rows[or_rows.size() - 1] as Dictionary)["text"]).ends_with("...") and float(over["pitch"]) <= minf(sz.x, sz.y)
+		* CardFaces.PITCH.y + 0.01,
 		"the control: forty lines were not cut short at the smallest pitch")
 
 
@@ -123,17 +129,22 @@ func _no_picture() -> void:
 	for style in ["written", "line"]:
 		var ep := TableEpisode.open("written-check-" + style, 7)
 		DirAccess.make_dir_recursive_absolute(ep.dir)
-		ep.write_json("plan", {"look": {"frame": {"style": style}}, "spread": {"positions": [{"name": "the recipe"}, {"name": "a second"}]}})
+		ep.write_json("plan",
+			{"look": {"frame": {"style": style}}, "spread": {"positions": [{"name": "the recipe"}, {"name": "a second"}]}})
 		ep.write_json("draw", {"cards": [{"name": "A Brew"}, {"name": "Another Brew"}]})
 		var steps: Array = ep.steps()
 		var painted := steps.any(func(s: Variant) -> bool: return String(s).begins_with("image:card:") or String(s).begins_with("check:"))
 		var waits: Array = ep.needs("say:2")
 		if style == "written":
-			_ok(not painted and ep.written_card(1) and ep.written_card(2), "an episode of written cards paints or checks one: %s" % str(steps))
-			_ok(waits.has("design:2") and not waits.has("image:card:2") and not waits.has("check:2"), "a written card's passage waits for a painting: %s" % str(waits))
+			_ok(not painted and ep.written_card(1) and ep.written_card(2), "an episode of written cards paints or checks one: %s"
+				% str(steps))
+			_ok(waits.has("design:2") and not waits.has("image:card:2") and not waits.has("check:2"),
+				"a written card's passage waits for a painting: %s" % str(waits))
 		else:
-			_ok(painted and steps.has("image:card:2") and steps.has("check:2") and not ep.written_card(1), "the control: a printed card's episode paints and checks none: %s" % str(steps))
-			_ok(waits.has("image:card:2") and waits.has("check:2"), "the control: a printed card's passage waits for no painting: %s" % str(waits))
+			_ok(painted and steps.has("image:card:2") and steps.has("check:2") and not ep.written_card(1),
+				"the control: a printed card's episode paints and checks none: %s" % str(steps))
+			_ok(waits.has("image:card:2") and waits.has("check:2"),
+				"the control: a printed card's passage waits for no painting: %s" % str(waits))
 		for f in DirAccess.get_files_at(ep.dir):
 			DirAccess.remove_absolute(ep.dir.path_join(f))
 	TableEpisode.root = TableEpisode.ROOT
@@ -143,8 +154,11 @@ func _designer() -> void:
 	var card := {"name": "A Brew for Finding Your Way Home", "meaning": "lodestone, pepper, sage, quartz"}
 	var w: Dictionary = TablePrompts.designer("The Quiet Crucible", "", _written(), card, false, [], "front")
 	var said := String(w["prompt"])
-	_ok(said.contains("\"writing\"") and not said.contains("\"booklet\"") and not said.contains("\"art\"") and not said.contains("ILLUSTRATION"),
+	_ok(said.contains("\"writing\"") and not said.contains("\"booklet\"") and not said.contains("\"art\"")
+		and not said.contains("ILLUSTRATION"),
 		"a written card's designer is not asked for its writing alone:\n%s" % said.right(600))
-	var p: Dictionary = TablePrompts.designer("The Quiet Crucible", "", CardTable.sanitize_look({"frame": {"style": "line"}}), card, false, [], "front")
-	_ok(String(p["prompt"]).contains("\"booklet\"") and String(p["prompt"]).contains("\"art\"") and not String(p["prompt"]).contains("\"writing\""),
+	var p: Dictionary = TablePrompts.designer("The Quiet Crucible", "", CardTable.sanitize_look({"frame": {"style": "line"}}),
+		card, false, [], "front")
+	_ok(String(p["prompt"]).contains("\"booklet\"") and String(p["prompt"]).contains("\"art\"")
+		and not String(p["prompt"]).contains("\"writing\""),
 		"the control: a printed card's designer is not asked for its booklet and its illustration")

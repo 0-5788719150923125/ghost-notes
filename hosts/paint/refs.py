@@ -1,8 +1,8 @@
 """A reference to paint, read from an episode's folder - never written (TEST_PLAN.md, "Read-only").
 
 From the episode: the face painted first (`face_ref.png`, three pixels a millimeter over the surface's frame), the surface's frame
-(`skin.json`), the table's paints (`table.json`: its creams, a finish - polish 0.9 or more, a gloss - left out as TablePaint leaves
-it out of a ground) and the bare surface's color (the material of the part marked `skin`).
+(`skin.json`), the table's paints (`table.json`: its creams, a finish - polish 0.9 or more, a gloss - left out as TablePaint
+leaves it out of a ground) and the bare surface's color (the material of the part marked `skin`).
 """
 import json
 from pathlib import Path
@@ -31,8 +31,8 @@ class Reference:
                        if m.get("kind") == "cream" and float(m.get("polish") or 0.0) < FINISH_POLISH}
         self.bare = hex_rgb(self._skin_color(table, mats))
         img = Image.open(folder / "face_ref.png").convert("RGBA")
-        # (...the color past its edge the nearest of its own: what lies beyond is clear, often black, and blurred or resized it had drawn
-        # a dark rim round the face)
+        # (...the color past its edge the nearest of its own: what lies beyond is clear, often black, and blurred or resized it
+        # had drawn a dark rim round the face)
         img = Image.fromarray(_filled(np.asarray(img)))
         self.hi = np.asarray(img).astype(float) / 255.0          # the picture at its own resolution
         self.hi_px = self.hi.shape[1] / self.frame[0]

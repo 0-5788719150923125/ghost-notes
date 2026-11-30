@@ -43,8 +43,8 @@ var playhead := -1.0
 ## (item: Dictionary, from: float, to: float) -> String: item of the group picked moved to [from, to] (group seconds), "" if
 ## written; invalid, the dock is read-only.
 var edit: Callable = Callable()
-## (what: Dictionary, box: VBoxContainer) -> void: the owner fills the inspector for what is picked - `{item, group}` for a block or
-## flag picked on the lanes, or what [method inspect] was handed. Invalid, the inspector says only what an item is.
+## (what: Dictionary, box: VBoxContainer) -> void: the owner fills the inspector for what is picked - `{item, group}` for a block
+## or flag picked on the lanes, or what [method inspect] was handed. Invalid, the inspector says only what an item is.
 var inspector: Callable = Callable()
 ## () -> String: the last edit made from here taken back, "" when it was, else why not. Invalid, there is no Undo.
 var undo: Callable = Callable()
@@ -53,7 +53,8 @@ var inspected := {}
 ## () -> float: where the show is, in the timeline's seconds (-1 for nowhere) - the transport's own position unless its owner says
 ## otherwise (an episode's timeline begins at its first word, the show's after the intro).
 var clock: Callable = func() -> float: return Spectrum.scrub_position() if Spectrum.timed() else -1.0
-## (t: float) -> void: the show moved to [param t] seconds of the timeline - the strip scrubbed, a row of the Timeline card pressed.
+## (t: float) -> void: the show moved to [param t] seconds of the timeline - the strip scrubbed, a row of the Timeline card
+## pressed.
 var seek: Callable = func(t: float) -> void: Spectrum.seek(t)
 
 var _root: PanelContainer
@@ -82,7 +83,8 @@ func _process(_delta: float) -> void:
 	# The panel beside it hides and shows (F2): followed, as the storyboard's editor follows it
 	if Engine.get_process_frames() % 10 == 0:
 		_place()
-	# The playhead, the show's own: on the strip across the show, and on the lanes inside the group picked - which follows the show while it plays
+	# The playhead, the show's own: on the strip across the show, and on the lanes inside the group picked - which follows the
+	# show while it plays
 	var t := float(clock.call()) if clock.is_valid() else -1.0
 	if absf(t - playhead) < 0.001:
 		return
@@ -119,7 +121,8 @@ func timeline_items() -> Array:
 				its.append(it)
 		its.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
 		for it in its:
-			out.append({"label": String((it as Dictionary).get("label", "")), "at": float(g["start"]) + float((it as Dictionary)["at"]),
+			out.append({"label": String((it as Dictionary).get("label", "")), "at": float(g["start"])
+				+ float((it as Dictionary)["at"]),
 				"kind": String((it as Dictionary)["kind"]), "group": gi, "item": it})
 	return out
 
@@ -279,7 +282,8 @@ func _show_inspector() -> void:
 		c.queue_free()
 	if inspected.is_empty():
 		var hint := Label.new()
-		hint.text = "Pick a block or a flag to see it here." + (" Click something on the stage to pick it." if inspector.is_valid() else "")
+		hint.text = "Pick a block or a flag to see it here." \
+			+ (" Click something on the stage to pick it." if inspector.is_valid() else "")
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.add_theme_font_size_override("font_size", 12)
 		hint.modulate = Color(1, 1, 1, 0.55)
@@ -385,7 +389,8 @@ func _refresh() -> void:
 			"span": Vector2(float(g["start"]), float(g["start"]) + float(g["length"]))})
 	_view.refresh(float(timeline.get("length", 1.0)))
 	_summary.text = "%d %s · %s · %d items · %s" % [groups.size(), "group" if groups.size() == 1 else "groups",
-		Clock.text(float(timeline.get("length", 0.0))), items, Timeline.label_of(Timeline.CLOCKS, String(timeline.get("clock", "seconds")))]
+		Clock.text(float(timeline.get("length", 0.0))), items,
+			Timeline.label_of(Timeline.CLOCKS, String(timeline.get("clock", "seconds")))]
 	var wrong := Timeline.check(timeline)
 	# ...and what its reader found wrong in what it says (an episode's cue naming nothing)
 	wrong.append_array(PackedStringArray(timeline.get("problems", [])))

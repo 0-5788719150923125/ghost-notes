@@ -2,9 +2,10 @@ extends RefCounted
 class_name OrnamentDesign
 
 ## OrnamentDesign - one kept ornament or texture being made and refined (next/library.md): the code its designer works on through
-## its tools ([OrnamentTools]), the conversation it works in ([WriterChat], kept in its folder with rules/table/ornament_designer.yaml,
-## told which of the two it writes), and what a turn leaves: code that changed, passes [method Ornaments.check] and compiles is a new
-## version, used from then on ([method OrnamentLibrary.add_version]) - every prop wearing it by name draws it.
+## its tools ([OrnamentTools]), the conversation it works in ([WriterChat], kept in its folder with
+## rules/table/ornament_designer.yaml, told which of the two it writes), and what a turn leaves: code that changed, passes [method
+## Ornaments.check] and compiles is a new version, used from then on ([method OrnamentLibrary.add_version]) - every prop wearing
+## it by name draws it.
 ##
 ## Made and refined in a Refine… window ([TextRefine], [method open]): its first turn is the author saying what the ornament is,
 ## which becomes its words. One design an ornament, held while the process runs and polled each frame by a node of its own
@@ -43,8 +44,9 @@ static func of(ornament: String) -> OrnamentDesign:
 	return d
 
 
-## The design of [param ornament] let go, where it was renamed or removed: its window closed, its conversation's turn left as it is.
-## Whether the Refine… of the ornament named [param ornament] stands open: only looked at, nothing made (a list draws its button so).
+## The design of [param ornament] let go, where it was renamed or removed: its window closed, its conversation's turn left as it
+## is. Whether the Refine… of the ornament named [param ornament] stands open: only looked at, nothing made (a list draws its
+## button so).
 static func open_now(ornament: String) -> bool:
 	var d: OrnamentDesign = _open.get(ornament)
 	return d != null and d.is_open()
@@ -78,7 +80,8 @@ func _init(ornament: String) -> void:
 	_was_busy = chat.busy()
 
 
-## What the designer is told it works on: the system prompt's names (rules/table/ornament_designer.yaml), `texture` where it writes one.
+## What the designer is told it works on: the system prompt's names (rules/table/ornament_designer.yaml), `texture` where it
+## writes one.
 func about() -> Dictionary:
 	var texture := kind == OrnamentLibrary.TEXTURE
 	return {"what": "the code of a texture" if texture else "the code of an ornament", "name": name,
@@ -138,8 +141,8 @@ func poll() -> void:
 	changed.emit()
 
 
-## The draft as a new version, where it changed, passes [method Ornaments.check] and compiles: its index, -1 for none kept ([member
-## error] says why, where something was wrong).
+## The draft as a new version, where it changed, passes [method Ornaments.check] and compiles: its index, -1 for none kept
+## ([member error] says why, where something was wrong).
 func keep_draft(said := "") -> int:
 	if draft.strip_edges().is_empty() or draft.strip_edges() == OrnamentLibrary.code_of(name).strip_edges():
 		return -1

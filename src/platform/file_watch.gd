@@ -3,8 +3,8 @@ class_name FileWatch
 
 ## FileWatch - the one place a file changing on the disk is noticed. Whoever needs to know asks to be told ([method watch]) and is
 ## called back once the file changes, is made, or is removed; the disk is looked at for every watched file together, at most once
-## each [constant EVERY] seconds, on the main loop's frame - never by a format's or a card's own frame, and never by re-reading the
-## file to compare it. A watcher that is freed is dropped.
+## each [constant EVERY] seconds, on the main loop's frame - never by a format's or a card's own frame, and never by re-reading
+## the file to compare it. A watcher that is freed is dropped.
 ##
 ## Test: tests/platform/file_watch_check.gd.
 
@@ -44,7 +44,8 @@ static func unwatch(path: String, owner: Object) -> void:
 			_watched.erase(key)
 
 
-## When the file at [param path] last changed (its modified time), 0 where there is none: what a watcher keeps to tell a change by.
+## When the file at [param path] last changed (its modified time), 0 where there is none: what a watcher keeps to tell a change
+## by.
 static func stamp(path: String) -> int:
 	return int(FileAccess.get_modified_time(path)) if not path.is_empty() and FileAccess.file_exists(path) else 0
 

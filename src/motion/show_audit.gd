@@ -1,21 +1,21 @@
 extends RefCounted
 class_name ShowAudit
 
-## ShowAudit - what must always hold of the things a show moves, checked over its frames: nothing passes into another thing or comes
-## up against the eye, nothing in view moves too fast, jerks, whips back and forth, pops in or out or jumps, nothing held is frozen,
-## and no two things of one kind move as one. Each kind of wrong is a row ([constant RULES]) with what it allows; each is said once
-## for every stretch it goes on for, with its worst and when ([method findings], [method report]).
+## ShowAudit - what must always hold of the things a show moves, checked over its frames: nothing passes into another thing or
+## comes up against the eye, nothing in view moves too fast, jerks, whips back and forth, pops in or out or jumps, nothing held is
+## frozen, and no two things of one kind move as one. Each kind of wrong is a row ([constant RULES]) with what it allows; each is
+## said once for every stretch it goes on for, with its worst and when ([method findings], [method report]).
 ##
-## Pure: frames in, findings out, no nodes ([RigSamples] samples a mounted format; a probe drives a show over its time). A frame is
-## `{t, eye: {xf, near, fov (vertical degrees), aspect}, things: {key: {kind, xf (world), box (AABB in its own space), held, shown,
-## parts}}}`, handed in order of time to [method add]. `parts` (each `{xf (in the thing's space), box (in the part's own), round, soft,
-## bends}`) are what `through` and `eye` measure where a thing has them - a round part as the ball inside its box, two soft parts (fur)
-## giving to each other, and a part that bends (a brush's hairs) giving to anything - else the thing's box. A frame with no eye has
-## everything in view.
+## Pure: frames in, findings out, no nodes ([RigSamples] samples a mounted format; a probe drives a show over its time). A frame
+## is `{t, eye: {xf, near, fov (vertical degrees), aspect}, things: {key: {kind, xf (world), box (AABB in its own space), held,
+## shown, parts}}}`, handed in order of time to [method add]. `parts` (each `{xf (in the thing's space), box (in the part's own),
+## round, soft, bends}`) are what `through` and `eye` measure where a thing has them - a round part as the ball inside its box,
+## two soft parts (fur) giving to each other, and a part that bends (a brush's hairs) giving to anything - else the thing's box. A
+## frame with no eye has everything in view.
 ##
-## Speeds are a thing's middle over [constant SPAN], so what is found does not hang on how often frames are taken (30-60 a second).
-## A pair already inside each other the first time both are seen is AS BUILT ([method built]): said apart, and found only where it
-## goes deeper than that. Gate: tests/motion/show_audit_unit.gd.
+## Speeds are a thing's middle over [constant SPAN], so what is found does not hang on how often frames are taken (30-60 a
+## second). A pair already inside each other the first time both are seen is AS BUILT ([method built]): said apart, and found only
+## where it goes deeper than that. Gate: tests/motion/show_audit_unit.gd.
 
 ## Every kind of wrong: `unit` what its worst is said in, `seen` whether it counts only while the thing is in view, and its own
 ## thresholds - each from what a person watching sees.
@@ -37,8 +37,8 @@ const RULES := {
 	"unison": {"label": "In unison", "unit": "", "seen": true, "match": 0.97, "window": 3.0, "moving": 0.003,
 		"blurb": "Two things of one kind, both moving (each over 3 mm/s), whose motions over 3 s match closer than 0.97: two hands never move as one, nor start together to the frame."},
 }
-## How long a thing's speed is measured over (s), how long a rule may go quiet and still be the same stretch (s), and how much of a
-## thing's past is kept (s).
+## How long a thing's speed is measured over (s), how long a rule may go quiet and still be the same stretch (s), and how much of
+## a thing's past is kept (s).
 const SPAN := 0.1
 const GAP := 1.0
 const KEEP := 1.0
@@ -64,8 +64,8 @@ const EASE_PEAK := 1.875
 const PACE_SHARE := 0.9
 
 
-## The least time (s) a move [param way] meters long takes, eased smoothly ([constant EASE_PEAK]), and never found `speed` - what a
-## format's motion reads, so what moves things and what audits them hold one number.
+## The least time (s) a move [param way] meters long takes, eased smoothly ([constant EASE_PEAK]), and never found `speed` - what
+## a format's motion reads, so what moves things and what audits them hold one number.
 static func least_secs(way: float, peak := EASE_PEAK) -> float:
 	return absf(way) * peak / (float(Registry.field(RULES, "speed", "most", 1.5)) * PACE_SHARE)
 
@@ -100,9 +100,9 @@ func add(frame: Dictionary) -> void:
 	_frames += 1
 
 
-## Every wrong found: each `{rule, things, t0, t1, worst, at, seen, say}` - `things` the keys of what did it (a pair's sorted), `worst`
-## in the rule's `unit` and `at` when, `seen` whether any of it was in view, `say` what the worst moment was in words. In the order
-## each began.
+## Every wrong found: each `{rule, things, t0, t1, worst, at, seen, say}` - `things` the keys of what did it (a pair's sorted),
+## `worst` in the rule's `unit` and `at` when, `seen` whether any of it was in view, `say` what the worst moment was in words. In
+## the order each began.
 func findings() -> Array:
 	return _found
 
@@ -112,9 +112,9 @@ func of(rule: String) -> Array:
 	return _found.filter(func(f: Dictionary) -> bool: return String(f["rule"]) == rule)
 
 
-## The most each rule measured anywhere it counts, whether it broke or not: `{rule: {things, t, value}}`, `value` in the rule's unit
-## (`eye`: how far inside the clearance, below 0 outside it; `through`: how much deeper than as built). How near a show comes to each
-## rule, so a clean report is seen to have looked.
+## The most each rule measured anywhere it counts, whether it broke or not: `{rule: {things, t, value}}`, `value` in the rule's
+## unit (`eye`: how far inside the clearance, below 0 outside it; `through`: how much deeper than as built). How near a show comes
+## to each rule, so a clean report is seen to have looked.
 func peaks() -> Dictionary:
 	return _peaks
 
@@ -143,11 +143,14 @@ func report() -> String:
 	for f in said:
 		var rule := String(f["rule"])
 		counts[rule] = int(counts.get(rule, 0)) + 1
-		lines.append("  AUDIT %8.2f - %8.2f  %-8s %s: %s at %.2f%s%s" % [float(f["t0"]), float(f["t1"]), rule, ", ".join(PackedStringArray(f["things"])),
-			amount(rule, float(f["worst"])), float(f["at"]), (" - " + String(f["say"])) if not String(f["say"]).is_empty() else "",
+		lines.append("  AUDIT %8.2f - %8.2f  %-8s %s: %s at %.2f%s%s"
+			% [float(f["t0"]), float(f["t1"]), rule, ", ".join(PackedStringArray(f["things"])),
+			amount(rule, float(f["worst"])), float(f["at"]), (" - " + String(f["say"])) if not String(f["say"]).is_empty()
+				else "",
 			"" if bool(f["seen"]) else " (never in view)"])
 	for b in built():
-		lines.append("  AUDIT as built: %s, %.1f cm into each other" % [", ".join((b as Dictionary)["things"]), float((b as Dictionary)["depth"])])
+		lines.append("  AUDIT as built: %s, %.1f cm into each other"
+			% [", ".join((b as Dictionary)["things"]), float((b as Dictionary)["depth"])])
 	for rule in RULES:
 		if _peaks.has(rule):
 			var pk: Dictionary = _peaks[rule]
@@ -158,7 +161,8 @@ func report() -> String:
 					amt = "%.1f cm from the eye" % (float(Registry.field(RULES, "eye", "clear", 0.0)) * 100.0 - v)
 				"through":
 					amt = "%.1f cm into each other past as built" % v
-			lines.append("  AUDIT nearest  %-8s %s at %.2f (%s)" % [rule, amt, float(pk["t"]), ", ".join(PackedStringArray(pk["things"]))])
+			lines.append("  AUDIT nearest  %-8s %s at %.2f (%s)"
+				% [rule, amt, float(pk["t"]), ", ".join(PackedStringArray(pk["things"]))])
 	if said.is_empty():
 		lines.append("  AUDIT clean: no rule broken over %.1f s (%d frames)" % [maxf(_last_t - _t0, 0.0), _frames])
 	else:
@@ -166,7 +170,8 @@ func report() -> String:
 		for rule in RULES:
 			if counts.has(rule):
 				parts.append("%s %d" % [rule, int(counts[rule])])
-		lines.append("  AUDIT %d finding%s over %.1f s (%d frames): %s" % [said.size(), "" if said.size() == 1 else "s", maxf(_last_t - _t0, 0.0),
+		lines.append("  AUDIT %d finding%s over %.1f s (%d frames): %s"
+			% [said.size(), "" if said.size() == 1 else "s", maxf(_last_t - _t0, 0.0),
 			_frames, ", ".join(parts)])
 	return "\n".join(lines)
 
@@ -184,8 +189,8 @@ static func amount(rule: String, v: float) -> String:
 
 # --- a frame's things --------------------------------------------------------------------------------------------------
 
-## Thing [param d] as the rules read it: its own fields, its middle and corners in the world, its parts in the world, whether it is in
-## view, and whether it is in front of the eye at all (the near plane left out).
+## Thing [param d] as the rules read it: its own fields, its middle and corners in the world, its parts in the world, whether it
+## is in view, and whether it is in front of the eye at all (the near plane left out).
 func _derive(d: Dictionary, eye: Dictionary) -> Dictionary:
 	var xf: Transform3D = d.get("xf", Transform3D.IDENTITY)
 	var box: AABB = d.get("box", AABB())
@@ -211,7 +216,8 @@ static func _corners(xf: Transform3D, box: AABB) -> PackedVector3Array:
 
 
 ## Whether points [param pts] (a box's corners) are in eye [param eye]'s view, by its frustum (the near plane with [param near],
-## else only what is behind the eye left out): a box every corner of which is outside one plane is out of it. With no eye, in view.
+## else only what is behind the eye left out): a box every corner of which is outside one plane is out of it. With no eye, in
+## view.
 static func _in_view(eye: Dictionary, pts: PackedVector3Array, near: bool) -> bool:
 	if not (eye.get("xf") is Transform3D):
 		return true
@@ -233,8 +239,8 @@ static func _in_view(eye: Dictionary, pts: PackedVector3Array, near: bool) -> bo
 
 # --- the rules -----------------------------------------------------------------------------------------------------------
 
-## Rule [param rule]'s measure of [param things] at [param t], [param value] in its unit, kept where it is the most yet - anywhere the
-## rule counts ([param seen]).
+## Rule [param rule]'s measure of [param things] at [param t], [param value] in its unit, kept where it is the most yet - anywhere
+## the rule counts ([param seen]).
 func _peak(rule: String, things: Array, t: float, value: float, seen: bool) -> void:
 	if bool(Registry.field(RULES, rule, "seen", false)) and not seen:
 		return
@@ -242,8 +248,8 @@ func _peak(rule: String, things: Array, t: float, value: float, seen: bool) -> v
 		_peaks[rule] = {"things": things, "t": t, "value": value}
 
 
-## A wrong of rule [param rule] by [param things] at [param t], [param worst] in its unit: the stretch it is part of grown, or a new one
-## begun where the last went quiet over [constant GAP].
+## A wrong of rule [param rule] by [param things] at [param t], [param worst] in its unit: the stretch it is part of grown, or a
+## new one begun where the last went quiet over [constant GAP].
 func _note(rule: String, things: Array, t: float, worst: float, seen: bool, say := "") -> void:
 	if bool(Registry.field(RULES, rule, "seen", false)) and not seen:
 		return
@@ -275,7 +281,8 @@ func _pop(t: float, dt: float, now: Dictionary) -> void:
 		elif bool(d["shown"]) and dt > 0.0:
 			var step := (d["middle"] as Vector3).distance_to(was["middle"])
 			if step / dt > jump:
-				_note("pop", [k], t, step * 100.0, bool(d["view"]) or bool(was["view"]), "jumps %.1f cm in %.3f s" % [step * 100.0, dt])
+				_note("pop", [k], t, step * 100.0, bool(d["view"]) or bool(was["view"]), "jumps %.1f cm in %.3f s"
+					% [step * 100.0, dt])
 				# (measured afresh from here: the jump is said once, never as a speed too)
 				_past.erase(k)
 	for k in _was:
@@ -334,9 +341,10 @@ func _motion(k: String, t: float, now: Dictionary) -> void:
 	_frozen(k, t, d)
 
 
-## `reverse`: thing [param k]'s speed [param v] now, fast, the way back from a speed as fast a little before - and far enough between
-## to be a swing, not a knock.
-func _reverse(k: String, t: float, v: Vector3, ts: PackedFloat64Array, ps: PackedVector3Array, vs: PackedVector3Array, ok: PackedByteArray,
+## `reverse`: thing [param k]'s speed [param v] now, fast, the way back from a speed as fast a little before - and far enough
+## between to be a swing, not a knock.
+func _reverse(k: String, t: float, v: Vector3, ts: PackedFloat64Array, ps: PackedVector3Array, vs: PackedVector3Array,
+	ok: PackedByteArray,
 		view: bool) -> void:
 	var fast := float(Registry.field(RULES, "reverse", "fast", INF))
 	var within := float(Registry.field(RULES, "reverse", "within", 0.0))
@@ -358,7 +366,8 @@ func _reverse(k: String, t: float, v: Vector3, ts: PackedFloat64Array, ps: Packe
 			continue
 		_peak("reverse", [k], t, minf(v.length(), vs[j].length()), view)
 		if minf(v.length(), vs[j].length()) > fast:
-			_note("reverse", [k], t, minf(v.length(), vs[j].length()), view, "%.2f m/s one way, %.2f m/s back %.2f s later, over %.1f cm" % [
+			_note("reverse", [k], t, minf(v.length(), vs[j].length()), view,
+				"%.2f m/s one way, %.2f m/s back %.2f s later, over %.1f cm" % [
 				vs[j].length(), v.length(), t - ts[j], reach * 100.0])
 			return
 
@@ -410,7 +419,8 @@ func _unison(t: float, now: Dictionary) -> void:
 				var key := a + "|" + b
 				var va: Variant = _speed_now(a)
 				var vb: Variant = _speed_now(b)
-				if va == null or vb == null or not bool((now[a] as Dictionary)["view"]) or not bool((now[b] as Dictionary)["view"]):
+				if va == null or vb == null or not bool((now[a] as Dictionary)["view"]) \
+					or not bool((now[b] as Dictionary)["view"]):
 					continue
 				kept[key] = true
 				if not _pairs.has(key):
@@ -444,7 +454,8 @@ func _unison(t: float, now: Dictionary) -> void:
 				var m := dot / sqrt(na * nb)
 				_peak("unison", [a, b], t, m, true)
 				if m > match_:
-					_note("unison", [a, b], t, m, true, "both moving %.0f and %.0f mm/s" % [sqrt(na / count) * 1000.0, sqrt(nb / count) * 1000.0])
+					_note("unison", [a, b], t, m, true, "both moving %.0f and %.0f mm/s"
+						% [sqrt(na / count) * 1000.0, sqrt(nb / count) * 1000.0])
 	# a pair not both in view begins its window again
 	for key in _pairs.keys():
 		if not kept.has(key):
@@ -490,12 +501,13 @@ func _through(t: float, now: Dictionary) -> void:
 ## Whether thing [param k] ([param d] now) stands otherwise than it did the frame before.
 func _moved(k: String, d: Dictionary) -> bool:
 	var was: Dictionary = _was.get(k, {})
-	return was.is_empty() or not (was["xf"] as Transform3D).is_equal_approx(d["xf"]) or not (was["box"] as AABB).is_equal_approx(d["box"]) \
+	return was.is_empty() or not (was["xf"] as Transform3D).is_equal_approx(d["xf"]) \
+		or not (was["box"] as AABB).is_equal_approx(d["box"]) \
 		or not is_same(was["parts"], d["parts"])
 
 
-## How deep things [param da] and [param db] are in each other (m): the deepest any part of the one is in any part of the other, 0 for
-## apart; two soft parts give to each other, and a part that bends to anything.
+## How deep things [param da] and [param db] are in each other (m): the deepest any part of the one is in any part of the other, 0
+## for apart; two soft parts give to each other, and a part that bends to anything.
 static func _depth_of(da: Dictionary, db: Dictionary) -> float:
 	var deepest := 0.0
 	var pa: Array = _placed(da)
@@ -510,8 +522,8 @@ static func _depth_of(da: Dictionary, db: Dictionary) -> float:
 	return deepest
 
 
-## Thing [param d]'s parts where they are in the world: each `{c, axes (unit), half, round, r, soft, bends, aabb}` - worked out once a
-## frame.
+## Thing [param d]'s parts where they are in the world: each `{c, axes (unit), half, round, r, soft, bends, aabb}` - worked out
+## once a frame.
 static func _placed(d: Dictionary) -> Array:
 	if d.has("placed"):
 		return d["placed"]
@@ -541,8 +553,8 @@ static func _placed(d: Dictionary) -> Array:
 	return out
 
 
-## How deep placed parts [param x] and [param y] are in each other (m), 0 for apart: two boxes by their separating axes, a ball by its
-## middle's way to the other.
+## How deep placed parts [param x] and [param y] are in each other (m), 0 for apart: two boxes by their separating axes, a ball by
+## its middle's way to the other.
 static func _part_depth(x: Dictionary, y: Dictionary) -> float:
 	if bool(x["round"]) and bool(y["round"]):
 		return maxf(float(x["r"]) + float(y["r"]) - (x["c"] as Vector3).distance_to(y["c"]), 0.0)
@@ -571,8 +583,8 @@ static func _ball_box(ball: Dictionary, box: Dictionary) -> float:
 	return float(ball["r"]) + inside
 
 
-## How deep boxes [param x] and [param y] are in each other (m): the least they overlap along any axis that could part them, 0 where
-## one does.
+## How deep boxes [param x] and [param y] are in each other (m): the least they overlap along any axis that could part them, 0
+## where one does.
 static func _box_box(x: Dictionary, y: Dictionary) -> float:
 	var ax: Array = x["axes"]
 	var ay: Array = y["axes"]
@@ -590,8 +602,10 @@ static func _box_box(x: Dictionary, y: Dictionary) -> float:
 		var axis: Vector3 = l
 		if axis.is_zero_approx():
 			continue
-		var rx := absf((ax[0] as Vector3).dot(axis)) * hx.x + absf((ax[1] as Vector3).dot(axis)) * hx.y + absf((ax[2] as Vector3).dot(axis)) * hx.z
-		var ry := absf((ay[0] as Vector3).dot(axis)) * hy.x + absf((ay[1] as Vector3).dot(axis)) * hy.y + absf((ay[2] as Vector3).dot(axis)) * hy.z
+		var rx := absf((ax[0] as Vector3).dot(axis)) * hx.x + absf((ax[1] as Vector3).dot(axis)) * hx.y \
+			+ absf((ax[2] as Vector3).dot(axis)) * hx.z
+		var ry := absf((ay[0] as Vector3).dot(axis)) * hy.x + absf((ay[1] as Vector3).dot(axis)) * hy.y \
+			+ absf((ay[2] as Vector3).dot(axis)) * hy.z
 		var over := rx + ry - absf(rel.dot(axis))
 		if over <= 0.0:
 			return 0.0
@@ -616,7 +630,8 @@ func _eye(t: float, eye: Dictionary, now: Dictionary) -> void:
 			nearest = minf(nearest, _distance(at, p))
 		_peak("eye", [k], t, (clear - nearest) * 100.0, true)
 		if nearest < clear:
-			_note("eye", [k], t, (clear - nearest) * 100.0, true, ("its nearest surface %.1f cm from the eye" % (maxf(nearest, 0.0) * 100.0))
+			_note("eye", [k], t, (clear - nearest) * 100.0, true,
+				("its nearest surface %.1f cm from the eye" % (maxf(nearest, 0.0) * 100.0))
 				+ (", cut open by the near plane" if nearest < near else ""))
 
 
@@ -634,7 +649,8 @@ static func _distance(at: Vector3, p: Dictionary) -> float:
 	return sqrt(gap)
 
 
-## Where a past of times [param ts] and places [param ps] was at time [param t], between the two either side; null before it begins.
+## Where a past of times [param ts] and places [param ps] was at time [param t], between the two either side; null before it
+## begins.
 static func _at(ts: PackedFloat64Array, ps: PackedVector3Array, t: float) -> Variant:
 	if ts.is_empty() or t < ts[0] - 1e-6:
 		return null

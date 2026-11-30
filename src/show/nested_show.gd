@@ -3,18 +3,18 @@ class_name NestedShow
 
 ## NestedShow - another note's show played inside this one, live (a Dispatch desk's terminal, `play (terminal): NOTE`): its own
 ## Director ([member Director.nested]) walking that note's seed's scenes, or its storyboard, in that note's format, drawn into a
-## viewport of its own with a world of its own - as the comic draws scenes into its panels - and hearing that note's song
-## ([member Spectrum.nested]: its baked frames read on the host's clock, its sound in the room), its words over the whole frame of the
-## show it plays in (its song's sidecar, in its own Look's way of showing them - the credits where it names none). Nothing is rendered
+## viewport of its own with a world of its own - as the comic draws scenes into its panels - and hearing that note's song ([member
+## Spectrum.nested]: its baked frames read on the host's clock, its sound in the room), its words over the whole frame of the show
+## it plays in (its song's sidecar, in its own Look's way of showing them - the credits where it names none). Nothing is rendered
 ## ahead: what the note is now is what plays.
 ##
 ## It is handed what the host found of the note (`{title, song, stream, frames, storyboard, format, reveal, secs}`: its title, its
 ## song's file and the song loaded, that song's bake, its storyboard in its loaded form or {}, its format's key, how its words are
 ## shown, its length - [method prepared]). A note with no song is a silent show ([method Spectrum.hear_silence]): its storyboard
-## times it, and what its stage names (a puppet's rig, a painted set) is read in [method prepared], so it is up at its first frame. The host moves its clock ([method play_at]) and shows its
-## picture ([method texture]): it steps only forward on that clock, a clock gone back past where it was walks a written show there
-## (round again on a loop) or starts a seeded one again, and a leap forward is the Director's own seek, as the session's is. Its
-## Director and song are stepped by the host alone.
+## times it, and what its stage names (a puppet's rig, a painted set) is read in [method prepared], so it is up at its first
+## frame. The host moves its clock ([method play_at]) and shows its picture ([method texture]): it steps only forward on that
+## clock, a clock gone back past where it was walks a written show there (round again on a loop) or starts a seeded one again, and
+## a leap forward is the Director's own seek, as the session's is. Its Director and song are stepped by the host alone.
 
 ## The size it is drawn at: a 4:3 screen's.
 const SIZE := Vector2i(960, 720)
@@ -44,8 +44,8 @@ func _init(note: Dictionary) -> void:
 	_note = note
 
 
-## [param note] (what was found of it) with its song loaded (`stream`) and its bake read (`frames`): slow - a worker's, or a render's
-## own.
+## [param note] (what was found of it) with its song loaded (`stream`) and its bake read (`frames`): slow - a worker's, or a
+## render's own.
 static func prepared(note: Dictionary) -> Dictionary:
 	var out := note.duplicate()
 	var path := String(note.get("song", ""))
@@ -137,7 +137,8 @@ func _begin() -> void:
 	_song.name = "Song"
 	_song.nested = true
 	add_child(_song)
-	_song.set_process(false)             # stepped by its host alone (a node with `_process` is set processing as it enters the tree)
+	# stepped by its host alone (a node with `_process` is set processing as it enters the tree)
+	_song.set_process(false)
 	if String(_note.get("song", "")).is_empty():
 		_song.hear_silence(String(_note.get("title", "")))
 	else:

@@ -6,7 +6,8 @@ extends Node
 ## answered with.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table_show/set_dresser_look_probe.gd 300 \
-##       --show truthful-tarot --seed 26551 [--spec <table.json>] [--air <effects.json>] [--light <light.json>] [--out /tmp/sd/look]
+##       --show truthful-tarot --seed 26551 [--spec <table.json>] [--air <effects.json>] [--light <light.json>] [--out
+##       /tmp/sd/look]
 ##
 ## The description is the episode's own `table.json` unless `--spec` names another - its `top` and
 ## `layers`, when it has them, put first and seen from above (`overhead`); `--air` puts a
@@ -64,7 +65,8 @@ func _run() -> void:
 	# A folder per episode: the preview copies an episode's pictures only when they are newer than the
 	# copies it has, so two episodes sharing one would show the first one's cloth and room
 	var dir := ProjectSettings.globalize_path("user://set_dresser_look/%s_%d" % [show, seed])
-	DirAccess.make_dir_recursive_absolute(_out.get_base_dir() if _out.is_absolute_path() else ProjectSettings.globalize_path(_out).get_base_dir())
+	DirAccess.make_dir_recursive_absolute(_out.get_base_dir() if _out.is_absolute_path()
+		else ProjectSettings.globalize_path(_out).get_base_dir())
 	var tools := SetDresserTools.new(ep, plan as Dictionary, dir, name, byline)
 	print("set_dresser_look_probe: %s #%d, %d things; sees %s, stands %s" % [show, seed,
 		((table as Dictionary).get("things", []) as Array).size(), TablePreview.can_see(), TablePreview.can_set()])
@@ -89,8 +91,10 @@ func _run() -> void:
 	if not effects.is_empty():
 		await _call(tools, "put", {"effects": effects}, "air")
 		for e in effects:
-			await _call(tools, "watch", {"name": String((e as Dictionary).get("name", ""))}, "watch_" + String((e as Dictionary).get("name", "")).replace(" ", "_"))
-	var lv: Variant = JSON.parse_string(FileAccess.get_file_as_string(light_path)) if not light_path.is_empty() else (table as Dictionary).get("light")
+			await _call(tools, "watch", {"name": String((e as Dictionary).get("name", ""))}, "watch_"
+				+ String((e as Dictionary).get("name", "")).replace(" ", "_"))
+	var lv: Variant = JSON.parse_string(FileAccess.get_file_as_string(light_path)) if not light_path.is_empty() \
+		else (table as Dictionary).get("light")
 	var light: Dictionary = {}
 	if lv is Dictionary:
 		light = ((lv as Dictionary)["light"] as Dictionary) if (lv as Dictionary).get("light") is Dictionary else lv as Dictionary
@@ -138,13 +142,15 @@ func _run() -> void:
 func _call(tools: SetDresserTools, name: String, args: Dictionary, tag: String) -> void:
 	var t0 := Time.get_ticks_msec()
 	var r: Dictionary = await tools.call_tool(name, args)
-	print("\n== %s (%d ms)%s\n%s" % [name, Time.get_ticks_msec() - t0, "  ERROR" if bool(r.get("error", false)) else "", String(r.get("text", ""))])
+	print("\n== %s (%d ms)%s\n%s"
+		% [name, Time.get_ticks_msec() - t0, "  ERROR" if bool(r.get("error", false)) else "", String(r.get("text", ""))])
 	var i := 0
 	for img in r.get("images", []):
 		var path := "%s_%s%s.png" % [_out, tag, "" if i == 0 else str(i)]
 		(img as Image).save_png(path)
 		var flat := _uniform(img as Image)
-		print("   picture: %s (%dx%d)%s" % [path, (img as Image).get_width(), (img as Image).get_height(), "  UNIFORM" if flat else ""])
+		print("   picture: %s (%dx%d)%s"
+			% [path, (img as Image).get_width(), (img as Image).get_height(), "  UNIFORM" if flat else ""])
 		i += 1
 
 

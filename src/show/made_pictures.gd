@@ -93,7 +93,8 @@ func _open(i: int) -> void:
 		_window = PictureWindow.new()
 		add_child(_window)
 	var r: Dictionary = _shown[i]
-	var words := "Painted by the episode's agents. To paint it again, use its row on the Pipeline card: %s." % String(r["label"]) \
+	var words := "Painted by the episode's agents. To paint it again, use its row on the Pipeline card: %s." \
+		% String(r["label"]) \
 		if not String(r.get("row", "")).is_empty() else "Painted by the episode's agents."
 	_window.fill(String(r["label"]), String(r["path"]), words, i, _shown.size(), "", func(d: int) -> void: _open(i + d), [], "picture")
 	if not _window.visible:

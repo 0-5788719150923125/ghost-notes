@@ -218,7 +218,8 @@ func _capture(stage: SubViewport, cut: int, travel := -1.0) -> void:
 	if _format_key == "comic":
 		print("      panels: %s" % _panel_line(_format))
 		print("      shot:   %s" % _format.shot_debug())
-	print("    %s  (luma %.3f, spread %.3f, page covers %.2f, aim moved %.4f/s, read panel %.2f of frame, texture x%.2f)%s%s%s" % [
+	print("    %s  (luma %.3f, spread %.3f, page covers %.2f, aim moved %.4f/s, read panel %.2f of frame, texture x%.2f)%s%s%s"
+		% [
 		path, _luma(img), spread, cov, maxf(travel, 0.0), maxf(fit, 0.0), maxf(mag, 0.0),
 		"  <-- UNIFORM" if spread < 0.02 else "",
 		"  <-- DESK IN SHOT" if cov < 0.995 else "",

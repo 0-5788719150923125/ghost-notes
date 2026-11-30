@@ -79,7 +79,8 @@ func _rate(path: String) -> int:
 func _check_say() -> void:
 	print("-- a request's tokens in, a take and every token's span out")
 	var got := FormantVoice.say(_tokens(TEXT), {}, {}, _out("say"))
-	_ok(bool(got.get("ok", false)) and FileAccess.file_exists(String(got.get("wav", ""))), "the take is written (%s)" % got.get("error", "ok"))
+	_ok(bool(got.get("ok", false)) and FileAccess.file_exists(String(got.get("wav", ""))), "the take is written (%s)"
+		% got.get("error", "ok"))
 	_ok(_rate(String(got.get("wav", ""))) == FormantVoice.RATE and int(got.get("sample_rate", 0)) == FormantVoice.RATE,
 		"at the host's rate (%d)" % _rate(String(got.get("wav", ""))))
 	var dur := float(got.get("duration", 0.0))
@@ -166,7 +167,8 @@ func _check_host() -> void:
 		if answers.has(last):
 			break
 		await process_frame
-	_ok(answers.has(first) and answers.has(last) and FileAccess.file_exists(String((answers.get(last, {}) as Dictionary).get("wav", ""))),
+	_ok(answers.has(first) and answers.has(last)
+		and FileAccess.file_exists(String((answers.get(last, {}) as Dictionary).get("wav", ""))),
 		"two requests answered on `synthesized`, with no host running (%s)" % str(answers.keys()))
 	_ok(not answers.has(dropped), "control: one cancelled while it waited is never answered")
 	var listed := []

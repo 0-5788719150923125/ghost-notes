@@ -107,7 +107,8 @@ def agree(model, y, sr: int, tokens: list, passes: int = PASSES):
         i, j, n = found
         s0, e0 = words[j].start, words[j + n - 1].end
         a = quietest(seg, sr, words[j - 1].end, s0) if j > 0 else quietest(seg, sr, max(0.0, s0 - 0.3), s0)
-        b = quietest(seg, sr, e0, words[j + n].start) if j + n < len(words) else quietest(seg, sr, e0, min(len(seg) / sr, e0 + 0.35))
+        b = quietest(seg, sr, e0, words[j + n].start) if j + n < len(words) else quietest(seg, sr, e0, min(len(seg) / sr,
+            e0 + 0.35))
         t0, t1, toks = t0 + a, t0 + b, toks[i:i + n]
         if t1 - t0 < SHORTEST:
             return None
@@ -129,7 +130,8 @@ def load(path: str):
         list(segs)
         return m, "the graphics card"
     except Exception:  # noqa: BLE001 - no card, or CUDA's libraries not here
-        return WhisperModel(path, device="cpu", compute_type="int8", cpu_threads=max(1, (os.cpu_count() or 2) - 1)), "the processor"
+        return WhisperModel(path, device="cpu", compute_type="int8", cpu_threads=max(1,
+            (os.cpu_count() or 2) - 1)), "the processor"
 
 
 def main(argv=None) -> int:

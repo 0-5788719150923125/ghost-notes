@@ -60,16 +60,19 @@ static func _times(n: int, ends: Array, word: float, pause := 0.3, t := 0.0) -> 
 func _matched() -> void:
 	var said: Array = _said("One zero one one, in [q] zero. Steps one to four, right, onto the blank. Step five, left. Step six, write zero. Step seven, left. One one zero zero: three plus one is four, in eight steps.")
 	var words: PackedStringArray = said[0]
-	var labels := PackedStringArray(["0: $q_0$", "1", "0", "4: $q_0$", "1", "0", "5: $q_1$", "6: $q_2$", "7: $q_1$", "8: H", "9: $q_4$"])
+	var labels := PackedStringArray(["0: $q_0$", "1", "0", "4: $q_0$", "1", "0", "5: $q_1$", "6: $q_2$", "7: $q_1$", "8: H",
+		"9: $q_4$"])
 	var starts := PackedFloat32Array()
 	for k in labels.size():
 		starts.append(float(k) / float(labels.size()))
 	var at := {}
 	for h in PenPace.matches(labels, starts, words):
 		at[int(h[0])] = int(h[1])
-	_ok(int(at.get(6, -1)) == words.find("five") and int(at.get(7, -1)) == words.find("six") and int(at.get(8, -1)) == words.find("seven"),
+	_ok(int(at.get(6, -1)) == words.find("five") and int(at.get(7, -1)) == words.find("six") and int(at.get(8, -1))
+		== words.find("seven"),
 		"rows said as \"Step five\" are matched at their numbers (%s)" % str(at))
-	_ok(int(at.get(3, -1)) == words.find("four"), "the first mention after the last match, not the later \"four\" (%d)" % int(at.get(3, -1)))
+	_ok(int(at.get(3, -1)) == words.find("four"), "the first mention after the last match, not the later \"four\" (%d)"
+		% int(at.get(3, -1)))
 	_ok(not at.has(10), "CONTROL: a row never said is not matched")
 
 
@@ -85,7 +88,8 @@ func _sized() -> void:
 	var held := PenPace.on_map(map, float(tape) + 5.0) >= 0.5 - 1e-4 and PenPace.on_map(map, float(head) - 1.0) <= 0.5 + 1e-4
 	_ok(held, "a part said quickly is drawn over the words an easy pace takes, then held (%s)" % str(map))
 	var straight := PenPace.align(labels, starts, words)
-	_ok(PenPace.on_map(straight, float(tape) + 5.0) < 0.5 - 0.05, "CONTROL: with no ink to size it, it is stretched to the next part's word")
+	_ok(PenPace.on_map(straight, float(tape) + 5.0) < 0.5 - 0.05,
+		"CONTROL: with no ink to size it, it is stretched to the next part's word")
 
 
 func _banded() -> void:
@@ -104,8 +108,10 @@ func _banded() -> void:
 		t += 0.1
 	var got := PenPace.audit(map, times, times_s, drawn, 4.0)
 	# ...behind within the audit's own sampling
-	_ok(float(got["behind"]) <= 0.1 + 1e-3 and float(got["ahead"]) <= PenPace.AHEAD_MOST + 0.05 and float(got["fastest"]) <= PenPace.PACE_MOST + 0.05,
-		"a write keeps within its band at no more than its quickest (behind %.2f s, ahead %.1f words, fastest %.1f)" % [got["behind"], got["ahead"], got["fastest"]])
+	_ok(float(got["behind"]) <= 0.1 + 1e-3 and float(got["ahead"]) <= PenPace.AHEAD_MOST + 0.05 and float(got["fastest"])
+		<= PenPace.PACE_MOST + 0.05,
+		"a write keeps within its band at no more than its quickest (behind %.2f s, ahead %.1f words, fastest %.1f)"
+			% [got["behind"], got["ahead"], got["fastest"]])
 	_ok(float(got["crawl"]) < 0.3, "and a sparse write is drawn without crawling (%.1f s)" % got["crawl"])
 	# ...the evenest way alone, the band's floor and ceiling as they are, crawls
 	var lows := PackedVector2Array()
@@ -121,7 +127,8 @@ func _banded() -> void:
 			slow += knots[k].x - knots[k - 1].x
 	_ok(slow > 1.0, "CONTROL: the evenest way alone crawls (%.1f s)" % slow)
 	var again := PenPace.path(map, times, PackedFloat32Array(), 4.0, 12.0, 0.37)
-	_ok(absf(PenPace.at(again, 12.0) - 0.37) < 1e-5 and (again["grid"] as PackedFloat32Array)[1] - 0.37 <= PenPace.PACE_MOST / 4.0 * PenPace.STEP + 1e-5,
+	_ok(absf(PenPace.at(again, 12.0) - 0.37) < 1e-5 and (again["grid"] as PackedFloat32Array)[1] - 0.37 <= PenPace.PACE_MOST / 4.0
+		* PenPace.STEP + 1e-5,
 		"a way made again starts exactly where the pen is (%.4f)" % PenPace.at(again, 12.0))
 
 
@@ -135,7 +142,8 @@ func _rested() -> void:
 	for k in words.size():
 		own.append(k)
 	var map := PackedVector2Array([Vector2.ZERO, Vector2(float(words.size()), 1.0)])
-	var given := PenPace.rests([{"map": map, "own": own, "ink": 60.0, "after": 0, "most": PenPace.PACE_MOST}], words.size(), ends, {},
+	var given := PenPace.rests([{"map": map, "own": own, "ink": 60.0, "after": 0, "most": PenPace.PACE_MOST}], words.size(), ends,
+		{},
 		0.4, 0.3)
 	var at_ends := true
 	var longest := 0.0
@@ -143,7 +151,8 @@ func _rested() -> void:
 		at_ends = at_ends and bool(ends[int(k)])
 		longest = maxf(longest, float(given[k]))
 	_ok(not given.is_empty() and at_ends and longest <= PenPace.REST_MOST + 1e-4,
-		"a write too dense for its words is given rests at sentence ends, none past %.1f s (%s)" % [PenPace.REST_MOST, str(given)])
+		"a write too dense for its words is given rests at sentence ends, none past %.1f s (%s)"
+			% [PenPace.REST_MOST, str(given)])
 	_ok(given.has(words.size() - 3) or given.has(words.size() - 5), "and the sentences late in it are still rested")
 	var flat := _said("one long sentence with no stop at all in it until the very end of what is said here")
 	var none_own := PackedInt32Array()
@@ -172,5 +181,7 @@ func _audited() -> void:
 		even.append(float(s) * 0.01)
 	var bad := PenPace.audit(map, said, times, lurch, 10.0)
 	var good := PenPace.audit(map, said, times, even, 10.0)
-	_ok(int(bad["jumps"]) >= 3 and float(bad["crawl"]) > 1.0, "a pace that halves while drawing is a jump, a slow stretch a crawl (%d, %.1f s)" % [bad["jumps"], bad["crawl"]])
-	_ok(int(good["jumps"]) == 0 and float(good["crawl"]) == 0.0, "CONTROL: an even pace counts neither (%d, %.1f s)" % [good["jumps"], good["crawl"]])
+	_ok(int(bad["jumps"]) >= 3 and float(bad["crawl"]) > 1.0,
+		"a pace that halves while drawing is a jump, a slow stretch a crawl (%d, %.1f s)" % [bad["jumps"], bad["crawl"]])
+	_ok(int(good["jumps"]) == 0 and float(good["crawl"]) == 0.0, "CONTROL: an even pace counts neither (%d, %.1f s)"
+		% [good["jumps"], good["crawl"]])

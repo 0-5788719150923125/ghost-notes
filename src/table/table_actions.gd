@@ -58,7 +58,8 @@ const FLIP := 1.2
 const WORK_LEAD := 0.4
 ## A show with no cards begins: only the moment it takes, as the shuffle's.
 const BEGIN_LEAD := 0.4
-## A game's table ([TableGame], next/tabletop.md): dice thrown, a figure moved, set down, knocked or taken off, a map laid, a picture held up.
+## A game's table ([TableGame], next/tabletop.md): dice thrown, a figure moved, set down, knocked or taken off, a map laid, a
+## picture held up.
 const ROLL := 2.2
 const MOVE := 0.25
 const NEW_MAP := 1.5
@@ -118,27 +119,38 @@ const REGISTRY := {
 		"ends": false, "moments": ["lay"], "beat": true,
 		"about": "the card on display goes down (if one is up), then the work of the named beat begins at the table, under the words that follow - in a show with no cards, every beat opens with it"},
 	# A game's table: each mark's number names something that happened in the session ([GameLedger]), never a card
-	"roll": {"written": true, "args": ["card"], "rest": ROLL, "shows": false, "lays": false, "ends": false, "moments": [], "event": true,
+	"roll": {"written": true, "args": ["card"], "rest": ROLL, "shows": false, "lays": false, "ends": false, "moments": [],
+		"event": true,
 		"about": "the dice of the named event are shaken and thrown from where their person sits"},
-	"move": {"written": true, "args": ["card"], "rest": MOVE, "shows": false, "lays": false, "ends": false, "moments": [], "event": true,
+	"move": {"written": true, "args": ["card"], "rest": MOVE, "shows": false, "lays": false, "ends": false, "moments": [],
+		"event": true,
 		"about": "a figure hops to another place on the map"},
-	"place": {"written": true, "args": ["card"], "rest": MOVE, "shows": false, "lays": false, "ends": false, "moments": [], "event": true,
+	"place": {"written": true, "args": ["card"], "rest": MOVE, "shows": false, "lays": false, "ends": false, "moments": [],
+		"event": true,
 		"about": "a new figure is set down on the map"},
-	"fall": {"written": true, "args": ["card"], "rest": MOVE, "shows": false, "lays": false, "ends": false, "moments": [], "event": true,
+	"fall": {"written": true, "args": ["card"], "rest": MOVE, "shows": false, "lays": false, "ends": false, "moments": [],
+		"event": true,
 		"about": "a figure falls flat where it stands"},
-	"rise": {"written": true, "args": ["card"], "rest": MOVE, "shows": false, "lays": false, "ends": false, "moments": [], "event": true,
+	"rise": {"written": true, "args": ["card"], "rest": MOVE, "shows": false, "lays": false, "ends": false, "moments": [],
+		"event": true,
 		"about": "a fallen figure is stood up again"},
-	"remove": {"written": true, "args": ["card"], "rest": MOVE, "shows": false, "lays": false, "ends": false, "moments": [], "event": true,
+	"remove": {"written": true, "args": ["card"], "rest": MOVE, "shows": false, "lays": false, "ends": false, "moments": [],
+		"event": true,
 		"about": "a figure is taken off the map"},
-	"map": {"written": true, "args": ["card"], "rest": NEW_MAP, "shows": false, "lays": false, "ends": false, "moments": [], "event": true,
+	"map": {"written": true, "args": ["card"], "rest": NEW_MAP, "shows": false, "lays": false, "ends": false, "moments": [],
+		"event": true,
 		"about": "another map goes down, and what stood on the last comes off"},
-	"reveal": {"written": true, "args": ["card"], "rest": REVEAL, "shows": false, "lays": false, "ends": false, "moments": [], "event": true,
+	"reveal": {"written": true, "args": ["card"], "rest": REVEAL, "shows": false, "lays": false, "ends": false, "moments": [],
+		"event": true,
 		"about": "a painted picture is held up for the table to see"},
-	"picture": {"written": true, "args": ["card"], "rest": 0.0, "shows": false, "lays": false, "ends": false, "moments": [], "event": true,
+	"picture": {"written": true, "args": ["card"], "rest": 0.0, "shows": false, "lays": false, "ends": false, "moments": [],
+		"event": true,
 		"about": "a page of the night's book covers the frame while the words go on"},
-	"board": {"written": true, "args": ["card"], "rest": 0.0, "shows": false, "lays": false, "ends": false, "moments": [], "event": true,
+	"board": {"written": true, "args": ["card"], "rest": 0.0, "shows": false, "lays": false, "ends": false, "moments": [],
+		"event": true,
 		"about": "the view comes back from the pictures to the table"},
-	"turn": {"written": true, "args": ["card"], "rest": 0.0, "shows": false, "lays": false, "ends": false, "moments": [], "event": true,
+	"turn": {"written": true, "args": ["card"], "rest": 0.0, "shows": false, "lays": false, "ends": false, "moments": [],
+		"event": true,
 		"about": "the turn passes to someone at the table, and the view goes round to where they sit"},
 	# performed between the written ones, never written
 	"push": {"written": false, "args": [], "rest": PUSH, "shows": false, "lays": false, "ends": false,
@@ -180,7 +192,8 @@ static func names_beat(kind: String) -> bool:
 	return bool(REGISTRY.get(kind, {}).get("beat", false))
 
 
-## Does [param kind]'s number name something that happened in a game's session ([constant REGISTRY] `event`), neither a card nor a beat?
+## Does [param kind]'s number name something that happened in a game's session ([constant REGISTRY] `event`), neither a card nor a
+## beat?
 static func names_event(kind: String) -> bool:
 	return bool(REGISTRY.get(kind, {}).get("event", false))
 

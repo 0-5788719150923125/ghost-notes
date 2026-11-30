@@ -1,9 +1,9 @@
 extends "res://tests/unit_case.gd"
 
-## game_ledger_unit - what is so at the table is its events: a sheet's fields named by the agents, a board of squares or of inches, a
-## state rebuilt by replay (next/tabletop.md), and what a roll needed judged by the ledger from the dice, never by whoever asked. Controls: a
-## move off the map, a change to what is not there and a need that cannot be read are refused in words and leave nothing behind; a verdict
-## comes out both ways.
+## game_ledger_unit - what is so at the table is its events: a sheet's fields named by the agents, a board of squares or of
+## inches, a state rebuilt by replay (next/tabletop.md), and what a roll needed judged by the ledger from the dice, never by
+## whoever asked. Controls: a move off the map, a change to what is not there and a need that cannot be read are refused in words
+## and leave nothing behind; a verdict comes out both ways.
 ##
 ##     a unit of tests/table/table_units_check.gd (`-- --only=game_ledger_unit`)
 
@@ -32,7 +32,8 @@ func _sheets() -> void:
 	var r := g.change("Milo", "hit points", {"by": -7}, "a goat")
 	_check(bool(r["ok"]) and int((g.sheets["Milo"] as Dictionary)["hit points"]) == 5, "a number goes down by what is asked")
 	_check(String(r["words"]).contains("12") and String(r["words"]).contains("5"), "the answer says what it was and what it is")
-	_check(bool(g.change("Milo", "pack", {"add": "boat"})["ok"]) and ((g.sheets["Milo"] as Dictionary)["pack"] as Array).has("boat"), "a list takes what is added")
+	_check(bool(g.change("Milo", "pack", {"add": "boat"})["ok"])
+		and ((g.sheets["Milo"] as Dictionary)["pack"] as Array).has("boat"), "a list takes what is added")
 	_check(not bool(g.change("Milo", "pack", {"remove": "horse"})["ok"]), "a list refuses what it does not hold")
 	_check(not bool(g.change("Milo", "pack", {"by": 1})["ok"]), "a list is no number")
 	_check(bool(g.change("Bea", "sanity", {"to": 40})["ok"]), "a field and a person nobody wrote down yet: the agents name them")
@@ -53,8 +54,10 @@ func _board() -> void:
 	_check(g.events.size() == n, "the refused left nothing behind")
 	_check(not bool(g.move("Horse", [1, 1])["ok"]), "a figure that is not there is refused")
 	var m := g.move("Goat", [5, 3])
-	_check(bool(m["ok"]) and is_equal_approx(float((m["event"] as Dictionary)["far"]), 3.0), "a diagonal is one square, as squares are counted")
-	_check(bool(g.place("Ox", [5, 3], "an ox")["ok"]) and String(g.place("Hen", [5, 3], "a hen")["words"]).contains("same spot"), "two on one spot is allowed, and said")
+	_check(bool(m["ok"]) and is_equal_approx(float((m["event"] as Dictionary)["far"]), 3.0),
+		"a diagonal is one square, as squares are counted")
+	_check(bool(g.place("Ox", [5, 3], "an ox")["ok"]) and String(g.place("Hen", [5, 3], "a hen")["words"]).contains("same spot"),
+		"two on one spot is allowed, and said")
 	_check(bool(g.figure_state("fall", "Goat")["ok"]) and bool((g.figures["Goat"] as Dictionary)["down"]), "a figure falls")
 	_check(not bool(g.figure_state("fall", "Goat")["ok"]), "what is down cannot fall")
 	_check(bool(g.figure_state("rise", "Goat")["ok"]), "a figure rises")
@@ -72,7 +75,8 @@ func _free_measure() -> void:
 	var m := g.move("Squad", [5.5, 7.0])
 	_check(is_equal_approx(float((m["event"] as Dictionary)["far"]), 5.0), "a free measure is a straight line")
 	_check(String(m["words"]).contains("inch"), "it says the unit the game measures in")
-	_check(is_equal_approx(float(((g.figures["Squad"] as Dictionary)["at"] as Array)[0]), 5.5), "a free measure keeps its fraction")
+	_check(is_equal_approx(float(((g.figures["Squad"] as Dictionary)["at"] as Array)[0]), 5.5),
+		"a free measure keeps its fraction")
 
 
 ## It is its events: the same list played again stands the same, from nothing.
@@ -101,7 +105,8 @@ func _rolls() -> void:
 	# ...the same episode rolls the same, and the next thing to happen rolls otherwise
 	var h := GameLedger.new()
 	var b := h.roll("Milo", "1d20+3", "a door", 42)
-	_check(int((a["event"] as Dictionary)["total"]) == int((b["event"] as Dictionary)["total"]), "the same seed and place roll the same")
+	_check(int((a["event"] as Dictionary)["total"]) == int((b["event"] as Dictionary)["total"]),
+		"the same seed and place roll the same")
 	var seen := {}
 	for k in 12:
 		seen[int((g.roll("Milo", "1d20", "again", 42)["event"] as Dictionary)["total"])] = true
@@ -112,20 +117,25 @@ func _rolls() -> void:
 
 ## What a roll needed is set before it lands, and whether it made it is the dice's: the same answer however it is read back.
 func _needs() -> void:
-	_check(GameLedger.needs_of("15")["cmp"] == ">=" and int(GameLedger.needs_of("15+")["target"]) == 15, "a bare number is that or more")
+	_check(GameLedger.needs_of("15")["cmp"] == ">=" and int(GameLedger.needs_of("15+")["target"]) == 15,
+		"a bare number is that or more")
 	_check(GameLedger.needs_of("<= 40")["cmp"] == "<=", "a game rolled under says so")
-	_check(String(GameLedger.needs_of("none")["cmp"]).is_empty() and bool(GameLedger.needs_of("")["ok"]), "a roll may need nothing")
+	_check(String(GameLedger.needs_of("none")["cmp"]).is_empty() and bool(GameLedger.needs_of("")["ok"]),
+		"a roll may need nothing")
 	var g := GameLedger.new()
 	# the control: a need nobody can read throws nothing, and takes no id
-	_check(not bool(g.roll("Milo", "1d20+3", "a door", 42, false, "fifteen")["ok"]) and not bool(g.roll("Milo", "1d20", "a door", 42, false, ">=15+")["ok"]), "a need that cannot be read is refused")
+	_check(not bool(g.roll("Milo", "1d20+3", "a door", 42, false, "fifteen")["ok"])
+		and not bool(g.roll("Milo", "1d20", "a door", 42, false, ">=15+")["ok"]), "a need that cannot be read is refused")
 	_check(g.events.is_empty(), "and nothing was thrown")
 	var both := {}
 	for k in 40:
 		var r := g.roll("Milo", "1d20+3", "a door", 42, false, "14")
 		var e: Dictionary = r["event"]
 		var made := int(e["total"]) >= 14
-		_check(bool(e["made"]) == made and String(e["needs"]) == ">=14", "the verdict is the dice's: %d against 14" % int(e["total"]))
-		_check(String(r["words"]).contains("SUCCEEDS" if made else "FAILS") and not String(e["words"]).contains("needed"), "the answer says it, and the table's words do not")
+		_check(bool(e["made"]) == made and String(e["needs"]) == ">=14", "the verdict is the dice's: %d against 14"
+			% int(e["total"]))
+		_check(String(r["words"]).contains("SUCCEEDS" if made else "FAILS") and not String(e["words"]).contains("needed"),
+			"the answer says it, and the table's words do not")
 		both[made] = true
 	_check(both.size() == 2, "a control: it comes out both ways")
 	for k in 20:
@@ -146,7 +156,8 @@ func _needs() -> void:
 				if bool((d["kept"] as Array)[i]):
 					face = int((d["rolled"] as Array)[i])
 			var want := "highest" if face == 20 else "lowest" if face == 1 else ""
-			_check(String(e.get("extreme", "")) == want, "%s: %s is %s" % [dice, String(e["words"]), want if not want.is_empty() else "no extreme"])
+			_check(String(e.get("extreme", "")) == want, "%s: %s is %s"
+				% [dice, String(e["words"]), want if not want.is_empty() else "no extreme"])
 			seen[want] = true
 	_check(seen.has("highest") and seen.has("lowest") and seen.has(""), "a control: extremes come up, and mostly do not")
 	_check(not g.roll("Bea", "8d6", "a hit", 42)["event"].has("extreme"), "many dice counted have no one face")

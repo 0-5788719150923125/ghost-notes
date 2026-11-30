@@ -91,17 +91,20 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	var live := await _play(ep, script, words, end, true)
-	print("work_arrival_probe: %d words over %.0f s (the plan's estimate puts the last at %.0f s)" % [words.size(), end, float(whole["est_last"])])
+	print("work_arrival_probe: %d words over %.0f s (the plan's estimate puts the last at %.0f s)"
+		% [words.size(), end, float(whole["est_last"])])
 	print("\nwork_arrival_probe: when each act ran        known up front      as the words arrived")
 	for name in whole["runs"]:
 		var a: Vector2 = whole["runs"][name]
 		var b: Vector2 = live["runs"].get(name, Vector2(INF, INF))
 		print("  %-26s %7.1f - %-7.1f   %7.1f - %-7.1f %s" % [name, a.x, a.y, b.x, b.y,
-			"" if absf(a.x - b.x) < 0.05 and absf(a.y - b.y) < 0.05 else ("  <- %+.1f s, %.2fx as long" % [b.x - a.x, (b.y - b.x) / maxf(a.y - a.x, 1e-3)])])
+			"" if absf(a.x - b.x) < 0.05 and absf(a.y - b.y) < 0.05
+				else ("  <- %+.1f s, %.2fx as long" % [b.x - a.x, (b.y - b.x) / maxf(a.y - a.x, 1e-3)])])
 	for m in [whole, live]:
 		print("\nwork_arrival_probe: %s - the largest jumps in a frame (cm):" % m["label"])
 		for j in m["jumps"]:
-			print("  %6.1f cm  %6.1f deg at %6.1f s  %s" % [float(j[0]) * 100.0, rad_to_deg(float(j[1])), float(j[2]), String(j[3])])
+			print("  %6.1f cm  %6.1f deg at %6.1f s  %s"
+				% [float(j[0]) * 100.0, rad_to_deg(float(j[1])), float(j[2]), String(j[3])])
 		print("  same part's acts overlapping: %s" % str(m["overlaps"]))
 	get_tree().quit(0)
 
@@ -154,13 +157,15 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 		for wi in w.works.size():
 			var wk: Dictionary = w.works[wi]
 			if wk.get("node") is Node3D:
-				_jump(last, jumps, "part " + String(wk["name"]) + " of " + String((w.things[int(wk["thing"])] as Dictionary)["name"]), (wk["node"] as Node3D).global_transform, t)
+				_jump(last, jumps, "part " + String(wk["name"]) + " of "
+					+ String((w.things[int(wk["thing"])] as Dictionary)["name"]), (wk["node"] as Node3D).global_transform, t)
 		if not _trace.is_empty() and t >= _trace_at.x and t <= _trace_at.y and not arriving:
 			for wi in w.works.size():
 				var wk: Dictionary = w.works[wi]
 				if String(wk["name"]) == _trace and wk.get("node") is Node3D:
 					var x: Transform3D = (wk["node"] as Node3D).global_transform
-					print("work_arrival_probe: %s at %.3f s: (%.4f, %.4f, %.4f) up (%.2f, %.2f, %.2f)" % [_trace, t, x.origin.x, x.origin.y, x.origin.z,
+					print("work_arrival_probe: %s at %.3f s: (%.4f, %.4f, %.4f) up (%.2f, %.2f, %.2f)"
+						% [_trace, t, x.origin.x, x.origin.y, x.origin.z,
 						x.basis.y.normalized().x, x.basis.y.normalized().y, x.basis.y.normalized().z])
 		if _trace == "streams" and t >= _trace_at.x and t <= _trace_at.y and not arriving and fmod(t, 0.5) < _dt:
 			for st in w._streams:
@@ -169,9 +174,12 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 				var tr: Dictionary = (st as Dictionary)["track"]
 				var iw: Dictionary = (w.works[int(tr["_into"])] as Dictionary)["w"]
 				var base: Vector3 = iw.get("base", Vector3.ZERO)
-				var surf: float = (w._world_of((w.works[int(tr["_into"])] as Dictionary)["node"]) * Vector3(base.x, (iw["box"] as AABB).end.y, base.z)).y
-				print("work_arrival_probe: stream of %s at %.2f s: lip (%.3f, %.3f, %.3f) way %s, surface %.3f, shown %s" % [String(tr["from"]), t,
-					(at[0] as Vector3).x, (at[0] as Vector3).y, (at[0] as Vector3).z, str(at[1]), surf, str(((st as Dictionary)["node"] as Node3D).visible)])
+				var surf: float = (w._world_of((w.works[int(tr["_into"])] as Dictionary)["node"])
+					* Vector3(base.x, (iw["box"] as AABB).end.y, base.z)).y
+				print("work_arrival_probe: stream of %s at %.2f s: lip (%.3f, %.3f, %.3f) way %s, surface %.3f, shown %s"
+					% [String(tr["from"]), t,
+					(at[0] as Vector3).x, (at[0] as Vector3).y, (at[0] as Vector3).z, str(at[1]), surf,
+						str(((st as Dictionary)["node"] as Node3D).visible)])
 		if not _watch.is_empty() and t >= next_watch and not arriving:
 			next_watch += 60.0
 			for wi in w.works.size():
@@ -188,7 +196,8 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 	jumps.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
 	var runs := {}
 	for r in format._work.runs:
-		runs[String((format._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = Vector2(float(r["t0"]), float(r["t1"]))
+		runs[String((format._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = Vector2(float(r["t0"]),
+			float(r["t1"]))
 	var overlaps: Array = []
 	for ch in format._work._chan:
 		var list: Array = format._work._chan[ch]
@@ -198,7 +207,8 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 			if int(p["i"]) != int(e["i"]) and float(e["s0"]) < float(p["s1"]) - 0.01:
 				overlaps.append("%s: %s over %s by %.1f s" % [ch, String((format._work.acts[int(e["i"])] as Dictionary)["name"]),
 					String((format._work.acts[int(p["i"])] as Dictionary)["name"]), float(p["s1"]) - float(e["s0"])])
-	var out := {"label": "as the words arrived" if arriving else "known up front", "runs": runs, "jumps": jumps.slice(0, 12), "overlaps": overlaps,
+	var out := {"label": "as the words arrived" if arriving else "known up front", "runs": runs, "jumps": jumps.slice(0, 12),
+		"overlaps": overlaps,
 		"est_last": format._est[format._est.size() - 1] if not format._est.is_empty() else 0.0}
 	Director.hold(false)
 	Director.detach()

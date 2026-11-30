@@ -69,7 +69,8 @@ var _sig_fast: HarmonicSignature = null  # short-memory twin for the Echo re-loc
 ## Emitted when a loaded song reaches its end (not in idle mode). Manual loops, Auto stops at its start
 ## and stays in its note. Looping streams never end, so this never fires for them.
 signal song_finished
-## The playhead was moved ([method seek]) to [param t] on the session clock: what follows a written show re-walks to it ([Director]).
+## The playhead was moved ([method seek]) to [param t] on the session clock: what follows a written show re-walks to it
+## ([Director]).
 signal sought(t: float)
 
 var _player: AudioStreamPlayer
@@ -252,8 +253,8 @@ func hear_baked(path: String, stream: AudioStream, frames: Array) -> void:
 
 
 ## A nested show with no sound at all ([member nested]: a silent note played on a screen, timed by its storyboard): nothing heard,
-## the bands quiet, its clock [member virtual_clock] as its host sets it, its seed the note's [param name]'s - the same note plays the
-## same show.
+## the bands quiet, its clock [member virtual_clock] as its host sets it, its seed the note's [param name]'s - the same note plays
+## the same show.
 func hear_silence(name: String) -> void:
 	hear_baked("", null, [])
 	song_hash = hash("silent:" + name)
@@ -839,7 +840,8 @@ func _setup_analyzer() -> void:
 	AudioServer.add_bus_effect(bus, fx)
 	var idx := AudioServer.get_bus_effect_count(bus) - 1
 	_analyzer = AudioServer.get_bus_effect_instance(bus, idx)
-	# what is heard never clips: a limiter last on the Master bus, its ceiling just under full scale (it only acts on what would clip)
+	# what is heard never clips: a limiter last on the Master bus, its ceiling just under full scale (it only acts on what would
+	# clip)
 	var lim := AudioEffectHardLimiter.new()
 	lim.ceiling_db = CEILING_DB
 	AudioServer.add_bus_effect(bus, lim)

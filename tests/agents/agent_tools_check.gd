@@ -15,9 +15,9 @@ extends SceneTree
 ##   incomplete); a chunked body reads as the same request; a batch gets a batch; GET is not served; a
 ##   browser's Origin is refused and a local one is not; junk is a parse error.
 ## - A runaway loop ends: past the most calls a job may make, a call is refused.
-## - A call's arguments are held to the types its tool declares: a list where text is declared is refused in words and never reaches
-##   the toolset, however deep in a list of objects; a number where text is declared is its text, and text that is a number where a
-##   number is (the control: arguments of the declared types come through as they are).
+## - A call's arguments are held to the types its tool declares: a list where text is declared is refused in words and never
+##   reaches the toolset, however deep in a list of objects; a number where text is declared is its text, and text that is a
+##   number where a number is (the control: arguments of the declared types come through as they are).
 ## - A read-only process serves nothing.
 
 const DIR := "user://agent_tools_check"
@@ -105,7 +105,8 @@ func _run() -> void:
 	var bare := "/mcp/"
 	var hello := JSON.stringify({"jsonrpc": "2.0", "id": 9, "method": "ping"})
 	_ok(AgentTools.endpoint(url) == "http://127.0.0.1:%d/mcp/" % AgentTools.port() and AgentTools.token_of(url) == url.get_file(),
-		"the endpoint and token a bearer client is given are not the URL's halves: %s %s" % [AgentTools.endpoint(url), AgentTools.token_of(url)])
+		"the endpoint and token a bearer client is given are not the URL's halves: %s %s"
+			% [AgentTools.endpoint(url), AgentTools.token_of(url)])
 	r = await _send(_raw("POST", bare, hello, {"Authorization": "Bearer " + url.get_file()}))
 	_ok(int(r["status"]) == 200 and r["json"] is Dictionary and (r["json"] as Dictionary).has("result"),
 		"the job's token as a bearer was not answered: %d %s" % [r["status"], r["text"]])
@@ -114,7 +115,8 @@ func _run() -> void:
 	r = await _send(_raw("POST", bare, hello))
 	_ok(int(r["status"]) == 404, "the control: the bare endpoint with no token was answered: %d" % r["status"])
 	r = await _post(path, {"jsonrpc": "2.0", "method": "notifications/initialized"})
-	_ok(int(r["status"]) == 202 and String(r["text"]).is_empty(), "a notification was answered %d '%s'" % [r["status"], r["text"]])
+	_ok(int(r["status"]) == 202 and String(r["text"]).is_empty(), "a notification was answered %d '%s'"
+		% [r["status"], r["text"]])
 	r = await _post(path, {"jsonrpc": "2.0", "id": "a", "method": "tools/list"})
 	var names: Array = []
 	for t in (r["json"] as Dictionary).get("result", {}).get("tools", []):
@@ -123,7 +125,8 @@ func _run() -> void:
 		"tools/list gave %s" % str(names))
 
 	# A call, its content, its log
-	r = await _post(path, {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "echo", "arguments": {"say": "hi"}}})
+	r = await _post(path,
+		{"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "echo", "arguments": {"say": "hi"}}})
 	var content: Array = (r["json"] as Dictionary).get("result", {}).get("content", [])
 	_ok(content.size() == 1 and String(content[0]["text"]) == "you said: hi"
 		and not bool((r["json"] as Dictionary)["result"].get("isError", true)), "echo came back as %s" % str(r["json"]))
@@ -138,7 +141,8 @@ func _run() -> void:
 	_ok(FileAccess.file_exists(dir.path_join("look_01.jpg")), "the picture was not kept in the job's folder")
 	r = await _post(path, {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "slow", "arguments": {}}})
 	content = (r["json"] as Dictionary).get("result", {}).get("content", [])
-	_ok(content.size() == 1 and String(content[0]["text"]) == "done after three frames", "a tool taking frames was not waited for: %s" % str(r))
+	_ok(content.size() == 1 and String(content[0]["text"]) == "done after three frames",
+		"a tool taking frames was not waited for: %s" % str(r))
 	var log := FileAccess.get_file_as_string(dir.path_join("tools.jsonl")).strip_edges().split("\n")
 	var tools: Array = []
 	for line in log:
@@ -158,21 +162,25 @@ func _run() -> void:
 	AgentTools.close(resumed_url)
 
 	# The wire
-	var body := JSON.stringify({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "echo", "arguments": {"say": "in two"}}})
+	var body := JSON.stringify({"jsonrpc": "2.0", "id": 6, "method": "tools/call",
+		"params": {"name": "echo", "arguments": {"say": "in two"}}})
 	var raw := _raw("POST", path, body)
 	var half := raw.slice(0, raw.size() / 2 + 7)
 	_ok(AgentTools.parse_request(half).is_empty(), "control: half a request read as a whole one")
 	r = await _send(raw, 2)
 	_ok(not bool(r["early"]), "a request split in two was answered before its second half came")
-	_ok(int(r["status"]) == 200 and String(r["text"]).contains("you said: in two"), "a request sent in two parts was answered %s" % str(r["text"]))
+	_ok(int(r["status"]) == 200 and String(r["text"]).contains("you said: in two"), "a request sent in two parts was answered %s"
+		% str(r["text"]))
 	r = await _send(_chunked(path, body))
-	_ok(int(r["status"]) == 200 and String(r["text"]).contains("you said: in two"), "a chunked request was answered %d %s" % [r["status"], r["text"]])
+	_ok(int(r["status"]) == 200 and String(r["text"]).contains("you said: in two"), "a chunked request was answered %d %s"
+		% [r["status"], r["text"]])
 	r = await _send(_raw("POST", path, JSON.stringify([{"jsonrpc": "2.0", "id": 7, "method": "ping"},
 		{"jsonrpc": "2.0", "method": "notifications/cancelled"}, {"jsonrpc": "2.0", "id": 8, "method": "ping"}])))
 	_ok(r["json"] is Array and (r["json"] as Array).size() == 2 and int(r["json"][1]["id"]) == 8,
 		"a batch was answered %s" % str(r["text"]))
 	r = await _post(path, {"jsonrpc": "2.0", "id": 9, "method": "resources/list"})
-	_ok(int((r["json"] as Dictionary).get("error", {}).get("code", 0)) == -32601, "an unknown method was answered %s" % str(r["text"]))
+	_ok(int((r["json"] as Dictionary).get("error", {}).get("code", 0)) == -32601, "an unknown method was answered %s"
+		% str(r["text"]))
 	r = await _send(_raw("POST", path, "{not json"))
 	_ok(int(r["status"]) == 400 and int((r["json"] as Dictionary).get("error", {}).get("code", 0)) == -32700,
 		"junk was answered %d %s" % [r["status"], r["text"]])
@@ -198,7 +206,8 @@ func _run() -> void:
 	# A runaway loop ends
 	AgentTools._the._jobs[url.get_file()]["calls"] = AgentTools.MAX_CALLS
 	var echoes := ts.seen.count("echo")
-	r = await _post(path, {"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "echo", "arguments": {"say": "more"}}})
+	r = await _post(path,
+		{"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "echo", "arguments": {"say": "more"}}})
 	var over: Dictionary = (r["json"] as Dictionary).get("result", {})
 	_ok(bool(over.get("isError", false)) and String(over.get("content", [{}])[0].get("text", "")).begins_with("No calls left"),
 		"a call past the most a job may make was answered %s" % str(over))
@@ -230,17 +239,21 @@ func _run() -> void:
 
 ## A call's arguments held to their tool's declared types ([method AgentTools.typed]).
 func _typed() -> void:
-	var schema := {"type": "object", "properties": {"say": {"type": "string"}, "n": {"type": "number"}, "loose": {"description": "anything"},
-		"cast": {"type": "array", "items": {"type": "object", "properties": {"who": {"type": "string"}, "tall": {"type": "number"}}}}}}
+	var schema := {"type": "object",
+		"properties": {"say": {"type": "string"}, "n": {"type": "number"}, "loose": {"description": "anything"},
+		"cast": {"type": "array",
+			"items": {"type": "object", "properties": {"who": {"type": "string"}, "tall": {"type": "number"}}}}}}
 	var good := {"say": "hi", "n": 3, "loose": [1, 2], "cast": [{"who": "Bea", "tall": 170}]}
 	var g := AgentTools.typed(good, schema)
-	_ok(String(g["error"]).is_empty() and g["args"] == good, "control: arguments of the declared types come through as they are: %s" % str(g))
+	_ok(String(g["error"]).is_empty() and g["args"] == good,
+		"control: arguments of the declared types come through as they are: %s" % str(g))
 	var bad := AgentTools.typed({"say": ["a", "b"]}, schema)
 	_ok(String(bad["error"]).contains("`say` is text"), "a list where text is declared is refused in words: %s" % bad["error"])
 	var deep := AgentTools.typed({"cast": [{"who": "Bea"}, {"who": {"name": "Milo"}}]}, schema)
 	_ok(String(deep["error"]).contains("`cast[1].who`"), "however deep in a list of objects: %s" % deep["error"])
 	var made := AgentTools.typed({"say": 15, "n": "2.5"}, schema)
-	_ok(String(made["error"]).is_empty() and (made["args"] as Dictionary)["say"] == "15" and is_equal_approx(float((made["args"] as Dictionary)["n"]), 2.5),
+	_ok(String(made["error"]).is_empty() and (made["args"] as Dictionary)["say"] == "15"
+		and is_equal_approx(float((made["args"] as Dictionary)["n"]), 2.5),
 		"a number where text is declared is its text, and a number written as text a number: %s" % str(made))
 
 

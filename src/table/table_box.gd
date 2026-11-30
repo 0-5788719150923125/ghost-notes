@@ -71,15 +71,19 @@ func build(things: Array, built: Array) -> void:
 		var stock := Colors.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#c9b38a")))
 		# an open box as wide as its cards stand, and more
 		t = {"name": "the box the cards are kept in", "place": "by the deck", "holds_cards": true, "parts": [
-			{"shape": "extrude", "outline": "rect", "size": [22.0, 33.0] if shoebox else [maxf(9.6, (card_wh.x * 1.03 + 0.012) * 100.0), 17.0],
+			{"shape": "extrude", "outline": "rect", "size": [22.0, 33.0] if shoebox
+				else [maxf(9.6, (card_wh.x * 1.03 + 0.012) * 100.0), 17.0],
 				"height": 11.0 if shoebox else 9.0, "wall": 0.5, "material": "card box"}]}
-		var mats := {"card box": Props.sanitize_material({"kind": "paper", "color": "#" + stock.darkened(0.25).to_html(false)}, "#a08060")}
-		b = Props.build(Props.sanitize({"things": [t], "materials": mats}, [])["things"][0], mats, hash([format._plan.seed_value, "card box"]))
+		var mats := {"card box": Props.sanitize_material({"kind": "paper", "color": "#" + stock.darkened(0.25).to_html(false)},
+			"#a08060")}
+		b = Props.build(Props.sanitize({"things": [t], "materials": mats}, [])["things"][0], mats,
+			hash([format._plan.seed_value, "card box"]))
 	var size: AABB = b["size"]
 	if size.size.x <= 0.0 or size.size.z <= 0.0:
 		return
 	var across := size.size.z > size.size.x
-	var turn := (PI * 0.5 if across else 0.0) if shoebox else (0.0 if across or is_equal_approx(size.size.x, size.size.z) else PI * 0.5)
+	var turn := (PI * 0.5 if across else 0.0) if shoebox \
+		else (0.0 if across or is_equal_approx(size.size.x, size.size.z) else PI * 0.5)
 	var w := size.size.z if turn != 0.0 else size.size.x
 	var d := size.size.x if turn != 0.0 else size.size.z
 	var most := CardTable.box_most(format._plan.look, shoebox)
@@ -115,7 +119,8 @@ func build(things: Array, built: Array) -> void:
 	format._things_part.put(t, b, {"at": at, "outline": shape, "bb": Rect2(lo, hi - lo), "rect": rect}, basis, "#the box")
 	var world := Transform3D(basis, Vector3(at.x, 0.0, at.y)) * size
 	var inner := Transform3D(basis, Vector3(at.x, 0.0, at.y)) * own if own.has_volume() else \
-		AABB(world.position + Vector3(BOX_WALL, BOX_WALL, BOX_WALL), world.size - Vector3(BOX_WALL * 2.0, BOX_WALL, BOX_WALL * 2.0))
+		AABB(world.position + Vector3(BOX_WALL, BOX_WALL, BOX_WALL), world.size
+			- Vector3(BOX_WALL * 2.0, BOX_WALL, BOX_WALL * 2.0))
 	stood = {"node": b["node"], "inner": inner, "world": world, "local_bounds": size,
 		"rest": (b["node"] as Node3D).transform}
 	# The box walls are real occluders. Its contact decal only darkens the cloth at
@@ -123,7 +128,8 @@ func build(things: Array, built: Array) -> void:
 	if shoebox:
 		var lid := Node3D.new()
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Colors.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#c9b38a"))).darkened(0.3)
+		mat.albedo_color = Colors.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock",
+			"#c9b38a"))).darkened(0.3)
 		mat.roughness = 0.9
 		var lx := size.size.x + 0.016
 		var lz := size.size.z + 0.016
@@ -188,7 +194,8 @@ static func inside_of(b: Dictionary) -> AABB:
 	var heights := [floor_y + minf(0.01, (rim - floor_y) * 0.25), lerpf(floor_y, rim, 0.6)]
 	for y in heights:
 		var o := Vector3(c.x, y, c.z)
-		var to := [wall.call(o, Vector3.LEFT), wall.call(o, Vector3.RIGHT), wall.call(o, Vector3.FORWARD), wall.call(o, Vector3.BACK)]
+		var to := [wall.call(o, Vector3.LEFT), wall.call(o, Vector3.RIGHT), wall.call(o, Vector3.FORWARD),
+			wall.call(o, Vector3.BACK)]
 		if to.any(func(d: float) -> bool: return is_nan(d)):
 			return AABB()
 		lo.x = maxf(lo.x, c.x - float(to[0]))
@@ -291,7 +298,8 @@ func _build_file() -> void:
 				var rows := maxi(1, int(floor(inner.size.x / (size.x + 0.006))))
 				var row := i % rows
 				var layer := i / rows
-				var pitch := minf(TableFormat.CARD_T * 1.02, (inner.size.z - size.x * 0.1) / float(maxi(int(ceil(float(count) / rows)), 1)))
+				var pitch := minf(TableFormat.CARD_T * 1.02, (inner.size.z - size.x * 0.1)
+					/ float(maxi(int(ceil(float(count) / rows)), 1)))
 				var x := inner.position.x + inner.size.x * (float(row) + 0.5) / float(rows)
 				var z := inner.end.z - pitch * (float(layer) + 0.5) - 0.004
 				xfs.append(Transform3D(stand, Vector3(x, inner.position.y + v * 0.5, z)))
@@ -486,7 +494,8 @@ func _pile_places(inner: AABB, size: Vector2, count: int, pitch: float, rng: Ran
 		var left: Array = (piles[back] as Dictionary)["cards"]
 		var plot: Rect2 = (piles[back] as Dictionary)["rect"]
 		var top: Transform3D = left[-1] if not left.is_empty() \
-			else Transform3D(Basis.IDENTITY, Vector3(plot.get_center().x, inner.position.y + 0.001 - pitch * 0.5, plot.get_center().y))
+			else Transform3D(Basis.IDENTITY,
+				Vector3(plot.get_center().x, inner.position.y + 0.001 - pitch * 0.5, plot.get_center().y))
 		stood["return_at"] = top.origin + Vector3(0.0, pitch, 0.0)
 		stood["return_turn"] = atan2(-top.basis.x.z, top.basis.x.x)
 	var rest: Array = []

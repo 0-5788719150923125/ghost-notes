@@ -1,16 +1,16 @@
 extends Window
 class_name DeliveryLab
 
-## DeliveryLab - one delivery a note says, worked on in one place (next/delivery.md; Lab… on its entry on the
-## Voice card, [DeliverySection]): HEARD in one of the note's voices on words the script says it on (or words of the Lab's own), as
-## said and plain, one against the other ([method ReadingPanel.audition_chunks]) and as numbers ([DeliveryHearing]); SHAPED by hand -
-## every axis a curve across the stretch it covers ([CurveEdit], start to end), its shape, the acts on its last word each with its
+## DeliveryLab - one delivery a note says, worked on in one place (next/delivery.md; Lab… on its entry on the Voice card,
+## [DeliverySection]): HEARD in one of the note's voices on words the script says it on (or words of the Lab's own), as said and
+## plain, one against the other ([method ReadingPanel.audition_chunks]) and as numbers ([DeliveryHearing]); SHAPED by hand - every
+## axis a curve across the stretch it covers ([CurveEdit], start to end), its shape, the acts on its last word each with its
 ## degree and the pitch it draws across its word, its stress; REFINED by a designer who hears it ([DeliveryDesign], [TextRefine]);
 ## and KEPT for every note ([DeliveryLibrary]).
 ##
 ## A hand's change is the note's version at once ([method DeliveryVersions.set_hand]: a run of moves is one version, a designer's
-## turn another), heard from the next Test; the versions are picked at the bottom, and "As it comes" says it as the library or the bank
-## does again. A name of the note's own is named and said what it is here (the agents writing the script are told).
+## turn another), heard from the next Test; the versions are picked at the bottom, and "As it comes" says it as the library or the
+## bank does again. A name of the note's own is named and said what it is here (the agents writing the script are told).
 
 const AXIS_H := 54.0
 const CONTOUR_H := 84.0
@@ -223,7 +223,9 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	_refine_btn.toggle_mode = true
 	bar.add_child(_refine_btn)
 	bar.add_child(_button("Keep", "Keep it in your library as it stands here: under a bank name it is said this way in every note that says it; under a name of its own it is a word every script may say.", _keep))
-	bar.add_child(_button("As it comes", "Said as your library or the bank says it again: this note's tuning set by (its versions stay, to pick again).", _as_it_comes))
+	bar.add_child(_button("As it comes",
+		"Said as your library or the bank says it again: this note's tuning set by (its versions stay, to pick again).",
+		_as_it_comes))
 	outer.add_child(bar)
 	_status = _label("", 11)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -303,8 +305,8 @@ func _fill_voices() -> void:
 		_voice.select(maxi(i, 0))
 
 
-## The lines offered to hear it on ([method DeliverySection.lines_for], [method DeliveryHearing.words_for]), and the words filled in
-## with the first where none are written yet.
+## The lines offered to hear it on ([method DeliverySection.lines_for], [method DeliveryHearing.words_for]), and the words filled
+## in with the first where none are written yet.
 func _fill_words() -> void:
 	_pick_words.clear()
 	for l in section.lines_for(delivery):
@@ -553,7 +555,8 @@ func _as_it_comes() -> void:
 
 func _keep() -> void:
 	var about_ := String((section.cast.deliveries.get(delivery, {}) as Dictionary).get("about", ""))
-	var err := DeliveryLibrary.keep(delivery, spec_now(), about_ if not about_.is_empty() else DeliveryBank.blurb_of(delivery), _last_wav)
+	var err := DeliveryLibrary.keep(delivery, spec_now(), about_ if not about_.is_empty() else DeliveryBank.blurb_of(delivery),
+		_last_wav)
 	if not err.is_empty():
 		_say("Not kept: " + err)
 		return
@@ -637,7 +640,8 @@ func _open_refine() -> void:
 		var lab: DeliveryLab = me.get_ref()
 		if lab == null:
 			return {"error": "the Lab was closed"}
-		return await DeliveryHearing.new().hear(lab.section.cast.panel, lab._voice_name(), DeliveryHearing.passage_of(lab.delivery, words), draft)
+		return await DeliveryHearing.new().hear(lab.section.cast.panel, lab._voice_name(),
+			DeliveryHearing.passage_of(lab.delivery, words), draft)
 	if _refine == null or not is_instance_valid(_refine):
 		_refine = TextRefine.new(d.chat, "the delivery \"%s\"" % delivery)
 		add_child(_refine)

@@ -77,7 +77,8 @@ static func fracture(base: PackedVector2Array, count: int, impact: Vector2, jitt
 	return shards
 
 
-# Footprints: convex outlines on a plane (a thing's foot on a table, x by z), as the table stands its things and moves its cards round them.
+# Footprints: convex outlines on a plane (a thing's foot on a table, x by z), as the table stands its things and moves its cards
+# round them.
 
 
 ## [param poly]'s bounding rectangle.

@@ -301,7 +301,8 @@ static func fetched(footage: String, entry: String) -> Dictionary:
 			out["info"] = footage.path_join(f)
 		elif rest.ends_with(".json3"):
 			subs[rest.trim_suffix(".json3")] = footage.path_join(f)
-		elif (ActorFolder.VIDEO_EXTS.has(rest.to_lower()) or ActorFolder.SOUND_EXTS.has(rest.to_lower())) and not f.ends_with(".part"):
+		elif (ActorFolder.VIDEO_EXTS.has(rest.to_lower()) or ActorFolder.SOUND_EXTS.has(rest.to_lower())) \
+			and not f.ends_with(".part"):
 			out["video"] = footage.path_join(f)
 	for lang in SUB_PREFER:
 		if subs.has(lang):
@@ -331,7 +332,8 @@ static func words_of_json3(text: String) -> Array:
 			if w.is_empty() or w.begins_with("["):
 				continue
 			for part in w.split(" ", false):
-				raw.append({"text": String(part), "t0": start + float((seg as Dictionary).get("tOffsetMs", 0.0)) / 1000.0, "end": end})
+				raw.append({"text": String(part), "t0": start + float((seg as Dictionary).get("tOffsetMs", 0.0)) / 1000.0,
+					"end": end})
 	raw.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t0"]) < float(b["t0"]))
 	for i in raw.size():
 		var w: Dictionary = raw[i]

@@ -112,7 +112,8 @@ func _fits() -> void:
 	for c in all:
 		var card: Card = c
 		still = still and panel._deck.side_of(card) == 0 and absf(card.head.global_position.y - card.global_position.y) < 1.0
-		still = still and absf(card.head.size.x - card.size.x) < 1.0 and absf(card.head.global_position.x - card.global_position.x) < 1.0
+		still = still and absf(card.head.size.x - card.size.x) < 1.0 \
+			and absf(card.head.global_position.x - card.global_position.x) < 1.0
 	_ok(still, "a panel that fits: every bar lies exactly over its card, in no pile")
 	_ok(panel._scroll.get_v_scroll_bar().max_value <= panel._scroll.size.y + 1.0, "...and it has nothing to scroll")
 	_ok((all[0] as Card).head.get_parent() == panel._deck._clip and not panel._scroll.is_ancestor_of((all[0] as Card).head),
@@ -135,8 +136,10 @@ func _piles() -> void:
 	var view: float = panel._scroll.size.y
 	var close: float = panel._deck.peek()
 	var bar := panel._scroll.get_v_scroll_bar()
-	_ok(bar.max_value > view + 100.0, "the control: the cards are far taller than the view (%d of %d)" % [int(bar.max_value), int(view)])
-	_ok(panel._deck.side_of(all[0]) == 0 and absf((all[0] as Card).head.global_position.y - (all[0] as Card).global_position.y) < 1.0,
+	_ok(bar.max_value > view + 100.0, "the control: the cards are far taller than the view (%d of %d)"
+		% [int(bar.max_value), int(view)])
+	_ok(panel._deck.side_of(all[0]) == 0 and absf((all[0] as Card).head.global_position.y - (all[0] as Card).global_position.y)
+		< 1.0,
 		"at the top, the first bar lies over its card")
 	var low := true
 	var ordered := true
@@ -150,13 +153,15 @@ func _piles() -> void:
 	_ok(ordered, "...in order, each showing %d px" % int(close))
 	var last: Card = all[n - 1]
 	_ok(absf(_bar_y(panel, last) + last.head.size.y - view) < 1.0, "...the last whole, on the view's foot")
-	_ok(last.head.is_visible_in_tree() and (all[n - 2] as Card).head.get_index() < last.head.get_index(), "...a later bar over an earlier one")
+	_ok(last.head.is_visible_in_tree() and (all[n - 2] as Card).head.get_index() < last.head.get_index(),
+		"...a later bar over an earlier one")
 	# The pointer finds a bar in a pile, off it what scrolls
 	var x: float = last.head.global_position.x + 20.0
 	_point_at(Vector2(x, last.head.global_position.y + 4.0))
 	await _settle(2)
 	var hit := get_viewport().gui_get_hovered_control()
-	_ok(hit == last.head or (hit != null and last.head.is_ancestor_of(hit)), "the pointer on a bar in a pile finds it (%s)" % str(hit))
+	_ok(hit == last.head or (hit != null and last.head.is_ancestor_of(hit)), "the pointer on a bar in a pile finds it (%s)"
+		% str(hit))
 	_point_at(Vector2(x, (all[0] as Card).body.global_position.y + 30.0))
 	await _settle(2)
 	hit = get_viewport().gui_get_hovered_control()
@@ -169,7 +174,8 @@ func _piles() -> void:
 	var with_card := absf(mid.head.global_position.y - mid.global_position.y) < 1.0
 	_ok(panel._deck.side_of(mid) == 0 and with_card, "in the middle of a scroll, a bar moves with its card")
 	var moved := absf((all[0] as Card).head.global_position.y - panel._scroll.global_position.y) < 1.0
-	_ok(moved and panel._deck.side_of(all[0]) == -1 and panel._deck.side_of(all[n - 1]) == 1, "...with a pile above it and a pile below")
+	_ok(moved and panel._deck.side_of(all[0]) == -1 and panel._deck.side_of(all[n - 1]) == 1,
+		"...with a pile above it and a pile below")
 	# The end: all but the last are in the top pile
 	bar.value = bar.max_value
 	await _settle()
@@ -212,7 +218,8 @@ func _titles_show() -> void:
 	var with_x: Card = all[1]
 	var has_x := with_x.head.find_children("*", "Button", true, false).size() == 1
 	_ok(has_x, "the control: a component's card has its × on its bar")
-	_ok(absf(with_x.head.size.y - bare.head.size.y) < 0.5, "the × does not make its bar taller (%d and %d)" % [int(with_x.head.size.y), int(bare.head.size.y)])
+	_ok(absf(with_x.head.size.y - bare.head.size.y) < 0.5, "the × does not make its bar taller (%d and %d)"
+		% [int(with_x.head.size.y), int(bare.head.size.y)])
 	_ok(_line_shows(bare, close) and _line_shows(with_x, close), "a title's whole line shows in a pile's %d px" % int(close))
 	var tall := Button.new()
 	tall.custom_minimum_size.y = bare.head.size.y + 16.0
@@ -246,7 +253,8 @@ func _presses() -> void:
 	var first: Card = _cards(panel)[0]
 	var tall := first.size.y
 	var y := first.head.global_position.y
-	_ok(first.body.is_visible_in_tree() and tall > first.head.size.y + 50.0, "the control: a card whole in view, its rows showing")
+	_ok(first.body.is_visible_in_tree() and tall > first.head.size.y + 50.0,
+		"the control: a card whole in view, its rows showing")
 	_click(first)
 	await _glided()
 	_ok(first.body.is_visible_in_tree() and absf(first.size.y - tall) < 0.5, "a press on its bar never folds it")
@@ -261,7 +269,8 @@ func _presses() -> void:
 	var bar := panel._scroll.get_v_scroll_bar()
 	var cut: Card = all[1]
 	var from := _bar_y(panel, cut)
-	_ok(panel._deck.side_of(cut) == 0 and not _clears_pile(panel, cut), "the control: a card in view, its foot under the bottom pile")
+	_ok(panel._deck.side_of(cut) == 0 and not _clears_pile(panel, cut),
+		"the control: a card in view, its foot under the bottom pile")
 	_click(cut)
 	await _glided()
 	_ok(panel._deck.side_of(cut) == 0 and _clears_pile(panel, cut) and _bar_y(panel, cut) < from - 1.0,
@@ -277,7 +286,8 @@ func _presses() -> void:
 	_ok(panel._deck.side_of(high) == -1, "the control: scrolled to the end, an earlier card in the top pile")
 	_click(high)
 	await _glided()
-	_ok(panel._deck.side_of(high) == 0 and absf(_bar_y(panel, high) - 2.0 * panel._deck.peek()) < 1.0 and _clears_pile(panel, high),
+	_ok(panel._deck.side_of(high) == 0 and absf(_bar_y(panel, high) - 2.0 * panel._deck.peek()) < 1.0
+		and _clears_pile(panel, high),
 		"a press on it in the pile brings it, its bar under the bars above it, whole")
 	# A chip's press
 	var chips := CardRow.new()
@@ -299,7 +309,8 @@ func _presses() -> void:
 	panel = await _panel(8, 40)
 	all = _cards(panel)
 	far = all[5]
-	_ok(panel._deck.side_of(far) == 1 and far.size.y > panel._scroll.size.y, "the control: a card taller than the view, in the bottom pile")
+	_ok(panel._deck.side_of(far) == 1 and far.size.y > panel._scroll.size.y,
+		"the control: a card taller than the view, in the bottom pile")
 	_click(far)
 	await _glided()
 	_ok(panel._deck.side_of(far) == 0 and absf(_bar_y(panel, far) - 5.0 * panel._deck.peek()) < 1.0,
@@ -368,7 +379,8 @@ func _entry_opens() -> void:
 	from = bar.value
 	_open_entry(high)
 	await _glided()
-	_ok(high.open and _entry_shows(panel, high) and absf(bar.value - from) < 0.5, "the control: one opened where it shows whole stays where it is")
+	_ok(high.open and _entry_shows(panel, high) and absf(bar.value - from) < 0.5,
+		"the control: one opened where it shows whole stays where it is")
 	panel.free()
 	await _settle(1)
 
@@ -440,7 +452,8 @@ func _keeps_the_end() -> void:
 	_grow(last, 6)
 	await _settle(2)
 	_ok(bar.value > was + 100.0 and _at_end(panel) and _foot_shows(panel, last),
-		"at the end, rows added to the last card: it stays at the end, its new last row in sight (%d to %d)" % [int(was), int(bar.value)])
+		"at the end, rows added to the last card: it stays at the end, its new last row in sight (%d to %d)"
+			% [int(was), int(bar.value)])
 	was = bar.value
 	_grow(all[2], 6)
 	await _settle(2)
@@ -482,13 +495,15 @@ func _keeps_the_end() -> void:
 	# ...and the last card itself, long, shows its bar and its first rows, not its foot
 	bar.value = bar.max_value
 	await _settle(2)
-	_ok(_at_end(panel) and panel._deck.side_of(last) == -1, "the control: at the end, the long last card's bar lies in the top pile")
+	_ok(_at_end(panel) and panel._deck.side_of(last) == -1,
+		"the control: at the end, the long last card's bar lies in the top pile")
 	_click(last)
 	await _glided()
 	_ok(panel._deck.side_of(last) == 0 and not _at_end(panel), "a press on the last card's bar shows its start, not its foot")
 	panel.free()
 	await _settle(1)
-	# A short card whole where it stands: nothing has to bring it, so nothing takes the view from the end, and its bar stays under the pointer
+	# A short card whole where it stands: nothing has to bring it, so nothing takes the view from the end, and its bar stays under
+	# the pointer
 	panel = await _panel(2, 40)
 	for key in ["short", "foot"]:
 		var box := panel.add_card(key, key, &"paper")
@@ -508,7 +523,8 @@ func _keeps_the_end() -> void:
 	_click(short_card)
 	await _glided()
 	_ok(absf(_bar_y(panel, short_card) - bar_y) < 1.0 and _at_end(panel),
-		"a press leaves its bar under the pointer and the view at the end (%d to %d)" % [int(bar_y), int(_bar_y(panel, short_card))])
+		"a press leaves its bar under the pointer and the view at the end (%d to %d)"
+			% [int(bar_y), int(_bar_y(panel, short_card))])
 	panel.free()
 	await _settle(1)
 	# A panel that fits follows its last card past the window's foot
@@ -518,7 +534,8 @@ func _keeps_the_end() -> void:
 	_ok(bar.max_value - bar.page < 1.0, "the control: a panel that fits has nothing to scroll")
 	_grow(all[2], 60)
 	await _settle(4)
-	_ok(bar.value > 0.0 and _at_end(panel) and _foot_shows(panel, all[2]), "a panel that fits, its last card grown past the window: it follows (%d)" % int(bar.value))
+	_ok(bar.value > 0.0 and _at_end(panel) and _foot_shows(panel, all[2]),
+		"a panel that fits, its last card grown past the window: it follows (%d)" % int(bar.value))
 	panel.free()
 	await _settle(1)
 	# ...and nothing else
@@ -527,7 +544,8 @@ func _keeps_the_end() -> void:
 	bar = panel._scroll.get_v_scroll_bar()
 	_grow(all[0], 60)
 	await _settle(4)
-	_ok(bar.value == 0.0 and bar.max_value - bar.page > 100.0, "the control: its first card grown past the window, it stays at the top")
+	_ok(bar.value == 0.0 and bar.max_value - bar.page > 100.0,
+		"the control: its first card grown past the window, it stays at the top")
 	panel.free()
 	await _settle(1)
 	panel = await _panel(2, 2)

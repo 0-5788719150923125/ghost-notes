@@ -8,9 +8,7 @@ from typing import Any, Dict, List, Tuple
 
 from autodoc.render import summary
 from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, warn
-from autodoc.maps import (
-    BOOT, CAPABILITY_WHERE, CLI_FLAGS, FOLDERS, GODOT_FLAGS, MACHINES, PLATFORMS, SUBSYSTEMS, TOP_LEVEL, UPWARD,
-)
+from autodoc.maps import BOOT, CAPABILITY_WHERE, CLI_FLAGS, FOLDERS, GODOT_FLAGS, MACHINES, PLATFORMS, TOP_LEVEL, UPWARD
 from autodoc.gd import (
     Class, Expr, Script, _first, code_of, const, const_source, folder_scripts, format_definitions, format_parts, full_doc, items,
     md, one_liner, pairs, script_at, text,
@@ -120,7 +118,7 @@ def scene_entry(name: str, info: Scene) -> List[Block]:
                  missing=f"scenes/{name}.gd has no doc comment")
 
 
-def scenes_page(scenes: Dict[str, Scene], groups: List[str]) -> str:
+def scenes_source(scenes: Dict[str, Scene], groups: List[str]) -> List[Block]:
     blocks: List[Block] = [
         f"{len(scenes)} scenes under `src/scenes/`, one class per file, "
         "each documented by its own leading doc comment (reproduced here). "
@@ -150,7 +148,7 @@ def scenes_page(scenes: Dict[str, Scene], groups: List[str]) -> str:
                    "should be in the rotation, register it; if it is retired, "
                    "delete it."]
         blocks += [b for n in unregistered for b in scene_entry(n, scenes[n])]
-    return page("Scene catalog", blocks)
+    return blocks
 
 
 # ---------------------------------------------------------------------------
@@ -158,7 +156,7 @@ def scenes_page(scenes: Dict[str, Scene], groups: List[str]) -> str:
 # ---------------------------------------------------------------------------
 
 
-def parts_page() -> str:
+def parts_source() -> List[Block]:
     """docs/parts.md: every part a format's definition may name (`FormatPart.PARTS`), each from its script's doc comment, with the
     settings its `FIELDS` rows take."""
     rows = format_parts()
@@ -178,10 +176,10 @@ def parts_page() -> str:
                         field_table(const(sc.text, "FIELDS", {})),
                         "Named by: " + (", ".join(f"`{k}`" for k in used) or "no format yet") + ".",
                         f"Source: {link(sc.rel)}", missing=f"{sc.rel}: part '{key}' has no doc comment")
-    return page("Format parts", blocks)
+    return blocks
 
 
-def formats_page(base: Script) -> str:
+def formats_source(base: Script) -> List[Block]:
     """docs/formats.md, from the formats' definitions (`data/formats/`) and the header of each script one still names. A format is
     data: its definition names the parts it is made of (next/formats_as_data.md); one not yet made of parts names its script, so a
     format a feature brings lives with the feature (the card table, in `table/`)."""
@@ -243,10 +241,10 @@ def formats_page(base: Script) -> str:
                field_table(fields),
                "Each format's own (its row's `follow`), which the card's rows stand at until set:",
                table(["Format", "Its own"], ([f"`{k}`", ", ".join(f"`{n}` {v}" for n, v in f.items())] for k, f in owns))]
-    return page("Formats: what carries the show", blocks)
+    return blocks
 
 
-def stage_page(cast: Script, actions: Script, track: Script, board: Script) -> str:
+def stage_source(cast: Script, actions: Script, track: Script, board: Script) -> List[Block]:
     blocks: List[Block] = [
         "A storyboard is a show written down: an ordered list of entries, each naming a scene, how long it stays "
         "and how it leaves. The Director walks whatever list it is handed, and where it is handed none it writes one "
@@ -296,15 +294,17 @@ def stage_page(cast: Script, actions: Script, track: Script, board: Script) -> s
             blocks += entry(f"`{key}` - {cls}", None, c.doc, verbs.get(key) and schema_table(verbs[key]),
                             f"Source: {link(s.rel, c.line)}", level=3)
     blocks += ["## Track (the timeline runner)", full_doc(track.doc), f"Source: {link(track.rel)}"]
-    return page("Stage: actors and verbs", blocks)
+    return blocks
 
 
-def surroundings_page(card: Script, sur: Script) -> str:
+def surroundings_source(card: Script, sur: Script) -> List[Block]:
     """docs/surroundings.md: the Environment card (`EnvironmentCard`) and what can be round a scene (`Surroundings`' KINDS, the
-    light presets, the looks of shafts, beams and fog) with every property each kind can be told and the bounds Roll draws it in."""
+    light presets, the looks of shafts, beams and fog) with every property each kind can be told and the bounds Roll draws it
+    in."""
     kinds, lights, looks = sur.const("KINDS", {}), sur.const("LIGHTS", {}), sur.const("SHAFT_LOOKS", {})
     beam_looks, fog_looks = sur.const("BEAM_LOOKS", {}), sur.const("FOG_LOOKS", {})
-    for name, reg in (("KINDS", kinds), ("LIGHTS", lights), ("SHAFT_LOOKS", looks), ("BEAM_LOOKS", beam_looks), ("FOG_LOOKS", fog_looks)):
+    for name, reg in (("KINDS", kinds), ("LIGHTS", lights), ("SHAFT_LOOKS", looks), ("BEAM_LOOKS", beam_looks), ("FOG_LOOKS",
+            fog_looks)):
         if not reg:
             warn(f"could not parse Surroundings.{name}")
 
@@ -391,10 +391,10 @@ def surroundings_page(card: Script, sur: Script) -> str:
                "What a sound keeps of its host's own words beside its properties (`Surroundings.OWN`), as its designer is told them "
                "when it is refined (`EnvironmentSoundDesign`).",
                table(["Word", "What it says"], ([f"`{k}` {text(r, 'label')}", md(text(r, "blurb"))] for k, r in words.items()))]
-    return page("The Environment: what is round a scene", [b for b in blocks if b])
+    return [b for b in blocks if b]
 
 
-def masking_page(session: Script, editor: Script) -> str:
+def masking_source(session: Script, editor: Script) -> List[Block]:
     """docs/masking.md: the session's model, the editor, and the effects - each effect's control
     groups from `EFFECT_CONTROLS`, and its note from that table's comments."""
     effects = session.const("MASK_EFFECTS", [])
@@ -405,7 +405,7 @@ def masking_page(session: Script, editor: Script) -> str:
     for i, name in enumerate(effects):
         note = re.sub(rf"^{re.escape(name)}\s*", "", notes.get(i, "")).lstrip("(").rstrip(")")
         rows.append([i, f"`{name}`", ", ".join(f"`{g}`" for g in controls.get(i, [])) or "-", note])
-    return page("Masking", [
+    return [
         "The video chroma-key masking editor - a second app surface inside "
         "ghost, separate from the audio visualizer. Open it on a session (or "
         "straight on a video file) with:",
@@ -434,10 +434,10 @@ def masking_page(session: Script, editor: Script) -> str:
         "`effect_a=14 fx_contrast=0.6 duration=0.5`). Note: a live "
         "editor autosaving the same session will clobber markers "
         "inserted this way - reload the session first.",
-    ])
+    ]
 
 
-def components_page(comp: Script, caps: Script) -> str:
+def components_source(comp: Script, caps: Script) -> List[Block]:
     """docs/components.md, from Components.FAMILIES / SLOTS / WORKSPACES / REGISTRY and
     Capabilities.TABLE: what a note can carry, the room each part takes, which panel runs
     a note, and what each part asks of the platform."""
@@ -506,14 +506,14 @@ def components_page(comp: Script, caps: Script) -> str:
                for k, c in asks.items())),
         f"Source: `Capabilities.TABLE` in {link(caps.rel)}",
     ]
-    return page("Components", blocks)
+    return blocks
 
 
 def install_lines(row: Dict[str, Any]) -> List[str]:
     return [f"  - {PLATFORMS.get(p, p)}: `{hint}`" for p, hint in pairs(row, "install").items()]
 
 
-def environment_page(deps: Script) -> str:
+def environment_source(deps: Script) -> List[Block]:
     """docs/environment.md, from Deps.FETCHED / MANAGED / TOOLS - the rows the Setup panel
     and `--deps` render: what each is for, its size, the machines it cannot be built on and why,
     and the install hints for what stays the machine's."""
@@ -534,7 +534,7 @@ def environment_page(deps: Script) -> str:
             out += install_lines(row)
         return out
 
-    return page("The environment", [
+    return [
         "Godot 4.7 is the only thing to install. Everything else Ghost Notes runs, it installs "
         "and keeps current itself, under its own data directory - never system-wide, and never "
         "into your own environments. uv, FFmpeg and Python download in the background the "
@@ -568,7 +568,7 @@ def environment_page(deps: Script) -> str:
         "installed by [src/platform/provisioner.gd](../src/platform/provisioner.gd). The panel and every program "
         "Ghost Notes starts ask the same resolver, so the panel cannot report a program "
         "present while a launch fails to find it.",
-    ])
+    ]
 
 
 def agent_backends(script: Script, kind: str) -> List[Dict[str, Any]]:
@@ -590,7 +590,7 @@ def agent_backends(script: Script, kind: str) -> List[Dict[str, Any]]:
     return out
 
 
-def agents_page(text_gen: Script, image_gen: Script, assistant: Script, deps: Script) -> str:
+def agents_source(text_gen: Script, image_gen: Script, assistant: Script, deps: Script) -> List[Block]:
     """docs/agents.md, from TextGen.REGISTRY, ImageGen.REGISTRY and AssistantBackends.REGISTRY - each
     backend's label, blurb and class doc - and the Deps.TOOLS row of every CLI they run, for the
     install lines. Nothing here names an agent: the table is whatever the registries hold."""
@@ -621,7 +621,7 @@ def agents_page(text_gen: Script, image_gen: Script, assistant: Script, deps: Sc
                          missing=f"{s.rel}: the {a['kind']} '{a['key']}' has no doc comment")
         return out
 
-    return page("Agents: who writes, paints and fixes", [
+    return [
         "Ghost Notes hands three kinds of work to AI agents. A **writer** writes the words: a card "
         "show's plan, its deck's booklet, the set dresser's table and every reading. A **painter** "
         "paints the pictures: a deck's cards, the table's cloth and room, and the book's and the "
@@ -658,7 +658,7 @@ def agents_page(text_gen: Script, image_gen: Script, assistant: Script, deps: Sc
          + install_lines(tools.get(d, {}))],
         f"Source: the registries above, and `Deps.TOOLS` in {link(deps.rel)}, which the "
         "Setup panel and every launch resolve through - see [environment.md](environment.md).",
-    ])
+    ]
 
 
 def _sentence(text_: str) -> str:
@@ -694,7 +694,7 @@ def scan_flags() -> Dict[str, List[str]]:
     return found
 
 
-def cli_page(found: Dict[str, List[str]]) -> str:
+def cli_source(found: Dict[str, List[str]]) -> List[Block]:
     documented = {f for f, _, _, _ in CLI_FLAGS}
     undocumented = sorted(set(found) - documented - GODOT_FLAGS)
     for flag in undocumented:
@@ -715,7 +715,7 @@ def cli_page(found: Dict[str, List[str]]) -> str:
     if undocumented:
         blocks.append("**Undocumented flags found in the source** (add them to `CLI_FLAGS` in `docs.py`): "
                       + ", ".join(f"`{f}`" for f in undocumented))
-    return page("CLI flags", blocks)
+    return blocks
 
 
 # ---------------------------------------------------------------------------
@@ -773,7 +773,8 @@ extend `Scene3D` instead: a `lens`, `add_body(...)` / `add_plane(...)` and a dep
 # ---------------------------------------------------------------------------
 
 
-def index_page(scenes: Dict[str, Scene], features: List[Tuple[str, str, str, str]]) -> str:
+def index_page(scenes: Dict[str, Scene], features: List[Tuple[str, str, str, str]], subsystems: List[Tuple[str, str,
+        str]]) -> str:
     blocks: List[Block] = [
         "Generated from the source of record (doc comments, registries, the scene roster) by [docs.py](../docs.py). The "
         "[README](../README.md) says what Ghost Notes is and how to run it, [design.md](design.md) the rules it is built by, and "
@@ -781,7 +782,7 @@ def index_page(scenes: Dict[str, Scene], features: List[Tuple[str, str, str, str
         "## Feature registries",
         [f"- [{title}]({slug}.md) ({count}) - {desc}" for slug, title, count, desc in features],
         "## Subsystems",
-        [f"- [{title}]({_docs_relative(path)}) - {desc}" for title, path, desc in SUBSYSTEMS],
+        [f"- [{title}]({_docs_relative(path)}) - {desc}" for title, path, desc in subsystems],
         "## Directory layout",
         layout_block("../"),
         "## Script map",
@@ -798,7 +799,7 @@ def index_page(scenes: Dict[str, Scene], features: List[Tuple[str, str, str, str
     return page("Ghost Notes docs index", blocks)
 
 
-def structure_page(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) -> str:
+def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) -> List[Block]:
     """docs/structure.md: the stack, what each folder names, what still points up, and what a launch compiles."""
     rank = {folder: i for i, (folder, _t, _d) in enumerate(FOLDERS)}
     names: Dict[str, set] = {folder: set() for folder in rank}
@@ -854,7 +855,7 @@ def structure_page(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) -> s
               ([launch, ", ".join(f"`{k}`" for k in start), boot[launch][0], f"{boot[launch][1]:,}", f"{budget:,}"]
                for launch, start, budget in BOOT)),
     ]
-    return page("The structure", blocks)
+    return blocks
 
 
 def _reprefix(desc: str) -> str:
@@ -878,7 +879,7 @@ def layout_block(link_prefix: str = "") -> List[str]:
     return out
 
 
-def readme_blocks(features: List[Tuple[str, str, str, str]]) -> Dict[str, str]:
+def readme_blocks(features: List[Tuple[str, str, str, str]], subsystems: List[Tuple[str, str, str]]) -> Dict[str, str]:
     """The README's AUTODOC blocks: the registry pages, the standalone ones, the top-level layout."""
     return {
         "FEATURES": "\n".join(
@@ -886,7 +887,7 @@ def readme_blocks(features: List[Tuple[str, str, str, str]]) -> Dict[str, str]:
              "every entry and where it lives; [docs/index.md](docs/index.md) is the whole map.", ""]
             + [f"- [{title}](docs/{slug}.md) ({count}) - {desc}" for slug, title, count, desc in features]),
         "SUBSYSTEMS": "\n".join(["Documented outside the registry pages.", ""]
-                                + [f"- [{title}]({path}) - {desc}" for title, path, desc in SUBSYSTEMS]),
+                                + [f"- [{title}]({path}) - {desc}" for title, path, desc in subsystems]),
         "LAYOUT": "Top-level layout; every script is in [docs/index.md](docs/index.md).\n\n"
                   + "\n".join(layout_block()),
     }
@@ -946,8 +947,8 @@ def held_by(h: str) -> str:
 
 
 def design_source(classes: Dict[str, Script]) -> List[Block]:
-    """docs/design.md: the principles and the contract (scripts/autodoc/design.json), each rule with why, the parts that own it and what
-    holds it; one nothing holds yet says so."""
+    """docs/design.md: the principles and the contract (scripts/autodoc/design.json), each rule with why, the parts that own it
+    and what holds it; one nothing holds yet says so."""
     d = json.loads(DESIGN.read_text())
     out: List[Block] = []
     for title, key in (("Principles", "principles"), ("The contract", "contract")):

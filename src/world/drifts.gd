@@ -1,47 +1,50 @@
 extends RefCounted
 class_name Drifts
 
-## Drifts - what the wind carries: petals, leaves, seeds, keys and feathers, falling from a tree overhead or blowing through the scene,
-## settling on the table and lifted off it again by a gust. The air's `drift` ([Effects]): its registry, made safe there, built and posed
-## here. Rare, and shaken loose by the wind: now and then one comes loose in the breeze (`every`, seconds between, about), and a gust shakes
-## a few more loose (`shake`). Only petals, never whole flowers.
+## Drifts - what the wind carries: petals, leaves, seeds, keys and feathers, falling from a tree overhead or blowing through the
+## scene, settling on the table and lifted off it again by a gust. The air's `drift` ([Effects]): its registry, made safe there,
+## built and posed here. Rare, and shaken loose by the wind: now and then one comes loose in the breeze (`every`, seconds between,
+## about), and a gust shakes a few more loose (`shake`). Only petals, never whole flowers.
 ##
 ## Everything is a function of show time. Each piece lives a planned life ([method _live]): it falls, drifting with the air
-## ([method Winds.carried], in closed form), in one of its look's ways (flat, fluttering, tumbling, or twirling down a small circle), and a
-## gust sets any of them turning over ([method Winds.gust_run]). It lands flat on the cloth, lies there shivering, and each gust strong
-## enough to beat its grip skids it across the cloth or carries it off over the edge. Lives are planned on dice of their own, as far as
-## asked, so any time, asked in any order, poses every piece the same way.
+## ([method Winds.carried], in closed form), in one of its look's ways (flat, fluttering, tumbling, or twirling down a small
+## circle), and a gust sets any of them turning over ([method Winds.gust_run]). It lands flat on the cloth, lies there shivering,
+## and each gust strong enough to beat its grip skids it across the cloth or carries it off over the edge. Lives are planned on
+## dice of their own, as far as asked, so any time, asked in any order, poses every piece the same way.
 ##
-## Never through a thing: a fall whose path would pass through the table's edge or anything standing on it is thrown again from elsewhere;
-## a skid stops short of what it runs into. The table says where the deck and every card on the cloth are at any time (its `cover`): a
-## piece never comes down where one lies, never skids into one, and a card coming down on one blows it aside ([method laid]) before the
-## card is down. A piece lies higher than a card is thick and is cupped, so one left under a card would stand up through it.
+## Never through a thing: a fall whose path would pass through the table's edge or anything standing on it is thrown again from
+## elsewhere; a skid stops short of what it runs into. The table says where the deck and every card on the cloth are at any time
+## (its `cover`): a piece never comes down where one lies, never skids into one, and a card coming down on one blows it aside
+## ([method laid]) before the card is down. A piece lies higher than a card is thick and is cupped, so one left under a card would
+## stand up through it.
 ##
-## A wash's cards ([method laid]'s `sweeps`, the table's [method TableShuffle.sweeps]: each card's place every 1/20 s) never leave a piece
-## under them. Each card it meets does one of three things on a die of its own: shoves it out the side that came against it, lets it ride
-## (the edge slides in under it onto the face the wash poses), or flicks it (a hop and a tumble; [method _shove]). A rider has momentum:
-## the face under its middle changes its way by no more than it grips, and the still air holds it back, so a card hauled hard or swept
-## fast goes on without it; it slides off the edge and drops to the cloth. Once off, it is free: a card meets a piece only pressing into it
-## with the side it came in by ([method _contact]), and nothing carries it unless its middle is on the face. A card under it is a floor,
-## never a wall. Rides are the rarer outcome and short ([constant SHOVE_ODDS], [constant RIDE_AIR]). Everything a wash does is planned
-## whole from the cards' tracks; once it is over the piece lies where it ended and the gusts take it from there.
+## A wash's cards ([method laid]'s `sweeps`, the table's [method TableShuffle.sweeps]: each card's place every 1/20 s) never leave
+## a piece under them. Each card it meets does one of three things on a die of its own: shoves it out the side that came against
+## it, lets it ride (the edge slides in under it onto the face the wash poses), or flicks it (a hop and a tumble; [method
+## _shove]). A rider has momentum: the face under its middle changes its way by no more than it grips, and the still air holds it
+## back, so a card hauled hard or swept fast goes on without it; it slides off the edge and drops to the cloth. Once off, it is
+## free: a card meets a piece only pressing into it with the side it came in by ([method _contact]), and nothing carries it unless
+## its middle is on the face. A card under it is a floor, never a wall. Rides are the rarer outcome and short ([constant
+## SHOVE_ODDS], [constant RIDE_AIR]). Everything a wash does is planned whole from the cards' tracks; once it is over the piece
+## lies where it ended and the gusts take it from there.
 ##
-## A piece is real geometry - a cupped quad cut to its outline in the shader (shaders/air_drift.gdshader), lit by every light on the
-## table, glowing through where the sun is behind it, casting its small shadow, and blurred by the lens like everything else.
+## A piece is real geometry - a cupped quad cut to its outline in the shader (shaders/air_drift.gdshader), lit by every light on
+## the table, glowing through where the sun is behind it, casting its small shadow, and blurred by the lens like everything else.
 
-## How big what is set down or swept through the air is as it lies (meters across and deep): a card, the one thing set down or swept
-## today.
+## How big what is set down or swept through the air is as it lies (meters across and deep): a card, the one thing set down or
+## swept today.
 const LAID := Vector2(0.07, 0.12)
 const SHADER := preload("res://shaders/air_drift.gdshader")
 
-## What can drift: its outline (the shader's `shape`), its length (mm) and the range an agent may set it in, its width against its length,
-## how fast it falls through still air (m/s), how closely it follows the air (1 a petal, more a seed's tuft, which a breath lifts), how
-## far it sways (meters) and how often (a second), how far it rocks as it flutters (radians), how fast it turns over when it tumbles,
-## turns about the upright, and goes round when it twirls (radians a second), how far a gust turns it over (radians a meter of gust),
-## the share of pieces falling each way, how deep it is cupped, how much light comes through it, its colors when none are given, and
-## how readily it settles where it lands.
+## What can drift: its outline (the shader's `shape`), its length (mm) and the range an agent may set it in, its width against its
+## length, how fast it falls through still air (m/s), how closely it follows the air (1 a petal, more a seed's tuft, which a
+## breath lifts), how far it sways (meters) and how often (a second), how far it rocks as it flutters (radians), how fast it turns
+## over when it tumbles, turns about the upright, and goes round when it twirls (radians a second), how far a gust turns it over
+## (radians a meter of gust), the share of pieces falling each way, how deep it is cupped, how much light comes through it, its
+## colors when none are given, and how readily it settles where it lands.
 const LOOKS := {
-	"petals": {"about": "blossom petals - cherry, apple, almond, plum - small and pale, fluttering, tumbling or twirling down", "shape": 0,
+	"petals": {"about": "blossom petals - cherry, apple, almond, plum - small and pale, fluttering, tumbling or twirling down",
+		"shape": 0,
 		"size": 13.0, "sizes": Vector2(6.0, 25.0), "aspect": 0.78, "fall": 0.45, "carry": 1.0, "sway": 0.05, "beat": 0.9,
 		"rock": 0.6, "tumble": 7.0, "spin": 0.5, "twirl": 4.0, "whirl": 5.0,
 		"ways": {"flat": 0.2, "flutter": 0.35, "tumble": 0.25, "twirl": 0.2},
@@ -51,7 +54,8 @@ const LOOKS := {
 		"rock": 0.45, "tumble": 5.0, "spin": 0.4, "twirl": 3.0, "whirl": 3.5,
 		"ways": {"flat": 0.15, "flutter": 0.25, "tumble": 0.25, "twirl": 0.35},
 		"curl": 0.6, "through": 0.4, "colors": ["#9e1530", "#b5203d", "#7d0f25"], "settle": 0.85},
-	"leaves": {"about": "autumn leaves - gold, rust, brown, curled - rocking down side to side as a falling leaf does", "shape": 2,
+	"leaves": {"about": "autumn leaves - gold, rust, brown, curled - rocking down side to side as a falling leaf does",
+		"shape": 2,
 		"size": 60.0, "sizes": Vector2(30.0, 120.0), "aspect": 0.6, "fall": 0.95, "carry": 0.85, "sway": 0.12, "beat": 0.55,
 		"rock": 1.0, "tumble": 5.0, "spin": 0.4, "twirl": 2.5, "whirl": 3.0,
 		"ways": {"flat": 0.1, "flutter": 0.55, "tumble": 0.2, "twirl": 0.15},
@@ -110,11 +114,11 @@ const LIFT := Vector2(0.12, 1.4)
 const DECK_UP := 0.04
 ## The share of a fall it spends turning flat before it lands (seconds).
 const LANDING := 0.45
-## A lift: how high it hops (meters, at most). A gust lifts what it is blowing along, never what it is not moving: a skid's hop is at
-## most HOP_SLOPE of the distance it is carried (a piece that goes nowhere does not rise), and one carried off rises as it is blown, to
-## its full height over about OFF_RUN meters, so it leaves along a slant and never straight up. How high follows how hard: the hop of a
-## skid and the height of one carried off are both scaled by the gust's peak over the grip ([method _hop]), so a breath just past the
-## grip slides it over the edge a few millimeters up, and a strong gust lifts it.
+## A lift: how high it hops (meters, at most). A gust lifts what it is blowing along, never what it is not moving: a skid's hop is
+## at most HOP_SLOPE of the distance it is carried (a piece that goes nowhere does not rise), and one carried off rises as it is
+## blown, to its full height over about OFF_RUN meters, so it leaves along a slant and never straight up. How high follows how
+## hard: the hop of a skid and the height of one carried off are both scaled by the gust's peak over the grip ([method _hop]), so
+## a breath just past the grip slides it over the edge a few millimeters up, and a strong gust lifts it.
 const HOP := 0.04
 const HOP_SLOPE := 0.16
 const OFF_RUN := 0.3
@@ -164,7 +168,8 @@ static func describe() -> PackedStringArray:
 		int(EVERY.y), int(EVERY.z), int(EVERY.x), int(SHAKE.y), int(SHAKE.x), MAX_LYING])
 	for k in LOOKS:
 		var d: Dictionary = LOOKS[k]
-		lines.append("- %s: %s (%s mm, %s to %s)" % [k, String(d["about"]), Effects._mm(float(d["size"])), Effects._mm((d["sizes"] as Vector2).x),
+		lines.append("- %s: %s (%s mm, %s to %s)"
+			% [k, String(d["about"]), Effects._mm(float(d["size"])), Effects._mm((d["sizes"] as Vector2).x),
 			Effects._mm((d["sizes"] as Vector2).y)])
 	lines.append("  from:")
 	for k in FROMS:
@@ -180,7 +185,8 @@ static func sanitize(d: Dictionary) -> Dictionary:
 		return {}
 	var base: Dictionary = LOOKS[look]
 	var from := String(d.get("from", "above")).strip_edges().to_lower() if d.get("from") is String else "above"
-	return {"kind": "drift", "name": Props._text(d.get("name", look), 80), "look": look, "from": from if FROMS.has(from) else "above",
+	return {"kind": "drift", "name": Props._text(d.get("name", look), 80), "look": look, "from": from if FROMS.has(from)
+		else "above",
 		"every": Props._num(d.get("every"), EVERY.x, EVERY.y, EVERY.z),
 		"shake": Props._num(d.get("shake"), SHAKE.x, 0.0, SHAKE.y),
 		"colors": Effects._colors(d.get("colors", d.get("color")), base["colors"]),
@@ -400,10 +406,13 @@ static func _body(pop: Dictionary, r: RandomNumberGenerator) -> Dictionary:
 		"phase": r.randf() * TAU, "sway_ax": Vector2.from_angle(r.randf() * TAU), "rock": rock,
 		"tumble": tumble * sign, "over": over.normalized(), "glide": glide,
 		"whirl": float(look["whirl"]) * r.randf_range(0.6, 1.4) * sign,
-		"twirl": float(look["twirl"]) * r.randf_range(0.7, 1.3) * (1.0 if r.randf() < 0.5 else -1.0), "bank": r.randf_range(0.45, 0.85),
+		"twirl": float(look["twirl"]) * r.randf_range(0.7, 1.3) * (1.0 if r.randf() < 0.5 else -1.0),
+			"bank": r.randf_range(0.45, 0.85),
 		"spin": float(look["spin"]) * r.randf_range(0.6, 1.4) * (1.0 if r.randf() < 0.5 else -1.0), "yaw": r.randf() * TAU,
-		"curl": float(look["curl"]) * r.randf_range(0.6, 1.3), "seed": r.randf(), "aspect": float(look["aspect"]) * r.randf_range(0.85, 1.15),
-		"flip": r.randf() < 0.35, "rest_yaw": r.randf() * TAU, "shiver_ax": Vector3(r.randf_range(-1.0, 1.0), 0.0, r.randf_range(-1.0, 1.0)).normalized(),
+		"curl": float(look["curl"]) * r.randf_range(0.6, 1.3), "seed": r.randf(), "aspect": float(look["aspect"])
+			* r.randf_range(0.85, 1.15),
+		"flip": r.randf() < 0.35, "rest_yaw": r.randf() * TAU,
+			"shiver_ax": Vector3(r.randf_range(-1.0, 1.0), 0.0, r.randf_range(-1.0, 1.0)).normalized(),
 		"lift": float(pop["lift"]) * r.randf_range(0.8, 1.25)}
 
 
@@ -462,10 +471,12 @@ static func _live(pop: Dictionary, k: int, j: int, t0: float) -> Dictionary:
 			# back along the wind from the place it crosses, until out of the shot upwind
 			var back := 0.5
 			while back < 20.0:
-				var p := Vector3(target.x, target.y, target.z) - _xz3(Winds.carried_between(wind, t_at - back, t_at) * float(lv["c"]))
+				var p := Vector3(target.x, target.y, target.z) \
+					- _xz3(Winds.carried_between(wind, t_at - back, t_at) * float(lv["c"]))
 				p.y = target.y + float(lv["fall"]) * back
 				var s: Variant = Effects._screen(stage, p)
-				if s == null or (s as Vector2).x < -0.1 or (s as Vector2).x > 1.1 or (s as Vector2).y < -0.1 or (s as Vector2).y > 1.1:
+				if s == null or (s as Vector2).x < -0.1 or (s as Vector2).x > 1.1 or (s as Vector2).y < -0.1 or (s as Vector2).y \
+					> 1.1:
 					break
 				back += 0.25
 			dur = back
@@ -541,7 +552,8 @@ static func _lying(pop: Dictionary, j: int) -> Dictionary:
 static func _target(pop: Dictionary, r: RandomNumberGenerator, beyond: bool) -> Vector3:
 	var b: AABB = pop["table"]
 	if beyond:
-		return Vector3(r.randf_range(b.position.x - 0.6, b.end.x + 0.6), 0.0, r.randf_range(b.position.z - 1.4, b.position.z - 0.05))
+		return Vector3(r.randf_range(b.position.x - 0.6, b.end.x + 0.6), 0.0,
+			r.randf_range(b.position.z - 1.4, b.position.z - 0.05))
 	var seen := Rect2(Vector2(maxf(b.position.x, -0.65), maxf(b.position.z, -0.42)), Vector2.ZERO).expand(
 		Vector2(minf(b.end.x, 0.65), minf(b.end.z, 0.35)))
 	return Vector3(r.randf_range(seen.position.x, seen.end.x), 0.0, r.randf_range(seen.position.y, seen.end.y))
@@ -577,7 +589,8 @@ static func _fall_pos(pop: Dictionary, lv: Dictionary, t: float, lands := true) 
 	else:
 		sway = (lv["sway_ax"] as Vector2) * float(lv["sway"]) * (sin(w) - sin(float(lv["phase"])))
 		bob = float(lv["sway"]) * 0.25 * sin(w) * sin(w)
-	var xz := Vector2((lv["p0"] as Vector3).x, (lv["p0"] as Vector3).z) + Winds.carried_between(pop["wind"], float(lv["t0"]), t) * float(lv["c"]) \
+	var xz := Vector2((lv["p0"] as Vector3).x, (lv["p0"] as Vector3).z) + Winds.carried_between(pop["wind"], float(lv["t0"]), t) \
+		* float(lv["c"]) \
 		+ sway + (lv["glide"] as Vector2) * dt
 	if lands and float(lv.get("t1", INF)) < INF:
 		bob *= clampf((float(lv["t1"]) - t) / 0.5, 0.0, 1.0)
@@ -596,7 +609,8 @@ static func _fall_until(pop: Dictionary, lv: Dictionary, y: float) -> float:
 ## Whether a fall passes through the table's edge or anything standing on it.
 static func _hits(pop: Dictionary, lv: Dictionary, rest_y: float) -> bool:
 	var t0 := float(lv["t0"])
-	var t1 := float(lv["t1"]) if float(lv["t1"]) < INF else t0 + ((lv["p0"] as Vector3).y - float(pop["floor"])) / float(lv["fall"])
+	var t1 := float(lv["t1"]) if float(lv["t1"]) < INF else t0 + ((lv["p0"] as Vector3).y - float(pop["floor"])) \
+		/ float(lv["fall"])
 	var top := rest_y
 	for o in pop["things"]:
 		top = maxf(top, (o as AABB).end.y)
@@ -691,7 +705,8 @@ static func _after(pop: Dictionary, lv: Dictionary, p: Vector3, t: float, lift: 
 		var turn := r.randf() < 0.4
 		if hit >= 1.0 and not _over_table(pop, Vector2(to.x, to.z)):
 			# Carried off, over the edge and away
-			var off := {"kind": "off", "t": go, "end": go + 20.0, "from": here, "flip": flip, "yaw": yaw, "gust": g, "edge": go + 20.0,
+			var off := {"kind": "off", "t": go, "end": go + 20.0, "from": here, "flip": flip, "yaw": yaw, "gust": g, "edge": go
+				+ 20.0,
 				"rise": _hop(wind, g, lift) * 2.0}
 			var stopped: Variant = _off_plan(pop, lv, off)
 			if stopped == null:
@@ -719,7 +734,8 @@ static func _after(pop: Dictionary, lv: Dictionary, p: Vector3, t: float, lift: 
 			segs.pop_back()
 			after = span.x + 1e-3
 			continue
-		segs.append({"kind": "skid", "t": go, "end": stop, "from": here, "to": to, "flip": flip, "yaw": yaw, "turn": turn, "gust": g,
+		segs.append({"kind": "skid", "t": go, "end": stop, "from": here, "to": to, "flip": flip, "yaw": yaw, "turn": turn,
+			"gust": g,
 			"hop": minf(_hop(wind, g, lift), HOP_SLOPE * dist)})
 		if turn:
 			flip = not flip
@@ -986,17 +1002,19 @@ static func _face(cards: PackedFloat32Array, j: int, p: Vector2) -> float:
 	return maxf(cards[o + 5] + cards[o + 6] * (p.x - cards[o]) + cards[o + 7] * (p.y - cards[o + 1]), 0.0)
 
 
-## How a wash's cards treat a piece lying at [param seg]'s place from frame [param f0] of wash [param sw]: `{seg: the track, to: where it
-## lies after, end: when, lies: {flip, yaw}}`. Stepped through the cards' own tracks, each step one of three: on the cloth it slides on
-## what it was given and the cloth soon stops it ([method _slowed]); on a card the face under its middle carries it, no harder than it
-## grips - sticking, it goes where the card does and turns with it; hauled harder, it slides on the face, the way it was going - and once
-## its middle is off the edge it is off, and drops (its card gathered or thrown, with a hop); in the air it falls as a petal does,
-## turning, to the cloth or the highest face there. A card meets it only pressing into it ([method _contact]: the side it came in by,
-## never a side moving away) and shoves it out that side, lets it ride (the edge slides in under it, and nothing carries it until its
-## middle is on the face) or flicks it ([constant SHOVE_ODDS], a die of its own for each card): a card of the deck is only ever a wall,
-## a card covering what rides another's face is met as one on the cloth. It goes on until the cards are done and it lies still, flat and
-## on the cloth (or three seconds past, whatever it is doing), and what the table's top or a thing standing on it refuses is never taken.
-static func _shove(pop: Dictionary, lv: Dictionary, sw: Dictionary, seg: Dictionary, f0: int, r: RandomNumberGenerator) -> Dictionary:
+## How a wash's cards treat a piece lying at [param seg]'s place from frame [param f0] of wash [param sw]: `{seg: the track, to:
+## where it lies after, end: when, lies: {flip, yaw}}`. Stepped through the cards' own tracks, each step one of three: on the
+## cloth it slides on what it was given and the cloth soon stops it ([method _slowed]); on a card the face under its middle
+## carries it, no harder than it grips - sticking, it goes where the card does and turns with it; hauled harder, it slides on the
+## face, the way it was going - and once its middle is off the edge it is off, and drops (its card gathered or thrown, with a
+## hop); in the air it falls as a petal does, turning, to the cloth or the highest face there. A card meets it only pressing into
+## it ([method _contact]: the side it came in by, never a side moving away) and shoves it out that side, lets it ride (the edge
+## slides in under it, and nothing carries it until its middle is on the face) or flicks it ([constant SHOVE_ODDS], a die of its
+## own for each card): a card of the deck is only ever a wall, a card covering what rides another's face is met as one on the
+## cloth. It goes on until the cards are done and it lies still, flat and on the cloth (or three seconds past, whatever it is
+## doing), and what the table's top or a thing standing on it refuses is never taken.
+static func _shove(pop: Dictionary, lv: Dictionary, sw: Dictionary, seg: Dictionary, f0: int,
+	r: RandomNumberGenerator) -> Dictionary:
 	var dice: Array = lv.get("dice", [0, 0])
 	var hz := float(sw["hz"]) * float(SUBSTEPS)
 	var dt := 1.0 / hz
@@ -1054,7 +1072,8 @@ static func _shove(pop: Dictionary, lv: Dictionary, sw: Dictionary, seg: Diction
 						var l := _local(p, Vector2(before[o], before[o + 1]), before[o + 2])
 						var reach := half + Vector2.ONE * m
 						var gap := Vector2(reach.x - absf(l.x), reach.y - absf(l.y))
-						var nl := Vector2(signf(l.x) if l.x != 0.0 else 1.0, 0.0) if gap.x < gap.y else Vector2(0.0, signf(l.y) if l.y != 0.0 else 1.0)
+						var nl := Vector2(signf(l.x) if l.x != 0.0 else 1.0, 0.0) if gap.x < gap.y \
+							else Vector2(0.0, signf(l.y) if l.y != 0.0 else 1.0)
 						var go := (maxf(minf(gap.x, gap.y), 0.0) + 0.003) * AIR_DRAG
 						var speed := maxf(SQUEEZE, go / 0.95)
 						vy = maxf(vy, AIR_FALL * 0.5 * -log(1.0 - go / speed) / AIR_DRAG)
@@ -1062,8 +1081,9 @@ static func _shove(pop: Dictionary, lv: Dictionary, sw: Dictionary, seg: Diction
 					spin = r.randf_range(FLICK_SPIN.x, FLICK_SPIN.y) * (1.0 if r.randf() < 0.5 else -1.0) * 0.6
 					aloft = 0.0
 				else:
-										# the face under its middle carries it: the way the card's own point under it goes this step, changed by no more than
-										# it grips - and nothing at all while it is not on the face (climbing on, the edge sliding in under it)
+										# the face under its middle carries it: the way the card's own point under it goes this
+										# step, changed by no more than it grips - and nothing at all while it is not on the face
+										# (climbing on, the edge sliding in under it)
 					var lb := _local(pp, Vector2(before[o], before[o + 1]), before[o + 2])
 					if minf(half.x - absf(lb.x), half.y - absf(lb.y)) >= 0.0:
 						# and the air it is carried through holds it back: as hard as its weight when it goes
@@ -1188,8 +1208,9 @@ static func _shove(pop: Dictionary, lv: Dictionary, sw: Dictionary, seg: Diction
 		if mode != 1 and p != pp and (not _on_top(pop, p) or _blocked(pop, Vector3(p.x, base_y + 0.004, p.y))):
 			p = pp
 			v = Vector2.ZERO
-				# over a face, it lies on it, never under it: on the cloth and pushed onto a card, or one slid in under it faster than it could be
-				# met - and in the air, flicked from the cloth to a place over a card, it starts from that card's face
+				# over a face, it lies on it, never under it: on the cloth and pushed onto a card, or one slid in under it faster
+				# than it could be met - and in the air, flicked from the cloth to a place over a card, it starts from that card's
+				# face
 		under = _under(cur, p)
 		if mode == 0 and under.x >= 0.0:
 			mode = 1
@@ -1231,13 +1252,14 @@ static func _shove(pop: Dictionary, lv: Dictionary, sw: Dictionary, seg: Diction
 		"lies": {"flip": posmod(int(roundf(roll / PI)), 2) == 1, "yaw": yaw}}
 
 
-## How card [param j] of [param cur] presses into a piece at [param p] going [param v] (at [param pp] a step of [param dt] ago, when the
-## cards were [param was]), the piece inside its edge by [param m] (half its own size): `{out: the way it is pushed (xz), depth: how far,
-## vel: the card's own point there (m/s), under: whether it was there already}` - or empty when the card is not pressing into it. The
-## side it presses with is the side the piece came in by (not the side the card was going toward, which could be the far one: a piece
-## can leap a card's width in a step). A card that was there already - it came down there, or the piece is caught in the deck it was
-## gathered into - presses only while the piece's middle is under it, out the nearest side, [constant SQUEEZE] at most a second; one
-## that is not moving into it (the card it has just slid off, one going by alongside) does not touch it at all.
+## How card [param j] of [param cur] presses into a piece at [param p] going [param v] (at [param pp] a step of [param dt] ago,
+## when the cards were [param was]), the piece inside its edge by [param m] (half its own size): `{out: the way it is pushed (xz),
+## depth: how far, vel: the card's own point there (m/s), under: whether it was there already}` - or empty when the card is not
+## pressing into it. The side it presses with is the side the piece came in by (not the side the card was going toward, which
+## could be the far one: a piece can leap a card's width in a step). A card that was there already - it came down there, or the
+## piece is caught in the deck it was gathered into - presses only while the piece's middle is under it, out the nearest side,
+## [constant SQUEEZE] at most a second; one that is not moving into it (the card it has just slid off, one going by alongside)
+## does not touch it at all.
 static func _contact(cur: PackedFloat32Array, was: PackedFloat32Array, j: int, p: Vector2, pp: Vector2, v: Vector2,
 		m: float, dt: float) -> Dictionary:
 	var o := j * CARD_STRIDE
@@ -1328,7 +1350,8 @@ static func _slowed(v: Vector2, dt: float) -> Vector2:
 static func _off_pos(pop: Dictionary, lv: Dictionary, s: Dictionary, t: float) -> Vector3:
 	var from: Vector3 = s["from"]
 	var carry := Winds.carried_between(pop["wind"], float(s["t"]), t) * float(lv["c"])
-	var y := from.y + float(s["rise"]) * (1.0 - exp(-carry.length() / OFF_RUN)) - float(lv["fall"]) * maxf(t - float(s["edge"]), 0.0)
+	var y := from.y + float(s["rise"]) * (1.0 - exp(-carry.length() / OFF_RUN)) - float(lv["fall"]) \
+		* maxf(t - float(s["edge"]), 0.0)
 	return Vector3(from.x + carry.x, y, from.z + carry.y)
 
 
@@ -1375,7 +1398,8 @@ static func pose(pop: Dictionary, lv: Dictionary, t: float) -> Transform3D:
 		if t1 < INF and t > t1 - LANDING:
 			# Turning flat as it comes down
 			var e := smoothstep(t1 - LANDING, t1, t)
-			b = Basis(b.get_rotation_quaternion().slerp(_lying_basis(bool(lv["flip"]), float(lv["rest_yaw"])).get_rotation_quaternion(), e))
+			b = Basis(b.get_rotation_quaternion().slerp(_lying_basis(bool(lv["flip"]),
+				float(lv["rest_yaw"])).get_rotation_quaternion(), e))
 		return Transform3D(b * scale, at)
 	for s in lv["segs"]:
 		var d: Dictionary = s
@@ -1399,7 +1423,8 @@ static func pose(pop: Dictionary, lv: Dictionary, t: float) -> Transform3D:
 				at.y += float(d["hop"]) * sin(PI * along)
 				var b := flat
 				if bool(d["turn"]):
-					var axis := Vector3((d["to"] as Vector3).z - (d["from"] as Vector3).z, 0.0, (d["from"] as Vector3).x - (d["to"] as Vector3).x)
+					var axis := Vector3((d["to"] as Vector3).z - (d["from"] as Vector3).z, 0.0, (d["from"] as Vector3).x
+						- (d["to"] as Vector3).x)
 					if axis.length() > 1e-5:
 						b = Basis(axis.normalized(), PI * along) * flat
 				return Transform3D(b * scale, at)
@@ -1420,7 +1445,8 @@ static func pose(pop: Dictionary, lv: Dictionary, t: float) -> Transform3D:
 				if String(lv["way"]) == "rotor":
 					b = Basis(Vector3.UP, float(lv["spin"]) * dt) * flat
 				elif float(lv["whirl"]) != 0.0:
-					var roll := float(lv["whirl"]) * Winds.gust_run(pop["wind"], float(d["t"]), t) + signf(float(lv["whirl"])) * 2.0 * dt
+					var roll := float(lv["whirl"]) * Winds.gust_run(pop["wind"], float(d["t"]), t) + signf(float(lv["whirl"])) \
+						* 2.0 * dt
 					b = Basis(Vector3.UP, float(lv["spin"]) * dt) * flat * Basis(lv["over"], roll)
 				return Transform3D(b * scale, _off_pos(pop, lv, d, t))
 	return Transform3D(Basis.from_scale(Vector3.ONE * 1e-4), Vector3(0.0, -50.0, 0.0))

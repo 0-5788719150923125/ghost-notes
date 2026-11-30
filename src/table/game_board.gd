@@ -1,27 +1,28 @@
 extends RefCounted
 class_name GameBoard
 
-## GameBoard - where a game stands on the table (next/tabletop.md): who sits where, where a map lies and how big its squares are, and a
-## session's events gathered into what the table and the painter need. All of it is pure and names no game: a table reads it
+## GameBoard - where a game stands on the table (next/tabletop.md): who sits where, where a map lies and how big its squares are,
+## and a session's events gathered into what the table and the painter need. All of it is pure and names no game: a table reads it
 ## ([TableGame]), the bake reads it ([DiceBake]) and so does the set dresser's view of what to leave clear.
 ##
-## A seat is degrees round the table (0 the far side, 90 the right, -90 the left, 180 at the viewer's elbow): one number, which says where
-## their dice come from and, by its sine, which ear they are heard in (`seat`, a voice's row).
+## A seat is degrees round the table (0 the far side, 90 the right, -90 the left, 180 at the viewer's elbow): one number, which
+## says where their dice come from and, by its sine, which ear they are heard in (`seat`, a voice's row).
 ##
 ## Units: meters, on the table's own axes (x to the right, z toward the viewer), as [Tables] has them.
 
-## The map's middle, and the most of the table it may cover: the model's board ([constant GameDiorama.SIZE]), with room round it for
-## dice and what is at each place.
+## The map's middle, and the most of the table it may cover: the model's board ([constant GameDiorama.SIZE]), with room round it
+## for dice and what is at each place.
 const MIDDLE := Vector2(0.0, -0.03)
 const MAP_MOST := Vector2(2.44, 1.52)
-## A paper figure, as a share of a square's width (`card`), with a floor and a ceiling (meters): a figure a viewer cannot see is no figure, whatever the map's scale.
+## A paper figure, as a share of a square's width (`card`), with a floor and a ceiling (meters): a figure a viewer cannot see is
+## no figure, whatever the map's scale.
 const FIGURE_SHARE := 0.95
 const FIGURE_LEAST := 0.024
 const FIGURE_MOST := 0.04
 const FIGURE_TALL := 1.5
-## Where each person keeps their dice, just outside the board on the way round to them, and where their hand starts a throw from, out over the table's edge (half
-## across, half down, round the board's middle; a hand above the table by `THROW_UP`). A throw is aimed at `AIM`, between the two: the open table in front of them,
-## the board's edge to bounce off.
+## Where each person keeps their dice, just outside the board on the way round to them, and where their hand starts a throw from,
+## out over the table's edge (half across, half down, round the board's middle; a hand above the table by `THROW_UP`). A throw is
+## aimed at `AIM`, between the two: the open table in front of them, the board's edge to bounce off.
 const HOME := Vector2(1.34, 0.88)
 const HAND := Vector2(1.52, 1.04)
 const AIM := Vector2(1.28, 0.82)
@@ -34,7 +35,8 @@ const TOP_LEAST := Vector2(330.0, 240.0)
 const ROUND := 5.0
 
 
-## Where everyone sits, in degrees: what the voices say ([param given], by name), and otherwise spread round from the far side: the first is the one running the game, at its middle; the others on either hand.
+## Where everyone sits, in degrees: what the voices say ([param given], by name), and otherwise spread round from the far side:
+## the first is the one running the game, at its middle; the others on either hand.
 static func seats_of(people: PackedStringArray, given: Dictionary) -> Dictionary:
 	var out := {}
 	var left := PackedStringArray()
@@ -106,7 +108,8 @@ static func rect_of(map: Dictionary) -> Rect2:
 	return Rect2(MIDDLE - whole * 0.5, whole)
 
 
-## The middle of the square at [param at] on [param map]: (0, 0) its far left. A free measure's place is a point, so it stands on it.
+## The middle of the square at [param at] on [param map]: (0, 0) its far left. A free measure's place is a point, so it stands on
+## it.
 static func at_map(map: Dictionary, at: Array) -> Vector2:
 	var cell := cell_of(map)
 	var r := rect_of(map)
@@ -124,14 +127,16 @@ static func keep_out() -> Array:
 	return [Rect2(MIDDLE - MAP_MOST * 0.5, MAP_MOST).grow(0.015)]
 
 
-## What the session came to, for the table and the painter: every event, who sits where with which dice, and each thing it asked to have painted, once by name (`maps`, `figures`, `reveals`, `pages`, each `{name, looks, ...}`). An event is told which one by `pic`, its place in its list, 1 up.
-## [param board]: the model's board as a map ([method GameDiorama.board_of]), what the figures stand on before any map is laid (`board`).
-## A sticker page (a `picture` with a `set`, next/tabletop.md) is laid out of what is painted once: its page says its set, its cast
-## (each `{who, pose}` or `{thing}`), `angle`, `where`, `close` and `fx`; each set (`sets`) and each of its angles but its wide (`angles`:
-## {set, angle}), each character (`cast`: {name, looks, height}, its looks
+## What the session came to, for the table and the painter: every event, who sits where with which dice, and each thing it asked
+## to have painted, once by name (`maps`, `figures`, `reveals`, `pages`, each `{name, looks, ...}`). An event is told which one by
+## `pic`, its place in its list, 1 up. [param board]: the model's board as a map ([method GameDiorama.board_of]), what the figures
+## stand on before any map is laid (`board`). A sticker page (a `picture` with a `set`, next/tabletop.md) is laid out of what is
+## painted once: its page says its set, its cast (each `{who, pose}` or `{thing}`), `angle`, `where`, `close` and `fx`; each set
+## (`sets`) and each of its angles but its wide (`angles`: {set, angle}), each character (`cast`: {name, looks, height}, its looks
 ## its own the first time it was drawn, else its figure's), each pose of each character but standing, which its model is (`poses`:
 ## {who, pose}), and each thing (`things`: {name, looks, height}) listed once by name, in the order they came up.
-static func gather(events: Array, people: PackedStringArray, prep: Dictionary, given_seats: Dictionary, board := {}) -> Dictionary:
+static func gather(events: Array, people: PackedStringArray, prep: Dictionary, given_seats: Dictionary,
+	board := {}) -> Dictionary:
 	var pages: Array = []
 	var maps: Array = []
 	var figures: Array = []
@@ -149,7 +154,9 @@ static func gather(events: Array, people: PackedStringArray, prep: Dictionary, g
 		var d: Dictionary = (e as Dictionary).duplicate()
 		match String(d.get("kind", "")):
 			"map":
-				maps.append({"name": String(d.get("name", "")), "looks": String(d.get("looks", "")), "size": d.get("size", [20, 14]), "grid": bool(d.get("grid", true)), "unit": String(d.get("unit", GameLedger.UNIT))})
+				maps.append({"name": String(d.get("name", "")), "looks": String(d.get("looks", "")),
+					"size": d.get("size", [20, 14]), "grid": bool(d.get("grid", true)),
+					"unit": String(d.get("unit", GameLedger.UNIT))})
 				d["pic"] = maps.size()
 			"place":
 				var name := String(d.get("figure", ""))
@@ -164,17 +171,20 @@ static func gather(events: Array, people: PackedStringArray, prep: Dictionary, g
 				if d.has("set"):
 					pages.append(_stuck(d, book, looks_of))
 				else:
-					pages.append({"name": String(d.get("name", "")), "looks": String(d.get("looks", "")), "shows": d.get("shows", []) if d.get("shows") is Array else []})
+					pages.append({"name": String(d.get("name", "")), "looks": String(d.get("looks", "")),
+						"shows": d.get("shows", []) if d.get("shows") is Array else []})
 				d["pic"] = pages.size()
 		told.append(d)
-	var out := {"events": told, "people": people, "seats": seats_of(people, given_seats), "dice": _dice_of(people, prep), "maps": maps, "figures": figures, "reveals": reveals,
+	var out := {"events": told, "people": people, "seats": seats_of(people, given_seats), "dice": _dice_of(people, prep),
+		"maps": maps, "figures": figures, "reveals": reveals,
 		"pages": pages, "board": board}
 	if not (book["sets"] as Array).is_empty():
 		out.merge(book)
 	return out
 
 
-## A sticker page's own entry, from its event [param d]; each set, character, pose and thing it names listed in [param book] the first time.
+## A sticker page's own entry, from its event [param d]; each set, character, pose and thing it names listed in [param book] the
+## first time.
 static func _stuck(d: Dictionary, book: Dictionary, looks_of: Dictionary) -> Dictionary:
 	var where := String(d.get("set", ""))
 	if _index(book["sets"], where) < 0:
@@ -189,7 +199,8 @@ static func _stuck(d: Dictionary, book: Dictionary, looks_of: Dictionary) -> Dic
 			var looks := String(m.get("looks", ""))
 			if looks.is_empty() and not thing:
 				looks = String(looks_of.get(nm.to_lower(), ""))
-			list.append({"name": nm, "looks": looks, "height": float(m.get("height", GameLedger.THING_DEFAULT if thing else GameLedger.HEIGHT_DEFAULT))})
+			list.append({"name": nm, "looks": looks,
+				"height": float(m.get("height", GameLedger.THING_DEFAULT if thing else GameLedger.HEIGHT_DEFAULT))})
 		m.erase("looks")
 		m.erase("height")
 		if not thing:
@@ -201,7 +212,8 @@ static func _stuck(d: Dictionary, book: Dictionary, looks_of: Dictionary) -> Dic
 	var angle := String(d.get("angle", "wide"))
 	if angle != "wide" and not (book["angles"] as Array).any(func(a: Dictionary) -> bool: return String(a["set"]).to_lower() == where.to_lower() and String(a["angle"]) == angle):
 		(book["angles"] as Array).append({"set": where, "angle": angle})
-	var out := {"name": String(d.get("name", "")), "set": where, "cast": cast, "fx": d.get("fx", []) if d.get("fx") is Array else []}
+	var out := {"name": String(d.get("name", "")), "set": where, "cast": cast, "fx": d.get("fx", []) if d.get("fx") is Array
+		else []}
 	for k in ["where", "close", "angle"]:
 		if d.has(k):
 			out[k] = d[k]
@@ -216,7 +228,8 @@ static func _index(list: Array, name: String) -> int:
 	return -1
 
 
-## Whose dice are whose: as the preparation wrote them, made safe; everyone's unlike the rest's, by a color from a wheel if nobody said.
+## Whose dice are whose: as the preparation wrote them, made safe; everyone's unlike the rest's, by a color from a wheel if nobody
+## said.
 static func _dice_of(people: PackedStringArray, prep: Dictionary) -> Dictionary:
 	var out := {}
 	var all: Dictionary = prep.get("people", {}) if prep.get("people") is Dictionary else {}
@@ -237,7 +250,8 @@ static func _dice_of(people: PackedStringArray, prep: Dictionary) -> Dictionary:
 	return out
 
 
-## What stands on the map at each throw: the figures, by their squares, as the events have them just before it. `[{id, figures: [{at: Vector2, w, down}]}]`, one a roll.
+## What stands on the map at each throw: the figures, by their squares, as the events have them just before it. `[{id, figures:
+## [{at: Vector2, w, down}]}]`, one a roll.
 static func figures_at_rolls(game: Dictionary) -> Dictionary:
 	var out := {}
 	var map: Dictionary = game.get("board", {}) if game.get("board") is Dictionary else {}
@@ -270,7 +284,8 @@ static func figures_at_rolls(game: Dictionary) -> Dictionary:
 	return out
 
 
-## What a bake is handed ([DiceBake]): every throw, in order, each from where its person sits, with their dice, and what stands in its way. `solids`, the things on the table as triangles (the caller's: a table standing has them).
+## What a bake is handed ([DiceBake]): every throw, in order, each from where its person sits, with their dice, and what stands in
+## its way. `solids`, the things on the table as triangles (the caller's: a table standing has them).
 static func bake_request(game: Dictionary, solids: Array, seed: int, out_path: String) -> Dictionary:
 	var rolls: Array = []
 	var seats: Dictionary = game.get("seats", {})
@@ -284,8 +299,10 @@ static func bake_request(game: Dictionary, solids: Array, seed: int, out_path: S
 		var set: Dictionary = sets.get(who, {"material": "plastic", "size": 1.0})
 		var dice: Array = []
 		for t in d.get("thrown", []):
-			dice.append({"shape": int((t as Dictionary)["shape"]), "size": float(set.get("size", 1.0)), "material": String(set.get("material", "plastic"))})
-		rolls.append({"id": int(d.get("id", 0)), "seat": float(seats.get(who, 0.0)), "dice": dice, "figures": standing.get(int(d.get("id", 0)), [])})
+			dice.append({"shape": int((t as Dictionary)["shape"]), "size": float(set.get("size", 1.0)),
+				"material": String(set.get("material", "plastic"))})
+		rolls.append({"id": int(d.get("id", 0)), "seat": float(seats.get(who, 0.0)), "dice": dice,
+			"figures": standing.get(int(d.get("id", 0)), [])})
 	var homes: Array = []
 	for who in seats:
 		homes.append(at_seat(float(seats[who]), HOME))

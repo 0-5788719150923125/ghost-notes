@@ -86,7 +86,8 @@ class LayerOpt:
         self.k = max(int(np.ceil(side / OPT_SIDE)), 1)  # full pixels an optimized pixel
         self.opx = PX / self.k
 
-    # --- the crop, at the optimizer's resolution -----------------------------------------------------------------------------------
+    # --- the crop, at the optimizer's resolution
+    # -----------------------------------------------------------------------------------
 
     def _down(self, a):
         a = np.asarray(a, dtype=np.float32)
@@ -102,7 +103,8 @@ class LayerOpt:
         p, sl = self.p, self.box
         # (...a layer paints only its own region: outside it the target is the canvas as it stands, so a stroke that strays is a
         # cost - judged against the step there, strokes would be laid to match the step's own redrawn shading)
-        inside = ndimage.gaussian_filter(ndimage.binary_dilation(self.region[sl], iterations=2).astype(np.float32), 1.0)[..., None]
+        inside = ndimage.gaussian_filter(ndimage.binary_dilation(self.region[sl], iterations=2).astype(np.float32), 1.0)[...,
+            None]
         tgt = dec(self.target[sl]) * inside + p.cv.shown(sl) * (1 - inside)
         self.T = torch.tensor(self._down(tgt), device=DEV)
         self.T_lab = t_oklab(self.T)
@@ -120,7 +122,8 @@ class LayerOpt:
         xs = (torch.arange(w, device=DEV, dtype=torch.float32) + 0.5) / self.opx
         self.Y, self.X = torch.meshgrid(ys, xs, indexing="ij")
 
-    # --- where the strokes start: the layer painted by numbers ----------------------------------------------------------------------
+    # --- where the strokes start: the layer painted by numbers
+    # ----------------------------------------------------------------------
 
     def init_strokes(self, most=140):
         from solve import _majority
@@ -186,13 +189,15 @@ class LayerOpt:
                     while d * PX <= dt.max() + 0.5:
                         S = dt >= d * PX
                         ring = S & ~ndimage.binary_erosion(S)
-                        ls = lines_mod._follow(lines_mod._thin(ring), np.ones(ring.shape), np.zeros(ring.shape + (3,)), np.ones(ring.shape), PX)
+                        ls = lines_mod._follow(lines_mod._thin(ring), np.ones(ring.shape), np.zeros(ring.shape + (3,)),
+                            np.ones(ring.shape), PX)
                         for l in ls:
                             path = smooth_path(l["pts"], 1.0, closed=_is_closed(l["pts"]))
                             for ch in _chunks(path, 30.0):
                                 if len(ch) < 2:
                                     continue
-                                pts = mk.resample(ch, max(np.linalg.norm(np.diff(ch, axis=0), axis=1).sum() / (POINTS - 1), 0.05))[0]
+                                pts = mk.resample(ch, max(np.linalg.norm(np.diff(ch, axis=0), axis=1).sum() / (POINTS - 1),
+                                    0.05))[0]
                                 if len(pts) < POINTS:
                                     pts = np.array([ch[0] + (ch[-1] - ch[0]) * t for t in np.linspace(0, 1, POINTS)])
                                 idx = np.linspace(0, len(pts) - 1, POINTS).round().astype(int)
@@ -209,8 +214,8 @@ class LayerOpt:
         return len(strokes)
 
     def _pulls(self, sk, dt, bx, thick, j, tool, hw, base):
-        """A long thin piece's pulls (its skeleton `sk`, its distance inside `dt`, in the crop at `bx`): down its middle in paint `j`, as wide
-        as it is, BASE_PULL mm at most each ([BASE_LONG])."""
+        """A long thin piece's pulls (its skeleton `sk`, its distance inside `dt`, in the crop at `bx`): down its middle in paint
+        `j`, as wide as it is, BASE_PULL mm at most each ([BASE_LONG])."""
         from plan import smooth_path, _is_closed
         from solve import _chunks
         out = []
@@ -228,20 +233,22 @@ class LayerOpt:
                             "paint": j, "hw": hw, "tool": tool, "base": base})
         return out
 
-    # --- the order they are laid in, and judged in --------------------------------------------------------------------------------
+    # --- the order they are laid in, and judged in
+    # --------------------------------------------------------------------------------
 
     def key_of(self, s):
-        """Where stroke `s` is laid in its layer ([optimize_layer] lays every part's in this order, and each part is judged in it): the
-        broadest brush first, then the next - as a painter works a layer broad to fine; in each brush the paint its layer's base is
-        laid in first ([BASE_LONG]), then the rest lightest first; a base before what corrects it. Its place in its run is its tour's
-        ([_ordered])."""
+        """Where stroke `s` is laid in its layer ([optimize_layer] lays every part's in this order, and each part is judged in
+        it): the broadest brush first, then the next - as a painter works a layer broad to fine; in each brush the paint its
+        layer's base is laid in first ([BASE_LONG]), then the rest lightest first; a base before what corrects it. Its place in
+        its run is its tour's ([_ordered])."""
         nm = self.names[s["paint"]]
         return (-s["hw"], 0 if self.base_of_tool.get(s["tool"]) == nm else 1, -float(oklab(dec(self.cols[s["paint"]]))[0]),
                 0 if s.get("base") else 1)
 
     def _ordered(self, strokes):
-        """Strokes `strokes` in their layer's order ([key_of]), each run of one brush in one paint toured - the next pull always the one
-        nearest where the hand is, by either end - so the hand works a place, then the next, never back and forth across the face."""
+        """Strokes `strokes` in their layer's order ([key_of]), each run of one brush in one paint toured - the next pull always
+        the one nearest where the hand is, by either end - so the hand works a place, then the next, never back and forth across
+        the face."""
         if not hasattr(self, "base_of_tool"):
             self.base_of_tool = base_paints([(strokes, self.names)])
         keyed = sorted(range(len(strokes)), key=lambda n: self.key_of(strokes[n]))
@@ -260,7 +267,8 @@ class LayerOpt:
                     if at is None:
                         nxt = 0
                     else:
-                        nxt = int(np.argmin([min(np.linalg.norm(np.asarray(s["pts"])[0] - at), np.linalg.norm(np.asarray(s["pts"])[-1] - at))
+                        nxt = int(np.argmin([min(np.linalg.norm(np.asarray(s["pts"])[0] - at),
+                            np.linalg.norm(np.asarray(s["pts"])[-1] - at))
                                              for s in left]))
                     s = left.pop(nxt)
                     pts = np.asarray(s["pts"])
@@ -283,7 +291,8 @@ class LayerOpt:
         if hasattr(self, "_found"):
             del self._found
 
-    # --- the soft model -------------------------------------------------------------------------------------------------------------
+    # --- the soft model
+    # -------------------------------------------------------------------------------------------------------------
 
     def _params(self):
         S = self.strokes
@@ -294,7 +303,8 @@ class LayerOpt:
         self.w_logit = torch.tensor(np.log(w / (1 - w)), dtype=torch.float32, device=DEV, requires_grad=True)
         th = np.clip(np.array([s["th"] for s in S]), 0.02, 0.98)
         self.th_logit = torch.tensor(np.log(th / (1 - th)), dtype=torch.float32, device=DEV, requires_grad=True)
-        self.soft_log = torch.tensor(np.log(np.array([s["soft"] for s in S])), dtype=torch.float32, device=DEV, requires_grad=True)
+        self.soft_log = torch.tensor(np.log(np.array([s["soft"] for s in S])), dtype=torch.float32, device=DEV,
+            requires_grad=True)
         self.C = torch.tensor(self.cols[[s["paint"] for s in S]], dtype=torch.float32, device=DEV)
 
     def widths(self):
@@ -349,16 +359,19 @@ class LayerOpt:
         return fine + 0.5 * coarse + 2.0 * smooth + 3.0 * paint, fine
 
     def refine(self, add=12, iters=160):
-        """Where error remains, more strokes (e-David's loop, inside one layer): the places still furthest from the step's picture, each a
-        short stroke in the paint nearest the picture there, as wide as the place - then all of them optimized again."""
+        """Where error remains, more strokes (e-David's loop, inside one layer): the places still furthest from the step's
+        picture, each a short stroke in the paint nearest the picture there, as wide as the place - then all of them optimized
+        again."""
         with torch.no_grad():
             shown = self.render()
             e = (((t_oklab(shown) - self.T_lab) ** 2).sum(-1) * self.Wt).cpu().numpy()
         e = ndimage.gaussian_filter(e, max(1.0, 1.0 * self.opx))
         # (...inside its part alone: past it, where the target is the canvas, a paint can only spill more)
-        e = e * (self._down(ndimage.binary_dilation(self.region[self.box], iterations=int(0.5 * PX)).astype(np.float32))[:e.shape[0], :e.shape[1]] > 0.5)
+        e = e * (self._down(ndimage.binary_dilation(self.region[self.box],
+            iterations=int(0.5 * PX)).astype(np.float32))[:e.shape[0], :e.shape[1]] > 0.5)
         if getattr(self, "long_parts", None) is not None and self.long_parts.any():
-            e = e * (self._down(ndimage.binary_dilation(self.long_parts, iterations=int(PX)).astype(np.float32))[:e.shape[0], :e.shape[1]] < 0.5)
+            e = e * (self._down(ndimage.binary_dilation(self.long_parts, iterations=int(PX)).astype(np.float32))[:e.shape[0],
+                :e.shape[1]] < 0.5)
         self.sync()
         tlab = self.T_lab.cpu().numpy()
         opt = oklab(dec(self.cols)) * self.p.HUE
@@ -417,7 +430,8 @@ class LayerOpt:
         self.log("    optimized %d strokes: error %.1f -> %.1f" % (len(self.strokes), first ** 0.5, last ** 0.5))
         return first, last
 
-    # --- laid for real --------------------------------------------------------------------------------------------------------------
+    # --- laid for real
+    # --------------------------------------------------------------------------------------------------------------
 
     def lay_order(self):
         """Its strokes as they are laid, the faint ones dropped: `[(n, its brush's half width, its paint's name)]`."""
@@ -447,14 +461,15 @@ class LayerOpt:
         nm = self.names[s["paint"]]
         p.hand.take(s["tool"])
         p.hand.need(nm)
-        m = mk.brush_stroke(p.cv, pts, ws, self.cols[s["paint"]], nm, float(TH[n]), 1.0, "sweep", s["tool"], edge=EDGE, belly=belly,
+        m = mk.brush_stroke(p.cv, pts, ws, self.cols[s["paint"]], nm, float(TH[n]), 1.0, "sweep", s["tool"], edge=EDGE,
+            belly=belly,
                             streak=(0.03, 0.15, 0.15), tail=0.0, load_mm=1e9, seed=int(p.rng.integers(1 << 30)))
         return bool(p.try_lay(m, p.ref.lab, -1e9, pts[0]))
 
 
 def base_paints(parts):
-    """Each brush's base paint over a layer's parts (`[(strokes, paint names)]`): the paint its long thin parts' bases are laid in most
-    with it ([BASE_LONG]), by their length - none for a brush that lays no base."""
+    """Each brush's base paint over a layer's parts (`[(strokes, paint names)]`): the paint its long thin parts' bases are laid in
+    most with it ([BASE_LONG]), by their length - none for a brush that lays no base."""
     by = {}
     for strokes, names in parts:
         for s in strokes:
@@ -473,9 +488,10 @@ def _pull_time(pts):
 
 
 def consolidate(p, los, iters):
-    """Every run of one brush in one paint worth its trip ([GROUP_LEAST]) over a layer's parts `los`: a run worth less laid by a run already
-    taken up - the same paint in the brush nearest its width, else the nearest paint in the same brush (or in any, where the brush lays no
-    other) within MERGE_COLOR_MOST - else left a color of its own; the parts changed found again. -> (strokes moved, strokes dropped: none)."""
+    """Every run of one brush in one paint worth its trip ([GROUP_LEAST]) over a layer's parts `los`: a run worth less laid by a
+    run already taken up - the same paint in the brush nearest its width, else the nearest paint in the same brush (or in any,
+    where the brush lays no other) within MERGE_COLOR_MOST - else left a color of its own; the parts changed found again. ->
+    (strokes moved, strokes dropped: none)."""
     halves = dict(TOOL_HALF)
     moved = dropped = 0
     for _ in range(4):
@@ -495,17 +511,19 @@ def consolidate(p, los, iters):
             break
         big = {k: v for k, v in work.items() if k not in small}
         if not big:
-            # (...a layer of small runs alone: the one its bases are most of kept - a base is what the part is - else its largest, the
-            # rest laid by it)
+            # (...a layer of small runs alone: the one its bases are most of kept - a base is what the part is - else its largest,
+            # the rest laid by it)
             top = max(work, key=lambda k: (based.get(k, 0.0), work[k]))
             big = {top: work[top]}
             small.discard(top)
             if not small:
                 break
-        # (...each paint's own run: the one of its runs a base is most of, else with the most work - every other run of it laid by that one)
+        # (...each paint's own run: the one of its runs a base is most of, else with the most work - every other run of it laid by
+        # that one)
         home = {}
         for b in work:
-            if b[0] in halves and (b[1] not in home or (based.get(b, 0.0), b in big, work[b]) > (based.get(home[b[1]], 0.0), home[b[1]] in big, work[home[b[1]]])):
+            if b[0] in halves and (b[1] not in home or (based.get(b, 0.0), b in big, work[b]) > (based.get(home[b[1]], 0.0),
+                    home[b[1]] in big, work[home[b[1]]])):
                 home[b[1]] = b
         changed = []
         for lo in los:
@@ -551,10 +569,10 @@ def consolidate(p, los, iters):
 
 
 def optimize_layer(p, specs, target_srgb, log=print, iters=260, rounds=1):
-    """A layer's broad parts (`specs`: `[(region, paint names, soft)]`) painted toward `target_srgb`: each part's strokes optimized on
-    its own, against the canvas as the layer finds it, in the order the layer lays them ([LayerOpt.key_of]: broad to fine, each brush's
-    base paint first, then lightest first, each run toured) - every run worth its trip ([consolidate]) - then all of them laid together in
-    that order, and each soft part worked over wet after. Words."""
+    """A layer's broad parts (`specs`: `[(region, paint names, soft)]`) painted toward `target_srgb`: each part's strokes
+    optimized on its own, against the canvas as the layer finds it, in the order the layer lays them ([LayerOpt.key_of]: broad to
+    fine, each brush's base paint first, then lightest first, each run toured) - every run worth its trip ([consolidate]) - then
+    all of them laid together in that order, and each soft part worked over wet after. Words."""
     los = []
     added = 0
     for region, names, soft in specs:
@@ -592,4 +610,5 @@ def optimize_layer(p, specs, target_srgb, log=print, iters=260, rounds=1):
     for lo in los:
         if lo.soft:
             p._feather_area(lo.region & (ndimage.distance_transform_edt(lo.region) > PX * 1.0), 1.5, None, 1)
-    return "opt %d parts, %d laid (%d added), %d dropped, %d moved to a run already taken up" % (len(los), laid, added, dropped, moved)
+    return "opt %d parts, %d laid (%d added), %d dropped, %d moved to a run already taken up" % (len(los), laid, added, dropped,
+        moved)

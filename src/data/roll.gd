@@ -2,9 +2,9 @@ extends RefCounted
 class_name Roll
 
 ## Roll - a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`,
-## `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a
-## new number is another variant of the same thing, never a wild one. A field set is pinned and no roll moves it; unset, it is the
-## number's again ([SchemaForm] shows it dimmed). A field with no `roll` is its `default` until set.
+## `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`,
+## so a new number is another variant of the same thing, never a wild one. A field set is pinned and no roll moves it; unset, it
+## is the number's again ([SchemaForm] shows it dimmed). A field with no `roll` is its `default` until set.
 ##
 ## `roll` is `[least, most]` for a number, a list of the choices drawn among for an `enum` or a `color`, or a chance for a `bool`.
 ## Pure: the same fields, set values and number give the same values on any machine. A draw that must stay put as a list
@@ -54,8 +54,8 @@ static func pick_weighted(names: Array, weights: Dictionary, seed: int, salt: St
 	return best
 
 
-## Every field of [param fields] for a thing of number [param seed] with [param set] pinned: what is set where it is, the rest drawn
-## ([method drawn]).
+## Every field of [param fields] for a thing of number [param seed] with [param set] pinned: what is set where it is, the rest
+## drawn ([method drawn]).
 static func values(fields: Dictionary, set: Dictionary, seed: int) -> Dictionary:
 	var out := {}
 	for k in fields:
@@ -63,8 +63,9 @@ static func values(fields: Dictionary, set: Dictionary, seed: int) -> Dictionary
 	return out
 
 
-## Every field of [param fields] for a thing kept as [param spec] - `{seed, <its fields set>}` - that is its own until it is rolled:
-## with no `seed`, each field not set its `default`; with one, drawn by it ([method values]). What is set is set either way.
+## Every field of [param fields] for a thing kept as [param spec] - `{seed, <its fields set>}` - that is its own until it is
+## rolled: with no `seed`, each field not set its `default`; with one, drawn by it ([method values]). What is set is set either
+## way.
 static func own_or_drawn(fields: Dictionary, spec: Dictionary) -> Dictionary:
 	var set := spec.duplicate()
 	set.erase("seed")
@@ -99,7 +100,8 @@ static func clean_spec(fields: Dictionary, raw: Variant) -> Dictionary:
 	return out
 
 
-## Field [param row] (named [param key]) as the number [param seed] draws it inside its `roll`, or its `default` where it has none.
+## Field [param row] (named [param key]) as the number [param seed] draws it inside its `roll`, or its `default` where it has
+## none.
 static func drawn(row: Dictionary, key: String, seed: int) -> Variant:
 	var roll: Variant = row.get("roll")
 	if roll == null:
@@ -122,8 +124,8 @@ static func drawn(row: Dictionary, key: String, seed: int) -> Variant:
 	return row.get("default")
 
 
-## [param fields] with each unset field's `default` what the number [param seed] draws it as: what [SchemaForm] shows, dimmed, for a
-## field [param set] does not pin.
+## [param fields] with each unset field's `default` what the number [param seed] draws it as: what [SchemaForm] shows, dimmed, for
+## a field [param set] does not pin.
 static func shown(fields: Dictionary, set: Dictionary, seed: int) -> Dictionary:
 	var out := {}
 	for k in fields:
@@ -134,8 +136,8 @@ static func shown(fields: Dictionary, set: Dictionary, seed: int) -> Dictionary:
 	return out
 
 
-## What [param raw] sets of [param fields], made safe: a number held to its field's bounds (a whole one for `int`), a choice its field
-## offers, a color as `#rrggbb`, a switch a bool; anything else, and any key with no field, left out.
+## What [param raw] sets of [param fields], made safe: a number held to its field's bounds (a whole one for `int`), a choice its
+## field offers, a color as `#rrggbb`, a switch a bool; anything else, and any key with no field, left out.
 static func clean(fields: Dictionary, raw: Dictionary) -> Dictionary:
 	var out := {}
 	for k in raw:

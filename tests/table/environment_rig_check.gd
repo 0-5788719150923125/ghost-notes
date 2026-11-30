@@ -4,10 +4,10 @@ extends SceneTree
 ## (next/environment.md). Every format whose script holds an [EnvironmentRig], or whose definition names an [EnvironmentPart]
 ## (data/formats/, a format made of parts), is mounted headless, and through each one's rig, as its format set it up:
 ##
-## - every kind of element ([constant Surroundings.KINDS]) shows once added: what it dresses differs from the block without it, and
-##   its group's part has it (a light the exposure its brightness says, the rest of the light shafts or beams in the rays, a fog the
-##   scene's volumetric fog and a fog volume in the air, motes the air's motes, a sound what is heard); and its first property set
-##   away from what its number draws shows too;
+## - every kind of element ([constant Surroundings.KINDS]) shows once added: what it dresses differs from the block without it,
+##   and its group's part has it (a light the exposure its brightness says, the rest of the light shafts or beams in the rays, a
+##   fog the scene's volumetric fog and a fog volume in the air, motes the air's motes, a sound what is heard); and its first
+##   property set away from what its number draws shows too;
 ## - that change re-dresses only the parts its group feeds, an element of every other group standing as it was; the same block
 ##   again re-dresses nothing;
 ## - each lit prop the format shines at its share;
@@ -103,8 +103,8 @@ func _run() -> void:
 
 # --- the formats ---------------------------------------------------------------------------------------------------------
 
-## Every format whose script holds an [EnvironmentRig] (`{key, script, rig}`: the rig's member's name) or whose definition names an
-## [EnvironmentPart] (`{key, part: true}`).
+## Every format whose script holds an [EnvironmentRig] (`{key, script, rig}`: the rig's member's name) or whose definition names
+## an [EnvironmentPart] (`{key, part: true}`).
 func _formats() -> Array:
 	var out: Array = []
 	for k in Format.REGISTRY:
@@ -157,7 +157,8 @@ func _document(f: Dictionary, h: Dictionary) -> void:
 	var m: Format = h["m"]
 	var rig: EnvironmentRig = h["rig"]
 	var doc := Doc.new()
-	var block := {"elements": [{"kind": "fog", "seed": SEED, "density": 0.9}, {"kind": "shafts", "seed": SEED, "count": 3, "inner": 0}]}
+	var block := {"elements": [{"kind": "fog", "seed": SEED, "density": 0.9},
+		{"kind": "shafts", "seed": SEED, "count": 3, "inner": 0}]}
 	doc.document = {"source": "", "title": "Fixture", "environment": block}
 	_read(h, doc)
 	_ok(rig.spec == Surroundings.sanitize(block) and rig.rays != null and rig.rays.get_child_count() == 3 and rig.air != null
@@ -225,7 +226,8 @@ func _bystanders(group: String) -> Array:
 			continue
 		for k in Surroundings.KINDS:
 			var el := {"kind": k, "seed": SEED + 1}
-			if String((Surroundings.KINDS[k] as Dictionary)["group"]) == g and Surroundings.light_element({"elements": [el]}).is_empty():
+			if String((Surroundings.KINDS[k] as Dictionary)["group"]) == g \
+				and Surroundings.light_element({"elements": [el]}).is_empty():
 				out.append(el)
 				break
 	return out
@@ -249,8 +251,8 @@ func _field(kind: String) -> Dictionary:
 
 
 ## Why [param kind] in [member EnvironmentRig.spec] does not show in its group's part ("" where it does): the light at its
-## brightness in the exposure; any other light in the rays; a fog in the volumetric fog and a fog volume; motes in the air's motes;
-## a sound in what is heard.
+## brightness in the exposure; any other light in the rays; a fog in the volumetric fog and a fog volume; motes in the air's
+## motes; a sound in what is heard.
 func _shows(rig: EnvironmentRig, kind: String) -> String:
 	var row: Dictionary = Surroundings.KINDS[kind]
 	var all: Array = rig.spec["elements"]
@@ -262,9 +264,11 @@ func _shows(rig: EnvironmentRig, kind: String) -> String:
 		return "not kept in the block"
 	match String(row["group"]):
 		"light":
-			if not Surroundings.light_element(rig.spec).is_empty() and String(Surroundings.light_element(rig.spec)["kind"]) == kind:
+			if not Surroundings.light_element(rig.spec).is_empty() and String(Surroundings.light_element(rig.spec)["kind"]) \
+				== kind:
 				var want := rig.exposure * Surroundings.brightness(rig.spec)
-				return "" if is_equal_approx(float(rig.env.get_meta(Tonemaps.BASE_META, -1.0)), want) else "the exposure is not its brightness"
+				return "" if is_equal_approx(float(rig.env.get_meta(Tonemaps.BASE_META, -1.0)), want) \
+					else "the exposure is not its brightness"
 			if rig.rays == null or not (rig.rays.get_meta("levels", {}) as Dictionary).has(at):
 				return "no rays for it"
 		"air":
@@ -288,12 +292,13 @@ func _shows(rig: EnvironmentRig, kind: String) -> String:
 	return ""
 
 
-## What [param rig] has dressed, in words: the exposure and the volumetric fog, the rays and the air (every node, its transform, its
-## material's settings and its instances), each lit prop's scale and what is heard.
+## What [param rig] has dressed, in words: the exposure and the volumetric fog, the rays and the air (every node, its transform,
+## its material's settings and its instances), each lit prop's scale and what is heard.
 func _seen(rig: EnvironmentRig) -> String:
 	var out := PackedStringArray()
 	var e := rig.env
-	out.append("exposure %s fog %s %s %s %s" % [e.get_meta(Tonemaps.BASE_META, -1.0), e.volumetric_fog_enabled, e.volumetric_fog_density,
+	out.append("exposure %s fog %s %s %s %s"
+		% [e.get_meta(Tonemaps.BASE_META, -1.0), e.volumetric_fog_enabled, e.volumetric_fog_density,
 		e.volumetric_fog_albedo, e.volumetric_fog_length])
 	out.append("rays " + (_nodes(rig.rays) if rig.rays != null else "-"))
 	out.append("air " + (_nodes(rig.air.root) if rig.air != null else "-"))
@@ -310,7 +315,8 @@ func _nodes(n: Node) -> String:
 	if n is FogVolume and (n as FogVolume).material is ShaderMaterial:
 		line += " %s%s" % [(n as FogVolume).size, _params((n as FogVolume).material as ShaderMaterial)]
 	if n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh != null:
-		line += " %d %d" % [(n as MultiMeshInstance3D).multimesh.instance_count, hash((n as MultiMeshInstance3D).multimesh.buffer)]
+		line += " %d %d" \
+			% [(n as MultiMeshInstance3D).multimesh.instance_count, hash((n as MultiMeshInstance3D).multimesh.buffer)]
 	var kids := PackedStringArray()
 	for c in n.get_children():
 		kids.append(_nodes(c))
@@ -340,8 +346,8 @@ func _again(host: String, rig: EnvironmentRig) -> void:
 	_ok(rig.apply(block).keys() == ["air"], "CONTROL: %s: the dust's glow changed re-dresses the air" % host)
 
 
-## Each lit prop the format shines ([method EnvironmentRig.shine]) at its share by its role, a heard share and a light's both reaching
-## the host's own; a prop that is nobody's at 1.
+## Each lit prop the format shines ([method EnvironmentRig.shine]) at its share by its role, a heard share and a light's both
+## reaching the host's own; a prop that is nobody's at 1.
 func _lit(host: String, rig: EnvironmentRig) -> void:
 	rig.apply({})
 	var lights := {}

@@ -11,10 +11,11 @@ extends Node
 ##   name the script defines itself is listed as the script's, with no Lab;
 ## - unticked, a delivery is set aside: its words read plain, the block says so, and what an agent is told leaves it out; ticked
 ##   again it moves them (the control); its Strength scales what it moves;
-## - its Lab opens in the tree on the script's own line, offering lines made to hear it on after the script's; one the script never
-##   says opens on its family's line, said with it (plain, without); a curve drawn there is the note's version at once and reaches the words the script says it on
-##   (and no others); a run of hand moves is one version; an act's pitch drawn there rides to its word; As said asks the host with
-##   the delivery on the words, Plain without; each a toggle as Test is, pressed again to stop;
+## - its Lab opens in the tree on the script's own line, offering lines made to hear it on after the script's; one the script
+##   never says opens on its family's line, said with it (plain, without); a curve drawn there is the note's version at once and
+##   reaches the words the script says it on (and no others); a run of hand moves is one version; an act's pitch drawn there rides
+##   to its word; As said asks the host with the delivery on the words, Plain without; each a toggle as Test is, pressed again to
+##   stop;
 ## - a designer's version is a version of its own, and picking the first again says it so; Keep puts it in the library (moved
 ##   aside) and the note follows the library; As it comes says it as kept; removed from the Dex, as the bank says it;
 ## - a new delivery from the Dex is the note's own, renamed and said what it is in its Lab, and an agent is told it;
@@ -142,31 +143,36 @@ func _run() -> void:
 	_ok(not moved.is_empty(), "excited moves nothing before it is set aside (control): %s" % str(moved))
 	sec.set_on("excited", false)
 	_ok(bool(cast.deliveries["excited"]["off"]) and not _token("laughed").has("x"), "a delivery set aside still moves its words")
-	_ok(DeliveryBank.listed(cast.delivery_tuning()).contains("never to be written: excited"), "an agent is not told it is set aside")
+	_ok(DeliveryBank.listed(cast.delivery_tuning()).contains("never to be written: excited"),
+		"an agent is not told it is set aside")
 	_ok(cast.capture()["deliveries"]["excited"]["off"] == true, "the block does not keep it set aside")
 	sec.set_on("excited", true)
 	_ok(_token("laughed").get("x", {}) == moved, "ticked again, it does not move its words as before")
 	sec.set_field("excited", "strength", 0.5)
 	var half := float((_token("laughed").get("x", {}) as Dictionary).get("pitch", 0.0))
-	_ok(absf(half - 0.5 * float(moved.get("pitch", 0.0))) < 0.05, "its strength does not scale it: %s against %s" % [half, moved.get("pitch")])
+	_ok(absf(half - 0.5 * float(moved.get("pitch", 0.0))) < 0.05, "its strength does not scale it: %s against %s"
+		% [half, moved.get("pitch")])
 	sec.set_field("excited", "strength", null)
 
 	# its Lab
 	_ok(sec.open_lab("drawn").is_empty(), "the Lab does not open")
 	var lab: DeliveryLab = sec._labs.get("drawn")
 	_ok(lab != null and lab.is_inside_tree() and lab.visible, "the Lab is not in the tree, shown")
-	_ok(lab._words.text.contains("[and]{drawn, held}"), "the Lab is not first heard on the script's own line: %s" % lab._words.text)
+	_ok(lab._words.text.contains("[and]{drawn, held}"), "the Lab is not first heard on the script's own line: %s"
+		% lab._words.text)
 	_ok(lab._pick_words.item_count > 2 and String(lab._pick_words.get_item_metadata(1)).contains("]{drawn}"),
 		"the Lab offers no lines made to hear an act on, after the script's")
 	# a delivery the script says on a paragraph of its own: the words after its mark, closed round them
-	_ok(sec.lines_for("excited") == ["<!-- delivery: excited -->The king laughed at the gifts and called for his army at once.<!-- /delivery -->"],
+	_ok(sec.lines_for("excited")
+		== ["<!-- delivery: excited -->The king laughed at the gifts and called for his army at once.<!-- /delivery -->"],
 		"the script's line under a mark of its own is not offered: %s" % str(sec.lines_for("excited")))
 	# one the script never says opens on words made to show it, which it moves (and plain, the control, moves nothing)
 	sec._picked("sad")
 	var sad: DeliveryLab = sec._labs.get("sad")
 	_ok(sad != null and not sad._words.text.is_empty() and sad._words.text == DeliveryHearing.words_for("sad")[0]
 			and DeliveryHearing.words_for("sad")[0] == DeliveryHearing.FAMILY_WORDS[String(DeliveryBank.BANK["sad"]["family"])],
-		"a delivery the script never says does not open on its family's line: %s" % (sad._words.text if sad != null else "no Lab"))
+		"a delivery the script never says does not open on its family's line: %s"
+			% (sad._words.text if sad != null else "no Lab"))
 	var sad_words := _words(sad.passage())
 	_ok(sad_words.any(func(w: Array) -> bool: return (w[1] as Dictionary).has("x"))
 			and _words(DeliveryHearing.plain_of(sad.passage())).all(func(w: Array) -> bool: return not (w[1] as Dictionary).has("x")),
@@ -176,9 +182,11 @@ func _run() -> void:
 	rate.points = [[0.0, 1.3]]
 	lab._edited()
 	var dir := cast.delivery_folder("drawn")
-	_ok(DeliveryVersions.versions(dir).size() == 1 and bool(cast.deliveries["drawn"]["tuned"]), "a curve drawn is not the note's version")
+	_ok(DeliveryVersions.versions(dir).size() == 1 and bool(cast.deliveries["drawn"]["tuned"]),
+		"a curve drawn is not the note's version")
 	var and_ := _token("and")
-	_ok(absf(float((and_.get("x", {}) as Dictionary).get("rate", 1.0)) - 1.3) < 0.01, "the curve does not reach the word: %s" % str(and_))
+	_ok(absf(float((and_.get("x", {}) as Dictionary).get("rate", 1.0)) - 1.3) < 0.01, "the curve does not reach the word: %s"
+		% str(and_))
 	_ok(not _token("bird").has("x"), "the curve moves a word the script does not say it on (control)")
 	rate.points = [[0.0, 1.2]]
 	lab._edited()
@@ -191,7 +199,8 @@ func _run() -> void:
 	lab._edited()
 	var acts: Array = _token("and").get("acts", [])
 	var drew := acts.filter(func(a: Array) -> bool: return String(a[0]) == "drawn")
-	_ok(drew.size() == 1 and (drew[0] as Array).size() == 3 and str(drew[0][2]).contains("0.4"), "an act's pitch drawn does not ride to its word: %s" % str(acts))
+	_ok(drew.size() == 1 and (drew[0] as Array).size() == 3 and str(drew[0][2]).contains("0.4"),
+		"an act's pitch drawn does not ride to its word: %s" % str(acts))
 	# heard as said, and plain
 	_host.asked.clear()
 	lab._play("said")
@@ -219,7 +228,8 @@ func _run() -> void:
 	var mine := lab.spec_now()
 	var theirs := mine.duplicate(true)
 	theirs["axes"] = {"rate": [[0.0, 0.8]]}
-	_ok(lab.put(theirs, "slower", "claude").is_empty() and DeliveryVersions.versions(dir).size() == 2, "a designer's version is not its own")
+	_ok(lab.put(theirs, "slower", "claude").is_empty() and DeliveryVersions.versions(dir).size() == 2,
+		"a designer's version is not its own")
 	_ok(sec.act("drawn", "version:0").is_empty() and absf(float(lab.spec_now()["axes"]["rate"][0][1]) - 1.2) < 0.01,
 		"the first version picked again is not said so")
 	_ok(DeliveryDesign.landed(DeliveryDesign.text_of(theirs)).get("spec", {}).get("axes", {}).has("rate")
@@ -234,26 +244,33 @@ func _run() -> void:
 			and shelf.offers().any(func(o: Dictionary) -> bool: return String(o["key"]) == "bank:excited")
 			and shelf.offers().any(func(o: Dictionary) -> bool: return String(o["shelf"]) == "acts"),
 		"the shelf does not offer the kept, the bank and the acts, or adds opened on its own (control)")
-	_ok(shelf.act("kept:drawn", "forget").is_empty() and String(sec.said_as("drawn")["from"]) == "bank", "removed from the Dex, it is not the bank's")
+	_ok(shelf.act("kept:drawn", "forget").is_empty() and String(sec.said_as("drawn")["from"]) == "bank",
+		"removed from the Dex, it is not the bank's")
 
 	# a new one of the note's own
 	sec._picked("")
-	_ok(cast.deliveries.has("new delivery") and sec._labs.has("new delivery"), "a new delivery is not put on the list, its Lab open")
-	_ok(sec.rename_own("new delivery", "Giddy!").is_empty() and cast.deliveries.has("giddy") and not cast.deliveries.has("new delivery"),
+	_ok(cast.deliveries.has("new delivery") and sec._labs.has("new delivery"),
+		"a new delivery is not put on the list, its Lab open")
+	_ok(sec.rename_own("new delivery", "Giddy!").is_empty() and cast.deliveries.has("giddy")
+		and not cast.deliveries.has("new delivery"),
 		"a new delivery is not renamed as a script can say it")
 	_ok(not sec.rename_own("giddy", "excited").is_empty(), "a new delivery takes a bank name (control)")
 	cast.deliveries["giddy"]["about"] = "breathless and quick"
-	_ok(DeliveryBank.listed(cast.delivery_tuning()).contains("giddy (breathless and quick)"), "an agent is not told the note's own")
-	_ok(_token("rode", "They [rode]{giddy} out.").get("x") == null and _ed._plan_of("They [rode]{giddy} out.").get("note", "") == "",
+	_ok(DeliveryBank.listed(cast.delivery_tuning()).contains("giddy (breathless and quick)"),
+		"an agent is not told the note's own")
+	_ok(_token("rode", "They [rode]{giddy} out.").get("x") == null and _ed._plan_of("They [rode]{giddy} out.").get("note", "")
+		== "",
 		"a name of the note's own nothing has shaped moves something, or is reported unknown")
 
 	# the block, given back
 	var block := _card.capture()
 	cast.deliveries = {}
 	cast.apply(block)
-	_ok(cast.deliveries.has("giddy") and cast.deliveries.has("excited"), "the block does not give the deliveries back: %s" % str(block.get("deliveries")))
+	_ok(cast.deliveries.has("giddy") and cast.deliveries.has("excited"), "the block does not give the deliveries back: %s"
+		% str(block.get("deliveries")))
 	_ok(DeliveryHearing.passage_of("drawn", "and") == "[and]{drawn}" and DeliveryHearing.plain_of("[and]{drawn} so") == "and so"
-			and DeliveryHearing.passage_of("excited", "Go now.").begins_with("<!-- delivery: excited -->"), "the words heard are not marked as they should be")
+			and DeliveryHearing.passage_of("excited", "Go now.").begins_with("<!-- delivery: excited -->"),
+				"the words heard are not marked as they should be")
 
 	# where the voices are made, as the host says it: GPU's words follow, and a card asked for and not used says why
 	cast.show_device("cpu", "no CUDA here")

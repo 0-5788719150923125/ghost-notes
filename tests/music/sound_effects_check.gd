@@ -83,7 +83,8 @@ func _marks() -> void:
 	_ok(m.size() == 2 and String(m[0]["words"]) == WORDS and String(m[0]["key"]) == SoundEffects.key_of(WORDS)
 		and String(m[1]["key"]) != String(m[0]["key"]),
 		"a note's sound marks are found once each, the same words however wrapped one sound, other words another (%s)" % str(m))
-	_ok(RegEx.create_from_string(String(ScriptMarks.REGISTRY["desk_sound"]["pattern"])).search("<!-- sound: %s -->" % WORDS) != null,
+	_ok(RegEx.create_from_string(String(ScriptMarks.REGISTRY["desk_sound"]["pattern"])).search("<!-- sound: %s -->" % WORDS)
+		!= null,
 		"what is found is the desk's own sound mark")
 
 
@@ -108,7 +109,8 @@ func _versions() -> void:
 		"a version with no file made plays nothing")
 	_wav(SoundEffects.wav_path(key), 100)
 	var made := SoundEffects.made_in("<!-- sound: %s -->" % WORDS)
-	_ok(made.has(key) and float(made[key]["secs"]) == 2.0 and float(made[key]["tail"]) == 1.0 and is_equal_approx(float(made[key]["level"]), -6.5),
+	_ok(made.has(key) and float(made[key]["secs"]) == 2.0 and float(made[key]["tail"]) == 1.0
+		and is_equal_approx(float(made[key]["level"]), -6.5),
 		"the control: its WAV there, it plays, with its secs and tail (%s)" % str(made))
 
 
@@ -125,7 +127,8 @@ func _design() -> void:
 	var odd := d.keep_draft()
 	_ok(kept == 0 and again == -1 and SoundEffects.versions(key).size() == 1,
 		"a design keeps a new valid draft as a version, and the same patch again not (%d, %d)" % [kept, again])
-	_ok(bad == -1 and bad_why.contains("JSON") and odd == -1 and d.error.contains("source") and SoundEffects.versions(key).size() == 1,
+	_ok(bad == -1 and bad_why.contains("JSON") and odd == -1 and d.error.contains("source") and SoundEffects.versions(key).size()
+		== 1,
 		"a draft that is not JSON or names an unknown source keeps nothing, saying why (%s / %s)" % [bad_why, d.error])
 	d.chat.clear()
 
@@ -142,7 +145,9 @@ func _rows() -> void:
 	var mine: Array = SoundEffects.SOURCES.keys()
 	theirs.sort()
 	mine.sort()
-	_ok(not theirs.is_empty() and theirs == mine, "every source sound.py makes is a row, and no row is a source it does not make (%s against %s)" % [str(theirs), str(mine)])
+	_ok(not theirs.is_empty() and theirs == mine,
+		"every source sound.py makes is a row, and no row is a source it does not make (%s against %s)"
+		% [str(theirs), str(mine)])
 	var d := SoundDesign.new(SoundEffects.key_of(WORDS), WORDS, "A Night")
 	var sys := WriterChat.system_of(d.about(), true, "sound/designer")
 	var named := true
@@ -152,8 +157,10 @@ func _rows() -> void:
 		named = named and sys.contains("- %s (" % k)
 	_ok(named and sys.contains("A Night") and not sys.contains("{{") and Rules.missing.is_empty(),
 		"the designer's system prompt names every source and field, whole")
-	_ok(SoundEffects.heard_text({"seconds": 2.0, "peak_db": -1.0, "loudest_at": 0.1, "onsets": [0.0], "fade": null, "end_db": -3.0, "frames": []}).contains("abruptly")
-		and SoundEffects.heard_text({"seconds": 9.0, "peak_db": -1.0, "loudest_at": 0.1, "onsets": [0.0], "fade": 4.2, "end_db": -70.0, "frames": []}).contains("4.20 s"),
+	_ok(SoundEffects.heard_text({"seconds": 2.0, "peak_db": -1.0, "loudest_at": 0.1, "onsets": [0.0], "fade": null,
+		"end_db": -3.0, "frames": []}).contains("abruptly")
+		and SoundEffects.heard_text({"seconds": 9.0, "peak_db": -1.0, "loudest_at": 0.1, "onsets": [0.0], "fade": 4.2,
+			"end_db": -70.0, "frames": []}).contains("4.20 s"),
 		"the heard numbers are told in words: an abrupt end says so, a fade says how long")
 
 
@@ -162,7 +169,8 @@ func _frames() -> void:
 	_wav(p, 50)
 	var fr := SoundEffects.frames_of(p)
 	_ok(fr.size() == 50 and absf(fr[10].x - 0.5) < 0.001 and absf(fr[10].y + 0.25) < 0.001,
-		"a WAV is read into frames as written, left and right apart (%d frames, %s)" % [fr.size(), str(fr[10]) if fr.size() > 10 else "-"])
+		"a WAV is read into frames as written, left and right apart (%d frames, %s)"
+			% [fr.size(), str(fr[10]) if fr.size() > 10 else "-"])
 	var not_wav := ProjectSettings.globalize_path(ROOT).path_join("x.wav")
 	var f := FileAccess.open(not_wav, FileAccess.WRITE)
 	f.store_string("not a wav at all, just words")
@@ -224,7 +232,8 @@ func _card() -> void:
 	var rows: Array = beside.pipeline().rows()
 	var key := SoundEffects.key_of(WORDS)
 	_ok(part._list.get_child_count() == 2 and rows.size() == 2 and beside.pipeline().shown(),
-		"its part lists one entry a sound mark, and the Pipeline a row a sound (%d, %d)" % [part._list.get_child_count(), rows.size()])
+		"its part lists one entry a sound mark, and the Pipeline a row a sound (%d, %d)"
+			% [part._list.get_child_count(), rows.size()])
 	var first: PipelineRow = rows[0]
 	var second: PipelineRow = rows[1]
 	_ok(String(first.state) == "made" and String(second.state) == "missing" and beside.pipeline().missing(),
@@ -240,7 +249,8 @@ func _kept() -> void:
 	var key := SoundEffects.key_of(WORDS)
 	var why := SoundLibrary.keep("Can falls", WORDS, SoundEffects.patch_of(key), SoundEffects.wav_path(key))
 	var kept := SoundLibrary.find("Can falls")
-	_ok(why.is_empty() and not kept.is_empty() and (kept["patch"] as Dictionary).has("layers") and FileAccess.file_exists(String(kept["wav"])),
+	_ok(why.is_empty() and not kept.is_empty() and (kept["patch"] as Dictionary).has("layers")
+		and FileAccess.file_exists(String(kept["wav"])),
 		"a sound kept is on the shelf with its patch and its sound (%s)" % why)
 	var picked := [""]
 	var shelf := SoundShelf.new(func(name: String) -> void: picked[0] = name)

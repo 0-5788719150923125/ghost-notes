@@ -164,7 +164,8 @@ func _run() -> void:
 	_ed._stop_test()
 	var cfg: Dictionary = _ed._cast.cfg_of(Manuscript.NARRATOR)
 	for i in 2:
-		TakeCache.put(_ed.take_key(cfg, _ed._request_args(cfg, a.chunks[i])), _wav(100 + i, int(SR * 0.4)), {"sample_rate": SR, "tokens": []})
+		TakeCache.put(_ed.take_key(cfg, _ed._request_args(cfg, a.chunks[i])), _wav(100 + i, int(SR * 0.4)),
+			{"sample_rate": SR, "tokens": []})
 	_host.cancelled = []
 	var from := _host.asked.size()
 	_ed._on_test()
@@ -172,7 +173,8 @@ func _run() -> void:
 		await _settle(a)
 	var idx_of := func(q: Dictionary) -> int: return int(String(q["out"]).get_file().get_basename().get_slice("_", 2))
 	var asked_idx: Array = _host.asked.slice(from).map(idx_of)
-	_ok(not asked_idx.has(0) and not asked_idx.has(1) and a._next >= 2, "a sentence kept was asked of the host again: %s" % [asked_idx])
+	_ok(not asked_idx.has(0) and not asked_idx.has(1) and a._next >= 2, "a sentence kept was asked of the host again: %s"
+		% [asked_idx])
 	_ok(asked_idx.has(2), "control: a sentence not kept was not asked (%s)" % [asked_idx])
 	_ok(not a._req.is_empty(), "the test's ground: a sentence is still asked of the host")
 	_ed._cast._slots[0]["echo"] = 0.7

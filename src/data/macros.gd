@@ -21,14 +21,17 @@ extends RefCounted
 ## name ([method pattern]): a `form` to write it in, or the date a count runs `since`; a `night` one counts to tonight.
 const ROWS := {
 	"title": {"label": "%title%", "blurb": "the note's Title, on its Body card (a show's name)"},
-	"episode": {"label": "%episode%", "blurb": "what this video is called: the Episode on the Body card (a show's, its episode's title)"},
+	"episode": {"label": "%episode%",
+		"blurb": "what this video is called: the Episode on the Body card (a show's, its episode's title)"},
 	"author": {"label": "%author%", "blurb": "who wrote it: the Author on the Body card"},
 	"book": {"label": "%book%", "blurb": "the book it belongs to: the Book on the Body card"},
 	"seed": {"label": "%seed%", "blurb": "the episode's seed - a show's episode's number"},
 	"date": {"label": "%date%", "blurb": "today's date: the day it renders or goes up", "always": true, "takes": "form"},
-	"tonight": {"label": "%tonight%", "blurb": "tonight's date: the evening the night began, the day before until noon", "always": true, "takes": "form", "night": true},
+	"tonight": {"label": "%tonight%", "blurb": "tonight's date: the evening the night began, the day before until noon",
+		"always": true, "takes": "form", "night": true},
 	"days": {"label": "%days since 2019-11-20%", "blurb": "the days from that date to today", "always": true, "takes": "since"},
-	"nights": {"label": "%nights since 2019-11-20%", "blurb": "the nights from that date to tonight", "always": true, "takes": "since", "night": true},
+	"nights": {"label": "%nights since 2019-11-20%", "blurb": "the nights from that date to tonight", "always": true,
+		"takes": "since", "night": true},
 }
 ## What a gap is tidied of at a line's ends ([method line]).
 const TRIM := " :-|·–,/"

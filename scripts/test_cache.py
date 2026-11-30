@@ -19,13 +19,12 @@ record holds those values alone - or the whole file when a process read it witho
 test whose record still holds is cached: a test given the same bytes does the same thing, which the
 tests are held to (pinned seeds, no timing the machine).
 
-A listing is kept as the names the test saw (strace prints them), less the names it made or removed
-there itself, which the check leaves out too: a folder others write into while it runs (parallel
-probes' scenes in tests/) keeps what it read, and its own leftovers never count. A pass is kept only if nothing
-else it read changed after the test started (a file's ctime past the start, an absent path that
-appeared; for ghost.cfg, a key read whose value differs from check.sh's copy at the start): otherwise
-a file edited mid-run would be kept with bytes the test never saw. A test that connects off this machine is never kept. Hashes are remembered by device,
-inode, size, mtime and ctime together, which no tool can set back.
+A listing is kept as the names the test saw (strace prints them), less the names it made or removed there itself, which the check
+leaves out too: a folder others write into while it runs (parallel probes' scenes in tests/) keeps what it read, and its own
+leftovers never count. A pass is kept only if nothing else it read changed after the test started (a file's ctime past the start,
+an absent path that appeared; for ghost.cfg, a key read whose value differs from check.sh's copy at the start): otherwise a file
+edited mid-run would be kept with bytes the test never saw. A test that connects off this machine is never kept. Hashes are
+remembered by device, inode, size, mtime and ctime together, which no tool can set back.
 """
 
 import hashlib

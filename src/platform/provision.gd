@@ -808,7 +808,8 @@ static func env_ready(row: Dictionary) -> bool:
 static func write_stamp(row: Dictionary) -> void:
 	var venv := ProjectSettings.globalize_path(String(row.get("path", "")))
 	if DirAccess.dir_exists_absolute(venv):
-		Files.write_json(venv.path_join(STAMP), {"digest": env_digest(row), "installed_at": int(Time.get_unix_time_from_system())})
+		Files.write_json(venv.path_join(STAMP),
+			{"digest": env_digest(row), "installed_at": int(Time.get_unix_time_from_system())})
 
 
 ## Where a data file an environment needs lands, by its key in that environment's `files`.

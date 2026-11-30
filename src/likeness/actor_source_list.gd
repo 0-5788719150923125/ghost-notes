@@ -123,7 +123,8 @@ func fill_sources() -> void:
 				l.tooltip_text = p
 			_:
 				var t := String(s.get("title", ""))
-				what = ("💬 " if bool(s.get("captions_only", false)) else "🔗 ") + (t if not t.is_empty() else String(s.get("url", "")))
+				what = ("💬 " if bool(s.get("captions_only", false)) else "🔗 ") \
+					+ (t if not t.is_empty() else String(s.get("url", "")))
 				var landed: Dictionary = s.get("landed", {}) if s.get("landed") is Dictionary else {}
 				if bool(s.get("captions_only", false)) and not landed.is_empty():
 					what += "  (captions for %d, %d unmatched)" % [int(landed.get("matched", 0)), int(landed.get("unmatched", 0))]
@@ -133,7 +134,9 @@ func fill_sources() -> void:
 					what += "  ⚠ " + String(s["error"])
 				elif not bool(s.get("listed", false)):
 					what += "  - listing…" if _builder != null and _builder.listing(i) else "  - not listed"
-				l.tooltip_text = String(s.get("url", "")) + ("\nCaptions only: fetches no video; each caption is matched to a folder video by title." if bool(s.get("captions_only", false)) else "")
+				l.tooltip_text = String(s.get("url", "")) \
+					+ ("\nCaptions only: fetches no video; each caption is matched to a folder video by title."
+					if bool(s.get("captions_only", false)) else "")
 		l.text = what
 		row.add_child(l)
 		if String(s.get("kind", "")) == "link":
@@ -260,7 +263,8 @@ func refresh() -> void:
 		var copy := _actor.copy_of(String(vid))
 		if not copy.is_empty():
 			tick.disabled = true
-			tick.tooltip_text = "A copy of \"%s\" (the same title and length): left out." % String(_actor.video(copy).get("title", copy))
+			tick.tooltip_text = "A copy of \"%s\" (the same title and length): left out." \
+				% String(_actor.video(copy).get("title", copy))
 		tick.toggled.connect(func(on: bool) -> void:
 			(_actor.video(String(vid)))["ticked"] = on
 			_actor.save())
@@ -281,7 +285,8 @@ func refresh() -> void:
 		if FileAccess.file_exists(String(v.get("captions", ""))):
 			marks += "💬 "
 		l.text = marks + String(v.get("title", vid)) + ("  %s" % Clock.text(dur) if dur > 0.0 else "")
-		l.tooltip_text = String(v.get("path", v.get("url", ""))) + "\n↓ not fetched yet · 💬 has captions · ⧉ a copy of another, left out"
+		l.tooltip_text = String(v.get("path", v.get("url", ""))) \
+			+ "\n↓ not fetched yet · 💬 has captions · ⧉ a copy of another, left out"
 		row.add_child(l)
 		if voice:
 			continue

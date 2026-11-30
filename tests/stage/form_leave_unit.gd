@@ -74,7 +74,8 @@ func _initialize() -> void:
 	_ok(one.size() == 1 and (one[0] as Vector3).length() < 1e-6, "one alone has its place at the shape's center")
 	var four: Array = Actions.Form.slots("tetra", 4, 1.0)
 	_ok(four.size() == 4 and is_equal_approx(Actions.Form.spacing("tetra", 4, 1.0), 1.0)
-		and is_equal_approx(Actions.Form.spacing("tetra", 10, 1.0), 0.5), "four are the corners alone; ten are half an edge apart")
+		and is_equal_approx(Actions.Form.spacing("tetra", 10, 1.0), 0.5),
+			"four are the corners alone; ten are half an edge apart")
 
 	var stage := _stage(true)
 	var members: Array = stage.actors()
@@ -212,7 +213,8 @@ func _depth(f: AudioFeatures) -> void:
 		if i == 19:
 			mid_fade = p.fade
 	_ok(mid_fade > 0.9 and p.fade == 0.0 and _size(stage, p) < size0 * 0.6,
-		"away: it shrinks (to x%.2f) and fades out by its window's end (%.2f halfway, %.2f at the end)" % [_size(stage, p) / size0, mid_fade, p.fade])
+		"away: it shrinks (to x%.2f) and fades out by its window's end (%.2f halfway, %.2f at the end)"
+			% [_size(stage, p) / size0, mid_fade, p.fade])
 	_ok(_on_frame(stage, p), "the control: without its fade it would still be on the frame at its end")
 	leave.finish(stage, [p])
 
@@ -242,7 +244,8 @@ func _dissolve(f: AudioFeatures) -> void:
 		for a in stage.actors():
 			if a.fade > 0.01 and not (n == seq.size() - 2 and a.id == "red"):
 				left.append("%s (entry %d, %.2f)" % [a.id, n + 1, a.fade])
-	_ok(left.is_empty(), "the dissolve: every actor ends hidden, the last red after its own exit %s" % ("" if left.is_empty() else str(left)))
+	_ok(left.is_empty(), "the dissolve: every actor ends hidden, the last red after its own exit %s"
+		% ("" if left.is_empty() else str(left)))
 
 
 ## The show's break-up as seen: the composite formed (the entry before the dissolve), then the dissolve's track as
@@ -267,7 +270,8 @@ func _headings(f: AudioFeatures) -> void:
 			# launched at the wind-up's end, turned to its way a little after ([method Actions.Leave.apply])
 			var t0 := float(sp["from"]) + 1.3 * lerpf(0.24, 0.12, force) * (float(sp["to"]) - float(sp["from"])) + 1.5 * dt
 			var way := Storyboard.sample_vec3((sp["args"] as Dictionary).get("to"), rng, Vector3.ZERO)
-			flights[String(sp["target"])] = {"t0": t0, "t1": float(sp["to"]), "way": way.normalized(), "cos": 1.0, "flat": 1.0, "n": 0}
+			flights[String(sp["target"])] = {"t0": t0, "t1": float(sp["to"]), "way": way.normalized(), "cos": 1.0, "flat": 1.0,
+				"n": 0}
 	for e in [formed, broken]:
 		stage.lens.eye = Storyboard.sample_vec3((e["camera"] as Dictionary).get("eye"), _rng(1), Vector3(0, 0, 4))
 		stage.lens.prepare()
@@ -303,7 +307,8 @@ func _headings(f: AudioFeatures) -> void:
 		if float(fl["flat"]) < 1.0:
 			deep.append(float(fl["flat"]))
 	_ok(bad.is_empty() and flights.size() >= 9,
-		"the break-up: all %d leaving prisms draw their apex along the exact way they go, in depth too %s" % [flights.size(), "" if bad.is_empty() else str(bad)])
+		"the break-up: all %d leaving prisms draw their apex along the exact way they go, in depth too %s"
+			% [flights.size(), "" if bad.is_empty() else str(bad)])
 	_ok(not deep.is_empty() and deep.all(func(x: float) -> bool: return x < 0.9),
 		"the control: headed flat to the screen, the flights in depth point off their way %s" % str(deep.map(func(x: float) -> String: return "%.2f" % x)))
 
@@ -354,7 +359,8 @@ func _meetings(members: Array, fm: Dictionary) -> int:
 	for a in members:
 		var c: Array = []
 		for v in PrismBody.VERTS:
-			var w: Vector3 = a.pos + Actions.Form.SQUASH * (basis * (Actions.FLIP * (v as Vector3))) * (a.scale * Actions.Form.EDGE)
+			var w: Vector3 = a.pos + Actions.Form.SQUASH * (basis * (Actions.FLIP * (v as Vector3))) \
+				* (a.scale * Actions.Form.EDGE)
 			c.append(Vector2(w.x, w.y))
 		corners.append(c)
 	var met := 0

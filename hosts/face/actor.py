@@ -788,7 +788,8 @@ def cmd_sets(a) -> int:
                 picks.append((shots[i]["video"], float(shots[i]["s"]) + 0.0, i, int(j)))
         handheld = all(profiles[i]["moving"] for i in g)
         sets.append({"id": sid, "shots": [{"vid": shots[i]["vid"], "n": shots[i]["n"], "start": shots[i]["s"],
-                                            "end": shots[i]["e"], "usable": round(profiles[i]["usable"] * profiles[i]["interval"], 2),
+                                            "end": shots[i]["e"], "usable": round(profiles[i]["usable"] * profiles[i]["interval"],
+                                                2),
                                             "box": profiles[i]["box"], "moving": profiles[i]["moving"]} for i in g],
                      "minutes": round(length / 60.0, 2), "usable": round(usable / 60.0, 2), "handheld": handheld,
                      "size": list(profiles[g[0]]["size"]), "videos": sorted({shots[i]["vid"] for i in g})})
@@ -1477,7 +1478,8 @@ def cmd_stills(a) -> int:
         if front is not None:
             bgra = np.dstack([bgr, np.clip(front * 255 + 0.5, 0, 255).astype(np.uint8)])
             cv2.imwrite(os.path.join(part, "front_%d.png" % k), bgra)
-            cv2.imwrite(os.path.join(part, "body_%d.jpg" % k), cv2.cvtColor(body, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
+            cv2.imwrite(os.path.join(part, "body_%d.jpg" % k), cv2.cvtColor(body, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY,
+                95])
             layers = {"front": "front_%d.png" % k, "body": "body_%d.jpg" % k}
         small = cv2.resize(bgr, (STILL_THUMB_W, int(round(STILL_THUMB_W * H / W))), interpolation=cv2.INTER_AREA)
         cv2.imwrite(os.path.join(part, thumb), small, [cv2.IMWRITE_JPEG_QUALITY, 88])
@@ -2539,7 +2541,8 @@ def cmd_learn(a) -> int:
             by_class[c] = Y[rows].mean(axis=0) if rows.size else np.zeros(Y.shape[1])
         plain = np.array([by_class[int(np.argmax(x[centre:centre + len(classes)]))] for x in X[te]])
         members = [train_member(X[tr][idx], Y[tr][idx], seed=k)
-                   for k, idx in enumerate(np.random.default_rng(7 + k).integers(0, int(tr.sum()), int(tr.sum())) for k in range(MEMBERS))]
+                   for k, idx in enumerate(np.random.default_rng(7 + k).integers(0, int(tr.sum()),
+                           int(tr.sum())) for k in range(MEMBERS))]
         jaw = MOUTH_NAMES.index("jawOpen")
         ens = ensemble_predict(members, X[te])
         one = ensemble_predict(members[:1], X[te])
@@ -2555,8 +2558,10 @@ def cmd_learn(a) -> int:
     write_json(a.out, {"classes": classes, "offsets": OFFSETS, "window": WINDOW, "names": MOUTH_NAMES,
                        "weights": [float(x) for x in weights], "pushed": [MOUTH_NAMES[i] for i in PUSHED],
                        "mean": [round(float(x), 6) for x in mean], "sd": [round(float(x), 6) for x in sd],
-                       "members": [{"w1": [[round(float(v), 5) for v in row] for row in w1], "b1": [round(float(v), 5) for v in b1],
-                                    "w2": [[round(float(v), 5) for v in row] for row in w2], "b2": [round(float(v), 5) for v in b2]}
+                       "members": [{"w1": [[round(float(v), 5) for v in row] for row in w1], "b1": [round(float(v),
+                           5) for v in b1],
+                                    "w2": [[round(float(v), 5) for v in row] for row in w2], "b2": [round(float(v),
+                                        5) for v in b2]}
                                    for w1, b1, w2, b2 in members],
                        "looks": int(use.size), "scores": scores})
     progress(a.progress, 1.0)
@@ -2780,7 +2785,8 @@ def cmd_library(a) -> int:
         say("library: no mouth found at full size")
         return 2
     # In the still's colors: each image matched to the still's own face round the lips or the lids
-    still_rgb = cv2.cvtColor(cv2.imread(os.path.join(os.path.dirname(spec["stills"]), "stills", still["file"])), cv2.COLOR_BGR2RGB)
+    still_rgb = cv2.cvtColor(cv2.imread(os.path.join(os.path.dirname(spec["stills"]), "stills", still["file"])),
+        cv2.COLOR_BGR2RGB)
     sh, sw = still_rgb.shape[:2]
     still_face = to_pixels([still["points"]], sw, sh)[0]
     still_img = unwrap(still_rgb, still_face, rig, tris)

@@ -1,6 +1,7 @@
 extends Node
 
-## Not a test. A script of several voices, made and mixed as an export mixes it (next/tabletop.md): real voices from the real host, one [ReadingJoin], one [VoiceFX], each voice where it sits. For hearing overlaps and measuring them.
+## Not a test. A script of several voices, made and mixed as an export mixes it (next/tabletop.md): real voices from the real
+## host, one [ReadingJoin], one [VoiceFX], each voice where it sits. For hearing overlaps and measuring them.
 ##
 ##   tests/run_boot_probe.sh tests/reading/game_take_probe.gd 1200 --script <say file or files, comma separated> --note <the note's file> --out <file.wav> [--turn 0.2]
 
@@ -70,7 +71,8 @@ func _run() -> void:
 		var part := Splice.read_wav(wav)
 		DirAccess.remove_absolute(wav)
 		line.append_array(join.add(chunks, i, part, got.get("tokens", []), s, turn, got.get("phones", [])))
-	print("game_take_probe: %d chunks made in %d s, %.1f s of take, %d over the line" % [chunks.size(), (Time.get_ticks_msec() - began) / 1000, float(line.size()) / float(join.sr), join.side.size()])
+	print("game_take_probe: %d chunks made in %d s, %.1f s of take, %d over the line"
+		% [chunks.size(), (Time.get_ticks_msec() - began) / 1000, float(line.size()) / float(join.sr), join.side.size()])
 	var fx := VoiceFX.new()
 	fx.setup(join.sr)
 	var pan := func(who: String) -> float: return Delivery.pan_of_seat(float((cast.get(who, {}) as Dictionary).get("seat", 0.0)))
@@ -108,10 +110,13 @@ func _measure(join: ReadingJoin, wet: PackedVector2Array, pan: Callable) -> void
 	print("game_take_probe: %.1f s of voice over the line" % (float(over) / float(join.sr)))
 	for v in join.side.slice(0, 12):
 		var d: Dictionary = v
-		print("  %7.2f s  %-6s %.2f s  pan %+.2f" % [float(d["at"]) / float(join.sr), String(d["speaker"]), float((d["pcm"] as PackedFloat32Array).size()) / float(join.sr), float(pan.call(String(d["speaker"])))])
+		print("  %7.2f s  %-6s %.2f s  pan %+.2f"
+			% [float(d["at"]) / float(join.sr), String(d["speaker"]), float((d["pcm"] as PackedFloat32Array).size())
+			/ float(join.sr), float(pan.call(String(d["speaker"])))])
 
 
-## The voices a note names, by hand: name -> settings, as its block has them. [MiniYaml] reads a block, and the slots' defaults fill what it does not say.
+## The voices a note names, by hand: name -> settings, as its block has them. [MiniYaml] reads a block, and the slots' defaults
+## fill what it does not say.
 func _cast_of(src: String) -> Dictionary:
 	var yaml := src.get_slice("---", 1)
 	var parsed := MiniYaml.parse(yaml)

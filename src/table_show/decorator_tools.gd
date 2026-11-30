@@ -13,16 +13,16 @@ const LOOKS := 24
 const JUDGE := "Say what the picture actually shows: does each shape sit where you meant it on the surface - against the grid (a line every 10 mm, brighter every 50) and the landmarks (red rings) - are the two sides alike where they should be, does it read from across a room, and is it as elaborate and as beautiful as the plan asks? Write again what does not."
 ## How much of an element may lie off the surface before `submit` asks once.
 const OFF_MOST := 0.35
-## How little an element may differ from what it is laid over, in any of red, green and blue (0-1), in the same finish, before it is
-## said to be hardly seen (a base nearly the color of the bare mask shows nothing).
+## How little an element may differ from what it is laid over, in any of red, green and blue (0-1), in the same finish, before it
+## is said to be hardly seen (a base nearly the color of the bare mask shows nothing).
 const UNSEEN := 0.08
 
 const RESUME_FIELDS := ["_raw", "_looks", "_warned", "reference", "submitted"]
 
 var dir := ""
 var submitted := false
-## The face painted first that the first surface's design copies (`face_ref.png`, [method Skins.face_reference]; "" none): each look of it
-## shows the painting beside it.
+## The face painted first that the first surface's design copies (`face_ref.png`, [method Skins.face_reference]; "" none): each
+## look of it shows the painting beside it.
 var reference := ""
 ## The skins the table has ([method Skins.skins_of]).
 var skins: Array = []
@@ -63,10 +63,13 @@ func list_tools() -> Array:
 		{"name": "design", "description": "Write the design, or any of its elements: give `elements` (each {id, stage, paint, finish, opacity, soft, and one of fill, line + width, dots, stones}); one with the id of an element already there replaces it where it stands, a new one goes at the end - the order is the order they go on. `name` names the design; `remove` takes elements out by id; `on` says which surface, where the table has more than one. Answers with the design as it now stands, element by element, and what was wrong with what you wrote.",
 			"inputSchema": {"type": "object", "properties": {
 				"name": {"type": "string"}, "on": {"type": "string"},
-				"elements": {"type": "array", "items": {"type": "object"}, "description": "each {id, stage, paint, finish, opacity, soft, fill | line + width | dots | stones}"},
+				"elements": {"type": "array", "items": {"type": "object"},
+					"description": "each {id, stage, paint, finish, opacity, soft, fill | line + width | dots | stones}"},
 				"remove": {"type": "array", "items": {"type": "string"}}}}},
 		{"name": "look", "description": "See the design painted on its surface, seen straight from the front, with a millimeter grid, the surface's outline and its landmarks over it: all of it, or as it stands once `stage` is done.",
-			"inputSchema": {"type": "object", "properties": {"stage": {"type": "string", "description": "the last stage to show (left out: all of them)"}, "on": {"type": "string"}}}},
+			"inputSchema": {"type": "object",
+				"properties": {"stage": {"type": "string", "description": "the last stage to show (left out: all of them)"},
+				"on": {"type": "string"}}}},
 		{"name": "submit", "description": "Hand the design in as it now stands. Answers with what keeps it from being handed in, if anything; otherwise the design is done, and so is your work.", "inputSchema": {"type": "object", "properties": {}}},
 	]
 
@@ -110,7 +113,8 @@ func _skin_of(on: Variant) -> int:
 func _design(args: Dictionary) -> Dictionary:
 	var si := _skin_of(args.get("on"))
 	if si < 0:
-		return {"text": "There is no surface to paint called \"%s\": %s." % [str(args.get("on", "")), ", ".join(_names())], "error": true}
+		return {"text": "There is no surface to paint called \"%s\": %s." % [str(args.get("on", "")), ", ".join(_names())],
+			"error": true}
 	var raw: Dictionary = _raw.get(si, {"name": "", "elements": []})
 	if args.get("name") is String:
 		raw["name"] = args["name"]
@@ -137,7 +141,8 @@ func _design(args: Dictionary) -> Dictionary:
 func _names() -> PackedStringArray:
 	var out := PackedStringArray()
 	for s in skins:
-		out.append(String((s as Dictionary)["thing"]) + ("/" + String((s as Dictionary)["part"]) if not String((s as Dictionary)["part"]).is_empty() else ""))
+		out.append(String((s as Dictionary)["thing"])
+			+ ("/" + String((s as Dictionary)["part"]) if not String((s as Dictionary)["part"]).is_empty() else ""))
 	return out
 
 
@@ -146,7 +151,8 @@ func _said(si: int) -> String:
 	var skin: Dictionary = skins[si]
 	var made := Skins.sanitize(_raw.get(si, {}), skin["frame"], String(skin.get("outline", "")))
 	var lines := PackedStringArray()
-	lines.append("\"%s\" on %s, %d elements in the order they go on:" % [made["name"], _names()[si], (made["elements"] as Array).size()])
+	lines.append("\"%s\" on %s, %d elements in the order they go on:"
+		% [made["name"], _names()[si], (made["elements"] as Array).size()])
 	lines.append_array(Skins.summary(made, skin["frame"]))
 	for n in made["notes"]:
 		lines.append("NOTE: %s" % n)
@@ -155,7 +161,8 @@ func _said(si: int) -> String:
 		lines.append("MOSTLY OFF THE SURFACE (painted on nothing): %s" % ", ".join(off))
 	var unseen := _unseen(si, made)
 	if not unseen.is_empty():
-		lines.append("HARDLY SEEN (nearly the color of what it is laid over, in its finish - nothing shows it going on): %s" % ", ".join(unseen))
+		lines.append("HARDLY SEEN (nearly the color of what it is laid over, in its finish - nothing shows it going on): %s"
+			% ", ".join(unseen))
 	return "\n".join(lines)
 
 
@@ -182,7 +189,8 @@ func _unseen(si: int, made: Dictionary) -> PackedStringArray:
 				under_finish = (laid[k] as Array)[2]
 				break
 		var c := Color.html(String(ed["paint"]))
-		if maxf(absf(c.r - under.r), maxf(absf(c.g - under.g), absf(c.b - under.b))) < UNSEEN and String(ed["finish"]) == under_finish:
+		if maxf(absf(c.r - under.r), maxf(absf(c.g - under.g), absf(c.b - under.b))) < UNSEEN and String(ed["finish"]) \
+			== under_finish:
 			out.append("\"%s\" (%s over %s)" % [ed["id"], ed["paint"], "#" + under.to_html(false)])
 		if kind == "fill":
 			laid.append([r, c, String(ed["finish"])])
@@ -223,8 +231,10 @@ func _look(args: Dictionary) -> Dictionary:
 		return {"text": "No looks left: submit the design.", "error": true}
 	var si := _skin_of(args.get("on"))
 	if si < 0:
-		return {"text": "There is no surface to paint called \"%s\": %s." % [str(args.get("on", "")), ", ".join(_names())], "error": true}
-	var made := Skins.sanitize(_raw.get(si, {}), (skins[si] as Dictionary)["frame"], String((skins[si] as Dictionary).get("outline", "")))
+		return {"text": "There is no surface to paint called \"%s\": %s." % [str(args.get("on", "")), ", ".join(_names())],
+			"error": true}
+	var made := Skins.sanitize(_raw.get(si, {}), (skins[si] as Dictionary)["frame"],
+		String((skins[si] as Dictionary).get("outline", "")))
 	var img := Skins.look(skins[si], made, String(args.get("stage", "")) if args.get("stage") is String else "")
 	if si == 0 and not reference.is_empty():
 		img = _beside(img, Image.load_from_file(reference))
@@ -242,7 +252,8 @@ static func _beside(look: Image, painting: Image) -> Image:
 		return look
 	var p := painting.duplicate() as Image
 	p.convert(look.get_format())
-	p.resize(maxi(roundi(float(p.get_width()) * float(look.get_height()) / float(p.get_height())), 1), look.get_height(), Image.INTERPOLATE_BILINEAR)
+	p.resize(maxi(roundi(float(p.get_width()) * float(look.get_height()) / float(p.get_height())), 1), look.get_height(),
+		Image.INTERPOLATE_BILINEAR)
 	var out := Image.create(look.get_width() + p.get_width() + 8, look.get_height(), false, look.get_format())
 	out.fill(Color.BLACK)
 	out.blit_rect(look, Rect2i(Vector2i.ZERO, look.get_size()), Vector2i.ZERO)
@@ -256,7 +267,8 @@ func designs() -> Dictionary:
 	for si in _raw:
 		var skin: Dictionary = skins[int(si)]
 		var raw: Dictionary = _raw[si]
-		out.append({"thing": skin["thing"], "part": skin["part"], "frame": [(skin["frame"] as Vector2).x, (skin["frame"] as Vector2).y],
+		out.append({"thing": skin["thing"], "part": skin["part"],
+			"frame": [(skin["frame"] as Vector2).x, (skin["frame"] as Vector2).y],
 			"outline": skin["outline"], "name": raw.get("name", ""), "elements": raw.get("elements", [])})
 	return {"designs": out}
 
@@ -265,9 +277,11 @@ func _submit() -> Dictionary:
 	if _raw.is_empty():
 		return {"text": "Nothing is designed yet: write elements with `design`.", "error": true}
 	for si in _raw:
-		var made := Skins.sanitize(_raw[si], (skins[int(si)] as Dictionary)["frame"], String((skins[int(si)] as Dictionary).get("outline", "")))
+		var made := Skins.sanitize(_raw[si], (skins[int(si)] as Dictionary)["frame"],
+			String((skins[int(si)] as Dictionary).get("outline", "")))
 		if (made["elements"] as Array).is_empty():
-			return {"text": "The design on %s has no element that can be painted:\n%s" % [_names()[int(si)], _said(int(si))], "error": true}
+			return {"text": "The design on %s has no element that can be painted:\n%s" % [_names()[int(si)], _said(int(si))],
+				"error": true}
 		if String(made["name"]).is_empty():
 			return {"text": "Name the design (`design` with `name`): what it is, in a few plain words.", "error": true}
 		var off := _off(int(si), made)

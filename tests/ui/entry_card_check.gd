@@ -64,7 +64,8 @@ func _run() -> void:
 	var gone := [0]
 	e.set_remove(func() -> void: gone[0] += 1, "Take it away.")
 	var x: Button = e._x
-	_ok(x.visible and not x.disabled and x.text == "×" and x.tooltip_text == "Take it away.", "its × stands at its head, saying what it does")
+	_ok(x.visible and not x.disabled and x.text == "×" and x.tooltip_text == "Take it away.",
+		"its × stands at its head, saying what it does")
 	x.pressed.emit()
 	_ok(gone[0] == 0 and e.armed() and x.text == "Remove?", "the control: one press only arms it")
 	x.pressed.emit()

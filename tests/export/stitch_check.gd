@@ -36,13 +36,17 @@ func _initialize() -> void:
 	var a0 := int(sp.x) * FPS
 	var a1 := int(sp.y) * FPS
 	_ok(n.size() == o.size() and n.size() == 120, "as long as the old video (%d pictures of %d)" % [n.size(), o.size()])
-	_ok(n.slice(0, a0) == o.slice(0, a0) and n.slice(a1) == o.slice(a1), "every picture before and after the stretch is the old one's, bit for bit")
+	_ok(n.slice(0, a0) == o.slice(0, a0) and n.slice(a1) == o.slice(a1),
+		"every picture before and after the stretch is the old one's, bit for bit")
 	_ok(n.slice(a0, a1) == s.slice(0, a1 - a0), "the stretch's pictures are the new ones")
 	_ok(n.slice(a0, a1) != o.slice(a0, a1), "the control: the old video's own pictures there differ")
-	_ok(_audio_seconds(out) > 11.5 and absf(_audio_seconds(out) - _audio_seconds(old)) < 0.1, "the sound is the old one's whole track (%.2f s)" % _audio_seconds(out))
+	_ok(_audio_seconds(out) > 11.5 and absf(_audio_seconds(out) - _audio_seconds(old)) < 0.1,
+		"the sound is the old one's whole track (%.2f s)" % _audio_seconds(out))
 	# control: the old video's own middle stitched back changes nothing
 	var middle := _dir.path_join("middle.mp4")
-	OS.execute("ffmpeg", ["-y", "-loglevel", "error", "-ss", "%.3f" % sp.x, "-i", old, "-frames:v", str(int((sp.y - sp.x) * FPS)), "-map", "0:v", "-c", "copy", middle])
+	OS.execute("ffmpeg",
+		["-y", "-loglevel", "error", "-ss", "%.3f" % sp.x, "-i", old, "-frames:v", str(int((sp.y - sp.x) * FPS)), "-map", "0:v",
+		"-c", "copy", middle])
 	var same := _stitch(old, middle, sp, "same.mp4")
 	_ok(_hashes(same) == o, "the control: the old video stitched with its own middle is unchanged")
 	_rmrf(_dir)
@@ -106,7 +110,8 @@ func _hashes(path: String) -> Array:
 
 func _audio_seconds(path: String) -> float:
 	var got: Array = []
-	OS.execute("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", path], got)
+	OS.execute("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", path],
+		got)
 	return float(String("".join(got)).strip_edges())
 
 

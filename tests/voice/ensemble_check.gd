@@ -195,7 +195,8 @@ func _check_order_is_the_lineage() -> int:
 			firsts[var_to_str(c[0].traits)] = true
 	var ok: bool = differ == 0 and firsts.size() > 1
 	print("ensemble_check: 40 lineages under two global states -> %d composed differently; %d members came first %s" % [
-		differ, firsts.size(), "ok - the order is the lineage's" if ok else "FAIL - the global generator decides, or the order is fixed"])
+		differ, firsts.size(), "ok - the order is the lineage's" if ok
+			else "FAIL - the global generator decides, or the order is fixed"])
 	return 0 if ok else 1
 
 

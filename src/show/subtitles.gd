@@ -3,10 +3,10 @@ class_name Subtitles
 
 ## Subtitles - the karaoke overlay, session-owned rather than editor-owned.
 ##
-## Draws the current sentence at the bottom in the source spelling (caps, quotes and punctuation intact;
-## the phoneme normalization never reaches the reader), wrapping onto up to three lines before it shrinks
-## the font, and never wider than its area ([method text_area]): a word too wide for it shrinks until it fits. Emphasis is drawn as emphasis: markdown's `*italic*` and `**bold**` reach here as a level on
-## the word (see TextNorm's emphasis sentinels) and the overlay synthesizes a slanted or emboldened face.
+## Draws the current sentence at the bottom in the source spelling (caps, quotes and punctuation intact; the phoneme normalization
+## never reaches the reader), wrapping onto up to three lines before it shrinks the font, and never wider than its area ([method
+## text_area]): a word too wide for it shrinks until it fits. Emphasis is drawn as emphasis: markdown's `*italic*` and `**bold**`
+## reach here as a level on the word (see TextNorm's emphasis sentinels) and the overlay synthesizes a slanted or emboldened face.
 ##
 ## The tracker is a narrator's eye, not a metronome: an eased cursor that chases the true playback
 ## position with momentum, and comes to rest at pauses (the target holds at a word boundary). The base hue
@@ -36,22 +36,23 @@ const REVEALS := {
 	"credits": "every line rolling slowly up the whole frame as a film's end credits do, the line being said near the middle, lit as it is spoken",
 	"word": "one word at a time where a line goes, on its dark plate, each shown as it is spoken",
 }
-## The word reveal ([constant REVEALS] `word`): only the word being said ([method word_at]), where a line of the karaoke goes and as it
-## is set - its type, its dark plate, its shadow ([method text_area]) - shrunk only where a word is wider than the line's area. A word
-## shows from WORD_EARLY before it is said until the next one shows, or WORD_HANG past its end, then fades over WORD_FADE. The
-## punctuation that ends a phrase and the quotes round a word are left off ([method word_shown]). A pure function of the clock.
+## The word reveal ([constant REVEALS] `word`): only the word being said ([method word_at]), where a line of the karaoke goes and
+## as it is set - its type, its dark plate, its shadow ([method text_area]) - shrunk only where a word is wider than the line's
+## area. A word shows from WORD_EARLY before it is said until the next one shows, or WORD_HANG past its end, then fades over
+## WORD_FADE. The punctuation that ends a phrase and the quotes round a word are left off ([method word_shown]). A pure function
+## of the clock.
 const WORD_EARLY := 0.04
 const WORD_HANG := 0.45
 const WORD_FADE := 0.15
-## The credits ([constant REVEALS] `credits`): every line of the words, each centered and wrapped, rolling up the frame at ONE SPEED
-## all the way, as a film's end credits do - the speed the lines need to stand apart where they come closest ([method credits_pace]),
-## each line set down the roll where that speed has it when it is said, so its middle crosses CREDITS_AT of the frame's height at
-## the middle of its saying and a long pause between lines (a song's break) is empty roll, never a slower one; a line said too soon
-## after another for that speed is set just below it ([method credits_places]). The line being said is lit as the karaoke lights it;
-## the lines said dim above it, those to come wait below, and every line fades out toward the frame's top and bottom (CREDITS_EDGE of
-## its height). Type CREDITS_FS at 1080 lines, rows CREDITS_ROW of it apart and lines at least CREDITS_GAP of a row more; up from
-## CREDITS_LEAD seconds before the first word to CREDITS_HANG after the last. A pure function of the clock: a render and a scrub see
-## the same roll.
+## The credits ([constant REVEALS] `credits`): every line of the words, each centered and wrapped, rolling up the frame at ONE
+## SPEED all the way, as a film's end credits do - the speed the lines need to stand apart where they come closest ([method
+## credits_pace]), each line set down the roll where that speed has it when it is said, so its middle crosses CREDITS_AT of the
+## frame's height at the middle of its saying and a long pause between lines (a song's break) is empty roll, never a slower one; a
+## line said too soon after another for that speed is set just below it ([method credits_places]). The line being said is lit as
+## the karaoke lights it; the lines said dim above it, those to come wait below, and every line fades out toward the frame's top
+## and bottom (CREDITS_EDGE of its height). Type CREDITS_FS at 1080 lines, rows CREDITS_ROW of it apart and lines at least
+## CREDITS_GAP of a row more; up from CREDITS_LEAD seconds before the first word to CREDITS_HANG after the last. A pure function
+## of the clock: a render and a scrub see the same roll.
 const CREDITS_AT := 0.5
 const CREDITS_FS := 40
 const CREDITS_ROW := 1.45
@@ -214,7 +215,8 @@ var captions: Callable = Callable()
 ## frame, not the window; an empty rect means the whole viewport (an export). A portrait frame keeps its
 ## safe area clear ([constant SAFE]).
 var frame_rect := Rect2()
-## The words' clock, `() -> float`, where they are not the session's (a note played inside another, [NestedShow]); unset, the session's.
+## The words' clock, `() -> float`, where they are not the session's (a note played inside another, [NestedShow]); unset, the
+## session's.
 var clock := Callable()
 ## The song the colors listen to (a [member Spectrum.nested] one, its harmony and bands); null for the session's.
 var song: Node = null
@@ -232,11 +234,11 @@ const GAP := 14.0
 const PAD := 12.0
 
 
-## Where a line of subtitles goes in [param frame]: `{k, max_w, cx, base_y, pad, gap}`: the type's scale (off the frame's short side,
-## as the scenes size themselves), the widest a line's words may run (its plate's padding already taken off), the middle it is
-## centered on, the last line's baseline, and the plate's padding and the space between words at that scale. A landscape frame keeps
-## its middle WIDE and 70 px up at 1080; a portrait one lays out inside its SAFE area, centered on the frame's middle - as wide as the
-## SAFE area allows on both sides of it - so a line is never off to one side.
+## Where a line of subtitles goes in [param frame]: `{k, max_w, cx, base_y, pad, gap}`: the type's scale (off the frame's short
+## side, as the scenes size themselves), the widest a line's words may run (its plate's padding already taken off), the middle it
+## is centered on, the last line's baseline, and the plate's padding and the space between words at that scale. A landscape frame
+## keeps its middle WIDE and 70 px up at 1080; a portrait one lays out inside its SAFE area, centered on the frame's middle - as
+## wide as the SAFE area allows on both sides of it - so a line is never off to one side.
 static func text_area(frame: Rect2) -> Dictionary:
 	var vp := frame.size
 	var k := minf(vp.x, vp.y) / 1080.0
@@ -244,7 +246,8 @@ static func text_area(frame: Rect2) -> Dictionary:
 	if vp.y <= vp.x:
 		var wide := vp.x * WIDE
 		return {"k": k, "max_w": wide - 2.0 * pad, "cx": frame.position.x + vp.x * 0.5, "pad": pad, "gap": GAP * k,
-			"base_y": frame.position.y + vp.y - 70.0 * k, "area": Rect2(frame.position.x + (vp.x - wide) * 0.5, frame.position.y, wide, vp.y)}
+			"base_y": frame.position.y + vp.y - 70.0 * k,
+				"area": Rect2(frame.position.x + (vp.x - wide) * 0.5, frame.position.y, wide, vp.y)}
 	var side := vp.x * maxf(float(SAFE["left"]), float(SAFE["right"]))
 	var area := Rect2(frame.position.x + side, frame.position.y + vp.y * float(SAFE["top"]),
 		vp.x - 2.0 * side, vp.y * (1.0 - float(SAFE["top"]) - float(SAFE["bottom"])))
@@ -253,7 +256,8 @@ static func text_area(frame: Rect2) -> Dictionary:
 
 
 ## The word the word reveal shows at [param t] of [param words] (in time order, as a reading lays them): `[index, alpha]`, or
-## `[-1, 0.0]` for none. The last word begun (from WORD_EARLY before it) holds until WORD_HANG past its end and fades over WORD_FADE.
+## `[-1, 0.0]` for none. The last word begun (from WORD_EARLY before it) holds until WORD_HANG past its end and fades over
+## WORD_FADE.
 static func word_at(words: Array, t: float) -> Array:
 	var lo := 0
 	var hi := words.size()
@@ -271,8 +275,8 @@ static func word_at(words: Array, t: float) -> Array:
 	return [k, a] if a > 0.0 else [-1, 0.0]
 
 
-## A word as the word reveal shows it: the quotes round it and the commas, stops, colons, semicolons and dashes ending it left off;
-## a question or exclamation mark kept. A word that is nothing but those marks is shown as it is.
+## A word as the word reveal shows it: the quotes round it and the commas, stops, colons, semicolons and dashes ending it left
+## off; a question or exclamation mark kept. A word that is nothing but those marks is shown as it is.
 static func word_shown(text: String) -> String:
 	var s := text.strip_edges()
 	for q in ["\"", "“", "”"]:
@@ -390,9 +394,9 @@ func reveal_now() -> String:
 	return reveal if REVEALS.has(reveal) else Director.subtitle_reveal
 
 
-## The credits' one speed (rows a second) for lines said at [param times] (each line's middle) that must stand [param needs] rows apart
-## (each from the next): fast enough for CREDITS_KEEP of the pairs to stand apart at their own times (all of them, in a roll of fewer
-## than five).
+## The credits' one speed (rows a second) for lines said at [param times] (each line's middle) that must stand [param needs] rows
+## apart (each from the next): fast enough for CREDITS_KEEP of the pairs to stand apart at their own times (all of them, in a roll
+## of fewer than five).
 static func credits_pace(times: PackedFloat32Array, needs: PackedFloat32Array) -> float:
 	var r := PackedFloat32Array()
 	for i in range(times.size() - 1):
@@ -405,8 +409,8 @@ static func credits_pace(times: PackedFloat32Array, needs: PackedFloat32Array) -
 	return r[clampi(int(floor(float(r.size()) * CREDITS_KEEP)) - 1, 0, r.size() - 1)]
 
 
-## Where each line's middle lies down the roll (rows) at speed [param pace]: where the roll is when it is said, or just below the line
-## before it ([param needs] rows on) where that is further down.
+## Where each line's middle lies down the roll (rows) at speed [param pace]: where the roll is when it is said, or just below the
+## line before it ([param needs] rows on) where that is further down.
 static func credits_places(times: PackedFloat32Array, needs: PackedFloat32Array, pace: float) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for i in times.size():
@@ -497,7 +501,8 @@ func span_at(t: float) -> int:
 func _presence_target(t: float) -> float:
 	if reveal_now() == "credits":
 		var spans := _spans_now()
-		return 1.0 if not spans.is_empty() and t >= float(spans[0].lo) - CREDITS_LEAD and t <= float(spans.back().hi) + CREDITS_HANG else 0.0
+		return 1.0 if not spans.is_empty() and t >= float(spans[0].lo) - CREDITS_LEAD and t <= float(spans.back().hi) \
+			+ CREDITS_HANG else 0.0
 	if reveal_now() == "word":
 		var at := word_at(words, t)
 		return 1.0 if int(at[0]) >= 0 and word_captioned(int(at[0]), t) else 0.0
@@ -667,7 +672,8 @@ class Overlay:
 		if glitch:
 			var spans: Array = []
 			for item in line_words:
-				spans.append([int(item.cstart), String(item.word.text).length(), float(item.word.get("t0", 0.0)), float(item.word.get("t1", 0.0))])
+				spans.append([int(item.cstart), String(item.word.text).length(), float(item.word.get("t0", 0.0)),
+					float(item.word.get("t1", 0.0))])
 			sweep = Subtitles.glitch_front(spans, now)
 			front = floori(sweep)
 			reach = Subtitles.glitch_reach(int(line_words[0].idx), now)
@@ -729,14 +735,16 @@ class Overlay:
 	# as bright as the words it stands for, near enough
 						col = col.lightened(0.25)
 						col.a *= 0.75 + 0.25 * float(h % 7) / 6.0
-						draw_string(face, gp + Vector2(1.5 * k, 1.5 * k), g, HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Color(0, 0, 0, 0.85 * vis))
+						draw_string(face, gp + Vector2(1.5 * k, 1.5 * k), g, HORIZONTAL_ALIGNMENT_LEFT, -1, gs,
+							Color(0, 0, 0, 0.85 * vis))
 						draw_string(face, gp, g, HORIZONTAL_ALIGNMENT_LEFT, -1, gs, col)
 						# a ghost beside it, most often at the far end of the reach, where the guess is newest
 						if h % (3 if ahead == reach - 1 else 11) == 0:
 							var ghost := Subtitles.glitch_glyph(int(item.idx), ch + 97, now, ahead + 1, sets[0], sets[1])
 							var gc := col
 							gc.a *= 0.35
-							draw_string(face, gp + Vector2(cw * (0.6 if h % 2 == 0 else -0.6), 0.0), ghost, HORIZONTAL_ALIGNMENT_LEFT, -1, gs, gc)
+							draw_string(face, gp + Vector2(cw * (0.6 if h % 2 == 0 else -0.6), 0.0), ghost,
+								HORIZONTAL_ALIGNMENT_LEFT, -1, gs, gc)
 						x += cw
 						continue
 	# the shadow, under every state: the edge that survives a bright frame bleeding past the plate
@@ -748,11 +756,12 @@ class Overlay:
 			y += lh
 
 	var _roll_of := ""               # the words the credits were laid out for, their size and width...
-	var _roll := {}                  # ...and how they lie: {rows: [[items]], line_of: [row's line], mids, times, lines: [{si, r0, r1}]}
+	# ...and how they lie: {rows: [[items]], line_of: [row's line], mids, times, lines: [{si, r0, r1}]}
+	var _roll := {}
 
-	## The credits ([constant Subtitles.REVEALS] `credits`): every line laid out down the frame, rolled to where the clock has them
-	## at its one speed ([method Subtitles.credits_pace]), the line being said lit as the karaoke lights it, the rest dimmed, all fading toward the
-	## frame's top and bottom.
+	## The credits ([constant Subtitles.REVEALS] `credits`): every line laid out down the frame, rolled to where the clock has
+	## them at its one speed ([method Subtitles.credits_pace]), the line being said lit as the karaoke lights it, the rest dimmed,
+	## all fading toward the frame's top and bottom.
 	func _draw_credits(vis: float) -> void:
 		var font := get_theme_default_font()
 		var frame: Rect2 = owner_node.frame_rect if owner_node.frame_rect.has_area() else get_viewport_rect()
@@ -817,9 +826,9 @@ class Overlay:
 					x += cw
 				x += gap
 
-	## How the credits lie for the words as they stand at size [param fs], [param wide] across: each line (a sentence) wrapped into rows,
-	## the roll's one speed ([method Subtitles.credits_pace]), each line's middle down the roll ([method Subtitles.credits_places]) and
-	## each row's place from it. Laid out again only when the words, the size or the width change.
+	## How the credits lie for the words as they stand at size [param fs], [param wide] across: each line (a sentence) wrapped
+	## into rows, the roll's one speed ([method Subtitles.credits_pace]), each line's middle down the roll ([method
+	## Subtitles.credits_places]) and each row's place from it. Laid out again only when the words, the size or the width change.
 	func _credits_layout(font: Font, fs: int, wide: float, gap: float) -> Dictionary:
 		var all: Array = owner_node.words
 		var key := "%d|%d|%d|%s" % [all.size(), fs, int(wide), str(float(all.back().t1)) if not all.is_empty() else ""]
@@ -956,9 +965,9 @@ class Overlay:
 		_glitch_sets[face] = out
 		return out
 
-	## The size and rows a line is drawn in at scale [param k], no row wider than [param max_w] with [param gap] between its words:
-	## `{fs, lines}`. Wrapped onto up to MAX_LINES rows before it shrinks toward MIN_FS; a word wider than the area alone shrinks the
-	## line past that until it fits.
+	## The size and rows a line is drawn in at scale [param k], no row wider than [param max_w] with [param gap] between its
+	## words: `{fs, lines}`. Wrapped onto up to MAX_LINES rows before it shrinks toward MIN_FS; a word wider than the area alone
+	## shrinks the line past that until it fits.
 	func fit_line(items: Array, font: Font, k: float, max_w: float, gap: float) -> Dictionary:
 		var fs := int(round(BASE_FS * k))
 		var min_fs := int(round(MIN_FS * k))
@@ -982,8 +991,8 @@ class Overlay:
 			most = maxf(most, w)
 		return most
 
-	## The word reveal ([constant Subtitles.REVEALS] `word`): the word being said ([method Subtitles.word_at]) alone, where a karaoke line
-	## goes, at its size, on its plate ([method Subtitles.text_area]).
+	## The word reveal ([constant Subtitles.REVEALS] `word`): the word being said ([method Subtitles.word_at]) alone, where a
+	## karaoke line goes, at its size, on its plate ([method Subtitles.text_area]).
 	func _draw_word() -> void:
 		var t: float = owner_node._now()
 		var at := Subtitles.word_at(owner_node.words, t)
@@ -1004,12 +1013,13 @@ class Overlay:
 		var pad: float = box["pad"]
 		var pos := Vector2(float(box["cx"]) - w * 0.5, float(box["base_y"]))
 		# ...on the line's own plate, as the karaoke sets a line
-		draw_rect(Rect2(pos.x - pad, pos.y - float(fs) - 4.0 * k, w + pad * 2.0, float(fs) + 14.0 * k), Color(0.04, 0.04, 0.05, 0.72 * a), true)
+		draw_rect(Rect2(pos.x - pad, pos.y - float(fs) - 4.0 * k, w + pad * 2.0, float(fs) + 14.0 * k),
+			Color(0.04, 0.04, 0.05, 0.72 * a), true)
 		draw_string(face, pos + Vector2(1.5 * k, 1.5 * k), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.85 * a))
 		draw_string(face, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
-	## The size the word reveal sets [param text] in at scale [param k]: a karaoke line's ([constant BASE_FS]), or smaller where the
-	## word would be wider than [param max_w].
+	## The size the word reveal sets [param text] in at scale [param k]: a karaoke line's ([constant BASE_FS]), or smaller where
+	## the word would be wider than [param max_w].
 	static func word_size(face: Font, text: String, k: float, max_w: float) -> int:
 		var fs := int(round(BASE_FS * k))
 		while fs > 6:
@@ -1040,7 +1050,8 @@ class Overlay:
 		return lines
 
 	func _harmonic_hue() -> float:
-		var sig: PackedFloat32Array = owner_node.song.call("harmonic_signature") if owner_node.song != null else Spectrum.harmonic_signature()
+		var sig: PackedFloat32Array = owner_node.song.call("harmonic_signature") if owner_node.song != null \
+			else Spectrum.harmonic_signature()
 		if sig.size() >= 12:
 			var best := 0
 			for i in 12:

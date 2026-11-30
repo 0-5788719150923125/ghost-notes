@@ -55,8 +55,8 @@ func _ok(cond: bool, what: String) -> void:
 		_fails += 1
 
 
-## A picture on disk from before a job began is never what the job made: a failed run painted again over one (out of quota, say) has
-## no picture, not the old one. The control: one written since it began is its picture.
+## A picture on disk from before a job began is never what the job made: a failed run painted again over one (out of quota, say)
+## has no picture, not the old one. The control: one written since it began is its picture.
 func _stale_picture() -> bool:
 	var path := _scratch.path_join("old_page.png")
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -154,7 +154,8 @@ func _command() -> bool:
 		and not " ".join(p).contains("run_terminal") and not " ".join(p).contains("write"),
 		"the painter's tools: the two image tools and read_file, nothing that writes a file")
 	_ok(p.has("--always-approve") and not p.has("--allow"), "the painter's calls approved: none goes to Grok's classifier")
-	_ok(_after(p, "--effort") == "low" and _after(p, "--output-format") == "streaming-json", "the painter: low unasked, a stream of events")
+	_ok(_after(p, "--effort") == "low" and _after(p, "--output-format") == "streaming-json",
+		"the painter: low unasked, a stream of events")
 	pjob["effort"] = "high"
 	_ok(_after(ImageGen.Grok.argv(pjob), "--effort") == "high", "...and a chosen level wins")
 	return true
@@ -167,8 +168,10 @@ func _agent_file() -> bool:
 		and wa.contains("\ndiscoverSkills: false\n") and wa.ends_with("---\n\nBe a writer.\n"),
 		"the writer's: Grok's prompt replaced, its added tools and skills left out, the body last")
 	var pa := TextGen.Grok.agent_file("painter", "Paint.", false)
-	_ok(pa.contains("\npromptMode: full\n") and not pa.contains("injectDefaultTools"), "the painter's keeps the added (image) tools")
-	_ok(wa.contains("\nskills: []\n") and pa.contains("\nskills: []\n"), "no skill listed to the model (Grok listed its bundled ones mid-run)")
+	_ok(pa.contains("\npromptMode: full\n") and not pa.contains("injectDefaultTools"),
+		"the painter's keeps the added (image) tools")
+	_ok(wa.contains("\nskills: []\n") and pa.contains("\nskills: []\n"),
+		"no skill listed to the model (Grok listed its bundled ones mid-run)")
 	_ok(not wa.contains("mcpServers"), "the control: no tools of ghost's, no server")
 	var url := "http://127.0.0.1:9/mcp/abc"
 	var ta := TextGen.Grok.agent_file("writer", "Set the table.", true, url)
@@ -213,7 +216,8 @@ func _message() -> bool:
 		and String(pm["message"]).ends_with("\n\n---\n\nPaint."), "the painter's references, as the requests name them")
 	_ok(String(ImageGen.Grok.compose({"dir": dir, "prompt": "Paint.", "refs": []})["message"]) == "Paint.",
 		"no references: the request exactly")
-	_ok(String(ImageGen.Grok.compose({"dir": dir, "prompt": "Paint.", "refs": [_scratch.path_join("nope.png")]})["error"]).contains("nope.png"),
+	_ok(String(ImageGen.Grok.compose({"dir": dir, "prompt": "Paint.",
+		"refs": [_scratch.path_join("nope.png")]})["error"]).contains("nope.png"),
 		"a reference that cannot be read is refused")
 	return true
 
@@ -250,7 +254,8 @@ func _reply() -> bool:
 	_ok(g.resolve(job) == "The words.", "an ended turn: the words after its last tool call, its chunks joined")
 	_ok(not g.resolve(job).contains("about to look"), "the control: what it said on the way to a tool call is not the reply")
 	_ok(TextGen.Grok.outcome(reply)["session"] == "01a11f61-94ec", "the run's session, from its end event")
-	_put(reply, JSON.stringify({"type": "text", "data": "The wor"}) + "\n" + JSON.stringify({"type": "end", "stopReason": "max_tokens"}) + "\n")
+	_put(reply, JSON.stringify({"type": "text", "data": "The wor"}) + "\n"
+		+ JSON.stringify({"type": "end", "stopReason": "max_tokens"}) + "\n")
 	_ok(g.resolve(job).is_empty() and g.failure(job) == "grok stopped: max tokens", "cut off: no reply, and says so")
 	_put(reply, JSON.stringify({"type": "error", "message": "Couldn't start session: not logged in"}) + "\n")
 	_ok(g.resolve(job).is_empty() and g.failure(job).contains("not logged in"), "an error: its message")
@@ -279,7 +284,8 @@ func _picture() -> bool:
 		{"type": "tool_call_update", "toolCallId": "c1", "status": null, "content": [], "rawOutput": null},
 		{"type": "tool_call_update", "toolCallId": "c1", "status": null, "content": null},
 		{"type": "tool_call_update", "toolCallId": "c1", "status": "completed",
-			"content": [{"type": "content", "content": {"type": "text", "text": JSON.stringify({"path": made, "filename": "1.jpg"})}}]},
+			"content": [{"type": "content",
+				"content": {"type": "text", "text": JSON.stringify({"path": made, "filename": "1.jpg"})}}]},
 		{"type": "tool_call", "toolCallId": "c2", "toolName": "image_edit", "status": "pending"},
 		{"type": "tool_call_update", "toolCallId": "c2", "status": "completed",
 			"content": [{"type": "content", "content": {"type": "text", "text": "Image blocked by moderation."}}]},
@@ -324,7 +330,8 @@ func _sessions() -> bool:
 	_put(group.path_join("prompt_history.jsonl"), "{}\n")
 	var ids := TextGen.Grok.sessions_of(dir, "01a11f65-aaaa")
 	ids.sort()
-	_ok(ids == ["01a11f65-aaaa", "01a11f65-bbbb"], "the reply's and the folder's, once each; a name that is no id left out (%s)" % str(ids))
+	_ok(ids == ["01a11f65-aaaa", "01a11f65-bbbb"], "the reply's and the folder's, once each; a name that is no id left out (%s)"
+		% str(ids))
 	_ok(TextGen.Grok.sessions_of(dir, "../../etc").size() == 2, "...and a reply naming no id adds none")
 	TextGen.Grok.clear_group(dir)
 	_ok(DirAccess.dir_exists_absolute(group), "the control: with a session left, the folder stays")
@@ -342,11 +349,14 @@ func _catalog() -> bool:
 	_put(home.path_join("config.toml"), "[ui]\ndefault = \"nope\"\n\n[models]\ndefault = \"g-small\"   # mine\n")
 	var models: Array = TextGen.Grok.models()
 	_ok(_keys(models) == ["", "g-big", "g-small"], "the cache's models, the hidden one left out")
-	_ok(String(models[0]["label"]) == "Default (G Small)", "Default names the config's model, not another table's key (%s)" % models[0]["label"])
+	_ok(String(models[0]["label"]) == "Default (G Small)", "Default names the config's model, not another table's key (%s)"
+		% models[0]["label"])
 	_ok(Array(TextGen.Grok.levels("g-big")) == ["low", "medium", "high", "xhigh"], "a model's levels, lightest first")
 	_ok(Array(TextGen.Grok.levels("")) == ["low", "medium", "deep"], "Default: the default model's, its own menu id last")
-	_ok(Array(TextGen.Grok.levels("g-unknown")) == ["low", "medium", "high", "xhigh", "deep"], "an unlisted model: every listed level")
-	_ok(String(TextGen.Grok.efforts("g-big")[0]["label"]) == "Default (high, low for designs)", "the writer's Default names the model's own effort")
+	_ok(Array(TextGen.Grok.levels("g-unknown")) == ["low", "medium", "high", "xhigh", "deep"],
+		"an unlisted model: every listed level")
+	_ok(String(TextGen.Grok.efforts("g-big")[0]["label"]) == "Default (high, low for designs)",
+		"the writer's Default names the model's own effort")
 	_ok(String(ImageGen.Grok.efforts("")[0]["label"]) == "Default (low)" and _keys(ImageGen.Grok.models()) == _keys(models),
 		"the painter: low by default, the same agents")
 	OS.set_environment("GROK_DEFAULT_MODEL", "g-big")

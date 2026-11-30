@@ -43,7 +43,8 @@ var _seen := PackedVector3Array()   # the table the camera sees, sampled (for th
 ## it comes and goes as the card comes up and goes down.
 const FILL_SHARE := 0.75
 const FILL_NEAR := Vector2(0.27, 0.33)
-var _card_lights = null             # what lights the cards, as [method light_on] reads it ([method _lights_on_cards]), gathered once a build
+# what lights the cards, as [method light_on] reads it ([method _lights_on_cards]), gathered once a build
+var _card_lights = null
 
 # --- the flames and the light they cast --------------------------------------------------------
 
@@ -203,7 +204,8 @@ func _build_glows() -> void:
 	var tries := 0
 	while _glows.size() < n and tries < 60:
 		tries += 1
-		var at := Vector3(r.randf_range(-0.7, 0.7), r.randf_range(0.12, 0.5), format._plan.cam_base.origin.z + r.randf_range(0.2, 0.7))
+		var at := Vector3(r.randf_range(-0.7, 0.7), r.randf_range(0.12, 0.5), format._plan.cam_base.origin.z
+			+ r.randf_range(0.2, 0.7))
 		if not _glows.is_empty() and r.randf() < 0.5:
 			at = Vector3(r.randf_range(0.85, 1.4) * (1.0 if r.randf() < 0.5 else -1.0), r.randf_range(0.08, 0.45),
 				r.randf_range(-0.45, 0.35))
@@ -234,7 +236,8 @@ func build(spec: Dictionary) -> void:
 		_rig = null
 	var light: Dictionary = spec.get("light", {}) if spec.get("light") is Dictionary else {}
 	# One wind for the light and the air: what stirs the leaves overhead blows the petals off the cloth
-	format._wind = Winds.plan(light.get("wind", {}) if light.get("wind") is Dictionary else {}, hash([format._plan.seed_value, "wind"]))
+	format._wind = Winds.plan(light.get("wind", {}) if light.get("wind") is Dictionary else {},
+		hash([format._plan.seed_value, "wind"]))
 	format._lamp.visible = light.is_empty()
 	format._fill.visible = light.is_empty()
 	if light.is_empty():
@@ -253,11 +256,15 @@ func build(spec: Dictionary) -> void:
 ## everything standing on it (a wall stands past them, a canopy over them), the table the camera sees,
 ## the environment, the room's picture, and what is in the shot.
 func _light_stage() -> Dictionary:
-	var bounds: AABB = format._furniture.get("bounds", AABB(Vector3(-TableFormat.TABLE.x * 0.5, -TableFormat.TABLE.y, TableFormat.TABLE_Z - TableFormat.TABLE.z * 0.5), TableFormat.TABLE))
+	var bounds: AABB = format._furniture.get("bounds",
+		AABB(Vector3(-TableFormat.TABLE.x * 0.5, -TableFormat.TABLE.y, TableFormat.TABLE_Z - TableFormat.TABLE.z * 0.5),
+		TableFormat.TABLE))
 	for th in format._things_part.on_table:
 		bounds = bounds.merge((th as Dictionary)["box"] as AABB)
-	return {"camera": format._plan.cam_base, "fov": format._cam.fov, "aspect": format.aspect(), "middle": Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y),
-		"bounds": bounds, "seen": _seen, "env": format._env, "room": format._backdrop_mat, "in_shot": _in_shot, "wind": format._wind}
+	return {"camera": format._plan.cam_base, "fov": format._cam.fov, "aspect": format.aspect(),
+		"middle": Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y),
+		"bounds": bounds, "seen": _seen, "env": format._env, "room": format._backdrop_mat, "in_shot": _in_shot,
+			"wind": format._wind}
 
 
 ## The table the camera sees, sampled ([method CardTable.seen_points]).
@@ -303,7 +310,8 @@ func lead_name(by_light: Dictionary = {}) -> String:
 			return _rig.key_name()
 		if not format._lamp.visible:
 			var name: String = _rig.key_name()
-			return ("%s, faintly - nothing in the light leads it" % name) if not name.is_empty() else "nothing but the sky - the table is dim"
+			return ("%s, faintly - nothing in the light leads it" % name) if not name.is_empty() \
+				else "nothing but the sky - the table is dim"
 	return "the lamp"
 
 
@@ -343,7 +351,8 @@ func light_the_table() -> void:
 		flames.append(float(((format._lights[i] as Dictionary)["flames"] as Array).size()))
 	var energy := PackedFloat32Array()
 	for i in format._lights.size():
-		energy.append(minf((TableFormat.KEY_ENERGY if i == key else FILL_ENERGY) * flames[i], TableFormat.HEAT / maxf(_field_max(fields[i]), 0.05)))
+		energy.append(minf((TableFormat.KEY_ENERGY if i == key else FILL_ENERGY) * flames[i], TableFormat.HEAT
+			/ maxf(_field_max(fields[i]), 0.05)))
 	# the cloth's hottest spot under all of them at once, brought down to what it can take by
 	# dimming every flame that reaches it - a few times, as the hottest spot moves
 	for pass_ in 6:
@@ -421,7 +430,8 @@ func heat_cell(at: Vector3) -> float:
 	var gy := clampi(floori((at.z - TableFormat.LUM_RECT.position.y) / cell.y), 0, TableFormat.LUM_GRID.y - 1)
 	var k := gy * TableFormat.LUM_GRID.x + gx
 	if not _heat_cells.has(k):
-		_heat_cells[k] = _heat(Vector3(TableFormat.LUM_RECT.position.x + (gx + 0.5) * cell.x, 0.0, TableFormat.LUM_RECT.position.y + (gy + 0.5) * cell.y), HEAT_H)
+		_heat_cells[k] = _heat(Vector3(TableFormat.LUM_RECT.position.x + (gx + 0.5) * cell.x, 0.0, TableFormat.LUM_RECT.position.y
+			+ (gy + 0.5) * cell.y), HEAT_H)
 	return float(_heat_cells[k])
 
 
@@ -507,7 +517,8 @@ func tick_props(t: float) -> void:
 		var leans := Vector3.ZERO
 		for f in (l as Dictionary)["flames"]:
 			var fl := _flame_at(f["flicker"], t, not blows)
-			var fast := format._noise.get_noise_2d(t * 9.0 * float((f["flicker"] as Dictionary)["rate"]), float((f["flicker"] as Dictionary)["seed"]) + 91.0)
+			var fast := format._noise.get_noise_2d(t * 9.0 * float((f["flicker"] as Dictionary)["rate"]),
+				float((f["flicker"] as Dictionary)["seed"]) + 91.0)
 			var lean := Vector3(fl.z * 0.0015, 0, 0)
 			var axis := Vector3.UP
 			var tall := 1.0
@@ -539,7 +550,8 @@ func tick_props(t: float) -> void:
 			var bend := clampf(rest * FLAME_BEND, -0.5, 0.5)
 			var b := Basis(across, Vector3.UP, face) * Basis(Vector3.BACK, -atan(rest - bend)) \
 				* Basis.from_scale(Vector3(1.0 + 0.06 * fast, fl.y * tall * shown.length(), 1.0))
-			mesh.transform = Transform3D(b, root + b * Vector3(0.0, FLAME_QUAD * 0.5, 0.0) + Vector3(lean.x, 0.0, 0.0) * (0.0 if blows or riding else 1.0))
+			mesh.transform = Transform3D(b, root + b * Vector3(0.0, FLAME_QUAD * 0.5, 0.0) + Vector3(lean.x, 0.0, 0.0)
+				* (0.0 if blows or riding else 1.0))
 			# ...and licking: a ripple climbing it at the flame's own tempo, wider the harder it is fanned
 			var fk: Dictionary = f["flicker"]
 			var rate := float(fk["rate"])
@@ -548,7 +560,8 @@ func tick_props(t: float) -> void:
 			var fm := mesh.material_override as ShaderMaterial
 			fm.set_shader_parameter("bend", bend * FLAME_QUAD)
 			fm.set_shader_parameter("lick", FLAME_QUAD * lick * clampf(0.8 + 0.7 * ripple, 0.2, 1.5))
-			fm.set_shader_parameter("phase", TAU * 3.2 * rate * t + 2.5 * format._noise.get_noise_2d(t * 0.9 * rate, float(fk["seed"]) + 211.0))
+			fm.set_shader_parameter("phase", TAU * 3.2 * rate * t + 2.5
+				* format._noise.get_noise_2d(t * 0.9 * rate, float(fk["seed"]) + 211.0))
 			if f.get("glow") is ShaderMaterial:
 				(f["glow"] as ShaderMaterial).set_shader_parameter("flame", fl.x)
 			bright += fl.x
@@ -627,7 +640,8 @@ static func light_of(l: Light3D, xf: Transform3D) -> Dictionary:
 	if l is DirectionalLight3D:
 		return {"kind": "sun", "xf": xf, "energy": e}
 	if l is OmniLight3D:
-		return {"kind": "omni", "xf": xf, "energy": e, "range": (l as OmniLight3D).omni_range, "decay": (l as OmniLight3D).omni_attenuation}
+		return {"kind": "omni", "xf": xf, "energy": e, "range": (l as OmniLight3D).omni_range,
+			"decay": (l as OmniLight3D).omni_attenuation}
 	if l is SpotLight3D:
 		var s := l as SpotLight3D
 		return {"kind": "spot", "xf": xf, "energy": e, "range": s.spot_range, "decay": s.spot_attenuation, "angle": s.spot_angle,

@@ -1,13 +1,13 @@
 extends RefCounted
 class_name SetScene
 
-## SetScene - the studio as an agent placing one of its things sees it ([WorldProps], a refine that may place a thing): a report in
-## numbers ([method report]) - every thing's box where it stands, the one asked about measured against the others (how far apart,
-## how deep in, whether it stands in the viewer's frame) and its relations (the camera's foot on the tripod's head) - and pictures of
-## the set as it stands ([method views]): from the viewer's eye, from the side of and above the thing asked about, and through the
-## camera's lens. The report says where the show is recorded from - the viewer's eye (the creator's head, and how far the show moves it)
-## and the camera's lens (the flip screen's picture) - and where every thing falls through each ([method framed]). Built from the
-## note's makes and places ([method SetPart.build_of]), never the playing studio's own nodes.
+## SetScene - the studio as an agent placing one of its things sees it ([WorldProps], a refine that may place a thing): a report
+## in numbers ([method report]) - every thing's box where it stands, the one asked about measured against the others (how far
+## apart, how deep in, whether it stands in the viewer's frame) and its relations (the camera's foot on the tripod's head) - and
+## pictures of the set as it stands ([method views]): from the viewer's eye, from the side of and above the thing asked about, and
+## through the camera's lens. The report says where the show is recorded from - the viewer's eye (the creator's head, and how far
+## the show moves it) and the camera's lens (the flip screen's picture) - and where every thing falls through each ([method
+## framed]). Built from the note's makes and places ([method SetPart.build_of]), never the playing studio's own nodes.
 
 ## How big a view is (px), and how far round a thing its side and top views stand back (its size's times).
 const VIEW := Vector2i(768, 512)
@@ -45,12 +45,14 @@ static func describe(key: String, built: Dictionary, makes: Dictionary, places: 
 	lines.append("")
 	lines.append("THE CAMERAS - what the show is recorded through, and what to place things for:")
 	lines.append("- THE VIEWER'S EYE records the show: at %s, looking at %s, its lens %d degrees tall and %d wide (16:9). It is the creator's head: it rests there, and the show moves it - leaning up to %s to either side of the microphone, as near as %s to its capsule and up to %s above it, turning to look along the windscreen. What must be seen belongs in its frame from where it rests; what is near the microphone is seen closest." % [
-		_cm3(WorldPart.eye_of(key)), _cm3(WorldPart.look_of(key)), roundi(WorldPart.fov_of(key)), roundi(rad_to_deg(2.0 * atan(tan(deg_to_rad(WorldPart.fov_of(key)) * 0.5) * 16.0 / 9.0))),
+		_cm3(WorldPart.eye_of(key)), _cm3(WorldPart.look_of(key)), roundi(WorldPart.fov_of(key)),
+			roundi(rad_to_deg(2.0 * atan(tan(deg_to_rad(WorldPart.fov_of(key)) * 0.5) * 16.0 / 9.0))),
 		_cm(HeadPlan.SIDEWAYS), _cm(HeadPlan.NEAREST), _cm(HeadPlan.HIGHEST)])
 	var screen := flip_eye(key, built)
 	if not screen.is_empty():
 		lines.append("- THE CAMERA'S LENS is a second camera, its picture on the flip screen the viewer sees: at %s, looking toward %s, %d degrees tall (3:2). Behind the viewer it sees the green screen, and nobody." % [
-			_cm3((screen["eye"] as Transform3D).origin), _cm3((screen["eye"] as Transform3D).origin - (screen["eye"] as Transform3D).basis.z), roundi(FlipScreen.FOV)])
+			_cm3((screen["eye"] as Transform3D).origin),
+				_cm3((screen["eye"] as Transform3D).origin - (screen["eye"] as Transform3D).basis.z), roundi(FlipScreen.FOV)])
 	lines.append("")
 	lines.append("EVERY THING, its box where it stands (its middle, its size, its foot) and what of it each camera sees (across from -1, the frame's left edge, to 1, its right; up from -1, its bottom, to 1, its top; how much of the frame's height it fills):")
 	var eye := Transform3D(Basis.looking_at(WorldPart.look_of(key) - WorldPart.eye_of(key), Vector3.UP), WorldPart.eye_of(key))
@@ -62,9 +64,11 @@ static func describe(key: String, built: Dictionary, makes: Dictionary, places: 
 		var through := "; the viewer's eye: " + framed_text(framed(b, eye, WorldPart.fov_of(key), 16.0 / 9.0))
 		if not screen.is_empty():
 			through += "; the lens: " + framed_text(framed(b, screen["eye"], FlipScreen.FOV, 1.5))
-		lines.append("- %s (%s%s): middle %s, size %s, foot %s%s%s" % [k.replace("_", " "), name, "" if k == r else ", one of two",
+		lines.append("- %s (%s%s): middle %s, size %s, foot %s%s%s"
+			% [k.replace("_", " "), name, "" if k == r else ", one of two",
 			_cm3(b.get_center()), _cm3(b.size), _cm3(Vector3(b.get_center().x, b.position.y, b.get_center().z)),
-			("; moved from where %s stands it by %s" % [place_of(key), JSON.stringify(placed)]) if not placed.is_empty() else "", through])
+			("; moved from where %s stands it by %s" % [place_of(key), JSON.stringify(placed)]) if not placed.is_empty() else "",
+				through])
 	var mine: Array = boxes.keys().filter(func(k: String) -> bool: return _role_of_rig(k) == role)
 	if mine.is_empty():
 		lines.append("")
@@ -80,14 +84,15 @@ static func describe(key: String, built: Dictionary, makes: Dictionary, places: 
 			var g := gap(bm, boxes[k])
 			if g < 40.0:
 				lines.append("- %s and %s: %s" % [String(m).replace("_", " "), String(k).replace("_", " "),
-					("into each other by %s" % _cm(-g * 0.01)) if g < -TOUCH else ("touching" if g <= TOUCH else "%s apart" % _cm(g * 0.01))])
+					("into each other by %s" % _cm(-g * 0.01)) if g < -TOUCH
+						else ("touching" if g <= TOUCH else "%s apart" % _cm(g * 0.01))])
 	for rel in relations(key, built, role):
 		lines.append("- " + String(rel))
 	return "\n".join(lines)
 
 
-## What [param role] stands in relation to, measured in [param built]: the camera's foot against the tripod's head, the windscreen in
-## the viewer's frame - a line each.
+## What [param role] stands in relation to, measured in [param built]: the camera's foot against the tripod's head, the windscreen
+## in the viewer's frame - a line each.
 static func relations(key: String, built: Dictionary, role: String) -> Array:
 	var rigs: Dictionary = built.get("rigs", {})
 	var out: Array = []
@@ -97,15 +102,18 @@ static func relations(key: String, built: Dictionary, role: String) -> Array:
 			var head: Vector3 = (rigs["tripod"] as PropRig).node.transform * (top as Vector3)
 			var foot := SetPart.box_of((rigs["camera"] as PropRig).node)
 			var under := Vector3(foot.get_center().x, foot.position.y, foot.get_center().z)
-			out.append("the camera's foot is %s the tripod's head (%s across)" % [("%s above" % _cm(under.y - head.y)) if under.y > head.y + 0.006
-				else (("%s below" % _cm(head.y - under.y)) if under.y < head.y - 0.006 else "on"), _cm(Vector2(under.x - head.x, under.z - head.z).length())])
+			out.append("the camera's foot is %s the tripod's head (%s across)"
+				% [("%s above" % _cm(under.y - head.y)) if under.y > head.y + 0.006
+				else (("%s below" % _cm(head.y - under.y)) if under.y < head.y - 0.006 else "on"),
+					_cm(Vector2(under.x - head.x, under.z - head.z).length())])
 	if role == "microphone" and rigs.has("microphone"):
-		out.append("the windscreen %s in the viewer's frame" % ("is" if in_frame(key, SetPart.box_of((rigs["microphone"] as PropRig).node)) else "is not"))
+		out.append("the windscreen %s in the viewer's frame"
+			% ("is" if in_frame(key, SetPart.box_of((rigs["microphone"] as PropRig).node)) else "is not"))
 	return out
 
 
-## The flip screen's camera in [param built]: `{eye}` - at the camera's lens, looking out of the glass along the camera's front (as
-## [FlipScreen] places it); {} with no camera.
+## The flip screen's camera in [param built]: `{eye}` - at the camera's lens, looking out of the glass along the camera's front
+## (as [FlipScreen] places it); {} with no camera.
 static func flip_eye(key: String, built: Dictionary) -> Dictionary:
 	var rigs: Dictionary = built.get("rigs", {})
 	if not rigs.has("camera"):
@@ -116,10 +124,10 @@ static func flip_eye(key: String, built: Dictionary) -> Dictionary:
 	return {"eye": Transform3D(Basis.looking_at(fwd, cam.transform.basis.y.normalized()), at + fwd * FlipScreen.AHEAD)}
 
 
-## Where box [param b] falls in a view from [param eye] (looking down its -z), its lens [param vfov] degrees tall and [param aspect]
-## times as wide: `{seen, x, y, lo, hi, cut, tall, dist, off}` - `x` and `y` its middle from -1 (the left, the bottom edge) to 1, `lo` and
-## `hi` the corners of what of it is in view, `cut` the frame's edges it runs past, `tall` the share of the view's height it fills, `dist`
-## meters to its middle, `off` where it lies out of view ("" where it is seen). Pure.
+## Where box [param b] falls in a view from [param eye] (looking down its -z), its lens [param vfov] degrees tall and [param
+## aspect] times as wide: `{seen, x, y, lo, hi, cut, tall, dist, off}` - `x` and `y` its middle from -1 (the left, the bottom
+## edge) to 1, `lo` and `hi` the corners of what of it is in view, `cut` the frame's edges it runs past, `tall` the share of the
+## view's height it fills, `dist` meters to its middle, `off` where it lies out of view ("" where it is seen). Pure.
 static func framed(b: AABB, eye: Transform3D, vfov: float, aspect: float) -> Dictionary:
 	var tv := tan(deg_to_rad(vfov) * 0.5)
 	var th := tv * aspect
@@ -128,7 +136,8 @@ static func framed(b: AABB, eye: Transform3D, vfov: float, aspect: float) -> Dic
 	var hi := Vector2(-INF, -INF)
 	var ahead := 0
 	for i in 8:
-		var c := inv * (b.position + Vector3(b.size.x * float(i & 1), b.size.y * float((i >> 1) & 1), b.size.z * float((i >> 2) & 1)))
+		var c := inv \
+			* (b.position + Vector3(b.size.x * float(i & 1), b.size.y * float((i >> 1) & 1), b.size.z * float((i >> 2) & 1)))
 		if c.z > -0.01:
 			continue
 		ahead += 1
@@ -141,9 +150,11 @@ static func framed(b: AABB, eye: Transform3D, vfov: float, aspect: float) -> Dic
 	var seen := hi.x > -1.0 and lo.x < 1.0 and hi.y > -1.0 and lo.y < 1.0
 	var off := ""
 	if not seen:
-		off = "left of the frame" if hi.x <= -1.0 else ("right of the frame" if lo.x >= 1.0 else ("below the frame" if hi.y <= -1.0 else "above the frame"))
+		off = "left of the frame" if hi.x <= -1.0 \
+			else ("right of the frame" if lo.x >= 1.0 else ("below the frame" if hi.y <= -1.0 else "above the frame"))
 	return {"seen": seen, "x": clampf((lo.x + hi.x) * 0.5, -9.0, 9.0), "y": clampf((lo.y + hi.y) * 0.5, -9.0, 9.0),
-		"lo": Vector2(clampf(lo.x, -1.0, 1.0), clampf(lo.y, -1.0, 1.0)), "hi": Vector2(clampf(hi.x, -1.0, 1.0), clampf(hi.y, -1.0, 1.0)),
+		"lo": Vector2(clampf(lo.x, -1.0, 1.0), clampf(lo.y, -1.0, 1.0)),
+			"hi": Vector2(clampf(hi.x, -1.0, 1.0), clampf(hi.y, -1.0, 1.0)),
 		"cut": _cut_edges(lo, hi),
 		"tall": (clampf(hi.y, -1.0, 1.0) - clampf(lo.y, -1.0, 1.0)) * 0.5, "dist": dist, "off": off}
 
@@ -170,16 +181,19 @@ static func framed_text(f: Dictionary) -> String:
 	var hi: Vector2 = f["hi"]
 	var cut: PackedStringArray = f["cut"]
 	return "seen across %.2f to %.2f and up %.2f to %.2f%s, filling %d%% of its height, %s away" % [lo.x, hi.x, lo.y, hi.y,
-		(" (cut off at the frame's %s)" % " and ".join(cut)) if not cut.is_empty() else "", roundi(float(f["tall"]) * 100.0), _cm(float(f["dist"]))]
+		(" (cut off at the frame's %s)" % " and ".join(cut)) if not cut.is_empty() else "", roundi(float(f["tall"]) * 100.0),
+			_cm(float(f["dist"]))]
 
 
 ## How far apart boxes [param a] and [param b] are (cm): above 0 the gap between them, below 0 how far they pass into each other.
 static func gap(a: AABB, b: AABB) -> float:
-	var apart := Vector3(maxf(maxf(a.position.x - b.end.x, b.position.x - a.end.x), 0.0), maxf(maxf(a.position.y - b.end.y, b.position.y - a.end.y), 0.0),
+	var apart := Vector3(maxf(maxf(a.position.x - b.end.x, b.position.x - a.end.x), 0.0),
+		maxf(maxf(a.position.y - b.end.y, b.position.y - a.end.y), 0.0),
 		maxf(maxf(a.position.z - b.end.z, b.position.z - a.end.z), 0.0))
 	if apart.length() > 0.0:
 		return apart.length() * 100.0
-	var into := minf(minf(minf(a.end.x - b.position.x, b.end.x - a.position.x), minf(a.end.y - b.position.y, b.end.y - a.position.y)),
+	var into := minf(minf(minf(a.end.x - b.position.x, b.end.x - a.position.x),
+		minf(a.end.y - b.position.y, b.end.y - a.position.y)),
 		minf(a.end.z - b.position.z, b.end.z - a.position.z))
 	return -into * 100.0
 
@@ -197,8 +211,9 @@ static func in_frame(key: String, b: AABB) -> bool:
 	return false
 
 
-## Pictures of the set built from [param makes] and [param places], [param role] in them, saved in [param dir]: from the viewer's eye,
-## from the right of the thing and from above it. Their paths ([] where nothing can be drawn here). Built on a worker, drawn here.
+## Pictures of the set built from [param makes] and [param places], [param role] in them, saved in [param dir]: from the viewer's
+## eye, from the right of the thing and from above it. Their paths ([] where nothing can be drawn here). Built on a worker, drawn
+## here.
 static func views(key: String, makes: Dictionary, places: Dictionary, role: String, dir: String) -> Array:
 	if not PropStudio.can_see():
 		return []
@@ -241,9 +256,12 @@ static func views(key: String, makes: Dictionary, places: Dictionary, role: Stri
 	var r := maxf(focus.size.length() * 0.5, 0.15)
 	var screen := flip_eye(key, built)
 	var shots := [
-		["eye", Transform3D(Basis.looking_at(WorldPart.look_of(key) - WorldPart.eye_of(key), Vector3.UP), WorldPart.eye_of(key)), WorldPart.fov_of(key), "From the viewer's eye"],
-		["side", Transform3D(Basis.looking_at(Vector3.LEFT, Vector3.UP), c + Vector3(r * BACK, 0.05, 0.0)), 40.0, "From the right of the %s" % role.replace("_", " ")],
-		["above", Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), c + Vector3(0.0, r * BACK, 0.0)), 40.0, "From above the %s" % role.replace("_", " ")],
+		["eye", Transform3D(Basis.looking_at(WorldPart.look_of(key) - WorldPart.eye_of(key), Vector3.UP), WorldPart.eye_of(key)),
+			WorldPart.fov_of(key), "From the viewer's eye"],
+		["side", Transform3D(Basis.looking_at(Vector3.LEFT, Vector3.UP), c + Vector3(r * BACK, 0.05, 0.0)), 40.0,
+			"From the right of the %s" % role.replace("_", " ")],
+		["above", Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), c + Vector3(0.0, r * BACK, 0.0)), 40.0,
+			"From above the %s" % role.replace("_", " ")],
 	]
 	if not screen.is_empty():
 		shots.append(["lens", screen["eye"], FlipScreen.FOV, "Through the camera's lens: its flip screen's picture"])
@@ -262,8 +280,8 @@ static func views(key: String, makes: Dictionary, places: Dictionary, role: Stri
 	return out
 
 
-## The studio as it stands for an agent placing [param role]: `{report, views}` - [method report] on a worker and [method views] saved
-## in [param dir].
+## The studio as it stands for an agent placing [param role]: `{report, views}` - [method report] on a worker and [method views]
+## saved in [param dir].
 static func look(key: String, makes: Dictionary, places: Dictionary, role: String, dir: String) -> Dictionary:
 	var box := {}
 	var task := WorkerThreadPool.add_task(func() -> void: box["report"] = report(key, makes, places, role))

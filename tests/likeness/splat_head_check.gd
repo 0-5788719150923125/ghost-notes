@@ -88,7 +88,8 @@ func _run() -> void:
 	_ok(_diff(hidden, _reference(h2, arr2, shift, false, 0.0, lean, 0)).x < 1.5, "a bone not seen: its splats were drawn")
 	# two drawings by the shader alike but for the bone's splats differ nowhere else: any difference is them
 	var apart := _diff(hidden, body)
-	_ok(apart.x > 0.2 and apart.y > 20.0, "CONTROL: a bone shown and not shown drew alike (mean %.2f/255, most %.1f/255)" % [apart.x, apart.y])
+	_ok(apart.x > 0.2 and apart.y > 20.0, "CONTROL: a bone shown and not shown drew alike (mean %.2f/255, most %.1f/255)"
+		% [apart.x, apart.y])
 	_ok(_diff(body, _reference(h2, arr2, shift, false, 0.0, Transform2D.IDENTITY, 1)).x > 2.0,
 		"CONTROL: the torso's lean moved nothing")
 	# The body bends: the bone moved, its splats half held by the still
@@ -102,7 +103,8 @@ func _run() -> void:
 	var dh := _diff(held, _reference(h2, arr2, shift, false, 0.0, Transform2D.IDENTITY, 1, move))
 	_ok(dh.x < 1.5, "the bone moved and its splats half held by the still: the shader's are not the rules': mean %.2f/255" % dh.x)
 	var bent := _diff(held, free)
-	_ok(bent.x > 0.2 and bent.y > 20.0, "CONTROL: held by the still or not, the moved bone's splats drew alike (mean %.2f/255, most %.1f/255)"
+	_ok(bent.x > 0.2 and bent.y > 20.0,
+		"CONTROL: held by the still or not, the moved bone's splats drew alike (mean %.2f/255, most %.1f/255)"
 		% [bent.x, bent.y])
 	# The head rides the head: the head's splats written half the bone's move draw as with none
 	var on_head := PackedFloat32Array()
@@ -111,7 +113,8 @@ func _run() -> void:
 	arr2["second"] = on_head
 	var rode := await _render(h2, arr2, shift, 0.0, Transform2D.IDENTITY, 1, move)
 	var dr := _diff(rode, free)
-	_ok(dr.x < 0.05 and dr.y < 2.0, "the head's splats took a share of the bone's move: mean %.2f/255, most %.1f/255" % [dr.x, dr.y])
+	_ok(dr.x < 0.05 and dr.y < 2.0, "the head's splats took a share of the bone's move: mean %.2f/255, most %.1f/255"
+		% [dr.x, dr.y])
 	print("    the splats against the rules: mean %.2f/255, worst %.1f/255 (transposed turns: %.2f); at 0.8 of an expression %.2f/255; with a bone and a lean %.2f/255"
 		% [d.x, d.y, turned.x, de.x, db.x])
 	print("splat_head_check: %s (%d checks, %d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails,

@@ -1,29 +1,29 @@
 extends VBoxContainer
 class_name WorldRows
 
-## WorldRows - the Studio's rows on the Format card (the studio (data/formats/studio.json), next/studio.md): a table show's episode played as raw footage
-## from a creator's chair. A format of [FormatCard], shown where Table brings the Format card.
+## WorldRows - the Studio's rows on the Format card (the studio (data/formats/studio.json), next/studio.md): a table show's
+## episode played as raw footage from a creator's chair. A format of [FormatCard], shown where Table brings the Format card.
 ##
 ## THE STUDIO'S SOUNDS ARE THE PIPELINE'S ([method pipeline]): one row for each act of the episode up now (its script, written by
 ## Table's reader with the hands' act marks in it, [ActMarks]), made on the music host from the act's motion ([ContactSounds],
 ## hosts/music/contact.py) - planned from the episode's take as the playing studio plans them ([ActPlan]: the same acts, placed on
-## the same words, made as long), so what an export plays is what was made here. Each is made on its own as soon as it
-## is missing (after a restart, a refine, a take); a row's ⟳ makes ANOTHER TAKE of its act - the hands do it again,
-## another performance, and its sound is made from that (`takes` in the Format card's block, [method ActMarks.with_takes]); the take
-## before is kept. The playing studio takes a new take at once ([method _publish_live]). The episode's script and take are read when
-## they change on the disk ([FileWatch]), never looked at on a clock.
+## the same words, made as long), so what an export plays is what was made here. Each is made on its own as soon as it is missing
+## (after a restart, a refine, a take); a row's ⟳ makes ANOTHER TAKE of its act - the hands do it again, another performance, and
+## its sound is made from that (`takes` in the Format card's block, [method ActMarks.with_takes]); the take before is kept. The
+## playing studio takes a new take at once ([method _publish_live]). The episode's script and take are read when they change on
+## the disk ([FileWatch]), never looked at on a clock.
 ##
-## THE STUDIO'S THINGS ARE THE PIPELINE'S TOO: a row for each (the camera, its tripod, the ring light, the microphone, the blocks, the
-## brush, the green screen), each a make an agent designs for this note ([RoleDesign]) and the library holds - Generate designs the
-## ones not designed, a row's ⟳ designs another kind of it (the one before stays in the library). They stand on the Props card
-## ([WorldProps]), refined and chosen there; the choice is kept in the Format card's block (`makes`) and the playing studio stands again
-## with it ([method _publish_live]).
+## THE STUDIO'S THINGS ARE THE PIPELINE'S TOO: a row for each (the camera, its tripod, the ring light, the microphone, the blocks,
+## the brush, the green screen), each a make an agent designs for this note ([RoleDesign]) and the library holds - Generate
+## designs the ones not designed, a row's ⟳ designs another kind of it (the one before stays in the library). They stand on the
+## Props card ([WorldProps]), refined and chosen there; the choice is kept in the Format card's block (`makes`) and the playing
+## studio stands again with it ([method _publish_live]).
 ##
-## What the acts are made on - where the microphone is, its windscreen, the camera - is the format's own set ([SetPart], [HandsPart]) as its makes
-## are, stood on a worker for this card again whenever a make changes.
+## What the acts are made on - where the microphone is, its windscreen, the camera - is the format's own set ([SetPart],
+## [HandsPart]) as its makes are, stood on a worker for this card again whenever a make changes.
 
-## Its keys in the Format card's block: each act made again, its own number (as text) -> its take; each thing's make, its role -> its
-## choice ([PropMakes]); and where each thing is moved from where the studio stands it, its role -> its place ([constant
+## Its keys in the Format card's block: each act made again, its own number (as text) -> its take; each thing's make, its role ->
+## its choice ([PropMakes]); and where each thing is moved from where the studio stands it, its role -> its place ([constant
 ## SetPart.PLACE_FIELDS]).
 const KNOBS := {"takes": {}, "makes": {}, "places": {}, "marks": {}, "levels": {}}
 ## How many of a thing's place changes can be undone.
@@ -71,11 +71,14 @@ static func for_note(ctx: Dictionary) -> WorldRows:
 	card._panel = ctx.get("workspace") as ReadingPanel
 	card._folder = String(ctx.get("folder", ""))
 	card._maker.reads = false
-	# every sound missing is made as soon as it is: after a restart, a refine, a take or a script written again, never waiting for a press
+	# every sound missing is made as soon as it is: after a restart, a refine, a take or a script written again, never waiting for
+	# a press
 	card._maker.auto = true
 	card._section = Section.new(card)
-	var title := FrontMatter.field_of(FileAccess.get_file_as_string(String(ctx.get("path", ""))), "title") if not String(ctx.get("path", "")).is_empty() else ""
-	card._head_key = HeadBank.key_of(ctx.get("blocks", {}) if ctx.get("blocks") is Dictionary else {}, String(ctx.get("path", "")))
+	var title := FrontMatter.field_of(FileAccess.get_file_as_string(String(ctx.get("path", ""))), "title") \
+		if not String(ctx.get("path", "")).is_empty() else ""
+	card._head_key = HeadBank.key_of(ctx.get("blocks", {}) if ctx.get("blocks") is Dictionary else {},
+		String(ctx.get("path", "")))
 	card._show = "%s%s" % [(title + ": ") if not title.is_empty() else "", Registry.blurb(Format.REGISTRY, card._key)]
 	# the studio's things, on the Props card ([WorldProps])
 	card._props = WorldProps.new(card)
@@ -148,9 +151,9 @@ func _process(_delta: float) -> void:
 
 
 ## The acts and their sounds planned on a worker as the playing studio plans them ([method ActPlan.of_take], [method
-## ActPlan.made_of]): from the episode's script, the block's words and takes, the set as it stands, the episode's take (its words and
-## bookend) and the head performed on it (the show's phrases and the Camera card's head camera, read as it is planned) - each sound made
-## where what its act holds is drawn, pushed clear - so every window an export plays is made here.
+## ActPlan.made_of]): from the episode's script, the block's words and takes, the set as it stands, the episode's take (its words
+## and bookend) and the head performed on it (the show's phrases and the Camera card's head camera, read as it is planned) - each
+## sound made where what its act holds is drawn, pushed clear - so every window an export plays is made here.
 func _plan() -> void:
 	_planned_v = _plan_v
 	var marks: Dictionary = (_knobs["marks"] as Dictionary).duplicate(true)
@@ -166,12 +169,14 @@ func _plan() -> void:
 	var feel: Dictionary = _panel.head_feel() if live else HeadPlan.feel_of([])
 	_plan_task = WorkerThreadPool.add_task(func() -> void:
 		var words: Array = take.get("words", [])
-		var plan := ActPlan.of_take(_marks_reader(), script, marks, takes, words, float(take.get("intro", ShowFeed.INTRO_DEFAULT)),
+		var plan := ActPlan.of_take(_marks_reader(), script, marks, takes, words,
+			float(take.get("intro", ShowFeed.INTRO_DEFAULT)),
 			float(take.get("outro", ShowFeed.OUTRO_DEFAULT)))
 		box.merge(ActPlan.made_of(plan, geo, ActPlan.head_of(script, words, bank, geo, feel)), true))
 
 
-## The episode up now's folder watched for its script and its take changing ([FileWatch]): looked at again once it is another episode.
+## The episode up now's folder watched for its script and its take changing ([FileWatch]): looked at again once it is another
+## episode.
 func _watch() -> void:
 	var feed: EpisodeFeed = _panel.episode_feed() if _panel != null and is_instance_valid(_panel) else null
 	var dir := feed.folder() if feed != null else ""
@@ -204,7 +209,8 @@ func _read_take() -> void:
 	if not path.is_empty() and FileAccess.file_exists(path.get_basename() + ".json"):
 		var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(path.get_basename() + ".json"))
 		if side is Dictionary and (side as Dictionary).get("words") is Array:
-			var ends: Dictionary = (side as Dictionary).get("bookend", {}) if (side as Dictionary).get("bookend") is Dictionary else {}
+			var ends: Dictionary = (side as Dictionary).get("bookend", {}) if (side as Dictionary).get("bookend") is Dictionary \
+				else {}
 			now = {"words": (side as Dictionary)["words"], "intro": float(ends.get("in", ShowFeed.INTRO_DEFAULT)),
 				"outro": float(ends.get("out", ShowFeed.OUTRO_DEFAULT))}
 	if now != _take:
@@ -236,7 +242,8 @@ func apply(cfg: Dictionary) -> void:
 	# (a place the note's file says otherwise than this card held, said in the log: what a re-read changed)
 	for role in SetPart.roles_of(_key):
 		if not was.is_empty() and JSON.stringify(was.get(role, {})) != JSON.stringify(_places_read.get(role, {})):
-			print("ghost: %s: " % _key + "%s placed %s, read from the note (it was %s)" % [role, JSON.stringify(_places_read.get(role, {})),
+			print("ghost: %s: " % _key + "%s placed %s, read from the note (it was %s)"
+				% [role, JSON.stringify(_places_read.get(role, {})),
 				JSON.stringify(was.get(role, {}))])
 	_knobs["marks"] = HandsPart.marks_of(cfg)
 	_knobs["levels"] = HandsPart.levels_of(cfg)
@@ -251,8 +258,8 @@ func make_of(role: String) -> Dictionary:
 	return ((_knobs["makes"] as Dictionary).get(role, {}) as Dictionary).duplicate(true)
 
 
-## Role [param role] played by [param choice] from now: kept in the block, the playing studio stood again with it. "" done, else why
-## not.
+## Role [param role] played by [param choice] from now: kept in the block, the playing studio stood again with it. "" done, else
+## why not.
 func choose(role: String, choice: Dictionary) -> String:
 	if not PropMakes.valid_for(role, choice) or not SetPart.roles_of(_key).has(role):
 		return "nothing here takes that"
@@ -311,8 +318,8 @@ func place_of(role: String) -> Dictionary:
 	return ((_knobs["places"] as Dictionary).get(role, {}) as Dictionary).duplicate(true)
 
 
-## Role [param role]'s thing placed at [param place] from now (no version of its prop: the place is this note's): kept in the block,
-## the playing studio stood again with it. "" done, else why not.
+## Role [param role]'s thing placed at [param place] from now (no version of its prop: the place is this note's): kept in the
+## block, the playing studio stood again with it. "" done, else why not.
 func set_place(role: String, place: Dictionary, why := "by hand") -> String:
 	if not SetPart.roles_of(_key).has(role):
 		return "nothing here takes that"
@@ -326,7 +333,8 @@ func set_place(role: String, place: Dictionary, why := "by hand") -> String:
 	if back.size() > PLACE_UNDO:
 		back.pop_front()
 	_place_undo[role] = back
-	print("ghost: %s: " % _key + "%s placed %s, %s (it was %s)" % [role, JSON.stringify(p) if not p.is_empty() else "where %s stands it" % place(), why,
+	print("ghost: %s: " % _key + "%s placed %s, %s (it was %s)"
+		% [role, JSON.stringify(p) if not p.is_empty() else "where %s stands it" % place(), why,
 		JSON.stringify(was) if not was.is_empty() else "where %s stands it" % place()])
 	if p.is_empty():
 		(_knobs["places"] as Dictionary).erase(role)
@@ -368,8 +376,8 @@ func _design_key(role: String) -> String:
 	return "%s|%s" % [_show.get_slice(":", 0), role]
 
 
-## Role [param role] designed by an agent and played by what it makes; [param another] asks for another kind of the make playing it
-## now (which stays in the library).
+## Role [param role] designed by an agent and played by what it makes; [param another] asks for another kind of the make playing
+## it now (which stays in the library).
 func design(role: String, another := false) -> void:
 	if RoleDesign.running.has(_design_key(role)):
 		return
@@ -398,9 +406,9 @@ func design(role: String, another := false) -> void:
 	await _check_design(role, name, pick)
 
 
-## What an agent designed for role [param role] (kept as [param name]) looked at where the studio stands it, by [param pick]: shown the
-## prop and the studio round it ([SetScene]), it puts right what is wrong - a point, a size, how it rests - as a refine does: a
-## corrected version used, a place kept.
+## What an agent designed for role [param role] (kept as [param name]) looked at where the studio stands it, by [param pick]:
+## shown the prop and the studio round it ([SetScene]), it puts right what is wrong - a point, a size, how it rests - as a refine
+## does: a corrected version used, a place kept.
 func _check_design(role: String, name: String, pick: Dictionary) -> void:
 	if _props == null:
 		return
@@ -421,8 +429,8 @@ func _check_design(role: String, name: String, pick: Dictionary) -> void:
 		choose(role, {"kept": String(ThingLibrary.read(name).get("name", name))})
 
 
-## Where act [param i]'s sound stands, all its windows together ([constant PipelineRow.STATES]): made once every one is, failed where
-## one could not be, running while one is being made.
+## Where act [param i]'s sound stands, all its windows together ([constant PipelineRow.STATES]): made once every one is, failed
+## where one could not be, running while one is being made.
 func state_of_act(i: int) -> String:
 	var ks: PackedStringArray = _keys[i] if i < _keys.size() and _keys[i] != null else PackedStringArray()
 	if ks.is_empty():
@@ -447,8 +455,10 @@ func why_act(i: int) -> String:
 ## Act [param i] named as a row says it: its number, what the hand does, which hand, and its take.
 func act_name(i: int) -> String:
 	var a: Dictionary = _acts[i]
-	return "%d. %s %s, %s, %s hand%s%s" % [i + 1, String(a["verb"]), String(a["thing"]), String(a["side"]), String(a.get("hand", "right")),
-		"s" if String(a.get("hand", "")) == "both" else "", (" (take %d)" % (int(a.get("take", 0)) + 1)) if int(a.get("take", 0)) > 0 else ""]
+	return "%d. %s %s, %s, %s hand%s%s" \
+		% [i + 1, String(a["verb"]), String(a["thing"]), String(a["side"]), String(a.get("hand", "right")),
+		"s" if String(a.get("hand", "")) == "both" else "", (" (take %d)" % (int(a.get("take", 0)) + 1)) if int(a.get("take", 0))
+			> 0 else ""]
 
 
 ## How long act [param i] runs, in words: its seconds, or until what ends it.
@@ -466,8 +476,9 @@ func length_line(i: int) -> String:
 	return "%d s%s%s" % [roundi(float(a["secs"])), ", alone" if bool(a.get("alone", false)) else "", windows]
 
 
-## The conversation about act [param i]'s sound ([TextRefine], [WriterChat]): a writer who changes the act's words - what the hands
-## do, from which its sound is made - kept in the block by the act's own number, and played at once; the script stays as written.
+## The conversation about act [param i]'s sound ([TextRefine], [WriterChat]): a writer who changes the act's words - what the
+## hands do, from which its sound is made - kept in the block by the act's own number, and played at once; the script stays as
+## written.
 func chat_for(i: int) -> WriterChat:
 	if i < 0 or i >= _acts.size():
 		return null
@@ -480,7 +491,8 @@ func chat_for(i: int) -> WriterChat:
 		set_words(own, was.substr(0, at) + put + was.substr(at + gone))
 	chat.about = func() -> Dictionary:
 		return {"what": "the sound of act %d (%s)" % [i + 1, verb], "title": "", "act": true, "verb": verb,
-			"vocabulary": HandActs.vocabulary(HandsPart.of(_key)), "parts": [], "marks": [], "has_parts": false, "has_marks": false}
+			"vocabulary": HandActs.vocabulary(HandsPart.of(_key)), "parts": [], "marks": [], "has_parts": false,
+				"has_marks": false}
 	return chat
 
 
@@ -494,7 +506,8 @@ func _words_of(own: String) -> String:
 	return ""
 
 
-## Act [param own]'s words set to [param words] (its verb kept): kept in the block, the act made again from them and played at once.
+## Act [param own]'s words set to [param words] (its verb kept): kept in the block, the act made again from them and played at
+## once.
 func set_words(own: String, words: String) -> void:
 	_knobs["marks"][own] = words.strip_edges()
 	_plan_v += 1
@@ -510,8 +523,8 @@ func level_of(i: int) -> Dictionary:
 	return {"db": float(d.get("db", 0.0)), "muffle": float(d.get("muffle", 0.0))}
 
 
-## Act [param i]'s sound (-1: every act's) heard [param db] louder and [param muffle] muffled from now: kept in the block, heard at
-## once, nothing made again.
+## Act [param i]'s sound (-1: every act's) heard [param db] louder and [param muffle] muffled from now: kept in the block, heard
+## at once, nothing made again.
 func set_level(i: int, db: float, muffle: float) -> void:
 	var k := _level_key(i)
 	if k.is_empty():
@@ -548,8 +561,8 @@ func _another_take(i: int) -> void:
 	_ask_after_plan = true
 
 
-## The block's takes, makes, places, words and levels handed to the playing show as they stand ([method ReadingPanel.publish_live]),
-## so the playing studio takes them at once.
+## The block's takes, makes, places, words and levels handed to the playing show as they stand ([method
+## ReadingPanel.publish_live]), so the playing studio takes them at once.
 func _publish_live() -> void:
 	if _panel != null and is_instance_valid(_panel):
 		_panel.publish_live("format", (_knobs as Dictionary).duplicate(true))
@@ -588,9 +601,11 @@ class Heard extends ShowSounds:
 			var a: Dictionary = card._acts[i]
 			var ks: PackedStringArray = card._keys[i] if i < card._keys.size() else PackedStringArray()
 			var state := card.state_of_act(i)
-			var line: String = {"made": card.length_line(i), "running": "being made", "failed": card.why_act(i)}.get(state, "not made yet")
+			var line: String = {"made": card.length_line(i), "running": "being made", "failed": card.why_act(i)}.get(state,
+				"not made yet")
 			out.append({"key": "act:%d" % (i + 1), "name": card.act_name(i), "line": line, "tip": String(a["words"]),
-				"path": ProjectSettings.globalize_path(ContactSounds.wav_of(ks[0])) if state == "made" and not ks.is_empty() else ""})
+				"path": ProjectSettings.globalize_path(ContactSounds.wav_of(ks[0])) if state == "made" and not ks.is_empty()
+					else ""})
 		return out
 
 
@@ -647,7 +662,8 @@ class Section extends PipelineSection:
 		else:
 			r.state = "made" if not bank.is_empty() else "missing"
 			r.said = "%d habits: %s" % [bank.size(), ", ".join(PackedStringArray(bank.map(func(p: Dictionary) -> String: return String(p["name"]))))] \
-				if not bank.is_empty() else "How the creator's head moves: designed by an agent for the show, measured and put right."
+				if not bank.is_empty() \
+					else "How the creator's head moves: designed by an agent for the show, measured and put right."
 		r.again = "Design the head's phrases again: an agent writes the show's habits anew. The ones before are kept a version back." if not bank.is_empty() \
 			else "Have an agent design the head's phrases."
 		r.asks = "The takes placed by the head's phrases now are said again." if not bank.is_empty() else ""
@@ -674,7 +690,8 @@ class Section extends PipelineSection:
 				r.said = String(card._design_errors[rl])
 			else:
 				r.state = "made" if made else "missing"
-				r.said = String((PropMakes.ROLES[rl] as Dictionary)["blurb"]) if not made else "refine it or choose another on the Props card"
+				r.said = String((PropMakes.ROLES[rl] as Dictionary)["blurb"]) if not made \
+					else "refine it or choose another on the Props card"
 			r.again = "Another kind: an agent designs another make of it, and %s uses that. The one before stays in your library." % card.place() if made \
 				else "Have an agent design it."
 			r.open = running.is_empty()

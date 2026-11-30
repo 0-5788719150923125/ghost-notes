@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""THE PAINTER AT THE TABLE, AS A HOST (next/painted_surface.md): an episode's picture, painted again in layers (`layer_K.png`), laid with
-real marks - each layer's thin parts traced on its own picture, its broad parts by strokes found by gradient descent (optimize.py) - and
-written as the show plays it (export.py): each element's program and maps.
+"""THE PAINTER AT THE TABLE, AS A HOST (next/painted_surface.md): an episode's picture, painted again in layers (`layer_K.png`),
+laid with real marks - each layer's thin parts traced on its own picture, its broad parts by strokes found by gradient descent
+(optimize.py) - and written as the show plays it (export.py): each element's program and maps.
 
     run.py <spec.json>
 
-The spec is JSON, never argv: {"out": folder, "bare_image": face_bare.png, "at": [x, y], "size": [w, h] (the surface's place in the
-bare picture, pixels), "px": its pixels a millimeter, "bare": "#rrggbb" (the surface's own color), "paints": {name: "#rrggbb"} (the
-table's creams), "layers": [{name, soft}], "images": [layer_1.png, ...]} - and, to paint ONE layer again, "only": its index from 0 and
-"keep": the folder of the elements as they stand (its own painted again over the canvas the layers before it leave, the rest kept). Writes into `out`: `elements.json`, `maps/`, and `done.json`
-({ok, elements, minutes} or {ok: false, error}). Progress goes to stdout, a line a step.
+The spec is JSON, never argv: {"out": folder, "bare_image": face_bare.png, "at": [x, y], "size": [w, h] (the surface's place in
+the bare picture, pixels), "px": its pixels a millimeter, "bare": "#rrggbb" (the surface's own color), "paints": {name: "#rrggbb"}
+(the table's creams), "layers": [{name, soft}], "images": [layer_1.png, ...]} - and, to paint ONE layer again, "only": its index
+from 0 and "keep": the folder of the elements as they stand (its own painted again over the canvas the layers before it leave, the
+rest kept). Writes into `out`: `elements.json`, `maps/`, and `done.json` ({ok, elements, minutes} or {ok: false, error}). Progress
+goes to stdout, a line a step.
 """
 import json
 import sys
@@ -49,8 +50,8 @@ class FromSpec:
 
 
 def as_reference(painted_path, bare_path, at, size, skin):
-    """A painted layer as the reference is made from the painted face (Skins.face_reference): cut to the surface's frame, the mask's own
-    lighting divided out, clear where the bare surface is dark. -> RGBA floats."""
+    """A painted layer as the reference is made from the painted face (Skins.face_reference): cut to the surface's frame, the
+    mask's own lighting divided out, clear where the bare surface is dark. -> RGBA floats."""
     p = Image.open(painted_path).convert("RGB")
     b = Image.open(bare_path).convert("RGB")
     if p.size != b.size:
@@ -93,8 +94,8 @@ def main():
         from export import export
         only = spec.get("only")
         if only is not None:
-            # One layer again (next/editing.md step 4): over the canvas the layers before it left (their maps, as kept), its elements
-            # alone made and put among the rest - the others' as they were
+            # One layer again (next/editing.md step 4): over the canvas the layers before it left (their maps, as kept), its
+            # elements alone made and put among the rest - the others' as they were
             only = int(only)
             keep = Path(spec["keep"])
             kept = json.loads((keep / "elements.json").read_text())["elements"]
@@ -103,9 +104,11 @@ def main():
             under = [i for i, e in enumerate(kept) if int(e["layer"]) < only]
             canvas = recompose(kept, keep, (ref.h, ref.w), under)
             print("  layer %d of %d again, over %d elements kept; painting" % (only + 1, len(layers), len(under)), flush=True)
-            p, starts, _ = paint_layers(ref, layers, pics, log=lambda s: print(s, flush=True), first=only, last=only, canvas=canvas)
+            p, starts, _ = paint_layers(ref, layers, pics, log=lambda s: print(s, flush=True), first=only, last=only,
+                canvas=canvas)
             fresh = out / "fresh"
-            fresh_els = export(p, starts, layers, fresh, log=lambda s: print(s, flush=True), canvas=canvas, base_layer=0 if only == 0 else -1)
+            fresh_els = export(p, starts, layers, fresh, log=lambda s: print(s, flush=True), canvas=canvas,
+                base_layer=0 if only == 0 else -1)
             # (export counts the layers it was handed marks for from 0: these are layer `only`'s)
             for e in fresh_els:
                 e["layer"] = only

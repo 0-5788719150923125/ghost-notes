@@ -272,7 +272,8 @@ func _init() -> void:
 		+ "stays signed in through its own client until it signs in again through another.")
 	_clients.item_selected.connect(_on_client_picked)
 	crow.add_child(_clients)
-	_client_del = _armed_delete("✕", _forget_client, "Forget this client: Ghost Notes keeps no copy of it. Its file can be imported again.")
+	_client_del = _armed_delete("✕", _forget_client,
+		"Forget this client: Ghost Notes keeps no copy of it. Its file can be imported again.")
 	crow.add_child(_client_del)
 	_row("Client", crow)
 	_privacy = OptionButton.new()
@@ -320,7 +321,8 @@ func _init() -> void:
 	for k in YouTube.MANAGEMENT_POLICIES:
 		_management.add_item(Registry.label(YouTube.MANAGEMENT_POLICIES, k))
 		_management.set_item_metadata(_management.item_count - 1, k)
-		policy_tips.append("%s: %s" % [Registry.label(YouTube.MANAGEMENT_POLICIES, k), Registry.blurb(YouTube.MANAGEMENT_POLICIES, k)])
+		policy_tips.append("%s: %s"
+			% [Registry.label(YouTube.MANAGEMENT_POLICIES, k), Registry.blurb(YouTube.MANAGEMENT_POLICIES, k)])
 	_management.tooltip_text = "\n\n".join(policy_tips)
 	_management.item_selected.connect(func(_i: int) -> void: refresh())
 	_row("Management policy", _management)
@@ -833,13 +835,15 @@ func _refresh_account() -> void:
 	if ex == null:
 		_account.text = "Uploads are made by the export, which this window does not have."
 	elif id.is_empty():
-		_account.text = no_client if not has_client else "No channel yet: + signs in to one. Your browser opens, and you choose the channel there."
+		_account.text = no_client if not has_client \
+			else "No channel yet: + signs in to one. Your browser opens, and you choose the channel there."
 	elif not signed:
 		_account.text = ("%s is not signed in here%s. Signing in opens your browser, through %s: choose that channel there."
 			% [named, " (its sign-in lapsed)" if not kept.is_empty() else "", via])
 	else:
 		var title := String(kept.get("title", ""))
-		_account.text = "Uploads go to %s%s - signed in through %s%s." % [named, (" (%s)" % title) if not title.is_empty() and title != named else "",
+		_account.text = "Uploads go to %s%s - signed in through %s%s." \
+			% [named, (" (%s)" % title) if not title.is_empty() and title != named else "",
 			YouTube.client_name(YouTube.client(own)), ", playlists too" if lists else ", uploads only"]
 		if moves:
 			_account.text += " Signing in again moves it to %s; until that lands, it stays as it is." % via
@@ -982,7 +986,8 @@ func _refresh_thumbnail() -> void:
 	var at := _thumb.chosen(feed) if feed != null else -1
 	var none_to_match := feed != null and _thumb.matching() and feed.pictures().is_empty()
 	var screen := _title_screen.shown_in(_episode_folder()) if th == "title" else {"path": "", "at": 0}
-	var now := [th, Director.opening_shown(), Director.intro_hold, feed.made_by() if feed != null else "", feed.folder() if feed != null else "",
+	var now := [th, Director.opening_shown(), Director.intro_hold, feed.made_by() if feed != null else "", feed.folder() if feed
+		!= null else "",
 		st, img, FileAccess.get_modified_time(img) if not img.is_empty() else 0, words, stale, n, at, none_to_match,
 		_thumb.said(feed) if st in ["failed", "running", "queued"] else "", screen]
 	if now == _thumb_seen:
@@ -1029,7 +1034,8 @@ func _refresh_thumbnail() -> void:
 				t = ("This thumbnail was painted before the episode's words were written again: it goes up as it is until "
 					+ "%s paints another.") % row
 			elif not img.is_empty() and n > 1:
-				t = "The thumbnail shown goes up with this episode - ‹ › picks another of the %d painted. %s paints one more." % [n, row]
+				t = "The thumbnail shown goes up with this episode - ‹ › picks another of the %d painted. %s paints one more." \
+					% [n, row]
 			elif not img.is_empty():
 				t = "This episode's thumbnail goes up with it. %s paints another, and this one is kept." % row
 			elif not words:
@@ -1083,7 +1089,8 @@ func _delete_thumb() -> void:
 
 ## A delete pressed twice ([ArmedDelete]), as a picture's version is deleted on the Pictures card: the first press arms it for
 ## 3 s ("Delete?"), the second calls [param act].
-func _armed_delete(text: String, act: Callable, tip := "Delete this thumbnail - its painting too. The one before it goes up instead, or none.") -> Button:
+func _armed_delete(text: String, act: Callable,
+	tip := "Delete this thumbnail - its painting too. The one before it goes up instead, or none.") -> Button:
 	var b := ArmedDelete.button(text, act, tip)
 	b.add_theme_font_size_override("font_size", 12)
 	return b
@@ -1133,7 +1140,8 @@ func _fill_thumb_window() -> void:
 	_thumb_window.fill("Thumbnail  ·  %s" % (feed.episode_title() if not feed.episode_title().is_empty() else "this episode"),
 		_thumb.image(feed), ("Its words: \"%s\"\n\n" % words if not words.is_empty() else "No words on it.\n\n")
 		+ String(v.get("picture", ""))
-		+ ("\n\nRefined from version %d: %s" % [int(v.get("refined_from", 0)), asked] if not asked.is_empty() else ""), at, vs.size(),
+		+ ("\n\nRefined from version %d: %s" % [int(v.get("refined_from", 0)), asked] if not asked.is_empty() else ""), at,
+			vs.size(),
 		"(painted before the words were written again)" if not _thumb.fresh(feed) else "", _choose_thumb,
 		[refine, _armed_delete("Delete this version", _delete_thumb)])
 
@@ -1154,7 +1162,8 @@ func toggle_refine(button: BaseButton = null) -> void:
 	RefineDock.show_on(_thumb_refine, _refine)
 
 
-## Refine…: the thumbnail shown at full size, its Refine ([PropRefine]) docked into its window, its painter starting as the card's.
+## Refine…: the thumbnail shown at full size, its Refine ([PropRefine]) docked into its window, its painter starting as the
+## card's.
 func open_refine() -> void:
 	var feed := _thumb_feed()
 	if feed == null or _thumb.versions(feed).is_empty() or not is_inside_tree():
@@ -1315,7 +1324,8 @@ func _chip(id: String, name: String, title: String, signed: bool) -> void:
 	b.set_pressed_no_signal(id == String(_chan["id"]))
 	Card.toggle_look(b, FAMILY, name)
 	b.modulate = Color(1, 1, 1, 1.0 if signed else 0.55)
-	b.tooltip_text = ("%s%s\nThis note's uploads go to the channel pressed." % [title if not title.is_empty() and title != name else name,
+	b.tooltip_text = ("%s%s\nThis note's uploads go to the channel pressed."
+		% [title if not title.is_empty() and title != name else name,
 		"" if signed else " - not signed in here"])
 	b.pressed.connect(_on_channel.bind(id))
 	_chips.add_child(b)

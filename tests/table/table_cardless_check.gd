@@ -1,18 +1,18 @@
 extends Node
 
-## A show that draws no cards on a mounted table ([method CardTable.cardless]): an episode staged from nowhere, built and played by the
-## table as the show builds it - its things stood by [TableThings], its work scheduled from a reading that begins and opens each beat
-## with `work K`.
+## A show that draws no cards on a mounted table ([method CardTable.cardless]): an episode staged from nowhere, built and played
+## by the table as the show builds it - its things stood by [TableThings], its work scheduled from a reading that begins and opens
+## each beat with `work K`.
 ##
 ##   tests/run_boot_probe.sh tests/table/table_cardless_check.gd 300
 ##
 ## - Nothing of a card's stands: no deck, no card, no box, and no room kept clear for a spread - the middle of the table is the
 ##   work's, so a thing written there stands there, unmoved.
-## - The work runs in its beats: every act kept (counted by beats, not cards), beat 1's after `work 1` begins, beat 2's cued act at
-##   its word, the close's after the spread.
+## - The work runs in its beats: every act kept (counted by beats, not cards), beat 1's after `work 1` begins, beat 2's cued act
+##   at its word, the close's after the spread.
 ## - It plays through: posed from the first moment to past the last word, nothing of a card's is shown.
-## - The control: the same table and words with two cards drawn from a deck stands a deck, keeps the cards' room clear and moves the
-##   thing written in the middle off it.
+## - The control: the same table and words with two cards drawn from a deck stands a deck, keeps the cards' room clear and moves
+##   the thing written in the middle off it.
 ##
 ## A boot probe (the format reaches the Director); no GPU - what is checked is where things are, never pixels.
 
@@ -72,7 +72,8 @@ func _build(bare: bool) -> void:
 	var a := FileAccess.open(DIR.path_join("acts.json"), FileAccess.WRITE)
 	a.store_string(JSON.stringify(LIVE._acts()))
 	a.close()
-	var positions := [{"name": "the base", "asks": "x", "work": "the ink is poured in"}, {"name": "the heart", "asks": "y", "work": "the herbs are ground"}]
+	var positions := [{"name": "the base", "asks": "x", "work": "the ink is poured in"},
+		{"name": "the heart", "asks": "y", "work": "the herbs are ground"}]
 	var plan := {"look": {"candles": 0}, "spread": {"positions": positions}, "work_close": "the brew glows",
 		"staging": {"source": "none" if bare else "deck"}}
 	var cards: Array = []
@@ -94,7 +95,8 @@ func _build(bare: bool) -> void:
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 
 
@@ -131,27 +133,34 @@ func _stood(name: String) -> Variant:
 
 func _bare() -> void:
 	_build(true)
-	_ok(format._plan.cards_from == "none" and format._plan.deck_n == 0, "it comes from nowhere and holds no deck (%s, %d)" % [format._plan.cards_from, format._plan.deck_n])
+	_ok(format._plan.cards_from == "none" and format._plan.deck_n == 0, "it comes from nowhere and holds no deck (%s, %d)"
+		% [format._plan.cards_from, format._plan.deck_n])
 	_ok((format._deck as Array).is_empty() and (format._cards as Array).is_empty() and format._box_part.stood.is_empty(),
-		"no deck, card or box stands: %d, %d, %s" % [(format._deck as Array).size(), (format._cards as Array).size(), str(format._box_part.stood.keys())])
-	_ok(format._things_part.off_limits().is_empty() and not format._things_part.shuffle_rect().has_area(), "no room is kept clear for cards")
+		"no deck, card or box stands: %d, %d, %s"
+			% [(format._deck as Array).size(), (format._cards as Array).size(), str(format._box_part.stood.keys())])
+	_ok(format._things_part.off_limits().is_empty() and not format._things_part.shuffle_rect().has_area(),
+		"no room is kept clear for cards")
 	_ok(not format._things_part.blueprint().has("deck"), "its blueprint draws no deck")
 	var mask: Variant = _stood("the mask")
 	var written := Tables.ORIGIN + Vector2(0.0, -0.06)
-	_ok(mask is Vector2 and (mask as Vector2).distance_to(written) < 0.005, "the thing written in the middle stands there: %s (written %s)" % [str(mask), str(written)])
+	_ok(mask is Vector2 and (mask as Vector2).distance_to(written) < 0.005,
+		"the thing written in the middle stands there: %s (written %s)" % [str(mask), str(written)])
 	var w = format._work
-	_ok((w.acts as Array).size() == 4 and (w.notes as PackedStringArray).is_empty(), "every act is kept by its beat: %d, said against them: %s" % [(w.acts as Array).size(), "; ".join(w.notes)])
+	_ok((w.acts as Array).size() == 4 and (w.notes as PackedStringArray).is_empty(),
+		"every act is kept by its beat: %d, said against them: %s" % [(w.acts as Array).size(), "; ".join(w.notes)])
 	_ok((w.runs as Array).size() == 4, "every act is scheduled: %d" % (w.runs as Array).size())
 	var fetch := _run_of("fetch-jar")
 	var grind := _run_of("grind")
 	var close := _run_of("light-brew")
-	_ok(not fetch.is_empty() and float(fetch["t0"]) >= _action_t0("work", 1) and float(fetch["t0"]) < INF, "beat 1's work begins after its `work 1`: %s, the mark %s" % [fetch.get("t0"), _action_t0("work", 1)])
+	_ok(not fetch.is_empty() and float(fetch["t0"]) >= _action_t0("work", 1) and float(fetch["t0"]) < INF,
+		"beat 1's work begins after its `work 1`: %s, the mark %s" % [fetch.get("t0"), _action_t0("work", 1)])
 	_ok(not close.is_empty() and float(close["t0"]) >= _action_t0("spread"), "the close's work begins after the spread")
 	var cue_si := -1
 	for c in format._plan.parse.get("cues", []):
 		if String((c as Dictionary)["name"]) == "grind":
 			cue_si = int((c as Dictionary)["si"])
-	_ok(cue_si >= 0 and not grind.is_empty() and absf(float(grind["t0"]) - float((subs.words[cue_si] as Dictionary)["t0"])) < 0.05,
+	_ok(cue_si >= 0 and not grind.is_empty() and absf(float(grind["t0"]) - float((subs.words[cue_si] as Dictionary)["t0"]))
+		< 0.05,
 		"beat 2's cued act starts at its word: %s" % grind.get("t0"))
 	# Played through: from the first moment past the last word, nothing of a card's is ever shown
 	var end := float((subs.words[subs.words.size() - 1] as Dictionary)["t1"]) + 5.0
@@ -171,8 +180,10 @@ func _bare() -> void:
 func _control() -> void:
 	_build(false)
 	_ok(format._plan.cards_from == "deck" and (format._deck as Array).size() == 12 and (format._cards as Array).size() == 2,
-		"the control: two cards from a deck stand a deck of 12 and their cards (%s, %d, %d)" % [format._plan.cards_from, (format._deck as Array).size(), (format._cards as Array).size()])
+		"the control: two cards from a deck stand a deck of 12 and their cards (%s, %d, %d)"
+			% [format._plan.cards_from, (format._deck as Array).size(), (format._cards as Array).size()])
 	_ok(not format._things_part.off_limits().is_empty(), "the control: a deck's table keeps its cards' room clear")
 	var mask: Variant = _stood("the mask")
 	var written := Tables.ORIGIN + Vector2(0.0, -0.06)
-	_ok(mask == null or (mask as Vector2).distance_to(written) > 0.01, "the control: the thing written in the cards' room is moved off it or left off: %s" % str(mask))
+	_ok(mask == null or (mask as Vector2).distance_to(written) > 0.01,
+		"the control: the thing written in the cards' room is moved off it or left off: %s" % str(mask))

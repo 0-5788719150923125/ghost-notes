@@ -2,25 +2,27 @@ extends SceneTree
 class_name DiceBake
 
 ## DiceBake - every throw of a session, as real bodies (next/tabletop.md): a second Godot, no window, stepping Jolt as fast as the
-## machine goes, as [AssemblyBake] does the bricks. Handed where everything stands at each throw ([method GameBoard.bake_request]), it
-## throws, watches each die come to rest, and writes down what each body did and every time it hit something. [TableGame] plays it back by lookup.
+## machine goes, as [AssemblyBake] does the bricks. Handed where everything stands at each throw ([method
+## GameBoard.bake_request]), it throws, watches each die come to rest, and writes down what each body did and every time it hit
+## something. [TableGame] plays it back by lookup.
 ##
 ##     godot --headless --fixed-fps 240 --script res://src/table/dice_bake.gd -- <request file>
 ##
-## A throw never depends on the last: the last roll's dice have gone home before the next is thrown, so each throw stands alone, in a world
-## holding only what stands on the table and on the map then.
+## A throw never depends on the last: the last roll's dice have gone home before the next is thrown, so each throw stands alone,
+## in a world holding only what stands on the table and on the map then.
 ##
-## What does not count is thrown again: a die that leans on something, leaves the table, leaves the picture, or takes too long to stop.
-## Which number it shows is not this file's: it comes to rest on a face, and the die's printing is turned onto that face
+## What does not count is thrown again: a die that leans on something, leaves the table, leaves the picture, or takes too long to
+## stop. Which number it shows is not this file's: it comes to rest on a face, and the die's printing is turned onto that face
 ## ([method Dice.turn_for]), so whatever a throw lands on, it reads what was rolled.
 ##
-## At ten times its size, as [AssemblyWorld] and for its reason: Jolt's margins are made for things a meter across, so everything is
-## scaled going in and coming out, gravity with it.
+## At ten times its size, as [AssemblyWorld] and for its reason: Jolt's margins are made for things a meter across, so everything
+## is scaled going in and coming out, gravity with it.
 
 const SIM := 10.0
 const TICKS := 240
 const G := 9.81
-## How long a throw is watched at most (seconds), how long it takes to reach the place it was aimed at (seconds, the least and the most), and how many times one is tried.
+## How long a throw is watched at most (seconds), how long it takes to reach the place it was aimed at (seconds, the least and the
+## most), and how many times one is tried.
 const WATCH_MOST := 5.0
 const FLIGHT := Vector2(0.3, 0.42)
 const TRIES := 14
@@ -30,7 +32,8 @@ const SPIN := Vector2(14.0, 26.0)
 const REST_SPEED := 0.012
 const REST_SPIN := 0.25
 const REST_HOLD := 0.18
-## Heard: the least sudden change in a die's speed that is a hit at all (m/s), and how soon the same die can be heard again (ticks).
+## Heard: the least sudden change in a die's speed that is a hit at all (m/s), and how soon the same die can be heard again
+## (ticks).
 const HIT_LEAST := 0.09
 const HIT_AGAIN := 5
 ## Keys are looked at this many ticks apart (60 a second), and what lies still after is its last.
@@ -106,7 +109,8 @@ func _free_world() -> void:
 	PhysicsServer3D.free_rid(_space)
 
 
-## The table itself: flat to a good way past anything thrown at it, which is what leaving the table means here: a body that gets past it is off it, and not looked at again.
+## The table itself: flat to a good way past anything thrown at it, which is what leaving the table means here: a body that gets
+## past it is off it, and not looked at again.
 func _slab() -> void:
 	var s := PhysicsServer3D.box_shape_create()
 	PhysicsServer3D.shape_set_data(s, Vector3(GameBoard.TOP_LEAST.x * 0.005, 0.2, GameBoard.TOP_LEAST.y * 0.005) * SIM)
@@ -115,7 +119,8 @@ func _slab() -> void:
 	PhysicsServer3D.body_add_shape(b, s)
 	PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_FRICTION, 0.5)
 	PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_BOUNCE, 0.3)
-	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis.IDENTITY, Vector3(GameBoard.MIDDLE.x, -0.2, GameBoard.MIDDLE.y) * SIM))
+	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM,
+		Transform3D(Basis.IDENTITY, Vector3(GameBoard.MIDDLE.x, -0.2, GameBoard.MIDDLE.y) * SIM))
 	PhysicsServer3D.body_set_space(b, _space)
 	_statics.append(b)
 	_static_shapes.append(s)
@@ -147,13 +152,15 @@ func _home_pile(at: Vector2) -> void:
 	PhysicsServer3D.body_add_shape(b, s)
 	PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_FRICTION, 0.4)
 	PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_BOUNCE, 0.3)
-	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis.IDENTITY, Vector3(at.x, 0.012, at.y) * SIM))
+	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM,
+		Transform3D(Basis.IDENTITY, Vector3(at.x, 0.012, at.y) * SIM))
 	PhysicsServer3D.body_set_space(b, _space)
 	_statics.append(b)
 	_static_shapes.append(s)
 
 
-## What stands on the map for this throw: a figure's base, a little taller than a coin, and the card it holds; a fallen one, only flat card. Nothing here is knocked over: it is a post in the way.
+## What stands on the map for this throw: a figure's base, a little taller than a coin, and the card it holds; a fallen one, only
+## flat card. Nothing here is knocked over: it is a post in the way.
 func _figures(list: Array) -> void:
 	for f in list:
 		var d: Dictionary = f
@@ -168,7 +175,8 @@ func _figures(list: Array) -> void:
 		PhysicsServer3D.body_add_shape(b, s)
 		PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_FRICTION, 0.4)
 		PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_BOUNCE, 0.2)
-		PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis.IDENTITY, Vector3(at.x, half.y, at.y) * SIM))
+		PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM,
+			Transform3D(Basis.IDENTITY, Vector3(at.x, half.y, at.y) * SIM))
 		PhysicsServer3D.body_set_space(b, _space)
 		_extra.append([b, s])
 
@@ -192,7 +200,8 @@ func _shape_of(shape: int, scale: float) -> RID:
 	return _shapes[key]
 
 
-## One throw, as many times as it takes to come out readable: `{dur, dice: [{keys, face, rest}], hits: PackedFloat32Array + kinds}`.
+## One throw, as many times as it takes to come out readable: `{dur, dice: [{keys, face, rest}], hits: PackedFloat32Array +
+## kinds}`.
 func _throw(r: Dictionary) -> Dictionary:
 	_figures(r.get("figures", []))
 	var best := {}
@@ -240,7 +249,8 @@ func _try(r: Dictionary, salt: int, attempt: int) -> Dictionary:
 		var gap := reach * 2.0 * HAND_GAP
 		var row := k / cols
 		var col := k % cols
-		var start := hand + side * (float(col) - float(cols - 1) * 0.5) * gap - ahead * float(row) * gap + Vector3.UP * float(row % 2) * gap * 0.5
+		var start := hand + side * (float(col) - float(cols - 1) * 0.5) * gap - ahead * float(row) * gap + Vector3.UP \
+			* float(row % 2) * gap * 0.5
 		var turn := Basis(Vector3(rng.randf(), rng.randf(), rng.randf()).normalized(), rng.randf() * TAU)
 		PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(turn, start * SIM))
 		# ...in the world, then going: a velocity set on a body not yet in a space is lost, and it lay where it was put
@@ -249,8 +259,11 @@ func _try(r: Dictionary, salt: int, attempt: int) -> Dictionary:
 		var v := (toward - start) / flight + Vector3.UP * G * flight * 0.5
 		v += Vector3(rng.randf_range(-0.1, 0.1), rng.randf_range(-0.05, 0.05), rng.randf_range(-0.1, 0.1))
 		PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, v * SIM)
-		PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized() * rng.randf_range(SPIN.x, SPIN.y))
-		bodies.append({"rid": b, "shape": shape, "keys": PackedFloat32Array(), "last_v": v, "still": 0.0, "again": 0, "rest": -1.0, "size": reach})
+		PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY,
+			Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized()
+			* rng.randf_range(SPIN.x, SPIN.y))
+		bodies.append({"rid": b, "shape": shape, "keys": PackedFloat32Array(), "last_v": v, "still": 0.0, "again": 0,
+			"rest": -1.0, "size": reach})
 	var hits := PackedFloat32Array()
 	var against := PackedStringArray()
 	var tick := 0
@@ -319,12 +332,14 @@ static func _keep(bd: Dictionary, t: float, p: Vector3, b: Basis) -> void:
 	bd["keys"] = keys
 
 
-## What a die at [param p] has hit: another die near enough, else what it lies on: a thing or the table. Only for what it rings as.
+## What a die at [param p] has hit: another die near enough, else what it lies on: a thing or the table. Only for what it rings
+## as.
 func _what_was_hit(p: Vector3, bodies: Array, k: int) -> String:
 	for j in bodies.size():
 		if j == k:
 			continue
-		var other: Transform3D = PhysicsServer3D.body_get_state((bodies[j] as Dictionary)["rid"], PhysicsServer3D.BODY_STATE_TRANSFORM)
+		var other: Transform3D = PhysicsServer3D.body_get_state((bodies[j] as Dictionary)["rid"],
+			PhysicsServer3D.BODY_STATE_TRANSFORM)
 		if (other.origin / SIM).distance_to(p) < float((bodies[k] as Dictionary)["size"]) * 2.2:
 			return "die"
 	return "table"

@@ -112,8 +112,9 @@ static func top_spot(i: int, peek: float) -> float:
 	return float(i) * peek
 
 
-## Where bar [param i] of [param n] lies in the bottom pile of a view [param view] high: the last, [param last_tall] high, whole on
-## its foot, and each one before it showing [param peek], whatever its own height (the Pipeline's bar is taller than a title's).
+## Where bar [param i] of [param n] lies in the bottom pile of a view [param view] high: the last, [param last_tall] high, whole
+## on its foot, and each one before it showing [param peek], whatever its own height (the Pipeline's bar is taller than a
+## title's).
 static func bottom_spot(i: int, n: int, view: float, peek: float, last_tall: float) -> float:
 	return view - last_tall - float(n - 1 - i) * peek
 
@@ -316,7 +317,8 @@ func _moving() -> bool:
 func _glide_to(value: float) -> void:
 	_stop_glide()
 	_glider = create_tween()
-	_glider.tween_property(_scroll.get_v_scroll_bar(), "value", value, GLIDE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_glider.tween_property(_scroll.get_v_scroll_bar(), "value", value,
+		GLIDE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _stop_glide() -> void:

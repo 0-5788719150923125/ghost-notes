@@ -26,8 +26,8 @@ class_name AgentTools
 ## since a picture can take frames) and, optionally, `instructions() -> String`.
 ##
 ## A call's arguments are held to the types its tool declares before the toolset sees them ([method typed]): a list or a map where
-## text or a number is declared is refused in words (nothing done), and a number or a flag where text is declared is its text - so no
-## toolset raises over what an agent wrote in the wrong shape, however deep in a list of objects.
+## text or a number is declared is refused in words (nothing done), and a number or a flag where text is declared is its text - so
+## no toolset raises over what an agent wrote in the wrong shape, however deep in a list of objects.
 
 ## Where the endpoint lives; a job's token follows it.
 const PATH := "/mcp/"
@@ -61,7 +61,8 @@ static func open(dir: String, toolset: Object, checkpoint: Dictionary = {}) -> S
 	if s == null:
 		return ""
 	var token := Crypto.new().generate_random_bytes(16).hex_encode()
-	s._jobs[token] = {"toolset": toolset, "dir": dir, "calls": int(checkpoint.get("calls", 0)), "images": int(checkpoint.get("images", 0))}
+	s._jobs[token] = {"toolset": toolset, "dir": dir, "calls": int(checkpoint.get("calls", 0)),
+		"images": int(checkpoint.get("images", 0))}
 	DirAccess.make_dir_recursive_absolute(dir)
 	if checkpoint.is_empty():
 		AgentResume.finish(dir)
@@ -257,10 +258,10 @@ func _schema_of(job: Dictionary, toolset: Object, name: String) -> Dictionary:
 	return (job["schemas"] as Dictionary).get(name, {})
 
 
-## [param args] held to [param schema] (a JSON schema's `properties`, `items` and `type`, as a tool declares them): `{args, error}` -
-## the arguments with a number or a flag where text is declared made its text, and a number written as text where a number is declared
-## made the number; `error` says the first list or map (or non-number) where text, a number or a flag is declared, by where it is.
-## What declares no type is passed as it is.
+## [param args] held to [param schema] (a JSON schema's `properties`, `items` and `type`, as a tool declares them): `{args,
+## error}` - the arguments with a number or a flag where text is declared made its text, and a number written as text where a
+## number is declared made the number; `error` says the first list or map (or non-number) where text, a number or a flag is
+## declared, by where it is. What declares no type is passed as it is.
 static func typed(args: Dictionary, schema: Dictionary) -> Dictionary:
 	var box := {"error": ""}
 	var out: Variant = _typed(args, schema, "", box)
@@ -278,14 +279,16 @@ static func _typed(v: Variant, schema: Dictionary, at: String, box: Dictionary) 
 				return v
 			if v is float or v is int or v is bool:
 				return str(v)
-			box["error"] = "%s is text; it was given a %s." % [named, "list" if v is Array else "map" if v is Dictionary else type_string(typeof(v))]
+			box["error"] = "%s is text; it was given a %s." \
+				% [named, "list" if v is Array else "map" if v is Dictionary else type_string(typeof(v))]
 			return v
 		"number", "integer":
 			if v is float or v is int or v == null:
 				return v
 			if v is String and (v as String).strip_edges().is_valid_float():
 				return float(v)
-			box["error"] = "%s is a number; it was given %s." % [named, "a list" if v is Array else "a map" if v is Dictionary else "\"%s\"" % str(v).left(40)]
+			box["error"] = "%s is a number; it was given %s." \
+				% [named, "a list" if v is Array else "a map" if v is Dictionary else "\"%s\"" % str(v).left(40)]
 			return v
 		"boolean":
 			if v is bool or v == null:

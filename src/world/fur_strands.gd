@@ -1,22 +1,22 @@
 extends RefCounted
 class_name FurStrands
 
-## FurStrands - a part's fur as strands ([constant Props.FUR], next/studio.md). Roots are strewn over the part's
-## triangles by area in a seeded draw (each triangle its share, placed in it on a low-discrepancy run) and kept in a float texture,
-## two texels a strand: its root and a number of its own, the skin's normal there and another. Beside it is one mesh of placeholder
-## vertices, a triangle strip with a ribbon for each strand, which [constant Props.FUR_SHADER] lays out from VERTEX_ID and that
-## texture (bent, combed, turned to the camera). The vertices' only use is the mesh's box, which holds every strand however it lies.
+## FurStrands - a part's fur as strands ([constant Props.FUR], next/studio.md). Roots are strewn over the part's triangles by area
+## in a seeded draw (each triangle its share, placed in it on a low-discrepancy run) and kept in a float texture, two texels a
+## strand: its root and a number of its own, the skin's normal there and another. Beside it is one mesh of placeholder vertices, a
+## triangle strip with a ribbon for each strand, which [constant Props.FUR_SHADER] lays out from VERTEX_ID and that texture (bent,
+## combed, turned to the camera). The vertices' only use is the mesh's box, which holds every strand however it lies.
 ##
 ## The same mesh and fur give the same strands every build, so an export plays what the live show did. What is made is kept by the
-## mesh and the fur's fields ([constant KEPT] of them), and a thing built again reuses it. Built on a worker: nothing here needs the
-## tree, and the cache takes a lock.
+## mesh and the fur's fields ([constant KEPT] of them), and a thing built again reuses it. Built on a worker: nothing here needs
+## the tree, and the cache takes a lock.
 
 ## The most strands one part's fur has: its density over its area asks more of a large part.
 const MOST := 65536
 ## Strands a row of the roots texture (two texels each).
 const ROW := 512
-## A strand's segments, root to tip. Its ribbon is two vertices a joint, with one more at each end that joins it to the next strand
-## unseen (a zero-area triangle).
+## A strand's segments, root to tip. Its ribbon is two vertices a joint, with one more at each end that joins it to the next
+## strand unseen (a zero-area triangle).
 const SEGMENTS := 10
 ## How wide a strand is at its root, as a share of the space between strands.
 const WIDTH := 0.3
@@ -43,8 +43,8 @@ static func per_strand() -> int:
 
 
 ## The fur of a mesh of triangles [param v] (normals [param n], every three points a triangle) as fur [param f] ([method
-## Props._sanitize_fur]): {texture, mesh, count, width (m, as built)}, or {} where the mesh has no area. Kept: the same mesh and fur
-## hand back what was made.
+## Props._sanitize_fur]): {texture, mesh, count, width (m, as built)}, or {} where the mesh has no area. Kept: the same mesh and
+## fur hand back what was made.
 static func made(v: PackedVector3Array, n: PackedVector3Array, f: Dictionary) -> Dictionary:
 	var density := float(f.get("density", 9.0))
 	var length := float(f.get("length", 1.8)) * 0.01
@@ -85,10 +85,10 @@ static func area_of(v: PackedVector3Array) -> float:
 	return total
 
 
-## [param count] roots strewn over triangles [param v] (normals [param n]) by area, drawn from [param seed]: eight floats a strand -
-## its root (x, y, z) and a number of its own (0..1), the skin's normal there and another number. Each triangle takes its share of
-## the count by the area before it and its own (so the count is exact and no triangle is skipped by chance), placed in it on an R2
-## run from a drawn start.
+## [param count] roots strewn over triangles [param v] (normals [param n]) by area, drawn from [param seed]: eight floats a strand
+## - its root (x, y, z) and a number of its own (0..1), the skin's normal there and another number. Each triangle takes its share
+## of the count by the area before it and its own (so the count is exact and no triangle is skipped by chance), placed in it on an
+## R2 run from a drawn start.
 static func roots(v: PackedVector3Array, n: PackedVector3Array, count: int, seed: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(maxi(count, 0) * 8)

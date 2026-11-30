@@ -561,8 +561,8 @@ func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
 		sp.generate({"look": look, "seed": seed, "face": LegalPad.DESK_Y})
 
 
-## The desk's set has stood ([SetPart]): the room's light and the candles that burn on it ([DeskLight]), each at its share, and what
-## casts a candle's shadow cut fine enough for its paraboloids ([ShadowCasters]).
+## The desk's set has stood ([SetPart]): the room's light and the candles that burn on it ([DeskLight]), each at its share, and
+## what casts a candle's shadow cut fine enough for its paraboloids ([ShadowCasters]).
 func set_stood(stood: Dictionary) -> void:
 	_light.build(look, (stood.get("generated", {}) as Dictionary).get("lit", []), _desk_seed)
 	_fill.visible = not _light.lights_room()
@@ -575,16 +575,16 @@ func _shine_lamp() -> void:
 	DeskFormat.shine_lamp(_lamp, _light, look, environment)
 
 
-## What is round the book as [member environment] says, dressed by its definition's [EnvironmentPart] with what its desk's look hands
-## in ([method environment_inputs]): its air laid out for the wide view as it is now.
+## What is round the book as [member environment] says, dressed by its definition's [EnvironmentPart] with what its desk's look
+## hands in ([method environment_inputs]): its air laid out for the wide view as it is now.
 func _dress_environment() -> void:
 	var p := part(EnvironmentPart) as EnvironmentPart
 	if p != null:
 		p.dress(environment)
 
 
-## What the book's desk hands its EnvironmentPart: the desk's top, its mood's light, the way through its window, the wide view and its
-## lens as they are now.
+## What the book's desk hands its EnvironmentPart: the desk's top, its mood's light, the way through its window, the wide view and
+## its lens as they are now.
 func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
 	var out := {"offset": Vector3(0.0, LegalPad.DESK_Y, 0.0), "ready": not look.is_empty(), "fov": _cam.fov}
 	if not look.is_empty():

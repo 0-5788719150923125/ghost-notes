@@ -6,23 +6,22 @@ extends Node
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/dispatch/dispatch_look_probe.gd 600 \
 ##       --out <dir>/d --note <a note .md> [--picture <png>] [--seed N] --times 3,8,20 [--every S] [--words W] [--live 1]
 ##
-## `--picture` stands in for every picture the note shows. `--every S` photographs every S seconds to the end. `--live 1`
-## hands the words a sentence at a time, a few seconds ahead, as a live reading does. `--sound <wav>` writes what the desk
-## sounds like over the whole run to a file. `--opening title` opens on the channel's name over the blur, and `--lead S`
-## gives the voice's first word S seconds in, as the intro's hold does. `--light K`, `--bright X`, `--shafts k=v,...`, `--fog k=v,...`, `--air a,b`
-## and `--heard a,b` are the Environment card's (tests/table/environment_flags.gd); `--terminal`, `--radar`, `--scope` and `--dial`
-## (each `#rrggbb`) the Props card's colors for the terminal's text, the radar's glow, the receiver's oscilloscope and its dial lamp;
-## `--trace figure|sweep` how the scope draws.
-## `--eye x,y,z --aim x,y,z` photographs from there instead of where the desk's camera is (the set's space, m), to see what no
-## shot holds - the printer's paper falling past the desk's end, say. With no Environment flag the note's own `environment:` block is
-## used. Each `play` mark plays what [method ScreenPlays.record_of] finds (a note played live, a video file), or `--film WHAT=PATH=SECS`
-## (a video by hand, each `=`-parted). `--voice <wav>` stands in for the heard audio (the SDR screen reads a voice's bands off it, the
-## scope its waveform): the recording's bands, through the receiver's band, and its waveform, whenever any word is said - the
-## screens show only the receiver's.
-## `--sdr 1` also writes that screen's own picture beside each photograph (`_sdr.png`). `--looks FROM,TO` draws nothing: it prints
-## where the camera looks every half second over that stretch, and the word then said, as the whole plan has it.
-## It prints where each action falls, and each step of the desk that holds the app's thread over [constant LONG_STEP] ms (a live
-## desk snaps its camera past a stall of a second), and asserts only that a frame is not uniform.
+## `--picture` stands in for every picture the note shows. `--every S` photographs every S seconds to the end. `--live 1` hands
+## the words a sentence at a time, a few seconds ahead, as a live reading does. `--sound <wav>` writes what the desk sounds like
+## over the whole run to a file. `--opening title` opens on the channel's name over the blur, and `--lead S` gives the voice's
+## first word S seconds in, as the intro's hold does. `--light K`, `--bright X`, `--shafts k=v,...`, `--fog k=v,...`, `--air a,b`
+## and `--heard a,b` are the Environment card's (tests/table/environment_flags.gd); `--terminal`, `--radar`, `--scope` and
+## `--dial` (each `#rrggbb`) the Props card's colors for the terminal's text, the radar's glow, the receiver's oscilloscope and
+## its dial lamp; `--trace figure|sweep` how the scope draws. `--eye x,y,z --aim x,y,z` photographs from there instead of where
+## the desk's camera is (the set's space, m), to see what no shot holds - the printer's paper falling past the desk's end, say.
+## With no Environment flag the note's own `environment:` block is used. Each `play` mark plays what [method
+## ScreenPlays.record_of] finds (a note played live, a video file), or `--film WHAT=PATH=SECS` (a video by hand, each `=`-parted).
+## `--voice <wav>` stands in for the heard audio (the SDR screen reads a voice's bands off it, the scope its waveform): the
+## recording's bands, through the receiver's band, and its waveform, whenever any word is said - the screens show only the
+## receiver's. `--sdr 1` also writes that screen's own picture beside each photograph (`_sdr.png`). `--looks FROM,TO` draws
+## nothing: it prints where the camera looks every half second over that stretch, and the word then said, as the whole plan has
+## it. It prints where each action falls, and each step of the desk that holds the app's thread over [constant LONG_STEP] ms (a
+## live desk snaps its camera past a stall of a second), and asserts only that a frame is not uniform.
 
 const W := 1280
 const H := 720
@@ -96,7 +95,8 @@ func _run() -> void:
 			"--film":
 				var f := String(args[i + 1]).split("=")
 				if f.size() == 3:
-					_films[f[0]] = {"kind": "file", "ready": true, "video": f[1], "secs": float(f[2]), "size": Vector2i(960, 720), "fps": 30.0, "sound": ""}
+					_films[f[0]] = {"kind": "file", "ready": true, "video": f[1], "secs": float(f[2]), "size": Vector2i(960, 720),
+						"fps": 30.0, "sound": ""}
 			"--times":
 				_times = []
 				for s in String(args[i + 1]).split(","):
@@ -110,7 +110,8 @@ func _run() -> void:
 		if not _films.has(what):
 			var made := ScreenPlays.record_of(what)
 			_films[what] = made
-			print("dispatch_look_probe: play %s - %s" % [what, "ready, %.1fs" % float(made.get("secs", 0.0)) if bool(made["ready"]) else String(made["why"])])
+			print("dispatch_look_probe: play %s - %s"
+				% [what, "ready, %.1fs" % float(made.get("secs", 0.0)) if bool(made["ready"]) else String(made["why"])])
 	if _environment.is_empty():
 		var head := FrontMatter.read_block(source)
 		if head.ok and head.data is Dictionary and (head.data as Dictionary).get("environment") is Dictionary:
@@ -240,7 +241,8 @@ func _run() -> void:
 		for w in words:
 			if float((w as Dictionary)["t0"]) <= desk._now and float(w["t1"]) >= desk._now - 0.3:
 				saying = String(w["text"])
-		print("dispatch_look_probe: t=%.1f (spread %.3f) %s - looking at %s, saying \"%s\"" % [want, st, path, desk.looking_at(desk._now), saying])
+		print("dispatch_look_probe: t=%.1f (spread %.3f) %s - looking at %s, saying \"%s\""
+			% [want, st, path, desk.looking_at(desk._now), saying])
 	if not _sound.is_empty():
 		_write_wav(_sound, audio)
 	print("dispatch_look_probe: done, %d flat" % _flat)

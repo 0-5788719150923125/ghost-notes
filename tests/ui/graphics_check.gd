@@ -122,7 +122,8 @@ func _tiers() -> void:
 	_ok(is_equal_approx(st.scaling_3d_scale, 2.0), "told 2x, a 1080p render's stage takes the whole of it")
 	st.size = Vector2i(3840, 2160)
 	await _frames(1)
-	_ok(is_equal_approx(st.scaling_3d_scale, 1.5), "a 4K stage, resized, is held to 1.5x under the cap (%.2f)" % st.scaling_3d_scale)
+	_ok(is_equal_approx(st.scaling_3d_scale, 1.5), "a 4K stage, resized, is held to 1.5x under the cap (%.2f)"
+		% st.scaling_3d_scale)
 	Graphics.overrides = {}
 	_ok(is_equal_approx(Graphics.supersample_for(Vector2i(640, 360), 1.0), 1.0)
 		and is_equal_approx(Graphics.supersample_for(Vector2i(8000, 8000), 2.0), 1.0),
@@ -156,7 +157,8 @@ func _shadows() -> void:
 	Graphics.apply()
 	var r5 := ShadowFilter.quality_radius()
 	_ok(r5 > r4, "the export's quality spreads a blur wider (%.1f > %.1f)" % [r5, r4])
-	_ok(is_equal_approx(on.shadow_blur * r5, width_on), "a light on the stage keeps its width (%.3f, %.3f)" % [on.shadow_blur * r5, width_on])
+	_ok(is_equal_approx(on.shadow_blur * r5, width_on), "a light on the stage keeps its width (%.3f, %.3f)"
+		% [on.shadow_blur * r5, width_on])
 	_ok(not is_equal_approx(off.shadow_blur * r5, width_off), "CONTROL: one off the stage, not rescaled, does not")
 	Graphics.tier_override = "live"
 	Graphics.apply()
@@ -183,7 +185,8 @@ func _kept_values() -> void:
 
 func _bounce() -> void:
 	print("-- bounce light reaches a format")
-	# From the default, whatever the author chose: set here in memory, as a probe's Settings never reach the disk, and theirs put back at the end
+	# From the default, whatever the author chose: set here in memory, as a probe's Settings never reach the disk, and theirs put
+	# back at the end
 	var authors: Variant = Settings.read(Graphics.SECTION, "bounce", false)
 	Settings.write(Graphics.SECTION, "bounce", false)
 	Graphics.apply()
@@ -206,7 +209,8 @@ func _bounce() -> void:
 		Graphics.dress(away)
 		return bool(Graphics.value("bounce")))
 	var read_away: bool = worker.wait_to_finish()
-	_ok(read_away and away.ssil_enabled, "handed in on a worker, it is %s where it is chosen on" % ("on" if away.ssil_enabled else "off"))
+	_ok(read_away and away.ssil_enabled, "handed in on a worker, it is %s where it is chosen on"
+		% ("on" if away.ssil_enabled else "off"))
 	Settings.write(Graphics.SECTION, "bounce", false)
 	Graphics.apply()
 	_ok(not away.ssil_enabled, "and follows the row after, off again")
@@ -233,8 +237,10 @@ func _resolution() -> void:
 	var sizes := {720: Vector2i(1280, 720), 1440: Vector2i(2560, 1440), 2160: Vector2i(3840, 2160)}
 	for lines in sizes:
 		Settings.write(Graphics.SECTION, "live_resolution", lines)
-		_ok(Graphics.stage_size(frame) == sizes[lines], "at %d lines a whole frame is %s (%s)" % [lines, str(sizes[lines]), str(Graphics.stage_size(frame))])
-	_ok(Graphics.stage_size(Vector2(608, 1080)) == Vector2i(1216, 2160) and Graphics.stage_size(Vector2(0.2, 0.2)) == Vector2i(1, 1),
+		_ok(Graphics.stage_size(frame) == sizes[lines], "at %d lines a whole frame is %s (%s)"
+			% [lines, str(sizes[lines]), str(Graphics.stage_size(frame))])
+	_ok(Graphics.stage_size(Vector2(608, 1080)) == Vector2i(1216, 2160) and Graphics.stage_size(Vector2(0.2, 0.2))
+		== Vector2i(1, 1),
 		"a portrait frame keeps its shape, and no frame is less than a pixel")
 	Graphics.tier_override = "export"
 	_ok(Graphics.stage_size(Vector2(2880, 1620)) == Vector2i(2880, 1620) and Graphics.value("resolution") == null
@@ -273,7 +279,8 @@ func _panel() -> void:
 	_refits = 0
 	res.select(0)
 	res.item_selected.emit(0)
-	_ok(Settings.read(Graphics.SECTION, "live_resolution", -1) == 720 and _refits == 1 and Graphics.stage_size(Vector2(1920, 1080)) == Vector2i(1280, 720),
+	_ok(Settings.read(Graphics.SECTION, "live_resolution", -1) == 720 and _refits == 1
+		and Graphics.stage_size(Vector2(1920, 1080)) == Vector2i(1280, 720),
 		"a resolution chosen is kept, and the stage's owner is asked to size it again (%d)" % _refits)
 	_ok(p.choice("bounce", "live") == p.choice("bounce", "export"), "a shared row is one control in both columns")
 	var st := Graphics.stage()
@@ -289,14 +296,16 @@ func _panel() -> void:
 		and is_equal_approx(st.scaling_3d_scale, Graphics.supersample_for(st.size, 2.0)) and st.scaling_3d_scale > 1.0,
 		"a live choice is kept and applied at once (%.2f on a %dx%d stage)" % [st.scaling_3d_scale, st.size.x, st.size.y])
 	p.reset_all()
-	_ok(Settings.read(Graphics.SECTION, "live_supersample", -1.0) == 1.0 and Settings.read(Graphics.SECTION, "export_supersample", -1.0) == 1.5
+	_ok(Settings.read(Graphics.SECTION, "live_supersample", -1.0) == 1.0
+		and Settings.read(Graphics.SECTION, "export_supersample", -1.0) == 1.5
 		and is_equal_approx(st.scaling_3d_scale, 1.0) and p.choice("supersample", "export").selected == 1
 		and Settings.read(Graphics.SECTION, "live_resolution", -1) == Graphics.LINES_AS_DRAWN and res.selected == 1,
 		"defaults puts every row back, kept, shown and applied")
 	# Who asks for the stage's time: measured while anyone does, the panel closing never ending the governor's asking
 	Graphics.measure(true, "governor")
 	Graphics.measure(false)
-	_ok(Graphics._measuring.has("governor") and not Graphics._measuring.has("panel"), "the panel's asking ends its own, never another's")
+	_ok(Graphics._measuring.has("governor") and not Graphics._measuring.has("panel"),
+		"the panel's asking ends its own, never another's")
 	Graphics.measure(false, "governor")
 	_ok(Graphics._measuring.is_empty(), "and with nobody asking, nothing is measured")
 	p.visible = false

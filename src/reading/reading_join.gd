@@ -211,7 +211,8 @@ func side_between(a: int, b: int, seat_of: Callable) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if side.is_empty() or b <= a:
 		return out
-	while _side_read < side.size() and int((side[_side_read] as Dictionary)["at"]) + ((side[_side_read] as Dictionary)["pcm"] as PackedFloat32Array).size() <= a:
+	while _side_read < side.size() and int((side[_side_read] as Dictionary)["at"]) \
+		+ ((side[_side_read] as Dictionary)["pcm"] as PackedFloat32Array).size() <= a:
 		_side_read += 1
 	for i in range(_side_read, side.size()):
 		var v: Dictionary = side[i]

@@ -89,10 +89,12 @@ func list_tools() -> Array:
 			"inputSchema": {"type": "object", "properties": {}}},
 		{"name": "act", "description": "Put acts into the episode's work - an act with the name of one already there replaces it. Each act is written exactly as in the format you were shown. Answered, act by act, with what it does: how long it runs, how far and how fast each moving thing goes, anything passing through anything (and the moment it does), and anything that could not be kept and why.",
 			"inputSchema": {"type": "object", "properties": {
-				"acts": {"type": "array", "items": {"type": "object"}, "description": "acts, each {name, beat, about, length, tracks, cues}"}},
+				"acts": {"type": "array", "items": {"type": "object"},
+					"description": "acts, each {name, beat, about, length, tracks, cues}"}},
 				"required": ["acts"]}},
 		{"name": "remove", "description": "Take acts out of the episode's work, by name.",
-			"inputSchema": {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"]}},
+			"inputSchema": {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string"}}},
+				"required": ["names"]}},
 		{"name": "watch", "description": "Watch one act on this episode's own table from the camera's place: one picture of six frames, start to end, left to right and down - one look.",
 			"inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}},
 		{"name": "model", "description": "What is built on this table as one act leaves it, close to and from four sides, by the table's own light: its shape, seen as the chair never sees it. A table with no assembly has nothing to show.",
@@ -130,7 +132,8 @@ func _call(name: String, args: Dictionary) -> Dictionary:
 			return await _model(args)
 		"submit":
 			return _submit()
-	return {"text": "There is no tool called \"%s\": parts, act, remove, watch, model and submit are the tools." % name, "error": true}
+	return {"text": "There is no tool called \"%s\": parts, act, remove, watch, model and submit are the tools." % name,
+		"error": true}
 
 
 ## The draft as written - the shape a one-reply answer has.
@@ -272,8 +275,10 @@ func _lay_ink() -> Array:
 			for it in fresh:
 				if String((it as Dictionary)["id"]) == String((r as Dictionary).get("id", "")):
 					tex = String((it as Dictionary)["tex"])
-			out.append("TeX could not set \"%s\": %s - write it so that it sets" % [tex.left(160), String((r as Dictionary).get("error", ""))])
-	Files.write_text(dir.path_join("preview").path_join(TableInk.FILE), JSON.stringify({"items": _laid.values(), "fonts": _fonts}))
+			out.append("TeX could not set \"%s\": %s - write it so that it sets"
+				% [tex.left(160), String((r as Dictionary).get("error", ""))])
+	Files.write_text(dir.path_join("preview").path_join(TableInk.FILE),
+		JSON.stringify({"items": _laid.values(), "fonts": _fonts}))
 	return out
 
 
@@ -284,7 +289,8 @@ func _remove(args: Dictionary) -> Dictionary:
 		if i >= 0:
 			gone.append(String((_acts[i] as Dictionary)["name"]))
 			_acts.remove_at(i)
-	return {"text": ("Taken out: %s. " % ", ".join(gone) if not gone.is_empty() else "Nothing by those names. ") + "Acts in the work now: %s." % _names()}
+	return {"text": ("Taken out: %s. " % ", ".join(gone) if not gone.is_empty() else "Nothing by those names. ")
+		+ "Acts in the work now: %s." % _names()}
 
 
 func _watch(args: Dictionary) -> Dictionary:
@@ -304,7 +310,8 @@ func _watch(args: Dictionary) -> Dictionary:
 	for f in got["frames"]:
 		frames.append("%.1f s" % float(f))
 	# a watch is one look of six frames: it spends one of the looks, not six
-	return {"text": "\"%s\", one picture of six frames, left to right and down: %s into it.\n%s\nLooks left: %d (a watch is one)." % [nm, ", ".join(frames), JUDGE, LOOKS - _looks],
+	return {"text": "\"%s\", one picture of six frames, left to right and down: %s into it.\n%s\nLooks left: %d (a watch is one)."
+		% [nm, ", ".join(frames), JUDGE, LOOKS - _looks],
 		"images": [got["image"]]}
 
 
@@ -327,7 +334,8 @@ func _model(args: Dictionary) -> Dictionary:
 func _submit() -> Dictionary:
 	var made := Motions.sanitize_acts(draft(), episode.beat_count())
 	if (made["acts"] as Array).is_empty():
-		return {"text": "No act can be kept yet - put acts first.%s" % (("\n" + "\n".join(made["notes"])) if not (made["notes"] as PackedStringArray).is_empty() else ""), "error": true}
+		return {"text": "No act can be kept yet - put acts first.%s"
+			% (("\n" + "\n".join(made["notes"])) if not (made["notes"] as PackedStringArray).is_empty() else ""), "error": true}
 	var unseen: Array = []
 	for a in made["acts"]:
 		# (what builds is known exactly from what `act` says of it: a look at it is the agent's to spend, never owed)

@@ -1,7 +1,8 @@
 # Formats as data
 
 **Status.** Under way. Every format is a definition in `data/formats/` assembled from parts by key (docs/formats.md, docs/parts.md);
-Studio is data alone; the book base, the desk family and Dispatch are on the world, set, environment and opening parts, Dispatch's
+Studio is data alone; the book base, the tablet, the desk family and Dispatch see through the world part (the desk family and
+Dispatch on the set, environment and opening parts too), Dispatch's
 chair on the attention part. What remains is each format's own motion and its truly-own pieces, then the rules that keep it.
 
 ## Next
@@ -15,7 +16,8 @@ chair on the attention part. What remains is each format's own motion and its tr
    the pad, page turns and spreads its parts; a desk set generator's numbers as its settings.
 4. **Table** - its parts off TableWork onto Work (physics, paint, sheets and ink, liquids, plumes and air, assembly, the game);
    TableWork deleted.
-5. **The reading formats** (book, notebook, tablet, comic, full, auto, likeness) - definitions of page and follower parts.
+5. **The reading formats** (book, notebook, tablet, comic, full, auto, likeness) - definitions of page and follower parts (the 3D ones,
+   the book base and the tablet, already see through the world part).
 6. **The rules** in docs.py: no script extends `Format`; a format's folder defines no laws, verbs, act parser or scheduler; the show
    audit runs on every format with a set, read off the registry.
 7. **Everything else as data**: what is heard round a scene (`Soundscape`, the Environment's sound elements), what drifts and lights

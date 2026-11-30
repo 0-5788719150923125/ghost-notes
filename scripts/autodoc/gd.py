@@ -1,4 +1,5 @@
-"""Reading GDScript without Godot: a script's header and classes, any constant as Python data, a script found by its name, and the formats' definitions and parts."""
+"""Reading GDScript without Godot: a script's header and classes, any constant as Python data, a script found by its name, and the
+formats' definitions and parts."""
 
 from __future__ import annotations
 

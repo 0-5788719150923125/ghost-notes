@@ -98,7 +98,8 @@ func _field_edges() -> void:
 	sf.add_box(Vector3.ZERO, Vector3.UP, Vector3.RIGHT, Vector3.BACK, 0.42, 0.9)
 	var texel := 2.0 * ((Vector3(half, relief + 1.4, half) - Vector3(-half, -relief, -half)).length()
 		* 0.5 + 0.5) / 128.0
-	# Find the shadow first (where it lands depends on the sun's azimuth and elevation), then walk a line out of it and measure the 10%-90% transition width.
+	# Find the shadow first (where it lands depends on the sun's azimuth and elevation), then walk a line out of it and measure
+	# the 10%-90% transition width.
 	var lit := 1.0
 	var dark := ShadowField.SHADOW_MIN
 	var best := Vector3.ZERO

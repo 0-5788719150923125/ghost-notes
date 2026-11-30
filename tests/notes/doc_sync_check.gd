@@ -380,8 +380,8 @@ func _check_outside_edit_survives() -> void:
 
 
 ## A voice taken out of the file by hand (a rename: one name gone, another come) stays out at the next autosave, the panel having
-## not touched it: the file had it, so its going is an edit. Controls, on the merge itself: a key the file never had (a default the
-## panel fills in) is kept, and so is every key where nothing says what the file had.
+## not touched it: the file had it, so its going is an edit. Controls, on the merge itself: a key the file never had (a default
+## the panel fills in) is kept, and so is every key where nothing says what the file had.
 func _check_outside_removal_stays() -> void:
 	_doc.allow_autosave_for_test()
 	var raw := FileAccess.get_file_as_string(_path)
@@ -391,7 +391,8 @@ func _check_outside_removal_stays() -> void:
 	while end >= 0 and raw.substr(end + 5, 1) == " ":
 		end = raw.find("\n    ", end + 1)
 	end = raw.find("\n---", at) if end < 0 else end
-	_write(raw.substr(0, end + 1) + "      Old Name:\n        voice: en_US-libritts-high\n        speaker: 9\n" + raw.substr(end + 1))
+	_write(raw.substr(0, end + 1) + "      Old Name:\n        voice: en_US-libritts-high\n        speaker: 9\n"
+		+ raw.substr(end + 1))
 	_doc.pull()                      # ghost reads it: three voices, one of them no cue uses
 	_ok(_ed._cast.cast_dict().has("Old Name"), "the fixture's extra voice was not read in")
 	var now := FileAccess.get_file_as_string(_path)
@@ -401,7 +402,8 @@ func _check_outside_removal_stays() -> void:
 	_ed._cast._turn.value = 2.2
 	await _wait(int(DocSource.AUTOSAVE_MS) + 900)
 	var after := FileAccess.get_file_as_string(_path)
-	_ok(after.contains("New Name:") and not after.contains("Old Name:"), "a voice renamed in the file came back under its old name too")
+	_ok(after.contains("New Name:") and not after.contains("Old Name:"),
+		"a voice renamed in the file came back under its old name too")
 	_ok(after.contains("turn: 2.2"), "the panel's own change was lost in reconciling with the file")
 	# ...and the file as it was, so what follows reads the cast it always did
 	var i := after.find("      New Name:\n")
@@ -420,7 +422,8 @@ func _check_outside_removal_stays() -> void:
 	var kept: Variant = DocSource.merge3(base, mine, {"voices": {"B": {"pace": 1.0}}}, {"voices": {"B": {"pace": 1.0}}})
 	_ok(((kept as Dictionary)["voices"] as Dictionary).has("A"), "control: a key the file never had was dropped")
 	var unknown: Variant = DocSource.merge3(base, mine, {"voices": {"B": {"pace": 1.0}}})
-	_ok(((unknown as Dictionary)["voices"] as Dictionary).has("A"), "control: with nothing saying what the file had, a key was dropped")
+	_ok(((unknown as Dictionary)["voices"] as Dictionary).has("A"),
+		"control: with nothing saying what the file had, a key was dropped")
 	_doc._autosave_for_test = false
 
 
@@ -585,7 +588,8 @@ func _check_the_look_travels() -> void:
 	_ok(Illustrations.style("sketch") == "Ballpoint: schematic, \"plain\".",
 		"the sketch style came back as %s" % JSON.stringify(Illustrations.style("sketch")))
 	_ok(Illustrations.references().size() == 1, "the reference images did not come back from the document")
-	_ok(String((_ed._block_cards.get("illustrations") as PicturesCard).list()._style.text) == style, "the panel's style box does not show the document's style")
+	_ok(String((_ed._block_cards.get("illustrations") as PicturesCard).list()._style.text) == style,
+		"the panel's style box does not show the document's style")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ref))
 
 
@@ -751,7 +755,8 @@ func _check_save_to() -> void:
 	var on_move := func(from: String, to: String) -> void: moves.append([from, to])
 	_doc.moved.connect(on_move)
 	await _wait(60)
-	_ok(mark.state() == "none" and _doc.save_state() == "none", "a script saved nowhere shows a mark that says saved (%s)" % mark.state())
+	_ok(mark.state() == "none" and _doc.save_state() == "none", "a script saved nowhere shows a mark that says saved (%s)"
+		% mark.state())
 	var te: TextEdit = _ed._text
 	te.insert_text_at_caret("A new script.\n")
 	# Fields set on an unsaved script travel into the file at Save….

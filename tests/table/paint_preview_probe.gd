@@ -1,17 +1,17 @@
 extends Node
 
-## NOT a test. The painted surface as the show draws it, at any moment, without playing up to it (next/painted_surface.md): an episode's
-## table stood from a copy of its folder (a take's sidecar names it), its acts scheduled on the take's word times, and then for each
-## moment asked for, the paint alone set to it ([method TablePaint.tick] - no bake, no physics: what is laid is a pure function of show
-## time) and the skin's own canvas drawn by the GPU and read back, laid over the bare surface as prop.gdshader lays it. Side by side with
-## the painted picture it was copied from, and how far each stands from it (OKLab x 100, on average over the surface, and the share of
-## it more than 10 off).
+## NOT a test. The painted surface as the show draws it, at any moment, without playing up to it (next/painted_surface.md): an
+## episode's table stood from a copy of its folder (a take's sidecar names it), its acts scheduled on the take's word times, and
+## then for each moment asked for, the paint alone set to it ([method TablePaint.tick] - no bake, no physics: what is laid is a
+## pure function of show time) and the skin's own canvas drawn by the GPU and read back, laid over the bare surface as
+## prop.gdshader lays it. Side by side with the painted picture it was copied from, and how far each stands from it (OKLab x 100,
+## on average over the surface, and the share of it more than 10 off).
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table/paint_preview_probe.gd 1500 --take=<user://generative/take_N.json> \
 ##       --at=600,1800,2640 --out=<dir>
 ##
-## Read-only: the episode is copied, never written; the pictures go to `--out` (`paint_<t>.png` each, and `paint_strip.png`: the picture,
-## then each moment).
+## Read-only: the episode is copied, never written; the pictures go to `--out` (`paint_<t>.png` each, and `paint_strip.png`: the
+## picture, then each moment).
 
 const EBP := preload("res://tests/table/episode_bake_probe.gd")
 var format: TableFormat
@@ -72,10 +72,12 @@ func _run() -> void:
 	for j in spoken.size():
 		var t0: float = format._est[j] if j < format._est.size() else float(j) * 0.4
 		var t1: float = format._est[j + 1] if j + 1 < format._est.size() else t0 + 0.4
-		words.append({"text": spoken[j], "t0": t0, "t1": minf(t1, t0 + 0.6), "sentence": j / 12, "speaker": "Narrator", "emph": 0})
+		words.append({"text": spoken[j], "t0": t0, "t1": minf(t1, t0 + 0.6), "sentence": j / 12, "speaker": "Narrator",
+			"emph": 0})
 	subs.words = words
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 	print("paint_preview_probe: stood and scheduled in %d ms" % (Time.get_ticks_msec() - clock))
 	var tp: TablePaint = format._work.paint
@@ -126,8 +128,9 @@ func _run() -> void:
 	get_tree().quit(0)
 
 
-## The skin's color canvas [param canvas] laid over the bare surface [param bare] (linear) as prop.gdshader lays it: its color taken out of
-## its coverage, decoded, and mixed over the bare by that coverage - an sRGB picture of the surface seen from its front.
+## The skin's color canvas [param canvas] laid over the bare surface [param bare] (linear) as prop.gdshader lays it: its color
+## taken out of its coverage, decoded, and mixed over the bare by that coverage - an sRGB picture of the surface seen from its
+## front.
 static func _over_bare(canvas: Image, bare: Color) -> Image:
 	var w := canvas.get_width()
 	var h := canvas.get_height()
@@ -143,8 +146,8 @@ static func _over_bare(canvas: Image, bare: Color) -> Image:
 	return out
 
 
-## How far picture [param img] stands from [param ref] (same size) where the reference is the surface: `Vector2(on average, the share more
-## than 10 off)`, OKLab x 100.
+## How far picture [param img] stands from [param ref] (same size) where the reference is the surface: `Vector2(on average, the
+## share more than 10 off)`, OKLab x 100.
 static func _off(img: Image, ref: Image) -> Vector2:
 	var sum := 0.0
 	var n := 0

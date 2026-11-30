@@ -8,18 +8,19 @@ extends SceneTree
 ##
 ## Not `--headless`: every claim is a measurement of a rendered frame.
 ##
-## The measure is an edge. A black half beside a white half, blurred, rises as the Gaussian's own integral, so half the distance from
-## its 16% to its 84% is the sigma drawn, and its 10% to 90% is how far an outline is spread. The shader reads the screen's mips
-## (Godot builds each level with a Gaussian); how much blur one level carries is measured here (`level_sigma`): a guess of 1.1
-## makes every blur 1.9 times as wide as asked.
+## The measure is an edge. A black half beside a white half, blurred, rises as the Gaussian's own integral, so half the distance
+## from its 16% to its 84% is the sigma drawn, and its 10% to 90% is how far an outline is spread. The shader reads the screen's
+## mips (Godot builds each level with a Gaussian); how much blur one level carries is measured here (`level_sigma`): a guess of
+## 1.1 makes every blur 1.9 times as wide as asked.
 ##
-## Two-sided: the instrument reads the unblurred edge as sharp and the guessed blur as too wide, and the title screen's band rejects
-## both widths judged against it.
+## Two-sided: the instrument reads the unblurred edge as sharp and the guessed blur as too wide, and the title screen's band
+## rejects both widths judged against it.
 
 const SHADER := preload("res://shaders/table_intro.gdshader")
-## A 10 cm thing on the table stands about this share of the frame's height (the set dresser is told so), and the title screen spreads
-## an outline over between SPREAD.x and SPREAD.y times that. The widths judged against it: the lens's softest bokeh as a Gaussian (a
-## sigma of 6.2 px whatever the frame, measured off an edge half a meter out at dof_blur_amount 0.16), too sharp; 0.0825, too soft.
+## A 10 cm thing on the table stands about this share of the frame's height (the set dresser is told so), and the title screen
+## spreads an outline over between SPREAD.x and SPREAD.y times that. The widths judged against it: the lens's softest bokeh as a
+## Gaussian (a sigma of 6.2 px whatever the frame, measured off an edge half a meter out at dof_blur_amount 0.16), too sharp;
+## 0.0825, too soft.
 const THING := 1.0 / 6.0
 const SPREAD := Vector2(0.3, 1.0)
 const TOO_SHARP := 0.0086
@@ -46,7 +47,8 @@ func _run() -> void:
 		var edge := _edge(size, false)
 		# the instrument: an unblurred edge reads as sharp
 		var bare := await _render(edge, size, -1.0)
-		_ok(_sigma(bare, size, false) < 1.0, "%s: the unblurred edge reads %.1f px wide - the instrument cannot see a sharp edge" % [size, _sigma(bare, size, false)])
+		_ok(_sigma(bare, size, false) < 1.0, "%s: the unblurred edge reads %.1f px wide - the instrument cannot see a sharp edge"
+			% [size, _sigma(bare, size, false)])
 		for w in [0.02, 0.05, TitleCard.BLUR]:
 			var want: float = w
 			var img := await _render(edge, size, want)
@@ -55,7 +57,8 @@ func _run() -> void:
 			var mid := _crossing(_row(img, size.y / 2), 0.5)
 			_ok(absf(mid - size.x * 0.5) < 1.5, "%s at %.3f: the edge moved, to %.1f from %d" % [size, want, mid, size.x / 2])
 			var rough := _roughness(_row(img, size.y / 2))
-			_ok(rough <= 3.0 / 255.0, "%s at %.3f: steps in the blur (a second difference of %.4f) - the mips' texels show" % [size, want, rough])
+			_ok(rough <= 3.0 / 255.0, "%s at %.3f: steps in the blur (a second difference of %.4f) - the mips' texels show"
+				% [size, want, rough])
 		# round: across the frame as along it
 		var across := await _render(_edge(size, true), size, 0.05)
 		var along := await _render(edge, size, 0.05)
@@ -64,17 +67,23 @@ func _run() -> void:
 		_ok(absf(a / b - 1.0) < 0.05, "%s: %.1f px wide down the frame, %.1f across it" % [size, a, b])
 		# the calibration is what makes it right: the guess draws far too wide
 		var guess := await _render(edge, size, 0.05, 1.1)
-		_ok(_sigma(guess, size, false) / size.y > 0.05 * 1.5, "%s: the uncalibrated level drew %.4f for 0.05 - the instrument cannot tell" % [size, _sigma(guess, size, false) / size.y])
-	# the title screen leaves only colors, and no more blur than that: an outline spread over between SPREAD.x and SPREAD.y things'
-	# heights - and both widths judged against it fall outside
+		_ok(_sigma(guess, size, false) / size.y > 0.05 * 1.5,
+			"%s: the uncalibrated level drew %.4f for 0.05 - the instrument cannot tell"
+			% [size, _sigma(guess, size, false) / size.y])
+	# the title screen leaves only colors, and no more blur than that: an outline spread over between SPREAD.x and SPREAD.y
+	# things' heights - and both widths judged against it fall outside
 	var size := Vector2i(1280, 720)
 	var edge := _edge(size, false)
 	var things := _rise(await _render(edge, size, TitleCard.BLUR), size) / size.y / THING
-	_ok(things >= SPREAD.x and things <= SPREAD.y, "the title screen spreads an outline over %.2f things' heights, outside %.2f-%.2f" % [things, SPREAD.x, SPREAD.y])
+	_ok(things >= SPREAD.x and things <= SPREAD.y,
+		"the title screen spreads an outline over %.2f things' heights, outside %.2f-%.2f" % [things, SPREAD.x, SPREAD.y])
 	var sharp := _rise(await _render(edge, size, TOO_SHARP), size) / size.y / THING
 	var soft := _rise(await _render(edge, size, TOO_SOFT), size) / size.y / THING
-	_ok(sharp < SPREAD.x and soft > SPREAD.y, "the band does not separate the widths judged against it: %.2f at %.2f, %.2f at %.2f" % [sharp, TOO_SHARP, soft, TOO_SOFT])
-	print("intro_blur_check: %s (%d checks, %d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
+	_ok(sharp < SPREAD.x and soft > SPREAD.y,
+		"the band does not separate the widths judged against it: %.2f at %.2f, %.2f at %.2f"
+		% [sharp, TOO_SHARP, soft, TOO_SOFT])
+	print("intro_blur_check: %s (%d checks, %d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
 

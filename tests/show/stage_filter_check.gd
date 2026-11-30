@@ -164,7 +164,8 @@ func _check_each_filter_acts() -> void:
 		var soft_f := 0.0
 		for frame in FRAMES:
 			f = maxf(f, _changed_fraction(await _render({String(key): 1.0}, frame), _plain))
-			soft_f = maxf(soft_f, _changed_fraction(await _render({String(key): float(Filters_.REGISTRY[key]["default"])}, frame), _plain))
+			soft_f = maxf(soft_f,
+				_changed_fraction(await _render({String(key): float(Filters_.REGISTRY[key]["default"])}, frame), _plain))
 		print("stage_filter_check: '%s' moves %.1f%% of the frame at 1.0" % [key, f * 100.0])
 		_ok(f > 0.02, "filter '%s' at full strength moved %.2f%% of the pixels - "
 			% [key, f * 100.0] + "it is doing nothing")

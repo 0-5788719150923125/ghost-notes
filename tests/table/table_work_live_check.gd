@@ -12,14 +12,16 @@ extends Node
 ## - What runs, runs: the clock's minute hand 30 degrees on five minutes in; the brew's steam a trail, never tufts - its young
 ##   puffs born no further apart than half a puff's size takes to rise (control: every other one left out is caught); a jar of ink
 ##   tipped over the brew pours by itself (next/table_physics.md) - its stream shows while it flows and none after, the jar holds
-##   less and the brew more, the brew is its new color when the pour is done; a cue's burst and the hatchlings' huffs have particles.
+##   less and the brew more, the brew is its new color when the pour is done; a cue's burst and the hatchlings' huffs have
+##   particles.
 ## - A scrub in the same episode is a seek ([method TableFormat._seek_to]): the reading started again from a word before the grind
 ##   (its words timed from 0, the document naming where it starts) keeps the table, its work and what was baked - nothing built or
 ##   baked again, the new reading's clock where its first word was heard before, the pestle drawn where it was at that moment.
 ## - A skip ahead lands in the world the reading would have reached: a reading's first words heard, then started again past the
 ##   grind's word - the acts of the words skipped are placed before the landing, each at its written length, never all at once.
-## - Its air changed live (the Environment card) is drawn at once and nothing else is built again: the things stand as they stood, and
-##   no build is asked for; the control, a thing changed live, asks for the table built again - on a worker, never this thread.
+## - Its air changed live (the Environment card) is drawn at once and nothing else is built again: the things stand as they stood,
+##   and no build is asked for; the control, a thing changed live, asks for the table built again - on a worker, never this
+##   thread.
 ## - A reading from the top again is no scrub: the table and its work stand, its clock starts over and its plan takes the new
 ##   intro; the control, the same reading named as a scrub to its first word, has its clock put on.
 ## - The control: the same table with no acts - nothing scheduled, no stream, no cue - and its clock still runs; its acts written
@@ -28,9 +30,11 @@ extends Node
 ## A boot probe (the format reaches the Director); no GPU - what is checked is where things are, never pixels.
 
 const DIR := "user://table_work_live_check"
-const MATERIALS := {"iron": {"kind": "metal", "color": "#2c2a28"}, "brew": {"kind": "liquid", "color": "#3a6a3a", "color2": "#c8e0b0"},
+const MATERIALS := {"iron": {"kind": "metal", "color": "#2c2a28"},
+	"brew": {"kind": "liquid", "color": "#3a6a3a", "color2": "#c8e0b0"},
 	"stone": {"kind": "stone", "color": "#8a8580"}, "leaf": {"kind": "plant", "color": "#4a6a2a"},
-	"glass": {"kind": "ceramic", "color": "#5a7a9a"}, "ink": {"kind": "liquid", "color": "#7a2050"}, "brass": {"kind": "metal", "color": "#b08d3c"}}
+	"glass": {"kind": "ceramic", "color": "#5a7a9a"}, "ink": {"kind": "liquid", "color": "#7a2050"},
+		"brass": {"kind": "metal", "color": "#b08d3c"}}
 
 var format: TableFormat
 var subs: Subtitles
@@ -51,7 +55,8 @@ func _ok(cond: bool, what: String) -> void:
 static func _table() -> Dictionary:
 	return {"materials": MATERIALS, "things": [
 		{"name": "cauldron", "at": [-30, -20], "parts": [
-			{"shape": "lathe", "profile": [[0, 0], [10, 0], [12, 10], [12.4, 12], [11.6, 12], [10, 1.5], [0, 1.5]], "material": "iron"},
+			{"shape": "lathe", "profile": [[0, 0], [10, 0], [12, 10], [12.4, 12], [11.6, 12], [10, 1.5], [0, 1.5]],
+				"material": "iron"},
 			{"name": "brew", "shape": "lathe", "profile": [[0, 1.5], [9.9, 1.5], [11, 9], [0, 9]], "material": "brew",
 				"points": {"mouth": [0, 9, 0]}, "start": {"boil": 0.6}, "emits": {"kind": "steam", "at": "mouth"}}]},
 		{"name": "mortar", "at": [25, -22], "parts": [
@@ -59,30 +64,38 @@ static func _table() -> Dictionary:
 				"material": "stone", "points": {"floor": [0, 1.2, 0]}},
 			{"name": "herbs", "shape": "ball", "size": [3, 1, 3], "at": [0, 1.2, 0], "material": "leaf"}]},
 		{"name": "pestle", "at": [38, -18], "parts": [
-			{"name": "pestle", "shape": "lathe", "profile": [[0, 0], [1.1, 0, 0.5], [0.8, 4], [0.9, 12], [0, 12.4]], "smooth": true,
+			{"name": "pestle", "shape": "lathe", "profile": [[0, 0], [1.1, 0, 0.5], [0.8, 4], [0.9, 12], [0, 12.4]],
+				"smooth": true,
 				"material": "stone", "joint": {"kind": "free"}, "points": {"tip": [0, 0, 0], "grip": [0, 12, 0]}}]},
 		{"name": "jar", "at": [-48, -10], "parts": [
-			{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [2.4, 8.6], [2.4, 9.4], [2.1, 9.4], [2.1, 8.6], [2.7, 8], [2.7, 0.3], [0, 0.3]],
+			{"shape": "lathe",
+				"profile": [[0, 0], [3, 0], [3, 8], [2.4, 8.6], [2.4, 9.4], [2.1, 9.4], [2.1, 8.6], [2.7, 8], [2.7, 0.3],
+				[0, 0.3]],
 				"material": "glass"},
-			{"name": "ink", "shape": "lathe", "profile": [[0, 0.3], [2.7, 0.3], [2.7, 7], [0, 7]], "material": "ink", "points": {"lip": [2.4, 9.4, 0]}}]},
+			{"name": "ink", "shape": "lathe", "profile": [[0, 0.3], [2.7, 0.3], [2.7, 7], [0, 7]], "material": "ink",
+				"points": {"lip": [2.4, 9.4, 0]}}]},
 		{"name": "clock", "at": [50, -32], "parts": [
-			{"shape": "lathe", "profile": [[0, 0], [5, 0], [5, 1], [0, 1]], "turn": [90, 0, 0], "at": [0, 7, 0], "material": "brass"},
+			{"shape": "lathe", "profile": [[0, 0], [5, 0], [5, 1], [0, 1]], "turn": [90, 0, 0], "at": [0, 7, 0],
+				"material": "brass"},
 			{"name": "minute hand", "shape": "box", "size": [0.3, 4, 0.1], "at": [0, 7, 1.1], "material": "iron",
 				"joint": {"kind": "hinge", "at": [0, 7, 1.1], "axis": [0, 0, 1]}, "runs": {"law": "turn", "rate": -0.1}}]}],
-		"sound": {"creatures": [{"name": "hatchlings", "size": 0.25, "breath": 0.6, "calls": ["purr", "chirp", "huff"], "count": 3,
+		"sound": {"creatures": [{"name": "hatchlings", "size": 0.25, "breath": 0.6, "calls": ["purr", "chirp", "huff"],
+			"count": 3,
 			"rate": 12, "side": 0.4, "near": 0.4, "awake": [0.6, 0.8]}]}}
 
 
 ## The work: card 1's jar poured into the brew, card 2's herbs ground, the close's brew lit.
 static func _acts() -> Dictionary:
 	return {"acts": [
-		# ...up, over the cauldron's rim and down beside it, never through it, and set down on the table after its pour (a thing an act moves is
-		# solid: left in the air it is let go, and stopped at the rim it falls into the brew)
+		# ...up, over the cauldron's rim and down beside it, never through it, and set down on the table after its pour (a thing
+		# an act moves is solid: left in the air it is let go, and stopped at the rim it falls into the brew)
 		{"name": "fetch-jar", "beat": 1, "about": "the jar is carried to the cauldron", "length": 3,
-			"tracks": [{"thing": "jar", "law": "path", "keys": [{"at": 0.0}, {"at": 0.35, "by": [0, 22, 0]}, {"at": 0.8, "by": [32, 22, -10]},
+			"tracks": [{"thing": "jar", "law": "path",
+				"keys": [{"at": 0.0}, {"at": 0.35, "by": [0, 22, 0]}, {"at": 0.8, "by": [32, 22, -10]},
 				{"at": 1.0, "by": [32, 15, -10]}]}]},
 		{"name": "pour-ink", "beat": 1, "about": "the ink is poured into the brew", "length": 4,
-			"tracks": [{"thing": "jar", "law": "path", "keys": [{"at": 0.1}, {"at": 0.35, "turn": [0, 0, 110]}, {"at": 0.75, "turn": [0, 0, 110]}, {"at": 0.85}]},
+			"tracks": [{"thing": "jar", "law": "path",
+				"keys": [{"at": 0.1}, {"at": 0.35, "turn": [0, 0, 110]}, {"at": 0.75, "turn": [0, 0, 110]}, {"at": 0.85}]},
 				{"thing": "jar", "law": "carry", "to": [-8, 0, -10], "lift": 8, "down": true, "between": [0.86, 1.0]},
 				{"thing": "cauldron", "part": "brew", "law": "to", "value": "#5a2a6a", "between": [0.3, 0.9]}],
 			"cues": [{"at": 0.5, "where": "cauldron.mouth", "burst": {"look": "smoke", "count": 12, "colors": ["#c0a8d8"]}}]},
@@ -116,7 +129,8 @@ func _run() -> void:
 	_live_air()
 	_laid_rests()
 	_control()
-	print("table_work_live_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
+	print("table_work_live_check: %s (%d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	get_tree().quit(0 if _fails == 0 else 1)
 
 
@@ -132,7 +146,8 @@ func _build(acts: Variant) -> void:
 		a.close()
 	elif FileAccess.file_exists(DIR.path_join("acts.json")):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR.path_join("acts.json")))
-	var positions := [{"name": "the base", "asks": "x", "work": "the ink is poured in"}, {"name": "the heart", "asks": "y", "work": "the herbs are ground"}]
+	var positions := [{"name": "the base", "asks": "x", "work": "the ink is poured in"},
+		{"name": "the heart", "asks": "y", "work": "the herbs are ground"}]
 	var plan := {"look": {"candles": 0}, "spread": {"positions": positions}, "work_close": "the brew glows"}
 	var cards: Array = []
 	for i in 2:
@@ -143,7 +158,8 @@ func _build(acts: Variant) -> void:
 		var text := "Some words said about it at an easy pace for a while, and then a few more words after that."
 		if String(m.get("say", "")) == "say:work:2":
 			text = "Into the mortar they go and now we <!-- act: grind --> grind them slowly round and round, a little more, until they are fine."
-		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": text if not String(m.get("say", "")).is_empty() else ""})
+		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": text if not String(m.get("say", "")).is_empty()
+			else ""})
 	var script := CardReading.compose(passages)
 	var doc := {"show": "table-work-live-check", "seed": 4, "dir": DIR, "plan": plan, "cards": cards}
 	subs.words = load("res://tests/table/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
@@ -151,7 +167,8 @@ func _build(acts: Variant) -> void:
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 
 
@@ -180,26 +197,32 @@ func _action_t0(kind: String, card := 0) -> float:
 func _worked() -> void:
 	_build(_acts())
 	var w = format._work
-	_ok((w.acts as Array).size() == 4 and (w.notes as PackedStringArray).is_empty(), "the work is found on the table: %d acts kept, said against it: %s" % [(w.acts as Array).size(), "; ".join(w.notes)])
+	_ok((w.acts as Array).size() == 4 and (w.notes as PackedStringArray).is_empty(),
+		"the work is found on the table: %d acts kept, said against it: %s" % [(w.acts as Array).size(), "; ".join(w.notes)])
 	_ok((w.runs as Array).size() == 4, "every act is scheduled: %d" % (w.runs as Array).size())
 	var fetch := _run_of("fetch-jar")
 	var grind := _run_of("grind")
 	var close := _run_of("light-brew")
-	_ok(not fetch.is_empty() and float(fetch["t0"]) >= _action_t0("work", 1) and float(fetch["t0"]) < INF, "card 1's work begins after its `work 1`: %s, the mark %s" % [fetch.get("t0"), _action_t0("work", 1)])
+	_ok(not fetch.is_empty() and float(fetch["t0"]) >= _action_t0("work", 1) and float(fetch["t0"]) < INF,
+		"card 1's work begins after its `work 1`: %s, the mark %s" % [fetch.get("t0"), _action_t0("work", 1)])
 	_ok(not close.is_empty() and float(close["t0"]) >= _action_t0("spread"), "the close's work begins after the spread")
 	var cue_si := -1
 	for c in format._plan.parse.get("cues", []):
 		if String((c as Dictionary)["name"]) == "grind":
 			cue_si = int((c as Dictionary)["si"])
-	_ok(cue_si >= 0 and not grind.is_empty() and absf(float(grind["t0"]) - float((subs.words[cue_si] as Dictionary)["t0"])) < 0.05,
-		"the cued act starts at its word: %s, its word %s" % [grind.get("t0"), (subs.words[cue_si] as Dictionary)["t0"] if cue_si >= 0 else "none"])
+	_ok(cue_si >= 0 and not grind.is_empty() and absf(float(grind["t0"]) - float((subs.words[cue_si] as Dictionary)["t0"]))
+		< 0.05,
+		"the cued act starts at its word: %s, its word %s"
+			% [grind.get("t0"), (subs.words[cue_si] as Dictionary)["t0"] if cue_si >= 0 else "none"])
 	# the clock runs
 	_posed(300.0)
 	var hand: Node3D = null
 	for wk in w.works:
 		if String((wk as Dictionary)["name"]) == "minute hand":
 			hand = (wk as Dictionary)["node"]
-	_ok(hand != null and absf(-rad_to_deg(hand.transform.basis.get_euler().z) - 30.0) < 0.1, "the clock's minute hand is 30 degrees on five minutes in: %s" % (str(-rad_to_deg(hand.transform.basis.get_euler().z)) if hand != null else "no hand"))
+	_ok(hand != null and absf(-rad_to_deg(hand.transform.basis.get_euler().z) - 30.0) < 0.1,
+		"the clock's minute hand is 30 degrees on five minutes in: %s"
+		% (str(-rad_to_deg(hand.transform.basis.get_euler().z)) if hand != null else "no hand"))
 	# the steam rises at every moment looked at
 	var steamy := 0
 	for t in [5.0, 31.0, 77.0, 140.0]:
@@ -234,10 +257,13 @@ func _worked() -> void:
 				most = maxf(most, float(list[i]) - float(list[i - 1]))
 			return most
 		var halved: Array = births.filter(func(b: float) -> bool: return births.find(b) % 2 == 0)
-		_ok(births.size() > 4 and float(gap.call(births)) <= spacing + 0.001, "the steam is a trail: %d puffs in the air, at most %.3f s apart (a trail's %.3f)" % [
+		_ok(births.size() > 4 and float(gap.call(births)) <= spacing + 0.001,
+			"the steam is a trail: %d puffs in the air, at most %.3f s apart (a trail's %.3f)" % [
 			births.size(), float(gap.call(births)), spacing])
-		_ok(float(gap.call(halved)) > spacing + 0.001, "control: every other puff left out leaves gaps (%.3f s)" % float(gap.call(halved)))
-	# The tip is the pour: its stream while it flows and not after, the jar emptier and the brew fuller; the brew its new color once poured
+		_ok(float(gap.call(halved)) > spacing + 0.001, "control: every other puff left out leaves gaps (%.3f s)"
+			% float(gap.call(halved)))
+	# The tip is the pour: its stream while it flows and not after, the jar emptier and the brew fuller; the brew its new color
+	# once poured
 	var pour := _run_of("pour-ink")
 	var ph: TablePhysics = w.physics
 	var ink := -1
@@ -263,11 +289,13 @@ func _worked() -> void:
 		var after_shown := false
 		for s in ph._streams:
 			after_shown = after_shown or (s as MeshInstance3D).visible
-		_ok(mid_shown and not after_shown, "the stream shows while the ink pours (%s) and not after (%s)" % [mid_shown, after_shown])
+		_ok(mid_shown and not after_shown, "the stream shows while the ink pours (%s) and not after (%s)"
+			% [mid_shown, after_shown])
 		var f1: Dictionary = ph.frame_at(float(pour["t1"]) + 1.5)
 		var ink1 := float((f1["liq"] as PackedFloat32Array)[ink * 16])
 		var brew1 := float((f1["liq"] as PackedFloat32Array)[brew * 16])
-		_ok(ink1 < ink0 * 0.8 and brew1 > brew0 + (ink0 - ink1) * 0.5, "tipped over the brew, the jar went from %.0f to %.0f ml and the brew from %.0f to %.0f" % [
+		_ok(ink1 < ink0 * 0.8 and brew1 > brew0 + (ink0 - ink1) * 0.5,
+			"tipped over the brew, the jar went from %.0f to %.0f ml and the brew from %.0f to %.0f" % [
 			ink0 * 1e6, ink1 * 1e6, brew0 * 1e6, brew1 * 1e6])
 		var bi: int = w._work_of(w._thing_named("cauldron"), "brew")
 		var c: Color = ((w.works[bi] as Dictionary)["mats"][0] as ShaderMaterial).get_shader_parameter("color")
@@ -276,19 +304,22 @@ func _worked() -> void:
 		_ok(false, "the pour, the jar's ink or the cauldron's brew was not found (%d, %d)" % [ink, brew])
 	# The pestle's shade goes with it: gone while it grinds in the bowl, back where it stood before
 	var pi: int = w._thing_named("pestle")
-	var shade: Node3D = ((w.things[pi] as Dictionary)["shades"][0] as Dictionary)["node"] if not ((w.things[pi] as Dictionary)["shades"] as Array).is_empty() else null
+	var shade: Node3D = ((w.things[pi] as Dictionary)["shades"][0] as Dictionary)["node"] \
+		if not ((w.things[pi] as Dictionary)["shades"] as Array).is_empty() else null
 	if shade != null:
 		_posed(float(grind["t0"]) - 1.0)
 		var before := shade.visible
 		_posed(lerpf(float(grind["t0"]), float(grind["t1"]), 0.5))
-		_ok(before and not shade.visible, "the pestle's shade does not leave with it: before %s, while it grinds %s" % [before, shade.visible])
+		_ok(before and not shade.visible, "the pestle's shade does not leave with it: before %s, while it grinds %s"
+			% [before, shade.visible])
 	else:
 		_ok(false, "the pestle has no shade to follow it")
 	# the cue's burst and the hatchlings' huffs have their particles
 	var air = w._air
 	var bursts: Array = air.bursts if air != null else []
 	var counts: Array = bursts.map(func(b: Dictionary) -> int: return ((b["layer"] as Dictionary)["mm"] as MultiMesh).instance_count)
-	_ok(counts.size() == 2 and int(counts[0]) > 0 and int(counts[1]) > 0, "the cue's burst and the huffs' puffs were not born: %s" % str(counts))
+	_ok(counts.size() == 2 and int(counts[0]) > 0 and int(counts[1]) > 0, "the cue's burst and the huffs' puffs were not born: %s"
+		% str(counts))
 	_ok(not (w._huffs as Array).is_empty(), "the hatchlings never huff in an hour")
 
 
@@ -331,13 +362,17 @@ func _seek() -> void:
 	format.bind_captions(subs)
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, at)
 	var after: Variant = ph.pose_of(pestle, at)
-	_ok(is_same(format._work, w), "the seek: the table is %s" % ("the one standing" if is_same(format._work, w) else "BUILT AGAIN"))
-	_ok(absf(format._follow.offset - (t_start - 0.25)) < 1e-3, "the seek: the new reading's clock is put %.2f s on - where its first word was heard, %.2f s" % [
+	_ok(is_same(format._work, w), "the seek: the table is %s"
+		% ("the one standing" if is_same(format._work, w) else "BUILT AGAIN"))
+	_ok(absf(format._follow.offset - (t_start - 0.25)) < 1e-3,
+		"the seek: the new reading's clock is put %.2f s on - where its first word was heard, %.2f s" % [
 		format._follow.offset, t_start - 0.25])
-	_ok(absf(ph.baked_to() - baked) < 1e-3, "the seek: what was baked stands - to %.2f s, where it was %.2f s" % [ph.baked_to(), baked])
+	_ok(absf(ph.baked_to() - baked) < 1e-3, "the seek: what was baked stands - to %.2f s, where it was %.2f s"
+		% [ph.baked_to(), baked])
 	_ok(before != null and after != null and (after as Transform3D).origin.distance_to((before as Transform3D).origin) < 1e-4,
 		"the seek: the pestle at %.1f s of the episode is where it was drawn before" % at)
 
@@ -354,7 +389,8 @@ func _skip() -> void:
 	w._last_now = -INF
 	w._plan_key = ""
 	var heard_to := float((words[4] as Dictionary)["t1"])
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	w.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, heard_to)
 	_ok(_run_of("grind").is_empty(), "the skip: before it, the grind's word not heard, the grind is not placed")
 	# ...and started again a few words past the grind's
@@ -382,26 +418,31 @@ func _skip() -> void:
 	subs.words = []
 	format.bind_captions(subs)
 	format._ensure_doc()
-	_ok(is_same(format._work, w), "the skip: the table is %s" % ("the one standing" if is_same(format._work, w) else "BUILT AGAIN"))
+	_ok(is_same(format._work, w), "the skip: the table is %s"
+		% ("the one standing" if is_same(format._work, w) else "BUILT AGAIN"))
 	var at: float = format._follow.offset
 	subs.words = again.slice(0, 8)
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	w.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, at)
 	for act in [["fetch-jar", 3.0], ["pour-ink", 4.0]]:
 		var r := _run_of(String(act[0]))
-		_ok(not r.is_empty() and float(r["t1"]) - float(r["t0"]) >= float(act[1]) * 0.9, "the skip: %s runs its written %.0f s, not squeezed: %s" % [act[0], float(act[1]),
+		_ok(not r.is_empty() and float(r["t1"]) - float(r["t0"]) >= float(act[1]) * 0.9,
+			"the skip: %s runs its written %.0f s, not squeezed: %s" % [act[0], float(act[1]),
 			"not placed" if r.is_empty() else "%.2f s" % (float(r["t1"]) - float(r["t0"]))])
-		_ok(not r.is_empty() and float(r["t1"]) <= at + 0.01, "the skip: %s is done before the reading lands at %.2f s: %s" % [act[0], at, "not placed" if r.is_empty() else "it ends at %.2f s" % float(r["t1"])])
+		_ok(not r.is_empty() and float(r["t1"]) <= at + 0.01, "the skip: %s is done before the reading lands at %.2f s: %s"
+			% [act[0], at, "not placed" if r.is_empty() else "it ends at %.2f s" % float(r["t1"])])
 	var g := _run_of("grind")
-	_ok(not g.is_empty() and float(g["t0"]) < at, "the skip: the grind, its word skipped, began before the landing at %.2f s: %s" % [at, "not placed" if g.is_empty() else "at %.2f s" % float(g["t0"])])
+	_ok(not g.is_empty() and float(g["t0"]) < at, "the skip: the grind, its word skipped, began before the landing at %.2f s: %s"
+		% [at, "not placed" if g.is_empty() else "at %.2f s" % float(g["t0"])])
 
 
-## A reading started again from the top is no scrub ([method TableFormat._restart]): the table and its work stand, but its clock starts over
-## and its plan takes the intro the show holds now - its first word estimated where the new intro ends, the grind its words' 3 s later. The
-## control: the same reading named as a scrub to its first word puts its clock on where that word was heard before.
-## The table file written again with [param t], its change seen at the next look ([method TableFormat._poll_pictures]): the time it
-## notes a file by is whole seconds, so it is told the file is new.
+## A reading started again from the top is no scrub ([method TableFormat._restart]): the table and its work stand, but its clock
+## starts over and its plan takes the intro the show holds now - its first word estimated where the new intro ends, the grind its
+## words' 3 s later. The control: the same reading named as a scrub to its first word puts its clock on where that word was heard
+## before. The table file written again with [param t], its change seen at the next look ([method TableFormat._poll_pictures]):
+## the time it notes a file by is whole seconds, so it is told the file is new.
 func _rewritten(t: Dictionary) -> void:
 	var f := FileAccess.open(DIR.path_join("table.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(t))
@@ -419,7 +460,8 @@ func _live_air() -> void:
 	var still: Array = format._things_part.on_table.map(func(th: Dictionary) -> Variant: return th.get("node"))
 	_ok(not format._rebuild_wanted and format._air != null and still == stood and not stood.is_empty(),
 		"its air changed live is drawn at once, the things standing as they stood, nothing built again")
-	# told at once by the card that changed it, in the same second as the last change: its air drawn with the new count all the same
+	# told at once by the card that changed it, in the same second as the last change: its air drawn with the new count all the
+	# same
 	var thicker := aired.duplicate(true)
 	((thicker["effects"] as Array)[0] as Dictionary)["count"] = 24
 	var f := FileAccess.open(DIR.path_join("table.json"), FileAccess.WRITE)
@@ -427,7 +469,8 @@ func _live_air() -> void:
 	f.close()
 	format.table_changed()
 	var laid := int((((format._built_spec.get("effects", []) as Array)[0]) as Dictionary).get("count", 0))
-	_ok(not format._rebuild_wanted and laid == 24, "told at once, its air is drawn with the new count, nothing built again (%d)" % laid)
+	_ok(not format._rebuild_wanted and laid == 24, "told at once, its air is drawn with the new count, nothing built again (%d)"
+		% laid)
 	var moved := aired.duplicate(true)
 	((moved["things"] as Array)[0] as Dictionary)["at"] = [-20, -20]
 	_rewritten(moved)
@@ -455,45 +498,55 @@ func _restarted() -> void:
 		subs = preload("res://src/show/subtitles.gd").new()
 		add_child(subs)
 		subs.document = doc
-		subs.words = load("res://tests/table/table_look_probe.gd").timeline(CardReading.parse(String(doc["source"])), 0.36, Director.intro_hold)
+		subs.words = load("res://tests/table/table_look_probe.gd").timeline(CardReading.parse(String(doc["source"])), 0.36,
+			Director.intro_hold)
 		format.bind_captions(subs)
 		format._ensure_doc()
 	# ...Stop, the intro 3 s longer, Play
 	Director.intro_hold = was_hold + 3.0
 	again.call(false)
-	_ok(is_same(format._work, w), "the restart: the table is %s" % ("the one standing" if is_same(format._work, w) else "BUILT AGAIN"))
+	_ok(is_same(format._work, w), "the restart: the table is %s"
+		% ("the one standing" if is_same(format._work, w) else "BUILT AGAIN"))
 	_ok(format._follow.offset == 0.0, "the restart: its clock is put %.2f s on, as a scrub's" % format._follow.offset)
-	_ok(absf(format._plan.hold - Director.intro_hold) < 1e-4 and format._est.size() > 0 and format._est[0] >= Director.intro_hold - 1e-4,
+	_ok(absf(format._plan.hold - Director.intro_hold) < 1e-4 and format._est.size() > 0 and format._est[0] >= Director.intro_hold
+		- 1e-4,
 		"the restart: its plan keeps the last intro - %.1f s, its first word estimated at %.2f s - not the %.1f s it has now" % [
 		format._plan.hold, format._est[0] if format._est.size() > 0 else -1.0, Director.intro_hold])
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	w.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 	var grind_now := float(_run_of("grind").get("t0", -1.0))
-	_ok(grind_was >= 0.0 and absf(grind_now - grind_was - 3.0) < 0.5, "the restart: the grind begins %.2f s later with its words, not 3 (%.2f s, then %.2f s)" % [
+	_ok(grind_was >= 0.0 and absf(grind_now - grind_was - 3.0) < 0.5,
+		"the restart: the grind begins %.2f s later with its words, not 3 (%.2f s, then %.2f s)" % [
 		grind_now - grind_was, grind_was, grind_now])
 	# The control: named as a scrub to its first word, the clock is put where that word was heard last
 	var heard_last: float = format._follow.st0[0]
 	again.call(true)
-	_ok(absf(format._follow.offset - heard_last) < 1e-3 and heard_last > heard0, "THE CONTROL: a scrub to the first word puts its clock %.2f s on, not where it was heard last, %.2f s" % [
+	_ok(absf(format._follow.offset - heard_last) < 1e-3 and heard_last > heard0,
+		"THE CONTROL: a scrub to the first word puts its clock %.2f s on, not where it was heard last, %.2f s" % [
 		format._follow.offset, heard_last])
 	Director.intro_hold = was_hold
 
 
-## What a hand lays down rests ([constant TableWork.LAID_REST]): a jar brought back down to the table and taken up by the next act lies
-## there first, on the reading's schedule and on the rehearsal `act` checks alike; one set `down` likewise. The control: a jar lowered in
-## the air, over a cauldron, goes straight on into its pour.
+## What a hand lays down rests ([constant TableWork.LAID_REST]): a jar brought back down to the table and taken up by the next act
+## lies there first, on the reading's schedule and on the rehearsal `act` checks alike; one set `down` likewise. The control: a
+## jar lowered in the air, over a cauldron, goes straight on into its pour.
 func _laid_rests() -> void:
 	var up := [{"at": 0.0}, {"at": 0.3, "by": [0, 12, 0]}, {"at": 0.8, "by": [10, 12, 0]}, {"at": 1.0, "by": [10, 0, 0]}]
 	var acts := {"acts": [
 		{"name": "lay", "beat": 1, "about": "x", "length": 2, "tracks": [{"thing": "jar", "law": "path", "keys": up}]},
-		{"name": "again", "beat": 1, "about": "x", "length": 2, "tracks": [{"thing": "jar", "law": "carry", "to": [-8, 0, -10], "lift": 8, "down": true}]},
-		{"name": "after-down", "beat": 1, "about": "x", "length": 2, "tracks": [{"thing": "jar", "law": "path", "keys": [{"at": 0.0}, {"at": 1.0, "by": [0, 3, 0]}]}]}]}
+		{"name": "again", "beat": 1, "about": "x", "length": 2,
+			"tracks": [{"thing": "jar", "law": "carry", "to": [-8, 0, -10], "lift": 8, "down": true}]},
+		{"name": "after-down", "beat": 1, "about": "x", "length": 2,
+			"tracks": [{"thing": "jar", "law": "path", "keys": [{"at": 0.0}, {"at": 1.0, "by": [0, 3, 0]}]}]}]}
 	_build(acts)
 	var w: TableWork = format._work
 	var gap := float(_run_of("again").get("t0", 0.0)) - float(_run_of("lay").get("t1", 0.0))
 	var gap_down := float(_run_of("after-down").get("t0", 0.0)) - float(_run_of("again").get("t1", 0.0))
-	_ok(gap >= TableWork.LAID_REST - 0.01, "a jar brought down to the table lies %.2f s before its next act takes it up (at least %.1f)" % [gap, TableWork.LAID_REST])
+	_ok(gap >= TableWork.LAID_REST - 0.01,
+		"a jar brought down to the table lies %.2f s before its next act takes it up (at least %.1f)"
+		% [gap, TableWork.LAID_REST])
 	_ok(gap_down >= TableWork.LAID_REST - 0.01, "a jar set `down` lies %.2f s before its next act" % gap_down)
 	var times: Dictionary = w.rehearse(0.0)
 	var again_at := float((times["again"] as Array)[0]) - float((times["lay"] as Array)[1])
@@ -510,7 +563,8 @@ func _control() -> void:
 	# TablePhysics._drawn_nodes)
 	_ok((w.acts as Array).is_empty() and (w.runs as Array).is_empty() and (w.physics == null
 			or (w.physics._streams as Array).all(func(n: Node) -> bool: return not (n as MeshInstance3D).visible)),
-		"the control: a table with no acts schedules work - %d acts, %d runs" % [(w.acts as Array).size(), (w.runs as Array).size()])
+		"the control: a table with no acts schedules work - %d acts, %d runs"
+			% [(w.acts as Array).size(), (w.runs as Array).size()])
 	_posed(300.0)
 	var turned := false
 	for wk in w.works:

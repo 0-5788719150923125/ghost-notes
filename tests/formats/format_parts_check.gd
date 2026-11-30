@@ -1,22 +1,22 @@
 extends SceneTree
 
-## format_parts_check - a format made from its definition ([method Format.assemble], [FormatPart]): one [Format] with the parts the
-## definition names, never a subclass. It holds:
+## format_parts_check - a format made from its definition ([method Format.assemble], [FormatPart]): one [Format] with the parts
+## the definition names, never a subclass. It holds:
 ##
 ## - the parts stand in the order named, each told its settings over its rows' defaults;
 ## - the format hands every part the show (mount, every frame, the end) and asks them the Director's questions: the first host a
 ##   part gives, the style each part vetoes in turn, the fade or the words owned where any part owns them;
-## - a definition names a part by its key ([constant FormatPart.PARTS]; a test's own fixtures by [method FormatPart.use_for_test]),
-##   and a part is found by its script ([method Format.part]);
+## - a definition names a part by its key ([constant FormatPart.PARTS]; a test's own fixtures by [method
+##   FormatPart.use_for_test]), and a part is found by its script ([method Format.part]);
 ## - controls, each reported and left out, never a silent default: a setting no row of its part has, a key no part has, a key
 ##   whose script is no part, a part named by its path instead of its key, and a file that is no definition;
 ## - a format made of nothing is the plain Format (Full frame); one whose definition still names a script is built from it;
 ## - A FORMAT MADE OF PARTS ALONE (tests/fixtures/formats/room.json: a world, a set, an environment - no script) stands its world,
 ##   stands its set in it on a worker, sees it with its eye and dresses its air; the control, the same definition without its set,
 ##   stands nothing for the eye to see.
-## - THE BOOK BASE SEES THROUGH ITS DEFINITION'S WORLD (Novel, Notebook, Pop-up book: [WorldPart]): mounted, each format's eye is its
-##   world part's, current, at the lens and nearest its definition names, and its stage is set as every 3D world's ([constant
-##   WorldPart.STAGE]); the control, the comic, names no world part and has no such eye.
+## - THE READING FORMATS SEE THROUGH THEIR DEFINITION'S WORLD (Novel, Notebook, Pop-up book, Tablet: [WorldPart]): mounted, each
+##   format's eye is its world part's, current, at the lens and nearest its definition names, and its stage is set as every 3D
+##   world's ([constant WorldPart.STAGE]); the control, the comic, names no world part and has no such eye.
 ##
 ##   godot --headless --path . --script tests/formats/format_parts_check.gd
 
@@ -62,7 +62,8 @@ func _run() -> void:
 		and Format.told("part", "res://tests/fixtures/formats/counting_part.gd"),
 		"controls: a setting no row has, a key no part has, a key whose script is no part and a part named by its path are each reported and left out")
 	_ok(Format.read_definition("res://tests/fixtures/formats/counting_part.gd").is_empty()
-		and Format.told("definition", "res://tests/fixtures/formats/counting_part.gd"), "control: a file that is no definition is reported")
+		and Format.told("definition", "res://tests/fixtures/formats/counting_part.gd"),
+			"control: a file that is no definition is reported")
 	f.release()
 	_ok(counting.released, "the end of the session reaches every part")
 	var full := Format.make("full")
@@ -85,7 +86,7 @@ func _print_end() -> void:
 
 ## The book base mounted: each one's eye its definition's world part's ([WorldPart]); the comic, the control, has none.
 func _books() -> void:
-	for k in ["book", "notebook", "popup", "comic"]:
+	for k in ["book", "notebook", "popup", "tablet", "comic"]:
 		var vp := SubViewport.new()
 		vp.size = Vector2i(320, 180)
 		vp.own_world_3d = true
@@ -96,12 +97,15 @@ func _books() -> void:
 		var w := Format.part_settings(k, "world")
 		var cam := made.world_camera
 		if k == "comic":
-			_ok(w.is_empty() and made.part(WorldPart) == null and cam == null, "control: the comic names no world part and sees through no eye of one")
+			_ok(w.is_empty() and made.part(WorldPart) == null and cam == null,
+				"control: the comic names no world part and sees through no eye of one")
 		else:
 			_ok(cam != null and cam.current and cam == made.get("_cam") and is_equal_approx(cam.fov, float(w["fov"]))
 				and is_equal_approx(cam.near, float(w["near"])) and made.get("_root3") == made.world_root,
-				"%s sees through its definition's world: its eye current at lens %s and nearest %s" % [k, w.get("fov"), w.get("near")])
-			_ok(vp.msaa_3d == WorldPart.STAGE["msaa_3d"] and vp.positional_shadow_atlas_size == WorldPart.STAGE["positional_shadow_atlas_size"],
+				"%s sees through its definition's world: its eye current at lens %s and nearest %s"
+					% [k, w.get("fov"), w.get("near")])
+			_ok(vp.msaa_3d == WorldPart.STAGE["msaa_3d"] and vp.positional_shadow_atlas_size
+				== WorldPart.STAGE["positional_shadow_atlas_size"],
 				"%s's stage is set as every 3D world's" % k)
 		made.release()
 		vp.queue_free()
@@ -145,8 +149,11 @@ func _stand(def: Dictionary) -> Dictionary:
 			break
 		await process_frame
 	room.advance(null, 1.0 / 60.0, 1.0)
-	var lit := room.world_set.has("root") and not (room.world_set["root"] as Node).find_children("*", "Light3D", true, false).is_empty()
+	var lit := room.world_set.has("root") \
+		and not (room.world_set["root"] as Node).find_children("*", "Light3D", true, false).is_empty()
 	var env := room.part(EnvironmentPart) as EnvironmentPart
-	return {"script": room.get_script(), "root": room.world_root != null and room.world_root.is_inside_tree(), "cam": room.world_camera,
+	return {"script": room.get_script(), "root": room.world_root != null and room.world_root.is_inside_tree(),
+		"cam": room.world_camera,
 		"rigs": room.world_rigs, "lit": lit, "vp": vp,
-		"air": env != null and env.rig() != null and room.world_camera != null and env.rig().camera.is_equal_approx(room.world_camera.transform)}
+		"air": env != null and env.rig() != null and room.world_camera != null
+			and env.rig().camera.is_equal_approx(room.world_camera.transform)}

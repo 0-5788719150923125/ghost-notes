@@ -10,20 +10,21 @@ class_name ContactSounds
 ## nothing here normalizes an act.
 ##
 ## AN ACT'S SOUND IS MADE IN WINDOWS ([method make_all]): an act longer than [constant WINDOW] is a run of windows, each made from
-## its stretch of the act's motion with the motion before it settling the filters ([constant PRE]), each laid over the next at equal
-## power ([constant OVERLAP]) - so a hand that goes on for minutes is heard as soon as its first window is made, the rest made as
-## the show comes to them, and none of it depends on how long the act turns out to be. Where an act ends is the format's to say
-## ([method place] `end`): the window sounding then dies away over the hand's lift ([constant RELEASE]), and those after are never
-## laid. Only the windows near the show are held as frames ([constant AHEAD], [constant BEHIND]); the rest stay on the disk.
+## its stretch of the act's motion with the motion before it settling the filters ([constant PRE]), each laid over the next at
+## equal power ([constant OVERLAP]) - so a hand that goes on for minutes is heard as soon as its first window is made, the rest
+## made as the show comes to them, and none of it depends on how long the act turns out to be. Where an act ends is the format's
+## to say ([method place] `end`): the window sounding then dies away over the hand's lift ([constant RELEASE]), and those after
+## are never laid. Only the windows near the show are held as frames ([constant AHEAD], [constant BEHIND]); the rest stay on the
+## disk.
 ##
-## AS LOUD AND AS MUFFLED AS ITS ACT IS TOLD, AS IT PLAYS: [method place]'s `gain` on each window as it is heard, its `muffle` as it is read
-## ([method muffled]) - nothing is made again.
+## AS LOUD AND AS MUFFLED AS ITS ACT IS TOLD, AS IT PLAYS: [method place]'s `gain` on each window as it is heard, its `muffle` as
+## it is read ([method muffled]) - nothing is made again.
 ##
 ## [method want] hands it the acts' sounds (`{key: spec}`), [method place] when each begins; [method pump] each frame starts what
-## must be made or read; [method peak_at] is what the hands' sounds give the camera's meters. Two kinds use it: the format, which plays (it reads
-## each sound into frames, and makes one still missing as it is wanted), and the Studio's rows on the Format card, which make
-## every sound missing on their own as soon as it is (the Pipeline's: [member reads] off; a row's ⟳ asks for another take). A sound
-## one of them is making the other waits for ([member _inflight]), never makes twice.
+## must be made or read; [method peak_at] is what the hands' sounds give the camera's meters. Two kinds use it: the format, which
+## plays (it reads each sound into frames, and makes one still missing as it is wanted), and the Studio's rows on the Format card,
+## which make every sound missing on their own as soon as it is (the Pipeline's: [member reads] off; a row's ⟳ asks for another
+## take). A sound one of them is making the other waits for ([member _inflight]), never makes twice.
 
 const ENV := "music_venv"
 const VENV := "user://music_venv"
@@ -209,9 +210,11 @@ func pump() -> void:
 		_inflight.erase(k)
 		var res: Variant = done_jobs.get(String(m["done"]))
 		if res == null:
-			res = JSON.parse_string(FileAccess.get_file_as_string(String(m["done"]))) if FileAccess.file_exists(String(m["done"])) else {}
+			res = JSON.parse_string(FileAccess.get_file_as_string(String(m["done"]))) \
+				if FileAccess.file_exists(String(m["done"])) else {}
 			done_jobs[String(m["done"])] = res
-		var one: Variant = ((res as Dictionary).get("made", {}) as Dictionary).get(ProjectSettings.globalize_path(wav_of(k))) if res is Dictionary else null
+		var one: Variant = ((res as Dictionary).get("made", {}) as Dictionary).get(ProjectSettings.globalize_path(wav_of(k))) \
+			if res is Dictionary else null
 		if one is Dictionary and bool((one as Dictionary).get("ok", false)):
 			_on_disk[k] = true
 			if not reads:
@@ -324,7 +327,8 @@ static func muffled(frames: PackedVector2Array, m: float) -> PackedVector2Array:
 	return out
 
 
-## Sounds [param keys] made on one of the music host's own processes (a batch), the music environment installed first if it must be.
+## Sounds [param keys] made on one of the music host's own processes (a batch), the music environment installed first if it must
+## be.
 func _make(keys: Array) -> void:
 	var fail := ""
 	if not writable():
@@ -384,7 +388,8 @@ func heard(key: String) -> bool:
 	return _clips.has(key) or _failed.has(key)
 
 
-## Sound [param key] asked to be made, though nothing makes it on its own ([member auto] off); [param again] forgets that it failed.
+## Sound [param key] asked to be made, though nothing makes it on its own ([member auto] off); [param again] forgets that it
+## failed.
 func ask(key: String, again := false) -> void:
 	_asked[key] = true
 	if again:
@@ -398,7 +403,8 @@ func ask_missing() -> void:
 			ask(k, true)
 
 
-## Where sound [param key] stands, as a Pipeline row says it ([constant PipelineRow.STATES]): made, running, queued, failed or missing.
+## Where sound [param key] stands, as a Pipeline row says it ([constant PipelineRow.STATES]): made, running, queued, failed or
+## missing.
 func state_of(key: String) -> String:
 	if _clips.has(key) or _made_files.has(key) or _on_disk.has(key) or (not reads and FileAccess.file_exists(wav_of(key))):
 		return "made"
@@ -421,9 +427,10 @@ func busy() -> bool:
 	return not _making.is_empty() or (not auto and _asked.keys().any(func(k: String) -> bool: return not ready_for(k)))
 
 
-## The acts [param acts] ([ActMarks]'s) made into motion and sound on the set [param geo], as made - nothing pushing what they hold
-## ([method ActPlan.made_of] lays that on): `{made, keys, starts, specs}` - each act's motion ([method motions]), its sound's windows
-## (their keys, and where each begins in the act, s) and every window as the host is handed it ([method keyed]). Pure; a worker's.
+## The acts [param acts] ([ActMarks]'s) made into motion and sound on the set [param geo], as made - nothing pushing what they
+## hold ([method ActPlan.made_of] lays that on): `{made, keys, starts, specs}` - each act's motion ([method motions]), its sound's
+## windows (their keys, and where each begins in the act, s) and every window as the host is handed it ([method keyed]). Pure; a
+## worker's.
 static func make_all(acts: Array, geo: Dictionary, horizons := {}) -> Dictionary:
 	var made := motions(acts, geo, horizons)
 	var keys: Array = []
@@ -437,8 +444,8 @@ static func make_all(acts: Array, geo: Dictionary, horizons := {}) -> Dictionary
 	return {"made": made, "keys": keys, "starts": starts, "specs": specs}
 
 
-## The acts [param acts] made into motion on the set [param geo] ([method HandActs.make]): an act that goes on made
-## [param horizons]`[i]` seconds long (at least a window), else its own default. Pure; a worker's - for the card and the scene alike
+## The acts [param acts] made into motion on the set [param geo] ([method HandActs.make]): an act that goes on made [param
+## horizons]`[i]` seconds long (at least a window), else its own default. Pure; a worker's - for the card and the scene alike
 ## ([ActPlan]).
 static func motions(acts: Array, geo: Dictionary, horizons := {}) -> Array:
 	var made: Array = []
@@ -449,9 +456,9 @@ static func motions(acts: Array, geo: Dictionary, horizons := {}) -> Array:
 	return made
 
 
-## An act's sound ([method HandActs.make]'s, or as it is heard, [method ActPlan.heard]) as its windows the host makes: `{keys, starts,
-## specs}` - each window's key ([method key_of]), where it begins in the act (s) and what the host is handed for it ([method spec_of]).
-## [param open] for an act that goes on ([method windows_of]). Pure.
+## An act's sound ([method HandActs.make]'s, or as it is heard, [method ActPlan.heard]) as its windows the host makes: `{keys,
+## starts, specs}` - each window's key ([method key_of]), where it begins in the act (s) and what the host is handed for it
+## ([method spec_of]). [param open] for an act that goes on ([method windows_of]). Pure.
 static func keyed(sound: Dictionary, open: bool) -> Dictionary:
 	var ks := PackedStringArray()
 	var st := PackedFloat32Array()
@@ -548,7 +555,8 @@ func tick(t: float, host: Node) -> void:
 		_at += float(n) / float(RATE)
 
 
-## [param n] samples from show time [param t0]: every placed sound sounding then, and the room under it, faded with the outro. Pure.
+## [param n] samples from show time [param t0]: every placed sound sounding then, and the room under it, faded with the outro.
+## Pure.
 func render(t0: float, n: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(n)
@@ -598,7 +606,8 @@ func level_at(t: float) -> Vector2:
 	return Vector2(linear_to_db(sqrt(l / float(n)) + 1e-9), linear_to_db(sqrt(r / float(n)) + 1e-9))
 
 
-## Each ear's peak over the last [constant METER] seconds at show time [param t] (dBFS): what the camera's meters show of the hands.
+## Each ear's peak over the last [constant METER] seconds at show time [param t] (dBFS): what the camera's meters show of the
+## hands.
 func peak_at(t: float) -> Vector2:
 	var pk := Vector2.ZERO
 	for v in render(t - METER, int(METER * RATE)):

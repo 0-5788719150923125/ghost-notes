@@ -1,19 +1,19 @@
 extends RefCounted
 class_name ShowOpening
 
-## ShowOpening - how a show at a table or a desk opens and closes, one way for both - the card table's ([TableFormat]), lifted out of it
-## for the desk ([DeskFormat]). A format hands it its own moment of opening and its voice; this says what the frame does.
+## ShowOpening - how a show at a table or a desk opens and closes, one way for both - the card table's ([TableFormat]), lifted out
+## of it for the desk ([DeskFormat]). A format hands it its own moment of opening and its voice; this says what the frame does.
 ##
-##   The intro: the channel's name ([TitleCard]) over the whole frame thrown far out of focus - a Gaussian [constant TitleCard.BLUR]
-##   of the frame's height wide ([IntroBlur], [constant INTRO_SHADER]) - up by 1.4 s, with nothing to be made out under it but colors.
-##   The focus pull as the show opens (the deck's shuffle, the box's opening, the pen's first word): the wide blur lifts over the first
-##   [constant INTRO_LIFT] of the pull, eased through its log down to [constant INTRO_SHARP] (half a pixel at 1080), and is taken off; the
-##   lens's own near-to-far pull carries on from there; the name goes as the pull starts.
+##   The intro: the channel's name ([TitleCard]) over the whole frame thrown far out of focus - a Gaussian [constant
+##   TitleCard.BLUR] of the frame's height wide ([IntroBlur], [constant INTRO_SHADER]) - up by 1.4 s, with nothing to be made out
+##   under it but colors. The focus pull as the show opens (the deck's shuffle, the box's opening, the pen's first word): the wide
+##   blur lifts over the first [constant INTRO_LIFT] of the pull, eased through its log down to [constant INTRO_SHARP] (half a
+##   pixel at 1080), and is taken off; the lens's own near-to-far pull carries on from there; the name goes as the pull starts.
 ##   The outro: black a beat after the voice's last word, exactly as the outro's silence runs out.
 ##
 ## Whether it opens so is the note's: the format hands each function its feed's [member ShowFeed.opening] - the name and the blur
-## ([Openings] "title"), the blur alone ("blur"), or neither, the picture up sharp from black ("none", a note's default). A thumbnail of
-## the title screen is the YouTube card's to take ([method Openings.title_moment]), never this one's.
+## ([Openings] "title"), the blur alone ("blur"), or neither, the picture up sharp from black ("none", a note's default). A
+## thumbnail of the title screen is the YouTube card's to take ([method Openings.title_moment]), never this one's.
 ##
 ## Pure functions of show time, so a live reading, a scrub and an export open and close alike. THE INTRO IS THE TOP'S: a reading
 ## started part way (a live scrub) opens as "none" ([method style_of]), whatever is known yet of where its top was.
@@ -34,9 +34,9 @@ static func style_of(style: String, midway: bool) -> String:
 	return "none" if midway else style
 
 
-## The name's alpha at [param t]: up by 1.4 s, gone as the show opens at [param opening] (INF while it is not known) - and only then:
-## with the show's actions [param placed] and still no opening, it is down (the show ends on the picture fading to black, not on the name
-## again). Never up where [param style] ([constant Openings.ROWS]) shows no title.
+## The name's alpha at [param t]: up by 1.4 s, gone as the show opens at [param opening] (INF while it is not known) - and only
+## then: with the show's actions [param placed] and still no opening, it is down (the show ends on the picture fading to black,
+## not on the name again). Never up where [param style] ([constant Openings.ROWS]) shows no title.
 static func title_alpha(style: String, t: float, opening: float, placed: bool) -> float:
 	if not Openings.titled(style):
 		return 0.0
@@ -48,9 +48,9 @@ static func title_alpha(style: String, t: float, opening: float, placed: bool) -
 	return a
 
 
-## How far the focus pull is at [param t], 0 (the intro, all out of focus) to 1 (sharp): it runs from [constant FOCUS_PULL]`.x` before
-## [param opening] to `.y` after. A show with nothing placed yet is still in its intro; one placed with no opening has nothing to wait
-## for. Sharp throughout where [param style] ([constant Openings.ROWS]) is never out of focus.
+## How far the focus pull is at [param t], 0 (the intro, all out of focus) to 1 (sharp): it runs from [constant FOCUS_PULL]`.x`
+## before [param opening] to `.y` after. A show with nothing placed yet is still in its intro; one placed with no opening has
+## nothing to wait for. Sharp throughout where [param style] ([constant Openings.ROWS]) is never out of focus.
 static func pull(style: String, t: float, opening: float, placed: bool) -> float:
 	if not Openings.blurred(style):
 		return 1.0
@@ -77,8 +77,8 @@ static func lens(p: float, blur: IntroBlur, attrs: CameraAttributesPractical) ->
 	attrs.dof_blur_amount = lerpf(FOCUS_BLUR, FOCUS_BLUR * 0.4, e)
 
 
-## The outro: 1 until the voice has said the last of [param total] words ([param follower] knows when), then down to black - a beat after
-## it, and black exactly as [param outro] (the take's tail in a render, the Director's outro live) runs out.
+## The outro: 1 until the voice has said the last of [param total] words ([param follower] knows when), then down to black - a
+## beat after it, and black exactly as [param outro] (the take's tail in a render, the Director's outro live) runs out.
 static func end_fade(t: float, follower: ReadingFollower, total: int, outro: float) -> float:
 	var last := follower.known_last()
 	if total == 0 or last < total - 1:

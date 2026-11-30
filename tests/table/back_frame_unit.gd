@@ -21,7 +21,8 @@ func _init() -> void:
 	var box: Rect2 = fit["win"]
 	var dome: float = fit["dome"]
 	_ok(box.position == win.position and is_equal_approx(box.size.x, win.size.x), "the arch keeps the window's top and width")
-	_ok(box.end.y <= win.end.y and box.end.y >= sz.y * 5.0 / 6.0, "its foot is under the design's last sixth, no lower than the window")
+	_ok(box.end.y <= win.end.y and box.end.y >= sz.y * 5.0 / 6.0,
+		"its foot is under the design's last sixth, no lower than the window")
 	var pts := CardFaces.outline("arch", box, 0.0, dome)
 	var top := INF
 	var spring := INF
@@ -41,8 +42,10 @@ func _init() -> void:
 	for p in whole:
 		if is_equal_approx(p.x, win.position.x):
 			whole_spring = minf(whole_spring, p.y)
-	_ok(whole_spring > sz.y / 6.0, "control: the half circle springs from below the first sixth (%.1f) and cuts the design" % whole_spring)
-	print("back_frame_unit: %s (%d checks, %d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
+	_ok(whole_spring > sz.y / 6.0, "control: the half circle springs from below the first sixth (%.1f) and cuts the design"
+		% whole_spring)
+	print("back_frame_unit: %s (%d checks, %d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
 

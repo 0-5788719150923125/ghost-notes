@@ -1,9 +1,9 @@
 extends "res://tests/unit_case.gd"
 
 ## dice_notation_unit - what a roll is: every kind of game's way of asking for dice, read and rolled, from the seed alone
-## (next/tabletop.md). No game is named in the code, so four games' rolls stand here as the fixtures: a d20 plus a number with a keep,
-## a d20 judged by the agent in degrees, a wargame's bucket of sixes counted, a percentile. Control: dice that come up the wrong way
-## fail the fairness measure, and a notation nobody reads is refused in words.
+## (next/tabletop.md). No game is named in the code, so four games' rolls stand here as the fixtures: a d20 plus a number with a
+## keep, a d20 judged by the agent in degrees, a wargame's bucket of sixes counted, a percentile. Control: dice that come up the
+## wrong way fail the fairness measure, and a notation nobody reads is refused in words.
 ##
 ##     a unit of tests/table/table_units_check.gd (`-- --only=dice_notation_unit`)
 
@@ -36,7 +36,8 @@ func _reads() -> void:
 	_check(d20 >= 1 and d20 <= 20, "a d20 is 1 to 20")
 	_check(int(r["total"]) == d20 + 5, "a modifier adds")
 	_check(int(r["natural"]) == d20, "one die alone is a natural")
-	_check((r["thrown"] as Array).size() == 1 and int((r["thrown"] as Array)[0]["shape"]) == 20 and int((r["thrown"] as Array)[0]["face"]) == d20 - 1, "the body thrown is that die and that face")
+	_check((r["thrown"] as Array).size() == 1 and int((r["thrown"] as Array)[0]["shape"]) == 20
+		and int((r["thrown"] as Array)[0]["face"]) == d20 - 1, "the body thrown is that die and that face")
 	var m := DiceNotation.roll("2d6+1d4-1", 7)
 	_check(bool(m["ok"]) and (m["thrown"] as Array).size() == 3, "terms add, and three bodies are thrown")
 	var sum := 0
@@ -123,7 +124,8 @@ func _same_seed() -> void:
 	_check(differ, "another seed is another roll")
 
 
-## Fair: a chi-squared on a die's faces, against a limit a fair die clears, and a control, the same measure on a loaded die, which it must not clear.
+## Fair: a chi-squared on a die's faces, against a limit a fair die clears, and a control, the same measure on a loaded die, which
+## it must not clear.
 func _fair() -> void:
 	for sides: int in [6, 20]:
 		var counts: Array = []

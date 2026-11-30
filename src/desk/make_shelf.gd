@@ -1,15 +1,17 @@
 extends PropSection
 class_name MakeShelf
 
-## MakeShelf - the makes that may play one role on the Dex ([PropMakes]): the role's own (the prop it is shipped as), and every prop
-## kept or seen ([LibraryProps]) that has the faces the scene shows something on, the Dex first
-## filtered by the role's words. Use hands the one picked to the scene, which keeps the choice; a seen prop is held as a draft first,
-## so the choice can name it - kept only by a person's Keep in the 3D view. The one chosen now says so.
+## MakeShelf - the makes that may play one role on the Dex ([PropMakes]): the role's own (the prop it is shipped as), and every
+## prop kept or seen ([LibraryProps]) that has the faces the scene shows something on, the Dex first filtered by the role's words.
+## Use hands the one picked to the scene, which keeps the choice; a seen prop is held as a draft first, so the choice can name it
+## - kept only by a person's Keep in the 3D view. The one chosen now says so.
 
 const SHELVES := [
 	{"key": "drawn", "label": "Its own", "tip": "The part's own make: the one the scene comes with."},
-	{"key": "kept_makes", "label": "Kept props", "tip": "The props in your library: any can play the part, made the size it wants."},
-	{"key": "seen_makes", "label": "Seen props", "tip": "Every prop a set dresser has made: any can play the part. Keep one in its 3D view to have it in your library."},
+	{"key": "kept_makes", "label": "Kept props",
+		"tip": "The props in your library: any can play the part, made the size it wants."},
+	{"key": "seen_makes", "label": "Seen props",
+		"tip": "Every prop a set dresser has made: any can play the part. Keep one in its 3D view to have it in your library."},
 ]
 
 ## The role chosen for ([constant PropMakes.ROLES]).
@@ -62,7 +64,8 @@ func offers() -> Array:
 	var tip := String((PropMakes.ROLES.get(role, {}) as Dictionary).get("blurb", ""))
 	for k in _draw_keys():
 		var d := _draw(String(k))
-		out.append({"key": k, "name": PropMakes.name_of(role, choice_of(String(k))), "line": library.pictures.size_of(String(d[0])),
+		out.append({"key": k, "name": PropMakes.name_of(role, choice_of(String(k))),
+			"line": library.pictures.size_of(String(d[0])),
 			"shelf": "drawn", "tip": tip, "picture": library.pictures.image(String(d[0])), "verbs": _now(now == k)})
 	var held := library.held_by_hash()
 	for o in library.offers():
@@ -75,7 +78,8 @@ func offers() -> Array:
 		if not ((row.get("faces", []) as Array).is_empty() and (row.get("needs", {}) as Dictionary).is_empty()) \
 				and not PropMakes.fits(role, library.prop_of(String(od["key"])).get("thing", {})):
 			continue
-		var as_kept := String(od["key"]).substr(5) if shelf == "kept" else String(held.get(String(library.prop_of(String(od["key"])).get("hash", "")), ""))
+		var as_kept := String(od["key"]).substr(5) if shelf == "kept" \
+			else String(held.get(String(library.prop_of(String(od["key"])).get("hash", "")), ""))
 		var m := od.duplicate()
 		m["shelf"] = "kept_makes" if shelf == "kept" else "seen_makes"
 		m["named"] = false
@@ -149,7 +153,8 @@ static func key_of(choice: Dictionary) -> String:
 
 func _draw_keys() -> Array:
 	# (a role whose makes are all designed has no own to offer)
-	return [] if bool((PropMakes.ROLES.get(role, {}) as Dictionary).get("designed", false)) and PropMakes.own_of(role).is_empty() else ["own"]
+	return [] if bool((PropMakes.ROLES.get(role, {}) as Dictionary).get("designed", false)) \
+		and PropMakes.own_of(role).is_empty() else ["own"]
 
 
 ## Draw [param key] as written, worked out once: `[hash, thing, materials]`.

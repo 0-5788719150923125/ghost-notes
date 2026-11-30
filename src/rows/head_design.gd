@@ -1,11 +1,12 @@
 extends RefCounted
 class_name HeadDesign
 
-## HeadDesign - a show's head phrases designed by an agent (next/studio.md, [HeadBank], [HeadPlan]): told the show, what the head means to
-## the picture and the voice, and what a phrase is written as, it answers a bank of [constant COUNT] phrases. Each is then performed and
-## measured ([method HeadPlan.measure]: how often the voice crosses the ears, how near and far, how muffled, how varied) and the numbers
-## told back once ([method report]), the agent putting right what does not do what its own line says; the bank it answers then is kept
-## for the show, the one before a version back. Runs to its end whoever lets go of it; [member running] says what each is doing.
+## HeadDesign - a show's head phrases designed by an agent (next/studio.md, [HeadBank], [HeadPlan]): told the show, what the head
+## means to the picture and the voice, and what a phrase is written as, it answers a bank of [constant COUNT] phrases. Each is
+## then performed and measured ([method HeadPlan.measure]: how often the voice crosses the ears, how near and far, how muffled,
+## how varied) and the numbers told back once ([method report]), the agent putting right what does not do what its own line says;
+## the bank it answers then is kept for the show, the one before a version back. Runs to its end whoever lets go of it; [member
+## running] says what each is doing.
 
 ## How many phrases a bank has.
 const COUNT := Vector2i(8, 12)
@@ -21,8 +22,8 @@ static func prompt(show: String, measured := "", answer := "") -> Dictionary:
 	return {"system": Rules.say("table/head_designer.system", vars), "prompt": Rules.say("table/head_designer.prompt", vars)}
 
 
-## Show [param key]'s phrases designed for [param show] by the agent [param pick] (`{agent, model, effort}`) and kept: `{count}` (how
-## many it keeps) or `{error}`.
+## Show [param key]'s phrases designed for [param show] by the agent [param pick] (`{agent, model, effort}`) and kept: `{count}`
+## (how many it keeps) or `{error}`.
 static func design(key: String, show: String, pick: Dictionary) -> Dictionary:
 	if running.has(key):
 		return {"error": "it is being designed already"}
@@ -47,9 +48,11 @@ static func design(key: String, show: String, pick: Dictionary) -> Dictionary:
 
 ## One job of the designer: `{phrases}` (its answer, sanitized) or `{error}`.
 static func _ask(key: String, p: Dictionary, pick: Dictionary) -> Dictionary:
-	var dir := ProjectSettings.globalize_path(Library.root.path_join("jobs").path_join("head_%d_%d" % [int(Time.get_unix_time_from_system()), randi() % 100000]))
+	var dir := ProjectSettings.globalize_path(Library.root.path_join("jobs").path_join("head_%d_%d"
+		% [int(Time.get_unix_time_from_system()), randi() % 100000]))
 	var job := AgentJobs.submit({"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best", "dir": dir,
-		"system": String(p["system"]), "prompt": String(p["prompt"]), "label": "head phrases", "model": String(pick.get("model", "")),
+		"system": String(p["system"]), "prompt": String(p["prompt"]), "label": "head phrases",
+			"model": String(pick.get("model", "")),
 		"effort": String(pick.get("effort", ""))})
 	if job.is_empty():
 		return {"error": "this session cannot start agents"}
@@ -62,9 +65,11 @@ static func _ask(key: String, p: Dictionary, pick: Dictionary) -> Dictionary:
 	var res := AgentJobs.result(job)
 	AgentJobs.forget(job)
 	if not bool(res.get("ok", false)):
-		return {"error": String(res.get("error", "")) if not String(res.get("error", "")).is_empty() else "the agent gave no answer"}
+		return {"error": String(res.get("error", "")) if not String(res.get("error", "")).is_empty()
+			else "the agent gave no answer"}
 	var phrases := answer(String(res.get("text", "")))
-	return {"phrases": phrases} if not phrases.is_empty() else {"error": "the agent's answer holds no phrase that can be performed"}
+	return {"phrases": phrases} if not phrases.is_empty() \
+		else {"error": "the agent's answer holds no phrase that can be performed"}
 
 
 ## The agent's answer [param text] read as a bank: its phrases, sanitized, each name once. Pure.
@@ -78,6 +83,7 @@ static func report(phrases: Array) -> String:
 	for p in phrases:
 		var m := HeadPlan.measure(p)
 		out.append("- %s (%s): crosses %.1f times, pan %.2f to %.2f, nearest %.2f m, farthest %.2f m, muffled up to %.2f, %.1f s, performances %.3f m apart" % [
-			String((p as Dictionary)["name"]), String((p as Dictionary)["line"]).left(80), float(m["crossings"]), float(m["pan_lo"]), float(m["pan_hi"]),
+			String((p as Dictionary)["name"]), String((p as Dictionary)["line"]).left(80), float(m["crossings"]),
+				float(m["pan_lo"]), float(m["pan_hi"]),
 			float(m["nearest"]), float(m["farthest"]), float(m["muffled"]), float(m["seconds"]), float(m["differ"])])
 	return "\n".join(out)

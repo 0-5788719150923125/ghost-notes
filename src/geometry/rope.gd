@@ -1,22 +1,23 @@
 extends RefCounted
 class_name Rope
 
-## Rope - a cord settled where it would lie: a chain of points, each held to its neighbours' spacing and bent no sharper than a cord
-## of its stiffness can - over a few lengths at once, so no stretch of it curves tighter than its least radius and it never kinks -
-## falling under gravity onto what is under it - solids (a box, or an outline standing between two heights),
-## capsules (a root, a pipe) and a floor - its pinned points held where they are. Position based (Verlet steps, the constraints worked over each step), run to rest once from where it
-## is laid; pure and deterministic, so a scene settles it on a worker and gets the same cord every time.
+## Rope - a cord settled where it would lie: a chain of points, each held to its neighbours' spacing and bent no sharper than a
+## cord of its stiffness can - over a few lengths at once, so no stretch of it curves tighter than its least radius and it never
+## kinks - falling under gravity onto what is under it - solids (a box, or an outline standing between two heights), capsules (a
+## root, a pipe) and a floor - its pinned points held where they are. Position based (Verlet steps, the constraints worked over
+## each step), run to rest once from where it is laid; pure and deterministic, so a scene settles it on a worker and gets the same
+## cord every time.
 ##
 ## A point that goes into a solid is put back where it went in (never out through the far side of a thin thing), so a cord resting
 ## on something holds its place rather than being drawn along by its own stiffness; off a root or another cord, it is pushed out
-## round it and may slide. A point
-## inside a solid leaves it by its nearest side that is free - never down into what the solid stands on. A link
-## is kept out of a capsule as well as its points, so a cord never slips through a root thinner than its links; laid where a capsule
-## lies across its way, start it over the capsule ([method lifted_over]) so it falls onto it rather than being pushed under.
+## round it and may slide. A point inside a solid leaves it by its nearest side that is free - never down into what the solid
+## stands on. A link is kept out of a capsule as well as its points, so a cord never slips through a root thinner than its links;
+## laid where a capsule lies across its way, start it over the capsule ([method lifted_over]) so it falls onto it rather than
+## being pushed under.
 
-## A settle's steps (each 1/60 s), the passes over its lengths and bends each step (what it touches pushed out of halfway and at the
-## step's end), the passes that only push it out at the end, how much of its motion each step keeps, and how much of it a touch takes away along the
-## surface.
+## A settle's steps (each 1/60 s), the passes over its lengths and bends each step (what it touches pushed out of halfway and at
+## the step's end), the passes that only push it out at the end, how much of its motion each step keeps, and how much of it a
+## touch takes away along the surface.
 const STEPS := 60
 const ITERATIONS := 4
 const SETTLE_PASSES := 8
@@ -25,8 +26,8 @@ const BEND_MOST := 0.035
 const SPANS := [2, 4, 6]
 ## How much of the way a chord bent too short is pushed back each pass: soft, under the lengths.
 const BEND_SHARE := 0.3
-## How little of its bending reaches a point resting on something (1: none), and how much of its slide along a face it meets a point
-## keeps (the rest its friction takes).
+## How little of its bending reaches a point resting on something (1: none), and how much of its slide along a face it meets a
+## point keeps (the rest its friction takes).
 const RESTING_BEND := 0.9
 const SLIDE := 0.5
 ## The cell of the grid what it lies on is sorted into (m), so a point asks only what is near it.
@@ -37,12 +38,13 @@ const GRAVITY := Vector3(0.0, -9.8, 0.0)
 const DT := 1.0 / 60.0
 
 
-## The cord along [param path] (its points as laid, ends included) settled: [param pinned] the indices of the points held where they
-## are (its ends, say), [param radius] how thick it is (m), [param stiff] 0 limp to 1 stiff (how sharply it may bend between three
-## points), and what it lies on: [param solids] (each an AABB, or `{outline: PackedVector2Array (x, z), lo, hi}` - an outline standing
-## from one height to another), [param capsules] (each `[from, to, radius]`) and [param floor] (the height it never goes under). [param slack]: how much longer it is than the way it was laid
-## (0.04: four percent), so it lies in easy curves rather than pulled taut; [param margin], how far further it keeps from a solid
-## (m: a curve drawn through its points may cut a hair inside). Returns its points at rest.
+## The cord along [param path] (its points as laid, ends included) settled: [param pinned] the indices of the points held where
+## they are (its ends, say), [param radius] how thick it is (m), [param stiff] 0 limp to 1 stiff (how sharply it may bend between
+## three points), and what it lies on: [param solids] (each an AABB, or `{outline: PackedVector2Array (x, z), lo, hi}` - an
+## outline standing from one height to another), [param capsules] (each `[from, to, radius]`) and [param floor] (the height it
+## never goes under). [param slack]: how much longer it is than the way it was laid (0.04: four percent), so it lies in easy
+## curves rather than pulled taut; [param margin], how far further it keeps from a solid (m: a curve drawn through its points may
+## cut a hair inside). Returns its points at rest.
 static func settle(path: PackedVector3Array, pinned: Array, radius: float, stiff: float, solids: Array, capsules: Array,
 		floor := -INF, slack := 0.0, margin := 0.0) -> PackedVector3Array:
 	var n := path.size()
@@ -99,7 +101,8 @@ static func settle(path: PackedVector3Array, pinned: Array, radius: float, stiff
 			p[i] += v + GRAVITY * DT * DT
 		touched.fill(0)
 		for k in ITERATIONS:
-			# no stretch of it bent tighter than its least radius: the chord across a few links never shorter than an arc that round
+			# no stretch of it bent tighter than its least radius: the chord across a few links never shorter than an arc that
+			# round
 			for si in SPANS.size():
 				var span: int = SPANS[si]
 				var chords: PackedFloat32Array = least_chords[si]
@@ -171,8 +174,8 @@ static func _area(poly: PackedVector2Array) -> float:
 	return 0.5 * a
 
 
-## [param solids] ([method _solid]) and [param caps] sorted into the cells of a grid ([constant CELL]) by what each covers, capsules
-## grown by [param radius]: `{cell: {solids: [solid], caps: [[from, to, radius]]}}`.
+## [param solids] ([method _solid]) and [param caps] sorted into the cells of a grid ([constant CELL]) by what each covers,
+## capsules grown by [param radius]: `{cell: {solids: [solid], caps: [[from, to, radius]]}}`.
 static func _grid(solids: Array, caps: Array, radius: float) -> Dictionary:
 	var g := {}
 	for sd in solids:
@@ -199,8 +202,8 @@ static func _cell(q: Vector3) -> Vector3i:
 	return Vector3i(floori(q.x / CELL), floori(q.y / CELL), floori(q.z / CELL))
 
 
-## Every point of [param p] not [param held] put out of what it lies on near it ([param grid], [method _grid]: each grown already),
-## each moved marked [param touched]; with [param links], each link out of each capsule near it too.
+## Every point of [param p] not [param held] put out of what it lies on near it ([param grid], [method _grid]: each grown
+## already), each moved marked [param touched]; with [param links], each link out of each capsule near it too.
 static func _push_out(p: PackedVector3Array, held: Dictionary, touched: PackedByteArray, grid: Dictionary, radius: float,
 		floor: float, links: bool, before := PackedVector3Array()) -> void:
 	for i in p.size():
@@ -296,9 +299,9 @@ static func _closest(p1: Vector3, q1: Vector3, p2: Vector3, q2: Vector3) -> Vect
 	return Vector2(s, t)
 
 
-## [param path] (a cord as laid, [param radius] thick) started over every capsule of [param capsules] lying across its way, at about
-## its height: each point that would be inside one, or under it, raised to lie a little over its top - so let fall it drapes over it.
-## A capsule standing up out of its way, or one well over it, it is left to go round.
+## [param path] (a cord as laid, [param radius] thick) started over every capsule of [param capsules] lying across its way, at
+## about its height: each point that would be inside one, or under it, raised to lie a little over its top - so let fall it drapes
+## over it. A capsule standing up out of its way, or one well over it, it is left to go round.
 static func lifted_over(path: PackedVector3Array, capsules: Array, radius: float) -> PackedVector3Array:
 	var out := path.duplicate()
 	for i in out.size():
@@ -320,8 +323,8 @@ static func lifted_over(path: PackedVector3Array, capsules: Array, radius: float
 	return out
 
 
-## Points [param i] and [param j] of [param p] moved toward or apart to [param length] apart, a held point never moving, each by its
-## share ([param k] of the way).
+## Points [param i] and [param j] of [param p] moved toward or apart to [param length] apart, a held point never moving, each by
+## its share ([param k] of the way).
 static func _hold_apart(p: PackedVector3Array, i: int, j: int, length: float, held: Dictionary, k: float) -> void:
 	var d := p[j] - p[i]
 	var now := d.length()
@@ -445,7 +448,8 @@ static func rounded(path: PackedVector3Array, cut: float, times: int, keep: int)
 ## are, and where [param only] is given, only the corners it marks (non-zero, one per point of [param path]). A way turned so is
 ## no tighter there than a cord of that least radius bends ([method least_bend]); its arcs lie inside its corners, so a corner
 ## turned round something must stand off from it far enough for its arc to clear.
-static func filleted(path: PackedVector3Array, radius: float, keep: int, spacing: float, only := PackedByteArray()) -> PackedVector3Array:
+static func filleted(path: PackedVector3Array, radius: float, keep: int, spacing: float,
+	only := PackedByteArray()) -> PackedVector3Array:
 	var n := path.size()
 	if n < 3:
 		return path
@@ -477,7 +481,8 @@ static func filleted(path: PackedVector3Array, radius: float, keep: int, spacing
 ## [param path] laid in a gentle meander: each point moved sideways (across its way, along the ground) by up to [param amplitude],
 ## a slow wave [param wavelength] long beginning at [param phase] (radians) and a second, slower one under it, none of it within
 ## [param keep] of either end - so a cord laid along straight runs lies as one does, in curves.
-static func meandered(path: PackedVector3Array, amplitude: float, wavelength: float, phase: float, keep: float) -> PackedVector3Array:
+static func meandered(path: PackedVector3Array, amplitude: float, wavelength: float, phase: float,
+	keep: float) -> PackedVector3Array:
 	var out := path.duplicate()
 	var n := path.size()
 	if n < 3:

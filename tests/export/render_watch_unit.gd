@@ -69,7 +69,8 @@ func _incident() -> void:
 	var fired := _feed(w, 53811 - drawn_part, false, s)
 	var limit_frames := int(ceil(RenderWatch.LIMIT * FPS))
 	_ok(fired == drawn_part + limit_frames - 1,
-		"stopped %d frames into the stills (%.2f s), not 13:20 later (fired at frame %d)" % [limit_frames, RenderWatch.LIMIT, fired])
+		"stopped %d frames into the stills (%.2f s), not 13:20 later (fired at frame %d)"
+			% [limit_frames, RenderWatch.LIMIT, fired])
 	_ok(absf(w.first_at - 56.0) < 2.0 * DT, "the stills are said to start at 0:56 (%.3f s)" % w.first_at)
 	# fires once: the render quits on it
 	var again := 0
@@ -127,7 +128,8 @@ func _short() -> void:
 	_ok(not Ex.is_short(890.0, 896.81), "an encode a few seconds shy of a long take is whole (within 1%)")
 	_ok(Ex.is_short(880.0, 896.81), "17 s shy of it is not")
 	_ok(not Ex.is_short(28.5, 30.0) and Ex.is_short(27.5, 30.0), "a short take: 2 s of slack")
-	_ok(not Ex.is_short(0.0, 30.0) and not Ex.is_short(10.0, 0.0) and not Ex.is_short(-1.0, 30.0), "a length not known is never short")
+	_ok(not Ex.is_short(0.0, 30.0) and not Ex.is_short(10.0, 0.0) and not Ex.is_short(-1.0, 30.0),
+		"a length not known is never short")
 
 
 func _display() -> void:

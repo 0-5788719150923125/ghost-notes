@@ -81,7 +81,8 @@ static func scenes_of(blocks: Array) -> Array:
 			if cur.is_empty() or not (cur["text"] as Array).is_empty():
 				cur = {"art": [], "pops": [], "brief": [], "text": []}
 				out.append(cur)
-			(cur["pops" if bool(b.get("popup", false)) else ("brief" if bool(b.get("brief", false)) else "art")] as Array).append(b)
+			(cur["pops" if bool(b.get("popup", false))
+				else ("brief" if bool(b.get("brief", false)) else "art")] as Array).append(b)
 			continue
 		if cur.is_empty():
 			cur = {"art": [], "pops": [], "brief": [], "text": []}

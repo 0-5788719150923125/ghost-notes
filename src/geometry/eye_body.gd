@@ -30,9 +30,11 @@ var focus_dist := 6.0          # world distance to the thing being looked at (ac
 var lid := 0.0                 # eyelid closure: 0 fully open .. 1 fully closed
 var dilate_bias := 0.0         # additive pupil openness on top of the light reflex (a verb's lever)
 var iris_fade := 1.0           # 0 = a BLANK wet ball (sclera + catchlight only), 1 = full iris.
-                                                              # The mitosis bud is born featureless; set by the split verb, latched back to 1.
+                                                              # The mitosis bud is born featureless; set by the split verb,
+                                                              # latched back to 1.
 var droop := 0.0               # extra BODY pitch (radians, positive = down): the whole orbit tips,
-                                                              # past what the eye muscles could do. Separate from gaze; the sprout verb drives it.
+                                                              # past what the eye muscles could do. Separate from gaze; the sprout
+                                                              # verb drives it.
 var _blink_t := -1.0           # progress clock of the current blink (<0 = none)
 var _blink_dur := 0.32
 var _sat := 0.65
@@ -97,7 +99,8 @@ func update(dt: float, energy: float) -> void:
 	var accom := clampf((focus_dist - 1.2) / 18.0, 0.0, 1.0)        # 0 near .. 1 far
 	var pupil_t := clampf(lerpf(0.17, 0.52, accom) + 0.42 * (1.0 - _light) + dilate_bias, 0.12, 0.80)
 	_dilate = lerpf(_dilate, pupil_t, 1.0 - exp(-4.0 * dt))
-	# Blink: a close -> hold -> open envelope on the lids (the close quicker than the open). `lid` can also be set directly for a squint.
+	# Blink: a close -> hold -> open envelope on the lids (the close quicker than the open). `lid` can also be set directly for a
+	# squint.
 	if _blink_t >= 0.0:
 		_blink_t += dt
 		var ph := _blink_t / _blink_dur
@@ -139,7 +142,8 @@ func update(dt: float, energy: float) -> void:
 	gaze.y = clampf(gaze.y, -PITCH_LIMIT, PITCH_LIMIT)
 
 
-## Blink once: the lids close quickly, hold a beat, and open again over [param dur] seconds. Safe to call mid-blink (restarts the envelope).
+## Blink once: the lids close quickly, hold a beat, and open again over [param dur] seconds. Safe to call mid-blink (restarts the
+## envelope).
 func blink(dur := 0.32) -> void:
 	_blink_dur = maxf(0.08, dur)
 	_blink_t = 0.0
@@ -169,7 +173,8 @@ func draw(ci: CanvasItem, lens: Lens3D, u: float, pos: Vector3, radius: float, f
 	_sclera.draw_through(ci, lens, u, Basis.IDENTITY, pos, radius, 0.07, 0.05, 0, fade,
 		0.0, 0.0, 0.5, 0.14, Color(0, 0, 0, 0), true)
 
-	# The iris sits on the front of the eye; project it and build its on-screen ellipse basis, so the 2D detail foreshortens as the eyeball turns.
+	# The iris sits on the front of the eye; project it and build its on-screen ellipse basis, so the 2D detail foreshortens as
+	# the eyeball turns.
 	var iris_c3 := pos + front * radius * 0.80
 	var view := (lens.eye - iris_c3).normalized()
 	var facing := front.dot(view)
@@ -233,7 +238,8 @@ func _lid_shutter(ci: CanvasItem, c: Vector2, r: float, cover: float, upper: boo
 	var x_w := r * sqrt(maxf(0.0, 1.0 - s * s))       # half-width of the chord
 	var bow := -sgn * r * 0.10 * minf(cover * 2.0, 1.0)   # edge bows toward the pupil
 	var segs := 26
-	# Outer rim: the circle arc from one chord crossing, around the lid's pole, to the other (past half-closure the side crescents are covered too).
+	# Outer rim: the circle arc from one chord crossing, around the lid's pole, to the other (past half-closure the side crescents
+	# are covered too).
 	var t1 := asin(s)
 	var ta := PI - t1 if upper else t1                # start angle (at a chord crossing)
 	var tb := TAU + t1 if upper else PI - t1          # end angle (the other crossing)
@@ -280,7 +286,8 @@ func _ring(ci: CanvasItem, center: Vector2, ua: Vector2, va: Vector2, r: float, 
 	ci.draw_polyline(pts, col, maxf(1.0, (ua.length() + va.length()) * 0.5 * 0.04), true)
 
 
-# The iris body: a limbus->collarette color gradient (concentric discs), then the radial vein fibers, crypts and the collarette ridge.
+# The iris body: a limbus->collarette color gradient (concentric discs), then the radial vein fibers, crypts and the collarette
+# ridge.
 func _draw_iris(ci: CanvasItem, center: Vector2, ua: Vector2, va: Vector2, iris_px: float, a: float) -> void:
 	var layers := 8
 	for i in layers:
@@ -336,7 +343,8 @@ func _draw_cornea(ci: CanvasItem, lens: Lens3D, u: float, pos: Vector3, radius: 
 	# A faint wet glaze across the cornea on the light side (a soft bright crescent).
 	var light := Mesh3D.LIGHT.normalized()
 	var lit := light - light.project(front)             # light direction in the iris plane
-	# The catchlight and glaze track the ambient light `_light`: they brighten and swell as it rises, so the pupil's light reflex has a visible source.
+	# The catchlight and glaze track the ambient light `_light`: they brighten and swell as it rises, so the pupil's light reflex
+	# has a visible source.
 	var glow := 0.45 + 0.75 * _light         # highlight brightness follows the light
 	var swell := 0.68 + 0.5 * _light         # highlight size follows the light
 	if lit.length() > 1e-3:

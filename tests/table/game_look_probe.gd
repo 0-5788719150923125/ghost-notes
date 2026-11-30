@@ -1,8 +1,8 @@
 extends Node
 
-## NOT a test. A game on the table, photographed ([TableGame], next/tabletop.md): a small session made through the same ledger the tools
-## use, played with a synthetic voice, a frame at each moment asked or one on every event. Unpainted: a map is plain paper under its grid
-## and a figure its owner's color, for judging where things are, how they read and how the dice go.
+## NOT a test. A game on the table, photographed ([TableGame], next/tabletop.md): a small session made through the same ledger the
+## tools use, played with a synthetic voice, a frame at each moment asked or one on every event. Unpainted: a map is plain paper
+## under its grid and a figure its owner's color, for judging where things are, how they read and how the dice go.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table/game_look_probe.gd 400 [--times 12,30] [--out <dir>/game] [--size 1280x720]
 ##
@@ -10,18 +10,21 @@ extends Node
 ## table and a page (a made picture standing in for a painted one; `--no-pages` for none, the board seen throughout), on a table
 ## as big as a game on a board wants.
 ##
-## `--episode <dir>` stands a session really played instead (its `say_*` and `events_*`, [method TableProducer._write_game]'s way), its people from `--people A,B,C`.
+## `--episode <dir>` stands a session really played instead (its `say_*` and `events_*`, [method TableProducer._write_game]'s
+## way), its people from `--people A,B,C`.
 ##
-## `--stand <dir>` plays an episode whole, as the app shows it ([method TableEpisode.document]): its table, its model's board and figures,
-## its painted pages (none with `--no-pages`) and its script - from a copy under user://, so the episode is never written to.
+## `--stand <dir>` plays an episode whole, as the app shows it ([method TableEpisode.document]): its table, its model's board and
+## figures, its painted pages (none with `--no-pages`) and its script - from a copy under user://, so the episode is never written
+## to.
 ##
-## `--frame portrait` (with `--format table`, and a `--size` of that shape: 540x960, 1080x1920) frames it at 9:16, as a show for TikTok is
-## ([method Director.frame_aspect], [method CardTable.lens]).
+## `--frame portrait` (with `--format table`, and a `--size` of that shape: 540x960, 1080x1920) frames it at 9:16, as a show for
+## TikTok is ([method Director.frame_aspect], [method CardTable.lens]).
 ##
 ## `--claims` prints what each camera wants of the session ([Cameras]) and quits, rendering nothing.
 ##
-## `--cameras <json>` sees through that list of cameras ([Cameras], as a note's `camera: cameras:` holds them) in place of every sort at
-## its defaults; `--floor` lays the model's board as the inside of somewhere ([GameDiorama] `ground` "floor") rather than a land.
+## `--cameras <json>` sees through that list of cameras ([Cameras], as a note's `camera: cameras:` holds them) in place of every
+## sort at its defaults; `--floor` lays the model's board as the inside of somewhere ([GameDiorama] `ground` "floor") rather than
+## a land.
 ##
 ## `--clip A,B` writes every frame from A to B, for judging motion, and the dice's own sound under them to <out>.wav:
 ##   ffmpeg -framerate 30 -i <out>_c%04d.png -i <out>.wav -pix_fmt yuv420p -shortest game.mp4
@@ -34,16 +37,24 @@ const PEOPLE := ["Dell", "Bea", "Milo", "Rosa", "Guest"]
 
 static func _table() -> Dictionary:
 	return {"top": {"shape": "rect", "size": [170, 120], "thickness": 5, "edge": "eased", "material": "oak"},
-		"materials": {"oak": {"kind": "wood", "color": "#7a5a3a", "color2": "#4a3422", "polish": 0.4, "pattern": 0.5, "grain": 1.4}, "card": {"kind": "painted", "color": "#7b3f2a", "polish": 0.1}, "mug": {"kind": "ceramic", "color": "#d8d4c8", "polish": 0.6}},
+		"materials": {"oak": {"kind": "wood", "color": "#7a5a3a", "color2": "#4a3422", "polish": 0.4, "pattern": 0.5,
+			"grain": 1.4}, "card": {"kind": "painted", "color": "#7b3f2a", "polish": 0.1},
+			"mug": {"kind": "ceramic", "color": "#d8d4c8", "polish": 0.6}},
 		"things": [
-			{"name": "a game master's screen", "at": [0, -32], "parts": [{"shape": "box", "size": [44, 14, 0.5], "material": "card"}]},
-			{"name": "a mug", "at": [48, 2], "parts": [{"shape": "lathe", "profile": [[0, 0], [3.5, 0], [4, 1], [4, 9], [3.4, 9], [3.2, 1], [0, 1]], "material": "mug"}]},
-			{"name": "another mug", "at": [-50, -12], "parts": [{"shape": "lathe", "profile": [[0, 0], [3.5, 0], [4, 1], [4, 9], [3.4, 9], [3.2, 1], [0, 1]], "material": "mug"}]}],
+			{"name": "a game master's screen", "at": [0, -32],
+				"parts": [{"shape": "box", "size": [44, 14, 0.5], "material": "card"}]},
+			{"name": "a mug", "at": [48, 2],
+				"parts": [{"shape": "lathe", "profile": [[0, 0], [3.5, 0], [4, 1], [4, 9], [3.4, 9], [3.2, 1], [0, 1]],
+				"material": "mug"}]},
+			{"name": "another mug", "at": [-50, -12],
+				"parts": [{"shape": "lathe", "profile": [[0, 0], [3.5, 0], [4, 1], [4, 9], [3.4, 9], [3.2, 1], [0, 1]],
+				"material": "mug"}]}],
 		"light": {"lamps": [{"at": [0, 90, -10], "color": "#ffe2bd", "energy": 1.4}]}}
 
 
 static func _session() -> Dictionary:
-	var g := GameLedger.from({"Bea": {"hit points": 22}, "Milo": {"hit points": 9}, "Rosa": {"hit points": 15}, "Guest": {"hit points": 18}})
+	var g := GameLedger.from({"Bea": {"hit points": 22}, "Milo": {"hit points": 9}, "Rosa": {"hit points": 15},
+		"Guest": {"hit points": 18}})
 	var items: Array = []
 	var say := func(who: String, words: String, extra := {}) -> void:
 		var d := {"who": who, "says": words}
@@ -94,25 +105,38 @@ static func _session() -> Dictionary:
 		"Milo": {"dice": {"material": "plastic", "color": "#2fb36a", "ink": "#ffffff"}},
 		"Rosa": {"dice": {"material": "stone", "color": "#5a3a70", "ink": "#f0e6c8"}},
 		"Guest": {"dice": {"material": "plastic", "color": "#c8452a", "size": 1.5}},
-		"Dell": {"dice": {"material": "wood", "color": "#8a6a40", "ink": "#1a120a"}}}}, {"Dell": 0.0, "Bea": -105.0, "Milo": 105.0, "Rosa": -50.0, "Guest": 50.0})
+		"Dell": {"dice": {"material": "wood", "color": "#8a6a40", "ink": "#1a120a"}}}},
+			{"Dell": 0.0, "Bea": -105.0, "Milo": 105.0, "Rosa": -50.0, "Guest": 50.0})
 	return {"script": script, "game": game}
 
 
 ## The land, its places and the figures of [method _board_session].
-const LAND := {"name": "the vale", "hills": [{"at": [195, 39], "radius": 40, "height": 14, "rough": 0.6}, {"at": [38, 125], "radius": 29, "height": 5}],
+const LAND := {"name": "the vale",
+	"hills": [{"at": [195, 39], "radius": 40, "height": 14, "rough": 0.6}, {"at": [38, 125], "radius": 29, "height": 5}],
 	"rivers": [{"path": [[0, 86], [75, 79], [131, 93], [244, 82]], "width": 7, "depth": 1.4}],
 	"roads": [{"path": [[53, 129], [98, 93], [113, 54], [188, 43]], "width": 2.5}],
-	"woods": [{"at": [47, 39], "radius": 25, "trees": 90, "sort": "pine", "tall": 9}, {"at": [169, 125], "radius": 22, "trees": 50, "sort": "leafy"}],
+	"woods": [{"at": [47, 39], "radius": 25, "trees": 90, "sort": "pine", "tall": 9},
+		{"at": [169, 125], "radius": 22, "trees": 50, "sort": "leafy"}],
 	"places": [
-		{"name": "the inn", "at": [56, 132], "turn": 20, "thing": {"parts": [{"shape": "box", "size": [9, 6, 7], "material": "plaster"}, {"shape": "box", "size": [10, 4, 8], "taper": 0.9, "at": [0, 6, 0], "material": "thatch"}]}},
-		{"name": "the bridge", "at": [105, 88], "turn": 95, "thing": {"parts": [{"shape": "box", "size": [4, 1.2, 14], "material": "stone", "at": [0, 0.5, 0]}]}},
-		{"name": "the keep", "at": [195, 39], "thing": {"parts": [{"shape": "lathe", "profile": [[0, 0], [11, 0], [11, 32], [13, 32], [13, 38], [0, 38]], "sides": 8, "material": "stone"}]}}],
-	"materials": {"plaster": {"kind": "painted", "color": "#d8ccb0"}, "thatch": {"kind": "painted", "color": "#a8884a"}, "stone": {"kind": "stone", "color": "#8a867c"}}}
+		{"name": "the inn", "at": [56, 132], "turn": 20,
+			"thing": {"parts": [{"shape": "box", "size": [9, 6, 7], "material": "plaster"},
+			{"shape": "box", "size": [10, 4, 8], "taper": 0.9, "at": [0, 6, 0], "material": "thatch"}]}},
+		{"name": "the bridge", "at": [105, 88], "turn": 95,
+			"thing": {"parts": [{"shape": "box", "size": [4, 1.2, 14], "material": "stone", "at": [0, 0.5, 0]}]}},
+		{"name": "the keep", "at": [195, 39],
+			"thing": {"parts": [{"shape": "lathe", "profile": [[0, 0], [11, 0], [11, 32], [13, 32], [13, 38], [0, 38]],
+			"sides": 8, "material": "stone"}]}}],
+	"materials": {"plaster": {"kind": "painted", "color": "#d8ccb0"}, "thatch": {"kind": "painted", "color": "#a8884a"},
+		"stone": {"kind": "stone", "color": "#8a867c"}}}
 const MINIS := {"figures": {
-		"Bea's knight": {"parts": [{"shape": "lathe", "profile": [[0, 0], [0.8, 0], [0.9, 2.2], [0.6, 2.9], [0, 2.9]], "material": "steel"}, {"shape": "ball", "size": [1.0, 1.1, 1.0], "at": [0, 3.3, 0], "material": "steel"}]},
-		"Milo's rogue": {"parts": [{"shape": "lathe", "profile": [[0, 0], [0.7, 0], [0.75, 2.0], [0.5, 2.6], [0, 2.6]], "material": "cloak"}, {"shape": "ball", "size": [0.9, 1.0, 0.9], "at": [0, 3.0, 0], "material": "skin"}]},
-		"The Goat": {"parts": [{"shape": "box", "size": [1.6, 1.6, 3.6], "round": 0.6, "at": [0, 1.4, 0], "material": "fur"}, {"shape": "ball", "size": [1.0, 1.1, 1.4], "at": [0, 2.6, 2.0], "material": "fur"}]}},
-	"materials": {"steel": {"kind": "metal", "color": "#b8bcc4"}, "cloak": {"kind": "painted", "color": "#2f5a3a"}, "skin": {"kind": "painted", "color": "#d8a888"}, "fur": {"kind": "painted", "color": "#e8e0d0"}}}
+		"Bea's knight": {"parts": [{"shape": "lathe", "profile": [[0, 0], [0.8, 0], [0.9, 2.2], [0.6, 2.9], [0, 2.9]],
+			"material": "steel"}, {"shape": "ball", "size": [1.0, 1.1, 1.0], "at": [0, 3.3, 0], "material": "steel"}]},
+		"Milo's rogue": {"parts": [{"shape": "lathe", "profile": [[0, 0], [0.7, 0], [0.75, 2.0], [0.5, 2.6], [0, 2.6]],
+			"material": "cloak"}, {"shape": "ball", "size": [0.9, 1.0, 0.9], "at": [0, 3.0, 0], "material": "skin"}]},
+		"The Goat": {"parts": [{"shape": "box", "size": [1.6, 1.6, 3.6], "round": 0.6, "at": [0, 1.4, 0], "material": "fur"},
+			{"shape": "ball", "size": [1.0, 1.1, 1.4], "at": [0, 2.6, 2.0], "material": "fur"}]}},
+	"materials": {"steel": {"kind": "metal", "color": "#b8bcc4"}, "cloak": {"kind": "painted", "color": "#2f5a3a"},
+		"skin": {"kind": "painted", "color": "#d8a888"}, "fur": {"kind": "painted", "color": "#e8e0d0"}}}
 
 
 ## A session on a model's board: figures set at places by name, a march across the bridge, turns, throws and a page.
@@ -129,7 +153,8 @@ static func _board_session() -> Dictionary:
 	mark.call(g.place("Bea's knight", [62, 125], "a stern knight", "Bea"), "place")
 	mark.call(g.place("Milo's rogue", [68, 129], "a small grinning thief", "Milo"), "place")
 	mark.call(g.place("The Goat", [113, 82], "an enormous goat", ""), "place")
-	mark.call(g.picture("The inn at night", "a low inn under the hill, one window lit, two travelers at its door", ["Bea's knight", "Milo's rogue", "the inn"]), "picture")
+	mark.call(g.picture("The inn at night", "a low inn under the hill, one window lit, two travelers at its door",
+		["Bea's knight", "Milo's rogue", "the inn"]), "picture")
 	say.call("Dell", "The road goes down to the river, over the bridge, and up to the keep. It is a long walk and nobody has walked it in a while.")
 	say.call("Dell", "There is a goat on the bridge. There is always a goat on the bridge.")
 	mark.call(g.turn_to("Bea"), "turn")
@@ -145,7 +170,8 @@ static func _board_session() -> Dictionary:
 	mark.call(g.roll("Dell", "1d20+5", "the goat", 41), "roll")
 	say.call("Dell", "That hits. Two dice for the horns. And for a while after that, nobody says anything at all, and the river goes on, and the keep is still up there on its hill, waiting for somebody braver.")
 	var script := "<!-- table: begin -->\n\n" + GameTools.compose(items, PackedStringArray(PEOPLE))
-	var game := GameBoard.gather(g.events, PackedStringArray(PEOPLE), {}, {"Dell": 0.0, "Bea": -105.0, "Milo": 105.0, "Rosa": -50.0, "Guest": 50.0}, board)
+	var game := GameBoard.gather(g.events, PackedStringArray(PEOPLE), {},
+		{"Dell": 0.0, "Bea": -105.0, "Milo": 105.0, "Rosa": -50.0, "Guest": 50.0}, board)
 	return {"script": script, "game": game}
 
 
@@ -169,11 +195,13 @@ static func _played(dir: String, people: PackedStringArray) -> Dictionary:
 				events = got
 	var prep: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("prep.json")))
 	print("game_look_probe: %d events, %d files" % [events.size(), names.size()])
-	return {"script": "\n\n".join(parts), "game": GameBoard.gather(events, people, prep if prep is Dictionary else {}, {"Bea": -105.0, "Milo": 105.0, "Rosa": -50.0, "Guest": 50.0})}
+	return {"script": "\n\n".join(parts),
+		"game": GameBoard.gather(events, people, prep if prep is Dictionary else {},
+		{"Bea": -105.0, "Milo": 105.0, "Rosa": -50.0, "Guest": 50.0})}
 
 
-## Episode [param from] copied (its files, not its jobs) to a folder of the probe's own and opened there: `{table: its document, script}`.
-## [param bare]: its pages left out (`--no-pages`), so the board is seen throughout.
+## Episode [param from] copied (its files, not its jobs) to a folder of the probe's own and opened there: `{table: its document,
+## script}`. [param bare]: its pages left out (`--no-pages`), so the board is seen throughout.
 static func _stand_copy(from: String, bare := false) -> Dictionary:
 	var to := ProjectSettings.globalize_path("user://game_look_stand").path_join(from.trim_suffix("/").get_base_dir().get_file()).path_join(from.trim_suffix("/").get_file())
 	DirAccess.make_dir_recursive_absolute(to)
@@ -187,7 +215,8 @@ static func _stand_copy(from: String, bare := false) -> Dictionary:
 	return {"table": ep.document(), "script": ep.read_text("script")}
 
 
-## The words' times a voice would give them, with each mark's rest; a turn over the last or together with it comes in early, as the join has it.
+## The words' times a voice would give them, with each mark's rest; a turn over the last or together with it comes in early, as
+## the join has it.
 static func timeline(parse: Dictionary, intro: float) -> Array:
 	var out: Array = []
 	var rest_at := {}
@@ -284,7 +313,10 @@ func _run() -> void:
 		stood = _stand_copy(standing, args.has("--no-pages"))
 		session = {"script": String(stood["script"]), "game": (stood["table"] as Dictionary).get("game", {})}
 	var script := String(session["script"])
-	var plan := {"game": true, "look": {"candles": 0, "palette": ["#3a2a20", "#c8a060", "#6a5a48"], "light": {"kind": "a lamp over a table at night", "color": "#ffe2bd", "warmth": "warm"}}, "spread": {"positions": []}, "staging": {"source": "none"}}
+	var plan := {"game": true,
+		"look": {"candles": 0, "palette": ["#3a2a20", "#c8a060", "#6a5a48"],
+		"light": {"kind": "a lamp over a table at night", "color": "#ffe2bd", "warmth": "warm"}}, "spread": {"positions": []},
+		"staging": {"source": "none"}}
 	var stage := SubViewport.new()
 	stage.size = size
 	stage.own_world_3d = true
@@ -303,7 +335,9 @@ func _run() -> void:
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	var parse := CardReading.parse(script)
 	subs.words = timeline(parse, Director.intro_hold)
-	subs.document = {"source": script, "title": "Mistakes Were Made", "table": {"show": "game-look", "seed": 41, "dir": ProjectSettings.globalize_path(DIR), "plan": plan, "cards": [], "game": session["game"]}}
+	subs.document = {"source": script, "title": "Mistakes Were Made",
+		"table": {"show": "game-look", "seed": 41, "dir": ProjectSettings.globalize_path(DIR), "plan": plan, "cards": [],
+		"game": session["game"]}}
 	if not stood.is_empty():
 		subs.document["table"] = stood["table"]
 	add_child(subs)
@@ -361,8 +395,11 @@ func _run() -> void:
 			# ...what each camera wants of the session, in the order they are laid
 			for cl in w.game._claims:
 				var cd: Dictionary = cl
-				print("game_look_probe: claim %s %.1f-%.1f ease %.1f %s" % [String(cd["sort"]), float(cd["t0"]), float(cd["t1"]), float(cd.get("ease", Cameras.EASE)), String(cd.get("who", ""))])
-			print("game_look_probe: %d marks placed, the first at %.1f" % [w.game._times.size(), w.game._times.values().min() if not w.game._times.is_empty() else -1.0])
+				print("game_look_probe: claim %s %.1f-%.1f ease %.1f %s"
+					% [String(cd["sort"]), float(cd["t0"]), float(cd["t1"]), float(cd.get("ease", Cameras.EASE)),
+					String(cd.get("who", ""))])
+			print("game_look_probe: %d marks placed, the first at %.1f"
+				% [w.game._times.size(), w.game._times.values().min() if not w.game._times.is_empty() else -1.0])
 			get_tree().quit(0)
 			return
 		var shoot := k < want.size() and t >= float(want[k])
@@ -391,5 +428,6 @@ func _run() -> void:
 		print("game_look_probe: the dice's sound -> %s.wav, its peak %.4f" % [out, peak])
 	costs.sort()
 	if not costs.is_empty():
-		print("game_look_probe: a frame's table: median %.1f ms, worst %.1f ms" % [costs[costs.size() / 2], costs[costs.size() - 1]])
+		print("game_look_probe: a frame's table: median %.1f ms, worst %.1f ms"
+			% [costs[costs.size() / 2], costs[costs.size() - 1]])
 	get_tree().quit(0)

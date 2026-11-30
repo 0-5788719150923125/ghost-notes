@@ -1,8 +1,9 @@
 extends RefCounted
 class_name Fonts
 
-## Fonts - the type faces the app sets words in, by key (OFL fonts, `fonts/cards/`): a card's name and numeral, a title, a booklet's
-## text - each loaded once ([method face]), a variable face at the weight its row names. A part or a look names a face by its key.
+## Fonts - the type faces the app sets words in, by key (OFL fonts, `fonts/cards/`): a card's name and numeral, a title, a
+## booklet's text - each loaded once ([method face]), a variable face at the weight its row names. A part or a look names a face
+## by its key.
 
 ## The type on a card: the face its name and numeral are set in. One string literal per entry,
 ## and the description is what the producer reads when it chooses (OFL fonts, `fonts/cards/`).

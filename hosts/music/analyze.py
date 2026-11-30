@@ -160,7 +160,8 @@ def analyze(spec: dict) -> dict:
     f2 = L.bin_hz()
     hi_b, mid_b = (f2 >= 4000.0) & (f2 <= 10000.0), (f2 >= 200.0) & (f2 <= 3000.0)
     hiss = np.array([float(np.sum((S[hi_b, bar_edges[b]:bar_edges[b + 1]] * mask[hi_b, bar_edges[b]:bar_edges[b + 1]]) ** 2)
-                           / (np.sum((S[mid_b, bar_edges[b]:bar_edges[b + 1]] * mask[mid_b, bar_edges[b]:bar_edges[b + 1]]) ** 2) + 1e-12))
+                           / (np.sum((S[mid_b, bar_edges[b]:bar_edges[b + 1]] * mask[mid_b,
+                               bar_edges[b]:bar_edges[b + 1]]) ** 2) + 1e-12))
                      for b in range(bars)])
     sung = sung * np.clip(hiss / HISS_VOICE, HISS_LEAST, 1.0)
     say("the tune")
@@ -177,7 +178,8 @@ def analyze(spec: dict) -> dict:
     say("the form")
     timbre = L.sync(np.log1p(L.log_bands(S, count=24)), bar_edges)
     timbre = (timbre - timbre.mean(axis=1, keepdims=True)) / (timbre.std(axis=1, keepdims=True) + 1e-9)
-    feats = np.vstack([L.sync(L.chroma(H4, CHORD_BAND[0], CHORD_BAND[1]), bar_edges) * 2.0, timbre * 0.3, (sung[None, :] > SUNG) * 1.5])
+    feats = np.vstack([L.sync(L.chroma(H4, CHORD_BAND[0], CHORD_BAND[1]), bar_edges) * 2.0, timbre * 0.3, (sung[None,
+        :] > SUNG) * 1.5])
     bounds, letters = L.sections(feats)
     secs = [{"bar": int(a), "bars": int(b - a), "letter": lt, "sung": round(float(np.mean(sung[a:b] > SUNG)), 2)}
             for a, b, lt in zip(bounds[:-1], bounds[1:], letters)]

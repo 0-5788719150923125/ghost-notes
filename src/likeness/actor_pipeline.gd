@@ -38,7 +38,8 @@ var _drawn: Array = []
 ## [param generate], the line over the rows [param line_of], and the ▶ on its heading says [param make_tip].
 var _kept := {}               # step -> whether what it made before its last ⟳ is kept ([method ActorBuilder.kept_back])
 
-func _init(named := "", steps: Array = [], by: Object = null, generate := Callable(), line_of := Callable(), make_tip_said := "") -> void:
+func _init(named := "", steps: Array = [], by: Object = null, generate := Callable(), line_of := Callable(),
+	make_tip_said := "") -> void:
 	title = named
 	_steps = steps
 	owner = by

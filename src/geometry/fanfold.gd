@@ -220,7 +220,8 @@ static func arrays(shape: Dictionary, width: float, per_meter: float) -> Array:
 					var u2 := u * u
 					var u3 := u2 * u
 					p = (2.0 * u3 - 3.0 * u2 + 1.0) * p + (u3 - 2.0 * u2 + u) * m0 + (-2.0 * u3 + 3.0 * u2) * p1 + (u3 - u2) * m1
-					way = (6.0 * u2 - 6.0 * u) * pts[i] + (3.0 * u2 - 4.0 * u + 1.0) * m0 + (-6.0 * u2 + 6.0 * u) * p1 + (3.0 * u2 - 2.0 * u) * m1
+					way = (6.0 * u2 - 6.0 * u) * pts[i] + (3.0 * u2 - 4.0 * u + 1.0) * m0 + (-6.0 * u2 + 6.0 * u) * p1 \
+						+ (3.0 * u2 - 2.0 * u) * m1
 					far = lerpf(along[i], along[i + 1], u)
 				way = way.normalized() if way.length_squared() > 1.0e-12 else Vector2(0, 1)
 				for side in [-1.0, 1.0]:
@@ -311,7 +312,8 @@ class Sheet extends RefCounted:
 		var floor_y := float(scene.get("floor", top_y - 0.5)) - start.y
 		solids.append(_solid(PackedVector2Array([Vector2(-5.0, floor_y - 1.0), Vector2(5.0, floor_y - 1.0), Vector2(5.0, floor_y),
 			Vector2(-5.0, floor_y)]), false))
-		# laid as a hand would lay it: up out of the slot above everything, out past everything, down, and in to the heap's near edge
+		# laid as a hand would lay it: up out of the slot above everything, out past everything, down, and in to the heap's near
+		# edge
 		var high := 0.06
 		var out_to := near
 		for sd in solids:
@@ -321,7 +323,8 @@ class Sheet extends RefCounted:
 						high = maxf(high, q.y + 0.05)
 						out_to = maxf(out_to, q.x + 0.03)
 		var pin := Vector2(near, top_y + LAID)
-		var way := PackedVector2Array([Vector2.ZERO, exit * (high / exit.y), Vector2(out_to, high), Vector2(out_to, top_y + 0.12), pin])
+		var way := PackedVector2Array([Vector2.ZERO, exit * (high / exit.y), Vector2(out_to, high), Vector2(out_to, top_y + 0.12),
+			pin])
 		var lens := PackedFloat32Array([0.0])
 		for i in range(1, way.size()):
 			lens.append(lens[i - 1] + way[i].distance_to(way[i - 1]))

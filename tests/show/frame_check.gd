@@ -14,14 +14,13 @@ extends Node
 ## The frame: portrait only where the format has one (full frame), standard where it has one (most); a format
 ## without one plays landscape whatever was asked.
 ##
-## The stage is the frame: through the real main scene, a song note's stage (a note of the test's own,
-## with a Format, opened from the list) is the frame's shape (16:9, or 9:16 in portrait), as large as the
-## room right of the open side panel holds it, touching the panel's edge, centered there, black beside it - and the whole window's
-## once the panel is hidden (the control); the filters are sized to the stage; the subtitles told the
-## frame. Measured against the window as it is (headless Godot's window is 64x64, so its view is square
-## and the landscape stage sits between bars), the panel's edge read off the panel itself. How many pixels the stage has is the Graphics menu's
-## Resolution: a pixel to a unit of the window's canvas at 1080p, twice the lines at 4K, and only the
-## stage changes.
+## The stage is the frame: through the real main scene, a song note's stage (a note of the test's own, with a Format, opened from
+## the list) is the frame's shape (16:9, or 9:16 in portrait), as large as the room right of the open side panel holds it,
+## touching the panel's edge, centered there, black beside it - and the whole window's once the panel is hidden (the control); the
+## filters are sized to the stage; the subtitles told the frame. Measured against the window as it is (headless Godot's window is
+## 64x64, so its view is square and the landscape stage sits between bars), the panel's edge read off the panel itself. How many
+## pixels the stage has is the Graphics menu's Resolution: a pixel to a unit of the window's canvas at 1080p, twice the lines at
+## 4K, and only the stage changes.
 ##
 ## The subtitles' safe area: a portrait frame's last line sits above its bottom 35% and its lines keep
 ## off the right 17.8% (Google's safe zones for 1080x1920), type sized off the short side; a landscape
@@ -67,7 +66,8 @@ func _exporter() -> void:
 		"...in a window shaped like the frame")
 	_ok(p.contains("window/stretch/aspect=\"keep\""), "...and keeps its aspect")
 	var std := Exporter.override_text(2160, 1620)
-	_ok(std.contains("window_width_override=360") and std.contains("window_height_override=270") and std.contains("window/stretch/aspect=\"keep\""),
+	_ok(std.contains("window_width_override=360") and std.contains("window_height_override=270")
+		and std.contains("window/stretch/aspect=\"keep\""),
 		"a standard (4:3) override shapes its window 4:3 and keeps its aspect")
 	_ok(Exporter.qualities_for("standard") == Exporter.STANDARD_QUALITIES and Exporter.STANDARD_QUALITIES.all(
 		func(q: Dictionary) -> bool: return int(q.w) * 3 == int(q.h) * 4), "a standard show's presets are 4:3")
@@ -125,7 +125,8 @@ func _subtitles() -> void:
 		"lines keep off the right 17.8% and the top 15%")
 	_ok(is_equal_approx(float(port["k"]), 608.0 / 1080.0), "type sized off the frame's short side")
 	_ok(is_equal_approx(float(port["cx"]), f.get_center().x) and is_equal_approx(area.get_center().x, f.get_center().x),
-		"a portrait line is centered on the frame, not off to one side: %.1f against %.1f" % [float(port["cx"]), f.get_center().x])
+		"a portrait line is centered on the frame, not off to one side: %.1f against %.1f"
+			% [float(port["cx"]), f.get_center().x])
 	var full := Subtitles.text_area(Rect2(0, 0, 1080, 1920))
 	_ok(is_equal_approx(float(full["k"]), 1.0), "a 1080x1920 frame sets type as a 1080-tall landscape one does")
 
@@ -165,7 +166,8 @@ func _stage() -> void:
 	side.visible = false
 	await get_tree().process_frame
 	_ok(_near(sv.get_rect(), _fit(Rect2(Vector2.ZERO, vis), Vector2(16, 9))),
-		"the panel hidden, the stage is as large as the whole window holds it, centered (%s; the control: open, %s)" % [sv.get_rect(), land])
+		"the panel hidden, the stage is as large as the whole window holds it, centered (%s; the control: open, %s)"
+			% [sv.get_rect(), land])
 	side.visible = true
 	await get_tree().process_frame
 	var subs: Node = main._subtitles
@@ -174,7 +176,8 @@ func _stage() -> void:
 	Director.set_frame("portrait")
 	await get_tree().process_frame
 	var port := _fit(room, Vector2(9, 16))
-	_ok(_near(sv.get_rect(), port), "portrait: the stage is 9:16, centered, black beside it (%s, want %s)" % [sv.get_rect(), port])
+	_ok(_near(sv.get_rect(), port), "portrait: the stage is 9:16, centered, black beside it (%s, want %s)"
+		% [sv.get_rect(), port])
 	# How many pixels it has is the Graphics menu's: from 1080p, whatever the author chose, a pixel to a
 	# unit of the window's canvas. At another resolution the stage alone changes.
 	var authors: Variant = Settings.read(Graphics.SECTION, "live_resolution", Graphics.LINES_AS_DRAWN)
@@ -183,7 +186,8 @@ func _stage() -> void:
 	_ok(Vector2(main._stage.size).is_equal_approx(sv.size), "the stage renders at the frame's size, not the window's")
 	Settings.write(Graphics.SECTION, "live_resolution", 2160)
 	Graphics.apply()
-	_ok(Vector2(main._stage.size).is_equal_approx(sv.size * 2.0) and _near(sv.get_rect(), port) and subs.frame_rect == sv.get_rect(),
+	_ok(Vector2(main._stage.size).is_equal_approx(sv.size * 2.0) and _near(sv.get_rect(), port) and subs.frame_rect
+		== sv.get_rect(),
 		"at 4K the stage has twice the lines and is shown where it was (%s px in %s)" % [main._stage.size, sv.get_rect()])
 	Settings.write(Graphics.SECTION, "live_resolution", authors)
 	Graphics.apply()

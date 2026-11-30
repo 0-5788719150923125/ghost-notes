@@ -1,17 +1,18 @@
 extends RefCounted
 class_name ShelfSection
 
-## ShelfSection - what one kind of thing the library keeps puts on the Dex's shelves ([DexWindow]): props, voices. The window draws,
-## the section does; it names no component, and no component names the window. A presentation's Props card hands a [PropSection],
-## which is one of these with rows of its own.
+## ShelfSection - what one kind of thing the library keeps puts on the Dex's shelves ([DexWindow]): props, voices. The window
+## draws, the section does; it names no component, and no component names the window. A presentation's Props card hands a
+## [PropSection], which is one of these with rows of its own.
 ##
-## An offer is one entry on a shelf: `{key, name, line, shelf, picture, sound, named, tip, verbs}` - `picture` an Image (null until
-## it is taken), `sound` a playable file ("" for none), `named` whether its name can be changed in place ([method rename]), `verbs`
-## its buttons, each `{key, label, tip}` with `off` (grayed, `tip` saying why) where it applies, done by [method act]. An offer
-## that can be built whole is turned in 3D ([method model_of], [PropViewer]). These defaults offer nothing.
+## An offer is one entry on a shelf: `{key, name, line, shelf, picture, sound, named, tip, verbs}` - `picture` an Image (null
+## until it is taken), `sound` a playable file ("" for none), `named` whether its name can be changed in place ([method rename]),
+## `verbs` its buttons, each `{key, label, tip}` with `off` (grayed, `tip` saying why) where it applies, done by [method act]. An
+## offer that can be built whole is turned in 3D ([method model_of], [PropViewer]). These defaults offer nothing.
 ##
-## Its pictures are taken where [method pictures_from] says ([PropPictures]), of what [method pictured] says each offer is: those in
-## view first ([method want_pictures]), then the rest of the shelf shown ([method prepare_pictures]). A section says only those two.
+## Its pictures are taken where [method pictures_from] says ([PropPictures]), of what [method pictured] says each offer is: those
+## in view first ([method want_pictures]), then the rest of the shelf shown ([method prepare_pictures]). A section says only those
+## two.
 
 
 ## What the section holds, said on the Dex: "Props", "Voices".
@@ -19,8 +20,8 @@ func title() -> String:
 	return ""
 
 
-## The kind of thing its shelves hold, the heading they stand under in the Dex's list ("Props", "Voices", "Environment"): sections of
-## one category stand together. Its title by default.
+## The kind of thing its shelves hold, the heading they stand under in the Dex's list ("Props", "Voices", "Environment"): sections
+## of one category stand together. Its title by default.
 func category() -> String:
 	return title()
 
@@ -57,8 +58,8 @@ func pictures_from() -> Object:
 	return null
 
 
-## What offers [param keys] are, as their pictures are asked for: each `[hash, thing, materials]`, an offer with nothing to picture
-## left out. None by default; a [PropSection]'s are its props ([method PropSection.prop_of]).
+## What offers [param keys] are, as their pictures are asked for: each `[hash, thing, materials]`, an offer with nothing to
+## picture left out. None by default; a [PropSection]'s are its props ([method PropSection.prop_of]).
 func pictured(_keys: Array) -> Array:
 	return []
 

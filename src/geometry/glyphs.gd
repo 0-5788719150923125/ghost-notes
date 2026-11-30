@@ -14,7 +14,8 @@ class_name GlyphSet
 ## characters with a trailing hairline.
 ##
 ## Output per glyph: quad geometry already expanded to stroke width, in em space (x to the right, y from -1 at the cap line to 0
-## at the baseline, slant already sheared in), so the per-frame transform is one native `Transform2D * PackedVector2Array` per glyph.
+## at the baseline, slant already sheared in), so the per-frame transform is one native `Transform2D * PackedVector2Array` per
+## glyph.
 ##
 ## Stroke width is baked and resolution independent: `weight` is in pixels at [constant REF_UNIT], the drawn size is `em * unit()`
 ## pixels, and `unit()` cancels, so the same geometry is correct at 720p and 4K.
@@ -23,12 +24,14 @@ class_name GlyphSet
 ## monoline felt-tip, 0.85 a chisel).
 ##
 ## Antialiasing by texture: every stroke quad is drawn wider than its core and carries a 1-D alpha ramp across its width (see
-## [method ramp_texture]), replacing [TriBatch]'s three quads per line with one per segment and letting a glyph share a single color.
+## [method ramp_texture]), replacing [TriBatch]'s three quads per line with one per segment and letting a glyph share a single
+## color.
 
 ## Pixels of screen height the sampled [member weight] is quoted at (the 1080-tall reference frame).
 const REF_UNIT := 1080.0
 
-## Fraction of a stroke quad's width that is fully opaque; the rest is the feather. 0.5 puts a 1 px gradient either side of a 2 px core.
+## Fraction of a stroke quad's width that is fully opaque; the rest is the feather. 0.5 puts a 1 px gradient either side of a 2 px
+## core.
 const CORE := 0.5
 
 ## Texels across the alpha ramp (the profile is a trapezoid and the sampler interpolates it).

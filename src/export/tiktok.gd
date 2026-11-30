@@ -517,7 +517,8 @@ static func refusal(post: Dictionary, info: Dictionary) -> String:
 	if privacy.is_empty():
 		return "pick who may see the TikTok post on the Upload card"
 	if options is Array and not (options as Array).is_empty() and not (options as Array).has(privacy):
-		return "this TikTok account does not offer \"%s\" now - pick another on the Upload card" % str(PRIVACIES.get(privacy, privacy))
+		return "this TikTok account does not offer \"%s\" now - pick another on the Upload card" \
+			% str(PRIVACIES.get(privacy, privacy))
 	if bool(post.get("brand_content", false)) and privacy == "SELF_ONLY":
 		return "branded content cannot be Only me on TikTok"
 	var most := float(info.get("max_video_post_duration_sec", 0))
@@ -700,7 +701,8 @@ static func error_text(code: int, body: PackedByteArray) -> String:
 	if not e.is_empty():
 		var j := JSON.new()
 		var msg := ""
-		if j.parse(body.get_string_from_utf8()) == OK and j.data is Dictionary and (j.data as Dictionary).get("error") is Dictionary:
+		if j.parse(body.get_string_from_utf8()) == OK and j.data is Dictionary \
+			and (j.data as Dictionary).get("error") is Dictionary:
 			msg = str(((j.data as Dictionary)["error"] as Dictionary).get("message", ""))
 		return "TikTok said: %s%s (HTTP %d)" % [e, (" - " + msg) if not msg.is_empty() else "", code]
 	return "TikTok answered HTTP %d" % code
@@ -798,8 +800,8 @@ static func _read_json(path: String) -> Dictionary:
 	return j.data if j.parse(FileAccess.get_file_as_string(path)) == OK and j.data is Dictionary else {}
 
 
-## [param text] kept at [param path] whole ([Files]), and with [param private] the owner's alone (its folder too) before a byte of it
-## is written ([method Files.write_private]): "" once written, else why not.
+## [param text] kept at [param path] whole ([Files]), and with [param private] the owner's alone (its folder too) before a byte of
+## it is written ([method Files.write_private]): "" once written, else why not.
 static func _write(path: String, text: String, private := false) -> String:
 	return Files.write_private(path, text) if private else Files.write_text(path, text)
 

@@ -3,16 +3,17 @@ class_name CardTable
 
 ## CardTable - what an episode's look may name, and how a look is made safe to draw.
 ##
-## The producer invents a whole deck for every episode (see [TablePrompts.producer]), but some of a look is drawn by ghost rather than
-## painted: the card's frame and lettering, the booklet's type, the things standing on the table. Those are registries - the producer
-## picks keys from them, the table draws them - so a look can be anything an agent imagines and still be something the table knows how
-## to draw. Adding one is an entry here and a branch where it is drawn ([CardFaces] for faces and frames, [TableFormat] for props).
+## The producer invents a whole deck for every episode (see [TablePrompts.producer]), but some of a look is drawn by ghost rather
+## than painted: the card's frame and lettering, the booklet's type, the things standing on the table. Those are registries - the
+## producer picks keys from them, the table draws them - so a look can be anything an agent imagines and still be something the
+## table knows how to draw. Adding one is an entry here and a branch where it is drawn ([CardFaces] for faces and frames,
+## [TableFormat] for props).
 
 
 
-## The frame around a card's picture - the border the deck prints on every face and back, its numeral above the picture and its name
-## below. Or none: a borderless card is its painting to the edge, cut to the card's corners, with no window and no ornament, and its
-## type set on the painting over a veil of the stock ([method veil_alpha], [method CardFaces.type_boxes]).
+## The frame around a card's picture - the border the deck prints on every face and back, its numeral above the picture and its
+## name below. Or none: a borderless card is its painting to the edge, cut to the card's corners, with no window and no ornament,
+## and its type set on the painting over a veil of the stock ([method veil_alpha], [method CardFaces.type_boxes]).
 const FRAMES := {
 	"line": "a plain border with one thin rule inside it",
 	"double": "a border with a double rule, thick and thin",
@@ -22,13 +23,17 @@ const FRAMES := {
 	"written": "a WRITTEN CARD - a recipe card, a note, a list, a letter: its writing is its face, the card's title and its lines written across it in a hand (`hand`) on its stock (`ruling`), and nothing else - no picture, no border round it and no ornament",
 }
 
-## A written card ([constant FRAMES] `written`): the hand its writing is in and its stock's ruling, each the producer's. No picture on
-## it: nothing is painted for one.
+## A written card ([constant FRAMES] `written`): the hand its writing is in and its stock's ruling, each the producer's. No
+## picture on it: nothing is painted for one.
 const HANDS := {
-	"neat": {"file": "res://fonts/hands/Kalam-Regular.ttf", "strokes": "kalam", "scale": 1.0, "about": "a careful, rounded hand - a cook copying a recipe out for keeps"},
-	"quick": {"file": "res://fonts/hands/Caveat-Variable.ttf", "strokes": "caveat", "scale": 1.3, "about": "a quick, slanted, looping hand - a note dashed off, a recipe taken down over the phone"},
-	"print": {"file": "res://fonts/hands/PatrickHand-Regular.ttf", "strokes": "patrick", "scale": 1.1, "about": "plain printed capitals and small letters, felt-tip or ballpoint - a label, a class's card"},
-	"typed": {"file": "res://fonts/cards/CourierPrime-Regular.ttf", "scale": 0.92, "about": "a typewriter - a typed card, an office's or a community cookbook's"},
+	"neat": {"file": "res://fonts/hands/Kalam-Regular.ttf", "strokes": "kalam", "scale": 1.0,
+		"about": "a careful, rounded hand - a cook copying a recipe out for keeps"},
+	"quick": {"file": "res://fonts/hands/Caveat-Variable.ttf", "strokes": "caveat", "scale": 1.3,
+		"about": "a quick, slanted, looping hand - a note dashed off, a recipe taken down over the phone"},
+	"print": {"file": "res://fonts/hands/PatrickHand-Regular.ttf", "strokes": "patrick", "scale": 1.1,
+		"about": "plain printed capitals and small letters, felt-tip or ballpoint - a label, a class's card"},
+	"typed": {"file": "res://fonts/cards/CourierPrime-Regular.ttf", "scale": 0.92,
+		"about": "a typewriter - a typed card, an office's or a community cookbook's"},
 }
 ## (A hand's `scale`: its size on a rule against the others' - Caveat's small letters set at Kalam's size read a size
 ## smaller. Its `strokes`: the hand a pen writes it in ([Handwriting]); a typewriter's has none, and is set.)
@@ -73,40 +78,45 @@ const PAGES := {
 	"ledger": "the name and numeral on one line over a heavy rule, the keywords listed down the page, then the text, ragged",
 }
 
-## The candles: the most lit things on a table - a candle in its stick, a candelabra, a dish of tea lights - each burning as one light
-## however many flames it has (a light each is a shadow each, six passes a frame), the brightest the key (see
-## [method TableLight.light_the_table]); and the most flames any one of them has.
+## The candles: the most lit things on a table - a candle in its stick, a candelabra, a dish of tea lights - each burning as one
+## light however many flames it has (a light each is a shadow each, six passes a frame), the brightest the key (see [method
+## TableLight.light_the_table]); and the most flames any one of them has.
 const MAX_CANDLES := 4
 
-## The things on the table are modeled, not painted (see [Props]): the set dresser describes each in parts and materials and names where
-## it stands; the table builds and places it. A painted cut-out could neither take the candlelight nor cast a shadow. At most this many.
+## The things on the table are modeled, not painted (see [Props]): the set dresser describes each in parts and materials and names
+## where it stands; the table builds and places it. A painted cut-out could neither take the candlelight nor cast a shadow. At
+## most this many.
 const MAX_THINGS := 60
-## A thing may rest on or in another (its `on`, [method rests]): a stone on a book, books on books, a ring in a dish - at most this
-## many things high.
+## A thing may rest on or in another (its `on`, [method rests]): a stone on a book, books on books, a ring in a dish - at most
+## this many things high.
 const STACK_MOST := 4
 ## A thing written where it stands ([method TableThings.stand_at]): its `at`, [x, z] centimeters from the middle of the reading
-## ([constant Tables.ORIGIN], as a layer's `at`), kept within AT_MOST; and its `scale`, how much larger or smaller than built it stands.
+## ([constant Tables.ORIGIN], as a layer's `at`), kept within AT_MOST; and its `scale`, how much larger or smaller than built it
+## stands.
 const AT_MOST := 200.0
 const SCALE_RANGE := Vector2(0.25, 2.0)
 ## ...and how far from where it was written the table may move it, meters, when it may not stand there.
 const NUDGE_MOST := 0.15
 
-## Where a thing can stand, as the set dresser names it: stretches of the cloth the cards leave free. `aim` is a zone's middle on the
-## table (x across, z toward the reader, meters); the table finds the spot itself ([method TableThings.place]). "by the deck" is aimed per episode.
+## Where a thing can stand, as the set dresser names it: stretches of the cloth the cards leave free. `aim` is a zone's middle on
+## the table (x across, z toward the reader, meters); the table finds the spot itself ([method TableThings.place]). "by the deck"
+## is aimed per episode.
 const ZONES := {
 	"back left": {"aim": Vector2(-0.3, -0.27), "about": "the far left of the cloth, behind where the cards are laid"},
 	"back": {"aim": Vector2(0.0, -0.3), "about": "the far middle of the cloth, behind where the cards are laid"},
 	"back right": {"aim": Vector2(0.3, -0.27), "about": "the far right of the cloth, behind where the cards are laid"},
 	"left": {"aim": Vector2(-0.31, -0.1), "about": "the left side, beside where the cards are laid"},
 	"right": {"aim": Vector2(0.31, -0.1), "about": "the right side, beside where the cards are laid"},
-	"by the deck": {"aim": Vector2.ZERO, "about": "beside the deck, on the side the reader keeps it - never in front of it, where the reader works"},
+	"by the deck": {"aim": Vector2.ZERO,
+		"about": "beside the deck, on the side the reader keeps it - never in front of it, where the reader works"},
 }
 
-## Where the air is: the stretches of the scene an effect ([Effects]) may fill - boxes in the table's space (meters: x to the reader's
-## right, y up from the cloth, z toward the reader) - each with the height fog lies on (`floor`: the cloth's), how much of it a line of
-## sight crosses (`sight`, meters: what a fog's density is judged over), where motes there fly when that is not the whole box (`motes`:
-## a bank's front thins out over the middle of the cloth, but its lights stay at the back) and what it is, as the set dresser reads it.
-## The camera looks down across the cloth, so past the table's far edge it sees only the floor and the room's lower part.
+## Where the air is: the stretches of the scene an effect ([Effects]) may fill - boxes in the table's space (meters: x to the
+## reader's right, y up from the cloth, z toward the reader) - each with the height fog lies on (`floor`: the cloth's), how much
+## of it a line of sight crosses (`sight`, meters: what a fog's density is judged over), where motes there fly when that is not
+## the whole box (`motes`: a bank's front thins out over the middle of the cloth, but its lights stay at the back) and what it is,
+## as the set dresser reads it. The camera looks down across the cloth, so past the table's far edge it sees only the floor and
+## the room's lower part.
 const AIR := {
 	"beyond the table": {"box": AABB(Vector3(-1.7, -0.75, -2.8), Vector3(3.4, 1.25, 2.8)), "floor": 0.0, "sight": 0.9,
 		"motes": AABB(Vector3(-1.7, -0.75, -2.8), Vector3(3.4, 1.2, 2.5)),
@@ -133,8 +143,8 @@ const MOMENTS := {
 ## printed ([constant TEXTS]); `reversals` - whether a card comes up upside down, and what then
 ## ([constant REVERSALS]); `jumpers` - whether the first card may fly out of the shuffle on its own.
 const STAGING := {"source": "deck", "text": "booklet", "reversals": "none", "jumpers": false}
-## Which way up a card comes. `comes`: the seed turns some cards upside down ([method CardDeck.shuffled]); `read`: such a card lies and
-## is read upside down - otherwise the hand rights it ([method TableCardPose.righting]) and it is read the right way up.
+## Which way up a card comes. `comes`: the seed turns some cards upside down ([method CardDeck.shuffled]); `read`: such a card
+## lies and is read upside down - otherwise the hand rights it ([method TableCardPose.righting]) and it is read the right way up.
 const REVERSALS := {
 	"none": {"comes": false, "read": false,
 		"about": "every card comes up the right way up - a deck or collection kept squared and sorted, as most are"},
@@ -147,13 +157,16 @@ const BOX_STYLES := ["open", "shoebox"]
 const BOX_CONTENTS := ["file", "piles", "loose"]
 const BOX_OBJECTS := ["coin", "button", "marble", "ticket"]
 const PACES := ["reflective", "mixed", "quick"]
-## The card's size and which way it is held, across by tall as it is read (meters). A card wider than it is tall is printed and held sideways.
+## The card's size and which way it is held, across by tall as it is read (meters). A card wider than it is tall is printed and
+## held sideways.
 const CARD_SIZES := {
 	"large": {"size": Vector2(0.07, 0.12), "about": "70 x 120 mm, tall: a large reading deck's card"},
 	"trading": {"size": Vector2(0.0635, 0.0889), "about": "63.5 x 88.9 mm, tall: a trading or game card"},
 	"baseball": {"size": Vector2(0.0635, 0.0889), "about": "63.5 x 88.9 mm, tall: a baseball or sports card"},
-	"index": {"size": Vector2(0.127, 0.0762), "about": "a 3 x 5 inch index card, read sideways: a recipe card, a note card, a library or flash card"},
-	"recipe": {"size": Vector2(0.1524, 0.1016), "about": "a 4 x 6 inch recipe card, read sideways: a recipe box's larger card, a postcard"},
+	"index": {"size": Vector2(0.127, 0.0762),
+		"about": "a 3 x 5 inch index card, read sideways: a recipe card, a note card, a library or flash card"},
+	"recipe": {"size": Vector2(0.1524, 0.1016),
+		"about": "a 4 x 6 inch recipe card, read sideways: a recipe box's larger card, a postcard"},
 }
 ## Where a card's text is, and so how a drawn card is shown: in a booklet beside it,
 ## on its own back, or with its illustration on the front.
@@ -193,15 +206,15 @@ const VFOV := 42.0
 ## table's lightness is read ([constant TableFormat.LUM_RECT]) and its light is counted.
 const SEEN_RECT := Rect2(-0.7, -0.8, 1.4, 1.24)
 const SEEN_GRID := Vector2i(35, 31)
-## The room's picture is asked for as a photograph from the reader's eye through a lens this wide (millimeters, on a 36 x 24 frame),
-## tilted down to the band the camera sees past the table ([method backdrop_view]), and projected from the camera's own eye, so the
-## room past the table is seen as the tilted camera would see it ([method TableFormat._place_backdrop]).
+## The room's picture is asked for as a photograph from the reader's eye through a lens this wide (millimeters, on a 36 x 24
+## frame), tilted down to the band the camera sees past the table ([method backdrop_view]), and projected from the camera's own
+## eye, so the room past the table is seen as the tilted camera would see it ([method TableFormat._place_backdrop]).
 const BACKDROP_LENS := 20.0
-## The view the room's picture is asked for: through [constant BACKDROP_LENS] from the reader's eye as episode [param seed]'s camera
-## stands ([method layout_of]), tilted down to the middle of the band that camera sees past the default table's far edge, so that band
-## lies across the picture's middle, where a painter puts the place. `{view, lens_mm, tilt, eye_cm, band, floor_m}`: `tilt` degrees
-## under level, `band` `[from, to]` degrees under level (the frame's top, the far edge), `floor_m` how far off the floor is across the
-## picture's middle.
+## The view the room's picture is asked for: through [constant BACKDROP_LENS] from the reader's eye as episode [param seed]'s
+## camera stands ([method layout_of]), tilted down to the middle of the band that camera sees past the default table's far edge,
+## so that band lies across the picture's middle, where a painter puts the place. `{view, lens_mm, tilt, eye_cm, band, floor_m}`:
+## `tilt` degrees under level, `band` `[from, to]` degrees under level (the frame's top, the far edge), `floor_m` how far off the
+## floor is across the picture's middle.
 static func backdrop_view(seed: int) -> Dictionary:
 	var lay := layout_of(seed)
 	var cam: Transform3D = lay["camera"]
@@ -217,20 +230,21 @@ static func backdrop_view(seed: int) -> Dictionary:
 		"band": [snappedf(top, 0.1), snappedf(edge, 0.1)], "floor_m": snappedf(eye / tan(deg_to_rad(maxf(tilt, 1.0))), 0.1)}
 
 
-## How far down picture [param view] ([method backdrop_view]) a line of sight [param below] degrees under level lies, as a share of its
-## height from its top (outside 0-1 off the picture).
+## How far down picture [param view] ([method backdrop_view]) a line of sight [param below] degrees under level lies, as a share
+## of its height from its top (outside 0-1 off the picture).
 static func backdrop_share(view: Dictionary, below: float) -> float:
 	var half := atan(12.0 / maxf(float(view.get("lens_mm", BACKDROP_LENS)), 1.0))
 	return 0.5 + tan(deg_to_rad(below - float(view.get("tilt", 0.0)))) / (2.0 * tan(half))
 
 
-## The cloth's picture is asked for as this much of the surface, centimeters - as wide as the cloth and a little deeper, landscape as the
-## painters make it - so its grain comes out at its true size ([method cloth_crop]).
+## The cloth's picture is asked for as this much of the surface, centimeters - as wide as the cloth and a little deeper, landscape
+## as the painters make it - so its grain comes out at its true size ([method cloth_crop]).
 const CLOTH_PICTURE := Vector2(120.0, 80.0)
 
 
-## The part of a cloth's picture the cloth shows, as a UV rectangle: as much of it as fits on a cloth [param cloth] (meters) with its
-## pixels square, cut evenly off the long side (stretched to the cloth, a square picture would be distorted, every bead and weave with it).
+## The part of a cloth's picture the cloth shows, as a UV rectangle: as much of it as fits on a cloth [param cloth] (meters) with
+## its pixels square, cut evenly off the long side (stretched to the cloth, a square picture would be distorted, every bead and
+## weave with it).
 static func cloth_crop(picture: Vector2, cloth: Vector2) -> Rect2:
 	# the share of the picture's height the cloth takes when the picture spans its width
 	var k := (cloth.y / cloth.x) * (picture.x / maxf(picture.y, 1.0))
@@ -238,7 +252,8 @@ static func cloth_crop(picture: Vector2, cloth: Vector2) -> Rect2:
 	return Rect2((Vector2.ONE - size) * 0.5, size)
 
 
-## The plan is of a game played at the table (next/tabletop.md): its session is played live, its table is seen from higher up, and it has a board, figures and dice.
+## The plan is of a game played at the table (next/tabletop.md): its session is played live, its table is seen from higher up, and
+## it has a board, figures and dice.
 static func game_of(plan: Dictionary) -> bool:
 	return plan.get("game") == true
 
@@ -247,7 +262,8 @@ static func game_of(plan: Dictionary) -> bool:
 const GAME_FOV := 29.0
 
 
-## The camera over a game: high over the near edge, looking well down, so that the whole board ([constant GameBoard.MAP_MOST]) and what is round it are in the picture, a little different every episode.
+## The camera over a game: high over the near edge, looking well down, so that the whole board ([constant GameBoard.MAP_MOST]) and
+## what is round it are in the picture, a little different every episode.
 static func game_camera(seed: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, "game-camera"])
@@ -258,11 +274,13 @@ static func game_camera(seed: int) -> Dictionary:
 	var target := Vector3(rng.randf_range(-0.01, 0.01), 0.0, GameBoard.MIDDLE.y + 0.01)
 	var p := deg_to_rad(pitch)
 	var eye := target + Vector3(sin(yaw) * cos(p), sin(p), cos(yaw) * cos(p)) * dist
-	return {"pitch": pitch, "camera": Transform3D(Basis.looking_at(target - eye, Vector3.UP), eye), "fov": GAME_FOV + rng.randf_range(-0.8, 0.8)}
+	return {"pitch": pitch, "camera": Transform3D(Basis.looking_at(target - eye, Vector3.UP), eye), "fov": GAME_FOV
+		+ rng.randf_range(-0.8, 0.8)}
 
 
-## The episode's layout, drawn from [param rng] in a fixed order: the camera (`camera`, `fov`, `pitch`), the lamp (`lamp`, `lamp_energy`),
-## where the deck is kept (`deck`) and shuffled (`mid`). The table draws it as it is built; [method layout_of] lets a prompt know it first.
+## The episode's layout, drawn from [param rng] in a fixed order: the camera (`camera`, `fov`, `pitch`), the lamp (`lamp`,
+## `lamp_energy`), where the deck is kept (`deck`) and shuffled (`mid`). The table draws it as it is built; [method layout_of]
+## lets a prompt know it first.
 static func sample_layout(rng: RandomNumberGenerator) -> Dictionary:
 	# shallow enough that the room always shows past the table's far edge
 	var pitch := rng.randf_range(34.0, 42.0)
@@ -273,8 +291,8 @@ static func sample_layout(rng: RandomNumberGenerator) -> Dictionary:
 	var eye := target + Vector3(sin(yaw) * cos(p), sin(p), cos(yaw) * cos(p)) * dist
 	var out := {"pitch": pitch, "camera": Transform3D(Basis.looking_at(target - eye, Vector3.UP), eye),
 		"fov": VFOV + rng.randf_range(-1.5, 1.5)}
-		# a draw kept where the far blur's distance was sampled, so every draw after it (the lamp, the deck, the spread) lands where it
-		# does for episodes already made
+		# a draw kept where the far blur's distance was sampled, so every draw after it (the lamp, the deck, the spread) lands
+		# where it does for episodes already made
 	rng.randf_range(0.45, 0.75)
 	var side := -1.0 if rng.randf() < 0.6 else 1.0
 	# low enough, and far enough to one side, that what stands on the table throws a shadow you see
@@ -298,7 +316,8 @@ static func seen_points(cam: Transform3D, fov: float, top: Dictionary) -> Packed
 			if not Tables.inside(top, Vector2(p.x, p.z), 0.0):
 				continue
 			var sp: Variant = project(cam, fov, p)
-			if sp != null and (sp as Vector2).x > 0.0 and (sp as Vector2).x < 1.0 and (sp as Vector2).y > 0.0 and (sp as Vector2).y < 1.0:
+			if sp != null and (sp as Vector2).x > 0.0 and (sp as Vector2).x < 1.0 and (sp as Vector2).y > 0.0 \
+				and (sp as Vector2).y < 1.0:
 				out.append(p)
 	return out
 
@@ -347,8 +366,8 @@ const DRESSED := 16.0 / 9.0
 
 
 
-## Where [param at] lands in the picture of a camera at [param cam] with [param fov], in a frame [param aspect] wide for its height
-## ([method lens]), 0..1 across and down; null behind the camera.
+## Where [param at] lands in the picture of a camera at [param cam] with [param fov], in a frame [param aspect] wide for its
+## height ([method lens]), 0..1 across and down; null behind the camera.
 static func project(cam: Transform3D, fov: float, at: Vector3, aspect := DRESSED) -> Variant:
 	var l: Vector3 = cam.affine_inverse() * at
 	if l.z > -0.001:
@@ -357,8 +376,8 @@ static func project(cam: Transform3D, fov: float, at: Vector3, aspect := DRESSED
 	return Vector2(0.5 + l.x / (-l.z * k.x) * 0.5, 0.5 - l.y / (-l.z * k.y) * 0.5)
 
 
-## Whether [param at] is in the picture of a camera at [param cam] with [param fov] (the dressed frame, [constant DRESSED]), with a
-## margin of a tenth all round - a light there would light the table from where nothing is seen burning.
+## Whether [param at] is in the picture of a camera at [param cam] with [param fov] (the dressed frame, [constant DRESSED]), with
+## a margin of a tenth all round - a light there would light the table from where nothing is seen burning.
 static func in_shot(cam: Transform3D, fov: float, at: Vector3) -> bool:
 	var sp: Variant = project(cam, fov, at)
 	if sp == null:
@@ -386,10 +405,10 @@ static func headroom(seed: int) -> Dictionary:
 
 
 ## How tall a thing at [param p] (on the table, x z, meters) can stand and be seen whole, meters, for a camera at [param cam] with
-## [param fov]: where the vertical through [param p] meets the plane every point the frame's top shows lies on ([method headroom]'s line,
-## 0.03 of the frame down, its foot 1 cm lower). That plane passes through the lens, so the height is linear in x and z and every
-## height's line on the table is straight - the blueprint's ([TableBlueprint]). INF when the frame's top never reaches over it; 0 when it
-## cuts the cloth itself.
+## [param fov]: where the vertical through [param p] meets the plane every point the frame's top shows lies on ([method
+## headroom]'s line, 0.03 of the frame down, its foot 1 cm lower). That plane passes through the lens, so the height is linear in
+## x and z and every height's line on the table is straight - the blueprint's ([TableBlueprint]). INF when the frame's top never
+## reaches over it; 0 when it cuts the cloth itself.
 static func headroom_at(cam: Transform3D, fov: float, p: Vector2) -> float:
 	var r := headroom_plane(cam, fov)
 	return INF if is_inf(r.z) else maxf(p.x * r.x + p.y * r.y + r.z, 0.0)
@@ -474,11 +493,13 @@ static func sanitize_look(look: Dictionary) -> Dictionary:
 		"warmth": "cool" if String(light.get("warmth", "")).to_lower().begins_with("cool") else "warm"}
 	for k in ["deck_name", "deck_style", "card_back", "surface", "setting"]:
 		out[k] = String(look.get(k, ""))
-	out["foil"] = clampf(float(look.get("foil", 0.6)) if (look.get("foil") is float or look.get("foil") is int) else 0.6, 0.0, 1.0)
+	out["foil"] = clampf(float(look.get("foil", 0.6)) if (look.get("foil") is float or look.get("foil") is int) else 0.6, 0.0,
+		1.0)
 	# The printings a deck mixes, each a name and what it prints otherwise ([method look_of])
 	var series: Array = []
 	for sv in look.get("series", []) if look.get("series") is Array else []:
-		if sv is Dictionary and not str((sv as Dictionary).get("name", "")).strip_edges().is_empty() and series.size() < MAX_SERIES \
+		if sv is Dictionary and not str((sv as Dictionary).get("name", "")).strip_edges().is_empty() and series.size() \
+			< MAX_SERIES \
 				and not series.any(func(o: Variant) -> bool: return str((o as Dictionary)["name"]).to_lower() == str((sv as Dictionary)["name"]).strip_edges().to_lower()):
 			var e := {"name": str((sv as Dictionary)["name"]).strip_edges()}
 			for k in ["deck_style", "card_back", "title_face"]:
@@ -550,10 +571,12 @@ static func work_of(plan: Dictionary) -> Dictionary:
 		var w := String(plan.get("work_" + k, "")).strip_edges() if plan.get("work_" + k) is String else ""
 		if not w.is_empty():
 			out[k] = w
-	var pos: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array if plan.get("spread") is Dictionary else []
+	var pos: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array if plan.get("spread") is Dictionary \
+		else []
 	for i in pos.size():
 		var q: Variant = pos[i]
-		var w := String((q as Dictionary).get("work", "")).strip_edges() if q is Dictionary and (q as Dictionary).get("work") is String else ""
+		var w := String((q as Dictionary).get("work", "")).strip_edges() if q is Dictionary \
+			and (q as Dictionary).get("work") is String else ""
 		if not w.is_empty():
 			out[str(i + 1)] = w
 	return out
@@ -577,8 +600,8 @@ static func reads_reversed(plan: Dictionary) -> bool:
 	return bool((REVERSALS[String(staging_of(plan)["reversals"])] as Dictionary)["read"])
 
 
-## The room a box of [param look]'s cards takes at most ([constant BOX_MAX], or [constant SHOEBOX_MAX] for a [param shoebox]): an open
-## box files its cards on edge, face to the reader, so it is at least as wide as they are and [constant BOX_ROOM] more.
+## The room a box of [param look]'s cards takes at most ([constant BOX_MAX], or [constant SHOEBOX_MAX] for a [param shoebox]): an
+## open box files its cards on edge, face to the reader, so it is at least as wide as they are and [constant BOX_ROOM] more.
 static func box_most(look: Dictionary, shoebox: bool) -> Vector3:
 	if shoebox:
 		return SHOEBOX_MAX
@@ -655,12 +678,13 @@ static func look_of(look: Dictionary, card: Dictionary) -> Dictionary:
 	return sanitize_look(out)
 
 
-## The table made safe: the set dresser's reply as [Props] can build it, its `top` and `layers` as [Tables] can (the old table when it
-## wrote neither), every thing standing in a zone the table knows ("back" when it named none), things sharing a `group` kept together, no
-## more lit things than [constant MAX_CANDLES] and no more than [constant Props.MAX_FLAMES] flames on one (the first written keep their flames,
-## the rest stand unlit), its `effects` as [Effects] can build them, in the table's [constant AIR] and at its [constant MOMENTS], its
-## `light` as [Lights] can build it (`{}` when it wrote none: the lamp and the room's candles), its `ride` as [Rides] can plan it (`{}`:
-## it stands still), and its `title` (the color the show's name is printed in over it) when that is a color.
+## The table made safe: the set dresser's reply as [Props] can build it, its `top` and `layers` as [Tables] can (the old table
+## when it wrote neither), every thing standing in a zone the table knows ("back" when it named none), things sharing a `group`
+## kept together, no more lit things than [constant MAX_CANDLES] and no more than [constant Props.MAX_FLAMES] flames on one (the
+## first written keep their flames, the rest stand unlit), its `effects` as [Effects] can build them, in the table's [constant
+## AIR] and at its [constant MOMENTS], its `light` as [Lights] can build it (`{}` when it wrote none: the lamp and the room's
+## candles), its `ride` as [Rides] can plan it (`{}`: it stands still), and its `title` (the color the show's name is printed in
+## over it) when that is a color.
 static func sanitize_table(spec: Dictionary, look: Dictionary) -> Dictionary:
 	var out := Props.sanitize(spec, look.get("palette", FALLBACK_PALETTE) if look.get("palette") is Array else FALLBACK_PALETTE)
 	var things: Array = []
@@ -703,7 +727,8 @@ static func sanitize_table(spec: Dictionary, look: Dictionary) -> Dictionary:
 	out["top"] = furniture["top"]
 	out["layers"] = furniture["layers"]
 	# The air: fog, motes and bursts the set dresser wrote beside its things
-	out["effects"] = Effects.sanitize(spec.get("effects", []), look.get("palette", FALLBACK_PALETTE) if look.get("palette") is Array else FALLBACK_PALETTE,
+	out["effects"] = Effects.sanitize(spec.get("effects", []), look.get("palette", FALLBACK_PALETTE)
+		if look.get("palette") is Array else FALLBACK_PALETTE,
 		AIR.keys(), MOMENTS.keys())
 	# The light: the sky, the sun and what it falls through, the weather, lamps out of the shot
 	out["light"] = Lights.sanitize(spec.get("light"))
@@ -721,10 +746,10 @@ static func sanitize_table(spec: Dictionary, look: Dictionary) -> Dictionary:
 	return out
 
 
-## Each thing's `on` across [param things] (each made safe already) made safe: the name of another thing on this table it rests on or
-## in, as that thing is named there (matched in any case) - never itself, a strand laid along its path, the cards' box, or a thing in a
-## circle of things resting on each other, and no more than [constant STACK_MOST] high. Any other `on` is dropped, and the thing
-## stands on the table: a support set aside or taken off lets what was on it stand where it is written.
+## Each thing's `on` across [param things] (each made safe already) made safe: the name of another thing on this table it rests on
+## or in, as that thing is named there (matched in any case) - never itself, a strand laid along its path, the cards' box, or a
+## thing in a circle of things resting on each other, and no more than [constant STACK_MOST] high. Any other `on` is dropped, and
+## the thing stands on the table: a support set aside or taken off lets what was on it stand where it is written.
 static func rests(things: Array) -> void:
 	var names := {}
 	for t in things:
@@ -740,7 +765,8 @@ static func rests(things: Array) -> void:
 		if nm.is_empty() or nm == String(d.get("name", "")) or Props.draped(d) or d.get("holds_cards") == true:
 			continue
 		for o in things:
-			if String((o as Dictionary).get("name", "")) == nm and not Props.draped(o) and (o as Dictionary).get("holds_cards") != true:
+			if String((o as Dictionary).get("name", "")) == nm and not Props.draped(o) and (o as Dictionary).get("holds_cards") \
+				!= true:
 				d["on"] = nm
 				break
 		if d.has("on"):
@@ -782,7 +808,8 @@ static func default_table(look: Dictionary, seed: int) -> Dictionary:
 	for i in clampi(int(look.get("candles", 1)), 0, MAX_CANDLES):
 		var r := rng.randf_range(1.7, 2.6)
 		var h := rng.randf_range(7.0, 12.0)
-		var wax := Color(0.8, 0.76, 0.68).lerp(Colors.color(String(pal[rng.randi_range(0, pal.size() - 1)])), rng.randf_range(0.1, 0.5))
+		var wax := Color(0.8, 0.76, 0.68).lerp(Colors.color(String(pal[rng.randi_range(0, pal.size() - 1)])),
+			rng.randf_range(0.1, 0.5))
 		mats["wax %d" % i] = {"kind": "wax", "color": "#" + wax.to_html(false)}
 		things.append({"name": "a candle", "place": "back left" if i % 2 == 0 else "back right",
 			"parts": [{"shape": "lathe", "profile": [[0, 0], [r, 0], [r * 0.98, h], [0, h]], "material": "wax %d" % i,
@@ -831,7 +858,8 @@ static func on_the_table(look: Dictionary) -> String:
 	var n := int(look.get("candles", 0))
 	if n <= 0:
 		return "the reader's own things"
-	return "%s lit candle%s and the reader's own things" % [["", "one", "two", "three", "four"][mini(n, 4)], "" if n == 1 else "s"]
+	return "%s lit candle%s and the reader's own things" \
+		% [["", "one", "two", "three", "four"][mini(n, 4)], "" if n == 1 else "s"]
 
 
 ## A finite number, as JSON hands one over.
@@ -859,12 +887,13 @@ static func legible_ink(ink: Color, stock: Color, least := INK_CONTRAST) -> Colo
 	return to
 
 
-## The veil a borderless card's type is set on, for type in [param ink] on a deck printed on [param stock], to read at [param least]:
-## `{ink, veil, alpha}`. The veil is the stock's color and the type the ink, both taken apart together - the veil toward black or white,
-## the ink the other way, an equal share of the way each - only as far as they must for no more than [param heaviest] of the veil to be
-## laid over the painting ([method veil_alpha]). Planned on the stock and ink as they were, a mid-tone deck's veil comes out all but
-## opaque (teal under cream, 0.93), a band of stock across the painting; taken apart one at a time, the veil goes to black before the ink
-## moves. A light ink stays light and a dark one dark: made legible on the stock first, white on a mid green turns dark, on a pale veil.
+## The veil a borderless card's type is set on, for type in [param ink] on a deck printed on [param stock], to read at [param
+## least]: `{ink, veil, alpha}`. The veil is the stock's color and the type the ink, both taken apart together - the veil toward
+## black or white, the ink the other way, an equal share of the way each - only as far as they must for no more than [param
+## heaviest] of the veil to be laid over the painting ([method veil_alpha]). Planned on the stock and ink as they were, a mid-tone
+## deck's veil comes out all but opaque (teal under cream, 0.93), a band of stock across the painting; taken apart one at a time,
+## the veil goes to black before the ink moves. A light ink stays light and a dark one dark: made legible on the stock first,
+## white on a mid green turns dark, on a pale veil.
 static func veil_of(ink: Color, stock: Color, least: float, heaviest: float) -> Dictionary:
 	var lighter := Colors.luminance(ink) > Colors.luminance(stock)
 	var ends := [Color.WHITE if lighter else Color.BLACK, Color.BLACK if lighter else Color.WHITE]
@@ -902,10 +931,10 @@ const VEIL_HEAVIEST := 0.6
 const PANEL_HEAVIEST := 0.8
 
 
-## How much of [param stock] (0..1) is laid over the painting under [param ink] for the type to read at [param least] - the least that
-## does ([method veil_contrast]), or all of it. A printer never knows which painting goes under the type: every card of a deck is
-## printed with one veil, planned against the worst painting there could be, and a card's own colors are never asked. The canvas lays it
-## as the face is drawn, in sRGB, and tests/table/card_veil_check.gd measures what it drew.
+## How much of [param stock] (0..1) is laid over the painting under [param ink] for the type to read at [param least] - the least
+## that does ([method veil_contrast]), or all of it. A printer never knows which painting goes under the type: every card of a
+## deck is printed with one veil, planned against the worst painting there could be, and a card's own colors are never asked. The
+## canvas lays it as the face is drawn, in sRGB, and tests/table/card_veil_check.gd measures what it drew.
 static func veil_alpha(ink: Color, stock: Color, least: float) -> float:
 	if veil_contrast(ink, stock, 1.0) < least:
 		return 1.0
@@ -921,9 +950,9 @@ static func veil_alpha(ink: Color, stock: Color, least: float) -> float:
 	return hi
 
 
-## The least contrast [param ink] can have against [param stock] laid at [param alpha] over any painting. The veil over black and over
-## white bound every color it can come out as (the canvas mixes each channel as `paint + (stock - paint) * alpha`, and lightness rises
-## with every channel); an ink whose lightness falls between them matches some painting, and reads not at all.
+## The least contrast [param ink] can have against [param stock] laid at [param alpha] over any painting. The veil over black and
+## over white bound every color it can come out as (the canvas mixes each channel as `paint + (stock - paint) * alpha`, and
+## lightness rises with every channel); an ink whose lightness falls between them matches some painting, and reads not at all.
 static func veil_contrast(ink: Color, stock: Color, alpha: float) -> float:
 	var dark := Colors.luminance(Color.BLACK.lerp(stock, alpha))
 	var light := Colors.luminance(Color.WHITE.lerp(stock, alpha))

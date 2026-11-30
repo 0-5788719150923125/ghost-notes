@@ -16,11 +16,11 @@ extends "res://tests/unit_case.gd"
 ## page is built to the screen with the message box at its foot; the stream is a pure function of the time (the same
 ## twice), comes about as often as asked, and never shows a message before its time.
 ##
-## A forum ([method TabletPage._post_begin]): each post's blocks are its own until a heading (control: the paragraph
-## after the heading is no post's), its quote a block, its body set beside the author's column inside its card; a
-## board's counts are centered in their column and a cell's detail after `<br>` set smaller; the site's `nav` labels its
-## menu row and a later page of the site keeps it; a `pager` mark sets a pager of its number of pages. Without placeholders a page draws no squiggles and ends where its
-## writing does (control: the same page with them is padded with squiggled stories).
+## A forum ([method TabletPage._post_begin]): each post's blocks are its own until a heading (control: the paragraph after the
+## heading is no post's), its quote a block, its body set beside the author's column inside its card; a board's counts are
+## centered in their column and a cell's detail after `<br>` set smaller; the site's `nav` labels its menu row and a later page of
+## the site keeps it; a `pager` mark sets a pager of its number of pages. Without placeholders a page draws no squiggles and ends
+## where its writing does (control: the same page with them is padded with squiggled stories).
 
 var _fail := 0
 
@@ -217,13 +217,17 @@ func _check_marks() -> void:
 	for m in 7:
 		kinds.append(String((made[m] as Dictionary)["kind"]) if made.has(m) else "")
 	_ok(kinds == ["type", "link", "type", "back", "", "tab", "search"],
-		"each url, search, new tab and back mark names the action it made, and a back with nothing behind it makes none: %s" % str(kinds))
-	_ok(bool(made[2].get("again", false)) and int(made[2]["behind"]) == 1 and not bool(made[1].get("again", false)) and int(made[1]["behind"]) == 1
+		"each url, search, new tab and back mark names the action it made, and a back with nothing behind it makes none: %s"
+			% str(kinds))
+	_ok(bool(made[2].get("again", false)) and int(made[2]["behind"]) == 1 and not bool(made[1].get("again", false))
+		and int(made[1]["behind"]) == 1
 		and int(made[3]["page"]) == 0 and int(made[3]["behind"]) == 0,
 		"the address of the page already up replaces it - nothing more behind it, and back goes to the page before both (the control: a new address adds one)")
 	var blank: Dictionary = made[6]
-	_ok(int(made[5]["tab"]) == 1 and int(made[5]["behind"]) == 0 and bool(blank["bar"]) and int(blank["from"]) == -1 and int(blank["tab"]) == 1
-		and String(d["pages"][int(blank["page"])]["host"]) == TabletScript.ENGINE and bool(d["pages"][int(blank["page"])]["results"]),
+	_ok(int(made[5]["tab"]) == 1 and int(made[5]["behind"]) == 0 and bool(blank["bar"]) and int(blank["from"]) == -1
+		and int(blank["tab"]) == 1
+		and String(d["pages"][int(blank["page"])]["host"]) == TabletScript.ENGINE
+			and bool(d["pages"][int(blank["page"])]["results"]),
 		"a search in a blank tab is typed into the address bar, its results a search engine's")
 	var first := TabletScript.parse("<!-- search: what is it -->\n\n### [R](r.test)\n")
 	var first_kinds := []
@@ -285,14 +289,16 @@ func _check_real() -> void:
 	var kinds := []
 	for a in d["actions"]:
 		kinds.append(String(a["kind"]))
-	_ok(kinds == ["wake", "open", "type", "link", "skim", "tab", "type"], "the real page is reached by its link and lingered on: %s" % str(kinds))
+	_ok(kinds == ["wake", "open", "type", "link", "skim", "tab", "type"],
+		"the real page is reached by its link and lingered on: %s" % str(kinds))
 	var linger: Dictionary = d["actions"][4]
 	_ok(int(linger["from"]) == 1 and int(linger["word"]) == -1 and float(linger["dur"]) >= 6.0,
 		"the linger is long (%.1f s): nothing on it is read" % float(linger["dur"]))
 	_ok(not String(d["speakable"]).contains("An article") and String(d["speakable"]).contains("Read this"),
 		"a page's opening title is shown, not read; what follows it is read")
 	var snaps := TabletScript.snapshots(REAL)
-	_ok(snaps.size() == 1 and String(snaps[0]["url"]) == "https://www.shop.test/item/42" and String(snaps[0]["placement"]) == "page",
+	_ok(snaps.size() == 1 and String(snaps[0]["url"]) == "https://www.shop.test/item/42" and String(snaps[0]["placement"])
+		== "page",
 		"the panel is offered the real page to capture")
 
 
@@ -405,8 +411,10 @@ func _check_chat() -> void:
 	for b in blocks:
 		if String((b as Dictionary)["kind"]) == "chat":
 			chat = b
-	_ok(not chat.is_empty() and (chat["names"] as PackedStringArray).size() == 4 and (chat["said"] as PackedStringArray).size() == 3
-		and (chat["paid"] as Array).size() == 1 and String(chat["me"]) == "desk" and String(chat["tip"]) == "$5" and float(chat["rate"]) == 3.0,
+	_ok(not chat.is_empty() and (chat["names"] as PackedStringArray).size() == 4 and (chat["said"] as PackedStringArray).size()
+		== 3
+		and (chat["paid"] as Array).size() == 1 and String(chat["me"]) == "desk" and String(chat["tip"]) == "$5"
+			and float(chat["rate"]) == 3.0,
 		"a chat's names, bank, paid message, name and tip are read: %s" % str(chat))
 	var say := TabletScript.speakable(src)
 	_ok(not say.contains("message") and not say.contains("names") and say.contains("After the chat."),
@@ -436,7 +444,8 @@ func _check_forum() -> void:
 		var bd: Dictionary = b
 		kinds.append("%s:%d" % [bd["kind"], int(bd.get("post", 0))])
 	_ok(kinds == ["heading:0", "post:0", "para:1", "post:0", "quote:2", "para:2", "heading:0", "para:0"],
-		"a post's blocks are its own until a heading, its quote a block (control: the paragraph after the heading): %s" % str(kinds))
+		"a post's blocks are its own until a heading, its quote a block (control: the paragraph after the heading): %s"
+			% str(kinds))
 	_ok((d["pages"][0]["nav"] as PackedStringArray) == PackedStringArray(["Forums", "Members"]), "a page's nav is read")
 	var detail := -1
 	for wi in d["words"].size():
@@ -468,7 +477,8 @@ func _check_forum() -> void:
 	_ok(avatars == 2 and card.has_point(fr.get_center()) and fr.position.x > card.position.x + TabletPage.POST_SIDE
 		and not card.has_point(nr.get_center()) and nr.position.x < fr.position.x,
 		"a post's body is set in its card beside the author's column (control: the words after the heading are on the page's own column)")
-	_ok(squiggles == 0 and tp.height < 1400.0 * 2.4, "without placeholders a page draws none and ends where its writing does (%d px)" % int(tp.height))
+	_ok(squiggles == 0 and tp.height < 1400.0 * 2.4,
+		"without placeholders a page draws none and ends where its writing does (%d px)" % int(tp.height))
 	var t0 := TabletPage.new()
 	t0.placeholders = false
 	t0.build(d, 0, 1200.0, 1400.0 * 2.4, 1400.0)
@@ -479,7 +489,8 @@ func _check_forum() -> void:
 	t1.placeholders = false
 	t1.build(d, 1, 1200.0, 1400.0 * 2.4, 1400.0)
 	var navs1 := t1.items.filter(func(it: Dictionary) -> bool: return String(it["kind"]) == "nav")
-	_ok(navs.size() == 1 and (navs[0]["labels"] as PackedStringArray).size() == 2 and navs1.size() == 1 and (navs1[0]["labels"] as PackedStringArray).size() == 2,
+	_ok(navs.size() == 1 and (navs[0]["labels"] as PackedStringArray).size() == 2 and navs1.size() == 1
+		and (navs1[0]["labels"] as PackedStringArray).size() == 2,
 		"the site's menu row is labeled by its nav, and a later page of the site keeps it")
 	var count_r := Rect2()
 	var head_r := Rect2()
@@ -496,11 +507,13 @@ func _check_forum() -> void:
 		if txt == "Strangers":
 			small = int(dd["fs"])
 	_ok(absf(count_r.get_center().x - head_r.get_center().x) < 40.0 and small == TabletPage.DETAIL_FS,
-		"a column of counts is centered under its header, and a cell's detail set smaller (%.0f vs %.0f, %d px)" % [count_r.get_center().x, head_r.get_center().x, small])
+		"a column of counts is centered under its header, and a cell's detail set smaller (%.0f vs %.0f, %d px)"
+			% [count_r.get_center().x, head_r.get_center().x, small])
 	var padded := TabletPage.new()
 	padded.build(d, 0, 1200.0, 1400.0 * 2.4, 1400.0)
 	var pad_squiggles := padded.items.filter(func(it: Dictionary) -> bool: return String(it["kind"]) == "squiggle").size()
-	_ok(pad_squiggles > 0 and padded.height >= 1400.0 * 2.4, "the control: with placeholders the same page is padded with squiggled stories")
+	_ok(pad_squiggles > 0 and padded.height >= 1400.0 * 2.4,
+		"the control: with placeholders the same page is padded with squiggled stories")
 
 
 func _check_table() -> void:
@@ -520,7 +533,8 @@ func _check_table() -> void:
 	var say := String(d["speakable"])
 	_ok(say.contains("Free. Dreams as usual. Premium. No falling."),
 		"the body is read row by row, each cell a sentence: %s" % say.get_slice("\n\n", 2))
-	_ok(not say.contains("What you get") and not say.contains("Rate") and not say.contains("Nothing") and not say.contains("Some"),
+	_ok(not say.contains("What you get") and not say.contains("Rate") and not say.contains("Nothing")
+		and not say.contains("Some"),
 		"the header is shown, not read, and a skipped cell is not read")
 	_ok((d["pages"][0]["links"] as Dictionary).has("a.test/fall"), "a link in a cell can be tapped")
 	var glued := false
@@ -538,7 +552,8 @@ func _check_table() -> void:
 		var n := TabletScript.norm(String(w))
 		if not n.is_empty():
 			voice.append(n)
-	_ok(said == voice, "the voice reads exactly the table's words marked spoken\n    voice %s\n    page  %s" % [str(voice), str(said)])
+	_ok(said == voice, "the voice reads exactly the table's words marked spoken\n    voice %s\n    page  %s"
+		% [str(voice), str(said)])
 
 
 func _check_notify() -> void:

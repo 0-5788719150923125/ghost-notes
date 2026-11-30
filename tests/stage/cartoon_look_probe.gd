@@ -7,9 +7,9 @@ extends Node
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/stage/cartoon_look_probe.gd 300 \
 ##       --storyboard /path/board.yaml --out /scratch/look --times 0.5,1,2,3 [--title NAME] [--sheet 4]
 ##
-## `--storyboard` is a file as `--storyboard` plays one (YAML or JSON); `--title` seeds it as a note of that title would be; `--sheet 0`
-## writes no contact sheet (a whole run's frames, for a film).
-## A probe is read-only: rigs named by path are read where they lie, and nothing is written but the frames.
+## `--storyboard` is a file as `--storyboard` plays one (YAML or JSON); `--title` seeds it as a note of that title would be;
+## `--sheet 0` writes no contact sheet (a whole run's frames, for a film). A probe is read-only: rigs named by path are read where
+## they lie, and nothing is written but the frames.
 
 const DT := 1.0 / 30.0
 

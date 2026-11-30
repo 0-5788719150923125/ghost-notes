@@ -1,8 +1,8 @@
 extends Node
 
-## What lies on the cloth under a real wash ([method Drifts.laid]'s `sweeps`, the table's [method TableShuffle.sweeps]): petals lying
-## where the deck is washed, judged off their planned tracks against the cards' own, over washes of the real plan. Every step of
-## every piece the cards met:
+## What lies on the cloth under a real wash ([method Drifts.laid]'s `sweeps`, the table's [method TableShuffle.sweeps]): petals
+## lying where the deck is washed, judged off their planned tracks against the cards' own, over washes of the real plan. Every
+## step of every piece the cards met:
 ##
 ##   - none is carried by nothing: on the cloth and out of every card's reach it only slows, at the cloth's grip at least, and
 ##     never turns;
@@ -10,10 +10,11 @@ extends Node
 ##   - none leaps: no step on the cloth or a face over 25 mm in 1/40 s;
 ##   - none lies under a card on the cloth, or in the deck;
 ##   - rides are rare and short: a piece is carried on a moving card's face a small share of the time (lying on a card that lies
-##     still is no ride), and most rides carry it a few centimeters - and yet the wash moves them: they are shoved, ride, are flicked.
+##     still is no ride), and most rides carry it a few centimeters - and yet the wash moves them: they are shoved, ride, are
+##     flicked.
 ##
-## The control: tracks made to do what is forbidden, on the same washes' cards - one carried along the cloth beside a card, one held
-## at a face's height beside it, one carried on it the whole way - each caught by the check it was made for.
+## The control: tracks made to do what is forbidden, on the same washes' cards - one carried along the cloth beside a card, one
+## held at a face's height beside it, one carried on it the whole way - each caught by the check it was made for.
 ##
 ##   tests/run_boot_probe.sh tests/table/wash_drift_check.gd 300
 ##
@@ -77,7 +78,8 @@ func _run() -> void:
 		var sw: Dictionary = (format._shuffles.sweeps(10.0, INF, func(_t: float) -> Vector3: return Vector3.ZERO, "wash-drift %d" % sd) as Array)[0]
 		var root := Node3D.new()
 		add_child(root)
-		var pop := Drifts.build(Drifts.sanitize({"look": "petals", "every": 600, "shake": 0, "settle": 1.0, "grip": 1.0, "lying": 60}),
+		var pop := Drifts.build(Drifts.sanitize({"look": "petals", "every": 600, "shake": 0, "settle": 1.0, "grip": 1.0,
+			"lying": 60}),
 			_stage(), sd, root)
 		Drifts.at(pop, 40.0)
 		Drifts.laid(pop, [], [sw])
@@ -108,28 +110,38 @@ func _run() -> void:
 	rides.sort()
 	var tenth: float = rides[rides.size() * 9 / 10] if not rides.is_empty() else 0.0
 	print("  %d pieces met by %d washes, %d moved, %d flicked; on a card's face %.1f%% of the time, carried on one moving %.1f%%; %d rides (most %.0f mm, the longest tenth past %.0f mm)"
-		% [pieces, SEEDS.size(), moved, flicked, on_face * 100.0, carried * 100.0, rides.size(), (rides.back() if not rides.is_empty() else 0.0) * 1000.0, tenth * 1000.0])
+		% [pieces, SEEDS.size(), moved, flicked, on_face * 100.0, carried * 100.0, rides.size(),
+			(rides.back() if not rides.is_empty() else 0.0) * 1000.0, tenth * 1000.0])
 	_ok(pieces >= 30, "the washes met %d pieces lying on the cloth" % pieces)
-	_ok(int(tot["carried"]) == 0, "no piece is carried by nothing: clear of every card on the cloth, %d steps sped up or turned" % tot["carried"])
+	_ok(int(tot["carried"]) == 0, "no piece is carried by nothing: clear of every card on the cloth, %d steps sped up or turned"
+		% tot["carried"])
 	_ok(int(tot["held"]) == 0, "no piece is held up beside a card: %d steps a face high with none in reach" % tot["held"])
-	_ok(int(tot["leaps"]) == 0, "no piece leaps: %d steps over %.0f mm (the longest %.1f mm)" % [tot["leaps"], LEAP * 1000.0, float(tot["leap"]) * 1000.0])
+	_ok(int(tot["leaps"]) == 0, "no piece leaps: %d steps over %.0f mm (the longest %.1f mm)"
+		% [tot["leaps"], LEAP * 1000.0, float(tot["leap"]) * 1000.0])
 	_ok(int(tot["under"]) == 0, "no piece lies under a card or in the deck: %d steps" % tot["under"])
-	_ok(carried <= CARRIED, "rides are rare: a piece is carried on a moving card %.1f%% of the time (at most %.0f%%)" % [carried * 100.0, CARRIED * 100.0])
-	_ok(tenth <= RIDE_FAR, "rides are short: the longest tenth carry a piece past %.0f mm (at most %.0f)" % [tenth * 1000.0, RIDE_FAR * 1000.0])
+	_ok(carried <= CARRIED, "rides are rare: a piece is carried on a moving card %.1f%% of the time (at most %.0f%%)"
+		% [carried * 100.0, CARRIED * 100.0])
+	_ok(tenth <= RIDE_FAR, "rides are short: the longest tenth carry a piece past %.0f mm (at most %.0f)"
+		% [tenth * 1000.0, RIDE_FAR * 1000.0])
 	_ok(moved * 2 >= pieces and rides.size() >= 5 and flicked >= 5,
 		"the wash moves them: %d of %d moved, %d rides, %d flicked" % [moved, pieces, rides.size(), flicked])
 	# The control: each made track caught by its own check
 	_ok(not control.is_empty(), "the control found a card on the cloth that moves")
 	if not control.is_empty():
-		_ok(int((control["beside"] as Dictionary)["carried"]) > 0, "the control: a piece carried along the cloth beside a card is caught (%d steps)"
+		_ok(int((control["beside"] as Dictionary)["carried"]) > 0,
+			"the control: a piece carried along the cloth beside a card is caught (%d steps)"
 			% (control["beside"] as Dictionary)["carried"])
-		_ok(int((control["up"] as Dictionary)["held"]) > 0, "the control: a piece held a face high beside a card is caught (%d steps)"
+		_ok(int((control["up"] as Dictionary)["held"]) > 0,
+			"the control: a piece held a face high beside a card is caught (%d steps)"
 			% (control["up"] as Dictionary)["held"])
 		var gl: Dictionary = control["glued"]
 		var gl_carried := float(gl["moving"]) / maxf(float(gl["samples"]), 1.0)
-		_ok(gl_carried > CARRIED * 10.0, "the control: a piece carried on a card the whole way is carried on a moving card (%.0f%% of the time)" % (gl_carried * 100.0))
+		_ok(gl_carried > CARRIED * 10.0,
+			"the control: a piece carried on a card the whole way is carried on a moving card (%.0f%% of the time)"
+			% (gl_carried * 100.0))
 		var glued: Array = (control["glued"] as Dictionary)["rides"]
-		_ok(not glued.is_empty() and float(glued.max()) > RIDE_FAR, "the control: a piece carried on a card the whole way is a long ride (%.0f mm)"
+		_ok(not glued.is_empty() and float(glued.max()) > RIDE_FAR,
+			"the control: a piece carried on a card the whole way is a long ride (%.0f mm)"
 			% (float(glued.max()) * 1000.0 if not glued.is_empty() else 0.0))
 	print("wash_drift_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
@@ -210,8 +222,8 @@ func _judge(sw: Dictionary, pos: PackedVector3Array, s0: int, base: float, m: fl
 				and out > m and out_was > m:
 			tot["held"] = int(tot["held"]) + 1
 		out_was = out
-		# carried by nothing: lying on the cloth (not a hair over it: in the air the cloth does not slow it) and out of every card's reach three
-		# steps running, moving - and not slowing at the cloth's grip, or turning
+		# carried by nothing: lying on the cloth (not a hair over it: in the air the cloth does not slow it) and out of every
+		# card's reach three steps running, moving - and not slowing at the cloth's grip, or turning
 		if i >= 2 and clear[0] > m + 0.002 and clear[1] > m + 0.002 and clear[2] > m + 0.002 and absf(h) < 1e-6 \
 				and absf(pos[i - 1].y - base) < 1e-6 and absf(pos[i - 2].y - base) < 1e-6:
 			var v := (p - Vector2(pos[i - 1].x, pos[i - 1].z)) * hz
@@ -220,8 +232,9 @@ func _judge(sw: Dictionary, pos: PackedVector3Array, s0: int, base: float, m: fl
 				tot["carried"] = int(tot["carried"]) + 1
 
 
-## Tracks made to do what is forbidden, on the card of wash [param sw] that goes furthest on the cloth in a second and a half: lying on the
-## cloth beside it, carried along with it; held a face high beside it; and carried on it the whole way - each judged as a piece's track is.
+## Tracks made to do what is forbidden, on the card of wash [param sw] that goes furthest on the cloth in a second and a half:
+## lying on the cloth beside it, carried along with it; held a face high beside it; and carried on it the whole way - each judged
+## as a piece's track is.
 func _control(sw: Dictionary, rest_y: float, m: float) -> Dictionary:
 	var n := int(sw["cards"])
 	var st := Drifts.CARD_STRIDE
@@ -285,6 +298,7 @@ func _clear_of(c: PackedFloat32Array, n: int, but: int, w: Vector2, half: Vector
 			continue
 		var yaw := c[j * st + 2]
 		var d := w - Vector2(c[j * st], c[j * st + 1])
-		if absf(d.dot(Vector2(cos(yaw), -sin(yaw)))) < half.x + m + 0.003 and absf(d.dot(Vector2(sin(yaw), cos(yaw)))) < half.y + m + 0.003:
+		if absf(d.dot(Vector2(cos(yaw), -sin(yaw)))) < half.x + m + 0.003 and absf(d.dot(Vector2(sin(yaw), cos(yaw)))) < half.y \
+			+ m + 0.003:
 			return false
 	return true

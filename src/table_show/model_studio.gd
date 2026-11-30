@@ -1,8 +1,9 @@
 extends RefCounted
 class_name ModelStudio
 
-## ModelStudio - a model seen before any table stands ([AssemblyModel], [ModelTools]): its real parts on its plate, from four sides and from above by a plain, even light, so a designer can
-## judge the shape. Off screen: a [SubViewport] of its own, drawn for the picture and then gone. A process with no renderer takes no pictures.
+## ModelStudio - a model seen before any table stands ([AssemblyModel], [ModelTools]): its real parts on its plate, from four
+## sides and from above by a plain, even light, so a designer can judge the shape. Off screen: a [SubViewport] of its own, drawn
+## for the picture and then gone. A process with no renderer takes no pictures.
 
 const SHEET := Vector2i(1280, 720)
 const FRAMES := 4
@@ -106,7 +107,8 @@ static func _stand(root: Node3D, m: Dictionary, upto: int) -> void:
 		mm.instance_count = list.size()
 		for i in list.size():
 			var q: Dictionary = list[i]
-			mm.set_instance_transform(i, Assembly.xf_on(size, int(q["x"]), int(q["z"]), int(q["l"]), int(q["w"]), int(q["d"]), int(q["turn"])))
+			mm.set_instance_transform(i,
+				Assembly.xf_on(size, int(q["x"]), int(q["z"]), int(q["l"]), int(q["w"]), int(q["d"]), int(q["turn"])))
 			mm.set_instance_color(i, Color.html(String(colors.get(String(q["color"]), "#888888"))).srgb_to_linear())
 			mm.set_instance_custom_data(i, Color(0.3, 0.0, 0.0, 0.0))
 		var node := MultiMeshInstance3D.new()

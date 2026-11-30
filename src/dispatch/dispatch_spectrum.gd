@@ -69,7 +69,8 @@ const E_DB := 4.3429448190
 ## The waterfall's colors, low to high on the screen's scale: navy through blue, pale, yellow and orange to red.
 const PALETTE := [[0.0, Color(0.0, 0.0, 0.03)], [0.12, Color(0.0, 0.024, 0.23)], [0.28, Color(0.04, 0.165, 0.6)],
 	[0.42, Color(0.12, 0.37, 0.88)], [0.52, Color(0.35, 0.66, 1.0)], [0.6, Color(0.85, 0.93, 1.0)],
-	[0.68, Color(1.0, 0.91, 0.35)], [0.78, Color(1.0, 0.69, 0.13)], [0.88, Color(1.0, 0.42, 0.06)], [1.0, Color(0.91, 0.13, 0.04)]]
+	[0.68, Color(1.0, 0.91, 0.35)], [0.78, Color(1.0, 0.69, 0.13)], [0.88, Color(1.0, 0.42, 0.06)],
+		[1.0, Color(0.91, 0.13, 0.04)]]
 
 var image: Image                  # the waterfall, a ring of rows: row r at image row [method row_y]
 var texture: ImageTexture
@@ -126,9 +127,10 @@ func settle() -> void:
 		_land(true)
 
 
+## The worker let go, never waited for, as this goes: it writes only into its box ([Workers]).
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+	if what == NOTIFICATION_PREDELETE:
+		Workers.release(_task)
 
 
 ## The image row the newest row is in: the waterfall is drawn from there down, then from the image's top.
@@ -256,8 +258,8 @@ static func carrier_key(o: Dictionary, u: float) -> float:
 	return smoothstep(0.0, 1.0, k)
 
 
-## [param bands] ([constant AudioFeatures.BAND_COUNT] log-spaced, [constant AudioFeatures.FREQ_MIN] to [constant AudioFeatures.FREQ_MAX])
-## read at [param hz], between the two bands round it.
+## [param bands] ([constant AudioFeatures.BAND_COUNT] log-spaced, [constant AudioFeatures.FREQ_MIN] to [constant
+## AudioFeatures.FREQ_MAX]) read at [param hz], between the two bands round it.
 static func band_at(bands: PackedFloat32Array, hz: float) -> float:
 	var n := bands.size()
 	if n == 0:

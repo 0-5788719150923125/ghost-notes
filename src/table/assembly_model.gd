@@ -3,28 +3,38 @@ class_name AssemblyModel
 
 ## AssemblyModel - the thing being built, designed before a piece is picked up (next/assembly.md).
 ##
-## What an agent writes is shapes, not pieces ([constant SHAPES]): a program of boxes, rounds, land from a formula, walls along a line, a
-## roof, all painted into a grid of cells a stud across and a plate tall, in named sections, in the order they are built. Nothing it
-## writes is run as code: formulas are [Formula]'s.
+## What an agent writes is shapes, not pieces ([constant SHAPES]): a program of boxes, rounds, land from a formula, walls along a
+## line, a roof, all painted into a grid of cells a stud across and a plate tall, in named sections, in the order they are built.
+## Nothing it writes is run as code: formulas are [Formula]'s.
 ##
-## What is laid is real parts ([method _lay]): what the cells come to in what is really made, each course's joints off the last's so it
-## holds together, plates across wide floors and bricks in thin walls - whatever takes up the most at once. Hollow inside
+## What is laid is real parts ([method _lay]): what the cells come to in what is really made, each course's joints off the last's
+## so it holds together, plates across wide floors and bricks in thin walls - whatever takes up the most at once. Hollow inside
 ## ([method _hollowed]), because nobody can see in and a solid hill is thousands of pieces.
 ##
-## It really holds ([method _ordered]): every part is joined to the plate through studs, what is joined only through the plate above it
-## hung from that, in an order a hand could build it. A floor over a hollow gets a pillar under it where that was hidden anyway; what was
-## designed to hang in the air is said to the designer in words, with where.
+## It really holds ([method _ordered]): every part is joined to the plate through studs, what is joined only through the plate
+## above it hung from that, in an order a hand could build it. A floor over a hollow gets a pillar under it where that was hidden
+## anyway; what was designed to hang in the air is said to the designer in words, with where.
 ##
 ## A pure function of what was written, safe on a worker: no node, no global.
 
-## What a model is made of: each kind of shape, its `fields`, its words an agent's. Every shape also takes those of [constant ANY_SHAPE].
+## What a model is made of: each kind of shape, its `fields`, its words an agent's. Every shape also takes those of [constant
+## ANY_SHAPE].
 const SHAPES := {
-	"box": {"label": "Box", "blurb": "a solid block: a wall, a floor, a tower, a base", "fields": [["from", "[x, z, y] one corner cell"], ["to", "[x, z, y] the other, inclusive"]]},
-	"round": {"label": "Round", "blurb": "an upright round: a tower, a tree's trunk, a silo; given `top_radius`, a cone or a tapering stack", "fields": [["at", "[x, z] its middle"], ["radius", "cells, or [across, deep] for an oval"], ["y", "[from, to] levels"], ["top_radius", "cells at its top (left out: as at its foot)"], ["step", "how many levels stand alike before it changes (left out: 3, a brick's: 1 is smooth and costs far more)"]]},
+	"box": {"label": "Box", "blurb": "a solid block: a wall, a floor, a tower, a base",
+		"fields": [["from", "[x, z, y] one corner cell"], ["to", "[x, z, y] the other, inclusive"]]},
+	"round": {"label": "Round",
+		"blurb": "an upright round: a tower, a tree's trunk, a silo; given `top_radius`, a cone or a tapering stack",
+		"fields": [["at", "[x, z] its middle"], ["radius", "cells, or [across, deep] for an oval"], ["y", "[from, to] levels"],
+		["top_radius", "cells at its top (left out: as at its foot)"],
+		["step", "how many levels stand alike before it changes (left out: 3, a brick's: 1 is smooth and costs far more)"]]},
 	"ball": {"label": "Ball", "blurb": "a ball or a squashed one: a treetop, a boulder, a dome", "fields": [["at", "[x, z, y] its middle"], ["radius", "cells, or [across, deep, up]: a plate is much thinner than a stud is wide, so a round ball is about 2.5 times as many levels up as cells across"], ["step", "as a round's"]]},
 	"land": {"label": "Land", "blurb": "ground whose height is a formula: hills, shores, cliffs, dunes, everything up from `floor` to that height at each x and z. Most of anything big and natural is this", "fields": [["height", "a formula of x and z, in levels: 0 or less leaves that place empty. \"30*exp(-((x-24)^2+(z-24)^2)/120)+3*noise2(x*0.2,z*0.2)\" is a lumpy hill"], ["from", "[x, z] one corner of where it is worked out (left out: the whole plate)"], ["to", "[x, z] the other"], ["floor", "the level it fills up from (left out: 0)"], ["step", "its height is rounded to this many levels: 3, a brick's, is cheap and bold, and 1 is smooth and costs far more (left out: 3)"]]},
 	"where": {"label": "Where", "blurb": "any shape at all: a cell is filled where a formula of x, z and y comes to more than 0. Arches, spirals, hulls, rock, anything", "fields": [["if", "a formula of x, z and y"], ["from", "[x, z, y] one corner of where it is looked for"], ["to", "[x, z, y] the other"], ["step", "y is rounded down to this many levels before the formula sees it (left out: 3, a brick's, for what changes from level to level costs a plate there; 1 is exact and costs far more)"]]},
-	"line": {"label": "Line", "blurb": "a stroke along points: a wall that bends, a road, a river, a path, a ramp, a bridge's deck", "fields": [["points", "[[x, z], ...], or [[x, z, y], ...] where its foot climbs along the way"], ["width", "cells across (left out: 2)"], ["y", "the level its foot is at, for points with no y (left out: 0)"], ["tall", "levels from its foot up (left out: 3)"]]},
+	"line": {"label": "Line",
+		"blurb": "a stroke along points: a wall that bends, a road, a river, a path, a ramp, a bridge's deck",
+		"fields": [["points", "[[x, z], ...], or [[x, z, y], ...] where its foot climbs along the way"],
+		["width", "cells across (left out: 2)"], ["y", "the level its foot is at, for points with no y (left out: 0)"],
+		["tall", "levels from its foot up (left out: 3)"]]},
 	"roof": {"label": "Roof", "blurb": "a pitched roof over a rectangle, laid in real sloped parts: two sides stepping in to a ridge, its gable ends filled", "fields": [["from", "[x, z] one corner of what it covers"], ["to", "[x, z] the other"], ["y", "the level it starts at"], ["ridge", "\"x\" or \"z\": which way the ridge runs (left out: along the longer side)"]]},
 	"part": {"label": "Part", "blurb": "one real part where it must be exactly that part: an arch for a doorway, a round post, a window's sill. What is written here is kept as it is, whatever else fills round it", "fields": [["part", "\"<kind> <across>x<deep> <color>\""], ["at", "[x, z, level] its far left corner"], ["turn", "0, 90, 180 or 270"]]},
 }
@@ -43,7 +53,8 @@ const SHAPES_MOST := 400
 const PARTS_MOST := 1100
 ## What a model should come to (parts): about five seconds a piece, so this is most of an hour.
 const PARTS_AIM := Vector2i(350, 800)
-## How many levels make a course: a brick's height. Everything lies on these unless it was written otherwise, and a brick not on one goes down only where nothing goes on above it.
+## How many levels make a course: a brick's height. Everything lies on these unless it was written otherwise, and a brick not on
+## one goes down only where nothing goes on above it.
 const COURSE := 3
 ## A hollow's walls: how far from anything empty a cell must be to be left out: studs across, levels up and down.
 const SHELL := Vector2i(1, 3)
@@ -77,17 +88,20 @@ static func describe() -> String:
 
 # --- made ------------------------------------------------------------------------------------------------------
 
-## What [param raw] comes to: `{name, size, colors, base_color, sections: [{name, about, parts}], parts: [{kind, w, d, turn, color, x, z, l, section}, in the order they go on], floating: [words], notes, top,
-## cells}`. [param raw] as far as it can be used: what could not be is in `notes`.
+## What [param raw] comes to: `{name, size, colors, base_color, sections: [{name, about, parts}], parts: [{kind, w, d, turn,
+## color, x, z, l, section}, in the order they go on], floating: [words], notes, top, cells}`. [param raw] as far as it can be
+## used: what could not be is in `notes`.
 static func make(raw: Variant) -> Dictionary:
-	var out := {"name": "", "size": [Assembly.BASE_SIZE, Assembly.BASE_SIZE], "colors": {}, "base_color": "", "sections": [], "parts": [], "floating": [], "notes": PackedStringArray(), "top": 0, "cells": 0}
+	var out := {"name": "", "size": [Assembly.BASE_SIZE, Assembly.BASE_SIZE], "colors": {}, "base_color": "", "sections": [],
+		"parts": [], "floating": [], "notes": PackedStringArray(), "top": 0, "cells": 0}
 	var notes: PackedStringArray = out["notes"]
 	if not (raw is Dictionary):
 		notes.append("a model is an object: {name, size, colors, sections}")
 		return out
 	var d: Dictionary = raw
 	out["name"] = String(d.get("name", "")).strip_edges() if d.get("name") is String else ""
-	var size: Array = d.get("size") if d.get("size") is Array and (d.get("size") as Array).size() == 2 else [Assembly.BASE_SIZE, Assembly.BASE_SIZE]
+	var size: Array = d.get("size") if d.get("size") is Array and (d.get("size") as Array).size() == 2 \
+		else [Assembly.BASE_SIZE, Assembly.BASE_SIZE]
 	var w := clampi(int(Assembly._num(size[0], Assembly.BASE_SIZE)), Assembly.BASE_SIZES.x, Assembly.BASE_SIZES.y)
 	var dp := clampi(int(Assembly._num(size[1], Assembly.BASE_SIZE)), Assembly.BASE_SIZES.x, Assembly.BASE_SIZES.y)
 	out["size"] = [w, dp]
@@ -123,7 +137,8 @@ static func make(raw: Variant) -> Dictionary:
 		if nm.is_empty():
 			nm = "section %d" % (sections.size() + 1)
 		var si := sections.size()
-		sections.append({"name": nm, "about": String(sd.get("about", "")).strip_edges() if sd.get("about") is String else "", "parts": 0})
+		sections.append({"name": nm, "about": String(sd.get("about", "")).strip_edges() if sd.get("about") is String else "",
+			"parts": 0})
 		for sh in (sd.get("shapes") if sd.get("shapes") is Array else []):
 			count += 1
 			if count > SHAPES_MOST:
@@ -149,7 +164,8 @@ static func make(raw: Variant) -> Dictionary:
 		var tried: Array = g.fixed.duplicate()
 		_lay(g, kept, tried, bridge)
 		var hung := _ordered(tried, w, dp)
-		# ...the best of them is what is kept: what hangs because it was written in the air will go on hanging, and thickening round it would only cost
+		# ...the best of them is what is kept: what hangs because it was written in the air will go on hanging, and thickening
+		# round it would only cost
 		if float((hung["floating"] as Array).size()) < least:
 			least = float((hung["floating"] as Array).size())
 			floating = hung["floating"]
@@ -170,7 +186,9 @@ static func make(raw: Variant) -> Dictionary:
 	out["top"] = top
 	for f in floating:
 		var q: Dictionary = f
-		(out["floating"] as Array).append("%s at [%d, %d, %d] of \"%s\"" % [Assembly.part_key(q), int(q["x"]), int(q["z"]), int(q["l"]), String((sections[int(q["section"])] as Dictionary)["name"])])
+		(out["floating"] as Array).append("%s at [%d, %d, %d] of \"%s\""
+			% [Assembly.part_key(q), int(q["x"]), int(q["z"]), int(q["l"]),
+			String((sections[int(q["section"])] as Dictionary)["name"])])
 	return out
 
 
@@ -178,13 +196,18 @@ static func make(raw: Variant) -> Dictionary:
 static func report(m: Dictionary) -> String:
 	var lines := PackedStringArray()
 	var parts: Array = m["parts"]
-	lines.append("\"%s\": %d parts, on a plate of %d x %d studs, %d levels tall (%.0f cm)." % [String(m["name"]), parts.size(), int((m["size"] as Array)[0]), int((m["size"] as Array)[1]), int(m["top"]), float(m["top"]) * Assembly.PLATE * 100.0])
+	lines.append("\"%s\": %d parts, on a plate of %d x %d studs, %d levels tall (%.0f cm)."
+		% [String(m["name"]), parts.size(), int((m["size"] as Array)[0]), int((m["size"] as Array)[1]), int(m["top"]),
+		float(m["top"]) * Assembly.PLATE * 100.0])
 	for s in m["sections"]:
-		lines.append("  %-24s %4d parts%s" % [String((s as Dictionary)["name"]), int((s as Dictionary)["parts"]), (": " + String((s as Dictionary)["about"])) if not String((s as Dictionary)["about"]).is_empty() else ""])
+		lines.append("  %-24s %4d parts%s"
+			% [String((s as Dictionary)["name"]), int((s as Dictionary)["parts"]), (": " + String((s as Dictionary)["about"]))
+			if not String((s as Dictionary)["about"]).is_empty() else ""])
 	if parts.size() > PARTS_MOST:
 		lines.append("THAT IS TOO MANY: at most %d. Use `step` 3 on land, fewer small things, wider sizes." % PARTS_MOST)
 	elif parts.size() < PARTS_AIM.x:
-		lines.append("That is few for what the time allows: %d to %d is the aim. It can be bigger, and it can have more in it." % [PARTS_AIM.x, PARTS_AIM.y])
+		lines.append("That is few for what the time allows: %d to %d is the aim. It can be bigger, and it can have more in it."
+			% [PARTS_AIM.x, PARTS_AIM.y])
 	elif parts.size() > PARTS_AIM.y:
 		lines.append("That is more than the aim of %d to %d, and it may run long." % [PARTS_AIM.x, PARTS_AIM.y])
 	if not (m["floating"] as Array).is_empty():
@@ -195,7 +218,8 @@ static func report(m: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## The model from straight above: each stud's highest color, by its first letter, and how many levels up, for what a picture cannot quite say.
+## The model from straight above: each stud's highest color, by its first letter, and how many levels up, for what a picture
+## cannot quite say.
 static func plan_text(m: Dictionary) -> String:
 	var w := int((m["size"] as Array)[0])
 	var dp := int((m["size"] as Array)[1])
@@ -204,7 +228,8 @@ static func plan_text(m: Dictionary) -> String:
 	for p in m["parts"]:
 		var q: Dictionary = p
 		var top := int(q["l"]) + int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"])
-		for c in Assembly.cells_of(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]), int(q["l"])):
+		for c in Assembly.cells_of(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]),
+			int(q["l"])):
 			var at := Vector2i(int(c[0]), int(c[1]))
 			if top >= int(high.get(at, -1)):
 				high[at] = top
@@ -246,7 +271,8 @@ static func _shape(g: Grid, sh: Dictionary, si: int, notes: PackedStringArray) -
 				return
 			compiled[key] = got["code"]
 	for i in n:
-		var off := Vector3i(int(Assembly._num(by[0], 0.0)) * i, int(Assembly._num(by[2], 0.0)) * i, int(Assembly._num(by[1], 0.0)) * i)
+		var off := Vector3i(int(Assembly._num(by[0], 0.0)) * i, int(Assembly._num(by[2], 0.0)) * i, int(Assembly._num(by[1], 0.0))
+			* i)
 		for mx in ([false, true] if mirror == "x" or mirror == "both" else [false]):
 			for mz in ([false, true] if mirror == "z" or mirror == "both" else [false]):
 				var fx := Flip.new(g, off, mx, mz)
@@ -275,7 +301,8 @@ class Flip:
 
 
 ## One copy of a shape, as a run over what could be in it: each cell a shape says is in it goes through [method Grid.touch].
-static func _paint(g: Grid, sh: Dictionary, kind: String, color: int, si: int, compiled: Dictionary, fx: Flip, notes: PackedStringArray) -> void:
+static func _paint(g: Grid, sh: Dictionary, kind: String, color: int, si: int, compiled: Dictionary, fx: Flip,
+	notes: PackedStringArray) -> void:
 	var act := Stroke.new(g, sh, color, si, fx)
 	match kind:
 		"box":
@@ -335,7 +362,8 @@ static func _paint(g: Grid, sh: Dictionary, kind: String, color: int, si: int, c
 				var mid := float(y - posmod(y, course)) + float(course) * 0.5
 				for z in range(floori(cz - rz), ceili(cz + rz) + 1):
 					for x in range(floori(cx - rx), ceili(cx + rx) + 1):
-						if pow((float(x) + 0.5 - cx) / maxf(rx, 0.01), 2.0) + pow((float(z) + 0.5 - cz) / maxf(rz, 0.01), 2.0) + pow((mid - cy) / maxf(ry, 0.01), 2.0) <= 1.0:
+						if pow((float(x) + 0.5 - cx) / maxf(rx, 0.01), 2.0) + pow((float(z) + 0.5 - cz) / maxf(rz, 0.01), 2.0) \
+							+ pow((mid - cy) / maxf(ry, 0.01), 2.0) <= 1.0:
 							act.cell(x, z, y)
 		"land":
 			if not compiled.has("height"):
@@ -401,7 +429,8 @@ static func _paint(g: Grid, sh: Dictionary, kind: String, color: int, si: int, c
 			_written_part(g, sh, si, fx, notes)
 
 
-## A roof of real sloped parts over the rectangle written, its two sides stepping in, a stud a brick, to a ridge. Each side's run is what is made ([constant SLOPE_RUNS]); its gable ends are filled in cells.
+## A roof of real sloped parts over the rectangle written, its two sides stepping in, a stud a brick, to a ridge. Each side's run
+## is what is made ([constant SLOPE_RUNS]); its gable ends are filled in cells.
 static func _roof(g: Grid, sh: Dictionary, color: int, si: int, fx: Flip, notes: PackedStringArray) -> void:
 	if not (sh.get("from") is Array and sh.get("to") is Array):
 		notes.append("a roof needs `from` and `to`, each [x, z]")
@@ -468,7 +497,8 @@ static func _slope(g: Grid, across: int, deep: int, turn: int, x: int, z: int, l
 	if fx.mz:
 		corner.z -= size.y - 1
 		t = posmod(180 - t, 360)
-	g.put({"kind": "slope", "w": across, "d": deep, "turn": t, "color": color, "x": corner.x, "z": corner.z, "l": corner.y, "section": si})
+	g.put({"kind": "slope", "w": across, "d": deep, "turn": t, "color": color, "x": corner.x, "z": corner.z, "l": corner.y,
+		"section": si})
 
 
 static func _written_part(g: Grid, sh: Dictionary, si: int, fx: Flip, notes: PackedStringArray) -> void:
@@ -495,7 +525,8 @@ static func _written_part(g: Grid, sh: Dictionary, si: int, fx: Flip, notes: Pac
 	if fx.mz:
 		corner.z -= size.y - 1
 		turn = posmod(180 - turn, 360)
-	g.put({"kind": String(part["kind"]), "w": int(part["w"]), "d": int(part["d"]), "turn": turn, "color": String(part["color"]), "x": corner.x, "z": corner.z, "l": corner.y, "section": si})
+	g.put({"kind": String(part["kind"]), "w": int(part["w"]), "d": int(part["d"]), "turn": turn, "color": String(part["color"]),
+		"x": corner.x, "z": corner.z, "l": corner.y, "section": si})
 
 
 static func _three(v: Variant) -> Array:
@@ -563,7 +594,8 @@ class Stroke:
 				return
 			g.cells[i] = color + 1
 			if top:
-								# ...only what is open to the sky, and the brick's height under it: a single level is a plate over every stud of it
+								# ...only what is open to the sky, and the brick's height under it: a single level is a plate over
+								# every stud of it
 				g.cells[i] = cover
 				if not g.filled_at(p.x, p.z, p.y + 1):
 					for k in AssemblyModel.COURSE:
@@ -613,7 +645,8 @@ class Grid:
 
 	## A real part, kept as it is said, if it fits where nothing else was said.
 	func put(p: Dictionary) -> void:
-		var all := Assembly.cells_of(String(p["kind"]), int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]), int(p["l"]))
+		var all := Assembly.cells_of(String(p["kind"]), int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]),
+			int(p["l"]))
 		for c in all:
 			if not has(int(c[0]), int(c[1]), int(c[2])) or cells[index(int(c[0]), int(c[1]), int(c[2]))] == AssemblyModel.TAKEN:
 				return
@@ -621,7 +654,9 @@ class Grid:
 			cells[index(int(c[0]), int(c[1]), int(c[2]))] = AssemblyModel.TAKEN
 		fixed.append(p)
 
-	## Where land's edges drop by a brick, the sloped parts that finish them ([constant ANY_SHAPE] `slopes`): over the edge and the row behind it, its low side out, in runs along the edge as long as are made. What is above it, or would be cut, stays square.
+	## Where land's edges drop by a brick, the sloped parts that finish them ([constant ANY_SHAPE] `slopes`): over the edge and
+	## the row behind it, its low side out, in runs along the edge as long as are made. What is above it, or would be cut, stays
+	## square.
 	func slope_edges() -> void:
 		var dirs := [[Vector2i(0, 1), 0], [Vector2i(1, 0), 90], [Vector2i(0, -1), 180], [Vector2i(-1, 0), 270]]
 		for y in range(h - 3, -1, -1):
@@ -633,12 +668,14 @@ class Grid:
 							continue
 						var along := Vector2i(1, 0) if out.x == 0 else Vector2i(0, 1)
 						var run := 1
-						while run < AssemblyModel.SLOPE_RUNS[0] and _edge_here(x + along.x * run, z + along.y * run, y, out) and cells[index(x + along.x * run, z + along.y * run, y)] == cells[index(x, z, y)]:
+						while run < AssemblyModel.SLOPE_RUNS[0] and _edge_here(x + along.x * run, z + along.y * run, y, out) \
+							and cells[index(x + along.x * run, z + along.y * run, y)] == cells[index(x, z, y)]:
 							run += 1
 						_slope_run(x, z, y, out, along, run, int(dd[1]))
 						break
 
-	## Whether the column at [param x], [param z] ends in a brick's height of one color at [param y] with nothing past it toward [param out], and the row behind it the same, open above.
+	## Whether the column at [param x], [param z] ends in a brick's height of one color at [param y] with nothing past it toward
+	## [param out], and the row behind it the same, open above.
 	func _edge_here(x: int, z: int, y: int, out: Vector2i) -> bool:
 		if not has(x, z, y + 2):
 			return false
@@ -648,7 +685,8 @@ class Grid:
 		var col := cells[i]
 		if not _solid(x, z, y, col) or not _solid(x - out.x, z - out.y, y, col) or filled_at(x - out.x, z - out.y, y + 3):
 			return false
-		return not (filled_at(x + out.x, z + out.y, y) or filled_at(x + out.x, z + out.y, y + 1) or filled_at(x + out.x, z + out.y, y + 2))
+		return not (filled_at(x + out.x, z + out.y, y) or filled_at(x + out.x, z + out.y, y + 1)
+			or filled_at(x + out.x, z + out.y, y + 2))
 
 	func _solid(x: int, z: int, y: int, col: int) -> bool:
 		for k in 3:
@@ -664,12 +702,14 @@ class Grid:
 		var color := String(names[col - 1])
 		var size := Assembly.turned_size(run, 2, turn)
 		assert(size.x >= 1 and along != Vector2i.ZERO)
-		put({"kind": "slope", "w": run, "d": 2, "turn": turn, "color": color, "x": corner.x, "z": corner.y, "l": y, "section": section})
+		put({"kind": "slope", "w": run, "d": 2, "turn": turn, "color": color, "x": corner.x, "z": corner.y, "l": y,
+			"section": section})
 
 
 # --- what stays, and what it is laid in ------------------------------------------------------------------------
 
-## What nobody will see is left out: a cell is kept if there is anything empty within [constant SHELL] of it. [param extra] holds cells kept all the same ([method _pillars]). A byte per cell.
+## What nobody will see is left out: a cell is kept if there is anything empty within [constant SHELL] of it. [param extra] holds
+## cells kept all the same ([method _pillars]). A byte per cell.
 static func _hollowed(g: Grid, extra: Dictionary) -> PackedByteArray:
 	var kept := PackedByteArray()
 	kept.resize(g.cells.size())
@@ -707,10 +747,11 @@ static func _hollowed(g: Grid, extra: Dictionary) -> PackedByteArray:
 	return kept
 
 
-## The cells in real parts, bottom up, added to [param parts]. What takes up the most goes down first, wherever on the level it fits, and
-## only then what fits round it: going cell by cell, a curved edge comes apart into hundreds of single studs. Each course is gone over the
-## other way from the last, and what would run its joint straight over a joint below waits for a smaller part, so a wall holds together.
-## What was left hanging last time is bridged: [param bridge] says which cells must first take a long plate, running in from there over what holds.
+## The cells in real parts, bottom up, added to [param parts]. What takes up the most goes down first, wherever on the level it
+## fits, and only then what fits round it: going cell by cell, a curved edge comes apart into hundreds of single studs. Each
+## course is gone over the other way from the last, and what would run its joint straight over a joint below waits for a smaller
+## part, so a wall holds together. What was left hanging last time is bridged: [param bridge] says which cells must first take a
+## long plate, running in from there over what holds.
 static func _lay(g: Grid, kept: PackedByteArray, parts: Array, bridge: Dictionary = {}) -> void:
 	var used := PackedByteArray()
 	used.resize(g.cells.size())
@@ -719,7 +760,9 @@ static func _lay(g: Grid, kept: PackedByteArray, parts: Array, bridge: Dictionar
 	owner.fill(-1)
 	var n := parts.size()
 	for p in parts:
-		for c in Assembly.cells_of(String((p as Dictionary)["kind"]), int((p as Dictionary)["w"]), int((p as Dictionary)["d"]), int((p as Dictionary)["turn"]), int((p as Dictionary)["x"]), int((p as Dictionary)["z"]), int((p as Dictionary)["l"])):
+		for c in Assembly.cells_of(String((p as Dictionary)["kind"]), int((p as Dictionary)["w"]), int((p as Dictionary)["d"]),
+			int((p as Dictionary)["turn"]), int((p as Dictionary)["x"]), int((p as Dictionary)["z"]),
+			int((p as Dictionary)["l"])):
 			used[g.index(int(c[0]), int(c[1]), int(c[2]))] = 1
 			owner[g.index(int(c[0]), int(c[1]), int(c[2]))] = n
 		n += 1
@@ -745,7 +788,8 @@ static func _lay(g: Grid, kept: PackedByteArray, parts: Array, bridge: Dictionar
 					if not strip.is_empty():
 						strip["section"] = int(g.of_section[from + i])
 						strip["color"] = String(g.names[g.cells[from + i] - 1])
-						for c in Assembly.cells_of("plate", int(strip["w"]), int(strip["d"]), int(strip["turn"]), int(strip["x"]), int(strip["z"]), y):
+						for c in Assembly.cells_of("plate", int(strip["w"]), int(strip["d"]), int(strip["turn"]), int(strip["x"]),
+							int(strip["z"]), y):
 							var ci := g.index(int(c[0]), int(c[1]), int(c[2]))
 							used[ci] = 1
 							owner[ci] = n
@@ -769,16 +813,20 @@ static func _lay(g: Grid, kept: PackedByteArray, parts: Array, bridge: Dictionar
 					continue
 				if not _all_free(g, kept, used, px, pz, y, sx, sd, tall, g.cells[from + i]):
 					continue
-								# ...what overhangs is plates, whose joints can be off each other a level apart: a brick out over nothing is joined to nothing
+								# ...what overhangs is plates, whose joints can be off each other a level apart: a brick out over
+								# nothing is joined to nothing
 				if tall == COURSE and y > 0 and not _any_under(g, px, pz, y, sx, sd):
 					continue
-								# ...a brick lies on a course, where colors and shapes change: off one, it goes only where it fills what is left
-				if tall == COURSE and y % COURSE != 0 and y + tall < g.h and _all_free(g, kept, used, px, pz, y + tall, 1, 1, 1, g.cells[from + i]):
+								# ...a brick lies on a course, where colors and shapes change: off one, it goes only where it
+								# fills what is left
+				if tall == COURSE and y % COURSE != 0 and y + tall < g.h \
+					and _all_free(g, kept, used, px, pz, y + tall, 1, 1, 1, g.cells[from + i]):
 					continue
 				# ...the last size of its height always goes down; any other waits if its far edge lies along a joint below
 				if not bool(sz[5]) and _on_a_joint(g, owner, px, pz, y, sx, sd):
 					continue
-				var part := {"kind": String(sz[0]), "w": int(sz[4][0]), "d": int(sz[4][1]), "turn": int(sz[4][2]), "x": px, "z": pz, "l": y, "section": int(g.of_section[from + i]), "color": String(g.names[g.cells[from + i] - 1])}
+				var part := {"kind": String(sz[0]), "w": int(sz[4][0]), "d": int(sz[4][1]), "turn": int(sz[4][2]), "x": px,
+					"z": pz, "l": y, "section": int(g.of_section[from + i]), "color": String(g.names[g.cells[from + i] - 1])}
 				for k in tall:
 					for dz in sd:
 						for dx in sx:
@@ -791,7 +839,8 @@ static func _lay(g: Grid, kept: PackedByteArray, parts: Array, bridge: Dictionar
 				break
 
 
-## The longest plate running either way from the cell [param x], [param z], or `{}`: across a joint, for what is under it or over it to hold by.
+## The longest plate running either way from the cell [param x], [param z], or `{}`: across a joint, for what is under it or over
+## it to hold by.
 static func _strip(g: Grid, kept: PackedByteArray, used: PackedByteArray, x: int, z: int, y: int, col: int) -> Dictionary:
 	for length in [8, 6, 4, 3, 2]:
 		# ...each level across the last
@@ -808,7 +857,8 @@ static func _strip(g: Grid, kept: PackedByteArray, used: PackedByteArray, x: int
 	return {}
 
 
-## Every part laid from cells, as footprints across and deep, most taken up first: `[kind, across, deep, tall, [w, d, turn], whether it goes down wherever it fits]`.
+## Every part laid from cells, as footprints across and deep, most taken up first: `[kind, across, deep, tall, [w, d, turn],
+## whether it goes down wherever it fits]`.
 static func _sizes_largest_first() -> Array:
 	var out: Array = []
 	for family in [["plate", 1], ["brick", 3]]:
@@ -819,7 +869,8 @@ static func _sizes_largest_first() -> Array:
 			out.append([String(family[0]), w, d, int(family[1]), [w, d, 0], w * d <= 2])
 			if w != d:
 				out.append([String(family[0]), d, w, int(family[1]), [w, d, 90], w * d <= 2])
-		# ...by how much of a level it covers, more for a brick's height: bricks in thin walls, where they save the most, and wide plates over anything wider (a plate across a hollow is held by all its walls)
+		# ...by how much of a level it covers, more for a brick's height: bricks in thin walls, where they save the most, and wide
+		# plates over anything wider (a plate across a hollow is held by all its walls)
 	out.sort_custom(func(p: Array, q: Array) -> bool:
 		var vp := float(int(p[1]) * int(p[2])) * sqrt(float(p[3]))
 		var vq := float(int(q[1]) * int(q[2])) * sqrt(float(q[3]))
@@ -839,7 +890,8 @@ static func _any_under(g: Grid, px: int, pz: int, y: int, sx: int, sd: int) -> b
 	return false
 
 
-static func _all_free(g: Grid, kept: PackedByteArray, used: PackedByteArray, px: int, pz: int, y: int, sx: int, sd: int, tall: int, col: int) -> bool:
+static func _all_free(g: Grid, kept: PackedByteArray, used: PackedByteArray, px: int, pz: int, y: int, sx: int, sd: int,
+	tall: int, col: int) -> bool:
 	var wd := g.w * g.d
 	for k in tall:
 		var lv := (y + k) * wd
@@ -852,7 +904,8 @@ static func _all_free(g: Grid, kept: PackedByteArray, used: PackedByteArray, px:
 	return true
 
 
-## Whether more than half of a part's side edges lie straight over a joint between two parts below: nothing would bind what is either side of it.
+## Whether more than half of a part's side edges lie straight over a joint between two parts below: nothing would bind what is
+## either side of it.
 static func _on_a_joint(g: Grid, owner: PackedInt32Array, px: int, pz: int, y: int, sx: int, sd: int) -> bool:
 	if y == 0:
 		return false
@@ -896,13 +949,16 @@ static func _on_a_joint(g: Grid, owner: PackedInt32Array, px: int, pz: int, y: i
 
 # --- how it holds, and the order it goes on ----------------------------------------------------------------------
 
-## The order a hand could build it in, and what can never be joined: `{parts, floating}`. A part goes on once it is on the plate or a stud joins it to what is there, from below or hanging from above: within a section,
-## the lowest course first, each part next to the last where it can be, so the hand goes round as a builder goes. A later section's part is only taken early if nothing before it could go on without it.
+## The order a hand could build it in, and what can never be joined: `{parts, floating}`. A part goes on once it is on the plate
+## or a stud joins it to what is there, from below or hanging from above: within a section, the lowest course first, each part
+## next to the last where it can be, so the hand goes round as a builder goes. A later section's part is only taken early if
+## nothing before it could go on without it.
 static func _ordered(parts: Array, w: int, d: int) -> Dictionary:
 	var at := {}
 	for i in parts.size():
 		var q: Dictionary = parts[i]
-		for c in Assembly.cells_of(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]), int(q["l"])):
+		for c in Assembly.cells_of(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]),
+			int(q["l"])):
 			at[Assembly._key(int(c[0]), int(c[1]), int(c[2]))] = i
 	var links: Array = []
 	links.resize(parts.size())
@@ -1003,7 +1059,9 @@ static func _bridged(g: Grid, floating: Array, bridge: Dictionary) -> bool:
 	return any
 
 
-## What was hollowed out and left hanging is held by what was left out, hidden in what is there anyway: the wall is left thicker round it, by more on each pass [param reach], so a ring out over the last one has something to bite on, and the cells straight under it come back down to what is under them. Whether any did: what hangs over cells nobody wrote is for its designer to say.
+## What was hollowed out and left hanging is held by what was left out, hidden in what is there anyway: the wall is left thicker
+## round it, by more on each pass [param reach], so a ring out over the last one has something to bite on, and the cells straight
+## under it come back down to what is under them. Whether any did: what hangs over cells nobody wrote is for its designer to say.
 static func _pillars(g: Grid, floating: Array, extra: Dictionary, reach: int) -> bool:
 	var any := false
 	for f in floating:

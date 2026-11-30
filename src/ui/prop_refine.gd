@@ -1,13 +1,12 @@
 extends PanelContainer
 class_name PropRefine
 
-## PropRefine - the 3D view's Refine ([PropViewer], [PropVersions]), docked into the window it is opened from ([RefineDock]: the window
-## widens to hold it, or the side panel holding the card does; its Refine button opens and folds it): what to change in the prop
-## shown, in words, and who changes it -
-## the agent, its model and how hard it thinks ([AgentPick]) - then the agent at work: a bar that keeps moving and the line it
-## reports (what it is doing, for how long, and how long since it last said anything) until its version lands or it is stopped. It
-## stays open, its words kept, for the next change. The agent picked is every refine's of its kind from then on, kept between
-## sessions ([method AgentPick.keep_for]).
+## PropRefine - the 3D view's Refine ([PropViewer], [PropVersions]), docked into the window it is opened from ([RefineDock]: the
+## window widens to hold it, or the side panel holding the card does; its Refine button opens and folds it): what to change in the
+## prop shown, in words, and who changes it - the agent, its model and how hard it thinks ([AgentPick]) - then the agent at work:
+## a bar that keeps moving and the line it reports (what it is doing, for how long, and how long since it last said anything)
+## until its version lands or it is stopped. It stays open, its words kept, for the next change. The agent picked is every
+## refine's of its kind from then on, kept between sessions ([method AgentPick.keep_for]).
 ##
 ## The same window refines a picture ([IllustrationPanel]'s Refine…), built with `PropRefine.new("picture", painter)`: its agent
 ## a painter, its words a picture's ([constant WORDS]), and what is made a new version of the picture; and a table show's table
@@ -33,7 +32,8 @@ const WORDS := {
 		"go": "Have the painter make a new version from the one shown, changed as you say. It is shown at once; the one it was made from stays a version before it."},
 }
 
-## The kind of job the agent picked last is kept for between sessions ([method AgentPick.last_for]): a prop's refiner, a picture's.
+## The kind of job the agent picked last is kept for between sessions ([method AgentPick.last_for]): a prop's refiner, a
+## picture's.
 const PICKED := {"prop": "refine_prop", "picture": "refine_picture", "table": "refine_prop"}
 
 var _what := "prop"
@@ -48,8 +48,8 @@ var _stop: Button
 var _working := false
 
 
-## A window refining a [param what] (a key of [constant WORDS]); a picture's agent starts as [param start] (`{agent, model, effort}`,
-## the painter the note uses) until one is picked here.
+## A window refining a [param what] (a key of [constant WORDS]); a picture's agent starts as [param start] (`{agent, model,
+## effort}`, the painter the note uses) until one is picked here.
 func _init(what := "prop", start := {}) -> void:
 	_what = what if WORDS.has(what) else "prop"
 	var words: Dictionary = WORDS[_what]
@@ -116,8 +116,8 @@ func _init(what := "prop", start := {}) -> void:
 	row.add_child(_go)
 
 
-## Opened for the thing called [param name], docked where [param from] is (the window it is shown in, or the card the Refine button
-## is on: [method RefineDock.host_of]), whatever it was.
+## Opened for the thing called [param name], docked where [param from] is (the window it is shown in, or the card the Refine
+## button is on: [method RefineDock.host_of]), whatever it was.
 func open_for(name: String, from: Node) -> void:
 	_head.text = "Refine - %s" % name
 	RefineDock.open(RefineDock.host_of(from), self)
@@ -125,8 +125,8 @@ func open_for(name: String, from: Node) -> void:
 	_text.grab_focus()
 
 
-## The Refine button's toggle: opened for the thing called [param name] docked where [param from] is, or folded away where it stands
-## open; [param button] shown pressed while it is open. Whether it is open now.
+## The Refine button's toggle: opened for the thing called [param name] docked where [param from] is, or folded away where it
+## stands open; [param button] shown pressed while it is open. Whether it is open now.
 func toggle_for(name: String, from: Node, button: BaseButton = null) -> bool:
 	if RefineDock.is_open(self):
 		RefineDock.close(self)

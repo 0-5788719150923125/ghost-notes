@@ -50,6 +50,8 @@ window/stretch/aspect="expand"
 [editor_overrides]
 
 text_editor/behavior/files/drop_preload_resources_as_uid=false
+text_editor/appearance/guidelines/line_length_guideline_soft_column=130
+text_editor/appearance/guidelines/line_length_guideline_hard_column=130
 
 [physics]
 

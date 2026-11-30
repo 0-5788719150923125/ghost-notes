@@ -7,9 +7,9 @@ extends "res://tests/unit_case.gd"
 ##
 ## What it holds, on a stage made here that steps as the real one does (verbs, then the bodies):
 ##   - the clone: the twin is born the parent's size, pose and place, in its own hue, and moves with the parent's
-##     every turn until the tear; after a moment in place the pull reaches the bond's limit quickly, tugs back and forth there, tears a fixed
-##     time before the window ends and springs past its place before settling on it - at windows of 1.5, 2.4 and
-##     3.6 seconds alike;
+##     every turn until the tear; after a moment in place the pull reaches the bond's limit quickly, tugs back and forth there,
+##     tears a fixed time before the window ends and springs past its place before settling on it - at windows of 1.5, 2.4 and 3.6
+##     seconds alike;
 ##   - arrive: apex first along its way, past its place and back, still pointing the way it flew - no pivot in the
 ##     first 0.3 s after the hit - then righting itself slowly once landed: upright by the end of its righting time
 ##     and still upright half a second on; a clone born while it rights turns exactly as it does until the tear, and
@@ -155,12 +155,14 @@ func _arrive(f: AudioFeatures) -> void:
 	var landing := (1.0 - Actions.Arrive.APPROACH) * frames * DT
 	var old := Actions.travelling(way).slerp(Actions.pointing(Vector3.UP), smoothstep(0.0, 0.7, 0.3 / landing))
 	var old_apex := Actions.FLIP * (Basis(old) * (Actions.FLIP * Vector3.UP))
-	_ok(old_apex.dot(way) < 0.9, "arrive: the control: the old turn within the landing fails that measure (%.3f)" % old_apex.dot(way))
+	_ok(old_apex.dot(way) < 0.9, "arrive: the control: the old turn within the landing fails that measure (%.3f)"
+		% old_apex.dot(way))
 	_ok(Actions.apex_of(p.body).dot(way) > 0.9 and p.state.get("upright") is Dictionary,
 		"arrive: landed, it still points the way it flew, a righting latched")
 	var at_end := _right_for(stage, p, f, 2.0)
 	var later := _right_for(stage, p, f, 0.5)
-	_ok(at_end > 0.97 and later > 0.9, "arrive: upright by the end of its righting time (%.3f), and half a second on (%.3f)" % [at_end, later])
+	_ok(at_end > 0.97 and later > 0.9, "arrive: upright by the end of its righting time (%.3f), and half a second on (%.3f)"
+		% [at_end, later])
 	# the control: a righting too slow to finish is not upright in time
 	var slow := FakeStage.new()
 	slow.cast["q"] = Cast.make("prism", _rng(4), {"id": "q", "at": [0, 0, 0], "scale": 0.38, "hidden": true})
@@ -214,7 +216,8 @@ func _righting_clone(f: AudioFeatures) -> void:
 	split.finish(stage, [blue])
 	var turned := rad_to_deg(acos(clampf(start.dot(Actions.apex_of(blue.body)), -1.0, 1.0)))
 	_ok(twin_off < 1e-5 and turned > 10.0,
-		"righting: a clone born as it rights turns exactly as its parent until the tear (off %.6f), both turning %.0f degrees" % [twin_off, turned])
+		"righting: a clone born as it rights turns exactly as its parent until the tear (off %.6f), both turning %.0f degrees"
+			% [twin_off, turned])
 	_ok(not (red.state.get("upright") is Dictionary) and blue.state.get("upright") is Dictionary,
 		"righting: at the tear the twin goes its own way; the parent rights on")
 	var up := _right_for(stage, blue, f, 1.2)

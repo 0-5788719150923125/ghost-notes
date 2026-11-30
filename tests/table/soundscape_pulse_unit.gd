@@ -5,11 +5,11 @@ extends "res://tests/unit_case.gd"
 ##
 ##   a unit of tests/table/table_units_check.gd (`-- --only=soundscape_pulse_unit`)
 ##
-## Noise chopped by a sine is a machine (a fan spinning); a boat at sea under an awning (the sea against the hull, the wind through
-## canvas) must not have it.
+## Noise chopped by a sine is a machine (a fan spinning); a boat at sea under an awning (the sea against the hull, the wind
+## through canvas) must not have it.
 ##
-## - The wash after a hull's slaps, heard alone, does not pulse: its loudness, moved along by one pulse's length, does not come back
-##   on itself - against the slosh with its pulse at one rate.
+## - The wash after a hull's slaps, heard alone, does not pulse: its loudness, moved along by one pulse's length, does not come
+##   back on itself - against the slosh with its pulse at one rate.
 ## - ...and it is under its slap, and there: its loudest moment is below the slaps' own and no more than 12 dB below.
 ## - An awning's flaps, heard alone, come at no one rate - against a flap of one band pulsed deep at one rate.
 ## - ...and they are there: cloth that makes no sound in a gusty wind would pass the rest.
@@ -31,7 +31,8 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	var done: Variant = _one_rate()
 	_ok(done == true, "the check stopped part way (a script error - see above)")
-	print("soundscape_pulse_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
+	print("soundscape_pulse_unit: %s (%d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
 
@@ -134,10 +135,12 @@ func _one_rate() -> bool:
 		(b as Soundscape.Band).am_rate = 12.0
 	var motor := _returns(_only(old, old._wa["sloshes"]).render(SR * 30), 0.0025, 0.8, 6.0, 20.0)
 	_ok(plain < 0.3, "the wash after a slap pulses: its loudness returns on itself by %.2f (under 0.3)" % plain)
-	_ok(motor > plain + 0.25 and motor > 0.4, "the control: the slosh pulsed at one rate is not found steady (%.2f against %.2f)" % [motor, plain])
+	_ok(motor > plain + 0.25 and motor > 0.4, "the control: the slosh pulsed at one rate is not found steady (%.2f against %.2f)"
+		% [motor, plain])
 	var slaps := _make(sea, {}, 647530)
 	var under := _peak(wash_pcm) - _peak(_only(slaps, slaps._wa["slaps"]).render(SR * 30))
-	_ok(under < -1.0 and under > -12.0, "the wash is not under its slap, or not there: %.1f dB beside it (between -12 and -1)" % under)
+	_ok(under < -1.0 and under > -12.0, "the wash is not under its slap, or not there: %.1f dB beside it (between -12 and -1)"
+		% under)
 	# An awning's flaps: one at a time, uneven
 	var wind := {"every": 10.0, "from": "front left", "gusts": 0.9, "strength": 0.6}
 	var awning := {"wind": {"through": "canvas"}}
@@ -151,8 +154,10 @@ func _one_rate() -> bool:
 	blade.gr = 0.05
 	var spun := _returns(_only(fan, [blade]).render(SR * 45), 0.01, 5.0, 1.5, 10.0)
 	_ok(flaps < 0.3, "an awning's flaps come at one rate: their loudness returns on itself by %.2f (under 0.3)" % flaps)
-	_ok(spun > flaps + 0.3 and spun > 0.7, "the control: one band pulsed deep at one rate is not found steady (%.2f against %.2f)" % [spun, flaps])
+	_ok(spun > flaps + 0.3 and spun > 0.7, "the control: one band pulsed deep at one rate is not found steady (%.2f against %.2f)"
+		% [spun, flaps])
 	# ...and they are there: cloth that makes no sound in a gusty wind proves nothing
 	_ok(_rms(cloth.render(SR * 10)).length() > 1e-4, "the awning's flaps are not heard at all")
-	print("  wash %.2f (pulsed at one rate %.2f), %.1f dB beside its slap; flaps %.2f (one band at one rate %.2f)" % [plain, motor, under, flaps, spun])
+	print("  wash %.2f (pulsed at one rate %.2f), %.1f dB beside its slap; flaps %.2f (one band at one rate %.2f)"
+		% [plain, motor, under, flaps, spun])
 	return true

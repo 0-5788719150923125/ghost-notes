@@ -32,12 +32,15 @@ func offers() -> Array:
 		var about: Dictionary = d["about"]
 		var key := "cast:" + name
 		_files[key] = String(d["folder"]).path_join(StickerLibrary.MODEL)
-		out.append({"key": key, "name": name, "line": "%s%d pose%s" % ["a thing - " if bool(about.get("thing", false)) else "", (d["poses"] as Array).size(),
-			"" if (d["poses"] as Array).size() == 1 else "s"], "tip": String(about.get("looks", name)), "shelf": "cast", "picture": thumbs.of(_files[key]), "verbs": []})
+		out.append({"key": key, "name": name, "line": "%s%d pose%s"
+			% ["a thing - " if bool(about.get("thing", false)) else "", (d["poses"] as Array).size(),
+			"" if (d["poses"] as Array).size() == 1 else "s"], "tip": String(about.get("looks", name)), "shelf": "cast",
+				"picture": thumbs.of(_files[key]), "verbs": []})
 		for p in d["poses"]:
 			var pk := "pose:%s/%s" % [name, String(p)]
 			_files[pk] = String(d["folder"]).path_join(String(p))
-			out.append({"key": pk, "name": "%s, %s" % [name, String(p).get_basename().replace("own_", "").replace("_", " ")], "line": name,
+			out.append({"key": pk, "name": "%s, %s" % [name, String(p).get_basename().replace("own_", "").replace("_", " ")],
+				"line": name,
 				"tip": String(about.get("looks", name)), "shelf": "poses", "picture": thumbs.of(_files[pk]), "verbs": []})
 	var root := Library.shelf(PuppetRig.SETS)
 	if DirAccess.dir_exists_absolute(root):
@@ -50,7 +53,8 @@ func offers() -> Array:
 			var about := StickerLibrary.set_about(name)
 			var key := "set:" + name
 			_files[key] = root.path_join(String(f))
-			out.append({"key": key, "name": String(about.get("name", name)), "line": String(about.get("looks", "")).left(80), "tip": String(about.get("looks", name)),
+			out.append({"key": key, "name": String(about.get("name", name)), "line": String(about.get("looks", "")).left(80),
+				"tip": String(about.get("looks", name)),
 				"shelf": "sets", "picture": thumbs.of(_files[key]), "verbs": []})
 	return out
 

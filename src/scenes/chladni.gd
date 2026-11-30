@@ -490,7 +490,8 @@ static func _hash2(a: int, b: int) -> int:
 func _snapshot() -> Dictionary:
 	var u := unit()
 	var glow := _light.glow()
-	# Sound drives color: the sand's hue leans toward the tonal center by how tonal the moment is, and the dusting lifts on the beat glow.
+	# Sound drives color: the sand's hue leans toward the tonal center by how tonal the moment is, and the dusting lifts on the
+	# beat glow.
 	var dh: float = _ch.x - _grain_hue
 	dh = dh - round(dh)
 	var gc := Color.from_hsv(fposmod(_grain_hue + dh * _tint * _ch.y, 1.0), _grain_sat, 1.0)

@@ -156,7 +156,8 @@ func _project(p: Vector3, center: Vector2, scale: float) -> Vector2:
 	return center + Vector2(p.x * persp, p.y * persp * 0.8) * scale
 
 
-## Draw the prism at [param center], [param scale] px, in [param hue] (blue ≈ 0.6, red ≈ 0.0). [param fade] (0..1) scales overall opacity.
+## Draw the prism at [param center], [param scale] px, in [param hue] (blue ≈ 0.6, red ≈ 0.0). [param fade] (0..1) scales overall
+## opacity.
 func draw(ci: CanvasItem, center: Vector2, scale: float, hue: float, fade := 1.0) -> void:
 	hue = fposmod(hue + hue_shift, 1.0)         # the body's own cast, carried across morphs
 	var basis := Basis.from_euler(rot)
@@ -182,8 +183,8 @@ func draw(ci: CanvasItem, center: Vector2, scale: float, hue: float, fade := 1.0
 		var col := Color.from_hsv(hue, 0.35 if e[2] else 0.6, 1.0, illum * fade)
 		_glow_line(ci, pa, pb, col, (1.0 + illum * 2.0), es * fade)
 
-	# Tendrils: a wavy strand from the center outward, drawn as a gradient (white-hot at the base where it leaves the core, through
-	# the body hue, brightening again at the tip), breathing with the shared pulse.
+	# Tendrils: a wavy strand from the center outward, drawn as a gradient (white-hot at the base where it leaves the core,
+	# through the body hue, brightening again at the tip), breathing with the shared pulse.
 	var body := Color.from_hsv(hue, 0.55, 1.0)
 	var glow := 0.5 + 0.55 * clampf(_breath, 0.0, 1.0)
 	for td in _tendrils:
@@ -213,7 +214,8 @@ func draw(ci: CanvasItem, center: Vector2, scale: float, hue: float, fade := 1.0
 		if pr > 0.85:
 			ci.draw_circle(pts[pts.size() - 1], thick * 0.9, Color(1, 1, 1, clampf(op * 0.6, 0.0, 1.0)))
 
-	# The living nucleus: a soft radial gradient (white-hot center -> body hue -> faint rim) that breathes in size and brightness with the shared pulse.
+	# The living nucleus: a soft radial gradient (white-hot center -> body hue -> faint rim) that breathes in size and brightness
+	# with the shared pulse.
 	var breath := clampf(_breath, 0.0, 1.2)
 	var cr := scale * (0.05 + 0.03 * sin(_t * 2.0) + 0.11 * breath)
 	var cg := (0.4 + 0.6 * clampf(breath, 0.0, 1.0)) * fade

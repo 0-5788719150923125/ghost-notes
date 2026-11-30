@@ -122,7 +122,8 @@ func _ground(seat: Transform3D, reach: float) -> float:
 	var top := -INF
 	for xf in near:
 		var o: Vector3 = (xf as Transform3D).origin
-		if Vector2(o.x - seat.origin.x, o.z - seat.origin.z).length() < reach + size.y * 0.5 and not o.is_equal_approx(seat.origin):
+		if Vector2(o.x - seat.origin.x, o.z - seat.origin.z).length() < reach + size.y * 0.5 \
+			and not o.is_equal_approx(seat.origin):
 			top = maxf(top, TableBox.card_top(xf as Transform3D, size))
 	if box.has("return_at"):
 		var back: Vector3 = box["return_at"]
@@ -162,7 +163,8 @@ func searched_xf(which: int, beat: float) -> Transform3D:
 		var shown := n if n.dot(format._plan.cam_base.origin - seat.origin) > 0.0 else -n
 		var axis := shown.cross(up).normalized()
 		var tip := Basis(axis, SEARCH_TIP * look)
-		return Transform3D(tip * seat.basis, hinge + tip * (seat.origin + up * v * _search_rise(seat, up, v, axis) * lift - hinge))
+		return Transform3D(tip * seat.basis, hinge + tip
+			* (seat.origin + up * v * _search_rise(seat, up, v, axis) * lift - hinge))
 	# Lying, face down: lifted clear of the rim, turned over toward the eye and the right way round, and turned back as
 	# it is laid down - up sooner and held longer than a card on edge, a turn over being half a turn each way. High
 	# enough to turn with its low edge a centimeter over the rim, and no higher than the picture: a box at the back of
@@ -228,7 +230,9 @@ func card_pose(k: int, t: float, ev: Array, wj: Dictionary) -> Dictionary:
 		match String(e["k"]):
 			"arrive":
 				if String(e["how"]) in ["draw", "jumper"]:
-					up_at = float(e["t0"]) + (float(e["off"]) + (TableFormat.JUMP_RISE if String(e["how"]) == "jumper" else TableFormat.RISE_END)) * s
+					up_at = float(e["t0"]) \
+						+ (float(e["off"]) + (TableFormat.JUMP_RISE if String(e["how"]) == "jumper" else TableFormat.RISE_END)) \
+						* s
 					up_ev = i
 			"show":
 				up_at = float(e["t0"]) + (float(e["off"]) + TableFormat.SHOW_RISE) * s
@@ -545,7 +549,8 @@ func _pull_xf(k: int, r: float, to: Transform3D) -> Transform3D:
 	var at: Transform3D = (format._box_part.stood["at_k"] as Array)[k]
 	if r < TableFormat.SQUARE:
 		return at
-	var v := CardTable.card_size(format._plan.look).y if bool(format._box_part.stood.get("upright", true)) else CardTable.card_size(format._plan.look).x
+	var v := CardTable.card_size(format._plan.look).y if bool(format._box_part.stood.get("upright", true)) \
+		else CardTable.card_size(format._plan.look).x
 	if format._box_part.contents() != "file":
 		v = 0.0
 	var raised := Transform3D(at.basis, Vector3(at.origin.x, _over_box() + v * 0.5 + PULL_CLEAR, at.origin.z))
@@ -699,7 +704,8 @@ func looks(k: int, up_at: float, until: float) -> Array:
 		back.seed = hash([format._plan.seed_value, k, "back"])
 		var turn := back.randf_range(TableFormat.TURN.x, TableFormat.TURN.y)
 		var look := {"way": 1.0 if back.randf() < 0.5 else -1.0, "turn": turn,
-			"hold": back.randf_range(BACK_HOLD.x, BACK_HOLD.y), "twirl": 0.0, "back": back.randf_range(TableFormat.TURN.x, TableFormat.TURN.y)}
+			"hold": back.randf_range(BACK_HOLD.x, BACK_HOLD.y), "twirl": 0.0,
+				"back": back.randf_range(TableFormat.TURN.x, TableFormat.TURN.y)}
 		look["total"] = float(look["turn"]) + float(look["hold"]) + float(look["back"])
 		at = up_at + back.randf_range(BACK_LOOK.x, BACK_LOOK.y)
 		if at + float(look["total"]) > until - 1.0:
@@ -753,7 +759,8 @@ func held_span(k: int, tm: Dictionary) -> Vector2:
 		elif kind == "show":
 			up_at = td + (off + TableFormat.SHOW_RISE) * s
 		if up_at < INF:
-			var tl := float((ev[i + 1] as Dictionary)["t0"]) if i + 1 < ev.size() and String((ev[i + 1] as Dictionary)["k"]) == "lay" else INF
+			var tl := float((ev[i + 1] as Dictionary)["t0"]) if i + 1 < ev.size() and String((ev[i + 1] as Dictionary)["k"]) \
+				== "lay" else INF
 			return Vector2(up_at, tl)
 	return Vector2(INF, INF)
 

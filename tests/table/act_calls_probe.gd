@@ -87,7 +87,8 @@ func _run() -> void:
 			names.append(String((a as Dictionary).get("name", "")))
 		print("call %2d %-7s %6.1f s  resumed at %7.1f s, baked to %7.1f s  %s%s" % [i, tool, took,
 			ph.resumed_at if ph != null else -1.0, ph.baked_to() if ph != null else -1.0, ",".join(names),
-			("  (stood %.1f s, baked %.1f s, checked %.1f s)" % [int(pv.timing.get("stand", 0)) / 1000.0, int(pv.timing.get("bake", 0)) / 1000.0,
+			("  (stood %.1f s, baked %.1f s, checked %.1f s)"
+				% [int(pv.timing.get("stand", 0)) / 1000.0, int(pv.timing.get("bake", 0)) / 1000.0,
 				int(pv.timing.get("checks", 0)) / 1000.0]) if tool == "act" and pv != null and not pv.timing.is_empty() else ""])
 		var text := String(out.get("text", ""))
 		# ...and what it showed, saved beside the copy's job as the server saves it for the agent
@@ -100,7 +101,8 @@ func _run() -> void:
 			print(text)
 			continue
 		for l in text.split("\n"):
-			if l.contains("HELD BACK") or l.contains("PASSES THROUGH") or l.contains("SPILLED") or l.contains("let go") or l.contains("poured") \
+			if l.contains("HELD BACK") or l.contains("PASSES THROUGH") or l.contains("SPILLED") or l.contains("let go") \
+				or l.contains("poured") \
 					or l.contains("could not") or l.contains("HANGS") or l.contains("MISSED") or l.contains("set down"):
 				print("    " + l.strip_edges().left(260))
 	print("act_calls_probe: %.1f s for the calls replayed (%.1f s in all)" % [timed, total])

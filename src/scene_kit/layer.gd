@@ -33,10 +33,12 @@ class Base:
 
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		cfg = c
-		# A private, deterministic stream from the scene's build rng, so a layer's runtime randomness (gusts, retargets) is reproducible per session.
+		# A private, deterministic stream from the scene's build rng, so a layer's runtime randomness (gusts, retargets) is
+		# reproducible per session.
 		rng.seed = seed_rng.randi()
-		# Seed the clock too, not just the randomness: layers that drive slow patterns straight off `t` (the snow squall
-		# centers, the rain's slant sway) would otherwise trace the identical path in every session. Large, because the periods run to 90 s.
+		# Seed the clock too, not just the randomness: layers that drive slow patterns straight off `t` (the snow squall centers,
+		# the rain's slant sway) would otherwise trace the identical path in every session. Large, because the periods run to 90
+		# s.
 		t = rng.randf() * 600.0
 
 	func num(k: String, d: float) -> float:
@@ -117,8 +119,8 @@ static func puff(ci: CanvasItem, c: Vector2, radius: float, color: Color) -> voi
 		Rect2(c - Vector2(radius, radius), Vector2(radius * 2.0, radius * 2.0)), false, color)
 
 
-## Drifting gaussian "squall" centers in normalized [-1, 1] frame space: the wandering hot-spots where a
-## harmonic-coverage veil (snow, rain, ...) piles heaviest. Deterministic from time; shared so every obscuring effect moves the same way.
+## Drifting gaussian "squall" centers in normalized [-1, 1] frame space: the wandering hot-spots where a harmonic-coverage veil
+## (snow, rain, ...) piles heaviest. Deterministic from time; shared so every obscuring effect moves the same way.
 static func squall_centers(time: float) -> Array:
 	return [
 		Vector2(sin(time * 0.13) * 0.6, cos(time * 0.11) * 0.4),
@@ -229,7 +231,8 @@ class Bed:
 		var n := int(num("pools", 3))
 		for i in n:
 			_pools.append({
-				# Spread wider (partly off-frame) and larger, so the pools read as a soft wash rather than discrete lights at the edges.
+				# Spread wider (partly off-frame) and larger, so the pools read as a soft wash rather than discrete lights at the
+				# edges.
 				"home": Vector2(seed_rng.randf_range(-0.95, 0.95), seed_rng.randf_range(-0.6, 0.6)),
 				"size": seed_rng.randf_range(0.7, 1.25),
 				"hue_off": seed_rng.randf_range(-0.12, 0.16),
@@ -271,7 +274,8 @@ class Bed:
 
 
 # ---------------------------------------------------------------------------------
-# Fog - big faint blobs rolling across the frame, diffusing whatever is behind them. A tempo-kicked swirl gives the bank velocity that decays.
+# Fog - big faint blobs rolling across the frame, diffusing whatever is behind them. A tempo-kicked swirl gives the bank velocity
+# that decays.
 # ---------------------------------------------------------------------------------
 class Fog:
 	extends Base
@@ -323,7 +327,8 @@ class Fog:
 		var tint := Color.from_hsv(tint_h, sat, 0.92, alpha)
 		for b in _blobs:
 			var p: Vector2 = b.home
-			# Wrap far off-screen (±2.4, past the frame and the blob's own radius) so a big blob drifts fully out of view before reappearing.
+			# Wrap far off-screen (±2.4, past the frame and the blob's own radius) so a big blob drifts fully out of view before
+			# reappearing.
 			p.x = wrapf(p.x + _drift * float(b.speed), -2.4, 2.4)
 			var sway := Vector2(0.06 * sin(t * 0.2 + b.px), 0.05 * cos(t * 0.17 + b.py))
 			var pos := Vector2((p.x + sway.x) * half.x, (b.home.y + sway.y) * half.y) \
@@ -397,10 +402,10 @@ class Snow:
 				"tilt": seed_rng.randf() * TAU,
 				"tilt_rate": seed_rng.randf_range(0.2, 0.8) * (1.0 if seed_rng.randf() < 0.5 else -1.0),
 				# A stable rank, which is what lets density be an audio-driven scalar: fading by `density - rank` means the same
-				# flakes always occupy the same positions in the ordering, so a swell brings back exactly the flakes it dismissed and
-				# nothing is spawned or destroyed. Growing the array instead would need a new flake to enter off-frame (3 to 111
-				# seconds of latency) and would draw from the rng on an audio-conditioned event, letting an export diverge from the
-				# preview it was made from.
+				# flakes always occupy the same positions in the ordering, so a swell brings back exactly the flakes it dismissed
+				# and nothing is spawned or destroyed. Growing the array instead would need a new flake to enter off-frame (3 to
+				# 111 seconds of latency) and would draw from the rng on an audio-conditioned event, letting an export diverge
+				# from the preview it was made from.
 				"rank": seed_rng.randf(),
 				"crystal": seed_rng.randi() % maxi(1, _bank.size()),
 				# The gate: the configured fraction of flakes drawn as crystals. The size condition applies only at draw time (no
@@ -413,7 +418,8 @@ class Snow:
 		_gust = lerpf(_gust, f.treble * 0.5 + f.beat * 0.3, 1.0 - exp(-4.0 * dt))
 		# Harmonic-driven coverage: swells fast with musical intensity (energy / bass / spectral flux), clears slowly, so
 		# the snow thickens into an obscuring squall on a big moment, then thins back out.
-		_coverage = lerpf(_coverage, Layer.coverage_drive(f), 1.0 - exp(-(3.0 if Layer.coverage_drive(f) > _coverage else 0.8) * dt))
+		_coverage = lerpf(_coverage, Layer.coverage_drive(f), 1.0
+			- exp(-(3.0 if Layer.coverage_drive(f) > _coverage else 0.8) * dt))
 		# Density, the drizzle-to-downpour axis: the same fast-attack, slow-release shape as coverage, but it moves the flake
 		# count rather than the haze.
 		var want: float = clampf(num("density_floor", 0.35)
@@ -448,7 +454,8 @@ class Snow:
 		# Crystals go through one batched submission rather than 30 line calls each, which makes drawn crystals affordable
 		# at blizzard counts (flush() empties the buffers itself, so no reset is needed here).
 		for fl in _flakes:
-			# Rank fade, the density knob: skipping the draw below the threshold keeps the draw cost proportional to what is visible.
+			# Rank fade, the density knob: skipping the draw below the threshold keeps the draw cost proportional to what is
+			# visible.
 			var vis: float = smoothstep(0.0, 0.14, _density - float(fl.rank))
 			if vis < 0.02:
 				continue
@@ -562,7 +569,8 @@ class Rain:
 			if vis < 0.02:
 				continue
 			var py: float = (d.y * 2.0 - 1.0) * half.y
-			# Shear x by slant*y so each drop travels along its streak (dx/dy == slant): wind-blown, not straight down past a tilted streak.
+			# Shear x by slant*y so each drop travels along its streak (dx/dy == slant): wind-blown, not straight down past a
+			# tilted streak.
 			var px: float = (d.x * 2.0 - 1.0) * half.x + _slant * py
 			var top := Vector2(px, py) * u
 			var bottom := top + dir * float(d.len) * u
@@ -684,7 +692,8 @@ class Stars:
 		if _shoot.is_empty():
 			_next_shoot -= dt * (1.0 + 0.8 * f.beat)
 			if _next_shoot <= 0.0:
-				# Enter from a random edge and cross in a varied direction, at a sampled depth: near ones streak big, fast and bright, far ones small, slow and faint.
+				# Enter from a random edge and cross in a varied direction, at a sampled depth: near ones streak big, fast and
+				# bright, far ones small, slow and faint.
 				var from: Vector2
 				match rng.randi() % 4:
 					0: from = Vector2(rng.randf_range(-1.1, 1.1), -0.8)   # top
@@ -746,7 +755,8 @@ class Aurora:
 		super(seed_rng, c)
 		var n := int(num("count", 4))
 		for i in n:
-			# A few sparse, slowly drifting nodes along the wavelength where a gentle vibrato in the wave amplitude may act (elsewhere the ribbon stays calm).
+			# A few sparse, slowly drifting nodes along the wavelength where a gentle vibrato in the wave amplitude may act
+			# (elsewhere the ribbon stays calm).
 			var nodes := []
 			for j in seed_rng.randi_range(2, 4):
 				nodes.append({
@@ -763,7 +773,8 @@ class Aurora:
 				"phase": seed_rng.randf() * TAU,
 				"hue_off": seed_rng.randf_range(0.0, 0.18),
 				"band": seed_rng.randf(),
-				# Harmonic vibrato on the amplitude: a gentle quiver (rate in rad/s) that rides the high band, only near the nodes above.
+				# Harmonic vibrato on the amplitude: a gentle quiver (rate in rad/s) that rides the high band, only near the nodes
+				# above.
 				"vib_rate": seed_rng.randf_range(3.0, 7.0),
 				"vib_depth": seed_rng.randf_range(0.20, 0.45),
 				"vib_phase": seed_rng.randf() * TAU,
@@ -857,7 +868,8 @@ class Petals:
 				"spin": seed_rng.randf_range(-0.6, 0.6),
 				"hue_off": seed_rng.randf_range(-0.05, 0.05),
 				"flutter": seed_rng.randf() * TAU,
-				# A steady, gentle descent and a slow regular side-to-side sway (a leaf gliding down), each petal a little different.
+				# A steady, gentle descent and a slow regular side-to-side sway (a leaf gliding down), each petal a little
+				# different.
 				"fall_rate": seed_rng.randf_range(0.7, 1.2),
 				"sway_amp": seed_rng.randf_range(0.05, 0.11),
 				"sway_rate": seed_rng.randf_range(0.30, 0.6),
@@ -889,8 +901,8 @@ class Petals:
 				0.85, 0.5 + 0.4 * float(p.depth))
 			ci.draw_colored_polygon(_petal_poly(c, s, float(p.width) * fold, float(p.curl), float(p.ang)), col)
 
-	# A petal outline: convex curved sides tapering to a pointed base, a broad rounded outer end with a soft central
-	# notch (the cherry-blossom silhouette), gently curled. Built parametrically in local space, then rotated and translated to `c`.
+	# A petal outline: convex curved sides tapering to a pointed base, a broad rounded outer end with a soft central notch (the
+	# cherry-blossom silhouette), gently curled. Built parametrically in local space, then rotated and translated to `c`.
 	func _petal_poly(c: Vector2, s: float, width: float, curl: float, ang: float) -> PackedVector2Array:
 		var right := PackedVector2Array()
 		var left := PackedVector2Array()
@@ -967,7 +979,8 @@ class Dust:
 		# An optional soft shaft of light behind the motes.
 		if flag("shaft", true):
 			# A soft shaft of light from above: a column of overlapping soft gaussian puffs that widen and fade as they descend.
-			# Its bright end sits well above the frame (only the soft falloff reaches in), so there is no hard flat top when the scene is panned or zoomed.
+			# Its bright end sits well above the frame (only the soft falloff reaches in), so there is no hard flat top when the
+			# scene is panned or zoomed.
 			var sh := num("shaft_x", -0.2)
 			var hue := num("hue", 0.12)
 			var x := sh * half.x * u
@@ -1023,14 +1036,16 @@ class Bubbles:
 	func _spawn(ex: float, scale: float) -> void:
 		if _bubbles.size() >= CAP:
 			return
-		# Depth sets how near or far this bubble is: near ones are bigger and crisp, far ones tiny and blurred (see draw); skewed so most sit back.
+		# Depth sets how near or far this bubble is: near ones are bigger and crisp, far ones tiny and blurred (see draw); skewed
+		# so most sit back.
 		var depth := pow(rng.randf(), 1.5)
 		var size: float = (0.004 + 0.024 * depth) * scale * rng.randf_range(0.7, 1.15) + 0.0018
 		_bubbles.append({
 			"x": ex * half.x + rng.randf_range(-0.03, 0.03),
 			"y": half.y * rng.randf_range(0.82, 0.98),         # near the bed, clearly inside the frame
 			"size": size, "depth": depth,
-			# Terminal-velocity rise: buoyancy balances drag, so bubbles climb at a calm, bounded speed (bigger ones a little faster), heading for the surface.
+			# Terminal-velocity rise: buoyancy balances drag, so bubbles climb at a calm, bounded speed (bigger ones a little
+			# faster), heading for the surface.
 			"vy": num("rise", 0.17) * (0.7 + 10.0 * size) * rng.randf_range(0.9, 1.15),
 			# A slight, slow lateral sway on the way up.
 			"wob_amp": rng.randf_range(0.005, 0.018),
@@ -1069,7 +1084,8 @@ class Bubbles:
 			_trickle = rng.randf_range(0.05, 0.16)
 			_spawn(_emitters[rng.randi() % _emitters.size()], 1.0)
 			_spawn(_emitters[rng.randi() % _emitters.size()], 1.0)
-		# Gurgles: a modest timed burst, and a slightly bigger burp on a strong beat, gated through a spike curve so it fires only on real hits.
+		# Gurgles: a modest timed burst, and a slightly bigger burp on a strong beat, gated through a spike curve so it fires only
+		# on real hits.
 		var beat_edge: bool = f.beat > 0.6 and _beat_prev <= 0.6
 		_beat_prev = f.beat
 		var burp: float = Nonlinear.apply("spike", clampf(f.beat - 0.5, 0.0, 1.0), 3.0)
@@ -1087,7 +1103,8 @@ class Bubbles:
 			b.age += dt
 			b.y -= float(b.vy) * boost * dt
 			b.x += _flow.at(Vector2(b.x / maxf(0.01, half.x), b.y / maxf(0.01, half.y))).x * 0.025 * dt
-			# Pop at the end of life, at the surface, or rarely mid-water; the random hazard is low so bubbles mostly survive the climb.
+			# Pop at the end of life, at the surface, or rarely mid-water; the random hazard is low so bubbles mostly survive the
+			# climb.
 			var pop: bool = b.age > float(b.life) or b.y < -half.y * 0.85 \
 				or (b.age > 1.0 and rng.randf() < 0.22 * dt)
 			if pop:
@@ -1114,13 +1131,15 @@ class Bubbles:
 				+ 0.4 * sin(t * float(b.wob_rate) * 1.7 + float(b.phase) * 2.0))
 			var c: Vector2 = Vector2(b.x + wob, b.y) * u
 			var r: float = float(b.size) * u
-			# Depth of field: near bubbles (sharp~1) are crisp glassy spheres; far ones (sharp~0) are small, soft, low-contrast blooms.
+			# Depth of field: near bubbles (sharp~1) are crisp glassy spheres; far ones (sharp~0) are small, soft, low-contrast
+			# blooms.
 			var sharp: float = float(b.depth)
 			var soft := 1.0 - sharp
 			if r < 1.6:
 				Layer.puff(ci, c, maxf(2.0, r * (2.2 + 2.0 * soft)), Color(0.85, 0.93, 1.0, 0.14 * a))   # distant blurred fleck
 				continue
-			# A glassy, transparent sphere. Its rest shape is a circle; the only deformation is a gentle vertical stretch that pulses up from the circle and relaxes back.
+			# A glassy, transparent sphere. Its rest shape is a circle; the only deformation is a gentle vertical stretch that
+			# pulses up from the circle and relaxes back.
 			var wf: float = t * float(b.squash_rate) + float(b.phase)
 			var st: float = float(b.squash_amp) * 0.5 * (1.0 - cos(wf))   # 0 = circle .. squash_amp = tallest
 			var rx: float = r * (1.0 - 0.5 * st)                          # narrows a touch as it heightens (area ~kept)
@@ -1132,18 +1151,21 @@ class Bubbles:
 			# Rim: crisp thin+bright when near, soft thick+faint when far.
 			var rim := PackedVector2Array(ring)
 			rim.append(ring[0])
-			ci.draw_polyline(rim, Color(0.80, 0.90, 1.0, 0.30 * a * (0.3 + 0.7 * sharp)), maxf(1.0, r * (0.05 + 0.18 * soft)), true)
+			ci.draw_polyline(rim, Color(0.80, 0.90, 1.0, 0.30 * a * (0.3 + 0.7 * sharp)), maxf(1.0, r * (0.05 + 0.18 * soft)),
+				true)
 			# Lit crescent + sharp specular only really register on the nearer, crisper bubbles.
 			if sharp > 0.28:
 				var cr0: float = PI * 1.12 + 0.08 * sin(wf * 0.7)
-				ci.draw_arc(c, maxf(rx, ry) * 0.94, cr0, cr0 + 0.5, 12, Color(0.97, 0.99, 1.0, 0.48 * a * sharp), maxf(1.1, r * 0.09), true)
+				ci.draw_arc(c, maxf(rx, ry) * 0.94, cr0, cr0 + 0.5, 12, Color(0.97, 0.99, 1.0, 0.48 * a * sharp),
+					maxf(1.1, r * 0.09), true)
 			# Specular catch-light: a tight bright dot up near, a wide soft glow when far.
 			var hp: Vector2 = c + Vector2(-0.34 + 0.09 * sin(wf * 0.9 + float(b.hl_phase)),
 				-0.34 + 0.07 * cos(wf * 1.1 + float(b.hl_phase))) * r
 			Layer.puff(ci, hp, r * (0.45 + 0.7 * soft), Color(1, 1, 1, 0.5 * a * (0.4 + 0.6 * sharp)))
 			var gp: Vector2 = c + Vector2(0.30 + 0.05 * sin(wf * 1.2), 0.32 + 0.05 * cos(wf)) * r
 			Layer.puff(ci, gp, r * (0.32 + 0.3 * soft), Color(0.9, 0.96, 1.0, 0.26 * a * (0.4 + 0.6 * sharp)))
-		# Pops: a faint, quick wisp fading out (a skin breaking, not an explosion), close to the bubble's own size and barely expanding.
+		# Pops: a faint, quick wisp fading out (a skin breaking, not an explosion), close to the bubble's own size and barely
+		# expanding.
 		for p in _pops:
 			var k: float = float(p.age) / 0.22
 			Layer.puff(ci, Vector2(p.x, p.y) * u, float(p.size) * u * (0.9 + 0.4 * k),
@@ -1214,8 +1236,9 @@ class Embers:
 
 
 # ---------------------------------------------------------------------------------
-# Cosmos - large, distant background bodies that give a star field depth: a shaded planet (a lit crescent over a dark
-# globe, sometimes ringed), a soft colored nebula cloud, or a slowly turning spiral galaxy. Few, dim, drawn behind the stars (z = back); seeded.
+# Cosmos - large, distant background bodies that give a star field depth: a shaded planet (a lit crescent over a dark globe,
+# sometimes ringed), a soft colored nebula cloud, or a slowly turning spiral galaxy. Few, dim, drawn behind the stars (z = back);
+# seeded.
 # ---------------------------------------------------------------------------------
 class Cosmos:
 	extends Base
@@ -1296,7 +1319,8 @@ class Cosmos:
 		var arms := int(b.arms)
 		var wind: float = float(b.wind)
 		var arm_h := fposmod(hue * 0.2 + 0.58, 1.0)            # arms cool blue-white (mostly), lightly tinted
-		# Spiral arms first (under the core): bands of soft stars and dust jittered off the spiral line, brightening toward the center.
+		# Spiral arms first (under the core): bands of soft stars and dust jittered off the spiral line, brightening toward the
+		# center.
 		for arm in arms:
 			var a0 := TAU * float(arm) / float(arms) + rot
 			for k in 80:
@@ -1317,7 +1341,8 @@ class Cosmos:
 
 
 # ---------------------------------------------------------------------------------
-# Clouds - soft cloud masses drifting horizontally across the sky, wrapping at the edges. Each is a clump of overlapping soft puffs; the wind picks up with energy.
+# Clouds - soft cloud masses drifting horizontally across the sky, wrapping at the edges. Each is a clump of overlapping soft
+# puffs; the wind picks up with energy.
 # ---------------------------------------------------------------------------------
 class Clouds:
 	extends Base
@@ -1410,14 +1435,16 @@ class Fire:
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
 		_flow = FlowField.new(seed_rng.randi(), 3.2, 0.5)
-		# The bed sources: spread across the width with jitter, each listening to the band its position maps to (bass at the center, treble at the rim).
+		# The bed sources: spread across the width with jitter, each listening to the band its position maps to (bass at the
+		# center, treble at the rim).
 		var nsrc := seed_rng.randi_range(5, 7)
 		var span := 0.82 * num("spread", 1.0)
 		var band_gamma := seed_rng.randf_range(0.80, 1.30)
 		for i in nsrc:
 			var x0 := lerpf(-span, span, (float(i) + 0.5) / float(nsrc))
 			var x := x0 + seed_rng.randf_range(-0.07, 0.07)
-			# Band cap at 0.8: the outermost sources listen high in the spectrum but not at its dead top, where most music has nothing.
+			# Band cap at 0.8: the outermost sources listen high in the spectrum but not at its dead top, where most music has
+			# nothing.
 			_srcs.append({
 				"x": x, "w": seed_rng.randf_range(0.13, 0.24),
 				"band": clampf(pow(absf(x) / maxf(span, 0.01), band_gamma) * 0.8, 0.0, 1.0),
@@ -1497,7 +1524,8 @@ class Fire:
 		_mat.set_shader_parameter("u_heat", hs)
 		_mat.set_shader_parameter("u_w", ws)
 		_mat.set_shader_parameter("u_time", t)
-		# The quad reaches well past the frame top so a roaring column's tip dissolves in noise instead of clipping on the quad edge.
+		# The quad reaches well past the frame top so a roaring column's tip dissolves in noise instead of clipping on the quad
+		# edge.
 		_mat.set_shader_parameter("u_half", Vector2(half.x, half.y * 1.8))
 		_mat.set_shader_parameter("u_base", half.y * 0.96)
 		_mat.set_shader_parameter("u_burst", _burst)
@@ -1507,7 +1535,8 @@ class Fire:
 	func _hval(s: Dictionary) -> float:
 		return float(s.heat) * (1.0 + 0.9 * float(s.kick))
 
-	# A dead spark's chance to be born scales with the total heat (and leaps on a burst); its birthplace is a heat-weighted pick of the sources.
+	# A dead spark's chance to be born scales with the total heat (and leaps on a burst); its birthplace is a heat-weighted pick
+	# of the sources.
 	func _advance_sparks(f: AudioFeatures, dt: float) -> void:
 		var total := 0.0
 		for s in _srcs:
@@ -1686,8 +1715,9 @@ class Vapor:
 	var _lamp_ph := Vector2(0.0, 1.7)
 	var _rim := 0.55                  # the fringe / shadow hue (the scheme's accent)
 
-	## The live tonal center as Vector2(hue, strength), pushed by the scene each frame (see GhostScene.chroma_hue; a layer
-	## only sees AudioFeatures). Every plume's hue is pulled toward it by its strength. Left at zero it is not used and the seeded hues stand.
+	## The live tonal center as Vector2(hue, strength), pushed by the scene each frame (see GhostScene.chroma_hue; a layer only
+	## sees AudioFeatures). Every plume's hue is pulled toward it by its strength. Left at zero it is not used and the seeded hues
+	## stand.
 	var tonal := Vector2.ZERO
 
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
@@ -1710,7 +1740,8 @@ class Vapor:
 			var band := clampf(pow(f, band_gamma) * 0.82, 0.0, 1.0)
 			var home: Vector2
 			match layout:
-				# Edges: the masses hug the borders and leave the middle dark, so what the scene puts at the focal point is framed by vapor.
+				# Edges: the masses hug the borders and leave the middle dark, so what the scene puts at the focal point is framed
+				# by vapor.
 				"edges":
 					var a := TAU * (float(i) + seed_rng.randf_range(-0.25, 0.25)) / float(n)
 					var r := seed_rng.randf_range(0.78, 1.12)
@@ -1723,7 +1754,8 @@ class Vapor:
 				_:
 					home = Vector2(seed_rng.randf_range(-0.95, 0.95),
 						seed_rng.randf_range(-0.65, 0.65))
-			# Radius falls with the band (bass masses are broad), and each plume is an ellipse at its own aspect (a circle reads as a ball of gas).
+			# Radius falls with the band (bass masses are broad), and each plume is an ellipse at its own aspect (a circle reads
+			# as a ball of gas).
 			var r0 := lerpf(0.62, 0.26, band) * size * seed_rng.randf_range(0.82, 1.20)
 			_plumes.append({
 				"home": home, "pos": home,
@@ -1735,15 +1767,16 @@ class Vapor:
 				"rel": seed_rng.randf_range(0.20, 0.40),         # ...and sinks over three or four
 				"amp": 0.0, "kick": 0.0,
 				"hue": _plume_hue(seed_rng, base_h, arc, i, n, spread),
-				# Its own slow travel: two decorrelated rates, so the arrangement never repeats a pose. Slow on purpose: vapor this
-				# heavy moves like weather, and the fast motion is in the shader's warp.
+				# Its own slow travel: two decorrelated rates, so the arrangement never repeats a pose. Slow on purpose: vapor
+				# this heavy moves like weather, and the fast motion is in the shader's warp.
 				"orb": Vector2(seed_rng.randf_range(0.02, 0.09), seed_rng.randf_range(0.02, 0.08)),
 				"orbr": Vector2(seed_rng.randf_range(0.05, 0.20), seed_rng.randf_range(0.04, 0.16)),
 				"ph": Vector2(seed_rng.randf() * TAU, seed_rng.randf() * TAU),
 				"breathe": seed_rng.randf_range(0.11, 0.34),     # the idle pulse
 			})
 		_spin = seed_rng.randf_range(-0.030, 0.030)
-		# The forward motion: one steady direction, at a rate the music may only nudge. Seeded phase for the same reason Base seeds its clock.
+		# The forward motion: one steady direction, at a rate the music may only nudge. Seeded phase for the same reason Base
+		# seeds its clock.
 		_drift_dir = Vector2.from_angle(seed_rng.randf() * TAU)
 		_drift_speed = num("flow", seed_rng.randf_range(0.012, 0.032))
 		_phase = seed_rng.randf() * 600.0
@@ -1794,7 +1827,8 @@ class Vapor:
 			raw = maxf(raw, idle * (0.34 + 0.28 * sin(t * float(pl.breathe) + float(pl.ph.x))))
 			# The mass is almost steady: a plume's amplitude is the mass at its center and the body exists where mass beats
 			# u_thresh, so amplitude is the size of the mass. The band moves it by a fifth, over seconds (attack 0.45..0.8 is a
-			# 1-2 s constant), so a swell reads as the vapor thickening, not pulsing; what the music does to the size it does to the light.
+			# 1-2 s constant), so a swell reads as the vapor thickening, not pulsing; what the music does to the size it does to
+			# the light.
 			var target := (0.66 + 0.26 * pow(raw, float(pl.gam))) * (0.90 + 0.14 * _energy)
 			pl.amp = maxf(Nonlinear.flare(float(pl.amp), target, dt,
 				float(pl.atk), float(pl.rel)), 0.42)
@@ -1888,7 +1922,8 @@ class Vapor:
 
 
 # ---------------------------------------------------------------------------------
-# Rays - god-rays / light shafts angling down from the top edge, swaying slowly, brighter at the top and fading to nothing below: the underwater (and fog-lit) light cue.
+# Rays - god-rays / light shafts angling down from the top edge, swaying slowly, brighter at the top and fading to nothing below:
+# the underwater (and fog-lit) light cue.
 # ---------------------------------------------------------------------------------
 class Rays:
 	extends Base
@@ -1924,8 +1959,9 @@ class Rays:
 		var hue := num("hue", 0.52)
 		for ry in _rays:
 			var sway := sin(t * float(ry.sway) + float(ry.phase)) * 0.07
-			# Above the visible top, not on it: `half` is what the camera can see (see [method SceneView.visible_half]), so a shaft
-			# starting at -half.y begins on the exact edge of frame and the smallest camera move brings its end cap into shot.
+			# Above the visible top, not on it: `half` is what the camera can see (see [method SceneView.visible_half]), so a
+			# shaft starting at -half.y begins on the exact edge of frame and the smallest camera move brings its end cap into
+			# shot.
 			var top := Vector2((float(ry.x) + sway) * half.x, -half.y * ORIGIN_OUT) * u
 			var ang := float(ry.ang) + sway * 0.6
 			var dir := Vector2(sin(ang), 1.0).normalized()
@@ -1945,8 +1981,9 @@ class Rays:
 
 
 # ---------------------------------------------------------------------------------
-# Planet - a real 3D sphere: a smooth-shaded [Mesh3D] icosphere drawn through a private [Lens3D], the way the eye's
-# sclera is built, so it is round and lit with a true terminator. Opaque, so the stars behind it are occluded; drawn after the stars by the scene.
+# Planet - a real 3D sphere: a smooth-shaded [Mesh3D] icosphere drawn through a private [Lens3D], the way the eye's sclera is
+# built, so it is round and lit with a true terminator. Opaque, so the stars behind it are occluded; drawn after the stars by the
+# scene.
 # ---------------------------------------------------------------------------------
 class Planet:
 	extends Base
@@ -1988,7 +2025,8 @@ class Planet:
 		_lens.fov = fov
 		_lens.prepare()
 		var sc := dist * tan(deg_to_rad(fov) * 0.5)           # world units per screen unit-fraction
-		# Place the sphere in 3D so it projects to its screen spot at its screen size, then draw it as a smooth-shaded, opaque sphere.
+		# Place the sphere in 3D so it projects to its screen spot at its screen size, then draw it as a smooth-shaded, opaque
+		# sphere.
 		var wpos := Vector3(_pos.x * half.x * sc, -_pos.y * half.y * sc, 0.0)
 		_sphere.draw_through(ci, _lens, u, _basis, wpos, _size * sc,
 			_hue, _sat, 0, 1.0, 0.0, 0.0, 0.18, 0.7, Color(0, 0, 0, 0), true)
@@ -2375,8 +2413,9 @@ class Kelp:
 
 	func draw(ci: CanvasItem, u: float) -> void:
 		var lit := 0.6 + 0.5 * _e
-		# Blurry bioluminescent light-source glows pooled on the floor (drawn first, behind the fronds), each at its own
-		# depth: far ones bloom big and soft, near ones are tighter and brighter, so they diffuse unevenly. Smooth gaussian puffs, not stacked discs.
+		# Blurry bioluminescent light-source glows pooled on the floor (drawn first, behind the fronds), each at its own depth:
+		# far ones bloom big and soft, near ones are tighter and brighter, so they diffuse unevenly. Smooth gaussian puffs, not
+		# stacked discs.
 		for g in _glows:
 			var pulse := 0.6 + 0.4 * sin(t * 0.6 + float(g.phase))
 			var gc := Vector2(float(g.x) * half.x, float(g.y) * half.y) * u

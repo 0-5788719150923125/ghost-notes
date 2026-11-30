@@ -15,13 +15,19 @@ const NAMES := ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 const SCALES := {
 	"major": {"label": "Major", "steps": [0, 2, 4, 5, 7, 9, 11], "blurb": "Ionian: bright and settled, every pop song's home."},
 	"minor": {"label": "Minor", "steps": [0, 2, 3, 5, 7, 8, 10], "blurb": "Aeolian: the natural minor, dark and plain."},
-	"dorian": {"label": "Dorian", "steps": [0, 2, 3, 5, 7, 9, 10], "blurb": "Minor with a raised sixth: wistful, never quite sad."},
-	"mixolydian": {"label": "Mixolydian", "steps": [0, 2, 4, 5, 7, 9, 10], "blurb": "Major with a flat seventh: rock's and folk's swagger."},
-	"lydian": {"label": "Lydian", "steps": [0, 2, 4, 6, 7, 9, 11], "blurb": "Major with a raised fourth: it floats, never lands."},
+	"dorian": {"label": "Dorian", "steps": [0, 2, 3, 5, 7, 9, 10],
+		"blurb": "Minor with a raised sixth: wistful, never quite sad."},
+	"mixolydian": {"label": "Mixolydian", "steps": [0, 2, 4, 5, 7, 9, 10],
+		"blurb": "Major with a flat seventh: rock's and folk's swagger."},
+	"lydian": {"label": "Lydian", "steps": [0, 2, 4, 6, 7, 9, 11],
+		"blurb": "Major with a raised fourth: it floats, never lands."},
 	"phrygian": {"label": "Phrygian", "steps": [0, 1, 3, 5, 7, 8, 10], "blurb": "Minor with a flat second: dark and close."},
-	"harmonic_minor": {"label": "Harmonic minor", "steps": [0, 2, 3, 5, 7, 8, 11], "blurb": "Minor with a leading tone: the old world's drama."},
-	"major_pentatonic": {"label": "Major pentatonic", "steps": [0, 2, 4, 7, 9], "blurb": "Five notes, no two a semitone apart: nothing clashes."},
-	"minor_pentatonic": {"label": "Minor pentatonic", "steps": [0, 3, 5, 7, 10], "blurb": "The blues' five notes: nothing clashes, everything leans."},
+	"harmonic_minor": {"label": "Harmonic minor", "steps": [0, 2, 3, 5, 7, 8, 11],
+		"blurb": "Minor with a leading tone: the old world's drama."},
+	"major_pentatonic": {"label": "Major pentatonic", "steps": [0, 2, 4, 7, 9],
+		"blurb": "Five notes, no two a semitone apart: nothing clashes."},
+	"minor_pentatonic": {"label": "Minor pentatonic", "steps": [0, 3, 5, 7, 10],
+		"blurb": "The blues' five notes: nothing clashes, everything leans."},
 }
 
 ## The chord qualities: intervals over the root.
@@ -33,8 +39,10 @@ const QUALITIES := {
 	"7": {"label": "Dominant seventh", "intervals": [0, 4, 7, 10], "blurb": "A major triad with a flat seventh: it wants home."},
 	"maj7": {"label": "Major seventh", "intervals": [0, 4, 7, 11], "blurb": "A major triad with a major seventh: soft and open."},
 	"m7": {"label": "Minor seventh", "intervals": [0, 3, 7, 10], "blurb": "A minor triad with a flat seventh: mellow."},
-	"sus2": {"label": "Suspended second", "intervals": [0, 2, 7], "blurb": "No third, a second instead: neither major nor minor."},
-	"sus4": {"label": "Suspended fourth", "intervals": [0, 5, 7], "blurb": "No third, a fourth instead: it leans toward resolving."},
+	"sus2": {"label": "Suspended second", "intervals": [0, 2, 7],
+		"blurb": "No third, a second instead: neither major nor minor."},
+	"sus4": {"label": "Suspended fourth", "intervals": [0, 5, 7],
+		"blurb": "No third, a fourth instead: it leans toward resolving."},
 	"5": {"label": "Power chord", "intervals": [0, 7], "blurb": "A root and a fifth: the electric guitar's chord."},
 }
 

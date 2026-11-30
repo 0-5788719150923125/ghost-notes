@@ -85,12 +85,14 @@ func _commands() -> void:
 	_check(g == PackedStringArray(["/bin/grok", "--prompt-file", "/f/0001.prompt.txt", "--cwd", "/repo",
 		"--always-approve", "--output-format", "streaming-messages-json", "-s", "u-1"]),
 		"grok fresh run: its prompt file (it reads no stdin), the repo, every tool approved, Claude's stream, the id it takes")
-	g = B.argv("grok_cli", "/bin/grok", "sid-7", "/repo", {"prompt_path": "/f/p.txt", "fresh": "u-2", "model": "grok-x", "effort": "low"})
+	g = B.argv("grok_cli", "/bin/grok", "sid-7", "/repo",
+		{"prompt_path": "/f/p.txt", "fresh": "u-2", "model": "grok-x", "effort": "low"})
 	_check(g.has("--resume") and g[g.find("--resume") + 1] == "sid-7" and not g.has("-s")
 		and g[g.find("-m") + 1] == "grok-x" and g[g.find("--effort") + 1] == "low",
 		"grok resume: --resume <id>, no fresh id, the chosen model and level")
 	var u := B.new_session_id()
-	_check(u.length() == 36 and u[14] == "4" and u != B.new_session_id(), "a fresh session id is a random version-4 UUID (%s)" % u)
+	_check(u.length() == 36 and u[14] == "4" and u != B.new_session_id(), "a fresh session id is a random version-4 UUID (%s)"
+		% u)
 	_check(B.label("nope") == B.label(B.LEGACY) and B.dep("codex_cli") == "codex" and B.writer("grok_cli") == "grok",
 		"unknown key falls back to Claude; codex resolves through the codex Deps row; Grok offers the grok writer's models")
 

@@ -1,15 +1,15 @@
 extends RefCounted
 class_name ShotReach
 
-## ShotReach - what a thing out of the shot still gives the picture: a flame's light, a shadow a light throws of it onto the table in
-## the frame, or steam or smoke it puffs up into view. A thing out of the shot that gives none of these and that the work never takes
-## up is there for nobody: the set dresser is asked about it ([SetDresserTools]), and the table played hides it ([method
+## ShotReach - what a thing out of the shot still gives the picture: a flame's light, a shadow a light throws of it onto the table
+## in the frame, or steam or smoke it puffs up into view. A thing out of the shot that gives none of these and that the work never
+## takes up is there for nobody: the set dresser is asked about it ([SetDresserTools]), and the table played hides it ([method
 ## TableFormat.hide_idle]). Pure geometry over the camera, the lights and the thing's bounds; it touches no tree.
 
 ## Less of a thing in the shot than this share of it, and it is out of it.
 const OUT := 0.05
-## The frame's shape, width over height, as the table judges what is in the shot: the dressed frame ([constant CardTable.DRESSED]),
-## whatever frame it is shown in.
+## The frame's shape, width over height, as the table judges what is in the shot: the dressed frame ([constant
+## CardTable.DRESSED]), whatever frame it is shown in.
 const ASPECT := CardTable.DRESSED
 ## How far a corner of the frame above the horizon reaches across the table (meters), and how high a thing's steam is followed.
 const FAR := 4.0
@@ -17,10 +17,10 @@ const STEAM_UP := 0.3
 
 
 ## What thing [param t] (as written) still gives the picture from out of the shot: "light" ([param lit], a flame of its own), "a
-## shadow" (a light that casts one throws its shadow onto the table in the frame) and "rising steam" or "rising smoke" (a part that
-## `emits` puffs up into the frame). Its bounds are [param box] placed by [param at] (the table's space; identity for bounds measured
-## there already), standing on the table at their foot; [param root] holds the table's lights; the camera is at [param cam] with a
-## vertical [param fov] in degrees.
+## shadow" (a light that casts one throws its shadow onto the table in the frame) and "rising steam" or "rising smoke" (a part
+## that `emits` puffs up into the frame). Its bounds are [param box] placed by [param at] (the table's space; identity for bounds
+## measured there already), standing on the table at their foot; [param root] holds the table's lights; the camera is at [param
+## cam] with a vertical [param fov] in degrees.
 static func gives(t: Dictionary, at: Transform3D, box: AABB, lit: bool, root: Node, cam: Transform3D, fov: float) -> Array:
 	var out: Array = []
 	if lit:
@@ -37,7 +37,8 @@ static func gives(t: Dictionary, at: Transform3D, box: AABB, lit: bool, root: No
 		for n in root.find_children("*", "Light3D", true, false):
 			var light := n as Light3D
 			# (a table built again still holds the last one's lights until the frame ends)
-			if light == null or light.is_queued_for_deletion() or not light.shadow_enabled or not light.visible or light.light_energy <= 0.0:
+			if light == null or light.is_queued_for_deletion() or not light.shadow_enabled or not light.visible \
+				or light.light_energy <= 0.0:
 				continue
 			var lt := _in(light, root)
 			# a light within the thing is its own, which lights it rather than casting it
@@ -72,8 +73,8 @@ static func frame_on_table(cam: Transform3D, fov: float, top: float) -> PackedVe
 	return out
 
 
-## Whether the shadow light [param light] (standing at [param lt]) throws of the box with [param corners] onto the table's level at
-## [param top] falls in [param frame] ([method frame_on_table]). A point or spot light beyond its reach, or a spot turned away,
+## Whether the shadow light [param light] (standing at [param lt]) throws of the box with [param corners] onto the table's level
+## at [param top] falls in [param frame] ([method frame_on_table]). A point or spot light beyond its reach, or a spot turned away,
 ## throws none here.
 static func shadow_in_frame(corners: Array, top: float, light: Light3D, lt: Transform3D, frame: PackedVector2Array) -> bool:
 	var pts := PackedVector2Array()
@@ -93,7 +94,8 @@ static func shadow_in_frame(corners: Array, top: float, light: Light3D, lt: Tran
 		for c in corners:
 			mid += c as Vector3
 		mid /= float(corners.size())
-		var reach := (light as OmniLight3D).omni_range if light is OmniLight3D else ((light as SpotLight3D).spot_range if light is SpotLight3D else 0.0)
+		var reach := (light as OmniLight3D).omni_range if light is OmniLight3D \
+			else ((light as SpotLight3D).spot_range if light is SpotLight3D else 0.0)
 		if l.distance_to(mid) > reach:
 			return false
 		if light is SpotLight3D and rad_to_deg((-lt.basis.z).angle_to(mid - l)) > (light as SpotLight3D).spot_angle:
@@ -123,7 +125,8 @@ static func shown(rect: Rect2) -> float:
 	return rect.intersection(Rect2(0.0, 0.0, 1.0, 1.0)).get_area() / maxf(rect.get_area(), 1e-9)
 
 
-## What the parts [param parts] give off ("steam", "smoke"...: the first `emits` kind among them, groups looked into), "" for none.
+## What the parts [param parts] give off ("steam", "smoke"...: the first `emits` kind among them, groups looked into), "" for
+## none.
 static func emits_of(parts: Variant) -> String:
 	if not (parts is Array):
 		return ""

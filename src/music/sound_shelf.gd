@@ -5,7 +5,8 @@ class_name SoundShelf
 ## sound, or removed to the trash. Opened from a sound on the Sound card, "Use it" puts a kept sound's patch on that sound as a
 ## new version ([member picked]).
 
-const SHELVES := [{"key": "kept", "label": "Kept sounds", "tip": "The sound effects in your library, kept from any note's Sound card: any sound a note asks for can use one."}]
+const SHELVES := [{"key": "kept", "label": "Kept sounds",
+	"tip": "The sound effects in your library, kept from any note's Sound card: any sound a note asks for can use one."}]
 
 ## (name: String) -> void: the kept sound used where the Dex was opened from; unset, the Dex was opened on its own.
 var picked: Callable = Callable()
@@ -37,7 +38,8 @@ func offers() -> Array:
 		out.append({"key": "kept:" + name, "name": name, "line": "%s  ·  %.1f s" % [String(ed.get("words", "")).left(60), secs],
 			"tip": String(ed.get("words", "")), "shelf": "kept", "named": false,
 			"sound": String(ed["wav"]) if FileAccess.file_exists(String(ed["wav"])) else "",
-			"verbs": [{"key": "forget", "label": "Remove", "tip": "Take it out of your library, to the trash. Notes that use it keep their copy."}]})
+			"verbs": [{"key": "forget", "label": "Remove",
+				"tip": "Take it out of your library, to the trash. Notes that use it keep their copy."}]})
 	return out
 
 
@@ -50,7 +52,8 @@ func act(key: String, verb: String) -> String:
 func adds() -> Dictionary:
 	if not picked.is_valid():
 		return {}
-	return {"label": "Use it", "verb": "Use it", "tip": "This kept sound is this sound's new version, heard from now on (the versions before it stay)."}
+	return {"label": "Use it", "verb": "Use it",
+		"tip": "This kept sound is this sound's new version, heard from now on (the versions before it stay)."}
 
 
 func add(key: String) -> String:

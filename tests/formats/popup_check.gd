@@ -2,22 +2,21 @@ extends SceneTree
 
 ## popup_check - that a pop-up book is set, stood, folded and read the way [PopupLayout], [PopupFormat] and [PopupWalk] say.
 ##
-## Held: a scene opens at a picture after words and takes a spread of its own, which says which scene it shows; its
-## pop-ups stand on it in the order written, at most three; its picture stands behind them as its scenery, and a floor
-## picture is printed across both pages; its words are set below the pop-up band, split over the two pages within a line
-## or two of even (a scene of a few lines kept whole on its left page, a paragraph's end passed over where the rest would not
-## fit the right page); the title is the first spread's first words and
-## counted; the cover is the book's and printed on no page; what follows the unread line is set at the back, every word
-## inside its page. The crease: open flat it stands upright, square to both feet at every opening, leaning forward as
-## the spread closes and nothing standing once it has. A piece's footprint: a V's ridge toward the reader, a box's front
-## facing the reader, and any piece at any height asked kept inside the page, off the words and folding flat inside the
-## page. The voice rests where each scene opens, longest after the title. A spread's brief is its own and never painted. The
-## paper engineer is told every scene's words, brief and pictures; the layers it stands are each their own picture, painted as
-## what they are (once), told when made smaller, at most five; a layer is refined only once painted; five cut-outs stand back
-## to front; its prompt renders whole. The cover opens over its time and closes never
-## before the last word, shut a while before the end. Nothing on the desk lies under the open book: its set's `clear` (data/formats/
-## popup.json, [method DeskLook.generate]) covers the book's own footprint ([constant PopupFormat.BOOK_M]) with room round it, and
-## a desk dressed with it lays nothing there - the control, the same desk with nothing cleared, does.
+## Held: a scene opens at a picture after words and takes a spread of its own, which says which scene it shows; its pop-ups stand
+## on it in the order written, at most three; its picture stands behind them as its scenery, and a floor picture is printed across
+## both pages; its words are set below the pop-up band, split over the two pages within a line or two of even (a scene of a few
+## lines kept whole on its left page, a paragraph's end passed over where the rest would not fit the right page); the title is the
+## first spread's first words and counted; the cover is the book's and printed on no page; what follows the unread line is set at
+## the back, every word inside its page. The crease: open flat it stands upright, square to both feet at every opening, leaning
+## forward as the spread closes and nothing standing once it has. A piece's footprint: a V's ridge toward the reader, a box's
+## front facing the reader, and any piece at any height asked kept inside the page, off the words and folding flat inside the
+## page. The voice rests where each scene opens, longest after the title. A spread's brief is its own and never painted. The paper
+## engineer is told every scene's words, brief and pictures; the layers it stands are each their own picture, painted as what they
+## are (once), told when made smaller, at most five; a layer is refined only once painted; five cut-outs stand back to front; its
+## prompt renders whole. The cover opens over its time and closes never before the last word, shut a while before the end. Nothing
+## on the desk lies under the open book: its set's `clear` (data/formats/ popup.json, [method DeskLook.generate]) covers the
+## book's own footprint ([constant PopupFormat.BOOK_M]) with room round it, and a desk dressed with it lays nothing there - the
+## control, the same desk with nothing cleared, does.
 ##
 ## Controls that must fail: a novel's layout of the same chapter sets words above the pop-up's band, and feet square to
 ## the spine never rise.
@@ -90,7 +89,8 @@ func _clear() -> void:
 	var clear: Array = (Format.part_settings("popup", "set").get("generated", {}) as Dictionary).get("clear", [])
 	var book := Vector2(1.06 * PopupFormat.BOOK_M, (BookFormat.PAGE_H + 0.1) * 0.5 * PopupFormat.BOOK_M)
 	_ok(clear.size() == 2 and float(clear[0]) >= book.x + 0.03 and float(clear[1]) >= book.y + 0.03,
-		"the pop-up's set clears the open book's footprint with room round it (%s for a book %.3f by %.3f)" % [clear, book.x, book.y])
+		"the pop-up's set clears the open book's footprint with room round it (%s for a book %.3f by %.3f)"
+			% [clear, book.x, book.y])
 	var seed := 1
 	var under := 0
 	var under_control := 0
@@ -114,7 +114,8 @@ func _clear() -> void:
 func _layout() -> void:
 	var lay := PopupLayout.new()
 	lay.build(DOC, func(_k: String) -> Vector2: return Vector2.ZERO)
-	_ok(lay.spreads() == 4 and lay.back_from == 3, "three scenes and the back are not four spreads, the back last (%d, back %d)" % [lay.spreads(), lay.back_from])
+	_ok(lay.spreads() == 4 and lay.back_from == 3, "three scenes and the back are not four spreads, the back last (%d, back %d)"
+		% [lay.spreads(), lay.back_from])
 	_ok(lay.pieces.size() == lay.spreads() and lay.backs.size() == lay.spreads() and lay.scene_of == [0, 1, 2, -1],
 		"not every spread says what stands on it and which scene it shows: %s" % str(lay.scene_of))
 	if lay.pieces.size() < 4:
@@ -126,7 +127,8 @@ func _layout() -> void:
 	_ok((lay.pieces[3] as Array).is_empty() and (lay.backs[3] as Dictionary).is_empty(), "something stands on the sources")
 	_ok(lay.briefs == ["", "", "a bridge over a river", ""] and (lay.pieces[2] as Array).is_empty(),
 		"a spread's brief is not its own, or stands as a piece: %s" % str(lay.briefs))
-	_ok(String((lay.backs[0] as Dictionary).get("prompt", "")) == "a river valley at dusk", "the scene's picture is not its scenery")
+	_ok(String((lay.backs[0] as Dictionary).get("prompt", "")) == "a river valley at dusk",
+		"the scene's picture is not its scenery")
 	_ok((lay.backs[1] as Dictionary).is_empty(), "a floor stands as scenery")
 	var printed_first := 0
 	var floor_spans: Array = []
@@ -163,7 +165,8 @@ func _layout() -> void:
 	_ok(outside == 0, "%d words run off their page" % outside)
 	var nl := (lines[0] as Dictionary).size()
 	var nr := (lines[1] as Dictionary).size()
-	_ok(nl > 0 and nr > 0 and absi(nl - nr) <= 2, "the first scene's words are not split over both pages (%d, %d lines)" % [nl, nr])
+	_ok(nl > 0 and nr > 0 and absi(nl - nr) <= 2, "the first scene's words are not split over both pages (%d, %d lines)"
+		% [nl, nr])
 	_ok(short_pages.keys() == [4], "a scene of two lines is split over its pages: %s" % str(short_pages.keys()))
 	_ok(back_words > 10, "the sources are not set at the back")
 	# a paragraph's end near the middle is passed over where what follows it would not fit on the right page
@@ -182,7 +185,8 @@ func _layout() -> void:
 	for w in tight.words:
 		tight_pages[int(w["page"])] = true
 	_ok(tight.spreads() == 1 and tight_pages.keys().size() == 2,
-		"a scene that fits a spread spills onto another, split where the right page cannot hold the rest (%d spreads)" % tight.spreads())
+		"a scene that fits a spread spills onto another, split where the right page cannot hold the rest (%d spreads)"
+			% tight.spreads())
 	# control: the novel sets the same chapter's words where the pop-up stands
 	var novel := BookLayout.new()
 	novel.build(DOC, func(_k: String) -> Vector2: return Vector2.ZERO)
@@ -219,7 +223,8 @@ func _crease() -> void:
 	_ok(PopupFormat.crease(left, Vector3(-1.0, 0.001, 0.0)) == Vector3.ZERO, "a closed spread still stands its pieces")
 	# control: feet square to the spine never rise (the crease runs along the spine)
 	var square := PopupFormat.crease(left, Vector3(cos(0.3), sin(0.3), 0.0), 90.0)
-	_ok(square == Vector3.ZERO or absf(square.z) > 0.99, "control: feet square to the spine rise, so the fold angle holds nothing")
+	_ok(square == Vector3.ZERO or absf(square.z) > 0.99,
+		"control: feet square to the spine rise, so the fold angle holds nothing")
 
 
 ## A V's ridge comes toward the reader; a box's front faces the reader; every piece, at any height asked, stands inside the
@@ -230,14 +235,16 @@ func _footprints() -> void:
 	var feet: PackedVector2Array = v["feet"]
 	_ok(feet.size() == 3 and feet[1].is_equal_approx(Vector2.ZERO) and feet[0].y < 0.0 and feet[2].y < 0.0
 		and feet[0].x < 0.0 and feet[2].x > 0.0, "a V's ridge is not toward the reader: %s" % str(feet))
-	var box := PopupFormat.footprint({"z": 0.0, "height": 0.3, "folds": [0.25, 0.75], "turns": [-80.0, 0.0, 80.0], "at": 1}, 2.0, words_z)
+	var box := PopupFormat.footprint({"z": 0.0, "height": 0.3, "folds": [0.25, 0.75], "turns": [-80.0, 0.0, 80.0], "at": 1}, 2.0,
+		words_z)
 	var bf: PackedVector2Array = box["feet"]
 	_ok(bf.size() == 4 and absf(bf[1].y - bf[2].y) < 1e-4 and bf[0].y < bf[1].y and bf[3].y < bf[2].y,
 		"a box's front does not face the reader, its sides running back: %s" % str(bf))
 	var s := sin(deg_to_rad(PopupFormat.FOLD))
 	var k := cos(deg_to_rad(PopupFormat.FOLD))
 	var shapes := [PopupFormat.V, {"folds": [0.25, 0.75], "turns": [-80.0, 0.0, 80.0], "at": 1},
-		{"folds": [0.2, 0.4, 0.6, 0.8], "turns": [30.0, -30.0, 30.0, -30.0, 30.0], "at": 2}, {"folds": [0.5], "turns": [-6.0, 6.0], "at": 1}]
+		{"folds": [0.2, 0.4, 0.6, 0.8], "turns": [30.0, -30.0, 30.0, -30.0, 30.0], "at": 2},
+			{"folds": [0.5], "turns": [-6.0, 6.0], "at": 1}]
 	var bad := 0
 	for shape in shapes:
 		for z in [-0.4, -0.1, 0.12]:
@@ -252,7 +259,8 @@ func _footprints() -> void:
 	for n in PopupFormat.SLOTS:
 		for sl in PopupFormat.SLOTS[n]:
 			var fp := PopupFormat.footprint(PopupFormat.V.merged({"z": sl[0], "height": sl[1]}), 1.0, words_z)
-			_ok(is_equal_approx(float(fp["height"]), float(sl[1])) and (fp["feet"] as PackedVector2Array)[0].y > float(PopupFormat.SCENERY["z"]),
+			_ok(is_equal_approx(float(fp["height"]), float(sl[1])) and (fp["feet"] as PackedVector2Array)[0].y
+				> float(PopupFormat.SCENERY["z"]),
 				"slot %s of %d does not stand whole in front of the scenery (%.3f)" % [str(sl), n, float(fp["height"])])
 
 
@@ -292,7 +300,8 @@ func _guide() -> void:
 	_ok(Illustrations.placement_guide(Illustrations.FLOOR).contains("ABOVE"), "a floor is not asked for from above")
 	_ok(Illustrations.placement_guide(Illustrations.COVER).contains("TOP FIFTH"), "a cover is not kept clear for its title")
 	var g := Illustrations.placement_guide(Illustrations.POPUP)
-	_ok(g.contains("MAGENTA") and g.contains("cut") and g.contains("EYE LEVEL"), "a pop-up is not asked for at eye level on a flat magenta ground")
+	_ok(g.contains("MAGENTA") and g.contains("cut") and g.contains("EYE LEVEL"),
+		"a pop-up is not asked for at eye level on a flat magenta ground")
 
 
 func _engineer() -> void:
@@ -311,18 +320,23 @@ func _engineer() -> void:
 		return ""
 	var listed := tools.scenes_text(DOC)
 	_ok(listed.contains("SCENE 0") and listed.contains("Brief: a bridge over a river") and listed.contains("Layers: none yet.")
-		and listed.contains("The script's own picture (cut-out): \"a lighthouse\"") and listed.contains("(floor): \"cobblestones\""),
+		and listed.contains("The script's own picture (cut-out): \"a lighthouse\"")
+			and listed.contains("(floor): \"cobblestones\""),
 		"the engineer is not told every scene's words, brief and pictures: %s" % listed.left(500))
 	var v := PopupFormat.V
 	var said := tools._stand(DOC, {"scene": 2, "back": {"picture": "a river and hills", "aspect": 2.4},
-		"pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "height": 5.0}), v.merged({"picture": "a heron", "z": 0.12, "height": 0.2})]})
+		"pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "height": 5.0}),
+			v.merged({"picture": "a heron", "z": 0.12, "height": 0.2})]})
 	var placed: Array = painted.map(func(im: Dictionary) -> String: return String(im["placement"]))
 	_ok(painted.size() == 3 and placed == ["spread", "popup", "popup"] and String(said.get("text", "")).contains("being painted")
 		and String(said.get("text", "")).contains("made smaller"),
-		"standing new layers does not paint each as what it is, or say a layer was made smaller: %s %s" % [str(placed), str(said)])
+		"standing new layers does not paint each as what it is, or say a layer was made smaller: %s %s"
+			% [str(placed), str(said)])
 	var pics := PopupDesign.pictures_of(tools.design)
-	_ok(pics.size() == 3 and PopupDesign.layered(PopupDesign.scene_of(tools.design, 2)) and not PopupDesign.layered(PopupDesign.scene_of(tools.design, 0))
-		and String(pics[1]["key"]) == PopupDesign.key_of("piece", "a stone bridge"), "the design's layers are not its own pictures: %s" % str(pics))
+	_ok(pics.size() == 3 and PopupDesign.layered(PopupDesign.scene_of(tools.design, 2))
+		and not PopupDesign.layered(PopupDesign.scene_of(tools.design, 0))
+		and String(pics[1]["key"]) == PopupDesign.key_of("piece", "a stone bridge"),
+			"the design's layers are not its own pictures: %s" % str(pics))
 	painted.clear()
 	tools._stand(DOC, {"scene": 2, "pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "height": 0.3})]})
 	_ok(painted.is_empty(), "a picture already asked for is painted again: %s" % str(painted))
@@ -331,15 +345,20 @@ func _engineer() -> void:
 		six.append({"picture": "a stone %d" % k})
 	_ok(tools._stand(DOC, {"scene": 2, "pieces": six}).has("error"), "a spread stands more cut-outs than it may")
 	_ok(tools._stand(DOC, {"scene": 9}).has("error"), "a scene that is not there is stood")
-	_ok(tools._refine(DOC, {"scene": 2, "layer": "0", "ask": "seen straight on"}).has("error"), "a layer not painted yet is refined")
+	_ok(tools._refine(DOC, {"scene": 2, "layer": "0", "ask": "seen straight on"}).has("error"),
+		"a layer not painted yet is refined")
 	states[PopupDesign.key_of("piece", "a stone bridge")] = "ready"
 	var r := tools._refine(DOC, {"scene": 2, "layer": "0", "ask": "seen straight on"})
-	_ok(not r.has("error") and redone.size() == 1 and String(redone[0][1]) == "seen straight on", "a painted layer is not refined with its ask: %s" % str(r))
-	_ok(PopupFormat.slot(4, 5, 1.0)["z"] > PopupFormat.slot(0, 5, 1.0)["z"] and float(PopupFormat.slot(4, 5, 1.0)["height"]) < float(PopupFormat.slot(0, 5, 1.0)["height"]),
+	_ok(not r.has("error") and redone.size() == 1 and String(redone[0][1]) == "seen straight on",
+		"a painted layer is not refined with its ask: %s" % str(r))
+	_ok(PopupFormat.slot(4, 5, 1.0)["z"] > PopupFormat.slot(0, 5, 1.0)["z"] and float(PopupFormat.slot(4, 5, 1.0)["height"])
+		< float(PopupFormat.slot(0, 5, 1.0)["height"]),
 		"five cut-outs do not stand back to front, the nearest smallest")
 	Rules.clear()
-	var vars := {"title": "The Paper Town", "scenes": tools.scenes_text(DOC), "most": PopupDesign.MOST, "fold": 72, "words_z": "0.16", "style": "carved prints"}
+	var vars := {"title": "The Paper Town", "scenes": tools.scenes_text(DOC), "most": PopupDesign.MOST, "fold": 72,
+		"words_z": "0.16", "style": "carved prints"}
 	var sys := Rules.say("popup/engineer.system", vars)
 	var ask := Rules.say("popup/engineer.prompt", vars)
-	_ok(Rules.missing.is_empty() and not sys.contains("{{") and not ask.contains("{{") and ask.contains("Brief: a bridge") and sys.contains("carved prints"),
+	_ok(Rules.missing.is_empty() and not sys.contains("{{") and not ask.contains("{{") and ask.contains("Brief: a bridge")
+		and sys.contains("carved prints"),
 		"the engineer's prompt does not render whole: %s" % str(Rules.missing))

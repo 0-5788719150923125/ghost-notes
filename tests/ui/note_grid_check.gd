@@ -58,7 +58,8 @@ func _run() -> void:
 func _make_notes() -> Dictionary:
 	return {
 		"plain": NoteStore.create("Groceries", "Milk, eggs, and the good bread.\n"),
-		"letter": NoteStore.create("Dear Pen", "# To Pen\n\n<!-- sketch: a tree of dots -->I write to you **tonight** from the porch.\n",
+		"letter": NoteStore.create("Dear Pen",
+			"# To Pen\n\n<!-- sketch: a tree of dots -->I write to you **tonight** from the porch.\n",
 			{"format": {"use": "letter"}, "voice": {}, "youtube": {}}),
 		"table": NoteStore.create("The Quiet Crucible", "# The Quiet Crucible\n\nGrind the salts, then read the cards.\n",
 			{"table": {}, "voice": {}}),
@@ -78,17 +79,20 @@ func _grid(width: float, s := 1.0, deletable := true) -> NoteGrid:
 func _check_layout() -> void:
 	print("-- squares of one size, 2-3 columns, centered")
 	var g := await _grid(1920.0)
-	_ok(g.columns == 3 and is_equal_approx(g.side, NoteGrid.TILE), "a desktop's grid: three columns of %d squares (%d of %.0f)" % [NoteGrid.TILE, g.columns, g.side])
+	_ok(g.columns == 3 and is_equal_approx(g.side, NoteGrid.TILE), "a desktop's grid: three columns of %d squares (%d of %.0f)"
+		% [NoteGrid.TILE, g.columns, g.side])
 	var sizes := {}
 	for t in g._tiles:
 		var tile: NoteTile = t
 		sizes[str(tile.size.round())] = true
-	_ok(sizes.size() == 1 and g._tiles.size() == 4 and absf((g._tiles[0] as NoteTile).size.x - (g._tiles[0] as NoteTile).size.y) < 0.5,
+	_ok(sizes.size() == 1 and g._tiles.size() == 4 and absf((g._tiles[0] as NoteTile).size.x - (g._tiles[0] as NoteTile).size.y)
+		< 0.5,
 		"every tile is the same square (%s)" % str(sizes.keys()))
 	var w := 3.0 * g.side + 2.0 * NoteGrid.GAP
 	_ok(absf(g._header.size.x - w) < 1.0, "the search is as wide as the notes (%.0f, %.0f)" % [g._header.size.x, w])
 	var r := g._grid.get_global_rect()
-	_ok(absf(r.position.x - (1920.0 - r.end.x)) < 2.0 and r.position.x > 400.0, "the notes stand centered, with wide margins (%.0f left)" % r.position.x)
+	_ok(absf(r.position.x - (1920.0 - r.end.x)) < 2.0 and r.position.x > 400.0,
+		"the notes stand centered, with wide margins (%.0f left)" % r.position.x)
 	g.size = Vector2(600.0, 1080.0)
 	await _frames(3)
 	_ok(g.columns == 2, "THE CONTROL: a narrow grid gives up a column (%d)" % g.columns)
@@ -120,7 +124,8 @@ func _check_tiles(notes: Dictionary) -> void:
 	_ok(chips == ["Voice", "Format", "Upload"], "a chip for each component, in the order their cards stand (%s)" % str(chips))
 	var plain := g.tile_of(notes["plain"])
 	_ok(plain != null and plain._chips.get_child_count() == 0, "a note of words alone has no chips")
-	_ok(plain != null and plain.color == Card.PAPER and letter.color != Card.PAPER, "...and is the paper's gray, where the letter is not")
+	_ok(plain != null and plain.color == Card.PAPER and letter.color != Card.PAPER,
+		"...and is the paper's gray, where the letter is not")
 	g.queue_free()
 	await _frames(1)
 
@@ -156,7 +161,8 @@ func _check_search(notes: Dictionary) -> void:
 	print("-- the search")
 	var g := await _grid(1920.0)
 	var cases := [["dear", [notes["letter"]], "a word of the title"], ["porch", [notes["letter"]], "a word of its words"],
-		["actor", [notes["actor"]], "a component's name"], ["letter", [notes["letter"]], "the format its Format names"], ["voice", [notes["letter"], notes["table"], notes["actor"]], "a component every reading has"],
+		["actor", [notes["actor"]], "a component's name"], ["letter", [notes["letter"]], "the format its Format names"],
+			["voice", [notes["letter"], notes["table"], notes["actor"]], "a component every reading has"],
 		["voice cards", [notes["table"]], "two words: only the notes with both"]]
 	for c in cases:
 		g.search.text = String(c[0])
@@ -168,7 +174,8 @@ func _check_search(notes: Dictionary) -> void:
 		_ok(got == want, "\"%s\" - %s - finds %d (%d)" % [c[0], c[2], want.size(), got.size()])
 	g.search.text = "zeppelin"
 	g.search.text_changed.emit(g.search.text)
-	_ok(g.visible_paths().is_empty() and g._empty.visible and g._empty.text.contains("zeppelin"), "a word no note has leaves none, and says so")
+	_ok(g.visible_paths().is_empty() and g._empty.visible and g._empty.text.contains("zeppelin"),
+		"a word no note has leaves none, and says so")
 	var esc := InputEventKey.new()
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true
@@ -212,10 +219,12 @@ func _check_icons() -> void:
 	print("-- icons")
 	var a := Icons.texture("new", 24)
 	var b := Icons.texture("existing", 43)
-	_ok(a != null and a.get_size() == Vector2(24, 24) and b != null and b.get_size() == Vector2(43, 43), "an icon is drawn at the size asked")
+	_ok(a != null and a.get_size() == Vector2(24, 24) and b != null and b.get_size() == Vector2(43, 43),
+		"an icon is drawn at the size asked")
 	_ok(Icons.texture("no such icon", 24) == null, "a key with no row has no icon")
 	var btn := Icons.button("new", 24, "New note")
-	_ok(btn.text.is_empty() and btn.icon == a and btn.tooltip_text == "New note", "an icon button wears no words, its tooltip saying what it does")
+	_ok(btn.text.is_empty() and btn.icon == a and btn.tooltip_text == "New note",
+		"an icon button wears no words, its tooltip saying what it does")
 	btn.free()
 
 

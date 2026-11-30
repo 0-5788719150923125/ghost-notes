@@ -10,17 +10,17 @@ class_name CameraCard
 ##
 ## A format that flies no camera of its own (the table: its cameras are its list) shows no rows: nothing here would move it.
 ##
-## Like the Look it is the Director's ([method Director.set_camera_follow]), so a reading and an export render follow it
-## alike, and a playing show takes a change on its next frame. Its block in a document is `camera:`, only what is set (`severity` among them). Where
-## and when the camera looks stays the format's; what a format changes for a moment (springs quickened on a new page) is
-## laid over these.
+## Like the Look it is the Director's ([method Director.set_camera_follow]), so a reading and an export render follow it alike,
+## and a playing show takes a change on its next frame. Its block in a document is `camera:`, only what is set (`severity` among
+## them). Where and when the camera looks stays the format's; what a format changes for a moment (springs quickened on a new page)
+## is laid over these.
 ##
 ## Below them, THE CAMERAS ([Cameras]): a list, as the Props card lists props, of the cameras the format in use sees through - its
-## sorts alone ([method Cameras.of]), and of them only those used ([method Cameras.seen]: kept, or registered by the show) - each an
-## entry with its own settings, a Sway among them where it is held by a hand, in priority order
-## (the higher in the list wins a moment both want; ↑ lifts one). Unset, the format has every sort of its own; an entry's × takes
-## that sort off the list, save one the format always sees through (grayed, saying why). Kept in the block as `cameras`, every
-## format's entries together: a list edited here leaves another format's as they are.
+## sorts alone ([method Cameras.of]), and of them only those used ([method Cameras.seen]: kept, or registered by the show) - each
+## an entry with its own settings, a Sway among them where it is held by a hand, in priority order (the higher in the list wins a
+## moment both want; ↑ lifts one). Unset, the format has every sort of its own; an entry's × takes that sort off the list, save
+## one the format always sees through (grayed, saying why). Kept in the block as `cameras`, every format's entries together: a
+## list edited here leaves another format's as they are.
 
 ## The block this card keeps under a document's `ghost:` key.
 const KEY := "camera"

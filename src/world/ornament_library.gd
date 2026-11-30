@@ -3,12 +3,13 @@ class_name OrnamentLibrary
 
 ## OrnamentLibrary - surfaces written by an agent, kept to wear on any prop (next/library.md; [Ornaments]): ornaments (a part's
 ## `ornament`) and textures (a material's `texture`), on the library's `ornaments` shelf ([Library]), a folder each -
-## `<slug>/ornament.json` (`{name, kind, words, versions: [{code, said}], used}`, `kind` [constant ORNAMENT] or [constant TEXTURE])
-## beside the conversation its designer made it in ([OrnamentDesign]). A version is kept, never deleted; the one used is what every
-## prop wearing it by its name draws ([method code_of]). Read once and held until the shelf is written here ([member version]).
+## `<slug>/ornament.json` (`{name, kind, words, versions: [{code, said}], used}`, `kind` [constant ORNAMENT] or [constant
+## TEXTURE]) beside the conversation its designer made it in ([OrnamentDesign]). A version is kept, never deleted; the one used is
+## what every prop wearing it by its name draws ([method code_of]). Read once and held until the shelf is written here ([member
+## version]).
 ##
-## A swatch shows one: an ornament on a turned vase and a plaque, a texture on a bowl and a block ([method swatch]), photographed as
-## any prop is ([PropPictures]).
+## A swatch shows one: an ornament on a turned vase and a plaque, a texture on a bowl and a block ([method swatch]), photographed
+## as any prop is ([PropPictures]).
 
 const SHELF := "ornaments"
 const FILE := "ornament.json"
@@ -36,8 +37,8 @@ static func folder(name: String) -> String:
 	return dir().path_join(Manuscript.slug(name))
 
 
-## Every ornament and texture kept, sorted by name: each `{name, kind, words, versions, used, code, folder}` - `code` its version used
-## ("" while it has none). Read again only when the shelf is written or moved; any thread.
+## Every ornament and texture kept, sorted by name: each `{name, kind, words, versions, used, code, folder}` - `code` its version
+## used ("" while it has none). Read again only when the shelf is written or moved; any thread.
 static func entries() -> Array:
 	var stamp := "%s|%d" % [dir(), version]
 	_lock.lock()
@@ -74,9 +75,11 @@ static func _read(at: String) -> Dictionary:
 	var versions: Array = []
 	for v in ((d as Dictionary).get("versions", []) if (d as Dictionary).get("versions") is Array else []):
 		if v is Dictionary and (v as Dictionary).get("code") is String:
-			versions.append({"code": String((v as Dictionary)["code"]).left(Ornaments.LONGEST), "said": Props._text((v as Dictionary).get("said", ""), 400)})
+			versions.append({"code": String((v as Dictionary)["code"]).left(Ornaments.LONGEST),
+				"said": Props._text((v as Dictionary).get("said", ""), 400)})
 	var used := clampi(int((d as Dictionary).get("used", versions.size() - 1)), -1, versions.size() - 1)
-	return {"name": name, "kind": kind, "words": Props._text((d as Dictionary).get("words", ""), 400), "versions": versions, "used": used,
+	return {"name": name, "kind": kind, "words": Props._text((d as Dictionary).get("words", ""), 400), "versions": versions,
+		"used": used,
 		"code": String((versions[used] as Dictionary)["code"]) if used >= 0 else "", "folder": at}
 
 
@@ -189,20 +192,23 @@ static func remove(name: String) -> String:
 	return err
 
 
-## What shows [param code] as a [param kind], on its shelf and to its designer: an ornament round a turned vase's middle, six cells
-## across, and on a plaque; a texture all over a turned clay bowl and a stone block. `{thing, materials}`.
+## What shows [param code] as a [param kind], on its shelf and to its designer: an ornament round a turned vase's middle, six
+## cells across, and on a plaque; a texture all over a turned clay bowl and a stone block. `{thing, materials}`.
 static func swatch(code: String, kind := ORNAMENT) -> Dictionary:
 	if kind == TEXTURE:
 		var bowl := {"shape": "lathe", "smooth": true, "material": "swatch clay",
-			"profile": [[0, 0], [3.2, 0], [3.4, 0.5, 0], [5.6, 3.5], [6.4, 6.5], [6.6, 7.0, 0], [6.0, 7.0], [5.2, 4.0], [2.8, 0.8], [0, 0.8]]}
+			"profile": [[0, 0], [3.2, 0], [3.4, 0.5, 0], [5.6, 3.5], [6.4, 6.5], [6.6, 7.0, 0], [6.0, 7.0], [5.2, 4.0],
+				[2.8, 0.8], [0, 0.8]]}
 		var block := {"shape": "box", "size": [9.0, 7.0, 6.0], "round": 0.6, "at": [12.0, 0.0, 0.0], "material": "swatch stone"}
 		var tx := {"texture": "own", "texture_code": code, "bumps": 0.75}
 		return {"thing": {"name": "swatch", "parts": [bowl, block]},
 			"materials": {"swatch clay": tx.merged({"kind": "ceramic", "color": "#b8714a", "color2": "#5e3a26", "polish": 0.25}),
-				"swatch stone": tx.merged({"kind": "stone", "color": "#cfc8b8", "color2": "#6e685c", "polish": 0.3, "pattern": 0.0})}}
+				"swatch stone": tx.merged({"kind": "stone", "color": "#cfc8b8", "color2": "#6e685c", "polish": 0.3,
+					"pattern": 0.0})}}
 	var orn := {"kind": "own", "code": code, "count": 6, "depth": 0.8, "from": 0.12, "to": 0.88}
 	var vase := {"shape": "lathe", "smooth": true, "material": "swatch brass", "ornament": orn,
-		"profile": [[0, 0], [4.2, 0], [4.6, 0.6, 0], [4.4, 1.2], [5.2, 6.0], [5.0, 10.5], [4.0, 12.0], [4.4, 12.6, 0], [4.4, 13.0], [0, 13.0]]}
+		"profile": [[0, 0], [4.2, 0], [4.6, 0.6, 0], [4.4, 1.2], [5.2, 6.0], [5.0, 10.5], [4.0, 12.0], [4.4, 12.6, 0],
+			[4.4, 13.0], [0, 13.0]]}
 	var plaque := {"shape": "box", "size": [9.0, 9.0, 0.8], "round": 0.3, "at": [11.0, 0.0, 0.0], "material": "swatch stone",
 		"ornament": orn.duplicate()}
 	return {"thing": {"name": "swatch", "parts": [vase, plaque]},
@@ -215,7 +221,8 @@ static func _write(e: Dictionary, at: String) -> String:
 		return "this session cannot write the library"
 	DirAccess.make_dir_recursive_absolute(at)
 	var path := at.path_join(FILE)
-	var kept := {"name": e["name"], "kind": e.get("kind", ORNAMENT), "words": e.get("words", ""), "versions": e.get("versions", []),
+	var kept := {"name": e["name"], "kind": e.get("kind", ORNAMENT), "words": e.get("words", ""),
+		"versions": e.get("versions", []),
 		"used": e.get("used", -1)}
 	var err := Files.write_text(path, JSON.stringify(kept, "\t"))
 	_changed()

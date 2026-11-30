@@ -4,30 +4,32 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script res://tests/table/drifts_check.gd
 ##
-## - The wind: the same wind and seed plan the same gusts; how far the air has carried a thing (closed form) is the integral of its
-##   speed (against a carry missing the breeze's swells, which is not); gusts come about as often as asked, gentler on a still wind;
-##   strength stays 0-1. Nothing written is `{}`, a written one kept in range.
-## - Made safe: an unknown look is dropped, numbers clamped, a wrong `from` is "above"; at most MAX_DRIFTS in one air ([method Effects.sanitize]).
+## - The wind: the same wind and seed plan the same gusts; how far the air has carried a thing (closed form) is the integral of
+##   its speed (against a carry missing the breeze's swells, which is not); gusts come about as often as asked, gentler on a still
+##   wind; strength stays 0-1. Nothing written is `{}`, a written one kept in range.
+## - Made safe: an unknown look is dropped, numbers clamped, a wrong `from` is "above"; at most MAX_DRIFTS in one air ([method
+##   Effects.sanitize]).
 ## - Pure: the pieces at a time are the same asked first or after a later time.
-## - Rare: a piece every minute or so comes loose about that often (against one every six seconds, ten times as many); a gust shakes
-##   some loose. Some land on the table and lie on its top, at the cloth's height.
+## - Rare: a piece every minute or so comes loose about that often (against one every six seconds, ten times as many); a gust
+##   shakes some loose. Some land on the table and lie on its top, at the cloth's height.
 ## - Their ways: a look's pieces fall in more than one way; one tumbling turns over and over, one falling flat stays near level in
 ##   still air, and a gust turns a flat one over (against one no gust can).
 ## - Never on or under the cards: with the table saying where cards lie (its `cover`), no piece comes down or lies there uncovered
 ##   (against the same without it, which lands some there).
-## - A card coming down on one blows it aside: told a card is set down over a leaf that lies still, the leaf is out from under it before
-##   the card is down, never jumping, and lies clear after (against the same leaf with no card told of, still there); a card set down
-##   elsewhere moves nothing.
+## - A card coming down on one blows it aside: told a card is set down over a leaf that lies still, the leaf is out from under it
+##   before the card is down, never jumping, and lies clear after (against the same leaf with no card told of, still there); a
+##   card set down elsewhere moves nothing.
 ## - A wash's cards shove what lies: rows of cards slid across the whole cloth, and no piece lying there is under one at any time
-##   sampled - shoved ahead, ridden up on its face, or flicked over it (against the same pieces with the cards not told of, most of which
-##   are); pieces are moved, lie on the table after, never jump. A piece carried on a card is on it: those a card's face high are within
-##   its edge, near enough all the time.
-## - A piece has momentum: a card sliding in under a piece and drawn off gently carries it along; hauled harder than any piece grips it
-##   leaves it behind, on the cloth within a few centimeters of where it lay. tests/table/wash_drift_check.gd holds the same under the
-##   real wash's cards.
+##   sampled - shoved ahead, ridden up on its face, or flicked over it (against the same pieces with the cards not told of, most
+##   of which are); pieces are moved, lie on the table after, never jump. A piece carried on a card is on it: those a card's face
+##   high are within its edge, near enough all the time.
+## - A piece has momentum: a card sliding in under a piece and drawn off gently carries it along; hauled harder than any piece
+##   grips it leaves it behind, on the cloth within a few centimeters of where it lay. tests/table/wash_drift_check.gd holds the
+##   same under the real wash's cards.
 ## - Never through a thing: no piece is inside a thing standing on the table or in the table under its top (against a fall aimed
 ##   through a thing, which the check finds).
-## - Gusts lift what lies: with a light grip on a gusty wind some lying pieces are carried off the table, and with grip 1 none ever is.
+## - Gusts lift what lies: with a light grip on a gusty wind some lying pieces are carried off the table, and with grip 1 none
+##   ever is.
 ## - Smooth: no piece jumps between frames. Lying when the reading begins: as many as asked, on the table.
 
 var _fails := 0
@@ -102,10 +104,13 @@ func _sanitize() -> bool:
 	_ok(Drifts.sanitize({"look": "confetti"}).is_empty(), "an unknown look was kept")
 	_ok(Drifts.sanitize({"look": "blossoms"}).is_empty(), "whole flowers still fall")
 	var d := Drifts.sanitize({"look": "Petals", "from": "sideways", "every": 0, "shake": 50, "size": 2, "grip": 3, "lying": -4})
-	_ok(String(d["look"]) == "petals" and String(d["from"]) == "above" and float(d["every"]) == Drifts.EVERY.y and float(d["shake"]) == Drifts.SHAKE.y,
+	_ok(String(d["look"]) == "petals" and String(d["from"]) == "above" and float(d["every"]) == Drifts.EVERY.y
+		and float(d["shake"]) == Drifts.SHAKE.y,
 		"made safe: %s" % str(d))
-	_ok(float(d["size"]) == (Drifts.LOOKS["petals"]["sizes"] as Vector2).x and float(d["grip"]) == 1.0 and int(d["lying"]) == 0, "not clamped: %s" % str(d))
-	var many := Effects.sanitize([{"kind": "drift", "look": "leaves"}, {"kind": "drift", "look": "seeds"}, {"kind": "drift", "look": "petals"}],
+	_ok(float(d["size"]) == (Drifts.LOOKS["petals"]["sizes"] as Vector2).x and float(d["grip"]) == 1.0 and int(d["lying"]) == 0,
+		"not clamped: %s" % str(d))
+	var many := Effects.sanitize([{"kind": "drift", "look": "leaves"}, {"kind": "drift", "look": "seeds"},
+		{"kind": "drift", "look": "petals"}],
 		["#ffffff"], CardTable.AIR.keys(), CardTable.MOMENTS.keys())
 	_ok(many.size() == Drifts.MAX_DRIFTS, "%d drifts in one air" % many.size())
 	return true
@@ -116,7 +121,8 @@ func _stage(wind: Dictionary, cover := Callable()) -> Dictionary:
 	var cam := Transform3D(Basis.looking_at(Vector3(0.0, -0.45, -0.6), Vector3.UP), Vector3(0.0, 0.45, 0.55))
 	var table := AABB(Vector3(-0.95, -0.75, -0.45), Vector3(1.9, 0.75, 0.9))
 	return {"regions": CardTable.AIR, "camera": cam, "fov": 42.0, "aspect": 16.0 / 9.0,
-		"occluders": [table, AABB(Vector3(0.2, 0.0, -0.3), Vector3(0.12, 0.18, 0.12))], "wind": Winds.plan(wind, 3), "cover": cover}
+		"occluders": [table, AABB(Vector3(0.2, 0.0, -0.3), Vector3(0.12, 0.18, 0.12))], "wind": Winds.plan(wind, 3),
+			"cover": cover}
 
 
 func _pop(fx: Dictionary, wind: Dictionary, cover := Callable()) -> Dictionary:
@@ -164,7 +170,8 @@ func _drift() -> bool:
 				airborne += 1.0
 			elif absf(xf.origin.y - rest_y) < 0.004:
 				lying_seen += 1
-			if thing.grow(-0.002).has_point(xf.origin) or (xf.origin.y < rest_y - 0.004 and table.grow(-0.002).has_point(xf.origin)):
+			if thing.grow(-0.002).has_point(xf.origin) \
+				or (xf.origin.y < rest_y - 0.004 and table.grow(-0.002).has_point(xf.origin)):
 				through += 1
 				if through <= 4:
 					print("    through at %.2f: %s %s, t0 %.2f t1 %.2f end %.2f segs %s" % [t, str(xf.origin), "thing" if thing.has_point(xf.origin) else "table", float(lv["t0"]), float(lv["t1"]), float(lv["end"]), str((lv.get("segs", []) as Array).map(func(z: Dictionary) -> String: return "%s %.2f-%.2f" % [z["kind"], z["t"], z["end"]]))])
@@ -194,8 +201,8 @@ func _drift() -> bool:
 		for s in (l as Dictionary).get("segs", []):
 			offs += 1 if String((s as Dictionary)["kind"]) == "off" else 0
 	_ok(offs > 0, "no gust carried anything off a light grip")
-	# a gust lifts what it blows along: no skid hops more than its slope of the way it goes (a piece that goes nowhere rises nowhere),
-	# and one carried off climbs along a slant, never straight up
+	# a gust lifts what it blows along: no skid hops more than its slope of the way it goes (a piece that goes nowhere rises
+	# nowhere), and one carried off climbs along a slant, never straight up
 	var steep := 0
 	var skids := 0
 	for l in pop["lives"]:
@@ -304,7 +311,8 @@ func _ways() -> bool:
 	# one tumbling turns over and over; one flat stays near level in still air
 	var calm := Winds.plan({"from": "left", "strength": 0.0, "gusts": 0.0, "every": 20}, 1)
 	var flat := Drifts._body(pop, r)
-	flat.merge({"way": "flat", "t0": 0.0, "p0": Vector3(0.0, 1.0, 0.0), "rock": 0.1, "tumble": 0.0, "twirl": 0.0, "whirl": 5.0}, true)
+	flat.merge({"way": "flat", "t0": 0.0, "p0": Vector3(0.0, 1.0, 0.0), "rock": 0.1, "tumble": 0.0, "twirl": 0.0, "whirl": 5.0},
+		true)
 	var tumbling := flat.duplicate()
 	tumbling.merge({"way": "tumble", "tumble": 7.0}, true)
 	var still_pop := pop.duplicate()
@@ -418,14 +426,15 @@ func _laid() -> bool:
 		"the pieces after the card is down depend on when the card was told of")
 	# the control: no card there, and the leaf stays - under where the card would be
 	var kept: Dictionary = (control["lives"] as Array)[0]
-	_ok(under.call(Drifts.pose(control, kept, down + 5.0).origin) and Drifts.pose(control, kept, down + 5.0).origin.is_equal_approx(lies),
+	_ok(under.call(Drifts.pose(control, kept, down + 5.0).origin)
+		and Drifts.pose(control, kept, down + 5.0).origin.is_equal_approx(lies),
 		"the control: with the card set down elsewhere the leaf moved")
 	return true
 
 
-## Rows of cards sliding across the whole cloth from [param w0] for eight seconds, as the table's wash [method TableShuffle.sweeps]
-## hands them: seven rows, from off the cloth on one side to off it on the other, each card five floats a frame - its middle, its turn,
-## how spread out it is (gone off the cloth for the last half second) and its place in the order.
+## Rows of cards sliding across the whole cloth from [param w0] for eight seconds, as the table's wash [method
+## TableShuffle.sweeps] hands them: seven rows, from off the cloth on one side to off it on the other, each card five floats a
+## frame - its middle, its turn, how spread out it is (gone off the cloth for the last half second) and its place in the order.
 func _rows(w0: float) -> Dictionary:
 	var frames := 161
 	var n := 7
@@ -524,11 +533,13 @@ func _washed() -> bool:
 				under_control += 1 if _under_wash(sw, Drifts.pose(control, control["lives"][i], t).origin, base, t) else 0
 		var after: Vector3 = Drifts.pose(pop, lv, w0 + 14.0).origin
 		_ok(absf(after.y - base) < 1e-3 and after.x > table.position.x and after.x < table.end.x
-			and after.z > table.position.z and after.z < table.end.z, "piece %d does not lie on the table after the wash (%s)" % [i, str(after)])
+			and after.z > table.position.z and after.z < table.end.z, "piece %d does not lie on the table after the wash (%s)"
+				% [i, str(after)])
 		moved += 1 if Vector2(after.x - (was[i] as Vector3).x, after.z - (was[i] as Vector3).z).length() > 0.02 else 0
 	_ok(under == 0, "%d times a piece was under a washed card" % under)
 	_ok(under_control > 20, "the control: with the cards not told of, pieces were under one only %d times" % under_control)
-	_ok(moved * 2 >= lives.size(), "only %d of %d pieces were moved by a wash that crossed the whole cloth" % [moved, lives.size()])
+	_ok(moved * 2 >= lives.size(), "only %d of %d pieces were moved by a wash that crossed the whole cloth"
+		% [moved, lives.size()])
 	_ok(airborne > 0, "no piece was ever lifted: a wash only slid them")
 	_ok(carried > 30, "no piece was ever carried on a card (%d samples)" % carried)
 	_ok(adrift * 10 <= carried, "%d of %d samples of a piece carried on a card were off every card's edge" % [adrift, carried])
@@ -627,7 +638,8 @@ func _shaken() -> bool:
 				tried += 1
 				left += 1 if absf(o.y - base) < 0.0002 and not _on_wash(sw, o, w0 + 4.0, 0.0) else 0
 				dragged += 1 if Vector2(o.x - lay.x, o.z - lay.z).length() > 0.04 else 0
-	print("    taken onto a card %d, carried by one drawn gently %d; left by one hauled hard %d of %d" % [rode, kept, left, tried])
+	print("    taken onto a card %d, carried by one drawn gently %d; left by one hauled hard %d of %d"
+		% [rode, kept, left, tried])
 	_ok(rode >= 2, "only %d pieces were taken onto a card that lets them ride" % rode)
 	_ok(kept == rode, "of %d carried, only %d went with a card drawn gently" % [rode, kept])
 	_ok(left == tried, "only %d of %d pieces were left lying on the cloth by a card hauled hard" % [left, tried])

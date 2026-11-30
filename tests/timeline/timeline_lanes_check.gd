@@ -32,7 +32,8 @@ func _initialize() -> void:
 		{"at": 1.0, "action": "blink", "target": "red"}], 3.0)
 	var rows: Array = lanes._rows
 	_ok(rows.size() == 1 and lanes._flags.size() == 1 and (rows[0]["lane"] as TrackLane).tview == lanes._strip.tview,
-		"a window is a lane, a moment a flag on the strip, all on one view (%d lanes, %d flags)" % [rows.size(), lanes._flags.size()])
+		"a window is a lane, a moment a flag on the strip, all on one view (%d lanes, %d flags)"
+			% [rows.size(), lanes._flags.size()])
 	var lane: TrackLane = rows[0]["lane"]
 	var m: Dictionary = rows[0]["m"]
 
@@ -61,7 +62,8 @@ func _initialize() -> void:
 	lanes._strip.marker_drag_started.emit(flag)
 	flag["time"] = 1.8
 	lanes._strip.gui_input.emit(_press(false))
-	_ok(_retimed.back() == [1, 1.8, 1.8] and _picked.back() == 1, "a flag dragged is retimed where it was let go: %s" % str(_retimed.back()))
+	_ok(_retimed.back() == [1, 1.8, 1.8] and _picked.back() == 1, "a flag dragged is retimed where it was let go: %s"
+		% str(_retimed.back()))
 
 	lanes._strip.scrubbed.emit(1.25)
 	_ok(scrubbed == [1.25], "the strip scrubbed says the moment: %s" % str(scrubbed))
@@ -89,7 +91,8 @@ func _initialize() -> void:
 	lanes._strip.marker_drag_started.emit(fov)
 	fov["time"] = 2.6
 	lanes._strip.gui_input.emit(_press(false))
-	_ok(keyed == [[0, 2.6]] and _picked.size() == n_picked, "a key dragged is retimed by its own index, and picks no span: %s" % str(keyed))
+	_ok(keyed == [[0, 2.6]] and _picked.size() == n_picked, "a key dragged is retimed by its own index, and picks no span: %s"
+		% str(keyed))
 	# Ctrl+wheel zooms from any lane; control: a plain wheel over a lane leaves
 	# the zoom as it was, for the list of lanes to scroll
 	var a_lane: TrackLane = lanes._rows[0]["lane"]
@@ -102,7 +105,8 @@ func _initialize() -> void:
 	var plain := lanes._view.zoom
 	notch.ctrl_pressed = true
 	a_lane._gui_input(notch)
-	_ok(is_equal_approx(plain, before) and lanes._view.zoom > before, "Ctrl+wheel over a lane zooms (%.2fx); the control: a plain wheel leaves it (%.2fx)" % [lanes._view.zoom, plain])
+	_ok(is_equal_approx(plain, before) and lanes._view.zoom > before,
+		"Ctrl+wheel over a lane zooms (%.2fx); the control: a plain wheel leaves it (%.2fx)" % [lanes._view.zoom, plain])
 	lanes.queue_free()
 	if _fails == 0:
 		print("timeline_lanes_check: ALL OK")

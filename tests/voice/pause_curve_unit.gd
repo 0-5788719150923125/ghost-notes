@@ -20,7 +20,8 @@ func _init() -> void:
 	if doc is Dictionary:
 		var d: Dictionary = doc
 		_ok(Delivery.PAUSE_GAIN == float(d["pause_gain"]), "the gain is the cases' (%s)" % Delivery.PAUSE_GAIN)
-		_ok(Delivery.MAX_PAUSE_SCALE == float(d["max_pause_scale"]), "the dial's ceiling is the cases' (%s)" % Delivery.MAX_PAUSE_SCALE)
+		_ok(Delivery.MAX_PAUSE_SCALE == float(d["max_pause_scale"]), "the dial's ceiling is the cases' (%s)"
+			% Delivery.MAX_PAUSE_SCALE)
 		var cases: Array = d["cases"]
 		var missed := _misses(cases, func(scale: float) -> float: return Delivery.pause_multiplier(scale),
 			func(top_up: float, dwell: float, scale: float) -> float: return Delivery.rest_for(top_up, dwell, scale))

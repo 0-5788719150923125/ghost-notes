@@ -27,8 +27,10 @@ const CLOCKS := {
 	"seconds": {"label": "Seconds", "blurb": "Plain seconds, with nothing to follow."},
 }
 const ENGINES := {
-	"time": {"label": "Function of time", "blurb": "Worked out from show time alone: shown at any moment at once, and the same every time."},
-	"verb": {"label": "Simulation", "blurb": "Latched as it plays, and free to answer the music: reached at a moment by playing its stretch from the start."},
+	"time": {"label": "Function of time",
+		"blurb": "Worked out from show time alone: shown at any moment at once, and the same every time."},
+	"verb": {"label": "Simulation",
+		"blurb": "Latched as it plays, and free to answer the music: reached at a moment by playing its stretch from the start."},
 }
 const KINDS := {
 	"span": {"label": "Span", "blurb": "A window of time: something under way from its start for its length."},
@@ -91,7 +93,8 @@ static func at_time(tl: Dictionary, t: float, near := 0.05) -> Array:
 			for it in (l as Dictionary)["items"]:
 				var d: Dictionary = it
 				var a := float(d["at"])
-				var hit := absf(local - a) <= near if String(d["kind"]) == "flag" else (local >= a and local < a + float(d["length"]))
+				var hit := absf(local - a) <= near if String(d["kind"]) == "flag" \
+					else (local >= a and local < a + float(d["length"]))
 				if hit:
 					out.append({"group": gd["id"], "lane": (l as Dictionary)["id"], "item": d})
 	return out

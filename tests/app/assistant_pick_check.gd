@@ -57,7 +57,8 @@ func _run() -> void:
 	var tip := _pick.tooltip_text
 	_ok(tip.contains("No AI assistant is installed"), "the tooltip says no AI assistant is installed")
 	for k in AssistantBackends.REGISTRY:
-		_ok(tip.contains(AssistantBackends.label(k).replace(" ", " ")), "the tooltip lists the supported %s" % AssistantBackends.label(k))
+		_ok(tip.contains(AssistantBackends.label(k).replace(" ", " ")), "the tooltip lists the supported %s"
+			% AssistantBackends.label(k))
 	_ok(tip.contains("Install one or several of them"), "the tooltip suggests installing one or several")
 	_ok(await _hover(_pick) == Boot.wrap_tip(_pick.tooltip_text), "the grayed picker shows its tooltip on hover")
 	_press(_pick)
@@ -94,7 +95,8 @@ func _state(label: String) -> void:
 		_ok(AssistantBackends.choice() == k, "%s: the choice '%s' is kept as chosen" % [label, k])
 		_ok(AssistantBackends.runnable() == (k if usable else ""),
 			"%s: chosen '%s', the assistant that runs is '%s'" % [label, k, AssistantBackends.runnable()])
-		_ok(AssistantBackends.gap().is_empty() == usable, "%s: chosen '%s', the reason is '%s'" % [label, k, AssistantBackends.gap()])
+		_ok(AssistantBackends.gap().is_empty() == usable, "%s: chosen '%s', the reason is '%s'"
+			% [label, k, AssistantBackends.gap()])
 	Settings.write("assistant", "backend", was)
 
 
@@ -130,7 +132,8 @@ func _row(a: Assistant) -> void:
 		var run: Dictionary = a._run_for(entry, "/f/p.txt")
 		_ok(String(run["model"]) == pick.model and String(run["effort"]) == pick.effort,
 			"%s: a run takes the row's model and level ('%s', '%s')" % [k, run["model"], run["effort"]])
-		_ok((k == "grok_cli") == run.has("fresh"), "%s: %s handed a fresh session id" % [k, "is" if k == "grok_cli" else "is not"])
+		_ok((k == "grok_cli") == run.has("fresh"), "%s: %s handed a fresh session id"
+			% [k, "is" if k == "grok_cli" else "is not"])
 	var other := {"backend": "codex_cli", "session_id": "th-1", "model": "gpt-old", "effort": "low"}
 	pick.set_choice("claude_cli", "sonnet", "high")
 	var run2: Dictionary = a._run_for(other, "/f/p.txt")

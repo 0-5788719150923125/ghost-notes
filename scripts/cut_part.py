@@ -313,8 +313,10 @@ for d in decls:
             calls_part[u].add(d["name"])
 print(f"{PART}: {len(mf)} functions ({sum(d['end'] - d['start'] for d in mf)} lines), "
       f"{sum(1 for d in mv if 'var' in d['kind'])} variables, {sum(1 for d in mv if d['kind'] in ('const', 'enum'))} constants move")
-print(f"  what the part reads of its owner ({len(reads_owner)}): " + " ".join(f"{k}({v})" for k, v in sorted(reads_owner.items(), key=lambda kv: -kv[1])))
-print(f"  what the owner asks of the part ({len(calls_part)}): " + " ".join(f"{k}<-{len(v)}" for k, v in sorted(calls_part.items(), key=lambda kv: -len(kv[1]))))
+print(f"  what the part reads of its owner ({len(reads_owner)}): " + " ".join(f"{k}({v})" for k, v in sorted(reads_owner.items(),
+    key=lambda kv: -kv[1])))
+print(f"  what the owner asks of the part ({len(calls_part)}): " + " ".join(f"{k}<-{len(v)}" for k,
+    v in sorted(calls_part.items(), key=lambda kv: -len(kv[1]))))
 sh = [(d["name"], sorted(d["shadow"])) for d in decls if d["shadow"] and (d["name"] in moved or d["shadow"] & moved)]
 print(f"  a local shadows a member here (look by hand): {sh}")
 strs = set()

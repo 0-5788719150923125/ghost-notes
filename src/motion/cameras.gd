@@ -24,7 +24,8 @@ class_name Cameras
 
 ## Every sort of camera. `fields` are its settings, as [SchemaForm] draws them; `held` a camera held by a hand ([constant HELD]).
 const REGISTRY := {
-	"table": {"format": "table", "label": "At the table", "kept": "The table is seen from here whenever no other camera wants the moment.", "held": true,
+	"table": {"format": "table", "label": "At the table",
+		"kept": "The table is seen from here whenever no other camera wants the moment.", "held": true,
 		"blurb": "Looks down at the table from where it is read or played from, and holds there whenever no other camera wants the moment. Its sway is every camera's at this table.",
 		"fields": {
 			"sway": {"label": "Sway", "type": "float", "min": 0.0, "max": 3.0, "step": 0.05, "default": 0.0,
@@ -77,7 +78,8 @@ const REGISTRY := {
 			"miniature": {"label": "Miniature", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.5,
 				"blurb": "How much it looks like a tilt-shift photograph of a model: a narrow band in focus where it looks, everything nearer and farther soft. 0 sharp throughout."},
 		}},
-	"drift": {"format": "table", "label": "Drifting", "blurb": "Circles the model slowly while nothing else wants the moment: long narration over the land itself.",
+	"drift": {"format": "table", "label": "Drifting",
+		"blurb": "Circles the model slowly while nothing else wants the moment: long narration over the land itself.",
 		"fields": {
 			"height": {"label": "Height (cm)", "type": "float", "min": 5.0, "max": 200.0, "step": 1.0, "default": 60.0,
 				"blurb": "How high over the table it circles."},
@@ -100,7 +102,8 @@ const REGISTRY := {
 			"sway_speed": {"label": "Sway speed", "type": "float", "min": 0.25, "max": 4.0, "step": 0.05, "default": 1.0,
 				"blurb": "How quickly it wanders: 1 a slow breath, about nine seconds a sway."},
 		}},
-	"behind": {"format": "dispatch", "label": "Behind the chair", "kept": "What a `live` mark puts on a screen is this camera's picture.",
+	"behind": {"format": "dispatch", "label": "Behind the chair",
+		"kept": "What a `live` mark puts on a screen is this camera's picture.",
 		"blurb": "Stands back behind the chair and looks over it at the desk, never moving: its picture is what a `live` mark puts on a screen.",
 		"fields": {
 			"side": {"label": "Beside (cm)", "type": "float", "min": -150.0, "max": 150.0, "step": 1.0, "default": 32.0,
@@ -134,8 +137,8 @@ const EASE := 1.8
 ## The fastest a cut moves the eye in a straight line, at its quickest (meters a second): a longer move takes longer than
 ## [constant EASE]. Going round the table rather than across it, the eye travels a share more.
 const SPEED := 0.65
-## How far a camera's aim wanders at Sway 1 (meters, at what it looks at, each axis) and how often (cycles a second at Sway speed 1).
-## SWAY_REACH is how far the aim is for it (meters): the Dispatch desk's chair from its whole desk.
+## How far a camera's aim wanders at Sway 1 (meters, at what it looks at, each axis) and how often (cycles a second at Sway speed
+## 1). SWAY_REACH is how far the aim is for it (meters): the Dispatch desk's chair from its whole desk.
 const SWAY := Vector3(0.010, 0.006, 0.006)
 const SWAY_RATE := 0.11
 const SWAY_REACH := 1.0
@@ -197,9 +200,9 @@ static func seen(sorts: Array, registered: PackedStringArray) -> Array:
 		return not kept(sort).is_empty() or registered.has(sort))
 
 
-## Where [param entry]'s aim has wandered to at show time [param t] (meters, off what it looks at): its Sway over [constant SWAY], on
-## three waves at [constant SWAY_RATE] times its Sway speed. Zero for a camera that is not `held`, or one set at 0; an entry of no
-## known sort, or of one whose Sway is its own performance (the creator's head), is reported.
+## Where [param entry]'s aim has wandered to at show time [param t] (meters, off what it looks at): its Sway over [constant SWAY],
+## on three waves at [constant SWAY_RATE] times its Sway speed. Zero for a camera that is not `held`, or one set at 0; an entry of
+## no known sort, or of one whose Sway is its own performance (the creator's head), is reported.
 static func sway_at(t: float, entry: Dictionary) -> Vector3:
 	var sort := String(entry.get("sort", ""))
 	if not bool(Registry.field(REGISTRY, sort, "held", false)):
@@ -215,8 +218,9 @@ static func sway_at(t: float, entry: Dictionary) -> Vector3:
 	return Vector3(sin(t * r + 1.3) * SWAY.x, sin(t * r * 0.77) * SWAY.y, sin(t * r * 0.53 + 2.1) * SWAY.z) * k
 
 
-## Camera [param xf] turned as [param entry]'s Sway has it at [param t], its aim [param reach] meters ahead: the aim moved by [method
-## sway_at] scaled to that reach, so it turns by the angle the Dispatch desk's chair does on its whole desk wherever it looks.
+## Camera [param xf] turned as [param entry]'s Sway has it at [param t], its aim [param reach] meters ahead: the aim moved by
+## [method sway_at] scaled to that reach, so it turns by the angle the Dispatch desk's chair does on its whole desk wherever it
+## looks.
 static func swayed(xf: Transform3D, t: float, entry: Dictionary, reach: float) -> Transform3D:
 	var by := sway_at(t, entry)
 	if by == Vector3.ZERO or reach <= 0.0:

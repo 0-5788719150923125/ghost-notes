@@ -1,12 +1,14 @@
 extends Node
 
-## The test of how cards come and are shown, beyond the draw: a box's cards on edge, a tap, a waterfall, stacks, a card held alone.
+## The test of how cards come and are shown, beyond the draw: a box's cards on edge, a tap, a waterfall, stacks, a card held
+## alone.
 ##
 ##   tests/run_boot_probe.sh tests/table/table_staging_check.gd 300
 ##
-## A boot probe (the format reaches the Director); no GPU - poses are transforms. Where a point says two-sided, a control must fail it.
-##   - The marks: `fan 3-5` names a run and writes back the same; a box's first card waits for no push (a deck's does); a waterfall
-##     rests longer the more cards it sweeps.
+## A boot probe (the format reaches the Director); no GPU - poses are transforms. Where a point says two-sided, a control must
+## fail it.
+##   - The marks: `fan 3-5` names a run and writes back the same; a box's first card waits for no push (a deck's does); a
+##     waterfall rests longer the more cards it sweeps.
 ##   - The layout ([method TablePositions.staged]) over many seeds: stacks lie a step behind the card under them, a waterfall's
 ##     cards overlap in a run, a sideways card lies a quarter turn round - all on the cloth, in the frame, clear of the deck or
 ##     the box. A spread asking none of it is the seeded preset, draw for draw.
@@ -20,11 +22,13 @@ extends Node
 ##     off a pile it lifts the top card and turns it over. The card looked at is the box's own, in its place before and after the
 ##     look (two-sided: a box with no card of its own is lent one for the look).
 ##   - The box stands in its own place in the room kept for it, a different one each episode (two-sided: a box as big as its room
-##     stands where it always did). The file holds the planned count; a mixed box keeps each printing's back and share of the cards.
+##     stands where it always did). The file holds the planned count; a mixed box keeps each printing's back and share of the
+##     cards.
 ##   - The air's bursts come from the card: every particle a burst on a card moment throws is born at that card as drawn at its
 ##     birth time, and the close waits until every card is down. A jumper's flight ends where it lands, turned as it lands.
 ##   - What lies on what: through a waterfall no card passes through another - a card under another is slid out along the cloth
-##     before it rises, and one put back lies on top (two-sided: lifted straight up from under the one on it, it does pass through).
+##     before it rises, and one put back lies on top (two-sided: lifted straight up from under the one on it, it does pass
+##     through).
 ##   - The cards in the box: with the text on the back, every card nobody drew has a printed back, never the shared artwork. Piles
 ##     are of different heights, unevenly spaced and not squared, each card on its own plot; the drawn cards wait on top of piles.
 ##     Two-sided: the same piles laid with no mess are the squared grid.
@@ -102,9 +106,9 @@ func _marks() -> void:
 		"a waterfall of four rests longer than one of two")
 
 
-## Where the box stands: a box smaller than the room kept for it stands in a different place every episode, always inside that room - which
-## the spread keeps off - and an open box in the inner half of it. Two-sided: a box as big as its room has nowhere to go, and stands where
-## it always did.
+## Where the box stands: a box smaller than the room kept for it stands in a different place every episode, always inside that
+## room - which the spread keeps off - and an open box in the inner half of it. Two-sided: a box as big as its room has nowhere to
+## go, and stands where it always did.
 func _box_places() -> void:
 	print("-- where the box stands")
 	var most := Vector2(CardTable.BOX_MAX.x, CardTable.BOX_MAX.z)
@@ -142,7 +146,8 @@ func _cards(positions: Array) -> Array:
 			"reversed": bool((positions[i] as Dictionary).get("reversed", false)),
 			"righted": bool((positions[i] as Dictionary).get("righted", false)),
 			"jumper": bool((positions[i] as Dictionary).get("jumper", false)),
-			"position": positions[i], "booklet": {"keywords": ["Shortstop", "Bats left"], "upright": "A kid with a glove."}, "art": ""})
+			"position": positions[i], "booklet": {"keywords": ["Shortstop", "Bats left"], "upright": "A kid with a glove."},
+				"art": ""})
 	return out
 
 
@@ -169,7 +174,8 @@ func _layouts() -> void:
 					"stack":
 						var a: Vector3 = slots[0]["pos"]
 						var b: Vector3 = slots[1]["pos"]
-						if absf((a.z - b.z) - TablePositions.STACK_STEP) < 0.006 and b.y > a.y and TablePositions.overlaps(slots[0], slots[1]):
+						if absf((a.z - b.z) - TablePositions.STACK_STEP) < 0.006 and b.y > a.y \
+							and TablePositions.overlaps(slots[0], slots[1]):
 							shaped += 1
 					"waterfall":
 						if TablePositions.overlaps(slots[1], slots[2]) and TablePositions.overlaps(slots[2], slots[3]) \
@@ -191,7 +197,8 @@ func _layouts() -> void:
 		var a := TablePositions.staged(_cards([{}, {}, {}, {}, {}]), r1, CardTable.layout_of(s))
 		var b := TablePositions.seeded(5, r2, CardTable.layout_of(s))
 		for i in 5:
-			same = same and (a[i]["pos"] as Vector3).is_equal_approx(b[i]["pos"]) and is_equal_approx(float(a[i]["yaw"]), float(b[i]["yaw"]))
+			same = same and (a[i]["pos"] as Vector3).is_equal_approx(b[i]["pos"]) \
+				and is_equal_approx(float(a[i]["yaw"]), float(b[i]["yaw"]))
 	_ok(same, "control: a plain spread is the seeded preset itself")
 
 
@@ -203,7 +210,8 @@ func _choreography() -> void:
 	var got := PackedStringArray()
 	for m in TableProducer.choreography(plan, cards):
 		got.append("%s %d-%d" % [m["kind"], int(m.get("card", 0)), int(m.get("last", m.get("card", 0)))])
-	var want := PackedStringArray(["shuffle 0-0", "draw 1-1", "deal 2-2", "fan 3-4", "show 3-3", "show 4-4", "draw 5-5", "tap 2-2", "spread 0-0"])
+	var want := PackedStringArray(["shuffle 0-0", "draw 1-1", "deal 2-2", "fan 3-4", "show 3-3", "show 4-4", "draw 5-5",
+		"tap 2-2", "spread 0-0"])
 	_ok(got == want, "the positions become the verbs in order (%s)" % ", ".join(got))
 	plan["staging"] = {"source": "box"}
 	_ok(String((TableProducer.choreography(plan, cards)[0] as Dictionary)["kind"]) == "open", "a box's reading opens the box")
@@ -242,12 +250,14 @@ func _search_and_linger() -> void:
 	# The card looked at lies on its pile before the look: one of the box's own, on a pile of its own
 	var seats: Array = format._box_part.stood.get("search", [])
 	_posed(start - 0.5)
-	var rests := not format._box_part.searched.is_empty() and format._box_part.searched.size() == seats.size() and format._box_part.looking == null
+	var rests := not format._box_part.searched.is_empty() and format._box_part.searched.size() == seats.size() \
+		and format._box_part.looking == null
 	var own := true
 	for i in format._box_part.searched.size():
 		var kept := format._box_part.searched[i] as MeshInstance3D
 		var seat: Transform3D = seats[i]
-		rests = rests and kept.visible and kept.transform.origin.distance_to(seat.origin) < 0.0005 and kept.transform.basis.y.y > 0.9
+		rests = rests and kept.visible and kept.transform.origin.distance_to(seat.origin) < 0.0005 and kept.transform.basis.y.y \
+			> 0.9
 		# (the places the table keeps, `filed`: a headless run's MultiMesh hands back no transform)
 		for filed_xf in format._box_part.stood.get("filed", []):
 			var d := (filed_xf as Transform3D).origin - seat.origin
@@ -263,7 +273,8 @@ func _search_and_linger() -> void:
 	_ok(own, "each on a pile nothing is drawn from or put back on, the top of it")
 	# Lying cards are turned over to be seen, which takes longer: fewer looks share the search's rest
 	var looks := format._card_poses.search_looks()
-	_ok(looks == TableCardPose.SEARCH_LOOKS_LYING and looks < TableFormat.SEARCH_LOOKS, "a search of lying cards looks at fewer of them (%d)" % looks)
+	_ok(looks == TableCardPose.SEARCH_LOOKS_LYING and looks < TableFormat.SEARCH_LOOKS,
+		"a search of lying cards looks at fewer of them (%d)" % looks)
 	var fronts: Array = ((format._backs[""] as Dictionary).get("fronts", []) as Array).map(func(f: Dictionary) -> Material: return f["mat"])
 	for i in looks:
 		_posed(start + span * (float(i) + 0.001) / float(looks))
@@ -276,7 +287,8 @@ func _search_and_linger() -> void:
 		_ok(card != null and format._box_part.looking == card and card.visible and at_rest and from.basis.y.y > 0.9
 			and (format._box_part.stood["inner"] as AABB).grow(0.002).has_point(from.origin)
 			and card.position.y - from.origin.y > 0.03 and _in_picture(card.transform),
-			"searched card %d is lifted off its pile, from where it lay, and held in the picture (%.0f mm)" % [i + 1, (card.position.y - from.origin.y) * 1000.0])
+			"searched card %d is lifted off its pile, from where it lay, and held in the picture (%.0f mm)"
+				% [i + 1, (card.position.y - from.origin.y) * 1000.0])
 		# its front, the right way up: it lay face down, and is turned over to the eye
 		_ok(card != null and _faces_camera(from) < 0.0 and _faces_camera(card.transform) > 0.7 and _top_up(card.transform) > 0.5
 			and fronts.has(card.get_surface_override_material(0)),
@@ -291,10 +303,11 @@ func _search_and_linger() -> void:
 		_ok(low > 0.0, "turning over, no corner of it goes down into its pile (%.1f mm clear at the least)" % (low * 1000.0))
 	# control: the same card a hand's breadth higher is out of the picture, and the check says so
 	_posed(start + span * 0.5 / float(looks))
-	_ok(format._box_part.looking != null and not _in_picture(format._box_part.looking.transform.translated(Vector3(0.0, 0.2, 0.0))),
+	_ok(format._box_part.looking != null
+		and not _in_picture(format._box_part.looking.transform.translated(Vector3(0.0, 0.2, 0.0))),
 		"control: lifted far higher, its far edge is over the top of the picture")
-	# Never through the box's wall: from a pile as near that wall as a pile lies, the card held up is inside it, and on its way over no corner
-	# gets past the wall's middle
+	# Never through the box's wall: from a pile as near that wall as a pile lies, the card held up is inside it, and on its way
+	# over no corner gets past the wall's middle
 	var inner: AABB = format._box_part.stood["inner"]
 	var size := CardTable.card_size(format._plan.look)
 	var by_wall := Transform3D(Basis.IDENTITY, Vector3(inner.get_center().x, inner.position.y + 0.01,
@@ -314,12 +327,17 @@ func _search_and_linger() -> void:
 	_ok(held_out < -0.003 and turn_out < TableBox.BOX_WALL * 0.5,
 		"from a pile by the front wall the card is held inside the box, and turns over inside it (%.1f mm inside held, %.1f at the nearest)" % [-held_out * 1000.0, -turn_out * 1000.0])
 	# control: brought as far toward the eye as a card from the middle of the box is, it comes out of the wall
-	var old_reach := by_wall.origin.z + (format._box_part.stood["world"] as AABB).size.z * 0.15 + cos(TableCardPose.SEARCH_TURN) * size.y * 0.5 - inner.end.z
-	_ok(old_reach > TableBox.BOX_WALL, "control: brought as far toward the eye as any card was, it comes out through the wall (%.1f mm past its inner face)" % (old_reach * 1000.0))
+	var old_reach := by_wall.origin.z + (format._box_part.stood["world"] as AABB).size.z * 0.15 + cos(TableCardPose.SEARCH_TURN) \
+		* size.y * 0.5 - inner.end.z
+	_ok(old_reach > TableBox.BOX_WALL,
+		"control: brought as far toward the eye as any card was, it comes out through the wall (%.1f mm past its inner face)"
+		% (old_reach * 1000.0))
 	# control: lifted and tilted up without being turned over - the old look - it shows its back
 	var seat0: Transform3D = seats[0]
-	var tilted := Transform3D(Basis(Vector3.RIGHT, TableCardPose.SEARCH_TURN) * seat0.basis, format._box_part.looking.transform.origin)
-	_ok(_faces_camera(tilted) < -0.5, "control: only tilted up, a lying card shows the eye its back (%.2f)" % _faces_camera(tilted))
+	var tilted := Transform3D(Basis(Vector3.RIGHT, TableCardPose.SEARCH_TURN) * seat0.basis,
+		format._box_part.looking.transform.origin)
+	_ok(_faces_camera(tilted) < -0.5, "control: only tilted up, a lying card shows the eye its back (%.2f)"
+		% _faces_camera(tilted))
 	_posed(start + span + 0.02)
 	_ok(format._box_part.looking == null and _at(1, "arrive", "draw") >= start + span - 0.01,
 		"the search ends before the selected card is drawn (%.2f / %.2f)" % [_at(1, "arrive", "draw"), start + span])
@@ -351,7 +369,8 @@ func _load(seed: int, positions: Array, plan: Dictionary, series: Array = [],
 	subs.document = {"source": script, "title": "Staging Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 
 
 ## When card [param k]'s event of kind [param kind] (`how` too, when given) begins.
@@ -385,7 +404,8 @@ func _deck_show() -> void:
 	_ok(c1.origin.z < c0.origin.z - 0.015 and c1.origin.y > c0.origin.y, "a stacked card lies behind and over the card before it")
 	# the tap: card 1 a quarter turn round from where it was laid
 	var laid := format._slot_xf(0)
-	_ok(absf(absf(c0.basis.x.normalized().dot(laid.basis.x.normalized()))) < 0.1, "card 1 was tapped: a quarter turn from where it lay")
+	_ok(absf(absf(c0.basis.x.normalized().dot(laid.basis.x.normalized()))) < 0.1,
+		"card 1 was tapped: a quarter turn from where it lay")
 	var tap := _at(0, "turn", "tap")
 	_posed(tap - 0.05)
 	_ok(absf((format._cards[0] as MeshInstance3D).transform.basis.x.normalized().dot(laid.basis.x.normalized())) > 0.95,
@@ -393,13 +413,15 @@ func _deck_show() -> void:
 	# the dealt card is never held up: by the middle of its passage it lies in its place
 	var deal := _at(2, "arrive", "deal")
 	_posed(deal + 5.0)
-	_ok((format._cards[2] as MeshInstance3D).transform.origin.distance_to(format._slot_xf(2).origin) < 0.002 and not format._page.visible,
+	_ok((format._cards[2] as MeshInstance3D).transform.origin.distance_to(format._slot_xf(2).origin) < 0.002
+		and not format._page.visible,
 		"a dealt card lies in its place while it is read, no page open")
 	# a drawn card is held up left of the middle, its page open
 	var draw := _at(3, "arrive", "draw")
 	_posed(draw + 5.0)
 	var held: Transform3D = (format._cards[3] as MeshInstance3D).transform
-	_ok(_across(held) < 0.42 and format._page.visible, "a drawn card is held up left of the middle, its page open (%.2f across)" % _across(held))
+	_ok(_across(held) < 0.42 and format._page.visible, "a drawn card is held up left of the middle, its page open (%.2f across)"
+		% _across(held))
 
 
 func _deck_reversals() -> void:
@@ -409,11 +431,11 @@ func _deck_reversals() -> void:
 	(cards[1] as Dictionary)["reversed"] = true
 	var draws: Array = format._times()["draw"]
 	var top := format._deck[format._plan.deck_n - 1] as MeshInstance3D
-	# The way it faces, not its tilt: the first card is drawn as the shuffle ends, and a riffle under way then is cut short, its cards still
-	# tipped in the hand while the deck squares
+	# The way it faces, not its tilt: the first card is drawn as the shuffle ends, and a riffle under way then is cut short, its
+	# cards still tipped in the hand while the deck squares
 	var way := func(a: Vector3, b: Vector3) -> float: return Vector2(a.x, a.z).normalized().dot(Vector2(b.x, b.z).normalized())
-	# A card on the deck is the deck's own top card until the hand takes it (TableFormat._taken_by): the back on top is the first card's until
-	# it leaves, then the next card's, on the card under it
+	# A card on the deck is the deck's own top card until the hand takes it (TableFormat._taken_by): the back on top is the first
+	# card's until it leaves, then the next card's, on the card under it
 	var under := format._deck[format._plan.deck_n - 2] as MeshInstance3D
 	_posed(format._leaves(0) - 0.01)
 	_ok(top.visible and not (format._cards[0] as MeshInstance3D).visible
@@ -425,22 +447,24 @@ func _deck_reversals() -> void:
 		"the next reversed card is already reversed under the first card")
 	_posed(format._leaves(1) - 0.01)
 	var waits := under.transform
-	_ok(under.visible and not (format._cards[1] as MeshInstance3D).visible and waits.basis.x.dot(format._deck_top_xf(1).basis.x) > 0.99,
+	_ok(under.visible and not (format._cards[1] as MeshInstance3D).visible and waits.basis.x.dot(format._deck_top_xf(1).basis.x)
+		> 0.99,
 		"the reversed back stays reversed while waiting on the deck")
 	_posed(format._leaves(1) + 0.01)
 	var taken := (format._cards[1] as MeshInstance3D).transform
 	_ok(not under.visible and Vector2(taken.origin.x - waits.origin.x, taken.origin.z - waits.origin.z).length() < 0.0005
-		and taken.basis.x.dot(waits.basis.x) > 0.99, "taken, the reversed draw starts as the deck's top card lay, turned as it was")
+		and taken.basis.x.dot(waits.basis.x) > 0.99,
+			"taken, the reversed draw starts as the deck's top card lay, turned as it was")
 	var next := format._deck[format._plan.deck_n - 3] as MeshInstance3D
 	_ok(next.visible and next.transform.basis.x.dot(format._rest_xf(format._plan.deck_n - 3).basis.x) > 0.99,
 		"the following upright card is ready under the reversed card")
 
 
-## A card righted in the hand, out of a deck and out of a box: it waits upside down, comes up upside down, is turned the right way up in the
-## hand - a beat after it is up, or as it comes up when its text is on its back - well before it goes down and never while its back is being
-## looked at, and lies the right way up. Two-sided: a card read reversed is held and laid upside down throughout, and a plain card is the
-## right way up throughout; a card with its text on its back is still turned over to show it. Out of the box, nothing upside down is turned
-## round on its way out of the file.
+## A card righted in the hand, out of a deck and out of a box: it waits upside down, comes up upside down, is turned the right way
+## up in the hand - a beat after it is up, or as it comes up when its text is on its back - well before it goes down and never
+## while its back is being looked at, and lies the right way up. Two-sided: a card read reversed is held and laid upside down
+## throughout, and a plain card is the right way up throughout; a card with its text on its back is still turned over to show it.
+## Out of the box, nothing upside down is turned round on its way out of the file.
 func _righted() -> void:
 	for source in ["deck", "box"]:
 		print("-- a card righted in the hand, out of a %s" % source)
@@ -448,7 +472,8 @@ func _righted() -> void:
 		for i in 12:
 			deck.append({"key": "c%d" % i, "name": "Card %d" % i})
 		_load(31, [{}, {"righted": true}, {"reversed": true}],
-			{"look": {"candles": 0}, "staging": {"source": source, "text": "back" if source == "box" else "booklet"}, "deck": deck})
+			{"look": {"candles": 0}, "staging": {"source": source, "text": "back" if source == "box" else "booklet"},
+				"deck": deck})
 		var tm := format._times()
 		var right := format._card_poses.righting(1)
 		_ok(not right.is_empty() and format._card_poses.righting(0).is_empty() and format._card_poses.righting(2).is_empty(),
@@ -473,10 +498,12 @@ func _righted() -> void:
 			% ["as it comes up" if back else "after it is up", right["at"], done, up[1], _at(1, "lay")])
 		var at_up := [held.call(0, up[0] + 0.1), held.call(1, float(right["at"]) - 0.05), held.call(2, up[2] + 0.1)]
 		_ok(float(at_up[0]) > 0.5 and float(at_up[1]) < -0.3 and float(at_up[2]) < -0.5,
-			"coming up, the righted card is upside down as the reversed one is, the plain one the right way up (%.2f, %.2f, %.2f)" % at_up)
+			"coming up, the righted card is upside down as the reversed one is, the plain one the right way up (%.2f, %.2f, %.2f)"
+				% at_up)
 		var righted := float(held.call(1, done + 0.1))
 		var still := float(held.call(2, _at(2, "lay") - 0.2)) if _at(2, "lay") < INF else float(held.call(2, up[2] + 6.0))
-		_ok(righted > 0.5 and still < -0.5, "the hand turns it the right way up (%.2f); the reversed card stays upside down (%.2f)" % [righted, still])
+		_ok(righted > 0.5 and still < -0.5,
+			"the hand turns it the right way up (%.2f); the reversed card stays upside down (%.2f)" % [righted, still])
 		var looked := 0
 		for l in format._card_poses.looks(1, up[1], _at(1, "lay")):
 			looked += 1
@@ -484,13 +511,15 @@ func _righted() -> void:
 		if source == "box":
 			_ok(looked > 0, "control: a card with its text on its back is turned over to show it")
 		_posed(9999.0)
-		var lying := [lies_up.call((format._cards[0] as MeshInstance3D).transform), lies_up.call((format._cards[1] as MeshInstance3D).transform),
+		var lying := [lies_up.call((format._cards[0] as MeshInstance3D).transform),
+			lies_up.call((format._cards[1] as MeshInstance3D).transform),
 			lies_up.call((format._cards[2] as MeshInstance3D).transform)]
 		_ok(float(lying[0]) > 0.5 and float(lying[1]) > 0.5 and float(lying[2]) < -0.5,
 			"laid, it lies the right way up beside the plain card, the reversed card upside down (%.2f, %.2f, %.2f)" % lying)
 		if source != "box" or not format._box_part.filed_on_edge():
 			continue
-		var waits := [_top_up((format._box_part.stood["at_k"] as Array)[0]), _top_up((format._box_part.stood["at_k"] as Array)[1]),
+		var waits := [_top_up((format._box_part.stood["at_k"] as Array)[0]),
+			_top_up((format._box_part.stood["at_k"] as Array)[1]),
 			_top_up((format._box_part.stood["at_k"] as Array)[2])]
 		_ok(float(waits[0]) > 0.9 and float(waits[1]) < -0.9 and float(waits[2]) < -0.9,
 			"in the file the upside-down cards stand upside down, the plain one the right way up (%.2f, %.2f, %.2f)" % waits)
@@ -500,7 +529,8 @@ func _righted() -> void:
 			var worst := -1.0
 			for i in 40:
 				worst = maxf(worst, float(held.call(k, lerpf(t0, until, float(i) / 39.0))))
-			_ok(worst < 0.0, "card %d comes out of the box the way it stood, never turned round (its top rose to %.2f)" % [k + 1, worst])
+			_ok(worst < 0.0, "card %d comes out of the box the way it stood, never turned round (its top rose to %.2f)"
+				% [k + 1, worst])
 
 
 func _table_edge() -> void:
@@ -546,12 +576,14 @@ func _box_show() -> void:
 	var filed := 0
 	for f in format._box_part.files:
 		filed += ((f as MultiMeshInstance3D).multimesh as MultiMesh).instance_count
-	# An open box is filed out, as a shoebox is: the planned cards at least, standing through at least OPEN_FILE_SHARE of its depth
+	# An open box is filed out, as a shoebox is: the planned cards at least, standing through at least OPEN_FILE_SHARE of its
+	# depth
 	var depth: float = (format._box_part.stood["inner"] as AABB).size.z
 	# (the places a search looks are cards of the file too, each out of the fill)
 	var kept := filed + format._cards.size() + (format._box_part.stood.get("search", []) as Array).size()
 	_ok(kept >= deck.size() and float(kept) * TableBox.FILE_PITCH >= depth * TableBox.OPEN_FILE_SHARE - TableBox.FILE_PITCH,
-		"the box shows its twelve planned cards and is filed out to half its depth (%d cards, %.0f mm of %.0f)" % [kept, float(kept) * TableBox.FILE_PITCH * 1000.0, depth * 1000.0])
+		"the box shows its twelve planned cards and is filed out to half its depth (%d cards, %.0f mm of %.0f)"
+			% [kept, float(kept) * TableBox.FILE_PITCH * 1000.0, depth * 1000.0])
 	# The text is on the back: the cards nobody drew are printed as the drawn ones are
 	var blanks: Array = ((format._backs[""] as Dictionary).get("blank", []) as Array).map(func(b: Dictionary) -> Material: return b["mat"])
 	var printed := not blanks.is_empty()
@@ -567,12 +599,13 @@ func _box_show() -> void:
 	_ok(left.size() == TableFormat.WRITTEN and not left.has("c0") and not left.has("c1") and not left.has("c2")
 		and left.values().all(func(n: String) -> bool: return n.begins_with("Card ")),
 		"they are printed as the deck's own cards the draw left in (%s)" % ", ".join(left.values()))
-	_ok(printed and (format._cards[0] as MeshInstance3D).get_surface_override_material(1) == (format._printed[0] as Dictionary)["mat"],
+	_ok(printed and (format._cards[0] as MeshInstance3D).get_surface_override_material(1)
+		== (format._printed[0] as Dictionary)["mat"],
 		"with the text on the back, the cards nobody drew have printed backs like the drawn ones, not the shared artwork")
 	_ok(not format._box_part.searched.is_empty() and format._box_part.searched.all(func(c: MeshInstance3D) -> bool: return blanks.has(c.get_surface_override_material(1))),
 		"the cards a search looks at have printed backs too")
-	# ...and every one has a front: the same card's, by name, a front and never a back, with a part of a drawn card's painting to go in its
-	# window
+	# ...and every one has a front: the same card's, by name, a front and never a back, with a part of a drawn card's painting to
+	# go in its window
 	var unseen: Array = (format._backs[""] as Dictionary).get("fronts", [])
 	var blank: Array = (format._backs[""] as Dictionary).get("blank", [])
 	var fronted := unseen.size() == TableFormat.WRITTEN and unseen.size() == blank.size()
@@ -581,24 +614,31 @@ func _box_show() -> void:
 		var fc: CardFaces.Face = (unseen[v] as Dictionary)["canvas"]
 		var from := int((unseen[v] as Dictionary)["from"])
 		fronted = fronted and not fc.back and not fc.anonymous and left.has(String(fc.card.get("key", ""))) \
-			and (v >= blank.size() or String(fc.card.get("key", "")) == String(((blank[v] as Dictionary)["canvas"] as CardFaces.Face).card.get("key", ""))) \
+			and (v >= blank.size() or String(fc.card.get("key", ""))
+				== String(((blank[v] as Dictionary)["canvas"] as CardFaces.Face).card.get("key", ""))) \
 			and from >= 0 and from < format._cards.size() and fc.part.has("crop") \
-			and Rect2(0.0, 0.0, 1.0, 1.0).encloses(fc.part["crop"] as Rect2) and (fc.part["crop"] as Rect2).size.x <= CardFaces.STAND_IN_SHARE.y
+			and Rect2(0.0, 0.0, 1.0, 1.0).encloses(fc.part["crop"] as Rect2) and (fc.part["crop"] as Rect2).size.x \
+				<= CardFaces.STAND_IN_SHARE.y
 		parts[str(fc.part["crop"]) + str(fc.part["mirror"]) + str(from)] = true
-	_ok(fronted, "each card nobody drew has a front of its own, the same card as its back, with a part of a drawn card's painting")
-	_ok(parts.size() == unseen.size(), "no two of them show the same part of the same painting (%d of %d)" % [parts.size(), unseen.size()])
+	_ok(fronted,
+		"each card nobody drew has a front of its own, the same card as its back, with a part of a drawn card's painting")
+	_ok(parts.size() == unseen.size(), "no two of them show the same part of the same painting (%d of %d)"
+		% [parts.size(), unseen.size()])
 	var front_mats: Array = unseen.map(func(f: Dictionary) -> Material: return f["mat"])
 	var faced := not format._box_part.files.is_empty()
 	for f in format._box_part.files:
 		var mesh: Mesh = ((f as MultiMeshInstance3D).multimesh as MultiMesh).mesh
 		# the front and the back of one card: the same place in both lists
-		faced = faced and front_mats.has(mesh.surface_get_material(0)) and front_mats.find(mesh.surface_get_material(0)) == blanks.find(mesh.surface_get_material(1))
+		faced = faced and front_mats.has(mesh.surface_get_material(0)) and front_mats.find(mesh.surface_get_material(0)) \
+			== blanks.find(mesh.surface_get_material(1))
 	_ok(faced, "every card filed in the box shows a front on its face and that card's own back behind it")
 	_ok(format._box_part.searched.all(func(c: MeshInstance3D) -> bool:
-			return front_mats.has(c.get_surface_override_material(0)) and front_mats.find(c.get_surface_override_material(0)) == blanks.find(c.get_surface_override_material(1))),
+			return front_mats.has(c.get_surface_override_material(0)) and front_mats.find(c.get_surface_override_material(0)) \
+				== blanks.find(c.get_surface_override_material(1))),
 		"the cards a search looks at have their fronts too")
 	# control: a show whose cards come from a deck prints no such fronts - there is no box to look through
-	_ok(not blanks.has(front_mats[0]) and front_mats[0] != (format._backs[""] as Dictionary)["mat"], "control: a front is no back")
+	_ok(not blanks.has(front_mats[0]) and front_mats[0] != (format._backs[""] as Dictionary)["mat"],
+		"control: a front is no back")
 	var inner: AABB = format._box_part.stood["inner"]
 	_posed(0.5)
 	var waiting: Transform3D = (format._cards[0] as MeshInstance3D).transform
@@ -621,7 +661,8 @@ func _box_show() -> void:
 	var off := float((format._times()["events"] as Array)[0][0]["off"])
 	_posed(draw + (off + TableCardPose.FLIP_END - 0.05) * s)
 	var rising: Transform3D = (format._cards[0] as MeshInstance3D).transform
-	_ok(rising.origin.y - TablePositions.CARD.y * 0.5 > (format._box_part.stood["world"] as AABB).end.y, "pulled straight up, it clears the rim")
+	_ok(rising.origin.y - TablePositions.CARD.y * 0.5 > (format._box_part.stood["world"] as AABB).end.y,
+		"pulled straight up, it clears the rim")
 	_ok(_faces_camera(rising) > 0.5, "it comes up showing its face, as it stood (%.2f)" % _faces_camera(rising))
 	_posed(draw + 3.6)
 	var held: Transform3D = (format._cards[0] as MeshInstance3D).transform
@@ -634,7 +675,8 @@ func _box_show() -> void:
 	if not looks.is_empty():
 		var l: Dictionary = looks[0]
 		var mid := float(l["at"]) + float(l["look"]["turn"]) + float(l["look"]["hold"]) * 0.5
-		_ok(absf(absf(format._card_poses._turn_of(0, mid, up_at, INF)) - PI) < 0.01, "and held showing it, long enough to read (%.1f s)" % float(l["look"]["hold"]))
+		_ok(absf(absf(format._card_poses._turn_of(0, mid, up_at, INF)) - PI) < 0.01,
+			"and held showing it, long enough to read (%.1f s)" % float(l["look"]["hold"]))
 	var fan := _at(1, "arrive", "fan")
 	_posed(fan + 6.0)
 	var a := {"pos": format._slot_xf(1).origin, "yaw": format._plan.slots[1]["yaw"]}
@@ -675,8 +717,8 @@ func _lowest(xf: Transform3D) -> float:
 	return low
 
 
-## A search of a file: each look draws one of the file's own cards up out of its place on edge, its face to the reader and leaned back to
-## the eye, and lets it back down - three different cards from three different places, each a front with a name on it.
+## A search of a file: each look draws one of the file's own cards up out of its place on edge, its face to the reader and leaned
+## back to the eye, and lets it back down - three different cards from three different places, each a front with a name on it.
 func _file_search() -> void:
 	print("-- a search of cards on edge")
 	var deck: Array = []
@@ -700,7 +742,8 @@ func _file_search() -> void:
 	var places := {}
 	var good := true
 	var worst := ""
-	_ok(format._card_poses.search_looks() == TableFormat.SEARCH_LOOKS and TableFormat.SEARCH_LOOKS == 3, "a search of cards on edge looks at three")
+	_ok(format._card_poses.search_looks() == TableFormat.SEARCH_LOOKS and TableFormat.SEARCH_LOOKS == 3,
+		"a search of cards on edge looks at three")
 	for i in 3:
 		# as it appears: in its own place in the file, among the cards
 		_posed(start + span * (float(i) + 0.001) / 3.0)
@@ -713,7 +756,8 @@ func _file_search() -> void:
 		var at_seat := false
 		for seat in seats:
 			at_seat = at_seat or down.origin.distance_to((seat as Transform3D).origin) < 0.001
-		if not (card.visible and at_seat and inner.grow(0.002).has_point(Vector3(down.origin.x, inner.get_center().y, down.origin.z))):
+		if not (card.visible and at_seat
+			and inner.grow(0.002).has_point(Vector3(down.origin.x, inner.get_center().y, down.origin.z))):
 			good = false
 			worst = "look %d does not start in a place in the file" % (i + 1)
 		places[down.origin] = true
@@ -726,20 +770,26 @@ func _file_search() -> void:
 				and _faces_camera(up) > _faces_camera(straight) + 0.03
 				and up.origin.y - down.origin.y > v * TableCardPose.SEARCH_RISE * 0.9 and up.origin.y - down.origin.y < v):
 			good = false
-			worst = "look %d: normal up %.2f, facing %.2f (%.2f straight), rise %.0f mm" % [i + 1, up.basis.y.normalized().y, _faces_camera(up), _faces_camera(straight), (up.origin.y - down.origin.y) * 1000.0]
+			worst = "look %d: normal up %.2f, facing %.2f (%.2f straight), rise %.0f mm" \
+				% [i + 1, up.basis.y.normalized().y, _faces_camera(up), _faces_camera(straight), (up.origin.y - down.origin.y)
+				* 1000.0]
 		seen[card.get_surface_override_material(0)] = true
 		named[String(_front_of(card.get_surface_override_material(0)).get("name", ""))] = true
-	_ok(good, "each look draws a card up out of its place on edge, face to the reader and leaned back to the eye, part of the way%s" % ("" if good else " - " + worst))
-	_ok(seen.size() == 3 and places.size() == 3, "three different cards from three different places (%d, %d)" % [seen.size(), places.size()])
+	_ok(good,
+		"each look draws a card up out of its place on edge, face to the reader and leaned back to the eye, part of the way%s"
+		% ("" if good else " - " + worst))
+	_ok(seen.size() == 3 and places.size() == 3, "three different cards from three different places (%d, %d)"
+		% [seen.size(), places.size()])
 	_ok(named.size() == 3 and named.keys().all(func(n: String) -> bool: return n.begins_with("Card ")),
 		"each shows the front of a card the draw left in, by name (%s)" % ", ".join(named.keys()))
-	# No higher than the picture: from the same place a hand's breadth up - a box at the back of the table, near the frame's top - the card is
-	# drawn up less, and never less than the least
+	# No higher than the picture: from the same place a hand's breadth up - a box at the back of the table, near the frame's top -
+	# the card is drawn up less, and never less than the least
 	var seat0: Transform3D = seats[0]
 	var plain := format._card_poses._search_rise(seat0, Vector3.UP, v, Vector3.LEFT)
 	var high := format._card_poses._search_rise(seat0.translated(Vector3(0.0, 0.25, 0.0)), Vector3.UP, v, Vector3.LEFT)
 	_ok(plain <= TableCardPose.SEARCH_RISE and high < plain and high >= TableCardPose.SEARCH_RISE_LEAST,
-		"a card whose painting the picture's top would cut is drawn up less (%.2f of its height, %.2f in the picture)" % [high, plain])
+		"a card whose painting the picture's top would cut is drawn up less (%.2f of its height, %.2f in the picture)"
+			% [high, plain])
 	# control: a file's look with its back to the camera shows no front at all
 	_posed(start + span * 0.5 / 3.0)
 	var about := format._box_part.looking.transform
@@ -751,7 +801,8 @@ func _file_search() -> void:
 	format._box_part.searched = []
 	format._box_part.stood["search"] = [Transform3D(Basis.IDENTITY, inner.get_center())]
 	_posed(start + span * 0.5 / 3.0)
-	_ok(format._box_part.looking != null and absf(format._box_part.looking.transform.basis.y.normalized().y) > 0.5, "control: a lying card's place is looked at lying, not on edge")
+	_ok(format._box_part.looking != null and absf(format._box_part.looking.transform.basis.y.normalized().y) > 0.5,
+		"control: a lying card's place is looked at lying, not on edge")
 	format._box_part.stood["search"] = kept
 	format._box_part.searched = kept_cards
 
@@ -804,7 +855,8 @@ func _shoebox_show() -> void:
 	var shade_center := (format._box_part.stood["shadow"] as Decal).position
 	var file_center := (format._box_part.files[0] as Node3D).position
 	_posed(start + 4.2)
-	var lid_raised: Vector3 = (format._box_part.stood["node"] as Node3D).transform * (format._box_part.stood["lid"] as Node3D).position
+	var lid_raised: Vector3 = (format._box_part.stood["node"] as Node3D).transform \
+		* (format._box_part.stood["lid"] as Node3D).position
 	_posed(start + 6.0)
 	_ok((format._box_part.objects[0] as Node3D).visible, "the keepsakes appear when the box is open")
 	var after: Vector3 = (format._box_part.stood["node"] as Node3D).position
@@ -922,8 +974,8 @@ func _loose_box() -> void:
 	_ok(apart and not _buried(return_at), "a card put back goes on top of a pile none is drawn from")
 
 
-## The control for the open box's fill: only a box of cards on edge is filed out - the same box with its cards loose keeps exactly the
-## planned collection.
+## The control for the open box's fill: only a box of cards on edge is filed out - the same box with its cards loose keeps exactly
+## the planned collection.
 func _open_loose_box() -> void:
 	print("-- loose cards in an open box")
 	var deck: Array = []
@@ -966,9 +1018,9 @@ func _box_poses() -> Array:
 	return out
 
 
-## A card laid behind the box: the spread keeps off the box's whole column - a long row becomes two rather than reaching behind the box -
-## and a card that is given a place behind it is carried over its rim, never through it. Two-sided: the same cards laid with no box do reach
-## into the column (the oracle), and a flat arc over the box does clip it.
+## A card laid behind the box: the spread keeps off the box's whole column - a long row becomes two rather than reaching behind
+## the box - and a card that is given a place behind it is carried over its rim, never through it. Two-sided: the same cards laid
+## with no box do reach into the column (the oracle), and a flat arc over the box does clip it.
 func _laid_over_box() -> void:
 	print("-- laid over the box")
 	var size := Vector2(CardTable.BOX_MAX.x, CardTable.BOX_MAX.z)
@@ -1029,10 +1081,12 @@ func _laid_over_box() -> void:
 		high = maxf(high, from.interpolate_with(to, float(s) / 64.0).origin.y + float(lifted.call(float(s) / 64.0)))
 	_ok(clipped == 0, "laid behind the box it is carried over the rim (%d steps through it)" % clipped)
 	_ok(control > 0, "control: the usual %.2f m arc clips the box (%d steps)" % [TableCardPose.LAY_ARC, control])
-	_ok(high < from.origin.y + 0.05, "and it is never lifted past where it was held up (%.2f m, held at %.2f)" % [high, from.origin.y])
+	_ok(high < from.origin.y + 0.05, "and it is never lifted past where it was held up (%.2f m, held at %.2f)"
+		% [high, from.origin.y])
 	_ok(is_zero_approx(float(lifted.call(1.0))) and is_zero_approx(float(lifted.call(0.0))), "set down it is lifted nowhere")
 	var free := Transform3D(Basis(), Vector3(-0.2, TableFormat.CARD_T * 0.5, 0.0))
-	_ok(is_equal_approx(format._card_poses._lay_lift(from, free, 0.5), TableCardPose.LAY_ARC), "a card laid clear of the box keeps the usual arc")
+	_ok(is_equal_approx(format._card_poses._lay_lift(from, free, 0.5), TableCardPose.LAY_ARC),
+		"a card laid clear of the box keeps the usual arc")
 
 
 ## How many of 64 steps of a laying from [param from] to [param to], lifted as [param lift] says, have
@@ -1065,13 +1119,15 @@ func _plain(n: int) -> Array:
 
 func _printings() -> void:
 	print("-- printings")
-	var plan := {"look": {"candles": 0, "series": [{"name": "1959 Set", "card_back": "red"}, {"name": "1987 Set", "card_back": "blue"}]},
+	var plan := {"look": {"candles": 0,
+		"series": [{"name": "1959 Set", "card_back": "red"}, {"name": "1987 Set", "card_back": "blue"}]},
 		"staging": {"source": "deck", "text": "booklet"}}
 	_load(31, [{}, {}, {}], plan, ["1959 Set", "1987 Set", ""])
 	var backs := []
 	for k in 3:
 		backs.append((format._cards[k] as MeshInstance3D).get_surface_override_material(1))
-	_ok(backs[0] != backs[1] and backs[0] != backs[2] and backs[1] != backs[2], "each printing has its own back, the deck's own a third")
+	_ok(backs[0] != backs[1] and backs[0] != backs[2] and backs[1] != backs[2],
+		"each printing has its own back, the deck's own a third")
 	_ok(format._backs.size() == 3, "three backs are printed (%d)" % format._backs.size())
 
 
@@ -1098,7 +1154,8 @@ func _front_details() -> void:
 			if mm.mesh.surface_get_material(1) == (format._backs[name] as Dictionary)["mat"]:
 				filed[name] += mm.instance_count
 	var undrawn_n: int = int(filed["First"]) + int(filed["Second"])
-	_ok(filed["First"] >= 6 and filed["Second"] >= 3 and absf(float(filed["First"]) / float(maxi(undrawn_n, 1)) - 8.0 / 12.0) < 0.05,
+	_ok(filed["First"] >= 6 and filed["Second"] >= 3 and absf(float(filed["First"]) / float(maxi(undrawn_n, 1)) - 8.0 / 12.0)
+		< 0.05,
 		"the undrawn cards, the nine planned and the stock filed out with them, keep the planned printing mix, two first to one second (%s)" % str(filed))
 
 
@@ -1136,7 +1193,8 @@ func _bursts() -> void:
 	var episodes := [
 		["a deck show", 11, [{}, {"on": true}, {"comes": "dealt", "lies": "sideways"}, {"then": ["tap 1"]}], deck, long],
 		["a spread that lays the card still held", 12, [{}, {}, {}], deck, long],
-		["a box show", 23, [{}, {"comes": "swept"}, {"comes": "swept"}], {"look": {"candles": 0}, "staging": {"source": "box", "text": "back"}}, long],
+		["a box show", 23, [{}, {"comes": "swept"}, {"comes": "swept"}],
+			{"look": {"candles": 0}, "staging": {"source": "box", "text": "back"}}, long],
 		["a jumper's show", 14, [{"jumper": true}, {}], deck, long],
 	]
 	for epi in episodes:
@@ -1169,7 +1227,8 @@ func _bursts() -> void:
 			_posed(tc)
 			for k in format._cards.size():
 				still = maxf(still, (format._cards[k] as MeshInstance3D).transform.origin.distance_to(after[k]))
-		_ok(not close.is_empty() and still < 0.0005, "%s: the close waits until every card is down (%.1f mm still to go)" % [epi[0], still * 1000.0])
+		_ok(not close.is_empty() and still < 0.0005, "%s: the close waits until every card is down (%.1f mm still to go)"
+			% [epi[0], still * 1000.0])
 		if String(epi[0]) == "a jumper's show":
 			var ev: Dictionary = ((format._times()["events"] as Array)[0] as Array)[0]
 			var touch := float(ev["t0"]) + (float(ev["off"]) + TableFormat.JUMP_FLY.y) * float(ev["s"])
@@ -1177,7 +1236,8 @@ func _bursts() -> void:
 			var flying: Transform3D = (format._cards[0] as MeshInstance3D).transform
 			_posed(touch + 0.002)
 			var snap := _off_card(flying, format._cards[0])
-			_ok(String(ev["how"]) == "jumper" and snap < 0.002, "a jumper comes down as it lies: %.1f mm between its flight's end and its landing" % (snap * 1000.0))
+			_ok(String(ev["how"]) == "jumper" and snap < 0.002,
+				"a jumper comes down as it lies: %.1f mm between its flight's end and its landing" % (snap * 1000.0))
 			# The control: the tumble alone, as it was flown, ends off the landing
 			var top := format._card_poses._jump_ride(0, TableFormat.JUMP_FLY.x)
 			var tumbled := Basis(Vector3.UP, 0.6 + 1.3 * PI) * top.basis * Basis(Vector3(0, 0, 1), 3.0 * PI)
@@ -1191,9 +1251,11 @@ func _bursts() -> void:
 			var old: Array = []
 			for k in format._cards.size():
 				old.append({"t": ts, "dur": 0.8, "from": "card", "card": k,
-					"path": [[ts, format._card_poses.card_pose(k, ts + TableFormat.LAY_END * 2.0, (tm["events"] as Array)[k], wj0)["xf"]]]})
+					"path": [[ts,
+						format._card_poses.card_pose(k, ts + TableFormat.LAY_END * 2.0, (tm["events"] as Array)[k], wj0)["xf"]]]})
 			var w := _worst_off(old, fx)
-			_ok(float(w[0]) > 0.02, "control: the close planned at the spread's mark from where the cards would lie is %.0f mm off (%s)"
+			_ok(float(w[0]) > 0.02,
+				"control: the close planned at the spread's mark from where the cards would lie is %.0f mm off (%s)"
 				% [float(w[0]) * 1000.0, w[1]])
 	format._spin_wanted = false
 	format._spin_key = ""
@@ -1259,7 +1321,8 @@ func _piles() -> void:
 			worst["gaps"] = minf(float(worst["gaps"]), float(m["gaps"]))
 			worst["ragged"] = minf(float(worst["ragged"]), float(m["ragged"]))
 	_ok(whole and kept, "every card is in a pile, on its own pile's plot of the floor, inside the box")
-	_ok(float(worst["low"]) > 0.15, "some piles are taller than others (the shortest at least %.0f%% under the tallest)" % (float(worst["low"]) * 100.0))
+	_ok(float(worst["low"]) > 0.15, "some piles are taller than others (the shortest at least %.0f%% under the tallest)"
+		% (float(worst["low"]) * 100.0))
 	_ok(float(worst["gaps"]) > 0.002 and float(worst["ragged"]) > 0.001,
 		"the piles are unevenly spaced and not squared (spaces %.1f mm apart at least, cards %.1f mm off)" %
 		[float(worst["gaps"]) * 1000.0, float(worst["ragged"]) * 1000.0])
@@ -1271,8 +1334,9 @@ func _piles() -> void:
 		[int(grid["low"]), int(grid["high"]), float(grid["gaps"]) * 1000.0, float(grid["ragged"]) * 1000.0])
 
 
-## How many times a card passes through another, or lies in it, between [param from] and [param to] (two poses of every card, a frame apart:
-## `[Transform3D or null when unseen]`): a point of one card over the other's face changing sides of it, or within it.
+## How many times a card passes through another, or lies in it, between [param from] and [param to] (two poses of every card, a
+## frame apart: `[Transform3D or null when unseen]`): a point of one card over the other's face changing sides of it, or within
+## it.
 func _through(from: Array, to: Array) -> int:
 	var n := 0
 	var half := TablePositions.CARD * 0.5
@@ -1330,15 +1394,19 @@ func _waterfall_shown() -> void:
 	_posed(show - 0.02)
 	var under: Transform3D = (format._cards[0] as MeshInstance3D).transform
 	var over: Transform3D = (format._cards[1] as MeshInstance3D).transform
-	_ok(over.origin.y - under.origin.y > TableFormat.CARD_T * 0.99, "the second card swept out lies on the first, a card's thickness up")
+	_ok(over.origin.y - under.origin.y > TableFormat.CARD_T * 0.99,
+		"the second card swept out lies on the first, a card's thickness up")
 	_posed(show + TableCardPose.SHOW_SLIDE * 0.98)
 	var slid: Transform3D = (format._cards[0] as MeshInstance3D).transform
-	_ok(absf(slid.origin.y - under.origin.y) < 0.0002 and Vector2(slid.origin.x - under.origin.x, slid.origin.z - under.origin.z).length() > 0.03
-		and not TablePositions.overlaps({"pos": slid.origin, "yaw": format._plan.slots[0]["yaw"]}, {"pos": over.origin, "yaw": format._plan.slots[1]["yaw"]}),
+	_ok(absf(slid.origin.y - under.origin.y) < 0.0002
+		and Vector2(slid.origin.x - under.origin.x, slid.origin.z - under.origin.z).length() > 0.03
+		and not TablePositions.overlaps({"pos": slid.origin, "yaw": format._plan.slots[0]["yaw"]},
+			{"pos": over.origin, "yaw": format._plan.slots[1]["yaw"]}),
 		"shown, the first is slid out from under the second along the cloth before it rises (%.0f mm)" %
 		(Vector2(slid.origin.x - under.origin.x, slid.origin.z - under.origin.z).length() * 1000.0))
 	_posed(_at(1, "show") - 0.02)
-	_ok((format._cards[0] as MeshInstance3D).transform.origin.y - (format._cards[1] as MeshInstance3D).transform.origin.y > TableFormat.CARD_T * 0.99,
+	_ok((format._cards[0] as MeshInstance3D).transform.origin.y - (format._cards[1] as MeshInstance3D).transform.origin.y
+		> TableFormat.CARD_T * 0.99,
 		"laid again, the first lies on top of the second")
 	# The control: lifted straight up from where it lay under the second, it passes through it
 	var straight := 0

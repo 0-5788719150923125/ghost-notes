@@ -1,14 +1,15 @@
 extends RefCounted
 class_name ModelTools
 
-## ModelTools - what the modeler works with ([TablePrompts.modeler], [AssemblyModel]): a loop, like the set dresser's and the puppeteer's.
+## ModelTools - what the modeler works with ([TablePrompts.modeler], [AssemblyModel]): a loop, like the set dresser's and the
+## puppeteer's.
 ##
-##   shape   - write sections of it (one of a name already there replaces it), told what the whole now comes to in real parts, and what holds on to nothing
-##   remove  - take sections out
-##   look    - see it from four sides, as far as a section if asked ([ModelStudio])
-##   submit  - hand it in: refused while it comes to too many parts, or anything floats until handed in so twice
+##   shape - write sections of it (one of a name already there replaces it), told what the whole now comes to in real parts, and
+##   what holds on to nothing remove - take sections out look - see it from four sides, as far as a section if asked
+##   ([ModelStudio]) submit - hand it in: refused while it comes to too many parts, or anything floats until handed in so twice
 ##
-## What it writes is data, worked out on a worker: a model takes seconds, and the app goes on drawing. Every picture counts against [constant LOOKS]; words cost nothing.
+## What it writes is data, worked out on a worker: a model takes seconds, and the app goes on drawing. Every picture counts
+## against [constant LOOKS]; words cost nothing.
 
 const SUBMITTED := "submitted.json"
 ## How many pictures one modeler may take.
@@ -54,11 +55,16 @@ func list_tools() -> Array:
 	return [
 		{"name": "shape", "description": "Write the model, or any part of it. Give any of `name`, `size`, `colors`, `base_color`, and `sections`: each section {name, about, shapes}, in the order it is built; one with the name of a section already there replaces it where it stands, and a new one goes at the end. Answers with what the whole model now comes to in real parts, section by section, what holds on to nothing, and how it looks from straight above.",
 			"inputSchema": {"type": "object", "properties": {
-				"name": {"type": "string"}, "size": {"type": "array", "items": {"type": "number"}}, "colors": {"type": "object"}, "base_color": {"type": "string"},
+				"name": {"type": "string"}, "size": {"type": "array", "items": {"type": "number"}}, "colors": {"type": "object"},
+					"base_color": {"type": "string"},
 				"sections": {"type": "array", "items": {"type": "object"}, "description": "each {name, about, shapes}"}}}},
-		{"name": "remove", "description": "Take sections out of the model, by name.", "inputSchema": {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"]}},
+		{"name": "remove", "description": "Take sections out of the model, by name.",
+			"inputSchema": {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string"}}},
+			"required": ["names"]}},
 		{"name": "look", "description": "See the model in its real parts on its plate, from four sides, by a plain light: the whole of it, or as it stands once `section` is done.",
-			"inputSchema": {"type": "object", "properties": {"section": {"type": "string", "description": "the last section to show (left out: all of them)"}}}},
+			"inputSchema": {"type": "object",
+				"properties": {"section": {"type": "string",
+				"description": "the last section to show (left out: all of them)"}}}},
 		{"name": "submit", "description": "Hand the model in as it now stands. Answers with what keeps it from being handed in, if anything; otherwise the design is done, and so is your work.", "inputSchema": {"type": "object", "properties": {}}},
 	]
 
@@ -116,7 +122,8 @@ func _remove(args: Dictionary) -> Dictionary:
 	var names: Array = args.get("names") if args.get("names") is Array else []
 	var left: Array = []
 	for s in _raw["sections"]:
-		if not names.has(String((s as Dictionary).get("name", "")).strip_edges()) and not names.has(String((s as Dictionary).get("name", "")).strip_edges().to_lower()):
+		if not names.has(String((s as Dictionary).get("name", "")).strip_edges()) \
+			and not names.has(String((s as Dictionary).get("name", "")).strip_edges().to_lower()):
 			left.append(s)
 	_raw["sections"] = left
 	return await _said()
@@ -181,7 +188,8 @@ func _submit() -> Dictionary:
 	if not err.is_empty():
 		return {"text": "The model could not be handed in: %s" % err, "error": true}
 	submitted = true
-	return {"text": "Handed in: %s, %d parts. The design is done - your work is done; end with one short line." % [String(_made["name"]), parts.size()]}
+	return {"text": "Handed in: %s, %d parts. The design is done - your work is done; end with one short line."
+		% [String(_made["name"]), parts.size()]}
 
 
 ## What was made, as a file can hold it.

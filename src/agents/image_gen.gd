@@ -31,10 +31,9 @@ const REGISTRY := {
 }
 
 
-## Build the backend for [param key], falling back to the first entry for an unknown one: a stale
-## config must not leave the panel without a painter.
-## Whether [param path] is a picture [param job] made: there, not empty, and written since the job started. A picture painted before
-## (the one it is painted again over) is never what a failed run made.
+## Build the backend for [param key], falling back to the first entry for an unknown one: a stale config must not leave the panel
+## without a painter. Whether [param path] is a picture [param job] made: there, not empty, and written since the job started. A
+## picture painted before (the one it is painted again over) is never what a failed run made.
 static func written_by(path: String, job: Dictionary) -> bool:
 	if path.is_empty() or not FileAccess.file_exists(path) or FileAccess.get_file_as_bytes(path).size() == 0:
 		return false

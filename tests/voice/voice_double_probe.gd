@@ -64,5 +64,6 @@ func _run() -> void:
 		print("voice_double_probe: nothing recorded")
 	else:
 		got.save_to_wav(_out)
-		print("voice_double_probe: recorded %.1f s -> %s (mix %d Hz)" % [got.get_length(), ProjectSettings.globalize_path(_out), got.mix_rate])
+		print("voice_double_probe: recorded %.1f s -> %s (mix %d Hz)"
+			% [got.get_length(), ProjectSettings.globalize_path(_out), got.mix_rate])
 	get_tree().quit()

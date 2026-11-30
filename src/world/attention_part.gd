@@ -1,20 +1,21 @@
 extends FormatPart
 class_name AttentionPart
 
-## AttentionPart - the world's eye turned to what the show attends to (next/formats_as_data.md), a part any format with a world and a
-## set names: the format hands it its looks ([method look_at]: each `{t0, t1, spot: {aim, eye, fov}, kind, hold, linger, sticky,
-## leaves, seen}` - when it turns to what, worked out from its acts) and the whole view it rests on, and each frame the world's eye
-## ([member Format.world_camera]) is put where the look holding it at the format's words' clock says ([method at]), its aim wandering
-## as a hand's does by the Camera card's `camera` (its Sway, [method Cameras.sway_at]), moved by the one follow every flown camera has
-## ([CameraFollow]: the Camera card's over the format's own). A format snaps it where its show jumps ([method snap]).
+## AttentionPart - the world's eye turned to what the show attends to (next/formats_as_data.md), a part any format with a world
+## and a set names: the format hands it its looks ([method look_at]: each `{t0, t1, spot: {aim, eye, fov}, kind, hold, linger,
+## sticky, leaves, seen}` - when it turns to what, worked out from its acts) and the whole view it rests on, and each frame the
+## world's eye ([member Format.world_camera]) is put where the look holding it at the format's words' clock says ([method at]),
+## its aim wandering as a hand's does by the Camera card's `camera` (its Sway, [method Cameras.sway_at]), moved by the one follow
+## every flown camera has ([CameraFollow]: the Camera card's over the format's own). A format snaps it where its show jumps
+## ([method snap]).
 ##
-## WHAT IS TURNED TO IS SEEN ([method settle]): a look the next cuts sooner than `glance_least` is not taken (the eye would only swerve
-## toward it), nor one between two looks at one thing sooner than `look_least` - unless it outlasts what begins over it, is `sticky`,
-## or its kind is one turned to to read (`read`); every look is held at least `look_least` from its start and on to its own `hold`,
-## never past what begins next; a `sticky` look until the next; the eye never leaves a thing for less than `away_least` (it stays on
-## what it was on rather than ease to the whole view and straight back), and two looks at one thing within `same_bridge` are one; a
-## look that `leaves` nothing behind goes on only to what begins within `leave_bridge`. After a look ends it lingers its own `linger`
-## (`home_after` where it says none), then the eye rests on the whole view.
+## WHAT IS TURNED TO IS SEEN ([method settle]): a look the next cuts sooner than `glance_least` is not taken (the eye would only
+## swerve toward it), nor one between two looks at one thing sooner than `look_least` - unless it outlasts what begins over it, is
+## `sticky`, or its kind is one turned to to read (`read`); every look is held at least `look_least` from its start and on to its
+## own `hold`, never past what begins next; a `sticky` look until the next; the eye never leaves a thing for less than
+## `away_least` (it stays on what it was on rather than ease to the whole view and straight back), and two looks at one thing
+## within `same_bridge` are one; a look that `leaves` nothing behind goes on only to what begins within `leave_bridge`. After a
+## look ends it lingers its own `linger` (`home_after` where it says none), then the eye rests on the whole view.
 ##
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's chair).
 
@@ -74,7 +75,8 @@ func release() -> void:
 func advance(_features, delta: float, _bookend: float) -> void:
 	if home.is_empty() or format.world_camera == null:
 		return
-	var t := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") else maxf(format.feed.show_time(), 0.0)
+	var t := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
+		else maxf(format.feed.show_time(), 0.0)
 	tick(delta, t)
 
 
@@ -89,7 +91,8 @@ func tick(delta: float, t: float) -> void:
 	var fov := float(want["fov"])
 	var key := String(setting("camera"))
 	if not key.is_empty():
-		aim += Cameras.sway_at(t, Cameras.entry_of(Cameras.sanitize(format.feed.cameras if format.feed != null else [], true, format.key), key))
+		aim += Cameras.sway_at(t,
+			Cameras.entry_of(Cameras.sanitize(format.feed.cameras if format.feed != null else [], true, format.key), key))
 	follow()
 	if _snap:
 		_follow.snap([aim, eye, fov])
@@ -157,8 +160,8 @@ func settle(attn: Array, whole := {}) -> Array:
 
 
 ## The looks of [param attn] (in order) the eye takes: none it would only swerve toward ([constant FIELDS] `glance_least`) or turn
-## away to and straight back from (`look_least` between two looks at one thing), unless it outlasts what begins over it (the eye comes
-## back to it), is `sticky`, or is read (`read`).
+## away to and straight back from (`look_least` between two looks at one thing), unless it outlasts what begins over it (the eye
+## comes back to it), is `sticky`, or is read (`read`).
 func _taken(attn: Array) -> Array:
 	var read: Array = setting("read") if setting("read") is Array else []
 	var glance := float(setting("glance_least"))

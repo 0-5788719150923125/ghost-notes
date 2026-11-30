@@ -1,14 +1,14 @@
 extends Control
 class_name CurveEdit
 
-## CurveEdit - a curve of points dragged in a box: left to right is what the curve runs along (a stretch of words, a word), 0 to 1,
-## bottom to top its value from [member lo] to [member hi] (a multiplier on a log scale, [member log_scale]), a faint line at
+## CurveEdit - a curve of points dragged in a box: left to right is what the curve runs along (a stretch of words, a word), 0 to
+## 1, bottom to top its value from [member lo] to [member hi] (a multiplier on a log scale, [member log_scale]), a faint line at
 ## [member neutral] where it moves nothing. With no points it lies on that line.
 ##
 ## Drag a point to move it; double-click the box to add one there, a point to take it off (right-click takes one off too). A point
 ## pinned to a name ([member pins]: `[name, value]` in place of `[x, value]`) is drawn where its name stands and moves up and down
-## only. [signal edited] when a drag lets go or a point comes or goes: [member points] is then the curve. Under the pointer, the value
-## there in its unit ([member unit]).
+## only. [signal edited] when a drag lets go or a point comes or goes: [member points] is then the curve. Under the pointer, the
+## value there in its unit ([member unit]).
 
 signal edited
 
@@ -127,7 +127,8 @@ func _draw() -> void:
 		draw_arc(at, 4.5, 0.0, TAU, 16, Color(0, 0, 0, 0.6), 1.0)
 	if _font != null:
 		for m in marks:
-			draw_string(_font, Vector2(_to_px(float(m[0]), lo).x + 2.0, size.y - 2.0), String(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9,
+			draw_string(_font, Vector2(_to_px(float(m[0]), lo).x + 2.0, size.y - 2.0), String(m[1]), HORIZONTAL_ALIGNMENT_LEFT,
+				-1, 9,
 				Color(1, 1, 1, 0.4))
 		var said := ""
 		if _drag >= 0 and _drag < points.size():
@@ -135,7 +136,8 @@ func _draw() -> void:
 		elif _hover.x >= 0.0:
 			said = _say(_from_px(_hover).y)
 		if not said.is_empty():
-			draw_string(_font, Vector2(size.x - PAD - 64.0, PAD + 9.0), said, HORIZONTAL_ALIGNMENT_RIGHT, 64.0, 10, Color(1, 1, 1, 0.75))
+			draw_string(_font, Vector2(size.x - PAD - 64.0, PAD + 9.0), said, HORIZONTAL_ALIGNMENT_RIGHT, 64.0, 10,
+				Color(1, 1, 1, 0.75))
 
 
 func _say(v: float) -> String:

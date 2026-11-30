@@ -38,7 +38,8 @@ func _run() -> void:
 	_ok(read["title"] == "" and not String(read["body"]).contains("url:"),
 		"a tablet chapter is read off its screen: no title, no marks (got %s)" % str(read))
 	_ok(own.cast_text("the text") == "the text", "the cast comes from the note's own text")
-	_ok(not own.has_method("test_passage"), "the note's walk has no Test passage of its own: every voice is auditioned on the one")
+	_ok(not own.has_method("test_passage"),
+		"the note's walk has no Test passage of its own: every voice is auditioned on the one")
 	_ok(own.reads_source(), "an edit to the note leaves the note's reading out of date")
 
 	print("-- Cards' walk")

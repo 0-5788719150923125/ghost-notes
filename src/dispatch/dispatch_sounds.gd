@@ -13,12 +13,12 @@ class_name DispatchSounds
 ## picture is drawn (live a frame at a time; in a render, the frames Movie Maker records, which records the sound too). A
 ## pure function of show time: begun again where the show jumped, what goes on picks up where it would be.
 ##
-## Synthesized, as the table's are ([WorkSounds], [Soundscape]; Farnell, "Designing Sound", 2010), rung with [SynthVoices]. The phone's tones are
-## the networks' own (DTMF's two tones a key; the ring the far end sends back, 400 and 450 Hz in pairs). The storms are
-## Jupiter's as NASA's Radio JOVE describes them at 20.1 MHz: Io-B's S-bursts, short pops in clusters over the receiver's
-## hiss; Io-A's L-bursts, long swells of noise. The jet is a moving source ([method _jet]): its whine and roar are heard
-## from where it is, the pitch Doppler-shifted at the speed of sound, louder as it nears, darker as it is far, so the
-## fall can be measured from a video.
+## Synthesized, as the table's are ([WorkSounds], [Soundscape]; Farnell, "Designing Sound", 2010), rung with [SynthVoices]. The
+## phone's tones are the networks' own (DTMF's two tones a key; the ring the far end sends back, 400 and 450 Hz in pairs). The
+## storms are Jupiter's as NASA's Radio JOVE describes them at 20.1 MHz: Io-B's S-bursts, short pops in clusters over the
+## receiver's hiss; Io-A's L-bursts, long swells of noise. The jet is a moving source ([method _jet]): its whine and roar are
+## heard from where it is, the pitch Doppler-shifted at the speed of sound, louder as it nears, darker as it is far, so the fall
+## can be measured from a video.
 ##
 ## Subdued, as the table's: nothing under the voice peaks past [constant PEAK_MOST]; the storms and the jet, which the
 ## voice waits for, a little more ([constant LOUD_MOST]).
@@ -31,8 +31,10 @@ const SOUNDS := {
 }
 ## The storms the receiver opens up on (`<!-- static: 5, surf -->`; bare is popcorn).
 const STORMS := {
-	"popcorn": {"label": "Io-B's crackle", "blurb": "Short pops in clusters, like popcorn or pebbles on a tin roof, over the receiver's hiss - Jupiter's S-bursts."},
-	"surf": {"label": "Io-A's surf", "blurb": "Long swells of noise, rising and falling like surf on a beach - Jupiter's L-bursts."},
+	"popcorn": {"label": "Io-B's crackle",
+		"blurb": "Short pops in clusters, like popcorn or pebbles on a tin roof, over the receiver's hiss - Jupiter's S-bursts."},
+	"surf": {"label": "Io-A's surf",
+		"blurb": "Long swells of noise, rising and falling like surf on a beach - Jupiter's L-bursts."},
 }
 
 ## The sample rate made at, how far ahead of the show the sound is kept, how far the show may jump before it begins again
@@ -108,7 +110,8 @@ const CLIP := LOUD_MOST / SoundEffects.CEILING
 ## How far a thing is to one side before it is heard all the way there (meters), and how far to one side it ever goes.
 const PAN_REACH := 1.1
 const PAN := 0.55
-## The most sounds ringing at once ([SynthVoices]), and the seed of their noise until the show is begun somewhere ([method _restart]).
+## The most sounds ringing at once ([SynthVoices]), and the seed of their noise until the show is begun somewhere ([method
+## _restart]).
 const VOICES := 48
 const BURSTS := 32
 const SEED := 1

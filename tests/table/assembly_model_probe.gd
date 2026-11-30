@@ -1,6 +1,7 @@
 extends Node
 
-## NOT a test. A model looked at ([AssemblyModel], [ModelStudio]): what a hand-written design comes to, in words and from four sides.
+## NOT a test. A model looked at ([AssemblyModel], [ModelStudio]): what a hand-written design comes to, in words and from four
+## sides.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/table/assembly_model_probe.gd 200 --model <file.json> --out <file.png> [--upto N]
 

@@ -6,7 +6,8 @@ extends SceneTree
 ##
 ##   godot --headless --path . --log-file dist/brick4/record.log --script tests/table/assembly_record_probe.gd -- <record's folder> [--top 1.5,0.92] [--deep 0.0015] [--upto K] [--list N]
 ##
-## `--top` is the drawn table's width and depth (meters), `--deep` how far into a solid counts (a contact's slop is 1 mm), `--upto` stops at that step, `--list` how many of the worst to name.
+## `--top` is the drawn table's width and depth (meters), `--deep` how far into a solid counts (a contact's slop is 1 mm),
+## `--upto` stops at that step, `--list` how many of the worst to name.
 
 const CELL := 0.02
 const SHRINK := 0.0002
@@ -55,14 +56,16 @@ func _report(dir: String, top: Vector2, deep: float, upto: int, list_n: int) -> 
 	for q in pieces:
 		var row: Dictionary = Assembly.KINDS[String((q as Dictionary)["kind"])]
 		var tall := float(row["h"]) * Assembly.PLATE
-		_boxes.append([Vector3(float((q as Dictionary)["w"]) * Assembly.STUD * 0.5, tall * 0.5, float((q as Dictionary)["d"]) * Assembly.STUD * 0.5), Vector3(0.0, tall * 0.5, 0.0)])
+		_boxes.append([Vector3(float((q as Dictionary)["w"]) * Assembly.STUD * 0.5, tall * 0.5, float((q as Dictionary)["d"])
+			* Assembly.STUD * 0.5), Vector3(0.0, tall * 0.5, 0.0)])
 	var counts := {}
 	for sn in _req["stock_of"]:
 		counts[String(sn)] = int(counts.get(String(sn), 0)) + 1
 	print("%d pieces, %d steps, %d solids; stocks %s" % [pieces.size(), steps.size(), _tris.size(), counts])
 	for nm in _req["stocks"]:
 		var sd: Dictionary = _req["stocks"][nm]
-		print("  %s: middle %s radius %.3f floor %.3f thing \"%s\"" % [nm, sd["middle"], float(sd["radius"]), float(sd["floor"]), sd["thing"]])
+		print("  %s: middle %s radius %.3f floor %.3f thing \"%s\""
+			% [nm, sd["middle"], float(sd["radius"]), float(sd["floor"]), sd["thing"]])
 	print("plate at %s, %s studs, yaw %.2f" % [_req["base_at"], _req["base_size"], float(_req["yaw"])])
 	var stock_seg: Dictionary = bytes_to_var(FileAccess.get_file_as_bytes(dir.path_join("stock.seg")))
 	var last: PackedFloat32Array = PackedFloat32Array()
@@ -90,7 +93,8 @@ func _report(dir: String, top: Vector2, deep: float, upto: int, list_n: int) -> 
 			var p := _pose(was_rest["poses"], id)
 			var at := _where(id, p.origin, String(was_rest["stock_of"][id]))
 			from_where[at] = int(from_where.get(at, 0)) + 1
-		_look("to step %d (%s), tau %.0f" % [k + 1, String((steps[k] as Dictionary)["do"]), float(seg["tau"])], rest, last, depth, first_in, deep, top, k)
+		_look("to step %d (%s), tau %.0f" % [k + 1, String((steps[k] as Dictionary)["do"]), float(seg["tau"])], rest, last, depth,
+			first_in, deep, top, k)
 		last = rest["poses"]
 		was_rest = rest
 	print("parts built, by where they lay as the stretch began: %s" % from_where)
@@ -100,11 +104,14 @@ func _report(dir: String, top: Vector2, deep: float, upto: int, list_n: int) -> 
 	for i in mini(list_n, worst.size()):
 		var id := int(worst[i])
 		var q: Dictionary = pieces[id]
-		print("  piece %d, %s %s %dx%d: %.1f mm, first at %s, last at %s" % [id, q["color"], q["kind"], int(q["w"]), int(q["d"]), float(depth[id]) * 1000.0, first_in.get(id, "?"), where_in.get(id, "?")])
+		print("  piece %d, %s %s %dx%d: %.1f mm, first at %s, last at %s"
+			% [id, q["color"], q["kind"], int(q["w"]), int(q["d"]), float(depth[id]) * 1000.0, first_in.get(id, "?"),
+			where_in.get(id, "?")])
 
 
 ## One rest looked over: only what moved since the last is tested against the solids.
-func _look(what: String, rest: Dictionary, last: PackedFloat32Array, depth: Dictionary, first_in: Dictionary, deep: float, top: Vector2, _k: int) -> void:
+func _look(what: String, rest: Dictionary, last: PackedFloat32Array, depth: Dictionary, first_in: Dictionary, deep: float,
+	top: Vector2, _k: int) -> void:
 	var poses: PackedFloat32Array = rest["poses"]
 	var states: PackedByteArray = rest["state"]
 	var stock_of: PackedStringArray = rest["stock_of"]
@@ -127,7 +134,8 @@ func _look(what: String, rest: Dictionary, last: PackedFloat32Array, depth: Dict
 		on[at] = int(on.get(at, 0)) + 1
 		low = low.min(x.origin)
 		high = high.max(x.origin)
-		if absf(x.origin.x - (Tables.ORIGIN + Tables.TOP_AT).x) > top.x * 0.5 or absf(x.origin.z - (Tables.ORIGIN + Tables.TOP_AT).y) > top.y * 0.5:
+		if absf(x.origin.x - (Tables.ORIGIN + Tables.TOP_AT).x) > top.x * 0.5 \
+			or absf(x.origin.z - (Tables.ORIGIN + Tables.TOP_AT).y) > top.y * 0.5:
 			past += 1
 		var moved := last.is_empty()
 		if not moved:
@@ -143,7 +151,8 @@ func _look(what: String, rest: Dictionary, last: PackedFloat32Array, depth: Dict
 				depth[id] = maxf(float(depth.get(id, 0.0)), d)
 				where_in[id] = "%s %s" % [_cm(x.origin), solid_at]
 				into_now += 1
-	print("%s: %d loose, %d seated; %s; past the table's edge %d; moved and in a solid %d; lying from %s to %s" % [what, free, seated, on, past, into_now, _cm(low), _cm(high)])
+	print("%s: %d loose, %d seated; %s; past the table's edge %d; moved and in a solid %d; lying from %s to %s"
+		% [what, free, seated, on, past, into_now, _cm(low), _cm(high)])
 
 
 static func _cm(v: Vector3) -> String:
@@ -152,7 +161,8 @@ static func _cm(v: Vector3) -> String:
 
 func _pose(poses: PackedFloat32Array, id: int) -> Transform3D:
 	var i := id * 7
-	return Transform3D(Basis(Quaternion(poses[i + 3], poses[i + 4], poses[i + 5], poses[i + 6])), Vector3(poses[i], poses[i + 1], poses[i + 2]))
+	return Transform3D(Basis(Quaternion(poses[i + 3], poses[i + 4], poses[i + 5], poses[i + 6])),
+		Vector3(poses[i], poses[i + 1], poses[i + 2]))
 
 
 func _where(_id: int, p: Vector3, stock: String) -> String:

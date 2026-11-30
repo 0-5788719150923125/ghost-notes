@@ -28,10 +28,13 @@ func _init() -> void:
 
 	# the settings
 	var s := CameraFollow.settings(own, {"settle": 99.0, "long": "fast"})
-	_ok(is_equal_approx(float(s["settle"]), float(CameraFollow.FIELDS["settle"]["max"])), "a setting past its bounds is kept within them")
+	_ok(is_equal_approx(float(s["settle"]), float(CameraFollow.FIELDS["settle"]["max"])),
+		"a setting past its bounds is kept within them")
 	_ok(is_equal_approx(float(s["ease_in"]), float(own["ease_in"])) and is_equal_approx(float(s["long"]),
-		float(CameraFollow.FIELDS["long"]["default"])), "unset (or not a number), a row stands at the format's own, else at its default")
-	_ok(CameraFollow.sanitize({"settle": 2, "long": "fast", "else": 1.0}) == {"settle": 2.0}, "a card keeps only the numbers it has rows for")
+		float(CameraFollow.FIELDS["long"]["default"])),
+			"unset (or not a number), a row stands at the format's own, else at its default")
+	_ok(CameraFollow.sanitize({"settle": 2, "long": "fast", "else": 1.0}) == {"settle": 2.0},
+		"a card keeps only the numbers it has rows for")
 	var bad: Array = []
 	for k in Format.REGISTRY:
 		for f in Format.follow_of(String(k)):
@@ -62,12 +65,14 @@ func _init() -> void:
 	var slow := _turn(at1, 90.0)
 	var quick := _turn(at2, 90.0)
 	var short_way := _turn(at1, 15.0)
-	_ok(float(quick["t"]) < 0.6 * float(slow["t"]), "a long look arrives in under 0.6 of the time (%.2f s against %.2f s)" % [quick["t"], slow["t"]])
+	_ok(float(quick["t"]) < 0.6 * float(slow["t"]), "a long look arrives in under 0.6 of the time (%.2f s against %.2f s)"
+		% [quick["t"], slow["t"]])
 	_ok(absf(float(slow["t"]) - float(short_way["t"])) < 1.0,
 		"control: at Long looks 1 a long look takes as long as a short look's way (%.2f s, %.2f s)" % [slow["t"], short_way["t"]])
 	var f := CameraFollow.new([1.0])
 	f.configure(at2)
-	_ok(absf(f.arrival(90.0) - float(quick["t"])) < 0.6, "arrival says about what stepping a look takes (%.2f s, %.2f s)" % [f.arrival(90.0), quick["t"]])
+	_ok(absf(f.arrival(90.0) - float(quick["t"])) < 0.6, "arrival says about what stepping a look takes (%.2f s, %.2f s)"
+		% [f.arrival(90.0), quick["t"]])
 
 	# a look turned elsewhere mid-way keeps its pace
 	var cf := _follow(at2)
@@ -79,7 +84,8 @@ func _init() -> void:
 	var nearby := now + (to - now).normalized() * 0.05
 	for i in roundi(0.6 / DT):
 		cf.step([nearby, EYE, 50.0], DT, EYE)
-	_ok(was > 1.5 and cf.quickened() > 1.5, "a look turned elsewhere mid-way keeps its pace (x%.2f, then x%.2f)" % [was, cf.quickened()])
+	_ok(was > 1.5 and cf.quickened() > 1.5, "a look turned elsewhere mid-way keeps its pace (x%.2f, then x%.2f)"
+		% [was, cf.quickened()])
 
 	# never past its top speed
 	var hard := CameraFollow.settings(own, {"settle": 0.4, "ease_in": 0.0, "long": 4.0, "top_speed": 40.0})
@@ -91,15 +97,18 @@ func _init() -> void:
 	# every move eases in, and nowhere jumps
 	var eased := _turn(at2, 60.0)
 	var sudden := _turn(CameraFollow.settings(own, {"long": 2.0, "ease_in": 0.0}), 60.0)
-	_ok(float(eased["first"]) < 0.5 * float(sudden["first"]), "a move eases in: slower over its first fifth of a second (%.2f deg against %.2f with no ease in)"
+	_ok(float(eased["first"]) < 0.5 * float(sudden["first"]),
+		"a move eases in: slower over its first fifth of a second (%.2f deg against %.2f with no ease in)"
 		% [eased["first"], sudden["first"]])
-	_ok(float(quick["jerk"]) < 0.08 * float(quick["peak"]), "nowhere does the turning speed jump (most change in a frame %.2f deg/s of a %.0f peak)"
+	_ok(float(quick["jerk"]) < 0.08 * float(quick["peak"]),
+		"nowhere does the turning speed jump (most change in a frame %.2f deg/s of a %.0f peak)"
 		% [quick["jerk"], quick["peak"]])
 
 	# a pace under 1 arrives sooner
 	_ok(float(_turn(at1, 30.0, 0.5)["t"]) < 0.7 * float(_turn(at1, 30.0)["t"]), "a pace under 1 arrives sooner")
 
-	print("camera_follow_unit: %s (%d checks, %d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
+	print("camera_follow_unit: %s (%d checks, %d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
 

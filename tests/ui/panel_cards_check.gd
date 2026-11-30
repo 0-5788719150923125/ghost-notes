@@ -87,7 +87,8 @@ func _panel(name: String, make: Callable, overflows: bool) -> void:
 		_ok(not card.key.is_empty() and card.key.begins_with(panel.card_prefix + "."),
 			"%s: '%s' has a key of its panel's (%s)" % [name, card.title, card.key])
 		_ok(Card.FAMILIES.has(card.family), "%s: '%s' is of a known family (%s)" % [name, card.title, card.family])
-		_ok(_says(card, panel.card_row), "%s: '%s' says what it is for, on its bar and its chip ('%s')" % [name, card.title, card.blurb])
+		_ok(_says(card, panel.card_row), "%s: '%s' says what it is for, on its bar and its chip ('%s')"
+			% [name, card.title, card.blurb])
 	if overflows:
 		await _brings(name, panel)
 	panel.queue_free()
@@ -108,7 +109,8 @@ func _brings(name: String, panel: SidePanel) -> void:
 	(panel.card_row._chips[last] as Button).gui_input.emit(ev)
 	await get_tree().create_timer(0.4).timeout
 	await _settle()
-	_ok(panel._deck.side_of(last) == 0 and last.body.is_visible_in_tree(), "%s: its chip brings '%s' into view, its rows showing" % [name, last.title])
+	_ok(panel._deck.side_of(last) == 0 and last.body.is_visible_in_tree(), "%s: its chip brings '%s' into view, its rows showing"
+		% [name, last.title])
 
 
 ## A note's own panel: a note with a Sound (a song file) and a format, made in a folder of the test's own. Its
@@ -133,7 +135,8 @@ func _note_panel() -> void:
 	for c in cards:
 		var card: Card = c
 		var want := String((Components.REGISTRY.get(rows.get(card.title, ""), {"blurb": "?"}) as Dictionary)["blurb"])
-		_ok(card.blurb == want and _says(card, np._panel.card_row), "...'%s' says its component's blurb on its bar and its chip" % card.title)
+		_ok(card.blurb == want and _says(card, np._panel.card_row), "...'%s' says its component's blurb on its bar and its chip"
+			% card.title)
 	await _menu_folds(np._panel)
 	np.queue_free()
 	await _settle(1)
@@ -157,8 +160,9 @@ static func _flat(tip: String) -> String:
 	return tip.replace("\n\n", "\u0001").replace("\n", " ").replace("\u0001", "\n\n")
 
 
-## "+" opened as a press opens it, each of its tooltips as it is shown ([method Boot.fold_tooltip], on the label Godot shows a tooltip
-## in): no line of one is wider than a tooltip may be. The control: the widest item's tooltip, unfolded, is wider than that.
+## "+" opened as a press opens it, each of its tooltips as it is shown ([method Boot.fold_tooltip], on the label Godot shows a
+## tooltip in): no line of one is wider than a tooltip may be. The control: the widest item's tooltip, unfolded, is wider than
+## that.
 func _menu_folds(panel: SidePanel) -> void:
 	var pop := panel.plus.get_popup()
 	panel.plus.show_popup()
@@ -183,8 +187,10 @@ func _menu_folds(panel: SidePanel) -> void:
 		for para in _flat(tip).split("\n\n"):
 			unfolded = maxf(unfolded, font.get_string_size(para, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x)
 	pop.hide()
-	_ok(tips > 0 and unfolded > Boot.TIP_MAX_PX, "the control - '+' offers tooltips (%d), the widest %d px unfolded" % [tips, int(unfolded)])
-	_ok(tips > 0 and widest <= Boot.TIP_MAX_PX + 1.0, "'+' shows its tooltips folded: the widest line %d px of %d" % [int(widest), int(Boot.TIP_MAX_PX)])
+	_ok(tips > 0 and unfolded > Boot.TIP_MAX_PX, "the control - '+' offers tooltips (%d), the widest %d px unfolded"
+		% [tips, int(unfolded)])
+	_ok(tips > 0 and widest <= Boot.TIP_MAX_PX + 1.0, "'+' shows its tooltips folded: the widest line %d px of %d"
+		% [int(widest), int(Boot.TIP_MAX_PX)])
 
 
 ## Masking, before a clip is chosen: the framework's panel with one card, the Clip.
@@ -197,7 +203,8 @@ func _masking() -> void:
 	var cards: Array = p.cards() if p != null else []
 	_ok(cards.size() == 1 and (cards[0] as Card).key == "masking.clip",
 		"Masking with no clip: a side panel with a Clip card (%s)" % str(cards.map(func(c: Node) -> String: return (c as Card).key)))
-	_ok(cards.size() == 1 and (cards[0] as Card).blurb == String(Components.REGISTRY["clip"]["blurb"]) and _says(cards[0], p.card_row),
+	_ok(cards.size() == 1 and (cards[0] as Card).blurb == String(Components.REGISTRY["clip"]["blurb"])
+		and _says(cards[0], p.card_row),
 		"...which says what a Clip is for")
 	me.queue_free()
 	await _settle(1)

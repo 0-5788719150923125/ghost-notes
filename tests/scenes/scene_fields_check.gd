@@ -109,15 +109,19 @@ func _run() -> void:
 				moved.append("%s.%s" % [name, key])
 	print("every setting of every scene (%d)" % settings)
 	_ok(settings > 40 and whole == settings, "its rows are whole (%d of %d; %s)" % [whole, settings, ", ".join(broken)])
-	_ok(taken == whole, "told an option the seed would not draw, the scene takes it (%d of %d; not: %s)" % [taken, whole, ", ".join(not_taken)])
-	_ok(still == whole, "told the option the seed draws, nothing else moves (%d of %d; moved: %s)" % [still, whole, ", ".join(moved)])
-	_ok(numbers > 0 and held == numbers, "a number is held to the half it is told, and stops at its range's end (%d of %d; not: %s)"
+	_ok(taken == whole, "told an option the seed would not draw, the scene takes it (%d of %d; not: %s)"
+		% [taken, whole, ", ".join(not_taken)])
+	_ok(still == whole, "told the option the seed draws, nothing else moves (%d of %d; moved: %s)"
+		% [still, whole, ", ".join(moved)])
+	_ok(numbers > 0 and held == numbers,
+		"a number is held to the half it is told, and stops at its range's end (%d of %d; not: %s)"
 		% [held, numbers, ", ".join(loose)])
 
 	print("the inspector's rows")
 	var snow := SceneRoster.fields_of("snowfall")
 	_ok(snow.has("snow") and (snow["snow"]["options"] as Array) == ["", "powder", "flurry", "blizzard", "hoar"]
-		and String(snow["snow"]["type"]) == "enum", "unset first, then each option (%s)" % str(snow.get("snow", {}).get("options", [])))
+		and String(snow["snow"]["type"]) == "enum", "unset first, then each option (%s)"
+			% str(snow.get("snow", {}).get("options", [])))
 	var fractal := SceneRoster.fields_of("fractal_zoom")
 	_ok(fractal.has("family") and (fractal["family"]["options"] as Array).has("julia"),
 		"an option that is an index shows its name (%s)" % str(fractal.get("family", {}).get("options", [])))
@@ -201,7 +205,8 @@ func _number_setting(script: Script, behavior: String, key: String, row: Diction
 		plain.free()
 		var far := hi if float(drawn) - lo < hi - float(drawn) else lo
 		var told := _build(script, behavior, {key: far}, s)
-		out["taken"] = out["taken"] or (told.chosen.get(key) != null and is_equal_approx(float(told.chosen[key]), far) and _dump(told) != base)
+		out["taken"] = out["taken"] \
+			or (told.chosen.get(key) != null and is_equal_approx(float(told.chosen[key]), far) and _dump(told) != base)
 		told.free()
 		var same := _build(script, behavior, {key: [r[0], r[1]]}, s)
 		out["still"] = out["still"] and _dump(same) == base and str(same.chosen.get(key)) == str(drawn)

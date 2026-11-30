@@ -1,25 +1,25 @@
 extends RefCounted
 class_name SheetWriting
 
-## SheetWriting - words written on a sheet by the work ([constant Motions.LAWS] `write`) - a name on a slip, a label, a line on a page,
-## written by an unseen pen as the act goes on. Nothing on a table carries words as it is set; the work writes them, when the script says
-## so.
+## SheetWriting - words written on a sheet by the work ([constant Motions.LAWS] `write`) - a name on a slip, a label, a line on a
+## page, written by an unseen pen as the act goes on. Nothing on a table carries words as it is set; the work writes them, when
+## the script says so.
 ##
-## In a recipe's own hand: the words are in one of [constant CardTable.HANDS] - the hands a written card is written in - written by a pen
-## in that hand's strokes ([Handwriting], [method words]) and drawn on the processor ([method TableInk.picture_of_schedule]: no viewport
-## and no renderer, so it is the same in a test, a render and the app), into a picture whose red is the ink and whose green is when each
-## point of it is put down, stroke by stroke as the hand writes - a pen seen follows the same strokes ([Pen]). A typewriter's words are
-## set from the font's own glyphs instead ([method picture]), line by line, left to right. A thin
-## skin over the sheet's top - bent and folded as the sheet is ([method Props.sheet_lift]) - shows that picture as far as the pen has got
-## (`shaders/sheet_writing.gdshader`). A flexible sheet uses its own top triangles for the ink too ([method conform]), so the ink follows
-## the same surface through a bend.
+## In a recipe's own hand: the words are in one of [constant CardTable.HANDS] - the hands a written card is written in - written
+## by a pen in that hand's strokes ([Handwriting], [method words]) and drawn on the processor ([method
+## TableInk.picture_of_schedule]: no viewport and no renderer, so it is the same in a test, a render and the app), into a picture
+## whose red is the ink and whose green is when each point of it is put down, stroke by stroke as the hand writes - a pen seen
+## follows the same strokes ([Pen]). A typewriter's words are set from the font's own glyphs instead ([method picture]), line by
+## line, left to right. A thin skin over the sheet's top - bent and folded as the sheet is ([method Props.sheet_lift]) - shows
+## that picture as far as the pen has got (`shaders/sheet_writing.gdshader`). A flexible sheet uses its own top triangles for the
+## ink too ([method conform]), so the ink follows the same surface through a bend.
 ##
-## A page, written a line at a time ([method page], next/desk.md): several writes on one sheet go one under another from its head, as
-## lines on a page do, all at one size - words in the sheet's hand, and what TeX lays out ([TableInk]: a formula, a drawing, words with
-## math) in the Hershey hand - so a lesson's working fills a page as it is done. Write K of N puts its ink down while the sheet's
-## `written` goes from K/N to (K+1)/N ([method TableWork._order_writing]), its picture's time packed into that share, and the shader's pen
-## front made N times as sharp to keep it a line. A page that would run off the sheet is written smaller to fit, and says so (`shrunk`):
-## the next lines belong on another sheet.
+## A page, written a line at a time ([method page], next/desk.md): several writes on one sheet go one under another from its head,
+## as lines on a page do, all at one size - words in the sheet's hand, and what TeX lays out ([TableInk]: a formula, a drawing,
+## words with math) in the Hershey hand - so a lesson's working fills a page as it is done. Write K of N puts its ink down while
+## the sheet's `written` goes from K/N to (K+1)/N ([method TableWork._order_writing]), its picture's time packed into that share,
+## and the shader's pen front made N times as sharp to keep it a line. A page that would run off the sheet is written smaller to
+## fit, and says so (`shrunk`): the next lines belong on another sheet.
 
 const SHADER := preload("res://shaders/sheet_writing.gdshader")
 ## The share of a sheet's width and length kept clear round its words, and more for an outline that narrows at its ends
@@ -40,8 +40,8 @@ const WORDS_LEADING := 1.12
 const WORDS_PX := 8.0
 ## How sharp the pen's front is in a sheet's `written` (the shader's `sharp`): a page's is this times its writes.
 const SHARP := 100.0
-## A page: the room between its writes (a share of a line), the largest a hand writes (meters a TeX point: a 15 pt line about 9 mm), and
-## the most pixels a page's picture is on its longer side.
+## A page: the room between its writes (a share of a line), the largest a hand writes (meters a TeX point: a 15 pt line about 9
+## mm), and the most pixels a page's picture is on its longer side.
 const PAGE_GAP := 0.45
 const PAGE_MOST_SCALE := 0.0006
 const PAGE_MOST_PX := 2048
@@ -49,15 +49,18 @@ const PAGE_MOST_PX := 2048
 const SHRUNK_BY := 0.8
 ## How much taller a line of words in a hand is laid than TeX's line, so their letters stand as tall as TeX's on one page.
 const WORDS_TALLER := 1.35
-## A write's time, for a pen seen ([method TableWork._pen_nib]): the seconds it takes to come down to its first stroke, and to lift clear
-## after its last, at the hand's own pace - the ink is put down between - and the seconds a hand takes over a letter of words.
+## A write's time, for a pen seen ([method TableWork._pen_nib]): the seconds it takes to come down to its first stroke, and to
+## lift clear after its last, at the hand's own pace - the ink is put down between - and the seconds a hand takes over a letter of
+## words.
 const PEN_LEAD := 0.6
 const PEN_TAIL := 0.45
 const WORD_LETTER := 0.12
 
 
-## Lay the ink on the sheet's own top triangles, with its picture's original bounds. [param to_node] takes the built surface into the ink node's space.
-static func conform(ink: MeshInstance3D, sheet: Dictionary, vertices: PackedVector3Array, triangles: PackedInt32Array, to_node: Transform3D) -> void:
+## Lay the ink on the sheet's own top triangles, with its picture's original bounds. [param to_node] takes the built surface into
+## the ink node's space.
+static func conform(ink: MeshInstance3D, sheet: Dictionary, vertices: PackedVector3Array, triangles: PackedInt32Array,
+	to_node: Transform3D) -> void:
 	var place: Transform3D = sheet["place"]
 	var back := place.affine_inverse()
 	var lo := Vector2.INF
@@ -79,7 +82,9 @@ static func conform(ink: MeshInstance3D, sheet: Dictionary, vertices: PackedVect
 		var top := true
 		for j in 3:
 			var p := flat[triangles[k + j]]
-			var y := float(sheet["thick"]) + Props.sheet_lift(p.x - float(sheet["x0"]), p.z - float(sheet["z0"]), float(sheet["w"]), float(sheet["l"]), float(sheet["bend"]), float(sheet["fold"]))
+			var y := float(sheet["thick"]) \
+				+ Props.sheet_lift(p.x - float(sheet["x0"]), p.z - float(sheet["z0"]), float(sheet["w"]), float(sheet["l"]),
+				float(sheet["bend"]), float(sheet["fold"]))
 			top = top and absf(p.y - y) < 0.00002
 		if not top:
 			continue
@@ -97,17 +102,20 @@ static func conform(ink: MeshInstance3D, sheet: Dictionary, vertices: PackedVect
 		ink.mesh = st.commit()
 
 
-## The hand [param hand] ([constant CardTable.HANDS]) is written in by a pen ([Handwriting]), or "" for one that is set (a typewriter's).
+## The hand [param hand] ([constant CardTable.HANDS]) is written in by a pen ([Handwriting]), or "" for one that is set (a
+## typewriter's).
 static func stroke_hand(hand: String) -> String:
 	return String((CardTable.HANDS.get(hand, CardTable.HANDS["neat"]) as Dictionary).get("strokes", ""))
 
 
-## [param text] written by a pen in hand [param hand] (one [method stroke_hand] names), its own lines broken further at spaces - at
-## [param width] TeX points where that is given, else into as many lines (up to [constant MOST_LINES]) as bring the whole nearest to
-## [param aspect] wide for its height - each line [param centered] or from the left, [param step] TeX points apart (a page's rules;
-## 0 for the hand's own), by the hand seeded [param seed]. `{strokes (the hand's schedule, [method Ink.schedule]: TeX points from
-## the block's top left), seconds, size (TeX points), lines, ascent (the first line's baseline, down from the top)}`.
-static func words(text: String, hand: String, seed: int, aspect := 1.0, width := 0.0, centered := false, step := 0.0) -> Dictionary:
+## [param text] written by a pen in hand [param hand] (one [method stroke_hand] names), its own lines broken further at spaces -
+## at [param width] TeX points where that is given, else into as many lines (up to [constant MOST_LINES]) as bring the whole
+## nearest to [param aspect] wide for its height - each line [param centered] or from the left, [param step] TeX points apart (a
+## page's rules; 0 for the hand's own), by the hand seeded [param seed]. `{strokes (the hand's schedule, [method Ink.schedule]:
+## TeX points from the block's top left), seconds, size (TeX points), lines, ascent (the first line's baseline, down from the
+## top)}`.
+static func words(text: String, hand: String, seed: int, aspect := 1.0, width := 0.0, centered := false,
+	step := 0.0) -> Dictionary:
 	var h := Handwriting.of(stroke_hand(hand))
 	var own := text.split("\n", false)
 	if own.is_empty():
@@ -142,13 +150,14 @@ static func words(text: String, hand: String, seed: int, aspect := 1.0, width :=
 		"size": Vector2(wide, tall), "lines": lines.size(), "ascent": asc}
 
 
-## A line of words in hand [param h] ([Handwriting]): its reach above and below the line and a little room, never less than TeX's line.
+## A line of words in hand [param h] ([Handwriting]): its reach above and below the line and a little room, never less than TeX's
+## line.
 static func _words_step(h: String) -> float:
 	return maxf(TableInk.LINE_PT, (Handwriting.ascent_px(h) + Handwriting.descent_px(h)) / Handwriting.PX_PER_PT * WORDS_LEADING)
 
 
-## The lines [param own] is written in by hand [param h]: each broken at spaces into as many (up to [constant MOST_LINES] in all) as
-## bring the whole nearest to [param aspect] wide for its height.
+## The lines [param own] is written in by hand [param h]: each broken at spaces into as many (up to [constant MOST_LINES] in all)
+## as bring the whole nearest to [param aspect] wide for its height.
 static func _broken_hand(own: PackedStringArray, h: String, aspect: float) -> PackedStringArray:
 	var total := 0.0
 	for line in own:
@@ -169,7 +178,8 @@ static func _broken_hand(own: PackedStringArray, h: String, aspect: float) -> Pa
 	return best
 
 
-## [param own] lines broken at spaces so none runs past [param width] TeX points in hand [param h] (a word longer than that stands alone).
+## [param own] lines broken at spaces so none runs past [param width] TeX points in hand [param h] (a word longer than that stands
+## alone).
 static func _wrapped_hand(own: PackedStringArray, h: String, width: float) -> PackedStringArray:
 	var out := PackedStringArray()
 	for line in own:
@@ -244,7 +254,8 @@ static func picture(text: String, hand: String, aspect: float) -> Image:
 							continue
 						# put down line by line, left to right along the line - the last point at 0.98, so all of it is
 						# written by the pen's end
-						var when := (float(li) + clampf((float(x) - (float(PAD) + (width - line_w) * 0.5)) / line_w, 0.0, 1.0)) / float(lines.size()) * 0.98
+						var when := (float(li) + clampf((float(x) - (float(PAD) + (width - line_w) * 0.5)) / line_w, 0.0, 1.0)) \
+							/ float(lines.size()) * 0.98
 						var was := img.get_pixel(x, y)
 						img.set_pixel(x, y, Color(maxf(was.r, cov), when if was.r <= 0.0 else minf(was.g, when), 0.0, 1.0))
 			pen += float(gd["advance"])
@@ -296,8 +307,8 @@ static func _wrapped(own: PackedStringArray, font: FontFile, px: int, n: int) ->
 	return out
 
 
-## The words on sheet [param sheet] ([method Props.sheet_top]), in [param hand] and [param ink]: a skin over its top, in the space the
-## sheet was built in, its [code]written[/code] how far the pen has got (0 at first).
+## The words on sheet [param sheet] ([method Props.sheet_top]), in [param hand] and [param ink]: a skin over its top, in the space
+## the sheet was built in, its [code]written[/code] how far the pen has got (0 at first).
 static func node(sheet: Dictionary, text: String, hand: String, ink: Color, seed := 1) -> MeshInstance3D:
 	var w := float(sheet["w"])
 	var l := float(sheet["l"])
@@ -360,18 +371,18 @@ static func room_of(sheet: Dictionary) -> Vector2:
 	return Vector2(w * (1.0 - 2.0 * margin), l * (1.0 - 2.0 * margin))
 
 
-## A page of writes (see the class note): [param items] in the order they are written - each `{text, hand}` for words in a hand, or
-## `{rec}` for TeX's record of a formula, a drawing or words with math ([method TableInk.record_in]) - laid one under another from the
-## head of a room [param room] (meters) and written by the hand seeded [param seed] ([param outlines] the ink's `fonts`).
-## `{image, sharp, shrunk, missing, layout}`: R the ink, G when it is put down - item K of N in K/N to (K+1)/N, its ink between its lead
-## and its tail ([constant PEN_LEAD], [constant PEN_TAIL]). `layout` is where everything is, for a pen seen and for what points
-## ([method TableWork._pen_nib], [method TableWork._point_nib]): `{scale (meters a point), pt (the page's size in points), items: [{x, y,
-## w, h (its box), ox, oy (a record's origin: x 0 on its baseline), strokes, seconds, lead, ink (its time's shares), lines (words'),
-## anchors ({name: Rect2}, the page's points)}]}`.
+## A page of writes (see the class note): [param items] in the order they are written - each `{text, hand}` for words in a hand,
+## or `{rec}` for TeX's record of a formula, a drawing or words with math ([method TableInk.record_in]) - laid one under another
+## from the head of a room [param room] (meters) and written by the hand seeded [param seed] ([param outlines] the ink's `fonts`).
+## `{image, sharp, shrunk, missing, layout}`: R the ink, G when it is put down - item K of N in K/N to (K+1)/N, its ink between
+## its lead and its tail ([constant PEN_LEAD], [constant PEN_TAIL]). `layout` is where everything is, for a pen seen and for what
+## points ([method TableWork._pen_nib], [method TableWork._point_nib]): `{scale (meters a point), pt (the page's size in points),
+## items: [{x, y, w, h (its box), ox, oy (a record's origin: x 0 on its baseline), strokes, seconds, lead, ink (its time's
+## shares), lines (words'), anchors ({name: Rect2}, the page's points)}]}`.
 static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = {}) -> Dictionary:
 	var n := maxi(items.size(), 1)
-	# each item's size in TeX points: TeX's own for a record; words a pen writes, their strokes' ([method words]); a typewriter's, their
-	# picture, a line of it a line's height
+	# each item's size in TeX points: TeX's own for a record; words a pen writes, their strokes' ([method words]); a typewriter's,
+	# their picture, a line of it a line's height
 	var sizes: Array = []
 	var typed: Array = []
 	var written: Array = []
@@ -442,7 +453,8 @@ static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = 
 			part = typed[k]
 			part.clear_mipmaps()
 			part.convert(Image.FORMAT_RGBAH)
-			part.resize(maxi(int(round((sizes[k] as Vector2).x * px)), 1), maxi(int(round((sizes[k] as Vector2).y * px)), 1), Image.INTERPOLATE_BILINEAR)
+			part.resize(maxi(int(round((sizes[k] as Vector2).x * px)), 1), maxi(int(round((sizes[k] as Vector2).y * px)), 1),
+				Image.INTERPOLATE_BILINEAR)
 			seconds = maxf(1.0, float(String(d.get("text", "")).strip_edges().length()) * WORD_LETTER)
 		# a drawing stands in the middle of its line, words and formulas at its start
 		var x0 := int(round((pt.x - float(part.get_width()) / px) * 0.5 * px)) if bool(rec.get("figure", false)) else 0
@@ -451,8 +463,10 @@ static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = 
 		var ink := seconds / total
 		_blit(img, part, Vector2i(x0, int(round(y * px))), float(k) / float(n), 1.0 / float(n), lead, ink)
 		# ...and where it is, for a pen seen and for what points at it
-		var at := {"x": float(x0) / px, "y": y, "w": float(part.get_width()) / px, "h": (sizes[k] as Vector2).y, "strokes": strokes,
-			"seconds": seconds, "lead": lead, "ink": ink, "lines": maxi(int(round((sizes[k] as Vector2).y / (TableInk.LINE_PT * WORDS_TALLER))), 1),
+		var at := {"x": float(x0) / px, "y": y, "w": float(part.get_width()) / px, "h": (sizes[k] as Vector2).y,
+			"strokes": strokes,
+			"seconds": seconds, "lead": lead, "ink": ink,
+				"lines": maxi(int(round((sizes[k] as Vector2).y / (TableInk.LINE_PT * WORDS_TALLER))), 1),
 			"anchors": {}}
 		if not (written[k] as Dictionary).is_empty():
 			# (a pen's words: their strokes from the block's top left)
@@ -465,7 +479,8 @@ static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = 
 			for nm in named:
 				var b: Variant = named[nm]
 				if b is Array and (b as Array).size() == 4:
-					(at["anchors"] as Dictionary)[String(nm)] = Rect2(float(at["ox"]) + float(b[0]), float(at["oy"]) + float(b[1]),
+					(at["anchors"] as Dictionary)[String(nm)] = Rect2(float(at["ox"]) + float(b[0]), float(at["oy"])
+						+ float(b[1]),
 						float(b[2]) - float(b[0]), float(b[3]) - float(b[1]))
 		laid.append(at)
 		y += (sizes[k] as Vector2).y + TableInk.LINE_PT * PAGE_GAP
@@ -474,17 +489,18 @@ static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = 
 		"layout": {"scale": scale, "pt": pt, "items": laid}}
 
 
-## How fast a hand crosses a line out, against its writing speed ([constant Ink.PEN_SPEED]), and how far past the line's ends it runs
-## (TeX points).
+## How fast a hand crosses a line out, against its writing speed ([constant Ink.PEN_SPEED]), and how far past the line's ends it
+## runs (TeX points).
 const STRIKE_SPEED := 2.2
 const STRIKE_PAST := 2.0
 
 
-## Line [param target] of [param laid] crossed out on [param img] ([param px] pixels a point) as item [param k] of [param n]: a slightly
-## uneven stroke through the middle of its box, drawn at a hand's pace in that item's share of the page's time - and its layout entry, its
-## stroke for a pen seen to follow. A target that is not an earlier line strikes nothing.
+## Line [param target] of [param laid] crossed out on [param img] ([param px] pixels a point) as item [param k] of [param n]: a
+## slightly uneven stroke through the middle of its box, drawn at a hand's pace in that item's share of the page's time - and its
+## layout entry, its stroke for a pen seen to follow. A target that is not an earlier line strikes nothing.
 static func _strike(img: Image, laid: Array, target: int, px: float, k: int, n: int, seed: int) -> Dictionary:
-	var none := {"x": 0.0, "y": 0.0, "w": 0.0, "h": 0.0, "strokes": [], "seconds": 0.0, "lead": 0.0, "ink": 0.0, "lines": 1, "anchors": {}}
+	var none := {"x": 0.0, "y": 0.0, "w": 0.0, "h": 0.0, "strokes": [], "seconds": 0.0, "lead": 0.0, "ink": 0.0, "lines": 1,
+		"anchors": {}}
 	if target < 0 or target >= laid.size() or float((laid[target] as Dictionary)["w"]) <= 0.0:
 		return none
 	var b: Dictionary = laid[target]
@@ -515,11 +531,12 @@ static func _strike(img: Image, laid: Array, target: int, px: float, k: int, n: 
 		var wb := base + (lead + at / length * ink) * share
 		TableInk._segment(img, pts[i - 1] * px, pts[i] * px, r, wa, wb, 1.0)
 	return {"x": float(b["x"]), "y": float(b["y"]), "w": float(b["w"]), "h": float(b["h"]), "ox": 0.0, "oy": 0.0,
-		"strokes": [{"points": pts, "t0": 0.0, "t1": seconds}], "seconds": seconds, "lead": lead, "ink": ink, "lines": 1, "anchors": {}}
+		"strokes": [{"points": pts, "t0": 0.0, "t1": seconds}], "seconds": seconds, "lead": lead, "ink": ink, "lines": 1,
+			"anchors": {}}
 
 
-## [param part]'s ink laid onto [param img] at [param at], its time put into [param base] + [param share] of the page's - the part's own
-## 0 to 0.98 into the [param ink] share of that after the [param lead] share.
+## [param part]'s ink laid onto [param img] at [param at], its time put into [param base] + [param share] of the page's - the
+## part's own 0 to 0.98 into the [param ink] share of that after the [param lead] share.
 static func _blit(img: Image, part: Image, at: Vector2i, base: float, share: float, lead := 0.0, ink := 1.0) -> void:
 	for yy in part.get_height():
 		var y := at.y + yy
@@ -542,8 +559,8 @@ static func _font_of(hand: String) -> FontFile:
 	return load(String(row["file"]))
 
 
-## The page on sheet [param sheet] ([method Props.sheet_top]): a skin over the whole of its room, showing [param pic] ([method page]'s
-## answer) in [param ink], its [code]written[/code] how far the pen has got (0 at first).
+## The page on sheet [param sheet] ([method Props.sheet_top]): a skin over the whole of its room, showing [param pic] ([method
+## page]'s answer) in [param ink], its [code]written[/code] how far the pen has got (0 at first).
 static func page_node(sheet: Dictionary, pic: Dictionary, ink: Color) -> MeshInstance3D:
 	var w := float(sheet["w"])
 	var l := float(sheet["l"])
@@ -565,8 +582,10 @@ static func page_node(sheet: Dictionary, pic: Dictionary, ink: Color) -> MeshIns
 				var u := float(q[0]) / float(GRID.x)
 				var v := float(q[1]) / float(GRID.y)
 				var p: Vector3 = top.call(x0 + u * box.x, z0 + v * box.y)
-				var nrm: Vector3 = ((top.call(x0 + u * box.x, z0 + v * box.y + 0.001) as Vector3) - (top.call(x0 + u * box.x, z0 + v * box.y - 0.001) as Vector3)).cross(
-					(top.call(x0 + u * box.x + 0.001, z0 + v * box.y) as Vector3) - (top.call(x0 + u * box.x - 0.001, z0 + v * box.y) as Vector3)).normalized()
+				var nrm: Vector3 = ((top.call(x0 + u * box.x, z0 + v * box.y + 0.001) as Vector3)
+					- (top.call(x0 + u * box.x, z0 + v * box.y - 0.001) as Vector3)).cross(
+					(top.call(x0 + u * box.x + 0.001, z0 + v * box.y) as Vector3)
+						- (top.call(x0 + u * box.x - 0.001, z0 + v * box.y) as Vector3)).normalized()
 				corners.append([place * p, (place.basis * nrm).normalized(), Vector2(u, v)])
 			for k in [0, 1, 2, 0, 2, 3]:
 				st.set_normal(corners[k][1])

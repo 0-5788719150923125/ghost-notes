@@ -2,12 +2,12 @@ extends RefCounted
 class_name PropPictures
 
 ## PropPictures - the pictures a card shows of props, by the hash of what each is ([method ThingLibrary.hash_of]): taken by
-## [PropStudio] one at a time, kept on the library's `pictures` shelf where the library may be written ([method Library.writable]),
-## and held here once taken or read. A picture kept on the shelf is read on a worker, a few at a time; one never taken is taken in
-## the order asked, the props wanted now ([method want], [method of]) before those only made ready ([method prepare]), which wait no
-## longer once the shelf asking for them closes. A prop built by code rather than from a spec is asked for with what makes it
-## ([method of_made]): asked as `[hash, maker, null]`, wherever a spec's `[hash, thing, materials]` goes. A process that takes no
-## pictures answers null for each.
+## [PropStudio] one at a time, kept on the library's `pictures` shelf where the library may be written ([method
+## Library.writable]), and held here once taken or read. A picture kept on the shelf is read on a worker, a few at a time; one
+## never taken is taken in the order asked, the props wanted now ([method want], [method of]) before those only made ready
+## ([method prepare]), which wait no longer once the shelf asking for them closes. A prop built by code rather than from a spec is
+## asked for with what makes it ([method of_made]): asked as `[hash, maker, null]`, wherever a spec's `[hash, thing, materials]`
+## goes. A process that takes no pictures answers null for each.
 
 ## How many kept pictures one worker reads before the next are asked for.
 const READ_AT_ONCE := 24
@@ -83,7 +83,8 @@ func want(asked: Array) -> void:
 
 
 ## The props [param asked] (each `[hash, thing, materials]`) made ready in place of those before: each never taken is taken once
-## nothing is wanted, so it is kept by the time it is. One already kept is left on the shelf until it is wanted; [] stops the rest.
+## nothing is wanted, so it is kept by the time it is. One already kept is left on the shelf until it is wanted; [] stops the
+## rest.
 func prepare(asked: Array) -> void:
 	var wanted := {}
 	for q in _queue:
@@ -195,3 +196,9 @@ func _pump() -> void:
 			_images[String(q[0])] = got["image"]
 			_sizes[String(q[0])] = String(got["size"])
 	_pumping = false
+
+
+## The read of kept pictures let go, never waited for, as this goes ([Workers]).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		Workers.release(_read_task)

@@ -8,22 +8,23 @@ extends Node
 ## - With nothing chosen a part is the desk's own make, its role's prop shipped in data/props (the control: the cup of pencils is
 ##   another make).
 ## - A kept prop chosen is built standing on y = 0, centered, at its own size where it is within the part's height, and made that
-##   height where it is not (the control: one too tall is scaled, one that fits is not); a name the library lacks is the desk's own.
+##   height where it is not (the control: one too tall is scaled, one that fits is not); a name the library lacks is the desk's
+##   own.
 ## - A choice is none, a kept prop's name or taken off; anything else is refused (a draw by number among them).
 ## - The Dex's choice for a part offers its own make and every kept and seen prop, first filtered by the part's words; the one
 ##   chosen now says so; Use hands a kept prop, or a seen prop kept in the library first.
 ## - The format keeps a choice in its block and hands it to the desk's document; one for no part, or of no shape, is refused.
 ## - A spare thing's × takes it off the desk (kept as `{aside: true}`, left off the desk built) and "+ Add a prop" sets it out
 ##   again; the terminal's × stands grayed and refuses (the control), as the switch's does while the script throws it.
-## - The desk and the roots stand first on the card ([DispatchDesk], [DispatchRoots]), never taken off: the hollow's own until rolled
-##   (the block says nothing of them); a property set stays when rolled, and a roll draws the rest from a number of its own, kept in
-##   the block and read by the format (four legs drawn - the control, the desk's own, none); the desk's own takes it back; Choose…
-##   offers the desk's own and drawn desks, Use keeping one; the roots roll too, and are pictured and turned in 3D, grown round the
-##   desk, which stands with them. The phones' entry carries their colors (each its own from a palette, or all the make's): a palette
-##   set is kept in the block, read by the format and paints them (the control: the desk's own palette). The terminal's, the radar's
-##   and the receiver's entries carry their glass's colors, kept apart from the make chosen: one picked is taken by the terminal's
-##   power light, the lights the two throw and the receiver's dial lamp, and draws each screen while the note plays (the controls:
-##   the desk's own lamps, lights and screens).
+## - The desk and the roots stand first on the card ([DispatchDesk], [DispatchRoots]), never taken off: the hollow's own until
+##   rolled (the block says nothing of them); a property set stays when rolled, and a roll draws the rest from a number of its
+##   own, kept in the block and read by the format (four legs drawn - the control, the desk's own, none); the desk's own takes it
+##   back; Choose… offers the desk's own and drawn desks, Use keeping one; the roots roll too, and are pictured and turned in 3D,
+##   grown round the desk, which stands with them. The phones' entry carries their colors (each its own from a palette, or all the
+##   make's): a palette set is kept in the block, read by the format and paints them (the control: the desk's own palette). The
+##   terminal's, the radar's and the receiver's entries carry their glass's colors, kept apart from the make chosen: one picked is
+##   taken by the terminal's power light, the lights the two throw and the receiver's dial lamp, and draws each screen while the
+##   note plays (the controls: the desk's own lamps, lights and screens).
 ## - The card's rows: every thing the desk works, the mug and the cup of pencils first, each with Choose… (which opens the Dex
 ##   on its makes, Use choosing for the desk) and Keep, the clock and the tablet only where the script uses them; the Dex on its
 ##   own offers the desk's things and a desk's things to keep, never a desk's mat.
@@ -87,21 +88,26 @@ func _makes() -> void:
 	var seed := 4242
 	var own := _desk_made("mug", {}, seed)
 	var shipped := _shipped("mug")
-	_ok((own["size"] as AABB).is_equal_approx(shipped["size"] as AABB), "with nothing chosen the mug is its role's own prop (%s, %s)" % [own["size"], shipped["size"]])
+	_ok((own["size"] as AABB).is_equal_approx(shipped["size"] as AABB),
+		"with nothing chosen the mug is its role's own prop (%s, %s)" % [own["size"], shipped["size"]])
 	var cup := _desk_made("pencil_cup", {}, seed)
 	var cup_shipped := _shipped("pencil_cup")
-	_ok((cup["size"] as AABB).is_equal_approx(cup_shipped["size"] as AABB) and not (cup["size"] as AABB).is_equal_approx(own["size"] as AABB),
+	_ok((cup["size"] as AABB).is_equal_approx(cup_shipped["size"] as AABB)
+		and not (cup["size"] as AABB).is_equal_approx(own["size"] as AABB),
 		"and the cup of pencils its own (the control: another make than the mug)")
 	for n in [own, cup, shipped, cup_shipped]:
 		(n["node"] as Node).free()
 	# kept props: one too tall for a mug, one that fits
-	ThingLibrary.keep({"name": "tall vase", "parts": [{"shape": "lathe", "material": "glaze", "profile": [[0, 0], [5, 0], [6, 40], [0, 40]]}]},
+	ThingLibrary.keep({"name": "tall vase",
+		"parts": [{"shape": "lathe", "material": "glaze", "profile": [[0, 0], [5, 0], [6, 40], [0, 40]]}]},
 		{"glaze": {"kind": "ceramic", "color": "#335577"}}, "a tall vase")
-	ThingLibrary.keep({"name": "tin cup", "parts": [{"shape": "lathe", "material": "tin", "profile": [[0, 0], [4, 0], [4, 9], [0, 9]]}],
+	ThingLibrary.keep({"name": "tin cup",
+		"parts": [{"shape": "lathe", "material": "tin", "profile": [[0, 0], [4, 0], [4, 9], [0, 9]]}],
 		"at": [30, 10]}, {"tin": {"kind": "metal", "color": "#aaaaaa"}}, "a tin cup")
 	var vase := PropMakes.made("mug", {"kept": "tall vase"}, seed)
 	var vb: AABB = vase["size"]
-	_ok(absf(vb.size.y - 0.13) < 0.002 and absf(vb.position.y) < 0.001, "a kept prop too tall for the part is made its height, standing on the ground (%s)" % vb)
+	_ok(absf(vb.size.y - 0.13) < 0.002 and absf(vb.position.y) < 0.001,
+		"a kept prop too tall for the part is made its height, standing on the ground (%s)" % vb)
 	var tin := PropMakes.made("mug", {"kept": "tin cup"}, seed)
 	var tb: AABB = tin["size"]
 	_ok(absf(tb.size.y - 0.09) < 0.002 and absf(tb.get_center().x) < 0.002 and absf(tb.get_center().z) < 0.002,
@@ -116,7 +122,8 @@ func _makes() -> void:
 func _choices() -> void:
 	_ok(PropMakes.valid({}) and PropMakes.valid({"kept": "tin cup"}) and PropMakes.valid({"aside": true}),
 		"none, a kept prop's name and taken off are choices")
-	_ok(not PropMakes.valid({"kept": ""}) and not PropMakes.valid({"recipe": "mug", "seed": 3}) and not PropMakes.valid("mug") and not PropMakes.valid({"kept": 5}),
+	_ok(not PropMakes.valid({"kept": ""}) and not PropMakes.valid({"recipe": "mug", "seed": 3}) and not PropMakes.valid("mug")
+		and not PropMakes.valid({"kept": 5}),
 		"the control: an empty name, a draw by number and what is no choice are refused")
 	_ok(PropMakes.name_of("mug", {}) == "The mug" and PropMakes.name_of("mug", {"kept": "tin cup"}) == "tin cup",
 		"a choice is named for what it is")
@@ -125,7 +132,9 @@ func _choices() -> void:
 ## The Dex's choice for the mug.
 func _shelf() -> void:
 	var seen_ep := TableEpisode.open("elsewhere", 3)
-	seen_ep.write_json("table", {"things": [{"name": "enamel mug", "parts": [{"shape": "lathe", "material": "enamel", "profile": [[0, 0], [4, 0], [4, 8], [0, 8]]}]}],
+	seen_ep.write_json("table",
+		{"things": [{"name": "enamel mug",
+		"parts": [{"shape": "lathe", "material": "enamel", "profile": [[0, 0], [4, 0], [4, 8], [0, 8]]}]}],
 		"materials": {"enamel": {"kind": "painted", "color": "#eeeeee"}}})
 	var lib := LibraryProps.new()
 	var choice := [{}]
@@ -141,81 +150,103 @@ func _shelf() -> void:
 	var kept := offers.filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "kept_makes").map(func(o: Dictionary) -> String: return String(o["name"]))
 	var seen := offers.filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "seen_makes")
 	_ok(drawn.size() == 1 and kept.has("tin cup") and kept.has("tall vase") and seen.size() == 1,
-		"the mug's makes: the desk's own, every kept prop and every seen one (%d, %s, %d)" % [drawn.size(), str(kept), seen.size()])
-	_ok(shelf.title() == "The mug" and shelf.find() == "mug" and String(shelf.adds().get("verb", "")) == "Use", "the Dex opens on them filtered by the part's words, each to Use")
+		"the mug's makes: the desk's own, every kept prop and every seen one (%d, %s, %d)"
+			% [drawn.size(), str(kept), seen.size()])
+	_ok(shelf.title() == "The mug" and shelf.find() == "mug" and String(shelf.adds().get("verb", "")) == "Use",
+		"the Dex opens on them filtered by the part's words, each to Use")
 	var chosen_now := offers.filter(func(o: Dictionary) -> bool: return not (o["verbs"] as Array).is_empty()).map(func(o: Dictionary) -> String: return String(o["key"]))
 	_ok(chosen_now == ["own"], "the one chosen now says so (%s)" % str(chosen_now))
 	_ok(shelf.add("kept:tin cup").is_empty() and choice[0] == {"kept": "tin cup"}, "Use on a kept prop chooses it by name")
 	var after := shelf.offers().filter(func(o: Dictionary) -> bool: return not (o["verbs"] as Array).is_empty()).map(func(o: Dictionary) -> String: return String(o["key"]))
 	_ok(after == ["kept:tin cup"], "and from then it is the one that says so (%s)" % str(after))
-	_ok(shelf.add(String(seen[0]["key"])).is_empty() and choice[0] == {"kept": "enamel mug"} and not ThingLibrary.read("enamel mug").is_empty(),
+	_ok(shelf.add(String(seen[0]["key"])).is_empty() and choice[0] == {"kept": "enamel mug"}
+		and not ThingLibrary.read("enamel mug").is_empty(),
 		"Use on a seen prop keeps it in the library first and chooses it by name (%s)" % str(choice[0]))
-	_ok(not shelf.add("draw:3").is_empty() and choice[0] == {"kept": "enamel mug"}, "the control: what it does not offer chooses nothing")
+	_ok(not shelf.add("draw:3").is_empty() and choice[0] == {"kept": "enamel mug"},
+		"the control: what it does not offer chooses nothing")
 	lib.settle()
 
 
 ## The format's block, the card's rows and the Dex on its own.
 func _format_and_card() -> void:
 	var fmt := DispatchRows.for_note({})
-	_ok(fmt.choose("mug", {"kept": "tin cup"}).is_empty() and fmt.things() == {"mug": PropMakes.chosen({"kept": "tin cup"})}, "the format keeps a choice")
+	_ok(fmt.choose("mug", {"kept": "tin cup"}).is_empty() and fmt.things() == {"mug": PropMakes.chosen({"kept": "tin cup"})},
+		"the format keeps a choice")
 	_ok(not fmt.choose("bookshelf", {}).is_empty() and not fmt.choose("mug", {"kept": ""}).is_empty()
 		and not fmt.choose("printer", {"recipe": "mug", "seed": 2}).is_empty() and fmt.things().size() == 1,
 		"the control: a choice for no part, of no shape, or a draw by number, is refused")
 	var block := fmt.capture()
 	var again := DispatchRows.for_note({})
 	again.apply(block)
-	_ok(again.things() == fmt.things() and (fmt.document()["things"] as Dictionary) == fmt.things(), "it is kept in the block and handed to the desk's document")
-	again.apply({"seed": 3, "things": {"bookshelf": {"kept": "tin cup"}, "printer": {"recipe": "mug", "seed": 1}, "mug": "a mug"}})
+	_ok(again.things() == fmt.things() and (fmt.document()["things"] as Dictionary) == fmt.things(),
+		"it is kept in the block and handed to the desk's document")
+	again.apply({"seed": 3,
+		"things": {"bookshelf": {"kept": "tin cup"}, "printer": {"recipe": "mug", "seed": 1}, "mug": "a mug"}})
 	_ok(again.things().is_empty(), "the control: a block's choices for no part, a draw by number, or of no shape are dropped")
 	var sec := DispatchProps.new(fmt)
 	var rows := sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]).begins_with("role:"))
 	var keys: Array = rows.map(func(r: Dictionary) -> String: return String(r["key"]))
-	_ok(keys.slice(0, 2) == ["role:mug", "role:pencil_cup"] and keys.has("role:terminal") and keys.has("role:phone") and not keys.has("role:clock"),
-		"the card's rows: the mug and the cup, then every thing the desk works, no clock its script does not use (%s)" % str(keys))
+	_ok(keys.slice(0, 2) == ["role:mug", "role:pencil_cup"] and keys.has("role:terminal") and keys.has("role:phone")
+		and not keys.has("role:clock"),
+		"the card's rows: the mug and the cup, then every thing the desk works, no clock its script does not use (%s)"
+			% str(keys))
 	var mug_row: Dictionary = rows[0]
 	var verbs: Array = (mug_row["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"]))
 	_ok(String(mug_row["name"]) == "tin cup" and verbs.has("choose") and verbs.has("own") and not verbs.has("keep")
-		and bool((mug_row["verbs"] as Array)[0].get("opens", false)), "the mug's row names its make and offers Choose… and the desk's own; Keep is its 3D view's (%s)" % str(verbs))
+		and bool((mug_row["verbs"] as Array)[0].get("opens", false)),
+			"the mug's row names its make and offers Choose… and the desk's own; Keep is its 3D view's (%s)" % str(verbs))
 	var choices := sec.choices("role:mug")
 	_ok(choices is MakeShelf and sec.choices("role:terminal") is MakeShelf and sec.choices("role:bookshelf") == null,
 		"Choose… opens the Dex on a part's makes (the control: no such part has none)")
-	_ok(choices.add("kept:tall vase").is_empty() and fmt.things()["mug"] == PropMakes.chosen({"kept": "tall vase"}), "Use there chooses for the desk")
+	_ok(choices.add("kept:tall vase").is_empty() and fmt.things()["mug"] == PropMakes.chosen({"kept": "tall vase"}),
+		"Use there chooses for the desk")
 	_ok(sec.act("role:mug", "own").is_empty() and fmt.things().is_empty(), "the desk's own takes it back")
 	_ok(sec.keep_prop("role:mug").is_empty() and not ThingLibrary.read("a mug").is_empty()
-		and String(ThingLibrary.read("a mug")["line"]) == String(PropMakes.ROLES["mug"]["blurb"]), "Keep puts the mug on the desk in the library, said to be what the part is")
+		and String(ThingLibrary.read("a mug")["line"]) == String(PropMakes.ROLES["mug"]["blurb"]),
+			"Keep puts the mug on the desk in the library, said to be what the part is")
 	# taken off: a spare thing's × takes it off and "+ Add a prop" sets it out again; what the desk or its script works stays
 	var by_key := func(k: String) -> Dictionary:
 		for r in sec.rows():
 			if String((r as Dictionary)["key"]) == k:
 				return r
 		return {}
-	_ok((by_key.call("role:stamp") as Dictionary).has("remove_tip") and (by_key.call("role:terminal") as Dictionary).has("remove_off")
-		and sec.adds().is_empty(), "a spare thing's × takes it off; the terminal's stands grayed; nothing taken off, nothing to add")
-	_ok(sec.remove("role:stamp").is_empty() and fmt.things()["stamp"] == {"aside": true} and (by_key.call("role:stamp") as Dictionary).is_empty()
+	_ok((by_key.call("role:stamp") as Dictionary).has("remove_tip")
+		and (by_key.call("role:terminal") as Dictionary).has("remove_off")
+		and sec.adds().is_empty(),
+			"a spare thing's × takes it off; the terminal's stands grayed; nothing taken off, nothing to add")
+	_ok(sec.remove("role:stamp").is_empty() and fmt.things()["stamp"] == {"aside": true}
+		and (by_key.call("role:stamp") as Dictionary).is_empty()
 		and not sec.adds().is_empty() and sec.offers().any(func(o: Dictionary) -> bool: return String(o["key"]) == "role:stamp" and String(o["shelf"]) == "taken_off"),
 		"taken off, it is gone from the card, kept so in the block, and offered on the Dex to set out again")
-	_ok(sec.add("role:stamp").is_empty() and not fmt.things().has("stamp") and not (by_key.call("role:stamp") as Dictionary).is_empty(),
+	_ok(sec.add("role:stamp").is_empty() and not fmt.things().has("stamp")
+		and not (by_key.call("role:stamp") as Dictionary).is_empty(),
 		"Use sets it out again")
-	_ok(not sec.remove("role:terminal").is_empty() and not fmt.things().has("terminal"), "the control: the terminal cannot be taken off")
+	_ok(not sec.remove("role:terminal").is_empty() and not fmt.things().has("terminal"),
+		"the control: the terminal cannot be taken off")
 	fmt._works = {"switch": true}
-	_ok((by_key.call("role:switch") as Dictionary).has("remove_off") and not sec.remove("role:switch").is_empty() and not fmt.things().has("switch"),
+	_ok((by_key.call("role:switch") as Dictionary).has("remove_off") and not sec.remove("role:switch").is_empty()
+		and not fmt.things().has("switch"),
 		"the switch stays while the script throws it")
 	fmt._works = {}
 	# the desk and its roots: props of properties and a number of their own, the hollow's own until rolled
 	var keys_now: Array = sec.rows().map(func(r: Dictionary) -> String: return String(r["key"]))
 	var desk_row: Dictionary = by_key.call("part:desk")
 	_ok(keys_now.slice(0, 2) == ["part:desk", "part:roots"] and (desk_row["fields"] as Dictionary).has("base")
-		and desk_row.has("remove_off") and (by_key.call("part:roots") as Dictionary).has("remove_off") and fmt.part("desk").is_empty()
+		and desk_row.has("remove_off") and (by_key.call("part:roots") as Dictionary).has("remove_off")
+			and fmt.part("desk").is_empty()
 		and not fmt.capture().has("desk") and not fmt.capture().has("roots"),
 		"the desk and the roots stand first, their properties shown, never taken off; kept as their own, the block says nothing of them")
 	_ok(DispatchDesk.values_of({})["base"] == "pedestals" and DispatchDesk.values_of({})["wood"] == "#2a1810"
 		and DispatchRoots.values_of({})["hanging"] == 24, "unrolled, the desk and the roots are the hollow's own")
-	_ok(sec.set_field("part:desk", "base", "legs").is_empty() and sec.act("part:desk", "roll").is_empty(), "a property set, and rolled")
+	_ok(sec.set_field("part:desk", "base", "legs").is_empty() and sec.act("part:desk", "roll").is_empty(),
+		"a property set, and rolled")
 	var rolled := fmt.part("desk")
 	var legs := DispatchDesk.build(DispatchDesk.values_of(rolled), 3)
 	var own_desk := DispatchDesk.build(DispatchDesk.values_of({}), 3)
-	_ok(rolled.get("base") == "legs" and rolled.has("seed") and fmt.capture()["desk"] == rolled and fmt.document()["desk"] == rolled
-		and legs.find_children("Leg*", "", true, false).size() == 4 and own_desk.find_children("Leg*", "", true, false).is_empty(),
+	_ok(rolled.get("base") == "legs" and rolled.has("seed") and fmt.capture()["desk"] == rolled and fmt.document()["desk"]
+		== rolled
+		and legs.find_children("Leg*", "", true, false).size() == 4
+			and own_desk.find_children("Leg*", "", true, false).is_empty(),
 		"Roll keeps what is set and draws the rest from a number of its own, kept in the block and the document: four legs - the control, the desk's own, none")
 	legs.free()
 	own_desk.free()
@@ -237,14 +268,16 @@ func _format_and_card() -> void:
 		"the roots are pictured and turned in 3D, grown round the desk, which stands with them (%s)" % root_box)
 	if grown.get("node") is Node:
 		(grown["node"] as Node).free()
-	# the phones' colors: properties on their entry, each its own from a palette until set; a palette chosen paints them in it, all
-	# the make's leaves them its own (the control: the desk's own palette, office plastics)
+	# the phones' colors: properties on their entry, each its own from a palette until set; a palette chosen paints them in it,
+	# all the make's leaves them its own (the control: the desk's own palette, office plastics)
 	var phone_row: Dictionary = by_key.call("role:phone")
 	var phone_verbs: Array = (phone_row["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"]))
 	_ok((phone_row.get("fields", {}) as Dictionary).has("palette") and phone_verbs.has("roll") and fmt.part("phones").is_empty()
-		and DispatchSet.phones_of({})["palette"] == "office", "the phones' entry carries their colors, office plastics until set (%s)" % str(phone_verbs))
+		and DispatchSet.phones_of({})["palette"] == "office",
+			"the phones' entry carries their colors, office plastics until set (%s)" % str(phone_verbs))
 	_ok(sec.set_field("role:phone", "palette", "pastel").is_empty() and fmt.part("phones") == {"palette": "pastel"}
-		and DispatchFormat.makes_of(fmt.document())["phones"] == {"palette": "pastel"}, "a palette set is kept in the block and read by the format")
+		and DispatchFormat.makes_of(fmt.document())["phones"] == {"palette": "pastel"},
+			"a palette set is kept in the block and read by the format")
 	var tints := func(makes: Dictionary) -> Array:
 		var ds := DispatchSet.new()
 		ds.makes = makes
@@ -267,9 +300,9 @@ func _format_and_card() -> void:
 		and not in_palette.call(plain, "office") and not in_palette.call(plain, "pastel"),
 		"the phones are painted in the palette chosen (the control: the desk's own, office plastics); all the make's, in none")
 	_ok(sec.act("role:phone", "own").is_empty() and fmt.part("phones").is_empty(), "the desk's own takes their colors back")
-	# the terminal's and the radar's glass: a color on each entry, the screens' own until set; one picked is kept in the block apart
-	# from the make chosen, read by the format, and its hue taken by the terminal's power light and every light the two throw (the
-	# control: the desk's own, its lamps and lights as the makes have them)
+	# the terminal's and the radar's glass: a color on each entry, the screens' own until set; one picked is kept in the block
+	# apart from the make chosen, read by the format, and its hue taken by the terminal's power light and every light the two
+	# throw (the control: the desk's own, its lamps and lights as the makes have them)
 	var term_row: Dictionary = by_key.call("role:terminal")
 	var radar_row: Dictionary = by_key.call("role:radar")
 	_ok((term_row.get("fields", {}) as Dictionary).has("text") and (radar_row.get("fields", {}) as Dictionary).has("glow")
@@ -301,14 +334,17 @@ func _format_and_card() -> void:
 	var amber_lit: Dictionary = lit.call(picked)
 	var own_lamp := Color.html(String(((PropMakes.own_of("terminal")["materials"] as Dictionary)[DispatchSet.TERMINAL_LAMP] as Dictionary)["color"]))
 	_ok((own_lit["lamps"] as Array).size() >= 2 and (own_lit["lamps"] as Array).all(func(c: Color) -> bool: return c.is_equal_approx(own_lamp))
-		and not hue_near.call(own_lit["terminal"], Color.html("#ffb000").h) and not hue_near.call(own_lit["radar"], Color.html("#ffa31a").h),
+		and not hue_near.call(own_lit["terminal"], Color.html("#ffb000").h)
+			and not hue_near.call(own_lit["radar"], Color.html("#ffa31a").h),
 		"the control: with nothing picked the terminal's lamps and the lights are the makes' own (%s)" % str(own_lit))
-	_ok(hue_near.call(amber_lit["lamps"], Color.html("#ffb000").h) and hue_near.call(amber_lit["terminal"], Color.html("#ffb000").h)
+	_ok(hue_near.call(amber_lit["lamps"], Color.html("#ffb000").h)
+		and hue_near.call(amber_lit["terminal"], Color.html("#ffb000").h)
 		and hue_near.call(amber_lit["radar"], Color.html("#ffa31a").h),
 		"a color picked is taken by the terminal's power light and the lights the two throw (%s)" % str(amber_lit))
 	_ok(sec.act("role:terminal", "roll").is_empty() and fmt.part("terminal_screen").get("text") == "#ffb000"
 		and fmt.part("terminal_screen").has("seed"), "a roll keeps the color picked")
-	_ok(sec.act("role:terminal", "own").is_empty() and fmt.part("terminal_screen").is_empty() and sec.act("role:radar", "own").is_empty()
+	_ok(sec.act("role:terminal", "own").is_empty() and fmt.part("terminal_screen").is_empty()
+		and sec.act("role:radar", "own").is_empty()
 		and fmt.part("radar_screen").is_empty(), "the desk's own takes the colors back")
 	# the receiver's glows: its oscilloscope's color and its dial's lamp on its entry, kept apart from its make, the lamp lighting
 	# the dial in the color picked (the control: the desk's own, the warm lamp it has always had)
@@ -330,7 +366,8 @@ func _format_and_card() -> void:
 		return out
 	var own_dial: String = lamp_of.call({})
 	var green_dial: String = lamp_of.call(glows)
-	_ok(own_dial == "ffd98c" and green_dial == "b8ffc8", "the dial's lamp lights it in the color picked (%s; the control, its own: %s)" % [green_dial, own_dial])
+	_ok(own_dial == "ffd98c" and green_dial == "b8ffc8",
+		"the dial's lamp lights it in the color picked (%s; the control, its own: %s)" % [green_dial, own_dial])
 	var face_of := func(makes: Dictionary) -> String:
 		var ds := DispatchSet.new()
 		ds.makes = makes
@@ -357,15 +394,18 @@ func _format_and_card() -> void:
 	var pale_meter: Array = meter_of.call({"receiver_glow": {"paper": "#ffffff", "dial": "#b8ffc8"}})
 	_ok(not String(own_meter[0]).is_empty() and own_meter[0] != pale_meter[0] and pale_meter[0] == pale_meter[1]
 		and String(pale_meter[0]).ends_with(" b8ffc8"),
-		"the needle meter's card takes the dial's face and lamp, as the dial does (%s; the control, its own: %s)" % [pale_meter, own_meter])
-	_ok(sec.act("role:receiver", "own").is_empty() and fmt.part("receiver_glow").is_empty(), "the desk's own takes the receiver's colors back")
+		"the needle meter's card takes the dial's face and lamp, as the dial does (%s; the control, its own: %s)"
+			% [pale_meter, own_meter])
+	_ok(sec.act("role:receiver", "own").is_empty() and fmt.part("receiver_glow").is_empty(),
+		"the desk's own takes the receiver's colors back")
 	# the security monitor's static on its entry, kept in the block and read by the format (the control: its own until set)
 	var feed_row: Dictionary = by_key.call("role:feed")
 	var calm := DispatchFormat.makes_of(fmt.document()) if sec.set_field("role:feed", "static", 0.03).is_empty() else {}
 	_ok((feed_row.get("fields", {}) as Dictionary).has("static") and is_equal_approx(DispatchSet.feed_static({}), 0.12)
 		and calm.get("feed_screen") == {"static": 0.03} and is_equal_approx(DispatchSet.feed_static(calm["feed_screen"]), 0.03),
 		"the security monitor's entry carries how much static shows over its picture, kept in the block (%s)" % str(calm))
-	_ok(sec.act("role:feed", "own").is_empty() and fmt.part("feed_screen").is_empty(), "the desk's own takes the monitor's static back")
+	_ok(sec.act("role:feed", "own").is_empty() and fmt.part("feed_screen").is_empty(),
+		"the desk's own takes the monitor's static back")
 	var card := PropsCard.new(func() -> Array: return [sec])
 	add_child(card)
 	card.refresh(true)
@@ -379,7 +419,8 @@ func _format_and_card() -> void:
 				break
 	if choose != null:
 		choose.pressed.emit()
-	_ok(choose != null and card._shelf != null and card._shelf.title == "Dex - The mug", "the card's Choose… opens the Dex on the part's makes")
+	_ok(choose != null and card._shelf != null and card._shelf.title == "Dex - The mug",
+		"the card's Choose… opens the Dex on the part's makes")
 	card.queue_free()
 	var alone := DispatchProps.new()
 	var offered: Array = alone.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
@@ -387,8 +428,10 @@ func _format_and_card() -> void:
 		"the Dex on its own offers every thing the desk works (%s)" % str(offered))
 	var desk_things := DeskThings.new()
 	var desk_keys: Array = desk_things.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
-	_ok(desk_keys.has("desk:mug") and desk_keys.has("desk:taper") and not desk_keys.has("desk:mat"), "a desk's things are offered, never its mat (%s)" % str(desk_keys))
-	_ok(desk_things.keep_prop("desk:cactus").is_empty() and not ThingLibrary.read("a cactus").is_empty(), "and one is kept in the library from its 3D view")
+	_ok(desk_keys.has("desk:mug") and desk_keys.has("desk:taper") and not desk_keys.has("desk:mat"),
+		"a desk's things are offered, never its mat (%s)" % str(desk_keys))
+	_ok(desk_things.keep_prop("desk:cactus").is_empty() and not ThingLibrary.read("a cactus").is_empty(),
+		"and one is kept in the library from its 3D view")
 	sec.settle()
 	alone.settle()
 	desk_things.settle()
@@ -397,8 +440,10 @@ func _format_and_card() -> void:
 
 
 func _format() -> void:
-	var makes := DispatchFormat.makes_of({"things": {"mug": {"kept": "tin cup"}, "pencil_cup": {"kept": ""}, "clock": {"recipe": "mug", "seed": 2}}})
-	_ok(makes == {"mug": {"kept": "tin cup"}}, "the format reads a document's choices, dropping one of no shape and a draw by number (%s)" % str(makes))
+	var makes := DispatchFormat.makes_of({"things": {"mug": {"kept": "tin cup"}, "pencil_cup": {"kept": ""},
+		"clock": {"recipe": "mug", "seed": 2}}})
+	_ok(makes == {"mug": {"kept": "tin cup"}},
+		"the format reads a document's choices, dropping one of no shape and a draw by number (%s)" % str(makes))
 	var off := DispatchFormat.makes_of({"things": {"stamp": {"aside": true}, "terminal": {"aside": true}}})
 	var set := DispatchSet.new()
 	set.makes = off
@@ -411,7 +456,8 @@ func _format() -> void:
 	built.free()
 	whole_node.free()
 	var src := "---\ndesk:\n  clock: true\n---\nWords."
-	_ok(DispatchFormat.wants_of(DispatchScript.parse(src), src).has("clock") and DispatchFormat.wants_of(DispatchScript.parse("Words."), "Words.").is_empty(),
+	_ok(DispatchFormat.wants_of(DispatchScript.parse(src), src).has("clock")
+		and DispatchFormat.wants_of(DispatchScript.parse("Words."), "Words.").is_empty(),
 		"it knows what the script asks the desk to build (the control: a script that asks nothing)")
 
 
@@ -424,7 +470,8 @@ func _working() -> void:
 			continue
 		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(row["own"])))
 		var own := PropMakes.own_of(String(role))
-		_ok(raw is Dictionary and not own.is_empty() and _parts_in((raw as Dictionary)["thing"]["parts"]) == _parts_in(own["thing"]["parts"])
+		_ok(raw is Dictionary and not own.is_empty() and _parts_in((raw as Dictionary)["thing"]["parts"])
+			== _parts_in(own["thing"]["parts"])
 			and PropMakes.fits(String(role), own["thing"]), "%s's own make builds whole, every part kept, with its faces" % role)
 		var b := PropMakes.made(String(role), {}, 1)
 		for w in b.get("works", []):
@@ -432,12 +479,14 @@ func _working() -> void:
 			var jt: Dictionary = wk.get("joint", {}) if wk.get("joint") is Dictionary else {}
 			if String(jt.get("kind", "")) == "hinge":
 				var box: AABB = (wk["box"] as AABB).grow(0.005)
-				_ok(box.has_point(jt["pivot"]), "%s's %s turns about a point on itself (%s, %s)" % [role, String(wk.get("name", "")), str(jt["pivot"]), str(wk["box"])])
+				_ok(box.has_point(jt["pivot"]), "%s's %s turns about a point on itself (%s, %s)"
+					% [role, String(wk.get("name", "")), str(jt["pivot"]), str(wk["box"])])
 		if b.get("node") is Node:
 			(b["node"] as Node).free()
 	# the lamp's light leaves by its shade's opening; the control, the shade turned as it once was
 	var lamp := PropMakes.own_of("lamp")
-	_ok(_lamp_aimed(lamp["thing"], lamp["materials"]) < 5.0, "the lamp's light points out of its shade's opening (%.1f degrees off)" % _lamp_aimed(lamp["thing"], lamp["materials"]))
+	_ok(_lamp_aimed(lamp["thing"], lamp["materials"]) < 5.0,
+		"the lamp's light points out of its shade's opening (%.1f degrees off)" % _lamp_aimed(lamp["thing"], lamp["materials"]))
 	var sideways: Dictionary = (lamp["thing"] as Dictionary).duplicate(true)
 	var wide: Dictionary = (lamp["thing"] as Dictionary).duplicate(true)
 	for part in sideways["parts"]:
@@ -468,7 +517,8 @@ func _working() -> void:
 	s.makes = {"terminal": {"kept": "green terminal"}}
 	var node := s.build(labels, 7, {}, {})
 	var case_color := _color_of((s.rigs["terminal"] as PropRig).node, "beige")
-	_ok(s.terminal_screen != null and s.terminal_screen == (s.rigs["terminal"] as PropRig).face("screen") and case_color.is_equal_approx(Color("#2f6b3a")),
+	_ok(s.terminal_screen != null and s.terminal_screen == (s.rigs["terminal"] as PropRig).face("screen")
+		and case_color.is_equal_approx(Color("#2f6b3a")),
 		"a kept terminal plays the desk's: its glass the one shown, its own color (%s)" % str(case_color))
 	var t := DispatchSet.new()
 	t.makes = {"terminal": {"kept": "tin cup"}}
@@ -482,7 +532,8 @@ func _working() -> void:
 	s.pose(0.0, {"lamp": {"lit": 1.0}})
 	_ok(s.lamp.visible and s.lamp.light_energy > 1.0, "the lamp lit again, at its own strength (%f)" % s.lamp.light_energy)
 	_ok(s.phones.size() == 2 and (s.phones[1]["rig"] as PropRig).face("tape").get_child(0) is Label3D
-		and ((s.phones[1]["rig"] as PropRig).face("tape").get_child(0) as Label3D).text == "VAN", "each phone's tape says its name")
+		and ((s.phones[1]["rig"] as PropRig).face("tape").get_child(0) as Label3D).text == "VAN",
+			"each phone's tape says its name")
 	node.free()
 	tn.free()
 
@@ -531,7 +582,8 @@ static func _parts_in(parts: Array) -> int:
 ## The color of the first mesh under [param n] made of material [param mat].
 static func _color_of(n: Node, mat: String) -> Color:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		if String((mi as MeshInstance3D).get_meta("material", "")) == mat and (mi as MeshInstance3D).material_override is ShaderMaterial:
+		if String((mi as MeshInstance3D).get_meta("material", "")) == mat \
+			and (mi as MeshInstance3D).material_override is ShaderMaterial:
 			return ((mi as MeshInstance3D).material_override as ShaderMaterial).get_shader_parameter("color")
 	return Color.BLACK
 
@@ -578,14 +630,16 @@ func _remade_live() -> void:
 	var tall := (want["size"] as AABB).size.y
 	(want["node"] as Node).free()
 	_ok(md._set != set_was and absf(_mug_tall(md._set) - tall) < 0.001 and md._built_n == built_n,
-		"a make chosen while the note plays builds the desk with it and keeps the reading's place (%.3f, was %.3f, want %.3f)" % [_mug_tall(md._set), tall_was, tall])
+		"a make chosen while the note plays builds the desk with it and keeps the reading's place (%.3f, was %.3f, want %.3f)"
+			% [_mug_tall(md._set), tall_was, tall])
 	var set_now: DispatchSet = md._set
 	md._ensure_doc()
 	_ok(md._set == set_now, "the control: the same choices again build nothing")
-	# colors picked while the note plays: each screen drawn in its own, the title in the terminal's hue, the reading kept where it is
-	# (the control: the screens' own until then)
+	# colors picked while the note plays: each screen drawn in its own, the title in the terminal's hue, the reading kept where it
+	# is (the control: the screens' own until then)
 	var inks := func() -> PackedStringArray:
-		return PackedStringArray([md._screens._term_ink.to_html(false), md._screens._radar_ink.to_html(false), md._screens._scope_ink.to_html(false)])
+		return PackedStringArray([md._screens._term_ink.to_html(false), md._screens._radar_ink.to_html(false),
+			md._screens._scope_ink.to_html(false)])
 	var own_inks: PackedStringArray = inks.call()
 	(subs.document["dispatch"] as Dictionary)["terminal_screen"] = {"text": "#ffb000"}
 	(subs.document["dispatch"] as Dictionary)["radar_screen"] = {"glow": "#ffa31a"}
@@ -594,10 +648,16 @@ func _remade_live() -> void:
 	(subs.document["dispatch"] as Dictionary)["feed_screen"] = {"static": 0.03}
 	md._ensure_doc()
 	_ok(is_equal_approx(own_static, 0.12) and is_equal_approx(md._feed_static, 0.03),
-		"the security monitor's static set while the note plays is the snow over its picture (%.2f, was %.2f)" % [md._feed_static, own_static])
-	_ok(own_inks == PackedStringArray([DispatchScreens.PHOSPHOR.to_html(false), DispatchScreens.RADAR_GLOW.to_html(false), DispatchScreens.SCOPE_GLOW.to_html(false)])
-		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"]) and absf((md.part(OpeningPart) as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01
-		and md._built_n == built_n, "colors picked while the note plays draw each screen in its own, the reading kept (%s, was %s)" % [inks.call(), own_inks])
+		"the security monitor's static set while the note plays is the snow over its picture (%.2f, was %.2f)"
+			% [md._feed_static, own_static])
+	_ok(own_inks
+		== PackedStringArray([DispatchScreens.PHOSPHOR.to_html(false), DispatchScreens.RADAR_GLOW.to_html(false),
+		DispatchScreens.SCOPE_GLOW.to_html(false)])
+		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"])
+			and absf((md.part(OpeningPart) as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01
+		and md._built_n == built_n,
+			"colors picked while the note plays draw each screen in its own, the reading kept (%s, was %s)"
+			% [inks.call(), own_inks])
 	md.free()
 	st.queue_free()
 
@@ -607,7 +667,8 @@ func _mug_tall(s: DispatchSet) -> float:
 	var box := AABB()
 	var first := true
 	for mi in s.mug.find_children("*", "MeshInstance3D", true, false):
-		var b: AABB = s.mug.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).mesh.get_aabb()
+		var b: AABB = s.mug.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform \
+			* (mi as MeshInstance3D).mesh.get_aabb()
 		box = b if first else box.merge(b)
 		first = false
 	return box.size.y

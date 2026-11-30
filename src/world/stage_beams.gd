@@ -2,23 +2,23 @@ extends RefCounted
 class_name StageBeams
 
 ## StageBeams - beams of colored light from fixtures high over a scene ([Surroundings]' `beams`), as a stage's or a club's moving
-## heads throw them: each from its own lens on a truss across the scene, opening a little as it goes, down through the haze to what
-## it lands on. Some hold still and some sweep (a pan and a tilt, each a slow swing of its own); each keeps a color from its palette
-## for a stretch of its own, short or long, and moves on to another; some strobe in bursts. A pure function of show time ([method
-## tick]): a scrub and a render land where the live show was.
+## heads throw them: each from its own lens on a truss across the scene, opening a little as it goes, down through the haze to
+## what it lands on. Some hold still and some sweep (a pan and a tilt, each a slow swing of its own); each keeps a color from its
+## palette for a stretch of its own, short or long, and moves on to another; some strobe in bursts. A pure function of show time
+## ([method tick]): a scrub and a render land where the live show was.
 ##
-## Drawn by the shafts' own shader ([constant LightShafts.SHADER]): a column worked out for each pixel from where the line of sight
-## passes its axis, cut where something stands in it, lighting a patch where it lands - here a cone (its `penumbra` the beam's
-## spread), faded in just under its lens, colored by its `tint`. No light lights it (a narrow cone is dropped by Godot's light grid,
-## [LightShafts]), so a beam's patch has no glint and throws no shadow.
+## Drawn by the shafts' own shader ([constant LightShafts.SHADER]): a column worked out for each pixel from where the line of
+## sight passes its axis, cut where something stands in it, lighting a patch where it lands - here a cone (its `penumbra` the
+## beam's spread), faded in just under its lens, colored by its `tint`. No light lights it (a narrow cone is dropped by Godot's
+## light grid, [LightShafts]), so a beam's patch has no glint and throws no shadow.
 ##
-## Built out of any tree from each element's properties ([method Surroundings.values_of]) and its number, which places its fixtures,
-## draws which beams move, strobe and how long each keeps its colors.
+## Built out of any tree from each element's properties ([method Surroundings.values_of]) and its number, which places its
+## fixtures, draws which beams move, strobe and how long each keeps its colors.
 
 ## A beam's radius at its lens at the Width dial's ends (m).
 const WIDTH := Vector2(0.01, 0.07)
-## How bright a beam is through its middle at strength 1, over a shaft's ([constant LightShafts.GLOW]), and how many times brighter it
-## makes what it lands on.
+## How bright a beam is through its middle at strength 1, over a shaft's ([constant LightShafts.GLOW]), and how many times
+## brighter it makes what it lands on.
 const GLOW := 0.32
 const LANDS := 24.0
 ## How far under its lens a beam fades in (a share of its length), and how far past where it could land it runs on (a share).
@@ -58,10 +58,10 @@ const PALETTES := {
 }
 
 
-## The beams of [param elements] (each a beams element's properties with its `seed` and `key`, its place among the scene's elements),
-## their fixtures on a truss [param reach] (m) up from [param over] (boxes in the host's space, each's top what they land on) along
-## [param toward] (the way to the scene's light) turned as each says, under one node, out of any tree. Its meta: `beams` (each beam's
-## node and what it does, [method tick]) and `levels` (each element's key -> its material and strength).
+## The beams of [param elements] (each a beams element's properties with its `seed` and `key`, its place among the scene's
+## elements), their fixtures on a truss [param reach] (m) up from [param over] (boxes in the host's space, each's top what they
+## land on) along [param toward] (the way to the scene's light) turned as each says, under one node, out of any tree. Its meta:
+## `beams` (each beam's node and what it does, [method tick]) and `levels` (each element's key -> its material and strength).
 static func build(elements: Array, toward: Vector3, over: Array, reach: float, root: Node3D = null) -> Node3D:
 	if root == null:
 		root = Node3D.new()
@@ -135,8 +135,8 @@ static func build(elements: Array, toward: Vector3, over: Array, reach: float, r
 	return root
 
 
-## The beams under [param root] ([method build]) at show time [param t]: each turned where its swing has it, in the color its hold has
-## come to (eased from the last over its Blend), flashing through a burst where it strobes.
+## The beams under [param root] ([method build]) at show time [param t]: each turned where its swing has it, in the color its hold
+## has come to (eased from the last over its Blend), flashing through a burst where it strobes.
 static func tick(root: Node3D, t: float) -> void:
 	if root == null or not root.has_meta("beams"):
 		return
@@ -164,7 +164,8 @@ static func color_at(b: Dictionary, t: float) -> Color:
 	return was.lerp(now, smoothstep(0.0, 1.0, into))
 
 
-## Beam [param b]'s brightness at [param t]: whole, but through a strobing beam's burst, a flash [constant FLASH] of each beat at its rate.
+## Beam [param b]'s brightness at [param t]: whole, but through a strobing beam's burst, a flash [constant FLASH] of each beat at
+## its rate.
 static func glow_at(b: Dictionary, t: float) -> float:
 	if not bool(b["strobe"]):
 		return 1.0
@@ -208,7 +209,8 @@ static func _place(b: Dictionary, t: float) -> void:
 	var side := up.cross(dir).normalized()
 	var length := float(b["length"])
 	var full := length * (1.0 + SINK)
-	(b["node"] as MeshInstance3D).transform = Transform3D(Basis(side, dir, side.cross(dir)), (b["from"] as Vector3) + down * full * 0.5)
+	(b["node"] as MeshInstance3D).transform = Transform3D(Basis(side, dir, side.cross(dir)), (b["from"] as Vector3) + down * full
+		* 0.5)
 
 
 ## Hold [param seg]'s color of beam [param b]: an index into its colors, never the same as the hold before's.
@@ -224,8 +226,8 @@ static func _unit(seed: int, k: int) -> float:
 	return float(absi(hash([seed, k])) % 100003) / 100003.0
 
 
-## Where [param count] fixtures hang: on a truss [param reach] up [param way] from the middle of [param over]'s tops, across the way,
-## spanning [constant TRUSS] of the boxes' width, each strayed a little along it and up and down.
+## Where [param count] fixtures hang: on a truss [param reach] up [param way] from the middle of [param over]'s tops, across the
+## way, spanning [constant TRUSS] of the boxes' width, each strayed a little along it and up and down.
 static func _truss(count: int, over: Array, way: Vector3, reach: float, r: RandomNumberGenerator) -> Array:
 	var mid := Vector3.ZERO
 	var corners: Array = []
@@ -246,7 +248,8 @@ static func _truss(count: int, over: Array, way: Vector3, reach: float, r: Rando
 	var out: Array = []
 	for i in count:
 		var u := (float(i) + 0.5) / float(maxi(count, 1)) * 2.0 - 1.0
-		out.append(center + across * (u * half + r.randf_range(-STRAY.x, STRAY.x)) + Vector3.UP * r.randf_range(-STRAY.y, STRAY.y))
+		out.append(center + across * (u * half + r.randf_range(-STRAY.x, STRAY.x)) + Vector3.UP
+			* r.randf_range(-STRAY.y, STRAY.y))
 	return out
 
 
@@ -259,8 +262,8 @@ static func _shuffle(a: Array, r: RandomNumberGenerator) -> void:
 		a[j] = x
 
 
-## One beam's mesh: a cone of radius [param rad] at its lens (its top, +y) opening by [param penumbra] down its [param length] and a
-## little past it, drawn by [param mat].
+## One beam's mesh: a cone of radius [param rad] at its lens (its top, +y) opening by [param penumbra] down its [param length] and
+## a little past it, drawn by [param mat].
 static func _beam(rad: float, length: float, mat: Material, penumbra: float) -> MeshInstance3D:
 	var full := length * (1.0 + SINK)
 	var mesh := CylinderMesh.new()

@@ -6,12 +6,13 @@ class_name DispatchCensor
 ## desk's finished frame, after the 3D, and covers each redacted run with a box cracked along a few long straight lines
 ## into large flat shards, each the average color of the frame under it (`shaders/dispatch_redact.gdshader`).
 ##
-## A run is on the terminal unless it names its own screen (`glass`, `curve`, `size` and `line`: the radar's coordinates).
-## The box belongs to the frame, not the glass: each run's rect on its screen (padded; runs that then touch become one,
-## [method groups]) is carried through the glass's bulge and the camera ([method on_glass], [method seen_along]), and the box is
-## the rect round it turned to the words' own baseline as the camera sees it (a tilted scope's coordinates get a tilted box). It follows a beat behind ([constant LAG]), wavers outward a little
-## ([constant WAVER]) and always holds the words' own rect ([method cover]). Its cracks are laid once per run, seeded by
-## its words ([method cracks]), and stretch with the box: the shards keep their shapes, only their colors change.
+## A run is on the terminal unless it names its own screen (`glass`, `curve`, `size` and `line`: the radar's coordinates). The box
+## belongs to the frame, not the glass: each run's rect on its screen (padded; runs that then touch become one, [method groups])
+## is carried through the glass's bulge and the camera ([method on_glass], [method seen_along]), and the box is the rect round it
+## turned to the words' own baseline as the camera sees it (a tilted scope's coordinates get a tilted box). It follows a beat
+## behind ([constant LAG]), wavers outward a little ([constant WAVER]) and always holds the words' own rect ([method cover]). Its
+## cracks are laid once per run, seeded by its words ([method cracks]), and stretch with the box: the shards keep their shapes,
+## only their colors change.
 
 ## How many boxes the shader holds at once, and how deep each box's cracks go (LEAVES = 2^DEPTH shards at most; NODES
 ## lines) - the shader's arrays, about 12 KB, under the 16 KB a uniform block is sure of.
@@ -82,7 +83,8 @@ func cover(runs: Array, glass: MeshInstance3D, curve: float, cam: Camera3D, now:
 			words = Rect2(q, Vector2.ZERO) if i == 0 else words.expand(q)
 		var c0 := (was["center"] as Vector2).rotated(-angle)
 		var before := Rect2(c0 - (was["half"] as Vector2), (was["half"] as Vector2) * 2.0)
-		var at := words if snap else Rect2(before.position.lerp(words.position, follow), Vector2.ZERO).expand(before.end.lerp(words.end, follow))
+		var at := words if snap \
+			else Rect2(before.position.lerp(words.position, follow), Vector2.ZERO).expand(before.end.lerp(words.end, follow))
 		var out := words.size.y * WAVER
 		var lo := at.position - Vector2(waver(key, 0, now), waver(key, 1, now)) * out
 		var hi := at.end + Vector2(waver(key, 2, now), waver(key, 3, now)) * out
@@ -213,8 +215,8 @@ static func groups(runs: Array) -> Array:
 
 
 ## Where pixel [param px] of a screen [param screen] px across (the terminal's unless given) is shown on [param glass], in the
-## world: a face standing at its middle (a make's, its size in
-## its `size` meta, or a quad) that `shaders/dispatch_screen.gdshader` bulges by [param curve], showing the face's point b at the quad's c where c (1 + curve |c|^2 / 2) = b.
+## world: a face standing at its middle (a make's, its size in its `size` meta, or a quad) that `shaders/dispatch_screen.gdshader`
+## bulges by [param curve], showing the face's point b at the quad's c where c (1 + curve |c|^2 / 2) = b.
 static func on_glass(px: Vector2, glass: MeshInstance3D, curve: float, screen := Vector2(DispatchScreens.TERM_SIZE)) -> Vector3:
 	var b := px / screen * 2.0 - Vector2.ONE
 	var c := b
@@ -227,7 +229,8 @@ static func on_glass(px: Vector2, glass: MeshInstance3D, curve: float, screen :=
 ## Rect [param r] (px on a screen [param screen] across) as [param cam] sees it, along its own baseline: `{points (its edges
 ## followed through the bulge, in the frame), angle (of its baseline, its left middle to its right middle), center, half (the
 ## rect round the points turned to that angle)}`; empty when any of it is behind the camera.
-static func seen_along(r: Rect2, glass: MeshInstance3D, curve: float, cam: Camera3D, screen := Vector2(DispatchScreens.TERM_SIZE)) -> Dictionary:
+static func seen_along(r: Rect2, glass: MeshInstance3D, curve: float, cam: Camera3D,
+	screen := Vector2(DispatchScreens.TERM_SIZE)) -> Dictionary:
 	var pts := PackedVector2Array()
 	for k in 16:
 		var u := float(k % 4) / 4.0
@@ -250,7 +253,8 @@ static func seen_along(r: Rect2, glass: MeshInstance3D, curve: float, cam: Camer
 
 ## The upright rect round [param r] (px on a screen [param screen] across, the terminal's unless given) in [param cam]'s
 ## frame, its edges followed through the bulge; empty when any of it is behind the camera.
-static func seen(r: Rect2, glass: MeshInstance3D, curve: float, cam: Camera3D, screen := Vector2(DispatchScreens.TERM_SIZE)) -> Rect2:
+static func seen(r: Rect2, glass: MeshInstance3D, curve: float, cam: Camera3D,
+	screen := Vector2(DispatchScreens.TERM_SIZE)) -> Rect2:
 	var out := Rect2()
 	var first := true
 	for k in 16:
@@ -291,11 +295,13 @@ static func cracks(key: int, aspect: float, most: float) -> Dictionary:
 	leaves.resize(LEAVES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = key
-	_split(PackedVector2Array([Vector2(0, 0), Vector2(aspect, 0), Vector2(aspect, 1), Vector2(0, 1)]), 0, 0, most, out, leaves, rng)
+	_split(PackedVector2Array([Vector2(0, 0), Vector2(aspect, 0), Vector2(aspect, 1), Vector2(0, 1)]), 0, 0, most, out, leaves,
+		rng)
 	return {"lines": out, "leaves": leaves}
 
 
-static func _split(poly: PackedVector2Array, node: int, depth: int, most: float, out: PackedVector3Array, leaves: PackedVector4Array, rng: RandomNumberGenerator) -> void:
+static func _split(poly: PackedVector2Array, node: int, depth: int, most: float, out: PackedVector3Array,
+	leaves: PackedVector4Array, rng: RandomNumberGenerator) -> void:
 	var lo := poly[0]
 	var hi := poly[0]
 	for p in poly:

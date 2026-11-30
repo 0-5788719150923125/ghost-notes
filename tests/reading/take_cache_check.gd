@@ -21,7 +21,8 @@ func _initialize() -> void:
 	var meta := {"id": "emma", "engine": "kokoro"}
 	var args := {"text": "The tide came in.", "speed": 1.0, "pitch": 0.0}
 	var k := TakeCache.key_of("emma", meta, args)
-	_ok(k == TakeCache.key_of("emma", meta.duplicate(), args.duplicate()) and k.length() == 64, "the same request gives the same key")
+	_ok(k == TakeCache.key_of("emma", meta.duplicate(), args.duplicate()) and k.length() == 64,
+		"the same request gives the same key")
 	var other_text := args.duplicate()
 	other_text["text"] = "The tide went out."
 	var other_pace := args.duplicate()
@@ -37,13 +38,18 @@ func _initialize() -> void:
 	f.store_string("RIFF-not-really")
 	f.close()
 	var reply := {"wav": host_wav, "tokens": [{"t0": 0.1, "t1": 0.4, "text": "The"}], "sample_rate": 24000}
-	_ok(TakeCache.put(k, host_wav, reply).is_empty() and FileAccess.file_exists(host_wav), "a reply is kept, the host's own file left to its owner")
+	_ok(TakeCache.put(k, host_wav, reply).is_empty() and FileAccess.file_exists(host_wav),
+		"a reply is kept, the host's own file left to its owner")
 	var hit := TakeCache.find(k)
-	_ok(not hit.is_empty() and String(hit["wav"]) != host_wav and FileAccess.get_file_as_string(String(hit["wav"])) == "RIFF-not-really"
-		and int((hit["out"] as Dictionary)["sample_rate"]) == 24000 and ((hit["out"] as Dictionary)["tokens"] as Array).size() == 1
-		and String((hit["out"] as Dictionary)["wav"]) == String(hit["wav"]), "it is found again: a copy of the audio, the timings as they came")
+	_ok(not hit.is_empty() and String(hit["wav"]) != host_wav and FileAccess.get_file_as_string(String(hit["wav"]))
+		== "RIFF-not-really"
+		and int((hit["out"] as Dictionary)["sample_rate"]) == 24000 and ((hit["out"] as Dictionary)["tokens"] as Array).size()
+			== 1
+		and String((hit["out"] as Dictionary)["wav"]) == String(hit["wav"]),
+			"it is found again: a copy of the audio, the timings as they came")
 	var out := TakeCache.copy_out(k, ROOT.path_join("chunk_0.wav"))
-	_ok(not out.is_empty() and FileAccess.file_exists(out) and out != String(hit["wav"]), "copied out for a user to remove as it would the host's")
+	_ok(not out.is_empty() and FileAccess.file_exists(out) and out != String(hit["wav"]),
+		"copied out for a user to remove as it would the host's")
 	_ok(TakeCache.find(TakeCache.key_of("emma", meta, other_text)).is_empty(), "the control: a key never kept finds nothing")
 	_rmrf(ProjectSettings.globalize_path(ROOT))
 	TakeCache.root = TakeCache.DIR

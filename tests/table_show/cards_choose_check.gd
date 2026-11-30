@@ -13,12 +13,12 @@ extends SceneTree
 ## - no cheating holds for a chosen deck: the reader of card K is handed cards 1..K and no other
 ##   card of the box. Two-sided: the close names every card drawn.
 ## - The rules are every show's: the shared context is the same words around any brief, and "tarot" reaches the producer, the
-##   designer and the painter only from the brief or the deck's `kind` the producer named - two-sided: a look whose kind is a tarot
-##   deck is painted and designed as one, and a brief that says tarot is handed whole.
+##   designer and the painter only from the brief or the deck's `kind` the producer named - two-sided: a look whose kind is a
+##   tarot deck is painted and designed as one, and a brief that says tarot is handed whole.
 ## - A card goes back in the box only when it was passed over: in a spread where cards stay out, a plan that gives a card a story
-##   and puts it back lands with that card kept out, a card put back is looked at briefly, and its reader is told it is passed over
-##   and asked for a few words. Two-sided: a spread that puts every card back is left as planned, and a kept card's reader is told
-##   nothing of the kind. A quick reading's card is a short look, never those few words (two-sided: its card put back is).
+##   and puts it back lands with that card kept out, a card put back is looked at briefly, and its reader is told it is passed
+##   over and asked for a few words. Two-sided: a spread that puts every card back is left as planned, and a kept card's reader is
+##   told nothing of the kind. A quick reading's card is a short look, never those few words (two-sided: its card put back is).
 ## - a deck that is shuffled deals tall cards ([method CardTable.dealt_look]); two-sided: a box's sideways cards land as planned.
 ## - the draw keeps what it left in a box, for the table to print the cards nobody drew as - and no
 ##   reader is handed one of them (the no-cheating check reads the prompts of an episode that has them).
@@ -99,16 +99,20 @@ func _framing() -> bool:
 	for pr in [chosen, listed]:
 		_ok(String(pr).contains("\"kind\": \"what these cards are") and not String(pr).to_lower().contains("tarot"),
 			"a producer is not asked for its deck's kind, or is told of tarot by the rules")
-	_ok(chosen.contains("THE DECK is yours to choose") and chosen.contains("\"deck\": [{"), "the producer is not asked for its box")
+	_ok(chosen.contains("THE DECK is yours to choose") and chosen.contains("\"deck\": [{"),
+		"the producer is not asked for its box")
 	_ok(not listed.contains("\"deck\": [{") and listed.contains("78 cards: The Fool, The Magician"),
 		"control: a show with its own deck is asked for a box, or not told its cards")
 	# The designer takes the kind the producer named; no suit's element is the code's
 	var card := {"name": "Ace of Wands", "group": "Wands", "meaning": "a spark"}
-	var d := String(TablePrompts.designer("S", BRIEF, {"deck_name": "Sandlot", "kind": "minor-league baseball card set"}, card, false)["prompt"])
-	_ok(d.contains("minor-league baseball card set \"Sandlot\"") and not d.to_lower().contains("tarot") and not d.contains("element"),
+	var d := String(TablePrompts.designer("S", BRIEF, {"deck_name": "Sandlot", "kind": "minor-league baseball card set"}, card,
+		false)["prompt"])
+	_ok(d.contains("minor-league baseball card set \"Sandlot\"") and not d.to_lower().contains("tarot")
+		and not d.contains("element"),
 		"the designer still designs a tarot card, or is told a suit's element by the code")
 	var dt := String(TablePrompts.designer("S", "B", {"deck_name": "X", "kind": "tarot deck"}, card, true)["prompt"])
-	_ok(dt.contains("tarot deck \"X\"") and dt.contains("Ace of Wands (Wands)"), "control: a look whose kind is a tarot deck lost it")
+	_ok(dt.contains("tarot deck \"X\"") and dt.contains("Ace of Wands (Wands)"),
+		"control: a look whose kind is a tarot deck lost it")
 	print("cards_choose_check: framing - one set of rules; the brief and the deck's kind say what the cards are")
 	return true
 
@@ -173,21 +177,25 @@ func _put_back() -> bool:
 	var row := [{"destination": "box"}, {}, {"comment": "story", "destination": "box"}, {"comment": "none", "destination": "box"}]
 	TableProducer.back_only_passed(row, st)
 	_ok(not (row[2] as Dictionary).has("destination") and String(row[0].get("comment", "")) == "brief"
-		and String(row[0]["destination"]) == "box" and String(row[3]["comment"]) == "none" and String(row[3]["destination"]) == "box",
+		and String(row[0]["destination"]) == "box" and String(row[3]["comment"]) == "none" and String(row[3]["destination"])
+			== "box",
 		"a spread laid in a row did not keep its storied card out, or its returns quick: %s" % str(row))
 	# a quick pace is already a few words: nothing to shorten
 	var quick := [{"destination": "box"}, {}]
 	TableProducer.back_only_passed(quick, {"source": "box", "pace": "quick"})
-	_ok(not (quick[0] as Dictionary).has("comment") and String(quick[0]["destination"]) == "box", "a quick episode's return was rewritten: %s" % str(quick[0]))
+	_ok(not (quick[0] as Dictionary).has("comment") and String(quick[0]["destination"]) == "box",
+		"a quick episode's return was rewritten: %s" % str(quick[0]))
 	# control: every card put back is a pattern of its own, stories and all
-	var all_back := [{"comment": "story", "destination": "box"}, {"destination": "box"}, {"comment": "brief", "destination": "box"}]
+	var all_back := [{"comment": "story", "destination": "box"}, {"destination": "box"},
+		{"comment": "brief", "destination": "box"}]
 	var before := all_back.duplicate(true)
 	TableProducer.back_only_passed(all_back, st)
 	_ok(all_back == before, "control: a spread that puts every card back was rewritten: %s" % str(all_back))
 	# no box to go back into, and no hand to go back from
 	var deck := [{"destination": "box"}, {"destination": "stack"}]
 	TableProducer.back_only_passed(deck, {"source": "deck"})
-	var dealt := [{"comes": "dealt", "destination": "box"}, {"comes": "swept", "destination": "box"}, {"destination": "box", "comment": "brief"}]
+	var dealt := [{"comes": "dealt", "destination": "box"}, {"comes": "swept", "destination": "box"},
+		{"destination": "box", "comment": "brief"}]
 	TableProducer.back_only_passed(dealt, st)
 	_ok(not (deck[0] as Dictionary).has("destination") and String(deck[1]["destination"]) == "stack"
 		and not (dealt[0] as Dictionary).has("destination") and not (dealt[1] as Dictionary).has("destination")
@@ -201,7 +209,8 @@ func _put_back() -> bool:
 	var box: Array = []
 	for i in 12:
 		box.append({"name": "Card %c" % (65 + i), "group": "Set", "meaning": "number %d" % i})
-	var err := prod._land_plan(JSON.stringify({"episode_title": "T", "staging": {"source": "box", "pace": "mixed", "text": "front"},
+	var err := prod._land_plan(JSON.stringify({"episode_title": "T",
+		"staging": {"source": "box", "pace": "mixed", "text": "front"},
 		"spread": {"name": "S", "positions": [
 			{"name": "a", "asks": "?", "comment": "brief", "destination": "box"},
 			{"name": "b", "asks": "?", "destination": "stack"},
@@ -225,7 +234,8 @@ func _put_back() -> bool:
 	var drawn_names: Array = (draw["cards"] as Array).map(func(c: Dictionary) -> String: return String(c["name"]))
 	var left: Array = draw.get("left", []) if draw.get("left") is Array else []
 	_ok(left.size() == 8 and left.all(func(c: Dictionary) -> bool:
-			return String(c["name"]).begins_with("Card ") and not drawn_names.has(String(c["name"])) and String(c["meaning"]).begins_with("number")),
+			return String(c["name"]).begins_with("Card ") and not drawn_names.has(String(c["name"])) \
+				and String(c["meaning"]).begins_with("number")),
 		"the draw did not keep the cards it left in the box: %s" % str(left))
 	_ok(((ep.document() as Dictionary).get("left", []) as Array).size() == 8, "the table is not handed the cards left in")
 	# The reader of the card put back is told it is passed over, in a few words; the kept cards' are not
@@ -239,9 +249,11 @@ func _put_back() -> bool:
 		and story_prompt.contains("this card joins a stack at the side"),
 		"control: a kept card's reader is told it is passed over, or its story's card still goes back")
 	# control: where every card goes back, none is "passed over" - there is nothing kept to set it against
-	var every := {"spread": {"positions": [{"name": "a", "asks": "?", "destination": "box"}, {"name": "b", "asks": "?", "destination": "box"}]},
+	var every := {"spread": {"positions": [{"name": "a", "asks": "?", "destination": "box"},
+		{"name": "b", "asks": "?", "destination": "box"}]},
 		"staging": {"source": "box", "text": "front"}, "look": {"deck_name": "D"}}
-	var every_prompt := String(TablePrompts.reader("S", BRIEF, every, "1", ["Hello."], [{"name": "Card A"}], 2)["prompt"]).replace("This card", "this card")
+	var every_prompt := String(TablePrompts.reader("S", BRIEF, every, "1", ["Hello."], [{"name": "Card A"}],
+		2)["prompt"]).replace("This card", "this card")
 	_ok(not every_prompt.contains("PASSED OVER") and every_prompt.contains("goes back into the box"),
 		"control: in a spread that puts every card back, a card was called passed over")
 	# A quick reading still reads each card: a short look, never a passed-over card's few words - which its card put back is
@@ -249,7 +261,8 @@ func _put_back() -> bool:
 		"staging": {"source": "deck", "text": "booklet", "pace": "quick"}, "look": {"deck_name": "D"}}
 	var quick_prompt := String(TablePrompts.reader("S", BRIEF, quick_deck, "1", ["Hello."], [{"name": "Card A"}], 2)["prompt"])
 	_ok(quick_prompt.contains("Write 35 to 75 words"), "a quick reading's card is not given a short look's words")
-	var quick_box := {"spread": {"positions": [{"name": "a", "asks": "?", "destination": "box"}, {"name": "b", "asks": "?", "destination": "stack"}]},
+	var quick_box := {"spread": {"positions": [{"name": "a", "asks": "?", "destination": "box"},
+		{"name": "b", "asks": "?", "destination": "stack"}]},
 		"staging": {"source": "box", "text": "front", "pace": "quick"}, "look": {"deck_name": "D"}}
 	var quick_back := String(TablePrompts.reader("S", BRIEF, quick_box, "1", ["Hello."], [{"name": "Card A"}], 2)["prompt"])
 	_ok(quick_back.contains("Write 15 to 40 words"), "control: a quick reading's card passed over is not asked for a few words")
@@ -292,7 +305,8 @@ func _painter() -> bool:
 	_ok(not (face + back + room).to_lower().contains("tarot") and face.contains("baseball card set \"Sandlot\""),
 		"the painter is still told it paints a tarot deck")
 	var bare := {"deck_name": "Sandlot", "setting": "a garage"}
-	var all := TablePrompts.card_image(bare, {"name": "Rookie"}, "a kid", "/x.png", false, 0) + TablePrompts.back_image(bare, "/x.png") \
+	var all := TablePrompts.card_image(bare, {"name": "Rookie"}, "a kid", "/x.png", false, 0) \
+		+ TablePrompts.back_image(bare, "/x.png") \
 		+ TablePrompts.backdrop_image(bare, "/x.png") + TablePrompts.surface_image(bare, "/x.png")
 	_ok(not all.to_lower().contains("tarot") and all.contains("the deck \"Sandlot\""), "a look with no kind is painted as tarot")
 	var tarot := {"deck_name": "Sandlot", "kind": "tarot deck", "setting": "a garage"}

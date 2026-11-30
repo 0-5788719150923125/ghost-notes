@@ -1,38 +1,40 @@
 extends RefCounted
 class_name Particles
 
-## Particles - grains and loose things, stepped (next/table_physics.md). Position based dynamics as the unified
-## particle solver does it (Macklin, Muller, Chentanez and Kim, SIGGRAPH 2014): a grain is a sphere with friction; a
-## loose thing is a few held to their shape by shape matching (Muller et al., SIGGRAPH 2005). One pass of the constraints a substep, more
-## substeps rather than more passes (Macklin et al., "Small Steps in Physics Simulation", 2019). Pure data: no node, no tree - the bake
-## runs it on a thread of its own ([TablePhysics]) and a preview on the thread it is built on.
+## Particles - grains and loose things, stepped (next/table_physics.md). Position based dynamics as the unified particle solver
+## does it (Macklin, Muller, Chentanez and Kim, SIGGRAPH 2014): a grain is a sphere with friction; a loose thing is a few held to
+## their shape by shape matching (Muller et al., SIGGRAPH 2005). One pass of the constraints a substep, more substeps rather than
+## more passes (Macklin et al., "Small Steps in Physics Simulation", 2019). Pure data: no node, no tree - the bake runs it on a
+## thread of its own ([TablePhysics]) and a preview on the thread it is built on.
 ##
-##   - What rests costs nothing: a particle still for [constant SLEEP_AFTER] sleeps on its host, the solid it lies in, and goes where its
-##     host goes ([method follow]). It wakes when its host tips or jolts, when another moving solid comes near, or when something awake
-##     strikes it ([method wake_near], [method wake_host]).
-##   - Every solid is a field ([ShapeField]): a particle in one is pushed out along its way out, its slide held by friction against the
-##     solid's own motion.
-##   - In a liquid a particle is slowed, lifted by what it displaces (lighter than the liquid, it floats), carried by its swirl, and shrinks
-##     away if its matter dissolves; it rings the surface as it enters ([member events]).
-##   - Squeezed between a moving solid and what holds it, a particle is damaged; past its matter's strength a loose thing splits along its
-##     middle, its halves rigid, and a lone piece into two of half its volume, down to [constant POWDER] (a bonded-particle model: Potyondy
-##     and Cundall, 2004).
-##   - A sheet that bends ([method make_soft]) is held by links between its points (stretch and bending of position based dynamics, Muller
-##     et al., 2007) with a weak pull back to its own shape, rather than matched to its shape; a thin tool cannot slip between its points
-##     ([member _nr]). Tubes meet its drawn triangles through [SheetBend] vertex weights, including the gaps between points.
-##   - A liquid is never quite still ([method current], [method swell]): a slow current and a swell carry what floats, as hard as it boils
-##     and stirs. Buoyant matter stays awake, whether a body or separate grains.
-##   - A loose thing is in a vessel, and rides it and sleeps on it, only with more than half its spheres in its inside; one lying beside
-##     a vessel with a sphere through its wall meets that vessel not at all until it is clear of it (a body's `through`).
+##   - What rests costs nothing: a particle still for [constant SLEEP_AFTER] sleeps on its host, the solid it lies in, and goes
+##     where its host goes ([method follow]). It wakes when its host tips or jolts, when another moving solid comes near, or when
+##     something awake strikes it ([method wake_near], [method wake_host]).
+##   - Every solid is a field ([ShapeField]): a particle in one is pushed out along its way out, its slide held by friction
+##     against the solid's own motion.
+##   - In a liquid a particle is slowed, lifted by what it displaces (lighter than the liquid, it floats), carried by its swirl,
+##     and shrinks away if its matter dissolves; it rings the surface as it enters ([member events]).
+##   - Squeezed between a moving solid and what holds it, a particle is damaged; past its matter's strength a loose thing splits
+##     along its middle, its halves rigid, and a lone piece into two of half its volume, down to [constant POWDER] (a
+##     bonded-particle model: Potyondy and Cundall, 2004).
+##   - A sheet that bends ([method make_soft]) is held by links between its points (stretch and bending of position based
+##     dynamics, Muller et al., 2007) with a weak pull back to its own shape, rather than matched to its shape; a thin tool cannot
+##     slip between its points ([member _nr]). Tubes meet its drawn triangles through [SheetBend] vertex weights, including the
+##     gaps between points.
+##   - A liquid is never quite still ([method current], [method swell]): a slow current and a swell carry what floats, as hard as
+##     it boils and stirs. Buoyant matter stays awake, whether a body or separate grains.
+##   - A loose thing is in a vessel, and rides it and sleeps on it, only with more than half its spheres in its inside; one lying
+##     beside a vessel with a sphere through its wall meets that vessel not at all until it is clear of it (a body's `through`).
 
-## The most particles at once, the substeps a frame, gravity, the fastest a particle may go (meters a second). A loose thing is made a
-## body only as something comes to it ([method TablePhysics._wake_loose]), so these count what is laid in things and what the work touched.
+## The most particles at once, the substeps a frame, gravity, the fastest a particle may go (meters a second). A loose thing is
+## made a body only as something comes to it ([method TablePhysics._wake_loose]), so these count what is laid in things and what
+## the work touched.
 const MOST := 1600
 const SUBSTEPS := 4
 const GRAVITY := Vector3(0.0, -9.81, 0.0)
 const V_MOST := 2.5
-## Sleep: slower than this (meters a second) for this long (seconds), touching something, and it sleeps on its host - or, a body, none of
-## it further than SLEEP_DRIFT (meters) from where it was that long ago: trembling in place is at rest.
+## Sleep: slower than this (meters a second) for this long (seconds), touching something, and it sleeps on its host - or, a body,
+## none of it further than SLEEP_DRIFT (meters) from where it was that long ago: trembling in place is at rest.
 const SLEEP_SPEED := 0.008
 const SLEEP_DRIFT := 0.0005
 const SLEEP_AFTER := 0.25
@@ -42,8 +44,9 @@ const WAKE_TILT := 0.12
 const WAKE_JOLT := 4.0
 const WAKE_NEAR := 0.003
 const WAKE_PUSH := 0.15
-## Friction (static, kinetic) of a particle's own, unless its matter says - between particles as it is, and against a solid the geometric
-## mean with the solid's surface's own (a solid's `mu`, [constant TablePhysics.SURFACES]); the table's top has TABLE_FRICTION.
+## Friction (static, kinetic) of a particle's own, unless its matter says - between particles as it is, and against a solid the
+## geometric mean with the solid's surface's own (a solid's `mu`, [constant TablePhysics.SURFACES]); the table's top has
+## TABLE_FRICTION.
 const FRICTION := Vector2(0.65, 0.45)
 const TABLE_FRICTION := Vector2(0.5, 0.4)
 ## In a liquid: how hard it drags (a particle of density rho and radius r relaxes to the liquid's motion at
@@ -55,27 +58,28 @@ const LIQUID_DENSITY := 1.0
 const POWDER := 0.0011
 const GONE := 0.0003
 const DAMAGE := 0.05
-## A loose thing dissolving is drawn whole, shrunk to what is left of it ([member bodies]' `share`), until less than this share of its
-## volume is left or a piece of it is gone - then as its pieces.
+## A loose thing dissolving is drawn whole, shrunk to what is left of it ([member bodies]' `share`), until less than this share of
+## its volume is left or a piece of it is gone - then as its pieces.
 const DISSOLVE_LUMPS := 0.3
-## Pushed apart no faster than this (meters a second): two overlapping spheres part a little each substep, never all at once (a heap's
-## grains would shoot one another out through a jar's wall). A move is looked along in steps no longer than half of THIN (meters), so a
-## glass wall a couple of millimeters thick is never stepped over.
+## Pushed apart no faster than this (meters a second): two overlapping spheres part a little each substep, never all at once (a
+## heap's grains would shoot one another out through a jar's wall). A move is looked along in steps no longer than half of THIN
+## (meters), so a glass wall a couple of millimeters thick is never stepped over.
 const PART_MOST := 0.25
-## A held thing goes no deeper into a solid than this, or than it already is (meters): it may touch, never pass ([method _held_way]).
+## A held thing goes no deeper into a solid than this, or than it already is (meters): it may touch, never pass ([method
+## _held_way]).
 const HELD_SLACK := 0.0003
-## A heap comes to rest: a sphere held up by something and slower than this (meters a second) loses this share of its speed a substep (one
-## pass of the constraints leaves a heap trembling, never still enough to sleep).
+## A heap comes to rest: a sphere held up by something and slower than this (meters a second) loses this share of its speed a
+## substep (one pass of the constraints leaves a heap trembling, never still enough to sleep).
 const SETTLE := Vector2(0.04, 0.3)
-## A heap trembling, not moving: the fastest one of its grains goes while the heap is at rest ([method _settle]) - meters a second (a grain
-## rolling off a heap's shoulder goes faster).
+## A heap trembling, not moving: the fastest one of its grains goes while the heap is at rest ([method _settle]) - meters a second
+## (a grain rolling off a heap's shoulder goes faster).
 const TREMBLE := 0.15
-## A liquid is calm enough to support what floats ([method _afloat]): turning slower than this (radians a second), its surface this
-## level (the cosine of its tilt).
+## A liquid is calm enough to support what floats ([method _afloat]): turning slower than this (radians a second), its surface
+## this level (the cosine of its tilt).
 const CALM_SWIRL := 0.05
 const CALM_LEVEL := 0.9995
-## A blade cuts ([method _cut_through]): once its lowest point is this share of a thing's height below the thing's top, and the two sides
-## are pushed apart this fast (meters a second), as the wedge of a blade parts them.
+## A blade cuts ([method _cut_through]): once its lowest point is this share of a thing's height below the thing's top, and the
+## two sides are pushed apart this fast (meters a second), as the wedge of a blade parts them.
 const CUT_INTO := 0.1
 ## A moving solid under a thing, its surface facing up more than this, carries it - never presses it.
 const CARRIED := 0.5
@@ -86,10 +90,10 @@ const THIN := 0.0016
 ## A body's spheres: none smaller than this nor larger (meters), and no more than this many.
 const SPHERE := Vector2(0.0012, 0.007)
 const BODY_MOST := 36
-## A sheet that bends ([method make_soft]): the points it may have (links cost more in fewer spheres than in more, and a thin tool must not
-## fit between them); how many of each point's nearest it is linked to; how firmly a link holds its length, and a link across a point its
-## straightness, a pass; the pull back to its own shape a pass; how many substeps to a pass; and how much of the difference in speed a
-## link evens out, a pass (all shares).
+## A sheet that bends ([method make_soft]): the points it may have (links cost more in fewer spheres than in more, and a thin tool
+## must not fit between them); how many of each point's nearest it is linked to; how firmly a link holds its length, and a link
+## across a point its straightness, a pass; the pull back to its own shape a pass; how many substeps to a pass; and how much of
+## the difference in speed a link evens out, a pass (all shares).
 const SOFT_MOST := 64
 const SOFT_NEAR := 4
 const SOFT_STRETCH := 0.9
@@ -97,8 +101,8 @@ const SOFT_BEND := 0.08
 const SOFT_SHAPE := 0.012
 const SOFT_EVERY := 2
 const SOFT_CALM := 0.08
-## ...how much faster than the tool that pushes it a sheet is moved off it (meters a second), and the middle dimension under which a solid
-## is a thin tool, met at a point's whole radius (meters): a rod or a handle goes between points that would stop a bowl.
+## ...how much faster than the tool that pushes it a sheet is moved off it (meters a second), and the middle dimension under which
+## a solid is a thin tool, met at a point's whole radius (meters): a rod or a handle goes between points that would stop a bowl.
 const SOFT_PUSH := 0.04
 const THIN_TOOL := 0.02
 ## Clearance between a drawn sheet and a thin tool's surface (meters), above its own half-thickness.
@@ -107,15 +111,16 @@ const SURFACE_GAP := 0.00015
 const NEAR_SLACK := 0.01
 ## ...and how much of its bend a sheet keeps, a substep in a hand.
 const HELD_STRAIGHTENS := 0.985
-## A liquid is never quite still: its current at a rolling boil (meters a second) and its swell's height (meters) - each two waves added,
-## so half that each.
+## A liquid is never quite still: its current at a rolling boil (meters a second) and its swell's height (meters) - each two waves
+## added, so half that each.
 const CURRENT := 0.024
 const SWELL := 0.0035
-## How many ways round a sheet its outline is reached ([method _sheet_outline]), and how fine a grid of it (a side) that is looked for on.
+## How many ways round a sheet its outline is reached ([method _sheet_outline]), and how fine a grid of it (a side) that is looked
+## for on.
 const SHEET_REACHES := 16
 const SHEET_GRID := 96
-## ...spaced up to this many times their touching apart in a thing no blade cuts (a cut parts the spheres either side of it, so a soft
-## thing keeps them touching); fewer spheres keep a bake from falling behind the show.
+## ...spaced up to this many times their touching apart in a thing no blade cuts (a cut parts the spheres either side of it, so a
+## soft thing keeps them touching); fewer spheres keep a bake from falling behind the show.
 const BODY_SPREAD := 2.0
 ## What a sphere resting on the table's own top has met ([member touch]): no solid.
 const TABLE := -2
@@ -128,9 +133,9 @@ var x := PackedVector3Array()          # where each is (the table's space, meter
 var v := PackedVector3Array()
 var r := PackedFloat32Array()
 var r0 := PackedFloat32Array()         # its radius as it was made
-## How near the table and the solids it rests on (meters): its radius - or, a sphere of a thin thing, half that thing's own thickness
-## ([method add_body]'s `contact`). A sheet's spheres are spaced as its length asks, a few millimeters, and meet the table at that:
-## between themselves and other loose things they keep their radius.
+## How near the table and the solids it rests on (meters): its radius - or, a sphere of a thin thing, half that thing's own
+## thickness ([method add_body]'s `contact`). A sheet's spheres are spaced as its length asks, a few millimeters, and meet the
+## table at that: between themselves and other loose things they keep their radius.
 var rc := PackedFloat32Array()
 var w := PackedFloat32Array()          # inverse mass
 var mat := PackedInt32Array()          # its matter (a row of [member matter])
@@ -157,19 +162,20 @@ var _still_only := false               # a body's way asked of the still solids 
 
 ## [{density, strength, dissolves, friction (Vector2)}]: what each kind of matter is ([constant Props.MATERIALS]).
 var matter: Array = []
-## The loose things: [{ids, rest (offsets from `c0`), c0 (the middle as made), q (its turn now), c (its middle now), intact, held (a
-## Transform3D the work holds it at this substep, or null), hrel (its pose in its host's space while it sleeps), roll, share (the share
-## of its volume left, once it dissolves: [method _melted])}]
+## The loose things: [{ids, rest (offsets from `c0`), c0 (the middle as made), q (its turn now), c (its middle now), intact, held
+## (a Transform3D the work holds it at this substep, or null), hrel (its pose in its host's space while it sleeps), roll, share
+## (the share of its volume left, once it dissolves: [method _melted])}]
 var bodies: Array = []
-## What happened this frame, for the bake to keep: [{kind ("enter", "break" - with where and how big a piece, "gone", "cut"), ...}]
+## What happened this frame, for the bake to keep: [{kind ("enter", "break" - with where and how big a piece, "gone", "cut"),
+## ...}]
 var events: Array = []
 ## Whether anything moved this frame - awake, carried by a moving host, made or gone: a frame where nothing did shares the
 ## last one's places ([method TablePhysics._record]).
 var moved := true
 ## Where what is awake was this frame, as far as it could reach in it (the table's space): empty when nothing is.
 var reach := AABB()
-## ...and each cell of AWAKE_CELL meters something awake was in ([Vector3i] -> the ones in it): two things awake at either end of the
-## table leave what lies between them alone.
+## ...and each cell of AWAKE_CELL meters something awake was in ([Vector3i] -> the ones in it): two things awake at either end of
+## the table leave what lies between them alone.
 var awake_cells := {}
 
 # the world this frame ([method step]): its solids - [{field, xf, inv, xf0 (a frame ago), box (the table's, grown), moving}]
@@ -195,7 +201,8 @@ var _woke_now := false                # a sphere has woken, or been made, since 
 var _near_all := PackedInt32Array()   # every near solid's place in [member _nid] ...
 var _near_of: Array = []              # ...and those each awake sphere may meet this frame
 var _way_near := PackedInt32Array()   # what the sphere or body being moved now may meet
-var _nr := PackedByteArray()          # ...and which is a thin tool, which a sheet's points meet at their whole radius ([constant THIN_TOOL])
+# ...and which is a thin tool, which a sheet's points meet at their whole radius ([constant THIN_TOOL])
+var _nr := PackedByteArray()
 var _np := PackedByteArray()          # ...and whether each one, moving, presses what it meets (driven, never settling)
 var _pi := PackedInt32Array()         # the pairs that may meet this frame ([method _find_pairs])
 var _ride := PackedInt32Array()       # this frame: the moving solid whose inside each awake one is in, which carries it, or -1
@@ -204,10 +211,11 @@ var _vessels: Array = []              # [{solid, vessel}]: every inside on the t
 var _pj := PackedInt32Array()
 
 
-## Matter as a row: [param density] (grams a cubic centimeter), [param strength] (0 never breaks), [param dissolves] (seconds to dissolve
-## in a liquid, 0 never), and whether a blade [param cuts] it ([method _cut_through]).
+## Matter as a row: [param density] (grams a cubic centimeter), [param strength] (0 never breaks), [param dissolves] (seconds to
+## dissolve in a liquid, 0 never), and whether a blade [param cuts] it ([method _cut_through]).
 func add_matter(density: float, strength: float, dissolves: float, friction := FRICTION, cuts := false) -> int:
-	matter.append({"density": maxf(density, 0.05), "strength": maxf(strength, 0.0), "dissolves": maxf(dissolves, 0.0), "friction": friction,
+	matter.append({"density": maxf(density, 0.05), "strength": maxf(strength, 0.0), "dissolves": maxf(dissolves, 0.0),
+		"friction": friction,
 		"cuts": cuts})
 	return matter.size() - 1
 
@@ -228,8 +236,8 @@ func awake_in(box: AABB) -> bool:
 	return false
 
 
-## A particle at [param at] (meters), [param radius] across, of matter [param m]: its number, or -1 past [constant MOST]. It sleeps on
-## [param on] ([param on_xf], that solid's pose) unless [param on] is -2: awake.
+## A particle at [param at] (meters), [param radius] across, of matter [param m]: its number, or -1 past [constant MOST]. It
+## sleeps on [param on] ([param on_xf], that solid's pose) unless [param on] is -2: awake.
 func add(at: Vector3, radius: float, m: int, made_by: int, on: int, on_xf := Transform3D.IDENTITY) -> int:
 	_woke_now = true
 	var i := -1
@@ -300,9 +308,10 @@ func add(at: Vector3, radius: float, m: int, made_by: int, on: int, on_xf := Tra
 	return i
 
 
-## A loose thing made of the spheres [param at] (meters, the table's space), each [param radius] across - resting on the table and the
-## solids at [param contact] (meters; 0: its radius) ([member rc]): its body's number.
-func add_body(at: PackedVector3Array, radius: float, m: int, made_by: int, on: int, on_xf := Transform3D.IDENTITY, contact := 0.0) -> int:
+## A loose thing made of the spheres [param at] (meters, the table's space), each [param radius] across - resting on the table and
+## the solids at [param contact] (meters; 0: its radius) ([member rc]): its body's number.
+func add_body(at: PackedVector3Array, radius: float, m: int, made_by: int, on: int, on_xf := Transform3D.IDENTITY,
+	contact := 0.0) -> int:
 	var ids := PackedInt32Array()
 	for p in at:
 		var i := add(p, radius, m, made_by, on, on_xf)
@@ -351,9 +360,9 @@ func body_asleep(bi: int) -> bool:
 
 # --- the frame ------------------------------------------------------------------------------------------
 
-## One frame of [param dt] seconds in the world [param world] (`solids`, `liquids`, `top` - see above; each solid's `xf0` is where it was a
-## frame ago): the sleepers carried by their hosts, woken where something moves them, then [constant SUBSTEPS] steps, then what sleeps,
-## breaks and is gone.
+## One frame of [param dt] seconds in the world [param world] (`solids`, `liquids`, `top` - see above; each solid's `xf0` is where
+## it was a frame ago): the sleepers carried by their hosts, woken where something moves them, then [constant SUBSTEPS] steps,
+## then what sleeps, breaks and is gone.
 func step(dt: float, world: Dictionary) -> void:
 	_solids = world.get("solids", [])
 	_liquids = world.get("liquids", [])
@@ -362,8 +371,8 @@ func step(dt: float, world: Dictionary) -> void:
 	events = []
 	var n_was := n
 	moved = false
-	# Nothing moving: no sleeper is carried, jolted or tipped by its host, so the loops over every sleeper are skipped. What moves carries
-	# only what sleeps on it; those are found once, here.
+	# Nothing moving: no sleeper is carried, jolted or tipped by its host, so the loops over every sleeper are skipped. What moves
+	# carries only what sleeps on it; those are found once, here.
 	_any_moving = false
 	_mv.resize(_solids.size())
 	_mv.fill(0)
@@ -417,8 +426,8 @@ func step(dt: float, world: Dictionary) -> void:
 		var sd: Dictionary = _solids[si]
 		if bool(sd.get("on", true)) and reach.intersects(sd["wbox"]):
 			_near.append(si)
-	# What a moving inside holds rides it: a jar's grains go where the jar goes, and only how they move in it is reckoned - its wall never
-	# sweeps into them
+	# What a moving inside holds rides it: a jar's grains go where the jar goes, and only how they move in it is reckoned - its
+	# wall never sweeps into them
 	_ride.resize(n)
 	_ride.fill(-1)
 	# ...the smallest inside first: a vial carried in a pot holds its own
@@ -438,28 +447,28 @@ func step(dt: float, world: Dictionary) -> void:
 		var in_of := {}
 		for i in n:
 			if alive[i] == 1 and _ride[i] < 0 and near.has_point(x[i]) and vs.contains(inv0 * x[i]):
-				# ...never a sheet's point: what is in a jar goes with the jar, but a sheet in a ladle's bowl is met by the bowl, carried as far
-				# as it lies on it, and slides off
+				# ...never a sheet's point: what is in a jar goes with the jar, but a sheet in a ladle's bowl is met by the bowl,
+				# carried as far as it lies on it, and slides off
 				if body[i] >= 0 and (bodies[body[i]] as Dictionary).has("links"):
 					continue
 				inside.append(i)
 				if body[i] >= 0:
 					in_of[body[i]] = int(in_of.get(body[i], 0)) + 1
 		for i in inside:
-			# ...and a loose thing rides it whole or not at all: IN IT, more than half its spheres in its inside - one lying beside it with
-			# spheres through its wall, or round its neck, only sits by it, and is met by its wall as it goes
+			# ...and a loose thing rides it whole or not at all: IN IT, more than half its spheres in its inside - one lying
+			# beside it with spheres through its wall, or round its neck, only sits by it, and is met by its wall as it goes
 			if body[i] >= 0 and int(in_of[body[i]]) * 2 <= _alive_in(body[i]):
 				continue
 			_ride[i] = si
 			# ...its speed its own in it: one woken as its inside moved is at rest there, not thrown at its wall
 			if still[i] < 0.0:
 				v[i] = Vector3.ZERO
-			# ...and a sleeper in it sleeps on it: one asleep on what it lay on in there goes with it, never left in the air where the jar
-			# stood
+			# ...and a sleeper in it sleeps on it: one asleep on what it lay on in there goes with it, never left in the air where
+			# the jar stood
 			if asleep[i] == 1 and host[i] != si and _inside_at(x[i], true) == si:
 				_rehost(i, si)
-	# As many substeps as the fastest needs: what falls fast takes all of them, what settles two - and so does a solid moving through what
-	# does not ride it
+	# As many substeps as the fastest needs: what falls fast takes all of them, what settles two - and so does a solid moving
+	# through what does not ride it
 	var fastest := 0.0
 	var least := SPHERE.y
 	for i in act:
@@ -469,7 +478,8 @@ func step(dt: float, world: Dictionary) -> void:
 		var sd: Dictionary = _solids[si]
 		if bool(sd.get("moving", false)):
 			var c := (sd["box"] as AABB).get_center()
-			fastest = maxf(fastest, ((sd["xf"] as Transform3D) * c - (sd["xf0"] as Transform3D) * c).length() / dt + (sd["box"] as AABB).size.length() * 0.5 \
+			fastest = maxf(fastest, ((sd["xf"] as Transform3D) * c - (sd["xf0"] as Transform3D) * c).length() / dt
+				+ (sd["box"] as AABB).size.length() * 0.5 \
 				* (sd["xf"] as Transform3D).basis.get_rotation_quaternion().angle_to((sd["xf0"] as Transform3D).basis.get_rotation_quaternion()) / dt)
 	var steps := clampi(int(ceil(fastest * dt / (0.7 * least))), 2, SUBSTEPS)
 	_steps = steps
@@ -477,8 +487,9 @@ func step(dt: float, world: Dictionary) -> void:
 	# ...each substep sets its own where it goes; what sleeps is where it is
 	_p = x.duplicate()
 	_find_pairs(act, clampf(fastest * dt * 1.2, least * 0.3, SPHERE.y))
-	# ...and which of the near solids each may meet this frame, by their boxes and how far both can go in it (a sphere is by one or two of
-	# the twenty a stirred cauldron has near it; asking all of them every substep dominates the bake; next/table_work.md)
+	# ...and which of the near solids each may meet this frame, by their boxes and how far both can go in it (a sphere is by one
+	# or two of the twenty a stirred cauldron has near it; asking all of them every substep dominates the bake;
+	# next/table_work.md)
 	_near_all = PackedInt32Array()
 	var boxes: Array = []
 	for c in _near.size():
@@ -489,7 +500,8 @@ func step(dt: float, world: Dictionary) -> void:
 	for i in act:
 		var by := PackedInt32Array()
 		var far := SPHERE.y + NEAR_SLACK + (fastest + v[i].length()) * dt * 1.5
-		var past: PackedInt32Array = (bodies[body[i]] as Dictionary).get("through", PackedInt32Array()) if body[i] >= 0 else PackedInt32Array()
+		var past: PackedInt32Array = (bodies[body[i]] as Dictionary).get("through", PackedInt32Array()) if body[i] >= 0 \
+			else PackedInt32Array()
 		for c in boxes.size():
 			if (boxes[c] as AABB).grow(far).has_point(x[i]) and not past.has(_near[c]):
 				by.append(c)
@@ -543,7 +555,8 @@ func _clear_through() -> void:
 					vs = (vd as Dictionary)["vessel"]
 			var inv: Transform3D = sd["inv"]
 			for i in (bd as Dictionary)["ids"]:
-				if alive[i] == 1 and ((sd["field"] as ShapeField).sample(inv * x[i]).x < r[i] or (vs != null and vs.contains(inv * x[i]))):
+				if alive[i] == 1 \
+					and ((sd["field"] as ShapeField).sample(inv * x[i]).x < r[i] or (vs != null and vs.contains(inv * x[i]))):
 					kept.append(si)
 					break
 		(bd as Dictionary)["through"] = kept
@@ -670,8 +683,9 @@ func _liquid_at(p: Vector3, rad: float) -> int:
 	return -1
 
 
-## LIQUID [param l]'s CURRENT at [param p] (the table's space, meters a second): level, and going nowhere on the whole - two slow waves of a stream function - so what
-## floats drifts, and turns where its two ends are carried differently. A pure function of the moment: a render and a scrub agree. [method TablePhysics._flow_of] makes `flow`.
+## LIQUID [param l]'s CURRENT at [param p] (the table's space, meters a second): level, and going nowhere on the whole - two slow
+## waves of a stream function - so what floats drifts, and turns where its two ends are carried differently. A pure function of
+## the moment: a render and a scrub agree. [method TablePhysics._flow_of] makes `flow`.
 static func current(l: Dictionary, p: Vector3) -> Vector3:
 	var a := float(l.get("agit", 0.0))
 	if a <= 0.0:
@@ -687,7 +701,8 @@ static func current(l: Dictionary, p: Vector3) -> Vector3:
 	return out * (CURRENT * 0.5 * a)
 
 
-## LIQUID [param l]'s SWELL over [param p] (meters above its level): two waves, quicker than its current. What it is drawn with is the shader's own never-still ripple.
+## LIQUID [param l]'s SWELL over [param p] (meters above its level): two waves, quicker than its current. What it is drawn with is
+## the shader's own never-still ripple.
 static func swell(l: Dictionary, p: Vector3) -> float:
 	var a := float(l.get("agit", 0.0))
 	if a <= 0.0:
@@ -794,7 +809,8 @@ func _substep(h: float, a: float, act: PackedInt32Array, _world: Dictionary) -> 
 			var core2 := float(l.get("core", 0.0))
 			core2 *= core2
 			var flat2 := rel.x * rel.x + rel.z * rel.z
-			var vl := Vector3(-rel.z, 0.0, rel.x) * (float(l["swirl"]) * (core2 / flat2 if flat2 > core2 and core2 > 0.0 else 1.0))
+			var vl := Vector3(-rel.z, 0.0, rel.x) \
+				* (float(l["swirl"]) * (core2 / flat2 if flat2 > core2 and core2 > 0.0 else 1.0))
 			# ...and what floats, by its current (what lies on the floor stays there)
 			if rho[i] < LIQUID_DENSITY:
 				vl += current(l, x[i])
@@ -810,9 +826,9 @@ func _substep(h: float, a: float, act: PackedInt32Array, _world: Dictionary) -> 
 		_p[i] = x[i] + vi * h
 	for bi in melting:
 		_melted(bi)
-	# A held thing is taken where the work holds it, and pushes what is in its way - but no hand pushes it through a solid: it goes whole
-	# toward the hand as far as nothing it meets stops it, and slides along what does ([method _held_way]); a scale lowered onto a vial
-	# narrower than it rests on the mouth.
+	# A held thing is taken where the work holds it, and pushes what is in its way - but no hand pushes it through a solid: it
+	# goes whole toward the hand as far as nothing it meets stops it, and slides along what does ([method _held_way]); a scale
+	# lowered onto a vial narrower than it rests on the mouth.
 	for b in bodies:
 		var bd: Dictionary = b
 		if bd["held"] == null:
@@ -829,14 +845,14 @@ func _substep(h: float, a: float, act: PackedInt32Array, _world: Dictionary) -> 
 			continue
 		for k in ids.size():
 			_p[ids[k]] = t * (c0 + rest[k])
-	# Kept out of one another - and then, last, out of every solid, with friction against its motion: what a substep ends with is never
-	# inside a solid.
+	# Kept out of one another - and then, last, out of every solid, with friction against its motion: what a substep ends with is
+	# never inside a solid.
 	_contacts()
 	for bd in bodies:
 		if bd.has("surface"):
 			bd["sweep_q"] = bd["q"]
-	# ...a sheet's links, its drawn face off the tubes, then the solids point by point: the table and a still wall have the last word, so
-	# a tool pressing a sheet onto them never presses it into them
+	# ...a sheet's links, its drawn face off the tubes, then the solids point by point: the table and a still wall have the last
+	# word, so a tool pressing a sheet onto them never presses it into them
 	var pass_now := int(round(a * float(_steps))) % SOFT_EVERY == 0
 	if pass_now:
 		for bi in bodies.size():
@@ -851,9 +867,9 @@ func _substep(h: float, a: float, act: PackedInt32Array, _world: Dictionary) -> 
 		if alive[i] == 0 or _hold[i] == 1:
 			continue
 		_solid_pass(i)
-	# The loose things hold their shapes - those awake - and go whole as far as nothing they meet stops them: matched to their shape only
-	# after each sphere is kept out of the solids, else a scale across a vial's narrow mouth is pulled down by its inner spheres and falls
-	# through ([method _way])
+	# The loose things hold their shapes - those awake - and go whole as far as nothing they meet stops them: matched to their
+	# shape only after each sphere is kept out of the solids, else a scale across a vial's narrow mouth is pulled down by its
+	# inner spheres and falls through ([method _way])
 	for bi in bodies.size():
 		var bd: Dictionary = bodies[bi]
 		if bd["held"] != null or body_asleep(bi):
@@ -864,8 +880,9 @@ func _substep(h: float, a: float, act: PackedInt32Array, _world: Dictionary) -> 
 		_match(bi)
 		if (bd["ids"] as PackedInt32Array).size() < 2:
 			continue
-		# ...and a wall at rest is never crossed by it, afloat or pushed: what floats, or what a moving solid pushes, goes sphere by sphere
-		# where it is moved - never whole through a still wall, which matching it to its shape after its spheres were kept out would do
+		# ...and a wall at rest is never crossed by it, afloat or pushed: what floats, or what a moving solid pushes, goes sphere
+		# by sphere where it is moved - never whole through a still wall, which matching it to its shape after its spheres were
+		# kept out would do
 		var still_only := wet[(bd["ids"] as PackedInt32Array)[0]] >= 0 or _near_moving(bd)
 		var want := body_pose_of(bd)
 		# ...a body settling a fraction of a millimeter a substep is kept out sphere by sphere; one falling could step through
@@ -880,9 +897,10 @@ func _substep(h: float, a: float, act: PackedInt32Array, _world: Dictionary) -> 
 			for k in ids.size():
 				if alive[ids[k]] == 1:
 					_p[ids[k]] = got * ((bd["c0"] as Vector3) + rest[k])
-	# ...and what it came to stands in nothing: matched to its shape after its spheres were kept out one by one, a body lying on something
-	# is drawn back into it by a fraction of a millimeter a substep, seen under a sheet's own thickness ([member rc]). Lifted out whole by
-	# its deepest - but never what floats or what a moving solid pushes, which goes sphere by sphere and never whole through a still wall.
+	# ...and what it came to stands in nothing: matched to its shape after its spheres were kept out one by one, a body lying on
+	# something is drawn back into it by a fraction of a millimeter a substep, seen under a sheet's own thickness ([member rc]).
+	# Lifted out whole by its deepest - but never what floats or what a moving solid pushes, which goes sphere by sphere and never
+	# whole through a still wall.
 	for bi in bodies.size():
 		var bd: Dictionary = bodies[bi]
 		if bd["held"] != null or body_asleep(bi) or (bd["ids"] as PackedInt32Array).size() < 2 \
@@ -938,10 +956,10 @@ func _out_whole(bd: Dictionary) -> void:
 const OUT_LEAST := 0.00005
 
 
-## Where a held body [param bd] goes this substep, the hand at [param want]: there, if nothing it would meet on the way is deeper in a
-## solid than it is now; else as far toward it as nothing is - and then on along whatever stopped it, as far as it may go, level or
-## straight up and down. A rigid thing's own conservative advance: spheres moved one by one and matched to their shape after would let the
-## glass of a mouth thinner than the gaps between them slip between them.
+## Where a held body [param bd] goes this substep, the hand at [param want]: there, if nothing it would meet on the way is deeper
+## in a solid than it is now; else as far toward it as nothing is - and then on along whatever stopped it, as far as it may go,
+## level or straight up and down. A rigid thing's own conservative advance: spheres moved one by one and matched to their shape
+## after would let the glass of a mouth thinner than the gaps between them slip between them.
 func _held_way(bd: Dictionary, want: Transform3D) -> Transform3D:
 	return _way(bd, body_pose_of(bd), want)
 
@@ -955,8 +973,8 @@ func _way(bd: Dictionary, now: Transform3D, want: Transform3D, still_only := fal
 	var soft := not ids.is_empty() and bool((matter[mat[ids[0]]] as Dictionary).get("cuts", false))
 	_still_only = still_only
 	_way_near = _near_for_body(ids)
-	# how deep each sphere may go: a touch past where it is clear, and no deeper than it is where it is already in (it rests in its dish as
-	# it is taken up) - never a little more each substep, which walks it through a glass wall
+	# how deep each sphere may go: a touch past where it is clear, and no deeper than it is where it is already in (it rests in
+	# its dish as it is taken up) - never a little more each substep, which walks it through a glass wall
 	var deep := PackedFloat32Array()
 	deep.resize(ids.size())
 	var nearest := INF
@@ -972,8 +990,8 @@ func _way(bd: Dictionary, now: Transform3D, want: Transform3D, still_only := fal
 		_still_only = false
 		return want
 	var got := _furthest(bd, now, want, deep, soft)
-	# ...on along what stopped it: the rest of the way level, or straight down or up - the way its middle has left to go, never the way a
-	# pose's origin has: that lies where the body was made, and the least turn between two poses swings it far
+	# ...on along what stopped it: the rest of the way level, or straight down or up - the way its middle has left to go, never
+	# the way a pose's origin has: that lies where the body was made, and the least turn between two poses swings it far
 	var left := want * c0 - got * c0
 	for way in [Vector3(left.x, 0.0, left.z), Vector3(0.0, left.y, 0.0)]:
 		var w3: Vector3 = way
@@ -1045,13 +1063,15 @@ func _clear(bd: Dictionary, x: Transform3D, deep: PackedFloat32Array, soft: bool
 	return true
 
 
-## Which of the near solids (their places in [member _nid]) sphere [param i] may meet this frame: all, for one woken part way through it.
+## Which of the near solids (their places in [member _nid]) sphere [param i] may meet this frame: all, for one woken part way
+## through it.
 func _near_for(i: int) -> PackedInt32Array:
 	var by: Variant = _near_of[i] if i < _near_of.size() else null
 	if by != null:
 		return by
 	# ...one woken part way through the frame: every near solid, but what its body lies through
-	var past: PackedInt32Array = (bodies[body[i]] as Dictionary).get("through", PackedInt32Array()) if body[i] >= 0 else PackedInt32Array()
+	var past: PackedInt32Array = (bodies[body[i]] as Dictionary).get("through", PackedInt32Array()) if body[i] >= 0 \
+		else PackedInt32Array()
 	if past.is_empty():
 		return _near_all
 	var out := PackedInt32Array()
@@ -1103,8 +1123,8 @@ func _solid_pass(i: int) -> void:
 	_way_near = near
 	var from := x[i]
 	var p := _p[i]
-	# A fast one is taken in pieces: the first piece that meets a solid is where it stops - a tube aside, to a sheet whose drawn face
-	# meets it ([method _surface_contacts]): taken round the tube by its face, a point is never stopped against it
+	# A fast one is taken in pieces: the first piece that meets a solid is where it stops - a tube aside, to a sheet whose drawn
+	# face meets it ([method _surface_contacts]): taken round the tube by its face, a point is never stopped against it
 	var way := p - from
 	var pieces := mini(int(ceil(way.length() / minf(rad, THIN * 0.5))), 12)
 	var round_tubes := bends and (bodies[body[i]] as Dictionary).has("surface")
@@ -1117,8 +1137,8 @@ func _solid_pass(i: int) -> void:
 	var ms := mus[i]
 	var mk := muk[i]
 	var up_most := -INF
-	# A blade goes through what it cuts, never shoving it: pushed out of a blade's thin edge, a sphere it had just come down past would be
-	# flung across the table ([method _cut_through])
+	# A blade goes through what it cuts, never shoving it: pushed out of a blade's thin edge, a sphere it had just come down past
+	# would be flung across the table ([method _cut_through])
 	var soft := bool((matter[mat[i]] as Dictionary).get("cuts", false))
 	for c in near:
 		if not (_nb[c] as AABB).has_point(p) or (soft and _ne[c] == 1):
@@ -1126,7 +1146,8 @@ func _solid_pass(i: int) -> void:
 		var inv: Transform3D = _ni[c]
 		var local := inv * p
 		var f: Vector4 = (_nf[c] as ShapeField).sample(local)
-		# ...a sheet's point meets a thin tool at its whole radius: a handle thinner than the gap between its points would go between them
+		# ...a sheet's point meets a thin tool at its whole radius: a handle thinner than the gap between its points would go
+		# between them
 		var surface := bends and (bodies[body[i]] as Dictionary).has("surface") and (_nf[c] as ShapeField).kind == "capsules"
 		var meets := float(r[i]) if bends and _nr[c] == 1 and not surface else rad
 		if f.x >= meets:
@@ -1162,8 +1183,8 @@ func _solid_pass(i: int) -> void:
 			continue
 		if lt > 1e-9:
 			p -= t if lt < cs * pen else t * minf(ck * pen / lt, 1.0)
-	# ...the table's top, then: a still wall standing on it is crossed back last, so a point pushed out of a wall's foot, down, is never put
-	# back into that wall by the table under it
+	# ...the table's top, then: a still wall standing on it is crossed back last, so a point pushed out of a wall's foot, down, is
+	# never put back into that wall by the table under it
 	if p.y < _top + rad:
 		var pen := _top + rad - p.y
 		p.y = _top + rad
@@ -1176,9 +1197,9 @@ func _solid_pass(i: int) -> void:
 		var ck := sqrt(mk * TABLE_FRICTION.y)
 		if lt > 1e-9:
 			p -= t if lt < cs * pen else t * minf(ck * pen / lt, 1.0)
-	# A wall at rest is never crossed: a center outside a still solid as the substep began is never left inside it - pushed out of a moving
-	# one into a thin wall, past the wall's middle, the wall's own way out is through its far side. It goes back to where its way first
-	# came into the wall, and out of it on the side it came from.
+	# A wall at rest is never crossed: a center outside a still solid as the substep began is never left inside it - pushed out of
+	# a moving one into a thin wall, past the wall's middle, the wall's own way out is through its far side. It goes back to where
+	# its way first came into the wall, and out of it on the side it came from.
 	for c in near:
 		if not (_nb[c] as AABB).has_point(p) or (soft and _ne[c] == 1) or not (_nx[c] as Transform3D).is_equal_approx(_n0[c]):
 			continue
@@ -1204,15 +1225,16 @@ func _solid_pass(i: int) -> void:
 func _deepest(q: Vector3, soft := false, no_tubes := false) -> float:
 	var best := INF
 	for c in _way_near:
-		if not (_nb[c] as AABB).has_point(q) or (soft and _ne[c] == 1) or (no_tubes and _nr[c] == 1 and (_nf[c] as ShapeField).kind == "capsules"):
+		if not (_nb[c] as AABB).has_point(q) or (soft and _ne[c] == 1) \
+			or (no_tubes and _nr[c] == 1 and (_nf[c] as ShapeField).kind == "capsules"):
 			continue
 		best = minf(best, (_nf[c] as ShapeField).sample((_ni[c] as Transform3D) * q).x)
 	return best
 
 
-## Who may meet whom this frame: every pair of spheres of different things within their two radii and [param margin] - the awake among
-## themselves and with the sleepers near them - found once a frame through a spatial hash whose cells are twice the widest reach, so a
-## sphere's neighbors are all in the 8 cells nearest it (a substep then only looks at these pairs: Verlet's list).
+## Who may meet whom this frame: every pair of spheres of different things within their two radii and [param margin] - the awake
+## among themselves and with the sleepers near them - found once a frame through a spatial hash whose cells are twice the widest
+## reach, so a sphere's neighbors are all in the 8 cells nearest it (a substep then only looks at these pairs: Verlet's list).
 func _find_pairs(act: PackedInt32Array, margin: float) -> void:
 	_pi = PackedInt32Array()
 	_pj = PackedInt32Array()
@@ -1245,7 +1267,8 @@ func _find_pairs(act: PackedInt32Array, margin: float) -> void:
 	key.resize(who.size())
 	for k in who.size():
 		var q := x[who[k]]
-		var hk := ((floori(q.x * inv_cell) * 73856093) ^ (floori(q.y * inv_cell) * 19349663) ^ (floori(q.z * inv_cell) * 83492791)) & (HASH - 1)
+		var hk := ((floori(q.x * inv_cell) * 73856093) ^ (floori(q.y * inv_cell) * 19349663) ^ (floori(q.z * inv_cell)
+			* 83492791)) & (HASH - 1)
 		key[k] = hk
 		count[hk + 1] += 1
 	for k in HASH:
@@ -1276,7 +1299,8 @@ func _find_pairs(act: PackedInt32Array, margin: float) -> void:
 		var bi := body[i]
 		var ri := r[i] + margin
 		for c in 8:
-			var hk := (((cx + (ox if c & 1 else 0)) * 73856093) ^ ((cy + (oy if c & 2 else 0)) * 19349663) ^ ((cz + (oz if c & 4 else 0)) * 83492791)) & (HASH - 1)
+			var hk := (((cx + (ox if c & 1 else 0)) * 73856093) ^ ((cy + (oy if c & 2 else 0))
+				* 19349663) ^ ((cz + (oz if c & 4 else 0)) * 83492791)) & (HASH - 1)
 			if seen.has(hk):
 				continue
 			seen.append(hk)
@@ -1290,8 +1314,8 @@ func _find_pairs(act: PackedInt32Array, margin: float) -> void:
 					_pj.append(j)
 
 
-## Body [param bi], some of it dissolved this substep: the share of its volume left (`share`), drawn whole and shrunk to it - or, a
-## piece of it gone or little of it left ([constant DISSOLVE_LUMPS]), no longer whole.
+## Body [param bi], some of it dissolved this substep: the share of its volume left (`share`), drawn whole and shrunk to it - or,
+## a piece of it gone or little of it left ([constant DISSOLVE_LUMPS]), no longer whole.
 func _melted(bi: int) -> void:
 	var b: Dictionary = bodies[bi]
 	if not bool(b["intact"]):
@@ -1419,8 +1443,9 @@ func _match(bi: int, apply := true) -> void:
 		_p[i] = c + R2 * rest[int(k)]
 
 
-## Body [param bi] bends from now on ([constant SOFT_MOST]): linked to its [constant SOFT_NEAR] nearest points as it was made, for its
-## stretch, and across each point it is linked through, for its bend: a link's length is all a flat sheet and a bent one differ by.
+## Body [param bi] bends from now on ([constant SOFT_MOST]): linked to its [constant SOFT_NEAR] nearest points as it was made, for
+## its stretch, and across each point it is linked through, for its bend: a link's length is all a flat sheet and a bent one
+## differ by.
 func make_soft(bi: int) -> void:
 	var b: Dictionary = bodies[bi]
 	var rest: PackedVector3Array = b["rest"]
@@ -1471,7 +1496,8 @@ func make_soft(bi: int) -> void:
 	b["off"] = off
 
 
-## One pass of sheet [param bi]: its links' lengths, its bend's, and a little way back to its own shape - and, whatever comes of them, where it is on the whole.
+## One pass of sheet [param bi]: its links' lengths, its bend's, and a little way back to its own shape - and, whatever comes of
+## them, where it is on the whole.
 func _soft_pass(bi: int) -> void:
 	var b: Dictionary = bodies[bi]
 	var ids: PackedInt32Array = b["ids"]
@@ -1487,7 +1513,8 @@ func _soft_pass(bi: int) -> void:
 			_p[i] += (c + R * rest[k] - _p[i]) * SOFT_SHAPE
 
 
-## The sheet's drawn triangles meet a tube's whole capsule, including between the particles. Corrections use the same vertex weights as [SheetBend].
+## The sheet's drawn triangles meet a tube's whole capsule, including between the particles. Corrections use the same vertex
+## weights as [SheetBend].
 func _surface_contacts(bd: Dictionary) -> void:
 	if not bool(bd["intact"]):
 		return
@@ -1539,20 +1566,22 @@ func _surface_contacts(bd: Dictionary) -> void:
 					var bary := pair[2]
 					var normal := delta / dist if dist > 1e-7 else Vector3.ZERO
 					if normal == Vector3.ZERO:
-						var before := _surface_point(skin, ids, ia, rot, x) * bary.x + _surface_point(skin, ids, ib, rot, x) * bary.y + _surface_point(skin, ids, ic, rot, x) * bary.z
+						var before := _surface_point(skin, ids, ia, rot, x) * bary.x + _surface_point(skin, ids, ib, rot, x) \
+							* bary.y + _surface_point(skin, ids, ic, rot, x) * bary.z
 						var was: Transform3D = _n0[c]
 						var f := field.sample(was.affine_inverse() * before)
 						normal = (was.basis * Vector3(f.y, f.z, f.w)).normalized()
 					verts = _surface_push(skin, ids, Vector3i(ia, ib, ic), bary, normal * (radius - dist), verts)
 			if deepest < SURFACE_GAP * 0.25:
 				break
-		# A finite constraint pass can leave a fold across a shaft: the points near the tool are taken from where they last stood clear,
-		# carried with the tool no faster than a particle may go, as far toward where they go as nothing crosses it - the rest of the sheet
-		# where it is. The solids then keep them out of the table and the still walls.
+		# A finite constraint pass can leave a fold across a shaft: the points near the tool are taken from where they last stood
+		# clear, carried with the tool no faster than a particle may go, as far toward where they go as nothing crosses it - the
+		# rest of the sheet where it is. The solids then keep them out of the table and the still walls.
 		var caps: Array = []
 		for cap in field.caps_a.size():
 			caps.append([xf * (field.pivot + (field.caps_a[cap] - field.pivot) * field.scale),
-				xf * (field.pivot + (field.caps_b[cap] - field.pivot) * field.scale), field.caps_r[cap] * most_scale + SURFACE_GAP * 0.25])
+				xf * (field.pivot + (field.caps_b[cap] - field.pivot) * field.scale), field.caps_r[cap] * most_scale + SURFACE_GAP
+					* 0.25])
 		if not _surface_clear(verts, tris, caps) and bd.has("sweep_q"):
 			var carry := xf * (_n0[c] as Transform3D).affine_inverse()
 			var near := _surface_near(skin, verts, tris, caps, SPHERE.y * 2.0)
@@ -1595,7 +1624,8 @@ func _surface_contacts(bd: Dictionary) -> void:
 
 ## The points (each its place in a sheet's `ids`) the drawn vertices within [param margin] of tubes [param caps] follow: what a
 ## tool through the sheet carries.
-static func _surface_near(skin: Dictionary, verts: PackedVector3Array, tris: PackedInt32Array, caps: Array, margin: float) -> Dictionary:
+static func _surface_near(skin: Dictionary, verts: PackedVector3Array, tris: PackedInt32Array, caps: Array,
+	margin: float) -> Dictionary:
 	var near: PackedInt32Array = skin["near"]
 	var out := {}
 	for cap in caps:
@@ -1647,7 +1677,8 @@ static func _surface_point(skin: Dictionary, ids: PackedInt32Array, vi: int, rot
 	return p
 
 
-func _surface_push(skin: Dictionary, ids: PackedInt32Array, tri: Vector3i, bary: Vector3, push: Vector3, verts: PackedVector3Array) -> PackedVector3Array:
+func _surface_push(skin: Dictionary, ids: PackedInt32Array, tri: Vector3i, bary: Vector3, push: Vector3,
+	verts: PackedVector3Array) -> PackedVector3Array:
 	var grad := {}
 	var near: PackedInt32Array = skin["near"]
 	var weights: PackedFloat32Array = skin["weight"]
@@ -1701,7 +1732,8 @@ static func _capsule_triangle(a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, 
 		if d >= least:
 			continue
 		least = d
-		var u := clampf((pair[1] - corners[edge]).dot(corners[next] - corners[edge]) / maxf(corners[edge].distance_squared_to(corners[next]), 1e-18), 0.0, 1.0)
+		var u := clampf((pair[1] - corners[edge]).dot(corners[next] - corners[edge])
+			/ maxf(corners[edge].distance_squared_to(corners[next]), 1e-18), 0.0, 1.0)
 		bary = Vector3.ZERO
 		bary[edge] = 1.0 - u
 		bary[next] = u
@@ -1818,7 +1850,8 @@ func _soft_calm(bd: Dictionary) -> void:
 		v[j] -= dv
 
 
-## Sheet [param bd] where a hand has it, posed [param t]: each point where the hand's rigid hold has it, plus what is left of how it was bent as it was taken up.
+## Sheet [param bd] where a hand has it, posed [param t]: each point where the hand's rigid hold has it, plus what is left of how
+## it was bent as it was taken up.
 func _ease_held(bd: Dictionary, t: Transform3D) -> void:
 	var ids: PackedInt32Array = bd["ids"]
 	var rest: PackedVector3Array = bd["rest"]
@@ -1830,7 +1863,8 @@ func _ease_held(bd: Dictionary, t: Transform3D) -> void:
 	bd["off"] = off
 
 
-## How bent sheet [param bi] IS NOW: each point from where it would be in its own shape, as it was made ([method body_pose]) - what is drawn ([SheetBend]).
+## How bent sheet [param bi] IS NOW: each point from where it would be in its own shape, as it was made ([method body_pose]) -
+## what is drawn ([SheetBend]).
 func bent(bi: int) -> PackedVector3Array:
 	var b: Dictionary = bodies[bi]
 	var ids: PackedInt32Array = b["ids"]
@@ -1848,10 +1882,10 @@ func bent(bi: int) -> PackedVector3Array:
 ## What is still sleeps, on its host: the solid it is in or last met - or, resting on others, theirs.
 func _settle(dt: float, act: PackedInt32Array) -> void:
 	# A heap at rest sleeps whole: one pass of the constraints leaves a few of a heap's grains trembling however they are damped
-	# ([constant SETTLE]), and each pushes its sleeping neighbors awake. Grains of one part slower than SLEEP_SPEED on the whole, none of
-	# them faster than TREMBLE, are at rest: the trembling ones are still with them. They sleep together, once most of them have been still
-	# SLEEP_AFTER - a few asleep under the rest give them nothing to rest on but what no longer gives, they are jolted and wake the
-	# sleepers again.
+	# ([constant SETTLE]), and each pushes its sleeping neighbors awake. Grains of one part slower than SLEEP_SPEED on the whole,
+	# none of them faster than TREMBLE, are at rest: the trembling ones are still with them. They sleep together, once most of
+	# them have been still SLEEP_AFTER - a few asleep under the rest give them nothing to rest on but what no longer gives, they
+	# are jolted and wake the sleepers again.
 	var heaps := {}
 	for i in act:
 		if alive[i] == 0 or body[i] >= 0:
@@ -1864,8 +1898,8 @@ func _settle(dt: float, act: PackedInt32Array) -> void:
 		var hp: Vector3 = heaps[o]
 		if hp.x / hp.y < SLEEP_SPEED and hp.z < TREMBLE:
 			resting[o] = true
-	# A body is held up as a whole: its upper spheres touch nothing but itself, and a thing in layers (a carrot two spheres thick) would
-	# never sleep once woken
+	# A body is held up as a whole: its upper spheres touch nothing but itself, and a thing in layers (a carrot two spheres thick)
+	# would never sleep once woken
 	var borne := {}
 	for i in act:
 		if body[i] >= 0 and (_held_by[i] == 1 or _afloat(i)):
@@ -1900,7 +1934,8 @@ func _settle(dt: float, act: PackedInt32Array) -> void:
 		if wet[i] >= 0 and rho[i] < LIQUID_DENSITY:
 			still[i] = 0.0
 			continue
-		if ((v[i].length() < SLEEP_SPEED or bool(in_place.get(body[i], false))) and (_held_by[i] == 1 or borne.has(body[i]))) or heap:
+		if ((v[i].length() < SLEEP_SPEED or bool(in_place.get(body[i], false))) and (_held_by[i] == 1 or borne.has(body[i]))) \
+			or heap:
 			still[i] = maxf(still[i], 0.0) + dt
 		else:
 			still[i] = 0.0
@@ -1942,16 +1977,16 @@ func _settle(dt: float, act: PackedInt32Array) -> void:
 		var hx: Transform3D = (_solids[hs] as Dictionary)["xf"] if hs >= 0 else Transform3D.IDENTITY
 		hloc[i] = hx.affine_inverse() * x[i]
 		hup[i] = hx.basis.y.normalized()
-	# ...and each body that fell asleep now, never one asleep already: hosted again where it lies each frame, a sleeping body's pose would
-	# stay where it was as its host was carried off, its spheres riding with the host unseen
+	# ...and each body that fell asleep now, never one asleep already: hosted again where it lies each frame, a sleeping body's
+	# pose would stay where it was as its host was carried off, its spheres riding with the host unseen
 	for bi in bodies.size():
 		var b: Dictionary = bodies[bi]
 		if b["held"] != null or not fell.has(bi) or not body_asleep(bi):
 			continue
 		var ids: PackedInt32Array = b["ids"]
-		# its spheres share one host: the inside most of them are in, else what holds up its lowest sphere - never one over the rest of it
-		# (an upper sphere of a cut carrot would take the knife beside it), nor the vessel a curl lying beside it, or round its neck, has
-		# its middle in
+		# its spheres share one host: the inside most of them are in, else what holds up its lowest sphere - never one over the
+		# rest of it (an upper sphere of a cut carrot would take the knife beside it), nor the vessel a curl lying beside it, or
+		# round its neck, has its middle in
 		var hs := _inside_of_body(bi)
 		if hs < 0:
 			var low := -1
@@ -1977,8 +2012,8 @@ func _afloat(i: int) -> bool:
 	return absf(float(l.get("swirl", 0.0))) < CALM_SWIRL and (l["n"] as Vector3).dot(Vector3.UP) > CALM_LEVEL
 
 
-## The host particle [param i] sleeps on: the inside it is in first - what is in a jar goes where the jar goes, whatever in it it last
-## met - else the solid it rests on, or what the spheres it rests on sleep on, or -1 (the table).
+## The host particle [param i] sleeps on: the inside it is in first - what is in a jar goes where the jar goes, whatever in it it
+## last met - else the solid it rests on, or what the spheres it rests on sleep on, or -1 (the table).
 func _host_of(i: int) -> int:
 	var inside := _inside_at(x[i])
 	if inside >= 0:
@@ -2129,16 +2164,18 @@ func _split_body(bi: int, live: PackedInt32Array) -> void:
 	b["cut"] = false
 	_reform(bi, a)
 	var nb := bodies.size()
-	bodies.append({"ids": PackedInt32Array(), "rest": PackedVector3Array(), "c0": c, "c": c, "q": Quaternion.IDENTITY, "intact": false,
+	bodies.append({"ids": PackedInt32Array(), "rest": PackedVector3Array(), "c0": c, "c": c, "q": Quaternion.IDENTITY,
+		"intact": false,
 		"held": null, "hrel": Transform3D.IDENTITY, "made_by": int(b.get("made_by", -1)), "piece_of": int(b.get("piece_of", bi))})
 	_reform(nb, bb)
 	events.append({"kind": "break", "body": int(b.get("piece_of", bi)), "at": c, "size": r[live[0]]})
 
 
 ## A blade cuts ([constant TablePhysics] gives a solid with an `edge` its `edge`): a loose thing of matter a blade cuts (a root, a
-## candle, a sheet - [method add_matter]) that a moving blade has come down into - the blade's lowest point [constant CUT_INTO] of the
-## thing's height below its top - is parted along the blade's own plane (its thinnest way), each side a body of its own and rigid, and
-## the wedge of the blade pushes them [constant WEDGE] apart. A side with none of its spheres is no cut: the blade went past it.
+## candle, a sheet - [method add_matter]) that a moving blade has come down into - the blade's lowest point [constant CUT_INTO] of
+## the thing's height below its top - is parted along the blade's own plane (its thinnest way), each side a body of its own and
+## rigid, and the wedge of the blade pushes them [constant WEDGE] apart. A side with none of its spheres is no cut: the blade went
+## past it.
 func _cut_through() -> void:
 	for si in _near:
 		var sd: Dictionary = _solids[si]
@@ -2186,9 +2223,9 @@ func _cut_through() -> void:
 			_cut_body(bi, a, bb, nn, p0, width)
 
 
-## Body [param bi] cut along the plane through [param p0] square to [param nn] by a blade [param width] across: [param a] (behind it)
-## stays body [param bi], [param bb] is a body of its own - both drawn as pieces of what was cut ([TablePhysics]) - and each side moved
-## off the blade by half its width and [constant PARTED] more, so the two are apart where the blade went.
+## Body [param bi] cut along the plane through [param p0] square to [param nn] by a blade [param width] across: [param a] (behind
+## it) stays body [param bi], [param bb] is a body of its own - both drawn as pieces of what was cut ([TablePhysics]) - and each
+## side moved off the blade by half its width and [constant PARTED] more, so the two are apart where the blade went.
 func _cut_body(bi: int, a: PackedInt32Array, bb: PackedInt32Array, nn: Vector3, p0: Vector3, width: float) -> void:
 	var b: Dictionary = bodies[bi]
 	var was := body_pose(bi)
@@ -2200,8 +2237,10 @@ func _cut_body(bi: int, a: PackedInt32Array, bb: PackedInt32Array, nn: Vector3, 
 		c += x[i]
 	c /= float(bb.size())
 	var nb := bodies.size()
-	bodies.append({"ids": PackedInt32Array(), "rest": PackedVector3Array(), "c0": c, "c": c, "q": Quaternion.IDENTITY, "intact": false,
-		"cut": true, "held": null, "hrel": Transform3D.IDENTITY, "made_by": int(b.get("made_by", -1)), "piece_of": int(b.get("piece_of", bi))})
+	bodies.append({"ids": PackedInt32Array(), "rest": PackedVector3Array(), "c0": c, "c": c, "q": Quaternion.IDENTITY,
+		"intact": false,
+		"cut": true, "held": null, "hrel": Transform3D.IDENTITY, "made_by": int(b.get("made_by", -1)),
+			"piece_of": int(b.get("piece_of", bi))})
 	_reform(nb, bb)
 	var off := width * 0.5 + PARTED
 	for i in a:
@@ -2251,7 +2290,8 @@ func _split_sphere(bi: int, i: int) -> void:
 	r0[j] = r0[i]
 	rc[j] = minf(rc[i], nr)
 	var nb := bodies.size()
-	bodies.append({"ids": PackedInt32Array(), "rest": PackedVector3Array(), "c0": at, "c": at, "q": Quaternion.IDENTITY, "intact": false,
+	bodies.append({"ids": PackedInt32Array(), "rest": PackedVector3Array(), "c0": at, "c": at, "q": Quaternion.IDENTITY,
+		"intact": false,
 		"held": null, "hrel": Transform3D.IDENTITY, "made_by": int((bodies[bi] as Dictionary).get("made_by", -1)),
 		"piece_of": int((bodies[bi] as Dictionary).get("piece_of", bi))})
 	_reform(nb, PackedInt32Array([j]))
@@ -2271,7 +2311,8 @@ func snapshot() -> Dictionary:
 	var bs: Array = []
 	for b in bodies:
 		bs.append((b as Dictionary).duplicate(true))
-	return {"n": n, "x": x.duplicate(), "v": v.duplicate(), "r": r.duplicate(), "r0": r0.duplicate(), "rc": rc.duplicate(), "w": w.duplicate(),
+	return {"n": n, "x": x.duplicate(), "v": v.duplicate(), "r": r.duplicate(), "r0": r0.duplicate(), "rc": rc.duplicate(),
+		"w": w.duplicate(),
 		"mat": mat.duplicate(), "body": body.duplicate(), "alive": alive.duplicate(), "asleep": asleep.duplicate(),
 		"still": still.duplicate(), "host": host.duplicate(), "hloc": hloc.duplicate(), "hup": hup.duplicate(),
 		"damage": damage.duplicate(), "wet": wet.duplicate(), "owner": owner.duplicate(), "bodies": bs, "reach": reach,
@@ -2327,13 +2368,13 @@ func restore(s: Dictionary) -> void:
 ## Spheres filling a shape: the middles of an even packing of spheres of radius [param rad] inside [param f] (a field in
 ## its own space) within [param box], carried by [param xf] - at most [param most], and at least the box's middle.
 static func fill_shape(f: ShapeField, box: AABB, rad: float, xf: Transform3D, most: int, spread := 1.0) -> PackedVector3Array:
-	# Spheres to its edges: each way as many as reach from one face of its box to the other, the outermost touching them (a long round
-	# thing lying on its side rests on its own surface) - and no more than [param most], the way with the most given fewer
+	# Spheres to its edges: each way as many as reach from one face of its box to the other, the outermost touching them (a long
+	# round thing lying on its side rests on its own surface) - and no more than [param most], the way with the most given fewer
 	var n := Vector3i(_across(box.size.x, rad, spread), _across(box.size.y, rad, spread), _across(box.size.z, rad, spread))
 	# A sheet is one layer on its own bent middle ([method ShapeField.sheet_mid]): its box is not its thickness
 	var sheet := f != null and f.kind == "sheet"
-	# ...and to its outline: what meets the world is a point at the sheet's own thickness, so past its last point it meets nothing; rows
-	# alone would leave a narrow tip between two of them standing through a wall.
+	# ...and to its outline: what meets the world is a point at the sheet's own thickness, so past its last point it meets
+	# nothing; rows alone would leave a narrow tip between two of them standing through a wall.
 	var rim := _sheet_outline(f, box) if sheet else PackedVector3Array()
 	var grid_most := maxi(most - rim.size(), 1)
 	if sheet:
@@ -2352,8 +2393,8 @@ static func fill_shape(f: ShapeField, box: AABB, rad: float, xf: Transform3D, mo
 	var long := 0 if box.size.x >= box.size.y and box.size.x >= box.size.z else (1 if box.size.y >= box.size.z else 2)
 	var out := PackedVector3Array()
 	var c := box.get_center()
-	# ...a thin thing across its whole face: a sheet thinner than its spheres has no point a quarter of one inside it, and would be a
-	# single line of spheres down its middle with its edges through a wall. A point on it is in it.
+	# ...a thin thing across its whole face: a sheet thinner than its spheres has no point a quarter of one inside it, and would
+	# be a single line of spheres down its middle with its edges through a wall. A point on it is in it.
 	var thin := f.thick if sheet else minf(box.size.x, minf(box.size.y, box.size.z))
 	var deep := -minf(rad * 0.25, thin * 0.25)
 	for s in n[long]:
@@ -2364,7 +2405,8 @@ static func fill_shape(f: ShapeField, box: AABB, rad: float, xf: Transform3D, mo
 				idx[long] = s
 				idx[(long + 1) % 3] = a
 				idx[(long + 2) % 3] = b
-				var p := Vector3(_at_across(box.position.x, box.size.x, rad, idx.x, n.x), _at_across(box.position.y, box.size.y, rad, idx.y, n.y),
+				var p := Vector3(_at_across(box.position.x, box.size.x, rad, idx.x, n.x),
+					_at_across(box.position.y, box.size.y, rad, idx.y, n.y),
 					_at_across(box.position.z, box.size.z, rad, idx.z, n.z))
 				if sheet:
 					p.y = f.sheet_mid(p.x, p.z)
@@ -2385,8 +2427,9 @@ static func fill_shape(f: ShapeField, box: AABB, rad: float, xf: Transform3D, mo
 	return out
 
 
-## The farthest a sheet reaches, each of [constant SHEET_REACHES] ways round it across its box ([method fill_shape]): points on its own
-## bent middle at the edge of its outline, however that narrows or runs off to one side. Found on a fine grid of the outline's own inside.
+## The farthest a sheet reaches, each of [constant SHEET_REACHES] ways round it across its box ([method fill_shape]): points on
+## its own bent middle at the edge of its outline, however that narrows or runs off to one side. Found on a fine grid of the
+## outline's own inside.
 static func _sheet_outline(f: ShapeField, box: AABB) -> PackedVector3Array:
 	f.prepare()
 	var mid := box.get_center()
@@ -2399,7 +2442,8 @@ static func _sheet_outline(f: ShapeField, box: AABB) -> PackedVector3Array:
 	var nz := maxi(int(ceil(box.size.z / cell)), 1)
 	for ix in nx:
 		for iz in nz:
-			var q := Vector2(box.position.x + box.size.x * (float(ix) + 0.5) / float(nx), box.position.z + box.size.z * (float(iz) + 0.5) / float(nz))
+			var q := Vector2(box.position.x + box.size.x * (float(ix) + 0.5) / float(nx), box.position.z + box.size.z
+				* (float(iz) + 0.5) / float(nz))
 			if f._at2(q).x > 0.0:
 				continue
 			# ...each way measured as a share of the box, so a long sheet's ends are not all its reaches

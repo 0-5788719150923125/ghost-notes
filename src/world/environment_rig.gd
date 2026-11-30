@@ -4,18 +4,18 @@ class_name EnvironmentRig
 ## EnvironmentRig - what is round a scene, dressed into it and kept there (next/environment.md; [Surroundings]): the whole life of
 ## the Environment card's elements in a host. How bright the scene is, its shafts and colored beams ([method Surroundings.rays]),
 ## its volumetric fog ([method Surroundings.fog_for]), what drifts in its air ([method Surroundings.effects_of], [Effects]), each
-## lit prop's share of its light and the host's own lights and sounds the block tunes - applied, ticked and released here, never by
-## the host calling the pieces, so a new kind of element reaches every host at once.
+## lit prop's share of its light and the host's own lights and sounds the block tunes - applied, ticked and released here, never
+## by the host calling the pieces, so a new kind of element reaches every host at once.
 ##
-## A host hands it its inputs once (the members below: its [Environment] and the node to build under, the air's regions and camera,
-## the shafts' geometry, its exposure, its own fog and light), then [method apply] with the block whenever it may have changed,
-## [method tick] each frame and [method release] as it leaves. [method apply] dresses only the parts whose inputs changed, found once
-## a call: the light (the exposure), the host's own (`tune_own`), the lit props' shares, the shafts, the fog, the air, and what is
-## heard ([method sound], for a host that plays it: the reading's bed plays a note's).
+## A host hands it its inputs once (the members below: its [Environment] and the node to build under, the air's regions and
+## camera, the shafts' geometry, its exposure, its own fog and light), then [method apply] with the block whenever it may have
+## changed, [method tick] each frame and [method release] as it leaves. [method apply] dresses only the parts whose inputs
+## changed, found once a call: the light (the exposure), the host's own (`tune_own`), the lit props' shares, the shafts, the fog,
+## the air, and what is heard ([method sound], for a host that plays it: the reading's bed plays a note's).
 ##
 ## A host's own light where the block chooses none is its own: [member own_preset] the row it is nearest to, [member own_key] and
-## [member own_fog] colors of its own over that row's, [member fog_albedo] its fog's, and [member tune_own] the host's lamp, candles,
-## a crack's shaft or a receiver, read through [method row], [method own], [method lamp_share], [method share_of] and
+## [member own_fog] colors of its own over that row's, [member fog_albedo] its fog's, and [member tune_own] the host's lamp,
+## candles, a crack's shaft or a receiver, read through [method row], [method own], [method lamp_share], [method share_of] and
 ## [method heard_of].
 
 ## The host's world: the environment it is seen through, and the node shafts and air are built under.
@@ -49,8 +49,8 @@ var fog_albedo: Variant = null
 var own_preset := "lamplight"
 var own_key: Variant = null
 var own_fog: Variant = null
-## The host's own lights and sounds the block tunes (a lamp, candles, a crack's shaft, a receiver): called with no arguments whenever
-## the light, the shafts' presence, a light's share or a heard share changed.
+## The host's own lights and sounds the block tunes (a lamp, candles, a crack's shaft, a receiver): called with no arguments
+## whenever the light, the shafts' presence, a light's share or a heard share changed.
 var tune_own := Callable()
 
 ## The block as last applied, made safe, its handed-in elements with it.
@@ -72,8 +72,8 @@ func _init(host_env: Environment = null, host_root: Node3D = null) -> void:
 
 
 ## The block [param block] (a note's `environment:`, made safe here) with [param extra] elements of the host's own beside its own
-## (a table show's episode's, [TableSurroundings]), dressed where it changed: each part whose inputs differ from what it was dressed
-## from. What was dressed again, part -> true ({} where nothing changed).
+## (a table show's episode's, [TableSurroundings]), dressed where it changed: each part whose inputs differ from what it was
+## dressed from. What was dressed again, part -> true ({} where nothing changed).
 func apply(block: Variant, extra: Array = []) -> Dictionary:
 	var given := [block, extra, _inputs()]
 	if given == _given:
@@ -111,8 +111,8 @@ func shine(lit: Dictionary, role_of := Callable()) -> void:
 	_dress_lit()
 
 
-## Everything dressed as it is at show time [param t]: the air, and the shafts and beams each at its share of itself in [param levels]
-## (its place in [member spec]'s `elements` -> 0 to 1; one not there whole, [method Surroundings.tick_rays]).
+## Everything dressed as it is at show time [param t]: the air, and the shafts and beams each at its share of itself in [param
+## levels] (its place in [member spec]'s `elements` -> 0 to 1; one not there whole, [method Surroundings.tick_rays]).
 func tick(t: float, levels := {}) -> void:
 	if air != null:
 		air.tick(t)
@@ -141,13 +141,15 @@ func own() -> bool:
 	return _preset.is_empty()
 
 
-## The light's row: the preset chosen, or the one the host's own is nearest to ([member own_preset]; [method Surroundings.light_of]).
+## The light's row: the preset chosen, or the one the host's own is nearest to ([member own_preset]; [method
+## Surroundings.light_of]).
 func row() -> Dictionary:
 	return _row(own_preset)
 
 
 func _row(nearest: String) -> Dictionary:
-	return Surroundings.LIGHTS[_preset] if Surroundings.LIGHTS.has(_preset) else Surroundings.LIGHTS.get(nearest, Surroundings.LIGHTS["lamplight"])
+	return Surroundings.LIGHTS[_preset] if Surroundings.LIGHTS.has(_preset) \
+		else Surroundings.LIGHTS.get(nearest, Surroundings.LIGHTS["lamplight"])
 
 
 ## How much of the host's lamp is on: [param share] as its light has it, unless the light switches the lamp on or off.
@@ -186,7 +188,8 @@ static func toward_window(sun: Variant, fallback: Vector2) -> Vector3:
 # --- the parts ------------------------------------------------------------------------------------------------------------
 
 func _inputs() -> Array:
-	return [env, root, regions, near_more, camera, fov, aspect, around, air_seed, toward, onto, reach, exposure, fog_density, fog_length,
+	return [env, root, regions, near_more, camera, fov, aspect, around, air_seed, toward, onto, reach, exposure, fog_density,
+		fog_length,
 		fog_albedo, own_preset, own_key, own_fog]
 
 
@@ -202,7 +205,8 @@ func _signatures() -> Dictionary:
 		"own": [Surroundings.light_element(spec), Surroundings.has_shafts(spec), spec["lights"], spec["heard"], own_preset],
 		"lit": [spec["lights"]],
 		"rays": [ways, _key_color(), toward, onto, reach] if not ways.is_empty() else [],
-		"fog": [Surroundings.hazy(spec), _row("lamplight")["fog"], own() and fog_albedo is Color, fog_density, fog_length, fog_albedo],
+		"fog": [Surroundings.hazy(spec), _row("lamplight")["fog"], own() and fog_albedo is Color, fog_density, fog_length,
+			fog_albedo],
 		"air": [_effects(), regions, camera, fov, aspect, around, air_seed],
 		"sound": [Surroundings.sound_of(spec)],
 	}

@@ -48,8 +48,8 @@ def _thin(img):
 
 
 def find(srgb, px, where=None):
-    """THE LINES OF PICTURE `srgb` (h, w, 3), `px` pixels a millimeter, inside `where` (bool) if given: `(lines, mask)` - each line
-    `{pts (N, 2) mm, half (N,) mm, lab (3,), strength}`; `mask` the thinned lines (bool), for measuring."""
+    """THE LINES OF PICTURE `srgb` (h, w, 3), `px` pixels a millimeter, inside `where` (bool) if given: `(lines, mask)` - each
+    line `{pts (N, 2) mm, half (N,) mm, lab (3,), strength}`; `mask` the thinned lines (bool), for measuring."""
     lab = oklab(dec(srgb))
     sig = ROUND * px * 0.5
     bg = np.stack([ndimage.gaussian_filter(lab[..., c], sig) for c in range(3)], axis=-1)

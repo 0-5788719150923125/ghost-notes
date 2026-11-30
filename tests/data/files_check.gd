@@ -4,13 +4,13 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script res://tests/data/files_check.gd
 ##
-## - A text kept in a folder that is not there yet: the folder made, the file whole, no `.part` left beside it; kept again, the new
-##   text stands whole.
+## - A text kept in a folder that is not there yet: the folder made, the file whole, no `.part` left beside it; kept again, the
+##   new text stands whole.
 ## - JSON kept indented reads back as it went; its size is its bytes.
-## - A folder of kept entries lists each `.json` with its `file`, sorted by name whatever the case, leaving out what is not JSON and
-##   an entry its reader cannot read.
-## - Bytes, a file written through a callback, a picture (PNG or JPEG as its name says), a sound, a config and a copy are each kept
-##   whole, no part left; two writes to one path never share a part.
+## - A folder of kept entries lists each `.json` with its `file`, sorted by name whatever the case, leaving out what is not JSON
+##   and an entry its reader cannot read.
+## - Bytes, a file written through a callback, a picture (PNG or JPEG as its name says), a sound, a config and a copy are each
+##   kept whole, no part left; two writes to one path never share a part.
 ## - A write whose fill or check says why leaves what stood untouched, and no part: a text read back unlike itself is refused.
 ## - A credential is the owner's alone, its folder too; a stream appends where asked; a patch changes a file where it stands.
 ## Controls: a file that is not there measures -1 and a missing folder lists nothing; a path that cannot be written (under a file)
@@ -60,7 +60,8 @@ func _initialize() -> void:
 
 	# every kind of file, kept whole
 	var b := root.path_join("bytes.bin")
-	_ok(Files.write_bytes(b, PackedByteArray([1, 2, 3])).is_empty() and FileAccess.get_file_as_bytes(b) == PackedByteArray([1, 2, 3]),
+	_ok(Files.write_bytes(b, PackedByteArray([1, 2, 3])).is_empty() and FileAccess.get_file_as_bytes(b)
+		== PackedByteArray([1, 2, 3]),
 		"bytes are kept whole")
 	var w := root.path_join("with.bin")
 	_ok(Files.write_with(w, func(f: FileAccess) -> String:
@@ -74,7 +75,8 @@ func _initialize() -> void:
 	Files.save_image(img, png)
 	Files.save_image(img, jpg)
 	_ok(FileAccess.get_file_as_bytes(png).slice(1, 4).get_string_from_ascii() == "PNG"
-		and FileAccess.get_file_as_bytes(jpg).slice(0, 2) == PackedByteArray([0xFF, 0xD8]), "a picture is kept as its name says: PNG, JPEG")
+		and FileAccess.get_file_as_bytes(jpg).slice(0, 2) == PackedByteArray([0xFF, 0xD8]),
+			"a picture is kept as its name says: PNG, JPEG")
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = 8000
@@ -92,16 +94,19 @@ func _initialize() -> void:
 	var copied := root.path_join("c/copied.png")
 	_ok(Files.copy(png, copied).is_empty() and FileAccess.get_file_as_bytes(copied) == FileAccess.get_file_as_bytes(png),
 		"a copy is kept whole, its folder made")
-	_ok(Files.part_of(deep) != Files.part_of(deep) and Files.part_of(deep).ends_with(".part"), "two writes to one path never share a part")
+	_ok(Files.part_of(deep) != Files.part_of(deep) and Files.part_of(deep).ends_with(".part"),
+		"two writes to one path never share a part")
 	# refused writes leave what stood
 	var said := Files.write_with(deep, func(f: FileAccess) -> String:
 		f.store_string("half")
 		return "the fill gave up")
-	_ok(said == "the fill gave up" and FileAccess.get_file_as_string(deep) == "second, longer", "a fill that says why leaves what stood")
+	_ok(said == "the fill gave up" and FileAccess.get_file_as_string(deep) == "second, longer",
+		"a fill that says why leaves what stood")
 	var checked := Files.write_with(deep, func(f: FileAccess) -> String:
 		f.store_string("checked")
 		return "", func(_part: String) -> String: return "it did not check")
-	_ok(checked == "it did not check" and FileAccess.get_file_as_string(deep) == "second, longer", "a check that says why leaves what stood")
+	_ok(checked == "it did not check" and FileAccess.get_file_as_string(deep) == "second, longer",
+		"a check that says why leaves what stood")
 	_ok(Files.write_text(deep, "read back", true).is_empty() and FileAccess.get_file_as_string(deep) == "read back",
 		"a text read back as written replaces what stood")
 	_ok(not _parts_in(deep.get_base_dir()) and not _parts_in(root), "no write, kept or refused, leaves a part")
@@ -109,7 +114,8 @@ func _initialize() -> void:
 	var secret := root.path_join("own/token.json")
 	Files.write_private(secret, "{}")
 	_ok(OS.get_name() == "Windows" or (FileAccess.get_unix_permissions(secret) == Files.OWNER_FILE
-		and FileAccess.get_unix_permissions(secret.get_base_dir()) == Files.OWNER_DIR), "a credential is the owner's alone, its folder too")
+		and FileAccess.get_unix_permissions(secret.get_base_dir()) == Files.OWNER_DIR),
+			"a credential is the owner's alone, its folder too")
 	var log := root.path_join("log.txt")
 	var s1 := Files.stream(log)
 	s1.store_string("one\n")
@@ -132,7 +138,8 @@ func _initialize() -> void:
 	# controls
 	_ok(Files.size_of(root.path_join("none.json")) == -1 and Files.size_of("") == -1, "control: a missing file measures -1")
 	_ok(Files.entries(root.path_join("missing"), read).is_empty(), "control: a missing folder lists nothing")
-	_ok(not Files.write_text(deep.path_join("under_a_file.txt"), "x").is_empty(), "control: a path under a file says why it failed")
+	_ok(not Files.write_text(deep.path_join("under_a_file.txt"), "x").is_empty(),
+		"control: a path under a file says why it failed")
 
 	_clear(root)
 	print("files_check: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ALL OK"))

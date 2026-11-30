@@ -5,23 +5,25 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/table_show/episode_props_check.gd 90
 ##
-## - The section's rows are the table's things, ticked; unticked, a thing moves to the table's `aside` (a hand's version, kept) and
-##   the table stood from it stands it no more - the control, before, it does; ticked again it stands again. The card draws a row
-##   for each.
+## - The section's rows are the table's things, ticked; unticked, a thing moves to the table's `aside` (a hand's version, kept)
+##   and the table stood from it stands it no more - the control, before, it does; ticked again it stands again. The card draws a
+##   row for each.
 ## - An entry's × takes a thing off the table for good, from Used or Set aside (the control: one not there cannot be).
-## - The table itself and its cloth are rows under The table ([TableProp]): the table's line says its size, its rows stand at what it is,
-##   and it offers Refine…; a property set is written into `table.json` as a hand's version, the things on it kept, its row then
-##   saying it is yours and offering Set dresser's, and unset it goes back to the set dresser's; a cloth's property is written the same,
-##   its × takes it off, and the table's own × cannot (control). Built whole, it stands on the floor to be turned.
-## - The groups are The table, Used and Set aside, and a game's land and figures (empty for a show with no game), and no row offers Always. No row has Keep: its 3D view's Keep puts a thing in the library, and its row says so; only a used
-##   thing offers Select. A row's prop whole is its table's thing and materials ([method EpisodeProps.prop_of]), built whole to be
-##   turned ([method EpisodeProps.model_of]); the viewer holds it, a drag turns it and Set straight puts it back (the control: a
-##   key with no prop builds nothing). With no table yet there is nothing to add to.
+## - The table itself and its cloth are rows under The table ([TableProp]): the table's line says its size, its rows stand at what
+##   it is, and it offers Refine…; a property set is written into `table.json` as a hand's version, the things on it kept, its row
+##   then saying it is yours and offering Set dresser's, and unset it goes back to the set dresser's; a cloth's property is
+##   written the same, its × takes it off, and the table's own × cannot (control). Built whole, it stands on the floor to be
+##   turned.
+## - The groups are The table, Used and Set aside, and a game's land and figures (empty for a show with no game), and no row
+##   offers Always. No row has Keep: its 3D view's Keep puts a thing in the library, and its row says so; only a used thing offers
+##   Select. A row's prop whole is its table's thing and materials ([method EpisodeProps.prop_of]), built whole to be turned
+##   ([method EpisodeProps.model_of]); the viewer holds it, a drag turns it and Set straight puts it back (the control: a key with
+##   no prop builds nothing). With no table yet there is nothing to add to.
 ## - Landing a table, a brief's fixed thing written with no `at` stays where the set dresser put it and as the brief built it,
 ##   whatever was written of it; the control, one with an `at`, stays where the brief puts it.
 ## - The set dresser starts with a fixed thing to place, places it with blueprint (its size never changed) and can neither put it
-##   again nor take it away; the control, a thing of its own, is put again. `library` finds a kept prop by words (the control: words
-##   it shares none of find nothing), and put's `{kept}` stands one on the draft with its materials.
+##   again nor take it away; the control, a thing of its own, is put again. `library` finds a kept prop by words (the control:
+##   words it shares none of find nothing), and put's `{kept}` stands one on the draft with its materials.
 ## - The Seen shelf reads every episode's things once each by what it is; Add puts a kept prop on the open episode's table; a kept
 ##   prop is exported to a file and imported again.
 ## - A prop's picture kept on the shelf is read, never taken again. The pictures wanted are taken before those only made ready, in
@@ -62,8 +64,10 @@ func _run() -> void:
 	ep.write_json("plan", {"episode_title": "Props", "staging": {"source": "none"}, "spread": {"positions": [{"name": "One"}]},
 		"look": CardTable.sanitize_look({})})
 	ep.write_json("table", {"things": [
-		{"name": "cup", "at": [10.0, -20.0], "why": "tea", "parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "clay"}]},
-		{"name": "candle", "at": [-20.0, -25.0], "parts": [{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 12], [0, 12]], "material": "wax", "wick": true}]}],
+		{"name": "cup", "at": [10.0, -20.0], "why": "tea",
+			"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "clay"}]},
+		{"name": "candle", "at": [-20.0, -25.0],
+			"parts": [{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 12], [0, 12]], "material": "wax", "wick": true}]}],
 		"materials": {"clay": {"kind": "clay", "color": "#b5651d"}, "wax": {"kind": "wax", "color": "#f2e8c9"}}})
 	var sec: EpisodeProps = null
 	for s in ed.prop_sections:
@@ -81,13 +85,16 @@ func _run() -> void:
 	_ok(_stands(ep, "cup"), "the control: before it is set aside, the cup stands")
 	_ok(sec.set_on("thing:cup", false).is_empty(), "the cup is set aside")
 	var t: Dictionary = ep.read_json("table")
-	_ok((t["things"] as Array).size() == 1 and (t.get("aside", []) as Array).size() == 1 and String((t["aside"] as Array)[0]["name"]) == "cup",
+	_ok((t["things"] as Array).size() == 1 and (t.get("aside", []) as Array).size() == 1
+		and String((t["aside"] as Array)[0]["name"]) == "cup",
 		"set aside, it moves to the table's aside list")
 	_ok(not _stands(ep, "cup"), "and the table stood from it stands it no more")
 	_ok(ep.kept("table"), "the table is a hand's version, kept")
 	var aside_row: Array = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "aside:cup")
-	_ok(aside_row.size() == 1 and aside_row[0]["on"] == false and String(aside_row[0]["group"]) == "aside", "its row is unticked, under Set aside")
-	_ok(sec.set_on("aside:cup", true).is_empty() and _stands(ep, "cup") and not (ep.read_json("table") as Dictionary).has("aside"),
+	_ok(aside_row.size() == 1 and aside_row[0]["on"] == false and String(aside_row[0]["group"]) == "aside",
+		"its row is unticked, under Set aside")
+	_ok(sec.set_on("aside:cup", true).is_empty() and _stands(ep, "cup")
+		and not (ep.read_json("table") as Dictionary).has("aside"),
 		"ticked again, it stands again and the aside list goes")
 
 	# The table itself
@@ -107,12 +114,15 @@ func _run() -> void:
 	var verbs_of := func(key: String) -> Array:
 		var row: Array = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == key)
 		return (row[0]["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"])) if not row.is_empty() else []
-	_ok(not verbs_of.call("thing:cup").has("always") and verbs_of.call("thing:cup").has("select"), "a used row offers Select, never Always")
+	_ok(not verbs_of.call("thing:cup").has("always") and verbs_of.call("thing:cup").has("select"),
+		"a used row offers Select, never Always")
 	_ok(not verbs_of.call("thing:cup").has("keep"), "a row has no Keep: a prop is kept from its 3D view")
-	_ok(sec.keep_prop("thing:cup").is_empty() and ThingLibrary.names() == ["cup"], "Keep in its 3D view puts it in the library (%s)" % str(ThingLibrary.names()))
+	_ok(sec.keep_prop("thing:cup").is_empty() and ThingLibrary.names() == ["cup"],
+		"Keep in its 3D view puts it in the library (%s)" % str(ThingLibrary.names()))
 	sec.library.refresh()
 	var kept_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "thing:cup")[0]
-	_ok(String(kept_row["line"]).contains("in your library"), "and its row says it is in your library (%s)" % String(kept_row["line"]))
+	_ok(String(kept_row["line"]).contains("in your library"), "and its row says it is in your library (%s)"
+		% String(kept_row["line"]))
 	sec.set_on("thing:candle", false)
 	_ok(not verbs_of.call("aside:candle").has("select"), "the control: a thing set aside offers no Select")
 	sec.set_on("aside:candle", true)
@@ -120,7 +130,8 @@ func _run() -> void:
 	# A prop whole, in 3D
 	var whole := sec.prop_of("thing:candle")
 	_ok(String(whole.get("name", "")) == "candle" and ((whole["thing"] as Dictionary)["parts"] as Array).size() == 1
-		and (whole["materials"] as Dictionary).has("wax") and not String(whole["hash"]).is_empty(), "a row's prop whole is its thing and materials")
+		and (whole["materials"] as Dictionary).has("wax") and not String(whole["hash"]).is_empty(),
+			"a row's prop whole is its thing and materials")
 	var model: Dictionary = await sec.model_of("thing:candle")
 	_ok(model.get("node") is Node3D and (model["box"] as AABB).size.y > 0.1 and String(model["size"]).ends_with(" cm"),
 		"built whole, it is a node with its bounds and size (%s)" % str(model.get("size", "")))
@@ -137,15 +148,18 @@ func _run() -> void:
 	viewer.turn_by(Vector2(80, 0), true)
 	var rolled := viewer.turned()
 	viewer.set_straight()
-	_ok(not rolled.is_equal_approx(straight) and viewer.turned().is_equal_approx(straight), "a roll turns it too, and Set straight puts it back")
+	_ok(not rolled.is_equal_approx(straight) and viewer.turned().is_equal_approx(straight),
+		"a roll turns it too, and Set straight puts it back")
 	viewer._close()
 	_ok(viewer.held() == null, "closed, it lets the prop go")
 
 
 	# Landing a table
 	var both := {"things": [{"name": "stand", "at": [0.0, -30.0], "parts": [{"shape": "box", "size": [5, 5, 5]}]},
-		{"name": "candle", "parts": [{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 12], [0, 12]], "material": "wax"}]}], "materials": {}}
-	var written := {"things": [{"name": "candle", "at": [33.0, -12.0], "turn": 45.0, "scale": 2.0, "parts": [{"shape": "box", "size": [1, 1, 1]}]},
+		{"name": "candle", "parts": [{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 12], [0, 12]], "material": "wax"}]}],
+			"materials": {}}
+	var written := {"things": [{"name": "candle", "at": [33.0, -12.0], "turn": 45.0, "scale": 2.0,
+		"parts": [{"shape": "box", "size": [1, 1, 1]}]},
 		{"name": "stand", "at": [50.0, 50.0], "parts": []}]}
 	var landed := FixedTable.merge(written, both)
 	var lc: Dictionary = {}
@@ -163,53 +177,64 @@ func _run() -> void:
 	# The set dresser
 	var tools := SetDresserTools.new(ep, ep.read_json("plan"), ep.job_dir("table"), "", "", both)
 	_ok(tools._index_of("candle") >= 0, "the set dresser starts with the fixed thing to place")
-	var r: Dictionary = await tools.call_tool("put", {"things": [{"name": "candle", "parts": [{"shape": "box", "size": [3, 3, 3]}]},
+	var r: Dictionary = await tools.call_tool("put",
+		{"things": [{"name": "candle", "parts": [{"shape": "box", "size": [3, 3, 3]}]},
 		{"name": "bowl", "parts": [{"shape": "lathe", "profile": [[0, 0], [6, 0], [6, 4], [0, 4]]}]}]})
 	_ok(String(r["text"]).contains("fixed things") and _shape_of(tools, "candle") == "lathe", "it cannot put a fixed thing again")
 	r = await tools.call_tool("put", {"things": [{"name": "bowl", "parts": [{"shape": "box", "size": [6, 3, 6]}]}]})
 	_ok(_shape_of(tools, "bowl") == "box", "the control: a thing of its own is put again")
-	r = await tools.call_tool("blueprint", {"things": [{"name": "candle", "at": [-30.0, -20.0], "turn": 10.0, "scale": 1.7}, {"name": "stand", "at": [9.0, 9.0]}]})
+	r = await tools.call_tool("blueprint",
+		{"things": [{"name": "candle", "at": [-30.0, -20.0], "turn": 10.0, "scale": 1.7}, {"name": "stand", "at": [9.0, 9.0]}]})
 	var cd: Dictionary = tools._things[tools._index_of("candle")]
-	_ok(cd.get("at") == [-30.0, -20.0] and float(cd.get("turn", 0.0)) == 10.0 and not cd.has("scale") and String(r["text"]).contains("size the brief writes"),
+	_ok(cd.get("at") == [-30.0, -20.0] and float(cd.get("turn", 0.0)) == 10.0 and not cd.has("scale")
+		and String(r["text"]).contains("size the brief writes"),
 		"it places a fixed thing with no place, its size never changed (%s)" % str(cd))
 	var sd: Dictionary = tools._things[tools._index_of("stand")]
 	_ok(sd.get("at") == [0.0, -30.0], "the control: a brief's fixed thing is not placed")
 	r = tools._remove({"names": ["candle"]})
 	_ok(tools._index_of("candle") >= 0, "it cannot take a fixed thing away")
-	ThingLibrary.keep({"name": "brass bell", "parts": [{"shape": "lathe", "profile": [[0, 0], [4, 0], [2, 6], [0, 6]], "material": "brass"}]},
+	ThingLibrary.keep({"name": "brass bell",
+		"parts": [{"shape": "lathe", "profile": [[0, 0], [4, 0], [2, 6], [0, 6]], "material": "brass"}]},
 		{"brass": {"kind": "metal", "color": "#b08d57"}}, "a small hand bell")
 	r = tools._library({"need": "a bell to ring"})
-	_ok(String(r["text"]).contains("brass bell") and String(r["text"]).contains(" cm"), "library finds a kept prop by words, with its size")
+	_ok(String(r["text"]).contains("brass bell") and String(r["text"]).contains(" cm"),
+		"library finds a kept prop by words, with its size")
 	r = tools._library({"need": "velvet umbrella"})
 	_ok(String(r["text"]).begins_with("Nothing kept"), "the control: words it shares none of find nothing")
 	r = await tools.call_tool("put", {"things": [{"kept": "brass bell", "at": [20.0, -30.0]}]})
 	var bi := tools._index_of("brass bell")
-	_ok(bi >= 0 and (tools._things[bi] as Dictionary).get("at") == [20.0, -30.0] and tools._materials.has("brass"), "put's kept stands one on the draft with its materials")
+	_ok(bi >= 0 and (tools._things[bi] as Dictionary).get("at") == [20.0, -30.0] and tools._materials.has("brass"),
+		"put's kept stands one on the draft with its materials")
 	r = await tools.call_tool("put", {"things": [{"kept": "no such prop"}]})
 	_ok(String(r["text"]).contains("nothing called \"no such prop\""), "a kept name not in the library says so")
 	tools.release()
 
 	# The shelves
 	var other := TableEpisode.open("elsewhere", 7)
-	other.write_json("table", {"things": [{"name": "teapot", "parts": [{"shape": "ball", "size": [10, 8, 10], "material": "glaze"}]},
+	other.write_json("table",
+		{"things": [{"name": "teapot", "parts": [{"shape": "ball", "size": [10, 8, 10], "material": "glaze"}]},
 		{"name": "teapot again", "at": [5, 5], "parts": [{"shape": "ball", "size": [10, 8, 10], "material": "glaze"}]}],
 		"materials": {"glaze": {"kind": "ceramic", "color": "#336699"}}})
 	var seen := LibraryProps.seen_in(ProjectSettings.globalize_path(TableEpisode.root))
 	var names := seen.map(func(x: Dictionary) -> String: return String(x["name"]))
-	_ok(names.has("teapot") and not names.has("teapot again") and names.has("cup"), "the Seen shelf has every thing once by what it is (%s)" % str(names))
+	_ok(names.has("teapot") and not names.has("teapot again") and names.has("cup"),
+		"the Seen shelf has every thing once by what it is (%s)" % str(names))
 	sec.library.refresh()
 	var before := ((ep.read_json("table") as Dictionary)["things"] as Array).size()
 	_ok(sec.add("kept:brass bell").is_empty() and ((ep.read_json("table") as Dictionary)["things"] as Array).size() == before + 1,
 		"Add puts a kept prop on the open episode's table")
 	var file := ProjectSettings.globalize_path(ROOT).path_join("bell.prop.json")
-	_ok(sec.exportable("kept:brass bell") and not sec.exportable("seen:x/1/0") and sec.export_to("kept:brass bell", file).is_empty(),
+	_ok(sec.exportable("kept:brass bell") and not sec.exportable("seen:x/1/0")
+		and sec.export_to("kept:brass bell", file).is_empty(),
 		"a kept prop is exported to a file to hand on (the control: a Seen one is not offered)")
 	ThingLibrary.remove("brass bell")
-	_ok(sec.import_from(file).is_empty() and not ThingLibrary.read("brass bell").is_empty(), "and imported into the library again")
+	_ok(sec.import_from(file).is_empty() and not ThingLibrary.read("brass bell").is_empty(),
+		"and imported into the library again")
 
 	# The Dex: the library on its own adds nothing, and the card's section offers its shelves to Use
 	var lib := LibraryProps.new()
-	_ok(lib.adds().is_empty() and lib.shelves().size() == 2 and lib.turns(), "the library's own shelves add nothing, and turn in 3D")
+	_ok(lib.adds().is_empty() and lib.shelves().size() == 2 and lib.turns(),
+		"the library's own shelves add nothing, and turn in 3D")
 	var kept_offers: Array = lib.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "kept")
 	_ok(kept_offers.map(func(o: Dictionary) -> String: return String(o["name"])).has("brass bell"), "the Kept props shelf has what is kept")
 	var dex := DexWindow.new()
@@ -217,7 +242,8 @@ func _run() -> void:
 	dex.open([sec])
 	_ok(String(dex.adds_label()) == "Use", "opened from the card, the Dex offers Use (%s)" % dex.adds_label())
 	dex.open([lib, LibraryVoices.new()])
-	_ok(dex.adds_label().is_empty() and dex.shelf_labels().size() == 3, "opened on its own, it has every shelf and adds nothing (%s)" % str(dex.shelf_labels()))
+	_ok(dex.adds_label().is_empty() and dex.shelf_labels().size() == 3,
+		"opened on its own, it has every shelf and adds nothing (%s)" % str(dex.shelf_labels()))
 	dex.free()
 	lib.settle()
 	sec.library.settle()
@@ -255,7 +281,8 @@ func _furniture(sec: EpisodeProps, ep: TableEpisode) -> void:
 	_ok(not top.is_empty() and String(top["group"]) == "furniture" and String(top["line"]).contains("190 x 85")
 		and float((top["fields"] as Dictionary)["width"]["default"]) == 190.0 and top.has("picture")
 		and (top["verbs"] as Array).any(func(v: Dictionary) -> bool: return String(v["key"]) == "refine"),
-		"the table is a row under The table: its size said, its rows at what it is, Refine… offered (%s)" % str(top.get("line", "")))
+		"the table is a row under The table: its size said, its rows at what it is, Refine… offered (%s)"
+			% str(top.get("line", "")))
 	_ok(not row_of.call("furniture:cloth:0").is_empty(), "the cloth the cards are read on is a row of its own")
 	_ok(sec.set_field("furniture:top", "width", 220.0).is_empty(), "the table's width is set")
 	var t: Dictionary = ep.read_json("table")
@@ -265,10 +292,12 @@ func _furniture(sec: EpisodeProps, ep: TableEpisode) -> void:
 	_ok(float((top["values"] as Dictionary).get("width", 0.0)) == 220.0 and not (top["values"] as Dictionary).has("depth")
 		and (top["verbs"] as Array).any(func(v: Dictionary) -> bool: return String(v["key"]) == "own"),
 		"its row says the width is yours, the rest the set dresser's, and offers Set dresser's (%s)" % str(top.get("values", {})))
-	_ok(sec.set_field("furniture:top", "width", null).is_empty() and float(((ep.read_json("table") as Dictionary)["top"] as Dictionary)["size"][0]) == 190.0,
+	_ok(sec.set_field("furniture:top", "width", null).is_empty()
+		and float(((ep.read_json("table") as Dictionary)["top"] as Dictionary)["size"][0]) == 190.0,
 		"unset, the width goes back to the set dresser's")
 	_ok(sec.set_field("furniture:cloth:0", "fabric", "velvet").is_empty()
-		and String(((ep.read_json("table") as Dictionary)["layers"] as Array)[0]["fabric"]) == "velvet", "a cloth's fabric is set")
+		and String(((ep.read_json("table") as Dictionary)["layers"] as Array)[0]["fabric"]) == "velvet",
+			"a cloth's fabric is set")
 	var model: Dictionary = await sec.model_of("furniture:top")
 	_ok(model.get("node") is Node3D and absf((model["box"] as AABB).position.y) < 0.002 and (model["box"] as AABB).end.y > 0.7,
 		"built whole, the table stands on the floor to be turned")

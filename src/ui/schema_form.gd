@@ -244,7 +244,8 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 			box.toggled.connect(func(on: bool) -> void: _emit(key, on))
 			return box
 		"enum":
-			return _choice(key, field.get("options", []) as Array, String(value) if value != null else "", field.get("labels", {}) as Dictionary)
+			return _choice(key, field.get("options", []) as Array, String(value) if value != null else "",
+				field.get("labels", {}) as Dictionary)
 		"scene":
 			return _choice(key, context.get("scenes", []) as Array, String(value) if value != null else "")
 		"actor":
@@ -273,19 +274,21 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 		"color":
 			var pick := ColorPickerButton.new()
 			pick.custom_minimum_size = Vector2(48, 0)
-			pick.color = Color.from_string(String(value if has and value != null else field.get("default", "#ffffff")), Color.WHITE)
+			pick.color = Color.from_string(String(value if has and value != null else field.get("default", "#ffffff")),
+				Color.WHITE)
 			pick.edit_alpha = false
 			pick.disabled = read_only
-			# one edit as the picker closes, as a slider's is as its drag ends: never one for every color dragged through. Handed on
-			# deferred: the button asks for its tree after `popup_closed`, and an edit that rebuilds the form (a Props card's row) would
-			# have taken it out of the tree by then - an engine crash
+			# one edit as the picker closes, as a slider's is as its drag ends: never one for every color dragged through. Handed
+			# on deferred: the button asks for its tree after `popup_closed`, and an edit that rebuilds the form (a Props card's
+			# row) would have taken it out of the tree by then - an engine crash
 			var was := pick.color
 			pick.popup_closed.connect(func() -> void:
 				if not pick.color.is_equal_approx(was):
 					_emit.call_deferred(key, "#" + pick.color.to_html(false)))
 			return pick
 		"ref":
-			return _choice(key, [""] + (context.get(String(field.get("of", "")), []) as Array), String(value) if value != null else "")
+			return _choice(key, [""] + (context.get(String(field.get("of", "")), []) as Array), String(value) if value != null
+				else "")
 	return _line(key, JSON.stringify(value) if has else "", "", func(t: String) -> Variant:
 		return JSON.parse_string(t))
 
@@ -309,9 +312,9 @@ func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Contr
 	slide.custom_minimum_size = Vector2(90, 0)
 	slide.editable = not read_only
 	spin.editable = not read_only
-	# Only a hand on it moves it: the slider takes no wheel (the wheel scrolls what holds the form) and keeps no keys, and the box lets
-	# its keys go once a number is entered or a click lands anywhere else ([method _input]) - a key or the wheel meant for something
-	# else never nudges a field left in focus, and what is being typed or selected in it is left alone.
+	# Only a hand on it moves it: the slider takes no wheel (the wheel scrolls what holds the form) and keeps no keys, and the box
+	# lets its keys go once a number is entered or a click lands anywhere else ([method _input]) - a key or the wheel meant for
+	# something else never nudges a field left in focus, and what is being typed or selected in it is left alone.
 	slide.scrollable = false
 	slide.focus_mode = Control.FOCUS_NONE
 	spin.get_line_edit().text_submitted.connect(func(_t: String) -> void: spin.get_line_edit().release_focus())
@@ -345,7 +348,8 @@ func _input(event: InputEvent) -> void:
 		return
 	for b in _boxes:
 		var le := b as LineEdit
-		if le != null and is_instance_valid(le) and le.has_focus() and not le.get_global_rect().has_point(le.get_global_mouse_position()):
+		if le != null and is_instance_valid(le) and le.has_focus() \
+			and not le.get_global_rect().has_point(le.get_global_mouse_position()):
 			le.release_focus()
 
 

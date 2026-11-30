@@ -1,11 +1,12 @@
 extends RefCounted
 class_name AssemblyHeap
 
-## AssemblyHeap - where an assembly's parts wait, as the plan knows it: a tub, a tray or a pile on the table, as a height field. Pure data, no
-## node ([Assembly] asks it for places). It says what a stock's inside is ([method TableAssembly._heap_of]: which [AssemblyBake] pours real
-## pieces into), and where things seem to lie in a preview, where no record is asked for: each lands on what is already there, in a few tries at
-## the lowest place it can find, tilted by the ground it lands on. What the pieces really do is the record's ([AssemblyWorld]). A cell keeps its
-## pieces in the order they landed, so whatever came after one in a cell it shares lies on it.
+## AssemblyHeap - where an assembly's parts wait, as the plan knows it: a tub, a tray or a pile on the table, as a height field.
+## Pure data, no node ([Assembly] asks it for places). It says what a stock's inside is ([method TableAssembly._heap_of]: which
+## [AssemblyBake] pours real pieces into), and where things seem to lie in a preview, where no record is asked for: each lands on
+## what is already there, in a few tries at the lowest place it can find, tilted by the ground it lands on. What the pieces really
+## do is the record's ([AssemblyWorld]). A cell keeps its pieces in the order they landed, so whatever came after one in a cell it
+## shares lies on it.
 
 ## A cell of the height field (meters): under the narrowest piece, a stud across.
 const CELL := 0.006
@@ -56,7 +57,8 @@ static func pile(heap_name: String, at: Vector2, radius: float, y := 0.0) -> Ass
 
 ## What is inside a container: [param heights], nx x nz of them from [param from] on the table, NAN where it is not inside;
 ## [param rim_y] how high its wall stands.
-static func inside(heap_name: String, from: Vector2, cols: int, rows: int, heights: PackedFloat32Array, rim_y: float) -> AssemblyHeap:
+static func inside(heap_name: String, from: Vector2, cols: int, rows: int, heights: PackedFloat32Array,
+	rim_y: float) -> AssemblyHeap:
 	var h := AssemblyHeap.new()
 	h.name = heap_name
 	h.origin = from
@@ -128,10 +130,11 @@ func top() -> float:
 	return out
 
 
-## Where a piece comes to rest, let fall here ([param aim], within [param spread] of it, meters; the heap's own middle and reach by
-## default): its pose, and it lies there from now on. [param w], [param d] its size (meters across, deep), [param tall] its body's
-## height, the piece's origin the middle of its underside.
-func deposit(id: int, w: float, d: float, tall: float, rng: RandomNumberGenerator, aim := Vector2.INF, spread := -1.0) -> Transform3D:
+## Where a piece comes to rest, let fall here ([param aim], within [param spread] of it, meters; the heap's own middle and reach
+## by default): its pose, and it lies there from now on. [param w], [param d] its size (meters across, deep), [param tall] its
+## body's height, the piece's origin the middle of its underside.
+func deposit(id: int, w: float, d: float, tall: float, rng: RandomNumberGenerator, aim := Vector2.INF,
+	spread := -1.0) -> Transform3D:
 	var at := middle if aim == Vector2.INF else aim
 	var r := spread if spread >= 0.0 else reach
 	var face := rng.randf()
@@ -175,12 +178,14 @@ func deposit(id: int, w: float, d: float, tall: float, rng: RandomNumberGenerato
 		if rest + c > rim:
 			score += 0.05
 		if best.is_empty() or score < float(best["score"]):
-			best = {"score": score, "p": p, "yaw": yaw, "rest": rest, "cells": cells, "ex": ex, "ez": ez, "low": low, "high": high}
+			best = {"score": score, "p": p, "yaw": yaw, "rest": rest, "cells": cells, "ex": ex, "ez": ez, "low": low,
+				"high": high}
 	if best.is_empty():
 		# no room that way anywhere: down the middle, flat - a heap is never short of a place
 		var cell := _cell(middle.x, middle.y)
 		var v: float = _height(cell) if cell >= 0 and not is_nan(_height(cell)) else 0.0
-		best = {"score": v, "p": middle, "yaw": rng.randf() * TAU, "rest": v, "cells": PackedInt32Array([cell] if cell >= 0 else []),
+		best = {"score": v, "p": middle, "yaw": rng.randf() * TAU, "rest": v,
+			"cells": PackedInt32Array([cell] if cell >= 0 else []),
 			"ex": Vector2.RIGHT, "ez": Vector2.DOWN, "low": v, "high": v}
 	var pos: Vector2 = best["p"]
 	var y0 := float(best["rest"])
@@ -190,7 +195,8 @@ func deposit(id: int, w: float, d: float, tall: float, rng: RandomNumberGenerato
 	var ez: Vector2 = best["ez"]
 	var fall_a := _fall(pos, ex, a)
 	var fall_d := _fall(pos, ez, d)
-	var tilt := Basis(Vector3.BACK, clampf(fall_a, -TILT_MOST, TILT_MOST)) * Basis(Vector3.LEFT, clampf(fall_d, -TILT_MOST, TILT_MOST))
+	var tilt := Basis(Vector3.BACK, clampf(fall_a, -TILT_MOST, TILT_MOST)) \
+		* Basis(Vector3.LEFT, clampf(fall_d, -TILT_MOST, TILT_MOST))
 	var lie := Basis.IDENTITY
 	if flip:
 		lie = Basis(Vector3.BACK, PI)
@@ -298,8 +304,8 @@ func where(id: int) -> Vector2:
 	return (me as Dictionary)["at"] if me != null else Vector2.INF
 
 
-## The pieces on top near [param at] (within [param within] meters), nearest first, at most [param most]: what a hand going in there
-## meets first, each with nothing on it.
+## The pieces on top near [param at] (within [param within] meters), nearest first, at most [param most]: what a hand going in
+## there meets first, each with nothing on it.
 func on_top_near(at: Vector2, within: float, most: int) -> Array:
 	var found: Array = []
 	for id in _of:

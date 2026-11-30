@@ -109,7 +109,8 @@ func _run() -> void:
 	_ok(plain > 0.15, "the plain two strongest jumped only %.3f: the check cannot fail" % plain)
 	# The splats' mouth, frame by frame
 	var m_at := Visemes.mix(0.135, line)
-	_ok(float(m_at.get("pbm", 0.0)) > 0.7, "the lips' share at M's center in fast speech is only %.3f" % float(m_at.get("pbm", 0.0)))
+	_ok(float(m_at.get("pbm", 0.0)) > 0.7, "the lips' share at M's center in fast speech is only %.3f"
+		% float(m_at.get("pbm", 0.0)))
 	var frame_mix := 0.0
 	var frame_two := 0.0
 	for ph in 10:
@@ -143,7 +144,8 @@ func _run() -> void:
 	var half := plan._predict(plan._inputs(1.5))
 	var none := plan._predict(plan._inputs(3.0))
 	_ok(absf(full[0] - tanh(1.0)) < 1e-4 and absf(half[0] - tanh(0.5)) < 1e-3 and absf(none[0]) < 1e-6,
-		"the learned mouth is not read as it was trained: %.4f, %.4f, %.4f (want %.4f, %.4f, 0)" % [full[0], half[0], none[0], tanh(1.0), tanh(0.5)])
+		"the learned mouth is not read as it was trained: %.4f, %.4f, %.4f (want %.4f, %.4f, 0)"
+			% [full[0], half[0], none[0], tanh(1.0), tanh(0.5)])
 	var shares := plan._inputs(1.47)
 	var sum := 0.0
 	for i in shares:
@@ -171,7 +173,8 @@ func _run() -> void:
 	_ok(hi_b - lo_b > 0.3, "the breath only spans %.2f: the check is a flat line's" % (hi_b - lo_b))
 	_own_mouths()
 	_unfolded()
-	print("coarticulation_unit: %s (%d checks, %d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
+	print("coarticulation_unit: %s (%d checks, %d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
 
@@ -215,18 +218,23 @@ func _own_mouths() -> void:
 	base.resize(52)
 	var got := LikenessFormat.own_mouths(s, base, mouths, 3.0, {jaw: 0.5})
 	var parted := func(c: String) -> float: return LikenessFormat.lips_parted(got["faces"][c])
-	_ok(absf(parted.call("open") - 0.08) < 1e-4, "a sound pushed past their most parts the lips %.4f, not 0.08" % parted.call("open"))
-	_ok(absf(float(got["exprs"]["open"][0]) - 0.2) < 1e-4, "its jaw score is %.3f, not pushed as far (0.2)" % float(got["exprs"]["open"][0]))
-	_ok(absf(parted.call("pbm") - 0.004) < 1e-4, "a sound that closes the lips stops at %.4f, not their least" % parted.call("pbm"))
+	_ok(absf(parted.call("open") - 0.08) < 1e-4, "a sound pushed past their most parts the lips %.4f, not 0.08"
+		% parted.call("open"))
+	_ok(absf(float(got["exprs"]["open"][0]) - 0.2) < 1e-4, "its jaw score is %.3f, not pushed as far (0.2)"
+		% float(got["exprs"]["open"][0]))
+	_ok(absf(parted.call("pbm") - 0.004) < 1e-4, "a sound that closes the lips stops at %.4f, not their least"
+		% parted.call("pbm"))
 	_ok(absf(parted.call("rest") - 0.02) < 1e-6, "the rest moves the lips")
 	var once := LikenessFormat.own_mouths(s, base, mouths, 1.0, {jaw: 0.5})
 	_ok(absf(LikenessFormat.lips_parted(once["faces"]["open"]) - 0.05) < 1e-4, "pushed once, a sound is not their own move")
 	(mouths["sounds"]["open"]["blend"] as Array)[jaw] = 0.5
 	var high := LikenessFormat.own_mouths(s, base, mouths, 3.0, {jaw: 0.3})
-	_ok(absf(float(high["exprs"]["open"][0]) - 0.3) < 1e-4, "a score went past their own top: %.3f" % float(high["exprs"]["open"][0]))
+	_ok(absf(float(high["exprs"]["open"][0]) - 0.3) < 1e-4, "a score went past their own top: %.3f"
+		% float(high["exprs"]["open"][0]))
 	mouths["gap"] = [0.0, 1.0]
 	var free := LikenessFormat.own_mouths(s, base, mouths, 3.0, {jaw: 0.5})
-	_ok(LikenessFormat.lips_parted(free["faces"]["open"]) > 0.1, "CONTROL: with their range anything, the push did not open it past their most")
+	_ok(LikenessFormat.lips_parted(free["faces"]["open"]) > 0.1,
+		"CONTROL: with their range anything, the push did not open it past their most")
 	s.free()
 
 
@@ -243,7 +251,8 @@ func _unfolded() -> void:
 	_ok(at3 <= most + 1e-4 and at3 > most - 3.0 / 256.0 - 1e-4, "pushed 3, a folding mouth stops at %.3f, not %.3f" % [at3, most])
 	_ok(absf(LikenessFormat.unfolded(tris, face, move, 1.0) - 1.0) < 1e-6, "pushed once, within the fold, it is as pushed")
 	var turned := rad_to_deg(atan(3.0 * 5.0 / 10.0))
-	_ok(turned > LikenessFormat.FOLD_MOST, "CONTROL: pushed 3 it would turn %.0f degrees, past %.0f" % [turned, LikenessFormat.FOLD_MOST])
+	_ok(turned > LikenessFormat.FOLD_MOST, "CONTROL: pushed 3 it would turn %.0f degrees, past %.0f"
+		% [turned, LikenessFormat.FOLD_MOST])
 	var flat := PackedFloat32Array(move)
 	flat[8] = 0.0
 	flat[17] = 50.0

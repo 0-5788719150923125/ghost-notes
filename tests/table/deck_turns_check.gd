@@ -5,14 +5,15 @@ extends Node
 ##   - Carry their way through a move: for every move (riffle, overhand, cut, a wash that turned cards half way round) each slot's
 ##     card, just before the move ends, faces the way the slot it goes to faces just after - nothing reverts at the hand-over.
 ##     Two-sided: asked of the slot itself, not where the card went, the cards disagree (the measure can tell);
-##   - Shuffles change the top card's way: over many shuffles, the card on top between moves faces both ways, and a cut now and then
-##     brings up a card that faces the other way;
+##   - Shuffles change the top card's way: over many shuffles, the card on top between moves faces both ways, and a cut now and
+##     then brings up a card that faces the other way;
 ##   - A wash turns cards: planned washes have cards that lie half a turn round when gathered, and the pile is squared to that, a
 ##     quarter turn at most;
 ##   - The shuffle ends on the way the next card is drawn: the top, as the deck settles before the first card, faces as that card
 ##     does - reversed or upright - whatever the shuffle did;
 ##   - A move the first card cuts off is finished, not undone: the deck settles along the rest of the move's own path, and no more
-##     cards pass each other than the move itself makes them - two-sided: eased back to where each began, they pass by the thousand;
+##     cards pass each other than the move itself makes them - two-sided: eased back to where each began, they pass by the
+##     thousand;
 ##   - The first card is the deck's own top card until the hand takes it: unseen before, then itself where the top card lay, the
 ##     deck a card shorter.
 ##
@@ -82,7 +83,8 @@ func _ready_reading(seed: int, reversed: bool) -> Dictionary:
 	subs.document = {"source": script, "title": "Turns Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD, TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
+		TableFormat.TAIL)
 	var tm: Dictionary = format._times()
 	return {"ts": float(tm["shuffle"]), "te": float((tm["first"] as Array)[0]), "tm": tm}
 
@@ -143,7 +145,8 @@ func _chains() -> void:
 		if s == 1:
 			# a wash in the chain: spread, mixed and gathered, then a cut, an overhand pass, a riffle
 			format._shuffles.moves = [
-				{"kind": "wash", "t0": 0.3, "dur": 26.0, "pause": 3.0, "seed": 4321, "plan": format._shuffles._wash_plan(4321, 26.0)},
+				{"kind": "wash", "t0": 0.3, "dur": 26.0, "pause": 3.0, "seed": 4321,
+					"plan": format._shuffles._wash_plan(4321, 26.0)},
 				{"kind": "cut", "t0": 29.3, "dur": 1.7, "pause": 3.0, "seed": 5},
 				{"kind": "overhand", "t0": 34.0, "dur": 2.6, "pause": 3.0, "seed": 9},
 				{"kind": "riffle", "t0": 39.6, "dur": 2.4, "pause": 3.0, "seed": 3},
@@ -202,7 +205,8 @@ func _ends_on_the_next_card() -> void:
 			var face := _facing(te + TableFormat.SQUARE - 0.01)
 			var hi := 0
 			for i in format._plan.deck_n:
-				if (format._deck[i] as MeshInstance3D).transform.origin.y > (format._deck[hi] as MeshInstance3D).transform.origin.y:
+				if (format._deck[i] as MeshInstance3D).transform.origin.y \
+					> (format._deck[hi] as MeshInstance3D).transform.origin.y:
 					hi = i
 			n += 1
 			if bool(face[hi]) == reversed:
@@ -236,10 +240,10 @@ func _deck_now() -> Array:
 
 
 ## A move the first card cuts off is finished, not undone: with a riffle, an overhand pass or a cut under way as the first card
-## comes, the deck settles along the rest of the move's own path - no card passes another that the move itself, played on at its own
-## pace, would not. Two-sided: each card eased straight back to the slot it began the move in carries cards up past the cards over
-## them by the thousand. (The moves' own paths are not clean: an overhand's packets drop through the edges of the cards still held,
-## and a riffle's halves lift through each other - measured here, and not this check's to hold.)
+## comes, the deck settles along the rest of the move's own path - no card passes another that the move itself, played on at its
+## own pace, would not. Two-sided: each card eased straight back to the slot it began the move in carries cards up past the cards
+## over them by the thousand. (The moves' own paths are not clean: an overhand's packets drop through the edges of the cards still
+## held, and a riffle's halves lift through each other - measured here, and not this check's to hold.)
 func _finished() -> void:
 	var dt := 1.0 / 60.0
 	var passes := {}
@@ -306,17 +310,21 @@ func _finished() -> void:
 					hy = y
 					hi = i
 			var settled := _facing(te + TableFormat.SQUARE + 0.05)
-			if bool(face_end[hi]) != bool(format._reversed(0)) and bool(settled[format._plan.deck_n - 1]) != bool(format._reversed(0)):
+			if bool(face_end[hi]) != bool(format._reversed(0)) and bool(settled[format._plan.deck_n - 1]) \
+				!= bool(format._reversed(0)):
 				tops_ok += 1
 	for kind in passes:
-		_ok(int(passes[kind]) <= int(own[kind]), "a %s the first card cuts off is finished along its own path: cards pass each other %d times, the move itself %d" % [
+		_ok(int(passes[kind]) <= int(own[kind]),
+			"a %s the first card cuts off is finished along its own path: cards pass each other %d times, the move itself %d" % [
 			kind, int(passes[kind]), int(own[kind])])
-		_ok(int(old[kind]) > 3 * maxi(int(own[kind]), 1), "control: each card eased back to where it began the %s, cards pass each other %d times" % [kind, int(old[kind])])
-	_ok(tops_ok == n, "and the card it leaves on top faces as the first card comes up, before it settles and after (%d of %d)" % [tops_ok, n])
+		_ok(int(old[kind]) > 3 * maxi(int(own[kind]), 1),
+			"control: each card eased back to where it began the %s, cards pass each other %d times" % [kind, int(old[kind])])
+	_ok(tops_ok == n, "and the card it leaves on top faces as the first card comes up, before it settles and after (%d of %d)"
+		% [tops_ok, n])
 
 
-## The first card is the deck's own top card until the hand takes it: not to be seen before, the deck's top card in its place; then
-## the card itself, where that card lay and turned as it was, and the deck a card shorter.
+## The first card is the deck's own top card until the hand takes it: not to be seen before, the deck's top card in its place;
+## then the card itself, where that card lay and turned as it was, and the deck a card shorter.
 func _handed_off() -> void:
 	var good := 0
 	var n := 0
@@ -350,4 +358,5 @@ func _handed_off() -> void:
 		else:
 			print("    seed %d: hidden before %s, top shown before %s, card shown %s, top hidden after %s, same place %s" % [
 				400 + s, hidden, shown_before, card.visible, not top.visible, same])
-	_ok(good == n, "the first card is the deck's top card until it is taken, then itself where that card lay (%d of %d)" % [good, n])
+	_ok(good == n, "the first card is the deck's top card until it is taken, then itself where that card lay (%d of %d)"
+		% [good, n])

@@ -5,21 +5,22 @@ class_name PropSection
 ## card draws, the section does, and with no section there is no card. No component
 ## names the card and the card names no component. What can be added is its shelves on the Dex ([ShelfSection], [DexWindow]).
 ##
-## A row is a prop as it stands now: `{key, name, line, group, picture, on, verbs}` - an entry on the card ([EntryCard]) - `picture`
-## an Image (null until it is taken), `on` whether the scene uses it (null for a row with no tick; `on_tip` its tick's words on hover),
-## `remove_tip` what its × does where it can be taken off ([method remove]) or `remove_off` why it cannot, `verbs` the buttons it has, each
-## `{key, label, tip}` with `pressed` (a toggle's state) and `off` (grayed, `tip` saying why) where they apply, done by [method
-## act] - or with `opens`, which opens the Dex on what may take the row's place ([method choices]), or with `choices` (`[{key,
-## label}]`, `chosen` the key picked now), a picker whose pick is done by [method act] as `<verb>:<choice>`. Rows are shown under their
-## group ([method groups]). A row's prop whole, to be looked at in 3D, is [method prop_of] and [method model_of]; a section whose
-## props do not turn ([method ShelfSection.turns]) opens nothing, and a row with no `picture` key shows none.
+## A row is a prop as it stands now: `{key, name, line, group, picture, on, verbs}` - an entry on the card ([EntryCard]) -
+## `picture` an Image (null until it is taken), `on` whether the scene uses it (null for a row with no tick; `on_tip` its tick's
+## words on hover), `remove_tip` what its × does where it can be taken off ([method remove]) or `remove_off` why it cannot,
+## `verbs` the buttons it has, each `{key, label, tip}` with `pressed` (a toggle's state) and `off` (grayed, `tip` saying why)
+## where they apply, done by [method act] - or with `opens`, which opens the Dex on what may take the row's place ([method
+## choices]), or with `choices` (`[{key, label}]`, `chosen` the key picked now), a picker whose pick is done by [method act] as
+## `<verb>:<choice>`. Rows are shown under their group ([method groups]). A row's prop whole, to be looked at in 3D, is [method
+## prop_of] and [method model_of]; a section whose props do not turn ([method ShelfSection.turns]) opens nothing, and a row with
+## no `picture` key shows none.
 ##
 ## A row may carry the properties a person can tune on it ([Roll]): `fields` (key -> a field row, [SchemaForm]'s shape, each unset
-## field's `default` what it is now) and `values` (what is set), shown once its entry is opened - or always, with `open`, which has
-## no × - and each change done by [method set_field]. These defaults show nothing.
+## field's `default` what it is now) and `values` (what is set), shown once its entry is opened - or always, with `open`, which
+## has no × - and each change done by [method set_field]. These defaults show nothing.
 ##
-## A row's or an offer's picture is its prop's ([method prop_of]), taken where [method ShelfSection.pictures_from] says: a section says
-## where, and what a prop is as written, worked out once, it keeps through [method made_once].
+## A row's or an offer's picture is its prop's ([method prop_of]), taken where [method ShelfSection.pictures_from] says: a section
+## says where, and what a prop is as written, worked out once, it keeps through [method made_once].
 
 var _props_once := {}            # what [method made_once] worked out, by its key
 
@@ -65,8 +66,8 @@ func set_field(_key: String, _field: String, _value: Variant) -> String:
 	return "nothing here is tuned"
 
 
-## Row or offer [param key]'s prop whole, to be built and looked at ([PropViewer]): `{name, thing, materials, hash}` - a [Props] spec
-## and the materials its parts use - or {} where it has none.
+## Row or offer [param key]'s prop whole, to be built and looked at ([PropViewer]): `{name, thing, materials, hash}` - a [Props]
+## spec and the materials its parts use - or {} where it has none.
 func prop_of(_key: String) -> Dictionary:
 	return {}
 
@@ -90,8 +91,9 @@ func picture(key: String) -> Variant:
 	return by.image(String(p["hash"])) if not p.is_empty() else null
 
 
-## A prop as written, `[hash, thing, materials]` (its hash "" where there is no thing): [param make] (`() -> [hash, thing, materials]`)
-## worked out once and kept under [param key] - or again each time where [param fresh] (a kept prop: the library may have changed it).
+## A prop as written, `[hash, thing, materials]` (its hash "" where there is no thing): [param make] (`() -> [hash, thing,
+## materials]`) worked out once and kept under [param key] - or again each time where [param fresh] (a kept prop: the library may
+## have changed it).
 func made_once(key: String, make: Callable, fresh := false) -> Array:
 	if fresh or not _props_once.has(key):
 		_props_once[key] = make.call()
@@ -109,8 +111,8 @@ func refines(_key: String) -> bool:
 	return false
 
 
-## Row or offer [param key]'s prop kept in the library, as a person's Keep in the 3D view asks ([PropViewer]) - the only Keep a prop
-## has - said by [method keep_line]. One held as a draft is kept with its versions. "" done, else why not.
+## Row or offer [param key]'s prop kept in the library, as a person's Keep in the 3D view asks ([PropViewer]) - the only Keep a
+## prop has - said by [method keep_line]. One held as a draft is kept with its versions. "" done, else why not.
 func keep_prop(key: String) -> String:
 	var pv := versions_of()
 	if pv == null:
@@ -123,15 +125,15 @@ func keep_line(_key: String) -> String:
 	return ""
 
 
-## Row or offer [param key] is now played by the prop kept as [param name] - kept so it could be refined, or another of its versions
-## made the one used: the scene follows where it should (a desk's part chooses it; a table's thing takes its version). "" done, else
-## why not.
+## Row or offer [param key] is now played by the prop kept as [param name] - kept so it could be refined, or another of its
+## versions made the one used: the scene follows where it should (a desk's part chooses it; a table's thing takes its version). ""
+## done, else why not.
 func refined(_key: String, _name: String) -> String:
 	return ""
 
 
-## The things it sets down that throw light, each tuned on the Environment card: `[{key, name}]` - `key` the name the scene reads its
-## share by ([method Surroundings.share_of]). None by default.
+## The things it sets down that throw light, each tuned on the Environment card: `[{key, name}]` - `key` the name the scene reads
+## its share by ([method Surroundings.share_of]). None by default.
 func lit() -> Array:
 	return []
 
@@ -142,13 +144,13 @@ func heard() -> Array:
 	return []
 
 
-## The scene row [param key]'s prop stands in, for a refine that may place it there as well as change it ([PropViewer], [PropVersions]):
-## `{role, now, fields, roles, needs, lacks, place, place_role, look}` - `role` its name in the scene, `now` where it is placed (`fields`
-## what a place is written as), `roles` every thing the scene can place (`{role, label, now}`), `needs` what the scene works on it (a
-## text) and `lacks` (`(thing) -> PackedStringArray`) what a version of it lacks of that, `place` (`(place: Dictionary) -> String`, "" done) puts
-## it there and `place_role` (`(role, place) -> String`) another of them - neither a version of a prop - and `look` (`(dir: String) ->
-## {report, views}`, awaited) the scene as it stands: a report in numbers and the paths of pictures. {} where the prop stands in no
-## scene a refine can place it in.
+## The scene row [param key]'s prop stands in, for a refine that may place it there as well as change it ([PropViewer],
+## [PropVersions]): `{role, now, fields, roles, needs, lacks, place, place_role, look}` - `role` its name in the scene, `now`
+## where it is placed (`fields` what a place is written as), `roles` every thing the scene can place (`{role, label, now}`),
+## `needs` what the scene works on it (a text) and `lacks` (`(thing) -> PackedStringArray`) what a version of it lacks of that,
+## `place` (`(place: Dictionary) -> String`, "" done) puts it there and `place_role` (`(role, place) -> String`) another of them -
+## neither a version of a prop - and `look` (`(dir: String) -> {report, views}`, awaited) the scene as it stands: a report in
+## numbers and the paths of pictures. {} where the prop stands in no scene a refine can place it in.
 func scene_of(_key: String) -> Dictionary:
 	return {}
 

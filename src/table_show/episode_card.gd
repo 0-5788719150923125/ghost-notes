@@ -41,7 +41,8 @@ const MAKERS := TableProducer.MAKERS
 ## only where cards are drawn, the work only where the plan has work, and each beat called what the producer calls one ([method
 ## TableEpisode.beat_word] - an ingredient, a card, a coat of paint), with its own name beside it.
 const STEPS := {
-	"direction": {"label": "Direction", "again": "Take up the Direction card's words again: what was made from the old ones goes stale"},
+	"direction": {"label": "Direction",
+		"again": "Take up the Direction card's words again: what was made from the old ones goes stale"},
 	"plan": {"label": "Plan", "again": "Make a new plan"},
 	"draw": {"label": "Draw", "again": ""},
 	"image:back": {"label": "Back", "again": "Paint a new card back"},
@@ -90,7 +91,8 @@ const NAMED_MOST := 6
 ## with no depth until Generate.
 const TOGETHER := {"image:surface": ["image:height"]}
 ## The steps whose files say what steps an episode has ([method TableEpisode.steps]): written again, the rows are listed again.
-## The longest the take's state stands before it is worked out again with nothing else changed (seconds): a voice's settings change no file.
+## The longest the take's state stands before it is worked out again with nothing else changed (seconds): a voice's settings
+## change no file.
 const TAKE_EVERY := 5.0
 const LISTED_BY := ["plan", "draw", "game", "layers", "acts"]
 
@@ -102,8 +104,10 @@ var _script_btn: Button = null
 var _script_window: EpisodeScript = null
 var _take_cache := {}                  # the take's state as last worked out ([method _take_now])
 var _take_failed := ""                 # what the last take that failed was said from: not tried again on its own until it changes
-var _group_steps := {}               # a group on the Pipeline card -> the steps in it that can be made again, as its rows were last built
-var _undo: Array = []                 # what the dock's Undo takes back, last last: {episode, step, digest} - the version before each edit
+# a group on the Pipeline card -> the steps in it that can be made again, as its rows were last built
+var _group_steps := {}
+# what the dock's Undo takes back, last last: {episode, step, digest} - the version before each edit
+var _undo: Array = []
 var _source_window: SourceWindow = null    # ✎'s window, made the first time a row's is pressed
 var _tune := {}                     # the show's `tune:` ([TableTune]), as its block tells it - {} for none
 var _laws_seen := "-"               # the episode and acts the laws below were read from ([method pacing_rows])
@@ -454,8 +458,8 @@ class Feed extends EpisodeFeed:
 				out.append(ProjectSettings.globalize_path(episode.file_of("image:card:%d" % k)))
 		return out
 
-	# Every picture its painter made, in the order the episode makes them, each by its row's own name: the picture painted first that
-	# a surface copies, its layers, the cloth, the room, the depth, the backs, the cards' paintings, a game's pictures
+	# Every picture its painter made, in the order the episode makes them, each by its row's own name: the picture painted first
+	# that a surface copies, its layers, the cloth, the room, the depth, the backs, the cards' paintings, a game's pictures
 	func made_pictures() -> Array:
 		var out: Array = []
 		for st in episode.steps():
@@ -476,7 +480,8 @@ class Feed extends EpisodeFeed:
 				group = "Layers"
 			elif parts.size() > 2:
 				label += " " + String(parts[2])
-				group = "Cards" if step.begins_with("image:card:") else String(EpisodeCard.PICTURE_GROUPS.get(String(parts[1]), ""))
+				group = "Cards" if step.begins_with("image:card:") \
+					else String(EpisodeCard.PICTURE_GROUPS.get(String(parts[1]), ""))
 			out.append({"path": ProjectSettings.globalize_path(path), "label": label, "row": step, "group": group})
 		return out
 
@@ -534,8 +539,8 @@ func _table_doc(ep: TableEpisode) -> Dictionary:
 		doc["tune"] = _tune.duplicate(true)
 	if int(doc.get("deck_n", 0)) <= 0 and _text != null:
 		doc["deck_n"] = CardDeck.parse(_text.text).size()
-	# ...and what its table is heard with and lasts in its air, as Environment elements ([TableSurroundings]): a format that dresses its
-	# own room (the studio) reads them here, handed again whenever the table changes ([method _table_changed])
+	# ...and what its table is heard with and lasts in its air, as Environment elements ([TableSurroundings]): a format that
+	# dresses its own room (the studio) reads them here, handed again whenever the table changes ([method _table_changed])
 	doc["elements"] = _table_elements(ep)
 	return doc
 
@@ -569,7 +574,8 @@ func export_name() -> String:
 
 
 ## The export: the take is rendered as any reading's is, then the episode's folder gets `upload.md` - the title, the description
-## and tags the producer wrote, and the chapters its readers named timed from the take itself ([method TableEpisode.upload_notes]).
+## and tags the producer wrote, and the chapters its readers named timed from the take itself ([method
+## TableEpisode.upload_notes]).
 ##
 ## The episode is pinned before the first await: the take is minutes of synthesis, and the panel stays live through it. False with
 ## no episode: nothing renders.
@@ -599,12 +605,12 @@ func after_take(path: String) -> String:
 		else "Rendered the take; the upload notes failed: " + err)
 
 
-## What an upload says, under the YouTube card's title, visibility, playlist and thumbnail (see [member Exporter.upload_provider]):
-## the episode's description and its chapters timed from [param take] (apart, so the playlist goes between them - [method
-## YouTube.description_of]), the show's tags (its document's `tags:` line, the one list), the episode's folder (where the steps
-## other cards add keep what they made of it), the file its uploads are recorded in, and the show's and the episode's titles for
-## the card's `%title%` and `%episode%`. For the take an export just rendered it describes that episode, whichever is picked now;
-## with no take, the picked one. {} while the episode has no plan.
+## What an upload says, under the YouTube card's title, visibility, playlist and thumbnail (see [member
+## Exporter.upload_provider]): the episode's description and its chapters timed from [param take] (apart, so the playlist goes
+## between them - [method YouTube.description_of]), the show's tags (its document's `tags:` line, the one list), the episode's
+## folder (where the steps other cards add keep what they made of it), the file its uploads are recorded in, and the show's and
+## the episode's titles for the card's `%title%` and `%episode%`. For the take an export just rendered it describes that episode,
+## whichever is picked now; with no take, the picked one. {} while the episode has no plan.
 func upload_base(take: String) -> Dictionary:
 	var ep: TableEpisode = _episode
 	if not take.is_empty() and String(_taken.get("take", "")) == take:
@@ -716,15 +722,19 @@ func _show_title() -> String:
 func _spec() -> Dictionary:
 	var body := Manuscript.strip_frontmatter(_doc.pull())
 	return {"title": _show_title(), "byline": _show_byline(), "names": _names_of(null), "uploads_as": _uploads_as(),
-		"brief": TablePrompts.brief(body), "deck": CardDeck.of(body), "fixed": FixedTable.parse(body), "hand": TablePrompts.hand_of(body),
-		"chooses": CardDeck.chooses(body), "voices": reading.cast_names(), "seats": reading.cast_seats(), "said_word": reading.reader_said_word(),
+		"brief": TablePrompts.brief(body), "deck": CardDeck.of(body), "fixed": FixedTable.parse(body),
+			"hand": TablePrompts.hand_of(body),
+		"chooses": CardDeck.chooses(body), "voices": reading.cast_names(), "seats": reading.cast_seats(),
+			"said_word": reading.reader_said_word(),
 		# ...and the deliveries its script may say, as the Voice card has them now: its own, those kept, those set aside
 		"deliveries": reading.delivery_told() if reading != null else DeliveryBank.listed(),
 		"writer": _knobs["writer"], "writer_model": _knobs["writer_model"], "writer_effort": _knobs["writer_effort"],
 		"painter": _knobs["painter"], "painter_model": _knobs["painter_model"], "painter_effort": _knobs["painter_effort"],
-		# ...and where to take the next episode, as the Direction card says it now ([Direction]): an episode takes it up as its plan is made
+		# ...and where to take the next episode, as the Direction card says it now ([Direction]): an episode takes it up as its
+		# plan is made
 		"direction": Direction.text_of(reading.block_now(Direction.KEY)) if reading != null else "",
-		# ...and what it is shown in, as the Format card says it now: the episode keeps it in its plan ([method TableEpisode.format])
+		# ...and what it is shown in, as the Format card says it now: the episode keeps it in its plan ([method
+		# TableEpisode.format])
 		"format": _note_format()}
 
 
@@ -890,8 +900,8 @@ func _build() -> void:
 	_del_btn.pressed.connect(_ask_delete)
 	arow.add_child(_del_btn)
 
-		# no draw, reversals or jumpers knobs: the producer chooses them from the brief - how many cards in the plan's spread, the rest in its
-		# staging ([constant CardTable.REVERSALS], `jumpers`)
+		# no draw, reversals or jumpers knobs: the producer chooses them from the brief - how many cards in the plan's spread, the
+		# rest in its staging ([constant CardTable.REVERSALS], `jumpers`)
 	# What the show's hands are paced by at the table: only the numbers its acts use, and nothing while it has none
 	box.add_child(EpisodePacing.new(pacing_rows, func() -> Dictionary: return _tune.duplicate(), set_tune))
 
@@ -1071,7 +1081,8 @@ func new_by_hand() -> void:
 	if _episode == null:
 		return
 	var err := _episode.begin_by_hand(1, FixedTable.parse(_text.text) if _text != null else {})
-	_set_status(("Could not begin it: " + err) if not err.is_empty() else "Episode #%d is yours: write each part with its ✎ on the Pipeline card." % _episode.seed)
+	_set_status(("Could not begin it: " + err) if not err.is_empty()
+		else "Episode #%d is yours: write each part with its ✎ on the Pipeline card." % _episode.seed)
 	_mark_stale()
 
 
@@ -1281,7 +1292,8 @@ func _step_rows() -> Array:
 	var busy := _making()
 	_group_steps = {}
 	# ...the direction it was made from, where it was given one ([Direction]): first, as the plan is made from it
-	var out: Array = ([_row_of("direction", "direction", "", busy, f)] if has.has("direction") else []) + [_row_of("plan", "plan", "", busy, f)]
+	var out: Array = ([_row_of("direction", "direction", "", busy, f)] if has.has("direction") else []) \
+		+ [_row_of("plan", "plan", "", busy, f)]
 	if not bool(f["cardless"]):
 		out.append(_row_of("draw", "draw", "", busy, f))
 	if has.has("prep"):
@@ -1315,8 +1327,10 @@ func _step_rows() -> Array:
 		for k in range(1, layers.size() + 1):
 			var st := "image:layer:%d" % k
 			if has.has(st):
-				var lr := _row_of(st, "image:layer:K", "Layers", busy, f, "%d. %s" % [k, String((layers[k - 1] as Dictionary).get("name", "Layer"))])
-				# ...ITS ▶: this layer laid again on the table, alone (TableProducer.lay_layer) - where the painting is laid already
+				var lr := _row_of(st, "image:layer:K", "Layers", busy, f, "%d. %s"
+					% [k, String((layers[k - 1] as Dictionary).get("name", "Layer"))])
+				# ...ITS ▶: this layer laid again on the table, alone (TableProducer.lay_layer) - where the painting is laid
+				# already
 				if has.has("skin") and FileAccess.file_exists(_episode.dir.path_join("paint").path_join("elements.json")):
 					lr.go = "Lay this layer again on the table: the painter paints it alone, over the layers before it, and the rest stay as they are."
 					lr.go_open = not busy
@@ -1361,7 +1375,8 @@ func _step_rows() -> Array:
 				if word2 == "pose":
 					named = "%s, %s" % [String(entry.get("who", "")), StickerPoses.label(String(entry.get("pose", "")))]
 				elif word2 == "angle":
-					named = "%s, %s" % [String(entry.get("set", "")), Registry.label(StickerPoses.ANGLES, String(entry.get("angle", "")))]
+					named = "%s, %s" \
+						% [String(entry.get("set", "")), Registry.label(StickerPoses.ANGLES, String(entry.get("angle", "")))]
 				out.append(_row_of(st, "image:%s:K" % word2, String(PICTURE_GROUPS.get(word2, "Pictures")), busy, f, named))
 	return out
 
@@ -1388,7 +1403,8 @@ func _take_row(busy: bool) -> PipelineRow:
 	# ...this episode's take: one still stopping for an episode left is not this one's
 	var taking := _taking and _taking_dir == _episode.dir
 	r.state = "running" if taking else ("made" if bool(_take_now()["matches"]) else ("stale" if has_take else "none"))
-	r.said = ("being said, a sentence at a time" if taking else (Clock.text(_episode.take_length()) if has_take else "said on its own once nothing else is running"))
+	r.said = ("being said, a sentence at a time" if taking
+		else (Clock.text(_episode.take_length()) if has_take else "said on its own once nothing else is running"))
 	r.wraps = taking
 	r.tip = ("The whole reading kept as audio, said on its own whenever the script or a voice changes, while nothing else is being made "
 		+ "and nothing plays. Play plays it as the export will, the table plans on when each word is really said rather than a guess, and "
@@ -1426,9 +1442,10 @@ func _keep_take() -> void:
 	_make_take()
 
 
-## Whether the take kept is the one the script and voices make now, and what they make it from: `{sig, matches}`. Asked by the Voice row
-## and [method _keep_take] at every refresh, worked out again only when the episode's files or the take's record change, or [constant
-## TAKE_EVERY] has passed (a voice's settings change no file): it lays out the whole script and cast and reads the take's record.
+## Whether the take kept is the one the script and voices make now, and what they make it from: `{sig, matches}`. Asked by the
+## Voice row and [method _keep_take] at every refresh, worked out again only when the episode's files or the take's record change,
+## or [constant TAKE_EVERY] has passed (a voice's settings change no file): it lays out the whole script and cast and reads the
+## take's record.
 func _take_now() -> Dictionary:
 	var at := Time.get_ticks_msec()
 	# ...keyed by the episode's files, the script and the take's own record (one kept by anything, an export too, is seen at once)
@@ -1457,19 +1474,21 @@ func _make_take() -> void:
 	_taking = false
 	_taking_dir = ""
 	_take_cache = {}
-	# ...stopped, its episode left or thrown away: nothing to keep and nothing failed - the episode open now says its own when it may
+	# ...stopped, its episode left or thrown away: nothing to keep and nothing failed - the episode open now says its own when it
+	# may
 	if bool(stop.get("stop", false)):
 		_mark_stale()
 		return
 	var err := "the voice made no take" if path.is_empty() else ep.keep_take(path)
 	_take_failed = String(_take_now()["sig"]) if not err.is_empty() and ep == _episode else ""
 	if ep == _episode:
-		_set_status(("Could not keep the take: " + err) if not err.is_empty() else "The take is kept (%s): Play plays it, and the table plans on its times." % Clock.text(ep.take_length()))
+		_set_status(("Could not keep the take: " + err) if not err.is_empty()
+			else "The take is kept (%s): Play plays it, and the table plans on its times." % Clock.text(ep.take_length()))
 	_mark_stale()
 
 
-## The row kind of step [param step], as [constant STEPS] names it: a card's or a beat's number, a game picture's, a printing's key
-## made the kind's own ("image:card:3" -> "image:card:K", "image:back:gilt" -> "image:back:").
+## The row kind of step [param step], as [constant STEPS] names it: a card's or a beat's number, a game picture's, a printing's
+## key made the kind's own ("image:card:3" -> "image:card:K", "image:back:gilt" -> "image:back:").
 static func kind_of(step: String) -> String:
 	if STEPS.has(step):
 		return step
@@ -1494,8 +1513,8 @@ func _row_of(step: String, kind: String, group: String, busy: bool, f: Dictionar
 	if st == "ready" and _episode.stale(step):
 		r.state = "stale"
 	r.said = _said_of(step, f)
-		# what its agent is doing, while it is made: who, doing what, for how long (TableProducer.activity_of). It comes first, and whole,
-		# so a clipped row still shows it
+		# what its agent is doing, while it is made: who, doing what, for how long (TableProducer.activity_of). It comes first,
+		# and whole, so a clipped row still shows it
 	var doing := _doing_of(step)
 	if not doing.is_empty():
 		r.said = doing + (" - " + r.said if not r.said.is_empty() else "")
@@ -1546,7 +1565,8 @@ func _row_of(step: String, kind: String, group: String, busy: bool, f: Dictionar
 		r.again += " - once what it is made from is made"
 	r.asks = _asks_of(step, f)
 	if resumable:
-		r.asks = "This starts over and replaces the interrupted step's saved progress." + ("\n" + r.asks if not r.asks.is_empty() else "")
+		r.asks = "This starts over and replaces the interrupted step's saved progress." \
+			+ ("\n" + r.asks if not r.asks.is_empty() else "")
 	r.redo = _redo.bind(step)
 	# ...and its group's ⟳ makes it again with the rest of the group (group_again)
 	if not group.is_empty():
@@ -1558,8 +1578,8 @@ func _row_of(step: String, kind: String, group: String, busy: bool, f: Dictionar
 	return r
 
 
-## A group's own ⟳ ([method PipelineSection.group_again]): every step in [param group] that can be made again, made again - but those
-## kept by their 🔒 - and then everything made from them, in order. null for a group with nothing to make again.
+## A group's own ⟳ ([method PipelineSection.group_again]): every step in [param group] that can be made again, made again - but
+## those kept by their 🔒 - and then everything made from them, in order. null for a group with nothing to make again.
 func group_again(group: String) -> PipelineRow:
 	if _episode == null:
 		return null
@@ -1606,7 +1626,8 @@ func open_dock() -> TimelineDock:
 		return null
 	_dock = TimelineDock.new()
 	var plan: Variant = _episode.read_json("plan")
-	_dock.open(_episode.timeline(), String((plan as Dictionary).get("episode_title", "Episode")) if plan is Dictionary else "Episode")
+	_dock.open(_episode.timeline(), String((plan as Dictionary).get("episode_title", "Episode")) if plan is Dictionary
+		else "Episode")
 	_dock.closed.connect(close_dock)
 	_dock.edit = func(it: Dictionary, from: float, to: float) -> String:
 		var src: Array = it.get("source", [])
@@ -1719,7 +1740,8 @@ func _inspect(what: Dictionary, box: VBoxContainer) -> void:
 		_inspect_act(int(src[1]), box)
 	elif src.size() == 3 and String(src[1]) == "cue":
 		_heading_to(box, "Cue: %s" % String(it.get("label", "")))
-		_line_to(box, "Said in %s. Drag its flag to move it among the words; a cue that names an act or a painted layer starts it there."
+		_line_to(box,
+			"Said in %s. Drag its flag to move it among the words; a cue that names an act or a painted layer starts it there."
 			% _step_name(String(src[0]), _facts()))
 		_button_to(box, "✎ The words it is in", func() -> void: _edit_step(String(src[0])))
 	else:
@@ -1766,8 +1788,8 @@ func _inspect_act(i: int, box: VBoxContainer) -> void:
 	_ask_row(box, "acts", "the act \"%s\"" % String(act.get("name", "")))
 
 
-## Track [param j] of act [param i] as its law's rows ([method TableRows.law_fields]); a field set is the act's tracks written again,
-## refused as any act's field is ([method set_act_field]).
+## Track [param j] of act [param i] as its law's rows ([method TableRows.law_fields]); a field set is the act's tracks written
+## again, refused as any act's field is ([method set_act_field]).
 func _inspect_track(i: int, j: int, item: Dictionary, box: VBoxContainer) -> void:
 	var acts := _acts_list()
 	var tracks: Array = (acts[i] as Dictionary).get("tracks", []) if i >= 0 and i < acts.size() and acts[i] is Dictionary else []
@@ -1775,7 +1797,8 @@ func _inspect_track(i: int, j: int, item: Dictionary, box: VBoxContainer) -> voi
 		_line_to(box, "This track is no longer in the act.")
 		return
 	var track: Dictionary = tracks[j]
-	_heading_to(box, "%s · track %d: %s" % [String((acts[i] as Dictionary).get("name", "")), j + 1, String(track.get("law", "?"))])
+	_heading_to(box, "%s · track %d: %s"
+		% [String((acts[i] as Dictionary).get("name", "")), j + 1, String(track.get("law", "?"))])
 	var law := String(track.get("law", ""))
 	if Motions.LAWS.has(law):
 		_line_to(box, String(Registry.blurb(Motions.LAWS, law)))
@@ -1788,7 +1811,8 @@ func _inspect_track(i: int, j: int, item: Dictionary, box: VBoxContainer) -> voi
 	_button_to(box, "← The act", func() -> void: _dock.inspect({"item": item}))
 
 
-## Track [param j] of act [param i]: its [param key] set to [param value] (null unsets it), written as the act's tracks. "" written.
+## Track [param j] of act [param i]: its [param key] set to [param value] (null unsets it), written as the act's tracks. ""
+## written.
 func set_track_field(i: int, j: int, key: String, value: Variant) -> String:
 	var acts := _acts_list()
 	if i < 0 or i >= acts.size() or not (acts[i] is Dictionary):
@@ -1831,9 +1855,10 @@ func set_act_field(i: int, key: String, value: Variant) -> String:
 	return _episode.write_json("acts", {"acts": acts})
 
 
-## A thing on the table, shown to be changed (next/editing.md step 7: "one thing picked, one inspector"): the table from above to move
-## it on ([TablePlanView], where the episode stands on the table now), its rows ([constant TableRows.THING]), each of its parts a press
-## and the part picked as its rows ([method TableRows.part_fields]), or taken off the table. Kept in the library on the Props card.
+## A thing on the table, shown to be changed (next/editing.md step 7: "one thing picked, one inspector"): the table from above to
+## move it on ([TablePlanView], where the episode stands on the table now), its rows ([constant TableRows.THING]), each of its
+## parts a press and the part picked as its rows ([method TableRows.part_fields]), or taken off the table. Kept in the library on
+## the Props card.
 func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 	var med := Director.shown_format() as TableFormat
 	var bp: Dictionary = med.blueprint() if med != null and med.standing_dir() == _episode.dir else {}
@@ -1955,7 +1980,8 @@ func _ask_row(box: Container, step: String, about: String) -> void:
 		var err := ask_about(step, about, note.text)
 		if err.is_empty():
 			note.text = ""
-		_dock.say(err if not err.is_empty() else "Asked the %s about %s: what stands plays until the new one lands." % [maker, about]))
+		_dock.say(err if not err.is_empty() else "Asked the %s about %s: what stands plays until the new one lands."
+			% [maker, about]))
 	row.add_child(go)
 
 
@@ -2029,8 +2055,8 @@ func _part_list(node: Dictionary, path: Array, depth: int) -> Array:
 	return out
 
 
-## Thing [param name]'S [param key] (at [param path] inside it: [] for the thing, a part's path for a part) set to [param value] in
-## `table.json` - null unsets it. "" written, else why not.
+## Thing [param name]'S [param key] (at [param path] inside it: [] for the thing, a part's path for a part) set to [param value]
+## in `table.json` - null unsets it. "" written, else why not.
 func set_thing_field(name: String, path: Array, key: String, value: Variant) -> String:
 	var raw: Variant = _episode.read_json("table")
 	if not (raw is Dictionary):
@@ -2039,7 +2065,8 @@ func set_thing_field(name: String, path: Array, key: String, value: Variant) -> 
 	var ti := TableRows.thing_index(table, name)
 	if ti < 0:
 		return "%s is not on the table" % name
-	var node: Variant = DataPath.at((table["things"] as Array)[ti], path) if not path.is_empty() else (table["things"] as Array)[ti]
+	var node: Variant = DataPath.at((table["things"] as Array)[ti], path) if not path.is_empty() \
+		else (table["things"] as Array)[ti]
 	if not (node is Dictionary):
 		return "that part is no longer there"
 	if value == null:
@@ -2191,8 +2218,10 @@ func _edit_step(step: String) -> void:
 		for v in _episode.versions(step):
 			var vd: Dictionary = v
 			var by := String(vd.get("by", ""))
-			out.append("%s%s" % ["made by the %s" % by if not by.is_empty() and by != "hand" else ("yours" if by == "hand" else "as it was"),
-				", " + Time.get_datetime_string_from_unix_time(int(vd.get("at", 0)), true).substr(5, 11) if int(vd.get("at", 0)) > 0 else ""])
+			out.append("%s%s"
+				% ["made by the %s" % by if not by.is_empty() and by != "hand" else ("yours" if by == "hand" else "as it was"),
+				", " + Time.get_datetime_string_from_unix_time(int(vd.get("at", 0)), true).substr(5, 11) if int(vd.get("at", 0))
+					> 0 else ""])
 		return out
 	w.restore = func(i: int) -> String:
 		var err := _episode.restore(step, i)
@@ -2200,7 +2229,8 @@ func _edit_step(step: String) -> void:
 			_run(["script"], true)
 		_mark_stale()
 		return err
-	# ...and its maker asked again with a note (next/editing.md step 9), where an agent made it: what stands plays until the new one lands
+	# ...and its maker asked again with a note (next/editing.md step 9), where an agent made it: what stands plays until the new
+	# one lands
 	var maker := String(MAKERS.get(step.get_slice(":", 0), ""))
 	w.ask = Callable() if maker.is_empty() or step == "script" else func(note: String) -> String:
 		_run([step] + (TOGETHER.get(step, []) as Array), true, note)
@@ -2251,7 +2281,8 @@ func _lay_layer(k: int) -> void:
 		_producer.stop()
 	_producer.spec = _spec()
 	var err := _producer.lay_layer(k)
-	_set_status(("Could not lay it again: " + err) if not err.is_empty() else "Layer %d is being laid again, alone; the rest stay as they are." % k)
+	_set_status(("Could not lay it again: " + err) if not err.is_empty()
+		else "Layer %d is being laid again, alone; the rest stay as they are." % k)
 	_mark_stale()
 
 
@@ -2265,8 +2296,8 @@ func _design_planned() -> bool:
 	return false
 
 
-## The design's elements as rows ([DesignWindow]): written back as a hand's version, kept, and the work made again from it at once -
-## computed from the painting, it costs no agent (unless the work is kept, when it stays as it is).
+## The design's elements as rows ([DesignWindow]): written back as a hand's version, kept, and the work made again from it at once
+## - computed from the painting, it costs no agent (unless the work is kept, when it stays as it is).
 func _edit_design() -> void:
 	if _design_window == null or not is_instance_valid(_design_window):
 		_design_window = DesignWindow.new()
@@ -2294,7 +2325,8 @@ func _import_picture(step: String) -> void:
 	fd.title = "A picture for %s" % _step_name(step, _facts())
 	fd.file_selected.connect(func(path: String) -> void:
 		var err := import_picture(step, path)
-		_set_status(("Could not use it: " + err) if not err.is_empty() else "%s is your picture now." % _step_name(step, _facts()))
+		_set_status(("Could not use it: " + err) if not err.is_empty() else "%s is your picture now."
+			% _step_name(step, _facts()))
 		_mark_stale()
 		fd.queue_free())
 	fd.canceled.connect(fd.queue_free)
@@ -2330,20 +2362,23 @@ func _said_of(step: String, f: Dictionary) -> String:
 		said = ("%d card%s" % [n, "" if n == 1 else "s"]) if _episode.has("draw") else ""
 	elif step == "model":
 		var made := _episode.model()
-		said = "%s, %d parts" % [String(made.get("name", "")), (made.get("parts", []) as Array).size()] if not made.is_empty() else ""
+		said = "%s, %d parts" % [String(made.get("name", "")), (made.get("parts", []) as Array).size()] if not made.is_empty() \
+			else ""
 	elif step == "skin":
 		var doc: Variant = _episode.read_json("skin") if _episode.has("skin") else null
 		var names := PackedStringArray()
 		for g in ((doc as Dictionary).get("designs", []) if doc is Dictionary else []):
 			if g is Dictionary:
-				names.append("%s, %d elements" % [String((g as Dictionary).get("name", "")), ((g as Dictionary).get("elements", []) as Array).size()])
+				names.append("%s, %d elements"
+					% [String((g as Dictionary).get("name", "")), ((g as Dictionary).get("elements", []) as Array).size()])
 		said = "; ".join(names)
 	elif step == "table":
 		var things := _table_things()
 		said = "%d thing%s" % [things.size(), "" if things.size() == 1 else "s"] if not things.is_empty() else ""
 	elif step == "acts":
 		var acts: Variant = _episode.read_json("acts") if _episode.has("acts") else null
-		var n := ((acts as Dictionary).get("acts", []) as Array).size() if acts is Dictionary and (acts as Dictionary).get("acts") is Array else 0
+		var n := ((acts as Dictionary).get("acts", []) as Array).size() if acts is Dictionary \
+			and (acts as Dictionary).get("acts") is Array else 0
 		said = ("%d act%s" % [n, "" if n == 1 else "s"]) if _episode.has("acts") else ""
 	elif step.begins_with("say:"):
 		var words := _episode.read_text(step) if _episode.has(step) else ""
@@ -2362,7 +2397,8 @@ func _doing_of(step: String) -> String:
 	if a.is_empty():
 		return ""
 	var piece := "%s %s" % [String(MAKERS.get(step.get_slice(":", 0), "agent")), a]
-	var calls := _tools_progress(step) if step in ["model", "skin", "table", "acts", "prep", "solve", "diorama", "minis"] or (step.begins_with("say:") and _episode.wants_game()) else ""
+	var calls := _tools_progress(step) if step in ["model", "skin", "table", "acts", "prep", "solve", "diorama", "minis"] \
+		or (step.begins_with("say:") and _episode.wants_game()) else ""
 	if not calls.is_empty():
 		# The budget in view: a run with no clock ends at its last picture, and the row says how near that is
 		var looked: Array = _producer.looks_of(step)
@@ -2487,7 +2523,8 @@ func _tools_progress(step: String) -> String:
 ## Beat [param k]'s own name in [param plan] (a position of its spread, a beat of a show with no cards), or "".
 static func _beat_name(plan: Variant, k: int) -> String:
 	var spread: Variant = (plan as Dictionary).get("spread") if plan is Dictionary else null
-	var pos: Array = ((spread as Dictionary)["positions"] as Array) if spread is Dictionary and (spread as Dictionary).get("positions") is Array else []
+	var pos: Array = ((spread as Dictionary)["positions"] as Array) if spread is Dictionary \
+		and (spread as Dictionary).get("positions") is Array else []
 	var b: Variant = pos[k - 1] if k >= 1 and k - 1 < pos.size() else {}
 	return String((b as Dictionary).get("name", "")) if b is Dictionary else ""
 
@@ -2521,9 +2558,9 @@ func _refresh_card() -> void:
 
 ## What the episode goes up to YouTube as. The title is the episode's - its plan's, the Script card's Episode, written straight
 ## back into the plan ([method name_episode]), so the export's file name, the episode picker, `upload.md` and the YouTube card's
-## `%episode%` all say what the panel says. The description and the tags are the show's, on the YouTube card when the note has one:
-## the description in the show's block, the tags its document's own `tags:` line, edited as chips and going up with every episode.
-## Nothing of any one episode is kept in the document's frontmatter.
+## `%episode%` all say what the panel says. The description and the tags are the show's, on the YouTube card when the note has
+## one: the description in the show's block, the tags its document's own `tags:` line, edited as chips and going up with every
+## episode. Nothing of any one episode is kept in the document's frontmatter.
 ##
 ## The show's description and tags, on the YouTube card ([member YouTubeCard.extra]).
 func youtube_built(card: YouTubeCard) -> void:

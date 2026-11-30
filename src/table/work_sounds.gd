@@ -105,9 +105,11 @@ const RINGS := {
 ## decay], how long it rings (seconds), its level, how much of it is a tick of noise, and a low knock of
 ## the body under it. A piece that hits something is not here: it sounds as hard as it hit ([method _hit]).
 const PLASTIC := {
-	"click": {"f": 2600.0, "amp": 0.024, "decay": 0.018, "noise": 0.9, "modes": [[1.0, 1.0, 1.0], [2.31, 0.6, 0.7], [3.9, 0.3, 0.5]], "body": 0.5, "body_f": 520.0},
+	"click": {"f": 2600.0, "amp": 0.024, "decay": 0.018, "noise": 0.9,
+		"modes": [[1.0, 1.0, 1.0], [2.31, 0.6, 0.7], [3.9, 0.3, 0.5]], "body": 0.5, "body_f": 520.0},
 	"tick": {"f": 3400.0, "amp": 0.0045, "decay": 0.009, "noise": 0.5, "modes": [[1.0, 1.0, 1.0], [2.2, 0.4, 0.6]]},
-	"pop": {"f": 1500.0, "amp": 0.016, "decay": 0.016, "noise": 0.7, "modes": [[1.0, 1.0, 1.0], [2.1, 0.35, 0.7]], "body": 0.3, "body_f": 300.0},
+	"pop": {"f": 1500.0, "amp": 0.016, "decay": 0.016, "noise": 0.7, "modes": [[1.0, 1.0, 1.0], [2.1, 0.35, 0.7]], "body": 0.3,
+		"body_f": 300.0},
 	"scuff": {"f": 900.0, "amp": 0.0035, "decay": 0.02, "noise": 1.6, "modes": [[1.0, 0.3, 1.0]]},
 }
 ## A hit ([method _hit]): how fast a piece's speed changed is the only thing it is heard by. At
@@ -120,9 +122,11 @@ const HIT_AMP := 0.016
 const HIT_F := 2500.0
 const HIT_DECAY := 0.016
 const HIT_LEAST := 0.0003
-## ...its modes [ratio, level, the hit's speed it takes to be heard at all (m/s), share of the decay]: a molded box's, not quite in tune.
+## ...its modes [ratio, level, the hit's speed it takes to be heard at all (m/s), share of the decay]: a molded box's, not quite
+## in tune.
 const HIT_MODES := [[1.0, 1.0, 0.0, 1.0], [1.83, 0.55, 0.12, 0.75], [2.71, 0.5, 0.3, 0.6], [4.15, 0.32, 0.65, 0.45]]
-## ...and what it hit rings too, by what that is made of ([constant RINGS]), this share of it, as a thing this size does; the hand gives only its soft touch.
+## ...and what it hit rings too, by what that is made of ([constant RINGS]), this share of it, as a thing this size does; the hand
+## gives only its soft touch.
 const HIT_THING_SHARE := 0.55
 const HIT_HAND := 0.22
 const HIT_THING_SIZE := 0.25
@@ -304,7 +308,8 @@ func _look(t0: float, t1: float) -> Array:
 			var spot := (bd["at"] as Vector3) + Vector3(at2.x, 0.0, at2.y) * across * 0.5
 			var big := r / Boil.R_ROLLING
 			spawn.append([clampi(int((float((bb as Dictionary)["t"]) - t0) * float(RATE)), 0, STEP - 1),
-				_bubble.bind(Boil.pitch(r), BUBBLE * sqrt(big) * lerpf(0.35, 1.0, s), _kit.ears(spot), lerpf(0.006, 0.035, sqrt(big)))])
+				_bubble.bind(Boil.pitch(r), BUBBLE * sqrt(big) * lerpf(0.35, 1.0, s), _kit.ears(spot),
+					lerpf(0.006, 0.035, sqrt(big)))])
 		if SIMMER * s * 2.0 > hiss:
 			hiss = SIMMER * s * 2.0
 			_hiss_pan = _kit.ears(bd["at"])
@@ -314,7 +319,9 @@ func _look(t0: float, t1: float) -> Array:
 		_due["pour"] = float(_due.get("pour", _kit.rand())) + POUR_BUBBLES * flow * dt
 		while float(_due["pour"]) >= 1.0:
 			_due["pour"] = float(_due["pour"]) - 1.0
-			spawn.append([int(_kit.rand() * float(STEP)), _bubble.bind(lerpf(900.0, 2400.0, _kit.rand()), POUR_BUBBLE * lerpf(0.4, 1.0, _kit.rand()), _kit.ears(pour["at"]))])
+			spawn.append([int(_kit.rand() * float(STEP)),
+				_bubble.bind(lerpf(900.0, 2400.0, _kit.rand()), POUR_BUBBLE * lerpf(0.4, 1.0, _kit.rand()),
+				_kit.ears(pour["at"]))])
 		if POUR_HISS * flow > hiss:
 			hiss = POUR_HISS * flow
 			_hiss_pan = _kit.ears(pour["at"])
@@ -478,7 +485,8 @@ func _hit(e: Dictionary) -> void:
 	for m in HIT_MODES:
 		var mode: Array = m
 		if v >= float(mode[2]):
-			_kit.sine(minf(f * float(mode[0]) * lerpf(0.97, 1.03, _kit.rand()), 9800.0), HIT_DECAY * float(mode[3]), amp * float(mode[1]), ears)
+			_kit.sine(minf(f * float(mode[0]) * lerpf(0.97, 1.03, _kit.rand()), 9800.0), HIT_DECAY * float(mode[3]), amp
+				* float(mode[1]), ears)
 	# ...the moment of contact itself, sharper the harder it was
 	_kit.burst(minf(f * 1.7, 9000.0), 1.3, 0.0045, amp * clampf(v / HIT_FULL, 0.15, 1.0) * 0.9, ears)
 	var row: Variant = RINGS.get(against)

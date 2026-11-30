@@ -11,13 +11,13 @@ class_name ThingLibrary
 ## beside the rest and used only when a person says so ([method add_version]); none is ever taken away. It is found as kept by
 ## the hash of any of its versions ([method kept_as], [method hashes_of]), so the prop it was kept from is never kept again.
 ##
-## A DRAFT IS NOT KEPT: a prop refined, or chosen to play a part, before a person keeps it holds its versions in a file of its own here
-## (`draft`), found by its hash and its name as a kept one is, but never listed as kept, searched or offered to an agent ([method
-## names], [method search]) until a person keeps it ([method mark_kept]).
+## A DRAFT IS NOT KEPT: a prop refined, or chosen to play a part, before a person keeps it holds its versions in a file of its own
+## here (`draft`), found by its hash and its name as a kept one is, but never listed as kept, searched or offered to an agent
+## ([method names], [method search]) until a person keeps it ([method mark_kept]).
 ##
 ## A VERSION MAY CARRY A NAME AND A LINE of its own (an agent's refinement that made it something else, or a person's naming it),
-## and the prop takes them when that version is used. A prop renamed keeps its former names (`aka`), so whatever chose it by one of
-## them (a desk's part, a Dispatch role) still finds it ([method read]); a new prop is never kept under one.
+## and the prop takes them when that version is used. A prop renamed keeps its former names (`aka`), so whatever chose it by one
+## of them (a desk's part, a Dispatch role) still finds it ([method read]); a new prop is never kept under one.
 ##
 ## Put on a table ([method put_on]) it is that thing again: named so no other thing there shares its name, each material it
 ## uses added under its own name, and renamed where the table has another of that name, so it looks the same on every table.
@@ -50,8 +50,8 @@ static func generic(name: String) -> String:
 	return out if not out.is_empty() else name.strip_edges()
 
 
-## The entry [param thing] would be, kept with what [param materials] has of the ones its parts use and [param line] saying what it
-## is: `{name, line, thing, materials, hash}`; {} for a thing with no name or no parts.
+## The entry [param thing] would be, kept with what [param materials] has of the ones its parts use and [param line] saying what
+## it is: `{name, line, thing, materials, hash}`; {} for a thing with no name or no parts.
 static func entry_of(thing: Dictionary, materials: Dictionary, line := "") -> Dictionary:
 	var name := generic(String(thing.get("name", "")))
 	if name.is_empty() or not (thing.get("parts") is Array) or (thing["parts"] as Array).is_empty():
@@ -66,7 +66,8 @@ static func entry_of(thing: Dictionary, materials: Dictionary, line := "") -> Di
 	var mats := {}
 	for m in materials_used(own):
 		if materials.has(m):
-			mats[m] = (materials[m] as Variant) if not (materials[m] is Dictionary) else (materials[m] as Dictionary).duplicate(true)
+			mats[m] = (materials[m] as Variant) if not (materials[m] is Dictionary) \
+				else (materials[m] as Dictionary).duplicate(true)
 	return {"name": name, "line": line.strip_edges().left(LINE_MOST), "thing": own, "materials": mats, "hash": hash_of(own, mats)}
 
 
@@ -94,9 +95,9 @@ static func hash_of(thing: Dictionary, materials: Dictionary) -> String:
 	return JSON.stringify(JSON.parse_string(JSON.stringify([t, used])), "", true).sha256_text().left(16)
 
 
-## Thing [param thing] kept with what [param materials] has of the ones its parts use, and [param line] saying what it is - held as a
-## draft where [param draft] (not kept: its versions' home until a person keeps it); a prop of its name already kept is replaced. ""
-## kept, else why not.
+## Thing [param thing] kept with what [param materials] has of the ones its parts use, and [param line] saying what it is - held
+## as a draft where [param draft] (not kept: its versions' home until a person keeps it); a prop of its name already kept is
+## replaced. "" kept, else why not.
 static func keep(thing: Dictionary, materials: Dictionary, line := "", draft := false) -> String:
 	var e := entry_of(thing, materials, line)
 	if e.is_empty():
@@ -169,8 +170,8 @@ static func read_file(path: String) -> Dictionary:
 	e["draft"] = e.get("draft") == true
 	e["aka"] = (e["aka"] as Array).filter(func(a: Variant) -> bool: return a is String and not String(a).strip_edges().is_empty()) \
 		if e.get("aka") is Array else []
-	# worked out again, never trusted: a file kept under another way of hashing still matches what stands on a table - its versions'
-	# too, once as it is read, so [method versions_of] can trust what is held
+	# worked out again, never trusted: a file kept under another way of hashing still matches what stands on a table - its
+	# versions' too, once as it is read, so [method versions_of] can trust what is held
 	e["hash"] = hash_of(thing, e["materials"])
 	if e.get("versions") is Array:
 		for v in (e["versions"] as Array):
@@ -180,8 +181,8 @@ static func read_file(path: String) -> Dictionary:
 	return e
 
 
-## The name of the prop kept or held as a draft whose hash, or one of whose versions' hashes, is [param h] ([method hash_of]), "" for
-## none.
+## The name of the prop kept or held as a draft whose hash, or one of whose versions' hashes, is [param h] ([method hash_of]), ""
+## for none.
 static func kept_as(h: String) -> String:
 	for e in entries():
 		if hashes_of(e).has(h):
@@ -191,10 +192,10 @@ static func kept_as(h: String) -> String:
 
 # --- versions ------------------------------------------------------------------------------------------------------------
 
-## Entry [param e]'s versions, oldest first: each `{thing, materials, hash, note, by, made, name, line}` - `note` the direction that
-## made it from the one before ("" for the first), `by` who made it (an agent and its model), `made` when (unix seconds, 0 unknown),
-## `name` and `line` what it is called and said to be where it says ("" where it takes the prop's). An entry never refined has one,
-## itself. [] for no entry.
+## Entry [param e]'s versions, oldest first: each `{thing, materials, hash, note, by, made, name, line}` - `note` the direction
+## that made it from the one before ("" for the first), `by` who made it (an agent and its model), `made` when (unix seconds, 0
+## unknown), `name` and `line` what it is called and said to be where it says ("" where it takes the prop's). An entry never
+## refined has one, itself. [] for no entry.
 static func versions_of(e: Dictionary) -> Array:
 	if e.is_empty():
 		return []
@@ -207,12 +208,15 @@ static func versions_of(e: Dictionary) -> Array:
 		thing["name"] = String(e["name"])
 		var mats: Dictionary = (vd["materials"] as Dictionary).duplicate(true) if vd.get("materials") is Dictionary else {}
 		var h := String(vd["hash"]) if vd.get("hash") is String and not String(vd["hash"]).is_empty() else hash_of(thing, mats)
-		out.append({"thing": thing, "materials": mats, "hash": h, "note": String(vd.get("note", "")) if vd.get("note") is String else "",
-			"by": String(vd.get("by", "")) if vd.get("by") is String else "", "made": int(vd.get("made", 0)) if (vd.get("made") is float or vd.get("made") is int) else 0,
+		out.append({"thing": thing, "materials": mats, "hash": h, "note": String(vd.get("note", "")) if vd.get("note") is String
+			else "",
+			"by": String(vd.get("by", "")) if vd.get("by") is String else "", "made": int(vd.get("made", 0))
+				if (vd.get("made") is float or vd.get("made") is int) else 0,
 			"name": String(vd["name"]).strip_edges() if vd.get("name") is String else "",
 			"line": String(vd["line"]).strip_edges() if vd.get("line") is String else ""})
 	if out.is_empty():
-		out.append({"thing": (e["thing"] as Dictionary).duplicate(true), "materials": (e["materials"] as Dictionary).duplicate(true),
+		out.append({"thing": (e["thing"] as Dictionary).duplicate(true),
+			"materials": (e["materials"] as Dictionary).duplicate(true),
 			"hash": String(e["hash"]), "note": "", "by": "", "made": 0, "name": "", "line": ""})
 	return out
 
@@ -253,7 +257,8 @@ static func hashes_of(e: Dictionary) -> Array:
 ## called [param called] and said to be [param said] where they are given (the prop takes them when it is used: [method
 ## use_version]), else what the version it came from is - and the versions before it that say nothing are given the prop's own, so
 ## going back to one goes back to its name. The version used is left as it is. Its index, or -1 with [param why] told why not.
-static func add_version(name: String, thing: Dictionary, materials: Dictionary, note: String, by: String, why: Array = [], from := -1,
+static func add_version(name: String, thing: Dictionary, materials: Dictionary, note: String, by: String, why: Array = [],
+	from := -1,
 		called := "", said := "") -> int:
 	var e := read(name)
 	if e.is_empty():
@@ -269,7 +274,8 @@ static func add_version(name: String, thing: Dictionary, materials: Dictionary, 
 	var at := used_of(e)
 	var was: Dictionary = vs[from] if from >= 0 and from < vs.size() else {}
 	var to_name := generic(called).left(100)
-	if to_name.is_empty() or Manuscript.slug(to_name) == Manuscript.slug(String(e["name"])) and String(was.get("name", "")).is_empty():
+	if to_name.is_empty() or Manuscript.slug(to_name) == Manuscript.slug(String(e["name"])) \
+		and String(was.get("name", "")).is_empty():
 		to_name = String(was.get("name", ""))
 	var to_line := said.strip_edges().left(LINE_MOST)
 	if to_line.is_empty():
@@ -280,7 +286,8 @@ static func add_version(name: String, thing: Dictionary, materials: Dictionary, 
 				(v as Dictionary)["name"] = String(e["name"])
 			if String((v as Dictionary)["line"]).is_empty():
 				(v as Dictionary)["line"] = String(e["line"])
-	vs.append({"thing": made["thing"], "materials": made["materials"], "hash": String(made["hash"]), "note": note.strip_edges().left(NOTE_MOST),
+	vs.append({"thing": made["thing"], "materials": made["materials"], "hash": String(made["hash"]),
+		"note": note.strip_edges().left(NOTE_MOST),
 		"by": by.left(100), "made": int(Time.get_unix_time_from_system()), "name": to_name, "line": to_line})
 	e.erase("file")
 	e["versions"] = vs
@@ -292,9 +299,9 @@ static func add_version(name: String, thing: Dictionary, materials: Dictionary, 
 	return vs.size() - 1
 
 
-## Version [param i] of the prop kept as [param name] made the one used: its thing, materials and hash become the prop's, and its name
-## and line where it has them (a name another prop has, or had, is passed over). "" done, else why not; [method kept_as] its hash
-## finds what it is called now.
+## Version [param i] of the prop kept as [param name] made the one used: its thing, materials and hash become the prop's, and its
+## name and line where it has them (a name another prop has, or had, is passed over). "" done, else why not; [method kept_as] its
+## hash finds what it is called now.
 static func use_version(name: String, i: int) -> String:
 	var e := read(name)
 	if e.is_empty():
@@ -319,7 +326,8 @@ static func use_version(name: String, i: int) -> String:
 	return _moved(e, was, file)
 
 
-## Entry [param e] called [param to]: its name, the thing's, and its former name kept among those it was known as ([method known_as]).
+## Entry [param e] called [param to]: its name, the thing's, and its former name kept among those it was known as ([method
+## known_as]).
 static func _called(e: Dictionary, to: String) -> void:
 	var was := String(e["name"])
 	var aka: Array = (e.get("aka", []) as Array).filter(func(a: Variant) -> bool: return Manuscript.slug(String(a)) != Manuscript.slug(to))
@@ -330,18 +338,19 @@ static func _called(e: Dictionary, to: String) -> void:
 	(e["thing"] as Dictionary)["name"] = to
 
 
-## Entry [param e] written under its name, the file it was read from ([param file], [param was] its name then) taken away where the
-## name moved it. "" done, else why not.
+## Entry [param e] written under its name, the file it was read from ([param file], [param was] its name then) taken away where
+## the name moved it. "" done, else why not.
 static func _moved(e: Dictionary, was: String, file := "") -> String:
 	var err := _write(e)
 	var old := file if not file.is_empty() else dir().path_join(Manuscript.slug(was) + ".json")
-	if err.is_empty() and Manuscript.slug(String(e["name"])) != Manuscript.slug(was) and old != dir().path_join(Manuscript.slug(String(e["name"])) + ".json"):
+	if err.is_empty() and Manuscript.slug(String(e["name"])) != Manuscript.slug(was) and old \
+		!= dir().path_join(Manuscript.slug(String(e["name"])) + ".json"):
 		DirAccess.remove_absolute(old)
 	return err
 
 
-## Version [param i] of the prop kept as [param name] called [param to] - the prop too, where that is the version used. "" done, else why
-## not: a name another prop has, or had, is not taken.
+## Version [param i] of the prop kept as [param name] called [param to] - the prop too, where that is the version used. "" done,
+## else why not: a name another prop has, or had, is not taken.
 static func name_version(name: String, i: int, to: String) -> String:
 	var e := read(name)
 	if e.is_empty():
@@ -373,8 +382,8 @@ static func remove(name: String) -> String:
 	return "" if Library.trash(path) == OK else "could not take %s off the shelf" % name
 
 
-## The prop kept as [param name] called [param new_name], said by [param line] - and so the version used, which carries them. Its former
-## name is kept among those it was known as ([method known_as]). "" done, else why not.
+## The prop kept as [param name] called [param new_name], said by [param line] - and so the version used, which carries them. Its
+## former name is kept among those it was known as ([method known_as]). "" done, else why not.
 static func rename(name: String, new_name: String, line: String) -> String:
 	var e := read(name)
 	if e.is_empty():
@@ -543,10 +552,10 @@ static func _rename_materials(part: Dictionary, to: Dictionary) -> void:
 			_rename_materials(p, to)
 
 
-## [param d] (an entry, or a bare `{thing, materials}`, from anywhere) made safe to keep: refused ({}) where [method Props.sanitize]
-## can build nothing of it, else kept as written but bounded - at most [constant Props.MAX_PARTS] shaped parts [constant
-## Props.MAX_DEPTH] groups deep, every list, map and text cut short, every number finite, only what a prop keeps. Every table
-## sanitizes what it stands again, so what is kept here needs only to be small and plain.
+## [param d] (an entry, or a bare `{thing, materials}`, from anywhere) made safe to keep: refused ({}) where [method
+## Props.sanitize] can build nothing of it, else kept as written but bounded - at most [constant Props.MAX_PARTS] shaped parts
+## [constant Props.MAX_DEPTH] groups deep, every list, map and text cut short, every number finite, only what a prop keeps. Every
+## table sanitizes what it stands again, so what is kept here needs only to be small and plain.
 static func sanitized(d: Dictionary) -> Dictionary:
 	if not (d.get("thing") is Dictionary):
 		return {}
@@ -592,8 +601,8 @@ static func _bounded(v: Variant, depth: int) -> Variant:
 	return null
 
 
-## A list of parts kept within [param budget] shaped parts ([constant Props.MAX_PARTS] in all) and [constant Props.MAX_DEPTH] groups
-## deep, as [method Props.sanitize] keeps them.
+## A list of parts kept within [param budget] shaped parts ([constant Props.MAX_PARTS] in all) and [constant Props.MAX_DEPTH]
+## groups deep, as [method Props.sanitize] keeps them.
 static func _capped(raw: Variant, depth: int, budget: Array) -> Array:
 	var out: Array = []
 	for p in (raw if raw is Array else []):

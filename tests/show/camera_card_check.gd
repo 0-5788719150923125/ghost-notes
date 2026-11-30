@@ -5,14 +5,15 @@ extends Node
 ##   tests/run_boot_probe.sh tests/show/camera_card_check.gd 90
 ##
 ## Holds: the Dispatch desk lists its chair and the camera behind it, neither taken off, offers nothing to add, and shows the
-## follow's rows. On a table show's note (a panel of its own, its episodes under a root of the test's), the cameras listed are what
-## the note's episode registers as the card opens it ([method EpisodeCard._open_episode] - the test never registers any itself): an
-## episode with nothing made, or a reading, lists the table's own alone, with no follow rows and nothing to add, and its Sway set
-## there keeps the game's cameras as they stood; an episode whose plan plays a game lists the game's four cuts too, dimmed while the
-## note has none of its own, with "+ Add", its own never taken off; a plan made for a game after the episode opened lists them as
-## soon as the card reads it; a camera moved at the desk is kept beside the note's table cameras, which stay as they were.
-## Controls: the game's plan written but its episode not yet opened lists the table's own alone (nothing registered, nothing
-## listed); opening a reading's episode after it takes the game's cameras off again; a format with no cameras shows no list at all.
+## follow's rows. On a table show's note (a panel of its own, its episodes under a root of the test's), the cameras listed are
+## what the note's episode registers as the card opens it ([method EpisodeCard._open_episode] - the test never registers any
+## itself): an episode with nothing made, or a reading, lists the table's own alone, with no follow rows and nothing to add, and
+## its Sway set there keeps the game's cameras as they stood; an episode whose plan plays a game lists the game's four cuts too,
+## dimmed while the note has none of its own, with "+ Add", its own never taken off; a plan made for a game after the episode
+## opened lists them as soon as the card reads it; a camera moved at the desk is kept beside the note's table cameras, which stay
+## as they were. Controls: the game's plan written but its episode not yet opened lists the table's own alone (nothing registered,
+## nothing listed); opening a reading's episode after it takes the game's cameras off again; a format with no cameras shows no
+## list at all.
 
 const ROOT := "user://camera_card_check"
 const GAME := ["At the table", "Dice", "Marching", "Their seat", "Drifting"]
@@ -32,7 +33,8 @@ func _run() -> void:
 	Director.set_format("dispatch")
 	card.refresh()
 	var shown := _shown(card)
-	_ok(shown == ["From the chair", "Behind the chair"], "the Dispatch desk lists %s, not its chair and the camera behind it" % [shown])
+	_ok(shown == ["From the chair", "Behind the chair"], "the Dispatch desk lists %s, not its chair and the camera behind it"
+		% [shown])
 	_ok(_entries(card).all(func(e: EntryCard) -> bool: return e._x.disabled),
 		"a camera the Dispatch desk always sees through could be taken off")
 	_ok(not card._add.visible, "the Dispatch desk offers a camera to add")
@@ -64,7 +66,8 @@ func _run() -> void:
 	_open(show, cams, 1)
 	shown = _shown(cams)
 	_ok(shown == ["At the table"], "an episode with nothing made lists %s, not the table's own alone" % [shown])
-	_ok(not cams._form.visible and not cams._add.visible, "a table shows rows of a follow it never uses, or offers cameras to add")
+	_ok(not cams._form.visible and not cams._add.visible,
+		"a table shows rows of a follow it never uses, or offers cameras to add")
 
 	# a reading: the same, and its Sway set there keeps the game's cameras as they stood
 	_plan(show, 2, false)
@@ -119,8 +122,10 @@ func _run() -> void:
 	cams._set_list(l)
 	var seat := Cameras.entry_of(Director.cameras, "seat")
 	var behind := Cameras.entry_of(Director.cameras, "behind")
-	_ok(is_equal_approx(float(seat.get("height", 0.0)), 60.0), "a camera moved at the desk lost the note's table cameras (%s)" % [Director.cameras])
-	_ok(is_equal_approx(float(behind.get("height", 0.0)), 120.0), "the camera behind the chair was not moved (%s)" % [Director.cameras])
+	_ok(is_equal_approx(float(seat.get("height", 0.0)), 60.0), "a camera moved at the desk lost the note's table cameras (%s)"
+		% [Director.cameras])
+	_ok(is_equal_approx(float(behind.get("height", 0.0)), 120.0), "the camera behind the chair was not moved (%s)"
+		% [Director.cameras])
 
 	Director.set_format("full")
 	cams.refresh()
@@ -129,8 +134,8 @@ func _run() -> void:
 	_finish(ed, was_root)
 
 
-## Episode [param seed] of the note's show opened, as the card opens it when the note's seed is set, and the Camera card [param cams]
-## drawn again (it is drawn again by itself only when what is registered changes).
+## Episode [param seed] of the note's show opened, as the card opens it when the note's seed is set, and the Camera card [param
+## cams] drawn again (it is drawn again by itself only when what is registered changes).
 func _open(show: EpisodeCard, cams: CameraCard, seed: int) -> void:
 	show._knobs["seed"] = seed
 	show._open_episode()

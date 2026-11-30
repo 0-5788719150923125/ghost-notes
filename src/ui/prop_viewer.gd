@@ -1,31 +1,32 @@
 extends Window
 class_name PropViewer
 
-## PropViewer - one prop whole, in 3D, in a window of its own: built as it stands ([method PropSection.model_of]), lit as its picture
-## is ([StudioLook]), and turned in the hand. A drag turns it about any axis (across the window about the upright, up and down about
-## the level), a drag with Shift rolls it, the wheel brings it closer, a right or middle drag moves it, and a double click or "Set
-## straight" puts it back as it opened. Opened by a click on a prop's picture on the Props card ([PropsCard]) or a shelf
-## ([DexWindow]), centered beside the side panel ([method Shell.center_beside]). Drawn only while it is shown; what it holds is let
-## go when it closes. Escape or the window's close hides it.
+## PropViewer - one prop whole, in 3D, in a window of its own: built as it stands ([method PropSection.model_of]), lit as its
+## picture is ([StudioLook]), and turned in the hand. A drag turns it about any axis (across the window about the upright, up and
+## down about the level), a drag with Shift rolls it, the wheel brings it closer, a right or middle drag moves it, and a double
+## click or "Set straight" puts it back as it opened. Opened by a click on a prop's picture on the Props card ([PropsCard]) or a
+## shelf ([DexWindow]), centered beside the side panel ([method Shell.center_beside]). Drawn only while it is shown; what it holds
+## is let go when it closes. Escape or the window's close hides it.
 ##
-## A prop kept with versions ([PropVersions]) is stepped through here, ‹ and ›, and THE VERSION SHOWN WHEN IT IS LEFT IS THE PROP: the
-## one on screen when the view closes, or opens another prop, is made the one used ([method keep_shown]) and the section it was opened
-## from follows ([method PropSection.refined]) - never on each step, which would write the table again for every version passed.
-## Refine… asks an agent to change the version shown as a person says ([PropRefine]): a prop not kept yet is held as a draft first (its
-## versions' home, never in the library), the words' window closes, and the agent works on in the background ([PropRefining]) - the
-## view says what it is doing while it is on that prop, with Stop, and may close or turn to another prop to refine it too; what the
-## agent makes is shown as a new version when the view is on the prop, the prop if it is still shown when the view is left. KEEP IS HERE, never on a card's row: it puts the prop in the library with every version it has, through the section
-## it was opened from ([method PropSection.keep_prop]), and says Kept once it is.
+## A prop kept with versions ([PropVersions]) is stepped through here, ‹ and ›, and THE VERSION SHOWN WHEN IT IS LEFT IS THE PROP:
+## the one on screen when the view closes, or opens another prop, is made the one used ([method keep_shown]) and the section it
+## was opened from follows ([method PropSection.refined]) - never on each step, which would write the table again for every
+## version passed. Refine… asks an agent to change the version shown as a person says ([PropRefine]): a prop not kept yet is held
+## as a draft first (its versions' home, never in the library), the words' window closes, and the agent works on in the background
+## ([PropRefining]) - the view says what it is doing while it is on that prop, with Stop, and may close or turn to another prop to
+## refine it too; what the agent makes is shown as a new version when the view is on the prop, the prop if it is still shown when
+## the view is left. KEEP IS HERE, never on a card's row: it puts the prop in the library with every version it has, through the
+## section it was opened from ([method PropSection.keep_prop]), and says Kept once it is.
 ##
-## THE NAME AT ITS TOP IS THE VERSION SHOWN'S: what an agent called it where its refinement made it something else, or the prop's. A
-## kept prop's name is typed over to rename the version shown ([method name_shown]); the prop takes a version's name when that
+## THE NAME AT ITS TOP IS THE VERSION SHOWN'S: what an agent called it where its refinement made it something else, or the prop's.
+## A kept prop's name is typed over to rename the version shown ([method name_shown]); the prop takes a version's name when that
 ## version is used, at once where it is the one used already.
 
 ## Its size, at most, against the room beside the panel.
 const SIZE := Vector2i(760, 660)
 const MOST := Vector2(0.8, 0.88)
-## How far a drag turns it (radians a pixel), and how near and far the wheel takes it (times the distance it opens at), a notch at a
-## time.
+## How far a drag turns it (radians a pixel), and how near and far the wheel takes it (times the distance it opens at), a notch at
+## a time.
 const TURN := 0.008
 const NEAREST := 0.2
 const FARTHEST := 4.0
@@ -151,7 +152,8 @@ func _init() -> void:
 	_stop_btn = _bar_button(bar, "Stop", "Give up the refining under way: nothing is added.", stop_refining)
 	_stop_btn.visible = false
 	_keep_btn = _bar_button(bar, "Keep", "Keep it in your library, to use on any scene.", keep_prop)
-	_bar_button(bar, "Set straight", "Put it back as it opened: upright, seen from a little above its front, whole in the window.", set_straight)
+	_bar_button(bar, "Set straight",
+		"Put it back as it opened: upright, seen from a little above its front, whole in the window.", set_straight)
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_font_size_override("font_size", 11)
@@ -248,8 +250,8 @@ func turned() -> Basis:
 	return _pivot.basis
 
 
-## Turned by a drag of [param by] pixels: across about the upright, up and down about the level; with [param roll], across rolls it
-## about the line of sight.
+## Turned by a drag of [param by] pixels: across about the upright, up and down about the level; with [param roll], across rolls
+## it about the line of sight.
 func turn_by(by: Vector2, roll := false) -> void:
 	var b := Basis(Vector3.BACK, -by.x * TURN) if roll else Basis(Vector3.UP, by.x * TURN) * Basis(Vector3.RIGHT, by.y * TURN)
 	_pivot.basis = (b * _pivot.basis).orthonormalized()
@@ -390,7 +392,9 @@ func name_shown(to: String) -> void:
 		_follow(h)
 		if _sec is PropSection:
 			err = (_sec as PropSection).refined(_key, _kept)
-	_say(err if not err.is_empty() else ("Renamed %s." % named if used else "Version %d is called %s: the prop takes the name if you close this on it." % [_shown + 1, named]))
+	_say(err if not err.is_empty()
+		else ("Renamed %s." % named if used else "Version %d is called %s: the prop takes the name if you close this on it."
+		% [_shown + 1, named]))
 	_named.text = _shown_name()
 	_show_versions()
 
@@ -434,8 +438,8 @@ func toggle_refine() -> void:
 
 
 ## Refining asked for: the prop held as a draft where it is not kept, the version shown handed to an agent, and the words' window
-## closed - the agent works on whether or not this stays open ([PropRefining]); what it says shows here while the view is on the prop,
-## and the version it makes is shown when it lands ([method _watch]).
+## closed - the agent works on whether or not this stays open ([PropRefining]); what it says shows here while the view is on the
+## prop, and the version it makes is shown when it lands ([method _watch]).
 func _refine_asked(direction: String, pick: Dictionary) -> void:
 	if _pv == null or not (_sec is PropSection):
 		_refine.say("This cannot be refined.")
@@ -462,8 +466,8 @@ func _refine_asked(direction: String, pick: Dictionary) -> void:
 	_watch()
 
 
-## The refining of the prop shown, as it stands ([PropRefining]): what the agent is doing said here, with Stop; the version it made
-## shown once it lands, or why not - each seen, so said once. Looked at every frame the view is shown.
+## The refining of the prop shown, as it stands ([PropRefining]): what the agent is doing said here, with Stop; the version it
+## made shown once it lands, or why not - each seen, so said once. Looked at every frame the view is shown.
 func _watch() -> void:
 	if _kept.is_empty():
 		_stop_btn.visible = false
@@ -480,13 +484,17 @@ func _watch() -> void:
 			PropRefining.seen(_kept)
 			var i := int(w["index"])
 			var called := String(w.get("name", ""))
-			var renamed := "" if called.is_empty() or called == _kept else " It calls it %s, a name the prop takes with it." % called
-			var also := " It placed things in the scene too - %s." % _moved_text(w.get("moved", {})) if not (w.get("moved", {}) as Dictionary).is_empty() else ""
-			_say("Version %d is new: compare it with ‹ and ›. The one shown when you close this is the prop.%s%s" % [i + 1, renamed, also])
+			var renamed := "" if called.is_empty() or called == _kept else " It calls it %s, a name the prop takes with it." \
+				% called
+			var also := " It placed things in the scene too - %s." % _moved_text(w.get("moved", {})) \
+				if not (w.get("moved", {}) as Dictionary).is_empty() else ""
+			_say("Version %d is new: compare it with ‹ and ›. The one shown when you close this is the prop.%s%s"
+				% [i + 1, renamed, also])
 			show_version(i)
 		"placed":
 			PropRefining.seen(_kept)
-			_say("Placed in the scene, no new version - %s. Each thing's entry moves it by hand." % _moved_text(w.get("moved", {})))
+			_say("Placed in the scene, no new version - %s. Each thing's entry moves it by hand."
+				% _moved_text(w.get("moved", {})))
 		"failed":
 			PropRefining.seen(_kept)
 			_say("Not refined: %s." % String(w["error"]))
@@ -507,7 +515,8 @@ static func _moved_text(moved: Variant) -> String:
 
 ## A place as a person reads it: what moved and how far.
 static func _place_text(place: Variant) -> String:
-	var said := {"x": "across %s cm", "y": "up %s cm", "z": "toward you %s cm", "turn": "turned %s°", "tilt": "tipped %s°", "roll": "leaned %s°", "scale": "sized %s×"}
+	var said := {"x": "across %s cm", "y": "up %s cm", "z": "toward you %s cm", "turn": "turned %s°", "tilt": "tipped %s°",
+		"roll": "leaned %s°", "scale": "sized %s×"}
 	var out := PackedStringArray()
 	for k in (place as Dictionary if place is Dictionary else {}):
 		if said.has(k):
@@ -533,8 +542,8 @@ func _index_of_row() -> int:
 	return _pv.used(_kept)
 
 
-## The bar's version controls as the prop stands: shown for a prop kept with more than one version, Refine… on what can be refined;
-## the name typed over where it is kept.
+## The bar's version controls as the prop stands: shown for a prop kept with more than one version, Refine… on what can be
+## refined; the name typed over where it is kept.
 func _show_versions() -> void:
 	if _prev == null:
 		return
@@ -564,8 +573,10 @@ func _show_versions() -> void:
 	_ver.text = "%d / %d" % [i + 1, vs.size()]
 	var v: Dictionary = vs[i]
 	var made := Time.get_datetime_string_from_unix_time(int(v["made"]), true) if int(v["made"]) > 0 else ""
-	_ver.tooltip_text = ("Version %d of %d%s. The one shown when you close this is the prop." % [i + 1, vs.size(), ", the one used" if i == used else ""]) + \
-		(("\nMade by %s%s from: %s" % [String(v["by"]) if not String(v["by"]).is_empty() else "an agent", " on " + made if not made.is_empty() else "",
+	_ver.tooltip_text = ("Version %d of %d%s. The one shown when you close this is the prop."
+		% [i + 1, vs.size(), ", the one used" if i == used else ""]) + \
+		(("\nMade by %s%s from: %s"
+			% [String(v["by"]) if not String(v["by"]).is_empty() else "an agent", " on " + made if not made.is_empty() else "",
 			String(v["note"])]) if not String(v["note"]).is_empty() else "\nAs it was kept.")
 	_prev.disabled = i <= 0
 	_next.disabled = i >= vs.size() - 1

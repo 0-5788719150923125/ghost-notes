@@ -1,17 +1,17 @@
 extends RefCounted
 class_name Boil
 
-## Boil - a liquid's bubbles, one stream seen and heard (next/table_physics.md): how hard a liquid boils (its `boil`,
-## [constant Motions.STATES], 0 still to 2 a rolling boil) is a seeded stream of bubbles breaking at its surface, each with its moment,
-## its place and its size - a pure function of the liquid, the time and how hard it boils then, so the table draws each where it breaks
-## ([method TablePhysics._draw_liquids]), the bake lets the big ones dent the surface ([SurfaceWaves]), and [WorkSounds] hears each one as
-## it breaks: the same bubbles, never a sound with nothing seen.
+## Boil - a liquid's bubbles, one stream seen and heard (next/table_physics.md): how hard a liquid boils (its `boil`, [constant
+## Motions.STATES], 0 still to 2 a rolling boil) is a seeded stream of bubbles breaking at its surface, each with its moment, its
+## place and its size - a pure function of the liquid, the time and how hard it boils then, so the table draws each where it
+## breaks ([method TablePhysics._draw_liquids]), the bake lets the big ones dent the surface ([SurfaceWaves]), and [WorkSounds]
+## hears each one as it breaks: the same bubbles, never a sound with nothing seen.
 ##
-## A bubble rings at about 3.26 / its radius (Hz, radius in meters; Minnaert, 1933; Leighton, "The Acoustic Bubble", 1994): a millimeter's
-## at 3.3 kHz, a centimeter's at 330 Hz. A pot coming up to a simmer sends many small, faint, quick bubbles up from its floor, and a rolling
-## boil many big ones. So the stream grows faster than the boil (its rate a power of it, [constant RATE] at a rolling boil over a pot
-## [constant ACROSS] wide), its bubbles grow with it ([method radii]), and each is as loud as it is big: a simmer is a quiet fizz of ticks,
-## a rolling boil a busy bubbling.
+## A bubble rings at about 3.26 / its radius (Hz, radius in meters; Minnaert, 1933; Leighton, "The Acoustic Bubble", 1994): a
+## millimeter's at 3.3 kHz, a centimeter's at 330 Hz. A pot coming up to a simmer sends many small, faint, quick bubbles up from
+## its floor, and a rolling boil many big ones. So the stream grows faster than the boil (its rate a power of it, [constant RATE]
+## at a rolling boil over a pot [constant ACROSS] wide), its bubbles grow with it ([method radii]), and each is as loud as it is
+## big: a simmer is a quiet fizz of ticks, a rolling boil a busy bubbling.
 
 ## Bubbles a second breaking over a surface across wide (meters) at a rolling boil (`boil` 2), and the power of the boil they
 ## come at (0.2, a simmer: about a tenth of a rolling boil's share, eighteen a second).

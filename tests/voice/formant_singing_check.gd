@@ -64,8 +64,10 @@ func _check_syllables() -> void:
 	var extra := FormantSinging.syllables(["EH", "K", "S", "T", "R", "AH"])
 	var sing_it := FormantSinging.syllables(["S", "IH", "NG", "IH", "T"])
 	_ok(never.size() == 2 and (never[1]["on"] as Array) == ["V"] and (extra[0]["co"] as Array) == ["K"]
-		and (extra[1]["on"] as Array) == ["S", "T", "R"] and (sing_it[0]["co"] as Array) == ["NG"] and (sing_it[1]["on"] as Array).is_empty(),
-		"syllables split where English lets one begin (%s, %s); the control: NG never begins one (%s)" % [str(never), str(extra), str(sing_it)])
+		and (extra[1]["on"] as Array) == ["S", "T", "R"] and (sing_it[0]["co"] as Array) == ["NG"]
+			and (sing_it[1]["on"] as Array).is_empty(),
+		"syllables split where English lets one begin (%s, %s); the control: NG never begins one (%s)"
+			% [str(never), str(extra), str(sing_it)])
 
 
 func _check_laid() -> void:
@@ -81,7 +83,8 @@ func _check_laid() -> void:
 	for p in ["S"]:
 		first_onset += float((Phonemes.TABLE.get(p, {}) as Dictionary).get("dur", 80.0)) * 0.001 / spec.rate
 	_ok(on_beat and is_equal_approx(snappedf(float(laid["start"]), 0.001), snappedf(-first_onset - FormantSinging.LEAD, 0.001)),
-		"each vowel starts on its note, the take starting before the first by its onset and the lead (%s, start %.3f)" % [str(sung), float(laid["start"])])
+		"each vowel starts on its note, the take starting before the first by its onset and the lead (%s, start %.3f)"
+			% [str(sung), float(laid["start"])])
 
 
 ## The pitch heard at [param t] seconds of [param pcm] (at [param sr]): the first strong peak of the normalized
@@ -149,14 +152,17 @@ func _check_pitch() -> void:
 			var b := _heard(high["pcm"], sr, t - float(high["start"]))
 			on_pitch = on_pitch and absf(a - float(nt["midi"])) < 0.5 and absf(b - a - 5.0) < 0.5
 			said.append("%.1f/%.1f of %d" % [a, b, int(nt["midi"])])
-	_ok(on_pitch and int(low["sample_rate"]) == FormantVoice.RATE and float(low["start"]) < 0.0 and (low["sung"] as Array).size() == 3,
-		"every note is heard at its pitch, a held one through its length, and the phrase a fourth higher a fourth higher (%s)" % ", ".join(said))
+	_ok(on_pitch and int(low["sample_rate"]) == FormantVoice.RATE and float(low["start"]) < 0.0 and (low["sung"] as Array).size()
+		== 3,
+		"every note is heard at its pitch, a held one through its length, and the phrase a fourth higher a fourth higher (%s)"
+			% ", ".join(said))
 
 
 func _check_tune() -> void:
 	var spec := FormantVoice.spec_of({})
 	var flat: PackedFloat32Array = FormantSinging.plan(_phrase(), spec, {"tune": 1.0})["curve"]
-	var sway: PackedFloat32Array = FormantSinging.plan(_phrase(), spec, {"tune": 0.0, "vibrato": 0.3, "vibrato_rate": 5.5, "drift": 0.0})["curve"]
+	var sway: PackedFloat32Array = FormantSinging.plan(_phrase(), spec,
+		{"tune": 0.0, "vibrato": 0.3, "vibrato_rate": 5.5, "drift": 0.0})["curve"]
 	var held: Dictionary = _phrase()[2]["notes"][0]
 	var start := float(FormantSinging.plan(_phrase(), spec, {"tune": 1.0})["start"])
 	var i0 := int((float(held["t"]) + 0.6 - start) / Voice.BEND_STEP)
@@ -174,10 +180,13 @@ func _check_singers() -> void:
 	var kept := {"voice": FormantVoice.ID, "formant": FormantVoice.kept([7, 11], {"pitch": -0.5}, {}, {}, []), "tone": 0,
 		"vibrato": 0.2, "vibrato_rate": 5.0, "drift": 0.02}
 	var s := Singers.summary(kept)
-	var speaks := 69.0 + 12.0 * log(FormantVoice.spec_of(FormantVoice.voice_of(kept["formant"])).f0_base * 1.06 / 440.0) / log(2.0)
+	var speaks := 69.0 + 12.0 * log(FormantVoice.spec_of(FormantVoice.voice_of(kept["formant"])).f0_base * 1.06 / 440.0) \
+		/ log(2.0)
 	var asked := SongBake.params_of({"voice": FormantVoice.ID, "formant": kept["formant"], "semis": -2.0})
-	_ok(Singers.sings(kept) and not Singers.sings({"voice": "en_US-libritts-high"}) and (s["formant"] as Dictionary).has("lineage")
-		and absf(float(s["center"]) - speaks - Singers.ABOVE_SPEAKING) <= 0.5 and asked.has("formant") and is_equal_approx(float(asked["semis"]), -2.0),
+	_ok(Singers.sings(kept) and not Singers.sings({"voice": "en_US-libritts-high"})
+		and (s["formant"] as Dictionary).has("lineage")
+		and absf(float(s["center"]) - speaks - Singers.ABOVE_SPEAKING) <= 0.5 and asked.has("formant")
+			and is_equal_approx(float(asked["semis"]), -2.0),
 		"a kept formant voice sings, sitting over the pitch it speaks at, and is asked with its voice and size (center %d over %.1f); the control: a Piper voice does not sing"
 			% [int(s["center"]), speaks])
 
@@ -196,9 +205,11 @@ func _check_host() -> void:
 			break
 		await process_frame
 	var got: Dictionary = answers.get(id, {})
-	_ok(bool(got.get("ok", false)) and FileAccess.file_exists(String(got.get("wav", ""))) and got.has("start") and got.has("duration")
+	_ok(bool(got.get("ok", false)) and FileAccess.file_exists(String(got.get("wav", ""))) and got.has("start")
+		and got.has("duration")
 		and not answers.has(bad) and failures.size() == 1 and String(failures[0][0]) == "sing",
-		"a sung request is answered on `synthesized` with no host running, a phrase with no words a failed sing (%s, %s)" % [str(got.keys()), str(failures)])
+		"a sung request is answered on `synthesized` with no host running, a phrase with no words a failed sing (%s, %s)"
+			% [str(got.keys()), str(failures)])
 	host.queue_free()
 	await process_frame
 

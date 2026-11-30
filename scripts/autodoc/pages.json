@@ -1,10 +1,46 @@
 [
 	{
 		"page": "design",
+		"subsystem": true,
 		"title": "Design: the rules Ghost Notes is built by",
 		"line": "the rules Ghost Notes is built by, each with why, the parts that own it and what holds it - a docs.py check or a test (`scripts/check.sh`); one nothing holds yet says so.",
 		"sections": [
 			{"source": "design"}
+		]
+	},
+	{
+		"page": "components",
+		"title": "Components",
+		"line": "what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.",
+		"counts": [["Components.REGISTRY", "components"], ["Components.WORKSPACES", "workspaces"]],
+		"sections": [
+			{"source": "components"}
+		]
+	},
+	{
+		"page": "scenes",
+		"title": "Scene catalog",
+		"line": "the visualizer scenes in the rotation, each from its own doc comment.",
+		"counts": [["SceneRoster.SCENES", "entries"]],
+		"sections": [
+			{"source": "scenes"}
+		]
+	},
+	{
+		"page": "formats",
+		"title": "Formats: what carries the show",
+		"line": "what a note is shown in.",
+		"sections": [
+			{"source": "formats"}
+		]
+	},
+	{
+		"page": "parts",
+		"title": "Format parts",
+		"line": "what a format's definition is made of, by key, and each part's settings.",
+		"counts": [["FormatPart.PARTS", "parts"]],
+		"sections": [
+			{"source": "parts"}
 		]
 	},
 	{
@@ -15,30 +51,6 @@
 		"sections": [
 			{"doc": "Filters"},
 			{"rows": "Filters.REGISTRY", "columns": [["Filter", "@key", "label"], ["Uniform", "uniform"], ["Default", "default"], ["What it does", "blurb"]]}
-		]
-	},
-	{
-		"page": "script",
-		"title": "Writing a script",
-		"line": "every mark a script may carry - the script editor's palette.",
-		"counts": [["ScriptMarks.REGISTRY", "marks"]],
-		"sections": [
-			{"doc": "ScriptMarks"},
-			{"rows": "ScriptMarks.REGISTRY", "group": "group", "groups": "ScriptMarks.GROUPS", "columns": [["Mark", "label"], ["Example", "`before+fill+after`"], ["Where", "modes"], ["What it does", "blurb"], ["In a brief", "blurbs"]]}
-		]
-	},
-	{
-		"page": "delivery",
-		"title": "Delivery: how the words are said",
-		"line": "how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.",
-		"counts": [["DeliveryBank.BANK", "deliveries"], ["DeliveryBank.ACTS", "acts"]],
-		"sections": [
-			{"doc": "DeliveryBank"},
-			{"title": "Axes", "rows": "DeliveryBank.AXES", "columns": [["Axis", "@key"], ["Unit", "unit"], ["Least", "lo"], ["Most", "hi"], ["What it moves", "blurb"]]},
-			{"title": "Degrees", "rows": "DeliveryBank.DEGREES", "columns": [["Word", "@key"], ["Times", "value"]]},
-			{"title": "Shapes", "rows": "DeliveryBank.SHAPES", "columns": [["Shape", "@key"], ["What it does", "blurb"], ["Also", "aka"]]},
-			{"title": "Acts on a word", "rows": "DeliveryBank.ACTS", "columns": [["Act", "@key"], ["What it does", "blurb"], ["Every word", "every"], ["Also", "aka"]]},
-			{"title": "The deliveries", "rows": "DeliveryBank.BANK", "group": "family", "groups": "DeliveryBank.FAMILIES", "columns": [["Delivery", "@key"], ["Terms", "`terms`"], ["What it is", "blurb"], ["Also", "aka"]]}
 		]
 	},
 	{
@@ -59,6 +71,15 @@
 		"sections": [
 			{"doc": "Primitives"},
 			{"entries": "Primitives.REGISTRY"}
+		]
+	},
+	{
+		"page": "stage",
+		"title": "Stage: actors and verbs",
+		"line": "what a storyboard's `stage` entries are made of.",
+		"counts": [["Cast.REGISTRY", "actors"], ["Actions.REGISTRY", "verbs"]],
+		"sections": [
+			{"source": "stage"}
 		]
 	},
 	{
@@ -100,6 +121,84 @@
 			{"title": "Ornaments", "rows": "Props.ORNAMENTS", "columns": [["Ornament", "@key"], ["What it is", "about"]]},
 			{"title": "Plays of light", "rows": "Props.PLAYS", "columns": [["Play", "@key"], ["What it is", "about"]]},
 			{"title": "Textures", "rows": "Props.TEXTURES", "columns": [["Texture", "@key"], ["What it is", "about"], ["Features (cm)", "size"]]}
+		]
+	},
+	{
+		"page": "surroundings",
+		"title": "The Environment: what is round a scene",
+		"line": "what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.",
+		"counts": [["Surroundings.KINDS", "kinds"], ["Surroundings.LIGHTS", "lights"]],
+		"sections": [
+			{"source": "surroundings"}
+		]
+	},
+	{
+		"page": "masking",
+		"title": "Masking",
+		"line": "the video effects editor: its model, its effects and its headless tools.",
+		"counts": [["MaskSession.MASK_EFFECTS", "effects"]],
+		"sections": [
+			{"source": "masking"}
+		]
+	},
+	{
+		"page": "script",
+		"title": "Writing a script",
+		"line": "every mark a script may carry - the script editor's palette.",
+		"counts": [["ScriptMarks.REGISTRY", "marks"]],
+		"sections": [
+			{"doc": "ScriptMarks"},
+			{"rows": "ScriptMarks.REGISTRY", "group": "group", "groups": "ScriptMarks.GROUPS", "columns": [["Mark", "label"], ["Example", "`before+fill+after`"], ["Where", "modes"], ["What it does", "blurb"], ["In a brief", "blurbs"]]}
+		]
+	},
+	{
+		"page": "delivery",
+		"title": "Delivery: how the words are said",
+		"line": "how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.",
+		"counts": [["DeliveryBank.BANK", "deliveries"], ["DeliveryBank.ACTS", "acts"]],
+		"sections": [
+			{"doc": "DeliveryBank"},
+			{"title": "Axes", "rows": "DeliveryBank.AXES", "columns": [["Axis", "@key"], ["Unit", "unit"], ["Least", "lo"], ["Most", "hi"], ["What it moves", "blurb"]]},
+			{"title": "Degrees", "rows": "DeliveryBank.DEGREES", "columns": [["Word", "@key"], ["Times", "value"]]},
+			{"title": "Shapes", "rows": "DeliveryBank.SHAPES", "columns": [["Shape", "@key"], ["What it does", "blurb"], ["Also", "aka"]]},
+			{"title": "Acts on a word", "rows": "DeliveryBank.ACTS", "columns": [["Act", "@key"], ["What it does", "blurb"], ["Every word", "every"], ["Also", "aka"]]},
+			{"title": "The deliveries", "rows": "DeliveryBank.BANK", "group": "family", "groups": "DeliveryBank.FAMILIES", "columns": [["Delivery", "@key"], ["Terms", "`terms`"], ["What it is", "blurb"], ["Also", "aka"]]}
+		]
+	},
+	{
+		"page": "agents",
+		"title": "Agents: who writes, paints and fixes",
+		"line": "the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.",
+		"counts": [["TextGen.REGISTRY", "writers"], ["ImageGen.REGISTRY", "painters"], ["AssistantBackends.REGISTRY", "assistants"]],
+		"sections": [
+			{"source": "agents"}
+		]
+	},
+	{
+		"page": "environment",
+		"subsystem": true,
+		"title": "The environment",
+		"line": "what Ghost Notes installs itself, and the few programs that stay the machine's.",
+		"sections": [
+			{"source": "environment"}
+		]
+	},
+	{
+		"page": "structure",
+		"subsystem": true,
+		"title": "The structure",
+		"line": "`src/` as a stack of folders: what each is, what it names, and what still points up.",
+		"sections": [
+			{"source": "structure"}
+		]
+	},
+	{
+		"page": "cli",
+		"subsystem": true,
+		"title": "CLI flags",
+		"line": "every command-line flag.",
+		"sections": [
+			{"source": "cli"}
 		]
 	}
 ]

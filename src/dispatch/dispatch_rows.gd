@@ -18,8 +18,8 @@ class_name DispatchRows
 ## is handed to the reading's live document and the desk is drawn again at once ([method _redress_live]).
 ##
 ## What is on the desk is on the Props card ([DispatchProps]): the parts any make can play (the mug, the cup of pencils) are
-## chosen there, kept in the block's `things` (`{role: choice}`, [PropMakes]) and handed to the desk as the seed is; so are the desk
-## itself (`desk`, [DispatchDesk]), the roots (`roots`, [DispatchRoots]), the phones' colors (`phones`, [constant
+## chosen there, kept in the block's `things` (`{role: choice}`, [PropMakes]) and handed to the desk as the seed is; so are the
+## desk itself (`desk`, [DispatchDesk]), the roots (`roots`, [DispatchRoots]), the phones' colors (`phones`, [constant
 ## DispatchSet.PHONE_FIELDS]), the terminal's and the radar's glass colors (`terminal_screen`, `radar_screen`, [constant
 ## DispatchSet.TERMINAL_FIELDS], [constant DispatchSet.RADAR_FIELDS]), the receiver's glows (`receiver_glow`, [constant
 ## DispatchSet.RECEIVER_FIELDS]) and the security monitor's static (`feed_screen`, [constant DispatchSet.FEED_FIELDS]), each
@@ -27,14 +27,15 @@ class_name DispatchRows
 
 ## Its format's key in [member Format.REGISTRY].
 const KEY := "dispatch"
-## Its keys in the Format card's block: the desk's seed (0: the note's own), the makes chosen for its parts (`{role: choice}`, none for
-## the desk's own), and the desk, the roots, the phones, the terminal's and the radar's glass, the receiver's glows and the
-## security monitor's static as they are kept (none: their own).
+## Its keys in the Format card's block: the desk's seed (0: the note's own), the makes chosen for its parts (`{role: choice}`,
+## none for the desk's own), and the desk, the roots, the phones, the terminal's and the radar's glass, the receiver's glows and
+## the security monitor's static as they are kept (none: their own).
 const KNOBS := {"seed": 0, "things": {}, "desk": {}, "roots": {}, "phones": {}, "terminal_screen": {}, "radar_screen": {},
 	"receiver_glow": {}, "feed_screen": {}}
 ## The parts kept as properties and a number, and what each can be told.
 const PARTS := {"desk": DispatchDesk.FIELDS, "roots": DispatchRoots.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
-	"terminal_screen": DispatchSet.TERMINAL_FIELDS, "radar_screen": DispatchSet.RADAR_FIELDS, "receiver_glow": DispatchSet.RECEIVER_FIELDS,
+	"terminal_screen": DispatchSet.TERMINAL_FIELDS, "radar_screen": DispatchSet.RADAR_FIELDS,
+		"receiver_glow": DispatchSet.RECEIVER_FIELDS,
 	"feed_screen": DispatchSet.FEED_FIELDS}
 
 signal noted(text: String)
@@ -114,7 +115,8 @@ func apply(cfg: Dictionary) -> void:
 	if cfg.get("things") is Dictionary:
 		for role in (cfg["things"] as Dictionary):
 			var c: Variant = (cfg["things"] as Dictionary)[role]
-			if DispatchSet.MAKE_SALTS.has(String(role)) and PropMakes.valid_for(String(role), c) and not (c as Dictionary).is_empty():
+			if DispatchSet.MAKE_SALTS.has(String(role)) and PropMakes.valid_for(String(role), c) \
+				and not (c as Dictionary).is_empty():
 				_knobs["things"][String(role)] = (c as Dictionary).duplicate(true)
 	for part in PARTS:
 		_knobs[part] = Roll.clean_spec(PARTS[part], cfg.get(part))
@@ -144,9 +146,10 @@ func desk_seed() -> int:
 	return 1 if path.is_empty() else 1 + absi(hash(path)) % 99999
 
 
-## The document's `dispatch`: the desk's seed, each picture's file, each clip's frames ([method Illustrations.clip_of]), each
-## film a `play` mark plays ([method films]), each sound made for a `sound:` mark ([method SoundEffects.made_in]) and the note's frontmatter (`head`, its `desk:` and `terminal:` blocks; the words a synced note is read with have none) -
-## what [DispatchFormat] reads.
+## The document's `dispatch`: the desk's seed, each picture's file, each clip's frames ([method Illustrations.clip_of]), each film
+## a `play` mark plays ([method films]), each sound made for a `sound:` mark ([method SoundEffects.made_in]) and the note's
+## frontmatter (`head`, its `desk:` and `terminal:` blocks; the words a synced note is read with have none) - what
+## [DispatchFormat] reads.
 func document() -> Dictionary:
 	var pictures := {}
 	var clips := {}

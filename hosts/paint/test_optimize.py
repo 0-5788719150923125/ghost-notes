@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Gate for the optimizer's hand ("An intelligent model should know: it can draw a single line, pull it all the way through, as a base color. And
-then it can correct itself, painting other colors on top of that").
+"""Gate for the optimizer's hand ("An intelligent model should know: it can draw a single line, pull it all the way through, as a
+base color. And then it can correct itself, painting other colors on top of that").
 
-Run it directly with the paint venv's python - no pytest (the optimizer on the GPU where there is one, else the CPU, a minute or two):
+Run it directly with the paint venv's python - no pytest (the optimizer on the GPU where there is one, else the CPU, a minute or
+two):
 
     ~/.local/share/godot/app_userdata/ghost/paint_venv/bin/python hosts/paint/test_optimize.py
 
-On a made surface - a white face, a tear down it 44 mm long and 3 mm wide, black for most of its length and olive at its end - held to:
+On a made surface - a white face, a tear down it 44 mm long and 3 mm wide, black for most of its length and olive at its end -
+held to:
 
   1. A LONG THIN PART'S BASE FIRST (optimize.BASE_LONG): the tear's first pulls are its base, in black, along at least
      BASE_COVERS_LEAST of its length in at most two pulls. CONTROL: with no base, it takes more pulls.
@@ -41,8 +43,8 @@ def check(ok, what):
 
 
 def tear_surface():
-    """A 60 x 70 mm square, a disc of face; the picture the face in white with a tear down it - black from 8 mm to 40 mm, olive to 52.
-    -> (painter, the tear's mask, its picture)."""
+    """A 60 x 70 mm square, a disc of face; the picture the face in white with a tear down it - black from 8 mm to 40 mm, olive to
+    52. -> (painter, the tear's mask, its picture)."""
     from run import FromSpec
     from plan import PlanPainter
     from tools import TOOLS
@@ -116,7 +118,8 @@ def main():
         pts = np.vstack([np.asarray(m.rec["pts"], float) for m in first])
         span = float(pts[:, 1].max() - pts[:, 1].min())
     check(len(first) >= 1 and span >= BASE_COVERS_LEAST * (40 - 8),
-          "the tear's first pulls are its base: %d in black along %.1f mm of its 32 mm of black (%.0f mm in all)" % (len(first), span, tear_len))
+          "the tear's first pulls are its base: %d in black along %.1f mm of its 32 mm of black (%.0f mm in all)" % (len(first),
+              span, tear_len))
     _, marks0, _ = painted(base_long=1e9)
     check(len(marks0) > len(marks), "CONTROL: with no base it takes %d pulls, against %d" % (len(marks0), len(marks)))
 
@@ -127,12 +130,15 @@ def main():
         """A run worth less than its trip, its paint's only one and no shade near it among the runs worth theirs."""
         others = [q for q in runs if q is not r]
         mine = oklab(dec(np.asarray(p._color(r[1]), float)))
-        return all(q[1] != r[1] for q in others) and all(float(np.linalg.norm(oklab(dec(np.asarray(p._color(q[1]), float))) - mine)) > opt.MERGE_COLOR_MOST
+        return all(q[1] != r[1] for q in others) and all(float(np.linalg.norm(oklab(dec(np.asarray(p._color(q[1]),
+            float))) - mine)) > opt.MERGE_COLOR_MOST
                                                          for q in others if q[2] >= opt.GROUP_LEAST)
     check(all(r[2] >= opt.GROUP_LEAST or lone(r) for r in runs),
-          "every run is worth its trip, or a color of its own: %s" % ", ".join("%s in %s %.1f s" % (r[0], r[1].split(" ")[0], r[2]) for r in runs))
+          "every run is worth its trip, or a color of its own: %s" % ", ".join("%s in %s %.1f s" % (r[0], r[1].split(" ")[0],
+              r[2]) for r in runs))
     keys = [r[:2] for r in runs]
-    check(len(keys) == len(set(keys)), "no brush is taken up in a paint twice: %s" % [k[0] + "/" + k[1].split(" ")[0] for k in keys])
+    check(len(keys) == len(set(keys)),
+        "no brush is taken up in a paint twice: %s" % [k[0] + "/" + k[1].split(" ")[0] for k in keys])
     _, marks1, _ = painted(base_long=1e9, group_least=0.0)
     runs1 = runs_of(marks1)
     check(any(r[2] < opt.GROUP_LEAST for r in runs1) and len(runs1) > len(runs),
@@ -157,7 +163,8 @@ def main():
         on = (np.abs(yy - mid) < 0.3) & (xx > 7) & (xx < 53) & face
         line[on & (xx < 30), :3] = [0.07, 0.07, 0.08]
         line[on & (xx >= 30), :3] = [0.45, 0.05, 0.08]
-        spec = {"paints": {"white paint": "#f6f3ec", "black paint": "#121214", "red paint": "#a01828"}, "bare": "#c89e80", "px": px,
+        spec = {"paints": {"white paint": "#f6f3ec", "black paint": "#121214", "red paint": "#a01828"}, "bare": "#c89e80",
+            "px": px,
                 "size": [n, n]}
         ref = FromSpec(spec, line)
         saved = (lp.LINES_WHOLE, plan_mod.LINE_LEAST)
@@ -165,7 +172,8 @@ def main():
         if least is not None:
             plan_mod.LINE_LEAST = least
         try:
-            p, starts, _ = lp.paint_layers(ref, [{"name": "ground"}, {"name": "brow"}], [ground[..., :3], line[..., :3]], log=lambda s: None)
+            p, starts, _ = lp.paint_layers(ref, [{"name": "ground"}, {"name": "brow"}], [ground[..., :3], line[..., :3]],
+                log=lambda s: None)
         finally:
             lp.LINES_WHOLE, plan_mod.LINE_LEAST = saved
         marks = [m[0] for m in p.laid[starts[1]:] if "pts" in m[0].rec]
@@ -190,10 +198,15 @@ def main():
     BROW_COVERS_LEAST = 0.85
     check(got >= BROW_COVERS_LEAST, "a brow's longest pull lies along %.0f%% of it (%d pulls in all)" % (100 * got, n_marks))
     cut, n_cut, _ = brow(whole=False)
-    check(cut < BROW_COVERS_LEAST, "CONTROL: its lines found inside each paint's own points, its longest pull lies along %.0f%% (%d pulls)" % (100 * cut, n_cut))
-    check(thinnest >= plan_mod.LINE_LEAST * 0.5 - 1e-6, "every pull of it at least %.1f mm wide (the thinnest %.2f)" % (plan_mod.LINE_LEAST, 2 * thinnest))
+    check(cut < BROW_COVERS_LEAST,
+        "CONTROL: its lines found inside each paint's own points, its longest pull lies along %.0f%% (%d pulls)" % (100 * cut,
+            n_cut))
+    check(thinnest >= plan_mod.LINE_LEAST * 0.5 - 1e-6,
+        "every pull of it at least %.1f mm wide (the thinnest %.2f)" % (plan_mod.LINE_LEAST, 2 * thinnest))
     _, _, thin3 = brow(least=3.0)
-    check(thin3 > thinnest + 0.1, "CONTROL: with a least of 3 mm (a liner's 2 at most), the thinnest is %.2f mm wide, against %.2f" % (2 * thin3, 2 * thinnest))
+    check(thin3 > thinnest + 0.1,
+        "CONTROL: with a least of 3 mm (a liner's 2 at most), the thinnest is %.2f mm wide, against %.2f" % (2 * thin3,
+            2 * thinnest))
 
     print("FAILED: %d" % len(FAILS) if FAILS else "all passed")
     sys.exit(1 if FAILS else 0)

@@ -594,7 +594,8 @@ func _pose_splat(t: float, moved: PackedFloat32Array, moves: Array) -> void:
 	var pv := _face.pivot() - Vector3(_splat_crop.x, _splat_crop.y, 0.0)
 	var to_crop := Transform2D(0.0, -_splat_crop)
 	var torso: Transform2D = moves[0] if not moves.is_empty() else Transform2D.IDENTITY
-	_splat.pose_face(v, _still_scale, turn * _still_rot, pv + turn * (_still_shift - pv), to_crop * torso * to_crop.affine_inverse())
+	_splat.pose_face(v, _still_scale, turn * _still_rot, pv + turn * (_still_shift - pv), to_crop * torso
+		* to_crop.affine_inverse())
 	var bone_moves: Array = []
 	for m in BONE_MOVES:
 		bone_moves.append(to_crop * (moves[m] if m < moves.size() else Transform2D.IDENTITY) * to_crop.affine_inverse())

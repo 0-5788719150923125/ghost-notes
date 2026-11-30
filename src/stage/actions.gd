@@ -51,7 +51,8 @@ const ARGS := {
 			"blurb": "The chance that one eye wanders off the shared focus for a fixation."},
 	},
 	"blink": {
-		"duration": {"label": "Seconds", "type": "num", "default": 0.32, "blurb": "How long the lids take to close and open again."},
+		"duration": {"label": "Seconds", "type": "num", "default": 0.32,
+			"blurb": "How long the lids take to close and open again."},
 	},
 	"arrive": {
 		"from": {"label": "From", "type": "vec3", "default": null,
@@ -105,7 +106,8 @@ const ARGS := {
 	"form": {
 		"shape": {"label": "Shape", "type": "enum", "options": FORM_SHAPES, "default": "tetra",
 			"blurb": "What they make: a tetrahedron (its corners, then its edge midpoints, finer as more join, never a member where it has no node), a ring, or a line abreast. The first actor named takes the first place."},
-		"size": {"label": "Size", "type": "num", "default": 1.2, "blurb": "How far apart its outermost places are, corner to corner."},
+		"size": {"label": "Size", "type": "num", "default": 1.2,
+			"blurb": "How far apart its outermost places are, corner to corner."},
 		"fit": {"label": "Fit", "type": "bool", "default": true,
 			"blurb": "Size the members to their spacing, so their corners meet and together they read as one large shape."},
 		"center": {"label": "Center", "type": "vec3", "default": null,
@@ -203,11 +205,13 @@ const ARGS := {
 	},
 	"hop": {
 		"height": {"label": "Height", "type": "num", "default": 0.35, "blurb": "How high, in shares of its own height."},
-		"to": {"label": "To", "type": "vec3", "default": null, "blurb": "Where it lands. Unset, where it stood (or where `by` takes it)."},
+		"to": {"label": "To", "type": "vec3", "default": null,
+			"blurb": "Where it lands. Unset, where it stood (or where `by` takes it)."},
 		"by": {"label": "By", "type": "vec3", "default": null, "blurb": "How far it hops from where it is."},
 	},
 	"shake": {
-		"amount": {"label": "How hard", "type": "num", "default": 0.6, "blurb": "How hard it shakes, 0 to 1: fear, rage, a chill."},
+		"amount": {"label": "How hard", "type": "num", "default": 0.6,
+			"blurb": "How hard it shakes, 0 to 1: fear, rage, a chill."},
 	},
 	"fx": {
 		"kind": {"label": "Mark", "type": "enum", "options": FX_KINDS, "default": "alarm",
@@ -279,7 +283,8 @@ static func _hold_upright(a, dt: float) -> void:
 	# its own turning, at the body's own rate, eased in once it is upright
 	var own := smoothstep(secs, secs + OWN_TURN_S, t)
 	d["own"] = (d["own"] as Quaternion) * Quaternion.from_euler(pb._vel * dt * (0.4 + 0.7 * pb._energy) * own)
-	var q: Quaternion = (d["from"] as Quaternion).slerp(d["to"], smoothstep(0.0, 1.0, minf(t / secs, 1.0))) * (d["own"] as Quaternion)
+	var q: Quaternion = (d["from"] as Quaternion).slerp(d["to"], smoothstep(0.0, 1.0, minf(t / secs, 1.0))) \
+		* (d["own"] as Quaternion)
 	pb.rot = Basis(q).get_euler()
 	if t >= secs + OWN_TURN_S:
 		a.state.erase("upright")
@@ -1131,7 +1136,8 @@ class Form extends Action:
 					if steps > 0:
 						for c in 4:
 							p += (corners[c] as Vector3) * (float(w[c]) / float(steps))
-					found.append({"p": p, "rank": maxi(1, w.filter(func(x: int) -> bool: return x > 0).size())})   # one alone is a corner
+					# one alone is a corner
+					found.append({"p": p, "rank": maxi(1, w.filter(func(x: int) -> bool: return x > 0).size())})
 		var points: Array = []
 		for rank in range(1, 5):
 			for f in found:
@@ -1246,7 +1252,8 @@ class Form extends Action:
 
 	func apply(stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		var rate := lerpf(_rate0, _turn, smoothstep(0.15, 0.85, k))
-		var travel := maxf(0.3, GATHER - float(_starts.max() if not _starts.is_empty() else 0.0))   # each the same, so they lock in one by one
+		# each the same, so they lock in one by one
+		var travel := maxf(0.3, GATHER - float(_starts.max() if not _starts.is_empty() else 0.0))
 		for i in actors.size():
 			var a = actors[i]
 			var fm: Variant = a.state.get("form")
@@ -1374,7 +1381,8 @@ class Leave extends Action:
 			var tail := false
 			if out < 0.0 or dir.z < -0.3:
 				# into the distance: a run of its own, fading out over the window's end
-				way = lerpf(DEPTH_RUN.x, DEPTH_RUN.y, _force) if out < 0.0 else minf(out * (1.08 + 0.6 * _force), lerpf(DEPTH_RUN.x, DEPTH_RUN.y, _force))
+				way = lerpf(DEPTH_RUN.x, DEPTH_RUN.y, _force) if out < 0.0 \
+					else minf(out * (1.08 + 0.6 * _force), lerpf(DEPTH_RUN.x, DEPTH_RUN.y, _force))
 				tail = true
 			elif dir.z > 0.05:
 				way = out * 1.08            # toward the camera it ends at the frame's edge
@@ -1573,7 +1581,8 @@ class Move extends Action:
 		var gait := String(args.get("gait", "walk"))
 		for a in actors:
 			_from[a] = a.pos
-			_to[a] = Storyboard.sample_vec3(args.get("to"), rng, a.pos + Storyboard.sample_vec3(args.get("by"), rng, Vector3.ZERO))
+			_to[a] = Storyboard.sample_vec3(args.get("to"), rng, a.pos
+				+ Storyboard.sample_vec3(args.get("by"), rng, Vector3.ZERO))
 			var pb := Actions.puppet(a)
 			if pb == null:
 				continue
@@ -1602,9 +1611,9 @@ class Move extends Action:
 
 
 ## pose - a puppet takes a pose over the window and holds it: one every rig has (arms up, out or down, cowering, a shrug, spooky
-## arms, a cheer, a windup, a kick, pointing at someone) or one of its own rig's by name, with any bones turned by `angles` over it.
-## The pose replaces the one held before; `rest` goes back to the drawing. With `ease: spike` it strikes the pose and comes back.
-## args: pose, angles ({bone: degrees}), toward (who `point` points at).
+## arms, a cheer, a windup, a kick, pointing at someone) or one of its own rig's by name, with any bones turned by `angles` over
+## it. The pose replaces the one held before; `rest` goes back to the drawing. With `ease: spike` it strikes the pose and comes
+## back. args: pose, angles ({bone: degrees}), toward (who `point` points at).
 class Pose extends Action:
 	var _from := {}
 	var _to := {}
@@ -1701,7 +1710,8 @@ class Face extends Action:
 				pb.view = "side"
 
 
-## feel - a puppet's mood from now on: its model sheet's drawing of it (scared, angry, laughing), or none. A point in time. args: mood.
+## feel - a puppet's mood from now on: its model sheet's drawing of it (scared, angry, laughing), or none. A point in time. args:
+## mood.
 class Feel extends Action:
 	func begin(_stage, actors: Array) -> void:
 		var m := String(args.get("mood", ""))
@@ -1711,8 +1721,8 @@ class Feel extends Action:
 				pb.mood = m if PuppetSheet.MOODS.has(m) else ""
 
 
-## emerge - a puppet comes out of another (a soul leaving a body): it starts small and faint at their middle, just in front of them,
-## and grows, comes clear and rises out of them over the window. args: from (who), rise (in its own heights).
+## emerge - a puppet comes out of another (a soul leaving a body): it starts small and faint at their middle, just in front of
+## them, and grows, comes clear and rises out of them over the window. args: from (who), rise (in its own heights).
 class Emerge extends Action:
 	var _h := {}
 	var _start := {}
@@ -1721,7 +1731,8 @@ class Emerge extends Action:
 		var src = stage.actor(String(args.get("from", "")))
 		for a in actors:
 			_h[a] = a.scale
-			var mid: Vector3 = (src.pos + Vector3(0, src.scale * 0.45, 0.04)) if src != null else a.pos + Vector3(0, a.scale * 0.5, 0)
+			var mid: Vector3 = (src.pos + Vector3(0, src.scale * 0.45, 0.04)) if src != null else a.pos \
+				+ Vector3(0, a.scale * 0.5, 0)
 			_start[a] = mid
 
 	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
@@ -1819,7 +1830,8 @@ class Strike extends Action:
 			if k >= 0.6 and not _landed and victim != null:
 				_landed = true
 				var force := clampf(num("force", 0.7), 0.0, 1.5)
-				Actions.land_blow(stage, victim, Vector2(signf(victim.pos.x - a.pos.x), 0.1), force, String(args.get("mark", "pow")))
+				Actions.land_blow(stage, victim, Vector2(signf(victim.pos.x - a.pos.x), 0.1), force,
+					String(args.get("mark", "pow")))
 
 	func finish(_stage, actors: Array) -> void:
 		for a in actors:
@@ -1831,8 +1843,8 @@ class Strike extends Action:
 				pb.action = ""
 
 
-## hit - a puppet is hit, from another actor's side or from the left or right: it recoils, spins, squashes and its eyes pop, with a
-## star burst or dizzy stars if asked. A point in time (`at`). args: from, force, mark.
+## hit - a puppet is hit, from another actor's side or from the left or right: it recoils, spins, squashes and its eyes pop, with
+## a star burst or dizzy stars if asked. A point in time (`at`). args: from, force, mark.
 class Hit extends Action:
 	func begin(stage, actors: Array) -> void:
 		var from := String(args.get("from", ""))
@@ -1861,7 +1873,8 @@ class Hop extends Action:
 	func begin(_stage, actors: Array) -> void:
 		for a in actors:
 			_from[a] = a.pos
-			_to[a] = Storyboard.sample_vec3(args.get("to"), rng, a.pos + Storyboard.sample_vec3(args.get("by"), rng, Vector3.ZERO))
+			_to[a] = Storyboard.sample_vec3(args.get("to"), rng, a.pos
+				+ Storyboard.sample_vec3(args.get("by"), rng, Vector3.ZERO))
 			Actions.turn_puppet(a, Actions._toward(a, (_to[a] as Vector3).x))
 
 	func apply(stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
@@ -1908,8 +1921,8 @@ class Shake extends Action:
 			a.state.erase("shake")
 
 
-## fx - a mark drawn on a puppet: a star burst, dizzy stars round its head, dust at its feet, sweat flying, an alarm over its head,
-## or speed lines - each lasts a moment. A point in time. args: kind, bone (where; the top of its head unset).
+## fx - a mark drawn on a puppet: a star burst, dizzy stars round its head, dust at its feet, sweat flying, an alarm over its
+## head, or speed lines - each lasts a moment. A point in time. args: kind, bone (where; the top of its head unset).
 class Fx extends Action:
 	func begin(stage, actors: Array) -> void:
 		var kind := String(args.get("kind", "alarm"))

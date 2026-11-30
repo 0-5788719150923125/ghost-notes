@@ -88,7 +88,8 @@ def ready(venv: Path, upgrade: bool) -> str:
         # secretstorage: how yt-dlp reads a Chromium browser's cookies on Linux, where they are encrypted;
         # curl-cffi: how it asks for YouTube's captions as a browser (without it, "HTTP Error 429")
         r = subprocess.run([str(py), "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--upgrade",
-                            "yt-dlp[default,curl-cffi]", "deno"] + (["secretstorage"] if sys.platform.startswith("linux") else []))
+                            "yt-dlp[default,curl-cffi]",
+                                "deno"] + (["secretstorage"] if sys.platform.startswith("linux") else []))
         if r.returncode != 0:
             return ""
     return str(py)

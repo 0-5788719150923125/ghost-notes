@@ -28,7 +28,8 @@ func _ready() -> void:
 	TableEpisode.root = ROOT
 	var ep := TableEpisode.open("dock-show", 3)
 	_rmrf(ep.dir)
-	ep.write_json("plan", {"episode_title": "Docked", "spread": {"name": "", "positions": [{"name": "The Hook"}, {"name": "The Turn"}]},
+	ep.write_json("plan",
+		{"episode_title": "Docked", "spread": {"name": "", "positions": [{"name": "The Hook"}, {"name": "The Turn"}]},
 		"staging": {"source": "none"}, "look": CardTable.sanitize_look({})})
 	ep.write_text("say:intro", "We begin here today.")
 	ep.write_text("say:1", "One two <!-- act: base --> three.")
@@ -40,11 +41,13 @@ func _ready() -> void:
 	dock.open(tl, "Docked")
 	add_child(dock)
 	await get_tree().process_frame
-	_ok(dock._flags.size() == 4 and dock.picked == 0, "its groups are flags across the show, the first picked (%d flags)" % dock._flags.size())
+	_ok(dock._flags.size() == 4 and dock.picked == 0, "its groups are flags across the show, the first picked (%d flags)"
+		% dock._flags.size())
 	dock._groups.marker_picked.emit(dock._flags[1])
 	var spans: Array = dock._lanes.spans
 	_ok(dock.picked == 1 and spans.size() == 3 and dock._lanes._rows.size() == 2 and dock._lanes._flags.size() == 1,
-		"beat 1 picked by its flag: two acts as blocks, its cue a flag (%d spans, %d blocks, %d flags)" % [spans.size(), dock._lanes._rows.size(), dock._lanes._flags.size()])
+		"beat 1 picked by its flag: two acts as blocks, its cue a flag (%d spans, %d blocks, %d flags)"
+			% [spans.size(), dock._lanes._rows.size(), dock._lanes._flags.size()])
 	var sought: Array = []
 	dock.sought.connect(func(t: float) -> void: sought.append(t))
 	var g2: Dictionary = tl["groups"][2]
@@ -74,7 +77,8 @@ func _ready() -> void:
 			cue = i
 	dock._lanes.retimed.emit(base, 0.0, 9.0)
 	var acts: Dictionary = ep.read_json("acts")
-	_ok(not dock._lanes.read_only and is_equal_approx(float(acts["acts"][0]["length"]), 9.0) and ep.kept("acts") and not ep.versions("acts").is_empty(),
+	_ok(not dock._lanes.read_only and is_equal_approx(float(acts["acts"][0]["length"]), 9.0) and ep.kept("acts")
+		and not ep.versions("acts").is_empty(),
 		"an act's block stretched is its length in acts.json, kept, what stood a version back")
 	dock._lanes.retimed.emit(cue, 0.0, 0.0)
 	_ok(ep.read_text("say:1").begins_with("<!-- act: base -->") and ep.kept("say:1") and dock.picked == 1,
@@ -94,22 +98,26 @@ func _ready() -> void:
 		box.add_child(l)
 	dock._lanes.picked.emit(cue)
 	dock.inspect({"thing": "cup"})
-	_ok(asked.size() == 2 and String(((asked[0] as Dictionary)["item"] as Dictionary)["kind"]) == "flag" and String((asked[1] as Dictionary).get("thing", "")) == "cup",
+	_ok(asked.size() == 2 and String(((asked[0] as Dictionary)["item"] as Dictionary)["kind"]) == "flag"
+		and String((asked[1] as Dictionary).get("thing", "")) == "cup",
 		"the owner fills it: handed the flag picked, and the thing it picked elsewhere")
 	var undone := [0]
 	dock.undo = func() -> String:
 		undone[0] += 1
 		return "" if undone[0] == 1 else "nothing left"
 	dock.reload(dock.timeline)
-	_ok(dock._undo_b.visible and dock.take_back().is_empty() and undone[0] == 1 and not dock._said.visible, "Undo is the owner's, and done says nothing")
+	_ok(dock._undo_b.visible and dock.take_back().is_empty() and undone[0] == 1 and not dock._said.visible,
+		"Undo is the owner's, and done says nothing")
 	_ok(dock.take_back() == "nothing left" and dock._said.visible and dock._said.text.contains("nothing left"),
 		"the control: what it could not take back is said over the timeline")
-	# The show's time: the playhead is the show's clock, on the strip and inside the group picked; the strip scrubbed moves the show
+	# The show's time: the playhead is the show's clock, on the strip and inside the group picked; the strip scrubbed moves the
+	# show
 	var g1: Dictionary = dock.timeline["groups"][1]
 	dock.clock = func() -> float: return float(g1["start"]) + 1.0
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_ok(is_equal_approx(dock.playhead, float(g1["start"]) + 1.0) and (dock.picked != 1 or is_equal_approx(dock._lanes.playhead, 1.0)),
+	_ok(is_equal_approx(dock.playhead, float(g1["start"]) + 1.0)
+		and (dock.picked != 1 or is_equal_approx(dock._lanes.playhead, 1.0)),
 		"the playhead is the show's own (%.2f), and inside the group picked (%.2f)" % [dock.playhead, dock._lanes.playhead])
 	var asked_t: Array = []
 	dock.seek = func(t: float) -> void: asked_t.append(t)
@@ -128,15 +136,18 @@ func _ready() -> void:
 			break
 	asked_t.clear()
 	dock.pick_item(first_item)
-	_ok(ordered and first_item >= 0 and dock.picked == 2 and dock.inspected.get("item") == all[first_item]["item"] and asked_t.size() == 1
-		and is_equal_approx(asked_t[0], float(all[first_item]["at"])), "every item in the order it comes; a row picks it and moves the show to it")
+	_ok(ordered and first_item >= 0 and dock.picked == 2 and dock.inspected.get("item") == all[first_item]["item"]
+		and asked_t.size() == 1
+		and is_equal_approx(asked_t[0], float(all[first_item]["at"])),
+			"every item in the order it comes; a row picks it and moves the show to it")
 	# The panel's Timeline card: the open editor's items, a row a press - control: no editor open, no card
 	var card := Card.new("check.timeline", "Timeline", &"picture")
 	add_child(card)
 	var list := TimelineList.new()
 	card.body.add_child(list)
 	list.refresh()
-	_ok(card.visible and list.row_count() == all.size(), "the panel's Timeline card lists the open timeline (%d rows)" % list.row_count())
+	_ok(card.visible and list.row_count() == all.size(), "the panel's Timeline card lists the open timeline (%d rows)"
+		% list.row_count())
 	asked_t.clear()
 	list.press(first_item)
 	_ok(asked_t.size() == 1, "a row of it pressed goes there")
@@ -155,13 +166,15 @@ func _ready() -> void:
 	var best := String(Transport.offered().get("tip", ""))
 	high.queue_free()
 	await get_tree().process_frame
-	_ok(best == "high" and String(Transport.offered().get("tip", "")) == "low", "the timeline's button is the highest offer standing; one gone is not")
+	_ok(best == "high" and String(Transport.offered().get("tip", "")) == "low",
+		"the timeline's button is the highest offer standing; one gone is not")
 	Transport.withdraw_timeline(low)
 	low.queue_free()
 	var bad := tl.duplicate(true)
 	(bad["groups"][0] as Dictionary)["engine"] = "dream"
 	dock.open(bad, "Docked")
-	_ok(dock._problems.visible and dock._problems.text.contains("dream"), "the control: a fault is said over the strip (%s)" % dock._problems.text)
+	_ok(dock._problems.visible and dock._problems.text.contains("dream"), "the control: a fault is said over the strip (%s)"
+		% dock._problems.text)
 	dock.queue_free()
 	await get_tree().process_frame
 	list.refresh()

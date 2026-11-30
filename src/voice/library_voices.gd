@@ -6,7 +6,8 @@ class_name LibraryVoices
 ## trash; Import takes such a file in. A voice with no sample yet is said once on asking, by whatever can say it ([member
 ## VoiceLibrary.maker], the Voice card). Its shelf is read again when the library is written ([member VoiceLibrary.version]).
 
-const SHELVES := [{"key": "kept", "label": "Kept voices", "tip": "The voices in your library, kept from any note's Voice card: every note can read in one by name."}]
+const SHELVES := [{"key": "kept", "label": "Kept voices",
+	"tip": "The voices in your library, kept from any note's Voice card: every note can read in one by name."}]
 
 var _entries: Array = []
 var _version := -1
@@ -39,8 +40,10 @@ func offers() -> Array:
 		var verbs: Array = []
 		if not heard:
 			verbs.append({"key": "say", "label": "Say it", "tip": "Have it say a few lines once, to hear it from here on."})
-		verbs.append({"key": "forget", "label": "Remove", "tip": "Take it out of your library, to the trash. Notes that read in it keep their copy."})
-		out.append({"key": "kept:" + name, "name": name, "line": String(ed.get("line", "")) if not String(ed.get("line", "")).is_empty() else _said(voice),
+		verbs.append({"key": "forget", "label": "Remove",
+			"tip": "Take it out of your library, to the trash. Notes that read in it keep their copy."})
+		out.append({"key": "kept:" + name, "name": name, "line": String(ed.get("line", ""))
+			if not String(ed.get("line", "")).is_empty() else _said(voice),
 			"tip": _said(voice), "shelf": "kept", "named": true, "sound": path if heard else "", "verbs": verbs})
 	return out
 

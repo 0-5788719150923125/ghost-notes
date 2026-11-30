@@ -1,12 +1,12 @@
 extends PropSection
 class_name EnvironmentSection
 
-## EnvironmentSection - what is round a note's scene as a list ([Surroundings], next/environment.md), drawn by the Environment card's
-## list ([EnvironmentCard], a [PropsCard]): an entry an element - its picture, its name, a line saying what it is and its × (taken
-## away); opened, Used, Roll (every property not set drawn again, [Roll]), Keep (into the library, [EnvironmentLibrary]) and its
-## properties - and an entry, always open, for each thing on the Props card that throws light or makes a sound of its own, its share. "+ Add to the environment" opens the Dex on
-## its shelves: every light preset, light shafts and their looks, what drifts and what is heard, built in, and what was kept. With no
-## card (the Dex opened on its own) it is those shelves alone.
+## EnvironmentSection - what is round a note's scene as a list ([Surroundings], next/environment.md), drawn by the Environment
+## card's list ([EnvironmentCard], a [PropsCard]): an entry an element - its picture, its name, a line saying what it is and its ×
+## (taken away); opened, Used, Roll (every property not set drawn again, [Roll]), Keep (into the library, [EnvironmentLibrary])
+## and its properties - and an entry, always open, for each thing on the Props card that throws light or makes a sound of its own,
+## its share. "+ Add to the environment" opens the Dex on its shelves: every light preset, light shafts and their looks, what
+## drifts and what is heard, built in, and what was kept. With no card (the Dex opened on its own) it is those shelves alone.
 ##
 ## A HEARD ELEMENT IS REFINED (next/environment.md): Refine… opens a conversation with a designer who hears it and
 ## changes it ([EnvironmentSoundDesign], [TextRefine]), each change a version ([ElementVersions]) - and once it has versions, its
@@ -80,16 +80,20 @@ func rows() -> Array:
 		var as_kept := EnvironmentLibrary.kept_as(el, kept)
 		var set := Surroundings.set_of(el)
 		var heard := String((Surroundings.KINDS.get(kind, {}) as Dictionary).get("group", "")) == "sound"
-		out.append({"key": "el:%d" % i, "name": name_of(el), "line": refining_line(els, i, Surroundings.line_of(el)), "group": "here",
+		out.append({"key": "el:%d" % i, "name": name_of(el), "line": refining_line(els, i, Surroundings.line_of(el)),
+			"group": "here",
 			"tip": Registry.blurb(Surroundings.KINDS, kind), "picture": _picture(el, spec), "on": el.get("off") != true,
 			"on_tip": "Ticked, it is round the scene; unticked, it is set aside, with everything set on it.",
 			"remove_tip": "Take it away from round the scene, with everything set on it.",
 			"verbs": ([{"key": "test", "label": "Test ■" if card.testing(i) else "Test",
 					"tip": "Hear it alone, as it sounds under the voice; it follows what you change. Press again to stop."}]
 					if heard else [])
-				+ ([] if el.has("own") else [{"key": "roll", "label": "Roll", "tip": "Another of it: every property you have not set drawn again, inside its bounds."}])
+				+ ([] if el.has("own")
+					else [{"key": "roll", "label": "Roll",
+					"tip": "Another of it: every property you have not set drawn again, inside its bounds."}])
 				+ [{"key": "keep", "label": "Kept" if not as_kept.is_empty() else "Keep", "off": not as_kept.is_empty(),
-					"tip": ("In your library as %s." % as_kept) if not as_kept.is_empty() else "Keep it in your library, to use on any note."}]
+					"tip": ("In your library as %s." % as_kept) if not as_kept.is_empty()
+						else "Keep it in your library, to use on any note."}]
 				+ (refine_verbs(els, i) if heard else []),
 			"fields": Surroundings.shown_of(el, key_color), "values": set})
 	for t in card.things("lit"):
@@ -99,15 +103,18 @@ func rows() -> Array:
 	for t in card.things("heard"):
 		var name := String((t as Dictionary)["key"])
 		out.append(_share_row("heard:" + name, String((t as Dictionary)["name"]), "How loud",
-			"How loud it is in what it makes of its own: 1 as it is made, 0 silent.", Surroundings.HEARD_SHARE, spec["heard"], name))
+			"How loud it is in what it makes of its own: 1 as it is made, 0 silent.", Surroundings.HEARD_SHARE, spec["heard"],
+				name))
 	return out
 
 
 ## A row tuning one thing's share: always open, its one field the share.
-func _share_row(key: String, name: String, label: String, blurb: String, range: Vector2, shares: Dictionary, of: String) -> Dictionary:
+func _share_row(key: String, name: String, label: String, blurb: String, range: Vector2, shares: Dictionary,
+	of: String) -> Dictionary:
 	var values := {"share": shares[of]} if shares.has(of) else {}
 	return {"key": key, "name": name, "line": "", "group": "props", "open": true, "values": values,
-		"fields": {"share": {"label": label, "blurb": blurb, "type": "float", "min": range.x, "max": range.y, "step": 0.05, "default": 1.0}}}
+		"fields": {"share": {"label": label, "blurb": blurb, "type": "float", "min": range.x, "max": range.y, "step": 0.05,
+			"default": 1.0}}}
 
 
 func set_on(key: String, on: bool) -> String:
@@ -375,7 +382,8 @@ func add(key: String) -> String:
 		el = Surroundings.element(o.get("element"))
 		# the one pictured, unless the scene has it already: then another of it
 		for had in (card.capture()["elements"] as Array):
-			if not el.is_empty() and String((had as Dictionary)["kind"]) == String(el["kind"]) and int((had as Dictionary)["seed"]) == int(el["seed"]):
+			if not el.is_empty() and String((had as Dictionary)["kind"]) == String(el["kind"]) \
+				and int((had as Dictionary)["seed"]) == int(el["seed"]):
 				el["seed"] = Roll.fresh()
 	if el.is_empty():
 		return "there is no such thing to add"

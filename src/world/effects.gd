@@ -1,29 +1,30 @@
 extends RefCounted
 class_name Effects
 
-## Effects - air that moves and light that bursts: fog that rolls through a stretch of the scene, motes that wander about it (pixies,
-## fireflies, flies, embers, dust) and leave and come back, and bursts of sparks, glitter, embers, flame, smoke or stars at a moment - and
-## what the wind carries, drifting down and across, settling and carried off again ([Drifts]). An agent describes them as data (the
-## registries' words are what it reads, [method describe]), [method sanitize] makes whatever it wrote buildable, and [method build] makes
-## the nodes. Generic: a host names its regions (boxes in its own space) and its moments (a time, how long, and where the emitter is
-## through it); the card table is the first host.
+## Effects - air that moves and light that bursts: fog that rolls through a stretch of the scene, motes that wander about it
+## (pixies, fireflies, flies, embers, dust) and leave and come back, and bursts of sparks, glitter, embers, flame, smoke or stars
+## at a moment - and what the wind carries, drifting down and across, settling and carried off again ([Drifts]). An agent
+## describes them as data (the registries' words are what it reads, [method describe]), [method sanitize] makes whatever it wrote
+## buildable, and [method build] makes the nodes. Generic: a host names its regions (boxes in its own space) and its moments (a
+## time, how long, and where the emitter is through it); the card table is the first host.
 ##
-## Everything is a function of show time ([method Air.tick]): a mote's place, a spark's flight and the fog's roll are computed from the
-## time and the seed, never stepped frame by frame, so a render and a scrub see the same picture. The fog is Godot's own volumetric fog
-## (a FogVolume per stretch, [constant FOG_SHADER]): lights in it light it, so candles glow through it, and a mote that carries a light
-## makes a colored glow in the fog around it. A fog can be told more than a bank is ([constant FOG_MORE]): how low it lies, patches of
-## it, its own gusting wind ([method fog_run]) and a slow sway and breathing, how irregular it all is, and the curve its noise becomes fog
-## through ([constant FOG_SHAPES]) - the Environment's fog tells it all ([Surroundings]); a fog that says none of it is a bank as it
-## always was. Sparks fly on the GPU from where and when they were born ([constant SPRITE_SHADER]); motes
-## are placed on the CPU, which also moves their lights - but motes that only drift (dust: no light, no visits, no wind, [method
-## drifts]) wander on the GPU too, from their homes and ways of wandering, so there can be hundreds of them for nothing.
+## Everything is a function of show time ([method Air.tick]): a mote's place, a spark's flight and the fog's roll are computed
+## from the time and the seed, never stepped frame by frame, so a render and a scrub see the same picture. The fog is Godot's own
+## volumetric fog (a FogVolume per stretch, [constant FOG_SHADER]): lights in it light it, so candles glow through it, and a mote
+## that carries a light makes a colored glow in the fog around it. A fog can be told more than a bank is ([constant FOG_MORE]):
+## how low it lies, patches of it, its own gusting wind ([method fog_run]) and a slow sway and breathing, how irregular it all is,
+## and the curve its noise becomes fog through ([constant FOG_SHAPES]) - the Environment's fog tells it all ([Surroundings]); a
+## fog that says none of it is a bank as it always was. Sparks fly on the GPU from where and when they were born ([constant
+## SPRITE_SHADER]); motes are placed on the CPU, which also moves their lights - but motes that only drift (dust: no light, no
+## visits, no wind, [method drifts]) wander on the GPU too, from their homes and ways of wandering, so there can be hundreds of
+## them for nothing.
 ##
-## The wind moves the air ([Winds], the stage's `wind`, when the light wrote one - [method Winds.blows]): what rides the air (dust, snow,
-## embers) is carried through the shot and tossed in its eddies, and the shot keeps about as many as it had, each gone downwind coming
-## in again upwind; what flies (a pixie, a firefly, a wisp, a fly) holds its place against it as hard as it can fly ([method
-## Winds.pushed]), trembling as it works, and a gust past its strength carries it off for a moment before it flies home; a burst's sparks
-## and smoke are carried off downwind as the air slows them (in closed form on the GPU: the air's run since each was born); fog rolls
-## along with it. Still air moves nothing.
+## The wind moves the air ([Winds], the stage's `wind`, when the light wrote one - [method Winds.blows]): what rides the air
+## (dust, snow, embers) is carried through the shot and tossed in its eddies, and the shot keeps about as many as it had, each
+## gone downwind coming in again upwind; what flies (a pixie, a firefly, a wisp, a fly) holds its place against it as hard as it
+## can fly ([method Winds.pushed]), trembling as it works, and a gust past its strength carries it off for a moment before it
+## flies home; a burst's sparks and smoke are carried off downwind as the air slows them (in closed form on the GPU: the air's run
+## since each was born); fog rolls along with it. Still air moves nothing.
 
 const FOG_SHADER := preload("res://shaders/effect_fog.gdshader")
 const SPRITE_SHADER := preload("res://shaders/effect_sprite.gdshader")
@@ -38,14 +39,14 @@ const KINDS := {
 	"drift": "what the wind carries - petals, leaves, seeds, keys, feathers - now and then falling from overhead or blown across, more in a gust, settling on the table and carried off it again by a gust",
 }
 
-## What a mote can be: its shape, its size (millimeters - its core; its halo is wider) and the range an agent may set it in (`sizes`), how
-## brightly it glows over `glow` 0-1 (`glows`: brighter than 1 blooms; a dark speck's is how dark), how fast and far it wanders and how
-## it flies (`flight`: "drift" a slow wander, "dart" with sudden swerves, "zigzag" a fly's - [method _flight_plan], which `hover`s and
-## `drift`s for those shares of what it does next), whether it blinks (fireflies), flickers (embers), rises (embers) or falls (snow,
-## ash), whether it carries a little light (so fog glows round it and the table takes its color) and its color when none is given. A
-## "speck" is dark: laid over what is behind it, never added to it, and never lit. In a wind ([method _blown]): `airspeed`, how hard it
-## flies against it (m/s - a house fly's two, a firefly's half; none, it rides the air), and `back`, how quickly it flies home once a
-## gust has passed (the share of the way a second).
+## What a mote can be: its shape, its size (millimeters - its core; its halo is wider) and the range an agent may set it in
+## (`sizes`), how brightly it glows over `glow` 0-1 (`glows`: brighter than 1 blooms; a dark speck's is how dark), how fast and
+## far it wanders and how it flies (`flight`: "drift" a slow wander, "dart" with sudden swerves, "zigzag" a fly's - [method
+## _flight_plan], which `hover`s and `drift`s for those shares of what it does next), whether it blinks (fireflies), flickers
+## (embers), rises (embers) or falls (snow, ash), whether it carries a little light (so fog glows round it and the table takes its
+## color) and its color when none is given. A "speck" is dark: laid over what is behind it, never added to it, and never lit. In a
+## wind ([method _blown]): `airspeed`, how hard it flies against it (m/s - a house fly's two, a firefly's half; none, it rides the
+## air), and `back`, how quickly it flies home once a gust has passed (the share of the way a second).
 const MOTES := {
 	"pixie": {"about": "tiny bright points of colored light that dart and drift, alone or in twos and threes", "shape": "orb",
 		"size": 3.0, "sizes": Vector2(1.5, 8.0), "glows": Vector2(0.4, 1.3), "speed": 1.0, "wander": 1.0, "blink": 0.0,
@@ -67,12 +68,13 @@ const MOTES := {
 		"flicker": 0.0, "rise": -1.0, "light": false, "flight": "drift", "airspeed": 0.0, "back": 0.0, "color": "#f4f6ff"},
 	"fly": {"about": "dark specks that zip about in sudden zig-zags, stop to hover a moment, drift, fly off and come back - flies, gnats; a market's, a summer room's. Past the table they are out of focus, as the room is", "shape": "speck",
 		"size": 5.0, "sizes": Vector2(1.5, 9.0), "glows": Vector2(0.8, 1.0), "speed": 1.0, "wander": 1.0, "blink": 0.0,
-		"flicker": 0.0, "rise": 0.0, "light": false, "flight": "zigzag", "hover": 0.2, "drift": 0.08, "airspeed": 1.8, "back": 1.2, "color": "#16130f"},
+		"flicker": 0.0, "rise": 0.0, "light": false, "flight": "zigzag", "hover": 0.2, "drift": 0.08, "airspeed": 1.8,
+			"back": 1.2, "color": "#16130f"},
 }
 
-## How a fog's swirls become fog and clear air - the curve its noise passes through (`effect_fog.gdshader`'s `shape`, numbered in this
-## order; [method fog_activation] is the same curve): `fill` the share of a fog's space it leaves thick, which its density is made up
-## for. Billows is a bank's own.
+## How a fog's swirls become fog and clear air - the curve its noise passes through (`effect_fog.gdshader`'s `shape`, numbered in
+## this order; [method fog_activation] is the same curve): `fill` the share of a fog's space it leaves thick, which its density is
+## made up for. Billows is a bank's own.
 const FOG_SHAPES := {
 	"billows": {"label": "Billows", "blurb": "Billows with clear gaps between them.", "fill": 0.45},
 	"smooth": {"label": "Smooth", "blurb": "Soft and nearly even, thicker and thinner but never clear.", "fill": 0.75},
@@ -80,17 +82,19 @@ const FOG_SHAPES := {
 	"sharp": {"label": "Sharp-edged", "blurb": "Clumps with hard edges, clear air between.", "fill": 0.45},
 	"folds": {"label": "Folds", "blurb": "Bands folded over one another, as poured smoke lies.", "fill": 0.35},
 }
-## What a fog can be told past a bank's, each `Vector3(default, least, most)`: how low it lies (`settle`: 0.7 thick to a quarter of
-## its height, a bank's), patches and their size (m), how irregular (`chaos`), its own wind (a share of [constant FOG_WIND]), which way
-## (degrees round from left to right, 90 toward the viewer), its gusts, how far its swirls are drawn out along it, its sway (a share of
-## [constant FOG_SWAY]) and how long a swing takes (s), how much it breathes, and how far a line of sight crosses it (m; 0 its region's
-## own depth). Kept only where written: a fog that says none of them is a bank as it always was.
+## What a fog can be told past a bank's, each `Vector3(default, least, most)`: how low it lies (`settle`: 0.7 thick to a quarter
+## of its height, a bank's), patches and their size (m), how irregular (`chaos`), its own wind (a share of [constant FOG_WIND]),
+## which way (degrees round from left to right, 90 toward the viewer), its gusts, how far its swirls are drawn out along it, its
+## sway (a share of [constant FOG_SWAY]) and how long a swing takes (s), how much it breathes, and how far a line of sight crosses
+## it (m; 0 its region's own depth). Kept only where written: a fog that says none of them is a bank as it always was.
 const FOG_MORE := {"settle": Vector3(0.7, 0.0, 1.0), "patches": Vector3(0.0, 0.0, 1.0), "patch": Vector3(1.5, 0.1, 20.0),
-	"chaos": Vector3(0.0, 0.0, 1.0), "wind": Vector3(0.0, 0.0, 1.0), "turn": Vector3(0.0, -180.0, 180.0), "gusts": Vector3(0.0, 0.0, 1.0),
-	"stretch": Vector3(0.0, 0.0, 1.0), "sway": Vector3(0.0, 0.0, 1.0), "pace": Vector3(14.0, 1.0, 120.0), "breathe": Vector3(0.0, 0.0, 1.0),
+	"chaos": Vector3(0.0, 0.0, 1.0), "wind": Vector3(0.0, 0.0, 1.0), "turn": Vector3(0.0, -180.0, 180.0),
+		"gusts": Vector3(0.0, 0.0, 1.0),
+	"stretch": Vector3(0.0, 0.0, 1.0), "sway": Vector3(0.0, 0.0, 1.0), "pace": Vector3(14.0, 1.0, 120.0),
+		"breathe": Vector3(0.0, 0.0, 1.0),
 	"sight": Vector3(0.0, 0.0, 20.0)}
-## A fog's fastest wind (m/s) and farthest sway (m, to either side); how much slower than a swing it breathes; the wind's gusts, each
-## `[period s, share]` (the last a share of its chaos), so the wind never runs backward.
+## A fog's fastest wind (m/s) and farthest sway (m, to either side); how much slower than a swing it breathes; the wind's gusts,
+## each `[period s, share]` (the last a share of its chaos), so the wind never runs backward.
 const FOG_WIND := 0.5
 const FOG_SWAY := 0.6
 const FOG_BREATH := 1.618
@@ -117,7 +121,8 @@ const BURSTS := {
 		"sizes": Vector2(4.0, 25.0), "glows": Vector2(0.6, 1.8), "grow": 0.6, "waver": 0.03, "twinkle": 0.2, "color": "#ff7a2a"},
 	"smoke": {"about": "a soft puff that billows out, rises and thins away", "shape": "puff",
 		"count": 26, "speed": 0.1, "spread": 120.0, "gravity": 0.05, "drag": 1.6, "life": 3.2, "size": 26.0,
-		"sizes": Vector2(10.0, 60.0), "glows": Vector2(0.0, 0.0), "grow": 2.5, "waver": 0.015, "twinkle": 0.0, "color": "#b9b4ad"},
+		"sizes": Vector2(10.0, 60.0), "glows": Vector2(0.0, 0.0), "grow": 2.5, "waver": 0.015, "twinkle": 0.0,
+			"color": "#b9b4ad"},
 	"powder": {"about": "a faint cloud of fine powder lifting off where something is patted or brushed, billowing out a little and sinking - a powder puff's, flour's, chalk's", "shape": "puff",
 		"count": 30, "speed": 0.12, "spread": 160.0, "gravity": -0.15, "drag": 3.0, "life": 1.8, "size": 2.0,
 		"sizes": Vector2(0.8, 12.0), "glows": Vector2(0.0, 0.0), "grow": 2.6, "waver": 0.0, "twinkle": 0.0, "color": "#f2ede6",
@@ -134,8 +139,9 @@ const BURSTS := {
 const SHAPES := {"orb": 0, "streak": 1, "flame": 2, "puff": 3, "star": 4, "flake": 5, "speck": 6}
 
 ## The most of each: effects in all (as many as an environment holds, [constant Surroundings.MOST]), fogs, motes in one population
-## and in all, lit motes (each a light), and particles a burst makes over all its moments. Motes that only drift ([method drifts]) are
-## posed on the GPU and cost no frame: up to [constant MAX_ADRIFT] in one population, none of them counted in [constant MAX_MOTES_ALL].
+## and in all, lit motes (each a light), and particles a burst makes over all its moments. Motes that only drift ([method drifts])
+## are posed on the GPU and cost no frame: up to [constant MAX_ADRIFT] in one population, none of them counted in [constant
+## MAX_MOTES_ALL].
 const MAX_EFFECTS := 12
 const MAX_ADRIFT := 600
 ## A mote's home where the camera turns round the scene (stage `around`): never nearer the lens than this (m).
@@ -148,9 +154,9 @@ const MAX_PARTICLES := 2400
 ## The time a moment's particles are born over, when the moment is an instant (seconds).
 const BIRTH := 0.12
 
-## A mote's light is for the fog: [constant MOTE_LIGHT] is what the fog round it sees at full brightness and middle glow (the color
-## bleeding through), and a surface sees [constant MOTE_TINT] of that. A brighter light this small a few centimeters off the cloth
-## blooms into a blot many times the mote's size.
+## A mote's light is for the fog: [constant MOTE_LIGHT] is what the fog round it sees at full brightness and middle glow (the
+## color bleeding through), and a surface sees [constant MOTE_TINT] of that. A brighter light this small a few centimeters off the
+## cloth blooms into a blot many times the mote's size.
 const MOTE_LIGHT := 0.03
 const MOTE_TINT := 1.0 / 15.0
 ## How far a mote keeps above the top of anything it flies over (the stage's `occluders`: the table,
@@ -223,7 +229,8 @@ static func describe(regions: Dictionary, moments: Dictionary) -> String:
 	for m in moments:
 		lines.append("- \"%s\": %s" % [m, String(moments[m])])
 	lines.append("")
-	lines.append("At most %d effects, %d of them fog and %d drifts; leave out any field to take the look's own." % [MAX_EFFECTS, MAX_FOG, Drifts.MAX_DRIFTS])
+	lines.append("At most %d effects, %d of them fog and %d drifts; leave out any field to take the look's own."
+		% [MAX_EFFECTS, MAX_FOG, Drifts.MAX_DRIFTS])
 	return "\n".join(lines)
 
 
@@ -287,7 +294,8 @@ static func sanitize(raw: Variant, palette: Array, regions: Array, moments: Arra
 				fx["where"] = where
 				fx["count"] = n
 				fx["colors"] = _colors(d.get("colors", d.get("color")), [String(base["color"])])
-				fx["size"] = Props._num(d.get("size"), float(base["size"]), (base["sizes"] as Vector2).x, (base["sizes"] as Vector2).y)
+				fx["size"] = Props._num(d.get("size"), float(base["size"]), (base["sizes"] as Vector2).x,
+					(base["sizes"] as Vector2).y)
 				fx["glow"] = Props._num(d.get("glow"), 0.5, 0.0, 1.0)
 				fx["speed"] = Props._num(d.get("speed"), 0.5, 0.0, 1.0)
 				fx["away"] = Props._num(d.get("away"), 0.3, 0.0, 0.9)
@@ -303,7 +311,8 @@ static func sanitize(raw: Variant, palette: Array, regions: Array, moments: Arra
 				fx["on"] = on
 				fx["colors"] = _colors(d.get("colors", d.get("color")), [String(base["color"])])
 				fx["count"] = int(Props._num(d.get("count"), float(base["count"]), 1.0, 400.0))
-				fx["size"] = Props._num(d.get("size"), float(base["size"]), (base["sizes"] as Vector2).x, (base["sizes"] as Vector2).y)
+				fx["size"] = Props._num(d.get("size"), float(base["size"]), (base["sizes"] as Vector2).x,
+					(base["sizes"] as Vector2).y)
 				fx["speed"] = Props._num(d.get("speed"), 0.5, 0.0, 1.0)
 				fx["spread"] = Props._num(d.get("spread"), float(base["spread"]), 0.0, 180.0)
 				fx["life"] = Props._num(d.get("life"), float(base["life"]), 0.15, 6.0)
@@ -416,13 +425,12 @@ static func fog_environment(env: Environment, on: bool) -> void:
 	env.volumetric_fog_temporal_reprojection_amount = 0.8
 
 
-## Build [param effects] (sanitized) for a host whose [param stage] is
-## `{regions: {name: AABB}, camera: Transform3D, fov: float (the frame's short side, degrees: [method Cameras.lens]), aspect: float,
-## occluders: [AABB], sharp: Vector2, defocus: float, deep: float, around: bool}` - the occluders being what stands in
-## the air (a table, the things on it); `sharp` the depths the lens has in focus (meters along its axis),
-## `defocus` how fast a thing past them blurs (its blur, a share of the frame's width, is `defocus` times
-## the difference of the reciprocal depths), `deep` how far the air goes before the room's picture, and `around` a camera
-## that turns round the scene: each mote's home anywhere in its region, never only where this one picture sees.
+## Build [param effects] (sanitized) for a host whose [param stage] is `{regions: {name: AABB}, camera: Transform3D, fov: float
+## (the frame's short side, degrees: [method Cameras.lens]), aspect: float, occluders: [AABB], sharp: Vector2, defocus: float,
+## deep: float, around: bool}` - the occluders being what stands in the air (a table, the things on it); `sharp` the depths the
+## lens has in focus (meters along its axis), `defocus` how fast a thing past them blurs (its blur, a share of the frame's width,
+## is `defocus` times the difference of the reciprocal depths), `deep` how far the air goes before the room's picture, and
+## `around` a camera that turns round the scene: each mote's home anywhere in its region, never only where this one picture sees.
 ## [param seed] varies everything sampled. An [Air] to add to the scene and tick.
 static func build(effects: Array, stage: Dictionary, seed: int) -> Air:
 	var air := Air.new()
@@ -442,9 +450,9 @@ static func build(effects: Array, stage: Dictionary, seed: int) -> Air:
 				var m := _motes(fx, stage, salt, air.root, MAX_LIGHTS - lights)
 				lights += (m["lights"] as Array).size()
 				air.motes.append(m)
-				# MORE THAN THE CPU AFFORDS: motes that visit, ride the wind or carry a light are posed here, MAX_MOTES of them; the
-				# rest of their count drift round them on the GPU, as they would with nothing moving them - so how many a host asks
-				# for is how thick the air is, never a few dozen whatever it says
+				# MORE THAN THE CPU AFFORDS: motes that visit, ride the wind or carry a light are posed here, MAX_MOTES of them;
+				# the rest of their count drift round them on the GPU, as they would with nothing moving them - so how many a host
+				# asks for is how thick the air is, never a few dozen whatever it says
 				var look: Dictionary = MOTES[String(fx["look"])]
 				var rest := mini(int(fx["count"]) - MAX_MOTES, MAX_ADRIFT)
 				if not bool(m["drifting"]) and rest > 0 and drifts(look, false):
@@ -491,9 +499,9 @@ static func _fog(fx: Dictionary, stage: Dictionary, root: Node3D, salt: int) -> 
 	var c := _col(String(fx["color"]))
 	# a Color, so the shader's source_color takes it from sRGB (a Vector3 would be read as linear)
 	mat.set_shader_parameter("color", c)
-		# The density an agent writes is how much the fog hides, looked through: 0-1 over the stretch a line of sight crosses there (its
-		# `sight`), so a layer two centimeters thick and a bank three meters deep at one density look as thick as each other. The fog's
-		# swirls fill about half of it.
+		# The density an agent writes is how much the fog hides, looked through: 0-1 over the stretch a line of sight crosses
+		# there (its `sight`), so a layer two centimeters thick and a bank three meters deep at one density look as thick as each
+		# other. The fog's swirls fill about half of it.
 	var hides := 0.9 * float(fx["density"])
 	var more := func(k: String) -> float: return float(fx.get(k, (FOG_MORE[k] as Vector3).x))
 	var shape := String(fx.get("shape", "billows"))
@@ -540,13 +548,14 @@ static func _fog(fx: Dictionary, stage: Dictionary, root: Node3D, salt: int) -> 
 		var g: Array = FOG_GUSTS[i]
 		var share := float(g[1]) * (float(more.call("chaos")) if i == FOG_GUSTS.size() - 1 else 1.0)
 		gusts.append([TAU / float(g[0]), share, r.randf() * TAU])
-	var run := {"way": way, "speed": 0.0 if blown else float(more.call("wind")) * FOG_WIND, "gusts": float(more.call("gusts")), "waves": gusts}
+	var run := {"way": way, "speed": 0.0 if blown else float(more.call("wind")) * FOG_WIND, "gusts": float(more.call("gusts")),
+		"waves": gusts}
 	return {"fx": fx, "node": vol, "mat": mat, "run": run}
 
 
-## How far a fog's own wind ([param run], as [method _fog] keeps it) has carried it by show time [param t] (m): its speed, coming and
-## going by its gusts - a sum of waves whose shares add to one, so at the lull it is still, never blown back - in closed form, so a
-## scrub and a render see it where it is.
+## How far a fog's own wind ([param run], as [method _fog] keeps it) has carried it by show time [param t] (m): its speed, coming
+## and going by its gusts - a sum of waves whose shares add to one, so at the lull it is still, never blown back - in closed form,
+## so a scrub and a render see it where it is.
 static func fog_run(run: Dictionary, t: float) -> Vector3:
 	var speed := float(run.get("speed", 0.0))
 	if speed <= 0.0:
@@ -564,15 +573,16 @@ static func fog_run(run: Dictionary, t: float) -> Vector3:
 	return (run["way"] as Vector3) * speed * gone
 
 
-## A fog's share of its thickness at [param up] of its height, as low lying as [param settle] says (`effect_fog.gdshader`'s profile):
-## 0 even to near its top, 0.7 thick to a quarter of it and thinning to its top (a bank's), 1 thinning fast from the ground.
+## A fog's share of its thickness at [param up] of its height, as low lying as [param settle] says (`effect_fog.gdshader`'s
+## profile): 0 even to near its top, 0.7 thick to a quarter of it and thinning to its top (a bank's), 1 thinning fast from the
+## ground.
 static func fog_layer(settle: float, up: float) -> float:
 	var h := clampf(up, 0.0, 2.0)
 	return (1.0 - smoothstep((1.0 - settle) / 1.2, 1.0, h)) * exp(-5.0 * maxf(settle - 0.7, 0.0) / 0.3 * h)
 
 
-## The share of a fog's height its profile fills ([method fog_layer] over it, in [constant FOG_PROFILE_STEPS]), so a low lying fog's
-## density is made up for its thinning.
+## The share of a fog's height its profile fills ([method fog_layer] over it, in [constant FOG_PROFILE_STEPS]), so a low lying
+## fog's density is made up for its thinning.
 static func fog_profile(settle: float) -> float:
 	var s := 0.0
 	for i in FOG_PROFILE_STEPS:
@@ -580,8 +590,9 @@ static func fog_profile(settle: float) -> float:
 	return maxf(s / float(FOG_PROFILE_STEPS), 0.02)
 
 
-## How thick a fog of shape [param shape] ([constant FOG_SHAPES]) is where its noise is [param n] (`v` in the shader: the noise and its
-## lift toward the floor) and its bare noise [param bare] (the wisps' ridge): 0 clear to 1 thick. The shader's curves, for its picture.
+## How thick a fog of shape [param shape] ([constant FOG_SHAPES]) is where its noise is [param n] (`v` in the shader: the noise
+## and its lift toward the floor) and its bare noise [param bare] (the wisps' ridge): 0 clear to 1 thick. The shader's curves, for
+## its picture.
 static func fog_activation(shape: String, n: float, bare: float) -> float:
 	match shape:
 		"smooth":
@@ -829,7 +840,8 @@ static func _exit_of(home: Vector3, stage: Dictionary, rng: RandomNumberGenerato
 	for i in 24:
 		out = home + dir * (0.3 + 0.25 * float(i))
 		var s: Variant = _screen(stage, out)
-		if s == null or (s as Vector2).x < -0.15 or (s as Vector2).x > 1.15 or (s as Vector2).y < -0.15 or (s as Vector2).y > 1.15:
+		if s == null or (s as Vector2).x < -0.15 or (s as Vector2).x > 1.15 or (s as Vector2).y < -0.15 or (s as Vector2).y \
+			> 1.15:
 			break
 	return out
 
@@ -845,7 +857,8 @@ static func _deep_of(stage: Dictionary, rng: RandomNumberGenerator) -> Variant:
 	var deep := float(stage.get("deep", 6.0))
 	var floor_y := _air_floor(stage) + 0.05
 	for i in 96:
-		var dir := (cam.basis * Vector3(rng.randf_range(-0.9, 0.9) * lens.x, rng.randf_range(-0.2, 0.95) * lens.y, -1.0)).normalized()
+		var dir := (cam.basis
+			* Vector3(rng.randf_range(-0.9, 0.9) * lens.x, rng.randf_range(-0.2, 0.95) * lens.y, -1.0)).normalized()
 		var reach := deep / maxf(dir.dot(-cam.basis.z), 0.1)
 		if dir.y < 0.0 and cam.origin.y > floor_y:
 			reach = minf(reach, (floor_y - cam.origin.y) / dir.y)
@@ -916,7 +929,8 @@ static func mote_at(pop: Dictionary, m: Dictionary, t: float) -> Dictionary:
 	var dart := float(m["dart"])
 	if dart > 0.0:
 		var env := pow(maxf(0.0, sin(w[6] * 0.35 * t + ph[6])), 6.0)
-		p += (ax * sin(w[7] * 4.0 * t + ph[7]) + ay * 0.6 * cos(w[7] * 3.1 * t) + az * 0.8 * sin(w[7] * 2.3 * t + ph[6])) * 0.7 * dart * env
+		p += (ax * sin(w[7] * 4.0 * t + ph[7]) + ay * 0.6 * cos(w[7] * 3.1 * t) + az * 0.8 * sin(w[7] * 2.3 * t + ph[6])) * 0.7 \
+			* dart * env
 	# A fly zig-zags about where it is - and leaves the picture now and then by flying out of it
 	var gone := false
 	if zig:
@@ -932,7 +946,8 @@ static func mote_at(pop: Dictionary, m: Dictionary, t: float) -> Dictionary:
 		p.y = box.position.y + (u if rise > 0.0 else 1.0 - u) * span
 	var bright := 1.0
 	if rise != 0.0:
-		var u2 := fposmod(float(m["lift"]) + absf(rise) * float(look["speed"]) * 0.08 * (0.7 + 0.6 * float(m["lift"])) * t / maxf(box.size.y, 0.05), 1.0)
+		var u2 := fposmod(float(m["lift"]) + absf(rise) * float(look["speed"]) * 0.08 * (0.7 + 0.6 * float(m["lift"])) * t
+			/ maxf(box.size.y, 0.05), 1.0)
 		bright *= smoothstep(0.0, 0.12, u2) * (1.0 - smoothstep(0.75, 1.0, u2))
 	# In the wind: carried along it, or holding its place against it
 	if not (pop.get("wind", {}) as Dictionary).is_empty():
@@ -977,14 +992,14 @@ static func mote_at(pop: Dictionary, m: Dictionary, t: float) -> Dictionary:
 	return {"pos": p, "bright": bright, "presence": presence}
 
 
-## What the wind does to mote [param m] of [param pop] at [param t]: `{off: Vector3 (meters, from where it would be in still air), fade,
-## strain}`. A look with no `airspeed` rides the air: carried along it ([method Winds.carried], as closely as the mote's `carry`) and
-## tossed in the eddy it rides in ([method Winds.eddy], the big swirls); round a stretch of air as wide as the picture at its depth and
-## more ([method _stretch], along the wind and across it), so as it goes out of the shot downwind it comes in again upwind - faded out
-## and in at the stretch's ends, which lie out of the picture - and the shot keeps about as many as it held. A look that flies holds its
-## place against the wind as hard as it can ([method Winds.pushed], its look's `airspeed` times its own `strong`): a breeze it beats
-## barely moves it, a gust past it carries it off, and it flies home after; the harder it works, the more it trembles (`strain`, 0 at
-## ease to 1 flat out), and the small eddies it does not fight jostle it.
+## What the wind does to mote [param m] of [param pop] at [param t]: `{off: Vector3 (meters, from where it would be in still air),
+## fade, strain}`. A look with no `airspeed` rides the air: carried along it ([method Winds.carried], as closely as the mote's
+## `carry`) and tossed in the eddy it rides in ([method Winds.eddy], the big swirls); round a stretch of air as wide as the
+## picture at its depth and more ([method _stretch], along the wind and across it), so as it goes out of the shot downwind it
+## comes in again upwind - faded out and in at the stretch's ends, which lie out of the picture - and the shot keeps about as many
+## as it held. A look that flies holds its place against the wind as hard as it can ([method Winds.pushed], its look's `airspeed`
+## times its own `strong`): a breeze it beats barely moves it, a gust past it carries it off, and it flies home after; the harder
+## it works, the more it trembles (`strain`, 0 at ease to 1 flat out), and the small eddies it does not fight jostle it.
 static func _blown(pop: Dictionary, m: Dictionary, t: float) -> Dictionary:
 	var wind: Dictionary = pop["wind"]
 	var look: Dictionary = pop["look"]
@@ -1003,7 +1018,8 @@ static func _blown(pop: Dictionary, m: Dictionary, t: float) -> Dictionary:
 		var toss := Winds.eddy(wind, t, home + Vector3(c.x, 0.0, c.y), false) * minf(Winds.TURBULENCE * v, TOSS)
 		var flat := d * (r.x - mid.x) + side * (r.y - mid.y)
 		return {"off": Vector3(flat.x, 0.0, flat.y) + toss, "strain": 0.0,
-			"fade": (1.0 - smoothstep(0.8, 1.0, absf(r.x) / (spans.x * 0.5))) * (1.0 - smoothstep(0.8, 1.0, absf(r.y) / (spans.y * 0.5)))}
+			"fade": (1.0 - smoothstep(0.8, 1.0, absf(r.x) / (spans.x * 0.5)))
+				* (1.0 - smoothstep(0.8, 1.0, absf(r.y) / (spans.y * 0.5)))}
 	var back := float(look["back"])
 	var felt: PackedVector2Array = (pop["felt"] as Dictionary).get(t, PackedVector2Array())
 	if felt.is_empty():
@@ -1012,7 +1028,8 @@ static func _blown(pop: Dictionary, m: Dictionary, t: float) -> Dictionary:
 	var now := Winds.velocity_at(wind, t).length()
 	var strain := clampf(now / airspeed, 0.0, 1.0)
 	var sd := float(m["seed"])
-	var tremble := ((m["ax"] as Vector3) * sin(t * 23.0 + sd) + (m["ay"] as Vector3) * cos(t * 19.0 + sd * 1.3)) * 0.1 * strain * strain
+	var tremble := ((m["ax"] as Vector3) * sin(t * 23.0 + sd) + (m["ay"] as Vector3) * cos(t * 19.0 + sd * 1.3)) * 0.1 * strain \
+		* strain
 	var jostle := Winds.eddy(wind, t, home) * Winds.TURBULENCE * now * GIVE
 	return {"off": Vector3(push.x, 0.0, push.y) + tremble + jostle, "strain": strain, "fade": 1.0}
 
@@ -1042,12 +1059,14 @@ static func _flight_plan(m: Dictionary, look: Dictionary, away: float, stage: Di
 				t = _leg(plan, t, here, LEG_STILL, 0.0, rng.randf_range(0.1, 0.4))
 			elif r < float(look["hover"]) + float(look["drift"]):
 				var to := _spot(m, rng)
-				t = _leg(plan, t, here, LEG_DRIFT, rng.randf_range(-0.5, 0.5), clampf(here.distance_to(to) / rng.randf_range(0.1, 0.25), 0.4, 1.2))
+				t = _leg(plan, t, here, LEG_DRIFT, rng.randf_range(-0.5, 0.5),
+					clampf(here.distance_to(to) / rng.randf_range(0.1, 0.25), 0.4, 1.2))
 				here = to
 			else:
 				for i in rng.randi_range(3, 8):
 					var to := _spot(m, rng)
-					t = _leg(plan, t, here, LEG_FLY, rng.randf_range(-0.15, 0.15), maxf(here.distance_to(to) / (zip * rng.randf_range(0.75, 1.3)), 0.05))
+					t = _leg(plan, t, here, LEG_FLY, rng.randf_range(-0.15, 0.15),
+						maxf(here.distance_to(to) / (zip * rng.randf_range(0.75, 1.3)), 0.05))
 					here = to
 					if rng.randf() < ZIG_STOPS:
 						t = _leg(plan, t, here, LEG_STILL, 0.0, rng.randf_range(0.05, 0.2))
@@ -1136,8 +1155,8 @@ static func _burst(fx: Dictionary, salt: int, root: Node3D) -> Dictionary:
 	mat.set_shader_parameter("waver", float(look["waver"]))
 	mat.set_shader_parameter("twinkle", float(look["twinkle"]))
 	mat.set_shader_parameter("stretch", float(look.get("stretch", 0.022)))
-		# A puff's edge and how thick it is: smoke torn and billowing; powder a soft round haze, barely there (a torn billow a few millimeters
-		# across, lit by the lamp against the dark, draws a little bright star)
+		# A puff's edge and how thick it is: smoke torn and billowing; powder a soft round haze, barely there (a torn billow a few
+		# millimeters across, lit by the lamp against the dark, draws a little bright star)
 	if smoke:
 		mat.set_shader_parameter("torn", float(look.get("torn", 1.0)))
 		mat.set_shader_parameter("thick", float(look.get("thick", 0.42)))

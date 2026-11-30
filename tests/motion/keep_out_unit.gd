@@ -2,14 +2,15 @@ extends "res://tests/unit_case.gd"
 
 ## keep_out_unit - what keeps a moving thing clear ([KeepOut]) and a thing's pose over show time ([ThingTrack]). It holds:
 ##
-## - a push that keeps one way is never less than any sample asks, nothing is left needed once it is laid on, it rises and falls no
-##   faster than its speed, and it is nothing far from what it keeps clear of (control: the need itself jumps faster than that);
-## - the measures: a box pushed off another along a way stands as clear as asked, a box and a capsule pushed out of a ball stand out of
-##   it, a box's nearest point to a point;
-## - a thing's track is sampled where something holds it and lies where it is set down otherwise, read between its samples, nothing
-##   outside its stretch;
-## - two things held together kept clear of a passing point by one push: both moved alike, always the one way, neither nearer than the
-##   clearance where they are held (control: unpushed, the point comes inside it);
+## - a push that keeps one way is never less than any sample asks, nothing is left needed once it is laid on, it rises and falls
+##   no faster than its speed, and it is nothing far from what it keeps clear of (control: the need itself jumps faster than
+##   that);
+## - the measures: a box pushed off another along a way stands as clear as asked, a box and a capsule pushed out of a ball stand
+##   out of it, a box's nearest point to a point;
+## - a thing's track is sampled where something holds it and lies where it is set down otherwise, read between its samples,
+##   nothing outside its stretch;
+## - two things held together kept clear of a passing point by one push: both moved alike, always the one way, neither nearer than
+##   the clearance where they are held (control: unpushed, the point comes inside it);
 ## - a thing lifted off another kept off it where the other is set down (control: without it, pressed into it).
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=keep_out_unit`)
@@ -63,8 +64,10 @@ func _check_push() -> void:
 		if i > 0:
 			step = maxf(step, absf(push[i].y - push[i - 1].y))
 			raw_step = maxf(raw_step, absf(raw[i] - raw[i - 1]))
-	_ok(short <= 1e-5 and left <= 1e-4, "a push one way is never less than asked (%.6f short) and leaves nothing needed (%.6f)" % [short, left])
-	_ok(step <= speed / rate * 1.05, "it rises and falls no faster than its speed (%.4f m a sample, at most %.4f)" % [step, speed / rate])
+	_ok(short <= 1e-5 and left <= 1e-4, "a push one way is never less than asked (%.6f short) and leaves nothing needed (%.6f)"
+		% [short, left])
+	_ok(step <= speed / rate * 1.05, "it rises and falls no faster than its speed (%.4f m a sample, at most %.4f)"
+		% [step, speed / rate])
 	_ok(raw_step > speed / rate * 1.5, "control: what is asked jumps faster (%.4f m a sample)" % raw_step)
 	_ok(push[0].is_zero_approx() and push[n - 1].is_zero_approx() and KeepOut.moves(push), "nothing is pushed far from it")
 	var none := KeepOut.track(n, rate, func(_i: int, _p: Vector3) -> Vector3: return Vector3.ZERO, 0.4, speed)
@@ -76,15 +79,18 @@ func _check_measures() -> void:
 	var under := Transform3D.IDENTITY
 	var over := Transform3D(Basis.IDENTITY, Vector3(0.01, 0.02, 0.0))
 	var off := KeepOut.box_box(over, box, under, box, Vector3.UP, 0.002)
-	_ok(absf(off.y - 0.012) < 1e-4 and absf(off.x) < 1e-6, "a box 1 cm into another is pushed up 1.2 cm to stand 2 mm clear (%s)" % str(off))
+	_ok(absf(off.y - 0.012) < 1e-4 and absf(off.x) < 1e-6, "a box 1 cm into another is pushed up 1.2 cm to stand 2 mm clear (%s)"
+		% str(off))
 	_ok(KeepOut.box_box(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.05, 0.0)), box, under, box, Vector3.UP).is_zero_approx(),
 		"control: a box apart from it is not pushed")
 	var c := Vector3(0.0, 0.1, 0.0)
 	var v := KeepOut.box_ball(under, box, c, 0.09)
-	_ok(KeepOut.box_ball(under.translated(v), box, c, 0.09).length() < 1e-5 and v.y < 0.0, "a box pushed out of a ball stands out of it")
+	_ok(KeepOut.box_ball(under.translated(v), box, c, 0.09).length() < 1e-5 and v.y < 0.0,
+		"a box pushed out of a ball stands out of it")
 	var s := KeepOut.segment_ball(Vector3(-0.2, 0.05, 0.0), Vector3(0.2, 0.05, 0.0), 0.01, Vector3.ZERO, 0.1)
 	_ok(absf(s.y - 0.06) < 1e-5, "a capsule through a ball is pushed out of it (%s)" % str(s))
-	_ok(KeepOut.box_point(under, box, Vector3(1.0, 0.0, 0.0)).is_equal_approx(Vector3(0.05, 0.0, 0.0)), "a box's nearest point to a point")
+	_ok(KeepOut.box_point(under, box, Vector3(1.0, 0.0, 0.0)).is_equal_approx(Vector3(0.05, 0.0, 0.0)),
+		"a box's nearest point to a point")
 
 
 func _check_track() -> void:
@@ -92,7 +98,8 @@ func _check_track() -> void:
 	var pose := func(t: float) -> Variant: return Transform3D(Basis(Vector3.UP, t), Vector3(t, 0.0, 0.0)) if t >= 1.0 and t <= 2.0 else null
 	var tr := ThingTrack.sample(pose, 0.0, 3.0, 30.0, AABB(), lying)
 	var mid: Variant = tr.at(1.5)
-	_ok(mid is Transform3D and absf((mid as Transform3D).origin.x - 1.5) < 1e-3, "a track is read between its samples where it is held")
+	_ok(mid is Transform3D and absf((mid as Transform3D).origin.x - 1.5) < 1e-3,
+		"a track is read between its samples where it is held")
 	_ok(tr.at(0.5) == null and tr.at(2.6) == null and tr.at(3.5) == null and tr.pose(10).origin.is_equal_approx(lying.origin),
 		"nothing outside its stretch or where nothing holds it, lying where it was set down")
 	_ok(tr.push_at(1.5).is_zero_approx(), "control: a track kept clear of nothing is pushed nowhere")
@@ -108,7 +115,8 @@ func _check_group() -> void:
 		var t := float(i) / 30.0
 		eyes.append(Vector3(0.0, 0.03, 0.06 + 0.4 * absf(t - 2.0)))
 	var before := _nearest(a, b, box, eyes)
-	var push := ThingTrack.kept_out([a, b], [{"kind": "point", "at": eyes, "clear": 0.1, "way": Vector3(0.0, 0.0, -1.0), "least": 0.35,
+	var push := ThingTrack.kept_out([a, b],
+		[{"kind": "point", "at": eyes, "clear": 0.1, "way": Vector3(0.0, 0.0, -1.0), "least": 0.35,
 		"most": 0.3, "window": 0.5, "speed": 0.5}])
 	var after := _nearest(a, b, box, eyes)
 	var alike := true
@@ -117,7 +125,8 @@ func _check_group() -> void:
 		alike = alike and a.push[i].is_equal_approx(b.push[i])
 		one_way = one_way and push[i].dot(Vector3(0.0, 0.0, -1.0)) >= -1e-6 and absf(push[i].x) < 1e-6
 	_ok(before < 0.09, "control: unpushed, the point comes %.1f cm from them" % (before * 100.0))
-	_ok(after >= 0.1 - 1e-3 and alike and one_way, "kept clear by one push for both, the one way: %.1f cm at the nearest" % (after * 100.0))
+	_ok(after >= 0.1 - 1e-3 and alike and one_way, "kept clear by one push for both, the one way: %.1f cm at the nearest"
+		% (after * 100.0))
 
 
 ## A block lifted off another, pressed down by a point coming from above: kept off the one set down.
@@ -128,7 +137,8 @@ func _check_set_down() -> void:
 	var eyes := PackedVector3Array()
 	for i in 121:
 		eyes.append(Vector3(0.0, 0.2 - 0.08 * clampf(float(i) / 30.0 - 1.0, 0.0, 1.0), 0.0))
-	var down := {"kind": "point", "at": eyes, "clear": 0.12, "way": Vector3.DOWN, "least": 0.35, "most": 0.2, "window": 0.3, "speed": 0.5}
+	var down := {"kind": "point", "at": eyes, "clear": 0.12, "way": Vector3.DOWN, "least": 0.35, "most": 0.2, "window": 0.3,
+		"speed": 0.5}
 	var pressed := [ThingTrack.sample(lift, 0.0, 4.0, 30.0, box), ThingTrack.sample(func(_t: float) -> Variant: return null, 0.0, 4.0, 30.0, box, lying)]
 	ThingTrack.kept_out(pressed, [down])
 	var kept := [ThingTrack.sample(lift, 0.0, 4.0, 30.0, box), ThingTrack.sample(func(_t: float) -> Variant: return null, 0.0, 4.0, 30.0, box, lying)]

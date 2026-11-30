@@ -63,13 +63,15 @@ const WORKSPACES := {
 		"blurb": "The note's own panel: its words, and a card for each thing attached."},
 	"reading": {"label": "Reading", "section": "generative",
 		"blurb": "A voice reads the note: the cast, each speaker's delivery and room, the stream.",
-		"hosts": ["direction", "voice", "voice_training", "sound", "format", "camera", "environment", "illustrations", "actor", "look", "bookends"],
+		"hosts": ["direction", "voice", "voice_training", "sound", "format", "camera", "environment", "illustrations", "actor",
+			"look", "bookends"],
 		"classic": ["text", "voice", "format", "illustrations", "look", "bookends"]},
 	# (its settings keep the section they had as Cards, or the workspace would forget them)
 	"table": {"label": "Table", "section": "cards", "mode": "table",
 		"blurb": "A show at a table: the episodes agents make from the note's brief, and the voice that reads them.",
 		# (the Pictures card comes with a show at a table, so it is left out here)
-		"hosts": ["table", "direction", "voice", "voice_training", "sound", "format", "camera", "environment", "illustrations", "look", "bookends"],
+		"hosts": ["table", "direction", "voice", "voice_training", "sound", "format", "camera", "environment", "illustrations",
+			"look", "bookends"],
 		"classic": ["text", "table", "voice", "look", "bookends"]},
 	"clip": {"label": "Masking", "section": "",
 		"blurb": "A clip's editor: its markers, tracks, effects and timeline."},
@@ -97,7 +99,8 @@ const REGISTRY := {
 		"capabilities": ["forward_plus"], "marks": [], "block": "", "card": ""},
 	"voice": {"label": "Voice", "family": &"voice",
 		"blurb": "A voice reads the note: a cast of speakers, each with their own delivery and room, in a local neural voice or Ghost Notes' own formant synthesizer (its voices bred in the Lab's fishing game).",
-		"needs": ["text"], "provides": ["audio", "reading", "moments"], "requires": [], "slots": ["clock"], "workspace": "reading",
+		"needs": ["text"], "provides": ["audio", "reading", "moments"], "requires": [], "slots": ["clock"],
+			"workspace": "reading",
 		"capabilities": ["stage", "subprocess", "python:voice"], "marks": ["voices", "timing", "pronunciation"],
 		"block": "voice", "card": "voice", "script": "res://src/reading/voice_card.gd"},
 	# Someone's own voice (next/likeness.md): its card teaches a voice to speak as a person does, from
@@ -114,7 +117,8 @@ const REGISTRY := {
 	"format": {"label": "Format", "family": &"format",
 		"blurb": "What the note is shown in - Auto (the seeded show), full frame, a comic, a novel, a notebook, a tablet, a letter or a dispatch desk; a table show at its table or a desk - and that format's settings.",
 		"needs": ["picture"], "provides": ["places"], "requires": ["scenes"], "slots": ["presentation"], "workspace": "",
-		"capabilities": ["forward_plus"], "marks": ["typography", "tablet", "letter", "dispatch"], "block": "format", "card": "format",
+		"capabilities": ["forward_plus"], "marks": ["typography", "tablet", "letter", "dispatch"], "block": "format",
+			"card": "format",
 		"script": "res://src/show/format_card.gd"},
 	# The note's pictures, one card: whatever presents the note, its pictures are painted, stepped between or imported
 	# here; which marks are pictures is the format's to say (Format.pictures_of). It comes with the Format, standing
@@ -133,8 +137,8 @@ const REGISTRY := {
 		"needs": ["places"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "camera", "card": "camera",
 		"script": "res://src/show/camera_card.gd"},
-	# What is round the scene the note is shown in (next/environment.md): its light, shafts through its haze, what drifts in its air,
-	# what is heard round it and how strongly each lit thing in it shines - read by the scene its Format's format shows
+	# What is round the scene the note is shown in (next/environment.md): its light, shafts through its haze, what drifts in its
+	# air, what is heard round it and how strongly each lit thing in it shines - read by the scene its Format's format shows
 	"environment": {"label": "Environment", "family": &"environment",
 		"blurb": "What is round the scene: its light (lamplight, candlelight, daylight, dusk, moonlight, none) and how bright, shafts of light through the haze, what drifts in the air, what is heard, and how strongly each lamp, screen or candle shines.",
 		"needs": ["places"], "provides": [], "requires": [], "slots": [], "workspace": "",
@@ -157,24 +161,26 @@ const REGISTRY := {
 		"needs": ["audio"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "bookends", "card": "bookends",
 		"script": "res://src/show/bookends_card.gd"},
-	# Its card is the episode: the show's knobs, its agents and every step they make. It hands the reading what is read
-	# (the episode's script), where it is heard (the table's sound) and how it goes out (the episode's title and upload
-	# notes). It brings a Format, whose formats are Table's (the table, the desk - an episode keeps the one it was made
-	# for), the Environment, which lists what the episode's table is heard with and what lasts in its air, the Camera,
-	# which lists the cameras the table sees through, and the Sound, which lists the sounds the show makes (a studio's acts). `heading` is the card's title where it is not the label; the tips are
-	# what the bookends hold at a table.
+	# Its card is the episode: the show's knobs, its agents and every step they make. It hands the reading what is read (the
+	# episode's script), where it is heard (the table's sound) and how it goes out (the episode's title and upload notes). It
+	# brings a Format, whose formats are Table's (the table, the desk - an episode keeps the one it was made for), the
+	# Environment, which lists what the episode's table is heard with and what lasts in its air, the Camera, which lists the
+	# cameras the table sees through, and the Sound, which lists the sounds the show makes (a studio's acts). `heading` is the
+	# card's title where it is not the label; the tips are what the bookends hold at a table.
 	"table": {"label": "Table", "family": &"producer",
 		"blurb": "Agents plan, build, paint and write a show's episodes, one beat at a time, and a voice reads them - at a table, a desk or the studio. The note's words are the brief they all work from.",
-		"needs": ["text"], "provides": ["text", "picture", "moments", "episode"], "requires": ["voice", "format", "environment", "camera", "sound"],
+		"needs": ["text"], "provides": ["text", "picture", "moments", "episode"],
+			"requires": ["voice", "format", "environment", "camera", "sound"],
 		"slots": [], "workspace": "table", "starter": "res://rules/table/starter.md",
 		"capabilities": ["forward_plus", "subprocess", "agent:writer", "agent:painter"], "marks": [],
 		"block": "table", "card": "episode", "heading": "Episode",
 		"script": "res://src/table_show/episode_card.gd",
 		"intro_tip": "Seconds the table holds with the channel's name and the episode's title over it; then the table itself, a few seconds more, before the reader speaks. The deck starts shuffling a beat before the first word.",
 		"outro_tip": "Seconds held after the last word, the spread on the table and the channel's name over it, fading picture and sound out together."},
-	# A cartoon (next/cartoon.md): its characters puppets rigged from their makers' drawings, its sets painted in their style, its shots
-	# written by a director agent into the note's storyboard - played silent, timed by that storyboard, so it is the note's clock: its
-	# `audio` is a silent track as long as the storyboard (CartoonCard.playable), what the show, the transport and an export run on.
+	# A cartoon (next/cartoon.md): its characters puppets rigged from their makers' drawings, its sets painted in their style, its
+	# shots written by a director agent into the note's storyboard - played silent, timed by that storyboard, so it is the note's
+	# clock: its `audio` is a silent track as long as the storyboard (CartoonCard.playable), what the show, the transport and an
+	# export run on.
 	"cartoon": {"label": "Cartoon", "family": &"producer",
 		"blurb": "A cartoon made from drawings: each character a puppet rigged from its maker's drawing, each set painted in their style, and the shots written by a director agent - played silent, mouths moving as they talk.",
 		"needs": [], "provides": ["picture", "moments", "audio"], "requires": [], "slots": ["clock"], "workspace": "",
@@ -187,7 +193,8 @@ const REGISTRY := {
 		"blurb": "An actor reads the note in their own room, learned from their own videos - their look, motion, face and voice, every pixel their own.",
 		"needs": ["reading"], "provides": ["picture"], "requires": ["voice"],
 		"slots": ["presentation"], "workspace": "",
-		"capabilities": ["forward_plus", "subprocess", "ffmpeg", "python:face", "python:speech", "python:download", "agent:writer"], "marks": [],
+		"capabilities": ["forward_plus", "subprocess", "ffmpeg", "python:face", "python:speech", "python:download",
+			"agent:writer"], "marks": [],
 		"block": "actor", "card": "actor", "script": "res://src/likeness/actor_card.gd",
 		"intro_tip": "Seconds the actor fades up from black, sitting, before starting to read.",
 		"outro_tip": "Seconds held after the last word, fading picture and sound out together."},
@@ -313,9 +320,9 @@ static func detach_blocker(key: String, attached: Array) -> String:
 	return ""
 
 
-## What a person sees component [param key] called: its card's title - a row's `heading` where its card is titled otherwise (Table's
-## card is its Episode), else its `label` - on its card, on the note's tile on the home screen, in "+" and in every sentence about it.
-## The key stays the code's name.
+## What a person sees component [param key] called: its card's title - a row's `heading` where its card is titled otherwise
+## (Table's card is its Episode), else its `label` - on its card, on the note's tile on the home screen, in "+" and in every
+## sentence about it. The key stays the code's name.
 static func title_of(key: String) -> String:
 	var row: Dictionary = REGISTRY.get(key, {})
 	return String(row.get("heading", row.get("label", key)))

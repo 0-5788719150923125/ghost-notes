@@ -166,17 +166,20 @@ func _pieces() -> void:
 		"the challenge is the hex SHA-256 of the verifier, as Login Kit for Desktop asks (control: not base64url)")
 	var vf := TikTok.verifier()
 	_ok(vf.length() >= 43 and vf.length() <= 128 and vf.is_valid_hex_number(), "a verifier is 43 to 128 unreserved characters")
-	var q := TikTok.OAuth.query_of(TikTok.consent_url("ck", "http://127.0.0.1:5/callback/", "abc", "st", ["user.info.basic", "video.upload"]))
+	var q := TikTok.OAuth.query_of(TikTok.consent_url("ck", "http://127.0.0.1:5/callback/", "abc", "st",
+		["user.info.basic", "video.upload"]))
 	_ok(q.get("client_key") == "ck" and q.get("scope") == "user.info.basic,video.upload" and q.get("response_type") == "code"
 		and q.get("redirect_uri") == "http://127.0.0.1:5/callback/" and q.get("code_challenge_method") == "S256"
 		and q.get("state") == "st", "the consent URL: the client key, scopes comma-separated, the loopback redirect, PKCE")
-	_ok(TikTok.chunks_of(1000) == {"chunk_size": 1000, "count": 1} and TikTok.chunks_of(CHUNK * 2 - 1) == {"chunk_size": CHUNK * 2 - 1, "count": 1}
+	_ok(TikTok.chunks_of(1000) == {"chunk_size": 1000, "count": 1} and TikTok.chunks_of(CHUNK * 2 - 1)
+		== {"chunk_size": CHUNK * 2 - 1, "count": 1}
 		and TikTok.chunks_of(CHUNK * 3 + 7) == {"chunk_size": CHUNK, "count": 3},
 		"chunks: one under two chunks, else whole chunks with the last taking the rest")
 	_ok(TikTok.hashtags(["tarot", "Tarot", "pick a card", "late-night radio", "", "#already"]) == PackedStringArray(
 		["#tarot", "#pickACard", "#lateNightRadio", "#already"]), "hashtags run words together, each once whatever its case")
 	var cap := TikTok.caption({"title": "Night Shift: The Tower", "description": "A reading.", "tags": ["tarot", "night shift"]})
-	_ok(cap == "Night Shift: The Tower\n\nA reading.\n\n#tarot #nightShift", "the caption: title, description, hashtags (%s)" % cap)
+	_ok(cap == "Night Shift: The Tower\n\nA reading.\n\n#tarot #nightShift", "the caption: title, description, hashtags (%s)"
+		% cap)
 	var long := TikTok.caption({"title": "T", "description": "word ".repeat(1000), "tags": ["kept"]})
 	_ok(TikTok._units(long) <= TikTok.CAPTION_MAX and long.ends_with("#kept") and long.contains("…"),
 		"a long description is cut first, the hashtags kept, within 2200 units (%d)" % TikTok._units(long))
@@ -186,23 +189,28 @@ func _pieces() -> void:
 	var p := TikTok.post_of({"title": "A", "thumbnail_at": 1.25, "tiktok": {"mode": "post", "privacy": "SELF_ONLY"}}, 42.0)
 	_ok(p["mode"] == "post" and p["privacy"] == "SELF_ONLY" and p["disable_comment"] and p["disable_duet"] and p["disable_stitch"]
 		and p["is_aigc"] and not p["brand_content"] and not p["brand_organic"] and p["cover_ms"] == 1250 and p["length"] == 42.0,
-		"a post starts with comments, Duets and Stitches off, labeled AI-generated, its cover at the title's moment (%s)" % str(p))
+		"a post starts with comments, Duets and Stitches off, labeled AI-generated, its cover at the title's moment (%s)"
+			% str(p))
 	_ok(TikTok.post_of({"tiktok": {"mode": "odd"}})["mode"] == "draft", "a mode TikTok does not know is a draft")
 	var info := {"privacy_level_options": ["FOLLOWER_OF_CREATOR", "SELF_ONLY"], "max_video_post_duration_sec": 60}
-	_ok(TikTok.refusal({"privacy": ""}, info).contains("pick who") and TikTok.refusal({"privacy": "PUBLIC_TO_EVERYONE"}, info).contains("Everyone")
+	_ok(TikTok.refusal({"privacy": ""}, info).contains("pick who")
+		and TikTok.refusal({"privacy": "PUBLIC_TO_EVERYONE"}, info).contains("Everyone")
 		and TikTok.refusal({"privacy": "SELF_ONLY", "brand_content": true}, info).contains("branded")
 		and TikTok.refusal({"privacy": "SELF_ONLY", "length": 61.0}, info).contains("at most")
 		and TikTok.refusal({"privacy": "SELF_ONLY", "length": 59.0}, info).is_empty(),
 		"refused: no privacy, one not offered, branded content as Only me, too long (control: a fit post passes)")
-	var err := JSON.stringify({"data": {}, "error": {"code": "unaudited_client_can_only_post_to_private_accounts", "message": "x"}})
+	var err := JSON.stringify({"data": {},
+		"error": {"code": "unaudited_client_can_only_post_to_private_accounts", "message": "x"}})
 	_ok(TikTok.error_text(403, err.to_utf8_buffer()).contains("private account")
-		and TikTok.error_text(400, '{"error":"invalid_grant","error_description":"gone"}'.to_utf8_buffer()) == "TikTok said: invalid_grant - gone",
+		and TikTok.error_text(400, '{"error":"invalid_grant","error_description":"gone"}'.to_utf8_buffer())
+			== "TikTok said: invalid_grant - gone",
 		"TikTok's errors read as words")
 
 
 func _client() -> void:
 	_ok(not TikTok.has_client() and TikTok.set_client("ck", "").contains("both"), "a client missing its secret is refused")
-	_ok(TikTok.set_client(" ck-1 ", " secret-1 ").is_empty() and TikTok.client() == {"client_key": "ck-1", "client_secret": "secret-1"},
+	_ok(TikTok.set_client(" ck-1 ", " secret-1 ").is_empty() and TikTok.client()
+		== {"client_key": "ck-1", "client_secret": "secret-1"},
 		"a client is kept, its spaces trimmed")
 	_ok(OS.get_name() == "Windows" or FileAccess.get_unix_permissions(TikTok._path("client.json")) == Files.OWNER_FILE,
 		"the client is owner read/write only")
@@ -240,12 +248,14 @@ func _post() -> void:
 	TikTok.queue(file, TikTok.post_of(meta, 30.0), rec)
 	var res: Dictionary = await _tt.resume()
 	_ok(res.has("error") and res["error"].contains("Everyone") and _fake.inits == 0 and not TikTok.pending().is_empty(),
-		"control: a privacy the account does not offer is refused before a byte is sent, and the upload waits (%s)" % res.get("error", ""))
+		"control: a privacy the account does not offer is refused before a byte is sent, and the upload waits (%s)"
+			% res.get("error", ""))
 	meta["tiktok"]["privacy"] = "FOLLOWER_OF_CREATOR"
 	TikTok.queue(file, TikTok.post_of(meta, 30.0), rec)
 	_fake.faults = {1: true}
 	res = await _tt.resume()
-	_ok(not res.has("error") and res.get("status") == "PUBLISH_COMPLETE", "posted through a dropped chunk (%s)" % res.get("error", ""))
+	_ok(not res.has("error") and res.get("status") == "PUBLISH_COMPLETE", "posted through a dropped chunk (%s)"
+		% res.get("error", ""))
 	var u: Dictionary = _fake.uploads.get(str(res.get("publish_id", "")), {})
 	_ok(u.get("data", PackedByteArray()) == FileAccess.get_file_as_bytes(file) and int(u.get("puts", 0)) == 4,
 		"the file arrived whole, in three chunks and one sent again")
@@ -255,7 +265,8 @@ func _post() -> void:
 		and pi.get("is_aigc") == true and int(pi.get("video_cover_timestamp_ms", 0)) == 2000,
 		"the post says what the card said; the account's turned-off Duets stay off (%s)" % str(pi))
 	_ok(str(res.get("url", "")) == "https://www.tiktok.com/@night/video/7300000000000000001"
-		and YouTube_uploads(rec).size() == 1 and TikTok.pending().is_empty(), "its link is made and recorded, nothing left pending")
+		and YouTube_uploads(rec).size() == 1 and TikTok.pending().is_empty(),
+			"its link is made and recorded, nothing left pending")
 
 
 static func YouTube_uploads(path: String) -> Array:
@@ -300,7 +311,8 @@ func _card() -> void:
 	card.exporter = ex
 	root.add_child(card)
 	var cap: Dictionary = card.capture()
-	_ok(cap["targets"] == ["youtube"] and cap["tiktok_mode"] == "draft" and cap["tiktok_privacy"] == "" and cap["tiktok_aigc"] == true
+	_ok(cap["targets"] == ["youtube"] and cap["tiktok_mode"] == "draft" and cap["tiktok_privacy"] == "" and cap["tiktok_aigc"]
+		== true
 		and cap["channel"] == "" and not card._tt.visible and card._yt_box.visible,
 		"a new card goes to YouTube alone, TikTok's rows hidden, a draft (%s)" % str(cap))
 	var names = load("res://src/ui/script_writer.gd").new()
@@ -312,7 +324,8 @@ func _card() -> void:
 	block.merge({"upload": true, "targets": ["youtube", "tiktok"], "tiktok_mode": "post", "tiktok_privacy": "SELF_ONLY",
 		"tiktok_comments": true, "tiktok_brand_own": true}, true)
 	card.apply(block)
-	_ok(card.capture() == block and card._tt.visible, "targets and TikTok's rows round-trip through the block (%s)" % str(card.capture()))
+	_ok(card.capture() == block and card._tt.visible, "targets and TikTok's rows round-trip through the block (%s)"
+		% str(card.capture()))
 	TikTok.forget_client()
 	_ok(str(card.meta({"tags": []}).get("refused", "")).contains("Client key"), "TikTok with no client is refused, saying so")
 	TikTok.set_client("ck-1", "secret-1")
@@ -323,7 +336,8 @@ func _card() -> void:
 	_ok(str(card.meta({"tags": []}).get("refused", "")).contains("Who sees it"), "...a post with no privacy picked, refused")
 	card.apply(block)
 	var m: Dictionary = card.meta({"tags": ["a"]})
-	_ok(not m.has("refused") and m.get("targets") == ["youtube", "tiktok"] and (m.get("tiktok", {}) as Dictionary).get("privacy") == "SELF_ONLY"
+	_ok(not m.has("refused") and m.get("targets") == ["youtube", "tiktok"] and (m.get("tiktok", {}) as Dictionary).get("privacy")
+		== "SELF_ONLY"
 		and (m.get("tiktok", {}) as Dictionary).get("comments") == true, "ready, the upload carries TikTok's part (%s)" % str(m))
 	card.apply(block.merged({"targets": ["youtube"]}, true))
 	_ok(not card.meta({"tags": []}).has("tiktok") and not card._tt.visible, "control: YouTube alone carries no TikTok part")
@@ -408,7 +422,8 @@ class FakeTikTok extends Node:
 			if f.get("client_key") != "ck-1" or f.get("client_secret") != "secret-1":
 				return _json(401, {"error": "invalid_client", "error_description": "no such client"})
 			if f.get("grant_type") == "authorization_code":
-				if f.get("code") != code or f.get("redirect_uri") != redirect or TikTok.challenge(str(f.get("code_verifier", ""))) != challenge:
+				if f.get("code") != code or f.get("redirect_uri") != redirect \
+					or TikTok.challenge(str(f.get("code_verifier", ""))) != challenge:
 					return _json(400, {"error": "invalid_grant", "error_description": "bad code"})
 				traded += 1
 				return _tokens(asked)
@@ -476,7 +491,8 @@ class FakeTikTok extends Node:
 		var b := int(range.get_slice("-", 1).get_slice("/", 0))
 		var n := int(range.get_slice("/", 1))
 		var have: PackedByteArray = u["data"]
-		if str(headers.get("content-type", "")) != "video/mp4" or n != int(u["size"]) or a != have.size() or b - a + 1 != body.size():
+		if str(headers.get("content-type", "")) != "video/mp4" or n != int(u["size"]) or a != have.size() or b - a + 1 \
+			!= body.size():
 			return {"status": 416}
 		have.append_array(body)
 		u["data"] = have

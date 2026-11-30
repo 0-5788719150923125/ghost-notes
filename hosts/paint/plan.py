@@ -65,7 +65,8 @@ class PlanPainter(Painter):
             getattr(self, "_" + how)(L)
             self.stage_done(L.get("name", how))
 
-    # --- where: loose, then exact --------------------------------------------------------------------------------------------------
+    # --- where: loose, then exact
+    # --------------------------------------------------------------------------------------------------
 
     def _color(self, c):
         # (...or the picture's own color where it says - {"at": a box}, the middle of what is there)
@@ -97,7 +98,8 @@ class PlanPainter(Painter):
         return self._soft_lab[key]
 
     def _within(self, w):
-        """Where `w` says, loosely: "all"; a box [x0, y0, x1, y1]; a polygon [[x, y], ...]; or a list of boxes and polygons (mm)."""
+        """Where `w` says, loosely: "all"; a box [x0, y0, x1, y1]; a polygon [[x, y], ...]; or a list of boxes and polygons
+        (mm)."""
         if w in (None, "all"):
             return self.ref.face.copy()
         def is_box(s):
@@ -118,11 +120,12 @@ class PlanPainter(Painter):
         return (np.asarray(im) > 0) & self.ref.face
 
     def mask(self, L):
-        """WHERE LAYER `L` GOES, exact: inside `within`, the points nearer `near` than `versus` (the picture softened to `smooth`), the
-        shape cleaned."""
+        """WHERE LAYER `L` GOES, exact: inside `within`, the points nearer `near` than `versus` (the picture softened to
+        `smooth`), the shape cleaned."""
         M = self._within(L.get("within", "all"))
         smooth = float(L.get("smooth", 0.6))
-        # (...or GIVEN WHOLE - a layer's own alpha, made from the step that painted it, never guessed from colors - layers_paint.py)
+        # (...or GIVEN WHOLE - a layer's own alpha, made from the step that painted it, never guessed from colors -
+        # layers_paint.py)
         if L.get("mask") is not None:
             M = M & np.asarray(L["mask"], bool)
         if "near" in L:
@@ -135,8 +138,8 @@ class PlanPainter(Painter):
                 dv = np.min(np.linalg.norm(lab[..., None, :] - vs[None, None], axis=-1), axis=-1)
                 sel &= dn < dv
             M &= sel
-        # (...or by lightness against the base - `darker` / `lighter` by that much: a brow's sheen is a grey nearer the plum shadow under it
-        # than black, but far darker than the face)
+        # (...or by lightness against the base - `darker` / `lighter` by that much: a brow's sheen is a grey nearer the plum
+        # shadow under it than black, but far darker than the face)
         if ("darker" in L or "lighter" in L) and self.base_col is not None:
             lab = self._ref_soft(min(smooth, 1.0))
             bl = oklab(dec(self.base_col))[0]
@@ -149,15 +152,16 @@ class PlanPainter(Painter):
             st = ndimage.generate_binary_structure(2, 1)
             M = ndimage.binary_opening(M, st, iterations=r)
             M = ndimage.binary_closing(M, st, iterations=r)
-            # (...its edge a painter's curve: the signed distance to its edge softened and cut at zero - a curve's wobble smaller than
-            # `smooth` gone, its corners kept rounder than a picture's pixels)
+            # (...its edge a painter's curve: the signed distance to its edge softened and cut at zero - a curve's wobble smaller
+            # than `smooth` gone, its corners kept rounder than a picture's pixels)
             M = smooth_shape(M, r)
         if L.get("fill_holes"):
             M = ndimage.binary_fill_holes(M)
-        # (...made the same both sides of the face where it is - `mirror`: the axis in mm, or true for the face's middle: a pair of lips
-        # read off a picture's shading come out lopsided)
+        # (...made the same both sides of the face where it is - `mirror`: the axis in mm, or true for the face's middle: a pair
+        # of lips read off a picture's shading come out lopsided)
         if L.get("mirror"):
-            ax = float(L["mirror"]) if not isinstance(L["mirror"], bool) else float(np.nonzero(self.ref.face)[1].mean() + 0.5) / PX
+            ax = float(L["mirror"]) if not isinstance(L["mirror"],
+                bool) else float(np.nonzero(self.ref.face)[1].mean() + 0.5) / PX
             cols = np.arange(self.ref.w)
             src = np.clip(np.round(2 * ax * PX - cols - 1).astype(int), 0, self.ref.w - 1)
             both = (M.astype(float) + M[:, src].astype(float)) * 0.5
@@ -177,8 +181,8 @@ class PlanPainter(Painter):
         return M & self.ref.face
 
     def paint_of(self, L, M, pure=False):
-        """A layer's paint (sRGB, name): as named, else the paint or mix nearest its picture over `M`. `pure`: one pot's paint, never a
-        mix - whatever is named, the paint nearest it."""
+        """A layer's paint (sRGB, name): as named, else the paint or mix nearest its picture over `M`. `pure`: one pot's paint,
+        never a mix - whatever is named, the paint nearest it."""
         p = L.get("paint", "auto")
         names, cols = self.opt_names, self.opt_cols
         if pure:
@@ -205,11 +209,12 @@ class PlanPainter(Painter):
         j = int(np.argmin(np.linalg.norm((opt_lab - med) * self.HUE, axis=1)))
         return cols[j], names[j]
 
-    # --- what each layer is ------------------------------------------------------------------------------------------------------
+    # --- what each layer is
+    # ------------------------------------------------------------------------------------------------------
 
     def _base(self, L):
-        """The base: one paint patted over the whole face with the sponge until it is whole - one pot's paint, never a mix: a sponge
-        is loaded from one pot, and the show takes it there."""
+        """The base: one paint patted over the whole face with the sponge until it is whole - one pot's paint, never a mix: a
+        sponge is loaded from one pot, and the show takes it there."""
         M = self.ref.face
         # (...its paint the picture's where it is plainest - `sample`, a box or polygon - or as named)
         col, name = self.paint_of(L, self._within(L.get("sample", "all")), pure=True)
@@ -235,13 +240,15 @@ class PlanPainter(Painter):
                 ang, off = self.rng.uniform(0, 2 * np.pi), step * PAT_WANDER * np.sqrt(self.rng.uniform())
                 c = np.array([x + off * np.cos(ang), y + off * np.sin(ang)])
                 if self._near_face(c, r * 0.7):
-                    self._force(mk.sponge_print(self.cv, c, r, col, name, self.hand.load, 1.0, False, int(self.rng.integers(1 << 30))), c)
-        # (...pressed again with its face wherever it is still thin, a cell at a time (its corner, a press for every gap, would make
-        # the base ten minutes long) - until it is even: twice over what was under 0.8, so the skin's tan does not show through)
+                    self._force(mk.sponge_print(self.cv, c, r, col, name, self.hand.load, 1.0, False,
+                        int(self.rng.integers(1 << 30))), c)
+        # (...pressed again with its face wherever it is still thin, a cell at a time (its corner, a press for every gap, would
+        # make the base ten minutes long) - until it is even: twice over what was under 0.8, so the skin's tan does not show
+        # through)
         for _ in range(BASE_PASSES):
             thin = face & (ndimage.gaussian_filter(self.cv.alp, PX * 0.75) < BASE_EVEN)
-            # (...each thin patch whole, wherever it lies - a press at its middle, or, larger than a press, presses spread over it a press
-            # apart: cut by a grid of cells, a gap across a cell's border would be pressed twice, or not at all)
+            # (...each thin patch whole, wherever it lies - a press at its middle, or, larger than a press, presses spread over it
+            # a press apart: cut by a grid of cells, a gap across a cell's border would be pressed twice, or not at all)
             comps, n = ndimage.label(thin)
             cents = []
             step = r * 1.25 * PX
@@ -263,11 +270,12 @@ class PlanPainter(Painter):
             if not cents:
                 break
             for i in self._tour(cents):
-                self._force(mk.sponge_print(self.cv, cents[i], r, col, name, self.hand.load, 1.0, False, int(self.rng.integers(1 << 30))), cents[i])
+                self._force(mk.sponge_print(self.cv, cents[i], r, col, name, self.hand.load, 1.0, False,
+                    int(self.rng.integers(1 << 30))), cents[i])
 
     def _fill(self, L):
-        """A shape filled solid: along its contours, a brush as thick as each part of it is, and filled again wherever paint is still
-        thin - no bare skin left showing."""
+        """A shape filled solid: along its contours, a brush as thick as each part of it is, and filled again wherever paint is
+        still thin - no bare skin left showing."""
         M = self.mask(L)
         if not M.any():
             return
@@ -306,8 +314,8 @@ class PlanPainter(Painter):
             todo = left
 
     def _contours(self, M, bx, col, name, tool, th, th_map=None):
-        """`M` (box `bx`) filled along its contours with `tool` in `col` at thickness `th` - or, given `th_map` (the whole canvas), as
-        thick at each point of each stroke as the map says there."""
+        """`M` (box `bx`) filled along its contours with `tool` in `col` at thickness `th` - or, given `th_map` (the whole
+        canvas), as thick at each point of each stroke as the map says there."""
         hw = TOOLS[tool]["mm"] * 0.5
         self.hand.take(tool)
         self.hand.need(name)
@@ -328,8 +336,8 @@ class PlanPainter(Painter):
             ls = lines_mod._follow(sk, np.ones(sk.shape), np.zeros(sk.shape + (3,)), np.ones(sk.shape), PX)
             half = min(hw, d + 0.5) if li == 0 else hw
             for l in ls:
-                # (...each ring a smooth curve, the outer one cut in: crisp at its outer edge, as a painter draws a shape's edge before
-                # filling it - the pixel ring would lay every wobble of the picture's edge)
+                # (...each ring a smooth curve, the outer one cut in: crisp at its outer edge, as a painter draws a shape's edge
+                # before filling it - the pixel ring would lay every wobble of the picture's edge)
                 path = smooth_path(l["pts"], max(self.EDGE_SMOOTH, d * 0.3), closed=_is_closed(l["pts"]))
                 cut = li == 0 and th >= 0.9
                 for chunk in _chunks(path, 45.0):
@@ -341,13 +349,16 @@ class PlanPainter(Painter):
                         th_pts = th_map[qi[:, 1], qi[:, 0]]
                         if th_pts.max() < 0.04:
                             continue
-                        m = mk.brush_stroke(self.cv, pts, max(half, hw * mk.TIP_LEAST), col, name, th_pts, self.hand.load, "shade", tool,
+                        m = mk.brush_stroke(self.cv, pts, max(half, hw * mk.TIP_LEAST), col, name, th_pts, self.hand.load,
+                            "shade", tool,
                                             belly=0.8, edge=0.4, streak=(0.03, 0.2, 0.2), seed=int(self.rng.integers(1 << 30)))
                         self.try_lay(m, self.ref.lab, -1e9)
                         continue
-                    # (...a fill's strokes laid wet into each other: little bristle streaking - ring after streaked ring shows as bands)
+                    # (...a fill's strokes laid wet into each other: little bristle streaking - ring after streaked ring shows as
+                    # bands)
                     m = mk.brush_stroke(self.cv, pts, max(half, hw * mk.TIP_LEAST), col, name, th, self.hand.load,
-                                        "glaze" if th < 0.9 else "sweep", tool, belly=0.75 if th < 0.9 else (0.1 if cut else 0.45),
+                                        "glaze" if th < 0.9 else "sweep", tool,
+                                            belly=0.75 if th < 0.9 else (0.1 if cut else 0.45),
                                         edge=0.12 if cut else 0.3, tail=0.0 if cut else mk.TAIL, streak=(0.04, 0.3, 0.3),
                                         seed=int(self.rng.integers(1 << 30)))
                     if th >= 0.9 and self._done_under(m, col) > self.DONE:
@@ -360,9 +371,9 @@ class PlanPainter(Painter):
             self.try_lay(mk.dab(self.cv, c, max(thick, 0.3), col, name, 1.0, th, tool), self.ref.lab, -1e9, c)
 
     def _strokes(self, L):
-        """A long shape drawn as a hand draws it - a drip, a brow, a lid's line: one stroke along its middle, pressed to its width at
-        every point (thick where it is thick, tapering where it tapers), pulled the way it runs - a drip downward. Filled round its
-        contours, a drip would be outlined both sides and gone over again."""
+        """A long shape drawn as a hand draws it - a drip, a brow, a lid's line: one stroke along its middle, pressed to its width
+        at every point (thick where it is thick, tapering where it tapers), pulled the way it runs - a drip downward. Filled round
+        its contours, a drip would be outlined both sides and gone over again."""
         M = self.mask(L)
         if not M.any():
             return
@@ -377,7 +388,8 @@ class PlanPainter(Painter):
         down = L.get("down", False)
         spur = float(L.get("spur", 1.5))
         jobs = []
-        # (...a shape drawn as ONE stroke - `one`: a brow, a lid's line - its spine alone, each part's longest path, never its spurs)
+        # (...a shape drawn as ONE stroke - `one`: a brow, a lid's line - its spine alone, each part's longest path, never its
+        # spurs)
         if L.get("one"):
             comps, n = ndimage.label(M)
             best = {}
@@ -393,8 +405,8 @@ class PlanPainter(Painter):
             if np.linalg.norm(np.diff(pts, axis=0), axis=1).sum() < spur:
                 continue
             half = l["half"]
-            # (...smoothed along its length, its width eased, and pulled out to its points along its ends' way - a thinned line of pixels
-            # wobbles, and stops short of a tapering tip by half its width)
+            # (...smoothed along its length, its width eased, and pulled out to its points along its ends' way - a thinned line of
+            # pixels wobbles, and stops short of a tapering tip by half its width)
             pts, half = smooth_stroke(pts, half, float(L.get("line_smooth", 1.2)), PX)
             if down and pts[0][1] > pts[-1][1]:
                 pts, half = pts[::-1], half[::-1]
@@ -404,13 +416,15 @@ class PlanPainter(Painter):
             w = np.clip(half + float(L.get("spill", 0.4)), hw * mk.TIP_LEAST, hw)
             for chunk_i, chunk in enumerate(_chunks(pts, 70.0)):
                 k0 = int(np.argmin(np.linalg.norm(pts - chunk[0], axis=1)))
-                ww = np.interp(np.arange(len(chunk)), [0, len(chunk) - 1], [w[min(k0, len(w) - 1)], w[min(k0 + len(chunk) - 1, len(w) - 1)]]) \
+                ww = np.interp(np.arange(len(chunk)), [0, len(chunk) - 1], [w[min(k0, len(w) - 1)], w[min(k0 + len(chunk) - 1,
+                    len(w) - 1)]]) \
                     if len(w) != len(chunk) else w
-                m = mk.brush_stroke(self.cv, chunk, ww, col, name, float(L.get("th", 1.0)), self.hand.load, "sweep", tool, belly=0.15,
+                m = mk.brush_stroke(self.cv, chunk, ww, col, name, float(L.get("th", 1.0)), self.hand.load, "sweep", tool,
+                    belly=0.15,
                                     streak=(0.05, 0.4, 0.4), seed=int(self.rng.integers(1 << 30)))
                 self.try_lay(m, self.ref.lab, -1e9)
-        # (...and whatever of it is still bare, filled - only a real gap, and never round a shape drawn as one stroke: touched up along
-        # every edge, a brow comes out beaded)
+        # (...and whatever of it is still bare, filled - only a real gap, and never round a shape drawn as one stroke: touched up
+        # along every edge, a brow comes out beaded)
         if L.get("one"):
             return
         left = M & (delta(self.cv.lab(), oklab(dec(col))[None, None, :]) > 12)
@@ -419,9 +433,10 @@ class PlanPainter(Painter):
             self._solid(left, col, name, 1.0, None, passes=1)
 
     def _correct(self, L):
-        """Going back over what came out wrong, as e-David does with its camera (Deussen et al. 2012): each shape layer before this one
-        looked at again - where its shape still does not show its paint, though the picture wants it there, marks added, and only marks
-        that bring the canvas nearer the picture; a layer no mark helps any more is left. Never over work already right."""
+        """Going back over what came out wrong, as e-David does with its camera (Deussen et al. 2012): each shape layer before
+        this one looked at again - where its shape still does not show its paint, though the picture wants it there, marks added,
+        and only marks that bring the canvas nearer the picture; a layer no mark helps any more is left. Never over work already
+        right."""
         done = []
         for P in self._layers_before:
             if P.get("how") not in ("fill", "strokes", "dots", "outline"):
@@ -452,7 +467,8 @@ class PlanPainter(Painter):
     def _contours_checked(self, M, bx, col, name, tool):
         """`_contours`, every stroke weighed: laid only if it brings the canvas nearer the picture."""
         keep = self.try_lay
-        self.try_lay = lambda m, target, least, start=None, paint=None, soft=0.0: keep(m, target, max(least, 0.5), start, paint, soft)
+        self.try_lay = lambda m, target, least, start=None, paint=None, soft=0.0: keep(m, target, max(least, 0.5), start, paint,
+            soft)
         try:
             self._contours(M, bx, col, name, tool, 1.0)
         finally:
@@ -474,9 +490,9 @@ class PlanPainter(Painter):
         return float((d[touched] < 6.0).mean())
 
     def _spatter(self, L):
-        """SPATTER: a loaded brush flicked - a stiff one's drops bold and few, a fan's or a toothbrush's fine and many - flick by flick over
-        the shape, each throwing its drops ahead of it, those past the shape's edge kept only a little way out: noise round an eye, the
-        speckle in rust (the trade: a faster flick throws more drops, a thinner paint a finer mist)."""
+        """SPATTER: a loaded brush flicked - a stiff one's drops bold and few, a fan's or a toothbrush's fine and many - flick by
+        flick over the shape, each throwing its drops ahead of it, those past the shape's edge kept only a little way out: noise
+        round an eye, the speckle in rust (the trade: a faster flick throws more drops, a thinner paint a finer mist)."""
         M = self.mask(L)
         if not M.any():
             return
@@ -504,13 +520,14 @@ class PlanPainter(Painter):
                 m.pre = self.cv.pre[m.sl] + (m.pre - self.cv.pre[m.sl]) * keep[..., None]
             self.try_lay(m, self.ref.lab, -1e9, pts[i])
 
-    # --- color worked on the face: shading, gradients, textured fills ------------------------------------------------------------
-    # A touch of black darkens a region; while the paint is wet, feathering the region between two colors blends them into a new one.
+    # --- color worked on the face: shading, gradients, textured fills
+    # ------------------------------------------------------------ A touch of black darkens a region; while the paint is wet,
+    # feathering the region between two colors blends them into a new one.
 
     def _amount(self, M, col, most=0.9, soft=1.5, target=None):
-        """HOW MUCH OF PAINT `col` EACH POINT OF `M` WANTS laid over what is there now to come nearest the picture: the share along the
-        line from the canvas's color to the paint's (linear light) that lands nearest the picture's, softened over `soft` mm - a tone,
-        never a texture - and no more than `most`."""
+        """HOW MUCH OF PAINT `col` EACH POINT OF `M` WANTS laid over what is there now to come nearest the picture: the share
+        along the line from the canvas's color to the paint's (linear light) that lands nearest the picture's, softened over
+        `soft` mm - a tone, never a texture - and no more than `most`."""
         c = self.cv.shown()
         r = dec(self.ref.srgb if target is None else np.asarray(target))
         r = np.stack([ndimage.gaussian_filter(r[..., k], soft * PX * 0.5) for k in range(3)], -1)
@@ -521,8 +538,9 @@ class PlanPainter(Painter):
         return ndimage.gaussian_filter(a, soft * PX) * (ndimage.gaussian_filter(M.astype(float), PX * 0.5) > 0.3)
 
     def _shade(self, L):
-        """A TOUCH OF A PAINT WORKED INTO A REGION: laid heavier where the picture wants more of it and fading to nothing where it wants
-        none - a region darkened with black, warmed with rust - then feathered while it is wet, so it is a gradient, never a coat."""
+        """A TOUCH OF A PAINT WORKED INTO A REGION: laid heavier where the picture wants more of it and fading to nothing where it
+        wants none - a region darkened with black, warmed with rust - then feathered while it is wet, so it is a gradient, never a
+        coat."""
         M = self.mask(L)
         if not M.any():
             return
@@ -531,8 +549,8 @@ class PlanPainter(Painter):
                else self._amount(M, col, float(L.get("most", 0.85)), float(L.get("soft", 1.5)), L.get("target"))) / mk.FILM
         if amt.max() < 0.05:
             return
-        # (...only where it is wanted - `least` of it at the least: shading asked over the whole face would stroke every inch of it,
-        # most strokes laying nothing the picture needed - with a broad soft brush, the fewer strokes)
+        # (...only where it is wanted - `least` of it at the least: shading asked over the whole face would stroke every inch of
+        # it, most strokes laying nothing the picture needed - with a broad soft brush, the fewer strokes)
         M = smooth_shape(M & (amt > float(L.get("least", 0.08))), int(PX * 1.5))
         if not M.any():
             return
@@ -545,12 +563,12 @@ class PlanPainter(Painter):
             self._feather_area(M, float(L.get("reach", 2.0)), L.get("blend_tool"), passes=int(L.get("passes", 1)))
 
     def _feather_area(self, M, reach, tool=None, passes=1, wet=True):
-        """THE WHOLE OF `M` WORKED OVER WITH A CLEAN BRUSH WHILE IT IS WET: pulls along its contours, each moving the paint under it about
-        `reach` mm each way - the colors laid side by side run into each other and make new ones between."""
+        """THE WHOLE OF `M` WORKED OVER WITH A CLEAN BRUSH WHILE IT IS WET: pulls along its contours, each moving the paint under
+        it about `reach` mm each way - the colors laid side by side run into each other and make new ones between."""
         tool = tool or ("blender" if "blender" in self.tools else "round")
         dt = ndimage.distance_transform_edt(M)
-        # A careful hand: every pull's touch inside `M` - its outermost a whole touch in from the edge - and a brush that fits where
-        # `M` is narrower than the fat one's touch
+        # A careful hand: every pull's touch inside `M` - its outermost a whole touch in from the edge - and a brush that fits
+        # where `M` is narrower than the fat one's touch
         for smaller in ("blender", "flat", "round"):
             if TOOLS[tool]["mm"] * 0.3 * PX <= dt.max() or TOOLS[tool]["mm"] <= TOOLS[smaller]["mm"] or smaller not in self.tools:
                 continue
@@ -568,16 +586,18 @@ class PlanPainter(Painter):
                     path = smooth_path(l["pts"], 1.5, closed=_is_closed(l["pts"]))
                     for chunk in _chunks(path, 40.0):
                         if len(chunk) >= 2:
-                            # (...drawn as a hand draws it, now and then slipping past where it meant to go, dragging what it moves)
-                            m = mk.soften(self._seen(), mk.slipped(chunk, half, self._pull_seed(chunk)), half, reach, 0.9, "wet_blend", tool,
+                            # (...drawn as a hand draws it, now and then slipping past where it meant to go, dragging what it
+                            # moves)
+                            m = mk.soften(self._seen(), mk.slipped(chunk, half, self._pull_seed(chunk)), half, reach, 0.9,
+                                "wet_blend", tool,
                                           drag=FEATHER_DRAG)
                             self.try_lay(m, self.ref.lab, -1e9)
                 d += half * 1.4
 
     def _seen(self):
-        """THE CANVAS AS A CLEAN BRUSH TAKES PAINT UP FROM IT ([TAKE_INSIDE]): where it takes nothing up (`untaken`, while set - else where
-        the hand keeps out, `keep_out`), the paint nearest it there that it may take - so a pull carries nothing out of there; the canvas
-        itself where nothing is."""
+        """THE CANVAS AS A CLEAN BRUSH TAKES PAINT UP FROM IT ([TAKE_INSIDE]): where it takes nothing up (`untaken`, while set -
+        else where the hand keeps out, `keep_out`), the paint nearest it there that it may take - so a pull carries nothing out of
+        there; the canvas itself where nothing is."""
         keep = getattr(self, "untaken", None)
         if keep is None:
             keep = getattr(self, "keep_out", None)
@@ -594,13 +614,15 @@ class PlanPainter(Painter):
         return cv
 
     def _pull_seed(self, pts):
-        """A pull's own seed: where it begins and how many marks came before it - the same painting slips the same way every time."""
+        """A pull's own seed: where it begins and how many marks came before it - the same painting slips the same way every
+        time."""
         return len(self.laid) * 7919 + int(abs(float(pts[0][0])) * 37 + abs(float(pts[0][1])) * 101)
 
     def _smudge(self, L):
-        """A large smudge, as strong as asked: a fat brush, clean and damp, worked over a band either side of a shape's edge (`band` mm)
-        - or over the whole shape (`whole`) - each pull `size` mm across, moving the paint under it about `reach` mm, with `strength`
-        (0-1): a region's paints run out into what is round them, as the picture's fade into the white."""
+        """A large smudge, as strong as asked: a fat brush, clean and damp, worked over a band either side of a shape's edge
+        (`band` mm)
+        - or over the whole shape (`whole`) - each pull `size` mm across, moving the paint under it about `reach` mm, with
+        `strength` (0-1): a region's paints run out into what is round them, as the picture's fade into the white."""
         M = self.mask(L)
         if not M.any():
             return
@@ -626,13 +648,15 @@ class PlanPainter(Painter):
             if not S.any():
                 break
             ring = S & ~ndimage.binary_erosion(S)
-            ls = lines_mod._follow(lines_mod._thin(ring), np.ones(area.shape), np.zeros(area.shape + (3,)), np.ones(area.shape), PX)
+            ls = lines_mod._follow(lines_mod._thin(ring), np.ones(area.shape), np.zeros(area.shape + (3,)), np.ones(area.shape),
+                PX)
             for l in self._tour_lines(ls):
                 path = smooth_path(l["pts"], 2.0, closed=_is_closed(l["pts"]))
                 for chunk in _chunks(path, 45.0):
                     if len(chunk) >= 2:
                         # (...as a hand draws it, dragging the color out past the edge it fades - [method _feather_area])
-                        self.try_lay(mk.soften(self._seen(), mk.slipped(chunk, half, self._pull_seed(chunk)), half, reach, strength, "smudge", tool,
+                        self.try_lay(mk.soften(self._seen(), mk.slipped(chunk, half, self._pull_seed(chunk)), half, reach,
+                            strength, "smudge", tool,
                                                drag=SMUDGE_DRAG), self.ref.lab, least)
             d += half * 1.2
 
@@ -650,9 +674,9 @@ class PlanPainter(Painter):
         return out
 
     def _gradient(self, L):
-        """A SHAPE IN SEVERAL PAINTS RUN TOGETHER WET: each of `paints` laid where the picture is nearest it, a little past its border
-        into its neighbours, the lightest first; then the borders between them worked with a clean brush while wet, as wide as the
-        picture's own transition is soft (`reach`) - two paints side by side mixed on the face into the colors between."""
+        """A SHAPE IN SEVERAL PAINTS RUN TOGETHER WET: each of `paints` laid where the picture is nearest it, a little past its
+        border into its neighbours, the lightest first; then the borders between them worked with a clean brush while wet, as wide
+        as the picture's own transition is soft (`reach`) - two paints side by side mixed on the face into the colors between."""
         M = self.mask(L)
         if not M.any():
             return
@@ -679,9 +703,9 @@ class PlanPainter(Painter):
                            L.get("blend_tool"), passes=int(L.get("passes", 1)))
 
     def _texture(self, L):
-        """A TEXTURED FILL: the whole shape stippled with the sponge, press by press until no skin shows, each press in whichever of
-        `paints` the picture is nearest where it lands - one paint at a time, the lightest first - pressure, size and turn varied: the
-        grain and the color's play come from the presses, never a smooth fill speckled after."""
+        """A TEXTURED FILL: the whole shape stippled with the sponge, press by press until no skin shows, each press in whichever
+        of `paints` the picture is nearest where it lands - one paint at a time, the lightest first - pressure, size and turn
+        varied: the grain and the color's play come from the presses, never a smooth fill speckled after."""
         M = self.mask(L)
         if not M.any():
             return
@@ -715,7 +739,8 @@ class PlanPainter(Painter):
                     return
                 k = float(self.rng.uniform(0.75, 1.25))
                 m = mk.sponge_print(self.cv, mine[i], rr * k / 0.38, col, name, min(self.hand.load, float(L.get("load", 0.9))),
-                                    float(L.get("press", 0.8)) * float(self.rng.uniform(0.7, 1.15)), True, int(self.rng.integers(1 << 30)),
+                                    float(L.get("press", 0.8)) * float(self.rng.uniform(0.7, 1.15)), True,
+                                        int(self.rng.integers(1 << 30)),
                                     kind="stipple", ragged=rr * k * 0.35)
                 if m is not None:
                     keep = inside[m.sl]
@@ -731,8 +756,8 @@ class PlanPainter(Painter):
             self._solid(M, col, name, float(L.get("th", 0.4)), L.get("tool", "flat"), passes=1)
 
     def _stipple(self, L):
-        """A TEXTURE APPROXIMATED: the sponge's corner pressed lightly at scattered places inside the shape - `density` of it covered, the
-        presses `size` mm across - never the picture's texture copied a fleck at a time."""
+        """A TEXTURE APPROXIMATED: the sponge's corner pressed lightly at scattered places inside the shape - `density` of it
+        covered, the presses `size` mm across - never the picture's texture copied a fleck at a time."""
         M = self.mask(L)
         if not M.any():
             return
@@ -756,11 +781,12 @@ class PlanPainter(Painter):
         for i in self._tour(pts):
             if self.hand.t > t_end:
                 break
-            # (...each pounce its own: pressed harder or lighter, a little larger or smaller, the sponge turned between: the same press
-            # over and over lays polka dots)
+            # (...each pounce its own: pressed harder or lighter, a little larger or smaller, the sponge turned between: the same
+            # press over and over lays polka dots)
             k = float(self.rng.uniform(0.7, 1.3))
             pr = float(L.get("press", 0.6)) * float(self.rng.uniform(0.6, 1.2))
-            m = mk.sponge_print(self.cv, pts[i], rr * k / 0.38, col, name, min(self.hand.load, float(L.get("load", 0.75))), min(pr, 1.0), True,
+            m = mk.sponge_print(self.cv, pts[i], rr * k / 0.38, col, name, min(self.hand.load, float(L.get("load", 0.75))),
+                min(pr, 1.0), True,
                                 int(self.rng.integers(1 << 30)), kind="stipple", ragged=rr * k * 0.35)
             if m is not None:
                 # (...kept to its shape: what a press lays past the shape's edge fades out within a millimeter)
@@ -796,11 +822,13 @@ class PlanPainter(Painter):
         w = L.get("within", "all")
         if w != "all":
             big = self._within(w)
-            hi_m = np.asarray(Image.fromarray(big.astype(np.uint8) * 255).resize((self.ref.hi.shape[1], self.ref.hi.shape[0]))) > 0
+            hi_m = np.asarray(Image.fromarray(big.astype(np.uint8) * 255).resize((self.ref.hi.shape[1],
+                self.ref.hi.shape[0]))) > 0
             inside &= hi_m
         if L.get("lines_from") is not None:
             # (...the lines its own step painted, found on that step's picture - layers_paint.py)
-            found, _ = lines_mod.find(np.asarray(L["lines_from"]), PX, np.asarray(L.get("mask", self.ref.face), bool) & self.ref.face)
+            found, _ = lines_mod.find(np.asarray(L["lines_from"]), PX, np.asarray(L.get("mask", self.ref.face),
+                bool) & self.ref.face)
             # (...those its step laid in this paint, where it says which - layers_paint.laid_paints)
             if L.get("keep") is not None:
                 found = [l for l in found if L["keep"](l)]
@@ -816,8 +844,8 @@ class PlanPainter(Painter):
                     continue
                 keep.append(l)
             found = keep
-        # (...or by how they stand against the base - `darker`: lightness under it by that much; `warmer`: yellower by that much - a
-        # hairline's color, averaged with what is round it, is a grey that is near no paint)
+        # (...or by how they stand against the base - `darker`: lightness under it by that much; `warmer`: yellower by that much -
+        # a hairline's color, averaged with what is round it, is a grey that is near no paint)
         if self.base_col is not None and ("darker" in L or "warmer" in L):
             b = oklab(dec(self.base_col))
             found = [l for l in found if ("darker" not in L or l["lab"][0] < b[0] - float(L["darker"]))
@@ -846,7 +874,8 @@ class PlanPainter(Painter):
             order = self._tour([l["pts"][0] for l in found])
         for o in order:
             l = found[o]
-            # (...smoothed along its length; drawn straight where it all but is - `straight`: always - as a seam is drawn with one sure pull)
+            # (...smoothed along its length; drawn straight where it all but is - `straight`: always - as a seam is drawn with one
+            # sure pull)
             l = dict(l)
             pts = smooth_path(l["pts"], float(L.get("line_smooth", 0.5)), closed=False)
             straight = L.get("straight") or _nearly_straight(pts, float(L.get("straight_tol", 0.35)))
@@ -869,8 +898,8 @@ class PlanPainter(Painter):
             self.try_lay(m, target, -1e9 if L.get("all") else 0.0, soft=self.LINE_SOFT * PX)
 
     def _dots(self, L):
-        """ROUND THINGS MADE ROUND: each part of the shape a dot at its middle, as wide as the part - a handle's end for a small one, a
-        brush's tip pressed to the size for a larger."""
+        """ROUND THINGS MADE ROUND: each part of the shape a dot at its middle, as wide as the part - a handle's end for a small
+        one, a brush's tip pressed to the size for a larger."""
         M = self.mask(L)
         if not M.any():
             return
@@ -905,7 +934,8 @@ class PlanPainter(Painter):
                 m = mk.dot(self.cv, pts[i], r / 0.9, col, name, 1.0, tool)
             else:
                 hw = TOOLS[tool]["mm"] * 0.5
-                m = mk.dab(self.cv, pts[i], hw, col, name, float(np.clip((r / hw - mk.TIP_LEAST) / (1 - mk.TIP_LEAST), 0, 1)), 1.0, tool)
+                m = mk.dab(self.cv, pts[i], hw, col, name, float(np.clip((r / hw - mk.TIP_LEAST) / (1 - mk.TIP_LEAST), 0, 1)),
+                    1.0, tool)
             self.try_lay(m, self.ref.lab, -1e9, pts[i])
 
     def _blobs_in(self, L, M):
@@ -948,10 +978,12 @@ class PlanPainter(Painter):
                 self.try_lay(m, self.ref.lab, -1e9 if L.get("all") else 0.0)
 
 
-# --- curves a hand draws ------------------------------------------------------------------------------------------------------------
+# --- curves a hand draws
+# ------------------------------------------------------------------------------------------------------------
 
 def smooth_shape(M, r):
-    """Shape `M` with its edge made a smooth curve: its signed distance (inside positive) softened by `r` pixels and cut at zero."""
+    """Shape `M` with its edge made a smooth curve: its signed distance (inside positive) softened by `r` pixels and cut at
+    zero."""
     if not M.any():
         return M
     sdf = ndimage.distance_transform_edt(M) - ndimage.distance_transform_edt(~M)
@@ -963,8 +995,8 @@ def _is_closed(pts, near=1.0):
 
 
 def smooth_path(pts, sigma, closed=False):
-    """Path `pts` (mm) smoothed along its length by `sigma` mm - a closed one all round, an open one with its ends kept - points 0.25 mm
-    apart."""
+    """Path `pts` (mm) smoothed along its length by `sigma` mm - a closed one all round, an open one with its ends kept - points
+    0.25 mm apart."""
     pts = np.asarray(pts, dtype=float)
     if len(pts) < 3 or sigma <= 0:
         return pts
@@ -987,8 +1019,8 @@ def smooth_path(pts, sigma, closed=False):
 
 
 def smooth_stroke(pts, half, sigma, px):
-    """A stroke's spine `pts` and widths `half` smoothed by `sigma` mm, and pulled out at each end along its way by that end's width -
-    to the point its taper comes to."""
+    """A stroke's spine `pts` and widths `half` smoothed by `sigma` mm, and pulled out at each end along its way by that end's
+    width - to the point its taper comes to."""
     path = smooth_path(pts, sigma, closed=False)
     h = np.interp(np.linspace(0, 1, len(path)), np.linspace(0, 1, len(half)), half)
     h = ndimage.gaussian_filter1d(h, max(sigma / 0.25, 1.0), mode="nearest")
@@ -1003,7 +1035,8 @@ def smooth_stroke(pts, half, sigma, px):
 
 
 def _nearly_straight(pts, tol):
-    """Whether path `pts` (mm) strays no further than `tol` from the straight line between its ends, and is long enough to be a line."""
+    """Whether path `pts` (mm) strays no further than `tol` from the straight line between its ends, and is long enough to be a
+    line."""
     a, b = pts[0], pts[-1]
     L = float(np.linalg.norm(b - a))
     if L < 6.0:

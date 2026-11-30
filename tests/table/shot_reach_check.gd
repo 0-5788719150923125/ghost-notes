@@ -2,8 +2,8 @@ extends Node
 
 ## What a table played hides out of the shot for nobody ([method TableFormat.hide_idle], [ShotReach]), on a fixture of its own:
 ##
-##   - a thing written out past the frame's side that no act names, with no flame and no shadow in the frame, is hidden; the control,
-##     the same thing named by an act, stands;
+##   - a thing written out past the frame's side that no act names, with no flame and no shadow in the frame, is hidden; the
+##     control, the same thing named by an act, stands;
 ##   - a candle out past the other side gives light and stands, and a tall thing between it and the frame throws its shadow in and
 ##     stands (control: the candle taken off, the tall thing is hidden);
 ##   - a thing in the shot is never hidden;
@@ -58,8 +58,10 @@ func _run() -> void:
 	_script = CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "spread", "card": 0, "text": "Done."}])
 
-	var candle := {"name": "candle", "at": [74, -6], "parts": [{"shape": "lathe", "profile": [[0, 0], [2.2, 0], [2.2, 14], [0, 14]], "material": "wax", "wick": true}]}
-	var things := [_box("jar", [8, 10, 8], [-64, 6]), _box("screen", [3, 22, 12], [60, -4]), candle, _box("bowl", [10, 5, 10], [0, -22])]
+	var candle := {"name": "candle", "at": [74, -6],
+		"parts": [{"shape": "lathe", "profile": [[0, 0], [2.2, 0], [2.2, 14], [0, 14]], "material": "wax", "wick": true}]}
+	var things := [_box("jar", [8, 10, 8], [-64, 6]), _box("screen", [3, 22, 12], [60, -4]), candle,
+		_box("bowl", [10, 5, 10], [0, -22])]
 	_build({"materials": MATERIALS, "things": things}, null)
 	var out := {}
 	for th in format._things_part.on_table:
@@ -83,7 +85,8 @@ func _run() -> void:
 	_ok(not format.idle_names().has("jar"), "the control: named by an act, the jar stands (%s)" % str(format.idle_names()))
 
 	_build({"materials": MATERIALS, "things": [things[0], things[1], things[3]]}, null)
-	_ok(format.idle_names().has("screen"), "the control: with the candle taken off, the screen is hidden (%s)" % str(format.idle_names()))
+	_ok(format.idle_names().has("screen"), "the control: with the candle taken off, the screen is hidden (%s)"
+		% str(format.idle_names()))
 
 	format.hides_idle = false
 	_build({"materials": MATERIALS, "things": things}, null)
@@ -107,7 +110,8 @@ func _build(table: Dictionary, acts: Variant) -> void:
 		a.close()
 	elif FileAccess.file_exists(DIR.path_join("acts.json")):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR.path_join("acts.json")))
-	var cards: Array = [{"key": "c0", "name": "Card 0", "numeral": "0", "reversed": false, "jumper": false, "position": {}, "booklet": {}, "art": ""}]
+	var cards: Array = [{"key": "c0", "name": "Card 0", "numeral": "0", "reversed": false, "jumper": false, "position": {},
+		"booklet": {}, "art": ""}]
 	var doc := {"show": "shot-reach-check", "seed": 3, "dir": DIR, "images": {"surface": DIR.path_join("surface.png")},
 		"plan": {"look": {"candles": 1}}, "cards": cards}
 	subs.document = {"source": _script, "title": "Shot Reach Check", "table": doc}

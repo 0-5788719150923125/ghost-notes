@@ -141,7 +141,8 @@ func _check_rested() -> void:
 	var all := _spans()
 	(all[0] as Dictionary)["rested"] = 0.8
 	var whole: PackedFloat32Array = (_join_script.new(SR) as RefCounted).add(chunks, 0, _take(), all, _slot, 1.0)
-	_ok(whole.size() == 400 and whole == _take(), "control: a rest the voice rested whole was cut %d frames into" % (whole.size() - 400))
+	_ok(whole.size() == 400 and whole == _take(), "control: a rest the voice rested whole was cut %d frames into"
+		% (whole.size() - 400))
 
 
 func _check_fade() -> void:

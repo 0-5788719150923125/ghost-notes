@@ -176,7 +176,8 @@ def the_still_is_one_more_frame():
     data = object.__new__(train.Frames)
     data.device = torch.device("cpu")
     data.aligned = torch.randn(N, 478, 3)
-    data.blend, data.scale, data.rot, data.shift = torch.rand(N, 52), torch.ones(N), torch.eye(3).repeat(N, 1, 1), torch.zeros(N, 3)
+    data.blend, data.scale, data.rot, data.shift = torch.rand(N, 52), torch.ones(N), torch.eye(3).repeat(N, 1, 1), torch.zeros(N,
+        3)
     data.expr = torch.zeros(N, K)
     data.expr_mean = torch.rand(52).double().numpy()
     data.expr_basis = torch.randn(52, K).double().numpy()
@@ -194,7 +195,8 @@ def the_still_is_one_more_frame():
     i = fit.as_frame(data, rig, row)
     ok(i == N and data.blend.shape[0] == N + 1 and data.aligned.shape[0] == N + 1 and data.bone_axes.shape[0] == N + 1,
        "the still is frame %d, after the %d" % (i, N))
-    ok(float(data.scale[i]) == 2.0 and torch.allclose(data.rot[i], rot) and torch.allclose(data.shift[i], torch.tensor([10.0, 20.0, 3.0])),
+    ok(float(data.scale[i]) == 2.0 and torch.allclose(data.rot[i], rot) and torch.allclose(data.shift[i], torch.tensor([10.0,
+        20.0, 3.0])),
        "its head's pose is the row's")
     ok(torch.allclose(data.bone_axes[i, 0], axes), "a bone's axes are read as columns")
     ok(torch.allclose(data.bone_origin[i, 1], torch.tensor([4.0, 5.0, 6.0])) and float(data.bone_unit[i, 0]) == 7.0
@@ -441,7 +443,8 @@ def each_part_has_its_own_components():
         starts = parts.PARTS[int(part[k])][1]
         rows = np.nonzero(np.abs(basis[:, k]) > 1e-9)[0]
         ok(all(actor.BLEND_NAMES[r].startswith(starts) for r in rows),
-           "component %d, of the %s, reads its own scores: %s" % (k, parts.PARTS[int(part[k])][0], [actor.BLEND_NAMES[r] for r in rows]))
+           "component %d, of the %s, reads its own scores: %s" % (k, parts.PARTS[int(part[k])][0],
+               [actor.BLEND_NAMES[r] for r in rows]))
     _u, _s, vt = np.linalg.svd(b - b.mean(0), full_matrices=False)
     ok(abs(vt[0, jaw]) > 0.3 and abs(vt[0, look]) > 0.3, "CONTROL: one set over every score mixes the glance and the jaw")
 
@@ -582,7 +585,8 @@ def the_head_rides_the_head():
     seat = train.TORSO * 4.0                        # the hips, a torso's unit being a quarter of the shoulders' width
     s = splats_at([T, 0, T + 1], [[0, 300.0, 0], [0, 300.0, 0], [0, seat, 0]], [[1.0, 1.0, 1.0]] * 3, T)
     out = train.second_of(s, rig, data, 0)
-    ok(float(abs(out[:2]).max()) == 0.0, "a splat of the head far below the chin, on the head or a triangle, takes nothing of the torso's move")
+    ok(float(abs(out[:2]).max()) == 0.0,
+        "a splat of the head far below the chin, on the head or a triangle, takes nothing of the torso's move")
     ok(int(math.floor(out[2])) - 2 == -1 and abs((out[2] % 1.0) / 0.98 - train.HOLD_LOW) < 0.01,
        "CONTROL: the torso's own splat at the seat keeps the still (%.3f)" % out[2])
 

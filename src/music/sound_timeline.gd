@@ -1,11 +1,11 @@
 extends RefCounted
 class_name SoundTimeline
 
-## SoundTimeline - a composed Sound's score as the one [Timeline] (next/music.md; next/editing.md): a group
-## a section (its kind's name, on the song's clock), a lane a part - the drums a span a bar named by their pattern, a
-## pitched part a span a chord, each voice a span each word sung - and the chord changes as flags
-## in the group's own lane. Every item's `source` is a path into the note's `sound:` block, so what reads the timeline knows where a part
-## is written. Pure: the score in, the Timeline out, every item on the `time` engine (shown at any moment at once).
+## SoundTimeline - a composed Sound's score as the one [Timeline] (next/music.md; next/editing.md): a group a section (its kind's
+## name, on the song's clock), a lane a part - the drums a span a bar named by their pattern, a pitched part a span a chord, each
+## voice a span each word sung - and the chord changes as flags in the group's own lane. Every item's `source` is a path into the
+## note's `sound:` block, so what reads the timeline knows where a part is written. Pure: the score in, the Timeline out, every
+## item on the `time` engine (shown at any moment at once).
 
 
 ## [param score] ([method Composer.score]) as a Timeline.
@@ -33,7 +33,8 @@ static func of(score: Dictionary) -> Dictionary:
 			var label := SongParts.label_of(key) + (" (muted)" if bool(p.get("mute", false)) else "")
 			_part_spans(g, key, label, p, score, b0, b1, g0)
 		for v in score.get("voices", []):
-			_sung(g, v, String(v["key"]), SongParts.label_of(String(v["key"])) + (" (muted)" if bool(v.get("mute", false)) else ""),
+			_sung(g, v, String(v["key"]), SongParts.label_of(String(v["key"]))
+				+ (" (muted)" if bool(v.get("mute", false)) else ""),
 				String(v["key"]), b0, b1, g0)
 		groups.append(g)
 	return Timeline.make("song", groups)
@@ -60,13 +61,15 @@ static func _sung(g: Dictionary, v: Dictionary, lane: String, label: String, par
 
 
 ## A part's spans in bars [param b0]..[param b1]: the drums' bars, a pitched part's chords.
-static func _part_spans(g: Dictionary, key: String, label: String, p: Dictionary, score: Dictionary, b0: int, b1: int, g0: float) -> void:
+static func _part_spans(g: Dictionary, key: String, label: String, p: Dictionary, score: Dictionary, b0: int, b1: int,
+	g0: float) -> void:
 	var beat := float(score["beat"])
 	var start := float(score["start"])
 	var meter := int(score.get("meter", Composer.METER))
 	if key == "drums":
 		for b in range(b0, b1):
-			Timeline.add(g, key, label, Timeline.item("%s%d" % [key, b], Registry.label(SongParts.PATTERNS, String(p.get("pattern", ""))),
+			Timeline.add(g, key, label,
+				Timeline.item("%s%d" % [key, b], Registry.label(SongParts.PATTERNS, String(p.get("pattern", ""))),
 				start + b * meter * beat - g0, meter * beat * 0.98, ["parts", key]))
 		return
 	var chords: Array = score.get("chords", [])
@@ -84,7 +87,8 @@ static func _part_spans(g: Dictionary, key: String, label: String, p: Dictionary
 	for i in bounds.size():
 		var a := int(bounds[i]["at"])
 		var e := int(bounds[i + 1]["at"]) if i + 1 < bounds.size() else b1 * meter
-		Timeline.add(g, key, label, Timeline.item("%s%d" % [key, a], "%s  %s" % [Registry.label(SongParts.PATTERNS, String(p.get("pattern", ""))),
+		Timeline.add(g, key, label,
+			Timeline.item("%s%d" % [key, a], "%s  %s" % [Registry.label(SongParts.PATTERNS, String(p.get("pattern", ""))),
 			String(bounds[i]["name"])], start + a * beat - g0, maxf((e - a) * beat * 0.98, 0.05), ["parts", key]))
 
 

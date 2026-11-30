@@ -31,7 +31,8 @@ const FLAME_SQUAT := 0.65
 ## The flames' bloom (the card table's, [TableFormat]): only what is brighter than this glows - past a page in any light here.
 const GLOW_THRESHOLD := 1.6
 
-## How strongly each kind of candle throws its light ([method Surroundings.share_of], the Environment card's): a kind -> its share.
+## How strongly each kind of candle throws its light ([method Surroundings.share_of], the Environment card's): a kind -> its
+## share.
 var shares := {}
 var _rig = null                       # the room's light (Lights.Rig), or null
 var _candles: Array = []              # {light, energy, flames: [{mesh, base, flicker, glow}]}
@@ -124,7 +125,8 @@ func tick(t: float) -> void:
 			fm.set_shader_parameter("bend", fl.z * 0.0015)
 			fm.set_shader_parameter("lick", TableLight.FLAME_QUAD * TableLight.FLAME_LICK.x
 				* clampf(0.8 + 0.7 * _noise.get_noise_2d(t * 2.1 * rate, float(fk["seed"]) + 143.0), 0.2, 1.5))
-			fm.set_shader_parameter("phase", TAU * 3.2 * rate * t + 2.5 * _noise.get_noise_2d(t * 0.9 * rate, float(fk["seed"]) + 211.0))
+			fm.set_shader_parameter("phase", TAU * 3.2 * rate * t + 2.5
+				* _noise.get_noise_2d(t * 0.9 * rate, float(fk["seed"]) + 211.0))
 			if f.get("glow") is ShaderMaterial:
 				(f["glow"] as ShaderMaterial).set_shader_parameter("flame", fl.x)
 			bright += fl.x
@@ -225,5 +227,6 @@ func _stage() -> Dictionary:
 				seen.append(q)
 	var in_shot := func(at: Vector3) -> bool: return CardTable.in_shot(cam, fov, at)
 	return {"camera": cam, "fov": fov, "aspect": 16.0 / 9.0, "middle": middle,
-		"bounds": AABB(Vector3(reach.position.x, LegalPad.DESK_Y - 0.04, reach.position.y), Vector3(reach.size.x, 0.4, reach.size.y)),
+		"bounds": AABB(Vector3(reach.position.x, LegalPad.DESK_Y - 0.04, reach.position.y),
+			Vector3(reach.size.x, 0.4, reach.size.y)),
 		"seen": seen, "env": format._env, "room": null, "in_shot": in_shot, "wind": {}}

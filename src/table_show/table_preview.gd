@@ -48,7 +48,8 @@ var timing := {}
 ## it (`skin.json`, [TablePaint]), and the face painted first that they were copied from, with where it lies (`face_ref.png`,
 ## `face.json`). The face is never laid itself; it says where each operation's paint is still wanted ([PaintLayers],
 ## TablePaint._from_picture). Left out, a preview's acts would be laid as the shapes say and the show's would not.
-const PICTURES := ["surface.png", "height.png", "height.json", "backdrop.png", "backdrop.json", "back.png", "skin.json", "face_ref.png", "face.json"]
+const PICTURES := ["surface.png", "height.png", "height.json", "backdrop.png", "backdrop.json", "back.png", "skin.json",
+	"face_ref.png", "face.json"]
 ## The studio's four sides of one thing: a direction from its middle toward the camera, and a caption.
 const SIDES := [["front", Vector3(0.0, 0.14, 1.0)], ["its right side", Vector3(1.0, 0.14, 0.0)],
 	["from above (its front at the bottom)", Vector3(0.0, 1.0, 0.0)], ["as the camera sees it", Vector3.ZERO]]
@@ -148,10 +149,12 @@ func things(spec: Dictionary, names: Array = [], numbers: Dictionary = {}) -> Im
 	for i in list.size():
 		var t: Dictionary = list[i]
 		var box := _studio.hold(t, spec.get("materials", {}), hash([episode.seed, i, "preview"]))
-		var cap := "%d. %s\n%s" % [int(numbers.get(String(t.get("name", "")), i + 1)), String(t.get("name", "")), PropStudio.size_text(box)]
+		var cap := "%d. %s\n%s" \
+			% [int(numbers.get(String(t.get("name", "")), i + 1)), String(t.get("name", "")), PropStudio.size_text(box)]
 		var img := await _studio.shot(box, _camera_side(), tile - Vector2i(2, 2), cap)
 		if img != null:
-			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % cols) * tile.x + 1, (i / cols) * tile.y + 1))
+			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
+				Vector2i((i % cols) * tile.x + 1, (i / cols) * tile.y + 1))
 	_studio.clear()
 	return sheet
 
@@ -176,7 +179,8 @@ func thing(spec: Dictionary, name: String) -> Image:
 		var side: Vector3 = SIDES[i][1]
 		if side == Vector3.ZERO:
 			side = _camera_side()
-		var cap := "%s\n%s - %s" % [String(t.get("name", "")), PropStudio.size_text(box), String(SIDES[i][0])] if i == 0 else String(SIDES[i][0])
+		var cap := "%s\n%s - %s" % [String(t.get("name", "")), PropStudio.size_text(box), String(SIDES[i][0])] if i == 0 \
+			else String(SIDES[i][0])
 		var img := await _studio.shot(box, side, tile - Vector2i(2, 2), cap)
 		if img != null:
 			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % 2) * tile.x + 1, (i / 2) * tile.y + 1))
@@ -214,7 +218,8 @@ func table(raw: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 	_pose_spread()
 	_format._tick_air(AIR_AT)
 	_format._tick_ride(AIR_AT)
-	var out := _placed(CardTable.sanitize_table(raw, CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
+	var out := _placed(CardTable.sanitize_table(raw,
+		CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
 	var tags: Tags = null
 	if not numbers.is_empty():
 		tags = Tags.new()
@@ -247,7 +252,8 @@ class Tags:
 			var r := Rect2(at - Vector2(w * 0.5 + 5.0, 10.0), Vector2(w + 10.0, 19.0))
 			draw_rect(r, Color(0.98, 0.98, 0.96, 0.85))
 			draw_rect(r, Color(0.08, 0.08, 0.08), false, 1.5)
-			draw_string(font, Vector2(at.x - w * 0.5, at.y + 5.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.08, 0.08, 0.08))
+			draw_string(font, Vector2(at.x - w * 0.5, at.y + 5.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15,
+				Color(0.08, 0.08, 0.08))
 
 
 ## One effect in motion: the effect named [param name] in [param raw]'s `effects`, on the episode's
@@ -261,7 +267,8 @@ func watch(raw: Dictionary, name: String) -> Dictionary:
 		return {"error": err}
 	var air = _format._air
 	var fx := {}
-	for e in (CardTable.sanitize_table(raw, CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}))["effects"] as Array):
+	for e in (CardTable.sanitize_table(raw,
+		CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}))["effects"] as Array):
 		if String((e as Dictionary).get("name", "")) == name:
 			fx = e
 	if air == null or fx.is_empty():
@@ -286,7 +293,8 @@ func watch(raw: Dictionary, name: String) -> Dictionary:
 		if img == null:
 			return {"error": "no picture could be taken"}
 		img.resize(SHEET.x / 2 - 2, SHEET.y / 2 - 2, Image.INTERPOLATE_LANCZOS)
-		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % 2) * (SHEET.x / 2) + 1, (i / 2) * (SHEET.y / 2) + 1))
+		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
+			Vector2i((i % 2) * (SHEET.x / 2) + 1, (i / 2) * (SHEET.y / 2) + 1))
 	return {"image": sheet, "frames": steps, "burst": burst}
 
 
@@ -318,7 +326,8 @@ func watch_light(raw: Dictionary, name: String) -> Dictionary:
 		if img == null:
 			return {"error": "no picture could be taken"}
 		img.resize(SHEET.x / 2 - 2, SHEET.y / 2 - 2, Image.INTERPOLATE_LANCZOS)
-		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % 2) * (SHEET.x / 2) + 1, (i / 2) * (SHEET.y / 2) + 1))
+		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
+			Vector2i((i % 2) * (SHEET.x / 2) + 1, (i / 2) * (SHEET.y / 2) + 1))
 	return {"image": sheet, "frames": steps, "what": plan["what"]}
 
 
@@ -344,7 +353,8 @@ func _light_moment(rig, name: String) -> Dictionary:
 		if g.x < 0.0:
 			return {"error": "the light has no wind, or it never gusts"}
 		return {"times": [maxf(g.x - 0.5, 0.0), g.x + (g.z - g.x) * 0.5, g.z, g.z + (g.x + g.y - g.z) * 0.6],
-			"what": "The strongest gust of the first five minutes, %.0f s in: before it, rising, at its height, dying away." % g.x}
+			"what": "The strongest gust of the first five minutes, %.0f s in: before it, rising, at its height, dying away."
+				% g.x}
 	if low == "clouds":
 		var field: Dictionary = rig.field
 		if field.is_empty():
@@ -397,18 +407,22 @@ func _light_moment(rig, name: String) -> Dictionary:
 		if String(sc["name"]) == name:
 			if not bool((g as Dictionary)["moves"]):
 				return {"error": "\"%s\" does not move: set shows it" % name}
-			return {"times": [AIR_AT, AIR_AT + 1.5, AIR_AT + 3.0, AIR_AT + 4.5], "what": "\"%s\" stirring, a second and a half apart." % name}
+			return {"times": [AIR_AT, AIR_AT + 1.5, AIR_AT + 3.0, AIR_AT + 4.5],
+				"what": "\"%s\" stirring, a second and a half apart." % name}
 	for c in rig.casters:
 		var cs: Dictionary = (c as Dictionary)["spec"]
 		if String(cs["name"]) != name:
 			continue
 		match String((c as Dictionary)["kind"]):
 			"swing":
-				return {"times": [AIR_AT, AIR_AT + 0.6, AIR_AT + 1.2, AIR_AT + 1.8], "what": "\"%s\" swinging, six tenths of a second apart." % name}
+				return {"times": [AIR_AT, AIR_AT + 0.6, AIR_AT + 1.2, AIR_AT + 1.8],
+					"what": "\"%s\" swinging, six tenths of a second apart." % name}
 			"spin":
-				return {"times": [AIR_AT, AIR_AT + 0.12, AIR_AT + 0.24, AIR_AT + 0.36], "what": "\"%s\" turning, an eighth of a second apart." % name}
+				return {"times": [AIR_AT, AIR_AT + 0.12, AIR_AT + 0.24, AIR_AT + 0.36],
+					"what": "\"%s\" turning, an eighth of a second apart." % name}
 			"flutter":
-				return {"times": [AIR_AT, AIR_AT + 0.25, AIR_AT + 0.5, AIR_AT + 0.75], "what": "\"%s\" rippling, a quarter of a second apart." % name}
+				return {"times": [AIR_AT, AIR_AT + 0.25, AIR_AT + 0.5, AIR_AT + 0.75],
+					"what": "\"%s\" rippling, a quarter of a second apart." % name}
 		return {"error": "\"%s\" does not move: set shows its shadow" % name}
 	for l in rig.lamps:
 		var spec: Dictionary = (l as Dictionary)["spec"]
@@ -438,7 +452,8 @@ func _light_moment(rig, name: String) -> Dictionary:
 			"pass":
 				for e in (fk["events"] as PackedFloat32Array):
 					if e >= 1.0:
-						return {"times": [e - 0.5, e + 0.64, e + 1.6, e + 2.56], "what": "\"%s\" at %.1f s: before, and as it passes." % [name, e]}
+						return {"times": [e - 0.5, e + 0.64, e + 1.6, e + 2.56],
+							"what": "\"%s\" at %.1f s: before, and as it passes." % [name, e]}
 				return {"error": "\"%s\" never comes in the reading" % name}
 			"lightning":
 				var m := Lights.flash_moments(fk, 1.0)
@@ -455,9 +470,11 @@ func _light_moment(rig, name: String) -> Dictionary:
 			"steady":
 				return {"error": "\"%s\" is steady: set shows it" % name}
 			"screen":
-				return {"times": [AIR_AT, AIR_AT + 2.5, AIR_AT + 5.0, AIR_AT + 7.5], "what": "\"%s\" through its cuts, two and a half seconds apart." % name}
+				return {"times": [AIR_AT, AIR_AT + 2.5, AIR_AT + 5.0, AIR_AT + 7.5],
+					"what": "\"%s\" through its cuts, two and a half seconds apart." % name}
 			_:
-				return {"times": [AIR_AT, AIR_AT + 0.3, AIR_AT + 0.6, AIR_AT + 0.9], "what": "\"%s\" flickering, a third of a second apart." % name}
+				return {"times": [AIR_AT, AIR_AT + 0.3, AIR_AT + 0.6, AIR_AT + 0.9],
+					"what": "\"%s\" flickering, a third of a second apart." % name}
 	return {"error": "nothing called \"%s\" moves in the light" % name}
 
 
@@ -514,7 +531,8 @@ func blueprint(raw: Dictionary, numbers: Dictionary) -> Dictionary:
 				feet.append((th as Dictionary)["rect"])
 		var spot: Vector3 = _format._plan.work_spot(_format._top_o, feet)
 		data["work"] = Vector2(spot.x, spot.z)
-	var placed := _placed(CardTable.sanitize_table(raw, CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
+	var placed := _placed(CardTable.sanitize_table(raw,
+		CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
 	var vp := SubViewport.new()
 	vp.size = TableBlueprint.SHEET
 	vp.transparent_bg = false
@@ -629,14 +647,15 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		return "this process cannot stand the table (%s)" % ("no renderer" if not can_see() else "no ghost session")
 	_sync_pictures()
 	var spec := JSON.stringify(raw, "\t")
-		# the table already standing, other acts: bound to them again, nothing built again - its bake kept as far as the acts agree
-		# ([method TableFormat.rework]; next/table_work.md)
+		# the table already standing, other acts: bound to them again, nothing built again - its bake kept as far as the acts
+		# agree ([method TableFormat.rework]; next/table_work.md)
 	if acts != null and spec == _stood and _format != null and is_instance_valid(_format) and _format._work != null \
 			and _format._work.physics != null:
 		var e := Files.write_text(_dir.path_join("acts.json"), JSON.stringify(acts, "\t"))
 		if not e.is_empty():
 			return e
-				# on a worker, out of the tree as a table built aside is ([method TableFormat._build_away]): the acts' paint holds alone are seconds of work
+				# on a worker, out of the tree as a table built aside is ([method TableFormat._build_away]): the acts' paint holds
+				# alone are seconds of work
 		var table := _table
 		var parent := table.get_parent()
 		var at := table.get_index()
@@ -701,7 +720,8 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	# What the last table baked goes on to this one ([method TablePhysics.carry]): stood over the same table, it bakes
 	# only from where the two plans part - with acts only (a table only set has no plan to carry)
 	var carried: Variant = null
-	if acts != null and _format != null and is_instance_valid(_format) and _format._work != null and _format._work.physics != null:
+	if acts != null and _format != null and is_instance_valid(_format) and _format._work != null and _format._work.physics \
+		!= null:
 		carried = _format._work.physics.carry()
 	var build := func() -> void:
 		m.mount(vp)
@@ -840,7 +860,8 @@ func work_watch(raw: Dictionary, acts: Variant, name: String, n := 6) -> Diction
 	var m = _format
 	var times: Dictionary = m._work.rehearsed()
 	if not times.has(name):
-		return {"error": "no act called \"%s\" was kept%s" % [name, (": " + "; ".join(m._work.notes)) if not (m._work.notes as PackedStringArray).is_empty() else ""]}
+		return {"error": "no act called \"%s\" was kept%s"
+			% [name, (": " + "; ".join(m._work.notes)) if not (m._work.notes as PackedStringArray).is_empty() else ""]}
 	var t0 := float((times[name] as Array)[0])
 	var t1 := float((times[name] as Array)[1])
 	if not await _bake(t1):
@@ -864,12 +885,14 @@ func work_watch(raw: Dictionary, acts: Variant, name: String, n := 6) -> Diction
 		if img == null:
 			return {"error": "no picture could be taken"}
 		img.resize(tw, th, Image.INTERPOLATE_LANCZOS)
-		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % cols) * (SHEET.x / cols) + 1, (i / cols) * (SHEET.y / rows) + 1))
+		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
+			Vector2i((i % cols) * (SHEET.x / cols) + 1, (i / cols) * (SHEET.y / rows) + 1))
 	return {"image": sheet, "frames": frames}
 
 
-## What is built as act [param name] leaves it ([TableAssembly]), from four sides close to, by the table's own light - an agent cannot
-## judge a shape from the chair, and a build's far side is only ever seen when the plate is turned. A sheet: `{image}` or `{error}`.
+## What is built as act [param name] leaves it ([TableAssembly]), from four sides close to, by the table's own light - an agent
+## cannot judge a shape from the chair, and a build's far side is only ever seen when the plate is turned. A sheet: `{image}` or
+## `{error}`.
 func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 	var err: String = await _stand(raw, acts)
 	if not err.is_empty():
@@ -902,7 +925,8 @@ func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 			cam.transform = was
 			return {"error": "no picture could be taken"}
 		img.resize(tw, th, Image.INTERPOLATE_LANCZOS)
-		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % 2) * (SHEET.x / 2) + 1, (i / 2) * (SHEET.y / 2) + 1))
+		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
+			Vector2i((i % 2) * (SHEET.x / 2) + 1, (i / 2) * (SHEET.y / 2) + 1))
 	cam.transform = was
 	return {"image": sheet}
 
@@ -1014,10 +1038,12 @@ func _placed(spec: Dictionary) -> Dictionary:
 			entry["shown"] = rect.intersection(Rect2(0.0, 0.0, 1.0, 1.0)).get_area() / maxf(rect.get_area(), 1e-9)
 			# ...and, out of the shot, what it still gives the picture
 			if float(entry["shown"]) < ShotReach.OUT:
-				entry["gives"] = ShotReach.gives(t as Dictionary, Transform3D.IDENTITY, th["box"], not (th.get("lights", []) as Array).is_empty(), m._root3, cam, fov)
+				entry["gives"] = ShotReach.gives(t as Dictionary, Transform3D.IDENTITY, th["box"],
+					not (th.get("lights", []) as Array).is_empty(), m._root3, cam, fov)
 			var half := float(consts.get("WORKSPACE_HALF", 0.25))
 			var mid: Vector3 = m._plan.mid
-			entry["hands"] = bb.intersects(Rect2(mid.x - half, mid.z + float(consts.get("WORKSPACE_FROM", 0.14)), half * 2.0, 1.0))
+			entry["hands"] = bb.intersects(Rect2(mid.x - half, mid.z + float(consts.get("WORKSPACE_FROM", 0.14)), half * 2.0,
+				1.0))
 		stood.append(entry)
 		for li in th.get("lights", []):
 			by_light[int(li)] = name
@@ -1025,11 +1051,13 @@ func _placed(spec: Dictionary) -> Dictionary:
 	var held: Array = []
 	for i in (m._lights as Array).size():
 		var l: Dictionary = m._lights[i]
-		var full := float(consts.get("KEY_ENERGY" if i == int(m._light_part._key_flame) else "FILL_ENERGY", 0.35)) * float((l["flames"] as Array).size())
+		var full := float(consts.get("KEY_ENERGY" if i == int(m._light_part._key_flame) else "FILL_ENERGY", 0.35)) \
+			* float((l["flames"] as Array).size())
 		if float(l["energy"]) < full * 0.9 and by_light.has(i):
 			held.append(by_light[i])
 	var deck: Vector3 = m._plan.deck_base
-	# ...and each free part or loose thing built into what is round it, laid out of it or left through it ([method TablePhysics.lay_loose])
+	# ...and each free part or loose thing built into what is round it, laid out of it or left through it ([method
+	# TablePhysics.lay_loose])
 	var laid: Array = []
 	var w = m._work
 	if w != null and w.physics != null:
@@ -1038,11 +1066,13 @@ func _placed(spec: Dictionary) -> Dictionary:
 			if wi < 0 or wi >= (w.works as Array).size():
 				continue
 			var ti := int((w.works[wi] as Dictionary)["thing"])
-			laid.append({"what": "%s's %s" % [String((w.things[ti] as Dictionary)["name"]), w._part_label(wi)], "in": String((l as Dictionary)["in"]),
+			laid.append({"what": "%s's %s" % [String((w.things[ti] as Dictionary)["name"]), w._part_label(wi)],
+				"in": String((l as Dictionary)["in"]),
 				"deep": float((l as Dictionary)["deep"]) * 1000.0, "laid": bool((l as Dictionary)["laid"])})
 	# (no deck at all in a show that draws no cards)
 	return {"stood": stood, "left_off": left_off, "left_why": left_why, "key": key, "held_down": held, "laid": laid,
-		"cards": (m._cards as Array).size(), "deck": "" if String(m._plan.cards_from) == "none" else ("front right" if deck.x > 0.0 else "front left")}
+		"cards": (m._cards as Array).size(), "deck": "" if String(m._plan.cards_from) == "none"
+			else ("front right" if deck.x > 0.0 else "front left")}
 
 
 # --- the shutter ------------------------------------------------------------------------------------

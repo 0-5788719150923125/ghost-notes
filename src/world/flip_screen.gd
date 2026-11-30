@@ -1,12 +1,12 @@
 extends Node
 class_name FlipScreen
 
-## FlipScreen - a recording camera's flip screen (next/studio.md; [ScreenPart]): what the camera sees, shown on the
-## screen it holds turned toward the viewer. A second camera at the lens renders the format's own world, its own things left out (it
-## never sees itself: the layer they are on); the picture is mirrored, as a selfie screen shows it; over it, unmirrored, a
-## recording camera's own marks: REC blinking, the take's running timecode (raw footage: it never stops), and the two audio
-## meters, fed what the microphone receives left and right ([method set_levels]: the voice at the capsule and the hands' sounds,
-## nothing laid on after) - the side of the microphone a sound is on, seen.
+## FlipScreen - a recording camera's flip screen (next/studio.md; [ScreenPart]): what the camera sees, shown on the screen it
+## holds turned toward the viewer. A second camera at the lens renders the format's own world, its own things left out (it never
+## sees itself: the layer they are on); the picture is mirrored, as a selfie screen shows it; over it, unmirrored, a recording
+## camera's own marks: REC blinking, the take's running timecode (raw footage: it never stops), and the two audio meters, fed what
+## the microphone receives left and right ([method set_levels]: the voice at the capsule and the hands' sounds, nothing laid on
+## after) - the side of the microphone a sound is on, seen.
 ##
 ## Built by [method mount] under the format; its picture is [method texture], put on the camera's `screen` face.
 
@@ -14,7 +14,8 @@ class_name FlipScreen
 const SIZE := Vector2i(720, 480)
 const FOV := 48.0
 const AHEAD := 0.006
-## The timecode's frames a second; the meters' floor (dBFS, [LevelMeter]'s) and how wide they are (a share of the picture), centered.
+## The timecode's frames a second; the meters' floor (dBFS, [LevelMeter]'s) and how wide they are (a share of the picture),
+## centered.
 const FPS := 30.0
 const FLOOR := LevelMeter.FLOOR
 const METER_W := 0.5
@@ -25,8 +26,8 @@ var _cam: Camera3D
 var _marks: Marks
 
 
-## Built under [param host], seeing [param world] from [param at] (the lens, facing its +z) in [param env]'s light, never what is on
-## render layer [param own] (its own things).
+## Built under [param host], seeing [param world] from [param at] (the lens, facing its +z) in [param env]'s light, never what is
+## on render layer [param own] (its own things).
 func mount(host: Node, world: World3D, at: Transform3D, env: Environment, own: int) -> void:
 	_see = SubViewport.new()
 	_see.size = SIZE
@@ -112,7 +113,8 @@ class Marks extends Control:
 		var tc := "%02d:%02d:%02d:%02d" % [frames / int(FlipScreen.FPS * 3600.0), (frames / int(FlipScreen.FPS * 60.0)) % 60,
 			(frames / int(FlipScreen.FPS)) % 60, frames % int(FlipScreen.FPS)]
 		draw_string(font, Vector2(w * 0.62, h * 0.095), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.92))
-		draw_string(font, Vector2(w * 0.05, h * 0.95), "4K 30p", HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * 0.8), Color(1, 1, 1, 0.75))
+		draw_string(font, Vector2(w * 0.05, h * 0.95), "4K 30p", HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * 0.8),
+			Color(1, 1, 1, 0.75))
 		# the battery
 		var bx := w * 0.86
 		var by := h * 0.9
@@ -121,4 +123,5 @@ class Marks extends Control:
 		draw_rect(Rect2(bx + 3.0, by + 3.0, w * 0.05, h * 0.05 - 6.0), Color(1, 1, 1, 0.75))
 		# the two meters, centered, the scale under them ([LevelMeter])
 		var x0 := w * (0.5 - FlipScreen.METER_W * 0.5)
-		LevelMeter.draw_meter(self, Rect2(x0, h * 0.8, w * FlipScreen.METER_W, h * 0.115), reading, font, int(fs * 0.5), int(fs * 0.7))
+		LevelMeter.draw_meter(self, Rect2(x0, h * 0.8, w * FlipScreen.METER_W, h * 0.115), reading, font, int(fs * 0.5),
+			int(fs * 0.7))

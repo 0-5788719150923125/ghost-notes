@@ -29,8 +29,8 @@ extends Node
 ##     past its area; the long word is wider than the area at the usual size.
 ##   - The word reveal shows the word being said: nothing before the first, each from just before it is said until the next or a
 ##     short hang past its end, then gone; the marks ending a phrase and the quotes round a word left off, a question kept; the
-##     word set as a karaoke line is, a long one shrunk to the line's area. Two-sided: within the hang the word still shows; a word
-##     wider than the area is set smaller.
+##     word set as a karaoke line is, a long one shrunk to the line's area. Two-sided: within the hang the word still shows; a
+##     word wider than the area is set smaller.
 ##   - Every reveal draws: the overlay draws a line in each without an error.
 ##
 ##   tests/run_boot_probe.sh tests/show/subtitle_reveal_check.gd 60
@@ -59,7 +59,8 @@ func _run() -> void:
 	_fits()
 	_word()
 	await _draws()
-	print("subtitle_reveal_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
+	print("subtitle_reveal_check: %s (%d failure%s)"
+		% ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	get_tree().quit(1 if _fails > 0 else 0)
 
 
@@ -73,7 +74,8 @@ func _settles() -> void:
 			var at := Subtitles.settle_at(t0, t1, ch, n)
 			_ok(at >= last, "letters settle out of order")
 			last = at
-			_ok(at <= t0 + Subtitles.GLITCH_SETTLE, "a letter of a word spoken over %.2f s is noise %.2f s into it" % [span, at - t0])
+			_ok(at <= t0 + Subtitles.GLITCH_SETTLE, "a letter of a word spoken over %.2f s is noise %.2f s into it"
+				% [span, at - t0])
 			_ok(at >= t0 - Subtitles.GLITCH_EARLY - 1e-6, "a letter settles %.2f s before its word" % (t0 - at))
 	# control: letters spread across the whole of a long word are noise well into its saying
 	var spread := 10.0 + 2.0 * 8.0 / 9.0
@@ -103,7 +105,8 @@ func _front() -> void:
 	for sp in spans:
 		var n := int(sp[1])
 		var done := Subtitles.settle_at(float(sp[2]), float(sp[3]), n, n)
-		_ok(Subtitles.glitch_front(spans, done + 1e-3) >= float(int(sp[0]) + n) - 1e-3, "a word is not written by the time it is said")
+		_ok(Subtitles.glitch_front(spans, done + 1e-3) >= float(int(sp[0]) + n) - 1e-3,
+			"a word is not written by the time it is said")
 	# in the pause after "loves." (written by 1.92 s; "Pull" begins at 3.05 s)
 	var moved := Subtitles.glitch_front(spans, 2.6) - Subtitles.glitch_front(spans, 2.0)
 	_ok(moved > 2.0, "the sweep waits in the pause (%.1f letters in 0.6 s)" % moved)
@@ -139,7 +142,8 @@ func _reach() -> void:
 	_ok(backed >= 5, "the reach never backs off part way and reaches again (%d times)" % backed)
 	_ok(most == Subtitles.GLITCH_AHEAD, "the reach never gets past %d letters" % most)
 	# control: a sentence's unsaid letters, all scrambled at once as the first glitch had them, are far more
-	_ok("Pull up a chair, my loves. Sit down with me.".length() > Subtitles.GLITCH_AHEAD * 3, "control: a line is no longer than the reach")
+	_ok("Pull up a chair, my loves. Sit down with me.".length() > Subtitles.GLITCH_AHEAD * 3,
+		"control: a line is no longer than the reach")
 
 
 func _noise() -> void:
@@ -155,7 +159,8 @@ func _noise() -> void:
 		var t := 5.0 + float(f) / 120.0
 		var g := Subtitles.glitch_glyph(3, 1, t, 2, Subtitles.GLITCH_SIMPLE, Subtitles.GLITCH_COMPLEX)
 		var g2 := Subtitles.glitch_glyph(3, 2, t, 2, Subtitles.GLITCH_SIMPLE, Subtitles.GLITCH_COMPLEX)
-		_ok(g == Subtitles.glitch_glyph(3, 1, t, 2, Subtitles.GLITCH_SIMPLE, Subtitles.GLITCH_COMPLEX), "the same moment draws a different glyph")
+		_ok(g == Subtitles.glitch_glyph(3, 1, t, 2, Subtitles.GLITCH_SIMPLE, Subtitles.GLITCH_COMPLEX),
+			"the same moment draws a different glyph")
 		seen[g] = true
 		if f > 0 and g != prev:
 			changes += 1
@@ -182,10 +187,12 @@ func _noise() -> void:
 			o_changes += 1
 			if old.call(2, t) != old.call(2, tp):
 				o_together += 1
-	_ok(o_together >= o_changes / 2 and o_changes > 30, "control: the old noise passes as staggered (%d of %d together)" % [o_together, o_changes])
+	_ok(o_together >= o_changes / 2 and o_changes > 30, "control: the old noise passes as staggered (%d of %d together)"
+		% [o_together, o_changes])
 	for f in 20:
 		var t := 8.8 + float(f) * 0.01
-		_ok(Subtitles.GLITCH_SIMPLE.contains(Subtitles.glitch_glyph(2, f, t, 0, Subtitles.GLITCH_SIMPLE, Subtitles.GLITCH_COMPLEX)),
+		_ok(Subtitles.GLITCH_SIMPLE.contains(Subtitles.glitch_glyph(2, f, t, 0, Subtitles.GLITCH_SIMPLE,
+			Subtitles.GLITCH_COMPLEX)),
 			"the letter at the front shows a complex glyph")
 
 
@@ -214,10 +221,12 @@ func _rows() -> void:
 		{"idx": 1, "word": {"text": "two"}, "w": 30.0, "cstart": 4},
 		{"idx": 2, "word": {"text": "end."}, "w": 40.0, "cstart": 8}]
 	var whole := ov._written(row, 40.0, font, 24, gap)
-	_ok(is_equal_approx(whole, 30.0 + 30.0 + 40.0 + 2.0 * gap), "a row written out measures %.0f, not its words and the gaps between them (%.0f)"
+	_ok(is_equal_approx(whole, 30.0 + 30.0 + 40.0 + 2.0 * gap),
+		"a row written out measures %.0f, not its words and the gaps between them (%.0f)"
 		% [whole, 30.0 + 30.0 + 40.0 + 2.0 * gap])
 	var mid := ov._written(row, 7.5, font, 24, gap)
-	_ok(is_equal_approx(mid, 30.0 + 30.0 + gap + gap * 0.5), "control: half way through the gap after a written word, it counts half of it (%.1f)" % mid)
+	_ok(is_equal_approx(mid, 30.0 + 30.0 + gap + gap * 0.5),
+		"control: half way through the gap after a written word, it counts half of it (%.1f)" % mid)
 	ov.free()
 
 
@@ -229,7 +238,8 @@ func _centered() -> void:
 	var row: Array = []
 	var c := 0
 	for w in ["Full", "dark", "already,", "and", "a", "sea", "fog", "pressed", "right", "up", "against", "the", "glass."]:
-		row.append({"idx": row.size(), "word": {"text": w}, "w": font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, "cstart": c})
+		row.append({"idx": row.size(), "word": {"text": w}, "w": font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x,
+			"cstart": c})
 		c += w.length() + 1
 	var end := float(c - 1)
 	var cx := 960.0
@@ -247,7 +257,8 @@ func _centered() -> void:
 		n += 1
 	print("  centered: %.2f px now, %.2f px the old way" % [off / n, old_off / n])
 	_ok(absf(off / n) < 3.0, "a line being written sits %.1f px off center" % (off / n))
-	_ok(is_equal_approx(ov._glitch_x(row, end, cx, font, fs, gap), cx - ov._written(row, end, font, fs, gap) * 0.5), "a row written out is not centered on its words")
+	_ok(is_equal_approx(ov._glitch_x(row, end, cx, font, fs, gap), cx - ov._written(row, end, font, fs, gap) * 0.5),
+		"a row written out is not centered on its words")
 	# control: centered on what is written alone (the first glitch), the line being written sits right of center
 	_ok(old_off / n > 8.0, "control: the old centering sits only %.1f px right" % (old_off / n))
 	ov.free()
@@ -280,44 +291,56 @@ func _fits() -> void:
 					drawn += float(item.w) + float(box["gap"])
 				var left := float(box["cx"]) - drawn * 0.5 - float(box["pad"])
 				var right := float(box["cx"]) + drawn * 0.5 + float(box["pad"])
-				_ok(left >= area.position.x - 0.5 and right <= area.end.x + 0.5, "a %s row's plate runs %.0f..%.0f, past its area %.0f..%.0f (%d words)"
+				_ok(left >= area.position.x - 0.5 and right <= area.end.x + 0.5,
+					"a %s row's plate runs %.0f..%.0f, past its area %.0f..%.0f (%d words)"
 					% [size, left, right, area.position.x, area.end.x, row.size()])
 	# control: the space unscaled when wrapping and scaled when drawn, a 4K row runs past its area
 	var box4 := Subtitles.text_area(Rect2(0, 0, 3840, 2160))
 	var items4: Array = []
 	for w in long_words:
 		items4.append({"idx": items4.size(), "word": {"text": w}, "w": 0.0, "cstart": 0})
-	var rows := ov._wrap(items4, font, int(round(Subtitles.Overlay.BASE_FS * float(box4["k"]))), float(box4["max_w"]), Subtitles.GAP)
-	_ok(Subtitles.Overlay._widest(rows, float(box4["gap"])) > float(box4["max_w"]), "control: the unscaled space keeps a 4K row inside its area")
-	_ok(font.get_string_size(wide_word, HORIZONTAL_ALIGNMENT_LEFT, -1, Subtitles.Overlay.BASE_FS).x > float(Subtitles.text_area(Rect2(0, 0, 1080, 1920))["max_w"]),
+	var rows := ov._wrap(items4, font, int(round(Subtitles.Overlay.BASE_FS * float(box4["k"]))), float(box4["max_w"]),
+		Subtitles.GAP)
+	_ok(Subtitles.Overlay._widest(rows, float(box4["gap"])) > float(box4["max_w"]),
+		"control: the unscaled space keeps a 4K row inside its area")
+	_ok(font.get_string_size(wide_word, HORIZONTAL_ALIGNMENT_LEFT, -1, Subtitles.Overlay.BASE_FS).x
+		> float(Subtitles.text_area(Rect2(0, 0, 1080, 1920))["max_w"]),
 		"control: the long word fits the portrait area at the usual size, so its shrinking is untested")
 	ov.free()
 
 
 func _word() -> void:
-	var words: Array = [{"text": "\"Hello,", "t0": 1.0, "t1": 1.3, "sentence": 0}, {"text": "there.\"", "t0": 1.4, "t1": 1.8, "sentence": 0},
+	var words: Array = [{"text": "\"Hello,", "t0": 1.0, "t1": 1.3, "sentence": 0},
+		{"text": "there.\"", "t0": 1.4, "t1": 1.8, "sentence": 0},
 		{"text": "Why?", "t0": 4.0, "t1": 4.4, "sentence": 1}]
 	_ok(int(Subtitles.word_at(words, 0.9)[0]) == -1, "a word shows before the first is said")
-	_ok(int(Subtitles.word_at(words, 1.0 - Subtitles.WORD_EARLY + 0.001)[0]) == 0, "the first word does not show just before it is said")
+	_ok(int(Subtitles.word_at(words, 1.0 - Subtitles.WORD_EARLY + 0.001)[0]) == 0,
+		"the first word does not show just before it is said")
 	_ok(int(Subtitles.word_at(words, 1.35)[0]) == 0, "a word does not hold through the gap before the next")
-	_ok(int(Subtitles.word_at(words, 1.4 - Subtitles.WORD_EARLY + 0.001)[0]) == 1, "the next word does not take over as it is begun")
+	_ok(int(Subtitles.word_at(words, 1.4 - Subtitles.WORD_EARLY + 0.001)[0]) == 1,
+		"the next word does not take over as it is begun")
 	var hang: Array = Subtitles.word_at(words, 1.8 + Subtitles.WORD_HANG * 0.5)
 	_ok(int(hang[0]) == 1 and float(hang[1]) == 1.0, "control: within its hang the word is not shown whole")
 	var fading: Array = Subtitles.word_at(words, 1.8 + Subtitles.WORD_HANG + Subtitles.WORD_FADE * 0.5)
 	_ok(int(fading[0]) == 1 and float(fading[1]) > 0.0 and float(fading[1]) < 1.0, "the word does not fade after its hang")
 	_ok(int(Subtitles.word_at(words, 3.0)[0]) == -1, "a word stays up through a long pause")
 	_ok(int(Subtitles.word_at(words, 4.2)[0]) == 2, "the word after a pause does not show")
-	for pair in [["\"Hello,", "Hello"], ["there.\"", "there"], ["Why?", "Why?"], ["“stop”", "stop"], ["wait...", "wait"], ["now:", "now"],
+	for pair in [["\"Hello,", "Hello"], ["there.\"", "there"], ["Why?", "Why?"], ["“stop”", "stop"], ["wait...", "wait"],
+		["now:", "now"],
 			["‘yes’", "yes"], ["don't", "don't"], ["—", "—"], ["Go!", "Go!"]]:
-		_ok(Subtitles.word_shown(pair[0]) == pair[1], "%s is shown as %s, not %s" % [pair[0], Subtitles.word_shown(pair[0]), pair[1]])
+		_ok(Subtitles.word_shown(pair[0]) == pair[1], "%s is shown as %s, not %s"
+			% [pair[0], Subtitles.word_shown(pair[0]), pair[1]])
 	var portrait := Subtitles.text_area(Rect2(0, 0, 1080, 1920))
 	var face := ThemeDB.fallback_font
-	_ok(Subtitles.Overlay.word_size(face, "a", 1.0, float(portrait["max_w"])) == Subtitles.Overlay.BASE_FS, "a word is not set at a karaoke line's size")
+	_ok(Subtitles.Overlay.word_size(face, "a", 1.0, float(portrait["max_w"])) == Subtitles.Overlay.BASE_FS,
+		"a word is not set at a karaoke line's size")
 	var long := "Unbelievably-long-hyphenated-word-that-goes-on"
 	var fs := Subtitles.Overlay.word_size(face, long, 1.0, float(portrait["max_w"]))
 	var w := face.get_string_size(long, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	_ok(fs < Subtitles.Overlay.BASE_FS and w <= float(portrait["max_w"]), "control: a word wider than the line's area is %.0f wide at %d, past it %.0f" % [w, fs, float(portrait["max_w"])])
-	_ok(540.0 + w * 0.5 <= 1080.0 * (1.0 - float(Subtitles.SAFE["right"])) + 0.5, "the portrait word reaches under the buttons down the right edge")
+	_ok(fs < Subtitles.Overlay.BASE_FS and w <= float(portrait["max_w"]),
+		"control: a word wider than the line's area is %.0f wide at %d, past it %.0f" % [w, fs, float(portrait["max_w"])])
+	_ok(540.0 + w * 0.5 <= 1080.0 * (1.0 - float(Subtitles.SAFE["right"])) + 0.5,
+		"the portrait word reaches under the buttons down the right edge")
 
 
 func _draws() -> void:

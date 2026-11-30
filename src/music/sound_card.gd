@@ -6,21 +6,20 @@ class_name SoundCard
 ## card's Format: a way of making the sound is a source on one card, never a second component. Its block is `sound:`;
 ## a note written before keeps `song: {path}`, read as a file.
 ##
-## Composed, the card is choices, not a DAW: a REFERENCE (a song file the importer reads for its grid, key, chords,
-## form, drums and melody - never its sound), the tempo and key (the reference's, or drawn), and its PARTS as entries
-## ([EntryCard]): each its pattern and instrument (rows of [SongParts] and [Instruments]), its level, muted or not, and
-## a Roll that draws the part again. The Voice entry sings the note's words ([Lyrics]): its melody (the reference's,
-## composed for the words, or recited), its singer (a Kokoro reader, or a voice kept in the library) and how tuned it
-## is (0 a singer's glides and vibrato, 1 every note a hard step). THE SONG'S CODE is every setting at once
-## ([SongCode]): it changes as anything on the card does, and a code entered there brings that song's settings back.
-## EVERY PART IS USED IN THE SECTIONS IT IS GIVEN: a toggle a section of the song on its entry (a voice's, a section of
-## the words), dimmed while the line-ups and the roll choose, set once one is pressed. A SONG HAS UP TO FOUR VOICES
-## (next/music.md), each an entry of its own: what it sings (the tune, or a harmony to it) and who sings - a voice kept in the library,
-## designed on a Voice card with its Tone and how it sings in its Lab, or one of Kokoro's readers ([Singers]); the card
-## keeps no voice of its own. The first voice's Melody is how the tune is made.
-## A ROLL DRAWS EVERY SETTING ([method Composer.rolled]): the song's Roll leaves only the reference, the parts, what is
-## muted and where the words are pinned; a part's Roll draws that part alone. A setting the roll drew shows what it
-## drew, dimmed; moved by hand it is set. Back (‹) walks to the song before each roll or code entered.
+## Composed, the card is choices, not a DAW: a REFERENCE (a song file the importer reads for its grid, key, chords, form, drums
+## and melody - never its sound), the tempo and key (the reference's, or drawn), and its PARTS as entries ([EntryCard]): each its
+## pattern and instrument (rows of [SongParts] and [Instruments]), its level, muted or not, and a Roll that draws the part again.
+## The Voice entry sings the note's words ([Lyrics]): its melody (the reference's, composed for the words, or recited), its singer
+## (a Kokoro reader, or a voice kept in the library) and how tuned it is (0 a singer's glides and vibrato, 1 every note a hard
+## step). THE SONG'S CODE is every setting at once ([SongCode]): it changes as anything on the card does, and a code entered there
+## brings that song's settings back. EVERY PART IS USED IN THE SECTIONS IT IS GIVEN: a toggle a section of the song on its entry
+## (a voice's, a section of the words), dimmed while the line-ups and the roll choose, set once one is pressed. A SONG HAS UP TO
+## FOUR VOICES (next/music.md), each an entry of its own: what it sings (the tune, or a harmony to it) and who sings - a voice
+## kept in the library, designed on a Voice card with its Tone and how it sings in its Lab, or one of Kokoro's readers
+## ([Singers]); the card keeps no voice of its own. The first voice's Melody is how the tune is made. A ROLL DRAWS EVERY SETTING
+## ([method Composer.rolled]): the song's Roll leaves only the reference, the parts, what is muted and where the words are pinned;
+## a part's Roll draws that part alone. A setting the roll drew shows what it drew, dimmed; moved by hand it is set. Back (‹)
+## walks to the song before each roll or code entered.
 ##
 ## What is made is the Pipeline card's ([method pipeline]): the reference read, the lines sung, the mix rendered
 ## ([SongBake]), each a row; Generate makes what is missing. A new mix is the note's song: the panel loads it
@@ -36,7 +35,8 @@ class_name SoundCard
 const KEY := "sound"
 const SOURCES := {
 	"file": {"label": "A file", "blurb": "A song from a file plays as the note's sound: its beat and spectrum drive the scenes."},
-	"composed": {"label": "Composed", "blurb": "A song composed for the note from its choices and its seed, every sound synthesized, the note's words sung."},
+	"composed": {"label": "Composed",
+		"blurb": "A song composed for the note from its choices and its seed, every sound synthesized, the note's words sung."},
 	"none": {"label": "None - sound effects only", "blurb": "No song: the card holds the sound effects the script asks for, and the note is timed by whatever else it has (a voice reading it)."},
 }
 const AUDIO_EXTS := ["wav", "mp3", "ogg", "oga", "flac"]
@@ -127,8 +127,10 @@ static func for_note(ctx: Dictionary) -> SoundCard:
 		# a Song's old block is the file source; with no block at all the card was brought by the note's sound marks
 		# ([method Components.brought_by]) and holds their sounds alone
 		var old: Variant = blocks.get("song", null)
-		block = {"source": "file", "path": String((old as Dictionary).get("path", ""))} if old is Dictionary else {"source": "none"}
-	var card := SoundCard.new(block as Dictionary, String(ctx.get("path", "")), String(ctx.get("folder", "")), clock_elsewhere(blocks))
+		block = {"source": "file", "path": String((old as Dictionary).get("path", ""))} if old is Dictionary \
+			else {"source": "none"}
+	var card := SoundCard.new(block as Dictionary, String(ctx.get("path", "")), String(ctx.get("folder", "")),
+		clock_elsewhere(blocks))
 	card._brought = not (blocks.get("sound") is Dictionary) and not (blocks.get("song") is Dictionary)
 	card._video = bool(ctx.get("video", false))
 	card._live = bool(ctx.get("live", false))
@@ -340,7 +342,8 @@ func _build() -> void:
 		for i in _source.item_count:
 			if String(_source.get_item_metadata(i)) != "none":
 				_source.set_item_disabled(i, true)
-				_source.set_item_tooltip(i, "This note is timed by its %s: a song cannot play beside it. The card holds its sound effects." % _clock_by)
+				_source.set_item_tooltip(i,
+					"This note is timed by its %s: a song cannot play beside it. The card holds its sound effects." % _clock_by)
 	_file_box = VBoxContainer.new()
 	add_child(_file_box)
 	var fr := HBoxContainer.new()
@@ -474,7 +477,8 @@ func _build() -> void:
 	_save.pressed.connect(_save_audio)
 	br.add_child(_save)
 	_effects = SoundEffectsPart.new()
-	_effects.title = String(FrontMatter.field_of(FileAccess.get_file_as_string(_note), "title")) if not _note.is_empty() and FileAccess.file_exists(_note) else ""
+	_effects.title = String(FrontMatter.field_of(FileAccess.get_file_as_string(_note), "title")) if not _note.is_empty() \
+		and FileAccess.file_exists(_note) else ""
 	_effects.set_pick(_block.get("designer", {}) if _block.get("designer") is Dictionary else {})
 	_effects.chosen = func(choice: Dictionary) -> void:
 		_block["designer"] = choice
@@ -531,7 +535,8 @@ func _refresh() -> void:
 			(ref.get("chords", []) as Array).size(), (ref.get("voice", {}) as Dictionary).size()]
 	var sc := score()
 	var like: Variant = _block.get("likeness")
-	_show_dial(_likeness, float(like) if _number(like) else float((sc.get("roll", {}) as Dictionary).get("likeness", 0.5)), not _number(like))
+	_show_dial(_likeness, float(like) if _number(like) else float((sc.get("roll", {}) as Dictionary).get("likeness", 0.5)),
+		not _number(like))
 	_likeness.get_parent().visible = not ref_path.is_empty()
 	_roll_info.text = _roll_line()
 	var tempo := float(_block.get("tempo", 0.0)) if _number(_block.get("tempo")) else 0.0
@@ -567,7 +572,8 @@ func _build_form() -> void:
 		at.tooltip_text = "Where this section of the words is sung over the reference. The reading lays each section where the reference's voice sings; move it a bar when it laid it wrong."
 		r.add_child(at)
 		var put := func(to: int) -> void:
-			var p: Dictionary = (_block.get("place", {}) as Dictionary).duplicate() if _block.get("place", {}) is Dictionary else {}
+			var p: Dictionary = (_block.get("place", {}) as Dictionary).duplicate() if _block.get("place", {}) is Dictionary \
+				else {}
 			if to < 0:
 				p.erase(str(i))
 			else:
@@ -661,7 +667,8 @@ func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 		for sec in score().get("sections", []):
 			var label := String(sec["label"])
 			counted[label] = int(counted.get(label, 0)) + 1
-			named.append({"key": sec.get("key", ""), "name": "%s %d" % [label, int(counted[label])] if int(sec.get("lyric", -1)) >= 0 or counted[label] > 1 or label not in ["Intro", "Outro"] else label})
+			named.append({"key": sec.get("key", ""), "name": "%s %d" % [label, int(counted[label])] if int(sec.get("lyric", -1))
+				>= 0 or counted[label] > 1 or label not in ["Intro", "Outro"] else label})
 			if (sec["parts"] as Array).has(k):
 				playing.append(sec.get("key", ""))
 		_used_in_row(o, k, cfg, named, playing)
@@ -724,7 +731,8 @@ func _roll_line() -> String:
 		for p in s.get("parts", []):
 			if String(p["pattern"]) == "reference":
 				kept.append({"drums": "drums", "bass": "bass line"}.get(String(p["key"]), String(p["key"])))
-		if String(((s.get("voices", []) as Array).front() if not (s.get("voices", []) as Array).is_empty() else {}).get("pattern", "")) == "reference":
+		if String(((s.get("voices", []) as Array).front() if not (s.get("voices", []) as Array).is_empty() else {}).get("pattern",
+			"")) == "reference":
 			kept.append("tune")
 		line += "\nFrom the reference: " + (", ".join(kept) if not kept.is_empty() else "nothing")
 	return line
@@ -974,7 +982,8 @@ func _show_code(now := false) -> void:
 ## A press anywhere outside the code field lets it go: a line edit keeps the keyboard until something else takes it,
 ## and most of the card takes nothing.
 func _input(event: InputEvent) -> void:
-	if _code == null or not _code.has_focus() or not (event is InputEventMouseButton) or not (event as InputEventMouseButton).pressed:
+	if _code == null or not _code.has_focus() or not (event is InputEventMouseButton) \
+		or not (event as InputEventMouseButton).pressed:
 		return
 	var local := _code.make_input_local(event) as InputEventMouseButton
 	if local != null and not Rect2(Vector2.ZERO, _code.size).has_point(local.position):
@@ -1073,8 +1082,8 @@ static func score_of(block: Dictionary, words: String, ref: Dictionary, voices: 
 	return Composer.score(block, {"lyrics": Lyrics.parse(words), "reference": ref, "voices": voices})
 
 
-## What a mix made from [param score] is stamped with (`made.json`'s `hash`, [constant SongBake.MADE]): its keys sorted, so the same
-## score read from the note or held by a card stamps alike.
+## What a mix made from [param score] is stamped with (`made.json`'s `hash`, [constant SongBake.MADE]): its keys sorted, so the
+## same score read from the note or held by a card stamps alike.
 static func stamp(score: Dictionary) -> String:
 	return JSON.stringify(score, "", true).sha1_text()
 
@@ -1190,7 +1199,8 @@ func pipeline_rows() -> Array:
 	var busy := _bake != null and _bake.busy()
 	if not _ref_path().is_empty():
 		var r := PipelineRow.new("reference", "Reference read")
-		r.state = "running" if busy and _bake.job() == "analyze" else ("stale" if needs_reading() and not _ref.is_empty() else ("missing" if needs_reading() else "made"))
+		r.state = "running" if busy and _bake.job() == "analyze" \
+			else ("stale" if needs_reading() and not _ref.is_empty() else ("missing" if needs_reading() else "made"))
 		r.said = _ref_info.text if _ref_info != null else ""
 		r.again = "Read the reference again: its grid, key, chords, form, drums and melody."
 		r.redo = read_reference
@@ -1200,8 +1210,10 @@ func pipeline_rows() -> Array:
 	if not phrases.is_empty():
 		var t := PipelineRow.new("takes", "Lines sung")
 		var kept := _kept
-		t.state = "running" if busy and _bake.job() == "sing" else ("made" if kept >= phrases.size() else ("on_demand" if streams() else "missing"))
-		t.said = "%d lines, %d kept" % [phrases.size(), mini(kept, phrases.size())] + (" - sung as the song plays" if t.state == "on_demand" else "")
+		t.state = "running" if busy and _bake.job() == "sing" \
+			else ("made" if kept >= phrases.size() else ("on_demand" if streams() else "missing"))
+		t.said = "%d lines, %d kept" % [phrases.size(), mini(kept, phrases.size())] \
+			+ (" - sung as the song plays" if t.state == "on_demand" else "")
 		t.again = "Sing every line again."
 		t.asks = "Every line sung so far is thrown away." if kept > 0 else ""
 		t.redo = sing_again
@@ -1216,14 +1228,16 @@ func pipeline_rows() -> Array:
 		m.state = "missing"
 	else:
 		m.state = "made" if String(_made.get("hash", "")) == _score_hash else "stale"
-	# heard as it is made, the song needs no mix until it is exported or played on another note's screen, which make it; a mix made
-	# from what the song was is stale all the same, since that is what is played until then
+	# heard as it is made, the song needs no mix until it is exported or played on another note's screen, which make it; a mix
+	# made from what the song was is stale all the same, since that is what is played until then
 	if streams() and m.state == "missing":
 		m.state = "on_demand"
 	var voices := (s.get("voices", []) as Array).size()
 	m.said = _status if busy else ("%d parts%s, %s" % [(s.get("parts", []) as Array).size(),
-		(" and the voice" if voices == 1 else " and %d voices" % voices) if voices > 0 else "", Clock.text(float(s.get("length", 0.0)))]
-		+ (" - made by an export" if m.state == "on_demand" else (" - made from the song as it was" if m.state == "stale" else "")))
+		(" and the voice" if voices == 1 else " and %d voices" % voices) if voices > 0 else "",
+			Clock.text(float(s.get("length", 0.0)))]
+		+ (" - made by an export" if m.state == "on_demand"
+			else (" - made from the song as it was" if m.state == "stale" else "")))
 	m.again = "Make the song again from its parts as they stand: what is kept is read back, the rest made."
 	m.redo = make
 	out.append(m)

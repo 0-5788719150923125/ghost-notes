@@ -5,21 +5,21 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script tests/table/table_positions_check.gd
 ##
-## The presets are the spreads of the original algorithm: over four thousand seeded spreads, each identical to that algorithm's (kept
-## below, verbatim, as the oracle) unless that one had a card partly outside the camera's frame - and every spread, after, lies on
-## the cloth, in the frame and clear of the deck. Two-sided: the oracle itself must have cut some card off, or the fallback is tested
-## by nothing.
+## The presets are the spreads of the original algorithm: over four thousand seeded spreads, each identical to that algorithm's
+## (kept below, verbatim, as the oracle) unless that one had a card partly outside the camera's frame - and every spread, after,
+## lies on the cloth, in the frame and clear of the deck. Two-sided: the oracle itself must have cut some card off, or the
+## fallback is tested by nothing.
 ##
-## Given positions are used only whole and sound: a plan's coordinates for every card are used; one card off the cloth, or one card
-## without coordinates, and the table lays its preset instead.
+## Given positions are used only whole and sound: a plan's coordinates for every card are used; one card off the cloth, or one
+## card without coordinates, and the table lays its preset instead.
 ##
-## A dealer lays the cards through its tools: told what the table objects to as it places (off the cloth, out of the frame, over the
-## deck), refused at submit until every card is placed and nothing is objected to, then its layout written into the episode, laid
-## over the plan's positions by the episode's document, and taken by the table - every position on the cloth, in the frame and
-## clear. And no cheating: nothing a dealer is told names a card.
+## A dealer lays the cards through its tools: told what the table objects to as it places (off the cloth, out of the frame, over
+## the deck), refused at submit until every card is placed and nothing is objected to, then its layout written into the episode,
+## laid over the plan's positions by the episode's document, and taken by the table - every position on the cloth, in the frame
+## and clear. And no cheating: nothing a dealer is told names a card.
 ##
-## The deck put aside: a long spread that crowds the deck has it slid further out now and then - always into the frame and clear of
-## every card; a lone card, which crowds nothing, never.
+## The deck put aside: a long spread that crowds the deck has it slid further out now and then - always into the frame and clear
+## of every card; a lone card, which crowds nothing, never.
 
 const DIR := "user://table_positions_check"
 const CARD := Vector2(0.07, 0.12)
@@ -70,7 +70,8 @@ func _presets() -> void:
 				drift += 1
 			var eq := true
 			for i in n:
-				if not (new[i]["pos"] as Vector3).is_equal_approx(old[i]["pos"]) or not is_equal_approx(float(new[i]["yaw"]), float(old[i]["yaw"])):
+				if not (new[i]["pos"] as Vector3).is_equal_approx(old[i]["pos"]) \
+					or not is_equal_approx(float(new[i]["yaw"]), float(old[i]["yaw"])):
 					eq = false
 			if eq:
 				same += 1
@@ -81,8 +82,10 @@ func _presets() -> void:
 			if not TablePositions.troubles(new, seed).is_empty():
 				troubled += 1
 	_ok(drift == 0, "the presets draw exactly what the old spread drew (%d drifted)" % drift)
-	_ok(relaid_sound == 0, "a spread is re-laid only when the old one had a card cut off (%d re-laid, %d of them sound)" % [relaid, relaid_sound])
-	_ok(relaid > 0, "the control: the old algorithm did cut some card off (%d of %d), so the fallback is exercised" % [relaid, same + relaid])
+	_ok(relaid_sound == 0, "a spread is re-laid only when the old one had a card cut off (%d re-laid, %d of them sound)"
+		% [relaid, relaid_sound])
+	_ok(relaid > 0, "the control: the old algorithm did cut some card off (%d of %d), so the fallback is exercised"
+		% [relaid, same + relaid])
 	_ok(troubled == 0, "every spread lies on the cloth, in the frame and clear of the deck (%d not)" % troubled)
 
 

@@ -13,9 +13,12 @@ var _fails := 0
 
 func _initialize() -> void:
 	var doc := {"designs": [{"thing": "mask", "part": "face", "elements": [
-		{"id": "el_1", "stage": "white base", "paint": "white", "fill": "M 0 0 Z", "plan": {"part": "sponge", "how": "sponge", "beat": "intro", "seconds": 40.0, "pot": "white pot", "host": "el_1"}},
-		{"id": "el_2", "stage": "rust", "paint": "rust", "fill": "M 0 0 Z", "plan": {"part": "flat brush", "how": "sweep", "beat": "1", "seconds": 30.0, "pot": "rust pot", "host": "el_2"}},
-		{"id": "el_3", "stage": "lines", "paint": "black", "fill": "M 0 0 Z", "plan": {"part": "liner", "how": "line", "beat": "2", "seconds": 20.0, "pot": "black pot", "host": "el_3"}}]}]}
+		{"id": "el_1", "stage": "white base", "paint": "white", "fill": "M 0 0 Z",
+			"plan": {"part": "sponge", "how": "sponge", "beat": "intro", "seconds": 40.0, "pot": "white pot", "host": "el_1"}},
+		{"id": "el_2", "stage": "rust", "paint": "rust", "fill": "M 0 0 Z",
+			"plan": {"part": "flat brush", "how": "sweep", "beat": "1", "seconds": 30.0, "pot": "rust pot", "host": "el_2"}},
+		{"id": "el_3", "stage": "lines", "paint": "black", "fill": "M 0 0 Z",
+			"plan": {"part": "liner", "how": "line", "beat": "2", "seconds": 20.0, "pot": "black pot", "host": "el_3"}}]}]}
 	var w := DesignWindow.new()
 	root.add_child(w)
 	var got: Array = []
@@ -33,7 +36,8 @@ func _initialize() -> void:
 	var els: Array = d["designs"][0]["elements"]
 	_ok(els.size() == 2 and String(els[0]["id"]) == "el_3" and String(els[1]["id"]) == "el_2",
 		"one removed, one moved up: %s" % str(els.map(func(e: Dictionary) -> String: return String(e["id"]))))
-	_ok(String(els[1]["plan"]["beat"]) == "2" and float(els[1]["plan"]["seconds"]) == 12.5, "one moved to another beat and re-timed")
+	_ok(String(els[1]["plan"]["beat"]) == "2" and float(els[1]["plan"]["seconds"]) == 12.5,
+		"one moved to another beat and re-timed")
 	_ok(String(els[1]["plan"]["host"]) == "el_2" and String(els[1]["fill"]) == "M 0 0 Z" and String(els[1]["stage"]) == "rust",
 		"every other key of it as it was - its program, its shape, its layer")
 	w.queue_free()

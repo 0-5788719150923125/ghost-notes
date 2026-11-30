@@ -1,18 +1,18 @@
 extends "res://tests/unit_case.gd"
 
-## word_match_unit - the voice's words matched to a script's, one rule for every format ([WordMatch]; [ReadingFollower], [BookFormat],
-## [TabletFormat]). No renderer.
+## word_match_unit - the voice's words matched to a script's, one rule for every format ([WordMatch]; [ReadingFollower],
+## [BookFormat], [TabletFormat]). No renderer.
 ##
 ##   a unit of tests/formats/formats_units_check.gd (`-- --only=word_match_unit`)
 ##
 ## - Words heard in order land on their script words; one skipped is passed over and the next lands.
-## - A word said in pieces: its first piece lands on it, the rest belong to it (the word before the cursor), and the word after lands
-##   on its own.
+## - A word said in pieces: its first piece lands on it, the rest belong to it (the word before the cursor), and the word after
+##   lands on its own.
 ## - A heard word that holds two script words lands on the first at the cursor, and the next word heard goes on from the second.
-## - One letter heard lands on a script word it begins only at the cursor; past it, it matches nothing (control: two letters past the
-##   cursor do).
-## - An empty word belongs to the word before; a word heard twice after a restart lands where the restart put the cursor, not on an
-##   earlier one.
+## - One letter heard lands on a script word it begins only at the cursor; past it, it matches nothing (control: two letters past
+##   the cursor do).
+## - An empty word belongs to the word before; a word heard twice after a restart lands where the restart put the cursor, not on
+##   an earlier one.
 ## - Nothing past the window is matched (control: the same word inside it is).
 ## - Book, Tablet and the follower land a take's words on the same script words.
 
@@ -35,7 +35,8 @@ func _initialize() -> void:
 
 	m.reset()
 	var parts := PackedStringArray(["a", "dashjoined", "word"])
-	_ok(_run(m, parts, ["a", "dash", "joined", "word"]) == [0, 1, 1, 2], "a word said in pieces belongs to itself, the next lands")
+	_ok(_run(m, parts, ["a", "dash", "joined", "word"]) == [0, 1, 1, 2],
+		"a word said in pieces belongs to itself, the next lands")
 
 	m.reset()
 	var two := PackedStringArray(["seven", "teen", "days"])

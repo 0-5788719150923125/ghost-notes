@@ -93,7 +93,8 @@ func _fresh_look() -> void:
 	var block: Variant = Components.attach_blocks("format").get("illustrations")
 	_ok(block is Dictionary, "attaching a Format writes its pictures a block")
 	Illustrations.set_look(block if block is Dictionary else {})
-	_ok(Illustrations.style("image").is_empty() and Illustrations.style("sketch").is_empty() and Illustrations.references("image").is_empty()
+	_ok(Illustrations.style("image").is_empty() and Illustrations.style("sketch").is_empty()
+		and Illustrations.references("image").is_empty()
 		and Illustrations.backend() == "codex", "...and it is a look of their own: no style, no references, the painter kept")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ref))
 
@@ -101,16 +102,21 @@ func _fresh_look() -> void:
 ## Which marks are pictures is the presentation's.
 func _which() -> void:
 	var book := _prompts(Format.pictures_of("book", WORDS))
-	_ok(book == ["A harbor at dawn.", "a tree of dots", "A storm over the bay."], "a novel prints every image mark, the sketch among them: %s" % str(book))
+	_ok(book == ["A harbor at dawn.", "a tree of dots", "A storm over the bay."],
+		"a novel prints every image mark, the sketch among them: %s" % str(book))
 	var letter := _prompts(Format.pictures_of("letter", WORDS))
-	_ok(letter == ["A harbor at dawn.", "A storm over the bay."], "a letter's pictures, never its sketch (the control above has it): %s" % str(letter))
+	_ok(letter == ["A harbor at dawn.", "A storm over the bay."],
+		"a letter's pictures, never its sketch (the control above has it): %s" % str(letter))
 	var desk := _prompts(Format.pictures_of("dispatch", DESK))
-	_ok(desk == ["The car park from above.", "Dawn over the field."], "a dispatch desk finds the picture pinned to a screen: %s" % str(desk))
+	_ok(desk == ["The car park from above.", "Dawn over the field."], "a dispatch desk finds the picture pinned to a screen: %s"
+		% str(desk))
 	_ok(_prompts(Manuscript.images(DESK)) == ["Dawn over the field."], "the control: the plain image marks miss it")
 	var tab := Format.pictures_of("tablet", TABLET)
-	_ok(tab.size() == 2 and String(tab[0]["prompt"]) == "A harbor at dawn." and String(tab[1].get("url", "")) == "https://www.shop.test/item/42",
+	_ok(tab.size() == 2 and String(tab[0]["prompt"]) == "A harbor at dawn." and String(tab[1].get("url", ""))
+		== "https://www.shop.test/item/42",
 		"a tablet adds its real page, captured, with its url: %s" % str(_prompts(tab)))
-	_ok(Format.pictures_of("full", WORDS).is_empty() and Format.pictures_of("comic", WORDS).is_empty(), "the full frame and the comic show none")
+	_ok(Format.pictures_of("full", WORDS).is_empty() and Format.pictures_of("comic", WORDS).is_empty(),
+		"the full frame and the comic show none")
 	var twice := "<!-- image: A pen on a desk. -->\n\nOne.\n\n<!-- image: A pen on a desk. -->\n\nTwo.\n"
 	_ok(Format.pictures_of("book", twice).size() == 1 and Manuscript.images(twice).size() == 2,
 		"a picture shown twice is one picture to make (the control: its marks are two)")
@@ -119,16 +125,19 @@ func _which() -> void:
 ## It comes with what shows pictures: the Format (whose formats include the Letter and the Dispatch desk)
 func _comes_with() -> void:
 	_ok(Components.with_parts(["text", "voice", "format"]).has("illustrations"), "it comes with the Format")
-	_ok(Components.with_parts(["text", "table", "voice"]).has("illustrations"), "...and with a show at a table, whose agents paint")
+	_ok(Components.with_parts(["text", "table", "voice"]).has("illustrations"),
+		"...and with a show at a table, whose agents paint")
 	_ok(not Components.with_parts(["text", "voice"]).has("illustrations"), "the control: never beside a voice alone")
-	_ok(Components.attach_blocks("illustrations").is_empty() and not Components.detach_blocker("illustrations", ["text", "voice", "format"]).is_empty(),
+	_ok(Components.attach_blocks("illustrations").is_empty()
+		and not Components.detach_blocker("illustrations", ["text", "voice", "format"]).is_empty(),
 		"never attached or taken off by itself")
 	# ...and on the panel of what it comes with: a panel shows no card its `hosts` do not list
 	var unhosted := _unhosted(Components.WORKSPACES)
 	_ok(unhosted.is_empty(), "every panel shows what comes with the cards it shows: missing %s" % str(unhosted))
 	var cut: Dictionary = Components.WORKSPACES.duplicate(true)
 	((cut["table"] as Dictionary)["hosts"] as Array).erase("illustrations")
-	_ok(_unhosted(cut) == [["table", "illustrations"]], "the control: a table panel without it is found: %s" % str(_unhosted(cut)))
+	_ok(_unhosted(cut) == [["table", "illustrations"]], "the control: a table panel without it is found: %s"
+		% str(_unhosted(cut)))
 
 
 ## `[workspace, part]` for each part that comes with a card a panel shows ([method Components.with_parts])
@@ -164,8 +173,10 @@ func _one_card() -> void:
 		panel.queue_free()
 		return
 	var crosses: Array = panel._detach_buttons.map(func(d: Array) -> String: return String(d[1]))
-	_ok(crosses.has("format") and not crosses.has("illustrations"), "the Format card has its ×, the Pictures card none: %s" % str(crosses))
-	_ok(_lists(built["format"]) == 0 and _lists(pictures) == 1, "the Format card with the Letter's rows carries no list of its own, the Pictures card one")
+	_ok(crosses.has("format") and not crosses.has("illustrations"), "the Format card has its ×, the Pictures card none: %s"
+		% str(crosses))
+	_ok(_lists(built["format"]) == 0 and _lists(pictures) == 1,
+		"the Format card with the Letter's rows carries no list of its own, the Pictures card one")
 	for fmt in ["dispatch", "tablet"]:
 		var other = cards.make("format", {"reading": true, "blocks": {"format": {"use": fmt}}})
 		_ok(_lists(other) == 0, "...nor does it as a %s" % fmt)
@@ -177,10 +188,12 @@ func _one_card() -> void:
 	var section = pictures.pipeline()
 	var listed := _prompts(pictures.list()._images)
 	_ok(card != null and card.visible and listed == ["A harbor at dawn.", "A storm over the bay."] and section.shown(),
-		"pinned to a letter: the card stands, listing its pictures and not its sketch, and its section is listed: %s" % str(listed))
+		"pinned to a letter: the card stands, listing its pictures and not its sketch, and its section is listed: %s"
+			% str(listed))
 	await process_frame
 	var all = pictures.list()._all
-	_ok(all.visible and all.text == "Generate all (2)" and all.disabled, "Generate all says how many have none - read-only, grayed: %s" % all.text)
+	_ok(all.visible and all.text == "Generate all (2)" and all.disabled,
+		"Generate all says how many have none - read-only, grayed: %s" % all.text)
 	all.pressed.emit()
 	_ok(pictures.list()._status.text.contains("read-only"), "pressed read-only, it says why: %s" % pictures.list()._status.text)
 	director.pin_format("full", pin)
@@ -194,7 +207,8 @@ func _one_card() -> void:
 	feed.list = [{"path": ProjectSettings.globalize_path(painted), "label": "Picture to copy", "row": "image:face", "group": ""}]
 	section.episode = func() -> EpisodeFeed: return feed
 	pictures._stand()
-	_ok(card.visible and pictures.made().visible and pictures.made().shown().size() == 1 and pictures.made()._flow.get_child_count() == 1,
+	_ok(card.visible and pictures.made().visible and pictures.made().shown().size() == 1
+		and pictures.made()._flow.get_child_count() == 1,
 		"under the full frame the card stands for a picture the episode's agents made, its thumbnail listed")
 	feed.list = []
 	pictures._stand()
@@ -203,14 +217,17 @@ func _one_card() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(painted))
 	director.pin_format("book", pin)
 	pictures._follow(false)
-	_ok(card.visible and section.shown() and pictures.list()._images.size() == 3, "under a novel both are back, the sketch with them")
+	_ok(card.visible and section.shown() and pictures.list()._images.size() == 3,
+		"under a novel both are back, the sketch with them")
 	var made := "user://pictures_card_check.png"
 	Image.create(4, 4, false, Image.FORMAT_RGB8).save_png(made)
-	Illustrations.use_for_test({"index": {Manuscript.image_key("A harbor at dawn."): {"versions": [{"file": made, "sig": ""}], "current": 0}}}, true)
+	Illustrations.use_for_test({"index": {Manuscript.image_key("A harbor at dawn."): {"versions": [{"file": made, "sig": ""}],
+		"current": 0}}}, true)
 	director.pin_format("tablet", pin)
 	pictures.set_script_text(TABLET)
 	pictures.list()._refresh()
-	_ok(all.text == "Generate all" and all.disabled, "a page captured is never counted, and with every picture made there is none to paint: %s" % all.text)
+	_ok(all.text == "Generate all" and all.disabled,
+		"a page captured is never counted, and with every picture made there is none to paint: %s" % all.text)
 	director.unpin_format(pin)
 	panel.queue_free()
 	await process_frame
@@ -232,7 +249,8 @@ func _clip_rows() -> void:
 		"a clip's row offers Generate (a painted loop) and Import…, and is owed until it has one: %s" % str(said))
 	var steps: Array = panel._step_rows()
 	_ok(steps.size() == 1 and String(steps[0].again).contains("loop") and String(steps[0].said) == "clip: dog-tail.webm",
-		"...its Pipeline row's ⟳ paints the loop, and names the video its script wants: %s" % (String(steps[0].said) if not steps.is_empty() else "none"))
+		"...its Pipeline row's ⟳ paints the loop, and names the video its script wants: %s"
+			% (String(steps[0].said) if not steps.is_empty() else "none"))
 	row.free()
 	panel.set_pictures([plain])
 	row = panel._row(plain)
@@ -345,16 +363,19 @@ func _clip_decode() -> void:
 	var c := Illustrations.clip_of(key)
 	_ok(not c.is_empty() and int(c["fps"]) == 12 and int(c["frames"]) in [12, 13] and c["size"] == Vector2i(480, 270)
 		and c.has("sound") and FileAccess.file_exists(String(c["sound"])),
-		"kept as a clip: 12 fps, a second of frames, 480 px wide, its sound beside them: %s %s" % [str(c), Illustrations.error_of(key)])
+		"kept as a clip: 12 fps, a second of frames, 480 px wide, its sound beside them: %s %s"
+			% [str(c), Illustrations.error_of(key)])
 	_ok(Illustrations.path_for(key) == Illustrations.clip_frame(c, 0) and Illustrations.path_for(key).ends_with("/0000.jpg")
-		and Illustrations.clip_frame(c, int(c.get("frames", 0))) == Illustrations.clip_frame(c, 0) and Illustrations.is_imported(key)
+		and Illustrations.clip_frame(c, int(c.get("frames", 0))) == Illustrations.clip_frame(c, 0)
+			and Illustrations.is_imported(key)
 		and not Illustrations.is_stale(key), "its picture is its first frame, and past the last it wraps")
 	var said: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(c.get("dir", "")).path_join("clip.json")))
 	_ok(said is Dictionary and int(said.get("fps", 0)) == 12 and int(said.get("frames", 0)) == int(c.get("frames", -1))
 		and said.get("size", []) == [480.0, 270.0] and String(said.get("sound", "")) == "sound.wav",
 		"clip.json beside the frames says the same: %s" % str(said))
 	var panel_script: GDScript = load("res://src/formats/illustration_panel.gd")
-	_ok(String(panel_script.call("_clip_label", im)).begins_with("clip, 12 fps, 1."), "the row says it is a clip: %s" % panel_script.call("_clip_label", im))
+	_ok(String(panel_script.call("_clip_label", im)).begins_with("clip, 12 fps, 1."), "the row says it is a clip: %s"
+		% panel_script.call("_clip_label", im))
 	Illustrations.import_clip(im, silent)
 	await _decoded(key)
 	var s := Illustrations.clip_of(key)
@@ -367,7 +388,8 @@ func _clip_decode() -> void:
 		and Illustrations.versions(key).size() == 1, "✕ takes a clip's folder with it")
 	Illustrations.import_clip(im, broken)
 	await _decoded(key)
-	_ok(Illustrations.versions(key).size() == 1 and Illustrations.status(key) == "ready" and not Illustrations.error_of(key).is_empty(),
+	_ok(Illustrations.versions(key).size() == 1 and Illustrations.status(key) == "ready"
+		and not Illustrations.error_of(key).is_empty(),
 		"a file that is no video fails with a reason and keeps nothing: %s" % Illustrations.error_of(key))
 	Illustrations.delete_version(key, 0)
 	_ok(Illustrations.versions(key).is_empty() and Illustrations.clip_of(key).is_empty() and Illustrations.status(key) == "error",
@@ -394,7 +416,8 @@ func _painted_loop(im: Dictionary) -> void:
 		var cw := 1536 / cells.x
 		var ch := 1024 / cells.y
 		sheet.fill_rect(Rect2i((k % cells.x) * cw, (k / cells.x) * ch, cw, ch), colors[k])
-	var err := Illustrations._keep_loop(key, sheet, {"sig": Illustrations.current_signature("image"), "backend": "test", "description": String(im["prompt"])})
+	var err := Illustrations._keep_loop(key, sheet,
+		{"sig": Illustrations.current_signature("image"), "backend": "test", "description": String(im["prompt"])})
 	var c := Illustrations.clip_of(key)
 	var right := true
 	for k in int(c.get("frames", 0)):
@@ -402,8 +425,10 @@ func _painted_loop(im: Dictionary) -> void:
 		var mid := f.get_pixel(f.get_width() / 2, f.get_height() / 2) if f != null else Color.BLACK
 		right = right and f != null and absf(mid.h - (colors[k] as Color).h) < 0.03
 	var panel_script: GDScript = load("res://src/formats/illustration_panel.gd")
-	_ok(err.is_empty() and int(c.get("frames", 0)) == cells.x * cells.y and int(c.get("fps", 0)) == Illustrations.LOOP_FPS and right
-		and FileAccess.file_exists(String(c.get("dir", "")).path_join(Illustrations.LOOP_SHEET)) and not Illustrations.is_imported(key)
+	_ok(err.is_empty() and int(c.get("frames", 0)) == cells.x * cells.y and int(c.get("fps", 0)) == Illustrations.LOOP_FPS
+		and right
+		and FileAccess.file_exists(String(c.get("dir", "")).path_join(Illustrations.LOOP_SHEET))
+			and not Illustrations.is_imported(key)
 		and not Illustrations.is_stale(key) and String(panel_script.call("_clip_label", im)) == "painted loop, 6 frames at 8 fps",
 		"a painted sheet is cut into a loop, a cell a frame in order, its sheet kept: %s %s" % [err, str(c)])
 	Illustrations.delete_version(key, 0)

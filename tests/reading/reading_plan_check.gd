@@ -28,12 +28,13 @@ extends SceneTree
 ##   each is said and nothing of how it is delivered;
 ## - the first chunk of each of the text's own paragraphs after the first is marked `para_start`, a turn that begins one too, and
 ##   its seam rests at the Pause at paragraph ends (control: a long paragraph cut at PARA_CEILING is not marked at the cut, and a
-##   sentence's seam rests at the Pause at sentence ends); the host is told the Pause at sentence ends only where it is not the Pause
-##   at commas (control: equal, the request is as it was);
+##   sentence's seam rests at the Pause at sentence ends); the host is told the Pause at sentence ends only where it is not the
+##   Pause at commas (control: equal, the request is as it was);
 ##
-## Controls: a word no mark tells goes to the host to say as it would; a mark with phonemes alone sends no IPA; Hesitate off rests nowhere and tells the voice of nothing; a reader asked by another name gets the
-## cue; a second piece planned from sentence 0 collides with the first; the first chunk of a paragraph or a turn
-## carries no words before; the word leaned on carries its lean in its own sentence.
+## Controls: a word no mark tells goes to the host to say as it would; a mark with phonemes alone sends no IPA; Hesitate off rests
+## nowhere and tells the voice of nothing; a reader asked by another name gets the cue; a second piece planned from sentence 0
+## collides with the first; the first chunk of a paragraph or a turn carries no words before; the word leaned on carries its lean
+## in its own sentence.
 ##
 ## Loaded by path after the tree is up: named here, the plan would compile with this test before the autoloads
 ## its libraries read exist.
@@ -148,14 +149,17 @@ func _check_grows(ask: Dictionary) -> void:
 	var a: Dictionary = _plan.make(one, "", ask)
 	var b: Dictionary = _plan.make(two, "", ask, int(a["sentences"]))
 	var whole: Dictionary = _plan.make(one + " " + two, "", ask)
-	_ok(int(a["sentences"]) == 2 and int(b["sentences"]) == 4, "the pieces end at sentences %s and %s" % [a["sentences"], b["sentences"]])
+	_ok(int(a["sentences"]) == 2 and int(b["sentences"]) == 4, "the pieces end at sentences %s and %s"
+		% [a["sentences"], b["sentences"]])
 	var grown: Array = (a["chunks"] as Array) + (b["chunks"] as Array)
-	_ok(_said(grown) == _said(whole["chunks"]), "the pieces said %s, the whole %s" % [str(_said(grown)), str(_said(whole["chunks"]))])
+	_ok(_said(grown) == _said(whole["chunks"]), "the pieces said %s, the whole %s"
+		% [str(_said(grown)), str(_said(whole["chunks"]))])
 	var at: PackedFloat32Array = _plan.timeline(a["chunks"])
 	var all: PackedFloat32Array = _plan.timeline(grown)
 	_ok(at.size() == 3 and is_equal_approx(all[2], at[2]), "the second piece does not start where the first's estimate ends")
 	var clash: Dictionary = _plan.make(two, "", ask)
-	_ok(_said(clash["chunks"])[0][0] == 0, "control: a piece planned from sentence 0 numbered its first sentence %s" % _said(clash["chunks"])[0][0])
+	_ok(_said(clash["chunks"])[0][0] == 0, "control: a piece planned from sentence 0 numbered its first sentence %s"
+		% _said(clash["chunks"])[0][0])
 
 
 func _check_before(ask: Dictionary) -> void:
@@ -168,7 +172,8 @@ func _check_before(ask: Dictionary) -> void:
 			words.append(String((t as Dictionary)["text"]).to_lower() + String((t as Dictionary).get("punct", "")))
 		before.append(" ".join(words))
 	_ok(before == ["", "so very long.", "then it came!", "", ""],
-		"the words before each chunk are %s (its paragraph's sentence before, its last %d words)" % [str(before), _plan.BEFORE_WORDS])
+		"the words before each chunk are %s (its paragraph's sentence before, its last %d words)"
+			% [str(before), _plan.BEFORE_WORDS])
 	if before.size() != 5:
 		return
 	var leaned: Dictionary = ((chunks[0] as Dictionary)["tokens"] as Array)[3]
@@ -197,16 +202,22 @@ func _check_paragraphs(ask: Dictionary) -> void:
 	for i in chunks.size():
 		if bool((chunks[i] as Dictionary).get("para_start", false)):
 			starts.append(i)
-	_ok(starts == [2, chunks.size() - 1], "the first of each paragraph after the first, and a turn beginning one, start a paragraph: %s of %d" % [str(starts), chunks.size()])
+	_ok(starts == [2, chunks.size() - 1],
+		"the first of each paragraph after the first, and a turn beginning one, start a paragraph: %s of %d"
+		% [str(starts), chunks.size()])
 	var s := {"pause": 1.0, "pause_sentence": 2.0, "pause_paragraph": 6.0}
-	_ok(is_equal_approx(Delivery.gap_before(chunks, 2, s), Delivery.paragraph_gap_of(s)), "a paragraph's seam rests at the Pause at paragraph ends")
-	_ok(is_equal_approx(Delivery.gap_before(chunks, 1, s), Delivery.seam_gap_of(s)) and Delivery.seam_gap_of(s) < Delivery.paragraph_gap_of(s),
+	_ok(is_equal_approx(Delivery.gap_before(chunks, 2, s), Delivery.paragraph_gap_of(s)),
+		"a paragraph's seam rests at the Pause at paragraph ends")
+	_ok(is_equal_approx(Delivery.gap_before(chunks, 1, s), Delivery.seam_gap_of(s)) and Delivery.seam_gap_of(s)
+		< Delivery.paragraph_gap_of(s),
 		"the control: a sentence's seam rests at the Pause at sentence ends")
 	var cut := 3 + int(_plan.PARA_CEILING)
-	_ok(cut < chunks.size() and not bool((chunks[cut] as Dictionary).get("para_start", false)), "the control: a long paragraph is not marked where it is cut")
+	_ok(cut < chunks.size() and not bool((chunks[cut] as Dictionary).get("para_start", false)),
+		"the control: a long paragraph is not marked where it is cut")
 	var row := {"tone": 0, "pace": 1.0, "pause": 1.0, "pause_sentence": 2.0, "dynamics": 0.5, "arc": 0.4, "effort": 0.35}
 	var same := row.merged({"pause_sentence": 1.0}, true)
-	_ok(Delivery.request_args(row, chunks[0]).has("sentence_scale") and not Delivery.request_args(same, chunks[0]).has("sentence_scale"),
+	_ok(Delivery.request_args(row, chunks[0]).has("sentence_scale")
+		and not Delivery.request_args(same, chunks[0]).has("sentence_scale"),
 		"the host is told the Pause at sentence ends only where it differs")
 
 
@@ -230,33 +241,42 @@ func _check_said() -> void:
 			if String(wd.get("text", "")).begins_with("[AY1") or String(wd.get("text", "")).begins_with("AY1"):
 				bracket.append(String(wd.get("text", "")))
 	_ok(told.get("io-a", []) == ["AY1", "OW0", "EY1"] and (told.get("io-b", []) as Array).size() == 4 and said_words.has("io-a,"),
-		"a word a `say:` mark tells goes to the voice pinned to its phonemes, and is shown as written (%s; shown %s)" % [str(told.get("io-a")), str(said_words)])
-	_ok((told.get("io-c", []) as Array).is_empty() and told.has("io-c"), "the control: a word no mark tells goes to the voice to say as it would")
-	# ...its possessive and plural as told, the s voiced as ever; and a mark in the note's own words reaches a script that carries none
+		"a word a `say:` mark tells goes to the voice pinned to its phonemes, and is shown as written (%s; shown %s)"
+			% [str(told.get("io-a")), str(said_words)])
+	_ok((told.get("io-c", []) as Array).is_empty() and told.has("io-c"),
+		"the control: a word no mark tells goes to the voice to say as it would")
+	# ...its possessive and plural as told, the s voiced as ever; and a mark in the note's own words reaches a script that carries
+	# none
 	var owner := "<!-- say: Uthal = UW1 TH AA0 L -->\n\nUthal's hat. Two Uthals. Uthal."
-	var op: Dictionary = _plan.call("make", "Uthal's hat. Two Uthals.", "", {"reader": "Ryan", "said": _plan.call("said_in", owner)})
+	var op: Dictionary = _plan.call("make", "Uthal's hat. Two Uthals.", "",
+		{"reader": "Ryan", "said": _plan.call("said_in", owner)})
 	var ot := {}
 	for c in op["chunks"]:
 		for t in (c as Dictionary).get("tokens", []):
 			ot[String((t as Dictionary).get("text", ""))] = (t as Dictionary).get("arpa", [])
 	_ok(ot.get("uthal's", []) == ["UW1", "TH0", "AA0", "L0", "Z0"] and ot.get("uthals", []) == ["UW1", "TH0", "AA0", "L0", "Z0"],
-		"a told word's possessive and plural are said as told, the s on it: %s, %s" % [str(ot.get("uthal's")), str(ot.get("uthals"))])
-	_ok(not said_words.has("say") and not said_words.has("say:"), "the mark itself is never said (%s)" % " ".join(PackedStringArray(said_words)))
+		"a told word's possessive and plural are said as told, the s on it: %s, %s"
+			% [str(ot.get("uthal's")), str(ot.get("uthals"))])
+	_ok(not said_words.has("say") and not said_words.has("say:"), "the mark itself is never said (%s)"
+		% " ".join(PackedStringArray(said_words)))
 	# IPA between slashes goes beside the phonemes, for a neural voice to say; IPA alone beside the word's own reading (the
 	# control: a mark with phonemes alone sends none)
 	var ipa_src := "<!-- say: Gödel = G ER1 D AH0 L /ɡˈøːdəl/; Escher = /ˈɛʃɚ/ -->\n\nGödel, Escher and Io-A. "
-	var ipa_plan: Dictionary = _plan.call("make", ipa_src + src, "", {"reader": "Ryan", "said": _plan.call("said_in", ipa_src + src)})
+	var ipa_plan: Dictionary = _plan.call("make", ipa_src + src, "",
+		{"reader": "Ryan", "said": _plan.call("said_in", ipa_src + src)})
 	var toks := {}
 	for c in ipa_plan["chunks"]:
 		for t in (c as Dictionary).get("tokens", []):
 			toks[String((t as Dictionary).get("text", ""))] = t
 	var godel: Dictionary = toks.get("gödel", {})
 	var escher: Dictionary = toks.get("escher", {})
-	_ok(String(godel.get("say", "")) == "ɡˈøːdəl" and (godel.get("arpa", []) as Array).size() == 5 and String(godel["arpa"][1]) == "ER1"
+	_ok(String(godel.get("say", "")) == "ɡˈøːdəl" and (godel.get("arpa", []) as Array).size() == 5 and String(godel["arpa"][1])
+		== "ER1"
 		and String(escher.get("say", "")) == "ˈɛʃɚ" and not (escher.get("arpa", []) as Array).is_empty()
 		and not (toks.get("io-a", {}) as Dictionary).has("say"),
 		"a mark's IPA goes beside its phonemes, IPA alone beside the word's own reading; the control: phonemes alone send none (%s; %s; %s)"
 			% [str(godel), str(escher), str(toks.get("io-a"))])
 	var spelled: Array = told.get("ay1 ow0 ey1", told.get("[ay1 ow0 ey1]", []))
 	_ok(spelled == ["AY1", "OW0", "EY1"] and not said_words.has("zero"),
-		"a bracketed spelling keeps its stressed phonemes, its digits never read as numbers (%s; shown %s)" % [str(spelled), str(bracket)])
+		"a bracketed spelling keeps its stressed phonemes, its digits never read as numbers (%s; shown %s)"
+			% [str(spelled), str(bracket)])

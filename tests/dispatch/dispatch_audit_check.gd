@@ -1,19 +1,20 @@
 extends SceneTree
 
-## dispatch_audit_check - the Dispatch desk's show audited ([ShowAudit], sampled by [RigSamples]): a fixture night that calls, texts,
-## lifts the mug and picks up the tablet ([constant NIGHT]), read at a steady voice and driven over its whole time headless, 30 frames a
-## second. It holds:
+## dispatch_audit_check - the Dispatch desk's show audited ([ShowAudit], sampled by [RigSamples]): a fixture night that calls,
+## texts, lifts the mug and picks up the tablet ([constant NIGHT]), read at a steady voice and driven over its whole time
+## headless, 30 frames a second. It holds:
 ##
-## - the desk answers the audit ([method DispatchFormat.audit_things]): every thing on it and every phone sampled, the eye its camera;
-##   a phone held while at the ear, read or on its way, the mug while lifted, the tablet while carried, and nothing held before the
-##   first of them (control: a plain node gives no frame);
+## - the desk answers the audit ([method DispatchFormat.audit_things]): every thing on it and every phone sampled, the eye its
+##   camera; a phone held while at the ear, read or on its way, the mug while lifted, the tablet while carried, and nothing held
+##   before the first of them (control: a plain node gives no frame);
 ## - the fixture night breaks none of [constant HELD];
 ## - each phone's moves follow one another, none begun before the one before it is done, and the tablet lying tucked under the
 ##   radar's edge on this desk is slid out before it is lifted (control: lifted straight up there, it meets the edge);
 ## - controls that must fail, laid over the same frames: the mug lowered into the desk while it is lifted is found (`through`), a
 ##   phone held still at the ear is found (`still`), and the night played twice as fast is found too fast (`speed`).
 ##
-## With `--note <note .md>` (after `--`), a real note read at the same steady voice instead: its findings said, nothing held (a probe).
+## With `--note <note .md>` (after `--`), a real note read at the same steady voice instead: its findings said, nothing held (a
+## probe).
 ##
 ##   godot --headless --path . --script tests/dispatch/dispatch_audit_check.gd
 
@@ -91,7 +92,8 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	var note := String(args[args.find("--note") + 1]) if args.find("--note") >= 0 and args.find("--note") + 1 < args.size() else ""
+	var note := String(args[args.find("--note") + 1]) if args.find("--note") >= 0 and args.find("--note") + 1 < args.size() \
+		else ""
 	var body: String = NIGHT if note.is_empty() else String(FrontMatter.split(FileAccess.get_file_as_string(note))["body"])
 	var st := SubViewport.new()
 	st.size = Vector2i(320, 180)
@@ -145,7 +147,8 @@ func _run() -> void:
 		_end(st)
 		return
 	var things: Dictionary = (frames[0] as Dictionary).get("things", {})
-	_ok(things.has("mug") and things.has("tablet") and things.has("phone AISLE") and things.has("phone VAN") and (frames[0] as Dictionary).has("eye"),
+	_ok(things.has("mug") and things.has("tablet") and things.has("phone AISLE") and things.has("phone VAN")
+		and (frames[0] as Dictionary).has("eye"),
 		"every thing on the desk and every phone is sampled, the eye its camera (%d things)" % things.size())
 	_ok(held_kinds.has("phone") and held_kinds.has("mug") and held_kinds.has("tablet") and first_held >= first_act - 0.01,
 		"a phone, the mug and the tablet are each held while a hand has them, nothing before the first act (%.1f s, the first act %.1f s; held %s)"
@@ -160,7 +163,8 @@ func _run() -> void:
 		overlaps += int(float(mv["t0"]) < float(free.get(String(mv["label"]), -INF)) - 0.001)
 		free[String(mv["label"])] = float(mv["t0"]) + float(mv["dur"])
 	var lies: Transform3D = md._set.tablet_home
-	var tucked := not md._set.slab_clear(md._set.tablet_box, lies, [lies.translated(Vector3.UP * 0.03)], DispatchFormat.CARRY_GAP, ["tablet"], false)
+	var tucked := not md._set.slab_clear(md._set.tablet_box, lies, [lies.translated(Vector3.UP * 0.03)], DispatchFormat.CARRY_GAP,
+		["tablet"], false)
 	_ok(overlaps == 0 and md._phone_moves.size() >= 5 and tucked and not md._tablet_drawn.origin.is_equal_approx(lies.origin)
 		and DispatchFormat.tablet_clear(md._set, md._tablet_drawn, md._tablet_route),
 		"each phone's moves follow one another (%d moves, %d begun early), and the tablet tucked under an edge is slid out %.1f cm before it is lifted (the control: lifted straight up, it meets the edge: %s)"
@@ -175,7 +179,8 @@ func _run() -> void:
 		var fs: Dictionary = (f as Dictionary).duplicate(true)
 		var mug: Dictionary = (fs["things"] as Dictionary).get("mug", {})
 		if bool(mug.get("held", false)):
-			mug["xf"] = (mug["xf"] as Transform3D).translated(Vector3.DOWN * (SUNK + (mug["xf"] as Transform3D).origin.y - md._set.mug_home.origin.y))
+			mug["xf"] = (mug["xf"] as Transform3D).translated(Vector3.DOWN
+				* (SUNK + (mug["xf"] as Transform3D).origin.y - md._set.mug_home.origin.y))
 		sunk.add(fs)
 		var ff: Dictionary = (f as Dictionary).duplicate(true)
 		var ph: Dictionary = (ff["things"] as Dictionary).get("phone AISLE", {})
@@ -187,10 +192,13 @@ func _run() -> void:
 		var fh: Dictionary = (f as Dictionary).duplicate()
 		fh["t"] = float(fh["t"]) * 0.5
 		hurried.add(fh)
-	_ok(not sunk.of("through").is_empty(), "the control: the mug lowered into the desk while lifted is found (%d through)" % sunk.of("through").size())
-	_ok(not frozen.of("still").is_empty(), "the control: a phone held still at the ear is found (%d frozen)" % frozen.of("still").size())
+	_ok(not sunk.of("through").is_empty(), "the control: the mug lowered into the desk while lifted is found (%d through)"
+		% sunk.of("through").size())
+	_ok(not frozen.of("still").is_empty(), "the control: a phone held still at the ear is found (%d frozen)"
+		% frozen.of("still").size())
 	var phones_hurried := hurried.of("speed").filter(func(x: Dictionary) -> bool: return String((x["things"] as Array)[0]).begins_with("phone"))
-	_ok(not phones_hurried.is_empty(), "the control: the night played twice as fast, its phones are found too fast (%d)" % phones_hurried.size())
+	_ok(not phones_hurried.is_empty(), "the control: the night played twice as fast, its phones are found too fast (%d)"
+		% phones_hurried.size())
 	_end(st)
 
 

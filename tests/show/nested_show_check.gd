@@ -1,18 +1,18 @@
 extends Node
 
-## nested_show_check - another note's show played inside this one ([NestedShow], [member Director.nested], [member Spectrum.nested]),
-## on a fixture song of its own (silence with a sidecar of words) and frames made here.
+## nested_show_check - another note's show played inside this one ([NestedShow], [member Director.nested], [member
+## Spectrum.nested]), on a fixture song of its own (silence with a sidecar of words) and frames made here.
 ##
 ##   tests/run_boot_probe.sh tests/show/nested_show_check.gd 120
 ##
-## - Begun at a moment, it has its own Director, song and viewport: a scene of its own in its own viewport; the session's Director is
-##   still the show that is up, nothing added to the Master bus (the control: a session's Spectrum adds its analyzer there).
-## - Its clock is the one handed; a clock gone back past BACK starts a seeded show again (a new Director) and walks a written one there
-##   (the same Director), one going on keeps it, and one a little behind the last holds it where it is (the control: on again, it
-##   goes on); its Director and song are stepped by its host alone (the control: a Director told not to process before it enters
-##   the tree is set processing as it does).
-## - Its song plays while it is asked for and heard, holds while held, and falls silent once its host stops asking (Stop under it),
-##   the control: asked every frame, it plays on; stopped, nothing of it is left.
+## - Begun at a moment, it has its own Director, song and viewport: a scene of its own in its own viewport; the session's Director
+##   is still the show that is up, nothing added to the Master bus (the control: a session's Spectrum adds its analyzer there).
+## - Its clock is the one handed; a clock gone back past BACK starts a seeded show again (a new Director) and walks a written one
+##   there (the same Director), one going on keeps it, and one a little behind the last holds it where it is (the control: on
+##   again, it goes on); its Director and song are stepped by its host alone (the control: a Director told not to process before
+##   it enters the tree is set processing as it does).
+## - Its song plays while it is asked for and heard, holds while held, and falls silent once its host stops asking (Stop under
+##   it), the control: asked every frame, it plays on; stopped, nothing of it is left.
 ## - Its words are over the frame it is played in, on its own clock, in the credits where the note names no way of showing them.
 ## - The credits: one speed all the way, each line where the roll is when it is said, a long break empty roll, never a slower one
 ##   (the control: rolled line to line, the break crawls); a line said too soon for that speed set just below the one before it;
@@ -37,7 +37,8 @@ func _run() -> void:
 		f.fill(0.6 if i % 15 < 3 else 0.2)
 		frames.append(f)
 	var nested_script: GDScript = load(NESTED)
-	var note: Dictionary = nested_script.call("prepared", {"song": song, "bake": "", "format": "full", "storyboard": {}, "reveal": "credits", "secs": 12.0})
+	var note: Dictionary = nested_script.call("prepared",
+		{"song": song, "bake": "", "format": "full", "storyboard": {}, "reveal": "credits", "secs": 12.0})
 	note["frames"] = frames
 	var effects := AudioServer.get_bus_effect_count(0)
 	var show: Node = nested_script.new(note)
@@ -69,7 +70,8 @@ func _run() -> void:
 	var loose: Node = (load("res://src/show/director.gd") as GDScript).new()
 	loose.set_process(false)
 	add_child(loose)
-	_ok(loose.is_processing(), "the control: a Director told not to process before it enters the tree is set processing as it does")
+	_ok(loose.is_processing(),
+		"the control: a Director told not to process before it enters the tree is set processing as it does")
 	loose.free()
 	# a clock read a little behind the last (a reading's, re-based as its audio is mixed) holds it where it is
 	show.call("play_at", 1.0, 1.0 / 30.0, true, true, false)
@@ -78,11 +80,13 @@ func _run() -> void:
 	var behind := float(show.get("_show").show_time())
 	show.call("play_at", 1.02, 1.0 / 30.0, true, true, false)
 	_ok(is_equal_approx(behind, at_one) and absf(float(show.get("_show").show_time()) - 1.02) < 0.001,
-		"a clock a little behind the last holds it where it is (%.3f), and on again it goes on (the control, %.3f)" % [behind, float(show.get("_show").show_time())])
+		"a clock a little behind the last holds it where it is (%.3f), and on again it goes on (the control, %.3f)"
+			% [behind, float(show.get("_show").show_time())])
 	# a written show gone back (round again on a loop) is walked there: the same Director, the entry then
 	var board := Storyboard.from_data({"loop": true, "bookend": false, "sequence": [
 		{"scene": "stage", "hold": 2.0, "cast": []}, {"scene": "stage", "hold": 2.0, "cast": []}]}, "loop")
-	var written: Node = nested_script.new(nested_script.call("prepared", {"song": "", "title": "loop", "format": "full", "storyboard": board, "secs": 4.0}))
+	var written: Node = nested_script.new(nested_script.call("prepared",
+		{"song": "", "title": "loop", "format": "full", "storyboard": board, "secs": 4.0}))
 	add_child(written)
 	var t := 0.0
 	while t < 2.5:
@@ -105,11 +109,13 @@ func _run() -> void:
 	var asked_on := player.playing and not player.stream_paused
 	for i in 6:
 		await get_tree().process_frame
-	_ok(asked_on and not player.playing, "asked every frame it plays on (the control), and it falls silent once its host stops asking")
+	_ok(asked_on and not player.playing,
+		"asked every frame it plays on (the control), and it falls silent once its host stops asking")
 	# its words
 	var subs: Subtitles = show.get("_subs")
 	show.call("play_at", 3.0, 1.0 / 30.0, true, true, false)
-	_ok(subs != null and subs.get_parent() == show and subs.reveal == "credits" and absf(subs.now() - 3.0) < 0.05 and subs.words.size() == 6,
+	_ok(subs != null and subs.get_parent() == show and subs.reveal == "credits" and absf(subs.now() - 3.0) < 0.05
+		and subs.words.size() == 6,
 		"its words are over the frame it plays in, on its own clock, in the credits")
 	show.call("stop")
 	_ok(show.get("_show") == null and show.get("_song") == null and show.get("_subs") == null, "stopped, nothing of it is left")
@@ -147,7 +153,8 @@ func _credits() -> void:
 		"a line said too soon after another for that speed is set just below it, never over it (the control: its own time would be)")
 	# the control: interpolating line to line, the roll would crawl through the break
 	var crawl := 1.55 / (times[4] - times[3])
-	_ok(crawl < pace * 0.2, "the control: rolled line to line, the break would roll at a fifth of the speed or less (%.3f of %.2f)" % [crawl, pace])
+	_ok(crawl < pace * 0.2,
+		"the control: rolled line to line, the break would roll at a fifth of the speed or less (%.3f of %.2f)" % [crawl, pace])
 	var subs := Subtitles.new()
 	subs.words = [{"text": "One", "t0": 2.0, "t1": 2.5, "sentence": 0}, {"text": "two", "t0": 12.0, "t1": 12.5, "sentence": 1}]
 	subs.clock = func() -> float: return 0.0
@@ -156,7 +163,8 @@ func _credits() -> void:
 	subs.reveal = "karaoke"
 	var karaoke_gap := subs._presence_target(7.0) < 0.5
 	subs.free()
-	_ok(up and karaoke_gap, "the credits are up from before the first word through a long pause to after the last (the control: karaoke is not)")
+	_ok(up and karaoke_gap,
+		"the credits are up from before the first word through a long pause to after the last (the control: karaoke is not)")
 
 
 ## A silent fixture song with a sidecar of six words in two lines, beside it in user://fixtures.
@@ -165,7 +173,8 @@ func _song_with_words() -> String:
 	var dst := src.get_base_dir().path_join("nested_song.wav")
 	if not FileAccess.file_exists(dst):
 		DirAccess.copy_absolute(src, dst)
-	var words := [{"text": "Welcome", "t0": 1.0, "t1": 1.5, "sentence": 0}, {"text": "random", "t0": 1.6, "t1": 2.0, "sentence": 0},
+	var words := [{"text": "Welcome", "t0": 1.0, "t1": 1.5, "sentence": 0},
+		{"text": "random", "t0": 1.6, "t1": 2.0, "sentence": 0},
 		{"text": "user", "t0": 2.1, "t1": 2.8, "sentence": 0}, {"text": "To", "t0": 4.0, "t1": 4.2, "sentence": 1},
 		{"text": "my", "t0": 4.3, "t1": 4.5, "sentence": 1}, {"text": "soliloquy", "t0": 4.6, "t1": 5.6, "sentence": 1}]
 	var f := FileAccess.open(dst.get_basename() + ".json", FileAccess.WRITE)

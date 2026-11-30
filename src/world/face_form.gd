@@ -1,14 +1,14 @@
 extends RefCounted
 class_name FaceForm
 
-## FaceForm - a mask: a face with no one in it (next/painted_surface.md; next/table_work.md section 11, "a mask form"). A life-size face
-## form, its eyes and lips closed, no hair and no ears - what a makeup artist practises on, a milliner's block, a theater's mask before
-## it is painted. A shape of [Props] (`mask`).
+## FaceForm - a mask: a face with no one in it (next/painted_surface.md; next/table_work.md section 11, "a mask form"). A
+## life-size face form, its eyes and lips closed, no hair and no ears - what a makeup artist practises on, a milliner's block, a
+## theater's mask before it is painted. A shape of [Props] (`mask`).
 ##
-## It is a relief over its own front: every point of the face is one point seen from the front, z = [method height] of (x, y) inside an
-## egg-shaped outline, over a flat back. So a design drawn on the face from the front ([Skins], in millimeters across and down) lands on
-## exactly one place, and the face's landmarks - the closed eyes, the brows, the nose's tip, the mouth - are numbers the designer can be
-## told ([method landmarks]).
+## It is a relief over its own front: every point of the face is one point seen from the front, z = [method height] of (x, y)
+## inside an egg-shaped outline, over a flat back. So a design drawn on the face from the front ([Skins], in millimeters across
+## and down) lands on exactly one place, and the face's landmarks - the closed eyes, the brows, the nose's tip, the mouth - are
+## numbers the designer can be told ([method landmarks]).
 ##
 ## Units: centimeters in, meters out (as [Props] builds); the part stands on its chin (y = 0) facing +z.
 
@@ -72,7 +72,8 @@ const LIPS := [0.0, 0.277, -0.004, 0.29, 0.0065, 0.03]
 ## The face's size, made safe: [param v] as written ([width, height, depth] centimeters), else [constant SIZE].
 static func size_of(v: Variant) -> Vector3:
 	var s := Props._vec3(v, SIZE, SIZE_MOST.y, 0.1)
-	return Vector3(clampf(s.x, SIZE_LEAST.x, SIZE_MOST.x), clampf(s.y, SIZE_LEAST.y, SIZE_MOST.y), clampf(s.z, SIZE_LEAST.z, SIZE_MOST.z))
+	return Vector3(clampf(s.x, SIZE_LEAST.x, SIZE_MOST.x), clampf(s.y, SIZE_LEAST.y, SIZE_MOST.y),
+		clampf(s.z, SIZE_LEAST.z, SIZE_MOST.z))
 
 
 ## How far out of the outline (s, t) is: 0 at the middle, 1 on the rim, more outside - an egg, narrowing to the chin.
@@ -179,11 +180,12 @@ static var _kept := {}
 static var _lock := Mutex.new()
 
 
-## The face is cut to its own outline: every point of the grid over the front is kept and its outer band is pulled in along its way from
-## the middle ([method _pulled_in]), so the grid's edge lands on the rim and every row near it runs smoothly into it, and inside
-## [constant PULL_FROM] (every feature) the grid is unchanged, its rows along the creases. (Cutting the grid where the outline crosses it
-## leaves the last point inside anywhere from 1 to 5 mm high, a sawtooth round the rim; pushing the grid out in copies of the outline
-## draws the mouth's line in stairs.) Its normals are the surface's own, across the two ways the grid runs; the rim's, the height's slope there.
+## The face is cut to its own outline: every point of the grid over the front is kept and its outer band is pulled in along its
+## way from the middle ([method _pulled_in]), so the grid's edge lands on the rim and every row near it runs smoothly into it, and
+## inside [constant PULL_FROM] (every feature) the grid is unchanged, its rows along the creases. (Cutting the grid where the
+## outline crosses it leaves the last point inside anywhere from 1 to 5 mm high, a sawtooth round the rim; pushing the grid out in
+## copies of the outline draws the mouth's line in stairs.) Its normals are the surface's own, across the two ways the grid runs;
+## the rim's, the height's slope there.
 static func _built(size: Vector3, relief: float, thick: float) -> Props.Tris:
 	var g := Props.Tris.new()
 	var step := STEP * maxf(size.x / SIZE.x, 1.0)
@@ -245,7 +247,8 @@ static func _built(size: Vector3, relief: float, thick: float) -> Props.Tris:
 		var na := Vector3(pa.x, pa.y - MIDDLE * size.y * 0.01, 0.0).normalized()
 		var nb := Vector3(pb.x, pb.y - MIDDLE * size.y * 0.01, 0.0).normalized()
 		g.quad(pa, pb, pb + back, pa + back, na, nb, nb, na, sts[ka], sts[kb], sts[kb], sts[ka], 0.0, 0.0, 0.0, 0.0)
-		g.tri(mid, pb + back, pa + back, Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Vector2(0.0, MIDDLE), sts[kb], sts[ka], z0, z0, z0)
+		g.tri(mid, pb + back, pa + back, Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Vector2(0.0, MIDDLE), sts[kb],
+			sts[ka], z0, z0, z0)
 	g.measure()
 	return g
 
@@ -313,16 +316,19 @@ static func landmarks(size: Vector3) -> Dictionary:
 		var lash: Vector2 = mm.call(float(LASH[0]) * sg, float(LASH[1]))
 		out["%s eye (closed: its lash line)" % side[0]] = {"at": lash,
 			"from": mm.call((float(LASH[0]) - float(LASH[3])) * sg, float(LASH[1]) + float(LASH[2])),
-			"to": mm.call((float(LASH[0]) + float(LASH[3])) * sg, float(LASH[1]) + float(LASH[2])), "wide": float(LASH[3]) * 2.0 * half}
+			"to": mm.call((float(LASH[0]) + float(LASH[3])) * sg, float(LASH[1]) + float(LASH[2])), "wide": float(LASH[3]) * 2.0
+				* half}
 		out["%s eyelid" % side[0]] = {"at": mm.call(0.36 * sg, 0.565), "wide": 0.32 * half}
 		out["%s brow ridge" % side[0]] = {"at": mm.call(0.36 * sg, 0.64), "wide": 0.5 * half}
 		out["%s cheekbone" % side[0]] = {"at": mm.call(0.6 * sg, 0.47), "wide": 0.4 * half}
 		out["%s temple" % side[0]] = {"at": mm.call(0.85 * sg, 0.66), "wide": 0.2 * half}
-		out["%s corner of the mouth" % side[0]] = {"at": mm.call(float(LIPS[3]) * sg, float(LIPS[1]) + float(LIPS[2])), "wide": 0.0}
+		out["%s corner of the mouth" % side[0]] = {"at": mm.call(float(LIPS[3]) * sg, float(LIPS[1]) + float(LIPS[2])),
+			"wide": 0.0}
 	out["between the brows"] = {"at": mm.call(0.0, 0.63), "wide": 0.2 * half}
 	out["the nose's bridge"] = {"at": mm.call(0.0, 0.57), "wide": 0.16 * half}
 	out["the nose's tip"] = {"at": mm.call(0.0, 0.415), "wide": 0.22 * half}
-	out["the mouth (closed: the line between the lips)"] = {"at": mm.call(0.0, float(LIPS[1])), "wide": float(LIPS[3]) * 2.0 * half}
+	out["the mouth (closed: the line between the lips)"] = {"at": mm.call(0.0, float(LIPS[1])), "wide": float(LIPS[3]) * 2.0
+		* half}
 	out["the upper lip"] = {"at": mm.call(0.0, 0.297), "wide": 0.5 * half}
 	out["the lower lip"] = {"at": mm.call(0.0, 0.255), "wide": 0.44 * half}
 	out["the chin"] = {"at": mm.call(0.0, 0.12), "wide": 0.4 * half}

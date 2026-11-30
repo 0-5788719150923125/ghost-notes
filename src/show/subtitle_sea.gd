@@ -32,13 +32,16 @@ class_name SubtitleSea
 ## before it has fallen to a third; `hue`, how far round the wheel its crests pull a letter (a turn is 1);
 ## `release`, how long its loudness takes to fall when the band goes quiet (s).
 const HARMONICS := {
-	"fundamental": {"label": "Fundamental", "blurb": "The voice's own pitch and its first overtones: the long, slow swell, the last to die out.",
+	"fundamental": {"label": "Fundamental",
+		"blurb": "The voice's own pitch and its first overtones: the long, slow swell, the last to die out.",
 		"band": [90.0, 250.0], "swell": 0.55, "reach": 50.0, "hue": -0.045, "release": 0.9},
 	"first_formant": {"label": "First formant", "blurb": "The open vowels' body: a broad wave a little quicker than the swell.",
 		"band": [250.0, 700.0], "swell": 0.8, "reach": 42.0, "hue": -0.018, "release": 0.75},
-	"second_formant": {"label": "Second formant", "blurb": "What tells one vowel from another: its waves turn the hue near the tail as the vowels change.",
+	"second_formant": {"label": "Second formant",
+		"blurb": "What tells one vowel from another: its waves turn the hue near the tail as the vowels change.",
 		"band": [700.0, 1800.0], "swell": 1.1, "reach": 34.0, "hue": 0.022, "release": 0.6},
-	"third_formant": {"label": "Third formant", "blurb": "The brightness of the voice: quicker ripples that die out a word or two back.",
+	"third_formant": {"label": "Third formant",
+		"blurb": "The brightness of the voice: quicker ripples that die out a word or two back.",
 		"band": [1800.0, 4000.0], "swell": 1.5, "reach": 26.0, "hue": 0.05, "release": 0.45},
 	"sibilance": {"label": "Sibilance", "blurb": "The hiss of s, sh, f and t: a fine stir just behind the tail.",
 		"band": [4000.0, 10000.0], "swell": 2.0, "reach": 18.0, "hue": 0.08, "release": 0.35},

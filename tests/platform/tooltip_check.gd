@@ -1,8 +1,8 @@
 extends SceneTree
 
-## tooltip_check - every tooltip is folded as it is shown ([method Boot.fold_tooltip]), shown for real: a button under the pointer,
-## hovered past the tooltip's delay, and the label Godot shows the tooltip in read back (no window: headless, the pointer is at the
-## window's corner, and the button stands there). Holds, each against a control:
+## tooltip_check - every tooltip is folded as it is shown ([method Boot.fold_tooltip]), shown for real: a button under the
+## pointer, hovered past the tooltip's delay, and the label Godot shows the tooltip in read back (no window: headless, the pointer
+## is at the window's corner, and the button stands there). Holds, each against a control:
 ##
 ## - A long tooltip is shown in lines no wider than a tooltip may be ([constant _max]), its panel no wider than that and its
 ##   margins, its paragraphs kept - and a word longer than a line (a path, a link) is broken where the line ends.
@@ -97,11 +97,14 @@ func _run() -> void:
 	var label := await _shown(LONG + _token)
 	_ok(label != null, "the tooltip is shown")
 	if label != null:
-		_ok(_widest(label.text) <= _max + 1.0, "a long tooltip is shown in lines no wider than a tooltip: %d px" % int(_widest(label.text)))
+		_ok(_widest(label.text) <= _max + 1.0, "a long tooltip is shown in lines no wider than a tooltip: %d px"
+			% int(_widest(label.text)))
 		_ok(label.text.split("\n\n").size() == 2, "its paragraphs are kept")
-		_ok(label.text.replace("\n", "").contains(_token.left(40)) and label.text.count("\n") > 4, "a word longer than a line is broken where the line ends")
+		_ok(label.text.replace("\n", "").contains(_token.left(40)) and label.text.count("\n") > 4,
+			"a word longer than a line is broken where the line ends")
 		var panel := label.get_parent() as Window
-		_ok(panel != null and panel.size.x <= int(_max) + 64, "its panel is no wider than a tooltip and its margins: %s" % str(panel.size if panel != null else Vector2i.ZERO))
+		_ok(panel != null and panel.size.x <= int(_max) + 64, "its panel is no wider than a tooltip and its margins: %s"
+			% str(panel.size if panel != null else Vector2i.ZERO))
 		for c in root.get_children():
 			if c is Button:
 				_ok((c as Button).tooltip_text == LONG + _token, "the control's own tooltip is left as it was written")
@@ -120,14 +123,16 @@ func _run() -> void:
 	while Time.get_ticks_msec() < until and again == null:
 		await process_frame
 		again = _tooltip_label(root)
-	_ok(again != null and _widest(again.text) <= _max + 1.0, "a tooltip rewritten every frame is shown folded: %d px" % int(_widest(again.text) if again != null else -1.0))
+	_ok(again != null and _widest(again.text) <= _max + 1.0, "a tooltip rewritten every frame is shown folded: %d px"
+		% int(_widest(again.text) if again != null else -1.0))
 	_rewrite = null
 	await _done(again)
 	# the control: Boot's hook off, the same tooltip unfolded
 	if boot != null:
 		node_added.disconnect(Callable(boot, "_hook_tooltip"))
 		var bare := await _shown(LONG + _token)
-		_ok(bare != null and _widest(bare.text) > _max, "the control: with Boot's hook off, the tooltip is shown unfolded: %d px" % int(_widest(bare.text) if bare != null else -1.0))
+		_ok(bare != null and _widest(bare.text) > _max, "the control: with Boot's hook off, the tooltip is shown unfolded: %d px"
+			% int(_widest(bare.text) if bare != null else -1.0))
 		node_added.connect(Callable(boot, "_hook_tooltip"))
 		await _done(bare)
 	print("tooltip_check: ", "ok" if _fails == 0 else "%d failed" % _fails)

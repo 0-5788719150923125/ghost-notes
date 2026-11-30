@@ -1,6 +1,10 @@
 extends Node
 
-## table_game_check - a game on a table, as it plays (next/tabletop.md): a session stood on a real table with its dice really thrown, then asked at each moment what is where. What shows on a die is what was rolled, once it lands; a throw comes from where its person sits; a figure stands on its square, hops to the next, lies flat when it falls and is gone with its map; a picture comes up to the lens and goes; the camera goes to the dice and comes back; dice are heard only when they are. A control: nothing has happened before its time, and the camera does not move for a throw behind a screen.
+## table_game_check - a game on a table, as it plays (next/tabletop.md): a session stood on a real table with its dice really
+## thrown, then asked at each moment what is where. What shows on a die is what was rolled, once it lands; a throw comes from
+## where its person sits; a figure stands on its square, hops to the next, lies flat when it falls and is gone with its map; a
+## picture comes up to the lens and goes; the camera goes to the dice and comes back; dice are heard only when they are. A
+## control: nothing has happened before its time, and the camera does not move for a throw behind a screen.
 ##
 ##     tests/run_boot_probe.sh tests/table/table_game_check.gd 200
 
@@ -32,7 +36,9 @@ func _session() -> Dictionary:
 	var rv: Dictionary = g.reveal("Goat", "a goat")["event"]
 	var m2: Dictionary = g.map_down("Boat", "a boat", [10, 8])["event"]
 	var ev := [m1, pl, mv, r1, fl, r2, r3, rv, m2]
-	var game := GameBoard.gather(g.events, people, {"people": {"Bea": {"dice": {"material": "metal", "color": "#a0a0a0"}}, "Milo": {"dice": {"material": "plastic"}}}}, {"Bea": -100.0, "Milo": 100.0})
+	var game := GameBoard.gather(g.events, people,
+		{"people": {"Bea": {"dice": {"material": "metal", "color": "#a0a0a0"}}, "Milo": {"dice": {"material": "plastic"}}}},
+		{"Bea": -100.0, "Milo": 100.0})
 	return {"game": game, "events": ev}
 
 
@@ -52,13 +58,16 @@ func _run() -> void:
 	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
-	var plan := {"game": true, "look": {"candles": 0, "palette": ["#3a2a20", "#c8a060", "#6a5a48"]}, "spread": {"positions": []}, "staging": {"source": "none"}}
+	var plan := {"game": true, "look": {"candles": 0, "palette": ["#3a2a20", "#c8a060", "#6a5a48"]}, "spread": {"positions": []},
+		"staging": {"source": "none"}}
 	var script := "<!-- table: begin -->\n\nA few words to start.\n"
 	subs.words = [{"text": "A", "t0": 0.1, "t1": 0.2, "sentence": 0}]
 	var dir := "user://_table_game_check"
 	DirAccess.make_dir_recursive_absolute(dir)
 	TableGame.bake_root = dir
-	subs.document = {"source": script, "title": "T", "table": {"show": "game-check", "seed": 41, "dir": ProjectSettings.globalize_path(dir), "plan": plan, "cards": [], "game": game}}
+	subs.document = {"source": script, "title": "T",
+		"table": {"show": "game-check", "seed": 41, "dir": ProjectSettings.globalize_path(dir), "plan": plan, "cards": [],
+		"game": game}}
 	add_child(subs)
 	format.bind_captions(subs)
 	Spectrum.virtual_clock = 0.0
@@ -73,7 +82,8 @@ func _run() -> void:
 		return
 	tg.wait_whole()
 	_check(not tg._record.is_empty(), "the dice were really thrown: %s" % tg.report())
-	# ...when each happened: the marks a reading would place, after the show opens and its opening has held the table (TableGame.opening_end)
+	# ...when each happened: the marks a reading would place, after the show opens and its opening has held the table
+	# (TableGame.opening_end)
 	var when := {}
 	var t := TableGame.OPENING_SEES + Cameras.EASE + 1.0
 	var sched: Array = [{"a": {"kind": "begin"}, "t0": 0.0, "s": 1.0}]
@@ -104,9 +114,12 @@ func _camera(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> voi
 	var fwd := -base.basis.z
 	_check(fwd.y < -0.8, "a game is seen from high up: %.2f" % fwd.y)
 	_check(base.origin.y > 0.9, "and from far off: %.2f" % base.origin.y)
-	var far_edge: Variant = CardTable.project(base, tm._plan.fov, Vector3(GameBoard.MIDDLE.x, 0.0, GameBoard.MIDDLE.y - GameBoard.MAP_MOST.y * 0.5))
-	var near_edge: Variant = CardTable.project(base, tm._plan.fov, Vector3(GameBoard.MIDDLE.x, 0.0, GameBoard.MIDDLE.y + GameBoard.MAP_MOST.y * 0.5))
-	var side: Variant = CardTable.project(base, tm._plan.fov, Vector3(GameBoard.MIDDLE.x + GameBoard.MAP_MOST.x * 0.5, 0.0, GameBoard.MIDDLE.y))
+	var far_edge: Variant = CardTable.project(base, tm._plan.fov,
+		Vector3(GameBoard.MIDDLE.x, 0.0, GameBoard.MIDDLE.y - GameBoard.MAP_MOST.y * 0.5))
+	var near_edge: Variant = CardTable.project(base, tm._plan.fov,
+		Vector3(GameBoard.MIDDLE.x, 0.0, GameBoard.MIDDLE.y + GameBoard.MAP_MOST.y * 0.5))
+	var side: Variant = CardTable.project(base, tm._plan.fov,
+		Vector3(GameBoard.MIDDLE.x + GameBoard.MAP_MOST.x * 0.5, 0.0, GameBoard.MIDDLE.y))
 	_check(far_edge != null and (far_edge as Vector2).y > 0.02, "the far edge of the biggest map is in the picture")
 	_check(near_edge != null and (near_edge as Vector2).y < 0.98, "and the near edge")
 	_check(side != null and (side as Vector2).x < 0.98, "and its side")
@@ -115,15 +128,18 @@ func _camera(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> voi
 	var id := int(r1["id"])
 	var thrown := float(when[id]) + TableGame.RISE + TableGame.SHAKE
 	var dur := float((tg._record[id] as Dictionary)["dur"])
-	_check(tg.shot_at(float(when[id]) - 1.0, base).origin.is_equal_approx(base.origin), "before a throw the camera stands where it stands")
+	_check(tg.shot_at(float(when[id]) - 1.0, base).origin.is_equal_approx(base.origin),
+		"before a throw the camera stands where it stands")
 	var close := tg.shot_at(thrown + dur + 0.2, base)
-	_check(close.origin.distance_to(base.origin) > 0.2, "as the dice land it goes to them: %.2f" % close.origin.distance_to(base.origin))
+	_check(close.origin.distance_to(base.origin) > 0.2, "as the dice land it goes to them: %.2f"
+		% close.origin.distance_to(base.origin))
 	var ease := TableGame.SHOT_OUT
 	for c in tg._claims:
 		if absf(float((c as Dictionary)["t0"]) - thrown) < 6.0:
 			ease = maxf(ease, float((c as Dictionary).get("ease", 0.0)))
 	var back := TableGame.SHOT_HOLDS + ease + 0.5
-	_check(tg.shot_at(thrown + dur + back, base).origin.is_equal_approx(base.origin), "and it comes back, as slowly as it went: %.1f s" % back)
+	_check(tg.shot_at(thrown + dur + back, base).origin.is_equal_approx(base.origin),
+		"and it comes back, as slowly as it went: %.1f s" % back)
 	var hidden: Dictionary = ev[6]
 	var ht := float(when[int(hidden["id"])]) + TableGame.RISE + TableGame.SHAKE + 1.0
 	_check(tg.shot_at(ht, base).origin.distance_to(base.origin) < 0.2, "a throw behind a screen is not gone to")
@@ -137,7 +153,8 @@ func _camera(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> voi
 		most = maxf(most, now.distance_to(was))
 		was = now
 	_check(most < 0.03, "the shot is gentle, frame to frame: %.3f m" % most)
-	# A dice camera set to arrive, low as they land and rising over them as they hold: there, close, looking down on the face at the end
+	# A dice camera set to arrive, low as they land and rising over them as they hold: there, close, looking down on the face at
+	# the end
 	var stop := thrown + dur
 	var rest: Vector3 = (tg._shots[0] as Dictionary)["at"] if not tg._shots.is_empty() else Vector3.ZERO
 	for sh in tg._shots:
@@ -149,15 +166,20 @@ func _camera(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> voi
 	var landed := tg.shot_at(stop, base)
 	var lifted := tg.shot_at(stop + TableGame.SHOT_HOLDS - 0.05, base)
 	var there := tg.shot_at(stop + 0.7, base)
-	var drop_landed := rad_to_deg(asin(clampf((landed.origin.y - rest.y) / maxf(landed.origin.distance_to(rest), 0.001), -1.0, 1.0)))
-	var drop_lifted := rad_to_deg(asin(clampf((lifted.origin.y - rest.y) / maxf(lifted.origin.distance_to(rest), 0.001), -1.0, 1.0)))
-	_check(there.origin.distance_to(rest) < 0.3, "a dice camera set to arrive is there once they land, close: %.2f m" % there.origin.distance_to(rest))
-	_check(drop_landed < 35.0 and drop_lifted > 60.0, "...low as they land, rising over them as it holds: %.0f then %.0f degrees" % [drop_landed, drop_lifted])
+	var drop_landed := rad_to_deg(asin(clampf((landed.origin.y - rest.y) / maxf(landed.origin.distance_to(rest), 0.001), -1.0,
+		1.0)))
+	var drop_lifted := rad_to_deg(asin(clampf((lifted.origin.y - rest.y) / maxf(lifted.origin.distance_to(rest), 0.001), -1.0,
+		1.0)))
+	_check(there.origin.distance_to(rest) < 0.3, "a dice camera set to arrive is there once they land, close: %.2f m"
+		% there.origin.distance_to(rest))
+	_check(drop_landed < 35.0 and drop_lifted > 60.0, "...low as they land, rising over them as it holds: %.0f then %.0f degrees"
+		% [drop_landed, drop_lifted])
 	_check(absf(tg.fov_at(stop + 0.7) - 24.0) < 1.0, "...through its own lens: %.1f" % tg.fov_at(stop + 0.7))
 	tm.feed.cameras = [{"sort": "dice"}]
 	tg._plan_cameras()
 	tg._shot_t = NAN
-	_check(tg.shot_at(stop + 0.7, base).origin.distance_to(rest) > 0.3, "control: the camera as it stood goes only part of the way")
+	_check(tg.shot_at(stop + 0.7, base).origin.distance_to(rest) > 0.3,
+		"control: the camera as it stood goes only part of the way")
 
 
 ## A portrait frame (TikTok, next/cards.md): the lens is the frame's short side, so it sees the landscape view turned on end; each
@@ -171,7 +193,8 @@ func _portrait(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> v
 	var flat_page := tg._page_size(1.5)
 	var flat_frame := Cameras.lens(tg._fov, tm.aspect()) * 2.0 * TableGame.PAGE_FAR
 	_check(is_equal_approx(tm.aspect(), 16.0 / 9.0), "control: a table nobody frames otherwise is 16:9: %.3f" % tm.aspect())
-	_check(is_equal_approx(flat_page.x, flat_frame.x), "control: a landscape page spans a landscape frame: %.3f of %.3f" % [flat_page.x, flat_frame.x])
+	_check(is_equal_approx(flat_page.x, flat_frame.x), "control: a landscape page spans a landscape frame: %.3f of %.3f"
+		% [flat_page.x, flat_frame.x])
 	var frame_was := Director.frame
 	Director.frame = "portrait"
 	Director.pin_format("table", self)
@@ -181,7 +204,8 @@ func _portrait(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> v
 	_check(tm._cam.keep_aspect == Camera3D.KEEP_WIDTH, "its lens holds the frame's width, its short side")
 	var k := tan(deg_to_rad(30.0))
 	var l := Cameras.lens(60.0, 9.0 / 16.0)
-	_check(absf(l.x - k) < 1e-4 and absf(l.y - k * 16.0 / 9.0) < 1e-4, "it sees across what landscape sees up, and up what landscape sees across: %s" % str(l))
+	_check(absf(l.x - k) < 1e-4 and absf(l.y - k * 16.0 / 9.0) < 1e-4,
+		"it sees across what landscape sees up, and up what landscape sees across: %s" % str(l))
 	# ...the top edge kept where landscape has it, the view turned down
 	var tall_shot := tg._shot(at)
 	var top := func(s: Dictionary, aspect: float) -> float:
@@ -191,14 +215,18 @@ func _portrait(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> v
 		return rad_to_deg(asin(((s["at"] as Vector3) - (s["eye"] as Vector3)).normalized().y))
 	var flat_top: float = top.call(flat_shot, 16.0 / 9.0)
 	var tall_top: float = top.call(tall_shot, 9.0 / 16.0)
-	_check(absf(flat_top - tall_top) < 0.3, "a portrait shot keeps a landscape one's top edge: %.1f against %.1f degrees" % [tall_top, flat_top])
-	_check(float(pitch.call(tall_shot)) < float(pitch.call(flat_shot)) - 2.0, "...and looks further down: %.1f against %.1f" % [pitch.call(tall_shot), pitch.call(flat_shot)])
+	_check(absf(flat_top - tall_top) < 0.3, "a portrait shot keeps a landscape one's top edge: %.1f against %.1f degrees"
+		% [tall_top, flat_top])
+	_check(float(pitch.call(tall_shot)) < float(pitch.call(flat_shot)) - 2.0, "...and looks further down: %.1f against %.1f"
+		% [pitch.call(tall_shot), pitch.call(flat_shot)])
 	# ...a tall page fills it, a landscape one shows its middle
 	var frame := Cameras.lens(tg._fov, tm.aspect()) * 2.0 * TableGame.PAGE_FAR
 	var tall_page := tg._page_size(2.0 / 3.0)
 	var wide_page := tg._page_size(1.5)
-	_check(is_equal_approx(tall_page.y, frame.y) and tall_page.x >= frame.x - 1e-5, "a tall page covers a portrait frame: %s for %s" % [str(tall_page), str(frame)])
-	_check(is_equal_approx(wide_page.y, frame.y) and wide_page.x > frame.x * 2.0, "a landscape page in it shows its middle, its sides off the frame: %s" % str(wide_page))
+	_check(is_equal_approx(tall_page.y, frame.y) and tall_page.x >= frame.x - 1e-5,
+		"a tall page covers a portrait frame: %s for %s" % [str(tall_page), str(frame)])
+	_check(is_equal_approx(wide_page.y, frame.y) and wide_page.x > frame.x * 2.0,
+		"a landscape page in it shows its middle, its sides off the frame: %s" % str(wide_page))
 	# ...a picture held up fits its width, held farther off
 	var rv: Dictionary = ev[7]
 	var held_at := float(when[int(rv["id"])]) + TableGame.REVEAL_TAKES + 0.4
@@ -211,7 +239,8 @@ func _portrait(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> v
 		var node: Node3D = (shown[0] as Dictionary)["node"]
 		var dist := node.transform.origin.distance_to(tg._eye(held_at).origin)
 		var across := TableGame.HOLD_SIZE.x / (2.0 * dist * Cameras.lens(tg.fov_at(held_at), tm.aspect()).x)
-		_check(across <= TableGame.HOLD_ACROSS + 0.01 and dist > TableGame.HOLD_FAR, "a picture held up in a portrait frame fits it, held farther off: %.2f of its width at %.2f m" % [across, dist])
+		_check(across <= TableGame.HOLD_ACROSS + 0.01 and dist > TableGame.HOLD_FAR,
+			"a picture held up in a portrait frame fits it, held farther off: %.2f of its width at %.2f m" % [across, dist])
 	Director.unpin_format(self)
 	Director.frame = frame_was
 	tg._shot_t = NAN
@@ -258,7 +287,8 @@ func _board(tg: TableGame, ev: Array, when: Dictionary) -> void:
 	_check(not (pic["node"] as Node3D).visible, "no picture before it is shown")
 	tg.tick(rv + TableGame.REVEAL_TAKES + 0.5)
 	var seen: Variant = CardTable.project(tg._cam, tg._fov, (pic["node"] as Node3D).position)
-	_check((pic["node"] as Node3D).visible and seen != null and absf((seen as Vector2).x - 0.5) < 0.1 and absf((seen as Vector2).y - 0.5) < 0.1, "a picture comes up in the middle of the frame: %s" % str(seen))
+	_check((pic["node"] as Node3D).visible and seen != null and absf((seen as Vector2).x - 0.5) < 0.1
+		and absf((seen as Vector2).y - 0.5) < 0.1, "a picture comes up in the middle of the frame: %s" % str(seen))
 	tg.tick(rv + TableGame.REVEAL_LASTS + TableGame.REVEAL_TAKES + 0.5)
 	_check(not (pic["node"] as Node3D).visible, "and goes")
 

@@ -94,7 +94,8 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 			for w in (c as Dictionary)["words"]:
 				var at_ := int((w as Dictionary).get("index", -1))
 				if at_ >= 0 and at_ < ts.size():
-					(w as Dictionary)["emph"] = maxi(int((w as Dictionary).get("emph", 0)), int((ts[at_] as Dictionary).get("emph", 0)))
+					(w as Dictionary)["emph"] = maxi(int((w as Dictionary).get("emph", 0)),
+						int((ts[at_] as Dictionary).get("emph", 0)))
 		for u in (seg as Dictionary).get("unknown", []):
 			if not unknown.has(String(u)):
 				unknown.append(String(u))
@@ -105,8 +106,10 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 		# a turn that begins one of the text's paragraphs rests at its seam as a paragraph's end
 		if not out.is_empty() and bool((seg as Dictionary).get("para", false)):
 			(chunks[0] as Dictionary)["para_start"] = true
-				# ...the turn comes in over the one before: its first sentence is that one's on the screen too, so they read as one line, each word lit in its own voice's color ([ReadingJoin])
-		if not out.is_empty() and (float((seg as Dictionary).get("over", -1.0)) >= 0.0 or bool((seg as Dictionary).get("together", false))):
+				# ...the turn comes in over the one before: its first sentence is that one's on the screen too, so they read as
+				# one line, each word lit in its own voice's color ([ReadingJoin])
+		if not out.is_empty() \
+			and (float((seg as Dictionary).get("over", -1.0)) >= 0.0 or bool((seg as Dictionary).get("together", false))):
 			var head: Dictionary = chunks[0]
 			if bool((seg as Dictionary).get("together", false)):
 				head["together"] = true
@@ -134,7 +137,8 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 	if not bare.is_empty():
 		note = "%d macro(s) will not read as intended: %s - write ${NAME:value}" % [bare.size(), ", ".join(bare)]
 	if not unknown.is_empty():
-		var said := "%d delivery word(s) no delivery knows, said as nothing: %s" % [unknown.size(), ", ".join(PackedStringArray(unknown))]
+		var said := "%d delivery word(s) no delivery knows, said as nothing: %s" \
+			% [unknown.size(), ", ".join(PackedStringArray(unknown))]
 		note = said if note.is_empty() else note + "; " + said
 	return {"chunks": trimmed["chunks"], "note": note, "fade": trimmed["fade"], "sentences": sentence_no}
 
@@ -147,9 +151,9 @@ static func said_in(source: String) -> Dictionary:
 	return said
 
 
-## Split a script into passages by speaker: `[{speaker, text, fade, spans, unknown, holds, said}]` - `said` every word a `say:` mark has
-## told so far ([constant Manuscript.SAY]). Text before the first cue
-## (and a script with no cues at all) is the reader's ([param ask] `reader`).
+## Split a script into passages by speaker: `[{speaker, text, fade, spans, unknown, holds, said}]` - `said` every word a `say:`
+## mark has told so far ([constant Manuscript.SAY]). Text before the first cue (and a script with no cues at all) is the reader's
+## ([param ask] `reader`).
 ##
 ## Also where the hesitations are resolved, as the last place that still sees the markers in their text: each
 ## becomes a [constant TextNorm.HOLD_MARK] welded to the word it follows (or leads, when nothing comes before it in
@@ -171,11 +175,11 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 	# every word a `say:` mark has told so far, as its phones ([constant Manuscript.SAY]): the note's own (a format's walk hands
 	# on only what is spoken, its marks gone), and any in the text read
 	var said: Dictionary = (ask.get("said", {}) as Dictionary).duplicate()
-	# the deliveries the note says its own way (the Voice card's, [method DeliveryBank.defs_for]), then its own named ones, as each
-	# is met ([method resolve_marks])
+	# the deliveries the note says its own way (the Voice card's, [method DeliveryBank.defs_for]), then its own named ones, as
+	# each is met ([method resolve_marks])
 	var defs := DeliveryBank.defs_for(ask.get("deliveries", {}) if ask.get("deliveries") is Dictionary else {})
-	# whether the passage before ended its paragraph: a blank line before a cue leaves it ending on a line break (the cue's own line
-	# takes the last), and the next one then begins a paragraph - as one with a blank line after its cue does
+	# whether the passage before ended its paragraph: a blank line before a cue leaves it ending on a line break (the cue's own
+	# line takes the last), and the next one then begins a paragraph - as one with a blank line after its cue does
 	var broke := false
 	for p in Manuscript.passages(body):
 		var raw := String((p as Dictionary)["text"])
@@ -222,7 +226,8 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 			# A passage of nothing but hesitations: its rests would have no word to sit on.
 			if not out.replace(TextNorm.HOLD_MARK, "").strip_edges().is_empty():
 				kept.append({"speaker": reader if name == Manuscript.NARRATOR else name, "text": out,
-					"fade": fading, "spans": res["spans"], "unknown": res["unknown"], "holds": res["holds"], "over": over, "together": together,
+					"fade": fading, "spans": res["spans"], "unknown": res["unknown"], "holds": res["holds"], "over": over,
+						"together": together,
 					"heard": heard, "said": said, "para": opens and k == 0})
 		# A tablet's opening run (wake, open the browser, type) comes after the intro, end to end: the intro is the
 		# tablet lying dark on the desk, and its rest is the run's own
@@ -504,8 +509,8 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 					hold_i += 1
 				if sec > 0.0:
 					rests.append({"tok": start, "sec": sec, "before": key == "hold_before"})
-										# ...and the voice is told, on the word the rest follows (`rest_after`), or it reads straight on
-										# into the next word (piper.py `REST_AFTER_FLOOR`)
+										# ...and the voice is told, on the word the rest follows (`rest_after`), or it reads
+										# straight on into the next word (piper.py `REST_AFTER_FLOOR`)
 					if key == "hold":
 						after += sec
 					elif not toks.is_empty():

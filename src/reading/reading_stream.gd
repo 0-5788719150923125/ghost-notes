@@ -41,7 +41,8 @@ const LIVE_PREROLL := 2.5
 ## next chunk will take to make ([method lead_for]). See tests/reading/stream_depth_check.gd.
 const DEPTH_SAFETY := 1.5
 const DEPTH_MOST := 45.0
-## How much voice a paused reading makes ahead of the playhead (seconds, [method _depth_now]): the whole of any reading a show makes.
+## How much voice a paused reading makes ahead of the playhead (seconds, [method _depth_now]): the whole of any reading a show
+## makes.
 const BUFFER_PAUSED := 900.0
 ## How much of the queue goes through the room at a time, on a worker (seconds). The chain is stateful, so pieces run in
 ## order, one at a time; a dial moved while one is there reaches the next ([method dial]).
@@ -69,7 +70,8 @@ var _chunk_t := PackedFloat32Array()     # chunk -> its estimated start along th
 ## yet made spans its estimate ([member _est]) times what its voice's joined chunks measured against theirs ([method _ratio]),
 ## so the length settles toward the real one sentence by sentence.
 var _bar_t := PackedFloat32Array()
-var _est := PackedFloat32Array()         # chunk -> its estimated span: its words at its voice's pace, its rests, the seam before it
+# chunk -> its estimated span: its words at its voice's pace, its rests, the seam before it
+var _est := PackedFloat32Array()
 var _real := PackedFloat32Array()        # chunk -> its span as joined (s), -1 not yet
 var _bar_outro := 0.0
 ## What each voice's joined chunks measured against their estimates, `{who: Vector2(real s, estimated s)}`: kept from reading
@@ -93,7 +95,8 @@ var _next_to_play := 0
 var _in_flight := 0
 var _req_chunk := {}           # request id -> {idx, epoch, sent}
 var _epoch := 0                # bumped on a pace change; stale replies are dropped
-var _cost := 0.0               # the host's seconds per estimated second of a chunk, 0 unmeasured: the host's, kept from reading to reading
+# the host's seconds per estimated second of a chunk, 0 unmeasured: the host's, kept from reading to reading
+var _cost := 0.0
 var _unmeasured := false       # the next reply waited on one let go of ([method _let_go]): it says nothing of the cost
 var _voices := PackedStringArray()     # who speaks in the plan, each once
 var _near_dials: Array = []    # each of their Near dials when the readers' moves were last planned ([method _plan_near])
@@ -485,7 +488,8 @@ func repace() -> void:
 	_next_to_request = _next_to_play
 	_estimate()
 	panel._set_status("%s at pace %.2fx, pause %.2fx - regenerating from chunk %d…"
-		% [panel._cast.tab_name(), panel._cast._rate.value, clampf(panel._cast._pause.value, 0.0, Delivery.MAX_PAUSE_SCALE), _next_to_play + 1])
+		% [panel._cast.tab_name(), panel._cast._rate.value, clampf(panel._cast._pause.value, 0.0, Delivery.MAX_PAUSE_SCALE),
+			_next_to_play + 1])
 	_pump()
 
 
@@ -886,7 +890,8 @@ func _drain_ready() -> void:
 				break
 		if found < 0:
 			return
-				# ...and whatever comes in over it is in hand (next/tabletop.md): once a chunk is on the stream its frames are gone, and a voice arriving late for them has nowhere to go
+				# ...and whatever comes in over it is in hand (next/tabletop.md): once a chunk is on the stream its frames are
+				# gone, and a voice arriving late for them has nowhere to go
 		if not ReadingJoin.overlaps_ready(chunks, _next_to_play, _ready_takes):
 			return
 		var take: Dictionary = _ready_takes[found]
@@ -904,7 +909,8 @@ func _drain_ready() -> void:
 				# as the push reaches it.
 		_join.sr = panel._sr
 		var before := _join.frames
-		_pending.append_array(_join.add(chunks, idx, pcm, take.get("spans", []), panel._cast.cfg_of(who), panel._cast.turn_scale(),
+		_pending.append_array(_join.add(chunks, idx, pcm, take.get("spans", []), panel._cast.cfg_of(who),
+			panel._cast.turn_scale(),
 			take.get("phones", [])))
 				# ...and the reading ends where the fade does: the rest of this chunk, and every chunk after it, is never heard
 		var end := _join.fade_end(_fade_len)
@@ -1121,16 +1127,17 @@ func dial(s: Dictionary) -> void:
 		_dial = s
 
 
-## Let go: every worker still on something of this reading's is waited for.
+## Let go: every worker still on something of this reading's is let go, never waited for - each writes only into its box
+## ([Workers]).
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE:
 		return
 	if not _fx_task.is_empty():
-		WorkerThreadPool.wait_for_task_completion(int(_fx_task["task"]))
+		Workers.release(int(_fx_task["task"]))
 	for l in _landing:
-		WorkerThreadPool.wait_for_task_completion(int((l as Dictionary)["task"]))
+		Workers.release(int((l as Dictionary)["task"]))
 	for t in _left:
-		WorkerThreadPool.wait_for_task_completion(int(t))
+		Workers.release(int(t))
 
 
 # --- the place under the voice ----------------------------------------------------------------

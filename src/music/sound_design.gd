@@ -58,10 +58,12 @@ func _init(sound_key: String, sound_words: String, note_title := "") -> void:
 func about() -> Dictionary:
 	var sources: Array = []
 	for k in SoundEffects.SOURCES:
-		sources.append({"key": k, "label": Registry.label(SoundEffects.SOURCES, k), "blurb": Registry.blurb(SoundEffects.SOURCES, k)})
+		sources.append({"key": k, "label": Registry.label(SoundEffects.SOURCES, k),
+			"blurb": Registry.blurb(SoundEffects.SOURCES, k)})
 	var fields: Array = []
 	for k in SoundEffects.FIELDS:
-		fields.append({"key": k, "label": Registry.label(SoundEffects.FIELDS, k), "blurb": Registry.blurb(SoundEffects.FIELDS, k)})
+		fields.append({"key": k, "label": Registry.label(SoundEffects.FIELDS, k),
+			"blurb": Registry.blurb(SoundEffects.FIELDS, k)})
 	return {"what": "the patch of a sound", "title": title, "words": words, "sources": sources, "fields": fields,
 		"curve": SoundEffects.CURVE, "longest": "%d" % int(SoundEffects.LONGEST)}
 

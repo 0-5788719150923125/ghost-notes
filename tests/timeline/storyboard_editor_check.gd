@@ -110,7 +110,8 @@ func _tables() -> void:
 		triggers[Director._trigger_from_name(String(cue))] = cue
 	_ok(triggers.size() == 3, "every cue an entry can leave on is a trigger of its own (%s)" % str(triggers))
 	for cue in (Storyboard.SPAN["on"]["options"] as Array):
-		_ok(String(cue).is_empty() or (Storyboard.TIMING_FIELDS["exit"]["options"] as Array).has(cue), "a span waits for a cue there is ('%s')" % cue)
+		_ok(String(cue).is_empty() or (Storyboard.TIMING_FIELDS["exit"]["options"] as Array).has(cue),
+			"a span waits for a cue there is ('%s')" % cue)
 	_ok(StoryboardEditor.scene_names()[0] == "stage" and StoryboardEditor.scene_names().size() > 20,
 		"an entry can name the stage and the whole catalog (%d scenes)" % StoryboardEditor.scene_names().size())
 
@@ -130,13 +131,15 @@ func _form() -> void:
 	_ok(SchemaForm.parse_num("0.3..0.4") == [0.3, 0.4] and SchemaForm.parse_num("[2, 5]") == [2, 5]
 		and SchemaForm.parse_num("7") == 7 and SchemaForm.parse_num("1.5") == 1.5,
 		"a number is read, and so is a range typed either way")
-	_ok(SchemaForm.parse_num("soon") == null and SchemaForm.parse_num("1..x") == null, "the control: text that is neither is not read")
+	_ok(SchemaForm.parse_num("soon") == null and SchemaForm.parse_num("1..x") == null,
+		"the control: text that is neither is not read")
 	_ok(SchemaForm.num_text([0.3, 0.4]) == "0.3..0.4" and SchemaForm.num_text(4.0) == "4", "...and written back as it is typed")
 	_ok(SchemaForm.parse_vec3("0, 0, 4") == [0, 0, 4] and SchemaForm.parse_vec3("0, 1..2, 4") == [0, [1, 2], 4]
 		and SchemaForm.parse_vec3("0, 0") == null, "three components, each a number or a range")
 	_ok(SchemaForm.vec3_text([0, [1, 2], 4.0]) == "0, 1..2, 4", "...written back the same way")
 	_ok(String(SchemaForm.infer("x", true)["type"]) == "bool" and String(SchemaForm.infer("x", [1, 2])["type"]) == "num"
-		and String(SchemaForm.infer("x", [0, 0, 4])["type"]) == "vec3" and String(SchemaForm.infer("x", {"a": 1})["type"]) == "data",
+		and String(SchemaForm.infer("x", [0, 0, 4])["type"]) == "vec3" and String(SchemaForm.infer("x", {"a": 1})["type"])
+			== "data",
 		"a value no table describes still gets a row, by what it is")
 	var form := SchemaForm.new()
 	add_child(form)
@@ -257,14 +260,17 @@ func _write_and_edit(song: String) -> void:
 		if (n as Control).is_visible_in_tree():
 			side = n
 	var vis0: Vector2 = get_viewport().get_visible_rect().size
-	_ok(side != null and absf(ch.stage_left - side.get_global_rect().end.x) <= 0.5 and absf(whole.position.x - side.get_global_rect().end.x) <= 1.0,
-		"an open side panel claims its width, and the frame is fitted to the right of it, touching its edge (%s, claimed %.0f)" % [str(whole), ch.stage_left])
+	_ok(side != null and absf(ch.stage_left - side.get_global_rect().end.x) <= 0.5
+		and absf(whole.position.x - side.get_global_rect().end.x) <= 1.0,
+		"an open side panel claims its width, and the frame is fitted to the right of it, touching its edge (%s, claimed %.0f)"
+			% [str(whole), ch.stage_left])
 	if side != null:
 		side.visible = false
 		await _frames(2)
 		var full := _main._frame_rect() as Rect2
 		_ok(is_zero_approx(ch.stage_left) and is_equal_approx(full.get_center().x, vis0.x * 0.5) and full.size.x >= whole.size.x
-			and Director.frame_rect == full, "hidden, it gives the room back: the frame is the window's (%s; the control: open, %s)" % [str(full), str(whole)])
+			and Director.frame_rect == full,
+				"hidden, it gives the room back: the frame is the window's (%s; the control: open, %s)" % [str(full), str(whole)])
 		side.visible = true
 		await _frames(2)
 		_ok(ch.stage_left > 0.0 and (_main._frame_rect() as Rect2) == whole, "shown again, it claims it again")
@@ -280,21 +286,24 @@ func _write_and_edit(song: String) -> void:
 	# (a headless window is square, so the frame keeps its size and moves up; in a 16:9 window it shrinks)
 	_ok(fitted.end.y <= vis.y - ch.stage_bottom + 1.0 and fitted.get_center().y < whole.get_center().y,
 		"the frame is fitted above the dock (%s, in the whole window %s)" % [str(fitted), str(whole)])
-	_ok(absf(whole.get_center().y - vis.y * 0.5) <= 1.0, "...and before it opened, the frame was the window's (centered to the pixel)")
+	_ok(absf(whole.get_center().y - vis.y * 0.5) <= 1.0,
+		"...and before it opened, the frame was the window's (centered to the pixel)")
 	_ok(ed.ghost and not ed.read_only and ed._strip.rows.size() == NoteStoryboard.AHEAD,
 		"with nothing written it shows what the seed will play, grayed and open to change (%d entries)" % ed._strip.rows.size())
 	_ok(not FileAccess.file_exists(board_file), "...and nothing is kept for it yet")
 	ed._write(["transition"], "fade")
 	await _wait(0.6)
 	var seq: Array = card.raw().get("sequence", [])
-	_ok(seq.size() == NoteStoryboard.AHEAD and not ed.ghost, "the first change writes the seeded show down: %d entries, the note's own" % seq.size())
+	_ok(seq.size() == NoteStoryboard.AHEAD and not ed.ghost,
+		"the first change writes the seeded show down: %d entries, the note's own" % seq.size())
 	_ok(FileAccess.file_exists(board_file), "...kept in the note's folder (%s)" % board_file)
 	_ok(Director.is_manual() and int(Director.cursor()["entry"]) == 0, "the Director walks them, from the first")
 	var now: GhostScene = Director._current
 	_ok(now.scene_name == String(opened["scene"]) and now.seed_value == int(opened["seed"]),
 		"...and it is the scene the seed opened on, from the same seed (%s %d / %s %d)"
 		% [now.scene_name, now.seed_value, opened["scene"], opened["seed"]])
-	_ok(not ed.read_only and not ed.ghost and ed._strip.rows.size() == NoteStoryboard.AHEAD, "the editor shows them, and they can be changed")
+	_ok(not ed.read_only and not ed.ghost and ed._strip.rows.size() == NoteStoryboard.AHEAD,
+		"the editor shows them, and they can be changed")
 
 	print("-- the editor edits a tree, and the show follows")
 	ed._pick(2)
@@ -330,7 +339,8 @@ func _write_and_edit(song: String) -> void:
 	var span: Dictionary = stage["track"]["spans"][0]
 	_ok(String(span.get("target", "")) == "left" and span.has("from") and not span.has("at"),
 		"its span is a window now, and followed the actor's new name (%s)" % str(span))
-	_ok(is_equal_approx(float(stage.get("hold", 0.0)), 11.0), "its hold is the length it was dragged to (%s)" % str(stage.get("hold")))
+	_ok(is_equal_approx(float(stage.get("hold", 0.0)), 11.0), "its hold is the length it was dragged to (%s)"
+		% str(stage.get("hold")))
 	_ok(is_equal_approx(float(ed.data.get("sensitivity", 0.0)), 2.0)
 		and is_equal_approx(float(ed._strip.rows[3]["length"]), 5.5),
 		"at twice the tempo the strip draws it half as long (%.2f s)" % float(ed._strip.rows[3]["length"]))
@@ -340,7 +350,8 @@ func _write_and_edit(song: String) -> void:
 	# A click on the stage picks what is there (next/editing.md step 7): at the actor drawn, the actor in the inspector. Controls:
 	# a click on empty frame and one off it, which pick nothing
 	var st: GhostScene = Director._current
-	var who: Cast.Actor = st.call("actors")[0] if st.has_method("actors") and not (st.call("actors") as Array).is_empty() else null
+	var who: Cast.Actor = st.call("actors")[0] if st.has_method("actors") and not (st.call("actors") as Array).is_empty() \
+		else null
 	var drawn: Dictionary = st.call("project_actor", who) if who != null else {}
 	var fr := Director.frame_rect
 	var at_window := Vector2(-1, -1)
@@ -353,9 +364,11 @@ func _write_and_edit(song: String) -> void:
 	click.pressed = true
 	click.position = at_window
 	ed._unhandled_input(click)
-	_ok(who != null and fr.has_point(at_window) and String(Director.pick(at_window).get("actor", "")) == who.id and ed._sub == "actor"
+	_ok(who != null and fr.has_point(at_window) and String(Director.pick(at_window).get("actor", "")) == who.id and ed._sub
+		== "actor"
 		and ed._cast_ids(ed.selected())[ed._sub_i] == who.id,
-		"a click on the stage at an actor picks it, and the inspector shows it (%s at %s)" % [who.id if who != null else "none", at_window])
+		"a click on the stage at an actor picks it, and the inspector shows it (%s at %s)"
+			% [who.id if who != null else "none", at_window])
 	# The Look turned by a part of the show (StageKeys' `look`): laid over the Look as set, and let go. Control: the Look as set
 	Director.turn_look("gate", {"slip": 0.8})
 	var turned := Director.resolved_filters()
@@ -372,7 +385,8 @@ func _write_and_edit(song: String) -> void:
 		"the controls: a click on empty frame, and one off the frame, pick nothing (corner %s, drawn %s, frame %s)"
 		% [Director.pick(fr.position + Vector2(3, 3)), drawn, fr])
 	ed._move(3, 0)
-	_ok(String(ed.data["sequence"][0]["scene"]) == "stage" and ed.selected() == 0, "an entry moved stands where it was put, still picked")
+	_ok(String(ed.data["sequence"][0]["scene"]) == "stage" and ed.selected() == 0,
+		"an entry moved stands where it was put, still picked")
 	ed.shift_entry(1)
 	_ok(String(ed.data["sequence"][1]["scene"]) == "stage", "...and one place later with ▶")
 	ed.duplicate_entry()
@@ -388,7 +402,8 @@ func _write_and_edit(song: String) -> void:
 	if motion != null:
 		var want := String(motion.get_item_metadata(0))
 		motion.item_selected.emit(0)
-		_ok(String(ed.data["sequence"][2].get("behavior", "")) == want, "a row moved there lands in the tree, at that entry (%s)" % want)
+		_ok(String(ed.data["sequence"][2].get("behavior", "")) == want, "a row moved there lands in the tree, at that entry (%s)"
+			% want)
 	# a line still being typed when another entry is picked: committed where it was typed
 	form = _inspector_form(ed, "Seed")
 	var typed := _row_control(form, "Seed") as LineEdit if form != null else null
@@ -409,7 +424,8 @@ func _write_and_edit(song: String) -> void:
 		var forms := ed._inspector.get_children().filter(func(c: Node) -> bool: return c is SchemaForm and not c.is_queued_for_deletion())
 		var headings := ed._inspector.get_children().filter(func(c: Node) -> bool:
 			return c is Label and not c.is_queued_for_deletion() and (c as Label).text.begins_with("Entry "))
-		_ok(headings.size() == 1 and ed.selected() == 4, "...and the inspector is built once, for the entry picked (%d headings, %d forms)" % [headings.size(), forms.size()])
+		_ok(headings.size() == 1 and ed.selected() == 4,
+			"...and the inspector is built once, for the entry picked (%d headings, %d forms)" % [headings.size(), forms.size()])
 		# the control's measure: built in the middle of the rebuild that was freeing it, the second
 		# set of rows is refused by the tree and left outside it
 		var after := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
@@ -425,7 +441,8 @@ func _write_and_edit(song: String) -> void:
 		"the control: text that makes no storyboard is refused, and the tree is as it was (%s)" % ed._source_note.text)
 	ed._source.text = Storyboard.to_yaml(good).replace("sensitivity: 2.0", "sensitivity: 1.5")
 	ed.apply_source()
-	_ok(is_equal_approx(float(ed.data.get("sensitivity", 0.0)), 1.5), "text that does is taken (tempo %s)" % str(ed.data.get("sensitivity")))
+	_ok(is_equal_approx(float(ed.data.get("sensitivity", 0.0)), 1.5), "text that does is taken (tempo %s)"
+		% str(ed.data.get("sensitivity")))
 	ed.toggle_source()
 
 	print("-- the note keeps it")
@@ -440,14 +457,16 @@ func _write_and_edit(song: String) -> void:
 	var states := NoteHistory.entries(hist)
 	var kept_ui: Array = panel.find_children("*", "NoteKept", true, false)
 	var listed: Array = (kept_ui[0] as NoteKept).entries().filter(func(e: Dictionary) -> bool: return e.has("board")) if not kept_ui.is_empty() else []
-	_ok(states.size() >= 2 and listed.size() == states.size(), "each state is kept in its history and listed by Restore… (%d kept, %d listed)"
+	_ok(states.size() >= 2 and listed.size() == states.size(),
+		"each state is kept in its history and listed by Restore… (%d kept, %d listed)"
 		% [states.size(), listed.size()])
 	if states.size() >= 2:
 		var newest := card.raw().duplicate(true)
 		var first_kept: Dictionary = NoteHistory.data_of(hist, states.back())
 		card.restore(first_kept)
 		await _frames(3)
-		_ok(DataPath.same(card.raw(), Storyboard.own_block(Storyboard.whole(first_kept))) and not DataPath.same(card.raw(), newest),
+		_ok(DataPath.same(card.raw(), Storyboard.own_block(Storyboard.whole(first_kept)))
+			and not DataPath.same(card.raw(), newest),
 			"a state put back is the storyboard again (%d entries)" % (card.raw()["sequence"] as Array).size())
 		card.restore(newest)
 		await _frames(3)
@@ -477,7 +496,8 @@ func _write_and_edit(song: String) -> void:
 	ed = card.editor()
 	ed.to_seed()
 	await _wait(0.6)
-	_ok(not Director.is_manual() and card.editor().ghost, "To the seed: the seed chooses again, and the editor shows its forecast")
+	_ok(not Director.is_manual() and card.editor().ghost,
+		"To the seed: the seed chooses again, and the editor shows its forecast")
 	_ok(not FileAccess.file_exists(board_file), "...and the note's folder keeps no storyboard")
 	card.editor().add_entry("aurora")
 	await _wait(0.6)
@@ -485,7 +505,8 @@ func _write_and_edit(song: String) -> void:
 		"+ Scene over the forecast starts the note's own with that entry")
 	card.close_editor()
 	await _frames(3)
-	_ok(not ch._bottom_claims.has(StoryboardEditor.CLAIM) and is_zero_approx(ch.stage_bottom), "closing the dock gives its room back")
+	_ok(not ch._bottom_claims.has(StoryboardEditor.CLAIM) and is_zero_approx(ch.stage_bottom),
+		"closing the dock gives its room back")
 	ch._home_button.pressed.emit()
 	await _frames(12)
 

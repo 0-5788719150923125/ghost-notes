@@ -12,13 +12,13 @@ extends "res://tests/unit_case.gd"
 ## A delivery as its Lab keeps it (a spec, [method DeliveryBank.spec_of]): every bank row read into one and back says the same; an
 ## axis of several points moves through them across the stretch, straight between each; an act's own contour rides on its act.
 ## Each kind of rest after its own axis: a sentence's end by `ends`, a paragraph's by `paragraphs` (never the other), a hesitation
-## by `hesitations` (taken out, doubled, where it is spliced and where the voice is told), each exact in seconds whatever the
-## dial (controls: a hesitation outside the delivery, semitones never read as seconds, a rate in seconds unknown).
-## What a note says of its deliveries ([method DeliveryBank.defs_for]): one tuned is said its way (by a synonym too), one set aside
-## moves nothing and is named (an act set aside is said nowhere, inside another delivery too), one said stronger is its degree
-## times that, an act drawn its own way is drawn so inside another delivery; the names a mark says are found ([method
-## DeliveryBank.names_in]); what an agent is told leaves out what is set aside and names the note's own (controls: a note that
-## says nothing of a delivery reads it as the bank does).
+## by `hesitations` (taken out, doubled, where it is spliced and where the voice is told), each exact in seconds whatever the dial
+## (controls: a hesitation outside the delivery, semitones never read as seconds, a rate in seconds unknown). What a note says of
+## its deliveries ([method DeliveryBank.defs_for]): one tuned is said its way (by a synonym too), one set aside moves nothing and
+## is named (an act set aside is said nowhere, inside another delivery too), one said stronger is its degree times that, an act
+## drawn its own way is drawn so inside another delivery; the names a mark says are found ([method DeliveryBank.names_in]); what
+## an agent is told leaves out what is set aside and names the note's own (controls: a note that says nothing of a delivery reads
+## it as the bank does).
 ##
 ## Run: a unit of tests/voice/voice_units_check.gd (`-- --only=delivery_unit`)
 
@@ -102,9 +102,11 @@ func _rows() -> void:
 	# ...what each act sounds like, and the numbers it shows read as they are shown
 	for k in DeliveryBank.ACTS:
 		var told := String((DeliveryBank.ACTS[k] as Dictionary).get("told", ""))
-		_ok(not told.is_empty() and DeliveryBank.listed().contains("%s (%s)" % [k, told]), "an agent is not told what %s sounds like" % k)
+		_ok(not told.is_empty() and DeliveryBank.listed().contains("%s (%s)" % [k, told]),
+			"an agent is not told what %s sounds like" % k)
 	var shown := DeliveryBank.parse("ends 1.5, commas 0.6, hesitations 0, pauses 1.2, paragraphs 2s, rate 1.2, pitch +2st, volume -4dB")
-	_ok((shown["unknown"] as Array).is_empty() and (shown["secs"] as Dictionary).has("paragraphs") and (shown["axes"] as Dictionary).has("ends"),
+	_ok((shown["unknown"] as Array).is_empty() and (shown["secs"] as Dictionary).has("paragraphs")
+		and (shown["axes"] as Dictionary).has("ends"),
 		"the numbers an agent is shown do not read as shown: %s" % str(shown["unknown"]))
 
 
@@ -126,7 +128,8 @@ func _grammar() -> void:
 	_ok(near.call(float(DeliveryBank.parse("faster faster")["axes"]["rate"]), 2.0 * log(1.15)),
 		"a word said twice is not said twice over")
 	_ok(near.call(float(DeliveryBank.parse("quicker")["axes"]["rate"]), log(1.15)), "a synonym is not its row")
-	_ok(near.call(float(DeliveryBank.parse("furious")["axes"]["pitch"]), 2.0 * float(DeliveryBank.parse("angry")["axes"]["pitch"])),
+	_ok(near.call(float(DeliveryBank.parse("furious")["axes"]["pitch"]), 2.0
+		* float(DeliveryBank.parse("angry")["axes"]["pitch"])),
 		"a row written in another's terms is not that row")
 	d = DeliveryBank.parse("drawn 0.7s, held, hit hard, building")
 	_ok(_acts_named(d) == ["drawn", "held"] and is_equal_approx(float(d["acts"][0][1]), 0.7 / DeliveryBank.DRAWN_SECONDS)
@@ -238,7 +241,8 @@ func _slots() -> void:
 		var fast := _x(toks[i][1], "rate", 1.0) > 1.0
 		moved += 1 if fast else 0
 		wrong += 1 if fast != (String(toks[i][0]) == "word") else 0
-	_ok(moved == 40 and wrong == 0, "past the slots' count, words are moved that should not be or not moved (%d moved, %d wrong)" % [moved, wrong])
+	_ok(moved == 40 and wrong == 0, "past the slots' count, words are moved that should not be or not moved (%d moved, %d wrong)"
+		% [moved, wrong])
 
 
 func _defined() -> void:
@@ -259,7 +263,8 @@ func _seams() -> void:
 	var loose: Array = _plan("<!-- delivery: looser, sudden -->\nOne thing. Another thing.")["chunks"]
 	var g0 := Delivery.gap_before(plain, 1, s)
 	_ok(Delivery.gap_before(tight, 1, s) < g0 and Delivery.gap_before(loose, 1, s) > g0,
-		"the rest at a seam does not follow the word before it: %.3f / %.3f / %.3f" % [Delivery.gap_before(tight, 1, s), g0, Delivery.gap_before(loose, 1, s)])
+		"the rest at a seam does not follow the word before it: %.3f / %.3f / %.3f"
+			% [Delivery.gap_before(tight, 1, s), g0, Delivery.gap_before(loose, 1, s)])
 	# each kind of rest its own: a sentence's end by `ends`, a paragraph's by `paragraphs`, never the other
 	var two := "One thing. Another thing.\n\nA new paragraph."
 	var p0: Array = _plan(two)["chunks"]
@@ -270,13 +275,15 @@ func _seams() -> void:
 	_ok(Delivery.gap_before(ends, 1, s) > e0 + 0.05 and is_equal_approx(Delivery.gap_before(ends, 2, s), q0)
 			and Delivery.gap_before(paras, 2, s) > q0 + 0.05 and is_equal_approx(Delivery.gap_before(paras, 1, s), e0),
 		"a sentence's rest and a paragraph's do not each follow their own axis: ends %.3f/%.3f, paragraphs %.3f/%.3f (plain %.3f/%.3f)"
-		% [Delivery.gap_before(ends, 1, s), Delivery.gap_before(ends, 2, s), Delivery.gap_before(paras, 1, s), Delivery.gap_before(paras, 2, s), e0, q0])
+		% [Delivery.gap_before(ends, 1, s), Delivery.gap_before(ends, 2, s), Delivery.gap_before(paras, 1, s),
+			Delivery.gap_before(paras, 2, s), e0, q0])
 	# seconds are exact, whatever the dial
 	var exact: Array = _plan("<!-- delivery: ends 1.5s, sudden -->\n" + two)["chunks"]
 	var slow := {"pause": 1.0, "pause_sentence": 3.0, "pause_paragraph": 1.0}
 	_ok(absf(Delivery.gap_before(exact, 1, s) + Delivery.SENTENCE_DWELL - 1.5) < 1e-3
 			and absf(Delivery.gap_before(exact, 1, slow) - Delivery.gap_before(exact, 1, s)) < 1e-3,
-		"a sentence's rest in seconds is not that long whatever the dial: %.3f" % (Delivery.gap_before(exact, 1, s) + Delivery.SENTENCE_DWELL))
+		"a sentence's rest in seconds is not that long whatever the dial: %.3f"
+			% (Delivery.gap_before(exact, 1, s) + Delivery.SENTENCE_DWELL))
 	var d := DeliveryBank.parse("paragraphs 2s, pitch 3st, pauses 0.5s")
 	_ok(is_equal_approx(float(d["secs"]["paragraphs"]), 0.5) and is_equal_approx(float(d["secs"]["commas"]), 0.5)
 			and is_equal_approx(float(d["axes"]["pitch"]), 3.0) and (d["unknown"] as Array).is_empty()
@@ -301,7 +308,8 @@ func _seams() -> void:
 		"a hesitation is not spliced and told: %s" % str(base))
 	_ok(gone.all(func(v: float) -> bool: return v == 0.0) or gone == [0.0],
 		"a hesitation a delivery takes out is still spliced or told: %s" % str(gone))
-	_ok(twice.size() == 2 and is_equal_approx(float(twice[0]), 2.0 * float(base[0])) and is_equal_approx(-float(twice[1]), float(twice[0])),
+	_ok(twice.size() == 2 and is_equal_approx(float(twice[0]), 2.0 * float(base[0]))
+		and is_equal_approx(-float(twice[1]), float(twice[0])),
 		"a hesitation a delivery doubles is not doubled where it is spliced and where it is told: %s" % str(twice))
 	_ok(secs.size() == 2 and is_equal_approx(float(secs[0]), 0.3), "a hesitation in seconds is not that long: %s" % str(secs))
 	_ok(other == base, "a hesitation outside the delivery is moved by it (control): %s" % str(other))
@@ -331,8 +339,11 @@ func _specs() -> void:
 		for axis in row["ramps"]:
 			for x in [0.0, 0.3, 0.7, 1.0]:
 				var held := float(row["axes"].get(axis, 0.0))
-				same = same and near.call(DeliveryBank.ramp_at(axis, back["ramps"][axis], x), DeliveryBank.ramp_at(axis, row["ramps"][axis], x) + held)
-		same = same and (back["acts"] as Array).size() == (row["acts"] as Array).size() and String(back["shape"]) == String(row["shape"]) \
+				same = same \
+					and near.call(DeliveryBank.ramp_at(axis, back["ramps"][axis], x),
+					DeliveryBank.ramp_at(axis, row["ramps"][axis], x) + held)
+		same = same and (back["acts"] as Array).size() == (row["acts"] as Array).size() and String(back["shape"]) \
+			== String(row["shape"]) \
 			and int(back["emph"]) == int(row["emph"])
 		_ok(same, "bank row %s read into a spec and back is not the row: %s" % [k, str(spec)])
 	# several points: through each, straight between
@@ -342,12 +353,14 @@ func _specs() -> void:
 			and near.call(DeliveryBank.ramp_at("pitch", d["ramps"]["pitch"], 0.5), 4.0)
 			and near.call(DeliveryBank.ramp_at("pitch", d["ramps"]["pitch"], 0.75), 2.5),
 		"a curve of several points does not run through them: %s" % str(d))
-	var toks := _tokens(ReadingPlan.make("One two three four five six seven eight nine ten.", "", {"reader": "Narrator", "hesitate": true,
+	var toks := _tokens(ReadingPlan.make("One two three four five six seven eight nine ten.", "",
+		{"reader": "Narrator", "hesitate": true,
 		"bare": 1.0, "outro": 0.0, "deliveries": {"tuned": {"hill": {"axes": {"pitch": [[0.0, 0.0], [0.5, 4.0], [1.0, 0.0]]}}}}}))
 	var plain := _tokens(ReadingPlan.make("[One two three four five six seven eight nine ten.]{hill}", "", {"reader": "Narrator",
 		"hesitate": true, "bare": 1.0, "outro": 0.0}))
 	var hill := _tokens(ReadingPlan.make("[One two three four five six seven eight nine ten.]{hill}", "", {"reader": "Narrator",
-		"hesitate": true, "bare": 1.0, "outro": 0.0, "deliveries": {"tuned": {"hill": {"axes": {"pitch": [[0.0, 0.0], [0.5, 4.0], [1.0, 0.0]]}}}}}))
+		"hesitate": true, "bare": 1.0, "outro": 0.0,
+			"deliveries": {"tuned": {"hill": {"axes": {"pitch": [[0.0, 0.0], [0.5, 4.0], [1.0, 0.0]]}}}}}))
 	var mid := _x(hill[5][1], "pitch", 0.0)
 	_ok(mid > 2.5 and _x(hill[0][1], "pitch", 0.0) < 1.0 and _x(hill[9][1], "pitch", 0.0) < 1.0,
 		"a hill across a stretch does not rise to its middle and come down: %s" % str(hill.map(func(t: Array) -> float: return _x(t[1], "pitch", 0.0))))
@@ -357,13 +370,15 @@ func _specs() -> void:
 		"a name nobody tuned moves something (control)")
 	# an act's own contour rides on its act to the words
 	var own := [["stress<", 0.0], [0.5, 2.5], [1.0, 0.0]]
-	var drawn := _tokens(ReadingPlan.make("A frog, [and]{drawn} five arrows.", "", {"reader": "Narrator", "hesitate": true, "bare": 1.0,
+	var drawn := _tokens(ReadingPlan.make("A frog, [and]{drawn} five arrows.", "",
+		{"reader": "Narrator", "hesitate": true, "bare": 1.0,
 		"outro": 0.0, "deliveries": {"tuned": {"drawn": {"acts": {"drawn": 1.0}, "contours": {"drawn": own}}}}}))
 	var acts: Array = (drawn[2][1] as Dictionary).get("acts", [])
 	_ok(acts.size() == 1 and (acts[0] as Array).size() == 3 and str(acts[0][2]) == str(own),
 		"an act's own contour does not reach its word: %s" % str(acts))
 	_ok(DeliveryBank.line_of(DeliveryBank.spec_of("rate 1.15, pitch 0..4st, drawn")).contains("rate 1.15x")
-			and DeliveryBank.line_of(DeliveryBank.spec_of("pitch 0..4st")).contains("→"), "a spec's line does not say what it moves")
+			and DeliveryBank.line_of(DeliveryBank.spec_of("pitch 0..4st")).contains("→"),
+				"a spec's line does not say what it moves")
 
 
 func _tuned() -> void:
@@ -374,7 +389,8 @@ func _tuned() -> void:
 			and near.call(float(DeliveryBank.parse("very excited", defs)["axes"]["pitch"]), 5.0 * 1.75),
 		"a tuned delivery is not said its way, or its degree does not scale it")
 	defs = DeliveryBank.defs_for({"tuned": {"faster": {"axes": {"rate": [[0.0, 1.5]]}}}})
-	_ok(near.call(float(DeliveryBank.parse("quicker", defs)["axes"]["rate"]), log(1.5)), "a synonym of a tuned delivery is the bank's")
+	_ok(near.call(float(DeliveryBank.parse("quicker", defs)["axes"]["rate"]), log(1.5)),
+		"a synonym of a tuned delivery is the bank's")
 	_ok(near.call(float(DeliveryBank.parse("excited", {})["axes"]["pitch"]), float(DeliveryBank.row("excited")["axes"]["pitch"])),
 		"a note that says nothing of a delivery does not read it as the bank does (control)")
 	defs = DeliveryBank.defs_for({"off": ["excited", "drawn"]})
@@ -388,20 +404,23 @@ func _tuned() -> void:
 			with_drawn = String(k)
 			break
 	if not with_drawn.is_empty():
-		_ok(not str(DeliveryBank.parse(with_drawn, defs)["acts"]).contains("drawn"), "an act set aside is said inside %s" % with_drawn)
+		_ok(not str(DeliveryBank.parse(with_drawn, defs)["acts"]).contains("drawn"), "an act set aside is said inside %s"
+			% with_drawn)
 		var own := [[0.0, 0.0], [0.5, 1.0]]
 		var drawn_own := DeliveryBank.defs_for({"tuned": {"drawn": {"acts": {"drawn": 1.0}, "contours": {"drawn": own}}}})
 		var inside: Array = DeliveryBank.parse(with_drawn, drawn_own)["acts"]
 		_ok(inside.any(func(a: Array) -> bool: return String(a[0]) == "drawn" and a.size() == 3),
 			"an act drawn its own way is not drawn so inside %s: %s" % [with_drawn, str(inside)])
 	defs = DeliveryBank.defs_for({"strength": {"excited": 0.5}})
-	_ok(near.call(float(DeliveryBank.parse("excited", defs)["axes"]["pitch"]), 0.5 * float(DeliveryBank.row("excited")["axes"]["pitch"])),
+	_ok(near.call(float(DeliveryBank.parse("excited", defs)["axes"]["pitch"]), 0.5
+		* float(DeliveryBank.row("excited")["axes"]["pitch"])),
 		"a delivery said weaker is not its degree times that")
 	_ok(DeliveryBank.names_in("very excited, rate 1.2, drawn 0.5s, giddy, quicker, building", {"giddy": true})
 			== PackedStringArray(["excited", "drawn", "giddy", "faster"]), "the names a mark says are not found: %s"
 			% str(DeliveryBank.names_in("very excited, rate 1.2, drawn 0.5s, giddy, quicker, building", {"giddy": true})))
 	var told := DeliveryBank.listed({"off": ["excited"], "about": {"giddy": "breathless and quick"}})
 	_ok(not told.contains("excited,") and not told.contains(", excited") and told.contains("giddy (breathless and quick)")
-			and told.contains("Set aside here, never to be written: excited"), "what an agent is told does not follow the note: %s" % told)
+			and told.contains("Set aside here, never to be written: excited"),
+				"what an agent is told does not follow the note: %s" % told)
 	_ok(DeliveryBank.listed().contains("excited"), "what an agent is told of no note leaves the bank out (control)")
 

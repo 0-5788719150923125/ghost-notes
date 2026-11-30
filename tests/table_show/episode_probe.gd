@@ -42,7 +42,8 @@ func _init() -> void:
 	var only := _arg(args, "--only")
 	var want: Array = Array(only.split(",", false)) if not only.is_empty() else []
 	var body := Manuscript.strip_frontmatter(raw)
-	var prod := TableProducer.new(ep, {"title": title, "brief": CardDeck.strip(body), "deck": CardDeck.of(body), "chooses": CardDeck.chooses(body),
+	var prod := TableProducer.new(ep,
+		{"title": title, "brief": CardDeck.strip(body), "deck": CardDeck.of(body), "chooses": CardDeck.chooses(body),
 		"draw": knobs.get("draw", [3, 6]), "writer": String(knobs.get("writer", "claude")),
 		"writer_model": String(knobs.get("writer_model", "")), "painter": String(knobs.get("painter", "codex")),
 		"painter_model": String(knobs.get("painter_model", ""))})

@@ -107,7 +107,8 @@ func _look() -> String:
 	var lines := PackedStringArray()
 	for s in slots():
 		var p: Vector3 = s["pos"]
-		lines.append("card %d: x %.3f, z %.3f, yaw %.1f, face %s" % [int(s["card"]), p.x, p.z, rad_to_deg(float(s["yaw"])), s["face"]])
+		lines.append("card %d: x %.3f, z %.3f, yaw %.1f, face %s"
+			% [int(s["card"]), p.x, p.z, rad_to_deg(float(s["yaw"])), s["face"]])
 	var missing := PackedStringArray()
 	for k in range(1, _n + 1):
 		if not _draft.has(k):
@@ -138,7 +139,8 @@ func _top_line() -> String:
 		return ""
 	var size: Array = top["size"]
 	return "\nThe table's top is %s, %d x %d cm, its middle %d cm toward the reader from the middle of the cloth: keep every card on it, a few centimeters in from its edge." % [
-		"round" if String(top["shape"]) == "round" else ("an oval" if String(top["shape"]) == "oval" else "a %d-sided polygon" % int(top.get("sides", 8))),
+		"round" if String(top["shape"]) == "round"
+			else ("an oval" if String(top["shape"]) == "oval" else "a %d-sided polygon" % int(top.get("sides", 8))),
 		roundi(float(size[0])), roundi(float(size[1])), roundi(Tables.TOP_AT.y * 100.0)]
 
 

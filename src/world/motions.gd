@@ -2,24 +2,26 @@ extends RefCounted
 class_name Motions
 
 ## Motions - work at the table as data (next/table_work.md): what a thing's parts can do, the laws that move them, and the acts an
-## episode's puppeteer writes out of them. Nothing here knows a clock, a pestle or a cauldron: a part can be jointed (a hinge, a slide,
-## or free to be picked up), can carry named points, and can change (how full it is, how big, its color, its glow, whether it is there);
-## a law says how one of those goes over time; an act is a few laws on a few parts, cued by the reading.
+## episode's puppeteer writes out of them. Nothing here knows a clock, a pestle or a cauldron: a part can be jointed (a hinge, a
+## slide, or free to be picked up), can carry named points, and can change (how full it is, how big, its color, its glow, whether
+## it is there); a law says how one of those goes over time; an act is a few laws on a few parts, cued by the reading.
 ##
 ## Three layers, all written by agents, all read here ([method sanitize_work], [method sanitize_acts]):
-##   - the set dresser's: on a part, `name`, `joint`, `points`, `start` (a state it begins in), `runs` (a law it follows all the time,
-##     from the opening: a clock's hands, a pendulum, a candle burning down) and `emits` (smoke or steam rising from one of its points);
+##   - the set dresser's: on a part, `name`, `joint`, `points`, `start` (a state it begins in), `runs` (a law it follows all the
+##     time, from the opening: a clock's hands, a pendulum, a candle burning down) and `emits` (smoke or steam rising from one of
+##     its points);
 ##   - the laws ([constant LAWS]): each a row, its words what an agent reads ([method describe_laws]);
-##   - the puppeteer's acts (`acts.json` in the episode): each a beat's work - its tracks (a law on a thing's part), its cues (a burst at
-##     a moment of it), how long it takes - played by [TableWork].
+##   - the puppeteer's acts (`acts.json` in the episode): each a beat's work - its tracks (a law on a thing's part), its cues (a
+##     burst at a moment of it), how long it takes - played by [TableWork].
 ##
-## Every law is a closed form of time: the same moment gives the same pose, so a render, a scrub and a tool's picture agree. Any number a
-## law takes may be a formula instead ([Formula]): arithmetic of `t` (seconds into the act, or the show for a law that runs), `u` (how far
-## through the act, 0 to 1), `d` (the act's length), `T` (show time) and `n` (whole periods done) - never code, which nothing here runs.
+## Every law is a closed form of time: the same moment gives the same pose, so a render, a scrub and a tool's picture agree. Any
+## number a law takes may be a formula instead ([Formula]): arithmetic of `t` (seconds into the act, or the show for a law that
+## runs), `u` (how far through the act, 0 to 1), `d` (the act's length), `T` (show time) and `n` (whole periods done) - never
+## code, which nothing here runs.
 ##
-## Units are the table's, as a set dresser writes them: centimeters and degrees, seconds; a place on the table is [x, y, z] centimeters
-## from the middle of the reading (x to the reader's right, y up from the top, z toward the reader) or a thing's point by name,
-## "mortar.floor".
+## Units are the table's, as a set dresser writes them: centimeters and degrees, seconds; a place on the table is [x, y, z]
+## centimeters from the middle of the reading (x to the reader's right, y up from the top, z toward the reader) or a thing's point
+## by name, "mortar.floor".
 
 ## The laws: what each does to what (`on`: the channels it can drive - `angle` a hinge's turn, `offset` a
 ## slide's travel, `pose` a free part's or a whole thing's place and turn, and the states), and its fields as
@@ -42,17 +44,22 @@ const LAWS := {
 			["settle", "seconds it takes to die away (0 or left out: it never does)"]]},
 	"to": {"label": "To", "on": ["angle", "offset", "fill", "grow", "glow", "emit", "boil", "shown", "tint"],
 		"blurb": "it goes to a new value and stays there - a lid opened, a drink changing color, a heap ground down, a pile rising, a light coming up, a thing appearing",
-		"fields": [["value", "where it ends: degrees, centimeters, a share (fill, grow, glow, emit, shown), or a color \"#rrggbb\" for tint"],
-			["from", "where it starts (left out: where it is)"], ["between", "[u0, u1]: the stretch of the act it moves in (left out: all of it)"],
+		"fields": [["value",
+			"where it ends: degrees, centimeters, a share (fill, grow, glow, emit, shown), or a color \"#rrggbb\" for tint"],
+			["from", "where it starts (left out: where it is)"],
+				["between", "[u0, u1]: the stretch of the act it moves in (left out: all of it)"],
 			["ease", "\"both\" (slow in and out, the usual), \"in\", \"out\" or \"none\""]]},
 	"path": {"label": "Path", "on": ["angle", "offset", "fill", "grow", "glow", "emit", "boil", "pose"],
 		"blurb": "it goes through KEYS, on through each one as a hand goes (it stops only at a key it holds or turns back at, and at its last) - a knife's chop, a vial lifted and tipped and set down, a lid lifted and laid aside",
 		"fields": [["keys", "[{at (0-1 through the act), value} ...] - or, for a part that moves freely, [{at, by: [x, y, z] centimeters from where it started, turn: [x, y, z] degrees from how it started}, ...]; the first key is where it is at the start"]]},
 	"circle": {"label": "Circle", "on": ["pose"],
 		"blurb": "it travels round and round a circle, keeping its turn - a spoon stirring, a whisk, a pendulum's bob seen from above",
-		"fields": [["around", "the middle: a thing's point (\"bowl.middle\"), a part's own point (\"kettle/pot.floor\") or [x, y, z]"], ["lift", "centimeters above the middle"],
+		"fields": [["around",
+			"the middle: a thing's point (\"bowl.middle\"), a part's own point (\"kettle/pot.floor\") or [x, y, z]"],
+			["lift", "centimeters above the middle"],
 			["radius", "centimeters, or [across, deep] for an ellipse"], ["period", "seconds a round takes"],
-			["dir", "1 clockwise seen from above, -1 against"], ["start", "degrees round where it begins (0 its right, 90 toward the reader)"],
+			["dir", "1 clockwise seen from above, -1 against"],
+				["start", "degrees round where it begins (0 its right, 90 toward the reader)"],
 			["press", "a thing's name, or \"thing/part\" for one part's surface alone: kept on that surface below it, never through it"]]},
 	"aim": {"label": "Aim", "on": ["pose"],
 		"blurb": "a held tool posed by TWO of its points, each on its own way - a pestle grinding (its `tip` circling small in the bowl, its `grip` wider above), a whisk, a spoon stirring, a knife rocking on its point",
@@ -62,7 +69,8 @@ const LAWS := {
 		"blurb": "picked up, carried in an arc and set down somewhere else, turned on the way as a hand would - a jar fetched from the back of the table, a cup taken to the reader's side, a book set on a stack, a thing put back",
 		"fields": [["to", "where its middle goes: a thing's point or [x, y, z]; left out, back where it was built - turned as it was built, and a part into its own thing where that thing stands now (a stopper back in its jar, upright)"],
 			["by", "[x, y, z] centimeters past that"], ["lift", "centimeters it rises on the way (6 is a hand's)"],
-			["turn", "[x, y, z] degrees it ends turned, from as it was built"], ["between", "[u0, u1]: the stretch of the act it travels in"],
+			["turn", "[x, y, z] degrees it ends turned, from as it was built"],
+				["between", "[u0, u1]: the stretch of the act it travels in"],
 			["down", "true: SET DOWN on what is under it - its lowest point comes to rest on the table or on the thing below, however it is turned (a lid laid aside, a spoon put down on its side, a jar stood on a shelf); `to`'s height is then only roughly where"]]},
 	"pour": {"label": "Pour", "on": ["pose"],
 		"blurb": "a vessel poured into another as a careful hand pours: brought level, its lip held just over the other's mouth and its handle turned away, turned about that lip across the view - so what flows falls where the lip is - slowly until it has emptied, and turned back level; what is in it does the flowing, as much as there is - a jug into a bowl, a ladle into a cup, a flask into a pot, a dish of grains tipped into a jar",
@@ -73,35 +81,41 @@ const LAWS := {
 	"dip": {"label": "Dip", "on": ["pose"],
 		"blurb": "a vessel dipped into a liquid and drawn up full, as a careful hand dips: brought over the other's mouth with its handle out over the rim, lowered in tipped only as far as its handle needs to clear the rim, held under while it fills, drawn up slowly so what it cannot hold falls back in, and brought level once it is out - a ladle into a pot, a cup into a basin, a scoop into a cask",
 		"fields": [["into", "what holds the liquid: a thing's or a part's name (\"pot\" is a thing's; \"jar/water\" a part's)"],
-			["between", "[u0, u1]: the stretch of the act it dips in - the first quarter brings it there, the last eighth levels it"]]},
+			["between",
+				"[u0, u1]: the stretch of the act it dips in - the first quarter brings it there, the last eighth levels it"]]},
 	"sprinkle": {"label": "Sprinkle", "on": [],
 		"blurb": "a little of something falls from a point, as grains - a pinch of salt from fingers nobody sees, herbs crumbled off a bundle, seeds shaken from a pod, ash tapped off; they fall, land and heap or sink where they land, as any grains do. (A vessel needs no law to pour: tipped until what is in it reaches its rim, it pours by itself)",
 		"fields": [["at", "where it falls from: a point (\"bundle.flowers\") or [x, y, z] - hold it over what it falls into"],
 			["material", "a material of the table's (its look, how heavy it is, whether it dissolves)"],
-			["grain", "a grain's size in centimeters (0.1 a powder, drawn as small clumps, to 1)"], ["amount", "how many grains fall (up to 120)"],
+			["grain", "a grain's size in centimeters (0.1 a powder, drawn as small clumps, to 1)"],
+				["amount", "how many grains fall (up to 120)"],
 			["spread", "how wide it falls, centimeters (left out: 1)"], ["between", "[u0, u1]: when they fall"]]},
 		# drunk from: a hand brings a mug close to the camera as if to drink, and when it returns some of the liquid is gone
 	"drink": {"label": "Drink", "on": ["pose"],
 		"blurb": "a vessel taken up and drunk from, as a person at the table drinks: lifted toward the lens until it has left the picture by its foot, held there out of sight, and set back exactly where it stood with that much less in it - give it a stretch of at least six seconds, with the words stopped for it, as nobody talks while they drink",
-		"fields": [["sip", "the share of what is in it that is drunk (left out: 0.15)"], ["between", "[u0, u1]: the stretch of the act it goes on for - the first third to the mouth, the last third back"]]},
-	# A thing built of many small parts (next/assembly.md): a law over no one part - the steps are [Assembly]'s, each a hand's pick, try
-	# or press, and they say what they take. It runs "under" its words whatever it says: its length comes out of what its steps do
+		"fields": [["sip", "the share of what is in it that is drunk (left out: 0.15)"],
+			["between", "[u0, u1]: the stretch of the act it goes on for - the first third to the mouth, the last third back"]]},
+	# A thing built of many small parts (next/assembly.md): a law over no one part - the steps are [Assembly]'s, each a hand's
+	# pick, try or press, and they say what they take. It runs "under" its words whatever it says: its length comes out of what
+	# its steps do
 	"assemble": {"label": "Assemble", "on": [], "by": "res://src/table/assembly.gd",
 		"blurb": "the table's assembly worked, one step after another (ASSEMBLY, below, says what the steps are) - a thing built from many small parts, a part picked up, tried, pressed on or taken off. It takes as long as its steps take, its length worked out from them, and it stretches to fill what its words leave, by stopping between moves, never by slowing them",
 		"fields": [["ops", "the steps, in order: each {\"do\": a step's name, and its fields}"]]},
-		# words are written, never laid on: nothing on the table may carry words, so a slip of paper that holds a name shows writing
-		# when the script says it should
+		# words are written, never laid on: nothing on the table may carry words, so a slip of paper that holds a name shows
+		# writing when the script says it should
 	"write": {"label": "Write", "on": ["written"], "by": "res://src/table/table_ink.gd",
 		"blurb": "words, a formula or a drawing written onto a sheet (a part of the `sheet` shape) by an unseen pen, stroke by stroke, in a hand - a name on a slip, a label, a line on a page, an equation, a graph; several writes on one sheet go one under another from its head, as lines on a page do, so a page is filled a line at a time (when it is full, write on the next sheet); write only what the script or a card says is written there, or what the work really found",
 		"fields": [["text", "the words, a line or a few (\\n between lines); math inside them between $...$ in TeX"],
 			["tex", "in place of `text`: one formula in TeX math, written on its own line - several lines inside \\begin{aligned} ... \\end{aligned}"],
-			["draw", "in place of `text`: a drawing, an <svg viewBox=\"...\"> the pen draws (DRAWINGS, below, says what it may hold)"],
+			["draw",
+				"in place of `text`: a drawing, an <svg viewBox=\"...\"> the pen draws (DRAWINGS, below, says what it may hold)"],
 			["strike", "in place of `text`: the name of an earlier act whose line on this sheet is crossed out - a line drawn through it, for a dead end the work really hit"],
 			["hand", "neat, quick or print, for words with no math (left out: neat)"],
 			["with", "the pen that writes it, seen: a thing on the table (or \"thing/part\"), held by its point `tip` (its nib, else the end of its length) - it is picked up, writes each stroke as the ink goes down, lifts between them, and is held just over the page once the line is done (left out: the pen is unseen)"],
-			["ink", "\"#rrggbb\" (left out: a brown-black)"], ["between", "[u0, u1]: the stretch of the act the pen writes in (left out: all of it)"]]},
-		# pointing at what is said (next/desk.md): the pen comes to something written on a page and stays by it while it is talked about
-		# ([method TableWork._point_nib])
+			["ink", "\"#rrggbb\" (left out: a brown-black)"],
+				["between", "[u0, u1]: the stretch of the act the pen writes in (left out: all of it)"]]},
+		# pointing at what is said (next/desk.md): the pen comes to something written on a page and stays by it while it is talked
+		# about ([method TableWork._point_nib])
 	"point": {"label": "Point", "on": ["pose"],
 		"blurb": "a pen (or any tool held by its tip) brought to something written or drawn on a sheet and held there, its nib just over the paper beside it - sweeping along under a wide formula or curve first - so the viewer sees what is being talked about; start it at the word that names the thing (<!-- act: name -->) and give it as long as the talk about it lasts",
 		"fields": [["on", "the sheet it points at, as a write names it (\"pad/page 1\")"],
@@ -110,14 +124,17 @@ const LAWS := {
 		# ([method describe_laws]); at a table, where nothing is fed, the feed is its `rest`
 	"follow": {"label": "Follow", "on": ["angle", "offset", "glow", "shown", "light", "fill", "grow"], "fed": true,
 		"blurb": "it IS a formula at every moment, of the video's time and what the scene feeds the prop - a needle following a signal, a knob turned to a setting, a lid as open as the phone is, a light switched, a lamp's light blinking",
-		"fields": [["feed", "the name of what the scene feeds it, whose value is `v` (left out: nothing is fed, and it follows the time alone)"],
+		"fields": [["feed",
+			"the name of what the scene feeds it, whose value is `v` (left out: nothing is fed, and it follows the time alone)"],
 			["value", "a formula of `v` and `T` (the video's seconds) giving the channel's value - degrees, centimeters or a share: \"48 - 96 * v\", \"1 - step(0.1, fract(T / 2.4))\" (left out: `v` itself)"],
 			["rest", "what `v` is when nothing is fed (left out: 0)"]]},
-		# a surface painted (next/painted_surface.md): the agent says which elements of the design, with what and from where; the hand
-		# finds the way ([TablePaint])
+		# a surface painted (next/painted_surface.md): the agent says which elements of the design, with what and from where; the
+		# hand finds the way ([TablePaint])
 	"paint": {"label": "Paint", "on": ["pose"],
 		"blurb": "a tool lays elements of a design onto a painted surface, as a careful hand does: fetched from where it rests, loaded from its paint, pressed onto the surface and moved over each element in the way its kind asks - a line drawn along its path in slow strokes, a fill swept back and forth, a fill stippled from its middle out with a sponge, a powder patted on (a little cloud at each pat), dots dabbed, a smear dragged in one pressed stroke, a mist sprayed from a hand's length off, stones carried from their dish and pressed on - lifting between strokes, going back for more when it runs dry, rinsed and dried between colors and before it is put down where there is water for it, and back where it rests at the end. The FIRST act to paint an element lays it; any later one goes over it again with nothing on the tool, softening and smearing its edges (a powder's: sweeping its excess off). It takes as long as its strokes take at a hand's pace, its length worked out from them; slowed, it rests between elements",
-		"fields": [["on", "the thing whose surface is painted (\"mask\", or \"thing/part\")"], ["paint", "the elements of its design to lay, by id, in the order they go on: [\"base\"] or [\"brow left\", \"brow right\"]"],
+		"fields": [["on", "the thing whose surface is painted (\"mask\", or \"thing/part\")"],
+			["paint",
+			"the elements of its design to lay, by id, in the order they go on: [\"base\"] or [\"brow left\", \"brow right\"]"],
 			["from", "where the tool takes its paint: a pot (a thing, \"palette/red\" a part, or a point) - for stones, their dish (left out: the paint on the table nearest each element's color)"],
 			["rinse", "a vessel of water the tool is rinsed in before it takes another color, and when it is done - the water clouds a little with each rinse (left out: never)"],
 			["dry", "a cloth it is touched to and wiped on after each rinse (left out: never)"],
@@ -138,7 +155,8 @@ const STATES := {
 	"boil": "how hard a liquid bubbles, 0 (still, only stirring) to 2 (a rolling boil)",
 	"written": "how much of the words a `write` puts on a sheet are written, 0-1",
 }
-## The channels only a scene plays ([PropRig]), beside [constant STATES]: what a part's `follow` may drive, never told a set dresser.
+## The channels only a scene plays ([PropRig]), beside [constant STATES]: what a part's `follow` may drive, never told a set
+## dresser.
 const SCENE_STATES := {"light": "how bright the part's `light` is, 0-2 of as written (0 dark)"}
 ## The places on the table a law may name by a word, beside a thing's points ([method _place]; [TableWork] finds
 ## them): where the work is done ([method TablePlan.work_spot]).
@@ -164,15 +182,18 @@ const REACH := 200.0
 ## The kinds of smoke a part may emit, and how each looks: color, puffs a second, how fast they rise
 ## (m/s), how long they live (s), how big they are born (mm) and how much they grow.
 const EMITS := {
-	"steam": {"about": "white steam rising off something hot - a brew, a cup, a kettle's spout", "color": "#eef0f2", "rate": 7.0, "rise": 0.09, "life": 2.6, "size": 22.0, "grow": 2.6, "cools": true},
-	"smoke": {"about": "a thread of gray smoke - incense, a snuffed wick, smoldering herbs", "color": "#b9b4ad", "rate": 4.0, "rise": 0.05, "life": 4.2, "size": 9.0, "grow": 3.2},
-	"fumes": {"about": "a colored vapor curling off a brew or a flask", "color": "#9fe0b0", "rate": 5.0, "rise": 0.06, "life": 3.4, "size": 18.0, "grow": 2.4},
+	"steam": {"about": "white steam rising off something hot - a brew, a cup, a kettle's spout", "color": "#eef0f2", "rate": 7.0,
+		"rise": 0.09, "life": 2.6, "size": 22.0, "grow": 2.6, "cools": true},
+	"smoke": {"about": "a thread of gray smoke - incense, a snuffed wick, smoldering herbs", "color": "#b9b4ad", "rate": 4.0,
+		"rise": 0.05, "life": 4.2, "size": 9.0, "grow": 3.2},
+	"fumes": {"about": "a colored vapor curling off a brew or a flask", "color": "#9fe0b0", "rate": 5.0, "rise": 0.06,
+		"life": 3.4, "size": 18.0, "grow": 2.4},
 }
 ## What steams is hot, and what is hot cools. Newton's cooling, a pure function of show time: what it starts at, the room it falls
-## toward, and how long a cup takes to lose all but a third of what it has over the room (34 minutes: coffee in a stoneware mug, 85
-## degrees C at the start, 41 at 40 minutes). A larger thing holds its heat for longer, as its volume does against its surface, so by
-## how far across it is. Its steam is thick down to one heat and gone at another, and seen steam is a hot drink's: thick to 72 C and gone
-## at 44 (a mug steams for 35 minutes); a cup's steam thins from 80 and is gone by 58, about 18 minutes in.
+## toward, and how long a cup takes to lose all but a third of what it has over the room (34 minutes: coffee in a stoneware mug,
+## 85 degrees C at the start, 41 at 40 minutes). A larger thing holds its heat for longer, as its volume does against its surface,
+## so by how far across it is. Its steam is thick down to one heat and gone at another, and seen steam is a hot drink's: thick to
+## 72 C and gone at 44 (a mug steams for 35 minutes); a cup's steam thins from 80 and is gone by 58, about 18 minutes in.
 const HOT_AT := 85.0
 const ROOM_AT := 21.0
 const CUP_COOLS := 2040.0
@@ -280,7 +301,9 @@ static func table_text(things: Array) -> String:
 			where = " - written at [%.0f, %.0f] cm" % [(at as Vector2).x, (at as Vector2).y]
 		elif at is Array and (at as Array).size() == 2:
 			where = " - written at [%s, %s] cm" % [str(at[0]), str(at[1])]
-		lines.append("- \"%s\"%s%s" % [String(th.get("name", "")), where, " - it holds a flame and is never moved whole" if Props._burns(th.get("parts", [])) else ""])
+		lines.append("- \"%s\"%s%s"
+			% [String(th.get("name", "")), where, " - it holds a flame and is never moved whole"
+			if Props._burns(th.get("parts", [])) else ""])
 		_parts_text(th.get("parts", []), lines, "    ")
 	return "\n".join(lines)
 
@@ -340,7 +363,8 @@ static func sanitize_work(p: Dictionary, notes: PackedStringArray = PackedString
 				jo["range"] = Vector2(minf(a, b), maxf(a, b))
 			out["joint"] = jo
 		else:
-			notes.append("%s's joint: \"%s\" is not hinge, slide or free - it stands still" % [nm if not nm.is_empty() else "a part", kind])
+			notes.append("%s's joint: \"%s\" is not hinge, slide or free - it stands still"
+				% [nm if not nm.is_empty() else "a part", kind])
 	if p.get("points") is Dictionary:
 		var pts := {}
 		for k in p["points"]:
@@ -454,7 +478,8 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 		law = "clock"
 	if not LAWS.has(law):
 		if law.is_empty():
-			notes.append("%s names no `law` - write {\"law\": one of %s, and its fields}" % [JSON.stringify(d).left(80), ", ".join(PackedStringArray(act_laws()))])
+			notes.append("%s names no `law` - write {\"law\": one of %s, and its fields}"
+				% [JSON.stringify(d).left(80), ", ".join(PackedStringArray(act_laws()))])
 		else:
 			notes.append("\"%s\" is not a law (the laws: %s)" % [law, ", ".join(PackedStringArray(act_laws()))])
 		return {}
@@ -510,14 +535,16 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 				out["value"] = _num(d.get("value"), 1.0, -36000.0, 36000.0, notes, "to's value")
 				if d.has("from"):
 					out["from"] = _num(d.get("from"), 0.0, -36000.0, 36000.0, notes, "to's from")
-			out["ease"] = String(d.get("ease", "both")).strip_edges().to_lower() if String(d.get("ease", "both")).strip_edges().to_lower() in ["both", "in", "out", "none"] else "both"
+			out["ease"] = String(d.get("ease", "both")).strip_edges().to_lower() \
+				if String(d.get("ease", "both")).strip_edges().to_lower() in ["both", "in", "out", "none"] else "both"
 			if running:
 				# A running `to` is timed by the video: from the opening over its `between` seconds (a candle
 				# burning down over twenty minutes)
 				var w: Variant = d.get("between", d.get("over"))
 				var span := Vector2(0.0, 600.0)
 				if w is Array and (w as Array).size() == 2:
-					span = Vector2(float(Props._num((w as Array)[0], 0.0, 0.0, 36000.0)), float(Props._num((w as Array)[1], 600.0, 0.0, 36000.0)))
+					span = Vector2(float(Props._num((w as Array)[0], 0.0, 0.0, 36000.0)),
+						float(Props._num((w as Array)[1], 600.0, 0.0, 36000.0)))
 				elif w is float or w is int:
 					span = Vector2(0.0, float(Props._num(w, 600.0, 1.0, 36000.0)))
 				out["span"] = Vector2(minf(span.x, span.y), maxf(span.y, span.x + 1.0))
@@ -529,7 +556,8 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 				if keys.size() >= MAX_KEYS or not (k is Dictionary):
 					continue
 				var kd: Dictionary = k
-				var key := {"at": clampf(float(Props._num(kd.get("at"), float(keys.size()) / maxf(float((d["keys"] as Array).size() - 1), 1.0), 0.0, 1.0)), 0.0, 1.0)}
+				var key := {"at": clampf(float(Props._num(kd.get("at"), float(keys.size())
+					/ maxf(float((d["keys"] as Array).size() - 1), 1.0), 0.0, 1.0)), 0.0, 1.0)}
 				if kd.has("value"):
 					key["value"] = _num(kd.get("value"), 0.0, -36000.0, 36000.0, notes, "a path key's value")
 				if kd.has("by"):
@@ -557,7 +585,8 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 				return {}
 			var wrote: Dictionary = ink.call("raw_write", d)
 			var text := String(wrote.get("text", ""))
-			# ...or a line crossed out: an earlier write of this sheet, found by its act's name ([method TableWork._order_writing])
+			# ...or a line crossed out: an earlier write of this sheet, found by its act's name ([method
+			# TableWork._order_writing])
 			if d.get("strike") is String and not String(d["strike"]).strip_edges().is_empty():
 				out["strike"] = String(d["strike"]).strip_edges()
 				text = ""
@@ -574,7 +603,8 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 			var hand := String(d.get("hand", "neat")).strip_edges().to_lower()
 			out["text"] = text
 			out["hand"] = hand if hand in WRITING_HANDS else "neat"
-			out["ink"] = Props._color(d.get("ink", WRITING_INK), WRITING_INK) if Props._is_color(d.get("ink", WRITING_INK)) else WRITING_INK
+			out["ink"] = Props._color(d.get("ink", WRITING_INK), WRITING_INK) if Props._is_color(d.get("ink", WRITING_INK)) \
+				else WRITING_INK
 			out["state"] = "written"
 			out["value"] = 1.0
 			out["ease"] = "none"
@@ -697,7 +727,8 @@ static func hand_degrees(hand: String, hours: float) -> float:
 	return fposmod(hours * 3600.0, 60.0) * 6.0
 
 
-## How hot what [param e] (an `emits`) rises from is, [param across] meters across, [param t] seconds into the video (degrees C): as it was written while something keeps it so.
+## How hot what [param e] (an `emits`) rises from is, [param across] meters across, [param t] seconds into the video (degrees C):
+## as it was written while something keeps it so.
 static func temperature(e: Dictionary, across: float, t: float) -> float:
 	var hot := float(e.get("hot", HOT_AT))
 	if bool(e.get("kept_hot", false)):
@@ -710,7 +741,8 @@ static func steam_share(temp: float) -> float:
 	return smoothstep(STEAM_GONE, STEAM_FULL, temp)
 
 
-## How long into the video what [param e] rises from stops steaming, left alone (seconds): INF for what never cools, or does not steam.
+## How long into the video what [param e] rises from stops steaming, left alone (seconds): INF for what never cools, or does not
+## steam.
 static func steam_stops_at(e: Dictionary, across: float) -> float:
 	if not bool((EMITS.get(String(e.get("kind", "")), {}) as Dictionary).get("cools", false)) or bool(e.get("kept_hot", false)):
 		return INF
@@ -732,7 +764,8 @@ static func _point_law(d: Dictionary, out: Dictionary, notes: PackedStringArray)
 		out["lift"] = _num(d.get("lift"), 0.0, -REACH, REACH, notes, "lift")
 		var r: Variant = d.get("radius")
 		if r is Array and (r as Array).size() == 2:
-			out["radius"] = Vector2(float(Props._num((r as Array)[0], 2.0, 0.0, REACH)), float(Props._num((r as Array)[1], 2.0, 0.0, REACH)))
+			out["radius"] = Vector2(float(Props._num((r as Array)[0], 2.0, 0.0, REACH)),
+				float(Props._num((r as Array)[1], 2.0, 0.0, REACH)))
 		else:
 			var rr := float(Props._num(r, 2.0, 0.0, REACH))
 			out["radius"] = Vector2(rr, rr)
@@ -790,8 +823,8 @@ static func sanitize_acts(raw: Variant, beats: int) -> Dictionary:
 			notes.append("%s: its `beat` is \"intro\", \"close\" or a beat's place 1-%d - left out" % [nm, beats])
 			continue
 		var act := {"name": nm, "about": Props._text(d.get("about", ""), 300), "beat": b}
-		# The layers it paints, where it was made from a painting (TableProducer.acts_from_painting): a reader's cue names one, and it
-		# survives the painting made again where the act's own name, its place in line, does not (next/editing.md step 2)
+		# The layers it paints, where it was made from a painting (TableProducer.acts_from_painting): a reader's cue names one,
+		# and it survives the painting made again where the act's own name, its place in line, does not (next/editing.md step 2)
 		var layers: Array = []
 		for l in (d.get("layers", []) if d.get("layers") is Array else []):
 			var ls := Manuscript.slug(str(l))

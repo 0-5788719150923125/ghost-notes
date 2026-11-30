@@ -47,7 +47,8 @@ func _run() -> void:
 	_ok(canvas.x >= UiScale.LEAST.x - 0.5 and canvas.y >= UiScale.LEAST.y - 0.5 and fs > 1.0,
 		"a small window at the laptop's DPI is held to %s (canvas %s, factor %.3f)" % [UiScale.LEAST, canvas, fs])
 	_ok(absf(UiScale.factor_for(laptop, 161, 0.8) - 0.8 * 161.0 / UiScale.REF_DPI) < 0.01, "the zoom multiplies (0.8)")
-	_ok(is_equal_approx(UiScale.factor_for(laptop, 161, 2.0), UiScale.most(laptop)), "...within LEAST (2.0 is held to %.3f)" % UiScale.most(laptop))
+	_ok(is_equal_approx(UiScale.factor_for(laptop, 161, 2.0), UiScale.most(laptop)), "...within LEAST (2.0 is held to %.3f)"
+		% UiScale.most(laptop))
 	_ok(is_equal_approx(UiScale.factor_for(Vector2(3840, 2160), 163, 0.1), 0.5), "...and never under half")
 	_ok(not UiScale.watch(get_window()) and UiScale.window() == null, "a read-only process watches nothing")
 	var was := get_window().content_scale_factor

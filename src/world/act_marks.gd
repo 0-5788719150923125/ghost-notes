@@ -1,9 +1,9 @@
 extends RefCounted
 class_name ActMarks
 
-## ActMarks - a note whose words carry acts (next/studio.md; next/formats_as_data.md): its act marks read into acts, the
-## words the voice says, and what the voice reads. ONE IS MADE FOR A SET'S HANDS (`ActMarks.new(hands)`, [method HandsPart.of]): the
-## things a mark may name and which each verb takes are theirs; the verbs, sides, hands, paces and the rest are [HandActs]' rows.
+## ActMarks - a note whose words carry acts (next/studio.md; next/formats_as_data.md): its act marks read into acts, the words the
+## voice says, and what the voice reads. ONE IS MADE FOR A SET'S HANDS (`ActMarks.new(hands)`, [method HandsPart.of]): the things
+## a mark may name and which each verb takes are theirs; the verbs, sides, hands, paces and the rest are [HandActs]' rows.
 ##
 ## An act is a mark, `<!-- VERB: words -->` ([constant HandActs.VERBS]), on a line of its own or inside a paragraph (there
 ## it comes where it is written). Its words, split at commas, in any order: a thing ([HandsPart] `things`), a side
@@ -30,7 +30,8 @@ static var EITHER: String = "<!--\\s*(/?)\\s*(%s)\\s*(?::\\s*([^>]*?))?\\s*-->" 
 ## What an act left open runs on past the last word (s).
 const PAST_LAST := 2.0
 ## The words that muffle an act's sound, and how much (0 as made, 1 through thick cloth): how it is heard, not what the hands do.
-const MUFFLES := {"slightly muffled": 0.25, "a little muffled": 0.25, "muffled": 0.5, "very muffled": 0.85, "unmuffled": 0.0, "clear": 0.0}
+const MUFFLES := {"slightly muffled": 0.25, "a little muffled": 0.25, "muffled": 0.5, "very muffled": 0.85, "unmuffled": 0.0,
+	"clear": 0.0}
 ## How long the studio is seen before the first word (s), and the rest left after an act before the words go on (s).
 const OPENING := 2.5
 const AFTER := 0.5
@@ -53,12 +54,12 @@ static func _rx(pattern: String) -> RegEx:
 	return RegEx.create_from_string(pattern)
 
 
-## The note [param body] read - each act's words as [param changed] has them where it has them (`{own number: words}`, a Refine's):
-## `acts` (each `{verb, thing, side, hand, secs, timed, alone, under, paces, press, pattern, tool,
-## words, seed, after, end, ends, i}`: `after` the number of spoken words before it, `end` the number before the word it ends at
-## (-1 none: it runs its seconds, or to the end), `ends` what ends it - "mark", "hand", "secs" or "end"), `spoken` (every spoken
-## word, normalized - what the voice is followed by), `speakable` (what the voice reads: a rest where an act said `alone` is),
-## `unknown` (`[act index, word]` for each word an act's mark does not know) and `stray` (each closing mark that ends nothing).
+## The note [param body] read - each act's words as [param changed] has them where it has them (`{own number: words}`, a
+## Refine's): `acts` (each `{verb, thing, side, hand, secs, timed, alone, under, paces, press, pattern, tool, words, seed, after,
+## end, ends, i}`: `after` the number of spoken words before it, `end` the number before the word it ends at (-1 none: it runs its
+## seconds, or to the end), `ends` what ends it - "mark", "hand", "secs" or "end"), `spoken` (every spoken word, normalized - what
+## the voice is followed by), `speakable` (what the voice reads: a rest where an act said `alone` is), `unknown` (`[act index,
+## word]` for each word an act's mark does not know) and `stray` (each closing mark that ends nothing).
 func parse(body: String, changed := {}) -> Dictionary:
 	var src := Manuscript.strip_frontmatter(body)
 	var mark := _rx(EITHER)
@@ -109,8 +110,8 @@ func parse(body: String, changed := {}) -> Dictionary:
 	return {"acts": acts, "spoken": spoken, "speakable": "\n".join(speak), "unknown": unknown, "stray": stray}
 
 
-## Each of [param acts] given its hand and where it ends ([param closes]: each closing mark, `{verb, hand, after, order}` - `order`
-## how many acts were opened before it), in the order written; the closing marks that end nothing, as written (`/VERB`).
+## Each of [param acts] given its hand and where it ends ([param closes]: each closing mark, `{verb, hand, after, order}` -
+## `order` how many acts were opened before it), in the order written; the closing marks that end nothing, as written (`/VERB`).
 func hands_and_ends(acts: Array, closes: Array) -> PackedStringArray:
 	var holding := {"left": -1, "right": -1}
 	var stray := PackedStringArray()
@@ -124,7 +125,8 @@ func hands_and_ends(acts: Array, closes: Array) -> PackedStringArray:
 			for h in ["right", "left"]:
 				var k := int(holding[h])
 				if k >= 0 and String((acts[k] as Dictionary)["verb"]) == String(c["verb"]) and (String(c["hand"]).is_empty() \
-						or String(c["hand"]) == h or String((acts[k] as Dictionary)["hand"]) == "both") and (found < 0 or k > found):
+						or String(c["hand"]) == h or String((acts[k] as Dictionary)["hand"]) == "both") \
+							and (found < 0 or k > found):
 					found = k
 			if found < 0:
 				stray.append("/" + String(c["verb"]))
@@ -145,9 +147,11 @@ func hands_and_ends(acts: Array, closes: Array) -> PackedStringArray:
 				hand = "both"
 			else:
 				var x := HandActs.side_at(String(a["side"]), 0.0).x if bool(a.get("side_named", false)) else 0.0
-				hand = "left" if x < -0.3 else "right" if x > 0.3 else ("right" if int(holding["right"]) < 0 else "left" if int(holding["left"]) < 0 else "right")
+				hand = "left" if x < -0.3 else "right" if x > 0.3 \
+					else ("right" if int(holding["right"]) < 0 else "left" if int(holding["left"]) < 0 else "right")
 		a["hand"] = hand
-		if not bool(a.get("side_named", false)) and hand != "both" and HandActs.kind_of({"hands": hands}, String(a["thing"])) == "ball":
+		if not bool(a.get("side_named", false)) and hand != "both" and HandActs.kind_of({"hands": hands}, String(a["thing"])) \
+			== "ball":
 			a["side"] = "back-left" if hand == "left" else "back-right"
 		for h in (["left", "right"] if hand == "both" else [hand]):
 			var k := int(holding[h])
@@ -182,8 +186,8 @@ static func hand_in(words: String) -> String:
 	return ""
 
 
-## How long each act that goes on is likely to run, as a steady voice says [param parsed]'s words ([method word_starts]): `{i: s}`,
-## from its first word to where it ends (or a little past the last word), with some to spare.
+## How long each act that goes on is likely to run, as a steady voice says [param parsed]'s words ([method word_starts]): `{i:
+## s}`, from its first word to where it ends (or a little past the last word), with some to spare.
 static func lengths(parsed: Dictionary) -> Dictionary:
 	var out := {}
 	var starts := word_starts(parsed)
@@ -226,8 +230,10 @@ func speakable(body: String) -> String:
 func act_of(verb: String, words: String, unknown: Array, index := 0) -> Dictionary:
 	var row: Dictionary = HandActs.VERBS[verb]
 	var takes: Array = (hands.get("takes", {}) as Dictionary).get(verb, [])
-	var act := {"verb": verb, "thing": "", "side": "back", "side_named": false, "hand": "", "secs": float(row["secs"]), "timed": false,
-		"alone": false, "under": true, "paces": [], "press": "", "pattern": "", "tool": "", "end": -1, "ends": "", "words": words.strip_edges(),
+	var act := {"verb": verb, "thing": "", "side": "back", "side_named": false, "hand": "", "secs": float(row["secs"]),
+		"timed": false,
+		"alone": false, "under": true, "paces": [], "press": "", "pattern": "", "tool": "", "end": -1, "ends": "",
+			"words": words.strip_edges(),
 		"db": 0.0, "muffle": 0.0}
 	for piece in words.split(",", false):
 		var p := String(piece).strip_edges().to_lower()

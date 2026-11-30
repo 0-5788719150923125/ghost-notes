@@ -45,8 +45,8 @@ static func filter(light: Light3D, texels: float) -> void:
 	light.shadow_normal_bias = normal_bias(light, texels)
 
 
-## Whether [param light] draws its shadow as a cube copied into its slot (an omni light in cube mode) - its own texels then OMNI_MAP of the
-## slot's; one drawn straight into its paraboloids reads the slot itself.
+## Whether [param light] draws its shadow as a cube copied into its slot (an omni light in cube mode) - its own texels then
+## OMNI_MAP of the slot's; one drawn straight into its paraboloids reads the slot itself.
 static func _cubed(light: Light3D) -> bool:
 	return light is OmniLight3D and (light as OmniLight3D).omni_shadow_mode == OmniLight3D.SHADOW_CUBE
 

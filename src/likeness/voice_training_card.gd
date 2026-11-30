@@ -132,7 +132,8 @@ func _show_voice() -> void:
 	_syncing = false
 
 
-## Their voice has landed: the reading this card is on asks for its voices again and reads in it ([method ReadingPanel.voice_made]).
+## Their voice has landed: the reading this card is on asks for its voices again and reads in it ([method
+## ReadingPanel.voice_made]).
 func _voice_made(voice: String) -> void:
 	if _panel != null and is_instance_valid(_panel):
 		_panel.voice_made(voice)
@@ -236,7 +237,8 @@ func _build() -> void:
 	_sources.said.connect(_say)
 	_body.add_child(_sources)
 
-	_steps = ActorPipeline.new(String(Registry.field(Components.REGISTRY, KEY, "label", "Voice training")), ActorSteps.voice_chain(), self,
+	_steps = ActorPipeline.new(String(Registry.field(Components.REGISTRY, KEY, "label", "Voice training")),
+		ActorSteps.voice_chain(), self,
 		_generate, _pipeline_line, "Make their voice and whatever it needs that is missing or stale, in order: each recording fetched (its sound alone) and heard, their sentences cut, then Kokoro's lessons on the graphics card - about an hour.")
 	_steps.said.connect(_say)
 	var grow := HBoxContainer.new()

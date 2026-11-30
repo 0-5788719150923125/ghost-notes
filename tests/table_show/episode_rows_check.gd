@@ -5,21 +5,19 @@ extends SceneTree
 ##   godot --headless --path . --script tests/table_show/episode_rows_check.gd
 ##
 ## Every step the episode has is a row (the control: the fixture has steps) and no menu stands anywhere on the card or the list; a
-## card's rows stand under its name. Every ⟳ says one thing, each its own.
-## What throws other finished work away says so: Plan asks first, naming what goes -
-## and a new Cloth does not (the control), for its depth is remade with it, nor the Close, for the script is only the readings put
-## together. And only when that work exists (the control: the same row, on an episode with nothing made after it, asks nothing).
-## A ⟳ only what can start: one whose inputs are not made is not offered, saying so.
-## While the episode is being made other ⟳ buttons accept queued requests; an active or queued step takes no duplicate.
-## Pressed and answered, no file goes (next/editing.md step 1): the step is made again
-## over what stands, and what was made from it goes stale (the control: invalidate, which moves them a version back, out of place).
-## A made row carries a lock, and locked it is kept.
-## Generate includes stale unlocked outputs even when every file exists; Script's lock remains available without a ⟳.
-## An unused optional Voice recording leaves a completed 15-step tally at 15/15; requested and saved recordings count normally. A take
-## being said is its episode's alone: left, the episode stops it (the control: opened again, it goes on), a take still stopping for
-## another is not this one's, and a take is never kept into an episode thrown away while it was said.
-## What it takes with it is worked out once, the same as [method TableEpisode.dependents] says for every step (the control: a
-## card's painting takes its reading), and read again only when the episode's files change (the control: a new file).
+## card's rows stand under its name. Every ⟳ says one thing, each its own. What throws other finished work away says so: Plan asks
+## first, naming what goes - and a new Cloth does not (the control), for its depth is remade with it, nor the Close, for the
+## script is only the readings put together. And only when that work exists (the control: the same row, on an episode with nothing
+## made after it, asks nothing). A ⟳ only what can start: one whose inputs are not made is not offered, saying so. While the
+## episode is being made other ⟳ buttons accept queued requests; an active or queued step takes no duplicate. Pressed and
+## answered, no file goes (next/editing.md step 1): the step is made again over what stands, and what was made from it goes stale
+## (the control: invalidate, which moves them a version back, out of place). A made row carries a lock, and locked it is kept.
+## Generate includes stale unlocked outputs even when every file exists; Script's lock remains available without a ⟳. An unused
+## optional Voice recording leaves a completed 15-step tally at 15/15; requested and saved recordings count normally. A take being
+## said is its episode's alone: left, the episode stops it (the control: opened again, it goes on), a take still stopping for
+## another is not this one's, and a take is never kept into an episode thrown away while it was said. What it takes with it is
+## worked out once, the same as [method TableEpisode.dependents] says for every step (the control: a card's painting takes its
+## reading), and read again only when the episode's files change (the control: a new file).
 
 const ROOT := "user://episode_rows_check"
 
@@ -92,11 +90,14 @@ func _check() -> void:
 	for s in all:
 		if _pipe.row(String(s)).is_empty():
 			missing.append(s)
-	_ok(all.size() > 10 and missing.is_empty(), "every one of the episode's %d steps is a row (not: %s)" % [all.size(), str(missing)])
+	_ok(all.size() > 10 and missing.is_empty(), "every one of the episode's %d steps is a row (not: %s)"
+		% [all.size(), str(missing)])
 	_ok(_menus(_show) == 0 and _menus(_pipe) == 0, "no menu on the card or the list")
-	_ok(_pipe.group_names().has("Card 1") and _pipe.group_names().has("Table"), "a card's rows stand under its name: %s" % str(_pipe.group_names()))
+	_ok(_pipe.group_names().has("Card 1") and _pipe.group_names().has("Table"), "a card's rows stand under its name: %s"
+		% str(_pipe.group_names()))
 	var says := {}
-	for key in ["plan", "image:surface", "image:backdrop", "table", "say:intro", "design:1", "image:card:1", "say:1", "say:close"]:
+	for key in ["plan", "image:surface", "image:backdrop", "table", "say:intro", "design:1", "image:card:1", "say:1",
+		"say:close"]:
 		says[_redo(key).tooltip_text] = true
 	_ok(says.size() == 9, "every ⟳ says one thing, each its own: %s" % str(says.keys()))
 	_ok(_redo("draw").modulate.a == 0.0 and _redo("script").modulate.a == 0.0,
@@ -117,12 +118,14 @@ func _check() -> void:
 	_ok(_pipe.asks_first("say:intro"), "the intro, asking nothing a moment ago, now has readings to take with it")
 	_ok(not _pipe.asks_first("image:surface") and not _pipe.asks_first("image:backdrop"),
 		"control: a new cloth or room keeps the table, and its depth is remade with it: it does not ask")
-	_ok(not _pipe.asks_first("say:close"), "control: the close takes only the script, which is the readings put together: it does not ask")
+	_ok(not _pipe.asks_first("say:close"),
+		"control: the close takes only the script, which is the readings put together: it does not ask")
 
 	# A ⟳ only what can start
 	DirAccess.remove_absolute(_ep.file_of("say:1"))
 	_pipe.refresh()
-	_ok(_redo("say:2").disabled and _redo("say:2").tooltip_text.contains("once what it is made from is made") and not _redo("say:intro").disabled,
+	_ok(_redo("say:2").disabled and _redo("say:2").tooltip_text.contains("once what it is made from is made")
+		and not _redo("say:intro").disabled,
 		"one whose inputs are not made is not offered, saying so (the control: the intro, whose are, is)")
 	_write(["say:1"])
 	_pipe.refresh()
@@ -202,26 +205,31 @@ func _check() -> void:
 		"a passage's window offers its reader asked again with a note (the control: no note, nothing asked)")
 	var back: int = _ep.versions("say:intro").size()
 	w.text_edit.text = "Hello, by hand."
-	_ok(w.apply().is_empty() and _ep.read_text("say:intro") == "Hello, by hand." and _ep.kept("say:intro") and _ep.versions("say:intro").size() == back + 1,
+	_ok(w.apply().is_empty() and _ep.read_text("say:intro") == "Hello, by hand." and _ep.kept("say:intro")
+		and _ep.versions("say:intro").size() == back + 1,
 		"a passage's ✎: its words, written as a hand's version, kept, what stood a version back")
 	# ...and its versions: the words before the hand's put back from the same window, the hand's a version back
 	_ok(w._versions.visible and w._versions.item_count >= 1, "the window offers the versions kept (%d)" % w._versions.item_count)
 	w.open_on("Intro", _ep.read_text("say:intro"), _show)
 	var vcount: int = _ep.versions("say:intro").size()
-	_ok(w.put_back(vcount - 1).is_empty() and _ep.read_text("say:intro") != "Hello, by hand." and w.text_edit.text == _ep.read_text("say:intro")
+	_ok(w.put_back(vcount - 1).is_empty() and _ep.read_text("say:intro") != "Hello, by hand." and w.text_edit.text
+		== _ep.read_text("say:intro")
 		and _ep.versions("say:intro").size() == vcount + 1, "a version put back is shown, what stood a version back")
 	(_pipe.row("plan")["edit"] as Button).pressed.emit()
 	var plan_was: String = _ep.read_text("plan")
 	w.text_edit.text = "{ not json"
-	_ok(not w.apply().is_empty() and w.visible and _ep.read_text("plan") == plan_was, "the control: JSON that does not parse is refused, the window open, the file as it was")
+	_ok(not w.apply().is_empty() and w.visible and _ep.read_text("plan") == plan_was,
+		"the control: JSON that does not parse is refused, the window open, the file as it was")
 	w.text_edit.text = JSON.stringify({"episode_title": "Retitled by hand", "spread": {"name": "", "positions": []}})
-	_ok(w.apply().is_empty() and String((_ep.read_json("plan") as Dictionary)["episode_title"]) == "Retitled by hand" and _ep.kept("plan"),
+	_ok(w.apply().is_empty() and String((_ep.read_json("plan") as Dictionary)["episode_title"]) == "Retitled by hand"
+		and _ep.kept("plan"),
 		"the plan's ✎: its JSON taken back, kept")
 	# A part by hand, not made yet (next/editing.md step 8): its row waits for you, with its ✎
 	DirAccess.remove_absolute(_ep.file_of("image:backdrop"))
 	_ep.set_by_hand("image:backdrop", true)
 	_pipe.refresh()
-	_ok(String(_pipe.row("image:backdrop")["text"].text).contains("waits for you") and _pipe.row("image:backdrop").get("edit") is Button,
+	_ok(String(_pipe.row("image:backdrop")["text"].text).contains("waits for you")
+		and _pipe.row("image:backdrop").get("edit") is Button,
 		"a part by hand not made yet says it waits for you, and carries its ✎")
 	_ep.set_by_hand("image:backdrop", false)
 	_write(["image:backdrop"])
@@ -230,7 +238,8 @@ func _check() -> void:
 	var own := ProjectSettings.globalize_path(ROOT).path_join("own.png")
 	pic.save_png(own)
 	_ok(_show.import_picture("image:surface", own).is_empty() and _ep.kept("image:surface")
-		and Image.load_from_file(_ep.file_of("image:surface")).get_pixel(2, 2).r > 0.8, "a picture of one's own, imported over the cloth, kept")
+		and Image.load_from_file(_ep.file_of("image:surface")).get_pixel(2, 2).r > 0.8,
+			"a picture of one's own, imported over the cloth, kept")
 	# The real episode rows expose saved work through the shared Pipeline action.
 	_ep.write_json("plan", {"episode_title": "Interrupted", "spread": {"positions": [{"name": "One", "work": "lift a cup"}]}})
 	var p: TableProducer = _show._producer
@@ -343,7 +352,8 @@ func _optional_voice() -> void:
 	gs.store_string(JSON.stringify({"sig": "x", "words": []}))
 	gs.close()
 	_rmrf(gone.dir)
-	_ok(not gone.keep_take(said).is_empty() and not DirAccess.dir_exists_absolute(gone.dir), "a take is never kept into an episode that is gone, nor its folder made again")
+	_ok(not gone.keep_take(said).is_empty() and not DirAccess.dir_exists_absolute(gone.dir),
+		"a take is never kept into an episode that is gone, nor its folder made again")
 	var scratch: String = _ep.dir.path_join("recorded_voice.wav")
 	var wav := FileAccess.open(scratch, FileAccess.WRITE)
 	wav.store_string("RIFF")
@@ -358,7 +368,8 @@ func _optional_voice() -> void:
 	_ep.write_text("script", _ep.read_text("script") + " A changed script.")
 	section.listed = completed + [_show._take_row(false)]
 	counter.refresh()
-	_ok(counter._tally.text.ends_with("15/16"), "the control: a saved recording made stale by changed words remains visible as stale work")
+	_ok(counter._tally.text.ends_with("15/16"),
+		"the control: a saved recording made stale by changed words remains visible as stale work")
 	counter.free()
 
 

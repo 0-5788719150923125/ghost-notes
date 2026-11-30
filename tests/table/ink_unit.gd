@@ -13,8 +13,8 @@ extends "res://tests/unit_case.gd"
 ## ("ff") is written as its letters, never traced; TeX's own order must have the sum's upper limit first, so the hand's moving the
 ## sign ahead of it is seen to happen; a different seed must give a different hand.
 ##
-## A drawing (hosts/math/figure.py's record: `paths` beside its labels' glyphs) is drawn by the same hand, in one order over both: a
-## line drawn a little uneven but ending exactly where it was laid out (lines that meet still meet), never ruler-straight (the
+## A drawing (hosts/math/figure.py's record: `paths` beside its labels' glyphs) is drawn by the same hand, in one order over both:
+## a line drawn a little uneven but ending exactly where it was laid out (lines that meet still meet), never ruler-straight (the
 ## control), and faster than writing - a line drawn at the writing pace is the control that must take longer.
 ##
 ##   a unit of tests/table/table_units_check.gd (`-- --only=ink_unit`)
@@ -193,8 +193,8 @@ func _boxes(items: Dictionary, outlines: Dictionary) -> void:
 			var size := float(g["s"])
 			var w := float(g["w"])
 			var name := String(g["n"])
-			# Overflow allowed is a hand's, not a stretch: a glyph is never wider than its box by more than a third of its size, and its
-			# middle is inside the box.
+			# Overflow allowed is a hand's, not a stretch: a glyph is never wider than its box by more than a third of its size,
+			# and its middle is inside the box.
 			if r.size.x > w + 0.34 * size and not String(g["f"]).begins_with("cmex"):
 				wide.append("%s %s (%.1f in %.1f)" % [id, name, r.size.x, w])
 			var cx := r.get_center().x
@@ -207,13 +207,15 @@ func _boxes(items: Dictionary, outlines: Dictionary) -> void:
 # --- its own proportions --------------------------------------------------------------
 
 ## A glyph is drawn at the shape its font gives it: each of these, set alone in a box wide enough not to shrink it, must keep the
-## font's width-to-height within a quarter (the hand's own jitter - a uniform scale and a few degrees' turn - stays well inside that).
+## font's width-to-height within a quarter (the hand's own jitter - a uniform scale and a few degrees' turn - stays well inside
+## that).
 func _proportions() -> void:
 	print("-- a glyph keeps its own proportions")
 	var bad := PackedStringArray()
 	for pair in [["comma", ","], ["period", "."], ["colon", ":"], ["m", "m"], ["w", "w"], ["x", "x"]]:
 		var name := String(pair[0])
-		# The font's own points, in its own units - never through the hand's code, or a bug there would bend the reference the same way.
+		# The font's own points, in its own units - never through the hand's code, or a bug there would bend the reference the
+		# same way.
 		var glyph: Array = Ink._hershey("futural", String(pair[1]))
 		var raw := _extent(glyph[2])
 		var item := {"id": "p_" + name, "rules": [], "glyphs": [{"k": 1, "f": "cmr12", "c": 0,

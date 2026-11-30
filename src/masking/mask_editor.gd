@@ -818,7 +818,8 @@ func _on_link(text: String) -> void:
 	var s := text.strip_edges()
 	if s.is_empty():
 		return
-	if not MaskUrlImport.is_url(s) and (s.begins_with("www.") or s.to_lower().contains("youtu.be") or s.to_lower().contains("youtube.com")):
+	if not MaskUrlImport.is_url(s) \
+		and (s.begins_with("www.") or s.to_lower().contains("youtu.be") or s.to_lower().contains("youtube.com")):
 		s = "https://" + s       # pasted without a scheme
 	if not MaskUrlImport.is_url(s):
 		_src_link.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
@@ -3701,7 +3702,8 @@ func _process(_dt: float) -> void:
 				return
 			if _source_prep.looks_live(_pending.dir, _pending.video):
 				return   # still going elsewhere - keep waiting
-			# Nothing has touched it in a while and it never produced both files: the other writer died mid-prep. Run it ourselves.
+			# Nothing has touched it in a while and it never produced both files: the other writer died mid-prep. Run it
+			# ourselves.
 			_prep_state = "idle"
 			_source_prep.prep(_pending.source, _pending.dir, _pending.video, _pending.audio)
 			return

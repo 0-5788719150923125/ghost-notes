@@ -4,20 +4,20 @@ class_name StickerBook
 ## StickerBook - the night's book as a sticker book (next/tabletop.md): each page a still ACTION SHOT - a painted SET, seen from
 ## one of its ANGLES, with the cast's POSES and the story's THINGS laid on it ([StickerPoses]) - as a comic or a manga cuts from
 ## panel to panel. A page CUTS to the next: nobody slides, bounces or breathes, and a pose is simply the next drawing; only a page
-## that asks for it (`glide`) has the camera move to it across the same backdrop. A page is pushed in slowly while it is up, and its
-## effects mark its moment. A pure function of show time and when each page came up ([method pose_at]): a render, a scrub and a live
-## reading see the same page.
+## that asks for it (`glide`) has the camera move to it across the same backdrop. A page is pushed in slowly while it is up, and
+## its effects mark its moment. A pure function of show time and when each page came up ([method pose_at]): a render, a scrub and
+## a live reading see the same page.
 ##
-## THE SET IS A STAGE SEEN FROM THE FRONT ROW: its height is one unit, its eye level [constant HORIZON] down it, and a figure stands
-## with its feet on the floor at a depth - at the middle depth its feet [constant FEET] down and a person of [constant PERSON_CM]
-## [constant PERSON] tall, nearer lower and bigger, farther higher and smaller, so a row too wide for the frame steps back. The cast
-## stands left to right as the page lists it, round where on the set the page is (`where`, else where the last page on the set was).
-## A wide page frames everyone in it; a close one frames who or what it is close on - and a character in a close pose (a face) is its
-## head and shoulders over the frame's bottom, the set behind them.
+## THE SET IS A STAGE SEEN FROM THE FRONT ROW: its height is one unit, its eye level [constant HORIZON] down it, and a figure
+## stands with its feet on the floor at a depth - at the middle depth its feet [constant FEET] down and a person of [constant
+## PERSON_CM] [constant PERSON] tall, nearer lower and bigger, farther higher and smaller, so a row too wide for the frame steps
+## back. The cast stands left to right as the page lists it, round where on the set the page is (`where`, else where the last page
+## on the set was). A wide page frames everyone in it; a close one frames who or what it is close on - and a character in a close
+## pose (a face) is its head and shoulders over the frame's bottom, the set behind them.
 ##
-## Drawn in a viewport of its own ([member viewport]) the size of the show's frame, whose picture [TableGame] lays over the table as
-## a painted page is laid. Built on the worker that builds the table ([method build]): its pictures read there, its nodes made off the
-## tree, every page laid out once.
+## Drawn in a viewport of its own ([member viewport]) the size of the show's frame, whose picture [TableGame] lays over the table
+## as a painted page is laid. Built on the worker that builds the table ([method build]): its pictures read there, its nodes made
+## off the tree, every page laid out once.
 
 ## The set as a stage: eye level and the middle depth's floor (shares of its height from the top); how tall a person of PERSON_CM
 ## stands there; how much bigger near and smaller far; the room between two of a row (set heights, at the middle depth).
@@ -28,37 +28,39 @@ const PERSON_CM := 175.0
 const NEAR := 1.35
 const FAR := 0.62
 const GAP := 0.05
-## A row is at most this much of the widest frame the set allows: wider, its people overlap, each at most [constant OVERLAP] of the
-## narrower of two neighbors, and only then does it step back.
+## A row is at most this much of the widest frame the set allows: wider, its people overlap, each at most [constant OVERLAP] of
+## the narrower of two neighbors, and only then does it step back.
 const ROW_MOST := 0.86
 const OVERLAP := 0.3
 ## Where on the set each `where` is, as a share of its width.
 const WHERE_AT := {"left": 0.25, "middle": 0.5, "right": 0.75}
-## A wide page's frame: the tightest it frames (set heights), and the room it leaves above the heads, at the sides and below the feet
-## (shares of what it frames).
+## A wide page's frame: the tightest it frames (set heights), and the room it leaves above the heads, at the sides and below the
+## feet (shares of what it frames).
 const FRAME_LEAST := 0.46
 const HEAD_ROOM := 0.14
 const SIDE_ROOM := 0.12
 const FOOT_ROOM := 0.05
-## A close page: on a whole body, the frame's height as a share of their standing height (head to waist); on a thing, how much more
-## than the thing; behind a face, how much of their standing height the set is framed on. A face fills this much of the frame's
-## height, bottom-aligned, and leans this far off the middle toward where they stand.
+## A close page: on a whole body, the frame's height as a share of their standing height (head to waist); on a thing, how much
+## more than the thing; behind a face, how much of their standing height the set is framed on. A face fills this much of the
+## frame's height, bottom-aligned, and leans this far off the middle toward where they stand.
 const CLOSE_BODY := 0.55
 const CLOSE_THING := 1.7
 const CLOSE_BEHIND := 0.8
 const FACE_TALL := 0.9
 const FACE_LEAN := 0.14
-## The slow push while a page is up: how far in it ends (a share of its frame) and how quickly it gets there (seconds to most of it).
+## The slow push while a page is up: how far in it ends (a share of its frame) and how quickly it gets there (seconds to most of
+## it).
 const PUSH := 0.04
 const PUSH_TAKES := 7.0
-## A page that glides to its framing (its `glide` effect) on the backdrop the page before stood on: how long the move takes (seconds).
+## A page that glides to its framing (its `glide` effect) on the backdrop the page before stood on: how long the move takes
+## (seconds).
 const GLIDE := 0.6
-## A drawing wider than this share of its height is framed whole when the camera is close on it (a creature on four legs, its head to
-## one side), never by the top of it.
+## A drawing wider than this share of its height is framed whole when the camera is close on it (a creature on four legs, its head
+## to one side), never by the top of it.
 const CLOSE_WIDE := 0.9
-## The effects: how dark the set goes, each tint, the lines rushing in (how many, from how far in, as shares of the frame's diagonal,
-## re-drawn how often a second), the burst's size (a share of the frame's height), the shake (a share of the frame's height), the
-## explosion's puffs.
+## The effects: how dark the set goes, each tint, the lines rushing in (how many, from how far in, as shares of the frame's
+## diagonal, re-drawn how often a second), the burst's size (a share of the frame's height), the shake (a share of the frame's
+## height), the explosion's puffs.
 const DARK := Color(0.22, 0.22, 0.27)
 const TINTS := {"red": Color(1.0, 0.5, 0.45), "blue": Color(0.55, 0.68, 1.0), "gold": Color(1.0, 0.86, 0.5)}
 const LINES := 84
@@ -98,7 +100,7 @@ static func composed(game: Dictionary) -> bool:
 	return not (game.get("sets", []) as Array).is_empty()
 
 
-# --- building ------------------------------------------------------------------------------------------------------------------------
+# --- building -------------------------------------------------------------------------------------------------------------------
 
 ## Its pictures read and every page laid out, its viewport and nodes made - on the worker that builds the table, off the tree.
 func build() -> void:
@@ -120,7 +122,8 @@ func build() -> void:
 			var used := Rect2(img.get_used_rect())
 			if used.size.y < 2.0:
 				continue
-			_stickers["%s:%d" % [kind, i + 1]] = {"tex": ImageTexture.create_from_image(img), "used": used, "size": Vector2(img.get_size())}
+			_stickers["%s:%d" % [kind, i + 1]] = {"tex": ImageTexture.create_from_image(img), "used": used,
+				"size": Vector2(img.get_size())}
 	var before := {}
 	for p in book.get("pages", []):
 		var l := _lay_out(p if p is Dictionary else {}, before)
@@ -192,11 +195,11 @@ func show(on: bool) -> void:
 		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 
 
-# --- laying a page out ----------------------------------------------------------------------------------------------------------------
+# --- laying a page out ----------------------------------------------------------------------------------------------------------
 
-## Page [param p] laid out on its set, [param before] the last page laid on each set (set index -> its layout): `{set, frame (Rect2,
-## set units), members: [{key, sticker, rect, flip, face}] left to right, center, subject (set units), close, face, fx}`. A pure
-## function of the page, the stickers' sizes and the page before it on its set.
+## Page [param p] laid out on its set, [param before] the last page laid on each set (set index -> its layout): `{set, frame
+## (Rect2, set units), members: [{key, sticker, rect, flip, face}] left to right, center, subject (set units), close, face, fx}`.
+## A pure function of the page, the stickers' sizes and the page before it on its set.
 func _lay_out(p: Dictionary, before: Dictionary) -> Dictionary:
 	var k := _set_index(String(p.get("set", "")))
 	var key := "%d:%s" % [k, String(p.get("angle", ""))]
@@ -213,8 +216,8 @@ func _lay_out(p: Dictionary, before: Dictionary) -> Dictionary:
 		var m := _member(c as Dictionary)
 		if not m.is_empty():
 			members.append(m)
-	# ...the row at the middle depth: where it is too wide for any frame its people stand closer, overlapping, and only then does it
-	# step back as a whole
+	# ...the row at the middle depth: where it is too wide for any frame its people stand closer, overlapping, and only then does
+	# it step back as a whole
 	var row_w := 0.0
 	var tight := 0.0
 	for j in members.size():
@@ -253,7 +256,8 @@ func _lay_out(p: Dictionary, before: Dictionary) -> Dictionary:
 				facing = "right" if rect.get_center().x <= wide * 0.5 else "left"
 			else:
 				facing = "right" if float(j) <= mid_i else "left"
-		(out["members"] as Array).append({"key": m["key"], "sticker": m["sticker"], "rect": rect, "stand": float(m["stand"]) * back,
+		(out["members"] as Array).append({"key": m["key"], "sticker": m["sticker"], "rect": rect, "stand": float(m["stand"])
+			* back,
 			"flip": facing == "left" and bool(m["turned"]), "face": bool(m["face"]), "thing": bool(m["thing"])})
 	out["frame"] = _frame_of(out, wide)
 	return out
@@ -278,23 +282,27 @@ func _member(c: Dictionary) -> Dictionary:
 	var stand := PERSON * float(entry.get("height", PERSON_CM)) / PERSON_CM * depth
 	var h := stand * (1.0 if thing else StickerPoses.tall(pose))
 	var face := not thing and StickerPoses.close(pose)
-	return {"key": ("thing:" if thing else "who:") + name.to_lower(), "sticker": sticker, "h": h, "w": h * used.size.x / maxf(used.size.y, 1.0),
+	return {"key": ("thing:" if thing else "who:") + name.to_lower(), "sticker": sticker, "h": h, "w": h * used.size.x
+		/ maxf(used.size.y, 1.0),
 		"stand": stand, "depth": depth, "turned": not thing and StickerPoses.turned(pose), "face": face, "thing": thing,
 		"facing": String(c.get("facing", ""))}
 
 
-## The sticker of [param name]'s [param pose] (character [param i], 0 up): its own drawing, else its model where the pose is not drawn.
+## The sticker of [param name]'s [param pose] (character [param i], 0 up): its own drawing, else its model where the pose is not
+## drawn.
 func _pose_sticker(name: String, pose: String, i: int) -> String:
 	if pose != "stand":
 		var poses: Array = book.get("poses", [])
 		for q in poses.size():
 			var d: Dictionary = poses[q]
-			if String(d.get("who", "")).to_lower() == name.to_lower() and String(d.get("pose", "")) == pose and _stickers.has("pose:%d" % (q + 1)):
+			if String(d.get("who", "")).to_lower() == name.to_lower() and String(d.get("pose", "")) == pose \
+				and _stickers.has("pose:%d" % (q + 1)):
 				return "pose:%d" % (q + 1)
 	return "model:%d" % (i + 1)
 
 
-## The frame a laid-out page [param l] is seen in (set units), on a set [param wide] wide: everyone in it, or who or what it is close on.
+## The frame a laid-out page [param l] is seen in (set units), on a set [param wide] wide: everyone in it, or who or what it is
+## close on.
 func _frame_of(l: Dictionary, wide: float) -> Rect2:
 	var members: Array = l["members"]
 	var tallest := minf(1.0, wide / aspect)
@@ -376,10 +384,10 @@ func layout(i: int) -> Dictionary:
 	return _layouts[i] if i >= 0 and i < _layouts.size() else {}
 
 
-# --- the page at a moment -----------------------------------------------------------------------------------------------------------------
+# --- the page at a moment -------------------------------------------------------------------------------------------------------
 
-## The book at show time [param t]: page [param i] (0 up) up since [param at], come straight after page [param p] (-1 where the book
-## came up from the table) which was up since [param p_at]. Every node is set from these alone.
+## The book at show time [param t]: page [param i] (0 up) up since [param at], come straight after page [param p] (-1 where the
+## book came up from the table) which was up since [param p_at]. Every node is set from these alone.
 func pose_at(t: float, i: int, at: float, p: int, p_at: float) -> void:
 	var l := layout(i)
 	if l.is_empty() or viewport == null:
@@ -437,14 +445,16 @@ func _lay_face(s: Sprite2D, l: Dictionary, key: String, frame: Rect2, px: Vector
 	s.visible = true
 
 
-## The effects of layout [param l], [param since] seconds into it: the shake, the tint, the flash, and what is drawn over the frame.
+## The effects of layout [param l], [param since] seconds into it: the shake, the tint, the flash, and what is drawn over the
+## frame.
 func _pose_fx(l: Dictionary, frame: Rect2, px: Vector2, since: float, t: float) -> void:
 	var fx: Array = l["fx"]
 	var shake := Vector2.ZERO
 	var lasts := float(Registry.field(StickerPoses.EFFECTS, "shake", "lasts", 0.5))
 	if (fx.has("shake") or fx.has("boom")) and since < lasts * (1.8 if fx.has("boom") else 1.0):
 		var decay := 1.0 - since / (lasts * (1.8 if fx.has("boom") else 1.0))
-		shake = Vector2(sin(since * 61.0) + sin(since * 37.0) * 0.5, cos(since * 53.0) + sin(since * 29.0) * 0.5) * SHAKE * px.y * decay * decay
+		shake = Vector2(sin(since * 61.0) + sin(since * 37.0) * 0.5, cos(since * 53.0) + sin(since * 29.0) * 0.5) * SHAKE * px.y \
+			* decay * decay
 	_base.position = shake
 	var tint := Color.WHITE
 	for k in TINTS:
@@ -462,7 +472,7 @@ func _pose_fx(l: Dictionary, frame: Rect2, px: Vector2, since: float, t: float) 
 	_front.set_moment(fx, at, px, since, t)
 
 
-# --- helpers -----------------------------------------------------------------------------------------------------------------------------
+# --- helpers --------------------------------------------------------------------------------------------------------------------
 
 ## A sticker's texture and where its drawing is in it.
 func sticker(key: String) -> Dictionary:
@@ -495,8 +505,8 @@ class _Layer extends Node2D:
 		_back = _Behind.new()
 		add_child(_back)
 
-	## [param l] laid through [param frame] in [param px] pixels, [param since] seconds in: its backdrop, and each of its cast standing
-	## still where the page puts them, in the pose it gives them.
+	## [param l] laid through [param frame] in [param px] pixels, [param since] seconds in: its backdrop, and each of its cast
+	## standing still where the page puts them, in the pose it gives them.
 	func lay(b: StickerBook, l: Dictionary, frame: Rect2, px: Vector2, since: float, t: float) -> void:
 		var k := px.x / maxf(frame.size.x, 0.0001)
 		transform = Transform2D(0.0, Vector2(k, k), 0.0, -frame.position * k)
@@ -535,8 +545,8 @@ class _Layer extends Node2D:
 			_members[key] = s
 		return _members[key]
 
-	## Sprite [param s] showing sticker [param st] (its texture and where its drawing is) with its drawing standing in [param rect],
-	## turned to face left where [param flip].
+	## Sprite [param s] showing sticker [param st] (its texture and where its drawing is) with its drawing standing in [param
+	## rect], turned to face left where [param flip].
 	func _place(s: Sprite2D, st: Dictionary, rect: Rect2, flip: bool) -> void:
 		if st.is_empty():
 			s.visible = false
@@ -603,7 +613,8 @@ class _Front extends Node2D:
 				var side := Vector2(-d.y, d.x)
 				var tip := _at + d * inner
 				var far := _at + d * diag
-				draw_colored_polygon(PackedVector2Array([tip, far + side * diag * half, far - side * diag * half]), Color(StickerBook.INK, 0.85))
+				draw_colored_polygon(PackedVector2Array([tip, far + side * diag * half, far - side * diag * half]),
+					Color(StickerBook.INK, 0.85))
 		if _fx.has("boom"):
 			var lasts := float(Registry.field(StickerPoses.EFFECTS, "boom", "lasts", 0.9))
 			var u := clampf(_since / lasts, 0.0, 1.0)
@@ -622,8 +633,8 @@ class _Front extends Node2D:
 					StickerBook.burst(self, _at, _px.y * 0.22 * (0.5 + u), 0.0, Color(1.0, 0.96, 0.8, 1.0 - u * 2.0))
 
 
-## A jagged burst on [param canvas] at [param at], [param r] across, turned [param spin], filled [param fill] and inked no thinner than
-## [param least].
+## A jagged burst on [param canvas] at [param at], [param r] across, turned [param spin], filled [param fill] and inked no thinner
+## than [param least].
 static func burst(canvas: CanvasItem, at: Vector2, r: float, spin: float, fill: Color, least := 1.0) -> void:
 	var pts := PackedVector2Array()
 	var n := 14

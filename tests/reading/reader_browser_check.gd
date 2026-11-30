@@ -27,8 +27,8 @@ extends Node
 ## - unticking back to one reader is that reader alone; the last tick comes off too: nothing ticked, the tab reads
 ##   on in what it had, Test waits for a tick, and the next tick is that reader alone;
 ## - the Lab opened again shows the blend ticked, and the line under the Voice row says it;
-## - Test at the top asks the host for the passage's first sentences in the blend, both Test buttons say so, a press while it plays
-##   always stops it (a blend changed meanwhile too), and the next press reads the new blend;
+## - Test at the top asks the host for the passage's first sentences in the blend, both Test buttons say so, a press while it
+##   plays always stops it (a blend changed meanwhile too), and the next press reads the new blend;
 ## - picking another voice ends the blend;
 ## - a voice of one reader opens on its rows alone, Test ready; readers nobody described are picked by number;
 ## - the Lab is a window of its own, never a popup a click elsewhere closes;
@@ -175,7 +175,8 @@ func _run() -> void:
 	_drag(sh, top, Vector2(top.x, push.position.y))
 	_ok(cast.blend_now() == "mix: af_heart 60, bf_emma 40; breath 0.7; push 1/0/0/0/0", "one Push point: %s" % cast.blend_now())
 	b.apply_shape("settle")
-	_ok(cast.blend_now() == "mix: af_heart 72/68/60/50/45, bf_emma 28/32/40/50/55; breath 0/0/0.1/0.25/0.4; push 0.3/0.2/0/-0.2/-0.35",
+	_ok(cast.blend_now()
+		== "mix: af_heart 72/68/60/50/45, bf_emma 28/32/40/50/55; breath 0/0/0.1/0.25/0.4; push 0.3/0.2/0/-0.2/-0.35",
 		"Settle fills the shape in around the shares: %s" % cast.blend_now())
 	var shown: Array = sh.lanes["breath"]
 	var want: Array = VoiceBlend.SHAPES["settle"]["breath"]
@@ -212,7 +213,8 @@ func _run() -> void:
 		"through the rest after its last word it keeps moving, and meets the next sentence where its span begins: %s" % str(rest))
 	var turn := [heard.place_at(4.99), heard.place_at(5.0), heard.place_at(5.5)]
 	_ok(float(turn[0]) > 0.99 and absf(float(turn[1])) < 1e-4 and absf(float(turn[2]) - 0.5) < 1e-4,
-		"a paragraph's end meets 1, the next paragraph starts the sweep again, and the last sentence joined goes by its words: %s" % str(turn))
+		"a paragraph's end meets 1, the next paragraph starts the sweep again, and the last sentence joined goes by its words: %s"
+			% str(turn))
 	_ok(heard.place_at(-0.5) < 0.0 and heard.place_now() < 0.0, "CONTROL: before the first sentence, and with "
 		+ "nothing playing, no playhead")
 	_ok(sh.follow.is_valid() and float(sh.follow.call()) < 0.0 and sh.playhead() < 0.0,
@@ -367,7 +369,8 @@ func _run() -> void:
 		"the line and the Listen booth read the Test passage every voice reads")
 	game._throw_from(0)
 	var bred: Dictionary = cast.slot_cfg(0)["formant"]
-	_ok(not bred.is_empty() and bred["lineage"] == game._lineage, "a cast in the Lab is the tab's voice (%s)" % str(bred.get("lineage")))
+	_ok(not bred.is_empty() and bred["lineage"] == game._lineage, "a cast in the Lab is the tab's voice (%s)"
+		% str(bred.get("lineage")))
 	var fargs := _ed._request_args(cast.slot_cfg(0), _chunk())
 	_ok(fargs.get("formant", {}) == bred, "...and every request for the tab carries it")
 	_ok(cast._speaker_about.visible and cast._speaker_about.text.begins_with(FormantVoice.name_of(game._lineage)),

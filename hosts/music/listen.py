@@ -306,7 +306,8 @@ def key_by_chords(C: np.ndarray, beat_chords: list) -> dict:
     rel = (k["tonic"] + (3 if k["mode"] == "minor" else 9)) % 12
     other = "major" if k["mode"] == "minor" else "minor"
     def tonic_beats(root: int, mode: str) -> int:
-        return sum(1 for r, q in beat_chords if r == root and (q.startswith("m") and not q.startswith("maj")) == (mode == "minor"))
+        return sum(1 for r,
+            q in beat_chords if r == root and (q.startswith("m") and not q.startswith("maj")) == (mode == "minor"))
     if tonic_beats(rel, other) > tonic_beats(k["tonic"], k["mode"]):
         k = {"tonic": rel, "mode": other, "name": NAMES[rel] + (" minor" if other == "minor" else " major"),
              "confidence": k["confidence"]}

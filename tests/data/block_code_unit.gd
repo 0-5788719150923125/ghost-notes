@@ -67,7 +67,8 @@ func _words() -> void:
 	var v := {"seed": 5, "parts": {"drums": {"pattern": "four_floor", "level": -3.0}, "bass": {}}}
 	var with := BlockCode.encode(v, words)
 	var without := BlockCode.encode(v, [])
-	_ok(with.length() < without.length() * 0.6, "words cost a byte: %d letters with them, %d without" % [with.length(), without.length()])
+	_ok(with.length() < without.length() * 0.6, "words cost a byte: %d letters with them, %d without"
+		% [with.length(), without.length()])
 	_ok(_same(BlockCode.decode(with, words)["value"], v), "...and read back the same")
 	var many: Array = []
 	for i in 300:
@@ -95,7 +96,8 @@ func _refused() -> void:
 	var code := BlockCode.encode(v, [])
 	_ok(_same(BlockCode.decode(code, [])["value"], v), "the control: the code reads")
 	for bad in ["", "   ", "9" + code.substr(1), code.substr(0, code.length() - 1), code + "u", code.substr(0, 5)]:
-		_ok(not String(BlockCode.decode(bad, [])["why"]).is_empty(), "refused: '%s' (%s)" % [bad, BlockCode.decode(bad, [])["why"]])
+		_ok(not String(BlockCode.decode(bad, [])["why"]).is_empty(), "refused: '%s' (%s)"
+			% [bad, BlockCode.decode(bad, [])["why"]])
 	var misread := 0
 	var tried := 0
 	for i in range(1, code.length()):

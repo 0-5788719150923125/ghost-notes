@@ -1,9 +1,10 @@
 extends Node
 
 ## Not a test. Bakes a printer's paper ([Fanfold]) as the dispatch desk does ([method DispatchSet.paper_scene], the printer's own
-## make, its slot 0.885 m up and `--end` (0.18) m short of the desk's end) and draws its shape at several lengths fed, side on, to look
-## at: what it lies on gray, the heap tan, the paper black, each crease a red dot, the slot green. `--hand 1` bakes a scene drawn
-## here instead (`--rest 1` with a paper rest), `--test 1` the one tests/geometry/fanfold_unit.gd bakes; `--lean` the way it leaves the slot (degrees from straight up).
+## make, its slot 0.885 m up and `--end` (0.18) m short of the desk's end) and draws its shape at several lengths fed, side on, to
+## look at: what it lies on gray, the heap tan, the paper black, each crease a red dot, the slot green. `--hand 1` bakes a scene
+## drawn here instead (`--rest 1` with a paper rest), `--test 1` the one tests/geometry/fanfold_unit.gd bakes; `--lean` the way it
+## leaves the slot (degrees from straight up).
 ##
 ##   tests/run_boot_probe.sh tests/dispatch/dispatch_paper_probe.gd 300 --out <png> [--shots N] [--lean degrees] [--end m] [--hand 1 [--rest 1]] [--test 1]
 
@@ -53,14 +54,16 @@ func _ready() -> void:
 		for poly in scene["solids"]:
 			_poly(img, at, poly, Color(0.72, 0.72, 0.72))
 		var heap: Vector2 = scene["heap"]
-		_poly(img, at, PackedVector2Array([heap, heap + Vector2(float(scene["panel"]), 0), heap + Vector2(float(scene["panel"]), -0.1),
+		_poly(img, at,
+			PackedVector2Array([heap, heap + Vector2(float(scene["panel"]), 0), heap + Vector2(float(scene["panel"]), -0.1),
 			heap + Vector2(0, -0.1)]), Color(0.8, 0.75, 0.6))
 		var shape := Fold.profile(baked, cycle * float(k) / float(shots))
 		var pts: PackedVector2Array = shape["points"]
 		var arr := Fold.arrays(shape, 0.38, 1.0)
 		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		for i in range(0, verts.size() - 2, 2):
-			_line(img, at + _px(Vector2(-verts[i].z, verts[i].y)), at + _px(Vector2(-verts[i + 2].z, verts[i + 2].y)), Color(0.05, 0.05, 0.05))
+			_line(img, at + _px(Vector2(-verts[i].z, verts[i].y)), at + _px(Vector2(-verts[i + 2].z, verts[i + 2].y)),
+				Color(0.05, 0.05, 0.05))
 		for i in pts.size():
 			if (shape["crease"] as PackedByteArray)[i] == 1:
 				_dot(img, at + _px(pts[i]), Color(0.9, 0.1, 0.1))
@@ -91,7 +94,8 @@ static func scene_of(links: int, rest: bool) -> Dictionary:
 		PackedVector2Array([Vector2(-1.0, -1.0), Vector2(0.17, -1.0), Vector2(0.17, -0.125), Vector2(-1.0, -0.125)]),
 	]
 	if rest:
-		solids.append(PackedVector2Array([Vector2(0.028, -0.009), Vector2(0.030, -0.013), Vector2(0.247, 0.100), Vector2(0.245, 0.104)]))
+		solids.append(PackedVector2Array([Vector2(0.028, -0.009), Vector2(0.030, -0.013), Vector2(0.247, 0.100),
+			Vector2(0.245, 0.104)]))
 	return {"exit": _exit, "solids": solids, "heap": Vector2(0.19, -0.433), "floor": -0.885, "panel": 0.28, "links": links}
 
 
