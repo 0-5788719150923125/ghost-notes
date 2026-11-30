@@ -3405,3 +3405,159 @@ static func track_at(track: Dictionary, t: float) -> Transform3D:
 	var q1 := Quaternion(rot[j * 4], rot[j * 4 + 1], rot[j * 4 + 2], rot[j * 4 + 3])
 	return Transform3D(Basis(q0.slerp(q1, f)), pos[i].lerp(pos[j], f))
 
+
+# --- things handed from act to act ---------------------------------------------------------------------------------------------
+
+## A scene of acts handing things on ([method thing_in]): each act's motion [param made] (`{tracks: {thing: track}, secs, come?,
+## go?, come_late?, go_late?, held_until?}`, null until made), its place [param t0] - [param t1] (show time), the acts themselves
+## [param acts] (their `timed`, `seed`), where each thing rests [param rests], and how they are handed on [param rules] (`{come,
+## go, lift, wait_ease, lag, pair_lift, pair, pair_box, drift, held_drift, held_turn}`: how long a thing takes to come and go, how
+## high it lifts, how a waiting one comes into its hand's sway and how far it sways, and the pair handed on by two hands). [param
+## from]: where each act takes a thing up from, worked out once and kept ([method _from_in]); [param holding]: each thing's acts
+## listed, for [method posed_in]. Pure: a worker's too.
+static func handed(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Array, acts: Array, rests: Dictionary, rules: Dictionary,
+		from := {}, holding := false) -> Dictionary:
+	var s := {"made": made, "t0": t0, "t1": t1, "acts": acts, "rests": rests, "rules": rules, "from": from}
+	if holding:
+		var by := {}
+		for i in made.size():
+			if made[i] == null:
+				continue
+			for k in ((made[i] as Dictionary)["tracks"] as Dictionary):
+				if not by.has(k):
+					by[k] = []
+				(by[k] as Array).append(i)
+		s["holding"] = by
+	return s
+
+
+## Where act [param i] of scene [param s] ([method handed]) has thing [param k] at show time [param t], null where it has it
+## nowhere then: along its track; carried back to where it rests once the act ends (unless the act, made whole, does that itself);
+## brought from wherever the act before it left it - a thing another act still holds is taken from there, never from where it
+## rests ([method _from_in]); and, taken up again by another act soon after, held where its work ended, swaying as the hand
+## holding it does, until the next act takes it ([method _awaiting_in]). Lookups: what was worked out once is kept. Pure on [param
+## s]: a worker's too.
+static func thing_in(s: Dictionary, i: int, k: String, t: float) -> Variant:
+	var made: Array = s["made"]
+	var r: Dictionary = s["rules"]
+	var t0s: PackedFloat32Array = s["t0"]
+	if i >= mini(made.size(), t0s.size()) or t0s[i] == INF or made[i] == null:
+		return null
+	var m: Dictionary = made[i]
+	var tracks: Dictionary = m["tracks"]
+	if not tracks.has(k):
+		return null
+	var u := t - t0s[i]
+	var end: float = (s["t1"] as PackedFloat32Array)[i]
+	var secs := float(m["secs"])
+	var come := float(m.get("come", r["come"]))
+	var go := float(m.get("go", r["go"]))
+	# (two hands take a pair back one after the other: the one whose hand goes later, later)
+	var late := float((m.get("go_late", {}) as Dictionary).get(k, 0.0))
+	var whole := bool(((s["acts"] as Array)[i] as Dictionary)["timed"]) and end >= t0s[i] + secs - 0.05
+	# taken up again by another act soon after: never put back first - held where its work ended, the next act carrying it on from
+	# there (whichever poses it later wins)
+	var next := _next_in(s, i, k)
+	var handed := next >= 0 and t0s[next] <= t0s[i] + secs + 0.5
+	if handed:
+		whole = false
+		end = minf(end, t0s[next])
+	if u < 0.0 or t > end + go + late + 0.3 or (whole and u > secs + 0.3):
+		return null
+	var rests: Dictionary = s["rests"]
+	var held_u := u if (whole or end == INF) else minf(u, end - t0s[i])
+	var waited := -1.0
+	if handed and held_u > float(m.get("held_until", INF)):
+		waited = held_u - float(m["held_until"])
+		held_u = float(m["held_until"])
+	var xf := track_at(tracks[k], minf(held_u, secs))
+	if waited >= 0.0:
+		xf = _awaiting_in(s, i, k, xf, waited, t)
+	if not whole and end < INF and t > end + late and rests.has(k):
+		xf = carried(xf, rests[k], Hands.smooth((t - end - late) / go))
+	if u < come and rests.has(k):
+		var from: Variant = _from_in(s, i, k)
+		if from != null:
+			# (handed on by two hands, the later a moment after the other and lifted less, so what lies on the other rises clear
+			# of it and the two never move as one)
+			var lates: Dictionary = m.get("come_late", {})
+			var lag := minf(float(lates.get(k, 0.0)), float(r["lag"]))
+			var pl: Vector2 = r["pair_lift"]
+			var lift := float(r["lift"]) if lates.is_empty() else (pl.y if lates.has(k) else pl.x)
+			var span := maxf(come - latest(m, "come_late"), 0.1)
+			xf = carried(from, track_at(tracks[k], minf(come, secs)),
+				Hands.smooth(clampf((u - lag) / span, 0.0, 1.0)),
+				lift)
+	return xf
+
+## Where every act of scene [param s] has thing [param k] at show time [param t] - the latest act that has it wins - null where
+## none does.
+static func posed_in(s: Dictionary, k: String, t: float) -> Variant:
+	var out: Variant = null
+	for i in (s["holding"] as Dictionary).get(k, []) if s.has("holding") else range((s["made"] as Array).size()):
+		var p: Variant = thing_in(s, i, k, t)
+		if p != null:
+			out = p
+	return out
+
+## The longest of motion [param m]'s hand delays [param of] (`come_late` or `go_late`, s): how much later than the first the
+## second hand comes or goes.
+static func latest(m: Dictionary, of: String) -> float:
+	var out := 0.0
+	var d: Variant = m.get(of, {})
+	if d is Dictionary:
+		for k in d:
+			out = maxf(out, float(d[k]))
+	return out
+
+## Where act [param i] of scene [param s] takes thing [param k] up from: where the latest act before it that holds it has it as
+## act [param i] begins, null where none does (it is brought from where it rests, as its own track has it). Worked out once and
+## kept with [param s] until the acts move.
+static func _from_in(s: Dictionary, i: int, k: String) -> Variant:
+	var kept: Dictionary = s["from"]
+	var key := "%d|%s" % [i, k]
+	if kept.has(key):
+		return kept[key]
+	var from: Variant = null
+	for j in i:
+		var p: Variant = thing_in(s, j, k, (s["t0"] as PackedFloat32Array)[i])
+		if p != null:
+			from = p
+	kept[key] = from
+	return from
+
+## Thing [param k] of act [param i] held where its work ended ([param xf]) while it waits [param waited] seconds for the next act
+## to take it, at show time [param t]: swaying as the hand holding it does ([method Gesture.held_of], drawn from the thing's own
+## name), coming into it over the rules' `wait_ease` - the blocks as one pair about the held one's middle, so one lying on the
+## other stays on it.
+static func _awaiting_in(s: Dictionary, i: int, k: String, xf: Transform3D, waited: float, t: float) -> Transform3D:
+	var r: Dictionary = s["rules"]
+	var w := smoothstep(0.0, float(r["wait_ease"]), waited)
+	var seed := int(((s["acts"] as Array)[i] as Dictionary).get("seed", 1))
+	var pair: Array = r["pair"]
+	if not pair.has(k):
+		return Gesture.held_of(k, seed, t, Vector3.ZERO, float(r["drift"]) * w) * xf
+	var m: Dictionary = (s["made"] as Array)[i]
+	var tracks: Dictionary = m["tracks"]
+	var box: AABB = r["pair_box"]
+	var held_b := String(pair[1])
+	var under: Transform3D = track_at(tracks[held_b], float(m["held_until"])) if tracks.has(held_b) else xf
+	return Gesture.held_of(held_b if tracks.has(held_b) else k, seed, t, under * box.get_center(),
+		float(r["held_drift"]) * w, float(r["held_turn"]) * w) * xf
+
+## The first act after act [param i] of scene [param s] that takes up thing [param k] too, -1 for none (looked for among the few
+## acts after it).
+static func _next_in(s: Dictionary, i: int, k: String) -> int:
+	var made: Array = s["made"]
+	var t0s: PackedFloat32Array = s["t0"]
+	for j in range(i + 1, mini(i + 6, mini(made.size(), t0s.size()))):
+		if made[j] != null and t0s[j] != INF and ((made[j] as Dictionary)["tracks"] as Dictionary).has(k):
+			return j
+	return -1
+
+## A thing [param k] of the way carried from [param from] back to [param to] (where it rests): eased along a path that lifts
+## [param lift] meters at its middle, turned on the way - what an act that goes on does with what it brought, once it ends.
+static func carried(from: Transform3D, to: Transform3D, k: float, lift := 0.04) -> Transform3D:
+	var q := from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), k)
+	var at := from.origin.lerp(to.origin, k) + Vector3(0.0, lift * sin(PI * k), 0.0)
+	return Transform3D(Basis(q).scaled(from.basis.get_scale()), at)

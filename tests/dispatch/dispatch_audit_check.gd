@@ -105,7 +105,7 @@ func _run() -> void:
 	md.mount(st)
 	md.load_note(body, {"seed": 3})
 	md._now = 0.0
-	var words := DispatchScript.rehearsal(DispatchScript.parse(body), 0.32)
+	var words := ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32)
 	md.take_words(words)
 	for i in 600:
 		md.advance(null, 0.0, 1.0)
@@ -163,10 +163,10 @@ func _run() -> void:
 		overlaps += int(float(mv["t0"]) < float(free.get(String(mv["label"]), -INF)) - 0.001)
 		free[String(mv["label"])] = float(mv["t0"]) + float(mv["dur"])
 	var lies: Transform3D = md._set.tablet_home
-	var tucked := not md._set.slab_clear(md._set.tablet_box, lies, [lies.translated(Vector3.UP * 0.03)], DispatchFormat.CARRY_GAP,
+	var tucked := not md._set.slab_clear(md._set.tablet_box, lies, [lies.translated(Vector3.UP * 0.03)], DispatchSet.CARRY_GAP,
 		["tablet"], false)
 	_ok(overlaps == 0 and md.phones().moves().size() >= 5 and tucked and not md._tablet_drawn.origin.is_equal_approx(lies.origin)
-		and DispatchFormat.tablet_clear(md._set, md._tablet_drawn, md._tablet_route),
+		and DispatchSet.tablet_clear(md._set, md._tablet_drawn, md._tablet_route),
 		"each phone's moves follow one another (%d moves, %d begun early), and the tablet tucked under an edge is slid out %.1f cm before it is lifted (the control: lifted straight up, it meets the edge: %s)"
 			% [md.phones().moves().size(), overlaps, md._tablet_drawn.origin.distance_to(lies.origin) * 100.0, tucked])
 	# controls: the same frames with the mug lowered into the desk while held, a phone at the ear held still, and all of it twice

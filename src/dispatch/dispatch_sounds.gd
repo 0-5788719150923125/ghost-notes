@@ -525,3 +525,47 @@ static func ears_of(at: Vector3) -> Vector2:
 ## A number in [0, 1) from [param seed] and [param k], the same every time.
 static func hash01(seed: int, k: int) -> float:
 	return float(absi(hash([seed, k])) % 100003) / 100003.0
+
+
+# --- the sounds made for the script's marks ([method take_made]) ----------------------------------------------------------------
+
+var _made_jobs := {}                  # a made sound's key -> {box, task, wav}, its frames being read
+var _made_wavs := {}                  # ...and the file each one's frames were read from
+var _made_levels := {}                # ...and each one's level, dB over as made ([method SoundEffects.level_of])
+
+
+## The sounds made for the script's `sound:` marks ([param made]: key -> {wav, secs, tail}, [method SoundEffects.made_in]): each
+## file's frames read on a worker ([method SoundEffects.frames_of]) and made clips once read ([method land_made]); one already
+## read from the same file is kept.
+func take_made(made: Dictionary) -> void:
+	_made_levels = {}
+	for key in made:
+		_made_levels[key] = float((made[key] as Dictionary).get("level", 0.0))
+		var wav := String((made[key] as Dictionary).get("wav", ""))
+		var stamp := "%s@%d" % [wav, FileAccess.get_modified_time(wav)]
+		if wav.is_empty() or String(_made_wavs.get(key, "")) == stamp \
+			or (_made_jobs.has(key) and String(_made_jobs[key]["wav"]) == stamp):
+			continue
+		var box := [PackedVector2Array()]
+		_made_jobs[key] = {"box": box, "wav": stamp, "task": WorkerThreadPool.add_task(func() -> void: box[0] = SoundEffects.frames_of(wav))}
+
+
+## The made sounds whose frames are read, made its clips (a new map each time, never one changed under its feet).
+func land_made() -> void:
+	if _made_jobs.is_empty():
+		return
+	var fresh := clips.duplicate()
+	for key in _made_jobs.keys():
+		var job: Dictionary = _made_jobs[key]
+		if not WorkerThreadPool.is_task_completed(int(job["task"])):
+			continue
+		WorkerThreadPool.wait_for_task_completion(int(job["task"]))
+		fresh[key] = (job["box"] as Array)[0]
+		_made_wavs[key] = job["wav"]
+		_made_jobs.erase(key)
+	clips = fresh
+
+
+## How loud the made sound keyed [param key] is heard, dB over as made.
+func made_level(key: String) -> float:
+	return float(_made_levels.get(key, 0.0))

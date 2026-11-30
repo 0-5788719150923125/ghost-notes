@@ -374,9 +374,9 @@ func _roots_grown(grow: Array) -> Dictionary:
 	return {"node": _grown.duplicate(), "size": _grown_box}
 
 
-## The makes the note's desk is built with, as the format reads them ([method DispatchFormat.makes_of]).
+## The makes the note's desk is built with, as the format reads them ([method DispatchScript.makes_of]).
 func _makes() -> Dictionary:
-	return DispatchFormat.makes_of({"things": _rows.things(), "desk": _rows.part("desk"), "roots": _rows.part("roots"),
+	return DispatchScript.makes_of({"things": _rows.things(), "desk": _rows.part("desk"), "roots": _rows.part("roots"),
 		"phones": _rows.part("phones")})
 
 

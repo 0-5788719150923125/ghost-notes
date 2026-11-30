@@ -60,3 +60,264 @@ func looks_for(i: int, spot: Callable) -> Array:
 	var e := t0s[i] + float(a["len"]) / sps[i]
 	return [{"t0": t0s[i], "t1": e + float(setting("dark") if kind == "off" else setting("landed")),
 		"spot": spot.call(String(a["screen"]), 0.0)}]
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The blocks of a script this part answers ([ScriptWalk]).
+const BLOCKS := {"image": "on_image", "video": "on_video"}
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"off": "mark_off", "live": "mark_live", "/image": "mark_end_image"}
+## The others: a screen going dark, a look, the switch thrown, a picture landing on a screen.
+const OFF := 0.5
+const PICTURE := 1.6
+## Does a picture over the whole screen end at spoken word [param at] (its `/image` just before), so the next begins on
+## it - a dissolve, the desk never seen between?
+static func _ends_at(spans: Array, at: int) -> bool:
+	return not spans.is_empty() and int((spans.back() as Dictionary)["to"]) == at
+## Picture action [param pic] as its mark's parentheses tell it ([param told], [method ScriptWalk.pinned]): [constant
+## ScriptWalk.UNWATCHED] kept on it; any other word warned of, [param mark] saying where.
+static func _tell(pic: Dictionary, told: PackedStringArray, mark: String, warnings: PackedStringArray) -> Dictionary:
+	for w in told:
+		if String(w) == ScriptWalk.UNWATCHED:
+			pic[ScriptWalk.UNWATCHED] = true
+		else:
+			warnings.append("%s, %s): a picture on a screen is told %s, or nothing" % [mark, w, ScriptWalk.UNWATCHED])
+	return pic
+## The screens a picture may be pinned to, each a thing on the desk ([DispatchSet]); a film plays on them or on the terminal.
+const SCREENS := ["feed", "satellite", "tv"]
+
+
+## The `image` block ([ScriptWalk]).
+static func on_image(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var where := String(blk["where"])
+	var prompt := String(blk["prompt"])
+	if where == "full":
+		for w in blk["told"]:
+			c.warnings.append("image (full, %s): only a picture on a screen of the desk (%s) is told anything"
+				% [w, ", ".join(PackedStringArray(SCREENS))])
+		var blend := c.open_image >= 0
+		if c.open_image >= 0:
+			(c.spans[c.open_image] as Dictionary)["to"] = c.spoken.size()
+		c.spans.append({"kind": "image", "key": Manuscript.image_key(prompt), "prompt": prompt,
+			"from": c.spoken.size(), "to": -1, "blend": blend or _ends_at(c.spans, c.spoken.size()), "acts": c.actions.size(),
+			"gap": c.gap, "in_gap": c.gap.size()})
+		c.open_image = c.spans.size() - 1
+	else:
+		c.act(c.spoken.size(), _tell({"kind": "picture", "screen": where,
+			"key": Manuscript.image_key(prompt), "prompt": prompt}, blk["told"], "image (%s" % where, c.warnings),
+				PICTURE, PICTURE)
+
+## The `video` block ([ScriptWalk]).
+static func on_video(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var where := String(blk["where"])
+	if not where in SCREENS:
+		c.warnings.append("video (%s): a clip plays on a screen of the desk (%s)"
+			% [where, ", ".join(PackedStringArray(SCREENS))])
+		return
+	var prompt := String(blk["prompt"])
+	c.act(c.spoken.size(),
+		_tell({"kind": "picture", "screen": where, "key": Manuscript.image_key(prompt),
+		"prompt": prompt, "clip": String(blk["file"])}, blk["told"], "video (%s" % where, c.warnings), PICTURE, PICTURE)
+
+## The `off` mark ([ScriptWalk]).
+static func mark_off(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var screen := arg.strip_edges().to_lower()
+	if not screen in SCREENS:
+		c.warnings.append("off: %s is no screen" % screen)
+		return
+	c.act(at, {"kind": "off", "screen": screen}, OFF, OFF)
+
+## The `live` mark ([ScriptWalk]).
+static func mark_live(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var screen := arg.get_slice(",", 0).strip_edges().to_lower()
+	if not screen in SCREENS and screen != "tablet":
+		c.warnings.append("live: %s is no screen" % screen)
+		return
+	if screen == "tablet" and not c.of("tablet").tablet_up:
+		c.warnings.append("live: tablet with the tablet down")
+	c.act(at, {"kind": "live", "screen": screen}, PICTURE, PICTURE)
+
+## The `/image` mark ([ScriptWalk]).
+static func mark_end_image(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: String, at: int) -> void:
+	if c.open_image >= 0:
+		(c.spans[c.open_image] as Dictionary)["to"] = at
+		c.open_image = -1
+		c.act(at, {"kind": "clear"}, FramePictures.FADE + 0.1, FramePictures.FADE + 0.1)
+
+
+# --- their glass ([method stood]) -----------------------------------------------------------------------------------------------
+
+var _glass := {}                # a screen's key -> its glass
+
+
+## Each screen's glass ([constant SCREENS], each the face `screen` of the thing keyed so), as its make's face says ([Glass]).
+func stood(on: Dictionary) -> void:
+	_glass = {}
+	for k in SCREENS:
+		var m := Glass.bind(on, String(k), "screen", null)
+		if m != null:
+			_glass[String(k)] = m
+
+
+## Screen [param key]'s glass (null where the set has no such screen). Public for a test.
+func glass_of(key: String) -> ShaderMaterial:
+	return _glass.get(key)
+
+
+## The screens at [param t]: each the film playing on it (a film's `show_on`), else the last picture pinned to it (the format's
+## `picture`, a clip's frame ([method clip_frame]), or the world live, its `live_view`), or dark after an `off`; the feed snowy
+## with nothing on it (as snowy as the format's `feed_static`); each glass lit by the grid. Hands back how brightly each picture
+## lights the world (`{key: {glow}}`).
+func pose(t: float) -> Dictionary:
+	var out := {}
+	var glass_power := format.grid(t, false)
+	var glass_rising := format.grid_rising(t)
+	for k in _glass:
+		var key := String(k)
+		var m: ShaderMaterial = _glass[key]
+		if bool(format.asked("show_on", [key, m, t], false)):
+			out[key] = {"glow": 0.35 * float(format.asked("film_power", [key], 0.0))}
+			continue
+		var on_it := shown_at(key, t)
+		var shown := String(on_it["shown"])
+		var since := float(on_it["since"])
+		var power := 1.0
+		var tex: Texture2D = null
+		var snowing := false
+		if shown == "live":
+			tex = format.asked("live_view", [], null)
+		elif shown.begins_with("clip:"):
+			tex = clip_frame(shown.substr(5), since)
+			snowing = tex == null
+		elif not shown.is_empty():
+			tex = format.asked("picture", [shown], null)
+		if since < 0.0:
+			power = clampf(1.0 + since / 0.5, 0.0, 1.0)
+		elif since < INF:
+			power = clampf(since / 0.35, 0.0, 1.0)
+		# which way its glass is going: the grid's, while the grid is not whole, else its own
+		m.set_shader_parameter("rising", glass_rising if glass_power < 1.0 else (since >= 0.0 and since < 0.35))
+		if snowing:
+			# a clip not imported yet: the screen's static, never a still where a moving picture belongs
+			m.set_shader_parameter("snow", 0.85)
+			m.set_shader_parameter("has_face", false)
+			m.set_shader_parameter("power", power * glass_power)
+			m.set_shader_parameter("frame", floor(t * 24.0))
+			out[key] = {"glow": (0.3 + 0.025 * sin(t * 17.0) * sin(t * 5.3)) * power}
+			continue
+		if key != "feed":
+			m.set_shader_parameter("snow", 0.06 if tex != null and shown.begins_with("clip:") else 0.0)
+			m.set_shader_parameter("frame", floor(t * 24.0))
+		if key == "feed" and tex == null:
+			m.set_shader_parameter("snow", 0.85)
+			m.set_shader_parameter("has_face", false)
+			m.set_shader_parameter("power", glass_power)
+			m.set_shader_parameter("brightness", 0.5)
+			m.set_shader_parameter("frame", floor(t * 24.0))
+			out[key] = {"glow": 0.32 + 0.03 * sin(t * 17.0) * sin(t * 5.3)}
+			continue
+		if key == "feed":
+			m.set_shader_parameter("snow", float(format.asked("feed_static", [], 0.12)))
+			m.set_shader_parameter("brightness", 1.4)
+			m.set_shader_parameter("frame", floor(t * 24.0))
+		m.set_shader_parameter("has_face", tex != null)
+		if tex != null:
+			m.set_shader_parameter("face", tex)
+		m.set_shader_parameter("power", (power if (tex != null or since < 0.0) else 0.0) * glass_power)
+		out[key] = {"glow": 0.35 * power if tex != null else 0.0}
+	return out
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: the screen a picture, the live view or an `off` is
+## on, unless unwatched.
+func look_key(a: Dictionary) -> String:
+	if String(a["kind"]) in ["picture", "live", "off"]:
+		return "" if bool(a.get(ScriptWalk.UNWATCHED, false)) else String(a.get("screen", ""))
+	return ""
+
+
+# --- the clips' frames ([method take_clips]) ------------------------------------------------------------------------------------
+
+var _clips := {}                      # a clip's key -> its frames ([method Illustrations.clip_frame])
+var _clip_tex := {}                   # ...and the frame it shows: {i, tex}
+
+
+## The clips the document names ([param clips]: key -> its frames), none shown yet.
+func take_clips(clips: Dictionary) -> void:
+	_clips = clips
+	_clip_tex = {}
+
+
+## Clip [param key]'s frame [param secs] into it, looping ([method Illustrations.clip_frame]); null until it is imported.
+func clip_frame(key: String, secs: float) -> Texture2D:
+	var clip: Dictionary = _clips.get(key, {})
+	if clip.is_empty() or int(clip.get("frames", 0)) <= 0:
+		return null
+	var i := posmod(int(floor(maxf(secs, 0.0) * float(clip.get("fps", 12)))), int(clip["frames"]))
+	var cur: Dictionary = _clip_tex.get(key, {})
+	if int(cur.get("i", -1)) == i:
+		return cur["tex"]
+	var img := Image.load_from_file(Illustrations.clip_frame(clip, i))
+	if img == null or img.is_empty():
+		return cur.get("tex")
+	var tex: ImageTexture = cur.get("tex")
+	if tex != null and Vector2i(tex.get_size()) == img.get_size():
+		tex.update(img)
+	else:
+		tex = ImageTexture.create_from_image(img)
+	_clip_tex[key] = {"i": i, "tex": tex}
+	return tex
+
+
+## A moving picture: group 1 its screen and what it is told ([method ScriptWalk.pinned]), 2 the clip's file name, 3 its words.
+const VIDEO := "^\\s*<!--\\s*video\\s*\\(\\s*([a-z]+(?:\\s*,\\s*[a-z]+)*)\\s*\\)\\s*:\\s*([^|]*?)\\s*\\|\\s*((?:(?!-->)[\\s\\S])*?)\\s*-->\\s*$"
+## A picture: group 1 where (full, feed, satellite, tv; none is full) and what it is told ([method ScriptWalk.pinned]), 2 its
+## words.
+const IMAGE := "^\\s*<!--\\s*image\\s*(?:\\(\\s*([a-z]+(?:\\s*,\\s*[a-z]+)*)\\s*\\))?\\s*:\\s*((?:(?!-->)[\\s\\S])*?)\\s*-->\\s*$"
+
+
+## What line [param s] is, where it is one of this part's ([method ScriptWalk.classify]): a clip on a screen, or a picture - on a
+## screen ([constant SCREENS]) or over the whole frame (`full`).
+static func classify(s: String) -> Dictionary:
+	var vd := ScriptWalk.rx(VIDEO).search(s)
+	if vd != null:
+		var on := ScriptWalk.pinned(vd.get_string(1))
+		return {"kind": "video", "where": on["where"], "told": on["told"], "file": vd.get_string(2).strip_edges(),
+			"prompt": vd.get_string(3).strip_edges()}
+	var im := ScriptWalk.rx(IMAGE).search(s)
+	if im != null:
+		var on := ScriptWalk.pinned(im.get_string(1))
+		var where := String(on["where"])
+		return {"kind": "image", "where": where if (where in SCREENS) else "full", "told": on["told"],
+			"prompt": im.get_string(2).strip_edges()}
+	return {}
+
+
+## The walk done ([method ScriptWalk.read]): a picture over the frame still up runs to the last word.
+static func walked(c: ScriptWalk) -> void:
+	if c.open_image >= 0:
+		(c.spans[c.open_image] as Dictionary)["to"] = c.spoken.size()
+
+
+## The pictures of [param body] as the painter is handed them: every image mark pinned to the screen (painted wide;
+## a desk's screen shows the middle of it), so the painting is found by its words whatever it was pinned to.
+static func pictures_only(body: String) -> String:
+	var src := Manuscript.strip_frontmatter(body)
+	return ScriptWalk.rx("<!--\\s*image\\s*(?:\\([^)]*\\))?\\s*:").sub(src, "<!-- image (screen):", true)
+
+
+## What a format with screens shows as pictures ([method Format.pictures_of], the note's Pictures card): every picture the script
+## puts on a screen, over the frame or on a tablet's page, each painted as a whole screen's - a `live:` screen is the world
+## itself, never painted - and each clip a screen plays (`clip`, its file's name: imported, never painted).
+static func pictures_in(body: String) -> Array:
+	var out := Manuscript.images(pictures_only(body))
+	var seen := {}
+	for m in ScriptWalk.rx("(?m)"
+		+ VIDEO.trim_prefix("^").trim_suffix("$")).search_all(Manuscript.strip_frontmatter(body)):
+		var prompt := m.get_string(3).strip_edges()
+		var key := Manuscript.image_key(prompt)
+		if not seen.has(key):
+			seen[key] = true
+			out.append({"kind": "image", "key": key, "prompt": prompt, "placement": "screen",
+				"clip": m.get_string(2).strip_edges()})
+	return out

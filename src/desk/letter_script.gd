@@ -306,9 +306,9 @@ static func is_thought(text: String) -> bool:
 	return _rx(THOUGHT).search(Manuscript.unspoken(text).strip_edges()) != null
 
 
-## A paragraph's spoken words, normalized - what the voice says of it ([method DeskScript._words]).
+## A paragraph's spoken words, normalized - what the voice says of it ([method ScriptWalk.words_of]), its voiced words.
 static func _words(text: String) -> PackedStringArray:
-	return DeskScript._words(_voiced(text))
+	return ScriptWalk.words_of(_voiced(text))
 
 
 ## [param text] as the voice is given it: words written and never said ([constant UNSAID]) out, and the splits of words

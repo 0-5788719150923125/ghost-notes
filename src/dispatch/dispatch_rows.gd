@@ -7,7 +7,7 @@ class_name DispatchRows
 ##
 ## The note is the script, word for word. Its `desk:` block names the phones' labels in order; everything else is built
 ## by code. The pictures the script's image marks describe are the note's Pictures card's ([PicturesCard]; which marks
-## they are is [method DispatchFormat.pictures_in]'s to say); an unpainted picture leaves its screen as it was.
+## they are is [method ScreensPart.pictures_in]'s to say); an unpainted picture leaves its screen as it was.
 ##
 ## [FormatCard] builds the rows from the `dispatch` row's `card` while this is the format. They hand the reading what is
 ## read ([DispatchWalk]) and how it goes out ([DispatchRows.Publish]: the document a render draws the desk from).
@@ -92,7 +92,11 @@ func _process(delta: float) -> void:
 		_rested = 0.0
 		return
 	_rested += 0.25
-	if body != _seen and _rested >= SETTLE:
+	if _read_task >= 0 and WorkerThreadPool.is_task_completed(_read_task):
+		WorkerThreadPool.wait_for_task_completion(_read_task)
+		_read_task = -1
+		_took_read(_read_box[0])
+	if body != _seen and _rested >= SETTLE and _read_task < 0:
 		_seen = body
 		_say_about(body)
 
@@ -153,7 +157,7 @@ func desk_seed() -> int:
 func document() -> Dictionary:
 	var pictures := {}
 	var clips := {}
-	for im in DispatchFormat.pictures_in(_body()):
+	for im in ScreensPart.pictures_in(_body()):
 		var key := String((im as Dictionary)["key"])
 		if (im as Dictionary).has("clip"):
 			var clip := Illustrations.clip_of(key)
@@ -180,12 +184,12 @@ func films() -> Dictionary:
 
 ## The films the script plays, read again: one that came in or changed is handed to the playing desk at once.
 func _read_films() -> void:
-	var was := DispatchScript.lengths_of(_films)
+	var was := FilmsPart.lengths_of(_films)
 	var now := {}
 	for what in DispatchScript.films_in(_body()):
 		now[what] = ScreenPlays.record_of(what)
 	var states := func(d: Dictionary) -> String: return JSON.stringify(d.keys().map(func(k: String) -> String: return k + str((d[k] as Dictionary)["ready"])))
-	var changed: bool = DispatchScript.lengths_of(now) != was or states.call(now) != states.call(_films)
+	var changed: bool = FilmsPart.lengths_of(now) != was or states.call(now) != states.call(_films)
 	_films = now
 	if changed:
 		_redress_live()
@@ -233,17 +237,17 @@ func note() -> String:
 	return _note()
 
 
-## What the script asks the desk to build only for it, as last read: `clock`, `tablet` ([method DispatchFormat.wants_of]).
+## What the script asks the desk to build only for it, as last read: `clock`, `tablet` ([method DispatchScript.wants_of]).
 func wants() -> Dictionary:
 	return _wants
 
 
-## The spare things the script works, which cannot be taken off ([method DispatchFormat.works_of]).
+## The spare things the script works, which cannot be taken off ([method DispatchScript.works_of]).
 func works() -> Dictionary:
 	return _works
 
 
-## The phones' labels, in order, as the script was last read ([method DispatchScript.phones_of]).
+## The phones' labels, in order, as the script was last read ([method PhonesPart.phones_in]).
 func phones() -> PackedStringArray:
 	return _phones
 
@@ -264,7 +268,7 @@ func _head() -> String:
 
 ## The note as written: its words, with its frontmatter on them where they come without it.
 func _note() -> String:
-	return DispatchFormat.whole(_body(), _head())
+	return DispatchScript.whole(_body(), _head())
 
 
 # --- the rows ----------------------------------------------------------------------------------------------------------
@@ -305,20 +309,43 @@ func _build() -> void:
 	_show_knobs()
 
 
-## What the script asks of the desk: its phones, its voices through them, and anything it gets wrong - read with its dates
-## filled ([method Macros.dated]), as the show plays it, so a count's width is the count's and not its macro's.
+## What the script asks of the desk: its phones, its voices through them, and anything it gets wrong - read with its dates filled
+## ([method Macros.dated]), as the show plays it, so a count's width is the count's and not its macro's. Read on a worker in the
+## app ([method _read]), taken as it lands; in a render and a test, here.
 func _say_about(body: String) -> void:
 	if _about == null:
 		return
 	body = Macros.dated(body)
-	var p := DispatchScript.parse(body, films(), SoundEffects.made_in(body))
-	_wants = DispatchFormat.wants_of(p, body)
-	_works = DispatchFormat.works_of(p)
-	var phones: PackedStringArray = p["phones"]
+	var played := films().duplicate(true)
+	# (the made sounds looked up here: their library's cache is the app thread's)
+	var made := SoundEffects.made_in(body)
+	DispatchScript.warm()
+	if is_inside_tree() and not ShowFeed.render_waits():
+		var box := [{}]
+		_read_box = box
+		_read_task = WorkerThreadPool.add_task(func() -> void: box[0] = DispatchRows._read(body, played, made), false, "the dispatch card's script")
+		return
+	_took_read(_read(body, played, made))
+
+
+## What the card says of script [param body] (its films [param played], the sounds made for its marks [param made]): `{wants,
+## works, phones, acts, warnings}`. A worker's.
+static func _read(body: String, played: Dictionary, made: Dictionary) -> Dictionary:
+	var p := DispatchScript.parse(body, played, made)
+	return {"wants": DispatchScript.wants_of(p, body), "works": DispatchScript.works_of(p), "phones": p["phones"],
+		"acts": (p["actions"] as Array).size(), "warnings": p["warnings"]}
+
+
+## The script as last read ([method _read]): what it asks of the desk, its phones and what it gets wrong, said under the rows.
+func _took_read(got: Dictionary) -> void:
+	if got.is_empty() or _about == null:
+		return
+	_wants = got["wants"]
+	_works = got["works"]
+	var phones: PackedStringArray = got["phones"]
 	_phones = phones
-	var n := (p["actions"] as Array).size()
-	var line := "%d phones (%s); %d things the desk does." % [phones.size(), ", ".join(phones), n]
-	var warn: PackedStringArray = p["warnings"]
+	var line := "%d phones (%s); %d things the desk does." % [phones.size(), ", ".join(phones), int(got["acts"])]
+	var warn: PackedStringArray = got["warnings"]
 	StatusLog.warn("dispatch desk", warn)
 	if not warn.is_empty():
 		line += "\n⚠  " + "\n⚠  ".join(warn.slice(0, 4))
@@ -326,6 +353,16 @@ func _say_about(body: String) -> void:
 			line += "\n⚠  ...and %d more (the log has them all)" % (warn.size() - 4)
 	_about.text = line
 	noted.emit(line)
+
+
+## The card's read let go, never waited for, as the card goes ([Workers]).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		Workers.release(_read_task)
+
+
+var _read_task := -1
+var _read_box: Array = [{}]
 
 
 func _show_knobs() -> void:

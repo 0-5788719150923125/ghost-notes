@@ -317,3 +317,137 @@ func looks_for(i: int, spot: Callable) -> Array:
 	if bool(a.get("loop", false)):
 		return [{"t0": t, "t1": INF, "spot": at, "sticky": true}]
 	return [{"t0": t, "t1": e + float(setting("wake")) + float(setting("hold")), "spot": at}]
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The blocks of a script this part answers ([ScriptWalk]).
+const BLOCKS := {"play": "on_play"}
+const FILM_SCREENS := ["terminal", "feed", "satellite", "tv"]
+## ...and a film told `loop` (`play (tv, loop)`): round and round under what follows, the voice never waiting, until its screen is
+## put to something else; watched as a `look:` holds, having no end to let the camera go at.
+const LOOP := "loop"
+## What a film is told, after its screen and a comma (`play (terminal, mono)`): shown in the screen's own phosphor, not its
+## colors.
+const MONO := "mono"
+## A film coming up on its screen (`play (terminal): ...`): the glass waking (its dot opening to a line, then the picture), the
+## voice's rest before the next mark; the voice waits for the rest of the film where its silence ends ([method hold]).
+const PLAY_LEAD := 1.2
+
+
+## A film still playing as its silence ends ([method ScriptWalk.hold]): the voice waits for the rest of it - each `play` in the
+## silence whose film runs past what is written after it there (its own rest, the marks and hesitations after it) has the rest of
+## its seconds written in as a rest of the voice's, once. Marks written after a `play` in the same silence so happen while it
+## plays.
+static func hold(c: ScriptWalk) -> void:
+	for k in c.gap.size():
+		var i := int((c.gap[k] as Array)[1])
+		if i < 0:
+			continue
+		var a: Dictionary = c.actions[i]
+		if String(a["kind"]) != "play" or a.has("held") or float(a["secs"]) <= 0.0 or bool(a.get(LOOP, false)):
+			continue
+		a["held"] = true
+		var after := float(a["rest"]) + ScriptWalk.REST_PAD
+		for j in range(k + 1, c.gap.size()):
+			after += float((c.gap[j] as Array)[0]) + (ScriptWalk.REST_PAD if int((c.gap[j] as Array)[1]) >= 0 else 0.0)
+		var left := float(a["secs"]) - after
+		if left > 0.05:
+			c.gap.append([left, -1])
+			c.pending.append("<!-- action-hold: %s -->" % String.num(left, 2))
+
+
+## The `play` block ([ScriptWalk]).
+static func on_play(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var where := String(blk["where"])
+	var what := String(blk["what"])
+	if not where in FILM_SCREENS:
+		c.warnings.append("play (%s): a film plays on a screen of the desk (%s)"
+			% [where, ", ".join(PackedStringArray(FILM_SCREENS))])
+		return
+	if what.is_empty():
+		c.warnings.append("play (%s): a note's title or a video file to play" % where)
+		return
+	var film: Dictionary = c.films.get(what, {})
+	var secs := float(film.get("secs", 0.0))
+	if not bool(film.get("ready", false)):
+		var why := String(film.get("why", ""))
+		c.warnings.append("play (%s): %s - %s%s"
+			% [where, what, why if not why.is_empty() else "nothing found by that name",
+			"" if secs > 0.0 else ", so the voice does not wait for it"])
+	var playing := {"kind": "play", "screen": where, "what": what, "secs": secs}
+	for w in blk["told"]:
+		if String(w) == MONO:
+			playing[MONO] = true
+		elif String(w) == ScriptWalk.UNWATCHED:
+			playing[ScriptWalk.UNWATCHED] = true
+		elif String(w) == LOOP:
+			playing[LOOP] = true
+		else:
+			c.warnings.append("play (%s, %s): a film is told %s, %s or %s, or nothing"
+				% [where, w, MONO, ScriptWalk.UNWATCHED, LOOP])
+	c.act(c.spoken.size(), playing, PLAY_LEAD, PLAY_LEAD if bool(playing.get(LOOP, false))
+		else maxf(secs, PLAY_LEAD))
+
+
+## How lit the screen keyed [param key] is by the film playing on it now (0 with none).
+func film_power(key: String) -> float:
+	return float((now().get(key, {}) as Dictionary).get("power", 0.0))
+
+
+## The film playing on the screen keyed [param key] at [param t], shown on its glass [param m]: false where none plays there.
+func show_on(key: String, m: ShaderMaterial, t: float) -> bool:
+	var film: Dictionary = now().get(key, {})
+	if film.is_empty() or m == null:
+		return false
+	show_film(m, film, t)
+	return true
+
+
+## The script read ([method Format.part_took]): which acts play films.
+func took(parsed: Dictionary, seed: int, fresh: bool) -> void:
+	index()
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: the screen a film plays on, unless unwatched.
+func look_key(a: Dictionary) -> String:
+	if String(a["kind"]) == "play":
+		return "" if bool(a.get(ScriptWalk.UNWATCHED, false)) else String(a["screen"])
+	return ""
+
+
+## A film on a screen: group 1 its screen and what it is told ([method ScriptWalk.pinned]), 2 what plays - a note's title, or a
+## video file.
+const PLAY := "^\\s*<!--\\s*play\\s*\\(\\s*([a-z]+(?:\\s*,\\s*[a-z]+)*)\\s*\\)\\s*:\\s*((?:(?!-->)[\\s\\S])*?)\\s*-->\\s*$"
+
+
+## What line [param s] is, where it is one of this part's ([method ScriptWalk.classify]): a film to play on a screen.
+static func classify(s: String) -> Dictionary:
+	var pl := ScriptWalk.rx(PLAY).search(s)
+	if pl == null:
+		return {}
+	var on := ScriptWalk.pinned(pl.get_string(1))
+	return {"kind": "play", "where": on["where"], "told": on["told"], "what": pl.get_string(2).strip_edges()}
+
+
+## How long each thing played runs, as [param films] has them (`what` -> [method ScreenPlays.record_of]): what the voice waits
+## for, 0 for one whose length is not known.
+static func lengths_of(films: Dictionary) -> Dictionary:
+	var out := {}
+	for k in films:
+		out[k] = float((films[k] as Dictionary).get("secs", 0.0))
+	return out
+
+
+var _dt := 0.0                        # this frame's step, for a note played inside the world
+
+
+func advance(_features, delta: float, _bookend: float) -> void:
+	_dt = delta
+
+
+## The films at [param t]: each note played inside the world stepped on to it, and heard as the show plays or is paused. Named
+## before any part that shows a film (its glass asks `show_on`).
+func pose(t: float) -> void:
+	var paused := format.feed.paused() if format.feed != null else false
+	tick(t, _dt, FILM_SCREENS, paused)
+	hear(paused)

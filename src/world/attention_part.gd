@@ -117,6 +117,11 @@ func tick(delta: float, t: float) -> void:
 
 ## What the eye looks at, at [param t]: the latest look begun that still holds it; with none, the one it looked at last, for its
 ## `linger` (`home_after` where it says none); then the whole view.
+## Where the eye is turned at [param t] ([method at]), as a part asks it through the format ([method Format.asked]).
+func eye_spot(t: float) -> Dictionary:
+	return at(t)
+
+
 func at(t: float) -> Dictionary:
 	var best := {}
 	var last_end := -INF
@@ -202,3 +207,99 @@ func _taken(attn: Array) -> Array:
 			continue
 		out.append(w)
 	return out
+
+
+## What act [param a] turns the eye to: where a `look` turns it, else the first part's (its `look_key(a)`), else the format's own,
+## "" for nothing.
+func look_key(a: Dictionary) -> String:
+	if String(a["kind"]) == "look":
+		return String(a["at"])
+	for p in format.parts:
+		if p != self and p.has_method("look_key"):
+			var k := String(p.call("look_key", a))
+			if not k.is_empty():
+				return k
+	return String(format.call("look_key", a)) if format.has_method("look_key") else ""
+
+
+## The next act after act [param i] that turns the eye ([method look_key]), in the script's order: -1 for none.
+func _next_look(acts: Array, i: int) -> int:
+	for k in range(i + 1, acts.size()):
+		var b: Dictionary = acts[k]
+		if not bool(b.get("dark", false)) and not look_key(b).is_empty():
+			return k
+	return -1
+
+
+## The next look the script holds, its words not heard yet (a live reading knows a sentence or so ahead), laid on [param looks] as
+## settled ([method SpinePart.looks]): when it comes as soon as a placed one would be held for (the same thing within
+## `same_bridge`, anything but the whole view within the linger and `away_least`), the eye holds on until it is placed, rather
+## than pull back to the whole view for nothing. When its words are said is the spine's to guess (`said_by`).
+func looks_settled(looks: Array) -> void:
+	if looks.is_empty():
+		return
+	var plan := format.act_plan()
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var last: Dictionary = looks.back()
+	var li := int(last.get("i", -1))
+	var nk := _next_look(acts, li) if li >= 0 else -1
+	if nk >= 0 and nk < t0s.size() and t0s[nk] == INF and float(last["t1"]) < INF:
+		var key := look_key(acts[nk])
+		var comes := float(format.asked("said_by", [int((acts[nk] as Dictionary)["after"])], INF))
+		var same := key == look_key(acts[li]) and not key.is_empty()
+		var soon := comes - float(last["t1"]) <= (float(setting("same_bridge")) if same
+			else float(last.get("linger", setting("home_after"))) + float(setting("away_least")))
+		if soon and key != "home" and not bool(last.get("leaves", false)):
+			last["t1"] = INF
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"look": "mark_look"}
+## A `look:` mark: how long the voice rests while the eye turns to what it names (s).
+const LOOK := 1.0
+
+
+## The `look` mark ([ScriptWalk]): the eye turned to the spot it names.
+static func mark_look(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	c.act(at, {"kind": "look", "at": arg.strip_edges().to_lower()}, LOOK, LOOK)
+
+
+# --- where it looks ([method stood]) --------------------------------------------------------------------------------------------
+
+var _spots := {}                      # what the eye can turn to, by key ({aim, eye, fov}), as the set made them
+var _phone_spot := Callable()         # ...and a spot close on a phone by its label: (label, fov, lid) -> spot
+
+
+## The spots the set made (its generator's `spots`, `phone_spot`); whether it has any ([method has_spots]: the looks wait for
+## them).
+func stood(on: Dictionary) -> void:
+	var made: Dictionary = on.get("generated", {})
+	_spots = made.get("spots", {})
+	_phone_spot = made.get("phone_spot", Callable())
+
+
+## Where the eye looks for [param key] ([method Format.part_looks]): a phone (`phone LABEL`) close in its row with the lens [param
+## fov] wide, else the set's spot by that key (the whole view, `home`, for one it has none of); [param fov] below 0: {} for a key
+## the set has no spot of.
+func has_spots() -> bool:
+	return not _spots.is_empty()
+
+
+func spot_of(key: String, fov: float) -> Dictionary:
+	if key.begins_with("phone ") and _phone_spot.is_valid():
+		return _phone_spot.call(key.trim_prefix("phone "), fov, false)
+	if fov < 0.0 and not _spots.has(key):
+		return {}
+	return _spots.get(key, _spots.get("home", {}))
+
+
+## How long the eye takes to reach the spot keyed [param key] from where it looked at [param t] ([method CameraFollow.arrival]).
+func arrival_at(t: float, key: String) -> float:
+	var was := at(t)
+	var to := spot_of(key, 0.0)
+	if was.is_empty() or to.is_empty():
+		return 0.0
+	return follow().arrival(CameraFollow.apart(was["eye"], was["aim"], to["aim"]))

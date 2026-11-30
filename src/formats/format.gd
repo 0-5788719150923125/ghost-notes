@@ -202,7 +202,7 @@ static func follow_of(key: String) -> Dictionary:
 
 ## What a format shows as pictures, for the one Pictures card every presentation shares: [param body]'s
 ## pictures as [param key]'s format shows them ([Manuscript.images] rows, a captured page's with its
-## `url`) - asked of its script's static `pictures_in(body)` where it has one (a letter's sketches are
+## `url`) - asked of its script's static `pictures_in(body)` where it has one (else a part's) (a letter's sketches are
 ## drawn by its pen, a tablet's pages are captured, a dispatch desk shows each on a screen), else every
 ## image mark; each picture once, at its first mark. [] for a format that shows none (no "illustrations" in its `uses`).
 static func pictures_of(key: String, body: String) -> Array:
@@ -225,7 +225,8 @@ static func _once(pictures: Array) -> Array:
 	return out
 
 
-## Each format's script, where it says for itself what it shows as pictures (null where it does not), found once.
+## Each format's script, else the first of its parts, where it says for itself what it shows as pictures (null where none
+## does), found once.
 static var _pictures_scripts := {}
 
 static func _pictures_script(key: String) -> GDScript:
@@ -233,9 +234,16 @@ static func _pictures_script(key: String) -> GDScript:
 		return _pictures_scripts[key]
 	var own: GDScript = null
 	var path := String(Registry.field(REGISTRY, key, "script", ""))
-	var script: GDScript = load(path) as GDScript if not path.is_empty() else null
-	if script != null:
-		for m in script.get_script_method_list():
+	var scripts: Array = [load(path) as GDScript] if not path.is_empty() else []
+	# ...else the first of its parts that says so
+	for p in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
+		var part_path := FormatPart.script_of(String((p as Dictionary).get("part", "")) if p is Dictionary else "")
+		if not part_path.is_empty():
+			scripts.append(load(part_path) as GDScript)
+	for script in scripts:
+		if own != null or script == null:
+			continue
+		for m in (script as GDScript).get_script_method_list():
 			if String((m as Dictionary)["name"]) == "pictures_in":
 				own = script
 	_pictures_scripts[key] = own
@@ -515,6 +523,13 @@ func advance(features, delta: float, bookend: float) -> void:
 		p.advance(features, delta, bookend)
 	for p in parts:
 		p.after_advance(delta)
+	if poses_parts:
+		part_pose(now())
+
+
+## Whether the format poses its parts each frame once they have advanced ([method part_pose]); a script that poses them in a
+## loop of its own says not.
+var poses_parts := true
 
 
 ## The words heard so far handed to every part (a test's way in; a playing show's come by [method _hand_words]). A format's own
@@ -548,11 +563,16 @@ var _words_at := -INF
 
 
 ## Where the thing playing role [param role] stands in the world, as a part asks to be heard or seen from it: the format's own
-## answer where it has one (`stands_at(role)`: a set that knows its places better than its rigs do), else that role's rig in the
-## set ([member world_rigs]), else the world's middle.
+## answer where it has one, else the first part's (`stands_at(role)`, a Vector3: a set that knows its places better than its rigs
+## do, [method SetPart.stands_at]), else that role's rig in the set ([member world_rigs]), else the world's middle.
 func where(role: String) -> Vector3:
 	if has_method("stands_at"):
 		return call("stands_at", role)
+	for p in parts:
+		if p.has_method("stands_at"):
+			var at: Variant = p.call("stands_at", role)
+			if at is Vector3:
+				return at
 	var rig: Variant = world_rigs.get(role)
 	var node: Variant = (rig as Object).get("node") if rig is Object else null
 	if node is Node3D and (node as Node3D).is_inside_tree():
@@ -653,6 +673,40 @@ func part_feeds(t: float) -> Dictionary:
 	for p in parts:
 		if p.has_method("feeds"):
 			out.merge(p.call("feeds", t), true)
+	return out
+
+
+## THE SCRIPT READ, HANDED TO EVERY PART ONCE: each part's `took(parsed, seed, fresh)` - what a document reader made of the script
+## ([param parsed]: its acts, its words and each part's own pieces), the night's [param seed], [param fresh] where it was read
+## anew (not the same words handed again by a seek).
+func part_took(parsed: Dictionary, seed: int, fresh: bool) -> void:
+	for p in parts:
+		if p.has_method("took"):
+			p.call("took", parsed, seed, fresh)
+
+
+## THE WORLD AT [param t], ONCE A FRAME: what every part feeds its things ([method part_feeds]), every part posed ([method
+## part_pose], with what it feeds as it is posed), then every thing the set stood posed with what it is fed by its key ([member
+## world_rigs], each its rig's `pose`). Hands back the feeds.
+func part_frame(t: float) -> Dictionary:
+	var fed := part_feeds(t)
+	fed.merge(part_pose(t), true)
+	for k in world_rigs:
+		var rig: Variant = world_rigs[k]
+		if rig is Object and (rig as Object).has_method("pose"):
+			(rig as Object).call("pose", t, fed.get(k, {}))
+	return fed
+
+
+## EVERY PART POSES ITS OWN THINGS at [param t] (its `pose(t)`), in the definition's order, once a frame: what each feeds its
+## things as it is posed (a pose that hands back a Dictionary, `{thing: feed}`), gathered.
+func part_pose(t: float) -> Dictionary:
+	var out := {}
+	for p in parts:
+		if p.has_method("pose"):
+			var fed: Variant = p.call("pose", t)
+			if fed is Dictionary:
+				out.merge(fed, true)
 	return out
 
 

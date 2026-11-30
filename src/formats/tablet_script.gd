@@ -139,15 +139,10 @@ const PICTURE_DWELL := PICTURE_DRAG + PICTURE_HOLD
 ## A skim is owed for this many unread words, or for any picture or placeholder story.
 const SKIM_WORDS := 12
 
-static var _re := {}
 
-
+## [param pattern] compiled once ([method Manuscript._rx], safe from a worker).
 static func _rx(pattern: String) -> RegEx:
-	if not _re.has(pattern):
-		var r := RegEx.new()
-		r.compile(pattern)
-		_re[pattern] = r
-	return _re[pattern]
+	return Manuscript._rx(pattern)
 
 
 ## Does [param body] use the tablet's marks at all?

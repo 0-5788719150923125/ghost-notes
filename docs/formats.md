@@ -149,11 +149,11 @@ The pen lies beside the pad's right edge (`DeskLook.pen_rest`) through the intro
 
 The camera's arc over a page is the book's and the tablet's (`_arc`): the whole pad as a page opens, closer as the writing gets under way, let go before the turn, between `LETTER_WIDE` and `LETTER_LOCAL`, slowly (its format's own follow, `CameraFollow`). Only a point at the camera (`CAMERA_K`) and a still change how close it is; a thought, a point and a tap move where it looks only.
 
-A picture (`<!-- image (full): -->` ... `<!-- /image -->`) fades up over the desk as its passage begins, moves slowly (`MOVES`: a pan its length guessed from the script, never from the voice's times) and fades back as it ends; the pen writes on under it. A picture whose passage begins where the last one's ends (`blend`) comes up over it, the one under held whole, so the page is never seen between them (`pictures_at`). A hesitation before a picture's mark brings it up as the pen is taken up again, `RESUME_LEAD` before the voice goes on.
+A picture (`<!-- image (full): -->` ... `<!-- /image -->`) fades up over the desk as its passage begins, moves slowly (`FramePictures.MOVES`: a pan its length guessed from the script, never from the voice's times) and fades back as it ends; the pen writes on under it. A picture whose passage begins where the last one's ends (`blend`) comes up over it, the one under held whole, so the page is never seen between them (`pictures_at`). A hesitation before a picture's mark brings it up as the pen is taken up again, `RESUME_LEAD` before the voice goes on.
 
 A still (`<!-- still -->`): from the mark to the next written line the camera frames the last drawing on the page, its wander stopped, the pen off the pad. The subtitles caption only what cannot be read on the page (`_captioned`). The letter ends when the pen does: an unspoken line after the last word is written before the camera stands back.
 
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`opening`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`opening`](parts.md).
 
 Source: [src/desk/letter.gd](../src/desk/letter.gd)
 
@@ -163,23 +163,9 @@ Definition: [data/formats/letter.json](../data/formats/letter.json)
 
 _One desk late at night in a hollow under the ground, seen from the chair: an old terminal that types what is said, a dozen labeled flip phones that ring and are held to the ear (every voice but the room's heard through one), a radar, a shortwave receiver, a printer, small screens - the camera turning to whatever is active, roots growing across the desk._
 
-DispatchFormat - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md). The man who works it is never seen: the viewer sits where he sits, and everything on the desk moves on its own.
+DispatchFormat - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md): the man who works it is never seen, and everything on the desk moves on its own. Its devices, its camera, its plan, its captions and what a hand carries are its definition's parts (data/formats/dispatch.json; each part's header says what it does). What is left here: the document's read (`load_note`: the script, read on a worker in the app, its seed and the makes chosen for the desk), the desk built and dressed (`DispatchSet`, `DispatchRoots`; the hollow's own lights), its sound plan handed to its synth (`DispatchSounds`) and the frame's loop (`_pose`). A pure function of show time: a render draws what the live reading drew, and a scrub lands where the reading is.
 
-It draws from the reading's document: its `source`, the note with its marks (`DispatchScript`); its `dispatch`, what the Dispatch desk's rows on the Format card hand (`DispatchRows.document`): the desk's `seed` and each picture's file (`pictures`). The desk (`DispatchSet`) is built from the note's `desk:` block (the phones' labels) and the seed; the roots (`DispatchRoots`) from the seed. A seed changed while the note plays draws the desk again at once and keeps the reading's place (`reseed`).
-
-The desk acts in the rests the voice leaves for it (`_place`): each action of the script before its spoken word, placed back from that word by what the script wrote after it in the same silence (or on from the word before when the next is not heard yet) and, once begun, kept where it began (`RestsPart.begun`; a live reading's words arrive a sentence at a time). Everything on the desk is then a pure function of show time (`_pose`), so a render draws what the live reading drew and a scrub lands where the reading is.
-
-The camera sits in the chair and turns to what is active (its `AttentionPart`, handed the looks `SpinePart.looks` makes; `SPOTS`): a phone ringing, the terminal while it types or shows something, the radar on a ping, the receiver while it plays static, a picture landing on a screen, the printer, the bell, the lamp switched (the whole desk, to see it go dark). `look:` turns it on purpose and it stays, as the gain knob holds it on the radar. It leans toward what it looks at and its lens closes in on the small things, by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own, a long look across the desk quicker than a short one); with nothing new for a while it eases back to the whole desk. Under every look its aim wanders as a hand's does, by the chair camera's Sway (`Cameras.sway_at`; 0 a tripod). Every look holds long enough to settle, a ping to the end of the sentence said over it (`RadarPart`'s `ping_hold`), and it never leaves a thing only to come straight back (the part's settings, data/formats/dispatch.json).
-
-A phone in hand is held to the ear: it rises out of its row, flips open and floats up beside the camera, in the frame's lower right (drawn in nearer the eye where the camera has come close to something, `held_in`), its screen saying who is on it and for how long, and goes back the same way. A call is speed-dialed: the phone comes up before the eye, 1 is held and Send pressed, then it goes to the ear for the rings. One on hold lies open on the desk in front of the rows. A phone ringing buzzes and rattles in its row. A text chimes and the phone comes up open before the eye with the message on its screen, never captioned; a reply is typed into it as it is said, under the message, and sent; then it goes home.
-
-The receiver is open in its storms and under a voice that comes in on it (`_build_receiver`): the storm brought down while the voice is said over it, the needle swinging with the storm and each word, the scope tracing the receiver's own output as a scope across its speaker would (`Oscilloscope`: its static, and the voice's real waveform). The SDR screen standing on the scope draws the band's spectrum and waterfall from the same stretches, and the voice's own spectrum from the heard audio's bands while that voice speaks (`SdrWaterfall`).
-
-The subtitles caption what cannot be read on the desk, as the letter's do: speech, never the words typed on the terminal as they are said or lit on the tablet's page as they are read off it (`SpinePart.captioned`); a text is read on its phone and nowhere else.
-
-Redacted words on the terminal are hidden over the frame (`CensorPart`, `_censor_at`): drawn after the 3D and before a picture over the whole screen, so a picture covers it.
-
-Made of: [`world`](parts.md), [`set`](parts.md), [`attention`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`rests`](parts.md), [`terminal`](parts.md), [`radar`](parts.md), [`receiver`](parts.md), [`clock`](parts.md), [`censor`](parts.md), [`printer`](parts.md), [`power`](parts.md), [`lamp`](parts.md), [`switch`](parts.md), [`films`](parts.md), [`screens`](parts.md), [`phones`](parts.md), [`tablet`](parts.md), [`opening`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`attention`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`rests`](parts.md), [`films`](parts.md), [`terminal`](parts.md), [`radar`](parts.md), [`receiver`](parts.md), [`clock`](parts.md), [`censor`](parts.md), [`printer`](parts.md), [`power`](parts.md), [`lamp`](parts.md), [`switch`](parts.md), [`screens`](parts.md), [`pictures`](parts.md), [`phones`](parts.md), [`tablet`](parts.md), [`lift`](parts.md), [`work`](parts.md), [`opening`](parts.md), [`live`](parts.md).
 
 Source: [src/dispatch/dispatch.gd](../src/dispatch/dispatch.gd)
 
@@ -219,7 +205,7 @@ When each is done is the desk's (`DeskFormat._build_plan`): a write begins at it
 
 The desk is the Letter's (`DeskLook`), dressed as the note's Format card says (`EpisodeDeskRows`; the document's `format`: its number `seed`, `things`, `mood`, `card_text`), each left out drawn from the episode's own number; chosen while it plays, the desk is dressed again and nothing written changes. Its camera is the old desk's, a little closer (`EPISODE_LOCAL`, `EPISODE_WIDE`): on the line being written, the whole pad as a page turns. The desk is seen whole for `DESK_SEEN` after the title has gone before the pen is picked up (`_first_floor`), whenever its first words come.
 
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`opening`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`opening`](parts.md).
 
 Source: [src/desk/episode_desk.gd](../src/desk/episode_desk.gd)
 
@@ -229,7 +215,7 @@ Definition: [data/formats/desk.json](../data/formats/desk.json)
 
 _A table show's episode as raw ASMR footage from a creator's chair: a camera in the middle of the frame looks back at you, its flip screen showing what it sees - nobody, only the things the hands work - with a giant fluffy microphone between; every sound a thing makes (fur rubbed, a brush swept, blocks scraped and knocked, taps) made by the motion that makes it, heard from where it happens round the microphone._
 
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`head`](parts.md), [`hands`](parts.md), [`screen`](parts.md), [`opening`](parts.md), [`episode`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`words`](parts.md), [`head`](parts.md), [`hands`](parts.md), [`work`](parts.md), [`screen`](parts.md), [`opening`](parts.md), [`episode`](parts.md).
 
 Definition: [data/formats/studio.json](../data/formats/studio.json)
 

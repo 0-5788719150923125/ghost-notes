@@ -10,6 +10,8 @@ class_name ClockPart
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's clock); its cards, tests/dispatch/dispatch_script_unit.gd.
 
 const FIELDS := {
+	"ahead": {"label": "Ahead", "type": "num", "default": 180.0,
+		"blurb": "How far past the last word heard its turns are planned (seconds), while the reading's end is not heard yet."},
 	"face": {"label": "Face", "type": "text", "default": "cards",
 		"blurb": "Which face of its thing its cards are shown on (its make's `face`)."},
 	"role": {"label": "Role", "type": "text", "default": "clock",
@@ -254,7 +256,16 @@ class _Face extends Node2D:
 
 ## The set stood: its cards bound to its thing's face ([Glass]).
 func stood(on: Dictionary) -> void:
-	Glass.bind(on, String(setting("role")), String(setting("face")), texture())
+	_bound = Glass.bind(on, String(setting("role")), String(setting("face")), texture()) != null
+
+
+## The cards at [param t], where the set has a clock.
+func pose(t: float) -> void:
+	if _bound:
+		show(t)
+
+
+var _bound := false
 
 
 ## Up from the black on the clock (a fade up setting a time): the eye there in the dark, holding while its cards turn and a beat,
@@ -276,3 +287,101 @@ func looks_for(i: int, spot: Callable) -> Array:
 	var held := t0s[i] + float(a["rest"]) / sps[i]
 	return [{"t0": from, "t1": held, "spot": at, "linger": 0.0, "kind": "fade", "seen": t0s[i]},
 		{"t0": held, "t1": held + 2.0, "spot": spot.call("home", 0.0)}]
+
+
+## How long the cards take to turn as a fade comes up on the clock (s), as a script's `fade:` asks ([method ScriptWalk.asked]).
+static func clock_turn() -> float:
+	return TURN
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: the clock, as a fade comes up on it.
+func look_key(a: Dictionary) -> String:
+	return "clock" if String(a["kind"]) == "fade" and not bool(a["to"]) and int(a.get("clock", -1)) >= 0 else ""
+
+
+## When each time is set and how far the clock runs, from where the acts fell ([method set_times]): each fade up with a time turns
+## its cards to it as the picture comes up (the black is a jump in the story's time), set from the fade's start; it runs to the
+## voice's last word and what is done after it (the spine's `after_last`) and the outro, and while the last word is not heard yet
+## only `ahead` past the last word that is (the plan is made again as words come). A mid-way start's fades before it count from
+## where they fall on the reading (the spine's `on_reading`), never from the far past its earlier acts are placed in.
+func clock_planned() -> void:
+	var w := format.words_followed()
+	var f: ReadingFollower = w.get("follower")
+	var n := int(w.get("spoken_n", 0))
+	var last := float(format.asked("word_t1", [n - 1], INF))
+	var until := last + float(format.asked("after_last", [], 0.0)) + (format.feed.tail() if format.feed != null else 0.0)
+	if last == INF:
+		var k := f.known_last() if f != null else -1
+		var heard := float(format.asked("word_t1", [k], INF)) if k >= 0 else 0.0
+		until = (heard if heard < INF else 0.0) + float(setting("ahead"))
+	var plan := format.act_plan()
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	var sets: Array = []
+	for i in mini(acts.size(), t0s.size()):
+		var a: Dictionary = acts[i]
+		if String(a["kind"]) == "fade" and int(a.get("clock", -1)) >= 0 and t0s[i] < INF:
+			sets.append([float(format.asked("on_reading", [i, t0s[i] + float(a["secs"]) / sps[i]], 0.0)), int(a["clock"]),
+				float(format.asked("on_reading", [i, t0s[i]], 0.0))])
+	set_times(sets, until)
+
+
+## The time at [param t] in minutes into the day, as the cards say ([method clock_at]); late evening before it is set: what a
+## tablet's status bar says.
+func minutes_at(t: float) -> int:
+	var hm := String(clock_at(t).get("to", "")).split(":")
+	return int(hm[0]) * 60 + int(hm[1]) if hm.size() == 2 else 22 * 60
+
+
+const CLOCK_OFF := 5
+const CLOCK_WORD := 0.42
+
+
+## A said line that opens on a time (`22:54.`) more than [constant CLOCK_OFF] minutes off the desk's clock when it is typed,
+## both placed by a steady voice ([constant CLOCK_WORD] seconds a word, the rests at their lengths): the warnings.
+static func clock_check(actions: Array, words: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	var at := PackedFloat32Array()             # each word's moment, and one past the last
+	at.resize(words + 1)
+	var t := 0.0
+	var k := 0
+	for w in words + 1:
+		while k < actions.size() and int((actions[k] as Dictionary)["after"]) <= w:
+			t += float((actions[k] as Dictionary)["rest"])
+			k += 1
+		at[w] = t
+		t += CLOCK_WORD
+	var set_at := -1.0
+	var set_to := -1
+	for a in actions:
+		var act: Dictionary = a
+		if String(act["kind"]) == "fade" and int(act.get("clock", -1)) >= 0:
+			set_at = at[int(act["after"])]
+			set_to = int(act["clock"])
+		elif String(act["kind"]) == "type" and set_to >= 0:
+			var m := ScriptWalk.rx("^\\s*([0-9]{1,2}):([0-9]{2})\\b").search(String(act["text"]))
+			if m == null:
+				continue
+			var said := int(m.get_string(1)) * 60 + int(m.get_string(2))
+			var clock := set_to + int((at[int(act["from"])] - set_at) / 60.0)
+			var off := posmod(said - clock + 720, 1440) - 720
+			if absi(off) > CLOCK_OFF:
+				out.append("clock: %s is typed about %s on the clock (%+d minutes, by a steady voice)"
+					% [m.get_string(), text(clock), off])
+	return out
+
+
+## The walk done ([method ScriptWalk.read]): a said time far off the clock is said so ([method clock_check]).
+static func walked(c: ScriptWalk) -> void:
+	c.warnings.append_array(clock_check(c.actions, c.spoken.size()))
+
+
+## What a read script [param parsed] asks the set to build for this part ([method ScriptWalk.gather]): a clock where the note's
+## own block [param block] names one, or a fade comes up on a time.
+static func wants(parsed: Dictionary, block: Dictionary) -> Dictionary:
+	if block.has("clock"):
+		return {"clock": true}
+	for a in parsed.get("actions", []):
+		if String((a as Dictionary)["kind"]) == "fade" and int(a.get("clock", -1)) >= 0:
+			return {"clock": true}
+	return {}

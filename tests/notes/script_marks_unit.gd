@@ -225,7 +225,8 @@ func _parsers_agree() -> void:
 					if String((b as Dictionary)["kind"]) == "para":
 						letter += String((b as Dictionary)["text"])
 				_ok(letter.contains("Am I fired?"), "a letter drops the words an inflection mark wraps on a line of its own")
-				_ok(DispatchScript._classify("<!-- hesitation: 2 --> <!-- sound: a door -->").get("kind", "") == "note",
+				_ok(ScriptWalk.classify("<!-- hesitation: 2 --> <!-- sound: a door -->", DispatchScript.grammar()).get("kind", "")
+					== "note",
 					"a line of comments alone is no longer a note")
 			"delivered":
 				# the bracketed words carry the act to the voice and the words round them nothing (the control); the brackets
@@ -750,13 +751,13 @@ func _dispatch_mark(k: String, ex: String) -> void:
 		"ping":
 			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
 			_ok(String(a["kind"]) == "ping" and String(a["place"]) == "the stairwell"
-				and is_equal_approx(float(a["rest"]), DispatchScript.PING)
+				and is_equal_approx(float(a["rest"]), RadarPart.PING)
 				and is_equal_approx(float(a["bearing"]), 210.0) and is_equal_approx(float(a["range"]), 0.7),
 				"a ping does not carry its place, bearing and range, or holds the voice past its beat")
 		"moving":
 			var d := DispatchScript.parse(head + ex + "\n\nHe is walking.\n\n<!-- ping: the stairwell | 210, 0.7 -->" + tail)
 			var kinds: Array = (d["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
-			_ok(kinds == ["moving", "ping"] and is_equal_approx(float(d["actions"][0]["rest"]), DispatchScript.MOVING)
+			_ok(kinds == ["moving", "ping"] and is_equal_approx(float(d["actions"][0]["rest"]), RadarPart.MOVING)
 				and (d["spoken"] as PackedStringArray).has("walking"),
 					"a moving mark does not set him off under the words before the ping (%s)" % str(kinds))
 		"plane":
@@ -788,7 +789,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
 			_ok(String(a["kind"]) == "picture" and String(a["screen"]) == "feed"
-				and Manuscript.images(DispatchScript.pictures_only(ex)).size() == 1
+				and Manuscript.images(ScreensPart.pictures_only(ex)).size() == 1
 				and not (d["spoken"] as PackedStringArray).has("picture"),
 					"a picture on a screen is not pinned there, or not painted")
 			# told `unwatched`, it is the same mark to the editor and the same picture to the painter
@@ -799,14 +800,14 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var found := row.search(aside)
 			_ok(aside != ex and found != null and found.get_string() == aside.strip_edges() and bool(told.get("unwatched", false))
 				and String(told["screen"]) == "feed"
-				and String(told["key"]) == String(a["key"]) and Manuscript.images(DispatchScript.pictures_only(aside)).size()
+				and String(told["key"]) == String(a["key"]) and Manuscript.images(ScreensPart.pictures_only(aside)).size()
 					== 1,
 				"a picture told unwatched is not its row's mark, or not the same picture")
 		"video_screen":
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
 			var clips := 0
-			for im in DispatchFormat.pictures_in(ex):
+			for im in ScreensPart.pictures_in(ex):
 				if (im as Dictionary).has("clip"):
 					clips += 1
 			_ok(String(a["kind"]) == "picture" and String(a["screen"]) == "tv" and String(a.get("clip", "")) == "dog.webm"
@@ -828,7 +829,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var d := DispatchScript.parse(head + "<!-- fade: to-black -->\n\n" + ex + tail)
 			var a: Dictionary = d["actions"][1]
 			_ok(String(a["kind"]) == "fade" and not bool(a["to"]) and int(a["clock"]) == 74 and float(a["rest"])
-				> DispatchScript.FADE
+				> SpinePart.FADE
 				and (d["warnings"] as PackedStringArray).is_empty(), "a fade up does not come back on the clock's time (%s)"
 					% str(a))
 		"tablet", "tablet_end", "page":
@@ -848,9 +849,9 @@ func _dispatch_mark(k: String, ex: String) -> void:
 				+ "\n```\n\n<!-- live: tablet -->\n\n<!-- /tablet -->" + tail)
 			var blocks: Array = (((d["tablet"] as Dictionary)["pages"] as Array)[0] as Dictionary)["blocks"]
 			var players := blocks.filter(func(b: Dictionary) -> bool:
-				return String(b["kind"]) == "image" and String(b.get("key", "")) == Manuscript.image_key(DispatchScript.PLAYER))
+				return String(b["kind"]) == "image" and String(b.get("key", "")) == Manuscript.image_key(TabletPart.PLAYER))
 			_ok(players.size() == 1 and (d["warnings"] as PackedStringArray).is_empty()
-				and DispatchFormat.pictures_in(head + ex + tail).is_empty(), "a player is not on the page, or is painted")
+				and ScreensPart.pictures_in(head + ex + tail).is_empty(), "a player is not on the page, or is painted")
 		"replay":
 			var d := DispatchScript.parse(head + "<!-- tablet -->\n\n" + ex + "\n\n<!-- /tablet -->" + tail)
 			_ok(String(d["speakable"]).contains("<!-- heard: tablet -->") and (d["spoken"] as PackedStringArray).count("begins")
@@ -860,14 +861,14 @@ func _dispatch_mark(k: String, ex: String) -> void:
 		"gain":
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
-			_ok(String(a["kind"]) == "gain" and int(a["from"]) == DispatchScript.GAIN_REST and int(a["to"]) == 9
-				and float(a["rest"]) > DispatchScript.GAIN_BEAT
+			_ok(String(a["kind"]) == "gain" and int(a["from"]) == RadarPart.GAIN_REST and int(a["to"]) == 9
+				and float(a["rest"]) > RadarPart.GAIN_BEAT
 				and not (d["spoken"] as PackedStringArray).has("gain"),
 					"a gain does not turn the knob from three to its number (%s)" % str(a))
 		"bell":
 			var d := DispatchScript.parse(head + ex + "\n\n```terminal\nalert: INVALID OPTION\n```" + tail)
 			var kinds: Array = (d["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
-			_ok(kinds == ["bell", "session"] and is_equal_approx(float(d["actions"][0]["rest"]), DispatchScript.BELL)
+			_ok(kinds == ["bell", "session"] and is_equal_approx(float(d["actions"][0]["rest"]), TerminalPart.BELL)
 				and not String(d["speakable"]).contains("bell"), "a bell is not rung before the block after it, or is said (%s)"
 					% str(kinds))
 		"lamp":
@@ -876,14 +877,14 @@ func _dispatch_mark(k: String, ex: String) -> void:
 		"power":
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
-			_ok(String(a["kind"]) == "power" and not bool(a["on"]) and is_equal_approx(float(a["rest"]), DispatchScript.POWER)
+			_ok(String(a["kind"]) == "power" and not bool(a["on"]) and is_equal_approx(float(a["rest"]), PowerPart.POWER)
 				and not String(d["speakable"]).contains("power") and (d["warnings"] as PackedStringArray).is_empty(),
 				"a power mark does not take the grid down with the voice waiting, or is said (%s)" % str(a))
 		"environment_switch":
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
 			_ok(String(a["kind"]) == "environment" and (a["set"] as Dictionary) == {"shafts": false, "beams": true}
-				and is_equal_approx(float(a["secs"]), DispatchScript.ENVIRONMENT_FADE)
+				and is_equal_approx(float(a["secs"]), EnvironmentPart.ENVIRONMENT_FADE)
 					and not String(d["speakable"]).contains("beams")
 				and (d["warnings"] as PackedStringArray).is_empty(),
 				"an environment mark does not switch each element it names, or is said (%s)" % str(a))
@@ -893,7 +894,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var films := {fill: {"kind": "note", "ready": true, "secs": 30.0}}
 			var d := DispatchScript.parse(head + ex + tail, films)
 			var a: Dictionary = d["actions"][0]
-			var left := 30.0 - (DispatchScript.PLAY_LEAD + DispatchScript.REST_PAD)
+			var left := 30.0 - (FilmsPart.PLAY_LEAD + ScriptWalk.REST_PAD)
 			var sp := String(d["speakable"])
 			_ok(String(a["kind"]) == "play" and String(a["screen"]) == "terminal" and String(a["what"]) == fill
 				and is_equal_approx(float(a["secs"]), 30.0) and sp.contains("action-hold: %s" % String.num(left, 2))

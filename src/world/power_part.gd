@@ -9,6 +9,8 @@ class_name PowerPart
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's grid).
 
 const FIELDS := {
+	"battery": {"label": "On batteries", "type": "list", "default": ["tablet"],
+		"blurb": "The things that run on their own batteries, lit whatever the grid does."},
 	"role": {"label": "Role", "type": "text", "default": "keyboard",
 		"blurb": "Where its breaker is heard from: what that thing plays in the set ([method Format.where])."},
 	"at": {"label": "Breaker at", "type": "num", "default": 0.25,
@@ -108,3 +110,58 @@ func looks_for(i: int, spot: Callable) -> Array:
 	if i >= acts.size() or t0s[i] == INF or String((acts[i] as Dictionary)["kind"]) != "power":
 		return []
 	return [{"t0": t0s[i], "t1": t0s[i] + float((acts[i] as Dictionary)["len"]) / sps[i] + 2.5, "spot": spot.call("home", 0.0)}]
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"power": "mark_power"}
+## The power going off (or coming back): the voice's rest - the breaker's thunk, every glass collapsing to its dot and gone.
+const POWER := 1.6
+
+
+## The `power` mark ([ScriptWalk]).
+static func mark_power(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var said := arg.strip_edges().to_lower()
+	if not said in ["on", "off"]:
+		c.warnings.append("power: %s - the power is on or off" % said)
+		return
+	c.act(at, {"kind": "power", "on": said == "on"}, POWER, POWER)
+
+
+# --- the things it runs ([method stood]) ----------------------------------------------------------------------------------------
+
+var _rigs := {}                 # every thing the set stood, by its key
+var _cards: Array = []          # the cards the grid lights (a dial, a meter) and how bright at full power
+var _card_glow := 0.0
+
+
+func stood(on: Dictionary) -> void:
+	_rigs = on.get("rigs", {})
+	var made: Dictionary = on.get("generated", {})
+	_cards = made.get("lit_cards", [])
+	_card_glow = float(made.get("card_glow", 0.0))
+
+
+## Everything that runs on the grid at the power it has at [param t] ([method PropRig.set_power]): its lights and its glowing
+## parts, the cards it lights. What runs on its batteries (`battery`) stays lit, and a screen a film plays on at the film's (its
+## `film_power`, [method Format.asked]).
+func pose(t: float) -> void:
+	var now := power_at(t)
+	var battery: Array = setting("battery")
+	for k in _rigs:
+		if String(k) in battery:
+			continue
+		(_rigs[k] as PropRig).set_power(maxf(now, float(format.asked("film_power", [String(k)], 0.0))))
+	for card in _cards:
+		if card != null and (card as MeshInstance3D).material_override is StandardMaterial3D:
+			((card as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = _card_glow * now
+
+
+## The script read ([method Format.part_took]): which acts throw the grid.
+func took(parsed: Dictionary, seed: int, fresh: bool) -> void:
+	index()
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: the whole view, as the grid goes or comes back.
+func look_key(a: Dictionary) -> String:
+	return "home" if String(a["kind"]) == "power" else ""

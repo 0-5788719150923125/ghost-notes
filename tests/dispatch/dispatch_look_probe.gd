@@ -124,7 +124,7 @@ func _run() -> void:
 		for a in parsed["actions"]:
 			if String((a as Dictionary)["kind"]) == "picture":
 				pictures[String(a["key"])] = _picture
-	var words := DispatchScript.rehearsal(parsed, _word, 0.35, _lead)
+	var words := ScriptWalk.rehearsal(parsed, _word, 0.35, _lead)
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true

@@ -74,15 +74,38 @@ var _waiting := false
 
 
 ## The things the show audit samples ([RigSamples], [ShowAudit]): every thing of the set by its name - its node, its role (copies
-## of one role are one kind) and whether a hand holds it now; {} until the set stands.
+## of one role are one kind) and whether a hand holds it now (its rig held, or a part that holds it says so: its `holds(key)`);
+## {} until the set stands.
 func audit_things() -> Dictionary:
 	var out := {}
 	var rigs: Dictionary = stood.get("rigs", {})
 	var roles: Dictionary = stood.get("roles", {})
 	for k in rigs:
 		var rig: PropRig = rigs[k]
-		out[String(k)] = {"node": rig.node, "kind": String(roles.get(k, k)), "held": rig.held}
+		out[String(k)] = {"node": rig.node, "kind": String(roles.get(k, k)), "held": rig.held or _held_by_part(String(k))}
 	return out
+
+
+## Where the thing playing [param role] stands, as its generator says (its `stands_at`), ZERO where it says nothing ([method
+## Format.where] asks the rig's place then).
+func stands_at(role: String) -> Variant:
+	var at: Variant = (stood.get("generated", {}) as Dictionary).get("stands_at")
+	return (at as Callable).call(role) if at is Callable else null
+
+
+## What the set's generator made that changes over show time, at [param t] (its `over_time`: each `(t) -> void`, the roots that
+## grow).
+func pose(t: float) -> void:
+	for step in (stood.get("generated", {}) as Dictionary).get("over_time", []):
+		if step is Callable and (step as Callable).is_valid():
+			(step as Callable).call(t)
+
+
+func _held_by_part(key: String) -> bool:
+	for p in format.parts:
+		if p != self and p.has_method("holds") and bool(p.call("holds", key)):
+			return true
+	return false
 
 
 func bind_captions(subs) -> bool:
@@ -180,12 +203,12 @@ func _land() -> void:
 	format.world_root.add_child(stood["root"])
 	format.world_rigs = stood["rigs"]
 	format.world_set = stood
-	if format.has_method("set_stood"):
-		format.call("set_stood", stood)
-	# ...and every part that binds itself to what stood (a screen its glass)
+	# every part that binds itself to what stood (a screen its glass, a thing's ways), then the format
 	for p in format.parts:
 		if p != self and p.has_method("stood"):
 			p.call("stood", stood)
+	if format.has_method("set_stood"):
+		format.call("set_stood", stood)
 	if not _want.is_empty() and str(_want) != _for:
 		restand(_want[0], _want[1], _want[2])
 

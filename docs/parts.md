@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (24 parts)
+Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (29 parts)
 
 ## `episode` - Episode
 
@@ -97,7 +97,7 @@ Source: [src/world/opening_part.gd](../src/world/opening_part.gd)
 
 _Marked words hidden over the finished frame wherever the eye sees them on a screen, each a box cracked into shards the color of the frame under it._
 
-CensorPart - marked words hidden over the finished frame wherever the eye sees them on a screen (next/formats_as_data.md): each run a box cracked into flat shards the color of the frame under it (`Redaction`), drawn after the world and before a picture over the whole frame. The format hands it each frame the runs on its screens (`cover`: each `{rect, key, size, line}` in a screen's px, with the glass it is on and how that glass bulges) and the eye.
+CensorPart - marked words hidden over the finished frame wherever the eye sees them on a screen (next/formats_as_data.md): each run a box cracked into flat shards the color of the frame under it (`Redaction`), drawn after the world and before a picture over the whole frame. Each frame it gathers the runs each part has on its screens (its `censored(t)`: each `{rect, key, size, line}` in a screen's px, with the glass it is on and how that glass bulges) and hides them where the format's eye sees them.
 
 Test: tests/dispatch/dispatch_redact_check.gd (the overlay), tests/dispatch/dispatch_check.gd (the Dispatch desk's).
 
@@ -115,6 +115,7 @@ Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's clock); its cards, t
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `ahead` Ahead | `180.0` | How far past the last word heard its turns are planned (seconds), while the reading's end is not heard yet. |
 | `face` Face | `cards` | Which face of its thing its cards are shown on (its make's `face`). |
 | `role` Role | `clock` | What its thing plays in the set: where it is heard from (`Format.where`). |
 
@@ -132,6 +133,7 @@ Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's grid).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `battery` On batteries | `['tablet']` | The things that run on their own batteries, lit whatever the grid does. |
 | `role` Role | `keyboard` | Where its breaker is heard from: what that thing plays in the set (`Format.where`). |
 | `at` Breaker at | `0.25` | How far into a power act its breaker goes, its thunk (seconds at speed 1). |
 | `fade` Fade | `0.45` | How long every glow takes to die or come back (seconds). |
@@ -180,7 +182,7 @@ Source: [src/world/printer_part.gd](../src/world/printer_part.gd)
 
 _Flip phones: called and dialed to the ear, laid open on hold, ringing in their row, brought up to read a text and answer it._
 
-PhonesPart - flip phones over show time (next/formats_as_data.md): each `call` act's parts (`label`, `move`, `at`) - out of its row to the ear, dialed (up before the eye, speed-dialed, then to the ear), picked back up off the desk, laid open on it - a `hang_up` home, a `ring` buzzing in its row, a `text` brought up out of its row to be read and home again once read and answered (`reply`, typed and sent). The format hands it how long a move takes where its way is longer than the script times it (`answer`: `secs`) and where a moment falls on the reading (`on_reading`); it plans the moves (`build`, `moves`), where a phone is (`phone_at`), what its screens show (`screens_at`: who is on it and for how long, a message thread as it is typed) and when a reply is sent (`sent_at`).
+PhonesPart - flip phones over show time (next/formats_as_data.md): each `call` act's parts (`label`, `move`, `at`) - out of its row to the ear, dialed (up before the eye, speed-dialed, then to the ear), picked back up off the desk, laid open on it - a `hang_up` home, a `ring` buzzing in its row, a `text` brought up out of its row to be read and home again once read and answered (`reply`, typed and sent). How long a move takes where its way is longer than the script times it is its own (`secs_of`); where a moment falls on the reading it asks through the format (`on_reading`); it plans the moves (`build`, `moves`), where a phone is (`phone_at`), what its screens show (`screens_at`: who is on it and for how long, a message thread as it is typed) and when a reply is sent (`sent_at`).
 
 Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's phones), tests/dispatch/dispatch_audit_check.gd.
 
@@ -191,6 +193,12 @@ Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's phones), tests/dispa
 | `desk_rise` Desk lift | `0.07` | How high a phone is lifted onto the desk or off it, clear of the phones lying open beside it (meters). |
 | `role` Role | `phone` | What a phone plays in the set, its label after it (`phone AISLE`): where it is heard from (`Format.where`). |
 | `held` Held | `[0.0, -0.12, -0.25]` | Where a phone in the hand is heard, in the eye's frame (meters). |
+| `ear` At the ear | `[0.165, -0.105, -0.36]` | Where a phone at the ear floats in the eye's frame (meters). |
+| `ear_turn` Turned at the ear | `[58.0, -28.0, -18.0]` | ...and how it is turned there (degrees: tipped, turned, rolled). |
+| `read` Read | `[0.0, -0.118, -0.27]` | Where a phone held up to be read or dialed is in the eye's frame (meters): low in the middle of the picture, open. |
+| `read_lean` Read lean | `74.0` | ...its screen to the eye, leaning back a little (degrees about its width: 90 holds it straight up at the eye). |
+| `nearest` Drawn in to | `0.45` | A phone held before the eye is drawn in along its line from it, to keep clear of the set, to this share of its reach at the nearest. |
+| `gap` Gap | `0.01` | ...and keeps this far clear of everything (meters). |
 
 Named by: `dispatch`.
 
@@ -200,7 +208,7 @@ Source: [src/world/phones_part.gd](../src/world/phones_part.gd)
 
 _A tablet picked up and browsed as the tablet format browses: pages reached, scrolled to what is said off them and lit, replies typed and sent, laid down lit until it locks._
 
-TabletPart - a tablet over show time (next/formats_as_data.md): picked up and its screen woken (`tablet` acts, `up`), browsed as the tablet format browses - each `page` act a page of the tablet's pages (`TabletScript`, `TabletPage`) reached by a link tapped, an address typed into the bar, a search into the page's own box, the back arrow or a new tab - loading, scrolled to what the room says off it (the sentences read whole lit as they are said) or eased down it, a reply typed into its message box (`post`) as it is said and sent, a live page's sound button tapped round what is heard through it; laid down lit until it locks itself, and playing live into its player once a `live` act on it has begun. A pure function of show time, the format's acts (`Format.act_plan`) and the words heard (`Format.words_followed`). The format hands it the tablet's pages and the words said (`begin`), how long its carry takes (`carry`) and what it answers for it (`answer`: the clock's `minutes`, a page picture's `texture`, the camera's `arrival` at the tablet, a moment `on_reading` after a mid-way start, when a reply is `sent`); it says what its screen shows (`tablet_at`) and how far it is lifted (`lift`).
+TabletPart - a tablet over show time (next/formats_as_data.md): picked up and its screen woken (`tablet` acts, `up`), browsed as the tablet format browses - each `page` act a page of the tablet's pages (`TabletScript`, `TabletPage`) reached by a link tapped, an address typed into the bar, a search into the page's own box, the back arrow or a new tab - loading, scrolled to what the room says off it (the sentences read whole lit as they are said) or eased down it, a reply typed into its message box (`post`) as it is said and sent, a live page's sound button tapped round what is heard through it; laid down lit until it locks itself, and playing live into its player once a `live` act on it has begun. A pure function of show time, the format's acts (`Format.act_plan`) and the words heard (`Format.words_followed`). The format hands it the tablet's pages and the words said (`took`); what else it needs it asks through the format (`Format.asked`: the clock's `minutes_at`, a page picture's `picture` and the `live_texture`, the eye's `arrival_at` the tablet, a moment `on_reading` after a mid-way start, when a reply is `sent_at`); it says what its screen shows (`tablet_at`) and how far it is lifted (`lift`).
 
 Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's tablet).
 
@@ -226,6 +234,7 @@ Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's terminal), tests/dis
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `screen` Screen | `terminal` | The thing whose face `screen` is the terminal's glass. |
 | `glass_word` Read a word | `0.3` | Seconds the eye stays on the glass for each word on the panel left up. |
 | `glass_least` Read least | `6.0` | The least the eye stays to read the glass after a block or a line (seconds). |
 | `glass_most` Read most | `16.0` | The most it stays to read the glass (seconds), before the sentence the voice is in. |
@@ -259,15 +268,99 @@ Named by: `dispatch`.
 
 Source: [src/world/receiver_part.gd](../src/world/receiver_part.gd)
 
+## `pictures` - Pictures over the frame
+
+_The pictures a script's passages are read over, each over the whole frame: faded in where it is written, dissolving into the next or out after its passage, moving its own way._
+
+PicturesPart - the pictures over the whole frame a script's passages are read over (next/formats_as_data.md): each faded in when it comes in (`comes_in`), dissolving into the next or out after its passage's last word, moving its own way (`FramePictures.MOVES`), on a plate over the world dimmed with the black (`FramePictures.Plate`). Its passages are the script's (`{key, prompt, from, to, blend, acts, fwd, back}`, `take`); each picture is the format's (its `picture(key)`, null for one not painted, which is not shown); the words' times and the black are the spine's (`Format.asked`: `word_t0`, `word_t1`, `fade_at`).
+
+Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the pictures over the desk).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `word` Word | `0.52` | How long a word is said, for how far a picture moves over its passage (seconds). |
+
+Named by: `dispatch`.
+
+Source: [src/world/pictures_part.gd](../src/world/pictures_part.gd)
+
+## `words` - On the words
+
+_Places each act on the voice's words: one that goes on under them from the word after its mark to the word it ends at, one said alone in the rest the voice leaves for it._
+
+WordsPart - acts placed on the voice's words (next/formats_as_data.md, "The spine": the placing part the definition names, as `RestsPart` places them in the voice's rests): one that goes on under the words begins as the word after its mark does and ends as the word it ends at does (its closing mark's, or where another act takes its hand), its seconds, or past the last word; one said `alone` is placed in the rest the voice leaves for it (`ReadingFollower.place`). What has begun is kept where it began. The acts are a script's (`take_acts`: each `{i, after, under, secs, timed, end, ends}`, `ActMarks`).
+
+Test: tests/world/words_part_unit.gd, tests/studio/studio_live_check.gd (the studio's acts on its words).
+
+Named by: `studio`.
+
+Source: [src/world/words_part.gd](../src/world/words_part.gd)
+
+## `lift` - Lifted to the mouth
+
+_A thing lifted to the mouth and drunk from: carried on an arc over what stands under its way, held for the sip and set back down, a hand swaying it._
+
+LiftPart - a thing lifted to the mouth and drunk from (next/formats_as_data.md): a `lift` mark lifts the thing playing `role` gently upright out of where it stands and carries it on an arc to the mouth (`CarryWays.arc`: only as high as clears what stands under it), coming up to it from below, just under the eye wherever it is now and out of the picture past its lower edge; held there for the sip, and set back the same way - each way as long as the script times it, or longer where the show audit's pace asks it (`lifts_planned`); never tipping, swaying as the hand holding it does. A hand carries it along its own way, a Work `follow` (`work_acts`, `work_paths`); the eye takes in the whole view while it goes. The set hands it where the thing stands and how a way clears (its generator's `lift_home`, `lift_tall`, `lift_radius`, `way_clear`, `desk_root`); the eye is the format's camera, where it turns as a lift begins the attention's (`eye_spot`).
+
+Test: tests/dispatch/dispatch_check.gd (the mug drunk from).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `role` Role | `mug` | What its thing plays in the set: what is lifted, where it is heard from. |
+| `mouth` Mouth | `[0.03, -0.17, -0.01]` | Where the mouth is in the camera's frame (m): under the picture's lower edge, so it is never before the eye. |
+| `lift` Lifted | `[0.06, 0.32]` | How far it is lifted out of where it stands, at the least and at the most (m), as what stands under its way asks. |
+| `under` From under | `0.12` | How far below the mouth it comes up to it from (m). |
+| `nearer` Nearer | `0.05` | ...and from how far nearer the near side (m). |
+| `gap` Gap | `0.02` | How far it keeps over what it passes over (m). |
+| `sway` Sway | `[0.0015, 0.0]` | How a hand holding it sways it (`Gesture.held_of`): how far it drifts (m) and turns (degrees), at the mouth. |
+
+Named by: `dispatch`.
+
+Source: [src/world/lift_part.gd](../src/world/lift_part.gd)
+
+## `live` - Live view
+
+_The world seen live by a second camera, for a screen that shows it: drawn only on a frame a part asks for it._
+
+LiveViewPart - the world seen live by a second camera, for a screen that shows it (next/formats_as_data.md): a viewport of its own onto the format's world, its camera where the Camera card's Cameras stand the entry `camera` (a change there seen on its next frame) looking at `aim`, drawn only on a frame a part asks for it (`live_view`, through `Format.asked`) and still otherwise. Named last in a definition: it is drawn or stilled once every other part has posed.
+
+Test: tests/dispatch/dispatch_check.gd (a screen and the tablet showing the desk live).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `camera` Camera | `behind` | The Camera card's entry its camera stands where (`Cameras.REGISTRY`). |
+| `aim` Aim | `[-0.05, 0.86, -0.15]` | Where it looks (meters, in the set's frame). |
+| `size` Size | `[480, 360]` | Its picture's size (pixels). |
+
+Named by: `dispatch`.
+
+Source: [src/world/live_view_part.gd](../src/world/live_view_part.gd)
+
+## `work` - What a hand carries
+
+_The set's things a hand carries and each part's, moved by the one act engine along the ways and to the places the parts lay._
+
+WorkPart - what a hand carries in a world, moved by the one act engine (next/formats_as_data.md; `Work`): the set's things a hand carries (`things`, by role; each standing in the node its generator's `work_nodes` names, else its rig's) and each part's (its `work_things()`), carried by every part's acts along the ways and to the places the parts lay (`Format.part_work`, their `work_paths()` and `work_places()`), placed at their times once the eye's looks are laid (`looked`) and posed each frame, told where the eye is (`pose`). Built as the set stands; bound again only where the acts themselves change, else told their times.
+
+Test: tests/dispatch/dispatch_check.gd (what a hand carries on the desk), tests/studio/studio_track_check.gd (the studio's things).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `things` Carried | `[]` | The set's things a hand carries, by role (each part adds its own). |
+
+Named by: `dispatch`, `studio`.
+
+Source: [src/world/work_part.gd](../src/world/work_part.gd)
+
 ## `spine` - Spine
 
 _What every scripted show repeats: the heard words followed, the acts placed and what follows from them asked again as more is heard, the fades, the black, the opening and the close._
 
-SpinePart - what every scripted format repeats (next/formats_as_data.md, "The spine"): it follows the heard words (`follower`), has the acts placed by the placing part the definition names (the part answering `place` and `forget_begun`, e.g. `RestsPart`) and asks the format what follows from where they fell (its `planned()`), again only as more is heard; and it answers the opening and the close: the fades and the black (`fade` acts: `to` black or up, over `secs`), the opening's moment (a settle before the first word or the first act, `Openings.settle`), where the close begins (the last word and what is done after it) and the focus pull as the black has it. The format hands it the words its document says (`begin`).
+SpinePart - what every scripted format repeats (next/formats_as_data.md, "The spine"): it follows the heard words (`follower`), has the acts placed by the placing part the definition names (the part answering `place` and `forget_begun`, e.g. `RestsPart`) and asks the format what follows from where they fell (its `planned()`), again only as more is heard; and it answers the opening and the close: the fades and the black (`fade` acts: `to` black or up, over `secs`), the opening's moment (a settle before the first word or the first act, `Openings.settle`), where the close begins (the last word and what is done after it) and the focus pull as the black has it. The format (or the part reading its document) hands it the words that document says (`follow_words`, through `Format.asked`).
 
 A pure function of the acts as placed (`Format.act_plan`) and the words heard: a render draws what the live reading drew. More heard far ahead of the show's time changes nothing seen or heard yet: in the app the plan is made again as the reading comes within `plan_ahead` of what it knows, never for every sentence a paused reading makes; a render and a test make it at once.
 
-Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the Dispatch desk's plan and its blacks).
+Test: tests/world/spine_unit.gd (its phases), tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the Dispatch desk's plan and its blacks), tests/studio/studio_live_check.gd, tests/desk/letter_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -275,8 +368,9 @@ Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (t
 | `word_est` A word | `0.4` | A word not heard yet is reckoned said this long after the one before it (seconds). |
 | `black_lead` Black from | `0.6` | A show that opens in the black goes down to it from this long before its opening, as its title goes (seconds). |
 | `black_tail` Black by | `0.3` | ...and is black this long after it (seconds). |
+| `captions` Captions | on | Whether the spine says which words are captioned (off: the format shows its words its own way). |
 
-Named by: `dispatch`.
+Named by: `letter`, `dispatch`, `desk`, `studio`.
 
 Source: [src/world/spine_part.gd](../src/world/spine_part.gd)
 

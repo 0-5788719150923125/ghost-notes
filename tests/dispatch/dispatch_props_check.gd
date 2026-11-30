@@ -250,7 +250,7 @@ func _format_and_card() -> void:
 		"Roll keeps what is set and draws the rest from a number of its own, kept in the block and the document: four legs - the control, the desk's own, none")
 	legs.free()
 	own_desk.free()
-	_ok(DispatchFormat.makes_of(fmt.document())["desk"] == rolled, "the format reads the desk as the block keeps it")
+	_ok(DispatchScript.makes_of(fmt.document())["desk"] == rolled, "the format reads the desk as the block keeps it")
 	_ok(sec.act("part:desk", "own").is_empty() and fmt.part("desk").is_empty(), "the desk's own takes it back")
 	var draws := sec.choices("part:desk")
 	_ok(draws != null and draws.offers().size() == 24 and String(draws.offers()[0]["key"]) == "desk:-1"
@@ -276,7 +276,7 @@ func _format_and_card() -> void:
 		and DispatchSet.phones_of({})["palette"] == "office",
 			"the phones' entry carries their colors, office plastics until set (%s)" % str(phone_verbs))
 	_ok(sec.set_field("role:phone", "palette", "pastel").is_empty() and fmt.part("phones") == {"palette": "pastel"}
-		and DispatchFormat.makes_of(fmt.document())["phones"] == {"palette": "pastel"},
+		and DispatchScript.makes_of(fmt.document())["phones"] == {"palette": "pastel"},
 			"a palette set is kept in the block and read by the format")
 	var tints := func(makes: Dictionary) -> Array:
 		var ds := DispatchSet.new()
@@ -309,7 +309,7 @@ func _format_and_card() -> void:
 		and DispatchSet.terminal_ink({}).to_html(false) == DispatchScreens.PHOSPHOR.to_html(false)
 		and DispatchSet.radar_ink({}).to_html(false) == RadarPart.GLOW.to_html(false),
 		"the terminal's and the radar's entries carry their glass's color, the screens' own until set")
-	var picked := DispatchFormat.makes_of(fmt.document()) if sec.set_field("role:terminal", "text", "#ffb000").is_empty() \
+	var picked := DispatchScript.makes_of(fmt.document()) if sec.set_field("role:terminal", "text", "#ffb000").is_empty() \
 		and sec.set_field("role:radar", "glow", "#ffa31a").is_empty() else {}
 	_ok(fmt.part("terminal_screen") == {"text": "#ffb000"} and picked.get("terminal_screen") == {"text": "#ffb000"}
 		and picked.get("radar_screen") == {"glow": "#ffa31a"} and not picked.has("terminal") and not picked.has("radar"),
@@ -352,7 +352,7 @@ func _format_and_card() -> void:
 	_ok((recv_row.get("fields", {}) as Dictionary).has("scope") and (recv_row.get("fields", {}) as Dictionary).has("dial")
 		and (DispatchSet.receiver_inks({})["scope"] as Color).to_html(false) == ReceiverPart.SCOPE_GLOW.to_html(false),
 		"the receiver's entry carries its oscilloscope's color and its dial lamp's, the scope's own until set")
-	var glows := DispatchFormat.makes_of(fmt.document()) if sec.set_field("role:receiver", "dial", "#b8ffc8").is_empty() \
+	var glows := DispatchScript.makes_of(fmt.document()) if sec.set_field("role:receiver", "dial", "#b8ffc8").is_empty() \
 		and sec.set_field("role:receiver", "scope", "#7fd4ff").is_empty() else {}
 	_ok(glows.get("receiver_glow") == {"dial": "#b8ffc8", "scope": "#7fd4ff"} and not glows.has("receiver"),
 		"the receiver's colors are kept in the block and read by the format, apart from its make (%s)" % str(glows))
@@ -400,7 +400,7 @@ func _format_and_card() -> void:
 		"the desk's own takes the receiver's colors back")
 	# the security monitor's static on its entry, kept in the block and read by the format (the control: its own until set)
 	var feed_row: Dictionary = by_key.call("role:feed")
-	var calm := DispatchFormat.makes_of(fmt.document()) if sec.set_field("role:feed", "static", 0.03).is_empty() else {}
+	var calm := DispatchScript.makes_of(fmt.document()) if sec.set_field("role:feed", "static", 0.03).is_empty() else {}
 	_ok((feed_row.get("fields", {}) as Dictionary).has("static") and is_equal_approx(DispatchSet.feed_static({}), 0.12)
 		and calm.get("feed_screen") == {"static": 0.03} and is_equal_approx(DispatchSet.feed_static(calm["feed_screen"]), 0.03),
 		"the security monitor's entry carries how much static shows over its picture, kept in the block (%s)" % str(calm))
@@ -440,11 +440,11 @@ func _format_and_card() -> void:
 
 
 func _format() -> void:
-	var makes := DispatchFormat.makes_of({"things": {"mug": {"kept": "tin cup"}, "pencil_cup": {"kept": ""},
+	var makes := DispatchScript.makes_of({"things": {"mug": {"kept": "tin cup"}, "pencil_cup": {"kept": ""},
 		"clock": {"recipe": "mug", "seed": 2}}})
 	_ok(makes == {"mug": {"kept": "tin cup"}},
 		"the format reads a document's choices, dropping one of no shape and a draw by number (%s)" % str(makes))
-	var off := DispatchFormat.makes_of({"things": {"stamp": {"aside": true}, "terminal": {"aside": true}}})
+	var off := DispatchScript.makes_of({"things": {"stamp": {"aside": true}, "terminal": {"aside": true}}})
 	var set := DispatchSet.new()
 	set.makes = off
 	var built := set.build(PackedStringArray(["AISLE"]), 7, {}, {})
@@ -456,8 +456,8 @@ func _format() -> void:
 	built.free()
 	whole_node.free()
 	var src := "---\ndesk:\n  clock: true\n---\nWords."
-	_ok(DispatchFormat.wants_of(DispatchScript.parse(src), src).has("clock")
-		and DispatchFormat.wants_of(DispatchScript.parse("Words."), "Words.").is_empty(),
+	_ok(DispatchScript.wants_of(DispatchScript.parse(src), src).has("clock")
+		and DispatchScript.wants_of(DispatchScript.parse("Words."), "Words.").is_empty(),
 		"it knows what the script asks the desk to build (the control: a script that asks nothing)")
 
 
@@ -618,7 +618,7 @@ func _remade_live() -> void:
 	md._subs = subs
 	md._doc_key = ""
 	md._ensure_doc()
-	var words := DispatchScript.rehearsal(DispatchScript.parse(body), 0.32)
+	var words := ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32)
 	md._now = 4.0
 	md.take_words(words.slice(0, 12))
 	var built_n := md.spine().built_n

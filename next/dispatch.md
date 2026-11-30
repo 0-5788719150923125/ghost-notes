@@ -6,14 +6,13 @@ cables and the printer's paper. The author has watched a first pass of the grid 
 night; everything else awaits the author's eye and ear on a real night, with a real voice and an export.
 
 ## Next
-- A Dispatch note's own walk (`DispatchScript.parse`) runs on the app's thread wherever its text is first asked about; it
-  belongs on a worker.
-- Dispatch onto parts (next/formats_as_data.md, step 1): its devices are parts already; what is left of `DispatchFormat` is
-  glue, then it and `DispatchRows` are deleted.
+- Dispatch onto parts (next/formats_as_data.md, step 1): its devices are parts that bind, pose, plan and read the script for
+  themselves, what a hand carries is `WorkPart`'s; what is left of `DispatchFormat` is the set's dressing, the sound plan and the
+  document's read, then it and `DispatchRows` (a generic card of what a note may set) are deleted.
 - Agents dressing the desk from the note's `desk:` block, as the Letter's set dresser will (letter.md); today only `phones`
   is read from it.
-- The plan made again on the app's thread as a live reading comes near (`DispatchFormat._build_plan`): make it cheaper, as
-  the Letter's desk indexes its actions by page and kind, or move it to a worker.
+- The plan made again on the app's thread as a live reading comes near (`SpinePart.plan`, then each part's `planned()`): make
+  it cheaper, as the Letter's desk indexes its actions by page and kind, or move it to a worker.
 - An imported clip's sound, kept beside its frames (`Illustrations.clip_of`'s `sound`), heard from its screen.
 - The tablet format's other marks on the desk's tablet once a script uses them: a tab switched back to, `landscape`,
   `notify:` and `redirect` (`TabletScript` reads them; the desk's tablet does not play them).

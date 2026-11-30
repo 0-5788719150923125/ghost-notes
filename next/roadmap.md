@@ -5,8 +5,9 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 
 ## By part
 
-- **Formats as data** (formats_as_data.md) - Dispatch's moves as Work acts and its own parts; the desk family's marks as laws; Table's
-  parts off TableWork; the reading formats as parts; then the rules in docs.py, and everything else as data.
+- **Formats as data** (formats_as_data.md) - a generic card of what a note may set (retires the Dispatch and Studio cards); the
+  desk pen's plan as a placing part; Studio's verbs as Work laws; Table's parts off TableWork; the reading formats as parts; then
+  the rules in docs.py, and everything else as data.
 - **The docs** (docs.md) - the remaining pages as data, the line width check and formatter, guides, every header to its full shape.
 - **The framework** (framework.md) - a GPU test over a whole Studio episode, Studio's sound bodies, a tool-and-card parity check.
 - **Table** (cards.md, table_work.md, table_physics.md) - verbs that find their own geometry; one model of where a thing is; card

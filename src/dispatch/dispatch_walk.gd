@@ -26,7 +26,7 @@ func _init(of_films := Callable()) -> void:
 func spoken(text: String, _title: String) -> Dictionary:
 	var f: Dictionary = films.call() if films.is_valid() else {}
 	var s: Dictionary = sounds.call(text) if sounds.is_valid() else {}
-	var key := text + "\n" + JSON.stringify(DispatchScript.lengths_of(f)) + JSON.stringify(s)
+	var key := text + "\n" + JSON.stringify(FilmsPart.lengths_of(f)) + JSON.stringify(s)
 	if not _asked or key != _of:
 		_of = key
 		_said = DispatchScript.speakable(text, f, s)

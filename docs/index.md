@@ -8,7 +8,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Components](components.md) (18 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Scene catalog](scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Formats](formats.md) () - what a note is shown in.
-- [Format parts](parts.md) (24 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Format parts](parts.md) (29 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Filters](filters.md) (9 filters) - the post-process over the whole picture.
 - [Layers](layers.md) (22 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
@@ -466,6 +466,7 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`act_plan.gd`](../src/world/act_plan.gd) **ActPlan** - what a format's hands play, worked out ONE way for its card and its scene
 - [`attention_part.gd`](../src/world/attention_part.gd) **AttentionPart** - the world's eye turned to what the show attends to, a part any format with a world and a set names
 - [`bristles.gd`](../src/world/bristles.gd) **Bristles** - a brush's hairs
+- [`carry_ways.gd`](../src/world/carry_ways.gd) **CarryWays** - the ways a thing is carried over a set
 - [`censor_part.gd`](../src/world/censor_part.gd) **CensorPart** - marked words hidden over the finished frame wherever the eye sees them on a screen
 - [`clock_part.gd`](../src/world/clock_part.gd) **ClockPart** - a flip clock over show time
 - [`contact_sounds.gd`](../src/world/contact_sounds.gd) **ContactSounds** - what hands do heard
@@ -476,6 +477,7 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`face_form.gd`](../src/world/face_form.gd) **FaceForm** - a mask
 - [`films_part.gd`](../src/world/films_part.gd) **FilmsPart** - what a world's screens play over show time
 - [`flip_screen.gd`](../src/world/flip_screen.gd) **FlipScreen** - a recording camera's flip screen
+- [`frame_pictures.gd`](../src/world/frame_pictures.gd) **FramePictures** - pictures over the whole frame, as any format shows them (a letter's flashbacks, a dispatch night's passages)
 - [`fur_strands.gd`](../src/world/fur_strands.gd) **FurStrands** - a part's fur as strands
 - [`glass.gd`](../src/world/glass.gd) **Glass** - a picture shown on a thing's face, as a screen's glass shows it
 - [`hand_acts.gd`](../src/world/hand_acts.gd) **HandActs** - what hands nobody sees do to the things of a format's world
@@ -483,8 +485,10 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`head_part.gd`](../src/world/head_part.gd) **HeadPart** - the world's eye as a person's head, performed over the words, a part any format with a world and a set names
 - [`intro_blur.gd`](../src/world/intro_blur.gd) **IntroBlur** - the intro's blur
 - [`lamp_part.gd`](../src/world/lamp_part.gd) **LampPart** - a lamp switched on and off over show time
+- [`lift_part.gd`](../src/world/lift_part.gd) **LiftPart** - a thing lifted to the mouth and drunk from
 - [`light_shafts.gd`](../src/world/light_shafts.gd) **LightShafts** - shafts of light through haze (`Surroundings`' `shafts`), as sunlight through a window, a crack or leaves is
 - [`lights.gd`](../src/world/lights.gd) **Lights** - what lights a scene, and how that light moves
+- [`live_view_part.gd`](../src/world/live_view_part.gd) **LiveViewPart** - the world seen live by a second camera, for a screen that shows it
 - [`motions.gd`](../src/world/motions.gd) **Motions** - work at the table as data
 - [`opening_part.gd`](../src/world/opening_part.gd) **OpeningPart** - how a format with a world of its own opens and closes
 - [`ornament_library.gd`](../src/world/ornament_library.gd) **OrnamentLibrary** - surfaces written by an agent, kept to wear on any prop
@@ -492,6 +496,7 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`oscilloscope.gd`](../src/world/oscilloscope.gd) **Oscilloscope** - what a receiver's oscilloscope draws (`ReceiverPart`)
 - [`pen_pace.gd`](../src/world/pen_pace.gd) **PenPace** - when a pen writing by itself draws what the voice says, pure
 - [`phones_part.gd`](../src/world/phones_part.gd) **PhonesPart** - flip phones over show time
+- [`pictures_part.gd`](../src/world/pictures_part.gd) **PicturesPart** - the pictures over the whole frame a script's passages are read over
 - [`power_part.gd`](../src/world/power_part.gd) **PowerPart** - the grid a world runs on, over show time
 - [`printer_part.gd`](../src/world/printer_part.gd) **PrinterPart** - a dot-matrix printer over show time
 - [`prop_makes.gd`](../src/world/prop_makes.gd) **PropMakes** - the parts a scene gives a prop to play (a role
@@ -505,6 +510,7 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`rides.gd`](../src/world/rides.gd) **Rides** - what the table is aboard when the reading is somewhere that moves (a train, a car, a cart behind horses, a boat, a plane)
 - [`screen_part.gd`](../src/world/screen_part.gd) **ScreenPart** - a recording camera's flip screen in a format's world, a part a format with a camera among its things names
 - [`screens_part.gd`](../src/world/screens_part.gd) **ScreensPart** - what a world's little screens show over show time
+- [`script_walk.gd`](../src/world/script_walk.gd) **ScriptWalk** - a note's script walked block by block
 - [`sdr_waterfall.gd`](../src/world/sdr_waterfall.gd) **SdrWaterfall** - what a little modern screen on a receiver shows (`ReceiverPart`)
 - [`set_part.gd`](../src/world/set_part.gd) **SetPart** - a set
 - [`set_places.gd`](../src/world/set_places.gd) **SetPlaces** - what any part may ask of where a set's things stand
@@ -523,8 +529,10 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`title_card.gd`](../src/world/title_card.gd) **TitleCard** - the channel's name over the picture while the intro holds, and its byline under it ("with Pen & Ink"), on a soft shade with a halo round every letter, so it reads over whatever is behind it
 - [`vessel.gd`](../src/world/vessel.gd) **Vessel** - the inside of a hollow part, what a liquid fills
 - [`winds.gd`](../src/world/winds.gd) **Winds** - the air moving over a scene
+- [`words_part.gd`](../src/world/words_part.gd) **WordsPart** - acts placed on the voice's words
 - [`work.gd`](../src/world/work.gd) **Work** - acts played on things over show time
 - [`work_laws.gd`](../src/world/work_laws.gd) **WorkLaws** - the laws an act's tracks follow, worked
+- [`work_part.gd`](../src/world/work_part.gd) **WorkPart** - what a hand carries in a world, moved by the one act engine
 - [`world_part.gd`](../src/world/world_part.gd) **WorldPart** - the 3D world a format is seen in, a part any format with one names first in its definition
 
 ### `table/` - The table

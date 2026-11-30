@@ -134,15 +134,10 @@ const ID := "^[a-z0-9][a-z0-9_*-]*$"
 ## A cell of a body row, as a `select:` reads one: words parted by one or two spaces (three or more part two cells).
 const CELL := "\\S+(?: {1,2}\\S+)*"
 
-static var _re := {}
 
-
+## [param pattern] compiled once ([method Manuscript._rx], safe from a worker).
 static func _rx(pattern: String) -> RegEx:
-	if not _re.has(pattern):
-		var r := RegEx.new()
-		r.compile(pattern)
-		_re[pattern] = r
-	return _re[pattern]
+	return Manuscript._rx(pattern)
 
 
 ## The note's `terminal:` block: `{title, width, keys: {key: id}}` (keys lowered).

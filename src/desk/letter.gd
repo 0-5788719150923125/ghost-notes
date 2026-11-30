@@ -26,10 +26,10 @@ class_name LetterFormat
 ## thought, a point and a tap move where it looks only.
 ##
 ## A picture (`<!-- image (full): -->` ... `<!-- /image -->`) fades up over the desk as its passage begins, moves slowly
-## ([constant MOVES]: a pan its length guessed from the script, never from the voice's times) and fades back as it ends;
-## the pen writes on under it. A picture whose passage begins where the last one's ends (`blend`) comes up over it, the one
-## under held whole, so the page is never seen between them ([method pictures_at]). A hesitation before a picture's mark
-## brings it up as the pen is taken up again, [constant RESUME_LEAD] before the voice goes on.
+## ([constant FramePictures.MOVES]: a pan its length guessed from the script, never from the voice's times) and fades back as it
+## ends; the pen writes on under it. A picture whose passage begins where the last one's ends (`blend`) comes up over it, the one
+## under held whole, so the page is never seen between them ([method pictures_at]). A hesitation before a picture's mark brings it
+## up as the pen is taken up again, [constant RESUME_LEAD] before the voice goes on.
 ##
 ## A still (`<!-- still -->`): from the mark to the next written line the camera frames the last drawing on the page, its
 ## wander stopped, the pen off the pad. The subtitles caption only what cannot be read on the page ([method _captioned]).
@@ -52,18 +52,6 @@ const LINE_RETURN := 2600.0
 ## A picture: its fade (seconds) - up, out from just after its passage's last word, the voice resting until it is gone,
 ## and over the picture before it ([constant LetterScript.IMAGE_FADE]).
 const IMAGE_FADE := LetterScript.IMAGE_FADE
-## How a picture moves while it is up, each a row: how big it is at its start and at its end (a share over just covering
-## the screen) and how far it drifts across what is left over of it (a share of that slack, at the least and the most).
-## Each picture takes one by the seed, never the one the picture before it took, and drifts at least a quarter turn away
-## from that one's way ([method moves_of]).
-const MOVES := {
-	"in": {"label": "Closer", "blurb": "Comes slowly closer, drifting a little across.",
-		"grow": [1.04, 1.16], "drift": [0.4, 0.7]},
-	"out": {"label": "Back", "blurb": "Starts close and slowly draws back, drifting a little across.",
-		"grow": [1.16, 1.04], "drift": [0.4, 0.7]},
-	"across": {"label": "Across", "blurb": "Held a little close and carried slowly across.",
-		"grow": [1.15, 1.15], "drift": [0.8, 1.0]},
-}
 ## The tap: where the top comes down - by the line last written, where the camera is (px of the page: on the paper a rule
 ## and a half under it, toward the right; or on the desk beside the pad, level with it), how long it takes to turn the pen
 ## over and back, how many taps, how high it lifts between them (m), and the pen's lean as it is held upside down (from
@@ -111,32 +99,11 @@ const LET_GO_LEAD := 3.0
 ## default; named there, the format would pull the reading's autoloads into every test that builds it).
 const HESITATE := 1.5
 
-## The plate the pictures are shown on, over the desk ([method _show_picture]): each up, bottom first.
-class Plate extends Node2D:
-	var layers: Array = []          # {tex, alpha, grow, drift}
-
-	func _draw() -> void:
-		var view := get_viewport_rect().size
-		var cover := LetterFormat.cover_of(layers)
-		if cover <= 0.0:
-			return
-		draw_rect(Rect2(Vector2.ZERO, view), Color(0.0, 0.0, 0.0, cover))
-		for l in layers:
-			var tex: Texture2D = l["tex"]
-			var ts := tex.get_size()
-			if ts.x <= 0.0 or ts.y <= 0.0:
-				continue
-			var size := ts * maxf(view.x / ts.x, view.y / ts.y) * float(l["grow"])
-			var slack := size - view
-			var at := -slack * 0.5 + slack * 0.5 * (l["drift"] as Vector2)
-			draw_texture_rect(tex, Rect2(at, size), false, Color(1.0, 1.0, 1.0, float(l["alpha"])))
-
-
 var _spans: Array = []
 var _pictures := {}            # an image's key -> its texture
 var _written_words := PackedByteArray()  # a spoken word -> 1 when a line of the letter writes it
 var _pauses := {}              # a spoken word a hesitation follows -> true ([member LetterScript] `pauses`)
-var _plate: Plate
+var _plate: FramePictures.Plate
 var _still_from := -1.0        # when the still up now began (its wander's time), -1 for none
 var _inks := PackedStringArray([""])   # each pen's ink ([method LetterScript.pens_of]); pen 0 the desk's own, [member _pen]
 var _more_pens: Array = []     # the pens past the desk's own, lying by it ([constant DeskLook.PEN_APART])
@@ -153,28 +120,10 @@ var _hand := 1
 
 func mount(st: SubViewport) -> void:
 	super.mount(st)
-	_plate = Plate.new()
+	_plate = FramePictures.Plate.new()
 	_plate.material = ShaderMaterial.new()
-	(_plate.material as ShaderMaterial).shader = _plate_shader()
+	(_plate.material as ShaderMaterial).shader = FramePictures.plate_shader()
 	add_child(_plate)
-
-
-## A flashback's look: the edges dimmed, the color a little warmer and quieter than the desk's. A canvas shader's COLOR
-## comes in with the texture already in it, so the picture is never sampled again here (that would square every value).
-static func _plate_shader() -> Shader:
-	var sh := Shader.new()
-	sh.code = """shader_type canvas_item;
-void fragment() {
-	vec4 c = COLOR;
-	vec2 q = SCREEN_UV - 0.5;
-	float v = 1.0 - smoothstep(0.32, 0.78, length(q * vec2(1.0, 0.8)));
-	float g = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-	c.rgb = mix(vec3(g), c.rgb, 0.82) * vec3(1.03, 1.0, 0.95);
-	c.rgb *= mix(0.62, 1.0, v);
-	COLOR = c;
-}
-"""
-	return sh
 
 
 # --- the document ------------------------------------------------------------------------------
@@ -236,7 +185,7 @@ func load_letter(source: String, letter: Dictionary, start := PackedStringArray(
 	for i in _actions.size():
 		if String((_actions[i] as Dictionary)["kind"]) == "swap":
 			_swaps.append(i)
-	var moves := moves_of(_spans, _hand)
+	var moves := FramePictures.moves_of(_spans, _hand)
 	for i in moves.size():
 		if not (moves[i] as Dictionary).is_empty():
 			(_spans[i] as Dictionary)["move"] = moves[i]
@@ -258,9 +207,9 @@ func load_letter(source: String, letter: Dictionary, start := PackedStringArray(
 	for p in parsed["ignored"]:
 		push_warning("ghost: letter - %s is in a paragraph the pen writes or draws through, and is not made" % p)
 	var spoken: PackedStringArray = parsed["spoken"]
-	_spoken_n = spoken.size()
+	spine().spoken_n = spoken.size()
 	_written_words = PackedByteArray()
-	_written_words.resize(_spoken_n)
+	_written_words.resize(spine().spoken_n)
 	_pauses = {}
 	for h in parsed.get("pauses", []):
 		_pauses[int(h)] = true
@@ -268,7 +217,7 @@ func load_letter(source: String, letter: Dictionary, start := PackedStringArray(
 	for a in _actions:
 		var act: Dictionary = a
 		if String(act["kind"]) == "pad-text":
-			for k in range(int(act.get("after", 0)), mini(int(act.get("after", 0)) + int(act.get("span", 0)), _spoken_n)):
+			for k in range(int(act.get("after", 0)), mini(int(act.get("after", 0)) + int(act.get("span", 0)), spine().spoken_n)):
 				_written_words[k] = 1
 	_load_pictures(letter.get("pictures", {}) if letter.get("pictures") is Dictionary else {})
 	_begin(spoken, start, near, func() -> PackedFloat32Array: return DeskScript.word_starts(parsed))
@@ -319,7 +268,7 @@ func _window(sp: Dictionary) -> Vector2:
 	var to := int(sp["to"])
 	if String(sp["kind"]) == "still":
 		var a := _guess(from - 1, true) if from > 0 else 0.0
-		var b := _guess(to, false) if to < _spoken_n else INF
+		var b := _guess(to, false) if to < spine().spoken_n else INF
 		return Vector2(a, b)
 	return Vector2(_guess(from, false), _guess(to - 1, true))
 
@@ -336,11 +285,11 @@ func _show_picture() -> void:
 		_plate.queue_redraw()
 
 
-## What the screen shows of the pictures at [member _now], bottom first: each `{key, alpha, grow, drift}` - faded in as it
-## comes up ([method _comes_up]), over the desk or over the picture before it (which is held whole under it until it is
-## in), and out after the passage's last word, unless the next comes up over it there; grown and drifted along its move
-## ([constant MOVES]) by how far through the passage the script says it is. Only a picture there is a file for is shown.
-## Pure: a function of the voice's times.
+## What the screen shows of the pictures at [member _now], bottom first: each `{key, alpha, grow, drift}` - faded in as it comes
+## up ([method _comes_up]), over the desk or over the picture before it (which is held whole under it until it is in), and out
+## after the passage's last word, unless the next comes up over it there; grown and drifted along its move ([constant
+## FramePictures.MOVES]) by how far through the passage the script says it is. Only a picture there is a file for is shown. Pure:
+## a function of the voice's times.
 func pictures_at() -> Array:
 	var shown: Array = []
 	for s in _spans:
@@ -389,46 +338,10 @@ func picture_at() -> Dictionary:
 	return up.back() if not up.is_empty() else {"key": "", "alpha": 0.0, "grow": 1.0, "drift": Vector2.ZERO}
 
 
-## How much of the screen [param layers] (each with an `alpha`) cover, one over another: 0 the desk, 1 none of it.
-static func cover_of(layers: Array) -> float:
-	var through := 1.0
-	for l in layers:
-		through *= 1.0 - clampf(float((l as Dictionary)["alpha"]), 0.0, 1.0)
-	return 1.0 - through
-
-
 ## What this format shows as pictures ([method Format.pictures_of], the note's Pictures card): every picture a passage is
 ## read over, each over the whole screen - never a sketch, which the pen draws ([LetterSketches]).
 static func pictures_in(body: String) -> Array:
 	return Manuscript.images(LetterScript.pictures_only(body))
-
-
-## Each picture's move by [param spans]' index (`{}` for a span that is no picture): `{kind, grow, way, drift}` - a row of
-## [constant MOVES] drawn from [param seed] and the picture's place in the letter, never the row the picture before it
-## took, `grow` its start and end, `way` its drift's direction (at least a quarter turn from the one before), `drift` how
-## far along it.
-static func moves_of(spans: Array, seed: int) -> Array:
-	var out: Array = []
-	var last := ""
-	var angle := INF
-	var n := 0
-	for s in spans:
-		var sp: Dictionary = s
-		if String(sp["kind"]) != "image":
-			out.append({})
-			continue
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash(["letter-picture", seed, n])
-		n += 1
-		var kinds: Array = MOVES.keys().filter(func(k: String) -> bool: return k != last)
-		var kind := String(kinds[rng.randi() % kinds.size()])
-		var row: Dictionary = MOVES[kind]
-		angle = rng.randf() * TAU if angle == INF else angle + rng.randf_range(PI * 0.5, PI * 1.5)
-		var drift: Array = row["drift"]
-		out.append({"kind": kind, "grow": Vector2(float(row["grow"][0]), float(row["grow"][1])),
-			"way": Vector2.from_angle(angle), "drift": rng.randf_range(float(drift[0]), float(drift[1]))})
-		last = kind
-	return out
 
 
 ## When a line may begin: as the voice begins the word [constant LetterScript.AHEAD_WORDS] before its first; for a
@@ -603,9 +516,9 @@ func bind_captions(subs) -> bool:
 ## yes (the page is not seen); else only when some word of it is not written on the page (a thought, a thought said as a
 ## sketch is drawn, a word the voice says that no line has).
 func _captioned(w0: int, w1: int, _t: float) -> bool:
-	if cover_of(pictures_at()) >= 0.5:
+	if FramePictures.cover_of(pictures_at()) >= 0.5:
 		return true
-	var map: Array = _follower.map
+	var map: Array = spine().follower.map
 	for w in range(w0, w1 + 1):
 		var si := int(map[w]) if w >= 0 and w < map.size() else -1
 		if si < 0:
@@ -617,10 +530,10 @@ func _captioned(w0: int, w1: int, _t: float) -> bool:
 
 ## The close waits for the pen: down to black over the outro once the last word is said and the last thing written is done.
 func _end_fade() -> float:
-	var last := _follower.known_last()
-	if _spoken_n == 0 or last < _spoken_n - 1:
+	var last := spine().follower.known_last()
+	if spine().spoken_n == 0 or last < spine().spoken_n - 1:
 		return 1.0
-	var end := _follower.st1[last]
+	var end := spine().follower.st1[last]
 	if _now < end:
 		return 1.0          # nothing fades before the last word is said: the plan is not walked every frame
 	for p in _plan:
@@ -656,7 +569,7 @@ func _parks(last: int, next: int) -> bool:
 		return true
 	var a: Dictionary = _actions[last]
 	var from := int(a.get("after", 0)) + int(a.get("span", 0))
-	var to := _spoken_n if next < 0 else int((_actions[next] as Dictionary).get("after", 0))
+	var to := spine().spoken_n if next < 0 else int((_actions[next] as Dictionary).get("after", 0))
 	for s in _spans:
 		var sp: Dictionary = s
 		if String(sp["kind"]) == "still" and int(sp["from"]) >= from and int(sp["from"]) <= to:
@@ -931,7 +844,7 @@ func _letting_go(page: int, ta: float) -> float:
 ## rests the script writes before the words to come ([method rests_of]) - never quicker than the desk's steady guess
 ## ([constant DeskScript.EST_WORD] a word), which counts no rest.
 func _turn_guess(si: int) -> float:
-	var known := _follower.known_last()
+	var known := spine().follower.known_last()
 	if known < 1 or si <= known or si >= _rests.size():
 		return _guess(si, false)
 	var back := maxi(known - PACE_WORDS, 0)

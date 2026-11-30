@@ -3,8 +3,8 @@ class_name CensorPart
 
 ## CensorPart - marked words hidden over the finished frame wherever the eye sees them on a screen (next/formats_as_data.md): each
 ## run a box cracked into flat shards the color of the frame under it ([Redaction]), drawn after the world and before a picture
-## over the whole frame. The format hands it each frame the runs on its screens ([method cover]: each `{rect, key, size, line}` in
-## a screen's px, with the glass it is on and how that glass bulges) and the eye.
+## over the whole frame. Each frame it gathers the runs each part has on its screens (its `censored(t)`: each `{rect, key, size,
+## line}` in a screen's px, with the glass it is on and how that glass bulges) and hides them where the format's eye sees them.
 ##
 ## Test: tests/dispatch/dispatch_redact_check.gd (the overlay), tests/dispatch/dispatch_check.gd (the Dispatch desk's).
 
@@ -31,3 +31,12 @@ func covered() -> Array:
 ## Whether anything is hidden this frame.
 func showing() -> bool:
 	return _over != null and _over.visible
+
+
+## The runs every part has hidden at [param t] (its `censored(t)`), covered where the eye sees them.
+func pose(t: float) -> void:
+	var runs: Array = []
+	for p in format.parts:
+		if p.has_method("censored"):
+			runs.append_array(p.call("censored", t))
+	cover(runs, null, 0.0, format.world_camera, t)

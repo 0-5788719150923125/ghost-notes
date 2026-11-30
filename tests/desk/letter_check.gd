@@ -273,7 +273,7 @@ func _run() -> void:
 ## samples TEXTURE again squares every value (control: the line that did, which must fail).
 func _plate_once() -> void:
 	var resamples := func(code: String) -> bool: return code.contains("texture(TEXTURE")
-	_check(not resamples.call(LetterFormat._plate_shader().code), "a picture over the desk is taken once, never squared")
+	_check(not resamples.call(FramePictures.plate_shader().code), "a picture over the desk is taken once, never squared")
 	_check(resamples.call("void fragment() {\n\tvec4 c = texture(TEXTURE, UV) * COLOR;"),
 		"...its control: a shader that samples it again is caught")
 
@@ -1117,7 +1117,8 @@ func _clock() -> void:
 		live._now = float((words[n - 1] as Dictionary)["t1"])
 		live.take_words(words.slice(0, n))
 		live.page_state(live._pages().x)
-	_check(live._built_n == words.size(), "a live reading, its words a few at a time, is planned again over every kind of action")
+	_check(live.spine().built_n == words.size(),
+		"a live reading, its words a few at a time, is planned again over every kind of action")
 	live._pad.free()
 	live.free()
 	m._pad.free()
@@ -1173,13 +1174,13 @@ func _pictures() -> void:
 	var t := first_up
 	while t <= last_out:
 		m._now = t
-		least = minf(least, LetterFormat.cover_of(m.pictures_at()))
+		least = minf(least, FramePictures.cover_of(m.pictures_at()))
 		t += 0.05
 	var gap := INF
 	t = last_out
 	while t < t_end.call(int(pics[3]["from"])):
 		m._now = t
-		gap = minf(gap, LetterFormat.cover_of(m.pictures_at()))
+		gap = minf(gap, FramePictures.cover_of(m.pictures_at()))
 		t += 0.05
 	_check(least > 0.999 and gap == 0.0,
 		"nothing of the page shows through a run of three pictures (at least %.4f covered), where it comes back before one after a written line (the control)" % least)
@@ -1190,14 +1191,14 @@ func _pictures() -> void:
 	var unlike := true
 	var kinds := {}
 	for sd in range(40):
-		var mv := LetterFormat.moves_of(d["spans"], sd).filter(func(x: Dictionary) -> bool: return not x.is_empty())
+		var mv := FramePictures.moves_of(d["spans"], sd).filter(func(x: Dictionary) -> bool: return not x.is_empty())
 		for i in mv.size():
 			kinds[String(mv[i]["kind"])] = true
 			if i > 0:
 				unlike = unlike and String(mv[i]["kind"]) != String(mv[i - 1]["kind"]) \
 					and absf((mv[i]["way"] as Vector2).angle_to(mv[i - 1]["way"])) >= PI * 0.5 - 0.001
-	var same := LetterFormat.moves_of(d["spans"], 3) == LetterFormat.moves_of(d["spans"], 3)
-	_check(unlike and kinds.size() == LetterFormat.MOVES.size() and same,
+	var same := FramePictures.moves_of(d["spans"], 3) == FramePictures.moves_of(d["spans"], 3)
+	_check(unlike and kinds.size() == FramePictures.MOVES.size() and same,
 		"no picture moves as the one before it, nor drifts within a quarter turn of its way; every move is taken; a seed is the same moves")
 	m._now = t_end.call(int(pics[1]["from"])) + 0.5
 	var early: Dictionary = m.picture_at()
@@ -1253,7 +1254,7 @@ func _hesitant_picture() -> void:
 		var t := you
 		while t < resumed:
 			m._now = t
-			most = maxf(most, LetterFormat.cover_of(m.pictures_at()))
+			most = maxf(most, FramePictures.cover_of(m.pictures_at()))
 			t += 0.05
 		m._now = resumed + LetterFormat.IMAGE_FADE + 0.01
 		var whole: float = alpha_of.call(m, String(pics[0]["key"]))
@@ -1265,7 +1266,7 @@ func _hesitant_picture() -> void:
 		t = form
 		while t < resumed2:
 			m._now = t
-			least = minf(least, LetterFormat.cover_of(m.pictures_at()))
+			least = minf(least, FramePictures.cover_of(m.pictures_at()))
 			second = maxf(second, alpha_of.call(m, String(pics[1]["key"])))
 			t += 0.05
 		m._now = resumed2 + LetterFormat.IMAGE_FADE + 0.01
@@ -1276,7 +1277,7 @@ func _hesitant_picture() -> void:
 		# a live reading that has heard no word past the hesitation yet
 		var live: LetterFormat = made.call(words.slice(0, int(pics[0]["from"])))
 		live._now = you + 2.0
-		var live_cover := LetterFormat.cover_of(live.pictures_at())
+		var live_cover := FramePictures.cover_of(live.pictures_at())
 		(live.feed as ShowFeed).free()
 		live.free()
 		got[text] = {"marked": pics.map(func(x: Dictionary) -> bool: return bool(x.get("after_hesitation", false))),

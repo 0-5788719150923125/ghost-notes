@@ -763,6 +763,18 @@ def check_framework() -> None:
     for rel, k in part_rows.items():
         if not re.search(r"^extends FormatPart", scripts.get(rel, ""), re.M):
             warn(f"src/formats/format_part.gd: FormatPart.PARTS '{k}' names {rel}, which is no FormatPart")
+    # A QUESTION ASKED THROUGH THE FORMAT HAS ONE ANSWER IN A DEFINITION: `Format.asked` takes the first part that answers, so two
+    # parts of one definition answering what is asked is a wrong answer waiting (name the question for what it asks)
+    every = "\n".join(scripts.values())
+    asked = set(re.findall(r'\.asked\("(\w+)"', every))
+    for key, row in format_definitions().items():
+        names = [str(p.get("part", "")) for p in row.get("parts", []) if isinstance(p, dict)]
+        for q in sorted(asked):
+            who = [n for n in names if re.search(r"^(?:static )?func %s\(" % q,
+                scripts.get(str(format_parts().get(n, {}).get("script", "")).replace("res://", "", 1), ""), re.M)]
+            if len(who) > 1:
+                warn(f"data/formats/{key}.json: parts {', '.join(who)} each answer `{q}`, which a part asks through the format: "
+                    "one answers it, or the question is named for what it asks")
     # A PART NEVER NAMES ANOTHER PART'S CLASS: what parts share goes through the format (`Format.where`, `part_settings`, a duck
     # question) or a library under both (SetPlaces)
     part_classes = {}

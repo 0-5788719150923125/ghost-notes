@@ -46,7 +46,7 @@ func lit_at(t: float) -> float:
 
 ## What it feeds its thing at [param t]: how lit (`lit`).
 func feeds(t: float) -> Dictionary:
-	return {String(setting("role")): {"lit": lit_at(t)}}
+	return {String(setting("role")): {"lit": lit_at(t) * float(format.asked("lamp_share", [], 1.0)) * format.grid(t)}}
 
 
 ## Its click at each lamp act, where its thing stands.
@@ -70,3 +70,24 @@ func looks_for(i: int, spot: Callable) -> Array:
 	if i >= acts.size() or t0s[i] == INF or String((acts[i] as Dictionary)["kind"]) != "lamp":
 		return []
 	return [{"t0": t0s[i], "t1": t0s[i] + float((acts[i] as Dictionary)["len"]) / sps[i] + 2.5, "spot": spot.call("home", 0.0)}]
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"lamp": "mark_lamp"}
+## The lamp: the voice's rest (its click is its part's, [LampPart]).
+const LAMP := 0.8
+
+
+## The `lamp` mark ([ScriptWalk]).
+static func mark_lamp(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var said := arg.strip_edges().to_lower()
+	if not said in ["on", "off"]:
+		c.warnings.append("lamp: %s - the lamp is on or off" % said)
+		return
+	c.act(at, {"kind": "lamp", "on": said == "on"}, LAMP, LAMP)
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: the whole view, as the lamp goes on or off.
+func look_key(a: Dictionary) -> String:
+	return "home" if String(a["kind"]) == "lamp" else ""

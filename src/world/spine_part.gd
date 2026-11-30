@@ -6,14 +6,16 @@ class_name SpinePart
 ## [RestsPart]) and asks the format what follows from where they fell (its `planned()`), again only as more is heard; and it
 ## answers the opening and the close: the fades and the black (`fade` acts: `to` black or up, over `secs`), the opening's moment
 ## (a settle before the first word or the first act, [method Openings.settle]), where the close begins (the last word and what is
-## done after it) and the focus pull as the black has it. The format hands it the words its document says ([method begin]).
+## done after it) and the focus pull as the black has it. The format (or the part reading its document) hands it the words that
+## document says ([method follow_words], through [method Format.asked]).
 ##
 ## A pure function of the acts as placed ([method Format.act_plan]) and the words heard: a render draws what the live reading
 ## drew. More heard far ahead of the show's time changes nothing seen or heard yet: in the app the plan is made again as the
 ## reading comes within `plan_ahead` of what it knows, never for every sentence a paused reading makes; a render and a test make
 ## it at once.
 ##
-## Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the Dispatch desk's plan and its blacks).
+## Test: tests/world/spine_unit.gd (its phases), tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the
+## Dispatch desk's plan and its blacks), tests/studio/studio_live_check.gd, tests/desk/letter_check.gd.
 
 const FIELDS := {
 	"plan_ahead": {"label": "Plan ahead", "type": "num", "default": 60.0,
@@ -24,6 +26,8 @@ const FIELDS := {
 		"blurb": "A show that opens in the black goes down to it from this long before its opening, as its title goes (seconds)."},
 	"black_tail": {"label": "Black by", "type": "num", "default": 0.3,
 		"blurb": "...and is black this long after it (seconds)."},
+	"captions": {"label": "Captions", "type": "bool", "default": true,
+		"blurb": "Whether the spine says which words are captioned (off: the format shows its words its own way)."},
 }
 
 ## The plan made at once in a test running in the tree, as in the app (a test that times what a live reading holds back).
@@ -50,7 +54,8 @@ var _fades_of: Array = []
 ## a reading started part way (-1 from the top; [param est] each word's moment as a steady voice says them, [param since] how far
 ## into the reading it starts), [param opens_dark] where the show opens in the black, [param part_way] where the reading began
 ## part way (its start found or not): nothing planned yet.
-func begin(spoken: PackedStringArray, sentence_ends: PackedByteArray, from := -1, est := PackedFloat32Array(), since := 0.0,
+func follow_words(spoken: PackedStringArray, sentence_ends: PackedByteArray, from := -1, est := PackedFloat32Array(),
+	since := 0.0,
 		opens_dark := false, part_way := false) -> void:
 	spoken_n = spoken.size()
 	ends = sentence_ends
@@ -63,7 +68,7 @@ func begin(spoken: PackedStringArray, sentence_ends: PackedByteArray, from := -1
 
 
 ## The words heard so far, matched, and the plan made again where more came ([param again]: the show was sought back, and what had
-## begun lets go).
+## begun lets go); the format and its parts told before ([method _tell]).
 func take_words(words: Array, again: bool) -> void:
 	var placer := _placer()
 	if again:
@@ -72,8 +77,12 @@ func take_words(words: Array, again: bool) -> void:
 		built_n = -1
 	var grown := words.size() != built_n
 	var more := built_n > 0 and words.size() > built_n
-	if grown and not more and placer != null:
-		placer.call("forget_begun")
+	if grown and not more:
+		if placer != null:
+			placer.call("forget_begun")
+		_tell("forget_past")
+	elif grown:
+		_tell("hold_past")
 	follower.extend(words)
 	if not grown:
 		return
@@ -85,8 +94,8 @@ func take_words(words: Array, again: bool) -> void:
 	plan()
 
 
-## The plan made again: every act placed by the placing part against the words heard, then what follows from where they fell, the
-## format's (its `planned()`).
+## The plan made again: every act placed by the placing part against the words heard, then what follows from where they fell
+## ([method plan_after]).
 func plan() -> void:
 	var known := follower.known_last()
 	var heard := word_t1(known) if known >= 0 else INF
@@ -94,8 +103,47 @@ func plan() -> void:
 	var placer := _placer()
 	if placer != null:
 		placer.call("place", follower, spoken_n, format.now() if format != null else 0.0)
-	if format != null and format.has_method("planned"):
+	plan_after()
+
+
+## What follows from where the acts fell, again (the acts kept where they are: a set stood anew): the format's `planned()` first
+## (what it holds of the plan), then each part's (what it works out from it), then where the eye turns ([method looks], once the
+## eye has its spots: its `has_spots()`), then each part's that times its moves by where the eye is (its `looked()`), then the
+## format's last word (its `all_planned()`: what is heard, what a hand carries).
+func plan_after() -> void:
+	if format == null:
+		return
+	if format.has_method("planned"):
 		format.call("planned")
+	for p in format.parts:
+		if p != self and p.has_method("planned"):
+			p.call("planned")
+	for p in format.parts:
+		if p.has_method("settle") and p.has_method("look_at") and p.has_method("has_spots") and bool(p.call("has_spots")):
+			looks(Callable(p, "spot_of"))
+	for p in format.parts:
+		if p != self and p.has_method("looked"):
+			p.call("looked")
+	if format.has_method("all_planned"):
+		format.call("all_planned")
+
+
+## The words heard so far, handed in by a part reading a document each frame ([method take_words]: the plan made again only where
+## more came).
+func follow_heard(words: Array) -> void:
+	take_words(words, false)
+
+
+## The format, then each part that answers [param what], told it: `hold_past` before more of the same reading is taken (what has
+## begun kept, before the new times move it), `forget_past` before a new one.
+func _tell(what: String) -> void:
+	if format == null:
+		return
+	if format.has_method(what):
+		format.call(what)
+	for p in format.parts:
+		if p != self and p.has_method(what):
+			p.call(what)
 
 
 func _placer() -> FormatPart:
@@ -275,8 +323,8 @@ func black_from(i: int) -> float:
 
 ## Where the eye turns, made again from where the acts fell: every part's looks for each act ([method Format.part_looks]) and the
 ## format's own (its `looks_for(i, spot)`), what happens in the black unseen (a fade up aside); settled and handed to the part
-## that turns the eye (answering `settle` and `look_at`, e.g. [AttentionPart]), the format's last word on them first (its
-## `looks_settled(looks)`). [param spot]: where to look for a key ([method Format.part_looks]'s).
+## that turns the eye (answering `settle` and `look_at`, e.g. [AttentionPart]), the eye's last word on them first (its
+## `looks_settled(looks)`: the next look held for). [param spot]: where to look for a key ([method Format.part_looks]'s).
 func looks(spot: Callable) -> void:
 	var eye: FormatPart = null
 	for p in format.parts:
@@ -303,23 +351,23 @@ func looks(spot: Callable) -> void:
 			(out.back() as Dictionary)["i"] = i
 	var home: Dictionary = spot.call("home", 0.0)
 	out = eye.call("settle", out, home)
-	if format.has_method("looks_settled"):
-		format.call("looks_settled", out)
+	if eye.has_method("looks_settled"):
+		eye.call("looks_settled", out)
 	eye.call("look_at", out, home)
 
 
 ## The words' captions are the spine's to say ([method captioned]): handed to the subtitles where they ask.
 func bind_captions(subs) -> bool:
-	if subs != null and "captions" in subs:
+	if bool(setting("captions")) and subs != null and "captions" in subs:
 		subs.captions = captioned
 	return false
 
 
 ## Whether the words [param w0] to [param w1] (the subtitles' own) are captioned: speech is, unless a picture covers the frame
-## (the format's `covered()`) or every word of it is shown elsewhere - each part's `shown_words()` (`{spoken word: true}`: typed
-## on a glass as it is said, lit on a page as it is read off it).
+## (the format's `frame_covered()`) or every word of it is shown elsewhere - each part's `shown_words()` (`{spoken word: true}`:
+## typed on a glass as it is said, lit on a page as it is read off it).
 func captioned(w0: int, w1: int, _t: float) -> bool:
-	if bool(format.asked("covered", [], false)):
+	if bool(format.asked("frame_covered", [], false)):
 		return true
 	var map: Array = follower.map
 	var shown := {}
@@ -336,3 +384,80 @@ func captioned(w0: int, w1: int, _t: float) -> bool:
 		if not shown.has(si):
 			return true
 	return false
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"fade": "mark_fade"}
+const CLOCK_BEAT := 1.4
+## A fade (seconds): how long the picture takes to go down or come up, bare; on the clock, the beat its cards are held after
+## they turn ([constant ClockPart.TURN]) before the camera eases to the desk. A said line's time this many minutes off the
+## clock is warned of, the clock's time estimated at a steady voice's pace (seconds a word).
+const FADE := 2.0
+const FADE_MOST := 20.0
+## A fade's words: `{to (bool), secs, clock (minutes into the day, -1 for none)}`; {} when it is neither way.
+static func fade_of(arg: String) -> Dictionary:
+	var out := {"secs": FADE, "clock": -1}
+	var parts := arg.split(",", false)
+	if parts.is_empty():
+		return {}
+	var way := String(parts[0]).strip_edges().to_lower().replace(" ", "-")
+	if not way in ["to-black", "from-black"]:
+		return {}
+	out["to"] = way == "to-black"
+	for k in range(1, parts.size()):
+		var p := String(parts[k]).strip_edges()
+		var hm := ScriptWalk.rx("^([0-9]{1,2}):([0-9]{2})$").search(p)
+		if hm != null:
+			out["clock"] = (int(hm.get_string(1)) % 24) * 60 + int(hm.get_string(2)) % 60
+		elif p.is_valid_float():
+			out["secs"] = clampf(float(p), 0.1, FADE_MOST)
+		else:
+			return {}
+	return out
+
+
+## The `fade` mark ([ScriptWalk]).
+static func mark_fade(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var f := fade_of(arg)
+	if f.is_empty():
+		c.warnings.append("fade: %s - to-black or from-black, a time and seconds after it" % arg)
+		return
+	var down := bool(f["to"])
+	if down == c.dark:
+		c.warnings.append("fade: %s while the picture is %s" % [arg, "black" if c.dark else "up"])
+	if not down and c.hush_from >= 0:
+		c.hush(c.hush_from)
+		c.hush_from = -1
+	var secs := float(f["secs"])
+	var turned := float(c.asked("clock_turn", [], 0.0)) + CLOCK_BEAT if int(f["clock"]) >= 0 else 0.0
+	if down and int(f["clock"]) >= 0:
+		c.warnings.append("fade: %s - the clock is shown coming up from black" % arg)
+	c.act(at,
+		{"kind": "fade", "to": down, "secs": secs, "clock": int(f["clock"]) if not down else -1},
+		secs + (0.0 if down else turned), secs + (0.0 if down else turned))
+	c.dark = down
+	c.jump = c.jump or not down
+	c.hush_from = c.actions.size() if down else -1
+
+
+## Does the note open in the black: its first block that shows or says anything a fade up from it?
+static func opens_dark(all: Array) -> bool:
+	for b in all:
+		var blk: Dictionary = b
+		match String(blk["kind"]):
+			"speaker", "heard", "voice":
+				continue
+			"mark":
+				var f := fade_of(String(blk["arg"])) if String(blk["verb"]) == "fade" else {}
+				return not f.is_empty() and not bool(f["to"])
+			_:
+				return false
+	return false
+
+
+## The walk done ([method ScriptWalk.read]): a note left in the black is said so.
+static func walked(c: ScriptWalk) -> void:
+	if c.dark:
+		c.warnings.append("fade: the note ends in the black")

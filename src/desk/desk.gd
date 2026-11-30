@@ -17,7 +17,8 @@ class_name DeskFormat
 ##
 ## A pure function of the voice's time: a pad item is written at `_ink_time`, a function of the words' times and now, so a
 ## seek lands on the page as it was. A reading started mid-way begins where its first words are (`start_words`); the camera
-## alone eases. A live reading's word times arrive a sentence at a time, so a plan made again holds the past ([method
+## alone eases. Its words are followed by its spine ([SpinePart]), which makes the plan again as they come ([method planned]). A
+## live reading's word times arrive a sentence at a time, so a plan made again holds the past (the spine's `hold_past`, [method
 ## _hold_past]): what has begun keeps its start and its page's turn, what is done stays done, a line being written goes on
 ## from where it is ([method _ink_time]). A reading whose times are all known at once (an export) is never planned again.
 ##
@@ -137,11 +138,7 @@ var _doc_key := ""
 var _seed := 1
 var _actions: Array = []           # DeskScript's, laid out
 var _records := {}                 # item id -> its typeset record (a part's box in `anchors`)
-var _spoken_n := 0
 var _strokes := {}                 # item id -> Ink.schedule
-var _follower := ReadingFollower.new()
-var _built_n := -1
-var _midway := false                # the reading started part way (its start words): no intro
 var _plan: Array = []              # per action: {start, end, turn_at} (seconds), INF while not placed
 var _first_pen := 0               # the pen picked up first: the desk's own, or a letter's first ink
 var _held := {}                    # action -> what was shown of it when the plan was made again
@@ -512,15 +509,15 @@ func bind_captions(subs) -> bool:
 func advance(_features, delta: float, _bookend: float) -> void:
 	var t := maxf(feed.show_time(), 0.0)
 	_ensure_doc()
-	super.advance(_features, delta, _bookend)
 	_now = _subs.now() if _subs != null and is_instance_valid(_subs) else t
 	if absf(_now - _last_now) > 1.0:
 		_snap = true
 	if _now < _last_now - 1.0:
 		# back in time: what was shown is not the past any more
 		_held = {}
-		_built_n = -1
+		spine().built_n = -1
 	_last_now = _now
+	super.advance(_features, delta, _bookend)
 	if _subs != null and is_instance_valid(_subs) and not _actions.is_empty():
 		take_words(_subs.words)
 	_show_pages()
@@ -535,25 +532,17 @@ func _exit_tree() -> void:
 
 ## The close: 1 until the lesson is over, then down to black over the outro ([method ShowOpening.end_fade]).
 func _end_fade() -> float:
-	return ShowOpening.end_fade(_now, _follower, _spoken_n, feed.tail())
+	return ShowOpening.end_fade(_now, spine().follower, spine().spoken_n, feed.tail())
 
 
-## The voice's words so far (the overlay's growing `words`), matched, and the plan made again when more came. More of the
-## same reading keeps what the page shows ([method _hold_past]) - taken before the new times are, since they move where a
-## dictation's unheard words were guessed; a new one (fewer words) starts clean. Public for a test, which hands it words
-## as a live reading would.
+## The voice's words so far (the overlay's growing `words`), matched by the spine, and the plan made again when more came. More of
+## the same reading keeps what the page shows ([method hold_past]) - taken before the new times are, since they move where a
+## dictation's unheard words were guessed; a new one (fewer words) starts clean ([method forget_past]). Public for a test, which
+## hands it words as a live reading would.
 func take_words(words: Array) -> void:
-	var grown := words.size() != _built_n
-	if grown:
-		if _built_n > 0 and words.size() > _built_n:
-			_hold_past()
-		else:
-			_held = {}
-	_follower.extend(words)
-	if grown:
-		_built_n = words.size()
-		_build_plan()
-	elif _now >= _guessed_until:
+	var grown := words.size() != spine().built_n
+	spine().take_words(words, false)
+	if not grown and _now >= _guessed_until:
 		# ...a write's end guessed from words not heard yet, overtaken in a pause before they come: made again from now
 		_hold_past()
 		_build_plan()
@@ -566,15 +555,47 @@ func opening_at() -> float:
 	return _opening()
 
 
-func followed() -> Dictionary:
-	return {"follower": _follower, "spoken_n": _spoken_n, "midway": _midway, "heard_n": maxi(_built_n, 0)}
-
-
 ## The name in the pad's own ink ([member look], [OpeningPart]).
 func _tint_title() -> void:
 	var op := part(OpeningPart) as OpeningPart
 	if op != null and op.title() != null and look.has("ink"):
 		op.title().ink = look["ink"]
+
+
+## The plan made again from where the spine has heard to ([SpinePart]): when each action happens.
+func planned() -> void:
+	_build_plan()
+
+
+## More of the same reading is about to be taken: what has begun is kept as it is ([method _hold_past]).
+func hold_past() -> void:
+	_hold_past()
+
+
+## A new reading: nothing of the past is kept.
+func forget_past() -> void:
+	_held = {}
+
+
+## The spine that follows the words ([SpinePart]): its definition's, or, for a desk made bare (a test's), one stood up as its
+## definition has it (the desk's where it has none of its own).
+func spine() -> SpinePart:
+	if _spine == null or not is_instance_valid(_spine):
+		_spine = part(SpinePart) as SpinePart
+		if _spine == null:
+			var own: Array = []
+			for k in [key, "desk"]:
+				for e in (Format.REGISTRY.get(k, {}) as Dictionary).get("parts", []):
+					if e is Dictionary and String((e as Dictionary).get("part", "")) == "spine":
+						own.append(e)
+				if not own.is_empty():
+					break
+			Format.assemble({"parts": own}, self)
+			_spine = part(SpinePart) as SpinePart
+	return _spine
+
+
+var _spine: SpinePart = null
 
 
 func _opening() -> float:
@@ -633,11 +654,9 @@ func load_lesson(source: String, desk: Dictionary, start := PackedStringArray(),
 ## top then [param est_of] (`() -> PackedFloat32Array`, asked only then) - and the plan, the pages and the camera from
 ## nothing. A lesson, a letter and an episode each lay out their actions and begin here.
 func _begin(spoken: PackedStringArray, start: PackedStringArray, near: int, est_of: Callable) -> void:
-	_spoken_n = spoken.size()
 	var from := TabletScript.find_run(spoken, start, near) if not start.is_empty() else -1
-	_midway = not start.is_empty()
-	_follower.reset(spoken, from, est_of.call() if from > 0 else PackedFloat32Array())
-	_built_n = -1
+	spine().follow_words(spoken, PackedByteArray(), from, est_of.call() if from > 0 else PackedFloat32Array(), 0.0, false,
+		not start.is_empty())
 	_held = {}
 	_plan = []
 	_plan_rev += 1
@@ -795,18 +814,18 @@ func _guess(si: int, ends: bool) -> float:
 	var t := _word_t1(si) if ends else _word_t0(si)
 	if t < INF:
 		return t
-	var k := mini(si, _follower.said1.size()) - 1
-	while k >= 0 and _follower.said1[k] == ReadingFollower.NO_TIME:
+	var k := mini(si, spine().follower.said1.size()) - 1
+	while k >= 0 and spine().follower.said1[k] == ReadingFollower.NO_TIME:
 		k -= 1
 	if k < 0:
 		return INF
-	return maxf(_follower.said1[k], _now) + float(si - k - (0 if ends else 1)) * _pace()
+	return maxf(spine().follower.said1[k], _now) + float(si - k - (0 if ends else 1)) * _pace()
 
 
 ## The pace the voice has kept (seconds a word, its pauses with them): over its last [constant PACE_WORDS] words heard, never
 ## quicker than [constant DeskScript.EST_WORD]; [constant DeskScript.SAID_WORD] before [constant PACE_FIRST] are heard.
 func _pace() -> float:
-	var known := _follower.known_last()
+	var known := spine().follower.known_last()
 	if known < PACE_FIRST:
 		return DeskScript.SAID_WORD
 	var back := maxi(known - PACE_WORDS, 0)
@@ -843,15 +862,15 @@ func _hold_past() -> void:
 ## matching has the time it was most likely said ([member ReadingFollower.said0]), so a word that waited for one does not
 ## hold every action after it.
 func _word_t0(si: int) -> float:
-	if si < 0 or si >= _follower.said0.size() or _follower.said0[si] == ReadingFollower.NO_TIME:
+	if si < 0 or si >= spine().follower.said0.size() or spine().follower.said0[si] == ReadingFollower.NO_TIME:
 		return INF
-	return _follower.said0[si]
+	return spine().follower.said0[si]
 
 
 func _word_t1(si: int) -> float:
-	if si < 0 or si >= _follower.said1.size() or _follower.said1[si] == ReadingFollower.NO_TIME:
+	if si < 0 or si >= spine().follower.said1.size() or spine().follower.said1[si] == ReadingFollower.NO_TIME:
 		return INF
-	return _follower.said1[si]
+	return spine().follower.said1[si]
 
 
 ## How far through its writing action [param i] is at [member _now], as the ink's own clock (seconds of [method
@@ -1685,8 +1704,8 @@ func _framing() -> Dictionary:
 
 ## Is the lesson over at [member _now] - its last word said?
 func _ended() -> bool:
-	var known := _follower.known_last()
-	return _spoken_n > 0 and known >= _spoken_n - 1 and _now > _follower.st1[known]
+	var known := spine().follower.known_last()
+	return spine().spoken_n > 0 and known >= spine().spoken_n - 1 and _now > spine().follower.st1[known]
 
 
 func _tick_camera(delta: float) -> void:

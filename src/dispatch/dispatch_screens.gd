@@ -315,7 +315,7 @@ func _draw_gain(c: CanvasItem) -> void:
 	var mid := size * 0.5
 	var ink := Color(0.86, 0.84, 0.74)
 	var knob := DispatchSet.GAIN_KNOB_R * size.x / DispatchSet.GAIN_FACE
-	for n in range(DispatchScript.GAIN_LEAST, DispatchScript.GAIN_MOST + 1):
+	for n in range(RadarPart.GAIN_LEAST, RadarPart.GAIN_MOST + 1):
 		var a := DispatchSet.gain_angle(float(n))
 		var d := Vector2(-sin(a), -cos(a))
 		c.draw_line(mid + d * (knob + 4.0), mid + d * (knob + 12.0), ink, 3.0, true)

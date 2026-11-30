@@ -95,7 +95,10 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 		_seen = 0
 	var now: float = _subs.now() if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
 		else maxf(format.feed.show_time(), 0.0)
-	_rig.tick(now, format.call("environment_levels", now) if format.has_method("environment_levels") else {})
+	var levels := levels_at(now)
+	if format.has_method("environment_levels"):
+		levels.merge(format.call("environment_levels", now), true)
+	_rig.tick(now, levels)
 
 
 ## The environment [param environment] dressed now, as a format that hands it in says (the desk's, as its document or a test sets
@@ -216,3 +219,89 @@ func _exit_tree() -> void:
 	if _rig != null:
 		_rig.release()
 
+
+## Each element's share of itself at [param t] as the script's `environment` acts switched it ([method Format.act_plan]): its
+## place in the block's `elements` -> 0 to 1 (-1 the format's own shaft, where the block chooses no shafts and a mark names them),
+## eased over each act's seconds; before the first act that names it, the other way. An element no act names is not in it (whole).
+func levels_at(t: float) -> Dictionary:
+	var out := {}
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	if not is_same(acts, _env_of):
+		_env_of = acts
+		_env_acts = PackedInt32Array()
+		for i in acts.size():
+			if String((acts[i] as Dictionary)["kind"]) == "environment":
+				_env_acts.append(i)
+	for i in _env_acts:
+		if i >= t0s.size():
+			continue
+		var a: Dictionary = acts[i]
+		var begun := t0s[i] < INF and t0s[i] <= t
+		var u := clampf((t - t0s[i]) / maxf(float(a["secs"]), 1e-3), 0.0, 1.0) if begun else 0.0
+		for name in (a["set"] as Dictionary):
+			var to := 1.0 if bool((a["set"] as Dictionary)[name]) else 0.0
+			for e in _named(String(name)):
+				if not out.has(e):
+					out[e] = 1.0 - to
+				if begun:
+					out[e] = lerpf(float(out[e]), to, u)
+	return out
+
+
+var _env_of: Array = []
+var _env_acts := PackedInt32Array()
+
+
+## The elements [param name] names in what is round the world ([method Surroundings.named]); `shafts` with none chosen, the
+## format's own (-1).
+func _named(name: String) -> Array:
+	var spec: Dictionary = _rig.spec if _rig != null else Surroundings.sanitize(_handed)
+	var out := Array(Surroundings.named(spec, name))
+	if out.is_empty() and name.strip_edges().to_lower() == "shafts" and not Surroundings.has_shafts(spec):
+		out.append(-1)
+	return out
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"environment": "mark_environment"}
+## An Environment element switched on or off (`environment: beams on`): the voice's rest, and how long it takes to come up or go
+## down when the mark says no seconds.
+const ENVIRONMENT := 0.3
+const ENVIRONMENT_FADE := 0.4
+
+
+## An `environment:` mark's words: `{set: {name: on}, secs, bad}` - each part `NAME on` or `NAME off` (an element's kind or the
+## name it was kept under, lowered), a bare number the seconds it takes (else [constant ENVIRONMENT_FADE]), and the parts that are
+## neither.
+static func environment_of(arg: String) -> Dictionary:
+	var set := {}
+	var bad := PackedStringArray()
+	var secs := ENVIRONMENT_FADE
+	for part in arg.split(",", false):
+		var p := String(part).strip_edges().to_lower()
+		if p.is_valid_float():
+			secs = clampf(float(p), 0.0, 30.0)
+			continue
+		var m := ScriptWalk.rx("^(.+?)\\s+(on|off)$").search(p)
+		if m == null:
+			bad.append(p)
+			continue
+		set[m.get_string(1).strip_edges()] = m.get_string(2) == "on"
+	return {"set": set, "secs": secs, "bad": bad}
+
+
+## The `environment` mark ([ScriptWalk]): elements switched on or off over seconds ([method levels_at]).
+static func mark_environment(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var env := environment_of(arg)
+	if (env["set"] as Dictionary).is_empty():
+		c.warnings.append("environment: %s - elements to switch, each on or off (beams on, shafts off), and seconds" % arg)
+		return
+	for bad in env["bad"]:
+		c.warnings.append("environment: %s - an element's kind or name, then on or off" % bad)
+	c.act(at, {"kind": "environment", "set": env["set"], "secs": env["secs"]},
+		ENVIRONMENT,
+		maxf(ENVIRONMENT, float(env["secs"])))

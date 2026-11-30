@@ -26,9 +26,11 @@ class_name HandsPart
 ## Test: tests/studio/studio_script_check.gd (the studio's hands, from its definition).
 
 ## HANDS AT WORK, PLAYED: mounted in a format with a set, the part reads the note's act marks ([ActMarks], with these rows),
-## places each on the voice's words ([ActPlan]), makes its motion on a worker ([HandActs]), keeps what is held clear of the eye
-## (the format's `eye_plan()`: a [HeadPlan], {} for the chair) and of the ball's fur, and hears it ([ContactSounds]) - the words
-## heard handed in by the format ([method take_words]), its own clock the reading's. WHAT KEEPS A HELD THING CLEAR IS ONE TRACK,
+## has the spine follow the words and the placing part place each act on them ([SpinePart], [WordsPart]: told as they are placed,
+## [method planned]), makes its motion on a worker ([HandActs]), keeps what is held clear of the eye (the format's `eye_plan()`: a
+## [HeadPlan], {} for the chair) and of the ball's fur, hears it ([ContactSounds]) and hands the things it holds to the one act
+## engine that poses them ([WorkPart]: [method work_things], [method work_acts], [method work_paths]), its own clock the
+## reading's. WHAT KEEPS A HELD THING CLEAR IS ONE TRACK,
 ## SEEN AND HEARD: the push is worked out ahead on a worker over show time ([method keep_clear], [method ActPlan.cleared]) and
 ## each act's sound windows are made from it ([method ActPlan.heard]), so what is seen moved is heard there; then everything is a
 ## pure function of show time ([method _pose]).
@@ -74,11 +76,9 @@ func reader() -> ActMarks:
 var _reader: ActMarks = null
 ## The reading's clock as it was this frame, the words it is following, and where each act takes each thing up from.
 var _now := 0.0
-var _follower := ReadingFollower.new()
-# "act|thing" -> where that act takes the thing up from ([method ActPlan.thing_in]); cleared as acts move
+# "act|thing" -> where that act takes the thing up from ([method Work.thing_in]); cleared as acts move
 var _from := {}
 var _subs: Object = null
-var _placed_n := -1
 
 
 func bind_captions(subs) -> bool:
@@ -95,8 +95,8 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 		_make_for = ""
 	_read_document()
 	# (a script loaded or the show sought back: the acts placed again on the words heard so far, not only when more come)
-	if _placed_n < 0 and _subs != null and is_instance_valid(_subs) and _subs.get("words") is Array:
-		take_words(_subs.get("words"), false)
+	if _subs != null and is_instance_valid(_subs) and _subs.get("words") is Array:
+		format.asked("follow_heard", [_subs.get("words")], null)
 	take_made()
 	keep_clear()
 	_pose(_now)
@@ -145,8 +145,8 @@ var _start := PackedStringArray()      # the words a reading started part way be
 var _loaded := false
 ## The rigs a stroke or a tap sways, as they stood when the set landed ({role: Transform3D}), and the set they are of.
 var _bases := {}
-var _work: Work = null                  # what poses the things the hands hold ([method _build_work])
-var _posed := {}                        # ...where each is this frame, the acts' (pushed clear, at its size), and the moment
+# where each kept thing is this frame ([WorkPart] poses it there), the acts' (pushed clear, at its size), and the moment
+var _posed := {}
 var _posed_t := NAN
 var _stood: Dictionary = {}
 
@@ -187,12 +187,14 @@ func _read_document() -> void:
 
 
 ## Where the close begins (show time, s): the end of the last word - INF until it is heard. Nothing the hands do holds it: they go
-## on under the outro and fade with it ([method ActPlan.end_of]).
+## on under the outro and fade with it ([method WordsPart.end_of]).
 func last_sound() -> float:
-	var last := _follower.known_last()
-	if _spoken_n == 0 or last < _spoken_n - 1:
+	var w := format.words_followed()
+	var f: ReadingFollower = w.get("follower")
+	var n := int(w.get("spoken_n", 0))
+	if f == null or n == 0 or f.known_last() < n - 1:
 		return INF
-	return _follower.st1[last]
+	return f.st1[f.known_last()]
 
 
 ## The recorder's input gain the take was brought up by (dB): the hands' sounds come up with it.
@@ -200,23 +202,24 @@ func input_gain() -> float:
 	return _mic_gain
 
 
-## The words as these hands follow them ([method Format.words_followed]).
-func followed() -> Dictionary:
-	return {"follower": _follower, "spoken_n": _spoken_n, "midway": _midway, "heard_n": maxi(_placed_n, 0)}
-
-
 ## The hands' sounds' peak at show time [param t] (each ear, dBFS, at the recorder's gain): what a format's meters show of them.
 func peak_at(t: float) -> Vector2:
 	return _sounds.peak_at(t)
 
 
-## The hands' world as the acts' motions and places stand now, as [method ActPlan.thing_in] reads it.
+## The moment the acts are placed against ([method Format.now]): the reading's own clock, as the hands follow it.
+func acts_planned() -> Dictionary:
+	return {"now": _now}
+
+
+## The hands' world as the acts' motions and places stand now, as [method Work.thing_in] reads it.
 func scene() -> Dictionary:
-	return {"made": _made, "t0": _t0, "t1": _t1, "acts": _acts, "geo": format.world_set.get("geo", {}), "from": _from}
+	var geo: Dictionary = format.world_set.get("geo", {})
+	return Work.handed(_made, _t0, _t1, _acts, geo.get("rests", {}), ActPlan.handing(geo), _from)
 
 
 ## Everything the hands hold at show time [param t]: each thing where its act (or its rest) has it - the act's motion as it was
-## made, handed on and swaying ([method ActPlan.thing_in]) and pushed clear as was worked out ahead ([method clear_at]) - the
+## made, handed on and swaying ([method Work.thing_in]) and pushed clear as was worked out ahead ([method clear_at]) - the
 ## ball's fur pressed where it is touched, each rig a stroke or a tap sways swayed about where it stood ([member _bases]), a
 ## tool's bristles bent.
 func _pose(t: float) -> void:
@@ -229,7 +232,6 @@ func _pose(t: float) -> void:
 	if stood != _stood:
 		_stood = stood
 		_bases = {}
-		_build_work(stood)
 		for k in things:
 			var role := String((things[k] as Dictionary).get("shakes", ""))
 			if not role.is_empty() and rigs.has(role) and not _bases.has(role):
@@ -251,14 +253,14 @@ func _pose(t: float) -> void:
 		var end := _t1[i]
 		var timed := bool((_acts[i] as Dictionary)["timed"])
 		var whole := timed and end >= _t0[i] + float(m["secs"]) - 0.05
-		if u < 0.0 or t > end + float(m.get("go", HandActs.GO)) + ActPlan.latest(m, "go_late") + 0.3 \
+		if u < 0.0 or t > end + float(m.get("go", HandActs.GO)) + Work.latest(m, "go_late") + 0.3 \
 			or (whole and u > float(m["secs"]) + 0.3):
 			continue
 		# where it ends the hand lifts and what it brought is carried back - unless the act, made whole, does that itself
 		var lifted := 0.0 if end == INF else clampf((t - end) / ContactSounds.RELEASE, 0.0, 1.0)
 		var held_u := u if (whole or end == INF) else minf(u, end - _t0[i])
 		for k in (m["tracks"] as Dictionary):
-			var xf: Variant = ActPlan.thing_in(sc, i, String(k), t)
+			var xf: Variant = Work.thing_in(sc, i, String(k), t)
 			if xf != null:
 				posed[k] = xf
 				if String(k) == tool:
@@ -292,9 +294,6 @@ func _pose(t: float) -> void:
 			else:
 				_posed[k] = rests.get(k, Transform3D())
 	_posed_t = t
-	# the one act engine poses them where they are ([Work]: each thing along its own way, [method _build_work])
-	if _work != null:
-		_work.tick(t)
 	if rigs.has(tool):
 		bend_bristles(rigs[tool], t, brushing)
 	# each rig swayed by what struck it, rolled as its row says
@@ -310,39 +309,44 @@ func _pose(t: float) -> void:
 			(rigs[String(row["rig"])] as PropRig).touch_all(fingers(touches, lis, geo.get("fur_c", lis.origin)))
 
 
-## What poses the things the hands hold on [param stood]: the one act engine ([Work]), each kept thing taken into it with one act
-## the whole show long that follows its own way ([member Work.paths]) - where the acts have it this frame ([method _pose]: handed
-## from act to act, waiting, carried back, pushed clear, at its size), else where it rests.
-func _build_work(stood: Dictionary) -> void:
-	_work = null
+## The things the hands hold, for the one act engine that poses them ([WorkPart]): each kept thing of the set as it stands.
+func work_things() -> Array:
+	var out: Array = []
+	var stood: Dictionary = format.world_set
 	var rigs: Dictionary = stood.get("rigs", {})
 	var geo: Dictionary = stood.get("geo", {})
 	if rigs.is_empty() or geo.is_empty():
-		return
-	var work := Work.new()
-	work.set_root = stood.get("root")
-	var acts: Array = []
-	var runs: Array = []
-	var paths := {}
+		return out
 	for group in ActPlan.kept_of(geo).values():
 		for k in group:
 			var rig: PropRig = rigs.get(k)
-			if rig == null or rig.node == null:
-				continue
-			var b := rig.built
-			work.take({"name": String(k)},
-				{"size": b.get("size", AABB()), "meshes": b.get("meshes", []), "works": [], "wicks": []},
-				rig.node)
-			var ti := work.things.size() - 1
-			var key := String(k)
-			paths[key] = func(_u: float, _t: float) -> Transform3D: return _posed.get(key, rig.node.transform)
-			runs.append({"i": acts.size(), "t0": -1.0e6, "t1": 1.0e6})
-			acts.append({"name": key, "tracks": [{"_ch": "t%d:pose" % ti, "_ti": ti, "law": "follow", "path": key}]})
-	work.paths = paths
-	work.build({"acts": [], "notes": []}, 0)
-	work.rebind({"acts": acts, "notes": []}, 0)
-	work.place_runs(runs, 0.0)
-	_work = work
+			if rig != null and rig.node != null:
+				out.append({"name": String(k), "rig": rig, "node": rig.node})
+	return out
+
+
+## Each kept thing's one act the whole show long, following its own way ([method work_paths]) - the thing [param thing_of] names.
+func work_acts(thing_of: Callable) -> Array:
+	var out: Array = []
+	for th in work_things():
+		var key := String((th as Dictionary)["name"])
+		var ti := int(thing_of.call(key))
+		if ti < 0:
+			continue
+		out.append({"name": key, "tracks": [{"_ch": "t%d:pose" % ti, "_ti": ti, "law": "follow", "path": key}], "t0": -1.0e6,
+			"t1": 1.0e6})
+	return out
+
+
+## Each kept thing's way: where the acts have it this frame ([method _pose]: handed from act to act, waiting, carried back, pushed
+## clear, at its size), else where it stands.
+func work_paths() -> Dictionary:
+	var out := {}
+	for th in work_things():
+		var key := String((th as Dictionary)["name"])
+		var node: Node3D = (th as Dictionary)["node"]
+		out[key] = func(_u: float, _t: float) -> Transform3D: return _posed.get(key, node.transform)
+	return out
 
 
 ## How rig [param role] rolls as it sways: the `roll` of the first thing that sways it.
@@ -351,19 +355,6 @@ static func _roll_of(things: Dictionary, role: String) -> float:
 		if String((things[k] as Dictionary).get("shakes", "")) == role:
 			return float((things[k] as Dictionary).get("roll", 0.0))
 	return 0.0
-
-
-## The words heard so far (the format's, [method Format._hand_words]): followed, and the acts placed again where more came;
-## [param again] where the show was sought back (what had begun lets go).
-func take_words(words: Array, again: bool) -> void:
-	if again:
-		_held = {}
-		_placed_n = -1
-	_follower.extend(words)
-	if words.size() == _placed_n:
-		return
-	_placed_n = words.size()
-	place_acts()
 
 
 ## Where the eye is over show time, as the format performs it (its `eye_plan()`: a [HeadPlan]), {} for one that sits still.
@@ -398,9 +389,6 @@ var _heard_need := {}                   # ...and what they are to be made from a
 var _horizon := {}                      # an act that goes on -> how long its motion is made (s), or being made
 var _t0 := PackedFloat32Array()         # each act's start (INF until placed)
 var _t1 := PackedFloat32Array()         # each act's end (INF until known: the word it ends at not yet heard)
-var _held := {}                         # an act begun -> its start, kept
-var _spoken_n := 0
-var _midway := false
 var _make_task := -1
 var _make_box := {}
 var _make_for := ""                     # the source and takes the acts being made are of
@@ -473,12 +461,11 @@ func load_script(source: String, start := PackedStringArray(), near := -1) -> vo
 	_making_key = _source + JSON.stringify(_takes) + JSON.stringify(_marks)
 	moved()
 	var spoken: PackedStringArray = _parsed["spoken"]
-	_spoken_n = spoken.size()
 	var from := TabletScript.find_run(spoken, start, near) if not start.is_empty() else -1
-	_midway = not start.is_empty()
-	_follower.reset(spoken, from, ActMarks.word_starts(_parsed) if from > 0 else PackedFloat32Array())
-	_placed_n = -1
-	_held = {}
+	format.asked("follow_words",
+		[spoken, PackedByteArray(), from, ActMarks.word_starts(_parsed) if from > 0 else PackedFloat32Array(), 0.0,
+		false, not start.is_empty()], null)
+	format.asked("take_acts", [_acts], null)
 	_t0 = PackedFloat32Array()
 	_t0.resize(_acts.size())
 	_t0.fill(INF)
@@ -582,17 +569,11 @@ static func fingers(hands: Array, lis: Transform3D, middle: Vector3) -> Array:
 	return out
 
 
-## Each act where it begins and ends: under the words, as the word after its mark begins, until the word it ends at begins (its
-## closing mark's, or where another act takes its hand), its seconds, or past the last word; one said `alone` in the rest the
-## voice left for it. One begun is kept where it began.
-func place_acts() -> void:
-	var p := ActPlan.placed(_acts, _follower, _spoken_n, format.feed.intro_hold if format.feed != null else 0.0,
-		format.feed.tail() if format.feed != null else 0.0, _held)
-	_t0 = p["t0"]
-	_t1 = p["t1"]
-	for i in _t0.size():
-		if _t0[i] < INF and _now >= _t0[i]:
-			_held[i] = _t0[i]
+## Each act where it begins and ends, as the placing part has placed it on the words ([WordsPart], through the spine): its sounds
+## laid where they fall.
+func planned() -> void:
+	_t0 = format.asked("starts", [], PackedFloat32Array())
+	_t1 = format.asked("ends", [], PackedFloat32Array())
 	moved()
 	place_sounds()
 

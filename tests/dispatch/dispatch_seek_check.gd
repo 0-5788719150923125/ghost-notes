@@ -38,7 +38,7 @@ func _init() -> void:
 func _run() -> void:
 	await process_frame
 	var parsed := DispatchScript.parse(BODY)
-	var words := DispatchScript.rehearsal(parsed, 0.32)
+	var words := ScriptWalk.rehearsal(parsed, 0.32)
 	var spoken: PackedStringArray = parsed["spoken"]
 	var st := SubViewport.new()
 	st.size = Vector2i(320, 180)
@@ -125,6 +125,26 @@ func _run() -> void:
 		== words.size(),
 		"more heard far ahead leaves the plan as it stands, and it is made again as the reading nears what it knows (stood %s, made again %s; the control, a test's desk, makes it at once %s)"
 			% [str(stood), str(near), str(md._sound_rev > gate_made)])
+	# a note read anew in the app is read on a worker and loaded as it lands (the control: a test's desk reads it here)
+	var st2 := SubViewport.new()
+	st2.size = Vector2i(320, 180)
+	st2.own_world_3d = true
+	root.add_child(st2)
+	DispatchFormat.read_away_in_tests = true
+	var away := DispatchFormat.new()
+	away.feed = ShowFeed.new()
+	away.mount(st2)
+	var went := away._read_away(BODY, {"seed": 3}, ["k", 3, BODY, {"seed": 3}, PackedStringArray(), -1, 0.0])
+	var unread := away._parsed.is_empty()
+	while went and not WorkerThreadPool.is_task_completed(away._load_task):
+		OS.delay_msec(5)
+	away._land_read()
+	var landed: bool = not away._parsed.is_empty() and away._parsed["spoken"] == spoken and away._load_task < 0
+	DispatchFormat.read_away_in_tests = false
+	var here := away._read_away(BODY + "\n", {"seed": 3}, ["k2", 3, BODY + "\n", {"seed": 3}, PackedStringArray(), -1, 0.0])
+	_ok(went and unread and landed and not here,
+		"a note read anew is read on a worker and loaded as it lands (went %s, landed %s; the control, a test's desk, reads it here: %s)"
+			% [went, landed, not here])
 	# the same pictures again: left up
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	var a_path := ProjectSettings.globalize_path(DIR).path_join("a.png")
@@ -132,23 +152,23 @@ func _run() -> void:
 	_picture(a_path, Color(0.8, 0.2, 0.2))
 	_picture(b_path, Color(0.2, 0.2, 0.8))
 	md.load_note(BODY, {"seed": 3, "pictures": {"one": a_path}})
-	var up: Texture2D = md._pictures.get("one")
+	var up: Texture2D = md.pictures().picture("one")
 	md.load_note(BODY, {"seed": 3, "pictures": {"one": a_path}}, spoken.slice(k, k + 8), k, since)
-	var same: bool = up != null and md._pictures.get("one") == up
+	var same: bool = up != null and md.pictures().picture("one") == up
 	md.load_note(BODY, {"seed": 3, "pictures": {"one": b_path}})
-	var other: Texture2D = md._pictures.get("one")
+	var other: Texture2D = md.pictures().picture("one")
 	# written again: the file's time is what says so, and a time is whole seconds
 	OS.delay_msec(1100)
 	_picture(b_path, Color(0.2, 0.8, 0.2))
 	md.load_note(BODY, {"seed": 3, "pictures": {"one": b_path}})
-	var again: Texture2D = md._pictures.get("one")
+	var again: Texture2D = md.pictures().picture("one")
 	_ok(same and other != null and other != up and again != null and again != other,
 		"the same picture files handed again stay up (kept %s; the controls: another file decoded %s, the same one written again decoded %s)"
 			% [str(same), str(other != null and other != up), str(again != null and again != other)])
 	# a scrub has no intro: the dark note under a title, started part way
 	var dark := "<!-- fade: from-black, 22:40 -->\n\n" + BODY
 	var dparsed := DispatchScript.parse(dark)
-	var dwords := DispatchScript.rehearsal(dparsed, 0.32)
+	var dwords := ScriptWalk.rehearsal(dparsed, 0.32)
 	var dspoken: PackedStringArray = dparsed["spoken"]
 	md.feed.opening = "title"
 	var looks: Array = []

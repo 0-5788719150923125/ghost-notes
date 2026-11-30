@@ -176,3 +176,94 @@ func looks_for(i: int, spot: Callable) -> Array:
 	var t := t0s[i]
 	var e := t + float(a["len"]) / sps[i]
 	return [{"t0": t, "t1": e + 0.8, "spot": spot.call(String(setting("role")), 0.0)}] if String(a["kind"]) == "print" else []
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"print": "mark_print"}
+## The printer's paper is this many characters across.
+const PRINT_COLUMNS := 80
+## The printer's least and most seconds (its lead, lines and feed are its own, [PrinterPart]).
+const PRINT_LEAST := 2.4
+const PRINT_MOST := 9.0
+## [param text] with every redacted character as an X: what the printer prints of it.
+static func plain(text: String) -> String:
+	var out := ""
+	for i in text.length():
+		out += "X" if TerminalProgram.is_redacted(text.unicode_at(i)) else text[i]
+	return out
+## A typed block as the printer prints it: its lines, each cut to the paper's width.
+static func printed_lines(text: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for line in text.split("\n"):
+		var s := String(line)
+		if s.is_empty():
+			out.append("")
+		while not s.is_empty():
+			out.append(s.substr(0, PRINT_COLUMNS))
+			s = s.substr(PRINT_COLUMNS)
+	return out
+
+
+## The `print` mark ([ScriptWalk]).
+static func mark_print(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: String, at: int) -> void:
+	var text := PackedStringArray()
+	for k in c.of("terminal").typed:
+		var a: Dictionary = c.actions[int(k)]
+		if not bool(a.get("struck", false)):
+			text.append(String(a["text"]))
+	c.of("terminal").typed = []
+	if text.is_empty():
+		text.append(plain("\n".join(TerminalProgram.up(c.of("terminal").glass).get("body", PackedStringArray()))))
+	var lines := printed_lines("\n\n".join(text))
+	var secs := clampf(PrinterPart.LEAD + PrinterPart.LINE * float(lines.size()) + PrinterPart.FEED,
+		PRINT_LEAST, PRINT_MOST)
+	c.act(at, {"kind": "print", "lines": lines}, secs, secs)
+
+
+# --- on the desk ([method stood]) -----------------------------------------------------------------------------------------------
+
+var _feed_paper := Callable()   # the set's paper fed out (m) -> how far it is out ([method stood])
+var _sheet := Vector2.ZERO      # a sheet's size (m)
+var _st_t := NAN                # the state last asked, and when
+var _st := {}
+
+
+## The paper the set made: fed out by its `feed_paper`, its printed side dressed in this part's picture by its `wear_print`.
+func stood(on: Dictionary) -> void:
+	var made: Dictionary = on.get("generated", {})
+	_feed_paper = made.get("feed_paper", Callable())
+	_sheet = made.get("sheet", Vector2.ZERO)
+	var pm := StandardMaterial3D.new()
+	pm.albedo_texture = texture()
+	pm.roughness = 0.9
+	var wear: Callable = made.get("wear_print", Callable())
+	if wear.is_valid():
+		wear.call(pm)
+
+
+func _state(t: float) -> Dictionary:
+	if t != _st_t:
+		_st_t = t
+		_st = state_at(t)
+	return _st
+
+
+## What the printer's head feeds its rig at [param t] (`printer`: `head`).
+func feeds(t: float) -> Dictionary:
+	return {String(setting("role")): {"head": float(_state(t)["head"])}} if _feed_paper.is_valid() else {}
+
+
+## The paper at [param t]: fed out as far as it is printed, the picture drawn as far as it is out.
+func pose(t: float) -> void:
+	if not _feed_paper.is_valid():
+		return
+	var st := _state(t)
+	var line := _sheet.y / float(PAPER_FOLD)
+	var fed := float(_feed_paper.call((float((st["lines"] as PackedStringArray).size()) + float(st["feed"])) * line))
+	show(st, fed / line)
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: the printer, for what it prints.
+func look_key(a: Dictionary) -> String:
+	return "printer" if String(a["kind"]) == "print" else ""

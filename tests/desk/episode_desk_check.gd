@@ -607,10 +607,10 @@ class Guessing extends EpisodeDesk:
 		return t if t < INF else _guessed(si) + DeskScript.EST_WORD * 0.9
 
 	func _guessed(si: int) -> float:
-		var k := mini(si, _follower.said1.size()) - 1
-		while k >= 0 and _follower.said1[k] == ReadingFollower.NO_TIME:
+		var k := mini(si, spine().follower.said1.size()) - 1
+		while k >= 0 and spine().follower.said1[k] == ReadingFollower.NO_TIME:
 			k -= 1
-		return INF if k < 0 else _follower.said1[k] + 0.05 + float(si - k - 1) * DeskScript.EST_WORD
+		return INF if k < 0 else spine().follower.said1[k] + 0.05 + float(si - k - 1) * DeskScript.EST_WORD
 
 
 ## LIVE, NOTHING RUNS ON WORDS NOT SAID YET: a voice's words handed a sentence at a time, a pause before the next.

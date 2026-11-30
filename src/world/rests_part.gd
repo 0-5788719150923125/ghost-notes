@@ -22,7 +22,7 @@ var _held := {}                  # an act begun -> [t0, speed]
 
 
 ## The acts to place ([param acts]: each with its `after`, `rest`, `back` and `fwd`): none placed, none begun.
-func begin(acts: Array) -> void:
+func take_acts(acts: Array) -> void:
 	_acts = acts
 	_t0 = PackedFloat32Array()
 	_t0.resize(acts.size())
@@ -95,3 +95,8 @@ func _place(i: int, follower: ReadingFollower, spoken: int) -> Vector2:
 
 static func _said(at: PackedFloat32Array, n: int) -> float:
 	return INF if n < 0 or n >= at.size() or at[n] == ReadingFollower.NO_TIME else at[n]
+
+
+## The script read ([method Format.part_took]): its acts, none placed yet.
+func took(parsed: Dictionary, seed: int, fresh: bool) -> void:
+	take_acts(parsed.get("actions", []))

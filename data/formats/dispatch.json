@@ -157,6 +157,9 @@
 			"part": "rests"
 		},
 		{
+			"part": "films"
+		},
+		{
 			"part": "terminal"
 		},
 		{
@@ -184,16 +187,28 @@
 			"part": "switch"
 		},
 		{
-			"part": "films"
+			"part": "screens"
 		},
 		{
-			"part": "screens"
+			"part": "pictures"
 		},
 		{
 			"part": "phones"
 		},
 		{
 			"part": "tablet"
+		},
+		{
+			"part": "lift"
+		},
+		{
+			"part": "work",
+			"settings": {
+				"things": [
+					"mug",
+					"tablet"
+				]
+			}
 		},
 		{
 			"part": "opening",
@@ -207,6 +222,9 @@
 				],
 				"fade_up": 1.2
 			}
+		},
+		{
+			"part": "live"
 		}
 	]
 }

@@ -4,10 +4,10 @@ class_name PhonesPart
 ## PhonesPart - flip phones over show time (next/formats_as_data.md): each `call` act's parts (`label`, `move`, `at`) - out of its
 ## row to the ear, dialed (up before the eye, speed-dialed, then to the ear), picked back up off the desk, laid open on it - a
 ## `hang_up` home, a `ring` buzzing in its row, a `text` brought up out of its row to be read and home again once read and
-## answered (`reply`, typed and sent). The format hands it how long a move takes where its way is longer than the script times it
-## ([method answer]: `secs`) and where a moment falls on the reading (`on_reading`); it plans the moves ([method build], [method
-## moves]), where a phone is ([method phone_at]), what its screens show ([method screens_at]: who is on it and for how long, a
-## message thread as it is typed) and when a reply is sent ([method sent_at]).
+## answered (`reply`, typed and sent). How long a move takes where its way is longer than the script times it is its own ([method
+## secs_of]); where a moment falls on the reading it asks through the format (`on_reading`); it plans the moves ([method build],
+## [method moves]), where a phone is ([method phone_at]), what its screens show ([method screens_at]: who is on it and for how
+## long, a message thread as it is typed) and when a reply is sent ([method sent_at]).
 ##
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's phones), tests/dispatch/dispatch_audit_check.gd.
 
@@ -22,6 +22,18 @@ const FIELDS := {
 		"blurb": "What a phone plays in the set, its label after it (`phone AISLE`): where it is heard from ([method Format.where])."},
 	"held": {"label": "Held", "type": "point", "default": [0.0, -0.12, -0.25],
 		"blurb": "Where a phone in the hand is heard, in the eye's frame (meters)."},
+	"ear": {"label": "At the ear", "type": "point", "default": [0.165, -0.105, -0.36],
+		"blurb": "Where a phone at the ear floats in the eye's frame (meters)."},
+	"ear_turn": {"label": "Turned at the ear", "type": "point", "default": [58.0, -28.0, -18.0],
+		"blurb": "...and how it is turned there (degrees: tipped, turned, rolled)."},
+	"read": {"label": "Read", "type": "point", "default": [0.0, -0.118, -0.27],
+		"blurb": "Where a phone held up to be read or dialed is in the eye's frame (meters): low in the middle of the picture, open."},
+	"read_lean": {"label": "Read lean", "type": "num", "default": 74.0,
+		"blurb": "...its screen to the eye, leaning back a little (degrees about its width: 90 holds it straight up at the eye)."},
+	"nearest": {"label": "Drawn in to", "type": "num", "default": 0.45,
+		"blurb": "A phone held before the eye is drawn in along its line from it, to keep clear of the set, to this share of its reach at the nearest."},
+	"gap": {"label": "Gap", "type": "num", "default": 0.01,
+		"blurb": "...and keeps this far clear of everything (meters)."},
 }
 ## A phone (seconds): out of its row, opened and to the ear; dialed; the two rings in the earpiece,
 ## each a pair of short rings on a cycle, answered as the second's pair ends; answered at once when it was ringing;
@@ -77,7 +89,6 @@ const FACE_TYPE := "res://fonts/cards/CourierPrime-Bold.ttf"
 ## The most rings the far end sends back before a dialed call is answered.
 const RINGBACK_MOST := 4
 
-var _hooks := {}
 var _faces: Array = []           # the screens' viewports, a pool the lit faces take in turn
 var _face_nodes: Array = []
 var _font: Font
@@ -88,12 +99,6 @@ var _sp := PackedFloat32Array()
 var _chars := {}
 var _said0 := PackedFloat32Array()
 var _said1 := PackedFloat32Array()
-
-
-## What the format answers for it ([param hooks]): `secs` (label, from, to, slot, t0, secs) -> how long a move takes on this desk,
-## `on_reading` (i, x) -> moment x of act i on the reading's clock.
-func answer(hooks: Dictionary) -> void:
-	_hooks = hooks
 
 
 ## The moves as last planned ([method build]), in order: `{label, from, to, t0, dur, slot, sp, how...}`.
@@ -122,11 +127,11 @@ func _word_t1(si: int) -> float:
 
 
 func _secs(label: String, from: String, to: String, slot: int, t0: float, secs: float) -> float:
-	return float(_hooks["secs"].call(label, from, to, slot, t0, secs)) if _hooks.has("secs") else secs
+	return secs_of(label, from, to, slot, t0, secs)
 
 
 func _on_reading(i: int, x: float) -> float:
-	return float(_hooks["on_reading"].call(i, x)) if _hooks.has("on_reading") else x
+	return float(format.asked("on_reading", [i, x], x))
 
 
 ## Where phone [param label] is at [param t]: "row", "ear", "read", "desk", or "moving".
@@ -336,15 +341,6 @@ func sent_at(k: int) -> float:
 	if times.is_empty() or times[times.size() - 1] == INF or said == INF:
 		return INF
 	return maxf(times[times.size() - 1], said) + PhonesPart.REPLY_SEND / _sp[k]
-
-
-## The next text from [param label] after action [param i], -1 for none.
-func _next_text(label: String, i: int) -> int:
-	for k in range(i + 1, _acts.size()):
-		var b: Dictionary = _acts[k]
-		if String(b["kind"]) == "text" and String(b["label"]) == label:
-			return k
-	return -1
 
 
 ## How long the call phone [param label] is on at [param t] has been on, in the night's own time ([method _night_at]): a call
@@ -790,3 +786,429 @@ class _Screen extends Node2D:
 
 	func _draw() -> void:
 		phones._draw_face(self, state)
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"call": "mark_call", "/call": "mark_end_call", "ring": "mark_ring", "text": "mark_text", "reply": "mark_reply"}
+const THEIRS_MOST := 16.0
+## The timing of each action (seconds). `rest` is what the voice waits for it; an action may move on past its rest,
+## under the next words (`len`). A phone's own are its part's ([PhonesPart]).
+## A reply typed into the phone in hand is its part's ([PhonesPart]: its lead, its keys' pace, its most); an answer to it comes
+## back no sooner than the other end could have read it, thought a moment and typed it back at the same pace (at most this
+## long).
+const THEIRS_THINK := 2.5
+## What a turn of [param who] is heard through: the room's own voice in the room; a voice whose phone is in hand
+## through it, one whose phone lies open on the desk from the desk, and any other through the phone in hand (a voice in
+## the caller's room) - or the one on the desk.
+static func _heard(who: String, room: String, in_hand: String, held: Array) -> String:
+	if who == room:
+		return ""
+	var label := label_of(who)
+	if label == in_hand:
+		return "phone"
+	if held.has(label):
+		return "desk"
+	if not in_hand.is_empty() or not held.is_empty():
+		return "far"
+	return ""
+## How long a dialed phone rings in the earpiece before it is answered: [constant PhonesPart.RINGS] rings' cycles, answered as the
+## last one's pair of rings ends.
+static func _rung() -> float:
+	return PhonesPart.RING_CYCLE * float(PhonesPart.RINGS - 1) + PhonesPart.RING_ON + PhonesPart.ANSWER
+## How long after the room's reply its answer [param words] comes back: read and thought over ([constant THEIRS_THINK]), and
+## typed at the same pace, at most [constant THEIRS_MOST].
+static func answer_wait(words: String) -> float:
+	return minf(THEIRS_THINK + float(words.length()) / PhonesPart.T9_RATE, THEIRS_MOST)
+## A label as the phones are labeled: capitals, trimmed.
+static func label_of(s: String) -> String:
+	return s.strip_edges().to_upper()
+## Is a typed block after [param speaker]'s cue the receiver's: a voice that is not the room's, with no phone on the desk.
+static func on_receiver(speaker: String, room: String, phones: PackedStringArray) -> bool:
+	return not speaker.is_empty() and not room.is_empty() and speaker != room and not phones.has(label_of(speaker))
+
+
+## What a script has left this part as it is walked ([method ScriptWalk.of]).
+class Marks extends RefCounted:
+	var phones := PackedStringArray()  # the phones on the desk, by label
+	var in_hand: String = ""  # the phone held to the ear
+	var held: Array = []  # the phones lying open on the desk, in the order they were laid down
+	var last_text: String = ""  # the phone that texted last
+	var replied: Dictionary = {}  # a phone the room has just sent a reply to, whose next text answers it
+
+
+static func walk_state(_c: ScriptWalk) -> Marks:
+	return Marks.new()
+
+
+## Phone [param label] hung up earlier in this silence and still on its way home: what moves it next waits for it - the hang-up's
+## own rest grown by what is left of its way after what is written after it there, in the voice's text too (its hold at
+## `hold_at`) - so one phone's moves never overlap.
+static func _wait_home(c: ScriptWalk, label: String) -> void:
+	for k in range(c.gap.size() - 1, -1, -1):
+		var i := int((c.gap[k] as Array)[1])
+		if i < 0 or String((c.actions[i] as Dictionary)["kind"]) != "hang_up" or String(c.actions[i]["label"]) != label:
+			continue
+		var hung: Dictionary = c.actions[i]
+		var left := float(hung["len"]) - ScriptWalk.written(c.gap, k, c.gap.size())
+		var at := int(hung.get("hold_at", -1))
+		var was := "<!-- action-hold: %s -->" % String.num(float(hung["rest"]) + ScriptWalk.REST_PAD, 2)
+		if left > 0.05 and at >= 0 and at < c.pending.size() and c.pending[at] == was:
+			hung["rest"] = float(hung["rest"]) + left
+			(c.gap[k] as Array)[0] = hung["rest"]
+			c.pending[at] = "<!-- action-hold: %s -->" % String.num(float(hung["rest"]) + ScriptWalk.REST_PAD, 2)
+		return
+
+
+## What a turn of [param who] is heard through ([method ScriptWalk.heard_of]): the receiver for a voice with no phone of its own
+## (on a paragraph, [param free_hand], only while no phone is at the ear), else as the phones lie ([method _heard]).
+static func heard_through(c: ScriptWalk, who: String, free_hand: bool) -> String:
+	var m := c.of("phones") as Marks
+	if on_receiver(who, c.room, m.phones) and (not free_hand or m.in_hand.is_empty()):
+		return ScriptWalk.RECEIVER
+	return _heard(who, c.room, m.in_hand, m.held)
+
+
+## The room's words, typed into the phone a `reply` named ([method ScriptWalk.on_para]): sent as said. A reply to the tablet is
+## the tablet's (its key).
+static func before_said(c: ScriptWalk, who: String, _heard_as: String, text: String) -> void:
+	if c.reply_to.is_empty() or c.reply_to == "tablet" or who != c.room:
+		return
+	var m := c.of("phones") as Marks
+	var shown := " ".join(text.split("\n", false))
+	var wn := ScriptWalk.words_of(text).size()
+	var typing := reply_typing(shown)
+	c.act(c.spoken.size(), {"kind": "reply", "label": c.reply_to, "text": shown, "from": c.spoken.size(),
+		"to": c.spoken.size() + wn, "spans": ScriptWalk.typed_spans(shown)}, REPLY_LEAD + typing, REPLY_LEAD + typing)
+	m.replied[c.reply_to] = true
+	c.reply_to = ""
+
+
+## The `call` mark ([ScriptWalk]).
+static func mark_call(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var m := c.of("phones") as Marks
+	var label := label_of(arg)
+	if not m.phones.has(label):
+		c.warnings.append("call: %s is no phone on the desk" % label)
+		m.phones.append(label)
+	if label == m.in_hand:
+		return
+	var rest := 0.0
+	var parts: Array = []
+	if not m.in_hand.is_empty():
+		parts.append({"label": m.in_hand, "move": "lay_down", "at": 0.0})
+		m.held.append(m.in_hand)
+		rest += PhonesPart.LAY_DOWN
+	var how := "dial"
+	if m.held.has(label):
+		how = "pick_up"
+		m.held.erase(label)
+	elif c.ringing == label:
+		how = "answer"
+	var own := float({"pick_up": PhonesPart.PICK_UP, "answer": PhonesPart.LIFT + PhonesPart.ANSWER}.get(how,
+		PhonesPart.LIFT + PhonesPart.DIAL + _rung()))
+	parts.append({"label": label, "move": how, "at": rest})
+	rest += float(own)
+	m.in_hand = label
+	c.ringing = ""
+	_wait_home(c, label)
+	c.act(at, {"kind": "call", "label": label, "how": how, "parts": parts}, rest, rest)
+
+## The `/call` mark ([ScriptWalk]).
+static func mark_end_call(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var m := c.of("phones") as Marks
+	var label := label_of(arg) if not arg.is_empty() else m.in_hand
+	if label.is_empty():
+		c.warnings.append("/call with no phone in hand")
+		return
+	if label == m.in_hand:
+		m.in_hand = ""
+	elif m.held.has(label):
+		m.held.erase(label)
+	else:
+		c.warnings.append("/call: %s is not open" % label)
+		return
+	var hung := c.act(at, {"kind": "hang_up", "label": label}, PhonesPart.HANG_UP_REST,
+		PhonesPart.HANG_UP)
+	(c.actions[hung] as Dictionary)["hold_at"] = c.pending.size() - 1
+
+## The `ring` mark ([ScriptWalk]).
+static func mark_ring(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var m := c.of("phones") as Marks
+	var label := label_of(arg)
+	if not m.phones.has(label):
+		c.warnings.append("ring: %s is no phone on the desk" % label)
+		m.phones.append(label)
+	c.ringing = label
+	var cycle := PhonesPart.BUZZ_ON + PhonesPart.BUZZ_OFF
+	c.act(at, {"kind": "ring", "label": label}, cycle * PhonesPart.BUZZES, cycle
+		* PhonesPart.BUZZES_OUT)
+
+## The `text` mark ([ScriptWalk]).
+static func mark_text(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var m := c.of("phones") as Marks
+	var label := label_of(arg.get_slice("|", 0))
+	var words := arg.get_slice("|", 1).strip_edges() if arg.contains("|") else ""
+	if not m.phones.has(label):
+		c.warnings.append("text: %s is no phone on the desk" % label)
+		m.phones.append(label)
+	var rest := PhonesPart.TEXT_CHIME + PhonesPart.READ_LIFT + PhonesPart.READ_WORD \
+		* float(words.split(" ", false).size()) + PhonesPart.READ_BEAT
+	# an answer to what was just sent: not before the other end could have typed it back
+	if m.replied.has(label):
+		var theirs := answer_wait(words)
+		c.gap.append([theirs, -1])
+		c.pending.append("<!-- action-hold: %s -->" % String.num(theirs, 2))
+		m.replied.erase(label)
+	_wait_home(c, label)
+	c.act(at, {"kind": "text", "label": label, "words": words}, rest, rest
+		+ PhonesPart.READ_DOWN)
+	m.last_text = label
+
+## The `reply` mark ([ScriptWalk]).
+static func mark_reply(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, _at: int) -> void:
+	var m := c.of("phones") as Marks
+	if arg.strip_edges().to_lower() == "tablet" and not m.phones.has(label_of(arg)):
+		if not c.of("tablet").tablet_up or c.of("tablet").on_page < 0:
+			c.warnings.append("reply: tablet with no page up on it")
+			return
+		c.reply_to = "tablet"
+		return
+	var label := label_of(arg) if not arg.is_empty() else m.last_text
+	if label.is_empty():
+		c.warnings.append("reply with no text to answer")
+		return
+	c.reply_to = label
+
+
+# --- its things on the desk ([method stood]) ------------------------------------------------------------------------------------
+
+var _phones: Array = []         # each phone as the set made it: {label, node, rig, inner, outer, home}
+var _glass := {}                # a phone's screen ("inner 0", "outer 0") -> its glass
+var _held := {}                 # a phone's label -> whether a hand holds it, as last posed
+
+
+## The phones the set made (its generator's `phones`), each screen's glass bound as its make's face says ([Glass]).
+func stood(on: Dictionary) -> void:
+	var made: Dictionary = on.get("generated", {})
+	_phones = made.get("phones", [])
+	_box = made.get("phone_box", AABB())
+	_held_xf = made.get("held_xf", Callable())
+	_held_clear = made.get("held_clear", Callable())
+	_desk_root = made.get("desk_root")
+	_ways = {}
+	_glass = {}
+	_held = {}
+	for i in _phones.size():
+		var ph: Dictionary = _phones[i]
+		for which in ["inner", "outer"]:
+			if ph[which] != null:
+				var m := Glass.material(null, Color(1, 1, 1), Glass.of_face((ph["rig"] as PropRig).face_part(which)))
+				(ph[which] as MeshInstance3D).material_override = m
+				_glass["%s %d" % [which, i]] = m
+
+
+## Each phone at [param t]: its lid and what its screens show - its little screen lit by a ring or a text (where it is, the
+## work's). The pool of lit faces goes first to the phone in hand, then those on the desk, then one ringing or texting.
+func pose(t: float) -> void:
+	var lit: Array = []                   # [phone index, which screen, state]
+	for i in _phones.size():
+		var ph: Dictionary = _phones[i]
+		var label := String(ph["label"])
+		var st := screens_at(label, t)
+		for sc in st["screens"]:
+			lit.append([i, String((sc as Array)[0]), (sc as Array)[1]])
+		(ph["rig"] as PropRig).pose(t, {"open": float(st["open"])})
+		_held[label] = bool(st["held"])
+	var used := {}
+	var k := 0
+	lit.sort_custom(func(x: Array, y: Array) -> bool: return _rank(String(x[2]["mode"])) < _rank(String(y[2]["mode"])))
+	for l in lit:
+		if k >= FACES:
+			break
+		show_face(k, l[2])
+		var m: ShaderMaterial = _glass["%s %d" % [String(l[1]), int(l[0])]]
+		m.set_shader_parameter("has_face", true)
+		m.set_shader_parameter("face", face_texture(k))
+		m.set_shader_parameter("power", 1.0)
+		used["%s %d" % [String(l[1]), int(l[0])]] = true
+		k += 1
+	for i in _phones.size():
+		for which in ["inner", "outer"]:
+			var name := "%s %d" % [which, i]
+			if not used.has(name):
+				var m: ShaderMaterial = _glass[name]
+				m.set_shader_parameter("has_face", false)
+				m.set_shader_parameter("power", 0.0)
+
+
+static func _rank(mode: String) -> int:
+	return {"call": 0, "calling": 0, "dial": 0, "read": 0, "hold": 1, "ring": 2, "text": 2}.get(mode, 3)
+
+
+## The phones as the show audit samples them ([method SetPart.audit_things], [RigSamples]): `phone LABEL` -> its node, its kind
+## and whether a hand holds it as last posed (at the ear, read, or on its way).
+func audit_things() -> Dictionary:
+	var out := {}
+	for ph in _phones:
+		var label := String((ph as Dictionary)["label"])
+		out["phone " + label] = {"node": (ph as Dictionary)["node"], "kind": "phone", "held": bool(_held.get(label, false))}
+	return out
+
+
+# --- where a phone is held ([method stood]) -------------------------------------------------------------------------------------
+
+var _box := AABB()                    # a phone's box, where it is laid open on the desk by its slot, and how a held one clears
+var _held_xf := Callable()
+var _held_clear := Callable()
+var _desk_root: Node3D = null         # the set its places are in
+var _ways := {}                       # each move's least, by the camera it was measured for ([method CarryWays.least_secs])
+
+
+## A phone at the ear and one held up to be read, in the eye's frame (`ear`, `ear_turn`, `read`, `read_lean`).
+func ear_local() -> Transform3D:
+	return Transform3D(Basis.from_euler(vec3("ear_turn") * (PI / 180.0)), vec3("ear"))
+
+
+func read_local() -> Transform3D:
+	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(float(setting("read_lean")))), vec3("read"))
+
+
+## A phone held at [param local] in the eye's frame, the eye at [param cam_xf]: drawn in toward the eye as far as keeps it `gap`
+## clear of the set ([method CarryWays.held_before]).
+func held_in(cam_xf: Transform3D, local: Transform3D) -> Transform3D:
+	if _box.size == Vector3.ZERO or not _held_clear.is_valid():
+		return cam_xf * local
+	var gap := float(setting("gap"))
+	return CarryWays.held_before(cam_xf, local, func(xf: Transform3D) -> bool: return bool(_held_clear.call(_box, xf, gap)),
+		float(setting("nearest")))
+
+
+## Where a phone is in [param place]: "row" its [param home], "ear" ([param ear]), "read" held up before the eye ([param held]) or
+## "desk", laid open in its [param slot].
+func where(place: String, home: Transform3D, ear: Transform3D, held: Transform3D, slot: int) -> Transform3D:
+	match place:
+		"read":
+			return held
+		"ear":
+			return ear
+		"desk":
+			return _held_xf.call(maxi(slot, 0)) if _held_xf.is_valid() else home
+	return home
+
+
+func _rise(place: String) -> float:
+	return _box.size.y + Work.CLEAR_GAP if place in ["row", "desk"] else 0.0
+
+
+## How long phone [param label]'s move from [param from] to [param to] (its desk slot [param slot]) begun at [param t0] takes (s):
+## [param secs] as the script times it, or longer where its way is longer than that allows at the show audit's pace. A phone at
+## the ear or before the eye is held in the eye's frame, so its way is measured as the camera the plan turns to has it as the
+## move begins and as it ends, and where it looked just before (the camera eases from there; the attention's `eye_spot`). As
+## timed until the set stands.
+func secs_of(label: String, from: String, to: String, slot: int, t0: float, secs: float) -> float:
+	var li := -1
+	for k in _phones.size():
+		if String((_phones[k] as Dictionary)["label"]) == label:
+			li = k
+	if li < 0:
+		return secs
+	var least := 0.0
+	for when in [t0 - 0.01, t0, t0 + secs]:
+		least = maxf(least, CarryWays.least_secs(_ways, format.asked("eye_spot", [when], {}),
+			"phone|%d|%s|%s|%d" % [li, from, to, slot], func(cam: Transform3D) -> Callable:
+				var home: Transform3D = (_phones[li] as Dictionary)["home"]
+				var ear := held_in(cam, ear_local())
+				var read := held_in(cam, read_local())
+				var mid := _box.get_center()
+				var a := where(from, home, ear, read, slot) * mid
+				var b := where(to, home, ear, read, slot) * mid
+				# ...as the work carries it: straight up clear of the phones beside it in its row or on the desk before it goes
+				# across, lifted no lower than that ([method Work._rise_among])
+				var rise := Vector2(_rise(from), _rise(to))
+				var lift_by := maxf(lift(from, to), maxf(rise.x, rise.y) + Work.CLEAR_GAP)
+				return func(u: float) -> Vector3: return Hands.carried(a, b, Vector3.ZERO, Vector3.ZERO, lift_by, u, 0, rise)))
+	return maxf(secs, least)
+
+
+## The places a phone is carried to, for the work ([member Work.places]): at the ear and up before the eye - places that move with
+## the camera, drawn in toward the eye clear of the set ([method held_in]) - and laid open on the desk in each slot.
+func work_places() -> Dictionary:
+	var inv := func() -> Transform3D:
+		return _desk_root.global_transform.affine_inverse() if _desk_root != null and _desk_root.is_inside_tree() \
+			else Transform3D.IDENTITY
+	var cam := func() -> Transform3D:
+		return format.world_camera.global_transform if format.world_camera != null else Transform3D()
+	var out := {
+		"ear": func(_t: float) -> Transform3D: return inv.call() * held_in(cam.call(), ear_local()),
+		"read": func(_t: float) -> Transform3D: return inv.call() * held_in(cam.call(), read_local()),
+	}
+	for k in _phones.size():
+		var slot: int = k
+		out["desk %d" % k] = func(_t: float) -> Transform3D: return inv.call() * (_held_xf.call(slot) as Transform3D)
+	return out
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: a phone close (`phone`) as it is called or rings,
+## the row as one is hung up, the whole view for a text or a reply.
+func look_key(a: Dictionary) -> String:
+	match String(a["kind"]):
+		"call", "ring":
+			return "phone"
+		"hang_up":
+			return "phones"
+		"text", "reply":
+			return "home"
+	return ""
+
+
+## The phones' labels, in order along the rows: the note's `desk:` block's `phones`, else every label its marks name, in
+## the order they first do.
+static func phones_in(body: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var block := FrontMatter.read_block(body, "desk")
+	var listed: Variant = (block.get("data", {}) as Dictionary).get("phones", null)
+	if listed is Array:
+		for v in listed as Array:
+			var s := String(v).strip_edges().to_upper()
+			if not s.is_empty() and not out.has(s):
+				out.append(s)
+	if out.is_empty():
+		for m in ScriptWalk.rx("<!--\\s*(?:call|ring|text|/\\s*call)\\s*:\\s*([^|>]*?)\\s*(?:\\|[^>]*)?-->").search_all(body):
+			var s := m.get_string(1).strip_edges().to_upper()
+			if not s.is_empty() and not out.has(s):
+				out.append(s)
+	return out
+
+
+## Before the walk ([method ScriptWalk.read]): the phones the note names ([method phones_in]).
+static func walk_begin(c: ScriptWalk) -> void:
+	(c.of("phones") as Marks).phones = phones_in(c.body)
+
+
+## The walk done: a phone left open is said so.
+static func walked(c: ScriptWalk) -> void:
+	var m := c.of("phones") as Marks
+	if m.in_hand != "" or not m.held.is_empty():
+		c.warnings.append("left open at the end: %s"
+			% ", ".join(PackedStringArray(([m.in_hand] if not m.in_hand.is_empty() else []) + m.held)))
+
+
+## What the read says of the phones: their labels, in order.
+static func read_out(c: ScriptWalk) -> Dictionary:
+	return {"phones": (c.of("phones") as Marks).phones}
+
+
+## The acts placed again and the eye's looks laid ([method SpinePart.plan_after]): the phones' moves planned, each as long as the
+## eye where it turns lets it be.
+func looked() -> void:
+	build()
+
+
+## The phones a hand carries ([WorkPart]): each by its name (`phone LABEL`), its rig and the node it stands in.
+func work_things() -> Array:
+	var out: Array = []
+	for ph in _phones:
+		out.append({"name": "phone " + String((ph as Dictionary)["label"]), "rig": (ph as Dictionary)["rig"],
+			"node": (ph as Dictionary)["node"]})
+	return out

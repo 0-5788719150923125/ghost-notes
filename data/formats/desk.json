@@ -95,6 +95,13 @@
 			}
 		},
 		{
+			"part": "spine",
+			"settings": {
+				"captions": false,
+				"plan_ahead": 1000000000.0
+			}
+		},
+		{
 			"part": "opening",
 			"settings": {
 				"face": "roman",

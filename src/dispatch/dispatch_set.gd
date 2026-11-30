@@ -197,7 +197,7 @@ const RADAR_FIELDS := {
 		"type": "color", "default": "#45ff5b", "roll": ["#45ff5b", "#ffa31a", "#d9ff4d"]},
 }
 ## The receiver's properties ([Roll]; kept in the block's `receiver_glow`): its oscilloscope's trace, the lamp behind its dial and
-## the dial's face, any color picked, the scope's default [constant DispatchScreens.SCOPE_GLOW] to 8 bits; and how its scope draws
+## the dial's face, any color picked, the scope's default [constant ReceiverPart.SCOPE_GLOW] to 8 bits; and how its scope draws
 ## ([Oscilloscope]).
 const RECEIVER_FIELDS := {
 	"scope": {"label": "Scope color", "blurb": "The color the oscilloscope's grid and trace glow in.",
@@ -285,7 +285,26 @@ var things := {}                  # a thing -> its node, as built
 var makes := {}                   # the makes chosen for the desk's parts in place of its own ({role: choice}, [DispatchProps])
 var desk := {}                    # the desk itself, as the note keeps it ([DispatchDesk]: `{seed, <its fields set>}`; {} its own)
 var misfit := {}                  # a small thing -> how badly it fits where it was packed ([method _misfit]; 0: it fits)
-var spots := {}                   # what the camera can turn to ([constant DispatchFormat.SPOTS] keys) -> {aim, eye, fov}
+## The spots the camera turns to, and `look:` names (the set's `spots` say where each is, [method AttentionPart.spot_of]).
+const SPOTS := {
+	"home": {"label": "The desk", "blurb": "The whole desk, seen from the chair."},
+	"terminal": {"label": "The terminal", "blurb": "Close on the terminal's screen, near enough to read it."},
+	"keyboard": {"label": "The keyboard", "blurb": "Down at the keyboard."},
+	"phones": {"label": "The phones", "blurb": "The two rows of phones, their names on the tape."},
+	"radar": {"label": "The radar", "blurb": "The round green scope, its sweep and the blip."},
+	"receiver": {"label": "The receiver", "blurb": "The shortwave receiver, its dial, needle and the scope on it."},
+	"printer": {"label": "The printer", "blurb": "The printer at the desk's end and its paper falling to the heap."},
+	"chart": {"label": "The chart", "blurb": "The chart of the council's hours, taped down."},
+	"handbook": {"label": "The handbook", "blurb": "The fat binder labeled HANDBOOK."},
+	"switch": {"label": "The switch", "blurb": "The switch box, GOOD above and BAD below."},
+	"mug": {"label": "The mug", "blurb": "The mug in its ring of old coffee."},
+	"feed": {"label": "The security monitor", "blurb": "The little black-and-white monitor."},
+	"satellite": {"label": "The satellite's monitor", "blurb": "The flat monitor that looks down from orbit."},
+	"tv": {"label": "The television", "blurb": "The small old television with its rabbit ears."},
+	"clock": {"label": "The clock", "blurb": "Close on the little flip clock's cards."},
+	"tablet": {"label": "The tablet", "blurb": "The tablet held up before the eye."},
+}
+var spots := {}                   # what the camera can turn to ([constant SPOTS] keys) -> {aim, eye, fov}
 
 ## The desk's layout, drawn from its number. [member flip]: which side the radio's things stand (the radar, the receiver,
 ## the television on its crate) and which the phones, the printer and its heap - the desk mirrored, each turn with it;
@@ -340,7 +359,7 @@ func build(labels: PackedStringArray, seed: int, tex: Dictionary, wants := {}) -
 	_monitors()
 	_things()
 	_chair()
-	for k in DispatchFormat.SPOTS:
+	for k in SPOTS:
 		var s := spot_of(String(k))
 		if not s.is_empty():
 			spots[k] = s
@@ -362,9 +381,12 @@ func build(labels: PackedStringArray, seed: int, tex: Dictionary, wants := {}) -
 
 ## The Dispatch desk as a set generator ([constant SetPart.GENERATORS] `dispatch`): [param inputs] `{labels, seed, tex, wants,
 ## makes}` built off the tree - the desk and its things ([method build]), the roots round it ([DispatchRoots]) with the patch
-## panel's cables laid again over those lying on the desk, and the tablet's way off it ([method DispatchFormat.tablet_drawn]):
-## `{root, things: [{key, role, rig}], desk, roots, tablet_drawn, tablet_route, tablet_secs}`, each thing its role's rig. Touches
-## no tree.
+## panel's cables laid again over those lying on the desk, and the tablet's way off it ([method DispatchSet.tablet_drawn]):
+## `{root, things: [{key, role, rig}], desk, roots, tablet_drawn, tablet_route, tablet_secs, phones, feed_paper, sheet,
+## wear_print, lit_cards, card_glow, tablet_home, desk_root, lift_home, lift_tall, lift_radius, way_clear, phone_box, held_xf,
+## held_clear}`, each thing its role's rig, `phones` each phone as [member phones] has it ([PhonesPart]), the printer's paper fed
+## and dressed ([method feed_paper], [method wear_print], [PrinterPart]), the cards lit by the grid ([PowerPart]), where the
+## tablet lies and the desk its ways are in ([TabletPart]), and the mug lifted to the mouth ([LiftPart]). Touches no tree.
 static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 	var makes: Dictionary = inputs.get("makes", {})
 	var seed := int(inputs.get("seed", 1))
@@ -375,8 +397,8 @@ static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 	var r := DispatchRoots.new()
 	var rn := r.build(seed, s.footprints, s.held_rect(), s.clear, makes.get("roots", {}))
 	s.lay_cables(r.lying, r.hanging)
-	var drawn := DispatchFormat.tablet_drawn(s)
-	var route := DispatchFormat.tablet_route(s, drawn)
+	var drawn := tablet_drawn(s)
+	var route := tablet_route(s, drawn)
 	var root := Node3D.new()
 	root.add_child(node)
 	root.add_child(rn)
@@ -384,7 +406,14 @@ static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 	for k in s.rigs:
 		things.append({"key": String(k), "role": String(k), "rig": s.rigs[k]})
 	return {"root": root, "things": things, "desk": s, "roots": r, "tablet_drawn": drawn, "tablet_route": route,
-		"tablet_secs": DispatchFormat.tablet_secs(s, drawn, route)}
+		"tablet_secs": tablet_secs(s, drawn, route), "phones": s.phones,
+		"feed_paper": s.feed_paper, "sheet": SHEET, "wear_print": s.wear_print, "lit_cards": [s.dial, s.meter],
+			"card_glow": DIAL_GLOW, "tablet_home": s.tablet_home,
+		"desk_root": s.root, "lift_home": s.mug_home, "lift_tall": s.mug_tall(), "lift_radius": s.mug_radius,
+			"way_clear": s.way_clear,
+		"phone_box": s.phone_box, "held_xf": s.held_xf, "held_clear": s.held_clear, "spots": s.spots, "phone_spot": s.phone_spot,
+		"stands_at": s.stands_at, "work_nodes": {"mug": s.mug, "tablet": s.tablet}, "tablet_held": s.tablet_held_xf,
+		"over_time": [r.grow]}
 
 
 ## Every thing's working parts at show time [param t] ([PropRig.pose]), each fed what [param feeds] holds for it by its key
@@ -1338,7 +1367,7 @@ func _radar() -> void:
 ## How far the radar's own gain knob is turned at [param level] (radians, counterclockwise as the chair sees it, its pointer
 ## straight up at 0): one at the lower left, round over the top, ten at the lower right - where the scale round it is printed.
 static func gain_angle(level: float) -> float:
-	var u := (level - float(DispatchScript.GAIN_LEAST)) / float(DispatchScript.GAIN_MOST - DispatchScript.GAIN_LEAST)
+	var u := (level - float(RadarPart.GAIN_LEAST)) / float(RadarPart.GAIN_MOST - RadarPart.GAIN_LEAST)
 	return deg_to_rad(GAIN_SWING * (0.5 - u))
 
 
@@ -1555,6 +1584,13 @@ func _printer() -> void:
 ## The paper with [param fed] meters of it printed since the desk was built ([Fanfold]): its strip made again where that has
 ## changed, each crease further along it and the panel coming down on the heap further over. Returns all of it fed, with what
 ## the desk began with ([member paper_from]): a picture of the paper has its perforations a panel apart from there.
+## The printer's printed side dressed in [param m] (the format's picture of it, [PrinterPart]).
+func wear_print(m: Material) -> void:
+	paper_print = m
+	if paper != null and paper.mesh != null and paper.mesh.get_surface_count() > 0:
+		paper.mesh.surface_set_material(0, m)
+
+
 func feed_paper(fed: float) -> float:
 	var at := snappedf(paper_from + fed, 0.0002)
 	if paper == null or _paper_baked.is_empty() or is_equal_approx(at, _paper_at):
@@ -2819,7 +2855,7 @@ static func home_spot() -> Dictionary:
 	return {"aim": Vector3(0.0, DESK_Y + 0.17, -0.16), "eye": EYE, "fov": 54.0}
 
 
-## The spot the camera turns to for [param k] ([constant DispatchFormat.SPOTS]; {} where this desk has none): what it aims
+## The spot the camera turns to for [param k] ([constant SPOTS]; {} where this desk has none): what it aims
 ## at, where the eye is (the chair's, leaned toward it), and how wide the lens is (degrees, vertical). Read from where
 ## things stand now, so the packer asks it of a place it tries ([method _misfit]).
 func spot_of(k: String) -> Dictionary:
@@ -2906,6 +2942,27 @@ func _chart_spot() -> Dictionary:
 
 
 ## Where phone [param i] is in its row (world).
+## A spot close on phone [param label] in its row, the lens [param fov] wide; on its lid's little screen for a text ([param lid]);
+## the phones' row where no phone is so labeled.
+func phone_spot(label: String, fov: float, lid := false) -> Dictionary:
+	var i := _labels.find(label)
+	if i < 0 or i >= phones.size():
+		return spots.get("phones", spots.get("home", {}))
+	var home := phone_home(i)
+	var aim := home.origin + Vector3(0, PHONE.y, 0.02 if lid else 0.0)
+	var eye := EYE + (aim - EYE).normalized() * (0.30 if lid else 0.18)
+	return {"aim": aim, "eye": eye, "fov": fov}
+
+
+## Where the thing playing [param role] stands on the desk (where it is heard from, [method Format.where]): a phone (`phone
+## LABEL`) at its home in its row, anything else at its place on the desk.
+func stands_at(role: String) -> Vector3:
+	if role.begins_with("phone "):
+		var li := _labels.find(role.trim_prefix("phone "))
+		return phone_home(li).origin if li >= 0 and li < phones.size() else Vector3.ZERO
+	return desk_at(role)
+
+
 func phone_home(i: int) -> Transform3D:
 	return (phones[i] as Dictionary)["home"]
 
@@ -2919,3 +2976,119 @@ func held_xf(k: int) -> Transform3D:
 	var toward := atan2(EYE.x - spot.x, EYE.z - spot.y)
 	return Transform3D(Basis(Vector3.UP, toward + deg_to_rad((float(k) - 1.0) * HELD_FAN * flip)),
 		Vector3(spot.x, DESK_Y, spot.y))
+
+
+# --- the tablet's ways and a phone held before the eye ---------------------------------------------------------------
+
+## How high over the desk's top the tablet is carried between its place and the hand (m): at the least, and at the most (above
+## the hand only where no way round clears what stands under it, [method tablet_route]).
+const TABLET_OVER := Vector2(0.05, 0.45)
+## ...and, where the straight way is not clear, how far it is drawn out toward the chair past the hand before it is brought
+## across (m, [method CarryWays.vias]).
+const TABLET_DRAW := 0.25
+## The tablet lying tucked under a thing's edge is slid out along the desk before it is lifted ([method tablet_drawn]): tried this
+## far a step, at most this far, then this much further, so it rises clear of the edge by more than a touch (m); the slide takes
+## at least this long (s).
+const TABLET_SLIDE_STEP := 0.005
+const TABLET_SLIDE_MOST := 0.12
+const TABLET_SLIDE_MORE := 0.01
+const TABLET_SLIDE := 0.35
+## How far the tablet keeps clear of what stands under and beside its way as it is carried (m, [method tablet_route]).
+const CARRY_GAP := 0.025
+
+
+## How the tablet is carried from where it is slid out to on [param set]'s desk ([param drawn]; [method tablet_drawn] where none
+## is given) to the hand: what its way bends by, as high as it is carried ([method CarryWays.carry]'s `by`). It keeps [constant
+## CARRY_GAP] over what stands under it, by each thing's own outline, so it is never lifted over what it only passes beside
+## ([method DispatchSet.slab_clear]): the straightest of [method CarryWays.vias] that clears no higher than the hand holds it, as
+## low as it does; else the lowest that clears, by any of them; at [constant TABLET_OVER]'s most and straight where nothing does.
+static func tablet_route(set: DispatchSet, drawn: Variant = null) -> Vector3:
+	if set.tablet == null:
+		return Vector3.ZERO
+	var home: Transform3D = drawn if drawn is Transform3D else tablet_drawn(set)
+	var held := set.tablet_held_xf()
+	return CarryWays.route(home, held, CarryWays.vias(home.origin, held.origin, TABLET_DRAW), TABLET_OVER,
+		func(via: Vector3, over: float) -> bool:
+			return set.slab_clear(set.tablet_box, home, tablet_way(home, held, Vector3(via.x, home.origin.y + over, via.z)),
+				CARRY_GAP, ["tablet"]))
+
+
+## Where the tablet on [param set]'s desk is slid out to along it before it is lifted: where it lies, unless something reaches
+## over it there (a lip it lies tucked under) - then the least way out along the desk ([constant TABLET_SLIDE_STEP] at a time, at
+## most [constant TABLET_SLIDE_MOST]) from which it rises to the hand's height clear of everything, sliding clear of what stands
+## beside it, and [constant TABLET_SLIDE_MORE] further where that is clear too: toward the hand first, then toward the chair, then
+## either way across. Where it lies when none is clear.
+static func tablet_drawn(set: DispatchSet) -> Transform3D:
+	var home := set.tablet_home
+	if set.tablet == null:
+		return home
+	return CarryWays.drawn(home, set.tablet_held_xf(), func(at: Transform3D) -> bool: return _rises_clear(set, at),
+		func(from: Transform3D, out: Transform3D) -> bool: return _slides_clear(set, from, out), TABLET_SLIDE_STEP,
+		TABLET_SLIDE_MOST, TABLET_SLIDE_MORE)
+
+
+## Whether the tablet lying at [param at] on [param set]'s desk rises straight up to the hand's height clear of everything, what
+## reaches over it counted ([method DispatchSet.slab_clear]).
+static func _rises_clear(set: DispatchSet, at: Transform3D) -> bool:
+	return set.slab_clear(set.tablet_box, at, CarryWays.rise(at, set.tablet_held_xf().origin.y - at.origin.y), CARRY_GAP,
+		["tablet"], false)
+
+
+## Whether the tablet slid along [param set]'s desk from [param home] to [param out] keeps clear of what stands beside it (what it
+## lies tucked under is over it, none of its way).
+static func _slides_clear(set: DispatchSet, home: Transform3D, out: Transform3D) -> bool:
+	return set.slab_clear(set.tablet_box, home, CarryWays.slide(home, out), CARRY_GAP, ["tablet"])
+
+
+## How long the tablet's way on [param set]'s desk takes (s): `(slide, carry)` - its slide out to [param drawn] (none where it is
+## not slid; at least [constant TABLET_SLIDE]), and the least its carry by [param route] takes at the show audit's pace ([method
+## ShowAudit.least_secs]).
+static func tablet_secs(set: DispatchSet, drawn: Transform3D, route: Vector3) -> Vector2:
+	if set.tablet == null:
+		return Vector2.ZERO
+	var home := set.tablet_home
+	var held := set.tablet_held_xf()
+	var mid := set.tablet_box.get_center()
+	var slide := 0.0
+	if not drawn.origin.is_equal_approx(home.origin):
+		slide = maxf(TABLET_SLIDE, ShowAudit.least_secs(CarryWays.rate(func(u: float) -> Vector3: return home.interpolate_with(drawn, Hands.smooth(u)) * mid), 1.0))
+	var carry := ShowAudit.least_secs(CarryWays.rate(func(u: float) -> Vector3: return CarryWays.carry(drawn, held, u, route) * mid), 1.0)
+	return Vector2(slide, carry)
+
+
+## Where the tablet is at each step of its carry from [param home] to [param held] by [param route] ([method tablet_route]), as
+## its clearance is looked for ([method tablet_clear]) - past its first moment, where it still lies in its place.
+static func tablet_way(home: Transform3D, held: Transform3D, route: Vector3) -> Array:
+	return CarryWays.carry_way(home, held, route)
+
+
+## Whether the tablet's whole way on [param set]'s desk keeps clear of what stands on it: slid out from where it lies to [param
+## drawn] clear of what stands beside it, rising there clear of everything (what it lay tucked under counted), and carried by
+## [param route] clear of what stands under its way ([method DispatchSet.slab_clear]).
+static func tablet_clear(set: DispatchSet, drawn: Transform3D, route: Vector3) -> bool:
+	var home := set.tablet_home
+	var slid := drawn.origin.is_equal_approx(home.origin) or (_slides_clear(set, home, drawn) and _rises_clear(set, drawn))
+	return slid and set.slab_clear(set.tablet_box, drawn, tablet_way(drawn, set.tablet_held_xf(), route), CARRY_GAP, ["tablet"])
+
+
+## A phone held at [param local] in the camera's frame, the camera at [param cam_xf], over [param set]'s desk, as the phones' part
+## holds it by default ([method PhonesPart.held_in]): drawn in toward the eye as far as keeps it clear of the desk and its things.
+## Public for a test.
+static func held_in(set: DispatchSet, cam_xf: Transform3D, local: Transform3D) -> Transform3D:
+	if set.phone_box.size == Vector3.ZERO:
+		return cam_xf * local
+	var gap := float(FormatPart.default_of("phones", "gap"))
+	return CarryWays.held_before(cam_xf, local, func(xf: Transform3D) -> bool: return set.held_clear(set.phone_box, xf, gap),
+		float(FormatPart.default_of("phones", "nearest")))
+
+
+## A phone at the ear and a phone held up to be read, in the camera's frame, as the phones' part has them by default ([method
+## PhonesPart.ear_local]).
+static func ear_local() -> Transform3D:
+	return Transform3D(Basis.from_euler(FormatPart.as_vec3(FormatPart.default_of("phones", "ear_turn")) * (PI / 180.0)),
+		FormatPart.as_vec3(FormatPart.default_of("phones", "ear")))
+
+
+static func read_local() -> Transform3D:
+	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(float(FormatPart.default_of("phones", "read_lean")))),
+		FormatPart.as_vec3(FormatPart.default_of("phones", "read")))

@@ -225,7 +225,7 @@ static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}
 			act.merge(item(kind, String(blk["arg"])), true)
 			act["write"] = float(lengths.get(String(act["id"]), estimate(String(blk["arg"]))))
 			if bi + 1 < blocks.size() and bool((blocks[bi + 1] as Dictionary).get("joined", false)):
-				act["span"] = _words(String((blocks[bi + 1] as Dictionary)["text"])).size()
+				act["span"] = ScriptWalk.words_of(String((blocks[bi + 1] as Dictionary)["text"])).size()
 			# a formula with no dictation is written in silence: the voice waits it out
 			act["dur"] = LEAD_HOLD if int(act["span"]) > 0 else LEAD_HOLD + float(act["write"])
 			act["tail"] = tail_for(float(act["write"]), int(act["span"])) if int(act["span"]) > 0 else 0.0
@@ -267,8 +267,8 @@ static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}
 			var text := String(blk["text"])
 			var rest := text.substr(int(pa["mark_end"]))
 			var stop := _rx("[.?!](?=\\s|$)").search(rest)
-			pa["after"] = spoken.size() + _words(text.substr(0, int(pa["mark"]))).size()
-			pa["span"] = maxi(1, _words(rest.substr(0, stop.get_end()) if stop != null else rest).size())
+			pa["after"] = spoken.size() + ScriptWalk.words_of(text.substr(0, int(pa["mark"]))).size()
+			pa["span"] = maxi(1, ScriptWalk.words_of(rest.substr(0, stop.get_end()) if stop != null else rest).size())
 		if not dictating.is_empty():
 			_flush(String(blk["text"]), spoken, speak, said)
 			hold += float(dictating["tail"])
@@ -332,18 +332,6 @@ static func _blocks(body: String) -> Array:
 	return out
 
 
-## A paragraph's spoken words, normalized - what the voice says of it.
-static func _words(text: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	var plain := Manuscript._rx(Manuscript.COMMENT).sub(text, "", true)
-	for w in plain.split(" ", false):
-		for piece in String(w).split("\n", false):
-			var n := TabletScript.norm(piece)
-			if not n.is_empty():
-				out.append(n)
-	return out
-
-
 ## A paragraph into the spoken list, the voice's text and the speech. The paragraph has its points taken out so the voice's
 ## text reads as said: a mark and the spaces round it become one space, and none before punctuation or the paragraph's end
 ## (a lesson spaces a mark either way, and taking only the space before it would fuse the words).
@@ -357,7 +345,7 @@ static func _flush(text: String, spoken: PackedStringArray, speak: PackedStringA
 	var t := text.strip_edges()
 	var voiced := CardReading._voice_marks(t)
 	var plain := Manuscript._rx(Manuscript.COMMENT).sub(t, "", true).strip_edges()
-	spoken.append_array(_words(t))
+	spoken.append_array(ScriptWalk.words_of(t))
 	if not voiced.is_empty():
 		speak.append(voiced)
 	if not plain.is_empty():

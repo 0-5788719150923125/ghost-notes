@@ -370,12 +370,114 @@ func looks_for(i: int, spot: Callable) -> Array:
 ## The set stood: its glass bound to its thing's face ([Glass]).
 func stood(on: Dictionary) -> void:
 	_scope_m = Glass.bind(on, String(setting("role")), "scope", scope_texture())
-	Glass.bind(on, String(setting("sdr_role")), "screen", sdr_texture(), true)
+	_sdr_m = Glass.bind(on, String(setting("sdr_role")), "screen", sdr_texture(), true)
 
 
 ## Its glass lit by the grid this frame ([method Format.grid], steady: a tube's glass takes the collapse without strobing).
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(features, _delta: float, _bookend: float) -> void:
+	_heard = features as AudioFeatures if features is AudioFeatures else null
 	if format == null:
 		return
 	var t := format.now()
 	Glass.power(_scope_m, format.grid(t, false), format.grid_rising(t))
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"static": "mark_static"}
+## Static: a bare mark's seconds.
+const STATIC_BARE := 4.0
+## How long the voice waits for a static of [param arg] (`5`, `5, surf`, `5, surf, unwatched`), which storm it is, and
+## whether it is [constant ScriptWalk.UNWATCHED]: heard with the camera left where it is.
+static func static_of(arg: String) -> Dictionary:
+	var parts := arg.split(",", false)
+	var secs := STATIC_BARE
+	var kind := "popcorn"
+	var unwatched := false
+	for p in parts:
+		var s := String(p).strip_edges().to_lower()
+		if s.is_valid_float():
+			secs = clampf(float(s), 0.5, 60.0)
+		elif ReceiverSound.STORMS.has(s):
+			kind = s
+		elif s == ScriptWalk.UNWATCHED:
+			unwatched = true
+	return {"secs": secs, "kind": kind, ScriptWalk.UNWATCHED: unwatched}
+
+
+## What a script has left this part as it is walked ([method ScriptWalk.of]).
+class Marks extends RefCounted:
+	var storm: String = "popcorn"  # the storm the receiver last opened on
+
+
+static func walk_state(_c: ScriptWalk) -> Marks:
+	return Marks.new()
+
+
+## A paragraph heard through the receiver ([method ScriptWalk.on_para]): it opens under the words, on the storm last set.
+static func before_said(c: ScriptWalk, _who: String, heard: String, text: String) -> void:
+	if heard != ScriptWalk.RECEIVER:
+		return
+	var wn := ScriptWalk.words_of(text).size()
+	c.act(c.spoken.size(), {"kind": "receiver", "heard": ScriptWalk.RECEIVER, "storm": (c.of("receiver") as Marks).storm,
+		"from": c.spoken.size(), "to": c.spoken.size() + wn}, 0.0, 0.0)
+
+
+## The `static` mark ([ScriptWalk]).
+static func mark_static(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var m := c.of("receiver") as Marks
+	var st := static_of(arg)
+	m.storm = String(st["kind"])
+	c.act(at, {"kind": "static", "storm": st["kind"], ScriptWalk.UNWATCHED: bool(st[ScriptWalk.UNWATCHED])},
+		float(st["secs"]), float(st["secs"]))
+
+
+var _sdr_m: ShaderMaterial = null
+var _heard: AudioFeatures = null     # what the show's own bus heard this frame ([method advance])
+
+
+## The receiver at [param t]: the scope drawing its own output (as much of it as the format lets through, its `receiver_share`),
+## the SDR screen's rows made as show time passes them. Hands back what it hears: the storm, swelling in a word said over it,
+## never quite still, as much as the grid gives it.
+func pose(t: float) -> Dictionary:
+	var power := format.grid(t)
+	tick(t, _heard, power, float(format.asked("receiver_share", [], 1.0)), ShowFeed.render_waits(), _sdr_m != null)
+	var st := storm_at(t)
+	var voice := float(st.get("voice", 0.0))
+	return {String(setting("role")): {"signal": clampf(0.08 + float(st.get("level", 0.0)) * 0.85 + voice * 0.45 + 0.03
+		* sin(t * 1.3),
+		0.0, 1.0) * power}}
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: the receiver, for its static or a voice through it,
+## unless unwatched.
+func look_key(a: Dictionary) -> String:
+	if String(a["kind"]) in ["static", "receiver"]:
+		return "" if bool(a.get(ScriptWalk.UNWATCHED, false)) else "receiver"
+	return ""
+
+
+var _seed := 1
+
+
+## The script read ([method Format.part_took]): the night's seed, its storms'.
+func took(_parsed: Dictionary, seed: int, _fresh: bool) -> void:
+	_seed = seed
+
+
+## Its storms drawn again from [param seed].
+func reseed(seed: int) -> void:
+	_seed = seed
+	_open_again()
+
+
+## The acts placed again ([method SpinePart.plan_after]): where it is open made again for the words heard.
+func planned() -> void:
+	_open_again()
+
+
+func _open_again() -> void:
+	var w := format.words_followed()
+	var f: ReadingFollower = w.get("follower")
+	if f != null:
+		build(_seed, f, int(w.get("spoken_n", 0)))

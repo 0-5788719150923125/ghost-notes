@@ -98,7 +98,7 @@ const BLOCK_COME := 3.0
 const BLOCK_GO := 3.0
 const HANDS_APART := 0.8
 const CARRY_EASE := 1.8
-## How high a thing carried back or handed on lifts at the middle of the way (m, [method carried]).
+## How high a thing carried back or handed on lifts at the middle of the way (m, [method Work.carried]).
 const CARRY_LIFT := 0.04
 ## How far over a block coming down its first edge touches before it lies flat (m, [method _landing]).
 const LAND_EDGE := 0.004
@@ -1035,14 +1035,6 @@ static func _carry_early(seed: int, from: Transform3D, to: Transform3D, secs: fl
 	for i in int(early * Gesture.RATE):
 		out.append(to)
 	return out
-
-
-## A thing [param k] of the way carried from [param from] back to [param to] (where it rests): eased along a path that lifts
-## [param lift] meters at its middle, turned on the way - what an act that goes on does with what it brought, once it ends.
-static func carried(from: Transform3D, to: Transform3D, k: float, lift := CARRY_LIFT) -> Transform3D:
-	var q := from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), k)
-	var at := from.origin.lerp(to.origin, k) + Vector3(0.0, lift * sin(PI * k), 0.0)
-	return Transform3D(Basis(q).scaled(from.basis.get_scale()), at)
 
 
 ## A basis whose y is [param y], turned as little as it can be from [param up_hint] round it.

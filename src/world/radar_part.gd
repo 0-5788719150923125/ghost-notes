@@ -731,7 +731,7 @@ func _readout(place: String, mid: Vector2, rad: float) -> Dictionary:
 
 ## The radar: dark green glass, its range rings and cross, the sweep going round with its glow fading behind it, the desk
 ## at its middle; the target's blip, lit as the sweep passes and fading after, his coordinates written small beside it (hidden
-## over the frame, [method radar_redactions]) and the place they come to held in the readout at its foot; the places
+## over the frame, [method redactions]) and the place they come to held in the readout at its foot; the places
 ## before it fading out; a ping's ring opening out from the blip; an aircraft's small mark drifting across now
 ## and then; and with the gain turned up, clutter round him, smaller and dimmer, with no name (at the top of the knob one
 ## on the desk itself, the chair's). Only the glass shows marks: an aircraft comes in from past its edge and leaves past it.
@@ -884,6 +884,10 @@ func _ends() -> PackedByteArray:
 ## The set stood: its glass bound to its thing's face ([Glass]).
 func stood(on: Dictionary) -> void:
 	_glass_m = Glass.bind(on, String(setting("role")), String(setting("face")), texture())
+	var rig: Variant = (on.get("rigs", {}) as Dictionary).get(String(setting("role")))
+	_scope_mesh = (rig as Object).call("face", String(setting("face"))) if rig is Object else null
+	_curve = float(Glass.of_face((rig as Object).call("face_part", String(setting("face"))) if rig is Object else {}).get("curve",
+		0.0))
 
 
 ## Its glass lit by the grid this frame ([method Format.grid], steady: a tube's glass takes the collapse without strobing).
@@ -892,3 +896,166 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 		return
 	var t := format.now()
 	Glass.power(_glass_m, format.grid(t, false), format.grid_rising(t))
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"ping": "mark_ping", "moving": "mark_moving", "plane": "mark_plane", "gain": "mark_gain"}
+const GAIN_REST := 3
+const GAIN_BEAT := 0.6
+## The radar's gain knob: its least and most, where it stands when the night begins; the hand reaching it, each step
+## turned (a click), and the beat the voice waits after, as the sweep comes round.
+const GAIN_LEAST := 1
+const GAIN_MOST := 10
+const GAIN_REACH := 0.25
+const GAIN_STEP := 0.14
+const MOVING := 0.7
+const MOVING_LEN := 1.6
+## The radar's ping: the voice's rest, and its ring's length. Its alarm as the target sets off: the voice's rest, and how
+## long it sounds.
+const PING := 1.2
+const PING_LEN := 2.6
+## Where a `gain:` mark turns the knob: its number, held to [constant GAIN_LEAST]-[constant GAIN_MOST]; -1 for no number.
+static func gain_of(arg: String) -> int:
+	var a := arg.strip_edges()
+	return clampi(roundi(float(a)), GAIN_LEAST, GAIN_MOST) if a.is_valid_float() else -1
+## How long the gain knob takes to turn from [param from] to [param to]: [constant GAIN_STEP] a step.
+static func gain_turn(from: int, to: int) -> float:
+	return GAIN_STEP * float(absi(to - from))
+## A ping's words: `{place, bearing, range, travel, bad?}` - a comma inside the place kept (`the store, aisle seven`); after
+## a bar, its bearing (degrees clockwise from the scope's top) and range (range rings from the desk), INF without (`bad` for
+## a bar with no such numbers); a number after its place's last comma is taken off it (`travel`) and not read - where he
+## sets off is a `moving` mark - so the parse can say so.
+static func ping_of(arg: String) -> Dictionary:
+	var place := arg.strip_edges()
+	var out := {"bearing": INF, "range": INF, "travel": 0.0}
+	if place.contains("|"):
+		var m := ScriptWalk.rx("^\\s*(?:bearing\\s+)?(-?[0-9]+(?:\\.[0-9]+)?)\\s*,\\s*(?:range\\s+)?([0-9]+(?:\\.[0-9]+)?)\\s*$") \
+			.search(place.get_slice("|", 1).to_lower())
+		if m != null:
+			out["bearing"] = fposmod(float(m.get_string(1)), 360.0)
+			out["range"] = float(m.get_string(2))
+		else:
+			out["bad"] = true
+		place = place.get_slice("|", 0).strip_edges()
+	var cut := place.rfind(",")
+	if cut >= 0:
+		var m := ScriptWalk.rx("^\\s*([0-9]+(?:\\.[0-9]+)?)\\s*(?:s|secs?|seconds)?\\s*$").search(place.substr(cut + 1))
+		if m != null:
+			out["travel"] = float(m.get_string(1))
+			place = place.substr(0, cut).strip_edges()
+	out["place"] = place
+	return out
+
+
+## What a script has left this part as it is walked ([method ScriptWalk.of]).
+class Marks extends RefCounted:
+	var gain: int = GAIN_REST  # where the radar's gain knob stands
+	var placed: Dictionary = {}  # the places a ping has given a bearing and range
+
+
+static func walk_state(_c: ScriptWalk) -> Marks:
+	return Marks.new()
+
+
+## The `ping` mark ([ScriptWalk]).
+static func mark_ping(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var m := c.of("radar") as Marks
+	var stop := ping_of(arg)
+	if float(stop["travel"]) > 0.0:
+		c.warnings.append("ping: %s - seconds are not read; mark where he sets off with <!-- moving -->" % arg)
+	if bool(stop.get("bad", false)):
+		c.warnings.append("ping: %s - after the bar, a bearing in degrees and a range in rings: | 110, 2.9"
+			% arg)
+	var key := String(stop["place"]).to_lower()
+	if float(stop["range"]) < INF:
+		m.placed[key] = true
+	elif not m.placed.has(key) and not m.placed.has(key.get_slice(",", 0).strip_edges()):
+		c.warnings.append("ping: %s has no bearing and range (| 110, 2.9): laid out from its words"
+			% String(stop["place"]))
+		m.placed[key] = true
+	c.act(at,
+		{"kind": "ping", "place": String(stop["place"]), "bearing": float(stop["bearing"]),
+		"range": float(stop["range"]), "jump": c.jump}, PING, PING_LEN)
+	c.jump = false
+
+## The `moving` mark ([ScriptWalk]).
+static func mark_moving(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: String, at: int) -> void:
+	# straight after a ping, in the same silence: he passes through it and goes on - no alarm, no wait
+	var passing := not c.gap.is_empty() and int((c.gap.back() as Array)[1]) >= 0 \
+		and String((c.actions[int((c.gap.back() as Array)[1])] as Dictionary)["kind"]) == "ping"
+	c.act(at, {"kind": "moving", "passing": passing, "leave": MOVING * 0.5}, 0.0
+		if passing else MOVING,
+		MOVING_LEN)
+
+## The `plane` mark ([ScriptWalk]).
+static func mark_plane(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: String, at: int) -> void:
+	c.act(at, {"kind": "plane"}, 0.0, 0.0)
+
+## The `gain` mark ([ScriptWalk]).
+static func mark_gain(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var m := c.of("radar") as Marks
+	var to := gain_of(arg)
+	if to < 0:
+		c.warnings.append("gain: %s is no number from %d to %d" % [arg, GAIN_LEAST, GAIN_MOST])
+		return
+	var turned := GAIN_REACH + gain_turn(m.gain, to)
+	c.act(at, {"kind": "gain", "from": m.gain, "to": to, "reach": GAIN_REACH,
+		"turn": gain_turn(m.gain, to)}, turned + GAIN_BEAT, turned
+		+ GAIN_BEAT)
+	m.gain = to
+
+
+## The scope at [param t].
+func pose(t: float) -> void:
+	show(radar_at(t))
+
+
+## The script read ([method Format.part_took]): its rings and the night's seed.
+func took(parsed: Dictionary, seed: int, fresh: bool) -> void:
+	begin(seed, float(parsed.get("rings", NAN)))
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: the radar, for a ping, its gain turned, or one
+## moving (not one passing through).
+func look_key(a: Dictionary) -> String:
+	match String(a["kind"]):
+		"ping", "gain":
+			return "radar"
+		"moving":
+			return "" if bool(a.get("passing", false)) else "radar"
+	return ""
+
+
+var _scope_mesh: MeshInstance3D = null    # its glass's mesh, and how it bulges (for what is hidden on it)
+var _curve := 0.0
+
+
+## The coordinates beside the blip, hidden on its glass while the grid lights it at [param t] ([CensorPart]).
+func censored(t: float) -> Array:
+	if _scope_mesh == null or format.grid(t) <= 0.0:
+		return []
+	var out: Array = []
+	for r in redactions():
+		(r as Dictionary)["glass"] = _scope_mesh
+		(r as Dictionary)["curve"] = _curve
+		out.append(r)
+	return out
+
+
+## The radar's range rings when the `desk:` block gives none (`rings:`): a ping's range is in rings, the scope's edge the
+## last.
+const SCOPE_RINGS := 4
+
+
+## What the read says of the radar: how many rings its scope has, as the note's own block says (`rings`), else [constant
+## SCOPE_RINGS].
+static func read_out(c: ScriptWalk) -> Dictionary:
+	var rings: Variant = c.block.get("rings", SCOPE_RINGS)
+	return {"rings": maxf(float(rings), 1.0) if str(rings).is_valid_float() else float(SCOPE_RINGS)}
+
+
+## The acts placed again ([method SpinePart.plan_after]): the tracks laid as the script and the show stand, what crosses
+## over the world as it is heard the format's to say (its `overhead()`).
+func planned() -> void:
+	build(format.now(), format.asked("overhead", [], []))

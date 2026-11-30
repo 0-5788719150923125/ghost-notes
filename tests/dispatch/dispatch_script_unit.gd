@@ -114,14 +114,14 @@ func _init() -> void:
 	_ok(spoken.has("grocery") and spoken.has("watcher") and spoken.has("what"), "a typed line is said")
 	_ok(sp.contains("What do we do with it") and not sp.contains("WHAT"),
 		"a typed line in capitals is said in sentence case and straight through, its marks never reaching the voice")
-	var cased := DispatchScript.said_of("[A] PREVENT THIS. [B] CONTAIN IT.\n[D]")
-	var kept := DispatchScript.said_of("22:51. Target left, IT watching")
+	var cased := ScriptWalk.said_of("[A] PREVENT THIS. [B] CONTAIN IT.\n[D]")
+	var kept := ScriptWalk.said_of("22:51. Target left, IT watching")
 	_ok(cased == "[A] Prevent this. [B] Contain it. [D]" and kept == "22:51. Target left, IT watching",
 		"a block in capitals said in sentence case, its named letters kept (the control: a block with small letters keeps its capitals: %s / %s)" % [cased, kept])
 	# a block with no capital has its sentences raised, so the voice and the captions part it into its sentences (the control:
 	# as typed, a small letter after a full stop runs on, the whole block one sentence)
 	var typed_small := "they say he was ahead of his time. he wasn't ahead of anything.\nnobody is behind? i'm not. i know."
-	var raised := DispatchScript.said_of(typed_small)
+	var raised := ScriptWalk.said_of(typed_small)
 	var raised_parts := Phonemes.parse(raised).size()
 	var run_on := Phonemes.parse(" ".join(typed_small.split("\n"))).size()
 	_ok(raised == "They say he was ahead of his time. He wasn't ahead of anything. Nobody is behind? I'm not. I know."
@@ -130,7 +130,7 @@ func _init() -> void:
 			% [run_on, raised])
 	# where a sentence ends, though the spoken words have lost their punctuation (a ping holds the radar to one): at `.`, `!` or
 	# `?` (a quote after it kept) and at a paragraph's end, never at a comma (control)
-	var ends := DispatchScript.sentence_ends({"spoken": PackedStringArray(["one", "two", "three", "four", "five", "six",
+	var ends := ScriptWalk.sentence_ends({"spoken": PackedStringArray(["one", "two", "three", "four", "five", "six",
 		"seven"]),
 		"speakable": "One two. Three, four\n\nFive \"six?\" <!-- action-hold: 1.2 --> Seven"})
 	_ok(Array(ends) == [0, 1, 0, 1, 0, 1, 1], "a sentence ends at its stop or its paragraph's end, never at a comma (%s)"
@@ -167,21 +167,21 @@ func _init() -> void:
 	_ok(holds == timed + 1 and at_once == ["passing", "receiver", "dark", "replay"],
 		"every action leaves the voice a rest but a passing through, a voice on the receiver, one in the black and a replay, and the desk is seen first (%d rests, %s)" % [holds, str(at_once)])
 	var opening := RegEx.create_from_string("<!--\\s*action-hold\\s*:\\s*([0-9.]+)").search(sp)
-	_ok(opening != null and is_equal_approx(float(opening.get_string(1)), DispatchScript.OPENING)
+	_ok(opening != null and is_equal_approx(float(opening.get_string(1)), ScriptWalk.OPENING)
 		and sp.find(opening.get_string()) < sp.find("Oh"),
 		"THE DESK IS SEEN FIRST: the voice opens on the desk at rest, before any word or action")
 	var p1: Dictionary = actions[0]
 	var p2: Dictionary = actions[1]
 	var moving: Dictionary = actions[2]
-	_ok(String(moving["kind"]) == "moving" and is_equal_approx(float(moving["rest"]), DispatchScript.MOVING)
-		and String(actions[3]["place"]) == "the stairwell" and is_equal_approx(float(actions[3]["rest"]), DispatchScript.PING),
+	_ok(String(moving["kind"]) == "moving" and is_equal_approx(float(moving["rest"]), RadarPart.MOVING)
+		and String(actions[3]["place"]) == "the stairwell" and is_equal_approx(float(actions[3]["rest"]), RadarPart.PING),
 		"he sets off at a moving mark and arrives at a ping, the voice waiting only a beat for each - the walk is under its words")
 	var passing: Dictionary = actions[4]
 	_ok(String(passing["kind"]) == "moving" and bool(passing.get("passing", false))
 		and is_equal_approx(float(passing["rest"]), 0.0)
 		and not bool(moving.get("passing", false)) and float(moving["rest"]) > 0.0,
 		"a moving straight after a ping passes through it, the voice waiting nothing (the control: one after words gives its beat)")
-	var aisle := DispatchScript.ping_of("the grocery store, aisle seven")
+	var aisle := RadarPart.ping_of("the grocery store, aisle seven")
 	_ok(String(aisle["place"]) == "the grocery store, aisle seven" and float(aisle["travel"]) == 0.0,
 		"the control: a comma inside a place's name is kept")
 	# a sound made from its words: the voice waits its secs, it runs on its tail, its action says which (the control: not made,
@@ -425,7 +425,7 @@ func _init() -> void:
 	var woke := TerminalProgram.at(crash_g, [{"op": "wake", "t": 0.0}], INF)
 	_ok(String(crash_rows["crash"]) == "ERROR: ME FOUND"
 		and TerminalProgram.lit_share({"asleep": false, "crash": crash_rows["crash"]}) == 1.0
-		and String(crashed.get("heard", "")) == DispatchScript.RECEIVER
+		and String(crashed.get("heard", "")) == ScriptWalk.RECEIVER
 			and String(crash_doc["speakable"]).contains("Error: Me found")
 		and float(crashed["rest"]) >= TerminalProgram.CRASH_HOLD
 			and (crash_g.get("alert", PackedStringArray()) as PackedStringArray).is_empty(),
@@ -434,13 +434,13 @@ func _init() -> void:
 	_ok(String(back_g.get("crash", "")).is_empty() and String(TerminalProgram.up(back_g)["left"]) == "BACK"
 		and not woke.has("crash"),
 		"the controls: a panel drawn after a crash brings the program back, and so does the screen waking")
-	var st_told := DispatchScript.static_of("3, surf, unwatched")
-	var st_bare := DispatchScript.static_of("3, surf")
-	_ok(bool(st_told[DispatchScript.UNWATCHED]) and String(st_told["kind"]) == "surf" and float(st_told["secs"]) == 3.0
-		and not bool(st_bare[DispatchScript.UNWATCHED]),
+	var st_told := ReceiverPart.static_of("3, surf, unwatched")
+	var st_bare := ReceiverPart.static_of("3, surf")
+	_ok(bool(st_told[ScriptWalk.UNWATCHED]) and String(st_told["kind"]) == "surf" and float(st_told["secs"]) == 3.0
+		and not bool(st_bare[ScriptWalk.UNWATCHED]),
 		"a static told unwatched says so, its storm and length kept (the control: untold, it is watched)")
 	# a clause the voice puts in, or a word it leaves out, still says the line
-	var clause := DispatchScript.said_after(PackedStringArray("we line them up by year and put ourselves at the end".split(" ")),
+	var clause := TerminalPart.said_after(PackedStringArray("we line them up by year and put ourselves at the end".split(" ")),
 		PackedStringArray("we line them up by year the way his class did this afternoon and we put ourselves at the end with the machines".split(" ")))
 	_ok(clause.size() == 12 and (clause[6] as Vector2i) == Vector2i(6, 13) and (clause.back() as Vector2i) == Vector2i(11, 19),
 		"a clause the voice puts in still says the typed line, every typed word matched where it is said (%s)" % str(clause))
@@ -539,7 +539,7 @@ func _init() -> void:
 	_ok(String(pr_a["kind"]) == "print" and Array(pr_a["lines"]).has("22:40. Opened."),
 		"a print with nothing typed prints the panel up (%s)" % str(pr_a.get("lines")))
 	_ok(String(p1["kind"]) == "ping" and String(p2["kind"]) == "ping" and int(p1["after"]) == 0 and int(p2["after"]) == 0
-		and is_equal_approx(float(p2["fwd"]) - float(p1["fwd"]), float(p1["rest"]) + DispatchScript.REST_PAD + 1.5)
+		and is_equal_approx(float(p2["fwd"]) - float(p1["fwd"]), float(p1["rest"]) + ScriptWalk.REST_PAD + 1.5)
 		and float(p1["back"]) > float(p2["back"]), "two pings a hesitation apart keep it between them (%.2f, %.2f)"
 			% [float(p1["fwd"]), float(p2["fwd"])])
 	# typed lines, strike, print
@@ -567,7 +567,7 @@ func _init() -> void:
 		"a strike takes the line typed before it off the glass (%s)" % str(struck_off.get("body")))
 	_ok(Array(printed["lines"]).has("23:21. Grocery store. Watcher in place."), "a print prints what was typed (%s)"
 		% str(printed.get("lines")))
-	var shown := DispatchScript.shown_of("WHAT <!-- hesitation --> DO WE <!-- hesitation --> DO")
+	var shown := ScriptWalk.shown_of("WHAT <!-- hesitation --> DO WE <!-- hesitation --> DO")
 	_ok(shown == "WHAT DO WE DO", "a typed line's marks leave no gap on the screen (%s)" % shown)
 	# redacted words
 	var plate := String(TerminalProgram.up(after)["body"][2])
@@ -618,17 +618,17 @@ func _init() -> void:
 	# fades
 	var fades: Array = actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "fade")
 	var dark_lamp: Dictionary = actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "switch")[1]
-	_ok(fades.size() == 2 and bool(fades[0]["to"]) and is_equal_approx(float(fades[0]["rest"]), DispatchScript.FADE)
+	_ok(fades.size() == 2 and bool(fades[0]["to"]) and is_equal_approx(float(fades[0]["rest"]), SpinePart.FADE)
 		and not bool(fades[1]["to"])
 		and int(fades[1]["clock"]) == 23 * 60 + 40
-			and is_equal_approx(float(fades[1]["rest"]), DispatchScript.FADE + ClockPart.TURN
-			+ DispatchScript.CLOCK_BEAT)
+			and is_equal_approx(float(fades[1]["rest"]), SpinePart.FADE + ClockPart.TURN
+			+ SpinePart.CLOCK_BEAT)
 		and bool(dark_lamp.get("dark", false)) and float(dark_lamp["rest"]) == 0.0,
 		"the voice waits for a fade, a fade up turns the clock, and what is marked in the black happens at once")
 	var black := DispatchScript.parse("<!-- fade: from-black, 22:40 -->\n\n<!-- speaker: Control -->\n\nHello.\n\n```terminal\ntype: 23:30. Late.\n```\n\n"
 		+ "```terminal\ntype: 22:41. Now.\n```\n")
 	var first_hold := RegEx.create_from_string("<!--\\s*action-hold\\s*:\\s*([0-9.]+)").search(String(black["speakable"]))
-	_ok(bool(black["dark"]) and not is_equal_approx(float(first_hold.get_string(1)), DispatchScript.OPENING)
+	_ok(bool(black["dark"]) and not is_equal_approx(float(first_hold.get_string(1)), ScriptWalk.OPENING)
 		and not bool(d["dark"])
 		and (black["warnings"] as PackedStringArray).size() == 1 and String(black["warnings"][0]).begins_with("clock: 23:30"),
 		"a note opening on a fade up opens in the black, no breath first; a typed time far off the clock is warned of (the controls: the fixture breathes, 22:41 is in step - %s)" % str(black["warnings"]))
@@ -666,19 +666,19 @@ func _init() -> void:
 	var pinned: Array = (placed_p["actions"] as Array).filter(func(x: Dictionary) -> bool: return String(x["kind"]) == "page")
 	var free: Array = (unplaced["actions"] as Array).filter(func(x: Dictionary) -> bool: return String(x["kind"]) == "page")
 	var places: Array = pinned[0]["said"] if pinned.size() == 1 else []
-	_ok(places.size() == 1 and int(places[0]["before"]) == 5 and places[0]["words"] == DispatchScript.words_of("Look at this")
+	_ok(places.size() == 1 and int(places[0]["before"]) == 5 and places[0]["words"] == ScriptWalk.words_of("Look at this")
 			and (placed_p["tablet"]["words"] as Array).size() == (unplaced["tablet"]["words"] as Array).size()
 			and free.size() == 1 and (free[0]["said"] as Array).is_empty(),
 		"a page's said mark is a place on it for those words, after the words written above it, and never a word of the page (the control: a page with none has no place) (%s)" % str(places))
 	var clip: Dictionary = actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "picture" and a.has("clip"))[0]
-	var clip_rows: Array = DispatchFormat.pictures_in(body).filter(func(im: Dictionary) -> bool: return im.has("clip"))
+	var clip_rows: Array = ScreensPart.pictures_in(body).filter(func(im: Dictionary) -> bool: return im.has("clip"))
 	_ok(String(clip["screen"]) == "tv" and String(clip["clip"]) == "dog.webm" and clip_rows.size() == 1
 		and String(clip_rows[0]["key"]) == String(clip["key"])
 		and String(clip_rows[0]["clip"]) == "dog.webm",
 			"a clip on a screen is a picture with its file, handed to the Pictures card as a clip")
 	# gain, bell, lamp
 	var gains: Array = actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "gain")
-	var turn := DispatchScript.GAIN_REACH + DispatchScript.GAIN_STEP * 6.0 + DispatchScript.GAIN_BEAT
+	var turn := RadarPart.GAIN_REACH + RadarPart.GAIN_STEP * 6.0 + RadarPart.GAIN_BEAT
 	_ok(gains.size() == 2 and int(gains[0]["from"]) == 3 and int(gains[0]["to"]) == 9 and int(gains[1]["from"]) == 9
 		and int(gains[1]["to"]) == 3
 		and is_equal_approx(float(gains[0]["rest"]), turn) and is_equal_approx(float(gains[1]["rest"]), turn),
@@ -689,7 +689,7 @@ func _init() -> void:
 			bell_i = i
 	_ok(bell_i >= 0 and bell_i + 1 < actions.size() and String(actions[bell_i + 1]["kind"]) == "session"
 		and int(actions[bell_i + 1]["after"]) == int(actions[bell_i]["after"])
-			and is_equal_approx(float(actions[bell_i]["rest"]), DispatchScript.BELL),
+			and is_equal_approx(float(actions[bell_i]["rest"]), TerminalPart.BELL),
 		"the bell is rung in the silence before the block after it, the voice waiting half a beat")
 	var lamps: Array = actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "lamp")
 	_ok(lamps.size() == 2 and not bool(lamps[0]["on"]) and bool(lamps[1]["on"]), "the lamp is switched off, and on")
@@ -703,7 +703,7 @@ func _init() -> void:
 	# pictures
 	var full: Array = d["spans"]
 	_ok(full.size() == 1 and int(full[0]["to"]) > int(full[0]["from"]), "a picture over the whole screen spans its passage")
-	_ok(Manuscript.images(DispatchScript.pictures_only(body)).size() == 2, "every picture is handed to the painter")
+	_ok(Manuscript.images(ScreensPart.pictures_only(body)).size() == 2, "every picture is handed to the painter")
 	# a picture told `unwatched` is the same picture on the same screen, kept so for the camera, and painted as any other (the
 	# controls: a word a picture is not told, and a picture over the whole screen told anything, are each warned of)
 	var aside := "<!-- speaker: Control -->\n\nHi.\n\n<!-- image (feed, unwatched): an empty aisle -->\n\n<!-- image (tv): a dog -->\n\n<!-- video (tv, unwatched): dog.webm | a dog spinning -->\n\nThere.\n"
@@ -711,10 +711,10 @@ func _init() -> void:
 	var pics: Array = (told["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "picture")
 	_ok(pics.size() == 3 and bool(pics[0].get("unwatched", false)) and String(pics[0]["screen"]) == "feed"
 		and String(pics[0]["key"]) == Manuscript.image_key("an empty aisle")
-			and is_equal_approx(float(pics[0]["rest"]), DispatchScript.PICTURE)
+			and is_equal_approx(float(pics[0]["rest"]), ScreensPart.PICTURE)
 		and not pics[1].has("unwatched") and bool(pics[2].get("unwatched", false)) and String(pics[2]["clip"]) == "dog.webm"
-		and (told["warnings"] as PackedStringArray).is_empty() and DispatchFormat.pictures_in(aside).size() == 3
-		and DispatchFormat.pictures_in(aside).any(func(im: Dictionary) -> bool: return String(im["key"]) == String(pics[0]["key"])),
+		and (told["warnings"] as PackedStringArray).is_empty() and ScreensPart.pictures_in(aside).size() == 3
+		and ScreensPart.pictures_in(aside).any(func(im: Dictionary) -> bool: return String(im["key"]) == String(pics[0]["key"])),
 		"a picture told unwatched is the same picture on its screen, marked for the camera, and handed to the painter (%s)"
 			% str(told["warnings"]))
 	var mistold := DispatchScript.parse("<!-- speaker: Control -->\n\nHi.\n\n<!-- image (feed, sideways): an aisle -->\n\n<!-- image (full, unwatched): a hill -->\n\nThere.\n\n<!-- /image -->\n")
@@ -724,15 +724,15 @@ func _init() -> void:
 			and str(mistold["warnings"]).contains("image (full, unwatched)"),
 		"the controls: a word a picture is not told, and a picture over the whole screen told one, are each warned of (%s)"
 			% str(mistold["warnings"]))
-	_ok(DispatchScript.rehearsal(d).size() == spoken.size(), "a rehearsal times every spoken word")
+	_ok(ScriptWalk.rehearsal(d).size() == spoken.size(), "a rehearsal times every spoken word")
 	# a synced note: its words come without their frontmatter, and the desk puts the note's back on them (the control: the
 	# words alone have no desk block or terminal keys)
 	var parts := FrontMatter.split(body)
 	var words_alone := DispatchScript.parse(String(parts["body"]))
-	var synced := DispatchScript.parse(DispatchFormat.whole(String(parts["body"]), String(parts["head"])))
+	var synced := DispatchScript.parse(DispatchScript.whole(String(parts["body"]), String(parts["head"])))
 	_ok(Array(synced["phones"]) == Array(d["phones"]) and synced["warnings"] == d["warnings"] and String(synced["speakable"])
 		== sp
-		and DispatchFormat.whole(body, "x: 1") == body and str(words_alone["warnings"]).contains("opens nothing"),
+		and DispatchScript.whole(body, "x: 1") == body and str(words_alone["warnings"]).contains("opens nothing"),
 		"a synced note's words are read with its frontmatter put back, as the note is written (the control, the words alone: %s)"
 			% str(words_alone["warnings"]))
 	# the receiver
@@ -743,10 +743,10 @@ func _init() -> void:
 	var typed_turns: Array = (council["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "type")
 	_ok(csp.contains("<!-- speaker: Council -->\n<!-- heard: receiver -->") and csp.find("What do we do")
 		> csp.find("speaker: Council")
-		and csp.find("speaker: Control", csp.find("Wait")) > 0 and VoiceFX.HEARD.has(DispatchScript.RECEIVER),
+		and csp.find("speaker: Control", csp.find("Wait")) > 0 and VoiceFX.HEARD.has(ScriptWalk.RECEIVER),
 		"a line typed in a voice with no phone comes in on the receiver, in its own voice, and the room comes back after it (%s)"
 			% csp.replace("\n", " / "))
-	_ok(typed_turns.size() == 2 and String(typed_turns[0].get("heard", "")) == DispatchScript.RECEIVER
+	_ok(typed_turns.size() == 2 and String(typed_turns[0].get("heard", "")) == ScriptWalk.RECEIVER
 		and String(typed_turns[0]["storm"]) == "popcorn" and String(typed_turns[1]["storm"]) == "surf",
 		"the receiver opens on the storm it last opened on, Io-B's before any (%s)" % str(typed_turns.map(func(a: Dictionary) -> String: return String(a.get("storm", "")))))
 	var said_council: Array = actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "receiver")
@@ -778,7 +778,7 @@ func _init() -> void:
 	var replied_a: Array = (convo["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "reply")
 	var answer_waited := float((second_text.call(convo) as Dictionary).get("fwd", 0.0))
 	var unwaited := float((second_text.call(unasked) as Dictionary).get("fwd", 0.0))
-	_ok(answer_waited >= DispatchScript.answer_wait("Which one") - 0.01 and unwaited < DispatchScript.THEIRS_THINK
+	_ok(answer_waited >= PhonesPart.answer_wait("Which one") - 0.01 and unwaited < PhonesPart.THEIRS_THINK
 		and replied_a.size() == 1
 		and is_equal_approx(float(replied_a[0]["rest"]), PhonesPart.REPLY_LEAD
 			+ PhonesPart.reply_typing("At the store, by the window.")),
@@ -868,14 +868,14 @@ func _grid_down() -> void:
 	var kinds := acts.map(func(a: Dictionary) -> String: return String(a["kind"]))
 	var sp := String(d["speakable"])
 	_ok(kinds == ["power", "play", "environment"] and not bool(acts[0]["on"])
-		and is_equal_approx(float(acts[0]["rest"]), DispatchScript.POWER)
+		and is_equal_approx(float(acts[0]["rest"]), PowerPart.POWER)
 		and String(acts[1]["screen"]) == "terminal" and is_equal_approx(float(acts[1]["secs"]), 30.0)
 		and (acts[2]["set"] as Dictionary) == {"shafts": false, "beams": true} and is_equal_approx(float(acts[2]["secs"]), 2.0)
 		and (d["warnings"] as PackedStringArray).is_empty(),
 		"the grid goes down, a film plays on the terminal, the Environment is switched (%s; %s)"
 			% [str(kinds), str(d["warnings"])])
-	var left := 30.0 - (DispatchScript.PLAY_LEAD + DispatchScript.REST_PAD) - 8.0 \
-		- (DispatchScript.ENVIRONMENT + DispatchScript.REST_PAD)
+	var left := 30.0 - (FilmsPart.PLAY_LEAD + ScriptWalk.REST_PAD) - 8.0 \
+		- (EnvironmentPart.ENVIRONMENT + ScriptWalk.REST_PAD)
 	_ok(sp.contains("action-hold: %s" % String.num(left, 2)) and not sp.contains("power") and not sp.contains("ERROR")
 		and not sp.contains("environment"),
 			"the voice waits for the rest of the film after what follows it, and says none of it (%s)" % sp)
@@ -891,7 +891,7 @@ func _grid_down() -> void:
 	# a film told `loop` plays under what follows, and the voice never waits for it
 	var looped := DispatchScript.parse(note.replace("play (terminal)", "play (terminal, loop)"), films)
 	var la: Dictionary = (looped["actions"] as Array)[1]
-	_ok(bool(la.get(DispatchScript.LOOP, false)) and String(looped["speakable"]).count("action-hold")
+	_ok(bool(la.get(FilmsPart.LOOP, false)) and String(looped["speakable"]).count("action-hold")
 		== String(d["speakable"]).count("action-hold") - 1
 		and (looped["warnings"] as PackedStringArray).is_empty(),
 		"a film told loop is waited for by nothing, the voice going on over it (%s)" % str(looped["warnings"]))
@@ -921,7 +921,7 @@ func _browsing() -> void:
 		"back is the page before in its tab, come back to as the action that had it up left it, nothing behind it again")
 	var tab: Dictionary = acts[at[4]]
 	_ok(int(tab["page"]) == -1 and int(tab["tab"]) == 1 and tab["tabs"] == [2, -1] and int(tab["behind"]) == 0
-		and is_equal_approx(float(tab["rest"]), DispatchScript.TABLET_TAB) and bool(acts[at[5]]["bar"]) and acts[at[5]]["tabs"]
+		and is_equal_approx(float(tab["rest"]), TabletPart.TABLET_TAB) and bool(acts[at[5]]["bar"]) and acts[at[5]]["tabs"]
 			== [2, 3],
 		"a new tab is a blank tab of its own beside the first, the next address typed into its bar (%s)" % str(tab["tabs"]))
 	var boxed: Dictionary = acts[at[6]]
@@ -946,7 +946,7 @@ func _browsing() -> void:
 		and int(posts[0]["to"]) - int(posts[0]["from"]) == 3 and not acts.any(func(a: Dictionary) -> bool: return String(a["kind"]) == "reply")
 		and String(acts[acts.find(posts[0]) + 1]["kind"]) == "sent" and int(acts[acts.find(posts[0]) + 1]["after"])
 			== int(posts[0]["to"])
-		and is_equal_approx(float(acts[acts.find(posts[0]) + 1]["rest"]), DispatchScript.TABLET_SENT)
+		and is_equal_approx(float(acts[acts.find(posts[0]) + 1]["rest"]), TabletPart.TABLET_SENT)
 		and bool(doc_pages[7].get("reply", false)) and bool(doc_pages[8].get("reply", false))
 			and not bool(doc_pages[0].get("reply", false))
 		and int(acts[at[13]]["behind"]) == int(acts[at[12]]["behind"]),

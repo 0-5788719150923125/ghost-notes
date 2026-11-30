@@ -11,6 +11,8 @@ class_name TerminalPart
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's terminal), tests/dispatch/dispatch_redact_check.gd (its glass).
 
 const FIELDS := {
+	"screen": {"label": "Screen", "type": "text", "default": "terminal",
+		"blurb": "The thing whose face `screen` is the terminal's glass."},
 	"glass_word": {"label": "Read a word", "type": "num", "default": 0.3,
 		"blurb": "Seconds the eye stays on the glass for each word on the panel left up."},
 	"glass_least": {"label": "Read least", "type": "num", "default": 6.0,
@@ -515,7 +517,7 @@ func _typed_ahead(i: int, text: String, out: PackedFloat32Array, was: PackedFloa
 
 
 ## The spoken word span [param k] of typed action [param a] is typed ahead of: its `word` where the words said are not the
-## typed ones ([method TerminalProgram.said_keys]), else the k-th from the action's first.
+## typed ones ([method said_keys]), else the k-th from the action's first.
 static func _span_word(a: Dictionary, k: int) -> int:
 	return int(((a["spans"] as Array)[k] as Dictionary).get("word", int(a["from"]) + k))
 
@@ -547,3 +549,386 @@ func shown_words() -> Dictionary:
 
 var _shown := {}
 var _shown_of: Array = []
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The blocks of a script this part answers ([ScriptWalk]).
+const BLOCKS := {"run": "on_run", "crash": "on_crash", "type": "on_type"}
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"sleep": "mark_sleep", "strike": "mark_strike", "bell": "mark_bell"}
+const BACKSPACE := 28.0
+const BACKSPACE_MOST := 4.0
+## The terminal's bell: the half beat the voice waits for it.
+const BELL := 0.35
+## A strike: the writer decides (the letter's), then backspaces at this many characters a second, held to at most.
+const DECIDE := 3.0
+const DECIDE_MOST := 30.0
+const SAID_GAP := 8
+## A block's last `key:` lines that the paragraph straight after it says are typed ahead of its words ([method said_keys]):
+## said where at least SAID_LEAST of their words are, in order, the first within SAID_OPENS words of the line's start and the
+## paragraph's, no more than SAID_GAP words parting two on either side (a word left out, a clause put in).
+const SAID_LEAST := 3
+const SAID_OPENS := 3
+## The terminal: the screen saver coming on (before a said line, [constant TerminalProgram.TYPE_LEAD]).
+const SLEEP := 1.2
+## [param glass] with the other side's typing [param shown] added under the panel up: never the room's line a strike takes off.
+static func _typed_theirs(glass: Dictionary, shown: String) -> Dictionary:
+	var kept: Variant = glass.get("last_typed", {})
+	var g := TerminalProgram.typed(glass, shown, shown.length())
+	g["last_typed"] = kept
+	return g
+## The length of a strike's or a `decide`'s pause: the mark's number (seconds), else [constant DECIDE].
+static func decide_of(arg: String) -> float:
+	var a := arg.strip_edges()
+	return clampf(float(a), 0.0, DECIDE_MOST) if a.is_valid_float() else DECIDE
+## Where typed words [param tokens] (normalized, [method TabletScript.norm]) are said in [param words] as they open:
+## `[Vector2i(token, word)]`, the longest match in order, kept from its start while no more than [constant SAID_GAP] words
+## part two matches on either side, and opening within [constant SAID_OPENS] words of both. [] for fewer than
+## [constant SAID_LEAST]: the words say something else.
+static func said_after(tokens: PackedStringArray, words: PackedStringArray) -> Array:
+	var n := tokens.size()
+	var m := mini(words.size(), n * 2 + SAID_GAP * 2)
+	if n == 0 or m == 0:
+		return []
+	var dp := PackedInt32Array()
+	dp.resize((n + 1) * (m + 1))
+	for i in range(n - 1, -1, -1):
+		for k in range(m - 1, -1, -1):
+			var here := i * (m + 1) + k
+			if tokens[i] == words[k]:
+				dp[here] = dp[(i + 1) * (m + 1) + k + 1] + 1
+			else:
+				dp[here] = maxi(dp[(i + 1) * (m + 1) + k], dp[i * (m + 1) + k + 1])
+	var pairs: Array = []
+	var i := 0
+	var k := 0
+	while i < n and k < m:
+		if tokens[i] == words[k] and dp[i * (m + 1) + k] == dp[(i + 1) * (m + 1) + k + 1] + 1:
+			pairs.append(Vector2i(i, k))
+			i += 1
+			k += 1
+		elif dp[(i + 1) * (m + 1) + k] >= dp[i * (m + 1) + k + 1]:
+			i += 1
+		else:
+			k += 1
+	if pairs.is_empty() or (pairs[0] as Vector2i).x > SAID_OPENS or (pairs[0] as Vector2i).y > SAID_OPENS:
+		return []
+	var kept: Array = [pairs[0]]
+	for q in range(1, pairs.size()):
+		var a: Vector2i = kept.back()
+		var b: Vector2i = pairs[q]
+		if b.x - a.x - 1 > SAID_GAP or b.y - a.y - 1 > SAID_GAP:
+			break
+		kept.append(b)
+	return kept if kept.size() >= SAID_LEAST else []
+## A block's last `key:` lines (from [param lines], run [param bi] of [param all]) that the paragraph straight after it -
+## past a voice's cue - opens by saying ([method said_after]), read on into the paragraphs after it that only a voice's cue
+## parts from it (a delivery, a hesitation: their words follow on in what is said): `{at, text, spans, said}`, the line they
+## begin on, the text as the glass types it (each line wrapped at [param width], parted by line breaks), each word said with
+## its characters (`{c0, c1, word}`, `word` its place in those words, the first from the text's start, a word's spaces after
+## it with it), and how many of those words that runs through. {} where it says none of them or anything else comes between
+## (a picture: the typing stays where it is written, before it).
+static func said_keys(lines: PackedStringArray, all: Array, bi: int, width: int) -> Dictionary:
+	var at := lines.size()
+	while at > 0:
+		var m := ScriptWalk.rx(TerminalProgram.LINE_KIND).search(String(lines[at - 1]))
+		if m == null or m.get_string(1) != "key" or not m.get_string(2).is_empty():
+			break
+		at -= 1
+	if at == lines.size():
+		return {}
+	var j := bi + 1
+	while j < all.size() and String((all[j] as Dictionary)["kind"]) in ["speaker", "heard"]:
+		j += 1
+	if j >= all.size() or String((all[j] as Dictionary)["kind"]) != "para":
+		return {}
+	var typed := PackedStringArray()
+	for k in range(at, lines.size()):
+		var said := TerminalProgram.redacted(String(ScriptWalk.rx(TerminalProgram.LINE_KIND).search(String(lines[k])).get_string(3)).strip_edges())
+		typed.append("\n".join(TerminalProgram.wrapped(said, width)))
+	var shown := "\n".join(typed)
+	var spans := ScriptWalk.typed_spans(shown)
+	var tokens := PackedStringArray()
+	for sp in spans:
+		tokens.append(TabletScript.norm(shown.substr(int(sp["c0"]), int(sp["c1"]) - int(sp["c0"])).strip_edges()))
+	var words := ScriptWalk.words_of(String((all[j] as Dictionary)["text"]))
+	var q := j + 1
+	while q < all.size() and words.size() < tokens.size() * 2 + SAID_GAP * 2 \
+		and String((all[q] as Dictionary)["kind"]) in ["voice", "para"]:
+		if String((all[q] as Dictionary)["kind"]) == "para":
+			words.append_array(ScriptWalk.words_of(String((all[q] as Dictionary)["text"])))
+		q += 1
+	var pairs := said_after(tokens, words)
+	if pairs.is_empty():
+		return {}
+	var out: Array = []
+	var c0 := 0
+	for pr in pairs:
+		var c1 := int((spans[(pr as Vector2i).x] as Dictionary)["c1"])
+		out.append({"c0": c0, "c1": c1, "word": (pr as Vector2i).y})
+		c0 = c1
+	return {"at": at, "text": shown, "spans": out, "said": (pairs.back() as Vector2i).y + 1}
+
+
+## What a script has left this part as it is walked ([method ScriptWalk.of]).
+class Marks extends RefCounted:
+	var term := {}  # the terminal's settings ([method TerminalProgram.config_of])
+	var glass := TerminalProgram.blank()  # the terminal's glass as the script has left it
+	var typed: Array = []  # typed block action indices since the last print
+	var last_typed: int = -1
+
+
+static func walk_state(c: ScriptWalk) -> Marks:
+	var m := Marks.new()
+	m.term = TerminalProgram.config_of(c.body)
+	return m
+
+
+## The `run` block ([ScriptWalk]).
+static func on_run(c: ScriptWalk, blk: Dictionary, bi: int) -> void:
+	var m := c.of("terminal") as Marks
+	# its last key: lines, where the paragraph straight after says them, are typed ahead of those words instead
+	var keys := said_keys(blk["lines"], c.all, bi, int(m.term["width"]))
+	var lines: PackedStringArray = blk["lines"]
+	if not keys.is_empty():
+		lines = lines.slice(0, int(keys["at"]))
+	var run := TerminalProgram.compile(lines, m.glass, m.term, c.warnings)
+	if not (run["ops"] as Array).is_empty():
+		# a line typed straight after it is typed once the panel is read: the voice waits for the read too, and for a
+		# while longer where that line chooses one of the panel's options - it is thought over
+		var then_typed := not keys.is_empty() \
+			or (bi + 1 < c.all.size() and String((c.all[bi + 1] as Dictionary).get("kind", "")) == "type")
+		var waits := float(run["len"]) if then_typed else float(run["rest"])
+		if keys.is_empty() and then_typed \
+			and TerminalProgram.choice_row(run["glass"], ScriptWalk.shown_of(String((c.all[bi + 1] as Dictionary)["text"]))) >= 0:
+			waits += TerminalProgram.CHOICE_THINK
+		c.act(c.spoken.size(), {"kind": "session", "ops": run["ops"], "glass": m.glass}, waits,
+			maxf(float(run["len"]), waits))
+		m.glass = run["glass"]
+		c.ringing = ""
+	if not keys.is_empty():
+		var shown := String(keys["text"])
+		var from := c.spoken.size()
+		var kspans: Array = keys["spans"]
+		for sp in kspans:
+			(sp as Dictionary)["word"] = from + int((sp as Dictionary)["word"])
+		var lead_c := int((kspans[mini(TerminalProgram.AHEAD_WORDS, kspans.size()) - 1] as Dictionary)["c1"])
+		var lead := TerminalProgram.TYPE_LEAD + TerminalProgram.KEY_EACH * float(lead_c)
+		c.act(from,
+			{"kind": "type", "text": shown, "from": from, "to": from + int(keys["said"]),
+			"spans": kspans, "glass": m.glass, "theirs": true}, lead, lead)
+		m.glass = _typed_theirs(m.glass, shown)
+		c.ringing = ""
+
+## The `crash` block ([ScriptWalk]).
+static func on_crash(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var m := c.of("terminal") as Marks
+	# the program dies on its words (silently as a step of a block; here in a voice that says them over it)
+	var text := String(blk["text"])
+	var run := TerminalProgram.compile(PackedStringArray(["crash: " + text]), m.glass, m.term, c.warnings)
+	var voice := String(blk["voice"])
+	var who := voice if voice != c.room and not c.room.is_empty() else (c.room if not c.room.is_empty() else c.speaker)
+	var heard := ""
+	if who != c.room:
+		heard = c.heard_of(voice, false)
+	var said := ScriptWalk.said_of(ScriptWalk.shown_of(text))
+	var words := ScriptWalk.words_of(said)
+	var crashed := {"kind": "session", "ops": run["ops"], "glass": m.glass}
+	if heard == ScriptWalk.RECEIVER:
+		# the receiver opens under the words, the camera kept on the glass
+		crashed.merge({"heard": ScriptWalk.RECEIVER, "storm": c.of("receiver").storm, "from": c.spoken.size(),
+			"to": c.spoken.size() + words.size()})
+	c.act(c.spoken.size(), crashed, float(run["rest"]), float(run["len"]))
+	m.glass = run["glass"]
+	c.hold()
+	c.flush(who, heard)
+	c.said_as = who
+	c.heard_as = heard
+	c.speak.append(said)
+	c.spoken.append_array(words)
+	c.said_any = c.said_any or not words.is_empty()
+	c.gap = []
+	c.ringing = ""
+
+## The `type` block ([ScriptWalk]).
+static func on_type(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var m := c.of("terminal") as Marks
+	var raw := String(blk["text"])
+	var voice := String(blk.get("voice", ""))
+	if ScriptWalk.rx(TerminalProgram.REDACT).search(raw) != null:
+		c.warnings.append("redact: a type: line is said, so its redacted words are left out (redact on a line that is not said)")
+	var shown := "\n".join(TerminalProgram.wrapped(ScriptWalk.shown_of(raw), int(m.term["width"])))
+	var who := c.room if not c.room.is_empty() else c.speaker
+	var heard := ""
+	if not voice.is_empty() and voice != c.room:
+		who = voice
+		heard = c.heard_of(voice, false)
+	c.hold()
+	c.flush(who, heard)
+	c.said_as = who
+	c.heard_as = heard
+	var voice_text := ScriptWalk.said_of(shown)
+	var words := ScriptWalk.words_of(voice_text)
+	var keyed := ScriptWalk.typed_spans(shown)
+	var from := c.spoken.size()
+	var ahead := TerminalProgram.TYPE_LEAD + TerminalProgram.KEY_EACH \
+		* float(int((keyed[mini(TerminalProgram.AHEAD_WORDS, keyed.size()) - 1] as Dictionary)["c1"])) \
+		if not keyed.is_empty() else TerminalProgram.TYPE_LEAD
+	var theirs := bool(blk.get("theirs", false))
+	var typed_as := {"kind": "type", "text": shown, "from": from, "to": from + words.size(), "spans": keyed,
+		"glass": m.glass,
+		"theirs": theirs}
+	if heard == ScriptWalk.RECEIVER:
+		typed_as["heard"] = ScriptWalk.RECEIVER
+		typed_as["storm"] = c.of("receiver").storm
+	var chose := TerminalProgram.choice_row(m.glass, shown) >= 0
+	m.glass = _typed_theirs(m.glass, shown) if theirs else TerminalProgram.typed(m.glass, shown, shown.length())
+	var i := c.act(from, typed_as, ahead, ahead)
+	c.hold()
+	c.flush(who, heard)
+	c.speak.append(voice_text)
+	c.spoken.append_array(words)
+	c.said_any = c.said_any or not words.is_empty()
+	c.gap = []
+	# a read line is the other side's typing: the printer and a strike are the room's own
+	if not theirs:
+		m.typed.append(i)
+		m.last_typed = i
+	c.ringing = ""
+	# a choice stays in sight a while once it is made: the camera holds on the terminal before what follows
+	if chose:
+		c.act(c.spoken.size(), {"kind": "look", "at": "terminal"}, TerminalProgram.CHOICE_HOLD,
+			TerminalProgram.CHOICE_HOLD)
+
+## The `sleep` mark ([ScriptWalk]).
+static func mark_sleep(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: String, at: int) -> void:
+	var m := c.of("terminal") as Marks
+	c.act(at, {"kind": "sleep", "glass": m.glass}, SLEEP, SLEEP)
+	m.glass = m.glass.duplicate()
+	m.glass["awake"] = false
+
+## The `strike` mark ([ScriptWalk]).
+static func mark_strike(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var m := c.of("terminal") as Marks
+	if m.last_typed < 0:
+		c.warnings.append("strike with nothing typed")
+		return
+	var a: Dictionary = c.actions[m.last_typed]
+	a["struck"] = true
+	var wait := decide_of(arg)
+	var back := minf(float(String(a["text"]).length()) / BACKSPACE, BACKSPACE_MOST)
+	c.act(at, {"kind": "strike", "block": m.last_typed, "decide": wait, "glass": m.glass},
+		wait + back, wait + back)
+	m.glass = TerminalProgram.struck(m.glass, 1.0)
+	m.last_typed = -1
+
+## The `bell` mark ([ScriptWalk]).
+static func mark_bell(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: String, at: int) -> void:
+	c.act(at, {"kind": "bell"}, BELL, BELL)
+
+
+# --- its glass ([method stood]) -------------------------------------------------------------------------------------------------
+
+var _glass: ShaderMaterial = null
+
+
+## The glass of the thing playing `screen`, shown this part's picture ([Glass]).
+func stood(on: Dictionary) -> void:
+	_glass = Glass.bind(on, String(setting("screen")), "screen", texture())
+	var rig: Variant = (on.get("rigs", {}) as Dictionary).get(String(setting("screen")))
+	_screen_mesh = (rig as Object).call("face", "screen") if rig is Object else null
+	_curve = float(Glass.of_face((rig as Object).call("face_part", "screen") if rig is Object else {}).get("curve", 0.0))
+
+
+## The terminal at [param t]: its screen drawn, its glass showing it lit by the grid - or the film playing on it (a film's
+## `show_on`, [method Format.asked]). Hands back how much it lights the world.
+func pose(t: float) -> Dictionary:
+	var st := terminal_at(t)
+	show(st)
+	# what the screen throws on the world: as much as its glass is lit, never a whole screen's worth for a cursor alone; a film's
+	# picture, a screenful
+	var screen := String(setting("screen"))
+	var fed := {screen: {"lit": maxf(TerminalProgram.lit_share(st) * format.grid(t),
+		0.6 * float(format.asked("film_power", [screen], 0.0)))}}
+	if _glass == null or bool(format.asked("show_on", [screen, _glass, t], false)):
+		return fed
+	_glass.set_shader_parameter("has_face", true)
+	_glass.set_shader_parameter("face", texture())
+	_glass.set_shader_parameter("mono", 0.0)
+	_glass.set_shader_parameter("snow", 0.0)
+	_glass.set_shader_parameter("power", format.grid(t, false))
+	_glass.set_shader_parameter("rising", format.grid_rising(t))
+	return fed
+
+
+## The script read ([method Format.part_took]): the terminal's settings, and (read [param fresh]) the words each session and each
+## typed line leaves on the glass (each act's `words`).
+func took(parsed: Dictionary, seed: int, fresh: bool) -> void:
+	var term: Dictionary = parsed.get("terminal", TerminalProgram.config_of(""))
+	configure(term)
+	for a in parsed.get("actions", []) if fresh else []:
+		var act: Dictionary = a
+		match String(act["kind"]):
+			"session":
+				act["words"] = TerminalProgram.words_on(TerminalProgram.up(TerminalProgram.at(act["glass"], act["ops"], INF)),
+					term)
+			"type":
+				var after := TerminalProgram.typed(act["glass"], String(act["text"]), String(act["text"]).length())
+				act["words"] = TerminalProgram.words_on(TerminalProgram.up(after), term)
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: the terminal, for what is typed or shown on it.
+func look_key(a: Dictionary) -> String:
+	return "terminal" if String(a["kind"]) in ["session", "type", "strike", "sleep", "bell"] else ""
+
+
+var _screen_mesh: MeshInstance3D = null   # its glass's mesh, and how it bulges (for what is hidden on it)
+var _curve := 0.0
+
+
+## The redacted words on the glass at [param t], each on the glass it is on ([CensorPart]): a run being typed is covered to its
+## end from its first key, as an editor's box goes up when a name begins to appear (unless finishing it would wrap or scroll the
+## screen: then as it stands).
+func censored(t: float) -> Array:
+	var shown := terminal_at(t)
+	var runs: Array = []
+	if not bool(shown["asleep"]):
+		var lines: PackedStringArray = shown["lines"]
+		runs = redactions(lines)
+		if not runs.is_empty():
+			var whole: PackedStringArray = terminal_at(t, true)["lines"]
+			if whole.size() == lines.size() and whole[0] == lines[0]:
+				runs = redactions(whole)
+	for r in runs:
+		(r as Dictionary)["glass"] = _screen_mesh
+		(r as Dictionary)["curve"] = _curve
+	return runs
+
+
+## The fences a script's terminal session is written in ([method ScriptWalk.blocks]).
+const FENCES := {"terminal": "fence_terminal"}
+
+
+## A terminal fence's [param lines] as blocks: its runs, said lines and marks ([method TerminalProgram.split]), each line it
+## leaves as a line read as the script reads one ([param classify]).
+static func fence_terminal(lines: PackedStringArray, classify: Callable) -> Array:
+	var out: Array = []
+	for item in TerminalProgram.split("\n".join(lines)):
+		var it: Dictionary = item
+		if String(it["kind"]) == "line":
+			var b: Dictionary = classify.call(String(it["text"]))
+			if not b.is_empty() and not String(b["kind"]) in ["blank", "note"]:
+				out.append(b)
+		else:
+			out.append(it)
+	return out
+
+
+## What the read says of the terminal: its settings ([method TerminalProgram.config_of]).
+static func read_out(c: ScriptWalk) -> Dictionary:
+	return {"terminal": (c.of("terminal") as Marks).term}
+
+
+## The acts placed again ([method SpinePart.plan_after]): what was worked out of the glass let go.
+func planned() -> void:
+	forget()

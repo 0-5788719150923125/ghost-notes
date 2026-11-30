@@ -73,3 +73,28 @@ func looks_for(i: int, spot: Callable) -> Array:
 		return []
 	return [{"t0": t0s[i], "t1": t0s[i] + float((acts[i] as Dictionary)["len"]) / sps[i] + 1.6,
 		"spot": spot.call(String(setting("role")), 0.0)}]
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"switch": "mark_switch"}
+const SWITCH := 1.3
+
+
+## The `switch` mark ([ScriptWalk]).
+static func mark_switch(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	c.act(at, {"kind": "switch", "side": arg.strip_edges().to_upper()}, SWITCH, SWITCH)
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: the switch, thrown.
+func look_key(a: Dictionary) -> String:
+	return "switch" if String(a["kind"]) == "switch" else ""
+
+
+## The spare things a read script [param parsed] works, which cannot be taken off ([method ScriptWalk.gather]): the switch, where
+## it is thrown.
+static func works(parsed: Dictionary) -> Dictionary:
+	for a in parsed.get("actions", []):
+		if String((a as Dictionary)["kind"]) == "switch":
+			return {"switch": true}
+	return {}

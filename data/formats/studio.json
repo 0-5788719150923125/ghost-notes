@@ -275,6 +275,15 @@
 			}
 		},
 		{
+			"part": "spine",
+			"settings": {
+				"captions": false
+			}
+		},
+		{
+			"part": "words"
+		},
+		{
 			"part": "head",
 			"settings": {
 				"camera": "creator",
@@ -532,6 +541,9 @@
 					}
 				}
 			}
+		},
+		{
+			"part": "work"
 		},
 		{
 			"part": "screen",

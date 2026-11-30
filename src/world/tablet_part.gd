@@ -8,9 +8,9 @@ class_name TabletPart
 ## (`post`) as it is said and sent, a live page's sound button tapped round what is heard through it; laid down lit until it locks
 ## itself, and playing live into its player once a `live` act on it has begun. A pure function of show time, the format's acts
 ## ([method Format.act_plan]) and the words heard ([method Format.words_followed]). The format hands it the tablet's pages and the
-## words said ([method begin]), how long its carry takes ([method carry]) and what it answers for it ([method answer]: the clock's
-## `minutes`, a page picture's `texture`, the camera's `arrival` at the tablet, a moment `on_reading` after a mid-way start, when
-## a reply is `sent`); it says what its screen shows ([method tablet_at]) and how far it is lifted ([method lift]).
+## words said ([method took]); what else it needs it asks through the format ([method Format.asked]: the clock's `minutes_at`, a
+## page picture's `picture` and the `live_texture`, the eye's `arrival_at` the tablet, a moment `on_reading` after a mid-way
+## start, when a reply is `sent_at`); it says what its screen shows ([method tablet_at]) and how far it is lifted ([method lift]).
 ##
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's tablet).
 
@@ -80,7 +80,6 @@ const FOLLOW_LETTERS := 5
 const READ_RUN := 3
 const FOLLOW_WINDOW := 400
 
-var _hooks := {}
 var _vp: SubViewport
 var _face: _Screen
 var _glass: ShaderMaterial = null
@@ -130,13 +129,6 @@ func carry(secs: Vector2) -> void:
 	_secs = secs
 
 
-## What the format answers for it ([param hooks]): `minutes` (t) -> the clock's minutes into the day, `texture` (key) -> a page
-## picture, `arrival` (k) -> seconds the camera takes to reach the tablet picked up by act k, `on_reading` (i, x) -> moment x of
-## act i on the reading's clock, `sent` (k) -> when post act k is sent.
-func answer(hooks: Dictionary) -> void:
-	_hooks = hooks
-
-
 ## The acts and the words as they stand now.
 func _p() -> void:
 	var plan := format.act_plan() if format != null else {}
@@ -152,11 +144,11 @@ func _p() -> void:
 
 
 func _sent_at(k: int) -> float:
-	return float(_hooks["sent"].call(k)) if _hooks.has("sent") else INF
+	return float(format.asked("sent_at", [k], INF))
 
 
 func _on_reading(i: int, x: float) -> float:
-	return float(_hooks["on_reading"].call(i, x)) if _hooks.has("on_reading") else x
+	return float(format.asked("on_reading", [i, x], x))
 
 
 func _word_t0(si: int) -> float:
@@ -256,7 +248,7 @@ func _page_before(i: int) -> int:
 
 ## The page of page action [param i] scrolled at [param t] (px down it): still while it is first looked at, where it came up
 ## ([method _page_base]), and never looked at before the camera is on the tablet ([method _tablet_seen]); then to each word said
-## on it as it is said, and to its message box for a reply typed into it ([method _page_follow]); with none, eased down the page
+## on it as it is said, and to its message box for a reply typed into it ([method page_follow]); with none, eased down the page
 ## over the time it is up ([constant PAGE_GLIDE]).
 func _page_scroll(i: int, t: float) -> float:
 	_p()
@@ -302,7 +294,7 @@ func _tablet_seen(i: int) -> float:
 		if String(b["kind"]) == "tablet":
 			if not bool(b["up"]) or _t0[k] == INF:
 				return -INF
-			return _t0[k] + float(_hooks["arrival"].call(k))
+			return _t0[k] + float(format.asked("arrival_at", [_t0[k] - 0.01, String(setting("role"))], 0.0))
 	return -INF
 
 
@@ -662,9 +654,9 @@ func tablet_at(t: float) -> Dictionary:
 			power = _locking(t - _laid_at(i))
 	if power <= 0.0:
 		return {"lift": lift, "face": {"power": 0.0}}
-	var face := {"power": snappedf(power, 0.02), "textures": _hooks["texture"], "url": "", "tabs": [_tab_title(-1)], "tab": 0,
+	var face := {"power": snappedf(power, 0.02), "textures": page_texture, "url": "", "tabs": [_tab_title(-1)], "tab": 0,
 		"seed": _seed,
-		"minutes": int(_hooks["minutes"].call(t)), "battery": 64.0 - t / 600.0, "now": snappedf(t, 0.05)}
+		"minutes": int(format.asked("minutes_at", [t], 22 * 60)), "battery": 64.0 - t / 600.0, "now": snappedf(t, 0.05)}
 	var cur := -1
 	for i in _acts.size():
 		if String((_acts[i] as Dictionary)["kind"]) == "page" and _t0[i] <= t and _t0[i] < INF:
@@ -754,7 +746,7 @@ func _laid_at(i: int) -> float:
 
 
 ## How long tablet action [param i] takes to pick the tablet up or lay it down (s): as the script times it, or the slide and the
-## least the carry takes on this desk where that is longer ([method tablet_secs]).
+## least the carry takes on this desk where that is longer (its generator's `tablet_secs`).
 func time_of(i: int) -> float:
 	_p()
 	var base := TabletPart.UP if bool((_acts[i] as Dictionary)["up"]) else TabletPart.DOWN
@@ -762,7 +754,7 @@ func time_of(i: int) -> float:
 
 
 ## How far the tablet is on its way at [param t]: `(lift, slide)` - 0 lying in its place to 1 in the hand, and the share of the
-## way under way it spends slid out along the desk ([method _bind_work]).
+## way under way it spends slid out along the desk ([method work_acts]).
 func lift(t: float) -> Vector2:
 	_p()
 	var out := Vector2.ZERO
@@ -1018,7 +1010,15 @@ func texture() -> Texture2D:
 ## size and corners the make's face's.
 func stood(on: Dictionary) -> void:
 	_glass = null
+	var made: Dictionary = on.get("generated", {})
+	_home = made.get("tablet_home", Transform3D())
+	_drawn = made.get("tablet_drawn", _home)
+	_route = made.get("tablet_route", Vector3.ZERO)
+	_secs = made.get("tablet_secs", _secs)
+	_desk_root = made.get("desk_root")
+	_held_at = made.get("tablet_held", Callable())
 	var rig: Variant = (on.get("rigs", {}) as Dictionary).get(String(setting("role")))
+	_stood = rig is Object
 	var node: MeshInstance3D = (rig as Object).call("face", String(setting("face"))) if rig is Object else null
 	if node == null:
 		return
@@ -1120,3 +1120,424 @@ func shown_words() -> Dictionary:
 		for pair in page_follow(i, view, 1.0e9)["lit"]:
 			out[int((pair as Array)[1])] = true
 	return out
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The blocks of a script this part answers ([ScriptWalk]).
+const BLOCKS := {"page": "on_page"}
+## The marks of a script this part answers ([ScriptWalk]).
+const MARKS := {"tablet": "mark_tablet", "/tablet": "mark_end_tablet", "back": "mark_back", "new tab": "mark_back",
+	"replay": "mark_replay"}
+## What a `replay:` can play the room's earlier words through: each a band of [constant VoiceFX.HEARD] of the same name.
+const REPLAY_THROUGH := ["tablet", "tv"]
+## `reply:`'s word for the tablet's page, and what the walk keeps for it (no phone's label: those are in capitals).
+const TABLET_REPLY := "tablet"
+const TABLET_SENT := 0.7 + 0.6
+## The tablet: a new tab's plus tapped and the blank tab looked at; a reply's Send pressed and the box seen empty (the rest of its
+## timings are its own, [TabletPart]).
+const TABLET_TAB := 1.2
+## A page fence's words: `{url, search, nav, text}` - its first line `url: address` (or `search: words`, the results page at
+## a search engine's address), then any `nav: Forums | Members | Rules` (the site's menu, [TabletScript]'s `nav`), the rest
+## the page in the tablet format's markdown.
+static func page_of(text: String) -> Dictionary:
+	var lines := text.strip_edges().split("\n")
+	var head := String(lines[0]).strip_edges() if not lines.is_empty() else ""
+	var from := 1
+	var nav := ""
+	while from < lines.size() and String(lines[from]).strip_edges().to_lower().begins_with("nav:"):
+		nav = String(lines[from]).strip_edges().substr(4).strip_edges()
+		from += 1
+	var body := "\n".join(lines.slice(from)).strip_edges()
+	var out := {"url": "", "search": "", "nav": nav, "text": body}
+	if head.to_lower().begins_with("url:"):
+		out["url"] = head.substr(4).strip_edges()
+	elif head.to_lower().begins_with("search:"):
+		out["search"] = head.substr(7).strip_edges()
+		out["url"] = "search?q=" + String(out["search"]).uri_encode()
+	return out
+## How long the voice waits for a page reached [param how] (`type`, `tap`, `search`, `again`), [param typed] what is typed
+## to reach it - into the address bar ([param bar]) a key each [constant TabletPart.KEY], into a page's own box at the tablet
+## format's pace ([method box_typing]).
+static func page_rest(how: String, typed: String, bar: bool) -> float:
+	match how:
+		"again":
+			return TabletPart.AGAIN
+		"tap":
+			return TabletPart.TAP + TabletPart.GO + TabletPart.LOOK
+	if bar:
+		return TabletPart.GO + TabletPart.LOOK + TabletPart.KEY * float(typed.length())
+	return TabletPart.BOX + TabletPart.box_typing(typed) + TabletPart.ENTER + TabletPart.GO + TabletPart.LOOK
+
+
+## What a script has left this part as it is walked ([method ScriptWalk.of]).
+class Marks extends RefCounted:
+	var tablet_up: bool = false  # the tablet held up
+	var pages: Array = []  # the tablet's pages, in order: {url, search, text}
+	var on_page: int = -1  # the page up on the tablet (-1 a blank tab)
+	var tabs: Array = [-1]  # the page up in each of the tablet's tabs
+	var shown_by: Dictionary = {}  # a page -> the action that last had it up
+	var posted: Dictionary = {}  # the addresses whose page takes a reply
+	var tablet := {}  # the tablet's pages as the tablet format reads them, each block given its step
+	var posting := false  # the paragraph said now is posted to the page up
+
+
+static func walk_state(_c: ScriptWalk) -> Marks:
+	return Marks.new()
+
+
+## The room's words posted to the page up, after a `reply: tablet` ([method ScriptWalk.on_para]): typed as said.
+static func before_said(c: ScriptWalk, who: String, _heard_as: String, text: String) -> void:
+	var m := c.of("tablet") as Marks
+	m.posting = c.reply_to == TABLET_REPLY and who == c.room
+	if m.posting and m.on_page < 0:
+		c.warnings.append("reply: tablet with no page up on it")
+		m.posting = false
+		c.reply_to = ""
+	if m.posting:
+		var shown := " ".join(text.split("\n", false))
+		var wn := ScriptWalk.words_of(text).size()
+		c.act(c.spoken.size(), {"kind": "post", "page": m.on_page, "text": shown, "from": c.spoken.size(),
+			"to": c.spoken.size() + wn, "spans": ScriptWalk.typed_spans(shown)}, POST, POST)
+		m.posted[TabletScript.url_key(String((m.pages[m.on_page] as Dictionary)["url"]))] = true
+		c.reply_to = ""
+
+
+## Said and typed, a post is sent: the voice waits for that before anything else happens on the page.
+static func after_said(c: ScriptWalk, _who: String, _heard_as: String, _text: String) -> void:
+	var m := c.of("tablet") as Marks
+	if m.posting:
+		c.act(c.spoken.size(), {"kind": "sent"}, TABLET_SENT, TABLET_SENT)
+		m.posting = false
+
+
+## The `page` block ([ScriptWalk]).
+static func on_page(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var m := c.of("tablet") as Marks
+	var pg := page_of(String(blk["text"]))
+	if String(pg["url"]).is_empty():
+		c.warnings.append("page: its first line is url: or search: (%s)" % String(blk["text"]).get_slice("\n", 0))
+		return
+	if not m.tablet_up:
+		c.warnings.append("page: %s with the tablet down (<!-- tablet --> picks it up)" % String(pg["url"]))
+	var step: Dictionary = blk.get("step", {})
+	var p := int(step.get("page", m.pages.size()))
+	pg["url"] = String(((m.tablet["pages"] as Array)[p] as Dictionary)["url"]) if p \
+		< (m.tablet["pages"] as Array).size() else String(pg["url"])
+	var how := "type"
+	var entered := String(pg["url"])
+	match String(step.get("kind", "")):
+		"link":
+			how = "tap"
+		"search":
+			how = "search"
+			entered = String(pg["search"])
+	if bool(step.get("again", false)):
+		how = "again"
+	var bar := how == "type" or (how == "search" and bool(step.get("bar", true)))
+	var rest := page_rest(how, entered, bar)
+	var tab := int(step.get("tab", m.tabs.size() - 1))
+	while m.tabs.size() <= tab:
+		m.tabs.append(-1)
+	m.tabs[tab] = p
+	m.shown_by[p] = c.act(c.spoken.size(),
+		{"kind": "page", "page": p, "url": String(pg["url"]), "how": how,
+		"text": entered, "bar": bar, "tab": tab, "tabs": m.tabs.duplicate(), "behind": int(step.get("behind", 0)),
+		"said": blk.get("said", [])}, rest, rest)
+	m.on_page = p
+	m.pages.append(pg)
+
+## The `tablet` mark ([ScriptWalk]).
+static func mark_tablet(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: String, at: int) -> void:
+	var m := c.of("tablet") as Marks
+	if m.tablet_up:
+		c.warnings.append("tablet: it is already up")
+		return
+	m.tablet_up = true
+	c.act(at, {"kind": "tablet", "up": true}, TabletPart.UP, TabletPart.UP)
+
+## The `/tablet` mark ([ScriptWalk]).
+static func mark_end_tablet(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: String, at: int) -> void:
+	var m := c.of("tablet") as Marks
+	if not m.tablet_up:
+		c.warnings.append("/tablet: it is not up")
+		return
+	m.tablet_up = false
+	c.act(at, {"kind": "tablet", "up": false}, TabletPart.DOWN, TabletPart.DOWN)
+
+## The `back` mark ([ScriptWalk]).
+static func mark_back(c: ScriptWalk, blk: Dictionary, verb: String, _arg: String, at: int) -> void:
+	var m := c.of("tablet") as Marks
+	var said := "back" if verb == "back" else "new tab"
+	if not m.tablet_up:
+		c.warnings.append("%s: the tablet is down (<!-- tablet --> picks it up)" % said)
+		return
+	var step: Dictionary = blk.get("step", {})
+	if step.is_empty():
+		# a new tab on a tablet with nothing open yet is the blank tab it wakes on
+		if verb == "back":
+			c.warnings.append("back: nothing behind the page up in this tab")
+		return
+	var tab := int(step.get("tab", m.tabs.size() - 1))
+	while m.tabs.size() <= tab:
+		m.tabs.append(-1)
+	if verb == "back":
+		var p := int(step["page"])
+		m.tabs[tab] = p
+		var resume := int(m.shown_by.get(p, -1))
+		m.shown_by[p] = c.act(at,
+			{"kind": "page", "page": p, "url": String((m.pages[p] as Dictionary)["url"]),
+			"how": "back", "text": "", "bar": false, "tab": tab, "tabs": m.tabs.duplicate(),
+				"behind": int(step.get("behind", 0)),
+			"resume": resume}, TabletPart.AGAIN, TabletPart.AGAIN)
+		m.on_page = p
+	else:
+		m.tabs[tab] = -1
+		c.act(at,
+			{"kind": "page", "page": -1, "url": "", "how": "tab", "text": "", "bar": true,
+			"tab": tab, "tabs": m.tabs.duplicate(), "behind": 0}, TABLET_TAB, TABLET_TAB)
+		m.on_page = -1
+
+## The `replay` mark ([ScriptWalk]).
+static func mark_replay(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+	var where := arg.get_slice("|", 0).strip_edges().to_lower()
+	var said := arg.get_slice("|", 1).strip_edges() if arg.contains("|") else ""
+	var words := ScriptWalk.words_of(said)
+	if not where in REPLAY_THROUGH or words.is_empty():
+		c.warnings.append("replay: %s - what plays them (%s) and the words: replay: tablet | words"
+			% [arg, ", ".join(PackedStringArray(REPLAY_THROUGH))])
+		return
+	if TabletScript.find_run(c.spoken, words) < 0:
+		c.warnings.append("replay: \"%s\" was not said before it" % said)
+	var who := c.room if not c.room.is_empty() else c.speaker
+	c.act(at,
+		{"kind": "replay", "from": c.spoken.size(), "to": c.spoken.size() + words.size()}, 0.0, 0.0)
+	c.hold()
+	c.flush(who, where)
+	c.said_as = who
+	c.heard_as = where
+	c.speak.append(said)
+	c.spoken.append_array(words)
+	c.said_any = true
+	c.gap = []
+
+
+var _held := false                    # whether a hand holds it, as last posed
+var _stood := false                   # whether the set has it
+
+
+## The tablet at [param t]: its screen drawn, the world asked for its live view while a page shows it (its `live_view`).
+func pose(t: float) -> void:
+	if not _stood:
+		return
+	var st := tablet_at(t)
+	_held = lift(t).x > 0.0
+	var face: Dictionary = st["face"]
+	show(face)
+	if float(face.get("power", 0.0)) > 0.0 and live_at(t):
+		format.asked("live_view", [], null)
+
+
+## Whether a hand holds the thing keyed [param key] as last posed (the show audit's, [method SetPart.audit_things]).
+func holds(key: String) -> bool:
+	return key == String(setting("role")) and _held
+
+
+## The script read ([method Format.part_took]): its pages, the words and what is heard through it.
+func took(parsed: Dictionary, seed: int, fresh: bool) -> void:
+	begin(parsed.get("tablet", {}), parsed.get("spoken", PackedStringArray()), parsed.get("heard", []), seed)
+
+
+var _home := Transform3D()            # where it lies on the desk, where it is slid out to first, and the bend of its carry
+var _drawn := Transform3D()
+var _route := Vector3.ZERO
+var _desk_root: Node3D = null         # the desk its ways are in
+
+
+## Its acts as a hand carries it ([method Format.part_work]): slid out from under what it lies tucked under and carried to the
+## hand, and back - each act as long as [method time_of]; the thing [param thing_of] names by its role.
+func work_acts(thing_of: Callable) -> Array:
+	var tab := int(thing_of.call(String(setting("role"))))
+	if tab < 0:
+		return []
+	_p()
+	var inv := _desk_root.global_transform.affine_inverse() if _desk_root != null and _desk_root.is_inside_tree() \
+		else Transform3D.IDENTITY
+	var slid := not _drawn.origin.is_equal_approx(_home.origin)
+	var by := ((inv * _drawn).origin - (inv * _home).origin) * 100.0
+	var lift_by := maxf(_route.y - _drawn.origin.y, 0.0) * 100.0
+	var out: Array = []
+	for i in _acts.size():
+		var a: Dictionary = _acts[i]
+		if String(a["kind"]) != "tablet" or _t0[i] == INF:
+			continue
+		var secs := time_of(i)
+		var sf := clampf(_secs.x / secs, 0.0, 0.9) if slid else 0.0
+		var ch := "t%d:pose" % tab
+		var tracks: Array = []
+		if bool(a["up"]):
+			if slid:
+				tracks.append({"_ch": ch, "_ti": tab, "law": "path", "keys": [{"at": 0.0}, {"at": sf, "by": by}]})
+			tracks.append({"_ch": ch, "_ti": tab, "law": "carry", "between": Vector2(sf, 1.0), "by": Vector3.ZERO,
+				"lift": lift_by,
+				"place": "tablet"})
+		elif slid:
+			tracks.append({"_ch": ch, "_ti": tab, "law": "carry", "between": Vector2(0.0, 1.0 - sf), "by": Vector3.ZERO,
+				"lift": lift_by, "place": "tablet drawn", "rests": true})
+			tracks.append({"_ch": ch, "_ti": tab, "law": "path", "keys": [{"at": 1.0 - sf}, {"at": 1.0, "by": -by}]})
+		else:
+			tracks.append({"_ch": ch, "_ti": tab, "law": "carry", "between": Vector2(0.0, 1.0), "by": Vector3.ZERO,
+				"lift": lift_by})
+		out.append({"name": "tablet %d" % i, "tracks": tracks, "t0": _t0[i], "t1": _t0[i] + secs})
+	return out
+
+## What act [param a] turns the eye to (a spot's key), "" for one not its own: the tablet, picked up.
+func look_key(a: Dictionary) -> String:
+	return "tablet" if String(a["kind"]) == "tablet" and bool(a["up"]) else ""
+
+
+## What stands in a page for its video player (`<!-- player -->`): a picture by this name.
+const PLAYER := "\uE0F7 the video player"
+var _black: ImageTexture = null
+
+
+## A picture on a page by its key: the live view once `live: tablet` has begun (its `live_texture`; dark before) for the player
+## ([constant PLAYER]), else the painted picture (its `picture`).
+func page_texture(key: String) -> Texture2D:
+	if key == Manuscript.image_key(PLAYER):
+		if live_at(format.now()):
+			var live: Variant = format.asked("live_texture", [], null)
+			if live is Texture2D:
+				return live
+		if _black == null:
+			var img := Image.create(16, 9, false, Image.FORMAT_RGB8)
+			img.fill(Color(0.01, 0.01, 0.012))
+			_black = ImageTexture.create_from_image(img)
+		return _black
+	return format.asked("picture", [key], null)
+
+
+## The fences a script's page is written in ([method ScriptWalk.blocks]).
+const FENCES := {"page": "fence_page"}
+
+
+## A page fence's [param lines] as one block, `{kind: page, text}`.
+static func fence_page(lines: PackedStringArray, _classify: Callable) -> Array:
+	return [{"kind": "page", "text": "\n".join(lines)}]
+
+
+## In a page fence, on a line of its own: the room's words the page is brought to that place for. Group 1 the words.
+const SAID := "(?m)^[ \\t]*<!--\\s*said\\s*:\\s*([^>]*?)\\s*-->[ \\t]*$"
+
+
+## The tablet's browsing, worked out by the tablet format's own walk: the page fences of [param all], and each `back` and `new
+## tab` while the tablet is up, written out in order as a tablet chapter's marks and read by [TabletScript] - the document
+## returned (`pages`, `words`, `actions`; a page's player a picture named [constant PLAYER]). Each of those blocks is
+## given its `step`: the action that walk made of it (`kind` a link tapped, an address typed, a search - in the page's box unless
+## `bar` - or a back; `page`, `tab`, `behind`, `again`), and none where it made nothing of it.
+static func browsing(all: Array) -> Dictionary:
+	var src := PackedStringArray()
+	var made: Array = []                  # the block behind each mark written, in order
+	var up := false
+	for b in all:
+		var blk: Dictionary = b
+		match String(blk["kind"]):
+			"mark":
+				match String(blk["verb"]):
+					"tablet":
+						up = true
+					"/tablet":
+						up = false
+					"back", "newtab":
+						if up:
+							src.append("<!-- back -->\n" if String(blk["verb"]) == "back" else "<!-- new tab -->\n")
+							made.append(blk)
+			"page":
+				var pg := page_of(String(blk["text"]))
+				if String(pg["url"]).is_empty():
+					continue
+				# what browses is the desk's marks, never a line of a page
+				var text := ScriptWalk.rx("(?m)^\\s*<!--\\s*(?:url|search|new tab|back)\\b[^>]*-->\\s*$").sub(String(pg["text"]),
+					"", true)
+				text = ScriptWalk.rx("<!--\\s*player\\s*-->").sub(text, "<!-- image: %s -->" % PLAYER, true)
+				blk["said"] = said_in(text)
+				text = ScriptWalk.rx(SAID).sub(text, "", true)
+				src.append("<!-- search: %s -->" % pg["search"] if not String(pg["search"]).is_empty() else "<!-- url: %s -->"
+					% pg["url"])
+				if not String(pg["nav"]).is_empty():
+					src.append("<!-- nav: %s -->" % pg["nav"])
+				src.append("")
+				src.append(text)
+				src.append("")
+				made.append(blk)
+	var doc := TabletScript.parse("\n".join(src))
+	for a in doc["actions"]:
+		var act: Dictionary = a
+		var m := int(act.get("mark", -1))
+		if m >= 0 and m < made.size() and String(act["kind"]) != "open":
+			(made[m] as Dictionary)["step"] = act
+	return doc
+
+
+## The places a page ([param text], the tablet format's markdown) is brought to for words said while it is up: each
+## `<!-- said: words -->` on it, `{words (as the voice says them), before (how many of the page's words are written above
+## the mark, as [TabletScript] counts them)}`.
+static func said_in(text: String) -> Array:
+	var out: Array = []
+	for m in ScriptWalk.rx(SAID).search_all(text):
+		var above := ScriptWalk.rx(SAID).sub(text.substr(0, m.get_start()), "", true)
+		out.append({"words": ScriptWalk.words_of(m.get_string(1)),
+			"before": (TabletScript.parse("<!-- url: page.example -->\n\n" + above)["words"] as Array).size()})
+	return out
+
+
+## Before the walk ([method ScriptWalk.read]): the note's pages as a tablet reads them ([method browsing]).
+static func walk_begin(c: ScriptWalk) -> void:
+	(c.of("tablet") as Marks).tablet = browsing(c.all)
+
+
+## The walk done: a tablet left up is said so, and a page that takes a reply has its message box each time it comes up.
+static func walked(c: ScriptWalk) -> void:
+	var m := c.of("tablet") as Marks
+	if m.tablet_up:
+		c.warnings.append("tablet: still up at the end (<!-- /tablet --> puts it down)")
+	for pg in m.tablet.get("pages", []):
+		if m.posted.has(TabletScript.url_key(String((pg as Dictionary)["url"]))):
+			(pg as Dictionary)["reply"] = true
+
+
+## What the read says of the tablet: its fences' pages and the pages as it reads them.
+static func read_out(c: ScriptWalk) -> Dictionary:
+	var m := c.of("tablet") as Marks
+	return {"pages": m.pages, "tablet": m.tablet}
+
+
+## The acts placed again ([method SpinePart.plan_after]): what was worked out of its pages let go.
+func planned() -> void:
+	forget()
+
+
+var _held_at := Callable()            # where the hand holds it, as the set says
+
+
+## The places it is carried to, for the work ([member Work.places]): the hand, and where it is slid out to first.
+func work_places() -> Dictionary:
+	var inv := func() -> Transform3D:
+		return _desk_root.global_transform.affine_inverse() if _desk_root != null and _desk_root.is_inside_tree() \
+			else Transform3D.IDENTITY
+	return {
+		"tablet": func(_t: float) -> Transform3D:
+			return inv.call() * (_held_at.call() as Transform3D) if _held_at.is_valid() else Transform3D(),
+		"tablet drawn": func(_t: float) -> Transform3D: return inv.call() * _drawn,
+	}
+
+
+## What a read script [param parsed] asks the set to build for this part ([method ScriptWalk.gather]): a tablet where the note's
+## own block [param block] names one, or the script picks it up or reads a page off it.
+static func wants(parsed: Dictionary, block: Dictionary) -> Dictionary:
+	if block.has("tablet"):
+		return {"tablet": true}
+	for a in parsed.get("actions", []):
+		if String((a as Dictionary)["kind"]) in ["tablet", "page"]:
+			return {"tablet": true}
+	return {}
