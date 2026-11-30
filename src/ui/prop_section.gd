@@ -92,10 +92,10 @@ func picture(key: String) -> Variant:
 
 
 ## A prop as written, `[hash, thing, materials]` (its hash "" where there is no thing): [param make] (`() -> [hash, thing,
-## materials]`) worked out once and kept under [param key] - or again each time where [param fresh] (a kept prop: the library may
-## have changed it).
-func made_once(key: String, make: Callable, fresh := false) -> Array:
-	if fresh or not _props_once.has(key):
+## materials]`) worked out once and kept under [param key] - a kept prop's key says the hash its file holds now
+## ([method PropMakes.now_key]), so a library change makes it again.
+func made_once(key: String, make: Callable) -> Array:
+	if not _props_once.has(key):
 		_props_once[key] = make.call()
 	return _props_once[key]
 

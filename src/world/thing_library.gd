@@ -113,7 +113,14 @@ static func _write(e: Dictionary) -> String:
 
 ## Every prop kept, sorted by name: each its entry with `file`, the path it is kept at.
 static func entries() -> Array:
-	return Files.entries(dir(), read_file)
+	return Files.entries(dir(), _copy_held)
+
+
+## The entry at [param path] as [method read_file] reads it, read once for each time the file changes ([method Files.held]): a
+## copy, the caller's own.
+static func _copy_held(path: String) -> Dictionary:
+	var e: Variant = Files.held(path, read_file)
+	return (e as Dictionary).duplicate(true) if e is Dictionary else {}
 
 
 ## Every prop kept, by name, sorted: never a draft.
@@ -137,8 +144,16 @@ static func mark_kept(name: String, line := "") -> String:
 
 ## The prop kept as [param name], or once called it ([method rename]): its entry, {} for none.
 static func read(name: String) -> Dictionary:
-	var e := read_file(dir().path_join(Manuscript.slug(name) + ".json"))
-	return e if not e.is_empty() else known_as(name)
+	var e := held(name)
+	return e.duplicate(true) if not e.is_empty() else known_as(name)
+
+
+## The prop kept as [param name] as [method read] answers, read once for each time its file changes (its hashes worked out once,
+## [method Files.held]) and SHARED: for a question that only reads it ([method PropMakes.spec]), never changed. {} where its name
+## is no file's (a former name is [method read]'s).
+static func held(name: String) -> Dictionary:
+	var e: Variant = Files.held(dir().path_join(Manuscript.slug(name) + ".json"), read_file)
+	return e if e is Dictionary else {}
 
 
 ## The prop that was once called [param name] and has been renamed since, {} for none.

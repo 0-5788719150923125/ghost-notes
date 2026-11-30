@@ -189,9 +189,13 @@ static func fitted(b: Dictionary, own: float, tall: Array) -> Dictionary:
 static func spec(role: String, choice: Dictionary, seed: int) -> Dictionary:
 	var row: Dictionary = ROLES.get(role, {})
 	if choice.has("kept"):
-		var e := ThingLibrary.read(String(choice["kept"]))
+		# ...asked at every refresh of a row: the entry read as held, and only what plays copied (never its versions)
+		var e := ThingLibrary.held(String(choice["kept"]))
+		if e.is_empty():
+			e = ThingLibrary.read(String(choice["kept"]))
 		if not e.is_empty() and fits(role, e["thing"]):
-			return {"thing": e["thing"], "materials": e["materials"]}
+			return {"thing": (e["thing"] as Dictionary).duplicate(true),
+				"materials": (e["materials"] as Dictionary).duplicate(true)}
 	if row.has("own"):
 		var o := own_of(role)
 		return {"thing": o["thing"], "materials": o["materials"]} if not o.is_empty() else {}
@@ -328,6 +332,18 @@ static func faces_of(parts: Array) -> PackedStringArray:
 		elif String(d.get("shape", "")) == "face" and d.get("name") is String:
 			out.append(String(d["name"]))
 	return out
+
+
+## What [param choice] plays as it stands now, as a key: a kept make by its name and the hash its file holds now (read as held,
+## [method ThingLibrary.held]), so what is worked out from it once ([method PropSection.made_once]) is worked out again only once
+## that file changes - a version used, a refine kept - and never at every refresh.
+static func now_key(choice: Dictionary) -> String:
+	if not choice.has("kept"):
+		return "own"
+	var name := String(choice["kept"])
+	var e := ThingLibrary.held(name)
+	# ...a prop chosen by a former name, as read finds it
+	return "kept:%s@%s" % [name, String((e if not e.is_empty() else ThingLibrary.read(name)).get("hash", ""))]
 
 
 ## What [param choice] is called, for role [param role]: the scene's own or the kept prop's name.

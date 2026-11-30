@@ -52,9 +52,9 @@ var _stage_view: TextureRect = null
 # and every panel viewport nested under it together. Persists across a note's takes (rebuilding it per
 # take would discard the page and its render targets); `_clear_stage` removes it with the note.
 var _format: Format = null
-# The governor (stage_governor.gd) reads this thread's own time on a frame the stage ran in, from the
-# frame's first `_process` (_frame_begins) to the moment it is handed to the renderer (_frame_handed),
-# never the whole frame's time (which includes the graphics card and the display).
+# The governor (stage_governor.gd) reads this thread's own time on every frame, from the frame's first
+# `_process` (_frame_begins) to the moment it is handed to the renderer (_frame_handed), never the whole
+# frame's time (which includes the graphics card and the display), and acts on what the stage adds to it.
 var _governor := StageGovernor.new()
 var _frame_began := 0                # ticks (usec) as this frame's processing began
 var _frame_own_ms := 0.0             # what the last frame cost this thread, until the renderer took it
@@ -886,16 +886,17 @@ func _process(delta: float) -> void:
 	if _stage == null or not Engine.get_write_movie_path().is_empty():
 		return
 	if _governor.step(_frame_own_ms, delta):
-		print("ghost: stage governor -> level %d (a stage frame costs this thread %.0f ms)" % [_governor.level, _governor.cost])
-		if _governor.level == 0:
-			_stage.process_mode = Node.PROCESS_MODE_INHERIT
-			_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	if _governor.level > 0:
-		if _governor.active:
-			_stage.process_mode = Node.PROCESS_MODE_INHERIT
+		print("ghost: stage governor -> level %d (the stage costs this thread %.0f ms a frame, the rest %.0f)"
+			% [_governor.level, _governor.stage_ms(), _governor.idle])
+	# ...a frame it sits out at any level, one it measures the rest by at level 0 too
+	if not _governor.active:
+		_stage.process_mode = Node.PROCESS_MODE_DISABLED
+	else:
+		_stage.process_mode = Node.PROCESS_MODE_INHERIT
+		if _governor.level > 0:
 			_stage.render_target_update_mode = SubViewport.UPDATE_ONCE
-		else:
-			_stage.process_mode = Node.PROCESS_MODE_DISABLED
+		elif _stage.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+			_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_say_slow_frames(delta)
 
 

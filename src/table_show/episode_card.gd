@@ -1436,6 +1436,12 @@ func _keep_take() -> void:
 	var now := _take_now()
 	if bool(now["matches"]) or String(now["sig"]) == _take_failed:
 		return
+	# ...worked out again before it is said: the state held may be from before the voices' records came, a take kept judged stale
+	# then that matches now
+	_take_cache = {}
+	now = _take_now()
+	if bool(now["matches"]) or String(now["sig"]) == _take_failed:
+		return
 	var what: PackedStringArray = reading.sig_changes("", _episode.take_file().get_basename() + ".json") \
 		if _episode.take_matches() else PackedStringArray(["the script"])
 	print("ghost: table take - %s changed, the take is said again" % ", ".join(what))

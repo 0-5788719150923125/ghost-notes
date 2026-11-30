@@ -17,6 +17,11 @@ class_name StageGovernor
 ## time, which are waited for, not this thread's. Throttling such frames buys the UI nothing and makes the level flap,
 ## so they are left alone and reported once ([member slow_elsewhere]). A light frame reads light at any display rate.
 ##
+## IT ACTS ON WHAT THE STAGE ITSELF COSTS ([method stage_ms]): a frame the stage ran in less one it sat out (the rest of the
+## app - a card refreshing, a panel laid out - costs both alike, and spacing the stage out buys the UI nothing of it). Heavy at
+## every frame and not knowing yet what the rest costs, it sits out one frame to find out before it climbs; what it found is
+## forgotten after [constant IDLE_HOLD] seconds and at a cut, and found again the same way.
+##
 ## It does not see the renderer's own processor time for the stage: a scene of very many canvas commands that costs
 ## little in script and much in the renderer goes unthrottled.
 ##
@@ -33,6 +38,8 @@ const GOOD_MS := 14.0
 const GOOD_FOR := 2.0
 ## The least time between two changes of level (seconds).
 const CHANGE_EVERY := 0.4
+## How long what a frame without the stage costs is trusted, measured (seconds).
+const IDLE_HOLD := 30.0
 
 var level := 0
 ## Whether the stage runs in the frame [method step] was last called in.
@@ -41,6 +48,10 @@ var active := true
 var cost := 0.0
 ## What such a frame took in all (ms), eased the same way: this thread's time and everything waited for.
 var whole := 0.0
+## What a frame the stage sat out costs this thread (ms), eased the other way round (quick to grant the rest its cost, steady to
+## take it back): the rest of the app. Measured [member _idle_t] seconds ago, -1 where it is not known.
+var idle := 0.0
+var _idle_t := -1.0
 ## Frames are slow and this thread is not why: the whole frame heavy and this thread's share of it light, for
 ## [constant GOOD_FOR] seconds. Nothing is throttled for it.
 var slow_elsewhere := false
@@ -58,13 +69,23 @@ func step(own_ms: float, delta: float) -> bool:
 		# a scene's first frame is taken whole, so every scene is measured afresh (see [method cut])
 		cost = own_ms if cost <= 0.0 else lerpf(cost, own_ms, 0.35 if own_ms < cost else 0.12)
 		whole = frame_ms if whole <= 0.0 else lerpf(whole, frame_ms, 0.35 if frame_ms < whole else 0.12)
+	else:
+		idle = own_ms if _idle_t < 0.0 else lerpf(idle, own_ms, 0.35 if own_ms > idle else 0.12)
+		_idle_t = 0.0
+	if _idle_t >= 0.0:
+		_idle_t += delta
+		if _idle_t > IDLE_HOLD:
+			_idle_t = -1.0
+			idle = 0.0
 	_change_t += delta
 	var want := level
-	if cost > HEAVY_MS:
+	var share := stage_ms()
+	if share > HEAVY_MS:
 		_good_t = 0.0
-		if level < PERIODS.size() - 1:
+		# ...climbing only knowing what the rest costs: below, one frame is sat out to find out
+		if level < PERIODS.size() - 1 and _idle_t >= 0.0:
 			want = level + 1
-	elif cost < GOOD_MS:
+	elif share < GOOD_MS:
 		_good_t += delta
 		if _good_t > GOOD_FOR and level > 0:
 			want = level - 1
@@ -79,7 +100,15 @@ func step(own_ms: float, delta: float) -> bool:
 	slow_elsewhere = _slow_t > GOOD_FOR
 	_frame += 1
 	active = level == 0 or _frame % int(PERIODS[level]) == 0
+	if active and cost > HEAVY_MS and _idle_t < 0.0:
+		active = false
 	return changed
+
+
+## What the stage itself costs this thread a frame (ms): a frame it runs in less one it sits out ([member idle]), where that is
+## known; else the whole of a frame it runs in.
+func stage_ms() -> float:
+	return maxf(0.0, cost - idle) if _idle_t >= 0.0 else cost
 
 
 ## A scene cut: what the last scene cost is forgotten, and the stage runs every frame until the new one is measured
@@ -87,6 +116,8 @@ func step(own_ms: float, delta: float) -> bool:
 func cut() -> bool:
 	cost = 0.0
 	whole = 0.0
+	idle = 0.0
+	_idle_t = -1.0
 	_good_t = 0.0
 	_slow_t = 0.0
 	slow_elsewhere = false

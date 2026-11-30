@@ -249,8 +249,21 @@ func job_dir(step: String) -> String:
 	return dir.path_join("jobs").path_join(step.replace(":", "_"))
 
 
+## [param step]'s file as JSON (null where it is missing or no JSON), a copy of it as read once for each time it changes
+## ([method Files.held]).
 func read_json(step: String) -> Variant:
-	var raw := FileAccess.get_file_as_string(file_of(step))
+	var v: Variant = Files.held(file_of(step), _json_at)
+	return v.duplicate(true) if v is Dictionary or v is Array else v
+
+
+## The plan as it is kept, held as [method read_json] holds it and SHARED: for the questions asked of it at every refresh of a row
+## (what the episode is, how many beats), which only read it.
+func _plan() -> Variant:
+	return Files.held(file_of("plan"), _json_at)
+
+
+static func _json_at(path: String) -> Variant:
+	var raw := FileAccess.get_file_as_string(path)
 	if raw.is_empty():
 		return null
 	var j := JSON.new()
@@ -325,7 +338,7 @@ func card_count() -> int:
 	var d: Variant = read_json("draw")
 	if d is Dictionary:
 		return ((d as Dictionary).get("cards", []) as Array).size()
-	var p: Variant = read_json("plan")
+	var p: Variant = _plan()
 	if p is Dictionary:
 		return 0 if CardTable.cardless(p as Dictionary) else CardTable.beats(p as Dictionary)
 	return 0
@@ -334,14 +347,14 @@ func card_count() -> int:
 ## Whether the episode draws no cards: its plan says so ([method CardTable.cardless]) - the episode is beats of words and work at
 ## the table, each beat a passage of its own (`say:K`) said while its work is done.
 func cardless() -> bool:
-	var p: Variant = read_json("plan")
+	var p: Variant = _plan()
 	return p is Dictionary and CardTable.cardless(p as Dictionary)
 
 
 ## What the episode is shown in: its plan's `format` (the note's Format card's as the plan was made, one of Table's rows of
 ## [member Format.REGISTRY]), "table" for an episode that names none.
 func format() -> String:
-	var p: Variant = read_json("plan")
+	var p: Variant = _plan()
 	var m := String((p as Dictionary).get("format", "table")) if p is Dictionary else "table"
 	return m if Format.mode_of(m) == "table" else "table"
 
@@ -368,7 +381,7 @@ func own_work() -> bool:
 ## What one beat of the episode is called on its rows: the producer's word for one in its plan (`beat_word`: an Ingredient, a
 ## Coat), else a Card where cards are drawn and a Beat where none are.
 func beat_word() -> String:
-	var p: Variant = read_json("plan")
+	var p: Variant = _plan()
 	var w := String((p as Dictionary).get("beat_word", "")) if p is Dictionary else ""
 	return w if not w.is_empty() else ("Beat" if p is Dictionary and CardTable.cardless(p as Dictionary) else "Card")
 
@@ -376,7 +389,7 @@ func beat_word() -> String:
 ## How many beats the reading has between its intro and its close: a card's each - or, in a show that draws
 ## none, its plan's ([method CardTable.beats]).
 func beat_count() -> int:
-	var p: Variant = read_json("plan")
+	var p: Variant = _plan()
 	return CardTable.beats(p as Dictionary) if p is Dictionary and CardTable.cardless(p as Dictionary) else card_count()
 
 
@@ -581,7 +594,7 @@ func model_of_pose(step: String) -> int:
 
 ## Whether the plan makes this a game ([method CardTable.game_of]).
 func wants_game() -> bool:
-	var p: Variant = read_json("plan")
+	var p: Variant = _plan()
 	return p is Dictionary and CardTable.game_of(p as Dictionary)
 
 
@@ -773,7 +786,7 @@ func needs(step: String) -> Array:
 			# a card is written, what is written on it (a recipe's steps are the work)
 			var out := ["plan", "draw", "table"] + (["model"] if wants_model() else []) + (["skin"] if wants_skin() else []) \
 				+ (["solve"] if wants_solve() else [])
-			var p: Variant = read_json("plan")
+			var p: Variant = _plan()
 			if p is Dictionary and (p as Dictionary).get("look") is Dictionary and CardTable.written((p as Dictionary)["look"]):
 				for k in range(1, n + 1):
 					out.append("design:%d" % k)
@@ -995,16 +1008,14 @@ func take_file() -> String:
 ## Whether the take kept was said from the script as it stands - and, given [param sig] ([method ReadingPanel.take_sig]), in the
 ## voices as they stand: where it was, the table plans on its words' times and the reading plays it.
 func take_matches(sig := "") -> bool:
-	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(take_file().get_basename() + ".json")) \
-		if FileAccess.file_exists(take_file().get_basename() + ".json") and FileAccess.file_exists(take_file()) else null
+	var side: Variant = _take_side() if FileAccess.file_exists(take_file()) else null
 	return side is Dictionary and has("script") and String((side as Dictionary).get("script_sha", "")) == digest("script") \
 		and (sig.is_empty() or String((side as Dictionary).get("sig", "")) == sig)
 
 
 ## The take kept: its length in seconds (its last word's end and its outro), 0 for none.
 func take_length() -> float:
-	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(take_file().get_basename() + ".json")) \
-		if FileAccess.file_exists(take_file().get_basename() + ".json") else null
+	var side: Variant = _take_side()
 	var words: Array = (side as Dictionary).get("words", []) if side is Dictionary \
 		and (side as Dictionary).get("words") is Array else []
 	if words.is_empty() or not (words.back() is Dictionary):
@@ -1012,6 +1023,12 @@ func take_length() -> float:
 	var out: Variant = ((side as Dictionary).get("bookend", {}) as Dictionary).get("out", 0.0) \
 		if (side as Dictionary).get("bookend") is Dictionary else 0.0
 	return float((words.back() as Dictionary).get("t1", 0.0)) + float(out)
+
+
+## The take kept's sidecar, held as [method read_json] holds a step's and SHARED (it is large, and the Voice row asks of it at
+## every refresh): only read it. null for none.
+func _take_side() -> Variant:
+	return Files.held(take_file().get_basename() + ".json", _json_at)
 
 
 ## [param wav] (a take just rendered) and its sidecar kept as the episode's take, said from the script as it stands now. "" done.
@@ -1172,7 +1189,7 @@ func wants_skin() -> bool:
 		return true
 	if has("acts"):
 		return false
-	var p: Variant = read_json("plan")
+	var p: Variant = _plan()
 	return p is Dictionary and not String((p as Dictionary).get("painted", "")).strip_edges().is_empty()
 
 
@@ -1193,7 +1210,7 @@ func wants_model() -> bool:
 		return true
 	if has("acts"):
 		return false
-	var p: Variant = read_json("plan")
+	var p: Variant = _plan()
 	return p is Dictionary and (p as Dictionary).get("assembly") == true
 
 
@@ -1313,7 +1330,7 @@ func printings() -> Array:
 		var key := printing_of(k)
 		if not key.is_empty() and not out.has(key):
 			out.append(key)
-	var plan: Variant = read_json("plan")
+	var plan: Variant = _plan()
 	if plan is Dictionary:
 		var look: Dictionary = (plan as Dictionary).get("look", {}) if (plan as Dictionary).get("look") is Dictionary else {}
 		for card in (plan as Dictionary).get("deck", []) if (plan as Dictionary).get("deck") is Array else []:

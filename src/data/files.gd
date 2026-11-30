@@ -8,7 +8,8 @@ class_name Files
 ## and two writers never share a part. What is written as it goes - a log, a stream a program reads while it grows, a file
 ## appended to - is opened by [method stream], and a file changed where it stands (a header written last) by [method patch].
 ## `docs.py --check` fails a file opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into
-## place anywhere else. A path may be `user://`, `res://` or absolute.
+## place anywhere else. A path may be `user://`, `res://` or absolute. Since every write lands here, so does knowing when a file
+## read often must be read again ([method held]).
 ##
 ## Test: tests/data/files_check.gd.
 
@@ -18,6 +19,49 @@ const OWNER_DIR := OWNER_FILE | FileAccess.UNIX_EXECUTE_OWNER
 
 static var _parts := 0
 static var _parts_lock := Mutex.new()
+
+## A FILE READ OFTEN IS READ ONCE ([method held]): what a reader answered for a file, held until the file changes - written
+## through this part (every write lands here), or its modified time or size not what they were (another program's). A file changed
+## in the last [constant HELD_FRESH_S] seconds is read again each time: a modified time is whole seconds. Past [constant
+## HELD_MOST] files held, all are let go.
+const HELD_FRESH_S := 2.0
+const HELD_MOST := 512
+static var _held := {}           # "path|reader" -> [modified time, size, writes, what the reader answered]
+static var _writes := {}         # absolute path -> how many times this process has written it
+static var _held_lock := Mutex.new()
+
+
+## What [param read] (`(path) -> Variant`, a named function: its name keys what is held) answers for the file at [param path],
+## read once and held until the file changes ([constant HELD_FRESH_S]); read every time where the file is missing. What is held is
+## SHARED: a caller that would change it duplicates it first.
+static func held(path: String, read: Callable) -> Variant:
+	var full := ProjectSettings.globalize_path(path)
+	if path.is_empty() or not FileAccess.file_exists(full):
+		return read.call(path)
+	var mt := FileAccess.get_modified_time(full)
+	var size := FileAccess.get_size(full)
+	var key := "%s|%d|%s" % [full, read.get_object_id(), read.get_method()]
+	_held_lock.lock()
+	var c: Array = _held.get(key, [])
+	var writes := int(_writes.get(full, 0))
+	_held_lock.unlock()
+	if c.size() == 4 and int(c[0]) == mt and int(c[1]) == size and int(c[2]) == writes \
+			and Time.get_unix_time_from_system() - float(mt) > HELD_FRESH_S:
+		return c[3]
+	var v: Variant = read.call(path)
+	_held_lock.lock()
+	if _held.size() >= HELD_MOST:
+		_held.clear()
+	_held[key] = [mt, size, writes, v]
+	_held_lock.unlock()
+	return v
+
+
+## The file at [param full] (absolute) is being written: what is held of it is read again ([method held]).
+static func _wrote(full: String) -> void:
+	_held_lock.lock()
+	_writes[full] = int(_writes.get(full, 0)) + 1
+	_held_lock.unlock()
 
 
 ## [param text] kept at [param path], its folder made where it is missing; [param read_back], read back and found as written
@@ -145,6 +189,7 @@ static func save_config(cfg: ConfigFile, path: String) -> String:
 ## be, the part goes. "" done, else why not.
 static func put_in_place(part: String, path: String) -> String:
 	var from := ProjectSettings.globalize_path(part)
+	_wrote(ProjectSettings.globalize_path(path))
 	if DirAccess.rename_absolute(from, ProjectSettings.globalize_path(path)) == OK:
 		return ""
 	DirAccess.remove_absolute(from)
@@ -166,6 +211,7 @@ static func part_of(path: String) -> String:
 ## opened.
 static func stream(path: String, append := false) -> FileAccess:
 	var full := _made_room(path)
+	_wrote(full)
 	if append and FileAccess.file_exists(full):
 		var f := FileAccess.open(full, FileAccess.READ_WRITE)
 		if f != null:
@@ -177,6 +223,7 @@ static func stream(path: String, append := false) -> FileAccess:
 ## The file at [param path] opened to change it where it stands (a header written once what follows it is known), at its start.
 ## null where it is not there or cannot be opened.
 static func patch(path: String) -> FileAccess:
+	_wrote(ProjectSettings.globalize_path(path))
 	return FileAccess.open(ProjectSettings.globalize_path(path), FileAccess.READ_WRITE) if FileAccess.file_exists(path) else null
 
 

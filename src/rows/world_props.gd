@@ -194,8 +194,7 @@ func _role_of(key: String) -> String:
 	return key.substr(5) if key.begins_with("role:") and SetPart.roles_of(_rows._key).has(key.substr(5)) else ""
 
 
-## Role [param role]'s make for [param choice] as written, worked out once (a kept one each time it is asked: the library may have
-## changed it): `[hash, thing, materials]`.
+## Role [param role]'s make for [param choice] as written, worked out once (a kept one again once its file changes, [method
+## PropMakes.now_key]): `[hash, thing, materials]`.
 func _spec(role: String, choice: Dictionary) -> Array:
-	return made_once("%s|%s" % [role, MakeShelf.key_of(choice)], func() -> Array: return PropMakes.written(PropMakes.spec(role, choice, 1)),
-		choice.has("kept"))
+	return made_once("%s|%s" % [role, PropMakes.now_key(choice)], func() -> Array: return PropMakes.written(PropMakes.spec(role, choice, 1)))

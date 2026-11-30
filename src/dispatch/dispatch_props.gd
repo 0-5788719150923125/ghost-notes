@@ -532,8 +532,8 @@ func _desk_seed() -> int:
 	return _rows.desk_seed() if _rows != null else 1
 
 
-## Role [param role]'s make for [param choice] on the desk of [param seed] as written, worked out once (a kept one each time it
-## is asked: the library may have changed it): `[hash, thing, materials]`.
+## Role [param role]'s make for [param choice] on the desk of [param seed] as written, worked out once (a kept one again once its
+## file changes, [method PropMakes.now_key]): `[hash, thing, materials]`.
 func _spec(role: String, choice: Dictionary, seed: int) -> Array:
-	return made_once("%s|%s|%d" % [role, MakeShelf.key_of(choice), seed],
-		func() -> Array: return PropMakes.written(PropMakes.spec(role, choice, DispatchSet.own_seed(role, seed))), choice.has("kept"))
+	return made_once("%s|%s|%d" % [role, PropMakes.now_key(choice), seed],
+		func() -> Array: return PropMakes.written(PropMakes.spec(role, choice, DispatchSet.own_seed(role, seed))))
