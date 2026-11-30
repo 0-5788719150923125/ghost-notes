@@ -174,9 +174,33 @@ def parts_source() -> List[Block]:
                 if any(isinstance(p, dict) and p.get("part") == key for p in d.get("parts", []))]
         blocks += entry(f"`{key}` - {row.get('label', key)}", f"_{row.get('blurb', '')}_", full_doc(sc.doc),
                         field_table(const(sc.text, "FIELDS", {})),
+                        *_generator_tables(sc),
                         "Named by: " + (", ".join(f"`{k}`" for k in used) or "no format yet") + ".",
                         f"Source: {link(sc.rel)}", missing=f"{sc.rel}: part '{key}' has no doc comment")
     return blocks
+
+
+def _generator_tables(sc: Script) -> List[Block]:
+    """A part's generators (its `GENERATORS` rows, each a script by path): what each may be told (its script's `FIELDS`), a
+    default that names one of its constants shown as that constant is written."""
+    out: List[Block] = []
+    for gk, g in const(sc.text, "GENERATORS", {}).items():
+        rel = str(g.get("script", "")).replace("res://", "", 1)
+        if not (ROOT / rel).exists():
+            continue
+        gs = script_at(ROOT / rel)
+        fields = const(gs.text, "FIELDS", {})
+        if not fields:
+            continue
+        shown = {}
+        for k, r in fields.items():
+            d = r.get("default")
+            if isinstance(d, Expr) and re.fullmatch(r"[A-Z_][A-Z0-9_]*", str(d)) and const_source(gs.text, str(d)):
+                r = {**r, "default": Expr(re.sub(r"\s+", " ", const_source(gs.text, str(d))).strip())}
+            shown[k] = r
+        out += [f"What the `{gk}` generator ({g.get('label', gk)}) may be told, its `generated` ({link(gs.rel)}):",
+                field_table(shown)]
+    return out
 
 
 def formats_source(base: Script) -> List[Block]:

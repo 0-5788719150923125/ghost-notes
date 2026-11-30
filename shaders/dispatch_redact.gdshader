@@ -1,9 +1,9 @@
-// Redacted words hidden over the picture (src/dispatch/dispatch_censor.gd): each box is cracked along straight lines into
+// Redacted words hidden over the picture (src/world/redaction.gd): each box is cracked along straight lines into
 // large flat shards, each the average color of the frame under it, as an editor hides a name in a video. Drawn after the
 // desk's 3D, it reads the finished frame back.
 //
-// The cracks are a tree of lines per box (DispatchCensor.cracks), in box heights from its top left; a point's shard is the
-// leaf its sides of them lead to (DispatchCensor.shard, line for line). A shard's color is the average of a grid of taps
+// The cracks are a tree of lines per box (Redaction.cracks), in box heights from its top left; a point's shard is the
+// leaf its sides of them lead to (Redaction.shard, line for line). A shard's color is the average of a grid of taps
 // over its own bounds, each jittered in its cell so the grid does not fall in step with the letters; every shard gets
 // the same number of taps, and none are read from the screen texture's mipmaps (Godot blurs them, so every shard would
 // come out near the box's mean). Every point of a shard reads the same taps, so a shard is one color.
@@ -12,7 +12,7 @@ render_mode unshaded;
 
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
 // each box (px): its center and half its size, turned by its angle round its center (its words' baseline); the aspect its
-// cracks were laid on; its cracks and its shards' bounds (DispatchCensor.MOST, NODES and LEAVES)
+// cracks were laid on; its cracks and its shards' bounds (Redaction.MOST, NODES and LEAVES)
 uniform vec4 boxes[6];
 uniform float angles[6];
 uniform float aspects[6];
@@ -49,7 +49,7 @@ vec2 jitter(int i, int j, int leaf) {
 	return vec2(float(h & 1023u), float((h >> 10u) & 1023u)) / 1023.0 * 0.8 - 0.4;
 }
 
-// frame point p in box b's own frame, from its top left along its baseline (DispatchCensor.local), and back
+// frame point p in box b's own frame, from its top left along its baseline (Redaction.local), and back
 vec2 to_box(int b, vec2 p) {
 	float c = cos(angles[b]);
 	float s = sin(angles[b]);

@@ -568,6 +568,18 @@ func words_followed() -> Dictionary:
 	return {}
 
 
+## The acts as placed over show time, as the format's script or a part places them (its `acts_planned()`: `{acts, t0, sp}` -
+## each act a Dictionary with its `kind`, `after` (the word it falls before) and `len` (seconds at speed 1), and each one's
+## start, INF until placed, and speed): what a part that plays acts reads, never a part by name. {} where none does.
+func act_plan() -> Dictionary:
+	if has_method("acts_planned"):
+		return call("acts_planned")
+	for p in parts:
+		if p.has_method("acts_planned"):
+			return p.call("acts_planned")
+	return {}
+
+
 ## Whether a part turns the eye as a person looks a paused show over (it answers `look_by`).
 func can_look() -> bool:
 	for p in parts:

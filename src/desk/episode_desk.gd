@@ -551,7 +551,7 @@ func _set_look(picks: Dictionary, desk: int) -> void:
 		_dressed = -1
 	_picks = picks
 	_seed = desk
-	look = DeskLook.of(_seed, picks)
+	look = DeskLook.of(_seed, picks, DeskLook.told_by(self))
 	_dress()
 
 

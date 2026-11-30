@@ -23,6 +23,28 @@ const PARTS := {
 		"blurb": "What a table show's episode brings beside the note's: its own table's air and sound, round the format's world."},
 	"opening": {"label": "Opening", "script": "res://src/world/opening_part.gd",
 		"blurb": "How it opens and closes: the show's name over the world out of focus, the focus pulled in, up from black and down to it."},
+	"censor": {"label": "Censor", "script": "res://src/world/censor_part.gd",
+		"blurb": "Marked words hidden over the finished frame wherever the eye sees them on a screen, each a box cracked into shards the color of the frame under it."},
+	"clock": {"label": "Flip clock", "script": "res://src/world/clock_part.gd",
+		"blurb": "A flip clock: set to a time where the format says, running a minute a minute, its cards turning over as a split-flap's do."},
+	"power": {"label": "Power", "script": "res://src/world/power_part.gd",
+		"blurb": "The grid the world runs on: taken down and brought back by the acts, every glow dying and flickering as it goes."},
+	"films": {"label": "Films", "script": "res://src/world/films_part.gd",
+		"blurb": "What the screens play: a video file decoded as it plays, or another note played live inside the show, until something else is put on the screen."},
+	"printer": {"label": "Printer", "script": "res://src/world/printer_part.gd",
+		"blurb": "A dot-matrix printer: each print's lines a character at a time as the head goes across and back, on continuous paper fed a line at a time."},
+	"phones": {"label": "Phones", "script": "res://src/world/phones_part.gd",
+		"blurb": "Flip phones: called and dialed to the ear, laid open on hold, ringing in their row, brought up to read a text and answer it."},
+	"tablet": {"label": "Tablet", "script": "res://src/world/tablet_part.gd",
+		"blurb": "A tablet picked up and browsed as the tablet format browses: pages reached, scrolled to what is said off them and lit, replies typed and sent, laid down lit until it locks."},
+	"terminal": {"label": "Terminal", "script": "res://src/world/terminal_part.gd",
+		"blurb": "A terminal's glass: one program on a fixed screen, woken, typed into and put to sleep by the acts, its keys heard."},
+	"receiver": {"label": "Receiver", "script": "res://src/world/receiver_part.gd",
+		"blurb": "A shortwave receiver: open in its storms and under the voices heard through it, its oscilloscope tracing its own output and an SDR screen its band."},
+	"rests": {"label": "Rests", "script": "res://src/world/rests_part.gd",
+		"blurb": "Acts placed in the rests the voice leaves: each before the word it is written before, squeezed where the silence is short, kept once begun."},
+	"radar": {"label": "Radar", "script": "res://src/world/radar_part.gd",
+		"blurb": "A radar's scope: a target found at the places the acts ping and tracked between them, aircraft crossing, clutter with the gain up."},
 	"screen": {"label": "Flip screen", "script": "res://src/world/screen_part.gd",
 		"blurb": "A recording camera's flip screen: what a thing's lens sees, mirrored, with REC, the timecode and the meters."},
 	"attention": {"label": "Attention", "script": "res://src/world/attention_part.gd",
@@ -72,7 +94,10 @@ var settings := {}
 
 ## The part's setting [param key] ([member settings], its row's default where the definition said nothing).
 func setting(key: String) -> Variant:
-	return settings.get(key)
+	if settings.has(key):
+		return settings[key]
+	var rows: Dictionary = get_script().get_script_constant_map().get("FIELDS", {})
+	return Registry.field(rows, key, "default") if rows.has(key) else null
 
 
 ## Setting [param key] as a box, written `[x, y, z, width, height, depth]`.

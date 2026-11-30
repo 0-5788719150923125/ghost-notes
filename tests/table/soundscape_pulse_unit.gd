@@ -106,12 +106,12 @@ static func _returns(pcm: PackedVector2Array, step: float, win: float, fmin: flo
 
 ## [param sc] with only [param keep] of its noise bands sounding (and none of the wind's body).
 static func _only(sc: Soundscape, keep: Array) -> Soundscape:
-	var bands: Array[Soundscape.Band] = []
+	var bands: Array[SoundscapeSynth.Band] = []
 	for b in keep:
 		bands.append(b)
-	sc._bands = bands
-	if sc._w.has("eddies"):
-		sc._w["eddies"] = []
+	sc._synth._bands = bands
+	if sc._synth._w.has("eddies"):
+		sc._synth._w["eddies"] = []
 	return sc
 
 
@@ -127,27 +127,27 @@ func _one_rate() -> bool:
 	# The wash after a hull's slaps: plain, and under them
 	var sea := {"water": {"kind": "hull", "size": 0.6}}
 	var now := _make(sea, {}, 647530)
-	var wash_pcm := _only(now, now._wa["sloshes"]).render(SR * 30)
+	var wash_pcm := _only(now, now._synth._wa["sloshes"]).render(SR * 30)
 	var plain := _returns(wash_pcm, 0.0025, 0.8, 6.0, 20.0)
 	var old := _make(sea, {}, 647530)
-	for b in old._wa["sloshes"]:
-		(b as Soundscape.Band).am_depth = 0.55
-		(b as Soundscape.Band).am_rate = 12.0
-	var motor := _returns(_only(old, old._wa["sloshes"]).render(SR * 30), 0.0025, 0.8, 6.0, 20.0)
+	for b in old._synth._wa["sloshes"]:
+		(b as SoundscapeSynth.Band).am_depth = 0.55
+		(b as SoundscapeSynth.Band).am_rate = 12.0
+	var motor := _returns(_only(old, old._synth._wa["sloshes"]).render(SR * 30), 0.0025, 0.8, 6.0, 20.0)
 	_ok(plain < 0.3, "the wash after a slap pulses: its loudness returns on itself by %.2f (under 0.3)" % plain)
 	_ok(motor > plain + 0.25 and motor > 0.4, "the control: the slosh pulsed at one rate is not found steady (%.2f against %.2f)"
 		% [motor, plain])
 	var slaps := _make(sea, {}, 647530)
-	var under := _peak(wash_pcm) - _peak(_only(slaps, slaps._wa["slaps"]).render(SR * 30))
+	var under := _peak(wash_pcm) - _peak(_only(slaps, slaps._synth._wa["slaps"]).render(SR * 30))
 	_ok(under < -1.0 and under > -12.0, "the wash is not under its slap, or not there: %.1f dB beside it (between -12 and -1)"
 		% under)
 	# An awning's flaps: one at a time, uneven
 	var wind := {"every": 10.0, "from": "front left", "gusts": 0.9, "strength": 0.6}
 	var awning := {"wind": {"through": "canvas"}}
 	var cloth := _make(awning, wind, 647530)
-	var flaps := _returns(_only(cloth, cloth._w["flaps"]).render(SR * 45), 0.01, 5.0, 1.5, 10.0)
+	var flaps := _returns(_only(cloth, cloth._synth._w["flaps"]).render(SR * 45), 0.01, 5.0, 1.5, 10.0)
 	var fan := _make(awning, wind, 647530)
-	var blade: Soundscape.Band = fan._band(0, 1, 230.0, 1.2, false)
+	var blade: SoundscapeSynth.Band = fan._synth._band(0, 1, 230.0, 1.2, false)
 	blade.am_depth = 1.0
 	blade.am_rate = 3.1
 	blade.gl = 0.05

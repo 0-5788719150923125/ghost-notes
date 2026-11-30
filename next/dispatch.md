@@ -8,8 +8,8 @@ night; everything else awaits the author's eye and ear on a real night, with a r
 ## Next
 - A Dispatch note's own walk (`DispatchScript.parse`) runs on the app's thread wherever its text is first asked about; it
   belongs on a worker.
-- Dispatch onto parts (next/formats_as_data.md, step 3): its moves as Work acts, its terminal, radar, receiver, scope, SDR,
-  censor and nested show its own parts, and `DispatchFormat` and `DispatchRows` deleted.
+- Dispatch onto parts (next/formats_as_data.md, step 1): its devices are parts already; what is left of `DispatchFormat` is
+  glue, then it and `DispatchRows` are deleted.
 - Agents dressing the desk from the note's `desk:` block, as the Letter's set dresser will (letter.md); today only `phones`
   is read from it.
 - The plan made again on the app's thread as a live reading comes near (`DispatchFormat._build_plan`): make it cheaper, as

@@ -1,17 +1,17 @@
 extends RefCounted
-class_name DispatchSpectrum
+class_name SdrWaterfall
 
-## DispatchSpectrum - what the little modern screen on the receiver shows (next/dispatch.md): a hobbyist's SDR tapping the
+## SdrWaterfall - what a little modern screen on a receiver shows ([ReceiverPart]): a hobbyist's SDR tapping the
 ## old set's band, its spectrum on top and its waterfall under it, a row a moment, the newest at the top, scrolling down.
-## Drawn on the SDR's `screen` face ([PropMakes] `sdr`, standing on the receiver's oscilloscope, [method DispatchSet._sdr]);
+## Drawn on the SDR's `screen` face ([PropMakes] `sdr`, standing on the receiver's oscilloscope);
 ## with the SDR taken off the desk nothing is made.
 ##
 ## Drawn from what the receiver sounds, across [constant SPAN] round the dial's [constant FREQ]: the band's hiss inside the
-## receiver's filter (bright in its passband, dark past its edges), a storm laid over it - Io-B's pops as short streaks
-## across the band, the very pops [DispatchSounds] plays; Io-A's surf as swells - and a voice that comes in on the receiver
-## as a station: its carrier a line down the middle, keyed up a beat before the first word and down after the last, and the
-## voice's own spectrum mirrored either side of it, read off the heard audio's bands ([AudioFeatures], handed to the
-## format's `advance`) only while that voice is speaking. So the room's own voice, the keys and a phone never reach it.
+## receiver's filter (bright in its passband, dark past its edges), a storm laid over it - Io-B's pops as short streaks across the
+## band, the very pops the receiver's sound ([ReceiverSound]) plays; Io-A's surf as swells - and a voice that comes in on the
+## receiver as a station: its carrier a line down the middle, keyed up a beat before the first word and down after the last, and
+## the voice's own spectrum mirrored either side of it, read off the heard audio's bands ([AudioFeatures], handed to the format's
+## `advance`) only while that voice is speaking. So the room's own voice, the keys and a phone never reach it.
 ##
 ## A row is a pure function of its moment and what it is handed ([method row_at]). The waterfall keeps the rows it has made
 ## ([method tick]), and the bands each row heard a voice through; where the show jumps (a scrub, a reading begun mid-way, its
@@ -33,7 +33,8 @@ const HEARD_MOST := 30000
 const DB_LOW := -110.0
 const DB_HIGH := -30.0
 const FLOOR_DB := -108.0
-## A receiver amplitude (full scale, as [DispatchSounds] makes it) on the screen's scale: 20 log10 of it, plus this.
+## A receiver amplitude (full scale, as the receiver's sound ([ReceiverSound]) makes it) on the screen's scale: 20 log10 of it,
+## plus this.
 const CAL := -41.0
 ## The receiver's filter: flat to here (Hz off the carrier), sagging this much at its edge (dB), rolled off to this much
 ## down by there.
@@ -96,7 +97,7 @@ func _init() -> void:
 
 
 ## The rows due by show time [param t] made and laid in, from what the receiver is open on ([param open], the format's
-## stretches, [method DispatchFormat._build_receiver]), the heard audio's [param bands] and the grid's [param power]: true
+## stretches, [method ReceiverPart.stretches]), the heard audio's [param bands] and the grid's [param power]: true
 ## when anything changed. A jump back, or on by more than the waterfall holds, starts it empty.
 func tick(t: float, open: Array, bands: PackedFloat32Array, power: float) -> bool:
 	var changed := _land()
@@ -157,15 +158,15 @@ static func row_at(t: float, open: Array, bands: PackedFloat32Array, powered: bo
 			o = s
 			break
 	var u := t - float(o.get("t", 0.0))
-	var lv := DispatchSounds.receiver_level(o, u) if not o.is_empty() else 0.0
+	var lv := ReceiverSound.receiver_level(o, u) if not o.is_empty() else 0.0
 	var storm := String(o.get("storm", ""))
-	var hiss := DispatchSounds.HISS_OPEN * lv * 0.6 + DispatchSounds.HISS if not o.is_empty() else DispatchSounds.HISS
+	var hiss := ReceiverSound.HISS_OPEN * lv * 0.6 + ReceiverSound.HISS if not o.is_empty() else ReceiverSound.HISS
 	var p_rx := hiss * hiss
 	if storm == "surf":
 		p_rx += pow(SURF_RMS * lv, 2.0)
 	elif not o.is_empty():
 		var pop := pop_in(o, u, 1.0 / ROW_RATE, lv)
-		p_rx += pop * pop * DispatchSounds.POP_LEN / (2.0 * POP_FRAME)
+		p_rx += pop * pop * ReceiverSound.POP_LEN / (2.0 * POP_FRAME)
 	var rx_db := log(maxf(p_rx, 1e-20)) * E_DB + CAL
 	var gate := voice_gate(o, u) if not bands.is_empty() else 0.0
 	var key := carrier_key(o, u)
@@ -223,15 +224,15 @@ static func if_gain(f: float) -> float:
 	return lerpf(IF_SAG, IF_OUT, 0.5 - 0.5 * cos(PI * w))
 
 
-## The loudest pop [DispatchSounds] plays in the [param span] seconds from [param u] into stretch [param o] at its
-## level [param lv] (full scale; 0 for none) - its own slots and draws, so what is seen is what is heard.
+## The loudest pop the receiver's sound ([ReceiverSound]) plays in the [param span] seconds from [param u] into stretch [param o]
+## at its level [param lv] (full scale; 0 for none) - its own slots and draws, so what is seen is what is heard.
 static func pop_in(o: Dictionary, u: float, span: float, lv: float) -> float:
 	var seed := int(o.get("seed", 0))
-	var p := DispatchSounds.POP_RATE * DispatchSounds.POP_SLOT * lv
+	var p := ReceiverSound.POP_RATE * ReceiverSound.POP_SLOT * lv
 	var most := 0.0
-	for slot in range(int(floor(u / DispatchSounds.POP_SLOT)), int(floor((u + span) / DispatchSounds.POP_SLOT))):
-		if DispatchSounds.hash01(seed, slot) < p:
-			most = maxf(most, DispatchSounds.POP * lerpf(0.3, 1.0, DispatchSounds.hash01(seed + 7, slot)))
+	for slot in range(int(floor(u / ReceiverSound.POP_SLOT)), int(floor((u + span) / ReceiverSound.POP_SLOT))):
+		if ReceiverSound.unit(seed, slot) < p:
+			most = maxf(most, ReceiverSound.POP * lerpf(0.3, 1.0, ReceiverSound.unit(seed + 7, slot)))
 	return most
 
 

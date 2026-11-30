@@ -37,7 +37,7 @@ func _ready() -> void:
 	var body := Manuscript.strip_frontmatter(FileAccess.get_file_as_string(_note))
 	var doc: Dictionary = DispatchScript.parse(body).get("tablet", {})
 	var pages: Array = doc.get("pages", [])
-	var size := Vector2(DispatchScreens.TABLET_SIZE)
+	var size := Vector2(TabletPart.SIZE)
 	var view := size.y - TabletChrome.TOP
 	for pi in pages.size():
 		if not _only.is_empty() and not _only.has(pi):

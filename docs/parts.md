@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (9 parts)
+Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (20 parts)
 
 ## `episode` - Episode
 
@@ -37,6 +37,196 @@ Test: tests/studio/studio_script_check.gd (the title waits for the first word, t
 Named by: `letter`, `dispatch`, `desk`, `studio`.
 
 Source: [src/world/opening_part.gd](../src/world/opening_part.gd)
+
+## `censor` - Censor
+
+_Marked words hidden over the finished frame wherever the eye sees them on a screen, each a box cracked into shards the color of the frame under it._
+
+CensorPart - marked words hidden over the finished frame wherever the eye sees them on a screen (next/formats_as_data.md): each run a box cracked into flat shards the color of the frame under it (`Redaction`), drawn after the world and before a picture over the whole frame. The format hands it each frame the runs on its screens (`cover`: each `{rect, key, size, line}` in a screen's px, with the glass it is on and how that glass bulges) and the eye.
+
+Test: tests/dispatch/dispatch_redact_check.gd (the overlay), tests/dispatch/dispatch_check.gd (the Dispatch desk's).
+
+Named by: `dispatch`.
+
+Source: [src/world/censor_part.gd](../src/world/censor_part.gd)
+
+## `clock` - Flip clock
+
+_A flip clock: set to a time where the format says, running a minute a minute, its cards turning over as a split-flap's do._
+
+ClockPart - a flip clock over show time (next/formats_as_data.md): four split-flap cards and a colon, set to a time where the format says and running a minute a minute from there, each minute's cards turning over as a split-flap's do, the rightmost that changes first. The format hands it when each time is set (`set_times`: a time set comes up a minute short and turns that minute, the black before it a jump in the story's time) and how far it runs; it draws its own face (`texture`, `show`) and plays its own sounds (`sounds`: a click as each card slaps down).
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's clock); its cards, tests/dispatch/dispatch_script_unit.gd.
+
+Named by: `dispatch`.
+
+Source: [src/world/clock_part.gd](../src/world/clock_part.gd)
+
+## `power` - Power
+
+_The grid the world runs on: taken down and brought back by the acts, every glow dying and flickering as it goes._
+
+PowerPart - the grid a world runs on, over show time (next/formats_as_data.md): whole until a `power` act (`on` false) takes it down - its breaker a beat into the act, every glow dying over `fade`, flickering as a tube's picture collapses - and back up as quickly where one brings it on. The format asks how much power there is (`power_at`) and whether it is coming back (`rising`), and lights what runs on it by that.
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's grid).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `at` Breaker at | `0.25` | How far into a power act its breaker goes, its thunk (seconds at speed 1). |
+| `fade` Fade | `0.45` | How long every glow takes to die or come back (seconds). |
+
+Named by: `dispatch`.
+
+Source: [src/world/power_part.gd](../src/world/power_part.gd)
+
+## `films` - Films
+
+_What the screens play: a video file decoded as it plays, or another note played live inside the show, until something else is put on the screen._
+
+FilmsPart - what a world's screens play over show time (next/formats_as_data.md): each `play` act (`screen`, `what`, and its flags `loop` and `mono`) puts a film on that screen from its start - a video file decoded as it plays (`ScreenFilm`), its sound in the room, or another note played live inside the show (`NestedShow`: its own scenes and song, nothing rendered ahead) - its glass waking first and going down after its last frame and a beat, unless something else is put on that screen first (an act of a kind `cuts` names on the same screen, or on a screen with a program of its own, one of `programs`). What is not ready shows the screen's static. The format hands it what each `play` plays (`take`) and asks what is up on a screen (`film_at`, `now`); it lights a glass with it (`show_film`).
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's screens), tests/show/nested_show_check.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `wake` Wakes over | `0.6` | How long a screen's glass takes to wake from a dot before its film's first frame moves (seconds). |
+| `hold` Held after | `0.8` | How long a film's last frame is held after it ends, before its glass goes down as it came up (seconds). |
+| `cuts` Cut by | `['picture', 'live', 'off', 'play']` | The kinds of act that put something else on a screen, cutting its film short. |
+| `programs` Programs | `{'terminal': ['session', 'type', 'strike', 'sleep']}` | A screen that runs a program of its own -> the kinds of act that bring the program back, cutting a film on it short. |
+
+Named by: `dispatch`.
+
+Source: [src/world/films_part.gd](../src/world/films_part.gd)
+
+## `printer` - Printer
+
+_A dot-matrix printer: each print's lines a character at a time as the head goes across and back, on continuous paper fed a line at a time._
+
+PrinterPart - a dot-matrix printer over show time (next/formats_as_data.md): each `print` act's `lines` printed a character at a time as the head goes across and back, the paper fed a line at a time and once more when a print is done. The format asks it where the head is and what is on the paper (`state_at`), feeds its set's paper that far and hands back how far it came out (`show`); it draws the paper's printed side (`texture`): continuous paper with sprocket holes and a perforation every panel.
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's printer).
+
+Named by: `dispatch`.
+
+Source: [src/world/printer_part.gd](../src/world/printer_part.gd)
+
+## `phones` - Phones
+
+_Flip phones: called and dialed to the ear, laid open on hold, ringing in their row, brought up to read a text and answer it._
+
+PhonesPart - flip phones over show time (next/formats_as_data.md): each `call` act's parts (`label`, `move`, `at`) - out of its row to the ear, dialed (up before the eye, speed-dialed, then to the ear), picked back up off the desk, laid open on it - a `hang_up` home, a `ring` buzzing in its row, a `text` brought up out of its row to be read and home again once read and answered (`reply`, typed and sent). The format hands it how long a move takes where its way is longer than the script times it (`answer`: `secs`) and where a moment falls on the reading (`on_reading`); it plans the moves (`build`, `moves`), where a phone is (`phone_at`), what its screens show (`screens_at`: who is on it and for how long, a message thread as it is typed) and when a reply is sent (`sent_at`).
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's phones), tests/dispatch/dispatch_audit_check.gd.
+
+Named by: `dispatch`.
+
+Source: [src/world/phones_part.gd](../src/world/phones_part.gd)
+
+## `tablet` - Tablet
+
+_A tablet picked up and browsed as the tablet format browses: pages reached, scrolled to what is said off them and lit, replies typed and sent, laid down lit until it locks._
+
+TabletPart - a tablet over show time (next/formats_as_data.md): picked up and its screen woken (`tablet` acts, `up`), browsed as the tablet format browses - each `page` act a page of the tablet's pages (`TabletScript`, `TabletPage`) reached by a link tapped, an address typed into the bar, a search into the page's own box, the back arrow or a new tab - loading, scrolled to what the room says off it (the sentences read whole lit as they are said) or eased down it, a reply typed into its message box (`post`) as it is said and sent, a live page's sound button tapped round what is heard through it; laid down lit until it locks itself, and playing live into its player once a `live` act on it has begun. A pure function of show time, the format's acts (`Format.act_plan`) and the words heard (`Format.words_followed`). The format hands it the tablet's pages and the words said (`begin`), how long its carry takes (`carry`) and what it answers for it (`answer`: the clock's `minutes`, a page picture's `texture`, the camera's `arrival` at the tablet, a moment `on_reading` after a mid-way start, when a reply is `sent`); it says what its screen shows (`tablet_at`) and how far it is lifted (`lift`).
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's tablet).
+
+Named by: `dispatch`.
+
+Source: [src/world/tablet_part.gd](../src/world/tablet_part.gd)
+
+## `terminal` - Terminal
+
+_A terminal's glass: one program on a fixed screen, woken, typed into and put to sleep by the acts, its keys heard._
+
+TerminalPart - a terminal's glass over show time (next/formats_as_data.md): one program on a fixed screen (`TerminalProgram`), dark until a block wakes it, then the glass the last act at it began from played to the moment - a `session`'s steps, a `type` typed as far as its keys (each act's keys' moments, the plan's `chars`), a `strike` backspacing it, `sleep` darkening it - the cursor blinking while it is awake. The format hands it the program's settings (`configure`: title, width, keys) and its colors (`set_ink`); it draws its own glass (`texture`), says where its redacted words lie (`redactions`) and plays its keys' sounds (`sounds`).
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's terminal), tests/dispatch/dispatch_redact_check.gd (its glass).
+
+Named by: `dispatch`.
+
+Source: [src/world/terminal_part.gd](../src/world/terminal_part.gd)
+
+## `receiver` - Receiver
+
+_A shortwave receiver: open in its storms and under the voices heard through it, its oscilloscope tracing its own output and an SDR screen its band._
+
+ReceiverPart - a shortwave receiver over show time (next/formats_as_data.md): open in its storms (each `static` act, `storm` for its seconds) and under every act whose voice is heard through it (its `heard` the setting's, its words `from` to `to`), from the act's start to `tail` past its last word heard, a stretch begun within `join` of the last carrying it on; the storm brought down while the voice is said over it (`ReceiverSound`). The format hands it the desk's seed and when each word is said (`build`); it says how open it is (`storm_at`: the needle's), plays its own stretches (`stretches`) and draws its oscilloscope - its own output, a voice's real waveform off the heard audio (`Oscilloscope`) - and its SDR screen (`SdrWaterfall`) each frame (`tick`).
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's receiver), tests/dispatch/dispatch_scope_unit.gd, tests/dispatch/dispatch_spectrum_unit.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `heard` Heard through it | `receiver` | What an act's `heard` says when its voice comes in on the receiver. |
+| `voiced` Voiced acts | `['type', 'receiver', 'session']` | The kinds of act whose voice can come in on it. |
+| `tail` Open after | `1.2` | How long it stays open past a voice's last word (seconds). |
+| `join` Carried on | `1.0` | A stretch begun within this long of the last one's end carries it on (seconds). |
+| `under_lead` Under from | `0.25` | How long before a voice's first word the storm is brought down under it (seconds). |
+| `under_tail` Under until | `0.35` | How long past a voice's last word the storm stays down (seconds). |
+
+Named by: `dispatch`.
+
+Source: [src/world/receiver_part.gd](../src/world/receiver_part.gd)
+
+## `rests` - Rests
+
+_Acts placed in the rests the voice leaves: each before the word it is written before, squeezed where the silence is short, kept once begun._
+
+RestsPart - acts placed in the rests a voice leaves (next/formats_as_data.md): each act falls before the word it is written before (its `after`), back from that word by what was written after it in the same silence (`back`) and its own `rest`, never before the word before it ended plus `lead` - squeezed quicker where the silence came out short (its speed); with the word after it not heard yet, on from the word before by what was written before it (`fwd`). INF until either word is heard. Once begun an act is kept where it began: a live reading's words arrive a sentence at a time. The format hands it the acts (`begin`) and the words heard, and asks where each falls (`place`, `starts`, `speeds`).
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's plan).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `lead` Lead | `0.12` | The least time an act starts after the word before it ends (seconds). |
+
+Named by: `dispatch`.
+
+Source: [src/world/rests_part.gd](../src/world/rests_part.gd)
+
+## `radar` - Radar
+
+_A radar's scope: a target found at the places the acts ping and tracked between them, aircraft crossing, clutter with the gain up._
+
+RadarPart - a radar's scope over show time (next/formats_as_data.md): a target found at places and tracked between them, the sweep painting him a step further each round with a fading trail, aircraft crossing now and then, and with the gain knob turned up the clutter round him. A pure function of show time and the format's acts (`Format.act_plan`): `ping` (`place`, `bearing`, `range`, `jump`), `moving` (`passing`, `leave`: seconds into it he sets off), `plane` and `gain` (`from`, `to`, `reach` and `turn`: seconds to the knob and to turn it). The format hands it the desk's seed and range rings (`begin`), what crosses overhead as it is heard (`build`), and asks it the scope's state (`radar_at`) to draw and the knob's place (`gain_at`); it draws its own glass (`show`, `texture`) - the coordinates beside the blip drawn as written, for the format to hide (`redactions`) - and plays its own sounds (`sounds`).
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's radar).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `sweep` Sweep | `2.5` | Seconds the sweep takes to go round once. |
+| `trail` Trail | `6` | How many of the target's earlier paints fade behind him. |
+| `paint_jitter` Paint jitter | `0.006` | How far off where he is each paint lands, give or take (the scope's radius 1). |
+| `rings` Range rings | `4.0` | The scope's range rings, its edge the last, where the format's words name none. |
+| `plane_pass` Plane crossing | `70.0` | Seconds an aircraft takes to drift from edge to edge. |
+| `plane_every` Plane every | `900.0` | Seconds between the aircraft that pass of their own accord (one somewhere in each stretch this long). |
+| `plane_in` Plane in | `0.4` | Seconds after a `plane` act its aircraft comes over the glass's edge. |
+| `plane_off` Plane off middle | `0.45` | How far off the middle a `plane` act's aircraft's line may pass (the scope's radius 1), so it comes well in. |
+| `track_pace` Track pace | `0.018` | How far he goes on the scope a second of a walk given no numbers (its radius 1). |
+| `walk_word` Walk a word | `0.42` | Seconds of walk each word said between a `moving` and its ping gives a place with no numbers. |
+| `step_least` Least step | `0.05` | The shortest step between two places with no numbers (the scope's radius 1). |
+| `step_most` Most step | `0.4` | The longest step between two places with no numbers (the scope's radius 1). |
+| `step_bare` Bare step | `0.13` | The step to a place with no numbers whose ping no `moving` set off for. |
+| `step_off` Comma step | `0.04` | How far a place's words after a comma put it off the place its head names. |
+| `turn_most` Most turn | `0.7` | How sharply a track laid out from words turns at each place, at most (radians). |
+| `track_edge` Track reach | `0.82` | How far out a track laid out from words may reach (the scope's radius 1): made smaller to fit. |
+| `leg_most` Longest leg | `14.0` | The most seconds he walks to a ping no `moving` set off for. |
+| `clutter_most` Most clutter | `40` | The most clutter blips the scope paints, with the gain at its most. |
+| `clutter_curve` Clutter curve | `1.25` | How sharply the clutter grows as the knob is turned up past its rest. |
+| `clutter_building` Clutter building | `[0.4, 0.18]` | The building the clutter stands in round him, its width and depth (the scope's radius 1). |
+| `clutter_near` Clutter nearest | `0.022` | How near him the nearest blip of clutter may stand. |
+| `clutter_moving` Clutter moving | `4` | One blip in this many drifts as the rounds go by. |
+| `clutter_drift` Clutter drift | `0.012` | How far a drifting blip wanders. |
+| `clutter_fade` Clutter fade | `4.0` | Seconds a blip the knob no longer reaches takes to fade. |
+| `clutter_jitter` Clutter jitter | `0.004` | How far off where it stands each round paints a blip, give or take. |
+| `chair_gain` Chair from | `9` | From this gain the scope paints whoever sits at the desk too, faint and unnamed. |
+| `chair_at` Chair at | `[0.0, 0.04]` | Where the chair's own blip is on the scope, just off its middle. |
+| `gain_rest` Gain at rest | `3` | Where the gain knob stands when the show begins: at or under it, no clutter. |
+| `gain_most` Gain most | `10` | The knob's highest step: every blip of clutter painted. |
+| `echo_after` Echo after | `0.36` | Seconds after a ping's tone its echo is heard. |
+
+Named by: `dispatch`.
+
+Source: [src/world/radar_part.gd](../src/world/radar_part.gd)
 
 ## `screen` - Flip screen
 
@@ -214,6 +404,40 @@ Test: tests/studio/studio_script_check.gd (the studio's set, from its definition
 | `seed` Seed | `1` | The number every make of the set is drawn with, wherever it is stood. |
 | `generator` Generator | `` | What draws and places its things, by its key (`SetPart.GENERATORS`); none: its things stand where they are written. |
 | `generated` Told its generator | `{}` | The generator's own settings (each generator's rows say). |
+
+What the `desk` generator (A writing desk) may be told, its `generated` ([src/desk/desk_look.gd](../src/desk/desk_look.gd)):
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `clear` Kept clear | `[]` | The half-size of a stretch round the pad's middle where nothing lies, `[x, z]` (meters): a book open on the desk. |
+| `from_left` Light from | `Vector2(215.0, 305.0)` | Where the desk's sun or moon comes from, the least and the most (degrees: 270 the writer's left). |
+| `candle_band` Candles on the left | `Rect2(-0.24, -0.16, 0.08, 0.24)` | Where a candle stands beside the pad's left, where the wide framing sees its flame. |
+| `candle_wider` Candles on the left, wider | `Rect2(-0.38, -0.3, 0.22, 0.48)` | Where a candle on the left stands when its band has no room. |
+| `candle_right` Candles on the right | `Rect2(0.27, -0.12, 0.08, 0.24)` | Where a candle stands beside the pad's right, past where the pen leans out. |
+| `candle_right_wider` Candles on the right, wider | `Rect2(0.25, -0.3, 0.18, 0.48)` | Where a candle on the right stands when its band has no room. |
+| `fills` How many things | `[[0, 0.5], [1, 1.0], [2, 2.0], [3, 2.0], [4, 1.2], [5, 0.5]]` | How many things a desk drawn by its number has, each count with how often it is drawn. |
+| `reach` Reach | `Rect2(-0.45, -0.34, 0.9, 0.62)` | Where things may stand: the stretch of the desk the wide camera sees. |
+| `seen` Seen | `[Vector2(-0.27, -0.175), Vector2(0.27, -0.175), Vector2(0.25, 0.13), Vector2(-0.25, 0.13)]` | What the widest framing sees of the desk, a polygon: where a chosen thing lies when it can. |
+| `pack_tries` Places tried | `160` | How many places are tried for each chosen thing. |
+| `pack_gap` Gap | `0.01` | The gap kept between two things (meters). |
+| `pack_sway` Long things turned | `0.2` | How far a long thing lying along the pad turns off it (radians, either way). |
+| `pack_seen` Kept in the frame | `0.8` | What a thing wholly out of the seen stretch costs a place, against its distance from the paper (meters). |
+| `pack_jitter` Spread among the best | `0.045` | The seeded spread among the best places (meters). |
+| `pack_edge` Past the edge | `0.05` | What any of a thing out of the seen stretch costs it beside its share (meters). |
+| `pack_right` Leaning right | `0.45` | How often a thing leans to the pad's right. |
+| `pack_side` The other side | `0.03` | What lying on the side a thing does not lean to costs it (meters). |
+| `pack_askew` Askew | `0.3` | How often a long thing lies at any angle rather than along the pad. |
+| `tap_lane` The pen's lane | `0.035` | The lane kept clear beside the pad's right edge, where the pen taps the desk (meters). |
+| `pad_room` Room round the pad | `0.012` | How far from the pad's edges a thing keeps (meters). |
+| `tall_left` Tall things, left | `0.19` | How far left of the pad's middle a tall thing keeps back (meters). |
+| `tall_right` Tall things, right | `0.23` | How far right of the pad's middle a tall thing keeps back, where the pen leans out (meters). |
+| `tall_h` Tall from | `0.04` | A thing this high or higher is tall, whatever its row says (meters). |
+| `pen_off` The pen out | `Vector2(0.024, 0.04)` | How far right of the pad's right edge the pen's nib lies, the least and the most (meters). |
+| `pen_at` The pen along | `Vector2(-0.125, -0.095)` | How far from the pad's middle toward the reader the pen's nib lies, the least and the most (meters). |
+| `pen_turn` The pen turned | `Vector2(4.0, 16.0)` | How far the pen's body is turned out from the pad, the least and the most (degrees). |
+| `pen_apart` Pens apart | `0.026` | How much further out each pen after the first lies (meters). |
+| `pen_shift` Pens along | `0.012` | How far along the pad each pen after the first may lie off the first (meters, either way). |
+| `pen_sway` Pens turned | `4.0` | How far each pen after the first may be turned off the first (degrees, either way). |
 
 Named by: `popup`, `letter`, `dispatch`, `desk`, `studio`.
 

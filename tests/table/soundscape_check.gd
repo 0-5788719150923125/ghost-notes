@@ -179,7 +179,7 @@ func _churn() -> bool:
 	var place := {"wind": {"from": "right", "level": 0.3, "through": "eaves"}}
 	var calm := _flutter(_make(place, wind, 709583).render(SR * 30))
 	var old := _make(place, wind, 709583)
-	var low: Soundscape.Band = old._w["low"]
+	var low: SoundscapeSynth.Band = old._synth._w["low"]
 	low.leak = 0.997
 	low.leak_in = 0.06
 	# the control rumble, as loud beside the rush as the near-subsonic one
@@ -219,9 +219,9 @@ static func _rough(pcm: PackedVector2Array) -> float:
 
 ## The control cicadas: one narrow band a group, its pulse deep and at one rate.
 static func _one_whine(sc: Soundscape) -> Soundscape:
-	for g in sc._in["cicadas"]:
+	for g in sc._synth._in["cicadas"]:
 		var voices: Array = (g as Dictionary)["voices"]
-		var b: Soundscape.Band = (voices[0] as Dictionary)["band"]
+		var b: SoundscapeSynth.Band = (voices[0] as Dictionary)["band"]
 		b.q = 5.0
 		b.am_depth = 0.85
 		b.am_rate = 185.0
@@ -243,7 +243,7 @@ func _insect_dials() -> bool:
 	var crickets := func(extra: Dictionary) -> Array:
 		var ins := {"kind": "crickets", "strength": 0.5}
 		ins.merge(extra)
-		return _make({"insects": ins}, {}, 5)._in["crickets"]
+		return _make({"insects": ins}, {}, 5)._synth._in["crickets"]
 	var mean_of := func(cs: Array, k: String) -> float:
 		var sum := 0.0
 		for c in cs:
@@ -269,7 +269,7 @@ func _insect_dials() -> bool:
 
 
 static func _louder_low(sc: Soundscape) -> Soundscape:
-	(sc._w["low"] as Soundscape.Band).steady = 3.1
+	(sc._synth._w["low"] as SoundscapeSynth.Band).steady = 3.1
 	return sc
 
 
@@ -328,7 +328,7 @@ func _space() -> bool:
 	var dry_sc := _make(place, {})
 	var dry := PackedVector2Array()
 	while dry.size() < SR * 20:
-		dry_sc._wet = 0.0
+		dry_sc._synth._wet = 0.0
 		dry.append_array(dry_sc.render(4096))
 	var a := _likeness(roomy)
 	var b := _likeness(dry)

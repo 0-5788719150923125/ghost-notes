@@ -1,10 +1,10 @@
 extends RefCounted
-class_name DispatchScope
+class_name Oscilloscope
 
-## DispatchScope - what the receiver's oscilloscope draws (next/dispatch.md): the receiver's own output, never a drawn pattern.
-## The static it plays, from the receiver's own synthesis ([method DispatchSounds.receiver_wave]: its hiss, a storm's swells,
+## Oscilloscope - what a receiver's oscilloscope draws ([ReceiverPart]): the receiver's own output, never a drawn pattern.
+## The static it plays, from the receiver's own synthesis ([method ReceiverSound.receiver_wave]: its hiss, a storm's swells,
 ## each pop where it is heard); and a voice that comes in on it, its real waveform off the heard audio ([method
-## AudioFeatures.wave]), taken only through that voice's words ([method DispatchSpectrum.heard_at]), so the room's voice is never
+## AudioFeatures.wave]), taken only through that voice's words ([method SdrWaterfall.heard_at]), so the room's voice is never
 ## on it. Levelled as the receiver's own AGC levels it - the hiss brought up to the glass when nothing is there, the gain coming
 ## down when a voice does, and back up over a moment after.
 ##
@@ -101,7 +101,7 @@ func tick(t: float, open: Array, features: AudioFeatures, power: float, share: f
 	return changed
 
 
-## What the glass is handed ([method DispatchScreens.show_scope]): a figure `{figure, glow, trails}`, or a sweep `{trace, was}`.
+## What the glass is handed ([method ReceiverPart.tick]): a figure `{figure, glow, trails}`, or a sweep `{trace, was}`.
 func shown() -> Dictionary:
 	if mode == "figure":
 		return {"figure": figure, "glow": glow, "trails": trails}
@@ -172,11 +172,11 @@ static func worked(t: float, open: Array, features: AudioFeatures, powered: bool
 static func output(t: float, open: Array, features: AudioFeatures, powered: bool, share: float,
 	span := WINDOW) -> PackedFloat32Array:
 	var n := int(span * float(RATE))
-	var s := DispatchSounds.receiver_wave(open, t, n, RATE, share, powered)
+	var s := ReceiverSound.receiver_wave(open, t, n, RATE, share, powered)
 	if not powered or features == null:
 		return s
-	var g := [DispatchSpectrum.heard_at(t - span, open), DispatchSpectrum.heard_at(t - span * 0.5, open),
-		DispatchSpectrum.heard_at(t, open)]
+	var g := [SdrWaterfall.heard_at(t - span, open), SdrWaterfall.heard_at(t - span * 0.5, open),
+		SdrWaterfall.heard_at(t, open)]
 	if float(g[0]) + float(g[1]) + float(g[2]) <= 0.0:
 		return s
 	var wave := features.wave()

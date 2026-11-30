@@ -158,17 +158,17 @@ func _run() -> void:
 		_ok(found.is_empty(), "the night breaks no `%s`%s" % [rule, "" if found.is_empty() else ": " + str(found.slice(0, 3))])
 	var overlaps := 0
 	var free := {}
-	for m in md._phone_moves:
+	for m in md.phones().moves():
 		var mv: Dictionary = m
 		overlaps += int(float(mv["t0"]) < float(free.get(String(mv["label"]), -INF)) - 0.001)
 		free[String(mv["label"])] = float(mv["t0"]) + float(mv["dur"])
 	var lies: Transform3D = md._set.tablet_home
 	var tucked := not md._set.slab_clear(md._set.tablet_box, lies, [lies.translated(Vector3.UP * 0.03)], DispatchFormat.CARRY_GAP,
 		["tablet"], false)
-	_ok(overlaps == 0 and md._phone_moves.size() >= 5 and tucked and not md._tablet_drawn.origin.is_equal_approx(lies.origin)
+	_ok(overlaps == 0 and md.phones().moves().size() >= 5 and tucked and not md._tablet_drawn.origin.is_equal_approx(lies.origin)
 		and DispatchFormat.tablet_clear(md._set, md._tablet_drawn, md._tablet_route),
 		"each phone's moves follow one another (%d moves, %d begun early), and the tablet tucked under an edge is slid out %.1f cm before it is lifted (the control: lifted straight up, it meets the edge: %s)"
-			% [md._phone_moves.size(), overlaps, md._tablet_drawn.origin.distance_to(lies.origin) * 100.0, tucked])
+			% [md.phones().moves().size(), overlaps, md._tablet_drawn.origin.distance_to(lies.origin) * 100.0, tucked])
 	# controls: the same frames with the mug lowered into the desk while held, a phone at the ear held still, and all of it twice
 	# as fast
 	var sunk := ShowAudit.new()

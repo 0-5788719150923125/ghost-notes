@@ -1,8 +1,8 @@
 extends RefCounted
-class_name DispatchTerminal
+class_name TerminalProgram
 
-## DispatchTerminal - the dispatch desk's terminal: one program on a fixed screen, worked by ```terminal blocks
-## (next/dispatch.md). Every line of a block is one thing that happens on the glass, in order.
+## TerminalProgram - a terminal running one program on a fixed screen, worked by ```terminal blocks ([TerminalPart] shows
+## it; the Dispatch desk's, next/dispatch.md). Every line of a block is one thing that happens on the glass, in order.
 ##
 ## The glass is [constant COLUMNS] by [constant ROWS], never a scrolling shell: row 1 the program's title (inverse) and the
 ## panel's name, row 2 the panel's second line, a blank, [constant BODY_ROWS] rows of body (drawn a line at a time; when it
@@ -20,7 +20,7 @@ class_name DispatchTerminal
 ##                                body; with an id it is kept, and comes back as it last stood. `NAME`, `NAME | L` too
 ##     panel: id                  a kept panel opened again, its body drawn down the glass
 ##     keys: N NEXT > id, X MENU  the panel's keys, on its keys row; `> id` binds the key to a kept panel
-##     type: words                typed into the body and said behind the keys ([DispatchScript]), wrapped at the width; lines
+##     type: words typed into the body and said behind the keys (by the format's voice), wrapped at the width; lines
 ##                                of it one straight after another, in one voice, are one passage typed on and read through.
 ##                                One that names an option on the panel (`type: [D]` under `[D] ALL OF THE ABOVE`) chooses it:
 ##                                typed on the command line and entered, that row shown in inverse - thought over first, kept
@@ -30,8 +30,8 @@ class_name DispatchTerminal
 ##                                aloud by the room behind the keys, as `type:` is said; never the room's typing, so never
 ##                                printed or struck. `read (Name):` read in that voice
 ##     key: words                 typed into the body quickly and never said; a block's last ones that the paragraph
-##                                straight after it says are typed ahead of those words instead ([method
-##                                DispatchScript.said_keys]), the voice reading behind the keys
+##                                straight after it says are typed ahead of those words instead (the format's
+##                                script says which), the voice reading behind the keys
 ##     show: words                drawn down the body, wrapped at the width
 ##     set: LABEL ... VALUE       the body row beginning LABEL becomes this line: what differs backspaced, typed again.
 ##                                Straight after the panel is come back to (`> 3`, then its `set:` lines) the row is
@@ -242,7 +242,7 @@ static func split(text: String) -> Array:
 			out.append({"kind": "line", "text": "<!-- %s%s -->"
 				% [bare.get_string(1), (": " + arg) if not arg.is_empty() else ""]})
 			continue
-		if _rx("^\\s*<!--[\\s\\S]*-->\\s*$").search(s) != null and _rx(DispatchScript.REDACT).search(s) == null:
+		if _rx("^\\s*<!--[\\s\\S]*-->\\s*$").search(s) != null and _rx(REDACT).search(s) == null:
 			_end_run(out, run)
 			out.append({"kind": "line", "text": s.strip_edges()})
 			continue
@@ -309,13 +309,13 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 				if pm != null:
 					held = float(pm.get_string(1))
 					asked = _rx(PAUSE).sub(asked, "", true).strip_edges()
-				var typed := DispatchScript.redacted(asked)
+				var typed := redacted(asked)
 				var keys := PackedFloat32Array()
 				var c0 := t + PROMPT_WAIT
 				var tk := c0
 				for c in typed.length():
-					var j := DispatchSounds.hash01(hash([typed, k, steps]), c) * 2.0 - 1.0
-					var space := typed[c] == " " or typed.unicode_at(c) == DispatchScript.REDACT_BASE + 32
+					var j := _unit(hash([typed, k, steps]), c) * 2.0 - 1.0
+					var space := typed[c] == " " or typed.unicode_at(c) == REDACT_BASE + 32
 					tk += KEY_EACH * (1.0 + KEY_JITTER * j) * (SPACE_MORE if space else 1.0)
 					keys.append(tk)
 				var enter := tk + ENTER_AFTER + held
@@ -324,7 +324,7 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 				steps += 1
 				if _next_is_panel(lines, k):
 					continue
-				var said := String(DispatchScript.unredacted(typed)["text"])
+				var said := String(unredacted(typed)["text"])
 				var to := _resolve(said, g, cfg)
 				if to.is_empty() or not (g["kept"] as Dictionary).has(to):
 					warnings.append("terminal: > %s opens nothing%s"
@@ -369,25 +369,25 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 				if shown.length() > width:
 					warnings.append("terminal: keys wider than the panel: %s" % m.get_string(3))
 			"key":
-				var said := DispatchScript.redacted(m.get_string(3).strip_edges())
+				var said := redacted(m.get_string(3).strip_edges())
 				var text := "\n".join(wrapped(said, width))
 				var times := PackedFloat32Array()
 				var pace := minf(KEY_LINE, KEY_LINE_MOST / maxf(float(text.length()), 1.0))
 				var tk := t
 				for c in text.length():
-					tk += pace * (1.0 + KEY_JITTER * (DispatchSounds.hash01(hash([text, k]), c) * 2.0 - 1.0))
+					tk += pace * (1.0 + KEY_JITTER * (_unit(hash([text, k]), c) * 2.0 - 1.0))
 					times.append(tk)
 				_step(g, ops, {"op": "key", "t": t, "text": text, "times": times}, t)
 				t = tk + LINE_EACH
 			"show":
-				for row in wrapped(DispatchScript.redacted(m.get_string(3).strip_edges()), width):
+				for row in wrapped(redacted(m.get_string(3).strip_edges()), width):
 					t = _line(g, ops, String(row), t, width, warnings)
 				if reading >= 0.0:
 					reading = read_of(up(g), cfg)
 				else:
 					drawn += _words(m.get_string(3))
 			"set":
-				var line := DispatchScript.redacted(m.get_string(3).rstrip(" "))
+				var line := redacted(m.get_string(3).rstrip(" "))
 				var p := up(g)
 				var row := find_row(p.get("body", PackedStringArray()), label_of(line))
 				if row < 0:
@@ -431,7 +431,7 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 				while path[path.size() - 1] != to:
 					path.append(path[path.size() - 1] + signi(to - from))
 					presses.append(tk)
-					tk += SELECT_EACH * (1.0 + KEY_JITTER * (DispatchSounds.hash01(hash([label, k]), presses.size()) * 2.0 - 1.0))
+					tk += SELECT_EACH * (1.0 + KEY_JITTER * (_unit(hash([label, k]), presses.size()) * 2.0 - 1.0))
 				var last := presses[presses.size() - 1] if not presses.is_empty() else t + SELECT_FIRST
 				var opens := _next_is_panel(lines, k)
 				var enter := last + SELECT_HOLD if opens else -1.0
@@ -455,12 +455,12 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 			"crash":
 				reading = -1.0
 				drawn = 0
-				t = _step(g, ops, {"op": "crash", "t": t, "text": DispatchScript.redacted(m.get_string(3).strip_edges())}, t) \
+				t = _step(g, ops, {"op": "crash", "t": t, "text": redacted(m.get_string(3).strip_edges())}, t) \
 					+ CRASH_HOLD
 			"clear":
 				_step(g, ops, {"op": "clear", "t": t}, t)
 			_:
-				t = _line(g, ops, DispatchScript.redacted(s), t, width, warnings)
+				t = _line(g, ops, redacted(s), t, width, warnings)
 				if reading >= 0.0:
 					reading = read_of(up(g), cfg)
 				else:
@@ -530,15 +530,15 @@ static func _filled(text: String, from: int, start: float, held: float, salt: in
 	var waits := PackedFloat32Array()
 	var sum := 0.0
 	for k in n:
-		var w := 0.35 + DispatchSounds.hash01(salt, k)
-		var roll := DispatchSounds.hash01(salt, k + 1000)
+		var w := 0.35 + _unit(salt, k)
+		var roll := _unit(salt, k + 1000)
 		if k > 0 and roll < BURST_CHANCE:
 			w = 0.0
 		elif roll > 1.0 - FREEZE_CHANCE:
 			w *= FREEZE_MORE
 		waits.append(w)
 		sum += w
-	var span := held * (FILL_END + FILL_END_SPREAD * (DispatchSounds.hash01(salt, -1) * 2.0 - 1.0))
+	var span := held * (FILL_END + FILL_END_SPREAD * (_unit(salt, -1) * 2.0 - 1.0))
 	var out: Array = [[first, start]]
 	var t := 0.0
 	for k in n:
@@ -565,7 +565,7 @@ static func _set_row(g: Dictionary, ops: Array, row: int, old: String, new: Stri
 		back.append(tk)
 	var keys := PackedFloat32Array()
 	for c in put:
-		tk += KEY_LINE * (1.0 + KEY_JITTER * (DispatchSounds.hash01(hash([new, salt]), c) * 2.0 - 1.0))
+		tk += KEY_LINE * (1.0 + KEY_JITTER * (_unit(hash([new, salt]), c) * 2.0 - 1.0))
 		keys.append(tk)
 	_step(g, ops, {"op": "set", "t": t, "row": row, "old": old, "new": new, "p": p, "s": s, "back": back, "keys": keys}, t)
 	return tk + LINE_EACH
@@ -686,8 +686,8 @@ static func _typed_n(times: PackedFloat32Array, r: float, text: String, whole: b
 	var n := 0
 	while n < times.size() and times[n] <= r:
 		n += 1
-	while whole and n > 0 and n < text.length() and DispatchScript.is_redacted(text.unicode_at(n - 1)) \
-			and DispatchScript.is_redacted(text.unicode_at(n)):
+	while whole and n > 0 and n < text.length() and is_redacted(text.unicode_at(n - 1)) \
+			and is_redacted(text.unicode_at(n)):
 		n += 1
 	return mini(n, text.length())
 
@@ -749,7 +749,7 @@ static func struck(glass: Dictionary, u: float) -> Dictionary:
 	return g
 
 
-## How much of the glass is lit in screen [param st] ([method DispatchFormat.terminal_at]'s: its lines, its inverse bar, its
+## How much of the glass is lit in screen [param st] ([method TerminalPart.terminal_at]'s: its lines, its inverse bar, its
 ## alert's box), 0 dark to 1 a panel full of text: each character's cell a quarter lit by its glyph ([constant LIT_GLYPH]), the
 ## bar's cells three quarters by their inverse, over [constant LIT_FULL] of the screen - what the screen throws on the desk.
 static func lit_share(st: Dictionary) -> float:
@@ -992,7 +992,7 @@ static func find_row(body: PackedStringArray, label: String) -> int:
 
 
 ## [param text]'s lines wrapped at words to [param width] columns (a word longer than a line is cut). A redacted space is no
-## place to wrap ([constant DispatchScript.REDACT_BASE]), so a redacted run stays on one line.
+## place to wrap ([constant REDACT_BASE]), so a redacted run stays on one line.
 static func wrapped(text: String, width: int) -> PackedStringArray:
 	var out := PackedStringArray()
 	for line in text.split("\n"):
@@ -1018,3 +1018,57 @@ static func wrapped(text: String, width: int) -> PackedStringArray:
 				cur = word
 		out.append(cur)
 	return out
+
+
+# --- redacted words -------------------------------------------------------------------------------------------------
+
+## A redact mark, and where its words' characters are moved to: a private plane of Unicode, so they are typed, wrapped and
+## scrolled as written and drawn back as themselves ([method unredacted]).
+const REDACT := "<!--\\s*redact\\s*:\\s*([\\s\\S]*?)\\s*-->"
+const REDACT_BASE := 0xF0000
+
+
+## [param text] with its redact marks as the terminal holds them: each mark's words in its place, every character of them
+## moved up into the private plane ([constant REDACT_BASE]) - the same length, so it is typed, wrapped and scrolled as
+## written (a redacted space is no place to wrap, so a short redacted span stays on one line).
+static func redacted(text: String) -> String:
+	var out := ""
+	var at := 0
+	for m in _rx(REDACT).search_all(text):
+		out += text.substr(at, m.get_start() - at)
+		var words := m.get_string(1)
+		for i in words.length():
+			var c := words.unicode_at(i)
+			out += char(REDACT_BASE + c) if c < 0xFFFE else words[i]
+		at = m.get_end()
+	return out + text.substr(at)
+
+
+## Is character [param c] a redacted one ([method redacted])?
+static func is_redacted(c: int) -> bool:
+	return c >= REDACT_BASE and c < REDACT_BASE + 0xFFFE
+
+
+## A line as drawn: `{text, spans: [Vector2i(c0, c1)]}` - every redacted character back as itself, and the runs of them,
+## by column ([method redacted]).
+static func unredacted(line: String) -> Dictionary:
+	var out := ""
+	var spans: Array = []
+	var open := -1
+	for i in line.length():
+		var c := line.unicode_at(i)
+		var hidden := is_redacted(c)
+		if hidden and open < 0:
+			open = i
+		elif not hidden and open >= 0:
+			spans.append(Vector2i(open, i))
+			open = -1
+		out += char(c - REDACT_BASE) if hidden else line[i]
+	if open >= 0:
+		spans.append(Vector2i(open, line.length()))
+	return {"text": out, "spans": spans}
+
+
+## A number from 0 to 1 for [param seed] and [param k], the same every time.
+static func _unit(seed: int, k: int) -> float:
+	return float(absi(hash([seed, k])) % 100003) / 100003.0

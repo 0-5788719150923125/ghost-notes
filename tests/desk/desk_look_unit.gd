@@ -7,7 +7,10 @@ extends "res://tests/unit_case.gd"
 ## - a desk lit by candles and given none has a taper set down, since its page would have no light of its own (control: the same
 ##   picks by daylight have none);
 ## - dressed, the set's `clear` takes away what stands in the rect it names (control: dressed without it, the same desk keeps
-##   what stands there).
+##   what stands there);
+## - its numbers are what its definition tells it ([constant DeskLook.FIELDS]): told five things, a drawn desk has more than told
+##   none; told every chosen thing leans right, they stand to the pad's right, and told none does, to its left (control: told
+##   nothing, the desk is the one its number draws).
 ##
 ##   a unit of tests/desk/desk_units_check.gd (`-- --only=desk_look_unit`)
 
@@ -34,6 +37,17 @@ func _init() -> void:
 		"the set's clear takes away the %d standing in its rect, the rest kept (control: dressed without it, they stand)" % near)
 	(whole["root"] as Node).free()
 	(cleared["root"] as Node).free()
+	var many := DeskLook.of(5, {}, {"fills": [[5, 1.0]]})
+	var none := DeskLook.of(5, {}, {"fills": [[0, 1.0]]})
+	_ok((many["things"] as Array).size() > (none["things"] as Array).size()
+		and var_to_str(DeskLook.of(5, {}, {})) == var_to_str(DeskLook.of(5)),
+		"told five things a desk has more than told none (%d, %d; control: told nothing, its number's own)"
+			% [(many["things"] as Array).size(), (none["things"] as Array).size()])
+	var right := _mean_x(DeskLook.generate({"look": day, "seed": 5}, {"pack_right": 1.0, "pack_side": 0.5}))
+	var left := _mean_x(DeskLook.generate({"look": day, "seed": 5}, {"pack_right": 0.0, "pack_side": 0.5}))
+	_ok(right > 0.0 and left < 0.0,
+		"told to lean right the chosen things stand right of the pad (%.2f m), told not, left (%.2f m)"
+		% [right, left])
 	print("desk_look_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -46,6 +60,16 @@ func _near(things: Array, half: Vector2) -> int:
 		if absf(p.x) < half.x and absf(p.z) < half.y:
 			n += 1
 	return n
+
+
+## Where the things of a dressed desk ([param dressed], freed here) stand across, on average (meters, the pad's middle 0).
+func _mean_x(dressed: Dictionary) -> float:
+	var x := 0.0
+	for t in dressed["things"]:
+		x += ((t as Dictionary)["made"]["node"] as Node3D).position.x
+	var n := maxi((dressed["things"] as Array).size(), 1)
+	(dressed["root"] as Node).free()
+	return x / float(n)
 
 
 func _ok(cond: bool, what: String) -> void:

@@ -607,7 +607,7 @@ func _ensure_doc() -> void:
 ## index they are about. Public for a test, which hands it one by hand.
 func load_lesson(source: String, desk: Dictionary, start := PackedStringArray(), near := -1) -> void:
 	_seed = int(desk.get("seed", _seed))
-	look = DeskLook.of(_seed, DeskLook.picks_of({}, environment))
+	look = DeskLook.of(_seed, DeskLook.picks_of({}, environment), DeskLook.told_by(self))
 	_dress()
 	var typeset: Dictionary = desk.get("ink", {}) if desk.get("ink") is Dictionary else {}
 	var records := {}

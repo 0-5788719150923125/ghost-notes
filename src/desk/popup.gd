@@ -547,7 +547,7 @@ func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
 		return
 	_desk_key = key
 	_desk_seed = seed
-	look = DeskLook.of(seed, picks)
+	look = DeskLook.of(seed, picks, DeskLook.told_by(self))
 	var lamp: Dictionary = look["lamp"]
 	_lamp.light_color = lamp["color"]
 	_lamp.position = lamp["at"]

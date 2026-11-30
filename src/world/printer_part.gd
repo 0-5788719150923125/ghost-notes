@@ -1,0 +1,143 @@
+extends FormatPart
+class_name PrinterPart
+
+## PrinterPart - a dot-matrix printer over show time (next/formats_as_data.md): each `print` act's `lines` printed a character at
+## a time as the head goes across and back, the paper fed a line at a time and once more when a print is done. The format asks it
+## where the head is and what is on the paper ([method state_at]), feeds its set's paper that far and hands back how far it came
+## out ([method show]); it draws the paper's printed side ([method texture]): continuous paper with sprocket holes and a
+## perforation every panel.
+##
+## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's printer).
+
+## A print: the beat before the head moves, each line's seconds, and the feed after the last (seconds at speed 1).
+const LEAD := 0.5
+const LINE := 0.42
+const FEED := 0.8
+## The share of a line's seconds the head takes going across; the rest feeds the paper a line.
+const ACROSS := 0.82
+## The paper's printed side (px), a printed line's height on it, and the lines a panel holds between perforations.
+const PAPER_SIZE := Vector2i(768, 3584)
+const PAPER_LINE := 15.0
+const PAPER_FOLD := 38
+const PRINT_FACE := "res://fonts/cards/CourierPrime-Bold.ttf"
+
+var _vp: SubViewport
+var _face: _Paper
+var _font: Font
+
+
+func mount(_st: SubViewport) -> void:
+	_font = load(PRINT_FACE)
+	_vp = SubViewport.new()
+	_vp.size = PAPER_SIZE
+	_vp.disable_3d = true
+	_vp.transparent_bg = false
+	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(_vp)
+	_face = _Paper.new(self)
+	_vp.add_child(_face)
+
+
+## The paper's printed side (null before it is mounted).
+func texture() -> Texture2D:
+	return _vp.get_texture() if _vp != null else null
+
+
+## The printer at [param t] from the format's acts ([method Format.act_plan]): `{lines, partial, feed, head}` - every print's
+## lines so far, the line printing as far as the head has gone (every other line printed going back), how far into feeding the
+## next line (0-1), and where the head is across (-0.5 to 0.5).
+func state_at(t: float) -> Dictionary:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var sp: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	var lines := PackedStringArray()
+	var partial := ""
+	var feed := 0.0
+	var head := 0.0
+	for i in acts.size():
+		var a: Dictionary = acts[i]
+		if String(a["kind"]) != "print" or t0[i] > t or t0[i] == INF:
+			continue
+		var pl: PackedStringArray = a["lines"]
+		var u := (t - t0[i]) * sp[i] - LEAD
+		var past := u - float(pl.size()) * LINE
+		if past >= 0.0:
+			lines.append_array(pl)
+			if past >= FEED:
+				lines.append("")
+			else:
+				feed = past / FEED
+			continue
+		var k := int(floor(maxf(u, 0.0) / LINE))
+		var w := fposmod(maxf(u, 0.0), LINE) / LINE
+		for j in mini(k, pl.size()):
+			lines.append(pl[j])
+		if u >= 0.0 and k < pl.size():
+			var across := clampf(w / ACROSS, 0.0, 1.0)
+			var line := String(pl[k])
+			partial = line.substr(0, int(across * float(line.length()))) if k % 2 == 0 \
+				else line.substr(line.length() - int(across * float(line.length())))
+			if k % 2 == 1:
+				partial = " ".repeat(line.length() - partial.length()) + partial
+			head = (across if k % 2 == 0 else 1.0 - across) - 0.5
+			feed = clampf((w - ACROSS) / (1.0 - ACROSS), 0.0, 1.0)
+	return {"lines": lines, "partial": partial, "feed": snappedf(feed, 0.05), "head": head}
+
+
+## The paper drawn as [param st] ([method state_at]) has it, [param fed] lines of it come out of the slot, only when that changed.
+func show(st: Dictionary, fed: float) -> void:
+	if _face == null:
+		return
+	var now := {"lines": st["lines"], "partial": st["partial"], "feed": st["feed"], "fed": fed}
+	if now == _face.state:
+		return
+	_face.state = now
+	_face.queue_redraw()
+	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## The paper as it lies from the slot (the picture's foot) back along itself: continuous paper, sprocket holes down both edges and
+## a perforation every panel ([constant PAPER_FOLD] lines), each where `fed` lines of feeding have brought it; the lines printed,
+## the newest nearest the slot, each older line further along as the paper fed.
+func _draw_paper(c: CanvasItem, st: Dictionary) -> void:
+	var size := Vector2(PAPER_SIZE)
+	c.draw_rect(Rect2(Vector2.ZERO, size), Color(0.93, 0.92, 0.87))
+	var shift := float(st.get("feed", 0.0)) * PAPER_LINE
+	var fed := float(st.get("fed", 0.0)) * PAPER_LINE
+	var fold := PAPER_LINE * float(PAPER_FOLD)
+	var hole := fold / 22.0
+	var y := size.y - fposmod(fed, hole)
+	while y > 8.0:
+		for x in [16.0, size.x - 16.0]:
+			c.draw_circle(Vector2(x, y), 5.5, Color(0.18, 0.17, 0.15))
+		y -= hole
+	c.draw_line(Vector2(32, 0), Vector2(32, size.y), Color(0.75, 0.74, 0.7), 1.0)
+	c.draw_line(Vector2(size.x - 32, 0), Vector2(size.x - 32, size.y), Color(0.75, 0.74, 0.7), 1.0)
+	var fy := size.y - fposmod(fed, fold)
+	while fy > 0.0:
+		c.draw_dashed_line(Vector2(0, fy), Vector2(size.x, fy), Color(0.7, 0.69, 0.65), 1.0, 4.0)
+		fy -= fold
+	var lines: PackedStringArray = st.get("lines", PackedStringArray())
+	var ink := Color(0.12, 0.13, 0.2, 0.88)
+	var partial := String(st.get("partial", ""))
+	var yy := size.y - 10.0 - shift
+	if not partial.is_empty():
+		c.draw_string(_font, Vector2(44, yy), partial, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
+	for k in range(lines.size() - 1, -1, -1):
+		yy -= PAPER_LINE
+		if yy < 24.0:
+			break
+		c.draw_string(_font, Vector2(44, yy), String(lines[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
+
+
+## The paper, drawn by the printer.
+class _Paper extends Node2D:
+	var printer: PrinterPart
+	var state := {}
+
+	func _init(p: PrinterPart) -> void:
+		printer = p
+
+	func _draw() -> void:
+		printer._draw_paper(self, state)

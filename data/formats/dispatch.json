@@ -151,6 +151,39 @@
 			}
 		},
 		{
+			"part": "rests"
+		},
+		{
+			"part": "terminal"
+		},
+		{
+			"part": "radar"
+		},
+		{
+			"part": "receiver"
+		},
+		{
+			"part": "clock"
+		},
+		{
+			"part": "censor"
+		},
+		{
+			"part": "printer"
+		},
+		{
+			"part": "power"
+		},
+		{
+			"part": "films"
+		},
+		{
+			"part": "phones"
+		},
+		{
+			"part": "tablet"
+		},
+		{
 			"part": "opening",
 			"settings": {
 				"face": "typed",

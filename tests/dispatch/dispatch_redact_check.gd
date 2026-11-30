@@ -1,13 +1,13 @@
 extends SceneTree
 
 ## dispatch_redact_check - that redacted words on the dispatch desk ([constant DispatchScript.REDACT]) are hidden over the
-## frame ([DispatchCensor], `shaders/dispatch_redact.gdshader`): the terminal is drawn as the desk draws it, on a bulged quad,
+## frame ([Redaction], `shaders/dispatch_redact.gdshader`): the terminal is drawn as the desk draws it, on a bulged quad,
 ## seen by a camera off to one side, with the censor drawn over that picture. It holds:
 ##
 ## - no letter of the redacted words reaches the frame: every pixel they light (frame with them against frame with them
 ##   blanked; control: there are such pixels) lies inside a box;
 ## - every shard is one color, the average of the frame under it (control: without the censor the same shards are not one
-##   color), its shape the cracks' ([method DispatchCensor.shard], line for line with the shader); shards differ from each
+##   color), its shape the cracks' ([method Redaction.shard], line for line with the shader); shards differ from each
 ##   other; nothing outside the boxes changes;
 ## - the boxes are the frame's: runs on adjacent lines are one box, runs a line apart two (control: plain lines, none); a box is
 ##   turned to its words' baseline as the camera sees it (the glass turned 12 degrees, the box turns with it; control: an upright
@@ -25,11 +25,11 @@ const CURVE := 0.12
 
 var _fails := 0
 var _checks := 0
-var _screens: DispatchScreens
+var _term: TerminalPart
 var _vp: SubViewport
 var _cam: Camera3D
 var _glass: MeshInstance3D
-var _censor: DispatchCensor
+var _censor: Redaction
 
 
 func _init() -> void:
@@ -44,13 +44,13 @@ func _ok(cond: bool, what: String) -> void:
 
 
 static func _r(words: String) -> String:
-	return DispatchScript.redacted("<!-- redact: %s -->" % words)
+	return TerminalProgram.redacted("<!-- redact: %s -->" % words)
 
 
 func _run() -> void:
-	_screens = DispatchScreens.new()
-	root.add_child(_screens)
-	_screens.build(PackedStringArray(["A"]))
+	_term = TerminalPart.new()
+	root.add_child(_term)
+	_term.mount(null)
 	_vp = SubViewport.new()
 	_vp.size = SIZE
 	_vp.own_world_3d = true
@@ -73,13 +73,13 @@ func _run() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/dispatch_screen.gdshader")
 	m.set_shader_parameter("has_face", true)
-	m.set_shader_parameter("face", _screens.terminal.get_texture())
+	m.set_shader_parameter("face", _term.texture())
 	m.set_shader_parameter("tint", Color.WHITE)
 	for k in glass:
 		m.set_shader_parameter(String(k), glass[k])
 	_glass.material_override = m
 	_vp.add_child(_glass)
-	_censor = DispatchCensor.new()
+	_censor = Redaction.new()
 	_vp.add_child(_censor)
 	_ok(is_equal_approx(float(glass.get("curve", 0.0)), CURVE), "the test's bulge is the desk's terminal's")
 	# each run is last on its line: blanking one with spaces would move what follows it (the terminal's face kerns)
@@ -90,19 +90,19 @@ func _run() -> void:
 	var blank := PackedStringArray()
 	var plain := PackedStringArray()
 	for line in lines:
-		var drawn := DispatchScript.unredacted(String(line))
+		var drawn := TerminalProgram.unredacted(String(line))
 		var text := String(drawn["text"])
 		plain.append(text)
 		for sp in drawn["spans"]:
 			var run: Vector2i = sp
 			text = text.substr(0, run.x) + " ".repeat(run.y - run.x) + text.substr(run.y)
 		blank.append(text)
-	var runs := _screens.redactions(lines)
+	var runs := _term.redactions(lines)
 	# the boxes are the frame's
-	var groups := DispatchCensor.groups(runs)
+	var groups := Redaction.groups(runs)
 	_ok(runs.size() == 5 and groups.size() == 3,
 		"runs on lines next to each other are one box, a line apart two (%d runs, %d boxes)" % [runs.size(), groups.size()])
-	_ok(_screens.redactions(plain).is_empty(), "the control: plain lines have no runs")
+	_ok(_term.redactions(plain).is_empty(), "the control: plain lines have no runs")
 	var censored := await _frame(lines, true, 3.0)
 	var bare := await _frame(lines, false, 3.0)
 	var blanked := await _frame(blank, false, 3.0)
@@ -181,7 +181,7 @@ func _run() -> void:
 				same = false
 	_ok(same, "a pixel outside the boxes changed")
 	# the tracker: never short of the words, a beat behind a sudden move, wavering at rest, a function of show time
-	var tr := DispatchCensor.new()
+	var tr := Redaction.new()
 	var rest_x := PackedFloat32Array()
 	var held_all := true
 	var within := true
@@ -192,15 +192,15 @@ func _run() -> void:
 		var b0: Rect2 = tr.boxes[0]["rect"]
 		within = within and _within(tr.boxes[0], groups[0]["rect"])
 		rest_x.append(b0.position.x)
-	var again := DispatchCensor.new()
+	var again := Redaction.new()
 	again.cover(runs, _glass, CURVE, _cam, 10.0 + 59.0 / 60.0)
 	_ok((again.boxes[0]["rect"] as Rect2).is_equal_approx(tr.boxes[0]["rect"]), "at rest, the same moment is the same box")
 	_ok(rest_x[rest_x.size() - 1] != rest_x[0] or rest_x[30] != rest_x[0], "the box wavers at rest")
 	_ok(within, "a box at rest stays within its waver of the words")
 	var w_rest := (tr.boxes[0]["rect"] as Rect2).size.x
-	var before := DispatchCensor.seen(groups[0]["rect"], _glass, CURVE, _cam)
+	var before := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
 	_cam.look_at_from_position(EYE + Vector3(0.025, 0.0, 0.0), Vector3(0.025, 0.0, 0.0) * 0.4, Vector3.UP)
-	var after := DispatchCensor.seen(groups[0]["rect"], _glass, CURVE, _cam)
+	var after := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
 	var jump := absf(after.position.x - before.position.x)
 	tr.cover(runs, _glass, CURVE, _cam, 11.0)
 	held_all = held_all and _holds(tr, groups)
@@ -217,12 +217,12 @@ func _run() -> void:
 	_cam.look_at_from_position(EYE, Vector3.ZERO, Vector3.UP)
 	var turn := deg_to_rad(12.0)
 	_glass.rotate_object_local(Vector3.BACK, turn)
-	var tilted := DispatchCensor.new()
+	var tilted := Redaction.new()
 	tilted.cover(runs, _glass, CURVE, _cam, 12.0)
-	var along := DispatchCensor.seen_along(groups[0]["rect"], _glass, CURVE, _cam)
+	var along := Redaction.seen_along(groups[0]["rect"], _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
 	var b_t: Dictionary = tilted.boxes[0]
 	var oriented := (b_t["half"] as Vector2).x * (b_t["half"] as Vector2).y * 4.0
-	var upright := DispatchCensor.seen(groups[0]["rect"], _glass, CURVE, _cam)
+	var upright := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
 	_ok(absf(angle_difference(float(b_t["angle"]), float(along["angle"]))) < deg_to_rad(0.5) and absf(float(b_t["angle"]))
 		> deg_to_rad(8.0)
 		and _holds_words(b_t, groups[0]["rect"], 0.01) and _within(b_t, groups[0]["rect"]),
@@ -240,7 +240,7 @@ func _run() -> void:
 
 
 ## Does every box of [param c] hold its group's words as the camera sees them now?
-func _holds(c: DispatchCensor, groups: Array) -> bool:
+func _holds(c: Redaction, groups: Array) -> bool:
 	if c.boxes.size() != groups.size():
 		return false
 	for i in groups.size():
@@ -251,39 +251,39 @@ func _holds(c: DispatchCensor, groups: Array) -> bool:
 
 ## Does box [param b], grown by [param grow] px, hold the words at [param r] (terminal px) as the camera sees them now?
 func _holds_words(b: Dictionary, r: Rect2, grow: float) -> bool:
-	var along := DispatchCensor.seen_along(r, _glass, CURVE, _cam)
+	var along := Redaction.seen_along(r, _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
 	if along.is_empty():
 		return false
 	for p in along["points"]:
-		if not DispatchCensor.inside(b, p, grow):
+		if not Redaction.inside(b, p, grow):
 			return false
 	return true
 
 
 ## Is box [param b] within its waver of the words at [param r] (terminal px) as the camera sees them now?
 func _within(b: Dictionary, r: Rect2) -> bool:
-	var along := DispatchCensor.seen_along(r, _glass, CURVE, _cam)
+	var along := Redaction.seen_along(r, _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
 	if along.is_empty():
 		return false
-	var out := (along["half"] as Vector2).y * 2.0 * DispatchCensor.WAVER + 1.0
-	for p in DispatchCensor.corners(b):
-		if not DispatchCensor.inside(along, p, out):
+	var out := (along["half"] as Vector2).y * 2.0 * Redaction.WAVER + 1.0
+	for p in Redaction.corners(b):
+		if not Redaction.inside(along, p, out):
 			return false
 	return true
 
 
 static func _inside(boxes: Array, p: Vector2, grow: float) -> bool:
 	for b in boxes:
-		if DispatchCensor.inside(b, p, grow):
+		if Redaction.inside(b, p, grow):
 			return true
 	return false
 
 
 ## The frame with the terminal showing [param lines], the censor over it or not, read back.
 func _frame(lines: PackedStringArray, censored: bool, now: float) -> Image:
-	_screens.show_terminal({"lines": lines, "asleep": false, "cursor": false})
+	_term.show({"lines": lines, "asleep": false, "cursor": false})
 	if censored:
-		_censor.cover(_screens.redactions(lines), _glass, CURVE, _cam, now)
+		_censor.cover(_term.redactions(lines), _glass, CURVE, _cam, now)
 	_censor.visible = censored and not _censor.boxes.is_empty()
 	for i in 4:
 		await process_frame
@@ -301,17 +301,17 @@ func _shards(b: Dictionary) -> Dictionary:
 	for y in range(floori(q.position.y), ceili(q.end.y)):
 		for x in range(floori(q.position.x), ceili(q.end.x)):
 			var p := Vector2(x, y) + Vector2(0.5, 0.5)
-			var l := DispatchCensor.local(b, p)
+			var l := Redaction.local(b, p)
 			if not own.has_point(l):
 				continue
-			var id := DispatchCensor.shard(lines, l * scale)
+			var id := Redaction.shard(lines, l * scale)
 			if not out.has(id):
 				out[id] = {"all": [], "inner": []}
 			(out[id]["all"] as Array).append(Vector2i(x, y))
 			var interior := own.grow(-1.5).has_point(l)
 			for d in [Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.5), Vector2(0, -1.5), Vector2(1.1, 1.1),
 				Vector2(-1.1, -1.1), Vector2(1.1, -1.1), Vector2(-1.1, 1.1)]:
-				interior = interior and DispatchCensor.shard(lines, (l + d) * scale) == id
+				interior = interior and Redaction.shard(lines, (l + d) * scale) == id
 			if interior:
 				(out[id]["inner"] as Array).append(Vector2i(x, y))
 	return out

@@ -750,7 +750,7 @@ func _set_desk(picks: Dictionary, desk: int) -> void:
 		_dressed = -1
 	_picks = picks
 	_seed = desk
-	look = DeskLook.of(_seed, picks)
+	look = DeskLook.of(_seed, picks, DeskLook.told_by(self))
 	look["pens"] = _inks.size()
 	_dress()
 	_lay_pens()

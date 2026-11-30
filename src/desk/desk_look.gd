@@ -146,6 +146,137 @@ const CARD_LIFT := 0.0006
 
 static var _card_fonts := {}     # a hand -> its font for a card ([method _card_font])
 
+## WHAT A DEFINITION MAY TELL THE DESK IT DRESSES - its set part's `generated` ([constant SetPart.GENERATORS] `desk`): each of
+## the numbers above as a row, its default the constant, so one format's desk stands its things otherwise than another's
+## ([method told_of]). `type`: `pair` `[a, b]`, `rect` `[x, z, width, depth]` (meters from the pad's middle), `points` `[[x, z],
+## ...]`, `weights` `[[how many, weight], ...]`, `float`, `int`.
+const FIELDS := {
+	"clear": {"label": "Kept clear", "type": "pair", "default": [],
+		"blurb": "The half-size of a stretch round the pad's middle where nothing lies, `[x, z]` (meters): a book open on the desk."},
+	"from_left": {"label": "Light from", "type": "pair", "default": FROM_LEFT,
+		"blurb": "Where the desk's sun or moon comes from, the least and the most (degrees: 270 the writer's left)."},
+	"candle_band": {"label": "Candles on the left", "type": "rect", "default": CANDLE_BAND,
+		"blurb": "Where a candle stands beside the pad's left, where the wide framing sees its flame."},
+	"candle_wider": {"label": "Candles on the left, wider", "type": "rect", "default": CANDLE_WIDER,
+		"blurb": "Where a candle on the left stands when its band has no room."},
+	"candle_right": {"label": "Candles on the right", "type": "rect", "default": CANDLE_RIGHT,
+		"blurb": "Where a candle stands beside the pad's right, past where the pen leans out."},
+	"candle_right_wider": {"label": "Candles on the right, wider", "type": "rect", "default": CANDLE_RIGHT_WIDER,
+		"blurb": "Where a candle on the right stands when its band has no room."},
+	"fills": {"label": "How many things", "type": "weights", "default": FILLS,
+		"blurb": "How many things a desk drawn by its number has, each count with how often it is drawn."},
+	"reach": {"label": "Reach", "type": "rect", "default": REACH,
+		"blurb": "Where things may stand: the stretch of the desk the wide camera sees."},
+	"seen": {"label": "Seen", "type": "points", "default": SEEN,
+		"blurb": "What the widest framing sees of the desk, a polygon: where a chosen thing lies when it can."},
+	"pack_tries": {"label": "Places tried", "type": "int", "default": PACK_TRIES,
+		"blurb": "How many places are tried for each chosen thing."},
+	"pack_gap": {"label": "Gap", "type": "float", "default": PACK_GAP, "blurb": "The gap kept between two things (meters)."},
+	"pack_sway": {"label": "Long things turned", "type": "float", "default": PACK_SWAY,
+		"blurb": "How far a long thing lying along the pad turns off it (radians, either way)."},
+	"pack_seen": {"label": "Kept in the frame", "type": "float", "default": PACK_SEEN,
+		"blurb": "What a thing wholly out of the seen stretch costs a place, against its distance from the paper (meters)."},
+	"pack_jitter": {"label": "Spread among the best", "type": "float", "default": PACK_JITTER,
+		"blurb": "The seeded spread among the best places (meters)."},
+	"pack_edge": {"label": "Past the edge", "type": "float", "default": PACK_EDGE,
+		"blurb": "What any of a thing out of the seen stretch costs it beside its share (meters)."},
+	"pack_right": {"label": "Leaning right", "type": "float", "default": PACK_RIGHT,
+		"blurb": "How often a thing leans to the pad's right."},
+	"pack_side": {"label": "The other side", "type": "float", "default": PACK_SIDE,
+		"blurb": "What lying on the side a thing does not lean to costs it (meters)."},
+	"pack_askew": {"label": "Askew", "type": "float", "default": PACK_ASKEW,
+		"blurb": "How often a long thing lies at any angle rather than along the pad."},
+	"tap_lane": {"label": "The pen's lane", "type": "float", "default": TAP_LANE,
+		"blurb": "The lane kept clear beside the pad's right edge, where the pen taps the desk (meters)."},
+	"pad_room": {"label": "Room round the pad", "type": "float", "default": PAD_ROOM,
+		"blurb": "How far from the pad's edges a thing keeps (meters)."},
+	"tall_left": {"label": "Tall things, left", "type": "float", "default": TALL_LEFT,
+		"blurb": "How far left of the pad's middle a tall thing keeps back (meters)."},
+	"tall_right": {"label": "Tall things, right", "type": "float", "default": TALL_RIGHT,
+		"blurb": "How far right of the pad's middle a tall thing keeps back, where the pen leans out (meters)."},
+	"tall_h": {"label": "Tall from", "type": "float", "default": TALL_H,
+		"blurb": "A thing this high or higher is tall, whatever its row says (meters)."},
+	"pen_off": {"label": "The pen out", "type": "pair", "default": PEN_OFF,
+		"blurb": "How far right of the pad's right edge the pen's nib lies, the least and the most (meters)."},
+	"pen_at": {"label": "The pen along", "type": "pair", "default": PEN_AT,
+		"blurb": "How far from the pad's middle toward the reader the pen's nib lies, the least and the most (meters)."},
+	"pen_turn": {"label": "The pen turned", "type": "pair", "default": PEN_TURN,
+		"blurb": "How far the pen's body is turned out from the pad, the least and the most (degrees)."},
+	"pen_apart": {"label": "Pens apart", "type": "float", "default": PEN_APART,
+		"blurb": "How much further out each pen after the first lies (meters)."},
+	"pen_shift": {"label": "Pens along", "type": "float", "default": PEN_SHIFT,
+		"blurb": "How far along the pad each pen after the first may lie off the first (meters, either way)."},
+	"pen_sway": {"label": "Pens turned", "type": "float", "default": PEN_SWAY,
+		"blurb": "How far each pen after the first may be turned off the first (degrees, either way)."},
+}
+static var _unknown := {}
+static var _unknown_lock := Mutex.new()
+
+
+## [param told] (a definition's `generated`, [constant FIELDS]) over the rows' defaults, each as the code takes it: a `pair` a
+## Vector2, a `rect` a Rect2, `points` Vector2s. A value of the wrong shape is its default; a name no row has is an error, said
+## once.
+static func told_of(told: Dictionary) -> Dictionary:
+	var out := {}
+	for k in FIELDS:
+		var row: Dictionary = FIELDS[k]
+		var v: Variant = _as_told(String(row["type"]), told[k]) if told.has(k) else null
+		out[k] = v if v != null else row["default"]
+	for k in told:
+		if not FIELDS.has(k):
+			_unknown_lock.lock()
+			var said := _unknown.has(k)
+			_unknown[k] = true
+			_unknown_lock.unlock()
+			if not said:
+				push_error("DeskLook: a desk is told nothing called '%s' (its FIELDS)" % k)
+	return out
+
+
+## [param v] as written (JSON) read as a row of [param type] takes it ([method told_of]); null where it is not that shape.
+static func _as_told(type: String, v: Variant) -> Variant:
+	match type:
+		"pair":
+			return Vector2(float(v[0]), float(v[1])) if v is Array and (v as Array).size() == 2 else null
+		"rect":
+			return Rect2(float(v[0]), float(v[1]), float(v[2]), float(v[3])) if v is Array and (v as Array).size() == 4 else null
+		"points":
+			if not (v is Array) or (v as Array).size() < 3:
+				return null
+			var pts: Array = []
+			for q in v:
+				if not (q is Array) or (q as Array).size() != 2:
+					return null
+				pts.append(Vector2(float(q[0]), float(q[1])))
+			return pts
+		"weights":
+			if not (v is Array) or (v as Array).is_empty():
+				return null
+			var ws: Array = []
+			for q in v:
+				if not (q is Array) or (q as Array).size() != 2:
+					return null
+				ws.append([int(q[0]), float(q[1])])
+			return ws
+		"float":
+			return float(v) if v is float or v is int else null
+		"int":
+			return int(v) if v is float or v is int else null
+	return null
+
+
+## What [param f]'s definition tells the desk it dresses: its set part's `generated` ([constant FIELDS]), {} where it says
+## nothing.
+static func told_by(f: Format) -> Dictionary:
+	var sp := f.part(SetPart) as SetPart if f != null else null
+	var told: Variant = sp.setting("generated") if sp != null else null
+	return told if told is Dictionary else {}
+
+
+## What a desk's look was drawn with ([method of]'s `told`, kept in the look where it says anything), read over the defaults.
+static func _told_in(look: Dictionary) -> Dictionary:
+	return told_of(look.get("told", {}) if look.get("told") is Dictionary else {})
+
 
 ## The look of the desk with seed [param seed]: `paper`, `rule`, `margin`, `ink`, `binding`, `board` (colors); `pen` ({body, trim,
 ## rest - its nib and turn, [method pen_rest]}); `lamp` ({color, energy, at, share - of it on}); `fill` (a color); `mood`
@@ -157,8 +288,14 @@ static var _card_fonts := {}     # a hand -> its font for a card ([method _card_
 ## them - each once, any order), `mood`, what is written on its index cards (`card_text`, in `hand`), and the props kept that
 ## play its things (`makes`, [method _played]). What it leaves out is drawn from the seed; given `things`, the look is `picked`
 ## ([method _chosen]).
-static func of(seed: int, picks := {}) -> Dictionary:
+##
+## [param told] is what its definition tells the desk ([constant FIELDS]): kept in the look where it says anything, so what is
+## placed by it later ([method dress], [method pen_rest]) is placed the same way.
+static func of(seed: int, picks := {}, told := {}) -> Dictionary:
+	var cfg := told_of(told)
 	var out := {}
+	if not told.is_empty():
+		out["told"] = told.duplicate(true)
 	var r := _rng(seed, "paper")
 	var paper_kind := String(_pick(r, [["canary", 5.0], ["white", 3.0], ["pastel", 2.0]]))
 	match paper_kind:
@@ -206,9 +343,12 @@ static func of(seed: int, picks := {}) -> Dictionary:
 	# where it lies ([method pen_rest]), on a generator of its own, so nothing else on the desk moves for it
 	r = _rng(seed, "pen rest")
 	out["pen"]["seed"] = seed
-	out["pen"]["rest"] = {"nib": Vector2(LegalPad.W * 0.5 + r.randf_range(PEN_OFF.x, PEN_OFF.y),
-		r.randf_range(PEN_AT.x, PEN_AT.y)),
-		"turn": deg_to_rad(r.randf_range(PEN_TURN.x, PEN_TURN.y))}
+	var pen_off: Vector2 = cfg["pen_off"]
+	var pen_at: Vector2 = cfg["pen_at"]
+	var pen_turn: Vector2 = cfg["pen_turn"]
+	out["pen"]["rest"] = {"nib": Vector2(LegalPad.W * 0.5 + r.randf_range(pen_off.x, pen_off.y),
+		r.randf_range(pen_at.x, pen_at.y)),
+		"turn": deg_to_rad(r.randf_range(pen_turn.x, pen_turn.y))}
 	r = _rng(seed, "lamp")
 	out["lamp"] = {"color": _kelvin(r.randf_range(2700.0, 4300.0)), "energy": r.randf_range(1.3, 1.7),
 		"at": Vector3(r.randf_range(-0.7, -0.42), r.randf_range(0.82, 1.1), r.randf_range(-0.42, -0.08))}
@@ -222,7 +362,7 @@ static func of(seed: int, picks := {}) -> Dictionary:
 		mood = String(_pick(r, weights))
 	out["mood"] = mood
 	(out["lamp"] as Dictionary)["share"] = float((Surroundings.LIGHTS[mood] as Dictionary)["lamp"])
-	out["light"] = Lights.sanitize(_light(seed, mood))
+	out["light"] = Lights.sanitize(_light(seed, mood, cfg))
 	var chosen: Variant = picks.get("things")
 	var desk := _desk(seed, ("mat" in (chosen as Array)) if chosen is Array else null)
 	out["top"] = desk["top"]
@@ -232,7 +372,7 @@ static func of(seed: int, picks := {}) -> Dictionary:
 		out["things"] = _chosen(seed, mood, chosen, String(picks.get("card_text", "")), String(picks.get("hand", "")))
 		out["picked"] = true
 	else:
-		out["things"] = _candles(seed, mood) + _things(seed)
+		out["things"] = _candles(seed, mood) + _things(seed, cfg)
 	out["things"] = _played(out["things"], picks.get("makes", {}) if picks.get("makes") is Dictionary else {})
 	return out
 
@@ -315,9 +455,10 @@ static func kinds(look: Dictionary) -> Array:
 ## else lights the room. Night is a dim blue sky and perhaps a lamp out of the shot or the moon in a window; day the sun
 ## through a window aimed across the pad, clouds passing now and then; dusk a low gold sun through it. Every sun and moon
 ## comes from the writer's left ([constant FROM_LEFT]).
-static func _light(seed: int, mood: String) -> Dictionary:
+static func _light(seed: int, mood: String, cfg: Dictionary) -> Dictionary:
 	var r := _rng(seed, "light")
-	var from := r.randf_range(FROM_LEFT.x, FROM_LEFT.y)
+	var from_left: Vector2 = cfg["from_left"]
+	var from := r.randf_range(from_left.x, from_left.y)
 	var window := {"name": "the window", "kind": String(_pick(r, [["window", 5.0], ["lattice", 1.0]])),
 		"at": [r.randf_range(-12.0, 12.0), r.randf_range(-15.0, 8.0)],
 			"size": [r.randf_range(80.0, 130.0), r.randf_range(100.0, 150.0)],
@@ -450,9 +591,9 @@ static func _desk(seed: int, mat_chosen: Variant = null) -> Dictionary:
 
 ## The things on the desk with seed [param seed], as the set dresser would write them ([Props]): each
 ## `{kind, thing, materials}`, made safe.
-static func _things(seed: int) -> Array:
+static func _things(seed: int, cfg: Dictionary) -> Array:
 	var r := _rng(seed, "things")
-	var n := int(_pick(r, FILLS))
+	var n := int(_pick(r, cfg["fills"]))
 	var weights: Array = []
 	for k in THINGS:
 		if float((THINGS[k] as Dictionary)["weight"]) > 0.0:
@@ -684,10 +825,12 @@ static func _card_font(hand: String) -> Font:
 ## covers): `{root, things: [{key, role, made}], lit}`, each thing its kind's role. Touches no tree.
 static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 	var face := float(inputs.get("face", LegalPad.DESK_Y))
-	var dressed := dress(inputs["look"], int(inputs.get("seed", 1)), face)
-	var clear: Variant = told.get("clear")
-	if clear is Array and (clear as Array).size() == 2:
-		var half := Vector2(float(clear[0]), float(clear[1]))
+	var look: Dictionary = inputs["look"]
+	var cfg := told_of((look.get("told", {}) as Dictionary).merged(told, true) if look.get("told") is Dictionary else told)
+	var dressed := dress(look, int(inputs.get("seed", 1)), face, cfg)
+	var clear: Variant = cfg["clear"]
+	if clear is Vector2:
+		var half: Vector2 = clear
 		var kept: Array = []
 		for t in dressed["things"]:
 			var n: Node3D = (t as Dictionary)["made"]["node"]
@@ -706,7 +849,10 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 ## tree; the caller adds it. `{node, lit, things}`: `lit` the things that burn, each `{node, wicks, glows, meshes}` as [method
 ## Props.build] gives them (`wicks` in the thing's own space); `things` each thing on it, `{key, role, made}` (its kind, and what
 ## [method Props.build] made of it, placed).
-static func dress(look: Dictionary, seed: int, face: float) -> Dictionary:
+##
+## [param cfg] is what it is told ([method told_of]); none, what its look was drawn with ([method of]).
+static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictionary:
+	var c := cfg if not cfg.is_empty() else _told_in(look)
 	var root := Node3D.new()
 	root.name = "Desk"
 	# ...a top alone: what holds it up is never in the shot ([constant Tables.BASES] `none`)
@@ -718,29 +864,29 @@ static func dress(look: Dictionary, seed: int, face: float) -> Dictionary:
 	var furniture: Node3D = built["node"]
 	furniture.position = Vector3(-Tables.ORIGIN.x, face, -Tables.ORIGIN.y)
 	root.add_child(furniture)
-	var taken := _pen_taken(look, face)
+	var taken := _pen_taken(look, face, c)
 	var lit: Array = []
 	var things: Array = []
 	var mat := _mat_rect(spec)
 	if bool(look.get("picked", false)):
-		_pack(look, seed, face, root, taken, mat, lit, things)
+		_pack(look, seed, face, root, taken, mat, lit, things, c)
 		return {"node": root, "lit": lit, "things": things}
 	for i in (look["things"] as Array).size():
 		var t: Dictionary = look["things"][i]
 		var made := Props.build(t["thing"], t["materials"], hash([seed, "desk thing", i]))
 		var size: AABB = made["size"]
 		var rad := 0.5 * Vector2(size.size.x, size.size.z).length()
-		var tall := bool((THINGS[String(t["kind"])] as Dictionary)["tall"]) or size.size.y >= TALL_H
+		var tall := bool((THINGS[String(t["kind"])] as Dictionary)["tall"]) or size.size.y >= float(c["tall_h"])
 		var near := bool((THINGS[String(t["kind"])] as Dictionary).get("lit", false))
 		var r := _rng(seed, "place %d" % i)
 		var right := near and _candle_right(seed, lit.size())
-		var at := _placed(r, rad, (tall and not near) or right, taken, (CANDLE_RIGHT if right else CANDLE_BAND) if near
-			else REACH)
+		var at := _placed(r, rad, (tall and not near) or right, taken, (c["candle_right"] if right else c["candle_band"]) if near
+			else c["reach"], c)
 		if near and at.x == INF:
 			# a candle is the light: past the frame's edge, or anywhere it fits, before none at all
-			at = _placed(r, rad, right, taken, CANDLE_RIGHT_WIDER if right else CANDLE_WIDER)
+			at = _placed(r, rad, right, taken, c["candle_right_wider"] if right else c["candle_wider"], c)
 			if at.x == INF:
-				at = _placed(r, rad, tall, taken)
+				at = _placed(r, rad, tall, taken, c["reach"], c)
 		if at.x == INF:
 			(made["node"] as Node).free()
 			continue
@@ -770,7 +916,16 @@ static func dress(look: Dictionary, seed: int, face: float) -> Dictionary:
 ## leans out and waits ([constant DeskFormat.PARK]). Each thing's tries are its own kind's ([method _rng]). Each is added
 ## under [param root], what burns to [param lit] and each thing to [param things_out] as [method dress] gives them.
 static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken: Array, mat: Rect2, lit: Array,
-	things_out: Array) -> void:
+	things_out: Array, c: Dictionary) -> void:
+	var tall_h := float(c["tall_h"])
+	var pack_gap := float(c["pack_gap"])
+	var pad_room := float(c["pad_room"])
+	var tap_lane := float(c["tap_lane"])
+	var tall_left := float(c["tall_left"])
+	var tall_right := float(c["tall_right"])
+	var reach_all: Rect2 = c["reach"]
+	var pack_sway := float(c["pack_sway"])
+	var pack_seen := float(c["pack_seen"])
 	var things: Array = look["things"]
 	var made_all: Array = []
 	var rank: Array = []
@@ -780,28 +935,28 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken:
 		made_all.append(made)
 		var size: AABB = made["size"]
 		var row: Dictionary = THINGS[String(t["kind"])]
-		var band := 2.0 if bool(row.get("lit", false)) else (1.0 if bool(row["tall"]) or size.size.y >= TALL_H else 0.0)
+		var band := 2.0 if bool(row.get("lit", false)) else (1.0 if bool(row["tall"]) or size.size.y >= tall_h else 0.0)
 		rank.append(band * 10.0 + size.size.x * size.size.z)
 	var order: Array = range(things.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return float(rank[a]) < float(rank[b]))
 	# what is in the way: the pens lying by the pad, then each thing as it is set down (corners, with half the gap)
 	var placed: Array = []
 	for j in maxi(1, int(look.get("pens", 1))):
-		var pen := pen_rest(look, face, j)
+		var pen := pen_rest(look, face, j, c)
 		var nib := Vector2((pen["nib"] as Vector3).x, (pen["nib"] as Vector3).z)
 		var top := Vector2((pen["top"] as Vector3).x, (pen["top"] as Vector3).z)
-		var side := (top - nib).orthogonal().normalized() * (0.006 + PACK_GAP * 0.5)
+		var side := (top - nib).orthogonal().normalized() * (0.006 + pack_gap * 0.5)
 		var along := (top - nib).normalized() * 0.006
 		placed.append(PackedVector2Array([nib - along - side, top + along - side, top + along + side, nib - along + side]))
 	var pad_top := -LegalPad.H * 0.5 - LegalPad.BIND_W
-	var seen := PackedVector2Array(SEEN)
+	var seen := PackedVector2Array(c["seen"])
 	var forbid := [
 		# the pad and the turned pages behind it, and beside its right edge the lane where the pen taps the desk
-		_box(Vector2(-LegalPad.W * 0.5 - PAD_ROOM, -9.0), Vector2(LegalPad.W * 0.5 + TAP_LANE, LegalPad.H * 0.5 + PAD_ROOM)),
+		_box(Vector2(-LegalPad.W * 0.5 - pad_room, -9.0), Vector2(LegalPad.W * 0.5 + tap_lane, LegalPad.H * 0.5 + pad_room)),
 	]
 	var tall_forbid := forbid + [
 		# a tall thing keeps back from the pad's sides and from in front of it, where the camera looks over it
-		_box(Vector2(-TALL_LEFT, -9.0), Vector2(TALL_RIGHT, 9.0)),
+		_box(Vector2(-tall_left, -9.0), Vector2(tall_right, 9.0)),
 		_box(Vector2(-9.0, LegalPad.H * 0.5 - 0.028), Vector2(9.0, 9.0)),
 	]
 	var candle_k := 0
@@ -812,7 +967,7 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken:
 		var row: Dictionary = THINGS[kind]
 		var size: AABB = made["size"]
 		var burns := bool(row.get("lit", false))
-		var tall := not burns and (bool(row["tall"]) or size.size.y >= TALL_H)
+		var tall := not burns and (bool(row["tall"]) or size.size.y >= tall_h)
 		var half := Vector2(size.size.x, size.size.z) * 0.5
 		var mid := Vector2(size.position.x, size.position.z) + half
 		var long := maxf(half.x, half.y) > 1.6 * maxf(minf(half.x, half.y), 1e-4)
@@ -822,44 +977,45 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken:
 		var right := burns and _candle_right(seed, candle_k)
 		candle_k += int(burns)
 		# the side this thing leans to: it lies on the other only when its own has no better place
-		var leans_right := r.randf() < PACK_RIGHT
-		var band := (CANDLE_RIGHT if right else CANDLE_BAND) if burns else Rect2()
+		var leans_right := r.randf() < float(c["pack_right"])
+		var band: Rect2 = (c["candle_right"] if right else c["candle_band"]) if burns else Rect2()
 		var written := t.get("writing") is Dictionary
 		var best := {}
-		for _try in PACK_TRIES:
+		for _try in int(c["pack_tries"]):
 			# turned: a long thing mostly along the pad's side, either end first; any other half the time square to the pad,
 			# as things are set down beside a page, and half any way round
 			var th := r.randf() * TAU
-			if long and r.randf() >= PACK_ASKEW:
-				th = (PI * 0.5 if half.x > half.y else 0.0) + r.randf_range(-PACK_SWAY, PACK_SWAY) \
+			if long and r.randf() >= float(c["pack_askew"]):
+				th = (PI * 0.5 if half.x > half.y else 0.0) + r.randf_range(-pack_sway, pack_sway) \
 					+ (PI if r.randf() < 0.5 else 0.0)
 			elif not long and r.randf() < 0.5:
-				th = PI * 0.5 * float(r.randi_range(0, 3)) + r.randf_range(-PACK_SWAY, PACK_SWAY)
+				th = PI * 0.5 * float(r.randi_range(0, 3)) + r.randf_range(-pack_sway, pack_sway)
 			var reach := Vector2.ZERO
-			for c in [Vector2(half.x, half.y), Vector2(half.x, -half.y)]:
-				var w := _turned(c, th)
+			for corner in [Vector2(half.x, half.y), Vector2(half.x, -half.y)]:
+				var w := _turned(corner, th)
 				reach = reach.max(Vector2(absf(w.x), absf(w.y)))
 			# Mostly snug beside the pad, on the side it leans to more often than not (or, for what stands, as near as it may
 			# come; a candle, round its band), the rest anywhere it reaches
-			var at := Vector2(r.randf_range(REACH.position.x, REACH.end.x), r.randf_range(REACH.position.y, REACH.end.y))
+			var at := Vector2(r.randf_range(reach_all.position.x, reach_all.end.x), r.randf_range(reach_all.position.y,
+				reach_all.end.y))
 			var on_right := r.randf() < (0.7 if leans_right else 0.3)
 			if r.randf() < 0.75:
 				if burns:
 					var around := band.grow(0.12)
 					at = Vector2(r.randf_range(around.position.x, around.end.x), r.randf_range(around.position.y, around.end.y))
 				elif on_right:
-					var edge := LegalPad.W * 0.5 + TAP_LANE if not tall else TALL_RIGHT
+					var edge := LegalPad.W * 0.5 + tap_lane if not tall else tall_right
 					at.x = edge + reach.x + 0.001 + pow(r.randf(), 2.0) * 0.18
 				else:
-					var edge := -LegalPad.W * 0.5 - PAD_ROOM if not tall else -TALL_LEFT
+					var edge := -LegalPad.W * 0.5 - pad_room if not tall else -tall_left
 					at.x = edge - reach.x - 0.001 - pow(r.randf(), 2.0) * 0.18
-			if at.y < pad_top - 0.3 or not REACH.has_point(at):
+			if at.y < pad_top - 0.3 or not reach_all.has_point(at):
 				continue
 			var foot := PackedVector2Array()
 			var bare := PackedVector2Array()
-			for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				foot.append(at + _turned((half + Vector2.ONE * PACK_GAP * 0.5) * (c as Vector2), th))
-				bare.append(at + _turned(half * (c as Vector2), th))
+			for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				foot.append(at + _turned((half + Vector2.ONE * pack_gap * 0.5) * (corner as Vector2), th))
+				bare.append(at + _turned(half * (corner as Vector2), th))
 			var clear := true
 			for f in tall_forbid if tall or right else forbid:
 				if _overlap(bare, f):
@@ -870,7 +1026,7 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken:
 					clear = false
 			if not clear:
 				continue
-			var score := r.randf() * PACK_JITTER
+			var score := r.randf() * float(c["pack_jitter"])
 			if burns:
 				score += at.distance_to(band.get_center())
 			else:
@@ -879,13 +1035,13 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken:
 				if shown.size.x > 0.0:
 					# a face kept in the frame first, the rest of it after: a dog tag's chain may hang past the edge, its bone not
 					var seen_face := PackedVector2Array()
-					for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-						seen_face.append(at + _turned(shown.get_center() - mid + shown.size * 0.5 * (c as Vector2), th))
+					for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+						seen_face.append(at + _turned(shown.get_center() - mid + shown.size * 0.5 * (corner as Vector2), th))
 					var rest := outside
 					outside = 1.0 - _area(Geometry2D.intersect_polygons(seen_face, seen)) / maxf(_area([seen_face]), 1e-8)
-					score += PACK_SEEN * 0.25 * rest
-				score += _gap(bare) + PACK_SEEN * outside + (PACK_EDGE if outside > 0.01 else 0.0) \
-					+ (PACK_SIDE if (at.x > 0.0) != leans_right else 0.0)
+					score += pack_seen * 0.25 * rest
+				score += _gap(bare, c) + pack_seen * outside + (float(c["pack_edge"]) if outside > 0.01 else 0.0) \
+					+ (float(c["pack_side"]) if (at.x > 0.0) != leans_right else 0.0)
 			if best.is_empty() or score < float(best["score"]):
 				best = {"score": score, "at": at, "turn": th, "foot": foot, "bare": bare}
 		if best.is_empty():
@@ -970,9 +1126,10 @@ static func _overlap(a: PackedVector2Array, b: PackedVector2Array) -> bool:
 
 ## How far [param foot] lies from the pad's edge (meters; it never lies on it) - on the right, from the lane past it where
 ## the pen taps the desk ([constant TAP_LANE]), so neither side is nearer.
-static func _gap(foot: PackedVector2Array) -> float:
-	var pad := Rect2(-LegalPad.W * 0.5, -LegalPad.H * 0.5 - LegalPad.BIND_W, LegalPad.W + TAP_LANE - PAD_ROOM, LegalPad.H
-		+ LegalPad.BIND_W)
+static func _gap(foot: PackedVector2Array, cfg := {}) -> float:
+	var c := cfg if not cfg.is_empty() else told_of({})
+	var pad := Rect2(-LegalPad.W * 0.5, -LegalPad.H * 0.5 - LegalPad.BIND_W, LegalPad.W + float(c["tap_lane"])
+		- float(c["pad_room"]), LegalPad.H + LegalPad.BIND_W)
 	var least := INF
 	for q in foot:
 		var d := Vector2(maxf(maxf(pad.position.x - q.x, q.x - pad.end.x), 0.0),
@@ -999,14 +1156,15 @@ static func _area(polys: Array) -> float:
 ## surface under it (meters, the pad's frame, [param face] the desk's face; the pen's own radius is the format's).
 ##
 ## Pen [param k] of a letter's (`look["pens"]` of them, [constant PEN_APART]): beside the first, further out.
-static func pen_rest(look: Dictionary, face: float, k := 0) -> Dictionary:
+static func pen_rest(look: Dictionary, face: float, k := 0, cfg := {}) -> Dictionary:
 	var rest: Dictionary = (look["pen"] as Dictionary)["rest"]
 	var nib: Vector2 = rest["nib"]
 	var turn := float(rest["turn"])
 	if k > 0:
+		var c := cfg if not cfg.is_empty() else _told_in(look)
 		var r := _rng(int((look["pen"] as Dictionary).get("seed", 0)), "pen %d" % k)
-		nib += Vector2(PEN_APART * float(k), r.randf_range(-PEN_SHIFT, PEN_SHIFT))
-		turn += deg_to_rad(r.randf_range(-PEN_SWAY, PEN_SWAY))
+		nib += Vector2(float(c["pen_apart"]) * float(k), r.randf_range(-float(c["pen_shift"]), float(c["pen_shift"])))
+		turn += deg_to_rad(r.randf_range(-float(c["pen_sway"]), float(c["pen_sway"])))
 	var top := nib + Vector2(sin(turn), cos(turn)) * PEN_LONG
 	var mat := _mat_rect(Tables.sanitize(look["top"], look["layers"], look["materials"], []))
 	var y := face + (Tables.LAYER_FLOOR + 0.0001 if mat.has_point((nib + top) * 0.5) else 0.0)
@@ -1015,10 +1173,10 @@ static func pen_rest(look: Dictionary, face: float, k := 0) -> Dictionary:
 
 ## The pens' places (`look["pens"]` of them, one by default), as [method _placed] keeps things off them: `[x, z,
 ## reach]` along each, a pen's width apart.
-static func _pen_taken(look: Dictionary, face: float) -> Array:
+static func _pen_taken(look: Dictionary, face: float, cfg := {}) -> Array:
 	var out: Array = []
 	for j in maxi(1, int(look.get("pens", 1))):
-		var pen := pen_rest(look, face, j)
+		var pen := pen_rest(look, face, j, cfg)
 		var n := int(ceil(PEN_LONG / 0.01))
 		for k in n + 1:
 			var p := (pen["nib"] as Vector3).lerp(pen["top"], float(k) / float(n))
@@ -1041,19 +1199,23 @@ static func _mat_rect(spec: Dictionary) -> Rect2:
 ## stands up, clear of the things [param taken] ([x, z, reach]), somewhere in [param within] (its middle; the
 ## desk's whole [constant REACH] by default, a candle's [constant CANDLE_BAND]); (INF, INF) when no place is found.
 ## Never on the pad nor behind it (where turned pages lie), a tall one never close beside it nor in front.
-static func _placed(r: RandomNumberGenerator, rad: float, tall: bool, taken: Array, within := REACH) -> Vector2:
-	var pad_x := LegalPad.W * 0.5 + PAD_ROOM + rad
-	var pad_top := -LegalPad.H * 0.5 - LegalPad.BIND_W - PAD_ROOM - rad
-	var pad_foot := LegalPad.H * 0.5 + PAD_ROOM + rad
-	var area := within if within == REACH else within.grow(rad)
+static func _placed(r: RandomNumberGenerator, rad: float, tall: bool, taken: Array, within := REACH, cfg := {}) -> Vector2:
+	var c := cfg if not cfg.is_empty() else told_of({})
+	var pad_room := float(c["pad_room"])
+	var tall_left := float(c["tall_left"])
+	var tall_right := float(c["tall_right"])
+	var pad_x := LegalPad.W * 0.5 + pad_room + rad
+	var pad_top := -LegalPad.H * 0.5 - LegalPad.BIND_W - pad_room - rad
+	var pad_foot := LegalPad.H * 0.5 + pad_room + rad
+	var area := within if within == (c["reach"] as Rect2) else within.grow(rad)
 	for _try in 80:
 		var p := Vector2(r.randf_range(area.position.x + rad, area.end.x - rad),
 			r.randf_range(area.position.y + rad, area.end.y - rad))
 		if absf(p.x) < pad_x and p.y < pad_foot:
 			continue            # on the pad, or behind it where the turned pages lie
-		if tall and (p.x > -TALL_LEFT - rad and p.x < TALL_RIGHT + rad or p.y > pad_foot - 0.04):
+		if tall and (p.x > -tall_left - rad and p.x < tall_right + rad or p.y > pad_foot - 0.04):
 			continue
-		if p.x > 0.0 and p.x < TALL_RIGHT + rad and p.y < 0.0:
+		if p.x > 0.0 and p.x < tall_right + rad and p.y < 0.0:
 			continue            # where the pen waits, off the pad's top right
 		var clear := true
 		for q in taken:

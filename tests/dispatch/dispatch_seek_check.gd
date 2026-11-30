@@ -68,15 +68,15 @@ func _run() -> void:
 			arrive = i
 	var t_ping := md.starts()[arrive] if arrive >= 0 else INF
 	var began := INF
-	for leg in md._legs:
+	for leg in md.radar().legs():
 		if int((leg as Dictionary)["i"]) == arrive:
 			began = float(leg["t0"])
 	var ticks := md.sound_plan().filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "tick")
 	var early := ticks.filter(func(x: Dictionary) -> bool: return float(x["t"]) < 0.0).size()
-	var own := md.passes(0.0, t_ping).size()
-	var every := md.passes(began, t_ping).size() if began < INF else 0
+	var own := md.radar().passes(0.0, t_ping).size()
+	var every := md.radar().passes(began, t_ping).size() if began < INF else 0
 	_ok(md._follower.start_si == k and set_off >= 0 and int(md._actions[set_off]["after"]) < k and t_ping > 2.0
-		* DispatchFormat.SWEEP
+		* float(md.radar().setting("sweep"))
 			and t_ping < INF and began < -1000.0,
 		"the reading starts inside the walk: he set off before it, far in the past, and arrives in it (leg from %.0f s, ping at %.1f s)" % [began, t_ping])
 	_ok(early == 0 and ticks.size() == own and own >= 1 and every > 1000,

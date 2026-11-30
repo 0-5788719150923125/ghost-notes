@@ -29,14 +29,6 @@ const SOUNDS := {
 	"jet": {"label": "A jet passing over", "blurb": "A jet passes low over the building: its turbine's whine and its roar rising as it comes and falling as it goes - a real Doppler fall - and fading slowly away under the words after it.",
 		"secs": 11.0, "tail": 8.0},
 }
-## The storms the receiver opens up on (`<!-- static: 5, surf -->`; bare is popcorn).
-const STORMS := {
-	"popcorn": {"label": "Io-B's crackle",
-		"blurb": "Short pops in clusters, like popcorn or pebbles on a tin roof, over the receiver's hiss - Jupiter's S-bursts."},
-	"surf": {"label": "Io-A's surf",
-		"blurb": "Long swells of noise, rising and falling like surf on a beach - Jupiter's L-bursts."},
-}
-
 ## The sample rate made at, how far ahead of the show the sound is kept, how far the show may jump before it begins again
 ## there, the player's buffer (seconds), and the samples a control step.
 const RATE := 22050
@@ -47,25 +39,6 @@ const STEP := 256
 ## The levels (full scale): the most anything under the voice peaks at, and what the voice waits for.
 const PEAK_MOST := 0.06
 const LOUD_MOST := 0.085
-## The receiver's own hiss, always there (the note's "The receiver hisses, low"), and opened up under a storm.
-const HISS := 0.0016
-const HISS_OPEN := 0.02
-## A storm's pops: a control slot (seconds), the most pops a second inside a cluster, and a pop's loudness and length; a
-## cluster's length (seconds), each eased into the next, and how busy a quiet one is.
-const POP_SLOT := 0.004
-const POP_RATE := 70.0
-const POP := 0.05
-const POP_LEN := 0.004
-const CLUSTER := 0.9
-const CLUSTER_QUIET := 0.2
-## A storm's surf: how long a swell takes (seconds, least and most) and its loudness at its crest.
-const SWELL := Vector2(1.4, 3.6)
-const SURF := 0.05
-## A voice said over the receiver ([method receiver_level]): the storm brought down to this much under it, eased over this
-## many seconds at each end; and how long a syllable swells the needle (seconds).
-const UNDER := 0.75
-const UNDER_EASE := 0.4
-const SYLLABLE := 0.22
 ## The phones: a key's two tones and their length and gap (seconds), how loud in the earpiece; the ring sent back (two
 ## tones, the pair's on and off) and how loud; a phone buzzing - its motor (Hz), its rattle against its neighbors (knocks
 ## a second) - and how loud.
@@ -85,10 +58,9 @@ const PINS_HZ := 940.0
 const MOTOR_HZ := 118.0
 const SCREECH := 0.022
 const MOTOR := 0.008
-## The radar's ping: its pitch, how long it rings, its echo (seconds after, and how loud) and its loudness.
+## The radar's ping: its pitch, how long it rings and its loudness (its echo after it is the radar's, [RadarPart]).
 const PING_HZ := 1180.0
 const PING_RING := 0.75
-const PING_ECHO := 0.36
 const PING := 0.03
 ## The terminal's bell ([method _bell]): one short beep from its little speaker - its pitch, a near-square tone (its odd
 ## overtones), how long, and how loud.
@@ -247,14 +219,14 @@ func _run(out: PackedVector2Array, i: int, m: int, t0: float) -> void:
 		spawn.append([maxi(0, int((float(d["t"]) - t0) * float(RATE))), d])
 		_next += 1
 	var going := _going(t0)
-	var hiss := HISS
+	var hiss := ReceiverSound.HISS
 	var dead := false
 	for g in going:
 		var gd: Dictionary = g[0]
 		if String(gd["kind"]) == "static":
-			var lv := receiver_level(gd, float(g[1]))
+			var lv := ReceiverSound.receiver_level(gd, float(g[1]))
 			g.append(lv)
-			hiss = HISS_OPEN * lv * 0.6 + HISS
+			hiss = ReceiverSound.HISS_OPEN * lv * 0.6 + ReceiverSound.HISS
 		elif String(gd["kind"]) == "unpowered":
 			dead = true
 	if dead:
@@ -422,185 +394,25 @@ func _storm(d: Dictionary, u: float, f_ss: float, level: float) -> float:
 	var kind := String(d.get("storm", "popcorn"))
 	var seed := int(d.get("seed", 0))
 	if kind == "surf":
-		var x := _kit.noise() * SURF * level
+		var x := _kit.noise() * ReceiverSound.SURF * level
 		_ss[0] += f_ss * _ss[1]
 		_ss[1] += f_ss * (x - _ss[0] - 0.7 * _ss[1])
 		return float(_ss[1]) * 1.6 + x * 0.25
 	# Pops: in each slot a pop as likely as the cluster's rate says - begun as a burst of its own, so it rings a moment
-	var slot := int(floor(u / POP_SLOT))
+	var slot := int(floor(u / ReceiverSound.POP_SLOT))
 	if slot != _pop_slot:
 		_pop_slot = slot
-		var p := POP_RATE * POP_SLOT * level
+		var p := ReceiverSound.POP_RATE * ReceiverSound.POP_SLOT * level
 		if hash01(seed, slot) < p:
-			var a := POP * lerpf(0.3, 1.0, hash01(seed + 7, slot)) * receiver_share
-			_kit.burst(lerpf(900.0, 3200.0, hash01(seed + 11, slot)), 0.6, POP_LEN, a, Vector2(0.62, 0.78))
+			var a := ReceiverSound.POP * lerpf(0.3, 1.0, hash01(seed + 7, slot)) * receiver_share
+			_kit.burst(lerpf(900.0, 3200.0, hash01(seed + 11, slot)), 0.6, ReceiverSound.POP_LEN, a, Vector2(0.62, 0.78))
 	return 0.0
-
-
-## How open the receiver is [param u] seconds into [param d], a stretch of it in the desk's plan (`{t, t1, storm, seed,
-## under}`, [method DispatchFormat._build_receiver]): its storm's level, brought down to [constant UNDER] where a voice is
-## said over it (`under`, `[from, to]` in seconds into it). A pure function of them; the sound and the needle both follow.
-static func receiver_level(d: Dictionary, u: float) -> float:
-	var lv := storm_level(String(d.get("storm", "popcorn")), u, int(d.get("seed", 0)), float(d["t1"]) - float(d["t"]))
-	var over := 0.0
-	for s in d.get("under", []):
-		var a := float((s as Array)[0])
-		var b := float((s as Array)[1])
-		over = maxf(over, clampf((u - a) / UNDER_EASE + 1.0, 0.0, 1.0) * clampf((b - u) / UNDER_EASE + 1.0, 0.0, 1.0))
-	return lv * lerpf(1.0, UNDER, smoothstep(0.0, 1.0, over))
-
-
-## How hard a voice said over the receiver moves its needle and trace [param u] seconds into [param d] (0-1): each of its
-## `words` (`[from, to]` in seconds into it) a swell a syllable, nothing between them.
-static func voice_level(d: Dictionary, u: float) -> float:
-	for w in d.get("words", []):
-		var a := float((w as Array)[0])
-		var b := float((w as Array)[1])
-		if u >= a and u < b:
-			var syllables := maxf(1.0, roundf((b - a) / SYLLABLE))
-			return 0.5 + 0.5 * absf(sin(PI * syllables * (u - a) / maxf(b - a, 0.01)))
-	return 0.0
-
-
-## How hard a storm is at [param u] seconds of [param span] (0-1), a pure function of them and [param seed]; its sound and
-## the receiver's needle both follow. Io-B's in clusters of pops, busy and quiet, each easing into the next; Io-A's in long
-## swells. Both open and close
-## over their first and last half second.
-static func storm_level(kind: String, u: float, seed: int, span := 1e9) -> float:
-	var edge := clampf(u / 0.5, 0.0, 1.0) * clampf((span - u) / 0.5, 0.0, 1.0)
-	if kind == "surf":
-		var s := 0.0
-		var k := 0
-		var t := 0.0
-		while k < 64:
-			var len := lerpf(SWELL.x, SWELL.y, hash01(seed + 3, k))
-			if u < t + len:
-				var w := (u - t) / len
-				var crest := lerpf(0.45, 1.0, hash01(seed + 5, k))
-				s = crest * pow(sin(PI * w), 1.6)
-				break
-			t += len
-			k += 1
-		return clampf(0.18 + 0.82 * s, 0.0, 1.0) * edge
-	# clusters: each a stretch of [constant CLUSTER] seconds, busy or quiet, eased into the next - never switched, which
-	# would gate the hiss with it several times a second
-	var x := u / CLUSTER
-	var c := int(floor(x))
-	return lerpf(_cluster(seed, c), _cluster(seed, c + 1), smoothstep(0.0, 1.0, x - float(c))) * edge
-
-
-## How busy a storm's cluster [param c] is: most are (0.5 to 1), the rest quiet ([constant CLUSTER_QUIET]).
-static func _cluster(seed: int, c: int) -> float:
-	return lerpf(0.5, 1.0, hash01(seed + 17, c)) if hash01(seed + 13, c) < 0.62 else CLUSTER_QUIET
-
-
-## The receiver's own sound for what draws it as it is (the scope, [DispatchScope]): how long its filters are run before the
-## first sample shown (s), how long a pop is followed after it begins (s), and the share of each side the receiver is heard
-## at, as one.
-const WAVE_WARM := 0.006
-const POP_TAIL := 0.024
-const RX := 0.7
-
-
-## The receiver's own sound - its hiss and the storm it is open on, as [method _run] makes them - for the [param n] samples
-## at [param rate] up to show time [param t], mono: the same filters (made for [param rate]), the same levels, Io-B's pops in
-## the very slots and sizes [method _storm] begins them, a noise of its own; at [param share] of its level ([member
-## receiver_share]), silent where not [param powered]. [param open]: the receiver's stretches ([method
-## DispatchFormat._build_receiver]). A pure function of them.
-static func receiver_wave(open: Array, t: float, n: int, rate: int, share: float, powered: bool) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	out.resize(maxi(n, 0))
-	if not powered or share <= 0.0 or n <= 0:
-		return out
-	var dt := 1.0 / float(rate)
-	var warm := int(WAVE_WARM * float(rate))
-	var first := int(round(t * float(rate))) - n + 1
-	var t0 := float(first - warm) * dt
-	var t1 := float(first + n - 1) * dt
-	var o := {}
-	for s in open:
-		if float(s["t"]) <= t1 and t0 < float(s["t1"]):
-			o = s
-			break
-	# its level at a few moments across the window (it moves over seconds)
-	var lv := PackedFloat32Array()
-	for k in 5:
-		var at := lerpf(t0, t1, float(k) / 4.0)
-		var inside := not o.is_empty() and at >= float(o["t"]) and at < float(o["t1"])
-		lv.append(receiver_level(o, at - float(o["t"])) if inside else 0.0)
-	var surf := String(o.get("storm", "")) == "surf"
-	var f_hs := 2.0 * sin(PI * minf(2400.0, float(rate) / 6.5) / float(rate))
-	var f_ss := 2.0 * sin(PI * minf(900.0, float(rate) / 6.5) / float(rate))
-	var h0 := 0.0
-	var h1 := 0.0
-	var s0 := 0.0
-	var s1 := 0.0
-	var span := float(n + warm - 1)
-	for k in n + warm:
-		var idx := first - warm + k
-		var ts := float(idx) * dt
-		var inside := not o.is_empty() and ts >= float(o["t"]) and ts < float(o["t1"])
-		var x4 := float(k) / maxf(span, 1.0) * 4.0
-		var i4 := mini(int(x4), 3)
-		var level := lerpf(lv[i4], lv[i4 + 1], x4 - float(i4)) if inside else 0.0
-		var hx := _white(idx, 1) * (HISS_OPEN * level * 0.6 + HISS if inside else HISS) * share
-		h0 += f_hs * h1
-		h1 += f_hs * (hx - h0 - 1.1 * h1)
-		var v := h1 * RX
-		if surf and inside:
-			var x := _white(idx, 2) * SURF * level
-			s0 += f_ss * s1
-			s1 += f_ss * (x - s0 - 0.7 * s1)
-			v += (s1 * 1.6 + x * 0.25) * share * RX
-		if k >= warm:
-			out[k - warm] = v
-	if not o.is_empty() and not surf:
-		_pops_into(out, o, first, rate, share)
-	return out
-
-
-## Io-B's pops that ring in the window of [param out] (its first sample [param first], at [param rate]) laid into it: each in
-## the slot and of the size [method _storm] begins it, a burst of noise rung through its band and dying away.
-static func _pops_into(out: PackedFloat32Array, o: Dictionary, first: int, rate: int, share: float) -> void:
-	var seed := int(o.get("seed", 0))
-	var dt := 1.0 / float(rate)
-	var t0 := float(first) * dt - float(o["t"])
-	var t1 := float(first + out.size() - 1) * dt - float(o["t"])
-	var span := float(o["t1"]) - float(o["t"])
-	for slot in range(int(floor((t0 - POP_TAIL) / POP_SLOT)), int(floor(t1 / POP_SLOT)) + 1):
-		var u := float(slot) * POP_SLOT
-		if u < 0.0 or u >= span:
-			continue
-		if hash01(seed, slot) >= POP_RATE * POP_SLOT * receiver_level(o, u):
-			continue
-		var a := POP * lerpf(0.3, 1.0, hash01(seed + 7, slot)) * share
-		var fc := lerpf(900.0, 3200.0, hash01(seed + 11, slot))
-		var f := 2.0 * sin(PI * minf(fc, float(rate) / 6.5) / float(rate))
-		var kd := exp(-1.0 / (POP_LEN * float(rate)))
-		var lo := 0.0
-		var bd := 0.0
-		var at := int(round((float(o["t"]) + u) * float(rate)))
-		for idx in range(at, mini(at + int(POP_TAIL * float(rate)), first + out.size())):
-			var x := _white(idx, 3 + slot % 7) * a
-			lo += f * bd
-			bd += f * (x - lo - 0.6 * bd)
-			a *= kd
-			if idx >= first:
-				out[idx - first] += bd * RX
-
-
-## A noise sample in [-1, 1) for sample [param i] and [param salt], the same every time: an integer mix.
-static func _white(i: int, salt: int) -> float:
-	var h := (i * 73856093) ^ (salt * 19349663)
-	h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
-	h = h ^ (h >> 16)
-	return float(h & 0xFFFF) / 32768.0 - 1.0
 
 
 ## The ring the far end sends back, [param u] seconds after dialing ended: a pair of short rings a cycle, quiet in the earpiece.
 func _ringback(u: float) -> float:
-	var cyc := fposmod(u, DispatchScript.RING_CYCLE)
-	var on := cyc < RINGBACK_PAIR[0] or (cyc >= RINGBACK_PAIR[0] + RINGBACK_PAIR[1] and cyc < DispatchScript.RING_ON)
+	var cyc := fposmod(u, PhonesPart.RING_CYCLE)
+	var on := cyc < RINGBACK_PAIR[0] or (cyc >= RINGBACK_PAIR[0] + RINGBACK_PAIR[1] and cyc < PhonesPart.RING_ON)
 	_ph[0] += TAU * float(RINGBACK[0]) / float(RATE)
 	_ph[1] += TAU * float(RINGBACK[1]) / float(RATE)
 	if not on:
@@ -621,9 +433,9 @@ func _bell(u: float) -> float:
 func _buzz(d: Dictionary, u: float) -> float:
 	var on := true
 	if String(d.get("pattern", "ring")) == "ring":
-		on = fposmod(u, DispatchScript.BUZZ_ON + DispatchScript.BUZZ_OFF) < DispatchScript.BUZZ_ON
+		on = fposmod(u, PhonesPart.BUZZ_ON + PhonesPart.BUZZ_OFF) < PhonesPart.BUZZ_ON
 	else:
-		on = u < DispatchScript.TEXT_BUZZ
+		on = u < PhonesPart.TEXT_BUZZ
 	_ph[2] += TAU * BUZZ_HZ / float(RATE)
 	if not on:
 		return 0.0
@@ -637,8 +449,8 @@ func _buzz(d: Dictionary, u: float) -> float:
 ## and its motor; between lines the paper fed; done, its last feed.
 func _printing(d: Dictionary, u: float) -> float:
 	var lines := int(d.get("lines", 1))
-	var lead := DispatchScript.PRINT_LEAD
-	var line := DispatchScript.PRINT_LINE
+	var lead := PrinterPart.LEAD
+	var line := PrinterPart.LINE
 	if u < lead:
 		return 0.0
 	var k := int(floor((u - lead) / line))
@@ -646,7 +458,7 @@ func _printing(d: Dictionary, u: float) -> float:
 	_ph[3] += TAU * PINS_HZ / float(RATE)
 	_ph[4] += TAU * MOTOR_HZ / float(RATE)
 	if k >= lines:
-		return sin(_ph[4]) * MOTOR * 0.6 if u - lead - float(lines) * line < DispatchScript.PRINT_FEED else 0.0
+		return sin(_ph[4]) * MOTOR * 0.6 if u - lead - float(lines) * line < PrinterPart.FEED else 0.0
 	var printing := w < 0.82
 	var s := sin(_ph[4]) * MOTOR
 	if printing:

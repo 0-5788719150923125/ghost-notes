@@ -8,7 +8,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Components](components.md) (18 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Scene catalog](scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Formats](formats.md) () - what a note is shown in.
-- [Format parts](parts.md) (9 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Format parts](parts.md) (20 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Filters](filters.md) (9 filters) - the post-process over the whole picture.
 - [Layers](layers.md) (22 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
@@ -466,12 +466,15 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`act_plan.gd`](../src/world/act_plan.gd) **ActPlan** - what a format's hands play, worked out ONE way for its card and its scene
 - [`attention_part.gd`](../src/world/attention_part.gd) **AttentionPart** - the world's eye turned to what the show attends to, a part any format with a world and a set names
 - [`bristles.gd`](../src/world/bristles.gd) **Bristles** - a brush's hairs
+- [`censor_part.gd`](../src/world/censor_part.gd) **CensorPart** - marked words hidden over the finished frame wherever the eye sees them on a screen
+- [`clock_part.gd`](../src/world/clock_part.gd) **ClockPart** - a flip clock over show time
 - [`contact_sounds.gd`](../src/world/contact_sounds.gd) **ContactSounds** - what hands do heard
 - [`drifts.gd`](../src/world/drifts.gd) **Drifts** - what the wind carries
 - [`effects.gd`](../src/world/effects.gd) **Effects** - air that moves and light that bursts
 - [`environment_part.gd`](../src/world/environment_part.gd) **EnvironmentPart** - what is round a format's world, a part any format with a 3D world names in its definition
 - [`environment_rig.gd`](../src/world/environment_rig.gd) **EnvironmentRig** - what is round a scene, dressed into it and kept there
 - [`face_form.gd`](../src/world/face_form.gd) **FaceForm** - a mask
+- [`films_part.gd`](../src/world/films_part.gd) **FilmsPart** - what a world's screens play over show time
 - [`flip_screen.gd`](../src/world/flip_screen.gd) **FlipScreen** - a recording camera's flip screen
 - [`fur_strands.gd`](../src/world/fur_strands.gd) **FurStrands** - a part's fur as strands
 - [`hand_acts.gd`](../src/world/hand_acts.gd) **HandActs** - what hands nobody sees do to the things of a format's world
@@ -484,17 +487,31 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`opening_part.gd`](../src/world/opening_part.gd) **OpeningPart** - how a format with a world of its own opens and closes
 - [`ornament_library.gd`](../src/world/ornament_library.gd) **OrnamentLibrary** - surfaces written by an agent, kept to wear on any prop
 - [`ornaments.gd`](../src/world/ornaments.gd) **Ornaments** - a surface written by an agent
+- [`oscilloscope.gd`](../src/world/oscilloscope.gd) **Oscilloscope** - what a receiver's oscilloscope draws (`ReceiverPart`)
+- [`phones_part.gd`](../src/world/phones_part.gd) **PhonesPart** - flip phones over show time
+- [`power_part.gd`](../src/world/power_part.gd) **PowerPart** - the grid a world runs on, over show time
+- [`printer_part.gd`](../src/world/printer_part.gd) **PrinterPart** - a dot-matrix printer over show time
 - [`prop_makes.gd`](../src/world/prop_makes.gd) **PropMakes** - the parts a scene gives a prop to play (a role
 - [`prop_rig.gd`](../src/world/prop_rig.gd) **PropRig** - a built prop's working parts, played by what its scene feeds it
 - [`props.gd`](../src/world/props.gd) **Props** - things built from a description
+- [`radar_part.gd`](../src/world/radar_part.gd) **RadarPart** - a radar's scope over show time
+- [`receiver_part.gd`](../src/world/receiver_part.gd) **ReceiverPart** - a shortwave receiver over show time
+- [`receiver_sound.gd`](../src/world/receiver_sound.gd) **ReceiverSound** - a shortwave receiver's own sound, as numbers
+- [`redaction.gd`](../src/world/redaction.gd) **Redaction** - words hidden over the picture, as an editor hides a name in a video after it was shot (`CensorPart`)
+- [`rests_part.gd`](../src/world/rests_part.gd) **RestsPart** - acts placed in the rests a voice leaves
 - [`rides.gd`](../src/world/rides.gd) **Rides** - what the table is aboard when the reading is somewhere that moves (a train, a car, a cart behind horses, a boat, a plane)
 - [`screen_part.gd`](../src/world/screen_part.gd) **ScreenPart** - a recording camera's flip screen in a format's world, a part a format with a camera among its things names
+- [`sdr_waterfall.gd`](../src/world/sdr_waterfall.gd) **SdrWaterfall** - what a little modern screen on a receiver shows (`ReceiverPart`)
 - [`set_part.gd`](../src/world/set_part.gd) **SetPart** - a set
 - [`shape_field.gd`](../src/world/shape_field.gd) **ShapeField** - a solid's signed distance, in its own space (meters)
 - [`show_opening.gd`](../src/world/show_opening.gd) **ShowOpening** - how a show at a table or a desk opens and closes, one way for both - the card table's (`TableFormat`), lifted out of it for the desk (`DeskFormat`)
 - [`soundscape.gd`](../src/world/soundscape.gd) **Soundscape** - what a place sounds like behind the reader - the wind, the sea, rain, a fire, a stream, the insects of a summer night
+- [`soundscape_synth.gd`](../src/world/soundscape_synth.gd) **SoundscapeSynth** - the synthesizer a `Soundscape` plays
 - [`stage_beams.gd`](../src/world/stage_beams.gd) **StageBeams** - beams of colored light from fixtures high over a scene (`Surroundings`' `beams`), as a stage's or a club's moving heads throw them
 - [`surroundings.gd`](../src/world/surroundings.gd) **Surroundings** - what is round a scene
+- [`tablet_part.gd`](../src/world/tablet_part.gd) **TabletPart** - a tablet over show time
+- [`terminal_part.gd`](../src/world/terminal_part.gd) **TerminalPart** - a terminal's glass over show time
+- [`terminal_program.gd`](../src/world/terminal_program.gd) **TerminalProgram** - a terminal running one program on a fixed screen, worked by ```terminal blocks
 - [`thing_library.gd`](../src/world/thing_library.gd) **ThingLibrary** - props kept to stand on any table
 - [`title_card.gd`](../src/world/title_card.gd) **TitleCard** - the channel's name over the picture while the intro holds, and its byline under it ("with Pen & Ink"), on a soft shade with a halo round every letter, so it reads over whatever is behind it
 - [`vessel.gd`](../src/world/vessel.gd) **Vessel** - the inside of a hollow part, what a liquid fills
@@ -661,18 +678,14 @@ A note read as a letter written by hand at a desk, one of the Format card's form
 A note played at a desk late at night in a hollow under the ground, seen from the chair: the script's marks read into the desk's actions and the voice's rests (calls, rings, texts, pings, the terminal's typed and shown blocks, the printer, the static), the desk and everything on it built by code (a beige terminal, a dozen labeled flip phones, a radar, a shortwave receiver, a printer, small screens), the roots grown over and across it, every sound synthesized, the format that turns its camera to whatever is active - one of the Format card's formats - and its own rows there. Design: next/dispatch.md.
 
 - [`dispatch.gd`](../src/dispatch/dispatch.gd) **DispatchFormat** - one desk, late at night, in a hollow under the ground, seen from the chair
-- [`dispatch_censor.gd`](../src/dispatch/dispatch_censor.gd) **DispatchCensor** - redacted words hidden over the picture, as an editor hides a name in a video after it was shot
 - [`dispatch_desk.gd`](../src/dispatch/dispatch_desk.gd) **DispatchDesk** - the Dispatch desk's own desk, as a prop on its Props card
 - [`dispatch_props.gd`](../src/dispatch/dispatch_props.gd) **DispatchProps** - the Dispatch desk's things as props
 - [`dispatch_roots.gd`](../src/dispatch/dispatch_roots.gd) **DispatchRoots** - the roots of the hollow
 - [`dispatch_rows.gd`](../src/dispatch/dispatch_rows.gd) **DispatchRows** - the Dispatch desk's rows on the Format card
-- [`dispatch_scope.gd`](../src/dispatch/dispatch_scope.gd) **DispatchScope** - what the receiver's oscilloscope draws
-- [`dispatch_screens.gd`](../src/dispatch/dispatch_screens.gd) **DispatchScreens** - what the desk's screens show, drawn in 2D: the terminal's text on black, the radar's sweep and blip, the oscilloscope's trace (each green unless the Props card picks its color, `set_inks`), ...
+- [`dispatch_screens.gd`](../src/dispatch/dispatch_screens.gd) **DispatchScreens** - what the desk's own little screens show, drawn in 2D: a phone's two screens and the tablet's
 - [`dispatch_script.gd`](../src/dispatch/dispatch_script.gd) **DispatchScript** - a note as the dispatch desk plays it
 - [`dispatch_set.gd`](../src/dispatch/dispatch_set.gd) **DispatchSet** - the desk and everything on it, built
 - [`dispatch_sounds.gd`](../src/dispatch/dispatch_sounds.gd) **DispatchSounds** - the desk, heard
-- [`dispatch_spectrum.gd`](../src/dispatch/dispatch_spectrum.gd) **DispatchSpectrum** - what the little modern screen on the receiver shows
-- [`dispatch_terminal.gd`](../src/dispatch/dispatch_terminal.gd) **DispatchTerminal** - the dispatch desk's terminal
 - [`dispatch_walk.gd`](../src/dispatch/dispatch_walk.gd) **DispatchWalk** - the reading of a note on the dispatch desk
 - [`screen_plays.gd`](../src/dispatch/screen_plays.gd) **ScreenPlays** - what a screen plays when a script says `play (terminal)
 

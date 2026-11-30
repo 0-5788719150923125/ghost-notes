@@ -232,8 +232,8 @@ func _run() -> void:
 		var img := stage.get_texture().get_image()
 		var path := "%s_t%06.1f.png" % [_out, float(want)]
 		img.save_png(path)
-		if _sdr and desk._screens.spectrum != null:
-			desk._screens.spectrum.get_texture().get_image().save_png(path.trim_suffix(".png") + "_sdr.png")
+		if _sdr and desk.receiver() != null:
+			desk.receiver().sdr_texture().get_image().save_png(path.trim_suffix(".png") + "_sdr.png")
 		var st := _spread(img)
 		if st < 0.02:
 			_flat += 1

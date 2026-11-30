@@ -76,6 +76,19 @@ var _soft := {}               # work index -> true: a part that changes (fills, 
 ## How far into the reading the show began (seconds; [member TablePlan.since]): a part that runs all the time keeps the
 ## reading's time - a clock scrubbed to the middle shows the middle's.
 var since := 0.0
+## PLACES THAT MOVE: a format's named transforms over show time, `{name: Callable(T) -> Transform3D}` in the set's space - a phone
+## held at the ear, in the frame of an eye the format moves. A carry's `place` ends there, turned as the place is, and what it
+## carried is held there as the place moves (the hand never quite still) until the next act takes it - or, `rests`, set there
+## and let go (a phone laid open on a desk); a carry's `from_place` begins wherever that place is as it goes. A moving place is
+## the format's to keep clear of what it must not touch.
+var places := {}
+## WAYS A FORMAT DRAWS ITSELF: `{name: Callable(u, T) -> Transform3D}`, the set's space - a way its format has always drawn for
+## one of its things (the Dispatch desk's mug to the mouth under a camera it moves), played by a `follow` act ([method _pose])
+## over its time, [param u] 0 to 1, at show time [param T]. Where two formats would draw the same way, it is a law of its own
+## instead.
+var paths := {}
+## How long a thing held at a place takes to come to its hold's sway, and to leave it before the next act (seconds).
+const PLACE_HOLD_IN := 0.6
 ## A probe's: whether each frame's cost is kept by section ([method _spent]), and what it came to.
 var profiling := false
 var profile := {}
@@ -1409,11 +1422,13 @@ func _chains() -> void:
 		var run: Array = []
 		for e in _chan[ch]:
 			var law := String(((e as Dictionary)["track"] as Dictionary)["law"])
-			if not law in ["carry", "path"] \
+			var moving := ((e as Dictionary)["track"] as Dictionary).has("place") \
+				or ((e as Dictionary)["track"] as Dictionary).has("from_place")
+			if not law in ["carry", "path"] or moving \
 				or (not run.is_empty() and absf(float(e["s0"]) - float((run.back() as Dictionary)["s1"])) > CHAIN_GAP):
 				_through(run)
 				run = []
-			if law in ["carry", "path"]:
+			if law in ["carry", "path"] and not moving:
 				run.append(e)
 		_through(run)
 
@@ -1475,6 +1490,11 @@ func value(ch: String, t: float) -> Variant:
 	if last.is_empty():
 		return _run_value(ch, t)
 	if t >= float(last["s1"]):
+		# Held at a place that moves, as it moves ([member places])
+		if (last["track"] as Dictionary).has("place") and String((last["track"] as Dictionary)["law"]) == "carry":
+			var held: Variant = _held_at_place(last, next, t)
+			if held != null:
+				return held
 		# A part that runs goes on running from where an act let it go: a clock set by hand keeps time after
 		if last["end"] is float and _runs_of.has(ch):
 			return float(last["end"]) + float(_run_value(ch, t)) - float(_run_value(ch, float(last["s1"])))
@@ -1506,6 +1526,11 @@ func _eval(e: Dictionary, tau: float, T: float) -> Variant:
 func _pose(e: Dictionary, tau: float, d: float, T: float) -> Transform3D:
 	var tr: Dictionary = e["track"]
 	var from: Transform3D = e["from"]
+	# ...from a place that moves: wherever it is as the move goes ([member places])
+	if tr.has("from_place"):
+		var was: Variant = _place_at(String(tr["from_place"]), T)
+		if was is Transform3D:
+			from = was
 	var ch := String(tr["_ch"])
 	var x0: Transform3D = _rest.get(ch, Transform3D.IDENTITY)
 	var wi := int(tr.get("_wi", -1))
@@ -1527,6 +1552,13 @@ func _pose(e: Dictionary, tau: float, d: float, T: float) -> Transform3D:
 				else (r_from if tr.has("to") else Basis.IDENTITY)
 			if not tr.has("to"):
 				r_to = _home_of(tr, float(e["t0"]) + w.y * d).basis.orthonormalized() * r_to
+			# ...or to a place that moves, turned as it is there, in the air: no room looked for, nothing set down
+			var dest: Variant = _place_at(String(tr["place"]), T) if tr.has("place") else null
+			if dest is Transform3D:
+				var at_place: Transform3D = dest
+				r_to = (at_place.basis * x0.basis.inverse()).orthonormalized()
+				to = at_place * (x0.affine_inverse() * q0)
+				e["_room"] = Vector3.ZERO
 			# ...where there is room for it ([method _room]), as it will stand there - set down on what is under it first
 			var pc := Time.get_ticks_usec() if profiling else 0
 			if not e.has("_room"):
@@ -1589,6 +1621,21 @@ func _pose(e: Dictionary, tau: float, d: float, T: float) -> Transform3D:
 					e["_down"] = _settle(tr, _rebuilt(r_to.orthonormalized(), to, q0, x0), float(e["t0"]) + w.y * d)
 					_spent("carry: room and set-down", pc)
 				out.origin.y += float(e["_down"]) * s
+		"follow":
+			# Along a way its format draws ([member paths]), from its start to its end
+			var way: Variant = paths.get(String(tr.get("path", "")))
+			if way is Callable:
+				out = (way as Callable).call(u, T)
+		"buzz":
+			# Shaken where it stands while it is on (a phone ringing in its row, rattling against its neighbors), still while it
+			# is off; back where it was at the end
+			var on := float(tr.get("on", 1.0))
+			var off := float(tr.get("off", 0.0))
+			if tau < d and fposmod(tau, maxf(on + off, 1e-3)) < on:
+				var j := T * float(tr.get("rate", 37.0))
+				var m := float(tr.get("shake", 0.1)) * 0.01
+				out = from.translated(Vector3(sin(j * 1.7) * m, 0.0, cos(j * 2.3) * m))
+				out.basis = out.basis * Basis(Vector3.UP, deg_to_rad(sin(j * 3.1) * float(tr.get("twist", 0.0))))
 		"path":
 			var keys: Array = tr["keys"]
 			var seed := int(tr.get("_hand", 0))
@@ -2641,6 +2688,45 @@ func schedule(sched: Array, parse: Dictionary, said0: PackedFloat32Array, said1:
 	_spent("plan: placing the acts", c0)
 	_after_scheduling(now)
 	_timelines()
+
+
+## When each act runs, placed by the format itself ([param out]: `[{i, t0, t1}]`, each act's index into [member acts] and when
+## it runs) - a desk that acts in the rests its voice leaves, where [method schedule] is the table's beats under its words. As
+## schedule's: a plan the same as the last changes nothing; [param now], what has begun by then.
+func place_runs(out: Array, now: float) -> void:
+	var placed := out.duplicate()
+	placed.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
+	_last_now = now
+	var key := str(placed.map(func(r: Dictionary) -> Vector3: return Vector3(float(r["i"]), float(r["t0"]), float(r["t1"]))))
+	if key == _plan_key:
+		return
+	_plan_key = key
+	runs = placed
+	_after_scheduling(now)
+	_timelines()
+
+
+## Place [param name] at show time [param T] ([member places]): its transform, null where no such place is.
+func _place_at(name: String, T: float) -> Variant:
+	var c: Variant = places.get(name)
+	return (c as Callable).call(T) if c is Callable else null
+
+
+## Held at the place a carry [param e] took its thing to, at [param t] (until [param next] takes it): the place as it is now,
+## the hand holding it drifting as it settles there and easing still before the next act - null where the place is gone.
+func _held_at_place(e: Dictionary, next: Dictionary, t: float) -> Variant:
+	var tr: Dictionary = e["track"]
+	var at: Variant = _place_at(String(tr["place"]), t)
+	if not (at is Transform3D):
+		return null
+	if tr.get("rests", false):
+		return at
+	var up := smoothstep(0.0, PLACE_HOLD_IN, t - float(e["s1"]))
+	if not next.is_empty():
+		up *= smoothstep(0.0, PLACE_HOLD_IN, float(next["s0"]) - t)
+	var dr: Array = Hands.drift(t, int(tr.get("_hand", 0)), up * Hands.HOLD_SWAY)
+	var x: Transform3D = at
+	return Transform3D((dr[1] as Basis) * x.basis, x.origin + (dr[0] as Vector3))
 
 
 ## When a word not yet heard will end, guessed (a Callable of its spoken index, seconds): from the last

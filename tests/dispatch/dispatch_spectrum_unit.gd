@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## Test for the receiver's SDR screen ([DispatchSpectrum], next/dispatch.md). It holds:
+## Test for the receiver's SDR screen ([SdrWaterfall], next/dispatch.md). It holds:
 ##
 ## - the receiver's filter shows: idle, the band inside its passband is brighter than past its edges;
 ## - a storm lifts the band: Io-B's crackle over the bare hiss, its rows with a pop [DispatchSounds] plays brighter than those
@@ -18,7 +18,7 @@ extends "res://tests/unit_case.gd"
 ##
 ## Run: a unit of tests/dispatch/dispatch_units_check.gd (`-- --only=dispatch_spectrum_unit`)
 
-const S := preload("res://src/dispatch/dispatch_spectrum.gd")
+const S := preload("res://src/world/sdr_waterfall.gd")
 
 var _fails: Array = []
 
@@ -46,7 +46,7 @@ func _init() -> void:
 	for r in range(int(11.0 * S.ROW_RATE), int(19.0 * S.ROW_RATE)):
 		var t := float(r) / S.ROW_RATE
 		var u := t - 10.0
-		var lv := DispatchSounds.receiver_level(crackle, u)
+		var lv := ReceiverSound.receiver_level(crackle, u)
 		var row := S.row_at(t, open, none, true)
 		if S.pop_in(crackle, u, 1.0 / S.ROW_RATE, lv) > 0.0:
 			with_pop += _inside(row)
@@ -63,7 +63,7 @@ func _init() -> void:
 	var lo := 2.0
 	for r in range(int(31.0 * S.ROW_RATE), int(49.0 * S.ROW_RATE)):
 		var t := float(r) / S.ROW_RATE
-		var lv := DispatchSounds.storm_level("surf", t - 30.0, 9, 20.0)
+		var lv := ReceiverSound.storm_level("surf", t - 30.0, 9, 20.0)
 		if lv > hi:
 			hi = lv
 			crest = t
@@ -146,7 +146,7 @@ func _init() -> void:
 	var rig := PropRig.new(b) if b.get("node") is Node3D else null
 	var face: Dictionary = rig.face_part("screen") if rig != null else {}
 	var size: Vector2 = face.get("size", Vector2.ZERO)
-	var shape := float(DispatchScreens.SPECTRUM_SIZE.x) / float(DispatchScreens.SPECTRUM_SIZE.y)
+	var shape := float(ReceiverPart.SPECTRUM_SIZE.x) / float(ReceiverPart.SPECTRUM_SIZE.y)
 	_ok(rig != null and rig.face("screen") != null and size.y > 0.0 and absf(size.x / size.y - shape) < 0.02,
 		"the SDR's make has its screen at the picture's proportions (%s)" % str(size))
 	if rig != null:

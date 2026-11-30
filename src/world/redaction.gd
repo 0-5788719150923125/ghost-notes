@@ -1,12 +1,13 @@
 extends Node2D
-class_name DispatchCensor
+class_name Redaction
 
-## DispatchCensor - redacted words hidden over the picture, as an editor hides a name in a video after it was shot
-## (next/dispatch.md; [constant DispatchScript.REDACT]). The terminal draws every word as written; this is drawn over the
-## desk's finished frame, after the 3D, and covers each redacted run with a box cracked along a few long straight lines
-## into large flat shards, each the average color of the frame under it (`shaders/dispatch_redact.gdshader`).
+## Redaction - words hidden over the picture, as an editor hides a name in a video after it was shot ([CensorPart]). A screen
+## draws every word as written; this is drawn over the finished frame, after the 3D, and covers each redacted run with a box
+## cracked along a few long straight lines into large flat shards, each the average color of the frame under it
+## (`shaders/dispatch_redact.gdshader`).
 ##
-## A run is on the terminal unless it names its own screen (`glass`, `curve`, `size` and `line`: the radar's coordinates). The box
+## A run is on the glass [method cover] is handed unless it names its own (`glass`, `curve`); each says its screen's `size` and
+## its `line` (px). The box
 ## belongs to the frame, not the glass: each run's rect on its screen (padded; runs that then touch become one, [method groups])
 ## is carried through the glass's bulge and the camera ([method on_glass], [method seen_along]), and the box is the rect round it
 ## turned to the words' own baseline as the camera sees it (a tilted scope's coordinates get a tilted box). It follows a beat
@@ -21,7 +22,7 @@ const DEPTH := 6
 const NODES := 63
 const LEAVES := 64
 const SHADER := "res://shaders/dispatch_redact.gdshader"
-## How far past the words a box reaches on the terminal, in its lines: sideways (into the space before and after them, not
+## How far past the words a box reaches on its screen, in its lines: sideways (into the space before and after them, not
 ## the next letter: at 0.6 "search" loses its "h"), and up and down from the letters' middle (short of the next line's
 ## letters, so a word left showing beside, above or below is still read).
 const PAD_X := 0.3
@@ -31,8 +32,10 @@ const HALF_H := 0.62
 const LAG := 0.09
 const WAVER := 0.08
 const STEP_RATE := 11.0
-## A shard's longest length, in the terminal's px (a screen's own in proportion to its line): about three letters.
+## A shard's longest length (px) on a screen whose line is SHARD_LINE px (a screen's own in proportion to its line): about
+## three letters.
 const SHARD := 56.0
+const SHARD_LINE := 33.0
 
 ## This frame's boxes: `{center: Vector2, half: Vector2, angle: float (px; the box turned by its angle round its center),
 ## rect: Rect2 (the upright rect round it), key: int, aspect: float}`.
@@ -44,16 +47,15 @@ var _mat := ShaderMaterial.new()
 
 
 func _init() -> void:
-	name = "DispatchCensor"
+	name = "Redaction"
 	_mat.shader = load(SHADER)
 	material = _mat
 	visible = false
 
 
-## Hide [param runs] ({rect, key} on the terminal, [method DispatchScreens.redactions], or on a screen of their own, [method
-## DispatchScreens.radar_redactions]) where [param cam] sees them on [param glass] (its face bulged by [param curve]; a run's
-## own `glass` and `curve` where it names them) at show time [param now]: each group's box eased from where it was,
-## wavered, never short of the words' own rect; the shader's arrays pushed whole.
+## Hide [param runs] ({rect, key, size, line} on a screen) where [param cam] sees them on [param glass] (its face bulged by [param
+## curve]; a run's own `glass` and `curve` where it names them) at show time [param now]: each group's box eased from where it
+## was, wavered, never short of the words' own rect; the shader's arrays pushed whole.
 func cover(runs: Array, glass: MeshInstance3D, curve: float, cam: Camera3D, now: float) -> void:
 	var dt := now - _last
 	_last = now
@@ -69,7 +71,7 @@ func cover(runs: Array, glass: MeshInstance3D, curve: float, cam: Camera3D, now:
 		var on: MeshInstance3D = g.get("glass", glass)
 		if on == null:
 			continue
-		var size: Vector2 = g.get("size", Vector2(DispatchScreens.TERM_SIZE))
+		var size: Vector2 = g["size"]
 		var exact := seen_along(g["rect"], on, float(g.get("curve", curve)), cam, size)
 		if exact.is_empty() or boxes.size() >= MOST:
 			continue
@@ -93,7 +95,7 @@ func cover(runs: Array, glass: MeshInstance3D, curve: float, cam: Camera3D, now:
 		next[key] = {"center": at.get_center().rotated(angle), "half": at.size * 0.5, "angle": angle}
 		var r := g["rect"] as Rect2
 		if not _cracks.has(key):
-			var shard := SHARD / DispatchScreens.TERM_LINE * float(g.get("line", DispatchScreens.TERM_LINE))
+			var shard := SHARD / SHARD_LINE * float(g["line"])
 			_cracks[key] = cracks(key, r.size.x / r.size.y, shard / r.size.y)
 		box["rect"] = upright(box)
 		box["key"] = key
@@ -187,7 +189,7 @@ static func inside(b: Dictionary, p: Vector2, grow := 0.0) -> bool:
 static func groups(runs: Array) -> Array:
 	var out: Array = []
 	for r in runs:
-		var line := float(r.get("line", DispatchScreens.TERM_LINE))
+		var line := float(r["line"])
 		var q: Rect2 = r["rect"]
 		var mid := q.get_center().y
 		var g: Dictionary = (r as Dictionary).duplicate()
@@ -214,10 +216,10 @@ static func groups(runs: Array) -> Array:
 	return out
 
 
-## Where pixel [param px] of a screen [param screen] px across (the terminal's unless given) is shown on [param glass], in the
+## Where pixel [param px] of a screen [param screen] px across is shown on [param glass], in the
 ## world: a face standing at its middle (a make's, its size in its `size` meta, or a quad) that `shaders/dispatch_screen.gdshader`
 ## bulges by [param curve], showing the face's point b at the quad's c where c (1 + curve |c|^2 / 2) = b.
-static func on_glass(px: Vector2, glass: MeshInstance3D, curve: float, screen := Vector2(DispatchScreens.TERM_SIZE)) -> Vector3:
+static func on_glass(px: Vector2, glass: MeshInstance3D, curve: float, screen: Vector2) -> Vector3:
 	var b := px / screen * 2.0 - Vector2.ONE
 	var c := b
 	for _i in 10:
@@ -230,7 +232,7 @@ static func on_glass(px: Vector2, glass: MeshInstance3D, curve: float, screen :=
 ## followed through the bulge, in the frame), angle (of its baseline, its left middle to its right middle), center, half (the
 ## rect round the points turned to that angle)}`; empty when any of it is behind the camera.
 static func seen_along(r: Rect2, glass: MeshInstance3D, curve: float, cam: Camera3D,
-	screen := Vector2(DispatchScreens.TERM_SIZE)) -> Dictionary:
+	screen: Vector2) -> Dictionary:
 	var pts := PackedVector2Array()
 	for k in 16:
 		var u := float(k % 4) / 4.0
@@ -251,10 +253,10 @@ static func seen_along(r: Rect2, glass: MeshInstance3D, curve: float, cam: Camer
 	return {"points": pts, "angle": angle, "center": own.get_center().rotated(angle), "half": own.size * 0.5}
 
 
-## The upright rect round [param r] (px on a screen [param screen] across, the terminal's unless given) in [param cam]'s
+## The upright rect round [param r] (px on a screen [param screen] across) in [param cam]'s
 ## frame, its edges followed through the bulge; empty when any of it is behind the camera.
 static func seen(r: Rect2, glass: MeshInstance3D, curve: float, cam: Camera3D,
-	screen := Vector2(DispatchScreens.TERM_SIZE)) -> Rect2:
+	screen: Vector2) -> Rect2:
 	var out := Rect2()
 	var first := true
 	for k in 16:
@@ -278,7 +280,7 @@ static func waver(key: int, edge: int, now: float) -> float:
 	var p1 := float(h & 0xffff) / 65535.0 * TAU
 	var p2 := float((h >> 16) & 0xffff) / 65535.0 * TAU
 	var slow := 0.5 + 0.5 * (0.6 * sin(now * 1.7 + p1) + 0.4 * sin(now * 3.9 + p2))
-	return clampf(0.7 * slow + 0.3 * DispatchSounds.hash01(h, floori(now * STEP_RATE)), 0.0, 1.0)
+	return clampf(0.7 * slow + 0.3 * _unit(h, floori(now * STEP_RATE)), 0.0, 1.0)
 
 
 ## A box's cracks for [param key], on a box [param aspect] wide to its one high: a tree of straight lines, each right
@@ -382,3 +384,8 @@ static func shard(lines: PackedVector3Array, p: Vector2) -> int:
 		var k := lines[n]
 		n = 2 * n + (1 if k.x * p.x + k.y * p.y + k.z < 0.0 else 2)
 	return n
+
+
+## A number from 0 to 1 for [param seed] and [param k], the same every time.
+static func _unit(seed: int, k: int) -> float:
+	return float(absi(hash([seed, k])) % 100003) / 100003.0

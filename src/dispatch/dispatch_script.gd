@@ -112,7 +112,7 @@ class_name DispatchScript
 ##                                     black. A said line opening on a time (`22:54.`) more than five minutes off the
 ##                                     clock, by a steady voice's estimate, is warned of.
 ##
-## The terminal is one program on a fixed screen, worked through ```terminal blocks ([DispatchTerminal] says every line kind):
+## The terminal is one program on a fixed screen, worked through ```terminal blocks ([TerminalProgram] says every line kind):
 ## commands typed on the command line, panels kept by id that come back as they last stood, lines typed into them, rows changed in
 ## place, waits and alerts, the desk's marks at their points. A block is silent and the voice waits for it, except a `type:` line,
 ## typed and said behind the keys as the room's words; `type (Name):` says it in that voice. A block's last `key:` lines that the
@@ -129,8 +129,8 @@ class_name DispatchScript
 ## that turn is heard through, over what the desk works out from its phones.
 ##
 ## Redacted words, on any line of a terminal block but a said one: `NAME ........ <!-- redact: DOE, JANE -->`. The words are
-## put up as any others and hidden over the camera's finished picture ([DispatchCensor]), never replaced by a word. A
-## redacted character travels as itself moved into a private plane of Unicode ([constant REDACT_BASE]), so typing,
+## put up as any others and hidden over the camera's finished picture ([CensorPart]), never replaced by a word. A
+## redacted character travels as itself moved into a private plane of Unicode ([constant TerminalProgram.REDACT_BASE]), so typing,
 ## wrapping, scrolling and a strike count it as the one character it is; the screens take it back out ([method
 ## unredacted]). A `type:` line is said, and the voice cannot say what is hidden: there the mark is warned of and its words
 ## left out.
@@ -170,9 +170,7 @@ const SAID := "(?m)^[ \\t]*<!--\\s*said\\s*:\\s*([^>]*?)\\s*-->[ \\t]*$"
 const FENCE_OPEN := "^\\s*```\\s*(terminal|page)\\s*$"
 const FENCE_CLOSE := "^\\s*```\\s*$"
 ## Words redacted inside a shown block or a session: group 1 the words.
-const REDACT := "<!--\\s*redact\\s*:\\s*([\\s\\S]*?)\\s*-->"
 ## A redacted character is itself moved up by this much (Supplementary Private Use Area-A, U+F0000-U+FFFFD).
-const REDACT_BASE := 0xF0000
 ## Own-line marks the voice reads: a hesitation, a delivery.
 const VOICE_LINE := "^\\s*(?:<!--\\s*(?:hesitation|delivery)\\b(?:(?!-->)[\\s\\S])*?-->\\s*)+$"
 const HESITATION := Manuscript.HESITATION
@@ -189,25 +187,10 @@ const FILM_SCREENS := ["terminal", "feed", "satellite", "tv"]
 ## ([constant VoiceFX.HEARD]).
 const RECEIVER := "receiver"
 
-## The tablet (seconds): picked up and its screen woken; laid back down; a key of an address typed, then the page loading; a link
-## looked at before it is tapped; a page come up looked at before anything else, or one come back to (reloaded, or by the
-## back arrow). A search typed into a page's own box: the box found and tapped, the hand over the keys, its words at the
-## tablet format's pace ([method TabletScript.char_times]), then looked over before they are entered. A new tab: its plus
-## tapped and the blank tab looked at. A reply typed into a page's message box: the box found and tapped before its words,
-## and after them its Send pressed and the box seen empty (an action `sent`, nothing but the voice's rest for it).
-const TABLET_UP := 1.2
-const TABLET_DOWN := 1.8
-const TABLET_KEY := 0.11
-const TABLET_GO := 0.6
-const TABLET_TAP := 1.4
-const TABLET_LOOK := 2.5
-const TABLET_AGAIN := 1.0
-const TABLET_BOX := 1.2
-const TABLET_HAND := 0.4
-const TABLET_ENTER := 0.7
+## The tablet: a new tab's plus tapped and the blank tab looked at; a reply's Send pressed and the box seen empty (the rest of its
+## timings are its own, [TabletPart]).
 const TABLET_TAB := 1.2
-const TABLET_POST := 1.8
-const TABLET_SENT := REPLY_SEND + 0.6
+const TABLET_SENT := PhonesPart.REPLY_SEND + 0.6
 ## What stands in a page for its video player (`<!-- player -->`): a picture by this name.
 const PLAYER := "\uE0F7 the video player"
 ## `reply:`'s word for the tablet's page, and what the walk keeps for it (no phone's label: those are in capitals).
@@ -215,47 +198,12 @@ const TABLET_REPLY := "tablet"
 ## What a `replay:` can play the room's earlier words through: each a band of [constant VoiceFX.HEARD] of the same name.
 const REPLAY_THROUGH := ["tablet", "tv"]
 ## The timing of each action (seconds). `rest` is what the voice waits for it; an action may move on past its rest,
-## under the next words (`len`). A phone: out of its row, opened and to the ear; dialed; the two rings in the earpiece,
-## each a pair of short rings on a cycle, answered as the second's pair ends; answered at once when it was ringing;
-## picked back up off the desk; the one in hand laid down open on the desk first; snapped shut and home. Each move of a phone
-## is long enough for the farthest phone's way with the camera on the whole desk at the show audit's pace ([method
-## ShowAudit.least_secs]); the desk takes longer where its way is longer ([method DispatchFormat._phone_secs]).
-const LIFT := 1.9
-const DIAL := 1.3
-## Speed dial, inside the dialing ([constant DIAL]): every phone's one contact is on 1 - held, then Send, and up to the ear.
-const SPEED_PRESS := 0.15
-const SPEED_HOLD := 0.45
-const SEND_AT := 0.72
-const TO_EAR := 0.5
-const RING_CYCLE := 2.6
-const RING_ON := 1.0
-const RINGS := 2
-const ANSWER := 0.35
-const PICK_UP := 1.6
-const LAY_DOWN := 1.6
-const HANG_UP := 1.9
-const HANG_UP_REST := 0.7
-## An incoming ring: a buzz this long, then quiet this long, rung this many times before a call answers it, and this
-## many when nobody does.
-const BUZZ_ON := 0.8
-const BUZZ_OFF := 0.6
-const BUZZES := 2
-const BUZZES_OUT := 4
-## A text: its chime and buzz; the phone up out of its row and open, held to be read; long enough to read it (seconds a
-## word, and a beat); and back down to its row, unless it texts again within [constant TEXT_AGAIN], when it stays up.
-const TEXT_BUZZ := 0.5
-const TEXT_CHIME := 0.6
-const READ_LIFT := 1.8
-const READ_WORD := 0.32
-const READ_BEAT := 0.9
-const READ_DOWN := 1.8
-const TEXT_AGAIN := 9.0
+## under the next words (`len`). A phone's own are its part's ([PhonesPart]).
 ## A reply, typed into the phone in hand on its keypad before it is said: a beat before its first key, its keys at a practiced
 ## thumb's pace on a phone's keys (characters a second, on the whole: each letter takes as long as its presses, and a hand's
 ## unevenness, [method key_times]), at most this long in all, and its sending once it is typed and said. An answer to it comes
 ## back no sooner than the other end could have read it, thought a moment and typed it back at the same pace (at most this long).
 const REPLY_LEAD := 0.4
-const REPLY_SEND := 0.7
 const T9_RATE := 3.5
 const REPLY_MOST := 18.0
 const THEIRS_THINK := 2.5
@@ -274,10 +222,7 @@ const MOVING_LEN := 1.6
 const OPENING := Openings.SETTLE
 ## Static: a bare mark's seconds.
 const STATIC_BARE := 4.0
-## The printer: before its first line, a line, the feed after it; and its least and most.
-const PRINT_LEAD := 0.5
-const PRINT_LINE := 0.42
-const PRINT_FEED := 0.8
+## The printer's least and most seconds (its lead, lines and feed are its own, [PrinterPart]).
 const PRINT_LEAST := 2.4
 const PRINT_MOST := 9.0
 ## The printer's paper is this many characters across.
@@ -286,7 +231,7 @@ const PRINT_COLUMNS := 80
 const TYPE_LEAD := 1.0
 const SLEEP := 1.2
 ## A said line is typed ahead of its voice, as a letter is written ahead of its reading: its first AHEAD_WORDS words in
-## the rest before the voice at a typist's pace ([constant DispatchTerminal.KEY_EACH]); then the keys at least
+## the rest before the voice at a typist's pace ([constant TerminalProgram.KEY_EACH]); then the keys at least
 ## AHEAD_LEAST and at most AHEAD_MOST words ahead of the word being said, at the evenest pace that band allows
 ## ([method PenPace.taut]), so the voice reads what is already on the glass and the keys neither rush a short word nor
 ## crawl through a pause. A reply on a phone is typed as it is said, its keys this long before each word.
@@ -332,20 +277,12 @@ const GAIN_REST := 3
 const GAIN_REACH := 0.25
 const GAIN_STEP := 0.14
 const GAIN_BEAT := 0.6
-## A fade (seconds): how long the picture takes to go down or come up, bare; on the clock, the cards turning over after it
-## comes up, and the beat they are held before the camera eases to the desk. A said line's time this many minutes off the
+## A fade (seconds): how long the picture takes to go down or come up, bare; on the clock, the beat its cards are held after
+## they turn ([constant ClockPart.TURN]) before the camera eases to the desk. A said line's time this many minutes off the
 ## clock is warned of, the clock's time estimated at a steady voice's pace (seconds a word).
 const FADE := 2.0
 const FADE_MOST := 20.0
-const CLOCK_TURN := CLOCK_FLAP + 3.0 * CLOCK_STAGGER
 const CLOCK_BEAT := 1.4
-## A flip clock's card turning over, as a split-flap's does ([method flap_angle]): one flap's whole turn (seconds), the share
-## of it at which it slaps down - falling faster all the way, as a flap let go does - and the bounce it gives (radians); each
-## digit to the left trips this long after the one on its right, so four turn in [constant CLOCK_TURN].
-const CLOCK_FLAP := 0.16
-const CLOCK_LAND := 0.8
-const CLOCK_BOUNCE := 0.2
-const CLOCK_STAGGER := 0.06
 const CLOCK_OFF := 5
 const CLOCK_WORD := 0.42
 ## The terminal's bell: the half beat the voice waits for it.
@@ -514,12 +451,12 @@ static func blocks(body: String) -> Array:
 
 
 ## A fenced block's blocks: a page as one (`{kind: page, text}`); a terminal block's runs, said lines and marks
-## ([method DispatchTerminal.split]).
+## ([method TerminalProgram.split]).
 static func _end_fence(out: Array, fence: String, lines: PackedStringArray) -> void:
 	if fence == "page":
 		out.append({"kind": "page", "text": "\n".join(lines)})
 		return
-	for item in DispatchTerminal.split("\n".join(lines)):
+	for item in TerminalProgram.split("\n".join(lines)):
 		var it: Dictionary = item
 		if String(it["kind"]) == "line":
 			var b := _classify(String(it["text"]))
@@ -607,47 +544,6 @@ static func shown_of(text: String) -> String:
 	return "\n".join(lines)
 
 
-## [param text] with its redact marks as the terminal holds them: each mark's words in its place, every character of them
-## moved up into the private plane ([constant REDACT_BASE]) - the same length, so it is typed, wrapped and scrolled as
-## written (a redacted space is no place to wrap, so a short redacted span stays on one line).
-static func redacted(text: String) -> String:
-	var out := ""
-	var at := 0
-	for m in _rx(REDACT).search_all(text):
-		out += text.substr(at, m.get_start() - at)
-		var words := m.get_string(1)
-		for i in words.length():
-			var c := words.unicode_at(i)
-			out += char(REDACT_BASE + c) if c < 0xFFFE else words[i]
-		at = m.get_end()
-	return out + text.substr(at)
-
-
-## Is character [param c] a redacted one ([method redacted])?
-static func is_redacted(c: int) -> bool:
-	return c >= REDACT_BASE and c < REDACT_BASE + 0xFFFE
-
-
-## A line as drawn: `{text, spans: [Vector2i(c0, c1)]}` - every redacted character back as itself, and the runs of them,
-## by column ([method redacted]).
-static func unredacted(line: String) -> Dictionary:
-	var out := ""
-	var spans: Array = []
-	var open := -1
-	for i in line.length():
-		var c := line.unicode_at(i)
-		var hidden := is_redacted(c)
-		if hidden and open < 0:
-			open = i
-		elif not hidden and open >= 0:
-			spans.append(Vector2i(open, i))
-			open = -1
-		out += char(c - REDACT_BASE) if hidden else line[i]
-	if open >= 0:
-		spans.append(Vector2i(open, line.length()))
-	return {"text": out, "spans": spans}
-
-
 ## What the voice says of a typed block [param shown], and so what its captions show: its lines run together, and a block
 ## set all in capitals said in sentence case (every word of two capitals or more lowered, a sentence's first raised again),
 ## because the voice reads a short word in capitals as an initialism ([constant TextNorm.INITIALISMS]). A block with no
@@ -689,7 +585,7 @@ static func _raised(t: String) -> String:
 ## [param glass] with the other side's typing [param shown] added under the panel up: never the room's line a strike takes off.
 static func _typed_theirs(glass: Dictionary, shown: String) -> Dictionary:
 	var kept: Variant = glass.get("last_typed", {})
-	var g := DispatchTerminal.typed(glass, shown, shown.length())
+	var g := TerminalProgram.typed(glass, shown, shown.length())
 	g["last_typed"] = kept
 	return g
 
@@ -704,7 +600,7 @@ static func _typed_theirs(glass: Dictionary, shown: String) -> Dictionary:
 static func said_keys(lines: PackedStringArray, all: Array, bi: int, width: int) -> Dictionary:
 	var at := lines.size()
 	while at > 0:
-		var m := _rx(DispatchTerminal.LINE_KIND).search(String(lines[at - 1]))
+		var m := _rx(TerminalProgram.LINE_KIND).search(String(lines[at - 1]))
 		if m == null or m.get_string(1) != "key" or not m.get_string(2).is_empty():
 			break
 		at -= 1
@@ -717,8 +613,8 @@ static func said_keys(lines: PackedStringArray, all: Array, bi: int, width: int)
 		return {}
 	var typed := PackedStringArray()
 	for k in range(at, lines.size()):
-		var said := redacted(String(_rx(DispatchTerminal.LINE_KIND).search(String(lines[k])).get_string(3)).strip_edges())
-		typed.append("\n".join(DispatchTerminal.wrapped(said, width)))
+		var said := TerminalProgram.redacted(String(_rx(TerminalProgram.LINE_KIND).search(String(lines[k])).get_string(3)).strip_edges())
+		typed.append("\n".join(TerminalProgram.wrapped(said, width)))
 	var shown := "\n".join(typed)
 	var spans := typed_spans(shown)
 	var tokens := PackedStringArray()
@@ -835,7 +731,7 @@ static func static_of(arg: String) -> Dictionary:
 		var s := String(p).strip_edges().to_lower()
 		if s.is_valid_float():
 			secs = clampf(float(s), 0.5, 60.0)
-		elif DispatchSounds.STORMS.has(s):
+		elif ReceiverSound.STORMS.has(s):
 			kind = s
 		elif s == UNWATCHED:
 			unwatched = true
@@ -909,8 +805,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 	var replied := {}                     # a phone the room has just sent a reply to, whose next text answers it
 	var gain := GAIN_REST                 # where the radar's gain knob stands
 	var storm := "popcorn"                # the storm the receiver last opened on
-	var term := DispatchTerminal.config_of(body)
-	var glass := DispatchTerminal.blank() # the terminal's glass as the script has left it
+	var term := TerminalProgram.config_of(body)
+	var glass := TerminalProgram.blank() # the terminal's glass as the script has left it
 	var told := ""                        # what this turn is heard through, said outright (`heard:`)
 	var placed := {}                      # the places a ping has given a bearing and range
 	var all := blocks(body)
@@ -1048,7 +944,7 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				var lines: PackedStringArray = blk["lines"]
 				if not keys.is_empty():
 					lines = lines.slice(0, int(keys["at"]))
-				var run := DispatchTerminal.compile(lines, glass, term, warnings)
+				var run := TerminalProgram.compile(lines, glass, term, warnings)
 				if not (run["ops"] as Array).is_empty():
 					# a line typed straight after it is typed once the panel is read: the voice waits for the read too, and for a
 					# while longer where that line chooses one of the panel's options - it is thought over
@@ -1056,8 +952,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 						or (bi + 1 < all.size() and String((all[bi + 1] as Dictionary).get("kind", "")) == "type")
 					var waits := float(run["len"]) if then_typed else float(run["rest"])
 					if keys.is_empty() and then_typed \
-						and DispatchTerminal.choice_row(run["glass"], shown_of(String((all[bi + 1] as Dictionary)["text"]))) >= 0:
-						waits += DispatchTerminal.CHOICE_THINK
+						and TerminalProgram.choice_row(run["glass"], shown_of(String((all[bi + 1] as Dictionary)["text"]))) >= 0:
+						waits += TerminalProgram.CHOICE_THINK
 					_act(actions, gap, pending, spoken.size(), {"kind": "session", "ops": run["ops"], "glass": glass}, waits,
 						maxf(float(run["len"]), waits))
 					glass = run["glass"]
@@ -1069,7 +965,7 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 					for sp in kspans:
 						(sp as Dictionary)["word"] = from + int((sp as Dictionary)["word"])
 					var lead_c := int((kspans[mini(AHEAD_WORDS, kspans.size()) - 1] as Dictionary)["c1"])
-					var lead := TYPE_LEAD + DispatchTerminal.KEY_EACH * float(lead_c)
+					var lead := TYPE_LEAD + TerminalProgram.KEY_EACH * float(lead_c)
 					_act(actions, gap, pending, from,
 						{"kind": "type", "text": shown, "from": from, "to": from + int(keys["said"]),
 						"spans": kspans, "glass": glass, "theirs": true}, lead, lead)
@@ -1078,7 +974,7 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 			"crash":
 				# the program dies on its words (silently as a step of a block; here in a voice that says them over it)
 				var text := String(blk["text"])
-				var run := DispatchTerminal.compile(PackedStringArray(["crash: " + text]), glass, term, warnings)
+				var run := TerminalProgram.compile(PackedStringArray(["crash: " + text]), glass, term, warnings)
 				var voice := String(blk["voice"])
 				var who := voice if voice != room and not room.is_empty() else (room if not room.is_empty() else speaker)
 				var heard := ""
@@ -1104,9 +1000,9 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 			"type":
 				var raw := String(blk["text"])
 				var voice := String(blk.get("voice", ""))
-				if _rx(REDACT).search(raw) != null:
+				if _rx(TerminalProgram.REDACT).search(raw) != null:
 					warnings.append("redact: a type: line is said, so its redacted words are left out (redact on a line that is not said)")
-				var shown := "\n".join(DispatchTerminal.wrapped(shown_of(raw), int(term["width"])))
+				var shown := "\n".join(TerminalProgram.wrapped(shown_of(raw), int(term["width"])))
 				var who := room if not room.is_empty() else speaker
 				var heard := ""
 				if not voice.is_empty() and voice != room:
@@ -1120,7 +1016,7 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				var words := words_of(voice_text)
 				var keyed := typed_spans(shown)
 				var from := spoken.size()
-				var ahead := TYPE_LEAD + DispatchTerminal.KEY_EACH \
+				var ahead := TYPE_LEAD + TerminalProgram.KEY_EACH \
 					* float(int((keyed[mini(AHEAD_WORDS, keyed.size()) - 1] as Dictionary)["c1"])) \
 					if not keyed.is_empty() else TYPE_LEAD
 				var theirs := bool(blk.get("theirs", false))
@@ -1130,8 +1026,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				if heard == RECEIVER:
 					typed_as["heard"] = RECEIVER
 					typed_as["storm"] = storm
-				var chose := DispatchTerminal.choice_row(glass, shown) >= 0
-				glass = _typed_theirs(glass, shown) if theirs else DispatchTerminal.typed(glass, shown, shown.length())
+				var chose := TerminalProgram.choice_row(glass, shown) >= 0
+				glass = _typed_theirs(glass, shown) if theirs else TerminalProgram.typed(glass, shown, shown.length())
 				var i := _act(actions, gap, pending, from, typed_as, ahead, ahead)
 				_hold_films(actions, gap, pending)
 				_flush(speak, pending, who, heard, said_as, heard_as)
@@ -1146,8 +1042,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				ringing = ""
 				# a choice stays in sight a while once it is made: the camera holds on the terminal before what follows
 				if chose:
-					_act(actions, gap, pending, spoken.size(), {"kind": "look", "at": "terminal"}, DispatchTerminal.CHOICE_HOLD,
-						DispatchTerminal.CHOICE_HOLD)
+					_act(actions, gap, pending, spoken.size(), {"kind": "look", "at": "terminal"}, TerminalProgram.CHOICE_HOLD,
+						TerminalProgram.CHOICE_HOLD)
 			"para":
 				var text := String(blk["text"])
 				var who := speaker if not speaker.is_empty() else Manuscript.NARRATOR
@@ -1175,7 +1071,7 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 					var wn := words_of(text).size()
 					_act(actions, gap, pending, spoken.size(),
 						{"kind": "post", "page": on_page, "text": shown, "from": spoken.size(),
-						"to": spoken.size() + wn, "spans": typed_spans(shown)}, TABLET_POST, TABLET_POST)
+						"to": spoken.size() + wn, "spans": typed_spans(shown)}, TabletPart.POST, TabletPart.POST)
 					posted[TabletScript.url_key(String((pages[on_page] as Dictionary)["url"]))] = true
 					reply_to = ""
 				elif not reply_to.is_empty() and who == room:
@@ -1224,14 +1120,15 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 						if not in_hand.is_empty():
 							parts.append({"label": in_hand, "move": "lay_down", "at": 0.0})
 							held.append(in_hand)
-							rest += LAY_DOWN
+							rest += PhonesPart.LAY_DOWN
 						var how := "dial"
 						if held.has(label):
 							how = "pick_up"
 							held.erase(label)
 						elif ringing == label:
 							how = "answer"
-						var own := float({"pick_up": PICK_UP, "answer": LIFT + ANSWER}.get(how, LIFT + DIAL + _rung()))
+						var own := float({"pick_up": PhonesPart.PICK_UP, "answer": PhonesPart.LIFT + PhonesPart.ANSWER}.get(how,
+							PhonesPart.LIFT + PhonesPart.DIAL + _rung()))
 						parts.append({"label": label, "move": how, "at": rest})
 						rest += float(own)
 						in_hand = label
@@ -1250,7 +1147,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 						else:
 							warnings.append("/call: %s is not open" % label)
 							continue
-						var hung := _act(actions, gap, pending, at, {"kind": "hang_up", "label": label}, HANG_UP_REST, HANG_UP)
+						var hung := _act(actions, gap, pending, at, {"kind": "hang_up", "label": label}, PhonesPart.HANG_UP_REST,
+							PhonesPart.HANG_UP)
 						(actions[hung] as Dictionary)["hold_at"] = pending.size() - 1
 					"ring":
 						var label := label_of(arg)
@@ -1258,15 +1156,17 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 							warnings.append("ring: %s is no phone on the desk" % label)
 							phones.append(label)
 						ringing = label
-						var cycle := BUZZ_ON + BUZZ_OFF
-						_act(actions, gap, pending, at, {"kind": "ring", "label": label}, cycle * BUZZES, cycle * BUZZES_OUT)
+						var cycle := PhonesPart.BUZZ_ON + PhonesPart.BUZZ_OFF
+						_act(actions, gap, pending, at, {"kind": "ring", "label": label}, cycle * PhonesPart.BUZZES, cycle
+							* PhonesPart.BUZZES_OUT)
 					"text":
 						var label := label_of(arg.get_slice("|", 0))
 						var words := arg.get_slice("|", 1).strip_edges() if arg.contains("|") else ""
 						if not phones.has(label):
 							warnings.append("text: %s is no phone on the desk" % label)
 							phones.append(label)
-						var rest := TEXT_CHIME + READ_LIFT + READ_WORD * float(words.split(" ", false).size()) + READ_BEAT
+						var rest := PhonesPart.TEXT_CHIME + PhonesPart.READ_LIFT + PhonesPart.READ_WORD \
+							* float(words.split(" ", false).size()) + PhonesPart.READ_BEAT
 						# an answer to what was just sent: not before the other end could have typed it back
 						if replied.has(label):
 							var theirs := answer_wait(words)
@@ -1274,7 +1174,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 							pending.append("<!-- action-hold: %s -->" % String.num(theirs, 2))
 							replied.erase(label)
 						_wait_home(actions, gap, pending, label)
-						_act(actions, gap, pending, at, {"kind": "text", "label": label, "words": words}, rest, rest + READ_DOWN)
+						_act(actions, gap, pending, at, {"kind": "text", "label": label, "words": words}, rest, rest
+							+ PhonesPart.READ_DOWN)
 						last_text = label
 					"reply":
 						if arg.strip_edges().to_lower() == TABLET_REPLY and not phones.has(label_of(arg)):
@@ -1310,7 +1211,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 						# straight after a ping, in the same silence: he passes through it and goes on - no alarm, no wait
 						var passing := not gap.is_empty() and int((gap.back() as Array)[1]) >= 0 \
 							and String((actions[int((gap.back() as Array)[1])] as Dictionary)["kind"]) == "ping"
-						_act(actions, gap, pending, at, {"kind": "moving", "passing": passing}, 0.0 if passing else MOVING,
+						_act(actions, gap, pending, at, {"kind": "moving", "passing": passing, "leave": MOVING * 0.5}, 0.0
+							if passing else MOVING,
 							MOVING_LEN)
 					"plane":
 						_act(actions, gap, pending, at, {"kind": "plane"}, 0.0, 0.0)
@@ -1339,9 +1241,10 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 								text.append(String(a["text"]))
 						typed = []
 						if text.is_empty():
-							text.append(plain("\n".join(DispatchTerminal.up(glass).get("body", PackedStringArray()))))
+							text.append(plain("\n".join(TerminalProgram.up(glass).get("body", PackedStringArray()))))
 						var lines := printed_lines("\n\n".join(text))
-						var secs := clampf(PRINT_LEAD + PRINT_LINE * float(lines.size()) + PRINT_FEED, PRINT_LEAST, PRINT_MOST)
+						var secs := clampf(PrinterPart.LEAD + PrinterPart.LINE * float(lines.size()) + PrinterPart.FEED,
+							PRINT_LEAST, PRINT_MOST)
 						_act(actions, gap, pending, at, {"kind": "print", "lines": lines}, secs, secs)
 					"sleep":
 						_act(actions, gap, pending, at, {"kind": "sleep", "glass": glass}, SLEEP, SLEEP)
@@ -1378,7 +1281,7 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 						var back := minf(float(String(a["text"]).length()) / BACKSPACE, BACKSPACE_MOST)
 						_act(actions, gap, pending, at, {"kind": "strike", "block": last_typed, "decide": wait, "glass": glass},
 							wait + back, wait + back)
-						glass = DispatchTerminal.struck(glass, 1.0)
+						glass = TerminalProgram.struck(glass, 1.0)
 						last_typed = -1
 					"gain":
 						var to := gain_of(arg)
@@ -1386,7 +1289,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 							warnings.append("gain: %s is no number from %d to %d" % [arg, GAIN_LEAST, GAIN_MOST])
 							continue
 						var turned := GAIN_REACH + gain_turn(gain, to)
-						_act(actions, gap, pending, at, {"kind": "gain", "from": gain, "to": to}, turned + GAIN_BEAT, turned
+						_act(actions, gap, pending, at, {"kind": "gain", "from": gain, "to": to, "reach": GAIN_REACH,
+							"turn": gain_turn(gain, to)}, turned + GAIN_BEAT, turned
 							+ GAIN_BEAT)
 						gain = to
 					"bell":
@@ -1396,13 +1300,13 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 							warnings.append("tablet: it is already up")
 							continue
 						tablet_up = true
-						_act(actions, gap, pending, at, {"kind": "tablet", "up": true}, TABLET_UP, TABLET_UP)
+						_act(actions, gap, pending, at, {"kind": "tablet", "up": true}, TabletPart.UP, TabletPart.UP)
 					"/tablet":
 						if not tablet_up:
 							warnings.append("/tablet: it is not up")
 							continue
 						tablet_up = false
-						_act(actions, gap, pending, at, {"kind": "tablet", "up": false}, TABLET_DOWN, TABLET_DOWN)
+						_act(actions, gap, pending, at, {"kind": "tablet", "up": false}, TabletPart.DOWN, TabletPart.DOWN)
 					"back", "newtab":
 						var said := "back" if verb == "back" else "new tab"
 						if not tablet_up:
@@ -1425,7 +1329,7 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 								{"kind": "page", "page": p, "url": String((pages[p] as Dictionary)["url"]),
 								"how": "back", "text": "", "bar": false, "tab": tab, "tabs": tabs.duplicate(),
 									"behind": int(step.get("behind", 0)),
-								"resume": resume}, TABLET_AGAIN, TABLET_AGAIN)
+								"resume": resume}, TabletPart.AGAIN, TabletPart.AGAIN)
 							on_page = p
 						else:
 							tabs[tab] = -1
@@ -1466,7 +1370,7 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 							_hush(actions, gap, pending, hush_from)
 							hush_from = -1
 						var secs := float(f["secs"])
-						var turned := CLOCK_TURN + CLOCK_BEAT if int(f["clock"]) >= 0 else 0.0
+						var turned := ClockPart.TURN + CLOCK_BEAT if int(f["clock"]) >= 0 else 0.0
 						if down and int(f["clock"]) >= 0:
 							warnings.append("fade: %s - the clock is shown coming up from black" % arg)
 						_act(actions, gap, pending, at,
@@ -1534,10 +1438,10 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 		"rings": maxf(float(rings), 1.0) if str(rings).is_valid_float() else float(SCOPE_RINGS)}
 
 
-## How long a dialed phone rings in the earpiece before it is answered: [constant RINGS] rings' cycles, answered as the
+## How long a dialed phone rings in the earpiece before it is answered: [constant PhonesPart.RINGS] rings' cycles, answered as the
 ## last one's pair of rings ends.
 static func _rung() -> float:
-	return RING_CYCLE * float(RINGS - 1) + RING_ON + ANSWER
+	return PhonesPart.RING_CYCLE * float(PhonesPart.RINGS - 1) + PhonesPart.RING_ON + PhonesPart.ANSWER
 
 
 ## A ping's words: `{place, bearing, range, travel, bad?}` - a comma inside the place kept (`the store, aisle seven`); after
@@ -1670,54 +1574,17 @@ static func browsing(all: Array) -> Dictionary:
 
 
 ## How long the voice waits for a page reached [param how] (`type`, `tap`, `search`, `again`), [param typed] what is typed
-## to reach it - into the address bar ([param bar]) a key each [constant TABLET_KEY], into a page's own box at the tablet
+## to reach it - into the address bar ([param bar]) a key each [constant TabletPart.KEY], into a page's own box at the tablet
 ## format's pace ([method box_typing]).
 static func page_rest(how: String, typed: String, bar: bool) -> float:
 	match how:
 		"again":
-			return TABLET_AGAIN
+			return TabletPart.AGAIN
 		"tap":
-			return TABLET_TAP + TABLET_GO + TABLET_LOOK
+			return TabletPart.TAP + TabletPart.GO + TabletPart.LOOK
 	if bar:
-		return TABLET_GO + TABLET_LOOK + TABLET_KEY * float(typed.length())
-	return TABLET_BOX + box_typing(typed) + TABLET_ENTER + TABLET_GO + TABLET_LOOK
-
-
-## How long [param typed] takes to type into a page's own box: the hand over the keys, then each letter as the tablet
-## format types it ([method TabletScript.char_times]).
-static func box_typing(typed: String) -> float:
-	return TABLET_HAND + float(TabletScript.char_times(typed)[typed.length()])
-
-
-## A clock's minutes into the day as it shows them: `HH:MM`.
-static func clock_text(minutes: int) -> String:
-	var m := posmod(minutes, 24 * 60)
-	return "%02d:%02d" % [m / 60, m % 60]
-
-
-## How far a flap has turned over (radians: 0 standing up, PI lying down) [param v] of the way through its turn (0-1): it
-## falls faster all the way to [constant CLOCK_LAND], slaps down, and bounces once off its stop.
-static func flap_angle(v: float) -> float:
-	if v <= 0.0:
-		return 0.0
-	if v < CLOCK_LAND:
-		return PI * pow(v / CLOCK_LAND, 2.0)
-	var w := clampf((v - CLOCK_LAND) / (1.0 - CLOCK_LAND), 0.0, 1.0)
-	return PI - CLOCK_BOUNCE * sin(w * PI) * (1.0 - w)
-
-
-## When each digit of a turn from [param was] to [param now] (HH:MM) begins to flap, in seconds after the turn begins: the
-## rightmost that changes first, each changed one to its left [constant CLOCK_STAGGER] after; -1 for a digit that stays.
-static func flap_starts(was: String, now: String) -> PackedFloat32Array:
-	var a := was.replace(":", "")
-	var b := now.replace(":", "")
-	var out := PackedFloat32Array([-1.0, -1.0, -1.0, -1.0])
-	var n := 0
-	for k in range(3, -1, -1):
-		if k < a.length() and k < b.length() and a[k] != b[k]:
-			out[k] = float(n) * CLOCK_STAGGER
-			n += 1
-	return out
+		return TabletPart.GO + TabletPart.LOOK + TabletPart.KEY * float(typed.length())
+	return TabletPart.BOX + TabletPart.box_typing(typed) + TabletPart.ENTER + TabletPart.GO + TabletPart.LOOK
 
 
 ## How long a reply [param shown] takes to type on a phone's keypad (seconds): its characters at [constant T9_RATE], at most
@@ -1753,7 +1620,7 @@ static func key_times(text: String) -> PackedFloat32Array:
 
 ## Where each key of [param text]'s characters [param c0] to [param c1] (a said word, [method typed_spans]) is struck in
 ## the word's time, 0 to 1 of the way through (the middle of its key): each with a hand's give ([constant
-## DispatchTerminal.KEY_JITTER]), a space or line break [constant DispatchTerminal.SPACE_MORE] longer - drawn from the
+## TerminalProgram.KEY_JITTER]), a space or line break [constant TerminalProgram.SPACE_MORE] longer - drawn from the
 ## text, so the same line is typed the same way.
 static func hand_times(text: String, c0: int, c1: int) -> PackedFloat32Array:
 	var n := maxi(c1 - c0, 0)
@@ -1763,8 +1630,8 @@ static func hand_times(text: String, c0: int, c1: int) -> PackedFloat32Array:
 	var seed := hash(text)
 	for k in n:
 		var ch := text[c0 + k]
-		w[k] = (1.0 + DispatchTerminal.KEY_JITTER * (DispatchSounds.hash01(seed, c0 + k) * 2.0 - 1.0)) \
-			* (DispatchTerminal.SPACE_MORE if ch == " " or ch == "\n" else 1.0)
+		w[k] = (1.0 + TerminalProgram.KEY_JITTER * (DispatchSounds.hash01(seed, c0 + k) * 2.0 - 1.0)) \
+			* (TerminalProgram.SPACE_MORE if ch == " " or ch == "\n" else 1.0)
 		total += w[k]
 	var out := PackedFloat32Array()
 	out.resize(n)
@@ -1844,7 +1711,7 @@ static func _clock_check(actions: Array, words: int) -> PackedStringArray:
 			var off := posmod(said - clock + 720, 1440) - 720
 			if absi(off) > CLOCK_OFF:
 				out.append("clock: %s is typed about %s on the clock (%+d minutes, by a steady voice)"
-					% [m.get_string(), clock_text(clock), off])
+					% [m.get_string(), ClockPart.text(clock), off])
 	return out
 
 
@@ -1852,7 +1719,7 @@ static func _clock_check(actions: Array, words: int) -> PackedStringArray:
 static func plain(text: String) -> String:
 	var out := ""
 	for i in text.length():
-		out += "X" if is_redacted(text.unicode_at(i)) else text[i]
+		out += "X" if TerminalProgram.is_redacted(text.unicode_at(i)) else text[i]
 	return out
 
 

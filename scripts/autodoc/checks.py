@@ -599,6 +599,64 @@ def _ungated_docs(rel: str, text: str) -> List[str]:
             if name == "_ensure_doc" and not any("doc_changed(" in c for c in body)]
 
 
+def _waiting_funcs(text: str) -> set:
+    """The functions of a script that wait for a worker: themselves (`wait_for_task_completion`), or through another of its
+    own."""
+    bodies = {name: body for name, _, body in _funcs(text)}
+    waits = {n for n, b in bodies.items() if any("wait_for_task_completion(" in c for c in b)}
+    grew = True
+    while grew:
+        grew = False
+        for n, b in bodies.items():
+            if n not in waits and any(re.search(rf"\b{re.escape(w)}\(", c) for w in waits for c in b):
+                waits.add(n)
+                grew = True
+    return waits
+
+
+def _predelete_waits(rel: str, text: str) -> List[str]:
+    """A `_notification` that handles NOTIFICATION_PREDELETE and waits for a worker there (itself or through its own script's
+    functions): `rel:line`. Asked of a RefCounted alone - one can be freed under GDScript's own lock."""
+    for name, line, body in _funcs(text):
+        if name == "_notification" and any("NOTIFICATION_PREDELETE" in c for c in body):
+            if "_notification" in _waiting_funcs(text):
+                return [f"{rel}:{line} _notification"]
+    return []
+
+
+def _refcounted(scripts: Dict[str, str]) -> set:
+    """The scripts whose class is a RefCounted: extending RefCounted or Resource (or nothing), or a script that does."""
+    by_name = {}
+    for rel, text in scripts.items():
+        m = re.search(r"^class_name (\w+)", text, re.M)
+        if m:
+            by_name[m.group(1)] = rel
+
+    def base_of(rel: str) -> str:
+        m = re.search(r"^extends\s+(\S+)", scripts.get(rel, ""), re.M)
+        if not m:
+            return "RefCounted"
+        b = m.group(1).strip('"')
+        if b.startswith("res://"):
+            return b
+        return b
+
+    out = set()
+    for rel in scripts:
+        seen, cur = set(), rel
+        while cur and cur not in seen:
+            seen.add(cur)
+            b = base_of(cur)
+            if b in ("RefCounted", "Resource"):
+                out.add(rel)
+                break
+            if b.startswith("res://"):
+                cur = b.replace("res://", "", 1)
+            else:
+                cur = by_name.get(b, "")
+    return out
+
+
 def check_framework() -> None:
     """The framework contract, held where it can be read off the scripts (docs/design.md).
 
@@ -613,6 +671,8 @@ def check_framework() -> None:
       is.
     - Files kept whole: a file is opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into
       place in FILES_OWNER alone (`Files`: whole through a part, or a stream); a move of a whole file or folder is anyone's.
+    - A worker is never waited for as its owner is freed: a RefCounted's `_notification` waits for no task under
+      NOTIFICATION_PREDELETE, itself or through its own functions (it hands the task to `Workers.release`).
 
     Each rule's control, run first: a planted case must be caught and its clean twin must not.
     """
@@ -635,7 +695,18 @@ def check_framework() -> None:
                                       '\tvar r := FileAccess.open(p, FileAccess.READ)\n'))
     control("check_framework gated docs", bool(_ungated_docs("x", "func _ensure_doc():\n\tvar d = _subs.document\n"))
             and not _ungated_docs("x", "func _ensure_doc():\n\tif not doc_changed(_subs):\n\t\treturn\n"))
+    waits = "extends RefCounted\nfunc _notification(what):\n\tif what == NOTIFICATION_PREDELETE:\n\t\t_collect()\n" \
+        "func _collect():\n\tWorkerThreadPool.wait_for_task_completion(_t)\n"
+    control("check_framework predelete waits", bool(_predelete_waits("x", waits))
+            and not _predelete_waits("x", "extends RefCounted\nfunc _notification(what):\n\tif what == NOTIFICATION_PREDELETE:\n"
+                                          "\t\tWorkers.release(_t)\nfunc _collect():\n\tWorkerThreadPool.wait_for_task_completion(_t)\n")
+            and _refcounted({"a.gd": "class_name A\nextends RefCounted\n", "b.gd": "extends A\n", "c.gd": "extends Node\n"})
+            == {"a.gd", "b.gd"})
     scripts = {p.relative_to(ROOT).as_posix(): p.read_text() for p in sorted(SCRIPTS.rglob("*.gd"))}
+    for rel in sorted(_refcounted(scripts)):
+        for where in _predelete_waits(rel, scripts[rel]):
+            warn(f"{where}: waits for a worker as it is freed (a RefCounted can go under GDScript's own lock, and a worker making "
+                 "any script object then deadlocks it): hand the task to Workers.release, the task writing into a box")
     for where in _copies(scripts):
         warn(f"the same function body is in more than one script ({where}): make it one helper, in the lowest folder both can name")
     for rel, text in scripts.items():

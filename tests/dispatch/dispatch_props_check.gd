@@ -307,7 +307,7 @@ func _format_and_card() -> void:
 	var radar_row: Dictionary = by_key.call("role:radar")
 	_ok((term_row.get("fields", {}) as Dictionary).has("text") and (radar_row.get("fields", {}) as Dictionary).has("glow")
 		and DispatchSet.terminal_ink({}).to_html(false) == DispatchScreens.PHOSPHOR.to_html(false)
-		and DispatchSet.radar_ink({}).to_html(false) == DispatchScreens.RADAR_GLOW.to_html(false),
+		and DispatchSet.radar_ink({}).to_html(false) == RadarPart.GLOW.to_html(false),
 		"the terminal's and the radar's entries carry their glass's color, the screens' own until set")
 	var picked := DispatchFormat.makes_of(fmt.document()) if sec.set_field("role:terminal", "text", "#ffb000").is_empty() \
 		and sec.set_field("role:radar", "glow", "#ffa31a").is_empty() else {}
@@ -350,7 +350,7 @@ func _format_and_card() -> void:
 	# the dial in the color picked (the control: the desk's own, the warm lamp it has always had)
 	var recv_row: Dictionary = by_key.call("role:receiver")
 	_ok((recv_row.get("fields", {}) as Dictionary).has("scope") and (recv_row.get("fields", {}) as Dictionary).has("dial")
-		and (DispatchSet.receiver_inks({})["scope"] as Color).to_html(false) == DispatchScreens.SCOPE_GLOW.to_html(false),
+		and (DispatchSet.receiver_inks({})["scope"] as Color).to_html(false) == ReceiverPart.SCOPE_GLOW.to_html(false),
 		"the receiver's entry carries its oscilloscope's color and its dial lamp's, the scope's own until set")
 	var glows := DispatchFormat.makes_of(fmt.document()) if sec.set_field("role:receiver", "dial", "#b8ffc8").is_empty() \
 		and sec.set_field("role:receiver", "scope", "#7fd4ff").is_empty() else {}
@@ -638,8 +638,8 @@ func _remade_live() -> void:
 	# colors picked while the note plays: each screen drawn in its own, the title in the terminal's hue, the reading kept where it
 	# is (the control: the screens' own until then)
 	var inks := func() -> PackedStringArray:
-		return PackedStringArray([md._screens._term_ink.to_html(false), md._screens._radar_ink.to_html(false),
-			md._screens._scope_ink.to_html(false)])
+		return PackedStringArray([md.terminal()._ink.to_html(false), md.radar()._ink.to_html(false),
+			md.receiver()._ink.to_html(false)])
 	var own_inks: PackedStringArray = inks.call()
 	(subs.document["dispatch"] as Dictionary)["terminal_screen"] = {"text": "#ffb000"}
 	(subs.document["dispatch"] as Dictionary)["radar_screen"] = {"glow": "#ffa31a"}
@@ -651,8 +651,8 @@ func _remade_live() -> void:
 		"the security monitor's static set while the note plays is the snow over its picture (%.2f, was %.2f)"
 			% [md._feed_static, own_static])
 	_ok(own_inks
-		== PackedStringArray([DispatchScreens.PHOSPHOR.to_html(false), DispatchScreens.RADAR_GLOW.to_html(false),
-		DispatchScreens.SCOPE_GLOW.to_html(false)])
+		== PackedStringArray([DispatchScreens.PHOSPHOR.to_html(false), RadarPart.GLOW.to_html(false),
+		ReceiverPart.SCOPE_GLOW.to_html(false)])
 		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"])
 			and absf((md.part(OpeningPart) as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01
 		and md._built_n == built_n,

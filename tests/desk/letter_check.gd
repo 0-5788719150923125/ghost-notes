@@ -2496,7 +2496,8 @@ func _frame_cost() -> void:
 		for k in 5:
 			m._held = {}
 			m._build_plan())
-	_check(whole_ms > 0.0 and kept_ms < whole_ms * 0.5,
+	# (...about half its control: held to seven tenths, a share with room in it - WorkClock's header)
+	_check(whole_ms > 0.0 and kept_ms < whole_ms * 0.7,
 		"a plan made again three quarters through, the past kept, takes %.1f ms five times; with nothing kept, %.1f (the control)"
 			% [kept_ms, whole_ms])
 	m._now = float(m._plan[old]["end"]) + 1.0

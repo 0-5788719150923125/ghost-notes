@@ -185,7 +185,7 @@ const PHONE_PALETTES := {
 }
 ## The terminal's and the radar's glass colors ([Roll]; kept in the block's `terminal_screen` and `radar_screen`,
 ## [DispatchProps]): any color picked, green until then, a roll drawing among a few phosphors. Each default is [constant
-## DispatchScreens.PHOSPHOR] and [constant DispatchScreens.RADAR_GLOW] to 8 bits.
+## DispatchScreens.PHOSPHOR] and [constant RadarPart.GLOW] to 8 bits.
 const TERMINAL_FIELDS := {
 	"text": {"label": "Text color",
 		"blurb": "The color the screen's text glows in. The light the screen throws and the power light take its hue.",
@@ -198,7 +198,7 @@ const RADAR_FIELDS := {
 }
 ## The receiver's properties ([Roll]; kept in the block's `receiver_glow`): its oscilloscope's trace, the lamp behind its dial and
 ## the dial's face, any color picked, the scope's default [constant DispatchScreens.SCOPE_GLOW] to 8 bits; and how its scope draws
-## ([DispatchScope]).
+## ([Oscilloscope]).
 const RECEIVER_FIELDS := {
 	"scope": {"label": "Scope color", "blurb": "The color the oscilloscope's grid and trace glow in.",
 		"type": "color", "default": "#49ff60", "roll": ["#49ff60", "#ffb000", "#7fd4ff"]},
@@ -1323,7 +1323,7 @@ func _keypad_mat() -> Material:
 func _radar() -> void:
 	var t := _place("radar", desk_at("radar"), turn["radar"])
 	radar_screen = t.face("scope")
-	_tint(t, "", DispatchScreens.RADAR_GLOW, radar_ink(makes.get("radar_screen", {})))
+	_tint(t, "", RadarPart.GLOW, radar_ink(makes.get("radar_screen", {})))
 	var sf := t.face("scale")
 	if sf != null and _tex.has("gain"):
 		var scale := StandardMaterial3D.new()
@@ -1402,7 +1402,7 @@ const COAX_JACK := 0.035
 
 ## The SDR's make ([PropMakes] `sdr`), a hobbyist's addition to the old set: a little modern screen standing on the receiver,
 ## on its highest part over its oscilloscope's glass ([method atop]), turned as the receiver is - its `screen` face ([member
-## spectrum_screen]) the format's ([DispatchSpectrum]) - and a coax from its dongle (its make's `coax` point) over the back and
+## spectrum_screen]) the format's ([SdrWaterfall]) - and a coax from its dongle (its make's `coax` point) over the back and
 ## down into the receiver beside its antenna's jack. Not where a person took it off.
 func _sdr() -> void:
 	var rc: PropRig = rigs.get("receiver")
@@ -1570,9 +1570,9 @@ func feed_paper(fed: float) -> float:
 	return at
 
 
-## How much of the paper its picture shows ([constant DispatchScreens.PAPER_SIZE]), from the slot back (m).
+## How much of the paper its picture shows ([constant PrinterPart.PAPER_SIZE]), from the slot back (m).
 static func paper_length() -> float:
-	return float(DispatchScreens.PAPER_SIZE.y) / (DispatchScreens.PAPER_LINE * float(DispatchScreens.PAPER_FOLD)) * SHEET.y
+	return float(PrinterPart.PAPER_SIZE.y) / (PrinterPart.PAPER_LINE * float(PrinterPart.PAPER_FOLD)) * SHEET.y
 
 
 ## The printer's paper's scene ([method Fanfold.bake]) in its own plane (x out behind the slot, toward the desk's end; y up from

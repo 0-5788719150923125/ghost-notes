@@ -816,8 +816,8 @@ func _dispatch_mark(k: String, ex: String) -> void:
 		"terminal":
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
-			var g := DispatchTerminal.at(a["glass"], a["ops"], INF)
-			_ok(String(a["kind"]) == "session" and String(g["up"]) == "assets" and Array(DispatchTerminal.up(g)["body"])
+			var g := TerminalProgram.at(a["glass"], a["ops"], INF)
+			_ok(String(a["kind"]) == "session" and String(g["up"]) == "assets" and Array(TerminalProgram.up(g)["body"])
 				== ["AISLE ...... AISLE SEVEN"]
 				and String(d["actions"][1]["kind"]) == "type" and (d["spoken"] as PackedStringArray).has("watcher")
 					and not (d["spoken"] as PackedStringArray).has("assets")
@@ -902,9 +902,9 @@ func _dispatch_mark(k: String, ex: String) -> void:
 					% [str(a), str(d["warnings"])])
 		"redact":
 			var d := DispatchScript.parse(head + "```terminal\nNAME ........ " + ex + "\n```" + tail)
-			var line := String((DispatchTerminal.up(DispatchTerminal.at(d["actions"][0]["glass"], d["actions"][0]["ops"],
+			var line := String((TerminalProgram.up(TerminalProgram.at(d["actions"][0]["glass"], d["actions"][0]["ops"],
 				INF))["body"] as PackedStringArray)[0])
-			var drawn := DispatchScript.unredacted(line)
+			var drawn := TerminalProgram.unredacted(line)
 			_ok(String(drawn["text"]) == "NAME ........ DOE, JANE" and drawn["spans"] == [Vector2i(14, 23)]
 				and not line.contains("DOE")
 				and not (d["spoken"] as PackedStringArray).has("doe"),

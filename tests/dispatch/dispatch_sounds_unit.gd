@@ -108,20 +108,20 @@ func _init() -> void:
 	var under := bare.duplicate()
 	under["under"] = [[3.0, 6.0]]
 	under["words"] = [[3.3, 3.8], [4.2, 4.6]]
-	var plain := DispatchSounds.storm_level("surf", 4.5, 11, 10.0)
-	var lowered := DispatchSounds.receiver_level(under, 4.5)
-	_ok(is_equal_approx(DispatchSounds.receiver_level(bare, 4.5), plain)
-		and is_equal_approx(lowered, plain * DispatchSounds.UNDER)
-		and is_equal_approx(DispatchSounds.receiver_level(under, 8.0), DispatchSounds.storm_level("surf", 8.0, 11, 10.0)),
+	var plain := ReceiverSound.storm_level("surf", 4.5, 11, 10.0)
+	var lowered := ReceiverSound.receiver_level(under, 4.5)
+	_ok(is_equal_approx(ReceiverSound.receiver_level(bare, 4.5), plain)
+		and is_equal_approx(lowered, plain * ReceiverSound.UNDER)
+		and is_equal_approx(ReceiverSound.receiver_level(under, 8.0), ReceiverSound.storm_level("surf", 8.0, 11, 10.0)),
 		"a voice brings the storm down under it, and it is whole past it (the control: with no voice it is its storm - %.3f, %.3f under, of %.3f)"
-		% [DispatchSounds.receiver_level(bare, 4.5), lowered, plain])
+		% [ReceiverSound.receiver_level(bare, 4.5), lowered, plain])
 	var over_voice := _render([under], 10.0)
 	var no_voice := _render([bare], 10.0)
 	_ok(_rms(over_voice, 3.5, 5.5) < _rms(no_voice, 3.5, 5.5) * 0.85 and _rms(over_voice, 3.5, 5.5) > _rms(quiet, 0.5, 4.5) * 2.0,
 		"under a voice the storm is quieter, and still heard over the hiss (%.4f against %.4f)"
 			% [_rms(over_voice, 3.5, 5.5), _rms(no_voice, 3.5, 5.5)])
-	_ok(DispatchSounds.voice_level(under, 3.55) > 0.5 and DispatchSounds.voice_level(under, 4.0) == 0.0
-		and DispatchSounds.voice_level(bare, 3.55) == 0.0,
+	_ok(ReceiverSound.voice_level(under, 3.55) > 0.5 and ReceiverSound.voice_level(under, 4.0) == 0.0
+		and ReceiverSound.voice_level(bare, 3.55) == 0.0,
 		"the needle swells within a word, is still between two, and never without a voice")
 	# Io-B's clusters ease into each other: over a minute, never more than a small step in 10 ms, busy and quiet both - the
 	# control, the same clusters switched a quarter second at a time (as a test on the hiss), jumps
@@ -129,16 +129,16 @@ func _init() -> void:
 	var switched := 0.0
 	var busiest := 0.0
 	var quietest := 1.0
-	var was := DispatchSounds.storm_level("popcorn", 0.5, 11, 1e9)
-	var was_switched := DispatchSounds._cluster(11, 2)
+	var was := ReceiverSound.storm_level("popcorn", 0.5, 11, 1e9)
+	var was_switched := ReceiverSound._cluster(11, 2)
 	for i in range(51, 6000):
 		var u := float(i) * 0.01
-		var lv := DispatchSounds.storm_level("popcorn", u, 11, 1e9)
+		var lv := ReceiverSound.storm_level("popcorn", u, 11, 1e9)
 		most_step = maxf(most_step, absf(lv - was))
 		busiest = maxf(busiest, lv)
 		quietest = minf(quietest, lv)
 		was = lv
-		var sw := DispatchSounds._cluster(11, int(floor(u / 0.25)))
+		var sw := ReceiverSound._cluster(11, int(floor(u / 0.25)))
 		switched = maxf(switched, absf(sw - was_switched))
 		was_switched = sw
 	_ok(most_step < 0.03 and busiest > 0.75 and quietest < 0.3 and switched > 0.25,

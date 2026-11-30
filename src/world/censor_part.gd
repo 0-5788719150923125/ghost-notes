@@ -1,0 +1,33 @@
+extends FormatPart
+class_name CensorPart
+
+## CensorPart - marked words hidden over the finished frame wherever the eye sees them on a screen (next/formats_as_data.md): each
+## run a box cracked into flat shards the color of the frame under it ([Redaction]), drawn after the world and before a picture
+## over the whole frame. The format hands it each frame the runs on its screens ([method cover]: each `{rect, key, size, line}` in
+## a screen's px, with the glass it is on and how that glass bulges) and the eye.
+##
+## Test: tests/dispatch/dispatch_redact_check.gd (the overlay), tests/dispatch/dispatch_check.gd (the Dispatch desk's).
+
+var _over: Redaction
+
+
+func mount(_st: SubViewport) -> void:
+	_over = Redaction.new()
+	format.add_child(_over)
+
+
+## Hide [param runs] where [param cam] sees them at show time [param now]: on [param glass] (bulged by [param curve]) unless a run
+## names its own `glass` and `curve`.
+func cover(runs: Array, glass: MeshInstance3D, curve: float, cam: Camera3D, now: float) -> void:
+	if _over != null:
+		_over.cover(runs, glass, curve, cam, now)
+
+
+## The boxes drawn this frame ([member Redaction.boxes]).
+func covered() -> Array:
+	return _over.boxes if _over != null else []
+
+
+## Whether anything is hidden this frame.
+func showing() -> bool:
+	return _over != null and _over.visible

@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## Test for the receiver's oscilloscope ([DispatchScope], [method DispatchSounds.receiver_wave], next/dispatch.md). It holds:
+## Test for the receiver's oscilloscope ([Oscilloscope], [method ReceiverSound.receiver_wave], next/dispatch.md). It holds:
 ##
 ## - the receiver's own static: idle a faint hiss, opened up by a storm; a pop the receiver plays is a spike on the trace where
 ##   it is heard (the control: the moment before it, no spike); with the grid down, nothing;
@@ -16,7 +16,7 @@ extends "res://tests/unit_case.gd"
 ##
 ## Run: a unit of tests/dispatch/dispatch_units_check.gd (`-- --only=dispatch_scope_unit`)
 
-const Scope := preload("res://src/dispatch/dispatch_scope.gd")
+const Scope := preload("res://src/world/oscilloscope.gd")
 
 var _fails: Array = []
 
@@ -29,27 +29,27 @@ func _init() -> void:
 		"words": [[1.25, 1.75], [2.5, 3.2]]}
 	var open := [crackle, station]
 	# the static: faint idle, opened by a storm, nothing with the grid down
-	var idle := _rms(DispatchSounds.receiver_wave(open, 5.0, n, rate, 1.0, true))
-	var storm := _rms(DispatchSounds.receiver_wave(open, 15.0, n, rate, 1.0, true))
+	var idle := _rms(ReceiverSound.receiver_wave(open, 5.0, n, rate, 1.0, true))
+	var storm := _rms(ReceiverSound.receiver_wave(open, 15.0, n, rate, 1.0, true))
 	_ok(idle > 0.0 and idle < 0.003 and storm > idle * 3.0, "idle the receiver hisses faintly, a storm opens it up (%.5f, %.5f)"
 		% [idle, storm])
-	var dead := DispatchSounds.receiver_wave(open, 15.0, n, rate, 1.0, false)
+	var dead := ReceiverSound.receiver_wave(open, 15.0, n, rate, 1.0, false)
 	_ok(_peak(dead) == 0.0, "with the grid down the receiver is silent")
 	# a pop the receiver plays, alone in the 40 ms before it and loud: a spike where it is heard
 	var slot := -1
-	var prob := func(s: int) -> bool: return DispatchSounds.hash01(7, s) < DispatchSounds.POP_RATE * DispatchSounds.POP_SLOT \
-		* DispatchSounds.receiver_level(crackle, float(s) * DispatchSounds.POP_SLOT)
+	var prob := func(s: int) -> bool: return ReceiverSound.unit(7, s) < ReceiverSound.POP_RATE * ReceiverSound.POP_SLOT \
+		* ReceiverSound.receiver_level(crackle, float(s) * ReceiverSound.POP_SLOT)
 	for s in range(300, 2200):
-		if prob.call(s) and DispatchSounds.hash01(14, s) > 0.7:
+		if prob.call(s) and ReceiverSound.unit(14, s) > 0.7:
 			var alone := true
 			for e in range(s - 12, s):
 				alone = alone and not prob.call(e)
 			if alone:
 				slot = s
 				break
-	var onset := 10.0 + float(slot) * DispatchSounds.POP_SLOT
-	var at := DispatchSounds.receiver_wave(open, onset + 0.01, n, rate, 1.0, true)
-	var before := DispatchSounds.receiver_wave(open, onset - 0.0005, n, rate, 1.0, true)
+	var onset := 10.0 + float(slot) * ReceiverSound.POP_SLOT
+	var at := ReceiverSound.receiver_wave(open, onset + 0.01, n, rate, 1.0, true)
+	var before := ReceiverSound.receiver_wave(open, onset - 0.0005, n, rate, 1.0, true)
 	var lead := at.slice(0, n - int(0.012 * float(rate)))
 	var spike := _peak(at.slice(n - int(0.012 * float(rate))))
 	_ok(slot > 0 and spike > _rms(lead) * 4.0, "a pop the receiver plays is a spike where it is heard (%.4f over %.5f)"
