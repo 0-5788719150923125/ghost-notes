@@ -24,5 +24,5 @@ static func place(dock: Node, root: Control, margin: float, height: float, claim
 	root.size = Vector2(maxf(480.0, vp.x - left - margin), h)
 	var ch := Shell.of(dock)
 	if ch != null:
-		ch.claim_bottom(claim, bottom + h + 6.0 - Shell.ROW_MARGIN)
+		ch.claim_bottom(claim, bottom + h + 6.0 - Shell.ROW_FLOOR)
 		ch.claim_stage(claim, bottom + h + 6.0)

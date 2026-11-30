@@ -151,6 +151,9 @@
 			}
 		},
 		{
+			"part": "spine"
+		},
+		{
 			"part": "rests"
 		},
 		{
@@ -175,7 +178,16 @@
 			"part": "power"
 		},
 		{
+			"part": "lamp"
+		},
+		{
+			"part": "switch"
+		},
+		{
 			"part": "films"
+		},
+		{
+			"part": "screens"
 		},
 		{
 			"part": "phones"

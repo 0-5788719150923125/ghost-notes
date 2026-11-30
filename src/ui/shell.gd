@@ -15,11 +15,19 @@ class_name Shell
 ## The group the one shell in a tree is found by ([method of]).
 const GROUP := "ghost_chrome"
 
-## How much of the bottom-right corner the row fills: 40 px buttons on a 28 px margin. A
-## panel that opens above the row stands at ROW_TOP plus a small gap.
-const ROW_TOP := 68.0
+## THE ROW STANDS IN ONE PLACE ON EVERY SCREEN: ROW_MARGIN in from the right edge and ROW_FLOOR up from the bottom - high enough
+## to clear the show's rail and its click zone ([method Transport.room]), so a note open or the notes list puts it in the same
+## place and nothing claims room to lift it for the rail. Its buttons ROW_BUTTON square, ROW_GAP apart; a panel that opens above
+## it stands at ROW_TOP plus a small gap, and a status line over it (an export's progress) between STATUS_BOTTOM and STATUS_TOP.
+## Whatever stands in the corner without the row (a Masking session with no shell) is placed by these too ([method in_corner],
+## [method on_floor], [method over_corner]): never a figure of its own.
 const ROW_MARGIN := 28.0
+const ROW_FLOOR := 44.0
+const ROW_BUTTON := 40.0
+const ROW_TOP := ROW_FLOOR + ROW_BUTTON
 const ROW_GAP := 4.0
+const STATUS_BOTTOM := ROW_TOP + 6.0
+const STATUS_TOP := STATUS_BOTTOM + 36.0
 ## The bottom-right row, left to right (next/notes.md). A piece of furniture
 ## hands its button to the row, which keeps this order, closes up around a hidden one, and is lifted
 ## as one by [method claim_bottom]. A mode's own export takes the export slot while the shared one is off
@@ -248,13 +256,43 @@ func _build_row() -> void:
 	_place_row()
 
 
+## [param c] standing in the corner as a row's button would, [param slot] buttons in from its right end, [param inset] above the
+## row's floor (a button with no row to be in: a Masking session's own).
+static func in_corner(c: Control, inset := 0.0, slot := 0) -> void:
+	var right := -ROW_MARGIN - float(slot) * (ROW_BUTTON + ROW_GAP)
+	c.anchor_left = 1.0
+	c.anchor_top = 1.0
+	c.anchor_right = 1.0
+	c.anchor_bottom = 1.0
+	c.offset_right = right
+	c.offset_left = right - ROW_BUTTON
+	c.offset_bottom = -ROW_FLOOR - inset
+	c.offset_top = -ROW_TOP - inset
+
+
+## [param c] standing on the row's floor, [param inset] above it, as tall as a row's button: its sides left as they are (a button
+## beside another in the corner).
+static func on_floor(c: Control, inset := 0.0) -> void:
+	c.offset_bottom = -ROW_FLOOR - inset
+	c.offset_top = -ROW_TOP - inset
+
+
+## [param c], a status line [param wide] px, over the row: ending at its right edge, between STATUS_BOTTOM and STATUS_TOP, [param
+## inset] higher.
+static func over_corner(c: Control, wide: float, inset := 0.0) -> void:
+	c.offset_left = -ROW_MARGIN - wide
+	c.offset_right = -ROW_MARGIN
+	c.offset_top = -STATUS_TOP - inset
+	c.offset_bottom = -STATUS_BOTTOM - inset
+
+
 func _place_row() -> void:
 	if row == null:
 		return
 	row.offset_right = -ROW_MARGIN
-	row.offset_bottom = -ROW_MARGIN - bottom_inset
+	row.offset_bottom = -ROW_FLOOR - bottom_inset
 	row.offset_left = -ROW_MARGIN
-	row.offset_top = -ROW_MARGIN - bottom_inset
+	row.offset_top = -ROW_FLOOR - bottom_inset
 
 
 ## Put [param b] in the row as [param who]'s button, at [param who]'s place in [constant ROW_ORDER].

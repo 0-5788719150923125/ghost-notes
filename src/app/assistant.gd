@@ -616,12 +616,9 @@ func _delete_all() -> void:
 
 # --- UI ------------------------------------------------------------------------
 
-const _TOGGLE_SIZE := 40.0
+const _TOGGLE_SIZE := Shell.ROW_BUTTON
 const _TOGGLE_GAP := 4.0 # between the toggle button and the panel above it
 const _PANEL_TOP_MARGIN := 28.0 # never crowd closer to the viewport top than this, even when full of entries
-## The toggle's own bottom edge: the same -28 margin the export buttons sit on, so they align into one
-## row. Their offset_right is pulled in by _TOGGLE_SIZE + _TOGGLE_GAP to leave the toggle the corner.
-const _TOGGLE_ROW_BOTTOM := -28.0
 ## See Chrome.bottom_inset.
 var _bottom_inset := 0.0
 
@@ -647,20 +644,16 @@ func _build_ui() -> void:
 			_expanded = false
 			_refresh_list())
 	else:
-		_toggle_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		_toggle_btn.offset_right = -28
-		_toggle_btn.offset_left = -28 - _TOGGLE_SIZE
-		_toggle_btn.offset_bottom = _TOGGLE_ROW_BOTTOM
-		_toggle_btn.offset_top = _TOGGLE_ROW_BOTTOM - _TOGGLE_SIZE
+		Shell.in_corner(_toggle_btn)
 		add_child(_toggle_btn)
 
 	_panel = PanelContainer.new()
 	#BOTTOM_RIGHT (not RIGHT_WIDE) so the panel is a small window above the toggle that grows upward:
 	#offset_top and offset_bottom are both measured from the viewport's bottom edge (see _resize_panel).
 	_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_panel.offset_right = -28
-	_panel.offset_left = -28 - PANEL_W
-	_panel.offset_bottom = _TOGGLE_ROW_BOTTOM - _TOGGLE_SIZE - _TOGGLE_GAP # above the toggle, not overlapping it
+	_panel.offset_right = -Shell.ROW_MARGIN
+	_panel.offset_left = -Shell.ROW_MARGIN - PANEL_W
+	_panel.offset_bottom = -Shell.ROW_TOP - _TOGGLE_GAP # above the toggle, not overlapping it
 	_panel.offset_top = _panel.offset_bottom # sized properly on the first _resize_panel() call
 	_panel.visible = false
 	add_child(_panel)
@@ -746,7 +739,7 @@ func _refresh_head() -> void:
 func _resize_panel() -> void:
 	if not is_instance_valid(_panel):
 		return
-	var offset_bottom := _TOGGLE_ROW_BOTTOM - _TOGGLE_SIZE - _TOGGLE_GAP - _bottom_inset
+	var offset_bottom := -Shell.ROW_TOP - _TOGGLE_GAP - _bottom_inset
 	_panel.offset_bottom = offset_bottom
 	var viewport_h := get_viewport().get_visible_rect().size.y
 	var max_h: float = max(viewport_h + offset_bottom - _PANEL_TOP_MARGIN, 0.0)
@@ -1046,8 +1039,7 @@ func _build_resume_row(entry: Dictionary) -> Control:
 func set_bottom_inset(v: float) -> void:
 	_bottom_inset = v
 	if _toggle_btn != null and _toggle_btn.get_parent() == self:      # in the row, the row moves it
-		_toggle_btn.offset_bottom = _TOGGLE_ROW_BOTTOM - v
-		_toggle_btn.offset_top = _TOGGLE_ROW_BOTTOM - _TOGGLE_SIZE - v
+		Shell.on_floor(_toggle_btn, v)
 	_resize_panel()
 
 

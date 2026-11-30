@@ -9,6 +9,8 @@ class_name PowerPart
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's grid).
 
 const FIELDS := {
+	"role": {"label": "Role", "type": "text", "default": "keyboard",
+		"blurb": "Where its breaker is heard from: what that thing plays in the set ([method Format.where])."},
 	"at": {"label": "Breaker at", "type": "num", "default": 0.25,
 		"blurb": "How far into a power act its breaker goes, its thunk (seconds at speed 1)."},
 	"fade": {"label": "Fade", "type": "num", "default": 0.45,
@@ -71,3 +73,38 @@ func rising(t: float) -> bool:
 			continue
 		up = bool((acts[i] as Dictionary)["on"]) and t - at < float(setting("fade"))
 	return up
+
+
+## What the grid is heard doing: its breaker going (or coming back) where `role` stands, and while it is down the world's receiver
+## dead (`unpowered`, until it comes back).
+func sounds() -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var at := format.where(String(setting("role"))) if format != null else Vector3.ZERO
+	var out: Array = []
+	for n in _acts.size():
+		var i := _acts[n]
+		var b := breaker_at(i)
+		if b == INF:
+			continue
+		var on := bool((acts[i] as Dictionary)["on"])
+		out.append({"t": b, "what": "power_on" if on else "breaker", "at": at})
+		if not on:
+			var back := INF
+			for m in range(n + 1, _acts.size()):
+				if bool((acts[_acts[m]] as Dictionary)["on"]):
+					back = breaker_at(_acts[m])
+					break
+			out.append({"t": b, "t1": back if back < INF else b + 1e6, "kind": "unpowered"})
+	return out
+
+
+## The whole view as the grid goes down or comes back, to see it go dark.
+func looks_for(i: int, spot: Callable) -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	if i >= acts.size() or t0s[i] == INF or String((acts[i] as Dictionary)["kind"]) != "power":
+		return []
+	return [{"t0": t0s[i], "t1": t0s[i] + float((acts[i] as Dictionary)["len"]) / sps[i] + 2.5, "spot": spot.call("home", 0.0)}]

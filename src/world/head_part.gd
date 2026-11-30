@@ -79,9 +79,10 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	var cam := format.world_camera
 	if cam == null:
 		return
-	var w := format.part(WorldPart) as WorldPart
-	var eye := Transform3D(Basis.looking_at(w.vec3("look") - w.vec3("eye"), Vector3.UP), w.vec3("eye")) if w != null \
-		else cam.transform
+	var world := Format.part_settings(format.key, "world")
+	var w_eye := FormatPart.as_vec3(world.get("eye", FormatPart.default_of("world", "eye")))
+	var w_look := FormatPart.as_vec3(world.get("look", FormatPart.default_of("world", "look")))
+	var eye := Transform3D(Basis.looking_at(w_look - w_eye, Vector3.UP), w_eye) if not world.is_empty() else cam.transform
 	var stood: Dictionary = format.world_set
 	# the eye is the head where the script places it ([HeadMarks]): the same plan the voice is placed by
 	if not _head.is_empty() and not stood.is_empty():
@@ -153,8 +154,7 @@ func _feel() -> Dictionary:
 	if not _feel_now.is_empty() and cams == _cams_seen:
 		return _feel_now
 	_cams_seen = cams.duplicate(true)
-	var sp := format.part(SetPart) as SetPart
-	var places := SetPart.places_of(_block, SetPart.place_names(sp.settings)) if sp != null else {}
+	var places := SetPlaces.places_of(_block, SetPlaces.place_names(Format.part_settings(format.key, "set")))
 	_feel_now = HeadPlan.feel_of(cams, places.get(String(setting("around")), {}))
 	var e := Cameras.entry_of(Cameras.sanitize(cams, true, format.key), String(setting("camera")))
 	_aim_now = Vector2(Cameras.value(e, "tilt"), Cameras.value(e, "pan"))

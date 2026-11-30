@@ -13,6 +13,20 @@ class_name RadarPart
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's radar).
 
 const FIELDS := {
+	"face": {"label": "Face", "type": "text", "default": "scope",
+		"blurb": "Which face of its thing its glass is (its make's `face`)."},
+	"ping_hold": {"label": "Ping held", "type": "num", "default": 12.0,
+		"blurb": "How long a ping holds the eye at least (seconds from its ring), on to the end of the sentence said then."},
+	"ping_hold_most": {"label": "Ping held most", "type": "num", "default": 16.0,
+		"blurb": "The furthest a ping holds the eye for its sentence to end (seconds from its ring)."},
+	"ping_linger": {"label": "Ping linger", "type": "num", "default": 4.0,
+		"blurb": "How long the eye lingers after a ping's hold before it goes home (seconds): a still blip is not watched."},
+	"moving_look": {"label": "Setting off", "type": "num", "default": 3.0,
+		"blurb": "How long the eye stays on the radar at least as the target sets off (seconds)."},
+	"moving_most": {"label": "Walk watched", "type": "num", "default": 12.0,
+		"blurb": "The most the eye watches him walk to the ping where he arrives (seconds): a drive is a glance, never a stare."},
+	"role": {"label": "Role", "type": "text", "default": "radar",
+		"blurb": "What its thing plays in the set: where it is heard from ([method Format.where])."},
 	"sweep": {"label": "Sweep", "type": "num", "default": 2.5,
 		"blurb": "Seconds the sweep takes to go round once."},
 	"trail": {"label": "Trail", "type": "int", "default": 6,
@@ -96,6 +110,7 @@ const READOUT_PAD := 7.0
 const READOUT_FOOT := 0.8
 
 var _ink := GLOW
+var _glass_m: ShaderMaterial = null
 var _glass := GLASS
 var _font: Font
 var _vp: SubViewport
@@ -353,6 +368,11 @@ func gain_at(t: float) -> float:
 	return level
 
 
+## What it feeds its thing at [param t]: where its gain knob stands (`gain`).
+func feeds(t: float) -> Dictionary:
+	return {String(setting("role")): {"gain": gain_at(t)}}
+
+
 ## When gain act [param i] turns the knob onto step [param d]: its click.
 func step_at(i: int, d: int) -> float:
 	var a: Dictionary = _acts[i]
@@ -478,10 +498,11 @@ func clutter_at(t: float) -> Array:
 	return out
 
 
-## What the radar is heard doing, as sounds of the format's plan at [param at] (where it stands): a ping's tone and its echo, the
+## What the radar is heard doing, as sounds of the format's plan where its thing stands: a ping's tone and its echo, the
 ## sweep ticking as it passes him on the way there, the alarm as he sets off (none passing through a place on the way), a detent
 ## each step the knob turns.
-func sounds(at: Vector3) -> Array:
+func sounds() -> Array:
+	var at := format.where(String(setting("role"))) if format != null else Vector3.ZERO
 	var out: Array = []
 	for i in _acts.size():
 		var a: Dictionary = _acts[i]
@@ -802,3 +823,72 @@ class _Scope extends Node2D:
 
 	func _draw() -> void:
 		radar._draw(self, state)
+
+
+## When the eye turns to the radar for act [param i] ([method Format.part_looks]): a ping held a while, to the end of a sentence,
+## then let go of quickly; the target setting off, watched while he walks (to the ping where he arrives, `moving_most` at most;
+## passing through a place on the way, nothing); the knob turned, held as a look holds until something else is active.
+func looks_for(i: int, spot: Callable) -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	if i >= acts.size() or t0s[i] == INF:
+		return []
+	var a: Dictionary = acts[i]
+	var t := t0s[i]
+	var e := t + float(a["len"]) / sps[i]
+	match String(a["kind"]):
+		"ping":
+			return [{"t0": t, "t1": e + 0.5, "hold": _ping_hold(i, t, e), "spot": spot.call("radar", 0.0),
+				"linger": float(setting("ping_linger"))}]
+		"moving":
+			if bool(a.get("passing", false)):
+				return []
+			var arrive := t + float(setting("moving_look"))
+			for k in range(i + 1, acts.size()):
+				if String((acts[k] as Dictionary)["kind"]) == "ping":
+					if t0s[k] < INF:
+						arrive = maxf(arrive, t0s[k])
+					break
+			return [{"t0": t, "t1": minf(arrive, t + float(setting("moving_most"))), "spot": spot.call("radar", 0.0)}]
+		"gain":
+			return [{"t0": t, "t1": INF, "spot": spot.call("radar", 0.0), "sticky": true}]
+	return []
+
+
+## How long the ping at [param t] (its ring over at [param e]) holds the radar: `ping_hold`, on to the end of the sentence being
+## said then if it ends by `ping_hold_most`, never before its ring is over.
+func _ping_hold(i: int, t: float, e: float) -> float:
+	var least := maxf(t + float(setting("ping_hold")), e + 0.5)
+	var most := maxf(t + float(setting("ping_hold_most")), least)
+	var ends := _ends()
+	for si in range(int((_acts[i] as Dictionary)["after"]), ends.size()):
+		var w := _said_end(si)
+		if w == INF or w > most:
+			break
+		if w >= least and ends[si] == 1:
+			return w + 0.3
+	return least
+
+
+## The words heard so far and which of them end a sentence ([method Format.words_followed]).
+func _said_end(si: int) -> float:
+	var f: ReadingFollower = format.words_followed().get("follower") if format != null else null
+	return INF if f == null or si < 0 or si >= f.said1.size() or f.said1[si] == ReadingFollower.NO_TIME else f.said1[si]
+
+
+func _ends() -> PackedByteArray:
+	return format.words_followed().get("ends", PackedByteArray()) if format != null else PackedByteArray()
+
+## The set stood: its glass bound to its thing's face ([Glass]).
+func stood(on: Dictionary) -> void:
+	_glass_m = Glass.bind(on, String(setting("role")), String(setting("face")), texture())
+
+
+## Its glass lit by the grid this frame ([method Format.grid], steady: a tube's glass takes the collapse without strobing).
+func advance(_features, _delta: float, _bookend: float) -> void:
+	if format == null:
+		return
+	var t := format.now()
+	Glass.power(_glass_m, format.grid(t, false), format.grid_rising(t))

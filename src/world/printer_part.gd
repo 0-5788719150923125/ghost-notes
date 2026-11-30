@@ -9,6 +9,10 @@ class_name PrinterPart
 ##
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's printer).
 
+const FIELDS := {
+	"role": {"label": "Role", "type": "text", "default": "printer",
+		"blurb": "What its thing plays in the set: where it is heard from ([method Format.where])."},
+}
 ## A print: the beat before the head moves, each line's seconds, and the feed after the last (seconds at speed 1).
 const LEAD := 0.5
 const LINE := 0.42
@@ -141,3 +145,34 @@ class _Paper extends Node2D:
 
 	func _draw() -> void:
 		printer._draw_paper(self, state)
+
+
+## What it is heard doing: each print's head screeching across and its paper fed, from where its thing stands.
+func sounds() -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var sp: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	var at := format.where(String(setting("role"))) if format != null else Vector3.ZERO
+	var out: Array = []
+	for i in acts.size():
+		var a: Dictionary = acts[i]
+		if String(a["kind"]) == "print" and t0[i] < INF:
+			out.append({"t": t0[i], "t1": t0[i] + float(a["len"]) / sp[i], "kind": "print",
+				"lines": (a["lines"] as PackedStringArray).size(),
+				"at": at})
+	return out
+
+
+## When the eye turns to the printer for act [param i] ([method Format.part_looks]): while it prints, and a beat.
+func looks_for(i: int, spot: Callable) -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	if i >= acts.size() or t0s[i] == INF:
+		return []
+	var a: Dictionary = acts[i]
+	var t := t0s[i]
+	var e := t + float(a["len"]) / sps[i]
+	return [{"t0": t, "t1": e + 0.8, "spot": spot.call(String(setting("role")), 0.0)}] if String(a["kind"]) == "print" else []

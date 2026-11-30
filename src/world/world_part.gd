@@ -127,7 +127,7 @@ func after_advance(_delta: float) -> void:
 	if room != _room:
 		_room = room
 		_room_cut = -1
-	var box := SetPart.box_of(room.node)
+	var box := SetPlaces.box_of(room.node)
 	var parent := room.node.get_parent() as Node3D
 	if parent != null and parent.is_inside_tree():
 		box = parent.global_transform * box

@@ -24,7 +24,7 @@ class_name WorldRows
 
 ## Its keys in the Format card's block: each act made again, its own number (as text) -> its take; each thing's make, its role ->
 ## its choice ([PropMakes]); and where each thing is moved from where the studio stands it, its role -> its place ([constant
-## SetPart.PLACE_FIELDS]).
+## SetPlaces.PLACE_FIELDS]).
 const KNOBS := {"takes": {}, "makes": {}, "places": {}, "marks": {}, "levels": {}}
 ## How many of a thing's place changes can be undone.
 const PLACE_UNDO := 40
@@ -237,7 +237,7 @@ func apply(cfg: Dictionary) -> void:
 				_knobs["takes"][String(k)] = n
 	_knobs["makes"] = SetPart.makes_of(cfg)
 	var was: Dictionary = _places_read
-	_knobs["places"] = SetPart.places_of(cfg, SetPart.roles_of(_key))
+	_knobs["places"] = SetPlaces.places_of(cfg, SetPart.roles_of(_key))
 	_places_read = (_knobs["places"] as Dictionary).duplicate(true)
 	# (a place the note's file says otherwise than this card held, said in the log: what a re-read changed)
 	for role in SetPart.roles_of(_key):
@@ -313,7 +313,7 @@ func places_all() -> Dictionary:
 	return (_knobs["places"] as Dictionary).duplicate(true)
 
 
-## Where role [param role]'s thing is moved from where the studio stands it ({} for nowhere, [constant SetPart.PLACE_FIELDS]).
+## Where role [param role]'s thing is moved from where the studio stands it ({} for nowhere, [constant SetPlaces.PLACE_FIELDS]).
 func place_of(role: String) -> Dictionary:
 	return ((_knobs["places"] as Dictionary).get(role, {}) as Dictionary).duplicate(true)
 
@@ -323,7 +323,7 @@ func place_of(role: String) -> Dictionary:
 func set_place(role: String, place: Dictionary, why := "by hand") -> String:
 	if not SetPart.roles_of(_key).has(role):
 		return "nothing here takes that"
-	var p := SetPart.place_of(place)
+	var p := SetPlaces.place_of(place)
 	var was := place_of(role)
 	if JSON.stringify(p) == JSON.stringify(was):
 		return ""

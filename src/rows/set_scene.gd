@@ -37,7 +37,7 @@ static func describe(key: String, built: Dictionary, makes: Dictionary, places: 
 	var rigs: Dictionary = built.get("rigs", {})
 	var boxes := {}
 	for k in rigs:
-		boxes[String(k)] = SetPart.box_of((rigs[k] as PropRig).node)
+		boxes[String(k)] = SetPlaces.box_of((rigs[k] as PropRig).node)
 	var lines := PackedStringArray()
 	var geo: Dictionary = built["geo"]
 	lines.append("THE STUDIO, in centimeters: x toward the viewer's right, y up from the floor, z toward the viewer (the camera is at -z). The microphone's capsule (where the sound is heard) is at %s; the side table the worked things rest on is %s up. A box is a thing's outer bounds: one standing in another's opening (a camera inside a ring) shows as passing into it." % [
@@ -100,7 +100,7 @@ static func relations(key: String, built: Dictionary, role: String) -> Array:
 		var top: Variant = (rigs["tripod"] as PropRig).point_in_thing("top")
 		if top is Vector3:
 			var head: Vector3 = (rigs["tripod"] as PropRig).node.transform * (top as Vector3)
-			var foot := SetPart.box_of((rigs["camera"] as PropRig).node)
+			var foot := SetPlaces.box_of((rigs["camera"] as PropRig).node)
 			var under := Vector3(foot.get_center().x, foot.position.y, foot.get_center().z)
 			out.append("the camera's foot is %s the tripod's head (%s across)"
 				% [("%s above" % _cm(under.y - head.y)) if under.y > head.y + 0.006
@@ -108,7 +108,7 @@ static func relations(key: String, built: Dictionary, role: String) -> Array:
 					_cm(Vector2(under.x - head.x, under.z - head.z).length())])
 	if role == "microphone" and rigs.has("microphone"):
 		out.append("the windscreen %s in the viewer's frame"
-			% ("is" if in_frame(key, SetPart.box_of((rigs["microphone"] as PropRig).node)) else "is not"))
+			% ("is" if in_frame(key, SetPlaces.box_of((rigs["microphone"] as PropRig).node)) else "is not"))
 	return out
 
 
@@ -250,7 +250,7 @@ static func views(key: String, makes: Dictionary, places: Dictionary, role: Stri
 	var focus := AABB(HandsPart.listener_at(key) - Vector3(0.2, 0.2, 0.2), Vector3(0.4, 0.4, 0.4))
 	for k in rigs:
 		if _role_of_rig(String(k)) == role:
-			focus = SetPart.box_of((rigs[k] as PropRig).node)
+			focus = SetPlaces.box_of((rigs[k] as PropRig).node)
 			break
 	var c := focus.get_center()
 	var r := maxf(focus.size.length() * 0.5, 0.15)

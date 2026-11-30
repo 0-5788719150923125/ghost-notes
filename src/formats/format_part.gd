@@ -21,6 +21,12 @@ class_name FormatPart
 const PARTS := {
 	"episode": {"label": "Episode", "script": "res://src/table_show/episode_part.gd",
 		"blurb": "What a table show's episode brings beside the note's: its own table's air and sound, round the format's world."},
+	"screens": {"label": "Screens", "script": "res://src/world/screens_part.gd",
+		"blurb": "What the little screens show: the last picture pinned to each, the world live, or dark after an off."},
+	"lamp": {"label": "Lamp", "script": "res://src/world/lamp_part.gd",
+		"blurb": "A lamp switched on and off by the acts, its glow dying fast from the click."},
+	"switch": {"label": "Switch", "script": "res://src/world/switch_part.gd",
+		"blurb": "A toggle thrown from side to side by the acts, snapping over."},
 	"opening": {"label": "Opening", "script": "res://src/world/opening_part.gd",
 		"blurb": "How it opens and closes: the show's name over the world out of focus, the focus pulled in, up from black and down to it."},
 	"censor": {"label": "Censor", "script": "res://src/world/censor_part.gd",
@@ -41,6 +47,8 @@ const PARTS := {
 		"blurb": "A terminal's glass: one program on a fixed screen, woken, typed into and put to sleep by the acts, its keys heard."},
 	"receiver": {"label": "Receiver", "script": "res://src/world/receiver_part.gd",
 		"blurb": "A shortwave receiver: open in its storms and under the voices heard through it, its oscilloscope tracing its own output and an SDR screen its band."},
+	"spine": {"label": "Spine", "script": "res://src/world/spine_part.gd",
+		"blurb": "What every scripted show repeats: the heard words followed, the acts placed and what follows from them asked again as more is heard, the fades, the black, the opening and the close."},
 	"rests": {"label": "Rests", "script": "res://src/world/rests_part.gd",
 		"blurb": "Acts placed in the rests the voice leaves: each before the word it is written before, squeezed where the silence is short, kept once begun."},
 	"radar": {"label": "Radar", "script": "res://src/world/radar_part.gd",
@@ -70,6 +78,15 @@ static func script_of(key: String) -> String:
 	if _for_test.has(key):
 		return String(_for_test[key])
 	return String(Registry.field(PARTS, key, "script", "")) if PARTS.has(key) else ""
+
+
+## The default part [param key]'s row says for its setting [param field] (null where it has no such row): what a part reading
+## another part's settings through [method Format.part_settings] falls back on, never naming that part.
+static func default_of(key: String, field: String) -> Variant:
+	var path := script_of(key)
+	var script: Script = load(path) if not path.is_empty() else null
+	var rows: Dictionary = script.get_script_constant_map().get("FIELDS", {}) if script != null else {}
+	return Registry.field(rows, field, "default") if rows.has(field) else null
 
 
 ## A test's own part, keyed [param key], the script at [param path] (a fixture): known as a row is until the test ends.

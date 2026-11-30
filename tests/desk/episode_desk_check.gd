@@ -41,7 +41,7 @@ extends SceneTree
 ## - THE PEN IS NEVER BEHIND THE VOICE: a drawing's labels are matched to the words naming them ([method PenPace.align]); one
 ##   too dense for its words is given a rest at the sentence end before it would fall behind, and played with it the pen is
 ##   never more than [constant PenPace.LAG_OK] behind (control: played without it, it is). How a pen is matched, paced and
-##   rested with no desk: tests/desk/pen_pace_unit.gd.
+##   rested with no desk: tests/world/pen_pace_unit.gd.
 ## - Dressed by the Desk's rows ([EpisodeDeskRows]; the document's `format`): a number of their own is the desk's and its light
 ##   the one chosen, the hand still the episode's; chosen while it plays, the desk is dressed again and the episode not loaded
 ##   again. Control: rows with no number are the episode's own desk.

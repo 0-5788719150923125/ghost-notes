@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (20 parts)
+Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (24 parts)
 
 ## `episode` - Episode
 
@@ -19,11 +19,66 @@ Named by: `studio`.
 
 Source: [src/table_show/episode_part.gd](../src/table_show/episode_part.gd)
 
+## `screens` - Screens
+
+_What the little screens show: the last picture pinned to each, the world live, or dark after an off._
+
+ScreensPart - what a world's little screens show over show time (next/formats_as_data.md): each the last picture a `picture` act pinned to it (`key`, a clip's where it names one), or the world itself live (`live`), until the next there, or dark after an `off` - waking as a picture lands and going down as it goes. The format asks what a screen shows and since when (`shown_at`) and lights its glass with it; the eye turns to a picture landing and a screen going dark (`looks_for`).
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's screens).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `unseen` Not looked at | `['tablet']` | Screens the eye never turns to for what lands on them (one that is its own thing's to show). |
+| `landed` Landed | `3.5` | How long the eye stays on a screen after a picture lands on it (seconds past its act). |
+| `dark` Gone dark | `1.0` | How long the eye stays on a screen after it goes dark (seconds past its act). |
+
+Named by: `dispatch`.
+
+Source: [src/world/screens_part.gd](../src/world/screens_part.gd)
+
+## `lamp` - Lamp
+
+_A lamp switched on and off by the acts, its glow dying fast from the click._
+
+LampPart - a lamp switched on and off over show time (next/formats_as_data.md): lit until a `lamp` act (`on` false) clicks it off, its filament's glow dying fast from the click; one that turns it on brings it up as quickly. The format asks how lit it is (`lit_at`) and lays its own shares over it (the light chosen, the grid); it feeds its thing that (`feeds`), is heard clicked (`sounds`) and looked at as the whole view while it changes (`looks_for`).
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's lamp).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `role` Role | `lamp` | What its thing plays in the set: where it is heard from and what it feeds (`Format.where`). |
+| `at` Click at | `0.3` | How far into a lamp act the hand reaches its switch, its click (seconds at speed 1). |
+| `fade` Fade | `0.18` | How long the filament's glow takes to die or come up (seconds). |
+
+Named by: `dispatch`.
+
+Source: [src/world/lamp_part.gd](../src/world/lamp_part.gd)
+
+## `switch` - Switch
+
+_A toggle thrown from side to side by the acts, snapping over._
+
+SwitchPart - a toggle thrown from side to side over show time (next/formats_as_data.md): at `rest` until a `switch` act throws it to its `side`, snapping over in `throw`. It feeds its thing which way it stands (`feeds`: `side`, -1 one way to 1 the other), is heard toggled (`sounds`) and looked at while it is thrown (`looks_for`).
+
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's switch box).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `role` Role | `switch` | What its thing plays in the set: where it is heard from, looked at and what it feeds (`Format.where`). |
+| `rest` At rest | `GOOD` | The side it stands to before anything throws it (the other is every other). |
+| `at` Thrown at | `0.65` | How far into a switch act it is thrown (seconds at speed 1). |
+| `throw` Throw | `0.08` | How long it takes to snap over (seconds). |
+
+Named by: `dispatch`.
+
+Source: [src/world/switch_part.gd](../src/world/switch_part.gd)
+
 ## `opening` - Opening
 
 _How it opens and closes: the show's name over the world out of focus, the focus pulled in, up from black and down to it._
 
-OpeningPart - how a format with a world of its own opens and closes (next/formats_as_data.md; the Intro & outro card's opening, `Openings`, drawn as `ShowOpening` says): the show's name over the world thrown out of focus (`TitleCard`, `IntroBlur`, the eye's focus pulled in as the first word comes), the picture brought up over `fade_up` seconds and down to black over the outro from the end of the last word (`Openings.fade_out`) - so it owns the whole-show fade. When the words come is the part's that follows them (the format's `Format.words_followed`); the name and byline are the document's `title` and `byline`. A format whose opening and close are its own says so by answering `opening_at()` (where the settle before it begins), `close_from()` (where the close begins), `pull_at(t, opening, pull)` (the focus pull as it has it) and `brightness_scale(t)` (its own blacks over the fades).
+OpeningPart - how a format with a world of its own opens and closes (next/formats_as_data.md; the Intro & outro card's opening, `Openings`, drawn as `ShowOpening` says): the show's name over the world thrown out of focus (`TitleCard`, `IntroBlur`, the eye's focus pulled in as the first word comes), the picture brought up over `fade_up` seconds and down to black over the outro from the end of the last word (`Openings.fade_out`) - so it owns the whole-show fade. When the words come is the part's that follows them (the format's `Format.words_followed`); the name and byline are the document's `title` and `byline`. A format whose opening and close are its own (or a part of it) says so by answering `opening_at()` (where the settle before it begins), `close_from()` (where the close begins), `pull_at(t, opening, pull)` (the focus pull as it has it) and `brightness_scale(t)` (its own blacks over the fades).
 
 Test: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
 
@@ -58,6 +113,11 @@ ClockPart - a flip clock over show time (next/formats_as_data.md): four split-fl
 
 Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's clock); its cards, tests/dispatch/dispatch_script_unit.gd.
 
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `face` Face | `cards` | Which face of its thing its cards are shown on (its make's `face`). |
+| `role` Role | `clock` | What its thing plays in the set: where it is heard from (`Format.where`). |
+
 Named by: `dispatch`.
 
 Source: [src/world/clock_part.gd](../src/world/clock_part.gd)
@@ -72,6 +132,7 @@ Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's grid).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `role` Role | `keyboard` | Where its breaker is heard from: what that thing plays in the set (`Format.where`). |
 | `at` Breaker at | `0.25` | How far into a power act its breaker goes, its thunk (seconds at speed 1). |
 | `fade` Fade | `0.45` | How long every glow takes to die or come back (seconds). |
 
@@ -89,6 +150,7 @@ Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's screens), tests/show
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `roles` Screens' roles | `{'terminal': 'keyboard'}` | A screen -> what is heard of it waking stands as (else the screen's own role, `Format.where`). |
 | `wake` Wakes over | `0.6` | How long a screen's glass takes to wake from a dot before its film's first frame moves (seconds). |
 | `hold` Held after | `0.8` | How long a film's last frame is held after it ends, before its glass goes down as it came up (seconds). |
 | `cuts` Cut by | `['picture', 'live', 'off', 'play']` | The kinds of act that put something else on a screen, cutting its film short. |
@@ -106,6 +168,10 @@ PrinterPart - a dot-matrix printer over show time (next/formats_as_data.md): eac
 
 Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's printer).
 
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `role` Role | `printer` | What its thing plays in the set: where it is heard from (`Format.where`). |
+
 Named by: `dispatch`.
 
 Source: [src/world/printer_part.gd](../src/world/printer_part.gd)
@@ -117,6 +183,14 @@ _Flip phones: called and dialed to the ear, laid open on hold, ringing in their 
 PhonesPart - flip phones over show time (next/formats_as_data.md): each `call` act's parts (`label`, `move`, `at`) - out of its row to the ear, dialed (up before the eye, speed-dialed, then to the ear), picked back up off the desk, laid open on it - a `hang_up` home, a `ring` buzzing in its row, a `text` brought up out of its row to be read and home again once read and answered (`reply`, typed and sent). The format hands it how long a move takes where its way is longer than the script times it (`answer`: `secs`) and where a moment falls on the reading (`on_reading`); it plans the moves (`build`, `moves`), where a phone is (`phone_at`), what its screens show (`screens_at`: who is on it and for how long, a message thread as it is typed) and when a reply is sent (`sent_at`).
 
 Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's phones), tests/dispatch/dispatch_audit_check.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `rattle` Rattle | `0.0025` | How far a ringing phone shakes in its row (meters); a texted one, a little less. |
+| `rattle_turn` Rattle turn | `3.0` | How far a ringing phone twists as it shakes (degrees). |
+| `desk_rise` Desk lift | `0.07` | How high a phone is lifted onto the desk or off it, clear of the phones lying open beside it (meters). |
+| `role` Role | `phone` | What a phone plays in the set, its label after it (`phone AISLE`): where it is heard from (`Format.where`). |
+| `held` Held | `[0.0, -0.12, -0.25]` | Where a phone in the hand is heard, in the eye's frame (meters). |
 
 Named by: `dispatch`.
 
@@ -130,6 +204,14 @@ TabletPart - a tablet over show time (next/formats_as_data.md): picked up and it
 
 Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's tablet).
 
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `glow` Glow | `0.6` | How bright its screen glows lit (the tablet format's own is 1.15, in a lighter room): a page read in the dark keeps its words' color, never blown out. |
+| `face` Face | `screen` | Which face of its thing its screen is (its make's `face`: its size and its rounded corners). |
+| `leave` Leaving | `1.0` | How far into laying it down the eye leaves the tablet (seconds at speed 1). |
+| `role` Role | `tablet` | What its thing plays in the set: where it is heard from (`Format.where`). |
+| `held` Held | `[0.0, -0.05, -0.24]` | Where the tablet in the hand is heard, in the eye's frame (meters). |
+
 Named by: `dispatch`.
 
 Source: [src/world/tablet_part.gd](../src/world/tablet_part.gd)
@@ -141,6 +223,14 @@ _A terminal's glass: one program on a fixed screen, woken, typed into and put to
 TerminalPart - a terminal's glass over show time (next/formats_as_data.md): one program on a fixed screen (`TerminalProgram`), dark until a block wakes it, then the glass the last act at it began from played to the moment - a `session`'s steps, a `type` typed as far as its keys (each act's keys' moments, the plan's `chars`), a `strike` backspacing it, `sleep` darkening it - the cursor blinking while it is awake. The format hands it the program's settings (`configure`: title, width, keys) and its colors (`set_ink`); it draws its own glass (`texture`), says where its redacted words lie (`redactions`) and plays its keys' sounds (`sounds`).
 
 Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's terminal), tests/dispatch/dispatch_redact_check.gd (its glass).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `glass_word` Read a word | `0.3` | Seconds the eye stays on the glass for each word on the panel left up. |
+| `glass_least` Read least | `6.0` | The least the eye stays to read the glass after a block or a line (seconds). |
+| `glass_most` Read most | `16.0` | The most it stays to read the glass (seconds), before the sentence the voice is in. |
+| `glass_sentence` Sentence's end | `6.0` | It stays on to the end of the sentence the voice is in if that ends within this long (seconds). |
+| `role` Role | `keyboard` | What its keyboard plays in the set: where its keys are heard from (`Format.where`). |
 
 Named by: `dispatch`.
 
@@ -156,6 +246,8 @@ Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's receiver), tests/dis
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `role` Role | `receiver` | What its thing plays in the set: the scope's glass is its face `scope` (`Format.where`). |
+| `sdr_role` SDR's role | `sdr` | What the SDR screen standing on it plays in the set: its glass is that thing's face `screen`. |
 | `heard` Heard through it | `receiver` | What an act's `heard` says when its voice comes in on the receiver. |
 | `voiced` Voiced acts | `['type', 'receiver', 'session']` | The kinds of act whose voice can come in on it. |
 | `tail` Open after | `1.2` | How long it stays open past a voice's last word (seconds). |
@@ -166,6 +258,27 @@ Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's receiver), tests/dis
 Named by: `dispatch`.
 
 Source: [src/world/receiver_part.gd](../src/world/receiver_part.gd)
+
+## `spine` - Spine
+
+_What every scripted show repeats: the heard words followed, the acts placed and what follows from them asked again as more is heard, the fades, the black, the opening and the close._
+
+SpinePart - what every scripted format repeats (next/formats_as_data.md, "The spine"): it follows the heard words (`follower`), has the acts placed by the placing part the definition names (the part answering `place` and `forget_begun`, e.g. `RestsPart`) and asks the format what follows from where they fell (its `planned()`), again only as more is heard; and it answers the opening and the close: the fades and the black (`fade` acts: `to` black or up, over `secs`), the opening's moment (a settle before the first word or the first act, `Openings.settle`), where the close begins (the last word and what is done after it) and the focus pull as the black has it. The format hands it the words its document says (`begin`).
+
+A pure function of the acts as placed (`Format.act_plan`) and the words heard: a render draws what the live reading drew. More heard far ahead of the show's time changes nothing seen or heard yet: in the app the plan is made again as the reading comes within `plan_ahead` of what it knows, never for every sentence a paused reading makes; a render and a test make it at once.
+
+Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the Dispatch desk's plan and its blacks).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `plan_ahead` Plan ahead | `60.0` | How far ahead of the show's time the plan knows the reading before more heard makes it again (seconds). |
+| `word_est` A word | `0.4` | A word not heard yet is reckoned said this long after the one before it (seconds). |
+| `black_lead` Black from | `0.6` | A show that opens in the black goes down to it from this long before its opening, as its title goes (seconds). |
+| `black_tail` Black by | `0.3` | ...and is black this long after it (seconds). |
+
+Named by: `dispatch`.
+
+Source: [src/world/spine_part.gd](../src/world/spine_part.gd)
 
 ## `rests` - Rests
 
@@ -193,6 +306,13 @@ Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's radar).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `face` Face | `scope` | Which face of its thing its glass is (its make's `face`). |
+| `ping_hold` Ping held | `12.0` | How long a ping holds the eye at least (seconds from its ring), on to the end of the sentence said then. |
+| `ping_hold_most` Ping held most | `16.0` | The furthest a ping holds the eye for its sentence to end (seconds from its ring). |
+| `ping_linger` Ping linger | `4.0` | How long the eye lingers after a ping's hold before it goes home (seconds): a still blip is not watched. |
+| `moving_look` Setting off | `3.0` | How long the eye stays on the radar at least as the target sets off (seconds). |
+| `moving_most` Walk watched | `12.0` | The most the eye watches him walk to the ping where he arrives (seconds): a drive is a glance, never a stare. |
+| `role` Role | `radar` | What its thing plays in the set: where it is heard from (`Format.where`). |
 | `sweep` Sweep | `2.5` | Seconds the sweep takes to go round once. |
 | `trail` Trail | `6` | How many of the target's earlier paints fade behind him. |
 | `paint_jitter` Paint jitter | `0.006` | How far off where he is each paint lands, give or take (the scope's radius 1). |
@@ -391,7 +511,7 @@ SetPart - a set: things by role, each a make (`PropMakes`) worked through its ri
 
 things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as}`: `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed; `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the set's space) or another thing's anchor, `"camera.foot"` - with its own point `by` brought there (`by_else` where its make has no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on (what a camera of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a note places it by (both blocks a "block"). lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation, shadow_blur, rotation}`, a color `[r, g, b]` or HTML. generator  where the things are drawn and placed rather than written: a row of `GENERATORS` by its key, told its `generated` settings and what the format hands it (`generate`: a writing desk's look and number). Its script's static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree, each `made` a `Props.build` result already placed under `root` (or the `PropRig` it made of one, `rig`); the rest of what it hands back is the stood set's `generated` (what burns, for the format's light). Its things are rigs, anchored, audited and published as any set's are.
 
-Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) - before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place moves its own thing alone (`moved`, `PLACE_FIELDS`). Built off the tree (a worker builds it).
+Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) - before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place moves its own thing alone (`moved`, `SetPlaces.PLACE_FIELDS`). Built off the tree (a worker builds it).
 
 MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its `makes` (each a make its role can take, `makes_of`) and `places` - whenever they change (a generated set whenever its format hands it other inputs), on a worker with the show held till it lands (`ShowFeed.wait_for`; at once where pictures wait for what is built, `ShowFeed.render_waits`: a render or a test), and puts it in the format's world in place of the one before (`Format.world_root`): the format's `Format.world_rigs` and `Format.world_set` are it, `geo` what the format or one of its parts works out of where its things stand (by answering `measure_set(rigs, places)`, asked on the same worker: it touches no tree; `HandsPart.measure_set`), and a format answering `set_stood(stood)` is told. Every set is stood with its `seed`, never the session's: what is made for it (a sound on its windscreen) is the same on a card, in a render and in an agent's look.
 

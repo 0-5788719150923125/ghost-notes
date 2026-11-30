@@ -11,6 +11,18 @@ class_name PhonesPart
 ##
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's phones), tests/dispatch/dispatch_audit_check.gd.
 
+const FIELDS := {
+	"rattle": {"label": "Rattle", "type": "num", "default": 0.0025,
+		"blurb": "How far a ringing phone shakes in its row (meters); a texted one, a little less."},
+	"rattle_turn": {"label": "Rattle turn", "type": "num", "default": 3.0,
+		"blurb": "How far a ringing phone twists as it shakes (degrees)."},
+	"desk_rise": {"label": "Desk lift", "type": "num", "default": 0.07,
+		"blurb": "How high a phone is lifted onto the desk or off it, clear of the phones lying open beside it (meters)."},
+	"role": {"label": "Role", "type": "text", "default": "phone",
+		"blurb": "What a phone plays in the set, its label after it (`phone AISLE`): where it is heard from ([method Format.where])."},
+	"held": {"label": "Held", "type": "point", "default": [0.0, -0.12, -0.25],
+		"blurb": "Where a phone in the hand is heard, in the eye's frame (meters)."},
+}
 ## A phone (seconds): out of its row, opened and to the ear; dialed; the two rings in the earpiece,
 ## each a pair of short rings on a cycle, answered as the second's pair ends; answered at once when it was ringing;
 ## picked back up off the desk; the one in hand laid down open on the desk first; snapped shut and home. Each move of a phone
@@ -48,10 +60,27 @@ const READ_DOWN := 1.8
 const TEXT_AGAIN := 9.0
 ## A reply's sending, once it is typed and said.
 const REPLY_SEND := 0.7
+## A reply, typed into the phone in hand on its keypad before it is said: a beat before its first key, its keys at a practiced
+## thumb's pace on a phone's keys (characters a second, on the whole: each letter takes as long as its presses, and a hand's
+## unevenness, [method key_times]), at most this long in all.
+const REPLY_LEAD := 0.4
+const T9_RATE := 3.5
+const REPLY_MOST := 18.0
+## A phone's keypad: each letter, and how many presses it takes there.
+const T9_KEYS := "abcdefghijklmnopqrstuvwxyz"
+const T9_PRESSES := [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4]
+## A phone's screen (px), how many can be lit at once (the one in hand, the ones on the desk, one ringing or texting), and the
+## type they show.
+const FACE_SIZE := Vector2i(300, 368)
+const FACES := 5
+const FACE_TYPE := "res://fonts/cards/CourierPrime-Bold.ttf"
 ## The most rings the far end sends back before a dialed call is answered.
 const RINGBACK_MOST := 4
 
 var _hooks := {}
+var _faces: Array = []           # the screens' viewports, a pool the lit faces take in turn
+var _face_nodes: Array = []
+var _font: Font
 var _moves: Array = []           # {label, from, to, t0, dur, slot, sp, how}
 var _acts: Array = []
 var _t0 := PackedFloat32Array()
@@ -412,10 +441,12 @@ func reading(label: String, t: float) -> Dictionary:
 
 
 ## What the phones are heard doing, as sounds of the format's plan: each move's flip, lay, click and snap at its phone's home in
-## its row ([param home_of]: label -> where), a dial's key and Send and the far end ringing until it answers; a ring buzzing in
-## its row until a hand takes it up, a text's chime and buzz; a reply's keys and its sending in the hand ([param near]).
-func sounds(home_of: Callable, near: Vector3) -> Array:
+## its row , a dial's key and Send and the far end ringing until it answers; a ring buzzing in
+## its row until a hand takes it up, a text's chime and buzz; a reply's keys and its sending in the hand (`held`).
+func sounds() -> Array:
 	_p()
+	var near := format.before_eye(vec3("held")) if format != null else Vector3.ZERO
+	var home_of := func(label: String) -> Vector3: return format.where("%s %s" % [String(setting("role")), label]) if format != null else Vector3.ZERO
 	var out: Array = []
 	for mv in _moves:
 		var m: Dictionary = mv
@@ -472,3 +503,290 @@ func sounds(home_of: Callable, near: Vector3) -> Array:
 				if sent < INF:
 					out.append({"t": sent - 0.15, "what": "sent", "at": near})
 	return out
+
+
+## When the eye turns to the phones for act [param i] ([method Format.part_looks]): close on a phone called until it is lifted, on
+## a ringing one in its row, on the rows as one is hung up, on the whole view while a text is read and answered.
+func looks_for(i: int, spot: Callable) -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	if i >= acts.size() or t0s[i] == INF:
+		return []
+	var a: Dictionary = acts[i]
+	var t := t0s[i]
+	var e := t + float(a["len"]) / sps[i]
+	var role := String(setting("role"))
+	match String(a["kind"]):
+		"call":
+			var lift_at := t + float((a["parts"] as Array).back()["at"]) / sps[i]
+			return [{"t0": t, "t1": lift_at + LIFT * 0.7, "spot": spot.call("%s %s" % [role, String(a["label"])], 34.0)}]
+		"hang_up":
+			return [{"t0": t, "t1": t + HANG_UP, "spot": spot.call(role + "s", 0.0)}]
+		"ring":
+			return [{"t0": t, "t1": e, "spot": spot.call("%s %s" % [role, String(a["label"])], 26.0)}]
+		"text", "reply":
+			var until := read_until(i) if String(a["kind"]) == "text" else sent_at(i)
+			return [{"t0": t, "t1": (until if until < INF else e) + 0.3, "spot": spot.call("home", 0.0)}]
+	return []
+
+
+## How long a reply [param shown] takes to type on a phone's keypad (seconds): its characters at [constant T9_RATE], at most
+## [constant REPLY_MOST].
+static func reply_typing(shown: String) -> float:
+	return minf(float(shown.length()) / T9_RATE, REPLY_MOST)
+
+
+## Where each character of [param text] is typed on a phone's keypad, 0 to 1 of the way through its typing (the middle of its
+## keys): a letter takes as many presses as it does there (an "a" one, a "c" three, an "s" four), a space or a mark one, each
+## with a hand's unevenness of its own - drawn from the text, so the same reply is typed the same way.
+static func key_times(text: String) -> PackedFloat32Array:
+	var w := PackedFloat32Array()
+	w.resize(text.length())
+	var total := 0.0
+	for c in text.length():
+		var ch := text[c].to_lower()
+		var presses := 1.0
+		var at := T9_KEYS.find(ch)
+		if at >= 0:
+			presses = float(T9_PRESSES[at])
+		var r := hash([text, c]) % 1000
+		w[c] = (0.55 + 0.45 * presses) * lerpf(0.65, 1.45, float(r) / 999.0)
+		total += w[c]
+	var out := PackedFloat32Array()
+	out.resize(text.length())
+	var run := 0.0
+	for c in text.length():
+		out[c] = (run + w[c] * 0.5) / maxf(total, 1e-6)
+		run += w[c]
+	return out
+
+
+## Each reply's keys, each key's moment: typed on the keypad in the rest before it is said, every key as long as its presses and a
+## hand's unevenness make it ([method key_times]), `REPLY_LEAD` after the act begins. INF until it is placed.
+func keys(_was: Dictionary) -> Dictionary:
+	_p()
+	var out := {}
+	for i in _acts.size():
+		var a: Dictionary = _acts[i]
+		if String(a["kind"]) != "reply":
+			continue
+		var text := String(a["text"])
+		var times := PackedFloat32Array()
+		times.resize(text.length())
+		times.fill(INF)
+		if _t0[i] < INF:
+			var at := key_times(text)
+			var t9 := _t0[i] + REPLY_LEAD / _sp[i]
+			var typing := reply_typing(text) / _sp[i]
+			for c in text.length():
+				times[c] = t9 + at[c] * typing
+		out[i] = times
+	return out
+
+
+## What a hand carries of the phones, as the one act engine's acts ([method Format.part_work]): each move from its place to the
+## next (a carry to the ear or before the eye - places that move with the eye - onto the desk, where it rests open, home to its
+## row), and each phone ringing or texted buzzing where it stands until a hand takes it up. [param thing_of]: a phone's thing in
+## the work (`phone LABEL`).
+func work_acts(thing_of: Callable) -> Array:
+	_p()
+	var out: Array = []
+	for k in _moves.size():
+		var mv: Dictionary = _moves[k]
+		var label := String(mv["label"])
+		var ti := int(thing_of.call("phone " + label))
+		if ti < 0:
+			continue
+		var from := String(mv["from"])
+		var to := String(mv["to"])
+		var tr := {"_ch": "t%d:pose" % ti, "_ti": ti, "law": "carry", "between": Vector2(0.0, 1.0), "by": Vector3.ZERO,
+			"lift": lift(from, to) * 100.0}
+		if from in ["ear", "read"]:
+			tr["from_place"] = from
+		match to:
+			"ear", "read":
+				tr["place"] = to
+			"desk":
+				tr["place"] = "desk %d" % maxi(int(mv.get("slot", 0)), 0)
+				tr["rests"] = true
+		out.append({"name": "phone %s %d" % [label, k], "tracks": [tr], "t0": float(mv["t0"]), "t1": float(mv["t0"])
+			+ float(mv["dur"])})
+	var shake := float(setting("rattle")) * 100.0
+	for k in _acts.size():
+		var a: Dictionary = _acts[k]
+		var kind := String(a["kind"])
+		if not kind in ["ring", "text"] or _t0[k] == INF:
+			continue
+		var ti := int(thing_of.call("phone " + String(a.get("label", ""))))
+		if ti < 0:
+			continue
+		var t0 := _t0[k]
+		var t1 := t0 + float(a["len"]) / _sp[k] if kind == "ring" else t0 + TEXT_BUZZ
+		for m in _moves:
+			if String((m as Dictionary)["label"]) == String(a["label"]) and float(m["t0"]) >= t0:
+				t1 = minf(t1, float(m["t0"]))
+		var buzz := {"_ch": "t%d:pose" % ti, "_ti": ti, "law": "buzz", "on": BUZZ_ON, "off": BUZZ_OFF, "shake": shake,
+			"twist": float(setting("rattle_turn")), "rate": 37.0}
+		if kind == "text":
+			buzz = {"_ch": "t%d:pose" % ti, "_ti": ti, "law": "buzz", "on": 1.0, "off": 0.0, "shake": shake * 0.6, "twist": 0.0,
+				"rate": 41.0}
+		out.append({"name": "%s %s %d" % [kind, String(a["label"]), k], "tracks": [buzz], "t0": t0, "t1": t1})
+	return out
+
+
+## How high a phone is lifted on its way from [param from] to [param to] (m): straight up off the desk and down onto it as high as
+## `desk_rise` (clear of the phones lying open beside it), a hand's arc out of its row, half that between two places held.
+func lift(from: String, to: String) -> float:
+	if from == "desk" or to == "desk":
+		return float(setting("desk_rise"))
+	return 0.08 if from == "row" or to == "row" else 0.04
+
+
+func mount(_st: SubViewport) -> void:
+	_font = load(FACE_TYPE)
+	for k in FACES:
+		var vp := SubViewport.new()
+		vp.size = FACE_SIZE
+		vp.disable_3d = true
+		vp.transparent_bg = false
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		add_child(vp)
+		var f := _Screen.new(self)
+		vp.add_child(f)
+		_faces.append(vp)
+		_face_nodes.append(f)
+
+
+## Screen [param k] of the pool (null past it).
+func face_texture(k: int) -> Texture2D:
+	return (_faces[k] as SubViewport).get_texture() if k >= 0 and k < _faces.size() else null
+
+
+## Screen [param k] of the pool drawn as [param st] ([method screens_at]'s: `{mode: call | hold | calling | dial | read | text |
+## ring | idle, label, words, secs, thread}`), only when that changed.
+func show_face(k: int, st: Dictionary) -> void:
+	if k < 0 or k >= _face_nodes.size():
+		return
+	var f: _Screen = _face_nodes[k]
+	if st == f.state:
+		return
+	f.state = st
+	f.queue_redraw()
+	(_faces[k] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## A call's time as a phone shows it: minutes and seconds padded to two digits, and once it has run an hour, the
+## [Clock]'s h:mm:ss.
+static func call_time(secs: int) -> String:
+	if secs >= 3600:
+		return Clock.text(float(secs))
+	return "%02d:%02d" % [secs / 60, secs % 60]
+
+
+## A phone's screen: amber-lit monochrome - the one in hand, or one laid open on the desk mid-call (`hold`), its caller's
+## name and the call's clock, one dialing CALLING; the little one outside a text's sender and words, or a ring's caller.
+func _draw_face(c: CanvasItem, st: Dictionary) -> void:
+	var size := Vector2(FACE_SIZE)
+	var mode := String(st.get("mode", "idle"))
+	var lit := Color(0.62, 0.78, 0.5) if mode != "idle" else Color(0.08, 0.1, 0.07)
+	c.draw_rect(Rect2(Vector2.ZERO, size), lit)
+	if mode == "idle":
+		return
+	var k := size.x / 200.0
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, k))
+	var w := size.x / k
+	var ink := Color(0.04, 0.06, 0.03)
+	var label := String(st.get("label", ""))
+	var secs := int(float(st.get("secs", 0.0)))
+	var clock := call_time(secs)
+	for b in 4:
+		c.draw_rect(Rect2(10 + b * 9, 30 - b * 5, 6, 6 + b * 5), ink)
+	c.draw_rect(Rect2(w - 44, 14, 32, 16), ink, false, 2.0)
+	c.draw_rect(Rect2(w - 40, 18, 20, 8), ink)
+	match mode:
+		"call", "hold", "calling":
+			c.draw_string(_font, Vector2(0, 98), label, HORIZONTAL_ALIGNMENT_CENTER, w, 30, ink)
+			var under := "CALLING" if mode == "calling" else clock
+			c.draw_string(_font, Vector2(0, 150), under, HORIZONTAL_ALIGNMENT_CENTER, w, 26, ink)
+		"dial":
+			var digits := String(st.get("digits", ""))
+			c.draw_string(_font, Vector2(0, 118), digits, HORIZONTAL_ALIGNMENT_CENTER, w, 64, ink)
+			if not digits.is_empty():
+				c.draw_string(_font, Vector2(0, 168), "SPEED DIAL", HORIZONTAL_ALIGNMENT_CENTER, w, 18, ink)
+				c.draw_string(_font, Vector2(0, 196), label, HORIZONTAL_ALIGNMENT_CENTER, w, 24, ink)
+		"read":
+			_draw_thread(c, st, w, ink)
+		"text":
+			c.draw_string(_font, Vector2(10, 70), label, HORIZONTAL_ALIGNMENT_LEFT, w - 20, 26, ink)
+			c.draw_multiline_string(_font, Vector2(10, 108), String(st.get("words", "")), HORIZONTAL_ALIGNMENT_LEFT, w - 20, 24,
+				4, ink)
+		"ring":
+			c.draw_string(_font, Vector2(0, 100), label, HORIZONTAL_ALIGNMENT_CENTER, w, 30, ink)
+			c.draw_string(_font, Vector2(0, 150), "CALLING", HORIZONTAL_ALIGNMENT_CENTER, w, 24, ink)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## A text thread on a phone held up: who it is with across the top, then each message in turn - theirs at the left, the
+## answers at the right as they are typed, a cursor while one is, SENT under it once it goes - the newest at the bottom.
+func _draw_thread(c: CanvasItem, st: Dictionary, w: float, ink: Color) -> void:
+	var h := float(FACE_SIZE.y) / (float(FACE_SIZE.x) / 200.0)
+	c.draw_string(_font, Vector2(10, 64), String(st.get("label", "")), HORIZONTAL_ALIGNMENT_LEFT, w - 20, 24, ink)
+	c.draw_line(Vector2(8, 74), Vector2(w - 8, 74), ink, 2.0)
+	var thread: Array = st.get("thread", [])
+	var size := 19
+	var lines: Array = []                   # [text, at the right, a mark under it]
+	for m in thread:
+		var e: Array = m
+		var out := String(e[0]) == "out"
+		var words := String(e[1])
+		var wrapped := _wrap(words + ("_" if out and not bool(e[2]) else ""), w - 50, size)
+		for li in wrapped.size():
+			lines.append([wrapped[li], out, ""])
+		if out and bool(e[2]):
+			lines.append(["SENT", true, "sent"])
+		lines.append(["", false, ""])
+	var line_h := float(size) + 5.0
+	var room := int((h - 92.0) / line_h)
+	if lines.size() > room:
+		lines = lines.slice(lines.size() - room)
+	var y := 96.0
+	for l in lines:
+		var ln: Array = l
+		var text := String(ln[0])
+		if not text.is_empty():
+			var px := 14 if String(ln[2]) == "sent" else size
+			if bool(ln[1]):
+				c.draw_string(_font, Vector2(40, y), text, HORIZONTAL_ALIGNMENT_RIGHT, w - 50, px, ink)
+			else:
+				c.draw_string(_font, Vector2(10, y), text, HORIZONTAL_ALIGNMENT_LEFT, w - 50, px, ink)
+		y += line_h
+
+
+## [param text] in lines no wider than [param width] at [param px].
+func _wrap(text: String, width: float, px: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	var line := ""
+	for word in text.split(" ", false):
+		var tried := word if line.is_empty() else line + " " + word
+		if _font.get_string_size(tried, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width and not line.is_empty():
+			out.append(line)
+			line = word
+		else:
+			line = tried
+	if not line.is_empty():
+		out.append(line)
+	return out
+
+
+## A screen, drawn by the phones.
+class _Screen extends Node2D:
+	var phones: PhonesPart
+	var state := {}
+
+	func _init(p: PhonesPart) -> void:
+		phones = p
+
+	func _draw() -> void:
+		phones._draw_face(self, state)

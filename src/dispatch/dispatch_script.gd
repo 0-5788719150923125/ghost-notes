@@ -120,8 +120,9 @@ class_name DispatchScript
 ## all done before the voice that reads it begins. A `read:` line is typed by the other side of the glass (the target, live on the
 ## mirror) and read aloud by the room the same way; it is not the room's typing, so a print or a strike passes it over. Said lines
 ## of one kind one straight after another in one voice are one passage: the keys run on over each line's end, one to three words
-## ahead of the voice at an even pace ([constant AHEAD_MOST]), and the voice reads it through as a page is read, never stopping
-## for a line. The glass is simulated through the whole note, so each action at the terminal carries the glass it starts from.
+## ahead of the voice at an even pace ([constant TerminalProgram.AHEAD_MOST]), and the voice reads it through as a page is read,
+## never stopping for a line. The glass is simulated through the whole note, so each action at the terminal carries the glass it
+## starts from.
 ##
 ## A voice with no phone on the desk comes in on the receiver ([constant RECEIVER]): its paragraphs (unless a phone is at the ear:
 ## then it is somebody in the caller's room) and the lines typed in its name are heard through it, the receiver opening under them
@@ -199,17 +200,10 @@ const TABLET_REPLY := "tablet"
 const REPLAY_THROUGH := ["tablet", "tv"]
 ## The timing of each action (seconds). `rest` is what the voice waits for it; an action may move on past its rest,
 ## under the next words (`len`). A phone's own are its part's ([PhonesPart]).
-## A reply, typed into the phone in hand on its keypad before it is said: a beat before its first key, its keys at a practiced
-## thumb's pace on a phone's keys (characters a second, on the whole: each letter takes as long as its presses, and a hand's
-## unevenness, [method key_times]), at most this long in all, and its sending once it is typed and said. An answer to it comes
-## back no sooner than the other end could have read it, thought a moment and typed it back at the same pace (at most this long).
-const REPLY_LEAD := 0.4
-const T9_RATE := 3.5
-const REPLY_MOST := 18.0
+## A reply typed into the phone in hand is its part's ([PhonesPart]: its lead, its keys' pace, its most); an answer to it comes
+## back no sooner than the other end could have read it, thought a moment and typed it back at the same pace (at most this
+## long).
 const THEIRS_THINK := 2.5
-## A phone's keypad: each letter, and how many presses it takes there.
-const T9_KEYS := "abcdefghijklmnopqrstuvwxyz"
-const T9_PRESSES := [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4]
 const THEIRS_MOST := 16.0
 ## The radar's ping: the voice's rest, and its ring's length. Its alarm as the target sets off: the voice's rest, and how
 ## long it sounds.
@@ -227,17 +221,10 @@ const PRINT_LEAST := 2.4
 const PRINT_MOST := 9.0
 ## The printer's paper is this many characters across.
 const PRINT_COLUMNS := 80
-## The terminal: before a said line, the camera there and the cursor waiting; the screen saver coming on.
-const TYPE_LEAD := 1.0
+## The terminal: the screen saver coming on (before a said line, [constant TerminalProgram.TYPE_LEAD]).
 const SLEEP := 1.2
-## A said line is typed ahead of its voice, as a letter is written ahead of its reading: its first AHEAD_WORDS words in
-## the rest before the voice at a typist's pace ([constant TerminalProgram.KEY_EACH]); then the keys at least
-## AHEAD_LEAST and at most AHEAD_MOST words ahead of the word being said, at the evenest pace that band allows
-## ([method PenPace.taut]), so the voice reads what is already on the glass and the keys neither rush a short word nor
-## crawl through a pause. A reply on a phone is typed as it is said, its keys this long before each word.
-const AHEAD_WORDS := 2
-const AHEAD_LEAST := 1
-const AHEAD_MOST := 3
+## A reply on a phone is typed as it is said, its keys this long before each word (a said line typed ahead of its voice is
+## the terminal's, [constant TerminalProgram.AHEAD_WORDS]).
 const REPLY_AHEAD := 0.35
 ## A block's last `key:` lines that the paragraph straight after it says are typed ahead of its words ([method said_keys]):
 ## said where at least SAID_LEAST of their words are, in order, the first within SAID_OPENS words of the line's start and the
@@ -245,8 +232,6 @@ const REPLY_AHEAD := 0.35
 const SAID_LEAST := 3
 const SAID_OPENS := 3
 const SAID_GAP := 8
-## What such a line types past the words said is typed on at the pace it was typed at, no quicker than this a key (s).
-const KEY_LEAST := 0.04
 ## A strike: the writer decides (the letter's), then backspaces at this many characters a second, held to at most.
 const DECIDE := 3.0
 const DECIDE_MOST := 30.0
@@ -262,7 +247,6 @@ const LIFT_HOLD := 3.0
 const LIFT_DOWN := 2.4
 const LIFT_SAID := 0.5
 const SWITCH := 1.3
-const SWITCH_AT := 0.65
 const PICTURE := 1.6
 ## The letter's pictures over the whole screen: the fade (seconds), every one; the voice rests for the last to clear.
 const IMAGE_FADE := 2.5
@@ -287,8 +271,7 @@ const CLOCK_OFF := 5
 const CLOCK_WORD := 0.42
 ## The terminal's bell: the half beat the voice waits for it.
 const BELL := 0.35
-## The lamp: the hand reaching its switch (the click), and the voice's rest.
-const LAMP_AT := 0.3
+## The lamp: the voice's rest (its click is its part's, [LampPart]).
 const LAMP := 0.8
 ## The power going off (or coming back): the voice's rest - the breaker's thunk, every glass collapsing to its dot and gone.
 const POWER := 1.6
@@ -964,8 +947,8 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 					var kspans: Array = keys["spans"]
 					for sp in kspans:
 						(sp as Dictionary)["word"] = from + int((sp as Dictionary)["word"])
-					var lead_c := int((kspans[mini(AHEAD_WORDS, kspans.size()) - 1] as Dictionary)["c1"])
-					var lead := TYPE_LEAD + TerminalProgram.KEY_EACH * float(lead_c)
+					var lead_c := int((kspans[mini(TerminalProgram.AHEAD_WORDS, kspans.size()) - 1] as Dictionary)["c1"])
+					var lead := TerminalProgram.TYPE_LEAD + TerminalProgram.KEY_EACH * float(lead_c)
 					_act(actions, gap, pending, from,
 						{"kind": "type", "text": shown, "from": from, "to": from + int(keys["said"]),
 						"spans": kspans, "glass": glass, "theirs": true}, lead, lead)
@@ -1016,9 +999,9 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				var words := words_of(voice_text)
 				var keyed := typed_spans(shown)
 				var from := spoken.size()
-				var ahead := TYPE_LEAD + TerminalProgram.KEY_EACH \
-					* float(int((keyed[mini(AHEAD_WORDS, keyed.size()) - 1] as Dictionary)["c1"])) \
-					if not keyed.is_empty() else TYPE_LEAD
+				var ahead := TerminalProgram.TYPE_LEAD + TerminalProgram.KEY_EACH \
+					* float(int((keyed[mini(TerminalProgram.AHEAD_WORDS, keyed.size()) - 1] as Dictionary)["c1"])) \
+					if not keyed.is_empty() else TerminalProgram.TYPE_LEAD
 				var theirs := bool(blk.get("theirs", false))
 				var typed_as := {"kind": "type", "text": shown, "from": from, "to": from + words.size(), "spans": keyed,
 					"glass": glass,
@@ -1077,10 +1060,11 @@ static func parse(body: String, films := {}, sounds := {}) -> Dictionary:
 				elif not reply_to.is_empty() and who == room:
 					var shown := " ".join(text.split("\n", false))
 					var wn := words_of(text).size()
-					var typing := reply_typing(shown)
+					var typing := PhonesPart.reply_typing(shown)
 					_act(actions, gap, pending, spoken.size(),
 						{"kind": "reply", "label": reply_to, "text": shown, "from": spoken.size(),
-						"to": spoken.size() + wn, "spans": typed_spans(shown)}, REPLY_LEAD + typing, REPLY_LEAD + typing)
+						"to": spoken.size() + wn, "spans": typed_spans(shown)}, PhonesPart.REPLY_LEAD + typing,
+							PhonesPart.REPLY_LEAD + typing)
 					replied[reply_to] = true
 					reply_to = ""
 				_hold_films(actions, gap, pending)
@@ -1587,65 +1571,10 @@ static func page_rest(how: String, typed: String, bar: bool) -> float:
 	return TabletPart.BOX + TabletPart.box_typing(typed) + TabletPart.ENTER + TabletPart.GO + TabletPart.LOOK
 
 
-## How long a reply [param shown] takes to type on a phone's keypad (seconds): its characters at [constant T9_RATE], at most
-## [constant REPLY_MOST].
-static func reply_typing(shown: String) -> float:
-	return minf(float(shown.length()) / T9_RATE, REPLY_MOST)
-
-
-## Where each character of [param text] is typed on a phone's keypad, 0 to 1 of the way through its typing (the middle of its
-## keys): a letter takes as many presses as it does there (an "a" one, a "c" three, an "s" four), a space or a mark one, each
-## with a hand's unevenness of its own - drawn from the text, so the same reply is typed the same way.
-static func key_times(text: String) -> PackedFloat32Array:
-	var w := PackedFloat32Array()
-	w.resize(text.length())
-	var total := 0.0
-	for c in text.length():
-		var ch := text[c].to_lower()
-		var presses := 1.0
-		var at := T9_KEYS.find(ch)
-		if at >= 0:
-			presses = float(T9_PRESSES[at])
-		var r := hash([text, c]) % 1000
-		w[c] = (0.55 + 0.45 * presses) * lerpf(0.65, 1.45, float(r) / 999.0)
-		total += w[c]
-	var out := PackedFloat32Array()
-	out.resize(text.length())
-	var run := 0.0
-	for c in text.length():
-		out[c] = (run + w[c] * 0.5) / maxf(total, 1e-6)
-		run += w[c]
-	return out
-
-
-## Where each key of [param text]'s characters [param c0] to [param c1] (a said word, [method typed_spans]) is struck in
-## the word's time, 0 to 1 of the way through (the middle of its key): each with a hand's give ([constant
-## TerminalProgram.KEY_JITTER]), a space or line break [constant TerminalProgram.SPACE_MORE] longer - drawn from the
-## text, so the same line is typed the same way.
-static func hand_times(text: String, c0: int, c1: int) -> PackedFloat32Array:
-	var n := maxi(c1 - c0, 0)
-	var w := PackedFloat32Array()
-	w.resize(n)
-	var total := 0.0
-	var seed := hash(text)
-	for k in n:
-		var ch := text[c0 + k]
-		w[k] = (1.0 + TerminalProgram.KEY_JITTER * (DispatchSounds.hash01(seed, c0 + k) * 2.0 - 1.0)) \
-			* (TerminalProgram.SPACE_MORE if ch == " " or ch == "\n" else 1.0)
-		total += w[k]
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var run := 0.0
-	for k in n:
-		out[k] = (run + w[k] * 0.5) / maxf(total, 1e-6)
-		run += w[k]
-	return out
-
-
 ## How long after the room's reply its answer [param words] comes back: read and thought over ([constant THEIRS_THINK]), and
 ## typed at the same pace, at most [constant THEIRS_MOST].
 static func answer_wait(words: String) -> float:
-	return minf(THEIRS_THINK + float(words.length()) / T9_RATE, THEIRS_MOST)
+	return minf(THEIRS_THINK + float(words.length()) / PhonesPart.T9_RATE, THEIRS_MOST)
 
 
 ## Does the note open in the black: its first block that shows or says anything a fade up from it?

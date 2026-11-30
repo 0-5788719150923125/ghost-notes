@@ -9,6 +9,12 @@ class_name ClockPart
 ##
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's clock); its cards, tests/dispatch/dispatch_script_unit.gd.
 
+const FIELDS := {
+	"face": {"label": "Face", "type": "text", "default": "cards",
+		"blurb": "Which face of its thing its cards are shown on (its make's `face`)."},
+	"role": {"label": "Role", "type": "text", "default": "clock",
+		"blurb": "What its thing plays in the set: where it is heard from ([method Format.where])."},
+}
 ## A card turning over ([method flap_angle]): one flap's whole turn (seconds), the share of it at which it slaps down - falling
 ## faster all the way, as a flap let go does - and the bounce it gives (radians); each digit to the left trips this long after the
 ## one on its right, so four turn in [constant TURN].
@@ -108,9 +114,10 @@ func turns() -> Array:
 	return out
 
 
-## What the clock is heard doing, as sounds of the format's plan at [param at] (where it stands): a click as each card slaps down,
+## What the clock is heard doing, as sounds of the format's plan where its thing stands: a click as each card slaps down,
 ## at every turn.
-func sounds(at: Vector3) -> Array:
+func sounds() -> Array:
+	var at := format.where(String(setting("role"))) if format != null else Vector3.ZERO
 	var out: Array = []
 	for turn in turns():
 		var starts := flap_starts(String(turn[1]), String(turn[2]))
@@ -243,3 +250,29 @@ class _Face extends Node2D:
 			clock._draw_digits(self)
 		else:
 			clock._draw_face(self, state)
+
+
+## The set stood: its cards bound to its thing's face ([Glass]).
+func stood(on: Dictionary) -> void:
+	Glass.bind(on, String(setting("role")), String(setting("face")), texture())
+
+
+## Up from the black on the clock (a fade up setting a time): the eye there in the dark, holding while its cards turn and a beat,
+## then easing to the whole view. When the black is whole is the format's to say (`black_from`, [method Format.asked]).
+func looks_for(i: int, spot: Callable) -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	if i >= acts.size() or t0s[i] == INF:
+		return []
+	var a: Dictionary = acts[i]
+	if String(a["kind"]) != "fade" or bool(a["to"]) or int(a.get("clock", -1)) < 0:
+		return []
+	var at: Dictionary = spot.call(String(setting("role")), -1.0)
+	if at.is_empty():
+		return []
+	var from := float(format.asked("black_from", [i], t0s[i]))
+	var held := t0s[i] + float(a["rest"]) / sps[i]
+	return [{"t0": from, "t1": held, "spot": at, "linger": 0.0, "kind": "fade", "seen": t0s[i]},
+		{"t0": held, "t1": held + 2.0, "spot": spot.call("home", 0.0)}]

@@ -6,9 +6,9 @@ class_name OpeningPart
 ## eye's focus pulled in as the first word comes), the picture brought up over `fade_up` seconds and down to black over the outro
 ## from the end of the last word ([method Openings.fade_out]) - so it owns the whole-show fade. When the words come is the part's
 ## that follows them (the format's [method Format.words_followed]); the name and byline are the document's `title` and `byline`. A
-## format whose opening and close are its own says so by answering `opening_at()` (where the settle before it begins),
-## `close_from()` (where the close begins), `pull_at(t, opening, pull)` (the focus pull as it has it) and `brightness_scale(t)`
-## (its own blacks over the fades).
+## format whose opening and close are its own (or a part of it) says so by answering `opening_at()` (where the settle before it
+## begins), `close_from()` (where the close begins), `pull_at(t, opening, pull)` (the focus pull as it has it) and
+## `brightness_scale(t)` (its own blacks over the fades).
 ##
 ## Test: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
 
@@ -79,17 +79,16 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 	var now := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") else t
 	var w := format.words_followed()
 	if format.world_env != null:
-		var close := float(format.call("close_from")) if format.has_method("close_from") else last_word()
-		var own := float(format.call("brightness_scale", now)) if format.has_method("brightness_scale") else 1.0
+		var close := float(format.asked("close_from", [], last_word()))
+		var own := float(format.asked("brightness_scale", [now], 1.0))
 		format.world_env.adjustment_brightness = clampf(clampf(t / maxf(float(setting("fade_up")), 0.01), 0.0, 1.0)
 			* Openings.fade_out(now, close, format.feed.tail()) * format.feed.live_fade * own, 0.0, 1.0)
-	var opening := float(format.call("opening_at")) if format.has_method("opening_at") else opening()
+	var opening := float(format.asked("opening_at", [], opening()))
 	var style := ShowOpening.style_of(format.feed.opening, bool(w.get("midway", false)))
 	var attrs: CameraAttributesPractical = format.world_camera.attributes as CameraAttributesPractical if format.world_camera \
 		!= null else null
 	var pull := ShowOpening.pull(style, now, opening, int(w.get("heard_n", 0)) > 0)
-	if format.has_method("pull_at"):
-		pull = float(format.call("pull_at", now, opening, pull))
+	pull = float(format.asked("pull_at", [now, opening, pull], pull))
 	ShowOpening.lens(pull, _blur, attrs)
 	_title.alpha = ShowOpening.title_alpha(style, now, opening, int(w.get("heard_n", 0)) > 0)
 	_title.fisheye = format.feed.fisheye()

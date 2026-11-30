@@ -524,7 +524,7 @@ func _check_head() -> void:
 
 ## Things placed in the studio: from the fixture makes held in a library of the test's own.
 func _check_places() -> void:
-	var p := SetPart.place_of({"x": 500.0, "y": 3.0, "scale": 1.0, "turn": "no", "nothing": 2})
+	var p := SetPlaces.place_of({"x": 500.0, "y": 3.0, "scale": 1.0, "turn": "no", "nothing": 2})
 	_ok(p == {"x": 150.0, "y": 3.0}, "a place is made safe: each field in its range, defaults and strangers dropped: %s" % str(p))
 	Library.root = "user://studio_script_check"
 	var makes := {}
@@ -536,9 +536,9 @@ func _check_places() -> void:
 	var moved := SetPart.build_of("studio", makes, {"camera": {"y": 10.0}, "microphone": {"x": -5.0}})
 	var hr: Dictionary = home["rigs"]
 	var mr: Dictionary = moved["rigs"]
-	var cam_up := SetPart.box_of((mr["camera"] as PropRig).node).get_center().y \
-		- SetPart.box_of((hr["camera"] as PropRig).node).get_center().y
-	var tri_up := SetPart.box_of((mr["tripod"] as PropRig).node).end.y - SetPart.box_of((hr["tripod"] as PropRig).node).end.y
+	var cam_up := SetPlaces.box_of((mr["camera"] as PropRig).node).get_center().y \
+		- SetPlaces.box_of((hr["camera"] as PropRig).node).get_center().y
+	var tri_up := SetPlaces.box_of((mr["tripod"] as PropRig).node).end.y - SetPlaces.box_of((hr["tripod"] as PropRig).node).end.y
 	var lens_up := ((moved["geo"] as Dictionary)["lens"] as Vector3).y - ((home["geo"] as Dictionary)["lens"] as Vector3).y
 	var ear_left := ((moved["geo"] as Dictionary)["listener"] as Transform3D).origin.x \
 		- ((home["geo"] as Dictionary)["listener"] as Transform3D).origin.x
@@ -546,8 +546,8 @@ func _check_places() -> void:
 		and is_equal_approx(snappedf(lens_up, 0.001), 0.1)
 		and is_equal_approx(snappedf(ear_left, 0.001), -0.05), "the camera moved up moves alone with its lens, the tripod staying (%.3f, %.3f, %.3f m); the microphone moved carries the ear (%.3f m)" % [cam_up, tri_up, lens_up, ear_left])
 	var lowered := SetPart.build_of("studio", makes, {"camera": {"y": -3.0}})
-	var gap_down := SetScene.gap(SetPart.box_of(((lowered["rigs"] as Dictionary)["camera"] as PropRig).node),
-		SetPart.box_of(((lowered["rigs"] as Dictionary)["tripod"] as PropRig).node))
+	var gap_down := SetScene.gap(SetPlaces.box_of(((lowered["rigs"] as Dictionary)["camera"] as PropRig).node),
+		SetPlaces.box_of(((lowered["rigs"] as Dictionary)["tripod"] as PropRig).node))
 	_ok(gap_down < -1.0, "...so a camera can be brought down onto, and into, its tripod (%.1f cm)" % gap_down)
 	((lowered["root"]) as Node).free()
 	var said := SetScene.describe("studio", home, makes, {}, "camera")
@@ -593,7 +593,7 @@ func _check_places() -> void:
 	_ok(put.keys() == ["camera"] and (alone["moved"] as Dictionary).size() == 1 and stranger.has("error"),
 		"control: its own place alone moves it alone; a thing the scene has not is refused (%s)" % str(stranger))
 	Rules.missing.clear()
-	var scene := {"now": {"y": 2.0}, "fields": SetPart.PLACE_FIELDS, "role": "camera", "roles": fake["roles"],
+	var scene := {"now": {"y": 2.0}, "fields": SetPlaces.PLACE_FIELDS, "role": "camera", "roles": fake["roles"],
 		"needs": RoleDesign.needs_text("camera")}
 	var first := LibraryVersions.prompt("a camera", "", {"parts": []}, {}, "set it on the tripod", false, scene,
 		{"report": "THE STUDIO, measured.", "views": []})

@@ -14,6 +14,18 @@ class_name TabletPart
 ##
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's tablet).
 
+const FIELDS := {
+	"glow": {"label": "Glow", "type": "num", "default": 0.6,
+		"blurb": "How bright its screen glows lit (the tablet format's own is 1.15, in a lighter room): a page read in the dark keeps its words' color, never blown out."},
+	"face": {"label": "Face", "type": "text", "default": "screen",
+		"blurb": "Which face of its thing its screen is (its make's `face`: its size and its rounded corners)."},
+	"leave": {"label": "Leaving", "type": "num", "default": 1.0,
+		"blurb": "How far into laying it down the eye leaves the tablet (seconds at speed 1)."},
+	"role": {"label": "Role", "type": "text", "default": "tablet",
+		"blurb": "What its thing plays in the set: where it is heard from ([method Format.where])."},
+	"held": {"label": "Held", "type": "point", "default": [0.0, -0.05, -0.24],
+		"blurb": "Where the tablet in the hand is heard, in the eye's frame (meters)."},
+}
 ## The screen (px).
 const SIZE := Vector2i(1200, 1600)
 ## The tablet (seconds): picked up and its screen woken; laid back down; a key of an address typed, then the page loading; a link
@@ -69,6 +81,9 @@ const READ_RUN := 3
 const FOLLOW_WINDOW := 400
 
 var _hooks := {}
+var _vp: SubViewport
+var _face: _Screen
+var _glass: ShaderMaterial = null
 var _doc := {}                   # the tablet's pages as the tablet format reads them ([TabletScript])
 var _pages := {}                 # ...a page's index -> its [TabletPage], set when first shown
 var _follow := {}                # a page's act -> where it scrolls to as words on it are said ([method page_follow])
@@ -884,9 +899,11 @@ static func box_typing(typed: String) -> float:
 
 
 ## What the tablet is heard doing, as sounds of the format's plan: lifted as the hand takes it and heard on the desk as it is laid
-## there ([param at], where it lies); a page's keys and taps, a reply's tap, keys and sending, in the hand ([param near]).
-func sounds(at: Vector3, near: Vector3) -> Array:
+## there (where its thing lies); a page's keys and taps, a reply's tap, keys and sending, in the hand (`held`).
+func sounds() -> Array:
 	_p()
+	var at := format.where(String(setting("role"))) if format != null else Vector3.ZERO
+	var near := format.before_eye(vec3("held")) if format != null else Vector3.ZERO
 	var out: Array = []
 	for i in _acts.size():
 		var a: Dictionary = _acts[i]
@@ -916,4 +933,190 @@ func sounds(at: Vector3, near: Vector3) -> Array:
 				var sent := _sent_at(i)
 				if sent < INF:
 					out.append({"t": sent - 0.15, "what": "sent", "at": near})
+	return out
+
+
+## When the eye turns to the tablet for act [param i] ([method Format.part_looks]): picked up, it is read until it is being laid
+## down (`leave` into that), nothing lingering after.
+func looks_for(i: int, spot: Callable) -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	if i >= acts.size() or t0s[i] == INF:
+		return []
+	var a: Dictionary = acts[i]
+	var t := t0s[i]
+	var e := t + float(a["len"]) / sps[i]
+	if String(a["kind"]) != "tablet" or not bool(a["up"]):
+		return []
+	var at: Dictionary = spot.call(String(setting("role")), -1.0)
+	if at.is_empty():
+		return []
+	var down := INF
+	for k in range(i + 1, acts.size()):
+		var b: Dictionary = acts[k]
+		if String(b["kind"]) == "tablet" and not bool(b["up"]):
+			down = t0s[k] + float(setting("leave")) / sps[k] if t0s[k] < INF else INF
+			break
+	return [{"t0": t, "t1": down, "spot": at, "kind": "tablet", "linger": 0.0, "leaves": true}]
+
+
+## Each reply typed into a page's message box, each key's moment: each word as it is said, a word's keys struck unevenly as a hand
+## does ([method TerminalProgram.hand_times]), never before a beat into the act. INF for a word not heard yet.
+func keys(_was: Dictionary) -> Dictionary:
+	_p()
+	var out := {}
+	for i in _acts.size():
+		var a: Dictionary = _acts[i]
+		if String(a["kind"]) != "post":
+			continue
+		var text := String(a["text"])
+		var times := PackedFloat32Array()
+		times.resize(text.length())
+		times.fill(INF)
+		out[i] = times
+		if _t0[i] == INF:
+			continue
+		var spans: Array = a["spans"]
+		var from := int(a["from"])
+		var last := _t0[i] + TerminalProgram.TYPE_LEAD * 0.6
+		for k in spans.size():
+			var span: Dictionary = spans[k]
+			var c0 := int(span["c0"])
+			var c1 := int(span["c1"])
+			var w0 := _word_t0(from + k)
+			var w1 := _word_t1(from + k)
+			if w0 == INF or w1 == INF:
+				break
+			var st := maxf(w0, last)
+			var e := maxf(w1, st + 0.04 * float(c1 - c0))
+			var hand := TerminalProgram.hand_times(text, c0, c1)
+			for c in range(c0, c1):
+				times[c] = st + hand[c - c0] * (e - st)
+			last = e
+	return out
+
+
+func mount(_st: SubViewport) -> void:
+	_vp = SubViewport.new()
+	_vp.size = SIZE
+	_vp.disable_3d = true
+	_vp.transparent_bg = false
+	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(_vp)
+	_face = _Screen.new(self)
+	_vp.add_child(_face)
+
+
+## Its screen (null before it is mounted).
+func texture() -> Texture2D:
+	return _vp.get_texture() if _vp != null else null
+
+
+## The set stood: its screen bound to its thing's face, through the tablet format's own glass - its rounded corners, its glow, its
+## size and corners the make's face's.
+func stood(on: Dictionary) -> void:
+	_glass = null
+	var rig: Variant = (on.get("rigs", {}) as Dictionary).get(String(setting("role")))
+	var node: MeshInstance3D = (rig as Object).call("face", String(setting("face"))) if rig is Object else null
+	if node == null:
+		return
+	var part: Dictionary = (rig as Object).call("face_part", String(setting("face")))
+	_glass = ShaderMaterial.new()
+	_glass.shader = _glass_shader()
+	_glass.set_shader_parameter("screen_tex", texture())
+	_glass.set_shader_parameter("size", (part.get("size", Vector2(15.0, 20.0)) as Vector2) * 0.01)
+	_glass.set_shader_parameter("radius", float(part.get("round", 0.6)) * 0.01 if String(part.get("outline", "")) == "rounded"
+		else 0.0)
+	_glass.set_shader_parameter("glow", 0.0)
+	node.material_override = _glass
+
+
+## The tablet format's screen shader ([constant TabletFormat.SCREEN_SHADER]), made once.
+static var _shader: Shader = null
+
+static func _glass_shader() -> Shader:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = TabletFormat.SCREEN_SHADER
+	return _shader
+
+
+## Its screen drawn as [param face] ([method tablet_at]'s) has it, only when that changed, its glass glowing as lit as it is.
+func show(face: Dictionary) -> void:
+	if _glass != null:
+		_glass.set_shader_parameter("glow", float(setting("glow")) * float(face.get("power", 0.0)))
+	if _face == null or face == _face.state:
+		return
+	_face.state = face
+	_face.queue_redraw()
+	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## The tablet ([TabletChrome]): dark when off; awake, the page set by the tablet format ([TabletPage]), scrolled, the
+## words read off it lit as the tablet format lights them - a blank tab's page where there is none - under the browser: its
+## tabs, back, the address bar (typed into while an address is typed, a line loading under it); a search typed into the
+## page's own box, a reply into its message box; the status bar with the desk's time; the keyboard while anything is
+## typed; a finger's tap a ring.
+func _draw(c: CanvasItem, st: Dictionary) -> void:
+	var size := Vector2(SIZE)
+	c.draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0))
+	var power := float(st.get("power", 0.0))
+	if power <= 0.0:
+		return
+	c.draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
+	var page: TabletPage = st.get("page", null)
+	var top := TabletChrome.TOP
+	var down := Vector2(0.0, top - float(st.get("scroll", 0.0)))
+	if page != null:
+		page.draw(c, top, float(st.get("scroll", 0.0)), top, size.y, st.get("lit", {}), float(st.get("now", 0.0)),
+			st.get("textures", func(_k: String) -> Texture2D: return null),
+			{"sent": st.get("sent", []), "sound": st.get("sound", false)})
+		if st.has("box"):
+			TabletChrome.draw_typed(c, Rect2(page.search_rect.position + down, page.search_rect.size), String(st["box"]))
+		if st.has("post"):
+			TabletChrome.draw_typed(c, Rect2(page.reply_rect.position + down, page.reply_rect.size - Vector2(160.0, 0.0)),
+				String(st["post"]), 28.0)
+	else:
+		TabletChrome.draw_start(c, size, int(st.get("seed", 0)))
+	var typing := bool(st.get("typing", false))
+	TabletChrome.draw_browser(c, size,
+		{"tabs": st.get("tabs", [""]), "tab": int(st.get("tab", 0)), "can_back": bool(st.get("can_back", false)),
+		"url": String(st.get("url", "")), "editing": typing, "typed": String(st.get("typed", "")),
+			"load": float(st.get("load", -1.0)),
+		"now": float(st.get("now", 0.0))})
+	TabletChrome.draw_status(c, size, true, int(st.get("minutes", 0)), float(st.get("battery", 70.0)))
+	TabletChrome.draw_keyboard(c, size, float(st.get("kb", 0.0)), String(st.get("key", "")), float(st.get("key_k", 0.0)))
+	var tap_u := float(st.get("tap_u", -1.0))
+	if tap_u >= 0.0 and tap_u < 1.0:
+		var at: Vector2 = st.get("tap", size * 0.5)
+		c.draw_circle(at, lerpf(26.0, 56.0, tap_u), Color(0.16, 0.42, 1.0, 0.35 * (1.0 - tap_u)))
+	if power < 1.0:
+		c.draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 1.0 - power))
+
+
+## Its screen, drawn by the tablet.
+class _Screen extends Node2D:
+	var tablet: TabletPart
+	var state := {}
+
+	func _init(t: TabletPart) -> void:
+		tablet = t
+
+	func _draw() -> void:
+		tablet._draw(self, state)
+
+
+## The spoken words read off a page as they are said, `{spoken word: true}` ([method SpinePart.captioned]): never captioned.
+func shown_words() -> Dictionary:
+	_p()
+	var out := {}
+	var view := float(SIZE.y) - TabletChrome.TOP
+	for i in _acts.size():
+		var a: Dictionary = _acts[i]
+		if String(a["kind"]) != "page" or int(a["page"]) < 0:
+			continue
+		for pair in page_follow(i, view, 1.0e9)["lit"]:
+			out[int((pair as Array)[1])] = true
 	return out

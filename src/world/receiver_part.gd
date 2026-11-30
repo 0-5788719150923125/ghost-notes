@@ -13,6 +13,10 @@ class_name ReceiverPart
 ## tests/dispatch/dispatch_spectrum_unit.gd.
 
 const FIELDS := {
+	"role": {"label": "Role", "type": "text", "default": "receiver",
+		"blurb": "What its thing plays in the set: the scope's glass is its face `scope` ([method Format.where])."},
+	"sdr_role": {"label": "SDR's role", "type": "text", "default": "sdr",
+		"blurb": "What the SDR screen standing on it plays in the set: its glass is that thing's face `screen`."},
 	"heard": {"label": "Heard through it", "type": "text", "default": "receiver",
 		"blurb": "What an act's `heard` says when its voice comes in on the receiver."},
 	"voiced": {"label": "Voiced acts", "type": "list", "default": ["type", "receiver", "session"],
@@ -56,6 +60,7 @@ const SCOPE_AFTERGLOW := 0.3
 
 var _open: Array = []
 var _scope := Oscilloscope.new()
+var _scope_m: ShaderMaterial = null
 var _sdr := SdrWaterfall.new()
 var _ink := SCOPE_GLOW
 var _glass := SCOPE_GLASS
@@ -168,6 +173,11 @@ static func _said(at: PackedFloat32Array, n: int) -> float:
 ## Where it is open, each stretch `{t, t1, kind: "static", storm, seed, under, words}`: `under` where a voice is said over it and
 ## `words` each word, `[from, to]` in seconds into it - what the live sound plays ([ReceiverSound]).
 func stretches() -> Array:
+	return _open
+
+
+## What it is heard doing: its stretches ([method stretches]).
+func sounds() -> Array:
 	return _open
 
 
@@ -332,3 +342,40 @@ class _Screen extends Node2D:
 			receiver._draw_spectrum(self, state)
 		else:
 			receiver._draw_scope(self, state)
+
+
+## When the eye turns to the receiver for act [param i] ([method Format.part_looks]): while it plays a storm (unless `unwatched`),
+## and while a voice comes in on it, to a beat past its last word.
+func looks_for(i: int, spot: Callable) -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	if i >= acts.size() or t0s[i] == INF:
+		return []
+	var a: Dictionary = acts[i]
+	var t := t0s[i]
+	var e := t + float(a["len"]) / sps[i]
+	match String(a["kind"]):
+		"static":
+			return [] if bool(a.get("unwatched", false)) else [{"t0": t, "t1": e + 0.8, "spot": spot.call("receiver", 0.0)}]
+		"receiver":
+			var f: ReadingFollower = format.words_followed().get("follower")
+			var n := int(a["to"]) - 1
+			var heard := f.said1[n] if f != null and n >= 0 and n < f.said1.size() and f.said1[n] != ReadingFollower.NO_TIME \
+				else INF
+			return [{"t0": t, "t1": (heard if heard < INF else t + 3.0) + 1.0, "spot": spot.call("receiver", 0.0)}]
+	return []
+
+## The set stood: its glass bound to its thing's face ([Glass]).
+func stood(on: Dictionary) -> void:
+	_scope_m = Glass.bind(on, String(setting("role")), "scope", scope_texture())
+	Glass.bind(on, String(setting("sdr_role")), "screen", sdr_texture(), true)
+
+
+## Its glass lit by the grid this frame ([method Format.grid], steady: a tube's glass takes the collapse without strobing).
+func advance(_features, _delta: float, _bookend: float) -> void:
+	if format == null:
+		return
+	var t := format.now()
+	Glass.power(_scope_m, format.grid(t, false), format.grid_rising(t))

@@ -1072,3 +1072,43 @@ static func unredacted(line: String) -> Dictionary:
 ## A number from 0 to 1 for [param seed] and [param k], the same every time.
 static func _unit(seed: int, k: int) -> float:
 	return float(absi(hash([seed, k])) % 100003) / 100003.0
+
+
+# --- typing ahead of a voice --------------------------------------------------------------------------------------------
+
+## Before a said line the cursor waits this long (seconds), the eye there.
+const TYPE_LEAD := 1.0
+## A said line is typed ahead of its voice, as a letter is written ahead of its reading: its first AHEAD_WORDS words in
+## the rest before the voice at a typist's pace ([constant KEY_EACH]); then the keys at least
+## AHEAD_LEAST and at most AHEAD_MOST words ahead of the word being said, at the evenest pace that band allows
+## ([method PenPace.taut]), so the voice reads what is already on the glass and the keys neither rush a short word nor
+## crawl through a pause. A reply on a phone is typed as it is said, its keys this long before each word.
+const AHEAD_WORDS := 2
+const AHEAD_LEAST := 1
+const AHEAD_MOST := 3
+## What such a line types past the words said is typed on at the pace it was typed at, no quicker than this a key (s).
+const KEY_LEAST := 0.04
+
+
+## Where each key of [param text]'s characters [param c0] to [param c1] (a said word) is struck in
+## the word's time, 0 to 1 of the way through (the middle of its key): each with a hand's give ([constant
+## KEY_JITTER]), a space or line break [constant SPACE_MORE] longer - drawn from the
+## text, so the same line is typed the same way.
+static func hand_times(text: String, c0: int, c1: int) -> PackedFloat32Array:
+	var n := maxi(c1 - c0, 0)
+	var w := PackedFloat32Array()
+	w.resize(n)
+	var total := 0.0
+	var seed := hash(text)
+	for k in n:
+		var ch := text[c0 + k]
+		w[k] = (1.0 + KEY_JITTER * (_unit(seed, c0 + k) * 2.0 - 1.0)) \
+			* (SPACE_MORE if ch == " " or ch == "\n" else 1.0)
+		total += w[k]
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var run := 0.0
+	for k in n:
+		out[k] = (run + w[k] * 0.5) / maxf(total, 1e-6)
+		run += w[k]
+	return out

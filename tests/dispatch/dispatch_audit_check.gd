@@ -119,7 +119,7 @@ func _run() -> void:
 	if md._set == null:
 		_end(st)
 		return
-	var end := float((words[words.size() - 1] as Dictionary)["t1"]) + md._after_last() + 2.0
+	var end := float((words[words.size() - 1] as Dictionary)["t1"]) + md.spine().after_last() + 2.0
 	var samples := RigSamples.new()
 	var audit := ShowAudit.new()
 	var frames: Array = []

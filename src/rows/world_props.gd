@@ -7,7 +7,7 @@ class_name WorldProps
 ## ([MakeShelf]: every prop kept or seen with what the studio works on it); its picture opens it in 3D, where it is refined into
 ## versions the studio follows ([method refined]) and kept - or placed: a refine is handed the studio it stands in ([method
 ## scene_of], [SetScene]) and may move, turn and size it there, which is no version. Its entry's fields move, turn and size it by
-## hand ([constant SetPart.PLACE_FIELDS]). The choice and the place are the note's, in its Format block (`makes`, `places`).
+## hand ([constant SetPlaces.PLACE_FIELDS]). The choice and the place are the note's, in its Format block (`makes`, `places`).
 
 
 ## Where kept and seen props, and every picture, come from.
@@ -52,7 +52,7 @@ func rows() -> Array:
 			"line": " - ".join(line), "tip": String(row["blurb"]), "group": _rows._key,
 			"picture": library.pictures.of(h, sp[1], sp[2]) if not h.is_empty() else null,
 			"verbs": _verbs(String(role)),
-			"fields": SetPart.PLACE_FIELDS, "values": _rows.place_of(String(role)),
+			"fields": SetPlaces.PLACE_FIELDS, "values": _rows.place_of(String(role)),
 			"remove_off": "%s works it: Choose… another to play it, or design another on the Pipeline card."
 				% _rows.place_title()})
 	return out
@@ -84,7 +84,7 @@ func act(key: String, verb: String) -> String:
 ## A thing moved, turned or sized here by hand: its place in this note, never a version of its prop.
 func set_field(key: String, field: String, value: Variant) -> String:
 	var role := _role_of(key)
-	if role.is_empty() or _rows == null or not SetPart.PLACE_FIELDS.has(field):
+	if role.is_empty() or _rows == null or not SetPlaces.PLACE_FIELDS.has(field):
 		return "nothing here is placed"
 	var place := _rows.place_of(role)
 	if value == null:
@@ -106,7 +106,7 @@ func scene_of(key: String) -> Dictionary:
 	for r in SetPart.roles_of(_rows._key):
 		roles.append({"role": String(r), "label": String((PropMakes.ROLES[r] as Dictionary)["label"]).to_lower(),
 			"now": fmt.place_of(String(r))})
-	return {"role": role, "now": fmt.place_of(role), "fields": SetPart.PLACE_FIELDS, "roles": roles,
+	return {"role": role, "now": fmt.place_of(role), "fields": SetPlaces.PLACE_FIELDS, "roles": roles,
 		"needs": RoleDesign.needs_text(role),
 		"lacks": func(thing: Dictionary) -> PackedStringArray: return PropMakes.missing(role, thing, true),
 		"place": func(place: Dictionary) -> String: return fmt.set_place(role, place, "by a refine of the %s" % role),

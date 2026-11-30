@@ -16,7 +16,7 @@ extends "res://tests/unit_case.gd"
 ## - The audit ([method PenPace.audit]) counts a pace that halves while drawing as a jump and a stop as none, and a slow stretch
 ##   as a crawl (control: an even pace counts neither).
 ##
-##   a unit of tests/desk/desk_units_check.gd (`-- --only=pen_pace_unit`)
+##   a unit of tests/world/world_units_check.gd (`-- --only=pen_pace_unit`)
 
 var _fails := 0
 

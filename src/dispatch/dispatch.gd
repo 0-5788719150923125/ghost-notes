@@ -16,15 +16,15 @@ class_name DispatchFormat
 ## sentence at a time). Everything on the desk is then a pure function of show time ([method _pose]), so a render draws
 ## what the live reading drew and a scrub lands where the reading is.
 ##
-## The camera sits in the chair and turns to what is active (its [AttentionPart], handed the looks [method _build_attention]
+## The camera sits in the chair and turns to what is active (its [AttentionPart], handed the looks [method SpinePart.looks]
 ## makes; [constant SPOTS]): a phone ringing, the terminal while it types or shows something, the radar on a ping, the receiver
 ## while it plays static, a picture landing on a screen, the printer, the bell, the lamp switched (the whole desk, to see it go
 ## dark). `look:` turns it on purpose and it stays, as the gain knob holds it on the radar. It leans toward what it looks at and
 ## its lens closes in on the small things, by the one follow every flown camera has ([CameraFollow]: the Camera card's over the
 ## format's own, a long look across the desk quicker than a short one); with nothing new for a while it eases back to the whole
 ## desk. Under every look its aim wanders as a hand's does, by the chair camera's Sway ([method Cameras.sway_at]; 0 a tripod).
-## Every look holds long enough to settle, a ping to the end of the sentence said over it ([constant PING_HOLD]), and it never
-## leaves a thing only to come straight back (the part's settings, data/formats/dispatch.json).
+## Every look holds long enough to settle, a ping to the end of the sentence said over it ([RadarPart]'s `ping_hold`), and it
+## never leaves a thing only to come straight back (the part's settings, data/formats/dispatch.json).
 ##
 ## A phone in hand is held to the ear: it rises out of its row, flips open and floats up beside the camera, in the frame's
 ## lower right (drawn in nearer the eye where the camera has come close to something, [method held_in]), its screen saying
@@ -40,7 +40,7 @@ class_name DispatchFormat
 ## from the heard audio's bands while that voice speaks ([SdrWaterfall]).
 ##
 ## The subtitles caption what cannot be read on the desk, as the letter's do: speech, never the words typed on the
-## terminal as they are said or lit on the tablet's page as they are read off it ([method _captioned]); a text is read on
+## terminal as they are said or lit on the tablet's page as they are read off it ([method SpinePart.captioned]); a text is read on
 ## its phone and nowhere else.
 ##
 ## Redacted words on the terminal are hidden over the frame ([CensorPart], [method _censor_at]): drawn after the 3D
@@ -65,25 +65,9 @@ const SPOTS := {
 	"clock": {"label": "The clock", "blurb": "Close on the little flip clock's cards."},
 	"tablet": {"label": "The tablet", "blurb": "The tablet held up before the eye."},
 }
-## The tablet laid down leaves nothing where it was held: the camera stays there this long after the hand begins to lay it
-## down (seconds), then goes to the whole desk, or straight on to what begins at once (the attention part's `leave_bridge`).
-const TABLET_LEAVE := 1.0
 ## A word not heard yet is reckoned said this long after the one before it (seconds).
-const WORD_EST := 0.4
-## The lamp going out: the filament's glow dies over this long (seconds), and comes up over the first part of it.
-const LAMP_FADE := 0.18
 ## What on the desk runs on its own batteries, and so stays lit when the grid goes down.
 const BATTERY := ["tablet"]
-## The camera on the radar as the target sets off (seconds, at least): it stays while he walks, to the ping where he
-## arrives, [constant MOVING_HOLD_MOST] at most, so a drive is a glance, never a stare.
-const MOVING_LOOK := 3.0
-const MOVING_HOLD_MOST := 12.0
-## A ping holds the radar (seconds from its ring): at least this long, on to the end of the sentence being said then if it
-## ends by the most; then it lingers this long before it goes home - time for the camera to get there and the blip to be
-## seen, at the camera's slow pace.
-const PING_HOLD := 12.0
-const PING_HOLD_MOST := 16.0
-const PING_LINGER := 4.0
 ## A phone at the ear, in the camera's frame (m): where it floats, and how it is turned (degrees: tipped, turned, rolled).
 const EAR := Vector3(0.165, -0.105, -0.36)
 const EAR_TURN := Vector3(58.0, -28.0, -18.0)
@@ -96,12 +80,6 @@ const READ_LEAN := 74.0
 ## clear of everything.
 const HELD_NEAREST := 0.45
 const HELD_GAP := 0.01
-## A phone taken off the desk goes straight up off it this far before it is brought across, and one laid on it comes straight down
-## from as high (m): clear of the phones lying open beside it ([method _phone_lift]).
-const DESK_RISE := 0.07
-## A phone ringing rattles this far (m) and turns this much (degrees): its buzz ([method _bind_work]).
-const RATTLE := 0.0025
-const RATTLE_TURN := 3.0
 ## How a hand holding the mug sways it ([method Gesture.held_of], drawn from its own name): how far it drifts (m) and turns about
 ## its middle (degrees) - at the mouth, upright.
 const MUG_SWAY := Vector2(0.0015, 0.0)
@@ -137,33 +115,14 @@ const TABLET_SLIDE := 0.35
 const CLOCK_AHEAD := 180.0
 ## How far ahead of the playhead the plan knows the reading before more of it heard makes it again (seconds, [method take_words]):
 ## past the longest thing it looks ahead for (a look bridged to the same thing again, the attention part's `same_bridge`).
-const PLAN_AHEAD := 60.0
 const CARRY_GAP := 0.025
 ## The terminal's cursor blinks this often (seconds).
-## The camera on the terminal after a block or a said line: the glass read at GLASS_WORD a word on it, held GLASS_LEAST to
-## GLASS_MOST, on to the end of the sentence the voice is in if that ends within GLASS_SENTENCE; then it stays on the panel
-## left up however long the voice goes on about it (GLASS_LINGER: never pulled back to the whole desk for nothing) - until
-## something else is looked at, or the script says `<!-- look: home -->`.
-const GLASS_WORD := 0.3
-const GLASS_LEAST := 6.0
-const GLASS_MOST := 16.0
-const GLASS_SENTENCE := 6.0
-const GLASS_LINGER := INF
 ## A note that opens in the black goes down to it as its title goes: from this long before the opening to this long after,
 ## as [method ShowOpening.title_alpha] fades the name out.
-const BLACK_LEAD := 0.6
-const BLACK_TAIL := 0.3
-## How bright the tablet's screen glows lit (the tablet format's own is 1.15, in a lighter room): a page read in the dark of the
-## desk keeps its words' color, its white just under full at the hollow's exposure (its EnvironmentPart's `exposure`), never blown
-## out.
-const TABLET_GLOW := 0.6
 ## The live picture: where its camera behind the chair looks (where it stands and its lens are the Camera card's, [method
 ## _place_live]), and its viewport's size.
 const LIVE_AIM := Vector3(-0.05, 0.86, -0.15)
 const LIVE_SIZE := Vector2i(480, 360)
-## A test's: plan on a worker as the app does, though a test's frames otherwise wait for nothing (the desk itself: [member
-## SetPart.away_in_tests]).
-static var away_in_tests := false
 ## A picture over the whole screen: its fade.
 const IMAGE_FADE := DispatchScript.IMAGE_FADE
 ## The title typed over the opening: a paler phosphor than the terminal's own, taking the hue picked for its text.
@@ -194,24 +153,12 @@ var _doc_key := ""                      # the document as last loaded, but for i
 var _doc_seed := 0
 var _seed := 1
 var _parsed := {}
-var _known_to := -INF                   # the end of the last word heard when the plan was last made ([method take_words])
-var _fades := PackedInt32Array()        # which actions are fades ([method fade_at]), for the list [member _fades_of]
-var _fades_of: Array = []
 var _parsed_of := ""                    # the source it was read from: handed again (a reading started part way), it is kept
 # each word's moment by the steady voice's estimate, made once a source ([method _estimate])
 var _est := PackedFloat32Array()
-## Which spoken words end a sentence ([method DispatchScript.sentence_ends]).
-var _ends := PackedByteArray()
 var _actions: Array = []
 var _spans: Array = []
 var _moves: Array = []
-var _spoken_n := 0
-var _typed_words := PackedByteArray()   # a spoken word -> 1 when it is typed on the terminal as it is said
-var _follower := ReadingFollower.new()
-var _midway := false                    # the reading started part way (its document names start words): no intro
-var _since := 0.0                       # a mid-way start: how far into the reading it starts (s, the scrub bar's scale)
-var _est_from := 0.0                    # ...and where its first word falls on the steady voice's estimate (s)
-var _built_n := -1
 var _t0 := PackedFloat32Array()        # each action's start (INF until placed)
 var _sp := PackedFloat32Array()        # ...and its speed (1, or quicker where its silence was short)
 var _chars := {}                        # a typed block's action -> each of its characters' moments
@@ -220,7 +167,6 @@ var _wants := {}                        # the things the script uses that only s
 var _makes := {}                        # the makes chosen for the desk's parts, and the desk and its roots ([method makes_of])
 # how much snow shows over the security monitor's picture ([method DispatchSet.feed_static])
 var _feed_static := 0.12
-var _dark0 := false                     # the note opens in the black, until its first fade up
 var _clips := {}                        # a clip's key -> its frames ([method Illustrations.clip_of])
 var _clip_tex := {}                     # ...and the frame it shows: {i, tex}
 var _black: ImageTexture                # a player with nothing playing
@@ -297,9 +243,9 @@ func mount(st: SubViewport) -> void:
 	super.mount(st)
 	if tablet() != null:
 		tablet().answer({"minutes": _minutes_at, "texture": _page_tex, "arrival": _tablet_arrival,
-			"on_reading": _on_reading, "sent": phones().sent_at})
+			"on_reading": spine().on_reading, "sent": phones().sent_at})
 	if phones() != null:
-		phones().answer({"secs": _phone_secs, "on_reading": _on_reading})
+		phones().answer({"secs": _phone_secs, "on_reading": spine().on_reading})
 	_screens = DispatchScreens.new()
 	add_child(_screens)
 	_build_world()
@@ -395,17 +341,6 @@ func set_stood(stood: Dictionary) -> void:
 	if _set.terminal_screen != null:
 		_set.terminal_screen.material_override = _screen_mat("terminal", terminal().texture(), Color.WHITE,
 			_glass("terminal", "screen"))
-	if _set.radar_screen != null:
-		_set.radar_screen.material_override = _screen_mat("radar", radar().texture(), Color.WHITE,
-			_glass("radar", "scope"))
-	if _set.scope_screen != null:
-		_set.scope_screen.material_override = _screen_mat("scope", receiver().scope_texture(), Color.WHITE,
-			_glass("receiver", "scope"))
-	if _set.spectrum_screen != null:
-		# a flat panel: no tube's roll of brightness
-		var flat := _glass("sdr", "screen")
-		flat["flicker"] = 0.0
-		_set.spectrum_screen.material_override = _screen_mat("spectrum", receiver().sdr_texture(), Color.WHITE, flat)
 	var pm := StandardMaterial3D.new()
 	var pp := part(PrinterPart) as PrinterPart
 	pm.albedo_texture = pp.texture() if pp != null else null
@@ -417,27 +352,12 @@ func set_stood(stood: Dictionary) -> void:
 		var sc: Dictionary = _set.screens[k]
 		if sc["mesh"] != null:
 			(sc["mesh"] as MeshInstance3D).material_override = _screen_mat(k, null, Color(1, 1, 1), _glass(k, "screen"))
-	if _set.clock_face != null:
-		_set.clock_face.material_override = _screen_mat("clock", clock().texture(), Color(1, 1, 1),
-			_glass("clock", "cards"))
-	if _set.tablet_screen != null:
-		# the tablet format's own glass: its rounded corners, its glow - its size and corners the make's face's
-		var face := (_set.rigs["tablet"] as PropRig).face_part("screen")
-		var glass := ShaderMaterial.new()
-		glass.shader = _tablet_glass()
-		glass.set_shader_parameter("screen_tex", _screens.tablet.get_texture())
-		glass.set_shader_parameter("size", (face.get("size", Vector2(15.0, 20.0)) as Vector2) * 0.01)
-		glass.set_shader_parameter("radius", float(face.get("round", 0.6)) * 0.01 if String(face.get("outline", "")) == "rounded"
-			else 0.0)
-		glass.set_shader_parameter("glow", 0.0)
-		_set.tablet_screen.material_override = glass
-		_mats["tablet"] = glass
 	for i in _set.phones.size():
 		var ph: Dictionary = _set.phones[i]
 		for which in ["inner", "outer"]:
 			if ph[which] != null:
 				(ph[which] as MeshInstance3D).material_override = _screen_mat("%s %d" % [which, i], null, Color(1, 1, 1),
-					_glass_of((ph["rig"] as PropRig).face_part(which)))
+					Glass.of_face((ph["rig"] as PropRig).face_part(which)))
 	_live_vp = SubViewport.new()
 	_live_vp.size = LIVE_SIZE
 	_live_vp.own_world_3d = false
@@ -450,8 +370,8 @@ func set_stood(stood: Dictionary) -> void:
 	_place_live()
 	attention().snap()
 	_build_work()
-	if _built_n > 0:
-		_build_attention()
+	if spine().built_n > 0:
+		spine().looks(_spot_of)
 		if phones() != null:
 			phones().build()
 		_build_lifts()
@@ -478,16 +398,6 @@ func _dress_inks() -> void:
 	var op := part(OpeningPart) as OpeningPart
 	if op != null and op.title() != null:
 		op.title().ink = DispatchScreens.tinted(TITLE_INK, DispatchScreens.PHOSPHOR, term)
-
-
-## The tablet format's screen shader ([constant TabletFormat.SCREEN_SHADER]), made once.
-static var _glass_shader: Shader = null
-
-static func _tablet_glass() -> Shader:
-	if _glass_shader == null:
-		_glass_shader = Shader.new()
-		_glass_shader.code = TabletFormat.SCREEN_SHADER
-	return _glass_shader
 
 
 # --- what is round the desk -------------------------------------------------------------------------------------------
@@ -553,28 +463,14 @@ func _tune_own() -> void:
 		_sounds.receiver_share = rig.heard_of("receiver")
 
 
-## How thing [param k]'s make shows a picture on its face [param face] ([constant Props.SHAPES] `face`: its `glass`, a round one
-## masked round) - the screen shader's settings ([method _screen_mat]).
+## How thing [param k]'s make shows a picture on its face ([Glass]): the screen shader's settings.
 func _glass(k: String, face: String) -> Dictionary:
 	var rig: PropRig = _set.rigs.get(k)
-	return _glass_of(rig.face_part(face) if rig != null else {})
-
-
-static func _glass_of(part: Dictionary) -> Dictionary:
-	var out: Dictionary = (part.get("glass", {}) as Dictionary).duplicate() if part.get("glass") is Dictionary else {}
-	out["round_mask"] = 1.0 if String(part.get("outline", "")) == "round" else 0.0
-	return out
+	return Glass.of_face(rig.face_part(face) if rig != null else {})
 
 
 func _screen_mat(name: String, tex: Texture2D, tint: Color, opts: Dictionary) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/dispatch_screen.gdshader")
-	m.set_shader_parameter("has_face", tex != null)
-	if tex != null:
-		m.set_shader_parameter("face", tex)
-	m.set_shader_parameter("tint", tint)
-	for k in opts:
-		m.set_shader_parameter(String(k), opts[k])
+	var m := Glass.material(tex, tint, opts)
 	_mats[name] = m
 	return m
 
@@ -618,13 +514,12 @@ func audit_things() -> Dictionary:
 	return out
 
 
-## The subtitles are the desk's to caption ([method _captioned]).
+## The subtitles are the spine's to caption ([method SpinePart.captioned]); a picture over the frame covers them ([method
+## covered]).
 func bind_captions(subs) -> bool:
 	super.bind_captions(subs)
 	_subs = subs
 	_doc_key = ""
-	if subs != null and "captions" in subs:
-		subs.captions = _captioned
 	return false
 
 
@@ -633,41 +528,6 @@ func on_stage_resized(_size: Vector2) -> void:
 	for n in [_plate]:
 		if n != null:
 			(n as CanvasItem).queue_redraw()
-
-
-## Is the line from subtitle word [param w0] to [param w1] captioned? Yes, unless every word of it is read where it is
-## shown as it is said: typed on the terminal, or lit on the tablet's page as the room reads it off ([method _page_follow]);
-## two places saying the same words leave the eye nowhere to go. Always while a picture covers the screen.
-func _captioned(w0: int, w1: int, _t: float) -> bool:
-	if LetterFormat.cover_of(_plate.layers) >= 0.5:
-		return true
-	var map: Array = _follower.map
-	var lit := {}
-	var looked := false
-	for w in range(w0, w1 + 1):
-		var si := int(map[w]) if w >= 0 and w < map.size() else -1
-		if si < 0:
-			continue
-		if si < _typed_words.size() and _typed_words[si] != 0:
-			continue
-		if not looked:
-			lit = _tablet_read()
-			looked = true
-		if not lit.has(si):
-			return true
-	return false
-
-
-## The spoken words read off the tablet's pages, each lit there as it is said: `{spoken word: true}`.
-func _tablet_read() -> Dictionary:
-	var out := {}
-	var view := float(TabletPart.SIZE.y) - TabletChrome.TOP
-	for i in _actions.size():
-		if String((_actions[i] as Dictionary)["kind"]) != "page" or int((_actions[i] as Dictionary)["page"]) < 0:
-			continue
-		for pair in tablet().page_follow(i, view, 1.0e9)["lit"]:
-			out[int((pair as Array)[1])] = true
-	return out
 
 
 func advance(features, delta: float, _bookend: float) -> void:
@@ -686,11 +546,11 @@ func advance(features, delta: float, _bookend: float) -> void:
 		attention().snap()
 	if _now < _last_now - 1.0:
 		rests().forget_begun()
-		_built_n = -1
+		spine().built_n = -1
 	_last_now = _now
 	if _subs != null and is_instance_valid(_subs) and not _parsed.is_empty():
 		take_words(_subs.words)
-	var black := fade_at(_now)
+	var black := spine().fade_at(_now)
 	_plate.modulate = Color(1.0 - black, 1.0 - black, 1.0 - black)
 	if black >= 0.999:
 		attention().snap()
@@ -704,64 +564,6 @@ func advance(features, delta: float, _bookend: float) -> void:
 	_show_pictures()
 	_land_sounds()
 	_sounds.tick(_now, self)
-
-
-## The outro, after the desk is done: once the voice has said its last word and the desk has done what follows it (the lamp
-## switched off, a last line on the terminal, its sleep: rests the voice holds after its last word), the desk fades to black a
-## beat later, black as the outro runs out. The opening part's answers ([OpeningPart]): the settle before the desk opens, its
-## focus pull as the black has it, where the close begins (the last word and what the desk does after it) and its own blacks over
-## the fades.
-func opening_at() -> float:
-	return _opening()
-
-
-func pull_at(t: float, opening: float, _pull_was: float) -> float:
-	return _pull(t, opening)
-
-
-func close_from() -> float:
-	var last := _follower.known_last()
-	if _spoken_n == 0 or last < _spoken_n - 1:
-		return INF
-	return _follower.st1[last] + _after_last()
-
-
-func brightness_scale(t: float) -> float:
-	return 1.0 - fade_at(t)
-
-
-## The words as the desk follows them ([method Format.words_followed]).
-func followed() -> Dictionary:
-	return {"follower": _follower, "spoken_n": _spoken_n, "midway": _midway, "heard_n": maxi(_built_n, 0)}
-
-
-func _end_fade() -> float:
-	return ShowOpening.end_fade(_now - _after_last(), _follower, _spoken_n, feed.tail())
-
-
-## How long the desk goes on after the voice's last word: the end of the rests it holds there (0 for none, or before the last
-## word is heard).
-func _after_last() -> float:
-	var last := _word_t1(_spoken_n - 1)
-	if last == INF:
-		return 0.0
-	var out := 0.0
-	for i in _actions.size():
-		var a: Dictionary = _actions[i]
-		if int(a["after"]) >= _spoken_n and _t0[i] < INF:
-			out = maxf(out, _t0[i] + float(a["rest"]) / _sp[i] + float(a["back"]) - last)
-	return out
-
-
-## The show opens on the desk at rest: the title and the blur clear a settle ([method Openings.settle]) before the first
-## word or the first thing the desk does, so the desk is seen whole first, never under the title; INF until either is
-## placed.
-func _opening() -> float:
-	var first := _word_t0(0)
-	for i in _t0.size():
-		if int((_actions[i] as Dictionary)["after"]) == 0 and _t0[i] < first:
-			first = _t0[i]
-	return first - Openings.settle(first) if first < INF else INF
 
 
 # --- the document --------------------------------------------------------------------------------------------------------
@@ -898,7 +700,6 @@ func load_note(text: String, dispatch: Dictionary, start := PackedStringArray(),
 	if read:
 		_parsed_of = heard
 		_parsed = DispatchScript.parse(source, films, made)
-		_ends = DispatchScript.sentence_ends(_parsed)
 		_est = PackedFloat32Array()
 	_actions = _parsed["actions"]
 	_index_kinds()
@@ -913,19 +714,9 @@ func load_note(text: String, dispatch: Dictionary, start := PackedStringArray(),
 		if not (_moves[i] as Dictionary).is_empty():
 			(_spans[i] as Dictionary)["move"] = _moves[i]
 	var spoken: PackedStringArray = _parsed["spoken"]
-	_spoken_n = spoken.size()
-	_typed_words = PackedByteArray()
-	_typed_words.resize(_spoken_n)
-	for a in _actions:
-		if String((a as Dictionary)["kind"]) == "type":
-			for k in (a["spans"] as Array).size():
-				var si := _span_word(a, k)
-				if si < _spoken_n:
-					_typed_words[si] = 1
 	_term = _parsed.get("terminal", TerminalProgram.config_of(""))
 	if terminal() != null:
 		terminal().configure(_term)
-	_dark0 = bool(_parsed.get("dark", false))
 	_wants = wants_of(_parsed, source)
 	_makes = makes_of(dispatch)
 	if tablet() != null:
@@ -945,7 +736,7 @@ func load_note(text: String, dispatch: Dictionary, start := PackedStringArray(),
 				act["words"] = TerminalProgram.words_on(TerminalProgram.up(after), _term)
 	# nothing placed yet, before the set is built: a set landing rebuilds what is placed, and the last note's times are
 	# not this one's (a note with more actions than the last would read past them)
-	_built_n = -1
+	spine().built_n = -1
 	rests().begin(_actions)
 	_t0 = rests().starts()
 	_sp = rests().speeds()
@@ -954,11 +745,9 @@ func load_note(text: String, dispatch: Dictionary, start := PackedStringArray(),
 	_build_set(_labels, _seed)
 	_load_pictures(dispatch.get("pictures", {}) if dispatch.get("pictures") is Dictionary else {})
 	var from := TabletScript.find_run(spoken, start, near) if not start.is_empty() else -1
-	_midway = not start.is_empty()
 	var est := _estimate() if from > 0 else PackedFloat32Array()
-	_follower.reset(spoken, from, est)
-	_since = maxf(since, 0.0) if from > 0 else 0.0
-	_est_from = est[from] if from > 0 and from < est.size() else 0.0
+	spine().begin(spoken, DispatchScript.sentence_ends(_parsed), from, est, since, bool(_parsed.get("dark", false)),
+		not start.is_empty())
 	attention().snap()
 
 
@@ -986,7 +775,7 @@ func _load_pictures(paths: Dictionary) -> void:
 	_decoded = {}
 	if paths.is_empty():
 		return
-	if is_inside_tree() and (away_in_tests or not ShowFeed.render_waits()):
+	if is_inside_tree() and (SpinePart.away_in_tests or not ShowFeed.render_waits()):
 		_pic_task = WorkerThreadPool.add_task(_decode.bind(paths.duplicate()), false, "the dispatch desk's pictures")
 		return
 	_decode(paths)
@@ -1018,63 +807,29 @@ func _land_pictures() -> void:
 	_decoded = {}
 
 
-## The voice's words so far, matched, and the plan made again when more came. Public for a test, which hands it words as a
-## live reading would.
+## The voice's words so far, handed to the spine ([method SpinePart.take_words]), which makes the plan again where more came.
+## Public for a test, which hands it words as a live reading would.
 func take_words(words: Array) -> void:
-	var grown := words.size() != _built_n
-	var more := _built_n > 0 and words.size() > _built_n
-	if grown and not more:
-		rests().forget_begun()
-	_follower.extend(words)
-	if not grown:
-		return
-	# More heard far ahead of the playhead changes nothing seen or heard yet: in the app the plan is made again as the
-	# reading comes within PLAN_AHEAD of what it knows, never for every sentence a paused reading makes (minutes of them,
-	# a frame each). A render and a test make it at once, as they build the set ([method _build_set]).
-	if more and is_inside_tree() and (away_in_tests or not ShowFeed.render_waits()) and _known_to - _now > PLAN_AHEAD:
-		return
-	_built_n = words.size()
-	_build_plan()
+	spine().take_words(words, false)
 
 
-# --- the plan ----------------------------------------------------------------------------------------------------------
-
-func _word_t0(si: int) -> float:
-	if si < 0 or si >= _follower.said0.size() or _follower.said0[si] == ReadingFollower.NO_TIME:
-		return INF
-	return _follower.said0[si]
-
-
-func _word_t1(si: int) -> float:
-	if si < 0 or si >= _follower.said1.size() or _follower.said1[si] == ReadingFollower.NO_TIME:
-		return INF
-	return _follower.said1[si]
-
-
-## When each action happens, and then everything that follows from it: each placed in its silence ([RestsPart]), what
-## has begun kept; then the typed characters' moments, where the camera looks, the phones' and the mug's moves (their ways as
-## the camera has them), and what is heard.
-func _build_plan() -> void:
-	var known := _follower.known_last()
-	var heard := _word_t1(known) if known >= 0 else INF
-	_known_to = heard if heard < INF else -INF
-	rests().place(_follower, _spoken_n, _now)
+## What follows from where the acts fell ([method SpinePart.plan], each placed in its silence by [RestsPart], what has begun
+## kept): the typed characters' moments, where the camera looks, the phones' and the mug's moves (their ways as the camera has
+## them), and what is heard.
+func planned() -> void:
 	_t0 = rests().starts()
 	_sp = rests().speeds()
-	var was := _chars
-	_chars = {}
 	if terminal() != null:
 		terminal().forget()
 	if tablet() != null:
 		tablet().forget()
-	for i in _actions.size():
-		if String((_actions[i] as Dictionary)["kind"]) in ["type", "reply", "post"]:
-			_chars[i] = _char_times(i, was.get(i, PackedFloat32Array()))
+	# each typed act's keys, its device's ([method Format.part_keys])
+	_chars = part_keys(_chars)
 	_build_receiver()
 	if radar() != null:
 		radar().build(_now, _overhead())
 	if _set != null:
-		_build_attention()
+		spine().looks(_spot_of)
 	if phones() != null:
 		phones().build()
 	_build_lifts()
@@ -1086,140 +841,6 @@ func _build_plan() -> void:
 ## When action [param i] ends: its start and its length, at its speed.
 func _end_of(i: int) -> float:
 	return _t0[i] + float((_actions[i] as Dictionary)["len"]) / _sp[i]
-
-
-## A typed block's characters, each's moment: a said line's ahead of its voice ([method _typed_ahead]); a reply's keys on a
-## phone's keypad, at [constant DispatchScript.T9_RATE] a second on the whole, unevenly ([method DispatchScript.key_times]),
-## in the rest before it is said; one typed into the tablet's page, each word as it is said, a word's keys struck unevenly
-## as a hand does ([method DispatchScript.hand_times]). INF for a word not heard yet. [param was]: the keys as they last
-## stood.
-func _char_times(i: int, was := PackedFloat32Array()) -> PackedFloat32Array:
-	var a: Dictionary = _actions[i]
-	var text := String(a["text"])
-	var out := PackedFloat32Array()
-	out.resize(text.length())
-	out.fill(INF)
-	if _t0[i] == INF:
-		return out
-	if String(a["kind"]) == "type":
-		return _typed_ahead(i, text, out, was)
-	if String(a["kind"]) == "reply":
-		# a reply: typed on the phone's keypad, every key in the rest before it is said, each as long as its presses and a hand's
-		# unevenness make it ([method DispatchScript.key_times])
-		var at := DispatchScript.key_times(text)
-		var t9 := _t0[i] + DispatchScript.REPLY_LEAD / _sp[i]
-		var typing := DispatchScript.reply_typing(text) / _sp[i]
-		for c in text.length():
-			out[c] = t9 + at[c] * typing
-		return out
-	var spans: Array = a["spans"]
-	var from := int(a["from"])
-	var last := _t0[i] + DispatchScript.TYPE_LEAD * 0.6
-	for k in spans.size():
-		var span: Dictionary = spans[k]
-		var c0 := int(span["c0"])
-		var c1 := int(span["c1"])
-		var w0 := _word_t0(from + k)
-		var w1 := _word_t1(from + k)
-		if w0 == INF or w1 == INF:
-			break
-		var s := maxf(w0, last)
-		var e := maxf(w1, s + 0.04 * float(c1 - c0))
-		var hand := DispatchScript.hand_times(text, c0, c1)
-		for c in range(c0, c1):
-			out[c] = s + hand[c - c0] * (e - s)
-		last = e
-	return out
-
-
-## A said line's keys: its first [constant DispatchScript.AHEAD_WORDS] words at a typist's pace in the rest before the voice,
-## done as it begins; then a way through the band - the keys at least [constant DispatchScript.AHEAD_LEAST] and at most
-## [constant DispatchScript.AHEAD_MOST] words ahead of the word being said - at its evenest pace ([method PenPace.taut]),
-## so a short word is not rushed nor a pause crawled through; each word's keys struck unevenly on it, as a hand does
-## ([method DispatchScript.hand_times]). The keys of a line under way already struck in [param was] stay as they were, the
-## way going on from the last of them. INF past the words heard yet.
-func _typed_ahead(i: int, text: String, out: PackedFloat32Array, was: PackedFloat32Array) -> PackedFloat32Array:
-	var a: Dictionary = _actions[i]
-	var spans: Array = a["spans"]
-	if spans.is_empty():
-		return out
-	var heard := 0
-	while heard < spans.size() and _word_t0(_span_word(a, heard)) < INF:
-		heard += 1
-	var start := _t0[i] + DispatchScript.TYPE_LEAD * 0.6
-	var lead := mini(DispatchScript.AHEAD_WORDS, spans.size())
-	var lead_c := float(int((spans[lead - 1] as Dictionary)["c1"]))
-	var lead_end := start + lead_c * TerminalProgram.KEY_EACH
-	if heard > 0:
-		lead_end = minf(lead_end, _word_t0(_span_word(a, 0)) - 0.05)
-	var done := 0
-	var go := Vector2(start, 0.0)
-	if rests().begun(i) and was.size() == text.length():
-		while done < text.length() and was[done] <= _now:
-			out[done] = was[done]
-			done += 1
-		if done > 0:
-			go = Vector2(was[done - 1], float(done))
-	var knots := PackedVector2Array([go])
-	if go.y < lead_c:
-		knots.append(Vector2(maxf(lead_end, go.x + 0.01), lead_c))
-	if heard > lead:
-		var lows := PackedVector2Array()
-		var highs := PackedVector2Array()
-		for k in heard:
-			var said := _word_t0(_span_word(a, k))
-			lows.append(Vector2(said - 0.05,
-				float(int((spans[mini(k + DispatchScript.AHEAD_LEAST, heard - 1)] as Dictionary)["c1"]))))
-			if k + DispatchScript.AHEAD_MOST < spans.size():
-				highs.append(Vector2(said, float(int((spans[k + DispatchScript.AHEAD_MOST] as Dictionary)["c1"]))))
-		var end := Vector2(_word_t0(_span_word(a, heard - 1)) - 0.05, float(int((spans[heard - 1] as Dictionary)["c1"])))
-		var here := knots[knots.size() - 1]
-		if end.y > here.y:
-			end.x = maxf(end.x, here.x + 0.01)
-			var way := PenPace.taut(here, lows, highs, end)
-			for p in way.slice(1):
-				knots.append(p)
-	# what is typed past the last word said (a line said only in part): on at the pace it was typed at, once all are heard
-	var tail_from := knots[knots.size() - 1]
-	if heard == spans.size() and tail_from.y >= float(int((spans.back() as Dictionary)["c1"])) and tail_from.y \
-		< float(text.length()):
-		var pace := (tail_from.x - knots[0].x) / maxf(tail_from.y - knots[0].y, 1.0)
-		pace = clampf(pace, DispatchScript.KEY_LEAST, TerminalProgram.KEY_EACH)
-		knots.append(Vector2(tail_from.x + pace * (float(text.length()) - tail_from.y), float(text.length())))
-	var reach := knots[knots.size() - 1].y
-	if reach >= float(text.length()) and float(int((spans.back() as Dictionary)["c1"])) < float(text.length()):
-		spans = spans.duplicate()
-		spans.append({"c0": int((spans.back() as Dictionary)["c1"]), "c1": text.length()})
-	for k in spans.size():
-		var c0 := int((spans[k] as Dictionary)["c0"])
-		var c1 := int((spans[k] as Dictionary)["c1"])
-		if float(c1) > reach + 0.001:
-			break
-		if c1 <= done:
-			continue
-		var s := _on_way(knots, float(c0))
-		var e := _on_way(knots, float(c1))
-		var hand := DispatchScript.hand_times(text, c0, c1)
-		for c in range(maxi(c0, done), c1):
-			out[c] = maxf(s + hand[c - c0] * (e - s), go.x)
-	return out
-
-
-## The spoken word span [param k] of typed action [param a] is typed ahead of: its `word` where the words said are not the
-## typed ones ([method DispatchScript.said_keys]), else the k-th from the action's first.
-static func _span_word(a: Dictionary, k: int) -> int:
-	return int(((a["spans"] as Array)[k] as Dictionary).get("word", int(a["from"]) + k))
-
-
-## When a way of keys ([method _typed_ahead]'s knots, `Vector2(time, keys struck)`) has struck [param keys]; INF past it.
-static func _on_way(knots: PackedVector2Array, keys: float) -> float:
-	if keys <= knots[0].y:
-		return knots[0].x
-	for k in range(1, knots.size()):
-		if keys <= knots[k].y:
-			var dy := knots[k].y - knots[k - 1].y
-			return knots[k].x if dy <= 1e-6 else lerpf(knots[k - 1].x, knots[k].x, (keys - knots[k - 1].y) / dy)
-	return INF
 
 
 ## How long phone [param label]'s move from [param from] to [param to] (its desk slot [param slot]) begun at [param t0] takes (s):
@@ -1243,7 +864,7 @@ func _phone_secs(label: String, from: String, to: String, slot: int, t0: float, 
 			# ...as the work carries it: straight up clear of the phones beside it in its row or on the desk before it goes
 			# across, lifted no lower than that ([method Work._rise_among])
 			var rise := Vector2(_phone_rise(from), _phone_rise(to))
-			var lift := maxf(_phone_lift(from, to), maxf(rise.x, rise.y) + Work.CLEAR_GAP)
+			var lift := maxf(phones().lift(from, to), maxf(rise.x, rise.y) + Work.CLEAR_GAP)
 			return func(u: float) -> Vector3: return Hands.carried(a, b, Vector3.ZERO, Vector3.ZERO, lift, u, 0, rise)))
 	return maxf(secs, least)
 
@@ -1277,143 +898,61 @@ static func _way_rate(at: Callable) -> float:
 	return most
 
 
-## The camera's attention: what it turns to and from when to when, handed to its [AttentionPart] settled; what happens in the
-## black is unseen and turns it to nothing.
-func _build_attention() -> void:
+## The desk's own looks for act [param i] ([method SpinePart.looks]): the radar while a sound plays (a jet crosses it), the whole
+## desk while the mug is lifted (it is seen to rise toward the chair and leave the picture past its lower edge).
+func looks_for(i: int, _spot_at: Callable) -> Array:
+	if _t0[i] == INF:
+		return []
+	match String((_actions[i] as Dictionary)["kind"]):
+		"sound":
+			return [{"t0": _t0[i], "t1": _end_of(i) + 1.5, "spot": _spot("radar")}]
+		"lift":
+			return [{"t0": _t0[i], "t1": _end_of(i), "spot": _spot("home")}]
+	return []
+
+
+## The next look the script holds, its words not heard yet (a live reading knows a sentence or so ahead), laid on [param looks] as
+## settled: when it comes as soon as a placed one would be held for (the same thing within the attention's `same_bridge`, anything
+## but the whole desk within the linger and `away_least`), the camera holds on until it is placed, rather than pull back to the
+## whole desk for nothing.
+func looks_settled(looks: Array) -> void:
 	var ap := attention()
-	if ap == null:
+	if looks.is_empty() or ap == null:
 		return
-	var looks: Array = []
-	for i in _actions.size():
-		var a: Dictionary = _actions[i]
-		var t := _t0[i]
-		# what happens in the black is unseen (the clock it comes up on aside): it turns the camera to nothing
-		if t == INF or bool(a.get("dark", false)) or (String(a["kind"]) != "fade" and fade_at(t) >= 0.999):
-			continue
-		var e := _end_of(i)
-		var n0 := looks.size()
-		match String(a["kind"]):
-			"call":
-				var label := String(a["label"])
-				var lift_at := t + float((a["parts"] as Array).back()["at"]) / _sp[i]
-				looks.append({"t0": t, "t1": lift_at + PhonesPart.LIFT * 0.7, "spot": _phone_spot(label, 34.0)})
-			"hang_up":
-				looks.append({"t0": t, "t1": t + PhonesPart.HANG_UP, "spot": _spot("phones")})
-			"ring":
-				looks.append({"t0": t, "t1": e, "spot": _phone_spot(String(a["label"]), 26.0)})
-			"text", "reply":
-				var until := phones().read_until(i) if String(a["kind"]) == "text" else phones().sent_at(i)
-				looks.append({"t0": t, "t1": (until if until < INF else e) + 0.3, "spot": _spot("home")})
-			"ping":
-				# held a while as it pings, to the end of a sentence, then let go of quickly: a still blip is not watched
-				looks.append({"t0": t, "t1": e + 0.5, "hold": _ping_hold(i), "spot": _spot("radar"), "linger": PING_LINGER})
-			"moving":
-				# as he sets off, and while he walks - until the ping where he arrives, or a drive's first moments (a long way
-				# is no long stare); passing through a place on the way, nothing
-				if bool(a.get("passing", false)):
-					continue
-				var arrive := t + MOVING_LOOK
-				for k in range(i + 1, _actions.size()):
-					if String((_actions[k] as Dictionary)["kind"]) == "ping":
-						if _t0[k] < INF:
-							arrive = maxf(arrive, _t0[k])
-						break
-				looks.append({"t0": t, "t1": minf(arrive, t + MOVING_HOLD_MOST), "spot": _spot("radar")})
-			"sound":
-				looks.append({"t0": t, "t1": e + 1.5, "spot": _spot("radar")})
-			"session":
-				looks.append({"t0": t, "t1": e + 1.5, "hold": _glass_hold(i, t + float(a["rest"]) / _sp[i]),
-					"linger": GLASS_LINGER,
-					"spot": _spot("terminal")})
-			"static":
-				if bool(a.get(DispatchScript.UNWATCHED, false)):
-					continue
-				looks.append({"t0": t, "t1": e + 0.8, "spot": _spot("receiver")})
-			"print":
-				looks.append({"t0": t, "t1": e + 0.8, "spot": _spot("printer")})
-			"type":
-				var last := int(a["to"]) - 1
-				var done := _word_t1(last) if last >= int(a["from"]) else t + 2.0
-				done = done if done < INF else t + 30.0
-				looks.append({"t0": t, "t1": done + 2.5, "hold": _glass_hold(i, done), "linger": GLASS_LINGER,
-					"spot": _spot("terminal")})
-			"receiver":
-				var heard := _word_t1(int(a["to"]) - 1)
-				looks.append({"t0": t, "t1": (heard if heard < INF else t + 3.0) + 1.0, "spot": _spot("receiver")})
-			"strike", "sleep":
-				looks.append({"t0": t, "t1": e + 1.0, "spot": _spot("terminal")})
-			"off", "picture", "live":
-				if String(a["screen"]) == "tablet" or bool(a.get(DispatchScript.UNWATCHED, false)):
-					continue
-				looks.append({"t0": t, "t1": e + (1.0 if String(a["kind"]) == "off" else 3.5),
-					"spot": _spot(String(a["screen"]))})
-			"look":
-				var at := String(a["at"])
-				looks.append({"t0": t, "t1": INF, "spot": _spot(at if SPOTS.has(at) else "home"), "sticky": true})
-			"lift":
-				# the whole desk: the mug is seen to rise toward the chair and leave the picture past its lower edge
-				looks.append({"t0": t, "t1": e, "spot": _spot("home")})
-			"switch":
-				looks.append({"t0": t, "t1": e + 1.6, "spot": _spot("switch")})
-			"gain":
-				# the knob turned and the scope watched, as a look holds it, until something else is active
-				looks.append({"t0": t, "t1": INF, "spot": _spot("radar"), "sticky": true})
-			"bell":
-				looks.append({"t0": t, "t1": _bell_at(i) + 1.5, "spot": _spot("terminal")})
-			"lamp", "power":
-				looks.append({"t0": t, "t1": e + 2.5, "spot": _spot("home")})
-			"play":
-				if bool(a.get(DispatchScript.UNWATCHED, false)) or not SPOTS.has(String(a["screen"])):
-					continue
-				# a film round and round has no end to let the camera go at: it holds it as a `look:` does, until something else
-				# turns it
-				if bool(a.get(DispatchScript.LOOP, false)):
-					looks.append({"t0": t, "t1": INF, "spot": _spot(String(a["screen"])), "sticky": true})
-				else:
-					looks.append({"t0": t, "t1": e + float(films_part().setting("wake")) + float(films_part().setting("hold")),
-						"spot": _spot(String(a["screen"]))})
-			"fade":
-				# up from the black on the clock: the camera is there in the dark, holds while its cards turn and a beat,
-				# then eases to the desk
-				if bool(a["to"]) or int(a.get("clock", -1)) < 0 or not _set.spots.has("clock"):
-					continue
-				var from := _black_from(i)
-				var held := t + float(a["rest"]) / _sp[i]
-				looks.append({"t0": from, "t1": held, "spot": _spot("clock"), "linger": 0.0, "kind": "fade", "seen": t})
-				looks.append({"t0": held, "t1": held + 2.0, "spot": _spot("home")})
-			"tablet":
-				if not bool(a["up"]) or not _set.spots.has("tablet"):
-					continue
-				var down := INF
-				for k in range(i + 1, _actions.size()):
-					var b: Dictionary = _actions[k]
-					if String(b["kind"]) == "tablet" and not bool(b["up"]):
-						down = _t0[k] + TABLET_LEAVE / _sp[k] if _t0[k] < INF else INF
-						break
-				looks.append({"t0": t, "t1": down, "spot": _spot("tablet"), "kind": "tablet", "linger": 0.0, "leaves": true})
-		if looks.size() > n0:
-			(looks.back() as Dictionary)["kind"] = String(a["kind"])
-			(looks.back() as Dictionary)["i"] = i
-	looks = ap.settle(looks, _spot("home"))
-	# the next look the script holds, its words not heard yet (a live reading knows a sentence or so ahead): when it comes as
-	# soon as a placed one would be held for (the same thing within the part's `same_bridge`, anything but the whole desk within
-	# the linger and `away_least`), the camera holds on until it is placed, rather than pull back to the whole desk for nothing
-	if not looks.is_empty():
-		var last: Dictionary = looks.back()
-		var li := int(last.get("i", -1))
-		var nk := _next_look(li) if li >= 0 else -1
-		if nk >= 0 and _t0[nk] == INF and float(last["t1"]) < INF:
-			var key := _look_key(_actions[nk])
-			var comes := _said_by(int((_actions[nk] as Dictionary)["after"]))
-			var same := key == _look_key(_actions[li]) and not key.is_empty()
-			var soon := comes - float(last["t1"]) <= (float(ap.setting("same_bridge")) if same
-				else float(last.get("linger", ap.setting("home_after"))) + float(ap.setting("away_least")))
-			if soon and key != "home" and not bool(last.get("leaves", false)):
-				last["t1"] = INF
-	ap.look_at(looks, _spot("home"))
+	var last: Dictionary = looks.back()
+	var li := int(last.get("i", -1))
+	var nk := _next_look(li) if li >= 0 else -1
+	if nk >= 0 and _t0[nk] == INF and float(last["t1"]) < INF:
+		var key := _look_key(_actions[nk])
+		var comes := spine().said_by(int((_actions[nk] as Dictionary)["after"]))
+		var same := key == _look_key(_actions[li]) and not key.is_empty()
+		var soon := comes - float(last["t1"]) <= (float(ap.setting("same_bridge")) if same
+			else float(last.get("linger", ap.setting("home_after"))) + float(ap.setting("away_least")))
+		if soon and key != "home" and not bool(last.get("leaves", false)):
+			last["t1"] = INF
 
 
 ## The chair's eye: what it turns to and when ([AttentionPart], its definition's).
+## Where the thing playing [param role] stands on the desk, as a part asks to be heard from it ([method Format.where]): a phone
+## (`phone LABEL`) at its home in its row, anything else at its place on the desk.
+func stands_at(role: String) -> Vector3:
+	if _set == null:
+		return Vector3.ZERO
+	if role.begins_with("phone "):
+		var li := _labels.find(role.trim_prefix("phone "))
+		return _set.phone_home(li).origin if li >= 0 else Vector3.ZERO
+	return _set.desk_at(role)
+
+
+## Whether a picture over the whole frame covers it now: its words are captioned ([method SpinePart.captioned]).
+func covered() -> bool:
+	return LetterFormat.cover_of(_plate.layers) >= 0.5
+
+
+func spine() -> SpinePart:
+	return part(SpinePart) as SpinePart
+
+
 func rests() -> RestsPart:
 	return part(RestsPart) as RestsPart
 
@@ -1458,9 +997,11 @@ func radar() -> RadarPart:
 	return part(RadarPart) as RadarPart
 
 
-## The acts as placed ([method Format.act_plan]): the script's actions, each's start and speed, and each typed one's keys.
+## The acts as placed ([method Format.act_plan]): the script's actions, each's start and speed, each typed one's keys, what has
+## begun and the show's time.
 func acts_planned() -> Dictionary:
-	return {"acts": _actions, "t0": _t0, "sp": _sp, "chars": _chars}
+	return {"acts": _actions, "t0": _t0, "sp": _sp, "chars": _chars, "begun": rests().held() if rests() != null else {},
+		"now": _now}
 
 
 ## What crosses over the desk as it is heard, for the radar ([method RadarPart.build]): each jet, nearest
@@ -1478,16 +1019,6 @@ func attention() -> AttentionPart:
 	return part(AttentionPart) as AttentionPart
 
 
-## When spoken word [param si] is about to be said, as near as the words heard so far tell: the last heard word's end, and
-## [constant WORD_EST] a word after it.
-func _said_by(si: int) -> float:
-	var k := mini(si, _spoken_n) - 1
-	while k >= 0 and _word_t1(k) == INF:
-		k -= 1
-	var from := _word_t1(k) if k >= 0 else _now
-	return from + float(si - maxi(k, 0)) * WORD_EST
-
-
 ## The next action after [param i] that turns the camera ([method _look_key]), in the script's order: -1 for none.
 func _next_look(i: int) -> int:
 	for k in range(i + 1, _actions.size()):
@@ -1498,7 +1029,7 @@ func _next_look(i: int) -> int:
 
 
 ## What action [param a] turns the camera to (a key of [member DispatchSet.spots], "phone" for a phone's own), "" for
-## nothing - as [method _build_attention] has it.
+## nothing - as the looks have it ([method SpinePart.looks]).
 static func _look_key(a: Dictionary) -> String:
 	match String(a["kind"]):
 		"session", "type", "strike", "sleep", "bell":
@@ -1532,35 +1063,14 @@ static func _look_key(a: Dictionary) -> String:
 	return ""
 
 
-## How long ping [param i] holds the radar: [constant PING_HOLD] from its ring, on to the end of the sentence being said
-## then if it ends by [constant PING_HOLD_MOST], and never before its ring is over.
-func _ping_hold(i: int) -> float:
-	var t := _t0[i]
-	var least := maxf(t + PING_HOLD, _end_of(i) + 0.5)
-	var most := maxf(t + PING_HOLD_MOST, least)
-	for si in range(int((_actions[i] as Dictionary)["after"]), _ends.size()):
-		var e := _word_t1(si)
-		if e == INF or e > most:
-			break
-		if e >= least and _ends[si] == 1:
-			return e + 0.3
-	return least
-
-
-## Until when the camera stays on the terminal for action [param i], its steps or its typing done at [param done]: the
-## glass read ([constant GLASS_WORD] a word on the panel it leaves up, [constant GLASS_LEAST] to [constant GLASS_MOST]),
-## then on to the end of the sentence being said if that ends within [constant GLASS_SENTENCE].
-func _glass_hold(i: int, done: float) -> float:
-	if done == INF:
-		return INF
-	var read := done + clampf(GLASS_WORD * float((_actions[i] as Dictionary).get("words", 0)), GLASS_LEAST, GLASS_MOST)
-	for si in range(int((_actions[i] as Dictionary)["after"]), _ends.size()):
-		var e := _word_t1(si)
-		if e == INF or e > read + GLASS_SENTENCE:
-			break
-		if e >= read and _ends[si] == 1:
-			return e + 0.3
-	return read
+## Where the eye looks for [param key] ([method Format.part_looks]): a phone (`phone LABEL`) close in its row with the lens
+## [param fov] wide, else the desk's spot by that key; [param fov] below 0: {} for a key the desk has no spot of.
+func _spot_of(key: String, fov: float) -> Dictionary:
+	if key.begins_with("phone "):
+		return _phone_spot(key.trim_prefix("phone "), fov)
+	if fov < 0.0 and (_set == null or not _set.spots.has(key)):
+		return {}
+	return _spot(key)
 
 
 func _spot(key: String) -> Dictionary:
@@ -1582,10 +1092,6 @@ func _phone_spot(label: String, fov: float, lid := false) -> Dictionary:
 func _build_sound() -> void:
 	_hand_clock()
 	var out: Array = []
-	var radar_at := _set.desk_at("radar")
-	var recv_at := _set.desk_at("receiver")
-	var printer_at := _set.desk_at("printer")
-	var term_at := _set.desk_at("keyboard")
 	for i in _actions.size():
 		var a: Dictionary = _actions[i]
 		var t := _t0[i]
@@ -1593,13 +1099,6 @@ func _build_sound() -> void:
 			continue
 		var e := _end_of(i)
 		match String(a["kind"]):
-			"session":
-				# an alert's beep (its keys are the terminal's own)
-				for o in a["ops"]:
-					if String((o as Dictionary)["op"]) == "alert":
-						var at := t + float(o["t"]) / _sp[i]
-						out.append({"t": at, "t1": at + DispatchSounds.BELL_LEN, "kind": "bell",
-							"ears": DispatchSounds.ears_of(term_at)})
 			"sound":
 				# a sound made from its words plays as made; else the jet the desk knows
 				if a.has("made"):
@@ -1607,61 +1106,18 @@ func _build_sound() -> void:
 						"gain": db_to_linear(float(_clip_levels.get(String(a["made"]), 0.0)))})
 				elif String(a["sound"]) == "jet":
 					out.append({"t": t, "t1": e, "kind": "jet"})
-			"print":
-				out.append({"t": t, "t1": e, "kind": "print", "lines": (a["lines"] as PackedStringArray).size(),
-					"ears": DispatchSounds.ears_of(printer_at)})
-			"switch":
-				out.append({"t": t + DispatchScript.SWITCH_AT / _sp[i], "what": "toggle", "at": _set.desk_at("switch")})
 			"lift":
 				out.append({"t": t + 0.1, "what": "lift", "at": _set.desk_at("mug")})
 				out.append({"t": _lift_end(i) - 0.05, "what": "thud", "at": _set.desk_at("mug")})
-			"bell":
-				var rung := _bell_at(i)
-				out.append({"t": rung, "t1": rung + DispatchSounds.BELL_LEN, "kind": "bell",
-					"ears": DispatchSounds.ears_of(term_at)})
-			"lamp":
-				out.append({"t": t + DispatchScript.LAMP_AT / _sp[i], "what": "lamp", "at": _set.desk_at("lamp")})
-			"power":
-				var at := power().breaker_at(i) if power() != null else t
-				out.append({"t": at, "what": "power_on" if bool(a["on"]) else "breaker", "at": term_at})
-				if not bool(a["on"]):
-					# the receiver dead until the power comes back: no hiss, no storm
-					var back := INF
-					for k in range(i + 1, _actions.size()):
-						var b: Dictionary = _actions[k]
-						if String(b["kind"]) == "power" and bool(b["on"]):
-							back = power().breaker_at(k) if power() != null else INF
-							break
-					out.append({"t": at, "t1": back if back < INF else at + 1e6, "kind": "unpowered"})
-			"play":
-				out.append({"t": t + 0.05, "what": "crt", "at": term_at if String(a["screen"]) == "terminal"
-					else _set.desk_at(String(a["screen"]))})
-
-	# the phones' own, each heard from its home in its row; the tablet's, picked up and laid down where it lies, its keys heard in
-	# the hand
-	if phones() != null:
-		out.append_array(phones().sounds(func(label: String) -> Vector3:
-			var li := _labels.find(label)
-			return _set.phone_home(li).origin if li >= 0 else Vector3.ZERO,
-			_cam.global_position + Vector3(0.0, -0.12, -0.25)))
-	if tablet() != null:
-		out.append_array(tablet().sounds(_set.desk_at("tablet"), _cam.global_position + Vector3(0.0, -0.05, -0.24)))
-	# the terminal's own
-	if terminal() != null:
-		out.append_array(terminal().sounds(term_at))
-	# the radar's own
-	if radar() != null:
-		out.append_array(radar().sounds(radar_at))
-	# the receiver, open: its storms and the voices said over them
-	if receiver() != null:
-		out.append_array(receiver().stretches())
-	# the flip clock's own
-	if clock() != null:
-		out.append_array(clock().sounds(_set.desk_at("clock")))
+	# what each of the desk's parts is heard doing
+	out.append_array(part_sounds())
 	# what goes on from one moment to another heard from where it stands
 	for x in out:
 		if (x as Dictionary).has("kind") and x.has("at") and not x.has("ears"):
 			x["ears"] = DispatchSounds.ears_of(x["at"])
+		# a beep as long as the desk's bell rings
+		if String(x.get("kind", "")) == "bell" and not x.has("t1"):
+			x["t1"] = float(x["t"]) + DispatchSounds.BELL_LEN
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t"]) < float(y["t"]))
 	_sound_plan = out
 	_sound_rev += 1
@@ -1777,10 +1233,6 @@ func _pose_power(on_glass: Dictionary) -> void:
 		elif films_part() != null and films_part().now().has(String(k)):
 			p = maxf(p, float((films_part().now()[String(k)] as Dictionary)["power"]))
 		(_set.rigs[k] as PropRig).set_power(p)
-	for key in ["radar", "scope"]:
-		if _mats.has(key):
-			(_mats[key] as ShaderMaterial).set_shader_parameter("power", _glass_power)
-			(_mats[key] as ShaderMaterial).set_shader_parameter("rising", _glass_rising)
 	for card in [_set.dial, _set.meter]:
 		if card != null and (card as MeshInstance3D).material_override is StandardMaterial3D:
 			((card as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = DispatchSet.DIAL_GLOW * _power_now
@@ -1791,11 +1243,12 @@ func _pose_power(on_glass: Dictionary) -> void:
 ## What a hand carries on the desk, moved by the one act engine ([Work]): the phones, the mug and the tablet, each a thing of its
 ## own, carried by the plan's moves as acts placed at their times ([method Work.place_runs]). A phone goes up to the ear or before
 ## the eye - places that move with the camera ([member Work.places], [method held_in]: drawn in toward the eye clear of the desk)
-## - onto the desk, where it rests open, and home to its row; ringing or texted, it buzzes where it stands ([constant RATTLE]).
+## - onto the desk, where it rests open, and home to its row; ringing or texted, it buzzes where it stands (the phones' own acts,
+##   [method PhonesPart.work_acts]).
 ## The mug is drunk from (Work's `drink`: up to the mouth under the eye and back to its ring); the tablet is slid out from under
 ## what it lies tucked under ([method tablet_drawn]) and carried to the hand, and back. How high each is lifted over the desk is
-## the desk's to say, by its things' outlines ([method mug_lift], [method tablet_route], [constant DESK_RISE]). Built as the desk
-## stands; bound again only where the moves themselves change, else told their times.
+## the desk's to say, by its things' outlines ([method mug_lift], [method tablet_route], [method PhonesPart.lift]). Built as the
+## desk stands; bound again only where the moves themselves change, else told their times.
 func _build_work() -> void:
 	_work = Work.new()
 	_work.set_root = _set.root
@@ -1849,44 +1302,9 @@ func _bind_work() -> void:
 			return
 		out.append({"i": acts.size(), "t0": t0, "t1": t1})
 		acts.append({"name": name, "tracks": tracks})
-	# the phones, each move from its place to the next
-	for k in phones().moves().size():
-		var mv: Dictionary = phones().moves()[k]
-		var label := String(mv["label"])
-		var ti := int(_work_things.get("phone " + label, -1))
-		if ti < 0:
-			continue
-		var from := String(mv["from"])
-		var to := String(mv["to"])
-		var tr := {"_ch": "t%d:pose" % ti, "_ti": ti, "law": "carry", "between": Vector2(0.0, 1.0), "by": Vector3.ZERO,
-			"lift": _phone_lift(from, to) * 100.0}
-		if from in ["ear", "read"]:
-			tr["from_place"] = from
-		match to:
-			"ear", "read":
-				tr["place"] = to
-			"desk":
-				tr["place"] = "desk %d" % maxi(int(mv.get("slot", 0)), 0)
-				tr["rests"] = true
-		add.call("phone %s %d" % [label, k], [tr], float(mv["t0"]), float(mv["t0"]) + float(mv["dur"]))
-	# ...ringing or texted, buzzing where it stands until a hand takes it up
-	for k in _actions.size():
-		var a: Dictionary = _actions[k]
-		var kind := String(a["kind"])
-		var ti := int(_work_things.get("phone " + String(a.get("label", "")), -1))
-		if not kind in ["ring", "text"] or _t0[k] == INF or ti < 0:
-			continue
-		var t0 := _t0[k]
-		var t1 := _end_of(k) if kind == "ring" else t0 + PhonesPart.TEXT_BUZZ
-		for m in phones().moves():
-			if String((m as Dictionary)["label"]) == String(a["label"]) and float(m["t0"]) >= t0:
-				t1 = minf(t1, float(m["t0"]))
-		var buzz := {"_ch": "t%d:pose" % ti, "_ti": ti, "law": "buzz", "on": PhonesPart.BUZZ_ON,
-			"off": PhonesPart.BUZZ_OFF, "shake": RATTLE * 100.0, "twist": RATTLE_TURN, "rate": 37.0}
-		if kind == "text":
-			buzz = {"_ch": "t%d:pose" % ti, "_ti": ti, "law": "buzz", "on": 1.0, "off": 0.0, "shake": RATTLE * 60.0, "twist": 0.0,
-				"rate": 41.0}
-		add.call("%s %s %d" % [kind, String(a["label"]), k], [buzz], t0, t1)
+	# what the desk's parts have a hand carry (the phones' moves, their buzzing)
+	for x in part_work(func(name: String) -> int: return int(_work_things.get(name, -1))):
+		add.call(String(x["name"]), x["tracks"], float(x["t0"]), float(x["t1"]))
 	# the mug, drunk from along its own way ([method _drunk])
 	var mug := int(_work_things.get("mug", -1))
 	var paths := {}
@@ -1928,15 +1346,6 @@ func _bind_work() -> void:
 		_acts_key = key
 		_work.rebind({"acts": acts, "notes": []}, 0)
 	_work.place_runs(out, _now)
-
-
-## How high a phone is lifted on its way from [param from] to [param to] (m): straight up off the desk and down onto it as high as
-## [constant DESK_RISE] (clear of the phones lying open beside it), a hand's arc out of its row, half that between two places
-## held.
-static func _phone_lift(from: String, to: String) -> float:
-	if from == "desk" or to == "desk":
-		return DESK_RISE
-	return 0.08 if from == "row" or to == "row" else 0.04
 
 
 ## The mug drunk from by action [param i], [param u] of the way through it, at show time [param t] (the desk's space): lifted
@@ -1982,7 +1391,7 @@ func _tick_work(t: float) -> void:
 ## by thing: the receiver's signal, the radar's gain, the switch's side, the lamp's light...) and its rig poses it
 ## ([method DispatchSet.pose]).
 func _pose(t: float) -> void:
-	_feeds = {}
+	_feeds = part_feeds(t)
 	_power_now = power().power_at(t) if power() != null else 1.0
 	_glass_power = power().power_at(t, false) if power() != null else 1.0
 	_glass_rising = power().rising(t) if power() != null else false
@@ -2014,10 +1423,10 @@ func _pose(t: float) -> void:
 	_pose_screens(t)
 	_pose_clock(t)
 	_pose_tablet(t)
-	_pose_switch(t)
 	_pose_mug(t)
-	_feeds["radar"] = {"gain": radar().gain_at(t) if radar() != null else 3.0}
-	_feeds["lamp"] = {"lit": lamp_at(t) * _lamp_share * _power_now}
+	# the lamp as lit as its light is chosen and the grid lets it
+	if _feeds.has("lamp"):
+		_feeds["lamp"]["lit"] = float(_feeds["lamp"]["lit"]) * _lamp_share * _power_now
 	_pose_power(on_glass)
 	_set.pose(t, _feeds)
 	_roots.grow(t)
@@ -2046,12 +1455,12 @@ func _pose_phones(t: float) -> void:
 	var k := 0
 	lit.sort_custom(func(x: Array, y: Array) -> bool: return _rank(String(x[2]["mode"])) < _rank(String(y[2]["mode"])))
 	for l in lit:
-		if k >= DispatchScreens.PHONE_FACES:
+		if k >= PhonesPart.FACES:
 			break
-		_screens.show_phone(k, l[2])
+		phones().show_face(k, l[2])
 		var m: ShaderMaterial = _mats["%s %d" % [String(l[1]), int(l[0])]]
 		m.set_shader_parameter("has_face", true)
-		m.set_shader_parameter("face", (_screens.faces[k] as SubViewport).get_texture())
+		m.set_shader_parameter("face", phones().face_texture(k))
 		m.set_shader_parameter("power", 1.0)
 		used["%s %d" % [String(l[1]), int(l[0])]] = true
 		k += 1
@@ -2131,43 +1540,6 @@ static func _carry(a: Transform3D, b: Transform3D, u: float, by: Vector3) -> Tra
 	return Transform3D(Basis(q), o)
 
 
-## When bell [param i] sounds: as the block after it goes up, when one follows in the same silence - a block at its first
-## step, a said line at its first key; else in its own half beat.
-func _bell_at(i: int) -> float:
-	var own := _t0[i] + DispatchScript.BELL * 0.5 / _sp[i]
-	var k := i + 1
-	if k >= _actions.size() or _t0[k] == INF or int((_actions[k] as Dictionary)["after"]) \
-		!= int((_actions[i] as Dictionary)["after"]):
-		return own
-	var b: Dictionary = _actions[k]
-	match String(b["kind"]):
-		"session":
-			for o in b["ops"]:
-				if String((o as Dictionary)["op"]) != "wake":
-					return _t0[k] + float(o["t"]) / _sp[k]
-			return _t0[k]
-		"type":
-			var keys: PackedFloat32Array = _chars.get(k, PackedFloat32Array())
-			return keys[0] if not keys.is_empty() and keys[0] < INF else _t0[k]
-	return own
-
-
-## The lamp at [param t]: how lit (0 to 1) - on until a `lamp: off`, its filament's glow dying fast from the click and gone
-## in [constant LAMP_FADE]; a `lamp: on` brings it up as quickly.
-func lamp_at(t: float) -> float:
-	var lit := 1.0
-	for i in _actions.size():
-		var a: Dictionary = _actions[i]
-		if String(a["kind"]) != "lamp" or _t0[i] == INF:
-			continue
-		var at := _t0[i] + DispatchScript.LAMP_AT / _sp[i]
-		if at > t:
-			continue
-		var u := clampf((t - at) / LAMP_FADE, 0.0, 1.0)
-		lit = lerpf(lit, 1.0 if bool(a["on"]) else 0.0, 1.0 - (1.0 - u) * (1.0 - u))
-	return lit
-
-
 ## The note as written: [param body], with frontmatter [param head] on it where it has none of its own (a synced note's
 ## words are read without it, and the desk reads its `desk:` and `terminal:` blocks from it).
 static func whole(body: String, head: String) -> String:
@@ -2196,7 +1568,7 @@ static func pictures_in(body: String) -> Array:
 ## Where the receiver is open made again ([ReceiverPart]): for the desk's number, each word's moments as the reading has them.
 func _build_receiver() -> void:
 	if receiver() != null:
-		receiver().build(_seed, _follower, _spoken_n)
+		receiver().build(_seed, spine().follower, spine().spoken_n)
 
 
 ## The printer at [param t] as its [PrinterPart] says: its head fed where it is across, the set's paper fed as far as it came
@@ -2223,22 +1595,10 @@ func _pose_screens(t: float) -> void:
 			films_part().show_film(_mats[key] as ShaderMaterial, film, _now)
 			_feeds[key] = {"glow": 0.35 * float(film["power"])}
 			continue
-		var shown := ""
-		var since := INF
-		for i in _actions.size():
-			var a: Dictionary = _actions[i]
-			if _t0[i] > t or _t0[i] == INF or String(a.get("screen", "")) != key:
-				continue
-			match String(a["kind"]):
-				"picture":
-					shown = ("clip:" if a.has("clip") else "") + String(a["key"])
-					since = t - _t0[i]
-				"live":
-					shown = "live"
-					since = t - _t0[i]
-				"off":
-					shown = ""
-					since = -(t - _t0[i])
+		var on_it: Dictionary = part(ScreensPart).call("shown_at", key, t) if part(ScreensPart) != null \
+			else {"shown": "", "since": INF}
+		var shown := String(on_it["shown"])
+		var since := float(on_it["since"])
 		if not _mats.has(key):
 			continue
 		var m: ShaderMaterial = _mats[key]
@@ -2299,27 +1659,6 @@ func _place_live() -> void:
 	_live_cam.fov = Cameras.value(e, "lens")
 	var eye := Vector3(Cameras.value(e, "side"), Cameras.value(e, "height"), Cameras.value(e, "back")) * 0.01
 	_live_cam.look_at_from_position(eye, LIVE_AIM, Vector3.UP)
-
-
-## The switch at [param t]: up (GOOD) until it is thrown, each throw at its moment.
-func _pose_switch(t: float) -> void:
-	var side := "GOOD"
-	var u := 1.0
-	for i in _actions.size():
-		var a: Dictionary = _actions[i]
-		if String(a["kind"]) != "switch" or _t0[i] > t or _t0[i] == INF:
-			continue
-		var at := _t0[i] + DispatchScript.SWITCH_AT / _sp[i]
-		var was := side
-		side = String(a["side"])
-		u = clampf((t - at) / 0.08, 0.0, 1.0) if t < at + 0.08 else 1.0
-		if t < at:
-			side = was
-			u = 1.0
-	var up := 28.0
-	var want := -up if side == "GOOD" else up
-	var angle := want if u >= 1.0 else lerpf(-want, want, u)
-	_feeds["switch"] = {"side": angle / up}
 
 
 ## Whether the mug is held at [param t]: drunk from (the work's `drink`, [method _bind_work]: lifted out of its ring only as high
@@ -2427,101 +1766,27 @@ func _censor_at(t: float) -> void:
 	_after_censor.visible = cp.showing() and op != null and op.blur() != null and op.blur().visible
 
 
-# --- the black, the clock, the tablet, the clips ---------------------------------------------------------------------
-
-## How black the picture is at [param t] (0 up, 1 black): down over a fade's seconds, up over another's. A note that opens
-## in the black is black until its first fade up - from the start where it opens with no title, else from the title's
-## going ([method _opened_black]), the title standing over the blurred desk as any show's does.
-func fade_at(t: float) -> float:
-	var black := _opened_black(t) if _dark0 else 0.0
-	# the fades alone, found once for the actions in hand: this is asked every frame and of every action as the plan is made
-	if not is_same(_fades_of, _actions):
-		_fades_of = _actions
-		_fades = PackedInt32Array()
-		for i in _actions.size():
-			if String((_actions[i] as Dictionary)["kind"]) == "fade":
-				_fades.append(i)
-	for i in _fades:
-		var a: Dictionary = _actions[i]
-		if _t0[i] > t or _t0[i] == INF:
-			continue
-		var u := clampf((t - _t0[i]) * _sp[i] / maxf(float(a["secs"]), 0.01), 0.0, 1.0)
-		black = u if bool(a["to"]) else 1.0 - u
-	return black
-
-
-## How black a note that opens in the black is at [param t], before its first fade up: with a title or a blur to open on,
-## up under them and down to black as the title goes ([method ShowOpening.title_alpha]: from 0.6 s before the opening to
-## 0.3 s after it), and up while the opening is not known; with neither, black from the start. A reading started part way is past
-## it: its fades decide.
-func _opened_black(t: float) -> float:
-	if _midway:
-		return 0.0
-	if not Openings.titled(feed.opening) and not Openings.blurred(feed.opening):
-		return 1.0
-	var opening := _opening()
-	if opening == INF:
-		return 0.0
-	return smoothstep(0.0, 1.0, (t - (opening - BLACK_LEAD)) / (BLACK_LEAD + BLACK_TAIL))
-
-
-## How far the opening's focus pull is at [param t] ([method ShowOpening.pull]), its opening at [param opening]. Where the
-## note opens in the black the title's blur never lifts on the desk: it holds as the picture goes down to black, and is
-## gone once it is black, so the night comes up sharp.
-func _pull(t: float, opening: float) -> float:
-	var p := ShowOpening.pull(ShowOpening.style_of(feed.opening, _midway), t, opening, _built_n > 0)
-	if _midway or not _dark0 or opening == INF:
-		return p
-	return 1.0 if _opened_black(t) >= 1.0 else 0.0
-
-
-## When the black before fade up [param i] is whole: the fade down's end; where the note opens in the black, when the
-## title has gone ([method _opened_black]) - the show's start with no title.
-func _black_from(i: int) -> float:
-	for k in range(i - 1, -1, -1):
-		var b: Dictionary = _actions[k]
-		if String(b["kind"]) == "fade" and bool(b["to"]):
-			return _end_of(k) if _t0[k] < INF else _t0[i]
-	if not _dark0:
-		return _t0[i]
-	if not Openings.titled(feed.opening) and not Openings.blurred(feed.opening):
-		return 0.0
-	var opening := _opening()
-	return minf(opening + BLACK_TAIL, _t0[i]) if opening < INF else _t0[i]
-
-
 ## The clock ([ClockPart]) handed when each time is set and how far it runs: each fade up with a time turns its cards to it as the
 ## picture comes up (the black is a jump in the story's time), set from the fade's start; it runs to the voice's last word and
 ## what the desk does after it ([method _after_last]), and while the last word is not heard yet only [constant CLOCK_AHEAD] past
 ## the last word that is (the plan is made again as words come). A mid-way start's fades before it count from where they fall on
-## the reading ([method _on_reading]), never from the far past its earlier actions are placed in.
+## the reading ([method spine().on_reading]), never from the far past its earlier actions are placed in.
 func _hand_clock() -> void:
 	if clock() == null:
 		return
-	var last := _word_t1(_spoken_n - 1)
-	var until := last + _after_last() + feed.tail()
+	var last := spine().word_t1(spine().spoken_n - 1)
+	var until := last + spine().after_last() + feed.tail()
 	if last == INF:
-		var k := _follower.known_last()
-		var heard := _word_t1(k) if k >= 0 else 0.0
+		var k := spine().follower.known_last()
+		var heard := spine().word_t1(k) if k >= 0 else 0.0
 		until = (heard if heard < INF else 0.0) + CLOCK_AHEAD
 	var sets: Array = []
 	for i in _actions.size():
 		var a: Dictionary = _actions[i]
 		if String(a["kind"]) == "fade" and int(a.get("clock", -1)) >= 0 and _t0[i] < INF:
-			sets.append([_on_reading(i, _t0[i] + float(a["secs"]) / _sp[i]), int(a["clock"]), _on_reading(i, _t0[i])])
+			sets.append([spine().on_reading(i, _t0[i] + float(a["secs"]) / _sp[i]), int(a["clock"]),
+				spine().on_reading(i, _t0[i])])
 	clock().set_times(sets, until)
-
-
-## Moment [param x] of action [param i] on the show's clock as the reading runs: a mid-way start places its earlier actions
-## far in the past ([constant ReadingFollower.START_PAST], spaced by the steady voice's estimate), so one of those is put
-## back before the start by its distance on the estimate, stretched to the reading's own time to the start ([member _since]).
-func _on_reading(i: int, x: float) -> float:
-	if _follower.start_si <= 0 or int((_actions[i] as Dictionary)["after"]) >= _follower.start_si:
-		return x
-	var on_est := x - ReadingFollower.START_PAST
-	if _since > 0.0 and _est_from > 0.0:
-		return (on_est - _est_from) * _since / _est_from
-	return on_est - _est_from
 
 
 func _pose_clock(t: float) -> void:
@@ -2560,10 +1825,7 @@ func _pose_tablet(t: float) -> void:
 	var st := tablet().tablet_at(t)
 	_held_now["tablet"] = tablet().lift(t).x > 0.0
 	var face: Dictionary = st["face"]
-	_screens.show_tablet(face)
-	var m: ShaderMaterial = _mats.get("tablet")
-	if m != null:
-		m.set_shader_parameter("glow", TABLET_GLOW * float(face.get("power", 0.0)))
+	tablet().show(face)
 	if float(face.get("power", 0.0)) > 0.0 and tablet().live_at(t) and _live_vp != null:
 		_live_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		if _live_cam != null:
@@ -2729,12 +1991,12 @@ static func jumped(moved: float, waited: float) -> bool:
 ## is not placed yet.
 func _picture_in(sp: Dictionary) -> float:
 	var from := int(sp["from"])
-	var t := _word_t0(from) - IMAGE_FADE
+	var t := spine().word_t0(from) - IMAGE_FADE
 	if from > 0:
-		var prev1 := _word_t1(from - 1)
+		var prev1 := spine().word_t1(from - 1)
 		t = prev1 + 0.1 + float(sp.get("fwd", 0.0))
-		if from < _spoken_n and _word_t0(from) < INF:
-			t = maxf(prev1 + 0.1, minf(t, _word_t0(from) - float(sp.get("back", 0.0))))
+		if from < spine().spoken_n and spine().word_t0(from) < INF:
+			t = maxf(prev1 + 0.1, minf(t, spine().word_t0(from) - float(sp.get("back", 0.0))))
 	for i in range(mini(int(sp.get("acts", 0)), _actions.size()) - 1, -1, -1):
 		var a: Dictionary = _actions[i]
 		if int(a["after"]) != from:
@@ -2759,7 +2021,7 @@ func _show_pictures() -> void:
 		var nxt: Dictionary = shown[i + 1] if i + 1 < shown.size() else {}
 		var under := not nxt.is_empty() and bool(nxt.get("blend", false)) and int(nxt["from"]) == to
 		var t0 := _picture_in(sp)
-		var t1 := _picture_in(nxt) if under else _word_t1(to - 1) + 0.1
+		var t1 := _picture_in(nxt) if under else spine().word_t1(to - 1) + 0.1
 		if t0 == INF or _now < t0 or (t1 < INF and _now > t1 + IMAGE_FADE):
 			continue
 		var a := clampf((_now - t0) / IMAGE_FADE, 0.0, 1.0)

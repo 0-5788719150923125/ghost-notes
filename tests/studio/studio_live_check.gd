@@ -93,12 +93,12 @@ func _run() -> void:
 	var why: Array = []
 	var vi := ThingLibrary.add_version(cam_name, bigger, e["materials"], "bigger", "the gate", why)
 	ThingLibrary.use_version(cam_name, vi)
-	var box_was := SetPart.box_of(((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node).size
+	var box_was := SetPlaces.box_of(((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node).size
 	var chosen: Dictionary = ((subs.document["format"] as Dictionary)["makes"] as Dictionary).duplicate(true)
 	chosen["camera"] = PropMakes.chosen({"kept": cam_name})
 	LiveDocument.publish(subs, "format", {"makes": chosen})
-	await _frames(format, 240, func() -> bool: return format.world_set.get("rigs", {}).has("camera") and not SetPart.box_of(((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node).size.is_equal_approx(box_was))
-	var box_now := SetPart.box_of(((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node).size
+	await _frames(format, 240, func() -> bool: return format.world_set.get("rigs", {}).has("camera") and not SetPlaces.box_of(((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node).size.is_equal_approx(box_was))
+	var box_now := SetPlaces.box_of(((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node).size
 	_ok(vi >= 0 and box_now.length() > box_was.length() * 1.2,
 		"another version of a make used stands at once, no restart (%s, was %s)" % [str(box_now), str(box_was)])
 	# a choice carries the version used: another version used is another choice

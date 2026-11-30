@@ -290,11 +290,7 @@ func _build_ui() -> void:
 	if ch != null:
 		ch.row_button(&"export", _btn)
 	else:
-		_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		_btn.offset_left = -112
-		_btn.offset_top = -68
-		_btn.offset_right = -72
-		_btn.offset_bottom = -28
+		Shell.in_corner(_btn, 0.0, 1)
 		add_child(_btn)
 
 	_status = Label.new()
@@ -1853,7 +1849,7 @@ func _set_status(text: String, color: Color) -> void:
 	if t != _status.text:
 		_status.text = t
 		# back to one line's height after the text: a label grown by a long line does not shrink by itself
-		_status.offset_top = -110.0 - _inset
+		_status.offset_top = -Shell.STATUS_TOP - _inset
 		StatusLog.say("export", t)
 	_status.add_theme_color_override("font_color", SAID_FOUND if color == SAID_DONE and _audit_found() else color)
 	_status.visible = true
@@ -2375,8 +2371,7 @@ func _sign_out(channel: String) -> void:
 func set_bottom_inset(v: float) -> void:
 	_inset = v
 	if _btn != null and _btn.get_parent() == self:      # in the row, the row moves it
-		_btn.offset_top = -68.0 - _inset
-		_btn.offset_bottom = -28.0 - _inset
+		Shell.on_floor(_btn, _inset)
 	_place_status()
 
 
@@ -2390,7 +2385,4 @@ func _place_status() -> void:
 	var vp := get_viewport() if is_inside_tree() else null
 	if vp != null:
 		w = minf(STATUS_W, maxf(160.0, vp.get_visible_rect().size.x - 56.0))
-	_status.offset_left = -28.0 - w
-	_status.offset_right = -28.0
-	_status.offset_top = -110.0 - _inset
-	_status.offset_bottom = -74.0 - _inset
+	Shell.over_corner(_status, w, _inset)

@@ -333,7 +333,7 @@ func _init() -> void:
 	_ok(String(passage["text"]) == "they say he was ahead of his time.\nwe line them up by year.\nnobody is first."
 		and int(passage["to"]) - int(passage["from"]) == 17 and (passage["spans"] as Array).size() == 17
 		and speakable.contains("They say he was ahead of his time. We line them up by year. Nobody is first.\n\n")
-		and float(passage["rest"]) < DispatchScript.TYPE_LEAD + 2.0,
+		and float(passage["rest"]) < TerminalProgram.TYPE_LEAD + 2.0,
 		"three said lines in a row are one passage, typed on and read through, one rest before it (%s; %.1f s)"
 			% [str(typed_texts), float(passage["rest"])])
 	_ok(typed_texts.size() == 7 and typed_texts[1] == "nobody is behind." and typed_texts[2] == "FIRST." and typed_texts[3]
@@ -780,8 +780,8 @@ func _init() -> void:
 	var unwaited := float((second_text.call(unasked) as Dictionary).get("fwd", 0.0))
 	_ok(answer_waited >= DispatchScript.answer_wait("Which one") - 0.01 and unwaited < DispatchScript.THEIRS_THINK
 		and replied_a.size() == 1
-		and is_equal_approx(float(replied_a[0]["rest"]), DispatchScript.REPLY_LEAD
-			+ DispatchScript.reply_typing("At the store, by the window.")),
+		and is_equal_approx(float(replied_a[0]["rest"]), PhonesPart.REPLY_LEAD
+			+ PhonesPart.reply_typing("At the store, by the window.")),
 		"an answer to what was sent waits for the other end to type it (%.1f s; the control, a text answering nothing, %.1f s), and a reply for its own typing (%.1f s)"
 		% [answer_waited, unwaited, float(replied_a[0]["rest"]) if not replied_a.is_empty() else -1.0])
 	# the flip clock's cards: a flap falls faster all the way and slaps down within a fifth of a second, then bounces once off

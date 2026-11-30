@@ -3193,11 +3193,11 @@ func _build_status_label() -> void:
 	_status = Label.new()
 	_status.name = "MaskStatus"
 	_status.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	# Right edge clears the console's >_ slot (-156..-116, see console.gd).
-	_status.offset_left = -592
-	_status.offset_top = -64
-	_status.offset_right = -160
-	_status.offset_bottom = -28
+	# beside the row's first three buttons (the console's >_ the third, [method Shell.in_corner]), on its floor
+	_status.offset_right = -Shell.ROW_MARGIN - 3.0 * (Shell.ROW_BUTTON + Shell.ROW_GAP)
+	_status.offset_left = _status.offset_right - 432.0
+	_status.offset_bottom = -Shell.ROW_FLOOR
+	_status.offset_top = -Shell.ROW_FLOOR - 36.0
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_status.visible = false
 	# Built before the chrome/timeline exist (see the _status var's doc): MaskTimeline's near-opaque background is added

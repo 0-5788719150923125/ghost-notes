@@ -52,6 +52,18 @@ func look_at(settled: Array, whole: Dictionary) -> void:
 	home = whole
 
 
+## When the eye turns for act [param i] ([method Format.part_looks]): a `look` act (`at`, a spot's key) turns it there on purpose
+## and it stays until something else turns it; one naming no spot there is turns it to the whole view.
+func looks_for(i: int, spot: Callable) -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	if i >= acts.size() or t0s[i] == INF or String((acts[i] as Dictionary)["kind"]) != "look":
+		return []
+	var at: Dictionary = spot.call(String((acts[i] as Dictionary)["at"]), -1.0)
+	return [{"t0": t0s[i], "t1": INF, "spot": at if not at.is_empty() else spot.call("home", 0.0), "sticky": true}]
+
+
 ## The eye put where it is wanted at once, next frame, never eased there (the show jumped, or came up out of the black).
 func snap() -> void:
 	_snap = true

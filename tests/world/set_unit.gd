@@ -37,8 +37,8 @@ func _init() -> void:
 	_ok(m2.position.is_equal_approx(Vector3(0.3, 0.75, -0.6)) and absf(rad_to_deg(m2.rotation.y) - 30.0) < 0.01
 		and (moved["rigs"]["pencil"] as PropRig).node.position.is_equal_approx(foot),
 		"a place moves its own thing alone: the pencil at the mug's foot stays where the set stood it")
-	_ok(SetPart.place_of({"x": 999.0, "turn": 0.0, "scale": 9.0, "nope": 1}) == {"x": 150.0, "scale": 4.0}
-		and SetPart.place_of("not a place").is_empty() and SetPart.place_of({}).is_empty(),
+	_ok(SetPlaces.place_of({"x": 999.0, "turn": 0.0, "scale": 9.0, "nope": 1}) == {"x": 150.0, "scale": 4.0}
+		and SetPlaces.place_of("not a place").is_empty() and SetPlaces.place_of({}).is_empty(),
 		"a place is made safe: in range, defaults and unknown fields left out (control: no place is none)")
 	(bare["root"] as Node).free()
 	(moved["root"] as Node).free()

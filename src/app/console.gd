@@ -45,19 +45,15 @@ func _ready() -> void:
 		ch.row_button(&"console", _toggle)
 		ch.register_panel(&"console", func() -> void: _panel.visible = false)
 	else:
-		_toggle.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		_toggle.offset_left = -156
-		_toggle.offset_top = -68
-		_toggle.offset_right = -116
-		_toggle.offset_bottom = -28
+		Shell.in_corner(_toggle, 0.0, 2)
 		add_child(_toggle)
 
 	_panel = PanelContainer.new()
 	_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_panel.offset_left = -28 - 640
-	_panel.offset_right = -28
-	_panel.offset_top = -76 - 380
-	_panel.offset_bottom = -76
+	_panel.offset_left = -Shell.ROW_MARGIN - 640
+	_panel.offset_right = -Shell.ROW_MARGIN
+	_panel.offset_top = -Shell.ROW_TOP - 8.0 - 380
+	_panel.offset_bottom = -Shell.ROW_TOP - 8.0
 	_panel.visible = false
 	add_child(_panel)
 
@@ -189,8 +185,7 @@ func _read_new() -> Dictionary:
 ## frame. See Chrome.bottom_inset.
 func set_bottom_inset(v: float) -> void:
 	if _toggle != null and _toggle.get_parent() == self:      # in the row, the row moves it
-		_toggle.offset_top = -68.0 - v
-		_toggle.offset_bottom = -28.0 - v
+		Shell.on_floor(_toggle, v)
 	if _panel != null:
-		_panel.offset_top = -76.0 - 380.0 - v
-		_panel.offset_bottom = -76.0 - v
+		_panel.offset_top = -Shell.ROW_TOP - 8.0 - 380.0 - v
+		_panel.offset_bottom = -Shell.ROW_TOP - 8.0 - v

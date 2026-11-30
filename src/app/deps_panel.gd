@@ -94,9 +94,9 @@ func _build_ui() -> void:
 	anchor_top = 1.0
 	anchor_right = 1.0
 	anchor_bottom = 1.0
-	offset_left = -28
+	offset_left = -Shell.ROW_MARGIN
 	offset_top = -Shell.ROW_TOP - 8
-	offset_right = -28
+	offset_right = -Shell.ROW_MARGIN
 	offset_bottom = -Shell.ROW_TOP - 8
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	grow_vertical = Control.GROW_DIRECTION_BEGIN

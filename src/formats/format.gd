@@ -547,6 +547,126 @@ var _words_n := -1
 var _words_at := -INF
 
 
+## Where the thing playing role [param role] stands in the world, as a part asks to be heard or seen from it: the format's own
+## answer where it has one (`stands_at(role)`: a set that knows its places better than its rigs do), else that role's rig in the
+## set ([member world_rigs]), else the world's middle.
+func where(role: String) -> Vector3:
+	if has_method("stands_at"):
+		return call("stands_at", role)
+	var rig: Variant = world_rigs.get(role)
+	var node: Variant = (rig as Object).get("node") if rig is Object else null
+	if node is Node3D and (node as Node3D).is_inside_tree():
+		return (node as Node3D).global_position
+	return Vector3.ZERO
+
+
+## Where [param offset] in the eye's frame is (a thing held in the hand before it, heard there), the world's middle with no eye.
+func before_eye(offset: Vector3) -> Vector3:
+	return world_camera.global_position + offset if world_camera != null else offset
+
+
+## WHAT A FORMAT'S PARTS ARE HEARD DOING, GATHERED ONCE: each part's `sounds()` (`{t, t1?, what | kind, at, ...}` - a one-shot at
+## a moment or what goes on from one moment to another, `at` where it is heard), in the parts' order.
+func part_sounds() -> Array:
+	var out: Array = []
+	for p in parts:
+		if p.has_method("sounds"):
+			out.append_array(p.call("sounds"))
+	return out
+
+
+## The loudest the show's own sounds are at [param t] (each ear, dBFS), as the part making them says (its `peak_at(t)`), and the
+## gain its sounds are recorded at (its `input_gain()`): what a meter shows, asked here, never of a part by name. A floor and none
+## where no part makes them.
+func heard_peak(t: float) -> Vector2:
+	for p in parts:
+		if p.has_method("peak_at"):
+			return p.call("peak_at", t)
+	return Vector2(-120.0, -120.0)
+
+
+func heard_gain() -> float:
+	for p in parts:
+		if p.has_method("input_gain"):
+			return float(p.call("input_gain"))
+	return 0.0
+
+
+## What the format, else the first part that answers [param what], says to [param args] - [param fallback] where none does: a duck
+## question a part asks of the others through the format, never naming them (the opening part's `close_from`, ...).
+func asked(what: String, args: Array = [], fallback: Variant = null) -> Variant:
+	if has_method(what):
+		return callv(what, args)
+	for p in parts:
+		if p.has_method(what):
+			return p.callv(what, args)
+	return fallback
+
+
+## How much power the world has at [param t] (0-1; [param flicker]: a tube's collapse strobes, a glass takes it steady), and
+## whether it is coming back: as the part that runs the grid says (its `power_at`, `rising`), whole where none does.
+func grid(t: float, flicker := true) -> float:
+	for p in parts:
+		if p.has_method("power_at"):
+			return float(p.call("power_at", t, flicker))
+	return 1.0
+
+
+func grid_rising(t: float) -> bool:
+	for p in parts:
+		if p.has_method("rising"):
+			return bool(p.call("rising", t))
+	return false
+
+
+## The show's time as the format keeps it now (the plan's `now`, else the feed's).
+func now() -> float:
+	var plan := act_plan()
+	return float(plan["now"]) if plan.has("now") else (feed.show_time() if feed != null else 0.0)
+
+
+## WHAT THE PARTS HAVE A HAND CARRY, GATHERED ONCE: each part's `work_acts(thing_of)` (`[{name, tracks, t0, t1}]` - acts of the
+## one act engine, [Work], each track on the thing [param thing_of] names (`thing_of.call(name)`: its index in the work, -1 for
+## none) and placed at its times), in the parts' order.
+func part_work(thing_of: Callable) -> Array:
+	var out: Array = []
+	for p in parts:
+		if p.has_method("work_acts"):
+			out.append_array(p.call("work_acts", thing_of))
+	return out
+
+
+## EACH TYPED ACT'S KEYS, GATHERED ONCE: each part's `keys(was)` (`{act: each key's moment}`, INF for one not placed or heard yet;
+## [param was] the keys as they last stood, which a line under way keeps), merged in the parts' order.
+func part_keys(was: Dictionary) -> Dictionary:
+	var out := {}
+	for p in parts:
+		if p.has_method("keys"):
+			out.merge(p.call("keys", was), true)
+	return out
+
+
+## WHAT EACH PART FEEDS ITS THING AT SHOW TIME [param t], GATHERED ONCE: each part's `feeds(t)` (`{role: {name: value}}`, what a
+## thing's make reads to pose itself, [method PropRig.pose]), merged in the parts' order.
+func part_feeds(t: float) -> Dictionary:
+	var out := {}
+	for p in parts:
+		if p.has_method("feeds"):
+			out.merge(p.call("feeds", t), true)
+	return out
+
+
+## WHEN THE EYE TURNS TO WHAT A PART DOES, GATHERED ONCE: the looks every part has for act [param i] (its `looks_for(i, spot)`:
+## `[{t0, t1, spot, hold?, linger?, sticky?, leaves?, kind?}]`, [AttentionPart]'s), [param spot] what each asks where to look
+## (`spot.call(key, fov)` - a key of the format's spots, a lens for a close one, 0 for its own), in the parts' order.
+func part_looks(i: int, spot: Callable) -> Array:
+	var out: Array = []
+	for p in parts:
+		if p.has_method("looks_for"):
+			out.append_array(p.call("looks_for", i, spot))
+	return out
+
+
 ## Where the eye is over show time, as a part performs it (its `eye_plan()`: a [HeadPlan]), {} where none does: what keeps clear
 ## of it asks here, never a part by name.
 func eye_plan() -> Dictionary:

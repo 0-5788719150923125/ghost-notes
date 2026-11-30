@@ -102,11 +102,10 @@ func _lens() -> Transform3D:
 ## What its meters show at [param t] (each ear, dBFS): the take's voice at the capsule and the hands' sounds, together.
 func _levels(t: float) -> Vector2:
 	_read_document()
-	var hands := format.part(HandsPart) as HandsPart
-	var heard := hands.peak_at(t) if hands != null else Vector2(LevelMeter.FLOOR, LevelMeter.FLOOR)
+	var heard := format.heard_peak(t).max(Vector2(LevelMeter.FLOOR, LevelMeter.FLOOR))
 	if _voice.is_empty():
 		return heard
-	var gain := hands.input_gain() if hands != null else 0.0
+	var gain := format.heard_gain()
 	var voice := VoiceFX.meter_at(_voice, t) + Vector2(gain, gain)
 	var add := func(a: float, b: float) -> float: return linear_to_db(db_to_linear(a) + db_to_linear(b))
 	return Vector2(add.call(heard.x, voice.x), add.call(heard.y, voice.y))

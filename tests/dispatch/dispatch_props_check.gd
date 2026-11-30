@@ -621,7 +621,7 @@ func _remade_live() -> void:
 	var words := DispatchScript.rehearsal(DispatchScript.parse(body), 0.32)
 	md._now = 4.0
 	md.take_words(words.slice(0, 12))
-	var built_n := md._built_n
+	var built_n := md.spine().built_n
 	var set_was: DispatchSet = md._set
 	var tall_was := _mug_tall(md._set)
 	(subs.document["dispatch"] as Dictionary)["things"] = {"mug": {"kept": "tall vase"}}
@@ -629,7 +629,7 @@ func _remade_live() -> void:
 	var want := PropMakes.made("mug", {"kept": "tall vase"}, 11)
 	var tall := (want["size"] as AABB).size.y
 	(want["node"] as Node).free()
-	_ok(md._set != set_was and absf(_mug_tall(md._set) - tall) < 0.001 and md._built_n == built_n,
+	_ok(md._set != set_was and absf(_mug_tall(md._set) - tall) < 0.001 and md.spine().built_n == built_n,
 		"a make chosen while the note plays builds the desk with it and keeps the reading's place (%.3f, was %.3f, want %.3f)"
 			% [_mug_tall(md._set), tall_was, tall])
 	var set_now: DispatchSet = md._set
@@ -655,7 +655,7 @@ func _remade_live() -> void:
 		ReceiverPart.SCOPE_GLOW.to_html(false)])
 		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"])
 			and absf((md.part(OpeningPart) as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01
-		and md._built_n == built_n,
+		and md.spine().built_n == built_n,
 			"colors picked while the note plays draw each screen in its own, the reading kept (%s, was %s)"
 			% [inks.call(), own_inks])
 	md.free()

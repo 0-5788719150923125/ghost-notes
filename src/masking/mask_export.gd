@@ -37,12 +37,8 @@ func build_ui() -> void:
 	editor._export_btn.text = "⤓"                    # icon-only - matches assistant.gd's chat-bubble toggle
 	editor._export_btn.tooltip_text = "Render this mask session to a video file (in the background)"
 	editor._export_btn.custom_minimum_size = Vector2(40, 40)
-	editor._export_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	# Same 40x40 box and row (-28/-68) as assistant.gd's toggle (see its _TOGGLE_SIZE/_TOGGLE_ROW_BOTTOM), to its right.
-	editor._export_btn.offset_left = -112
-	editor._export_btn.offset_top = -68
-	editor._export_btn.offset_right = -72
-	editor._export_btn.offset_bottom = -28
+	# a row's button, one in from the corner (the Assistant's toggle has the corner)
+	Shell.in_corner(editor._export_btn, 0.0, 1)
 	editor._export_btn.pressed.connect(_on_export_pressed)
 	editor.add_child(editor._export_btn)
 	# The shared export button steps aside (see Exporter.suppressed): Masking has its own export, and the shared one

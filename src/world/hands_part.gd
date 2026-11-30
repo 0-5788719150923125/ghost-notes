@@ -145,6 +145,9 @@ var _start := PackedStringArray()      # the words a reading started part way be
 var _loaded := false
 ## The rigs a stroke or a tap sways, as they stood when the set landed ({role: Transform3D}), and the set they are of.
 var _bases := {}
+var _work: Work = null                  # what poses the things the hands hold ([method _build_work])
+var _posed := {}                        # ...where each is this frame, the acts' (pushed clear, at its size), and the moment
+var _posed_t := NAN
 var _stood: Dictionary = {}
 
 
@@ -226,6 +229,7 @@ func _pose(t: float) -> void:
 	if stood != _stood:
 		_stood = stood
 		_bases = {}
+		_build_work(stood)
 		for k in things:
 			var role := String((things[k] as Dictionary).get("shakes", ""))
 			if not role.is_empty() and rigs.has(role) and not _bases.has(role):
@@ -274,6 +278,7 @@ func _pose(t: float) -> void:
 		if not clear.is_zero_approx():
 			posed[k] = (posed[k] as Transform3D).translated(clear)
 	var scales: Dictionary = geo.get("scales", {})
+	_posed = {}
 	for group in ActPlan.kept_of(geo).values():
 		for k in group:
 			if not rigs.has(k):
@@ -283,10 +288,13 @@ func _pose(t: float) -> void:
 			if posed.has(k):
 				var xf: Transform3D = posed[k]
 				var s := float(scales.get(k, 1.0))
-				(rigs[k] as PropRig).node.transform = Transform3D(xf.basis.scaled(Vector3(s, s, s)), xf.origin) \
-					if not is_equal_approx(s, 1.0) else xf
+				_posed[k] = Transform3D(xf.basis.scaled(Vector3(s, s, s)), xf.origin) if not is_equal_approx(s, 1.0) else xf
 			else:
-				(rigs[k] as PropRig).node.transform = rests.get(k, Transform3D())
+				_posed[k] = rests.get(k, Transform3D())
+	_posed_t = t
+	# the one act engine poses them where they are ([Work]: each thing along its own way, [method _build_work])
+	if _work != null:
+		_work.tick(t)
 	if rigs.has(tool):
 		bend_bristles(rigs[tool], t, brushing)
 	# each rig swayed by what struck it, rolled as its row says
@@ -300,6 +308,41 @@ func _pose(t: float) -> void:
 		var row: Dictionary = things[k]
 		if String(row.get("kind", "")) == "ball" and rigs.has(String(row.get("rig", ""))):
 			(rigs[String(row["rig"])] as PropRig).touch_all(fingers(touches, lis, geo.get("fur_c", lis.origin)))
+
+
+## What poses the things the hands hold on [param stood]: the one act engine ([Work]), each kept thing taken into it with one act
+## the whole show long that follows its own way ([member Work.paths]) - where the acts have it this frame ([method _pose]: handed
+## from act to act, waiting, carried back, pushed clear, at its size), else where it rests.
+func _build_work(stood: Dictionary) -> void:
+	_work = null
+	var rigs: Dictionary = stood.get("rigs", {})
+	var geo: Dictionary = stood.get("geo", {})
+	if rigs.is_empty() or geo.is_empty():
+		return
+	var work := Work.new()
+	work.set_root = stood.get("root")
+	var acts: Array = []
+	var runs: Array = []
+	var paths := {}
+	for group in ActPlan.kept_of(geo).values():
+		for k in group:
+			var rig: PropRig = rigs.get(k)
+			if rig == null or rig.node == null:
+				continue
+			var b := rig.built
+			work.take({"name": String(k)},
+				{"size": b.get("size", AABB()), "meshes": b.get("meshes", []), "works": [], "wicks": []},
+				rig.node)
+			var ti := work.things.size() - 1
+			var key := String(k)
+			paths[key] = func(_u: float, _t: float) -> Transform3D: return _posed.get(key, rig.node.transform)
+			runs.append({"i": acts.size(), "t0": -1.0e6, "t1": 1.0e6})
+			acts.append({"name": key, "tracks": [{"_ch": "t%d:pose" % ti, "_ti": ti, "law": "follow", "path": key}]})
+	work.paths = paths
+	work.build({"acts": [], "notes": []}, 0)
+	work.rebind({"acts": acts, "notes": []}, 0)
+	work.place_runs(runs, 0.0)
+	_work = work
 
 
 ## How rig [param role] rolls as it sways: the `roll` of the first thing that sways it.
@@ -902,9 +945,8 @@ func measure_set(rigs: Dictionary, places: Dictionary) -> Dictionary:
 ## things.
 static func spec_of(key: String) -> Dictionary:
 	var world := Format.part_settings(key, "world")
-	var w_fields: Dictionary = WorldPart.FIELDS
-	return {"hands": of(key), "eye": FormatPart.as_vec3(world.get("eye", w_fields["eye"]["default"])),
-		"look": FormatPart.as_vec3(world.get("look", w_fields["look"]["default"])),
+	return {"hands": of(key), "eye": FormatPart.as_vec3(world.get("eye", FormatPart.default_of("world", "eye"))),
+		"look": FormatPart.as_vec3(world.get("look", FormatPart.default_of("world", "look"))),
 			"things": Format.part_settings(key, "set").get("things", [])}
 
 
@@ -940,7 +982,7 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 			geo[String(name)] = rig.node.position if rig != null else _role_at(spec, String(look.get("of", "")))
 	# where each thing that lies until used rests, and how big it is drawn wherever a hand holds it (a track carries no size)
 	var rests := {}
-	for t in _each_thing(spec.get("things", [])):
+	for t in SetPlaces.each_thing(spec.get("things", [])):
 		if not (t.get("lies") is Array):
 			continue
 		var key := String(t.get("key", ""))
@@ -984,7 +1026,7 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 			var block: PropRig = rigs[under]
 			var bsize: Variant = block.built.get("size")
 			if bsize is AABB and (bsize as AABB).size.length() > 0.0:
-				var kb := float(SetPart.place_of(places.get(String(row.get("placed_as", under)), {})).get("scale", 1.0))
+				var kb := float(SetPlaces.place_of(places.get(String(row.get("placed_as", under)), {})).get("scale", 1.0))
 				geo["block_box"] = AABB((bsize as AABB).position * kb, (bsize as AABB).size * kb)
 				geo["block_size"] = (geo["block_box"] as AABB).size
 				var face: Variant = block.point_in_thing(String(row.get("face", "face")))
@@ -1051,25 +1093,10 @@ static func _point(rigs: Dictionary, row: Dictionary, spec: Dictionary, missing:
 
 ## Where the set stands role [param key] (its `at`), zero where it says nothing.
 static func _role_at(spec: Dictionary, key: String) -> Vector3:
-	for t in _each_thing(spec.get("things", [])):
+	for t in SetPlaces.each_thing(spec.get("things", [])):
 		if String(t.get("key", "")) == key:
 			return FormatPart.as_vec3(t.get("at"))
 	return Vector3.ZERO
-
-
-## The set's things and their copies, each as written (a copy over its thing).
-static func _each_thing(things: Array) -> Array:
-	var out: Array = []
-	for t in things:
-		if not (t is Dictionary):
-			continue
-		out.append(t)
-		for c in (t as Dictionary).get("copies", []):
-			var own: Dictionary = (t as Dictionary).duplicate()
-			own.erase("copies")
-			own.merge(c if c is Dictionary else {"key": String(c)}, true)
-			out.append(own)
-	return out
 
 
 ## Thing [param over] laid on thing [param under] (both with box [param box], in their own space): where it stands across, turned

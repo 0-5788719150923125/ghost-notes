@@ -192,7 +192,7 @@ func _check_furniture(list: NotesList) -> void:
 					"%s is not over the Setup panel (%s)" % [(b as Button).text, step])
 	for b in ch.row.get_children():
 		if (b as Control).visible:
-			_ok(absf((b as Control).get_global_rect().end.y - (floor_y - Shell.ROW_MARGIN)) < 0.5,
+			_ok(absf((b as Control).get_global_rect().end.y - (floor_y - Shell.ROW_FLOOR)) < 0.5,
 				"%s sits on the row every note uses" % (b as Button).text)
 		var notes := list._grid._header.get_global_rect().merge(
 			list._grid._column.get_global_rect().intersection(list._grid._scroll.get_global_rect()))

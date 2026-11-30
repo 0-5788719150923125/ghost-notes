@@ -5,15 +5,16 @@ extends Node
 ##   tests/run_boot_probe.sh tests/app/row_check.gd 90
 ##
 ## - The geometry, measured: the buttons stand in Shell.ROW_ORDER, left to right, with no hole where a hidden
-##   one would be, nothing over anything else, one bottom edge, the right end ROW_MARGIN from the corner; a
-##   claim on the bottom of the frame lifts the whole row as one.
-## - The row clears the transport's rail: while the show is timed it stands above the rail's whole click zone
-##   (`Transport.room()`), and settles back when untimed. Control: a row on the margin alone is inside that zone.
+##   one would be, nothing over anything else, one bottom edge, the right end ROW_MARGIN in and ROW_FLOOR up from the
+##   corner; a claim on the bottom of the frame lifts the whole row as one.
+## - The row stands in one place on every screen, clear of the transport's rail: its floor is above the rail's whole click
+##   zone (`Transport.room()`), and a timed show does not move it. Control: a row on the side margin alone would be inside that
+##   zone.
 ## - One panel above the row at a time: the Environment, Graphics, the console's log and the Assistant's panel,
 ##   each opened in turn by its own button, every other one closed by it.
 ## - The stage alone while it plays ([constant Shell.FADES]): a show playing with the side panel hidden and no
 ##   hand on the controls fades the row, the panel's corner and the transport after Shell.IDLE_AFTER, and the
-##   shell hides the pointer, with the bottom claim kept so nothing moves. Control: the same play with the panel
+##   shell hides the pointer, and nothing moves. Control: the same play with the panel
 ##   showing stays up. So do a pause, a show catching up, a panel above the row, and the pointer on the rail. A
 ##   move, key or click brings it back; a pointer drifting a pixel does not. Time is stepped by hand (`_watch`).
 ## - `[deps] open` read back after a restart: closing or opening the Environment is remembered and a fresh
@@ -111,14 +112,15 @@ func _geometry(ch: Chrome) -> void:
 	_ok(contiguous, "no hole where the hidden ⤓ is, and nothing over anything else (%d shown)" % shown.size())
 	_ok(bottoms, "one bottom edge")
 	var right: Rect2 = (shown[shown.size() - 1] as Control).get_global_rect()
-	_ok(absf(right.end.x - (vp.x - Shell.ROW_MARGIN)) < 0.5 and absf(right.end.y - (vp.y - Shell.ROW_MARGIN)) < 0.5,
-		"the row ends ROW_MARGIN from the corner (%.0f, %.0f in %.0fx%.0f)" % [right.end.x, right.end.y, vp.x, vp.y])
+	_ok(absf(right.end.x - (vp.x - Shell.ROW_MARGIN)) < 0.5 and absf(right.end.y - (vp.y - Shell.ROW_FLOOR)) < 0.5,
+		"the row ends ROW_MARGIN in and ROW_FLOOR up from the corner (%.0f, %.0f in %.0fx%.0f)"
+			% [right.end.x, right.end.y, vp.x, vp.y])
 	# a claim lifts the whole row as one
 	ch.claim_bottom(&"row_check", 120.0)
 	await _frames(3)
 	var lifted := true
 	for b in _shown(ch):
-		if absf((b as Control).get_global_rect().end.y - (vp.y - Shell.ROW_MARGIN - 120.0)) > 0.5:
+		if absf((b as Control).get_global_rect().end.y - (vp.y - Shell.ROW_FLOOR - 120.0)) > 0.5:
 			lifted = false
 	_ok(lifted, "a claim on the bottom lifts every button together")
 	ch.release_bottom(&"row_check")
@@ -139,24 +141,22 @@ func _geometry(ch: Chrome) -> void:
 func _clears_transport(ch: Chrome, vp: Vector2) -> void:
 	print("-- the transport's rail")
 	var zone_top := vp.y - Transport.PAD - Transport.HIT
+	_ok(vp.y - Shell.ROW_MARGIN > zone_top,
+		"control: a row on the side margin alone (%.0f) would be inside the rail's zone (%.0f)"
+		% [vp.y - Shell.ROW_MARGIN, zone_top])
 	var rest := (_shown(ch)[0] as Control).get_global_rect().end.y
-	_ok(rest > zone_top, "control: on the margin alone the row's bottom edge (%.0f) is inside the rail's zone (%.0f)"
-		% [rest, zone_top])
+	_ok(Transport.room() <= Shell.ROW_FLOOR + 0.5 and rest <= zone_top - Transport.CLEARANCE + 0.5,
+		"the row's floor clears the rail's click zone with room to spare (%.0f px clear)" % (zone_top - rest))
 	Spectrum.conduct(self, {"stale": Callable()})   # a hook that is not there: timed, and nothing plays
 	await _frames(4)
-	var lifted := true
-	var gap := INF
+	var still := true
 	for b in _shown(ch):
-		var r := (b as Control).get_global_rect()
-		gap = minf(gap, zone_top - r.end.y)
-		if r.end.y > zone_top - Transport.CLEARANCE + 0.5:
-			lifted = false
+		if absf((b as Control).get_global_rect().end.y - rest) > 0.5:
+			still = false
 	_ok(not Spectrum.conductor().is_empty() and ch.transport._root.visible, "a timed show shows the transport")
-	_ok(lifted, "and every button stands above the rail's click zone with room to spare (%.0f px clear)" % gap)
+	_ok(still, "and the row stays where it stands on the notes list: one place on every screen")
 	Spectrum.release_conductor(self)
 	await _frames(4)
-	var back := (_shown(ch)[0] as Control).get_global_rect().end.y
-	_ok(absf(back - (vp.y - Shell.ROW_MARGIN)) < 0.5, "untimed again, the row settles back to its margin (%.0f)" % back)
 
 
 func _one_at_a_time(ch: Chrome) -> void:
@@ -238,8 +238,8 @@ func _alone(ch: Chrome) -> void:
 		"after IDLE_AFTER the row, the corner and the transport fade out and the pointer is hidden (%s)"
 			% str(_alphas(ch, panel)))
 	var faded_rest := (_shown(ch)[0] as Control).get_global_rect().end.y
-	_ok(absf(faded_rest - rest) < 0.5 and ch.transport._root.visible and ch.transport._claimed,
-		"faded, nothing moves: the transport keeps its claim and the row its place (%.0f, %.0f)" % [rest, faded_rest])
+	_ok(absf(faded_rest - rest) < 0.5 and ch.transport._root.visible,
+		"faded, nothing moves: the row keeps its place (%.0f, %.0f)" % [rest, faded_rest])
 	# a move brings it back; a drift of a pixel from where it moved to does not
 	var at := Vector2(400, 300)
 	_ok(_woken(ch, _motion(at)), "a move brings it back and shows the pointer")

@@ -104,8 +104,5 @@ func _place() -> void:
 	var vp := get_viewport()
 	if vp != null:
 		w = minf(WIDE, maxf(160.0, vp.get_visible_rect().size.x - 56.0))
-	_label.offset_left = -Shell.ROW_MARGIN - w
-	_label.offset_right = -Shell.ROW_MARGIN
-	_label.offset_top = -110.0 - inset
-	_label.offset_bottom = -74.0 - inset
+	Shell.over_corner(_label, w, inset)
 	_label.modulate.a = 0.0 if sh != null and sh.panel_open() else 1.0

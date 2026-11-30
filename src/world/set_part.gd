@@ -23,7 +23,7 @@ class_name SetPart
 ##
 ## Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) -
 ## before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place
-## moves its own thing alone ([method moved], [constant PLACE_FIELDS]). Built off the tree (a worker builds it).
+## moves its own thing alone ([method moved], [constant SetPlaces.PLACE_FIELDS]). Built off the tree (a worker builds it).
 ##
 ## MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its
 ## `makes` (each a make its role can take, [method makes_of]) and `places` - whenever they change (a generated set whenever its
@@ -107,7 +107,7 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 			var d: Variant = _subs.get("document")
 			var block: Dictionary = (d as Dictionary).get("format", {}) if d is Dictionary \
 				and (d as Dictionary).get("format") is Dictionary else {}
-			restand(makes_of(block), places_of(block, place_names(settings)))
+			restand(makes_of(block), SetPlaces.places_of(block, SetPlaces.place_names(settings)))
 
 
 func release() -> void:
@@ -182,6 +182,10 @@ func _land() -> void:
 	format.world_set = stood
 	if format.has_method("set_stood"):
 		format.call("set_stood", stood)
+	# ...and every part that binds itself to what stood (a screen its glass)
+	for p in format.parts:
+		if p != self and p.has_method("stood"):
+			p.call("stood", stood)
 	if not _want.is_empty() and str(_want) != _for:
 		restand(_want[0], _want[1], _want[2])
 
@@ -209,49 +213,6 @@ static func makes_of(block: Dictionary) -> Dictionary:
 		if PropMakes.valid_for(String(role), m[role]) and not (m[role] as Dictionary).is_empty():
 			out[String(role)] = (m[role] as Dictionary).duplicate(true)
 	return out
-
-
-## The places a Format block [param block] gives the things named [param names] ([method place_of] each), those placing nothing
-## left out.
-static func places_of(block: Dictionary, names: Array) -> Dictionary:
-	var out := {}
-	var src: Dictionary = block.get("places", {}) if block.get("places") is Dictionary else {}
-	for name in src:
-		if names.has(String(name)):
-			var p := place_of(src[name])
-			if not p.is_empty():
-				out[String(name)] = p
-	return out
-
-
-## The names a note places the things of [param spec] by (each thing's `placed_as`, else its role), in order.
-static func place_names(spec: Dictionary) -> Array:
-	var out: Array = []
-	for t in spec.get("things", []):
-		var th: Dictionary = t
-		var n := String(th.get("placed_as", th.get("role", th.get("key", ""))))
-		if not out.has(n):
-			out.append(n)
-	return out
-
-## Where a thing is moved from where its set stands it, as a note places it (a thing's entry on the Props card, a refine that
-## places it): centimeters, degrees and a size, each its range and default - and what the agent placing it is told of each.
-const PLACE_FIELDS := {
-	"x": {"label": "Across", "blurb": "Centimeters toward the viewer's right (left, less than 0).", "type": "float",
-		"min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
-	"y": {"label": "Up", "blurb": "Centimeters up (down, less than 0).", "type": "float", "min": -150.0, "max": 150.0,
-		"step": 0.5, "default": 0.0},
-	"z": {"label": "Toward you", "blurb": "Centimeters toward the viewer (away, toward the camera, less than 0).",
-		"type": "float", "min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
-	"turn": {"label": "Turn", "blurb": "Degrees turned about its upright, to its own left (to its right, less than 0).",
-		"type": "float", "min": -180.0, "max": 180.0, "step": 1.0, "default": 0.0},
-	"tilt": {"label": "Tip", "blurb": "Degrees tipped back (forward, less than 0).", "type": "float", "min": -90.0, "max": 90.0,
-		"step": 1.0, "default": 0.0},
-	"roll": {"label": "Lean", "blurb": "Degrees leaned toward its own left (its right, less than 0).", "type": "float",
-		"min": -90.0, "max": 90.0, "step": 1.0, "default": 0.0},
-	"scale": {"label": "Size", "blurb": "How much bigger it is made here (1 its own size).", "type": "float", "min": 0.25,
-		"max": 4.0, "step": 0.01, "default": 1.0},
-}
 
 
 ## The set [param spec] describes (its `things` and `lights`, above) stood off the tree with [param seed], the makes a note chose
@@ -370,15 +331,15 @@ static func anchor(anchors: Dictionary, name: String) -> Vector3:
 
 ## Where [param rig] stands at its foot: its drawn lowest under where it stands (where it stands, for one with nothing drawn).
 static func _foot_of(rig: PropRig) -> Vector3:
-	var box := box_of(rig.node)
+	var box := SetPlaces.box_of(rig.node)
 	var pos := rig.node.position
 	return Vector3(pos.x, box.position.y if box.size.length() > 0.0 else pos.y, pos.z)
 
 
-## Rig [param rig] moved from where its set stands it as [param place] says ([constant PLACE_FIELDS]): turned, tipped and leaned
-## about its own place, sized, and moved (centimeters) - alone, whatever stands on it.
+## Rig [param rig] moved from where its set stands it as [param place] says ([constant SetPlaces.PLACE_FIELDS]): turned, tipped
+## and leaned about its own place, sized, and moved (centimeters) - alone, whatever stands on it.
 static func moved(rig: PropRig, place: Variant) -> void:
-	var p := place_of(place)
+	var p := SetPlaces.place_of(place)
 	if p.is_empty():
 		return
 	var xf := rig.node.transform
@@ -388,45 +349,6 @@ static func moved(rig: PropRig, place: Variant) -> void:
 	xf.basis = turn * xf.basis.scaled(Vector3(k, k, k))
 	xf.origin += Vector3(float(p.get("x", 0.0)), float(p.get("y", 0.0)), float(p.get("z", 0.0))) * 0.01
 	rig.node.transform = xf
-
-
-## A place as written made safe ([constant PLACE_FIELDS]): each field in its range, those at their default left out.
-static func place_of(d: Variant) -> Dictionary:
-	var out := {}
-	if not (d is Dictionary):
-		return out
-	for k in PLACE_FIELDS:
-		var v: Variant = (d as Dictionary).get(k)
-		if not (v is float or v is int):
-			continue
-		var row: Dictionary = PLACE_FIELDS[k]
-		var x := clampf(float(v), float(row["min"]), float(row["max"]))
-		if not is_equal_approx(x, float(row["default"])):
-			out[k] = x
-	return out
-
-
-## What [param n] draws, as a box in its own space (its meshes' and multimeshes' boxes, each carried up to it).
-static func box_of(n: Node3D) -> AABB:
-	var out := AABB()
-	var first := true
-	for mi in n.find_children("*", "VisualInstance3D", true, false):
-		if not (mi is MeshInstance3D or mi is MultiMeshInstance3D):
-			continue
-		var xf := Transform3D.IDENTITY
-		var at: Node = mi
-		while at != null and at is Node3D:
-			xf = (at as Node3D).transform * xf
-			if at == n:
-				break
-			at = at.get_parent()
-		var b := xf * (mi as VisualInstance3D).get_aabb()
-		if first:
-			out = b
-			first = false
-		else:
-			out = out.merge(b)
-	return out
 
 
 ## Every mesh under [param n] drawn on render layer [param layer] alone.
@@ -516,7 +438,7 @@ static func shelf_of(key: String) -> float:
 
 ## Where format [param key]'s set stands thing [param thing] (its `at`, a copy's own or its thing's), zero where it says nothing.
 static func at_of(key: String, thing: String) -> Vector3:
-	for t in HandsPart._each_thing(Format.part_settings(key, "set").get("things", [])):
+	for t in SetPlaces.each_thing(Format.part_settings(key, "set").get("things", [])):
 		if String((t as Dictionary).get("key", "")) == thing:
 			return _vec3((t as Dictionary).get("at"))
 	return Vector3.ZERO
@@ -525,7 +447,7 @@ static func at_of(key: String, thing: String) -> Vector3:
 ## Each of format [param key]'s things that lies until used, by its name: `[place (m), degrees turned]`, as its set writes it.
 static func lies_of(key: String) -> Dictionary:
 	var out := {}
-	for t in HandsPart._each_thing(Format.part_settings(key, "set").get("things", [])):
+	for t in SetPlaces.each_thing(Format.part_settings(key, "set").get("things", [])):
 		var l: Variant = (t as Dictionary).get("lies")
 		if l is Array:
 			out[String((t as Dictionary).get("key", ""))] = [_vec3(l[0]), _vec3(l[1])]

@@ -763,6 +763,21 @@ def check_framework() -> None:
     for rel, k in part_rows.items():
         if not re.search(r"^extends FormatPart", scripts.get(rel, ""), re.M):
             warn(f"src/formats/format_part.gd: FormatPart.PARTS '{k}' names {rel}, which is no FormatPart")
+    # A PART NEVER NAMES ANOTHER PART'S CLASS: what parts share goes through the format (`Format.where`, `part_settings`, a duck
+    # question) or a library under both (SetPlaces)
+    part_classes = {}
+    for rel in part_rows:
+        m = re.search(r"^class_name (\w+)", scripts.get(rel, ""), re.M)
+        if m:
+            part_classes[m.group(1)] = rel
+    for rel in part_rows:
+        text = scripts.get(rel, "")
+        own = re.search(r"^class_name (\w+)", text, re.M)
+        for n, line in enumerate(text.splitlines(), 1):
+            code = re.sub(r'"(?:\\.|[^"\\])*"', '""', line).split("#")[0]
+            for cls in re.findall(r"\b(\w+Part)\b", code):
+                if cls in part_classes and (own is None or cls != own.group(1)):
+                    warn(f"{rel}:{n}: a part names another part's class ({cls}): ask the format, or a library under both")
     for key, row in format_definitions().items():
         names = [str(p.get("part", "")) for p in row.get("parts", []) if isinstance(p, dict)]
         part_scripts = [str(format_parts().get(n, {}).get("script", "")).replace("res://", "", 1) for n in names]

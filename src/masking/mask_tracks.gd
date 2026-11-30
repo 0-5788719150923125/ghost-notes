@@ -278,24 +278,23 @@ func reserve_lanes(count: int) -> void:
 	if editor._video_area != null:
 		editor._video_area.offset_bottom = -reserved
 	# The editor's export button and the shared bottom-right row (⤓ / 💬 / >_) ride above the bottom chrome off one
-	# number and one piece of arithmetic: the shared buttons sit at -28..-68 from the bottom edge, so anything joining
-	# the row is -28 - inset .. -68 - inset. `reserved` is what the marker strip and the trim/track lanes occupy, over
-	# the shared transport's rail ([method MaskEditor.bottom_lift]); the video area is inset by it too.
-	var inset := reserved - 14.0
+	# number: the row stands on its floor ([constant Shell.ROW_FLOOR]) lifted by `inset`, 14 px over what the marker strip
+	# and the trim/track lanes occupy (`reserved`, over the shared transport's rail, [method MaskEditor.bottom_lift]); the video
+	# area is inset by it too.
+	var inset := reserved + 14.0 - Shell.ROW_FLOOR
 	# In the row once there is one (Chrome.row_button, the slot the shared ⤓ leaves while suppressed), lifted by the
 	# claim below; placed by hand only without a Chrome.
 	var ch_r := editor._export.chrome()
 	if ch_r != null and editor._export_btn != null and editor._export_btn.get_parent() == editor:
 		ch_r.row_button(&"mask_export", editor._export_btn)
 	if editor._export_btn != null and editor._export_btn.get_parent() == editor:
-		editor._export_btn.offset_bottom = -28.0 - inset
-		editor._export_btn.offset_top = -68.0 - inset
+		Shell.on_floor(editor._export_btn, inset)
 	if editor._status != null:
 		# Its own line above the button row (see Exporter.set_bottom_inset): the face-track line and the export
 		# progress outgrow the space beside four buttons.
-		editor._status.offset_bottom = -74.0 - inset
-		editor._status.offset_top = -110.0 - inset
-		editor._status.offset_right = -28.0
+		editor._status.offset_bottom = -Shell.STATUS_BOTTOM - inset
+		editor._status.offset_top = -Shell.STATUS_TOP - inset
+		editor._status.offset_right = -Shell.ROW_MARGIN
 	# Set every frame, not once at build time: the chrome may join its group after this editor builds.
 	var ch_i := editor._export.chrome()
 	if ch_i != null:

@@ -24,10 +24,9 @@ class_name Transport
 ## rail shows the time under the pointer. It never appears in an export (the render process returns out
 ## of main before Chrome is built).
 ##
-## The bottom-right row steps up for it: the rail's click zone reaches [constant HIT] px above it, so the
-## transport claims that room from Chrome ([method Chrome.claim_bottom], [method room]) while it is timed,
-## and nothing positions the row by a figure of its own. Change PAD, HIT or the rail's height and the row
-## follows.
+## The bottom-right row stands clear of it on every screen: its floor ([constant Shell.ROW_FLOOR]) is above the rail's click zone
+## ([method room]), so the row never moves for it. Change PAD, HIT or CLEARANCE and keep [method room] within that floor
+## (tests/app/row_check.gd holds it).
 ##
 ## The note's timeline opens from here: whatever has a timeline for the note offers it ([method
 ## offer_timeline]: a storyboard, an episode, a lesson, the words' marks), the highest rank standing is
@@ -47,7 +46,7 @@ const GAP := 8.0
 const HIT := 10.0                   # how far past the rail a pointer still counts as on it, px
 const CLEARANCE := 8.0              # kept between that zone and anything above it, px
 const BUFFERED := 0.32              # how strong the stretch made ahead of the playhead is drawn (the played: 0.85)
-const CLAIM := &"transport"         # the key of its claim on the bottom of the frame
+const CLAIM := &"transport"         # the key it holds the furniture up by
 ## The group every open timeline editor joins: while one is open the rail is not drawn and takes no click.
 const EDITORS := &"timeline_editors"
 const TIMELINE_TIP := "The timeline: what happens when, to be picked, moved and changed. While it is open its own strip is the scrubber."
@@ -69,7 +68,6 @@ var _stop: Button
 var _painter: Control
 var _tip: Control                   # the time under the pointer, on a layer above the bottom-right row
 var _stale_tip := false
-var _claimed := false               # holds a claim on Chrome's bottom edge now
 var _holding := false               # holds the furniture up now (the pointer on the rail)
 var _tl: Button                     # the timeline's button, beside Play
 
@@ -160,21 +158,6 @@ static func room() -> float:
 	return PAD + HIT + CLEARANCE
 
 
-## Hold (or drop) the claim on the bottom of the frame that lifts Chrome's row above the rail. Only the
-## part beyond the row's own margin is asked for: the claim is an inset on top of it.
-func _claim_room(on: bool) -> void:
-	if on == _claimed:
-		return
-	var ch := Shell.of(self)
-	if ch == null:
-		return
-	_claimed = on
-	if on:
-		ch.claim_bottom(CLAIM, room() - Shell.ROW_MARGIN)
-	else:
-		ch.release_bottom(CLAIM)
-
-
 ## Hold the furniture up (or let it go) while the pointer is on the rail or dragging it.
 func _hold_up(on: bool) -> void:
 	if on == _holding:
@@ -187,8 +170,6 @@ func _hold_up(on: bool) -> void:
 
 
 func _exit_tree() -> void:
-	if _claimed:
-		_claim_room(false)
 	_hold_up(false)
 
 
@@ -205,7 +186,6 @@ func _button(glyph: String, tip: String) -> Button:
 
 func _process(delta: float) -> void:
 	var want := 1.0 if Spectrum.timed() else 0.0
-	_claim_room(want > 0.0)
 	_hold_up(want > 0.0 and (_dragging or _hover_x >= 0.0))
 	_shown = lerpf(_shown, want, 1.0 - exp(-FADE * delta))
 	# Snapped to zero only on the way out: a frame of a fraction of a millisecond (a headless run) eases

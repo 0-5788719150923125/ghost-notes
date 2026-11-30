@@ -7,7 +7,7 @@ extends SceneTree
 ##
 ## The control is the old arrangement (the row's band, no wrapping), which fails both halves.
 
-const ROW_TOP := 68.0           # the button row's top, above the bottom edge (Shell.ROW_TOP)
+const ROW_TOP := Shell.ROW_TOP   # the button row's top, above the bottom edge
 const RIGHT := 28.0             # the row's right margin
 
 var _fails := 0
@@ -57,7 +57,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var one := status.get_global_rect()
-	_ok(one.size.y <= 36.5 and absf(one.end.y - (root.get_visible_rect().size.y - 74.0)) < 1.0,
+	_ok(one.size.y <= 36.5 and absf(one.end.y - (root.get_visible_rect().size.y - Shell.STATUS_BOTTOM)) < 1.0,
 		"after a long line, a short one shrinks back to its own row just above the buttons (%.0f px tall, bottom %.0f)"
 		% [one.size.y, one.end.y])
 

@@ -1,16 +1,12 @@
 extends Node
 class_name DispatchScreens
 
-## DispatchScreens - what the desk's own little screens show, drawn in 2D (next/dispatch.md): a phone's two screens and the
-## tablet's; and, drawn once, the chart of the council's hours, the receiver's dial at 20.1, the radar's gain scale and a phone's
-## keypad. The devices draw their own glass ([TerminalPart], [RadarPart], [ReceiverPart], [ClockPart], [PrinterPart]). Words
-## printed on a thing (a phone's tape, GOOD and BAD, the handbook's spine) are its make's own ([constant Props.SHAPES] `face`'s
-## `text`).
-##
-## Each is a viewport of its own, drawn only as what it shows changes ([method DeskFormat]'s rule). The format hands each a state
-## ([method show_phone], [method show_tablet]) and the set's glass shows its texture through `shaders/dispatch_screen.gdshader`.
+## DispatchScreens - what the desk's things have printed on them, drawn once in 2D (next/dispatch.md): the chart of the council's
+## hours, the receiver's dial at 20.1, the radar's gain scale and a phone's keypad, handed to the desk's build as pictures
+## ([method textures]). Every screen draws its own (the terminal's, the radar's, the receiver's, the clock's, the tablet's, the
+## phones' are their parts', [TerminalPart], [RadarPart], [ReceiverPart], [ClockPart], [TabletPart], [PhonesPart]). Words printed
+## on a thing (a phone's tape, GOOD and BAD, the handbook's spine) are its make's own ([constant Props.SHAPES] `face`'s `text`).
 
-const PHONE_SIZE := Vector2i(300, 368)
 ## A phone's keypad, drawn once for every phone: its size (px).
 const KEYPAD_SIZE := Vector2i(262, 400)
 const GAIN_SIZE := Vector2i(256, 256)
@@ -36,8 +32,6 @@ const PRINT_FACE := "res://fonts/cards/CourierPrime-Regular.ttf"
 const PEN_FACE := "res://fonts/hands/Caveat-Variable.ttf"
 ## Tonight's date, as the chart writes it ([method Macros.tonight]).
 const Macros := preload("res://src/data/macros.gd")
-## How many phone screens can be lit at once (the one in hand, the ones on the desk, one ringing or texting).
-const PHONE_FACES := 5
 ## The screens' type.
 const MONO := "res://fonts/cards/CourierPrime-Bold.ttf"
 ## The terminal's own phosphor and its dark ([TerminalPart] drawn in them): what is drawn is what the glass shows (its tint
@@ -51,10 +45,6 @@ var chart: SubViewport
 var night := {}
 var dial: SubViewport
 var gain: SubViewport
-var tablet: SubViewport
-var faces: Array = []             # the phone screens' viewports
-var _tablet: Face
-var _faces: Array = []
 var _mono: Font
 # the chart's type and the pen's hand: held, as a font let go after a draw takes its glyphs with it
 var _print: Font
@@ -71,12 +61,6 @@ func _init() -> void:
 ## Build them, once: [param _labels] (the phones' names) are their makes' own to show now.
 func build(_labels: PackedStringArray) -> void:
 	if keypad == null:
-		for k in PHONE_FACES:
-			var vp := _vp(PHONE_SIZE, true)
-			var f := Face.new(self, "phone")
-			vp.add_child(f)
-			faces.append(vp)
-			_faces.append(f)
 		chart = _vp(Vector2i(CHART_SHEET * CHART_SCALE), false)
 		chart.add_child(Face.new(self, "chart"))
 		dial = _vp(Vector2i(512, 256), false)
@@ -86,9 +70,6 @@ func build(_labels: PackedStringArray) -> void:
 		gain.add_child(Face.new(self, "gain"))
 		keypad = _vp(KEYPAD_SIZE, false)
 		keypad.add_child(Face.new(self, "keypad"))
-		tablet = _vp(TabletPart.SIZE, true)
-		_tablet = Face.new(self, "tablet")
-		tablet.add_child(_tablet)
 
 
 ## What the desk's build is handed of these ([method DispatchSet.build]): the chart, the dial, the keypad and the gain scale, by
@@ -133,31 +114,6 @@ static func tinted(own: Color, from: Color, to: Color) -> Color:
 	return Color.from_hsv(to.h if to.s > 0.001 else own.h, s, v, own.a)
 
 
-func show_tablet(st: Dictionary) -> void:
-	_show(tablet, _tablet, st)
-
-
-## A call's time as a phone shows it: minutes and seconds padded to two digits, and once it has run an hour, the
-## [Clock]'s h:mm:ss.
-static func call_time(secs: int) -> String:
-	if secs >= 3600:
-		return Clock.text(float(secs))
-	return "%02d:%02d" % [secs / 60, secs % 60]
-
-
-## Phone screen [param k]: `{mode: call | hold | calling | text | ring | idle, label, words, secs}`.
-func show_phone(k: int, st: Dictionary) -> void:
-	_show(faces[k], _faces[k], st)
-
-
-func _show(vp: SubViewport, f: Face, st: Dictionary) -> void:
-	if st == f.state:
-		return
-	f.state = st
-	f.queue_redraw()
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-
-
 # --- the faces --------------------------------------------------------------------------------------------------------
 
 ## One face, drawn by its kind.
@@ -172,107 +128,10 @@ class Face extends Node2D:
 
 	func _draw() -> void:
 		match kind:
-			"phone": screens._draw_phone(self, state)
 			"chart": screens._draw_chart(self)
 			"dial": screens._draw_dial(self)
 			"gain": screens._draw_gain(self)
 			"keypad": screens._draw_keypad(self)
-			"tablet": screens._draw_tablet(self, state)
-
-
-## A phone's screen: amber-lit monochrome - the one in hand, or one laid open on the desk mid-call (`hold`), its caller's
-## name and the call's clock, one dialing CALLING; the little one outside a text's sender and words, or a ring's caller.
-func _draw_phone(c: CanvasItem, st: Dictionary) -> void:
-	var size := Vector2(PHONE_SIZE)
-	var mode := String(st.get("mode", "idle"))
-	var lit := Color(0.62, 0.78, 0.5) if mode != "idle" else Color(0.08, 0.1, 0.07)
-	c.draw_rect(Rect2(Vector2.ZERO, size), lit)
-	if mode == "idle":
-		return
-	var k := size.x / 200.0
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, k))
-	var w := size.x / k
-	var ink := Color(0.04, 0.06, 0.03)
-	var label := String(st.get("label", ""))
-	var secs := int(float(st.get("secs", 0.0)))
-	var clock := call_time(secs)
-	for b in 4:
-		c.draw_rect(Rect2(10 + b * 9, 30 - b * 5, 6, 6 + b * 5), ink)
-	c.draw_rect(Rect2(w - 44, 14, 32, 16), ink, false, 2.0)
-	c.draw_rect(Rect2(w - 40, 18, 20, 8), ink)
-	match mode:
-		"call", "hold", "calling":
-			c.draw_string(_mono, Vector2(0, 98), label, HORIZONTAL_ALIGNMENT_CENTER, w, 30, ink)
-			var under := "CALLING" if mode == "calling" else clock
-			c.draw_string(_mono, Vector2(0, 150), under, HORIZONTAL_ALIGNMENT_CENTER, w, 26, ink)
-		"dial":
-			var digits := String(st.get("digits", ""))
-			c.draw_string(_mono, Vector2(0, 118), digits, HORIZONTAL_ALIGNMENT_CENTER, w, 64, ink)
-			if not digits.is_empty():
-				c.draw_string(_mono, Vector2(0, 168), "SPEED DIAL", HORIZONTAL_ALIGNMENT_CENTER, w, 18, ink)
-				c.draw_string(_mono, Vector2(0, 196), label, HORIZONTAL_ALIGNMENT_CENTER, w, 24, ink)
-		"read":
-			_draw_thread(c, st, w, ink)
-		"text":
-			c.draw_string(_mono, Vector2(10, 70), label, HORIZONTAL_ALIGNMENT_LEFT, w - 20, 26, ink)
-			c.draw_multiline_string(_mono, Vector2(10, 108), String(st.get("words", "")), HORIZONTAL_ALIGNMENT_LEFT, w - 20, 24,
-				4, ink)
-		"ring":
-			c.draw_string(_mono, Vector2(0, 100), label, HORIZONTAL_ALIGNMENT_CENTER, w, 30, ink)
-			c.draw_string(_mono, Vector2(0, 150), "CALLING", HORIZONTAL_ALIGNMENT_CENTER, w, 24, ink)
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-## A text thread on a phone held up: who it is with across the top, then each message in turn - theirs at the left, the
-## answers at the right as they are typed, a cursor while one is, SENT under it once it goes - the newest at the bottom.
-func _draw_thread(c: CanvasItem, st: Dictionary, w: float, ink: Color) -> void:
-	var h := float(PHONE_SIZE.y) / (float(PHONE_SIZE.x) / 200.0)
-	c.draw_string(_mono, Vector2(10, 64), String(st.get("label", "")), HORIZONTAL_ALIGNMENT_LEFT, w - 20, 24, ink)
-	c.draw_line(Vector2(8, 74), Vector2(w - 8, 74), ink, 2.0)
-	var thread: Array = st.get("thread", [])
-	var size := 19
-	var lines: Array = []                   # [text, at the right, a mark under it]
-	for m in thread:
-		var e: Array = m
-		var out := String(e[0]) == "out"
-		var words := String(e[1])
-		var wrapped := _wrap(words + ("_" if out and not bool(e[2]) else ""), w - 50, size)
-		for li in wrapped.size():
-			lines.append([wrapped[li], out, ""])
-		if out and bool(e[2]):
-			lines.append(["SENT", true, "sent"])
-		lines.append(["", false, ""])
-	var line_h := float(size) + 5.0
-	var room := int((h - 92.0) / line_h)
-	if lines.size() > room:
-		lines = lines.slice(lines.size() - room)
-	var y := 96.0
-	for l in lines:
-		var ln: Array = l
-		var text := String(ln[0])
-		if not text.is_empty():
-			var px := 14 if String(ln[2]) == "sent" else size
-			if bool(ln[1]):
-				c.draw_string(_mono, Vector2(40, y), text, HORIZONTAL_ALIGNMENT_RIGHT, w - 50, px, ink)
-			else:
-				c.draw_string(_mono, Vector2(10, y), text, HORIZONTAL_ALIGNMENT_LEFT, w - 50, px, ink)
-		y += line_h
-
-
-## [param text] in lines no wider than [param width] at [param px].
-func _wrap(text: String, width: float, px: int) -> PackedStringArray:
-	var out := PackedStringArray()
-	var line := ""
-	for word in text.split(" ", false):
-		var tried := word if line.is_empty() else line + " " + word
-		if _mono.get_string_size(tried, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width and not line.is_empty():
-			out.append(line)
-			line = word
-		else:
-			line = tried
-	if not line.is_empty():
-		out.append(line)
-	return out
 
 
 ## A phone's keypad: across the top Send (green, a handset) and End (red, a handset hung up) either side of a round
@@ -493,45 +352,3 @@ func _draw_dial(c: CanvasItem) -> void:
 	var said := "%.1f" % tuned
 	c.draw_string(_mono, Vector2(at - _mono.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x * 0.5, 250), said,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.7, 0.05, 0.03))
-
-
-## The tablet ([TabletChrome]): dark when off; awake, the page set by the tablet format ([TabletPage]), scrolled, the
-## words read off it lit as the tablet format lights them - a blank tab's page where there is none - under the browser: its
-## tabs, back, the address bar (typed into while an address is typed, a line loading under it); a search typed into the
-## page's own box, a reply into its message box; the status bar with the desk's time; the keyboard while anything is
-## typed; a finger's tap a ring.
-func _draw_tablet(c: CanvasItem, st: Dictionary) -> void:
-	var size := Vector2(TabletPart.SIZE)
-	c.draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0))
-	var power := float(st.get("power", 0.0))
-	if power <= 0.0:
-		return
-	c.draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
-	var page: TabletPage = st.get("page", null)
-	var top := TabletChrome.TOP
-	var down := Vector2(0.0, top - float(st.get("scroll", 0.0)))
-	if page != null:
-		page.draw(c, top, float(st.get("scroll", 0.0)), top, size.y, st.get("lit", {}), float(st.get("now", 0.0)),
-			st.get("textures", func(_k: String) -> Texture2D: return null),
-			{"sent": st.get("sent", []), "sound": st.get("sound", false)})
-		if st.has("box"):
-			TabletChrome.draw_typed(c, Rect2(page.search_rect.position + down, page.search_rect.size), String(st["box"]))
-		if st.has("post"):
-			TabletChrome.draw_typed(c, Rect2(page.reply_rect.position + down, page.reply_rect.size - Vector2(160.0, 0.0)),
-				String(st["post"]), 28.0)
-	else:
-		TabletChrome.draw_start(c, size, int(st.get("seed", 0)))
-	var typing := bool(st.get("typing", false))
-	TabletChrome.draw_browser(c, size,
-		{"tabs": st.get("tabs", [""]), "tab": int(st.get("tab", 0)), "can_back": bool(st.get("can_back", false)),
-		"url": String(st.get("url", "")), "editing": typing, "typed": String(st.get("typed", "")),
-			"load": float(st.get("load", -1.0)),
-		"now": float(st.get("now", 0.0))})
-	TabletChrome.draw_status(c, size, true, int(st.get("minutes", 0)), float(st.get("battery", 70.0)))
-	TabletChrome.draw_keyboard(c, size, float(st.get("kb", 0.0)), String(st.get("key", "")), float(st.get("key_k", 0.0)))
-	var tap_u := float(st.get("tap_u", -1.0))
-	if tap_u >= 0.0 and tap_u < 1.0:
-		var at: Vector2 = st.get("tap", size * 0.5)
-		c.draw_circle(at, lerpf(26.0, 56.0, tap_u), Color(0.16, 0.42, 1.0, 0.35 * (1.0 - tap_u)))
-	if power < 1.0:
-		c.draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 1.0 - power))

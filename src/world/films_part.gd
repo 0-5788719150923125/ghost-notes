@@ -12,6 +12,8 @@ class_name FilmsPart
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's screens), tests/show/nested_show_check.gd.
 
 const FIELDS := {
+	"roles": {"label": "Screens' roles", "type": "map", "default": {"terminal": "keyboard"},
+		"blurb": "A screen -> what is heard of it waking stands as (else the screen's own role, [method Format.where])."},
 	"wake": {"label": "Wakes over", "type": "num", "default": 0.6,
 		"blurb": "How long a screen's glass takes to wake from a dot before its film's first frame moves (seconds)."},
 	"hold": {"label": "Held after", "type": "num", "default": 0.8,
@@ -276,3 +278,42 @@ func show_film(m: ShaderMaterial, film: Dictionary, t: float) -> void:
 	m.set_shader_parameter("mono", 1.0 if bool(film["mono"]) else 0.0)
 	m.set_shader_parameter("power", float(film["power"]))
 	m.set_shader_parameter("rising", bool(film["rising"]))
+
+
+## What the screens are heard doing: each glass waking as a film is put on it, where its screen stands.
+func sounds() -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var roles: Dictionary = setting("roles")
+	var out: Array = []
+	for i in _plays:
+		if i >= acts.size() or t0[i] == INF:
+			continue
+		var screen := String((acts[i] as Dictionary)["screen"])
+		out.append({"t": t0[i] + 0.05, "what": "crt", "at": format.where(String(roles.get(screen, screen))) if format != null
+			else Vector3.ZERO})
+	return out
+
+
+## When the eye turns to a screen for act [param i] ([method Format.part_looks]): a film put on it (unless `unwatched`), to its
+## last frame and its glass going down; one round and round held as a look holds, until something else turns it. A screen with no
+## spot of its own ([param spot] answers none, `{}`) is not looked at.
+func looks_for(i: int, spot: Callable) -> Array:
+	var plan := format.act_plan() if format != null else {}
+	var acts: Array = plan.get("acts", [])
+	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	if i >= acts.size() or t0s[i] == INF:
+		return []
+	var a: Dictionary = acts[i]
+	var t := t0s[i]
+	var e := t + float(a["len"]) / sps[i]
+	if String(a["kind"]) != "play" or bool(a.get("unwatched", false)):
+		return []
+	var at: Dictionary = spot.call(String(a["screen"]), -1.0)
+	if at.is_empty():
+		return []
+	if bool(a.get("loop", false)):
+		return [{"t0": t, "t1": INF, "spot": at, "sticky": true}]
+	return [{"t0": t, "t1": e + float(setting("wake")) + float(setting("hold")), "spot": at}]
