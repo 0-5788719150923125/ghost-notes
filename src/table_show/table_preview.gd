@@ -36,9 +36,9 @@ const TABLE_FRAMES := 6
 const AIR_AT := 40.0
 ## The moment the opening is shown at: the show's name up, the deck not yet shuffled.
 const OPENING_AT := 2.0
-## The episode's table format, by class name: looked up when it is needed, never compiled in - it
-## needs ghost's autoloads, and so would anything naming it (see the class note).
-const MEDIUM := "TablePart"
+## The episode's format, by its key: made from its definition when it is needed ([method Format.make]: its parts loaded by path,
+## never compiled in - the table needs ghost's autoloads, and so would anything naming it; see the class note).
+const MEDIUM := "table"
 ## The table the format standing now was stood with, as written ([method _stand]): "" while none stands with acts.
 var _stood := ""
 ## What the last [method work_checks] spent standing the table, baking and checking (ms) - a probe's.
@@ -72,7 +72,7 @@ var _pitch := 38.0                # the episode's camera, looking down (degrees)
 var _studio: PropStudio = null   # each thing alone ([method things], [method thing])
 
 var _table: SubViewport = null
-var _format = null               # a TablePart, loaded by class name
+var _format = null               # the table's part (a TablePart, made from its definition by key)
 var _doc: Doc
 var _releases := 0               # how many times it was given back ([method release]): a table built across one is dropped
 var _reworking := -1             # the worker binding the table standing to other acts ([method _stand]), -1 when none
@@ -704,7 +704,8 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	vp.own_world_3d = true
 	vp.size = SHEET
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	var m = TablePreview._load(MEDIUM)
+	var made := Format.make(MEDIUM)
+	var m = made.part_by("table") if made != null else null
 	if m == null:
 		vp.free()
 		return "the table format could not be loaded"
@@ -724,8 +725,8 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		!= null:
 		carried = _format._work.physics.carry()
 	var build := func() -> void:
-		m.mount(vp)
-		m.bind_captions(doc)
+		made.mount(vp)
+		made.bind_captions(doc)
 		m._key = ""
 		m._ensure_doc()
 	var releases := _releases
@@ -837,7 +838,7 @@ func work_checks(raw: Dictionary, acts: Variant, names: Array) -> Dictionary:
 		return {"error": err}
 	var c1 := Time.get_ticks_msec()
 	var w = _format._work
-	if not names.is_empty() and not await _bake(w.checks_reach(w.rehearsed(), names)):
+	if not names.is_empty() and not await _bake(TablePhysics.checks_reach(w.rehearsed(), names)):
 		return {"error": "the work's tools were closed while it was baked"}
 	var c2 := Time.get_ticks_msec()
 	var texts := {}
@@ -1079,12 +1080,3 @@ func _placed(spec: Dictionary) -> Dictionary:
 
 static func _tree() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
-
-
-## A new instance of the script whose class is [param class_name_], or null.
-static func _load(class_name_: String) -> Object:
-	for c in ProjectSettings.get_global_class_list():
-		if String((c as Dictionary).get("class", "")) == class_name_:
-			var script := load(String((c as Dictionary)["path"])) as Script
-			return script.new() if script != null else null
-	return null

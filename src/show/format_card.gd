@@ -144,7 +144,7 @@ func _build_own(ctx: Dictionary) -> void:
 	if script == null:
 		push_warning("ghost: the %s format's rows are not built - no script at %s" % [fmt, path])
 		return
-	_own = script.call("for_note", ctx.merged({"format": fmt})) as Control
+	_own = script.call("for_note", ctx.merged({"format": fmt, "parts_rows": _parts})) as Control
 	_own_card = path
 	if _own.has_signal("noted"):
 		_own.connect("noted", func(msg: String) -> void: noted.emit(msg))

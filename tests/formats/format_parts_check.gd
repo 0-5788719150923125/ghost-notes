@@ -15,13 +15,16 @@ extends SceneTree
 ##   stands its set in it on a worker, sees it with its eye and dresses its air; the control, the same definition without its set,
 ##   stands nothing for the eye to see.
 ## - A BOOK'S QUESTIONS ARE ANSWERED BY THE PART BESIDE IT (the pop-up book's boards and paper, the notebook's paper; the novel,
-##   the control, answers its own).
+##   the control, answers its own); each book is seen by its camera part ([BookCameraPart]), and the pop-up book's wide view,
+##   asked as its desk is dressed, stands above the book looking down (the novel, with no desk, has none: the control).
 ## - THE READING FORMATS SEE THROUGH THEIR DEFINITION'S WORLD (Novel, Notebook, Pop-up book, Tablet: [WorldPart]): mounted, each
 ##   format's eye is its world part's, current, at the lens and nearest its definition names, and its stage is set as every 3D
 ##   world's ([constant WorldStage.STAGE]); the control, the comic, names no world part and has no such eye.
 ##
 ## - A NOTE SETS WHAT ITS PARTS MARK `note` ([method Format.take_note], [PartRows]): over the definition's, the part told once,
-##   and what the card keeps only what differs; the control, a row not marked, is refused.
+##   and what the card keeps only what differs; the control, a row not marked, is refused. A setting an old note kept in its block
+##   (the row's `was`) is taken into its parts once - the desk's number and cards' words, Dispatch's number, makes and parts
+##   (control: a block with none keeps nothing).
 ##
 ##   godot --headless --path . --script tests/formats/format_parts_check.gd
 
@@ -74,6 +77,46 @@ func _run() -> void:
 	card._put("attention", "look_least", 10.0)
 	_ok(card.capture().is_empty(), "set back to the definition's, it is no longer kept (%s)" % [card.capture()])
 	card.free()
+	# a note that kept a setting in its block before it was a part's row (the row's `was`) has it taken into its `parts`
+	var desk_card := PartRows.for_note({"format": "letter"})
+	desk_card.apply({"use": "letter", "seed": 4230, "card_text": "milk, eggs"})
+	var plain := PartRows.for_note({"format": "letter"})
+	plain.apply({"use": "letter"})
+	_ok(desk_card.capture() == {"parts": {"desk_look": {"seed": 4230, "card_text": "milk, eggs"}}} and plain.capture().is_empty()
+		and int(desk_card.value("desk_look", "seed")) == 4230,
+		"an old block's desk number and cards' words are taken into its parts (%s); the control, a block with none, keeps nothing (%s)"
+			% [desk_card.capture(), plain.capture()])
+	desk_card.free()
+	plain.free()
+	# ...and Dispatch's: its desk's number, the makes that play its parts and how each of its own parts is drawn
+	var disp := PartRows.for_note({"format": "dispatch"})
+	disp.apply({"use": "dispatch", "seed": 12, "things": {"lamp": {"kept": "brass lamp"}}, "desk": {"seed": 5}})
+	var disp_plain := PartRows.for_note({"format": "dispatch"})
+	disp_plain.apply({"use": "dispatch"})
+	var moved_d: Dictionary = (disp.capture().get("parts", {}) as Dictionary).get("dispatch", {})
+	_ok(moved_d == {"seed": 12, "things": {"lamp": {"kept": "brass lamp"}}, "desk": {"seed": 5}}
+		and disp_plain.capture().is_empty()
+		and (disp.value("dispatch", "desk") as Dictionary) == {"seed": 5},
+		"an old Dispatch block's desk number, makes and parts are taken into its parts (%s); the control, a block with none, keeps nothing (%s)"
+			% [disp.capture(), disp_plain.capture()])
+	disp.free()
+	disp_plain.free()
+	# ...and the Studio's: the set's makes, the hands' takes (kept as `act_takes`), words and levels
+	var std := PartRows.for_note({"format": "studio"})
+	std.apply({"use": "studio", "takes": {"2": 3}, "levels": {"all": {"db": -6.0, "muffle": 0.0}}})
+	var moved_s: Dictionary = std.capture().get("parts", {})
+	_ok((moved_s.get("hands", {}) as Dictionary) == {"act_takes": {"2": 3}, "levels": {"all": {"db": -6.0, "muffle": 0.0}}},
+		"an old Studio block's takes and levels are taken into its hands' rows (%s)" % [std.capture()])
+	std.free()
+	# A document of a note its card has not yet moved (a render of it) sets the same: a row's `was` read from its Format block where
+	# its `parts` say nothing of it - and its `parts` win where they do (the control)
+	var studio := Format.make("studio")
+	var old_doc: Dictionary = studio._note_of({"format": {"takes": {"2": 3}}})
+	var both: Dictionary = studio._note_of({"format": {"takes": {"2": 3}}, "parts": {"hands": {"act_takes": {"2": 5}}}})
+	_ok((old_doc.get("hands", {}) as Dictionary).get("act_takes") == {"2": 3}
+		and (both.get("hands", {}) as Dictionary).get("act_takes") == {"2": 5},
+		"an old document's row is read from its Format block (%s), and its `parts` win where they say it (%s)" % [old_doc, both])
+	studio.free()
 	var stage := SubViewport.new()
 	root.add_child(stage)
 	f.mount(stage)
@@ -148,6 +191,17 @@ func _books() -> void:
 				"popup": [made.part(PopupPart), made.part(PopupPart)]}
 			_ok([by, drawn] == want[k] and (k == "book" or drawn != null),
 				"%s's book asks the part beside it its questions (the wide view %s, the paper %s)" % [k, by, drawn])
+			# ...and is seen by its own camera part, which a book in another hand tells where to look: the pop-up book's wide view
+			# stands above the book looking down on it, asked as its desk is dressed (the novel has no desk to dress: the control)
+			_ok(made.part(BookCameraPart) != null, "%s's book has no camera part beside it" % k)
+			var pp := made.part(PopupPart) as PopupPart
+			var wide: Variant = null
+			if pp != null:
+				pp.look = {"mood": "lamplight"}
+				wide = pp.environment_inputs().get("camera")
+				pp.look = {}
+			var down := wide is Transform3D and (wide as Transform3D).basis.z.y > 0.1
+			_ok(down == (k == "popup"), "%s's wide view as its desk is dressed: %s" % [k, str(wide)])
 		made.release()
 		vp.queue_free()
 	await process_frame

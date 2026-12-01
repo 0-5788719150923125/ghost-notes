@@ -121,6 +121,130 @@ func work_pose_part(_wi: int, _t: float, _kept: float) -> void:
 	pass
 
 
+## What the member says of the acts as they are taken (notes for the agents: what is built that it could not stand).
+func work_notes() -> PackedStringArray:
+	return PackedStringArray()
+
+
+## Track [param tr] of act [param act] as it is taken, before it is found on the set: what the member keeps on it.
+func work_track_taken(_act: Dictionary, _tr: Dictionary) -> void:
+	pass
+
+
+## Track [param track] resolved by the member itself (its own law, on no channel of the work's): "" found, else why not; null
+## where it is not the member's.
+func work_resolve(_track: Dictionary) -> Variant:
+	return null
+
+
+## Why thing [param thing] stays where it stands though a pose moves it whole ("" where nothing keeps it): words after its name.
+func work_keeps_still(_thing: String) -> String:
+	return ""
+
+
+## Pose track [param track] of one of [method work_laws] found on what the member works: "" found, else why not.
+func work_resolved(_track: Dictionary) -> String:
+	return ""
+
+
+## The tracks act [param act] brings with it beside [param kept] (a pen seen writing, the water a brush is rinsed in).
+func work_more_tracks(_act: Dictionary, _kept: Array) -> Array:
+	return []
+
+
+## Every act taken: what the member lays out from them all (what is written on each sheet).
+func work_acts_read() -> void:
+	pass
+
+
+## The member that answers law [param law], made and joined the first time a track asks for it (null: not this member's to make).
+func work_made_for(_law: String) -> Variant:
+	return null
+
+
+## Where named spot [param name] is (null: not one this member names).
+func work_spot_named(_name: String) -> Variant:
+	return null
+
+
+## How far a thing a move left on channel [param ch] (its entry [param e], the next [param next]) is held up at [param t] for
+## touching nothing there, 0-1 (null: not this member's to say).
+func work_held_up(_ch: String, _e: Dictionary, _next: Dictionary, _t: float) -> Variant:
+	return null
+
+
+## The beat a reading's action [param a] begins (null: the action's own `beat`).
+func work_beat_of(_a: Dictionary) -> Variant:
+	return null
+
+
+## Whether act [param a] is one hand's alone: one thing at a time, never hurried far.
+func work_hand_alone(_a: Dictionary) -> bool:
+	return false
+
+
+## How long a hand rests a thing it laid down (null: the work's own, [constant Work.LAID_REST]).
+func work_laid_rest() -> Variant:
+	return null
+
+
+## Before the acts are taken, ahead of every member's [method work_build_first]: the set as the member takes it, and the members
+## it makes and joins ([param sound]: what is heard round the set).
+func work_set_taken(_sound: Dictionary) -> void:
+	pass
+
+
+## A thing taken, ahead of every member's [method work_took]: the members it makes and joins for it.
+func work_took_first(_ti: int, _t: Dictionary, _b: Dictionary, _node: Node3D, _first: int) -> void:
+	pass
+
+
+## What the member says of act [param act] (run [param t0] to [param t1]) to the agents as it is checked ([method Work.check]),
+## first: what it does to the set.
+func work_said_of(_act: Dictionary, _t0: float, _t1: float) -> PackedStringArray:
+	return PackedStringArray()
+
+
+## ...last: what came of what the act did (where what it poured went).
+func work_said_after(_act: Dictionary, _t0: float, _t1: float) -> PackedStringArray:
+	return PackedStringArray()
+
+
+## ...where the act moves things, before that: what of its moves goes wrong in the member's world (what is left in the air).
+func work_said_moves(_act: Dictionary, _t0: float, _t1: float) -> PackedStringArray:
+	return PackedStringArray()
+
+
+## ...where the act moves nothing: what the member did with it (what it built), none where it did nothing.
+func work_said_still(_act: Dictionary) -> PackedStringArray:
+	return PackedStringArray()
+
+
+## What the member makes of work [param wi] to the agents ([method Work.parts_report]): what it does to it (a blade cuts it).
+func work_part_said(_wi: int) -> PackedStringArray:
+	return PackedStringArray()
+
+
+## ...of thing [param ti]: what it holds, as the member has it.
+func work_thing_said(_ti: int) -> PackedStringArray:
+	return PackedStringArray()
+
+
+## ...and on the whole: what it works (what can be built, what can be painted and what paints).
+func work_report() -> PackedStringArray:
+	return PackedStringArray()
+
+
+## The things track [param tr]'s tool meets at any depth (its law's own way, which no act moves clear), by their numbers.
+func work_meets(_tr: Dictionary) -> Array:
+	return []
+
+
+## Whether point [param p] (the set's space) is through the ground the work stands on.
+func work_through_ground(_p: Vector3) -> bool:
+	return false
+
+
 ## The acts taken (and taken again).
 func work_acts_taken() -> void:
 	pass

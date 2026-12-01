@@ -484,7 +484,7 @@ def check_fields() -> None:
 
 def _note_row_problems(rows: Dict[str, Any]) -> List[str]:
     """What is wrong with each row of a part's FIELDS that says a note may set it: the card can show only a `num` with its
-    `range` low to high, a `bool`, or a `choice` with its `options`."""
+    `range` low to high, a `bool`, a `choice` with its `options`, a `seed`, `text`, or a `list` or `map` another card sets."""
     out = []
     for key, row in (rows or {}).items():
         if not isinstance(row, dict) or row.get("note") is not True:
@@ -498,8 +498,9 @@ def _note_row_problems(rows: Dict[str, Any]) -> List[str]:
         elif kind == "choice":
             if not (isinstance(row.get("options"), list) and row["options"]):
                 out.append(f"`{key}` is marked `note` but names no `options` for its picker")
-        elif kind != "bool":
-            out.append(f"`{key}` is marked `note` but is a `{kind}`: a note sets a num, a bool or a choice")
+        elif kind not in ("bool", "seed", "text", "list", "map"):
+            out.append(f"`{key}` is marked `note` but is a `{kind}`: a note sets a num, a bool, a choice, a seed or words (a list or a "
+                       "map another card sets)")
     return out
 
 
@@ -508,14 +509,39 @@ def _subclassed_formats(texts: Dict[str, str]) -> List[str]:
     return [p for p, t in texts.items() if re.search(r"^extends Format\s*$", t, re.M)]
 
 
+# What only a generic engine defines (`Work`, `Motions`, `VerbLaws`, `HandActs`): its laws and verbs, the reader of written acts
+# and what schedules them. A format's folder (where a part of `FormatPart.PARTS` lives, but the generic parts' `world/`) defines
+# none.
+ENGINE_DEFINES = re.compile(r"^(?:const (?:LAWS|VERBS)\b|(?:static )?func (?:sanitize_acts|parse_acts|schedule_acts|_take_acts)\()",
+                            re.M)
+# Folders of generic parts and engines, never a format's own.
+GENERIC_FOLDERS = {"world", "motion"}
+
+
+def _engines_in_formats(texts: Dict[str, str], folders: Iterable[str]) -> List[str]:
+    """The scripts in [texts] (path -> source) under one of [folders] that define an engine's laws, verbs, act reader or
+    scheduler."""
+    inside = {f"src/{f}/" for f in folders}
+    return [p for p, t in texts.items() if any(p.startswith(f) for f in inside) and ENGINE_DEFINES.search(t)]
+
+
 def check_no_format_scripts() -> None:
     """NO SCRIPT EXTENDS FORMAT (next/formats_as_data.md, step 6): a format is a definition (data/formats/) on the plain `Format`,
-    what one shows differently a part answering another's question. The control: a planted script that extends it is reported."""
+    what one shows differently a part answering another's question. And a format's folder defines no laws, verbs, act reader or
+    scheduler (ENGINE_DEFINES): those are the generic engines', a format sets them as data. The controls: a planted script that
+    extends it is reported, and a planted table of laws in a format's folder is, the same in `world/` is not."""
     control("check_no_format_scripts", _subclassed_formats({"a.gd": "extends Format\nclass_name A\n",
                                                            "b.gd": "extends FormatPart\n"}) == ["a.gd"])
+    control("check_no_format_scripts engines", _engines_in_formats(
+        {"src/desk/a.gd": "extends FormatPart\nconst LAWS := {}\n", "src/world/b.gd": "extends RefCounted\nconst LAWS := {}\n",
+         "src/desk/c.gd": "extends FormatPart\nconst LAWS_SEEN := 1\n"}, ["desk"]) == ["src/desk/a.gd"])
     texts = {path.relative_to(ROOT).as_posix(): script_at(path).text for path in sorted(SCRIPTS.glob("*/*.gd"))}
     for rel in _subclassed_formats(texts):
         warn(f"{rel}: extends Format - a format is a definition on the plain Format, its own ways parts")
+    folders = {str(row.get("script", "")).replace("res://src/", "").split("/")[0] for row in format_parts().values()}
+    for rel in _engines_in_formats(texts, sorted(folders - GENERIC_FOLDERS - {""})):
+        warn(f"{rel}: a format's folder defines an engine's laws, verbs, act reader or scheduler - a generic engine's (Work, "
+             "Motions, VerbLaws), set by the format as data")
 
 
 def check_note_rows() -> None:

@@ -232,6 +232,12 @@ func reading(cursor: float) -> Dictionary:
 ## A group finishes [param tail] before the next word, so slack is spent before it starts; a gap
 ## shorter than the group squeezes it rather than talking over it. A group whose words have not
 ## arrived is left for a later call. [param opening] is when a group before the first word may begin.
+## How long after the word before a group of actions begins, and how long before the next word it is done, as a placing part
+## places them ([GapsPart]) and a plan sizes the rests it leaves for them (seconds).
+const GAP_LEAD := 0.25
+const GAP_TAIL := 0.2
+
+
 func place(actions: Array, opening: float, lead: float, tail: float) -> Array:
 	var out: Array = []
 	var n_s := st0.size()

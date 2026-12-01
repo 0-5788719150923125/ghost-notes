@@ -57,7 +57,7 @@ func stood(on: Dictionary) -> void:
 		if p != self and p.has_method("work_places"):
 			places.merge(p.call("work_places"))
 	work.places = places
-	work.build({"acts": [], "notes": []}, 0)
+	work.build({"acts": [], "notes": [], "found": true}, 0)
 	_acts_key = ""
 	# (acts that do not wait for the plan, a thing's whole-show way, bound at once)
 	looked()
@@ -93,7 +93,7 @@ func looked() -> void:
 	var key := str(acts)
 	if key != _acts_key:
 		_acts_key = key
-		work.rebind({"acts": acts, "notes": []}, 0)
+		work.rebind({"acts": acts, "notes": [], "found": true}, 0)
 	work.place_runs(out, format.now())
 
 

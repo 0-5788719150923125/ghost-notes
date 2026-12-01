@@ -263,13 +263,13 @@ func work_moves(key: int) -> bool:
 
 ## Where the bake has thing [param ti] - a rigid body - while the acts are not being checked and the bake is not behind.
 func work_solved_thing(ti: int, t: float) -> Variant:
-	return thing_pose_of(ti, t) if not work._planned and not work._outran_ch(["t%d:pose" % ti], t) else null
+	return thing_pose_of(ti, t) if not work._planned and not _outran_ch(["t%d:pose" % ti], t) else null
 
 
 ## Where the bake has free part [param wi], held or let go (a loose thing, or a part the work picks up).
 func work_solved_part(wi: int, t: float) -> Variant:
 	var w: Dictionary = (work.works[wi] as Dictionary)["w"]
-	return pose_of(wi, t) if not work._outran(wi, t) and not (work._planned and not bool(w.get("loose", false))) else null
+	return pose_of(wi, t) if not _outran(wi, t) and not (work._planned and not bool(w.get("loose", false))) else null
 
 
 func work_fill(wi: int, t: float) -> float:
@@ -293,7 +293,7 @@ func work_pose_part(wi: int, t: float, kept: float) -> void:
 	var w: Dictionary = wk["w"]
 	var node: Node3D = wk["node"]
 	if bool(w.get("loose", false)) and bends(wi):
-		_bend_sheet(wi, bend_of(wi, t) if not work._outran(wi, t) and not work._planned else null)
+		_bend_sheet(wi, bend_of(wi, t) if not _outran(wi, t) and not work._planned else null)
 	if node.visible and bool(w.get("loose", false)) and not whole(wi, t):
 		node.visible = false
 	work._drawn_of[wi] = [pose_of(wi, t) if (_rigid_of.has(wi) or _loose_of.has(wi)) else null, kept > 1e-9,
@@ -1849,7 +1849,7 @@ static func _length_free(tr: Dictionary) -> bool:
 		return false
 	for part in [tr, tr.get("tip", {}), tr.get("grip", {})]:
 		var d: Dictionary = part
-		if d.has("keys"):
+		if d.has("keys") or d.has("rub"):
 			return false
 		for key in ["period", "lift", "radius", "amount", "rate", "start", "roll"]:
 			if d.get(key) is String:
@@ -5934,3 +5934,194 @@ func clear() -> void:
 	_sem = null
 	_quit = false
 	_sync = true
+
+## What goes wrong in act [param act]'s moves, as the physics has it ([method Work.check]): a sprinkle falling far from what holds
+## it, and a thing left in the air.
+func work_said_moves(act: Dictionary, t0: float, t1: float) -> PackedStringArray:
+	var out := _sprinkles_said(act, t0, t1)
+	out.append_array(_aloft_said(act))
+	return out
+
+
+## What came of act [param act]: what the physics did over its stretch, each pour judged by where what it poured went.
+func work_said_after(act: Dictionary, t0: float, t1: float) -> PackedStringArray:
+	var w := work
+	var pours: Array = []
+	for tr in act["tracks"]:
+		var td: Dictionary = tr
+		if String(td.get("law", "")) != "pour" or not (td.has("_ti") or td.has("_wi")):
+			continue
+		pours.append({"label": String((w.things[int(td["_ti"])] as Dictionary)["name"]) if td.has("_ti")
+			else w._part_label(int(td["_wi"])),
+			"from": solids_of_mover(int(td.get("_ti", -1)), int(td.get("_wi", -1))),
+				"into": String(td.get("into", ""))})
+	return report(t0, t1, pours)
+
+
+## What [param act] leaves in the air: each thing or part its last move on it leaves with its lowest
+## point more than [constant TableWork.ALOFT_GAP] over what is under it, standing in no vessel and set `down`
+## nowhere - said, with what then happens: a hand holds a thing in the air only while its next move
+## follows at once ([constant HOLD_MOST]), and a live reading places a move only when its
+## words come, so it is set down where it is first. A rehearsal plays the acts back to back and never
+## shows it.
+func _aloft_said(act: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var last := {}
+	for tr in act["tracks"]:
+		var ch := String((tr as Dictionary).get("_ch", ""))
+		if ch.ends_with(":pose"):
+			last[ch] = tr
+	for ch in last:
+		var tr: Dictionary = last[ch]
+		if bool(tr.get("down", false)):
+			continue
+		var e: Dictionary = {}
+		for x in work._chan.get(ch, []):
+			if String((x as Dictionary).get("act", "")) == String(act["name"]) and (x as Dictionary)["track"] == tr:
+				e = x
+		if e.is_empty() or not (e.get("end") is Transform3D):
+			continue
+		var end: Transform3D = e["end"]
+		var T := float(e["s1"])
+		var ti := int(tr.get("_ti", -1))
+		var wi := int(tr.get("_wi", -1))
+		var box: AABB = (work.things[ti] as Dictionary)["box"] if ti >= 0 \
+			else (((work.works[wi] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB) if wi >= 0 else AABB()
+		if box.size == Vector3.ZERO:
+			continue
+		var pl := work._probes_of(end, box)
+		var top := maxf(work._top_under(pl[0], ti, T, wi), 0.0)
+		var gap := float(pl[1]) - top
+		if gap <= TableWork.ALOFT_GAP:
+			continue
+		# ...standing in a vessel, it leans there: a ladle left in its pot
+		var low_p := end * Vector3(box.get_center().x, box.position.y, box.get_center().z)
+		if work._same_inside(low_p, low_p, T, wi):
+			continue
+		out.append("- %s ENDS IN THE AIR, %.0f cm over what is under it: a hand holds it there only if its next move follows at once (within %.0f s) - a live reading places a move only when its words come, so otherwise it is set down where it is first, and its next move takes it up from there. End the move set `down` where it rests (or in the vessel it work.works in), unless the next act takes it straight on." % [
+			work._track_label(tr), gap * 100.0, HOLD_MOST])
+	return out
+
+
+## Each sprinkle of [param act] (run [param t0] to [param t1]) naming a thing the act moves, falling
+## further than [constant TableWork.PINCH_NEAR] from it at the middle of its stretch: where it falls from, and how
+## far off.
+func _sprinkles_said(act: Dictionary, t0: float, t1: float) -> PackedStringArray:
+	var out := PackedStringArray()
+	for tr in act["tracks"]:
+		var d: Dictionary = tr
+		if String(d["law"]) != "sprinkle" or String(d.get("thing", "")).is_empty():
+			continue
+		var ti := work._thing_named(String(d["thing"]))
+		if ti < 0:
+			continue
+		var w := work._window(d)
+		var t := lerpf(t0, t1, (w.x + w.y) * 0.5)
+		# ...how far it falls from what the act moves of that thing, as it is then: the thing whole, or each moved part of it -
+		# each of its solids' own boxes, in its own space (the thing's box takes in what lay across it as built: a pestle over a
+		# mortar's mouth; and a field reads no further than its band)
+		var at := work.place_of(d.get("at", ""), work.place_of(String(d["thing"]) + ".top", Vector3.ZERO, t), t)
+		var off := INF
+		var moved_any := false
+		for other in act["tracks"]:
+			var ch := String((other as Dictionary).get("_ch", ""))
+			if not ch.ends_with(":pose"):
+				continue
+			var wi := int((other as Dictionary).get("_wi", -1))
+			var moved: Transform3D
+			if ch == "t%d:pose" % ti:
+				moved = work._thing_world(ti, t) * work._world_rest_thing(ti).affine_inverse()
+			elif wi >= 0 and int((work.works[wi] as Dictionary)["thing"]) == ti:
+				moved = work._work_world(wi, t) * (work._rest["w%d:pose" % wi] as Transform3D).affine_inverse()
+			else:
+				continue
+			moved_any = true
+			for sd in work._solids_ref:
+				var sdd: Dictionary = sd
+				if int(sdd["thing"]) != ti or (wi >= 0 and int(sdd["wi"]) != wi) or (wi < 0 and sdd.has("body")):
+					continue
+				var q: Vector3 = (moved * (sdd["rest"] as Transform3D)).affine_inverse() * at
+				var b: AABB = sdd["box"]
+				off = minf(off,
+					Vector3(maxf(maxf(b.position.x - q.x, q.x - b.end.x), 0.0),
+					maxf(maxf(b.position.y - q.y, q.y - b.end.y), 0.0),
+					maxf(maxf(b.position.z - q.z, q.z - b.end.z), 0.0)).length())
+		if not moved_any or off == INF:
+			continue
+		if off > TableWork.PINCH_NEAR:
+			out.append("- THE SPRINKLE OF %s falls from [%.1f, %.1f, %.1f] cm, %.0f cm from \"%s\" as this act holds it then: what falls out of a thing falls from it. Bring \"%s\" over where it should go and tip it there - what is in it pours by itself - or let the pinch fall from a point of it." % [
+				String(d.get("material", "grains")), (at.x - Tables.ORIGIN.x) * 100.0, at.y * 100.0, (at.z - Tables.ORIGIN.y)
+					* 100.0, off * 100.0,
+				String(d["thing"]), String(d["thing"])])
+	return out
+
+
+## What the physics does to loose work [param wi], to the agents: a blade cuts it, a pressing tool breaks it.
+func work_part_said(wi: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not bool(((work.works[wi] as Dictionary)["w"] as Dictionary).get("loose", false)):
+		return out
+	if _cuttable(wi):
+		out.append("soft: a blade cuts it")
+	if _brittle(wi):
+		out.append("it breaks: a tool's point pressed down onto it (`press`), going round over it, grinds it to pieces and powder")
+	return out
+
+
+## What is in thing [param ti], as the physics has it.
+func work_thing_said(ti: int) -> PackedStringArray:
+	return PackedStringArray(contents_of(ti))
+
+
+## Whether work [param wi] is of a material a blade cuts ([constant CUTS]).
+func _cuttable(wi: int) -> bool:
+	var mats: Array = (work.works[wi] as Dictionary)["mats"]
+	if mats.is_empty() or (mats[0] as ShaderMaterial).get_shader_parameter("kind") == null:
+		return false
+	var code := int((mats[0] as ShaderMaterial).get_shader_parameter("kind"))
+	for k in CUTS:
+		if int((Props.MATERIALS[k] as Dictionary)["code"]) == code:
+			return true
+	return false
+
+
+## Whether loose work [param wi] is of matter that breaks under a pressing tool ([constant Props.MATERIALS]' `strength`).
+func _brittle(wi: int) -> bool:
+	var mats: Array = (work.works[wi] as Dictionary)["mats"]
+	if mats.is_empty() or (mats[0] as ShaderMaterial).get_shader_parameter("kind") == null:
+		return false
+	var code := int((mats[0] as ShaderMaterial).get_shader_parameter("kind"))
+	for k in Props.MATERIALS:
+		if int((Props.MATERIALS[k] as Dictionary)["code"]) == code:
+			return float((Props.MATERIALS[k] as Dictionary)["strength"]) > 0.0
+	return false
+
+
+## What is in things outrun: whether a live show at [param t] is past the last frame [member physics]
+## has baked and the work has held loose work [param wi] since that frame - then it is where the work has
+## it, never where the bake last saw it. A live reading's bake can fall behind the reading, and a plan
+## changed as its words arrive is baked again from the change.
+func _outran(wi: int, t: float) -> bool:
+	return _outran_ch(["w%d:pose" % wi, "g%d:pose" % int(work._group_of.get(wi, -1))], t)
+
+
+## ...of whatever channels [param chans] move: a part's, its group's, a whole thing's.
+func _outran_ch(chans: Array, t: float) -> bool:
+	var baked := baked_to()
+	if t <= baked:
+		return false
+	for ch in chans:
+		for e in work._chan.get(ch, []):
+			if float((e as Dictionary)["s1"]) >= baked and float((e as Dictionary)["s0"]) <= t:
+				return true
+	return false
+
+
+## How far into a rehearsal (its [param times], [method rehearse]) a check of acts [param names] bakes what is in things
+## ([method TablePhysics.report]): the end of the last of them and what it set falling - 0 for none.
+static func checks_reach(times: Dictionary, names: Array) -> float:
+	var t := 0.0
+	for nm in names:
+		if times.has(String(nm)):
+			t = maxf(t, float((times[String(nm)] as Array)[1]) + REPORT_AFTER)
+	return t

@@ -22,7 +22,7 @@ const FIELDS := {
 	"exposure": {"label": "Exposure", "type": "num", "default": 1.0,
 		"blurb": "The tonemapper's exposure ([Tonemaps]); none: the environment part sets it."},
 	"glow": {"label": "Glow", "type": "map", "default": {},
-		"blurb": "A glow round what is brightest, `{intensity, bloom, threshold}` (none: no glow)."},
+		"blurb": "A glow round what is brightest, `{intensity, bloom, threshold, strength, hdr_scale, blend, levels}` - `blend` \"additive\", \"screen\", \"softlight\", \"replace\" or \"mix\", `levels` each level's share from the finest (none: no glow)."},
 	"fog": {"label": "Fog", "type": "map", "default": {},
 		"blurb": "A fog through the world, `{color: [r, g, b], density}` (none: no fog; the environment part's own fog is its)."},
 	"eye": {"label": "Eye", "type": "vec3", "default": [0.0, 1.3, 0.0], "blurb": "Where the eye stands (meters, the world's)."},
@@ -36,6 +36,11 @@ const FIELDS := {
 		"blurb": "How thick the room's walls, floor and ceiling are (meters)."},
 }
 
+
+## A glow's blend by name.
+const GLOW_BLENDS := {"additive": Environment.GLOW_BLEND_MODE_ADDITIVE, "screen": Environment.GLOW_BLEND_MODE_SCREEN,
+	"softlight": Environment.GLOW_BLEND_MODE_SOFTLIGHT, "replace": Environment.GLOW_BLEND_MODE_REPLACE,
+	"mix": Environment.GLOW_BLEND_MODE_MIX}
 
 var _stage: SubViewport = null
 var _placeholder: GhostScene = null
@@ -65,6 +70,13 @@ func mount(st: SubViewport) -> void:
 		env.glow_intensity = float(glow.get("intensity", 0.8))
 		env.glow_bloom = float(glow.get("bloom", 0.0))
 		env.glow_hdr_threshold = float(glow.get("threshold", 1.0))
+		env.glow_strength = float(glow.get("strength", env.glow_strength))
+		env.glow_hdr_scale = float(glow.get("hdr_scale", env.glow_hdr_scale))
+		if glow.has("blend"):
+			env.glow_blend_mode = GLOW_BLENDS[String(glow["blend"])]
+		var levels: Array = glow.get("levels", []) if glow.get("levels") is Array else []
+		for i in mini(levels.size(), 7):
+			env.set_glow_level(i, float(levels[i]))
 	var fog: Dictionary = setting("fog") if setting("fog") is Dictionary else {}
 	if not fog.is_empty():
 		env.fog_enabled = true
@@ -147,6 +159,16 @@ func _exit_tree() -> void:
 		for k in _stage_was:
 			_stage.set(k, _stage_was[k])
 	_stage_was = {}
+
+
+## Back on its stage after leaving it (a table built away on a worker, the whole format out of the tree meanwhile): the stage set
+## as every 3D world sets it again.
+func _enter_tree() -> void:
+	if _stage == null or not is_instance_valid(_stage) or not _stage_was.is_empty():
+		return
+	for k in WorldStage.STAGE:
+		_stage_was[k] = _stage.get(k)
+		_stage.set(k, WorldStage.STAGE[k])
 
 
 ## Where format [param key]'s eye stands, what it looks at and its lens, as its definition's world part writes them.

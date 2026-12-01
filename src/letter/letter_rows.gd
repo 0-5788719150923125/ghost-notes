@@ -49,6 +49,7 @@ var _installing := ""            # what the ink step waits to be installed, "" f
 var _section: Section = null
 
 var _desk: DeskRows              # which desk, its light, what is on it, the index cards' words
+var _parts_rows: PartRows = null # the Format card's generic rows the desk's are kept on ([PartRows])
 var _writer: AgentPick
 
 
@@ -65,6 +66,7 @@ static func for_note(ctx: Dictionary) -> LetterRows:
 			doc.moved.connect(func(_from: String, to: String) -> void: card._sketches.dir = LetterSketches.folder_of(to))
 	else:
 		card._sketches = LetterSketches.new()
+	card._parts_rows = ctx.get("parts_rows") as PartRows
 	card._build()
 	# what is on its desk, on the Props card ([DeskProps])
 	if card._panel != null:
@@ -294,10 +296,10 @@ func _say(text: String) -> void:
 
 func _build() -> void:
 	add_theme_constant_override("separation", 8)
-	_desk = DeskRows.new(hand_seed, "the note's own desk, the same every time")
+	# (which desk and its cards' words are the Format card's generic rows, [DeskLookPart]; what is on it the Props card's)
+	_desk = DeskRows.new(hand_seed, "", _parts_rows)
 	_desk.changed.connect(_touch)
 	_desk.redress.connect(_redress_live)
-	add_child(_desk)
 
 	_writer = AgentPick.writer(("Who draws the letter's sketches: each one's words, turned into a drawing the "
 		+ "pen makes. Takes effect at the next Generate or ⟳."),

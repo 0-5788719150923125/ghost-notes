@@ -187,10 +187,9 @@ const THING_LAYER := 1 << 1
 ## The intro's focus pull: it starts this long before the reading opens and takes this long after it
 ## (seconds) - the opening every show at a table or a desk shares ([ShowOpening]).
 const FOCUS_PULL := ShowOpening.FOCUS_PULL
-## Lead and tail around each action group, as the tablet's: a beat after the last word before
-## the cards move, and they are still a beat before the next word.
-const LEAD := 0.25
-const TAIL := 0.2
+## Lead and tail around each action group: as its placing part places them, which the plan sizes the script's rests by.
+const LEAD := ReadingFollower.GAP_LEAD
+const TAIL := ReadingFollower.GAP_TAIL
 
 const FOIL_SHADER := """
 shader_type spatial;
@@ -282,9 +281,11 @@ var _waiting := false               # this table has the show's time waiting for
 ## What the episode decided ([TablePlan]): written when it loads, read by everything after.
 var _plan := TablePlan.new()
 var _source := ""                   # the reading's script
-var _follow := ReadingFollower.new()
+## The words as heard and matched to the script's: the spine's ([SpinePart], the part before it in its definition).
+var _follow: ReadingFollower:
+	get:
+		return spine().follower
 var _sched: Array = []
-var _built_n := -1
 var _built_key := ""             # the episode the table standing was built for ([method _seek_to])
 var _released := false           # let go by the session that had it ([method release]) - what makes the next reading of it a seek
 var _key := ""
@@ -292,7 +293,6 @@ var _now := 0.0
 var _backs := {}                      # printing name ("" the deck's own) -> {vp, canvas, mat}: each printing's back
 var _printed: Array = []              # per drawn card, when its text is on its back: {vp, canvas, mat}
 
-var _placeholder: GhostScene
 var _root3: Node3D
 var _cam: Camera3D
 var _free := false                   # the eye let go of for a free look ([method free_look])
@@ -318,7 +318,6 @@ var _lights: Array = []
 var _lum := PackedFloat32Array()      # the table's linear luminance where candles may stand (LUM_RECT); empty: not yet built
 var _deck_gone := 0                   # deck meshes gone from the deck (a jumper thrown out of a wash)
 var _table_mt := -2                   # the table file's time when it was last built (-1: none)
-var _stage_was := {}                  # the stage's own settings, given back on leaving it
 var _deck: Array = []               # a MeshInstance3D per deck card (TablePlan.deck_n), bottom first
 var _rummage_card: MeshInstance3D    # a search's card where the box keeps none for it (a tin's flat deck, one pile)
 var _cards: Array = []              # one MeshInstance3D per drawn card
@@ -439,18 +438,10 @@ var _est := PackedFloat32Array()      # each spoken word's estimated time ([meth
 
 # --- mount -----------------------------------------------------------------------------------
 
-func mount(st: SubViewport) -> void:
-	_stage_was = {}
-	for key in WorldStage.STAGE:
-		_stage_was[key] = st.get(key)
-		st.set(key, WorldStage.STAGE[key])
+func mount(_st: SubViewport) -> void:
 	# the intro's bokeh: round, and fine enough to be a lens rather than a smear
 	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_CIRCLE)
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH, true)
-	_placeholder = GhostScene.new()
-	_placeholder.init_with_seed(1, "drift")
-	_placeholder.visible = false
-	format.add_child(_placeholder)
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = 1.0
 	_build_world()
@@ -461,49 +452,17 @@ func mount(st: SubViewport) -> void:
 	format.add_child(_title)
 
 
+## The table's world is its definition's [WorldPart] (data/formats/table.json: the room's dark, the tonemapper at its exposure,
+## the bloom the foil and the flames bleed through, the eye's lens): the root its things stand under, the environment and the eye.
+## The eye keeps the frame's short side, and its lens's blur is kept for the intro ([method _tick_focus]) - the room is out of
+## focus by its own picture's blur ([constant ROOM_SHADER]), never by depth of field, which draws a band along the table's far
+## edge.
 func _build_world() -> void:
-	_root3 = Node3D.new()
-	add_child(_root3)
-	_env = Environment.new()
-	_env.background_mode = Environment.BG_COLOR
-	_env.background_color = Color(0.02, 0.018, 0.02)
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.5, 0.46, 0.44)
-	_env.ambient_light_energy = 0.18
-	# The tonemapper, as the Look has it ([Tonemaps]): Filmic unless a note picks another, at the exposure tuned under Filmic
-	Tonemaps.dress(_env, 0.82)
-	_env.adjustment_enabled = true
-	# The bloom the foil and the flames bleed through: only what is brighter than white glows
-	_env.glow_enabled = true
-	_env.glow_normalized = false
-	_env.glow_intensity = 0.75
-	_env.glow_strength = 1.0
-	_env.glow_bloom = 0.0
-	_env.glow_hdr_threshold = 1.25
-	_env.glow_hdr_scale = 2.0
-	_env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	_env.set_glow_level(0, 0.0)
-	_env.set_glow_level(1, 0.6)
-	_env.set_glow_level(2, 1.0)
-	_env.set_glow_level(3, 0.8)
-	_env.set_glow_level(4, 0.4)
-	# Bounce light, as the Graphics panel has it (off unless chosen: it changes the look)
-	Graphics.dress(_env)
-	_cam = Camera3D.new()
-	_cam.fov = VFOV
+	_root3 = format.world_root
+	_env = format.world_env
+	_cam = format.world_camera
 	_cam.keep_aspect = Cameras.keep(aspect())
-	_cam.near = 0.02
-	_cam.far = 40.0
-	_cam.environment = _env
-	# The room is out of focus: the table is where the eye is, and a painted room far behind it reads as a place rather
-	# than as a picture of one. Not by depth of field: a far blur behind the table draws a band along its far edge,
-	# where the sharp table and the blurred room bleed into each other. The room's own picture is drawn through a lens
-	# blur instead ([constant ROOM_SHADER]), which is also cheaper; the lens's blur is kept for the intro, when the
-	# whole table is out of focus ([method _tick_focus]).
-	_attrs = CameraAttributesPractical.new()
-	_attrs.dof_blur_far_enabled = false
-	_cam.attributes = _attrs
-	_root3.add_child(_cam)
+	_attrs = _cam.attributes as CameraAttributesPractical
 
 	_lamp = SpotLight3D.new()
 	_lamp.light_energy = 1.6
@@ -633,14 +592,6 @@ func _foil_material(tex: Texture2D) -> ShaderMaterial:
 
 # --- the Format contract -----------------------------------------------------------------------
 
-func owns_cast() -> bool:
-	return true
-
-
-func take_over(_outgoing: GhostScene) -> GhostScene:
-	return _placeholder
-
-
 func owns_bookend() -> bool:
 	return true
 
@@ -682,9 +633,6 @@ func _exit_tree() -> void:
 	# the physics' own thread stopped with it (what is asked after bakes on the caller's thread: [method TablePhysics.clear])
 	if _work != null and _work.physics != null:
 		_work.physics.clear()
-	if stage != null and is_instance_valid(stage) and not _stage_was.is_empty():
-		for key in _stage_was:
-			stage.set(key, _stage_was[key])
 
 
 func on_stage_resized(_size: Vector2) -> void:
@@ -709,6 +657,26 @@ func episode_report() -> Dictionary:
 		return {}
 	return {"dir": String(_plan.pay.get("dir", "")), "show": String(_plan.pay.get("show", "")),
 		"seed": int(_plan.pay.get("seed", 0)), "at": snappedf(_now, 0.01)}
+
+
+## The spine, the part that follows the words heard ([SpinePart]).
+func spine():
+	return format.part_by("spine")
+
+
+## The script's words [param spoken] followed from word [param from] (-1 from the top), its acts handed to the placing part and
+## none placed: a mid-way start's past just before 0 ([member ReadingFollower.near_past]).
+func _follow_from(spoken: PackedStringArray, from: int) -> void:
+	_follow.near_past = true
+	spine().follow_words(spoken, PackedByteArray(), from, _est)
+	format.part_by("gaps").take_acts(_plan.parse.get("actions", []) if not _plan.parse.is_empty() else [])
+	_sched = []
+
+
+## Where the acts fell, from the placing part, handed to the work ([method Work.schedule]): asked by the spine each time it plans.
+func planned_first() -> void:
+	_sched = format.part_by("gaps").schedule()
+	_work.schedule(_sched, _plan.parse, _follow.said0, _follow.said1, _est, _now)
 
 
 func advance(_features, delta: float, _bookend: float) -> void:
@@ -741,13 +709,10 @@ func advance(_features, delta: float, _bookend: float) -> void:
 			_build_table()
 			_plan_moves()
 	if not _plan.parse.is_empty() and _subs != null and is_instance_valid(_subs):
-		_follow.extend(_subs.words)
+		# the words heard handed to the spine, which has its placing part place the acts where more came ([method planned_first])
 		_now = _subs.now() + _follow.offset
-		var n := _follow.map.size()
-		if n != _built_n:
-			_built_n = n
-			_sched = _follow.place(_plan.parse["actions"], maxf(feed.intro_hold, 0.6), LEAD, TAIL)
-			_work.schedule(_sched, _plan.parse, _follow.said0, _follow.said1, _est, _now)
+		spine().take_words(_subs.words, false)
+		_now = _subs.now() + _follow.offset
 	# up from black as the session starts, down to it after the last word - the table owns its
 	# bookend, so the Director's whole-take fade is not used; an outro mark's fade still is
 	_env.adjustment_brightness = clampf(clampf(t / 1.2, 0.0, 1.0) * _end_fade(_now) * feed.live_fade, 0.0, 1.0)
@@ -835,10 +800,7 @@ func _make_episode(d: Dictionary, pay: Dictionary, src: String, hold: float) -> 
 	_est = _word_times(spoken)
 	# ...a mid-way start's past just before 0 ([member ReadingFollower.near_past]): what its acts did is baked before the first
 	# frame
-	_follow.near_past = true
-	_follow.reset(spoken, _plan.start_si, _est)
-	_built_n = -1
-	_sched = []
+	_follow_from(spoken, _plan.start_si)
 	var t0 := Time.get_ticks_msec()
 	_build_episode()
 	print("ghost: card table - %s #%d, %d cards, %d actions, %d things (built in %d ms%s)"
@@ -858,16 +820,23 @@ func _build_away(d: Dictionary, pay: Dictionary, src: String, hold: float) -> vo
 	if _work != null and _work.physics != null:
 		_work.physics.clear()
 	_drop_probe()
-	_away_from = get_parent()
-	_away_at = get_index()
+	var away := _away_node()
+	_away_from = away.get_parent()
+	_away_at = away.get_index()
 	_away = true
 	aside = true
 	live_build = true
-	_away_from.remove_child(self)
+	_away_from.remove_child(away)
 	if feed != null and not _waiting:
 		_waiting = true
 		feed.wait_for(WAIT_FOR, true)
 	_build_task = WorkerThreadPool.add_task(_make_episode.bind(d, pay, src, hold), false, "the episode's table")
+
+
+## What leaves the tree while the table is built on a worker: its whole format, its world with it (the eye and the environment the
+## build sets are its [WorldPart]'s) - the part alone where no format holds it.
+func _away_node() -> Node:
+	return format if format != null and (format.get_parent() != null or _away) else self
 
 
 ## A table built on a worker, done (waited for, if it is not yet: a session let go mid-build) and put back where it stood.
@@ -879,8 +848,9 @@ func _settle_away() -> void:
 	aside = false
 	live_build = false
 	if _away_from != null and is_instance_valid(_away_from):
-		_away_from.add_child(self)
-		_away_from.move_child(self, mini(_away_at, _away_from.get_child_count() - 1))
+		var away := _away_node()
+		_away_from.add_child(away)
+		_away_from.move_child(away, mini(_away_at, _away_from.get_child_count() - 1))
 	if _probe == null:
 		_make_probe()
 	_away = false
@@ -924,7 +894,7 @@ func _seek_to(d: Dictionary) -> void:
 		elif si < _est.size():
 			at = _est[si]
 	_follow.seek(si, at, _est)
-	_built_n = -1
+	spine().built_n = -1
 	_work._last_now = -INF
 	# ...and what lies ahead of it has not begun, in this reading: each is placed again by its words as they come - the same
 	# place, where the voice says them as it did; and a stretch only guessed at before, now heard, moves them where it should
@@ -958,10 +928,7 @@ func _restart() -> void:
 	var spoken: PackedStringArray = _plan.parse.get("spoken", PackedStringArray())
 	_plan.hold = feed.intro_hold
 	_est = _word_times(spoken)
-	_follow.near_past = true
-	_follow.reset(spoken, -1, _est)
-	_built_n = -1
-	_sched = []
+	_follow_from(spoken, -1)
 	_work._last_now = -INF
 	_work._begun = {}
 	_work._full = true
@@ -2831,7 +2798,7 @@ func _taken_before(k: int) -> int:
 func _spin_card() -> int:
 	if not _spin_wanted:
 		return -1
-	var key := "%d|%d" % [_built_n, _sched.size()]
+	var key := "%d|%d" % [spine().built_n, _sched.size()]
 	if key == _spin_key:
 		return _spin_k
 	_spin_key = key

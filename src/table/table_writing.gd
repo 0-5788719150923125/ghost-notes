@@ -47,6 +47,22 @@ func work_kept() -> bool:
 	return true
 
 
+## A write by a pen seen brings the pen with it: its nib on the ink as it goes down ([method _pen_nib]).
+func work_more_tracks(act: Dictionary, kept: Array) -> Array:
+	var out: Array = []
+	for tr in kept:
+		if String((tr as Dictionary)["law"]) == "write" and (tr as Dictionary).has("with"):
+			var pen: Dictionary = _pen_track(act, tr as Dictionary)
+			if not pen.is_empty():
+				out.append(pen)
+	return out
+
+
+## Every act taken: what is written on each sheet laid out.
+func work_acts_read() -> void:
+	_order_writing()
+
+
 ## A sheet written on changes as its words are written.
 func work_restless(wi: int) -> bool:
 	return work._writing.has(wi)
@@ -172,7 +188,7 @@ func _order_writing() -> void:
 	# right
 	for pair in points:
 		if (pair[1] as Dictionary).has("_ch") and not (pair[1] as Dictionary).has("_tip"):
-			work._tool_ends(pair[1] as Dictionary)
+			_tool_ends(pair[1] as Dictionary)
 		var why := _find_pointed(pair[1] as Dictionary)
 		if not why.is_empty():
 			work.notes.append("%s: %s" % [String(pair[0]), why])
@@ -319,3 +335,42 @@ func pages_for_twin() -> Dictionary:
 		if (work._writing[wi] as Dictionary).has("page"):
 			out[wi] = {"page": {"layout": ((work._writing[wi] as Dictionary)["page"] as Dictionary)["layout"]}}
 	return out
+
+
+## The pen that writes [param tr] (its `with`, "thing" or "thing/part"), as a track of act [param act] on
+## the pen's own pose - its nib where the ink goes down ([method _pen_nib]) - or `{}`, said, where there
+## is no such pen.
+func _pen_track(act: Dictionary, tr: Dictionary) -> Dictionary:
+	var said := String(tr["with"])
+	var cut := said.find("/")
+	var pen := {"law": "pen", "thing": said.substr(0, cut) if cut >= 0 else said, "between": tr.get("between", Vector2(0.0, 1.0)),
+		"_write": tr}
+	if cut >= 0:
+		pen["part"] = said.substr(cut + 1)
+	var why: String = work._resolve(pen)
+	if not why.is_empty():
+		work.notes.append("%s: its pen - %s" % [String(act["name"]), why])
+		return {}
+	pen.erase("_copies")
+	_tool_ends(pen)
+	return pen
+
+
+## A held tool's ends, found once as the table is built and kept on its track [param tr] (`_tip`, `_grip`:
+## its node's space) - by a painter of its own ([method TablePaint.tool_of]: its points `tip` and `grip`,
+## else the ends of its length), so the bake's twin, which poses it on another thread, never reads the
+## tool's nodes while the app's thread moves them.
+func _tool_ends(tr: Dictionary) -> void:
+	var tool := TablePaint.new(work).tool_of(String(tr["_ch"]), tr)
+	tr["_tip"] = tool.get("tip", Vector3.ZERO)
+	tr["_grip"] = tool.get("grip", Vector3.UP * 0.1)
+	# ...a whole thing held by a point one of its parts names (a pen's nib on its body): that point, in the thing's own space
+	if tr.has("_ti") and not tr.has("_wi"):
+		var ti := int(tr["_ti"])
+		var inv := work._world_of((work.things[ti] as Dictionary)["node"]).affine_inverse()
+		for wi in (work.things[ti] as Dictionary)["works"]:
+			var pts: Dictionary = ((work.works[wi] as Dictionary)["w"] as Dictionary).get("points", {})
+			for k in pts:
+				if String(k).to_lower() in ["tip", "grip"]:
+					tr["_" + String(k).to_lower()] = inv \
+						* (work._world_of((work.works[wi] as Dictionary)["node"]) * (pts[k] as Vector3))

@@ -116,11 +116,12 @@ func _run() -> void:
 		vp.size = TablePreview.SHEET
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		get_tree().root.add_child(vp)
-		var m = TablePreview._load(TablePreview.MEDIUM)
+		var mf := Format.make(TablePreview.MEDIUM)
+		var m = mf.part_by("table")
 		# a preview's table, as the worker's is: nothing out of the shot hidden ([method TablePart.hide_idle])
 		m.hides_idle = false
-		m.mount(vp)
-		m.bind_captions(prev._doc)
+		mf.mount(vp)
+		mf.bind_captions(prev._doc)
 		m._key = ""
 		await get_tree().process_frame
 		var frame_at := Time.get_ticks_msec()
@@ -156,11 +157,12 @@ func _run() -> void:
 	stage.own_world_3d = true
 	stage.size = TablePreview.SHEET
 	get_tree().root.add_child(stage)
-	var lm = TablePreview._load(TablePreview.MEDIUM)
-	lm.mount(stage)
+	var lf := Format.make(TablePreview.MEDIUM)
+	var lm = lf.part_by("table")
+	lf.mount(stage)
 	var live := LiveDoc.new()
 	live.document = prev._doc.document
-	lm.bind_captions(live)
+	lf.bind_captions(live)
 	await get_tree().process_frame
 	_time(true)
 	var l0 := Time.get_ticks_msec()

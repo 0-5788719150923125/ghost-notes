@@ -927,7 +927,7 @@ func _looks() -> void:
 		var until := 9.0 + 0.5 * float(k)
 		for forced in [true, false]:
 			format._spin_wanted = forced
-			format._spin_key = "%d|%d" % [format._built_n, format._sched.size()]
+			format._spin_key = "%d|%d" % [format.spine().built_n, format._sched.size()]
 			format._spin_k = k if forced else -1
 			var spun := false
 			var prev2 := 0.0

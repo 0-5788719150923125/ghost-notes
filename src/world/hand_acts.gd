@@ -19,25 +19,44 @@ class_name HandActs
 ##
 ## Test: tests/studio/studio_script_check.gd.
 
-## What an act does. `things` what it can be done to (the first its own), `tool` what does it (contact.py's materials),
-## `secs` how long it takes when its mark gives none.
+## What an act does. `things` what it can be done to (the first its own), `tool` what does it (contact.py's materials), `secs` how
+## long it takes when its mark gives none, and the motion it is made of: its `strokes` (their pace in cycles a second, half a
+## stroke `reach` in m, how hard `press` in N) or its `taps` (taps a second in a roll `rate`, the most in a roll `group`, the rest
+## between rolls `gap` in s, the speed landing `speed` in m/s, how far off between rolls `hover` in m) - each moved by its `law`
+## ([constant VerbLaws.LAWS]; the circles pattern by `circles`). What lays it where it is done its own way (`lays`, a layer below,
+## unless the thing is one of the kinds it names in `not_on`); else what it is done to says ([constant SURFACES]).
 const VERBS := {
 	"rub": {"label": "Rub", "blurb": "Fingertips rubbed over it: on the windscreen a deep, soft sweep that rises and roughens as they go faster; on a hard thing its grain under a soft fingertip.",
-		"tool": "skin", "secs": 14.0},
+		"tool": "skin", "secs": 14.0, "law": "strokes", "strokes": {"pace": 1.5, "reach": 0.024, "press": 1.1}},
 	"brush": {"label": "Brush", "blurb": "The powder brush swept over it: on the windscreen a soft, airy swish and crackle; on the camera's lens, quiet and far from the microphone.",
-		"tool": "bristle", "secs": 14.0},
+		"tool": "bristle", "secs": 14.0, "law": "strokes", "strokes": {"pace": 1.1, "reach": 0.03, "press": 1.0},
+		"lays": "_brush_on", "not_on": ["pair"]},
 	"scratch": {"label": "Scratch", "blurb": "Fingernails scratched over it, quick and short: on the windscreen a crisp, dense crackle over a deep rumble; on a hard thing a bright scratch that rings it.",
-		"tool": "nail", "secs": 10.0},
+		"tool": "nail", "secs": 10.0, "law": "strokes", "strokes": {"pace": 2.9, "reach": 0.011, "press": 0.9}},
 	"tap": {"label": "Tap", "blurb": "Tapped in rolls of two to five with rests between: a nail's click and what the thing rings with - the camera's hollow plastic, the microphone's metal body, a wooden block; on the windscreen a soft thump.",
-		"tool": "nail", "secs": 8.0},
+		"tool": "nail", "secs": 8.0, "law": "taps", "taps": {"rate": 6.5, "group": 4, "gap": 0.55, "speed": 0.38},
+			"lays": "_tap"},
 	"scrape": {"label": "Scrape", "blurb": "One wooden block slid along the other: a rasp that rises with the speed, and a creak where it goes slow and presses hard.",
-		"tool": "wood", "secs": 12.0},
+		"tool": "wood", "secs": 12.0, "law": "strokes", "strokes": {"pace": 1.0, "reach": 0.035, "press": 1.4},
+			"lays": "_scrape"},
 	"knock": {"label": "Knock",
 		"blurb": "The two wooden blocks struck together in rolls: a dry, quick knock, deep this close to the microphone.",
-		"tool": "wood", "secs": 8.0},
+		"tool": "wood", "secs": 8.0, "law": "taps", "taps": {"rate": 4.5, "group": 3, "gap": 0.55, "speed": 0.45, "hover": 0.03},
+		"lays": "_knock"},
 	"cup": {"label": "Cup",
 		"blurb": "Both hands closed round the windscreen, squeezing and turning: a deep pressure rumble in both ears at once.",
-		"tool": "skin", "secs": 12.0},
+		"tool": "skin", "secs": 12.0, "law": "strokes", "strokes": {"pace": 0.45, "reach": 0.012, "press": 2.6}, "lays": "_cup"},
+}
+## What a verb is laid on, by the kind of thing it is done to (its row's `kind`, [method kind_of]): the layer that lays the verb's
+## law on it (`lays`).
+const SURFACES := {
+	"ball": {"label": "The windscreen",
+		"blurb": "The fur ball round the microphone: the motion laid over its fur, the strands parted where a hand presses.",
+		"lays": "_on_fur"},
+	"pair": {"label": "The pair", "blurb": "The two blocks held up together: one carried on the other, the motion between them.",
+		"lays": "_on_block"},
+	"body": {"label": "A body", "blurb": "Any other thing: the motion laid on its surface where the hand reaches it.",
+		"lays": "_on_body"},
 }
 ## Where round the microphone, as the listener hears it: `at` a direction (x right, y up, z toward the viewer), or `sweep`
 ## for one that moves over the act.
@@ -87,11 +106,6 @@ const SOUND_MATERIALS := ["wood", "plastic", "metal", "glass", "fur", "skin", "n
 ## The words of a mark that are not a thing, side, pace, press or pattern: `under` (the words after it said over it) and a tool.
 const TOOLS := {"nails": "nail", "fingertips": "skin", "fingers": "skin"}
 
-## Each verb's own strokes: their pace (cycles a second), half a stroke (m), how hard (N).
-const STROKES := {"rub": [1.5, 0.024, 1.1], "brush": [1.1, 0.03, 1.0], "scratch": [2.9, 0.011, 0.9], "cup": [0.45, 0.012, 2.6],
-	"scrape": [1.0, 0.035, 1.4]}
-## A tap's own: taps a second in a roll, the most in a roll, the rest between rolls (s), its speed landing (m/s).
-const TAPS := {"rate": 6.5, "group": 4, "gap": 0.55, "speed": 0.38}
 ## How long the blocks take to be brought and taken back (s: two hands, one after the other, [constant HANDS_APART] apart), and
 ## how it eases ([method _carry]: brought, most of the way covered early and the last of it drifted in).
 const BLOCK_COME := 3.0
@@ -202,25 +216,13 @@ static func make(act_in: Dictionary, geo: Dictionary, horizon := -1.0) -> Dictio
 		"come_late": {}, "go_late": {}, "tracks": {}, "touches": [], "shake": {},
 			"sound": {"secs": secs, "tail": 0.0 if open else TAIL,
 		"lane_rate": Gesture.RATE, "contacts": [], "hits": []}}
-	match verb:
-		"tap":
-			_tap(act, thing, secs, geo, out)
-		"knock":
-			_knock(act, secs, geo, out)
-		"scrape":
-			_scrape(act, secs, geo, out)
-		"cup":
-			_cup(act, secs, geo, out)
-		_:
-			var kind := kind_of(geo, thing)
-			if verb == "brush" and kind != "pair":
-				_brush_on(act, thing, secs, geo, out)
-			elif kind == "ball":
-				_on_fur(act, verb, secs, geo, out)
-			elif kind == "pair":
-				_on_block(act, verb, secs, geo, out)
-			else:
-				_on_body(act, verb, thing, secs, geo, out)
+	# laid as its verb's row says, else as what it is done to does ([constant SURFACES])
+	var row: Dictionary = VERBS[verb]
+	var kind := kind_of(geo, thing)
+	var lays := String(row.get("lays", ""))
+	if lays.is_empty() or (row.get("not_on", []) as Array).has(kind):
+		lays = String((SURFACES.get(kind, SURFACES["body"]) as Dictionary)["lays"])
+	(HandActs as Script).call(lays, act, verb, thing, secs, geo, out)
 	return out
 
 
@@ -290,12 +292,12 @@ static func _tool(act: Dictionary, own: String) -> String:
 	return t if not t.is_empty() else own
 
 
-## The strokes [param act] asks for, over its verb's own ([constant STROKES]).
+## The strokes [param act] asks for, over its verb's own ([constant VERBS] `strokes`; a verb with none, the rub's).
 static func stroke_opts(act: Dictionary, verb: String) -> Dictionary:
-	var own: Array = STROKES.get(verb, STROKES["rub"])
-	var pace := float(own[0])
-	var reach := float(own[1])
-	var press := float(own[2])
+	var own: Dictionary = (VERBS.get(verb, {}) as Dictionary).get("strokes", VERBS["rub"]["strokes"])
+	var pace := float(own["pace"])
+	var reach := float(own["reach"])
+	var press := float(own["press"])
 	var pace_k := 1.0
 	var to_k := 1.0
 	for p in act.get("paces", []):
@@ -306,11 +308,11 @@ static func stroke_opts(act: Dictionary, verb: String) -> Dictionary:
 	press *= float((PRESSES.get(pr, {}) as Dictionary).get("press", 1.0))
 	var pat := String(act.get("pattern", ""))
 	reach *= float((PATTERNS.get(pat, {}) as Dictionary).get("reach", 1.0))
-	return {"pace": pace * pace_k, "pace_to": pace * pace_k * to_k, "reach": reach, "arc": reach * 0.2, "press": press,
-		"press_to": press, "circles": pat == "circles", "breaks": 0.04, "open": bool(act.get("_open", false)), "ramp": RAMP} \
-		if bool(act.get("_open", false)) \
-			else {"pace": pace * pace_k, "pace_to": pace * pace_k * to_k, "reach": reach, "arc": reach * 0.2,
-		"press": press, "press_to": press, "circles": pat == "circles", "breaks": 0.04}
+	var law := "circles" if pat == "circles" else String((VERBS.get(verb, {}) as Dictionary).get("law", "strokes"))
+	return {"law": law, "pace": pace * pace_k, "pace_to": pace * pace_k * to_k, "reach": reach, "arc": reach * 0.2,
+		"press": press, "press_to": press, "circles": pat == "circles", "breaks": 0.04, "open": bool(act.get("_open", false)),
+		"ramp": RAMP} if bool(act.get("_open", false)) else {"law": law, "pace": pace * pace_k, "pace_to": pace * pace_k * to_k,
+		"reach": reach, "arc": reach * 0.2, "press": press, "press_to": press, "circles": pat == "circles", "breaks": 0.04}
 
 
 ## Where round the microphone side [param side] is, [param s] of the way through the act (a unit direction, the listener's).
@@ -371,9 +373,9 @@ static func tangents(d: Vector3) -> Array:
 
 # --- the windscreen, with hands nobody sees ------------------------------------------------------------------------------
 
-static func _on_fur(act: Dictionary, verb: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
+static func _on_fur(act: Dictionary, verb: String, _thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
-	var g := Gesture.strokes(seed, secs, stroke_opts(act, verb))
+	var g := VerbLaws.strokes(seed, secs, stroke_opts(act, verb))
 	var tool := _tool(act, String(VERBS[verb]["tool"]))
 	var lis: Transform3D = geo["listener"]
 	var r := float(geo["fur_r"])
@@ -404,7 +406,7 @@ static func _on_fur(act: Dictionary, verb: String, secs: float, geo: Dictionary,
 		"lanes": _lanes(here, sp, press)})
 
 
-static func _cup(act: Dictionary, secs: float, geo: Dictionary, out: Dictionary) -> void:
+static func _cup(act: Dictionary, _verb: String, _thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
 	var lis: Transform3D = geo["listener"]
 	var r := float(geo["fur_r"])
@@ -412,7 +414,7 @@ static func _cup(act: Dictionary, secs: float, geo: Dictionary, out: Dictionary)
 	for hand in 2:
 		var o := stroke_opts(act, "cup")
 		o["circles"] = true
-		var g := Gesture.strokes(seed + 31 * hand, secs, o)
+		var g := VerbLaws.strokes(seed + 31 * hand, secs, o)
 		var side := Vector3(-1.0 if hand == 0 else 1.0, 0.05, 0.15).normalized()
 		var u: PackedFloat32Array = g["u"]
 		var w: PackedFloat32Array = g["w"]
@@ -443,11 +445,11 @@ static func _cup(act: Dictionary, secs: float, geo: Dictionary, out: Dictionary)
 
 ## The brush brought from where it rests, swept over [param thing] (the windscreen, the lens, the camera's body or the
 ## microphone's), and taken back.
-static func _brush_on(act: Dictionary, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
+static func _brush_on(act: Dictionary, _verb: String, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
 	var lis: Transform3D = geo["listener"]
 	var work := maxf(secs - COME - (0.0 if bool(act["_open"]) else GO), WORK_LEAST)
-	var g := Gesture.strokes(seed, work, stroke_opts(act, "brush"))
+	var g := VerbLaws.strokes(seed, work, stroke_opts(act, "brush"))
 	var u: PackedFloat32Array = g["u"]
 	var w: PackedFloat32Array = g["w"]
 	var press: PackedFloat32Array = g["press"]
@@ -603,18 +605,18 @@ static func _round_the_windscreen(xfs: Array, geo: Dictionary, tip_v: Vector3, h
 
 # --- taps --------------------------------------------------------------------------------------------------------------
 
-static func _tap(act: Dictionary, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
+static func _tap(act: Dictionary, _verb: String, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
 	var lis: Transform3D = geo["listener"]
 	var tool := _tool(act, String(row_of(geo, thing).get("tapped_by", VERBS["tap"]["tool"])))
 	var kind := kind_of(geo, thing)
-	var o := TAPS.duplicate()
+	var o: Dictionary = (VERBS["tap"]["taps"] as Dictionary).duplicate()
 	for p in act.get("paces", []):
 		o["rate"] = float(o["rate"]) * float((PACES.get(String(p), {}) as Dictionary).get("pace", 1.0))
 	o["speed"] = float(o["speed"]) * float((PRESSES.get(String(act.get("press", "")), {}) as Dictionary).get("press", 1.0))
 	var start := BLOCK_COME if kind == "pair" else 0.0
 	var work := maxf(secs - ((BLOCK_COME + (0.0 if bool(act["_open"]) else BLOCK_GO)) if kind == "pair" else 0.0), WORK_LEAST)
-	var tp := Gesture.taps(seed, work, o)
+	var tp := VerbLaws.taps(seed, work, o)
 	var hits: Array = tp["hits"]
 	var lift: PackedFloat32Array = tp["lift"]
 	var spot := {}
@@ -682,16 +684,13 @@ static func _tap(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 		(out["sound"]["hits"] as Array).append(hit)
 
 
-static func _knock(act: Dictionary, secs: float, geo: Dictionary, out: Dictionary) -> void:
+static func _knock(act: Dictionary, _verb: String, _thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
 	var lis: Transform3D = geo["listener"]
 	var work := maxf(secs - BLOCK_COME - (0.0 if bool(act["_open"]) else BLOCK_GO), WORK_LEAST)
-	var o := TAPS.duplicate()
-	o["rate"] = 4.5
-	o["group"] = 3
-	o["speed"] = 0.45 * float((PRESSES.get(String(act.get("press", "")), {}) as Dictionary).get("press", 1.0))
-	o["hover"] = 0.03
-	var tp := Gesture.taps(seed, work, o)
+	var o: Dictionary = (VERBS["knock"]["taps"] as Dictionary).duplicate()
+	o["speed"] = float(o["speed"]) * float((PRESSES.get(String(act.get("press", "")), {}) as Dictionary).get("press", 1.0))
+	var tp := VerbLaws.taps(seed, work, o)
 	var held := _held(act, geo)
 	var b: Transform3D = held["b"]
 	var a: Transform3D = held["a"]
@@ -730,11 +729,11 @@ static func _knock(act: Dictionary, secs: float, geo: Dictionary, out: Dictionar
 			"at": [at_l.x, at_l.y, at_l.z], "body": body, "body2": body})
 
 
-static func _scrape(act: Dictionary, secs: float, geo: Dictionary, out: Dictionary) -> void:
+static func _scrape(act: Dictionary, _verb: String, _thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
 	var lis: Transform3D = geo["listener"]
 	var work := maxf(secs - BLOCK_COME - (0.0 if bool(act["_open"]) else BLOCK_GO), WORK_LEAST)
-	var g := Gesture.strokes(seed, work, stroke_opts(act, "scrape"))
+	var g := VerbLaws.strokes(seed, work, stroke_opts(act, "scrape"))
 	var held := _held(act, geo)
 	var b: Transform3D = held["b"]
 	var a: Transform3D = held["a"]
@@ -774,12 +773,12 @@ static func _scrape(act: Dictionary, secs: float, geo: Dictionary, out: Dictiona
 
 ## A block's face rubbed or scratched by a hand nobody sees: the top block of the stack brought up, held (nudged by the strokes,
 ## swayed by the hand holding it), taken back.
-static func _on_block(act: Dictionary, verb: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
+static func _on_block(act: Dictionary, verb: String, _thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
 	var lis: Transform3D = geo["listener"]
 	var open := bool(act["_open"])
 	var work := maxf(secs - BLOCK_COME - (0.0 if open else BLOCK_GO), WORK_LEAST)
-	var g := Gesture.strokes(seed, work, stroke_opts(act, verb))
+	var g := VerbLaws.strokes(seed, work, stroke_opts(act, verb))
 	var b: Transform3D = _held(act, geo)["b"]
 	var box := _block_box(geo)
 	var face := _block_face(geo)
@@ -812,7 +811,7 @@ static func _on_body(act: Dictionary, verb: String, thing: String, secs: float, 
 	var o := stroke_opts(act, verb)
 	o["press"] = float(o["press"]) * 0.6
 	o["press_to"] = o["press"]
-	var g := Gesture.strokes(seed, secs, o)
+	var g := VerbLaws.strokes(seed, secs, o)
 	var s := _surface_of(thing, geo)
 	var a1: Vector3 = s["along"]
 	var a2 := (s["normal"] as Vector3).cross(a1).normalized()

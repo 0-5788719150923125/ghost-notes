@@ -399,7 +399,7 @@ func work_pose(e: Dictionary, tau: float, d: float, T: float, from: Transform3D,
 
 func work_color(e: Dictionary, tau: float, d: float, _T: float) -> Color:
 	var tr: Dictionary = e["track"]
-	return cloud_at(tr["_with"], e["from"], tau, d, work._water_ml(tr)) if String(tr["law"]) == "cloud" else e["from"]
+	return cloud_at(tr["_with"], e["from"], tau, d, _water_ml(tr)) if String(tr["law"]) == "cloud" else e["from"]
 
 
 ## A thing taken: its skins to paint.
@@ -442,6 +442,51 @@ func work_tick_after(t: float) -> void:
 ## The painter stays the table's across sets.
 func work_kept() -> bool:
 	return true
+
+
+## What can be painted, its design element by element, and what paints, to the agents ([method Work.parts_report]).
+func work_report() -> PackedStringArray:
+	return PackedStringArray(report())
+
+
+## What act [param act] paints, and what no act paints yet ([method Work.check]).
+func work_said_of(act: Dictionary, t0: float, t1: float) -> PackedStringArray:
+	var out := said(act, t0, t1)
+	var left := unpainted()
+	if not left.is_empty() and out.size() > 0:
+		out.append("No act lays these elements yet: %s." % ", ".join(Array(left).map(func(x: String) -> String: return "\"%s\"" % x)))
+	return out
+
+
+## A painting tool meets what it paints and the pots, water and towel it goes to, at any depth ([method touches]).
+func work_meets(tr: Dictionary) -> Array:
+	return touches(tr) if String(tr.get("law", "")) == "paint" else []
+
+
+## A paint track keeps the act it paints for.
+func work_track_taken(act: Dictionary, tr: Dictionary) -> void:
+	if String(tr["law"]) == "paint":
+		tr["_act"] = String(act["name"])
+
+
+## A paint track found on what it paints ([method resolve]); a part's copies paint nothing together.
+func work_resolved(track: Dictionary) -> String:
+	if String(track["law"]) != "paint":
+		return ""
+	if String(track.get("_ch", "")).begins_with("g"):
+		return "a part's copies paint nothing together: name one (\"%s 1\")" % String(track.get("part", ""))
+	return resolve(track)
+
+
+## The water a brush is rinsed in clouds with what is rinsed out of it ([method cloud_at]).
+func work_more_tracks(_act: Dictionary, kept: Array) -> Array:
+	var out: Array = []
+	for tr in kept:
+		if String((tr as Dictionary)["law"]) == "paint" and (tr as Dictionary).has("rinse"):
+			var cloud: Dictionary = _cloud_of(tr as Dictionary)
+			if not cloud.is_empty():
+				out.append(cloud)
+	return out
 
 
 func _init(w: TableWork) -> void:
@@ -5842,3 +5887,45 @@ func unpainted() -> PackedStringArray:
 			if not _layers.has("%d|%s" % [si, String((e as Dictionary)["id"]).to_lower()]):
 				out.append(String((e as Dictionary)["id"]))
 	return out
+
+
+## Whether act [param a] paints ([TablePaint]).
+static func _paints(a: Dictionary) -> bool:
+	for t in a.get("tracks", []):
+		if String((t as Dictionary).get("law", "")) == "paint":
+			return true
+	return false
+
+
+## How much water cloud track [param tr] ([method _cloud_of]) clouds, milliliters: its vessel's as the
+## physics found it drawn, or a glass's ([constant TablePaint.WATER_ML]).
+func _water_ml(tr: Dictionary) -> float:
+	if work.physics != null:
+		for L in work.physics.liquids:
+			if int((L as Dictionary)["wi"]) == int(tr.get("_wi", -2)) and float((L as Dictionary)["built_v"]) > 0.0:
+				return float((L as Dictionary)["built_v"]) * 1e6
+	return TablePaint.WATER_ML
+
+
+## The water paint track [param tr] rinses its brush in, as a track of its own on the water's color - or
+## empty where what it names holds no liquid with a name.
+func _cloud_of(tr: Dictionary) -> Dictionary:
+	var rinse := String(tr.get("rinse", ""))
+	var ti := work._thing_named(rinse.get_slice("/", 0))
+	if ti < 0:
+		return {}
+	var want := rinse.get_slice("/", 1).to_lower() if rinse.contains("/") else ""
+	var liquid := int(Props.MATERIALS["liquid"]["code"])
+	for wv in (work.things[ti] as Dictionary)["works"]:
+		var wk: Dictionary = work.works[int(wv)]
+		var nm := String(wk["name"])
+		if nm.is_empty() or (not want.is_empty() and nm.to_lower() != want):
+			continue
+		for m in wk["mats"]:
+			var kd: Variant = (m as ShaderMaterial).get_shader_parameter("kind")
+			if kd != null and int(kd) == liquid:
+				var track := {"thing": String((work.things[ti] as Dictionary)["name"]), "part": nm, "state": "tint",
+					"law": "cloud",
+					"_with": tr}
+				return track if work._resolve(track).is_empty() else {}
+	return {}

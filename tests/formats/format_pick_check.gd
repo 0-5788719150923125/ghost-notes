@@ -164,12 +164,14 @@ func _run() -> void:
 	at_its_table._pick(at_its_table._keys.find("desk"))
 	await get_tree().process_frame
 	if not (own is EpisodeDeskRows) or String(desk_kept.get("use", "")) != "desk" \
-			or desk_kept.has("mood") or desk_kept.get("things") != two or not bare or not reshaped[0]:
+			or desk_kept.has("mood") \
+				or ((desk_kept.get("parts", {}) as Dictionary).get("desk_look", {}) as Dictionary).get("things") != two \
+			or not bare or not reshaped[0]:
 		print("vpick: FAILED - a table show at the desk: rows %s, block %s; at its table bare %s; a pick opened it again %s"
 			% [str(own), str(desk_kept), str(bare), str(reshaped[0])])
 		fails += 1
 	else:
-		print("vpick: at the desk, its own rows keep its things in the block (its light is the Environment's: a mood there is dropped); at the table none; a pick opens the note again")
+		print("vpick: at the desk, its desk's rows keep its things in the block's parts (its light is the Environment's: a mood there is dropped); at the table none; a pick opens the note again")
 	at_desk.free()
 	at_its_table.free()
 	# A table show in portrait (TikTok, next/cards.md): its table takes the frame, its block keeps it and gives it back; a

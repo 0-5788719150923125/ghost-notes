@@ -1,0 +1,88 @@
+# Formats as data - the matrix
+
+**Status.** What the formats-as-data migration (next/formats_as_data.md) has and what remains, one row a thing. ✅ done, 🟡 part
+way, ⬜ not begun, — not needed. Sizes are lines left in the code a row would move or empty; they shrink as rows land. The prose,
+the order and the why are next/formats_as_data.md's; this is the table to read at a glance.
+
+**Next.** The pop-up book first (its row below), then the rows marked "next" in order. **To judge:** what the pop-up book still
+lacks for a video beyond next/reading_formats.md's list, and when the Letter's pen can be watched again (the writing engine's merge moves it).
+
+## The framework
+
+| Primitive | Status | What it is |
+|---|---|---|
+| A format is a definition | ✅ | `data/formats/*.json` on the plain `Format`; no script extends it (docs.py `check_no_format_scripts`) |
+| Parts by key | ✅ | `FormatPart.PARTS` rows, a definition names them by key, never a path (docs/parts.md) |
+| A part asks another | ✅ | `Format.answerer` / `asked` (one answer in a definition, `check_framework`); `part_by` reaches one by key |
+| A part never names another's class | ✅ | `check_framework`; a book in another hand reaches it by `the_book` |
+| The document, once per change | ✅ | `FormatPart.took_document(doc, changed)`: each part told which keys changed |
+| A note's settings of its parts | ✅ | `PartRows` on the Format card: a row marked `note`, kept in the block's `parts`, migrated once by `was` (and read by `was` by the format from a document no card has moved yet, `Format._note_of`) |
+| The frame's order | ✅ | `before_advance`, `advance`, `after_advance` |
+| One act engine, members | ✅ | `Work` with `WorkMember`s (hooks for taking, building, scheduling, posing, solving); members held weakly; `TableWork` overrides nothing (the table's own is `TableSetup`, a member) |
+| Written acts read by `Work` | ✅ | `_take_acts` / `_resolve`: made safe, found on the set, each member's step a hook; a part's own acts say `found` |
+| The spine | ✅ | `SpinePart`: follows the heard words, has a placing part place the acts (`rests`, Dispatch's; `words`, Studio's; `gaps`, Table's), plans in phases (`planned_first`) |
+| Script grammars as data | 🟡 | `ScriptWalk` (`MARKS`, `classify`, `FENCES`, `VOICE`); readers on it in the format rows below |
+| Motion laws as data | 🟡 | `VerbLaws` (formula terms: strokes, circles; taps) read by `Work` through a point's `rub` (`WorkLaws.rub_at`), and `Motions.LAWS` (the table's, `rub` among them); next: Studio's surfaces as rows, so its verbs are `Work`'s tracks |
+| A format's folder holds no engine | ✅ | docs.py: no laws, verbs, act reader or scheduler outside `world/` (`ENGINE_DEFINES`); next: no `extends Work` there |
+| Every show with props audited | ✅ | `ShowAudit` via `audit_things`, held off the registry (`check_framework`) |
+
+## The formats
+
+| Format | Definition | Its own code left | Card | Script reader | Motion | Remains |
+|---|---|---|---|---|---|---|
+| Auto, Full frame | ✅ | — | — | — | — | — |
+| **Pop-up book** | ✅ desk look, world, set, environment, book, popup, book camera | `PopupPart` 757, popup tools and engineer ~700 (in `desk/`) | ✅ settings on `PartRows`; `PopupRows` its pipeline only | — (the book's layout) | — | the book cut into primitives (below); its files leave `desk/` with the rest |
+| Novel | ✅ world, book, book camera | `BookPart` 1,538 | ✅ generic | — | — | `BookPart` cut into: pages typeset, the bound book (stacks, leaves, turn), the page drawn |
+| Notebook | ✅ + notebook | `NotebookPart` 952 | ✅ generic | — | — | onto the book's primitives |
+| Comic | ✅ one part | `ComicPart` 1,120 + its camera and spread | ✅ generic | — | — | onto the book's primitives (pages, framing) |
+| Tablet | ✅ world, tablet reading | `TabletReadingPart` 1,587 | ✅ generic | ⬜ `TabletScript` 1,062 | — | its reader onto `ScriptWalk`; onto the book's primitives |
+| Likeness | ✅ one part | `LikenessPart` 778 | ✅ generic | — | — | little: a part of its own already |
+| Letter | ✅ spine, pen, opening, desk, letter | `DeskPart` 1,972, `LetterPart` 955 | ✅ desk look on `PartRows`; `LetterRows` its agent pick and sketches | 🟡 blocks on `ScriptWalk`; `LetterScript` 1,269 | 🟡 paces are `PenPart`'s choice (`DeskPace`, `LetterPace`) | the pen's plan generic, into `world/` (the writing merge below) |
+| Desk (lesson, episode) | ✅ + episode desk | `EpisodeDeskPart` 567 | ✅ as the Letter | 🟡 `DeskScript` 567 | 🟡 `EpisodePace` | as the Letter |
+| Dispatch | ✅ 25 parts, its devices in `world/` | `DispatchPart` 818, `DispatchSet` 3,094, screens 343, sounds 571 | ✅ its seed, makes and parts' rolls on `PartRows` (`DispatchPart`'s rows); `DispatchRows` its pipeline and what the script asks | ✅ `DispatchScript` on `ScriptWalk` | ✅ `Work` | `DispatchSet` into the layout merge; screens' faces as data; sounds as recipes |
+| Studio | ✅ all `world/` parts | `HandActs` 1,114, `ActPlan` 361 | ✅ its choices on `PartRows` (`SetPart`'s makes and places, `HandsPart`'s act takes, words and levels); `WorldRows` its pipeline | ✅ its marks | 🟡 verbs on `VerbLaws`, laid by the layer their row or their surface names (`HandActs.SURFACES`: the windscreen, the pair, a body) | its verbs `Work`'s tracks (`Work` reads its laws already: `rub`), each surface's layer a member of the work; `HandActs` and `ActPlan` deleted |
+| Table | 🟡 world, spine, gaps, table | `TablePart` 2,905, `TableWork` 272 (fields) | ✅ generic | ⬜ `CardReading` 456 | 🟡 `Work` reads its acts; members: physics, paint, assembly, game, air, pours, writing | its world `WorldPart`'s (the whole format leaves the tree while a table is built on a worker), its words followed by the spine, its acts placed by `gaps`; next: set and environment parts, the work's beats (`Work.schedule`) a placing part; `TableWork` deleted |
+
+## The merges (one engine where there are two)
+
+| Merge | Status | What joins |
+|---|---|---|
+| One writing engine | ⬜ | the desk's pen plan (`DeskPart`'s pen and pen-at-rest, ~430 lines, with its paces) and the table's (`TableWriting`, the `write` law) into `world/`, the pad a prop with a surface; after the pop-up book's video (it moves the Letter's pen) |
+| One layout engine | ⬜ | `DeskLook` 1,263 and `DispatchSet` 3,094: a generic layout of things on a surface, a desk one recipe |
+| One law table | 🟡 | ✅ a table act rubs or taps (`rub`, and an `aim`'s end `at` with a `rub`: `VerbLaws` through `WorkLaws.rub_at`); ⬜ Studio's verbs as `Work`'s tracks (its surfaces are rows, `HandActs.SURFACES`) |
+| Book primitives | 🟡 | ✅ framing (`BookCameraPart`); ⬜ pages, the bound book, the page drawn - then the comic and the tablet on them |
+| Script readers | 🟡 | ✅ Dispatch, Studio, Letter's blocks; ⬜ the tablet's, the table's card reading, the rest of the Letter's and the lesson's |
+| Cameras | 🟡 | ✅ one follow (`CameraFollow`), the book's a part; the desk's stays the desk's (it frames the line the plan writes) |
+
+## The folders that empty
+
+| Folder | Files | Lines | Done when |
+|---|---|---|---|
+| `src/desk/` | 26 | 10,117 | the writing and layout merges land and the pop-up book's files move: little but recipes |
+| `src/letter/` | 3 | 806 | its card's sketches a generic "an agent draws a mark's picture" step |
+| `src/dispatch/` | 11 | 7,615 | the layout merge lands, its screens and sounds are data |
+| `src/table/` | 70 | 57,272 | `TableWork` gone and `TablePart` parts; what stays is the card table itself (the deck, the cloths) |
+
+## Everything else as data (step 7)
+
+| Engine | Status | Its specifics as rows |
+|---|---|---|
+| Sound effects (`SoundEffects` 331) | ✅ | a synth patch, numbers a designer hears |
+| What is heard round a scene (`Soundscape` 737, `SoundscapeSynth` 1,960) | 🟡 | the synthesizer is an engine; its kinds next as recipes |
+| The air (`Effects` 1,354: fog, shafts) | ⬜ | each effect a row on one engine |
+| The work's and the desk's sounds (`WorkSounds` 554, `DispatchSounds` 571, `ContactSounds` 668) | ⬜ | recipes on one synthesizer |
+| How words are said (`DeliveryBank` 1,169) | ⬜ | inflection's rules as rows |
+
+## The pop-up book (for the video)
+
+| What | Status |
+|---|---|
+| Its definition on generic parts, the book's camera a part | ✅ |
+| Renders: the cover, the spread opening, pop-ups standing with shadows, the words on both pages | ✅ (book look probe) |
+| `popup_check`, `format_parts_check` (its wide view as its desk is dressed), `notebook_check` | ✅ |
+| The paper engineer run on a real note | ⬜ (next/reading_formats.md) |
+| A whole reading played, then exported | ⬜ |
+| A piece placed off the gutter, through a turn | ⬜ |
+| The lamp's shadows on the scenery; a candle too near a piece blooming | ⬜ to look at |
+| Pull tabs; pieces that turn as the page does | ⬜ new |
+| What else it lacks for a video | ? the author's list |

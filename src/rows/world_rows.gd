@@ -34,6 +34,7 @@ const CHECK_ASK := "You designed this for %s. Look at it where it stands it: are
 const WATCHED := ["script.md", "take.wav", "take.json"]
 
 var _knobs := KNOBS.duplicate(true)
+var _parts_rows: PartRows = null  # the Format card's generic rows the note's choices are kept on, null for none
 var _key := ""                          # the format these rows are of ([Format.REGISTRY]): its set, hands and head
 var _reader: ActMarks = null
 var _place_undo := {}                   # role -> its places before each change, the latest last ([method undo_place])
@@ -68,6 +69,9 @@ var _head_error := ""                   # why the head's phrases could not be de
 static func for_note(ctx: Dictionary) -> WorldRows:
 	var card := WorldRows.new()
 	card._key = String(ctx.get("format", "studio"))
+	# (what the note keeps of the studio is the Format card's generic rows': the set's makes and places, the hands' takes, words
+	# and levels)
+	card._parts_rows = ctx.get("parts_rows") as PartRows
 	card._panel = ctx.get("workspace") as ReadingPanel
 	card._folder = String(ctx.get("folder", ""))
 	card._maker.reads = false
@@ -220,15 +224,28 @@ func _read_take() -> void:
 
 # --- the block ---------------------------------------------------------------------------------------------------------
 
+## Each of the block's keys, the generic row it is kept on: `[part, field]`.
+const KEPT_ON := {"takes": ["hands", "act_takes"], "makes": ["set", "makes"], "places": ["set", "places"],
+	"marks": ["hands", "marks"], "levels": ["hands", "levels"]}
+
+
 func capture() -> Dictionary:
 	var out := {}
+	if _parts_rows != null:
+		return out
 	for k in ["takes", "makes", "places", "marks", "levels"]:
 		if not (_knobs[k] as Dictionary).is_empty():
 			out[k] = (_knobs[k] as Dictionary).duplicate(true)
 	return out
 
 
-func apply(cfg: Dictionary) -> void:
+func apply(cfg_in: Dictionary) -> void:
+	# (with generic rows, what they keep: taken from the block the first time by each row's `was`, [method PartRows.apply])
+	var cfg := cfg_in
+	if _parts_rows != null:
+		cfg = {}
+		for k in KEPT_ON:
+			cfg[k] = _parts_rows.value(String(KEPT_ON[k][0]), String(KEPT_ON[k][1]))
 	_knobs = KNOBS.duplicate(true)
 	if cfg.get("takes") is Dictionary:
 		for k in (cfg["takes"] as Dictionary):
@@ -564,6 +581,13 @@ func _another_take(i: int) -> void:
 ## The block's takes, makes, places, words and levels handed to the playing show as they stand ([method
 ## ReadingPanel.publish_live]), so the playing studio takes them at once.
 func _publish_live() -> void:
+	if _parts_rows != null:
+		# kept on the generic rows, which hand the playing studio what changed ([method PartRows.put])
+		for k in KEPT_ON:
+			var now: Dictionary = (_knobs[k] as Dictionary).duplicate(true)
+			if JSON.stringify(_parts_rows.value(String(KEPT_ON[k][0]), String(KEPT_ON[k][1]))) != JSON.stringify(now):
+				_parts_rows.put(String(KEPT_ON[k][0]), String(KEPT_ON[k][1]), now)
+		return
 	if _panel != null and is_instance_valid(_panel):
 		_panel.publish_live("format", (_knobs as Dictionary).duplicate(true))
 

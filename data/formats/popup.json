@@ -18,6 +18,9 @@
 	},
 	"parts": [
 		{
+			"part": "desk_look"
+		},
+		{
 			"part": "world",
 			"settings": {
 				"background": [
@@ -110,12 +113,20 @@
 		{
 			"part": "book",
 			"settings": {
+				"boards": true
+			}
+		},
+		{
+			"part": "popup"
+		},
+		{
+			"part": "book_camera",
+			"settings": {
 				"local_dist": 4.3,
 				"local_pitch": 50.0,
 				"tilt": 0.45,
 				"arc_in": 0.24,
 				"arc_out": 0.14,
-				"boards": true,
 				"cover_view": {
 					"dist": 5.0,
 					"pitch": 77.0,
@@ -126,9 +137,6 @@
 					]
 				}
 			}
-		},
-		{
-			"part": "popup"
 		}
 	]
 }

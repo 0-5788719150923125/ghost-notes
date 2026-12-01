@@ -139,6 +139,9 @@ static func point_at(law: Dictionary, center: Vector3, fixed: Variant, rest: Vec
 			r *= float(h["radius"])
 			center += h["middle"]
 		return center + Vector3(cos(a) * r.x, lift, sin(a) * r.y) * 0.01
+	if law.has("rub"):
+		# worked over its place by a verb's law ([method rub_at]): its middle the place it names
+		return (fixed if fixed is Vector3 else center) + rub_at(law["rub"], t, d, int(law.get("_hand", 0)))
 	if fixed is Vector3:
 		return fixed
 	if law.has("keys"):
@@ -151,6 +154,52 @@ static func point_at(law: Dictionary, center: Vector3, fixed: Variant, rest: Vec
 			v.append(rest + ((k as Dictionary)["by"] as Vector3) * 0.01)
 		return Hands.through(at, v, Hands.slopes(at, v), u)
 	return rest
+
+
+## Where a point worked over its place is at [param t] of [param d], off its middle (meters): rub [param rub]'s verb law (its
+## `law`, [constant VerbLaws.LAWS] - `strokes`, `circles` - or `taps`), at its `pace` (cycles, or taps, a second), half a stroke
+## `reach` (cm), lifted `lift` (cm) where it leaves the surface, its strokes headed `dir` degrees round from the reader's right as
+## seen from above. A law's motion is drawn once for an act's length (its seed [param hand]'s) and kept.
+static func rub_at(rub: Dictionary, t: float, d: float, hand: int) -> Vector3:
+	var g := _rub_drawn(rub, d, hand)
+	var at := clampf(t, 0.0, float(g["secs"]))
+	var u := Gesture.at(g["u"], at)
+	var w := Gesture.at(g["w"], at)
+	var up := Gesture.at(g["lift"], at) if g.has("lift") \
+		else (1.0 - clampf(Gesture.at(g["on"], at), 0.0, 1.0)) * float(rub.get("lift", RUB_LIFT)) * 0.01
+	return Basis(Vector3.UP, -deg_to_rad(float(rub.get("dir", 0.0)))) * Vector3(u, up, w)
+
+
+## How high a rub's tool rises where it leaves the surface (cm), unless it says.
+const RUB_LIFT := 1.0
+static var _rubs := {}               # a rub's settings, its length and seed -> its motion drawn ([method _rub_drawn])
+static var _rubs_lock := Mutex.new() # (a table is built and posed on a worker)
+
+
+## Rub [param rub]'s motion for an act of [param d] seconds, seed [param hand]: drawn once and kept (a few hundred at most).
+static func _rub_drawn(rub: Dictionary, d: float, hand: int) -> Dictionary:
+	var key := str([rub, snappedf(d, 0.01), hand])
+	_rubs_lock.lock()
+	var kept: Variant = _rubs.get(key)
+	_rubs_lock.unlock()
+	if kept is Dictionary:
+		return kept
+	var law := String(rub.get("law", "strokes"))
+	var secs := maxf(d, 0.05)
+	var seed := absi(hash([key, "rub"])) % 100000
+	var reach := float(rub.get("reach", 2.4)) * 0.01
+	var g: Dictionary
+	if law == "taps":
+		g = VerbLaws.taps(seed, secs, {"rate": float(rub.get("pace", 6.0)), "hover": reach})
+	else:
+		var pace := float(rub.get("pace", 1.5))
+		g = VerbLaws.strokes(seed, secs, {"law": law, "pace": pace, "pace_to": pace, "reach": reach, "arc": reach * 0.2})
+	_rubs_lock.lock()
+	if _rubs.size() > 256:
+		_rubs.clear()
+	_rubs[key] = g
+	_rubs_lock.unlock()
+	return g
 
 
 ## A hand's unsteadiness on a pose, for a law's `jitter`: a small wander of place (meters) at [param t].

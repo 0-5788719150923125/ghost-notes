@@ -49,6 +49,9 @@
 		},
 		{
 			"part": "book"
+		},
+		{
+			"part": "book_camera"
 		}
 	]
 }

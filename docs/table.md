@@ -61,7 +61,7 @@ Units are the table's, as a set dresser writes them: centimeters and degrees, se
 
 Source: [src/world/motions.gd](../src/world/motions.gd)
 
-`Motions.LAWS` in [src/world/motions.gd](../src/world/motions.gd), 17 rows.
+`Motions.LAWS` in [src/world/motions.gd](../src/world/motions.gd), 18 rows.
 
 ## `turn` - Turn
 
@@ -127,13 +127,23 @@ it travels round and round a circle, keeping its turn - a spoon stirring, a whis
 | `start` | degrees round where it begins (0 its right, 90 toward the reader) |
 | `press` | a thing's name, or "thing/part" for one part's surface alone: kept on that surface below it, never through it |
 
+## `rub` - Rub
+
+it is worked over one place by a hand's own motion - a cloth polishing, a sponge scrubbing, a brush scumbling, a finger drumming, a pestle's tip grinding (in an `aim`)
+
+| Field | What it is |
+| --- | --- |
+| `at` | the place it is worked over: a thing's point ("cup.rim"), a part's own point or [x, y, z] |
+| `rub` | how: {law, pace, reach, lift, dir} - `law` "strokes" (back and forth), "circles" or "taps" (rolls of taps); `pace` cycles (or taps) a second; `reach` centimeters, half a stroke; `lift` centimeters it rises where it leaves the surface; `dir` degrees its strokes are headed round from the right, seen from above |
+| `press` | a thing's name, or "thing/part" for one part's surface alone: kept on that surface below it, never through it |
+
 ## `aim` - Aim
 
 a held tool posed by TWO of its points, each on its own way - a pestle grinding (its `tip` circling small in the bowl, its `grip` wider above), a whisk, a spoon stirring, a knife rocking on its point
 
 | Field | What it is |
 | --- | --- |
-| `tip` | the part's point that leads (by name) and its way: {point, circle or at or path fields} - `{"point": "tip", "around": "bowl.floor", "radius": 1.5, "period": 1.4, "press": "bowl"}` |
+| `tip` | the part's point that leads (by name) and its way: {point, circle or at or path fields, or `at` with a `rub` - worked over that place} - `{"point": "tip", "around": "bowl.floor", "radius": 1.5, "period": 1.4, "press": "bowl"}` |
 | `grip` | its other point and its way, the same |
 | `roll` | degrees it is turned about the line between them |
 

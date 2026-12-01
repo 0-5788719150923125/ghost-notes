@@ -16,6 +16,50 @@
 	],
 	"parts": [
 		{
+			"part": "world",
+			"settings": {
+				"background": [
+					0.02,
+					0.018,
+					0.02
+				],
+				"ambient": [
+					0.5,
+					0.46,
+					0.44
+				],
+				"ambient_energy": 0.18,
+				"exposure": 0.82,
+				"glow": {
+					"intensity": 0.75,
+					"strength": 1.0,
+					"bloom": 0.0,
+					"threshold": 1.25,
+					"hdr_scale": 2.0,
+					"blend": "screen",
+					"levels": [
+						0.0,
+						0.6,
+						1.0,
+						0.8,
+						0.4
+					]
+				},
+				"fov": 42.0,
+				"near": 0.02,
+				"far": 40.0
+			}
+		},
+		{
+			"part": "spine",
+			"settings": {
+				"captions": false
+			}
+		},
+		{
+			"part": "gaps"
+		},
+		{
 			"part": "table"
 		}
 	]

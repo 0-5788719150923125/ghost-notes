@@ -47,6 +47,10 @@ const FIELDS := {
 		"blurb": "What draws and places its things, by its key ([constant SetPart.GENERATORS]); none: its things stand where they are written."},
 	"generated": {"label": "Told its generator", "type": "map", "default": {},
 		"blurb": "The generator's own settings (each generator's rows say)."},
+	"makes": {"was": "makes", "label": "Played by", "type": "map", "default": {}, "note": true,
+		"blurb": "The props that play the set's things, `{role: its make}` - designed and chosen on the Props card; a role left out stands nothing of its own."},
+	"places": {"was": "places", "label": "Moved", "type": "map", "default": {}, "note": true,
+		"blurb": "Where each thing is moved from where the set stands it, `{name: its place}` - placed by hand on the Props card."},
 }
 
 ## What may draw and place a set's things ([method generate]): each a script whose static `generate(inputs, told)` stands them.
@@ -127,9 +131,8 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 		var v := LiveDocument.version(_subs)
 		if v < 0 or v != _seen:
 			_seen = v
-			var d: Variant = _subs.get("document")
-			var block: Dictionary = (d as Dictionary).get("format", {}) if d is Dictionary \
-				and (d as Dictionary).get("format") is Dictionary else {}
+			# (the note's choices are this part's rows, laid over its settings by the format: [method Format.take_note])
+			var block := {"makes": setting("makes"), "places": setting("places")}
 			restand(makes_of(block), SetPlaces.places_of(block, SetPlaces.place_names(settings)))
 
 

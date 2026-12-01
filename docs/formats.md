@@ -47,7 +47,7 @@ Definition: [data/formats/comic.json](../data/formats/comic.json)
 
 _The chapter itself, typeset into the pages of an open novel on a desk, with each word lit as it is spoken and the leaf turning as the reading reaches the next spread. Pictures come from the chapter's image markers._
 
-Made of: [`world`](parts.md), [`book`](parts.md).
+Made of: [`world`](parts.md), [`book`](parts.md), [`book_camera`](parts.md).
 
 Definition: [data/formats/book.json](../data/formats/book.json)
 
@@ -55,7 +55,7 @@ Definition: [data/formats/book.json](../data/formats/book.json)
 
 _The chapter as a pop-up book open on the Letter's desk, one scene a spread: its cut-outs (`<!-- popup: ... -->`) stand up off the gutter, creased and turned as the note's design says, in front of its scenery (`<!-- image: ... -->`); they fold flat as the stiff page turns, the voice resting while it does, and the words are set below, each lit as it is spoken. It opens from its painted cover and shuts it again at the end._
 
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`book`](parts.md), [`popup`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`book`](parts.md), [`popup`](parts.md), [`book_camera`](parts.md).
 
 Definition: [data/formats/popup.json](../data/formats/popup.json)
 
@@ -63,7 +63,7 @@ Definition: [data/formats/popup.json](../data/formats/popup.json)
 
 _The chapter handwritten into a ruled research notebook - margin times, underlined emphasis, photos paper-clipped over the writing at an angle, and sketches (`<!-- sketch: ... -->`) drawn onto the page in the same ink. For a chapter drafted as a journal or a lab report._
 
-Made of: [`world`](parts.md), [`book`](parts.md), [`notebook`](parts.md).
+Made of: [`world`](parts.md), [`book`](parts.md), [`notebook`](parts.md), [`book_camera`](parts.md).
 
 Definition: [data/formats/notebook.json](../data/formats/notebook.json)
 
@@ -79,7 +79,7 @@ Definition: [data/formats/tablet.json](../data/formats/tablet.json)
 
 _Somebody writing a letter at a desk, reading it aloud as the pen puts it down in a cursive hand: a thought said and not written, a line crossed out, a sketch drawn as it is described, the pen tapped while the writer thinks or pointed at whoever watches, and a picture over the whole screen for a passage read over it._
 
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`desk`](parts.md), [`letter`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`desk`](parts.md), [`letter`](parts.md).
 
 Definition: [data/formats/letter.json](../data/formats/letter.json)
 
@@ -95,7 +95,7 @@ Definition: [data/formats/dispatch.json](../data/formats/dispatch.json)
 
 _A show at a table the agents built, seen from the chair: its things, its light and its room, the cards drawn and read, the work done with the table's things - every move from the episode the agents produced._
 
-Made of: [`table`](parts.md).
+Made of: [`world`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`table`](parts.md).
 
 Definition: [data/formats/table.json](../data/formats/table.json)
 
@@ -103,7 +103,7 @@ Definition: [data/formats/table.json](../data/formats/table.json)
 
 _A lesson at a desk, seen close from the chair: a legal pad under a lamp or candles, and a pen writing what the episode's work writes - formulas, drawings, words in a hand - stroke by stroke as the words are said, pointing at what is talked about, turning a page over the binding when it is full. The desk is the Letter's._
 
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`desk`](parts.md), [`episode_desk`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`desk`](parts.md), [`episode_desk`](parts.md).
 
 Definition: [data/formats/desk.json](../data/formats/desk.json)
 

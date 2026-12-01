@@ -170,9 +170,10 @@ func _card() -> void:
 	director.set_format("letter")
 	as_letter.call("apply", {"use": "letter", "hand": "caveat", "seed": 7, "mood": "dusk"})
 	var whole: Dictionary = as_letter.call("capture")
-	_check(String(whole["use"]) == "letter" and String(whole["hand"]) == "caveat" and int(whole["seed"]) == 7
+	_check(String(whole["use"]) == "letter" and String(whole["hand"]) == "caveat"
+		and int(((whole.get("parts", {}) as Dictionary).get("desk_look", {}) as Dictionary).get("seed", 0)) == 7
 		and not whole.has("mood") and not whole.has("camera") and not whole.has("scene_hold"),
-		"the Format card's one block holds the format, the hand and the rows' keys - and nothing the letter does not use (its light is the Environment's)")
+		"the Format card's one block holds the format, the hand and the desk's rows (under its parts) - and nothing the letter does not use (its light is the Environment's)")
 	# the hand back to the default the walk is compared against (the Format card's own, which the walk follows)
 	director.set_hand(Handwriting.DEFAULT)
 	card.apply({})
@@ -215,7 +216,7 @@ func _desk() -> void:
 	var other := 43
 	while DeskLook.kinds(DeskLook.of(other)) == drawn:
 		other += 1
-	(_rows(card).get("_seed_box") as SpinBox).value = other
+	_rows(card).call("set_seed", other)
 	var block: Dictionary = card.capture()
 	_check(int(block["seed"]) == other and block.get("things") == drawn and not block.has("mood"),
 		"another number keeps what was on the desk - the control, that number's own desk, is another (%s)"
@@ -225,7 +226,7 @@ func _desk() -> void:
 		+ "I keep the tag by the lamp, where I can see it while I write to you about the days we had. ".repeat(6) + "\n"
 	var walk: TextWalk = load("res://src/letter/letter_walk.gd").new(card)
 	var at_other: String = walk.spoken(long, "")["body"]
-	(_rows(card).get("_seed_box") as SpinBox).value = 777
+	_rows(card).call("set_seed", 777)
 	var doc_now: Dictionary = card.call("document")
 	_check(int(doc_now["desk"]) == 777 and int(doc_now["seed"]) == int(card.call("hand_seed"))
 		and String(walk.spoken(long, "")["body"]) == at_other and LetterScript.speakable(long, 777)
@@ -251,25 +252,19 @@ func _desk() -> void:
 		and (_rows(none).call("desk_things") as Array).is_empty() and _rows(odd).call("desk_things") == ["mug"]
 		and not odd.capture().has("mood"),
 		"the block round trips through the note's frontmatter, an empty desk too; a thing it does not know is dropped, and a light too")
-	# what is written on the index cards
-	var cards_box: TextField = _rows(card).get("_card_box")
-	props.set_on("cards", false)
-	var hidden := not cards_box.visible
-	props.set_on("cards", true)
-	var shown := cards_box.visible
+	# what is written on the index cards (the Format card's generic rows in the app; kept by the desk's rows here, built bare)
 	var address := "Send letters to:\nRyan Brooks\n1500 Southwest Chandler Avenue\nBend, OR 97702"
-	cards_box.text = address
-	cards_box.text_changed.emit()
+	_rows(card).call("_put_knob", "card_text", address)
 	block = card.capture()
 	doc = card.call("document")
 	var picks := DeskLook.picks_of(doc)
 	var back: Dictionary = MiniYaml.parse(MiniYaml.emit({"letter": block}))["data"]["letter"]
 	var reread: Control = script.call("for_note", {})
 	reread.apply(back)
-	_check(hidden and shown and String(block["card_text"]) == address and String(doc["card_text"]) == address
+	_check(String(block["card_text"]) == address and String(doc["card_text"]) == address
 		and String(picks.get("card_text", "")) == address and String(picks.get("hand", "")) == String(doc["hand"])
-		and String(reread.capture()["card_text"]) == address and (_rows(reread).get("_card_box") as TextField).text == address,
-		"the cards' box is shown with the cards ticked - the control, without them, hidden - and what is typed in it is kept in the block, carried by the document to the desk with the letter's hand, and round trips through the frontmatter, its lines and all")
+		and String(reread.capture()["card_text"]) == address and String(_rows(reread).call("card_text")) == address,
+		"what is written on the index cards is kept in the block, carried by the document to the desk with the letter's hand, and round trips through the frontmatter, its lines and all")
 	for c in [card, again, none, odd, reread]:
 		(c as Node).free()
 

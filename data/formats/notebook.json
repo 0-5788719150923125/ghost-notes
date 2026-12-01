@@ -50,13 +50,16 @@
 			}
 		},
 		{
-			"part": "book",
-			"settings": {
-				"local_dist": 2.7
-			}
+			"part": "book"
 		},
 		{
 			"part": "notebook"
+		},
+		{
+			"part": "book_camera",
+			"settings": {
+				"local_dist": 2.7
+			}
 		}
 	]
 }

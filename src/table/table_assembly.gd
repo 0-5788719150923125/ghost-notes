@@ -88,6 +88,36 @@ func work_build_first(_sound: Dictionary) -> void:
 	work.assembly_notes = work.notes.slice(noted)
 
 
+func work_notes() -> PackedStringArray:
+	return work.assembly_notes
+
+
+## What can be built, to the agents ([method Work.parts_report]).
+func work_report() -> PackedStringArray:
+	return PackedStringArray([report()])
+
+
+## What act [param act] builds, where it moves nothing ([method Work.check]).
+func work_said_still(act: Dictionary) -> PackedStringArray:
+	return log.report_of(String(act["name"])) if TableAssembly._has_ops(act) else PackedStringArray()
+
+
+## What is built is worked one hand at a time: its acts go one after another ([method Work._channels_of]).
+func work_track_taken(_act: Dictionary, tr: Dictionary) -> void:
+	if String(tr["law"]) == "assemble":
+		tr["_busy"] = "assembly"
+
+
+## Its steps are its own, on no channel of the work's.
+func work_resolve(track: Dictionary) -> Variant:
+	return "" if String(track["law"]) == "assemble" else null
+
+
+## A thing holding its pieces stays where it stands.
+func work_keeps_still(thing: String) -> String:
+	return "holds the assembly's pieces, which are not its parts: it stays where it stands" if holds_stock(thing) else ""
+
+
 func work_acts_taken() -> void:
 	perform(work.acts)
 

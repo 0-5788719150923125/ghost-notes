@@ -7,12 +7,12 @@ extends SceneTree
 ## Each check's comment says what it asserts and its control. They cover: a formula is arithmetic and nothing else (it refuses
 ## unknown names; the control is Godot's own Expression, which runs `instance_from_id`); the clock (hands run at their rates, a
 ## scrubbed reading starts at its time, a hand an act sets goes on running); the work is done where it is seen; seated parts come
-## out, set down on what is under them, grinding in a vessel, copies of a part are one part; what an act leaves stays; the reading
-## cues the work (word cues, silences, filling to the next act's word, spare time shared by work not trips); a live reading's
-## words arrive without a jump; moves go on through their places; made safe (an act with no beat, an unknown law, a track naming
-## nothing are left out and said); put back as it was (lids, pestles, set down by a tray); written words; held-up things are never
-## still; a part turned on its hinge or slid on its slide, or riding one, is never taken for still; a loose thing's size is its
-## own. A pour is held by tests/table/physics_check.gd.
+## out, set down on what is under them, grinding in a vessel, rubbing over a place by a hand's own motion, copies of a part are
+## one part; what an act leaves stays; the reading cues the work (word cues, silences, filling to the next act's word, spare time
+## shared by work not trips); a live reading's words arrive without a jump; moves go on through their places; made safe (an act
+## with no beat, an unknown law, a track naming nothing are left out and said); put back as it was (lids, pestles, set down by a
+## tray); written words; held-up things are never still; a part turned on its hinge or slid on its slide, or riding one, is never
+## taken for still; a loose thing's size is its own. A pour is held by tests/table/physics_check.gd.
 
 var _fails := 0
 
@@ -29,7 +29,8 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	await process_frame
-	for check in [_formula, _clock, _clock_law, _grind, _at_the_spot, _seated, _set_down, _carry, _through_keys, _copies, _cued,
+	for check in [_formula, _clock, _clock_law, _grind, _rub, _at_the_spot, _seated, _set_down, _carry, _through_keys, _copies,
+		_cued,
 			_live_words, _cue_order, _after_quiet, _until_its_word, _spare_to_work, _safe, _write, _held_up, _hinged_not_still,
 				_loose_size,
 			_put_back, _aloft, _press_part]:
@@ -291,6 +292,58 @@ func _grind() -> bool:
 	var bad: Dictionary = m._work.check("smash")
 	_ok(int(bad["through"]) > 0, "a pestle driven through the bowl's wall was not caught:\n%s" % String(bad["text"]))
 	m._root3.free()
+	return true
+
+
+## A pestle rubbed back and forth over the mortar's floor ([constant Motions.LAWS] `rub`): it goes a reach either way along its
+## heading (control: a rub of a hair's reach barely moves); aimed with its tip rubbing the floor, pressed on the bowl, its grip
+## going round above as the herbs it works are ground down (as the grind's), it passes through nothing.
+func _rub() -> bool:
+	var spans := []
+	for reach in [2.0, 0.1]:
+		var m := _format()
+		_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
+		_stand(m, _mortar_spec(), "pestle", Vector3(Tables.ORIGIN.x + 0.12, 0.0, Tables.ORIGIN.y))
+		m._work.build({"acts": [{"name": "rub", "beat": 1, "length": 6, "tracks": [{"thing": "pestle", "part": "pestle",
+			"law": "rub", "at": "mortar.floor", "rub": {"law": "strokes", "pace": 1.5, "reach": reach}, "press": "mortar",
+			"gap": 0.3}]}]}, 1)
+		_ok((m._work.acts as Array).size() == 1, "the rub was not kept: %s" % "; ".join(m._work.notes))
+		if (m._work.acts as Array).is_empty():
+			m._root3.free()
+			return true
+		var t0 := float((m._work.rehearse(8.0)["rub"] as Array)[0])
+		var pw: int = m._work._work_of(m._work._thing_named("pestle"), "pestle")
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		# (the plan as drawn, with no physics baked over it: `_planned`, as the grind's)
+		m._work._planned = true
+		for i in 40:
+			m._work.tick(t0 + TableWork.BLEND_IN + 0.1 + float(i) * 0.12)
+			var at: Vector3 = m._work._world_of((m._work.works[pw] as Dictionary)["node"]) * Vector3.ZERO
+			lo = lo.min(at)
+			hi = hi.max(at)
+		m._work._planned = false
+		spans.append(hi.x - lo.x)
+		m._root3.free()
+	_ok(float(spans[0]) > 0.02 and float(spans[0]) < 0.08, "a rub of a 2 cm reach goes %.1f cm along its heading, not 2-8"
+		% (float(spans[0]) * 100.0))
+	_ok(float(spans[1]) < float(spans[0]) * 0.3, "control: a rub of a hair's reach goes as far (%.1f against %.1f cm)"
+		% [float(spans[1]) * 100.0, float(spans[0]) * 100.0])
+	var g := _format()
+	_stand(g, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
+	_stand(g, _mortar_spec(), "pestle", Vector3(Tables.ORIGIN.x + 0.12, 0.0, Tables.ORIGIN.y))
+	g._work.build({"acts": [{"name": "work", "beat": 1, "length": 6, "tracks": [{"thing": "pestle", "part": "pestle",
+		"law": "aim", "tip": {"point": "tip", "at": "mortar.floor", "rub": {"law": "strokes", "pace": 1.5, "reach": 1.5},
+			"press": "mortar", "gap": 0.3},
+		"grip": {"point": "grip", "around": "mortar.floor", "lift": 13, "radius": 3.5, "period": 1.5}},
+		{"thing": "mortar", "part": "herbs", "state": "grow", "law": "to", "value": 0.2}]}]}, 1)
+	_ok((g._work.acts as Array).size() == 1, "the rubbing aim was not kept: %s" % "; ".join(g._work.notes))
+	if not (g._work.acts as Array).is_empty():
+		g._work.rehearse(8.0)
+		var c: Dictionary = g._work.check("work")
+		_ok(int(c["through"]) == 0, "a pestle's tip rubbed over the mortar's floor is said to pass through something:\n%s"
+			% String(c["text"]))
+	g._root3.free()
 	return true
 
 

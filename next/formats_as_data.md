@@ -1,15 +1,19 @@
 # Formats as data
 
-**Status.** Under way. Every format is a definition in `data/formats/` on the plain `Format` (docs.py `check_no_format_scripts`),
+**Status.** Under way; at a glance in next/formats_matrix.md. Every format is a definition in `data/formats/` on the plain `Format` (docs.py `check_no_format_scripts`),
 assembled from parts by key (docs/formats.md, docs/parts.md): what one shows differently is a part answering another's question
 (`Format.answerer`), one part reaching another by its key (`Format.part_by`), the document told to every part once per change
 (`took_document`), the note's own settings of its parts on the Format card (`PartRows`). What remains, by size: the script readers
 still in a format's folder onto `ScriptWalk` (the letter's `LetterScript` 1,303 lines, the tablet's `TabletScript` 1,062, the
-lesson's `DeskScript` 567, the table's `CardReading` 456); the act engines onto `Work` (`TableWork` 1,448 - its members done, its
-acts reader left; Studio's verbs, `HandActs` 1,119 and `ActPlan` 361); the format cards into `PartRows` (`WorldRows` 779,
-`LetterRows` 413, `DispatchRows` 390, `DeskRows` 244, `PopupRows` 179, `EpisodeDeskRows` 68 - a seed with its Roll, a desk's look
-and the props as rows); the big parts cut into primitives (`TablePart` 2,905, `DeskPart` 1,972, `BookPart` 1,804: pages, leaves,
-the page drawn, framing); then step 6's other rules and step 7.
+lesson's `DeskScript` 567, the table's `CardReading` 456); the act engines onto `Work` (its acts reader is `Work`'s - `_take_acts`, `_resolve`, a drink -
+each table-only step a member's hook: `work_track_taken`, `work_resolve`, `work_resolved`, `work_keeps_still`, `work_more_tracks`,
+`work_acts_read`; `TableWork` keeps the table's hand, pen and placing; Studio's verbs move by laws as data, `VerbLaws`, and what lays
+them on a surface is `HandActs`' 1,119 and `ActPlan`'s 361); the format cards into `PartRows` (the desk formats'
+desk is: `DeskLookPart`'s rows - its number with a Roll, its cards' words, and the things and makes the Props card ticks, kept on
+the generic rows and not drawn - a note's old `format:` keys taken into its `parts` once, by the row's `was`; `DeskRows` is what
+the Props card asks of them. Left: `WorldRows` 779, `LetterRows` 413, `DispatchRows` 390, `PopupRows` 179 - a format's pipeline
+rows, its seed, its makes); the big parts cut into primitives (`TablePart` 2,905, `DeskPart` 1,972, `BookPart` 1,538: pages, leaves,
+the page drawn - its framing is `BookCameraPart`'s, a part of every book's definition); then step 6's other rules and step 7.
 
 ## Next
 
@@ -33,10 +37,14 @@ the page drawn, framing); then step 6's other rules and step 7.
    Dispatch and Studio (`ScriptWalk` and Studio's `ActMarks`), its card (`DispatchRows`) folded into the generic card of what a note
    may set (`PartRows` on the Format card: each part's FIELDS row marked `note`, a num with its `range`, a bool or a choice, kept in
    the block's `parts` and laid over the definition's settings live by `Format.take_note`; the camera's pacing and the light's
-   exposure are marked) - its seed, its makes and its document still the Dispatch card's - its synthesizer (`DispatchSounds`) recipes
+   exposure are marked) - its seed `DispatchPart`'s row, its makes and its document still the Dispatch card's - its synthesizer (`DispatchSounds`) recipes
    (step 7), its screens' faces (`DispatchScreens`: the phones', the chart, the dial) drawn layouts as data - what an agent would
    otherwise need new code to make a desk of its own.
-2. **Studio** - its verbs as Work's laws (`strokes`, `taps`, `ring`), keep-out volumes folded into `value`, its things taken into
+2. **Studio** - its verbs move by closed-form laws as data (`VerbLaws`: a law a row of named formula terms over the act's time -
+   `strokes`, `circles`; taps a schedule each roll drawn from its own number; each verb's row names its law and sets its numbers,
+   `HandActs.VERBS`), worked out at 60 a second and drawn between; what lays a law on a surface is a layer its row names, or the
+   surface's own (`HandActs.SURFACES`: the windscreen, the pair, a body; a verb done its own way names its own, `lays`). `Work` reads the laws itself: a point worked over its place (`rub`: the table law, or an `aim`'s end `at` with a `rub`,
+   `WorkLaws.rub_at`), so a table's act rubs or taps. Then: those surfaces as rows, Studio's verbs `Work`'s tracks, keep-out volumes folded into `value`, its things taken into
    Work; `HandActs` and `ActPlan` deleted. Studio follows its words on the spine, its acts placed on them by `WordsPart` (the spine
    tells each part what was placed, its `planned()`); a thing handed from act to act over show time is Work's pure lookup
    (`Work.handed`, `Work.thing_in`, its rules the hands' way of handing things on, `ActPlan.handing`), and its things are posed by
@@ -48,9 +56,11 @@ the page drawn, framing); then step 6's other rules and step 7.
    the pad, page turns and spreads its parts (its set generator's numbers are its definition's already: `DeskLook.FIELDS`). The
    desk follows its words on the spine (captions off, never holding a plan back; told `hold_past` and `forget_past` as the words
    grow), its plan its `planned()`. What the pen keeps to is its `pen` part's (`PenPart`: the desk seen first, a drawing done
-   with its words); next its subclasses' logic overrides (`_due`, `_paced_end`, `_share`, `_parks`, `_early`, `_replanned_end`,
-   `_written`, `_ink_time_now`) become hooks of that part, the Letter's and the episode desk's pacing as parts of their own, so the
-   plan can move into it (judge it by `episode_desk_look_probe.gd --audit 1`). The blank page (`_blank`), the reach (`_travel`) and
+   with its words, and its `pace` - which of `DeskKit.PACES` paces the plan: `DeskPace`, `LetterPace`, `EpisodePace`, each
+   answering `due`, `paced_end`, `share`, `parks`, `early`, `replanned_end`, `written`, `ink_time_now`). Next: the plan made generic
+   enough to live below the desk (`world/`, where `PenPart` is: no pad, no `DeskPart`), so it can move into the pen part (judge it
+   by `episode_desk_look_probe.gd --audit 1` and the pen plan byte for byte). The camera stays the desk's: it frames the line the
+   plan is writing, and the Letter's answers read its aim and its end. The blank page (`_blank`), the reach (`_travel`) and
    the words written ahead (`_ahead`) stay the scripts' constants: the scripts' rests are sized by the same numbers.
 4. **Table** - its parts off TableWork onto Work (physics, paint, sheets and ink, liquids, plumes and air, assembly, the game);
    TableWork deleted. A part of a format's work is a member of the engine (`WorkMember`, `Work.join`): told after each of the
@@ -64,10 +74,18 @@ the page drawn, framing); then step 6's other rules and step 7.
    posed by one (`TableWork` overrides no `_pose_own`). A member holds its work weakly. What a solver answers while the work poses
    is its members' (`work_moves`, `work_solved_thing`, `work_solved_part`, `work_fill`, `work_token`, `work_settled`, `work_swing`,
    `work_pose_part`: the physics' own, which bends the sheets), as are what is built over (`work_over_built`, the assembly's) and
-   what changes all the time (`work_restless`, the writer's). What `TableWork` still holds is the table's own setup: its acts read
-   from `acts.json` into tracks (`_take_acts`, its trips, pens and clouds), its node and tuning, the cloths' shades, a hand's
-   beats and rests, and its agents' words - next a reader of the table's acts into Work's, then the rest as members or rows,
-   until the table's work is a `Work` with its members.
+   what changes all the time (`work_restless`, the writer's). Written acts are read by `Work` itself (`_take_acts`,
+   `_resolve`: made safe, found on the set, each member's own step a hook - `work_track_taken`, `work_resolve`, `work_resolved`,
+   `work_keeps_still`, `work_more_tracks`, `work_acts_read`; acts a part already found say `found` and are taken as they are). `TableWork`
+   overrides nothing: the table's own part of the work is a member that joins first (`TableSetup`: the work's node and the set as
+   the work takes it, the members it makes as they are needed - `work_set_taken`, `work_took_first`, `work_made_for` - each
+   action's beat, the hand's rest, the work's spot, a thing held up where it touches nothing, the cloths' shades). What the agents are told
+   is `Work`'s (`check`, `parts_report`), each member saying its own (`work_said_of`, `work_said_moves`, `work_said_after`,
+   `work_said_still`, `work_part_said`, `work_thing_said`, `work_report`; what a tool meets, `work_meets`; the ground,
+   `work_through_ground`). What `TableWork` still holds is fields (the members it made, the tuning, the skin, the ink), the copy
+   table its bake's twin is handed (`PLAN_FIELDS`), the work's spot and what was drawn off where it stood - next those fields its
+   members' (the table's state `TableSetup`'s), the twin's copy a member's, until the table's work is a `Work` with its members:
+   about 550 reads of its fields go through it (`physics` 212), most typed.
 5. **The reading formats** (book, notebook, tablet, comic, full, auto, likeness) - definitions of page and follower parts (the 3D ones,
    the book base and the tablet, already see through the world part). The book family is definitions on the plain `Format`: the
    book is a part (`BookPart`), and the notebook's and the pop-up book's are parts beside it that answer its questions (`book_*`:
@@ -84,9 +102,11 @@ the page drawn, framing); then step 6's other rules and step 7.
    `DeskKit`; the pen's plan byte-identical before and after) are definitions too. What holds a show's plan answers the spine's
    `planned_first`, and a desk's opening its own `opening_held_at`. A test swaps its own part in with `Format.use_part`. Table
    (`TablePart`) too: every format is a definition on the plain `Format`.
-6. **The rules** in docs.py (held already: `check_framework`, a part never names another part's class and a question asked
-   through the format has one answer in a definition; `check_no_format_scripts`, no script extends `Format`): a format's folder defines no laws, verbs, act
-   parser or scheduler; the show audit runs on every format with a set, read off the registry.
+6. **The rules** in docs.py, held: `check_framework` (a part never names another part's class, a question asked through the
+   format has one answer in a definition, the show audit answered by every format whose things are props, read off the registry);
+   `check_no_format_scripts` (no script extends `Format`, and a format's folder - where a part of `FormatPart.PARTS` lives, but
+   `world/` - defines no laws, verbs, act reader or scheduler, `ENGINE_DEFINES`). Next as each lands: no act engine (`extends
+   Work`) in a format's folder once `TableWork` is members.
 7. **Everything else as data**: what is heard round a scene (`Soundscape`, the Environment's sound elements: its synthesizer is an
    engine of its own already, `SoundscapeSynth`, for its kinds to become recipes on), what drifts and lights
    the air (`Effects`, fog, shafts), the sound generators (`SoundEffects`, `WorkSounds`, `DispatchSounds`, `ContactSounds`, the music
@@ -99,7 +119,8 @@ Each step leaves every format working and its tests green; the tests it reaches 
 
 What every scripted format repeats is one part, the SPINE, and a format is the spine, a placing part and its devices: the spine
 follows the heard words (`ReadingFollower`), has the acts placed by the placing part the definition names (`rests`: in the voice's
-rests, Dispatch's; `words`: on the voice's words, Studio's; `beats`: under a beat's words, Table's `Work.schedule`, next), then
+rests, Dispatch's; `words`: on the voice's words, Studio's; `gaps`: a group at a time in the gaps the voice leaves, Table's cards;
+`beats`: under a beat's words, Table's work, `Work.schedule`, next), then
 asks what follows from where they fell, in phases (`SpinePart.plan_after`: the format's `planned()`, each part's `planned()`, the
 eye's looks, each part's `looked()` - what times its moves by where the eye is - then the format's `all_planned()`), and answers
 the fades and the black (`fade` acts), the opening's moment and the close, and which words are shown elsewhere and so not

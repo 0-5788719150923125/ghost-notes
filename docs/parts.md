@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (41 parts)
+Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (44 parts)
 
 ## `episode` - Episode
 
@@ -370,7 +370,7 @@ Test: tests/world/spine_unit.gd (its phases), tests/dispatch/dispatch_check.gd, 
 | `black_tail` Black by | `0.3` | ...and is black this long after it (seconds). |
 | `captions` Captions | on | Whether the spine says which words are captioned (off: the format shows its words its own way). |
 
-Named by: `letter`, `dispatch`, `desk`, `studio`.
+Named by: `letter`, `dispatch`, `table`, `desk`, `studio`.
 
 Source: [src/world/spine_part.gd](../src/world/spine_part.gd)
 
@@ -379,6 +379,18 @@ Source: [src/world/spine_part.gd](../src/world/spine_part.gd)
 _One desk late at night in a hollow under the ground, seen from the chair: the note's read, the desk built and dressed, its sound plan, and the frame posed by its parts._
 
 DispatchPart - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md): the man who works it is never seen, and everything on the desk moves on its own. Its devices, its camera, its plan, its captions and what a hand carries are its definition's parts (data/formats/dispatch.json; each part's header says what it does). What is left here: the document's read (`load_note`: the script, read on a worker in the app, its seed and the makes chosen for the desk), the desk built and dressed (`DispatchSet`, `DispatchRoots`; the hollow's own lights), its sound plan handed to its synth (`DispatchSounds`) and the frame's loop (`_pose`). A pure function of show time: a render draws what the live reading drew, and a scrub lands where the reading is.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `seed` Seed | `0` | Which desk, by number: how the roots grow, how the phones lie in their rows, the aircraft on the radar - never what the script does. 0 is the note's own desk, the same every time. Seen at once while the show plays, paused or not. |
+| `things` Played by | `{}` | The props that play the desk's parts, `{role: its make}` - chosen on the Props card (`DispatchProps`); a role left out is the desk's own. |
+| `desk` The desk | `{}` | How the desk itself: its top, its legs, its wood is drawn, `{seed, <its fields>}` - rolled or refined on the Props card (`DispatchProps`); none: the desk's own. |
+| `roots` The roots | `{}` | How the roots grown over and round the desk is drawn, `{seed, <its fields>}` - rolled or refined on the Props card (`DispatchProps`); none: the desk's own. |
+| `phones` The phones | `{}` | How the phones laid out in their rows is drawn, `{seed, <its fields>}` - rolled or refined on the Props card (`DispatchProps`); none: the desk's own. |
+| `terminal_screen` The terminal's screen | `{}` | How the terminal's screen: its glass and glow is drawn, `{seed, <its fields>}` - rolled or refined on the Props card (`DispatchProps`); none: the desk's own. |
+| `radar_screen` The radar's screen | `{}` | How the radar's screen: its sweep and its blips is drawn, `{seed, <its fields>}` - rolled or refined on the Props card (`DispatchProps`); none: the desk's own. |
+| `receiver_glow` The receiver's glow | `{}` | How the receiver's dial and its glow is drawn, `{seed, <its fields>}` - rolled or refined on the Props card (`DispatchProps`); none: the desk's own. |
+| `feed_screen` The feed's screen | `{}` | How the screen the live feed plays on is drawn, `{seed, <its fields>}` - rolled or refined on the Props card (`DispatchProps`); none: the desk's own. |
 
 Named by: `dispatch`.
 
@@ -466,6 +478,25 @@ Named by: `table`.
 
 Source: [src/table/table.gd](../src/table/table.gd)
 
+## `desk_look` - The desk's look
+
+_What a note says of the desk it is shown at: which desk by number, its index cards' words, what is on it and what plays it._
+
+DeskLookPart - what a note says of the desk it is shown at (a letter's, an episode's, a pop-up book's), its rows on the Format card (`PartRows`): which desk by number (0: the note's own), what is written on its index cards, and - ticked on the Props card (`DeskProps`) - what is on it and which kept props play its things. The desk is drawn from them (`DeskLook`, `DeskLook.picks_of`); a format reads them as its settings (`rows_over`). A note that kept them in its Format block (`was`) has them taken into its `parts` the first time it opens (`PartRows.apply`).
+
+Test: tests/letter/letter_rows_check.gd, tests/desk/episode_desk_check.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `seed` Seed | `0` | Which desk, by number: its paper, ink and pen, its top, where each thing on it lies and how it looks, and the lamp - never what is on it (the Props card's) or how it is lit (the Environment card's), nor how the words are written. 0 is the note's own desk, the same every time; any other number is a desk of its own. Seen at once while the show plays, paused or not. |
+| `card_text` On the index cards | `` | Written on the top index card or sticky note in the writer's hand and the desk's ink, line for line as typed here - smaller where it needs the room, wrapped to the card's width. Nothing on the desk moves for it: the cards lie where the desk's number put them, and the writing turns to read the nearest way up from the writer's seat. Seen at once while the show plays, paused or not. |
+| `things` On the desk | unset | What is on the desk, a key each of the desk's things, as ticked on the Props card (none: what the desk's number draws). |
+| `makes` Played by | `{}` | The kept props that play the desk's things, `{kind: {kept: name}}` (a desk thing refined on the Props card). |
+
+Named by: `popup`, `letter`, `desk`.
+
+Source: [src/desk/desk_look_part.gd](../src/desk/desk_look_part.gd)
+
 ## `comic` - Comic
 
 _The reading as a comic: the show's scenes drawn into panels on a page, the camera moving across them as they are read._
@@ -536,7 +567,21 @@ Real 3D: the stage SubViewport has a world of its own, the definition's `WorldPa
 
 A cover painted for the chapter (`<!-- image (cover): -->`, `BookLayout.cover`) is laid on the front board, its title, subtitle and author set over it by `draw_cover` - never painted - in place of the gilt on cloth.
 
-A gentle camera, unlike the comic's: a wide view of the spread most of the time, drifting toward the page and then the lines being read, changing framing on a slow schedule drawn from the session seed and the show clock (so an export frames the same shots). Every channel follows by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own), so nothing is a jump. `Director.camera` scales how far and how often it moves.
+How it is seen is its camera's, the part beside it (`BookCameraPart`).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `boards` Boards | off | Whether its pages are boards, which turn flat: no curl over the spine, no swell off it. |
+
+Named by: `book`, `popup`, `notebook`.
+
+Source: [src/formats/book.gd](../src/formats/book.gd)
+
+## `book_camera` - Book camera
+
+_How a book is seen: wide on the spread, closing in on the lines being read and back out before the leaf turns._
+
+BookCameraPart - how a book is seen (the book before it in its definition, which answers `the_book`): a gentle camera, unlike the comic's. A wide view of the spread most of the time, drifting toward the page and then the lines being read, changing framing on a slow schedule drawn from the session seed and the show clock (so an export frames the same shots). Every channel follows by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own), so nothing is a jump; the Camera dial scales how far and how often it moves. A book in another hand (a notebook, a pop-up book) answers its `book_*` questions of where to look. It ticks after the book has turned and laid out, through the book's own eye.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -547,12 +592,11 @@ A gentle camera, unlike the comic's: a wide view of the spread most of the time,
 | `arc_in` Closing in | `0.12` | The share of a spread's words the camera spends closing in on the text. |
 | `arc_out` Pulling back | `0.12` | The share of a spread's words it spends pulling back to wide before the turn. |
 | `tilt` Spread angle | `1.0` | How much of its own hashed angle each spread is seen at (its yaw, roll and tilt): words read across both pages want less. |
-| `boards` Boards | off | Whether its pages are boards, which turn flat: no curl over the spine, no swell off it. |
 | `cover_view` Cover shot | `{}` | A shot of the closed cover eased from as it opens, `{dist, pitch, aim: [x, y, z]}` (none: the spread framed half as wide on the closed half). |
 
 Named by: `book`, `popup`, `notebook`.
 
-Source: [src/formats/book.gd](../src/formats/book.gd)
+Source: [src/formats/book_camera.gd](../src/formats/book_camera.gd)
 
 ## `notebook` - Notebook
 
@@ -587,6 +631,20 @@ THE VOICE WAITS FOR THE BOOK (`PopupWalk` rests it): after the title, while the 
 Named by: `popup`.
 
 Source: [src/desk/popup.gd](../src/desk/popup.gd)
+
+## `gaps` - Gaps
+
+_Acts placed a group at a time in the gaps the voice leaves, squeezed where a gap is short: the table's placing._
+
+GapsPart - acts placed in the gaps a voice leaves, a group at a time (next/formats_as_data.md, "The spine"): the actions written after the same spoken word go together into the silence before the next, finishing `TAIL` before it so the slack is spent first, and a group longer than its gap is squeezed rather than talked over (`ReadingFollower.place`). A group whose words are not heard yet waits. The spine asks it to place them (`place`); the format reads where they fell (`schedule`: `[{a, t0, s}]`, each action, when it starts and its speed). Nothing is held once begun: placed whole each time, what has begun is the work's to keep.
+
+Its numbers are constants, never a note's: the script's rests are sized by the same ones (`TablePlan.make`), so the two never disagree (`ReadingFollower.GAP_LEAD`).
+
+Test: tests/table/table_work_live_check.gd, tests/table/table_place_check.gd (the table's plan).
+
+Named by: `table`.
+
+Source: [src/world/gaps_part.gd](../src/world/gaps_part.gd)
 
 ## `pen` - Pen
 
@@ -757,6 +815,9 @@ Test: tests/studio/studio_script_check.gd (the studio's hands, from its definiti
 | `looks` Looks | `{}` | Places measured for what looks at them (a head's gaze), by name: a role's face's middle (`{of, face}`) or where it stands (`{of, origin}`). |
 | `rules` Reader's rules | `` | What a show's reader is told of the marks, by its key in rules/ (`Rules`); none: the format writes no marks itself. |
 | `sound` Sound asked | `{'intro': 25, 'close': 45, 'share': [0.5, 0.8], 'under': 0.85, 'said_word': 0.52}` | How much of the hands' sound a passage's marks are asked for (s): the intro's and the close's own; a beat's `under` of its talk, and where the plan asks for quiet past `share`.x what that share gives; `said_word` a word's seconds where the producer says none. |
+| `act_takes` Takes | `{}` | Each act done again, `{its own number: its take}` - another performance by the hands, made on the Pipeline card. |
+| `marks` Acts' words | `{}` | The words each act was refined to, `{its own number: words}`. |
+| `levels` Levels | `{}` | How loud and how muffled each act's sound is heard, `{its own number or "all": {db, muffle}}` - set on the Sound card. |
 
 Named by: `studio`.
 
@@ -778,7 +839,7 @@ Test: tests/formats/format_parts_check.gd (a format made of parts alone stands a
 | `ambient` Ambient | `[0.05, 0.05, 0.06]` | How little the room gives back where no light falls, `[r, g, b]` (its lights are its set's and the Environment's). |
 | `ambient_energy` Ambient strength | `1.0` | How strongly that ambient light shines. |
 | `exposure` Exposure | `1.0` | The tonemapper's exposure (`Tonemaps`); none: the environment part sets it. |
-| `glow` Glow | `{}` | A glow round what is brightest, `{intensity, bloom, threshold}` (none: no glow). |
+| `glow` Glow | `{}` | A glow round what is brightest, `{intensity, bloom, threshold, strength, hdr_scale, blend, levels}` - `blend` "additive", "screen", "softlight", "replace" or "mix", `levels` each level's share from the finest (none: no glow). |
 | `fog` Fog | `{}` | A fog through the world, `{color: [r, g, b], density}` (none: no fog; the environment part's own fog is its). |
 | `eye` Eye | `[0.0, 1.3, 0.0]` | Where the eye stands (meters, the world's). |
 | `look` Looks at | `[0.0, 1.27, -0.95]` | What the eye looks at. |
@@ -788,7 +849,7 @@ Test: tests/formats/format_parts_check.gd (a format made of parts alone stands a
 | `room` Room | `` | The role of the thing that is the room round the set: cut away where the eye stands outside it (none: no room). |
 | `room_wall` Room's walls | `0.3` | How thick the room's walls, floor and ceiling are (meters). |
 
-Named by: `book`, `popup`, `notebook`, `tablet`, `letter`, `dispatch`, `desk`, `studio`.
+Named by: `book`, `popup`, `notebook`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`.
 
 Source: [src/world/world_part.gd](../src/world/world_part.gd)
 
@@ -850,6 +911,8 @@ Test: tests/studio/studio_script_check.gd (the studio's set, from its definition
 | `seed` Seed | `1` | The number every make of the set is drawn with, wherever it is stood. |
 | `generator` Generator | `` | What draws and places its things, by its key (`SetPart.GENERATORS`); none: its things stand where they are written. |
 | `generated` Told its generator | `{}` | The generator's own settings (each generator's rows say). |
+| `makes` Played by | `{}` | The props that play the set's things, `{role: its make}` - designed and chosen on the Props card; a role left out stands nothing of its own. |
+| `places` Moved | `{}` | Where each thing is moved from where the set stands it, `{name: its place}` - placed by hand on the Props card. |
 
 What the `desk` generator (A writing desk) may be told, its `generated` ([src/desk/desk_look.gd](../src/desk/desk_look.gd)):
 

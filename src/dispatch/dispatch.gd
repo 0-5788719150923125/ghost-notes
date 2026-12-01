@@ -185,6 +185,31 @@ var _fill: DirectionalLight3D
 # --- mount -------------------------------------------------------------------------------------------------------------
 
 
+## What a note sets of its desk on the Format card ([PartRows]): which desk by number (0: the note's own file's), which props
+## play its parts and how each of its own parts is drawn.
+const FIELDS := {
+	"seed": {"was": "seed", "label": "Seed", "type": "seed", "default": 0, "note": true,
+		"roll": "Another desk, drawn at random: the roots grown anew, the phones laid again.",
+		"blurb": "Which desk, by number: how the roots grow, how the phones lie in their rows, the aircraft on the radar - never what the script does. 0 is the note's own desk, the same every time. Seen at once while the show plays, paused or not."},
+	"things": {"was": "things", "label": "Played by", "type": "map", "default": {}, "note": true,
+		"blurb": "The props that play the desk's parts, `{role: its make}` - chosen on the Props card ([DispatchProps]); a role left out is the desk's own."},
+	"desk": {"was": "desk", "label": "The desk", "type": "map", "default": {}, "note": true,
+		"blurb": "How the desk itself: its top, its legs, its wood is drawn, `{seed, <its fields>}` - rolled or refined on the Props card ([DispatchProps]); none: the desk's own."},
+	"roots": {"was": "roots", "label": "The roots", "type": "map", "default": {}, "note": true,
+		"blurb": "How the roots grown over and round the desk is drawn, `{seed, <its fields>}` - rolled or refined on the Props card ([DispatchProps]); none: the desk's own."},
+	"phones": {"was": "phones", "label": "The phones", "type": "map", "default": {}, "note": true,
+		"blurb": "How the phones laid out in their rows is drawn, `{seed, <its fields>}` - rolled or refined on the Props card ([DispatchProps]); none: the desk's own."},
+	"terminal_screen": {"was": "terminal_screen", "label": "The terminal's screen", "type": "map", "default": {}, "note": true,
+		"blurb": "How the terminal's screen: its glass and glow is drawn, `{seed, <its fields>}` - rolled or refined on the Props card ([DispatchProps]); none: the desk's own."},
+	"radar_screen": {"was": "radar_screen", "label": "The radar's screen", "type": "map", "default": {}, "note": true,
+		"blurb": "How the radar's screen: its sweep and its blips is drawn, `{seed, <its fields>}` - rolled or refined on the Props card ([DispatchProps]); none: the desk's own."},
+	"receiver_glow": {"was": "receiver_glow", "label": "The receiver's glow", "type": "map", "default": {}, "note": true,
+		"blurb": "How the receiver's dial and its glow is drawn, `{seed, <its fields>}` - rolled or refined on the Props card ([DispatchProps]); none: the desk's own."},
+	"feed_screen": {"was": "feed_screen", "label": "The feed's screen", "type": "map", "default": {}, "note": true,
+		"blurb": "How the screen the live feed plays on is drawn, `{seed, <its fields>}` - rolled or refined on the Props card ([DispatchProps]); none: the desk's own."},
+}
+
+
 ## A dispatch desk made as its definition makes it, for a test or a tool that drives one by hand: its part, the format it stands
 ## in its `format` (mount, advance and release that).
 static func made() -> DispatchPart:

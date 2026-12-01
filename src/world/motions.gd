@@ -61,9 +61,14 @@ const LAWS := {
 			["dir", "1 clockwise seen from above, -1 against"],
 				["start", "degrees round where it begins (0 its right, 90 toward the reader)"],
 			["press", "a thing's name, or \"thing/part\" for one part's surface alone: kept on that surface below it, never through it"]]},
+	"rub": {"label": "Rub", "on": ["pose"],
+		"blurb": "it is worked over one place by a hand's own motion - a cloth polishing, a sponge scrubbing, a brush scumbling, a finger drumming, a pestle's tip grinding (in an `aim`)",
+		"fields": [["at", "the place it is worked over: a thing's point (\"cup.rim\"), a part's own point or [x, y, z]"],
+			["rub", "how: {law, pace, reach, lift, dir} - `law` \"strokes\" (back and forth), \"circles\" or \"taps\" (rolls of taps); `pace` cycles (or taps) a second; `reach` centimeters, half a stroke; `lift` centimeters it rises where it leaves the surface; `dir` degrees its strokes are headed round from the right, seen from above"],
+			["press", "a thing's name, or \"thing/part\" for one part's surface alone: kept on that surface below it, never through it"]]},
 	"aim": {"label": "Aim", "on": ["pose"],
 		"blurb": "a held tool posed by TWO of its points, each on its own way - a pestle grinding (its `tip` circling small in the bowl, its `grip` wider above), a whisk, a spoon stirring, a knife rocking on its point",
-		"fields": [["tip", "the part's point that leads (by name) and its way: {point, circle or at or path fields} - `{\"point\": \"tip\", \"around\": \"bowl.floor\", \"radius\": 1.5, \"period\": 1.4, \"press\": \"bowl\"}`"],
+		"fields": [["tip", "the part's point that leads (by name) and its way: {point, circle or at or path fields, or `at` with a `rub` - worked over that place} - `{\"point\": \"tip\", \"around\": \"bowl.floor\", \"radius\": 1.5, \"period\": 1.4, \"press\": \"bowl\"}`"],
 			["grip", "its other point and its way, the same"], ["roll", "degrees it is turned about the line between them"]]},
 	"carry": {"label": "Carry", "on": ["pose"],
 		"blurb": "picked up, carried in an arc and set down somewhere else, turned on the way as a hand would - a jar fetched from the back of the table, a cup taken to the reader's side, a book set on a stack, a thing put back",
@@ -611,6 +616,11 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 			out["between"] = _between(d.get("between"))
 		"circle":
 			_point_law(d, out, notes)
+		"rub":
+			_point_law(d, out, notes)
+			if not out.has("at") or not out.has("rub"):
+				notes.append("a rub names the place it works over (`at`) and how (`rub`) - it stays where it is")
+				return {}
 		"point":
 			if running:
 				notes.append("a point is an act's, never a part's `runs`")
@@ -754,6 +764,22 @@ static func steam_stops_at(e: Dictionary, across: float) -> float:
 
 ## The way a point goes ([param d], a circle's or an aim's end): `at` a fixed place, round `around`, or
 ## through a path's keys - its fields into [param out].
+## How a point is worked over its place ([constant LAWS] `rub`), made safe: its verb law and numbers.
+static func _rub(d: Dictionary, notes: PackedStringArray) -> Dictionary:
+	var law := String(d.get("law", "strokes")).strip_edges().to_lower()
+	if not law in RUB_LAWS:
+		notes.append("a rub's `law` is %s - \"%s\" left as strokes" % [", ".join(RUB_LAWS), law])
+		law = "strokes"
+	return {"law": law, "pace": _num(d.get("pace"), 6.0 if law == "taps" else 1.5, 0.1, 12.0, notes, "rub's pace"),
+		"reach": _num(d.get("reach"), 2.4, 0.1, 30.0, notes, "rub's reach"),
+		"lift": _num(d.get("lift"), 1.0, 0.0, 20.0, notes, "rub's lift"),
+		"dir": _num(d.get("dir"), 0.0, -360.0, 360.0, notes, "rub's dir")}
+
+
+## The motions a rub may be made of: a verb law's ([constant VerbLaws.LAWS]) or rolls of taps.
+const RUB_LAWS := ["strokes", "circles", "taps"]
+
+
 static func _point_law(d: Dictionary, out: Dictionary, notes: PackedStringArray) -> void:
 	if d.has("around"):
 		var c: Variant = _place(d.get("around"))
@@ -776,6 +802,9 @@ static func _point_law(d: Dictionary, out: Dictionary, notes: PackedStringArray)
 		var a: Variant = _place(d.get("at"))
 		if a != null:
 			out["at"] = a
+		# ...worked over by a hand's own motion ([method WorkLaws.rub_at])
+		if d.get("rub") is Dictionary:
+			out["rub"] = _rub(d["rub"], notes)
 	elif d.get("keys") is Array:
 		var keys: Array = []
 		for k in d["keys"]:

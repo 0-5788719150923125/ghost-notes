@@ -491,10 +491,29 @@ func _take_document() -> void:
 	document = doc
 	if changed.is_empty():
 		return
-	if changed.has("parts") or _note_parts.is_empty():
-		take_note(doc["parts"] if doc.get("parts") is Dictionary else {})
+	if changed.has("parts") or changed.has("format") or _note_parts.is_empty():
+		take_note(_note_of(doc))
 	for p in parts:
 		p.took_document(doc, changed)
+
+
+## What document [param doc] sets of this format's parts: its `parts`, and - where they say nothing of a row - what an older note
+## kept of it in its Format block under the row's `was` (a render of a note its card has not yet opened and moved).
+func _note_of(doc: Dictionary) -> Dictionary:
+	var told: Dictionary = (doc["parts"] as Dictionary).duplicate(true) if doc.get("parts") is Dictionary else {}
+	var block: Dictionary = doc.get("format", {}) if doc.get("format") is Dictionary else {}
+	if block.is_empty():
+		return told
+	for r in note_rows(key):
+		var was := String(((r as Dictionary)["row"] as Dictionary).get("was", ""))
+		if was.is_empty() or not block.has(was):
+			continue
+		var part := String((r as Dictionary)["part"])
+		var mine: Dictionary = told.get(part, {}) if told.get(part) is Dictionary else {}
+		if not mine.has(String((r as Dictionary)["field"])):
+			mine[String((r as Dictionary)["field"])] = block[was]
+			told[part] = mine
+	return told
 
 
 ## The reading's document as last taken ([method _take_document]; {} before any).

@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## gesture_unit - a hand's motion ([Gesture]). It holds:
+## gesture_unit - a hand's motion ([Gesture]; a rub's strokes and a roll of taps by their laws, [VerbLaws]). It holds:
 ##
 ## - no stroke is a straight line: out and back part (control: a path along one line measures no parting);
 ## - no stroke goes at a constant speed: speed varies most of its size and is still at every turn (control: a steady
@@ -27,7 +27,7 @@ var _checks := 0
 
 func _init() -> void:
 	var secs := 12.0
-	var rub := Gesture.strokes(7, secs, {"pace": 1.6, "reach": 0.022, "arc": 0.004, "press": 1.0, "breaks": 0.0})
+	var rub := VerbLaws.strokes(7, secs, {"pace": 1.6, "reach": 0.022, "arc": 0.004, "press": 1.0, "breaks": 0.0})
 	var u: PackedFloat32Array = rub["u"]
 	var w: PackedFloat32Array = rub["w"]
 	var on: PackedFloat32Array = rub["on"]
@@ -83,7 +83,7 @@ func _init() -> void:
 		% [out_t / Gesture.RATE, back_t / Gesture.RATE])
 
 	# faster
-	var fast := Gesture.strokes(7, secs, {"pace": 1.2, "pace_to": 2.6, "breaks": 0.0})
+	var fast := VerbLaws.strokes(7, secs, {"pace": 1.2, "pace_to": 2.6, "breaks": 0.0})
 	var fv := Gesture.speeds(fast["u"], fast["w"])
 	var q := int(secs * 0.25 * Gesture.RATE)
 	var first := _mean_of(fv, int(1.0 * Gesture.RATE), int(1.0 * Gesture.RATE) + q)
@@ -111,19 +111,19 @@ func _init() -> void:
 		"it presses hardest where it goes fastest on the stroke out")
 
 	# a pure function of its seed
-	var again := Gesture.strokes(7, secs, {"pace": 1.6, "reach": 0.022, "arc": 0.004, "press": 1.0, "breaks": 0.0})
-	var other := Gesture.strokes(8, secs, {"pace": 1.6, "reach": 0.022, "arc": 0.004, "press": 1.0, "breaks": 0.0})
+	var again := VerbLaws.strokes(7, secs, {"pace": 1.6, "reach": 0.022, "arc": 0.004, "press": 1.0, "breaks": 0.0})
+	var other := VerbLaws.strokes(8, secs, {"pace": 1.6, "reach": 0.022, "arc": 0.004, "press": 1.0, "breaks": 0.0})
 	_ok(again["u"] == u and again["press"] == pr, "the same seed is the same rub")
 	_ok(other["u"] != u, "control: another seed is another rub")
 
 	# breaks: a rub with them hesitates or lifts mid-act (a re-grip) somewhere; one without does neither
-	var broken := Gesture.strokes(3, 60.0, {"breaks": 0.06})
-	var calm := Gesture.strokes(3, 60.0, {"breaks": 0.0})
+	var broken := VerbLaws.strokes(3, 60.0, {"breaks": 0.06})
+	var calm := VerbLaws.strokes(3, 60.0, {"breaks": 0.0})
 	_ok(_broke(broken), "a rub with breaks hesitates or lifts somewhere mid-act")
 	_ok(not _broke(calm), "control: one without breaks never does")
 
 	# taps
-	var tp := Gesture.taps(5, 10.0, {"rate": 7.0, "group": 4, "gap": 0.5, "speed": 0.35})
+	var tp := VerbLaws.taps(5, 10.0, {"rate": 7.0, "group": 4, "gap": 0.5, "speed": 0.35})
 	var hits: Array = tp["hits"]
 	var lift: PackedFloat32Array = tp["lift"]
 	var quick_gaps := 0
@@ -207,14 +207,14 @@ func _init() -> void:
 	# an open rub: the same wherever two lengths of it overlap, still rubbing at the end of the shorter (control: a closed one
 	# lands and lifts at its end)
 	var o := {"open": true, "ramp": 20.0, "pace": 1.4, "reach": 0.03, "breaks": 0.05}
-	var short := Gesture.strokes(17, 30.0, o)
-	var long := Gesture.strokes(17, 70.0, o)
+	var short := VerbLaws.strokes(17, 30.0, o)
+	var long := VerbLaws.strokes(17, 70.0, o)
 	var same := true
 	for i in range(0, (short["u"] as PackedFloat32Array).size() - 1, 7):
 		same = same and is_equal_approx((short["u"] as PackedFloat32Array)[i], (long["u"] as PackedFloat32Array)[i]) \
 			and is_equal_approx((short["press"] as PackedFloat32Array)[i], (long["press"] as PackedFloat32Array)[i])
 	var end_on := (short["on"] as PackedFloat32Array)[(short["on"] as PackedFloat32Array).size() - 1]
-	var closed := Gesture.strokes(17, 30.0, {"pace": 1.4, "reach": 0.03})
+	var closed := VerbLaws.strokes(17, 30.0, {"pace": 1.4, "reach": 0.03})
 	var closed_end := (closed["on"] as PackedFloat32Array)[(closed["on"] as PackedFloat32Array).size() - 1]
 	_ok(same and end_on > 0.9 and closed_end < 0.05,
 		"an open rub is the same wherever two lengths overlap, still rubbing at the end (%.2f; control: a closed one lifts, %.2f)"

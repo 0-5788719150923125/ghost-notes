@@ -27,6 +27,9 @@
 	"outro_tip": "Seconds held after the pen's last stroke, the page on the desk, fading picture and sound out together.",
 	"parts": [
 		{
+			"part": "desk_look"
+		},
+		{
 			"part": "world",
 			"settings": {
 				"background": [

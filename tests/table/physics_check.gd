@@ -921,9 +921,10 @@ func _let_fall() -> bool:
 		if String((b._work.things[i] as Dictionary)["name"]) == "dish":
 			ti = i
 	var wi := int((b._work._part_of(ti, "stone") as Dictionary)["wi"])
-	_ok(b._work._outran(wi, 15.5), "the bake at 13 s, the stone carried from 14 s is drawn where the bake last had it at 15.5 s")
-	_ok(not b._work._outran(wi, 12.0), "the control: at 12 s, which the bake has reached, the stone is not the bake's")
-	_ok(not b._work._outran(wi, 13.5),
+	_ok(b._work.physics._outran(wi, 15.5),
+		"the bake at 13 s, the stone carried from 14 s is drawn where the bake last had it at 15.5 s")
+	_ok(not b._work.physics._outran(wi, 12.0), "the control: at 12 s, which the bake has reached, the stone is not the bake's")
+	_ok(not b._work.physics._outran(wi, 13.5),
 		"the control: at 13.5 s, past the bake but before the work holds it, the stone is not the bake's")
 	b._root3.free()
 	return true

@@ -52,6 +52,12 @@ const FIELDS := {
 	"sound": {"label": "Sound asked", "type": "map",
 		"default": {"intro": 25, "close": 45, "share": [0.5, 0.8], "under": 0.85, "said_word": 0.52},
 		"blurb": "How much of the hands' sound a passage's marks are asked for (s): the intro's and the close's own; a beat's `under` of its talk, and where the plan asks for quiet past `share`.x what that share gives; `said_word` a word's seconds where the producer says none."},
+	"act_takes": {"was": "takes", "label": "Takes", "type": "map", "default": {}, "note": true,
+		"blurb": "Each act done again, `{its own number: its take}` - another performance by the hands, made on the Pipeline card."},
+	"marks": {"was": "marks", "label": "Acts' words", "type": "map", "default": {}, "note": true,
+		"blurb": "The words each act was refined to, `{its own number: words}`."},
+	"levels": {"was": "levels", "label": "Levels", "type": "map", "default": {}, "note": true,
+		"blurb": "How loud and how muffled each act's sound is heard, `{its own number or \"all\": {db, muffle}}` - set on the Sound card."},
 }
 
 
@@ -165,8 +171,9 @@ func _read_document() -> void:
 	var src := String(d.get("source", ""))
 	var start: PackedStringArray = d.get("start_words", PackedStringArray()) if d.get("start_words") is PackedStringArray \
 		else PackedStringArray()
-	var block: Dictionary = d.get("format", {}) if d.get("format") is Dictionary else {}
-	var takes: Dictionary = block.get("takes", {}) if block.get("takes") is Dictionary else {}
+	# (the note's own are this part's rows, laid over its settings by the format: [method Format.take_note])
+	var block := {"marks": setting("marks"), "levels": setting("levels")}
+	var takes: Dictionary = setting("act_takes") if setting("act_takes") is Dictionary else {}
 	var marks := marks_of(block)
 	var mg := float(d.get("mic_gain", 0.0)) if (d.get("mic_gain") is float or d.get("mic_gain") is int) else 0.0
 	if not is_equal_approx(mg, _mic_gain):

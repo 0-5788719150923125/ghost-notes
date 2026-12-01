@@ -523,10 +523,14 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 ## the Format card's desk rows, the Environment card's block and the title the desk's number falls back on.
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	if not look.is_empty() and not (changed.has("popup") or changed.has("format") or changed.has("environment")
-			or changed.has("title")):
+			or changed.has("title") or changed.has("parts")):
 		return
 	_design = doc.get("popup", {}) if doc.get("popup") is Dictionary else {}
 	var rows: Dictionary = doc.get("format", {}) if doc.get("format") is Dictionary else {}
+	# (the desk's own rows over it, [DeskLookPart])
+	var lk = format.part_by("desk_look")
+	if lk != null:
+		rows = lk.rows_over(rows)
 	_dress_desk(rows, Surroundings.sanitize(doc.get("environment")), String(doc.get("title", "")))
 
 
@@ -603,7 +607,7 @@ func environment_tune() -> void:
 
 ## Where the wide view's camera stands, in the world.
 func _wide_camera() -> Transform3D:
-	var w: Dictionary = bk._wide_view()
+	var w: Dictionary = book_wide_view()
 	var p := deg_to_rad(float(w["pitch"]))
 	var aim: Vector3 = bk._book.position + (w["aim"] as Vector3) * BOOK_M
 	var at := aim + Vector3(0.0, sin(p), cos(p)) * float(w["dist"]) * BOOK_M

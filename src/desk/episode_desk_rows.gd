@@ -20,11 +20,9 @@ var _look_t := 0.0
 static func for_note(ctx: Dictionary) -> EpisodeDeskRows:
 	var card := EpisodeDeskRows.new()
 	card._panel = ctx.get("workspace") as ReadingPanel
-	card._desk = DeskRows.new(card._episode_seed,
-		"each episode's own desk: what is chosen below, placed from the episode's number")
+	card._desk = DeskRows.new(card._episode_seed, "", ctx.get("parts_rows") as PartRows)
 	card._desk.changed.connect(card._touch)
 	card._desk.redress.connect(card._redress_live)
-	card.add_child(card._desk)
 	# what is on the desk, on the Props card ([DeskProps])
 	if card._panel != null:
 		card._panel.prop_sections.append(card._desk.props())

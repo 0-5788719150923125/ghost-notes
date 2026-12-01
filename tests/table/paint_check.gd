@@ -2982,7 +2982,7 @@ func _details() -> bool:
 		for tr in (a as Dictionary)["tracks"]:
 			if String((tr as Dictionary)["law"]) == "cloud":
 				cloud_tr = tr
-	var water_ml: float = m._work._water_ml(cloud_tr)
+	var water_ml: float = m._work.paint._water_ml(cloud_tr)
 	_ok(ml_sponge > ml_liner * 20.0, "a sponge's rinse carries out %.3f ml of paint, a liner's %.4f" % [ml_sponge, ml_liner])
 	var clean := Color(0.79, 0.85, 0.86, 1.0)
 	var once := TablePaint.clouded(clean, red, ml_sponge / water_ml)

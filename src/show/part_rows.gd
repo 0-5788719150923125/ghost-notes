@@ -3,13 +3,16 @@ class_name PartRows
 
 ## PartRows - what a note may set of its format's parts, on the Format card ([FormatCard]): each settings row a part marks `note`
 ## ([method Format.note_rows]) as a control - a `num` its slider over its `range`, a `bool` its toggle, a `choice` its picker of
-## `options` - its words the row's `label` and `blurb`. Kept in the card's block as `parts` (`{part: {setting: value}}`, only
-## what differs from the definition) and handed to the playing show as the document's `parts`, which the format lays over the
-## definition's settings at once ([method Format.take_note]). A format whose parts mark no row has none.
+## `options`, a `seed` its number and Roll (0: the note's own), a `text` its words - its words the row's `label` and `blurb`; a
+## `list` or a `map` kept and not drawn (another card's hand sets it, [method put]). Kept in the card's block as `parts` (`{part:
+## {setting: value}}`, only what differs from the definition) and handed to the playing show as the document's `parts`, which the
+## format lays over the definition's settings at once ([method Format.take_note]). A format whose parts mark no row has none.
 ##
 ## Test: tests/formats/format_parts_check.gd (a note's settings of its parts).
 
 signal noted(text: String)
+## A setting changed by a hand, here or through [method put]: what it [param was] before.
+signal value_changed(part: String, field: String, was: Variant)
 
 var _key := ""
 var _rows: Array = []
@@ -77,11 +80,45 @@ func _build() -> void:
 				line.add_child(o)
 				add_child(line)
 				_controls[part + "." + field] = o
+			"seed":
+				var line := HBoxContainer.new()
+				line.add_theme_constant_override("separation", 6)
+				var l := Label.new()
+				l.text = label
+				l.custom_minimum_size = Vector2(64, 0)
+				l.add_theme_font_size_override("font_size", 12)
+				line.add_child(l)
+				var box := SpinBox.new()
+				box.min_value = 0
+				box.max_value = 99999
+				box.step = 1
+				box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				box.tooltip_text = tip
+				box.set_value_no_signal(float(defined))
+				box.value_changed.connect(func(v: float) -> void: _put(part, field, int(v)))
+				line.add_child(box)
+				var again := Button.new()
+				again.text = "Roll"
+				again.tooltip_text = String(row.get("roll", "Another, drawn at random."))
+				again.pressed.connect(func() -> void: box.value = randi_range(1, 99999))
+				line.add_child(again)
+				add_child(line)
+				_controls[part + "." + field] = box
+			"text":
+				var tf := TextField.new(label, String(row.get("empty", "")), tip)
+				tf.text_changed.connect(func() -> void: _put(part, field, tf.text, TEXT_SETTLE))
+				add_child(tf)
+				_controls[part + "." + field] = tf
+
+
+## How long a text row's words rest unchanged before the playing show is handed them (seconds).
+const TEXT_SETTLE := 0.6
 
 
 ## Setting [param field] of [param part] set to [param value] by a hand: kept where it differs from the definition, and handed to
 ## the playing show.
-func _put(part: String, field: String, value: Variant) -> void:
+func _put(part: String, field: String, value: Variant, settle := 0.0) -> void:
+	var was: Variant = value(part, field)
 	var defined: Variant = _defined(part, field)
 	var mine: Dictionary = _set.get(part, {})
 	if typeof(value) == typeof(defined) and value == defined \
@@ -93,9 +130,43 @@ func _put(part: String, field: String, value: Variant) -> void:
 		_set.erase(part)
 	else:
 		_set[part] = mine
+	value_changed.emit(part, field, was)
+	if _panel != null and _panel.has_method("touch"):
+		_panel.call("touch")
+	if settle > 0.0:
+		_due = settle
+	else:
+		_publish()
+	noted.emit("%s: %s" % [Registry.label(Format.REGISTRY, _key), _label_of(part, field)])
+
+
+## What the note set handed to the playing show ([method Format.take_note]).
+func _publish() -> void:
+	_due = 0.0
 	if _panel != null and _panel.has_method("publish_live_block"):
 		_panel.call("publish_live_block", "parts", _set.duplicate(true))
-	noted.emit("%s: %s" % [Registry.label(Format.REGISTRY, _key), _label_of(part, field)])
+
+
+func _process(delta: float) -> void:
+	if _due > 0.0:
+		_due -= delta
+		if _due <= 0.0:
+			_publish()
+
+
+var _due := 0.0
+
+
+## Setting [param field] of [param part] as the note has it (the definition's where it set none): what another card shows of a
+## row this card keeps but does not draw (a desk's things, ticked on the Props card).
+func value(part: String, field: String) -> Variant:
+	var mine: Dictionary = _set.get(part, {})
+	return mine[field] if mine.has(field) else _defined(part, field)
+
+
+## ...and set by another card's hand ([method _put]).
+func put(part: String, field: String, v: Variant) -> void:
+	_put(part, field, v)
 
 
 func _defined(part: String, field: String) -> Variant:
@@ -120,7 +191,20 @@ func capture() -> Dictionary:
 ## ...and back: each setting the block's `parts` names shown on its control; one no row of the card has is left out.
 func apply(block: Dictionary) -> void:
 	_set = {}
-	var told: Dictionary = block.get("parts", {}) if block.get("parts") is Dictionary else {}
+	var told: Dictionary = (block.get("parts", {}) as Dictionary).duplicate(true) if block.get("parts") is Dictionary else {}
+	# (a setting a note kept in its block before it was a part's row - the row's `was` - taken into `parts` once, the note
+	# written so)
+	var moved := false
+	for r in _rows:
+		var was := String(((r as Dictionary)["row"] as Dictionary).get("was", ""))
+		var part := String((r as Dictionary)["part"])
+		if was.is_empty() or not block.has(was):
+			continue
+		var mine: Dictionary = told.get(part, {}) if told.get(part) is Dictionary else {}
+		if not mine.has(String((r as Dictionary)["field"])):
+			mine[String((r as Dictionary)["field"])] = block[was]
+			told[part] = mine
+			moved = true
 	for r in _rows:
 		var part := String((r as Dictionary)["part"])
 		var field := String((r as Dictionary)["field"])
@@ -131,10 +215,16 @@ func apply(block: Dictionary) -> void:
 				_set[part] = {}
 			(_set[part] as Dictionary)[field] = v
 		var c: Control = _controls.get(part + "." + field)
-		if c is HSlider:
+		if c is SpinBox:
+			(c as SpinBox).set_value_no_signal(float(v))
+		elif c is TextField:
+			(c as TextField).text = String(v)
+		elif c is HSlider:
 			var line := c.get_parent()
 			Card.put_slider(c as HSlider, line.get_child(line.get_child_count() - 1) as Label, float(v))
 		elif c is Button:
 			Card.put_toggle(c as Button, bool(v))
 		elif c is OptionButton:
 			(c as OptionButton).select(maxi(0, (((r as Dictionary)["row"] as Dictionary).get("options", []) as Array).find(v)))
+	if moved and _panel != null and _panel.has_method("touch"):
+		_panel.call_deferred("touch")

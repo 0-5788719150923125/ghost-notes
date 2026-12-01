@@ -983,14 +983,14 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 						(", shown" if vis else ", HIDDEN") if vis != bool((was as Array)[1]) else "",
 							str(xf.origin.snapped(Vector3.ONE * 0.001)),
 						ph.baked_to(), "  (waiting)" if Spectrum.waiting() else "", "  (outran)"
-							if (int(pd["wi"]) >= 0 and w._outran(int(pd["wi"]), format._now)) else ""])
+							if (int(pd["wi"]) >= 0 and w.physics._outran(int(pd["wi"]), format._now)) else ""])
 			drawn_was[pd["label"]] = [xf, vis]
 			# ...and drawn where the bake has it? - a part is a child of its thing's node, posed against it each frame it can
 			# change
 			var key2 := int(pd["wi"]) if int(pd["wi"]) >= 0 else -1 - int(pd["ti"])
 			if ph._rigid_of.has(key2):
 				var baked: Variant = ph.pose_of(key2, format._now)
-				if baked != null and not (int(pd["wi"]) >= 0 and w._outran(int(pd["wi"]), format._now)):
+				if baked != null and not (int(pd["wi"]) >= 0 and w.physics._outran(int(pd["wi"]), format._now)):
 					var there := w._world_of(node)
 					var off := there.origin.distance_to((baked as Transform3D).origin)
 					if off > 0.003 and format._now - float(off_said.get(pd["label"], -INF)) > 0.1:
