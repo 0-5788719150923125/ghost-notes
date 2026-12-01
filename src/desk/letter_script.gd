@@ -240,7 +240,7 @@ static func blocks(body: String) -> Array:
 	# words said a way (`[words]{terms}`) are the delivery round them: a voice mark, never words the pen writes
 	var src := Manuscript.delivered_as_marks(Manuscript.strip_frontmatter(body))
 	var out: Array = []
-	for b in ScriptWalk.blocks(src, ScriptWalk.grammar("", LetterScript)):
+	for b in ScriptGrammar.blocks(src, ScriptGrammar.grammar("", LetterScript)):
 		match String(b["kind"]):
 			"mark":
 				var verb := String(b["verb"])
@@ -252,11 +252,13 @@ static func blocks(body: String) -> Array:
 	return out
 
 
-## The marks a letter reads on their own line ([method ScriptWalk.verbs]), its voice comments - kept in the paragraph round them -
-## and an image or a sketch on its own line ([method classify]).
-const MARKS := ["strike", "tap", "still", "new page", "/image", "unspoken", "color"]
+## The marks a letter reads on their own line ([method ScriptGrammar.verbs]), its voice comments - kept in the paragraph round
+## them, with its speaker cues - and an image or a sketch on its own line ([method classify]).
+const MARKS := {"strike": "on_strike", "tap": "on_tap", "still": "on_still", "new page": "on_page",
+	"/image": "on_image_end", "unspoken": "on_unspoken", "color": "on_color"}
+const BLOCKS := {"image": "on_image", "sketch": "on_sketch", "para": "on_para"}
 const VOICE := ["hesitation", "delivery", "speaker", "point"]
-const VOICE_IN_PARA := true
+const IN_PARA := ["voice", "speaker"]
 
 
 ## An image or a sketch on its own line: `{kind, arg, placement}` (what its brackets say), {} for any other line.
@@ -356,7 +358,46 @@ static func _written(text: String) -> Array:
 ##               stops there too ([LetterPart])
 static func parse(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dictionary = {},
 		sizes: Dictionary = {}, hand := Handwriting.DEFAULT) -> Dictionary:
-	var point := _rx(POINT)
+	var st := _Letter.new()
+	st.seed = seed
+	st.svgs = svgs
+	st.lengths = lengths
+	st.hand = hand
+	st.pens = pens_of(body)
+	st.voice.append({"hold": BLANK_PAGE, "act": -1})
+	var g := ScriptGrammar.grammar("", LetterScript)
+	# words said a way (`[words]{terms}`) are the delivery round them: a voice mark, never words the pen writes
+	ScriptGrammar.each_block(ScriptGrammar.blocks(Manuscript.delivered_as_marks(Manuscript.strip_frontmatter(body)), g), g, st)
+	var actions := st.actions
+	var spans := st.spans
+	var voice := st.voice
+	var spoken := st.spoken
+	if st.pending >= 0:
+		var w := _drawn(actions[st.pending])
+		voice.append({"hold": w, "act": -1, "pen": w})
+	for s in spans:
+		if int((s as Dictionary)["to"]) < 0:
+			s["to"] = spoken.size()
+	_keep_with(actions, spans)
+	actions = lay_out(actions, sizes, hand)
+	var first_pen := 0
+	for a in actions:
+		if (a as Dictionary).has("ink"):
+			first_pen = st.pens.find(String(a["ink"]))
+			break
+	return {"actions": actions, "spans": spans, "spoken": spoken, "ignored": st.ignored, "pauses": st.pauses,
+		"pens": st.pens, "first_pen": first_pen,
+		"speakable": _voice_text(voice, actions, spans)}
+
+
+## What [method parse]'s walk keeps as it goes ([method ScriptGrammar.each_block]): what it was handed, what it has made, and
+## the block being walked as [method before_block] read it.
+class _Letter:
+	extends RefCounted
+	var seed := 1
+	var svgs := {}
+	var lengths := {}
+	var hand := Handwriting.DEFAULT
 	var actions: Array = []
 	var spans: Array = []
 	var voice: Array = []            # in order: {hold, act} (a rest, and the action it is for) or {para, base}
@@ -370,242 +411,273 @@ static func parse(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dicti
 	var new_page := false
 	var line_n := 0
 	var pauses: Array = []           # the spoken words a hesitation follows, where the writer stops too
-	var pens := pens_of(body)
+	var pens := PackedStringArray()
 	var ink := ""                    # the ink the letter asks for now ([constant COLOR])
 	var held := -1                   # the pen in hand (pens' index), -1 before the first is picked up
-	voice.append({"hold": BLANK_PAGE, "act": -1})
-	for b in blocks(body):
-		var blk: Dictionary = b
-		var kind := String(blk["kind"])
-		var text := String(blk.get("text", ""))
-		# words struck inside a written line are its words, written and said, and a color mark in one changes the pen
-		# there: where each run of them ends, and each change, is a cut
-		var cuts: Array = []
-		var ink_to := ink
-		if kind == "para" and not is_thought(text) and (_rx(STRUCK).search(text) != null or _rx(COLOR).search(text) != null
-				or _rx(UNSAID).search(text) != null):
-			var un := _marked(text, ink)
-			text = String(un["text"])
-			cuts = un["cuts"]
-			ink = String(un["first"])
-			ink_to = String(un["last"])
-		elif kind == "para":
-			ink_to = _ink_after(text, ink)
-		var said := _words(text) if kind == "para" else PackedStringArray()
-		var thought: Dictionary = {}     # the voice's entry for a thought paragraph, where a point's linger rests
-		if kind == "para" and said.is_empty():
-			ink = ink_to
-			voice.append({"para": text, "base": spoken.size()})      # a hesitation on a line of its own
-			if spoken.size() > 0 and _rx(Manuscript.HESITATION).search(text) != null:
-				pauses.append(spoken.size() - 1)
-			continue
-		# a sketch is drawn where its mark is: what comes after it waits for the pen (the voice silent while it draws), but a
-		# thought, which needs no pen, is thought while it draws (one with a point in it needs the pen, and waits)
-		if pending >= 0 and not (kind == "para" and is_thought(text) and point.search(text) == null):
-			var w := _drawn(actions[pending])
-			voice.append({"hold": w, "act": -1, "pen": w})
-			pending = -1
-		match kind:
-			"strike":
-				var decide := decide_of(String(blk["arg"]))
-				if not last_para.is_empty():
-					held = _hold_pen(actions, voice, held, pens.find(ink), spoken.size())
-				for li in last_para:
-					var wait := decide if li == last_para[0] else 0.0
-					voice.append({"hold": wait + STRIKE, "act": actions.size(), "pen": wait + STRIKE, "sync": true})
-					actions.append({"kind": "strike", "id": "", "of": int(li), "write": STRIKE, "dur": STRIKE,
-						"after": spoken.size(), "span": 0, "decide": wait, "ink": pens[held]})
-				last_para = []
-			"color":
-				ink = ink_of(String(blk["arg"]))
-			"tap":
-				var where := String(blk["arg"]).to_lower()
-				voice.append({"hold": TAP_HOLD, "act": actions.size(), "pen": TAP, "sync": true})
-				actions.append({"kind": "tap", "id": "", "target": "desk" if where == "desk" else "pad",
-					"write": TAP, "dur": TAP_HOLD, "after": spoken.size(), "span": 0})
-			"still":
-				still = {"kind": "still", "from": spoken.size(), "to": -1}
-				spans.append(still)
-				# the pen off the page for it, and kept off it until the voice is past it
-				voice.append({"hold": 0.0, "act": -1, "sync": true, "still": true})
-			"page":
-				new_page = true
-			"image":
-				# a picture straight after another's passage comes up over it: nothing between to see the page for, and no
-				# rest for the page to come back
-				var blend := false
-				if not image.is_empty() and int(image["to"]) < 0:
-					image["to"] = spoken.size()
-					blend = spoken.size() > int(image["from"])
-				elif not image.is_empty() and int(image["to"]) == spoken.size() and spoken.size() > int(image["from"]) \
-						and bool((voice.back() as Dictionary).get("image_end", false)):
-					voice.pop_back()
-					blend = true
-				image = {"kind": "image", "key": Manuscript.image_key(String(blk["arg"])),
-					"prompt": String(blk["arg"]), "from": spoken.size(), "to": -1, "blend": blend,
-					"after_hesitation": pauses.has(spoken.size() - 1)}
-				spans.append(image)
-			"image_end":
-				if not image.is_empty() and int(image["to"]) < 0:
-					image["to"] = spoken.size()
-					voice.append({"hold": IMAGE_AFTER + IMAGE_FADE, "act": -1, "image_end": true})
-			"sketch":
-				var key := Manuscript.image_key(String(blk["arg"]))
-				var svg := String(svgs.get(key, ""))
-				if svg.is_empty():
+	var text := ""                   # the block's words, its struck runs and inline marks read ([method _marked])
+	var cuts: Array = []             # ...where the writer stops in it
+	var ink_to := ""                 # ...the ink it ends in
+	var said := PackedStringArray()  # ...its spoken words
+	var thought: Dictionary = {}     # the voice's entry for a thought paragraph, where a point's linger rests
+
+
+## Each block before its handler ([method ScriptGrammar.each_block]): words struck inside a written line are its words, written
+## and said, and a color mark in one changes the pen there (where each run of them ends, and each change, is a cut); a
+## paragraph with nothing to say is the voice's alone (a hesitation on a line of its own) and goes no further. A sketch is drawn
+## where its mark is: what comes after it waits for the pen (the voice silent while it draws), but a thought, which needs no
+## pen, is thought while it draws (one with a point in it needs the pen, and waits).
+static func before_block(st: _Letter, blk: Dictionary, _bi: int) -> bool:
+	var kind := String(blk["kind"])
+	st.text = String(blk.get("text", ""))
+	st.cuts = []
+	st.ink_to = st.ink
+	if kind == "para" and not is_thought(st.text) and (_rx(STRUCK).search(st.text) != null
+			or _rx(COLOR).search(st.text) != null or _rx(UNSAID).search(st.text) != null):
+		var un := _marked(st.text, st.ink)
+		st.text = String(un["text"])
+		st.cuts = un["cuts"]
+		st.ink = String(un["first"])
+		st.ink_to = String(un["last"])
+	elif kind == "para":
+		st.ink_to = _ink_after(st.text, st.ink)
+	st.said = _words(st.text) if kind == "para" else PackedStringArray()
+	st.thought = {}
+	if kind == "para" and st.said.is_empty():
+		st.ink = st.ink_to
+		st.voice.append({"para": st.text, "base": st.spoken.size()})      # a hesitation on a line of its own
+		if st.spoken.size() > 0 and _rx(Manuscript.HESITATION).search(st.text) != null:
+			st.pauses.append(st.spoken.size() - 1)
+		return false
+	if st.pending >= 0 and not (kind == "para" and is_thought(st.text) and _rx(POINT).search(st.text) == null):
+		var w := _drawn(st.actions[st.pending])
+		st.voice.append({"hold": w, "act": -1, "pen": w})
+		st.pending = -1
+	return true
+
+
+## `<!-- strike -->` ([constant MARKS]): the writer decides, then crosses out every line of the paragraph last written.
+static func on_strike(st: _Letter, blk: Dictionary, _bi: int) -> void:
+	var decide := decide_of(String(blk["arg"]))
+	if not st.last_para.is_empty():
+		st.held = _hold_pen(st.actions, st.voice, st.held, st.pens.find(st.ink), st.spoken.size())
+	for li in st.last_para:
+		var wait := decide if li == st.last_para[0] else 0.0
+		st.voice.append({"hold": wait + STRIKE, "act": st.actions.size(), "pen": wait + STRIKE, "sync": true})
+		st.actions.append({"kind": "strike", "id": "", "of": int(li), "write": STRIKE, "dur": STRIKE,
+			"after": st.spoken.size(), "span": 0, "decide": wait, "ink": st.pens[st.held]})
+	st.last_para = []
+
+
+## `<!-- color: red -->` on its own line ([constant MARKS]): the ink from here on.
+static func on_color(st: _Letter, blk: Dictionary, _bi: int) -> void:
+	st.ink = ink_of(String(blk["arg"]))
+
+
+## `<!-- tap -->` ([constant MARKS]): the pen's top tapped on the pad, or on the desk.
+static func on_tap(st: _Letter, blk: Dictionary, _bi: int) -> void:
+	var where := String(blk["arg"]).to_lower()
+	st.voice.append({"hold": TAP_HOLD, "act": st.actions.size(), "pen": TAP, "sync": true})
+	st.actions.append({"kind": "tap", "id": "", "target": "desk" if where == "desk" else "pad",
+		"write": TAP, "dur": TAP_HOLD, "after": st.spoken.size(), "span": 0})
+
+
+## `<!-- still -->` ([constant MARKS]): the camera dead still to the next written line, the pen off the page for it and kept
+## off it until the voice is past it.
+static func on_still(st: _Letter, _blk: Dictionary, _bi: int) -> void:
+	st.still = {"kind": "still", "from": st.spoken.size(), "to": -1}
+	st.spans.append(st.still)
+	st.voice.append({"hold": 0.0, "act": -1, "sync": true, "still": true})
+
+
+## `<!-- new page -->` ([constant MARKS]): the next writing starts a page of its own.
+static func on_page(st: _Letter, _blk: Dictionary, _bi: int) -> void:
+	st.new_page = true
+
+
+## An image on its own line ([method classify]): a picture over the whole screen from the word after it. One straight after
+## another's passage comes up over it: nothing between to see the page for, and no rest for the page to come back.
+static func on_image(st: _Letter, blk: Dictionary, _bi: int) -> void:
+	var blend := false
+	if not st.image.is_empty() and int(st.image["to"]) < 0:
+		st.image["to"] = st.spoken.size()
+		blend = st.spoken.size() > int(st.image["from"])
+	elif not st.image.is_empty() and int(st.image["to"]) == st.spoken.size() and st.spoken.size() > int(st.image["from"]) \
+			and bool((st.voice.back() as Dictionary).get("image_end", false)):
+		st.voice.pop_back()
+		blend = true
+	st.image = {"kind": "image", "key": Manuscript.image_key(String(blk["arg"])),
+		"prompt": String(blk["arg"]), "from": st.spoken.size(), "to": -1, "blend": blend,
+		"after_hesitation": st.pauses.has(st.spoken.size() - 1)}
+	st.spans.append(st.image)
+
+
+## `<!-- /image -->` ([constant MARKS]): the picture's passage ends, and the voice rests while it fades.
+static func on_image_end(st: _Letter, _blk: Dictionary, _bi: int) -> void:
+	if not st.image.is_empty() and int(st.image["to"]) < 0:
+		st.image["to"] = st.spoken.size()
+		st.voice.append({"hold": IMAGE_AFTER + IMAGE_FADE, "act": -1, "image_end": true})
+
+
+## A sketch on its own line ([method classify]): drawn where the mark is, once it has been drawn ([param st]'s `svgs`).
+static func on_sketch(st: _Letter, blk: Dictionary, _bi: int) -> void:
+	var key := Manuscript.image_key(String(blk["arg"]))
+	var svg := String(st.svgs.get(key, ""))
+	if svg.is_empty():
+		return
+	var act := {"kind": "draw", "key": key, "span": 0, "about": 0, "tail": 0.0,
+		"after": st.spoken.size(), "page_break": st.new_page}
+	act.merge(DeskScript.item("draw", svg), true)
+	act["write"] = float(st.lengths.get(String(act["id"]), DeskScript.estimate(svg)))
+	var told := drawn_in_of(String(blk.get("placement", "")))
+	if told > 0.0:
+		act["drawn_in"] = told
+	act["dur"] = LEAD + _drawn(act)
+	st.new_page = false
+	st.held = _hold_pen(st.actions, st.voice, st.held, st.pens.find(st.ink), st.spoken.size())
+	act["ink"] = st.pens[st.held]
+	st.pending = st.actions.size()
+	st.last_sketch = st.pending
+	st.voice.append({"hold": LEAD, "act": st.pending, "sync": true})
+	st.actions.append(act)
+
+
+## `<!-- unspoken: Dear Ink, -->` on its own line ([constant MARKS]): written and not said, the voice waiting while the pen
+## writes it.
+static func on_unspoken(st: _Letter, blk: Dictionary, _bi: int) -> void:
+	st.held = _hold_pen(st.actions, st.voice, st.held, st.pens.find(st.ink), st.spoken.size())
+	var from := st.actions.size()
+	for la in _lay_para(String(blk["arg"]), st.spoken.size(), st.seed, st.line_n, st.new_page, st.hand):
+		var a: Dictionary = la
+		a["span"] = 0
+		a["ink"] = st.pens[st.held]
+		a["dur"] = LEAD + float(a["write"])
+		st.voice.append({"hold": LEAD + float(a["write"]), "act": st.actions.size(), "pen": LEAD + float(a["write"]),
+			"sync": true})
+		st.actions.append(a)
+		st.line_n += 1
+	st.new_page = false
+	st.last_para = range(from, st.actions.size())
+	if not st.still.is_empty() and int(st.still["to"]) < 0:
+		st.still["to"] = st.spoken.size()
+
+
+## A paragraph: a thought as a sketch is drawn (said, the pen drawing across its words), a thought (said, never written), or
+## written - line by line, stopping at each struck run and change of ink - and then the points in it.
+static func on_para(st: _Letter, _blk: Dictionary, _bi: int) -> void:
+	var text := st.text
+	var said := st.said
+	var cuts := st.cuts
+	var actions := st.actions
+	var voice := st.voice
+	var spans := st.spans
+	var base := st.spoken.size()
+	var busy := true             # the pen writes or draws through it: no point in it
+	if st.pending >= 0:
+		# a thought as the sketch is drawn: said, never written, the pen drawing across its words
+		var s: Dictionary = actions[st.pending]
+		s["dur"] = LEAD
+		s["after"] = base
+		s["span"] = said.size()
+		voice.append({"para": text, "base": base, "pen": float(s["write"]), "sync": true})
+		if s.has("drawn_in"):
+			voice.back()["drawn_in"] = s["drawn_in"]
+		st.pending = -1
+	elif is_thought(text):
+		spans.append({"kind": "thought", "from": base, "to": base + said.size()})
+		voice.append({"para": text, "base": base})
+		st.thought = voice.back()
+		busy = false
+		if _rx(POINT).search(text) != null and not String(_target(_rx(POINT).search(text).get_string(1))["at"]) == "camera":
+			voice.back()["sync"] = true
+	else:
+		var struck: Array = []
+		var lines := _lay_para(text, base, st.seed, st.line_n, st.new_page, st.hand, cuts, struck)
+		st.new_page = false
+		st.last_para = []
+		st.held = _hold_pen(actions, voice, st.held, st.pens.find(st.ink), st.spoken.size())
+		# a struck run ends its part of the paragraph: said and written up to it, the writer decides, the pen crosses those
+		# words out, and the rest is the paragraph's next part, written on beside them - and so does a change of ink, the
+		# writer putting one pen down and picking up the other there
+		var ws := _written(text)
+		var part_lines: Array = []
+		var part_at := 0             # where the part begins in the text
+		var part_base := base
+		for li in lines.size():
+			st.last_para.append(actions.size())
+			part_lines.append(actions.size())
+			var line_i := actions.size()
+			(lines[li] as Dictionary)["ink"] = st.pens[st.held]
+			actions.append(lines[li])
+			st.line_n += 1
+			var c := int((lines[li] as Dictionary).get("cut", -1))
+			if c < 0:
+				continue
+			var at_word := int((cuts[c] as Dictionary)["at"])
+			var next_said := at_word
+			while next_said < ws.size() and int((ws[next_said] as Dictionary)["spoken"]) < 0:
+				next_said += 1
+			var end := int((ws[next_said] as Dictionary)["at"]) if next_said < ws.size() else text.length()
+			_voice_part(voice, actions, text.substr(part_at, end - part_at), part_base, part_lines)
+			var said_to := base
+			for wi in at_word:
+				if int((ws[wi] as Dictionary)["spoken"]) >= 0:
+					said_to += 1
+			var first := true
+			for sk in struck:
+				if int((sk as Dictionary)["cut"]) != c:
 					continue
-				var act := {"kind": "draw", "key": key, "span": 0, "about": 0, "tail": 0.0,
-					"after": spoken.size(), "page_break": new_page}
-				act.merge(DeskScript.item("draw", svg), true)
-				act["write"] = float(lengths.get(String(act["id"]), DeskScript.estimate(svg)))
-				var told := drawn_in_of(String(blk.get("placement", "")))
-				if told > 0.0:
-					act["drawn_in"] = told
-				act["dur"] = LEAD + _drawn(act)
-				new_page = false
-				held = _hold_pen(actions, voice, held, pens.find(ink), spoken.size())
-				act["ink"] = pens[held]
-				pending = actions.size()
-				last_sketch = pending
-				voice.append({"hold": LEAD, "act": pending, "sync": true})
-				actions.append(act)
-			"unspoken":
-				held = _hold_pen(actions, voice, held, pens.find(ink), spoken.size())
-				var from := actions.size()
-				for la in _lay_para(String(blk["arg"]), spoken.size(), seed, line_n, new_page, hand):
-					var a: Dictionary = la
-					a["span"] = 0
-					a["ink"] = pens[held]
-					a["dur"] = LEAD + float(a["write"])
-					voice.append({"hold": LEAD + float(a["write"]), "act": actions.size(), "pen": LEAD + float(a["write"]),
-						"sync": true})
-					actions.append(a)
-					line_n += 1
-				new_page = false
-				last_para = range(from, actions.size())
-				if not still.is_empty() and int(still["to"]) < 0:
-					still["to"] = spoken.size()
-			"para":
-				var base := spoken.size()
-				var busy := true             # the pen writes or draws through it: no point in it
-				if pending >= 0:
-					# a thought as the sketch is drawn: said, never written, the pen drawing across its words
-					var s: Dictionary = actions[pending]
-					s["dur"] = LEAD
-					s["after"] = base
-					s["span"] = said.size()
-					voice.append({"para": text, "base": base, "pen": float(s["write"]), "sync": true})
-					if s.has("drawn_in"):
-						voice.back()["drawn_in"] = s["drawn_in"]
-					pending = -1
-				elif is_thought(text):
-					spans.append({"kind": "thought", "from": base, "to": base + said.size()})
-					voice.append({"para": text, "base": base})
-					thought = voice.back()
-					busy = false
-					if point.search(text) != null and not String(_target(point.search(text).get_string(1))["at"]) == "camera":
-						voice.back()["sync"] = true
-				else:
-					var struck: Array = []
-					var lines := _lay_para(text, base, seed, line_n, new_page, hand, cuts, struck)
-					new_page = false
-					last_para = []
-					held = _hold_pen(actions, voice, held, pens.find(ink), spoken.size())
-					# a struck run ends its part of the paragraph: said and written up to it, the writer decides, the pen
-					# crosses those words out, and the rest is the paragraph's next part, written on beside them - and so
-					# does a change of ink, the writer putting one pen down and picking up the other there
-					var ws := _written(text)
-					var part_lines: Array = []
-					var part_at := 0             # where the part begins in the text
-					var part_base := base
-					for li in lines.size():
-						last_para.append(actions.size())
-						part_lines.append(actions.size())
-						var line_i := actions.size()
-						(lines[li] as Dictionary)["ink"] = pens[held]
-						actions.append(lines[li])
-						line_n += 1
-						var c := int((lines[li] as Dictionary).get("cut", -1))
-						if c < 0:
-							continue
-						var at_word := int((cuts[c] as Dictionary)["at"])
-						var next_said := at_word
-						while next_said < ws.size() and int((ws[next_said] as Dictionary)["spoken"]) < 0:
-							next_said += 1
-						var end := int((ws[next_said] as Dictionary)["at"]) if next_said < ws.size() else text.length()
-						_voice_part(voice, actions, text.substr(part_at, end - part_at), part_base, part_lines)
-						var said_to := base
-						for wi in at_word:
-							if int((ws[wi] as Dictionary)["spoken"]) >= 0:
-								said_to += 1
-						var first := true
-						for st in struck:
-							if int((st as Dictionary)["cut"]) != c:
-								continue
-							var wait := DECIDE if first else 0.0
-							first = false
-							voice.append({"hold": wait + STRIKE, "act": actions.size(), "pen": wait + STRIKE, "sync": true})
-							actions.append({"kind": "strike", "id": "", "of": line_i - li + int(st["line"]),
-								"x0": float(st["x0"]), "x1": float(st["x1"]), "write": STRIKE, "dur": STRIKE,
-								"after": said_to, "span": 0, "decide": wait, "ink": pens[held]})
-						held = _hold_pen(actions, voice, held, pens.find(String(cuts[c]["ink"])), said_to)
-						part_lines = []
-						part_at = end
-						part_base = said_to
-					_voice_part(voice, actions, text.substr(part_at), part_base, part_lines)
-					for m in _rx(Manuscript.HESITATION).search_all(text):
-						var before := _words(text.substr(0, m.get_start())).size()
-						if before > 0:
-							pauses.append(base + before - 1)
-					if not still.is_empty() and int(still["to"]) < 0:
-						still["to"] = base
-				# the points in it: at the word after the mark, held to its sentence's end - and in a thought, lingered on
-				# past it ([constant POINT_LINGER]): the voice rests at the next sentence, or after the paragraph
-				var linger_after := false
-				for m in point.search_all(text):
-					var t := _target(m.get_string(1))
-					var rest := text.substr(m.get_end())
-					var stop := _rx("[.?!](?=[*_\\s]|$)").search(rest)
-					var after := base + _words(text.substr(0, m.get_start())).size()
-					var span := maxi(1, _words(rest.substr(0, stop.get_end()) if stop != null else rest).size())
-					var linger := POINT_LINGER if not thought.is_empty() else 0.0
-					if String(t["at"]) == "camera":
-						spans.append({"kind": "camera", "after": after, "span": span, "from": after,
-							"to": after + span, "linger": linger})
-					elif busy:
-						ignored.append(m.get_string().strip_edges())
-						linger = 0.0
-					else:
-						actions.append({"kind": "point", "id": "", "target": String(t["at"]), "part": String(t["part"]),
-							"of": last_sketch if String(t["at"]) == "sketch" else -1, "after": after,
-							"span": span, "write": 0.0, "dur": 0.0, "tail": 0.0, "linger": linger})
-					if linger > 0.0:
-						var k := after + span - base
-						if k < said.size():
-							var rests: Dictionary = thought.get_or_add("rests", {})
-							rests[k] = maxf(float(rests.get(k, 0.0)), linger)
-						else:
-							linger_after = true
-				if linger_after:
-					voice.append({"hold": POINT_LINGER, "act": -1})
-				spoken.append_array(said)
-				ink = ink_to
-	if pending >= 0:
-		var w := _drawn(actions[pending])
-		voice.append({"hold": w, "act": -1, "pen": w})
-	for s in spans:
-		if int((s as Dictionary)["to"]) < 0:
-			s["to"] = spoken.size()
-	_keep_with(actions, spans)
-	actions = lay_out(actions, sizes, hand)
-	var first_pen := 0
-	for a in actions:
-		if (a as Dictionary).has("ink"):
-			first_pen = pens.find(String(a["ink"]))
-			break
-	return {"actions": actions, "spans": spans, "spoken": spoken, "ignored": ignored, "pauses": pauses,
-		"pens": pens, "first_pen": first_pen,
-		"speakable": _voice_text(voice, actions, spans)}
+				var wait := DECIDE if first else 0.0
+				first = false
+				voice.append({"hold": wait + STRIKE, "act": actions.size(), "pen": wait + STRIKE, "sync": true})
+				actions.append({"kind": "strike", "id": "", "of": line_i - li + int(sk["line"]),
+					"x0": float(sk["x0"]), "x1": float(sk["x1"]), "write": STRIKE, "dur": STRIKE,
+					"after": said_to, "span": 0, "decide": wait, "ink": st.pens[st.held]})
+			st.held = _hold_pen(actions, voice, st.held, st.pens.find(String(cuts[c]["ink"])), said_to)
+			part_lines = []
+			part_at = end
+			part_base = said_to
+		_voice_part(voice, actions, text.substr(part_at), part_base, part_lines)
+		for m in _rx(Manuscript.HESITATION).search_all(text):
+			var before := _words(text.substr(0, m.get_start())).size()
+			if before > 0:
+				st.pauses.append(base + before - 1)
+		if not st.still.is_empty() and int(st.still["to"]) < 0:
+			st.still["to"] = base
+	# the points in it: at the word after the mark, held to its sentence's end - and in a thought, lingered on past it
+	# ([constant POINT_LINGER]): the voice rests at the next sentence, or after the paragraph
+	var linger_after := false
+	for m in _rx(POINT).search_all(text):
+		var t := _target(m.get_string(1))
+		var rest := text.substr(m.get_end())
+		var stop := _rx("[.?!](?=[*_\\s]|$)").search(rest)
+		var after := base + _words(text.substr(0, m.get_start())).size()
+		var span := maxi(1, _words(rest.substr(0, stop.get_end()) if stop != null else rest).size())
+		var linger := POINT_LINGER if not st.thought.is_empty() else 0.0
+		if String(t["at"]) == "camera":
+			spans.append({"kind": "camera", "after": after, "span": span, "from": after,
+				"to": after + span, "linger": linger})
+		elif busy:
+			var ignored := st.ignored
+			ignored.append(m.get_string().strip_edges())
+			st.ignored = ignored
+			linger = 0.0
+		else:
+			actions.append({"kind": "point", "id": "", "target": String(t["at"]), "part": String(t["part"]),
+				"of": st.last_sketch if String(t["at"]) == "sketch" else -1, "after": after,
+				"span": span, "write": 0.0, "dur": 0.0, "tail": 0.0, "linger": linger})
+		if linger > 0.0:
+			var k := after + span - base
+			if k < said.size():
+				var rests: Dictionary = st.thought.get_or_add("rests", {})
+				rests[k] = maxf(float(rests.get(k, 0.0)), linger)
+			else:
+				linger_after = true
+	if linger_after:
+		voice.append({"hold": POINT_LINGER, "act": -1})
+	var spoken := st.spoken
+	spoken.append_array(said)
+	st.spoken = spoken
+	st.ink = st.ink_to
 
 
 ## The voice's text from [param voice] (what [method parse] gathered, in order): each paragraph's words with the voice's

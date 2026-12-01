@@ -27,7 +27,7 @@ designer agent. The first song, ERROR ME FOUND, and the first sound effects wait
 - Under a reading: the composed Sound as a bed through `SoundBed`, its chords changing in the rests and a section turning at
   a paragraph, in the reader's key. The Ambience pad then leaves `VoiceFX` for the bank.
 - A Sound linked from another note.
-- Sound effects: the jet written as a patch and judged against `DispatchSounds._jet`, the hand-written one dropped if the
+- Sound effects: the jet written as a patch and judged against the desk's `jet` recipe (a `doppler` on `Synth`), that one dropped if the
   patch is as good; formats beside the Dispatch desk taking the `sound:` mark.
 - Research, not a plan: a sound fitted as a few hundred Gabor atoms (the audio kin of Gaussian splats), a compact, editable
   stand-in to resynthesize or turn into an instrument's settings. A probe on one isolated sound first.

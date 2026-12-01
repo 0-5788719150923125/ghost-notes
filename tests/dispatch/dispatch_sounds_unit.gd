@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## Test for the desk's sound ([DispatchSounds], next/dispatch.md). It holds:
+## Test for the desk's sound (the one synthesizer, [Synth], playing data/sounds/dispatch.json; next/dispatch.md). It holds:
 ##
 ## - the jet's pitch falls as it passes (the Doppler factor c / (c - v cos), falling all the way through) and it is loudest
 ##   overhead; it fades slowly away under the words after it, quieter each second to all but nothing (the control: as the words
@@ -23,7 +23,10 @@ extends "res://tests/unit_case.gd"
 ##
 ## Run: a unit of tests/dispatch/dispatch_units_check.gd (`-- --only=dispatch_sounds_unit`)
 
-const RATE := DispatchSounds.RATE
+const RATE := 22050
+const LOUD_MOST := 0.085
+const PEAK_MOST := 0.06
+const BELL_LEN := 0.2
 
 var _fails: Array = []
 
@@ -41,23 +44,23 @@ class Plan extends RefCounted:
 
 func _init() -> void:
 	# jet
-	var waits := float(DispatchSounds.SOUNDS["jet"]["secs"])
-	var span := waits + float(DispatchSounds.SOUNDS["jet"]["tail"])
-	var early := DispatchSounds.jet_pitch(0.5)
-	var late := DispatchSounds.jet_pitch(waits - 0.5)
+	var waits := float(DispatchScript.SOUNDS["jet"]["secs"])
+	var span := waits + float(DispatchScript.SOUNDS["jet"]["tail"])
+	var early := SynthKinds.doppler_pitch(Synth.sound("dispatch", "jet"), 0.5)
+	var late := SynthKinds.doppler_pitch(Synth.sound("dispatch", "jet"), waits - 0.5)
 	var falls := true
 	var last := INF
 	for k in 40:
-		var f := DispatchSounds.jet_pitch(span * float(k) / 39.0)
+		var f := SynthKinds.doppler_pitch(Synth.sound("dispatch", "jet"), span * float(k) / 39.0)
 		if f > last + 1e-6:
 			falls = false
 		last = f
 	_ok(early > 1.08 and late < 0.93 and falls, "the jet's pitch falls all through its pass (%.3f to %.3f)" % [early, late])
 	var jet := _render([{"t": 0.0, "t1": span, "kind": "jet"}], span)
-	var near := DispatchSounds.JET_CLOSEST
+	var near := float(Synth.sound("dispatch", "jet")["closest"])
 	var ends := maxf(_rms(jet, 0.2, 1.2), _rms(jet, waits - 1.2, waits - 0.2))
 	var over := _rms(jet, near - 0.6, near + 0.6)
-	_ok(over > ends * 2.0 and _peak(jet) < DispatchSounds.LOUD_MOST * 2.0,
+	_ok(over > ends * 2.0 and _peak(jet) < LOUD_MOST * 2.0,
 		"the jet is loudest overhead, and never too loud (%.4f against %.4f, peak %.3f)" % [over, ends, _peak(jet)])
 	# it goes away slowly: quieter second by second through its tail, its last second all but gone (the control: as the voice
 	# comes back it is still well heard - the tail is not a cut)
@@ -87,7 +90,7 @@ func _init() -> void:
 		"a made sound's level is heard: at half its gain, half as loud (the control: at its own, as made)")
 	var level := _rms(clip_heard, 0.6, 1.4)
 	_ok(level > 0.04 and _rms(clip_heard, 0.05, 0.45) < level * 0.1 and _rms(clip_heard, 1.6, 1.95) < level * 0.1
-		and absf(_peak(clip_heard) - DispatchSounds.LOUD_MOST) < DispatchSounds.LOUD_MOST * 0.2 and _rms(unread, 0.6, 1.4) < level
+		and absf(_peak(clip_heard) - LOUD_MOST) < LOUD_MOST * 0.2 and _rms(unread, 0.6, 1.4) < level
 			* 0.1,
 		"a made sound is heard where the plan puts it, its peak at what the voice waits for, and nothing before its frames are read (%.4f, peak %.4f, unread %.4f)"
 			% [level, _peak(clip_heard), _rms(unread, 0.6, 1.4)])
@@ -101,7 +104,7 @@ func _init() -> void:
 		% [crest_pop, crest_surf])
 	_ok(_rms(pop, 0.5, 4.5) > _rms(quiet, 0.5, 4.5) * 3.0 and _rms(surf, 0.5, 4.5) > _rms(quiet, 0.5, 4.5) * 3.0,
 		"both storms are heard over the hiss")
-	_ok(_peak(pop) < DispatchSounds.LOUD_MOST * 2.0 and _peak(surf) < DispatchSounds.LOUD_MOST * 2.0,
+	_ok(_peak(pop) < LOUD_MOST * 2.0 and _peak(surf) < LOUD_MOST * 2.0,
 		"the storms are never too loud")
 	# a voice over the receiver
 	var bare := {"t": 0.0, "t1": 10.0, "kind": "static", "storm": "surf", "seed": 11}
@@ -156,18 +159,20 @@ func _init() -> void:
 	for what in ["flip", "snap", "lay", "key", "space", "ping", "echo", "toggle", "thud", "crt", "click", "detent", "lamp"]:
 		desk.append({"t": k, "what": what, "at": Vector3(0.3, 0.76, 0.0)})
 		k += 0.35
-	desk.append({"t": k, "t1": k + 2.6, "kind": "ringback"})
-	desk.append({"t": k + 3.0, "t1": k + 5.8, "kind": "buzz", "pattern": "ring", "ears": Vector2(0.8, 0.6)})
-	desk.append({"t": k + 6.0, "t1": k + 8.5, "kind": "print", "lines": 4, "ears": Vector2(0.9, 0.4)})
-	desk.append({"t": k + 8.6, "t1": k + 8.6 + DispatchSounds.BELL_LEN, "kind": "bell", "ears": Vector2(0.7071, 0.7071)})
+	desk.append({"t": k, "t1": k + 2.6, "kind": "ringback", "cycle": PhonesPart.RING_CYCLE, "on": PhonesPart.RING_ON})
+	desk.append({"t": k + 3.0, "t1": k + 5.8, "kind": "buzz", "pattern": "ring", "ears": Vector2(0.8, 0.6),
+		"cycle": PhonesPart.BUZZ_ON + PhonesPart.BUZZ_OFF, "on": PhonesPart.BUZZ_ON})
+	desk.append({"t": k + 6.0, "t1": k + 8.5, "kind": "print", "lines": 4, "ears": Vector2(0.9, 0.4),
+		"lead": PrinterPart.LEAD, "line": PrinterPart.LINE, "feed": PrinterPart.FEED})
+	desk.append({"t": k + 8.6, "t1": k + 8.6 + BELL_LEN, "kind": "bell", "ears": Vector2(0.7071, 0.7071)})
 	var heard := _render(desk, k + 9.0)
 	# bell, alone
-	var bell := _render([{"t": 0.5, "t1": 0.5 + DispatchSounds.BELL_LEN, "kind": "bell", "ears": Vector2(0.7071, 0.7071)}], 1.5)
-	var ringing := _rms(bell, 0.52, 0.5 + DispatchSounds.BELL_LEN - 0.02)
-	var after_bell := _rms(bell, 0.5 + DispatchSounds.BELL_LEN + 0.02, 1.4)
-	_ok(ringing > _rms(quiet, 0.5, 4.5) * 5.0 and after_bell < ringing * 0.2 and _peak(bell) < DispatchSounds.PEAK_MOST,
+	var bell := _render([{"t": 0.5, "t1": 0.5 + BELL_LEN, "kind": "bell", "ears": Vector2(0.7071, 0.7071)}], 1.5)
+	var ringing := _rms(bell, 0.52, 0.5 + BELL_LEN - 0.02)
+	var after_bell := _rms(bell, 0.5 + BELL_LEN + 0.02, 1.4)
+	_ok(ringing > _rms(quiet, 0.5, 4.5) * 5.0 and after_bell < ringing * 0.2 and _peak(bell) < PEAK_MOST,
 		"the bell is one short beep, heard over the hiss and gone when it ends (%.4f, then %.4f)" % [ringing, after_bell])
-	_ok(_peak(heard) < DispatchSounds.PEAK_MOST * 1.6 and _rms(heard, 0.1, k + 9.0) > _rms(quiet, 0.5, 4.5) * 1.5,
+	_ok(_peak(heard) < PEAK_MOST * 1.6 and _rms(heard, 0.1, k + 9.0) > _rms(quiet, 0.5, 4.5) * 1.5,
 		"the desk's sounds are heard, and subdued (peak %.3f)" % _peak(heard))
 	# a pure function of the schedule
 	var again := _render(desk, k + 9.0)
@@ -191,10 +196,10 @@ func _init() -> void:
 func _render(plan: Array, secs: float, receiver := 1.0, clips := {}) -> PackedVector2Array:
 	var p := Plan.new()
 	p.plan = plan
-	var s := DispatchSounds.new(p)
-	s.receiver_share = receiver
+	var s := Synth.new("dispatch", p)
+	s.set_share("receiver", receiver)
 	s.clips = clips
-	s._restart(0.0)
+	s.restart(0.0)
 	var out := PackedVector2Array()
 	var n := int(secs * RATE)
 	while out.size() < n:

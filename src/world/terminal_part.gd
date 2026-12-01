@@ -905,7 +905,7 @@ func censored(t: float) -> Array:
 	return runs
 
 
-## The fences a script's terminal session is written in ([method ScriptWalk.blocks]).
+## The fences a script's terminal session is written in ([method ScriptGrammar.blocks]).
 const FENCES := {"terminal": "fence_terminal"}
 
 

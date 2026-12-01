@@ -1,0 +1,953 @@
+extends RefCounted
+class_name Synth
+
+## Synth - the one real-time synthesizer: what a show hears made sample by sample as it plays, a pure function of show time, from
+## RECIPES - a sound set each, `data/sounds/KEY.json` (next/formats_as_data.md, step 7). Its voices are [SynthVoices]' (sines
+## dying away, bursts of noise through a resonance, one seeded generator); what is particular to a sound is its recipe's numbers,
+## and a true algorithm is a named primitive a recipe chooses and sets ([constant PLAYS], [SynthKinds]), never code in the data.
+##
+## A SET is `{label, blurb, rate, step (samples a control step), voices, bursts (the kit's caps), seed, reseed (the noise seeded
+## again where the show begins), most (each ear clamped there), pan {reach, most} (equal power, x across from the listener's
+## middle), beds (sounds always playing, in order), materials (what a struck thing rings with, by material), sounds}`; each SOUND
+## a recipe `{play, blurb, ...}`, `play` a row of [constant PLAYS] saying what it is and what it takes. A NUMBER in a recipe is
+## written as itself, `"@name"` (a draw the recipe made, else the field of what begun it), `{"draw": [lo, hi]}` (from the
+## generator, in the order written), `{"times": [a, b, ...]}` (a product, in order), `{"plus": [a, b, ...]}` (a sum, in order) or
+## `{"of": "field", "else": value}`.
+##
+## What it plays is handed three ways: a PLAN (an object with `sound_plan()` and `sound_rev()`, Dispatch's: `{t, what, at}` a
+## sound begun at a moment, `{t, t1, kind, ...}` one heard from one moment to another, its recipe `what` or `kind`), a LOOK
+## ([member look]: `(t0, t1) -> [[sample, key, fields]]`, sorted - what is begun in a control step, asked of a format's work, the
+## table's), and its BEDS' fields ([method hold]). [method tick] keeps it ahead of the show ([SynthPlayer]); [method render] is
+## the next samples.
+##
+## The recipe's state - phases, filters, levels - is its own slots in pools of the precision it is kept at ([member _f32],
+## [member _f64], [member _i64]), shared by every sound of that recipe sounding at once; what each play keeps and lets go where
+## the show begins again is its row's.
+##
+## Test: tests/dispatch/dispatch_sounds_unit.gd, tests/audio/synth_voices_unit.gd (the renderers sample for sample),
+## tests/table/work_sounds_check.gd.
+
+## Where the sound sets are kept.
+const DIR := "res://data/sounds"
+
+## What a recipe is played by (its `play`): `when` it sounds - `struck` (begun at a moment), `going` (heard from one moment to
+## another) or `bed` (always, its fields held) - and what it keeps: `f32`, `f64`, `i64` its slots of each precision.
+const PLAYS := {
+	"voices": {"label": "Voices", "when": "struck", "f32": 0, "f64": 0, "i64": 0,
+		"blurb": "Sines and bursts begun at once: `voices` [{sine, decay, amp, glide [ratio, over secs]} or {burst, q, decay, amp}], named `draw`s first, `ears` fixed or the thing's."},
+	"dtmf": {"label": "A key's two tones", "when": "struck", "f32": 0, "f64": 0, "i64": 0,
+		"blurb": "A phone key's two tones, its `digit` a keypad's row and column of `rows` and `cols` (Hz), each `decay` long at `amp`."},
+	"set_down": {"label": "A thing set down", "when": "struck", "f32": 0, "f64": 0, "i64": 0,
+		"blurb": "The table's thump under a thing set down and the ring of what it is made of: louder by the root of its mass, lower for a bigger one ([method SynthKinds.set_down])."},
+	"molded": {"label": "A molded piece", "when": "struck", "f32": 0, "f64": 0, "i64": 0,
+		"blurb": "A hard plastic piece pressed home, pulled off or dragged: high modes gone in milliseconds, higher for a smaller piece, a tick of noise and a knock of its body ([method SynthKinds.molded])."},
+	"hit": {"label": "A hit", "when": "struck", "f32": 0, "f64": 0, "i64": 0,
+		"blurb": "A piece hitting something exactly as hard as it did: gentle is quiet and dull, hard loud and bright, and what it struck rings as what it is made of ([method SynthKinds.hit])."},
+	"tones": {"label": "Tones", "when": "going", "f32": -1, "f64": 0, "i64": 0,
+		"blurb": "Steady tones: `tones` [{hz, partials [[ratio, weight]] or odd (a square's first n), clock `item` (its phase from the seconds into it)}], a `gate` (or `gates` picked by `gate_by`), an `edge` [in, out] over `secs`, `gain` factors, a `rattle` of bursts while it is open."},
+	"doppler": {"label": "A moving source", "when": "going", "f32": 3, "f64": 1, "i64": 0,
+		"blurb": "A source passing in a straight line, heard as it was when its sound left it: louder as it nears, darker far off, its pitch c / (c - v cos) - a whine's partials and a roar ([method _doppler])."},
+	"printer": {"label": "A printer", "when": "going", "f32": 2, "f64": 0, "i64": 0,
+		"blurb": "A dot-matrix printer's lines: before its first, quiet; each line its pins screeching across and its motor; between lines the paper fed; done, its last feed ([method _printer])."},
+	"storm": {"label": "A Jovian storm", "when": "going", "f32": 2, "f64": 0, "i64": 1,
+		"blurb": "A shortwave storm as [ReceiverSound] has it: Io-B's pops in clusters, each a burst of its own, or Io-A's surf, noise through a band ([method _storm])."},
+	"receiver": {"label": "A receiver's hiss", "when": "bed", "f32": 2, "f64": 0, "i64": 0,
+		"blurb": "A receiver's own hiss, always there, opened up under the storm sounding (`opened_by`) and dead while it is silenced ([method _receiver])."},
+	"clip": {"label": "A made sound", "when": "going", "f32": 0, "f64": 0, "i64": 0,
+		"blurb": "A sound made ahead ([member clips], by the plan's `key`), its loudest at `level` times the plan's `gain`."},
+	"quiet": {"label": "Quiet", "when": "going", "f32": 0, "f64": 0, "i64": 0,
+		"blurb": "Nothing heard of itself: while it goes, the sounds it `silences` are not heard (a bed is at nothing)."},
+	"band": {"label": "A band of noise", "when": "bed", "f32": 0, "f64": 4, "i64": 0,
+		"blurb": "Noise through a resonance at `hz` (damping `damp`), its level eased to what is held over `ease` seconds, to the ears held."},
+	"room": {"label": "A room's tone", "when": "loop", "f32": 0, "f64": 0, "i64": 0,
+		"blurb": "A room's own tone, made once as a loop: pink noise each ear its own, darkened (`dark`), `rms` loud, `loop` seconds with its seam eased over `seam` - its noise seeded `seed` ([method SynthKinds.room])."},
+	"scrape": {"label": "A scrape", "when": "bed", "f32": 20, "f64": 8, "i64": 1,
+		"blurb": "A point sliding over a surface, as van den Doel, Kry and Pai's FoleyAutomatic makes one: its grain read at the speed it slides, its bumps, its catches, ringing what it is ground in ([method _scrape])."},
+}
+
+## The sound sets by key, each the file kept at [constant DIR] - read once, as the class is first named. A file there that is no
+## sound set is an error, said.
+static var SETS: Dictionary = _read_all()
+
+
+static func _read_all() -> Dictionary:
+	var out := {}
+	for f in DirAccess.get_files_at(DIR):
+		if not f.ends_with(".json"):
+			continue
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR.path_join(f)))
+		if not (d is Dictionary) or not (d as Dictionary).has("sounds") or not (d as Dictionary).has("blurb"):
+			push_error("Synth: %s is no sound set (a blurb and its sounds at least)" % f)
+			continue
+		for k in (d["sounds"] as Dictionary):
+			var play := String((d["sounds"][k] as Dictionary).get("play", ""))
+			if not PLAYS.has(play):
+				push_error("Synth: %s's sound '%s' is played by '%s', which is no play (%s)"
+					% [f, k, play, ", ".join(PLAYS.keys())])
+		out[f.get_basename()] = d
+	return out
+
+
+## Set [param set_key]'s recipe [param key] ({} for none, said).
+static func sound(set_key: String, key: String) -> Dictionary:
+	var s: Dictionary = (SETS.get(set_key, {}) as Dictionary).get("sounds", {})
+	if not s.has(key):
+		push_error("Synth: the set '%s' has no sound '%s'" % [set_key, key])
+		return {}
+	return s[key]
+
+
+## Set [param set_key]'s number [param name].
+static func number(set_key: String, name: String) -> float:
+	return float((SETS[set_key] as Dictionary)[name])
+
+
+## The sounds of set [param set_key] a script's mark can name (each recipe with a `mark`): key -> `{label, blurb, secs, tail}`.
+static func marked(set_key: String) -> Dictionary:
+	var out := {}
+	var s: Dictionary = (SETS.get(set_key, {}) as Dictionary).get("sounds", {})
+	for k in s:
+		var r: Dictionary = s[k]
+		if r.has("mark"):
+			out[k] = {"label": String(r.get("label", k)), "blurb": String(r.get("blurb", "")),
+				"secs": float(r["mark"]["secs"]), "tail": float(r["mark"].get("tail", 0.0))}
+	return out
+
+
+## The two ears' gains for something at [param at] as set [param set_key] pans it, its middle [param origin_x] across.
+static func ears_in(set_key: String, at: Vector3, origin_x := 0.0) -> Vector2:
+	var p: Dictionary = (SETS[set_key] as Dictionary)["pan"]
+	return SynthVoices.equal_power(at.x - origin_x, float(p["reach"]), float(p["most"]))
+
+
+var key := ""                    # the sound set played
+var rate := 22050
+var step := 256
+var kit: SynthVoices             # the sines and bursts ringing, and the noise
+## What is begun in a control step ([method render]): `(t0, t1) -> [[sample in the step, key, fields]]`, sorted by sample.
+var look: Callable
+## Told where the show begins again ([method restart]), with its time.
+var on_restart: Callable
+## The sounds made ahead, by key: each one's frames at [member rate], played by a plan's `clip`. Handed whole, a new map each
+## time.
+var clips := {}
+var origin_x := 0.0              # the listener's middle, across
+var player := SynthPlayer.new()
+var still: StillClock:
+	get:
+		return player.still
+var _set: Dictionary
+var _sounds: Dictionary
+var _most := 1.0
+var _reseed := false
+var _beds: PackedStringArray = []
+var _shares := {}                # a share's name -> how loud (the Environment's: 0 silent, 1 as made)
+var _held := {}                  # a bed's key -> its fields held ([method hold])
+var _slot := {}                  # a recipe's key -> [f32, f64, i64] its first slots
+var _f32 := PackedFloat32Array()
+var _f64 := PackedFloat64Array()
+var _i64 := PackedInt64Array()
+var _plan_of: Object = null      # the plan: `sound_plan()`, `sound_rev()`
+var _at := NAN                   # the show time of the next sample made
+var _plan: Array = []            # the plan, as of [member _plan_rev]
+var _plan_rev := -1
+var _lasting: Array = []         # ...the items of it that go on from one moment to another
+var _next := 0                   # the first item of the plan not yet begun
+var _said := {}                  # a name already said unknown
+
+
+func _init(set_key: String, plan: Object = null, middle_x := 0.0) -> void:
+	key = set_key
+	_plan_of = plan
+	origin_x = middle_x
+	_set = SETS.get(set_key, {})
+	if _set.is_empty():
+		push_error("Synth: no sound set '%s' in %s" % [set_key, DIR])
+	_sounds = _set.get("sounds", {})
+	rate = int(_set.get("rate", 22050))
+	step = int(_set.get("step", 256))
+	_most = float(_set.get("most", 1.0))
+	_reseed = bool(_set.get("reseed", false))
+	_beds = PackedStringArray(_set.get("beds", []))
+	kit = SynthVoices.new(rate, int(_set.get("voices", 40)), int(_set.get("bursts", 12)), int(_set.get("seed", 1)), ears)
+	var n := [0, 0, 0]
+	for k in _sounds:
+		var r: Dictionary = _sounds[k]
+		var row: Dictionary = PLAYS.get(String(r.get("play", "")), {})
+		_slot[k] = n.duplicate()
+		var f32 := int(row.get("f32", 0))
+		if f32 < 0:
+			f32 = (r.get("tones", []) as Array).size()
+		n[0] += f32
+		n[1] += int(row.get("f64", 0))
+		n[2] += int(row.get("i64", 0))
+		if String(r.get("play", "")) == "storm":
+			_i64.resize(n[2])
+			_i64[int(_slot[k][2])] = -1
+	_f32.resize(n[0])
+	_f64.resize(n[1])
+	_i64.resize(n[2])
+	for b in _beds:
+		_held[b] = {"ears": Vector2(0.7, 0.7)}
+		if String((_sounds[b] as Dictionary).get("play", "")) == "scrape":
+			_held[b]["of"] = ""
+	player.rate = rate
+	player.name = "Synth " + set_key
+	player.made_to = func() -> float: return _at
+	player.restart = restart
+	player.make = render
+
+
+## The two ears' gains for something at [param at], by the set's pan law.
+func ears(at: Vector3) -> Vector2:
+	var p: Dictionary = _set["pan"]
+	return SynthVoices.equal_power(at.x - origin_x, float(p["reach"]), float(p["most"]))
+
+
+## A number in [0, 1] from the generator its sounds draw from.
+func rand() -> float:
+	return kit.rand()
+
+
+## How loud the sounds that name share [param name] are (the Environment card's, [method Surroundings.heard_of]): 0 silent.
+func set_share(name: String, level: float) -> void:
+	_shares[name] = level
+
+
+func share(name: String) -> float:
+	return float(_shares.get(name, 1.0))
+
+
+## Bed [param bed]'s fields as the show has them now ([param fields] laid over them): what it wants (`want`), the ears it is heard
+## at (`ears`), and what its play reads - a scrape's `speed`, and what it rings (`kind`, `size`: its modes made again at once when
+## they change).
+func hold(bed: String, fields: Dictionary) -> void:
+	var h: Dictionary = _held[bed]
+	h.merge(fields, true)
+	var o: Array = _slot[bed]
+	# (a band's and a scrape's level and what it wants are their first two slots, a scrape's speed wanted its fourth)
+	if fields.has("want"):
+		_f64[int(o[1]) + 1] = float(fields["want"])
+	if String((_sounds[bed] as Dictionary)["play"]) == "scrape":
+		if fields.has("speed"):
+			_f64[int(o[1]) + 3] = float(fields["speed"])
+		if fields.has("kind"):
+			_modes_for(bed, String(fields["kind"]), float(fields.get("size", 0.12)))
+
+
+## The show at [param t]: the sound kept ahead of it in a player under [param host] ([SynthPlayer]).
+func tick(t: float, host: Node) -> void:
+	player.tick(t, host)
+
+
+## Let go: the player stopped and taken off its host.
+func stop() -> void:
+	player.stop()
+
+
+## Begin again at show time [param t]: nothing ringing, each recipe's state let go as its play lets it go, the plan's sounds from
+## there.
+func restart(t: float) -> void:
+	_at = t
+	kit.reset()
+	for k in _sounds:
+		var o: Array = _slot[k]
+		match String((_sounds[k] as Dictionary).get("play", "")):
+			"doppler":
+				for j in 3:
+					_f32[int(o[0]) + j] = 0.0
+				_f64[int(o[1])] = 0.0
+			"storm":
+				_f32[int(o[0])] = 0.0
+				_f32[int(o[0]) + 1] = 0.0
+				_i64[int(o[2])] = -1
+			"receiver":
+				_f32[int(o[0])] = 0.0
+				_f32[int(o[0]) + 1] = 0.0
+			"band":
+				_f64[int(o[1])] = 0.0
+			"scrape":
+				_f64[int(o[1])] = 0.0
+				_f64[int(o[1]) + 2] = 0.0
+				for j in 4:
+					_f64[int(o[1]) + 4 + j] = 0.0
+				for j in 8:
+					_f32[int(o[0]) + 12 + j] = 0.0
+	if _reseed:
+		kit.rng = 1 + absi(hash(int(t * 1000.0))) % 100000
+	_take_plan(true)
+	if on_restart.is_valid():
+		on_restart.call(t)
+
+
+## The plan, taken again when it changed; [param from_now] finds the first of it from [member _at].
+func _take_plan(from_now := false) -> void:
+	if _plan_of == null:
+		return
+	var rev := int(_plan_of.call("sound_rev"))
+	if rev == _plan_rev and not from_now:
+		return
+	_plan_rev = rev
+	_plan = _plan_of.call("sound_plan")
+	# what lasts, apart: looked through every step, where the one-shots (a key a character) are walked once
+	_lasting = []
+	for it in _plan:
+		if float((it as Dictionary).get("t1", -INF)) > float(it["t"]):
+			_lasting.append(it)
+	_next = 0
+	while _next < _plan.size() and float((_plan[_next] as Dictionary)["t"]) < _at:
+		_next += 1
+
+
+## The next [param n] samples from where the sound is, the show's time going on with them: stereo.
+func render(n: int) -> PackedVector2Array:
+	if is_nan(_at):
+		restart(0.0)
+	_take_plan()
+	var out := PackedVector2Array()
+	out.resize(n)
+	var i := 0
+	while i < n:
+		var m := mini(step, n - i)
+		var t0 := _at + float(i) / float(rate)
+		var spawn: Array = look.call(t0, t0 + float(m) / float(rate)) if look.is_valid() else []
+		_run(out, i, m, t0, spawn)
+		i += m
+	_at += float(n) / float(rate)
+	return out
+
+
+## What goes on at show time [param t] of the plan's lasting sounds: `[item, u]` each, u the seconds into it.
+func _going(t: float) -> Array:
+	var out: Array = []
+	for it in _lasting:
+		var d: Dictionary = it
+		var t1 := float(d.get("t1", -INF))
+		if t1 > float(d["t"]) and t >= float(d["t"]) and t < t1:
+			out.append([d, t - float(d["t"])])
+	return out
+
+
+func _run(out: PackedVector2Array, i: int, m: int, t0: float, spawn: Array) -> void:
+	var dt := 1.0 / float(rate)
+	if _plan_of != null:
+		var t1 := t0 + float(m) * dt
+		while _next < _plan.size() and float((_plan[_next] as Dictionary)["t"]) < t1:
+			var d: Dictionary = _plan[_next]
+			if d.has("what"):
+				spawn.append([maxi(0, int((float(d["t"]) - t0) * float(rate))), String(d["what"]), d])
+			_next += 1
+	var going := _going(t0)
+	# what the going silences, then each going sound and each bed made ready for this step
+	var silenced := {}
+	for g in going:
+		var r: Dictionary = _sounds.get(String((g[0] as Dictionary)["kind"]), {})
+		if String(r.get("play", "")) == "quiet":
+			for s in r.get("silences", []):
+				silenced[String(s)] = true
+	var runs: Array = []
+	for g in going:
+		var gk := String((g[0] as Dictionary)["kind"])
+		if not _sounds.has(gk):
+			_unknown(gk)
+			continue
+		if silenced.has(gk):
+			continue
+		var p := _ready(gk, g[0], float(g[1]), m, going, silenced)
+		if not p.is_empty():
+			runs.append(p)
+	var beds: Array = []
+	for b in _beds:
+		beds.append(_ready(b, _held[b], 0.0, m, going, silenced))
+	var si := 0
+	for k in m:
+		while si < spawn.size() and int(spawn[si][0]) <= k:
+			_begin(String(spawn[si][1]), spawn[si][2])
+			si += 1
+		var l := 0.0
+		var r := 0.0
+		# the sines and the bursts ([SynthVoices])
+		if kit.nv > 0 or kit.nb > 0:
+			kit.mix()
+			l = kit.left
+			r = kit.right
+		for p in beds:
+			match int(p["play"]):
+				_RECEIVER:
+					var s := _receiver(p)
+					l += s * float(p["ex"])
+					r += s * float(p["ey"])
+				_BAND:
+					var s := _band(p)
+					if not is_nan(s):
+						l += s * float(p["ex"])
+						r += s * float(p["ey"])
+				_SCRAPE:
+					var s := _scrape(p)
+					if not is_nan(s):
+						l += s * float(p["ex"])
+						r += s * float(p["ey"])
+		for p in runs:
+			var u := float(p["u"]) + float(k) * dt
+			match int(p["play"]):
+				_TONES:
+					var s := _tones(p, u)
+					l += s * float(p["ex"])
+					r += s * float(p["ey"])
+				_STORM:
+					var s := _storm(p, u) * float(p["share"])
+					l += s * float(p["ex"])
+					r += s * float(p["ey"])
+				_PRINTER:
+					var s := _printer(p, u)
+					l += s * float(p["ex"])
+					r += s * float(p["ey"])
+				_DOPPLER:
+					var s := _doppler(p, u)
+					l += s.x
+					r += s.y
+				_CLIP:
+					var fr: PackedVector2Array = p["frames"]
+					var at := int(u * float(rate))
+					if at >= 0 and at < fr.size():
+						var level := float(p["level"])
+						l += fr[at].x * level
+						r += fr[at].y * level
+		out[i + k] = Vector2(clampf(l, -_most, _most), clampf(r, -_most, _most))
+	while si < spawn.size():
+		_begin(String(spawn[si][1]), spawn[si][2])
+		si += 1
+
+
+func _unknown(name: String) -> void:
+	if not _said.has(name):
+		_said[name] = true
+		push_error("Synth: the set '%s' has no sound '%s'" % [key, name])
+
+
+# --- a number in a recipe ----------------------------------------------------------------------------------------------
+
+## The number [param v] of a recipe, for [param item] (what begun it), [param drawn] the recipe's draws so far.
+func _val(v: Variant, item: Dictionary, drawn := {}) -> float:
+	if v is float or v is int:
+		return float(v)
+	if v is String and String(v).begins_with("@"):
+		var name := String(v).substr(1)
+		if drawn.has(name):
+			return float(drawn[name])
+		if item.has(name):
+			return float(item[name])
+		_unknown("@" + name)
+		return 0.0
+	if v is Dictionary:
+		var d: Dictionary = v
+		if d.has("draw"):
+			return lerpf(_val(d["draw"][0], item, drawn), _val(d["draw"][1], item, drawn), kit.rand())
+		if d.has("times"):
+			var f: Array = d["times"]
+			var x := _val(f[0], item, drawn)
+			for j in range(1, f.size()):
+				x *= _val(f[j], item, drawn)
+			return x
+		if d.has("plus"):
+			var f: Array = d["plus"]
+			var x := _val(f[0], item, drawn)
+			for j in range(1, f.size()):
+				x += _val(f[j], item, drawn)
+			return x
+		if d.has("of"):
+			return float(item[String(d["of"])]) if item.has(String(d["of"])) else _val(d["else"], item, drawn)
+	_unknown(str(v))
+	return 0.0
+
+
+## The ears a recipe [param r] is heard at for [param item]: its own (two numbers, as written), else the item's, else where it is.
+func _ears_for(r: Dictionary, item: Dictionary) -> Vector2:
+	if r.has("ears"):
+		return Vector2(float(r["ears"][0]), float(r["ears"][1]))
+	if item.has("ears"):
+		return item["ears"]
+	return kit.ears(item.get("at", Vector3.ZERO))
+
+
+# --- what is begun -----------------------------------------------------------------------------------------------------
+
+## Sound [param what] begun now, for [param item] (what begun it: where it is, how hard...).
+func _begin(what: String, item: Dictionary) -> void:
+	var r: Dictionary = _sounds.get(what, {})
+	if r.is_empty():
+		_unknown(what)
+		return
+	var to := _ears_for(r, item)
+	match String(r["play"]):
+		"voices":
+			var drawn := {}
+			var draws: Dictionary = r.get("draw", {})
+			for name in draws:
+				drawn[name] = _val(draws[name], item, drawn)
+			for v in r["voices"]:
+				voice(v, item, drawn, to)
+		"dtmf":
+			SynthKinds.dtmf(self, r, item, to)
+		"set_down":
+			SynthKinds.set_down(self, r, _set, item, to)
+		"molded":
+			SynthKinds.molded(self, r, item, to)
+		"hit":
+			SynthKinds.hit(self, r, _set, item, to)
+		_:
+			_unknown(what + " (begun)")
+
+
+## One voice of a recipe ([param v]: `{sine, decay, amp, glide}` or `{burst, q, decay, amp}`) begun for [param item] at [param
+## to].
+func voice(v: Dictionary, item: Dictionary, drawn: Dictionary, to: Vector2) -> void:
+	if v.has("sine"):
+		var f := _val(v["sine"], item, drawn)
+		var decay := _val(v["decay"], item, drawn)
+		var amp := _val(v["amp"], item, drawn)
+		var glide := 1.0
+		if v.has("glide"):
+			var g: Array = v["glide"]
+			glide = pow(_val(g[0], item, drawn), 1.0 / (_val(g[1], item, drawn) * float(rate)))
+		kit.sine(f, decay, amp, to, glide)
+	else:
+		var fc := _val(v["burst"], item, drawn)
+		var q := _val(v["q"], item, drawn)
+		var decay := _val(v["decay"], item, drawn)
+		var amp := _val(v["amp"], item, drawn)
+		kit.burst(fc, q, decay, amp, to)
+
+
+# --- what goes on, made ready a step at a time ---------------------------------------------------------------------------
+
+const _TONES := 0
+const _STORM := 1
+const _PRINTER := 2
+const _DOPPLER := 3
+const _CLIP := 4
+const _RECEIVER := 5
+const _BAND := 6
+const _SCRAPE := 7
+
+
+## Recipe [param k] made ready to sound this step for [param item], [param u] seconds into it: what its samples read, worked out
+## once ({} for nothing heard).
+func _ready(k: String, item: Dictionary, u: float, m: int, going: Array, silenced: Dictionary) -> Dictionary:
+	var r: Dictionary = _sounds[k]
+	var o: Array = _slot[k]
+	var e := Vector2(0.7071, 0.7071)
+	var p := {"u": u, "item": item, "f32": int(o[0]), "f64": int(o[1]), "i64": int(o[2])}
+	match String(r["play"]):
+		"tones":
+			p["play"] = _TONES
+			var tones: Array = []
+			for tn in r["tones"]:
+				var td: Dictionary = tn
+				var own := String(td.get("clock", "")) == "item"
+				var hz := _val(td["hz"], item)
+				tones.append([TAU * hz if own else TAU * hz / float(rate), own, td.get("partials", []), int(td.get("odd", 0))])
+			p["tones"] = tones
+			var gate: Dictionary = r.get("gate", {})
+			if r.has("gates"):
+				var gs: Dictionary = r["gates"]
+				var pick := String(item.get(String(r["gate_by"]), gs.keys()[0]))
+				if not gs.has(pick):
+					_unknown(pick)
+				gate = gs.get(pick, {})
+			p["cycle"] = _val(gate["cycle"], item) if gate.has("cycle") else 0.0
+			var spans := PackedFloat64Array()
+			for sp in gate.get("on", []):
+				spans.append(_val(sp[0], item))
+				spans.append(_val(sp[1], item))
+			p["spans"] = spans
+			p["until"] = _val(gate["until"], item) if gate.has("until") else INF
+			p["gain"] = PackedFloat64Array(r.get("gain", []))
+			p["edge"] = PackedFloat64Array(r.get("edge", []))
+			p["secs"] = float(r.get("secs", 0.0))
+			if r.has("rattle"):
+				p["rattle"] = r["rattle"]
+				p["rattle_p"] = _val(r["rattle"]["rate"], item) / float(rate)
+				p["rattle_ears"] = item.get("ears", e)
+			if r.has("ears"):
+				p["ex"] = float(r["ears"][0])
+				p["ey"] = float(r["ears"][1])
+			else:
+				e = item.get("ears", e)
+				p["ex"] = e.x
+				p["ey"] = e.y
+		"storm":
+			p["play"] = _STORM
+			p["level"] = ReceiverSound.receiver_level(item, u)
+			p["share"] = share(String(r["share"]))
+			p["surf"] = String(item.get("storm", "popcorn")) == "surf"
+			p["seed"] = int(item.get("seed", 0))
+			p["f"] = 2.0 * sin(PI * float(r["surf"]["hz"]) / float(rate))
+			p["r"] = r
+			p["ex"] = float(r["ears"][0])
+			p["ey"] = float(r["ears"][1])
+			p["to"] = Vector2(float(r["ears"][0]), float(r["ears"][1]))
+		"printer":
+			p["play"] = _PRINTER
+			p["r"] = r
+			p["lines"] = int(item.get("lines", 1))
+			p["lead"] = _val(r["lead"], item)
+			p["line"] = _val(r["line"], item)
+			p["feed"] = _val(r["feed"], item)
+			p["pins"] = TAU * float(r["pins"]) / float(rate)
+			p["motor"] = TAU * float(r["motor"]) / float(rate)
+			e = item.get("ears", e)
+			p["ex"] = e.x
+			p["ey"] = e.y
+		"doppler":
+			p["play"] = _DOPPLER
+			p["r"] = r
+			p["span"] = float(item["t1"]) - float(item["t"])
+		"clip":
+			p["play"] = _CLIP
+			p["frames"] = clips.get(String(item["key"]), PackedVector2Array())
+			p["level"] = float(r["level"]) / SoundEffects.CEILING * float(item.get("gain", 1.0))
+		"quiet":
+			return {}
+		"receiver":
+			p["play"] = _RECEIVER
+			var hiss := ReceiverSound.HISS
+			for g in going:
+				if String((g[0] as Dictionary)["kind"]) == String(r["opened_by"]):
+					hiss = ReceiverSound.HISS_OPEN * ReceiverSound.receiver_level(g[0], float(g[1])) * 0.6 + ReceiverSound.HISS
+			if silenced.has(k):
+				hiss = 0.0
+			p["hiss"] = hiss
+			p["share"] = share(String(r["share"]))
+			p["f"] = 2.0 * sin(PI * float(r["hz"]) / float(rate))
+			p["damp"] = float(r["damp"])
+			p["ex"] = float(r["ears"][0])
+			p["ey"] = float(r["ears"][1])
+		"band":
+			p["play"] = _BAND
+			p["gk"] = 1.0 - exp(-1.0 / (float(r["ease"]) * float(rate)))
+			p["f"] = 2.0 * sin(PI * float(r["hz"]) / float(rate))
+			p["damp"] = float(r["damp"])
+			e = item.get("ears", e)
+			p["ex"] = e.x
+			p["ey"] = e.y
+		"scrape":
+			p["play"] = _SCRAPE
+			_scrape_step(p, r, m)
+			e = item.get("ears", e)
+			p["ex"] = e.x
+			p["ey"] = e.y
+		_:
+			return {}
+	return p
+
+
+# --- what goes on, a sample at a time ----------------------------------------------------------------------------------
+
+## Tones [param u] seconds into them: each phase on a sample (whether the gate is open or not), then, open, their waves summed,
+## times the gain and the edge - and a rattle drawn.
+func _tones(p: Dictionary, u: float) -> float:
+	var o := int(p["f32"])
+	var tones: Array = p["tones"]
+	for j in tones.size():
+		if not bool(tones[j][1]):
+			_f32[o + j] += float(tones[j][0])
+	var spans: PackedFloat64Array = p["spans"]
+	if not spans.is_empty():
+		var cyc := fposmod(u, float(p["cycle"]))
+		var open := false
+		for j in range(0, spans.size(), 2):
+			if cyc >= spans[j] and cyc < spans[j + 1]:
+				open = true
+				break
+		if not open:
+			return 0.0
+	elif u >= float(p["until"]):
+		return 0.0
+	var edge: PackedFloat64Array = p["edge"]
+	var fade := 1.0
+	if not edge.is_empty():
+		fade = clampf(u / edge[0], 0.0, 1.0) * clampf((float(p["secs"]) - u) / edge[1], 0.0, 1.0)
+	var s := 0.0
+	for j in tones.size():
+		var tn: Array = tones[j]
+		var ph: float = float(tn[0]) * u if bool(tn[1]) else _f32[o + j]
+		var w := _wave(ph, tn[2], int(tn[3]))
+		s = w if j == 0 else s + w
+	for g in (p["gain"] as PackedFloat64Array):
+		s *= g
+	if not edge.is_empty():
+		s *= fade
+	if p.has("rattle") and kit.rand() < float(p["rattle_p"]):
+		voice(p["rattle"], p["item"], {}, p["rattle_ears"])
+	return s
+
+
+## A wave at phase [param ph]: its partials (`[ratio, weight]`), a square's first [param odd] (sin(n ph) / n, n odd), or a sine.
+static func _wave(ph: float, partials: Array, odd: int) -> float:
+	if odd > 0:
+		var s := sin(ph * 1.0) / 1.0
+		for k in range(1, odd):
+			var n := float(2 * k + 1)
+			s += sin(ph * n) / n
+		return s
+	if partials.is_empty():
+		return sin(ph)
+	var w := sin(ph * float(partials[0][0])) * float(partials[0][1])
+	for k in range(1, partials.size()):
+		w += sin(ph * float(partials[k][0])) * float(partials[k][1])
+	return w
+
+
+## A storm [param u] seconds into it ([ReceiverSound]): its surf through a band, or its pops - each slot a pop as likely as the
+## cluster's rate says, begun as a burst of its own so it rings a moment.
+func _storm(p: Dictionary, u: float) -> float:
+	var o := int(p["f32"])
+	var r: Dictionary = p["r"]
+	var level := float(p["level"])
+	if bool(p["surf"]):
+		var sf: Dictionary = r["surf"]
+		var f := float(p["f"])
+		var x := kit.noise() * ReceiverSound.SURF * level
+		_f32[o] += f * _f32[o + 1]
+		_f32[o + 1] += f * (x - _f32[o] - float(sf["damp"]) * _f32[o + 1])
+		return float(_f32[o + 1]) * float(sf["band"]) + x * float(sf["raw"])
+	var slot := int(floor(u / ReceiverSound.POP_SLOT))
+	var io := int(p["i64"])
+	if slot != _i64[io]:
+		_i64[io] = slot
+		var chance := ReceiverSound.POP_RATE * ReceiverSound.POP_SLOT * level
+		var seed := int(p["seed"])
+		if SynthKinds.hash01(seed, slot) < chance:
+			var pops: Dictionary = r["pops"]
+			var a := ReceiverSound.POP * lerpf(float(pops["least"]), 1.0, SynthKinds.hash01(seed + 7, slot)) * float(p["share"])
+			kit.burst(lerpf(float(pops["low"]), float(pops["high"]), SynthKinds.hash01(seed + 11, slot)), float(pops["q"]),
+				ReceiverSound.POP_LEN, a, p["to"])
+	return 0.0
+
+
+## The receiver's hiss a sample on: noise through its band at the level the step worked out.
+func _receiver(p: Dictionary) -> float:
+	var o := int(p["f32"])
+	var f := float(p["f"])
+	var hx := kit.noise() * float(p["hiss"]) * float(p["share"])
+	_f32[o] += f * _f32[o + 1]
+	_f32[o + 1] += f * (hx - _f32[o] - float(p["damp"]) * _f32[o + 1])
+	return float(_f32[o + 1])
+
+
+## A band of noise a sample on: its level eased toward what is held, and heard while it is anything (NAN while it is not).
+func _band(p: Dictionary) -> float:
+	var o := int(p["f64"])
+	_f64[o] += (_f64[o + 1] - _f64[o]) * float(p["gk"])
+	if _f64[o] <= 1e-6:
+		return NAN
+	var f := float(p["f"])
+	var x := kit.noise() * _f64[o]
+	_f64[o + 2] += f * _f64[o + 3]
+	_f64[o + 3] += f * (x - _f64[o + 2] - float(p["damp"]) * _f64[o + 3])
+	return _f64[o + 3]
+
+
+## The printer [param u] seconds into a print: before its first line, quiet; each line the head's pins screeching across and its
+## motor; between lines the paper fed; done, its last feed.
+func _printer(p: Dictionary, u: float) -> float:
+	var lead := float(p["lead"])
+	var line := float(p["line"])
+	if u < lead:
+		return 0.0
+	var r: Dictionary = p["r"]
+	var o := int(p["f32"])
+	var lines := int(p["lines"])
+	var k := int(floor((u - lead) / line))
+	var w := fposmod(u - lead, line) / line
+	_f32[o] += float(p["pins"])
+	_f32[o + 1] += float(p["motor"])
+	var hum := float(r["hum"])
+	if k >= lines:
+		return sin(_f32[o + 1]) * hum * float(r["after"]) if u - lead - float(lines) * line < float(p["feed"]) else 0.0
+	var s := sin(_f32[o + 1]) * hum
+	if w < float(r["printing"]):
+		var ch := int(floor(w * float(r["chars"])))
+		var gate := 1.0 if SynthKinds.hash01(k * 131 + 7, ch) < float(r["struck"]) else 0.0
+		var sq := signf(sin(_f32[o])) * float(r["square"][0]) + sin(_f32[o] * 2.0) * float(r["square"][1])
+		var screech := float(r["screech"])
+		s += sq * screech * gate + kit.noise() * screech * float(r["noise"]) * gate
+	elif w < float(r["feeding"]):
+		var fb: Dictionary = r["feed_burst"]
+		voice(fb, p["item"], {}, Vector2(float(fb["ears"][0]), float(fb["ears"][1])))
+	return s
+
+
+## A moving source [param u] seconds into its pass: a straight line at `speed`, nearest (`near`) `closest` seconds in. Heard as
+## it was when the sound left it: its distance then gives its loudness (one over the distance) and how dark the air makes it, and
+## the speed it was coming or going at then gives the pitch factor c / (c - v cos), cos being how directly it came on.
+func _doppler(p: Dictionary, u: float) -> Vector2:
+	var r: Dictionary = p["r"]
+	var span := float(p["span"])
+	var speed := float(r["speed"])
+	var near := float(r["near"])
+	var c := float(r["sound"])
+	var tc := float(r["closest"])
+	var te := u
+	for _k in 4:
+		var x := speed * (te - tc)
+		te = u - sqrt(near * near + x * x) / c
+	var xe := speed * (te - tc)
+	var dist := sqrt(near * near + xe * xe)
+	var coming := -xe / dist
+	var f := c / (c - speed * coming)
+	var nearness := near / dist
+	var edge := clampf(u / float(r["attack"]), 0.0, 1.0) * smoothstep(0.0, float(r["fade"]), span - u)
+	var amp := float(r["amp"]) * nearness * edge
+	var o := int(p["f32"])
+	var o64 := int(p["f64"])
+	_f64[o64] += TAU * float(r["hz"]) * f / float(rate)
+	var whine := _wave(_f64[o64], r["partials"], 0)
+	var dark := clampf(nearness, float(r["dark"][0]), float(r["dark"][1]))
+	var a := 1.0 - exp(-TAU * (float(r["air"][0]) + float(r["air"][1]) * dark) / float(rate))
+	_f32[o] += a * (kit.noise() - _f32[o])
+	_f32[o + 1] += a * (_f32[o] - _f32[o + 1])
+	var roar := _f32[o + 1] * float(r["roar"])
+	var s := (whine * float(r["whine"]) * dark + roar) * amp
+	var pan := clampf(xe / (near * 2.0), -1.0, 1.0) * float(r["pan"])
+	var ang := (pan + 1.0) * PI * 0.25
+	return Vector2(s * cos(ang), s * sin(ang))
+
+
+# --- a scrape ----------------------------------------------------------------------------------------------------------
+# its slots: f64 level, want, speed, speed wanted, the grain's two filters, the bumps', the grain's lowest; f32 the modes' two
+# coefficients, gains and two states, four each; i64 how many modes
+
+## A scrape's filters for how fast its point slides this step: its grain and bumps each at the speed over their length, made as
+## loud as white noise again (a one-pole's noise gain is a / (2 - a); two in a row, a^4 (1 + b) / (1 - b)^3 with b = (1 - a)^2),
+## and how likely a catch is a sample.
+func _scrape_step(p: Dictionary, r: Dictionary, m: int) -> void:
+	var o := int(p["f64"])
+	_f64[o + 2] += (_f64[o + 3] - _f64[o + 2]) * minf(1.0, float(m) / (0.05 * float(rate)))
+	var sv := maxf(_f64[o + 2], 0.005)
+	var af := 1.0 - exp(-TAU * clampf(sv / float(r["fine"]), 40.0, 5000.0) / float(rate))
+	var bf := (1.0 - af) * (1.0 - af)
+	p["af"] = af
+	p["nf"] = 1.0 / sqrt(maxf(af * af * af * af * (1.0 + bf) / pow(1.0 - bf, 3.0), 1e-12))
+	var ac := 1.0 - exp(-TAU * clampf(sv / float(r["bump"]), 2.0, 400.0) / float(rate))
+	p["ac"] = ac
+	p["nc"] = 1.0 / sqrt(maxf(ac / (2.0 - ac), 1e-12))
+	p["catch_p"] = float(r["catches"]) * sv / float(rate)
+	p["ah"] = 1.0 - exp(-TAU * float(r["lowest"]) / float(rate))
+	p["gk"] = 1.0 - exp(-1.0 / (float(r["ease"]) * float(rate)))
+	p["rough"] = float(r["rough"])
+	p["catch"] = float(r["catch"])
+	p["direct"] = float(r["direct"])
+
+
+## A scrape a sample on: the grain under the point read as it slides, its bumps roughening it, a catch on a grit now and then,
+## and all of it ringing what it is ground in (NAN while it is not heard).
+func _scrape(p: Dictionary) -> float:
+	var o := int(p["f64"])
+	_f64[o] += (_f64[o + 1] - _f64[o]) * float(p["gk"])
+	if _f64[o] <= 1e-6:
+		return NAN
+	var af := float(p["af"])
+	var ac := float(p["ac"])
+	var ah := float(p["ah"])
+	_f64[o + 4] = _f64[o + 4] + af * (kit.noise() * 1.732 - _f64[o + 4])
+	_f64[o + 5] = _f64[o + 5] + af * (_f64[o + 4] - _f64[o + 5])
+	_f64[o + 6] = _f64[o + 6] + ac * (kit.noise() * 1.732 - _f64[o + 6])
+	_f64[o + 7] = _f64[o + 7] + ah * (_f64[o + 5] - _f64[o + 7])
+	var grain := (_f64[o + 5] - _f64[o + 7]) * float(p["nf"]) * clampf(1.0 + float(p["rough"]) * _f64[o + 6] * float(p["nc"]),
+		0.0, 3.0)
+	var e := grain
+	if kit.rand() < float(p["catch_p"]):
+		e += float(p["catch"]) * -log(maxf(kit.rand(), 1e-6)) * (1.0 if kit.rand() < 0.5 else -1.0)
+	var q0 := int(p["f32"])
+	var rung := 0.0
+	for q in _i64[int(p["i64"])]:
+		var y := _f32[q0 + q] * _f32[q0 + 12 + q] - _f32[q0 + 4 + q] * _f32[q0 + 16 + q] + _f32[q0 + 8 + q] * e
+		_f32[q0 + 16 + q] = _f32[q0 + 12 + q]
+		_f32[q0 + 12 + q] = y
+		rung += y
+	return (rung + grain * float(p["direct"])) * _f64[o]
+
+
+## The modes scrape [param bed] rings in what is ground in, of material [param kind] and [param size] meters across (the set's
+## `materials`): its body low, the bigger the lower, and its material's partials for its size - each a resonator (two poles at the
+## mode's frequency, damped as the hand on it damps it), as loud for the grain as the next. Made again only when what is ground in
+## changes.
+func _modes_for(bed: String, kind: String, size: float) -> void:
+	var r: Dictionary = _sounds[bed]
+	var h: Dictionary = _held[bed]
+	var of := "%s %.3f" % [kind, size]
+	if of == String(h.get("of", "")):
+		return
+	h["of"] = of
+	var body: Dictionary = r["body"]
+	var fs := PackedFloat32Array([clampf(float(body["hz"]) * sqrt(0.1 / maxf(size, 0.02)), float(body["low"]),
+		float(body["high"]))])
+	var ds := PackedFloat32Array([float(body["decay"])])
+	var amps := PackedFloat32Array([float(body["share"])])
+	var row: Variant = (_set.get("materials", {}) as Dictionary).get(kind)
+	if row is Dictionary:
+		var f0 := float(row["f"]) * pow(float(_set["ring_size"]) / maxf(size, 0.02), 0.6)
+		var ratios: Array = row["ratios"]
+		for k in mini(ratios.size(), int(r["modes"]) - 1):
+			var f := f0 * float(ratios[k])
+			if f < float(rate) * 0.4:
+				fs.append(f)
+				ds.append(minf(float(row["decay"]) * float(r["damped"]), float(r["ring"])))
+				amps.append(float(r["mode_share"]) / (1.0 + float(k)))
+	var q0 := int(_slot[bed][0])
+	_i64[int(_slot[bed][2])] = fs.size()
+	for k in fs.size():
+		var rr := exp(-1.0 / (maxf(ds[k], 0.004) * float(rate)))
+		var w := TAU * fs[k] / float(rate)
+		_f32[q0 + k] = 2.0 * rr * cos(w)
+		_f32[q0 + 4 + k] = rr * rr
+		# a resonator's noise gain is about 1 / (2 (1 - r^2) sin^2 w): each made as loud as white noise, then weighed
+		_f32[q0 + 8 + k] = sin(w) * sqrt(2.0 * (1.0 - rr * rr)) * amps[k]
+		_f32[q0 + 12 + k] = 0.0
+		_f32[q0 + 16 + k] = 0.0
+
+
+# --- the sounds made ahead ([method take_made]) ------------------------------------------------------------------------------
+
+var _made_jobs := {}                  # a made sound's key -> {box, task, wav}, its frames being read
+var _made_wavs := {}                  # ...and the file each one's frames were read from
+var _made_levels := {}                # ...and each one's level, dB over as made ([method SoundEffects.level_of])
+
+
+## The sounds made ahead for the plan's clips ([param made]: key -> {wav, level}, [method SoundEffects.made_in]): each file's
+## frames read on a worker ([method SoundEffects.frames_of]) and made clips once read ([method land_made]); one already read from
+## the same file is kept.
+func take_made(made: Dictionary) -> void:
+	_made_levels = {}
+	for k in made:
+		_made_levels[k] = float((made[k] as Dictionary).get("level", 0.0))
+		var wav := String((made[k] as Dictionary).get("wav", ""))
+		var stamp := "%s@%d" % [wav, FileAccess.get_modified_time(wav)]
+		if wav.is_empty() or String(_made_wavs.get(k, "")) == stamp \
+			or (_made_jobs.has(k) and String(_made_jobs[k]["wav"]) == stamp):
+			continue
+		var box := [PackedVector2Array()]
+		_made_jobs[k] = {"box": box, "wav": stamp, "task": WorkerThreadPool.add_task(func() -> void: box[0] = SoundEffects.frames_of(wav))}
+
+
+## The made sounds whose frames are read, made clips (a new map each time, never one changed under its feet).
+func land_made() -> void:
+	if _made_jobs.is_empty():
+		return
+	var fresh := clips.duplicate()
+	for k in _made_jobs.keys():
+		var job: Dictionary = _made_jobs[k]
+		if not WorkerThreadPool.is_task_completed(int(job["task"])):
+			continue
+		WorkerThreadPool.wait_for_task_completion(int(job["task"]))
+		fresh[k] = (job["box"] as Array)[0]
+		_made_wavs[k] = job["wav"]
+		_made_jobs.erase(k)
+	clips = fresh
+
+
+## How loud the made sound keyed [param k] is heard, dB over as made.
+func made_level(k: String) -> float:
+	return float(_made_levels.get(k, 0.0))

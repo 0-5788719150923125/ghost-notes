@@ -1,8 +1,8 @@
 extends RefCounted
 class_name StillClock
 
-## StillClock - whether a show stands still, from the show time a sound's player is handed each tick ([WorkSounds],
-## [DispatchSounds]): still once that time has not moved for [constant STILL] seconds of the machine's own clock. A live
+## StillClock - whether a show stands still, from the show time a sound's player is handed each tick ([SynthPlayer]):
+## still once that time has not moved for [constant STILL] seconds of the machine's own clock. A live
 ## show's time is the voice player's position, which moves once a mix, so a few frames in a row can be handed the same time
 ## while the show plays on: held on a count of ticks, a player stops and starts several times a second.
 ##

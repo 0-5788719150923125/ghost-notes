@@ -1,7 +1,7 @@
 extends "res://tests/unit_case.gd"
 
 ## word_match_unit - the voice's words matched to a script's, one rule for every format ([WordMatch]; [ReadingFollower],
-## [BookPart], [TabletReadingPart]). No renderer.
+## [BookPagesPart], [TabletReadingPart]). No renderer.
 ##
 ##   a unit of tests/formats/formats_units_check.gd (`-- --only=word_match_unit`)
 ##

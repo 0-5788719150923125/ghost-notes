@@ -1,0 +1,10 @@
+{
+	"label": "The hands' room",
+	"blurb": "What is under the Studio's hands: the room's own tone, so the silence between their sounds is never digital. The hands' sounds themselves are made from their motion on the music host (hosts/music/contact.py).",
+	"rate": 44100,
+	"pan": {"reach": 1.0, "most": 0.7},
+	"sounds": {
+		"room": {"play": "room", "blurb": "The room's tone: pink noise, darkened, quiet, a loop whose seam is eased into its start.",
+			"rms": 0.00045, "loop": 7.0, "seam": 0.8, "dark": 0.18, "seed": 20261126}
+	}
+}

@@ -1,9 +1,9 @@
 extends RefCounted
 class_name BookKit
 
-## BookKit - what a book and the parts beside it share ([BookPart], a pop-up book's, a notebook's, a tablet's): the page's size,
-## how far its blocks stop short of the spine, how long a leaf turns, how a word lit as it is said fades, and the grime a desk's
-## and a cloth's surfaces are drawn with.
+## BookKit - what a book's parts and the parts beside them share ([BookPagesPart], [BoundBookPart], [BookPagePart], a pop-up
+## book's, a notebook's, a tablet's): the page's size, how far its blocks stop short of the spine, how long a leaf turns, how a
+## word lit as it is said fades, a session's paper, ink and cloth, and the grime a desk's and a cloth's surfaces are drawn with.
 ##
 ## Test: tests/formats/popup_check.gd, tests/formats/notebook_check.gd.
 
@@ -20,6 +20,19 @@ const TURN_LEAD := 1.1
 ## overlay's values to read as ink on paper.
 const HUE_STEP := 0.011      # hue per LETTER along the text - the subtitles' HUE_SPAN
 const TRAIL_TAU := 2.6       # seconds for a spoken word's color to fall to about a third
+## The dark colors books are bound in, one a session ([method roll]).
+const CLOTHS := [Color(0.34, 0.07, 0.06), Color(0.07, 0.19, 0.14), Color(0.08, 0.11, 0.24), Color(0.25, 0.15, 0.07),
+	Color(0.16, 0.16, 0.17)]
+
+
+## Session [param seed]'s `{paper, ink, cloth}`: paper cream, never white; ink a warm near-black; the cloth one of [constant
+## CLOTHS]. Pure, so the page drawn and the bound book each roll the same.
+static func roll(seed: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed ^ 0xB00C
+	var paper := Color.from_hsv(r.randf_range(0.09, 0.13), r.randf_range(0.07, 0.14), r.randf_range(0.93, 0.97))
+	var ink := Color.from_hsv(r.randf_range(0.04, 0.10), r.randf_range(0.15, 0.35), r.randf_range(0.08, 0.13))
+	return {"paper": paper, "ink": ink, "cloth": CLOTHS[r.randi() % CLOTHS.size()]}
 
 
 ## A seamless, low-contrast noise texture around mid-gray: [param freq] sets the blotch size (per pixel of

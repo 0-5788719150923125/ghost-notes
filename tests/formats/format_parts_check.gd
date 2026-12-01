@@ -137,7 +137,8 @@ func _run() -> void:
 	_ok(counting.released, "the end of the session reaches every part")
 	var full := Format.make("full")
 	var book := Format.make("book")
-	_ok(full.get_script() == Format and full.parts.is_empty() and book.get_script() == Format and book.part(BookPart) != null,
+	_ok(full.get_script() == Format and full.parts.is_empty() and book.get_script() == Format and book.part(BoundBookPart)
+		!= null,
 		"Full frame is the plain Format, made of nothing (its definition names no script); one whose definition names a script is built from it")
 	full.free()
 	book.free()
@@ -183,10 +184,10 @@ func _books() -> void:
 				"%s's stage is set as every 3D world's" % k)
 		# a book's questions answered by the part beside it: the pop-up book's boards and the notebook's pages theirs, the novel's
 		# its own (the control)
-		var bk := made.part(BookPart) as BookPart
+		var bk := made.part(BoundBookPart) as BoundBookPart
 		if bk != null:
-			var by: Object = bk._answer("book_wide_view")
-			var drawn: Object = bk._answer("book_draw_paper")
+			var by: Object = (made.part(BookCameraPart) as BookCameraPart)._answer("book_wide_view")
+			var drawn: Object = (made.part(BookPagePart) as BookPagePart)._answer("book_draw_paper")
 			var want := {"book": [null, null], "notebook": [null, made.part(NotebookPart)],
 				"popup": [made.part(PopupPart), made.part(PopupPart)]}
 			_ok([by, drawn] == want[k] and (k == "book" or drawn != null),

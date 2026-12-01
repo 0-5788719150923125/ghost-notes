@@ -185,7 +185,7 @@ func _run() -> void:
 		await get_tree().process_frame
 		get_tree().quit(0)
 		return
-	var heard := DispatchSounds.new(desk)
+	var heard := Synth.new("dispatch", desk)
 	var voiced: Array = SpectrumBake.bake(_voice, 30, AudioFeatures.BAND_COUNT, AudioFeatures.FREQ_MIN, AudioFeatures.FREQ_MAX,
 		AudioFeatures.DB_FLOOR) if not _voice.is_empty() else []
 	var voice_info := HeardWave.wav_info(_voice) if not _voice.is_empty() else {}
@@ -215,7 +215,7 @@ func _run() -> void:
 			if Time.get_ticks_msec() - began > LONG_STEP:
 				print("dispatch_look_probe: a step at t=%.2f held the thread %d ms" % [t, Time.get_ticks_msec() - began])
 			if not _sound.is_empty():
-				audio.append_array(heard.render(int(round(t * DispatchSounds.RATE)) - audio.size()))
+				audio.append_array(heard.render(int(round(t * int(Synth.number("dispatch", "rate")))) - audio.size()))
 			if float(want) - t < 1.6 or int(round(t / DT)) % 300 == 0:
 				began = Time.get_ticks_msec()
 				await get_tree().process_frame
@@ -302,7 +302,7 @@ static func _write_wav(path: String, frames: PackedVector2Array) -> void:
 	if f == null:
 		return
 	var n := frames.size()
-	var rate := DispatchSounds.RATE
+	var rate := int(Synth.number("dispatch", "rate"))
 	f.store_buffer("RIFF".to_ascii_buffer())
 	f.store_32(36 + n * 4)
 	f.store_buffer("WAVEfmt ".to_ascii_buffer())

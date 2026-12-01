@@ -1,13 +1,13 @@
 extends FormatPart
 class_name DispatchPart
 
-## DispatchPart - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md): the man who
-## works it is never seen, and everything on the desk moves on its own. Its devices, its camera, its plan, its captions and what a
-## hand carries are its definition's parts (data/formats/dispatch.json; each part's header says what it does). What is left here:
-## the document's read ([method load_note]: the script, read on a worker in the app, its seed and the makes chosen for the desk),
-## the desk built and dressed ([DispatchSet], [DispatchRoots]; the hollow's own lights), its sound plan handed to its synth
-## ([DispatchSounds]) and the frame's loop ([method _pose]). A pure function of show time: a render draws what the live reading
-## drew, and a scrub lands where the reading is.
+## DispatchPart - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md): the man who works
+## it is never seen, and everything on the desk moves on its own. Its devices, its camera, its plan, its captions and what a hand
+## carries are its definition's parts (data/formats/dispatch.json; each part's header says what it does). What is left here: the
+## document's read ([method load_note]: the script, read on a worker in the app, its seed and the makes chosen for the desk), the
+## desk built and dressed ([DispatchSet], [DispatchRoots]; the hollow's own lights), its sound plan handed to its synth ([Synth],
+## its recipes data/sounds/dispatch.json) and the frame's loop ([method _pose]). A pure function of show time: a render draws what
+## the live reading drew, and a scrub lands where the reading is.
 
 # What it reads of the format it is a part of ([Format]): asked of it, never held.
 var parts: Array[FormatPart]:
@@ -177,7 +177,7 @@ var _set: DispatchSet
 var _roots: DispatchRoots
 var _screens: DispatchScreens
 var _night := "?"                # the document's night the chart was last handed ([method DispatchScreens.set_night]); none yet
-var _sounds: DispatchSounds
+var _sounds: Synth                      # the desk heard (data/sounds/dispatch.json)
 var _after_censor: BackBufferCopy       # what reads the frame after the censor (the intro's blur) reads it censored
 var _fill: DirectionalLight3D
 
@@ -228,8 +228,8 @@ func mount(st: SubViewport) -> void:
 	_after_censor.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	_after_censor.visible = false
 	add_child(_after_censor)
-	_sounds = DispatchSounds.new(self)
-	_sounds.receiver_share = _env_rig().heard_of("receiver") if _env_rig() != null else 1.0
+	_sounds = Synth.new("dispatch", self)
+	_sounds.set_share("receiver", _env_rig().heard_of("receiver") if _env_rig() != null else 1.0)
 
 
 ## The hollow's world is its definition's [WorldPart] (data/formats/dispatch.json): the root, the environment (the dark, the glow,
@@ -380,7 +380,7 @@ func _tune_own() -> void:
 	_crack.light_energy = CRACK_ENERGY * (1.0 if own else float(row["key_strength"]))
 	_crack_energy = _crack.light_energy
 	if _sounds != null:
-		_sounds.receiver_share = rig.heard_of("receiver")
+		_sounds.set_share("receiver", rig.heard_of("receiver"))
 
 
 func begin_session() -> void:
@@ -658,9 +658,9 @@ func screens():
 	return part_by("screens")
 
 
-## How much of the receiver's own sound is let through (its synth's, [DispatchSounds]): what its scope draws.
+## How much of the receiver's own sound is let through (its synth's share, [method Synth.share]): what its scope draws.
 func receiver_share() -> float:
-	return _sounds.receiver_share if _sounds != null else 1.0
+	return _sounds.share("receiver") if _sounds != null else 1.0
 
 
 func lift():
@@ -720,13 +720,13 @@ func acts_planned() -> Dictionary:
 
 
 ## What crosses over the desk as it is heard, for the radar ([method RadarPart.build]): each jet, nearest
-## [constant DispatchSounds.JET_CLOSEST] into it.
+## its recipe's `closest` seconds into it (data/sounds/dispatch.json).
 func overhead() -> Array:
 	var out: Array = []
 	for i in _actions.size():
 		var a: Dictionary = _actions[i]
 		if String(a["kind"]) == "sound" and String(a.get("sound", "")) == "jet" and not a.has("made") and _t0[i] < INF:
-			out.append({"t0": _t0[i], "t1": _end_of(i), "closest": DispatchSounds.JET_CLOSEST})
+			out.append({"t0": _t0[i], "t1": _end_of(i), "closest": float(Synth.sound("dispatch", "jet")["closest"])})
 	return out
 
 
@@ -743,7 +743,7 @@ func look_key(a: Dictionary) -> String:
 	return ""
 
 
-## What is heard and when ([DispatchSounds]): each `{t, t1?, what | kind, at, ...}`, by time.
+## What is heard and when ([Synth]): each `{t, t1?, what | kind, at, ...}`, by time - its recipe `what` or `kind`.
 func _build_sound() -> void:
 	if clock() != null:
 		clock().clock_planned()
@@ -767,16 +767,16 @@ func _build_sound() -> void:
 	# what goes on from one moment to another heard from where it stands
 	for x in out:
 		if (x as Dictionary).has("kind") and x.has("at") and not x.has("ears"):
-			x["ears"] = DispatchSounds.ears_of(x["at"])
+			x["ears"] = Synth.ears_in("dispatch", x["at"])
 		# a beep as long as the desk's bell rings
 		if String(x.get("kind", "")) == "bell" and not x.has("t1"):
-			x["t1"] = float(x["t"]) + DispatchSounds.BELL_LEN
+			x["t1"] = float(x["t"]) + float(Synth.sound("dispatch", "bell")["secs"])
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t"]) < float(y["t"]))
 	_sound_plan = out
 	_sound_rev += 1
 
 
-## The desk's sound plan, and its revision ([DispatchSounds]).
+## The desk's sound plan, and its revision ([Synth]).
 func sound_plan() -> Array:
 	return _sound_plan
 

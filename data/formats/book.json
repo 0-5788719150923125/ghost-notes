@@ -48,7 +48,13 @@
 			}
 		},
 		{
-			"part": "book"
+			"part": "book_pages"
+		},
+		{
+			"part": "bound_book"
+		},
+		{
+			"part": "book_page"
 		},
 		{
 			"part": "book_camera"

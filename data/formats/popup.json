@@ -111,10 +111,19 @@
 			}
 		},
 		{
-			"part": "book",
+			"part": "book_pages",
+			"settings": {
+				"layout": "popup"
+			}
+		},
+		{
+			"part": "bound_book",
 			"settings": {
 				"boards": true
 			}
+		},
+		{
+			"part": "book_page"
 		},
 		{
 			"part": "popup"

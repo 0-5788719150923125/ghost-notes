@@ -50,7 +50,16 @@
 			}
 		},
 		{
-			"part": "book"
+			"part": "book_pages",
+			"settings": {
+				"layout": "hand"
+			}
+		},
+		{
+			"part": "bound_book"
+		},
+		{
+			"part": "book_page"
 		},
 		{
 			"part": "notebook"

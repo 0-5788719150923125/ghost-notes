@@ -27,7 +27,7 @@ class_name TabletScript
 ##     <!-- pager: 245 -->                     Back (grayed), the page numbers to 245 with the first marked, and Next:
 ##                                             a listing's first page of many (a forum board's threads)
 ##     > words                                 a quote, set in a tinted box (a forum reply quoting another)
-##     <!-- chat: 3 --> ... <!-- /chat -->     a live chat ([constant CHAT]): the page fits the screen and never
+##     <!-- chat: 3 --> ... <!-- /chat -->     a live chat ([method chat_of]): the page fits the screen and never
 ##                                             scrolls, the chat filling what is left under what is written, its
 ##                                             messages streaming in drawn from a bank, paid ones standing above
 ##                                             them, a message box at the foot
@@ -58,8 +58,21 @@ class_name TabletScript
 ## The dispatch desk's tablet ([DispatchScript]) browses by this walk: its page fences and marks are
 ## written out as these marks, and each action says which mark made it (`mark`).
 
-## Own-line actions. Group 1 is the verb, 2 its argument.
-const MARKER := "^\\s*<!--\\s*(url|search|new tab|back|landscape|portrait|rotate|filler|redirect|notify|nav|post|pager)\\s*(?::\\s*(.*?))?\\s*-->\\s*$"
+## What a chapter is read by ([method ScriptGrammar.blocks]): own-line actions (each mark's verb its handler), a live chat as a
+## region ([method chat_of]), and markdown's blocks ([method classify]); a paragraph's lines, stripped, run on with a space, its
+## notes and voice marks kept in it, and a comment over several lines kept as written. [method parse] walks them ([method
+## ScriptGrammar.each_block]).
+const MARKS := {"url": "on_url", "search": "on_search", "new tab": "on_new_tab", "back": "on_back", "landscape": "on_turn",
+	"portrait": "on_turn", "rotate": "on_turn", "filler": "on_filler", "redirect": "on_redirect", "notify": "on_notify",
+	"nav": "on_nav", "post": "on_post", "pager": "on_pager"}
+const REGIONS := {"chat": "chat_of"}
+const BLOCKS := {"para": "on_para", "item": "on_item", "quote": "on_quote", "table": "on_table", "heading": "on_heading",
+	"rule": "on_rule", "image": "on_image", "outro": "on_outro", "skip": "on_skip", "speaker": "on_speaker", "chat": "on_chat"}
+const IN_PARA := ["voice", "note", "heard"]
+const PARA_JOIN := " "
+const PARA_STRIP := true
+const RUN_RAW := true
+const LINES := true
 ## A redirect: `<!-- redirect -->` before a page's url sends the tap (or typed address) through a chain
 ## of addresses the reader never asked for, each in the address bar for HOP_S with a blank
 ## "Redirecting…" page between. Bare, REDIRECT_HOPS hops made up from the page's own site
@@ -78,7 +91,8 @@ const NOTE_SLIDE := 0.35
 ## timed from the word read after it.
 const NOTIFY := "<!--\\s*notify\\s*:\\s*([\\s\\S]*?)\\s*-->"
 const NOTE_MARK := "\uE0F5"
-## A live chat on a page, its lines between this mark and [constant CHAT_END], never read aloud: `<!-- chat: 3 -->` (about
+## A live chat on a page ([constant REGIONS]), its lines between `<!-- chat: 3 -->` and `<!-- /chat -->` (or the next action),
+## never read aloud: `<!-- chat: 3 -->` (about
 ## that many messages a second, [constant CHAT_RATE] without a number), then lines of
 ##     names: owl_at_three, juniper.k, ...     the names messages are drawn from (as many lines as wanted)
 ##     - lights off, headphones on             a message in the bank, drawn at random, each by a name drawn at random
@@ -86,8 +100,6 @@ const NOTE_MARK := "\uE0F5"
 ##     me: nightdesk                           the name a reply sent on this page goes out under ([TabletPage])
 ##     tip: $5                                 what that reply pays: sent, it stands at the top of the paid ones, lit
 ## The stream is a pure function of show time and the page's address, so it plays the same live and in an export.
-const CHAT := "^\\s*<!--\\s*chat\\s*(?::\\s*([0-9]*\\.?[0-9]+))?\\s*-->\\s*$"
-const CHAT_END := "^\\s*<!--\\s*/chat\\s*-->\\s*$"
 const CHAT_PAID := "^\\s*(\\S*\\d\\S*)\\s+([^:]+?)\\s*:\\s*(.+)$"
 const CHAT_RATE := 2.5
 ## Inline or own-line: stop reading here.
@@ -339,7 +351,8 @@ static func host_of(url: String) -> String:
 ## Text before the first url is on no page and is neither shown nor read.
 static func parse(source: String) -> Dictionary:
 	var w := _Walk.new()
-	w.run(_collapse_comments(Manuscript.strip_frontmatter(source)))
+	var g := ScriptGrammar.grammar("", TabletScript)
+	w.run(ScriptGrammar.blocks(source, g), g)
 	return {"pages": w.pages, "words": w.words, "spoken": w.spoken, "actions": w.actions,
 		"notes": w.notes, "speakable": "\n".join(w.say)}
 
@@ -365,15 +378,175 @@ static func snap_key(url: String) -> String:
 	return Manuscript.image_key("page: " + url_key(url))
 
 
-## Newlines inside a comment become spaces, so every mark sits on one line - a picture's
-## description may run over several.
-static func _collapse_comments(text: String) -> String:
-	var out := ""
-	var at := 0
-	for m in _rx("<!--[\\s\\S]*?-->").search_all(text):
-		out += text.substr(at, m.get_start() - at) + m.get_string().replace("\n", " ")
-		at = m.get_end()
-	return out + text.substr(at)
+## What a line of a chapter is, where it is markdown's ([method ScriptGrammar.classify]): a table's row (`runs`, one table with
+## the rows after it), a picture on its own line, the outro, a skip on its own line, a rule, a heading, a quote's line (`runs`) or
+## a list's item (`opens` a paragraph its lines go on); {} for a line of a paragraph.
+static func classify(line: String) -> Dictionary:
+	var s := line.strip_edges()
+	if _rx(TABLE_ROW).search(s) != null:
+		return {"kind": "table", "runs": true, "text": s}
+	var im := _rx(Manuscript.IMAGE).search(s)
+	if im != null and im.get_start() == 0 and im.get_end() == s.length():
+		var prompt := im.get_string(3).strip_edges()
+		var key := Manuscript.image_key(prompt)
+		if im.get_string(1) == "sketch":
+			key = Manuscript.image_key("sketch: " + prompt)
+		return {"kind": "image", "prompt": prompt, "key": key}
+	if _rx("^" + Manuscript.OUTRO + "$").search(s) != null:
+		return {"kind": "outro"}
+	if _rx("^" + SKIP + "$").search(s) != null:
+		return {"kind": "skip"}
+	if s == "---" or s == "***" or s == "* * *":
+		return {"kind": "rule"}
+	if s.begins_with("#"):
+		var level := 0
+		while level < s.length() and s[level] == "#":
+			level += 1
+		return {"kind": "heading", "level": level, "raw": s.substr(level).strip_edges()}
+	var qm := _rx(QUOTE).search(line)
+	if qm != null:
+		return {"kind": "quote", "runs": true, "text": qm.get_string(1).strip_edges()}
+	var li := _rx(LIST_ITEM).search(line)
+	if li != null:
+		return {"kind": "item", "opens": true, "text": li.get_string(2).strip_edges(), "mark": li.get_string(1)}
+	return {}
+
+
+## A live chat's lines as its block ([constant REGIONS]; [param arg] what its mark says, its rate): `{kind: "chat", rate, names,
+## said, paid, me, tip}`.
+static func chat_of(arg: String, lines: PackedStringArray) -> Array:
+	var rate := float(arg) if not arg.is_empty() else CHAT_RATE
+	var chat := {"kind": "chat", "rate": clampf(rate, 0.1, 20.0), "names": PackedStringArray(), "said": PackedStringArray(),
+		"paid": [], "me": "", "tip": ""}
+	var names: PackedStringArray = chat["names"]
+	var said: PackedStringArray = chat["said"]
+	for line in lines:
+		var s := String(line).strip_edges()
+		if s.is_empty():
+			continue
+		var low := s.to_lower()
+		if low.begins_with("names:"):
+			for n in s.substr(6).split(","):
+				if not n.strip_edges().is_empty():
+					names.append(n.strip_edges())
+		elif low.begins_with("me:"):
+			chat["me"] = s.substr(3).strip_edges()
+		elif low.begins_with("tip:"):
+			chat["tip"] = s.substr(4).strip_edges()
+		elif s.begins_with("- ") or s.begins_with("* "):
+			said.append(s.substr(2).strip_edges())
+		else:
+			var pm := _rx(CHAT_PAID).search(s)
+			if pm != null:
+				(chat["paid"] as Array).append({"amount": pm.get_string(1), "name": pm.get_string(2), "text": pm.get_string(3)})
+			else:
+				said.append(s)
+	chat["names"] = names if not names.is_empty() else PackedStringArray(["viewer"])
+	chat["said"] = said
+	return [chat]
+
+
+# --- the marks ([constant MARKS]) and blocks ([constant BLOCKS]), each handed to the walk -------------------------------------
+
+## `<!-- url: ... -->`: the page that follows lives at that address.
+static func on_url(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w.counted(w._on_url, String(blk["arg"]))
+
+## `<!-- search: ... -->`: typed into the page's search box, the results page following.
+static func on_search(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w.counted(w._on_search, String(blk["arg"]))
+
+## `<!-- new tab -->`: a blank tab.
+static func on_new_tab(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w.counted(w._on_new_tab, String(blk["arg"]))
+
+## `<!-- back -->`: back to the page before.
+static func on_back(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w.counted(w._on_back, String(blk["arg"]))
+
+## `<!-- landscape -->`, `<!-- portrait -->`, `<!-- rotate -->`: the picture turned.
+static func on_turn(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._on_turn(String(blk["verb"]))
+
+## `<!-- filler: 3 -->`: placeholder stories.
+static func on_filler(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._on_filler(String(blk["arg"]))
+
+## `<!-- redirect -->`: the next page reached through a chain of addresses.
+static func on_redirect(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._on_redirect(String(blk["arg"]))
+
+## `<!-- notify: ... -->` on its own line: a banner from the next word read.
+static func on_notify(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._on_notify(String(blk["arg"]))
+
+## `<!-- nav: ... -->`: the site's own menu.
+static func on_nav(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._on_nav(String(blk["arg"]))
+
+## `<!-- post: ... -->`: a forum post.
+static func on_post(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._on_post(String(blk["arg"]))
+
+## `<!-- pager: 245 -->`: a listing's first page of many.
+static func on_pager(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._on_pager(String(blk["arg"]))
+
+## A paragraph.
+static func on_para(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._paragraph(String(blk["text"]), {})
+
+## A list's item, its lines run on: items one after another are one list, a blank line between them included.
+static func on_item(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	if w._last_kind != "item":
+		w._list_id += 1
+	var mark := String(blk["mark"])
+	w._paragraph(String(blk["text"]), {"list": w._list_id, "mark": mark if mark.is_valid_int() or mark.ends_with(".") \
+		or mark.ends_with(")") else ""})
+
+## A quote, its lines one after another (an empty one keeps it going).
+static func on_quote(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	var said := PackedStringArray()
+	for t in blk["lines"]:
+		if not String(t).is_empty():
+			said.append(String(t))
+	if not said.is_empty():
+		w._paragraph(" ".join(said), {"quote": true})
+
+## A table's rows.
+static func on_table(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._table_of(PackedStringArray(blk["lines"]))
+
+## A heading: it ends a forum post.
+static func on_heading(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._in_post = 0
+	w._block({"kind": "heading", "level": int(blk["level"]), "raw": String(blk["raw"])})
+
+## A rule: it ends a forum post.
+static func on_rule(w: _Walk, _blk: Dictionary, _bi: int) -> void:
+	w._in_post = 0
+	w._block({"kind": "rule"})
+
+## A picture on its own line.
+static func on_image(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._block({"kind": "image", "prompt": String(blk["prompt"]), "key": String(blk["key"])})
+
+## The outro: the end starts here - a mark for the voice, nothing on the page.
+static func on_outro(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w.say.append(String(blk["line"]).strip_edges())
+	w.say.append("")
+
+## A skip on its own line: the paragraph below it shown, not read.
+static func on_skip(w: _Walk, _blk: Dictionary, _bi: int) -> void:
+	w._skip_next = true
+
+## A speaker cue: the voice's.
+static func on_speaker(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w.say.append(String(blk["line"]).strip_edges())
+
+## A live chat ([method chat_of]).
+static func on_chat(w: _Walk, blk: Dictionary, _bi: int) -> void:
+	w._block(blk)
 
 
 class _Walk:
@@ -385,9 +558,6 @@ class _Walk:
 	var say := PackedStringArray()
 
 	var _cur := -1               # the page being written, -1 before the first url
-	var _para := PackedStringArray()
-	var _table := PackedStringArray()   # the lines of a table being read
-	var _item := {}                 # the list item _para holds, or {} for a paragraph
 	var _list_id := 0
 	var _last_kind := ""            # the kind of the last block put on the page
 	var _skip_next := false
@@ -406,154 +576,21 @@ class _Walk:
 	var _engine := ""            # the host of the search engine last searched on
 	var _marks := 0              # the url, search, new tab and back marks walked
 	var _mark := -1              # the one being walked, -1 outside one
-	var _chat := {}              # the live chat being read, {} outside one
 	var _posts := 0              # the forum posts on the page being written
 	var _in_post := 0            # the post the blocks being written belong to (1 the page's first), 0 outside one
 
-	func run(body: String) -> void:
-		for raw in body.split("\n"):
-			_line(String(raw))
-		if not _chat.is_empty():
-			_chat_line("<!-- /chat -->")
-		_flush()
+	## Every block of the chapter walked ([method ScriptGrammar.each_block] on grammar [param g]), the last rest written and every
+	## page finished.
+	func run(all: Array, g: Dictionary) -> void:
+		ScriptGrammar.each_block(all, g, self)
 		if _hold > 0.0:
 			say.append("<!-- action-hold: %.2f -->" % _hold)
 		for p in pages:
 			_finish_page(p)
 
-	func _line(line: String) -> void:
-		var s := line.strip_edges()
-		if not _chat.is_empty():
-			# a chat left open ends where the page does
-			if TabletScript._rx(TabletScript.MARKER).search(line) == null:
-				_chat_line(s)
-				return
-			_chat_line("<!-- /chat -->")
-		var cm := TabletScript._rx(TabletScript.CHAT).search(s)
-		if cm != null:
-			_flush()
-			var rate := float(cm.get_string(1)) if not cm.get_string(1).is_empty() else TabletScript.CHAT_RATE
-			_chat = {"kind": "chat", "rate": clampf(rate, 0.1, 20.0), "names": PackedStringArray(), "said": PackedStringArray(),
-				"paid": [], "me": "", "tip": ""}
-			return
-		if TabletScript._rx(TabletScript.TABLE_ROW).search(s) != null:
-			if _table.is_empty():
-				_flush()
-			_table.append(s)
-			return
-		_flush_table()
-		if not Manuscript.speaker_of_line(line).is_empty():
-			_flush()
-			say.append(s)
-			return
-		if s.is_empty():
-			_flush()
-			return
-		var m := TabletScript._rx(TabletScript.MARKER).search(line)
-		if m != null:
-			_flush()
-			_marker(m.get_string(1), m.get_string(2).strip_edges())
-			return
-		var im := TabletScript._rx(Manuscript.IMAGE).search(s)
-		if im != null and im.get_start() == 0 and im.get_end() == s.length():
-			_flush()
-			var prompt := im.get_string(3).strip_edges()
-			var key := Manuscript.image_key(prompt)
-			if im.get_string(1) == "sketch":
-				key = Manuscript.image_key("sketch: " + prompt)
-			_block({"kind": "image", "prompt": prompt, "key": key})
-			return
-		if TabletScript._rx("^" + Manuscript.OUTRO + "$").search(s) != null:
-			# the end starts here - a mark for the voice, nothing on the page
-			_flush()
-			say.append(s)
-			say.append("")
-			return
-		if TabletScript._rx("^" + TabletScript.SKIP + "$").search(s) != null:
-			_flush()
-			_skip_next = true
-			return
-		if s == "---" or s == "***" or s == "* * *":
-			_flush()
-			_in_post = 0
-			_block({"kind": "rule"})
-			return
-		if s.begins_with("#"):
-			_flush()
-			var level := 0
-			while level < s.length() and s[level] == "#":
-				level += 1
-			_in_post = 0
-			_block({"kind": "heading", "level": level, "raw": s.substr(level).strip_edges()})
-			return
-		var qm := TabletScript._rx(TabletScript.QUOTE).search(line)
-		if qm != null:
-			if not bool(_item.get("quote", false)):
-				_flush()
-			_item = {"quote": true}
-			if not qm.get_string(1).strip_edges().is_empty():
-				_para.append(qm.get_string(1).strip_edges())
-			return
-		if bool(_item.get("quote", false)):
-			_flush()
-		var li := TabletScript._rx(TabletScript.LIST_ITEM).search(line)
-		if li != null:
-			_flush()
-			# items one after another are one list, a blank line between them included
-			if _last_kind != "item":
-				_list_id += 1
-			var mark := li.get_string(1)
-			_item = {"list": _list_id, "mark": mark if mark.is_valid_int() or mark.ends_with(".") \
-				or mark.ends_with(")") else ""}
-			_para.append(li.get_string(2).strip_edges())
-			return
-		_para.append(s)
-
-	## A line of the live chat being read ([constant TabletScript.CHAT]): its end puts it on the page.
-	func _chat_line(s: String) -> void:
-		if TabletScript._rx(TabletScript.CHAT_END).search(s) != null:
-			var chat := _chat
-			_chat = {}
-			if (chat["names"] as PackedStringArray).is_empty():
-				chat["names"] = PackedStringArray(["viewer"])
-			_block(chat)
-			return
-		if s.is_empty():
-			return
-		var low := s.to_lower()
-		if low.begins_with("names:"):
-			var names: PackedStringArray = _chat["names"]
-			for n in s.substr(6).split(","):
-				if not n.strip_edges().is_empty():
-					names.append(n.strip_edges())
-			_chat["names"] = names
-		elif low.begins_with("me:"):
-			_chat["me"] = s.substr(3).strip_edges()
-		elif low.begins_with("tip:"):
-			_chat["tip"] = s.substr(4).strip_edges()
-		elif s.begins_with("- ") or s.begins_with("* "):
-			_said(s.substr(2).strip_edges())
-		else:
-			var pm := TabletScript._rx(TabletScript.CHAT_PAID).search(s)
-			if pm != null:
-				(_chat["paid"] as Array).append({"amount": pm.get_string(1), "name": pm.get_string(2), "text": pm.get_string(3)})
-			else:
-				_said(s)
-
-	func _said(words: String) -> void:
-		var said: PackedStringArray = _chat["said"]
-		said.append(words)
-		_chat["said"] = said
-
-	func _flush() -> void:
-		_flush_table()
-		if _para.is_empty():
-			return
-		var raw := " ".join(_para)
-		var item := _item
-		_para = PackedStringArray()
-		_item = {}
-		# a line of nothing but notes neither prints nor reads
+	## A paragraph, a quote or a list's item ([param item]: {} for a paragraph) as a block - but a line of nothing but notes
+	## neither prints nor reads.
+	func _paragraph(raw: String, item: Dictionary) -> void:
 		if TabletScript._rx(Manuscript.COMMENT).sub(raw, "", true).strip_edges().is_empty() \
 				and TabletScript._rx(TabletScript.SKIP).search(raw) == null:
 			return
@@ -566,11 +603,7 @@ class _Walk:
 
 	## A table's lines as a block: the header (when the rule follows it) and the rows, every row
 	## padded to the widest.
-	func _flush_table() -> void:
-		if _table.is_empty():
-			return
-		var lines := _table
-		_table = PackedStringArray()
+	func _table_of(lines: PackedStringArray) -> void:
 		var head: Array = []
 		var rows: Array = []
 		for k in lines.size():
@@ -887,158 +920,178 @@ class _Walk:
 		_redirect = null
 		return hops if not hops.is_empty() else TabletScript.auto_hops(dest)
 
-	func _marker(verb: String, arg: String) -> void:
-		if verb in ["url", "search", "new tab", "back"]:
-			_mark = _marks
-			_marks += 1
-		_do(verb, arg)
+	## [param f] (a mark's method) done with [param arg] as a counted mark: a url, search, new tab or back - each action it makes
+	## says which (`mark`).
+	func counted(f: Callable, arg: String) -> void:
+		_mark = _marks
+		_marks += 1
+		f.call(arg)
 		_mark = -1
 
-	func _do(verb: String, arg: String) -> void:
-		match verb:
-			"notify":
-				var n := _note_of(arg)
-				n["after"] = spoken.size()
-				notes.append(n)
-			"redirect":
-				var named: Array = []
-				for h in arg.split(",", false):
-					if not String(h).strip_edges().is_empty():
-						named.append(String(h).strip_edges())
-				_redirect = named
-			"url":
-				if arg.is_empty():
-					return
-				_leave()
-				var from := _cur
-				var p := _new_page(arg)
-				var hops := _take_redirect(arg)
-				# A link that redirects opens a tab of its own: the page it was tapped on stays in its
-				# tab and the new tab has no history to go back to
-				var links: Dictionary = (pages[from] as Dictionary)["links"] if from >= 0 else {}
-				var k := TabletScript.url_key(arg)
-				var by_link := _browser and not _fresh_tab and from >= 0 and links.has(k)
-				var own_tab := by_link and not hops.is_empty()
-				# The address of the page already up replaces it, as a browser does
-				var again := _browser and not _fresh_tab and from >= 0 \
-					and TabletScript.url_key(String((pages[from] as Dictionary)["url"])) == k
-				if own_tab:
-					_hist.append([])
-					_tab = _hist.size() - 1
-				elif from >= 0 and not _fresh_tab and not again:
-					(_hist[_tab] as Array).append(from)
-				_returned = false
-				if not _browser:
-					# The browser opens on a blank tab and the first address is typed into it; the
-					# open ends on the arrival look, so the empty tab is seen before the typing starts.
-					_act({"kind": "open", "page": -1, "from": -1})
-					_browser = true
-					_act({"kind": "type", "text": arg, "page": p, "from": -1, "hops": hops})
-				elif by_link:
-					_act({"kind": "link", "page": p, "from": from, "word": int(links[k]), "hops": hops,
-						"new_tab": own_tab})
-				else:
-					_act({"kind": "type", "text": arg, "page": p, "from": from, "hops": hops})
-				if again:
-					(actions.back() as Dictionary)["again"] = true
-				_fresh_tab = false
-				_cur = p
-				_skim_words = 0
-				_skim_fill = 0
-				_skim_pics = []
-			"search":
-				if arg.is_empty():
-					push_warning("tablet: a search with no words - ignored")
-					return
-				_leave()
-				# Where the query is typed: a search engine's page (a box and little else, or its
-				# results) takes it in its own box; anywhere else does what a browser does: the query
-				# goes in the address bar - of a blank tab too - and the results come from the engine
-				# last used.
-				var from := -1 if _fresh_tab else _cur
-				var engine := false
-				var host := _engine if not _engine.is_empty() else TabletScript.ENGINE
-				if from >= 0:
-					(_hist[_tab] as Array).append(from)
-					var fp: Dictionary = pages[from]
-					engine = bool(fp["results"]) or bool(fp["search_box"]) or _written_blocks(fp) <= 3
-					if engine:
-						fp["search_box"] = true
-						host = String(fp["host"])
-						_engine = host
-					elif _engine.is_empty():
-						host = String(fp["host"])
-				_returned = false
-				if not _browser:
-					_act({"kind": "open", "page": -1, "from": -1})
-					_browser = true
-				var p := _new_page("%s/?q=%s" % [host, arg.uri_encode()])
-				(pages[p] as Dictionary)["query"] = arg
-				(pages[p] as Dictionary)["results"] = true
-				(pages[p] as Dictionary)["search_box"] = true
-				_act({"kind": "search", "text": arg, "page": p, "from": from, "bar": not engine})
-				_fresh_tab = false
-				_cur = p
-				_skim_words = 0
-				_skim_fill = 0
-				_skim_pics = []
-			"new tab":
-				_leave()
-				if not _browser:
-					_act({"kind": "open", "page": -1, "from": -1})
-					_browser = true
-				else:
-					_hist.append([])
-					_tab = _hist.size() - 1
-					_act({"kind": "tab"})
-				_fresh_tab = true
-				_returned = false
-			"back":
-				var behind: Array = _hist[_tab]
-				if behind.is_empty() or _cur < 0:
-					push_warning("tablet: <!-- back --> with nothing to go back to - ignored")
-					return
-				# A page left unread is glanced at first: a reader who goes straight back has still looked.
-				_leave()
-				var page: Dictionary = pages[_cur]
-				if not bool(page.get("lingered", false)) and (not bool(page.get("read", false))
-						or _skim_words >= TabletScript.SKIM_WORDS or _skim_fill > 0 or not _skim_pics.is_empty()):
-					_act({"kind": "skim", "from": _cur, "n": _skim_words + 20 * _skim_fill,
-						"m": _skim_pics.size(), "pics": _skim_pics.duplicate(), "word": -1})
-				var p := int(behind.pop_back())
-				_act({"kind": "back", "page": p, "from": _cur})
-				_cur = p
-				_skim_words = 0
-				_skim_fill = 0
-				_skim_pics = []
-				_returned = true
-			"landscape", "portrait", "rotate":
-				var want := not _landscape if verb == "rotate" else verb == "landscape"
-				if want != _landscape:
-					_landscape = want
-					_act({"kind": "rotate", "to": 1 if want else 0})
-			"filler":
-				if _cur >= 0:
-					_block({"kind": "filler", "n": maxi(1, int(arg)) if not arg.is_empty() else 1})
-			"pager":
-				if _cur >= 0:
-					_block({"kind": "pager", "n": maxi(2, int(arg)) if arg.is_valid_int() else 0})
-			"nav":
-				if _cur >= 0 and not _returned:
-					var labels := PackedStringArray()
-					for l in arg.split("|" if arg.contains("|") else ",", false):
-						if not String(l).strip_edges().is_empty():
-							labels.append(String(l).strip_edges())
-					(pages[_cur] as Dictionary)["nav"] = labels
-			"post":
-				if _cur >= 0:
-					var f := arg.split("|")
-					_in_post = 0
-					_posts += 1
-					_block({"kind": "post", "who": String(f[0]).strip_edges(),
-						"meta": String(f[1]).strip_edges() if f.size() > 1 else "",
-						"when": String(f[2]).strip_edges() if f.size() > 2 else "", "n": _posts})
-					_in_post = _posts
+	## A notification banner from the next word read.
+	func _on_notify(arg: String) -> void:
+		var n := _note_of(arg)
+		n["after"] = spoken.size()
+		notes.append(n)
+
+	## The hops the next page is reached through.
+	func _on_redirect(arg: String) -> void:
+		var named: Array = []
+		for h in arg.split(",", false):
+			if not String(h).strip_edges().is_empty():
+				named.append(String(h).strip_edges())
+		_redirect = named
+
+	## A page at an address.
+	func _on_url(arg: String) -> void:
+		if arg.is_empty():
+			return
+		_leave()
+		var from := _cur
+		var p := _new_page(arg)
+		var hops := _take_redirect(arg)
+		# A link that redirects opens a tab of its own: the page it was tapped on stays in its
+		# tab and the new tab has no history to go back to
+		var links: Dictionary = (pages[from] as Dictionary)["links"] if from >= 0 else {}
+		var k := TabletScript.url_key(arg)
+		var by_link := _browser and not _fresh_tab and from >= 0 and links.has(k)
+		var own_tab := by_link and not hops.is_empty()
+		# The address of the page already up replaces it, as a browser does
+		var again := _browser and not _fresh_tab and from >= 0 \
+			and TabletScript.url_key(String((pages[from] as Dictionary)["url"])) == k
+		if own_tab:
+			_hist.append([])
+			_tab = _hist.size() - 1
+		elif from >= 0 and not _fresh_tab and not again:
+			(_hist[_tab] as Array).append(from)
+		_returned = false
+		if not _browser:
+			# The browser opens on a blank tab and the first address is typed into it; the
+			# open ends on the arrival look, so the empty tab is seen before the typing starts.
+			_act({"kind": "open", "page": -1, "from": -1})
+			_browser = true
+			_act({"kind": "type", "text": arg, "page": p, "from": -1, "hops": hops})
+		elif by_link:
+			_act({"kind": "link", "page": p, "from": from, "word": int(links[k]), "hops": hops,
+				"new_tab": own_tab})
+		else:
+			_act({"kind": "type", "text": arg, "page": p, "from": from, "hops": hops})
+		if again:
+			(actions.back() as Dictionary)["again"] = true
+		_fresh_tab = false
+		_cur = p
+		_skim_words = 0
+		_skim_fill = 0
+		_skim_pics = []
+
+	## A search typed where a browser takes it.
+	func _on_search(arg: String) -> void:
+		if arg.is_empty():
+			push_warning("tablet: a search with no words - ignored")
+			return
+		_leave()
+		# Where the query is typed: a search engine's page (a box and little else, or its
+		# results) takes it in its own box; anywhere else does what a browser does: the query
+		# goes in the address bar - of a blank tab too - and the results come from the engine
+		# last used.
+		var from := -1 if _fresh_tab else _cur
+		var engine := false
+		var host := _engine if not _engine.is_empty() else TabletScript.ENGINE
+		if from >= 0:
+			(_hist[_tab] as Array).append(from)
+			var fp: Dictionary = pages[from]
+			engine = bool(fp["results"]) or bool(fp["search_box"]) or _written_blocks(fp) <= 3
+			if engine:
+				fp["search_box"] = true
+				host = String(fp["host"])
+				_engine = host
+			elif _engine.is_empty():
+				host = String(fp["host"])
+		_returned = false
+		if not _browser:
+			_act({"kind": "open", "page": -1, "from": -1})
+			_browser = true
+		var p := _new_page("%s/?q=%s" % [host, arg.uri_encode()])
+		(pages[p] as Dictionary)["query"] = arg
+		(pages[p] as Dictionary)["results"] = true
+		(pages[p] as Dictionary)["search_box"] = true
+		_act({"kind": "search", "text": arg, "page": p, "from": from, "bar": not engine})
+		_fresh_tab = false
+		_cur = p
+		_skim_words = 0
+		_skim_fill = 0
+		_skim_pics = []
+
+	## A blank tab.
+	func _on_new_tab(_arg: String) -> void:
+		_leave()
+		if not _browser:
+			_act({"kind": "open", "page": -1, "from": -1})
+			_browser = true
+		else:
+			_hist.append([])
+			_tab = _hist.size() - 1
+			_act({"kind": "tab"})
+		_fresh_tab = true
+		_returned = false
+
+	## Back to the page before.
+	func _on_back(_arg: String) -> void:
+		var behind: Array = _hist[_tab]
+		if behind.is_empty() or _cur < 0:
+			push_warning("tablet: <!-- back --> with nothing to go back to - ignored")
+			return
+		# A page left unread is glanced at first: a reader who goes straight back has still looked.
+		_leave()
+		var page: Dictionary = pages[_cur]
+		if not bool(page.get("lingered", false)) and (not bool(page.get("read", false))
+				or _skim_words >= TabletScript.SKIM_WORDS or _skim_fill > 0 or not _skim_pics.is_empty()):
+			_act({"kind": "skim", "from": _cur, "n": _skim_words + 20 * _skim_fill,
+				"m": _skim_pics.size(), "pics": _skim_pics.duplicate(), "word": -1})
+		var p := int(behind.pop_back())
+		_act({"kind": "back", "page": p, "from": _cur})
+		_cur = p
+		_skim_words = 0
+		_skim_fill = 0
+		_skim_pics = []
+		_returned = true
+
+	## The picture turned.
+	func _on_turn(verb: String) -> void:
+		var want := not _landscape if verb == "rotate" else verb == "landscape"
+		if want != _landscape:
+			_landscape = want
+			_act({"kind": "rotate", "to": 1 if want else 0})
+
+	## Placeholder stories.
+	func _on_filler(arg: String) -> void:
+		if _cur >= 0:
+			_block({"kind": "filler", "n": maxi(1, int(arg)) if not arg.is_empty() else 1})
+
+	## A listing's pager.
+	func _on_pager(arg: String) -> void:
+		if _cur >= 0:
+			_block({"kind": "pager", "n": maxi(2, int(arg)) if arg.is_valid_int() else 0})
+
+	## The site's own menu.
+	func _on_nav(arg: String) -> void:
+		if _cur >= 0 and not _returned:
+			var labels := PackedStringArray()
+			for l in arg.split("|" if arg.contains("|") else ",", false):
+				if not String(l).strip_edges().is_empty():
+					labels.append(String(l).strip_edges())
+			(pages[_cur] as Dictionary)["nav"] = labels
+
+	## A forum post.
+	func _on_post(arg: String) -> void:
+		if _cur >= 0:
+			var f := arg.split("|")
+			_in_post = 0
+			_posts += 1
+			_block({"kind": "post", "who": String(f[0]).strip_edges(),
+				"meta": String(f[1]).strip_edges() if f.size() > 1 else "",
+				"when": String(f[2]).strip_edges() if f.size() > 2 else "", "n": _posts})
+			_in_post = _posts
 
 	## A heading with nothing written under it before the next heading of its rank or above is a stub:
 	## the page draws squiggles for its body.

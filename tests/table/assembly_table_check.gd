@@ -322,7 +322,7 @@ func _live() -> void:
 
 
 func _rendered_peak(sounds: WorkSounds, t0: float, t1: float) -> float:
-	sounds._restart(t0)
+	sounds.restart(t0)
 	var n := int((t1 - t0) * float(WorkSounds.RATE))
 	var out := sounds.render(n)
 	var peak := 0.0

@@ -8,7 +8,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Components](components.md) (18 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Scene catalog](scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Formats](formats.md) () - what a note is shown in.
-- [Format parts](parts.md) (44 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Format parts](parts.md) (46 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Filters](filters.md) (9 filters) - the post-process over the whole picture.
 - [Layers](layers.md) (22 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
@@ -102,8 +102,9 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 - [`sound_measure.gd`](../src/audio/sound_measure.gd) **SoundMeasure** - what a stretch of sound is like, as numbers an agent reads instead of listening (`EnvironmentSoundTools`)
 - [`sound_test.gd`](../src/audio/sound_test.gd) **SoundTest** - a sound heard alone while a person tunes it, as a voice's Test is
 - [`spectrum.gd`](../src/audio/spectrum.gd) **spectrum** - the audio front end (autoload)
-- [`still_clock.gd`](../src/audio/still_clock.gd) **StillClock** - whether a show stands still, from the show time a sound's player is handed each tick (`WorkSounds`, `DispatchSounds`)
-- [`synth_voices.gd`](../src/audio/synth_voices.gd) **SynthVoices** - the voices a synthesized sound is rung with (`WorkSounds`, `DispatchSounds`
+- [`still_clock.gd`](../src/audio/still_clock.gd) **StillClock** - whether a show stands still, from the show time a sound's player is handed each tick (`SynthPlayer`)
+- [`synth_player.gd`](../src/audio/synth_player.gd) **SynthPlayer** - a sound made as the show plays, kept a little ahead of it in a player of its own (the one synthesizer's, the hands' sounds)
+- [`synth_voices.gd`](../src/audio/synth_voices.gd) **SynthVoices** - the voices a synthesized sound is rung with (the one synthesizer's, made sample by sample
 
 ### `render/` - Drawing
 
@@ -321,10 +322,12 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 
 What the show is carried on: the `Format` base and its registry, each format ([formats.md](formats.md)), the layouts they set (comic pages, a novel, a notebook, a tablet's pages), the films and pictures they show, and where a reading is in its document.
 
-- [`book.gd`](../src/formats/book.gd) **BookPart** - the reading as a printed novel, open on a desk, with the words lit as they are spoken
-- [`book_camera.gd`](../src/formats/book_camera.gd) **BookCameraPart** - how a book is seen (the book before it in its definition, which answers `the_book`)
-- [`book_kit.gd`](../src/formats/book_kit.gd) **BookKit** - what a book and the parts beside it share (`BookPart`, a pop-up book's, a notebook's, a tablet's)
-- [`book_layout.gd`](../src/formats/book_layout.gd) **BookLayout** - a chapter typeset into the pages of a printed novel, for `BookPart`
+- [`book_camera.gd`](../src/formats/book_camera.gd) **BookCameraPart** - how a book is seen (its pages and bound book before it in its definition, `the_pages`, `the_bound_book`)
+- [`book_kit.gd`](../src/formats/book_kit.gd) **BookKit** - what a book's parts and the parts beside them share (`BookPagesPart`, `BoundBookPart`, `BookPagePart`, a pop-up book's, a notebook's, a tablet's)
+- [`book_layout.gd`](../src/formats/book_layout.gd) **BookLayout** - a chapter typeset into the pages of a printed novel, for `BookPagesPart`
+- [`book_page.gd`](../src/formats/book_page.gd) **BookPagePart** - a book's page drawn
+- [`book_pages.gd`](../src/formats/book_pages.gd) **BookPagesPart** - a reading's pages typeset from its document, and the voice followed across them
+- [`bound_book.gd`](../src/formats/bound_book.gd) **BoundBookPart** - the book bound
 - [`comic.gd`](../src/formats/comic.gd) **ComicPart** - the show as an open comic book, flown over by a real perspective camera
 - [`comic_camera.gd`](../src/formats/comic_camera.gd) **ComicCamera** - the eye over the spread
 - [`comic_page.gd`](../src/formats/comic_page.gd) **ComicPage** - one seeded page of comic panels
@@ -341,6 +344,7 @@ What the show is carried on: the `Format` base and its registry, each format ([f
 - [`popup_layout.gd`](../src/formats/popup_layout.gd) **PopupLayout** - a chapter set as a pop-up book, one scene a spread, for `PopupPart`
 - [`reading_follower.gd`](../src/formats/reading_follower.gd) **ReadingFollower** - where the voice is in a document, and when each of its words was said
 - [`screen_film.gd`](../src/formats/screen_film.gd) **ScreenFilm** - a film played on a screen in a scene (a Dispatch desk's terminal, its little monitors)
+- [`script_grammar.gd`](../src/formats/script_grammar.gd) **ScriptGrammar** - a note's script read on its definition's grammar
 - [`tablet.gd`](../src/formats/tablet.gd) **TabletReadingPart** - the reading as somebody browsing on a tablet lying on a desk
 - [`tablet_chrome.gd`](../src/formats/tablet_chrome.gd) **TabletChrome** - a tablet's screen furniture, drawn one way for every tablet that shows the web
 - [`tablet_page.gd`](../src/formats/tablet_page.gd) **TabletPage** - one web page of a `TabletScript`, set into a column of a given width
@@ -538,6 +542,8 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`stage_beams.gd`](../src/world/stage_beams.gd) **StageBeams** - beams of colored light from fixtures high over a scene (`Surroundings`' `beams`), as a stage's or a club's moving heads throw them
 - [`surroundings.gd`](../src/world/surroundings.gd) **Surroundings** - what is round a scene
 - [`switch_part.gd`](../src/world/switch_part.gd) **SwitchPart** - a toggle thrown from side to side over show time
+- [`synth.gd`](../src/world/synth.gd) **Synth** - the one real-time synthesizer
+- [`synth_kinds.gd`](../src/world/synth_kinds.gd) **SynthKinds** - the struck sounds a `Synth` recipe can be played by that are an algorithm, not a list of voices
 - [`tablet_part.gd`](../src/world/tablet_part.gd) **TabletPart** - a tablet over show time
 - [`terminal_part.gd`](../src/world/terminal_part.gd) **TerminalPart** - a terminal's glass over show time
 - [`terminal_program.gd`](../src/world/terminal_program.gd) **TerminalProgram** - a terminal running one program on a fixed screen, worked by ```terminal blocks
@@ -684,7 +690,7 @@ A desk a letter is written at, seen and heard: the legal pad, the pen that moves
 - [`letter_pace.gd`](../src/desk/letter_pace.gd) **LetterPace** - a letter's pen (`DeskPace`)
 - [`letter_script.gd`](../src/desk/letter_script.gd) **LetterScript** - a letter as the voice reads it and the desk writes it
 - [`make_shelf.gd`](../src/desk/make_shelf.gd) **MakeShelf** - the makes that may play one role on the Dex (`PropMakes`)
-- [`popup.gd`](../src/desk/popup.gd) **PopupPart** - the reading as a pop-up book open on the Letter's desk, one scene a spread (`PopupLayout`)
+- [`popup.gd`](../src/desk/popup.gd) **PopupPart** - the reading as a pop-up book open on the Letter's desk, one scene a spread (`PopupLayout`, the pages' row `popup`)
 - [`popup_design.gd`](../src/desk/popup_design.gd) **PopupDesign** - how a pop-up book's spreads are made, layer by layer (`PopupPart`)
 - [`popup_engineer.gd`](../src/desk/popup_engineer.gd) **PopupEngineer** - a pop-up book's paper engineer at work (`PopupTools`
 - [`popup_rows.gd`](../src/desk/popup_rows.gd) **PopupRows** - the pop-up book's own rows on the Format card
@@ -722,7 +728,6 @@ A note played at a desk late at night in a hollow under the ground, seen from th
 - [`dispatch_screens.gd`](../src/dispatch/dispatch_screens.gd) **DispatchScreens** - what the desk's things have printed on them, drawn once in 2D: the chart of the council's hours, the receiver's dial at 20.1, the radar's gain scale and a phone's keypad, handed to the desk's build ...
 - [`dispatch_script.gd`](../src/dispatch/dispatch_script.gd) **DispatchScript** - a note as the dispatch desk plays it
 - [`dispatch_set.gd`](../src/dispatch/dispatch_set.gd) **DispatchSet** - the desk and everything on it, built
-- [`dispatch_sounds.gd`](../src/dispatch/dispatch_sounds.gd) **DispatchSounds** - the desk, heard
 - [`dispatch_walk.gd`](../src/dispatch/dispatch_walk.gd) **DispatchWalk** - the reading of a note on the dispatch desk
 - [`screen_plays.gd`](../src/dispatch/screen_plays.gd) **ScreenPlays** - what a screen plays when a script says `play (terminal)
 

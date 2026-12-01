@@ -1,12 +1,13 @@
 extends FormatPart
 class_name BookCameraPart
 
-## BookCameraPart - how a book is seen (the book before it in its definition, which answers `the_book`): a gentle camera, unlike
-## the comic's. A wide view of the spread most of the time, drifting toward the page and then the lines being read, changing
-## framing on a slow schedule drawn from the session seed and the show clock (so an export frames the same shots). Every channel
-## follows by the one follow every flown camera has ([CameraFollow]: the Camera card's over the format's own), so nothing is a
-## jump; the Camera dial scales how far and how often it moves. A book in another hand (a notebook, a pop-up book) answers its
-## `book_*` questions of where to look. It ticks after the book has turned and laid out, through the book's own eye.
+## BookCameraPart - how a book is seen (its pages and bound book before it in its definition, `the_pages`, `the_bound_book`): a
+## gentle camera, unlike the comic's. A wide view of the spread most of the time, drifting toward the page and then the lines
+## being read, changing framing on a slow schedule drawn from the session seed and the show clock (so an export frames the same
+## shots). Every channel follows by the one follow every flown camera has ([CameraFollow]: the Camera card's over the format's
+## own), so nothing is a jump; the Camera dial scales how far and how often it moves. A book in another hand (a notebook, a pop-up
+## book) answers its `book_*` questions of where to look. It ticks after the book has turned and laid out, through the book's own
+## eye.
 
 ## How the book is seen - its settings, a definition's to set ([FormatPart]): the camera's arc over one spread opens wide on both
 ## pages, closes in on the text being read as the reading gets under way and pulls back to wide before the leaf turns (the spring
@@ -53,13 +54,34 @@ var _snap := true
 var _reading_z := 0.0            # the line being read, as world z, heavily smoothed
 
 
-## The book it frames (the part that answers `the_book`).
-var bk: Object:
+## The pages it frames (the part that answers `the_pages`): what is laid out and where the reading is.
+var typeset: Object:
 	get:
-		if _bk == null and format != null:
-			_bk = format.answerer("the_book")
-		return _bk
-var _bk: Object = null
+		if _typeset == null and format != null:
+			_typeset = format.answerer("the_pages")
+		return _typeset
+var _typeset: Object = null
+
+## The bound book it frames (the part that answers `the_bound_book`): the open spread, the turn, the opening and its eye.
+var bound: Object:
+	get:
+		if _bound == null and format != null:
+			_bound = format.answerer("the_bound_book")
+		return _bound
+var _bound: Object = null
+
+var _seed := 0                   # the session's, for each spread's own angle
+
+
+## The part that answers book question [param q] (a notebook's, a pop-up book's: its method of that name), null where none does
+## and the camera's own stands - asked of the format once and kept.
+func _answer(q: String) -> Object:
+	if not _answers.has(q):
+		_answers[q] = format.answerer(q) if format != null else null
+	return _answers[q]
+
+
+var _answers := {}
 
 
 ## The show it is handed: the book's.
@@ -70,10 +92,11 @@ var feed: ShowFeed:
 
 func begin_session() -> void:
 	_snap = true
+	_seed = format.feed.session_seed()
 
 
 func advance(_features, delta: float, _bookend: float) -> void:
-	if bk == null or bk._layout == null:
+	if typeset == null or typeset._layout == null:
 		return
 	_tick(delta)
 
@@ -90,17 +113,17 @@ func _sev() -> float:
 ## How far into the arc of the open spread the reading is: 0 wide, 1 local. A pure function of the
 ## reading position, so a render frames what the live reading framed.
 func _arc() -> float:
-	if bk._turn_t >= 0.0:
+	if bound._turn_t >= 0.0:
 		return 0.0                  # the leaf is turning: the whole spread is the subject
-	var r: Dictionary = bk._reading()
+	var r: Dictionary = typeset._reading()
 	if r.is_empty():
 		return 0.0
 	var lo := -1
 	var hi := -1
-	for pg_i in [bk._spread * 2, bk._spread * 2 + 1]:
-		if pg_i < 0 or pg_i >= bk._layout.pages.size():
+	for pg_i in [bound._spread * 2, bound._spread * 2 + 1]:
+		if pg_i < 0 or pg_i >= typeset._layout.pages.size():
 			continue
-		var ws: Array = (bk._layout.pages[pg_i] as Dictionary)["words"]
+		var ws: Array = (typeset._layout.pages[pg_i] as Dictionary)["words"]
 		if ws.is_empty():
 			continue
 		lo = int(ws[0]) if lo < 0 else mini(lo, int(ws[0]))
@@ -114,7 +137,7 @@ func _arc() -> float:
 
 
 func _hash01(i: int, salt: int) -> float:
-	return float(hash([bk._seed, i, salt]) & 0xFFFFFF) / float(0xFFFFFF)
+	return float(hash([_seed, i, salt]) & 0xFFFFFF) / float(0xFFFFFF)
 
 
 ## The camera reads ahead: it aims at the word the voice will reach [constant CAM_LEAD] seconds from now,
@@ -125,22 +148,22 @@ func _hash01(i: int, salt: int) -> float:
 const CAM_LEAD := 5.0
 
 func _camera_word() -> int:
-	var r: Dictionary = bk._reading()
+	var r: Dictionary = typeset._reading()
 	if r.is_empty():
 		return -1
 	var li := int(r["layout"])
-	if bk._subs == null or not is_instance_valid(bk._subs):
+	if typeset._subs == null or not is_instance_valid(typeset._subs):
 		return li
-	var ahead: float = bk._subs.now() + CAM_LEAD
-	var words: Array = bk._subs.words
-	var spread: int = bk._spread_of_word(li)
-	for i in range(int(r["sub"]) + 1, mini(bk._map.size(), words.size())):
+	var ahead: float = typeset._subs.now() + CAM_LEAD
+	var words: Array = typeset._subs.words
+	var spread: int = bound._spread_of_word(li)
+	for i in range(int(r["sub"]) + 1, mini(typeset._map.size(), words.size())):
 		if float((words[i] as Dictionary).get("t0", INF)) > ahead:
 			break
-		var m := int(bk._map[i])
+		var m := int(typeset._map[i])
 		if m < 0:
 			continue
-		if bk._spread_of_word(m) != spread:
+		if bound._spread_of_word(m) != spread:
 			break
 		li = m
 	return li
@@ -148,7 +171,7 @@ func _camera_word() -> int:
 
 ## (asked of the part that answers `book_local_dist`, else the book's own, [method _local_dist_own])
 func _local_dist() -> float:
-	var by: Object = bk._answer("book_local_dist")
+	var by: Object = _answer("book_local_dist")
 	return by.call("book_local_dist") if by != null else _local_dist_own()
 
 
@@ -160,7 +183,7 @@ func _local_dist_own() -> float:
 
 ## (asked of the part that answers `book_wide_view`, else the book's own, [method _wide_view_own])
 func _wide_view() -> Dictionary:
-	var by: Object = bk._answer("book_wide_view")
+	var by: Object = _answer("book_wide_view")
 	return by.call("book_wide_view") if by != null else _wide_view_own()
 
 
@@ -171,7 +194,7 @@ func _wide_view_own() -> Dictionary:
 
 ## (asked of the part that answers `book_local_view`, else the book's own, [method _local_view_own])
 func _local_view() -> Dictionary:
-	var by: Object = bk._answer("book_local_view")
+	var by: Object = _answer("book_local_view")
 	return by.call("book_local_view") if by != null else _local_view_own()
 
 
@@ -182,7 +205,7 @@ func _local_view_own() -> Dictionary:
 
 ## (asked of the part that answers `book_local_aim`, else the book's own, [method _local_aim_own])
 func _local_aim(page_x: float, line_z: float) -> Vector3:
-	var by: Object = bk._answer("book_local_aim")
+	var by: Object = _answer("book_local_aim")
 	return by.call("book_local_aim", page_x, line_z) if by != null else _local_aim_own(page_x, line_z)
 
 
@@ -194,7 +217,7 @@ func _local_aim_own(page_x: float, line_z: float) -> Vector3:
 
 ## (asked of the part that answers `book_spread_tilt`, else the book's own, [method _spread_tilt_own])
 func _spread_tilt() -> float:
-	var by: Object = bk._answer("book_spread_tilt")
+	var by: Object = _answer("book_spread_tilt")
 	return by.call("book_spread_tilt") if by != null else _spread_tilt_own()
 
 
@@ -205,7 +228,7 @@ func _spread_tilt_own() -> float:
 
 ## (asked of the part that answers `book_arc_shares`, else the book's own, [method _arc_shares_own])
 func _arc_shares() -> Vector2:
-	var by: Object = bk._answer("book_arc_shares")
+	var by: Object = _answer("book_arc_shares")
 	return by.call("book_arc_shares") if by != null else _arc_shares_own()
 
 
@@ -226,7 +249,7 @@ func _tick(delta: float) -> void:
 	var page_x := 0.0
 	var line_z := 0.0
 	if li >= 0:
-		var w: Dictionary = bk._layout.words[li]
+		var w: Dictionary = typeset._layout.words[li]
 		var rect: Rect2 = w["rect"]
 		var side := int(w["page"]) % 2
 		page_x = -0.5 if side == 0 else 0.5
@@ -235,7 +258,7 @@ func _tick(delta: float) -> void:
 	_reading_z = lerpf(_reading_z, line_z, zk)
 	# Wide aims at the middle of the spread; local at the line being read on its own page.
 	var local := _local_aim(page_x, _reading_z)
-	var opened: float = bk._open_now()
+	var opened: float = bound._open_now()
 	k *= opened                      # no closing-in on text that is still under a cover
 	aim = aim.lerp(local, k)
 	# A closed book is half as wide and sits on the right: frame IT, then widen as it opens (or, where the format has
@@ -247,17 +270,17 @@ func _tick(delta: float) -> void:
 	# (hashed, so a render matches), reached through a spring several times slower than the framing, plus
 	# a wander with a period of minutes.
 	var tilted := _spread_tilt()
-	var yaw := (_hash01(bk._spread, 41) - 0.5) * 2.0 * YAW_SPREAD * tilted \
-		+ sin(t * 0.021 + float(bk._seed % 97)) * YAW_WANDER * sev
+	var yaw := (_hash01(bound._spread, 41) - 0.5) * 2.0 * YAW_SPREAD * tilted \
+		+ sin(t * 0.021 + float(_seed % 97)) * YAW_WANDER * sev
 	# How close "local" is scales with the Camera dial; wide is always the whole spread.
 	var near := lerpf(float(wide["dist"]), _local_dist(), clampf(0.55 + 0.3 * sev, 0.0, 1.0))
 	var pitch := lerpf(float(wide["pitch"]), float(close["pitch"]), k) + sin(t * 0.029 + 1.3) * 1.5 * sev
 	var dist := lerpf(float(wide["dist"]), near, k) * (1.0 + 0.015 * sin(t * 0.033 + 2.1) * sev)
 	if cover.is_empty():
 		dist *= lerpf(1.02, 1.0, opened)
-	var roll := (_hash01(bk._spread, 53) - 0.5) * 2.0 * ROLL_SPREAD * tilted \
+	var roll := (_hash01(bound._spread, 53) - 0.5) * 2.0 * ROLL_SPREAD * tilted \
 		+ sin(t * 0.047 + 0.7) * ROLL_WANDER * sev
-	pitch += (_hash01(bk._spread, 67) - 0.5) * 2.0 * TILT_SPREAD * tilted + sin(t * 0.037 + 2.4) * TILT_WANDER * sev
+	pitch += (_hash01(bound._spread, 67) - 0.5) * 2.0 * TILT_SPREAD * tilted + sin(t * 0.037 + 2.4) * TILT_WANDER * sev
 	if not cover.is_empty():
 		var shut := smoothstep(0.0, 1.0, 1.0 - opened)
 		aim = aim.lerp(cover["aim"] as Vector3, shut)
@@ -271,7 +294,7 @@ func _tick(delta: float) -> void:
 	if _snap:
 		_snap = false
 		_follow.snap(to)
-	var c := _follow.step(to, delta, bk._cam.position, 1.0 / lerpf(0.6, 1.4, sev * 0.5))
+	var c := _follow.step(to, delta, bound._cam.position, 1.0 / lerpf(0.6, 1.4, sev * 0.5))
 	_c_aim = c[0]
 	_c_dist = c[1]
 	_c_pitch = c[2]
@@ -281,17 +304,17 @@ func _tick(delta: float) -> void:
 	var y := deg_to_rad(_c_yaw)
 	var dir := Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p))
 	# the camera is worked out in the book's own units and placed where the book stands in the world
-	var w: float = bk._book.scale.x
-	bk._cam.position = bk._book.position + (_c_aim + dir * _c_dist) * w
-	bk._cam.look_at(bk._book.position + _c_aim * w, Vector3.UP)
-	bk._cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(_c_roll))
-	if not bk._cam.current:
-		bk._cam.make_current()
+	var w: float = bound._book.scale.x
+	bound._cam.position = bound._book.position + (_c_aim + dir * _c_dist) * w
+	bound._cam.look_at(bound._book.position + _c_aim * w, Vector3.UP)
+	bound._cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(_c_roll))
+	if not bound._cam.current:
+		bound._cam.make_current()
 
 
 ## (asked of the part that answers `book_cover_view`, else the book's own, [method _cover_view_own])
 func _cover_view() -> Dictionary:
-	var by: Object = bk._answer("book_cover_view")
+	var by: Object = _answer("book_cover_view")
 	return by.call("book_cover_view") if by != null else _cover_view_own()
 
 

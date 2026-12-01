@@ -276,8 +276,8 @@ const VIDEO := "^\\s*<!--\\s*video\\s*\\(\\s*([a-z]+(?:\\s*,\\s*[a-z]+)*)\\s*\\)
 const IMAGE := "^\\s*<!--\\s*image\\s*(?:\\(\\s*([a-z]+(?:\\s*,\\s*[a-z]+)*)\\s*\\))?\\s*:\\s*((?:(?!-->)[\\s\\S])*?)\\s*-->\\s*$"
 
 
-## What line [param s] is, where it is one of this part's ([method ScriptWalk.classify]): a clip on a screen, or a picture - on a
-## screen ([constant SCREENS]) or over the whole frame (`full`).
+## What line [param s] is, where it is one of this part's ([method ScriptGrammar.classify]): a clip on a screen, or a picture - on
+## a screen ([constant SCREENS]) or over the whole frame (`full`).
 static func classify(s: String) -> Dictionary:
 	var vd := ScriptWalk.rx(VIDEO).search(s)
 	if vd != null:

@@ -52,11 +52,17 @@ class_name DeskScript
 ## A letter is said as a letter: `[a]` in speech is the letter's name, shown as the letter ([TextNorm]), and [method
 ## bare_letters] sends back a lesson that reads a formula's `a` as a bare word, which the voice says as the article.
 
-## The marks: group 1 the verb, group 2 its name (after `#`), group 3 what follows the colon.
-const MARK := "^\\s*<!--\\s*(pad-text|pad|strike|draw)(?:\\s+#([\\w-]+))?\\s*(?::\\s*(.*?))?\\s*-->\\s*$"
-## A drawing's mark when it runs over several lines: its first line (group 1 its name, group 2 what
-## follows the colon).
-const DRAW_OPEN := "^\\s*<!--\\s*draw\\b(?:\\s+#([\\w-]+))?\\s*:?(.*)$"
+## What a lesson is read by ([method ScriptGrammar.blocks]): the pen's marks, each named or not (`<!-- draw #fig: ... -->`), a
+## drawing's run over as many lines as it takes, kept as written; every other line is speech kept in its paragraph (a voice
+## mark, a speaker cue, a note), and a paragraph straight after a mark is its dictation (`joined`). [method parse] walks the marks
+## and paragraphs ([method ScriptGrammar.each_block]).
+const MARKS := {"pad-text": "on_write", "pad": "on_write", "draw": "on_write", "strike": "on_strike"}
+const BLOCKS := {"para": "on_para"}
+const NAMED := true
+const JOINED := true
+const IN_PARA := ["voice", "speaker", "note", "heard"]
+const RUNS_OVER := ["draw"]
+const RUN_RAW := true
 ## A point, inside speech: group 1 the name pointed at.
 const POINT := "<!--\\s*point\\s*:\\s*([\\w-]+)\\s*-->"
 ## The parts a written thing names inside it: a formula's `\pin{name}{...}`, a drawing's `id="name"`.
@@ -144,8 +150,8 @@ static func items(body: String) -> Array:
 	var out: Array = []
 	for b in _blocks(body):
 		var blk: Dictionary = b
-		if String(blk["kind"]) in WRITES and not String(blk["arg"]).is_empty():
-			var it := item(String(blk["kind"]), String(blk["arg"]))
+		if _verb(blk) in WRITES and not String(blk["arg"]).is_empty():
+			var it := item(_verb(blk), String(blk["arg"]))
 			if not seen.has(String(it["id"])):
 				seen[String(it["id"])] = true
 				out.append(it)
@@ -203,34 +209,13 @@ static func speakable(body: String, lengths: Dictionary = {}, sizes: Dictionary 
 ##   said      - the speech alone, marks and notes out: what [method audit] reads
 static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}) -> Dictionary:
 	var blocks := _blocks(body)
-	var point := _rx(POINT)
 	# the actions, and how many words each pad item's dictation has (the paragraph after its mark); a point in speech is
 	# an action in its paragraph, anchored when the voice is walked below
-	var actions: Array = []
-	for bi in blocks.size():
-		var blk: Dictionary = blocks[bi]
-		var kind := String(blk["kind"])
-		if kind == "para":
-			if not bool(blk.get("joined", false)):
-				for m in point.search_all(String(blk["text"])):
-					actions.append({"kind": "point", "target": m.get_string(1), "id": "", "span": 0,
-						"write": 0.0, "dur": 0.0, "tail": 0.0, "block": bi, "mark": m.get_start(),
-						"mark_end": m.get_end()})
-			continue
-		var act := {"kind": kind, "id": "", "tex": "", "mode": "", "span": 0, "about": 0, "write": STRIKE,
-			"dur": STRIKE, "tail": 0.0, "block": bi, "name": String(blk.get("name", ""))}
-		if kind in WRITES:
-			if String(blk["arg"]).is_empty():
-				continue
-			act.merge(item(kind, String(blk["arg"])), true)
-			act["write"] = float(lengths.get(String(act["id"]), estimate(String(blk["arg"]))))
-			if bi + 1 < blocks.size() and bool((blocks[bi + 1] as Dictionary).get("joined", false)):
-				act["span"] = ScriptWalk.words_of(String((blocks[bi + 1] as Dictionary)["text"])).size()
-			# a formula with no dictation is written in silence: the voice waits it out
-			act["dur"] = LEAD_HOLD if int(act["span"]) > 0 else LEAD_HOLD + float(act["write"])
-			act["tail"] = tail_for(float(act["write"]), int(act["span"])) if int(act["span"]) > 0 else 0.0
-		actions.append(act)
-	actions = lay_out(actions, sizes)
+	var st := _Lesson.new()
+	st.blocks = blocks
+	st.lengths = lengths
+	ScriptGrammar.each_block(blocks, ScriptGrammar.grammar("", DeskScript), st)
+	var actions := lay_out(st.actions, sizes)
 	# the voice: each paragraph in order, one rest between two - a dictation's tail, the actions' leads and a page's turn
 	# summed
 	var by_block := {}
@@ -286,50 +271,60 @@ static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}
 		"said": "\n\n".join(said)}
 
 
-## The lesson in blocks: each own-line mark `{kind, name, arg}`, and each paragraph `{kind: "para", text, joined}` - lines
-## up to a blank line or a mark, `joined` when it starts on the line right after a mark (a dictation; a blank line between
-## makes it speech of its own).
+## The lesson in blocks ([method ScriptGrammar.blocks], [constant MARKS]): each own-line mark `{kind: "mark", verb, name, arg}`,
+## and each paragraph `{kind: "para", text, joined}` - lines up to a blank line or a mark, `joined` when it starts on the line
+## right after a mark (a dictation; a blank line between makes it speech of its own).
 static func _blocks(body: String) -> Array:
-	var src := Manuscript.strip_frontmatter(body)
-	var mark := _rx(MARK)
-	var opens := _rx(DRAW_OPEN)
-	var out: Array = []
-	var lines: Array = []
-	var joined := false
-	var follows_mark := false
-	var drawing := PackedStringArray()
-	var drawing_name := ""
-	var in_drawing := false
-	for line in (src + "\n").split("\n"):
-		if in_drawing:
-			var close := String(line).find("-->")
-			if close < 0:
-				drawing.append(line)
-				continue
-			drawing.append(String(line).substr(0, close))
-			in_drawing = false
-			line = "<!-- draw%s: %s -->" % [(" #" + drawing_name) if not drawing_name.is_empty() else "",
-				" ".join(drawing).strip_edges()]
-		else:
-			var o := opens.search(line)
-			if o != null and not String(line).contains("-->"):
-				in_drawing = true
-				drawing_name = o.get_string(1)
-				drawing = PackedStringArray([o.get_string(2)])
-				continue
-		var m := mark.search(line)
-		if m == null and not String(line).strip_edges().is_empty():
-			if lines.is_empty():
-				joined = follows_mark
-			lines.append(line)
-			continue
-		if not lines.is_empty():
-			out.append({"kind": "para", "text": "\n".join(PackedStringArray(lines)), "joined": joined})
-			lines = []
-		follows_mark = m != null
-		if m != null:
-			out.append({"kind": m.get_string(1), "name": m.get_string(2), "arg": m.get_string(3).strip_edges()})
-	return out
+	return ScriptGrammar.blocks(body, ScriptGrammar.grammar("", DeskScript))
+
+
+## The verb of mark [param blk] ("" for a paragraph).
+static func _verb(blk: Dictionary) -> String:
+	return String(blk.get("verb", ""))
+
+
+## What [method parse]'s walk keeps as it goes: the blocks, the ink's lengths, and the actions so far.
+class _Lesson:
+	extends RefCounted
+	var blocks: Array = []
+	var lengths := {}
+	var actions: Array = []
+
+
+## A paragraph ([constant BLOCKS]): a point in speech is an action in its paragraph - but none in a dictation.
+static func on_para(st: _Lesson, blk: Dictionary, bi: int) -> void:
+	if bool(blk.get("joined", false)):
+		return
+	for m in _rx(POINT).search_all(String(blk["text"])):
+		st.actions.append({"kind": "point", "target": m.get_string(1), "id": "", "span": 0, "write": 0.0, "dur": 0.0,
+			"tail": 0.0, "block": bi, "mark": m.get_start(), "mark_end": m.get_end()})
+
+
+## A strike ([constant MARKS]): a cross-out of the last thing written.
+static func on_strike(st: _Lesson, blk: Dictionary, bi: int) -> void:
+	st.actions.append(_act_of(blk, bi))
+
+
+## A pen's mark that writes ([constant MARKS]): what it writes, its dictation's words (the paragraph after it) and the rests
+## either side of them.
+static func on_write(st: _Lesson, blk: Dictionary, bi: int) -> void:
+	if String(blk["arg"]).is_empty():
+		return
+	var act := _act_of(blk, bi)
+	act.merge(item(_verb(blk), String(blk["arg"])), true)
+	act["write"] = float(st.lengths.get(String(act["id"]), estimate(String(blk["arg"]))))
+	if bi + 1 < st.blocks.size() and bool((st.blocks[bi + 1] as Dictionary).get("joined", false)):
+		act["span"] = ScriptWalk.words_of(String((st.blocks[bi + 1] as Dictionary)["text"])).size()
+	# a formula with no dictation is written in silence: the voice waits it out
+	act["dur"] = LEAD_HOLD if int(act["span"]) > 0 else LEAD_HOLD + float(act["write"])
+	act["tail"] = tail_for(float(act["write"]), int(act["span"])) if int(act["span"]) > 0 else 0.0
+	st.actions.append(act)
+
+
+## Mark [param blk]'s action as a strike has it, before anything is written.
+static func _act_of(blk: Dictionary, bi: int) -> Dictionary:
+	return {"kind": _verb(blk), "id": "", "tex": "", "mode": "", "span": 0, "about": 0, "write": STRIKE, "dur": STRIKE,
+		"tail": 0.0, "block": bi, "name": String(blk.get("name", ""))}
 
 
 ## A paragraph into the spoken list, the voice's text and the speech. The paragraph has its points taken out so the voice's
@@ -468,7 +463,7 @@ static func undictated(body: String) -> PackedStringArray:
 	var blocks := _blocks(body)
 	for bi in blocks.size():
 		var blk: Dictionary = blocks[bi]
-		if not (String(blk["kind"]) in WRITES) or String(blk["arg"]).is_empty():
+		if not (_verb(blk) in WRITES) or String(blk["arg"]).is_empty():
 			continue
 		if bi + 1 >= blocks.size() or not bool((blocks[bi + 1] as Dictionary).get("joined", false)):
 			out.append(String(blk["arg"]).substr(0, 120))
@@ -492,7 +487,7 @@ static func bare_letters(body: String) -> PackedStringArray:
 		var flagged := before_stop.search(text) != null
 		if not flagged and bool(blk.get("joined", false)) and bi > 0:
 			var mk: Dictionary = blocks[bi - 1]
-			var m := _math_of(String(mk.get("kind", "")), String(mk.get("arg", "")))
+			var m := _math_of(_verb(mk), String(mk.get("arg", "")))
 			flagged = math_a.search(m) != null and bare.search(text) != null and not text.contains("[a]")
 		if flagged:
 			out.append(text.strip_edges().substr(0, 160))

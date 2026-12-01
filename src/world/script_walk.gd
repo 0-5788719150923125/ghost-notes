@@ -2,12 +2,12 @@ extends RefCounted
 class_name ScriptWalk
 
 ## ScriptWalk - a note's script walked block by block (next/formats_as_data.md): the words said and the voice's text, the acts
-## made and the silence each falls in, and each part's state as the script has left it. A block's kind and a mark's verb are
-## answered by the part of the format's definition that names it (its `BLOCKS` and `MARKS`, `{kind or verb: its static handler}`),
-## its state kept here for it ([method of], its `walk_state(walk)`); the words themselves (a speaker cue, `heard:`, a voice mark,
-## a paragraph) are the walk's. A paragraph asks the parts what it is heard through (`heard_through`) and lets them act around it
-## (`before_said`, `after_said`, in the definition's order); what still plays as a silence ends holds the voice (`hold`). Pure: a
-## function of the note's words. Gate: tests/world/script_walk_unit.gd,
+## made and the silence each falls in, and each part's state as the script has left it. The script is read on its definition's
+## grammar ([ScriptGrammar]); a block's kind and a mark's verb are answered by the part that names it (its `BLOCKS` and `MARKS`,
+## `{kind or verb: its static handler}`), its state kept here for it ([method of], its `walk_state(walk)`); the words themselves
+## (a speaker cue, `heard:`, a voice mark, a paragraph) are the walk's. A paragraph asks the parts what it is heard through
+## (`heard_through`) and lets them act around it (`before_said`, `after_said`, in the definition's order); what still plays as a
+## silence ends holds the voice (`hold`). Pure: a function of the note's words. Gate: tests/world/script_walk_unit.gd,
 ## tests/dispatch/dispatch_script_unit.gd.
 
 ## A margin the voice's rest has past the action's own time: a breath before the next word.
@@ -23,21 +23,12 @@ const UNWATCHED := "unwatched"
 ## ([constant VoiceFX.HEARD]).
 const RECEIVER := "receiver"
 const COMMENT := Manuscript.COMMENT
-## Words redacted inside a shown block or a session: group 1 the words.
-## A redacted character is itself moved up by this much (Supplementary Private Use Area-A, U+F0000-U+FFFFD).
-## Own-line marks the voice reads: a hesitation, a delivery.
-const VOICE_LINE := "^\\s*(?:<!--\\s*(?:hesitation|delivery)\\b(?:(?!-->)[\\s\\S])*?-->\\s*)+$"
-## What a turn is heard through, said outright on the line after its cue: group 1 the band ([constant VoiceFX.HEARD]).
-const HEARD_LINE := "^\\s*<!--\\s*heard\\s*:\\s*([A-Za-z_]+)\\s*-->\\s*$"
-const FENCE_CLOSE := "^\\s*```\\s*$"
 ## The desk at rest, seen whole before anything moves (seconds): the breath the voice opens on, every opening's settle
 ## ([constant Openings.SETTLE]).
 const OPENING := Openings.SETTLE
 ## The blocks the walk answers itself.
 const BLOCKS := {"speaker": "on_speaker", "heard": "on_heard", "voice": "on_voice", "para": "on_para"}
 
-## Each script's static methods, by name (what a part answers): asked once.
-static var _methods := {}
 
 var body := ""
 var block := {}  # the note's own block for its format (a `desk:`), as the format read it
@@ -100,205 +91,9 @@ func _take(script: Script, key: String) -> void:
 		if _marks.has(said):
 			push_error("ScriptWalk: two parts answer the mark %s" % verb)
 		_marks[said] = [script, String((consts["MARKS"] as Dictionary)[verb])]
-	if not key.is_empty() and _answers(script, "walk_state"):
+	if not key.is_empty() and ScriptGrammar.answers(script, "walk_state"):
 		own[key] = script.call("walk_state", self)
 	_scripts.append(script)
-
-
-static func _answers(script: Script, method: String) -> bool:
-	var path := script.resource_path
-	if not _methods.has(path):
-		var found := {}
-		for m in script.get_script_method_list():
-			if int((m as Dictionary).get("flags", 0)) & METHOD_FLAG_STATIC:
-				found[String((m as Dictionary)["name"])] = true
-		_methods[path] = found
-	return (_methods[path] as Dictionary).has(method)
-
-
-## Every mark's verb a script for format [param format_key] may use: each of its definition's parts' `MARKS`, then [param
-## own_script]'s (the format's own) - a verb written with a space (`new tab`) said with any space there, one opening with `/` a
-## closing mark.
-static func verbs(format_key: String, own_script: Script = null) -> PackedStringArray:
-	var out := PackedStringArray()
-	var scripts: Array = []
-	for p in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
-		var path := FormatPart.script_of(String((p as Dictionary).get("part", "")) if p is Dictionary else "")
-		if not path.is_empty():
-			scripts.append(load(path))
-	if own_script != null:
-		scripts.append(own_script)
-	for sc in scripts:
-		for verb in (sc as Script).get_script_constant_map().get("MARKS", {}):
-			out.append(String(verb))
-	return out
-
-
-## The pattern of an own-line mark for [param marks] ([method verbs]): group 1 the verb as written, 2 what follows its colon.
-static func mark_pattern(marks: PackedStringArray) -> String:
-	var forms := PackedStringArray()
-	var by_length := Array(marks)
-	by_length.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
-	for verb in by_length:
-		var v := String(verb)
-		var lead := ""
-		if v.begins_with("/"):
-			lead = "/\\s*"
-			v = v.substr(1)
-		var words := PackedStringArray()
-		for w in v.split(" ", false):
-			words.append(_escaped(String(w)))
-		forms.append(lead + "\\s+".join(words))
-	return "^\\s*<!--\\s*(" + "|".join(forms) + ")\\s*(?::\\s*((?:(?!-->)[\\s\\S])*?))?\\s*-->\\s*$"
-
-
-static func _escaped(word: String) -> String:
-	var out := ""
-	for ch in word:
-		out += ("\\" + ch) if ch in ".^$*+?()[]{}|\\" else ch
-	return out
-
-
-## What a script for format [param format_key] is read by, gathered once ([method blocks]): `{scripts, fences, open, mark}` - its
-## definition's parts' scripts then [param own_script], the fences they read (`FENCES`, `{name: its static reader}`), the pattern
-## a fence opens with and an own-line mark's ([method mark_pattern] of [method verbs]).
-static func grammar(format_key: String, own_script: Script = null) -> Dictionary:
-	var key := "%s|%s" % [format_key, own_script.resource_path if own_script != null else ""]
-	if _grammars.has(key):
-		return _grammars[key]
-	var scripts: Array = []
-	for p in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
-		var path := FormatPart.script_of(String((p as Dictionary).get("part", "")) if p is Dictionary else "")
-		if not path.is_empty():
-			scripts.append(load(path))
-	if own_script != null:
-		scripts.append(own_script)
-	var fences := {}
-	for sc in scripts:
-		var f: Dictionary = (sc as Script).get_script_constant_map().get("FENCES", {})
-		for name in f:
-			fences[String(name)] = [sc, String(f[name])]
-	# (a script's voice comments, kept on their own line: its own `VOICE` verbs where it names them; kept in the paragraph round
-	# them where it says `VOICE_IN_PARA`)
-	var own: Dictionary = own_script.get_script_constant_map() if own_script != null else {}
-	var voiced := VOICE_LINE
-	if own.has("VOICE"):
-		voiced = "^\\s*(?:<!--\\s*(?:%s)\\b(?:(?!-->)[\\s\\S])*?-->\\s*)+$" % "|".join(PackedStringArray(own["VOICE"]))
-	var g := {"scripts": scripts, "fences": fences,
-		"open": "^\\s*```\\s*(%s)\\s*$" % "|".join(PackedStringArray(fences.keys())),
-		"mark": mark_pattern(verbs(format_key, own_script)), "voice": voiced,
-			"voice_in_para": bool(own.get("VOICE_IN_PARA", false))}
-	_grammars[key] = g
-	return g
-
-
-static var _grammars := {}
-
-
-## Script [param body] as blocks, in order, as grammar [param g] reads it ([method grammar]): `{kind: "para", text}`, `{kind:
-## "speaker", name}`, `{kind: "heard", band}`, `{kind: "voice", text}` (an own-line hesitation or delivery), `{kind: "mark", verb,
-## arg}`, what a part reads a line as (its `classify(line)`) and what it reads a fence as (its `FENCES`). Notes are dropped.
-static func blocks(body: String, g: Dictionary) -> Array:
-	var src := Manuscript.strip_frontmatter(body)
-	var out: Array = []
-	var para := PackedStringArray()
-	var fence := ""
-	var fenced := PackedStringArray()
-	for line in _logical_lines(src, g):
-		var s := String(line)
-		if not fence.is_empty():
-			if rx(FENCE_CLOSE).search(s) != null:
-				_end_fence(out, fence, fenced, g)
-				fence = ""
-				fenced = PackedStringArray()
-			else:
-				fenced.append(s)
-			continue
-		var fo := rx(String(g["open"])).search(s) if not (g["fences"] as Dictionary).is_empty() else null
-		if fo != null:
-			_end_para(out, para)
-			fence = fo.get_string(1)
-			continue
-		var b := classify(s, g)
-		if b.is_empty() or (bool(g.get("voice_in_para", false)) and String(b["kind"]) in ["voice", "speaker"]):
-			para.append(s)
-			continue
-		_end_para(out, para)
-		if not String(b["kind"]) in ["blank", "note"]:
-			out.append(b)
-	_end_para(out, para)
-	if not fence.is_empty():
-		_end_fence(out, fence, fenced, g)
-	return out
-
-
-## [param src]'s lines, a comment that runs over several lines joined into one - outside a fenced block, whose lines are kept as
-## they are.
-static func _logical_lines(src: String, g: Dictionary) -> PackedStringArray:
-	var out := PackedStringArray()
-	var held := ""
-	var fenced := false
-	var opens := not (g["fences"] as Dictionary).is_empty()
-	for line in src.split("\n"):
-		var s := String(line)
-		if not held.is_empty():
-			held += " " + s.strip_edges()
-			if s.contains("-->"):
-				out.append(held)
-				held = ""
-			continue
-		if opens and rx(String(g["open"])).search(s) != null and not fenced:
-			fenced = true
-			out.append(s)
-			continue
-		if fenced:
-			if rx(FENCE_CLOSE).search(s) != null:
-				fenced = false
-			out.append(s)
-			continue
-		var open := s.rfind("<!--")
-		if open >= 0 and s.find("-->", open) < 0:
-			held = s
-			continue
-		out.append(s)
-	if not held.is_empty():
-		out.append(held)
-	return out
-
-
-## A fenced block's blocks, as the part that reads that fence reads them ([param lines], its reader handed [method classify] for
-## the lines it leaves as lines).
-static func _end_fence(out: Array, fence: String, lines: PackedStringArray, g: Dictionary) -> void:
-	var r: Array = (g["fences"] as Dictionary).get(fence, [])
-	if r.is_empty():
-		return
-	out.append_array((r[0] as Script).call(String(r[1]), lines, func(line: String) -> Dictionary: return classify(line, g)))
-
-
-## What one line is, as grammar [param g] reads it: a block ({} for a line of a paragraph; `blank` and `note` for what ends one
-## and is dropped) - a speaker cue, `heard:`, an own-line mark, what a part reads it as (its `classify(line)`), a voice mark.
-static func classify(s: String, g: Dictionary) -> Dictionary:
-	if s.strip_edges().is_empty():
-		return {"kind": "blank"}
-	var who := Manuscript.speaker_of_line(s)
-	if not who.is_empty():
-		return {"kind": "speaker", "name": who}
-	var hd := rx(HEARD_LINE).search(s)
-	if hd != null:
-		return {"kind": "heard", "band": hd.get_string(1).to_lower()}
-	var m := rx(String(g["mark"])).search(s)
-	if m != null:
-		return {"kind": "mark", "verb": m.get_string(1).replace(" ", "").to_lower(), "arg": m.get_string(2).strip_edges()}
-	for sc in g["scripts"]:
-		if _answers(sc, "classify"):
-			var b: Dictionary = (sc as Script).call("classify", s)
-			if not b.is_empty():
-				return b
-	if rx(String(g.get("voice", VOICE_LINE))).search(s) != null:
-		return {"kind": "voice", "text": s.strip_edges()}
-	if rx("^\\s*(?:<!--(?:(?!-->)[\\s\\S])*?-->\\s*)+$").search(s) != null:
-		return {"kind": "note"}
-	return {}
 
 
 ## What a mark's parentheses say ([param said]: `feed`, `feed, unwatched`): `{where, told}` - where it is pinned, and each word
@@ -311,13 +106,6 @@ static func pinned(said: String) -> Dictionary:
 	return {"where": String(parts[0]).strip_edges() if not parts.is_empty() else "", "told": told}
 
 
-static func _end_para(out: Array, para: PackedStringArray) -> void:
-	if para.is_empty():
-		return
-	out.append({"kind": "para", "text": "\n".join(para)})
-	para.clear()
-
-
 ## Script [param body] read and walked for format [param format_key] ([param own_script] its own marks, [param own_block] the
 ## note's own block for it): `{speakable, spoken, actions, spans, room, warnings, dark, heard}` and what each part says of it (its
 ## `read_out(walk)`). Each part sets out before the walk (its `walk_begin(walk)`) and has its say once every block is walked (its
@@ -328,7 +116,7 @@ static func read(body_text: String, films_found: Dictionary, sounds_made: Dictio
 		own_block := {}) -> Dictionary:
 	var c := ScriptWalk.new(body_text, films_found, sounds_made, format_key, own_script)
 	c.block = own_block
-	c.all = blocks(body_text, grammar(format_key, own_script))
+	c.all = ScriptGrammar.blocks(body_text, ScriptGrammar.grammar(format_key, own_script))
 	c.dark = bool(c.asked("opens_dark", [c.all], false))
 	c.each("walk_begin", [c])
 	if not c.dark:
@@ -350,7 +138,7 @@ static func read(body_text: String, films_found: Dictionary, sounds_made: Dictio
 	var out := {"speakable": "\n\n".join(c.speak), "spoken": c.spoken, "actions": c.actions, "spans": c.spans, "room": c.room,
 		"warnings": c.warnings, "dark": bool(c.asked("opens_dark", [c.all], false)), "heard": c.heard_runs}
 	for sc in c._scripts:
-		if _answers(sc, "read_out"):
+		if ScriptGrammar.answers(sc, "read_out"):
 			out.merge((sc as Script).call("read_out", c), true)
 	return out
 
@@ -385,7 +173,7 @@ func silences() -> void:
 static func gather(g: Dictionary, what: String, args: Array) -> Dictionary:
 	var out := {}
 	for sc in g["scripts"]:
-		if _answers(sc, what):
+		if ScriptGrammar.answers(sc, what):
 			out.merge((sc as Script).callv(what, args), true)
 	return out
 
@@ -419,14 +207,14 @@ func walk() -> void:
 ## Every part answering [param what] asked it with [param args], in the definition's order.
 func each(what: String, args: Array) -> void:
 	for s in _scripts:
-		if _answers(s, what):
+		if ScriptGrammar.answers(s, what):
 			(s as Script).callv(what, args)
 
 
 ## What the first part answering [param what] says to [param args] ([param fallback] where none does).
 func asked(what: String, args: Array, fallback: Variant) -> Variant:
 	for s in _scripts:
-		if _answers(s, what):
+		if ScriptGrammar.answers(s, what):
 			return (s as Script).callv(what, args)
 	return fallback
 

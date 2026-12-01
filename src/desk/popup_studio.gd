@@ -42,11 +42,11 @@ static func look(doc: Dictionary, scene: int, views: Array) -> Array:
 	fmt.bind_captions(subs)
 	fmt.begin_session()
 	fmt.advance(null, 0.1, 1.0)
-	var lay := med.bk._layout as PopupLayout
+	var lay := med.typeset._layout as PopupLayout
 	var out: Array = []
 	if lay != null:
 		var s := lay.scene_of.find(scene)
-		med.bk._spread = maxi(s, 0)
+		med.bound._spread = maxi(s, 0)
 		(fmt.part(BookCameraPart) as BookCameraPart)._snap = true
 		for i in 4:
 			fmt.advance(null, 0.1, 1.0)
@@ -64,8 +64,8 @@ static func look(doc: Dictionary, scene: int, views: Array) -> Array:
 ## The camera of [param med] put where view [param view] looks from (the book's middle, in the world).
 static func _aim(med: PopupPart, view: String) -> void:
 	var w := PopupPart.BOOK_M
-	var mid: Vector3 = med.bk._book.position + Vector3(0.0, 0.05, -0.1) * w
-	var cam: Camera3D = med.bk._cam
+	var mid: Vector3 = med.bound._book.position + Vector3(0.0, 0.05, -0.1) * w
+	var cam: Camera3D = med.bound._cam
 	if view == "above":
 		cam.position = mid + Vector3(0.0, 5.6 * w, 0.001)
 		cam.look_at(mid, Vector3(0.0, 0.0, -1.0))

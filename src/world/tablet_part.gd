@@ -1417,7 +1417,7 @@ func page_texture(key: String) -> Texture2D:
 	return format.asked("picture", [key], null)
 
 
-## The fences a script's page is written in ([method ScriptWalk.blocks]).
+## The fences a script's page is written in ([method ScriptGrammar.blocks]).
 const FENCES := {"page": "fence_page"}
 
 

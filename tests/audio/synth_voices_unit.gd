@@ -1,13 +1,13 @@
 extends "res://tests/unit_case.gd"
 
-## The test of the synth kit the table's and the desk's sounds are rung with ([SynthVoices]; [WorkSounds], [DispatchSounds]),
-## with no renderer.
+## The test of the synth kit the one synthesizer rings its sounds with ([SynthVoices]; [Synth], playing the table's and the desk's
+## sound sets), with no renderer.
 ##
 ##   a unit of tests/audio/audio_units_check.gd (`-- --only=synth_voices_unit`)
 ##
-## - Each renderer makes what it made before the kit, sample for sample: fixed inputs - WorkSounds' thuds, rings, plastic, a
-##   hit, a crunch and bubbles; its scrape and a boil's hiss under bubbles; thirty things set down at once, past its caps -
-##   and DispatchSounds' desk one-shots and bell, its storms and a stretch unpowered, the jet, fifty one-shots at once past
+## - Each set plays what it played before the kit and the recipes, sample for sample: fixed inputs - the table's thuds, rings,
+##   plastic, a hit, a crunch and bubbles; its scrape and a boil's hiss under bubbles; thirty things set down at once, past its
+##   caps - and the desk's one-shots and bell, its storms and a stretch unpowered, the jet, fifty one-shots at once past
 ##   its caps, and a show begun at 2.5 s (its noise seeded there) - hash (SHA-256 of the float32 frames) to [constant
 ##   GOLDEN], taken from the renderers before the kit. The controls: the crowded inputs rung with the other renderer's caps,
 ##   and the scrape with another seed, hash otherwise.
@@ -63,9 +63,9 @@ func _ok(cond: bool, what: String) -> void:
 
 func _golden() -> void:
 	var made := {
-		"work_struck": _work_struck(WorkSounds.new(null)),
-		"work_scrape": _work_scrape(WorkSounds.new(null)),
-		"work_crowded": _work_crowded(WorkSounds.new(null)),
+		"work_struck": _work_struck(_table()),
+		"work_scrape": _work_scrape(_table()),
+		"work_crowded": _work_crowded(_table()),
 		"desk_shots": _desk(_desk_shots(), 4.0),
 		"desk_storms": _desk(_desk_storms(), 7.5),
 		"desk_jet": _desk([{"t": 0.0, "t1": 19.0, "kind": "jet"}], 8.0),
@@ -81,15 +81,26 @@ func _golden() -> void:
 			% [key, got, String(want[0]), _rms(buf), _peak(buf),
 			"the same level - this build's float math?" if near else "another sound"])
 	# ...the controls: the crowded inputs rung with the other renderer's caps, the scrape with another seed
-	var ws := WorkSounds.new(null)
-	ws._kit = SynthVoices.new(WorkSounds.RATE, DispatchSounds.VOICES, DispatchSounds.BURSTS, WorkSounds.SEED, _table_ears)
+	var ws := _table()
+	ws.kit = SynthVoices.new(22050, _n("dispatch", "voices"), _n("dispatch", "bursts"), _n("table", "seed"), _table_ears)
 	_ok(_hash(_work_crowded(ws)) != String(GOLDEN["work_crowded"][0]),
 		"the control: the table's crowded input rung with the desk's caps hashes alike")
-	ws = WorkSounds.new(null)
-	ws._kit = SynthVoices.new(WorkSounds.RATE, WorkSounds.VOICES, WorkSounds.BURSTS, WorkSounds.SEED + 1, _table_ears)
+	ws = _table()
+	ws.kit = SynthVoices.new(22050, _n("table", "voices"), _n("table", "bursts"), _n("table", "seed") + 1, _table_ears)
 	_ok(_hash(_work_scrape(ws)) != String(GOLDEN["work_scrape"][0]), "the control: the scrape with another seed hashes alike")
-	_ok(_hash(_desk(_desk_crowded(), 1.0, 0.0, WorkSounds.VOICES, WorkSounds.BURSTS)) != String(GOLDEN["desk_crowded"][0]),
+	_ok(_hash(_desk(_desk_crowded(), 1.0, 0.0, _n("table", "voices"), _n("table", "bursts")))
+		!= String(GOLDEN["desk_crowded"][0]),
 		"the control: the desk's crowded input rung with the table's caps hashes alike")
+
+
+## The table's sound set on the synthesizer, with nothing to look at.
+static func _table() -> Synth:
+	return Synth.new("table", null, Tables.ORIGIN.x)
+
+
+## A sound set's number, whole.
+static func _n(set_key: String, name: String) -> int:
+	return int(Synth.number(set_key, name))
 
 
 ## The table's pan law, as a renderer hands it.
@@ -123,56 +134,52 @@ static func _at(x_cm: float) -> Vector3:
 	return Vector3(Tables.ORIGIN.x + x_cm * 0.01, 0.0, Tables.ORIGIN.y)
 
 
-## [param ws]'s next [param n] samples from what goes on and [param spawns] (`[[sample, Callable]]`, in order), a step at a
-## time as [method WorkSounds.render] makes them.
-static func _work_render(ws: WorkSounds, n: int, spawns: Array) -> PackedVector2Array:
+## [param ws]'s next [param n] samples from what goes on and [param spawns] (`[[sample, recipe, fields]]`, in order), a step at
+## a time as [method Synth.render] makes them.
+static func _work_render(ws: Synth, n: int, spawns: Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(n)
 	var i := 0
 	var si := 0
 	while i < n:
-		var m := mini(WorkSounds.STEP, n - i)
+		var m := mini(256, n - i)
 		var step: Array = []
 		while si < spawns.size() and int(spawns[si][0]) < i + m:
-			step.append([int(spawns[si][0]) - i, spawns[si][1]])
+			step.append([int(spawns[si][0]) - i, spawns[si][1], spawns[si][2]])
 			si += 1
-		ws._run(out, i, m, step)
+		ws._run(out, i, m, 0.0, step)
 		i += m
 	return out
 
 
-static func _work_struck(ws: WorkSounds) -> PackedVector2Array:
+static func _work_struck(ws: Synth) -> PackedVector2Array:
 	return _work_render(ws, 22050, [
-		[0, ws._thud.bind({"mass": 0.4, "size": 0.08, "kind": "glass", "at": _at(20)})],
-		[2500, ws._thud.bind({"mass": 2.5, "size": 0.2, "kind": "metal", "at": _at(-30)})],
-		[5000, ws._thud.bind({"mass": 0.6, "size": 0.1, "kind": "wood", "at": _at(0)})],
-		[7000, ws._plastic.bind({"kind": "click", "strength": 1.0, "size": 0.02, "at": _at(10)})],
-		[8000, ws._plastic.bind({"kind": "scuff", "strength": 0.7, "size": 0.03, "at": _at(-10)})],
-		[9000, ws._plastic.bind({"kind": "hit", "strength": 0.9, "weight": 1.2, "against": "metal", "size": 0.02, "at": _at(5)})],
-		[11000, ws._crunch.bind(0.8, WorkSounds._ears(_at(-5)), 1200.0)],
-		[13000, ws._bubble.bind(1500.0, 0.006, WorkSounds._ears(_at(15)), 0.02)],
-		[14000, ws._bubble.bind(900.0, 0.004, WorkSounds._ears(_at(-15)))]])
+		[0, "set_down", {"mass": 0.4, "size": 0.08, "kind": "glass", "at": _at(20)}],
+		[2500, "set_down", {"mass": 2.5, "size": 0.2, "kind": "metal", "at": _at(-30)}],
+		[5000, "set_down", {"mass": 0.6, "size": 0.1, "kind": "wood", "at": _at(0)}],
+		[7000, "click", {"kind": "click", "strength": 1.0, "size": 0.02, "at": _at(10)}],
+		[8000, "scuff", {"kind": "scuff", "strength": 0.7, "size": 0.03, "at": _at(-10)}],
+		[9000, "hit", {"kind": "hit", "strength": 0.9, "weight": 1.2, "against": "metal", "size": 0.02, "at": _at(5)}],
+		[11000, "crunch", {"big": 0.8, "ears": WorkSounds._ears(_at(-5)), "f": 1200.0}],
+		[13000, "bubble", {"f": 1500.0, "amp": 0.006, "ears": WorkSounds._ears(_at(15)), "life": 0.02}],
+		[14000, "bubble", {"f": 900.0, "amp": 0.004, "ears": WorkSounds._ears(_at(-15))}]])
 
 
-static func _work_scrape(ws: WorkSounds) -> PackedVector2Array:
-	ws._modes_for("stone", 0.12)
-	ws._scrape_want = WorkSounds.GRIND
-	ws._scrape_v_want = 0.1
-	ws._scrape_pan = WorkSounds._ears(_at(-8))
-	ws._hiss_want = WorkSounds.SIMMER * 2.0
-	ws._hiss_pan = WorkSounds._ears(_at(12))
+static func _work_scrape(ws: Synth) -> PackedVector2Array:
+	ws.hold("scrape", {"kind": "stone", "size": 0.12, "want": WorkSounds.GRIND, "speed": 0.1, "ears": WorkSounds._ears(_at(-8))})
+	ws.hold("hiss", {"want": WorkSounds.SIMMER * 2.0, "ears": WorkSounds._ears(_at(12))})
 	var spawns: Array = []
 	for k in 14:
-		spawns.append([700 + k * 1500, ws._bubble.bind(1100.0 + 90.0 * k, 0.004, WorkSounds._ears(_at(12)))])
+		spawns.append([700 + k * 1500, "bubble", {"f": 1100.0 + 90.0 * k, "amp": 0.004, "ears": WorkSounds._ears(_at(12))}])
 	return _work_render(ws, 22050, spawns)
 
 
-static func _work_crowded(ws: WorkSounds) -> PackedVector2Array:
+static func _work_crowded(ws: Synth) -> PackedVector2Array:
 	var spawns: Array = []
 	for k in 15:
-		spawns.append([64, ws._thud.bind({"mass": 0.5, "size": 0.06 + 0.01 * k, "kind": "glass", "at": _at(-20 + 3 * k)})])
+		spawns.append([64, "set_down", {"mass": 0.5, "size": 0.06 + 0.01 * k, "kind": "glass", "at": _at(-20 + 3 * k)}])
 	for k in 15:
-		spawns.append([128, ws._thud.bind({"mass": 1.5, "size": 0.1 + 0.01 * k, "kind": "metal", "at": _at(20 - 3 * k)})])
+		spawns.append([128, "set_down", {"mass": 1.5, "size": 0.1 + 0.01 * k, "kind": "metal", "at": _at(20 - 3 * k)}])
 	return _work_render(ws, 11025, spawns)
 
 
@@ -181,12 +188,12 @@ static func _work_crowded(ws: WorkSounds) -> PackedVector2Array:
 static func _desk(plan: Array, secs: float, from := 0.0, voices := -1, bursts := -1) -> PackedVector2Array:
 	var p := Plan.new()
 	p.plan = plan
-	var s := DispatchSounds.new(p)
+	var s := Synth.new("dispatch", p)
 	if voices > 0:
-		s._kit = SynthVoices.new(DispatchSounds.RATE, voices, bursts, DispatchSounds.SEED, func(at: Vector3) -> Vector2: return DispatchSounds.ears_of(at))
-	s._restart(from)
+		s.kit = SynthVoices.new(22050, voices, bursts, _n("dispatch", "seed"), s.ears)
+	s.restart(from)
 	var out := PackedVector2Array()
-	var n := int(secs * DispatchSounds.RATE)
+	var n := int(secs * 22050)
 	while out.size() < n:
 		out.append_array(s.render(mini(4096, n - out.size())))
 	return out
@@ -202,7 +209,7 @@ static func _desk_shots() -> Array:
 		plan.append({"t": k, "what": what, "digit": i % 10, "at": Vector3(-0.6 + 0.1 * float(i % 12), 0.76, 0.0)})
 		k += 0.12
 		i += 1
-	plan.append({"t": k, "t1": k + DispatchSounds.BELL_LEN, "kind": "bell", "ears": Vector2(0.6, 0.8)})
+	plan.append({"t": k, "t1": k + 0.2, "kind": "bell", "ears": Vector2(0.6, 0.8)})
 	return plan
 
 
@@ -282,5 +289,5 @@ func _panned() -> void:
 	_ok(right.y > right.x and right.is_equal_approx(Vector2(cos(1.7 * PI * 0.25), sin(1.7 * PI * 0.25))),
 		"far to the right is not heard 0.7 of the way right: %s" % str(right))
 	_ok(left.x > left.y, "the control: to the left is heard louder on the right: %s" % str(left))
-	_ok(WorkSounds._ears(_at(0)).is_equal_approx(mid) and DispatchSounds.ears_of(Vector3.ZERO).is_equal_approx(mid),
+	_ok(WorkSounds._ears(_at(0)).is_equal_approx(mid) and Synth.ears_in("dispatch", Vector3.ZERO).is_equal_approx(mid),
 		"the table's middle or the chair's straight ahead is not heard evenly")

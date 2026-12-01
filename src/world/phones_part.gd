@@ -438,7 +438,9 @@ func reading(label: String, t: float) -> Dictionary:
 
 ## What the phones are heard doing, as sounds of the format's plan: each move's flip, lay, click and snap at its phone's home in
 ## its row , a dial's key and Send and the far end ringing until it answers; a ring buzzing in
-## its row until a hand takes it up, a text's chime and buzz; a reply's keys and its sending in the hand (`held`).
+## its row until a hand takes it up, a text's chime and buzz; a reply's keys and its sending in the hand (`held`). What goes on
+## carries its own timing, which its recipe reads (data/sounds/dispatch.json): a ring's `cycle` and the share `on`, a text's buzz
+## `until`.
 func sounds() -> Array:
 	_p()
 	var near := format.before_eye(vec3("held")) if format != null else Vector3.ZERO
@@ -462,7 +464,8 @@ func sounds() -> Array:
 					var ring_from := dialed + DIAL / k
 					# the far end rings until it answers: its rings, cut off the moment its first word is said
 					var rung := ring_from + RING_CYCLE * float(RINGBACK_MOST - 1) + RING_ON
-					out.append({"t": ring_from, "t1": minf(rung, float(m.get("answered", INF))), "kind": "ringback"})
+					out.append({"t": ring_from, "t1": minf(rung, float(m.get("answered", INF))), "kind": "ringback",
+						"cycle": RING_CYCLE, "on": RING_ON})
 			["ear", "desk"]:
 				out.append({"t": t + dur * 0.9, "what": "lay", "at": at})
 			["desk", "ear"]:
@@ -482,11 +485,13 @@ func sounds() -> Array:
 				for mv in _moves:
 					if String((mv as Dictionary)["label"]) == label and float(mv["t0"]) >= t and float(mv["t0"]) < stop:
 						stop = float(mv["t0"])
-				out.append({"t": t, "t1": stop, "kind": "buzz", "pattern": "ring", "at": home_of.call(label)})
+				out.append({"t": t, "t1": stop, "kind": "buzz", "pattern": "ring", "at": home_of.call(label), "cycle": BUZZ_ON
+					+ BUZZ_OFF,
+					"on": BUZZ_ON})
 			"text":
 				var home: Vector3 = home_of.call(String(a["label"]))
 				out.append({"t": t, "what": "chime", "at": home})
-				out.append({"t": t, "t1": t + TEXT_BUZZ, "kind": "buzz", "pattern": "text", "at": home})
+				out.append({"t": t, "t1": t + TEXT_BUZZ, "kind": "buzz", "pattern": "text", "at": home, "until": TEXT_BUZZ})
 			"reply":
 				var times: PackedFloat32Array = _chars.get(i, PackedFloat32Array())
 				var text := String(a["text"])

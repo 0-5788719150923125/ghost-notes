@@ -259,7 +259,7 @@ func _check_keying() -> void:
 	img.fill_rect(Rect2i(8, 8, 16, 16), Color.BLACK)  # a stroke
 	img.fill_rect(Rect2i(40, 8, 16, 16), Color(0.55, 0.55, 0.55))  # hatching gray
 	var ink := Color(0.1, 0.16, 0.46)
-	var out := BookPart.ink_texture(img, ink).get_image()
+	var out := BookPagesPart.ink_texture(img, ink).get_image()
 	_ok(out.get_pixel(2, 2).a < 0.02, "paper survived keying (alpha %.2f)" % out.get_pixel(2, 2).a)
 	_ok(out.get_pixel(14, 14).a > 0.98, "a black stroke keyed away (alpha %.2f)" % out.get_pixel(14, 14).a)
 	var mid := out.get_pixel(48, 14).a
@@ -320,14 +320,14 @@ func _check_inks() -> void:
 		"ink names, hex and the black fallback do not resolve")
 	# (the notebook as its definition makes it: its book, and the notebook part answering the book's questions)
 	var nb := Format.make("notebook")
-	var bk := nb.part(BookPart) as BookPart
+	var pd := nb.part(BookPagePart) as BookPagePart
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.document = {"source": doc, "inks": {"Angel": "blue", "Ryan": "red"}}
-	bk._subs = subs
-	bk._ink = NotebookLayout.INKS["black"]
-	_ok(bk._ink_for({"speaker": "Angel"}) == NotebookLayout.INKS["blue"]
-		and bk._ink_for({"speaker": "Ryan"}) == NotebookLayout.INKS["red"]
-		and bk._ink_for({"speaker": Manuscript.NARRATOR}) == NotebookLayout.INKS["black"],
+	(nb.part(BookPagesPart) as BookPagesPart)._subs = subs
+	pd._ink = NotebookLayout.INKS["black"]
+	_ok(pd._ink_for({"speaker": "Angel"}) == NotebookLayout.INKS["blue"]
+		and pd._ink_for({"speaker": "Ryan"}) == NotebookLayout.INKS["red"]
+		and pd._ink_for({"speaker": Manuscript.NARRATOR}) == NotebookLayout.INKS["black"],
 		"a speaker is not written in the ink the document names for it")
 	subs.free()
 	nb.free()
@@ -447,7 +447,7 @@ func _check_hand_drift() -> void:
 	_ok(ys.size() == rules.size(), "words are offset one by one: %d baselines on %d lines" % [ys.size(), rules.size()])
 	var nf := Format.make("notebook")
 	var m := nf.part(NotebookPart) as NotebookPart
-	(nf.part(BookPart) as BookPart)._seed = 1234
+	(nf.part(BookPagePart) as BookPagePart)._seed = 1234
 	var worst := 0.0
 	var y := NotebookLayout.HEADER + NotebookLayout.RULE * 4.0
 	for x in range(200, 1000, 4):

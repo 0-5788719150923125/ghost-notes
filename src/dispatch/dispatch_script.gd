@@ -36,7 +36,7 @@ class_name DispatchScript
 ##     <!-- plane -->                  an aircraft comes in over the radar's edge as it is reached and drifts across, as the
 ##                                     ones that pass now and then do; the voice never waits and the camera stays where it
 ##                                     is (a `look: radar` before it sees it come in).
-##     <!-- sound: jet, ... -->        a sound of [constant DispatchSounds.SOUNDS], named by its key among the words.
+##     <!-- sound: jet, ... -->        a sound of [member SOUNDS], named by its key among the words.
 ##     <!-- static: 5 -->, <!-- static: 5, surf -->   the receiver opens up for that many seconds: Io-B's crackle, or surf.
 ##                                     `<!-- static: 5, surf, unwatched -->`: heard with the camera left where it is.
 ##     <!-- print -->                  the printer prints what was typed since it last printed (struck blocks aside).
@@ -193,24 +193,29 @@ static func warm() -> void:
 static var _warm := false
 
 
-## The note as blocks, in order ([method ScriptWalk.blocks]), as the desk's parts and the desk read them.
+## The note as blocks, in order ([method ScriptGrammar.blocks]), as the desk's parts and the desk read them.
 static func blocks(body: String) -> Array:
-	return ScriptWalk.blocks(body, grammar())
+	return ScriptGrammar.blocks(body, grammar())
 
 
-## What the desk reads a script by ([method ScriptWalk.grammar]): its definition's parts and its own.
+## What the desk reads a script by ([method ScriptGrammar.grammar]): its definition's parts and its own.
 static func grammar() -> Dictionary:
-	return ScriptWalk.grammar("dispatch", DispatchScript)
+	return ScriptGrammar.grammar("dispatch", DispatchScript)
 
 
-## Which sound a `sound:` mark's words name: its first part if that is a key of [constant DispatchSounds.SOUNDS], else
-## the first key the words say; "" for none.
+## The sounds a `sound:` mark can name: the desk's recipes that say how long the voice waits for them (data/sounds/dispatch.json,
+## [method Synth.marked]): key -> `{label, blurb, secs, tail}`.
+static var SOUNDS: Dictionary = Synth.marked("dispatch")
+
+
+## Which sound a `sound:` mark's words name: its first part if that is a key of [member SOUNDS], else the first key the words
+## say; "" for none.
 static func sound_of(arg: String) -> String:
 	var head := arg.get_slice(",", 0).strip_edges().to_lower()
-	if DispatchSounds.SOUNDS.has(head):
+	if SOUNDS.has(head):
 		return head
 	var words := " " + ScriptWalk.rx("[^a-z]+").sub(arg.to_lower(), " ", true) + " "
-	for k in DispatchSounds.SOUNDS:
+	for k in SOUNDS:
 		if words.contains(" %s " % String(k)):
 			return String(k)
 	return ""
@@ -288,8 +293,8 @@ static func mark_sound(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Stri
 	# a sound made from its words plays as made ([param sounds]); else one the desk knows by a word of it
 	var key := sound_of(arg)
 	var made_key := SoundEffects.key_of(arg)
-	var secs := float(DispatchSounds.SOUNDS[key]["secs"]) if not key.is_empty() else SOUND_BARE
-	var tail := float(DispatchSounds.SOUNDS[key].get("tail", 0.0)) if not key.is_empty() else 0.0
+	var secs := float(SOUNDS[key]["secs"]) if not key.is_empty() else SOUND_BARE
+	var tail := float(SOUNDS[key].get("tail", 0.0)) if not key.is_empty() else 0.0
 	var a := {"kind": "sound", "sound": key, "words": arg}
 	if c.sounds.has(made_key):
 		secs = float((c.sounds[made_key] as Dictionary).get("secs", secs))

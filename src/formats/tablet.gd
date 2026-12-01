@@ -17,7 +17,7 @@ class_name TabletReadingPart
 ## the slab, and the screen's content counter-rotates against the same curve so it stays upright while
 ## the device turns beneath it, shrinking to fit and re-laid out for the new shape at the half-way point.
 ##
-## Reuses the book's desk, lamp and springs ([BookPart]).
+## Reuses the book's desk, lamp and springs ([BoundBookPart], [BookCameraPart]).
 
 # What it reads of the format it is a part of ([Format]): asked of it, never held.
 var world_env: Environment:

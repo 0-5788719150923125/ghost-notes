@@ -47,7 +47,7 @@ Definition: [data/formats/comic.json](../data/formats/comic.json)
 
 _The chapter itself, typeset into the pages of an open novel on a desk, with each word lit as it is spoken and the leaf turning as the reading reaches the next spread. Pictures come from the chapter's image markers._
 
-Made of: [`world`](parts.md), [`book`](parts.md), [`book_camera`](parts.md).
+Made of: [`world`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`book_camera`](parts.md).
 
 Definition: [data/formats/book.json](../data/formats/book.json)
 
@@ -55,7 +55,7 @@ Definition: [data/formats/book.json](../data/formats/book.json)
 
 _The chapter as a pop-up book open on the Letter's desk, one scene a spread: its cut-outs (`<!-- popup: ... -->`) stand up off the gutter, creased and turned as the note's design says, in front of its scenery (`<!-- image: ... -->`); they fold flat as the stiff page turns, the voice resting while it does, and the words are set below, each lit as it is spoken. It opens from its painted cover and shuts it again at the end._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`book`](parts.md), [`popup`](parts.md), [`book_camera`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`popup`](parts.md), [`book_camera`](parts.md).
 
 Definition: [data/formats/popup.json](../data/formats/popup.json)
 
@@ -63,7 +63,7 @@ Definition: [data/formats/popup.json](../data/formats/popup.json)
 
 _The chapter handwritten into a ruled research notebook - margin times, underlined emphasis, photos paper-clipped over the writing at an angle, and sketches (`<!-- sketch: ... -->`) drawn onto the page in the same ink. For a chapter drafted as a journal or a lab report._
 
-Made of: [`world`](parts.md), [`book`](parts.md), [`notebook`](parts.md), [`book_camera`](parts.md).
+Made of: [`world`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`notebook`](parts.md), [`book_camera`](parts.md).
 
 Definition: [data/formats/notebook.json](../data/formats/notebook.json)
 

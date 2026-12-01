@@ -195,7 +195,7 @@ func _init() -> void:
 	_ok(String(ma.get("made", "")) == SoundEffects.key_of(jet_words) and is_equal_approx(float(ma["rest"]), 4.0)
 		and is_equal_approx(float(ma["len"]), 10.5)
 		and not ba.has("made") and String(ba["sound"]) == "jet"
-			and is_equal_approx(float(ba["rest"]), float(DispatchSounds.SOUNDS["jet"]["secs"])),
+			and is_equal_approx(float(ba["rest"]), float(DispatchScript.SOUNDS["jet"]["secs"])),
 		"a sound made from its words waits its secs and runs on its tail; the control, not made, is the desk's jet (%s, %s)"
 			% [str(ma), str(ba)])
 	var flown := DispatchScript.parse("<!-- speaker: Control -->\n\n<!-- look: radar -->\n\n<!-- plane -->\n\nPull the audio.\n")

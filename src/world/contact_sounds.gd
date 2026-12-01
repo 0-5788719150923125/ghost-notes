@@ -37,10 +37,6 @@ const LEAD := 0.15
 const RESET := 0.35
 const BUFFER := 0.5
 const AT_ONCE := 2
-## The room's own tone under everything: its level (RMS, full scale), how long its loop is and how long its seam is eased (s).
-const ROOM := 0.00045
-const ROOM_LOOP := 7.0
-const ROOM_SEAM := 0.8
 ## The meters' window (s).
 const METER := 0.05
 ## An act's sound muffled ([method muffled]): its corner as it begins to muffle and fully muffled (Hz), and how much quieter fully
@@ -89,10 +85,11 @@ var _muffle := {}                # a sound's key -> how muffled it is read ([met
 var _room := PackedVector2Array()
 var _room_task := -1
 var _room_box := {}
-var _player: AudioStreamPlayer = null
-var _pb: AudioStreamGeneratorPlayback = null
+var _player := SynthPlayer.new()
 var _at := NAN
-var still := StillClock.new()
+var still: StillClock:
+	get:
+		return _player.still
 
 
 ## What each act sounds like: [param specs] `{key: spec}` ([method key_of]). What is kept is read; what is not is made.
@@ -529,30 +526,22 @@ func ready() -> bool:
 
 # --- playing -----------------------------------------------------------------------------------------------------------
 
-## The show at [param t]: the sound kept [constant LEAD] ahead of it in a player under [param host] (made the first time),
-## begun again where the show jumped and held while the show stands still.
+## The show at [param t]: the sound kept [constant LEAD] ahead of it in a player under [param host] ([SynthPlayer]), begun again
+## where the show jumped and held while the show stands still.
 func tick(t: float, host: Node) -> void:
-	if _player == null:
-		var gen := AudioStreamGenerator.new()
-		gen.mix_rate = RATE
-		gen.buffer_length = BUFFER
-		_player = AudioStreamPlayer.new()
+	if _player.made_to.is_null():
+		_player.rate = RATE
+		_player.lead = LEAD
+		_player.reset = RESET
+		_player.buffer = BUFFER
 		_player.name = "ContactSounds"
-		_player.stream = gen
-		host.add_child(_player)
-	if still.still(t):
-		_player.stream_paused = true
-		return
-	_player.stream_paused = false
-	if not _player.playing or is_nan(_at) or t < _at - LEAD - RESET or t > _at + RESET:
-		_player.stop()
-		_player.play()
-		_pb = _player.get_stream_playback()
-		_at = t
-	var n := mini(int((t + LEAD - _at) * float(RATE)), _pb.get_frames_available())
-	if n > 0:
-		_pb.push_buffer(render(_at, n))
-		_at += float(n) / float(RATE)
+		_player.made_to = func() -> float: return _at
+		_player.restart = func(t0: float) -> void: _at = t0
+		_player.make = func(n: int) -> PackedVector2Array:
+			var out := render(_at, n)
+			_at += float(n) / float(RATE)
+			return out
+	_player.tick(t, host)
 
 
 ## [param n] samples from show time [param t0]: every placed sound sounding then, and the room under it, faded with the outro.
@@ -617,10 +606,7 @@ func peak_at(t: float) -> Vector2:
 
 ## Let go: the player stopped and taken off its host, every job left to finish on its own.
 func stop() -> void:
-	if _player != null and is_instance_valid(_player):
-		_player.stop()
-		_player.queue_free()
-	_player = null
+	_player.stop()
 	for k in _reading:
 		WorkerThreadPool.wait_for_task_completion(int((_reading[k] as Dictionary)["task"]))
 	_reading = {}
@@ -632,37 +618,6 @@ func stop() -> void:
 		_room_task = -1
 
 
-## The room's tone: pink noise, darkened, quiet, a loop whose seam is eased into its start. Pure; a worker makes it.
+## The room's tone: the hands' sound set's `room` (data/sounds/hands.json, [method SynthKinds.room]). Pure; a worker makes it.
 static func room_tone() -> PackedVector2Array:
-	var n := int(ROOM_LOOP * RATE)
-	var seam := int(ROOM_SEAM * RATE)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 20261126
-	var raw := PackedVector2Array()
-	raw.resize(n + seam)
-	var st := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	var lp := Vector2.ZERO
-	var sum := 0.0
-	for i in n + seam:
-		var w := Vector2(rng.randfn(), rng.randfn())
-		# Paul Kellet's economy pink, each ear its own
-		st[0] = 0.99765 * st[0] + w.x * 0.0990460
-		st[1] = 0.96300 * st[1] + w.x * 0.2965164
-		st[2] = 0.57000 * st[2] + w.x * 1.0526913
-		st[3] = 0.99765 * st[3] + w.y * 0.0990460
-		st[4] = 0.96300 * st[4] + w.y * 0.2965164
-		st[5] = 0.57000 * st[5] + w.y * 1.0526913
-		var p := Vector2(st[0] + st[1] + st[2] + w.x * 0.1848, st[3] + st[4] + st[5] + w.y * 0.1848)
-		lp = lp.lerp(p, 0.18)
-		raw[i] = lp
-		sum += lp.x * lp.x
-	var k := ROOM / sqrt(sum / float(n + seam))
-	var out := PackedVector2Array()
-	out.resize(n)
-	for i in n:
-		var v := raw[i]
-		if i < seam:
-			var f := float(i) / float(seam)
-			v = raw[n + i] * sqrt(1.0 - f) + v * sqrt(f)
-		out[i] = v * k
-	return out
+	return SynthKinds.room(Synth.sound("hands", "room"), RATE)

@@ -127,7 +127,7 @@ func _run() -> void:
 			Spectrum.current.time = t
 			format.advance(Spectrum.current, DT, 1.0)
 			await get_tree().process_frame
-			var bk := format.part(BookPart) as BookPart
+			var bk := format.part(BoundBookPart) as BoundBookPart
 			# The end of a turn, frame by frame: the last frames of the leaf and the first after it lies down.
 			if _settle > 0 and bk._turn_t >= BookKit.TURN_TIME - 3.0 * DT:
 				await get_tree().process_frame
@@ -160,10 +160,10 @@ func _run() -> void:
 		if st < 0.02:
 			_flat += 1
 		print("book_look_probe: t=%.1f %s -> %s (spread %.3f)" % [want,
-			(format.part(BookPart) as BookPart).debug_line(), path, st])
+			(format.part(BoundBookPart) as BoundBookPart).debug_line(), path, st])
 	for p in _pages:
-		var bv := format.part(BookPart) as BookPart
-		var c: BookPart.PageCanvas = bv._canvases[0]
+		var bv := format.part(BookPagePart) as BookPagePart
+		var c: BookPagePart.PageCanvas = bv._canvases[0]
 		bv._slot_page[0] = int(p)
 		c.page = int(p)
 		c.position = Vector2(bv._page_pad() if int(p) % 2 == 0 else 0.0, bv._page_pad_top())

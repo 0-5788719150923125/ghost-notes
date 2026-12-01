@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (44 parts)
+Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (46 parts)
 
 ## `episode` - Episode
 
@@ -378,7 +378,7 @@ Source: [src/world/spine_part.gd](../src/world/spine_part.gd)
 
 _One desk late at night in a hollow under the ground, seen from the chair: the note's read, the desk built and dressed, its sound plan, and the frame posed by its parts._
 
-DispatchPart - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md): the man who works it is never seen, and everything on the desk moves on its own. Its devices, its camera, its plan, its captions and what a hand carries are its definition's parts (data/formats/dispatch.json; each part's header says what it does). What is left here: the document's read (`load_note`: the script, read on a worker in the app, its seed and the makes chosen for the desk), the desk built and dressed (`DispatchSet`, `DispatchRoots`; the hollow's own lights), its sound plan handed to its synth (`DispatchSounds`) and the frame's loop (`_pose`). A pure function of show time: a render draws what the live reading drew, and a scrub lands where the reading is.
+DispatchPart - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md): the man who works it is never seen, and everything on the desk moves on its own. Its devices, its camera, its plan, its captions and what a hand carries are its definition's parts (data/formats/dispatch.json; each part's header says what it does). What is left here: the document's read (`load_note`: the script, read on a worker in the app, its seed and the makes chosen for the desk), the desk built and dressed (`DispatchSet`, `DispatchRoots`; the hollow's own lights), its sound plan handed to its synth (`Synth`, its recipes data/sounds/dispatch.json) and the frame's loop (`_pose`). A pure function of show time: a render draws what the live reading drew, and a scrub lands where the reading is.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -410,7 +410,7 @@ A pure function of the voice's time: a pad item is written at `_ink_time`, a fun
 
 A drawing runs on past its dictation, through the talk about it (`about`), at the hand's pace (`DRAW_PACE`), done `DRAW_SETTLE` and the nib's way before the pen's next action is due (`_drawn_by`). The voice gets no added or removed rest.
 
-The pad: a legal pad page (8.5 x 11 in), ruled, filled top to bottom (`DeskScript.lay_out`) and turned only when the next item would run off the foot (`LegalPad`). Each episode's desk is its own (`DeskLook`, from the seed), lit by the room and candles (`DeskLight`). The camera is the book's kind (`BookPart`): a long lens from high and a little in front, wide over the intro and a page turn, closer while the pen writes, slowly by the follow every flown camera has (`CameraFollow`), with a wander over minutes.
+The pad: a legal pad page (8.5 x 11 in), ruled, filled top to bottom (`DeskScript.lay_out`) and turned only when the next item would run off the foot (`LegalPad`). Each episode's desk is its own (`DeskLook`, from the seed), lit by the room and candles (`DeskLight`). The camera is the book's kind (`BookCameraPart`): a long lens from high and a little in front, wide over the intro and a page turn, closer while the pen writes, slowly by the follow every flown camera has (`CameraFollow`), with a wander over minutes.
 
 The pen has no hand, and is the table's (`Pen`): it leans to the top right of the frame from its nib, swaying slowly, turning a little with where the nib is on the page, its top trailing the nib's travel; off the paper the nib drifts a few millimeters, never while it writes. It points at what is spoken of (`DeskScript`'s `point`): the nib comes down close over the named thing, sweeping along under a wide one, and stays beside its right end so the body leans over clean paper. When it does each thing is the desk's, on the voice's words. An idle pen waits beside where it stopped, and through a long wait the hand settles there on the paper (`_settled`); before a page turns it drifts off the pad's top right (`PARK`), and comes back as its next action begins (`_waiting`). Every move between actions is continuous and as long as its way (`_reach`); the plan leaves that time (`_way`).
 
@@ -529,7 +529,7 @@ Everything on the screen is a function of show time: actions are placed in the g
 
 The tablet never moves; the camera does. Turning to landscape swings the camera a quarter turn round the slab, and the screen's content counter-rotates against the same curve so it stays upright while the device turns beneath it, shrinking to fit and re-laid out for the new shape at the half-way point.
 
-Reuses the book's desk, lamp and springs (`BookPart`).
+Reuses the book's desk, lamp and springs (`BoundBookPart`, `BookCameraPart`).
 
 Named by: `tablet`.
 
@@ -553,21 +553,37 @@ Named by: `likeness`.
 
 Source: [src/likeness/likeness.gd](../src/likeness/likeness.gd)
 
-## `book` - Book
+## `book_pages` - Pages
 
-_The reading as a printed book open on a desk: its words typeset into pages, lit as they are said, its leaves turned._
+_A reading's pages typeset from its document by the layout its row names, and the voice followed across them._
 
-BookPart - the reading as a printed novel, open on a desk, with the words lit as they are spoken: a part of its format's definition (data/formats/book.json), the notebook's and the pop-up book's beside it.
+BookPagesPart - a reading's pages typeset from its document, and the voice followed across them: a part of every book's definition (data/formats/book.json, notebook.json, popup.json), before the bound book (`BoundBookPart`) and the page drawn (`BookPagePart`), which read what it has laid out through the format (`the_pages`).
 
-Where the comic draws scenes onto pages, this draws the text: the chapter is typeset once into real pages (`BookLayout`) and the narration is followed across them by a soft swash under the word being said. It replaces the karaoke line (`bind_captions` answers true and main hides the overlay).
+The chapter is typeset once per change into real pages by the layout its row names (`layout`: `BookLayout` print, `NotebookLayout` a hand, `PopupLayout` a pop-up book's scenes), the part that answers `book_typeset_in` setting the layout up first (a notebook's hand). The spoken words are matched onto the printed ones as they arrive (`WordMatch`): where the reading is (`_reading`) and when each printed word was said. It shows the words itself, so the karaoke line is hidden (`bind_captions` answers true).
 
-No scenes: the Director still keeps its schedule, but a cut hands over to the hidden placeholder its world part stands (`WorldPart`), so nothing is built and nothing draws.
+Test: tests/formats/format_parts_check.gd, tests/formats/notebook_check.gd, tests/formats/popup_check.gd; its pixels tests/formats/book_look_probe.gd.
 
-Real 3D: the stage SubViewport has a world of its own, the definition's `WorldPart` (its root, environment and eye, the lens long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like italics toward the frame's edges), so the book is geometry in it: a lamp, a desk, a cloth cover, two page stacks and three leaves (the left page, the right page, and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and, while turning, rolled over the spine with a curl. Each visible page is a SubViewport drawn by `BookPart.PageCanvas`, redrawn only when what is printed or lit on it changes. Four page targets cover the worst case, a turn (old left, old right, new left and new right all in shot).
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `layout` Layout | `print` | How the document is typeset: `print` a novel's type, `hand` a notebook's handwriting, `popup` a pop-up book's scenes. |
+
+Named by: `book`, `popup`, `notebook`.
+
+Source: [src/formats/book_pages.gd](../src/formats/book_pages.gd)
+
+## `bound_book` - Bound book
+
+_The book bound: its desk, case and cover, its page blocks and leaves, the leaf turned as the reading reaches the next spread._
+
+BoundBookPart - the book bound: its desk, its case and cover, its page blocks and its leaves, the leaf turned as the reading reaches the next spread and the cover opened: a part of every book's definition, after its pages (`BookPagesPart`, `the_pages`) and before the page drawn (`BookPagePart`, `the_page`), whose page targets its leaves show.
+
+Real 3D: the stage SubViewport has a world of its own, the definition's `WorldPart` (its root, environment and eye, the lens long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like italics toward the frame's edges), so the book is geometry in it: a lamp, a desk, a cloth cover, two page stacks and three leaves (the left page, the right page, and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and, while turning, rolled over the spine with a curl.
 
 A cover painted for the chapter (`<!-- image (cover): -->`, `BookLayout.cover`) is laid on the front board, its title, subtitle and author set over it by `draw_cover` - never painted - in place of the gilt on cloth.
 
-How it is seen is its camera's, the part beside it (`BookCameraPart`).
+A book in another hand (a notebook, a pop-up book) answers its `book_*` questions (the world built, the leaves placed, the opening, the turn). How it is seen is its camera's (`BookCameraPart`).
+
+Test: tests/formats/format_parts_check.gd, tests/formats/notebook_check.gd, tests/formats/popup_check.gd; its pixels tests/formats/book_look_probe.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -575,13 +591,29 @@ How it is seen is its camera's, the part beside it (`BookCameraPart`).
 
 Named by: `book`, `popup`, `notebook`.
 
-Source: [src/formats/book.gd](../src/formats/book.gd)
+Source: [src/formats/bound_book.gd](../src/formats/bound_book.gd)
+
+## `book_page` - Page drawn
+
+_A book's page drawn: its paper and ink, the words set and lit as they are said, its pictures and sketches._
+
+BookPagePart - a book's page drawn: its paper and its ink, the words set as they were typeset and lit as they are said, its pictures and sketches: a part of every book's definition, after its pages (`BookPagesPart`, `the_pages`) and the bound book (`BoundBookPart`, `the_bound_book`), whose leaves show its page targets.
+
+Each visible page is a SubViewport drawn by `BookPagePart.PageCanvas`, redrawn only when what is printed or lit on it changes. Four page targets cover the worst case, a turn (old left, old right, new left and new right all in shot). The words are lit as a trail: each letter in its own hue the moment it is said, cooling back to ink (`BookKit.TRAIL_TAU`).
+
+A book in another hand (a notebook, a pop-up book) answers its `book_*` questions of how a page is drawn (its paper, a word's ink and place, a picture, what is laid over it, the margin round its target).
+
+Test: tests/formats/format_parts_check.gd, tests/formats/notebook_check.gd, tests/formats/popup_check.gd; its pixels tests/formats/book_look_probe.gd.
+
+Named by: `book`, `popup`, `notebook`.
+
+Source: [src/formats/book_page.gd](../src/formats/book_page.gd)
 
 ## `book_camera` - Book camera
 
 _How a book is seen: wide on the spread, closing in on the lines being read and back out before the leaf turns._
 
-BookCameraPart - how a book is seen (the book before it in its definition, which answers `the_book`): a gentle camera, unlike the comic's. A wide view of the spread most of the time, drifting toward the page and then the lines being read, changing framing on a slow schedule drawn from the session seed and the show clock (so an export frames the same shots). Every channel follows by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own), so nothing is a jump; the Camera dial scales how far and how often it moves. A book in another hand (a notebook, a pop-up book) answers its `book_*` questions of where to look. It ticks after the book has turned and laid out, through the book's own eye.
+BookCameraPart - how a book is seen (its pages and bound book before it in its definition, `the_pages`, `the_bound_book`): a gentle camera, unlike the comic's. A wide view of the spread most of the time, drifting toward the page and then the lines being read, changing framing on a slow schedule drawn from the session seed and the show clock (so an export frames the same shots). Every channel follows by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own), so nothing is a jump; the Camera dial scales how far and how often it moves. A book in another hand (a notebook, a pop-up book) answers its `book_*` questions of where to look. It ticks after the book has turned and laid out, through the book's own eye.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -616,17 +648,17 @@ Source: [src/formats/notebook.gd](../src/formats/notebook.gd)
 
 _The book as a pop-up book on the Letter's desk: boards turned flat, a scene of folded card standing on each spread._
 
-PopupPart - the reading as a pop-up book open on the Letter's desk, one scene a spread (`PopupLayout`).
+PopupPart - the reading as a pop-up book open on the Letter's desk, one scene a spread (`PopupLayout`, the pages' row `popup`).
 
 Everything that makes the book work is the book's (the 3D spread, the turn, the voice followed word by word, the camera); here is what a pop-up book does differently.
 
 THE DESK IS THE LETTER'S (`DeskLook`, `DeskLight`): its top, the things lying on it (none under the open book), its lamp, its candles and the room's light as its mood says, chosen on the Format card's desk rows (`PopupRows`, the document's `format`) and lit as the Environment card says (`environment`). The book is set on it at its real size (`BOOK_M` a page's width), the camera worked out in the book's own units.
 
-Its pages are boards, so a leaf turns flat (`_leaf_bend`). What stands on a spread is pieces of card, each a picture creased into panels (`footprint`): its creases at fractions across the picture (`folds`), each panel turned from facing the reader (`turns`, degrees, + its right end back), one crease on the spine (`at`) at a depth (`z`). A cut-out (`<!-- popup: -->`, painted on magenta and cut out, `Illustrations`) is one; the scene's picture (`<!-- image: -->`) stands behind them whole as its scenery. How each stands is the design the note keeps (`PopupDesign`, the document's `popup`), else a V for each cut-out, its ridge toward the reader.
+Its pages are boards, so a leaf turns flat (the bound book's `boards`). What stands on a spread is pieces of card, each a picture creased into panels (`footprint`): its creases at fractions across the picture (`folds`), each panel turned from facing the reader (`turns`, degrees, + its right end back), one crease on the spine (`at`) at a depth (`z`). A cut-out (`<!-- popup: -->`, painted on magenta and cut out, `Illustrations`) is one; the scene's picture (`<!-- image: -->`) stands behind them whole as its scenery. How each stands is the design the note keeps (`PopupDesign`, the document's `popup`), else a V for each cut-out, its ridge toward the reader.
 
 A piece folds flat as its spread closes - with the cover as the book opens, and as a leaf turns, the old scene folding onto the rising leaf as the new one rises from under it: every crease leans as a V-fold's does (`crease`: square to both feet, each at `FOLD` to the spine), while each foot of the piece rides its own page. Exact for a V; for any other shape nothing ever passes through a page, and every crease of a spread leans together, so the pieces fold as a stack.
 
-THE VOICE WAITS FOR THE BOOK (`PopupWalk` rests it): after the title, while the cover opens and the first scene stands up, and at each scene, while the leaf turns (`_turn_lead`) and the next scene stands. It opens on the closed book seen from above, its painted cover (`<!-- image (cover): -->`) held while the title is read; after the sources (what follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
+THE VOICE WAITS FOR THE BOOK (`PopupWalk` rests it): after the title, while the cover opens and the first scene stands up, and at each scene, while the leaf turns (`book_turn_lead`) and the next scene stands. It opens on the closed book seen from above, its painted cover (`<!-- image (cover): -->`) held while the title is read; after the sources (what follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
 
 Named by: `popup`.
 

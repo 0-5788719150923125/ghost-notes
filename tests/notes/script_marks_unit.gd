@@ -225,7 +225,8 @@ func _parsers_agree() -> void:
 					if String((b as Dictionary)["kind"]) == "para":
 						letter += String((b as Dictionary)["text"])
 				_ok(letter.contains("Am I fired?"), "a letter drops the words an inflection mark wraps on a line of its own")
-				_ok(ScriptWalk.classify("<!-- hesitation: 2 --> <!-- sound: a door -->", DispatchScript.grammar()).get("kind", "")
+				_ok(ScriptGrammar.classify("<!-- hesitation: 2 --> <!-- sound: a door -->", DispatchScript.grammar()).get("kind",
+					"")
 					== "note",
 					"a line of comments alone is no longer a note")
 			"delivered":
@@ -767,7 +768,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 		"desk_sound":
 			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
 			_ok(String(a["kind"]) == "sound" and String(a["sound"]) == "jet"
-				and is_equal_approx(float(a["rest"]), float(DispatchSounds.SOUNDS["jet"]["secs"])),
+				and is_equal_approx(float(a["rest"]), float(DispatchScript.SOUNDS["jet"]["secs"])),
 				"a sound's words do not find its sound")
 		"static":
 			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]

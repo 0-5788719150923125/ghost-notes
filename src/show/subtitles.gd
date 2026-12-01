@@ -194,7 +194,7 @@ var time_base := 0.0                # playback time when the current content sta
 ## 0..1, eased. Multiplies every alpha the overlay draws, plate included.
 var presence := 0.0
 ## The manuscript this reading came from, when there is one: `{source}`, the chapter's markdown. Carried
-## beside the words so a format that typesets the text ([BookPart]) gets it live and in the export
+## beside the words so a format that typesets the text ([BookPagesPart]) gets it live and in the export
 ## render alike (it rides the sidecar). A card hands a playing show its part through [LiveDocument], never by writing into it.
 var document: Dictionary = {}:
 	set(v):

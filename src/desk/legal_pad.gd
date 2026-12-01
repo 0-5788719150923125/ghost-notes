@@ -95,7 +95,7 @@ const float SHEEN = 0.12;
 // 1 where the sheet's back is seen: only there does light() count the light through it by the side it falls on
 varying float seen_back;
 
-// A small box filter over the pixel's footprint (the book's, BookPart.LEAF_SHADER): a page's target
+// A small box filter over the pixel's footprint (the book's, BoundBookPart.LEAF_SHADER): a page's target
 // has no mipmaps, and its thin rules minified without them broke into dashes in a wide shot.
 vec4 tap(sampler2D tex, vec2 uv) {
 	vec2 dx = dFdx(uv) * 0.38;

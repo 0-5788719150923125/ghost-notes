@@ -420,7 +420,7 @@ func look_key(a: Dictionary) -> String:
 const PLAY := "^\\s*<!--\\s*play\\s*\\(\\s*([a-z]+(?:\\s*,\\s*[a-z]+)*)\\s*\\)\\s*:\\s*((?:(?!-->)[\\s\\S])*?)\\s*-->\\s*$"
 
 
-## What line [param s] is, where it is one of this part's ([method ScriptWalk.classify]): a film to play on a screen.
+## What line [param s] is, where it is one of this part's ([method ScriptGrammar.classify]): a film to play on a screen.
 static func classify(s: String) -> Dictionary:
 	var pl := ScriptWalk.rx(PLAY).search(s)
 	if pl == null:

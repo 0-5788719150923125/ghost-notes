@@ -3,8 +3,8 @@ extends "res://tests/unit_case.gd"
 ## Test for the receiver's SDR screen ([SdrWaterfall], next/dispatch.md). It holds:
 ##
 ## - the receiver's filter shows: idle, the band inside its passband is brighter than past its edges;
-## - a storm lifts the band: Io-B's crackle over the bare hiss, its rows with a pop [DispatchSounds] plays brighter than those
-##   with none; Io-A's surf brighter at a swell's crest than in its trough;
+## - a storm lifts the band: Io-B's crackle over the bare hiss, its rows with a pop the desk's synth ([Synth]) plays brighter than
+##   those with none; Io-A's surf brighter at a swell's crest than in its trough;
 ## - a voice on the receiver is a station: through a word the heard bands show either side of the carrier, alike on both sides,
 ##   the carrier the brightest column; between its words the carrier stands and the bands do not show; before its turn no carrier;
 ## - the room's voice never reaches it: the same bands handed with no voice on the receiver change nothing (the control: handed

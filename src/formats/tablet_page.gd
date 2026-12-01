@@ -1274,7 +1274,7 @@ func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Dictionary) -> voi
 		ci.draw_line(p + Vector2(0.0, fs * 0.16), p + Vector2(float(d.get("ul", d["w"])), fs * 0.16), Color(col, 0.6), 2.0)
 
 
-## A word's shaped glyphs, `[{index, rid, pos, start}]` - the book's [method BookPart._glyphs],
+## A word's shaped glyphs, `[{index, rid, pos, start}]` - the book's [method BookPagePart._glyphs],
 ## cached the same way.
 static var _glyph_cache := {}
 static var _ts: TextServer = TextServerManager.get_primary_interface()

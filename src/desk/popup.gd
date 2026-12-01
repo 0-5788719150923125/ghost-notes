@@ -2,7 +2,7 @@ extends FormatPart
 class_name PopupPart
 
 
-## PopupPart - the reading as a pop-up book open on the Letter's desk, one scene a spread ([PopupLayout]).
+## PopupPart - the reading as a pop-up book open on the Letter's desk, one scene a spread ([PopupLayout], the pages' row `popup`).
 ##
 ## Everything that makes the book work is the book's (the 3D spread, the turn, the voice followed word by word, the
 ## camera); here is what a pop-up book does differently.
@@ -12,7 +12,7 @@ class_name PopupPart
 ## `format`) and lit as the Environment card says (`environment`). The book is set on it at its real size ([constant
 ## BOOK_M] a page's width), the camera worked out in the book's own units.
 ##
-## Its pages are boards, so a leaf turns flat ([method _leaf_bend]). What stands on a spread is pieces of card, each a
+## Its pages are boards, so a leaf turns flat (the bound book's `boards`). What stands on a spread is pieces of card, each a
 ## picture creased into panels ([method footprint]): its creases at fractions across the picture (`folds`), each panel
 ## turned from facing the reader (`turns`, degrees, + its right end back), one crease on the spine (`at`) at a depth (`z`).
 ## A cut-out (`<!-- popup: -->`, painted on magenta and cut out, [Illustrations]) is one; the scene's picture
@@ -26,17 +26,30 @@ class_name PopupPart
 ## fold as a stack.
 ##
 ## THE VOICE WAITS FOR THE BOOK ([PopupWalk] rests it): after the title, while the cover opens and the first scene stands
-## up, and at each scene, while the leaf turns ([method _turn_lead]) and the next scene stands. It opens on the closed book
+## up, and at each scene, while the leaf turns ([method book_turn_lead]) and the next scene stands. It opens on the closed book
 ## seen from above, its painted cover (`<!-- image (cover): -->`) held while the title is read; after the sources (what
 ## follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
 
-## The book it stands in ([BookPart], found by its question, never its class): what it has laid out and built.
-var bk: Object:
+## The book it stands in, found by its questions, never its classes: its pages typeset (`the_pages`), the book bound
+## (`the_bound_book`) and the page drawn (`the_page`).
+var typeset: Object:
 	get:
-		if _bk == null and format != null:
-			_bk = format.answerer("the_book")
-		return _bk
-var _bk: Object = null
+		if _typeset == null and format != null:
+			_typeset = format.answerer("the_pages")
+		return _typeset
+var _typeset: Object = null
+var bound: Object:
+	get:
+		if _bound == null and format != null:
+			_bound = format.answerer("the_bound_book")
+		return _bound
+var _bound: Object = null
+var drawn: Object:
+	get:
+		if _drawn == null and format != null:
+			_drawn = format.answerer("the_page")
+		return _drawn
+var _drawn: Object = null
 
 ## A page's width on the desk, in meters: the open book is about as wide as the Letter's legal pad is tall.
 const BOOK_M := 0.19
@@ -146,7 +159,7 @@ var _shown := ""
 
 func mount(st: SubViewport) -> void:
 	# Boards, not paper: a page lies flat to the spine.
-	for leaf in [bk._leaf_l, bk._leaf_r, bk._leaf_t]:
+	for leaf in [bound._leaf_l, bound._leaf_r, bound._leaf_t]:
 		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("lift", 0.0)
 	_shader = Shader.new()
 	_shader.code = PIECE_SHADER
@@ -158,26 +171,26 @@ func mount(st: SubViewport) -> void:
 		m.material_override = mat
 		m.custom_aabb = AABB(Vector3(-1.6, -0.5, -1.3), Vector3(3.2, 2.2, 2.6))
 		m.visible = false
-		bk._book.add_child(m)
+		bound._book.add_child(m)
 		_pool.append(m)
 	_blank = _blank_card()
-	_light.format = bk
+	_light.format = bound
 
 
 func book_build_world() -> void:
-	bk._build_world_own()
+	bound._build_world_own()
 	# the book at its real size on the desk, its floor on the desk's top
-	bk._book.scale = Vector3.ONE * BOOK_M
-	bk._book.position = Vector3(0.0, LegalPad.DESK_Y + 0.075 * BOOK_M, 0.0)
-	bk._desk_plane.visible = false
-	bk._lamp.spot_range = 4.0
-	bk._lamp.spot_angle = 42.0
-	bk._lamp.spot_angle_attenuation = 1.4
-	bk._lamp.shadow_bias = 0.005
-	bk._lamp.shadow_normal_bias = 0.15
-	bk._lamp.shadow_blur = ShadowFilter.blur(1.4)
-	bk._lamp.position = Vector3(-0.3, 0.55, 0.25)
-	bk._lamp.look_at_from_position(bk._lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
+	bound._book.scale = Vector3.ONE * BOOK_M
+	bound._book.position = Vector3(0.0, LegalPad.DESK_Y + 0.075 * BOOK_M, 0.0)
+	bound._desk_plane.visible = false
+	bound._lamp.spot_range = 4.0
+	bound._lamp.spot_angle = 42.0
+	bound._lamp.spot_angle_attenuation = 1.4
+	bound._lamp.shadow_bias = 0.005
+	bound._lamp.shadow_normal_bias = 0.15
+	bound._lamp.shadow_blur = ShadowFilter.blur(1.4)
+	bound._lamp.position = Vector3(-0.3, 0.55, 0.25)
+	bound._lamp.look_at_from_position(bound._lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
 
 
 ## A pop-up not yet painted stands as a plain card with a pencil edge, so the spread shows where it goes.
@@ -279,7 +292,7 @@ static func footprint(piece: Dictionary, aspect: float, words_z: float) -> Dicti
 ## whole}]`, the scenery first. The design's layers where it makes the scene ([method PopupDesign.layered]: each a picture of
 ## its own words), else the script's own marks (its scenery and its pop-ups, each a V where the design says nothing).
 func _pieces_of(s: int) -> Array:
-	var lay := bk._layout as PopupLayout
+	var lay := typeset._layout as PopupLayout
 	var out: Array = []
 	if lay == null or s < 0 or s >= lay.pieces.size():
 		return out
@@ -297,7 +310,7 @@ func _pieces_of(s: int) -> Array:
 		back_key = String((lay.backs[s] as Dictionary)["key"])
 	if not back_key.is_empty() and not bool(back_piece.get("hidden", false)):
 		var piece: Dictionary = SCENERY.merged(back_piece, true)
-		var tex = bk._texture_for(back_key)
+		var tex = typeset._texture_for(back_key)
 		var want := maxf(float(piece.get("aspect", SCENERY["aspect"])), 0.3)
 		var uv := Rect2(0.0, 0.0, 1.0, 1.0)
 		if tex != null:
@@ -322,7 +335,7 @@ func _pieces_of(s: int) -> Array:
 				"piece": designed[i] if i < designed.size() and designed[i] is Dictionary else {}})
 	for i in list.size():
 		var key := String((list[i] as Dictionary)["key"])
-		var tex = bk._texture_for(key)
+		var tex = typeset._texture_for(key)
 		var aspect := float(tex.get_width()) / float(maxi(tex.get_height(), 1)) if tex != null else 0.8
 		var piece: Dictionary = (list[i] as Dictionary)["piece"]
 		if bool(piece.get("hidden", false)):
@@ -349,28 +362,28 @@ static func slot(i: int, n: int, aspect: float) -> Dictionary:
 ## A designed floor under the scene on page [param pg]'s spread, printed across its band before its words; else the book's
 ## paper.
 func book_draw_paper(ci: CanvasItem, pg: Dictionary) -> void:
-	bk._draw_paper_own(ci, pg)
+	drawn._draw_paper_own(ci, pg)
 	var page := _page_of(pg)
 	var band := Rect2(0.0, 0.0, PopupLayout.PAGE.x, PopupLayout.PAGE.y * PopupLayout.TEXT_TOP - PopupLayout.ART_GAP)
 	var key := _floor_key(page)
 	if not key.is_empty():
-		bk._draw_image(ci, {"rect": band, "key": key, "prompt": "", "span": int(pg["side"])})
+		drawn._draw_image(ci, {"rect": band, "key": key, "prompt": "", "span": int(pg["side"])})
 		return
 	# a spread its engineer has not made yet: its brief, faint, across the band of its left page
 	var brief := _unmade_brief(page)
 	if not brief.is_empty() and int(pg["side"]) == 0:
-		ci.draw_multiline_string(bk._layout.face(1), band.position + Vector2(140.0, band.size.y * 0.38), brief,
-			HORIZONTAL_ALIGNMENT_CENTER, band.size.x - 180.0, 26, 7, Color(bk._ink, 0.32))
+		ci.draw_multiline_string(typeset._layout.face(1), band.position + Vector2(140.0, band.size.y * 0.38), brief,
+			HORIZONTAL_ALIGNMENT_CENTER, band.size.x - 180.0, 26, 7, Color(drawn._ink, 0.32))
 
 
 ## The page [param pg] is, by its place in the layout.
 func _page_of(pg: Dictionary) -> int:
-	return bk._layout.pages.find(pg) if bk._layout != null else -1
+	return typeset._layout.pages.find(pg) if typeset._layout != null else -1
 
 
 ## The designed floor's picture under page [param page]'s spread, "" for none.
 func _floor_key(page: int) -> String:
-	var lay := bk._layout as PopupLayout
+	var lay := typeset._layout as PopupLayout
 	if lay == null or page < 0:
 		return ""
 	var s := page / 2
@@ -383,7 +396,7 @@ func _floor_key(page: int) -> String:
 
 ## The script's brief for page [param page]'s spread while the design makes nothing of it, "" otherwise.
 func _unmade_brief(page: int) -> String:
-	var lay := bk._layout as PopupLayout
+	var lay := typeset._layout as PopupLayout
 	if lay == null or page < 0 or page / 2 >= lay.briefs.size():
 		return ""
 	var s := page / 2
@@ -394,11 +407,11 @@ func _unmade_brief(page: int) -> String:
 ## A page redraws when its designed floor's picture changes or lands, or its spread is made.
 func book_page_state(page: int) -> String:
 	var key := _floor_key(page)
-	return "%s|%d|%s" % [key, 0 if key.is_empty() or bk._texture_for(key) == null else 1, _unmade_brief(page).left(12)]
+	return "%s|%d|%s" % [key, 0 if key.is_empty() or typeset._texture_for(key) == null else 1, _unmade_brief(page).left(12)]
 
 
 func book_place_leaves() -> void:
-	bk._place_leaves_own()
+	bound._place_leaves_own()
 	_sink_blocks()
 	_place_pieces()
 
@@ -413,7 +426,7 @@ func _sink_blocks() -> void:
 	var inner := BLOCK_FROM
 	var outer := 0.9925
 	var full = 0.985 - BookKit.STACK_GAP
-	for st in [[bk._stack_l, -1.0], [bk._stack_r, 1.0]]:
+	for st in [[bound._stack_l, -1.0], [bound._stack_r, 1.0]]:
 		var m: MeshInstance3D = st[0]
 		m.scale.x = (outer - inner) / full
 		m.position.x = float(st[1]) * (inner + outer) * 0.5
@@ -425,23 +438,23 @@ func _sink_blocks() -> void:
 func _place_pieces() -> void:
 	for m in _pool:
 		(m as MeshInstance3D).visible = false
-	if bk._layout == null:
+	if typeset._layout == null:
 		return
-	var turning = bk._turn_t >= 0.0
-	var k = bk._turn_k()
+	var turning = bound._turn_t >= 0.0
+	var k = bound._turn_k()
 	var a = PI * k
-	var yl = bk._stack_depth.x
-	var yr = bk._stack_depth.z
-	var piv = bk._pivot.transform
+	var yl = bound._stack_depth.x
+	var yr = bound._stack_depth.z
+	var piv = bound._pivot.transform
 	var left = piv.basis * Vector3(-1.0, 0.0, 0.0)
 	var left_at = piv * Vector3(0.0, yl, 0.0)
 	var leaf := Vector3(cos(a), sin(a), 0.0)
 	var leaf_at := Vector3(0.0, lerpf(yr, yl, k) + 0.003, 0.0)
 	var flat := Vector3(1.0, 0.0, 0.0)
 	var flat_at := Vector3(0.0, yr, 0.0)
-	var views := [[bk._spread, left, left_at, leaf if turning else flat, leaf_at if turning else flat_at]]
+	var views := [[bound._spread, left, left_at, leaf if turning else flat, leaf_at if turning else flat_at]]
 	if turning:
-		views.append([bk._turn_to, leaf, leaf_at, flat, flat_at])
+		views.append([bound._turn_to, leaf, leaf_at, flat, flat_at])
 	var shown: Array = []
 	var used := 0
 	for view in views:
@@ -516,7 +529,7 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 	if look.is_empty():
 		# (a desk of its own until a document says otherwise)
 		_dress_desk({}, Surroundings.sanitize({}), "")
-	_light.tick(maxf(bk.feed.show_time(), 0.0))
+	_light.tick(maxf(format.feed.show_time(), 0.0))
 
 
 ## What the document says of the book and its desk, taken as it changes ([method FormatPart.took_document]): the note's design,
@@ -544,7 +557,7 @@ static func desk_seed(rows: Dictionary, title: String) -> int:
 ## each change: its top and what lies on it - nothing under the open book - its lamp, candles and room light, again only where
 ## its number or what was chosen for it changed; what is round it, where the Environment changed.
 func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
-	if bk._root3 == null:
+	if bound._root3 == null:
 		return
 	var seed := desk_seed(rows, title)
 	var picks := DeskLook.picks_of(rows, env)
@@ -559,10 +572,10 @@ func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
 	_desk_seed = seed
 	look = DeskLook.of(seed, picks, DeskLook.told_by(format))
 	var lamp: Dictionary = look["lamp"]
-	bk._lamp.light_color = lamp["color"]
-	bk._lamp.position = lamp["at"]
-	bk._lamp.look_at_from_position(bk._lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
-	bk._fill.light_color = look["fill"]
+	bound._lamp.light_color = lamp["color"]
+	bound._lamp.position = lamp["at"]
+	bound._lamp.look_at_from_position(bound._lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
+	bound._fill.light_color = look["fill"]
 	_shine_lamp()
 	_dress_environment()
 	# the top and what lies on it - nothing under the open book (its set's `clear`) - the desk's set ([SetPart], [DeskLook])
@@ -573,14 +586,14 @@ func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
 ## what casts a candle's shadow cut fine enough for its paraboloids ([ShadowCasters]).
 func set_stood(stood: Dictionary) -> void:
 	_light.build(look, (stood.get("generated", {}) as Dictionary).get("lit", []), _desk_seed)
-	bk._fill.visible = not _light.lights_room()
+	bound._fill.visible = not _light.lights_room()
 	_shine_lamp()
-	ShadowCasters.cut_under(bk._root3)
+	ShadowCasters.cut_under(bound._root3)
 
 
 ## The lamp at its share of the desk's mood and of the Environment's tuning of it, and each kind of candle at its share.
 func _shine_lamp() -> void:
-	DeskKit.shine_lamp(bk._lamp, _light, look, environment)
+	DeskKit.shine_lamp(bound._lamp, _light, look, environment)
 
 
 ## What is round the book as [member environment] says, dressed by its definition's [EnvironmentPart] with what its desk's look
@@ -592,7 +605,7 @@ func _dress_environment() -> void:
 ## What the book's desk hands its EnvironmentPart: the desk's top, its mood's light, the way through its window, the wide view and
 ## its lens as they are now.
 func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
-	var out := {"offset": Vector3(0.0, LegalPad.DESK_Y, 0.0), "ready": not look.is_empty(), "fov": bk._cam.fov}
+	var out := {"offset": Vector3(0.0, LegalPad.DESK_Y, 0.0), "ready": not look.is_empty(), "fov": bound._cam.fov}
 	if not look.is_empty():
 		out["own_preset"] = String(look.get("mood", "lamplight"))
 		out["sun"] = (look.get("light", {}) as Dictionary).get("sun")
@@ -609,7 +622,7 @@ func environment_tune() -> void:
 func _wide_camera() -> Transform3D:
 	var w: Dictionary = book_wide_view()
 	var p := deg_to_rad(float(w["pitch"]))
-	var aim: Vector3 = bk._book.position + (w["aim"] as Vector3) * BOOK_M
+	var aim: Vector3 = bound._book.position + (w["aim"] as Vector3) * BOOK_M
 	var at := aim + Vector3(0.0, sin(p), cos(p)) * float(w["dist"]) * BOOK_M
 	return Transform3D(Basis.IDENTITY, at).looking_at(aim, Vector3.UP)
 
@@ -628,32 +641,32 @@ func book_open_now() -> float:
 ## How far the cover has opened: over [constant OPENING], done [constant OPEN_DONE] before the first word after the title
 ## (as the take times it).
 func _opening() -> float:
-	var start = bk.feed.lead() + OPEN_UNTIMED
-	var lay := bk._layout as PopupLayout
-	if lay != null and bk._subs != null and is_instance_valid(bk._subs) and bk._lay_t0.has(lay.title_words):
-		start = float(bk._lay_t0[lay.title_words]) + _sub_offset() - OPEN_DONE - OPENING
-	return opened_at(bk.feed.show_time(), start, OPENING)
+	var start = format.feed.lead() + OPEN_UNTIMED
+	var lay := typeset._layout as PopupLayout
+	if lay != null and typeset._subs != null and is_instance_valid(typeset._subs) and typeset._lay_t0.has(lay.title_words):
+		start = float(typeset._lay_t0[lay.title_words]) + _sub_offset() - OPEN_DONE - OPENING
+	return opened_at(format.feed.show_time(), start, OPENING)
 
 
 ## How far the cover has closed again (0 until the end): over [constant CLOSING] from [method _close_start].
 func _closing() -> float:
-	if bk.feed.show_length() <= 0.0:
+	if format.feed.show_length() <= 0.0:
 		return 0.0
-	return opened_at(bk.feed.show_time(), _close_start(), CLOSING)
+	return opened_at(format.feed.show_time(), _close_start(), CLOSING)
 
 
 ## When the cover starts to close: [constant SHUT_HOLD] and [constant CLOSING] before the end, never before the
 ## last word has been said. Show time.
 func _close_start() -> float:
 	var done := -INF
-	if bk._subs != null and is_instance_valid(bk._subs) and not (bk._subs.words as Array).is_empty():
-		done = float((bk._subs.words.back() as Dictionary).get("t1", 0.0)) + _sub_offset()
-	return close_start(bk.feed.show_length(), done)
+	if typeset._subs != null and is_instance_valid(typeset._subs) and not (typeset._subs.words as Array).is_empty():
+		done = float((typeset._subs.words.back() as Dictionary).get("t1", 0.0)) + _sub_offset()
+	return close_start(format.feed.show_length(), done)
 
 
 ## The words' clock against the show's: what to add to a word's time to have it in show time.
 func _sub_offset() -> float:
-	return bk.feed.show_time() - float(bk._subs.now())
+	return format.feed.show_time() - float(typeset._subs.now())
 
 
 ## Smoothly from 0 to 1 over [param over] seconds from [param start], at [param t]. Pure, for a test.
@@ -669,10 +682,10 @@ static func close_start(length: float, done: float) -> float:
 ## Lit until the cover is shut and held, then out over the last [constant END_FADE] seconds (the Director's fade
 ## would dim the whole outro, the close with it).
 func book_fade_out(bookend: float) -> float:
-	var slen = bk.feed.show_length()
+	var slen = format.feed.show_length()
 	if slen <= 0.0:
 		return bookend
-	return clampf((slen - bk.feed.show_time()) / END_FADE, 0.0, 1.0)
+	return clampf((slen - format.feed.show_time()) / END_FADE, 0.0, 1.0)
 
 
 ## The leaf turns early in the voice's rest for it, so the next scene has stood up before its first word.
@@ -682,16 +695,12 @@ func book_turn_lead() -> float:
 
 # --- the book's hooks ------------------------------------------------------------------
 
-func book_make_layout() -> BookLayout:
-	return PopupLayout.new()
-
-
 ## From low in front, aimed into the pop-up, the whole spread in frame; a spread with nothing standing (the sources)
 ## from above, as the novel sees its pages.
 func book_wide_view() -> Dictionary:
-	var lay := bk._layout as PopupLayout
-	if lay != null and bk._spread < lay.pieces.size() and (lay.pieces[bk._spread] as Array).is_empty() \
-			and (lay.backs[bk._spread] as Dictionary).is_empty() and bk._turn_t < 0.0:
+	var lay := typeset._layout as PopupLayout
+	if lay != null and bound._spread < lay.pieces.size() and (lay.pieces[bound._spread] as Array).is_empty() \
+			and (lay.backs[bound._spread] as Dictionary).is_empty() and bound._turn_t < 0.0:
 		return {"dist": 5.0, "pitch": 62.0, "aim": Vector3(0.0, 0.0, 0.06)}
 	return {"dist": 4.9, "pitch": 34.0, "aim": Vector3(0.0, 0.2, -0.12)}
 
@@ -703,23 +712,23 @@ func book_local_aim(page_x: float, line_z: float) -> Vector3:
 ## Once the last word read has been said, the leaf turns to the sources at the back, and stays there - unless the
 ## cover would close before they could be seen.
 func book_spread_wanted(want: int) -> int:
-	var lay := bk._layout as PopupLayout
+	var lay := typeset._layout as PopupLayout
 	if lay == null or lay.back_from < 0:
 		return want
-	if bk._spread >= lay.back_from:
-		return bk._spread
-	if want < lay.back_from - 1 or bk._subs == null or not is_instance_valid(bk._subs):
+	if bound._spread >= lay.back_from:
+		return bound._spread
+	if want < lay.back_from - 1 or typeset._subs == null or not is_instance_valid(typeset._subs):
 		return want
-	if bk.feed.show_length() > 0.0 and _close_start() - bk.feed.show_time() < BookKit.TURN_TIME + SOURCES_LEAST:
+	if format.feed.show_length() > 0.0 and _close_start() - format.feed.show_time() < BookKit.TURN_TIME + SOURCES_LEAST:
 		return want
 	var last := -1
-	for li in bk._lay_t:
+	for li in typeset._lay_t:
 		last = maxi(last, int(li))
 	var first_back := lay.words.size()
 	var bp: Array = (lay.pages[lay.back_from * 2] as Dictionary)["words"]
 	if not bp.is_empty():
 		first_back = int(bp[0])
-	if last < 0 or last < first_back - 4 or bk._subs.now() < float(bk._lay_t[last]) + BACK_AFTER:
+	if last < 0 or last < first_back - 4 or typeset._subs.now() < float(typeset._lay_t[last]) + BACK_AFTER:
 		return want
 	return lay.back_from
 
@@ -728,13 +737,13 @@ func book_spread_wanted(want: int) -> int:
 ## drawing its half; it fades into the paper above the words. Any other picture is the book's.
 func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 	if not im.has("span"):
-		bk._draw_image_own(ci, im)
+		drawn._draw_image_own(ci, im)
 		return
 	var rect: Rect2 = im["rect"]
 	var span := int(im["span"])
-	var tex = bk._texture_for(String(im["key"]))
+	var tex = typeset._texture_for(String(im["key"]))
 	if tex == null:
-		ci.draw_rect(rect, Color(bk._ink, 0.03))
+		ci.draw_rect(rect, Color(drawn._ink, 0.03))
 		return
 	var ts := Vector2(tex.get_size())
 	var want := rect.size.x * 2.0 / rect.size.y
@@ -750,7 +759,7 @@ func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 	var fade := 90.0
 	for i in 18:
 		var y := rect.end.y - fade + fade * float(i) / 18.0
-		ci.draw_rect(Rect2(rect.position.x, y, rect.size.x, fade / 18.0 + 1.0), Color(bk._paper, float(i + 1) / 18.0))
+		ci.draw_rect(Rect2(rect.position.x, y, rect.size.x, fade / 18.0 + 1.0), Color(drawn._paper, float(i + 1) / 18.0))
 
 
 func book_debug_more() -> String:

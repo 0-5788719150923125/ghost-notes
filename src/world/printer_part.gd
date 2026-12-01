@@ -147,7 +147,8 @@ class _Paper extends Node2D:
 		printer._draw_paper(self, state)
 
 
-## What it is heard doing: each print's head screeching across and its paper fed, from where its thing stands.
+## What it is heard doing: each print's head screeching across and its paper fed, from where its thing stands - its own
+## timing with it (`lead`, `line`, `feed`), which its recipe reads (data/sounds/dispatch.json).
 func sounds() -> Array:
 	var plan := format.act_plan() if format != null else {}
 	var acts: Array = plan.get("acts", [])
@@ -159,7 +160,7 @@ func sounds() -> Array:
 		var a: Dictionary = acts[i]
 		if String(a["kind"]) == "print" and t0[i] < INF:
 			out.append({"t": t0[i], "t1": t0[i] + float(a["len"]) / sp[i], "kind": "print",
-				"lines": (a["lines"] as PackedStringArray).size(),
+				"lines": (a["lines"] as PackedStringArray).size(), "lead": LEAD, "line": LINE, "feed": FEED,
 				"at": at})
 	return out
 

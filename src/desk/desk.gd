@@ -28,7 +28,7 @@ class_name DeskPart
 ##
 ## The pad: a legal pad page (8.5 x 11 in), ruled, filled top to bottom ([method DeskScript.lay_out]) and turned only when
 ## the next item would run off the foot ([LegalPad]). Each episode's desk is its own ([DeskLook], from the seed), lit by the
-## room and candles ([DeskLight]). The camera is the book's kind ([BookPart]): a long lens from high and a little in
+## room and candles ([DeskLight]). The camera is the book's kind ([BookCameraPart]): a long lens from high and a little in
 ## front, wide over the intro and a page turn, closer while the pen writes, slowly by the follow every flown camera has
 ## ([CameraFollow]), with a wander over minutes.
 ##

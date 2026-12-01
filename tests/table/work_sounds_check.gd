@@ -238,15 +238,15 @@ func _bench() -> bool:
 	for i in 3:
 		ms[0] += 16
 		live.tick(30.0, host)
-	var frames := live._player.stream_paused
+	var frames := live.synth.player.player.stream_paused
 	ms[0] += 300
 	live.tick(30.0, host)
-	var held := live._player.stream_paused
+	var held := live.synth.player.player.stream_paused
 	ms[0] += 16
 	live.tick(30.02, host)
-	_ok(not frames and held and not live._player.stream_paused,
+	_ok(not frames and held and not live.synth.player.player.stream_paused,
 		"paused: three frames at one time hold the sound %s, a third of a second %s, the show going on %s"
-		% [frames, held, live._player.stream_paused])
+		% [frames, held, live.synth.player.player.stream_paused])
 	live.stop()
 	host.free()
 	m._root3.free()

@@ -106,114 +106,137 @@ static func speakable(body: String) -> String:
 ##               before it, `action` the index of its passage's own action (-1: none)
 ##   quiets    - [{si, s}]: each silence ([constant QUIET_MARK]), `si` the spoken word it comes before, `s` its seconds
 static func parse(body: String) -> Dictionary:
-	var src := opens_talking(Manuscript.strip_frontmatter(body))
-	var mark := _rx(mark_pattern())
-	var passages: Array = []
-	# an Array, not a PackedStringArray: appending through `(d[k] as PackedStringArray)` appends
-	# to a copy and every line is silently lost
-	var cur := {"kind": "", "card": 0, "lines": []}
-	for line in src.split("\n"):
-		var m := mark.search(line)
-		if m == null:
-			(cur["lines"] as Array).append(line)
-			continue
-		passages.append(cur)
-		var num := m.get_string(2)
-		var to := m.get_string(3)
-		cur = {"kind": m.get_string(1), "card": int(num) if not num.is_empty() else 0, "lines": [],
-			"last": int(to) if not to.is_empty() else (int(num) if not num.is_empty() else 0)}
-	passages.append(cur)
+	var st := _Reading.new()
+	# the table seen first: the voice rests a settle after the intro before anything is said or done ([constant
+	# Openings.SETTLE])
+	st.speak.append("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2))
+	var g := ScriptGrammar.grammar("", CardReading)
+	ScriptGrammar.each_block(ScriptGrammar.blocks(opens_talking(Manuscript.strip_frontmatter(body)), g, true), g, st)
+	return {"passages": st.out_passages, "actions": st.actions, "spoken": PackedStringArray(st.spoken),
+		"speakable": "\n\n".join(PackedStringArray(st.speak)), "cards": st.cards, "source": st.source, "cues": st.cues,
+		"chapters": st.chapters, "quiets": st.quiets, "settle": Openings.SETTLE}
+
+
+## What a reading is read by ([method ScriptGrammar.blocks]): passages, each every line between two own-line table marks kept as
+## written ([method classify]). [method parse] walks them ([method ScriptGrammar.each_block]).
+const PASSAGES := true
+const BLOCKS := {"table": "on_table", "passage": "on_passage"}
+
+
+## An own-line table mark ([method mark_pattern]): `{kind: "table", verb, card, last}` - the card's place in the reading
+## (1-based, 0 for none) and a run's last card (`card` for one); {} for any other line.
+static func classify(line: String) -> Dictionary:
+	var m := Manuscript._rx(mark_pattern()).search(line)
+	if m == null:
+		return {}
+	var num := m.get_string(2)
+	var to := m.get_string(3)
+	var card := int(num) if not num.is_empty() else 0
+	return {"kind": "table", "verb": m.get_string(1), "card": card, "last": int(to) if not to.is_empty() else card}
+
+
+## What [method parse]'s walk keeps as it goes: the mark the next passage follows (`next`, {} before the first) and what the
+## reading has made so far.
+class _Reading:
+	extends RefCounted
+	var next := {}
 	var out_passages: Array = []
 	var actions: Array = []
 	var cues: Array = []
 	var chapters: Array = []
 	var quiets: Array = []
-	var quiet_rx := _rx(QUIET_MARK)
-	var act_rx := _rx(ACT_MARK)
-	var chapter_rx := _rx(CHAPTER_MARK)
-	var spoken := PackedStringArray()
-	var speak := PackedStringArray()
-		# the table seen first: the voice rests a settle after the intro before anything is said or done ([constant
-		# Openings.SETTLE])
-	speak.append("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2))
+	var quiet_rx := CardReading._rx(QUIET_MARK)
+	var act_rx := CardReading._rx(ACT_MARK)
+	var chapter_rx := CardReading._rx(CHAPTER_MARK)
+	var spoken: Array = []
+	var speak: Array = []
 	var showing := false
 	var cards := 0
 	var moved := false
 	var source := "deck"
 	var who := Manuscript.NARRATOR
-	for p in passages:
-		var kind := String((p as Dictionary)["kind"])
-		# words said a way (`[words]{terms}`) are a delivery round them from here on: marks, never words the table counts
-		var text := Manuscript.delivered_as_marks("\n".join(PackedStringArray((p as Dictionary)["lines"] as Array)).strip_edges())
-		# The reader's marks go on to the voice - a delivery, a hesitation, a change of speaker - but
-		# no comment is ever a word the table follows, and any other note is not read at all
-		var voiced := _voice_marks(text)
-		# An act at a word: the spoken words before its mark, counted as the table counts them
-		for m in act_rx.search_all(text):
-			var cue := {"name": m.get_string(1).strip_edges().to_lower(), "si": spoken.size()
-				+ _words_before(text, m.get_start())}
-			# ...in a silence, no word comes at it: it is timed from the word before, and how far into the silence it stands
-			var into := quiet_around(text, m.get_start(), m.get_end())
-			if into >= 0.0:
-				cue["quiet"] = into
-			cues.append(cue)
-		# A silence: the word it comes before, for what estimates a reading's time ([method TablePlan.estimated_times])
-		for m in quiet_rx.search_all(text):
-			quiets.append({"si": spoken.size() + _words_before(text, m.get_start()),
-				"s": minf(float(m.get_string(1)), QUIET_MOST)})
-		# A chapter at a word, and whether it opens its passage - then it names the chapter of the passage's
-		# own mark (`action`, the index that mark's action is about to take; -1 for words before any mark)
-		for m in chapter_rx.search_all(text):
-			var named := " ".join(m.get_string(1).split("\n", false)).strip_edges()
-			if named.is_empty():
-				continue
-			var n_before := _words_before(text, m.get_start())
-			chapters.append({"name": named, "si": spoken.size() + n_before, "opens": n_before == 0,
-				"action": actions.size() if not kind.is_empty() else -1})
-		var tail_quiet := quiet_at_end(text)
-		var lead_quiet := quiet_at_start(text)
-		text = Manuscript._rx(Manuscript.COMMENT).sub(text, "", true).strip_edges()
-		if not kind.is_empty():
-			if not TableActions.source_of(kind).is_empty():
-				source = TableActions.source_of(kind)
-			var card := int((p as Dictionary)["card"])
-			var last := maxi(int((p as Dictionary).get("last", card)), card)
-			var takes := TableActions.takes_from_source(kind)
-			var dur := TableActions.rest_of(kind, showing, takes and not moved,
-				bool((TableActions.SOURCES[source] as Dictionary)["pushes"]), last - card + 1)
-			actions.append({"kind": kind, "card": card, "last": last, "after": spoken.size(), "dur": dur, "tail": tail_quiet,
-				"lead": lead_quiet})
-			speak.append("<!-- action-hold: %s -->" % String.num(dur, 2))
-			moved = moved or takes
-			if TableActions.shows(kind):
-				showing = true
-			elif TableActions.ends(kind) or (showing and TableActions.REGISTRY[kind]["lays"]):
-				showing = false
-			if TableActions.takes_card(kind) and not TableActions.names_beat(kind) and not TableActions.names_event(kind):
-				cards = maxi(cards, last)
-		if kind.is_empty() and text.is_empty():
-			continue
-		out_passages.append({"kind": kind, "card": int((p as Dictionary)["card"]),
-			"last": int((p as Dictionary).get("last", (p as Dictionary)["card"])), "text": text})
-		for w in text.split(" ", false):
-			for piece in String(w).split("\n", false):
-				var n := TabletScript.norm(piece)
-				if not n.is_empty():
-					spoken.append(n)
-		if not text.is_empty():
-			# after the rest, so the rest stays on a word of the voice that spoke last
-			if who != Manuscript.NARRATOR and Manuscript.speaker_of_line(voiced.get_slice("\n", 0)).is_empty() \
-				and not TableActions.names_event(kind):
-				speak.append("<!-- speaker: %s -->" % Manuscript.NARRATOR)
-			speak.append(voiced)
-			who = Manuscript.NARRATOR
-			for line in voiced.split("\n"):
-				var cued := Manuscript.speaker_of_line(String(line))
-				if not cued.is_empty():
-					who = cued
-	return {"passages": out_passages, "actions": actions, "spoken": spoken,
-		"speakable": "\n\n".join(speak), "cards": cards, "source": source, "cues": cues, "chapters": chapters, "quiets": quiets,
-		"settle": Openings.SETTLE}
+
+
+## A table mark ([constant BLOCKS]): what the passage after it does.
+static func on_table(st: _Reading, blk: Dictionary, _bi: int) -> void:
+	st.next = {"kind": String(blk["verb"]), "card": int(blk["card"]), "last": int(blk["last"])}
+
+
+## A passage ([constant BLOCKS]): its mark's action and rest, its words, the acts, chapters and silences marked in it, and the
+## voice's text.
+static func on_passage(st: _Reading, blk: Dictionary, _bi: int) -> void:
+	var p: Dictionary = st.next if not st.next.is_empty() else {"kind": "", "card": 0}
+	var kind := String((p as Dictionary)["kind"])
+	# words said a way (`[words]{terms}`) are a delivery round them from here on: marks, never words the table counts
+	var text := Manuscript.delivered_as_marks(String(blk["text"]).strip_edges())
+	# The reader's marks go on to the voice - a delivery, a hesitation, a change of speaker - but
+	# no comment is ever a word the table follows, and any other note is not read at all
+	var voiced := _voice_marks(text)
+	# An act at a word: the spoken words before its mark, counted as the table counts them
+	for m in st.act_rx.search_all(text):
+		var cue := {"name": m.get_string(1).strip_edges().to_lower(), "si": st.spoken.size()
+			+ _words_before(text, m.get_start())}
+		# ...in a silence, no word comes at it: it is timed from the word before, and how far into the silence it stands
+		var into := quiet_around(text, m.get_start(), m.get_end())
+		if into >= 0.0:
+			cue["quiet"] = into
+		st.cues.append(cue)
+	# A silence: the word it comes before, for what estimates a reading's time ([method TablePlan.estimated_times])
+	for m in st.quiet_rx.search_all(text):
+		st.quiets.append({"si": st.spoken.size() + _words_before(text, m.get_start()),
+			"s": minf(float(m.get_string(1)), QUIET_MOST)})
+	# A chapter at a word, and whether it opens its passage - then it names the chapter of the passage's
+	# own mark (`action`, the index that mark's action is about to take; -1 for words before any mark)
+	for m in st.chapter_rx.search_all(text):
+		var named := " ".join(m.get_string(1).split("\n", false)).strip_edges()
+		if named.is_empty():
+			return
+		var n_before := _words_before(text, m.get_start())
+		st.chapters.append({"name": named, "si": st.spoken.size() + n_before, "opens": n_before == 0,
+			"action": st.actions.size() if not kind.is_empty() else -1})
+	var tail_quiet := quiet_at_end(text)
+	var lead_quiet := quiet_at_start(text)
+	text = Manuscript._rx(Manuscript.COMMENT).sub(text, "", true).strip_edges()
+	if not kind.is_empty():
+		if not TableActions.source_of(kind).is_empty():
+			st.source = TableActions.source_of(kind)
+		var card := int((p as Dictionary)["card"])
+		var last := maxi(int((p as Dictionary).get("last", card)), card)
+		var takes := TableActions.takes_from_source(kind)
+		var dur := TableActions.rest_of(kind, st.showing, takes and not st.moved,
+			bool((TableActions.SOURCES[st.source] as Dictionary)["pushes"]), last - card + 1)
+		st.actions.append({"kind": kind, "card": card, "last": last, "after": st.spoken.size(), "dur": dur, "tail": tail_quiet,
+			"lead": lead_quiet})
+		st.speak.append("<!-- action-hold: %s -->" % String.num(dur, 2))
+		st.moved = st.moved or takes
+		if TableActions.shows(kind):
+			st.showing = true
+		elif TableActions.ends(kind) or (st.showing and TableActions.REGISTRY[kind]["lays"]):
+			st.showing = false
+		if TableActions.takes_card(kind) and not TableActions.names_beat(kind) and not TableActions.names_event(kind):
+			st.cards = maxi(st.cards, last)
+	if kind.is_empty() and text.is_empty():
+		return
+	st.out_passages.append({"kind": kind, "card": int((p as Dictionary)["card"]),
+		"last": int((p as Dictionary).get("last", (p as Dictionary)["card"])), "text": text})
+	for w in text.split(" ", false):
+		for piece in String(w).split("\n", false):
+			var n := TabletScript.norm(piece)
+			if not n.is_empty():
+				st.spoken.append(n)
+	if not text.is_empty():
+		# after the rest, so the rest stays on a word of the voice that spoke last
+		if st.who != Manuscript.NARRATOR and Manuscript.speaker_of_line(voiced.get_slice("\n", 0)).is_empty() \
+			and not TableActions.names_event(kind):
+			st.speak.append("<!-- speaker: %s -->" % Manuscript.NARRATOR)
+		st.speak.append(voiced)
+		st.who = Manuscript.NARRATOR
+		for line in voiced.split("\n"):
+			var cued := Manuscript.speaker_of_line(String(line))
+			if not cued.is_empty():
+				st.who = cued
+
+
 
 
 ## How far into a silence a mark from [param from] to [param to] in [param text] stands: the seconds of the quiet marks between
@@ -418,23 +441,15 @@ static func chapters(body: String, words: Array) -> Array:
 ## whole and written back to its passages): `[{kind, card, last, text}]`, the first the words before any mark (kind ""), each
 ## after it a mark's verb and the words up to the next. `split(compose(p))` gives back `p`'s marks and words, each stripped.
 static func split(script: String) -> Array:
-	var mark := _rx(mark_pattern())
 	var out: Array = []
-	var cur := {"kind": "", "card": 0, "last": 0, "lines": []}
-	for line in script.split("\n"):
-		var m := mark.search(line)
-		if m == null:
-			(cur["lines"] as Array).append(line)
+	var cur := {"kind": "", "card": 0, "last": 0}
+	for b in ScriptGrammar.blocks(script, ScriptGrammar.grammar("", CardReading), true):
+		var blk: Dictionary = b
+		if String(blk["kind"]) == "table":
+			cur = {"kind": String(blk["verb"]), "card": int(blk["card"]), "last": int(blk["last"])}
 			continue
+		cur["text"] = String(blk["text"]).strip_edges()
 		out.append(cur)
-		var num := m.get_string(2)
-		var to := m.get_string(3)
-		var card := int(num) if not num.is_empty() else 0
-		cur = {"kind": m.get_string(1), "card": card, "last": int(to) if not to.is_empty() else card, "lines": []}
-	out.append(cur)
-	for p in out:
-		(p as Dictionary)["text"] = "\n".join(PackedStringArray((p as Dictionary)["lines"])).strip_edges()
-		(p as Dictionary).erase("lines")
 	return out
 
 

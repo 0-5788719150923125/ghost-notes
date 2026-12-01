@@ -247,7 +247,7 @@ func lit() -> Array:
 	return out
 
 
-## The desk's things that make a sound of their own: the receiver, its hiss and storms ([DispatchSounds]).
+## The desk's things that make a sound of their own: the receiver, its hiss and storms ([Synth], data/sounds/dispatch.json).
 func heard() -> Array:
 	return [{"key": "receiver", "name": String((PropMakes.ROLES["receiver"] as Dictionary)["label"])}] if _rows != null else []
 

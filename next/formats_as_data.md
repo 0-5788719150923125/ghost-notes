@@ -3,9 +3,10 @@
 **Status.** Under way; at a glance in next/formats_matrix.md. Every format is a definition in `data/formats/` on the plain `Format` (docs.py `check_no_format_scripts`),
 assembled from parts by key (docs/formats.md, docs/parts.md): what one shows differently is a part answering another's question
 (`Format.answerer`), one part reaching another by its key (`Format.part_by`), the document told to every part once per change
-(`took_document`), the note's own settings of its parts on the Format card (`PartRows`). What remains, by size: the script readers
-still in a format's folder onto `ScriptWalk` (the letter's `LetterScript` 1,303 lines, the tablet's `TabletScript` 1,062, the
-lesson's `DeskScript` 567, the table's `CardReading` 456); the act engines onto `Work` (its acts reader is `Work`'s - `_take_acts`, `_resolve`, a drink -
+(`took_document`), the note's own settings of its parts on the Format card (`PartRows`). Every script reader reads on `ScriptWalk`
+(`blocks` on its grammar's options, `each_block` handing each mark and block to its handler with the reader's own state); what
+stays in a reader is its own walk's state and what it makes (the letter's pen plan, the tablet's pages, the lesson's layout).
+What remains, by size: the act engines onto `Work` (its acts reader is `Work`'s - `_take_acts`, `_resolve`, a drink -
 each table-only step a member's hook: `work_track_taken`, `work_resolve`, `work_resolved`, `work_keeps_still`, `work_more_tracks`,
 `work_acts_read`; `TableWork` keeps the table's hand, pen and placing; Studio's verbs move by laws as data, `VerbLaws`, made into
 motion by `HandActs`' 463 and laid on a surface by its layer, and what the hands hold is posed by `Work` through its member
@@ -13,8 +14,8 @@ motion by `HandActs`' 463 and laid on a surface by its layer, and what the hands
 desk is: `DeskLookPart`'s rows - its number with a Roll, its cards' words, and the things and makes the Props card ticks, kept on
 the generic rows and not drawn - a note's old `format:` keys taken into its `parts` once, by the row's `was`; `DeskRows` is what
 the Props card asks of them. Left: `WorldRows` 779, `LetterRows` 413, `DispatchRows` 390, `PopupRows` 179 - a format's pipeline
-rows, its seed, its makes); the big parts cut into primitives (`TablePart` 2,905, `DeskPart` 1,972, `BookPart` 1,538: pages, leaves,
-the page drawn - its framing is `BookCameraPart`'s, a part of every book's definition); then step 6's other rules and step 7.
+rows, its seed, its makes); the big parts cut into primitives (`TablePart` 2,905, `DeskPart` 1,972; the book's are done: pages,
+the bound book, the page drawn and its framing, each a part of every book's definition); then step 6's other rules and step 7.
 
 ## Next
 
@@ -40,8 +41,7 @@ the page drawn - its framing is `BookCameraPart`'s, a part of every book's defin
    Dispatch and Studio (`ScriptWalk` and Studio's `ActMarks`), its card (`DispatchRows`) folded into the generic card of what a note
    may set (`PartRows` on the Format card: each part's FIELDS row marked `note`, a num with its `range`, a bool or a choice, kept in
    the block's `parts` and laid over the definition's settings live by `Format.take_note`; the camera's pacing and the light's
-   exposure are marked) - its seed `DispatchPart`'s row, its makes and its document still the Dispatch card's - its synthesizer (`DispatchSounds`) recipes
-   (step 7), its screens' faces (`DispatchScreens`: the phones', the chart, the dial) drawn layouts as data - what an agent would
+   exposure are marked) - its seed `DispatchPart`'s row, its makes and its document still the Dispatch card's - its screens' faces (`DispatchScreens`: the phones', the chart, the dial) drawn layouts as data - what an agent would
    otherwise need new code to make a desk of its own.
 2. **Studio** - its verbs move by closed-form laws as data (`VerbLaws`: a law a row of named formula terms over the act's time -
    `strokes`, `circles`; taps a schedule each roll drawn from its own number; each verb's row names its law and sets its numbers,
@@ -94,13 +94,15 @@ the page drawn - its framing is `BookCameraPart`'s, a part of every book's defin
    action's beat, the hand's rest, a named spot, a thing held up, the table's top, the cloths' shades). A member reaches it as its
    `tw`; anything else by `TableWork.of(work)`.
 5. **The reading formats** (book, notebook, tablet, comic, full, auto, likeness) - definitions of page and follower parts (the 3D ones,
-   the book base and the tablet, already see through the world part). The book family is definitions on the plain `Format`: the
-   book is a part (`BookPart`), and the notebook's and the pop-up book's are parts beside it that answer its questions (`book_*`:
-   its layout, paper, ink, leaf, views, turn; `BookPart._answer`, each asked once), reaching what it has built through the format
-   (`the_book`), never its class; what they share is `BookKit`. A document is read by the format, once per change, and each part
-   told which of its keys changed (`FormatPart.took_document`). Next: the book cut into the primitives every reading format needs -
-   pages typeset from the document (a layout chosen by a row), the bound book (stacks, leaves, the turn), the page drawn (paper,
-   ink, the lit word) and the framing (wide and close views as rows) - then the tablet and the comic onto them. The comic, the
+   the book base and the tablet, already see through the world part). The book family is definitions on the plain `Format`, each
+   the book's primitives: its pages typeset from the document (`BookPagesPart`, `book_pages`: the layout its row `layout` names -
+   print, hand, popup - and the voice followed across them), the book bound (`BoundBookPart`, `bound_book`: desk, case, cover,
+   stacks, leaves, the turn and the opening), the page drawn (`BookPagePart`, `book_page`: paper, ink, the lit word, pictures and
+   sketches, the page targets) and its framing (`BookCameraPart`, `book_camera`). The notebook's and the pop-up book's parts stand
+   beside them and answer their questions (`book_*`: a layout's hand, paper, ink, leaf, views, turn; each primitive's `_answer`,
+   each asked once), reaching them through the format (`the_pages`, `the_bound_book`, `the_page`), never by class; what they share
+   is `BookKit` (a session's paper, ink and cloth, `BookKit.roll`). A document is read by the format, once per change, and each
+   part told which of its keys changed (`FormatPart.took_document`). Next: the tablet and the comic onto those primitives. The comic, the
    tablet and the likeness are definitions too, each one part (`ComicPart`, drawn on a canvas of its own in its format's;
    `TabletReadingPart`; `LikenessPart`), made by `scripts/format_to_part.py`: what a format script read of `Format` forwarded to its
    part's `format`, its contract supers dropped. Dispatch (`DispatchPart`, last in its definition: its own work before the parts'
@@ -114,10 +116,13 @@ the page drawn - its framing is `BookCameraPart`'s, a part of every book's defin
    `check_no_format_scripts` (no script extends `Format`, and a format's folder - where a part of `FormatPart.PARTS` lives, but
    `world/` - defines no laws, verbs, act reader or scheduler, `ENGINE_DEFINES`). Next as each lands: no act engine (`extends
    Work`) in a format's folder once `TableWork` is members.
-7. **Everything else as data**: what is heard round a scene (`Soundscape`, the Environment's sound elements: its synthesizer is an
-   engine of its own already, `SoundscapeSynth`, for its kinds to become recipes on), what drifts and lights
-   the air (`Effects`, fog, shafts), the sound generators (`SoundEffects`, `WorkSounds`, `DispatchSounds`, `ContactSounds`, the music
-   host's parts), how words are said (`DeliveryBank`, inflection's rules) - each a generic engine with a schema, its specifics rows
+7. **Everything else as data**: what is heard as a show plays is ONE real-time synthesizer, `Synth` (world/), its sounds recipes in
+   `data/sounds/` (a set a file: the desk's, the table's work, the hands' room; a recipe's `play` a row of `Synth.PLAYS` - voices,
+   tones, a Doppler pass, a Jovian storm, a printer, a scrape, a set-down, a hit...). Next on it: the Environment's sound kinds
+   (`SoundscapeSynth` 1,960, an engine of its own: wind and its eddies, water, rain, fire, a ride, a stream, insects, the creatures'
+   calls - each as recipes on `Synth`'s plays, its `Band` and `Call` its primitives), then the hands' sounds where the music host
+   makes them (`contact.py`) and `SoundEffects`' offline patches meeting the same recipes. What drifts and lights the air (`Effects`,
+   fog, shafts), the music host's parts, how words are said (`DeliveryBank`, inflection's rules) - each a generic engine with a schema, its specifics rows
    or JSON; a true algorithm a named primitive the data chooses and sets, never code in data.
 
 Each step leaves every format working and its tests green; the tests it reaches run as it lands, the whole suite once at the end.
