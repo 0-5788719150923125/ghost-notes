@@ -75,7 +75,7 @@ func _run() -> void:
 	subs._process(DT)
 	format.advance(Spectrum.current, DT, 1.0)
 	var tm := format.part_by("table") as TablePart
-	var tg: TableGame = tm._work.game
+	var tg: TableGame = tm._tw.game
 	_check(tg != null, "a table with a session has a game on it")
 	if tg == null:
 		_end(dir)

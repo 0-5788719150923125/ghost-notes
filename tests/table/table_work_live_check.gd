@@ -227,7 +227,7 @@ func _worked() -> void:
 	var steamy := 0
 	for t in [5.0, 31.0, 77.0, 140.0]:
 		_posed(t)
-		var p: Dictionary = w.air._plumes[0] if not (w.air._plumes as Array).is_empty() else {}
+		var p: Dictionary = TableWork.of(w).air._plumes[0] if not (TableWork.of(w).air._plumes as Array).is_empty() else {}
 		if p.is_empty():
 			break
 		# (a headless run's MultiMesh hands back nothing: the plume's own record of each puff)
@@ -237,11 +237,12 @@ func _worked() -> void:
 				alive += 1
 		if alive > 0:
 			steamy += 1
-	var why := "no plume" if (w.air._plumes as Array).is_empty() else "a pool of %d" % int((w.air._plumes[0] as Dictionary)["n"])
+	var why := "no plume" if (TableWork.of(w).air._plumes as Array).is_empty() else "a pool of %d" \
+		% int((TableWork.of(w).air._plumes[0] as Dictionary)["n"])
 	_ok(steamy == 4, "the brew's steam rises at %d of 4 moments looked at (%s)" % [steamy, why])
 	# A trail: the puffs in the air born no further apart than a trail's spacing - those young enough to be seen whole
-	if not (w.air._plumes as Array).is_empty():
-		var p: Dictionary = w.air._plumes[0]
+	if not (TableWork.of(w).air._plumes as Array).is_empty():
+		var p: Dictionary = TableWork.of(w).air._plumes[0]
 		var look: Dictionary = p["look"]
 		var spacing := float(look["size"]) * 0.001 * 0.5 / float(look["rise"])
 		var young := float(p["life"]) * 0.75 * 0.45
@@ -265,7 +266,7 @@ func _worked() -> void:
 	# The tip is the pour: its stream while it flows and not after, the jar emptier and the brew fuller; the brew its new color
 	# once poured
 	var pour := _run_of("pour-ink")
-	var ph: TablePhysics = w.physics
+	var ph: TablePhysics = TableWork.of(w).physics
 	var ink := -1
 	var brew := -1
 	for li in ph.liquids.size():
@@ -315,17 +316,17 @@ func _worked() -> void:
 	else:
 		_ok(false, "the pestle has no shade to follow it")
 	# the cue's burst and the hatchlings' huffs have their particles
-	var air = w.air._air
+	var air = TableWork.of(w).air._air
 	var bursts: Array = air.bursts if air != null else []
 	var counts: Array = bursts.map(func(b: Dictionary) -> int: return ((b["layer"] as Dictionary)["mm"] as MultiMesh).instance_count)
 	_ok(counts.size() == 2 and int(counts[0]) > 0 and int(counts[1]) > 0, "the cue's burst and the huffs' puffs were not born: %s"
 		% str(counts))
-	_ok(not (w.air._huffs as Array).is_empty(), "the hatchlings never huff in an hour")
+	_ok(not (TableWork.of(w).air._huffs as Array).is_empty(), "the hatchlings never huff in an hour")
 
 
 func _seek() -> void:
 	var w = format._work
-	var ph: TablePhysics = w.physics
+	var ph: TablePhysics = TableWork.of(w).physics
 	var grind := _run_of("grind")
 	if grind.is_empty() or ph == null:
 		_ok(false, "the seek: no grind, or no physics, to scrub back over")
@@ -529,7 +530,7 @@ func _restarted() -> void:
 	Director.intro_hold = was_hold
 
 
-## What a hand lays down rests ([constant TableWork.LAID_REST]): a jar brought back down to the table and taken up by the next act
+## What a hand lays down rests ([constant Work.LAID_REST]): a jar brought back down to the table and taken up by the next act
 ## lies there first, on the reading's schedule and on the rehearsal `act` checks alike; one set `down` likewise. The control: a
 ## jar lowered in the air, over a cauldron, goes straight on into its pour.
 func _laid_rests() -> void:
@@ -541,19 +542,19 @@ func _laid_rests() -> void:
 		{"name": "after-down", "beat": 1, "about": "x", "length": 2,
 			"tracks": [{"thing": "jar", "law": "path", "keys": [{"at": 0.0}, {"at": 1.0, "by": [0, 3, 0]}]}]}]}
 	_build(acts)
-	var w: TableWork = format._work
+	var w: Work = format._work
 	var gap := float(_run_of("again").get("t0", 0.0)) - float(_run_of("lay").get("t1", 0.0))
 	var gap_down := float(_run_of("after-down").get("t0", 0.0)) - float(_run_of("again").get("t1", 0.0))
-	_ok(gap >= TableWork.LAID_REST - 0.01,
+	_ok(gap >= Work.LAID_REST - 0.01,
 		"a jar brought down to the table lies %.2f s before its next act takes it up (at least %.1f)"
-		% [gap, TableWork.LAID_REST])
-	_ok(gap_down >= TableWork.LAID_REST - 0.01, "a jar set `down` lies %.2f s before its next act" % gap_down)
+		% [gap, Work.LAID_REST])
+	_ok(gap_down >= Work.LAID_REST - 0.01, "a jar set `down` lies %.2f s before its next act" % gap_down)
 	var times: Dictionary = w.rehearse(0.0)
 	var again_at := float((times["again"] as Array)[0]) - float((times["lay"] as Array)[1])
-	_ok(again_at >= TableWork.LAID_REST - 0.01, "the rehearsal `act` checks gives it the same rest (%.2f s)" % again_at)
+	_ok(again_at >= Work.LAID_REST - 0.01, "the rehearsal `act` checks gives it the same rest (%.2f s)" % again_at)
 	_build(_acts())
 	var air := float(_run_of("pour-ink").get("t0", 0.0)) - float(_run_of("fetch-jar").get("t1", 0.0))
-	_ok(air < TableWork.LAID_REST * 0.5, "the control: a jar lowered in the air rests %.2f s before its pour" % air)
+	_ok(air < Work.LAID_REST * 0.5, "the control: a jar lowered in the air rests %.2f s before its pour" % air)
 
 
 func _control() -> void:
@@ -561,8 +562,8 @@ func _control() -> void:
 	var w = format._work
 	# ...and no stream shown (a stream's node is made with the table, hidden, so the GPU has what it needs before a first drip -
 	# TablePhysics._drawn_nodes)
-	_ok((w.acts as Array).is_empty() and (w.runs as Array).is_empty() and (w.physics == null
-			or (w.physics._streams as Array).all(func(n: Node) -> bool: return not (n as MeshInstance3D).visible)),
+	_ok((w.acts as Array).is_empty() and (w.runs as Array).is_empty() and (TableWork.of(w).physics == null
+			or (TableWork.of(w).physics._streams as Array).all(func(n: Node) -> bool: return not (n as MeshInstance3D).visible)),
 		"the control: a table with no acts schedules work - %d acts, %d runs"
 			% [(w.acts as Array).size(), (w.runs as Array).size()])
 	_posed(300.0)

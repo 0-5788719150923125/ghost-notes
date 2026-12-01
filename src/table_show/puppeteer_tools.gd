@@ -8,10 +8,10 @@ class_name PuppeteerTools
 ##
 ##   parts    the table as it is set, and what on it can be worked: each thing, whether it may be moved
 ##            whole, its named parts - joints, points (where each is on the table now), states, what each
-##            runs and emits ([method TableWork.parts_report])
+##            runs and emits ([method Work.parts_report])
 ##   act      acts put into the draft - one of the same name is replaced - each answered with what it does:
 ##            how long, how far and how fast each moving thing goes, anything passing through anything
-##            ([method TableWork.check]), and what of it could not be kept, and why. Every act of a call is
+##            ([method Work.check]), and what of it could not be kept, and why. Every act of a call is
 ##            checked on one table ([method TablePreview.work_checks]): the table stands for the first call,
 ##            its acts are bound again for each after ([method TablePart.rework]), and what is in things is
 ##            baked again only from where the draft changes ([method TablePhysics.replan])

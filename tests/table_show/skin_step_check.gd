@@ -464,12 +464,12 @@ func _painter() -> void:
 		== ["the-bar"],
 		"a painted act carries the layers it lays, kept through its sanitizer: %s" % [lacts.map(func(x: Dictionary) -> Variant: return x.get("layers"))])
 	var words := [{"name": "the-bar", "si": 4}, {"name": "nothing-here", "si": 9}]
-	var bound := TableWork.resolve_cues(words, lacts)
+	var bound := Work.resolve_cues(words, lacts)
 	_ok(String((bound[0] as Dictionary)["name"]) == String((lacts[1] as Dictionary)["name"]),
 		"a cue naming a layer starts the act laying it: %s" % str(bound[0]))
 	for x in lacts:
 		(x as Dictionary)["name"] = String((x as Dictionary)["name"]) + "-again"
-	var rebound := TableWork.resolve_cues(words, lacts)
+	var rebound := Work.resolve_cues(words, lacts)
 	_ok(String((rebound[0] as Dictionary)["name"]) == String((lacts[1] as Dictionary)["name"]) and String(words[0]["name"])
 		== "the-bar",
 		"acts renamed by a repaint start from the same words, not a byte of them changed: %s" % str(rebound[0]))

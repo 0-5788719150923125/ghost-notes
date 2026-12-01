@@ -6,12 +6,12 @@ class_name WorldRows
 ##
 ## THE STUDIO'S SOUNDS ARE THE PIPELINE'S ([method pipeline]): one row for each act of the episode up now (its script, written by
 ## Table's reader with the hands' act marks in it, [ActMarks]), made on the music host from the act's motion ([ContactSounds],
-## hosts/music/contact.py) - planned from the episode's take as the playing studio plans them ([ActPlan]: the same acts, placed on
-## the same words, made as long), so what an export plays is what was made here. Each is made on its own as soon as it is missing
-## (after a restart, a refine, a take); a row's ⟳ makes ANOTHER TAKE of its act - the hands do it again, another performance, and
-## its sound is made from that (`takes` in the Format card's block, [method ActMarks.with_takes]); the take before is kept. The
-## playing studio takes a new take at once ([method _publish_live]). The episode's script and take are read when they change on
-## the disk ([FileWatch]), never looked at on a clock.
+## hosts/music/contact.py) - planned from the episode's take as the playing studio plans them ([HandsWork]: the same acts, placed
+## on the same words, made as long), so what an export plays is what was made here. Each is made on its own as soon as it is
+## missing (after a restart, a refine, a take); a row's ⟳ makes ANOTHER TAKE of its act - the hands do it again, another
+## performance, and its sound is made from that (`takes` in the Format card's block, [method ActMarks.with_takes]); the take
+## before is kept. The playing studio takes a new take at once ([method _publish_live]). The episode's script and take are read
+## when they change on the disk ([FileWatch]), never looked at on a clock.
 ##
 ## THE STUDIO'S THINGS ARE THE PIPELINE'S TOO: a row for each (the camera, its tripod, the ring light, the microphone, the blocks,
 ## the brush, the green screen), each a make an agent designs for this note ([RoleDesign]) and the library holds - Generate
@@ -154,15 +154,15 @@ func _process(_delta: float) -> void:
 		_plan()
 
 
-## The acts and their sounds planned on a worker as the playing studio plans them ([method ActPlan.of_take], [method
-## ActPlan.made_of]): from the episode's script, the block's words and takes, the set as it stands, the episode's take (its words
-## and bookend) and the head performed on it (the show's phrases and the Camera card's head camera, read as it is planned) - each
-## sound made where what its act holds is drawn, pushed clear - so every window an export plays is made here.
+## The acts and their sounds planned on a worker as the playing studio plans them ([method HandsWork.of_take], [method
+## HandsWork.made_of]): from the episode's script, the block's words and takes, the set as it stands, the episode's take (its
+## words and bookend) and the head performed on it (the show's phrases and the Camera card's head camera, read as it is planned) -
+## each sound made where what its act holds is drawn, pushed clear - so every window an export plays is made here.
 func _plan() -> void:
 	_planned_v = _plan_v
 	var marks: Dictionary = (_knobs["marks"] as Dictionary).duplicate(true)
 	var takes: Dictionary = (_knobs["takes"] as Dictionary).duplicate(true)
-	_acts = ActPlan.acts_of(_marks_reader(), _script, marks, takes)["acts"]
+	_acts = HandsWork.acts_of(_marks_reader(), _script, marks, takes)["acts"]
 	_plan_box = {}
 	var box := _plan_box
 	var script := _script
@@ -173,10 +173,10 @@ func _plan() -> void:
 	var feel: Dictionary = _panel.head_feel() if live else HeadPlan.feel_of([])
 	_plan_task = WorkerThreadPool.add_task(func() -> void:
 		var words: Array = take.get("words", [])
-		var plan := ActPlan.of_take(_marks_reader(), script, marks, takes, words,
+		var plan := HandsWork.of_take(_marks_reader(), script, marks, takes, words,
 			float(take.get("intro", ShowFeed.INTRO_DEFAULT)),
 			float(take.get("outro", ShowFeed.OUTRO_DEFAULT)))
-		box.merge(ActPlan.made_of(plan, geo, ActPlan.head_of(script, words, bank, geo, feel)), true))
+		box.merge(HandsWork.made_of(plan, geo, HeadPart.head_of(script, words, bank, geo, feel)), true))
 
 
 ## The episode up now's folder watched for its script and its take changing ([FileWatch]): looked at again once it is another

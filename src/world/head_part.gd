@@ -3,7 +3,7 @@ class_name HeadPart
 
 ## HeadPart - the world's eye as a person's head, performed over the words (next/studio.md; next/formats_as_data.md), a part any
 ## format with a world and a set names: the show's own phrases ([HeadBank], the document's `head`) and the phrases its script
-## calls ([HeadMarks]) made into one plan ([method ActPlan.head_of], [HeadPlan]) round the set's listener (its `geo`), a move's
+## calls ([HeadMarks]) made into one plan ([method head_of], [HeadPlan]) round the set's listener (its `geo`), a move's
 ## look at the lens or the flip screen aimed where they stand; each frame the world's eye ([member Format.world_camera]) put where
 ## the plan has the eyes, aimed where the Camera card's row `camera` rests them (its Tilt and Pan) and turned as a person looking
 ## a paused show over turns it ([FreeLook], [method look_by]; never in a render). How gently it is performed is that row's (Reach,
@@ -133,7 +133,7 @@ func _read_document() -> void:
 ## flip screen aimed where they are on this set - every part that keeps clear of the eye told where it changed.
 func _place(words: Array) -> void:
 	_head_feel = _feel()
-	var head := ActPlan.head_of(_source, words, _bank, format.world_set.get("geo", {}), _head_feel)
+	var head := head_of(_source, words, _bank, format.world_set.get("geo", {}), _head_feel)
 	if head != _head:
 		_head = head
 		for p in format.parts:
@@ -159,3 +159,18 @@ func _feel() -> Dictionary:
 	var e := Cameras.entry_of(Cameras.sanitize(cams, true, format.key), String(setting("camera")))
 	_aim_now = Vector2(Cameras.value(e, "tilt"), Cameras.value(e, "pan"))
 	return _feel_now
+
+
+## The head performed for script [param source] as [param words] say it, from the show's phrases [param bank] ([HeadMarks],
+## [HeadPlan]), as gently as [param feel] says, a move's look aimed at the lens or the flip screen where they are on set [param
+## geo]; {} where the show has no phrases (the eye sits in the chair). The card's plan and the scene's alike.
+static func head_of(source: String, words: Array, bank: Array, geo: Dictionary, feel: Dictionary) -> Dictionary:
+	if bank.is_empty():
+		return {}
+	var targets := {}
+	if geo.get("listener") is Transform3D:
+		var lis: Transform3D = geo["listener"]
+		targets["lens"] = lis.affine_inverse() * (geo["lens"] as Vector3)
+		if geo.get("screen_at") is Vector3:
+			targets["screen"] = lis.affine_inverse() * (geo["screen_at"] as Vector3)
+	return HeadMarks.plan(source, words, bank, targets, feel)

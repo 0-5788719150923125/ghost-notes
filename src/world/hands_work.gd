@@ -1,21 +1,27 @@
-extends RefCounted
-class_name ActPlan
+extends WorkMember
+class_name HandsWork
 
-## ActPlan - what a format's hands play, worked out ONE way for its card and its scene (next/formats_as_data.md; what the hands
-## work is the set's, [HandsPart] in its `geo`): [WorldRows] makes the acts' sounds from the episode's take ([method of_take],
-## [method made_of]) and its format's [HandsPart] plays them as the voice is heard, both through these - the acts a script and its
-## Format block give ([method acts_of]), where each begins and ends on the voice's words ([method WordsPart.placed]), how long one
-## that goes on is made ([method horizon]), the head performed on the words ([method head_of]), where each thing is over show time
-## ([method Work.thing_in]: handed from act to act, waiting, carried back), what keeps the held things clear ([method cleared],
-## one push a group as a [ThingTrack]) and each act's sound made from where what it holds is drawn ([method heard]). So a sound
-## the card made is the one the scene plays, and an export hears what was made.
+## HandsWork - what hands nobody sees hold, a member of the one act engine's work ([Work], [WorkMember]): the work poses each
+## thing the hands keep by law `hand` (one track a thing, the whole show long, [method HandsPart.work_acts]) from the hands' acts
+## as they stand ([method took]: each act's motion as made ([HandActs]), where it begins and ends, the set's rests and sizes) -
+## handed from act to act, brought from wherever the act before left it, held swaying while the next waits, carried back
+## ([method Work.held_at]: the latest act that has it winning; the hands' way of handing things on, [method handing]), pushed
+## clear as was worked out ahead ([method cleared], [method push_of]), as big as it is drawn at rest; where no act has it, where
+## it rests. The surfaces the acts touch are laid at the frame's start ([method lay]): the windscreen's fur pressed where the
+## fingertips are, each rig a stroke or a tap sways swayed, the brush's hairs bent, each kept thing marked held or not.
 ##
-## ONE TRACK A THING, SEEN AND HEARD: the push that keeps a group clear is worked out once, ahead, on a worker; the frame looks it
-## up ([method push_of]) and every contact lane and hit of an act holding that group is moved by the same lookup at the show time
-## it sounds ([method heard]) - so a knock pushed clear of the eye is heard where it is drawn. A window's key is the hash of what
-## it is made from, so a window the push moves otherwise is made again and one it leaves as it was is not.
+## ONE TRACK A THING, SEEN AND HEARD: the push that keeps a group clear is worked out once, ahead, on a worker ([method
+## stretches], [method cleared]: one push a group as a [ThingTrack]); the pose looks it up ([method push_of]) and every contact
+## lane and hit of an act holding that group is moved by the same lookup at the show time it sounds ([method heard]) - so a knock
+## pushed clear of the eye is heard where it is drawn. A window's key is the hash of what it is made from, so a window the push
+## moves otherwise is made again and one it leaves as it was is not.
 ##
-## Pure: the same script, block, words, bookend, set and head give the same plan. Gate: tests/studio/studio_track_check.gd.
+## THE TAKE IS PLANNED ONE WAY for the card and the scene ([method of_take], [method made_of]): the acts a script and its Format
+## block give ([method acts_of]), where each begins and ends on the voice's words ([method WordsPart.placed]), how long one that
+## goes on is made ([method horizon]), so a sound the card made is the one the scene plays, and an export hears what was made.
+## Pure: the same script, block, words, bookend, set and head give the same plan.
+##
+## Test: tests/studio/studio_track_check.gd.
 
 ## How far past the show an act that goes on is made before it is made longer (s), and in what steps.
 const HORIZON_SPARE := 20.0
@@ -38,8 +44,156 @@ const FRONT_LEAST := 0.35
 const PUSH_MOST := 0.25
 const PUSH_SPEED := 0.1
 const FUR_CLEAR := 0.01
-## The things kept clear, each group by one push (the blocks a hand holds one on the other).
 
+# the hands' acts as they stand ([method took]): each act's motion, its place, the acts, where each takes each thing up from, what
+# keeps the held things clear, and the set
+var _made: Array = []
+var _t0 := PackedFloat32Array()
+var _t1 := PackedFloat32Array()
+var _acts: Array = []
+var _from := {}
+var _clear: Array = []
+var _stood: Dictionary = {}
+var _v := 0                             # how many times they have been taken
+# what the hands hold at one moment ([method _hold_at]), of which taking and when
+var _held := {}
+var _held_v := -1
+var _held_t := NAN
+# the layers of what the acts touch that draw each frame: a body swayed, the brush's hairs bent
+var _body := BodySurface.new()
+var _brush := BrushTool.new()
+
+
+func work_laws() -> PackedStringArray:
+	return PackedStringArray(["hand"])
+
+
+## The hands' acts as they stand: each act's motion [param made] (null until made), its place [param t0] - [param t1] (show
+## time, INF unknown), the acts [param acts], where each act takes each thing up from [param from] (kept by the caller until the
+## acts move, [method Work.thing_in]), what keeps the held things clear [param clear] ([method cleared]) and the set [param stood]
+## (`rigs`, `geo`).
+func took(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Array, acts: Array, from: Dictionary, clear: Array,
+	stood: Dictionary) -> void:
+	_made = made
+	_t0 = t0
+	_t1 = t1
+	_acts = acts
+	_from = from
+	_clear = clear
+	_stood = stood
+	_v += 1
+
+
+## Law `hand`: thing `thing` where the hands have it at show time [param T] ([method _hold_at]), [param from] where the set has
+## none.
+func work_pose(e: Dictionary, _tau: float, _d: float, T: float, from: Transform3D, _x0: Transform3D,
+	_q0: Vector3) -> Transform3D:
+	return (_hold_at(T)["posed"] as Dictionary).get(String((e["track"] as Dictionary).get("thing", "")), from)
+
+
+## The hands' world as the acts' motions and places stand, as [method Work.thing_in] reads it.
+func scene() -> Dictionary:
+	var geo: Dictionary = _stood.get("geo", {})
+	return Work.handed(_made, _t0, _t1, _acts, geo.get("rests", {}), handing(geo), _from)
+
+
+## Everything the hands hold at show time [param t]: `{posed, held, touches, shake, brushing}` - each kept thing where its act (or
+## its rest) has it: the act's motion as it was made, handed on and swaying ([method Work.held_at]), pushed clear as was worked
+## out ahead ([method push_of]), at its size; each hand on the windscreen (`{track, u, fade}`, null for none); how far each rig a
+## stroke or a tap sways is swayed; and the act holding the brush now (-1 none). Worked out once a moment a taking.
+func _hold_at(t: float) -> Dictionary:
+	if _held_v == _v and _held_t == t:
+		return _held
+	_held_v = _v
+	_held_t = t
+	_held = {"posed": {}, "touches": [null, null], "shake": {}, "brushing": -1}
+	var stood: Dictionary = _stood
+	if stood.is_empty():
+		return _held
+	var rigs: Dictionary = stood["rigs"]
+	var geo: Dictionary = stood["geo"]
+	var things: Dictionary = HandActs.hands_of(geo).get("things", {})
+	var rests: Dictionary = geo["rests"]
+	var tool := HandActs.tool_role(geo, "brush")
+	var touches := [null, null]
+	var shake := {}
+	for role in _body.bases(stood, things):
+		shake[role] = 0.0
+	var sc := scene()
+	var got := Work.held_at(sc, t)
+	var posed: Dictionary = got["held"]
+	var brushing := int((got["by"] as Dictionary).get(tool, -1))
+	for i in mini(_made.size(), _t0.size()):
+		if not Work.act_reaches(sc, i, t):
+			continue
+		var m: Dictionary = _made[i]
+		var u := t - _t0[i]
+		var end := _t1[i]
+		var whole := bool((_acts[i] as Dictionary)["timed"]) and end >= _t0[i] + float(m["secs"]) - 0.05
+		# where it ends the hand lifts and what it brought is carried back - unless the act, made whole, does that itself
+		var lifted := 0.0 if end == INF else clampf((t - end) / ContactSounds.RELEASE, 0.0, 1.0)
+		var held_u := u if (whole or end == INF) else minf(u, end - _t0[i])
+		var hand := String((_acts[i] as Dictionary).get("hand", "right"))
+		var slot := 0 if hand == "left" else 1
+		for tc in m["touches"]:
+			if slot < 2:
+				touches[slot] = {"track": tc, "u": minf(held_u, float(m["secs"])), "fade": 1.0 - lifted}
+			slot += 1
+		for k in (m["shake"] as Dictionary):
+			shake[k] = float(shake.get(k, 0.0)) + Gesture.at((m["shake"] as Dictionary)[k], minf(held_u, float(m["secs"]))) \
+				* (1.0 - lifted)
+	# what is held as clear as was worked out ahead for it ([method keep_clear])
+	for k in posed:
+		var clear := push_of(_clear, String(k), t)
+		if not clear.is_zero_approx():
+			posed[k] = (posed[k] as Transform3D).translated(clear)
+	var scales: Dictionary = geo.get("scales", {})
+	var out := {}
+	for group in kept_of(geo).values():
+		for k in group:
+			if not rigs.has(k):
+				continue
+			# (held, as big as it is drawn at rest: a track carries no size; laid out of shot, it lies still)
+			if posed.has(k):
+				var xf: Transform3D = posed[k]
+				var s := float(scales.get(k, 1.0))
+				out[k] = Transform3D(xf.basis.scaled(Vector3(s, s, s)), xf.origin) if not is_equal_approx(s, 1.0) else xf
+			else:
+				out[k] = rests.get(k, Transform3D())
+	_held = {"posed": out, "held": posed, "touches": touches, "shake": shake, "brushing": brushing}
+	return _held
+
+
+## The surfaces the acts touch at show time [param t], laid as the frame begins (what reads them as it advances - the flip screen
+## the camera's sway - sees them this frame): each kept thing marked held or not, the brush's hairs bent ([method
+## BrushTool.bend]), each rig a stroke or a tap sways swayed about where it stood ([method BodySurface.sway]), the windscreen's
+## fur pressed where the fingertips touch it ([method FurSurface.press]).
+func lay(t: float) -> void:
+	var stood: Dictionary = _stood
+	if stood.is_empty():
+		return
+	var h := _hold_at(t)
+	var rigs: Dictionary = stood["rigs"]
+	var geo: Dictionary = stood["geo"]
+	var things: Dictionary = HandActs.hands_of(geo).get("things", {})
+	var held: Dictionary = h.get("held", {})
+	for group in kept_of(geo).values():
+		for k in group:
+			if rigs.has(k):
+				(rigs[k] as PropRig).held = held.has(k)
+	var tool := HandActs.tool_role(geo, "brush")
+	if rigs.has(tool):
+		var at := int(h["brushing"])
+		_brush.bend(rigs[tool], t, _made[at] if at >= 0 else null, _t0[at] if at >= 0 else INF, _t1[at] if at >= 0 else INF, geo)
+	_body.sway(stood, things, h["shake"])
+	var lis: Transform3D = geo["listener"]
+	for k in things:
+		var row: Dictionary = things[k]
+		if String(row.get("kind", "")) == "ball" and rigs.has(String(row.get("rig", ""))):
+			FurSurface.press(rigs[String(row["rig"])], h["touches"], lis, geo.get("fur_c", lis.origin))
+
+
+# --- the take planned, for the card and the scene alike ----------------------------------------------------------------
 
 ## The acts of [param script] as its Format block's words [param marks] ([method HandsPart.marks_of]) and takes [param takes] have
 ## them: `{parsed, acts}` ([method ActMarks.parse], [method ActMarks.with_takes]).
@@ -87,9 +241,9 @@ static func of_take(reader: ActMarks, script: String, marks: Dictionary, takes: 
 
 
 ## The take's plan [param plan] ([method of_take]) made into motion and sound on set [param geo], the head performed as [param
-## head] ([method head_of]), as the card makes it and the scene plays it: `{made, keys, starts, specs}` - each act's motion
-## ([method ContactSounds.motions]) and its sound's windows ([method ContactSounds.keyed]) made from it as it is heard ([method
-## heard]), where the push that keeps what it holds clear ([method cleared]) moves it. A worker's.
+## head] ([method HeadPart.head_of]), as the card makes it and the scene plays it: `{made, keys, starts, specs}` - each act's
+## motion ([method ContactSounds.motions]) and its sound's windows ([method ContactSounds.keyed]) made from it as it is heard
+## ([method heard]), where the push that keeps what it holds clear ([method cleared]) moves it. A worker's.
 static func made_of(plan: Dictionary, geo: Dictionary, head: Dictionary) -> Dictionary:
 	var acts: Array = plan["acts"]
 	var t0: PackedFloat32Array = plan["t0"]
@@ -116,21 +270,6 @@ static func made_of(plan: Dictionary, geo: Dictionary, head: Dictionary) -> Dict
 	return {"made": made, "keys": keys, "starts": starts, "specs": specs}
 
 
-## The head performed for script [param source] as [param words] say it, from the show's phrases [param bank] ([HeadMarks],
-## [HeadPlan]), as gently as [param feel] says, a move's look aimed at the lens or the flip screen where they are on set [param
-## geo]; {} where the show has no phrases (the eye sits in the chair).
-static func head_of(source: String, words: Array, bank: Array, geo: Dictionary, feel: Dictionary) -> Dictionary:
-	if bank.is_empty():
-		return {}
-	var targets := {}
-	if geo.get("listener") is Transform3D:
-		var lis: Transform3D = geo["listener"]
-		targets["lens"] = lis.affine_inverse() * (geo["lens"] as Vector3)
-		if geo.get("screen_at") is Vector3:
-			targets["screen"] = lis.affine_inverse() * (geo["screen_at"] as Vector3)
-	return HeadMarks.plan(source, words, bank, targets, feel)
-
-
 # --- where each thing is -----------------------------------------------------------------------------------------------
 
 ## The studio as motions [param made], places [param t0] and [param t1] (show time, a value an act), acts [param acts] and set
@@ -148,9 +287,9 @@ static func scene_of(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Array
 ## lagging and lifted less) that sways as one about the held one's middle.
 static func handing(geo: Dictionary) -> Dictionary:
 	return {"come": HandActs.COME, "go": HandActs.GO, "lift": HandActs.CARRY_LIFT, "wait_ease": WAIT_EASE, "lag": HANDOFF_LAG,
-		"pair_lift": HANDOFF_LIFT, "pair": HandActs.pair_of(geo), "pair_box": HandActs._block_box(geo),
-			"drift": HandActs.BRUSH_DRIFT,
-		"held_drift": HandActs.HELD_DRIFT, "held_turn": HandActs.HELD_TURN}
+		"pair_lift": HANDOFF_LIFT, "pair": HandActs.pair_of(geo), "pair_box": PairSurface.box(geo),
+			"drift": BrushTool.DRIFT,
+		"held_drift": PairSurface.HELD_DRIFT, "held_turn": PairSurface.HELD_TURN}
 
 
 # --- keeping the held things clear -------------------------------------------------------------------------------------
@@ -202,7 +341,7 @@ static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 		var group := String(sp["group"])
 		var from := float(sp["from"])
 		var to := float(sp["to"])
-		var box: AABB = HandActs._block_box(geo) if group == HandActs.pair_thing(geo) else geo.get("brush_box", AABB())
+		var box: AABB = PairSurface.box(geo) if group == HandActs.pair_thing(geo) else geo.get("brush_box", AABB())
 		var roles: Array = kept_of(geo).get(group, [])
 		var tracks: Array = []
 		for k in roles:
@@ -221,19 +360,19 @@ static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 			if geo.get("fur_c") is Vector3:
 				volumes.append({"kind": "ball", "at": geo["fur_c"], "r": reach + FUR_CLEAR, "window": CLEAR_AHEAD,
 					"speed": PUSH_SPEED})
-			volumes.append({"kind": "set_down", "way": Vector3.UP, "clear": HandActs.BLOCK_CLEAR, "window": 0.3,
+			volumes.append({"kind": "set_down", "way": Vector3.UP, "clear": PairSurface.BLOCK_CLEAR, "window": 0.3,
 				"speed": PUSH_SPEED})
 		elif geo.get("fur_c") is Vector3 and box.size.length() > 0.0:
-			volumes.append({"kind": "ball", "at": geo["fur_c"], "r": reach + HandActs.BRUSH_CLEAR,
-				"window": HandActs.BRUSH_WINDOW,
-				"speed": HandActs.BRUSH_SPEED})
+			volumes.append({"kind": "ball", "at": geo["fur_c"], "r": reach + BrushTool.CLEAR,
+				"window": BrushTool.WINDOW,
+				"speed": BrushTool.SPEED})
 		ThingTrack.kept_out(tracks, volumes)
 		out.append({"sig": sp["sig"], "group": group, "roles": roles, "from": from, "to": to, "track": tracks[0]})
 	return out
 
 
 ## How far thing [param k] is pushed clear at show time [param t] by what [param clear] ([method cleared]) worked out: zero where
-## no stretch of it holds it. A lookup - the frame's and the sound's.
+## no stretch of it holds it. A lookup - the pose's and the sound's.
 static func push_of(clear: Array, k: String, t: float) -> Vector3:
 	for c in clear:
 		if t >= float((c as Dictionary)["from"]) and t <= float((c as Dictionary)["to"]) \
@@ -248,6 +387,19 @@ static func eye_in(head: Dictionary, geo: Dictionary, t: float) -> Vector3:
 	if head.is_empty() or not (geo.get("listener") is Transform3D):
 		return (geo["eye"] as Transform3D).origin
 	return (geo["listener"] as Transform3D) * (HeadPlan.pose_at(head, t)["eyes"] as Vector3)
+
+
+## The groups the set's hands keep clear, by name, each its roles: the pair (its two, [method HandActs.pair_of]) and each tool a
+## hand brings ([method HandActs.tool_role]).
+static func kept_of(geo: Dictionary) -> Dictionary:
+	var out := {}
+	var pair := HandActs.pair_thing(geo)
+	if not pair.is_empty():
+		out[pair] = HandActs.pair_of(geo)
+	for v in (HandActs.hands_of(geo).get("tools", {}) as Dictionary):
+		var role := HandActs.tool_role(geo, String(v))
+		out[role] = [role]
+	return out
 
 
 # --- heard where it is drawn ---------------------------------------------------------------------------------------------
@@ -268,7 +420,7 @@ static func held_of(m: Variant, geo: Dictionary) -> String:
 
 ## Act motion [param m] placed at [param t0] (show time) as it is heard: its sound ([method HandActs.make]'s `sound`) with every
 ## contact lane's place and every hit's moved by the push on what it holds at the show time it sounds ([method push_of] on [param
-## clear], the very lookup the frame lays on it), turned into the listener's frame of set [param geo] - so it is heard where it is
+## clear], the very lookup the pose lays on it), turned into the listener's frame of set [param geo] - so it is heard where it is
 ## drawn. The sound as made where nothing pushes it (unplaced, holding nothing kept clear, or never pushed): the same lanes, the
 ## same keys.
 static func heard(m: Dictionary, t0: float, clear: Array, geo: Dictionary) -> Dictionary:
@@ -345,17 +497,4 @@ static func heard_all(s: Dictionary, which: Array, clear: Array) -> Dictionary:
 	for i in which:
 		var m: Dictionary = made[int(i)]
 		out[int(i)] = ContactSounds.keyed(heard(m, t0[int(i)], clear, s["geo"]), bool(m.get("open", false)))
-	return out
-
-
-## The groups the set's hands keep clear, by name, each its roles: the pair (its two, [method HandActs.pair_of]) and each tool a
-## hand brings ([method HandActs.tool_role]).
-static func kept_of(geo: Dictionary) -> Dictionary:
-	var out := {}
-	var pair := HandActs.pair_thing(geo)
-	if not pair.is_empty():
-		out[pair] = HandActs.pair_of(geo)
-	for v in (HandActs.hands_of(geo).get("tools", {}) as Dictionary):
-		var role := HandActs.tool_role(geo, String(v))
-		out[role] = [role]
 	return out

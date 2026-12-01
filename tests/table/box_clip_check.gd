@@ -352,7 +352,7 @@ func _chest() -> void:
 	var inside := func(xf: Transform3D) -> int:
 		var n := 0
 		for q in xf * card:
-			n += 1 if TableWork._inside(wood, q + Vector3.UP * 0.0005) else 0
+			n += 1 if Work._inside(wood, q + Vector3.UP * 0.0005) else 0
 		return n
 	var bad := 0
 	var worst := 0

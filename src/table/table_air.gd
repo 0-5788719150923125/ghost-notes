@@ -10,11 +10,15 @@ class_name TableAir
 
 ## The [TableWork] this is a part of: everything read through it is something this part
 ## is handed, and the list of them is what it depends on.
-var w: TableWork:
+var tw: TableWork:
 	get:
 		return null if _work_ref == null else _work_ref.get_ref() as TableWork
 	set(v):
 		_work_ref = null if v == null else weakref(v)
+## ...and the engine it is a part of.
+var w: Work:
+	get:
+		return tw.work if tw != null else null
 var _work_ref: WeakRef = null           # (weak: the work holds this as a member, and a table freed lets both go)
 
 ## The creatures seen as they are heard ([method Soundscape.seen_calls]): how far into a video their
@@ -38,7 +42,7 @@ var _sound := {}              # the table's sound, its creatures' huffs seen ([m
 
 
 func _init(owner: TableWork) -> void:
-	w = owner
+	tw = owner
 
 
 ## What it does in the work ([WorkMember]): the work's sound kept for the huffs, a plume for each part that emits, the cues worked
@@ -113,7 +117,7 @@ func _build_cues() -> void:
 			moments.append(nm)
 			_cues.append({"act": String(a["name"]), "cue": c, "name": nm})
 	# The creatures, seen as they are heard: their huffs' times from the sound's own plan
-	_huffs = Soundscape.seen_calls(_sound, w.format._plan.seed_value, 0.0, HUFFS_UNTIL) if _sound.get("creatures") is Array \
+	_huffs = Soundscape.seen_calls(_sound, tw.format._plan.seed_value, 0.0, HUFFS_UNTIL) if _sound.get("creatures") is Array \
 		else []
 	if not _huffs.is_empty():
 		fxs.append({"kind": "burst", "name": "huffs", "on": "huffs", "look": "smoke", "count": 10, "size": 24.0,
@@ -121,12 +125,12 @@ func _build_cues() -> void:
 		moments.append("huffs")
 	# The puffs a powder raises as it is patted on and swept off ([TablePaint])
 	_paint_bursts = []
-	if w.paint != null and w.paint.raises("mist"):
+	if tw.paint != null and tw.paint.raises("mist"):
 		_paint_bursts.append("mist")
 		fxs.append({"kind": "burst", "name": "paint mist", "on": "paint mist", "look": "mist", "count": 120, "size": 0.9,
 			"speed": 0.5, "spread": 22.0, "life": 1.2, "glow": 0.0, "colors": ["#f4f8ff", "#e8eef4"]})
 		moments.append("paint mist")
-	if w.paint != null and w.paint.raises("dust"):
+	if tw.paint != null and tw.paint.raises("dust"):
 		_paint_bursts.append("dust")
 		# (one faint cloud of many soft puffs laid over each other, never a few bright ones, nor puffs that
 		# wander in loops: it billows out a little and sinks)
@@ -136,8 +140,8 @@ func _build_cues() -> void:
 	if not fxs.is_empty():
 		var made_fx := Effects.sanitize(fxs, [], [], moments)
 		if not made_fx.is_empty():
-			_air = Effects.build(made_fx, w.format._air_stage(), hash([w.format._plan.seed_value, "work cues"]))
-			w._root.add_child(_air.root)
+			_air = Effects.build(made_fx, tw.format._air_stage(), hash([tw.format._plan.seed_value, "work cues"]))
+			tw._root.add_child(_air.root)
 
 
 # --- what smokes and pours --------------------------------------------------------------------
@@ -155,7 +159,7 @@ func _plume(wi: int, e: Dictionary) -> Dictionary:
 	var thick := clampf(float(e["rate"]) / rate, Motions.TRAIL_THIN, 1.0)
 	var life := float(look["life"])
 	var n := mini(Motions.MAX_PUFFS, int(ceil(rate * life * 1.25)) + 2)
-	var layer := Effects._sprites(n, Effects.SMOKE_SHADER, w._root)
+	var layer := Effects._sprites(n, Effects.SMOKE_SHADER, tw._root)
 	var mat: ShaderMaterial = layer["mat"]
 	mat.set_shader_parameter("posed", false)
 	mat.set_shader_parameter("shape", int(Effects.SHAPES["puff"]))
@@ -203,7 +207,7 @@ func _plume_heat(p: Dictionary, t: float) -> float:
 func _tick_plume(p: Dictionary, t: float) -> void:
 	var mm: MultiMesh = (p["layer"] as Dictionary)["mm"]
 	var mat: ShaderMaterial = (p["layer"] as Dictionary)["mat"]
-	var wind: Dictionary = w.format._wind if Winds.blows(w.format._wind) else {}
+	var wind: Dictionary = tw.format._wind if Winds.blows(tw.format._wind) else {}
 	mat.set_shader_parameter("show_time", t)
 	if not wind.is_empty():
 		var c := Winds.carried(wind, t)
@@ -220,8 +224,8 @@ func _tick_plume(p: Dictionary, t: float) -> void:
 	var heat := _plume_heat(p, t)
 	var strength := float(w.value("w%d:emit" % wi, t)) * heat
 	var from := w._world_of((w.works[wi] as Dictionary)["node"]) * (p["point"] as Vector3)
-	if w.format._plan.cam_base.origin != Vector3.ZERO:
-		strength *= smoothstep(PLUME_LENS.y, PLUME_LENS.x, from.distance_to(w.format._plan.cam_base.origin))
+	if tw.format._plan.cam_base.origin != Vector3.ZERO:
+		strength *= smoothstep(PLUME_LENS.y, PLUME_LENS.x, from.distance_to(tw.format._plan.cam_base.origin))
 	p["strength"] = strength
 	var phase := float(p["phase"])
 	var salt := int(p["salt"])
@@ -262,18 +266,18 @@ func plan_cues() -> void:
 	var moments := {}
 	for c in _cues:
 		moments[String(c["name"])] = []
-	if w.paint != null:
+	if tw.paint != null:
 		for look in ["dust", "mist"]:
 			if not _paint_bursts.has(look):
 				continue
 			var puffs: Array = []
-			for dd in w.paint.dust(look):
+			for dd in tw.paint.dust(look):
 				puffs.append({"t": float(dd["t"]), "dur": 0.12 if look == "dust" else 0.3, "from": "point", "card": -1,
 					"path": [[float(dd["t"]), Transform3D(dd["basis"] as Basis, dd["p"] as Vector3)]]})
 			moments["paint " + look] = puffs
 	if not _huffs.is_empty():
 		# each where its body is: to its side, past the far edge, further when it is far
-		var bounds: AABB = w.format._furniture.get("bounds", AABB(Vector3(-0.95, -0.05, -0.4), Vector3(1.9, 0.05, 0.85)))
+		var bounds: AABB = tw.format._furniture.get("bounds", AABB(Vector3(-0.95, -0.05, -0.4), Vector3(1.9, 0.05, 0.85)))
 		var huffs: Array = []
 		for h in _huffs:
 			var hd: Dictionary = h

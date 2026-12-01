@@ -1,0 +1,49 @@
+{
+	"label": "The Dispatch desk",
+	"blurb": "The Dispatch desk (DispatchSet): the terminal and keyboard in the middle, the radio's things at one end and the phones, the printer and the lamp at the other - the desk mirrored by its number - each end moved a little as one and each big thing turned a little off its place.",
+	"stand": {
+		"mirror": 0.5,
+		"fixed": {
+			"case": [[0.0, -0.24], 0.0],
+			"keyboard": [[0.0, 0.14], 0.0]
+		},
+		"places": {
+			"radar": [[0.50, 0.02], -14.0],
+			"receiver": [[1.02, -0.33], -30.0],
+			"printer": [[-0.96, -0.36], 90.0],
+			"feed": [[-0.53, -0.42], 12.0],
+			"tv": [[0.66, -0.47], -18.0],
+			"lamp": [[-0.32, -0.26], 0.0],
+			"phones": [[-1.04, -0.06], 0.0],
+			"held": [[-0.94, 0.318], 0.0],
+			"patch": [[0.02, -0.515], 0.0]
+		},
+		"groups": {
+			"radio": {"things": ["radar", "receiver", "tv"], "out": true, "along": 1.0},
+			"phones": {"things": ["phones", "printer", "feed", "lamp", "held"], "out": true, "along": 1.0},
+			"back": {"things": ["patch"], "out": false, "along": 0.3}
+		},
+		"jitter": 0.025,
+		"jitter_turn": 5.0,
+		"still": ["printer", "phones", "held"],
+		"square": {"printer": 90.0}
+	},
+	"fit": {
+		"blurb": "The small things, packed in this order, each by its own outline turned as it stands, kept clear of every thing standing and of the faces the camera reads (what it reads packed first): `side` 1 the radio's end, -1 the phones', 0 either; `x` how far across from the middle, `z` how far back (+z the chair's edge); `turn` drawn between (degrees), or `face` its own direction turned to the chair, give or take `give`. `flat`: a sheet, laid `flat_lift` over the desk, nothing stands on it, roots go round it, and it lies wholly off the blotter; `low`: it may lie in the chair's `reach` before the keyboard and over the desk's near edge a little; `want`: built only where the script uses it; `anywhere`: tried anywhere on the desk once half its tries found no room in its region; `spare`: left off a desk with no room for it. The mug stays at arm's reach beside the keyboard, 25 to 40 cm in from the edge. Its names: half_w, far and near, the desk's edges.",
+		"tries": 300,
+		"anywhere": [["-half_w", "half_w"], ["far", "near"]],
+		"reach": [-0.26, 0.26, 0.52, 0.2],
+		"flat_lift": 0.0015,
+		"rows": {
+			"handbook": {"side": 1, "x": [0.72, 1.0], "z": [-0.02, 0.22], "face": [-1.0, 0.0], "give": 8.0},
+			"clock": {"side": -1, "x": [0.20, 0.52], "z": [-0.14, 0.12], "face": [0.0, 1.0], "give": 6.0, "want": true, "anywhere": true},
+			"chart": {"side": 0, "x": [0.43, 0.95], "z": [0.10, 0.32], "turn": [-3.0, 3.0], "flat": true, "anywhere": true},
+			"tablet": {"side": 1, "x": [0.20, 0.85], "z": [0.04, 0.32], "turn": [-7.2, 7.2], "want": true, "anywhere": true, "low": true},
+			"mug": {"side": 0, "x": [0.20, 0.62], "z": [-0.02, 0.15], "turn": [-156.0, -84.0]},
+			"switch": {"side": 0, "x": [0.18, 0.50], "z": [-0.02, 0.30], "turn": [-12.0, 12.0], "anywhere": true},
+			"tracker": {"side": 0, "x": [0.2, 0.95], "z": [-0.12, 0.33], "turn": [18.0, 42.0], "anywhere": true},
+			"cup": {"side": 0, "x": [0.24, 0.40], "z": [-0.30, -0.06], "turn": [-120.0, 120.0], "spare": true},
+			"stamp": {"side": 0, "x": [0.05, 1.0], "z": [0.22, 0.33], "turn": [-12.0, 12.0], "spare": true}
+		}
+	}
+}

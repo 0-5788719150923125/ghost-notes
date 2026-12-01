@@ -1555,7 +1555,7 @@ func uploads() -> Array:
 ## as long as its words take at the plan's pace ([constant TablePrompts.SAID_WORD] a word) or its acts one after another,
 ## whichever is longer; each act a span on the `time` engine in the lane of the first thing it works ("work" for none), its
 ## `source` its place in `acts.json`; each `<!-- act: -->` cue a flag in lane "words" at the word it stands before, its `source`
-## the passage and the cue's number in it. A first reading: the schedule the show plays ([method TableWork.schedule]) and a kept
+## the passage and the cue's number in it. A first reading: the schedule the show plays ([method Work.schedule]) and a kept
 ## take's word times refine it.
 func timeline() -> Dictionary:
 	var raw: Variant = read_json("acts") if has("acts") else null
@@ -1613,7 +1613,7 @@ func timeline() -> Dictionary:
 		start += float(g["length"])
 	var tl := Timeline.make("voice", groups)
 		# a cue naming nothing is a problem shown, never a mark dropped (next/editing.md step 2): neither an act's name nor a
-		# layer an act lays ([method TableWork.resolve_cues])
+		# layer an act lays ([method Work.resolve_cues])
 	var known := {}
 	for a in acts:
 		if a is Dictionary:

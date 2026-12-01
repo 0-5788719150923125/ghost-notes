@@ -1569,7 +1569,7 @@ func _through_wall(lumps: Array, floor: float, walls: Dictionary) -> int:
 
 
 ## How many [param lumps] have a point of their side or foot inside [param solid] (a [method Work._ray_mesh]) - an
-## odd count of its surfaces above the point ([method TableWork._inside]).
+## odd count of its surfaces above the point ([method Work._inside]).
 func _in_solid(lumps: Array, solid: TriangleMesh) -> int:
 	var n := 0
 	for l in lumps:
@@ -1580,7 +1580,7 @@ func _in_solid(lumps: Array, solid: TriangleMesh) -> int:
 			var d := Vector2.from_angle(TAU * k / 8.0) * a
 			pts.append(p + Vector3(d.x, 0.0, d.y))
 		for q in pts:
-			if TableWork._inside(solid, q):
+			if Work._inside(solid, q):
 				n += 1
 				break
 	return n

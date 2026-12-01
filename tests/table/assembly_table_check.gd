@@ -100,11 +100,11 @@ const SAID := {
 
 func _stands() -> void:
 	_build(Look._table(), Look._acts(), SAID)
-	var w: TableWork = format._work
-	_ok(w.assembly != null, "a table with an `assembly` has one")
-	if w.assembly == null:
+	var w: Work = format._work
+	_ok(TableWork.of(w).assembly != null, "a table with an `assembly` has one")
+	if TableWork.of(w).assembly == null:
 		return
-	var lg: Assembly = w.assembly.log
+	var lg: Assembly = TableWork.of(w).assembly.log
 	var heaps: Dictionary = lg.world["heaps"]
 	_ok(heaps.has("the tub") and heaps.has("the pile") and heaps.has("aside"), "its stocks stood, and an aside: %s"
 		% str(heaps.keys()))
@@ -137,17 +137,17 @@ func _stands() -> void:
 	_ok(over == 0, "nothing stands far over its rim: %d" % over)
 	# nothing else may stand on the plate or a pile
 	var keep: Array = format._things_part.off_limits()
-	var at := TableAssembly.base_center(w.assembly_spec, format._plan)
+	var at := TableAssembly.base_center(TableWork.of(w).assembly_spec, format._plan)
 	_ok(keep.any(func(r: Rect2) -> bool: return r.has_point(at)), "the plate keeps its room on the table")
 	_ok(keep.any(func(r: Rect2) -> bool: return r.has_point(Vector2(0.34, -0.08 + Tables.ORIGIN.y))), "a pile keeps its room")
 	_ok(not w.notes.has("the stock"), "nothing to say of its stocks: %s" % str(w.notes))
 
 
 func _scheduled() -> void:
-	var w: TableWork = format._work
-	if w.assembly == null:
+	var w: Work = format._work
+	if TableWork.of(w).assembly == null:
 		return
-	var lg: Assembly = w.assembly.log
+	var lg: Assembly = TableWork.of(w).assembly.log
 	var times := {}
 	for r in w.runs:
 		times[String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = [float(r["t0"]), float(r["t1"])]
@@ -195,8 +195,8 @@ func _scheduled() -> void:
 
 
 func _said() -> void:
-	var w: TableWork = format._work
-	if w.assembly == null:
+	var w: Work = format._work
+	if TableWork.of(w).assembly == null:
 		return
 	var parts := w.parts_report()
 	_ok(parts.contains("THE ASSEMBLY") and parts.contains("the tub") and parts.contains("aside"),
@@ -233,15 +233,15 @@ func _heard() -> void:
 	((table["assembly"] as Dictionary)["stock"] as Array)[1] = {"name": "the pile", "at": [34, -8], "radius": 11, "count": 30,
 		"colors": {"tan": 3, "white": 2, "red": 1}}
 	_build(table, small, {"say:intro": "<!-- act: a-dig --> So. A long day and nothing much to show for it."})
-	var w: TableWork = format._work
-	var at_stand := w.assembly.tick
-	var lg: Assembly = w.assembly.log
-	_ok(w.assembly.track == null, "standing, a table has made no record: a preview never does")
-	var waited := w.assembly.behind(0.0)
-	_ok(not waited and w.assembly.track != null and w.assembly.track.baked_to == lg.steps.size(),
+	var w: Work = format._work
+	var at_stand := TableWork.of(w).assembly.tick
+	var lg: Assembly = TableWork.of(w).assembly.log
+	_ok(TableWork.of(w).assembly.track == null, "standing, a table has made no record: a preview never does")
+	var waited := TableWork.of(w).assembly.behind(0.0)
+	_ok(not waited and TableWork.of(w).assembly.track != null and TableWork.of(w).assembly.track.baked_to == lg.steps.size(),
 		"a render waits for all of it: %s of %d"
-		% [str(w.assembly.track.baked_to if w.assembly.track != null else -1), lg.steps.size()])
-	if w.assembly.track == null or not w.assembly.track.stock_ready:
+		% [str(TableWork.of(w).assembly.track.baked_to if TableWork.of(w).assembly.track != null else -1), lg.steps.size()])
+	if TableWork.of(w).assembly.track == null or not TableWork.of(w).assembly.track.stock_ready:
 		return
 	at_stand.call(lg._t0[0])
 	var dig := 0
@@ -251,7 +251,7 @@ func _heard() -> void:
 	var tau_a := lg.tau_at(lg._t0[1] + 0.5)
 	var tau_b := lg.tau_at(lg._t1[1] - 0.5)
 	_ok(tau_a == tau_b, "through a pause the record stands: %.3f, %.3f" % [tau_a, tau_b])
-	var sounds := WorkSounds.new(w)
+	var sounds := WorkSounds.new(TableWork.of(w))
 	var peak_dig := _rendered_peak(sounds, lg._t0[dig], lg._t1[dig])
 	var peak_put := _rendered_peak(sounds, lg._t0[put], lg._t1[put])
 	var peak_pause := _rendered_peak(sounds, lg._t0[1] + 0.5, lg._t1[1] - 0.5)
@@ -288,31 +288,32 @@ func _live() -> void:
 		{"acts": [{"name": "a-long-one", "beat": "intro", "about": "x", "length": "under",
 		"tracks": [{"law": "assemble", "ops": ops}]}]},
 		{"say:intro": "<!-- act: a-long-one --> So. A long day and nothing much to show for it."})
-	var w: TableWork = format._work
-	var lg: Assembly = w.assembly.log
-	var first := w.assembly.behind(0.0)
+	var w: Work = format._work
+	var lg: Assembly = TableWork.of(w).assembly.log
+	var first := TableWork.of(w).assembly.behind(0.0)
 	_ok(first, "at first the show waits for the record it has just begun")
-	_ok(w.assembly.track != null and w.assembly.track.baked_to <= 0, "and nothing of it has landed: %d"
-		% (w.assembly.track.baked_to if w.assembly.track != null else -1))
+	_ok(TableWork.of(w).assembly.track != null and TableWork.of(w).assembly.track.baked_to <= 0,
+		"and nothing of it has landed: %d"
+		% (TableWork.of(w).assembly.track.baked_to if TableWork.of(w).assembly.track != null else -1))
 	var seen: Array = []
 	var waited := 0
 	var slowest := 0
-	while w.assembly.behind(0.0) or w.assembly.track.baked_to < lg.steps.size():
+	while TableWork.of(w).assembly.behind(0.0) or TableWork.of(w).assembly.track.baked_to < lg.steps.size():
 		var c0 := Time.get_ticks_usec()
-		w.assembly.tick(0.0)
+		TableWork.of(w).assembly.tick(0.0)
 		slowest = maxi(slowest, Time.get_ticks_usec() - c0)
-		if seen.is_empty() or int(seen[seen.size() - 1]) != w.assembly.track.baked_to:
-			seen.append(w.assembly.track.baked_to)
+		if seen.is_empty() or int(seen[seen.size() - 1]) != TableWork.of(w).assembly.track.baked_to:
+			seen.append(TableWork.of(w).assembly.track.baked_to)
 		await get_tree().create_timer(0.03).timeout
 		waited += 1
 		if waited > 4000:
 			break
 	print("assembly_table_check: landed in stretches at %s, waiting %d frames, the slowest frame %.1f ms"
 		% [str(seen), waited, float(slowest) / 1000.0])
-	_ok(w.assembly.track.baked_to == lg.steps.size(), "all of it lands as the show goes on: %d of %d"
-		% [w.assembly.track.baked_to, lg.steps.size()])
+	_ok(TableWork.of(w).assembly.track.baked_to == lg.steps.size(), "all of it lands as the show goes on: %d of %d"
+		% [TableWork.of(w).assembly.track.baked_to, lg.steps.size()])
 	_ok(seen.size() >= 2, "bit by bit: %s" % str(seen))
-	_ok(not w.assembly.behind(lg._t0[0] + 1.0), "and the show does not wait for what is there")
+	_ok(not TableWork.of(w).assembly.behind(lg._t0[0] + 1.0), "and the show does not wait for what is there")
 	# ...its stops and moves are the record's now, and a moment of it is a pose of it
 	_ok(not is_nan(lg.tau_at(lg._t0[1] + 0.2)), "a moment of the show is a moment of the record")
 	TableAssembly.live_in_tests = false
@@ -333,20 +334,20 @@ func _rendered_peak(sounds: WorkSounds, t0: float, t1: float) -> float:
 ## An hour of it: nothing here is the bake's, so its frames come to nothing, and a frame of the assembly costs what moves.
 ## Measured by the frames a bake keeps, never by a clock.
 func _long_show() -> void:
-	var w: TableWork = format._work
-	if w.assembly == null or w.physics == null:
+	var w: Work = format._work
+	if TableWork.of(w).assembly == null or TableWork.of(w).physics == null:
 		return
-	var lg: Assembly = w.assembly.log
-	w.physics.bake_until(600.0)
-	var f0: Variant = w.physics.frame_at(120.0)
-	var f1: Variant = w.physics.frame_at(590.0)
-	_ok(w.physics.baked_to() >= 590.0, "ten minutes of it bakes: to %.1f" % w.physics.baked_to())
+	var lg: Assembly = TableWork.of(w).assembly.log
+	TableWork.of(w).physics.bake_until(600.0)
+	var f0: Variant = TableWork.of(w).physics.frame_at(120.0)
+	var f1: Variant = TableWork.of(w).physics.frame_at(590.0)
+	_ok(TableWork.of(w).physics.baked_to() >= 590.0, "ten minutes of it bakes: to %.1f" % TableWork.of(w).physics.baked_to())
 	_ok(f0 != null and f0 == f1, "and leaves the bake with nothing to change, all %d pieces of it outside it" % lg.pieces.size())
 
 
 ## The prompts, whole, with a show that builds and goes quiet: every name filled in.
 func _prompts() -> void:
-	var w: TableWork = format._work
+	var w: Work = format._work
 	Rules.clear()
 	var plan := {"look": {"candles": 0, "palette": ["#3a2a20"], "light": {"kind": "a lamp", "color": "#ffe2bd", "warmth": "warm"},
 		"surface": "oak", "setting": "a room"},
@@ -412,11 +413,11 @@ func _no_hollow() -> void:
 	var a: Dictionary = t["assembly"]
 	(a["stock"] as Array).append({"name": "the block", "thing": "solid block"})
 	_build(t, Look._acts(), SAID)
-	var w: TableWork = format._work
-	_ok(w.assembly != null and not (w.assembly.log.world["heaps"] as Dictionary).has("the block"),
+	var w: Work = format._work
+	_ok(TableWork.of(w).assembly != null and not (TableWork.of(w).assembly.log.world["heaps"] as Dictionary).has("the block"),
 		"control: a solid thing holds nothing")
 	_ok(Array(w.notes).any(func(n: String) -> bool: return n.contains("the block")), "...and it is said: %s" % str(w.notes))
-	var named: Array = (w.assembly.spec["stock"] as Array).map(func(q: Dictionary) -> String: return String(q["name"]))
+	var named: Array = (TableWork.of(w).assembly.spec["stock"] as Array).map(func(q: Dictionary) -> String: return String(q["name"]))
 	_ok(not named.has("the block"), "...and no step can ask it for a piece")
 
 
@@ -424,7 +425,7 @@ func _no_assembly() -> void:
 	var t := Look._table().duplicate(true)
 	t.erase("assembly")
 	_build(t, Look._acts(), SAID)
-	var w: TableWork = format._work
-	_ok(w.assembly == null, "control: a table with no `assembly` has none")
+	var w: Work = format._work
+	_ok(TableWork.of(w).assembly == null, "control: a table with no `assembly` has none")
 	_ok(w.acts.is_empty(), "...and an act of it is refused")
 	_ok(Array(w.notes).any(func(n: String) -> bool: return n.contains("no `assembly`")), "...and says so: %s" % str(w.notes))

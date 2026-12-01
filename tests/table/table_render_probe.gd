@@ -97,7 +97,7 @@ func _run() -> void:
 	format._key = ""
 	format._ensure_doc()
 	var w = format._work
-	var ph = w.physics
+	var ph = TableWork.of(w).physics
 	if ph != null:
 		ph.bake_until(at + 2.0)
 	Spectrum.virtual_clock = at

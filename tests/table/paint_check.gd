@@ -609,7 +609,7 @@ func _paints() -> bool:
 	(((doc["designs"] as Array)[0] as Dictionary)["elements"] as Array).append({"id": "band", "stage": "lines",
 		"paint": "#121214",
 		"line": "M 22 138 C 32 131 42 131 52 138", "width": 4.0})
-	m._work.skin_doc = doc
+	m._tw.skin_doc = doc
 	var acts := {"acts": [
 		{"name": "base", "beat": 1, "length": "under", "about": "the base stippled on",
 			"tracks": [{"thing": "sponge", "part": "wedge", "law": "paint", "on": "mask/face", "paint": ["base"],
@@ -620,15 +620,15 @@ func _paints() -> bool:
 	var bare_acts: Dictionary = acts.duplicate(true)
 	m._work.build(acts, 2)
 	_ok((m._work.acts as Array).size() == 2, "the paint acts were not kept: %s" % "; ".join(m._work.notes))
-	_ok(m._work.paint != null and m._work.paint.skins.size() == 1, "the mask's face is not a skin on the table")
-	if (m._work.acts as Array).size() < 2 or m._work.paint == null or m._work.paint.skins.is_empty():
+	_ok(m._tw.paint != null and m._tw.paint.skins.size() == 1, "the mask's face is not a skin on the table")
+	if (m._work.acts as Array).size() < 2 or m._tw.paint == null or m._tw.paint.skins.is_empty():
 		return true
 	_ok(Array(m._work.notes).any(func(n: String) -> bool: return n.contains("no such")), "an element the design does not have is not said: %s" % "; ".join(m._work.notes))
 	# a surface with no design: the same acts refused, and why said - the acts above, kept, are the control
 	var bare := _format()
 	for nm in at:
 		_stand(bare, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
-	bare._work.skin_doc = {}
+	bare._tw.skin_doc = {}
 	bare._work.build(bare_acts, 2)
 	_ok((bare._work.acts as Array).is_empty(), "a paint act on a surface with no design is taken: %d acts"
 		% (bare._work.acts as Array).size())
@@ -636,7 +636,7 @@ func _paints() -> bool:
 	for a in m._work.acts:
 		_ok(float((a as Dictionary).get("_natural", 0.0)) > 5.0, "%s has no length at a hand's pace" % (a as Dictionary)["name"])
 	var times: Dictionary = m._work.rehearse(10.0)
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	# an element is taken from the pot its design names: a dark grey whose plan names the white pot is laid in the white's paint.
 	# Control: with no pot named, the cream nearest it - the black's
 	var from_white := tp._pot_of({"from": "white pot"}, {"paint": "#303030", "kind": "fill"})
@@ -941,7 +941,7 @@ func _held() -> bool:
 	var at := {"mask": Vector3(0, 0, -0.06), "sponge": Vector3(-0.16, 0, 0.08), "white pot": Vector3(-0.09, 0, 0.12)}
 	for nm in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
-	m._work.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a base",
+	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a base",
 		"elements": [{"id": "base", "stage": "base", "paint": "#f6f2ea", "fill": "all"}]}]}
 	m._work.build({"acts": [
 		{"name": "stipple", "beat": 1, "length": "under",
@@ -950,7 +950,7 @@ func _held() -> bool:
 		{"name": "blend", "beat": 2, "length": "under",
 			"tracks": [{"thing": "sponge", "part": "wedge", "law": "paint", "on": "mask", "paint": ["base"],
 			"manner": "blend"}]}]}, 2)
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	_ok(tp != null and (m._work.acts as Array).size() == 2, "the sponge's acts were not kept: %s" % "; ".join(m._work.notes))
 	if tp == null or (m._work.acts as Array).size() < 2:
 		return true
@@ -1435,7 +1435,7 @@ static func _drape_drawn(q: Vector3, dr: Dictionary) -> Vector3:
 
 ## [param node]'s own surface (its node's space): every corner of its meshes, and where each of a grid across each face of its box
 ## meets them straight in - the middle of a sponge's faces too, which a mesh's corners alone are not.
-static func _box_points(node: Node3D, w: TableWork) -> PackedVector3Array:
+static func _box_points(node: Node3D, w: Work) -> PackedVector3Array:
 	var inv := w._world_of(node).affine_inverse()
 	var box := AABB()
 	var first := true
@@ -1530,12 +1530,12 @@ func _pad() -> bool:
 	var spec := station()
 	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
 	_stand(m, spec, "powder pot", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(-0.17, 0, 0.1))
-	m._work.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a base",
+	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a base",
 		"elements": [{"id": "base", "stage": "base", "paint": "#f6f2ea", "fill": "all"}]}]}
 	m._work.build({"acts": [{"name": "pat", "beat": 1, "length": "under",
 		"tracks": [{"thing": "powder pot", "part": "puff", "law": "paint", "on": "mask", "paint": ["base"], "manner": "pat"}]}]},
 		1)
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	_ok(tp != null and (m._work.acts as Array).size() == 1, "the puff's act was not kept: %s" % "; ".join(m._work.notes))
 	if tp == null or (m._work.acts as Array).size() < 1:
 		return true
@@ -1649,12 +1649,12 @@ func _inside() -> bool:
 	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
 	_stand(m, spec, "flat jar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.18, 0, 0.06))
 	_stand(m, spec, "black pot", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.09, 0, 0.12))
-	m._work.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a gem", "elements": [
+	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a gem", "elements": [
 		{"id": "gem", "stage": "fill", "paint": "#3a5164", "fill": "M 48 66 L 64 95 L 48 130 L 32 95 Z"}]}]}
 	m._work.build({"acts": [{"name": "fill", "beat": 1, "length": "under",
 		"tracks": [{"thing": "flat jar", "part": "flat", "law": "paint", "on": "mask", "paint": ["gem"], "from": "black pot"}]}]},
 		1)
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	_ok(tp != null and (m._work.acts as Array).size() == 1, "the flat brush's act was not kept: %s" % "; ".join(m._work.notes))
 	if tp == null or (m._work.acts as Array).size() < 1:
 		return true
@@ -1900,7 +1900,7 @@ func _coats() -> bool:
 			"powder pot": Vector3(-0.3, 0, 0.14)}
 	for nm in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
-	m._work.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "coats", "elements": [
+	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "coats", "elements": [
 		{"id": "coat one", "stage": "base", "paint": "#d5b9a1", "fill": "all", "opacity": 0.85},
 		{"id": "coat two", "stage": "base", "paint": "#efe3d6", "fill": "all", "opacity": 0.9},
 		{"id": "strip", "stage": "base", "paint": "#9a9a9a", "fill": "M 20 60 H 130 V 70 H 20 Z"},
@@ -1922,7 +1922,7 @@ func _coats() -> bool:
 		{"name": "lines", "beat": 5, "length": "under",
 			"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint", "on": "mask", "paint": ["brow"],
 			"from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 5)
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	_ok(tp != null and (m._work.acts as Array).size() == 5, "the coats' acts were kept: %s" % "; ".join(m._work.notes))
 	if tp == null or (m._work.acts as Array).size() < 5:
 		m._root3.free()
@@ -1991,13 +1991,13 @@ func _paced_ways_once(paced: bool) -> float:
 	for nm in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	# (...paced or not before anything is planned: an act's plan is made as it is prepared)
-	if m._work.paint != null:
-		m._work.paint.paced = paced
+	if m._tw.paint != null:
+		m._tw.paint.paced = paced
 	var doc := design()
 	(((doc["designs"] as Array)[0] as Dictionary)["elements"] as Array).append({"id": "chin", "stage": "lines",
 		"paint": "#121214",
 		"line": "M 60 190 C 70 196 84 196 92 190", "width": 1.4})
-	m._work.skin_doc = doc
+	m._tw.skin_doc = doc
 	m._work.build({"acts": [{"name": "both", "beat": 1, "length": "under",
 		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint",
 		"on": "mask", "paint": ["brow", "chin"], "from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 1)
@@ -2010,7 +2010,7 @@ func _paced_ways_once(paced: bool) -> float:
 		if String((wk as Dictionary)["name"]) == "liner":
 			node = (wk as Dictionary)["node"]
 	var run: Dictionary = (m._work.runs as Array)[0]
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	var trk := _track_of(m, "both")
 	var pl: Dictionary = tp.plan_of(trk, float(run["t1"]) - float(run["t0"]))
 	var windows: Array = []
@@ -2064,13 +2064,13 @@ func _paced_keys_once(paced: bool) -> float:
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
 	for nm in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
-	if m._work.paint != null:
-		m._work.paint.paced = paced
+	if m._tw.paint != null:
+		m._tw.paint.paced = paced
 	var doc := design()
 	(((doc["designs"] as Array)[0] as Dictionary)["elements"] as Array).append({"id": "chin", "stage": "lines",
 		"paint": "#121214",
 		"line": "M 60 190 C 70 196 84 196 92 190", "width": 1.4})
-	m._work.skin_doc = doc
+	m._tw.skin_doc = doc
 	m._work.build({"acts": [{"name": "both", "beat": 1, "length": "under",
 		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint",
 		"on": "mask", "paint": ["brow", "chin"], "from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 1)
@@ -2088,9 +2088,9 @@ func _paced_keys_once(paced: bool) -> float:
 		if String((m._work.works[k] as Dictionary)["name"]) == "liner":
 			wi = k
 	var run: Dictionary = (m._work.runs as Array)[0]
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	var pl: Dictionary = tp.plan_of(_track_of(m, "both"), float(run["t1"]) - float(run["t0"]))
-	var phys: TablePhysics = m._work.physics
+	var phys: TablePhysics = m._tw.physics
 	_ok(phys != null and phys._rigid_of.has(wi), "the liner is no body the solver carries")
 	if phys == null or not phys._rigid_of.has(wi):
 		m._root3.free()
@@ -2146,7 +2146,7 @@ func _laid_as_drawn() -> bool:
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
 	for nm in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
-	m._work.skin_doc = design()
+	m._tw.skin_doc = design()
 	m._work.build({"acts": [{"name": "brow", "beat": 1, "length": "under",
 		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint",
 		"on": "mask", "paint": ["brow"], "from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 1)
@@ -2164,19 +2164,19 @@ func _laid_as_drawn() -> bool:
 	var node: Node3D = (m._work.works[wi] as Dictionary)["node"]
 	var run: Dictionary = (m._work.runs as Array)[0]
 	var t0 := float(run["t0"])
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	var trk := _track_of(m, "brow")
 	var plan: Dictionary = tp.plan_of(trk, float(run["t1"]) - t0)
 	var tool := tp._tool_or_none(trk)
 	var mat: ShaderMaterial = ((tool["tufts"] as Array)[0] as Dictionary)["mat"]
 	var rinse: Array = (plan["phases"] as Array).filter(func(p: Dictionary) -> bool: return String(p["kind"]) == "rinse")
-	_ok(rinse.size() == 1 and m._work.physics != null, "the liner was not rinsed with a solver to carry it")
-	if rinse.size() != 1 or m._work.physics == null:
+	_ok(rinse.size() == 1 and m._tw.physics != null, "the liner was not rinsed with a solver to carry it")
+	if rinse.size() != 1 or m._tw.physics == null:
 		m._root3.free()
 		return true
 	var a := t0 + float((rinse[0] as Dictionary)["a"])
 	var b := t0 + float((rinse[0] as Dictionary)["b"])
-	m._work.physics.bake_until(b)
+	m._tw.physics.bake_until(b)
 	var pressed := 0
 	var curled := 0
 	var worst := 0.0
@@ -2225,7 +2225,7 @@ func _trailed() -> bool:
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
 	for nm in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
-	m._work.skin_doc = design()
+	m._tw.skin_doc = design()
 	m._work.build({"acts": [{"name": "brow", "beat": 1, "length": "under",
 		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint",
 		"on": "mask", "paint": ["brow"], "from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 1)
@@ -2243,7 +2243,7 @@ func _trailed() -> bool:
 	var node: Node3D = (m._work.works[wi] as Dictionary)["node"]
 	var run: Dictionary = (m._work.runs as Array)[0]
 	var t0 := float(run["t0"])
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	var trk := _track_of(m, "brow")
 	var plan: Dictionary = tp.plan_of(trk, float(run["t1"]) - t0)
 	var tool := tp._tool_or_none(trk)
@@ -2318,7 +2318,7 @@ func _put_back() -> bool:
 	var doc := design()
 	(((doc["designs"] as Array)[0] as Dictionary)["elements"] as Array).append({"id": "lid", "stage": "lines", "paint": "#121214",
 		"line": "M 84 72 C 94 64 108 64 116 70", "width": 1.4})
-	m._work.skin_doc = doc
+	m._tw.skin_doc = doc
 	var liner := func(nm: String) -> Dictionary:
 		return {"name": nm, "beat": 1, "length": "under",
 			"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint", "on": "mask", "paint": [nm],
@@ -2326,7 +2326,7 @@ func _put_back() -> bool:
 	m._work.build({"acts": [liner.call("brow"), liner.call("lid"),
 		{"name": "base", "beat": 1, "length": "under", "tracks": [{"thing": "sponge",
 		"part": "wedge", "law": "paint", "on": "mask", "paint": ["base"], "from": "white pot"}]}]}, 1)
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	_ok(tp != null and (m._work.acts as Array).size() == 3, "the put-back acts were not kept: %s" % "; ".join(m._work.notes))
 	if tp == null or (m._work.acts as Array).size() < 3:
 		m._root3.free()
@@ -2402,7 +2402,7 @@ func _picture() -> bool:
 			"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
 		for nm in at:
 			_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
-		m._work.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "picture", "elements": [
+		m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "picture", "elements": [
 			{"id": "base", "stage": "base", "paint": "#f6f2ea", "fill": "all"},
 			{"id": "eye", "stage": "eyes", "paint": "#121214", "fill": "M 40 80 L 75 80 L 75 105 L 40 105 Z"}]}]}
 		if with_picture:
@@ -2416,8 +2416,8 @@ func _picture() -> bool:
 					var inside := Vector2((q.x - 75.0) / 74.0, (q.y - 105.0) / 104.0).length() <= 1.0
 					var black := q.x > 47.0 and q.x < 68.0 and q.y > 85.0 and q.y < 100.0
 					img.set_pixel(x, y, Color("#121214") if black else Color("#f6f2ea") if inside else Color(0, 0, 0, 0))
-			m._work.skin_ref = img
-			m._work.skin_ref_on = "mask/face"
+			m._tw.skin_ref = img
+			m._tw.skin_ref_on = "mask/face"
 		m._work.build({"acts": [
 			{"name": "base", "beat": 1, "length": "under",
 				"tracks": [{"thing": "sponge", "part": "wedge", "law": "paint", "on": "mask", "paint": ["base"],
@@ -2427,7 +2427,7 @@ func _picture() -> bool:
 				"from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 2)
 		return m
 	var m: TablePart = made_of.call(true)
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	var items: Dictionary = tp.skins[0]["items"] if tp != null else {}
 	var base_made: Dictionary = (items.get("base", {}) as Dictionary).get("made", {})
 	var eye_made: Dictionary = (items.get("eye", {}) as Dictionary).get("made", {})
@@ -2458,8 +2458,8 @@ func _picture() -> bool:
 			% [on_bar, beside])
 	m._root3.free()
 	var mc: TablePart = made_of.call(false)
-	var eye_c: Dictionary = (((mc._work.paint.skins[0] as Dictionary)["items"] as Dictionary).get("eye",
-		{}) as Dictionary).get("made", {}) if mc._work.paint != null else {}
+	var eye_c: Dictionary = (((mc._tw.paint.skins[0] as Dictionary)["items"] as Dictionary).get("eye",
+		{}) as Dictionary).get("made", {}) if mc._tw.paint != null else {}
 	_ok(not bool(eye_c.get("laid", false)) and not eye_c.is_empty(),
 		"THE CONTROL: with no picture the element was laid from one, or not at all")
 	mc._root3.free()
@@ -2591,7 +2591,7 @@ static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3, se
 	node.transform = Transform3D(Basis.IDENTITY, at)
 	m._props.add_child(node)
 	m._work.take(thing, b, node)
-	m._work.materials = safe["materials"]
+	m._tw.materials = safe["materials"]
 	return {"node": node, "built": b, "thing": thing}
 
 
@@ -2604,7 +2604,7 @@ func _scheduled() -> bool:
 		var m := _format()
 		for nm in at:
 			_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
-		m._work.skin_doc = design()
+		m._tw.skin_doc = design()
 		var acts: Array = [
 			{"name": "base", "beat": 1, "length": "under",
 				"tracks": [{"thing": "sponge", "part": "wedge", "law": "paint", "on": "mask", "paint": ["base"],
@@ -2725,7 +2725,7 @@ func _details() -> bool:
 		"tall bottle": Vector3(0.15, 0, -0.063)}
 	for nm in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
-	m._work.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "details", "elements": [
+	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "details", "elements": [
 		{"id": "base", "stage": "base", "paint": "#f6f2ea", "fill": "all", "finish": "powder"},
 		{"id": "brow", "stage": "lines", "paint": "#121214", "line": "M 30 72 C 40 58 58 55 66 62", "width": 1.4},
 		{"id": "mouth", "stage": "color", "paint": "#b3122a", "fill": "M 55 152 Q 75 140 95 152 Q 75 164 55 152 Z"},
@@ -2745,7 +2745,7 @@ func _details() -> bool:
 		{"name": "spray", "beat": 2, "length": "under",
 			"tracks": [{"thing": "atomizer", "part": "bottle", "law": "paint", "on": "mask", "paint": ["spray"]}]}]}
 	m._work.build(acts, 2)
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	_ok(tp != null and (m._work.acts as Array).size() == 5, "the detail acts were kept: %s" % "; ".join(m._work.notes))
 	if tp == null or (m._work.acts as Array).size() < 5:
 		return true
@@ -2982,7 +2982,7 @@ func _details() -> bool:
 		for tr in (a as Dictionary)["tracks"]:
 			if String((tr as Dictionary)["law"]) == "cloud":
 				cloud_tr = tr
-	var water_ml: float = m._work.paint._water_ml(cloud_tr)
+	var water_ml: float = m._tw.paint._water_ml(cloud_tr)
 	_ok(ml_sponge > ml_liner * 20.0, "a sponge's rinse carries out %.3f ml of paint, a liner's %.4f" % [ml_sponge, ml_liner])
 	var clean := Color(0.79, 0.85, 0.86, 1.0)
 	var once := TablePaint.clouded(clean, red, ml_sponge / water_ml)
@@ -3004,7 +3004,7 @@ func _details() -> bool:
 	# ...seen through, a clear liquid, under the glass round it - and the murk rinsed into it reaches what draws it. Control: a
 	# brew (clarity 0.25) keeps the opaque body; the water before the rinse, none
 	var water_mat: ShaderMaterial = null
-	for L in m._work.physics.liquids:
+	for L in m._tw.physics.liquids:
 		if int((L as Dictionary)["wi"]) == ww and not ((L as Dictionary)["mats"] as Array).is_empty():
 			water_mat = ((L as Dictionary)["mats"] as Array)[0]
 	_ok(water_mat != null and water_mat.shader.resource_path.ends_with("prop_liquid_clear.gdshader") and water_mat.render_priority
@@ -3175,8 +3175,8 @@ func _details() -> bool:
 		and float(((items["spray"] as Dictionary)["mats"][0] as ShaderMaterial).get_shader_parameter("color_alpha")) == 0.0,
 		"and lays no color")
 	_ok(items.has("drag") and ((items["drag"] as Dictionary)["span"] as Vector2).x < INF, "the smear is laid")
-	_ok(not tp.dust("dust").is_empty() and not tp.dust("mist").is_empty() and m._work.air._paint_bursts.has("dust")
-		and m._work.air._paint_bursts.has("mist"), "the powder's pats and the spray's pumps are placed as puffs")
+	_ok(not tp.dust("dust").is_empty() and not tp.dust("mist").is_empty() and m._tw.air._paint_bursts.has("dust")
+		and m._tw.air._paint_bursts.has("mist"), "the powder's pats and the spray's pumps are placed as puffs")
 	m._work._planned = false
 	return true
 
@@ -3195,12 +3195,12 @@ func _brush_clear() -> bool:
 	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
 	_stand(m, spec, "flat jar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.18, 0, 0.06))
 	_stand(m, spec, "black pot", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.09, 0, 0.12))
-	m._work.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a dot", "elements": [
+	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a dot", "elements": [
 		{"id": "dot", "stage": "fill", "paint": "#3a5164", "fill": "M 20 180 L 26 180 L 26 186 L 20 186 Z"}]}]}
 	m._work.build({"acts": [{"name": "fill", "beat": 1, "length": "under",
 		"tracks": [{"thing": "flat jar", "part": "flat", "law": "paint", "on": "mask", "paint": ["dot"], "from": "black pot"}]}]},
 		1)
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	_ok(tp != null and (m._work.acts as Array).size() == 1, "the flat brush's act was not kept: %s" % "; ".join(m._work.notes))
 	if tp == null or (m._work.acts as Array).size() < 1:
 		return true
@@ -3293,12 +3293,12 @@ func _kept_clear() -> bool:
 	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
 	_stand(m, spec, "flat jar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.18, 0, 0.06))
 	_stand(m, spec, "black pot", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.09, 0, 0.12))
-	m._work.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a dot", "elements": [
+	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a dot", "elements": [
 		{"id": "dot", "stage": "fill", "paint": "#3a5164", "fill": "M 20 180 L 26 180 L 26 186 L 20 186 Z"}]}]}
 	m._work.build({"acts": [{"name": "fill", "beat": 1, "length": "under",
 		"tracks": [{"thing": "flat jar", "part": "flat", "law": "paint", "on": "mask", "paint": ["dot"], "from": "black pot"}]}]},
 		1)
-	var tp: TablePaint = m._work.paint
+	var tp: TablePaint = m._tw.paint
 	_ok(tp != null and (m._work.acts as Array).size() == 1, "the flat brush's act was not kept: %s" % "; ".join(m._work.notes))
 	if tp == null or (m._work.acts as Array).size() < 1:
 		return true

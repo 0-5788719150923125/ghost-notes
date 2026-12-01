@@ -1845,9 +1845,9 @@ func take_record(k: int, st: Dictionary) -> void:
 	_t1[k] = INF
 
 
-## The acts placed in time: [param runs] `[{i, t0, t1}]` as [member TableWork.runs] has them, [param names] each act's name by its
+## The acts placed in time: [param runs] `[{i, t0, t1}]` as [member Work.runs] has them, [param names] each act's name by its
 ## `i`, and what has begun by [param now] kept where it is (a live reading places acts again every sentence; a piece in the air
-## must not jump). A stretch given less than its moves take overruns ([member TableWork.schedule] keeps the next act behind it).
+## must not jump). A stretch given less than its moves take overruns ([member Work.schedule] keeps the next act behind it).
 func lay(runs: Array, acts: Array, now: float) -> void:
 	if steps.is_empty():
 		return

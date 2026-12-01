@@ -242,7 +242,7 @@ func add_vessel(faces: PackedVector3Array, middle: Vector2, low: float) -> void:
 	big.resize(faces.size())
 	for i in faces.size():
 		high = maxf(high, faces[i].y)
-		big[i] = faces[i] * TableWork.RAY_SCALE
+		big[i] = faces[i] * Work.RAY_SCALE
 	if high - low < 0.01:
 		return
 	var tm := TriangleMesh.new()
@@ -258,12 +258,12 @@ func add_vessel(faces: PackedVector3Array, middle: Vector2, low: float) -> void:
 		var walled := 0
 		for i in WALL_ANGLES:
 			var a := TAU * float(i) / float(WALL_ANGLES)
-			var hit: Dictionary = tm.intersect_ray(Vector3(middle.x, y, middle.y) * TableWork.RAY_SCALE,
+			var hit: Dictionary = tm.intersect_ray(Vector3(middle.x, y, middle.y) * Work.RAY_SCALE,
 				Vector3(cos(a), 0.0, sin(a)))
 			var rr := WALL_OPEN
 			if not hit.is_empty():
 				var at: Vector3 = hit["position"]
-				rr = Vector2(at.x, at.z).distance_to(middle * TableWork.RAY_SCALE) / TableWork.RAY_SCALE
+				rr = Vector2(at.x, at.z).distance_to(middle * Work.RAY_SCALE) / Work.RAY_SCALE
 			if j > 0 and rr < r[(j - 1) * WALL_ANGLES + i] * 0.7:
 				rr = WALL_OPEN
 			if j > 0 and r[(j - 1) * WALL_ANGLES + i] >= WALL_OPEN:

@@ -428,9 +428,9 @@ func busy() -> bool:
 
 
 ## The acts [param acts] ([ActMarks]'s) made into motion and sound on the set [param geo], as made - nothing pushing what they
-## hold ([method ActPlan.made_of] lays that on): `{made, keys, starts, specs}` - each act's motion ([method motions]), its sound's
-## windows (their keys, and where each begins in the act, s) and every window as the host is handed it ([method keyed]). Pure; a
-## worker's.
+## hold ([method HandsWork.made_of] lays that on): `{made, keys, starts, specs}` - each act's motion ([method motions]), its
+## sound's windows (their keys, and where each begins in the act, s) and every window as the host is handed it ([method keyed]).
+## Pure; a worker's.
 static func make_all(acts: Array, geo: Dictionary, horizons := {}) -> Dictionary:
 	var made := motions(acts, geo, horizons)
 	var keys: Array = []
@@ -446,7 +446,7 @@ static func make_all(acts: Array, geo: Dictionary, horizons := {}) -> Dictionary
 
 ## The acts [param acts] made into motion on the set [param geo] ([method HandActs.make]): an act that goes on made [param
 ## horizons]`[i]` seconds long (at least a window), else its own default. Pure; a worker's - for the card and the scene alike
-## ([ActPlan]).
+## ([HandsWork]).
 static func motions(acts: Array, geo: Dictionary, horizons := {}) -> Array:
 	var made: Array = []
 	for a in acts:
@@ -456,7 +456,7 @@ static func motions(acts: Array, geo: Dictionary, horizons := {}) -> Array:
 	return made
 
 
-## An act's sound ([method HandActs.make]'s, or as it is heard, [method ActPlan.heard]) as its windows the host makes: `{keys,
+## An act's sound ([method HandActs.make]'s, or as it is heard, [method HandsWork.heard]) as its windows the host makes: `{keys,
 ## starts, specs}` - each window's key ([method key_of]), where it begins in the act (s) and what the host is handed for it
 ## ([method spec_of]). [param open] for an act that goes on ([method windows_of]). Pure.
 static func keyed(sound: Dictionary, open: bool) -> Dictionary:

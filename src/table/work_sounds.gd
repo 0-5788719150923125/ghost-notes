@@ -5,9 +5,9 @@ class_name WorkSounds
 ## round in its mortar, a pot at the boil, a pour landing.
 ##
 ## Made from the work itself, at the moment it happens ([TableWork]): what is set down when its carry
-## ends `down`, how heavy it is and what it is made of ([method TableWork.set_down]); what is pressed
-## onto something, whether it touches it now, and how fast it goes ([method TableWork.pressed]); how hard
-## a liquid boils, its `boil` ([method TableWork.boiling]); and, from the physics ([TablePhysics]), where
+## ends `down`, how heavy it is and what it is made of ([method Work.set_down]); what is pressed
+## onto something, whether it touches it now, and how fast it goes ([method Work.pressed]); how hard
+## a liquid boils, its `boil` ([method Work.boiling]); and, from the physics ([TablePhysics]), where
 ## a pour's stream lands and each piece a pestle breaks off ([method TablePhysics.breaks_in]), crunched
 ## as it breaks however the grinding was written. The table plays them itself, as its picture is drawn
 ## (live, a frame at a time; in a render, the frames Movie Maker records, which records the sound too),
@@ -135,7 +135,11 @@ const VOICES := 40
 const BURSTS := 12
 const SEED := 0x2545f491
 
-var work: TableWork
+var tw: TableWork
+## ...and the engine it is a part of.
+var work: Work:
+	get:
+		return tw.work if tw != null else null
 var _player: AudioStreamPlayer
 var _pb: AudioStreamGeneratorPlayback
 var _at := NAN                    # show time of the next sample made
@@ -166,7 +170,7 @@ var _crunched := -INF
 
 
 func _init(w: TableWork) -> void:
-	work = w
+	tw = w
 	_kit = SynthVoices.new(RATE, VOICES, BURSTS, SEED, _ears)
 
 
@@ -280,8 +284,8 @@ func _look(t0: float, t1: float) -> Array:
 	# A piece broken off, as the physics broke it: a crunch, the bigger the piece the lower and louder - no
 	# more than CRUNCHES a second however many break at once (a lump crushed splits into dozens in a
 	# moment), each as big as the biggest since the last
-	if work.physics != null:
-		for b in work.physics.breaks_in(t0, t1):
+	if tw.physics != null:
+		for b in tw.physics.breaks_in(t0, t1):
 			var bd: Dictionary = b
 			if float(bd["size"]) > float(_broke.get("size", 0.0)):
 				_broke = bd
@@ -327,13 +331,13 @@ func _look(t0: float, t1: float) -> Array:
 			_hiss_pan = _kit.ears(pour["at"])
 	_hiss_want = hiss
 	# What is built: each press, knock and clatter as the assembly has it, at its own moment ([method Assembly.sounds_in])
-	if work.assembly != null:
-		for e in work.assembly.sounds_in(t0, t1):
+	if tw.assembly != null:
+		for e in tw.assembly.sounds_in(t0, t1):
 			var ed: Dictionary = e
 			spawn.append([clampi(int((float(ed["t"]) - t0) * float(RATE)), 0, STEP - 1), _plastic.bind(ed)])
 	# ...And dice ([TableGame]): each hit as the record has it, and the rattle in a hand
-	if work.game != null:
-		for e in work.game.sounds_in(t0, t1):
+	if tw.game != null:
+		for e in tw.game.sounds_in(t0, t1):
 			var ed: Dictionary = e
 			spawn.append([clampi(int((float(ed["t"]) - t0) * float(RATE)), 0, STEP - 1), _plastic.bind(ed)])
 	spawn.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
@@ -342,9 +346,9 @@ func _look(t0: float, t1: float) -> Array:
 
 ## Where a pour lands at [param t] and how hard it flows there, 0-1 (`{}` for none): the physics' frame then.
 func _pouring(t: float) -> Dictionary:
-	if work.physics == null:
+	if tw.physics == null:
 		return {}
-	var f: Variant = work.physics.frame_at(t)
+	var f: Variant = tw.physics.frame_at(t)
 	if f == null:
 		return {}
 	var liq: PackedFloat32Array = (f as Dictionary)["liq"]
@@ -426,7 +430,7 @@ func _run(out: PackedVector2Array, i: int, m: int, spawn: Array) -> void:
 
 # --- what is begun ---------------------------------------------------------------------------------------------------
 
-## A thing set down ([method TableWork.set_down]): the table's thump under it, a click, and its material's ring.
+## A thing set down ([method Work.set_down]): the table's thump under it, a click, and its material's ring.
 func _thud(d: Dictionary) -> void:
 	var amp := THUD * minf(sqrt(float(d["mass"]) / THUD_HEAVY), 1.0)
 	if amp < THUD_LEAST:

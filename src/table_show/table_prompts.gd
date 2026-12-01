@@ -512,7 +512,7 @@ static func passage_words(plan: Dictionary, said_word := SAID_WORD) -> Dictionar
 
 ## The puppeteer, blocking the episode's work on its set table ([PuppeteerTools]): the plan's work, the cards
 ## [param drawn] as they came (the work is made of them), the table's working parts in words ([param parts],
-## [method TableWork.parts_report]), the laws, and - with [param looks] - its tools.
+## [method Work.parts_report]), the laws, and - with [param looks] - its tools.
 static func puppeteer(title: String, brief: String, plan: Dictionary, seed: int, drawn: Array, parts: String,
 	looks := 0) -> Dictionary:
 	# (a show that draws no cards has no `cards`: its work is made of what stands on the table)

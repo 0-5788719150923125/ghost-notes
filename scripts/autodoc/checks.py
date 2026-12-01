@@ -527,17 +527,22 @@ def _engines_in_formats(texts: Dict[str, str], folders: Iterable[str]) -> List[s
 
 def check_no_format_scripts() -> None:
     """NO SCRIPT EXTENDS FORMAT (next/formats_as_data.md, step 6): a format is a definition (data/formats/) on the plain `Format`,
-    what one shows differently a part answering another's question. And a format's folder defines no laws, verbs, act reader or
+    what one shows differently a part answering another's question; NO SCRIPT EXTENDS Work, the one act engine (what a format
+    adds is a member). And a format's folder defines no laws, verbs, act reader or
     scheduler (ENGINE_DEFINES): those are the generic engines', a format sets them as data. The controls: a planted script that
     extends it is reported, and a planted table of laws in a format's folder is, the same in `world/` is not."""
     control("check_no_format_scripts", _subclassed_formats({"a.gd": "extends Format\nclass_name A\n",
                                                            "b.gd": "extends FormatPart\n"}) == ["a.gd"])
+    control("check_no_format_scripts works", bool(re.search(r"^extends Work\s*$", "extends Work\nclass_name A\n", re.M))
+            and not re.search(r"^extends Work\s*$", "extends WorkMember\n", re.M))
     control("check_no_format_scripts engines", _engines_in_formats(
         {"src/desk/a.gd": "extends FormatPart\nconst LAWS := {}\n", "src/world/b.gd": "extends RefCounted\nconst LAWS := {}\n",
          "src/desk/c.gd": "extends FormatPart\nconst LAWS_SEEN := 1\n"}, ["desk"]) == ["src/desk/a.gd"])
     texts = {path.relative_to(ROOT).as_posix(): script_at(path).text for path in sorted(SCRIPTS.glob("*/*.gd"))}
     for rel in _subclassed_formats(texts):
         warn(f"{rel}: extends Format - a format is a definition on the plain Format, its own ways parts")
+    for rel in [p for p, t in texts.items() if re.search(r"^extends Work\s*$", t, re.M)]:
+        warn(f"{rel}: extends Work - the act engine is one and plain: what a format adds is a member (WorkMember)")
     folders = {str(row.get("script", "")).replace("res://src/", "").split("/")[0] for row in format_parts().values()}
     for rel in _engines_in_formats(texts, sorted(folders - GENERIC_FOLDERS - {""})):
         warn(f"{rel}: a format's folder defines an engine's laws, verbs, act reader or scheduler - a generic engine's (Work, "

@@ -4,7 +4,8 @@ class_name WorkPart
 ## WorkPart - what a hand carries in a world, moved by the one act engine (next/formats_as_data.md; [Work]): the set's things a
 ## hand carries (`things`, by role; each standing in the node its generator's `work_nodes` names, else its rig's) and each part's
 ## (its `work_things()`), carried by every part's acts along the ways and to the places the parts lay ([method Format.part_work],
-## their `work_paths()` and `work_places()`), placed at their times once the eye's looks are laid ([method looked]) and posed each
+## their `work_paths()` and `work_places()`) or by the laws of the members a part brings (its `work_members()`, [WorkMember]),
+## placed at their times once the eye's looks are laid ([method looked]) and posed each
 ## frame, told where the eye is ([method pose]). Built as the set stands; bound again only where the acts themselves change, else
 ## told their times.
 ##
@@ -39,6 +40,11 @@ func stood(on: Dictionary) -> void:
 	work = Work.new()
 	work.set_root = _root
 	work.seed = _seed
+	# (what each part brings to the work: the members that pose its own laws, [WorkMember])
+	for p in format.parts:
+		if p != self and p.has_method("work_members"):
+			for m in p.call("work_members"):
+				work.join(m)
 	things = {}
 	for p in format.parts:
 		if p != self and p.has_method("work_things"):

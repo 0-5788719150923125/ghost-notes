@@ -143,6 +143,9 @@ const CARD_MARGIN := 0.8
 const CARD_LEAST := 0.7
 const CARD_TILT := 0.025
 const CARD_LIFT := 0.0006
+## The desk's layout, a recipe of data/layouts/ ([Layout]): where its things may lie round the pad and how they are packed, read
+## with what the desk is told ([constant FIELDS]) and the pad's size ([method _names]).
+const LAYOUT := "desk"
 
 static var _card_fonts := {}     # a hand -> its font for a card ([method _card_font])
 
@@ -869,7 +872,7 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 	var things: Array = []
 	var mat := _mat_rect(spec)
 	if bool(look.get("picked", false)):
-		_pack(look, seed, face, root, taken, mat, lit, things, c)
+		_pack(look, seed, face, root, mat, lit, things, c)
 		return {"node": root, "lit": lit, "things": things}
 	for i in (look["things"] as Array).size():
 		var t: Dictionary = look["things"][i]
@@ -896,8 +899,9 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 		var on_mat := mat.has_point(at)
 		node.position = Vector3(at.x, face + (Tables.LAYER_FLOOR + 0.0001 if on_mat else 0.0), at.y)
 		node.rotation.y = _rng(seed, "turn %d" % i).randf_range(0.0, TAU)
-		if String(t["kind"]) in ["pencil", "ruler"] and absf(at.x) < 0.2:
-			node.rotation.y = PI * 0.5 + _rng(seed, "turn %d" % i).randf_range(-0.35, 0.35)
+		var along: Dictionary = Layout.recipe(LAYOUT)["lie_along"]
+		if String(t["kind"]) in (along["kinds"] as Array) and absf(at.x) < float(along["within"]):
+			node.rotation.y = PI * 0.5 + _rng(seed, "turn %d" % i).randf_range(-float(along["sway"]), float(along["sway"]))
 		root.add_child(node)
 		things.append({"key": String(t["kind"]), "role": String(t["kind"]), "made": made})
 		if not (made["wicks"] as Array).is_empty():
@@ -905,41 +909,32 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 	return {"node": root, "lit": lit, "things": things}
 
 
-## A chosen desk's things packed in to the paper ([method _chosen]). The widest framing sees the stretch [constant SEEN],
-## and while the pen writes the camera sees about four centimeters past the pad's sides. Each thing is tried at many places
-## ([constant PACK_TRIES]), most snug against the pad, and set where it is closest to the paper and most in the wide frame,
-## its footprint its own turned rectangle (a long thing lying along the pad), never the circle round it. Flat things first,
-## smallest first; then what stands, kept back from the pad ([constant TALL_LEFT], [constant TALL_RIGHT]); and the candles
-## last, wherever is left nearest their bands, since their light falls on the page from anywhere. Each thing leans to a side
-## of the pad by the seed ([constant PACK_RIGHT]); nothing lies on the pad or behind it, in the lane beside its right edge
-## where the pen taps the desk ([constant TAP_LANE]), or on the pens ([method pen_rest]), and nothing tall where the pen
-## leans out and waits ([constant DeskPart.PARK]). Each thing's tries are its own kind's ([method _rng]). Each is added
-## under [param root], what burns to [param lit] and each thing to [param things_out] as [method dress] gives them.
-static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken: Array, mat: Rect2, lit: Array,
-	things_out: Array, c: Dictionary) -> void:
-	var tall_h := float(c["tall_h"])
+## A chosen desk's things packed in to the paper ([method _chosen]) by the desk's layout ([constant LAYOUT]'s `pack`, [method
+## Layout.pack]). The widest framing sees the stretch [constant SEEN], and while the pen writes the camera sees about four
+## centimeters past the pad's sides. Each thing is tried at many places ([constant PACK_TRIES]), most snug against the pad, and
+## set where it is closest to the paper and most in the wide frame, its footprint its own turned rectangle (a long thing lying
+## along the pad), never the circle round it. Flat things first, smallest first; then what stands, kept back from the pad
+## ([constant TALL_LEFT], [constant TALL_RIGHT]); and the candles last, wherever is left nearest their bands, since their light
+## falls on the page from anywhere. Each thing leans to a side of the pad by the seed ([constant PACK_RIGHT]); nothing lies on
+## the pad or behind it, in the lane beside its right edge where the pen taps the desk ([constant TAP_LANE]), or on the pens
+## ([method pen_rest]), and nothing tall where the pen leans out and waits ([constant DeskPart.PARK]). Each thing's tries are its
+## own kind's ([method _rng]). Each is added under [param root], what burns to [param lit] and each thing to [param things_out]
+## as [method dress] gives them.
+static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: Rect2, lit: Array, things_out: Array,
+	c: Dictionary) -> void:
 	var pack_gap := float(c["pack_gap"])
-	var pad_room := float(c["pad_room"])
-	var tap_lane := float(c["tap_lane"])
-	var tall_left := float(c["tall_left"])
-	var tall_right := float(c["tall_right"])
-	var reach_all: Rect2 = c["reach"]
-	var pack_sway := float(c["pack_sway"])
-	var pack_seen := float(c["pack_seen"])
 	var things: Array = look["things"]
 	var made_all: Array = []
-	var rank: Array = []
+	var items: Array = []
 	for i in things.size():
 		var t: Dictionary = things[i]
 		var made := Props.build(t["thing"], t["materials"], hash([seed, "desk thing", String(t["kind"])]))
 		made_all.append(made)
-		var size: AABB = made["size"]
 		var row: Dictionary = THINGS[String(t["kind"])]
-		var band := 2.0 if bool(row.get("lit", false)) else (1.0 if bool(row["tall"]) or size.size.y >= tall_h else 0.0)
-		rank.append(band * 10.0 + size.size.x * size.size.z)
-	var order: Array = range(things.size())
-	order.sort_custom(func(a: int, b: int) -> bool: return float(rank[a]) < float(rank[b]))
-	# what is in the way: the pens lying by the pad, then each thing as it is set down (corners, with half the gap)
+		items.append({"size": made["size"], "rng": _rng(seed, "pack " + String(t["kind"])),
+			"class": "lit" if bool(row.get("lit", false)) else ("tall" if bool(row["tall"]) else "flat"),
+			"face": Layout.face_of(t["thing"], String(row.get("face", "")))})
+	# what is in the way: the pens lying by the pad (corners, with half the gap)
 	var placed: Array = []
 	for j in maxi(1, int(look.get("pens", 1))):
 		var pen := pen_rest(look, face, j, c)
@@ -948,117 +943,30 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken:
 		var side := (top - nib).orthogonal().normalized() * (0.006 + pack_gap * 0.5)
 		var along := (top - nib).normalized() * 0.006
 		placed.append(PackedVector2Array([nib - along - side, top + along - side, top + along + side, nib - along + side]))
-	var pad_top := -LegalPad.H * 0.5 - LegalPad.BIND_W
-	var seen := PackedVector2Array(c["seen"])
-	var forbid := [
-		# the pad and the turned pages behind it, and beside its right edge the lane where the pen taps the desk
-		_box(Vector2(-LegalPad.W * 0.5 - pad_room, -9.0), Vector2(LegalPad.W * 0.5 + tap_lane, LegalPad.H * 0.5 + pad_room)),
-	]
-	var tall_forbid := forbid + [
-		# a tall thing keeps back from the pad's sides and from in front of it, where the camera looks over it
-		_box(Vector2(-tall_left, -9.0), Vector2(tall_right, 9.0)),
-		_box(Vector2(-9.0, LegalPad.H * 0.5 - 0.028), Vector2(9.0, 9.0)),
-	]
-	var candle_k := 0
-	for i in order:
+	var first_right := _rng(seed, "candle side").randf() < 0.5
+	for got in Layout.pack(Layout.recipe(LAYOUT)["pack"], items, _names(c), placed, first_right):
+		var i := int(got["i"])
 		var t: Dictionary = things[i]
 		var made: Dictionary = made_all[i]
 		var kind := String(t["kind"])
-		var row: Dictionary = THINGS[kind]
-		var size: AABB = made["size"]
-		var burns := bool(row.get("lit", false))
-		var tall := not burns and (bool(row["tall"]) or size.size.y >= tall_h)
-		var half := Vector2(size.size.x, size.size.z) * 0.5
-		var mid := Vector2(size.position.x, size.position.z) + half
-		var long := maxf(half.x, half.y) > 1.6 * maxf(minf(half.x, half.y), 1e-4)
-		# Its face, what must be seen of it ([constant THINGS] `face`; none: all of it): its rectangle in the thing's own space
-		var shown := _face(t, row)
-		var r := _rng(seed, "pack " + kind)
-		var right := burns and _candle_right(seed, candle_k)
-		candle_k += int(burns)
-		# the side this thing leans to: it lies on the other only when its own has no better place
-		var leans_right := r.randf() < float(c["pack_right"])
-		var band: Rect2 = (c["candle_right"] if right else c["candle_band"]) if burns else Rect2()
-		var written := t.get("writing") is Dictionary
-		var best := {}
-		for _try in int(c["pack_tries"]):
-			# turned: a long thing mostly along the pad's side, either end first; any other half the time square to the pad,
-			# as things are set down beside a page, and half any way round
-			var th := r.randf() * TAU
-			if long and r.randf() >= float(c["pack_askew"]):
-				th = (PI * 0.5 if half.x > half.y else 0.0) + r.randf_range(-pack_sway, pack_sway) \
-					+ (PI if r.randf() < 0.5 else 0.0)
-			elif not long and r.randf() < 0.5:
-				th = PI * 0.5 * float(r.randi_range(0, 3)) + r.randf_range(-pack_sway, pack_sway)
-			var reach := Vector2.ZERO
-			for corner in [Vector2(half.x, half.y), Vector2(half.x, -half.y)]:
-				var w := _turned(corner, th)
-				reach = reach.max(Vector2(absf(w.x), absf(w.y)))
-			# Mostly snug beside the pad, on the side it leans to more often than not (or, for what stands, as near as it may
-			# come; a candle, round its band), the rest anywhere it reaches
-			var at := Vector2(r.randf_range(reach_all.position.x, reach_all.end.x), r.randf_range(reach_all.position.y,
-				reach_all.end.y))
-			var on_right := r.randf() < (0.7 if leans_right else 0.3)
-			if r.randf() < 0.75:
-				if burns:
-					var around := band.grow(0.12)
-					at = Vector2(r.randf_range(around.position.x, around.end.x), r.randf_range(around.position.y, around.end.y))
-				elif on_right:
-					var edge := LegalPad.W * 0.5 + tap_lane if not tall else tall_right
-					at.x = edge + reach.x + 0.001 + pow(r.randf(), 2.0) * 0.18
-				else:
-					var edge := -LegalPad.W * 0.5 - pad_room if not tall else -tall_left
-					at.x = edge - reach.x - 0.001 - pow(r.randf(), 2.0) * 0.18
-			if at.y < pad_top - 0.3 or not reach_all.has_point(at):
-				continue
-			var foot := PackedVector2Array()
-			var bare := PackedVector2Array()
-			for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				foot.append(at + _turned((half + Vector2.ONE * pack_gap * 0.5) * (corner as Vector2), th))
-				bare.append(at + _turned(half * (corner as Vector2), th))
-			var clear := true
-			for f in tall_forbid if tall or right else forbid:
-				if _overlap(bare, f):
-					clear = false
-					break
-			for f in placed:
-				if clear and _overlap(foot, f):
-					clear = false
-			if not clear:
-				continue
-			var score := r.randf() * float(c["pack_jitter"])
-			if burns:
-				score += at.distance_to(band.get_center())
-			else:
-				# out of the frame at all costs a step, and then by how much: wholly in it wherever there is room
-				var outside := 1.0 - _area(Geometry2D.intersect_polygons(bare, seen)) / maxf(_area([bare]), 1e-8)
-				if shown.size.x > 0.0:
-					# a face kept in the frame first, the rest of it after: a dog tag's chain may hang past the edge, its bone not
-					var seen_face := PackedVector2Array()
-					for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-						seen_face.append(at + _turned(shown.get_center() - mid + shown.size * 0.5 * (corner as Vector2), th))
-					var rest := outside
-					outside = 1.0 - _area(Geometry2D.intersect_polygons(seen_face, seen)) / maxf(_area([seen_face]), 1e-8)
-					score += pack_seen * 0.25 * rest
-				score += _gap(bare, c) + pack_seen * outside + (float(c["pack_edge"]) if outside > 0.01 else 0.0) \
-					+ (float(c["pack_side"]) if (at.x > 0.0) != leans_right else 0.0)
-			if best.is_empty() or score < float(best["score"]):
-				best = {"score": score, "at": at, "turn": th, "foot": foot, "bare": bare}
-		if best.is_empty():
-			print("ghost: desk - no room for %s; left off" % String(row["label"]))
+		if not got.has("at"):
+			print("ghost: desk - no room for %s; left off" % String((THINGS[kind] as Dictionary)["label"]))
 			(made["node"] as Node).free()
 			continue
-		placed.append(best["foot"])
-		var at: Vector2 = best["at"]
+		var size: AABB = made["size"]
+		var half := Vector2(size.size.x, size.size.z) * 0.5
+		var mid := Vector2(size.position.x, size.position.z) + half
+		var at: Vector2 = got["at"]
+		var th := float(got["turn"])
 		var node: Node3D = made["node"]
 		node.set_meta("kind", kind)
-		node.set_meta("foot", best["bare"])
+		node.set_meta("foot", got["bare"])
 		if not (t.get("engraving", {}) as Dictionary).is_empty():
 			_engrave(node, t["engraving"])
-		if written:
-			_write(node, t["writing"], float(best["turn"]), look.get("ink", Color(0.1, 0.1, 0.12)), _rng(seed, "card writing"))
-		node.rotation.y = float(best["turn"])
-		var off := _turned(mid, float(best["turn"]))
+		if t.get("writing") is Dictionary:
+			_write(node, t["writing"], th, look.get("ink", Color(0.1, 0.1, 0.12)), _rng(seed, "card writing"))
+		node.rotation.y = th
+		var off := Layout.turned(mid, th)
 		node.position = Vector3(at.x - off.x, face + (Tables.LAYER_FLOOR + 0.0001 if mat.has_point(at) else 0.0), at.y - off.y)
 		root.add_child(node)
 		things_out.append({"key": kind, "role": kind, "made": made})
@@ -1072,82 +980,10 @@ static func _candle_right(seed: int, k: int) -> bool:
 	return (_rng(seed, "candle side").randf() < 0.5) != (k % 2 == 1)
 
 
-## [param v] (x, z) turned [param th] about the vertical, as a node's `rotation.y` turns it.
-static func _turned(v: Vector2, th: float) -> Vector2:
-	var w := Basis(Vector3.UP, th) * Vector3(v.x, 0.0, v.y)
-	return Vector2(w.x, w.z)
-
-
-## An axis-aligned box from [param lo] to [param hi] as a polygon (x, z).
-static func _box(lo: Vector2, hi: Vector2) -> PackedVector2Array:
-	return PackedVector2Array([lo, Vector2(hi.x, lo.y), hi, Vector2(lo.x, hi.y)])
-
-
-## What must be seen of [param t] (a [constant THINGS] row [param row] with a `face`: the material of its parts that must be
-## in the frame): their rectangle in the thing's own space (meters, x z) - or an empty one, all of it.
-static func _face(t: Dictionary, row: Dictionary) -> Rect2:
-	var material := String(row.get("face", ""))
-	if material.is_empty():
-		return Rect2()
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for p in (t["thing"] as Dictionary)["parts"]:
-		var part: Dictionary = p
-		if String(part.get("material", "")) != material or not (part.get("points") is Array):
-			continue
-		var at: Vector3 = part.get("at", Vector3.ZERO) if part.get("at") is Vector3 else Vector3.ZERO
-		for q in part["points"]:
-			var v := (Vector2(at.x, at.z) + (q as Vector2)) * 0.01
-			lo = lo.min(v)
-			hi = hi.max(v)
-	return Rect2(lo, hi - lo) if lo.x < INF else Rect2()
-
-
-## Whether two convex polygons overlap: no axis of either's edges parts them.
-static func _overlap(a: PackedVector2Array, b: PackedVector2Array) -> bool:
-	for poly in [a, b]:
-		var p: PackedVector2Array = poly
-		for i in p.size():
-			var axis := (p[(i + 1) % p.size()] - p[i]).orthogonal()
-			var a0 := INF
-			var a1 := -INF
-			for q in a:
-				a0 = minf(a0, axis.dot(q))
-				a1 = maxf(a1, axis.dot(q))
-			var b0 := INF
-			var b1 := -INF
-			for q in b:
-				b0 = minf(b0, axis.dot(q))
-				b1 = maxf(b1, axis.dot(q))
-			if a1 <= b0 or b1 <= a0:
-				return false
-	return true
-
-
-## How far [param foot] lies from the pad's edge (meters; it never lies on it) - on the right, from the lane past it where
-## the pen taps the desk ([constant TAP_LANE]), so neither side is nearer.
-static func _gap(foot: PackedVector2Array, cfg := {}) -> float:
-	var c := cfg if not cfg.is_empty() else told_of({})
-	var pad := Rect2(-LegalPad.W * 0.5, -LegalPad.H * 0.5 - LegalPad.BIND_W, LegalPad.W + float(c["tap_lane"])
-		- float(c["pad_room"]), LegalPad.H + LegalPad.BIND_W)
-	var least := INF
-	for q in foot:
-		var d := Vector2(maxf(maxf(pad.position.x - q.x, q.x - pad.end.x), 0.0),
-			maxf(maxf(pad.position.y - q.y, q.y - pad.end.y), 0.0))
-		least = minf(least, d.length())
-	return least
-
-
-## The area of [param polys] together (each a polygon, as [method Geometry2D.intersect_polygons] gives them).
-static func _area(polys: Array) -> float:
-	var out := 0.0
-	for poly in polys:
-		var p: PackedVector2Array = poly
-		var s := 0.0
-		for i in p.size():
-			s += p[i].cross(p[(i + 1) % p.size()])
-		out += absf(s) * 0.5
-	return out
+## The names the desk's layout reads ([constant LAYOUT]): what it is told ([param c], [method told_of]) and the pad's size.
+static func _names(c: Dictionary) -> Dictionary:
+	return c.merged({"pad_w": LegalPad.W, "pad_h": LegalPad.H, "pad_half_w": LegalPad.W * 0.5, "pad_half_h": LegalPad.H * 0.5,
+		"binding": LegalPad.BIND_W})
 
 
 ## Where the pen lies when nobody holds it (a letter's, before its writer picks it up, [LetterPart]): beside the pad's
@@ -1195,36 +1031,22 @@ static func _mat_rect(spec: Dictionary) -> Rect2:
 	return Rect2()
 
 
-## Where a thing stands (x, z meters from the pad's middle), [param rad] its reach, [param tall] whether it
-## stands up, clear of the things [param taken] ([x, z, reach]), somewhere in [param within] (its middle; the
-## desk's whole [constant REACH] by default, a candle's [constant CANDLE_BAND]); (INF, INF) when no place is found.
-## Never on the pad nor behind it (where turned pages lie), a tall one never close beside it nor in front.
+## Where a thing stands (x, z meters from the pad's middle), [param rad] its reach, [param tall] whether it stands up, clear of
+## the things [param taken] ([x, z, reach]), somewhere in [param within] (its middle; the whole of it within the desk's [constant
+## REACH], a candle's [constant CANDLE_BAND]); (INF, INF) when no place is found - by the desk's layout ([constant LAYOUT]'s
+## `scatter`, [method Layout.scatter]): never on the pad nor behind it (where turned pages lie), a tall one never close beside it
+## nor in front.
 static func _placed(r: RandomNumberGenerator, rad: float, tall: bool, taken: Array, within := REACH, cfg := {}) -> Vector2:
 	var c := cfg if not cfg.is_empty() else told_of({})
-	var pad_room := float(c["pad_room"])
-	var tall_left := float(c["tall_left"])
-	var tall_right := float(c["tall_right"])
-	var pad_x := LegalPad.W * 0.5 + pad_room + rad
-	var pad_top := -LegalPad.H * 0.5 - LegalPad.BIND_W - pad_room - rad
-	var pad_foot := LegalPad.H * 0.5 + pad_room + rad
-	var area := within if within == (c["reach"] as Rect2) else within.grow(rad)
-	for _try in 80:
-		var p := Vector2(r.randf_range(area.position.x + rad, area.end.x - rad),
-			r.randf_range(area.position.y + rad, area.end.y - rad))
-		if absf(p.x) < pad_x and p.y < pad_foot:
-			continue            # on the pad, or behind it where the turned pages lie
-		if tall and (p.x > -tall_left - rad and p.x < tall_right + rad or p.y > pad_foot - 0.04):
-			continue
-		if p.x > 0.0 and p.x < tall_right + rad and p.y < 0.0:
-			continue            # where the pen waits, off the pad's top right
-		var clear := true
-		for q in taken:
-			if p.distance_to(Vector2((q as Vector3).x, (q as Vector3).y)) < rad + (q as Vector3).z + 0.012:
-				clear = false
-				break
-		if clear and p.y > pad_top - 0.3:
-			return p
-	return Vector2(INF, INF)
+	return Layout.scatter(Layout.recipe(LAYOUT)["scatter"], r, rad, tall, taken, within, within == (c["reach"] as Rect2),
+		_names(c))
+
+
+## How far [param foot] lies from the pad's edge (meters; it never lies on it) - on the right, from the lane past it where the pen
+## taps the desk ([constant TAP_LANE]), so neither side is nearer: the `near` the desk's layout packs by ([constant LAYOUT]).
+static func _gap(foot: PackedVector2Array, cfg := {}) -> float:
+	var c := cfg if not cfg.is_empty() else told_of({})
+	return Layout.gap_to(foot, Layout.rect(Layout.recipe(LAYOUT)["pack"]["score"]["near"], _names(c)))
 
 
 ## A random number generator of its own for each kind of choice ([param what]) on the desk of

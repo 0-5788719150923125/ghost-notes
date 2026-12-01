@@ -80,7 +80,7 @@ func _run() -> void:
 		TablePart.TAIL)
 	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 	print("paint_preview_probe: stood and scheduled in %d ms" % (Time.get_ticks_msec() - clock))
-	var tp: TablePaint = format._work.paint
+	var tp: TablePaint = format._tw.paint
 	if tp == null or tp.skins.is_empty():
 		print("paint_preview_probe: nothing on this table is painted")
 		get_tree().quit(1)

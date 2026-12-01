@@ -72,7 +72,7 @@ const WIPE := 0.015
 ## ...and over a pot's or a cup's rim it comes in and leaves at least this far (meters): from over its paint alone, a
 ## brush comes in to the water cup through its wall.
 const RIM_CLEAR := 0.01
-## The way between places goes over what stands in it ([method _lift_over]), as a carry's does ([method TableWork._clearance]):
+## The way between places goes over what stands in it ([method _lift_over]), as a carry's does ([method Work._clearance]):
 ## what stands where the tools go is mapped once as they are prepared, the highest surface over each cell this wide (meters), this
 ## far past the places they go, and looked at as far round the tip as the tool is wide plus this much more (meters).
 const TOPS_CELL := 0.01
@@ -344,7 +344,11 @@ const STONE_OUT := 0.25
 
 const _CANVAS := preload("res://shaders/skin_paint.gdshader")
 
-var work: TableWork
+var tw: TableWork
+## ...and the engine it is a part of.
+var work: Work:
+	get:
+		return tw.work if tw != null else null
 ## Every skin on the table: `{ti, name, part, holder, meshes, xform (its part into its holder's space), box (its own, meters),
 ## frame (millimeters), outline, shape, design, surface, canvas: [color viewport, finish viewport], items: {id: {...}}, stones,
 ## clear (what stands over it, [method _obstacles]), held ([method _held_keys])}`
@@ -409,7 +413,7 @@ func work_took(ti: int, _t: Dictionary, b: Dictionary, _node: Node3D, _first: in
 
 
 func work_build_first(_sound: Dictionary) -> void:
-	set_designs(work.skin_doc)
+	set_designs(tw.skin_doc)
 
 
 func work_fitted() -> void:
@@ -427,7 +431,7 @@ func work_planned() -> void:
 
 
 func work_rebind_first() -> void:
-	set_designs(work.skin_doc)
+	set_designs(tw.skin_doc)
 
 
 func work_clear() -> void:
@@ -490,13 +494,13 @@ func work_more_tracks(_act: Dictionary, kept: Array) -> Array:
 
 
 func _init(w: TableWork) -> void:
-	work = w
+	tw = w
 
 
 ## A breath for the app's thread, in a long loop on a table built on a worker ([method TablePart._breathe]).
 func _breathe() -> void:
-	if work != null and work.format != null:
-		work.format._breathe()
+	if work != null and tw.format != null:
+		tw.format._breathe()
 
 
 ## The bake's own ([TablePhysics]'s twin, [param w]): the same skins, tools, programs and paints, found before the bake began
@@ -585,7 +589,7 @@ func set_designs(doc: Dictionary) -> void:
 			sd["surface"] = _surface_of(sd)
 
 
-## The acts that paint ([member TableWork.acts], found on the table): each element's program for the tool that lays it, its
+## The acts that paint ([member Work.acts], found on the table): each element's program for the tool that lays it, its
 ## pictures and its reveal map, its sprites in its skin's canvas - and each paint act's length at a hand's pace (`_natural`,
 ## the least it is hurried to `_min_length`), which the schedule and the readers go by.
 func prepare() -> void:
@@ -659,7 +663,7 @@ func prepare() -> void:
 	_hold_all()
 	_pace_keys()
 	# ...and each act's length at a hand's pace (every program it asks made now, before the bake reads them) - and how much of it
-	# is its trips and moves, which an act given more time than it takes never slows ([method TableWork.schedule]'s `_fixed`)
+	# is its trips and moves, which an act given more time than it takes never slows ([method Work.schedule]'s `_fixed`)
 	for a in work.acts:
 		var natural := 0.0
 		var fixed := 0.0
@@ -803,28 +807,28 @@ static func _reach_of(tool: Dictionary) -> float:
 
 
 ## How high a way from [param pa] to [param pb] must lift (meters, at its highest; [param seed] its hand's) for a tool [param
-## reach] wide round its tip ([method _reach_of]) to pass [constant TableWork.CLEAR_GAP] over what stands under it, looked at
-## through its middle as a carry's is ([method TableWork._clearance]) - none for a way shorter than [constant
-## TableWork.CLEAR_FROM], or nothing in it.
+## reach] wide round its tip ([method _reach_of]) to pass [constant Work.CLEAR_GAP] over what stands under it, looked at
+## through its middle as a carry's is ([method Work._clearance]) - none for a way shorter than [constant
+## Work.CLEAR_FROM], or nothing in it.
 func _lift_over(pa: Vector3, pb: Vector3, seed: int, reach: float) -> float:
-	if _tops.is_empty() or pa.distance_to(pb) < TableWork.CLEAR_FROM:
+	if _tops.is_empty() or pa.distance_to(pb) < Work.CLEAR_FROM:
 		return 0.0
 	var need := 0.0
-	for k in TableWork.CLEAR_SAMPLES:
-		var u := lerpf(TableWork.CLEAR_SPAN.x, TableWork.CLEAR_SPAN.y, float(k) / float(TableWork.CLEAR_SAMPLES - 1))
+	for k in Work.CLEAR_SAMPLES:
+		var u := lerpf(Work.CLEAR_SPAN.x, Work.CLEAR_SPAN.y, float(k) / float(Work.CLEAR_SAMPLES - 1))
 		var shape := Hands.lift_at(u)
-		if shape < TableWork.CLEAR_SHAPE:
+		if shape < Work.CLEAR_SHAPE:
 			continue
 		var p := Hands.carried(pa, pb, Vector3.ZERO, Vector3.ZERO, 0.0, u, seed)
 		var top := _top_at(p, reach)
 		if top > -INF:
-			need = maxf(need, (top + TableWork.CLEAR_GAP - p.y) / shape)
-	return minf(need, TableWork.CLEAR_MOST)
+			need = maxf(need, (top + Work.CLEAR_GAP - p.y) / shape)
+	return minf(need, Work.CLEAR_MOST)
 
 
 ## The things paint track [param tr]'s tool goes into, as it is meant to: what it paints, and the pots, the water and the towel it
 ## goes to (one loaded with no `from` goes to whichever paint is nearest its color: every paint on the table) - pressed onto,
-## never passing through ([method TableWork._pressed_by], [method TablePhysics._painted_by]).
+## never passing through ([method Work._pressed_by], [method TablePhysics._painted_by]).
 func touches(tr: Dictionary) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var names := [String(tr.get("press", ""))]
@@ -859,7 +863,7 @@ func element(si: int, id: String) -> Dictionary:
 	return {}
 
 
-## What a paint track [param tr] needs on the table ([method TableWork._resolve]): the skin it paints (`_skin`) and the
+## What a paint track [param tr] needs on the table ([method Work._resolve]): the skin it paints (`_skin`) and the
 ## elements it names there - "" when found, else why not.
 func resolve(tr: Dictionary) -> String:
 	var on := String(tr.get("on", ""))
@@ -1360,10 +1364,10 @@ func _touch_width(tool: Dictionary, contact: String) -> float:
 ## dabs, each a thin film, gone back over until whole, never spreading past where a dab touched. The decorator's shape says where,
 ## the picture what, the tool how.
 func _from_picture() -> void:
-	var ref: Image = work.skin_ref
+	var ref: Image = tw.skin_ref
 	if ref == null:
 		return
-	var on := String(work.skin_ref_on)
+	var on := String(tw.skin_ref_on)
 	var si := skin_named(on.get_slice("/", 0), on.get_slice("/", 1) if on.contains("/") else "") if not on.is_empty() \
 		else (0 if not skins.is_empty() else -1)
 	if si < 0:
@@ -1626,9 +1630,9 @@ func _from_host(item: Dictionary, host_id: String, id: String, si: int) -> void:
 
 ## The painter at the table's element [param host_id], as `paint/elements.json` keeps it; {} none. Read once a build.
 func _host_element(host_id: String) -> Dictionary:
-	if _host_doc.is_empty() or String(_host_doc.get("_dir", "")) != String(work.skin_dir):
-		_host_doc = {"_dir": String(work.skin_dir), "by": {}}
-		var path := String(work.skin_dir).path_join("paint/elements.json")
+	if _host_doc.is_empty() or String(_host_doc.get("_dir", "")) != String(tw.skin_dir):
+		_host_doc = {"_dir": String(tw.skin_dir), "by": {}}
+		var path := String(tw.skin_dir).path_join("paint/elements.json")
 		var j := JSON.new()
 		if FileAccess.file_exists(path) and j.parse(FileAccess.get_file_as_string(path)) == OK and j.data is Dictionary:
 			for e in (j.data as Dictionary).get("elements", []):
@@ -1638,7 +1642,7 @@ func _host_element(host_id: String) -> Dictionary:
 
 ## One of an element's maps, as the painter wrote it (raw, [param fmt], [param w] by [param h]); null when it cannot be read.
 func _host_map(maps: Dictionary, tag: String, w: int, h: int, fmt: Image.Format) -> Image:
-	var path := String(work.skin_dir).path_join("paint").path_join(String(maps.get(tag, "")))
+	var path := String(tw.skin_dir).path_join("paint").path_join(String(maps.get(tag, "")))
 	if not FileAccess.file_exists(path):
 		return null
 	var bytes := FileAccess.get_file_as_bytes(path)
@@ -2912,8 +2916,8 @@ func _canvas(si: int) -> void:
 		vp.disable_3d = true
 		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
-		if work._root != null:
-			work._root.add_child(vp)
+		if tw._root != null:
+			tw._root.add_child(vp)
 		vps.append(vp)
 	sd["canvas"] = vps
 	var outline := String(sd.get("outline", ""))
@@ -3155,9 +3159,9 @@ func plan_of(tr: Dictionary, d: float) -> Dictionary:
 	var rest := 0.0
 	var after := 0.0
 	if d > natural and work_len > 0.0:
-		k = minf((d - fixed) / work_len, TableTune.value(work.tune, "slow_most"))
+		k = minf((d - fixed) / work_len, TableTune.value(tw.tune, "slow_most"))
 		var left := d - fixed - work_len * k
-		rest = minf(left / float(maxi(parts.size(), 1)), TableTune.value(work.tune, "rest_most"))
+		rest = minf(left / float(maxi(parts.size(), 1)), TableTune.value(tw.tune, "rest_most"))
 		after = maxf(left - rest * float(parts.size()), 0.0)
 	elif d < natural and work_len > 0.0:
 		k = maxf((d - fixed * minf(d / natural, 1.0)) / work_len, QUICK_MOST)
@@ -3232,7 +3236,7 @@ func _paced(si: int, tr: Dictionary, parts: Array, clean: Array) -> void:
 		var start_lean: Vector3 = lean.call(xy0, pd["prog"])
 		if here != Vector3.INF:
 			pd["move"] = maxf(MOVE, _way_length(here, start, here_lean, start_lean, tool)
-				/ TableTune.value(work.tune, "move_pace"))
+				/ TableTune.value(tw.tune, "move_pace"))
 		var last: Array = keys[keys.size() - 1]
 		var xy1 := Vector2(float(last[1]), float(last[2]))
 		here = on.call(xy1)
@@ -4650,7 +4654,7 @@ func _laid_hold(kind: String, name: String, tool: Dictionary, contact: String, p
 	if _pots.has(key):
 		return (_pots[key] as Array).duplicate()
 	# (out toward the side of the table it is on, a little toward the camera - and a flat brush broadside across that)
-	var side := 1.0 if p.x >= work.work_spot().x else -1.0
+	var side := 1.0 if p.x >= tw.work_spot().x else -1.0
 	var out_h := Vector3(LAY_OUT.x * side, 0.0, LAY_OUT.y).normalized()
 	var across0 := Vector3.ZERO
 	var an := Vector3.UP
@@ -4885,7 +4889,7 @@ func _cream_near(paint: String, powder := -1) -> Dictionary:
 func _source_of(kind: String, from: String, paint: String, T: float) -> Vector3:
 	if not from.is_empty():
 		if from.contains("."):
-			return work.place_of(from, work.work_spot(), T)
+			return work.place_of(from, tw.work_spot(), T)
 		var mouth := work._mouth_of(from, T)
 		if not mouth.is_empty():
 			var at: Vector3 = mouth["at"]
@@ -4897,12 +4901,12 @@ func _source_of(kind: String, from: String, paint: String, T: float) -> Vector3:
 			return Vector3(at.x, (y + 0.001) if not is_nan(y) and y < at.y else at.y - (0.02 if kind == "rinse" else 0.006), at.z)
 		var ti := work._thing_named(from.get_slice("/", 0))
 		if ti >= 0:
-			return work.place_of(from.get_slice("/", 0) + ".top", work.work_spot(), T)
+			return work.place_of(from.get_slice("/", 0) + ".top", tw.work_spot(), T)
 	if not paint.is_empty():
 		var cr := _cream_near(paint)
 		if not cr.is_empty():
 			return cr["at"]
-	var spot := work.work_spot()
+	var spot := tw.work_spot()
 	return spot + Vector3(0.12, 0.06, 0.05)
 
 
@@ -5796,7 +5800,7 @@ static func _drape_on(node_w: Transform3D, drape: Vector4, floor_y: float, press
 
 # --- telling the agents -------------------------------------------------------------------------------
 
-## What can be painted and what paints, as the puppeteer reads it ([method TableWork.parts_report]).
+## What can be painted and what paints, as the puppeteer reads it ([method Work.parts_report]).
 func report() -> PackedStringArray:
 	var out := PackedStringArray()
 	for si in skins.size():
@@ -5844,7 +5848,7 @@ func report() -> PackedStringArray:
 	return out
 
 
-## What an act paints, as `act` answers ([method TableWork.check]): each element, how long it takes at this act's pace, and
+## What an act paints, as `act` answers ([method Work.check]): each element, how long it takes at this act's pace, and
 ## what of each design is left unpainted by every act there is.
 func said(act: Dictionary, t0: float, t1: float) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -5900,8 +5904,8 @@ static func _paints(a: Dictionary) -> bool:
 ## How much water cloud track [param tr] ([method _cloud_of]) clouds, milliliters: its vessel's as the
 ## physics found it drawn, or a glass's ([constant TablePaint.WATER_ML]).
 func _water_ml(tr: Dictionary) -> float:
-	if work.physics != null:
-		for L in work.physics.liquids:
+	if tw.physics != null:
+		for L in tw.physics.liquids:
 			if int((L as Dictionary)["wi"]) == int(tr.get("_wi", -2)) and float((L as Dictionary)["built_v"]) > 0.0:
 				return float((L as Dictionary)["built_v"]) * 1e6
 	return TablePaint.WATER_ML

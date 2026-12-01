@@ -2,7 +2,7 @@ extends SceneTree
 
 ## The test of a page written at the table ([TableInk], [SheetWriting.page], the `write` law; next/desk.md): which writes TeX lays
 ## out, how a record is written stroke by stroke, how a sheet's writes become a page, and the order a page is written in. No
-## renderer, no TeX: the records are TeX's own answer, kept as the ink test's fixture (tests/table/ink_layout.json).
+## renderer, no TeX: the records are TeX's own answer, kept as the ink test's fixture (tests/world/ink_layout.json).
 ##
 ##   godot --headless --path . --script res://tests/table/page_writing_check.gd
 ##
@@ -42,7 +42,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	await process_frame
-	_doc = JSON.parse_string(FileAccess.get_file_as_string("res://tests/table/ink_layout.json"))
+	_doc = JSON.parse_string(FileAccess.get_file_as_string("res://tests/world/ink_layout.json"))
 	for check in [_items, _record, _page, _law, _order, _pen]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
@@ -205,7 +205,8 @@ func _law() -> bool:
 
 
 func _order() -> bool:
-	var work := TableWork.new()
+	var work := Work.new()
+	TableWork.new(work)
 	var sheet := {"w": 0.21, "l": 0.297, "outline": "rect"}
 	work.works = [{"w": {"sheet": sheet}, "name": "page"}, {"w": {"sheet": sheet}, "name": "slip"}]
 	var later := {"law": "write", "_wi": 0, "text": "", "tex": "a^2 + b^2 = c^2", "hand": "neat", "ink": "#2b2b2b", "value": 1.0}
@@ -213,15 +214,16 @@ func _order() -> bool:
 	var alone := {"law": "write", "_wi": 1, "text": "Salt", "hand": "neat", "ink": "#2b2b2b", "value": 1.0}
 	work.acts = [{"name": "later", "beat": 2, "tracks": [later]}, {"name": "slip", "beat": 1, "tracks": [alone]},
 		{"name": "sooner", "beat": "intro", "tracks": [sooner]}]
-	work.ink_doc = {"items": [_rec_as(TableInk.item("tex", "a^2 + b^2 = c^2"), "pyth")], "fonts": _doc.get("fonts", {})}
-	work.writer._order_writing()
+	TableWork.of(work).ink_doc = {"items": [_rec_as(TableInk.item("tex", "a^2 + b^2 = c^2"), "pyth")],
+		"fonts": _doc.get("fonts", {})}
+	TableWork.of(work).writer._order_writing()
 	_ok(is_equal_approx(float(sooner["value"]), 0.5) and is_equal_approx(float(later["value"]), 1.0),
 		"writes on one sheet are written in the reading's order, the intro's first (%s, %s)" % [sooner["value"], later["value"]])
-	_ok((work._writing[0] as Dictionary).has("page"), "two writes on a sheet are a page")
-	_ok(not (work._writing[1] as Dictionary).has("page") and is_equal_approx(float(alone["value"]), 1.0),
+	_ok((TableWork.of(work)._writing[0] as Dictionary).has("page"), "two writes on a sheet are a page")
+	_ok(not (TableWork.of(work)._writing[1] as Dictionary).has("page") and is_equal_approx(float(alone["value"]), 1.0),
 		"CONTROL: one write of plain words is the sheet's alone, fitted to it")
-	_ok(TableWork._beat_rank("intro") < TableWork._beat_rank(1) and TableWork._beat_rank(1) < TableWork._beat_rank("2") \
-		and TableWork._beat_rank("2") < TableWork._beat_rank("close"),
+	_ok(Work._beat_rank("intro") < Work._beat_rank(1) and Work._beat_rank(1) < Work._beat_rank("2") \
+		and Work._beat_rank("2") < Work._beat_rank("close"),
 			"the intro comes first, the close last, a beat in its place")
 	return true
 
@@ -269,7 +271,7 @@ func _pen() -> bool:
 			"lacquer": {"kind": "plastic", "color": "#1d2b4a"}}}
 	_stand(m, spec, "desk", Vector3(0.0, 0.0, 0.0))
 	var pen_node: Node3D = _stand(m, spec, "pen", Vector3(0.18, 0.02, 0.05))["node"]
-	m._work.ink_doc = {"items": [_rec_as(TableInk.item("tex", "a^2 + b^2 = c^2"), "pyth")], "fonts": _doc.get("fonts", {})}
+	m._tw.ink_doc = {"items": [_rec_as(TableInk.item("tex", "a^2 + b^2 = c^2"), "pyth")], "fonts": _doc.get("fonts", {})}
 	m._work.build({"acts": [
 		{"name": "write-it", "beat": 1, "length": 6,
 			"tracks": [{"thing": "desk", "part": "page", "law": "write", "tex": "a^2 + b^2 = c^2", "with": "pen"}]},
@@ -304,7 +306,7 @@ func _pen() -> bool:
 		return m._work._world_of(pen_node) * (tool["tip"] as Vector3)
 	# the line's box on the page, in the table's space, and the paper's height under it
 	var wi := int((pen_tr["_write"] as Dictionary)["_sheet"])
-	var item: Dictionary = (((m._work._writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"][0]
+	var item: Dictionary = (((m._tw._writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"][0]
 	var on_paper := 0
 	var inside := 0
 	var lifted := 0
@@ -313,14 +315,14 @@ func _pen() -> bool:
 	for i in 40:
 		var T := 10.0 + 6.0 * (float(i) + 0.5) / 40.0
 		# (...the hand brings it from where it lay over the first moment, as it brings any held tool)
-		if T - 10.0 < TableWork.BLEND_IN:
+		if T - 10.0 < Work.BLEND_IN:
 			tip_at.call(T)
 			continue
 		judged += 1
-		var nib := m._work.writer._pen_nib(pen_tr, T)
+		var nib := m._tw.writer._pen_nib(pen_tr, T)
 		var tip: Vector3 = tip_at.call(T)
 		# (...lifted, it drifts as a held thing does: [method Pen.drift])
-		var want: Vector3 = m._work.writer._page_world(wi, nib["at"], float(nib["lift"]), T) \
+		var want: Vector3 = m._tw.writer._page_world(wi, nib["at"], float(nib["lift"]), T) \
 			+ Pen.drift(T, int(pen_tr.get("_hand", 0)), float(nib["lift"]))
 		if tip.distance_to(want) > 0.003:
 			continue
@@ -337,19 +339,19 @@ func _pen() -> bool:
 	_ok(on_paper >= 10 and inside == on_paper,
 		"the tip is on the paper while the ink goes down, inside the line (%d on the paper, %d inside)" % [on_paper, inside])
 	_ok(lifted >= 4, "the tip is lifted off the paper before the first stroke, between strokes and after the last (%d)" % lifted)
-	var start := m._work.writer._pen_nib(pen_tr, 10.05)
-	var end := m._work.writer._pen_nib(pen_tr, 15.98)
+	var start := m._tw.writer._pen_nib(pen_tr, 10.05)
+	var end := m._tw.writer._pen_nib(pen_tr, 15.98)
 	_ok(float(start["lift"]) > SheetWriting.PEN_LEAD * 0.0 + Pen.LIFT and float(end["lift"]) > Pen.LIFT,
 		"it comes down to the line, and lifts clear of it when the line is done (%.3f, %.3f m)"
 			% [float(start["lift"]), float(end["lift"])])
 	var box: Rect2 = (point_tr["_pointed"] as Dictionary)["box"]
-	var held := m._work.writer._point_nib(point_tr, 3.5, 4.0)
+	var held := m._tw.writer._point_nib(point_tr, 3.5, 4.0)
 	var p2: Vector2 = held["at"]
 	_ok(p2.x >= box.end.x and p2.x <= box.end.x + Pen.POINT_GAP and p2.y >= box.position.y and p2.y <= box.end.y
 		and is_equal_approx(float(held["lift"]), Pen.POINT_LIFT),
 		"a point holds the nib just over the paper beside the line's end (%s, the line %s)" % [str(p2), str(box)])
 	var tip_pt: Vector3 = tip_at.call(19.5)
-	var pointed_at := m._work.writer._page_world(wi, p2, Pen.POINT_LIFT, 19.5) \
+	var pointed_at := m._tw.writer._page_world(wi, p2, Pen.POINT_LIFT, 19.5) \
 		+ Pen.drift(19.5, int(point_tr.get("_hand", 0)), Pen.POINT_LIFT)
 	_ok(tip_pt.distance_to(pointed_at) < 0.003, "and the pen's tip is there")
 	m._root3.free()

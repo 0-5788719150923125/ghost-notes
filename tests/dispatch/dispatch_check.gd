@@ -1921,7 +1921,7 @@ static func _meet(s: DispatchSet, a: String, b: String) -> bool:
 	if not (s.bodies[a] as AABB).intersects(s.bodies[b] as AABB):
 		return false
 	for part in s._parts[a]:
-		if DispatchSet._meets(part["outline"], part["lo"], part["hi"], s._parts[b]):
+		if Layout.meets(part["outline"], part["lo"], part["hi"], s._parts[b]):
 			return true
 	return false
 
@@ -1938,9 +1938,9 @@ static func _hidden_on(s: DispatchSet, seed: int) -> String:
 			for e in eyes:
 				var sg := DispatchSet._sight(pts, eyes[e], k)
 				for o in s.bodies:
-					if o == k or e == "chair" and not (DispatchSet.PACK.has(o) or DispatchSet.PACK.has(k)):
+					if o == k or e == "chair" and not (_packed(o) or _packed(k)):
 						continue
-					var h := DispatchSet.hidden(s._blocks[o], sg)
+					var h := Layout.hidden(s._blocks[o], sg)
 					if h > float(sg["most"]) + 0.001:
 						return "%s hides %.0f%% of %s from the %s, desk %d" % [o, h * 100.0, k, e, seed]
 	return ""
@@ -1956,19 +1956,19 @@ func _layout_controls(labels: PackedStringArray, tex: Dictionary) -> void:
 	var toward := Vector2(DispatchSet.EYE.x - c.x, DispatchSet.EYE.z - c.z).normalized()
 	var at := Vector2(c.x, c.z) + toward * 0.10
 	var blocks: Array = []
-	DispatchSet._mesh_boxes(s.mug, Transform3D(s.mug.transform.basis, Vector3(at.x, DispatchSet.DESK_Y, at.y)), blocks)
-	var share := DispatchSet.hidden(blocks, DispatchSet._sight(s._face_points(s.clock_face), DispatchSet.EYE, "clock"))
+	Layout.mesh_boxes(s.mug, Transform3D(s.mug.transform.basis, Vector3(at.x, DispatchSet.DESK_Y, at.y)), blocks)
+	var share := Layout.hidden(blocks, DispatchSet._sight(s._face_points(s.clock_face), DispatchSet.EYE, "clock"))
 	var radar := s.at_of("radar")
 	var facing := Vector2(sin(deg_to_rad(float(s.turn["radar"]))), cos(deg_to_rad(float(s.turn["radar"]))))
 	var foot := radar + facing * 0.22
 	var sw := Rect2(foot - Vector2(0.045, 0.035), Vector2(0.09, 0.07))
 	var typed := Rect2(radar - Vector2(0.16, 0.17), Vector2(0.32, 0.34))
 	var outline := PackedVector2Array([sw.position, Vector2(sw.end.x, sw.position.y), sw.end, Vector2(sw.position.x, sw.end.y)])
-	var meets := DispatchSet._meets(outline, DispatchSet.DESK_Y, DispatchSet.DESK_Y + 0.055, s._parts["radar"])
+	var meets := Layout.meets(outline, DispatchSet.DESK_Y, DispatchSet.DESK_Y + 0.055, s._parts["radar"])
 	var chart: Node3D = s.things.get("chart")
 	var on_blotter := 0.0
 	if chart != null:
-		var shape := DispatchSet._shape(chart)
+		var shape := Layout.shape(chart)
 		on_blotter = s._misfit("chart", chart, shape, Transform3D(Basis.IDENTITY, Vector3(0.2, DispatchSet.DESK_Y, 0.3)),
 			s.held_rect(),
 			Rect2(-0.26, 0.26, 0.52, 0.2), [])
@@ -2154,6 +2154,11 @@ func _clock_skip(st: SubViewport, feed: ShowFeed) -> void:
 func _ok(cond: bool, what: String) -> void:
 	if not cond:
 		_fails.append(what)
+
+
+## Whether [param k] is one of the small things the desk packs (its layout's `fit` rows).
+static func _packed(k: String) -> bool:
+	return (Layout.recipe(DispatchSet.LAYOUT)["fit"]["rows"] as Dictionary).has(k)
 
 ## Each control below is grown only until it has failed once (one desk is enough, and the desks are seeded). No root lies where
 ## a phone is laid open, on eight desks: the held phones' whole footprint, lids included (control: the strip
@@ -2352,7 +2357,7 @@ func _roots_clear() -> void:
 	_ok(cable_in_things.is_empty() and straight_in_things > 0,
 		"they are laid round what stands on the desk, through none of it (%s) - the control: laid straight from socket to port, through it on %d of 8"
 		% [str(cable_in_things), straight_in_things])
-	_ok(chart_lift >= DispatchSet.FLAT_LIFT * 0.9 and chart_seat < 0.0002,
+	_ok(chart_lift >= float(Layout.recipe(DispatchSet.LAYOUT)["fit"]["flat_lift"]) * 0.9 and chart_seat < 0.0002,
 		"the chart lies %.2f mm over the desk's top, never in its plane (the control: its make seats its sheet on its own foot, %.2f mm up)"
 		% [chart_lift * 1000.0, chart_seat * 1000.0])
 

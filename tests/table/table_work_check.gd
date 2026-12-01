@@ -232,7 +232,7 @@ func _press_part() -> bool:
 	var worst := 0.0
 	w._planned = true
 	for i in 10:
-		var t := float(g[0]) + TableWork.BLEND_IN + 0.2 + float(i) * 0.45
+		var t := float(g[0]) + Work.BLEND_IN + 0.2 + float(i) * 0.45
 		w.tick(t)
 		var tip: Vector3 = w._world_of((w.works[sw] as Dictionary)["node"]) * Vector3.ZERO
 		worst = maxf(worst, absf(tip.y - 0.015))
@@ -268,7 +268,7 @@ func _grind() -> bool:
 	var worst := 0.0
 	m._work._planned = true
 	for i in 12:
-		var t := float(g[0]) + TableWork.BLEND_IN + 0.1 + float(i) * 0.4
+		var t := float(g[0]) + Work.BLEND_IN + 0.1 + float(i) * 0.4
 		m._work.tick(t)
 		var tip: Vector3 = m._work._world_of((m._work.works[pw] as Dictionary)["node"]) * Vector3.ZERO
 		var hit: Dictionary = Work._ray(tm, tip + Vector3(0, 0.06, 0), Vector3.DOWN)
@@ -318,7 +318,7 @@ func _rub() -> bool:
 		# (the plan as drawn, with no physics baked over it: `_planned`, as the grind's)
 		m._work._planned = true
 		for i in 40:
-			m._work.tick(t0 + TableWork.BLEND_IN + 0.1 + float(i) * 0.12)
+			m._work.tick(t0 + Work.BLEND_IN + 0.1 + float(i) * 0.12)
 			var at: Vector3 = m._work._world_of((m._work.works[pw] as Dictionary)["node"]) * Vector3.ZERO
 			lo = lo.min(at)
 			hi = hi.max(at)
@@ -456,7 +456,7 @@ func _at_the_spot() -> bool:
 	if (m._work.acts as Array).size() != 3:
 		m._root3.free()
 		return true
-	var spot: Vector3 = m._work.work_spot()
+	var spot: Vector3 = m._tw.work_spot()
 	var fwd := -m._plan.cam_base.basis.z
 	var middle: Vector3 = m._plan.cam_base.origin + fwd * (-m._plan.cam_base.origin.y / fwd.y)
 	_ok(Vector2(spot.x - middle.x, spot.z - middle.z).length() < 0.15, "the work's spot is %.0f cm from the picture's middle"
@@ -481,7 +481,7 @@ func _at_the_spot() -> bool:
 	var still_at := Vector3.INF
 	var slid := 0.0
 	for i in 10:
-		var t := float(g[0]) + TableWork.BLEND_IN + 0.1 + float(i) * 0.45
+		var t := float(g[0]) + Work.BLEND_IN + 0.1 + float(i) * 0.45
 		m._work.tick(t)
 		var tip: Vector3 = m._work._world_of((m._work.works[pw] as Dictionary)["node"]) * tip_at
 		worst = maxf(worst, Vector2(tip.x - mortar.position.x, tip.z - mortar.position.z).length())
@@ -499,7 +499,7 @@ func _at_the_spot() -> bool:
 	var pnode: Node3D = (m._work.works[pw] as Dictionary)["node"]
 	var leap := 0.0
 	var was := Vector3.INF
-	for i in int((TableWork.BLEND_IN + 0.6) * 30.0):
+	for i in int((Work.BLEND_IN + 0.6) * 30.0):
 		m._work.tick(float(g[0]) + float(i) / 30.0)
 		var at: Vector3 = m._work._world_of(pnode).origin
 		if was != Vector3.INF:
@@ -511,10 +511,10 @@ func _at_the_spot() -> bool:
 	var steepest := 0.0
 	for k in 200:
 		steepest = maxf(steepest,
-			absf(TableWork.blend_lift(0.5, float(k + 1) * 0.0005) - TableWork.blend_lift(0.5, float(k) * 0.0005)))
+			absf(Work.blend_lift(0.5, float(k + 1) * 0.0005) - Work.blend_lift(0.5, float(k) * 0.0005)))
 	_ok(steepest < 0.003, "the hand's lift jumps %.1f cm for half a millimeter further to go" % (steepest * 100.0))
 	var peak := Hands.LIFT_SHAPE.x / (Hands.LIFT_SHAPE.x + Hands.LIFT_SHAPE.y)
-	_ok(TableWork.blend_lift(peak, 0.0) == 0.0 and is_equal_approx(TableWork.blend_lift(peak, 0.1), TableWork.BLEND_LIFT),
+	_ok(Work.blend_lift(peak, 0.0) == 0.0 and is_equal_approx(Work.blend_lift(peak, 0.1), Work.BLEND_LIFT),
 		"the control: the lift is not none from where the law has it and a hand's whole from far off")
 	# the control: the mortar's floor found where it stood (as places were found) is far from where it is ground
 	var then: Vector3 = m._work.place_of("mortar.floor", Vector3.ZERO)
@@ -614,7 +614,7 @@ func _set_down() -> bool:
 	m._work.tick(float((times["lid-off"] as Array)[1]))
 	var lid: Node3D = (m._work.works[lw] as Dictionary)["node"]
 	var lid_box: AABB = ((m._work.works[lw] as Dictionary)["w"] as Dictionary)["box"]
-	_ok(absf(float(lowest.call(lid, lid_box)) - TableWork.SET_GAP) < 0.001,
+	_ok(absf(float(lowest.call(lid, lid_box)) - Work.SET_GAP) < 0.001,
 		"a lid laid on its side, set down, rests %.1f mm off the table" % (float(lowest.call(lid, lid_box)) * 1000.0))
 	_ok(int(m._work.check("lid-off")["through"]) == 0, "a lid set down passes through something:\n%s"
 		% String(m._work.check("lid-off")["text"]))
@@ -625,10 +625,10 @@ func _set_down() -> bool:
 	var jar: Node3D = (m._work.things[0] as Dictionary)["node"]
 	var jar_box: AABB = (m._work.things[0] as Dictionary)["box"]
 	m._work.tick(float((times["jar-high"] as Array)[1]))
-	_ok(absf(float(lowest.call(jar, jar_box)) - TableWork.SET_GAP) < 0.001,
+	_ok(absf(float(lowest.call(jar, jar_box)) - Work.SET_GAP) < 0.001,
 		"a jar set down from too high rests %.1f mm off the table" % (float(lowest.call(jar, jar_box)) * 1000.0))
 	m._work.tick(float((times["jar-on-book"] as Array)[1]))
-	_ok(absf(float(lowest.call(jar, jar_box)) - 0.04 - TableWork.SET_GAP) < 0.001, "a jar set down on a book rests %.1f mm off it"
+	_ok(absf(float(lowest.call(jar, jar_box)) - 0.04 - Work.SET_GAP) < 0.001, "a jar set down on a book rests %.1f mm off it"
 		% ((float(lowest.call(jar, jar_box)) - 0.04) * 1000.0))
 	m._root3.free()
 	return true
@@ -1327,7 +1327,7 @@ func _held_up() -> bool:
 
 
 ## A part an act turns on its hinge or slides on its slide, and a free part riding one, is never taken for still where a search
-## finds things ([method TableWork._still]): a lid swung open, a drawer pulled out and the coin lying on it. The control: a flap
+## finds things ([method Work._still]): a lid swung open, a drawer pulled out and the coin lying on it. The control: a flap
 ## of the same chest no act moves is still, and with no acts the lid, the drawer and the coin are too.
 func _hinged_not_still() -> bool:
 	var spec := {"things": [{"name": "chest", "parts": [

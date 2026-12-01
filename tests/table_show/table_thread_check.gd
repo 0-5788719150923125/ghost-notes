@@ -177,9 +177,11 @@ func _run() -> void:
 	var live_frames := _frames
 	var live_frame := _time(false)
 	print("  a table played: built on a worker in %d ms (%d frames, the longest %d ms)" % [live_ms, live_frames, live_frame])
-	_ok(lm.is_inside_tree() and lm.get_parent() == stage, "the table built on a worker is not back on its stage")
+	# (its whole format leaves the tree to be built and comes back: the part inside it, the format on the stage)
+	_ok(lm.is_inside_tree() and lf.get_parent() == stage and lm.get_parent() == lf,
+		"the table built on a worker is not back on its stage")
 	_ok(lm._work != null and not lm._things_part.on_table.is_empty(), "nothing stood on the table played, built on a worker")
-	_ok(lm._work != null and lm._work.physics != null and not lm._work.physics._sync,
+	_ok(lm._work != null and lm._tw.physics != null and not lm._tw.physics._sync,
 		"the table played bakes on the app's thread")
 	_ok(stage.get_camera_3d() == lm._cam, "the table played, back on its stage, does not film it: %s" % stage.get_camera_3d())
 	_ok(live_frames >= 3 and live_frame < live_ms,

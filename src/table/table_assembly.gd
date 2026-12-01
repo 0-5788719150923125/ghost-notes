@@ -49,7 +49,11 @@ static var live_in_tests := false
 ## in moments.
 static var plan_only := false
 
-var work: TableWork
+var tw: TableWork
+## ...and the engine it is a part of.
+var work: Work:
+	get:
+		return tw.work if tw != null else null
 var spec := {}
 var log: Assembly
 var root: Node3D
@@ -85,11 +89,11 @@ var _in_hand := -1                # the piece [Fingers] drew last frame, or -1
 func work_build_first(_sound: Dictionary) -> void:
 	var noted := work.notes.size()
 	stand()
-	work.assembly_notes = work.notes.slice(noted)
+	tw.assembly_notes = work.notes.slice(noted)
 
 
 func work_notes() -> PackedStringArray:
-	return work.assembly_notes
+	return tw.assembly_notes
 
 
 ## What can be built, to the agents ([method Work.parts_report]).
@@ -144,7 +148,7 @@ func work_over_built(tr: Dictionary, p_from: Vector3, mouth: Vector3, seed: int,
 
 
 func _init(owner: TableWork, table_spec: Dictionary) -> void:
-	work = owner
+	tw = owner
 	spec = table_spec.duplicate(true)
 
 
@@ -207,8 +211,8 @@ static func model_cut_by(table_spec: Dictionary, cam: Transform3D, fov: float) -
 func stand() -> void:
 	root = Node3D.new()
 	root.name = "Assembly"
-	work._root.add_child(root)
-	var plan: TablePlan = work.format._plan
+	tw._root.add_child(root)
+	var plan: TablePlan = tw.format._plan
 	var at := base_center(spec, plan)
 	var size: Array = (spec["base"] as Dictionary)["size"]
 	var colors: Dictionary = spec["colors"]
@@ -597,7 +601,7 @@ func ready_to(t: float) -> float:
 func _sync() -> bool:
 	if live_in_tests:
 		return false
-	return work.format == null or not work.format.is_inside_tree() or ShowFeed.render_waits()
+	return tw.format == null or not tw.format.is_inside_tree() or ShowFeed.render_waits()
 
 
 ## What the record is called: everything it depends on, the table it stands on, the pieces it has, the seed - and what it does,
@@ -726,12 +730,12 @@ func _request() -> Dictionary:
 		if tm != null:
 			var faces := tm.get_faces()
 			for i in faces.size():
-				faces[i] = faces[i] / TableWork.RAY_SCALE
+				faces[i] = faces[i] / Work.RAY_SCALE
 			solids.append({"faces": faces, "sound": _sound_of(ti), "thing": String((work.things[ti] as Dictionary)["name"])})
 	var out := request_of(log, spec, solids, _dir, _names)
 	# The table as it is drawn: what goes past its edge falls off it
-	if work.format != null and work.format._top is Dictionary and not (work.format._top as Dictionary).is_empty():
-		out["top"] = Tables.top_outline(work.format._top)
+	if tw.format != null and tw.format._top is Dictionary and not (tw.format._top as Dictionary).is_empty():
+		out["top"] = Tables.top_outline(tw.format._top)
 	return out
 
 

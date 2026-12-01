@@ -233,7 +233,7 @@ func hollow() -> bool:
 
 ## Points on its surface, about [param most] of them spread evenly over it (its own space, meters, warped): an even grid over its
 ## box, each point near the surface brought onto it along the way out - what another solid is measured against, a shape's own (a
-## round lid's box corners stand out past a crock's rim: [method TableWork._aloft]). Made once.
+## round lid's box corners stand out past a crock's rim: [method Work._aloft]). Made once.
 func surface_points(most := 400) -> PackedVector3Array:
 	if _surface_made:
 		return _surface

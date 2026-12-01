@@ -134,7 +134,11 @@ static var live_in_tests := false
 ## What each person keeps at their place: one of each, as a set is.
 const SET := [4, 6, 8, 10, 12, 20]
 
-var work: TableWork
+var tw: TableWork
+## ...and the engine it is a part of.
+var work: Work:
+	get:
+		return tw.work if tw != null else null
 var game := {}
 ## An episode's folder: its pictures are here, by their steps' names.
 var dir := ""
@@ -191,7 +195,7 @@ func work_clear() -> void:
 
 
 func _init(owner: TableWork, game_data: Dictionary, folder: String, seed_of: int) -> void:
-	work = owner
+	tw = owner
 	game = game_data
 	dir = folder
 	seed_value = seed_of
@@ -202,9 +206,9 @@ func _init(owner: TableWork, game_data: Dictionary, folder: String, seed_of: int
 func stand() -> void:
 	root = Node3D.new()
 	root.name = "Game"
-	work.format._root3.add_child(root)
-	_cam = work.format._plan.cam_base
-	_fov = float(work.format._plan.fov)
+	tw.format._root3.add_child(root)
+	_cam = tw.format._plan.cam_base
+	_fov = float(tw.format._plan.fov)
 	_stand_board()
 	_stand_maps()
 	_stand_figures()
@@ -225,7 +229,7 @@ func _stand_board() -> void:
 	var d: Variant = _read_json("diorama.json")
 	if d is Dictionary:
 		_diorama = GameDiorama.new(d, seed_value)
-		var breathe := Callable(work.format, "_breathe") if work.format != null and work.format.has_method("_breathe") \
+		var breathe := Callable(tw.format, "_breathe") if tw.format != null and tw.format.has_method("_breathe") \
 			else Callable()
 		root.add_child(_diorama.build(breathe))
 	var m: Variant = _read_json("minis.json")
@@ -639,7 +643,7 @@ func behind(_t: float) -> bool:
 func _sync() -> bool:
 	if live_in_tests:
 		return false
-	return work.format == null or not work.format.is_inside_tree() or ShowFeed.render_waits()
+	return tw.format == null or not tw.format.is_inside_tree() or ShowFeed.render_waits()
 
 
 func ready_to(t: float) -> float:
@@ -694,7 +698,7 @@ static func _faces_key(solids: Array) -> int:
 	return n
 
 
-## What dice bounce off: everything stood on this table, as the table has it ([method TableWork._mesh_of]).
+## What dice bounce off: everything stood on this table, as the table has it ([method Work._mesh_of]).
 func _solids() -> Array:
 	var out: Array = [GameDiorama.solid()] if _diorama != null else []
 	for ti in work.things.size():
@@ -702,7 +706,7 @@ func _solids() -> Array:
 		if tm != null:
 			var faces := tm.get_faces()
 			for i in faces.size():
-				faces[i] = faces[i] / TableWork.RAY_SCALE
+				faces[i] = faces[i] / Work.RAY_SCALE
 			out.append({"faces": faces})
 	return out
 
@@ -999,7 +1003,7 @@ static func _key_at(keys: PackedFloat32Array, i: int) -> Transform3D:
 
 ## The cameras in force: the feed's list ([member ShowFeed.cameras]), or every sort a table has.
 func _camera_list() -> Array:
-	var feed: ShowFeed = work.format.feed if work != null and work.format != null else null
+	var feed: ShowFeed = tw.format.feed if work != null and tw.format != null else null
 	return Cameras.sanitize(feed.cameras if feed != null else [], true, "table")
 
 
@@ -1198,7 +1202,7 @@ func _opening_shot(t: float) -> Dictionary:
 ## bottom of the frame, as it is shown ([method _kept_top]), to fall on the board's near edge with [constant OPENING_MARGIN] of
 ## table before it.
 func _opening_push() -> float:
-	if work == null or work.format == null:
+	if work == null or tw.format == null:
 		return OPENING_PUSH
 	var map: Dictionary = game.get("board", {}) if game.get("board") is Dictionary else {}
 	var board := GameBoard.rect_of(map) if not map.is_empty() \
@@ -1396,7 +1400,7 @@ func _stand_pages() -> void:
 ## The night's book as a sticker book ([StickerBook]): built here on the worker, its picture one sheet in front of the lens, as a
 ## page is; each page an entry by its event, drawn by the book.
 func _stand_book() -> void:
-	_book = StickerBook.new(game, dir, work.format.aspect() if work != null and work.format != null else 16.0 / 9.0)
+	_book = StickerBook.new(game, dir, tw.format.aspect() if work != null and tw.format != null else 16.0 / 9.0)
 	_book.build()
 	root.add_child(_book.viewport)
 	var quad := QuadMesh.new()
@@ -1436,7 +1440,7 @@ func _page_size(aspect: float) -> Vector2:
 
 ## What the camera sees at a distance of one with [param fov], in the frame the show is in ([method TablePart.lens]).
 func _lens(fov: float) -> Vector2:
-	return Cameras.lens(fov, work.format.aspect())
+	return Cameras.lens(fov, tw.format.aspect())
 
 
 ## When a page goes: at the next page, or once it has had its least, where the view goes back to the table - a `board`, a throw

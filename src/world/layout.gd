@@ -1,0 +1,689 @@
+extends RefCounted
+class_name Layout
+
+## Layout - things laid out on a surface by a recipe: a file of `data/layouts/` read once by its key ([method recipe]), naming
+## the primitives that place the things and setting their numbers. The surface's frame is x across and z toward the viewer
+## (meters), what the things are laid round at its origin. A recipe holds no code: an algorithm is a primitive here, chosen and
+## set by the recipe's rows.
+##
+## A recipe's number is a term ([method value]): a number, a name the caller hands (`-` before it negates it), or a list of
+## terms added in order. A stretch is a rect, named or `[x, z, width, depth]` of terms ([method rect]); a box `[[x, z], [x, z]]`
+## of terms, its corners; a polygon named ([method points]).
+##
+## The primitives, each a row of the recipe by its own key:
+## - `scatter` ([method scatter]): a round thing set at random in a stretch, clear of the round things down and of the row's
+##   `keep_out` stretches (open, or `closed`; a side null runs on for ever; one marked `tall` keeps out only what stands up).
+## - `pack` ([method pack]): things packed by their turned footprints, each tried at many places and set at the best - its
+##   `classes` ranking them (flattest and smallest first), naming the `keep_out` boxes each keeps clear of, the edges it sits
+##   snug against on either side (`snug`) or the bands it stands round, a side each by turns (`toward`); `turn` how a long thing
+##   lies along the anchor and a short one square to it; `score` what a place costs - its distance from the `near` rect, its share
+##   out of the `seen` polygon (a thing's face first), lying on the side it does not lean to, and a seeded spread.
+##
+## Test: tests/world/layout_unit.gd (the terms, a scatter and a pack, each with its control).
+
+const DIR := "res://data/layouts/"
+
+static var _recipes := {}
+static var _recipes_lock := Mutex.new()
+
+
+## The recipe [param key] (`data/layouts/KEY.json`), read once and held; an unknown key is an error, said once, and {}.
+static func recipe(key: String) -> Dictionary:
+	_recipes_lock.lock()
+	if not _recipes.has(key):
+		var path := DIR + key + ".json"
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+		if not (d is Dictionary):
+			push_error("Layout: no recipe called '%s' (%s)" % [key, path])
+		_recipes[key] = d if d is Dictionary else {}
+	var out: Dictionary = _recipes[key]
+	_recipes_lock.unlock()
+	return out
+
+
+## Term [param t] over the names [param ctx] hands: a number, a name (`-` before it negates it), or a list of terms added in
+## order, the first as it is. An unknown name is an error and 0.
+static func value(t: Variant, ctx: Dictionary) -> float:
+	if t is float or t is int:
+		return float(t)
+	if t is String:
+		var s := String(t)
+		var neg := s.begins_with("-")
+		var k := s.substr(1) if neg else s
+		if not ctx.has(k):
+			push_error("Layout: a recipe names '%s', which its caller does not hand" % k)
+			return 0.0
+		return -float(ctx[k]) if neg else float(ctx[k])
+	if t is Array and not (t as Array).is_empty():
+		var out := value(t[0], ctx)
+		for i in range(1, (t as Array).size()):
+			out += value(t[i], ctx)
+		return out
+	push_error("Layout: a term must be a number, a name or a list of them: %s" % str(t))
+	return 0.0
+
+
+## Term [param t] where a side may run on for ever: null is [param unbounded].
+static func bound(t: Variant, ctx: Dictionary, unbounded: float) -> float:
+	return unbounded if t == null else value(t, ctx)
+
+
+## A stretch: a name [param ctx] hands (a Rect2), or `[x, z, width, depth]` of terms.
+static func rect(t: Variant, ctx: Dictionary) -> Rect2:
+	if t is String:
+		return ctx[t]
+	return Rect2(value(t[0], ctx), value(t[1], ctx), value(t[2], ctx), value(t[3], ctx))
+
+
+## A polygon: a name [param ctx] hands (Vector2s), or `[[x, z], ...]` of terms.
+static func points(t: Variant, ctx: Dictionary) -> PackedVector2Array:
+	if t is String:
+		return PackedVector2Array(ctx[t])
+	var out := PackedVector2Array()
+	for q in t:
+		out.append(Vector2(value(q[0], ctx), value(q[1], ctx)))
+	return out
+
+
+## A box `[[x, z], [x, z]]` of terms as a polygon (x, z), from its first corner to its second.
+static func box_of(t: Variant, ctx: Dictionary) -> PackedVector2Array:
+	return box(Vector2(value(t[0][0], ctx), value(t[0][1], ctx)), Vector2(value(t[1][0], ctx), value(t[1][1], ctx)))
+
+
+## The boxes of a recipe's keep-out set [param key] in [param sets] (`{key: [box or the key of another set, ...]}`), each a
+## polygon, another set's first where it names one.
+static func keep_out(sets: Dictionary, key: String, ctx: Dictionary) -> Array:
+	var out: Array = []
+	for b in sets.get(key, []):
+		if b is String:
+			out += keep_out(sets, String(b), ctx)
+		else:
+			out.append(box_of(b, ctx))
+	return out
+
+
+# --- scatter ----------------------------------------------------------------------------------------------------------
+
+## Where a round thing of reach [param rad] stands (x, z) by the recipe's `scatter` row [param rule]: drawn from [param r]
+## within [param within] - its middle, the stretch grown by its reach, or the whole of it within where [param whole] - clear of
+## the round things [param taken] (`[x, z, reach]`, kept the row's `gap` apart) and of each `keep_out` stretch (one marked `tall`
+## only where [param tall]); (INF, INF) when the row's `tries` find none. The row's terms may name `rad`.
+static func scatter(rule: Dictionary, r: RandomNumberGenerator, rad: float, tall: bool, taken: Array, within: Rect2,
+	whole: bool, ctx: Dictionary) -> Vector2:
+	var c := ctx.duplicate()
+	c["rad"] = rad
+	var zones: Array = []
+	for z in rule.get("keep_out", []):
+		var zone: Dictionary = z
+		if bool(zone.get("tall", false)) and not tall:
+			continue
+		var xs: Array = zone.get("x", [null, null])
+		var zs: Array = zone.get("z", [null, null])
+		zones.append([bound(xs[0], c, -INF), bound(xs[1], c, INF), bound(zs[0], c, -INF), bound(zs[1], c, INF),
+			bool(zone.get("closed", false))])
+	var gap := value(rule.get("gap", 0.0), c)
+	var area := within if whole else within.grow(rad)
+	for _try in int(value(rule.get("tries", 80), c)):
+		var p := Vector2(r.randf_range(area.position.x + rad, area.end.x - rad),
+			r.randf_range(area.position.y + rad, area.end.y - rad))
+		var out := false
+		for z in zones:
+			if _in_zone(p, z):
+				out = true
+				break
+		if out:
+			continue
+		var clear := true
+		for q in taken:
+			if p.distance_to(Vector2((q as Vector3).x, (q as Vector3).y)) < rad + (q as Vector3).z + gap:
+				clear = false
+				break
+		if clear:
+			return p
+	return Vector2(INF, INF)
+
+
+## Whether [param p] is in [param z] (`[x0, x1, z0, z1, closed]`): strictly inside, or on its edges too where closed.
+static func _in_zone(p: Vector2, z: Array) -> bool:
+	if bool(z[4]):
+		return p.x >= float(z[0]) and p.x <= float(z[1]) and p.y >= float(z[2]) and p.y <= float(z[3])
+	return p.x > float(z[0]) and p.x < float(z[1]) and p.y > float(z[2]) and p.y < float(z[3])
+
+
+# --- pack -------------------------------------------------------------------------------------------------------------
+
+## Things packed by the recipe's `pack` row [param rule]. [param items]: each `{size, class, face, rng, lean}` - `size` the
+## box it fills (an AABB about its own origin), `class` a key of the row's `classes` (one that is `rise`'s `from` and as high as
+## its `at` is its `to`), `face` what of it must be seen (a Rect2 in its own space; empty: all of it), `rng` its own generator.
+## [param placed]: the footprints down already (polygons, x z). [param first_right]: whether the first thing that stands round
+## a band (`toward`) takes its right band; each after it takes the other side from the last.
+##
+## Back in packing order: each `{i, at, turn, foot, bare}` - its index in [param items], its middle (x, z), its turn (radians
+## about up), its footprint with half the gap round it and without - or `{i}` where no place was clear.
+static func pack(rule: Dictionary, items: Array, ctx: Dictionary, placed: Array, first_right: bool) -> Array:
+	var classes: Dictionary = rule["classes"]
+	var rise: Dictionary = rule.get("rise", {})
+	var rise_at := value(rise["at"], ctx) if rise.has("at") else INF
+	var gap := value(rule["gap"], ctx)
+	var reach_all := rect(rule["reach"], ctx)
+	var back := value(rule["back"], ctx)
+	var seen := points(rule["seen"], ctx)
+	var sets: Dictionary = rule.get("keep_out", {})
+	var turning: Dictionary = rule["turn"]
+	var sway := value(turning["sway"], ctx)
+	var askew := value(turning["askew"], ctx)
+	var long_by := value(turning["long"], ctx)
+	var square := value(turning["square"], ctx)
+	var lean: Dictionary = rule["lean"]
+	var lean_share := value(lean["share"], ctx)
+	var lean_own := value(lean["own"], ctx)
+	var lean_other := value(lean["other"], ctx)
+	var snug_share := value(lean["snug"], ctx)
+	var snug_off := value(lean["off"], ctx)
+	var snug_spread := value(lean["spread"], ctx)
+	var score_row: Dictionary = rule["score"]
+	var jitter := value(score_row["jitter"], ctx)
+	var out_cost := value(score_row["seen"], ctx)
+	var rest_share := value(score_row["rest"], ctx)
+	var edge_cost := value(score_row["edge"], ctx)
+	var edge_from := value(score_row["edge_from"], ctx)
+	var side_cost := value(score_row["side"], ctx)
+	var near := rect(score_row["near"], ctx)
+	var tries := int(value(rule["tries"], ctx))
+	var kinds: Array = []
+	var rank: Array = []
+	for it in items:
+		var size: AABB = (it as Dictionary)["size"]
+		var cls := String((it as Dictionary)["class"])
+		if cls == String(rise.get("from", "")) and size.size.y >= rise_at:
+			cls = String(rise["to"])
+		kinds.append(cls)
+		rank.append(float((classes[cls] as Dictionary)["rank"]) * 10.0 + size.size.x * size.size.z)
+	var order: Array = range(items.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return float(rank[a]) < float(rank[b]))
+	var taken := placed.duplicate()
+	var results: Array = []
+	var toward_k := 0
+	for i in order:
+		var it: Dictionary = items[i]
+		var cls: Dictionary = classes[kinds[i]]
+		var size: AABB = it["size"]
+		var half := Vector2(size.size.x, size.size.z) * 0.5
+		var mid := Vector2(size.position.x, size.position.z) + half
+		var long := maxf(half.x, half.y) > long_by * maxf(minf(half.x, half.y), 1e-4)
+		var shown: Rect2 = it.get("face", Rect2())
+		var r: RandomNumberGenerator = it["rng"]
+		var toward: Dictionary = cls.get("toward", {})
+		var right := not toward.is_empty() and (first_right != (toward_k % 2 == 1))
+		toward_k += int(not toward.is_empty())
+		# the side this thing leans to: it lies on the other only when its own has no better place
+		var leans_right := r.randf() < lean_share
+		var band := Rect2()
+		var zones_key := String(cls.get("keep_out", ""))
+		if not toward.is_empty():
+			var way: Dictionary = toward["right" if right else "left"]
+			band = rect(way["band"], ctx)
+			zones_key = String(way["keep_out"])
+		var zones := keep_out(sets, zones_key, ctx)
+		var snug: Dictionary = cls.get("snug", {})
+		var best := {}
+		for _try in tries:
+			# turned: a long thing mostly along the anchor's side, either end first; any other half the time square to it, and
+			# half any way round
+			var th := r.randf() * TAU
+			if long and r.randf() >= askew:
+				th = (PI * 0.5 if half.x > half.y else 0.0) + r.randf_range(-sway, sway) + (PI if r.randf() < 0.5 else 0.0)
+			elif not long and r.randf() < square:
+				th = PI * 0.5 * float(r.randi_range(0, 3)) + r.randf_range(-sway, sway)
+			var reach := Vector2.ZERO
+			for corner in [Vector2(half.x, half.y), Vector2(half.x, -half.y)]:
+				var w := turned(corner, th)
+				reach = reach.max(Vector2(absf(w.x), absf(w.y)))
+			# mostly snug beside the anchor, on the side it leans to more often than not (round its band where it stands
+			# round one), the rest anywhere it reaches
+			var at := Vector2(r.randf_range(reach_all.position.x, reach_all.end.x), r.randf_range(reach_all.position.y,
+				reach_all.end.y))
+			var on_right := r.randf() < (lean_own if leans_right else lean_other)
+			if r.randf() < snug_share:
+				if not toward.is_empty():
+					var around := band.grow(value(toward["room"], ctx))
+					at = Vector2(r.randf_range(around.position.x, around.end.x), r.randf_range(around.position.y, around.end.y))
+				elif on_right:
+					at.x = value(snug["right"], ctx) + reach.x + snug_off + pow(r.randf(), 2.0) * snug_spread
+				else:
+					at.x = value(snug["left"], ctx) - reach.x - snug_off - pow(r.randf(), 2.0) * snug_spread
+			if at.y < back or not reach_all.has_point(at):
+				continue
+			var foot := PackedVector2Array()
+			var bare := PackedVector2Array()
+			for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				foot.append(at + turned((half + Vector2.ONE * gap * 0.5) * (corner as Vector2), th))
+				bare.append(at + turned(half * (corner as Vector2), th))
+			var clear := true
+			for f in zones:
+				if overlap(bare, f):
+					clear = false
+					break
+			for f in taken:
+				if clear and overlap(foot, f):
+					clear = false
+			if not clear:
+				continue
+			var score := r.randf() * jitter
+			if not toward.is_empty():
+				score += at.distance_to(band.get_center())
+			else:
+				# out of the frame at all costs a step, and then by how much: wholly in it wherever there is room
+				var outside := 1.0 - area(Geometry2D.intersect_polygons(bare, seen)) / maxf(area([bare]), 1e-8)
+				if shown.size.x > 0.0:
+					# a face kept in the frame first, the rest of it after
+					var seen_face := PackedVector2Array()
+					for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+						seen_face.append(at + turned(shown.get_center() - mid + shown.size * 0.5 * (corner as Vector2), th))
+					var rest := outside
+					outside = 1.0 - area(Geometry2D.intersect_polygons(seen_face, seen)) / maxf(area([seen_face]), 1e-8)
+					score += out_cost * rest_share * rest
+				score += gap_to(bare, near) + out_cost * outside + (edge_cost if outside > edge_from else 0.0) \
+					+ (side_cost if (at.x > 0.0) != leans_right else 0.0)
+			if best.is_empty() or score < float(best["score"]):
+				best = {"score": score, "at": at, "turn": th, "foot": foot, "bare": bare}
+		if best.is_empty():
+			results.append({"i": i})
+			continue
+		taken.append(best["foot"])
+		results.append({"i": i, "at": best["at"], "turn": best["turn"], "foot": best["foot"], "bare": best["bare"]})
+	return results
+
+
+# --- stand ------------------------------------------------------------------------------------------------------------
+
+## Where the big things stand by the recipe's `stand` row [param rule], drawn from [param r]: the whole mirrored across or not
+## (`mirror`: how often), `fixed` where they are written (`{key: [[x, z], turn]}`), and each of `places` (the same) mirrored,
+## moved with its group (`groups` in order, each `{things, out, along}`: outward by up to `jitter` where `out`, back or forward by
+## up to `jitter` times `along`) and turned off its own by up to `jitter_turn` but those `still`; each of `square` turned as it
+## says, mirrored. `{flip, at: {key: Vector2}, turn: {key: degrees}}`, the fixed first and the places in their order.
+static func stand(rule: Dictionary, r: RandomNumberGenerator, ctx := {}) -> Dictionary:
+	var flip := -1.0 if r.randf() < value(rule["mirror"], ctx) else 1.0
+	var at := {}
+	var turn := {}
+	var fixed: Dictionary = rule.get("fixed", {})
+	for k in fixed:
+		var f: Array = fixed[k]
+		at[k] = Vector2(value(f[0][0], ctx), value(f[0][1], ctx))
+		turn[k] = value(f[1], ctx)
+	var jitter := value(rule["jitter"], ctx)
+	var jitter_turn := value(rule["jitter_turn"], ctx)
+	var groups: Dictionary = rule.get("groups", {})
+	# each group moves as one, so what stands close together stays close
+	var shifts := {}
+	for g in groups:
+		var row: Dictionary = groups[g]
+		var out := r.randf_range(0.0, jitter) if bool(row.get("out", true)) else 0.0
+		shifts[g] = Vector2(out, r.randf_range(-jitter, jitter) * value(row.get("along", 1.0), ctx))
+	var still: Array = rule.get("still", [])
+	var places: Dictionary = rule["places"]
+	for k in places:
+		var b: Array = places[k]
+		var p := Vector2(value(b[0][0], ctx), value(b[0][1], ctx))
+		var shift := Vector2.ZERO
+		for g in groups:
+			if k in ((groups[g] as Dictionary)["things"] as Array):
+				shift = shifts[g]
+		var placed := Vector2(p.x * flip, p.y)
+		at[k] = placed + Vector2(signf(placed.x) * shift.x, shift.y)
+		turn[k] = value(b[1], ctx) * flip + (r.randf_range(-jitter_turn, jitter_turn) if k not in still else 0.0)
+	var square: Dictionary = rule.get("square", {})
+	for k in square:
+		turn[k] = value(square[k], ctx) * flip
+	return {"flip": flip, "at": at, "turn": turn}
+
+
+# --- fit --------------------------------------------------------------------------------------------------------------
+
+## Where a thing stands by its row [param row] of the recipe's `fit` row [param rule] (`rows`, each `{side, x, z}` and `turn` or
+## `face` with `give`; `anywhere`): tried at places drawn from [param r] - across by `x` on its `side` (1 the side the surface
+## is mirrored to by [param flip], -1 the other, 0 either, drawn), back by `z`, and once half the rule's `tries` are spent
+## anywhere in its `anywhere` stretch where the row says so - each turned about up between its `turn` (degrees), or its `face`
+## (a direction in its own space) turned to [param toward] give or take its `give`; on the surface at [param y]. Each place is
+## weighed by [param misfit] (`(xf) -> float`, none where it fits): the first that fits, else the least bad. `{xf, bad}`.
+static func fit_one(rule: Dictionary, row: Dictionary, r: RandomNumberGenerator, flip: float, y: float, toward: Vector2,
+	ctx: Dictionary, misfit: Callable) -> Dictionary:
+	var tries := int(value(rule["tries"], ctx))
+	var anywhere: Array = rule["anywhere"]
+	var side := int(row["side"])
+	var xs := Vector2(value(row["x"][0], ctx), value(row["x"][1], ctx))
+	var zs := Vector2(value(row["z"][0], ctx), value(row["z"][1], ctx))
+	var best := INF
+	var best_xf := Transform3D()
+	for t in tries:
+		var sgn := flip * float(side) if side != 0 else (1.0 if r.randf() < 0.5 else -1.0)
+		var cand := Vector2(sgn * r.randf_range(xs.x, xs.y), r.randf_range(zs.x, zs.y))
+		if t >= tries / 2 and bool(row.get("anywhere", false)):
+			cand = Vector2(r.randf_range(value(anywhere[0][0], ctx), value(anywhere[0][1], ctx)),
+				r.randf_range(value(anywhere[1][0], ctx), value(anywhere[1][1], ctx)))
+		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(_yaw(row, cand, toward, r, ctx))), Vector3(cand.x, y, cand.y))
+		var bad := float(misfit.call(xf))
+		if bad < best:
+			best = bad
+			best_xf = xf
+		if bad <= 0.0:
+			break
+	return {"xf": best_xf, "bad": best}
+
+
+## A thing's turn at [param place] (degrees about up), drawn from [param r]: between its row's `turn`, or its `face` turned to
+## [param toward], give or take its `give`. Turned by a about up, a direction (sin b, cos b) in (x, z) goes to (sin (a + b), cos
+## (a + b)).
+static func _yaw(row: Dictionary, place: Vector2, toward: Vector2, r: RandomNumberGenerator, ctx: Dictionary) -> float:
+	if row.has("face"):
+		var a := Vector2(value(row["face"][0], ctx), value(row["face"][1], ctx))
+		var to := toward - place
+		var give := value(row["give"], ctx)
+		return rad_to_deg(atan2(to.x, to.y) - atan2(a.x, a.y)) + r.randf_range(-give, give)
+	var t := Vector2(value(row["turn"][0], ctx), value(row["turn"][1], ctx))
+	return r.randf_range(t.x, t.y)
+
+
+# --- geometry ---------------------------------------------------------------------------------------------------------
+
+## [param v] (x, z) turned [param th] about the vertical, as a node's `rotation.y` turns it.
+static func turned(v: Vector2, th: float) -> Vector2:
+	var w := Basis(Vector3.UP, th) * Vector3(v.x, 0.0, v.y)
+	return Vector2(w.x, w.z)
+
+
+## An axis-aligned box from [param lo] to [param hi] as a polygon (x, z).
+static func box(lo: Vector2, hi: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([lo, Vector2(hi.x, lo.y), hi, Vector2(lo.x, hi.y)])
+
+
+## Whether two convex polygons overlap: no axis of either's edges parts them.
+static func overlap(a: PackedVector2Array, b: PackedVector2Array) -> bool:
+	for poly in [a, b]:
+		var p: PackedVector2Array = poly
+		for i in p.size():
+			var axis := (p[(i + 1) % p.size()] - p[i]).orthogonal()
+			var a0 := INF
+			var a1 := -INF
+			for q in a:
+				a0 = minf(a0, axis.dot(q))
+				a1 = maxf(a1, axis.dot(q))
+			var b0 := INF
+			var b1 := -INF
+			for q in b:
+				b0 = minf(b0, axis.dot(q))
+				b1 = maxf(b1, axis.dot(q))
+			if a1 <= b0 or b1 <= a0:
+				return false
+	return true
+
+
+## How far the nearest corner of [param foot] lies from [param near] (meters; 0 on it).
+static func gap_to(foot: PackedVector2Array, near: Rect2) -> float:
+	var least := INF
+	for q in foot:
+		var d := Vector2(maxf(maxf(near.position.x - q.x, q.x - near.end.x), 0.0),
+			maxf(maxf(near.position.y - q.y, q.y - near.end.y), 0.0))
+		least = minf(least, d.length())
+	return least
+
+
+## The area of [param polys] together (each a polygon, as [method Geometry2D.intersect_polygons] gives them).
+static func area(polys: Array) -> float:
+	var out := 0.0
+	for poly in polys:
+		var p: PackedVector2Array = poly
+		var s := 0.0
+		for i in p.size():
+			s += p[i].cross(p[(i + 1) % p.size()])
+		out += absf(s) * 0.5
+	return out
+
+
+## What of [param thing] (as [method Props.sanitize] makes it) is of [param material]: the rectangle its parts' points of it
+## span in the thing's own space (meters, x z) - or an empty one, where none is or no material is named.
+static func face_of(thing: Dictionary, material: String) -> Rect2:
+	if material.is_empty():
+		return Rect2()
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in thing["parts"]:
+		var part: Dictionary = p
+		if String(part.get("material", "")) != material or not (part.get("points") is Array):
+			continue
+		var at: Vector3 = part.get("at", Vector3.ZERO) if part.get("at") is Vector3 else Vector3.ZERO
+		for q in part["points"]:
+			var v := (Vector2(at.x, at.z) + (q as Vector2)) * 0.01
+			lo = lo.min(v)
+			hi = hi.max(v)
+	return Rect2(lo, hi - lo) if lo.x < INF else Rect2()
+
+
+# --- solids -----------------------------------------------------------------------------------------------------------
+
+## What a built thing fills, read off its meshes (a cable's and a wire's left out, [constant THIN]; a face lying flat on
+## something, [method lies_flat], no part of a box): its [method shape] at the origin unturned, turned and moved to where it is
+## tried ([method box_at], [method part_at], [method blocks_at]), whether it meets what stands ([method meets]), and how much of a
+## face another hides from an eye ([method sight], [method hidden]).
+
+## A mesh that is a cable or a wire (a rod a make draws, a cord laid between things): no part of the box its thing fills.
+const THIN := &"thin"
+
+
+## Every vertex under [param n] (its own meshes and its children's), placed by [param xf], but a thin mesh's.
+static func gather(n: Node3D, xf: Transform3D) -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	var mi := n as MeshInstance3D
+	if mi != null and mi.mesh != null and not mi.mesh.has_meta(THIN):
+		pts = xf * mi.mesh.get_faces()
+	for c in n.get_children():
+		var c3 := c as Node3D
+		if c3 != null:
+			pts.append_array(gather(c3, xf * c3.transform))
+	return pts
+
+
+## [param node]'s own shape, at the origin unturned: the outline of its vertices seen from above, how high they reach and each
+## mesh's own box ([method mesh_boxes]) - what [method box_at] and [method blocks_at] turn and move.
+static func shape(node: Node3D) -> Dictionary:
+	var pts := gather(node, Transform3D.IDENTITY)
+	var boxes: Array = []
+	mesh_boxes(node, Transform3D.IDENTITY, boxes)
+	if pts.is_empty():
+		return {"outline": PackedVector2Array([Vector2.ZERO]), "lo": 0.0, "hi": 0.0, "boxes": boxes}
+	var flat := PackedVector2Array()
+	var lo := INF
+	var hi := -INF
+	for p in pts:
+		flat.append(Vector2(p.x, p.z))
+		lo = minf(lo, p.y)
+		hi = maxf(hi, p.y)
+	return {"outline": Geometry2D.convex_hull(flat), "lo": lo, "hi": hi, "boxes": boxes}
+
+
+## Each mesh under [param n] placed by [param xf] as a block ([method block]), a flat one's and a thin one's left out: the
+## smaller of its own box turned as it is - square to its part where a make's mesh says where its part stands in it (its `xform`
+## meta, [method Props.build]) - and the box its vertices fill square to [param xf]'s frame (a shape turned on its own axis, as a
+## four-sided body is, fills its own box only half).
+static func mesh_boxes(n: Node3D, xf: Transform3D, out: Array) -> void:
+	var mi := n as MeshInstance3D
+	if mi != null and mi.mesh != null and not mi.mesh.has_meta(THIN) and not lies_flat(mi):
+		var own := mi.mesh.get_aabb()
+		var own_xf := xf
+		if mi.has_meta("xform"):
+			var px: Transform3D = mi.get_meta("xform")
+			var local := px.affine_inverse() * mi.mesh.get_faces()
+			if not local.is_empty():
+				own = AABB(local[0], Vector3.ZERO)
+				for q in local:
+					own = own.expand(q)
+				own_xf = xf * px
+		var pts := xf * mi.mesh.get_faces()
+		var square := AABB(pts[0], Vector3.ZERO) if not pts.is_empty() else AABB()
+		for p in pts:
+			square = square.expand(p)
+		out.append(block(square, Transform3D.IDENTITY) if square.get_volume() < own.get_volume() else block(own, own_xf))
+	for c in n.get_children():
+		var c3 := c as Node3D
+		if c3 != null:
+			mesh_boxes(c3, xf * c3.transform, out)
+
+
+## Whether [param mi] is flat on something already: a make's face (its `size` meta, [method Props.build]) or a quad.
+static func lies_flat(mi: MeshInstance3D) -> bool:
+	return mi.has_meta("size") or mi.mesh is QuadMesh
+
+
+## A mesh's own box [param b] placed by [param xf]: `{box, xf, inv}` and `world`, the box it fills square to the surface.
+static func block(b: AABB, xf: Transform3D) -> Dictionary:
+	return {"box": b, "xf": xf, "inv": xf.affine_inverse(), "world": xf * b}
+
+
+## A [method shape]'s blocks turned about up and moved by [param xf].
+static func blocks_at(s: Dictionary, xf: Transform3D) -> Array:
+	var out: Array = []
+	for b in s["boxes"]:
+		out.append(block(b["box"], xf * (b["xf"] as Transform3D)))
+	return out
+
+
+## The box a [method shape] fills turned about up and moved by [param xf].
+static func box_at(s: Dictionary, xf: Transform3D) -> AABB:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for q in s["outline"]:
+		var w := xf * Vector3(q.x, 0.0, q.y)
+		lo = lo.min(Vector2(w.x, w.z))
+		hi = hi.max(Vector2(w.x, w.z))
+	return AABB(Vector3(lo.x, xf.origin.y + float(s["lo"]), lo.y),
+		Vector3(hi.x - lo.x, float(s["hi"]) - float(s["lo"]), hi.y - lo.y))
+
+
+## A [method shape] turned about up and moved by [param xf]: its outline from above and how high it reaches, `{outline, lo, hi,
+## box}` - one part ([method part_of]).
+static func part_at(s: Dictionary, xf: Transform3D) -> Dictionary:
+	var outline := PackedVector2Array()
+	for q in s["outline"]:
+		var w := xf * Vector3(q.x, 0.0, q.y)
+		outline.append(Vector2(w.x, w.z))
+	return {"outline": outline, "lo": xf.origin.y + float(s["lo"]), "hi": xf.origin.y + float(s["hi"]), "box": box_at(s, xf)}
+
+
+## Whether [param outline], from [param lo] to [param hi] high, meets any of [param parts] ([method part_of]).
+static func meets(outline: PackedVector2Array, lo: float, hi: float, parts: Array) -> bool:
+	for part in parts:
+		var pd: Dictionary = part
+		if float(pd["hi"]) < lo or float(pd["lo"]) > hi:
+			continue
+		if not Geometry2D.intersect_polygons(outline, pd["outline"]).is_empty():
+			return true
+	return false
+
+
+## One part round [param pts]: their outline from above, how high they reach, their box.
+static func part_of(pts: PackedVector3Array) -> Dictionary:
+	var flat := PackedVector2Array()
+	var b := AABB(pts[0], Vector3.ZERO)
+	for p in pts:
+		flat.append(Vector2(p.x, p.z))
+		b = b.expand(p)
+	return {"outline": Geometry2D.convex_hull(flat), "lo": b.position.y, "hi": b.end.y, "box": b}
+
+
+## Each mesh under [param n] a part ([method part_of]) - two where it reaches past the surface's [param edges] (`[half its width,
+## its far edge, its near edge]`, [method on_surface]): what is over it and what is past it, so a thing high over it and falling
+## past its end closes nothing under it.
+static func mesh_parts(n: Node3D, xf: Transform3D, out: Array, edges: Array) -> void:
+	var mi := n as MeshInstance3D
+	if mi != null and mi.mesh != null and not mi.mesh.has_meta(THIN) and not lies_flat(mi):
+		var pts := xf * mi.mesh.get_faces()
+		var over := PackedVector3Array()
+		var past := PackedVector3Array()
+		for q in pts:
+			if on_surface(q, edges):
+				over.append(q)
+			else:
+				past.append(q)
+		if not over.is_empty() and not past.is_empty():
+			# where an edge of a triangle crosses the surface's edge, the point it crosses at belongs to both
+			for t in range(0, pts.size() - 2, 3):
+				for e in [[t, t + 1], [t + 1, t + 2], [t + 2, t]]:
+					var a := pts[int(e[0])]
+					var b := pts[int(e[1])]
+					if on_surface(a, edges) != on_surface(b, edges):
+						var c := _crossing(a, b, edges)
+						over.append(c)
+						past.append(c)
+		for some in [over, past]:
+			if (some as PackedVector3Array).size() >= 3:
+				out.append(part_of(some))
+	for c in n.get_children():
+		var c3 := c as Node3D
+		if c3 != null:
+			mesh_parts(c3, xf * c3.transform, out, edges)
+
+
+## Whether [param q] is over the surface of [param edges] (`[half its width, its far edge, its near edge]`), seen from above, or
+## within a centimeter of its edge.
+static func on_surface(q: Vector3, edges: Array) -> bool:
+	return absf(q.x) <= float(edges[0]) + 0.01 and q.z >= float(edges[1]) - 0.01 and q.z <= float(edges[2]) + 0.01
+
+
+## Where the segment from [param a] to [param b], one end over the surface of [param edges] and one past it, crosses its edge.
+static func _crossing(a: Vector3, b: Vector3, edges: Array) -> Vector3:
+	var inside := a if on_surface(a, edges) else b
+	var outside := b if on_surface(a, edges) else a
+	for i in 12:
+		var m := inside.lerp(outside, 0.5)
+		if on_surface(m, edges):
+			inside = m
+		else:
+			outside = m
+	return inside
+
+
+## A face's [param points], thing [param k]'s, as [param eye] sees them: `{k, eye, points, seen, most}`, `seen` the angles across
+## and up they span ([method span]), [param most] how much of it may be hidden.
+static func sight(points: PackedVector3Array, eye: Vector3, k: String, most: float) -> Dictionary:
+	return {"k": k, "eye": eye, "points": points, "seen": span(points, eye), "most": most}
+
+
+## [param points] as [param eye] sees them, looking toward -z: the angles across and up they span (radians).
+static func span(points: PackedVector3Array, eye: Vector3) -> Rect2:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in points:
+		var d := p - eye
+		var a := Vector2(atan2(d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+		lo = lo.min(a)
+		hi = hi.max(a)
+	return Rect2(lo, hi - lo)
+
+
+## How much of a face ([param s], a [method sight]) a thing made of [param blocks] ([method block]) hides: the share of its points
+## whose line from the eye passes through one of the blocks on the way - each its mesh's own box, turned as the mesh is - of the
+## blocks standing wholly before that eye.
+static func hidden(blocks: Array, s: Dictionary) -> float:
+	var eye: Vector3 = s["eye"]
+	var near: Array = []
+	for b in blocks:
+		var w: AABB = (b as Dictionary)["world"]
+		if w.end.z > eye.z - 0.02:
+			continue
+		var corners := PackedVector3Array()
+		for i in 8:
+			corners.append(w.get_endpoint(i))
+		if span(corners, eye).intersects(s["seen"]):
+			near.append(b)
+	if near.is_empty():
+		return 0.0
+	var pts: PackedVector3Array = s["points"]
+	var n := 0
+	for p in pts:
+		var to := p.lerp(eye, 0.01)
+		for b in near:
+			var inv: Transform3D = (b as Dictionary)["inv"]
+			if ((b as Dictionary)["box"] as AABB).intersects_segment(inv * eye, inv * to) != null:
+				n += 1
+				break
+	return float(n) / maxf(float(pts.size()), 1.0)

@@ -1,7 +1,7 @@
 extends Node
 
 ## studio_track_check - one motion, seen and heard, worked out one way for the card and the scene (the studio
-## (data/formats/studio.json), [ActPlan], [HandActs]), on the fixture show (studio_audit_probe.gd's). It holds:
+## (data/formats/studio.json), [HandsWork], [HandActs]), on the fixture show (studio_audit_probe.gd's). It holds:
 ##
 ## - WHAT IS HEARD IS WHERE IT IS DRAWN, THE PUSH THAT KEEPS THE HELD THINGS CLEAR INCLUDED: at every moment an act that holds a
 ##   thing kept clear sounds (the knock, the scrape, the brush on the windscreen and the lens), each contact's place in the window
@@ -11,9 +11,9 @@ extends Node
 ##   push's own size - the fixture's head leaning in pushes the blocks some 12 cm);
 ## - the lanes are made from the corrected motion: a brush whose hard parts are kept out of a wider fur is heard where its
 ##   corrected tip is (control: one made with nothing kept out is heard elsewhere where the push acts);
-## - the card plans what the scene plays ([method ActPlan.of_take], [method ActPlan.made_of] on the take's words and the show's
-##   head): the head performed alike, every act begins and ends where the scene places it, and every window the scene plays,
-##   pushed as it is, is one the card makes (control: the take said a second later is placed otherwise);
+## - the card plans what the scene plays ([method HandsWork.of_take], [method HandsWork.made_of] on the take's words and the
+##   show's head): the head performed alike, every act begins and ends where the scene places it, and every window the scene
+##   plays, pushed as it is, is one the card makes (control: the take said a second later is placed otherwise);
 ## - a window is made again where its push changed and only there: the scene's push worked out afresh keeps every key, and the eye
 ##   put back in the chair (another push) keys anew windows a push moved, never one of an act that holds nothing kept clear;
 ## - [method Format.advance] costs a lookup a thing: its cost is said (the thread's own clock, [code]tests/work_clock.gd[/code]).
@@ -103,14 +103,14 @@ func _run() -> void:
 			var i := int(hd["i"])
 			var m: Dictionary = (studio.part(HandsPart) as HandsPart)._made[i]
 			var k := _frame_of(m)
-			studio.part(HandsPart)._pose(float(hd["t"]))
+			(studio.part(WorkPart) as WorkPart).pose(float(hd["t"]))
 			var at0: Vector3 = lis * (hd["own"] as Vector3)
 			var drawn := _drawn(rigs, m, k, float(hd["u"]), at0)
 			_count(by, all, String(((studio.part(HandsPart) as HandsPart)._acts[i] as Dictionary)["verb"]) + " hit",
 				(lis * (hd["at"] as Vector3)).distance_to(drawn),
 				at0.distance_to(drawn), (studio.part(HandsPart) as HandsPart).clear_at(k, float(hd["t"])).length())
 		if not hits.is_empty():
-			studio.part(HandsPart)._pose(t)
+			(studio.part(WorkPart) as WorkPart).pose(t)
 		if absf(t - ((studio.part(HandsPart) as HandsPart)._t0[knock] + 4.0)) < 0.5 / 30.0:
 			cost[0] = WorkClock.cost_ms(func() -> void:
 				for _i in 20:
@@ -164,7 +164,7 @@ static func _count(by: Dictionary, all: Dictionary, kind: String, off: float, ct
 static func _frame_of(m: Dictionary) -> String:
 	var tracks: Dictionary = m["tracks"]
 	for k in ["brush", "block_b", "block_a"]:
-		if tracks.has(k) and not ActPlan.held_of(m, {"hands": HandsPart.of("studio")}).is_empty():
+		if tracks.has(k) and not HandsWork.held_of(m, {"hands": HandsPart.of("studio")}).is_empty():
 			return k
 	return ""
 
@@ -267,14 +267,14 @@ func _check_lanes(studio: Format, i: int, geo: Dictionary) -> void:
 	_ok(apart > 0.01, "control: one made with nothing kept out is heard %.1f cm from it where the push acts" % (apart * 100.0))
 
 
-## Each act heard moved by its own thing's push alone ([method ActPlan.heard]): the brush on the windscreen's every lane moved by
-## a push on the brush (2 cm up over all of it, as one handed on is pushed), and left as made by one on the blocks.
+## Each act heard moved by its own thing's push alone ([method HandsWork.heard]): the brush on the windscreen's every lane moved
+## by a push on the brush (2 cm up over all of it, as one handed on is pushed), and left as made by one on the blocks.
 func _check_groups(studio: Format, i: int, geo: Dictionary) -> void:
 	var m: Dictionary = (studio.part(HandsPart) as HandsPart)._made[i]
 	var t0 := (studio.part(HandsPart) as HandsPart)._t0[i]
 	var up := Vector3(0.0, 0.02, 0.0)
 	var track := ThingTrack.new()
-	track.rate = ActPlan.CLEAR_RATE
+	track.rate = HandsWork.CLEAR_RATE
 	track.t0 = t0 - 1.0
 	var n := int(ceil((float(m["secs"]) + 3.0) * track.rate)) + 1
 	track.pos.resize(n)
@@ -282,8 +282,8 @@ func _check_groups(studio: Format, i: int, geo: Dictionary) -> void:
 	track.push.fill(up)
 	var on_brush := {"sig": "brush", "group": "brush", "roles": ["brush"], "from": track.t0, "to": track.t1(), "track": track}
 	var on_blocks := on_brush.merged({"sig": "blocks", "group": "blocks", "roles": ["block_a", "block_b"]}, true)
-	var moved := ActPlan.heard(m, t0, [on_brush], geo)
-	var left := ActPlan.heard(m, t0, [on_blocks], geo)
+	var moved := HandsWork.heard(m, t0, [on_brush], geo)
+	var left := HandsWork.heard(m, t0, [on_blocks], geo)
 	var want := (geo["listener"] as Transform3D).basis.inverse() * up
 	var worst := 0.0
 	var samples := 0
@@ -310,7 +310,7 @@ func _check_plan(studio: Format, show: Dictionary) -> void:
 	var doc: Dictionary = show["doc"]
 	var source := String(doc["source"])
 	var geo: Dictionary = studio.world_set["geo"]
-	var plan := ActPlan.of_take(ActMarks.new(HandsPart.of("studio")), source, {}, {}, words, float(show["intro"]),
+	var plan := HandsWork.of_take(ActMarks.new(HandsPart.of("studio")), source, {}, {}, words, float(show["intro"]),
 		float(show["outro"]))
 	var t0: PackedFloat32Array = plan["t0"]
 	var t1: PackedFloat32Array = plan["t1"]
@@ -318,8 +318,8 @@ func _check_plan(studio: Format, show: Dictionary) -> void:
 	for i in mini(t0.size(), (studio.part(HandsPart) as HandsPart)._t0.size()):
 		same = same and absf(t0[i] - (studio.part(HandsPart) as HandsPart)._t0[i]) < 1e-3 \
 			and absf(t1[i] - (studio.part(HandsPart) as HandsPart)._t1[i]) < 1e-3
-	var head := ActPlan.head_of(source, words, doc.get("head", []), geo, HeadPlan.feel_of([]))
-	var made := ActPlan.made_of(plan, geo, head)
+	var head := HeadPart.head_of(source, words, doc.get("head", []), geo, HeadPlan.feel_of([]))
+	var made := HandsWork.made_of(plan, geo, head)
 	var missing := 0
 	var played := 0
 	for ks in (studio.part(HandsPart) as HandsPart)._keys:
@@ -332,7 +332,7 @@ func _check_plan(studio: Format, show: Dictionary) -> void:
 			% [missing, played])
 	# (the control: the same take said a second later places the acts a second later - the comparison sees a plan that differs)
 	var late_words: Array = words.map(func(w: Dictionary) -> Dictionary: return w.merged({"t0": float(w["t0"]) + 1.0, "t1": float(w["t1"]) + 1.0}, true))
-	var later := ActPlan.of_take(ActMarks.new(HandsPart.of("studio")), source, {}, {}, late_words, float(show["intro"]),
+	var later := HandsWork.of_take(ActMarks.new(HandsPart.of("studio")), source, {}, {}, late_words, float(show["intro"]),
 		float(show["outro"]))
 	var moved := 0
 	for i in mini(t0.size(), (studio.part(HandsPart) as HandsPart)._t0.size()):
@@ -372,7 +372,7 @@ func _check_keys(studio: Format) -> void:
 	var stray := 0
 	var held := 0
 	for i in before:
-		var free := ActPlan.held_of((studio.part(HandsPart) as HandsPart)._made[i], studio.world_set["geo"]).is_empty()
+		var free := HandsWork.held_of((studio.part(HandsPart) as HandsPart)._made[i], studio.world_set["geo"]).is_empty()
 		for j in (before[i] as PackedStringArray).size():
 			held += 0 if free else 1
 			var was: String = (before[i] as PackedStringArray)[j]

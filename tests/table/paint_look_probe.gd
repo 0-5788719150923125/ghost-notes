@@ -176,22 +176,22 @@ func _run() -> void:
 	format.advance(Spectrum.current, DT, 1.0)
 	for n in tm._work.notes:
 		print("paint_look_probe: note - %s" % n)
-	if tm._work.paint != null:
-		for sd in tm._work.paint.skins:
+	if tm._tw.paint != null:
+		for sd in tm._tw.paint.skins:
 			print("paint_look_probe: skin %s/%s %s mm, %d elements designed, %d laid" % [sd["name"], sd["part"], sd["frame"],
 				((sd["design"] as Dictionary).get("elements", []) as Array).size(), (sd["items"] as Dictionary).size()])
 			for id in sd["items"]:
 				print("paint_look_probe:   %-14s laid %s" % [id, (sd["items"][id] as Dictionary).get("span", "-")])
 	# ...the first loads (`--loads N`): each moment a sponge is pressed hardest into its paint, found by posing the work alone
-	if loads > 0 and tm._work.paint != null:
+	if loads > 0 and tm._tw.paint != null:
 		var was := 0.0
 		var rising := false
 		var tt := 0.0
 		while tt < 900.0 and times.size() < loads:
 			tm._work.tick(tt)
 			var by := 0.0
-			for ch in tm._work.paint.tools:
-				for sp in (tm._work.paint.tools[ch] as Dictionary).get("sponges", []):
+			for ch in tm._tw.paint.tools:
+				for sp in (tm._tw.paint.tools[ch] as Dictionary).get("sponges", []):
 					var v: Variant = ((sp as Dictionary)["mat"] as ShaderMaterial).get_shader_parameter("flat_by")
 					by = maxf(by, (v as Vector3).x if v is Vector3 else 0.0)
 			if by < was and rising and was > 0.0:

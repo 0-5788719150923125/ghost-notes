@@ -398,7 +398,7 @@ func _init() -> void:
 	_light_part.format = self
 	_card_poses.format = self
 	_shuffles.format = self
-	_work.format = self
+	_tw.format = self
 
 
 ## The things on the table are a part of their own ([TableThings]): where each stands, and what stands where - the
@@ -423,7 +423,9 @@ var _box_part := TableBox.new()
 
 ## The work at the table is a part of its own ([TableWork], next/table_work.md): what the set dresser's working parts do
 ## by themselves - a clock's hands, steam off a brew - and the puppeteer's acts, run when the reading cues them.
-var _work := TableWork.new()
+var _work := Work.new()
+## ...and its table part, which holds what the table built and works by ([TableWork]).
+var _tw := TableWork.new(_work)
 var _sounds: WorkSounds = null        # the work heard ([method advance])
 # the table as it was last built from ([method _build_table]), to tell a change of its air alone
 var _built_spec := {}
@@ -631,8 +633,8 @@ func _exit_tree() -> void:
 	if _ready_said and feed != null:
 		feed.ready_ahead(WAIT_FOR, -1.0)
 	# the physics' own thread stopped with it (what is asked after bakes on the caller's thread: [method TablePhysics.clear])
-	if _work != null and _work.physics != null:
-		_work.physics.clear()
+	if _work != null and _tw.physics != null:
+		_tw.physics.clear()
 
 
 func on_stage_resized(_size: Vector2) -> void:
@@ -647,7 +649,7 @@ func on_stage_resized(_size: Vector2) -> void:
 
 ## What the work draws off where it first stood, and why, for a feedback capture ([method TableWork.drawn_report]).
 func work_report() -> Array:
-	return _work.drawn_report(_now) if _work != null and _build_task < 0 else []
+	return _tw.drawn_report(_now) if _work != null and _build_task < 0 else []
 
 
 ## Which episode is playing, and where (a report from the feedback console; next/editing.md step 9): its folder, show and seed,
@@ -724,10 +726,10 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	# A live show waits for what is in things ([method TablePhysics.behind]): drawn behind its bake, it would show a
 	# thing an act moves where its act sends it, through whatever was there
 	# ...and for the bricks' record ([method TableAssembly.behind]), which asking begins
-	var behind := feed != null and _work.physics != null and _work.physics.behind(_now)
-	if feed != null and _work.assembly != null and _work.assembly.behind(_now):
+	var behind := feed != null and _tw.physics != null and _tw.physics.behind(_now)
+	if feed != null and _tw.assembly != null and _tw.assembly.behind(_now):
 		behind = true
-	if feed != null and _work.game != null and _work.game.behind(_now):
+	if feed != null and _tw.game != null and _tw.game.behind(_now):
 		behind = true
 	if behind != _waiting:
 		_waiting = behind
@@ -735,19 +737,19 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	# ...and bakes on while it is paused, to the show's end ([constant BUFFER]), saying how far it is ready: what was
 	# baked while nobody watched plays with nothing baking beside it, and the transport shows it as a video player shows
 	# what it has buffered
-	if _work.physics != null and feed != null:
+	if _tw.physics != null and feed != null:
 		var left := feed.show_length() + _follow.offset - _now + 2.0 if feed.show_length() > 0.0 else BUFFER
-		_work.physics.reach = clampf(left, TablePhysics.HORIZON, BUFFER) if feed.paused() else TablePhysics.HORIZON
-		var ready_to: float = _work.physics.baked_to()
-		if _work.assembly != null:
-			ready_to = minf(ready_to, _work.assembly.ready_to(_now))
+		_tw.physics.reach = clampf(left, TablePhysics.HORIZON, BUFFER) if feed.paused() else TablePhysics.HORIZON
+		var ready_to: float = _tw.physics.baked_to()
+		if _tw.assembly != null:
+			ready_to = minf(ready_to, _tw.assembly.ready_to(_now))
 		feed.ready_ahead(WAIT_FOR, maxf(ready_to - _now, 0.0))
 		_ready_said = true
 	# The work, heard ([WorkSounds]): the table on the stage only - a preview stands one and never advances it
 	if _sounds == null or _sounds.work != _work:
 		if _sounds != null:
 			_sounds.stop()
-		_sounds = WorkSounds.new(_work)
+		_sounds = WorkSounds.new(_tw)
 	_sounds.tick(_now, self)
 	_light_part.tick_props(_now)
 	_light_part.tick(_now)
@@ -817,8 +819,8 @@ func _make_episode(d: Dictionary, pay: Dictionary, src: String, hold: float) -> 
 func _build_away(d: Dictionary, pay: Dictionary, src: String, hold: float) -> void:
 	if _sounds != null:
 		_sounds.stop()
-	if _work != null and _work.physics != null:
-		_work.physics.clear()
+	if _work != null and _tw.physics != null:
+		_tw.physics.clear()
 	_drop_probe()
 	var away := _away_node()
 	_away_from = away.get_parent()
@@ -898,13 +900,13 @@ func _seek_to(d: Dictionary) -> void:
 	_work._last_now = -INF
 	# ...and what lies ahead of it has not begun, in this reading: each is placed again by its words as they come - the same
 	# place, where the voice says them as it did; and a stretch only guessed at before, now heard, moves them where it should
-	# ([method TableWork.schedule])
+	# ([method Work.schedule])
 	for nm in _work._begun.keys():
 		if float((_work._begun[nm] as Array)[0]) >= at:
 			_work._begun.erase(nm)
 	_work._full = true
 	print("ghost: card table - the same episode again from word %d, at %.1f s of it: the table and its bake stand (baked to %.1f s)" % [
-		si, at, _work.physics.baked_to() if _work.physics != null else 0.0])
+		si, at, _tw.physics.baked_to() if _tw.physics != null else 0.0])
 
 
 ## Each spoken word's time as the table plans on it: a kept take's, where the episode has one made from its script (`take`, the
@@ -933,7 +935,7 @@ func _restart() -> void:
 	_work._begun = {}
 	_work._full = true
 	print("ghost: card table - the same episode again from the top, its intro %.1f s: the table and its bake stand (baked to %.1f s)" % [
-		_plan.hold, _work.physics.baked_to() if _work.physics != null else 0.0])
+		_plan.hold, _tw.physics.baked_to() if _tw.physics != null else 0.0])
 
 
 ## The episode built from what its plan decided ([member _plan]): the camera, the light, the cards and their faces, the deck, the
@@ -1749,12 +1751,12 @@ func _build_table(spec: Dictionary = {}) -> void:
 	_light_part._flame_n = 0
 	_things_part.clear(spec["layers"])
 	_work.clear()
-	_work.materials = spec["materials"]
-	_work.assembly_spec = spec.get("assembly", {}) if spec.get("assembly") is Dictionary else {}
+	_tw.materials = spec["materials"]
+	_tw.assembly_spec = spec.get("assembly", {}) if spec.get("assembly") is Dictionary else {}
 	# A game played here ([TableGame]): what its session came to, and where what it had painted is
-	_work.game_spec = _plan.pay.get("game", {}) if _plan.pay.get("game") is Dictionary else {}
-	_work.game_dir = String(_plan.pay.get("dir", ""))
-	_work.game_seed = _plan.seed_value
+	_tw.game_spec = _plan.pay.get("game", {}) if _plan.pay.get("game") is Dictionary else {}
+	_tw.game_dir = String(_plan.pay.get("dir", ""))
+	_tw.game_seed = _plan.seed_value
 	_light_part._heat_cells = {}
 	# What the table is aboard, planned before anything stands on it: each thing's moving parts are made ready to
 	# answer it as they are put ([method TableThings.put])
@@ -1798,9 +1800,9 @@ func _build_work(spec: Dictionary) -> void:
 	var beats := maxi(CardTable.beats(_plan.pay.get("plan", {}) if _plan.pay.get("plan") is Dictionary else {}),
 		(_plan.pay.get("cards", []) as Array).size())
 	_work.since = _plan.since
-	_work.skin_doc = _skin_json()
+	_tw.skin_doc = _skin_json()
 	_ink_json()
-	_work.tune = TableTune.sanitize(_plan.pay.get("tune", {}))["values"]
+	_tw.tune = TableTune.sanitize(_plan.pay.get("tune", {}))["values"]
 	_skin_picture()
 	_work.build(raw, beats, spec.get("sound", {}) if spec.get("sound") is Dictionary else {})
 	for n in _work.notes:
@@ -1821,7 +1823,7 @@ func hide_idle(spec: Dictionary) -> void:
 			(n as Node3D).visible = true
 	_idle = []
 	_idle_spec = spec
-	if not hides_idle or _work == null or _work.game != null:
+	if not hides_idle or _work == null or _tw.game != null:
 		return
 	var by_name := {}
 	for t in (spec.get("things", []) if spec.get("things") is Array else []):
@@ -1858,7 +1860,7 @@ func idle_names() -> Array:
 
 
 ## The same table, other acts ([param raw], as `acts.json` holds them): the work bound to them again and planned again
-## on the schedule, nothing of the table built again ([method TableWork.rebind]) - what a puppeteer's next `act` asks of
+## on the schedule, nothing of the table built again ([method Work.rebind]) - what a puppeteer's next `act` asks of
 ## the table it stood for the last ([TablePreview]). The acts' file, if it says the same, is not read again.
 func rework(raw: Variant) -> void:
 	if _work == null or _work.things.is_empty():
@@ -1867,9 +1869,9 @@ func rework(raw: Variant) -> void:
 	_acts_mt = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else -1
 	var beats := maxi(CardTable.beats(_plan.pay.get("plan", {}) if _plan.pay.get("plan") is Dictionary else {}),
 		(_plan.pay.get("cards", []) as Array).size())
-	_work.skin_doc = _skin_json()
+	_tw.skin_doc = _skin_json()
 	_ink_json()
-	_work.tune = TableTune.sanitize(_plan.pay.get("tune", {}))["values"]
+	_tw.tune = TableTune.sanitize(_plan.pay.get("tune", {}))["values"]
 	_skin_picture()
 	_work.rebind(raw, beats)
 	if not _sched.is_empty():
@@ -1886,8 +1888,8 @@ func _ink_json() -> void:
 	var path := String(_plan.pay.get("dir", "")).path_join(TableInk.FILE)
 	_ink_mt = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else -1
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-	_work.ink_doc = got if got is Dictionary else {}
-	_work.ink_seed = _plan.seed_value
+	_tw.ink_doc = got if got is Dictionary else {}
+	_tw.ink_seed = _plan.seed_value
 
 
 func _skin_json() -> Dictionary:
@@ -1909,14 +1911,14 @@ func _skin_json() -> Dictionary:
 func _skin_picture() -> void:
 	var dir := String(_plan.pay.get("dir", ""))
 	var path := dir.path_join("face_ref.png")
-	_work.skin_dir = dir
-	_work.skin_ref = Image.load_from_file(path) if FileAccess.file_exists(path) else null
-	_work.skin_ref_on = ""
+	_tw.skin_dir = dir
+	_tw.skin_ref = Image.load_from_file(path) if FileAccess.file_exists(path) else null
+	_tw.skin_ref_on = ""
 	var fj := dir.path_join("face.json")
-	if _work.skin_ref != null and FileAccess.file_exists(fj):
+	if _tw.skin_ref != null and FileAccess.file_exists(fj):
 		var j := JSON.new()
 		if j.parse(FileAccess.get_file_as_string(fj)) == OK and j.data is Dictionary:
-			_work.skin_ref_on = String((j.data as Dictionary).get("on", ""))
+			_tw.skin_ref_on = String((j.data as Dictionary).get("on", ""))
 
 
 ## What the things reflect: the table and the room, caught once when the table is set (see [method _reflect]). Metal
@@ -2011,14 +2013,14 @@ func _tick_camera(t: float) -> void:
 	# give shows: a faint buzz, a quick nod at a jolt (Rides.camera). Both turn it about the lens, so what is posed from the
 	# camera's place (a card held up, its page) is where it was
 	var give := Rides.camera(_ride, t)
-	var base := _plan.cam_base if _work.game == null else _work.game.shot_at(t, _plan.cam_base)
+	var base := _plan.cam_base if _tw.game == null else _tw.game.shot_at(t, _plan.cam_base)
 	var held := Cameras.entry_of(Cameras.sanitize(feed.cameras if feed != null else [], true, "table"), "table")
 	var fwd := -base.basis.z
 	base = Cameras.swayed(base, t, held, clampf(-base.origin.y / fwd.y, 0.1, 10.0) if fwd.y < -0.01 else Cameras.SWAY_REACH)
 	_cam.transform = base if give == Vector3.ZERO else base * Transform3D(Basis.from_euler(give), Vector3.ZERO)
 	# ...a game cuts between cameras, each with its own lens ([Cameras])
-	if _work.game != null:
-		_cam.fov = _work.game.fov_at(t)
+	if _tw.game != null:
+		_cam.fov = _tw.game.fov_at(t)
 	# ...or let go of for a free look ([method free_look]): turned about the middle of the reading, drawn in or out
 	if _free:
 		_cam.transform = free_eye(_cam.transform, _plan.mid, _free_yaw, _free_pitch, _free_reach)

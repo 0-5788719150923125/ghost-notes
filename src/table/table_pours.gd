@@ -10,16 +10,20 @@ class_name TablePours
 
 ## The [TableWork] this is a part of: everything read through it is something this part
 ## is handed, and the list of them is what it depends on.
-var work: TableWork:
+var tw: TableWork:
 	get:
 		return null if _work_ref == null else _work_ref.get_ref() as TableWork
 	set(v):
 		_work_ref = null if v == null else weakref(v)
+## ...and the engine it is a part of.
+var work: Work:
+	get:
+		return tw.work if tw != null else null
 var _work_ref: WeakRef = null           # (weak: the work holds this as a member, and a table freed lets both go)
 
 
 func _init(owner: TableWork) -> void:
-	work = owner
+	tw = owner
 
 
 ## The laws it poses in the work ([WorkMember]).

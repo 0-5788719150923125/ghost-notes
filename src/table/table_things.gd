@@ -296,7 +296,7 @@ func _drape(t: Dictionary, b: Dictionary, keep_out: Array, by := Vector2.ZERO) -
 func off_limits() -> Array:
 	var out: Array = []
 	# What is built here ([TableAssembly]): its plate, and each pile on the table - nothing else stands there
-	var built_here: Dictionary = format._work.assembly_spec if format._work != null else {}
+	var built_here: Dictionary = format._tw.assembly_spec if format._work != null else {}
 	if not built_here.is_empty():
 		out.append_array(TableAssembly.keep_out(built_here, TableAssembly.base_center(built_here, format._plan)))
 	# A game's board ([GameBoard]): nothing stands where a map goes down

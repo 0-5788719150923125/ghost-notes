@@ -3974,6 +3974,39 @@ static func carried(from: Transform3D, to: Transform3D, k: float, lift := 0.04) 
 	return Transform3D(Basis(q).scaled(from.basis.get_scale()), at)
 
 
+# --- what the acts of a scene hold, posed by law `hand` ([HandsWork]) -----------------------------------------------------
+
+## Whether act [param i] of scene [param s] ([method handed]) reaches show time [param t]: placed, made, begun, and not yet past
+## where what it brought is back (its own putting back, made whole, or the rules' `go` and its later hand's after it ends).
+static func act_reaches(s: Dictionary, i: int, t: float) -> bool:
+	var made: Array = s["made"]
+	var t0s: PackedFloat32Array = s["t0"]
+	if i >= mini(made.size(), t0s.size()) or t0s[i] == INF or made[i] == null:
+		return false
+	var m: Dictionary = made[i]
+	var u := t - t0s[i]
+	var end: float = (s["t1"] as PackedFloat32Array)[i]
+	var whole := bool(((s["acts"] as Array)[i] as Dictionary)["timed"]) and end >= t0s[i] + float(m["secs"]) - 0.05
+	return not (u < 0.0 or t > end + float(m.get("go", (s["rules"] as Dictionary)["go"])) + latest(m, "go_late") + 0.3
+		or (whole and u > float(m["secs"]) + 0.3))
+
+
+## Everything the acts of scene [param s] hold at show time [param t]: `{held: {thing: Transform3D}, by: {thing: act}}` - each
+## thing where the latest act reaching then that has it has it ([method act_reaches], [method thing_in]), and that act.
+static func held_at(s: Dictionary, t: float) -> Dictionary:
+	var held := {}
+	var by := {}
+	for i in mini((s["made"] as Array).size(), (s["t0"] as PackedFloat32Array).size()):
+		if not act_reaches(s, i, t):
+			continue
+		for k in (((s["made"] as Array)[i] as Dictionary)["tracks"] as Dictionary):
+			var xf: Variant = thing_in(s, i, String(k), t)
+			if xf != null:
+				held[k] = xf
+				by[k] = i
+	return {"held": held, "by": by}
+
+
 # --- telling the agents ---------------------------------------------------------------------------------------------
 
 ## The work's parts in words, for the agents that write its acts ([PuppeteerTools]): the work's spot, each thing, whether it may

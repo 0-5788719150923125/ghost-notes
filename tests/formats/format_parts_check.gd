@@ -108,8 +108,8 @@ func _run() -> void:
 	_ok((moved_s.get("hands", {}) as Dictionary) == {"act_takes": {"2": 3}, "levels": {"all": {"db": -6.0, "muffle": 0.0}}},
 		"an old Studio block's takes and levels are taken into its hands' rows (%s)" % [std.capture()])
 	std.free()
-	# A document of a note its card has not yet moved (a render of it) sets the same: a row's `was` read from its Format block where
-	# its `parts` say nothing of it - and its `parts` win where they do (the control)
+	# A document of a note its card has not yet moved (a render of it) sets the same: a row's `was` read from its Format block
+	# where its `parts` say nothing of it - and its `parts` win where they do (the control)
 	var studio := Format.make("studio")
 	var old_doc: Dictionary = studio._note_of({"format": {"takes": {"2": 3}}})
 	var both: Dictionary = studio._note_of({"format": {"takes": {"2": 3}}, "parts": {"hands": {"act_takes": {"2": 5}}}})

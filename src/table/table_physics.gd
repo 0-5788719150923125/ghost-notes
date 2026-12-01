@@ -26,7 +26,7 @@ class_name TablePhysics
 ## and a packed array held in a Dictionary is the same array, never a copy. The app's thread reads only
 ## the frames, under the lock (made whole and never written again, every array in one its own), what was
 ## made before the bake's thread began (every key the bake finds later is there from the build, empty),
-## and its own: the work's channels and copies of the solids ([member TableWork._solids_ref]), the
+## and its own: the work's channels and copies of the solids ([member Work._solids_ref]), the
 ## picture's lumps and textures ([member _drawn_mm], [member _wave_tex]), the sprinkles as it knows them
 ## ([member _sprinkles_drawn], [member _sprinkles_seen]), its timings ([member drawn_profile]). The twin
 ## is handed the plan as [constant TableWork.PLAN_FIELDS] declares it, the entries copies of its own
@@ -287,7 +287,7 @@ func work_swing(wi: int, t: float) -> Variant:
 
 
 ## A part posed: a sheet bent as it lies, a loose thing ground to pieces drawn as its pieces, and what it had it as kept for the
-## next frame to ask whether anything of it changed ([method TableWork._settled]).
+## next frame to ask whether anything of it changed ([method Work._settled]).
 func work_pose_part(wi: int, t: float, kept: float) -> void:
 	var wk: Dictionary = work.works[wi]
 	var w: Dictionary = wk["w"]
@@ -296,7 +296,7 @@ func work_pose_part(wi: int, t: float, kept: float) -> void:
 		_bend_sheet(wi, bend_of(wi, t) if not _outran(wi, t) and not work._planned else null)
 	if node.visible and bool(w.get("loose", false)) and not whole(wi, t):
 		node.visible = false
-	work._drawn_of[wi] = [pose_of(wi, t) if (_rigid_of.has(wi) or _loose_of.has(wi)) else null, kept > 1e-9,
+	tw._drawn_of[wi] = [pose_of(wi, t) if (_rigid_of.has(wi) or _loose_of.has(wi)) else null, kept > 1e-9,
 		whole(wi, t) if _loose_of.has(wi) else true]
 
 
@@ -306,7 +306,7 @@ func work_tick_after(t: float) -> void:
 
 ## Whether what the physics has part [param wi] as is as it was last drawn ([method WorkMember.work_settled]).
 func work_settled(wi: int, t: float) -> bool:
-	var was: Array = work._drawn_of.get(wi, [])
+	var was: Array = tw._drawn_of.get(wi, [])
 	if was.is_empty():
 		return false
 	if _rigid_of.has(wi) or _loose_of.has(wi):
@@ -325,7 +325,7 @@ func work_settled(wi: int, t: float) -> bool:
 
 ## SHEET [param wi] bent by [param off] ([method TablePhysics.bend_of]), its meshes made ready the first time it is asked.
 func _bend_sheet(wi: int, off: Variant) -> void:
-	if not work._sheet_bends.has(wi):
+	if not tw._sheet_bends.has(wi):
 		var list: Array = []
 		var node: Node3D = (work.works[wi] as Dictionary)["node"]
 		var built: Transform3D = loose_built(wi) * work._world_of(node).affine_inverse()
@@ -339,19 +339,24 @@ func _bend_sheet(wi: int, off: Variant) -> void:
 				var bend := SheetBend.of(mi, built * work._world_of(mi), sheet_points(wi), skin)
 				if bend != null:
 					list.append(bend)
-		work._sheet_bends[wi] = list
-	for b in (work._sheet_bends[wi] as Array):
+		tw._sheet_bends[wi] = list
+	for b in (tw._sheet_bends[wi] as Array):
 		(b as SheetBend).apply(off)
 
 
 ## The work this is a part of - held weakly: the work holds this, and two RefCounted that hold each
 ## other are never freed - and the twin of its kinematics the bake reads.
-var work: TableWork:
+var tw: TableWork:
 	get:
 		return null if _work_ref == null else _work_ref.get_ref() as TableWork
-	set(w):
-		_work_ref = null if w == null else weakref(w)
-var twin: TableWork
+	set(v):
+		_work_ref = null if v == null else weakref(v)
+## ...and the engine it is a part of.
+var work: Work:
+	get:
+		return tw.work if tw != null else null
+var twin: Work
+var twin_tw: TableWork          # ...and the twin's table part
 ## A probe that plays as the app plays (tests/table/episode_bake_probe.gd `--live`): the bake on a
 ## thread of its own, as a live show's is, though a test's process waits on the caller's ([method ShowFeed.render_waits]).
 static var threaded := false
@@ -415,7 +420,7 @@ var _drops: MultiMeshInstance3D = null
 var _clear_at := 0.0          # where the bake was restarted from
 ## Where the bake begins in show time (seconds, never after 0): its first frame's moment. A reading
 ## started mid-way (a scrub) places what was done before its first words at times before 0 ([method
-## TableWork.schedule]), and the bake begins there, so what is in things on the first frame shown is what
+## Work.schedule]), and the bake begins there, so what is in things on the first frame shown is what
 ## those acts left, never as it was built.
 var _t0 := 0.0
 var _layout := 0              # what this table's physics is made of, as a number ([method _layout_of])
@@ -472,7 +477,7 @@ func take(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first: int) -> vo
 	var wnode := {}
 	for k in (b.get("works", []) as Array).size():
 		wnode[((b["works"] as Array)[k] as Dictionary)["node"]] = first + k
-	var mats: Dictionary = work.materials
+	var mats: Dictionary = tw.materials
 	for s in b.get("solids", []):
 		var sd: Dictionary = s
 		var part: Dictionary = sd["part"]
@@ -499,7 +504,7 @@ func take(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first: int) -> vo
 
 
 ## EVERY FREE PART AND LOOSE THING STARTS OUT OF WHAT IS ROUND IT, whatever the set dresser wrote (a pestle's head built through
-## its mortar's floor): called as the work is built ([method TableWork.build]), before anything is measured from where the parts
+## its mortar's floor): called as the work is built ([method Work.build]), before anything is measured from where the parts
 ## stand. One built deeper than [constant LAY_DEEP] in a solid or the table's top is laid as a hand lays it: lowered from above
 ## where it was written to where it first meets what is under it, then - a part the work picks up - let go there ([method
 ## RigidParts.trial]), so it rests in the bowl, leaning where it leans, never in its wall; one that would tumble from there stays
@@ -743,11 +748,11 @@ func _owner_of(holder: Node3D, node: Node3D, wnode: Dictionary) -> Dictionary:
 	return owner
 
 
-## Everything ready, once every thing stands and the acts are found ([method TableWork.build]): the
+## Everything ready, once every thing stands and the acts are found ([method Work.build]): the
 ## twin, the solids' fields, the vessels and their liquids, the grains laid, the loose bodies made - and,
 ## in the app, the bake's thread.
 func build() -> void:
-	_root = work._root
+	_root = tw._root
 	for i in solids.size():
 		(solids[i] as Dictionary)["oi"] = int((solids[i] as Dictionary)["thing"]) if String((solids[i] as Dictionary)["owner"]) \
 			== "t" else int((solids[i] as Dictionary)["oi"])
@@ -793,9 +798,9 @@ func build() -> void:
 		sd["shown_ch"] = "w%d:shown" % int(sd["wi"]) if int(sd["wi"]) >= 0 else ""
 		kept.append(sd)
 	solids = kept
-	# ...whose fields the work and its twin set things down by ([method TableWork._foot])
+	# ...whose fields the work and its twin set things down by ([method Work._foot])
 	work._solids_ref = solids
-	twin.adopt_plan({"_solids_ref": solids})
+	twin_tw.adopt_plan({"_solids_ref": solids})
 	for si in solids.size():
 		var sd: Dictionary = solids[si]
 		sd["xf"] = sd["rest"]
@@ -817,7 +822,7 @@ func build() -> void:
 	_make_liquids(liquid_parts)
 	# ...and the vessels a pour finds its lip and its mouth by ([method TableWork._pour_plan])
 	work._liquids_ref = liquids
-	twin.adopt_plan({"_liquids_ref": liquids})
+	twin_tw.adopt_plan({"_liquids_ref": liquids})
 	_make_loose(loose_parts)
 	_make_grains()
 	_find_swings()
@@ -837,8 +842,8 @@ func build() -> void:
 	work._solids_ref = own
 	# (a table built aside to be played - [member TablePart.live_build] - bakes on its own thread as one built where it stands
 	# does)
-	var live: bool = work.format != null and work.format.get("live_build") == true
-	_sync = work.format == null or (bool(work.format.aside) and not live) or (not work.format.is_inside_tree() and not live) \
+	var live: bool = tw.format != null and tw.format.get("live_build") == true
+	_sync = tw.format == null or (bool(tw.format.aside) and not live) or (not tw.format.is_inside_tree() and not live) \
 		or (ShowFeed.render_waits() and not threaded)
 	if not _sync:
 		_sem = Semaphore.new()
@@ -846,13 +851,13 @@ func build() -> void:
 		_thread.start(_run)
 
 
-## The same table, other acts ([method TableWork.rebind]): nothing of the world is built again - it is
+## The same table, other acts ([method Work.rebind]): nothing of the world is built again - it is
 ## the table's - only what the acts decide is taken up again: the twin's view of the acts (what [constant
 ## TableWork.PLAN_FIELDS] says is bound), the sprinkles (kept by name), and every answer kept for the last
 ## plan. What was baked stays; the plan the work hands next ([method replan]) is baked again from the first
 ## moment it changes.
 func rebind() -> void:
-	twin.adopt_plan(work.plan_state(["bound"]))
+	twin_tw.adopt_plan(tw.plan_state(["bound"]))
 	_find_sprinkles()
 	_drawn_tables()
 	_intervals = {}
@@ -881,8 +886,9 @@ func _drawn_tables() -> void:
 ## TableWork.PLAN_FIELDS] says (the show's tuning too: the bake paces its hands as the live table does); its
 ## own depth; nothing in it touches a node.
 func _make_twin() -> void:
-	twin = TableWork.new()
-	twin.adopt_plan(work.plan_state())
+	twin = Work.new()
+	twin_tw = TableWork.new(twin)
+	twin_tw.adopt_plan(tw.plan_state())
 
 
 ## The pose of the node solid [param sd] hangs from at show time [param t], by the twin.
@@ -896,7 +902,7 @@ func _pose_owner(sd: Dictionary, t: float) -> Transform3D:
 ## from now on as that inside, cut at its surface - and every other hollow part a liquid can be poured
 ## or dipped into, empty.
 func _make_liquids(parts: Array) -> void:
-	var mats: Dictionary = work.materials
+	var mats: Dictionary = tw.materials
 	var vessels := {}         # solid -> Vessel
 	var order: Array = []
 	for si in solids.size():
@@ -1085,7 +1091,7 @@ func _inside_mesh(vs: Vessel, mesh: MeshInstance3D, sd: Dictionary) -> ArrayMesh
 ## Their shared budget leaves room for the loose things the plan can wake ([method _loose_room]). One not there at
 ## the start (`grow`, `fill` or `shown` none) is laid as the work brings it, a layer at a time ([method _reveal_step]).
 func _make_grains() -> void:
-	var mats: Dictionary = work.materials
+	var mats: Dictionary = tw.materials
 	_wakes_of()
 	var reserved := _loose_room()
 	for gi in grains.size():
@@ -1351,7 +1357,7 @@ func _heap(at: Vector3, rad: float, n: int, salt: int) -> PackedVector3Array:
 ## The loose things: each loose work's parts the spheres that will fill them - a body of them once
 ## anything comes to it ([method _wake_loose]), till then lying as it was built.
 func _make_loose(parts: Dictionary) -> void:
-	var mats: Dictionary = work.materials
+	var mats: Dictionary = tw.materials
 	for wi in parts:
 		var list: Array = parts[wi]
 		var n0: Transform3D = work._rest.get("w%d:pose" % int(wi), Transform3D.IDENTITY)
@@ -1714,7 +1720,7 @@ func _lies_through(at: PackedVector3Array, host: int) -> PackedInt32Array:
 ## How a solid of table material [param name] holds what rests on it: its surface's own friction, static and kinetic
 ## ([constant SURFACES]), met with a particle's own ([Particles]).
 func _surface_friction(name: String) -> Vector2:
-	var m: Variant = work.materials.get(name)
+	var m: Variant = tw.materials.get(name)
 	return SURFACES.get(String((m as Dictionary).get("kind", "")) if m is Dictionary else "", SURFACE_ELSE)
 
 
@@ -1759,7 +1765,7 @@ func _lumps(n: int, m: Dictionary, salt: int, faceted := false) -> MultiMeshInst
 ## The sprinkles of the acts: grains let fall from a point ([constant Motions.LAWS] `sprinkle`) - each a
 ## grains part of its own, made here on the table's thread, so what falls is drawn as its material.
 func _find_sprinkles() -> void:
-	var mats: Dictionary = work.materials
+	var mats: Dictionary = tw.materials
 	# ...each kept by its act's name and track, never by where it is in the list: acts written again (a
 	# puppeteer's next `act`) find their own, a new one is added at the end, and one taken out is let fall
 	# no more - the grains and checkpoints already made keep their places ([method rebind])
@@ -1856,7 +1862,7 @@ static func _length_free(tr: Dictionary) -> bool:
 				return false
 	return true
 
-## A new plan ([method TableWork._timelines]): handed to the twin, and baked again from the first moment
+## A new plan ([method Work._timelines]): handed to the twin, and baked again from the first moment
 ## it changes what is baked - never from where an act it moved began. A live reading hands one over with
 ## each sentence, and a stir that runs as long as its words leave it has a new end every time. Only the
 ## channels the bake reads count (where things and parts are, their joints, whether a solid is there, a
@@ -1884,7 +1890,7 @@ func replan() -> void:
 		_sprinkles_seen[String(sd["key"])] = now
 	_runs_seen = (work.runs as Array).duplicate(true)
 	_chan_seen = now_chan
-	var job := {"plan": work.plan_state(["planned"]), "from": from}
+	var job := {"plan": tw.plan_state(["planned"]), "from": from}
 	_lock.lock()
 	if _pending != null and float((_pending as Dictionary)["from"]) < from:
 		job["from"] = (_pending as Dictionary)["from"]
@@ -1955,7 +1961,7 @@ func _take_plan() -> void:
 	_lock.unlock()
 	if job == null:
 		return
-	twin.adopt_plan((job as Dictionary)["plan"])
+	twin_tw.adopt_plan((job as Dictionary)["plan"])
 	_intervals = {}
 	_owner_pose = {}
 	_hold_spans = {}
@@ -2226,7 +2232,7 @@ func halt() -> void:
 ## The plan the twin holds, as the bake reads it: each channel's entries in order - where each begins,
 ## and a hash of all it holds (its track, stretch, ends, slopes) - each sprinkle's the same, and what
 ## every act together decides from the start (what is moved and what is soft: a part an act will move
-## rides its thing no longer, [method TableWork._work_world]).
+## rides its thing no longer, [method Work._work_world]).
 func _plan_of() -> Dictionary:
 	var chan := {}
 	for ch in twin._chan:
@@ -2299,7 +2305,8 @@ func _layout_of() -> int:
 	var spr: Array = []
 	for s in _sprinkles:
 		spr.append((s as Dictionary)["track"])
-	return hash([sol, liq, gr, lo, spr, sim.snapshot(), sim.matter, _liq, twin._rest, twin._runs_of, twin._spot, twin.since, FPS,
+	return hash([sol, liq, gr, lo, spr, sim.snapshot(), sim.matter, _liq, twin._rest, twin._runs_of, twin_tw._spot, twin.since,
+		FPS,
 		_rigid_of.keys(), _swing_at.keys()])
 
 
@@ -3343,7 +3350,7 @@ func _painted_by(wi: int, t: float) -> PackedInt32Array:
 		if String(tr["law"]) != "paint" or t < float(ed.get("s0", ed["t0"])) or t > float(ed.get("s1", ed["t1"])):
 			continue
 		# ...what it paints, and the pots, the water and the towel it goes to ([method TablePaint.touches])
-		var tis: PackedInt32Array = twin.paint.touches(tr) if twin.paint != null \
+		var tis: PackedInt32Array = twin_tw.paint.touches(tr) if twin_tw.paint != null \
 			else PackedInt32Array([twin._thing_named(String(tr.get("press", "")))])
 		for si in solids.size():
 			var ti := int((solids[si] as Dictionary).get("thing", -1))
@@ -3388,11 +3395,11 @@ func _held_pose(wi: int, t: float, now: Transform3D) -> Variant:
 		if not _held.has(key):
 			var e2 := ed.duplicate()
 			e2["from"] = now
-			# ...its way over what is in it found from there ([method TableWork._clearance])
+			# ...its way over what is in it found from there ([method Work._clearance])
 			e2.erase("_clear")
 			e2.erase("_pour")
 			e2.erase("_dip")
-			# ...and a tool's way to its work ([method TableWork._entry_lift]) from where it is, never from
+			# ...and a tool's way to its work ([method Work._entry_lift]) from where it is, never from
 			# where the plan had it
 			e2.erase("_entry")
 			_held[key] = e2
@@ -3786,7 +3793,7 @@ func _off_seat(si: int, wi: int, now: Transform3D, near: float, turn: float) -> 
 		or Quaternion(is_now.basis.orthonormalized()).angle_to(Quaternion(was.basis.orthonormalized())) > turn
 
 
-## Held up between its moves ([method TableWork._held_up]): where the hand holds rigid part [param wi]
+## Held up between its moves ([method Work._held_up]): where the hand holds rigid part [param wi]
 ## (body [param bi]) at [param t], between two of its moves, when the first left it where it would fall -
 ## where that move left it, swaying as the work sways it - or null, and the hand lets it go, gently
 ## ([method RigidParts.guide]): it rests where it is, held up from below ([method RigidParts.supported]),
@@ -4005,8 +4012,8 @@ func _stands_in_at(bi: int, d: Transform3D) -> bool:
 	return false
 
 
-## The twin told where each rigid body is now: its node's pose, which every part of it hangs from ([member TableWork.posed],
-## a whole thing's [member TableWork.posed_things]).
+## The twin told where each rigid body is now: its node's pose, which every part of it hangs from ([member Work.posed],
+## a whole thing's [member Work.posed_things]).
 func _posed_now() -> void:
 	for bi in rigid.bodies.size():
 		var wi := int((rigid.bodies[bi] as Dictionary)["wi"])
@@ -4166,7 +4173,7 @@ func _mass_of(si: int) -> Dictionary:
 func _mass_at(sd: Dictionary, xf: Transform3D) -> Dictionary:
 	var f: ShapeField = sd["field"]
 	var box: AABB = sd["box"]
-	var mat: Variant = work.materials.get(String((sd["part"] as Dictionary).get("material", "")))
+	var mat: Variant = tw.materials.get(String((sd["part"] as Dictionary).get("material", "")))
 	var md: Dictionary = mat if mat is Dictionary else {}
 	var rho := float(md.get("density",
 		(Props.MATERIALS.get(String(md.get("kind", "painted")), Props.MATERIALS["painted"]) as Dictionary)["density"])) * 1000.0
@@ -4409,7 +4416,7 @@ func _sprinkle_span_in(s: Dictionary, list: Array) -> Vector2:
 		return Vector2(INF, INF)
 	for r in list:
 		if int((r as Dictionary)["i"]) == ai:
-			var w := TableWork._window(s["track"])
+			var w := Work._window(s["track"])
 			var t0 := float(r["t0"])
 			var t1 := float(r["t1"])
 			return Vector2(t0 + w.x * (t1 - t0), t0 + w.y * (t1 - t0))
@@ -4418,7 +4425,7 @@ func _sprinkle_span_in(s: Dictionary, list: Array) -> Vector2:
 
 ## Sprinkled grains let fall from their point, as many by now as the stretch has let fall.
 func _sprinkle_step(t: float, _dt: float) -> void:
-	var mats: Dictionary = twin.materials
+	var mats: Dictionary = twin_tw.materials
 	for s in _sprinkles:
 		var sd: Dictionary = s
 		var sp := _sprinkle_span(sd)
@@ -5191,7 +5198,7 @@ func _make_inside_node(li: int) -> void:
 	var mesh := MeshInstance3D.new()
 	holder.add_child(mesh)
 	mesh.transform = L["xform"]
-	# ...placed by the work's copy of its solid ([member TableWork._solids_ref]): this is the app's thread,
+	# ...placed by the work's copy of its solid ([member Work._solids_ref]): this is the app's thread,
 	# and the bake's own solid takes keys as what it meets is found
 	var sd: Dictionary = work._solids_ref[int(L["solid"])] if int(L["solid"]) < work._solids_ref.size() \
 		else solids[int(L["solid"])]
@@ -5255,7 +5262,7 @@ func _drawn_nodes() -> void:
 		_make_drops()
 	if _streams.is_empty():
 		_streams.append(_new_stream())
-	var at: Vector3 = work._spot if work._spot.is_finite() else Vector3.ZERO
+	var at: Vector3 = tw._spot if tw._spot.is_finite() else Vector3.ZERO
 	var tiny := Vector3.ONE * 1e-5
 	var stream := MeshInstance3D.new()
 	stream.mesh = ImmediateMesh.new()
@@ -5806,7 +5813,7 @@ func _solid_label(si: int) -> String:
 		return "the loose things under it"
 	if si < 0 or si >= solids.size():
 		return "the table's top"
-	# ...named from the work's copy, which any thread may read ([member TableWork._solids_ref])
+	# ...named from the work's copy, which any thread may read ([member Work._solids_ref])
 	var sd: Dictionary = work._solids_ref[si] if si < work._solids_ref.size() else solids[si]
 	var thing := String((work.things[int(sd["thing"])] as Dictionary)["name"])
 	return thing if int(sd["wi"]) < 0 else "%s's %s" % [thing, work._part_label(int(sd["wi"]))]

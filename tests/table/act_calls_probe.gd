@@ -81,7 +81,7 @@ func _run() -> void:
 		var ph: TablePhysics = null
 		var pv: TablePreview = tools._preview
 		if pv != null and pv._format != null and is_instance_valid(pv._format) and pv._format._work != null:
-			ph = pv._format._work.physics
+			ph = pv._format._tw.physics
 		var names := PackedStringArray()
 		for a in (c.get("args", {}) as Dictionary).get("acts", []):
 			names.append(String((a as Dictionary).get("name", "")))

@@ -49,7 +49,7 @@ const ACT_MARK := "<!--\\s*act\\s*:\\s*([\\w-]+)\\s*-->"
 const CHAPTER_MARK := "<!--\\s*chapter\\s*:\\s*([\\s\\S]*?)\\s*-->"
 ## A silence, written where the reader stops talking and the work goes on: group 1 its seconds. It is a rest as a table's move is,
 ## never a hesitation, so it stays with the Hesitate box off and is as long as it says up to QUIET_MOST; a passage's words may end
-## on one, and it is still its beat's ([method TableWork.schedule], an action's `tail`). An act cued inside one begins as much
+## on one, and it is still its beat's ([method Work.schedule], an action's `tail`). An act cued inside one begins as much
 ## into it as is written before its mark.
 const QUIET_MARK := "<!--\\s*quiet\\s*:\\s*([0-9]*\\.?[0-9]+)\\s*-->"
 const QUIET_MOST := 240.0

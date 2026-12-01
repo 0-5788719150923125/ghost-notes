@@ -467,9 +467,10 @@ A cartoon made from drawings (next/cartoon.md): the card that lists its characte
 What any format's 3D world is made of, assuming no table, desk or studio (next/formats_as_data.md): the things in it (Props, PropRig, roles and their makes, the library), the set that stands them by role (SetPart), what is round it (the Environment's rig, its air: Effects, Drifts; its light: Lights, shafts, beams; its wind: Winds; its sound: Soundscape) and the work done in it (Work, its laws and their vocabulary: WorkLaws, Motions) - the parts a format's definition names (`FormatPart.PARTS`).
 
 - [`act_marks.gd`](../src/world/act_marks.gd) **ActMarks** - a note whose words carry acts
-- [`act_plan.gd`](../src/world/act_plan.gd) **ActPlan** - what a format's hands play, worked out ONE way for its card and its scene
 - [`attention_part.gd`](../src/world/attention_part.gd) **AttentionPart** - the world's eye turned to what the show attends to, a part any format with a world and a set names
+- [`body_surface.gd`](../src/world/body_surface.gd) **BodySurface** - a body's layer (`HandActs.SURFACES` `body`)
 - [`bristles.gd`](../src/world/bristles.gd) **Bristles** - a brush's hairs
+- [`brush_tool.gd`](../src/world/brush_tool.gd) **BrushTool** - the powder brush's layer, a tool a hand brings (`HandsPart`'s `tools`)
 - [`carry_ways.gd`](../src/world/carry_ways.gd) **CarryWays** - the ways a thing is carried over a set
 - [`censor_part.gd`](../src/world/censor_part.gd) **CensorPart** - marked words hidden over the finished frame wherever the eye sees them on a screen
 - [`clock_part.gd`](../src/world/clock_part.gd) **ClockPart** - a flip clock over show time
@@ -484,13 +485,18 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`flip_screen.gd`](../src/world/flip_screen.gd) **FlipScreen** - a recording camera's flip screen
 - [`frame_pictures.gd`](../src/world/frame_pictures.gd) **FramePictures** - pictures over the whole frame, as any format shows them (a letter's flashbacks, a dispatch night's passages)
 - [`fur_strands.gd`](../src/world/fur_strands.gd) **FurStrands** - a part's fur as strands
+- [`fur_surface.gd`](../src/world/fur_surface.gd) **FurSurface** - the windscreen's layer (`HandActs.SURFACES` `ball`)
 - [`gaps_part.gd`](../src/world/gaps_part.gd) **GapsPart** - acts placed in the gaps a voice leaves, a group at a time
 - [`glass.gd`](../src/world/glass.gd) **Glass** - a picture shown on a thing's face, as a screen's glass shows it
 - [`hand_acts.gd`](../src/world/hand_acts.gd) **HandActs** - what hands nobody sees do to the things of a format's world
 - [`hands_part.gd`](../src/world/hands_part.gd) **HandsPart** - what hands nobody sees can work in a format's world
+- [`hands_work.gd`](../src/world/hands_work.gd) **HandsWork** - what hands nobody sees hold, a member of the one act engine's work (`Work`, `WorkMember`)
+- [`handwriting.gd`](../src/world/handwriting.gd) **Handwriting** - words in a hand, as a pen's strokes
 - [`head_part.gd`](../src/world/head_part.gd) **HeadPart** - the world's eye as a person's head, performed over the words, a part any format with a world and a set names
+- [`ink.gd`](../src/world/ink.gd) **Ink** - a formula written by hand, as a function of time
 - [`intro_blur.gd`](../src/world/intro_blur.gd) **IntroBlur** - the intro's blur
 - [`lamp_part.gd`](../src/world/lamp_part.gd) **LampPart** - a lamp switched on and off over show time
+- [`layout.gd`](../src/world/layout.gd) **Layout** - things laid out on a surface by a recipe
 - [`lift_part.gd`](../src/world/lift_part.gd) **LiftPart** - a thing lifted to the mouth and drunk from
 - [`light_shafts.gd`](../src/world/light_shafts.gd) **LightShafts** - shafts of light through haze (`Surroundings`' `shafts`), as sunlight through a window, a crack or leaves is
 - [`lights.gd`](../src/world/lights.gd) **Lights** - what lights a scene, and how that light moves
@@ -500,8 +506,11 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`ornament_library.gd`](../src/world/ornament_library.gd) **OrnamentLibrary** - surfaces written by an agent, kept to wear on any prop
 - [`ornaments.gd`](../src/world/ornaments.gd) **Ornaments** - a surface written by an agent
 - [`oscilloscope.gd`](../src/world/oscilloscope.gd) **Oscilloscope** - what a receiver's oscilloscope draws (`ReceiverPart`)
+- [`pair_surface.gd`](../src/world/pair_surface.gd) **PairSurface** - the pair's layer (`HandActs.SURFACES` `pair`)
+- [`pen.gd`](../src/world/pen.gd) **Pen** - a pen writing by itself, as a hand would hold it
 - [`pen_pace.gd`](../src/world/pen_pace.gd) **PenPace** - when a pen writing by itself draws what the voice says, pure
 - [`pen_part.gd`](../src/world/pen_part.gd) **PenPart** - what a desk's pen keeps to as it writes
+- [`pen_way.gd`](../src/world/pen_way.gd) **PenWay** - a pen's nib through the things it does on a page, one after another
 - [`phones_part.gd`](../src/world/phones_part.gd) **PhonesPart** - flip phones over show time
 - [`pictures_part.gd`](../src/world/pictures_part.gd) **PicturesPart** - the pictures over the whole frame a script's passages are read over
 - [`power_part.gd`](../src/world/power_part.gd) **PowerPart** - the grid a world runs on, over show time
@@ -572,15 +581,12 @@ The card table, built from a written description: the table itself (Tables), whe
 - [`game_board.gd`](../src/table/game_board.gd) **GameBoard** - where a game stands on the table
 - [`game_diorama.gd`](../src/table/game_diorama.gd) **GameDiorama** - the model landscape in the middle of a game's table
 - [`game_ledger.gd`](../src/table/game_ledger.gd) **GameLedger** - what is so at a game's table, kept by no one who could fudge it
-- [`handwriting.gd`](../src/table/handwriting.gd) **Handwriting** - words in a hand, as a pen's strokes
-- [`ink.gd`](../src/table/ink.gd) **Ink** - a formula written by hand, as a function of time
 - [`mesh_cut.gd`](../src/table/mesh_cut.gd) **MeshCut** - a piece of a thing cut
 - [`ornament_design.gd`](../src/table/ornament_design.gd) **OrnamentDesign** - one kept ornament or texture being made and refined
 - [`ornament_shelf.gd`](../src/table/ornament_shelf.gd) **OrnamentShelf** - the ornaments and textures kept in the library on the Dex's shelves, under Surfaces
 - [`ornament_tools.gd`](../src/table/ornament_tools.gd) **OrnamentTools** - what a designer can do to one ornament's or texture's code while it works on it with the author (`WriterChat`, `OrnamentDesign`)
 - [`paint_layers.gd`](../src/table/paint_layers.gd) **PaintLayers** - repaints a picture of the finished surface with the table's own paints and tools
 - [`particles.gd`](../src/table/particles.gd) **Particles** - grains and loose things, stepped
-- [`pen.gd`](../src/table/pen.gd) **Pen** - a pen writing by itself, as a hand would hold it
 - [`prop_pictures.gd`](../src/table/prop_pictures.gd) **PropPictures** - the pictures a card shows of props, by the hash of what each is (`ThingLibrary.hash_of`)
 - [`prop_studio.gd`](../src/table/prop_studio.gd) **PropStudio** - a thing photographed alone, as it is built
 - [`rigid_parts.gd`](../src/table/rigid_parts.gd) **RigidParts** - what the work picks up, as rigid bodies
@@ -610,12 +616,11 @@ The card table, built from a written description: the table itself (Tables), whe
 - [`table_pours.gd`](../src/table/table_pours.gd) **TablePours** - a vessel poured and a tool dipped, a member of the table's work
 - [`table_prop.gd`](../src/table/table_prop.gd) **TableProp** - the table itself as a prop
 - [`table_rows.gd`](../src/table/table_rows.gd) **TableRows** - what a person may set of a table show's data, as rows
-- [`table_setup.gd`](../src/table/table_setup.gd) **TableSetup** - the table's own part of its work (`TableWork`), a member that joins first so it is told before every other, as the work's own was
 - [`table_shuffle.gd`](../src/table/table_shuffle.gd) **TableShuffle** - every move the deck makes between readings, and where each of its cards is during one
 - [`table_surroundings.gd`](../src/table/table_surroundings.gd) **TableSurroundings** - a table's sound and the lasting part of its air as Environment elements (`Surroundings`), and back
 - [`table_things.gd`](../src/table/table_things.gd) **TableThings** - the things on the table
 - [`table_tune.gd`](../src/table/table_tune.gd) **TableTune** - the numbers a person has judged, as rows
-- [`table_work.gd`](../src/table/table_work.gd) **TableWork** - work at the table, played
+- [`table_work.gd`](../src/table/table_work.gd) **TableWork** - the table's own part of its work
 - [`table_writing.gd`](../src/table/table_writing.gd) **TableWriting** - what is written on the table's sheets, a member of its work
 - [`tables.gd`](../src/table/tables.gd) **Tables** - the table itself, built from a description
 - [`work_sounds.gd`](../src/table/work_sounds.gd) **WorkSounds** - the work, heard, quietly under the voice

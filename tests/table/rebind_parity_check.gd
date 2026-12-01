@@ -6,7 +6,7 @@ extends SceneTree
 ##   timeout 300 godot --headless --path . --script res://tests/table/rebind_parity_check.gd
 ##
 ## - A changed act is posed alike by a fresh bake and by one bound again: a table of two things made only of jointed
-##   parts (so no rigid part, and the twin finds where things are by the acts alone, [method TableWork._still]), the cube
+##   parts (so no rigid part, and the twin finds where things are by the acts alone, [method Work._still]), the cube
 ##   carried across the table at 6-8 s; bound again to acts that first move the tower into the cube's way (2-4 s), the
 ##   twin poses both things at every moment as a table built with those acts does - the tower at rest between its move
 ##   and the cube's, the cube lifted over it. The control: the twin's stillness found under the old acts put back once
@@ -81,7 +81,7 @@ static func _stand(m: TablePart, name: String, at: Vector3) -> void:
 	for t in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
-	m._work.materials = safe["materials"]
+	m._tw.materials = safe["materials"]
 	var b := Props.build(thing, safe["materials"], 5)
 	var node: Node3D = b["node"]
 	node.transform = Transform3D(Basis.IDENTITY, at)
@@ -98,14 +98,14 @@ static func _bench(acts: Array, runs: Array) -> TablePart:
 	m._work.build({"acts": acts}, 1)
 	m._work.runs = runs
 	m._work._timelines()
-	m._work.physics.bake_until(10.0)
+	m._tw.physics.bake_until(10.0)
 	return m
 
 
 ## [param m]'s acts bound again to [param acts] on [param runs] and baked again to 10 s; [param stale] puts back the twin's
 ## stillness as the old acts had it once the new acts and their plan are taken up (the cache clear skipped).
 static func _rebound(m: TablePart, acts: Array, runs: Array, stale: bool) -> void:
-	var ph: TablePhysics = m._work.physics
+	var ph: TablePhysics = m._tw.physics
 	var kept: Dictionary = ph.twin._still_of.duplicate()
 	m._work.rebind({"acts": acts}, 1)
 	m._work.runs = runs
@@ -123,7 +123,7 @@ static func _free(m: TablePart) -> void:
 
 ## Where the twin has each thing at each of [constant MOMENTS]: `[[tower, cube], ...]`.
 static func _poses(m: TablePart) -> Array:
-	var twin: TableWork = m._work.physics.twin
+	var twin: Work = m._tw.physics.twin
 	var tower := m._work._thing_named("tower")
 	var cube := m._work._thing_named("cube")
 	var out: Array = []
@@ -145,7 +145,7 @@ static func _apart(a: Array, b: Array) -> Array:
 
 func _parity() -> bool:
 	var fresh := _bench([TOWER, CUBE], NEW_RUNS)
-	var ph: TablePhysics = fresh._work.physics
+	var ph: TablePhysics = fresh._tw.physics
 	_ok(ph.rigid.bodies.is_empty(),
 		"the bench has %d rigid bodies: the twin would ask the bake where things are, never its own stillness"
 		% ph.rigid.bodies.size())
@@ -180,7 +180,7 @@ func _parity() -> bool:
 
 ## What of [param held] (the twin's bound fields, `{field: value}`) is not the work [param w]'s own: a shared field's
 ## container, a copied field's value - by name.
-static func _unlike(w: TableWork, held: Dictionary) -> PackedStringArray:
+static func _unlike(w: Work, held: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	for f in held:
 		var mine: Variant = w.get(f)
@@ -195,7 +195,7 @@ static func _unlike(w: TableWork, held: Dictionary) -> PackedStringArray:
 
 
 ## The twin's fields that a rebind hands again, as it holds them now.
-static func _bound_of(twin: TableWork) -> Dictionary:
+static func _bound_of(twin: Work) -> Dictionary:
 	var out := {}
 	for f in TableWork.PLAN_FIELDS:
 		if String((TableWork.PLAN_FIELDS[f] as Array)[0]) == "bound":
@@ -206,7 +206,7 @@ static func _bound_of(twin: TableWork) -> Dictionary:
 func _handed() -> bool:
 	var m := _bench([CUBE], OLD_RUNS)
 	var w := m._work
-	var twin: TableWork = w.physics.twin
+	var twin: Work = TableWork.of(w).physics.twin
 	var before := _bound_of(twin)
 	_ok(twin._still_of.size() > 0,
 		"the control: the twin baking the old acts found no thing's stillness, so clearing it proves nothing")
@@ -221,7 +221,7 @@ func _handed() -> bool:
 	# ...and the plan's entries are the twin's own copies, each of the same track
 	m._work.runs = NEW_RUNS
 	m._work._timelines()
-	w.physics.bake_until(5.0)
+	TableWork.of(w).physics.bake_until(5.0)
 	var copies := true
 	for ch in w._chan:
 		var mine: Array = w._chan[ch]

@@ -2,7 +2,7 @@ extends "res://tests/unit_case.gd"
 
 ## Does the desk's hand write what TeX laid out - every glyph, in a hand's order, in its box, and as a function of time?
 ##
-## The fixture, tests/table/ink_layout.json, is TeX's own answer (hosts/math/typeset.py, run on ghost's TinyTeX) for nine items: a
+## The fixture, tests/world/ink_layout.json, is TeX's own answer (hosts/math/typeset.py, run on ghost's TinyTeX) for nine items: a
 ## superscript sum, a radical and a fraction, a sum with limits, a two-line align*, the logic symbols, calligraphic and blackboard
 ## letters with the drawn-by-recipe glyphs, big delimiters and a matrix, a paragraph with inline math, and a contour integral (the
 ## one glyph no stroke font has, kept with its outline, so the fallback is held too). It is committed because a test cannot assume
@@ -23,7 +23,7 @@ var _fails: Array = []
 
 
 func _init() -> void:
-	var text := FileAccess.get_file_as_string("res://tests/table/ink_layout.json")
+	var text := FileAccess.get_file_as_string("res://tests/world/ink_layout.json")
 	var parsed: Variant = JSON.parse_string(text)
 	var layout: Dictionary = parsed if parsed is Dictionary else {}
 	_check(not layout.is_empty(), "the fixture reads")

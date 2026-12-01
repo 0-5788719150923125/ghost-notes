@@ -333,7 +333,7 @@ static func _parts_text(parts: Array, lines: PackedStringArray, pad: String) -> 
 				bits.insert(0, "loose")
 			if String(d.get("shape", "")) == "grains":
 				bits.insert(0, "grains")
-			# a part with copies is worked as one by its name, a copy alone by its number ([method TableWork._part_of])
+			# a part with copies is worked as one by its name, a copy alone by its number ([method Work._part_of])
 			var n := int((d["copies"] as Dictionary).get("count", 1)) if d.get("copies") is Dictionary else 1
 			if n > 1:
 				var nm := String(w.get("name", ""))
@@ -690,7 +690,7 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 				return {}
 			out["on"] = on
 			out["paint"] = ids
-			# what it is pressed onto, as a tool pressed into a vessel is ([method TableWork._pressed_by])
+			# what it is pressed onto, as a tool pressed into a vessel is ([method Work._pressed_by])
 			out["press"] = on.get_slice("/", 0)
 			for k in ["from", "rinse", "dry"]:
 				var v := Props._text(d.get(k, ""), 100)

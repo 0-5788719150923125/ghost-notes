@@ -347,18 +347,18 @@ func _run() -> void:
 	Spectrum.current.time = 0.0
 	subs._process(DT)
 	format.advance(Spectrum.current, DT, 1.0)
-	var w: TableWork = tm._work
-	if w.game == null:
+	var w: Work = tm._work
+	if TableWork.of(w).game == null:
 		print("game_look_probe: NO GAME on the table")
 		get_tree().quit(1)
 		return
-	print(w.game.report())
+	print(TableWork.of(w).game.report())
 	for n in w.notes:
 		print("game_look_probe: note - %s" % n)
 	# the record, first: a render waits for it whole
 	var t0 := Time.get_ticks_msec()
-	w.game.wait_whole()
-	print("game_look_probe: dice thrown in %d ms: %s" % [Time.get_ticks_msec() - t0, w.game.report()])
+	TableWork.of(w).game.wait_whole()
+	print("game_look_probe: dice thrown in %d ms: %s" % [Time.get_ticks_msec() - t0, TableWork.of(w).game.report()])
 	var sched := {}
 	var last := 0.0
 	var events: Array = []
@@ -393,13 +393,14 @@ func _run() -> void:
 			want.sort()
 		if args.has("--claims") and t > 0.5:
 			# ...what each camera wants of the session, in the order they are laid
-			for cl in w.game._claims:
+			for cl in TableWork.of(w).game._claims:
 				var cd: Dictionary = cl
 				print("game_look_probe: claim %s %.1f-%.1f ease %.1f %s"
 					% [String(cd["sort"]), float(cd["t0"]), float(cd["t1"]), float(cd.get("ease", Cameras.EASE)),
 					String(cd.get("who", ""))])
 			print("game_look_probe: %d marks placed, the first at %.1f"
-				% [w.game._times.size(), w.game._times.values().min() if not w.game._times.is_empty() else -1.0])
+				% [TableWork.of(w).game._times.size(), TableWork.of(w).game._times.values().min()
+					if not TableWork.of(w).game._times.is_empty() else -1.0])
 			get_tree().quit(0)
 			return
 		var shoot := k < want.size() and t >= float(want[k])
@@ -417,7 +418,7 @@ func _run() -> void:
 				k += 1
 		t += DT
 	if clip.x >= 0.0:
-		var sounds := WorkSounds.new(w)
+		var sounds := WorkSounds.new(TableWork.of(w))
 		sounds._restart(clip.x)
 		var pcm := sounds.render(int((clip.y - clip.x) * float(WorkSounds.RATE)))
 		sounds.stop()

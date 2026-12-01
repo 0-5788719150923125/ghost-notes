@@ -7,8 +7,9 @@ assembled from parts by key (docs/formats.md, docs/parts.md): what one shows dif
 still in a format's folder onto `ScriptWalk` (the letter's `LetterScript` 1,303 lines, the tablet's `TabletScript` 1,062, the
 lesson's `DeskScript` 567, the table's `CardReading` 456); the act engines onto `Work` (its acts reader is `Work`'s - `_take_acts`, `_resolve`, a drink -
 each table-only step a member's hook: `work_track_taken`, `work_resolve`, `work_resolved`, `work_keeps_still`, `work_more_tracks`,
-`work_acts_read`; `TableWork` keeps the table's hand, pen and placing; Studio's verbs move by laws as data, `VerbLaws`, and what lays
-them on a surface is `HandActs`' 1,119 and `ActPlan`'s 361); the format cards into `PartRows` (the desk formats'
+`work_acts_read`; `TableWork` keeps the table's hand, pen and placing; Studio's verbs move by laws as data, `VerbLaws`, made into
+motion by `HandActs`' 463 and laid on a surface by its layer, and what the hands hold is posed by `Work` through its member
+`HandsWork`); the format cards into `PartRows` (the desk formats'
 desk is: `DeskLookPart`'s rows - its number with a Roll, its cards' words, and the things and makes the Props card ticks, kept on
 the generic rows and not drawn - a note's old `format:` keys taken into its `parts` once, by the row's `was`; `DeskRows` is what
 the Props card asks of them. Left: `WorldRows` 779, `LetterRows` 413, `DispatchRows` 390, `PopupRows` 179 - a format's pipeline
@@ -33,7 +34,9 @@ the page drawn - its framing is `BookCameraPart`'s, a part of every book's defin
    No script but its registry row names it: the note's document helpers are `DispatchScript`'s (`makes_of`, `wants_of`,
    `works_of`, `whole`), the camera's spots the set's (`DispatchSet.SPOTS`).
    DISPATCH IS DONE WHEN `src/dispatch/` IS NEARLY EMPTY, not when `DispatchFormat` goes: its set generator (`DispatchSet`, the
-   roots, the props) a generic layout engine with the desk a recipe (as `DeskLook`'s numbers are settings), one script reader for
+   roots, the props) on the generic layout engine with the desk a recipe (`Layout`, `data/layouts/dispatch.json`: its big things
+   stood and its small things fitted already; next its misfit as the recipe's terms, then the phones' rows, the satellite's arm,
+   the cables, the paper and the roots as primitives it sets - as the writing desk's placing is `desk.json`), one script reader for
    Dispatch and Studio (`ScriptWalk` and Studio's `ActMarks`), its card (`DispatchRows`) folded into the generic card of what a note
    may set (`PartRows` on the Format card: each part's FIELDS row marked `note`, a num with its `range`, a bool or a choice, kept in
    the block's `parts` and laid over the definition's settings live by `Format.take_note`; the camera's pacing and the light's
@@ -42,28 +45,36 @@ the page drawn - its framing is `BookCameraPart`'s, a part of every book's defin
    otherwise need new code to make a desk of its own.
 2. **Studio** - its verbs move by closed-form laws as data (`VerbLaws`: a law a row of named formula terms over the act's time -
    `strokes`, `circles`; taps a schedule each roll drawn from its own number; each verb's row names its law and sets its numbers,
-   `HandActs.VERBS`), worked out at 60 a second and drawn between; what lays a law on a surface is a layer its row names, or the
-   surface's own (`HandActs.SURFACES`: the windscreen, the pair, a body; a verb done its own way names its own, `lays`). `Work` reads the laws itself: a point worked over its place (`rub`: the table law, or an `aim`'s end `at` with a `rub`,
-   `WorkLaws.rub_at`), so a table's act rubs or taps. Then: those surfaces as rows, Studio's verbs `Work`'s tracks, keep-out volumes folded into `value`, its things taken into
-   Work; `HandActs` and `ActPlan` deleted. Studio follows its words on the spine, its acts placed on them by `WordsPart` (the spine
-   tells each part what was placed, its `planned()`); a thing handed from act to act over show time is Work's pure lookup
-   (`Work.handed`, `Work.thing_in`, its rules the hands' way of handing things on, `ActPlan.handing`), and its things are posed by
-   `WorkPart` as Dispatch's are (the hands' `work_things`, `work_acts`, `work_paths`: each kept thing along a `follow` way; a
-   format's parts are posed each frame, `Format.poses_parts`). What is left of `ActPlan` is the take's plan for the card (`of_take`, `made_of`), the head, what
-   keeps the held things clear (`stretches`, `cleared`, `push_of`) and how an act is heard where it is drawn (`heard`); of
-   `HandActs`, the verbs' motions.
+   `HandActs.VERBS`), worked out at 60 a second and drawn between; what lays a law on a surface is the layer of the kind of thing
+   it is done to (`HandActs.SURFACES`, `surface_of`: the windscreen's `FurSurface`, the pair's `PairSurface`, a body's
+   `BodySurface`; the brush a hand brings, `BrushTool`), by its own way where the verb's row names one (`lays`), else the layer's
+   `on`. `Work` reads the laws itself: a point worked over its place (`rub`: the table law, or an `aim`'s end `at` with a `rub`,
+   `WorkLaws.rub_at`), so a table's act rubs or taps. Studio follows its words on the spine, its acts placed on them by
+   `WordsPart` (the spine tells each part what was placed, its `planned()`). WHAT THE HANDS HOLD IS POSED BY `Work`: each kept
+   thing is one track of law `hand` the whole show long (`HandsPart.work_acts`), posed by the work's member `HandsWork` (brought
+   by `HandsPart.work_members`, joined by `WorkPart`) from the hands' acts as they stand - handed from act to act, waiting,
+   carried back (`Work.held_at`, `Work.act_reaches`, `Work.thing_in`; the hands' way of handing things on, `HandsWork.handing`),
+   pushed clear as was worked out ahead (`HandsWork.stretches`, `cleared`, `push_of`), at its size. The surfaces the acts touch
+   are drawn by their layers as the frame begins (`HandsWork.lay`: the fur pressed, a body swayed, the brush's hairs bent - the
+   flip screen reads the camera's sway as it advances). The take is planned one way for the card and the scene
+   (`HandsWork.of_take`, `made_of`, `heard`); the head is `HeadPart.head_of`. `ActPlan` is gone. Next: the verbs' motions made
+   by the work itself (each act's tracks `Work`'s, made on a worker as its sound is), the surfaces' layers joined as members
+   that draw in the work's own frame (once the flip screen reads the camera as it is posed), keep-out volumes folded into
+   `value`; `HandActs` gone into `VerbLaws` and the layers.
 3. **The desk family** (desk, Letter, the episode desk, pop-up) - marks as `write`, `point` and `taps` with a progress curve; ink,
    the pad, page turns and spreads its parts (its set generator's numbers are its definition's already: `DeskLook.FIELDS`). The
    desk follows its words on the spine (captions off, never holding a plan back; told `hold_past` and `forget_past` as the words
    grow), its plan its `planned()`. What the pen keeps to is its `pen` part's (`PenPart`: the desk seen first, a drawing done
    with its words, and its `pace` - which of `DeskKit.PACES` paces the plan: `DeskPace`, `LetterPace`, `EpisodePace`, each
-   answering `due`, `paced_end`, `share`, `parks`, `early`, `replanned_end`, `written`, `ink_time_now`). Next: the plan made generic
-   enough to live below the desk (`world/`, where `PenPart` is: no pad, no `DeskPart`), so it can move into the pen part (judge it
-   by `episode_desk_look_probe.gd --audit 1` and the pen plan byte for byte). The camera stays the desk's: it frames the line the
+   answering `due`, `paced_end`, `share`, `parks`, `early`, `replanned_end`, `written`, `ink_time_now`). The nib's way through a page's actions is
+   `PenWay` (`world/`, with `Pen`, `Ink` and `Handwriting`): the desk answers its `way_*` questions from its plan (byte for byte
+   as before), and the table's pen comes down and settles by its pieces. Next: the table's writes placed in time so its pen walks
+   the whole way, and the desk's plan into the pen part (judge it by `episode_desk_look_probe.gd --audit 1` and the pen plan byte
+   for byte). The camera stays the desk's: it frames the line the
    plan is writing, and the Letter's answers read its aim and its end. The blank page (`_blank`), the reach (`_travel`) and
    the words written ahead (`_ahead`) stay the scripts' constants: the scripts' rests are sized by the same numbers.
-4. **Table** - its parts off TableWork onto Work (physics, paint, sheets and ink, liquids, plumes and air, assembly, the game);
-   TableWork deleted. A part of a format's work is a member of the engine (`WorkMember`, `Work.join`): told after each of the
+4. **Table** - its parts are `Work`'s members (physics, paint, sheets and ink, liquids, plumes and air, assembly, the game),
+   no subclass of the engine. A part of a format's work is a member of the engine (`WorkMember`, `Work.join`): told after each of the
    work's own hooks (things taken, built, fitted, planned, scheduled, bound again, each frame, let go) in the order it joined, posing
    and coloring the laws it names (`Work.member_of`), dropped with the set unless it says it is kept (`work_kept`). The painter
    (`TablePaint`: `paint`, `cloud`; made the first time a track asks, `Work._member_made_for`), the physics, the assembly, the
@@ -76,16 +87,12 @@ the page drawn - its framing is `BookCameraPart`'s, a part of every book's defin
    `work_pose_part`: the physics' own, which bends the sheets), as are what is built over (`work_over_built`, the assembly's) and
    what changes all the time (`work_restless`, the writer's). Written acts are read by `Work` itself (`_take_acts`,
    `_resolve`: made safe, found on the set, each member's own step a hook - `work_track_taken`, `work_resolve`, `work_resolved`,
-   `work_keeps_still`, `work_more_tracks`, `work_acts_read`; acts a part already found say `found` and are taken as they are). `TableWork`
-   overrides nothing: the table's own part of the work is a member that joins first (`TableSetup`: the work's node and the set as
-   the work takes it, the members it makes as they are needed - `work_set_taken`, `work_took_first`, `work_made_for` - each
-   action's beat, the hand's rest, the work's spot, a thing held up where it touches nothing, the cloths' shades). What the agents are told
-   is `Work`'s (`check`, `parts_report`), each member saying its own (`work_said_of`, `work_said_moves`, `work_said_after`,
-   `work_said_still`, `work_part_said`, `work_thing_said`, `work_report`; what a tool meets, `work_meets`; the ground,
-   `work_through_ground`). What `TableWork` still holds is fields (the members it made, the tuning, the skin, the ink), the copy
-   table its bake's twin is handed (`PLAN_FIELDS`), the work's spot and what was drawn off where it stood - next those fields its
-   members' (the table's state `TableSetup`'s), the twin's copy a member's, until the table's work is a `Work` with its members:
-   about 550 reads of its fields go through it (`physics` 212), most typed.
+   `work_keeps_still`, `work_more_tracks`, `work_acts_read`; acts a part already found say `found` and are taken as they are). The table's work is a plain `Work`: what the table adds is its
+   members, `TableWork` the table's own part among them (it joins first and holds what the table built and works by - the
+   members it makes as needed, the tuning, the skin, the ink, the work's spot, the copy table its bake's twin is handed,
+   `PLAN_FIELDS` - and answers the engine's questions for the table: `work_set_taken`, `work_took_first`, `work_made_for`, each
+   action's beat, the hand's rest, a named spot, a thing held up, the table's top, the cloths' shades). A member reaches it as its
+   `tw`; anything else by `TableWork.of(work)`.
 5. **The reading formats** (book, notebook, tablet, comic, full, auto, likeness) - definitions of page and follower parts (the 3D ones,
    the book base and the tablet, already see through the world part). The book family is definitions on the plain `Format`: the
    book is a part (`BookPart`), and the notebook's and the pop-up book's are parts beside it that answer its questions (`book_*`:

@@ -1786,7 +1786,7 @@ func _land_skin_host(h: Dictionary) -> String:
 	var wrote := episode.write_json("skin", {"designs": [design]})
 	# ...AND the work that is made from it, where it stands and is not kept: it is the painting's own, made from it here in a
 	# moment, and left it would block elements there are no longer. The words are left as they are: a cue names a layer, which a
-	# repaint keeps ([method TableWork.resolve_cues]), and one that names nothing now is a problem shown (next/editing.md step 2)
+	# repaint keeps ([method Work.resolve_cues]), and one that names nothing now is a problem shown (next/editing.md step 2)
 	if wrote.is_empty() and episode.has("acts") and not episode.kept("acts"):
 		var remade := _acts_from_painting()
 		if remade.is_empty():

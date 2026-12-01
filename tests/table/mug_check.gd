@@ -80,7 +80,7 @@ static func _stand(m: TablePart, name: String, at: Vector3) -> Dictionary:
 	for t in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
-	m._work.materials = safe["materials"]
+	m._tw.materials = safe["materials"]
 	var b := Props.build(thing, safe["materials"], 5)
 	var node: Node3D = b["node"]
 	node.transform = Transform3D(Basis.IDENTITY, at)
@@ -120,7 +120,7 @@ func _heat() -> void:
 
 ## How strong each plume stands at [param t], and how long the puffs it has just born live.
 static func _plume_at(m: TablePart, wi_plume: int, t: float) -> Array:
-	var p: Dictionary = m._work.air._plumes[wi_plume]
+	var p: Dictionary = m._tw.air._plumes[wi_plume]
 	m._work.tick(t)
 	var most := 0.0
 	var alive := 0
@@ -140,7 +140,7 @@ func _plume() -> void:
 	m._work._timelines()
 	var names := ["mug", "kept", "boiling", "smoke"]
 	var by := {}
-	for i in m._work.air._plumes.size():
+	for i in m._tw.air._plumes.size():
 		by[names[i]] = i
 	var start := _plume_at(m, int(by["mug"]), 30.0)
 	var mid := _plume_at(m, int(by["mug"]), 600.0)
@@ -156,8 +156,8 @@ func _plume() -> void:
 		_ok(is_equal_approx(float(other[0]), 1.0) and int(other[1]) > 0, "the control: at two hours the %s one still rises, %.2f"
 			% [nm, float(other[0])])
 	# Two plumes of one kind, side by side and as hot, rise apart: their puffs born at other moments and drawn apart
-	var kept: Dictionary = m._work.air._plumes[int(by["kept"])]
-	var boil: Dictionary = m._work.air._plumes[int(by["boiling"])]
+	var kept: Dictionary = m._tw.air._plumes[int(by["kept"])]
+	var boil: Dictionary = m._tw.air._plumes[int(by["boiling"])]
 	m._work.tick(60.0)
 	var kept_air := _in_air(kept, 60.0)
 	var boil_air := _in_air(boil, 60.0)
@@ -198,7 +198,7 @@ static func _in_frame(m: TablePart, box: AABB, x: Transform3D) -> bool:
 
 
 static func _volume(m: TablePart, li: int, t: float) -> float:
-	var f: Variant = m._work.physics.frame_at(t)
+	var f: Variant = m._tw.physics.frame_at(t)
 	return float(((f as Dictionary)["liq"] as PackedFloat32Array)[li * 16]) if f != null else -1.0
 
 
@@ -218,14 +218,14 @@ func _drink() -> void:
 		m._work.build({"acts": acts}, 1)
 		var first: Dictionary = m._work.acts[0]
 		if how == "drink":
-			_ok(float(first["length"]) >= TableWork.DRINK_LEAST, "an act too short for a drink is made long enough: %.1f s"
+			_ok(float(first["length"]) >= Work.DRINK_LEAST, "an act too short for a drink is made long enough: %.1f s"
 				% float(first["length"]))
 		var d1 := float(first["length"])
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 2.0 + d1}]
 		if how == "drink":
 			m._work.runs.append({"i": 1, "t0": 12.0, "t1": 19.0})
 		m._work._timelines()
-		var ph: TablePhysics = m._work.physics
+		var ph: TablePhysics = m._tw.physics
 		var li := -1
 		for k in ph.liquids.size():
 			if bool((ph.liquids[k] as Dictionary)["made"]):
@@ -241,7 +241,7 @@ func _drink() -> void:
 		m._work.tick(2.0 + d1 * 0.5)
 		var seen_mid := _in_frame(m, box, node.transform)
 		var mid_at := node.transform.origin
-		var plume: Dictionary = m._work.air._plumes[0]
+		var plume: Dictionary = m._tw.air._plumes[0]
 		var strength := float(plume["strength"])
 		m._work.tick(11.0)
 		var back := node.transform.origin.distance_to(at)
@@ -270,14 +270,14 @@ func _drink() -> void:
 		% (float(c["v1"]) / float(c["v0"])))
 
 
-## Over what is built ([method TableWork.lift_over]; the bricks are in another world from what an act moves): the way a drink
+## Over what is built ([method Work.lift_over]; the bricks are in another world from what an act moves): the way a drink
 ## would go comes over a finished tower, and the lift found clears it. Control: a hand's own lift would have gone through it, and
 ## a way that never comes near it needs none.
 func _over_the_build() -> void:
 	var a := Vector3(-0.29, 0.05, -0.21)
 	var b := Vector3(0.0, 0.33, 0.61)
 	var tower := {"at": Vector2(-0.12, 0.055), "reach": 0.2, "top": 0.3}
-	var lift := TableWork.lift_over(a, b, 7, tower, 0.05)
+	var lift := Work.lift_over(a, b, 7, tower, 0.05)
 	var lowest := func(with_lift: float) -> float:
 		var out := INF
 		for k in range(1, 200):
@@ -285,14 +285,14 @@ func _over_the_build() -> void:
 			if Vector2(p.x, p.z).distance_to(tower["at"]) < float(tower["reach"]):
 				out = minf(out, p.y - 0.05)
 		return out
-	_ok(lift > TableWork.DRINK_LIFT and float(lowest.call(lift)) >= float(tower["top"]),
+	_ok(lift > Work.DRINK_LIFT and float(lowest.call(lift)) >= float(tower["top"]),
 		"a cup's way clears a finished tower of %.0f cm: its foot no lower than %.1f cm on a lift of %.0f cm"
 		% [float(tower["top"]) * 100.0, float(lowest.call(lift)) * 100.0, lift * 100.0])
-	_ok(float(lowest.call(TableWork.DRINK_LIFT)) < float(tower["top"]),
+	_ok(float(lowest.call(Work.DRINK_LIFT)) < float(tower["top"]),
 		"the control: on a hand's own lift its foot came down to %.1f cm, in the tower"
-		% (float(lowest.call(TableWork.DRINK_LIFT)) * 100.0))
+		% (float(lowest.call(Work.DRINK_LIFT)) * 100.0))
 	var off_to_one_side := {"at": Vector2(0.6, -0.3), "reach": 0.2, "top": 0.3}
-	_ok(TableWork.lift_over(a, b, 7, off_to_one_side, 0.05) == 0.0, "the control: a way that never comes over it needs nothing")
+	_ok(Work.lift_over(a, b, 7, off_to_one_side, 0.05) == 0.0, "the control: a way that never comes over it needs nothing")
 
 
 ## What the puppeteer is told of one: that it was done, with nothing passing through anything, and never that it ends in the air.

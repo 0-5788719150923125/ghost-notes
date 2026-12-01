@@ -64,7 +64,7 @@ var _doc := {}
 
 
 func _init() -> void:
-	_doc = JSON.parse_string(FileAccess.get_file_as_string("res://tests/table/ink_layout.json"))
+	_doc = JSON.parse_string(FileAccess.get_file_as_string("res://tests/world/ink_layout.json"))
 	_lesson()
 	_struck()
 	_row()

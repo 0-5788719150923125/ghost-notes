@@ -121,8 +121,8 @@ func release() -> void:
 ## error, and nothing is baked after.
 func halt() -> void:
 	_halted = true
-	if _format != null and is_instance_valid(_format) and _format._work != null and _format._work.physics != null:
-		_format._work.physics.halt()
+	if _format != null and is_instance_valid(_format) and _format._work != null and _format._tw.physics != null:
+		_format._tw.physics.halt()
 
 
 # --- the studio -------------------------------------------------------------------------------------
@@ -650,7 +650,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		# the table already standing, other acts: bound to them again, nothing built again - its bake kept as far as the acts
 		# agree ([method TablePart.rework]; next/table_work.md)
 	if acts != null and spec == _stood and _format != null and is_instance_valid(_format) and _format._work != null \
-			and _format._work.physics != null:
+			and _format._tw.physics != null:
 		var e := Files.write_text(_dir.path_join("acts.json"), JSON.stringify(acts, "\t"))
 		if not e.is_empty():
 			return e
@@ -721,9 +721,9 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	# What the last table baked goes on to this one ([method TablePhysics.carry]): stood over the same table, it bakes
 	# only from where the two plans part - with acts only (a table only set has no plan to carry)
 	var carried: Variant = null
-	if acts != null and _format != null and is_instance_valid(_format) and _format._work != null and _format._work.physics \
+	if acts != null and _format != null and is_instance_valid(_format) and _format._work != null and _format._tw.physics \
 		!= null:
-		carried = _format._work.physics.carry()
+		carried = _format._tw.physics.carry()
 	var build := func() -> void:
 		made.mount(vp)
 		made.bind_captions(doc)
@@ -737,8 +737,8 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	if _releases != releases:
 		vp.free()
 		return "the table's stage was given back while it was built"
-	if carried != null and m._work != null and m._work.physics != null:
-		m._work.physics.adopt(carried)
+	if carried != null and m._work != null and m._tw.physics != null:
+		m._tw.physics.adopt(carried)
 	_tree().root.add_child(vp)
 	if _table != null and is_instance_valid(_table):
 		_table.queue_free()
@@ -828,7 +828,7 @@ func work(raw: Dictionary, acts: Variant) -> Dictionary:
 	return {"parts": w.parts_report(), "notes": Array(w.notes), "acts": (w.acts as Array).map(func(a: Dictionary) -> String: return String(a["name"]))}
 
 
-## ACTS [param names] of [param acts] played on the table [param raw], in numbers ([method TableWork.check]) - one
+## ACTS [param names] of [param acts] played on the table [param raw], in numbers ([method Work.check]) - one
 ## table stood for them all, and what is in things baked once through the last of them: `{texts: {name: text},
 ## notes}` (what of the acts could not be kept), or `{error}`.
 func work_checks(raw: Dictionary, acts: Variant, names: Array) -> Dictionary:
@@ -902,7 +902,7 @@ func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 	var times: Dictionary = m._work.rehearsed()
 	if not times.has(name):
 		return {"error": "no act called \"%s\" was kept" % name}
-	if m._work.assembly == null:
+	if m._tw.assembly == null:
 		return {"error": "this table has no assembly"}
 	var t := float((times[name] as Array)[1]) + 0.05
 	if not await _bake(t):
@@ -912,7 +912,7 @@ func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 	m._light_part.tick_props(t)
 	var cam: Camera3D = m._cam
 	var was := cam.transform
-	var log: Assembly = m._work.assembly.log
+	var log: Assembly = m._tw.assembly.log
 	var step: int = log.step_at(t)
 	var c: Vector3 = (log.base_xf(log.yaw_at(t, step)) as Transform3D).origin + Vector3(0.0, 0.03, 0.0)
 	var sheet := Image.create(SHEET.x, SHEET.y, false, Image.FORMAT_RGB8)
@@ -936,7 +936,7 @@ func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 ## thread drawing on while it waits: false when it was given up ([method halt]) or the preview given back. What is
 ## asked of the table after finds it baked.
 func _bake(t: float) -> bool:
-	var ph = _format._work.physics if _format != null and _format._work != null else null
+	var ph = _format._tw.physics if _format != null and _format._work != null else null
 	if ph == null or _halted:
 		return not _halted
 	var releases := _releases
@@ -1061,8 +1061,9 @@ func _placed(spec: Dictionary) -> Dictionary:
 	# TablePhysics.lay_loose])
 	var laid: Array = []
 	var w = m._work
-	if w != null and w.physics != null:
-		for l in w.physics.laid:
+	var ph = m._tw.physics if m._tw != null else null
+	if w != null and ph != null:
+		for l in ph.laid:
 			var wi := int((l as Dictionary).get("wi", -1))
 			if wi < 0 or wi >= (w.works as Array).size():
 				continue

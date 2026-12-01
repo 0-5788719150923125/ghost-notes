@@ -216,11 +216,7 @@ var _by_page := {}                  # a page -> its actions, in order ([method _
 var _turning: Array = []            # ...and the actions a page is turned for, in order
 var _by_kind := {}                  # ...and each kind's ([method _of_kind])
 var _by_page_of: Array = []
-## Where the pen's walk goes on from ([method pen_at]): the actions before [member _pen_k] are all done at any moment
-## from [member _pen_upto] on, the last of them the pen did [member _pen_last] - for the plan [member _pen_rev].
-var _pen_k := 0
-var _pen_last := -1
-var _pen_upto := -INF
+## The plan the pen's way was last walked for ([method _nib_way]).
 var _pen_rev := -1
 var _ink_t := {}                    # [method _ink_time] by moment, then action, for the plan [member _ink_t_rev]
 var _ink_t_rev := -1
@@ -1337,82 +1333,103 @@ static func _along(path: PackedVector2Array, u: float) -> PackedVector2Array:
 
 # --- the pen ---------------------------------------------------------------------------------
 
-## Where the nib is now, on the page (px), and how high above it (m): writing, it is the ink's nib;
-## between strokes it lifts and travels; between actions it waits ([method _waiting]) and reaches the
-## next as it begins ([method _reach]); before the first, it waits where [method _before_first] says.
+## Where the nib is now, on the page (px), and how high above it (m): its way through the actions ([PenWay]) - writing, the
+## ink's nib; between strokes it lifts and travels; between actions it waits and reaches the next as it begins; before the
+## first, it waits where [method _before_first] says.
 func pen_at() -> Dictionary:
-	var rest := _before_first()
-	var last := -1                  # the last action the pen did
-	# from where the last walk found all done: a done action stays done as the time goes on, and which points aim at
-	# nothing is the layout's
+	return _nib_way().at(_now)
+
+
+## The pen's way through this desk's actions ([PenWay]): this desk answers it (the `way_*` below), with the desk's own numbers;
+## walked again from the first action whenever the plan is made again.
+func _nib_way() -> PenWay:
+	if _pen_way == null:
+		_pen_way = PenWay.new()
+		_pen_way.src = self
+		_pen_way.rest_ease = REST_EASE
+		_pen_way.park = PARK
+		_pen_way.park_after = PARK_AFTER
+		_pen_way.park_ease = PARK_EASE
+		_pen_way.park_clear = DeskKit.PARK_CLEAR
+		_pen_way.park_back = PARK_BACK
+		_pen_way.turn_secs = DeskScript.TURN
+		_pen_way.settle_wait = SETTLE_WAIT
+		_pen_way.settle_after = SETTLE_AFTER
+		_pen_way.settle_ease = SETTLE_EASE
+		_pen_way.settle_rise = SETTLE_RISE
+		_pen_way.rest_lift = Pen.REST_LIFT
+		_pen_way.settled_lift = Pen.SETTLED_LIFT
 	if _pen_rev != _plan_rev:
 		_pen_rev = _plan_rev
-		_pen_k = 0
-		_pen_last = -1
-		_pen_upto = -INF
-	var from := 0
-	if _now >= _pen_upto:
-		from = _pen_k
-		last = _pen_last
-	for i in range(from, _actions.size()):
-		var a: Dictionary = _actions[i]
-		if String(a["kind"]) == "point" and target_box(a).size.x < 0.0:
-			if i == _pen_k:
-				_pen_k += 1
-			continue        # at nothing on this page: the pen stays where it is
-		var start := float(_plan[i]["start"])
-		if start == INF:
-			return _waiting(last, i) if last >= 0 else rest
-		if _now < start:
-			var wait := _waiting(last, i) if last >= 0 else rest
-			var u := _ease(clampf(1.0 - (start - _now) / _reach(last, i), 0.0, 1.0))
-			return {"p": (wait["p"] as Vector2).lerp(_action_point(a, true), u),
-				"lift": lerpf(float(wait["lift"]), _down(a), u), "still": float(wait.get("still", 0.0)) * (1.0 - u)}
-		if _now < float(_plan[i]["end"]):
-			return _pen_during(a, i, start)
-		last = i
-		if i == _pen_k:
-			_pen_k += 1
-			_pen_last = i
-			_pen_upto = maxf(_pen_upto, float(_plan[i]["end"]))
-	return _waiting(last, -1) if last >= 0 else rest
+		_pen_way.forget()
+	return _pen_way
 
 
-## Where the nib waits at [member _now], after action [param last] and before action [param next] (-1:
-## none comes): it settles beside the end of what it did, a little lifted; and where [method _parks]
-## says - a page is to turn - it drifts on from there to [constant PARK], before a turn at once, as the
-## sheet will lift. One continuous way from where the action left the nib. `still`: how settled the hand
-## is ([method _settled]), the nib lowered that much.
+var _pen_way: PenWay = null
+
+
+# what the pen's way asks of this desk ([PenWay]): its actions, where each begins and ends, and the way between them
+func way_count() -> int:
+	return _actions.size()
+
+
+func way_skip(i: int) -> bool:
+	var a: Dictionary = _actions[i]
+	return String(a["kind"]) == "point" and target_box(a).size.x < 0.0
+
+
+func way_start(i: int) -> float:
+	return float(_plan[i]["start"])
+
+
+func way_end(i: int) -> float:
+	return float(_plan[i]["end"])
+
+
+func way_point(i: int, first: bool) -> Vector2:
+	return _action_point(_actions[i], first)
+
+
+func way_down(i: int) -> float:
+	return _down(_actions[i])
+
+
+func way_turn(i: int) -> bool:
+	return bool((_actions[i] as Dictionary).get("turn", false))
+
+
+func way_turn_at(i: int) -> float:
+	return float(_plan[i]["turn_at"])
+
+
+func way_parks(last: int, next: int) -> bool:
+	return _parks(last, next)
+
+
+func way_travel(px: float) -> float:
+	return _travel(px)
+
+
+func way_rest_near(p: Vector2) -> Vector2:
+	return _rest_near(p)
+
+
+func way_during(i: int, start: float) -> Dictionary:
+	return _pen_during(_actions[i], i, start)
+
+
+func way_before() -> Dictionary:
+	return _before_first()
+
+
+## Where the nib waits now, after action [param last] and before action [param next] (-1: none comes) ([method PenWay.waiting]).
 func _waiting(last: int, next: int) -> Dictionary:
-	var a: Dictionary = _actions[last]
-	var end := float(_plan[last]["end"])
-	var from := _action_point(a, false)
-	var s := _ease(clampf((_now - end) / REST_EASE, 0.0, 1.0))
-	var p := from.lerp(_rest_near(from), s)
-	var lift := lerpf(_down(a), Pen.REST_LIFT, s)
-	if _parks(last, next):
-		var turning := next >= 0 and bool((_actions[next] as Dictionary).get("turn", false))
-		var v := (_now - end - (0.0 if turning else PARK_AFTER)) / PARK_EASE
-		# right first, off the written lines (and out from under a sheet about to turn), then up the
-		# pad's edge
-		var cleared := DeskKit.PARK_CLEAR / PARK_EASE
-		p = Vector2(lerpf(p.x, PARK.x, _ease(clampf(v / cleared, 0.0, 1.0))),
-			lerpf(p.y, PARK.y, _ease(clampf((v - cleared * 0.75) / (1.0 - cleared * 0.75), 0.0, 1.0))))
-	var still := _settled(last, next)
-	return {"p": p, "lift": lerpf(lift, Pen.SETTLED_LIFT, still), "still": still}
+	return _nib_way().waiting(last, next, _now)
 
 
-## How settled the hand is at [member _now] in the wait after action [param last] (0 to 1): where the pen waits [constant
-## SETTLE_WAIT] or longer before it sets off for action [param next] (-1: none comes), from [constant SETTLE_AFTER] after the
-## last ends, over [constant SETTLE_EASE], and up again over [constant SETTLE_RISE] before it sets off.
+## How settled the hand is now in the wait after action [param last] ([method PenWay.settled]).
 func _settled(last: int, next: int) -> float:
-	var end := float(_plan[last]["end"])
-	var go := INF
-	if next >= 0 and float(_plan[next]["start"]) < INF:
-		go = float(_plan[next]["start"]) - _reach(last, next)
-	if go - end < SETTLE_WAIT:
-		return 0.0
-	return _ease(clampf((_now - end - SETTLE_AFTER) / SETTLE_EASE, 0.0, 1.0)) * _ease(clampf((go - _now) / SETTLE_RISE, 0.0, 1.0))
+	return _nib_way().settled(last, next, _now)
 
 
 ## When action [param i] ends now that a page turned for it has moved its start to [param start] ([method _build_plan]):
@@ -1446,18 +1463,9 @@ func _parks(_last: int, next: int) -> bool:
 	return pace().parks(_last, next)
 
 
-## How long the nib takes to reach action [param next] after action [param last] (-1: none came): its way from where it
-## waits at [constant REACH_SPEED], never quicker than [constant REACH_EASE], and never longer than the wait, so it sets
-## off from where the last action left it (over a page being turned, once [constant PARK_BACK] of the turn is over).
+## How long the nib takes to reach action [param next] after action [param last] (-1: none came) ([method PenWay.reach]).
 func _reach(last: int, next: int) -> float:
-	var to := _action_point(_actions[next], true)
-	if last < 0:
-		return _travel((_before_first()["p"] as Vector2).distance_to(to))
-	var from := PARK if _parks(last, next) else _rest_near(_action_point(_actions[last], false))
-	var free := float(_plan[last]["end"])
-	if float(_plan[next]["turn_at"]) < INF:
-		free = maxf(free, float(_plan[next]["turn_at"]) + DeskScript.TURN * PARK_BACK)
-	return minf(_travel(from.distance_to(to)), maxf(float(_plan[next]["start"]) - free, 0.01))
+	return _nib_way().reach(last, next)
 
 
 ## How high the nib is as action [param a] begins and ends: on the paper for writing, just over it for

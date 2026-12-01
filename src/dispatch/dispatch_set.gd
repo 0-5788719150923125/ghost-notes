@@ -29,15 +29,15 @@ const DESK_W := 2.4
 const DESK_D := 0.95
 const NEAR := 0.40
 const FAR := -0.55
+## The top's edges as the layout reads them ([method Layout.on_surface]): half its width, its far edge, its near edge.
+const EDGES := [DESK_W * 0.5, FAR, NEAR]
 ## The chair: the seated eye, a little higher than a seated eye.
 const EYE := Vector3(0.0, 1.24, 0.80)
-## The phones: closed, a phone's width, length and thickness (m); the rows - the first phone's middle, the step along a
-## row and between the rows; where a phone laid open on the desk lies (the first, and the step).
+## The phones: closed, a phone's width, length and thickness (m); the step along a row and between the rows ([constant LAYOUT]'s
+## `phones` the first phone's middle); the step between phones laid open on the desk (its `held` the first's).
 const PHONE := Vector3(0.05, 0.022, 0.096)
-const PHONE_AT := Vector2(-1.04, -0.06)
 const PHONE_STEP := Vector2(0.105, 0.155)
 const ROW := 6
-const HELD_AT := Vector2(-0.94, 0.318)
 const HELD_STEP := 0.135
 ## How many phones may lie open on the desk at once, side by side, and how far each is turned off the last (degrees).
 const HELD_SLOTS := 3
@@ -48,14 +48,9 @@ const LID_OPEN := 158.0
 ## an opened phone's box at its thinnest with its gap, kept by the cube of this side (m) they fall in.
 const SOLID_STEP := 0.015
 const SOLID_CELL := 0.04
-## The terminal: where its case stands and its keyboard, and the case's size, which the cable and the switch's wire are laid
-## by where a make names no point for them.
+## The terminal's case's size, which the cable and the switch's wire are laid by where a make names no point for them (where it
+## and its keyboard stand, and each big thing, are [constant LAYOUT]'s).
 const CASE := Vector3(0.44, 0.115, 0.40)
-const CASE_AT := Vector2(0.0, -0.24)
-const KEYBOARD_AT := Vector2(0.0, 0.14)
-## Where each of the radar, receiver, printer, screens and lamp stands (x, z) on the desk: each clear of the others
-## however the desk turns and shifts them ([constant JITTER]).
-const RADAR_AT := Vector2(0.50, 0.02)
 ## How far under the radar's glass its close-up aims (m), so the knobs under the scope are in it too.
 const RADAR_LOOK_LOW := 0.03
 ## The scale printed round the radar's gain knob ([DispatchScreens]'s `gain` face, on the make's `scale` face): the knob's radius
@@ -64,11 +59,6 @@ const RADAR_LOOK_LOW := 0.03
 const GAIN_KNOB_R := 0.012
 const GAIN_FACE := 0.044
 const GAIN_SWING := 270.0
-const RECEIVER_AT := Vector2(1.02, -0.33)
-const PRINTER_AT := Vector2(-0.96, -0.36)
-const FEED_AT := Vector2(-0.53, -0.42)
-const TV_AT := Vector2(0.66, -0.47)
-const LAMP_AT := Vector2(-0.32, -0.26)
 ## The satellite's monitor on its arm ([method _satellite]): the panel where its make gives none, the most its two segments reach,
 ## the step its clamp's place along the back edge is looked for at, and where it may hold the panel's middle - how far out from
 ## the desk's middle, how far back (+z the chair's edge) and how high over the desk's top (m), all on the phones' side.
@@ -101,40 +91,10 @@ const PAPER_END_STEP := 0.005
 ## How near the desk's end the paper may come down over it (m), draping from the rest to the floor: what is over the desk nearer
 ## its end than this is the paper that hangs, and the rest of what is over the desk stays high over it.
 const PAPER_DRAPE := 0.03
-## How far each end of the desk's things may stand off its authored place (m, outward, and back or forward), and each big
-## thing turn off its own (degrees), desk by desk.
-const JITTER := 0.025
-const JITTER_TURN := 5.0
-## How far over the desk's top a flat thing lies (m): a make is seated on its lowest point, so a sheet would be in the top's
-## own plane, and the two would fight for every pixel as the camera moves.
-const FLAT_LIFT := 0.0015
-## The small things, packed in this order ([method _pack]), each by the box its own meshes fill turned as it stands ([method
-## bounds]): where it may go - `side` the radio's things', the phones', or either; `x` how far across from the middle, `z` how far
-## back (+z the chair's edge) - and how it turns about up: `turn` drawn between (degrees), or `face` its local direction turned to
-## the chair, give or take `give`. `flat`: a sheet, laid [constant FLAT_LIFT] over the desk, nothing stands on it, roots go round
-## it, and it lies wholly off the blotter ([constant BLOTTER]); `low`: it may lie in the chair's reach before the keyboard and
-## over the desk's near edge a little ([constant LOW_OVER]); `want`: built only where the script uses it; `anywhere`: tried
-## anywhere on the desk once half its tries found no room in its region; `spare`: left off a desk with no room for it. What the
-## camera reads is packed first. The mug stays at arm's reach beside the keyboard, 25 to 40 cm in from the edge.
-const PACK := {
-	"handbook": {"side": "radio", "x": Vector2(0.72, 1.0), "z": Vector2(-0.02, 0.22), "face": Vector2(-1.0, 0.0), "give": 8.0},
-	"clock": {"side": "phones", "x": Vector2(0.20, 0.52), "z": Vector2(-0.14, 0.12), "face": Vector2(0.0, 1.0), "give": 6.0,
-		"want": true, "anywhere": true},
-	"chart": {"side": "either", "x": Vector2(0.43, 0.95), "z": Vector2(0.10, 0.32), "turn": Vector2(-3.0, 3.0), "flat": true,
-		"anywhere": true},
-	"tablet": {"side": "radio", "x": Vector2(0.20, 0.85), "z": Vector2(0.04, 0.32), "turn": Vector2(-7.2, 7.2), "want": true,
-		"anywhere": true, "low": true},
-	"mug": {"side": "either", "x": Vector2(0.20, 0.62), "z": Vector2(-0.02, 0.15), "turn": Vector2(-156.0, -84.0)},
-	"switch": {"side": "either", "x": Vector2(0.18, 0.50), "z": Vector2(-0.02, 0.30), "turn": Vector2(-12.0, 12.0),
-		"anywhere": true},
-	"tracker": {"side": "either", "x": Vector2(0.2, 0.95), "z": Vector2(-0.12, 0.33), "turn": Vector2(18.0, 42.0),
-		"anywhere": true},
-	"cup": {"side": "either", "x": Vector2(0.24, 0.40), "z": Vector2(-0.30, -0.06), "turn": Vector2(-120.0, 120.0),
-		"spare": true},
-	"stamp": {"side": "either", "x": Vector2(0.05, 1.0), "z": Vector2(0.22, 0.33), "turn": Vector2(-12.0, 12.0), "spare": true},
-}
-## Room left round each small thing (m), and how many places each is tried at; where none is clear, the least bad tried
-## (a spare thing is left off).
+## The desk's layout, a recipe of data/layouts/ ([Layout]): where each big thing stands and how far it may stand off its place,
+## desk by desk (`stand`), and where each small thing may be packed and how it turns (`fit`).
+const LAYOUT := "dispatch"
+## Room left round each small thing (m) as it is packed ([constant LAYOUT]'s `fit`, its rows each thing's place and turn).
 const PACK_MARGIN := 0.015
 ## The camera over the chart ([method _chart_spot]): its eye's distance from the sheet's middle (m), how steeply it looks
 ## down at it (degrees from level), and its lens (degrees, vertical).
@@ -219,15 +179,11 @@ const FEED_FIELDS := {
 }
 ## The material a terminal make's lamps wear (its power light, its case's light), which take the hue of its text.
 const TERMINAL_LAMP := "green light"
-const PACK_TRIES := 300
 ## What the camera turns to keeps in sight ([method _sights]): of each face read (a label, a dial, a screen, the clock's
 ## cards), at most this share hidden by a nearer thing packed in front of it, seen from the chair and from its own spot...
 const HIDE_MOST := 0.04
 ## ...or of a thing only watched, never read, this much.
 const HIDE_MOST_OF := {"mug": 0.3}
-## A mesh that is a cable or a wire - laid here, or a make's rod (a `tube`: an antenna, a lamp's neck) - no part of the box its
-## thing fills ([method bounds]).
-const THIN := &"thin"
 
 ## The tablet held to be read low over the desk's near edge (x, height above the desk, z), tipped toward the chair this far
 ## from flat.
@@ -425,38 +381,16 @@ func pose(t: float, feeds: Dictionary) -> void:
 
 # --- the layout -------------------------------------------------------------------------------------------------------
 
-## The big things' places for this desk ([member at], [member turn]): the authored desk's ([constant RADAR_AT] and the
-## rest, the radio's things at the right), mirrored or not, each end a little off as one and each thing turned a little.
-## The terminal and keyboard stay put.
+## The big things' places for this desk ([member at], [member turn]), stood by its layout ([constant LAYOUT]'s `stand`, [method
+## Layout.stand]): the authored desk's, the radio's things at the right, mirrored or not, each end a little off as one and each
+## thing turned a little. The terminal and keyboard stay put.
 func _lay_out() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([_seed, "layout"])
-	flip = -1.0 if r.randf() < 0.5 else 1.0
-	at = {"case": CASE_AT, "keyboard": KEYBOARD_AT}
-	turn = {"case": 0.0, "keyboard": 0.0}
-	var base := {"radar": [RADAR_AT, -14.0], "receiver": [RECEIVER_AT, -30.0], "printer": [PRINTER_AT, 90.0],
-		"feed": [FEED_AT, 12.0], "tv": [TV_AT, -18.0], "lamp": [LAMP_AT, 0.0],
-		"phones": [PHONE_AT, 0.0], "held": [HELD_AT, 0.0], "patch": [Vector2(0.02, -0.515), 0.0]}
-	# each end of the desk moves as one, outward and back or forward a little, so what stands close together stays close;
-	# the screens along the back move only back and forth
-	var groups := {"radio": ["radar", "receiver", "tv"], "phones": ["phones", "printer", "feed", "lamp", "held"],
-		"back": ["patch"]}
-	var shifts := {}
-	for g in groups:
-		var out := r.randf_range(0.0, JITTER) if g != "back" else 0.0
-		shifts[g] = Vector2(out, r.randf_range(-JITTER, JITTER) * (0.3 if g == "back" else 1.0))
-	for k in base:
-		var b: Array = base[k]
-		var p: Vector2 = b[0]
-		var shift := Vector2.ZERO
-		for g in groups:
-			if k in (groups[g] as Array):
-				shift = shifts[g]
-		var placed := Vector2(p.x * flip, p.y)
-		at[k] = placed + Vector2(signf(placed.x) * shift.x, shift.y)
-		turn[k] = float(b[1]) * flip \
-			+ (r.randf_range(-JITTER_TURN, JITTER_TURN) if k not in ["printer", "phones", "held"] else 0.0)
-	turn["printer"] = 90.0 * flip
+	var stood := Layout.stand(Layout.recipe(LAYOUT)["stand"], r)
+	flip = float(stood["flip"])
+	at = stood["at"]
+	turn = stood["turn"]
 
 
 ## Where [param k] stands on the desk (x, z).
@@ -469,38 +403,30 @@ func desk_at(k: String) -> Vector3:
 	return _desk_pos(at_of(k))
 
 
-## The small things packed where there is room ([param made]: each built at the origin, unturned), in [constant PACK]'s
-## order: each tried at places and turns drawn in its own region until one fits ([method _misfit]), else the least bad of
-## them, then put in the set.
+## The small things packed where there is room ([param made]: each built at the origin, unturned), in the order of the rows of
+## [constant LAYOUT]'s `fit` ([method Layout.fit_one]): each tried at places and turns drawn in its own region until one fits
+## ([method _misfit]), else the least bad of them, then put in the set - a `spare` one with no room left off, a `flat` one laid
+## its `flat_lift` over the desk (a make is seated on its lowest point, so a sheet would be in the top's own plane, and the two
+## would fight for every pixel as the camera moves).
 func _pack(made: Dictionary) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([_seed, "pack"])
 	var held := held_rect()
-	var reach := Rect2(-0.26, 0.26, 0.52, 0.2)
-	for k in PACK:
+	var rule: Dictionary = Layout.recipe(LAYOUT)["fit"]
+	var reach := Layout.rect(rule["reach"], {})
+	var names := {"half_w": DESK_W * 0.5, "far": FAR, "near": NEAR}
+	var rows: Dictionary = rule["rows"]
+	for k in rows:
 		if not made.has(k):
 			continue
-		var row: Dictionary = PACK[k]
+		var row: Dictionary = rows[k]
 		var node: Node3D = made[k]
-		var shape := _shape(node)
+		var shape := Layout.shape(node)
 		var sights := _sights()
-		var best := INF
-		var best_xf := Transform3D()
-		for t in PACK_TRIES:
-			var side := String(row["side"])
-			var sgn := flip if side == "radio" else (-flip if side == "phones" else (1.0 if r.randf() < 0.5 else -1.0))
-			var xs: Vector2 = row["x"]
-			var zs: Vector2 = row["z"]
-			var cand := Vector2(sgn * r.randf_range(xs.x, xs.y), r.randf_range(zs.x, zs.y))
-			if t >= PACK_TRIES / 2 and bool(row.get("anywhere", false)):
-				cand = Vector2(r.randf_range(-DESK_W * 0.5, DESK_W * 0.5), r.randf_range(FAR, NEAR))
-			var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(_yaw(row, cand, r))), _desk_pos(cand))
-			var bad := _misfit(k, node, shape, xf, held, reach, sights)
-			if bad < best:
-				best = bad
-				best_xf = xf
-			if bad <= 0.0:
-				break
+		var got := Layout.fit_one(rule, row, r, flip, DESK_Y, Vector2(EYE.x, EYE.z), names,
+			func(xf: Transform3D) -> float: return _misfit(k, node, shape, xf, held, reach, sights))
+		var best := float(got["bad"])
+		var best_xf: Transform3D = got["xf"]
 		misfit[k] = best
 		if best > 0.0 and bool(row.get("spare", false)):
 			at.erase(k)
@@ -508,7 +434,7 @@ func _pack(made: Dictionary) -> void:
 			node.free()
 			continue
 		if bool(row.get("flat", false)):
-			best_xf.origin.y += FLAT_LIFT
+			best_xf.origin.y += float(rule["flat_lift"])
 		node.transform = best_xf
 		at[k] = Vector2(best_xf.origin.x, best_xf.origin.z)
 		turn[k] = rad_to_deg(best_xf.basis.get_euler().y)
@@ -516,31 +442,19 @@ func _pack(made: Dictionary) -> void:
 		_body(k, node, true)
 
 
-## A small thing's turn at [param place] (degrees about up), drawn from [param r]: between its row's `turn`, or its `face`
-## turned to the chair, give or take its `give`. Turned by a about up, a direction (sin b, cos b) in (x, z) goes to
-## (sin (a + b), cos (a + b)).
-func _yaw(row: Dictionary, place: Vector2, r: RandomNumberGenerator) -> float:
-	if row.has("face"):
-		var a: Vector2 = row["face"]
-		var to := Vector2(EYE.x, EYE.z) - place
-		var give := float(row["give"])
-		return rad_to_deg(atan2(to.x, to.y) - atan2(a.x, a.y)) + r.randf_range(-give, give)
-	var t: Vector2 = row["turn"]
-	return r.randf_range(t.x, t.y)
-
-
 ## How badly small thing [param k] ([param node], its [param shape]) fits standing as [param xf] - 0 where it fits: on the
 ## desk, off where a phone laid open lies ([param held]) and out of the chair's reach before the keyboard ([param reach]);
-## its outline and a margin clear of every part of every thing standing ([method _meets]); and hiding no more of a face the
+## its outline and a margin clear of every part of every thing standing ([method Layout.meets]); and hiding no more of a face the
 ## camera turns to than it allows ([param sights], [method _sights]) nor hidden more itself. Off the desk outweighs standing
 ## in a thing, and that outweighs anything hidden.
 func _misfit(k: String, node: Node3D, shape: Dictionary, xf: Transform3D, held: Rect2, reach: Rect2, sights: Array) -> float:
-	var box := _box_at(shape, xf)
+	var box := Layout.box_at(shape, xf)
 	node.transform = xf
 	at[k] = Vector2(xf.origin.x, xf.origin.z)
 	turn[k] = rad_to_deg(xf.basis.get_euler().y)
-	var flat := bool(PACK[k].get("flat", false))
-	var low := bool(PACK[k].get("low", false))
+	var row: Dictionary = Layout.recipe(LAYOUT)["fit"]["rows"][k]
+	var flat := bool(row.get("flat", false))
+	var low := bool(row.get("low", false))
 	var margin := FLAT_MARGIN if flat else PACK_MARGIN
 	var foot := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 	var bad := 0.0
@@ -552,16 +466,17 @@ func _misfit(k: String, node: Node3D, shape: Dictionary, xf: Transform3D, held: 
 	# a flat thing lies wholly off the blotter (its turn's few millimeters counted)
 	if flat and foot.intersects(BLOTTER.grow(BLOTTER.size.x * 0.5 * absf(sin(deg_to_rad(BLOTTER_TURN))) + FLAT_MARGIN)):
 		bad += 10000.0
-	var part := _part_at(shape, xf)
+	var part := Layout.part_at(shape, xf)
 	var room := box.grow(margin)
 	var grown := Geometry2D.offset_polygon(part["outline"], margin)
 	var outline: PackedVector2Array = grown[0] if not grown.is_empty() else part["outline"]
 	for o in bodies:
-		if room.intersects(bodies[o]) and _meets(outline, float(part["lo"]) - margin, float(part["hi"]) + margin, _parts[o]):
+		if room.intersects(bodies[o]) \
+			and Layout.meets(outline, float(part["lo"]) - margin, float(part["hi"]) + margin, _parts[o]):
 			bad += 1000.0
-	var blocks := _blocks_at(shape, xf)
+	var blocks := Layout.blocks_at(shape, xf)
 	for s in sights:
-		bad += maxf(hidden(blocks, s) - float(s["most"]), 0.0)
+		bad += maxf(Layout.hidden(blocks, s) - float(s["most"]), 0.0)
 	if _faces.has(k):
 		var eyes := [EYE, spot_of(k).get("eye", EYE)]
 		for f in _faces[k]:
@@ -569,7 +484,7 @@ func _misfit(k: String, node: Node3D, shape: Dictionary, xf: Transform3D, held: 
 			for eye in eyes:
 				var s := _sight(pts, eye, k)
 				for o in bodies:
-					bad += maxf(hidden(_blocks[o], s) - float(s["most"]), 0.0)
+					bad += maxf(Layout.hidden(_blocks[o], s) - float(s["most"]), 0.0)
 	return bad
 
 
@@ -593,7 +508,7 @@ func _sights() -> Array:
 func _face_points(f: Node3D, box: Variant = null) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var mi := f as MeshInstance3D
-	if mi != null and _flat(mi):
+	if mi != null and Layout.lies_flat(mi):
 		var size: Vector2 = mi.get_meta("size") if mi.has_meta("size") else (mi.mesh as QuadMesh).size
 		var xf := bounds_xf(f)
 		for i in 5:
@@ -610,58 +525,17 @@ func _face_points(f: Node3D, box: Variant = null) -> PackedVector3Array:
 	return out
 
 
-## A face's [param points], thing [param k]'s, as [param eye] sees them: `{k, eye, points, seen, most}`, `seen` the angles
-## across and up they span ([method _seen]), `most` how much of it may be hidden ([constant HIDE_MOST_OF]).
+## A face's [param points], thing [param k]'s, as [param eye] sees them ([method Layout.sight]), as much of it hidden as [constant
+## HIDE_MOST_OF] lets it be.
 static func _sight(points: PackedVector3Array, eye: Vector3, k: String) -> Dictionary:
-	return {"k": k, "eye": eye, "points": points, "seen": _seen(points, eye), "most": float(HIDE_MOST_OF.get(k, HIDE_MOST))}
-
-
-## [param points] as [param eye] sees them, looking toward -z: the angles across and up they span (radians).
-static func _seen(points: PackedVector3Array, eye: Vector3) -> Rect2:
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for p in points:
-		var d := p - eye
-		var a := Vector2(atan2(d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
-		lo = lo.min(a)
-		hi = hi.max(a)
-	return Rect2(lo, hi - lo)
-
-
-## How much of a face ([param s], a [method _sight]) a thing made of [param blocks] ([method _block]) hides: the share of its
-## points whose line from the eye passes through one of the blocks on the way - each its mesh's own box, turned as the mesh
-## is - of the blocks standing wholly before that eye.
-static func hidden(blocks: Array, s: Dictionary) -> float:
-	var eye: Vector3 = s["eye"]
-	var near: Array = []
-	for b in blocks:
-		var w: AABB = (b as Dictionary)["world"]
-		if w.end.z > eye.z - 0.02:
-			continue
-		var corners := PackedVector3Array()
-		for i in 8:
-			corners.append(w.get_endpoint(i))
-		if _seen(corners, eye).intersects(s["seen"]):
-			near.append(b)
-	if near.is_empty():
-		return 0.0
-	var pts: PackedVector3Array = s["points"]
-	var n := 0
-	for p in pts:
-		var to := p.lerp(eye, 0.01)
-		for b in near:
-			var inv: Transform3D = (b as Dictionary)["inv"]
-			if ((b as Dictionary)["box"] as AABB).intersects_segment(inv * eye, inv * to) != null:
-				n += 1
-				break
-	return float(n) / maxf(float(pts.size()), 1.0)
+	return Layout.sight(points, eye, k, float(HIDE_MOST_OF.get(k, HIDE_MOST)))
 
 
 ## The box [param node]'s meshes fill, in the set's space, whether it is in the set yet or not: every vertex of each, a
-## cable's and a wire's left out ([constant THIN]). A node with no mesh is a point where it stands.
+## cable's and a wire's left out ([constant Layout.THIN]). A node with no mesh is a point where it stands.
 func bounds(node: Node3D) -> AABB:
 	var xf := bounds_xf(node)
-	var pts := _gather(node, xf)
+	var pts := Layout.gather(node, xf)
 	if pts.is_empty():
 		return AABB(xf.origin, Vector3.ZERO)
 	var b := AABB(pts[0], Vector3.ZERO)
@@ -680,200 +554,35 @@ func bounds_xf(node: Node3D) -> Transform3D:
 	return xf
 
 
-## Every vertex under [param n] (its own meshes and its children's), placed by [param xf], but a thin mesh's.
-static func _gather(n: Node3D, xf: Transform3D) -> PackedVector3Array:
-	var pts := PackedVector3Array()
-	var mi := n as MeshInstance3D
-	if mi != null and mi.mesh != null and not mi.mesh.has_meta(THIN):
-		pts = xf * mi.mesh.get_faces()
-	for c in n.get_children():
-		var c3 := c as Node3D
-		if c3 != null:
-			pts.append_array(_gather(c3, xf * c3.transform))
-	return pts
-
-
-## [param node]'s own shape, at the origin unturned: the outline of its vertices seen from above, how high they reach and
-## each mesh's own box ([method _mesh_boxes]) - what [method _box_at] and [method _blocks_at] turn and move.
-static func _shape(node: Node3D) -> Dictionary:
-	var pts := _gather(node, Transform3D.IDENTITY)
-	var boxes: Array = []
-	_mesh_boxes(node, Transform3D.IDENTITY, boxes)
-	if pts.is_empty():
-		return {"outline": PackedVector2Array([Vector2.ZERO]), "lo": 0.0, "hi": 0.0, "boxes": boxes}
-	var flat := PackedVector2Array()
-	var lo := INF
-	var hi := -INF
-	for p in pts:
-		flat.append(Vector2(p.x, p.z))
-		lo = minf(lo, p.y)
-		hi = maxf(hi, p.y)
-	return {"outline": Geometry2D.convex_hull(flat), "lo": lo, "hi": hi, "boxes": boxes}
-
-
-## Each mesh under [param n] placed by [param xf] as a block ([method _block]), a flat one's and a thin one's left out: the
-## smaller of its own box turned as it is - square to its part where a make's mesh says where its part stands in it (its
-## `xform` meta, [method Props.build]) - and the box its vertices fill square to [param xf]'s frame (a shape turned on its own
-## axis, as the terminal's four-sided body is, fills its own box only half).
-static func _mesh_boxes(n: Node3D, xf: Transform3D, out: Array) -> void:
-	var mi := n as MeshInstance3D
-	if mi != null and mi.mesh != null and not mi.mesh.has_meta(THIN) and not _flat(mi):
-		var own := mi.mesh.get_aabb()
-		var own_xf := xf
-		if mi.has_meta("xform"):
-			var px: Transform3D = mi.get_meta("xform")
-			var local := px.affine_inverse() * mi.mesh.get_faces()
-			if not local.is_empty():
-				own = AABB(local[0], Vector3.ZERO)
-				for q in local:
-					own = own.expand(q)
-				own_xf = xf * px
-		var pts := xf * mi.mesh.get_faces()
-		var square := AABB(pts[0], Vector3.ZERO) if not pts.is_empty() else AABB()
-		for p in pts:
-			square = square.expand(p)
-		out.append(_block(square, Transform3D.IDENTITY) if square.get_volume() < own.get_volume() else _block(own, own_xf))
-	for c in n.get_children():
-		var c3 := c as Node3D
-		if c3 != null:
-			_mesh_boxes(c3, xf * c3.transform, out)
-
-
-## Whether [param mi] is flat on something already: a make's face (its `size` meta, [method Props.build]) or a quad.
-static func _flat(mi: MeshInstance3D) -> bool:
-	return mi.has_meta("size") or mi.mesh is QuadMesh
-
-
-## A mesh's own box [param box] placed by [param xf]: `{box, xf, inv}` and `world`, the box it fills square to the set.
-static func _block(box: AABB, xf: Transform3D) -> Dictionary:
-	return {"box": box, "xf": xf, "inv": xf.affine_inverse(), "world": xf * box}
-
-
-## A [method _shape]'s blocks turned about up and moved by [param xf].
-static func _blocks_at(shape: Dictionary, xf: Transform3D) -> Array:
-	var out: Array = []
-	for b in shape["boxes"]:
-		out.append(_block(b["box"], xf * (b["xf"] as Transform3D)))
-	return out
-
-
-## The box a [method _shape] fills turned about up and moved by [param xf].
-static func _box_at(shape: Dictionary, xf: Transform3D) -> AABB:
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for q in shape["outline"]:
-		var w := xf * Vector3(q.x, 0.0, q.y)
-		lo = lo.min(Vector2(w.x, w.z))
-		hi = hi.max(Vector2(w.x, w.z))
-	return AABB(Vector3(lo.x, xf.origin.y + float(shape["lo"]), lo.y),
-		Vector3(hi.x - lo.x, float(shape["hi"]) - float(shape["lo"]), hi.y - lo.y))
-
-
-## A [method _shape] turned about up and moved by [param xf]: its outline from above in the set's space and how high it
-## reaches, `{outline, lo, hi, box}` - one part ([method _parts_of]).
-static func _part_at(shape: Dictionary, xf: Transform3D) -> Dictionary:
-	var outline := PackedVector2Array()
-	for q in shape["outline"]:
-		var w := xf * Vector3(q.x, 0.0, q.y)
-		outline.append(Vector2(w.x, w.z))
-	return {"outline": outline, "lo": xf.origin.y + float(shape["lo"]), "hi": xf.origin.y + float(shape["hi"]),
-		"box": _box_at(shape, xf)}
-
-
-## Whether [param outline], from [param lo] to [param hi] high, meets any of [param parts] ([method _parts_of]).
-static func _meets(outline: PackedVector2Array, lo: float, hi: float, parts: Array) -> bool:
-	for part in parts:
-		var pd: Dictionary = part
-		if float(pd["hi"]) < lo or float(pd["lo"]) > hi:
-			continue
-		if not Geometry2D.intersect_polygons(outline, pd["outline"]).is_empty():
-			return true
-	return false
-
-
-## [param node]'s parts, as it stands: each mesh's outline from above, how high it reaches and its box ([method _part_at]),
+## [param node]'s parts, as it stands: each mesh's outline from above, how high it reaches and its box ([method Layout.part_at]),
 ## a flat one's (a screen, a label: on something already) and a thin one's left out; or the whole of it as one part where
 ## [param whole] (a small thing, a row of phones).
 func _parts_of(node: Node3D, whole: bool) -> Array:
 	var xf := bounds_xf(node)
 	if whole:
-		var pts := _gather(node, xf)
-		return [] if pts.is_empty() else [_part_of(pts)]
+		var pts := Layout.gather(node, xf)
+		return [] if pts.is_empty() else [Layout.part_of(pts)]
 	var out: Array = []
-	_mesh_parts(node, xf, out)
+	Layout.mesh_parts(node, xf, out, EDGES)
 	return out
-
-
-## Each mesh under [param n] a part ([method _part_of]) - two where it reaches past the desk's edges: what is over the desk and
-## what is past it, so the printer's paper, high over the desk and falling past its end, closes nothing under it on the desk.
-static func _mesh_parts(n: Node3D, xf: Transform3D, out: Array) -> void:
-	var mi := n as MeshInstance3D
-	if mi != null and mi.mesh != null and not mi.mesh.has_meta(THIN) and not _flat(mi):
-		var pts := xf * mi.mesh.get_faces()
-		var over := PackedVector3Array()
-		var past := PackedVector3Array()
-		for q in pts:
-			if _on_desk(q):
-				over.append(q)
-			else:
-				past.append(q)
-		if not over.is_empty() and not past.is_empty():
-			# where an edge of a triangle crosses the desk's edge, the point it crosses at belongs to both
-			for t in range(0, pts.size() - 2, 3):
-				for e in [[t, t + 1], [t + 1, t + 2], [t + 2, t]]:
-					var a := pts[int(e[0])]
-					var b := pts[int(e[1])]
-					if _on_desk(a) != _on_desk(b):
-						var c := _desk_crossing(a, b)
-						over.append(c)
-						past.append(c)
-		for some in [over, past]:
-			if (some as PackedVector3Array).size() >= 3:
-				out.append(_part_of(some))
-	for c in n.get_children():
-		var c3 := c as Node3D
-		if c3 != null:
-			_mesh_parts(c3, xf * c3.transform, out)
 
 
 ## Whether [param q] (the set's space) is over the desk's top, seen from above, or within a centimeter of its edge.
 static func _on_desk(q: Vector3) -> bool:
-	return absf(q.x) <= DESK_W * 0.5 + 0.01 and q.z >= FAR - 0.01 and q.z <= NEAR + 0.01
+	return Layout.on_surface(q, EDGES)
 
 
-## Where the segment from [param a] to [param b], one end over the desk and one past it, crosses the desk's edge.
-static func _desk_crossing(a: Vector3, b: Vector3) -> Vector3:
-	var inside := a if _on_desk(a) else b
-	var outside := b if _on_desk(a) else a
-	for i in 12:
-		var m := inside.lerp(outside, 0.5)
-		if _on_desk(m):
-			inside = m
-		else:
-			outside = m
-	return inside
-
-
-## One part round [param pts] (in the set's space): their outline from above, how high they reach, their box.
-static func _part_of(pts: PackedVector3Array) -> Dictionary:
-	var flat := PackedVector2Array()
-	var b := AABB(pts[0], Vector3.ZERO)
-	for p in pts:
-		flat.append(Vector2(p.x, p.z))
-		b = b.expand(p)
-	return {"outline": Geometry2D.convex_hull(flat), "lo": b.position.y, "hi": b.end.y, "box": b}
-
-
-## [param node] stands on the desk as thing [param k]: it, the box its meshes fill, its parts ([method _parts_of]; one part
-## where [param whole]) and each mesh's box kept ([member things], [member bodies]) - boxed in its own frame and placed where it
-## stands, as [method _pack] weighs it ([method _shape], [method _blocks_at]), so how it is turned never changes what it hides.
+## [param node] stands on the desk as thing [param k]: it, the box its meshes fill, its parts ([method _parts_of]; one part where
+## [param whole]) and each mesh's box kept ([member things], [member bodies]) - boxed in its own frame and placed where it stands,
+## as [method _pack] weighs it ([method Layout.shape], [method Layout.blocks_at]), so how it is turned never changes what it
+## hides.
 func _body(k: String, node: Node3D, whole := false) -> void:
 	things[k] = node
 	bodies[k] = bounds(node)
 	_parts[k] = _parts_of(node, whole)
 	var own: Array = []
-	_mesh_boxes(node, Transform3D.IDENTITY, own)
-	_blocks[k] = _blocks_at({"boxes": own}, bounds_xf(node))
+	Layout.mesh_boxes(node, Transform3D.IDENTITY, own)
+	_blocks[k] = Layout.blocks_at({"boxes": own}, bounds_xf(node))
 
 
 ## Where a phone laid open lies (x, z): the whole of the first [constant HELD_SLOTS] laid open as they lie - the base and
@@ -1072,7 +781,7 @@ static func tube(path: PackedVector3Array, radius: float, sides := 8, radii := P
 				st.set_normal(p[1])
 				st.add_vertex(p[0])
 	var m := st.commit()
-	m.set_meta(THIN, true)
+	m.set_meta(Layout.THIN, true)
 	return m
 
 
@@ -1121,7 +830,7 @@ func _desk() -> void:
 
 ## Role [param role]'s make on this desk, built and rigged ([method PropMakes.made], [PropRig]): the one [member makes] chooses,
 ## else the role's own, drawn from the desk's number and the role's salt ([constant MAKE_SALTS]). Its node stands at the origin,
-## its foot on y = 0, its front toward +z; its rods are thin ([constant THIN]). Touches no tree.
+## its foot on y = 0, its front toward +z; its rods are thin ([constant Layout.THIN]). Touches no tree.
 ## Whether role [param role] is taken off this desk: a spare thing ([constant SPARE]) a person took off.
 func aside(role: String) -> bool:
 	return role in SPARE and (makes.get(role, {}) as Dictionary).get("aside") == true
@@ -1136,7 +845,7 @@ func _rig(role: String) -> PropRig:
 	rig.node.name = role.to_pascal_case()
 	for mi in rig.node.find_children("*", "MeshInstance3D", true, false):
 		if String((mi as MeshInstance3D).get_meta("shape", "")) == "tube" and (mi as MeshInstance3D).mesh != null:
-			(mi as MeshInstance3D).mesh.set_meta(THIN, true)
+			(mi as MeshInstance3D).mesh.set_meta(Layout.THIN, true)
 	return rig
 
 
@@ -1224,17 +933,17 @@ func _tint(rig: PropRig, lamp: String, own: Color, ink: Color) -> void:
 ## keyboard's coiled cable laid from the keyboard's `cable` point to the terminal's. The glass ([member terminal_screen]) is the
 ## format's to hand a picture; its lights and lamps take the hue of its text ([method _tint]).
 func _terminal() -> void:
-	var t := _place("terminal", _desk_pos(CASE_AT), 0.0)
+	var t := _place("terminal", _desk_pos(at_of("case")), 0.0)
 	terminal_screen = t.face("screen")
 	_tint(t, TERMINAL_LAMP, DispatchScreens.PHOSPHOR, terminal_ink(makes.get("terminal_screen", {})))
 	_body("terminal", t.node)
 	_faces["terminal"] = _read("terminal")
-	var kb := _place("keyboard", _desk_pos(KEYBOARD_AT), 0.8)
+	var kb := _place("keyboard", _desk_pos(at_of("keyboard")), 0.8)
 	_body("keyboard", kb.node)
 	# the coiled cable: from the keyboard's back, a coil on the desk, up into the case's front
 	var path := PackedVector3Array()
-	var a := _point("keyboard", "cable", Vector3(0.0, DESK_Y + 0.012, KEYBOARD_AT.y - 0.067))
-	var b := _point("terminal", "cable", Vector3(0.16, DESK_Y + 0.02, CASE_AT.y + CASE.z * 0.5))
+	var a := _point("keyboard", "cable", Vector3(0.0, DESK_Y + 0.012, at_of("keyboard").y - 0.067))
+	var b := _point("terminal", "cable", Vector3(0.16, DESK_Y + 0.02, at_of("case").y + CASE.z * 0.5))
 	for i in 120:
 		var u := float(i) / 119.0
 		var p := a.lerp(b, u)
@@ -1302,21 +1011,21 @@ func _phones() -> void:
 			(_faces["phones"] as Array).append((phones[i] as Dictionary)["tape"])
 	if made != null:
 		made.pose(0.0, {"open": 1.0})
-		var opened := _gather(made.node, Transform3D.IDENTITY)
+		var opened := Layout.gather(made.node, Transform3D.IDENTITY)
 		if not opened.is_empty():
-			phone_box = _part_of(opened)["box"]
+			phone_box = Layout.part_of(opened)["box"]
 		made.pose(0.0, {"open": 0.0})
 	if not phones.is_empty():
 		bodies["phones"] = row_box
 		var pts := PackedVector3Array()
 		for ph in phones:
 			var node: Node3D = (ph as Dictionary)["node"]
-			pts.append_array(_gather(node, node.transform))
-		_parts["phones"] = [_part_of(pts)]
+			pts.append_array(Layout.gather(node, node.transform))
+		_parts["phones"] = [Layout.part_of(pts)]
 		var blocks: Array = []
 		for ph in phones:
 			var node: Node3D = (ph as Dictionary)["node"]
-			_mesh_boxes(node, node.transform, blocks)
+			Layout.mesh_boxes(node, node.transform, blocks)
 		_blocks["phones"] = blocks
 
 
@@ -1476,7 +1185,7 @@ static func atop(rig: PropRig, face: MeshInstance3D) -> Dictionary:
 	var top := -INF
 	for mi in rig.node.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		if m.mesh == null or m.mesh.has_meta(THIN) or _flat(m):
+		if m.mesh == null or m.mesh.has_meta(Layout.THIN) or Layout.lies_flat(m):
 			continue
 		var box := _within(rig.node, m) * m.mesh.get_aabb()
 		if box.position.x <= x and x <= box.end.x and box.end.y > top:
@@ -1539,7 +1248,7 @@ func _printer() -> void:
 	paper = MeshInstance3D.new()
 	paper.name = "Paper"
 	var strip := ArrayMesh.new()
-	strip.set_meta(THIN, true)
+	strip.set_meta(Layout.THIN, true)
 	paper.mesh = strip
 	paper.position = slot
 	t.node.add_child(paper)
@@ -1573,9 +1282,9 @@ func _printer() -> void:
 				past.append(w)
 	for pts in [over, past]:
 		if (pts as PackedVector3Array).size() >= 3:
-			var part := _part_of(pts)
+			var part := Layout.part_of(pts)
 			(_parts["printer"] as Array).append(part)
-			(_blocks["printer"] as Array).append(_block(part["box"], Transform3D.IDENTITY))
+			(_blocks["printer"] as Array).append(Layout.block(part["box"], Transform3D.IDENTITY))
 			bodies["printer"] = (bodies["printer"] as AABB).merge(part["box"])
 			clear.append(part["box"])
 	clear.append(bounds(heap))
@@ -1632,7 +1341,7 @@ static func paper_scene(node: Node3D, slot: Vector3, high: float, end: float, le
 ## each mesh the strip passes over, its outline from the side, placed by [param xf] in the printer's own space.
 static func _side_outlines(n: Node3D, xf: Transform3D, slot: Vector3, out: Array) -> void:
 	var mi := n as MeshInstance3D
-	if mi != null and mi.mesh != null and not mi.mesh.has_meta(THIN) and not _flat(mi):
+	if mi != null and mi.mesh != null and not mi.mesh.has_meta(Layout.THIN) and not Layout.lies_flat(mi):
 		var side := PackedVector2Array()
 		var lo := INF
 		var hi := -INF
@@ -1720,12 +1429,13 @@ func _satellite() -> void:
 	var best := INF
 	var best_xf := Transform3D()
 	var best_clamp := Vector2(side * 0.3, FAR + 0.04)
+	var jitter_turn := float(Layout.recipe(LAYOUT)["stand"]["jitter_turn"])
 	for x in ARM_X:
 		for z in ARM_Z:
 			for h in ARM_H:
 				var c := Vector3(side * float(x), DESK_Y + float(h), float(z))
 				var b := Basis.looking_at(c - EYE, Vector3.UP).rotated(Vector3.UP,
-					deg_to_rad(r.randf_range(-JITTER_TURN, JITTER_TURN)))
+					deg_to_rad(r.randf_range(-jitter_turn, jitter_turn)))
 				var xf := Transform3D(b, c)
 				var head := xf * Vector3(0, 0, -_sat_panel.z * 0.5 - 0.05)
 				var clamp := best_clamp
@@ -1821,7 +1531,7 @@ func _arm_in(joints: Array) -> int:
 				Vector2(p.x + 0.02, p.z + 0.02),
 				Vector2(p.x - 0.02, p.z + 0.02)])
 			for o in bodies:
-				if (bodies[o] as AABB).grow(0.02).has_point(p) and _meets(sq, p.y - 0.02, p.y + 0.02, _parts[o]):
+				if (bodies[o] as AABB).grow(0.02).has_point(p) and Layout.meets(sq, p.y - 0.02, p.y + 0.02, _parts[o]):
 					n += 1
 	return n
 
@@ -1847,7 +1557,7 @@ func _clamp_in(clamp: Vector2) -> bool:
 	var sq := PackedVector2Array([clamp + Vector2(-0.03 - PACK_MARGIN, -0.04), clamp + Vector2(0.03 + PACK_MARGIN, -0.04),
 		clamp + Vector2(0.03 + PACK_MARGIN, 0.035 + PACK_MARGIN), clamp + Vector2(-0.03 - PACK_MARGIN, 0.035 + PACK_MARGIN)])
 	for o in bodies:
-		if _meets(sq, DESK_Y, DESK_Y + 0.5, _parts[o]):
+		if Layout.meets(sq, DESK_Y, DESK_Y + 0.5, _parts[o]):
 			return true
 	return false
 
@@ -1880,7 +1590,7 @@ func _arm_misfit(xf: Transform3D, clamp: Vector2, sights: Array, beat := INF) ->
 	if joints.is_empty():
 		return 10000.0
 	var bad := 0.0
-	var panel := _block(AABB(-_sat_panel * 0.5, _sat_panel), xf)
+	var panel := Layout.block(AABB(-_sat_panel * 0.5, _sat_panel), xf)
 	var corners := PackedVector3Array()
 	var flat := PackedVector2Array()
 	for i in 8:
@@ -1895,7 +1605,7 @@ func _arm_misfit(xf: Transform3D, clamp: Vector2, sights: Array, beat := INF) ->
 	var grown := Geometry2D.offset_polygon(Geometry2D.convex_hull(flat), PACK_MARGIN)
 	var room := (panel["world"] as AABB).grow(PACK_MARGIN)
 	for o in bodies:
-		if room.intersects(bodies[o]) and _meets(grown[0], lo - PACK_MARGIN, hi + PACK_MARGIN, _parts[o]):
+		if room.intersects(bodies[o]) and Layout.meets(grown[0], lo - PACK_MARGIN, hi + PACK_MARGIN, _parts[o]):
 			bad += 1000.0
 	bad += 1000.0 * (_arm_in(joints) + _arm_through(joints, xf))
 	# a short arm, low behind the panel
@@ -1909,10 +1619,10 @@ func _arm_misfit(xf: Transform3D, clamp: Vector2, sights: Array, beat := INF) ->
 	for eye in [EYE, _glass_eye(xf * Vector3(0, 0, _sat_panel.z * 0.5), xf.basis.z)]:
 		var mine := _sight(pts, eye, "satellite")
 		for o in bodies:
-			bad += hidden(_blocks[o], mine)
+			bad += Layout.hidden(_blocks[o], mine)
 	bad += 1.0 - in_frame(pts, spot_of("home"))
 	for sg in sights:
-		bad += maxf(hidden([panel], sg) - float(sg["most"]), 0.0)
+		bad += maxf(Layout.hidden([panel], sg) - float(sg["most"]), 0.0)
 	return bad
 
 
@@ -2568,9 +2278,9 @@ func _things() -> void:
 	mug_home = mug.transform
 	if tablet != null:
 		tablet_home = tablet.transform
-		var own := _gather(tablet, Transform3D.IDENTITY)
+		var own := Layout.gather(tablet, Transform3D.IDENTITY)
 		if not own.is_empty():
-			tablet_box = _part_of(own)["box"]
+			tablet_box = Layout.part_of(own)["box"]
 	# the ring of dried coffee: a thin, uneven, dull ring where a mug's foot dried on the lacquer, and an older arc beside
 	# it - opaque and matte, lit and shadowed as the desk is (a translucent disc catches none of the lamp's light and
 	# reads as glass) - a little off the mug's foot, so it shows beside it
@@ -2589,7 +2299,8 @@ func _things() -> void:
 	var sw := at_of("switch")
 	var side := "wire right" if sw.x > 0.0 else "wire left"
 	var from := _point("switch", "wire", Vector3(sw.x - 0.02 * signf(sw.x), DESK_Y + 0.02, sw.y - 0.03))
-	var into := _point("terminal", side, Vector3(CASE_AT.x + 0.18 * signf(sw.x), DESK_Y + 0.05, CASE_AT.y - CASE.z * 0.5 + 0.02))
+	var into := _point("terminal", side,
+		Vector3(at_of("case").x + 0.18 * signf(sw.x), DESK_Y + 0.05, at_of("case").y - CASE.z * 0.5 + 0.02))
 	put(root, tube(sag_path(from, into, 0.06, DESK_Y + 0.003, 30), 0.0025), _mats["cable"], Vector3.ZERO)
 
 
@@ -2754,7 +2465,7 @@ func slab_clear(body: AABB, lies: Transform3D, way: Array, gap: float, skip: Arr
 	var stands := {}
 	for k in _parts:
 		if not k in skip:
-			stands[k] = (_parts[k] as Array).filter(func(part: Dictionary) -> bool: return not let_off or not _meets(rest, -INF, INF, [part]))
+			stands[k] = (_parts[k] as Array).filter(func(part: Dictionary) -> bool: return not let_off or not Layout.meets(rest, -INF, INF, [part]))
 	for step in way:
 		var at := _slab_at(body, step)
 		var box: AABB = at["box"]
@@ -2763,18 +2474,18 @@ func slab_clear(body: AABB, lies: Transform3D, way: Array, gap: float, skip: Arr
 		for k in stands:
 			if bodies.has(k) and not (bodies[k] as AABB).grow(gap).intersects(box):
 				continue
-			if _meets(at["outline"], box.position.y - gap, box.end.y, stands[k]):
+			if Layout.meets(at["outline"], box.position.y - gap, box.end.y, stands[k]):
 				return false
 	return true
 
 
 ## A slab ([param body], its box in its own space) at [param xf]: its outline from above, how high it reaches, its box
-## ([method _part_of]).
+## ([method Layout.part_of]).
 static func _slab_at(body: AABB, xf: Transform3D) -> Dictionary:
 	var pts := PackedVector3Array()
 	for c in 8:
 		pts.append(xf * body.get_endpoint(c))
-	return _part_of(pts)
+	return Layout.part_of(pts)
 
 
 ## Whether a thing [param radius] round and [param tall] high carried along [param way] (its foot at each point, the set's space)
@@ -2866,10 +2577,10 @@ func spot_of(k: String) -> Dictionary:
 		"terminal":
 			# square on its glass, wherever its make has it
 			var glass := bounds_xf(terminal_screen).origin if terminal_screen != null \
-				else Vector3(0.0, y + 0.35, CASE_AT.y + 0.18)
+				else Vector3(0.0, y + 0.35, at_of("case").y + 0.18)
 			return {"aim": glass, "eye": Vector3(glass.x, glass.y + 0.07, 0.44), "fov": 33.0}
 		"keyboard":
-			return {"aim": Vector3(0.0, y + 0.03, KEYBOARD_AT.y), "eye": EYE + Vector3(0, -0.05, -0.15), "fov": 36.0}
+			return {"aim": Vector3(0.0, y + 0.03, at_of("keyboard").y), "eye": EYE + Vector3(0, -0.05, -0.15), "fov": 36.0}
 		"phones":
 			var ph := (_phone_spot(0, 0) + _phone_spot(ROW - 1, 1)) * 0.5
 			return {"aim": Vector3(ph.x + 0.0, y + 0.01, 0.0), "eye": EYE + Vector3(-0.30 * flip, -0.02, -0.12), "fov": 38.0}
